@@ -31,19 +31,19 @@ export const T = {
     dodge: { name: 'Schivate', stat: 'chin', how: 'Ada tira piano. Schiva dal lato opposto al guantone acceso, o para.' },
   },
   trainTitle: 'Scegli l’esercizio', trainNone: 'Per oggi basta. Le sedute tornano dopo ogni incontro.', trainFree: 'Prova libera', trainFreeHint: 'Senza sedute ti alleni per il gusto di farlo: le qualità non salgono.',
-  drillEnd: ['Ci sei quasi.', 'Discreto.', 'Bene così!', 'Magnifico!'], drillGain: (s, n) => `${s} +${n.toFixed(1).replace('.', ',')}`, again: 'Ancora', back: 'Indietro', next: 'Avanti', quit: 'Esci', close: 'Chiudi',
+  drillEnd: ['Ci sei quasi.', 'Discreto.', 'Bene così!', 'Magnifico!'], drillGain: (s, n) => `${s} +${n.toFixed(1).replace('.', ',')}`, go: 'Via', record: 'record', newRecord: 'Nuovo record', again: 'Ancora', back: 'Indietro', next: 'Avanti', quit: 'Esci', close: 'Chiudi',
   perfect: 'Perfetto', good: 'Bene', late: 'Tardi', early: 'Presto', wrong: 'Altro colpo', miss: 'Perso', trip: 'Inciampato',
 
   locker: { gloves: 'Guantoni', shorts: 'Calzoncini', boots: 'Stivaletti', buy: 'Compra', wear: 'Indossa', worn: 'Addosso', owned: 'Tuo', guard: 'Guardia', poor: 'La borsa non basta', noPerk: 'Nessun effetto' },
   perks: { power: 'Potenza', speed: 'Velocità', grit: 'Grinta', guard: 'Guardia', hp: 'Vita', stamina: 'Fiato', chin: 'Mascella' },
 
-  board: { title: 'Tabellone', locked: 'Prima batti gli altri', beaten: 'Battuto', now: 'Tocca a te', record: 'Record', from: 'Da', purse: 'Borsa', rounds: (n) => `${n} riprese`, boss: 'Titolo di circuito', final: 'Titolo assoluto', south: 'Mancino', sig: 'Colpo firma', ada: 'Il consiglio di Ada', up: 'Sali sul ring', free: 'Incontro amichevole: borsa ridotta.' },
+  board: { title: 'Tabellone', locked: 'Prima batti gli altri', beaten: 'Battuto', now: 'Tocca a te', record: 'Record', from: 'Da', purse: 'Borsa', rounds: 'riprese', boss: 'Titolo di circuito', final: 'Titolo assoluto', south: 'Mancino', sig: 'Colpo firma', ada: 'Il consiglio di Ada', up: 'Sali sul ring', free: 'Incontro amichevole: borsa ridotta.' },
   vs: 'contro', presents: 'La palestra popolare Ultimo Gong presenta', round: (n) => `Ripresa ${n}`, last: 'Ultima ripresa', fight: 'Combatti!', skip: 'Tocca per saltare',
 
   hud: { grit: 'Grinta', ready: 'Tocca!', pause: 'Pausa', tapNow: 'Ora!' },
   special: 'Dodicesimo Rintocco', specialQ: ['Di striscio', 'Pieno', 'Perfetto!'],
   call: { counter: 'D’incontro!', caught: 'Preso d’incontro', parry: 'Parata!', perfect: 'Schivata perfetta', guardP: 'Guardia rotta', guardF: 'Guardia sfondata!', stunF: 'Barcolla! Finiscilo', stunP: 'Tieni duro!', gasp: 'Senza fiato', wall: 'Si chiude. Fermati!', wallbreak: 'Ti travolge!', shove: 'Si scrolla di dosso', grit: 'Grinta al massimo', down: 'Al tappeto!', up: 'Si rialza', streak: (n) => `${n} di fila` },
-  count: { you: 'Rialzati!', how: 'Alterna i pollici: sinistra, destra', numbers: ['', 'Uno', 'Due', 'Tre', 'Quattro', 'Cinque', 'Sei', 'Sette', 'Otto', 'Nove', 'Dieci'] },
+  count: { you: 'Rialzati!', how: 'Alterna i pollici: sinistra, destra', left: 'Sinistra', right: 'Destra', numbers: ['', 'Uno', 'Due', 'Tre', 'Quattro', 'Cinque', 'Sei', 'Sette', 'Otto', 'Nove', 'Dieci'] },
 
   corner: { title: (n) => `Angolo · ripresa ${n} tra poco`, pick: 'Cosa ti serve?', ice: 'Ghiaccio', iceHint: 'Recuperi vita', water: 'Acqua', waterHint: 'Fiato pieno e recupero rapido', grit: 'Carica', gritHint: 'Quasi mezza Grinta',
     good: ['Bene. Continua così e non farti prendere la mano.', 'Lo senti? Il pubblico è dalla tua.', 'Sta respirando con la bocca. È stanco.'],

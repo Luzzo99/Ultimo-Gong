@@ -41,7 +41,7 @@ export class Ui {
 
   hub() {
     const s = this.c.s, f = this.c.next, n = s.sessions, say = n > 0 && f && s.fights ? T.adaBefore : f && Math.random() < 0.6 ? f.ada : pick(T.adaHub);
-    const next = f ? `<button class="next" data-a="foe" data-v="${f.id}" style="${G(f)}"><img src="${card(f.id)}" alt=""><span class="in"><span>${T.hub.next}<br><i>${CIRCUITS[f.circuit].name}</i></span><span class="nick">${esc(f.nick)}</span><span class="go">${T.vs === 'contro' ? T.board.up : T.board.up}</span></span></button>`
+    const next = f ? `<button class="next" data-a="foe" data-v="${f.id}" style="${G(f)}"><img src="${card(f.id)}" alt=""><span class="in"><span>${T.hub.next}<br><i>${CIRCUITS[f.circuit].name}</i></span><span class="nick">${esc(f.nick)}</span><span class="go">${T.board.up}</span></span></button>`
       : `<button class="next" data-a="board" style="--g:var(--teatro)"><img src="${card(s.id)}" alt=""><span class="in"><span>${T.hub.champion}</span><span class="nick">${esc(s.name)}</span><span class="go">${T.hub.rematch}</span></span></button>`;
     const tile = (a, i, l, b = '') => `<button class="tile" data-a="${a}">${icon(i)}${l}${b}</button>`;
     this.set(`<section class="screen hub"><div class="bar"><div class="who grow"><img src="${face(s.id)}" alt=""><div style="min-width:0"><b>${esc(s.name)}</b><span class="small">${s.rec.w}-${s.rec.l}${s.rec.d ? '-' + s.rec.d : ''}, ${s.rec.ko} KO</span></div></div><span class="purse">${T.euro(s.purse)}</span>${ico('options', 'gear', T.hub.options)}</div>
@@ -60,7 +60,7 @@ export class Ui {
   sheet(f) {
     const won = this.c.s.beaten.includes(f.id);
     this.set(`<section class="screen solid">${head(CIRCUITS[f.circuit].name, 'boardOrHub')}<div class="scroll"><div class="poster" style="${G(f)}"><div class="top">${T.presents}</div><div class="nm">${esc(f.nick)}</div><div class="fl">${esc(f.first)} ${esc(f.last)}</div><img class="cut" src="${card(f.id)}" alt="">
-      <div class="facts"><div><b>${f.record}</b>${T.board.record}</div><div><b>${f.rounds}</b>riprese</div><div><b>${T.euro(won ? Math.round(f.purse * 0.25 / 10) * 10 : f.purse)}</b>${T.board.purse}</div></div></div>
+      <div class="facts"><div><b>${f.record}</b>${T.board.record}</div><div><b>${f.rounds}</b>${T.board.rounds}</div><div><b>${T.euro(won ? Math.round(f.purse * 0.25 / 10) * 10 : f.purse)}</b>${T.board.purse}</div></div></div>
       <div class="note">${esc(f.bio)}${f.south ? ` <b style="display:inline;font-size:17px">${T.board.south}.</b>` : ''}</div><div class="note"><b>${T.board.sig}: ${esc(f.sig.name)}</b>${esc(f.sig.tip)}</div><div style="margin-top:6px">${ada(f.ada)}</div>${won ? `<p class="small" style="margin-top:10px">${T.board.free}</p>` : ''}</div>${btn('fight', T.board.up, 'red big wide', f.id)}</section>`);
   }
 
@@ -79,24 +79,24 @@ export class Ui {
   result(r, out, m, foe) {
     const w = r.winner === 'p', p = m.p.stat, f = m.f.stat, title = r.winner ? (w ? T.result.win : T.result.lose) : T.result.draw;
     const row = (l, a, b) => `<span>${l}</span><span>${a}</span><span>${b}</span>`, cards = r.totals ? ` (${r.totals.map((t) => t.join('-')).join(', ')})` : '';
-    this.set(`<section class="screen result"><div class="cols"><div class="ttl ${w ? 'w' : ''}">${title}</div><div class="how">${T.result[r.how]}${cards}. ${T.result.at(r.round, clock(r.time))}</div>${w ? `<p>«${esc(foe.lines.lose)}» ${esc(foe.first)}</p>` : ada(pick(T.adaLose))}
+    this.set(`<section class="screen result"><div class="cols"><div class="said"><div class="ttl ${w ? 'w' : ''}">${title}</div><div class="how">${T.result[r.how]}${cards}. ${T.result.at(r.round, clock(r.time))}</div>${w ? `<p>«${esc(foe.lines.lose)}» ${esc(foe.first)}</p>` : ada(pick(T.adaLose))}</div><div class="sum">
       <div class="tally"><span></span><span class="hd">${esc(m.name.split(' ')[0])}</span><span class="hd">${esc(foe.nick)}</span>${row(T.result.landed, p.landed, f.landed)}${row(T.result.dodged, p.dodged + p.parried, f.dodged)}${row(T.result.best, p.best, f.best)}${row(T.result.downs, m.f.downs, m.p.downs)}</div>
       <div class="gain">${out.purse ? `<span>+ ${T.euro(out.purse)}</span>` : ''}${out.sessions ? `<span class="alt">+ ${T.result.sessions}</span>` : ''}${out.circuit ? `<span class="alt">${T.result.newCircuit}</span>` : ''}</div>
-      <div class="row">${w && out.first ? '' : btn('fight', T.result.again, 'ghost grow', foe.id)}${btn('after', w && out.crown ? T.result.next : T.result.gym, 'red grow')}</div></div></section>`);
+      <div class="row">${w && out.first ? '' : btn('fight', T.result.again, 'ghost grow', foe.id)}${btn('after', w && out.crown ? T.result.next : T.result.gym, 'red grow')}</div></div></div></section>`);
   }
   ending(name) { this.set(`<section class="screen" style="background:var(--teatro);color:var(--ink);justify-content:space-between"><div style="text-align:center;padding-top:3vh"><h1 style="font-size:clamp(66px,23vmin,150px)">${T.end.title}</h1><p style="font:400 clamp(20px,6vmin,32px)/1.15 var(--slab)">${esc(name)}</p></div><img src="${card(this.c.s.id)}" alt="" style="height:min(44vh,420px);align-self:center"><div style="background:var(--ink);color:var(--paper);padding:16px var(--r) calc(16px + var(--b)) var(--l);margin:-12px calc(-1*var(--r)) calc(-1*var(--b)) calc(-1*var(--l))">${T.end.text.map((t) => `<p style="margin-bottom:8px">${t}</p>`).join('')}${btn('hubNew', T.end.cont, 'wide')}</div></section>`); }
 
   train() {
     const s = this.c.s, n = s.sessions;
     this.set(`<section class="screen solid">${head(T.hub.train)}<div class="scroll"><p style="margin-bottom:10px">${n ? `<b class="badge">${T.hub.sessions(n)}</b> ${T.trainTitle}` : T.trainNone}</p>
-      ${DRILLS.map((k) => { const d = T.drills[k]; return `<button class="drill" data-a="drill" data-v="${k}">${icon(k)}<span class="grow"><b>${d.name}</b><span class="small">${T.stats[d.stat]}. ${T.statHint[d.stat]}</span></span><span class="best"><b>${s.best[k] ?? '–'}</b>record</span></button>`; }).join('')}
+      ${DRILLS.map((k) => { const d = T.drills[k]; return `<button class="drill" data-a="drill" data-v="${k}">${icon(k)}<span class="grow"><b>${d.name}</b><span class="small">${T.stats[d.stat]}. ${T.statHint[d.stat]}</span></span><span class="best"><b>${s.best[k] ?? '–'}</b>${T.record}</span></button>`; }).join('')}
       <div style="display:grid;gap:9px;margin-top:16px">${Object.keys(T.stats).map((k) => statRow(k, s.stats[k])).join('')}</div>${n ? '' : `<p class="small" style="margin-top:12px">${T.trainFreeHint}</p>`}</div></section>`);
   }
-  drillIntro(k) { const d = T.drills[k]; this.set(`<section class="screen" style="justify-content:flex-end"><div class="sheet" style="width:min(100%,560px);margin:0 auto"><div class="row"><span style="color:var(--gold);width:44px">${icon(k)}</span><h2>${d.name}</h2></div><p>${d.how}</p><div class="row">${btn('train', T.back, 'ghost')}${btn('drillGo', 'Via', 'red grow', k)}</div></div></section>`); }
+  drillIntro(k) { const d = T.drills[k]; this.set(`<section class="screen" style="justify-content:flex-end"><div class="sheet" style="width:min(100%,560px);margin:0 auto"><div class="row"><span style="color:var(--gold);width:44px">${icon(k)}</span><h2>${d.name}</h2></div><p>${d.how}</p><div class="row">${btn('train', T.back, 'ghost')}${btn('drillGo', T.go, 'red grow', k)}</div></div></section>`); }
   drillEnd(k, score, r) {
     const line = T.drillEnd[score < 40 ? 0 : score < 65 ? 1 : score < 88 ? 2 : 3], n = this.c.s.sessions, v = this.c.s.stats[r.stat];
     this.set(`<section class="screen" style="justify-content:flex-end;background:linear-gradient(#120d0b00 30%,#120d0bd9 70%)"><div class="cols" style="width:min(100%,560px);margin:0 auto;display:flex;flex-direction:column;gap:12px"><div class="row" style="align-items:flex-end"><h1 class="grow">${line}</h1><span style="font:400 clamp(60px,18vmin,96px)/.9 var(--disp);color:var(--gold)">${score}</span></div>
-      <div class="gain">${r.gain ? `<span>${T.drillGain(T.stats[r.stat], r.gain)}</span>` : ''}${r.record ? '<span class="alt">Nuovo record</span>' : ''}</div>${statRow(r.stat, v)}${r.gain ? '' : `<p class="small">${T.trainFreeHint}</p>`}<div class="row">${btn('drillGo', `${T.again}${n ? ` (${n})` : ''}`, 'ghost grow', k)}${btn(n ? 'train' : 'hub', n ? T.next : T.result.gym, 'red grow')}</div></div></section>`);
+      <div class="gain">${r.gain ? `<span>${T.drillGain(T.stats[r.stat], r.gain)}</span>` : ''}${r.record ? `<span class="alt">${T.newRecord}</span>` : ''}</div>${statRow(r.stat, v)}${r.gain ? '' : `<p class="small">${T.trainFreeHint}</p>`}<div class="row">${btn('drillGo', `${T.again}${n ? ` (${n})` : ''}`, 'ghost grow', k)}${btn(n ? 'train' : 'hub', n ? T.next : T.result.gym, 'red grow')}</div></div></section>`);
   }
 
   locker(slot, sel) {

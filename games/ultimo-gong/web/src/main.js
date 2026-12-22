@@ -187,7 +187,7 @@ export class App {
     this.foe = f; this.me = me; this.bout.match.name = me.name; this.world = this.bout; this.over = false;
     await wait(Math.max(0, 2500 - (performance.now() - t0)));
     this.ui.clear(); this.mode = 'intro'; this.last = performance.now(); S.audience(1); S.target = 0.4; S.cheer(1);
-    this.hud.fight(me.name.split(' ')[0], f.nick, this.bout.match.rounds); this.hud.root.hidden = true; $('top').hidden = true;
+    this.hud.fight(me.name.split(' ')[0], f.nick, this.bout.match.rounds, me.south); this.hud.root.hidden = true; $('top').hidden = true;
     this.bout.intro(() => { this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); });
     this.input.enable(true);
   }

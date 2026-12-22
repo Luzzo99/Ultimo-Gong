@@ -325,7 +325,7 @@ export class Gym {
     else if (n === 'create') { const a = Math.sin(this.t * 0.25) * 0.22; P(Math.sin(a) * 2.2, 1.52, Math.cos(a) * lerp(2.25, 2.3, w), lerp(0, 0.62, w), lerp(1.16, 1.38, w), 0, lerp(40, 34, w)); } else if (n === 'locker') {
       const S = { gloves: [1.36, 1.9, 1.02, 1.34], shorts: [0.98, 2.1, 0.55, 0.92], boots: [0.55, 2.0, -0.10, 0.28] }[this.slot] || [1.3, 2.6, 0.8, 1.1], a = Math.sin(this.t * 0.3) * 0.5; P(Math.sin(a) * S[1], S[0], Math.cos(a) * S[1], lerp(0, 0.55, w) * Math.cos(a), lerp(S[2], S[3], w), 0, lerp(46, 40, w)); sp = 5;
     } else if (n === 'bag') P(lerp(-1.25, -1.65, w), lerp(1.80, 1.62, w), lerp(2.35, 1.75, w), 0, lerp(1.12, 1.22, w), -0.30, lerp(50, 42, w));
-    else if (n === 'rope') P(0.15, 1.25, lerp(3.55, 3.3, w), 0, lerp(0.86, 0.98, w), 0, lerp(50, 38, w));
+    else if (n === 'rope') P(lerp(0.15, -0.52, w), 1.25, lerp(3.55, 3.4, w), lerp(0, -0.66, w), lerp(0.86, 0.94, w), 0, lerp(50, 38, w)); // lying down: beside the score, not under it
     else { const south = this.fa.south ? -1 : 1; P(lerp(1.36, 1.34, w) * south, lerp(2.10, 2.02, w), lerp(1.66, 2.00, w), lerp(-0.12, 0.04, w) * south, lerp(0.97, 1.24, w), lerp(-0.42, -0.48, w), lerp(50, 35, w)); }
     if (this.cutNext) { e.cut(); this.cutNext = false; }
     e.update(real, sp, this.set ? this.set.shake : 1);

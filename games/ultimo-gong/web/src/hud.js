@@ -21,8 +21,9 @@ export class Hud {
   cls(k, el, c, on) { if (this.last[k] !== on) { this.last[k] = on; el.classList.toggle(c, on); } }
 
   // ---- fight ------------------------------------------------------------------------------
-  fight(me, foe, rounds) {
+  fight(me, foe, rounds, south = false) {
     this.clear(); this.root.hidden = false;
+    for (const e of [this.root, this.top]) e.classList.toggle('south', south); // left-handers see the ring mirrored: words and medallion swap sides too
     const side = (c, n) => `<div class="bx ${c}"><div class="nm">${esc(n)}</div><div class="hp"><i class="cap"></i><i class="ghost"></i><i class="fill"></i></div><div class="st2"><i></i></div><div class="pips"></div></div>`;
     const b = node(`<div class="bars">${side('p', me)}<div class="clock"><b>60</b><span></span></div>${side('f', foe)}</div>`);
     this.root.append(b);
@@ -72,7 +73,7 @@ export class Hud {
     this.root.classList.toggle('downed', on);
     if (this.medal) this.medal.hidden = on;
     if (!on) return;
-    this.riseEl = node(`<div class="rise"><h2>${T.count.you}</h2><p>${T.count.how}</p><div class="ink"><i></i></div><div class="pads"><div>${T.create.left && 'Sinistra'}</div><div>Destra</div></div></div>`);
+    this.riseEl = node(`<div class="rise"><h2>${T.count.you}</h2><p>${T.count.how}</p><div class="ink"><i></i></div><div class="pads"><div>${T.count.left}</div><div>${T.count.right}</div></div></div>`);
     this.root.append(this.riseEl); this.riseBar = this.riseEl.querySelector('i'); this.pads = this.riseEl.querySelectorAll('.pads div');
   }
   riseStep(count) { if (!this.riseEl) return; this.riseBar.style.transform = `scaleX(${clamp(count.fill).toFixed(3)})`; const want = count.last === 'L' ? 1 : 0; this.pads[want].classList.add('on'); this.pads[1 - want].classList.remove('on'); }

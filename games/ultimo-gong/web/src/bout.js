@@ -313,13 +313,14 @@ export class Bout {
     const c = this.c, w = this.wide, e = this.eye, m = this.match, s = Math.sin(c.yaw), k = Math.cos(c.yaw), g = this.set.lefty ? -1 : 1;
     const south = m.p.south ? -1 : 1;
     const near = m.f.stun > 0 ? 0.90 : m.p.guardOn && !m.p.act ? 0.96 : 1;
-    const back = lerp(2.20, 1.98, w) * near, side = lerp(1.04, 1.06, w) * south * g, up = lerp(2.42, 1.98, w);
-    const fov = lerp(51, 37.5, w);
+    // Lying down there is room to stand further aside: the opponent is never behind the player.
+    const back = lerp(2.20, 1.78, w) * near, side = lerp(1.04, 1.45, w) * south * g, up = lerp(2.42, 2.22, w), aside = lerp(0.02, 0.38, w) * south * g, ahead = lerp(0.55, 0.42, w);
+    const fov = lerp(51, 34, w);
     const slip = m.p.act?.k === 'slip' ? Math.sin(Math.PI * clamp((m.p.act.t + 0.05) / 0.45)) * m.p.act.dir : 0;
     const X = c.x + s * back + k * (side + slip * 0.14), Z = c.z + k * back - s * (side + slip * 0.14);
     t1.set(X, up * (0.94 + 0.06 * this.scale), Z);
-    const ly = lerp(1.17, 1.24, w);
-    t2.set(c.x - s * 0.55 - k * lerp(0.02, 0.10, w) * south * g, ly * this.scale, c.z - k * 0.55 + s * lerp(0.02, 0.10, w) * south * g);
+    const ly = lerp(1.17, 1.26, w);
+    t2.set(c.x - s * ahead - k * aside, ly * this.scale, c.z - k * ahead + s * aside);
     e.aim(t1, t2, fov, -slip * 0.045);
     this.lightYaw = c.yaw;
   }
@@ -371,7 +372,7 @@ export class Bout {
         if (this.back) { const s = Math.sin(W.base.yaw), k = Math.cos(W.base.yaw), far = Math.min(1.1, this.gap * 0.9), d = Math.min(dt * 0.9, Math.max(0, far - (this.walked || 0))); this.walked = (this.walked || 0) + d; W.base.x = clamp(W.base.x - s * d, -2.5, 2.5); W.base.z = clamp(W.base.z - k * d, -2.5, 2.5); this.free = true; }
       } else if (C.k === 'finale') {
         const T = this.who(C.who), h = T.F.rig.anchor.head, y = T.an.base.yaw, a = y + 0.5 - C.t * 0.10, r = lerp(2.75, 2.5, w) - Math.min(0.5, C.t * 0.08);
-        t1.set(clamp(h.x + Math.sin(a) * r, -3.6, 3.6), 1.05, clamp(h.z + Math.cos(a) * r, -3.6, 3.6)); t2.set(h.x, lerp(1.30, 1.40, w), h.z); e.aim(t1, t2, lerp(54, 42, w)); if (!C.cut && C.t > 0.5) { C.cut = true; e.cut(); } sp = 3; this.lightYaw = y + Math.PI;
+        t1.set(clamp(h.x + Math.sin(a) * r, -3.6, 3.6), 1.05, clamp(h.z + Math.cos(a) * r, -3.6, 3.6)); const fx = h.x - t1.x, fz = h.z - t1.z, L = Math.hypot(fx, fz) || 1; t2.set(h.x - (fz / L) * 0.66 * w, lerp(1.30, 1.34, w), h.z + (fx / L) * 0.66 * w); e.aim(t1, t2, lerp(54, 42, w)); if (!C.cut && C.t > 0.5) { C.cut = true; e.cut(); } sp = 3; this.lightYaw = y + Math.PI;
       }
     } else { this.gameCam(); this.walked = 0; }
     if (m.phase === 'fight') this.free = false;
