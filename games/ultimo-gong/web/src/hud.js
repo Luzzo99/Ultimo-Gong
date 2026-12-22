@@ -9,9 +9,9 @@ const RING = 270; // length of the medallion's progress line
 
 export class Hud {
   /** root: under the touch surface. top: above it, for the medallion and the pause button. */
-  constructor(root, top, { pause, medal }) {
+  constructor(root, top, { pause, medal, cam }) {
     Object.assign(this, { root, top, last: {}, timers: new Set(), tipsLeft: {} });
-    this.act = { pause, medal };
+    this.act = { pause, medal, cam };
   }
   clear() { this.root.innerHTML = this.top.innerHTML = ''; this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.bar = this.cueEl = this.riseEl = this.hintEl = null; }
   soon(ms, f) { const t = setTimeout(() => { this.timers.delete(t); f(); }, ms); this.timers.add(t); }
@@ -34,7 +34,13 @@ export class Hud {
     this.medal.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.act.medal(); });
     this.disc = this.medal.querySelector('.disc'); this.pr = this.medal.querySelector('.pr');
     this.ringEl = node('<svg class="ring" viewBox="0 0 120 120" hidden><circle class="t" cx="60" cy="60" r="26"/><circle class="o" cx="60" cy="60" r="54"/></svg>'); this.ringO = this.ringEl.querySelector('.o');
-    this.top.append(this.pauseB, this.medal, this.ringEl);
+    // A tap changes the view, a drag from the button turns it.
+    this.camB = node(`<button class="icon" id="camb" aria-label="${T.camera.title}">${icon('cam')}</button>`); let from = null;
+    this.camB.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); from = { x: e.clientX, y: e.clientY, far: false }; try { this.camB.setPointerCapture(e.pointerId); } catch { /* synthetic events */ } });
+    this.camB.addEventListener('pointermove', (e) => { if (!from) return; const dx = e.clientX - from.x, dy = e.clientY - from.y; if (!from.far && Math.hypot(dx, dy) < 8) return; from.far = true; from.x = e.clientX; from.y = e.clientY; this.act.cam({ turn: -dx * 0.30, rise: dy / 150 }); });
+    for (const k of ['pointerup', 'pointercancel']) this.camB.addEventListener(k, () => { if (from && !from.far && k === 'pointerup') this.act.cam({ next: true }); from = null; });
+    this.camB.addEventListener('click', (e) => { if (e.detail === 0) this.act.cam({ next: true }); }); // from the keyboard or a screen reader
+    this.top.append(this.pauseB, this.camB, this.medal, this.ringEl);
   }
 
   /** Called every frame with the running match. */
@@ -63,6 +69,8 @@ export class Hud {
   big(text, small = '', ms = 1500, where = '') { for (const e of this.root.querySelectorAll('.shout')) e.remove(); this.flash(node(`<div class="shout ${where}" style="animation-duration:${ms}ms">${esc(text)}${small ? `<small>${esc(small)}</small>` : ''}</div>`), ms); }
   sig(name, tip) { this.flash(node(`<div class="sig"><b>${esc(name)}</b>${esc(tip)}</div>`), 2500); }
   number(n) { for (const e of this.root.querySelectorAll('.num')) e.remove(); this.flash(node(`<div class="num">${n}<small>${T.count.numbers[n] || ''}</small></div>`), 950); }
+  /** Name of the view just chosen. */
+  view(name) { for (const e of this.root.querySelectorAll('.viewn')) e.remove(); this.flash(node(`<div class="viewn">${icon('cam')}${esc(name)}</div>`), 1400); }
   hint(text, ms = 3200) { if (this.hintEl) this.hintEl.remove(); this.hintEl = this.flash(node(`<div class="hint">${esc(text)}</div>`), ms); }
   /** Contextual advice, each one shown only a few times. */
   tip(id, times = 2) { const n = this.tipsLeft[id] ?? times; if (n <= 0 || (this.hintEl && this.hintEl.isConnected)) return; this.tipsLeft[id] = n - 1; this.hint(T.tips[id]); }

@@ -14,6 +14,7 @@ import { loadMasks } from './skin.js';
 import { CIRCUITS, foe as foeById } from './roster.js';
 import { GESTURE } from './icons.js';
 import { T } from './text.js';
+import { adjust, hand } from './camera.js';
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -28,7 +29,7 @@ export class App {
   }
   get opt() { return this.career.s.set; }
   /** Settings in the form the fight wants them. */
-  get set() { const o = this.opt; return { blood: o.blood, shake: [0, 0.5, 1][Math.round(o.shake)], aid: Math.round(o.aid), flash: o.flash, calm: o.calm }; }
+  get set() { const o = this.opt; return { blood: o.blood, shake: [0, 0.5, 1][Math.round(o.shake)], aid: Math.round(o.aid), flash: o.flash, calm: o.calm, cam: Math.round(o.cam), camTurn: o.camTurn, camZoom: o.camZoom, camRise: o.camRise, camSide: Math.round(o.camSide), camLive: o.camLive }; }
 
   async boot() {
     const bar = (k, i) => { $('bootbar').style.transform = `scaleX(${k})`; if (i !== undefined) $('bootline').textContent = T.loading[i]; };
@@ -43,7 +44,7 @@ export class App {
     addEventListener('resize', () => this.resize()); if (window.visualViewport) visualViewport.addEventListener('resize', () => this.resize());
     this.input = new Input($('play'), (c) => this.command(c));
     this.ui = new Ui($('ui'), this);
-    this.hud = new Hud($('hud'), $('top'), { pause: () => this.pause(), medal: () => this.command({ k: 'special' }) });
+    this.hud = new Hud($('hud'), $('top'), { pause: () => this.pause(), medal: () => this.command({ k: 'special' }), cam: (c) => this.command({ k: 'cam', ...c }) });
     bar(0.45, 2); await painted();
     this.gym = new Gym(this.stage, { sound: this.sound, set: this.set, on: (e) => this.gymEvent(e) });
     bar(0.75, 3); await painted();
@@ -105,7 +106,7 @@ export class App {
     const ms = now - this.last; this.last = now;
     if (document.hidden || ms <= 0) return;
     const w = this.world; if (!w) return;
-    this.input.poll();
+    this.input.roam = !!this.bout && this.mode === 'fight'; this.input.poll(Math.min(0.1, ms / 1000));
     if (this.paused || this.mode === 'loading') { if (this.dirty && this.paused) { this.dirty = false; w.render(); } return; }
     if (this.veiled && (this.odd = !this.odd)) return; // menus over a dark sheet: half the frames are enough
     const dt = Math.min(0.1, (ms * (this.veiled ? 2 : 1)) / 1000);
@@ -132,7 +133,7 @@ export class App {
   do(a, v, el) {
     const s = this.career.s, g = this.gym;
     if (a !== 'gong') this.sound.play('press', { v: 0.45 });
-    if (a.startsWith('set:')) { const k = a.slice(4), was = s.set[k]; s.set[k] = typeof was === 'boolean' ? v === '1' : +v; this.career.save(); g.set = this.set; if (this.bout) Object.assign(this.bout.set, this.set); if (k === 'quality') this.quality(); if (k === 'haptics' && s.set.haptics) this.buzz('medium'); for (const b of el.parentNode.children) { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } return; }
+    if (a.startsWith('set:')) { const k = a.slice(4), was = s.set[k]; s.set[k] = typeof was === 'boolean' ? v === '1' : +v; this.career.save(); g.set = this.set; if (this.bout) Object.assign(this.bout.set, this.set); if (k.startsWith('cam')) { this.camera({ page: true }); this.ui.cameraDraw(); } if (k === 'quality') this.quality(); if (k === 'haptics' && s.set.haptics) this.buzz('medium'); for (const b of el.parentNode.children) { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } return; }
     const go = {
       gong: () => { this.sound.unlock(); if (g.ringing) return; el.classList.add('go'); g.ring(() => this.enter()); },
       look: () => { this.keepName(); const d = this.draft, plain = !d.name || Object.values(T.names).includes(d.name); d.id = v; if (plain) d.name = T.names[v]; this.showDraft(); },
@@ -147,7 +148,7 @@ export class App {
       locker: () => this.locker('gloves'), slot: () => this.locker(v), try: () => this.locker(this.lock.slot, v),
       wear: () => { this.career.wear(v); this.sound.play('stamp', { v: 0.6 }); this.locker(this.lock.slot, v); }, buy: () => { if (this.career.buy(v)) { this.sound.play('coins'); this.buzz('success'); } this.locker(this.lock.slot, v); },
       guard2: () => { s.south = v === '1'; this.career.save(); this.locker(this.lock.slot, this.lock.sel); },
-      combos: () => { this.veil(true); this.ui.combos(); }, options: () => { this.veil(true); this.ui.options(); }, optionsPause: () => this.ui.options('pause'), pauseBack: () => this.ui.pause(this.bout ? 'fight' : 'drill'),
+      combos: () => { this.veil(true); this.ui.combos(); }, options: () => { if (g.name === 'camera') g.view('hub', { cut: true }); this.veil(true); this.ui.options(); }, camPage: () => { if (v !== 'pause') { this.veil(false); g.view('camera', { cut: true }); } this.ui.camera(v); }, camView: () => { this.camera({ page: true, view: +v }); this.ui.camera(this.ui.camFrom); }, camReset: () => { this.camera({ page: true, reset: true }); this.ui.camera(this.ui.camFrom); }, optionsPause: () => this.ui.options('pause'), pauseBack: () => this.ui.pause(this.bout ? 'fight' : 'drill'),
       home: () => { const h = this.home; if (h.news) h.renew(); else if (h.way === 'ask') h.ask(); else this.ui.homeSteps(); }, homeShut: () => el.closest('.modal').remove(),
       how: () => this.ui.how(v), credits: () => this.ui.credits(), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(),
       resetAsk: () => this.ui.confirm(T.options.resetAsk, T.options.resetYes, 'resetYes', T.options.resetNo, 'options'), resetYes: () => { this.career.reset(); this.create(); },
@@ -155,7 +156,11 @@ export class App {
     }[a];
     if (go) go();
   }
-  input_(k, v) { if (k === 'name') this.draft.name = v; if (k.startsWith('vol:')) { const n = k.slice(4); this.opt[n] = +v; this.sound.setVolume(n, +v); this.career.save(); } }
+  input_(k, v) {
+    if (k === 'name') this.draft.name = v;
+    if (k.startsWith('cam')) { const o = this.opt, h = hand(Math.round(o.camSide), this.career.s.south); o[k] = k === 'camTurn' ? +v * h : k === 'camZoom' ? -v : +v; this.camera({ page: true }); this.ui.cameraDraw(); }
+    if (k.startsWith('vol:')) { const n = k.slice(4); this.opt[n] = +v; this.sound.setVolume(n, +v); this.career.save(); }
+  }
   veil(on) { this.veiled = on; }
 
   // ---- places ----------------------------------------------------------------------------------------
@@ -233,6 +238,7 @@ export class App {
 
   command(c) {
     if (c.k === 'pause') return this.paused ? this.resume() : this.pause();
+    if (c.k === 'cam') return this.camera(c);
     if (this.paused) return;
     if (this.mode === 'lesson' || this.mode === 'drill') return this.gym.command(c);
     if (!this.bout) return;
@@ -240,6 +246,16 @@ export class App {
     if (this.mode !== 'fight') return;
     const m = this.bout.match;
     if (c.k === 'punch') m.punch(c.type, c.side); else if (c.k === 'slip') m.slip(c.dir); else if (c.k === 'guard') m.guard(c.on); else if (c.k === 'special') { const a = m.p.act; if (a && a.k === 'special') m.tap('R'); else m.special(); }
+  }
+
+  /** Moves the fight camera: { next, reset, view, turn, zoom, rise }. turn: positive = the camera goes to the right. */
+  camera(c) {
+    if (this.paused && !c.page) return;
+    const o = this.opt, b = this.bout; adjust(o, { ...c, turn: (c.turn || 0) * hand(Math.round(o.camSide), this.career.s.south) });
+    this.gym.set = this.set; if (b) { Object.assign(b.set, this.set); b.steer(); }
+    if (c.next || c.reset) { if (b && b.mode === 'fight' && !b.cine) { b.gameCam(); b.eye.cut(); } this.hud.view(T.camera.names[o.cam]); }
+    if (this.paused && b && b.preview()) this.dirty = true;
+    clearTimeout(this.camSave); this.camSave = setTimeout(() => this.career.save(), 900); // not at every step of a drag
   }
 
   fightFrame(dt) {
@@ -319,7 +335,7 @@ export class App {
   }
 
   // ---- pause ----------------------------------------------------------------------------------------------
-  pause() { if (this.paused || !['fight', 'intro', 'drill', 'lesson'].includes(this.mode) || this.over) return; this.paused = true; this.input.release(); this.ui.pause(this.bout ? 'fight' : 'drill'); if (this.input.typed) this.ui.root.querySelector('button').focus(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
+  pause() { if (this.paused || !['fight', 'intro', 'drill', 'lesson'].includes(this.mode) || this.over) return; this.paused = true; this.input.release(); if (this.hud.hintEl) this.hud.hintEl.remove(); this.ui.pause(this.bout ? 'fight' : 'drill'); if (this.input.typed) this.ui.root.querySelector('button').focus(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
   resume() { if (!this.paused) return; this.paused = false; this.ui.clear(); this.last = performance.now(); this.sound.unlock(); if (this.mode === 'lesson' && this.gym.lesson) { const L = this.gym.lesson; this.gymEvent({ ev: 'lesson', id: L.s.id, step: L.s }); } }
   quit() {
     this.paused = false; this.sound.unlock();

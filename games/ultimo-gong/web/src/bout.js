@@ -7,6 +7,7 @@ import { Animator } from './anim.js';
 import { ADA, LOOKS } from './looks.js';
 import { Fx } from './fx.js';
 import { damageAt, FACE_UV, healFace } from './skin.js';
+import { frame, hand } from './camera.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -61,6 +62,7 @@ export class Bout {
     this.mode = 'idle'; this.t = 0; this.real = 0; this.acc = 0; this.rem = 0;
     this.speed = 1; this.slowT = 0; this.slowTo = 1; this.stopT = 0;
     this.c = { x: 0, z: 0, yaw: 0, vyaw: 0, tx: 0, tz: 0 }; this.gapK = 1; this.gap = 1.28 * this.scale;
+    this.dyn = { back: 0, v: 0, x: 0, y: 0 }; this.steerT = 0;
     this.after = []; this.zoom = 0; this.shift = 0; this.flash = 0; this.red = 0; this.focus = 0; this.dir = 1; this.hot = 0;
     this.gaze = V(); this.sweat = { p: 0.22, f: 0.22 }; this.ripple = { p: 0, f: 0 };
     this.bodies();
@@ -193,7 +195,7 @@ export class Bout {
       B.an.squash[side] = 0.30;
       this.fx.impact(at, dir, p, { body: e.body, special: e.special, blood: !e.body && (p > 0.55 || T.m.hp < T.m.max * 0.5), wet: this.sweat[e.who] });
       this.stop(e.special ? 0.16 : 0.035 + p * 0.075);
-      eye.shake((mine ? 0.16 : 0.26) + p * (mine ? 0.42 : 0.6)); eye.punch = Math.max(eye.punch, p * 0.9);
+      eye.shake((mine ? 0.16 : 0.26) + p * (mine ? 0.42 : 0.6)); eye.punch = Math.max(eye.punch, p * 0.9); this.dyn.v += mine ? -0.25 - p * 0.35 : 0.45 + p * 0.55;
       this.centre(at); this.zoom = Math.max(this.zoom, p > 0.5 || e.special ? 0.03 + p * 0.07 : 0); this.shift = Math.max(this.shift, p > 0.45 ? p * 0.016 : 0);
       if (!mine) this.red = Math.max(this.red, 0.35 + p * 0.6);
       if (e.special) this.flash = 0.5;
@@ -309,21 +311,27 @@ export class Bout {
   // ---- camera -------------------------------------------------------------------------------------
   /** Shape of the screen: 0 = tall phone, 1 = wide. */
   get wide() { return clamp((this.stage.aspect - 0.55) / 1.1); }
-  gameCam() {
-    const c = this.c, w = this.wide, e = this.eye, m = this.match, s = Math.sin(c.yaw), k = Math.cos(c.yaw);
-    const south = m.p.south ? -1 : 1;
-    const near = m.f.stun > 0 ? 0.90 : m.p.guardOn && !m.p.act ? 0.96 : 1;
-    // Lying down there is room to stand further aside: the opponent is never behind the player.
-    const back = lerp(2.20, 1.78, w) * near, side = lerp(1.04, 1.45, w) * south, up = lerp(2.42, 2.22, w), aside = lerp(0.02, 0.38, w) * south, ahead = lerp(0.55, 0.42, w);
-    const fov = lerp(51, 34, w);
-    const slip = m.p.act?.k === 'slip' ? Math.sin(Math.PI * clamp((m.p.act.t + 0.05) / 0.45)) * m.p.act.dir : 0;
-    const X = c.x + s * back + k * (side + slip * 0.14), Z = c.z + k * back - s * (side + slip * 0.14);
-    t1.set(X, up * (0.94 + 0.06 * this.scale), Z);
-    const ly = lerp(1.17, 1.26, w);
-    t2.set(c.x - s * ahead - k * aside, ly * this.scale, c.z - k * ahead + s * aside);
-    e.aim(t1, t2, fov, -slip * 0.045);
-    this.lightYaw = c.yaw;
+  /** The view of the fight. dt = 0 puts everything at rest: previews, cuts. */
+  gameCam(dt = 0) {
+    const c = this.c, e = this.eye, m = this.match, S = this.set, s = Math.sin(c.yaw), k = Math.cos(c.yaw), D = this.dyn;
+    // A living camera breathes with the fight, but it never leaves the player's back.
+    const live = S.camLive === false || !dt ? 0 : S.calm ? 0.3 : 1, sd = hand(S.camSide || 0, m.p.south), slip = m.p.act?.k === 'slip' ? Math.sin(Math.PI * clamp((m.p.act.t + 0.05) / 0.45)) * m.p.act.dir : 0;
+    const near = m.f.stun > 0 ? 0.11 : clamp((m.p.streak - 1) / 5) * 0.07 + (m.p.guardOn && !m.p.act ? 0.03 : 0);
+    const f = frame({ aspect: this.stage.aspect, view: S.cam || 0, turn: S.camTurn, zoom: S.camZoom, rise: S.camRise, hand: sd, gap: this.gap * this.gapK, scale: this.scale, near: 1 - near * live + D.back, out: (x, z) => Math.max(Math.abs(c.x + s * z + k * x), Math.abs(c.z + k * z - s * x)) });
+    // Pushed back by a punch taken, pulled in by one landed: a spring that forgets quickly.
+    if (dt) { D.v += (-D.back * 90 - D.v * 17) * dt; D.back = clamp(D.back + D.v * dt, -0.10, 0.12); } else D.back = D.v = 0;
+    // The opponent's head leans, ducks, is thrown aside: the eye follows a little, late.
+    const h = this.B.rig.anchor.head, ox = h.x - (c.x - s * this.gap * this.gapK * 0.5), oz = h.z - (c.z - k * this.gap * this.gapK * 0.5), q = 1 - Math.exp(-dt * 3.2);
+    D.x += ((this.b.fall ? 0 : clamp(ox * k - oz * s, -0.4, 0.4)) - D.x) * q; D.y += ((this.b.fall ? 0 : clamp(h.y - 1.60 * this.scale, -0.35, 0.15)) - D.y) * q;
+    const x = f.x + slip * 0.13 * live + Math.sin(this.real * 0.61) * 0.012 * live, y = f.y + Math.sin(this.real * 0.83 + 1) * 0.009 * live, z = f.z, lx = f.lx + D.x * 0.30 * live, ly = f.ly + D.y * 0.28 * live;
+    t1.set(c.x + s * z + k * x, y, c.z + k * z - s * x); t2.set(c.x + s * f.lz + k * lx, ly, c.z + k * f.lz - s * lx);
+    e.aim(t1, t2, f.fov, -slip * 0.045 * live);
+    this.lightYaw = c.yaw; this.lightSide = sd;
   }
+  /** The player is moving the camera: it follows the finger at once. */
+  steer() { this.steerT = 0.35; }
+  /** Shows a new framing while the fight stands still. */
+  preview() { if (this.cine || this.mode !== 'fight') return false; this.gameCam(); this.eye.cut(); this.eye.update(1e-4, 1, 0); return true; }
   cornerCam() {
     const w = this.wide, h = this.A.rig.anchor.head;
     t1.set(lerp(0.75, 0.95, w), 1.30, lerp(0.30, 0.75, w)); t2.set(lerp(2.15, 2.05, w), lerp(0.98, 1.08, w), 2.42);
@@ -337,7 +345,7 @@ export class Bout {
       const t = this.t, u = ss(t / 3.1), a = lerp(2.5, 0.35, u), r = lerp(8.2, 3.1, u);
       if (t < 3.1) { t1.set(Math.sin(a) * r, lerp(5.4, 1.75, u), Math.cos(a) * r); t2.set(0, lerp(1.6, 1.15, u), lerp(0, -1.1, u)); e.aim(t1, t2, lerp(58, lerp(50, 38, w), u)); e.cut(); } else if (t < 5.4) {
         const q = (t - 3.1) / 2.3, h = this.B.rig.anchor.head; t1.set(lerp(0.75, 0.35, q), lerp(1.45, 1.55, q), h.z + lerp(1.75, 1.45, q)); t2.set(h.x, h.y - 0.10, h.z); e.aim(t1, t2, lerp(38, 30, w)); if (!this.cutA) { this.cutA = true; e.cut(); this.on({ ev: 'faceoff' }); } sp = 9;
-      } else { this.gapK += (1 - this.gapK) * (1 - Math.exp(-dt * 5)); this.a.hold = this.b.hold = null; this.gameCam(); if (!this.cutB) { this.cutB = true; e.cut(); this.on({ ev: 'ready?' }); } if (t > 6.9) { const f = this.done; this.done = null; this.mode = 'fight'; this.gapK = 1; if (f) f(); } }
+      } else { this.gapK += (1 - this.gapK) * (1 - Math.exp(-dt * 5)); this.a.hold = this.b.hold = null; this.gameCam(real); if (!this.cutB) { this.cutB = true; e.cut(); this.on({ ev: 'ready?' }); } if (t > 6.9) { const f = this.done; this.done = null; this.mode = 'fight'; this.gapK = 1; if (f) f(); } }
       return e.update(real, sp, 0);
     }
     if (this.mode === 'corner') { this.cornerCam(); e.tp.x += Math.sin(this.real * 0.5) * 0.05; return e.update(real, 3, 0); }
@@ -375,7 +383,7 @@ export class Bout {
         const T = this.who(C.who), h = T.F.rig.anchor.head, y = T.an.base.yaw, r = lerp(2.75, 2.5, w), at = (C.at ||= stand(h.x, h.z, r, [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9].map((v) => [y + 0.5 + v, Math.abs(v)]))), a = at.a - C.t * 0.10, d = Math.min(at.d, r - Math.min(0.5, C.t * 0.08));
         t1.set(inside(h.x + Math.sin(a) * d), 1.05, inside(h.z + Math.cos(a) * d)); const fx = h.x - t1.x, fz = h.z - t1.z, L = Math.hypot(fx, fz) || 1; t2.set(h.x - (fz / L) * 0.66 * w, lerp(1.30, 1.34, w), h.z + (fx / L) * 0.66 * w); e.aim(t1, t2, lerp(54, 42, w) + Math.min(14, (r - at.d) * 12)); if (!C.cut && C.t > 0.5) { C.cut = true; e.cut(); } sp = 3; this.lightYaw = y + Math.PI;
       }
-    } else { this.gameCam(); this.walked = 0; }
+    } else { this.gameCam(real); this.walked = 0; if (this.steerT > 0) { this.steerT -= real; sp = 18; } }
     if (m.phase === 'fight') this.free = false;
     e.update(real, sp, K);
   }

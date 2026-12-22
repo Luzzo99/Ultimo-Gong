@@ -163,7 +163,8 @@ claude-share { justify-self: center; margin-top: 6px; --claude-color: var(--pape
 .clock { text-align: center; text-shadow: 0 1px 6px #000c; }
 .clock b { display: block; font: 400 clamp(27px, 7.6vmin, 36px)/1 var(--disp); }
 .clock span { font: 700 14px/1 var(--txt); }
-#pauseb { position: absolute; left: 50%; margin-left: -24px; top: calc(var(--t) + 54px); pointer-events: auto; background: none; opacity: .75; }
+#camb { position: absolute; left: 50%; margin-left: 2px; top: calc(var(--t) + 54px); pointer-events: auto; background: none; opacity: .75; touch-action: none; }
+#pauseb { position: absolute; left: 50%; margin-left: -50px; top: calc(var(--t) + 54px); pointer-events: auto; background: none; opacity: .75; }
 .medal { position: absolute; left: 50%; bottom: calc(var(--b) + 6px); width: 92px; height: 92px; margin-left: -46px; border-radius: 50%; pointer-events: none; display: grid; place-items: center; }
 .medal svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .medal { transition: opacity .2s; } .medal.off { opacity: 0; }
@@ -184,6 +185,7 @@ claude-share { justify-self: center; margin-top: 6px; --claude-color: var(--pape
 .sig b { display: block; font: 400 clamp(29px, 9vmin, 50px)/1 var(--disp); text-transform: uppercase; color: #ffb63a; }
 @keyframes sig { 0% { transform: scaleY(0); } 8% { transform: none; } 90% { transform: none; opacity: 1; } 100% { opacity: 0; } }
 .sig ~ .pop { top: 36%; }
+.viewn { position: absolute; left: 50%; top: calc(var(--t) + 106px); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; background: #120d0bd9; padding: 7px 13px 8px; font-weight: 700; white-space: nowrap; animation: fade .2s; } .viewn svg { width: 22px; height: 22px; color: var(--gold); }
 .hint { position: absolute; left: 50%; bottom: calc(var(--b) + 112px); transform: translateX(-50%); background: #120d0bd9; padding: 9px 14px 10px; font-weight: 700; text-align: center; max-width: min(88%, 460px); width: max-content; animation: fade .25s; }
 .num { position: absolute; left: 0; right: 0; top: 15%; text-align: center; font: 400 clamp(110px, 38vmin, 260px)/.9 var(--disp); color: #fff3d6; text-shadow: 0 6px 40px #000d; animation: num .95s both; }
 #hud:has(.num) .clock { opacity: 0; } .num small { display: block; font: 400 clamp(22px, 6.6vmin, 38px)/1 var(--slab); }
@@ -221,6 +223,13 @@ claude-share { justify-self: center; margin-top: 6px; --claude-color: var(--pape
 .gear { flex: 0 0 148px; background: #211915f2; padding: 10px 11px 12px; scroll-snap-align: center; display: flex; flex-direction: column; gap: 6px; min-height: 134px; } .gear.on { background: var(--paper); color: var(--ink); } .gear b { font: 400 20px/1.05 var(--disp); text-transform: uppercase; } .gear .sw { height: 26px; display: flex; } .gear .sw i { flex: 1; } .gear .pr { margin-top: auto; font: 400 20px/1 var(--disp); color: var(--gold); } .gear.on .pr { color: var(--red); }
 .opt { display: grid; grid-template-columns: 1fr; gap: 7px; padding: 11px 0 13px; border-bottom: 1px solid #ffffff1f; } .opt > span { font-weight: 700; }
 input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 40px; background: none; touch-action: pan-y; } input[type=range]::-webkit-slider-runnable-track { height: 8px; background: #ffffff2e; } input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -11px; border-radius: 50%; background: var(--gold); } input[type=range]::-moz-range-track { height: 8px; background: #ffffff2e; } input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--gold); }
+.withico { display: flex; align-items: center; justify-content: center; gap: 10px; } .withico svg { width: 26px; height: 26px; }
+/* the camera page: a sheet over the live picture, which clears while a finger is on a control */
+.campage { justify-content: flex-end; padding: 0; } .campage .panel { background: #120d0be8; padding: 8px var(--r) var(--b) var(--l); max-height: 62%; display: flex; flex-direction: column; transition: background .15s; } .campage .scroll { display: grid; gap: 10px; align-content: start; }
+.camgrid { display: grid; grid-template-columns: 138px 1fr; gap: 16px; align-items: center; } .plan { width: 100%; display: block; touch-action: none; cursor: grab; }
+.plan .rg { fill: #ffffff0f; stroke: #ffffff59; stroke-width: 1.2; } .plan .in { fill: none; stroke: #ffffff2b; } .plan .cone { fill: #e0a43738; stroke: none; } .plan .me { fill: var(--gold); stroke: none; } .plan .foe { fill: #e8402f; stroke: none; } .plan .me circle, .plan .foe circle { fill: #120d0b; } .plan .cam circle { fill: var(--paper); stroke: none; } .plan .cam path { fill: var(--ink); stroke: none; }
+.sls { display: grid; gap: 4px; } .sls span, .pair span { font-weight: 700; } .sls input { height: 34px; } .pair { display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; } .pair .seg { margin-top: 5px; } .pair .seg button { min-height: 42px; font-size: 17px; padding: 5px 4px; } .btn.slim { min-height: 42px; font-size: 18px; padding: 5px 12px 6px; }
+.campage .panel > *, .campage .scroll > *, .campage .sls > *, .campage .plan { transition: opacity .15s; } .campage.peek .panel { background: #120d0b00; } .campage.peek .head, .campage.peek .scroll > :not(.camgrid) { opacity: 0; } .campage.peek .plan { opacity: .8; } .campage.peek .sls { text-shadow: 0 0 8px #000; }
 .howto { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; } .howto div { background: #211915; padding: 10px 12px; display: flex; gap: 12px; align-items: center; } .howto svg { width: 40px; height: 40px; color: var(--gold); flex: none; } .howto b { font: 400 20px/1.05 var(--disp); text-transform: uppercase; display: block; }
 .modal { position: absolute; inset: 0; background: #0b0706c7; display: grid; place-items: center; padding: var(--t) var(--r) var(--b) var(--l); animation: fade .15s; } @keyframes fade { from { opacity: 0; } }
 .sheet { width: min(100%, 420px); max-height: 100%; overflow-y: auto; background: #1c1512; padding: 20px 18px 18px; display: flex; flex-direction: column; gap: 11px; } .sheet > * { flex: none; }
@@ -240,9 +249,10 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
   .tiles { gap: 6px; } .tile { min-height: 46px; } .say p { font-size: 17px; } .say img { width: 54px; height: 54px; }
   .versus { flex-direction: row; } .versus .mid { writing-mode: vertical-rl; display: flex; align-items: center; justify-content: center; } .versus .mid small { margin: 0 4px 0 0; } .versus .half b { font-size: clamp(36px, 15vmin, 74px); }
   .title .logo { margin-top: 2vh; } .poster { display: grid; grid-template-columns: 1fr 1fr; } .poster .cut { height: 210px; grid-row: 1 / 4; grid-column: 2; align-self: end; } .poster .facts { grid-column: 1 / 3; }
-  .medal { width: 78px; height: 78px; } .medal .disc { width: 52px; height: 52px; } #pauseb { top: calc(var(--t) + 46px); } .shout { top: 26%; } .num { top: 10%; } .sig b { font-size: 27px; }
+  .medal { width: 78px; height: 78px; } .medal .disc { width: 52px; height: 52px; } #pauseb, #camb { top: calc(var(--t) + 46px); } .shout { top: 26%; } .num { top: 10%; } .sig b { font-size: 27px; }
   .pads div { height: 64px; } .rise h2 { font-size: 34px; } .rise p { margin: 0 0 6px; } .card { min-height: 96px; } .result .ttl { font-size: clamp(50px, 20vmin, 90px); } .bars { grid-template-columns: 1fr 80px 1fr; gap: 14px; left: max(var(--l), 5%); right: max(var(--r), 5%); }
   .guide { width: min(100%, 660px); padding: 13px 18px; gap: 7px; } .guide h2 { font-size: 25px; } .guide .steps { gap: 4px; } .guide .btn { min-height: 46px; }
+  .campage .panel { max-height: 100%; height: 100%; width: 50%; margin-left: auto; padding: var(--t) var(--r) var(--b) 18px; } .camgrid { grid-template-columns: 124px 1fr; } .sls input { height: 28px; }
   .howto { grid-template-columns: repeat(3, 1fr); } .opt { grid-template-columns: 180px 1fr; align-items: center; } .screen.solid > .scroll { padding-left: max(var(--l), 9%); padding-right: max(var(--r), 9%); }
 }
 /* Lying down the bottom centre is out of reach: the medallion goes above the right thumb, words leave the fighters free. */
@@ -255,6 +265,7 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
   .south .medal { right: auto; left: calc(var(--l) + 6px); } .sig ~ .pop { top: 58%; } .south .pop { left: 80%; } .south .sig { left: 61%; right: max(var(--r), 5%); }
 }
 @media (min-width: 700px) and (min-height: 561px) {
+  .campage .panel { width: 460px; margin: 0 24px 24px auto; padding: 14px 18px 18px; max-height: 80%; }
   .screen.solid > .scroll, .screen.solid > .head { width: min(100%, 720px); margin: 0 auto; padding-left: 0; padding-right: 0; } .screen.solid > .btn { width: min(100%, 720px); margin: 0 auto; } .bars { left: 6%; right: 6%; }
   .poster .cut { height: min(40vh, 420px); }
 }

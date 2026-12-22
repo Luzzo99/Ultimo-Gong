@@ -17,6 +17,7 @@ export const GESTURE = { straight: 'tap', upper: 'up', hook: 'in', body: 'down',
 
 export const icon = (n) => svg({
   back: '<path d="M30 10 16 24l14 14"/>', pause: '<path d="M17 11v26M31 11v26" stroke-width="5"/>', close: '<path d="M12 12l24 24M36 12 12 36"/>', gear: '<path d="M8 15h32M8 33h32"/><circle cx="30" cy="15" r="5" fill="#120d0b"/><circle cx="18" cy="33" r="5" fill="#120d0b"/>',
+  cam: '<path d="M5 14h24v20H5zM29 21l14-7v20l-14-7"/><circle cx="17" cy="24" r="4.5"/>',
   bag: '<path d="M24 4v6M17 10h14v30a4 4 0 0 1-4 4h-6a4 4 0 0 1-4-4zM17 17h14M17 36h14"/>', mitts: '<path d="M14 40V20a8 8 0 0 1 16 0v3l4-3a4 4 0 0 1 5 6l-9 10v4zM14 34h16"/><circle cx="22" cy="24" r="3.5"/>',
   rope: '<path d="M10 40c-6-18-2-34 14-34s20 16 14 34"/><path d="M10 34v10M38 34v10" stroke-width="5"/>', dodge: '<circle cx="30" cy="14" r="6"/><path d="M27 21c-6 5-8 12-7 21M8 12h10M6 20h9M8 28h7"/>',
   train: '<path d="M6 24h36M12 15v18M36 15v18M7 19v10M41 19v10"/>', locker: '<path d="M12 5h24v38H12zM17 12h14M17 17h14M31 27v5"/>', board: '<path d="M7 40V8h34v32zM7 18h34M18 18v22M18 29h23"/>', combos: '<path d="M8 36h8V24h8V14h8V6"/><path d="M26 8l6-4 6 4"/>',

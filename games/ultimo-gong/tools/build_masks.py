@@ -1,9 +1,9 @@
-"""Paints the shared skin masks in UV space: web/assets/head_a.png, head_b.png, body.png.
+"""Paints the shared masks of the head in UV space: web/assets/head_a.png, head_b.png, head_c.png.
 
 Regions are defined in 3D on the reference head (centimetres) and rasterised
 through the UV map, so they land in the right place on every boxer.
   head_a: scalp hair, eyebrows, lips        head_b: moustache, chin, cheeks/jaw
-  body:   areola, blush, body hair
+  head_c: height and direction on the head, for haircuts that fade
 """
 import os
 import sys
@@ -147,29 +147,9 @@ def main():
     keep = 1 - ramp(lips, 0.1, 0.6)
     save("head_b.png", must * keep, chin * keep, jaw * keep)
 
-    # ---- whole body -------------------------------------------------------------
-    img, hit = raster(uv, tu, tp, at, 1024, (0, 0, 1))
-    img = fill(img, hit)
-    x, y, z, nx, ny, nz = np.moveaxis(img, -1, 0)
-    ax = np.abs(x)
-    U, V = np.meshgrid((np.arange(1024) + 0.5) / 1024, (np.arange(1024) + 0.5) / 1024)
-    areola = np.zeros_like(x)
-    for c in ((0.325, 0.699), (0.436, 0.699)):
-        areola = np.maximum(areola, 1 - ramp(np.hypot(U - c[0], V - c[1]) * 1024, 6.0, 9.5))
-    j = {k: a * 100 for k, a in bd.joints(v / 100).items()}
-    d = lambda name: np.minimum(np.linalg.norm(img[..., :3] - j[name + "L"], axis=-1), np.linalg.norm(img[..., :3] - j[name + "R"], axis=-1))
-    blush = 0.9 * np.exp(-(d("fore") / 5.5) ** 2) * (z < j["foreL"][2]) + 0.7 * np.exp(-(d("shin") / 7) ** 2) * (nz > 0)
-    blush += 0.55 * np.exp(-(d("arm") / 8) ** 2) * (ny > 0) + 0.8 * ((ax > 7.6) & (y > 164) & (y < 170))
-    blush += 0.9 * np.exp(-((x / 1.7) ** 2 + ((y - 165) / 1.6) ** 2)) * (z > 13) + 0.6 * np.exp(-(((ax - 4.6) / 2) ** 2 + ((y - 165.6) / 1.8) ** 2)) * (z > 8)
-    blush += 0.35 * np.exp(-((x / 8) ** 2 + ((y - 146) / 5) ** 2)) * (nz > 0)
-    front = ramp(nz, 0.1, 0.6)
-    hair = front * np.exp(-(((ax - 4.5) / 6) ** 2 + ((y - 136) / 7) ** 2)) + front * np.exp(-((x / 1.3) ** 2)) * ramp(y, 98, 104) * (1 - ramp(y, 122, 132)) * 0.8
-    el, wr = j["foreL"], j["handL"]
-    q = np.stack([ax, y, z], -1)
-    t = ((q - el) @ (wr - el)) / ((wr - el) @ (wr - el))
-    hair += 0.6 * ((ax > 34) & (t > 0.1)) * ramp(t, 0.1, 0.4) * ramp(ny + nx * np.sign(x), -0.2, 0.6)
-    hair += 0.5 * (y < 48) * ramp(y, 14, 22)
-    save("body.png", areola, gaussian_filter(blush, 2), gaussian_filter(hair, 2))
+    # Where on the head a texel lies: height (0 eyes, 1 crown) and direction (0 front, 1 back).
+    small = lambda a: a.reshape(256, 4, 256, 4).mean((1, 3))
+    save("head_c.png", small((y - 169.0) / 11.8 * 0.5 + 0.5), small(az / 180), small(np.zeros_like(y)))
 
 
 if __name__ == "__main__":

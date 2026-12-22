@@ -2,6 +2,7 @@
 import { FOES, CIRCUITS } from './roster.js';
 import { LOOKS, PLAYER_GEAR } from './looks.js';
 import { T } from './text.js';
+import { FREE, RANGE } from './camera.js';
 
 const KEY = 'ultimo-gong';
 export const VERSION = 1;
@@ -27,7 +28,7 @@ export const GEAR = [
 export const item = (id) => GEAR.find((g) => g.id === id);
 export const DRILLS = ['bag', 'mitts', 'rope', 'dodge'];
 
-const defaults = () => ({ music: 0.7, sfx: 0.9, level: 1, aid: 2, shake: 2, flash: false, calm: false, blood: true, haptics: true, quality: 0 });
+const defaults = () => ({ music: 0.7, sfx: 0.9, level: 1, aid: 2, shake: 2, flash: false, calm: false, blood: true, haptics: true, quality: 0, ...FREE });
 const fresh = () => ({
   v: VERSION, name: '', id: '', south: false, stats: { power: 0, speed: 0, wind: 0, chin: 0 }, purse: 0, own: ['g_base', 't_base', 'b_base'], gear: { gloves: 'g_base', shorts: 't_base', boots: 'b_base' },
   beaten: [], rec: { w: 0, l: 0, d: 0, ko: 0 }, sessions: 0, combos: {}, best: {}, lesson: false, crowned: false, fights: 0, set: defaults(),
@@ -52,7 +53,7 @@ export function repair(raw) {
   if (Array.isArray(raw.beaten)) for (const f of FOES) { if (raw.beaten.includes(f.id)) s.beaten.push(f.id); else break; }
   if (raw.combos && typeof raw.combos === 'object') for (const k of Object.keys(raw.combos).slice(0, 20)) s.combos[k] = num(raw.combos[k], 0);
   if (raw.best && typeof raw.best === 'object') for (const d of DRILLS) if (raw.best[d]) s.best[d] = Math.round(num(raw.best[d], 0, 0, 100));
-  const D = defaults(); for (const k in D) s.set[k] = typeof raw.set?.[k] === typeof D[k] ? (typeof D[k] === 'number' ? num(raw.set[k], D[k], 0, 2) : raw.set[k]) : D[k];
+  const D = defaults(); for (const k in D) s.set[k] = typeof raw.set?.[k] === typeof D[k] ? (typeof D[k] === 'number' ? num(raw.set[k], D[k], ...(RANGE[k] || [0, 2])) : raw.set[k]) : D[k];
   return s;
 }
 

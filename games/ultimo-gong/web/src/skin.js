@@ -2,6 +2,7 @@
 // so every boxer (and every haircut) costs only a few numbers.
 import * as THREE from 'three';
 import { grain, mulberry } from './gear.js';
+import { image, loadHeight, pixels } from './relief.js';
 
 const N = 1024;
 // The head's UV island is symmetric: u starts at HEAD[0], HEAD[1] is the middle of the face,
@@ -10,21 +11,18 @@ const HEAD = [0.636, 0.4833, 0.36];
 const FACE = [0.62, 0.30, 0.36]; // square around the face used by the damage map
 let masks = null;
 
-async function pixels(url) {
-  const im = new Image();
-  im.src = url;
-  await im.decode();
-  const c = document.createElement('canvas');
-  c.width = c.height = N;
-  const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(im, 0, 0, N, N);
-  return g.getImageData(0, 0, N, N).data;
-}
-
-export async function loadMasks(base = new URL('../assets/', import.meta.url).href) {
+/** Loads what all boxers share. half = smaller body maps for the light setting. */
+export async function loadMasks(base = new URL('../assets/', import.meta.url).href, half = false) {
   if (!masks) {
-    const [a, b, c] = await Promise.all(['head_a.png', 'head_b.png', 'body.png'].map((f) => pixels(base + f)));
-    masks = { a, b, c, noise: noises() };
+    const [a, b, hc, body, sl, sd, fl, fd, rel] = await Promise.all(['head_a.png', 'head_b.png', 'head_c.png', 'body.png', 'skin_l.webp', 'skin_d.webp', 'face_l.webp', 'face_d.webp', 'relief.webp'].map((f) => image(base + f)).concat(loadHeight(base)));
+    const w = half ? 512 : 1024, h = w * 2, soft = pixels(body, w, h), tile = [0, 1, 2].map((i) => pixels(rel, w, h, i, 3));
+    // Rows are turned over: images start at the top, textures at the bottom.
+    const pack = (f) => { const o = new Uint8Array(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) f(o, (y * w + x) * 4, ((h - 1 - y) * w + x) * 4); return toTex(o, w, false); };
+    const tint = (im) => { const p = pixels(im, w, h); return pack((o, i, m) => { o[i] = p[m]; o[i + 1] = p[m + 1]; o[i + 2] = p[m + 2]; o[i + 3] = soft[m + 2]; }); };
+    masks = {
+      a: pixels(a, N, N), b: pixels(b, N, N), c: pixels(hc, N, N), noise: noises(), fl: pixels(fl, N, N * 2), fd: pixels(fd, N, N * 2),
+      light: tint(sl), dark: tint(sd), relief: pack((o, i, m) => { o[i] = tile[0][m]; o[i + 1] = tile[1][m]; o[i + 2] = tile[2][m]; o[i + 3] = soft[m]; }),
+    };
   }
   return masks;
 }
@@ -57,7 +55,7 @@ const toTex = (px, n, srgb = true) => {
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
-  t.anisotropy = 4;
+  t.anisotropy = 8;
   t.needsUpdate = true;
   return t;
 };
@@ -67,27 +65,27 @@ const fol = (d, w) => { const t = Math.min(1, Math.max(0, (d * 1.35 - w) / 0.4 +
 
 /** rgb = albedo, a = roughness. */
 function composeHead(L) {
-  const { a, b, noise } = masks, { S, white, mid, big } = noise;
+  const { a, b, c, noise } = masks, { S, white, mid, big } = noise, tint = L.night ? masks.fd : masks.fl, soft = L.night ? 0.8 : 1;
   const M = N * 2, out = new Uint8Array(N * M * 4), hairMap = new Uint8Array(N * N * 2);
   const sk = hex(L.skin), hc = hex(L.hair.col), bc = hex(L.browCol || L.hair.col), dk = L.dark;
   const lip = [sk[0] * 0.80, sk[1] * (0.64 + dk * 0.10), sk[2] * (0.68 + dk * 0.08)];
   // Warm zones of a real face: nose, cheeks, brow bone, chin. In texture space.
   const warm = [['nose', 0.020, 0.9], ['cheekL', 0.030, 0.75], ['cheekR', 0.030, 0.75], ['mouth', 0.036, 0.35], ['eyeL', 0.022, 0.30], ['eyeR', 0.022, 0.30]]
-    .map(([k, rad, w]) => [((FACE_UV[k][0] - HEAD[0]) / HEAD[2]) * N, ((FACE_UV[k][1] - HEAD[1]) / HEAD[2] + 1) * N, (rad / HEAD[2]) * N, w * (1 - dk * 0.55)]);
-  const be = L.beard, root = L.hair.root ?? 0.72;
+    .map(([k, rad, w]) => [((FACE_UV[k][0] - HEAD[0]) / HEAD[2]) * N, ((FACE_UV[k][1] - HEAD[1]) / HEAD[2] + 1) * N, (rad / HEAD[2]) * N, w * 0.6 * (1 - dk * 0.55)]);
+  const be = L.beard, root = L.hair.root ?? 0.72, shade = (STYLES[L.hair.style] || STYLES.buzz).root;
   for (let y = 0; y < M; y++)
     for (let x = 0; x < N; x++) {
       const half = y < N ? N - 1 - y : y - N; // rows away from the middle of the face
       const m = ((N - 1 - half) * N + x) * 4, o = (y * N + x) * 4, i1 = (y % S) * S + (x % S);
       const w = white[i1], w2 = white[((y * 3) % S) * S + ((x * 3 + 77) % S)], md = mid[((y >> 1) % S) * S + ((x >> 1) % S)], bg = big[((y >> 2) % S) * S + ((x >> 2) % S)];
-      const mott = 1 + (md - 0.5) * 0.07 + (bg - 0.5) * 0.10 + (w - 0.5) * 0.03;
-      let r = sk[0] * mott, g = sk[1] * (mott - (bg - 0.5) * 0.10), bl = sk[2] * (mott - (bg - 0.5) * 0.12), ro = 0.50 + (md - 0.5) * 0.12;
+      const mott = 1 + (md - 0.5) * 0.04 + (bg - 0.5) * 0.04 + (w - 0.5) * 0.03, tm = ((M - 1 - y) * N + x) * 4, tk = (k) => 1 + (tint[tm + k] / 178.5 - 1) * soft;
+      let r = sk[0] * mott * tk(0), g = sk[1] * mott * tk(1), bl = sk[2] * mott * tk(2), ro = 0.50 + (md - 0.5) * 0.12;
       if (L.freckle && md > 0.72 && w > 0.25) { const f = L.freckle * (md - 0.72) * 2.4; r *= 1 - f * 0.35; g *= 1 - f * 0.55; bl *= 1 - f * 0.65; }
       let wm = 0;
       for (const q of warm) { const dx = x - q[0], dy = y - q[1], d = (dx * dx + dy * dy) / (q[2] * q[2]); if (d < 4) wm += q[3] * Math.exp(-d); }
       if (wm > 0.01) { wm *= 0.75 + 0.5 * md; r *= 1 + wm * 0.02; g *= 1 - wm * 0.13; bl *= 1 - wm * 0.12; ro -= wm * 0.05; }
       const li = a[m + 2] / 255 * (0.85 + 0.3 * (md - 0.5));
-      if (li > 0) { r += (lip[0] - r) * li * 0.62; g += (lip[1] - g) * li * 0.62; bl += (lip[2] - bl) * li * 0.62; ro += (0.40 - ro) * li; }
+      if (li > 0) { r += (lip[0] - r) * li * 0.40; g += (lip[1] - g) * li * 0.40; bl += (lip[2] - bl) * li * 0.40; ro += (0.40 - ro) * li; }
       // Beard: shadow first, single hairs on top.
       const bd = Math.max(b[m] * be.must, b[m + 1] * be.chin, b[m + 2] * be.jaw) / 255;
       if (bd > 0.01) {
@@ -97,31 +95,13 @@ function composeHead(L) {
       const br = a[m + 1] / 255 * (L.brow ?? 1);
       if (br > 0.02) { const k = fol(br * 1.05, w2) * 0.88; r += (bc[0] - r) * k; g += (bc[1] - g) * k; bl += (bc[2] - bl) * k; ro += (0.7 - ro) * k; }
       const h = a[m] / 255;
-      if (h > 0.01 && root > 0) { const k = fol(h, w) * root; r += (hc[0] - r) * k; g += (hc[1] - g) * k; bl += (hc[2] - bl) * k; ro += (0.66 - ro) * k; }
+      if (h > 0.01 && root > 0) { const k = fol(h, w) * root * (shade ? shade(c[m] / 127.5 - 1) * (0.75 + 0.5 * w2) : 1); r += (hc[0] - r) * k; g += (hc[1] - g) * k; bl += (hc[2] - bl) * k; ro += (0.66 - ro) * k; }
       out[o] = r; out[o + 1] = g; out[o + 2] = bl; out[o + 3] = ro * 255;
       if (y < N) continue;
       hairMap[(half * N + x) * 2] = a[m] * (L.hair.len > 0 ? 1 : 0);
       hairMap[(half * N + x) * 2 + 1] = be.len > 0 ? Math.min(255, Math.max(b[m] * be.must, b[m + 1] * be.chin, b[m + 2] * be.jaw)) : 0;
     }
   return { px: out, hairMap };
-}
-
-function composeBody(L) {
-  const { c, noise } = masks, { S, white, mid, big } = noise, out = new Uint8Array(N * N * 4);
-  const sk = hex(L.skin), dk = L.dark, hc = hex(L.browCol || L.hair.col), ar = [sk[0] * 0.72, sk[1] * 0.56, sk[2] * 0.56], bh = L.body ?? 0.2;
-  for (let y = 0; y < N; y++)
-    for (let x = 0; x < N; x++) {
-      const m = ((N - 1 - y) * N + x) * 4, o = (y * N + x) * 4, w = white[(y % S) * S + (x % S)];
-      const md = mid[((y >> 1) % S) * S + ((x >> 1) % S)], bg = big[((y >> 1) % S) * S + ((x >> 1) % S)];
-      const mott = 1 + (md - 0.5) * 0.06 + (bg - 0.5) * 0.12 + (w - 0.5) * 0.03, bf = c[m + 1] / 255 * (1 - dk * 0.6);
-      let r = sk[0] * mott * (1 + bf * 0.03), g = sk[1] * (mott - (bg - 0.5) * 0.10) * (1 - bf * 0.13), b = sk[2] * (mott - (bg - 0.5) * 0.12) * (1 - bf * 0.14), ro = 0.50 + (md - 0.5) * 0.12;
-      const a = c[m] / 255 * 0.85;
-      r += (ar[0] - r) * a; g += (ar[1] - g) * a; b += (ar[2] - b) * a;
-      const h = c[m + 2] / 255 * bh * (w > 0.62 ? 1 : 0.22);
-      if (h > 0.01) { r += (hc[0] - r) * h * 0.7; g += (hc[1] - g) * h * 0.7; b += (hc[2] - b) * h * 0.7; }
-      out[o] = r; out[o + 1] = g; out[o + 2] = b; out[o + 3] = ro * 255;
-    }
-  return out;
 }
 
 // headUv: x 0..1, y -1..1 around the middle of the face.
@@ -133,6 +113,8 @@ export function makeSkin(look) {
   const L = { dark: 0, body: 0.2, ...look };
   const lum = hex(L.skin).reduce((a, b) => a + b) / 765;
   L.dark = Math.min(1, Math.max(0, (0.62 - lum) / 0.35));
+  L.night = L.dark > 0.55; // which of the two photographed skins it borrows
+  const sk = hex(L.skin), hc = hex(L.browCol || L.hair.col), v3 = (c, k = [1, 1, 1]) => new THREE.Vector3(c[0] / 255 * k[0], c[1] / 255 * k[1], c[2] / 255 * k[2]);
   const h = composeHead(L);
   // Damage map over the head: r = bruise, g = blood, b = swelling redness.
   const D = 128, dmgPx = new Uint8Array(D * D * 4);
@@ -140,7 +122,8 @@ export function makeSkin(look) {
   dmg.magFilter = dmg.minFilter = THREE.LinearFilter;
   dmg.needsUpdate = true;
   const u = {
-    uHead: { value: toTex(h.px, N) }, uBody: { value: toTex(composeBody(L), N) }, uDmg: { value: dmg }, uGrain: { value: grain() },
+    uHead: { value: toTex(h.px, N) }, uTint: { value: L.night ? masks.dark : masks.light }, uRelief: { value: masks.relief }, uSkin: { value: v3(sk) }, uAreola: { value: v3(sk, [0.74, 0.58, 0.58]) }, uFuzz: { value: new THREE.Vector4(...v3(hc).toArray(), L.body) },
+    uCut: { value: L.clothes ? 0 : L.cut ?? 1 }, uFlex: { value: new THREE.Vector2(0, 0) }, uDmg: { value: dmg }, uGrain: { value: grain() },
     uSweat: { value: 0.35 }, uSss: { value: new THREE.Vector3(0.30, 0.10, 0.05).multiplyScalar(1 - L.dark * 0.45) },
     uFlush: { value: 0 }, uHit: { value: new THREE.Vector4(0, 0, 0, 0) }, uHitP: { value: 0 }, uRim: { value: new THREE.Color(0, 0, 0) },
     uGhost: { value: 0 }, uTrunks: { value: new THREE.Vector2(9, 9) },
@@ -177,7 +160,7 @@ function patchSkin(s, u) {
       if (uHit.w > 0.0) { float hd = distance(transformed, uHit.xyz); transformed += normalize(transformed - uHit.xyz + 1e-4) * sin(hd * 90.0 - uHitP * 26.0) * exp(-hd * 14.0) * uHit.w; }`);
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', `#include <common>
-      uniform sampler2D uHead, uBody, uDmg, uGrain; uniform float uSweat, uFlush, uGhost; uniform vec3 uSss, uRim;
+      uniform sampler2D uHead, uTint, uRelief, uDmg, uGrain; uniform float uSweat, uFlush, uGhost, uCut; uniform vec2 uFlex; uniform vec3 uSss, uRim, uSkin, uAreola; uniform vec4 uFuzz; vec4 gRel; float gCave;
       varying float vAo, vPart; varying vec2 vUv2; varying vec3 vObj; varying vec3 vObjN; float gWet; float gBlood;
       ${HEAD_GLSL}
       #ifdef CLOTHED
@@ -186,7 +169,20 @@ function patchSkin(s, u) {
     .replace('#include <map_fragment>', `
       vec2 hv = headUv(vUv2), fv = faceUv(vUv2);
       float isHead = step(0.5, vPart);
-      vec4 tx = mix(texture2D(uBody, vUv2), texture2D(uHead, vec2(hv.x, hv.y * 0.5 + 0.5)), isHead);
+      vec2 bv = vec2(abs(vUv2.x - 0.5) * 2.0, vUv2.y);
+      vec3 bw = abs(vObjN); vec2 guv = isHead > 0.5 ? hv * 21.0 : (bw.x > bw.z ? vObj.zy : vObj.xy) * 26.0;
+      vec4 gr = texture2D(uGrain, guv);
+      vec4 tx = texture2D(uHead, vec2(hv.x, hv.y * 0.5 + 0.5)), ti = texture2D(uTint, bv);
+      float fuzz = smoothstep(0.50, 0.62, texture2D(uGrain, vec2(guv.x * 1.9, guv.y * 0.55)).a);
+      gRel = texture2D(uRelief, bv); gCave = 0.0;
+      if (isHead < 0.5) {
+        gCave = (gRel.b - 0.5) * 2.0 * min(uCut, 1.2);
+        float low = max(gCave, 0.0);
+        vec3 c = mix(uSkin, uAreola, gRel.a * 0.7) * ti.rgb * 1.4286;
+        c = mix(c, uFuzz.rgb, ti.a * uFuzz.a * fuzz * 0.62);
+        c *= vec3(1.0 - 0.10 * low, 1.0 - 0.18 * low, 1.0 - 0.20 * low);
+        tx = vec4(pow(max(c, 0.0), vec3(2.2)), 0.50);
+      }
       vec4 dm = texture2D(uDmg, fv) * isHead * step(0.0, fv.x) * step(0.0, fv.y) * step(fv.x, 1.0) * step(fv.y, 1.0);
       vec3 alb = tx.rgb;
       alb = mix(alb, alb * vec3(1.02, 0.66, 0.62), clamp(dm.b * 0.75 + uFlush * 0.35, 0.0, 0.85));
@@ -204,17 +200,20 @@ function patchSkin(s, u) {
       #endif
       diffuseColor.rgb = alb;`)
     .replace('#include <roughnessmap_fragment>', `
-      vec3 bw = abs(vObjN); vec2 guv = isHead > 0.5 ? hv * 21.0 : (bw.x > bw.z ? vObj.zy : vObj.xy) * 26.0;
-      vec4 gr = texture2D(uGrain, guv);
       float patchy = texture2D(uGrain, guv * 0.13).a;
       float drops = smoothstep(0.62, 0.92, texture2D(uGrain, guv * 0.55 + 0.37).a) * smoothstep(0.35, 0.9, uSweat);
       gWet = clamp(uSweat * (0.55 + 0.6 * patchy), 0.0, 1.0);
       float roughnessFactor = mix(tx.a, 0.27, gWet * 0.72) - drops * 0.10;
-      roughnessFactor = mix(roughnessFactor, 0.18, gBlood) + (1.0 - vAo) * 0.18;
+      roughnessFactor = mix(roughnessFactor, 0.18, gBlood) + (1.0 - vAo) * 0.18 + max(gCave, 0.0) * 0.10;
       #ifdef CLOTHED
         roughnessFactor = mix(roughnessFactor, 0.82, gCloth);
       #endif`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      if (isHead < 0.5 && uCut > 0.0) { // muscles: tilt the smooth normal by the slope of the relief
+        vec2 w = vec2(bv.x, bv.y * 2.0), w0 = dFdx(w), w1 = dFdy(w); vec3 p0 = dFdx(-vViewPosition), p1 = dFdy(-vViewPosition);
+        vec2 s = (gRel.xy * 2.0 - 1.0) * 0.7 * uCut * (1.0 + (vUv2.x > 0.5 ? uFlex.x : uFlex.y));
+        vec3 r0 = cross(p1, normal), r1 = cross(normal, p0); float det = dot(p0, r0);
+        normal = normalize(abs(det) * normal - sign(det) * (dot(s, w0) * r0 + dot(s, w1) * r1) + 1e-12); }
       { vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 st0 = dFdx(guv), st1 = dFdy(guv);
         vec3 T = normalize(q0 * st1.t - q1 * st0.t + 1e-9), B = normalize(-q0 * st1.s + q1 * st0.s + 1e-9);
         vec2 gn = (gr.xy * 2.0 - 1.0) * 0.10 + (texture2D(uGrain, guv * 0.55 + 0.37).xy * 2.0 - 1.0) * drops * 0.35;
@@ -227,9 +226,10 @@ function patchSkin(s, u) {
        vec3 soft = clamp( ( vec3( rawNL ) + uSss ) / ( ( 1.0 + uSss ) * ( 1.0 + uSss ) ), 0.0, 1.0 );
        reflectedLight.directDiffuse += soft * directLight.color * diffuseBRDF * ( 1.0 - F ) * mix( 0.55, 1.0, vAo );`))
     .replace('#include <aomap_fragment>', `#include <aomap_fragment>
-      vec3 aoTint = mix(vec3(vAo), vec3(1.0), vec3(0.18, 0.05, 0.03));
-      reflectedLight.indirectDiffuse *= aoTint; reflectedLight.indirectSpecular *= vAo * vAo;
-      reflectedLight.directSpecular *= mix(0.25, 1.0, vAo);
+      float ao2 = vAo * (1.0 - 0.45 * clamp(gCave, 0.0, 1.0));
+      vec3 aoTint = mix(vec3(ao2), vec3(1.0), vec3(0.18, 0.05, 0.03));
+      reflectedLight.indirectDiffuse *= aoTint; reflectedLight.indirectSpecular *= ao2 * ao2;
+      reflectedLight.directSpecular *= mix(0.25, 1.0, ao2);
       totalEmissiveRadiance += uRim * pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0) * vAo;`)
     .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, vec3(0.0), uGhost);
       #include <opaque_fragment>`);
@@ -259,10 +259,10 @@ const smooth = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a
 const STYLES = {
   buzz: { f: () => 1, comb: [0, 0, 0], curl: 0, lock: [120, 120, 0.15] },
   crop: { f: (h) => 0.45 + 0.55 * smooth(h, 0.3, 0.7), comb: [0, 0.1, 0.55], curl: 0.1, lock: [34, 120, 0.75] },
-  fade: { f: (h) => 0.06 + 0.94 * smooth(h, 0.42, 0.74), comb: [0, 0.2, 0.35], curl: 0.15, lock: [44, 105, 0.85] },
+  fade: { f: (h) => 0.10 + 0.22 * smooth(h, -0.15, 0.35) + 0.68 * smooth(h, 0.30, 0.72), root: (h) => 0.10 + 0.95 * smooth(h, -0.62, 0.42), comb: [0, 0.2, 0.35], curl: 0.15, lock: [44, 105, 0.85] },
   slick: { f: (h) => 0.30 + 0.70 * smooth(h, 0.35, 0.75), comb: [0, -0.35, -1.6], curl: 0, streak: 1, lock: [16, 120, 0.5] },
   curly: { f: (h) => 0.5 + 0.5 * smooth(h, 0.2, 0.7), comb: [0, 0, 0], curl: 1, lock: [84, 84, 1] },
-  mohawk: { f: (h, ax) => 0.05 + 0.95 * (1 - smooth(ax, 0.2, 0.34)) * smooth(h, 0.0, 0.3), comb: [0, 0.4, -0.35], curl: 0.05, lock: [40, 110, 0.7] },
+  mohawk: { root: (h) => 0.3 + 0.7 * smooth(h, -0.5, 0.4), f: (h, ax) => 0.05 + 0.95 * (1 - smooth(ax, 0.2, 0.34)) * smooth(h, 0.0, 0.3), comb: [0, 0.4, -0.35], curl: 0.05, lock: [40, 110, 0.7] },
   monk: { f: (h) => 1 - smooth(h, 0.42, 0.56), comb: [0, -0.4, -0.2], curl: 0.2, lock: [60, 90, 0.7] },
 };
 
@@ -315,7 +315,7 @@ export function makeHair(geo, mat, J, layers = 9) {
     uHairCol: { value: new THREE.Color(L.hair.col) }, uGrey: { value: new THREE.Color(L.hair.grey || L.hair.col) }, uBeardCol: { value: new THREE.Color(L.beard.col || L.browCol || L.hair.col) },
     uTop: { value: new THREE.Vector2(eyeY, top) }, uGhost: mat.userData.u.uGhost, uDense: { value: L.hair.dense ?? 1 }, uLock: { value: new THREE.Vector3(...st.lock) },
   };
-  const hm = new THREE.MeshStandardMaterial({ roughness: 0.52, side: THREE.DoubleSide, alphaToCoverage: true });
+  const hm = new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide, alphaToCoverage: true, envMapIntensity: 0.5 });
   hm.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader
@@ -352,7 +352,7 @@ export function makeHair(geo, mat, J, layers = 9) {
         hcol = mix(hcol, uBeardCol, bdOnly);
         diffuseColor.rgb = hcol * (0.30 + 0.95 * vShell.x / max(ln, 0.05)) * (0.75 + 0.5 * r2) * mix(1.0, 0.45 + 1.1 * c2, gLock.z * 0.8);
         diffuseColor.a = smoothstep(-0.12, 0.10, edge);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.95, 0.5, vShell.x);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(1.0, 0.66, vShell.x);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = normalize(normal + (viewMatrix * vec4(gLock.x, gLock.y * 0.4, gLock.y, 0.0)).xyz * (0.35 + 1.3 * gLock.z));`)
       .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, vec3(0.0), uGhost);

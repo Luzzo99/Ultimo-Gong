@@ -1,0 +1,57 @@
+// The fight camera: the opponent is never hidden and never off screen. Run: node --test tests/camera.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { adjust, FREE, frame, hand, RANGE, VIEWS } from '../web/src/camera.js';
+
+const SCREENS = { 'iPhone in piedi': 393 / 852, 'iPhone SE in piedi': 375 / 667, 'iPad in piedi': 834 / 1194, 'iPad di lato': 1194 / 834, monitor: 16 / 9, 'iPhone di lato': 852 / 393, ultrawide: 21 / 9 };
+/** Where a point falls on the screen: u, v from -1 to 1. */
+function see(f, aspect, p) {
+  const F = [f.lx - f.x, f.ly - f.y, f.lz - f.z], n = Math.hypot(...F), d = F.map((q) => q / n), R = [-d[2], 0, d[0]], rl = Math.hypot(...R), r = R.map((q) => q / rl);
+  const U = [r[1] * d[2] - r[2] * d[1], r[2] * d[0] - r[0] * d[2], r[0] * d[1] - r[1] * d[0]], q = [p[0] - f.x, p[1] - f.y, p[2] - f.z], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], T = Math.tan((f.fov * Math.PI) / 360), z = dot(q, d);
+  return { u: dot(q, r) / z / T / aspect, v: dot(q, U) / z / T, z };
+}
+/** Shortest distance between the line of sight a-b and a point. */
+function miss(a, b, p) { const d = b.map((q, i) => q - a[i]), L = d.reduce((s, q) => s + q * q, 0), t = Math.min(1, Math.max(0, d.reduce((s, q, i) => s + q * (p[i] - a[i]), 0) / L)); return Math.hypot(...p.map((q, i) => a[i] + d[i] * t - q)); }
+const all = function* () {
+  for (const [name, aspect] of Object.entries(SCREENS)) for (let view = 0; view < VIEWS.length; view++) for (const side of [1, -1]) for (const turn of [-60, -30, -12, 0, 8, 16, 24, 40, 60]) for (const zoom of [-1, 0, 1]) for (const rise of [-1, 0, 1]) for (const scale of [0.94, 1.06]) yield { name, aspect, view, hand: side, turn, zoom, rise, scale, gap: 1.28 * scale };
+};
+
+test('the opponent is always on screen, whatever the screen and the settings', () => {
+  for (const o of all()) {
+    const f = frame(o), q = see(f, o.aspect, [0, 1.60 * o.scale, -o.gap / 2]), why = JSON.stringify(o);
+    assert.ok(q.z > 0 && Math.abs(q.u) < 0.72 && q.v < 0.80 && q.v > 0.05, `${why} u ${q.u.toFixed(2)} v ${q.v.toFixed(2)}`);
+    const g = see(f, o.aspect, [0, 1.15 * o.scale, -o.gap / 2]); assert.ok(g.v > -0.85, `chest off screen ${why} ${g.v}`);
+  }
+});
+test('the player never stands between the camera and the opponent’s face', () => {
+  for (const o of all()) {
+    const f = frame(o), S = o.scale, eye = [f.x, f.y, f.z], head = [0, 1.66 * S, o.gap / 2];
+    for (const y of [1.60, 1.50]) assert.ok(miss(eye, [0, y * S, -o.gap / 2], head) > 0.145 * S, `hidden at ${y}: ${JSON.stringify(o)} ${miss(eye, [0, y * S, -o.gap / 2], head).toFixed(3)}`);
+  }
+});
+test('the default view shows the player’s back and shoulders, and is a third-person view from behind', () => {
+  for (const [name, aspect] of Object.entries(SCREENS)) for (const south of [false, true]) {
+    const s = hand(0, south), f = frame({ aspect, view: 0, hand: s }), at = (x, y) => see(f, aspect, [x, y, 0.64]);
+    assert.ok(Math.abs(f.az) < 25, name); assert.equal(Math.sign(f.az), south ? 1 : -1);
+    const top = at(0, 1.80), neck = at(0, 1.45), near = at(-0.22 * s, 1.40), far = at(0.22 * s, 1.40), waist = at(0, 1.02);
+    for (const [k, q] of Object.entries({ top, neck, near })) assert.ok(Math.abs(q.u) < 0.98 && q.v < 0.95 && q.v > -0.95, `${name} ${k} ${q.u.toFixed(2)} ${q.v.toFixed(2)}`);
+    assert.ok(Math.abs(far.u) < 1.25, `${name} other shoulder ${far.u.toFixed(2)}`); assert.ok(waist.v > -1, `${name} waist ${waist.v.toFixed(2)}`);
+  }
+});
+test('small gestures move the camera a little: no jumps anywhere on the arc', () => {
+  for (const aspect of Object.values(SCREENS)) for (let view = 0; view < VIEWS.length; view++) for (const zoom of [-1, 0, 1]) {
+    let was = null;
+    for (let turn = -60; turn <= 60; turn += 0.5) { const f = frame({ aspect, view, turn, zoom, rise: 0 }), k = ['x', 'y', 'z', 'lx', 'ly', 'lz']; if (was) assert.ok(Math.hypot(...k.map((q) => f[q] - was[q])) < 0.11, `jump at ${turn} view ${view} zoom ${zoom} aspect ${aspect.toFixed(2)}: ${Math.hypot(...k.map((q) => f[q] - was[q])).toFixed(3)}`); was = f; }
+  }
+});
+test('outside the ropes the camera stays above them; the two shoulders are mirror images', () => {
+  const o = { aspect: 0.46, view: 3, zoom: -1, rise: -1 }, f = frame({ ...o, out: (x, z) => Math.hypot(x, z) }); assert.ok(f.y >= 1.79, String(f.y));
+  const a = frame({ aspect: 0.46, view: 0, hand: 1 }), b = frame({ aspect: 0.46, view: 0, hand: -1 }); for (const [k, s] of [['x', -1], ['y', 1], ['z', 1], ['lx', -1], ['ly', 1], ['fov', 1]]) assert.ok(Math.abs(a[k] - s * b[k]) < 1e-9, k);
+});
+test('commands stay inside their limits; another view starts from its own framing', () => {
+  const s = { ...FREE }; for (let i = 0; i < 50; i++) adjust(s, { turn: 9, zoom: 0.2, rise: -0.3 });
+  assert.deepEqual([s.camTurn, s.camZoom, s.camRise], [RANGE.camTurn[1], 1, -1]);
+  adjust(s, { next: true }); assert.deepEqual([s.cam, s.camTurn, s.camZoom, s.camRise], [1, 0, 0, 0]);
+  for (let i = 1; i < VIEWS.length; i++) adjust(s, { next: true }); assert.equal(s.cam, 0);
+  s.camSide = 2; adjust(s, { reset: true }); assert.deepEqual(s, FREE);
+});

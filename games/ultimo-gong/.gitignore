@@ -1,6 +1,7 @@
 # Rebuilt by the asset generators in tools/
 tools/_cache.npz
 tools/_shorts.npz
+tools/_uv.npz
 __pycache__/
 
 # Xcode

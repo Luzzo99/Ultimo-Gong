@@ -263,13 +263,10 @@ def normals(v, faces):
     return out / np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-12)
 
 
-def main():
-    bd = Builder()
-    ref = bd.shape(ROSTER["p_nino"])
-    j = bd.joints(ref)
-    f, fuv = bd.f, bd.fuv
+def visible(bd, ref, j):
+    """Faces the game keeps: no hands inside gloves, feet inside boots, hips under the shorts."""
+    f = bd.f
 
-    # Faces nobody can see: hands inside gloves, feet inside boots, hips under the shorts.
     def frac(s):
         el, wr = j["fore" + s], j["hand" + s]
         return ((ref - el) @ (wr - el)) / ((wr - el) @ (wr - el))
@@ -277,12 +274,29 @@ def main():
     hand = (frac("L") > 1.02) & (ref[:, 0] > 0.3) | (frac("R") > 1.02) & (ref[:, 0] < -0.3)
     feet = ref[:, 1] < j["footL"][1] + 0.085
     hips = (ref[:, 1] < j["pelvis"][1] + 0.03) & (ref[:, 1] > j["thighL"][1] - 0.13) & (np.abs(ref[:, 0]) < 0.3)
-    keep = ~(hand[f].all(1) | feet[f].all(1) | hips[f].all(1))
+    return ~(hand[f].all(1) | feet[f].all(1) | hips[f].all(1))
+
+
+def main():
+    bd = Builder()
+    ref = bd.shape(ROSTER["p_nino"])
+    j = bd.joints(ref)
+    f, fuv = bd.f, bd.fuv
+
+    keep = visible(bd, ref, j)
     f2, fuv2 = f[keep], fuv[keep]
     pv, fi = np.unique(f2, return_inverse=True)
     fi = fi.reshape(f2.shape)
-    tv, ti = np.unique(fuv2, return_inverse=True)
-    ti = ti.reshape(fuv2.shape)
+    # Texture coordinates: the head keeps MakeHuman's island, the body has a layout of its
+    # own (build_uv.py). Head coordinates come first, so the game can tell the two apart.
+    own = np.load(os.path.join(os.path.dirname(__file__), "_uv.npz"))["cuv"][keep]
+    head = np.isnan(own[:, 0, 0])
+    cuv = np.where(head[:, None, None], bd.b.uv[fuv2], own)
+    key = np.concatenate([np.repeat(~head, 4)[:, None], f2.reshape(-1, 1), np.round(cuv.reshape(-1, 2).clip(0, 1) * 65535)], 1).astype(np.int64)
+    tab, ti = np.unique(key, axis=0, return_inverse=True)
+    ti = ti.reshape(f2.shape)
+    nh = int((tab[:, 0] == 0).sum())
+    tv = tab[:, 2:] / 65535
     print(f"topology: {len(pv)} vertices, {len(tv)} uvs, {len(f2)} quads")
 
     print("skin weights...")
@@ -323,7 +337,7 @@ def main():
     shared = {
         "bones": BONES,
         "quads": b64(fi.astype(np.uint16)), "uvq": b64(ti.astype(np.uint16)),
-        "uv": b64(np.round(bd.b.uv[tv].clip(0, 1) * 65535).astype(np.uint16)),
+        "uv": b64(np.round(tv * 65535).astype(np.uint16)), "nh": nh,
         "si": b64(idx.astype(np.uint8)), "sw": b64(q.astype(np.uint8)),
         "ao": b64(np.round(ao.clip(0, 1) * 255).astype(np.uint8)),
         "morphs": mo, "np": len(pv), "nt": len(tv), "nq": len(f2),

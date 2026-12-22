@@ -13,7 +13,8 @@ export class Fighter {
     this.look = look;
     this.group = new THREE.Group();
     this.group.matrixAutoUpdate = false;
-    const { geometry, J, eye, height } = boxerGeometry(id, level);
+    const cut = look.clothes ? 0 : look.cut ?? 1;
+    const { geometry, J, eye, height } = boxerGeometry(id, level, cut);
     this.J = J;
     this.height = height;
     this.rig = new Rig(J);
@@ -42,7 +43,7 @@ export class Fighter {
     this.body = skinned(geometry, this.skinMat, shadow && !level);
     this.morph = this.body.morphTargetInfluences;
     this.owned = [geometry, this.skinMat];
-    const light = level ? boxerGeometry(id, 0).geometry : geometry;
+    const light = level ? boxerGeometry(id, 0, cut).geometry : geometry;
     if (level && shadow) { // the light mesh casts the shadow, the refined one is drawn
       const g = light.clone();
       g.morphAttributes = {};
@@ -57,11 +58,11 @@ export class Fighter {
       this.owned.push(hair.geometry, hair.material);
     }
     // Face anchors measured on this very face.
-    const uv = geometry.attributes.uv, pos = geometry.attributes.position;
+    const uv = geometry.attributes.uv, pos = geometry.attributes.position, part = geometry.attributes.part;
     this.face = {};
     for (const k in FACE_UV) {
       let best = 9, at = 0;
-      for (let i = 0; i < uv.count; i++) { const d = (uv.getX(i) - FACE_UV[k][0]) ** 2 + (uv.getY(i) - FACE_UV[k][1]) ** 2; if (d < best) { best = d; at = i; } }
+      for (let i = 0; i < uv.count; i++) { if (part.getX(i) < 0.5) continue; const d = (uv.getX(i) - FACE_UV[k][0]) ** 2 + (uv.getY(i) - FACE_UV[k][1]) ** 2; if (d < best) { best = d; at = i; } }
       this.face[k] = new THREE.Vector3().fromBufferAttribute(pos, at).sub(J.head);
     }
     this.eyes = [1, -1].map((s) => {
@@ -116,7 +117,7 @@ export class Fighter {
 
   dispose() {
     for (const o of this.owned) o.dispose();
-    for (const k of ['uHead', 'uBody', 'uDmg']) this.skinMat.userData.u[k].value.dispose();
+    for (const k of ['uHead', 'uDmg']) this.skinMat.userData.u[k].value.dispose();
     this.trunks.material.userData.u.uCloth.value.dispose();
     if (this.hair) this.hair.material.userData.u.uHair.value.dispose();
     this.rig.skeleton.dispose();

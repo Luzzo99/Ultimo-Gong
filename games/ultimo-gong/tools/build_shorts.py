@@ -200,8 +200,8 @@ def export():
     # Waistband: a padded elastic ring that hides the gathers.
     tree = BVHTree.FromPolygons([tuple(p) for p in ref], [tuple(int(i) for i in q) for q in bd.f])
     th = np.arange(N) / N * 2 * np.pi
-    prof = [(-0.010, 0.004, 0.0), (-0.0085, 0.0095, -0.04), (0.008, 0.0112, -0.25), (0.026, 0.0108, -0.5),
-            (0.044, 0.0104, -0.75), (0.0585, 0.0085, -0.96), (0.060, 0.002, -1.0)]
+    prof = [(-0.010, 0.004, 0.0), (-0.0085, 0.0095, -0.04), (0.008, 0.0112, -0.25), (0.026, 0.0100, -0.5),
+            (0.044, 0.0086, -0.75), (0.0585, 0.0062, -0.96), (0.060, -0.002, -1.0)]
     band = []
     for dy, out, v in prof:
         y = y0 + dy
@@ -210,7 +210,11 @@ def export():
             dd = np.array([np.sin(a), 0, np.cos(a)])
             loc, *_ = tree.ray_cast(Vector(np.array([0, y, -0.003]) + dd * 0.3), Vector(-dd), 0.3)
             rad[i] = np.hypot(loc[0], loc[2] + 0.003)
-        rad = np.max([np.roll(rad, k) * np.cos(2 * np.pi * k / N) for k in range(-13, 14)], 0)
+        # Elastic: it bridges the hollow of the back, but only half way, and hugs the skin at the top.
+        hull = np.max([np.roll(rad, k) * np.cos(2 * np.pi * k / N) for k in range(-13, 14)], 0)
+        rad = np.max([np.roll(rad, k) for k in range(-2, 3)], 0)
+        top = np.clip(dy / 0.06, 0, 1)
+        rad = hull + (rad - hull) * (0.35 + 0.35 * top)
         for _ in range(8):
             rad = 0.5 * rad + 0.25 * (np.roll(rad, 1) + np.roll(rad, -1))
         band.append(np.stack([(rad + out) * np.sin(th), np.full(N, y), (rad + out) * np.cos(th) - 0.003], 1))
@@ -225,6 +229,15 @@ def export():
     F = np.concatenate([F, G])
 
     # Pull the hidden top edge of the cloth under the band.
+    low = V[o + N:o + 2 * N]
+    limit = np.hypot(low[:, 0], low[:, 2] + 0.003) - 0.0035
+    for r in range(3):
+        q = V[r * N:(r + 1) * N]
+        k = np.clip((q[:, 1] - (y0 - 0.022)) / 0.012, 0, 1)
+        rad = np.hypot(q[:, 0], q[:, 2] + 0.003)
+        f = 1 - k * (1 - np.minimum(1, limit / rad))
+        q[:, 0] *= f
+        q[:, 2] = (q[:, 2] + 0.003) * f - 0.003
     tri = np.concatenate([F, bd.f + len(V)])
     ao = occlusion(np.concatenate([V, ref]), tri, np.arange(len(V)), rays=72, reach=0.07, lift=0.003)
 
@@ -242,7 +255,8 @@ def export():
     firm = np.clip((V[:, 1] - y0 + 0.05) / 0.05, 0, 1)[:, None]   # the band stays with the pelvis
     pel = np.zeros(len(BONES))
     pel[BI["pelvis"]] = 1
-    lw = lw * (1 - firm * 0.85) + pel * firm * 0.85
+    firm *= 0.85 - 0.50 * np.clip((V[:, 1:2] - y0) / 0.06, 0, 1)   # its upper edge bends with the waist
+    lw = lw * (1 - firm) + pel * firm
     lw = np.clip(lw - np.sort(lw, 1)[:, -5][:, None], 0, None)
     idx = np.argsort(-lw, 1)[:, :4]
     ww = np.take_along_axis(lw, idx, 1)

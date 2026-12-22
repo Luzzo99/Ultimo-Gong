@@ -5,6 +5,7 @@ import { COMBOS } from './sim.js';
 import { DRILLS, GEAR, item } from './career.js';
 import { esc } from './hud.js';
 import { gesture, GESTURE, icon } from './icons.js';
+import { frame, hand } from './camera.js';
 
 const card = (id) => `assets/cards/${id}.webp`, face = (id) => `assets/cards/${id}_f.webp`;
 const G = (f) => `--g:var(--${CIRCUITS[f.circuit].id})`;
@@ -138,13 +139,41 @@ export class Ui {
 
   options(from = 'hub') {
     const o = this.c.s.set, O = T.options, tog = (k, l) => `<div class="opt"><span>${l}</span>${seg('set:' + k, [O.off, O.on], o[k] ? 1 : 0)}</div>`, sl = (k, l) => `<label class="opt"><span>${l}</span><input type="range" min="0" max="1" step="0.05" data-i="vol:${k}" value="${o[k]}"></label>`, ch = (k, l, list) => `<div class="opt"><span>${l}</span>${seg('set:' + k, list, Math.round(o[k]))}</div>`;
-    this.set(`<section class="screen solid">${head(O.title, from === 'pause' ? 'pauseBack' : 'hub')}<div class="scroll">${sl('music', O.music)}${sl('sfx', O.sfx)}${from === 'pause' ? '' : ch('level', O.level, O.levels)}${ch('aid', O.aid, O.aids)}${ch('shake', O.shake, O.shakes)}${tog('flash', O.flash)}${tog('calm', O.calm)}${tog('blood', O.blood)}${this.app.canBuzz ? tog('haptics', O.haptics) : ''}${ch('quality', O.quality, O.qualities)}
+    this.set(`<section class="screen solid">${head(O.title, from === 'pause' ? 'pauseBack' : 'hub')}<div class="scroll">${btn('camPage', `${icon('cam')}${T.camera.title}`, 'wide withico', from)}${sl('music', O.music)}${sl('sfx', O.sfx)}${from === 'pause' ? '' : ch('level', O.level, O.levels)}${ch('aid', O.aid, O.aids)}${ch('shake', O.shake, O.shakes)}${tog('flash', O.flash)}${tog('calm', O.calm)}${tog('blood', O.blood)}${this.app.canBuzz ? tog('haptics', O.haptics) : ''}${ch('quality', O.quality, O.qualities)}
       <div style="display:grid;gap:8px;margin-top:16px">${btn('how', O.how, 'ghost wide', from)}${from === 'pause' ? '' : `${this.app.home.way ? btn('home', T.home.title, 'ghost wide') : ''}${btn('lesson', T.lesson.title, 'ghost wide')}${btn('credits', O.credits, 'ghost wide')}<claude-share></claude-share>${btn('resetAsk', O.reset, 'ghost wide')}${this.app.home.kept ? `<p class="small" style="text-align:center">${T.home.kept}</p>` : ''}`}</div></div></section>`);
+  }
+  /** The camera: a plan of the ring to drag it on, the same things as sliders, and the real view behind the panel. */
+  camera(from = 'hub') {
+    this.camFrom = from; const o = this.c.s.set, C = T.camera, h = hand(Math.round(o.camSide), this.c.s.south), on = Math.round(o.cam);
+    const sl = (k, l, a, b, v) => `<label><span>${l}</span><input type="range" min="${a}" max="${b}" step="${(b - a) / 100}" data-i="${k}" value="${v}"></label>`;
+    this.set(`<section class="screen campage"><div class="panel"><div class="head">${ico(from === 'pause' ? 'optionsPause' : 'options', 'back', T.back)}<h2>${C.title}</h2>${btn('camReset', C.reset, 'ghost slim')}</div><div class="scroll">
+      ${seg('camView', C.views, on)}<div class="camgrid"><svg class="plan" viewBox="0 0 120 120" role="img" aria-label="${C.map}"><path class="rg" d="M18 18h84v84H18z"/><path class="rg in" d="M22 22h76v76H22z"/><path class="cone"/><g class="foe"><ellipse cx="60" cy="50" rx="8" ry="3.6"/><circle cx="60" cy="50" r="3.4"/></g><g class="me"><ellipse cx="60" cy="70" rx="8" ry="3.6"/><circle cx="60" cy="70" r="3.4"/></g><g class="cam"><circle r="9"/><path d="M-4 -3h6v6h-6zM2 -1l4 -2v6l-4 -2"/></g></svg>
+      <div class="sls">${sl('camTurn', C.turn, -60, 60, o.camTurn * h)}${sl('camZoom', C.zoom, -1, 1, -o.camZoom)}${sl('camRise', C.rise, -1, 1, o.camRise)}</div></div>
+      <div class="pair"><div><span>${C.side}</span>${seg('set:camSide', C.sides, Math.round(o.camSide))}</div><div><span>${C.live}</span>${seg('set:camLive', [T.options.off, T.options.on], o.camLive ? 1 : 0)}</div></div><p class="small">${C.hint}</p></div></div></section>`);
+    // While a finger is on a control the panel lets the picture through.
+    const box = this.root.querySelector('.campage'), plan = box.querySelector('.plan');
+    for (const e of box.querySelectorAll('input')) { e.addEventListener('pointerdown', () => box.classList.add('peek')); for (const k of ['pointerup', 'pointercancel', 'change']) e.addEventListener(k, () => box.classList.remove('peek')); }
+    const drag = (e) => {
+      const r = plan.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * 120 - 60, y = ((e.clientY - r.top) / r.height) * 120 - 60, S = this.c.s.set, sd = hand(Math.round(S.camSide), this.c.s.south);
+      const base = frame({ aspect: innerWidth / innerHeight, view: Math.round(S.cam), hand: sd }), az = Math.atan2(x, y) * 180 / Math.PI, d = Math.hypot(x, y) / 14 / Math.hypot(base.x, base.z);
+      for (const [k, v] of [['camTurn', Math.abs(az) > 125 ? (az > 0 ? 60 : -60) : az - base.az], ['camZoom', Math.log2(Math.max(0.3, d)) / 0.42]]) { const i = box.querySelector(`[data-i=${k}]`); i.value = v; this.app.input_(k, i.value); }
+    };
+    plan.addEventListener('pointerdown', (e) => { e.preventDefault(); try { plan.setPointerCapture(e.pointerId); } catch { /* synthetic events */ } this.dragging = true; box.classList.add('peek'); drag(e); });
+    plan.addEventListener('pointermove', (e) => { if (this.dragging) drag(e); }); for (const k of ['pointerup', 'pointercancel']) plan.addEventListener(k, () => { this.dragging = false; box.classList.remove('peek'); });
+    this.cameraDraw();
+  }
+  /** Moves the camera on the plan of the ring. */
+  cameraDraw() {
+    const P = this.root.querySelector('.plan'); if (!P) return;
+    const o = this.c.s.set, asp = innerWidth / innerHeight, f = frame({ aspect: asp, view: Math.round(o.cam), turn: o.camTurn, zoom: o.camZoom, rise: o.camRise, hand: hand(Math.round(o.camSide), this.c.s.south) });
+    const x = 60 + f.x * 14, y = 60 + f.z * 14, a = Math.atan2(f.lx - f.x, f.z - f.lz), w = Math.min(0.75, Math.atan(Math.tan((f.fov * Math.PI) / 360) * asp)), end = (q) => `${(x + Math.sin(q) * 92).toFixed(1)} ${(y - Math.cos(q) * 92).toFixed(1)}`;
+    P.querySelector('.cone').setAttribute('d', `M${x.toFixed(1)} ${y.toFixed(1)}L${end(a - w)}L${end(a + w)}z`);
+    P.querySelector('.cam').setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((a * 180) / Math.PI - 90).toFixed(1)})`);
   }
   how(from) { this.set(`<section class="screen solid">${head(T.how.title, from === 'pause' ? 'optionsPause' : 'options')}<div class="scroll"><p style="margin-bottom:10px">${T.how.intro}</p><div class="howto">${T.how.rows.map(([g, a, b]) => `<div>${gesture(g, 'L')}<span><b>${b}</b>${a}</span></div>`).join('')}</div><div style="margin-top:14px;display:grid;gap:9px">${T.how.more.map((t) => `<p>${t}</p>`).join('')}${T.how.keys.map((t) => `<p class="small">${t}</p>`).join('')}</div></div></section>`); }
   credits() { this.set(`<section class="screen solid">${head(T.options.credits, 'options')}<div class="scroll" style="display:grid;gap:12px;align-content:start">${T.credits.map((t) => `<p>${t}</p>`).join('')}</div></section>`); }
   confirm(text, yes, yesA, no, noA) { this.add(`<div class="modal"><div class="sheet"><h2>${text}</h2>${btn(yesA, yes, 'red wide')}${btn(noA, no, 'ghost wide')}</div></div>`); }
-  pause(kind) { this.set(`<div class="modal"><div class="sheet"><h2>${T.pause.title}</h2>${btn('resume', T.pause.resume, 'red wide big')}${btn('optionsPause', T.options.title, 'ghost wide')}${btn('quit', kind === 'fight' ? T.pause.leave : T.quit, 'ghost wide')}${kind === 'fight' ? `<p class="small">${T.pause.leaveHint}</p>` : ''}</div></div>`); }
+  pause(kind) { this.set(`<div class="modal"><div class="sheet"><h2>${T.pause.title}</h2>${btn('resume', T.pause.resume, 'red wide big')}${kind === 'fight' ? btn('camPage', `${icon('cam')}${T.camera.title}`, 'ghost wide withico', 'pause') : ''}${btn('optionsPause', T.options.title, 'ghost wide')}${btn('quit', kind === 'fight' ? T.pause.leave : T.quit, 'ghost wide')}${kind === 'fight' ? `<p class="small">${T.pause.leaveHint}</p>` : ''}</div></div>`); }
 
   lesson(text, tap) { this.set(`<div class="lesson" ${tap ? 'data-a="lessonTap"' : ''}>${ada(text)}<button class="btn ghost" style="min-height:44px;font-size:19px;padding:6px 14px 7px" data-a="lessonSkip">${T.lesson.skip}</button></div>${tap ? `<div style="position:absolute;left:var(--l);right:var(--r);bottom:var(--b)">${btn('lessonTap', T.next, 'red wide')}</div>` : ''}`); }
 }

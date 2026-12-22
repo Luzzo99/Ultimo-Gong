@@ -12,6 +12,7 @@ import { make, POSE } from './poses.js';
 import { CH } from './rig.js';
 import { Drill, LAND } from './drills.js';
 import { PUNCH } from './sim.js';
+import { frame, hand } from './camera.js';
 
 const fine = (k) => { const t = grain().clone(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(k, k); t.needsUpdate = true; return t; };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
@@ -133,13 +134,14 @@ export class Gym {
   /** Puts everybody where the current view wants them. */
   pose() {
     if (!this.A) return;
-    const n = this.name, a = this.a, b = this.b, facing = n === 'mitts' || n === 'dodge' || n === 'lesson' || n === 'bag';
+    const n = this.name, a = this.a, b = this.b, facing = n === 'mitts' || n === 'dodge' || n === 'lesson' || n === 'bag' || n === 'camera';
     this.timers.length = 0; this.fa.act = this.fb.act = null; this.fa.guardOn = false; a.hold = null; a.hop = 0; b.hold = IDLE; b.holdD = 0.3; this.nextMove = 1.5;
     this.scene.remove(this.C.group, this.bag, this.rope.mesh);
     if (n === 'title') a.place(-0.46, -8.50, PI - 0.30);
     else if (facing) a.place(0, n === 'bag' ? 0.28 : 0.60, PI);
     else a.place(0, 0, n === 'rope' ? 0 : -0.12);
     if (n === 'mitts' || n === 'dodge' || n === 'lesson') { b.place(0.11 * (this.fa.south ? -1 : 1), -0.60, 0); b.hold = POSES.restrest; this.scene.add(this.C.group); }
+    if (n === 'camera') { a.place(0, 0.64, PI); b.place(0, -0.64, 0); b.hold = null; this.scene.add(this.C.group); }
     if (n === 'hub') { b.place(this.wide > 0.6 ? 0.95 : 0.62, -1.35, -0.32); this.scene.add(this.C.group); }
     if (n === 'bag') { this.bag.position.set(0, 3.4, -0.62); this.scene.add(this.bag); this.bagX = this.bagV = 0; }
     if (n === 'rope') { a.hold = HANDS; a.holdD = 0.2; this.scene.add(this.rope.mesh); }
@@ -254,7 +256,7 @@ export class Gym {
     this.swingV += (-this.swing * 16 - this.swingV * 0.55) * dt; this.swing += this.swingV * dt; this.hum *= Math.exp(-dt * 1.6);
     this.gong.rotation.x = -this.swing * 0.09 + Math.sin(this.t * 71) * 0.006 * this.hum; this.gong.rotation.y = Math.sin(this.t * 2.1) * 0.03 * this.hum;
     this.a.lastAct = this.fa.act; this.b.lastAct = this.fb.act;
-    const partner = n === 'mitts' || n === 'lesson' || n === 'dodge';
+    const partner = n === 'mitts' || n === 'lesson' || n === 'dodge' || n === 'camera';
     const look = partner ? this.C.rig.anchor.head : n === 'title' ? t3.set(0, 1.5, -9.3) : n === 'bag' ? t3.set(0, 1.45, -0.62) : t3.copy(this.eye.cam.position).setY(this.A.rig.anchor.head.y - 0.02);
     this.a.update(dt, this.fa, n === 'dodge' && !this.fa.act ? this.b : this.spot, { look: look.clone() });
     if (this.C.group.parent) this.b.update(dt, this.fb, partner ? this.a : this.spot, { look: partner ? this.A.rig.anchor.head : this.A.rig.anchor.head });
@@ -325,7 +327,7 @@ export class Gym {
     else if (n === 'create') { const a = Math.sin(this.t * 0.25) * 0.22; P(Math.sin(a) * 2.2, 1.52, Math.cos(a) * lerp(2.25, 2.3, w), lerp(0, 0.62, w), lerp(1.16, 1.38, w), 0, lerp(40, 34, w)); } else if (n === 'locker') {
       const S = { gloves: [1.36, 1.9, 1.02, 1.34], shorts: [0.98, 2.1, 0.55, 0.92], boots: [0.55, 2.0, -0.10, 0.28] }[this.slot] || [1.3, 2.6, 0.8, 1.1], a = Math.sin(this.t * 0.3) * 0.5; P(Math.sin(a) * S[1], S[0], Math.cos(a) * S[1], lerp(0, 0.55, w) * Math.cos(a), lerp(S[2], S[3], w), 0, lerp(46, 40, w)); sp = 5;
     } else if (n === 'bag') P(lerp(-1.25, -1.65, w), lerp(1.80, 1.62, w), lerp(2.35, 1.75, w), 0, lerp(1.12, 1.22, w), -0.30, lerp(50, 42, w));
-    else if (n === 'rope') P(lerp(0.15, -0.52, w), 1.25, lerp(3.55, 3.4, w), lerp(0, -0.66, w), lerp(0.86, 0.94, w), 0, lerp(50, 38, w)); // lying down: beside the score, not under it
+    else if (n === 'camera') { const S = this.set, f = frame({ aspect: this.stage.aspect, view: S.cam, turn: S.camTurn, zoom: S.camZoom, rise: S.camRise, hand: hand(S.camSide, this.fa.south) }); P(f.x, f.y, f.z, f.lx, f.ly, f.lz, f.fov); sp = 16; } else if (n === 'rope') P(lerp(0.15, -0.52, w), 1.25, lerp(3.55, 3.4, w), lerp(0, -0.66, w), lerp(0.86, 0.94, w), 0, lerp(50, 38, w)); // lying down: beside the score, not under it
     else { const south = this.fa.south ? -1 : 1; P(lerp(1.36, 1.34, w) * south, lerp(2.10, 2.02, w), lerp(1.66, 2.00, w), lerp(-0.12, 0.04, w) * south, lerp(0.97, 1.24, w), lerp(-0.42, -0.48, w), lerp(50, 35, w)); }
     if (this.cutNext) { e.cut(); this.cutNext = false; }
     e.update(real, sp, this.set ? this.set.shake : 1);

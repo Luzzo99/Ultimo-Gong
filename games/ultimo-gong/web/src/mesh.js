@@ -2,6 +2,7 @@
 // All boxers share one topology, so everything except positions is built once.
 import * as THREE from 'three';
 import { SHARED, PEOPLE } from '../assets/boxers.js';
+import { heightAt } from './relief.js';
 
 export function bytes(b64) {
   const s = atob(b64), n = s.length, a = new Uint8Array(n);
@@ -137,12 +138,8 @@ function shared(level) {
   let ao = Float32Array.from(aoRaw, (x) => x / 255);
   let W = new Float32Array(np * nb);
   for (let v = 0; v < np; v++) for (let k = 0; k < 4; k++) W[v * nb + si[v * 4 + k]] += sw[v * 4 + k] / 255;
-  // The head is the UV island around the nose (it has its own, sharper texture).
-  const isle = Int32Array.from({ length: nt }, (_, i) => i), root = (i) => { while (isle[i] !== i) i = isle[i] = isle[isle[i]]; return i; };
-  for (let q = 0; q < uvq.length; q += 4) for (let k = 1; k < 4; k++) isle[root(uvq[q])] = root(uvq[q + k]);
-  let nose = 0, near = 9;
-  for (let i = 0; i < nt; i++) { const d = Math.hypot(uv[i * 2] - 0.879, uv[i * 2 + 1] - 0.484); if (d < near) { near = d; nose = i; } }
-  let part = Float32Array.from({ length: nt }, (_, i) => (root(i) === root(nose) ? 1 : 0));
+  // The head has a texture of its own; its coordinates come first in the list.
+  let part = Float32Array.from({ length: nt }, (_, i) => (i < SHARED.nh ? 1 : 0));
   const S = { level, np, quads0: quads };
   let count = np;
   if (level > 0) {
@@ -203,8 +200,8 @@ function shared(level) {
 export const MORPHS = Object.keys(SHARED.morphs);
 export const BONES = SHARED.bones;
 
-/** Skin geometry plus joints for one boxer. level 0 = light, 1 = refined. */
-export function boxerGeometry(id, level = 1) {
+/** Skin geometry plus joints for one boxer. level 0 = light, 1 = refined. cut = how far the muscles stand out. */
+export function boxerGeometry(id, level = 1, cut = 0) {
   const P = PEOPLE[id];
   if (!P) throw new Error('unknown boxer ' + id);
   const S = shared(level), q = i16(P.v), base = new Float32Array(S.np * 3);
@@ -217,6 +214,13 @@ export function boxerGeometry(id, level = 1) {
   for (let r = 0; r < S.n; r++) {
     const p = S.rp[r] * 3;
     for (let k = 0; k < 3; k++) { pA[r * 3 + k] = pos[p + k]; nA[r * 3 + k] = nor[p + k]; }
+  }
+  // Muscles move the surface; the normals stay those of the smooth body, because the
+  // relief map in the shader adds the slopes (skin.js).
+  if (cut) {
+    const move = new Float32Array(S.count), seen = new Uint8Array(S.count), uv = S.uv.array, part = S.part.array;
+    for (let r = 0; r < S.n; r++) if (part[r] < 0.5) { const p = S.rp[r]; move[p] += heightAt(uv[r * 2], uv[r * 2 + 1]); seen[p]++; }
+    for (let r = 0; r < S.n; r++) { const p = S.rp[r]; if (seen[p]) for (let k = 0; k < 3; k++) pA[r * 3 + k] += nA[r * 3 + k] * (move[p] / seen[p]) * cut; }
   }
   const g = new THREE.BufferGeometry();
   g.setIndex(S.index);
