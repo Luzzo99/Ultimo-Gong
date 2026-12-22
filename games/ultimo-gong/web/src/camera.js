@@ -15,7 +15,7 @@ const smooth = (x, a, b) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 
 // Pairs of values: tall phone, wide screen. az for a right-handed boxer; the other shoulder is the mirror image.
 // head: how high the opponent's eyes are on the screen (0 middle, 1 top edge).
 export const VIEWS = [
-  { id: 'back', az: [-16, -21], r: [2.50, 2.42], up: [2.02, 1.86], fov: [48, 37], head: [0.44, 0.40] },
+  { id: 'back', az: [-18, -30], r: [2.88, 2.68], up: [2.05, 1.88], fov: [46, 36], head: [0.44, 0.42] },
   { id: 'shoulder', az: [-21, -25], r: [1.98, 1.92], up: [1.84, 1.74], fov: [55, 43], head: [0.38, 0.36] },
   { id: 'high', az: [25, 39], r: [2.43, 2.30], up: [2.42, 2.22], fov: [51, 34], head: [0.31, 0.38] },
   { id: 'side', az: [-64, -74], r: [3.00, 2.75], up: [1.92, 1.58], fov: [58, 42], head: [0.38, 0.42] },
@@ -66,7 +66,7 @@ export function frame(o) {
 function look(x, z, h, keep) {
   const far = Math.hypot(x, z + h), close = Math.hypot(x, z - h), foe = Math.atan2(-x, z + h), me = Math.atan2(-x, z - h);
   const sf = Math.atan(0.30 / far), sm = Math.atan(0.30 / close) * keep, lo = Math.min(foe - sf, me - sm), hi = Math.max(foe + sf, me + sm);
-  return { far, close, foe, me, yaw: (lo + hi) / 2 + (foe - (lo + hi) / 2) * 0.22, half: (hi - lo) / 2 };
+  return { far, close, foe, me, yaw: (lo + hi) / 2 + (foe - (lo + hi) / 2) * 0.14, half: (hi - lo) / 2 };
 }
 
 /** Applies a command to the settings (cam, camTurn…): { next, reset, turn, zoom, rise } and returns them. */

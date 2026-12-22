@@ -73,7 +73,7 @@ export class Kit {
         void main(){ vec3 t = texture(tLay, vU).rgb * 2.0; t *= t; float g = step(0.5, vG);
           vec3 c = vC * mix(t * uDim, vec3(uGlow), g); c = mix(vec3(dot(c, vec3(0.3, 0.5, 0.2))), c, 0.84);
           float f = smoothstep(uRange.x, uRange.y, vD) * uRange.z * (1.0 - g * 0.6);
-          gl_FragColor = vec4(mix(c, uFog * mix(0.15, 1.0, uDim), f), 1.0); }`,
+          gl_FragColor = vec4(mix(c, uFog * mix(0.15, 1.0, uDim), f), 0.0); }`, // alpha 0: far
       side: THREE.DoubleSide, toneMapped: false,
     });
     const mesh = new THREE.Mesh(geo, mat);

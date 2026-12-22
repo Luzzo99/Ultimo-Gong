@@ -87,10 +87,20 @@ class Builder:
         m *= self.skin  # joint markers have no neighbours: smoothing would drag them to the origin
         for k, it in ((spec.get("k1", 0.28), 10), (spec.get("k2", 0.6), 3)):
             v = v + (v - self.smooth(v, it)) * (k * m)[:, None]
+        v = self.fill_spine(v, j)
         if "H" in spec:
             yy = v[np.unique(self.f)][:, 1]
             v = v * (spec["H"] / (yy.max() - yy.min()))
         return v
+
+    def fill_spine(self, v, j):
+        """The furrow of the spine is a trench in the model: from behind, under hard light, it reads as a
+        dark stain. It is filled to a third of its depth; the relief map draws the finer shape."""
+        n, m = normals(v, self.f), self.smooth(v, 16)
+        x, y, lo, hi = np.abs(v[:, 0]), v[:, 1], j["pelvis"][1], j["neck"][1]
+        ramp = lambda a, p, q: (lambda t: t * t * (3 - 2 * t))(np.clip((a - p) / (q - p), 0, 1))
+        w = 0.85 * (1 - ramp(x, 0.05, 0.10)) * ramp(y, lo - 0.03, lo + 0.04) * (1 - ramp(y, hi - 0.10, hi)) * ramp(-n[:, 2], 0.1, 0.4) * self.skin
+        return v + n * (np.maximum(((m - v) * n).sum(1), 0) * w)[:, None]
 
     def joints(self, v):
         j = {}

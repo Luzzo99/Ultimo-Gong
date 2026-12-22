@@ -17,7 +17,13 @@ const UP = `varying vec2 vUv; uniform sampler2D tSrc, tAdd; uniform vec2 uTexel;
     c += texture2D(tSrc, vUv + vec2(-2.0, 0.0) * t).rgb + texture2D(tSrc, vUv + vec2(2.0, 0.0) * t).rgb + texture2D(tSrc, vUv + vec2(0.0, 2.0) * t).rgb + texture2D(tSrc, vUv + vec2(0.0, -2.0) * t).rgb;
     c += 2.0 * (texture2D(tSrc, vUv + vec2(-1.0, 1.0) * t).rgb + texture2D(tSrc, vUv + vec2(1.0, 1.0) * t).rgb + texture2D(tSrc, vUv + vec2(1.0, -1.0) * t).rgb + texture2D(tSrc, vUv + vec2(-1.0, -1.0) * t).rgb);
     gl_FragColor = vec4(c / 12.0 * uK + texture2D(tAdd, vUv).rgb, 1.0); }`;
-const FINAL = `varying vec2 vUv; uniform sampler2D tSrc, tBloom; uniform float uBloom, uExp, uVig, uGrain, uShift, uZoom, uTime, uSat, uFade, uAspect, uFlash; uniform vec2 uCenter; uniform vec3 uLift, uGain;
+// Out of focus: what lies behind the ring writes alpha 0 (see FAR and NEAR below). It is gathered without the
+// people in front, so they leave no halo, then spread over a disc like in a long lens.
+const GATHER = `varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uTexel;
+  void main(){ vec4 s = vec4(0.0); for (int i = 0; i < 4; i++) { vec4 c = texture2D(tSrc, vUv + vec2(i < 2 ? -1.0 : 1.0, i == 0 || i == 2 ? -1.0 : 1.0) * uTexel); float w = 1.0 - clamp(c.a, 0.0, 1.0); s += vec4(min(c.rgb, vec3(24.0)) * w, w); } gl_FragColor = s * 0.25; }`;
+const LENS = `varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uK;
+  void main(){ vec4 s = texture2D(tSrc, vUv); for (int i = 1; i < 19; i++) { float f = float(i), r = sqrt(f / 18.0) * uK, a = f * 2.39996; s += texture2D(tSrc, vUv + vec2(cos(a), sin(a)) * r * uTexel); } gl_FragColor = s / 19.0; }`;
+const FINAL = `varying vec2 vUv; uniform sampler2D tSrc, tBloom, tSoft; uniform float uSoft; uniform float uBloom, uExp, uVig, uGrain, uShift, uZoom, uTime, uSat, uFade, uAspect, uFlash; uniform vec2 uCenter; uniform vec3 uLift, uGain;
   vec3 rrt(vec3 v){ return (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.4329510) + 0.238081); }
   vec3 aces(vec3 c){ const mat3 I = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777);
     const mat3 O = mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602);
@@ -33,6 +39,7 @@ const FINAL = `varying vec2 vUv; uniform sampler2D tSrc, tBloom; uniform float u
       vec2 o = d * uShift * dot(d, d) * 4.0;
       c = vec3(texture2D(tSrc, vUv - o).r, texture2D(tSrc, vUv).g, texture2D(tSrc, vUv + o).b);
     } else c = texture2D(tSrc, vUv).rgb;
+    if (uSoft > 0.0) { vec4 f = texture2D(tSoft, vUv); float a = clamp(texture2D(tSrc, vUv).a, 0.0, 1.0); c = mix(c, f.rgb / max(f.a, 0.002), (1.0 - a) * uSoft * smoothstep(0.0, 0.06, f.a)); }
     c += texture2D(tBloom, vUv).rgb * uBloom;
     c *= 1.0 + uFlash * 5.0; c += vec3(1.0, 0.86, 0.66) * uFlash * 0.35;
     c = aces(c);
@@ -48,8 +55,17 @@ const FINAL = `varying vec2 vUv; uniform sampler2D tSrc, tBloom; uniform float u
   }`;
 
 export const TIERS = [ // pixel ratio cap, msaa, shadow map
-  { dpr: 1.0, aa: 2, shadow: 1024 }, { dpr: 1.3, aa: 4, shadow: 1536 }, { dpr: 1.7, aa: 4, shadow: 2048 }, { dpr: 2.2, aa: 4, shadow: 2048 },
+  { dpr: 1.0, aa: 2, shadow: 1024, soft: 0 }, { dpr: 1.3, aa: 4, shadow: 1536, soft: 1 }, { dpr: 1.7, aa: 4, shadow: 2048, soft: 1 }, { dpr: 2.2, aa: 4, shadow: 2048, soft: 1 },
 ];
+// Blending for the scenery: the colour as usual, the alpha of the picture untouched (0 = far, to be blurred).
+const keep = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+export const FAR = {
+  solid: { ...keep, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor },
+  card: { ...keep, transparent: true, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor },
+  light: { ...keep, transparent: true, depthWrite: false, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor },
+};
+/** Light that shines in front of everything: its alpha says how much of it must stay sharp. */
+export const NEAR = { transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor };
 
 export class Stage {
   constructor(canvas, { tier = 2, auto = true } = {}) {
@@ -59,16 +75,18 @@ export class Stage {
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
     r.info.autoReset = false;
+    r.setClearColor(0, 0); // empty = far
     // Every iPhone that runs the game can draw in HDR. Elsewhere, better flat highlights than a black screen.
     this.hdr = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
     this.auto = auto;
     this.tier = tier;
-    this.fx = { exposure: 1, bloom: 0.40, vignette: 0.75, grain: 0.012, shift: 0, zoom: 0, sat: 1, fade: 1, flash: 0, center: new THREE.Vector2(0.5, 0.5), lift: new THREE.Color(0, 0, 0), gain: new THREE.Color(1, 1, 1) };
+    this.fx = { exposure: 1, bloom: 0.40, vignette: 0.75, grain: 0.012, shift: 0, zoom: 0, sat: 1, fade: 1, flash: 0, soft: 0, center: new THREE.Vector2(0.5, 0.5), lift: new THREE.Color(0, 0, 0), gain: new THREE.Color(1, 1, 1) };
     this.slowT = 0; this.fastT = 0; this.ema = 16;
     const tex = () => ({ value: null }), v2 = () => ({ value: new THREE.Vector2() });
     this.m = {
       bright: pass({ tSrc: tex(), uTexel: v2() }, BRIGHT), down: pass({ tSrc: tex(), uTexel: v2() }, DOWN), up: pass({ tSrc: tex(), tAdd: tex(), uTexel: v2(), uK: { value: 0.9 } }, UP),
-      final: pass({ tSrc: tex(), tBloom: tex(), uBloom: { value: 0 }, uExp: { value: 1 }, uVig: { value: 0 }, uGrain: { value: 0 }, uShift: { value: 0 }, uZoom: { value: 0 }, uTime: { value: 0 }, uSat: { value: 1 }, uFade: { value: 1 }, uFlash: { value: 0 }, uAspect: { value: 1 }, uCenter: v2(), uLift: { value: new THREE.Color() }, uGain: { value: new THREE.Color(1, 1, 1) } }, FINAL),
+      gather: pass({ tSrc: tex(), uTexel: v2() }, GATHER), lens: pass({ tSrc: tex(), uTexel: v2(), uK: { value: 3 } }, LENS),
+      final: pass({ tSrc: tex(), tBloom: tex(), tSoft: tex(), uSoft: { value: 0 }, uBloom: { value: 0 }, uExp: { value: 1 }, uVig: { value: 0 }, uGrain: { value: 0 }, uShift: { value: 0 }, uZoom: { value: 0 }, uTime: { value: 0 }, uSat: { value: 1 }, uFade: { value: 1 }, uFlash: { value: 0 }, uAspect: { value: 1 }, uCenter: v2(), uLift: { value: new THREE.Color() }, uGain: { value: new THREE.Color(1, 1, 1) } }, FINAL),
     };
     this.lost = false;
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
@@ -89,7 +107,8 @@ export class Stage {
     this.main = new THREE.WebGLRenderTarget(W, H, { type: half, samples: T.aa });
     this.mips = [4, 8, 16, 32].map((d) => new THREE.WebGLRenderTarget(Math.max(2, Math.round(W / d)), Math.max(2, Math.round(H / d)), o));
     this.ups = [4, 8, 16].map((d) => new THREE.WebGLRenderTarget(Math.max(2, Math.round(W / d)), Math.max(2, Math.round(H / d)), o));
-    this.rt = [this.main, ...this.mips, ...this.ups];
+    this.softs = T.soft ? [0, 1].map(() => new THREE.WebGLRenderTarget(Math.max(2, Math.round(W / 4)), Math.max(2, Math.round(H / 4)), o)) : [];
+    this.rt = [this.main, ...this.mips, ...this.ups, ...this.softs];
     if (this.onresize) this.onresize(w, h);
   }
   get aspect() { return this.w / this.h; }
@@ -117,7 +136,13 @@ export class Stage {
       this.blit(m.up, this.ups[i]);
       src = this.ups[i];
     }
-    const u = m.final.uniforms;
+    const u = m.final.uniforms, soft = this.softs.length ? fx.soft : 0;
+    if (soft > 0.01) {
+      const [a, b] = this.softs; m.gather.uniforms.tSrc.value = this.main.texture; m.gather.uniforms.uTexel.value.set(1 / this.W, 1 / this.H); this.blit(m.gather, a);
+      m.lens.uniforms.tSrc.value = a.texture; m.lens.uniforms.uTexel.value.set(1 / a.width, 1 / a.height); m.lens.uniforms.uK.value = Math.max(a.width, a.height) * 0.0062 * soft; this.blit(m.lens, b);
+      u.tSoft.value = b.texture;
+    }
+    u.uSoft.value = soft > 0.01 ? Math.min(1, soft * 3) : 0;
     u.tSrc.value = this.main.texture; u.tBloom.value = src.texture;
     u.uBloom.value = fx.bloom; u.uExp.value = fx.exposure; u.uVig.value = fx.vignette; u.uGrain.value = fx.grain; u.uShift.value = fx.shift; u.uZoom.value = fx.zoom; u.uTime.value = t % 100;
     u.uSat.value = fx.sat; u.uFade.value = fx.fade; u.uFlash.value = fx.flash; u.uAspect.value = this.aspect; u.uCenter.value.copy(fx.center); u.uLift.value.copy(fx.lift); u.uGain.value.copy(fx.gain);

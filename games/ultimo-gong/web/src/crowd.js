@@ -5,6 +5,7 @@ import { boxerGeometry } from './mesh.js';
 import { Rig, newPose } from './rig.js';
 import { make, POSE } from './poses.js';
 import { mulberry, shortsGeometry } from './gear.js';
+import { FAR } from './stage.js';
 
 const COLS = 8, ROWS = 8, CW = 128, CH_ = 256, W = 1.35, H = 2.7; // metres covered by a cell
 const PEOPLE = ['p_nino', 'tifosa', 'bullone', 'p_malik', 'ada', 'metronomo', 'tifosa', 'p_kenji'];
@@ -115,7 +116,16 @@ export class Crowd {
     this.renderer = renderer;
     this.hype = 0.12; this.level = 0.12; this.t = 0;
   }
-  person(x, y, z, k = 1) { this.at.push([x, y, z, k * (0.93 + this.r() * 0.13)]); }
+  /** role: 1 = photographer, 2 = sits at a table; they never jump. */
+  person(x, y, z, k = 1, role = 0) { if (!role && this.away(x, z)) return; this.at.push([x, y, z, k * (0.93 + this.r() * 0.13), role]); }
+  /** Places taken by the television platforms and the steps of the two corners. */
+  away(x, z) { const R = Math.hypot(x, z), a = Math.atan2(x, z), near = (b, w) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) * R < w; return !!this.look.wash && ((R < 9.2 && R > 6.2 && (near(Math.PI * 0.62, 1.15) || near(-Math.PI * 0.42, 1.15))) || (R < 6.9 && (near(Math.PI / 4, 0.9) || near(-Math.PI * 0.75, 0.9)))); }
+  /** Judges and press at the tables, photographers with their elbows on the apron. */
+  ringside() {
+    const F = -1.05, turn = (ry, x, z, y, role) => { const c = Math.cos(ry), s = Math.sin(ry); this.person(x * c + z * s, y, z * c - x * s, 1, role); };
+    for (const [ry, x, w] of [[0, -1.3, 3.0], [Math.PI, 0.6, 3.4], [Math.PI / 2, 0.9, 2.6], [-Math.PI / 2, -0.7, 2.6]]) for (let i = 0, n = Math.round(w / 0.85); i < n; i++) turn(ry, x + ((i + 0.5) / n - 0.5) * w, -5.08, F - 0.42, 2);
+    for (let q = 0; q < 4; q++) for (const x of [-2.6, 1.9, 2.55, q % 2 ? -1.9 : 0.9]) turn((q * Math.PI) / 2, x + (this.r() - 0.5) * 0.2, -3.92 - this.r() * 0.1, F - 0.10 * this.r(), 1);
+  }
   /** Rows of people on an arc around the ring. */
   arc(r0, r1, step, y, rise, from = 0, to = Math.PI * 2, gap = 0.62) {
     let row = 0;
@@ -139,8 +149,8 @@ export class Crowd {
     // Far to near, so blended edges sit on what is behind them.
     this.at.sort((a, b) => Math.hypot(b[0], b[2]) - Math.hypot(a[0], a[2]));
     this.at.forEach((a, i) => {
-      P.set(a, i * 4); S.set([Math.floor(r() * COLS), r(), r(), r()], i * 4);
-      c.set(shirts[Math.floor(r() * shirts.length)]); A.set([c.r, c.g, c.b], i * 3);
+      P.set(a.slice(0, 4), i * 4); S.set(a[4] ? [Math.floor(r() * COLS), 2, r(), a[4] === 1 ? 0.7 : r() * 0.45] : [Math.floor(r() * COLS), r(), r(), r()], i * 4);
+      c.set(a[4] === 1 ? '#1b1c20' : a[4] ? (i % 2 ? '#20242e' : '#e4ded0') : shirts[Math.floor(r() * shirts.length)]); A.set([c.r, c.g, c.b], i * 3);
       c.set(SKINS[Math.floor(r() * SKINS.length)]); B.set([c.r, c.g, c.b], i * 3);
     });
     g.setAttribute('iPos', new THREE.InstancedBufferAttribute(P, 4)); g.setAttribute('iSeed', new THREE.InstancedBufferAttribute(S, 4));
@@ -149,11 +159,11 @@ export class Crowd {
     this.u = {
       tMap: { value: crowdAtlas(this.renderer).texture }, uT: { value: 0 }, uHype: { value: 0 }, uFlash: { value: L.flash ?? 1 }, uDim: { value: 1 },
       uKey: { value: new THREE.Color(L.key || '#ffb469').multiplyScalar(L.keyK ?? 0.55) }, uAmb: { value: new THREE.Color(L.amb || '#1b2a3a') }, uRim: { value: new THREE.Color(L.rim || '#ff9a4a').multiplyScalar(L.rimK ?? 0.9) },
-      uFog: { value: new THREE.Color(L.fog || '#000') }, uFade: { value: new THREE.Vector2(...(L.fade || [6, 18])) },
+      uFog: { value: new THREE.Color(L.fog || '#000') }, uWashA: { value: new THREE.Color(L.wash ? L.wash[0] : '#000') }, uWashB: { value: new THREE.Color(L.wash ? L.wash[1] : '#000') }, uFade: { value: new THREE.Vector2(...(L.fade || [6, 18])) },
     };
     const m = new THREE.ShaderMaterial({
-      uniforms: this.u, alphaToCoverage: true, toneMapped: false,
-      vertexShader: `attribute vec4 iPos, iSeed; attribute vec3 iShirt, iSkin; uniform float uT, uHype, uFlash; varying vec2 vUv, vLoc; varying vec3 vShirt, vSkin; varying float vD, vF, vK;
+      uniforms: this.u, alphaToCoverage: true, toneMapped: false, ...FAR.solid,
+      vertexShader: `attribute vec4 iPos, iSeed; attribute vec3 iShirt, iSkin; uniform float uT, uHype, uFlash; varying vec2 vUv, vLoc; varying vec3 vShirt, vSkin, vW; varying float vD, vF, vK; uniform vec3 uWashA, uWashB;
         float h1(float n){ return fract(sin(n * 91.3458) * 47453.5453); }
         void main(){
           float e = step(iSeed.y, uHype), t = uT + iSeed.z * 20.0, rate = 3.2 + iSeed.w * 1.6;
@@ -167,14 +177,16 @@ export class Crowd {
           vec3 p = iPos.xyz + rt * (q.x * ${W.toFixed(2)} + lean * q.y) * iPos.w + vec3(0.0, (q.y * ${H.toFixed(2)} - 0.12) * iPos.w + jump, 0.0);
           vLoc = uv; vUv = (vec2(iSeed.x, row) + vec2(0.01) + uv * 0.98) / vec2(${COLS}.0, ${ROWS}.0);
           vShirt = iShirt; vSkin = iSkin; vK = 0.75 + 0.5 * iSeed.w;
-          float win = floor(uT * 9.0); vF = step(1.0 - 0.012 * uFlash * (0.5 + uHype), h1(win * 0.137 + iSeed.y * 77.0 + iSeed.z)) * step(6.5, row);
+          float win = floor(uT * 9.0); vF = step(1.0 - 0.012 * uFlash * (0.5 + uHype) * (iSeed.y > 1.5 ? 2.2 : 1.0), h1(win * 0.137 + iSeed.y * 77.0 + iSeed.z)) * step(6.5, row);
+          // Pools of coloured light that wander over the people, like the beams above them.
+          float pa = sin(iPos.x * 0.55 + uT * 0.62) * sin(iPos.z * 0.50 - uT * 0.47), pb = sin(iPos.x * 0.43 - uT * 0.53 + 2.0) * sin(iPos.z * 0.61 + uT * 0.41); vW = (uWashA * smoothstep(0.25, 0.9, pa) + uWashB * smoothstep(0.25, 0.9, pb)) * (0.8 + uHype);
           vec4 mv = viewMatrix * vec4(p, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `uniform sampler2D tMap; uniform vec3 uKey, uAmb, uRim, uFog; uniform vec2 uFade; uniform float uDim; varying vec2 vUv, vLoc; varying vec3 vShirt, vSkin; varying float vD, vF, vK;
+      fragmentShader: `uniform sampler2D tMap; uniform vec3 uKey, uAmb, uRim, uFog; uniform vec2 uFade; uniform float uDim; varying vec2 vUv, vLoc; varying vec3 vShirt, vSkin, vW; varying float vD, vF, vK;
         void main(){ vec4 t = texture2D(tMap, vUv, 0.4); float a = smoothstep(0.35, 0.65, t.a); if (a < 0.02) discard; t.rgb /= max(t.a, 0.35);
           float skin = smoothstep(0.62, 0.92, t.b);
           vec3 c = mix(mix(vec3(0.020, 0.019, 0.024), vShirt * 0.60, smoothstep(0.10, 0.40, t.b)), vSkin * 0.62, skin);
           float low = smoothstep(0.10, 0.62, vLoc.y);
-          vec3 l = c * (uAmb + uKey * t.r * t.r * 1.5 * low) * vK + uRim * t.g * (0.35 + c) * low;
+          vec3 l = c * (uAmb + (uKey + vW) * t.r * t.r * 1.5 * low) * vK + (uRim + vW * 0.8) * t.g * (0.35 + c) * low;
           l = mix(l, uFog, smoothstep(uFade.x, uFade.y, vD)) * uDim;
           vec2 f = (vLoc - vec2(0.5, 0.665)) * vec2(1.0, 2.0); l += vec3(1.0, 0.97, 0.9) * vF * 26.0 * exp(-dot(f, f) * 260.0);
           gl_FragColor = vec4(l, a); }`,

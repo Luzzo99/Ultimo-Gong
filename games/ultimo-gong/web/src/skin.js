@@ -128,7 +128,7 @@ export function makeSkin(look) {
     uFlush: { value: 0 }, uHit: { value: new THREE.Vector4(0, 0, 0, 0) }, uHitP: { value: 0 }, uRim: { value: new THREE.Color(0, 0, 0) },
     uGhost: { value: 0 }, uTrunks: { value: new THREE.Vector2(9, 9) },
   };
-  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 1, specularIntensity: 0.62 });
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 1, specularIntensity: 0.9 });
   if (L.clothes) { // tracksuit instead of bare skin below the neck
     m.defines = { ...m.defines, CLOTHED: 1 };
     const c = L.clothes;
@@ -176,7 +176,7 @@ function patchSkin(s, u) {
       float fuzz = smoothstep(0.50, 0.62, texture2D(uGrain, vec2(guv.x * 1.9, guv.y * 0.55)).a);
       gRel = texture2D(uRelief, bv); gCave = 0.0;
       if (isHead < 0.5) {
-        gCave = (gRel.b - 0.5) * 2.0 * min(uCut, 1.2);
+        gCave = (gRel.b - 0.5) * 1.3 * min(uCut, 1.2);
         float low = max(gCave, 0.0);
         vec3 c = mix(uSkin, uAreola, gRel.a * 0.7) * ti.rgb * 1.4286;
         c = mix(c, uFuzz.rgb, ti.a * uFuzz.a * fuzz * 0.62);
@@ -211,7 +211,7 @@ function patchSkin(s, u) {
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (isHead < 0.5 && uCut > 0.0) { // muscles: tilt the smooth normal by the slope of the relief
         vec2 w = vec2(bv.x, bv.y * 2.0), w0 = dFdx(w), w1 = dFdy(w); vec3 p0 = dFdx(-vViewPosition), p1 = dFdy(-vViewPosition);
-        vec2 s = (gRel.xy * 2.0 - 1.0) * 0.7 * uCut * (1.0 + (vUv2.x > 0.5 ? uFlex.x : uFlex.y));
+        vec2 s = (gRel.xy * 2.0 - 1.0) * 0.40 * uCut * (1.0 + (vUv2.x > 0.5 ? uFlex.x : uFlex.y)) * smoothstep(0.0, 0.014, bv.x);
         vec3 r0 = cross(p1, normal), r1 = cross(normal, p0); float det = dot(p0, r0);
         normal = normalize(abs(det) * normal - sign(det) * (dot(s, w0) * r0 + dot(s, w1) * r1) + 1e-12); }
       { vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 st0 = dFdx(guv), st1 = dFdy(guv);

@@ -200,6 +200,28 @@ function shared(level) {
 export const MORPHS = Object.keys(SHARED.morphs);
 export const BONES = SHARED.bones;
 
+const ramp = (x, a, b) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+/** One round of averaging with the neighbours along the edges of the mesh. */
+function spread(v, Q) {
+  const o = Float32Array.from(v), k0 = new Float32Array(v.length / 3).fill(1);
+  for (let q = 0; q < Q.length; q += 4) for (let c = 0; c < 4; c++) { const a = Q[q + c], b = Q[q + ((c + 1) & 3)]; k0[a] += 0.5; k0[b] += 0.5; for (let k = 0; k < 3; k++) { o[a * 3 + k] += v[b * 3 + k] * 0.5; o[b * 3 + k] += v[a * 3 + k] * 0.5; } }
+  for (let i = 0; i < o.length; i++) o[i] /= k0[(i / 3) | 0];
+  return o;
+}
+/** The shading of the back comes from a body smoothed over a few centimetres; the relief map draws the rest. */
+function softBack(nor, pos, S, base, J) {
+  const np = S.np, Q = S.quads0; let n = quadNormals(base, Q);
+  for (let it = 0; it < 6; it++) n = spread(n, Q);
+  if (S.level > 0) n = catmull(n, np, Q, S.E);
+  const lo = J.pelvis[1], hi = J.neck[1];
+  for (let i = 0; i < nor.length; i += 3) {
+    const x = Math.abs(pos[i]), y = pos[i + 1]; if (nor[i + 2] > 0.1 || x > 0.15 || y < lo - 0.05 || y > hi + 0.05) continue;
+    const w = 0.85 * ramp(-n[i + 2], 0.1, 0.5) * (1 - ramp(x, 0.07, 0.15)) * ramp(y, lo - 0.05, lo + 0.03) * (1 - ramp(y, hi - 0.05, hi + 0.05)); if (w < 0.01) continue;
+    let a = nor[i] + (n[i] - nor[i]) * w, b = nor[i + 1] + (n[i + 1] - nor[i + 1]) * w, c = nor[i + 2] + (n[i + 2] - nor[i + 2]) * w; const l = Math.hypot(a, b, c) || 1;
+    nor[i] = a / l; nor[i + 1] = b / l; nor[i + 2] = c / l;
+  }
+}
+
 /** Skin geometry plus joints for one boxer. level 0 = light, 1 = refined. cut = how far the muscles stand out. */
 export function boxerGeometry(id, level = 1, cut = 0) {
   const P = PEOPLE[id];
@@ -210,6 +232,7 @@ export function boxerGeometry(id, level = 1, cut = 0) {
   }
   const pos = level > 0 ? catmull(base, S.np, S.quads0, S.E) : base;
   const nor = quadNormals(pos, S.quads);
+  softBack(nor, pos, S, base, P.j);
   const pA = new Float32Array(S.n * 3), nA = new Float32Array(S.n * 3);
   for (let r = 0; r < S.n; r++) {
     const p = S.rp[r] * 3;

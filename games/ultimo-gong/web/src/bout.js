@@ -67,6 +67,14 @@ export class Bout {
     this.gaze = V(); this.sweat = { p: 0.22, f: 0.22 }; this.ripple = { p: 0, f: 0 };
     this.bodies();
     this.a.update(1 / 60, null, this.b); this.b.update(1 / 60, null, this.a);
+    this.marquee();
+  }
+  /** The LED walls announce the pair of tonight: names at once, faces when their pictures are here. */
+  marquee() {
+    const w = this.arena.boards; if (!w) return;
+    const p = { name: this.pl.name.split(' ').pop().toUpperCase(), color: this.A.look.gloves.main, img: null }, f = { name: (this.spec.last || this.spec.nick).toUpperCase(), color: this.B.look.gloves.main, img: null };
+    w.pair(p, f); w.say('ROUND 1', this.arena.A.ring.words[1]);
+    let n = 2; for (const [d, id] of [[p, this.pl.id], [f, this.spec.id]]) { const im = new Image(), end = () => { if (!--n && !this.gone) w.pair(p, f); }; im.onload = () => { d.img = im; end(); }; im.onerror = end; im.src = `assets/cards/${id}.webp`; }
   }
 
   who(w) { return w === 'p' ? { an: this.a, F: this.A, m: this.match.p } : { an: this.b, F: this.B, m: this.match.f }; }
@@ -153,7 +161,7 @@ export class Bout {
     this.glow(dt);
     this.direct(real, dt);
     this.fx.step(dt, this.eye.cam, Math.max(dt, real * 0.55));
-    this.arena.update(dt, this.lightYaw ?? this.c.yaw, this.mode === 'corner' ? { x: 1.7, z: 1.7 } : this.c);
+    this.arena.update(dt, this.lightYaw ?? this.c.yaw, this.mode === 'corner' ? { x: 1.7, z: 1.7 } : this.c, this.lightSide || 1, [this.A.rig, this.B.rig]);
     // Screen effects fade on real time.
     const F = this.stage.fx, d = (k, s) => k * Math.exp(-real * s);
     this.zoom = d(this.zoom, 9); this.shift = d(this.shift, 7); this.flash = d(this.flash, 12); this.red = d(this.red, 2.2);
@@ -162,6 +170,9 @@ export class Bout {
     F.vignette = Math.min(0.94, 0.70 + this.red * 0.28 + low * 0.20 + this.focus * 0.14);
     F.sat = this.arena.A.sat * (1 - low * 0.25 - (m.phase === 'count' && m.count?.who === 'p' ? 0.38 : 0));
     this.focus += ((this.slowT > 0 ? 1 : 0) - this.focus) * (1 - Math.exp(-real * 8));
+    // The lens: the hall melts behind the two boxers, and comes back into focus when it is the hall that matters.
+    const lens = this.mode === 'intro' ? (this.t < 2.6 ? 0.15 : 1) : this.mode === 'corner' ? 0.8 : this.cine ? { down: 0.55, special: 0.7, finale: 0.8 }[this.cine.k] : 1;
+    F.soft += (lens - F.soft) * (1 - Math.exp(-real * 5));
   }
 
   /** The pair circles slowly and wanders around the middle of the ring. */
@@ -214,6 +225,7 @@ export class Bout {
     if (e.ev === 'knockdown') this.down(e);
     if (e.ev === 'getup') { const T = this.who(e.who); T.an.rise(1.5); if (crowd) crowd.cheer(0.7); this.later(0.2, () => { if (!T.an.fall) return; }); }
     if (e.ev === 'resume') { this.cine = null; this.recentre(); this.arena.lights(1, 4); }
+    if (e.ev === 'bell' && e.start) { this.arena.frenzy(0.5); if (this.arena.boards) this.arena.boards.say(m.round === m.rounds && m.round > 1 ? 'ULTIMO ROUND' : 'ROUND ' + m.round, this.arena.A.ring.words[1]); }
     if (e.ev === 'bell' && !e.start) { this.arena.lights(1, 5); this.dowse = false; if (crowd) crowd.cheer(0.55); }
     if (e.ev === 'over') { this.mode = 'over'; this.t = 0; this.result = e; this.finale(e); }
     this.on(e);
@@ -283,7 +295,8 @@ export class Bout {
     this.cine = { k: 'down', t: 0, who: e.who, side: Math.random() < 0.5 ? -1 : 1, yaw: this.c.yaw };
     this.later(1.35, () => { this.fx.thud(T.an.fall ? T.an.fall.rag.at('pelvis').x : 0, T.an.fall ? T.an.fall.rag.at('pelvis').z : 0); this.eye.shake(0.35); this.on({ ev: 'thud' }); });
     this.later(1.7, () => { this.back = 1; });
-    if (crowd) crowd.cheer(1);
+    if (crowd) crowd.cheer(1); this.arena.frenzy(1);
+    if (this.arena.boards) this.arena.boards.say('KNOCKDOWN', T.m === this.match.p ? this.pl.name.toUpperCase() : (this.spec.first + ' ' + this.spec.last).toUpperCase(), '#c21f24', '#c21f24', true);
   }
   /** After a get-up the pair finds its distance again from where they stand. */
   recentre() {
@@ -305,7 +318,8 @@ export class Bout {
     if (e.how === 'PUNTI' && W) this.later(0.5, () => { const L = this.who(e.winner === 'p' ? 'f' : 'p').an, w = W.an.base, a = w.yaw + Math.PI - 0.42; this.free = true; L.hold = 'rest'; L.place(clamp(w.x + Math.sin(a) * 2.0, -2.6, 2.6), clamp(w.z + Math.cos(a) * 2.0, -2.6, 2.6), w.yaw + Math.PI - 0.5); });
     if (e.winner === 'p') { this.fx.party(6); if (crowd) crowd.cheer(1); }
     this.cine = { k: 'finale', t: 0, who: e.winner || 'p', yaw: this.c.yaw };
-    this.arena.lights(1, 3);
+    this.arena.lights(1, 3); this.arena.frenzy(1);
+    if (this.arena.boards) this.arena.boards.say(!W ? 'PARI' : W.m === this.match.p ? this.pl.name.split(' ').pop().toUpperCase() : (this.spec.last || this.spec.nick).toUpperCase(), !W ? 'NESSUN VINCITORE' : e.how === 'PUNTI' ? 'VINCE AI PUNTI' : 'VINCE PER ' + e.how, W ? W.F.look.gloves.main : undefined, undefined, true);
   }
 
   // ---- camera -------------------------------------------------------------------------------------
@@ -391,6 +405,7 @@ export class Bout {
   resize() { this.eye.cam.aspect = this.stage.aspect; this.eye.cam.updateProjectionMatrix(); }
   render() { this.eye.cam.aspect = this.stage.aspect; this.stage.render(this.scene, this.eye.cam, this.real); }
   dispose() {
+    this.gone = true; this.stage.fx.soft = 0;
     this.A.dispose(); this.B.dispose(); if (this.C) this.C.dispose(); this.fx.dispose();
     if (this.stool) { this.stool.removeFromParent(); this.stool.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
     this.arena.leave();

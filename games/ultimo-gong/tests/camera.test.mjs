@@ -32,7 +32,7 @@ test('the player never stands between the camera and the opponent’s face', () 
 test('the default view shows the player’s back and shoulders, and is a third-person view from behind', () => {
   for (const [name, aspect] of Object.entries(SCREENS)) for (const south of [false, true]) {
     const s = hand(0, south), f = frame({ aspect, view: 0, hand: s }), at = (x, y) => see(f, aspect, [x, y, 0.64]);
-    assert.ok(Math.abs(f.az) < 25, name); assert.equal(Math.sign(f.az), south ? 1 : -1);
+    assert.ok(Math.abs(f.az) < 33, name); assert.equal(Math.sign(f.az), south ? 1 : -1);
     const top = at(0, 1.80), neck = at(0, 1.45), near = at(-0.22 * s, 1.40), far = at(0.22 * s, 1.40), waist = at(0, 1.02);
     for (const [k, q] of Object.entries({ top, neck, near })) assert.ok(Math.abs(q.u) < 0.98 && q.v < 0.95 && q.v > -0.95, `${name} ${k} ${q.u.toFixed(2)} ${q.v.toFixed(2)}`);
     assert.ok(Math.abs(far.u) < 1.25, `${name} other shoulder ${far.u.toFixed(2)}`); assert.ok(waist.v > -1, `${name} waist ${waist.v.toFixed(2)}`);

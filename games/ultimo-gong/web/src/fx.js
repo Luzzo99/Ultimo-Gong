@@ -2,8 +2,8 @@
 // glove trails, timing rings on the opponent's gloves, dust and confetti.
 import * as THREE from 'three';
 import { mulberry } from './gear.js';
+import { NEAR as add } from './stage.js';
 
-const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false };
 const v = new THREE.Vector3(), w = new THREE.Vector3(), c = new THREE.Color();
 
 /** Drops drawn as short streaks along their speed. */
@@ -58,7 +58,7 @@ class Cards {
           else if (vK.x < 1.5) { float d = abs(r - 0.86), tw = mix(0.12, 0.035, vK.y); k = smoothstep(tw, 0.0, d) + smoothstep(0.30, 0.0, d) * 0.10; }
           else if (vK.x < 2.5) { float R = mix(0.93, 0.30, vK.y); k = smoothstep(vK.w, vK.w * 0.35, abs(r - R)) + 0.55 * smoothstep(0.035, 0.012, abs(r - 0.30)); }
           else { vec2 q = vQ; q.y += 0.12; float body = step(abs(q.x), 0.13) * step(-0.05, q.y) * step(q.y, 0.75); float head = step(-0.62, q.y) * step(q.y, 0.0) * step(abs(q.x), (q.y + 0.62) * 0.75); k = max(body, head); }
-          gl_FragColor = vec4(vC.rgb * vC.a * k, 1.0); }` });
+          gl_FragColor = vec4(vC.rgb * vC.a * k, min(1.0, vC.a * k)); }` });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 12;
     this.next = 0;
   }
@@ -84,7 +84,7 @@ class Trail {
     g.setAttribute('position', new THREE.BufferAttribute(this.P, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('al', new THREE.BufferAttribute(this.A, 1).setUsage(THREE.DynamicDrawUsage));
     const I = []; for (let i = 0; i < n - 1; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(I);
     this.u = { uC: { value: new THREE.Color(color) } };
-    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: this.u, vertexShader: 'attribute float al; varying float vA; void main(){ vA = al; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 uC; varying float vA; void main(){ gl_FragColor = vec4(uC * vA * vA, 1.0); }' }));
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: this.u, vertexShader: 'attribute float al; varying float vA; void main(){ vA = al; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 uC; varying float vA; void main(){ gl_FragColor = vec4(uC * vA * vA, min(1.0, vA * vA)); }' }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 7; this.mesh.visible = false;
   }
   step(dt, p, cam, on, k = 1) {
