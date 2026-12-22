@@ -8,7 +8,7 @@ import { circle, newPair } from './pair.js';
 import { ADA, LOOKS } from './looks.js';
 import { Fx } from './fx.js';
 import { damageAt, FACE_UV, healFace } from './skin.js';
-import { frame, hand } from './camera.js';
+import { Follow, hand } from './camera.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -63,7 +63,7 @@ export class Bout {
     this.mode = 'idle'; this.t = 0; this.real = 0; this.acc = 0; this.rem = 0;
     this.speed = 1; this.slowT = 0; this.slowTo = 1; this.stopT = 0;
     this.c = newPair(); this.gapK = 1; this.gap = 1.28 * this.scale;
-    this.dyn = { back: 0, v: 0, x: 0, y: 0 }; this.steerT = 0;
+    this.dyn = new Follow(); this.steerT = 0;
     this.after = []; this.zoom = 0; this.shift = 0; this.flash = 0; this.red = 0; this.focus = 0; this.dir = 1; this.hot = 0;
     this.gaze = V(); this.sweat = { p: 0.22, f: 0.22 }; this.ripple = { p: 0, f: 0 };
     this.bodies();
@@ -322,19 +322,13 @@ export class Bout {
   get wide() { return clamp((this.stage.aspect - 0.55) / 1.1); }
   /** The view of the fight. dt = 0 puts everything at rest: previews, cuts. */
   gameCam(dt = 0) {
-    const c = this.c, e = this.eye, m = this.match, S = this.set, s = Math.sin(c.yaw), k = Math.cos(c.yaw), D = this.dyn;
+    const c = this.c, e = this.eye, m = this.match, S = this.set, D = this.dyn, act = m.p.act, sd = hand(S.camSide || 0, m.p.south), A = this.A.rig.anchor;
     // A living camera breathes with the fight, but it never leaves the player's back.
-    const live = S.camLive === false || !dt ? 0 : S.calm ? 0.3 : 1, sd = hand(S.camSide || 0, m.p.south), slip = m.p.act?.k === 'slip' ? Math.sin(Math.PI * clamp((m.p.act.t + 0.05) / 0.45)) * m.p.act.dir : 0;
-    const near = m.f.stun > 0 ? 0.11 : clamp((m.p.streak - 1) / 5) * 0.07 + (m.p.guardOn && !m.p.act ? 0.03 : 0);
-    const f = frame({ aspect: this.stage.aspect, view: S.cam || 0, turn: S.camTurn, zoom: S.camZoom, rise: S.camRise, hand: sd, gap: this.gap * this.gapK, scale: this.scale, near: 1 - near * live + D.back, out: (x, z) => Math.max(Math.abs(c.x + s * z + k * x), Math.abs(c.z + k * z - s * x)) });
-    // Pushed back by a punch taken, pulled in by one landed: a spring that forgets quickly.
-    if (dt) { D.v += (-D.back * 90 - D.v * 17) * dt; D.back = clamp(D.back + D.v * dt, -0.10, 0.12); } else D.back = D.v = 0;
-    // The opponent's head leans, ducks, is thrown aside: the eye follows a little, late.
-    const h = this.B.rig.anchor.head, ox = h.x - (c.x - s * this.gap * this.gapK * 0.5), oz = h.z - (c.z - k * this.gap * this.gapK * 0.5), q = 1 - Math.exp(-dt * 3.2);
-    D.x += ((this.b.fall ? 0 : clamp(ox * k - oz * s, -0.4, 0.4)) - D.x) * q; D.y += ((this.b.fall ? 0 : clamp(h.y - 1.60 * this.scale, -0.35, 0.15)) - D.y) * q;
-    const x = f.x + slip * 0.13 * live + Math.sin(this.real * 0.61) * 0.012 * live, y = f.y + Math.sin(this.real * 0.83 + 1) * 0.009 * live, z = f.z, lx = f.lx + D.x * 0.30 * live, ly = f.ly + D.y * 0.28 * live;
-    t1.set(c.x + s * z + k * x, y, c.z + k * z - s * x); t2.set(c.x + s * f.lz + k * lx, ly, c.z + k * f.lz - s * lx);
-    e.aim(t1, t2, f.fov, -slip * 0.045 * live);
+    const live = S.camLive === false ? 0 : S.calm ? 0.3 : 1, slip = act?.k === 'slip' ? Math.sin(Math.PI * clamp((act.t + 0.05) / 0.45)) * act.dir : 0;
+    const near = m.f.stun > 0 ? 0.11 : clamp((m.p.streak - 1) / 5) * 0.07 + (m.p.guardOn && !act ? 0.03 : 0);
+    const gloves = this.a.fall ? [] : ['L', 'R'].filter((k) => !(act && act.k !== 'slip' && act.side === k)).map((k) => A['fist' + k]);
+    D.step(dt, { aspect: this.stage.aspect, view: S.cam || 0, turn: S.camTurn, zoom: S.camZoom, rise: S.camRise, hand: sd, gap: this.gap * this.gapK, scale: this.scale, c, foe: this.b.fall ? null : this.B.rig.anchor.head, gloves, near, slip, live, time: this.real });
+    e.aim(t1.copy(D.p), t2.copy(D.l), D.fov, D.roll);
     this.lightYaw = c.yaw; this.lightSide = sd;
   }
   /** The player is moving the camera: it follows the finger at once. */

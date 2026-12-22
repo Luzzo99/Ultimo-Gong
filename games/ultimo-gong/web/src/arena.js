@@ -312,7 +312,7 @@ function palestra(k, add) {
 export const ARENAS = {
   porto: {
     build: porto, amb: ['#16282d', '#0c1012'], fog: '#0b2226', exposure: 1.05, lift: '#040e0e', gain: [1.01, 1.0, 0.99], sat: 0.97,
-    key: ['#ffe8cf', 118], rims: [['#ff8a35', 3.1], ['#38cfd0', 2.6]], hemi: ['#5d7f86', '#3a2a1e', 0.55], env: ['#ffb066', '#2fb7b8', '#4a3a2c'],
+    key: ['#ffe8cf', 118], rims: [['#ff8a35', 3.1], ['#38cfd0', 2.6]], hemi: ['#5d7f86', '#6a5540', 0.55], env: ['#ffb066', '#2fb7b8', '#4a3a2c'],
     ring: { mat: '#a9b3ad', line: '#17444a', skirt: '#17444a', ink: '#e8a04a', side: 'PORTO VECCHIO', words: ['PORTO VECCHIO', 'MOLO DI LEVANTE'], pads: ['#c4551f', '#1b6f75', '#dcd2ba'], ropes: ['#1b6f75', '#dcd2ba', '#c4551f', '#dcd2ba'], post: '#2a3436' },
     crowd: { seed: 3, key: '#ffc48c', keyK: 1.5, amb: '#1b3d46', rim: '#ff9440', rimK: 0.9, fog: '#08191c', fade: [7, 19], round: 1.14 },
     side: true, led: [[-8.2, 1.5, -9.4], [8.2, 1.5, -9.4], [-8.2, 1.5, 9.4], [8.2, 1.5, 9.4]], ledW: 4.6, wash: ['#ff8a35', '#38cfd0'],
@@ -321,7 +321,7 @@ export const ARENAS = {
   },
   mercato: {
     build: mercato, amb: ['#141d24', '#120d0a'], fog: '#1a1412', exposure: 1.03, lift: '#0a0410', gain: [1.01, 1.0, 0.99], sat: 1.0,
-    key: ['#ffebd2', 116], rims: [['#ff4f86', 2.3], ['#4fd0ff', 2.5]], hemi: ['#7a6a72', '#3d2c1c', 0.6], env: ['#ffc97a', '#ff5a8a', '#3a4a52'],
+    key: ['#ffebd2', 116], rims: [['#ff4f86', 2.3], ['#4fd0ff', 2.5]], hemi: ['#7a6a72', '#6e5740', 0.6], env: ['#ffc97a', '#ff5a8a', '#3a4a52'],
     ring: { mat: '#b5a37f', line: '#1d4c3d', skirt: '#1d4c3d', ink: '#f0c65a', side: 'MERCATO COPERTO', words: ['MERCATO COPERTO', 'DOPO LA CHIUSURA'], pads: ['#c22f3f', '#1d6b56', '#f0e2c0'], ropes: ['#f0e2c0', '#c22f3f', '#f0e2c0', '#1d6b56'], post: '#1d4c3d' },
     crowd: { seed: 5, key: '#ffd29c', keyK: 1.3, amb: '#33283a', rim: '#ffb060', rimK: 0.85, fog: '#1a1210', fade: [8, 20], round: 1.12 },
     side: true, led: [[-4.9, 1.9, -12.0], [4.9, 1.9, -12.0], [-4.9, 1.9, 12.0], [4.9, 1.9, 12.0]], ledW: 4.0, wash: ['#ff4f86', '#4fd0ff'],
@@ -330,7 +330,7 @@ export const ARENAS = {
   },
   teatro: {
     build: teatro, amb: ['#20100e', '#160706'], fog: '#1c0808', exposure: 0.92, lift: '#0b0305', gain: [1.01, 0.995, 0.98], sat: 0.98,
-    key: ['#fff2de', 122], rims: [['#ffbe5a', 3.2], ['#ff4a4a', 1.9]], hemi: ['#8a6a5a', '#4a1a1a', 0.6], env: ['#ffe0a6', '#ff7a5a', '#5a1a20'],
+    key: ['#fff2de', 122], rims: [['#ffbe5a', 3.2], ['#ff4a4a', 1.9]], hemi: ['#8a6a5a', '#6e4434', 0.6], env: ['#ffe0a6', '#ff7a5a', '#5a1a20'],
     ring: { mat: '#b7a98f', line: '#6d0f1e', skirt: '#6d0f1e', ink: '#e5bd57', side: 'TEATRO IMPERIALE', words: ['TEATRO IMPERIALE', 'NOTTE DEL TITOLO'], pads: ['#8e1628', '#d9a441', '#f0e6d2'], ropes: ['#8e1628', '#f0e6d2', '#d9a441', '#f0e6d2'], post: '#c79a3a' },
     crowd: { seed: 7, key: '#ffdcae', keyK: 1.25, amb: '#3c1e1a', rim: '#ffc070', rimK: 0.9, fog: '#1a0707', fade: [9, 24], round: 1.10, shirts: ['#17171b', '#efe8da', '#5a0f1c', '#1b2440', '#17171b', '#3a2a4a', '#b8924a', '#17171b', '#7a1a2a', '#dcd2c0'] },
     side: true, led: [[0, 0.95, -10.35]], ledW: 7.0, wash: ['#ffb84a', '#ff3b3b'],

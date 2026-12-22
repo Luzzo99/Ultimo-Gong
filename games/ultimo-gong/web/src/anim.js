@@ -50,7 +50,7 @@ export class Animator {
     this.sp = { hed: new Spring(S.hed, 210, 13), spn: new Spring(S.spn, 150, 12), pel: new Spring(S.pel, 130, 11) };
     this.feet = { L: { x: 0, z: 0, yaw: 0, t: 1, lift: 0 }, R: { x: 0, z: 0, yaw: 0, t: 1, lift: 0 } };
     this.pain = 0; this.effort = 0; this.mouth = 0; this.blinkT = 1 + seed; this.blink = 0;
-    this.sm = {}; this.guardK = 0; this.lowK = 0; this.openK = 0; this.breath = 0; this.tired = 0;
+    this.sm = {}; this.guardK = 0; this.lowK = 0; this.openK = 0; this.breath = 0; this.tired = 0; this.eyes = 0;
     this.hold = null;     // forced pose: win, sit, pose, or an array of channels
     this.hop = 0;         // both feet off the floor (metres), for the rope
     this.fall = null;     // knockdown in progress
@@ -141,6 +141,7 @@ export class Animator {
     soft('guardK', guardOn && !b.guardLow ? 1 : 0, guardOn ? 40 : 24);
     soft('lowK', guardOn && b.guardLow ? 1 : 0, guardOn ? 40 : 24);
     soft('openK', b && (b.open > 0 || (b.who === 'f' && !guardOn && !act)) ? 1 : 0, 16);
+    this.eyes = ease(this.eyes, foe && b && !this.fall && !foe.fall ? clamp(foe.rig.anchor.head.y - rig.anchor.head.y, -0.15, 0.13) : 0, 2.2);
     this.tired = ease(this.tired, b ? clamp(1.15 - b.st / b.stMax * 1.6) : 0, 2);
 
     // ---- which pose should the body be in?
@@ -152,6 +153,8 @@ export class Animator {
     else if (!a && b && b.stun > 0) T.set(G.stun);
     else {
       T.set(this.style.pose);
+      // Nobody covers his own sight: the guard goes where the other one's eyes are, lower against a crouching boxer, higher against a tall one.
+      T[CH.hanL + 1] += this.eyes * 0.55; T[CH.hanR + 1] += this.eyes * 0.25;
       if (this.openK > 0.01) this.mix(T, G.open, this.openK * (b && b.open > 0 ? 1 : 0.45));
       if (this.guardK > 0.01) this.mix(T, G.high, this.guardK);
       if (this.lowK > 0.01) this.mix(T, G.low, this.lowK);

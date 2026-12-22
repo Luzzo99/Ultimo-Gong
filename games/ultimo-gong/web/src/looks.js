@@ -30,7 +30,7 @@ export const LOOKS = {
     shorts: { art: 'tail', main: '#1d1a1a', side: '#e2601b', trim: '#f5efe4', band: '#e2601b', text: '#1d1a1a', name: 'VOLPE' }, boots: { main: '#1d1a1a', trim: '#e2601b', accent: '#e2601b', lace: '#e2601b' },
   },
   tamburo: {
-    cut: 1.05, skin: '#523324', eyes: '#22140c', body: 0.02, hair: { style: 'curly', col: '#0c0908', len: 0.016 }, beard: { must: 0.6, chin: 1, jaw: 0.5, dens: 1, len: 0.006 },
+    cut: 1.05, skin: '#623e2d', eyes: '#22140c', body: 0.02, hair: { style: 'curly', col: '#0c0908', len: 0.016 }, beard: { must: 0.6, chin: 1, jaw: 0.5, dens: 1, len: 0.006 },
     gloves: { main: '#17713a', palm: '#0e4d27', thumb: '#e8b321', strap: '#e8b321', trim: '#c5281c' },
     shorts: { art: 'zigzag', main: '#e8b321', side: '#17713a', trim: '#c5281c', band: '#17713a', text: '#e8b321', name: 'TAMBURO' }, boots: { main: '#e8b321', trim: '#17713a', accent: '#c5281c', sole: '#1d1a17' },
   },

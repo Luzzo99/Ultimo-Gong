@@ -13,16 +13,17 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const smooth = (x, a, b) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 
 // Pairs of values: tall phone, wide screen. az for a right-handed boxer; the other shoulder is the mirror image.
-// head: how high the opponent's eyes are on the screen (0 middle, 1 top edge).
+// head: how high the opponent's eyes are on the screen (0 middle, 1 top edge); keep: how much of the player's shoulders has to fit.
 export const VIEWS = [
-  { id: 'back', az: [-18, -30], r: [2.88, 2.68], up: [2.05, 1.88], fov: [46, 36], head: [0.44, 0.42] },
-  { id: 'shoulder', az: [-21, -25], r: [1.98, 1.92], up: [1.84, 1.74], fov: [55, 43], head: [0.38, 0.36] },
+  { id: 'back', az: [-24, -30], r: [2.88, 2.68], up: [2.10, 1.90], fov: [46, 36], head: [0.44, 0.42], keep: 0.80 },
+  { id: 'shoulder', az: [-25, -27], r: [1.98, 1.92], up: [1.84, 1.74], fov: [55, 43], head: [0.38, 0.36] },
   { id: 'high', az: [25, 39], r: [2.43, 2.30], up: [2.42, 2.22], fov: [51, 34], head: [0.31, 0.38] },
   { id: 'side', az: [-64, -74], r: [3.00, 2.75], up: [1.92, 1.58], fov: [58, 42], head: [0.38, 0.42] },
 ];
 /** What the player may change, and how far. turn in degrees; zoom and rise from -1 to 1. */
 export const RANGE = { cam: [0, VIEWS.length - 1], camTurn: [-60, 60], camZoom: [-1, 1], camRise: [-1, 1], camSide: [0, 2] };
 export const FREE = { cam: 0, camTurn: 0, camZoom: 0, camRise: 0, camSide: 0, camLive: true };
+const ROUND = 11; // degrees the camera may walk round the player's gloves
 const LIMIT = 80; // never past the player's side: from the front the commands would be back to front
 
 /** Shape of the screen: 0 = tall phone, 1 = wide. */
@@ -47,15 +48,15 @@ export function clearance(x, z, h, S = 1) {
 export function frame(o) {
   const w = wide(o.aspect), v = VIEWS[o.view] || VIEWS[0], m = (k) => lerp(v[k][0], v[k][1], w);
   const S = o.scale ?? 1, h = (o.gap ?? 1.28) / 2, eyes = 1.60 * S, az = clamp(m('az') + (o.turn || 0), -LIMIT, LIMIT) * (o.hand ?? 1), a = az * RAD;
-  const zoom = 2 ** (-0.42 * (o.zoom || 0)), rise = o.rise || 0, base = m('r');
+  const zoom = 2 ** (-0.42 * (o.zoom || 0)), rise = o.rise || 0, base = m('r'), keep = v.keep ?? 0.62;
   // Two boxers side by side need more room than one behind the other.
-  let fov = m('fov') * RAD; { const g = look(Math.sin(a) * base, Math.cos(a) * base, h, 0.62); fov = Math.min(70 * RAD, Math.max(fov, 2 * Math.atan(Math.tan(g.half + 0.02) / o.aspect))); }
+  let fov = m('fov') * RAD; { const g = look(Math.sin(a) * base, Math.cos(a) * base, h, keep); fov = Math.min(70 * RAD, Math.max(fov, 2 * Math.atan(Math.tan(g.half + 0.02) / o.aspect))); }
   const r = base * zoom * (o.near ?? 1), x = Math.sin(a) * r, z = Math.cos(a) * r;
   let y = eyes + (m('up') - 1.60) * S * zoom + rise * (rise > 0 ? 0.95 : 0.50);
   y = Math.max(y, clearance(x, z, h, S), 0.95);
   // Beyond the ropes the camera stays above them.
   if (o.out) y = Math.max(y, lerp(0, 1.80, smooth(o.out(x, z), 2.55, 2.95)));
-  const T = Math.tan(fov / 2), g = look(x, z, h, 0.62), H = Math.atan(T * o.aspect);
+  const T = Math.tan(fov / 2), g = look(x, z, h, keep), H = Math.atan(T * o.aspect);
   // When not everything fits, the opponent comes first.
   const yaw = clamp(g.yaw, g.foe - H * 0.62, g.foe + H * 0.62);
   const foe = Math.atan2(eyes - y, g.far), pitch = Math.max(foe - Math.atan(m('head') * T), Math.min(foe - Math.atan(0.08 * T), Math.atan2(1.82 * S - y, g.close) - Math.atan(0.88 * T)));
@@ -67,6 +68,45 @@ function look(x, z, h, keep) {
   const far = Math.hypot(x, z + h), close = Math.hypot(x, z - h), foe = Math.atan2(-x, z + h), me = Math.atan2(-x, z - h);
   const sf = Math.atan(0.30 / far), sm = Math.atan(0.30 / close) * keep, lo = Math.min(foe - sf, me - sm), hi = Math.max(foe + sf, me + sm);
   return { far, close, foe, me, yaw: (lo + hi) / 2 + (foe - (lo + hi) / 2) * 0.14, half: (hi - lo) / 2 };
+}
+
+/**
+ * The living camera of one fight: it keeps the framing above, breathes with the action, and walks a little round
+ * the player's gloves when they would hide the opponent's face. Same plain numbers, in metres of the ring.
+ */
+export class Follow {
+  constructor() { this.back = this.v = this.x = this.y = this.round = 0; this.p = { x: 0, y: 0, z: 0 }; this.l = { x: 0, y: 0, z: 0 }; this.fov = 45; this.roll = 0; }
+  /**
+   * dt = 0 puts everything at rest (previews, cuts). o: what frame() wants, without near and out, and
+   *   c {x, z, yaw} the pair      foe {x, y, z} the opponent's head, or null while he is down
+   *   gloves [{x, y, z}] the player's gloves while they are in guard      time  seconds, for the breathing
+   *   near  metres closer for the drama      slip  -1..1 the player leans      live  0 still, 1 alive
+   */
+  step(dt, o) {
+    const { c } = o, s = Math.sin(c.yaw), k = Math.cos(c.yaw), live = dt ? o.live ?? 1 : 0, hs = o.hand ?? 1, out = (x, z) => Math.max(Math.abs(c.x + s * z + k * x), Math.abs(c.z + k * z - s * x)), F = { ...o, out };
+    // Pushed back by a punch taken, pulled in by one landed: a spring that forgets quickly.
+    if (dt) { this.v += (-this.back * 90 - this.v * 17) * dt; this.back = clamp(this.back + this.v * dt, -0.10, 0.12); } else this.back = this.v = 0;
+    // The gloves of the player in front of the face of the other: how far round has the camera to go? Worked out from
+    // the framing at rest, so that the answer does not depend on where the camera already is.
+    let want = 0;
+    if (o.foe && o.gloves && o.gloves.length) {
+      const f = frame(F), to = (p) => ({ x: (p.x - c.x) * k - (p.z - c.z) * s, y: p.y, z: (p.x - c.x) * s + (p.z - c.z) * k }), h = to(o.foe), dx = h.x - f.x, dz = h.z - f.z, L = Math.hypot(dx, dz);
+      for (const q of o.gloves) {
+        const g = to(q), t = clamp(((g.x - f.x) * dx + (g.z - f.z) * dz) / (L * L), 0, 0.92), side = (((g.x - f.x) * dz - (g.z - f.z) * dx) / L) * -hs, high = f.y + (h.y - f.y) * t - g.y;
+        if (t > 0.3 && side > -0.12) want = Math.max(want, ((0.20 - side) / (1 - t) / L) * (1 - smooth(high, 0.13, 0.21)) / RAD);
+      }
+    }
+    want = clamp(want, 0, ROUND); this.round += dt ? (want - this.round) * (1 - Math.exp(-dt * (want > this.round ? 3.4 : 1.3))) : want - this.round;
+    const f = frame({ ...F, turn: (o.turn || 0) - this.round, near: 1 - (o.near || 0) * live + this.back });
+    // The opponent's head leans, ducks, is thrown aside: the eye follows a little, late.
+    const q = 1 - Math.exp(-dt * 3.2), hx = o.foe ? o.foe.x - (c.x - s * o.gap * 0.5) : 0, hz = o.foe ? o.foe.z - (c.z - k * o.gap * 0.5) : 0;
+    this.x += ((o.foe ? clamp(hx * k - hz * s, -0.4, 0.4) : 0) - this.x) * q; this.y += ((o.foe ? clamp(o.foe.y - 1.60 * (o.scale ?? 1), -0.35, 0.15) : 0) - this.y) * q;
+    const T = o.time || 0, x = f.x + (o.slip || 0) * 0.13 * live + Math.sin(T * 0.61) * 0.012 * live, lx = f.lx + this.x * 0.30 * live, z = f.z;
+    this.p.x = c.x + s * z + k * x; this.p.y = f.y + Math.sin(T * 0.83 + 1) * 0.009 * live; this.p.z = c.z + k * z - s * x;
+    this.l.x = c.x + s * f.lz + k * lx; this.l.y = f.ly + this.y * 0.28 * live; this.l.z = c.z + k * f.lz - s * lx;
+    this.fov = f.fov; this.roll = -(o.slip || 0) * 0.045 * live;
+    return this;
+  }
 }
 
 /** Applies a command to the settings (cam, camTurn…): { next, reset, turn, zoom, rise } and returns them. */
