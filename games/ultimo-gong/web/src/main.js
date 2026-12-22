@@ -1,0 +1,294 @@
+// Start-up, the frame loop, and the road between title, gym, exercises and fights.
+import { Stage } from './stage.js';
+import { Arena } from './arena.js';
+import { Bout } from './bout.js';
+import { Gym } from './gym.js';
+import { Hud } from './hud.js';
+import { Ui } from './ui.js';
+import { Input } from './input.js';
+import { Career, DRILLS } from './career.js';
+import { Sound } from './audio.js';
+import { loadMasks } from './skin.js';
+import { CIRCUITS, foe as foeById } from './roster.js';
+import { GESTURE } from './icons.js';
+import { T } from './text.js';
+
+const $ = (id) => document.getElementById(id);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const painted = () => new Promise((r) => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 120); });
+const native = () => window.webkit?.messageHandlers?.gong;
+
+export class App {
+  constructor() {
+    this.career = new Career(); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.beat = 0; this.bad = 0;
+    this.canBuzz = !!native() || typeof navigator.vibrate === 'function';
+  }
+  get opt() { return this.career.s.set; }
+  /** Settings in the form the fight wants them. */
+  get set() { const o = this.opt; return { blood: o.blood, shake: [0, 0.5, 1][Math.round(o.shake)], aid: Math.round(o.aid), flash: o.flash, calm: o.calm, lefty: false }; }
+
+  async boot() {
+    const bar = (k, i) => { $('bootbar').style.transform = `scaleX(${k})`; if (i !== undefined) $('bootline').textContent = T.loading[i]; };
+    bar(0.05, 0);
+    const fonts = Promise.all(['40px Anton', '40px "Bowlby One"', '40px Ultra', '500 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f).catch(() => 0)));
+    await Promise.all([fonts, loadMasks()]);
+    bar(0.3, 1); await painted();
+    const q = Math.round(this.opt.quality);
+    try { this.stage = new Stage($('stage'), { tier: [2, 0, 3][q], auto: q === 0 }); } catch (e) { console.error(e); return this.dead(T.noGl); }
+    this.stage.canvas.addEventListener('webglcontextrestored', () => location.reload());
+    addEventListener('resize', () => this.resize()); if (window.visualViewport) visualViewport.addEventListener('resize', () => this.resize());
+    this.input = new Input($('play'), (c) => this.command(c));
+    this.ui = new Ui($('ui'), this);
+    this.hud = new Hud($('hud'), $('top'), { pause: () => this.pause(), medal: () => this.command({ k: 'special' }) });
+    bar(0.45, 2); await painted();
+    this.gym = new Gym(this.stage, { sound: this.sound, set: this.set, on: (e) => this.gymEvent(e) });
+    bar(0.75, 3); await painted();
+    this.gym.enter(); this.gym.view('title', { cut: true }); this.gym.player(this.career.player()); this.world = this.gym;
+    await this.compile(this.gym); bar(1);
+    this.sound.vol.music = this.opt.music; this.sound.vol.sfx = this.opt.sfx;
+    // Sound starts with the first touch, and again after a phone call or a trip to another app.
+    const wake = () => { if (!this.paused && (!this.sound.ctx || this.sound.ctx.state !== 'running')) this.sound.unlock(); };
+    for (const k of ['pointerup', 'touchend', 'keydown']) addEventListener(k, wake, true);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.away(); else this.back(); });
+    addEventListener('pagehide', () => this.career.save());
+    this.mode = 'title'; this.ui.title(); this.sound.music('menu', 0.2); this.sound.prepare();
+    this.tick = (t) => this.frame(t); requestAnimationFrame(this.tick);
+    await painted(); $('veil').classList.add('off');
+  }
+  dead(text) { $('veil').classList.remove('off'); $('veil').innerHTML = `<div class="boot"><p>${text}</p></div>`; this.mode = 'dead'; }
+
+  /** Shaders and textures are prepared while a poster covers the screen. */
+  async compile(world) {
+    const r = this.stage.r, scene = world.scene, cam = world.eye.cam;
+    world.update(1 / 60);
+    r.setRenderTarget(this.stage.main);
+    try { await Promise.race([r.compileAsync(scene, cam), wait(6000)]); } catch { /* compiled on first use */ }
+    r.setRenderTarget(null);
+    world.render();
+  }
+
+  // ---- loop --------------------------------------------------------------------------------
+  frame(now) {
+    if (this.mode === 'dead') return;
+    requestAnimationFrame(this.tick);
+    const ms = now - this.last; this.last = now;
+    if (document.hidden || ms <= 0) return;
+    const w = this.world; if (!w) return;
+    if (this.paused || this.mode === 'loading') { if (this.dirty && this.paused) { this.dirty = false; w.render(); } return; }
+    if (this.veiled && (this.odd = !this.odd)) return; // menus over a dark sheet: half the frames are enough
+    const dt = Math.min(0.1, (ms * (this.veiled ? 2 : 1)) / 1000);
+    try {
+      this.input.poll();
+      if (this.bout) this.fightFrame(dt); else { this.gym.update(dt); if (this.gym.drill) this.hud.drillFrame(this.gym.drill, this.gym.cue); }
+      this.sound.update(dt, this.bout && this.bout.arena.crowd ? this.bout.arena.crowd.hype || 0 : 0);
+      w.render();
+      this.stage.pace(ms);
+      if (this.stage.tier !== this.tier) { this.tier = this.stage.tier; w.arena.shadowSize(); }
+      this.bad = 0;
+    } catch (e) { console.error(e); if (++this.bad > 4) this.dead(T.crash); }
+  }
+  resize() { this.stage.resize(); this.dirty = true; if (this.gym && this.world === this.gym && this.gym.name === 'hub') this.gym.pose(); }
+  away() { if (['fight', 'intro', 'drill', 'lesson'].includes(this.mode) && !this.paused) this.pause(); this.career.save(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
+  back() { this.last = performance.now(); if (!this.paused) this.sound.unlock(); }
+
+  buzz(k) {
+    if (!this.opt.haptics) return;
+    const n = native(); if (n) { try { n.postMessage({ k: 'haptic', v: k }); } catch { /* not listening */ } return; }
+    if (navigator.vibrate) try { navigator.vibrate({ light: 10, medium: 20, heavy: 38, success: [12, 40, 24], error: 60 }[k] || 10); } catch { /* not allowed */ }
+  }
+
+  // ---- buttons ---------------------------------------------------------------------------------
+  do(a, v, el) {
+    const s = this.career.s, g = this.gym;
+    if (a !== 'gong') this.sound.play('press', { v: 0.45 });
+    if (a.startsWith('set:')) { const k = a.slice(4), was = s.set[k]; s.set[k] = typeof was === 'boolean' ? v === '1' : +v; this.career.save(); g.set = this.set; if (this.bout) Object.assign(this.bout.set, this.set); if (k === 'quality') { this.stage.auto = +v === 0; this.stage.tier = [2, 0, 3][+v]; this.stage.resize(true); this.dirty = true; } if (k === 'haptics' && s.set.haptics) this.buzz('medium'); for (const b of el.parentNode.children) { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } return; }
+    const go = {
+      gong: () => { this.sound.unlock(); if (g.ringing) return; el.classList.add('go'); g.ring(() => (this.career.started ? this.hub() : this.create())); },
+      look: () => { this.keepName(); const d = this.draft, plain = !d.name || Object.values(T.names).includes(d.name); d.id = v; if (plain) d.name = T.names[v]; this.showDraft(); },
+      guard: () => { this.keepName(); this.draft.south = v === '1'; this.showDraft(); },
+      born: () => { this.keepName(); const d = this.draft; Object.assign(s, { id: d.id, name: d.name.trim() || T.names[d.id], south: d.south }); this.career.save(); this.sound.play('stamp'); this.lesson(); },
+      hub: () => this.hub(), hubNew: () => { g.enter(); this.hub(); },
+      board: () => { this.from = 'board'; this.veil(true); this.ui.board(); }, boardOrHub: () => (this.from === 'board' ? this.do('board') : this.hub()),
+      foe: () => { if (!el.closest('.solid')) this.from = 'hub'; this.veil(true); this.ui.sheet(foeById(v)); },
+      fight: () => this.fight(v), corner: () => this.leaveCorner(v), after: () => this.after(),
+      train: () => { this.endDrill(); g.view('hub'); this.veil(true); this.ui.train(); this.sound.music('palestra', 0.35); },
+      drill: () => { this.veil(false); g.view(v, { cut: true }); this.ui.drillIntro(v); }, drillGo: () => this.startDrill(v),
+      locker: () => this.locker('gloves'), slot: () => this.locker(v), try: () => this.locker(this.lock.slot, v),
+      wear: () => { this.career.wear(v); this.sound.play('stamp', { v: 0.6 }); this.locker(this.lock.slot, v); }, buy: () => { if (this.career.buy(v)) { this.sound.play('coins'); this.buzz('success'); } this.locker(this.lock.slot, v); },
+      guard2: () => { s.south = v === '1'; this.career.save(); this.locker(this.lock.slot, this.lock.sel); },
+      combos: () => { this.veil(true); this.ui.combos(); }, options: () => { this.veil(true); this.ui.options(); }, optionsPause: () => this.ui.options('pause'), pauseBack: () => this.ui.pause(this.bout ? 'fight' : 'drill'),
+      how: () => this.ui.how(v), credits: () => this.ui.credits(), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(),
+      resetAsk: () => this.ui.confirm(T.options.resetAsk, T.options.resetYes, 'resetYes', T.options.resetNo, 'options'), resetYes: () => { this.career.reset(); this.create(); },
+      resume: () => this.resume(), quit: () => this.quit(),
+    }[a];
+    if (go) go();
+  }
+  input_(k, v) { if (k === 'name') this.draft.name = v; if (k.startsWith('vol:')) { const n = k.slice(4); this.opt[n] = +v; this.sound.setVolume(n, +v); this.career.save(); } }
+  veil(on) { this.veiled = on; }
+
+  // ---- places ----------------------------------------------------------------------------------------
+  create() { this.mode = 'menu'; this.veil(false); this.draft = { id: 'p_nino', name: T.names.p_nino, south: false }; this.gym.view('create', { cut: true }); this.showDraft(); this.sound.music('palestra', 0.3); }
+  keepName() { const i = document.querySelector('[data-i=name]'); if (i) this.draft.name = i.value; }
+  showDraft() { const d = this.draft; this.gym.player({ ...this.career.player(), id: d.id, look: { ...this.career.look(), ...this.lookOf(d.id) }, south: d.south }); this.ui.create(d); }
+  lookOf(id) { const was = this.career.s.id; this.career.s.id = id; const l = this.career.look(); this.career.s.id = was; return l; }
+  hub() {
+    this.endDrill(); this.mode = 'menu'; this.veil(false); this.input.enable(false); this.hud.clear(); this.world = this.gym;
+    this.gym.player(this.career.player()); this.gym.view('hub'); this.ui.hub(); this.sound.audience(0); this.sound.muffle(false); this.sound.music('menu', 0.4);
+  }
+  locker(slot, sel) {
+    const s = this.career.s; sel = sel || s.gear[slot]; this.lock = { slot, sel }; this.veil(false);
+    this.gym.player({ ...this.career.player(), look: this.career.look({ ...s.gear, [slot]: sel }) }); this.gym.view('locker', { slot }); this.ui.locker(slot, sel);
+  }
+
+  // ---- lesson and exercises -------------------------------------------------------------------------
+  lesson() {
+    this.mode = 'lesson'; this.veil(false); this.hud.drill(T.lesson.title); this.hud.root.querySelector('.drillbar').hidden = true; this.hud.pauseB.hidden = true;
+    this.gym.player(this.career.player()); this.gym.startLesson(); this.input.enable(true); this.sound.music('palestra', 0.45);
+  }
+  lessonDone() { this.gym.stop(); this.career.s.lesson = true; this.career.save(); this.hub(); }
+  startDrill(kind) {
+    if (!DRILLS.includes(kind)) return;
+    this.mode = 'drill'; this.veil(false); this.ui.clear(); this.hud.drill(T.drills[kind].name); this.gym.start(kind, (Math.random() * 1e6) | 0); this.input.enable(true); this.kind = kind; this.sound.music('palestra', 0.6);
+    this.hud.big(T.drills[kind].name, '', 1300); this.sound.play('bell', { at: 1.45, v: 0.5, room: 0.3 });
+  }
+  endDrill() { if (this.gym.drill || this.gym.lesson) this.gym.stop(); if (this.mode === 'drill') { this.mode = 'menu'; this.input.enable(false); this.hud.clear(); } }
+  gymEvent(e) {
+    const h = this.hud, S = this.sound;
+    if (e.ev === 'gong') { S.play('gong', { v: 1, exact: true, room: 0.35 }); this.buzz('heavy'); }
+    if (e.ev === 'contact') this.buzz(e.strong ? 'medium' : 'light');
+    if (e.ev === 'lesson') { const w = e.step, z = w.want ? [GESTURE[w.want[0]], w.want[1]] : w.guard ? ['hold', 'LR'] : w.dir ? ['out', w.dir < 0 ? 'L' : 'R'] : null; this.ui.lesson(T.lesson.steps[e.id], !!w.tap); if (z) h.zones(...z); else h.zones(null); }
+    if (e.ev === 'lessonOk') { h.pop(T.good, 'cool sm'); h.zones(null); S.play('ready', { v: 0.4 }); this.buzz('success'); }
+    if (e.ev === 'lessonWrong') h.pop(T.wrong, 'bad sm');
+    if (e.ev === 'lessonAgain') h.pop(e.early ? T.early : T.late, 'bad sm');
+    if (e.ev === 'lessonEnd') this.lessonDone();
+    if (e.ev === 'call' && e.name) h.pop(e.name, 'sm');
+    if (e.ev === 'judge') { const bad = e.q < 0.5; if (e.tag !== 'good') h.pop(this.kind === 'rope' && !e.q ? T.trip : T[e.tag === 'hit' ? 'miss' : e.tag], bad ? 'bad sm' : 'hot sm'); if (this.kind === 'rope' || this.kind === 'dodge') this.buzz(bad ? 'heavy' : 'light'); S.target = Math.min(0.95, 0.5 + e.streak * 0.03); }
+    if (e.ev === 'end') { const k = this.kind; this.mode = 'menu'; this.input.enable(false); h.clear(); this.gym.stop(); S.play('bell', { v: 0.6, room: 0.3 }); S.target = 0.35; const r = this.career.train(k, e.score); if (r.gain) this.buzz('success'); this.gym.view('hub', { cut: true }); this.ui.drillEnd(k, e.score, r); if (e.score >= 65) S.play('win', { at: 0.35, v: 0.5 }); }
+  }
+
+  // ---- the fight ---------------------------------------------------------------------------------------
+  async fight(id) {
+    const f = foeById(id), me = this.career.player(), S = this.sound; if (!f || this.mode === 'loading') return;
+    this.mode = 'loading'; this.veil(false); this.hud.clear(); this.input.enable(false); this.ui.vs(me, f);
+    S.play('stamp', { at: 0.02 }); S.play('stamp', { at: 0.22, r: 0.9 }); S.play('stamp', { at: 0.42, r: 0.75, v: 1.2 }); S.music(CIRCUITS[f.circuit].id, 0.25); S.muffle(false);
+    const t0 = performance.now(); await wait(620);
+    try {
+      if (this.bout) this.dropBout(); else this.gym.leave();
+      this.ui.progress(0.15); await painted();
+      const aid = CIRCUITS[f.circuit].arena;
+      if (!this.arena || this.arena.id !== aid) { if (this.arena) this.arena.dispose(); this.arena = new Arena(aid, this.stage); }
+      this.ui.progress(0.5); await painted();
+      this.arena.lights(1); this.arena.dim = 1;
+      this.bout = new Bout({ stage: this.stage, arena: this.arena, player: me, foe: f, set: this.set, seed: (Math.random() * 1e9) | 0, ease: this.career.ease, on: (e) => this.fightEvent(e) });
+      this.ui.progress(0.8); await painted();
+      await this.compile(this.bout);
+      this.ui.progress(1);
+    } catch (e) { console.error(e); return this.dead(T.crash); }
+    this.foe = f; this.me = me; this.bout.match.name = me.name; this.world = this.bout; this.over = false;
+    await wait(Math.max(0, 2500 - (performance.now() - t0)));
+    this.ui.clear(); this.mode = 'intro'; this.last = performance.now(); S.audience(1); S.target = 0.4; S.cheer(1);
+    this.hud.fight(me.name.split(' ')[0], f.nick, this.bout.match.rounds); this.hud.root.hidden = true; $('top').hidden = true;
+    this.bout.intro(() => { this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); });
+    this.input.enable(true);
+  }
+  dropBout() { if (this.bout) { this.bout.dispose(); this.bout = null; } this.input.raw = null; }
+
+  command(c) {
+    if (this.paused) return;
+    if (this.mode === 'lesson' || this.mode === 'drill') return this.gym.command(c);
+    if (!this.bout) return;
+    if (this.mode === 'intro') { if (c.k === 'punch') this.bout.skip(); return; }
+    if (this.mode !== 'fight') return;
+    const m = this.bout.match;
+    if (c.k === 'punch') m.punch(c.type, c.side); else if (c.k === 'slip') m.slip(c.dir); else if (c.k === 'guard') m.guard(c.on); else if (c.k === 'special') { const a = m.p.act; if (a && a.k === 'special') m.tap('R'); else m.special(); }
+  }
+
+  fightFrame(dt) {
+    const b = this.bout, m = b.match, S = this.sound;
+    b.update(dt);
+    if (this.bout !== b) return;
+    const a = m.p.act, down = m.phase === 'count' && m.count && m.count.who === 'p' && !m.count.up, timing = a && a.k === 'special' && !a.tapped;
+    this.input.raw = this.mode === 'fight' && (down || timing) ? (side) => { m.tap(side); if (down) { S.play('tick', { v: 0.5 }); this.buzz('light'); } } : null;
+    if (this.mode === 'fight') { this.hud.frame(m, dt); if (down) this.hud.riseStep(m.count); }
+    // The heart is heard when little health is left.
+    const low = this.mode === 'fight' && (m.phase === 'fight' ? m.p.hp < m.p.max * 0.25 : down);
+    this.beat -= dt; if (low && this.beat < 0) { this.beat = 0.62 + (m.p.hp / m.p.max) * 1.4; S.play('heart', { v: 0.8 }); }
+    if (m.phase === 'fight') S.target = Math.min(1, 0.50 + (m.round === m.rounds ? 0.12 : 0) + (m.p.streak > 2 ? 0.12 : 0) + (m.f.hp < m.f.max * 0.3 || m.p.hp < m.p.max * 0.3 ? 0.20 : 0) + (m.p.grit >= 100 ? 0.08 : 0));
+  }
+
+  fightEvent(e) {
+    const h = this.hud, S = this.sound, b = this.bout, m = b.match, me = e.who === 'p', C = T.call, learn = this.career.s.fights < 3;
+    switch (e.ev) {
+      case 'faceoff': S.play('stamp', { v: 0.8 }); break;
+      case 'bell':
+        if (e.start) { S.play('bell', { room: 0.35 }); S.muffle(false); h.big(T.fight, e.round === m.rounds && e.round > 1 ? T.last : T.round(e.round)); if (e.round === 1 && learn) h.soon(1700, () => h.tip('slip', 1)); } else { for (let i = 0; i < 3; i++) S.play('bell', { at: i * 0.27, room: 0.35 }); S.muffle(false); if (m.round < m.rounds) { this.input.release(); h.soon(1500, () => this.corner()); } }
+        break;
+      case 'punch':
+        if (!e.feint) S.play('whoosh', { v: me ? 0.24 : 0.30, at: Math.max(0, e.hit - 0.13), pan: e.side === 'L' ? -0.15 : 0.15 });
+        if (e.type !== 'straight' && Math.random() < 0.5) S.play('grunt', { v: 0.16, at: Math.max(0, e.hit - 0.08), r: me ? 1.08 : 0.92 });
+        if (!me && learn && e.tell && !e.feint) h.tip(e.pierce ? 'pierce' : e.type === 'body' ? 'guard' : 'slip');
+        break;
+      case 'dodge': S.play('swish', { v: 0.30 }); break;
+      case 'slip': if (me && e.perfect) { S.play('perfect', { v: 0.7 }); h.pop(C.perfect, 'cool'); this.buzz('success'); } break;
+      case 'parry': S.play('parry', { v: 0.6, room: 0.2 }); S.play('block', { v: 0.7 }); h.pop(C.parry, 'cool'); this.buzz('success'); break;
+      case 'block': S.play('block', { v: 0.45 + Math.min(0.4, e.power * 0.03), pan: e.side === 'L' ? -0.12 : 0.12 }); if (me) this.buzz('light'); else if (learn && (this.blocked = (this.blocked || 0) + 1) > 4) { this.blocked = 0; h.tip(m.f.guardLow ? 'low' : 'covered'); } break;
+      case 'guardbreak': S.play('crush', { v: 0.7 }); h.pop(me ? C.guardP : C.guardF, me ? 'bad' : 'hot'); this.buzz('heavy'); break;
+      case 'hit': {
+        const p = e.power; S.play(e.special ? 'crush' : e.body ? 'body' : p < 0.36 ? 'jab' : 'heavy', { v: Math.min(1.2, 0.55 + p * 0.55), r: 1.08 - p * 0.12, pan: e.side === 'L' ? -0.12 : 0.12, room: 0.12 + p * 0.2 });
+        if (me) { this.buzz(p > 0.5 ? 'heavy' : 'medium'); if (e.tag === 'caught') h.pop(C.caught, 'bad sm'); } else {
+          if (p > 0.45) this.buzz('medium');
+          if (e.combo) { h.pop(e.combo, 'hot', e.streak > 3 ? C.streak(e.streak) : ''); this.career.combo(e.combo); } else if (e.tag === 'counter' && p > 0.4) h.pop(C.counter, 'hot'); else if (e.streak > 0 && e.streak % 5 === 0) h.pop(C.streak(e.streak), 'sm');
+        }
+        if (p > 0.7 || e.combo) S.cheer(me ? 0.5 : 0.85);
+        break;
+      }
+      case 'stun': h.pop(me ? C.stunP : C.stunF, me ? 'bad' : 'hot'); S.cheer(0.9); this.buzz('heavy'); break;
+      case 'gasp': if (me) { S.play('gasp', { v: 0.6 }); h.pop(C.gasp, 'bad sm'); if (learn) h.tip('tired'); } break;
+      case 'grit': if (me) { S.play('ready', { v: 0.6 }); this.buzz('success'); h.tip('grit', 3); } break;
+      case 'special': if (h.hintEl) h.hintEl.remove(); S.play('power', { v: 0.8, exact: true }); h.pop(T.special, 'hot', T.hud.tapNow); this.buzz('medium'); break;
+      case 'tapped': h.pop(T.specialQ[e.quality > 0.8 ? 2 : e.quality > 0.4 ? 1 : 0], e.quality > 0.8 ? 'hot' : 'sm'); S.play(e.quality > 0.8 ? 'ready' : 'tick', { v: 0.7 }); this.buzz(e.quality > 0.8 ? 'success' : 'light'); break;
+      case 'signature': S.play('gong', { v: 0.45, r: 1.3, room: 0.3 }); h.sig(e.name, e.tip); this.buzz('heavy'); break;
+      case 'wall': h.pop(C.wall, 'bad'); break;
+      case 'wallbreak': h.pop(C.wallbreak, 'bad'); break;
+      case 'shove': S.play('swish', { v: 0.5, r: 0.7 }); h.pop(C.shove, 'sm'); break;
+      case 'knockdown': S.play('crush', { v: 1.2, room: 0.5 }); S.cheer(1); S.muffle(true, !me); S.target = 0.25; h.big(C.down, '', 1700); this.buzz('heavy'); this.input.release(); if (me) h.soon(1500, () => { if (m.phase === 'count' && !m.count.up && !m.count.tko) h.rise(true); }); break;
+      case 'thud': S.play('thud', { v: 1 }); this.buzz('heavy'); break;
+      case 'count': S.play('tock', { v: 0.8, room: 0.4 }); h.number(e.n); break;
+      case 'getup': h.rise(false); h.pop(C.up, 'sm'); S.cheer(0.8); break;
+      case 'resume': S.muffle(false); break;
+      case 'over': this.finish(e); break;
+    }
+  }
+
+  corner() {
+    if (!this.bout || this.bout.match.phase !== 'break') return;
+    this.mode = 'corner'; this.input.enable(false); this.bout.corner(); this.hud.root.hidden = true; $('top').hidden = true; this.sound.target = 0.22; this.ui.corner(this.bout.match, this.foe);
+  }
+  leaveCorner(v) { if (this.mode !== 'corner') return; this.ui.clear(); this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.sound.play(v === 'ice' ? 'tick' : v === 'water' ? 'swish' : 'stamp', { v: 0.7 }); this.bout.leaveCorner(v); }
+
+  finish(r) {
+    if (this.over) return; this.over = true;
+    const S = this.sound, w = r.winner === 'p', b = this.bout; this.input.raw = null; this.input.enable(false); this.hud.rise(false);
+    S.muffle(false); S.play('gong', { v: 0.9, exact: true, room: 0.4 }); S.play(w ? 'win' : 'lose', { at: 0.9, v: 0.8 }); S.target = w ? 0.9 : 0.15; if (w) S.cheer(1); this.buzz(w ? 'success' : 'error');
+    if (r.how !== 'PUNTI') this.hud.big(r.how === 'KO' ? 'K.O.' : 'K.O.T.', '', 1900);
+    const out = (this.out = this.career.settle(this.foe, r));
+    setTimeout(() => { if (this.bout !== b) return; this.mode = 'result'; this.hud.clear(); this.ui.result(r, out, b.match, this.foe); if (out.purse) S.play('coins', { at: 0.5, v: 0.6 }); }, r.how === 'PUNTI' ? 2300 : 2900);
+  }
+  after() {
+    const crown = this.out && this.out.crown; this.dropBout(); this.gym.enter(); this.world = this.gym; $('top').hidden = false; this.sound.audience(0);
+    if (crown) { this.mode = 'menu'; this.gym.player(this.career.player()); this.gym.view('hub', { cut: true }); this.ui.ending(this.career.s.name); this.sound.music('menu', 0.8); this.sound.play('gong', { v: 0.8, exact: true, room: 0.5 }); } else { this.gym.name = ''; this.hub(); }
+  }
+
+  // ---- pause ----------------------------------------------------------------------------------------------
+  pause() { if (this.paused || !['fight', 'intro', 'drill', 'lesson'].includes(this.mode) || this.over) return; this.paused = true; this.input.release(); this.ui.pause(this.bout ? 'fight' : 'drill'); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
+  resume() { if (!this.paused) return; this.paused = false; this.ui.clear(); this.last = performance.now(); this.sound.unlock(); if (this.mode === 'lesson' && this.gym.lesson) { const L = this.gym.lesson; this.gymEvent({ ev: 'lesson', id: L.s.id, step: L.s }); } }
+  quit() {
+    this.paused = false; this.sound.unlock();
+    if (!this.bout) { if (this.mode === 'lesson') return this.lessonDone(); this.endDrill(); return this.hub(); }
+    if (!this.over) { this.over = true; this.out = this.career.settle(this.foe, { winner: 'f', how: 'TKO', round: this.bout.match.round, time: 0, forfeit: true }); }
+    this.after();
+  }
+}
+
+const app = (window.gong = new App());
+app.boot().catch((e) => { console.error(e); app.dead(T.crash); });

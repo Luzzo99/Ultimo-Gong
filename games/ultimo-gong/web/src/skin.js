@@ -1,0 +1,390 @@
+// Skin, hair and eyes. Textures are composed at load time from shared UV masks,
+// so every boxer (and every haircut) costs only a few numbers.
+import * as THREE from 'three';
+import { grain, mulberry } from './gear.js';
+
+const N = 1024;
+// The head's UV island is symmetric: u starts at HEAD[0], HEAD[1] is the middle of the face,
+// each half is HEAD[2] wide. Masks hold one half, the composed texture holds both.
+const HEAD = [0.636, 0.4833, 0.36];
+const FACE = [0.62, 0.30, 0.36]; // square around the face used by the damage map
+let masks = null;
+
+async function pixels(url) {
+  const im = new Image();
+  im.src = url;
+  await im.decode();
+  const c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(im, 0, 0, N, N);
+  return g.getImageData(0, 0, N, N).data;
+}
+
+export async function loadMasks(base = new URL('../assets/', import.meta.url).href) {
+  if (!masks) {
+    const [a, b, c] = await Promise.all(['head_a.png', 'head_b.png', 'body.png'].map((f) => pixels(base + f)));
+    masks = { a, b, c, noise: noises() };
+  }
+  return masks;
+}
+
+function noises() {
+  const S = 256, r = mulberry(5), white = new Float32Array(S * S).map(() => r());
+  const blur = (src, k) => { // cheap tileable box blurs
+    let s = src;
+    for (let pass = 0; pass < 2; pass++)
+      for (const dir of [1, S]) {
+        const o = new Float32Array(S * S);
+        for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+          let v = 0;
+          for (let i = -k; i <= k; i++) v += dir === 1 ? s[y * S + ((x + i + S) % S)] : s[((y + i + S) % S) * S + x];
+          o[y * S + x] = v / (2 * k + 1);
+        }
+        s = o;
+      }
+    let lo = 1e9, hi = -1e9;
+    for (const v of s) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    return s.map((v) => (v - lo) / (hi - lo));
+  };
+  return { S, white, mid: blur(white, 2), big: blur(white, 11) };
+}
+
+const hex = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const toTex = (px, n, srgb = true) => {
+  const t = new THREE.DataTexture(px, n, px.length / 4 / n);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+};
+
+// Coverage by single hairs: sparse dots at the edge, almost solid in the middle.
+const fol = (d, w) => { const t = Math.min(1, Math.max(0, (d * 1.35 - w) / 0.4 + 0.3)); return Math.min(1, d * 1.2) * (0.38 + 0.62 * t); };
+
+/** rgb = albedo, a = roughness. */
+function composeHead(L) {
+  const { a, b, noise } = masks, { S, white, mid, big } = noise;
+  const M = N * 2, out = new Uint8Array(N * M * 4), hairMap = new Uint8Array(N * N * 2);
+  const sk = hex(L.skin), hc = hex(L.hair.col), bc = hex(L.browCol || L.hair.col), dk = L.dark;
+  const lip = [sk[0] * 0.80, sk[1] * (0.64 + dk * 0.10), sk[2] * (0.68 + dk * 0.08)];
+  // Warm zones of a real face: nose, cheeks, brow bone, chin. In texture space.
+  const warm = [['nose', 0.020, 0.9], ['cheekL', 0.030, 0.75], ['cheekR', 0.030, 0.75], ['mouth', 0.036, 0.35], ['eyeL', 0.022, 0.30], ['eyeR', 0.022, 0.30]]
+    .map(([k, rad, w]) => [((FACE_UV[k][0] - HEAD[0]) / HEAD[2]) * N, ((FACE_UV[k][1] - HEAD[1]) / HEAD[2] + 1) * N, (rad / HEAD[2]) * N, w * (1 - dk * 0.55)]);
+  const be = L.beard, root = L.hair.root ?? 0.72;
+  for (let y = 0; y < M; y++)
+    for (let x = 0; x < N; x++) {
+      const half = y < N ? N - 1 - y : y - N; // rows away from the middle of the face
+      const m = ((N - 1 - half) * N + x) * 4, o = (y * N + x) * 4, i1 = (y % S) * S + (x % S);
+      const w = white[i1], w2 = white[((y * 3) % S) * S + ((x * 3 + 77) % S)], md = mid[((y >> 1) % S) * S + ((x >> 1) % S)], bg = big[((y >> 2) % S) * S + ((x >> 2) % S)];
+      const mott = 1 + (md - 0.5) * 0.07 + (bg - 0.5) * 0.10 + (w - 0.5) * 0.03;
+      let r = sk[0] * mott, g = sk[1] * (mott - (bg - 0.5) * 0.10), bl = sk[2] * (mott - (bg - 0.5) * 0.12), ro = 0.50 + (md - 0.5) * 0.12;
+      if (L.freckle && md > 0.72 && w > 0.25) { const f = L.freckle * (md - 0.72) * 2.4; r *= 1 - f * 0.35; g *= 1 - f * 0.55; bl *= 1 - f * 0.65; }
+      let wm = 0;
+      for (const q of warm) { const dx = x - q[0], dy = y - q[1], d = (dx * dx + dy * dy) / (q[2] * q[2]); if (d < 4) wm += q[3] * Math.exp(-d); }
+      if (wm > 0.01) { wm *= 0.75 + 0.5 * md; r *= 1 + wm * 0.02; g *= 1 - wm * 0.13; bl *= 1 - wm * 0.12; ro -= wm * 0.05; }
+      const li = a[m + 2] / 255 * (0.85 + 0.3 * (md - 0.5));
+      if (li > 0) { r += (lip[0] - r) * li * 0.62; g += (lip[1] - g) * li * 0.62; bl += (lip[2] - bl) * li * 0.62; ro += (0.40 - ro) * li; }
+      // Beard: shadow first, single hairs on top.
+      const bd = Math.max(b[m] * be.must, b[m + 1] * be.chin, b[m + 2] * be.jaw) / 255;
+      if (bd > 0.01) {
+        const k = fol(bd, w) * (0.5 + 0.5 * be.dens);
+        r += (bc[0] * 0.8 - r) * k; g += (bc[1] * 0.8 - g) * k; bl += (bc[2] * 0.85 - bl) * k; ro += (0.68 - ro) * k;
+      }
+      const br = a[m + 1] / 255 * (L.brow ?? 1);
+      if (br > 0.02) { const k = fol(br * 1.05, w2) * 0.88; r += (bc[0] - r) * k; g += (bc[1] - g) * k; bl += (bc[2] - bl) * k; ro += (0.7 - ro) * k; }
+      const h = a[m] / 255;
+      if (h > 0.01 && root > 0) { const k = fol(h, w) * root; r += (hc[0] - r) * k; g += (hc[1] - g) * k; bl += (hc[2] - bl) * k; ro += (0.66 - ro) * k; }
+      out[o] = r; out[o + 1] = g; out[o + 2] = bl; out[o + 3] = ro * 255;
+      if (y < N) continue;
+      hairMap[(half * N + x) * 2] = a[m] * (L.hair.len > 0 ? 1 : 0);
+      hairMap[(half * N + x) * 2 + 1] = be.len > 0 ? Math.min(255, Math.max(b[m] * be.must, b[m + 1] * be.chin, b[m + 2] * be.jaw)) : 0;
+    }
+  return { px: out, hairMap };
+}
+
+function composeBody(L) {
+  const { c, noise } = masks, { S, white, mid, big } = noise, out = new Uint8Array(N * N * 4);
+  const sk = hex(L.skin), dk = L.dark, hc = hex(L.browCol || L.hair.col), ar = [sk[0] * 0.72, sk[1] * 0.56, sk[2] * 0.56], bh = L.body ?? 0.2;
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const m = ((N - 1 - y) * N + x) * 4, o = (y * N + x) * 4, w = white[(y % S) * S + (x % S)];
+      const md = mid[((y >> 1) % S) * S + ((x >> 1) % S)], bg = big[((y >> 1) % S) * S + ((x >> 1) % S)];
+      const mott = 1 + (md - 0.5) * 0.06 + (bg - 0.5) * 0.12 + (w - 0.5) * 0.03, bf = c[m + 1] / 255 * (1 - dk * 0.6);
+      let r = sk[0] * mott * (1 + bf * 0.03), g = sk[1] * (mott - (bg - 0.5) * 0.10) * (1 - bf * 0.13), b = sk[2] * (mott - (bg - 0.5) * 0.12) * (1 - bf * 0.14), ro = 0.50 + (md - 0.5) * 0.12;
+      const a = c[m] / 255 * 0.85;
+      r += (ar[0] - r) * a; g += (ar[1] - g) * a; b += (ar[2] - b) * a;
+      const h = c[m + 2] / 255 * bh * (w > 0.62 ? 1 : 0.22);
+      if (h > 0.01) { r += (hc[0] - r) * h * 0.7; g += (hc[1] - g) * h * 0.7; b += (hc[2] - b) * h * 0.7; }
+      out[o] = r; out[o + 1] = g; out[o + 2] = b; out[o + 3] = ro * 255;
+    }
+  return out;
+}
+
+// headUv: x 0..1, y -1..1 around the middle of the face.
+const HEAD_GLSL = `vec2 headUv(vec2 u){ return (u - vec2(${HEAD[0].toFixed(4)}, ${HEAD[1].toFixed(4)})) / ${HEAD[2].toFixed(3)}; }
+      vec2 faceUv(vec2 u){ return (u - vec2(${FACE[0].toFixed(3)}, ${FACE[1].toFixed(3)})) / ${FACE[2].toFixed(3)}; }`;
+
+/** All textures and uniforms of one boxer. */
+export function makeSkin(look) {
+  const L = { dark: 0, body: 0.2, ...look };
+  const lum = hex(L.skin).reduce((a, b) => a + b) / 765;
+  L.dark = Math.min(1, Math.max(0, (0.62 - lum) / 0.35));
+  const h = composeHead(L);
+  // Damage map over the head: r = bruise, g = blood, b = swelling redness.
+  const D = 128, dmgPx = new Uint8Array(D * D * 4);
+  const dmg = new THREE.DataTexture(dmgPx, D, D);
+  dmg.magFilter = dmg.minFilter = THREE.LinearFilter;
+  dmg.needsUpdate = true;
+  const u = {
+    uHead: { value: toTex(h.px, N) }, uBody: { value: toTex(composeBody(L), N) }, uDmg: { value: dmg }, uGrain: { value: grain() },
+    uSweat: { value: 0.35 }, uSss: { value: new THREE.Vector3(0.30, 0.10, 0.05).multiplyScalar(1 - L.dark * 0.45) },
+    uFlush: { value: 0 }, uHit: { value: new THREE.Vector4(0, 0, 0, 0) }, uHitP: { value: 0 }, uRim: { value: new THREE.Color(0, 0, 0) },
+    uGhost: { value: 0 }, uTrunks: { value: new THREE.Vector2(9, 9) },
+  };
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 1, specularIntensity: 0.62 });
+  if (L.clothes) { // tracksuit instead of bare skin below the neck
+    m.defines = { ...m.defines, CLOTHED: 1 };
+    const c = L.clothes;
+    u.uCloth4 = { value: [c.top, c.bottom, c.stripe, c.collar || c.stripe].map((h) => new THREE.Color(h)) };
+    u.uWaist = { value: new THREE.Vector4(c.waist || 1, c.shoulder || 0.17, c.puff ?? 0.012, c.neck || 1.45) };
+  }
+  m.userData = { u, dmgPx, D, L, hairMap: h.hairMap };
+  m.onBeforeCompile = (s) => patchSkin(s, u);
+  return m;
+}
+
+function patchSkin(s, u) {
+  Object.assign(s.uniforms, u);
+  s.vertexShader = s.vertexShader
+    .replace('#include <common>', `#include <common>
+      attribute float ao, part; varying float vAo, vPart; varying vec2 vUv2; varying vec3 vObj; varying vec3 vObjN;
+      uniform vec4 uHit; uniform float uHitP; uniform vec2 uTrunks;
+      #ifdef CLOTHED
+        uniform vec4 uWaist;
+      #endif`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+      vAo = ao; vPart = part; vUv2 = uv; vObj = position; vObjN = normal;
+      transformed -= normal * 0.020 * smoothstep(uTrunks.x + 0.015, uTrunks.x + 0.075, position.y) * smoothstep(uTrunks.y, uTrunks.y - 0.03, position.y) * step(abs(position.x), 0.30);
+      #ifdef CLOTHED
+        if (part < 0.5) transformed += normal * uWaist.z * (1.0 - smoothstep(uWaist.w - 0.012, uWaist.w, position.y)) * (1.0 + 0.55 * sin(position.y * 71.0 + position.x * 23.0) * sin(position.x * 47.0 - position.y * 19.0 + position.z * 31.0));
+      #endif`)
+    // Impact ripple: skin and fat travel away from the glove for a few frames.
+    .replace('#include <skinning_vertex>', `#include <skinning_vertex>
+      if (uHit.w > 0.0) { float hd = distance(transformed, uHit.xyz); transformed += normalize(transformed - uHit.xyz + 1e-4) * sin(hd * 90.0 - uHitP * 26.0) * exp(-hd * 14.0) * uHit.w; }`);
+  s.fragmentShader = s.fragmentShader
+    .replace('#include <common>', `#include <common>
+      uniform sampler2D uHead, uBody, uDmg, uGrain; uniform float uSweat, uFlush, uGhost; uniform vec3 uSss, uRim;
+      varying float vAo, vPart; varying vec2 vUv2; varying vec3 vObj; varying vec3 vObjN; float gWet; float gBlood;
+      ${HEAD_GLSL}
+      #ifdef CLOTHED
+        uniform vec3 uCloth4[4]; uniform vec4 uWaist; float gCloth;
+      #endif`)
+    .replace('#include <map_fragment>', `
+      vec2 hv = headUv(vUv2), fv = faceUv(vUv2);
+      float isHead = step(0.5, vPart);
+      vec4 tx = mix(texture2D(uBody, vUv2), texture2D(uHead, vec2(hv.x, hv.y * 0.5 + 0.5)), isHead);
+      vec4 dm = texture2D(uDmg, fv) * isHead * step(0.0, fv.x) * step(0.0, fv.y) * step(fv.x, 1.0) * step(fv.y, 1.0);
+      vec3 alb = tx.rgb;
+      alb = mix(alb, alb * vec3(1.02, 0.66, 0.62), clamp(dm.b * 0.75 + uFlush * 0.35, 0.0, 0.85));
+      alb = mix(alb, alb * vec3(0.52, 0.30, 0.42), dm.r * 0.72);
+      gBlood = smoothstep(0.35, 0.6, dm.g + texture2D(uGrain, hv * 9.0).a * 0.18 - 0.09);
+      alb = mix(alb, vec3(0.17, 0.006, 0.008), gBlood * 0.88);
+      #ifdef CLOTHED
+        gCloth = (1.0 - isHead) * step(vObj.y, uWaist.w - 0.003);
+        { vec3 c = vObj.y < uWaist.x ? uCloth4[1] : uCloth4[0]; float ax = abs(vObj.x), side = vObj.y < uWaist.x ? abs(vObjN.x) : (ax > uWaist.y ? abs(vObjN.x) * 0.66 + vObjN.y * 0.75 : 0.0);
+          if (vObj.y > uWaist.w - 0.022) c = uCloth4[3];
+          float st = smoothstep(0.86, 0.89, side) - smoothstep(0.955, 0.975, side);
+          c = mix(c, uCloth4[2], st);
+          if (vObj.y > uWaist.x && vObj.z > 0.0 && ax < 0.0045) c = uCloth4[2] * 0.6;
+          alb = mix(alb, c * (0.86 + 0.28 * texture2D(uGrain, vObj.xy * 30.0).a), gCloth); }
+      #endif
+      diffuseColor.rgb = alb;`)
+    .replace('#include <roughnessmap_fragment>', `
+      vec3 bw = abs(vObjN); vec2 guv = isHead > 0.5 ? hv * 21.0 : (bw.x > bw.z ? vObj.zy : vObj.xy) * 26.0;
+      vec4 gr = texture2D(uGrain, guv);
+      float patchy = texture2D(uGrain, guv * 0.13).a;
+      float drops = smoothstep(0.62, 0.92, texture2D(uGrain, guv * 0.55 + 0.37).a) * smoothstep(0.35, 0.9, uSweat);
+      gWet = clamp(uSweat * (0.55 + 0.6 * patchy), 0.0, 1.0);
+      float roughnessFactor = mix(tx.a, 0.27, gWet * 0.72) - drops * 0.10;
+      roughnessFactor = mix(roughnessFactor, 0.18, gBlood) + (1.0 - vAo) * 0.18;
+      #ifdef CLOTHED
+        roughnessFactor = mix(roughnessFactor, 0.82, gCloth);
+      #endif`)
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 st0 = dFdx(guv), st1 = dFdy(guv);
+        vec3 T = normalize(q0 * st1.t - q1 * st0.t + 1e-9), B = normalize(-q0 * st1.s + q1 * st0.s + 1e-9);
+        vec2 gn = (gr.xy * 2.0 - 1.0) * 0.10 + (texture2D(uGrain, guv * 0.55 + 0.37).xy * 2.0 - 1.0) * drops * 0.35;
+        float fade = clamp(1.6 - length(fwidth(guv)) * 3.0, 0.0, 1.0);
+        normal = normalize(normal + (T * gn.x + B * gn.y) * fade); }`)
+    // Light bleeds past the terminator, red first.
+    .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(
+      'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );',
+      `float rawNL = dot( geometryNormal, directLight.direction );
+       vec3 soft = clamp( ( vec3( rawNL ) + uSss ) / ( ( 1.0 + uSss ) * ( 1.0 + uSss ) ), 0.0, 1.0 );
+       reflectedLight.directDiffuse += soft * directLight.color * diffuseBRDF * ( 1.0 - F ) * mix( 0.55, 1.0, vAo );`))
+    .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+      vec3 aoTint = mix(vec3(vAo), vec3(1.0), vec3(0.18, 0.05, 0.03));
+      reflectedLight.indirectDiffuse *= aoTint; reflectedLight.indirectSpecular *= vAo * vAo;
+      reflectedLight.directSpecular *= mix(0.25, 1.0, vAo);
+      totalEmissiveRadiance += uRim * pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0) * vAo;`)
+    .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, vec3(0.0), uGhost);
+      #include <opaque_fragment>`);
+}
+
+/** Bruise, blood or redness on the face. kind: 0 bruise, 1 blood, 2 redness. */
+export function damageAt(mat, u, v, radius, amount, kind) {
+  const { dmgPx, D } = mat.userData, cx = ((u - FACE[0]) / FACE[2]) * D, cy = ((v - FACE[1]) / FACE[2]) * D, r = (radius / FACE[2]) * D;
+  for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(D - 1, cy + r); y++)
+    for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(D - 1, cx + r); x++) {
+      const d = Math.hypot(x - cx, y - cy) / r;
+      if (d < 1) { const i = (y * D + x) * 4 + kind; dmgPx[i] = Math.min(255, dmgPx[i] + amount * 255 * (1 - d * d) ** 2); }
+    }
+  mat.userData.u.uDmg.value.needsUpdate = true;
+}
+export function healFace(mat, keep = 0) {
+  const p = mat.userData.dmgPx;
+  for (let i = 0; i < p.length; i++) p[i] *= keep;
+  mat.userData.u.uDmg.value.needsUpdate = true;
+}
+// Landmarks in UV space. The face lies on its side: low u = forehead. L is the boxer's left.
+export const FACE_UV = { eyeL: [0.842, 0.518], eyeR: [0.842, 0.449], nose: [0.879, 0.484], mouth: [0.909, 0.484], cheekL: [0.874, 0.545], cheekR: [0.874, 0.422], browL: [0.822, 0.525], browR: [0.822, 0.442], jawL: [0.915, 0.55], jawR: [0.915, 0.418] };
+
+// ---- hair ------------------------------------------------------------------------
+const smooth = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// Length factor by style; h = 0 at the eyes, 1 at the crown; ax = |x|/half width; z = front(+)/back(-).
+const STYLES = {
+  buzz: { f: () => 1, comb: [0, 0, 0], curl: 0 },
+  crop: { f: (h) => 0.45 + 0.55 * smooth(h, 0.3, 0.7), comb: [0, 0.1, 0.55], curl: 0.1 },
+  fade: { f: (h) => 0.06 + 0.94 * smooth(h, 0.42, 0.74), comb: [0, 0.2, 0.35], curl: 0.15 },
+  slick: { f: (h) => 0.30 + 0.70 * smooth(h, 0.35, 0.75), comb: [0, -0.35, -1.6], curl: 0, streak: 1 },
+  curly: { f: (h) => 0.5 + 0.5 * smooth(h, 0.2, 0.7), comb: [0, 0, 0], curl: 1 },
+  mohawk: { f: (h, ax) => 0.05 + 0.95 * (1 - smooth(ax, 0.2, 0.34)) * smooth(h, 0.0, 0.3), comb: [0, 0.4, -0.35], curl: 0.05 },
+  monk: { f: (h) => 1 - smooth(h, 0.42, 0.56), comb: [0, -0.4, -0.2], curl: 0.2 },
+};
+
+/** Stacked shells over the scalp and beard. Returns null for shaved heads. */
+export function makeHair(geo, mat, J, layers = 9) {
+  const { L, hairMap } = mat.userData, st = STYLES[L.hair.style] || STYLES.buzz, len = Math.max(L.hair.len || 0, L.beard.len || 0);
+  if (len <= 0) return null;
+  const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv, part = geo.attributes.part, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, idx = geo.index.array;
+  const at = (i, k) => { const x = Math.floor(((uv.getX(i) - HEAD[0]) / HEAD[2]) * N), y = Math.floor((Math.abs(uv.getY(i) - HEAD[1]) / HEAD[2]) * N); return part.getX(i) < 0.5 || x < 0 || x >= N || y >= N ? 0 : hairMap[(y * N + x) * 2 + k]; };
+  const use = new Map(), tri = [];
+  for (let t = 0; t < idx.length; t += 3) {
+    const v = [idx[t], idx[t + 1], idx[t + 2]];
+    if (v.some((i) => at(i, 0) > 8 || at(i, 1) > 8)) for (const i of v) { if (!use.has(i)) use.set(i, use.size); tri.push(use.get(i)); }
+  }
+  const nv = use.size, eyeY = J.head.y + 0.04, top = J.headTop.y, half = (top - J.head.y) * 0.5;
+  const P = new Float32Array(nv * layers * 3), NN = new Float32Array(nv * layers * 3), U = new Float32Array(nv * layers * 2), H = new Float32Array(nv * layers * 2);
+  const SI = new Uint8Array(nv * layers * 4), SW = new Float32Array(nv * layers * 4), I = new Uint32Array(tri.length * layers);
+  const src = [...use.keys()];
+  const morph = geo.morphAttributes.position.map(() => new Float32Array(nv * layers * 3));
+  for (let l = 0; l < layers; l++) {
+    const sh = (l + 0.6) / layers;
+    for (let q = 0; q < nv; q++) {
+      const i = src[q], o = l * nv + q;
+      for (let k = 0; k < 3; k++) { P[o * 3 + k] = pos.array[i * 3 + k]; NN[o * 3 + k] = nor.array[i * 3 + k]; morph.forEach((m, n) => { m[o * 3 + k] = geo.morphAttributes.position[n].array[i * 3 + k]; }); }
+      U[o * 2] = uv.array[i * 2]; U[o * 2 + 1] = uv.array[i * 2 + 1];
+      const x = pos.array[i * 3], y = pos.array[i * 3 + 1], z = pos.array[i * 3 + 2];
+      H[o * 2] = sh;
+      H[o * 2 + 1] = Math.max(0, st.f((y - eyeY) / (top - eyeY), Math.abs(x) / half, z)) * (L.hair.len || 0) / len;
+      for (let k = 0; k < 4; k++) { SI[o * 4 + k] = si.array[i * 4 + k]; SW[o * 4 + k] = sw.array[i * 4 + k]; }
+    }
+    for (let t = 0; t < tri.length; t++) I[l * tri.length + t] = tri[t] + l * nv;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(NN, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+  g.setAttribute('shell', new THREE.BufferAttribute(H, 2));
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
+  g.morphAttributes.position = morph.map((m) => new THREE.BufferAttribute(m, 3));
+  g.morphTargetsRelative = true;
+  g.setIndex(new THREE.BufferAttribute(I, 1));
+  const tex = new THREE.DataTexture(hairMap, N, N, THREE.RGFormat);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  const u = {
+    uHair: { value: tex }, uLen: { value: len }, uBeard: { value: (L.beard.len || 0) / len }, uComb: { value: new THREE.Vector3(...st.comb) }, uCurl: { value: st.curl }, uCells: { value: st.streak ? new THREE.Vector2(70, 400) : new THREE.Vector2(400, 400) },
+    uHairCol: { value: new THREE.Color(L.hair.col) }, uGrey: { value: new THREE.Color(L.hair.grey || L.hair.col) }, uBeardCol: { value: new THREE.Color(L.beard.col || L.browCol || L.hair.col) },
+    uTop: { value: new THREE.Vector2(eyeY, top) }, uGhost: mat.userData.u.uGhost, uDense: { value: L.hair.dense ?? 1 },
+  };
+  const hm = new THREE.MeshStandardMaterial({ roughness: 0.52, side: THREE.DoubleSide, alphaToCoverage: true });
+  hm.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute vec2 shell; varying vec2 vShell; varying vec2 vUv2; varying float vH; uniform float uLen, uCurl, uBeard; uniform vec3 uComb; uniform vec2 uTop;`)
+      .replace('#include <skinning_vertex>', `
+        vShell = shell; vUv2 = uv; vH = (position.y - uTop.x) / (uTop.y - uTop.x);
+        { float ln = uLen * max(shell.y, vH < 0.0 ? uBeard : 0.0), a = shell.x;
+          vec3 cb = uComb * step(0.0, vH + 0.25); cb -= normal * dot(cb, normal);
+          vec3 curl = vec3(sin(uv.x * 700.0 + a * 6.0), sin(uv.y * 640.0 + a * 5.0), sin((uv.x + uv.y) * 590.0 - a * 6.0)) * uCurl * 0.35;
+          transformed += (normal * a + (cb + curl) * a * a) * ln + normal * 0.0006; }
+        #include <skinning_vertex>`);
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform sampler2D uHair; uniform vec2 uCells; uniform float uBeard, uGhost, uDense; uniform vec3 uHairCol, uGrey, uBeardCol; varying vec2 vShell; varying vec2 vUv2; varying float vH;
+        ${HEAD_GLSL}
+        float hsh(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }`)
+      .replace('#include <map_fragment>', `
+        vec2 hv = headUv(vUv2); vec2 hm = texture2D(uHair, vec2(hv.x, abs(hv.y))).rg;
+        float bdOnly = step(vShell.y * hm.r, uBeard * hm.g);
+        float ln = max(vShell.y * smoothstep(0.30, 1.0, hm.r), uBeard * smoothstep(0.30, 1.0, hm.g));
+        vec2 cell = hv * mix(uCells, vec2(400.0), bdOnly); vec2 id = floor(cell); float rn = hsh(id), r2 = hsh(id + 71.0);
+        vec2 f = fract(cell) - 0.5 + (vec2(rn, r2) - 0.5) * 0.45;
+        float tip = ln * (0.55 + 0.45 * rn);
+        float rel = vShell.x / max(tip, 1e-3);
+        float cover = (1.0 - rel) * 0.85 * uDense + 0.12;
+        float edge = cover - length(f);
+        if (rel > 1.0 || edge < -0.12) discard;
+        vec3 hcol = mix(uHairCol, uGrey, (1.0 - smoothstep(0.25, 0.6, vH)) * 0.8 * step(0.35, r2));
+        hcol = mix(hcol, uBeardCol, bdOnly);
+        diffuseColor.rgb = hcol * (0.30 + 0.95 * vShell.x / max(ln, 0.05)) * (0.75 + 0.5 * r2);
+        diffuseColor.a = smoothstep(-0.12, 0.10, edge);`)
+      .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, vec3(0.0), uGhost);
+        #include <opaque_fragment>`);
+  };
+  hm.userData = { u };
+  return { geometry: g, material: hm };
+}
+
+// ---- eyes ------------------------------------------------------------------------
+const eyeCache = {};
+export function eyeMaterial(col = '#4a2f1b') {
+  if (eyeCache[col]) return eyeCache[col];
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d'), r = mulberry(9);
+  g.fillStyle = '#e4dcd4'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 46; i++) { // fine veins towards the corners
+    const a = r() * 6.28, x = 128 + Math.cos(a) * 126, y = 128 + Math.sin(a) * 126;
+    g.strokeStyle = `rgba(170,60,50,${0.10 + r() * 0.14})`; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x, y);
+    g.quadraticCurveTo(128 + Math.cos(a + 0.2) * 100, 128 + Math.sin(a + 0.2) * 100, 128 + Math.cos(a) * 78, 128 + Math.sin(a) * 78); g.stroke();
+  }
+  const R = 52, base = new THREE.Color(col), dark = '#' + base.clone().multiplyScalar(0.3).getHexString(), lite = '#' + base.clone().lerp(new THREE.Color('#ffe2b0'), 0.35).getHexString();
+  const gr = g.createRadialGradient(128, 128, 14, 128, 128, R);
+  gr.addColorStop(0, lite); gr.addColorStop(0.55, col); gr.addColorStop(0.9, dark); gr.addColorStop(1, 'rgba(20,14,12,0.0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(128, 128, R, 0, 7); g.fill();
+  for (let i = 0; i < 90; i++) { const a = r() * 6.28; g.strokeStyle = r() > 0.5 ? 'rgba(255,230,190,.16)' : 'rgba(0,0,0,.2)'; g.lineWidth = 1; g.beginPath(); g.moveTo(128 + Math.cos(a) * 20, 128 + Math.sin(a) * 20); g.lineTo(128 + Math.cos(a) * (R - 5), 128 + Math.sin(a) * (R - 5)); g.stroke(); }
+  g.fillStyle = '#050404'; g.beginPath(); g.arc(128, 128, 20, 0, 7); g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.04 });
+  return (eyeCache[col] = m);
+}
+
+let eyeGeo;
+export function eyeGeometry() { // planar front projection of the iris
+  if (eyeGeo) return eyeGeo;
+  eyeGeo = new THREE.SphereGeometry(1, 24, 18);
+  const p = eyeGeo.attributes.position, uv = eyeGeo.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + p.getX(i) * 0.47, 0.5 + p.getY(i) * 0.47);
+  return eyeGeo;
+}

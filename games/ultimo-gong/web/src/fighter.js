@@ -1,0 +1,142 @@
+// One complete boxer: body, hair, eyes, mouthguard, gloves, boots and trunks on a rig.
+import * as THREE from 'three';
+import { boxerGeometry, MORPHS } from './mesh.js';
+import { Rig } from './rig.js';
+import { bootGeometry, bootMaterial, gloveGeometry, gloveMaterial, mittGeometry, mittMaterial, shortsGeometry, shortsMaterial } from './gear.js';
+import { eyeGeometry, eyeMaterial, FACE_UV, makeHair, makeSkin } from './skin.js';
+
+const ident = new THREE.Matrix4(), q1 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), e1 = new THREE.Euler();
+
+export class Fighter {
+  constructor(id, look, { level = 1, hairLayers = 9, shadow = true } = {}) {
+    this.id = id;
+    this.look = look;
+    this.group = new THREE.Group();
+    this.group.matrixAutoUpdate = false;
+    const { geometry, J, eye, height } = boxerGeometry(id, level);
+    this.J = J;
+    this.height = height;
+    this.rig = new Rig(J);
+    const skinned = (g, m, cast = shadow) => {
+      const s = new THREE.SkinnedMesh(g, m);
+      s.bindMode = THREE.DetachedBindMode;
+      s.bind(this.rig.skeleton, ident);
+      s.frustumCulled = false;
+      s.castShadow = cast;
+      s.receiveShadow = true;
+      s.matrixAutoUpdate = false;
+      this.group.add(s);
+      return s;
+    };
+    const rigid = (g, m, cast = shadow) => {
+      const s = new THREE.Mesh(g, m);
+      s.matrixAutoUpdate = false;
+      s.castShadow = cast;
+      s.receiveShadow = true;
+      s.frustumCulled = false;
+      this.group.add(s);
+      return s;
+    };
+    if (look.clothes) look = { ...look, clothes: { waist: J.pelvis.y + 0.06, shoulder: J.armL.x * 1.12, neck: J.neck.y + 0.022, ...look.clothes } };
+    this.skinMat = makeSkin(look);
+    this.body = skinned(geometry, this.skinMat, shadow && !level);
+    this.morph = this.body.morphTargetInfluences;
+    this.owned = [geometry, this.skinMat];
+    const light = level ? boxerGeometry(id, 0).geometry : geometry;
+    if (level && shadow) { // the light mesh casts the shadow, the refined one is drawn
+      const g = light.clone();
+      g.morphAttributes = {};
+      const sm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false });
+      skinned(g, sm).receiveShadow = false;
+      this.owned.push(g, sm);
+    }
+    const hair = makeHair(light, this.skinMat, J, hairLayers);
+    if (hair) {
+      this.hair = skinned(hair.geometry, hair.material, false);
+      this.hair.morphTargetInfluences = this.morph;
+      this.owned.push(hair.geometry, hair.material);
+    }
+    // Face anchors measured on this very face.
+    const uv = geometry.attributes.uv, pos = geometry.attributes.position;
+    this.face = {};
+    for (const k in FACE_UV) {
+      let best = 9, at = 0;
+      for (let i = 0; i < uv.count; i++) { const d = (uv.getX(i) - FACE_UV[k][0]) ** 2 + (uv.getY(i) - FACE_UV[k][1]) ** 2; if (d < best) { best = d; at = i; } }
+      this.face[k] = new THREE.Vector3().fromBufferAttribute(pos, at).sub(J.head);
+    }
+    this.eyes = [1, -1].map((s) => {
+      const m = rigid(eyeGeometry(), eyeMaterial(look.eyes), false);
+      m.userData.at = new THREE.Vector3(eye[0] * s, eye[1], eye[2]).sub(J.head);
+      m.userData.r = eye[3] * 0.985;
+      return m;
+    });
+    this.mouth = rigid(mouthguard(this.face.mouth), new THREE.MeshStandardMaterial({ color: look.guard || '#e9e6e0', roughness: 0.3, vertexColors: true }), false);
+    const gm = look.mitts ? mittMaterial : gloveMaterial, gg = look.mitts ? mittGeometry : gloveGeometry;
+    this.gloveMat = { L: gm(look.gloves), R: gm(look.gloves) }; // one each: they glow separately
+    this.gloves = { L: rigid(gg(1), this.gloveMat.L), R: rigid(gg(-1), this.gloveMat.R) };
+    this.gloveSize = 0.5 + 0.5 * (this.rig.len.handL / 0.1158);
+    const bm = bootMaterial(look.boots);
+    this.boots = [1, -1].map((s) => { const g = bootGeometry(id, s); this.owned.push(g); return skinned(g, bm); });
+    this.trunks = skinned(shortsGeometry(id), shortsMaterial(look.shorts));
+    this.trunks.geometry.computeBoundingBox();
+    { const b = this.trunks.geometry.boundingBox; this.skinMat.userData.u.uTrunks.value.set(b.min.y, b.max.y - 0.035); } // hidden thighs shrink a little under the cloth
+    this.owned.push(bm, this.gloveMat.L, this.gloveMat.R, this.trunks.geometry, this.trunks.material, this.mouth.geometry, this.mouth.material);
+    this.gaze = { x: 0, y: 0 };
+    this.squash = { L: 0, R: 0 };
+  }
+
+  /** New gloves, trunks or boots on the same body. */
+  dress(look) {
+    const was = this.look, swap = (old, now) => { const i = this.owned.indexOf(old); if (i >= 0) this.owned[i] = now; old.dispose(); return now; };
+    if (look.gloves !== was.gloves) for (const s of 'LR') this.gloves[s].material = this.gloveMat[s] = swap(this.gloveMat[s], (look.mitts ? mittMaterial : gloveMaterial)(look.gloves));
+    if (look.shorts !== was.shorts) { const old = this.trunks.material, t = old.userData.u.uCloth.value; this.trunks.material = swap(old, shortsMaterial(look.shorts)); t.dispose(); }
+    if (look.boots !== was.boots) { const m = swap(this.boots[0].material, bootMaterial(look.boots)); for (const b of this.boots) b.material = m; }
+    this.look = look;
+  }
+
+  set(name, w) { this.morph[MORPHS.indexOf(name)] = w; }
+
+  /** Pushes the solved rig into every mesh. */
+  sync() {
+    const r = this.rig.commit(), hp = r.p.head, hq = r.q.head;
+    for (const e of this.eyes) {
+      q1.setFromEuler(e1.set(this.gaze.x, this.gaze.y, 0)).premultiply(hq);
+      e.matrix.compose(v1.copy(e.userData.at).applyQuaternion(hq).add(hp), q1, v2.setScalar(e.userData.r));
+      e.matrixWorld.copy(e.matrix);
+    }
+    this.mouth.matrix.compose(hp, hq, v2.setScalar(1));
+    this.mouth.matrixWorld.copy(this.mouth.matrix);
+    for (const s of ['L', 'R']) {
+      const g = this.gloves[s], k = this.gloveSize, sq = this.squash[s];
+      q1.copy(r.q['hand' + s]).multiply(r['glove' + s]);
+      g.matrix.compose(r.p['hand' + s], q1, v2.set(k * (1 + sq * 0.5), k * (1 + sq * 0.5), k * (1 - sq)));
+      g.matrixWorld.copy(g.matrix);
+    }
+  }
+
+  dispose() {
+    for (const o of this.owned) o.dispose();
+    for (const k of ['uHead', 'uBody', 'uDmg']) this.skinMat.userData.u[k].value.dispose();
+    this.trunks.material.userData.u.uCloth.value.dispose();
+    if (this.hair) this.hair.material.userData.u.uHair.value.dispose();
+    this.rig.skeleton.dispose();
+    this.group.removeFromParent();
+  }
+}
+
+/** Curved gum shield just behind the lips and the dark hollow behind it, in head space. */
+function mouthguard(at) {
+  const g = new THREE.BufferGeometry(), P = [], C = [], I = [], n = 14;
+  const strip = (rows, w, col) => {
+    const o = P.length / 3;
+    for (const [dy, dz] of rows) for (let i = 0; i <= n; i++) { const x = (i / n - 0.5) * w; P.push(x, at.y + dy, at.z - 0.0085 + dz - x * x * 20); C.push(...col); }
+    for (let r = 0; r < rows.length - 1; r++) for (let i = 0; i < n; i++) { const a = o + r * (n + 1) + i, b = a + n + 1; I.push(a, a + 1, b + 1, a, b + 1, b); }
+  };
+  strip([[-0.0085, 0.0], [-0.007, 0.0022], [0.007, 0.0022], [0.0085, 0.0]], 0.05, [1, 1, 1]);
+  strip([[-0.045, -0.006], [-0.020, -0.004], [0.012, -0.004]], 0.056, [0.05, 0.008, 0.01]);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  g.setIndex(I);
+  g.computeVertexNormals();
+  return g;
+}

@@ -1,0 +1,9 @@
+# Rebuilt by the asset generators in tools/
+tools/_cache.npz
+tools/_shorts.npz
+__pycache__/
+
+# Xcode
+ios/**/xcuserdata/
+ios/build/
+.DS_Store

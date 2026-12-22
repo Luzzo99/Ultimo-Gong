@@ -1,0 +1,239 @@
+// Decodes the generated boxers and refines them with one Catmull-Clark step.
+// All boxers share one topology, so everything except positions is built once.
+import * as THREE from 'three';
+import { SHARED, PEOPLE } from '../assets/boxers.js';
+
+export function bytes(b64) {
+  const s = atob(b64), n = s.length, a = new Uint8Array(n);
+  for (let i = 0; i < n; i++) a[i] = s.charCodeAt(i);
+  return a;
+}
+export const u16 = (b) => new Uint16Array(bytes(b).buffer);
+export const i16 = (b) => new Int16Array(bytes(b).buffer);
+
+// ---- topology ----------------------------------------------------------------
+function edgesOf(quads, n) {
+  const map = new Map(), nq = quads.length / 4;
+  const qe = new Uint32Array(quads.length), ends = [], faces = [];
+  for (let q = 0; q < nq; q++) {
+    for (let c = 0; c < 4; c++) {
+      const a = quads[q * 4 + c], b = quads[q * 4 + ((c + 1) & 3)];
+      const key = a < b ? a * n + b : b * n + a;
+      let e = map.get(key);
+      if (e === undefined) {
+        e = ends.length / 2;
+        map.set(key, e);
+        ends.push(a, b);
+        faces.push(-1, -1);
+      }
+      faces[e * 2 + (faces[e * 2] < 0 ? 0 : 1)] = q;
+      qe[q * 4 + c] = e;
+    }
+  }
+  return { qe, ends: Uint32Array.from(ends), faces: Int32Array.from(faces), ne: ends.length / 2 };
+}
+
+// New corner list after one split. Order of new points: old vertices, edges, faces.
+function splitQuads(quads, n, E) {
+  const nq = quads.length / 4, out = new Uint32Array(quads.length * 4);
+  let o = 0;
+  for (let q = 0; q < nq; q++) {
+    const f = n + E.ne + q;
+    for (let c = 0; c < 4; c++) {
+      const prev = E.qe[q * 4 + ((c + 3) & 3)], next = E.qe[q * 4 + c];
+      out[o++] = quads[q * 4 + c];
+      out[o++] = n + next;
+      out[o++] = f;
+      out[o++] = n + prev;
+    }
+  }
+  return out;
+}
+
+function linear(src, dim, n, quads, E) {
+  const nq = quads.length / 4, out = new Float32Array((n + E.ne + nq) * dim);
+  out.set(src.subarray(0, n * dim));
+  for (let e = 0; e < E.ne; e++) {
+    const a = E.ends[e * 2] * dim, b = E.ends[e * 2 + 1] * dim, o = (n + e) * dim;
+    for (let k = 0; k < dim; k++) out[o + k] = (src[a + k] + src[b + k]) * 0.5;
+  }
+  for (let q = 0; q < nq; q++) {
+    const o = (n + E.ne + q) * dim;
+    for (let k = 0; k < dim; k++) {
+      let s = 0;
+      for (let c = 0; c < 4; c++) s += src[quads[q * 4 + c] * dim + k];
+      out[o + k] = s * 0.25;
+    }
+  }
+  return out;
+}
+
+function catmull(src, n, quads, E) {
+  const nq = quads.length / 4, out = new Float32Array((n + E.ne + nq) * 3);
+  const F = (n + E.ne) * 3, Eo = n * 3;
+  for (let q = 0; q < nq; q++)
+    for (let k = 0; k < 3; k++) {
+      let s = 0;
+      for (let c = 0; c < 4; c++) s += src[quads[q * 4 + c] * 3 + k];
+      out[F + q * 3 + k] = s * 0.25;
+    }
+  const val = new Uint16Array(n), fsum = new Float32Array(n * 3), rsum = new Float32Array(n * 3);
+  const bcount = new Uint8Array(n), bsum = new Float32Array(n * 3), fval = new Uint16Array(n);
+  for (let q = 0; q < nq; q++)
+    for (let c = 0; c < 4; c++) {
+      const v = quads[q * 4 + c];
+      fval[v]++;
+      for (let k = 0; k < 3; k++) fsum[v * 3 + k] += out[F + q * 3 + k];
+    }
+  for (let e = 0; e < E.ne; e++) {
+    const a = E.ends[e * 2], b = E.ends[e * 2 + 1], f0 = E.faces[e * 2], f1 = E.faces[e * 2 + 1];
+    val[a]++;
+    val[b]++;
+    if (f1 < 0) { bcount[a]++; bcount[b]++; }
+    for (let k = 0; k < 3; k++) {
+      const m = (src[a * 3 + k] + src[b * 3 + k]) * 0.5;
+      out[Eo + e * 3 + k] = f1 < 0 ? m : (m + (out[F + f0 * 3 + k] + out[F + f1 * 3 + k]) * 0.5) * 0.5;
+      rsum[a * 3 + k] += m;
+      rsum[b * 3 + k] += m;
+      if (f1 < 0) { bsum[a * 3 + k] += m; bsum[b * 3 + k] += m; }
+    }
+  }
+  for (let v = 0; v < n; v++)
+    for (let k = 0; k < 3; k++) {
+      const i = v * 3 + k, nn = val[v];
+      if (bcount[v] >= 2) out[i] = src[i] * 0.5 + (bsum[i] / bcount[v]) * 0.5;
+      else if (nn < 3 || !fval[v]) out[i] = src[i];
+      else out[i] = (fsum[i] / fval[v] + (2 * rsum[i]) / nn + (nn - 3) * src[i]) / nn;
+    }
+  return out;
+}
+
+export function quadNormals(p, quads) {
+  const n = new Float32Array(p.length);
+  for (let q = 0; q < quads.length; q += 4) {
+    const a = quads[q] * 3, b = quads[q + 1] * 3, c = quads[q + 2] * 3, d = quads[q + 3] * 3;
+    const ux = p[c] - p[a], uy = p[c + 1] - p[a + 1], uz = p[c + 2] - p[a + 2];
+    const vx = p[d] - p[b], vy = p[d + 1] - p[b + 1], vz = p[d + 2] - p[b + 2];
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    for (const i of [a, b, c, d]) { n[i] += x; n[i + 1] += y; n[i + 2] += z; }
+  }
+  for (let i = 0; i < n.length; i += 3) {
+    const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1;
+    n[i] /= l; n[i + 1] /= l; n[i + 2] /= l;
+  }
+  return n;
+}
+
+// ---- shared data, built once per detail level ------------------------------------
+const cache = {};
+function shared(level) {
+  if (cache[level]) return cache[level];
+  const np = SHARED.np, nt = SHARED.nt, nb = SHARED.bones.length;
+  let quads = Uint32Array.from(u16(SHARED.quads)), uvq = Uint32Array.from(u16(SHARED.uvq));
+  const uvRaw = u16(SHARED.uv);
+  let uv = new Float32Array(uvRaw.length);
+  for (let i = 0; i < uv.length; i++) uv[i] = uvRaw[i] / 65535;
+  const si = bytes(SHARED.si), sw = bytes(SHARED.sw), aoRaw = bytes(SHARED.ao);
+  let ao = Float32Array.from(aoRaw, (x) => x / 255);
+  let W = new Float32Array(np * nb);
+  for (let v = 0; v < np; v++) for (let k = 0; k < 4; k++) W[v * nb + si[v * 4 + k]] += sw[v * 4 + k] / 255;
+  // The head is the UV island around the nose (it has its own, sharper texture).
+  const isle = Int32Array.from({ length: nt }, (_, i) => i), root = (i) => { while (isle[i] !== i) i = isle[i] = isle[isle[i]]; return i; };
+  for (let q = 0; q < uvq.length; q += 4) for (let k = 1; k < 4; k++) isle[root(uvq[q])] = root(uvq[q + k]);
+  let nose = 0, near = 9;
+  for (let i = 0; i < nt; i++) { const d = Math.hypot(uv[i * 2] - 0.879, uv[i * 2 + 1] - 0.484); if (d < near) { near = d; nose = i; } }
+  let part = Float32Array.from({ length: nt }, (_, i) => (root(i) === root(nose) ? 1 : 0));
+  const S = { level, np, quads0: quads };
+  let count = np;
+  if (level > 0) {
+    const E = edgesOf(quads, np), Et = edgesOf(uvq, nt);
+    S.E = E;
+    uv = linear(uv, 2, nt, uvq, Et);
+    part = linear(part, 1, nt, uvq, Et);
+    ao = linear(ao, 1, np, quads, E);
+    W = linear(W, nb, np, quads, E);
+    count = np + E.ne + quads.length / 4;
+    quads = splitQuads(quads, np, E);
+    uvq = splitQuads(uvq, nt, Et);
+  }
+  // Weld (position, uv) pairs into render vertices.
+  const pair = new Map(), rp = [], rt = [], idx = new Uint32Array((quads.length / 4) * 6);
+  const corner = (c) => {
+    const key = quads[c] * 65536 * 2 + uvq[c];
+    let r = pair.get(key);
+    if (r === undefined) { r = rp.length; pair.set(key, r); rp.push(quads[c]); rt.push(uvq[c]); }
+    return r;
+  };
+  for (let q = 0, o = 0; q < quads.length; q += 4) {
+    const a = corner(q), b = corner(q + 1), c = corner(q + 2), d = corner(q + 3);
+    idx[o++] = a; idx[o++] = b; idx[o++] = c; idx[o++] = a; idx[o++] = c; idx[o++] = d;
+  }
+  const n = rp.length, uvA = new Float32Array(n * 2), aoA = new Float32Array(n), paA = new Float32Array(n);
+  const siA = new Uint8Array(n * 4), swA = new Float32Array(n * 4);
+  for (let r = 0; r < n; r++) {
+    const p = rp[r], t = rt[r];
+    uvA[r * 2] = uv[t * 2]; uvA[r * 2 + 1] = uv[t * 2 + 1];
+    aoA[r] = ao[p];
+    paA[r] = part[t];
+    const top = [];
+    for (let b = 0; b < nb; b++) if (W[p * nb + b] > 0.001) top.push([W[p * nb + b], b]);
+    top.sort((x, y) => y[0] - x[0]);
+    // Subtract the fifth weight before cutting to four, so neighbours never jump.
+    if (top.length > 4) { const cut = top[4][0]; for (const t of top) t[0] = Math.max(0, t[0] - cut); }
+    let s = 0;
+    for (let k = 0; k < 4 && k < top.length; k++) s += top[k][0];
+    for (let k = 0; k < 4 && k < top.length; k++) { siA[r * 4 + k] = top[k][1]; swA[r * 4 + k] = top[k][0] / s; }
+  }
+  Object.assign(S, { quads, count, rp: Uint32Array.from(rp), n, index: new THREE.BufferAttribute(idx, 1),
+    uv: new THREE.BufferAttribute(uvA, 2), ao: new THREE.BufferAttribute(aoA, 1), part: new THREE.BufferAttribute(paA, 1),
+    skinIndex: new THREE.BufferAttribute(siA, 4), skinWeight: new THREE.BufferAttribute(swA, 4) });
+  S.morphs = Object.keys(SHARED.morphs).map((name) => {
+    const m = SHARED.morphs[name], at = u16(m.i), d = i16(m.d), base = new Float32Array(np * 3);
+    for (let i = 0; i < at.length; i++) for (let k = 0; k < 3; k++) base[at[i] * 3 + k] = d[i * 3 + k] / 200000;
+    const full = level > 0 ? catmull(base, np, S.quads0, S.E) : base;
+    const out = new Float32Array(n * 3);
+    for (let r = 0; r < n; r++) for (let k = 0; k < 3; k++) out[r * 3 + k] = full[S.rp[r] * 3 + k];
+    const at3 = new THREE.BufferAttribute(out, 3);
+    at3.name = name;
+    return at3;
+  });
+  return (cache[level] = S);
+}
+
+export const MORPHS = Object.keys(SHARED.morphs);
+export const BONES = SHARED.bones;
+
+/** Skin geometry plus joints for one boxer. level 0 = light, 1 = refined. */
+export function boxerGeometry(id, level = 1) {
+  const P = PEOPLE[id];
+  if (!P) throw new Error('unknown boxer ' + id);
+  const S = shared(level), q = i16(P.v), base = new Float32Array(S.np * 3);
+  for (let i = 0; i < base.length; i += 3) {
+    base[i] = q[i] / 24000; base[i + 1] = q[i + 1] / 24000 + 1; base[i + 2] = q[i + 2] / 24000;
+  }
+  const pos = level > 0 ? catmull(base, S.np, S.quads0, S.E) : base;
+  const nor = quadNormals(pos, S.quads);
+  const pA = new Float32Array(S.n * 3), nA = new Float32Array(S.n * 3);
+  for (let r = 0; r < S.n; r++) {
+    const p = S.rp[r] * 3;
+    for (let k = 0; k < 3; k++) { pA[r * 3 + k] = pos[p + k]; nA[r * 3 + k] = nor[p + k]; }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setIndex(S.index);
+  g.setAttribute('position', new THREE.BufferAttribute(pA, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nA, 3));
+  g.setAttribute('uv', S.uv);
+  g.setAttribute('part', S.part);
+  g.setAttribute('ao', S.ao);
+  g.setAttribute('skinIndex', S.skinIndex);
+  g.setAttribute('skinWeight', S.skinWeight);
+  g.morphAttributes.position = S.morphs;
+  g.morphTargetsRelative = true;
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 3);
+  const J = {};
+  for (const k in P.j) {
+    J[k] = new THREE.Vector3(...P.j[k]);
+    if (k.endsWith('L')) J[k.slice(0, -1) + 'R'] = new THREE.Vector3(-P.j[k][0], P.j[k][1], P.j[k][2]);
+  }
+  return { geometry: g, J, eye: P.eye, height: P.h };
+}

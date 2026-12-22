@@ -1,0 +1,255 @@
+// All sound is made here from formulas: no samples, no recordings. Effects are rendered into
+// short buffers once; the music is a small sequencer that adds layers as the fight heats up.
+import { mulberry } from './gear.js';
+
+const SR = 44100, TAU = Math.PI * 2, rnd = mulberry(4242), noise = () => rnd() * 2 - 1;
+const lp = (fc, sr = SR) => { let y = 0; const k = 1 - Math.exp((-TAU * fc) / sr); return (x) => (y += (x - y) * k); };
+const hp = (fc, sr = SR) => { const l = lp(fc, sr); return (x) => x - l(x); };
+const bp = (fc, q, sr = SR) => {
+  const w = (TAU * fc) / sr, al = Math.sin(w) / (2 * q), a0 = 1 + al, b0 = al / a0, a1 = (-2 * Math.cos(w)) / a0, a2 = (1 - al) / a0;
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  return (x) => { const y = b0 * (x - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; };
+};
+const dec = (t, d) => (t < 0 ? 0 : Math.exp(-t / d));
+const make = (sec, f, sr = SR) => { const a = new Float32Array(Math.floor(sec * sr)); f(a, a.length); return { a, sr }; };
+const each = (sec, f, sr = SR) => make(sec, (a, n) => { for (let i = 0; i < n; i++) a[i] = f(i / sr, i); fade(a); }, sr);
+/** Long sounds are made a piece at a time, so a frame is never missed. */
+function* slices(sec, f, sr = SR) { const a = new Float32Array(Math.floor(sec * sr)); for (let i = 0; i < a.length; i++) { a[i] = f(i / sr, i); if ((i & 8191) === 8191) yield; } fade(a); return { a, sr }; }
+const fade = (a) => { const n = Math.min(300, a.length >> 2); for (let i = 0; i < n; i++) a[a.length - 1 - i] *= i / n; };
+const level = (o, peak = 0.9) => { let m = 1e-6; for (const x of o.a) m = Math.max(m, Math.abs(x)); for (let i = 0; i < o.a.length; i++) o.a[i] *= peak / m; return o; };
+
+/** Pitched-down thump: the heart of every punch. */
+function thump(lo, hi, sweep, decay) { let ph = 0; return (t) => { ph += (TAU * (lo + (hi - lo) * dec(t, sweep))) / SR; return Math.sin(ph) * dec(t, decay); }; }
+
+const slicesTo = (sec, f) => slices(sec, f());
+const MAKE = {
+  jab: () => { const b = thump(96, 300, 0.010, 0.040), c = bp(2100 + rnd() * 500, 0.8), s = bp(860, 1.0), m = bp(330, 1.1); return each(0.22, (t) => Math.tanh(1.5 * (b(t) * 0.55 + c(noise()) * dec(t, 0.006) * 5 + s(noise()) * dec(t, 0.020) * 5 + m(noise()) * dec(t, 0.032) * 3))); },
+  heavy: () => { const b = thump(54, 215, 0.018, 0.12), c = bp(1600 + rnd() * 400, 0.7), s = bp(590, 0.8), m = bp(250, 1.0), r = lp(260); return each(0.55, (t) => Math.tanh(1.9 * (b(t) * 0.75 + c(noise()) * dec(t - 0.002, 0.010) * 5.5 + s(noise()) * dec(t, 0.042) * 5.5 + m(noise()) * dec(t, 0.075) * 4 + r(noise()) * dec(t, 0.15) * 1.1))); },
+  body: () => { const b = thump(68, 175, 0.014, 0.080), s = bp(390 + rnd() * 80, 0.9), c = lp(1200); return each(0.35, (t) => Math.tanh(1.8 * (b(t) * 0.70 + s(noise()) * dec(t, 0.052) * 5.5 + c(noise()) * dec(t, 0.012) * 1.6))); },
+  block: () => { const b = thump(130, 300, 0.008, 0.032), s = bp(1050 + rnd() * 250, 1.2), c = bp(440, 1.1); return each(0.18, (t) => Math.tanh(1.4 * (b(t) * 0.35 + s(noise()) * dec(t, 0.013) * 4.5 + c(noise()) * dec(t, 0.030) * 4))); },
+  crush: () => slicesTo(1.1, () => { const b = thump(42, 190, 0.028, 0.24), c = bp(1350, 0.7), s = bp(470, 0.8), r = lp(420), g = bp(3000, 1.6); return (t) => Math.tanh(2.3 * (b(t) * 0.85 + c(noise()) * dec(t, 0.022) * 6 + s(noise()) * dec(t, 0.095) * 5 + r(noise()) * dec(t, 0.28) * 1.4 + g(noise()) * dec(t - 0.03, 0.06) * 1.2)); }),
+  whoosh: () => { let f = lp(400), q = hp(260), y = 0; const hiF = 1500 + rnd() * 500; return each(0.20, (t) => { const u = t / 0.20, e = Math.sin(Math.PI * Math.min(1, u * 1.15)) ** 2, k = 1 - Math.exp((-TAU * (300 + hiF * e)) / SR); y += (q(noise()) - y) * k; return f(y) * 0.3 * e + y * e; }); },
+  swish: () => { let y = 0; return each(0.34, (t) => { const u = t / 0.34, e = Math.sin(Math.PI * u) ** 1.5, k = 1 - Math.exp((-TAU * (200 + 900 * e)) / SR); y += (noise() - y) * k; return y * e; }); },
+  parry: () => { const c = bp(2600, 3), f = [1180, 1770, 2655]; return each(0.6, (t) => c(noise()) * dec(t, 0.010) * 2 + f.reduce((s, x, i) => s + Math.sin(TAU * x * t) * dec(t, 0.16 / (1 + i * 0.5)) * (0.5 / (1 + i)), 0)); },
+  perfect: () => { let y = 0; return each(0.9, (t) => { const e = Math.min(1, t / 0.12) * dec(t - 0.12, 0.22), k = 1 - Math.exp((-TAU * (300 + 2600 * Math.min(1, t / 0.16))) / SR); y += (noise() - y) * k; return y * e * 0.6 + (Math.sin(TAU * 880 * t) + 0.6 * Math.sin(TAU * 1318.5 * t)) * dec(t - 0.08, 0.28) * Math.min(1, Math.max(0, t - 0.05) / 0.05) * 0.30; }); },
+  thud: () => slicesTo(1.2, () => { const b = thump(38, 110, 0.036, 0.26), r = lp(240), w = bp(270, 1.4), c = lp(1800); return (t) => Math.tanh(2.0 * (b(t) * 0.90 + r(noise()) * dec(t, 0.10) * 1.8 + w(noise()) * dec(t - 0.05, 0.20) * 3.6 * Math.min(1, t / 0.05) + c(noise()) * dec(t, 0.014) * 2.4 + c(noise()) * dec(t - 0.13, 0.03) * 1.5)); }),
+  bell: () => { const P = [[1, 1, 1.1], [2.01, 0.6, 0.7], [2.98, 0.5, 0.45], [4.23, 0.35, 0.28], [5.41, 0.22, 0.18], [6.8, 0.12, 0.10]], c = bp(3400, 1); return each(1.5, (t) => P.reduce((s, [r, a, d]) => s + Math.sin(TAU * 742 * r * t) * a * dec(t, d), 0) * 0.4 + c(noise()) * dec(t, 0.006)); },
+  gong: () => slicesTo(4.8, () => { const R = [1, 1.187, 1.506, 1.782, 2.0, 2.44, 2.83, 3.37, 4.11, 4.86, 5.73, 6.61, 7.7, 8.9, 10.3, 11.8, 13.9, 16.2, 19.1, 22.4], P = R.map((r, i) => ({ f: 96 * r, a: 0.9 / (1 + i * 0.085) * (i % 3 === 1 ? 0.7 : 1), d: 3.2 / (1 + i * 0.20), at: 0.004 + i * 0.016, p: rnd() * 6, b: 0.4 + rnd() * 2.2 })), c = lp(900), s = bp(3200, 0.6), k = bp(420, 0.8); return (t) => { let v = c(noise()) * dec(t, 0.03) * 1.2 + k(noise()) * dec(t, 0.05) * 1.5; for (const q of P) v += (Math.sin(TAU * q.f * t + q.p) + 0.7 * Math.sin(TAU * (q.f + q.b) * t)) * q.a * Math.min(1, t / q.at) * dec(t, q.d) * 0.20; return Math.tanh(1.1 * (v + s(noise()) * Math.min(1, t / 0.22) * dec(t - 0.2, 0.9) * 0.45)); }; }),
+  heart: () => { const a = thump(84, 175, 0.030, 0.070), b = thump(72, 140, 0.030, 0.085); return each(0.6, (t) => { const x = a(t) + (t > 0.19 ? b(t - 0.19) * 0.8 : 0); return Math.tanh(5 * x) * (Math.abs(x) + 0.15); }); },
+  gasp: () => { const a = bp(1100, 1.2), b = bp(2300, 1.5), c = bp(520, 1.4); return each(1.0, (t) => { const n = noise(), e = Math.max(0, Math.sin(Math.PI * Math.min(1, t / 0.42))) ** 1.4 + 0.75 * Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, t - 0.48) / 0.5))) ** 1.2, k = t < 0.45 ? 1 : 0.5; return (a(n) + b(n) * 0.8 * k + c(n) * (1.4 - k)) * e; }); },
+  grunt: () => { const f0 = 105 + rnd() * 35, A = bp(620, 4), B = bp(1080, 5), C = bp(2500, 6), h = lp(3000); let ph = 0; return each(0.26, (t) => { ph += (f0 * (1.25 - t * 1.6)) / SR; const s = (ph % 1) * 2 - 1 + noise() * 0.5, e = Math.min(1, t / 0.012) * dec(t - 0.03, 0.070); return h(A(s) * 1.4 + B(s) + C(s) * 0.4) * e; }); },
+  step: () => { const s = bp(300 + rnd() * 160, 1.2), c = lp(1500); return each(0.09, (t) => s(noise()) * dec(t, 0.016) + c(noise()) * dec(t, 0.006) * 0.4); },
+  squeak: () => { let ph = 0; const f = 1300 + rnd() * 700; return each(0.09, (t) => { ph += (TAU * (f + 500 * Math.sin(t * 60))) / SR; return Math.sin(ph) * Math.sin((Math.PI * t) / 0.09) * 0.5; }); },
+  tock: () => { const b = thump(420, 900, 0.006, 0.05), c = bp(1500, 3); return each(0.2, (t) => b(t) + c(noise()) * dec(t, 0.012) * 1.5); },
+  tick: () => { const c = bp(2600, 2); return each(0.05, (t) => c(noise()) * dec(t, 0.006) * 2 + Math.sin(TAU * 1250 * t) * dec(t, 0.008) * 0.5); },
+  press: () => { const b = thump(110, 260, 0.010, 0.045), c = bp(1300, 1.1); return each(0.16, (t) => b(t) * 0.6 + c(noise()) * dec(t, 0.012) * 3.2); },
+  stamp: () => { const b = thump(60, 170, 0.016, 0.13), c = bp(950, 0.8), m = bp(300, 1), p = hp(2500); return each(0.5, (t) => Math.tanh(1.7 * (b(t) * 0.7 + c(noise()) * dec(t, 0.024) * 5 + m(noise()) * dec(t, 0.08) * 3.5 + p(noise()) * dec(t - 0.02, 0.05) * 0.4))); },
+  coins: () => { const H = [...Array(9)].map(() => ({ t: rnd() * 0.28, f: 2300 + rnd() * 2900 })); return each(0.7, (t) => H.reduce((s, h) => s + (t > h.t ? (Math.sin(TAU * h.f * (t - h.t)) + 0.5 * Math.sin(TAU * h.f * 1.53 * (t - h.t))) * dec(t - h.t, 0.055) : 0), 0) * 0.3); },
+  ready: () => each(1.1, (t) => [392, 587.3, 784].reduce((s, f, i) => { const q = t - i * 0.07; return s + (q > 0 ? (Math.sin(TAU * f * q) + 0.3 * Math.sin(TAU * f * 2 * q)) * dec(q, 0.35) : 0); }, 0) * 0.35),
+  win: () => { const N = [[0, 440], [0.13, 554.4], [0.26, 659.3], [0.39, 880], [0.39, 554.4], [0.39, 659.3]]; let l = lp(3200); return each(2.0, (t) => l(N.reduce((s, [a, f]) => { const q = t - a; if (q < 0) return s; const w = ((f * q) % 1) * 2 - 1, w2 = ((f * 1.004 * q) % 1) * 2 - 1; return s + (w + w2) * 0.25 * Math.min(1, q / 0.02) * dec(q - (a > 0.3 ? 0.5 : 0.05), a > 0.3 ? 0.4 : 0.12); }, 0))); },
+  lose: () => { let l = lp(900); const N = [[0, 220], [0.32, 207.65], [0.64, 164.8]]; return each(2.2, (t) => l(N.reduce((s, [a, f]) => { const q = t - a; if (q < 0) return s; return s + (((f * q) % 1) * 2 - 1) * 0.4 * Math.min(1, q / 0.04) * dec(q - 0.2, a > 0.6 ? 0.7 : 0.18); }, 0))); },
+  power: () => { let ph = 0, y = 0; return each(1.1, (t) => { const u = t / 1.05; ph += (TAU * (60 + 340 * u * u)) / SR; const k = 1 - Math.exp((-TAU * (200 + 5200 * u * u)) / SR); y += (noise() - y) * k; return (Math.sin(ph) * 0.5 + y * 0.9) * u * u * (t > 1.05 ? 0 : 1); }); },
+};
+const VARY = { jab: 4, heavy: 4, body: 3, block: 3, whoosh: 3, grunt: 4, step: 3, squeak: 2 };
+
+/** Many throats at once: buzzing voices through vowel filters. */
+function* choir({ sec, voices, sr = 22050, pitch, vowels, burst, air = 0.25 }) {
+    const n = Math.floor(sec * sr), a = new Float32Array(n), x = Math.floor(sr * 0.12), tmp = new Float32Array(n + x);
+    for (let v = 0; v < voices; v++) {
+      const f0 = pitch(v), V = vowels[Math.floor(rnd() * vowels.length)], A = bp(V[0] * (0.92 + rnd() * 0.16), 5, sr), B = bp(V[1] * (0.92 + rnd() * 0.16), 6, sr), C = bp(2700, 5, sr), vib = 4 + rnd() * 2, vd = 0.012 + rnd() * 0.014, ph0 = rnd() * 6, E = burst(v);
+      let ph = rnd();
+      for (let i = 0; i < n + x; i++) {
+        const t = i / sr, e = E(t % sec); ph += (f0 * (1 + vd * Math.sin(TAU * vib * t + ph0)) * (E.bend ? E.bend(t % sec) : 1)) / sr;
+        const s = ((ph % 1) * 2 - 1) * 0.8 + noise() * air;
+        tmp[i] = (A(s) * 1.3 + B(s) + C(s) * 0.25) * e;
+        if ((i & 16383) === 16383) yield;
+      }
+      // The tail is blended into the head, so the buffer can loop without a click.
+      for (let i = 0; i < n; i++) a[i] += i < x ? tmp[i] * (i / x) + tmp[n + i] * (1 - i / x) : tmp[i];
+      yield;
+    }
+    return { a, sr };
+}
+const AH = [[750, 1150], [820, 1250], [680, 1080]], OH = [[480, 860], [430, 800]], EH = [[560, 1750], [480, 1900]];
+const CROWD = {
+  murmur: () => choir({ sec: 5, voices: 22, pitch: () => 95 + rnd() * 190, vowels: [...AH, ...OH, ...EH], air: 0.5, burst: () => { const k = 1 + Math.floor(rnd() * 3), p = rnd() * 6; return (t) => (0.35 + 0.65 * Math.max(0, Math.sin((TAU * k * t) / 5 + p))) * (0.6 + 0.4 * Math.sin(TAU * (3 + k) * t / 5 * 5 + p * 3)); } }),
+  roar: () => choir({ sec: 3.2, voices: 26, pitch: () => 150 + rnd() * 260, vowels: [...AH, ...EH], air: 0.9, burst: () => { const a = 0.05 + rnd() * 0.25, d = 0.7 + rnd() * 0.8; const f = (t) => Math.min(1, t / a) * Math.exp(-Math.max(0, t - 0.5 - a) / d) * (t > 3 ? (3.2 - t) / 0.2 : 1); f.bend = (t) => 1 + 0.12 * Math.min(1, t / 0.5) - 0.10 * Math.max(0, t - 1); return f; } }),
+  ooh: () => choir({ sec: 1.8, voices: 20, pitch: () => 130 + rnd() * 170, vowels: OH, air: 0.5, burst: () => { const a = 0.06 + rnd() * 0.12; const f = (t) => Math.min(1, t / a) * Math.exp(-Math.max(0, t - 0.35) / 0.38); f.bend = (t) => 1.12 - 0.22 * Math.min(1, t / 0.8); return f; } }),
+};
+
+// ---- instruments -----------------------------------------------------------------------
+const midi = (m) => 440 * 2 ** ((m - 69) / 12);
+/** Plucked double string (Karplus-Strong), bright like a mandolin. */
+function pluck(f, sec, bright, damp) {
+  return make(sec, (a, n) => {
+    for (const det of [1, 1.0035]) {
+      // Loop length = whole samples + fraction + the half sample added by the averaging filter.
+      const N = SR / (f * det) - 0.5, L = Math.floor(N), fr = N - L, M = L + 1, d = new Float32Array(M), e = lp(bright); let x1 = 0;
+      for (let i = 0; i < M; i++) d[i] = e(noise());
+      const m = d.reduce((s, x) => s + x, 0) / M; for (let i = 0; i < M; i++) d[i] -= m;
+      for (let i = 0, p = 0; i < n; i++) { const q = (p + 1) % M, x = d[q] * (1 - fr) + d[p] * fr; a[i] += x; d[p] = (x + x1) * 0.5 * damp; x1 = x; p = q; }
+    }
+    for (let i = 0; i < n; i++) a[i] *= Math.min(1, (n - i) / (n * 0.35));
+  });
+}
+const INST = {
+  kick: () => { const b = thump(52, 245, 0.020, 0.105), c = bp(2600, 0.7), m = bp(210, 1); return each(0.4, (t) => Math.tanh(1.7 * (b(t) + c(noise()) * dec(t, 0.004) * 2.4 + m(noise()) * dec(t, 0.030) * 1.6))); },
+  snare: () => { const b = thump(170, 290, 0.012, 0.05), c = hp(1300), d = bp(2100, 0.7); return each(0.3, (t) => { const n = noise(); return Math.tanh(1.5 * (b(t) * 0.7 + c(n) * dec(t, 0.055) * 0.6 + d(n) * dec(t, 0.09) * 0.9)); }); },
+  clap: () => { const d = bp(1250, 1.3), h = hp(700); return each(0.35, (t) => { let e = 0; for (const o of [0, 0.011, 0.022, 0.031]) e += t > o ? dec(t - o, o > 0.03 ? 0.075 : 0.006) : 0; return h(d(noise())) * e * 2; }); },
+  hat: () => { const h = hp(7000), c = bp(9800, 1.4); return each(0.07, (t) => { const n = noise(); return (h(n) * 0.6 + c(n)) * dec(t, 0.013); }); },
+  ohat: () => { const h = hp(6500), c = bp(9000, 1.2); return each(0.3, (t) => { const n = noise(); return (h(n) * 0.6 + c(n)) * dec(t, 0.085); }); },
+  tamb: () => { const J = [6100, 7350, 8420, 9870, 11200].map((f) => ({ f, p: rnd() * 6 })), h = hp(5200), b = thump(190, 330, 0.010, 0.03); return each(0.22, (t) => b(t) * 0.25 + (h(noise()) * 0.7 + J.reduce((s, j) => s + Math.sin(TAU * j.f * t + j.p), 0) * 0.13) * (dec(t, 0.030) + 0.45 * dec(t - 0.022, 0.035) * (t > 0.022 ? 1 : 0))); },
+  shake: () => { const h = hp(6200); return each(0.10, (t) => h(noise()) * Math.sin(Math.PI * Math.min(1, t / 0.06)) ** 2 * 0.7); },
+  sub: () => { let ph = 0; return each(1.5, (t) => { ph += (TAU * (55 + 70 * dec(t, 0.014))) / SR; return (Math.tanh(3.0 * Math.sin(ph)) * 0.75 + 0.30 * Math.sin(2 * ph) + 0.10 * Math.sin(4 * ph)) * Math.min(1, t / 0.004) * dec(t - 0.05, 0.45); }); }, // A1, with overtones a phone can play
+  reed: () => { const l = lp(2300), l2 = lp(3600), h = hp(170); return each(1.6, (t) => { const s = (f) => ((f * t) % 1) * 2 - 1, tr = 1 + 0.14 * Math.sin(TAU * 5.6 * t); return h(l2(l(s(220) + s(221.1) + 0.7 * s(440.7) + 0.35 * s(110)))) * 0.35 * tr * Math.min(1, t / 0.035) * (t > 1.45 ? (1.6 - t) / 0.15 : 1); }); }, // A3
+  stab: () => { const l = lp(2600); return each(0.8, (t) => { const s = (f) => ((f * t) % 1) * 2 - 1; return Math.tanh(1.4 * l(s(110) + s(110.7) + s(220.4) + 0.6 * s(329.6) + 0.5 * s(440.9)) * 0.4) * Math.min(1, t / 0.006) * dec(t - 0.05, 0.16); }); }, // A2 + fifth
+  voice: () => { const base = [57, 64, 69, 57.06, 63.95, 69.05, 57, 69]; const c = choir({ sec: 3, voices: 16, pitch: (v) => midi(base[v % 8]) * (1 + (rnd() - 0.5) * 0.008), vowels: AH, air: 0.12, burst: () => { const a = 0.18 + rnd() * 0.15; return (t) => Math.min(1, t / a) * Math.min(1, (3 - t) / 0.5); } }); return c; }, // A3 E4 A4
+};
+
+// ---- songs: 6/8, twelve sixteenths to the bar -------------------------------------------
+// Melody notation: one token per eighth ("." = hold/rest); chords as root and quality.
+const NOTE = { C: 0, 'C#': 1, D: 2, Eb: 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, Bb: 10, B: 11 };
+const num = (s) => { const m = s.match(/^([A-G][#b]?)(\d)$/); return m ? 12 * (+m[2] + 1) + NOTE[m[1]] : null; };
+const line = (s) => s.trim().split(/\s*\|\s*/).map((b) => b.split(/\s+/).map((x) => (x === '.' ? null : num(x))));
+const SONGS = {
+  porto: { dq: 92, chords: ['A m', 'A m', 'F M', 'E M', 'A m', 'D m', 'E M', 'A m'], lead: line('A4 C5 E5 D5 C5 B4 | A4 . A4 G#4 A4 B4 | C5 A4 F4 A4 C5 A4 | B4 G#4 E4 G#4 B4 D5 | C5 C5 C5 D5 C5 B4 | A4 A4 A4 B4 A4 F4 | E4 F4 G#4 B4 D5 B4 | A4 . . E4 . .'), hook: line('E5 . . . F5 E5 | . . . . D5 C5 | . . . . D5 C5 | B4 . . . . . | E5 . . . F5 E5 | . . . . F5 D5 | B4 . . G#4 . . | A4 . . . . .'), hats: 1, clap: 'snare', swing: 0.04 },
+  mercato: { dq: 104, chords: ['D m', 'G m', 'A M', 'D m', 'Bb M', 'G m', 'A M', 'D m'], lead: line('D5 F5 A5 G5 F5 E5 | D5 G5 Bb5 A5 G5 F5 | E5 C#5 E5 G5 F5 E5 | F5 D5 A4 D5 . . | D5 D5 D5 F5 D5 Bb4 | G4 Bb4 D5 G5 F5 E5 | C#5 E5 A5 G5 F5 E5 | D5 . . A4 . .'), hook: line('A4 . . . Bb4 A4 | . G4 . . A4 G4 | . F4 . . G4 E4 | F4 . . D4 . . | A4 . . . Bb4 A4 | . G4 . . A4 Bb4 | A4 . . C#5 . . | D5 . . . . .'), hats: 1.2, clap: 'clap', swing: 0.0 },
+  teatro: { dq: 76, chords: ['G m', 'Eb M', 'C m', 'D M', 'G m', 'Eb M', 'A M', 'D M'], lead: line('G4 Bb4 D5 G5 D5 Bb4 | G4 Bb4 Eb5 G5 Eb5 Bb4 | G4 C5 Eb5 G5 Eb5 C5 | F#4 A4 D5 F#5 D5 A4 | G4 Bb4 D5 G5 D5 Bb4 | G4 Bb4 Eb5 G5 Eb5 Bb4 | A4 C#5 E5 G5 E5 C#5 | F#4 A4 D5 C5 A4 F#4'), hook: line('D5 . . . Eb5 D5 | . . . Bb4 . . | C5 . . . D5 C5 | A4 . . . . . | D5 . . . Eb5 D5 | . . . G5 . . | G5 . . . F5 E5 | F#5 . . . . .'), hats: 0.8, clap: 'snare', voice: 1, swing: 0.0 },
+  palestra: { dq: 84, chords: ['E m', 'C M', 'A m', 'B M'], lead: line('E4 G4 B4 . B4 G4 | E4 G4 C5 . B4 G4 | E4 A4 C5 . B4 A4 | F#4 A4 B4 . A4 F#4'), hook: line('B4 . . . A4 G4 | . . . E4 . . | C5 . . . B4 A4 | B4 . . . . .'), hats: 0.7, clap: 'snare', soft: 1, swing: 0.10 },
+  menu: { dq: 66, chords: ['A m', 'F M', 'D m', 'E M', 'A m', 'F M', 'E M', 'A m'], lead: line('A4 . C5 E5 . C5 | F4 . A4 C5 . A4 | D4 . F4 A4 . F4 | E4 . G#4 B4 . G#4 | A4 . C5 E5 . C5 | F4 . A4 C5 . A4 | E4 . G#4 D5 . B4 | A4 . E4 A4 . .'), hook: line('E5 . . . D5 C5 | . . . A4 . . | D5 . . . C5 B4 | . . . G#4 . . | E5 . . . F5 E5 | C5 . . A4 . . | B4 . . D5 C5 B4 | A4 . . . . .'), hats: 0.4, clap: 'snare', soft: 1, reed: 1, swing: 0.06 },
+};
+
+export class Sound {
+  constructor() { this.vol = { music: 0.7, sfx: 0.9 }; this.buf = {}; this.raw = []; this.ready = false; this.want = null; this.song = null; this.heat = 0.3; this.target = 0.3; this.hype = 0; this.last = {}; this.crowdOn = 0; this.log = null; }
+
+  /** Must be called from a tap the first time. */
+  unlock() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try { this.ctx = new AC({ latencyHint: 'interactive' }); } catch { return; }
+      this.wire(this.ctx, this.ctx.destination);
+      for (const [n, o] of this.raw.splice(0)) this.put(n, o);
+      this.prepare();
+      this.timer = setInterval(() => this.tickSong(), 40);
+    }
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+  }
+  wire(c, out) {
+    const g = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; };
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 8; lim.ratio.value = 8; lim.attack.value = 0.002; lim.release.value = 0.16; lim.connect(out);
+    this.master = g(0.74, lim);
+    this.duck = g(1, this.master);
+    this.tone = c.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.frequency.value = 18000; this.tone.Q.value = 0.4; this.tone.connect(this.duck);
+    this.mus = g(this.vol.music * 0.5, this.tone);
+    this.sfx = g(this.vol.sfx, this.master);
+    this.crowd = g(0, this.sfx);
+    // Room: a second and a half of decaying noise.
+    this.room = c.createConvolver(); this.room.normalize = true;
+    const n = Math.floor(c.sampleRate * 1.5), ir = c.createBuffer(2, n, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch), l = lp(3800, c.sampleRate); for (let i = 0; i < n; i++) d[i] = l(noise()) * Math.exp((-i / c.sampleRate) / 0.34) * (i < 600 ? i / 600 : 1); }
+    this.room.buffer = ir; this.wet = g(0.42, this.sfx); this.room.connect(this.wet); this.send = g(1, this.room);
+    this.musRoom = g(0.10, this.room);
+    this.mus.connect(this.musRoom);
+  }
+  /** Sounds made before the first tap wait here until there is an audio context. */
+  put(name, o) { if (!this.ctx) { this.raw.push([name, o]); return; } const b = this.ctx.createBuffer(1, o.a.length, o.sr); b.getChannelData(0).set(o.a); (this.buf[name] = this.buf[name] || []).push(b); if (name === 'c_murmur') this.murmur(); }
+
+  /** Makes everything in small slices, most urgent first. Needs no audio context. */
+  prepare() {
+    if (this.jobs) return;
+    const jobs = [], add = (name, f, peak = 0.9) => jobs.push({ name, f, peak }), first = ['gong', 'press', 'stamp', 'bell', 'whoosh', 'block', 'ready'];
+    const notes = (list) => new Set(list.flatMap((k) => SONGS[k].lead.flat()).filter(Boolean)), early = notes(['menu', 'palestra']), P = { murmur: 0.5, roar: 0.8, ooh: 0.7 };
+    for (const k of first) add(k, MAKE[k]);
+    for (const k of ['tamb', 'sub', 'reed', 'kick', 'snare', 'clap', 'shake', 'hat', 'ohat', 'stab']) add('i_' + k, INST[k], 0.85);
+    for (const n of early) add('m' + n, () => pluck(midi(n), 0.9, 6000, 0.991), 0.8);
+    for (const k in MAKE) for (let i = first.includes(k) ? 1 : 0; i < (VARY[k] || 1); i++) add(k, MAKE[k]);
+    for (const n of notes(Object.keys(SONGS))) if (!early.has(n)) add('m' + n, () => pluck(midi(n), 0.9, 6000, 0.991), 0.8);
+    for (const k in CROWD) add('c_' + k, CROWD[k], P[k]);
+    add('i_voice', INST.voice, 0.7);
+    this.jobs = jobs.length; this.done = 0;
+    let end = 0;
+    const run = () => {
+      const t = performance.now(), budget = Math.min(40, Math.max(7, (t - end) * 0.5)); // slow frames: do more each time, or it would never finish
+      while (jobs.length && performance.now() - t < budget) {
+        const j = jobs[0]; if (!j.it) { const r = j.f(); j.it = typeof r.next === 'function' ? r : { next: () => ({ done: true, value: r }) }; }
+        const q = j.it.next(); if (!q.done) continue;
+        jobs.shift(); this.put(j.name, level(q.value, j.peak)); this.done++;
+      }
+      end = performance.now();
+      if (jobs.length) setTimeout(run, 4); else { this.ready = true; if (this.onready) this.onready(); }
+    };
+    run();
+  }
+  murmur() { const s = this.ctx.createBufferSource(); s.buffer = this.buf.c_murmur[0]; s.loop = true; s.connect(this.crowd); s.start(); this.bed = s; const s2 = this.ctx.createBufferSource(); s2.buffer = this.buf.c_murmur[0]; s2.loop = true; s2.playbackRate.value = 0.83; s2.connect(this.crowd); s2.start(0, 2.1); }
+
+  setVolume(k, v) { this.vol[k] = v; if (!this.ctx) return; const t = this.ctx.currentTime; if (k === 'music') this.mus.gain.setTargetAtTime(v * 0.5, t, 0.05); else this.sfx.gain.setTargetAtTime(v, t, 0.05); }
+
+  /** o: v volume, r rate, pan, at (delay), room (reverb send) */
+  play(name, o = {}) {
+    if (this.log) this.log.push(name);
+    const c = this.ctx, B = this.buf[name];
+    if (!c || !B || c.state !== 'running') return null;
+    let i = Math.floor(Math.random() * B.length); if (B.length > 1 && i === this.last[name]) i = (i + 1) % B.length; this.last[name] = i;
+    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + (o.at || 0);
+    s.buffer = B[i]; s.playbackRate.value = (o.r || 1) * (o.exact ? 1 : 0.96 + Math.random() * 0.08); g.gain.value = o.v ?? 1;
+    s.connect(g); let tail = g;
+    if (o.pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = o.pan; g.connect(p); tail = p; }
+    tail.connect(o.bus || this.sfx); if (o.room) { const w = c.createGain(); w.gain.value = o.room; tail.connect(w); w.connect(this.send); }
+    s.start(t);
+    return s;
+  }
+
+  // ---- crowd ------------------------------------------------------------------------------
+  audience(on) { this.crowdOn = on; }
+  cheer(k) { if (k > 0.75) this.play('c_roar', { v: 0.55 * k, room: 0.3, pan: Math.random() * 0.6 - 0.3 }); else if (k > 0.3) this.play('c_ooh', { v: 0.45 + k * 0.3, room: 0.3, pan: Math.random() * 0.8 - 0.4 }); }
+  update(dt, hype = 0) {
+    this.heat += (this.target - this.heat) * (1 - Math.exp(-dt * 1.2));
+    if (!this.ctx) return;
+    this.crowd.gain.setTargetAtTime(this.crowdOn * (0.10 + hype * 0.55), this.ctx.currentTime, 0.12);
+  }
+  /** Music under water: knockdowns, last breath. */
+  muffle(on, soft) { if (!this.ctx) return; this.tone.frequency.setTargetAtTime(on ? (soft ? 1400 : 420) : 18000, this.ctx.currentTime, on ? 0.12 : 0.35); this.duck.gain.setTargetAtTime(on ? 0.75 : 1, this.ctx.currentTime, 0.2); }
+
+  // ---- music ---------------------------------------------------------------------------------
+  music(name, heat, dq) { if (heat !== undefined) this.target = heat; if (this.want === name && !dq) return; this.want = name; this.tempo = dq || 0; }
+  tickSong() {
+    const c = this.ctx; if (!c || c.state !== 'running') return;
+    if (this.want !== this.song) { // change at the next bar, or right away from silence
+      if (!this.song || this.step % 12 === 0 || !this.want) { this.song = this.want; this.step = 0; this.next = c.currentTime + 0.08; }
+    }
+    const S = SONGS[this.song]; if (!S || !this.buf.i_tamb) return;
+    const st = 60 / (this.tempo || S.dq) / 6;
+    if (this.next < c.currentTime - 0.3) this.next = c.currentTime + 0.05; // the page was asleep
+    while (this.next < c.currentTime + 0.16) { this.note(S, this.step, this.next, st); this.step++; this.next += st; if (this.want !== this.song && this.step % 12 === 0) break; }
+  }
+  hit(name, t, v, r = 1, pan = 0, len = 0) {
+    const B = this.buf[name]; if (!B || v <= 0.001) return;
+    const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = B[0]; s.playbackRate.value = r; g.gain.setValueAtTime(v, t);
+    s.connect(g); if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(this.mus); } else g.connect(this.mus);
+    s.start(t);
+    if (len) { g.gain.setValueAtTime(v, t + len); g.gain.linearRampToValueAtTime(0, t + len + 0.05); s.stop(t + len + 0.08); }
+  }
+  note(S, step, t0, st) {
+    const k = step % 12, bar = Math.floor(step / 12), n = S.chords.length, B = bar % n, H = this.heat, soft = S.soft ? 0.72 : 1, e = k >> 1;
+    const t = t0 + (k % 2 ? st * S.swing * 2 : 0) + (Math.random() - 0.5) * 0.003, [root, q] = S.chords[B].split(' '), r = NOTE[root], third = q === 'm' ? 3 : 4, fill = B === n - 1;
+    const up = (m) => 2 ** (m / 12), rel = ((r - 9 + 18) % 12) - 6; // semitones from A, -6..5
+    // tambourine: the engine of a tarantella
+    if (k % 2 === 0) this.hit('i_tamb', t, (e % 3 === 0 ? 0.62 : 0.34) * soft, 1, 0.28); else if (H > 0.5) this.hit('i_shake', t, 0.26, 1, 0.28);
+    // low end
+    const kick = [0, 5, 9]; if (H > 0.12 && (kick.includes(k) && !(k === 9 && bar % 2 === 0) || (H > 0.7 && k === 11))) this.hit('i_kick', t, 0.52 * soft);
+    if (k === 0 || (k === 5 && bar % 2) || (k === 9 && H > 0.35) || (fill && k === 10 && H > 0.6)) this.hit('i_sub', t, (k === 0 ? 0.36 : 0.26) * soft, up(rel + (k === 10 ? 12 : 0)), 0, k === 0 ? st * 4.6 : st * 2.6);
+    if (k === 6 && H > 0.22) { this.hit('i_' + S.clap, t, 0.62 * soft); if (H > 0.6) this.hit('i_clap', t, 0.42, 1, -0.1); }
+    if (fill && H > 0.45 && k >= 8) this.hit('i_snare', t, 0.22 + (k - 8) * 0.08);
+    if (H > 0.4 && S.hats) { if (k % 2 === 0) this.hit('i_hat', t, 0.30 * S.hats, 1, -0.25); else if (H > 0.62) this.hit('i_hat', t, 0.17 * S.hats, 1.04, -0.25); if (H > 0.62 && k === 10 && bar % 2) { this.hit('i_hat', t + st / 2, 0.20, 1.1, -0.25); this.hit('i_hat', t + st * 1.5, 0.20, 1.15, -0.25); } if (k === 4 && H > 0.5) this.hit('i_ohat', t, 0.18, 1, -0.2); }
+    // mandolin
+    const m = k % 2 === 0 ? S.lead[B % S.lead.length][e] : null;
+    if (m && (H > 0.28 || S.soft)) { const v = (e % 3 === 0 ? 1.25 : 0.95) * (S.soft ? 0.85 : 1) * (H > 0.28 ? 1 : 0.7); this.hit('m' + m, t, v, 1, -0.18); if (H > 0.8) this.hit('m' + m, t + st, v * 0.55, 1, 0.22); }
+    // accordion: off-beat chords, or the tune itself on the menu
+    if (k % 6 === 2 || k % 6 === 4) { if (H > 0.33) for (const i of [0, third, 7]) this.hit('i_reed', t, 0.19 * soft, up(rel + i), 0.12, st * 1.3); }
+    const hk = k % 2 === 0 ? S.hook[B % S.hook.length][e] : null;
+    if (hk && (S.reed || (H > 0.66 && Math.floor(bar / n) % 2 === 1))) { let L = 1; for (let j = e + 1; j < 6 && S.hook[B % S.hook.length][j] === null; j++) L++; this.hit('i_reed', t, S.reed ? 0.40 : 0.42, up(hk - 57), 0.05, L * st * 2 - 0.03); }
+    if (H > 0.55 && k === 0 && (bar % 4 === 0 || S.voice)) this.hit('i_stab', t, 0.42, up(rel), 0);
+    if (S.voice && k === 0) this.hit('i_voice', t, 0.34 + H * 0.24, up(rel), 0, st * 11.4);
+  }
+}

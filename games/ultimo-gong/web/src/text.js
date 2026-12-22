@@ -1,0 +1,71 @@
+// Every word the interface says, in one place. Opponent texts live in roster.js.
+export const T = {
+  title: 'Ultimo Gong',
+  tapStart: 'Tocca il gong',
+  loading: ['Fasciamo le mani…', 'Accendiamo le luci…', 'Il pubblico prende posto…', 'Ada cerca gli occhiali…'],
+  noGl: 'Questo dispositivo non riesce a mostrare la grafica 3D (serve WebGL 2). Prova con un browser aggiornato.',
+  crash: 'Qualcosa è andato storto. Ricarica la pagina: i progressi sono salvati.',
+  euro: (n) => '€ ' + n.toLocaleString('it-IT'),
+
+  create: { title: 'Chi sale sul ring?', name: 'Nome', namePh: 'Il tuo nome', nick: 'Come ti chiama il pubblico', guard: 'Guardia', right: 'Destro', left: 'Mancino', rightHint: 'Diretto forte con la destra', leftHint: 'Diretto forte con la sinistra', go: 'Entra in palestra', random: 'Dado' },
+  looks: { p_nino: 'Nino', p_malik: 'Malik', p_kenji: 'Kenji', p_rocco: 'Rocco' },
+  names: { p_nino: 'Nino Ferraro', p_malik: 'Malik Diallo', p_kenji: 'Kenji Mori', p_rocco: 'Rocco Greco' },
+
+  hub: { next: 'Prossimo incontro', rematch: 'Rivincita', train: 'Allenamento', locker: 'Spogliatoio', board: 'Tabellone', combos: 'Combinazioni', options: 'Opzioni', champion: 'Campione in carica', sessions: (n) => (n === 1 ? '1 seduta' : `${n} sedute`), none: 'Nessuna seduta', purse: 'Borsa' },
+  adaHub: [
+    'I tuoi pollici sono i tuoi pugni. Il resto è pazienza.',
+    'Chi colpisce per primo fa rumore. Chi colpisce per ultimo torna a casa.',
+    'Al corpo, ragazzo. La testa si muove, le costole no.',
+    'Una schivata all’ultimo istante vale tre pugni.',
+    'Se resti senza fiato, resti senza braccia.',
+    'Quel gong l’ho visto suonare per tutti. Fallo suonare per te.',
+  ],
+  adaBefore: 'Prima ti alleni, poi sali. Hai ancora sedute da spendere.',
+
+  stats: { power: 'Potenza', speed: 'Velocità', wind: 'Fiato', chin: 'Mascella' },
+  statHint: { power: 'Pugni più pesanti', speed: 'Colpi e schivate più rapidi', wind: 'Più energia, recupero più veloce', chin: 'Più vita e guardia più solida' },
+  drills: {
+    bag: { name: 'Sacco', stat: 'power', how: 'Colpisci quando il sacco torna verso di te. Alterna le mani.' },
+    mitts: { name: 'Colpitori', stat: 'speed', how: 'Ada chiama il pugno: fai il gesto quando il cerchio si chiude.' },
+    rope: { name: 'Corda', stat: 'wind', how: 'Tocca a sinistra e a destra, a ogni giro di corda.' },
+    dodge: { name: 'Schivate', stat: 'chin', how: 'Ada tira piano. Schiva dal lato opposto al guantone acceso, o para.' },
+  },
+  trainTitle: 'Scegli l’esercizio', trainNone: 'Per oggi basta. Le sedute tornano dopo ogni incontro.', trainFree: 'Prova libera', trainFreeHint: 'Senza sedute ti alleni per il gusto di farlo: le qualità non salgono.',
+  drillEnd: ['Ci sei quasi.', 'Discreto.', 'Bene così!', 'Magnifico!'], drillGain: (s, n) => `${s} +${n.toFixed(1).replace('.', ',')}`, again: 'Ancora', back: 'Indietro', next: 'Avanti', quit: 'Esci', close: 'Chiudi',
+  perfect: 'Perfetto', good: 'Bene', late: 'Tardi', early: 'Presto', wrong: 'Altro colpo', miss: 'Perso', trip: 'Inciampato',
+
+  locker: { gloves: 'Guantoni', shorts: 'Calzoncini', boots: 'Stivaletti', buy: 'Compra', wear: 'Indossa', worn: 'Addosso', owned: 'Tuo', guard: 'Guardia', poor: 'La borsa non basta', noPerk: 'Nessun effetto' },
+  perks: { power: 'Potenza', speed: 'Velocità', grit: 'Grinta', guard: 'Guardia', hp: 'Vita', stamina: 'Fiato', chin: 'Mascella' },
+
+  board: { title: 'Tabellone', locked: 'Prima batti gli altri', beaten: 'Battuto', now: 'Tocca a te', record: 'Record', from: 'Da', purse: 'Borsa', rounds: (n) => `${n} riprese`, boss: 'Titolo di circuito', final: 'Titolo assoluto', south: 'Mancino', sig: 'Colpo firma', ada: 'Il consiglio di Ada', up: 'Sali sul ring', free: 'Incontro amichevole: borsa ridotta.' },
+  vs: 'contro', presents: 'La palestra popolare Ultimo Gong presenta', round: (n) => `Ripresa ${n}`, last: 'Ultima ripresa', fight: 'Combatti!', skip: 'Tocca per saltare',
+
+  hud: { grit: 'Grinta', ready: 'Tocca!', pause: 'Pausa', tapNow: 'Ora!' },
+  special: 'Dodicesimo Rintocco', specialQ: ['Di striscio', 'Pieno', 'Perfetto!'],
+  call: { counter: 'D’incontro!', caught: 'Preso d’incontro', parry: 'Parata!', perfect: 'Schivata perfetta', guardP: 'Guardia rotta', guardF: 'Guardia sfondata!', stunF: 'Barcolla! Finiscilo', stunP: 'Tieni duro!', gasp: 'Senza fiato', wall: 'Si chiude. Fermati!', wallbreak: 'Ti travolge!', shove: 'Si scrolla di dosso', grit: 'Grinta al massimo', down: 'Al tappeto!', up: 'Si rialza', streak: (n) => `${n} di fila` },
+  count: { you: 'Rialzati!', how: 'Alterna i pollici: sinistra, destra', numbers: ['', 'Uno', 'Due', 'Tre', 'Quattro', 'Cinque', 'Sei', 'Sette', 'Otto', 'Nove', 'Dieci'] },
+
+  corner: { title: (n) => `Angolo · ripresa ${n} tra poco`, pick: 'Cosa ti serve?', ice: 'Ghiaccio', iceHint: 'Recuperi vita', water: 'Acqua', waterHint: 'Fiato pieno e recupero rapido', grit: 'Carica', gritHint: 'Quasi mezza Grinta',
+    good: ['Bene. Continua così e non farti prendere la mano.', 'Lo senti? Il pubblico è dalla tua.', 'Sta respirando con la bocca. È stanco.'],
+    even: ['È in equilibrio. Vince chi sbaglia di meno.', 'Meno pugni, più mira.', 'Aspetta la luce sul guantone, poi muoviti.'],
+    bad: ['Respira. Guardami. Ora ricominciamo da capo.', 'Stai picchiando contro la guardia. Lavora al corpo.', 'Schiva una volta, una sola, e poi entra.'] },
+  cards: 'Cartellini',
+
+  result: { win: 'Vittoria', lose: 'Sconfitta', draw: 'Pari', KO: 'per KO', TKO: 'per KO tecnico', PUNTI: 'ai punti', at: (r, t) => `Ripresa ${r} · ${t}`, landed: 'Colpi a segno', dodged: 'Schivate', best: 'Serie più lunga', downs: 'Atterramenti', purse: 'Borsa', sessions: '2 sedute di allenamento', again: 'Rivincita', gym: 'In palestra', next: 'Continua', newCircuit: 'Si apre un nuovo circuito' },
+  adaLose: ['Hai perso un incontro, non le gambe. Alleniamoci.', 'Adesso sai cosa tira. È già qualcosa.', 'Capita. A me è capitato tre volte, e sono qui.'],
+  end: { title: 'Campione', text: ['Il gong suona dodici volte sopra Porto Cenere.', 'Ada non dice niente. Stacca la vecchia foto dal muro e ci appende la tua.', 'Domattina alle sette, in palestra. Si ricomincia dal jab.'], cont: 'Torna in palestra' },
+
+  combos: { title: 'Combinazioni', hint: 'L’ultimo colpo della serie fa molto più male.', done: 'Riuscita', todo: 'Da provare' },
+  punch: { straight: 'Diretto', hook: 'Gancio', upper: 'Montante', body: 'Al corpo' }, side: { L: 'sinistro', R: 'destro' },
+
+  options: { title: 'Opzioni', music: 'Musica', sfx: 'Effetti', level: 'Difficoltà', levels: ['Dura', 'Giusta', 'Morbida'], aid: 'Aiuti visivi', aids: ['Spenti', 'Lievi', 'Pieni'], shake: 'Scossoni', shakes: ['No', 'Lievi', 'Pieni'], flash: 'Lampi ridotti', calm: 'Movimento ridotto', blood: 'Sangue', haptics: 'Vibrazione', on: 'Sì', off: 'No', how: 'Come si gioca', credits: 'Crediti', reset: 'Ricomincia da zero', resetAsk: 'Cancello carriera, borsa e allenamenti?', resetYes: 'Cancella tutto', resetNo: 'Tieni la carriera', quality: 'Grafica', qualities: ['Auto', 'Leggera', 'Alta'] },
+  pause: { title: 'Pausa', resume: 'Riprendi', leave: 'Getta la spugna', leaveHint: 'Conta come sconfitta' },
+  how: { title: 'Come si gioca', intro: 'Metà sinistra dello schermo: guantone sinistro. Metà destra: guantone destro.', rows: [['tap', 'Tocca', 'Diretto'], ['up', 'Scorri in su', 'Montante'], ['in', 'Scorri verso il centro', 'Gancio'], ['down', 'Scorri in giù', 'Al corpo'], ['out', 'Scorri verso il bordo', 'Schivata'], ['hold', 'Tieni premuto', 'Guardia']], more: ['Guantone arancio: schiva dal lato opposto, o para.', 'Guantone blu: colpo al corpo. Alza la guardia.', 'Guantone rosso: sfonda la guardia. Schiva e basta.', 'Le finte non si accendono.', 'Guardia alzata all’ultimo istante: parata, e contrattacco più forte.', 'Medaglione pieno: toccalo, poi tocca di nuovo quando il cerchio si chiude.'], keys: 'Tastiera: WASD guantone sinistro, frecce guantone destro, F e J diretti, Spazio guardia, Invio colpo firma.' },
+  credits: ['Ideazione, codice, animazioni, musica e suoni: originali di questo gioco.', 'Corpi e volti ricavati dal modello base di MakeHuman (CC0).', 'Grafica 3D: three.js (licenza MIT).', 'Caratteri: Anton, Bowlby One, Barlow Condensed (OFL), Ultra (Apache 2.0).', 'Personaggi, luoghi e fatti sono inventati.'],
+
+  lesson: { title: 'Prima lezione', skip: 'Salta la lezione', steps: {
+    hello: 'Io sono Ada. Qui dentro si comincia dalle mani: i tuoi pollici sono i tuoi pugni.',
+    jab: 'Tocca a sinistra. È il diretto sinistro.', cross: 'Adesso a destra.', upper: 'Scorri il pollice destro in su: montante.', hook: 'Pollice sinistro verso il centro: gancio.', body: 'Pollice destro in giù: al corpo.',
+    guard: 'Ora tiro io. Tieni premuto: guardia.', slip: 'Il guantone si accende a sinistra? Scorri il pollice destro verso il bordo.', slipB: 'Dall’altra parte. Pollice sinistro verso il bordo.', bye: 'Hai capito tutto. Il resto te lo insegna il ring.' } },
+  tips: { slip: 'Schiva dal lato opposto al guantone acceso', guard: 'Colpo al corpo: tieni premuto per la guardia', pierce: 'Rosso: la guardia non basta, schiva', tired: 'Sei stanco: fermati un attimo', covered: 'Guardia alta? Colpisci al corpo', low: 'Guardia bassa? Colpisci alla testa', grit: 'Tocca il medaglione' },
+};

@@ -1,0 +1,194 @@
+// The audience: eight people in eight poses, rendered once from the game's own models into
+// an atlas, then drawn as one batch of cards that clap, jump and take pictures.
+import * as THREE from 'three';
+import { boxerGeometry } from './mesh.js';
+import { Rig, newPose } from './rig.js';
+import { make, POSE } from './poses.js';
+import { mulberry, shortsGeometry } from './gear.js';
+
+const COLS = 8, ROWS = 8, CW = 128, CH_ = 256, W = 1.35, H = 2.7; // metres covered by a cell
+const PEOPLE = ['p_nino', 'tifosa', 'bullone', 'p_malik', 'ada', 'metronomo', 'tifosa', 'p_kenji'];
+const HAIR = [0, 2, 1, 0, 1, 3, 4, 0]; // 0 short, 1 none/very short, 2 long, 3 cap, 4 bun
+
+const base = make(null, {
+  pel: [0, -0.01, 0], pelR: [0, 0, 0], spn: [0.04, 0, 0], hed: [0.02, 0, 0],
+  claL: [0, 0], claR: [0, 0], hanL: [0.30, -0.62, 0.10], dirL: [0, -1, 0.15], dorL: [1, 0, 0], polL: [0.5, 0, -1],
+  hanR: [-0.30, -0.62, 0.10], dirR: [0, -1, 0.15], dorR: [-1, 0, 0], polR: [-0.5, 0, -1],
+});
+const up = { dirL: [-0.15, 1, 0.3], dirR: [0.15, 1, 0.3], polL: [0.35, -1, -0.15], polR: [-0.35, -1, -0.15] };
+const high = { polL: [1, 0.1, 0.1], polR: [-1, 0.1, 0.1], dirL: [0, 1, 0.1], dirR: [0, 1, 0.1] };
+const POSES = [
+  base,
+  make(base, { ...up, hanL: [0.03, -0.06, 0.36], hanR: [-0.03, -0.06, 0.36] }),
+  make(base, { ...up, hanL: [0.17, -0.03, 0.33], hanR: [-0.17, -0.03, 0.33] }),
+  make(base, { ...up, ...high, claL: [0.8, 0], claR: [0.8, 0], hanL: [0.24, 0.66, 0.06], hanR: [-0.24, 0.66, 0.06], spn: [-0.08, 0, 0], hed: [-0.12, 0, 0] }),
+  make(base, { ...up, claR: [0.8, 0], hanR: [-0.12, 0.70, 0.10], dirR: [0, 1, 0.1], polR: [-1, 0.2, 0.2], hanL: [0.16, -0.10, 0.26], spn: [0, 0.1, 0.08] }),
+  make(base, { ...up, claR: [0.4, 0], hanR: [-0.22, 0.34, 0.22], polR: [-1, -0.4, 0], hanL: [0.16, -0.12, 0.26], spn: [0.05, -0.05, -0.04] }),
+  make(base, { ...up, hanL: [0.08, 0.17, 0.22], hanR: [-0.08, 0.17, 0.22], polL: [0.7, -1, 0], polR: [-0.7, -1, 0], spn: [0.12, 0, 0] }),
+  make(base, { ...up, hanL: [0.06, 0.20, 0.36], hanR: [-0.06, 0.20, 0.36], polL: [0.35, -1, 0], polR: [-0.35, -1, 0] }),
+];
+
+let atlas = null;
+export function crowdAtlas(renderer) {
+  if (atlas) return atlas;
+  const rt = new THREE.WebGLRenderTarget(COLS * CW, ROWS * CH_, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 2 });
+  const mat = (zone, fixed) => new THREE.ShaderMaterial({
+    uniforms: { uZone: { value: zone }, uFix: { value: fixed ? 1 : 0 }, uWrist: { value: 0 }, uTop: { value: 0 } }, side: THREE.DoubleSide, toneMapped: false,
+    vertexShader: `#include <common>
+      #include <skinning_pars_vertex>
+      ${fixed ? '' : 'attribute float part;'} varying vec3 vN; varying float vP; uniform float uWrist, uTop;
+      void main(){
+        #include <skinbase_vertex>
+        #include <begin_vertex>
+        #include <beginnormal_vertex>
+        ${fixed ? 'vP = 0.0;' : 'vP = part > 0.5 || position.y > uTop ? 1.0 : position.y < uWrist ? 0.0 : 0.5; if (vP < 0.6) transformed += normal * 0.022 * (1.0 + 0.5 * sin(position.y * 60.0 + position.x * 31.0));'}
+        #include <skinnormal_vertex>
+        #include <skinning_vertex>
+        vN = normalize(mat3(modelMatrix) * objectNormal); gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0); }`,
+    fragmentShader: `varying vec3 vN; varying float vP; uniform float uZone, uFix;
+      void main(){ vec3 n = normalize(gl_FrontFacing ? vN : -vN);
+        float k = 0.18 + 0.62 * max(0.0, dot(n, normalize(vec3(0.35, 0.75, 0.6)))) + 0.2 * max(0.0, n.z);
+        float rim = pow(1.0 - max(0.0, n.z), 2.2) * (0.35 + 0.65 * max(0.0, n.y * 0.7 + 0.3));
+        gl_FragColor = vec4(k, rim, uFix > 0.5 ? uZone : vP, 1.0); }`,
+  });
+  const cam = new THREE.OrthographicCamera(-W / 2 / 0.86, W / 2 / 0.86, H - 0.12, -0.12, 0.1, 20); // 0.86: civilians are slimmer than boxers
+  cam.position.set(0, 0, 8);
+  const old = { t: renderer.getRenderTarget(), c: renderer.getClearColor(new THREE.Color()), a: renderer.getClearAlpha(), s: renderer.autoClear };
+  renderer.setRenderTarget(rt);
+  renderer.setClearColor(0, 0);
+  renderer.clear();
+  renderer.autoClear = false;
+  const junk = [], ball = new THREE.SphereGeometry(1, 12, 10);
+  PEOPLE.forEach((id, c) => {
+    const { geometry, J } = boxerGeometry(id, 0), rig = new Rig(J), scene = new THREE.Scene(), body = mat(0), cloth = mat(0, true), dark = mat(0.02, true), skin = mat(1, true);
+    body.uniforms.uTop.value = J.neck.y + 0.015; body.uniforms.uWrist.value = J.pelvis.y + 0.02;
+    const add = (g, m) => { const s = new THREE.SkinnedMesh(g, m); s.bindMode = THREE.DetachedBindMode; s.bind(rig.skeleton, new THREE.Matrix4()); s.frustumCulled = false; scene.add(s); return s; };
+    add(geometry, body);
+    const sh = shortsGeometry(id); add(sh, cloth);
+    const prop = (m) => { const o = new THREE.Mesh(ball, m); o.matrixAutoUpdate = false; scene.add(o); return o; };
+    const hands = { L: prop(skin), R: prop(skin) }, hair = prop(HAIR[c] === 3 ? cloth : dark), tail = HAIR[c] === 2 || HAIR[c] === 4 || HAIR[c] === 3 ? prop(HAIR[c] === 3 ? cloth : dark) : null, phone = prop(dark);
+    const place = (o, bone, x, y, z, a, b, d) => { o.matrix.compose(new THREE.Vector3(x, y, z).applyQuaternion(rig.q[bone]).add(rig.p[bone]), rig.q[bone], new THREE.Vector3(a, b, d)); o.matrixWorld.copy(o.matrix); };
+    POSES.forEach((P, r) => {
+      const Q = P.slice();
+      for (const s of 'LR') { rig.plant[s].x = s === 'L' ? 0.12 : -0.12; rig.plant[s].z = 0; rig.plant[s].yaw = s === 'L' ? 0.25 : -0.25; }
+      rig.solve(Q).commit();
+      const k = rig.scale;
+      for (const s of 'LR') place(hands[s], 'hand' + s, rig['kn' + s].x * 0.6, rig['kn' + s].y * 0.6, rig['kn' + s].z * 0.6, 0.045 * k, 0.05 * k, 0.045 * k);
+      const hy = J.headTop.y - J.head.y;
+      if (HAIR[c] === 1) place(hair, 'head', 0, -5, 0, 0.001, 0.001, 0.001);
+      else place(hair, 'head', 0, hy * 0.62, HAIR[c] === 3 ? 0.012 : -0.012, 0.086 * k, hy * 0.46, 0.108 * k);
+      if (HAIR[c] === 2) place(tail, 'head', 0, 0.0, -0.05, 0.098 * k, 0.17 * k, 0.06 * k);
+      if (HAIR[c] === 4) place(tail, 'head', 0, hy * 1.08, -0.05, 0.045, 0.045, 0.045);
+      if (HAIR[c] === 3) place(tail, 'head', 0, hy * 0.55, 0.12, 0.07, 0.008, 0.075);
+      if (r === 7) { phone.matrix.compose(rig.anchor.fistL.clone().add(rig.anchor.fistR).multiplyScalar(0.5).add(new THREE.Vector3(0, 0.02, 0.05)), new THREE.Quaternion(), new THREE.Vector3(0.075, 0.042, 0.01)); phone.matrixWorld.copy(phone.matrix); phone.visible = true; } else phone.visible = false;
+      rt.viewport.set(c * CW, r * CH_, CW, CH_);
+      rt.scissor.set(c * CW, r * CH_, CW, CH_);
+      rt.scissorTest = true;
+      renderer.setRenderTarget(rt);
+      renderer.clearDepth();
+      renderer.render(scene, cam);
+    });
+    junk.push(geometry, body, cloth, dark, skin, sh);
+    rig.skeleton.dispose();
+  });
+  rt.viewport.set(0, 0, rt.width, rt.height); rt.scissorTest = false;
+  renderer.setRenderTarget(null);
+  renderer.setClearColor(old.c, old.a);
+  renderer.autoClear = old.s;
+  renderer.setRenderTarget(old.t);
+  junk.forEach((o) => o.dispose());
+  ball.dispose();
+  // Mipmaps are generated when the target is unbound after a render; force one more pass.
+  atlas = rt;
+  return atlas;
+}
+
+const SHIRTS = ['#7a2f2a', '#2f4f6b', '#2b2e36', '#38523c', '#6c7480', '#4b3a63', '#8f4a20', '#1c1e24', '#9aa3ad', '#6d1f33', '#1f5a5c', '#33415c', '#2a2320', '#7d6a22'];
+const SKINS = ['#d2a184', '#8a5a40', '#c48d6b', '#5e3d2b', '#e0b498', '#a87150'];
+
+export class Crowd {
+  constructor(renderer, look = {}) {
+    this.at = [];
+    this.r = mulberry(look.seed || 9);
+    this.look = look;
+    this.renderer = renderer;
+    this.hype = 0.12; this.level = 0.12; this.t = 0;
+  }
+  person(x, y, z, k = 1) { this.at.push([x, y, z, k * (0.93 + this.r() * 0.13)]); }
+  /** Rows of people on an arc around the ring. */
+  arc(r0, r1, step, y, rise, from = 0, to = Math.PI * 2, gap = 0.62) {
+    let row = 0;
+    for (let r = r0; r <= r1 + 1e-6; r += step, row++) for (let a = from + this.r() * 0.05; a < to; a += gap / r) {
+      if (this.r() < (this.look.empty ?? 0.06)) continue;
+      const q = r + (this.r() - 0.5) * step * 0.5, b = a + (this.r() - 0.5) * 0.12 / r;
+      // Rounded square, so nobody stands on the apron.
+      const c = Math.cos(b), s = Math.sin(b), sq = this.look.round ?? 1.10, m = 1 + (sq - 1) * Math.abs(Math.sin(2 * b));
+      this.person(c * q * m, y + row * rise, s * q * m);
+    }
+  }
+  /** A straight line of people. */
+  row(x0, z0, x1, z1, y, gap = 0.6) { const L = Math.hypot(x1 - x0, z1 - z0); for (let d = this.r() * gap; d < L; d += gap * (0.85 + this.r() * 0.4)) { if (this.r() < 0.08) continue; const k = d / L; this.person(x0 + (x1 - x0) * k + (this.r() - 0.5) * 0.1, y, z0 + (z1 - z0) * k + (this.r() - 0.5) * 0.1); } }
+
+  build() {
+    const n = this.at.length, g = new THREE.InstancedBufferGeometry(), r = this.r, L = this.look;
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    const P = new Float32Array(n * 4), S = new Float32Array(n * 4), A = new Float32Array(n * 3), B = new Float32Array(n * 3), c = new THREE.Color(), shirts = L.shirts || SHIRTS;
+    // Far to near, so blended edges sit on what is behind them.
+    this.at.sort((a, b) => Math.hypot(b[0], b[2]) - Math.hypot(a[0], a[2]));
+    this.at.forEach((a, i) => {
+      P.set(a, i * 4); S.set([Math.floor(r() * COLS), r(), r(), r()], i * 4);
+      c.set(shirts[Math.floor(r() * shirts.length)]); A.set([c.r, c.g, c.b], i * 3);
+      c.set(SKINS[Math.floor(r() * SKINS.length)]); B.set([c.r, c.g, c.b], i * 3);
+    });
+    g.setAttribute('iPos', new THREE.InstancedBufferAttribute(P, 4)); g.setAttribute('iSeed', new THREE.InstancedBufferAttribute(S, 4));
+    g.setAttribute('iShirt', new THREE.InstancedBufferAttribute(A, 3)); g.setAttribute('iSkin', new THREE.InstancedBufferAttribute(B, 3));
+    g.instanceCount = n;
+    this.u = {
+      tMap: { value: crowdAtlas(this.renderer).texture }, uT: { value: 0 }, uHype: { value: 0 }, uFlash: { value: L.flash ?? 1 }, uDim: { value: 1 },
+      uKey: { value: new THREE.Color(L.key || '#ffb469').multiplyScalar(L.keyK ?? 0.55) }, uAmb: { value: new THREE.Color(L.amb || '#1b2a3a') }, uRim: { value: new THREE.Color(L.rim || '#ff9a4a').multiplyScalar(L.rimK ?? 0.9) },
+      uFog: { value: new THREE.Color(L.fog || '#000') }, uFade: { value: new THREE.Vector2(...(L.fade || [6, 18])) },
+    };
+    const m = new THREE.ShaderMaterial({
+      uniforms: this.u, alphaToCoverage: true, toneMapped: false,
+      vertexShader: `attribute vec4 iPos, iSeed; attribute vec3 iShirt, iSkin; uniform float uT, uHype, uFlash; varying vec2 vUv, vLoc; varying vec3 vShirt, vSkin; varying float vD, vF, vK;
+        float h1(float n){ return fract(sin(n * 91.3458) * 47453.5453); }
+        void main(){
+          float e = step(iSeed.y, uHype), t = uT + iSeed.z * 20.0, rate = 3.2 + iSeed.w * 1.6;
+          float calm = iSeed.w < 0.30 ? 0.0 : iSeed.w < 0.62 ? 1.0 + step(0.5, fract(t * rate * 0.5)) : iSeed.w < 0.84 ? 7.0 : 6.0;
+          float wild = iSeed.z < 0.36 ? 3.0 : iSeed.z < 0.72 ? 4.0 + step(0.5, fract(t * rate * 0.55)) : 1.0 + step(0.5, fract(t * rate));
+          float row = mix(calm, wild, e);
+          float jump = abs(sin(t * rate * 1.55)) * 0.16 * e * smoothstep(0.35, 0.95, uHype) + sin(t * 1.7) * 0.012;
+          vec2 q = position.xy; q.x *= iSeed.z > 0.5 ? 1.0 : -1.0;
+          vec3 to = cameraPosition - iPos.xyz; to.y = 0.0; to = normalize(to); vec3 rt = vec3(to.z, 0.0, -to.x);
+          float lean = sin(t * 0.8) * 0.05 * (0.4 + e);
+          vec3 p = iPos.xyz + rt * (q.x * ${W.toFixed(2)} + lean * q.y) * iPos.w + vec3(0.0, (q.y * ${H.toFixed(2)} - 0.12) * iPos.w + jump, 0.0);
+          vLoc = uv; vUv = (vec2(iSeed.x, row) + vec2(0.01) + uv * 0.98) / vec2(${COLS}.0, ${ROWS}.0);
+          vShirt = iShirt; vSkin = iSkin; vK = 0.75 + 0.5 * iSeed.w;
+          float win = floor(uT * 9.0); vF = step(1.0 - 0.012 * uFlash * (0.5 + uHype), h1(win * 0.137 + iSeed.y * 77.0 + iSeed.z)) * step(6.5, row);
+          vec4 mv = viewMatrix * vec4(p, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `uniform sampler2D tMap; uniform vec3 uKey, uAmb, uRim, uFog; uniform vec2 uFade; uniform float uDim; varying vec2 vUv, vLoc; varying vec3 vShirt, vSkin; varying float vD, vF, vK;
+        void main(){ vec4 t = texture2D(tMap, vUv, 0.4); float a = smoothstep(0.35, 0.65, t.a); if (a < 0.02) discard; t.rgb /= max(t.a, 0.35);
+          float skin = smoothstep(0.62, 0.92, t.b);
+          vec3 c = mix(mix(vec3(0.020, 0.019, 0.024), vShirt * 0.60, smoothstep(0.10, 0.40, t.b)), vSkin * 0.62, skin);
+          float low = smoothstep(0.10, 0.62, vLoc.y);
+          vec3 l = c * (uAmb + uKey * t.r * t.r * 1.5 * low) * vK + uRim * t.g * (0.35 + c) * low;
+          l = mix(l, uFog, smoothstep(uFade.x, uFade.y, vD)) * uDim;
+          vec2 f = (vLoc - vec2(0.5, 0.665)) * vec2(1.0, 2.0); l += vec3(1.0, 0.97, 0.9) * vF * 26.0 * exp(-dot(f, f) * 260.0);
+          gl_FragColor = vec4(l, a); }`,
+    });
+    this.mesh = new THREE.Mesh(g, m);
+    this.mesh.frustumCulled = false;
+    this.mesh.matrixAutoUpdate = false;
+    return this.mesh;
+  }
+  cheer(k) { this.hype = Math.min(1, Math.max(this.hype, k)); }
+  update(dt, calm = 0.14) {
+    this.t += dt;
+    this.hype += (calm - this.hype) * (1 - Math.exp(-dt * 0.45));
+    this.level += (this.hype - this.level) * (1 - Math.exp(-dt * (this.hype > this.level ? 9 : 2.5)));
+    this.u.uT.value = this.t; this.u.uHype.value = this.level;
+  }
+  dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
+}

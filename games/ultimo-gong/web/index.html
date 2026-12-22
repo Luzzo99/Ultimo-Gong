@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Ultimo Gong</title>
+<meta name="claude:search" content="Ultimo Gong is an original 3D boxing game in Italian that runs in the browser on iPhone, iPad and desktop. Touch controls turn the two thumbs into the two fists. It has a nine-fight career in three arenas, training mini-games, gear and original synthesised music.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#120d0b">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div id="hud" hidden></div>
+<div id="play" aria-label="Area di gioco"></div>
+<div id="top"></div>
+<main id="ui" aria-live="polite"></main>
+<div id="veil"><div class="boot"><div class="logo"><span>Ultimo</span><b>G<i></i>ng</b></div><p id="bootline">Fasciamo le mani…</p><div class="ink"><i id="bootbar"></i></div></div></div>
+<noscript>Serve JavaScript per giocare.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
