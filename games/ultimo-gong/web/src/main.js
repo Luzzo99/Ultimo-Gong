@@ -291,7 +291,7 @@ export class App {
   /** Advice about the legs and the new dodges: in the first fights with them, for whoever has not had the second lesson. */
   get novice() { return this.career.s.fights < this.career.s.advice; }
   coach(m, dt) {
-    if (m.phase !== 'fight' || !this.novice) return; const h = this.hud, p = m.p; h.keys = this.input.typed ? this.input.grip : '';
+    if (m.phase !== 'fight' || !this.novice || (m.p.act && m.p.act.k === 'special')) return; const h = this.hud, p = m.p; h.keys = this.input.typed ? this.input.grip : '';
     this.cornered = Math.abs(p.x) > 2.25 || Math.abs(p.z) > 2.25 ? (this.cornered || 0) + dt : 0;
     if (this.cornered > 1.6 && h.tip('ropes', 2)) this.cornered = -6;
     if (m.strolls < 0.4 && m.round * 60 - m.time > 22 && (this.career.s.fights > 0 || m.round > 1)) h.tip('walk', 1);
@@ -302,7 +302,7 @@ export class App {
     switch (e.ev) {
       case 'faceoff': S.play('stamp', { v: 0.8 }); break;
       case 'bell':
-        if (e.start) { S.play('bell', { room: 0.35 }); S.muffle(false); h.big(T.fight, e.round === m.rounds && e.round > 1 ? T.last : T.round(e.round)); if (e.round === 1 && learn) h.soon(1700, () => h.tip('slip', 1)); } else { for (let i = 0; i < 3; i++) S.play('bell', { at: i * 0.27, room: 0.35 }); S.muffle(false); if (m.round < m.rounds) { this.input.release(); h.soon(1500, () => this.corner()); } }
+        if (e.start) { S.play('bell', { room: 0.35 }); S.muffle(false); h.big(T.fight, e.round === m.rounds && e.round > 1 ? T.last : T.round(e.round)); if (e.round === 1 && learn) h.soon(1700, () => h.tip('slip', 1)); } else { h.hush(); for (let i = 0; i < 3; i++) S.play('bell', { at: i * 0.27, room: 0.35 }); S.muffle(false); if (m.round < m.rounds) { this.input.release(); h.soon(1500, () => this.corner()); } }
         break;
       case 'punch':
         if (!e.feint) S.play('whoosh', { v: me ? 0.24 : 0.30, at: Math.max(0, e.hit - 0.13), pan: e.side === 'L' ? -0.15 : 0.15 });
@@ -329,7 +329,7 @@ export class App {
       case 'stun': h.pop(me ? C.stunP : C.stunF, me ? 'bad' : 'hot'); S.cheer(0.9); this.buzz('heavy'); break;
       case 'gasp': if (me) { S.play('gasp', { v: 0.6 }); h.pop(C.gasp, 'bad sm'); if (learn) h.tip('tired'); } break;
       case 'grit': if (me) { S.play('ready', { v: 0.6 }); this.buzz('success'); h.tip('grit', 3); } break;
-      case 'special': if (h.hintEl) h.hintEl.remove(); S.play('power', { v: 0.8, exact: true }); h.pop(T.special, 'hot', T.hud.tapNow); this.buzz('medium'); break;
+      case 'special': h.hush(); S.play('power', { v: 0.8, exact: true }); h.pop(T.special, 'hot', T.hud.tapNow); this.buzz('medium'); break;
       case 'tapped': h.pop(T.specialQ[e.quality > 0.8 ? 2 : e.quality > 0.4 ? 1 : 0], e.quality > 0.8 ? 'hot' : 'sm'); S.play(e.quality > 0.8 ? 'ready' : 'tick', { v: 0.7 }); this.buzz(e.quality > 0.8 ? 'success' : 'light'); break;
       case 'signature': S.play('gong', { v: 0.45, r: 1.3, room: 0.3 }); h.sig(e.name, e.tip); this.buzz('heavy'); break;
       case 'wall': h.pop(C.wall, 'bad'); break;
@@ -340,7 +340,7 @@ export class App {
       case 'count': S.play('tock', { v: 0.8, room: 0.4 }); h.number(e.n); break;
       case 'getup': h.rise(false); h.pop(C.up, 'sm'); S.cheer(0.8); break;
       case 'resume': S.muffle(false); break;
-      case 'over': this.finish(e); break;
+      case 'over': h.hush(); this.finish(e); break;
     }
   }
 
@@ -364,7 +364,7 @@ export class App {
   }
 
   // ---- pause ----------------------------------------------------------------------------------------------
-  pause() { if (this.paused || !['fight', 'intro', 'drill', 'lesson'].includes(this.mode) || this.over) return; this.paused = true; this.input.release(); if (this.hud.hintEl) this.hud.hintEl.remove(); this.ui.pause(this.bout ? 'fight' : 'drill'); if (this.input.typed) this.ui.root.querySelector('button').focus(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
+  pause() { if (this.paused || !['fight', 'intro', 'drill', 'lesson'].includes(this.mode) || this.over) return; this.paused = true; this.input.release(); this.hud.hush(); this.ui.pause(this.bout ? 'fight' : 'drill'); if (this.input.typed) this.ui.root.querySelector('button').focus(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
   resume() { if (!this.paused) return; this.paused = false; this.ui.clear(); this.last = performance.now(); this.sound.unlock(); if (this.mode === 'lesson' && this.gym.lesson) { const L = this.gym.lesson; this.lessonShow(L.s, L.open > 0); } }
   quit() {
     this.paused = false; this.sound.unlock();

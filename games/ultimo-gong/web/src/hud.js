@@ -74,7 +74,7 @@ export class Hud {
   hint(text, ms = 3200) { if (this.hintEl) this.hintEl.remove(); this.hintEl = this.flash(node(`<div class="hint">${esc(text)}</div>`), ms); }
   /** Contextual advice, each one shown only a few times. */
   /** Takes the hint away at once: something bigger is happening. */
-  hush() { if (this.hintEl) this.hintEl.remove(); }
+  hush() { if (this.hintEl) this.hintEl.remove(); this.hintEl = null; }
   /** keys: '' for thumbs, 'gloves' or 'legs' for a keyboard: some gestures have another name there. */
   tip(id, times = 2) { const n = this.tipsLeft[id] ?? times; if (n <= 0 || (this.hintEl && this.hintEl.isConnected)) return false; this.tipsLeft[id] = n - 1; this.hint(T.tipKeys[this.keys]?.[id] || T.tips[id]); return true; }
 

@@ -1,7 +1,7 @@
 // The fight camera: the opponent is never hidden and never off screen. Run: node --test tests/camera.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { adjust, FREE, frame, hand, RANGE, VIEWS } from '../web/src/camera.js';
+import { adjust, aside, FREE, frame, hand, RANGE, steer, upright, VIEWS, within } from '../web/src/camera.js';
 
 const SCREENS = { 'iPhone in piedi': 393 / 852, 'iPhone SE in piedi': 375 / 667, 'iPad in piedi': 834 / 1194, 'iPad di lato': 1194 / 834, monitor: 16 / 9, 'iPhone di lato': 852 / 393, ultrawide: 21 / 9 };
 /** Where a point falls on the screen: u, v from -1 to 1. */
@@ -54,4 +54,31 @@ test('commands stay inside their limits; another view starts from its own framin
   adjust(s, { next: true }); assert.deepEqual([s.cam, s.camTurn, s.camZoom, s.camRise], [1, 0, 0, 0]);
   for (let i = 1; i < VIEWS.length; i++) adjust(s, { next: true }); assert.equal(s.cam, 0);
   s.camSide = 2; adjust(s, { reset: true }); assert.deepEqual(s, FREE);
+});
+
+const RAD = Math.PI / 180, bearing = (p, q) => Math.atan2(q.x - p.x, q.z - p.z), apart = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+test('quick feet do not leave the picture: the aim finds both boxers again, the opponent first', () => {
+  for (const aspect of [393 / 852, 852 / 393]) for (const [foe, me] of [[{ x: 1.4, z: -1.2 }, { x: 0.9, z: 0.4 }], [{ x: -1.3, z: -1 }, { x: 0.1, z: 0.6 }], [{ x: 0.2, z: -0.6 }, { x: -1.1, z: 0.5 }], [{ x: 1.6, z: -0.5 }, { x: -1.6, z: 0.3 }]]) {
+    const p = { x: 0, y: 1.8, z: 3.2 }, l = { x: 0, y: 1.4, z: 0 }; let more = 0; for (let i = 0; i < 45; i++) more = within(p, l, 48, aspect, foe, me, 1 / 60);
+    const H = Math.atan(Math.tan((48 * RAD) / 2) * aspect), wide = Math.atan(Math.tan(((48 + more) * RAD) / 2) * aspect), a = bearing(p, l); assert.ok(more >= 0 && more <= 14);
+    assert.ok(apart(bearing(p, foe), a) < H * 0.72, `the opponent is in the picture, aspect ${aspect.toFixed(2)}`); if (more < 14) assert.ok(apart(bearing(p, me), a) < wide * 1.02, 'so is the player, with the lens as wide as asked');
+  }
+  const p = { x: 0, y: 1.8, z: 3.2 }, l = { x: 0, y: 1.4, z: 0 }; assert.equal(within(p, l, 48, 1.2, { x: 0.1, z: -0.6 }, { x: -0.1, z: 0.6 }, 1 / 60), 0); assert.deepEqual(l, { x: 0, y: 1.4, z: 0 }, 'nothing moves when nobody is missing');
+});
+test('knockdown camera: whoever stands keeps his head, whoever is down is not hidden', () => {
+  for (const far of [1.6, 2.4, 3.4]) for (const eye of [0.4, 0.9, 1.5]) {
+    const p = { x: 0, y: eye, z: 0 }, l = { x: 0, y: 0.5, z: -3 }, head = { x: 0.3, y: 1.86, z: -far }, more = upright(p, l, 40, [head]), D = Math.abs(head.z), v = Math.tan(Math.atan2(head.y + 0.15 - p.y, D) - Math.atan2(l.y - p.y, 3)) / Math.tan(((40 + more) * RAD) / 2);
+    assert.ok(more >= 0 && more <= 24); if (more < 24) assert.ok(v < 0.76, `eye at ${eye}, boxer at ${far}: the head is at ${v.toFixed(2)}`);
+  }
+  const l = { x: 0, y: 1.2, z: -3 }; assert.equal(upright({ x: 0, y: 1.4, z: 0 }, l, 50, [{ x: 0, y: 1.6, z: -4 }]), 0); assert.equal(l.y, 1.2);
+  for (const [u, b] of [[{ x: 0, z: -1.6 }, { x: 0.05, z: -2.8 }], [{ x: 0.2, z: -1.4 }, { x: 0, z: -2.6 }], [{ x: 0, z: -2.8 }, { x: 0, z: -1.6 }], [{ x: 1.4, z: -1.6 }, { x: -0.6, z: -2.4 }]]) {
+    // Going round the middle of the two by that angle opens the view.
+    const p = { x: 0, z: 0 }, turn = aside(p, u, b), clear = (e) => { const d = Math.hypot(b.x - e.x, b.z - e.z), n = Math.hypot(u.x - e.x, u.z - e.z); return n > d || apart(bearing(e, u), bearing(e, b)) > (0.34 / n) * 0.9; }; assert.ok(Math.abs(turn) < 0.6);
+    if (turn === 0) assert.ok(clear(p)); else assert.ok(!clear(p) || Math.abs(turn) < 0.2);
+  }
+});
+test('the stick says where to go on the screen: from behind up is forwards, from the side the feet follow the picture', () => {
+  for (const az of [-30, -12, 0, 20, 33]) { const s = steer(0.3, 0.8, az); assert.ok(Math.abs(s.r - 0.3) < 1e-9 && Math.abs(s.f - 0.8) < 1e-9, `${az}`); }
+  for (const az of [-80, -50, 45, 90]) { const s = steer(0.3, 0.8, az); assert.ok(Math.abs(Math.hypot(s.r, s.f) - Math.hypot(0.3, 0.8)) < 1e-9, 'never faster'); assert.ok(Math.abs(s.r - 0.3) > 0.1); }
+  const side = steer(0, 1, 90), other = steer(0, 1, -90); assert.ok(Math.abs(side.r + other.r) < 1e-9 && Math.abs(side.r) > 0.9, 'the two sides are mirror images');
 });

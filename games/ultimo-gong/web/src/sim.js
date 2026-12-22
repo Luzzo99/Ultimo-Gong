@@ -224,7 +224,7 @@ export class Match {
     const slow = ((tired ? TUNE.tiredSlow : 1) * (ready ? 0.88 : 1)) / b.speed;
     const hit = opt.tell ? opt.tell : base.hit * slow, back = b.who === 'p' && b.go.f < -0.3;
     const a = { k: 'punch', type, side, rear, t: 0, hit, end: hit + base.rec * slow * (opt.rec || 1), done: false, dmg: base.dmg, st: base.st, tired, feint: !!opt.feint, opt,
-      best: R.best[rear ? 1 : 0] * b.size, far: R.far[rear ? 1 : 0] * b.size, ground: back ? 0 : opt.tell ? Math.min(0.62, 1.2 * hit) * b.size : (R.step + (this.assist && this.idle > 0.5 ? 0.12 : 0)) * b.size, pace: opt.tell ? 1.7 : type === 'straight' ? 3.0 : 2.3, speed: 0, commit: opt.tell ? Math.min(hit - 0.02, opt.commit || this.spec.feet?.commit || 0.30) : SNAP * slow, aim: null, dx: 0, dz: 0 };
+      best: R.best[rear ? 1 : 0] * b.size, far: R.far[rear ? 1 : 0] * b.size, ground: back ? 0 : opt.tell ? Math.min(0.62, 1.2 * hit) * b.size : (R.step + (this.assist ? 0.12 : 0)) * b.size, pace: opt.tell ? 1.7 : type === 'straight' ? 3.0 : 2.3, speed: 0, commit: opt.tell ? Math.min(hit - 0.02, opt.commit || this.spec.feet?.commit || 0.30) : SNAP * slow, aim: null, dx: 0, dz: 0 };
     b.act = a;
     b.rest = 0;
     b.guardOn = b.who === 'p' ? b.guardOn : false;

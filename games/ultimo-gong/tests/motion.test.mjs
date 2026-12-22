@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { body, shadow } from './shadow.mjs';
 const { Animator } = await import('../web/src/anim.js');
 const { newPair, watch } = await import('../web/src/pair.js');
+const { DODGE, headPath } = await import('../web/src/moves.js');
+const { FOES } = await import('../web/src/roster.js');
 
 const KINDS = ['straight', 'straight', 'hook', 'upper', 'body', 'hook', 'body'];
 const busy = (every = 34) => (m, t, i) => { if (i % every === 0) m.punch(KINDS[(i / every) % KINDS.length], (i / every) % 2 ? 'R' : 'L'); if (i % 97 === 0) m.slip(i % 2 ? 1 : -1); if (i % 150 === 60) m.guard(true); if (i % 150 === 100) m.guard(false); if (i % 400 === 210) { m.p.grit = 100; m.special(); } };
@@ -62,4 +64,14 @@ test('the eye follows the pair without a jerk, whatever the feet do', () => {
     watch(c, p, f, 1 / 60); far = Math.max(far, Math.hypot(c.x - (p.x + f.x) / 2, c.z - (p.z + f.z) / 2)); quick = Math.max(quick, Math.abs(Math.atan2(Math.sin(c.yaw - y), Math.cos(c.yaw - y))) * 60); top = Math.max(top, Math.abs(c.gap - g) * 60); assert.ok(Math.abs(c.yaw) <= Math.PI + 1e-9);
   }
   assert.ok(far < 0.3, `the middle is never far: ${far.toFixed(2)}`); assert.ok(quick < 4, `turns at ${quick.toFixed(1)} rad/s`); assert.ok(top < 2.5, `${top.toFixed(2)} m/s`);
+});
+
+test('what you see is what the rules see: bodies as tall as they fight, heads where the punches look for them', () => {
+  for (const f of FOES) { const k = new Animator(body(f.id), { seed: 1 }).rig.scale; assert.ok(Math.abs(k - f.size) < 0.004, `${f.id}: ${k.toFixed(3)} tall, fights as ${f.size}`); }
+  for (const id of ['p_nino', 'gru', 'fulmine']) for (const k of Object.keys(DODGE)) for (const dir of [-1, 1]) {
+    const an = new Animator(body(id), { style: id, seed: 1 }), b = { lead: 'L', st: 100, stMax: 100, who: 'p', head: [0, 0, 0] }; an.place(0, 0, 0); for (let i = 0; i < 120; i++) an.update(1 / 120, b, null);
+    const h0 = an.rig.anchor.head.clone(), act = { k, dir, t: 0, end: 0.56, quick: 1, from: [0, 0, 0] }; b.act = act; let worst = 0;
+    for (let i = 0; i < 60; i++) { act.t = i / 120; an.update(1 / 120, b, null); const h = an.rig.anchor.head, o = headPath(k, dir, act.t), s = an.rig.scale; worst = Math.max(worst, Math.hypot(h.x - h0.x + o[0] * s, h.y - h0.y - o[1] * s, h.z - h0.z - o[2] * s)); }
+    assert.ok(worst < 0.06, `${id} ${k} ${dir}: the head is ${(worst * 100).toFixed(1)} cm away from where the rules put it`);
+  }
 });

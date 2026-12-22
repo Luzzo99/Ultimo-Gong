@@ -124,6 +124,23 @@ export function within(p, l, fov, aspect, foe, me, dt) {
 }
 
 /**
+ * A standing boxer keeps his head: tilts the aim l of a camera in p and opens its lens until these heads ({ x, y, z }) are
+ * under the bars at the top of the screen. Changes l.y; returns how many degrees wider the lens has to be.
+ */
+export function upright(p, l, fov, heads, top = 0.74) {
+  const dx = l.x - p.x, dz = l.z - p.z, D = Math.hypot(dx, dz) || 1, tilt = Math.atan2(l.y - p.y, D), edge = Math.atan(Math.tan((fov * RAD) / 2) * top); let lack = 0;
+  for (const h of heads) { const d = ((h.x - p.x) * dx + (h.z - p.z) * dz) / D; if (d > 0.4) lack = Math.max(lack, Math.atan2(h.y + 0.15 - p.y, d) - tilt - edge); }
+  if (lack <= 0) return 0;
+  l.y = p.y + Math.tan(tilt + lack * 0.55) * D;
+  return Math.min(24, (2 * Math.atan(Math.tan(edge + lack * 0.45) / top)) / RAD - fov);
+}
+/** How far round a camera in p has to go for the one who is up (u) to leave the one on the canvas (b) in sight. Radians, signed like a bearing. */
+export function aside(p, u, b) {
+  const ux = u.x - p.x, uz = u.z - p.z, bx = b.x - p.x, bz = b.z - p.z, U = Math.hypot(ux, uz) || 1, B = Math.hypot(bx, bz) || 1, d = Math.atan2(bx * uz - bz * ux, bx * ux + bz * uz);
+  const lack = U < B ? 0.34 / U + 0.38 / B - Math.abs(d) : 0; return lack > 0 ? (d > 0 ? -lack : lack) : 0;
+}
+
+/**
  * What right and up on the screen are for the feet: { r, f }, to his right and towards the opponent. From behind the player,
  * up is forwards; the more the camera goes to one side, the more the feet follow the picture. az: degrees, see frame().
  */
