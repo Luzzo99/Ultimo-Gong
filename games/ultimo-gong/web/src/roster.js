@@ -59,7 +59,7 @@ export const FOES = [
   },
   {
     id: 'tamburo', first: 'Kofi', nick: 'Tamburo', last: 'Mensah', circuit: 1, from: 'Scarico pesce, ore 4', record: '20-4', purse: 1300,
-    hp: 255, power: 1.42, speed: 1.08, chin: 1.05, stamina: 145, tell: 500, gap: [600, 1300], heart: 0.7, poise: 12, nerve: 5, rounds: 3,
+    hp: 250, power: 1.36, speed: 1.08, chin: 1.05, stamina: 145, tell: 500, gap: [600, 1300], heart: 0.7, poise: 12, nerve: 5, rounds: 3,
     size: 0.979, feet: { pace: 1.08, mass: 0.96, turn: 215, lag: 0.13, commit: 0.31, range: 1.38, press: 0.90, circ: 0.30, out: 0.05, moves: { weave: 3, duck: 3, slip: 1 } },
     guard: { hi: 0.42, lo: 0.34, react: 0.34, slip: 0.08, adapt: 0.07, counter: 0.15 },
     seqs: [[4, 'BL BR'], [3, 'BL HR'], [3, 'L BR'], [2, 'BR BL UR'], [2, 'L R'], [1, 'HL HR']],
@@ -103,7 +103,7 @@ export const FOES = [
   },
   {
     id: 'santoro', first: 'Achille', nick: 'L’Ultimo Re', last: 'Santoro', circuit: 2, boss: true, final: true, from: 'Il trono', record: '44-0', purse: 10000,
-    hp: 460, power: 1.52, speed: 1.2, chin: 1.35, stamina: 165, tell: 430, gap: [550, 1250], heart: 0.95, poise: 15, nerve: 4, rounds: 5,
+    hp: 460, power: 1.44, speed: 1.2, chin: 1.35, stamina: 165, tell: 430, gap: [550, 1250], heart: 0.95, poise: 15, nerve: 4, rounds: 5,
     size: 1.052, feet: { pace: 1.12, mass: 1.10, turn: 230, lag: 0.11, commit: 0.27, range: 1.54, press: 0.50, circ: 0.50, out: 0.30, moves: { slip: 4, weave: 2, sway: 3, pivot: 1 } },
     guard: { hi: 0.56, lo: 0.28, react: 0.46, slip: 0.20, adapt: 0.09, counter: 0.34 },
     seqs: [[3, 'L R'], [3, 'L HR'], [3, '~R w110 HL'], [2, 'BL HR'], [2, 'UR HL'], [2, 'L R HL'], [2, 'BR BL UR']],

@@ -53,17 +53,32 @@ Su `localhost` la copia per giocare senza rete è spenta, così ogni modifica si
 
 ## Comandi
 
-| Gesto (su una metà dello schermo) | Tastiera: sinistro / destro | Effetto |
-| --- | --- | --- |
-| Tocca | F / J | Diretto |
-| Scorri in su | W / ↑ | Montante |
-| Scorri verso il centro | D / ← | Gancio |
-| Scorri in giù | S / ↓ | Colpo al corpo |
-| Scorri verso il bordo | A / → | Schivata |
-| Tieni premuto | Spazio | Guardia |
-| Medaglione pieno | Invio | Colpo firma, poi un secondo tocco a tempo |
+| Gesto (su una metà dello schermo) | Tastiera «Guantoni» | Tastiera «Passi» | Effetto |
+| --- | --- | --- | --- |
+| Tocca | F / J | J / L | Diretto |
+| Scorri in su | W / ↑ | K / I | Montante |
+| Scorri verso il centro | D / ← | U / O | Gancio |
+| Scorri in giù | S / ↓ | M / . | Colpo al corpo |
+| Tieni premuto | Spazio | Spazio | Guardia alta |
+| Scorri verso il bordo | A / → | Q / E | Schivata |
+| Scorri lungo verso il bordo | A / → tenuto | Q / E tenuto | Passo di lato |
+| Schiva da una parte e subito dall'altra | A e subito → | Q e subito E | Sotto i pugni |
+| Due pollici in giù, insieme | X | Maiusc | Abbassata |
+| Due pollici in giù, e restano giù | X tenuto | Maiusc tenuto | Guardia bassa |
+| Due pollici dallo stesso lato, insieme | A + ← / D + → | Z / X | Perno |
+| Tieni premuto, poi trascina piano | Maiusc + WASD | WASD | Passi |
+| Medaglione pieno | Invio | F o Invio | Colpo firma, poi un secondo tocco a tempo |
 
-Esc mette in pausa. Con un gamepad: levette per i guantoni, dorsali per i diretti, grilletti per la guardia, A per il colpo firma, Menu per la pausa. I menu si usano con il tocco.
+Esc mette in pausa. Lo schema si sceglie in **Opzioni > Tastiera e gamepad**. I menu si usano con il tocco.
+
+| Gamepad | «Guantoni» | «Passi» |
+| --- | --- | --- |
+| Pugni | Levette come i pollici, dorsali per i diretti | X e Y diretti, A e B ganci; LB tenuto: al corpo, RB tenuto: montanti |
+| Schivate | Levette verso l'esterno, tutte e due in giù, tutte e due dallo stesso lato | Levetta destra, croce a destra e a sinistra per il perno |
+| Guardia | Un grilletto alta, tutti e due bassa | Grilletto destro alta, sinistro bassa |
+| Passi | Grilletto sinistro tenuto e levetta sinistra | Levetta sinistra |
+| Colpo firma | A | LB e RB insieme |
+| Pausa | Menu | Menu |
 
 **Telecamera**
 
@@ -77,13 +92,15 @@ Esc mette in pausa. Con un gamepad: levette per i guantoni, dorsali per i dirett
 
 In **Opzioni > Telecamera** c'è anche il ring visto dall'alto, su cui trascinarla.
 
-Come leggere l'avversario: guantone arancio, schiva dal lato opposto o para; blu, colpo al corpo, alza la guardia; rosso, sfonda la guardia, schiva e basta. Le finte non si accendono.
+Come leggere l'avversario: guantone arancio, schiva dal lato opposto, abbassati o para; blu, colpo al corpo, guardia bassa o un passo via; rosso, sfonda la guardia, schiva e basta. Quando la luce sbianca il pugno è partito e non ti segue più. I montanti cercano chi si abbassa. Le finte non si accendono.
+
+Dopo una bella schivata si accende il guantone giusto: quel contrattacco vale di più. Tutte le regole, con i tempi, sono in [docs/FASE-2.md](docs/FASE-2.md).
 
 ## Cartelle
 
 | Cartella | Contenuto |
 | --- | --- |
-| `web/` | Il gioco intero. `src/sim.js` è il combattimento, `src/roster.js` gli avversari, `src/text.js` tutti i testi |
+| `web/` | Il gioco intero. Il combattimento è in `src/sim.js`, `src/moves.js` (portata, tempi e forma di pugni e schivate), `src/feet.js` (passi, corde, corpi) e `src/brain.js` (come pensa un avversario); `src/roster.js` descrive gli avversari, `src/text.js` tutti i testi |
 | `ios/` | L'app Swift: mostra `web/` a schermo intero, salva la carriera, fa vibrare il telefono |
 | `docs/` | Rapporto tecnico e un rapporto per ogni fase del progetto 2.0 |
 | `tests/` | Prove automatiche e simulatore per il bilanciamento |
@@ -96,7 +113,7 @@ node --test tests/*.test.mjs   # combattimento, esercizi, carriera, movimento, t
 node tests/balance.mjs 60      # percentuali di vittoria per avversario e abilità
 ```
 
-Le regole del combattimento non dipendono dalla grafica: `balance.mjs` fa giocare migliaia di incontri a pugili simulati e stampa una tabella. Vita, potenza e ritmo di ogni avversario sono in `src/roster.js`.
+Le regole del combattimento non dipendono dalla grafica: `balance.mjs` fa giocare migliaia di incontri a pugili simulati, che usano tutte le mosse, e stampa una tabella. Vita, potenza, ritmo, gambe e abitudini di ogni avversario sono in `src/roster.js`; le schivate, con tempi e distanze, in `src/moves.js`.
 
 ## Rigenerare i modelli
 
@@ -119,7 +136,7 @@ I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa, `tools/bui
 
 ## Cosa è stato verificato
 
-Provato in Chromium: la carriera intera, dalla creazione del pugile al titolo, giocata da un bot attraverso l'interfaccia; lezione, gesti, esercizi e telecamera con tocchi veri; tastiera, mouse e gamepad; schermi da iPhone SE a iPad, in verticale e in orizzontale.
+Provato in Chromium: la carriera intera, dalla creazione del pugile al titolo, giocata da un bot attraverso l'interfaccia; le due lezioni, ogni mossa in un incontro, esercizi e telecamera con tocchi veri; tastiera, mouse e gamepad; schermi da iPhone SE a iPad, in verticale e in orizzontale.
 
 Provato anche nel visualizzatore delle pagine di claude.ai, con il suo archivio simulato: a memoria del browser svuotata la carriera torna.
 

@@ -242,7 +242,7 @@ export class Match {
     const D = DODGE[k], n = b.dodges, quick = Math.pow(b.speed, 0.5) * (1 - 0.18 * b.tired) / (1 + 0.10 * Math.max(0, n - 1)), from = b.head.slice();
     b.act = { k, dir, t: 0, quick, end: D.path[D.path.length - 1][0] / quick, from, dodge: true };
     b.st = Math.max(0, b.st - D.cost * (1 + 0.45 * n)); b.dodges = n + 1; b.dodgeT = 0.95; b.rest = Math.min(b.rest, 0.2);
-    b.stat.moves[k] = (b.stat.moves[k] || 0) + 1;
+    b.stat.moves[k] = (b.stat.moves[k] || 0) + 1; if (b.who === 'p') this.ai.saw(k);
     this.emit('dodge', { who: b.who, dir, move: k });
   }
 
@@ -272,8 +272,9 @@ export class Match {
       return this.emit('whiff', { who: b.who, type: a.type, side: a.side, why: m.why });
     }
     // The gloves of a guard look ahead: from one side they cover little.
-    const angle = angleTo(d, b), cover = 1 - smooth((angle - 0.24) / 0.42);
-    const guarding = cover > 0.4 && (d.who === 'p' ? d.guardOn && !(s && (s.k === 'punch' || s.k === 'special' || s.k === 'gasp' || isDodge(s))) && !d.stun : this.ai.covers(a));
+    // Going down to stay there, the elbows are on the ribs from the start.
+    const angle = angleTo(d, b), cover = 1 - smooth((angle - 0.24) / 0.42), tucked = s && s.k === 'duck' && d.guardLow && a.type === 'body';
+    const guarding = cover > 0.4 && (d.who === 'p' ? d.guardOn && !(s && !tucked && (s.k === 'punch' || s.k === 'special' || s.k === 'gasp' || isDodge(s))) && !d.stun : this.ai.covers(a));
     if (guarding && !(b.counter > 0 && b.who === 'p')) {
       const low = d.guardLow ? 1 : 0, right = (a.type === 'body') === !!low;
       if (d.who === 'p' && d.guardT < PARRY && !a.opt.pierce && right) {
@@ -312,7 +313,7 @@ export class Match {
     this.land(b, d, a, { m, angle });
   }
   /** After a good defence the next punch is worth more: the most if it is one of those that the move has prepared. */
-  ready(b, t, k, move, dir) { if (b.counter > 0 && b.counterK > k) return; const L = LOADS[move]; b.counter = t; b.counterK = k; b.loaded = !L.hand ? 'LR' : dir > 0 ? 'R' : 'L'; b.suits = L.punch; b.after = move; }
+  ready(b, t, k, move, dir) { const L = LOADS[move]; k *= L.pay; if (b.counter > 0 && b.counterK > k) return; b.counter = t; b.counterK = k; b.loaded = !L.hand ? 'LR' : dir > 0 ? 'R' : 'L'; b.suits = L.punch; b.after = move; }
   /** 1.12 the right hand and the right punch, 0.92 neither, 1 half and half. */
   natural(b, type, side) { const n = b.loaded.includes(side) + b.suits.includes(type); return n === 2 ? 1.12 : n ? 1 : 0.92; }
 

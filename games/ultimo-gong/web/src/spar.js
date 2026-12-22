@@ -24,7 +24,7 @@ const COACH = {
 /** In the place of an opponent's mind (brain.js): she stops every punch, keeps her distance and otherwise waits for orders. */
 class Coach {
   constructor(m) { Object.assign(this, { m, wall: 0, sig: false, plan: [], shaken: 0, wait: 0, beatT: 0, walks: true, far: 1.44 }); }
-  reset() {} quiet() {} blocked() {} dodged() {} stopped() {}
+  reset() {} quiet() {} blocked() {} dodged() {} stopped() {} saw() {}
   took() { return true; }
   covers() { return true; }
   reacts(a) { const f = this.m.f; if (f.act && f.act.done) f.act = null; f.guardOn = true; f.guardLow = a.type === 'body'; } // the mitts are back at once

@@ -1,9 +1,10 @@
 # ULTIMO GONG – Rapporto tecnico prima del progetto 2.0
 
-Stato fotografato: commit `49ff4ee`, versione 1. È la versione che oggi si gioca su
-<https://luzzo99.github.io/Ultimo-Gong/> e resta intatta sul ramo
-`claude/nifty-brahmagupta-4ozl9v`: è il backup. Il lavoro 2.0 avviene sul ramo
-dedicato `claude/ultimo-gong-2.0` e passa sul sito solo a fase finita e provata.
+Stato fotografato: commit `49ff4ee`, versione 1. Quel commit è il backup: da lì si torna alla
+prima versione quando si vuole. Il gioco risponde a
+<https://luzzo99.github.io/Ultimo-Gong/>, pubblicato dal ramo `claude/nifty-brahmagupta-4ozl9v`.
+Il lavoro 2.0 avviene sul ramo dedicato `claude/ultimo-gong-2.0` e passa sul sito solo a fase
+finita e provata.
 
 ## 1. Che cosa c'è oggi
 
@@ -91,8 +92,8 @@ Che cosa si vede nelle immagini:
 
 Una fase alla volta: analisi, progetto, sviluppo, prove, correzioni, documentazione, rapporto.
 
-1. Grafica e telecamera
-2. Combattimento e schivate
+1. Grafica e telecamera: **fatta**, [rapporto](FASE-1.md)
+2. Combattimento e schivate: **fatta**, [rapporto](FASE-2.md)
 3. Minigiochi di allenamento
 4. Mappa mondiale
 5. Pugili

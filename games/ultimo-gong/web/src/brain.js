@@ -15,7 +15,7 @@ const edge = (b) => Math.max(Math.abs(b.x), Math.abs(b.z));
 export class Brain {
   constructor(m) {
     this.m = m; this.F = { ...PLAIN, ...(m.spec.feet || {}) };
-    this.habit = []; this.sigs = 0; this.beatT = 0; this.last = ''; this.hits = 0; this.tookT = -9; this.shaken = 0;
+    this.habit = []; this.dips = 0; this.sigs = 0; this.beatT = 0; this.last = ''; this.hits = 0; this.tookT = -9; this.shaken = 0;
     this.side = 1; this.reset(1.2);
   }
   /** A new round, or a new start after a count. */
@@ -30,6 +30,8 @@ export class Brain {
     if (f.stun > 0 || f.open > 0 || f.act) return false;
     return f.guardOn && (a.type === 'body') === f.guardLow;
   }
+  /** The player dodges: whoever always goes down will find uppercuts waiting for him. dips: from 0 to 1. */
+  saw(k) { this.dips += ((k === 'duck' || k === 'weave' ? 1 : 0) - this.dips) * 0.28; }
   /** The player throws: he reads habits, repeated punches are answered more and more. */
   reacts(a) {
     const { m } = this, { p, f } = m, g = m.spec.guard, key = a.type + a.side;
@@ -147,7 +149,7 @@ export class Brain {
   }
   /** One of his attacks. He looks at where your gloves are, and goes for the other place. */
   pick() {
-    const { m } = this, p = m.p, S = m.spec, held = p.guardOn && p.guardT > 0.5, w = ([w, s]) => w * (s === this.last ? 0.4 : 1) * (!held ? 1 : /B/.test(s) === !p.guardLow ? 1.5 : 0.8);
+    const { m } = this, p = m.p, S = m.spec, held = p.guardOn && p.guardT > 0.5, w = ([w, s]) => w * (s === this.last ? 0.4 : 1) * (!held ? 1 : /B/.test(s) === !p.guardLow ? 1.5 : 0.8) * (/U/.test(s) ? 1 + 2.4 * smooth((this.dips - 0.45) / 0.4) : 1);
     let r = m.rnd() * S.seqs.reduce((t, q) => t + w(q), 0), out = S.seqs[0][1];
     for (const q of S.seqs) { r -= w(q); if (r <= 0) { out = q[1]; break; } }
     return (this.last = out);

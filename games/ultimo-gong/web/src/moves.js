@@ -39,10 +39,11 @@ export const DODGE = {
   sway: { path: [[0.14, 0, -0.05, -0.28], [0.26, 0, -0.05, -0.28], [0.46, 0, 0, 0]], perfect: 0.21, free: 0.26, cost: 4 },
   pivot: { path: [[0.16, 0.10, -0.12, 0.03], [0.34, 0.06, -0.10, 0.03], [0.52, 0, 0, 0]], perfect: 0.28, free: 0.34, cost: 8, go: { t: 0.42, turn: 0.64 } },
 };
-/** What a dodge prepares. hand: the one with the weight behind it (1 = on the side of the dodge, 0 = both); punch: the ones that come by themselves from there. */
+/** What a dodge prepares. hand: the one with the weight behind it (1 = on the side of the dodge, 0 = both); punch: the ones that come
+ *  by themselves from there; pay: what the answer is worth, more after a move that takes more doing (the pivot also finds the open side). */
 export const LOADS = {
-  slip: { hand: 1, punch: ['straight', 'hook'] }, side: { hand: 1, punch: ['straight', 'hook'] }, weave: { hand: 1, punch: ['hook', 'body'] }, duck: { hand: 0, punch: ['upper', 'body'] },
-  pivot: { hand: 0, punch: ['straight', 'hook'] }, sway: { hand: 0, punch: ['straight'] }, step: { hand: 0, punch: ['straight', 'body'] }, parry: { hand: 1, punch: ['straight', 'hook', 'upper', 'body'] },
+  slip: { hand: 1, punch: ['straight', 'hook'], pay: 1 }, side: { hand: 1, punch: ['straight', 'hook'], pay: 1.12 }, weave: { hand: 1, punch: ['hook', 'body'], pay: 1.25 }, duck: { hand: 0, punch: ['upper', 'body'], pay: 1.1 },
+  pivot: { hand: 0, punch: ['straight', 'hook'], pay: 1.12 }, sway: { hand: 0, punch: ['straight'], pay: 1 }, step: { hand: 0, punch: ['straight', 'body'], pay: 1.08 }, parry: { hand: 1, punch: ['straight', 'hook', 'upper', 'body'], pay: 1 },
 };
 /** Crouched behind the low guard. */
 export const LOW = { lat: 0, up: -0.24, fwd: 0.05 };

@@ -12,16 +12,16 @@ export const SKILL = {
 };
 
 const EARLY = { back: 0.32, side: 0.27 }; // the feet are slower than the head
-/** What a player does about an announced punch: [move, direction]. */
-function answer(e, S, r, alone, gap) {
+/** What a player does about an announced punch: [move, direction]. time: how long before contact he gets to do it; the feet need more of it. */
+function answer(e, S, r, alone, gap, time) {
   const off = e.side === 'L' ? -1 : 1, any = r() < 0.5 ? 1 : -1, knows = r() < S.know; // off: away from the glove that comes
-  if (knows && gap > 1.3 && r() < S.legs * (e.type === 'straight' ? 0.15 : 0.4)) return ['back']; // short blows die in front of a step back
-  if (e.type === 'body') return !knows && r() < 0.85 ? ['guard'] : e.pierce || r() < 0.3 ? ['side', off] : ['low'];
+  if (knows && gap > 1.3 && time > 0.26 && r() < S.legs * (e.type === 'straight' ? 0.15 : 0.4)) return ['back']; // short blows die in front of a step back
+  if (e.type === 'body') return !knows && r() < 0.85 ? ['guard'] : e.pierce || (r() < 0.3 && time > 0.26) ? ['side', off] : ['low'];
   if (!e.pierce && !(alone ? r() < 0.45 + S.smart * 0.4 : r() < 0.35 - S.smart * 0.25)) return ['guard'];
   if (!knows) return ['slip', off];
   if (e.type === 'hook') return r() < 0.6 ? ['duck'] : ['weave', off];
-  if (e.type === 'upper') return r() < 0.7 ? ['slip', off] : ['side', off];
-  const k = r(); return k < 0.55 ? ['slip', any] : k < 0.70 ? ['weave', any] : k < 0.85 ? ['duck'] : ['side', any];
+  if (e.type === 'upper') return r() < 0.7 || time < 0.2 ? ['slip', off] : ['side', off];
+  const k = r(); return k < 0.55 ? ['slip', any] : k < 0.70 ? ['weave', any] : k < 0.85 || time < 0.2 ? ['duck'] : ['side', any];
 }
 
 /** note(answer, punch): told about every decision, for whoever studies them. */
@@ -34,7 +34,7 @@ export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = nul
     m.step();
     for (const e of m.drain()) {
       if (e.ev === 'punch' && e.who === 'f' && !e.feint && r() < S.see) {
-        const act = m.clock + S.lag * (0.85 + r() * 0.3), at = m.clock + e.hit, [k, dir] = answer(e, S, r, !m.ai.plan.length, m.gap); if (note) note(k, m.f.act, m);
+        const act = m.clock + S.lag * (0.85 + r() * 0.3), at = m.clock + e.hit, [k, dir] = answer(e, S, r, !m.ai.plan.length, m.gap, at - act); if (note) note(k, m.f.act, m);
         // Dodges come late enough for the counter if skilled, the gloves as soon as the eyes have understood.
         if (k === 'guard' || k === 'low') todo.push({ t: act, k: 'guard', low: k === 'low', until: at + 0.12 });
         else todo.push({ t: Math.max(act, at - (EARLY[k] || 0.14) - (1 - S.smart) * r() * 0.16), k, dir, until: at });
@@ -47,7 +47,7 @@ export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = nul
     if (m.phase !== 'fight') { m.guard(false); if (walkT) { walkT = 0; m.move(0, 0); } continue; }
     for (const a of todo) if (!a.done && m.clock >= a.t) {
       a.done = true;
-      if (a.k === 'guard') { m.guard(true, a.low); guardUntil = a.until; continue; }
+      if (a.k === 'guard') { if (a.low) m.duck(true); m.guard(true, a.low); guardUntil = a.until; continue; } // low: the two thumbs down, and there they stay
       m.guard(false); next = Math.max(next, m.clock + 0.16);
       if (a.k === 'back') walk(0, -1, a.until - m.clock); else if (a.k === 'duck') m.duck(); else if (a.k === 'weave') m.weave(a.dir); else m.slip(a.dir, a.k === 'side');
     }

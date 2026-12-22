@@ -79,6 +79,11 @@ test('a dodge prepares its own counter', () => {
   const bare = (side) => { const m = ring(); m.punch('hook', side); return find(run(m, 0.6), 'hit', 'f').dmg; }; assert.ok(natural.dmg / bare('L') > (other.dmg / bare('R')) * 1.08, `left ${natural.dmg / bare('L')}, right ${other.dmg / bare('R')}`);
 });
 
+test('a move that takes more doing pays more', () => {
+  const after = (k) => { const { m, slip } = meet(does(k, 1), 0.15, 'straight', 'R'); assert.ok(slip.perfect, k); return m.p.counterK; }, slip = after('slip'), duck = after('duck'), side = after('side'), weave = after('weave'), pivot = after('pivot');
+  assert.ok(duck > slip && side > slip && pivot > slip && weave > duck && weave > side, JSON.stringify({ slip, duck, side, weave, pivot })); assert.ok(weave / slip < 1.35, 'but the plain slip is still a good idea');
+});
+
 test('gestures chain: the same side again is a step, the other side goes under', () => {
   const kinds = (f) => { const m = ring(), out = []; f(m, (s) => run(m, s).forEach((e) => e.ev === 'dodge' && out.push(e.move))); run(m, 0.6).forEach((e) => e.ev === 'dodge' && out.push(e.move)); return out.join(' '); };
   assert.equal(kinds((m, go) => { m.slip(-1); go(0.6); m.slip(-1); go(0.1); }), 'slip slip'); assert.equal(kinds((m, go) => { m.slip(-1); go(0.12); m.slip(-1); go(0.1); }), 'slip side');
@@ -134,4 +139,16 @@ test('the path of the head is smooth and starts from where it is', () => {
 test('the player who never touches the feet still walks in, keeps to the middle and can fight', () => {
   const m = new Match({ player: playerSpec(flat), foe: foe('bullone'), seed: 3 }); m.start(); m.ai.wait = 1e6; run(m, 2.5); assert.ok(m.gap < 1.8, `${m.gap.toFixed(2)} m after the bell`);
   m.put('p', 0.2, 2.2); m.put('f', 0.2, 0.7); m.face(); m.f.hp = 1e5; run(m, 5); const x = (m.p.x + m.f.x) / 2, z = (m.p.z + m.f.z) / 2; assert.ok(Math.hypot(x, z) < 1.25, `${x.toFixed(2)} ${z.toFixed(2)}`);
+});
+
+test('down to stay there: the body is covered from the first instant, an uppercut still finds you', () => {
+  const down = (T, type, stay) => { const m = ring(), hp = m.p.hp; m.throwPunch(m.f, type, 'R', { tell: 0.5 }); run(m, 0.5 - T); m.duck(true); if (stay) m.guard(true, true); const ev = run(m, T + 0.1); return { ev, lost: hp - m.p.hp }; };
+  for (const T of [0.38, 0.28, 0.2]) { const q = down(T, 'body', true); assert.ok(find(q.ev, 'block', 'p') && !find(q.ev, 'hit', 'p'), `${T} s before`); assert.ok(q.lost < down(T, 'body', false).lost * 0.2); }
+  assert.ok(find(down(0.08, 'body', true).ev, 'parry', 'p'), 'just in time it is a parry'); assert.equal(find(down(0.2, 'body', false).ev, 'hit', 'p').tag, 'caught', 'a duck that comes straight back up runs into it');
+  assert.equal(find(down(0.2, 'upper', true).ev, 'hit', 'p').tag, 'caught'); assert.ok(find(down(0.2, 'hook', true).ev, 'slip', 'p'), 'and hooks go over');
+});
+
+test('whoever always goes down finds uppercuts waiting for him', () => {
+  const share = (move) => { const m = ring(1.4, foe('cemento')); for (let i = 0; i < 8; i++) m.ai.saw(move); let n = 0; for (let i = 0; i < 600; i++) if (/U/.test(m.ai.pick())) n++; return n / 600; };
+  const calm = share('slip'), low = share('duck'); assert.ok(low > calm * 1.7, `uppercuts in ${(calm * 100).toFixed(0)}% of the attacks, ${(low * 100).toFixed(0)}% against somebody who ducks`); assert.ok(low < 0.75, 'but not only those');
 });

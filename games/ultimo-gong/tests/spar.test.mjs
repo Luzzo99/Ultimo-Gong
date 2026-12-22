@@ -1,5 +1,6 @@
 // The second lesson, played without a screen: every step can be passed with the gestures it asks for, and not without them.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { obey, Spar, STEPS } from '../web/src/spar.js';
 import { Thumbs } from '../web/src/thumbs.js';
@@ -55,6 +56,10 @@ test('the gestures on the screen are the ones that work: thumbs to commands to l
   run(0.3); flick([['R', 90, 3]]); run(1.5); assert.equal(S.s.id, 'duck'); until(0.24); flick([['L', 0, 50], ['R', 0, 50]]); run(1.8); assert.equal(S.s.id, 'low'); until(0.8); const two = flick([['L', 0, 50], ['R', 0, 50]], true); run(1.0); assert.equal(S.ok, true); for (const q of two) H.up(q.id, now); run(1.3);
   assert.equal(S.s.id, 'weave'); flick([['L', -46, 2]]); run(0.05); flick([['R', 46, 2]]); run(1.6); assert.equal(S.s.id, 'pivot'); flick([['L', 50, 2], ['R', 50, 2]]); run(0.5); H.down(99, 300, 600, now, 'R'); run(0.05); H.up(99, now); run(1.7); assert.equal(S.s.id, 'counter');
   until(0.24); flick([['R', 46, 2]]); run(0.3); H.down(98, 300, 600, now, 'R'); run(0.05); H.up(98, now); run(1.8); assert.equal(S.s.id, 'bye');
+});
+test('Ada has an answer to everything the rules ask of an opponent', () => {
+  const ada = new Spar({ player: plain, size: { p: 1, f: 0.915 } }).ada, asked = new Set([...readFileSync(new URL('../web/src/sim.js', import.meta.url), 'utf8').matchAll(/\bai\.(\w+)\(/g)].map((x) => x[1]));
+  assert.ok(asked.size >= 8, String([...asked])); for (const k of asked) assert.equal(typeof ada[k], 'function', k);
 });
 test('every step has its words, for thumbs and for both keyboards', () => {
   for (const s of STEPS) { assert.ok(T.legs.steps[s.id], s.id); if (s.tap) continue; assert.ok(s.show, s.id); for (const o of [T.legs.how, T.legs.keys.gloves, T.legs.keys.legs]) { assert.ok(o[s.id], s.id); if (s.then) assert.ok(o[s.id + '2'], s.id); } if (s.then) assert.ok(T.legs.then[s.id]); }
