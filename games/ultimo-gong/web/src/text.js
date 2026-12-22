@@ -4,8 +4,18 @@ export const T = {
   tapStart: 'Tocca il gong', searching: 'Cerco la tua carriera…',
   loading: ['Fasciamo le mani…', 'Accendiamo le luci…', 'Il pubblico prende posto…', 'Ada cerca gli occhiali…'],
   noGl: 'Questo dispositivo non riesce a mostrare la grafica 3D (serve WebGL 2). Prova con un browser aggiornato.',
-  crash: 'Qualcosa è andato storto. Ricarica la pagina: i progressi sono salvati.',
+  crash: 'Qualcosa è andato storto. Tocca lo schermo per ripartire: i progressi sono salvati.',
   euro: (n) => '€ ' + n.toLocaleString('it-IT'),
+
+  home: {
+    strip: {
+      steps: ['Mettilo fra le tue app', 'Schermo intero, anche senza rete', 'Come'], ask: ['Mettilo fra le tue app', 'Schermo intero, anche senza rete', 'Installa'],
+      news: ['Versione nuova', 'La tua carriera resta com’è', 'Aggiorna'], copy: ['Preparo il gioco', 'Tra poco andrà anche senza rete'], ready: ['Tutto pronto', 'Da adesso va anche senza rete'],
+    },
+    title: 'Mettilo fra le tue app', why: 'Avrà la sua icona, lo schermo intero, e andrà anche senza rete.',
+    steps: ['In Safari tocca # Condividi. Se non c’è, tocca prima i tre puntini.', 'Scorri l’elenco e scegli «Aggiungi alla schermata Home».', 'Lascia acceso «Apri come app web» e tocca Aggiungi.', 'Da lì in poi apri il gioco dalla sua icona.'],
+    note: 'Fallo prima di cominciare: l’app tiene una carriera tutta sua, e la conserva. Safari invece cancella i progressi di chi non gioca per una settimana.', shut: 'Ho capito',
+  },
 
   create: { title: 'Chi sale sul ring?', name: 'Nome', namePh: 'Il tuo nome', nick: 'Come ti chiama il pubblico', guard: 'Guardia', right: 'Destro', left: 'Mancino', rightHint: 'Diretto forte con la destra', leftHint: 'Diretto forte con la sinistra', go: 'Entra in palestra', random: 'Dado' },
   looks: { p_nino: 'Nino', p_malik: 'Malik', p_kenji: 'Kenji', p_rocco: 'Rocco' },

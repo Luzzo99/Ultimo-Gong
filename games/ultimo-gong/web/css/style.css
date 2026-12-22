@@ -26,6 +26,8 @@ body { position: fixed; inset: 0; -webkit-user-select: none; user-select: none; 
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 [hidden] { display: none !important; }
+/* Recent iPhones colour the strip behind the clock like the fixed box they find at the top of an installed page. This one is there to be found, and draws nothing. */
+#brow { position: fixed; inset: 0 0 auto; height: 11px; background: var(--night); -webkit-background-clip: text; background-clip: text; pointer-events: none; z-index: 10; }
 p { text-wrap: pretty; }
 
 /* ---- loading ---- */
@@ -77,6 +79,10 @@ claude-share { justify-self: center; margin-top: 6px; --claude-color: var(--pape
 @keyframes hum { 50% { filter: brightness(1.25); } }
 .title .tap { font: 400 27px/1 var(--disp); text-transform: uppercase; letter-spacing: .03em; padding: 22px 30px 26px; animation: blink 1.9s ease-in-out infinite; }
 @keyframes blink { 50% { opacity: .45; } }
+.title.low { padding-bottom: calc(var(--b) + 78px); } .title.low .tap { padding-bottom: 20px; }
+.strip { position: absolute; left: var(--l); right: var(--r); bottom: var(--b); max-width: 440px; margin: 0 auto; min-height: 64px; padding: 8px 10px 8px 8px; display: flex; gap: 11px; align-items: center; background: #f4ead0; color: var(--ink); font-size: 16px; line-height: 1.15; animation: in .28s ease-out; }
+.strip img { width: 48px; height: 48px; flex: none; } .strip b { display: block; font: 400 21px/1.12 var(--disp); text-transform: uppercase; } .strip .cta { flex: none; background: var(--red); color: #fff6e4; font: 400 19px/1 var(--disp); text-transform: uppercase; padding: 13px 13px 14px; }
+.strip .ink { display: block; height: 4px; margin-top: 5px; background: #17131026; } .strip .ink i { background: var(--red); }
 .strike { animation: strike .9s cubic-bezier(.2, .9, .3, 1) !important; }
 @keyframes strike { 0% { transform: scale(1); } 6% { transform: scale(.94) rotate(-4deg); } 16% { transform: scale(1.06) rotate(3deg); } 30% { transform: scale(.98) rotate(-2deg); } 46% { transform: scale(1.02) rotate(1.2deg); } 100% { transform: none; } }
 
@@ -216,7 +222,9 @@ claude-share { justify-self: center; margin-top: 6px; --claude-color: var(--pape
 input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 40px; background: none; touch-action: pan-y; } input[type=range]::-webkit-slider-runnable-track { height: 8px; background: #ffffff2e; } input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; margin-top: -11px; border-radius: 50%; background: var(--gold); } input[type=range]::-moz-range-track { height: 8px; background: #ffffff2e; } input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--gold); }
 .howto { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; } .howto div { background: #211915; padding: 10px 12px; display: flex; gap: 12px; align-items: center; } .howto svg { width: 40px; height: 40px; color: var(--gold); flex: none; } .howto b { font: 400 20px/1.05 var(--disp); text-transform: uppercase; display: block; }
 .modal { position: absolute; inset: 0; background: #0b0706c7; display: grid; place-items: center; padding: var(--t) var(--r) var(--b) var(--l); animation: fade .15s; } @keyframes fade { from { opacity: 0; } }
-.sheet { width: min(100%, 420px); background: #1c1512; padding: 20px 18px 18px; display: flex; flex-direction: column; gap: 11px; }
+.sheet { width: min(100%, 420px); max-height: 100%; overflow-y: auto; background: #1c1512; padding: 20px 18px 18px; display: flex; flex-direction: column; gap: 11px; } .sheet > * { flex: none; }
+.guide .btn { position: sticky; bottom: 0; }
+.steps { list-style: none; padding: 0; counter-reset: n; display: grid; gap: 10px; } .steps li { counter-increment: n; display: grid; grid-template-columns: 26px 1fr; } .steps li::before { content: counter(n); font: 400 25px/1 var(--disp); color: var(--gold); } .steps svg { display: inline-block; width: 24px; height: 24px; margin: 0 2px; vertical-align: -5px; color: var(--gold); }
 
 /* ---- create ---- */
 .create { justify-content: flex-end; background: linear-gradient(#120d0b99, #120d0b00 26%, #120d0b00 50%, #120d0be0 76%); }
@@ -233,6 +241,7 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
   .title .logo { margin-top: 2vh; } .poster { display: grid; grid-template-columns: 1fr 1fr; } .poster .cut { height: 210px; grid-row: 1 / 4; grid-column: 2; align-self: end; } .poster .facts { grid-column: 1 / 3; }
   .medal { width: 78px; height: 78px; } .medal .disc { width: 52px; height: 52px; } #pauseb { top: calc(var(--t) + 46px); } .shout { top: 26%; } .num { top: 10%; } .sig b { font-size: 27px; }
   .pads div { height: 64px; } .rise h2 { font-size: 34px; } .rise p { margin: 0 0 6px; } .card { min-height: 96px; } .result .ttl { font-size: clamp(50px, 20vmin, 90px); } .bars { grid-template-columns: 1fr 80px 1fr; gap: 14px; left: max(var(--l), 5%); right: max(var(--r), 5%); }
+  .guide { width: min(100%, 660px); padding: 13px 18px; gap: 7px; } .guide h2 { font-size: 25px; } .guide .steps { gap: 4px; } .guide .btn { min-height: 46px; }
   .howto { grid-template-columns: repeat(3, 1fr); } .opt { grid-template-columns: 180px 1fr; align-items: center; } .screen.solid > .scroll { padding-left: max(var(--l), 9%); padding-right: max(var(--r), 9%); }
 }
 /* Lying down the bottom centre is out of reach: the medallion goes above the right thumb, words leave the fighters free. */

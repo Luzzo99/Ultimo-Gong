@@ -22,6 +22,7 @@ export class Ui {
     this.root = root; this.app = app;
     root.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) app.do(b.dataset.a, b.dataset.v, b); });
     root.addEventListener('input', (e) => { const b = e.target.closest('[data-i]'); if (b) app.input_(b.dataset.i, b.value); });
+    root.addEventListener('focusout', () => setTimeout(() => scrollTo(0, 0), 60)); // some iPhones leave the page shifted when the keyboard closes
     paper();
   }
   set(html) { this.root.innerHTML = html; const s = this.root.querySelector('.scroll'); if (s) s.scrollTop = 0; }
@@ -29,7 +30,25 @@ export class Ui {
   clear() { this.root.innerHTML = ''; }
   get c() { return this.app.career; }
 
-  title() { this.set(`<button class="screen title" data-a="gong" aria-label="${T.tapStart}"><span class="logo"><span>Ultimo</span><b>G<i></i>ng</b></span><span class="tap">${T.tapStart}</span></button>`); }
+  title() { this.set(`<button class="screen title" data-a="gong" aria-label="${T.tapStart}"><span class="logo"><span>Ultimo</span><b>G<i></i>ng</b></span><span class="tap">${T.tapStart}</span></button>`); this.strip(); }
+
+  /** One line under the title: the way to the Home Screen, a newer version, or how far the copy for playing without a network has got. */
+  strip() {
+    const page = this.root.querySelector('.title'), say = page && this.app.home.say(); let s = this.root.querySelector('.strip');
+    if (!say) { if (s) { s.remove(); page.classList.remove('low'); } return; }
+    const [kind, k] = say, [big, small, go] = T.home.strip[kind];
+    if (!s || s.dataset.kind !== kind) {
+      if (s) s.remove();
+      s = this.add(`<${go ? 'button data-a="home"' : 'div role="status"'} class="strip" data-kind="${kind}"><img src="assets/icon.png" alt=""><span class="grow"><b>${big}</b><span>${small}</span>${k === undefined ? '' : '<span class="ink"><i></i></span>'}</span>${go ? `<span class="cta">${go}</span>` : ''}</${go ? 'button' : 'div'}>`);
+      page.after(s); page.classList.add('low');
+    }
+    if (k !== undefined) s.querySelector('i').style.transform = `scaleX(${k})`;
+  }
+  /** An iPhone has no button for this: only the way through the share menu. */
+  homeSteps() {
+    const H = T.home;
+    this.add(`<div class="modal"><div class="sheet guide"><h2>${H.title}</h2><p>${H.why}</p><ol class="steps">${H.steps.map((t) => `<li><span>${t.replace('#', icon('share'))}</span></li>`).join('')}</ol><p class="small">${H.note}</p>${btn('homeShut', H.shut, 'red wide')}</div></div>`);
+  }
 
   searching() { const b = this.root.querySelector('.title'); if (b) { b.disabled = true; b.querySelector('.tap').textContent = T.searching; } }
 
@@ -120,7 +139,7 @@ export class Ui {
   options(from = 'hub') {
     const o = this.c.s.set, O = T.options, tog = (k, l) => `<div class="opt"><span>${l}</span>${seg('set:' + k, [O.off, O.on], o[k] ? 1 : 0)}</div>`, sl = (k, l) => `<label class="opt"><span>${l}</span><input type="range" min="0" max="1" step="0.05" data-i="vol:${k}" value="${o[k]}"></label>`, ch = (k, l, list) => `<div class="opt"><span>${l}</span>${seg('set:' + k, list, Math.round(o[k]))}</div>`;
     this.set(`<section class="screen solid">${head(O.title, from === 'pause' ? 'pauseBack' : 'hub')}<div class="scroll">${sl('music', O.music)}${sl('sfx', O.sfx)}${from === 'pause' ? '' : ch('level', O.level, O.levels)}${ch('aid', O.aid, O.aids)}${ch('shake', O.shake, O.shakes)}${tog('flash', O.flash)}${tog('calm', O.calm)}${tog('blood', O.blood)}${this.app.canBuzz ? tog('haptics', O.haptics) : ''}${ch('quality', O.quality, O.qualities)}
-      <div style="display:grid;gap:8px;margin-top:16px">${btn('how', O.how, 'ghost wide', from)}${from === 'pause' ? '' : `${btn('lesson', T.lesson.title, 'ghost wide')}${btn('credits', O.credits, 'ghost wide')}<claude-share></claude-share>${btn('resetAsk', O.reset, 'ghost wide')}`}</div></div></section>`);
+      <div style="display:grid;gap:8px;margin-top:16px">${btn('how', O.how, 'ghost wide', from)}${from === 'pause' ? '' : `${this.app.home.way ? btn('home', T.home.title, 'ghost wide') : ''}${btn('lesson', T.lesson.title, 'ghost wide')}${btn('credits', O.credits, 'ghost wide')}<claude-share></claude-share>${btn('resetAsk', O.reset, 'ghost wide')}`}</div></div></section>`);
   }
   how(from) { this.set(`<section class="screen solid">${head(T.how.title, from === 'pause' ? 'optionsPause' : 'options')}<div class="scroll"><p style="margin-bottom:10px">${T.how.intro}</p><div class="howto">${T.how.rows.map(([g, a, b]) => `<div>${gesture(g, 'L')}<span><b>${b}</b>${a}</span></div>`).join('')}</div><div style="margin-top:14px;display:grid;gap:9px">${T.how.more.map((t) => `<p>${t}</p>`).join('')}${T.how.keys.map((t) => `<p class="small">${t}</p>`).join('')}</div></div></section>`); }
   credits() { this.set(`<section class="screen solid">${head(T.options.credits, 'options')}<div class="scroll" style="display:grid;gap:12px;align-content:start">${T.credits.map((t) => `<p>${t}</p>`).join('')}</div></section>`); }

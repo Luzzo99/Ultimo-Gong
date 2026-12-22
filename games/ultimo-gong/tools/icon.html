@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<!-- The app icon: poster ground, brass gong, glove. icon(fit) returns a PNG; fit < 1 leaves room for round masks. Driven by icons.mjs. -->
+<meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"../web/vendor/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { gloveGeometry, gloveMaterial } from '../web/src/gear.js';
+const N = 1024, sheet = () => { const c = document.createElement('canvas'); c.width = c.height = N; return c; };
+// The glove.
+const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(N, N, false); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.01, 10);
+const env = new THREE.Scene(); env.background = new THREE.Color('#2b2422'); const card = (x, y, z, w, h, c, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
+card(-3, 4, 3, 3, 2, '#fff2dd', 9); card(4, 1, 1, 1.2, 4, '#ffd9a0', 6); card(-4, -1, 0, 1, 4, '#7fe0d8', 5); card(0, -4, 2, 5, 1.5, '#ff9a55', 2.5);
+s.environment = new THREE.PMREMGenerator(r).fromScene(env, 0.02).texture; s.environmentIntensity = 1.1;
+const key = new THREE.DirectionalLight('#fff0dc', 3.4); key.position.set(-0.6, 1.2, 1.3); s.add(key); const rim = new THREE.DirectionalLight('#ffd28a', 3); rim.position.set(1.5, 0.6, -0.8); s.add(rim);
+const m = gloveMaterial({ main: '#c4141f', palm: '#8d0f18', strap: '#f3ead6', trim: '#c4141f', stitch: '#ffd9a8', rough: 0.3 }), G = new THREE.Mesh(gloveGeometry(-1), m); s.add(G);
+G.rotation.set(-0.24, -1.08, 0.34, 'YXZ'); G.position.set(0.012, 0.002, 0);
+cam.position.set(0, 0, 0.70); cam.lookAt(0, 0, 0); r.render(s, cam);
+const t = sheet(), h = t.getContext('2d'); h.drawImage(r.domElement, 0, 0);
+const o = sheet(), k = o.getContext('2d'); for (let a = 0; a < 48; a++) k.drawImage(t, Math.cos(a * Math.PI / 24) * 15, Math.sin(a * Math.PI / 24) * 15); k.globalCompositeOperation = 'source-in'; k.fillStyle = '#17110e'; k.fillRect(0, 0, N, N);
+
+window.icon = (fit = 1) => {
+  const c = sheet(), g = c.getContext('2d');
+  // Poster ground: split-fountain gradient, rays, brass gong.
+  const bg = g.createLinearGradient(0, 0, 0, N); bg.addColorStop(0, '#0f6f72'); bg.addColorStop(0.42, '#1f8f86'); bg.addColorStop(0.74, '#e9a13a'); bg.addColorStop(1, '#df5a2a'); g.fillStyle = bg; g.fillRect(0, 0, N, N);
+  g.save(); g.translate(N / 2, N / 2); g.globalAlpha = 0.16; g.fillStyle = '#fff1cf'; for (let i = 0; i < 20; i++) { g.rotate(Math.PI / 10); g.beginPath(); g.moveTo(0, 0); g.lineTo(-62, -900); g.lineTo(62, -900); g.fill(); } g.restore();
+  g.translate(N / 2, N / 2); g.scale(fit, fit); g.translate(-N / 2, -N / 2);
+  const disc = (r, c0, c1) => { const k = g.createRadialGradient(N * 0.40, N * 0.34, r * 0.1, N / 2, N / 2, r * 1.05); k.addColorStop(0, c0); k.addColorStop(1, c1); g.fillStyle = k; g.beginPath(); g.arc(N / 2, N / 2, r, 0, 7); g.fill(); };
+  g.shadowColor = '#0008'; g.shadowBlur = 50 * fit; g.shadowOffsetY = 16 * fit; disc(424, '#ffe08a', '#c17a1b'); g.shadowColor = 'transparent';
+  g.lineWidth = 14; for (const [r, c] of [[402, '#8a4d10'], [322, '#a3601a'], [236, '#a3601a']]) { g.strokeStyle = c; g.beginPath(); g.arc(N / 2, N / 2, r, 0, 7); g.stroke(); g.strokeStyle = '#ffeaa8aa'; g.lineWidth = 5; g.beginPath(); g.arc(N / 2, N / 2 + 8, r, 0, 7); g.stroke(); g.lineWidth = 14; }
+  g.shadowColor = '#0009'; g.shadowBlur = 40 * fit; g.shadowOffsetY = 22 * fit; g.drawImage(o, 0, 0); g.shadowColor = 'transparent'; g.drawImage(t, 0, 0);
+  return c.toDataURL('image/png');
+};
+window.done = true;
+</script>

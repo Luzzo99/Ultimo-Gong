@@ -5,16 +5,18 @@
 <title>Ultimo Gong</title>
 <link rel="icon" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="description" content="Boxe 3D per iPhone e iPad: due pollici, due guantoni, nove avversari fino al titolo.">
 <meta name="claude:search" content="Ultimo Gong is an original 3D boxing game in Italian that runs in the browser on iPhone, iPad and desktop. Touch controls turn the two thumbs into the two fists. It has a nine-fight career in three arenas, training mini-games, gear and original synthesised music.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#120d0b">
 <link rel="stylesheet" href="css/style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
 <body>
+<div id="brow" aria-hidden="true"></div>
 <canvas id="stage" aria-hidden="true"></canvas>
 <div id="hud" hidden></div>
 <div id="play" aria-label="Area di gioco"></div>
@@ -22,6 +24,11 @@
 <main id="ui" aria-live="polite"></main>
 <div id="veil"><div class="boot"><div class="logo"><span>Ultimo</span><b>G<i></i>ng</b></div><p id="bootline">Fasciamo le mani…</p><div class="ink"><i id="bootbar"></i></div></div></div>
 <noscript>Serve JavaScript per giocare.</noscript>
-<script type="module" src="src/main.js"></script>
+<script>
+// What must be said before the game itself can speak: a system too old for it, a network that dropped half way.
+function stuck(text) { document.getElementById('bootline').textContent = text; document.getElementById('veil').onclick = function () { location.reload(); }; }
+if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) stuck('Questo sistema è troppo vecchio per il gioco: serve iOS 16.4 o successivo.');
+</script>
+<script type="module" src="src/main.js" onerror="stuck('La rete si è interrotta. Tocca lo schermo per riprovare.')"></script>
 </body>
 </html>

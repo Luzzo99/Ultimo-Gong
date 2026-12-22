@@ -9,6 +9,7 @@ import { Input } from './input.js';
 import { Career, DRILLS, farther } from './career.js';
 import { Sound } from './audio.js';
 import { openCloud } from './cloud.js';
+import { Home } from './home.js';
 import { loadMasks } from './skin.js';
 import { CIRCUITS, foe as foeById } from './roster.js';
 import { GESTURE } from './icons.js';
@@ -23,6 +24,7 @@ export class App {
   constructor() {
     this.career = new Career(); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.beat = 0; this.bad = 0;
     this.canBuzz = !!native() || typeof navigator.vibrate === 'function';
+    this.home = new Home(() => { if (this.ui) this.ui.strip(); });
   }
   get opt() { return this.career.s.set; }
   /** Settings in the form the fight wants them. */
@@ -30,7 +32,7 @@ export class App {
 
   async boot() {
     const bar = (k, i) => { $('bootbar').style.transform = `scaleX(${k})`; if (i !== undefined) $('bootline').textContent = T.loading[i]; };
-    bar(0.05, 0);
+    bar(0.05, 0); await this.home.open();
     this.searching = this.search().catch(() => {}).then(() => { this.searching = null; });
     const fonts = Promise.all(['40px Anton', '40px "Bowlby One"', '40px Ultra', '500 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f).catch(() => 0)));
     await Promise.all([fonts, loadMasks()]);
@@ -57,6 +59,7 @@ export class App {
     this.ui.title(); this.sound.music('menu', 0.2); this.sound.prepare();
     this.tick = (t) => this.frame(t); requestAnimationFrame(this.tick);
     await painted(); $('veil').classList.add('off');
+    this.home.start();
   }
   keep() { this.career.save(); const c = this.career.store.cloud; if (c) c.flush(); }
 
@@ -83,7 +86,7 @@ export class App {
   }
   quality() { const q = Math.round(this.opt.quality); this.stage.auto = q === 0; this.stage.tier = [2, 0, 3][q]; this.stage.resize(true); this.dirty = true; }
 
-  dead(text) { $('veil').classList.remove('off'); $('veil').innerHTML = `<div class="boot"><p>${text}</p></div>`; this.mode = 'dead'; }
+  dead(text) { $('veil').classList.remove('off'); $('veil').innerHTML = `<div class="boot"><p>${text}</p></div>`; $('veil').onclick = () => location.reload(); this.mode = 'dead'; }
 
   /** Shaders and textures are prepared while a poster covers the screen. */
   async compile(world) {
@@ -145,6 +148,7 @@ export class App {
       wear: () => { this.career.wear(v); this.sound.play('stamp', { v: 0.6 }); this.locker(this.lock.slot, v); }, buy: () => { if (this.career.buy(v)) { this.sound.play('coins'); this.buzz('success'); } this.locker(this.lock.slot, v); },
       guard2: () => { s.south = v === '1'; this.career.save(); this.locker(this.lock.slot, this.lock.sel); },
       combos: () => { this.veil(true); this.ui.combos(); }, options: () => { this.veil(true); this.ui.options(); }, optionsPause: () => this.ui.options('pause'), pauseBack: () => this.ui.pause(this.bout ? 'fight' : 'drill'),
+      home: () => { const h = this.home; if (h.news) h.renew(); else if (h.way === 'ask') h.ask(); else this.ui.homeSteps(); }, homeShut: () => el.closest('.modal').remove(),
       how: () => this.ui.how(v), credits: () => this.ui.credits(), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(),
       resetAsk: () => this.ui.confirm(T.options.resetAsk, T.options.resetYes, 'resetYes', T.options.resetNo, 'options'), resetYes: () => { this.career.reset(); this.create(); },
       resume: () => this.resume(), quit: () => this.quit(),

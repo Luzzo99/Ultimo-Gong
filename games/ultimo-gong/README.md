@@ -4,9 +4,33 @@ Gioco di boxe 3D per iPhone e iPad. Due pollici, due guantoni: la metà sinistra
 
 È un gioco originale: nomi, personaggi, arene, musica e grafica sono stati fatti per questo progetto e non vengono da altri giochi. Niente pubblicità, attese o acquisti con soldi veri. I progressi restano sul dispositivo; se il gioco è pubblicato come pagina su claude.ai, anche nello spazio privato di chi gioca, e si ritrovano su ogni suo dispositivo.
 
-## Metterlo sull'iPhone
+## Sull'iPhone senza Mac: un sito che diventa app
 
-Serve un Mac con Xcode 15 o successivo.
+Il gioco vive su un sito tuo e si aggiunge alla schermata Home: icona sua, schermo intero, e dopo la prima apertura funziona anche senza rete. Serve iOS 16.4 o successivo.
+
+**Metterlo online con GitHub Pages** (gratis per un repository pubblico, una volta sola):
+
+1. Nel repository apri **Settings > Pages**.
+2. In **Build and deployment**, alla voce **Source**, scegli **Deploy from a branch**.
+3. Scegli il ramo che contiene il gioco e la cartella **/ (root)**, poi **Save**.
+
+Entro una decina di minuti il gioco risponde a `https://<utente>.github.io/<repository>/`. Il sito è pubblico: può giocare chiunque abbia l'indirizzo. Nella radice del repository servono i file `.nojekyll` e `index.html`: il primo dice a GitHub di pubblicare i file così come sono, il secondo porta dal primo indirizzo al gioco.
+
+Va bene anche qualunque altro spazio per siti statici con `https`: basta caricare la cartella `web/`.
+
+**Metterlo sulla schermata Home:**
+
+1. Apri l'indirizzo in Safari, tocca **Condividi** (se non c'è, prima i tre puntini) e scegli **Aggiungi alla schermata Home**.
+2. Lascia acceso **Apri come app web** e tocca **Aggiungi**.
+3. Apri il gioco dalla nuova icona e aspetta, con la rete attiva, la scritta **Tutto pronto** in fondo al titolo. Da quel momento funziona anche in modalità aereo.
+
+L'app sulla schermata Home tiene una carriera sua, separata da quella giocata in Safari: conviene aggiungerla prima di cominciare.
+
+**Dopo ogni modifica in `web/`** lancia `node tools/make_sw.mjs`: aggiorna in `web/sw.js` l'elenco dei file e le loro impronte. Senza, chi ha già il gioco resta alla versione vecchia. Chi ce l'ha scarica solo i file cambiati e passa alla versione nuova all'apertura successiva, mai durante un incontro.
+
+## Come app nativa, con un Mac
+
+Serve Xcode 15 o successivo.
 
 1. Apri `ios/UltimoGong.xcodeproj`.
 2. Seleziona il progetto **UltimoGong**, poi **Signing & Capabilities**. In **Team** scegli il tuo Apple ID; in **Bundle Identifier** sostituisci `com.example.ultimogong` con un nome tuo, per esempio `it.tuonome.ultimogong`.
@@ -24,6 +48,8 @@ python3 -m http.server 8000 --directory web
 ```
 
 Poi apri `http://localhost:8000`. Dall'iPhone, sulla stessa rete Wi-Fi, apri `http://<indirizzo del computer>:8000`. Non c'è niente da compilare o installare.
+
+Su `localhost` la copia per giocare senza rete è spenta, così ogni modifica si vede subito. Per provarla apri `http://gong.localhost:8000`.
 
 ## Comandi
 
@@ -48,12 +74,12 @@ Come leggere l'avversario: guantone arancio, schiva dal lato opposto o para; blu
 | `web/` | Il gioco intero. `src/sim.js` è il combattimento, `src/roster.js` gli avversari, `src/text.js` tutti i testi |
 | `ios/` | L'app Swift: mostra `web/` a schermo intero, salva la carriera, fa vibrare il telefono |
 | `tests/` | Prove automatiche e simulatore per il bilanciamento |
-| `tools/` | Programmi che generano modelli, maschere della pelle, manifesti e progetto Xcode |
+| `tools/` | Programmi che generano modelli, maschere della pelle, manifesti, icone, elenco dei file per giocare senza rete e progetto Xcode |
 
 ## Prove e bilanciamento
 
 ```sh
-node --test tests/*.test.mjs   # combattimento, esercizi, carriera, qualità grafica automatica
+node --test tests/*.test.mjs   # combattimento, esercizi, carriera, qualità grafica automatica, copia senza rete
 node tests/balance.mjs 60      # percentuali di vittoria per avversario e abilità
 ```
 
@@ -71,7 +97,7 @@ python tools/build_shorts.py
 python tools/build_boots.py
 ```
 
-I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa, `tools/build_cards.py` li trasforma in retino da stampa. Se aggiungi o togli file Swift, rilancia `ruby tools/make_xcodeproj.rb`.
+I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa, `tools/build_cards.py` li trasforma in retino da stampa. L'icona nasce allo stesso modo: `tools/icons.mjs`, poi `tools/build_icons.py`. Se aggiungi o togli file Swift, rilancia `ruby tools/make_xcodeproj.rb`.
 
 ## Cosa è stato verificato
 
@@ -81,7 +107,9 @@ Provato anche nel visualizzatore delle pagine di claude.ai, con il suo archivio 
 
 Provato nel motore di Safari (WebKit, su Linux) con lo stesso schema dell'app: creazione del pugile, lezione, un incontro, salvataggio e riapertura. Il codice Swift è passato dal compilatore ufficiale, contro dichiarazioni dei framework Apple scritte a mano.
 
-Non ancora provato: la compilazione in Xcode, l'app su un iPhone o iPad vero, la velocità su un telefono, l'ascolto di musica ed effetti (controllati solo con misure). Se il telefono fatica, il gioco abbassa da solo la qualità grafica; si può anche scegliere a mano in **Opzioni > Grafica**.
+Provato come sito, in Chromium e in WebKit, su un server che imita GitHub Pages: copia completa, gioco riaperto a server spento con la sua carriera, un incontro avviato senza rete, passaggio a una versione nuova, rete caduta a metà copia, versione pubblicata solo in parte.
+
+Non ancora provato: la compilazione in Xcode, l'app o il sito su un iPhone o iPad vero, la velocità su un telefono, l'ascolto di musica ed effetti (controllati solo con misure). Se il telefono fatica, il gioco abbassa da solo la qualità grafica; si può anche scegliere a mano in **Opzioni > Grafica**.
 
 ## Licenze
 
