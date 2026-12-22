@@ -4,12 +4,15 @@ import * as THREE from 'three';
 import { CH, NCH, newPose } from './rig.js';
 import { make, POSE, STRIKE, STYLE } from './poses.js';
 import { Ragdoll } from './ragdoll.js';
+import { headPath, isDodge, LOW, turnOf } from './moves.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ss = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 const outCubic = (x) => 1 - (1 - clamp(x)) ** 3;
 const inQuad = (x) => clamp(x) ** 2;
-const v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion();
+const v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), goal = new THREE.Vector3();
+const HANDS = [], ARMS = ['cla', 'han', 'dir', 'dor', 'pol']; // channels of the arms
+for (const s of 'LR') for (const k of ARMS) for (let i = 0; i < (k === 'cla' ? 2 : 3); i++) HANDS.push(CH[k + s] + i);
 
 // Which part of the chain moves when: hips first, fist last (fractions of the strike).
 const LAG = new Float32Array(NCH).fill(0);
@@ -30,6 +33,11 @@ class Spring {
 
 const dice = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
+/** Offset of the head of boxer b, `rem` seconds after the last step of the rules. In the gym there are no rules: only the move. */
+const headNow = (b, rem) => {
+  const a = b.act, L = (b.low || 0) * (b.who === 'f' ? 0.6 : 1), rest = [LOW.lat * L, LOW.up * L, LOW.fwd * L];
+  return isDodge(a) && !(b.stun > 0) ? headPath(a.k, a.dir, (a.t + rem) * (a.quick || 1), a.from || [0, 0, 0], rest) : b.head || rest;
+};
 const SHOW = new Set(['win', 'roar', 'pose']); // held for the public: feet closer, muscles hard
 export class Animator {
   constructor(fighter, { south = false, style = 'default', seed = 0 } = {}) {
@@ -55,8 +63,7 @@ export class Animator {
     this.hold = null;     // forced pose: win, sit, pose, or an array of channels
     this.hop = 0;         // both feet off the floor (metres), for the rope
     this.fall = null;     // knockdown in progress
-    this.aimFrom = new THREE.Vector3(); this.aimPos = new THREE.Vector3(); this.aimW = 0; this.aimSide = 'L';
-    this.missed = false;
+    this.aimPos = new THREE.Vector3(); this.aimW = 0; this.aimSide = 'L'; this.sent = new THREE.Vector3(); this.gone = false; // where the glove goes, and where the punch was sent
     this.wasAct = null;
     this.squash = { L: 0, R: 0 };
     this.rnd = dice(seed * 7919 + 17);
@@ -68,6 +75,7 @@ export class Animator {
     this.hem = new THREE.Vector3(); this.hemS = new Spring(this.hem, 120, 8); this.hip = new THREE.Vector3(); this.hipV = new THREE.Vector3(); // the trunks swing too
     this.ten = { L: 0, R: 0 };                       // tension of the muscles, lead and rear side
     this.air = 0;                                    // breath in the chest
+    this.thrust = 0;                                 // both gloves push the other one away: 1 when it starts
   }
 
   place(x, z, yaw) {
@@ -95,15 +103,14 @@ export class Animator {
       if (e.type === 'hook') { S.hed.kick(-0.15 * k, from * 1.35 * k, -from * 0.75 * k); S.spn.kick(-0.05 * k, from * 0.55 * k, -from * 0.38 * k); S.pel.kick(from * 0.07 * k, 0, -0.05 * k); }
       if (e.type === 'upper') { S.hed.kick(-1.55 * k, 0, from * 0.2 * k); S.spn.kick(-0.62 * k, 0, 0); S.pel.kick(0, 0.05 * k, -0.10 * k); }
       if (e.type === 'body') { S.spn.kick(0.95 * k, from * 0.15 * k, -from * 0.15 * k); S.hed.kick(0.45 * k, 0, 0); S.pel.kick(0, -0.05 * k, -0.17 * k); }
-      this.shove(0.35 + p * 1.25);
+      this.shove(0.12 + p * 0.38); // the rest of the push is in the rules: it moves the feet
       this.pain = Math.max(this.pain, 0.45 + p * 0.6);
       this.mouth = Math.max(this.mouth, 0.35 + p * 0.6);
       this.blink = 1;
     }
-    if (e.ev === 'block') { S.spn.kick(-1.2 - p * 0.10, from * 0.6, 0); S.hed.kick(-0.8, 0, 0); this.shove(0.30); this.blink = 0.7; }
+    if (e.ev === 'block') { S.spn.kick(-1.2 - p * 0.10, from * 0.6, 0); S.hed.kick(-0.8, 0, 0); this.shove(0.10); this.blink = 0.7; }
     if (e.ev === 'parry') { S.spn.kick(0.8, -from * 1.6, 0); }
-    if (e.ev === 'guardbreak') { S.spn.kick(-4.5, 0, 0); S.hed.kick(-5, 0, 0); this.shove(1.5); this.pain = 0.8; }
-    if (e.ev === 'shove') this.shove(-0.3);
+    if (e.ev === 'guardbreak') { S.spn.kick(-4.5, 0, 0); S.hed.kick(-5, 0, 0); this.shove(0.4); this.pain = 0.8; }
   }
   /** The blow comes back through the arm that threw it. */
   recoil(e) {
@@ -146,10 +153,9 @@ export class Animator {
     this.tired = ease(this.tired, b ? clamp(1.15 - b.st / b.stMax * 1.6) : 0, 2);
 
     // ---- which pose should the body be in?
-    const key = this.hold || (a ? (a.k === 'slip' ? 'slip' + a.t0 : a.k === 'gasp' ? 'gasp' : a.k === 'hit' ? 'hit' : 'act') : b && b.stun > 0 ? 'stun' : 'ready');
+    const key = this.hold || (a ? (isDodge(a) ? a.k : a.k === 'gasp' ? 'gasp' : a.k === 'hit' ? 'hit' : 'act') : b && b.stun > 0 ? 'stun' : 'ready');
     const fresh = a !== this.wasAct || key !== this.key;
     if (this.hold) T.set(typeof this.hold === 'string' ? G[this.hold] : this.hold);
-    else if (a && a.k === 'slip') this.slipPose(T, { dir: a.dir, t: a.t + (opt.rem || 0) });
     else if (a && a.k === 'gasp') T.set(G.gasp);
     else if (!a && b && b.stun > 0) T.set(G.stun);
     else {
@@ -158,17 +164,19 @@ export class Animator {
       T[CH.hanL + 1] += this.eyes * 0.55; T[CH.hanR + 1] += this.eyes * 0.25;
       if (this.openK > 0.01) this.mix(T, G.open, this.openK * (b && b.open > 0 ? 1 : 0.45));
       if (this.guardK > 0.01) this.mix(T, G.high, this.guardK);
-      if (this.lowK > 0.01) this.mix(T, G.low, this.lowK);
+      if (this.lowK > 0.01) this.mix(T, G.low, this.lowK, HANDS); // the crouch comes with the head, below
       if (this.tired > 0.05 && !act) { T[CH.hanL + 1] -= 0.05 * this.tired; T[CH.hanR + 1] -= 0.05 * this.tired; T[CH.spn] += 0.10 * this.tired; }
     }
+    if (this.thrust > 0) { this.thrust = Math.max(0, this.thrust - dt / 0.42); this.mix(T, G.push, Math.sin(Math.PI * Math.min(1, (1 - this.thrust) * 1.6 + 0.15)) ** 1.2 * (this.thrust > 0 ? 1 : 0)); }
     let lunge = 0;
     this.aimW = 0;
     this.rem = opt.rem || 0;
     if (act) lunge = this.punchPose(T, act, b, foe, fresh);
+    if (b && !this.hold) this.leanTo(T, headNow(b, this.rem), a);
     // Inertial blend: a new action starts from the pose and from the speed of the old one, and the difference melts away.
     const Q = this.pre, V = this.pv, O = this.off, W = this.ov, D = this.od;
     if (fresh) {
-      const d = act ? Math.min(0.14, act.hit * 0.5) : a && a.k === 'slip' ? 0.12 : this.hold ? (this.holdD ?? 0.45) : a && a.k === 'hit' ? 0.11 : 0.24;
+      const d = act ? Math.min(0.14, act.hit * 0.5) : isDodge(a) ? 0.07 : this.hold ? (this.holdD ?? 0.45) : a && a.k === 'hit' ? 0.11 : 0.24;
       for (let i = 0; i < NCH; i++) { const x = (O[i] = Q[i] - T[i]), q0 = (W[i] = clamp(V[i], -9, 9)); D[i] = x * q0 < 0 ? Math.max(0.03, Math.min(d, (-5 * x) / q0)) : d; }
       this.offT = 0; this.offD = d;
     }
@@ -234,13 +242,24 @@ export class Animator {
     this.f.sync();
   }
 
-  mix(T, P, k) { for (let i = 0; i < NCH; i++) T[i] += (P[i] - T[i]) * k; }
+  mix(T, P, k, list) { if (list) { for (const i of list) T[i] += (P[i] - T[i]) * k; return; } for (let i = 0; i < NCH; i++) T[i] += (P[i] - T[i]) * k; }
 
-  slipPose(T, a) {
-    // Physical left/right: for a southpaw the lead side is the right one.
-    const lead = (a.dir < 0) === (this.g > 0), P = lead ? POSE.slipL : POSE.slipR;
-    T.set(this.style.pose);
-    this.mix(T, P, a.t < 0.12 ? outCubic(clamp((a.t + 0.02) / 0.12)) : 1 - ss((a.t - 0.27) / 0.19));
+  /** Takes the head exactly where the rules say it is, `o` = [right, up, forwards] from its place in this pose: the legs give
+   *  the height, the hips part of the way, the back all the rest. What you see is what counts. */
+  leanTo(T, o, a) {
+    const x = -o[0] * this.g, down = Math.max(0, -o[1]), far = Math.hypot(o[0], o[1], o[2]); if (far < 0.004) return;
+    const rig = this.rig; rig.headOf(T, goal); goal.x += x; goal.y += o[1]; goal.z += o[2];
+    // Gloves by the cheeks, eyes on the other one, the shoulder of that side drawn back: the weight is ready to come up from there.
+    const tight = clamp(far / 0.22) * (a && (a.k === 'punch' || a.k === 'special') ? 0 : 1); if (tight > 0.01) this.mix(T, POSE.cover, tight * (1 - this.lowK * 0.7) * 0.8, HANDS);
+    T[CH.spn + 1] += x * 0.85; T[CH.pelR + 1] += x * 0.35; T[CH.pelR + 2] -= x * 0.35;
+    T[CH.hed] -= down * 0.42 - Math.max(0, -o[2]) * 0.55; T[CH.hed + 2] -= x * 0.95;
+    T[CH.pel] += x * 0.42; T[CH.pel + 2] += o[2] * (o[2] < 0 ? 0.12 : 0.2) - down * 0.12; T[CH.pel + 1] -= down * 0.74; if (o[2] < 0) T[CH.pel + 2] += -o[2] * 0.16; // leaning back the hips go forward
+    T[CH.heeR] += Math.max(0, x) * 1.6 + down * 0.7; T[CH.heeL] += Math.max(0, -x) * 1.1 + down * 0.25;
+    for (let n = 0; n < 4; n++) {
+      const h = rig.headOf(T, v), ex = goal.x - h.x, ey = goal.y - h.y, ez = goal.z - h.z, y = T[CH.pelR + 1] + T[CH.spn + 1] * 0.45, c = Math.cos(y), s = Math.sin(y);
+      T[CH.spn] += (ex * s + ez * c) * 1.55; T[CH.spn + 2] -= (ex * c - ez * s) * 1.55; T[CH.pel + 1] += ey;
+      if (Math.abs(ex) + Math.abs(ey) + Math.abs(ez) < 0.004) break;
+    }
   }
 
   punchPose(T, real, b, foe, fresh) {
@@ -249,19 +268,23 @@ export class Animator {
     const sd = a.k === 'special' ? 0.17 : Math.min(hit * 0.62, a.type === 'straight' ? 0.105 : 0.135); // the snap itself
     const t0 = hit - sd;
     const thru = !a.feint && (a.type === 'hook' || a.type === 'upper');
-    // Aim: follows the target until the strike starts, then the punch is committed.
-    this.aimSide = c;
-    if (foe && !a.feint) {
-      const an = foe.rig.anchor, tgt = a.type === 'body' ? an.body : an.head, n = Math.sin(this.base.yaw), co = Math.cos(this.base.yaw), k = foe.rig.scale;
-      const slipping = foe.lastAct && foe.lastAct.k === 'slip';
-      const covered = foe.guardK > 0.5 || (a.type === 'body' && foe.lowK > 0.5) || foe.guardK > 0.5;
-      if (foe.spot) { if (fresh || a.t < hit + 0.05) this.aimPos.copy(foe.spot); } // a mitt, the bag, the gong
-      else if (fresh || (!slipping && a.t < hit + 0.05)) {
+    // Aim: it follows the target until the punch is sent; then the glove goes where it was sent, and meets what it finds there.
+    this.aimSide = c; if (fresh) this.gone = false;
+    if (foe && !a.feint && (fresh || a.t < hit + 0.05)) {
+      if (foe.spot) this.aimPos.copy(foe.spot); // a mitt, the bag, the gong
+      else {
+        const an = foe.rig.anchor, tgt = a.type === 'body' ? an.body : an.head, k = foe.rig.scale, n = a.aim ? a.dx : Math.sin(this.base.yaw), co = a.aim ? a.dz : Math.cos(this.base.yaw), at = v.copy(tgt);
+        if (a.aim) {
+          if (!this.gone) { this.gone = true; this.sent.copy(tgt).add(a.lead); }
+          // In the last hundredths it finds the head, if it is there: what the rules call a hit is a glove on the skin.
+          const d = this.sent.distanceTo(tgt), near = a.missed ? 0 : clamp(1 - (hit - a.t) / 0.05) * (1 - ss((d / k - 0.24) / 0.16)); at.copy(this.sent).lerp(tgt, near);
+        }
+        const covered = a.type === 'body' ? foe.lowK > 0.5 : foe.guardK > 0.5;
         const near = (a.type === 'straight' ? 0.148 : a.type === 'body' ? 0.135 : a.type === 'hook' ? 0.02 : 0.045) + (covered ? (a.type === 'hook' ? 0.05 : 0.10) : 0);
         const sideways = a.type === 'hook' ? (a.side === 'L' ? 1 : -1) * (0.135 + (covered ? 0.05 : 0)) : 0;
         const down = a.type === 'upper' ? -0.165 - (covered ? 0.03 : 0) : a.type === 'body' ? 0 : -0.005;
         // -n,-co points back to the attacker; his left is (co, -n)
-        this.aimPos.set(tgt.x - n * near * k + co * sideways * k, tgt.y + down * k, tgt.z - co * near * k - n * sideways * k);
+        this.aimPos.set(at.x - n * near * k + co * sideways * k, at.y + down * k, at.z - co * near * k - n * sideways * k);
         const sh = this.rig.p['arm' + (this.g > 0 ? c : c === 'L' ? 'R' : 'L')], room = (this.aimPos.x - sh.x) * n + (this.aimPos.z - sh.z) * co - 0.34 * this.rig.scale; // too close to stretch the arm: hit from where the fist can be
         if (room < 0) { this.aimPos.x -= n * room; this.aimPos.z -= co * room; }
       }
@@ -337,10 +360,10 @@ export class Animator {
       if (f.t < 1) {
         f.t = Math.min(1, f.t + dt / f.d);
         const k = ss(f.t);
-        f.x = f.fx + (i.x + dx * ahead - f.fx) * k; f.z = f.fz + (i.z + dz * ahead - f.fz) * k; f.yaw = f.fy + (i.yaw - f.fy) * k;
+        f.x = f.fx + (i.x + dx * ahead - f.fx) * k; f.z = f.fz + (i.z + dz * ahead - f.fz) * k; f.yaw = f.fy + turnOf(i.yaw - f.fy) * k;
         f.lift = Math.sin(Math.PI * f.t) * f.h;
       } else f.lift = 0;
-      f.e = Math.hypot(f.x - i.x, f.z - i.z) + Math.abs(Math.atan2(Math.sin(f.yaw - i.yaw), Math.cos(f.yaw - i.yaw))) * 0.14;
+      f.e = Math.hypot(f.x - i.x, f.z - i.z) + Math.abs(turnOf(f.yaw - i.yaw)) * 0.14;
     }
     if (F.R.e > F.L.e) worst = 'R';
     const up = F.L.t < 1 ? 'L' : F.R.t < 1 ? 'R' : null, limit = act ? 0.075 : 0.045 + Math.min(0.055, speed * 0.20);
@@ -405,6 +428,5 @@ export class Animator {
       f.gaze.x += ((this.key === 'stun' ? Math.sin(this.t * 4) * 0.2 : gx) - f.gaze.x) * k;
       f.gaze.y += ((this.key === 'stun' ? Math.cos(this.t * 3.1) * 0.3 : gy) - f.gaze.y) * k;
     }
-    this.lastAct = null;
   }
 }

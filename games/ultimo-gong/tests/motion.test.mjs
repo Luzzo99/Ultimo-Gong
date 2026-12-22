@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { body, shadow } from './shadow.mjs';
 const { Animator } = await import('../web/src/anim.js');
-const { circle, newPair } = await import('../web/src/pair.js');
+const { newPair, watch } = await import('../web/src/pair.js');
 
 const KINDS = ['straight', 'straight', 'hook', 'upper', 'body', 'hook', 'body'];
 const busy = (every = 34) => (m, t, i) => { if (i % every === 0) m.punch(KINDS[(i / every) % KINDS.length], (i / every) % 2 ? 'R' : 'L'); if (i % 97 === 0) m.slip(i % 2 ? 1 : -1); if (i % 150 === 60) m.guard(true); if (i % 150 === 100) m.guard(false); if (i % 400 === 210) { m.p.grit = 100; m.special(); } };
@@ -51,9 +51,15 @@ test('the same movement at 30 and at 120 frames a second', () => {
   const A = run(30), B = run(120); assert.ok(Math.abs(A.lo - B.lo) < 0.02 && Math.abs(A.hi - B.hi) < 0.02, JSON.stringify([A, B])); assert.ok(Math.abs(A.steps - B.steps) <= 5, JSON.stringify([A, B]));
 });
 
-test('the pair circles without leaving the middle of the ring, and sets its feet to fight', () => {
-  const c = newPair(); let x = 0, turned = 0, out = 0, seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 60 * 180; i++) { const y = c.yaw; circle(c, 1 / 60, { rnd }); x = Math.max(x, Math.hypot(c.x, c.z)); turned += Math.abs(c.yaw - y); out = Math.max(out, Math.abs(c.out.p), Math.abs(c.out.f)); }
-  assert.ok(x < 0.8, `${x}`); assert.ok(turned > 6, `turned ${turned.toFixed(1)} rad in three minutes`); assert.ok(out > 0.03 && out < 0.12, `${out}`);
-  for (let i = 0; i < 40; i++) circle(c, 1 / 60, { busy: true, rnd }); assert.ok(Math.abs(c.vyaw) < 0.06 && Math.abs(c.out.p) + Math.abs(c.out.f) < 0.002, JSON.stringify(c));
+test('the eye follows the pair without a jerk, whatever the feet do', () => {
+  let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, p = { x: 0, z: 0.64 }, f = { x: 0, z: -0.64 }, c = watch(newPair(), p, f);
+  assert.ok(Math.abs(c.gap - 1.28) < 1e-9 && Math.abs(c.yaw) < 1e-9 && Math.abs(c.x) + Math.abs(c.z) < 1e-9, 'at once when asked');
+  let far = 0, top = 0, quick = 0, vp = [0, 0], vf = [0, 0];
+  for (let i = 0; i < 60 * 120; i++) {
+    if (i % 14 === 0) { const a = rnd() * 6.28, b = rnd() * 6.28; vp = [Math.cos(a) * 1.9 * rnd(), Math.sin(a) * 1.9 * rnd()]; vf = [Math.cos(b) * 1.5 * rnd(), Math.sin(b) * 1.5 * rnd()]; }
+    for (const [o, v] of [[p, vp], [f, vf]]) { o.x = Math.max(-2.7, Math.min(2.7, o.x + v[0] / 60)); o.z = Math.max(-2.7, Math.min(2.7, o.z + v[1] / 60)); }
+    const d = Math.hypot(p.x - f.x, p.z - f.z), y = c.yaw, g = c.gap; if (d < 0.9) { const k = (0.9 - d) / 2 / d, x = (p.x - f.x) * k, z = (p.z - f.z) * k; p.x += x; p.z += z; f.x -= x; f.z -= z; }
+    watch(c, p, f, 1 / 60); far = Math.max(far, Math.hypot(c.x - (p.x + f.x) / 2, c.z - (p.z + f.z) / 2)); quick = Math.max(quick, Math.abs(Math.atan2(Math.sin(c.yaw - y), Math.cos(c.yaw - y))) * 60); top = Math.max(top, Math.abs(c.gap - g) * 60); assert.ok(Math.abs(c.yaw) <= Math.PI + 1e-9);
+  }
+  assert.ok(far < 0.3, `the middle is never far: ${far.toFixed(2)}`); assert.ok(quick < 4, `turns at ${quick.toFixed(1)} rad/s`); assert.ok(top < 2.5, `${top.toFixed(2)} m/s`);
 });

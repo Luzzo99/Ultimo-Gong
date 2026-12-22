@@ -134,6 +134,15 @@ export class Rig {
     this.puff = 0; // breath in the chest
   }
 
+  /** Where a pose puts the centre of the head: in the frame of the boxer (x towards the lead side), on a body of 1.80 m. The spine only: cheap enough to be asked a few times a frame. */
+  headOf(P, out) {
+    const { J, off, scale: k } = this, eul = (i, d, q) => q.setFromEuler(e1.set(P[i] / d, P[i + 1] / d, P[i + 2] / d, 'YXZ'));
+    out.set(P[CH.pel] * k, J.pelvis.y + this.lift + P[CH.pel + 1] * k, P[CH.pel + 2] * k); const q = eul(CH.pelR, 1, q1), third = eul(CH.spn, 3, q2), add = (n) => out.add(t1.copy(off[n]).applyQuaternion(q));
+    add('spineA'); q.multiply(third); add('spineB'); q.multiply(third); add('chest'); q.multiply(third); add('neck');
+    const h = eul(CH.hed, 1, q3); q.slerp(h, 0.45); add('head'); out.add(t1.set(0, 0.055 * k, 0.03 * k).applyQuaternion(h));
+    return out.multiplyScalar(1 / k);
+  }
+
   /** Fills world positions and rotations of all bones from a pose. */
   solve(P) {
     const { J, p, q, off, scale: k, root } = this, g = root.mirror;

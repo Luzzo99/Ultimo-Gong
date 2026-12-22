@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 const V = () => new THREE.Vector3();
 const a1 = V(), a2 = V(), a3 = V(), a4 = V(), m = new THREE.Matrix4(), q1 = new THREE.Quaternion();
-const RING = 2.75; // nobody falls through the ropes
+const RING = 2.90; // nobody falls through the ropes: they give a little, and hold
 const RAD = { pelvis: 0.115, chest: 0.12, neck: 0.075, top: 0.075, nose: 0.05, armL: 0.075, armR: 0.075, foreL: 0.05, foreR: 0.05, fistL: 0.065, fistR: 0.065, thighL: 0.10, thighR: 0.10, shinL: 0.065, shinR: 0.065, footL: 0.075, footR: 0.075, tipL: 0.03, tipR: 0.03 };
 
 function basis(x, y, out) { // X towards the left side, Y up along the body
@@ -55,6 +55,7 @@ export class Ragdoll {
     this.c.push([P.shinL, P.shinR, 0.13 * k, 1, 1], [P.footL, P.footR, 0.14 * k, 1, 1], [P.fistL, P.fistR, 0.13 * k, 1, 1]);
     this.t = 0; this.acc = 0; this.stiff = 0.3; this.still = 0;
     this.thud = 0;
+    this.ring = Math.max(RING, ...this.list.map((p) => Math.max(Math.abs(p.x.x), Math.abs(p.x.z)))); // whoever is already leaning on them is not thrown back in one step
   }
   at(n) { return this.pt[n].x; }
 
@@ -94,7 +95,7 @@ export class Ragdoll {
         this.hinge(P['thigh' + s], P['shin' + s], P['foot' + s], f, 0.012);
         this.hinge(P['arm' + s], P['fore' + s], P['fist' + s], f, -0.004);
       }
-      if (!it) for (const p of this.list) { p.x.x = Math.min(RING, Math.max(-RING, p.x.x)); p.x.z = Math.min(RING, Math.max(-RING, p.x.z)); }
+      if (!it) { const R = (this.ring = Math.max(RING, this.ring - h * 0.5)); for (const p of this.list) { p.x.x = Math.min(R, Math.max(-R, p.x.x)); p.x.z = Math.min(R, Math.max(-R, p.x.z)); } }
       for (const p of this.list) if (p.x.y < p.r) {
         if (!it) { const v = p.o.y - p.x.y; if (v > 0.014 && (p.n === 'chest' || p.n === 'pelvis' || p.n === 'top')) this.thud = Math.max(this.thud, v * 60); }
         p.x.y = p.r;

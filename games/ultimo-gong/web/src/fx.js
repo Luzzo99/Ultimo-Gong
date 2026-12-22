@@ -103,6 +103,15 @@ class Trail {
   }
 }
 
+/** What a punch on its way shows: the glove that throws it, how near it is, its kind, and whether it has left: from there on it cannot follow the head. Feints stay dark. */
+export function signal(b, rem = 0) { const a = b.act; return !a || a.k !== 'punch' || a.done || a.feint || !a.opt.tell ? null : { side: a.side, k: Math.min(1, Math.max(0, (a.t + rem) / a.hit)), kind: a.type === 'body' ? 'body' : a.opt.pierce ? 'pierce' : 'n', sent: !!a.aim }; }
+const LIGHT = { n: ['#ffa63d', '#ffdf9a'], body: ['#3d8bff', '#8cc0ff'], pierce: ['#ff3b26', '#ff7a5c'] }; // coming, and sent
+/** Lights one glove, or lets it fade. q: signal(), or null for a dark glove. k: how strong. */
+export function shine(mat, q, k, dt) {
+  const g = mat.userData.u, to = q ? (0.55 + 0.9 * q.k) * (q.sent ? 1.5 : 1) * k : 0;
+  g.uGlow.value += (to - g.uGlow.value) * (1 - Math.exp(-dt * (to > g.uGlow.value ? 26 : 12))); if (q) g.uGlowCol.value.set(LIGHT[q.kind][q.sent ? 1 : 0]);
+}
+
 export class Fx {
   constructor(scene, { blood = true, calm = false, tier = 2 } = {}) {
     this.blood = blood; this.calm = calm; this.r = mulberry(99);
@@ -127,7 +136,7 @@ export class Fx {
   }
   block(pos, power) { this.cards.put(0, pos, 0.09 + power * 0.010, [0.9, 1.0, 1.3], 0.08); }
   parry(pos) { this.cards.put(1, pos, 0.12, [1.2, 2.8, 3.8], 0.30, { grow: 2.4 }); this.cards.put(0, pos, 0.24, [2.0, 4.0, 5.4], 0.14); }
-  perfect(pos) { this.cards.put(1, pos, 0.16, [1.0, 2.4, 3.2], 0.42, { grow: 2.8 }); }
+  perfect(pos) { this.cards.put(1, pos, 0.14, [0.75, 1.9, 2.5], 0.34, { grow: 2.1 }); } // gone before the answer has to start
   thud(x, z, k = 1) { const r = this.r; for (let i = 0; i < 26 * k; i++) { const a = r() * 6.28, s = 0.6 + r() * 1.8; this.drops.put(x + Math.cos(a) * 0.3, 0.03, z + Math.sin(a) * 0.3, Math.cos(a) * s, 0.2 + r() * 0.7, Math.sin(a) * s, 0.4 + r() * 0.5, 0.006 + r() * 0.012, [0.45, 0.42, 0.36], 1.5); } }
   party(t = 4) { this.confetti = t; }
 

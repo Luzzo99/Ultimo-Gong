@@ -3,14 +3,20 @@ const svg = (body, box = 48) => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="t
 const flip = (body, on) => (on ? `<g transform="matrix(-1 0 0 1 48 0)">${body}</g>` : body);
 const dot = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
 
-/** kind: tap, up, in, down, out, hold. side: L or R thumb. */
+/** kind: tap, up, in, down, out, hold, and with the legs: far, drag, sink (down and stay), duck, low, turn, under. side: L or R thumb. */
 export function gesture(kind, side = 'L') {
   const r = side === 'R';
   if (kind === 'tap') return svg(`${dot(24, 24, 6)}<circle cx="24" cy="24" r="14"/>`);
   if (kind === 'hold') return svg(`${dot(24, 24, 8)}<circle cx="24" cy="24" r="14"/><circle cx="24" cy="24" r="20" opacity=".55"/>`);
   if (kind === 'up') return svg(`${dot(24, 38)}<path d="M24 30V8M14 18 24 7l10 11"/>`);
+  if (kind === 'sink') return svg(`${dot(24, 7)}<path d="M24 14v19M15 25l9 9 9-9M12 42h24"/>`);
   if (kind === 'down') return svg(`${dot(24, 10)}<path d="M24 18v22M14 30l10 11 10-11"/>`);
   if (kind === 'in') return svg(flip(`${dot(9, 30)}<path d="M15 24c6-9 14-11 24-8M30 7l10 9-8 10"/>`, r));
+  if (kind === 'drag') return svg(`${dot(24, 24, 7)}<circle cx="24" cy="24" r="12" opacity=".55"/><path d="M24 9V3M20 6.500l4-4 4 4M24 39v6M20 41.500l4 4 4-4M9 24H3M6.500 20l-4 4 4 4M39 24h6M41.500 20l4 4-4 4"/>`);
+  if (kind === 'duck' || kind === 'low') return svg(`${dot(13, 10)}${dot(35, 10)}<path d="M13 18v19M6 29l7 8 7-8M35 18v19M28 29l7 8 7-8"/>${kind === 'low' ? '<path d="M5 44h38" opacity=".7"/>' : ''}`);
+  if (kind === 'turn') return svg(flip(`${dot(38, 13)}${dot(38, 35)}<path d="M30 13H10M17 6l-7 7 7 7M30 35H10M17 28l-7 7 7 7"/>`, r));
+  if (kind === 'under') return svg(flip(`${dot(39, 12)}<path d="M36 20c-2 14-8 20-14 20S10 34 8 16M2 23l6-8 8 6"/>`, r));
+  if (kind === 'far') return svg(flip(`${dot(43, 24)}<path d="M36 24H5M15 14 4 24l11 10M24 14 14 24l10 10"/>`, r));
   return svg(flip(`${dot(39, 24)}<path d="M31 24H8M18 14 7 24l11 10"/>`, r)); // out
 }
 export const GESTURE = { straight: 'tap', upper: 'up', hook: 'in', body: 'down', slip: 'out', guard: 'hold' };

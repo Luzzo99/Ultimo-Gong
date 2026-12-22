@@ -6,12 +6,12 @@ import { FOES, foe } from '../web/src/roster.js';
 import { playMatch } from './bots.mjs';
 
 const flat = { power: 0, speed: 0, wind: 0, chin: 0 };
-/** A match whose opponent only does what the test tells him to. */
-function ring(over = {}) {
+/** A match whose opponent only does what the test tells him to, `d` metres away. */
+function ring(over = {}, d = 1.4) {
   const f = { ...structuredClone(foe('bullone')), gap: [1e6, 1e6], ...over };
   f.guard = { hi: 0, lo: 0, react: 0, slip: 0, adapt: 0, counter: 0, ...(over.guard || {}) };
   const m = new Match({ player: playerSpec(flat), foe: f, seed: 4 });
-  m.start(); m.ai.wait = 1e6; m.drain();
+  m.start(); m.stand(d); m.walkIn = 0; m.ai.wait = 1e6; m.ai.legs = () => {}; m.drain();
   return m;
 }
 const run = (m, s) => { const out = []; for (let t = 0; t < s; t += DT) { m.step(); out.push(...m.drain()); } return out; };
@@ -114,7 +114,7 @@ test('same seed, same fight', () => {
 test('every opponent script is valid and each signature shows up', () => {
   for (const f of FOES) {
     const m = new Match({ player: playerSpec(flat), foe: f, seed: 2 });
-    for (const [, s] of f.seqs) assert.ok(m.parse(s).length);
+    for (const [, s] of f.seqs) assert.ok(m.ai.parse(s).length);
     let seen = 0;
     for (let k = 1; k < 9; k++) { const r = playMatch({ stats: { power: 0, speed: 3, wind: 3, chin: 8 }, foe: f, seed: k, skill: 'average' }); assert.ok(r.winner !== undefined); seen += r.m.ai.sigs || 0; }
     assert.ok(seen > 0, `${f.id} never used ${f.sig.name}`);

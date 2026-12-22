@@ -79,11 +79,42 @@ function ring(A, px) {
   });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(k.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(k.N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(k.C, 3)); g.setIndex(k.I);
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }), frame = new THREE.Mesh(g, m);
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }), frame = new THREE.Mesh(g, m), ropes = elastic(m), near = veil(group, [[frame, elastic], [printed]]);
   frame.receiveShadow = true;
   group.add(frame);
-  owned.push(g, m);
-  return { group, owned, floor: floorMat };
+  owned.push(g, m, ...near.owned);
+  return { group, owned, floor: floorMat, ropes: ropes.sides, near };
+}
+
+/** Adds a step to what happens to a material before it is compiled. */
+const also = (m, key, f) => { const was = m.onBeforeCompile, k = (m.userData.keys ||= []); k.push(key); m.onBeforeCompile = (s, r) => { if (k.length > 1) was(s, r); f(s); }; m.customProgramCacheKey = () => k.join('|'); };
+/** What stands between a camera outside the ring and the boxers (ropes, posts, pads) turns to a shadow of itself: solid
+ *  beyond uNear.y metres from the camera, a sixth of it nearer than uNear.x. */
+function veil(group, list) {
+  const uNear = { value: new THREE.Vector2(-2, -1) }, ghosts = [], owned = [];
+  const fade = (m, ghost) => also(m, ghost ? 'ghost' : 'solid', (s) => {
+    s.uniforms.uNear = uNear; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec2 uNear;')
+      .replace('#include <color_fragment>', `#include <color_fragment>\nfloat solid = smoothstep(uNear.x, uNear.y, vViewPosition.z); ${ghost ? 'if (solid > 0.999) discard; diffuseColor.a = mix(0.13, 1.0, solid * solid);' : 'if (solid < 0.999) discard;'}`);
+  });
+  for (const [mesh, more] of list) {
+    const m = mesh.material.clone(), g = new THREE.Mesh(mesh.geometry, m); m.transparent = true; m.depthWrite = false; if (more) more(m, mesh.material.userData.u); fade(mesh.material, false); fade(m, true);
+    g.visible = false; g.renderOrder = 4; g.receiveShadow = true; group.add(g); ghosts.push(g); owned.push(m);
+  }
+  return { owned, set(a, b) { uNear.value.set(a, b); for (const g of ghosts) g.visible = b > 0; } };
+}
+/** The four sides of the ring give under a weight: x is how far, `at` is where along the rope. Sides: +x, -x, +z, -z. */
+function elastic(m, shared) {
+  const u = shared || [0, 1, 2, 3].map(() => new THREE.Vector2()); m.userData = { u };
+  also(m, 'elastic', (s) => {
+    s.uniforms.uRope = { value: u };
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+      uniform vec2 uRope[4];
+      float pluck(float t, vec2 r, float y) { float k = min((t + 3.22) / (r.x + 3.22), (3.22 - t) / (3.22 - r.x)); k = clamp(k, 0.0, 1.0); return r.y * k * k * (3.0 - 2.0 * k) * smoothstep(0.20, 1.05, y); }`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+      if (abs(position.x) > 3.0 && abs(position.z) < 3.0) transformed.x += position.x > 0.0 ? pluck(position.z, uRope[0], position.y) : -pluck(position.z, uRope[1], position.y);
+      if (abs(position.z) > 3.0 && abs(position.x) < 3.0) transformed.z += position.z > 0.0 ? pluck(position.x, uRope[2], position.y) : -pluck(position.x, uRope[3], position.y);`);
+  });
+  return { sides: u.map((v) => ({ v, x: 0, s: 0, at: 0 })) };
 }
 
 // ---- small helpers shared by the scenes ----------------------------------------------------
@@ -366,7 +397,7 @@ export class Arena {
     }
     this.set = kit.build(A.amb, detailLayers(), { fog: A.fog, near: A.gym ? 9 : 9, far: A.gym ? 30 : 34, fogMax: A.gym ? 0.35 : 0.72 });
     this.group.add(this.set); this.owned.push(this.set.geometry, this.set.material);
-    if (A.ring) { const r = ring(A, low ? 1024 : 2048); this.group.add(r.group); this.owned.push(...r.owned); this.floor = r.floor; }
+    if (A.ring) { const r = ring(A, low ? 1024 : 2048); this.group.add(r.group); this.owned.push(...r.owned); this.floor = r.floor; this.strings = r.ropes; this.near = r.near; }
     if (A.crowd) { this.crowd = new Crowd(stage.r, { ...A.crowd, wash: A.wash }); A.fill(this.crowd); this.group.add(this.crowd.build()); }
     this.beam = new Beams(shine); this.air = air(A.dust[0], A.dust[1]);
     this.group.add(this.beam.mesh, this.air); this.owned.push(this.beam.g, this.beam.m, this.air.geometry, this.air.material);
@@ -439,11 +470,25 @@ export class Arena {
     if (Math.abs(side - this.side) > 1e-3) { this.side += Math.max(-dt * 2.4, Math.min(dt * 2.4, side - this.side)); this.place(); }
     this.rig.rotation.y = yaw; if (this.scene && !this.A.gym) this.scene.environmentRotation.y = yaw;
     if (focus) this.rig.position.set(focus.x, 0, focus.z);
+    if (this.strings) this.swing(dt, rigs);
     if (this.floor) {
       const u2 = this.floor.userData.u, c = Math.cos(yaw), q = Math.sin(yaw), to = (v, x, y, z) => v.set(x * c + z * q, y, z * c - x * q).normalize();
       to(u2.uLampA.value, -2.6 * this.side, 5.4, -1.2); to(u2.uLampB.value, 1.4 * this.side, 5.4, -3.0);
       if (rigs) groundTrack(this.floor, rigs);
     }
+  }
+  /** The camera is outside the ropes: what is nearer to it than the boxer in front, `d` metres away, must not cover the fight. */
+  clear(d) { if (this.near) this.near.set(d > 0 ? Math.max(0.05, d - 0.95) : -2, d > 0 ? Math.max(0.1, d - 0.22) : -1); }
+  /** Somebody is thrown against the ropes: axis and side, where along them, how fast (metres a second). */
+  ropes(axis, way, at, speed) { if (!this.strings) return; const r = this.strings[(axis === 'x' ? 0 : 2) + (way > 0 ? 0 : 1)]; r.at = at; r.s += speed * 2.4; }
+  /** The ropes hold a back, give way under it and throw it back. */
+  swing(dt, rigs) {
+    this.strings.forEach((r, i) => {
+      let push = 0; const g = i % 2 ? -1 : 1;
+      if (rigs) for (const q of rigs) for (const n of ['chest', 'spineB', 'pelvis']) { const p = q.p[n], d = (i < 2 ? p.x : p.z) * g + 0.15 * q.scale - HALF; if (d > push && p.y > 0.4) { push = d; r.at = i < 2 ? p.z : p.x; } }
+      for (let n = Math.ceil(dt * 120), h = dt / n; n > 0; n--) { r.s += (-r.x * 430 - r.s * 7) * h; r.x += r.s * h; }
+      if (r.x < push) { r.x = push; r.s = Math.max(0, r.s); } r.v.set(Math.min(2.6, Math.max(-2.6, r.at)), Math.min(0.42, Math.max(-0.2, r.x)));
+    });
   }
   /** The beams run and the crowd rises: knockdowns, the bell, the winner. */
   frenzy(k = 1) { this.wild = Math.max(this.wild || 0, k); }

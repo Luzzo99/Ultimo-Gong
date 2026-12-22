@@ -51,7 +51,8 @@ export function frame(o) {
   const zoom = 2 ** (-0.42 * (o.zoom || 0)), rise = o.rise || 0, base = m('r'), keep = v.keep ?? 0.62;
   // Two boxers side by side need more room than one behind the other.
   let fov = m('fov') * RAD; { const g = look(Math.sin(a) * base, Math.cos(a) * base, h, keep); fov = Math.min(70 * RAD, Math.max(fov, 2 * Math.atan(Math.tan(g.half + 0.02) / o.aspect))); }
-  const r = base * zoom * (o.near ?? 1), x = Math.sin(a) * r, z = Math.cos(a) * r;
+  // Farther apart than the length of an arm: the camera stays behind the player's back, not over his head.
+  const r = base * zoom * (o.near ?? 1) + Math.max(0, h - 0.70 * S) * 0.9, x = Math.sin(a) * r, z = Math.cos(a) * r;
   let y = eyes + (m('up') - 1.60) * S * zoom + rise * (rise > 0 ? 0.95 : 0.50);
   y = Math.max(y, clearance(x, z, h, S), 0.95);
   // Beyond the ropes the camera stays above them.
@@ -75,12 +76,12 @@ function look(x, z, h, keep) {
  * the player's gloves when they would hide the opponent's face. Same plain numbers, in metres of the ring.
  */
 export class Follow {
-  constructor() { this.back = this.v = this.x = this.y = this.round = 0; this.p = { x: 0, y: 0, z: 0 }; this.l = { x: 0, y: 0, z: 0 }; this.fov = 45; this.roll = 0; }
+  constructor() { this.back = this.v = this.x = this.y = this.round = this.near = this.az = 0; this.p = { x: 0, y: 0, z: 0 }; this.l = { x: 0, y: 0, z: 0 }; this.fov = 45; this.roll = 0; }
   /**
    * dt = 0 puts everything at rest (previews, cuts). o: what frame() wants, without near and out, and
    *   c {x, z, yaw} the pair      foe {x, y, z} the opponent's head, or null while he is down
    *   gloves [{x, y, z}] the player's gloves while they are in guard      time  seconds, for the breathing
-   *   near  metres closer for the drama      slip  -1..1 the player leans      live  0 still, 1 alive
+   *   near  metres closer for the drama      slip  -1..1 the player leans, dip 0..1 he ducks      live  0 still, 1 alive
    */
   step(dt, o) {
     const { c } = o, s = Math.sin(c.yaw), k = Math.cos(c.yaw), live = dt ? o.live ?? 1 : 0, hs = o.hand ?? 1, out = (x, z) => Math.max(Math.abs(c.x + s * z + k * x), Math.abs(c.z + k * z - s * x)), F = { ...o, out };
@@ -97,17 +98,36 @@ export class Follow {
       }
     }
     want = clamp(want, 0, ROUND); this.round += dt ? (want - this.round) * (1 - Math.exp(-dt * (want > this.round ? 3.4 : 1.3))) : want - this.round;
-    const f = frame({ ...F, turn: (o.turn || 0) - this.round, near: 1 - (o.near || 0) * live + this.back });
+    this.near += dt ? ((o.near || 0) - this.near) * (1 - Math.exp(-dt * 3)) : (o.near || 0) - this.near;
+    const f = frame({ ...F, turn: (o.turn || 0) - this.round, near: 1 - this.near * live + this.back });
     // The opponent's head leans, ducks, is thrown aside: the eye follows a little, late.
     const q = 1 - Math.exp(-dt * 3.2), hx = o.foe ? o.foe.x - (c.x - s * o.gap * 0.5) : 0, hz = o.foe ? o.foe.z - (c.z - k * o.gap * 0.5) : 0;
     this.x += ((o.foe ? clamp(hx * k - hz * s, -0.4, 0.4) : 0) - this.x) * q; this.y += ((o.foe ? clamp(o.foe.y - 1.60 * (o.scale ?? 1), -0.35, 0.15) : 0) - this.y) * q;
     const T = o.time || 0, x = f.x + (o.slip || 0) * 0.13 * live + Math.sin(T * 0.61) * 0.012 * live, lx = f.lx + this.x * 0.30 * live, z = f.z;
-    this.p.x = c.x + s * z + k * x; this.p.y = f.y + Math.sin(T * 0.83 + 1) * 0.009 * live; this.p.z = c.z + k * z - s * x;
+    this.p.x = c.x + s * z + k * x; this.p.y = f.y + (Math.sin(T * 0.83 + 1) * 0.009 - (o.dip || 0) * 0.10) * live; this.p.z = c.z + k * z - s * x;
     this.l.x = c.x + s * f.lz + k * lx; this.l.y = f.ly + this.y * 0.28 * live; this.l.z = c.z + k * f.lz - s * lx;
-    this.fov = f.fov; this.roll = -(o.slip || 0) * 0.045 * live;
+    this.az = f.az; this.fov = f.fov; this.roll = -(o.slip || 0) * 0.045 * live;
     return this;
   }
 }
+
+/**
+ * Quick feet can leave a camera behind: the aim l of a camera in p turns a little more, until both boxers are in the picture
+ * again, the opponent's face first. foe, me: { x, z }; fov: vertical, degrees. Changes l; returns how many degrees wider the
+ * lens has to be to hold the two of them.
+ */
+export function within(p, l, fov, aspect, foe, me, dt) {
+  const lx = l.x - p.x, lz = l.z - p.z, a = Math.atan2(lx, lz), H = Math.atan(Math.tan(fov * RAD / 2) * aspect), off = (q) => { const d = Math.atan2(q.x - p.x, q.z - p.z) - a; return Math.atan2(Math.sin(d), Math.cos(d)); };
+  const m = me ? off(me) : 0, f = foe ? off(foe) : 0; let s = 0; if (me) s = clamp(s, m - H * 0.74, m + H * 0.74); if (foe) s = clamp(s, f - H * 0.70, f + H * 0.70);
+  if (Math.abs(s) > 1e-5) { s *= 1 - Math.exp(-dt * 14); const c = Math.cos(s), n = Math.sin(s); l.x = p.x + lx * c + lz * n; l.z = p.z + lz * c - lx * n; }
+  return me && foe ? clamp(2 * Math.atan(Math.tan(Math.min(1.2, Math.abs(m - f) / 1.44)) / aspect) / RAD - fov, 0, 14) : 0;
+}
+
+/**
+ * What right and up on the screen are for the feet: { r, f }, to his right and towards the opponent. From behind the player,
+ * up is forwards; the more the camera goes to one side, the more the feet follow the picture. az: degrees, see frame().
+ */
+export function steer(x, y, az = 0) { const a = Math.sign(az) * Math.min(Math.abs(az), Math.max(0, Math.abs(az) - 34) * 1.85) * RAD, c = Math.cos(a), s = Math.sin(a); return { r: x * c - y * s, f: y * c + x * s }; }
 
 /** Applies a command to the settings (cam, camTurn…): { next, reset, turn, zoom, rise } and returns them. */
 export function adjust(set, c) {

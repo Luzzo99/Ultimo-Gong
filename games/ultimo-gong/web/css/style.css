@@ -97,6 +97,7 @@ claude-share { justify-self: center; margin-top: 6px; --claude-color: var(--pape
 .say { display: flex; gap: 10px; align-items: center; background: #f4ead0; color: var(--ink); padding: 0 14px 0 0; line-height: 1.18; }
 .say img { width: 62px; height: 62px; object-fit: cover; flex: none; align-self: stretch; background: #b8433a; }
 .say p { padding: 9px 0; }
+.ask { position: relative; width: 100%; text-align: left; font: inherit; cursor: pointer; } .ask p { flex: 1; padding: 12px 0 9px; } .ask b { display: block; margin-top: 3px; font: 400 21px/1 var(--disp); text-transform: uppercase; color: var(--red); } .ask .badge { position: absolute; right: 6px; top: -13px; }
 .next { position: relative; display: block; width: 100%; height: clamp(150px, 23vh, 208px); overflow: hidden; color: var(--ink); background: var(--g); }
 .next::after, .poster::after, .versus .half::after { content: ''; position: absolute; inset: 0; background: var(--grain); mix-blend-mode: multiply; opacity: .55; pointer-events: none; }
 .next img { position: absolute; right: -62px; top: -2px; height: 168%; }
@@ -197,8 +198,9 @@ claude-share { justify-self: center; margin-top: 6px; --claude-color: var(--pape
 .ring { position: absolute; left: 0; top: 0; width: 120px; height: 120px; margin: -60px 0 0 -60px; pointer-events: none; }
 .ring .o { stroke: var(--gold); stroke-width: 5; } .ring .t { stroke: #fff3d6; stroke-width: 3; opacity: .9; }
 .cue { position: absolute; left: 0; top: 0; width: 84px; height: 84px; margin: -42px 0 0 -42px; display: grid; place-items: center; color: #fff3d6; filter: drop-shadow(0 2px 6px #000c); } .cue svg { width: 62px; height: 62px; stroke-width: 3; }
+.stick { position: absolute; left: 0; top: 0; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; border: 3px solid #fff3d638; background: radial-gradient(circle, #120d0b00 55%, #120d0b52); opacity: 0; transition: opacity .16s; } .stick.on { opacity: 1; } .stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: #fff3d64d; border: 2px solid #fff3d6a6; }
 .zones { position: absolute; inset: 38% 0 0 0; display: grid; grid-template-columns: 1fr 1fr; opacity: .0; transition: opacity .3s; } .zones.on { opacity: 1; } .zones div { display: grid; place-items: center; } .zones svg { width: 92px; height: 92px; color: #fff3d6; filter: drop-shadow(0 2px 8px #000); animation: nudge 1s ease-in-out infinite alternate; }
-.zones span { display: grid; justify-items: center; gap: 6px; } .zones kbd { font: 400 24px/1 var(--disp); background: var(--paper); color: var(--ink); padding: 6px 12px 7px; min-width: 40px; text-align: center; }
+.zones .keys { position: absolute; left: 50%; bottom: calc(var(--b) + 26px); transform: translateX(-50%); white-space: nowrap; } .zones b.keys { background: #120d0bd9; padding: 8px 14px 9px; font-weight: 700; } .zones span { display: grid; justify-items: center; gap: 6px; } .zones kbd { font: 400 24px/1 var(--disp); background: var(--paper); color: var(--ink); padding: 6px 12px 7px; min-width: 40px; text-align: center; }
 @keyframes nudge { to { transform: scale(1.12); } }
 
 /* ---- corner, result ---- */
@@ -260,6 +262,7 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
   .hub .cols, .create .cols, .locker .cols, .corner .cols { width: min(56%, 520px); margin-left: auto; }
   .hub { background: linear-gradient(#120d0bd9, #120d0b00 88px), linear-gradient(90deg, #120d0b00 34%, #120d0bcc 62%); } .create, .locker { background: linear-gradient(#120d0bb3, #120d0b00 80px), linear-gradient(90deg, #120d0b00 34%, #120d0bd9 62%); }
   .result { background: linear-gradient(90deg, #120d0b00 40%, #120d0bd9 66%), linear-gradient(#120d0b00 40%, #120d0bcc 88%); } .result .cols { flex-direction: row; align-items: flex-end; gap: 22px; } .said { flex: 1; } .sum { flex: 0 0 min(48%, 440px); }
+  .zones .keys { bottom: calc(var(--b) + 4px); } .zones.l .keys { left: 25%; } .zones.r .keys { left: 75%; }
   .medal { left: auto; right: calc(var(--r) + 6px); top: 29%; bottom: auto; margin: 0; } .hint { bottom: calc(var(--b) + 2px); }
   .pop { left: 20%; top: 56%; width: 34%; font-size: clamp(26px, 8.4vmin, 58px); } .sig { left: max(var(--l), 5%); right: 61%; top: calc(var(--t) + 54px); padding: 8px 14px 10px; text-align: left; line-height: 1.15; }
   .south .medal { right: auto; left: calc(var(--l) + 6px); } .sig ~ .pop { top: 58%; } .south .pop { left: 80%; } .south .sig { left: 61%; right: max(var(--r), 5%); }

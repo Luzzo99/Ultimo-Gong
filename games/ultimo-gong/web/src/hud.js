@@ -10,7 +10,7 @@ const RING = 270; // length of the medallion's progress line
 export class Hud {
   /** root: under the touch surface. top: above it, for the medallion and the pause button. */
   constructor(root, top, { pause, medal, cam }) {
-    Object.assign(this, { root, top, last: {}, timers: new Set(), tipsLeft: {} });
+    Object.assign(this, { root, top, last: {}, timers: new Set(), tipsLeft: {}, keys: '' });
     this.act = { pause, medal, cam };
   }
   clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.bar = this.cueEl = this.riseEl = this.hintEl = null; }
@@ -75,7 +75,16 @@ export class Hud {
   /** Contextual advice, each one shown only a few times. */
   /** Takes the hint away at once: something bigger is happening. */
   hush() { if (this.hintEl) this.hintEl.remove(); }
-  tip(id, times = 2) { const n = this.tipsLeft[id] ?? times; if (n <= 0 || (this.hintEl && this.hintEl.isConnected)) return; this.tipsLeft[id] = n - 1; this.hint(T.tips[id]); }
+  /** keys: '' for thumbs, 'gloves' or 'legs' for a keyboard: some gestures have another name there. */
+  tip(id, times = 2) { const n = this.tipsLeft[id] ?? times; if (n <= 0 || (this.hintEl && this.hintEl.isConnected)) return false; this.tipsLeft[id] = n - 1; this.hint(T.tipKeys[this.keys]?.[id] || T.tips[id]); return true; }
+
+  /** The stick under the thumb that leads the feet. s: { x, y, dx, dy } on the page, or null. */
+  stick(s) {
+    if (!s) { if (this.last.stick) { this.last.stick = false; this.stickEl.classList.remove('on'); } return; }
+    if (!this.stickEl || !this.stickEl.isConnected) { this.stickEl = node('<div class="stick"><i></i></div>'); this.root.append(this.stickEl); }
+    if (!this.last.stick) { this.last.stick = true; this.stickEl.classList.add('on'); }
+    this.stickEl.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`; this.stickEl.firstChild.style.transform = `translate(${s.dx.toFixed(1)}px, ${s.dy.toFixed(1)}px)`;
+  }
 
   /** Getting up: a bar to fill by alternating thumbs. */
   rise(on) {
@@ -109,11 +118,11 @@ export class Hud {
     e.style.transform = `translate(${cue.x.toFixed(1)}px, ${cue.y.toFixed(1)}px)`; e.style.opacity = String(0.35 + 0.65 * cue.k);
   }
 
-  /** Big gestures on the two halves of the screen, for the first lesson. */
-  zones(kind, side, key = '') {
+  /** Big gestures on the two halves of the screen, for the lessons. show: { L, R }, each [kind, side of the drawing, number], or null. key: what does it on a keyboard; how: a few words about it. */
+  zones(show, key = '', how = '') {
     if (this.zoneEl) this.zoneEl.remove(); this.zoneEl = null;
-    if (!kind) return;
-    const one = (s) => `<div>${side === s || side === 'LR' ? `<span>${gesture(kind, s)}${key ? `<kbd>${key}</kbd>` : ''}</span>` : ''}</div>`;
-    this.zoneEl = node(`<div class="zones on">${one('L')}${one('R')}</div>`); this.root.append(this.zoneEl);
+    if (!show) return;
+    const one = (z) => `<div>${z ? `<span>${gesture(z[0], z[1])}${z[2] && !key ? `<kbd>${z[2]}</kbd>` : ''}</span>` : ''}</div>`;
+    this.zoneEl = node(`<div class="zones on ${show.L && show.R ? '' : show.L ? 'l' : 'r'}">${one(show.L)}${one(show.R)}${key ? `<kbd class="keys">${esc(key)}</kbd>` : how ? `<b class="keys">${esc(how)}</b>` : ''}</div>`); this.root.append(this.zoneEl);
   }
 }
