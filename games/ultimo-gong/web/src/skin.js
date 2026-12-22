@@ -257,13 +257,13 @@ export const FACE_UV = { eyeL: [0.842, 0.518], eyeR: [0.842, 0.449], nose: [0.87
 const smooth = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Length factor by style; h = 0 at the eyes, 1 at the crown; ax = |x|/half width; z = front(+)/back(-).
 const STYLES = {
-  buzz: { f: () => 1, comb: [0, 0, 0], curl: 0 },
-  crop: { f: (h) => 0.45 + 0.55 * smooth(h, 0.3, 0.7), comb: [0, 0.1, 0.55], curl: 0.1 },
-  fade: { f: (h) => 0.06 + 0.94 * smooth(h, 0.42, 0.74), comb: [0, 0.2, 0.35], curl: 0.15 },
-  slick: { f: (h) => 0.30 + 0.70 * smooth(h, 0.35, 0.75), comb: [0, -0.35, -1.6], curl: 0, streak: 1 },
-  curly: { f: (h) => 0.5 + 0.5 * smooth(h, 0.2, 0.7), comb: [0, 0, 0], curl: 1 },
-  mohawk: { f: (h, ax) => 0.05 + 0.95 * (1 - smooth(ax, 0.2, 0.34)) * smooth(h, 0.0, 0.3), comb: [0, 0.4, -0.35], curl: 0.05 },
-  monk: { f: (h) => 1 - smooth(h, 0.42, 0.56), comb: [0, -0.4, -0.2], curl: 0.2 },
+  buzz: { f: () => 1, comb: [0, 0, 0], curl: 0, lock: [120, 120, 0.15] },
+  crop: { f: (h) => 0.45 + 0.55 * smooth(h, 0.3, 0.7), comb: [0, 0.1, 0.55], curl: 0.1, lock: [34, 120, 0.75] },
+  fade: { f: (h) => 0.06 + 0.94 * smooth(h, 0.42, 0.74), comb: [0, 0.2, 0.35], curl: 0.15, lock: [44, 105, 0.85] },
+  slick: { f: (h) => 0.30 + 0.70 * smooth(h, 0.35, 0.75), comb: [0, -0.35, -1.6], curl: 0, streak: 1, lock: [16, 120, 0.5] },
+  curly: { f: (h) => 0.5 + 0.5 * smooth(h, 0.2, 0.7), comb: [0, 0, 0], curl: 1, lock: [84, 84, 1] },
+  mohawk: { f: (h, ax) => 0.05 + 0.95 * (1 - smooth(ax, 0.2, 0.34)) * smooth(h, 0.0, 0.3), comb: [0, 0.4, -0.35], curl: 0.05, lock: [40, 110, 0.7] },
+  monk: { f: (h) => 1 - smooth(h, 0.42, 0.56), comb: [0, -0.4, -0.2], curl: 0.2, lock: [60, 90, 0.7] },
 };
 
 /** Stacked shells over the scalp and beard. Returns null for shaved heads. */
@@ -313,7 +313,7 @@ export function makeHair(geo, mat, J, layers = 9) {
   const u = {
     uHair: { value: tex }, uLen: { value: len }, uBeard: { value: (L.beard.len || 0) / len }, uComb: { value: new THREE.Vector3(...st.comb) }, uCurl: { value: st.curl }, uCells: { value: st.streak ? new THREE.Vector2(70, 400) : new THREE.Vector2(400, 400) },
     uHairCol: { value: new THREE.Color(L.hair.col) }, uGrey: { value: new THREE.Color(L.hair.grey || L.hair.col) }, uBeardCol: { value: new THREE.Color(L.beard.col || L.browCol || L.hair.col) },
-    uTop: { value: new THREE.Vector2(eyeY, top) }, uGhost: mat.userData.u.uGhost, uDense: { value: L.hair.dense ?? 1 },
+    uTop: { value: new THREE.Vector2(eyeY, top) }, uGhost: mat.userData.u.uGhost, uDense: { value: L.hair.dense ?? 1 }, uLock: { value: new THREE.Vector3(...st.lock) },
   };
   const hm = new THREE.MeshStandardMaterial({ roughness: 0.52, side: THREE.DoubleSide, alphaToCoverage: true });
   hm.onBeforeCompile = (s) => {
@@ -330,13 +330,17 @@ export function makeHair(geo, mat, J, layers = 9) {
         #include <skinning_vertex>`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform sampler2D uHair; uniform vec2 uCells; uniform float uBeard, uGhost, uDense; uniform vec3 uHairCol, uGrey, uBeardCol; varying vec2 vShell; varying vec2 vUv2; varying float vH;
+        uniform sampler2D uHair; uniform vec2 uCells; uniform float uBeard, uGhost, uDense; uniform vec3 uHairCol, uGrey, uBeardCol, uLock; vec3 gLock; varying vec2 vShell; varying vec2 vUv2; varying float vH;
         ${HEAD_GLSL}
-        float hsh(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }`)
+        float hsh(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+        float vns(vec2 p){ vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(hsh(i), hsh(i + vec2(1.0, 0.0)), f.x), mix(hsh(i + vec2(0.0, 1.0)), hsh(i + 1.0), f.x), f.y); }`)
       .replace('#include <map_fragment>', `
         vec2 hv = headUv(vUv2); vec2 hm = texture2D(uHair, vec2(hv.x, abs(hv.y))).rg;
         float bdOnly = step(vShell.y * hm.r, uBeard * hm.g);
         float ln = max(vShell.y * smoothstep(0.30, 1.0, hm.r), uBeard * smoothstep(0.30, 1.0, hm.g));
+        // Locks: uneven length and shade, or short hair reads as a rubber cap.
+        vec2 lk = hv * mix(uLock.xy, vec2(130.0), bdOnly); float c1 = vns(lk), c2 = vns(lk * 2.3 + 17.0); gLock = vec3(c1 - 0.5, c2 - 0.5, mix(uLock.z, 0.3, bdOnly));
+        ln *= mix(1.0, 0.58 + 0.42 * c1 + 0.30 * c2, gLock.z);
         vec2 cell = hv * mix(uCells, vec2(400.0), bdOnly); vec2 id = floor(cell); float rn = hsh(id), r2 = hsh(id + 71.0);
         vec2 f = fract(cell) - 0.5 + (vec2(rn, r2) - 0.5) * 0.45;
         float tip = ln * (0.55 + 0.45 * rn);
@@ -346,8 +350,11 @@ export function makeHair(geo, mat, J, layers = 9) {
         if (rel > 1.0 || edge < -0.12) discard;
         vec3 hcol = mix(uHairCol, uGrey, (1.0 - smoothstep(0.25, 0.6, vH)) * 0.8 * step(0.35, r2));
         hcol = mix(hcol, uBeardCol, bdOnly);
-        diffuseColor.rgb = hcol * (0.30 + 0.95 * vShell.x / max(ln, 0.05)) * (0.75 + 0.5 * r2);
+        diffuseColor.rgb = hcol * (0.30 + 0.95 * vShell.x / max(ln, 0.05)) * (0.75 + 0.5 * r2) * mix(1.0, 0.45 + 1.1 * c2, gLock.z * 0.8);
         diffuseColor.a = smoothstep(-0.12, 0.10, edge);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.95, 0.5, vShell.x);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        normal = normalize(normal + (viewMatrix * vec4(gLock.x, gLock.y * 0.4, gLock.y, 0.0)).xyz * (0.35 + 1.3 * gLock.z));`)
       .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, vec3(0.0), uGhost);
         #include <opaque_fragment>`);
   };

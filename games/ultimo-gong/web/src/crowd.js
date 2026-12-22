@@ -41,7 +41,7 @@ export function crowdAtlas(renderer) {
         #include <skinbase_vertex>
         #include <begin_vertex>
         #include <beginnormal_vertex>
-        ${fixed ? 'vP = 0.0;' : 'vP = part > 0.5 || position.y > uTop ? 1.0 : position.y < uWrist ? 0.0 : 0.5; if (vP < 0.6) transformed += normal * 0.022 * (1.0 + 0.5 * sin(position.y * 60.0 + position.x * 31.0));'}
+        ${fixed ? 'vP = position.y > uWrist ? 0.5 : 0.0;' : 'vP = part > 0.5 || position.y > uTop ? 1.0 : position.y < uWrist ? 0.0 : 0.5; if (vP < 0.6) transformed += normal * 0.022 * (1.0 + 0.5 * sin(position.y * 60.0 + position.x * 31.0));'}
         #include <skinnormal_vertex>
         #include <skinning_vertex>
         vN = normalize(mat3(modelMatrix) * objectNormal); gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0); }`,
@@ -60,11 +60,12 @@ export function crowdAtlas(renderer) {
   renderer.autoClear = false;
   const junk = [], ball = new THREE.SphereGeometry(1, 12, 10);
   PEOPLE.forEach((id, c) => {
-    const { geometry, J } = boxerGeometry(id, 0), rig = new Rig(J), scene = new THREE.Scene(), body = mat(0), cloth = mat(0, true), dark = mat(0.02, true), skin = mat(1, true);
+    const { geometry, J } = boxerGeometry(id, 0), rig = new Rig(J), scene = new THREE.Scene(), body = mat(0), slacks = mat(0, true), cloth = mat(0, true), dark = mat(0.02, true), skin = mat(1, true);
     body.uniforms.uTop.value = J.neck.y + 0.015; body.uniforms.uWrist.value = J.pelvis.y + 0.02;
+    slacks.uniforms.uFix.value = 0; slacks.uniforms.uWrist.value = J.pelvis.y + 0.02; // the waistband belongs to the shirt: one straight hem
     const add = (g, m) => { const s = new THREE.SkinnedMesh(g, m); s.bindMode = THREE.DetachedBindMode; s.bind(rig.skeleton, new THREE.Matrix4()); s.frustumCulled = false; scene.add(s); return s; };
     add(geometry, body);
-    const sh = shortsGeometry(id); add(sh, cloth);
+    const sh = shortsGeometry(id); add(sh, slacks);
     const prop = (m) => { const o = new THREE.Mesh(ball, m); o.matrixAutoUpdate = false; scene.add(o); return o; };
     const hands = { L: prop(skin), R: prop(skin) }, hair = prop(HAIR[c] === 3 ? cloth : dark), tail = HAIR[c] === 2 || HAIR[c] === 4 || HAIR[c] === 3 ? prop(HAIR[c] === 3 ? cloth : dark) : null, phone = prop(dark);
     const place = (o, bone, x, y, z, a, b, d) => { o.matrix.compose(new THREE.Vector3(x, y, z).applyQuaternion(rig.q[bone]).add(rig.p[bone]), rig.q[bone], new THREE.Vector3(a, b, d)); o.matrixWorld.copy(o.matrix); };
@@ -88,7 +89,7 @@ export function crowdAtlas(renderer) {
       renderer.clearDepth();
       renderer.render(scene, cam);
     });
-    junk.push(geometry, body, cloth, dark, skin, sh);
+    junk.push(geometry, body, slacks, cloth, dark, skin, sh);
     rig.skeleton.dispose();
   });
   rt.viewport.set(0, 0, rt.width, rt.height); rt.scissorTest = false;

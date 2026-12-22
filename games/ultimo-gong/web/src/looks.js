@@ -45,7 +45,7 @@ export const LOOKS = {
     shorts: { art: 'harlequin', main: '#15161b', side: '#b9bec6', trim: '#b9bec6', band: '#15161b', text: '#d9dee6', name: 'SPECCHIO', back: 'OIHCCEPS', rough: 0.3 }, boots: { main: '#15161b', trim: '#b9bec6', accent: '#b9bec6' },
   },
   fulmine: {
-    skin: '#ac7b5a', eyes: '#2d1b10', body: 0.05, hair: { style: 'mohawk', col: '#e8c93a', len: 0.030, root: 0.7 }, beard: { must: 0.3, chin: 0.9, jaw: 0.1, dens: 0.8, len: 0.003, col: '#1b120d' }, browCol: '#1b120d',
+    skin: '#ac7b5a', eyes: '#2d1b10', body: 0.05, hair: { style: 'mohawk', col: '#e8c93a', len: 0.030, root: 0.16 }, beard: { must: 0.3, chin: 0.9, jaw: 0.1, dens: 0.8, len: 0.003, col: '#1b120d' }, browCol: '#1b120d',
     gloves: { main: '#5a22a8', palm: '#3a1475', thumb: '#ffd91f', strap: '#ffd91f', trim: '#5a22a8', stitch: '#ffd91f' },
     shorts: { art: 'bolt', main: '#4b1c92', side: '#ffd91f', trim: '#fff6c8', band: '#ffd91f', text: '#3a1475', bandLine: '#3a1475', name: 'FULMINE' }, boots: { main: '#ffd91f', trim: '#4b1c92', accent: '#4b1c92', sole: '#f5f0dc' },
   },

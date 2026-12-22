@@ -126,9 +126,12 @@ export class Stage {
   pace(ms) {
     if (!this.auto || ms > 250) return;
     this.ema += (ms - this.ema) * 0.05;
-    this.slowT = this.ema > 21 ? this.slowT + ms : 0;
+    const go = (tier) => { this.tier = tier; this.slowT = this.fastT = 0; this.ema = 16; this.resize(true); };
+    // Low Power Mode holds the browser at 30 frames: a lower tier changes nothing there, so the
+    // picture gets its quality back once. If it is really too slow, 37 ms sends it down for good.
+    const slow = this.capped ? 37 : 21, held = this.ema > 31 && this.ema < 36;
+    this.slowT = this.ema > slow ? this.slowT + ms : 0;
     this.fastT = this.ema < 17.4 ? this.fastT + ms : 0;
-    if (this.slowT > 1500 && this.tier > 0) { this.tier--; this.slowT = 0; this.ema = 16; this.ceil = this.tier; this.resize(true); }
-    if (this.fastT > 12000 && this.tier < 2 && this.tier < (this.ceil ?? 9)) { this.tier++; this.fastT = 0; this.resize(true); }
+    if (this.slowT > 1500 && this.tier > 0) { this.from ??= this.tier; go((this.ceil = this.tier - 1)); } else if (this.slowT > 2500 && held && this.from && !this.capped) { this.capped = true; go(this.from); } else if (this.fastT > 12000 && this.tier < 2 && this.tier < (this.ceil ?? 9)) go(this.tier + 1);
   }
 }
