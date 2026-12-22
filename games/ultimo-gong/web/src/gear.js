@@ -271,13 +271,16 @@ export function shortsMaterial(look) {
   t.wrapS = THREE.RepeatWrapping;
   t.anisotropy = 4;
   t.flipY = false;
-  const u = { uCloth: { value: t }, uInner: { value: new THREE.Color(look.main) }, uGrain: { value: grain() } };
+  const u = { uCloth: { value: t }, uInner: { value: new THREE.Color(look.main) }, uGrain: { value: grain() }, uSway: { value: new THREE.Vector4() } };
   const m = new THREE.MeshStandardMaterial({ roughness: look.rough ?? 0.40, side: THREE.DoubleSide });
   m.userData.u = u;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 inner; varying vec2 vIn; varying vec2 vPat;')
+      .replace('#include <common>', '#include <common>\nattribute vec2 inner; varying vec2 vIn; varying vec2 vPat; uniform vec4 uSway;')
+      // Satin is light: below the waist it swings after the hips (xyz, metres in the world) and ripples while it does (w).
+      .replace('#include <skinning_vertex>', `#include <skinning_vertex>
+        { float hem = clamp(uv.y, 0.0, 1.0); hem *= hem * (1.6 - 0.6 * hem); transformed += uSway.xyz * hem + normalize(vec3(skinMatrix * vec4(normal, 0.0))) * uSway.w * hem * sin(uv.x * 44.0 + uv.y * 5.0 + dot(uSway.xyz, vec3(60.0))); }`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvIn = inner; vPat = vec2(uv.x + 0.5, uv.y < 0.0 ? (1.0 + uv.y) * ${BAND} : ${BAND} + uv.y * ${(1 - BAND).toFixed(2)});`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform sampler2D uCloth; uniform vec3 uInner; varying vec2 vIn; varying vec2 vPat;')

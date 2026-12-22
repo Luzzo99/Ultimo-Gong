@@ -73,6 +73,8 @@ export class Hud {
   view(name) { for (const e of this.root.querySelectorAll('.viewn')) e.remove(); this.flash(node(`<div class="viewn">${icon('cam')}${esc(name)}</div>`), 1400); }
   hint(text, ms = 3200) { if (this.hintEl) this.hintEl.remove(); this.hintEl = this.flash(node(`<div class="hint">${esc(text)}</div>`), ms); }
   /** Contextual advice, each one shown only a few times. */
+  /** Takes the hint away at once: something bigger is happening. */
+  hush() { if (this.hintEl) this.hintEl.remove(); }
   tip(id, times = 2) { const n = this.tipsLeft[id] ?? times; if (n <= 0 || (this.hintEl && this.hintEl.isConnected)) return; this.tipsLeft[id] = n - 1; this.hint(T.tips[id]); }
 
   /** Getting up: a bar to fill by alternating thumbs. */

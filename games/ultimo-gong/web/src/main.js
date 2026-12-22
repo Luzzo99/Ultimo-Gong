@@ -36,7 +36,7 @@ export class App {
     bar(0.05, 0); await this.home.open();
     this.searching = this.search().catch(() => {}).then(() => { this.searching = null; });
     const fonts = Promise.all(['40px Anton', '40px "Bowlby One"', '40px Ultra', '500 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f).catch(() => 0)));
-    await Promise.all([fonts, loadMasks()]);
+    await Promise.all([fonts, loadMasks(undefined, Math.round(this.opt.quality) === 1)]); // the light picture has smaller skins
     bar(0.3, 1); await painted();
     const q = Math.round(this.opt.quality);
     try { this.stage = new Stage($('stage'), { tier: [2, 0, 3][q], auto: q === 0 }); } catch (e) { console.error(e); return this.dead(T.noGl); }
@@ -114,6 +114,7 @@ export class App {
       if (this.bout) this.fightFrame(dt); else { this.gym.update(dt); if (this.gym.drill) this.hud.drillFrame(this.gym.drill, this.gym.cue); }
       this.sound.update(dt, this.bout && this.bout.arena.crowd ? this.bout.arena.crowd.hype || 0 : 0);
       w.render();
+      if (this.bout && this.mode === 'fight') this.stage.note(ms);
       this.stage.pace(ms);
       if (this.stage.tier !== this.tier) { this.tier = this.stage.tier; w.arena.shadowSize(); }
       this.bad = 0;
@@ -306,7 +307,7 @@ export class App {
       case 'wall': h.pop(C.wall, 'bad'); break;
       case 'wallbreak': h.pop(C.wallbreak, 'bad'); break;
       case 'shove': S.play('swish', { v: 0.5, r: 0.7 }); h.pop(C.shove, 'sm'); break;
-      case 'knockdown': S.play('crush', { v: 1.2, room: 0.5 }); S.cheer(1); S.muffle(true, !me); S.target = 0.25; this.buzz('heavy'); this.input.release(); if (me) h.soon(1500, () => { if (m.phase === 'count' && !m.count.up && !m.count.tko) h.rise(true); }); break;
+      case 'knockdown': h.hush(); S.play('crush', { v: 1.2, room: 0.5 }); S.cheer(1); S.muffle(true, !me); S.target = 0.25; this.buzz('heavy'); this.input.release(); if (me) h.soon(1500, () => { if (m.phase === 'count' && !m.count.up && !m.count.tko) h.rise(true); }); break;
       case 'thud': S.play('thud', { v: 1 }); this.buzz('heavy'); h.big(C.down, '', 1300, 'high'); break; // the word lands with the body
       case 'count': S.play('tock', { v: 0.8, room: 0.4 }); h.number(e.n); break;
       case 'getup': h.rise(false); h.pop(C.up, 'sm'); S.cheer(0.8); break;

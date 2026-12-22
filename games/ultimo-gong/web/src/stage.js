@@ -149,6 +149,15 @@ export class Stage {
     this.blit(m.final, null);
   }
 
+  /** Notes how long the last frame of a fight took: half a minute of them is kept. */
+  note(ms) { if (ms > 250) return; const L = (this.log ??= { t: new Float32Array(1800), n: 0 }); L.t[L.n++ % 1800] = ms; }
+  /** What this device really does: frames a second on average and in the worst moments (1 in 50), or null before the first fight. */
+  get pulse() {
+    const L = this.log, n = L ? Math.min(L.n, 1800) : 0; if (n < 120) return null;
+    const t = L.t.slice(0, n).sort(), sum = t.reduce((a, b) => a + b, 0);
+    return { fps: Math.round((n * 1000) / sum), low: Math.round(1000 / t[Math.floor(n * 0.98)]), tier: this.tier, w: this.W, h: this.H };
+  }
+
   /** Lowers or raises the quality tier from the measured frame time. */
   pace(ms) {
     if (!this.auto || ms > 250) return;

@@ -16,7 +16,7 @@ for (const s of ['L', 'R']) { // L = lead side, R = rear side (mirrored for sout
   def('han' + s, 3); // knuckles, from the middle of the shoulders
   def('dir' + s, 3); // where the knuckles point
   def('dor' + s, 3); // where the back of the hand points
-  def('pol' + s, 3); // where the elbow points
+  def('pol' + s, 3); // where the elbow would point if the arm were straight ahead: x, y (see bend)
   def('foo' + s, 3); // foot offset from its planted spot: x, z, yaw
   def('hee' + s, 2); // heel raise (radians), foot lift (metres)
 }
@@ -57,6 +57,24 @@ function twoBone(a, tip, l1, l2, pole, mid, hinge) {
   perp.normalize();
   mid.copy(a).addScaledVector(dir, l1 * c).addScaledVector(perp, l1 * Math.sqrt(1 - c * c));
   hinge.crossVectors(perp, dir);
+}
+
+/** Elbow directions are written by hand for the pose they belong to. Here they become the direction the elbow would
+ *  have with the arm straight ahead: the solver turns it along with the arm, so the elbow travels smoothly whatever
+ *  the hand does, instead of flipping over when the hand passes in front of it. */
+export function bend(P, sides = 'LR') {
+  const chest = q1.setFromEuler(e1.set(P[CH.pelR], P[CH.pelR + 1], P[CH.pelR + 2], 'YXZ')), third = q2.setFromEuler(e1.set(P[CH.spn] / 3, P[CH.spn + 1] / 3, P[CH.spn + 2] / 3, 'YXZ'));
+  for (let i = 0; i < 3; i++) chest.multiply(third);
+  for (const c of sides) {
+    const g = c === 'L' ? 1 : -1, H = CH['han' + c], D = CH['dir' + c], O = CH['pol' + c], C = CH['cla' + c];
+    const sh = t1.set(g * 0.193, -0.029, -0.006).applyQuaternion(q3.setFromEuler(e1.set(0, -g * P[C + 1], g * P[C], 'YXZ'))).add(t2.set(g * 0.024, 0.029, 0.006)).applyQuaternion(chest);
+    const d = t3.set(P[D], P[D + 1], P[D + 2]).normalize().multiplyScalar(-0.116).add(t2.set(P[H], P[H + 1], P[H + 2])).sub(sh).normalize();
+    const e = t4.set(P[O], P[O + 1], P[O + 2]).normalize(), k = e.dot(d); e.addScaledVector(d, -k);
+    if (e.length() < 0.12) e.set(g * 0.4, -1, 0).addScaledVector(d, -(g * 0.4 * d.x - d.y));
+    e.normalize(); const z = e.z / Math.max(0.05, 1 + d.z), x = e.x - z * d.x, y = e.y - z * d.y, l = Math.hypot(x, y) || 1;
+    P[O] = x / l; P[O + 1] = y / l; P[O + 2] = 0;
+  }
+  return P;
 }
 
 export class Rig {
@@ -113,6 +131,7 @@ export class Rig {
     this.plant = { L: { x: 0, z: 0, yaw: 0 }, R: { x: 0, z: 0, yaw: 0 } };
     this.root = { x: 0, z: 0, yaw: 0, mirror: 1 };
     this.spring = { hed: V(), spn: V(), pel: V() }; // additive reactions, set by the animator
+    this.puff = 0; // breath in the chest
   }
 
   /** Fills world positions and rotations of all bones from a pose. */
@@ -192,11 +211,14 @@ export class Rig {
         eul(0, -side * fwd, side * up, q2);
         q['clav' + s].copy(q.chest).multiply(q2);
         place('arm' + s);
+        t1.subVectors(wrist, p['arm' + s]); // an arm folds only so far: a hand too near its shoulder moves forward
+        { const near = 0.235 * k, d2 = t1.lengthSq(); if (d2 < near * near) { const f = t1.x * sn + t1.z * cs, m = Math.sqrt(f * f + near * near - d2) - f; wrist.x += sn * m; wrist.z += cs * m; } }
         const over = p['arm' + s].distanceTo(wrist) - this.reach * 0.97;
         if (over <= 0 || it) break;
         fwd = Math.min(0.75, fwd + over * 4.5);
       }
-      const pole = rot(CH['pol' + c], V()), hinge = V();
+      const px = P[CH['pol' + c]] * g, py = P[CH['pol' + c] + 1], pl = Math.hypot(px, py) || 1, pole = V((px * cs) / pl, py / pl, (-px * sn) / pl), hinge = V();
+      { const d = t1.subVectors(wrist, p['arm' + s]).normalize(), h = pole.dot(d) / Math.max(0.05, 1 + d.x * sn + d.z * cs); pole.set(pole.x - h * (d.x + sn), pole.y - h * d.y, pole.z - h * (d.z + cs)); }
       twoBone(p['arm' + s], wrist, this.len['arm' + s], this.len['fore' + s], pole, p['fore' + s], hinge);
       p['hand' + s].copy(wrist);
       frame(t1.subVectors(p['fore' + s], p['arm' + s]), hinge, q['arm' + s]).multiply(this.bind['arm' + s]);
@@ -256,7 +278,7 @@ export class Rig {
     }
     this.anchor.head.set(0, 0.055 * this.scale, 0.03 * this.scale).applyQuaternion(q.head).add(p.head);
     this.anchor.body.set(0, 0.02 * this.scale, 0.1 * this.scale).applyQuaternion(q.spineB).add(p.spineB);
-    for (let i = 0; i < BONES.length; i++) this.bones[i].matrixWorld.compose(p[BONES[i]], q[BONES[i]], one);
+    for (let i = 0; i < BONES.length; i++) this.bones[i].matrixWorld.compose(p[BONES[i]], q[BONES[i]], BONES[i] === 'chest' ? t2.set(1 + this.puff * 0.6, 1, 1 + this.puff * 1.6) : one);
     return this;
   }
 }

@@ -3,15 +3,17 @@
 //   pel offset, pelR pitch/yaw/roll, spn pitch/yaw/roll, hed pitch/yaw/roll,
 //   cla shoulder up/forward, han knuckles, dir knuckle direction, dor back of the hand,
 //   pol elbow direction, foo foot x/z/yaw, hee heel raise/lift
-import { CH, newPose } from './rig.js';
+import { bend, CH, newPose } from './rig.js';
 
-export function make(base, changes) {
+const raw = (base, changes) => {
   const P = base ? base.slice() : newPose();
   for (const k in changes) for (let i = 0; i < changes[k].length; i++) if (changes[k][i] !== null) P[CH[k] + i] = changes[k][i];
   return P;
-}
+};
+/** A finished pose with some changes; elbows that are given are measured on the new pose. */
+export const make = (base, changes) => bend(raw(base, changes), 'LR'.replace(changes.polL ? '' : 'L', '').replace(changes.polR ? '' : 'R', ''));
 
-const READY = make(null, {
+const READY = raw(null, {
   pel: [0, -0.075, 0], pelR: [0.06, -0.62, 0], spn: [0.20, 0.06, 0], hed: [0.13, 0, 0],
   claL: [0.10, 0.22], hanL: [0.115, 0.115, 0.40], dirL: [-0.18, 0.80, 0.60], dorL: [0.80, -0.05, 0.50], polL: [0.40, -1, 0.05],
   claR: [0.08, 0.12], hanR: [-0.105, 0.125, 0.25], dirR: [0.16, 0.93, 0.34], dorR: [-1, 0.05, 0.25], polR: [-0.35, -1, -0.05],
@@ -21,31 +23,31 @@ const READY = make(null, {
 export const POSE = {
   ready: READY,
   // Gloves glued to the forehead, elbows on the ribs.
-  high: make(READY, { pel: [0, -0.10, -0.03], spn: [0.34, 0.02, 0], hed: [0.30, 0, 0], claL: [0.22, 0.34], claR: [0.22, 0.30],
+  high: raw(READY, { pel: [0, -0.10, -0.03], pelR: [0.06, -0.44, 0], spn: [0.34, 0.14, 0], hed: [0.30, 0, 0], claL: [0.22, 0.34], claR: [0.22, 0.30],
     hanL: [0.062, 0.175, 0.262], dirL: [-0.10, 0.98, 0.12], dorL: [0.55, -0.05, 0.85], polL: [0.15, -1, 0.25],
     hanR: [-0.066, 0.170, 0.248], dirR: [0.10, 0.98, 0.12], dorR: [-0.55, -0.05, 0.85], polR: [-0.15, -1, 0.25] }),
-  low: make(READY, { pel: [0, -0.13, -0.05], spn: [0.40, 0.02, 0], hed: [0.02, 0, 0], claL: [0.04, 0.35], claR: [0.04, 0.30],
+  low: raw(READY, { pel: [0, -0.13, -0.05], pelR: [0.06, -0.46, 0], spn: [0.40, 0.12, 0], hed: [0.02, 0, 0], claL: [0.04, 0.35], claR: [0.04, 0.30],
     hanL: [0.085, -0.030, 0.300], dirL: [-0.30, 0.88, 0.35], dorL: [0.60, 0, 0.80], polL: [0.20, -1, 0.20],
     hanR: [-0.095, -0.020, 0.270], dirR: [0.30, 0.88, 0.35], dorR: [-0.60, 0, 0.80], polR: [-0.20, -1, 0.20] }),
   // Hands down, chest open: the invitation to hit.
-  open: make(READY, { spn: [0.14, 0.08, 0], hed: [0.08, 0, 0], hanL: [0.17, -0.045, 0.38], dirL: [-0.25, 0.55, 0.80], hanR: [-0.15, 0.055, 0.28], dirR: [0.20, 0.80, 0.55], pel: [0, -0.06, 0.01] }),
-  stun: make(READY, { pel: [0, -0.13, -0.04], pelR: [0.0, -0.45, 0], spn: [0.10, 0.10, 0.06], hed: [-0.10, 0.10, 0.18], claL: [-0.05, 0], claR: [-0.05, 0],
+  open: raw(READY, { spn: [0.14, 0.08, 0], hed: [0.08, 0, 0], hanL: [0.17, -0.045, 0.38], dirL: [-0.25, 0.55, 0.80], hanR: [-0.15, 0.055, 0.28], dirR: [0.20, 0.80, 0.55], pel: [0, -0.06, 0.01] }),
+  stun: raw(READY, { pel: [0, -0.13, -0.04], pelR: [0.0, -0.45, 0], spn: [0.10, 0.10, 0.06], hed: [-0.10, 0.10, 0.18], claL: [-0.05, 0], claR: [-0.05, 0],
     hanL: [0.21, -0.20, 0.27], dirL: [0, 0.05, 1], dorL: [0.7, 0.6, 0], polL: [0.5, -1, -0.3], hanR: [-0.20, -0.20, 0.25], dirR: [0, 0.05, 1], dorR: [-0.7, 0.6, 0], polR: [-0.5, -1, -0.3] }),
-  gasp: make(READY, { pel: [0, -0.10, -0.05], spn: [0.52, 0.05, 0], hed: [0.12, 0, 0.05], claL: [0.06, 0.2], claR: [0.06, 0.2],
+  gasp: raw(READY, { pel: [0, -0.10, -0.05], spn: [0.52, 0.05, 0], hed: [0.12, 0, 0.05], claL: [0.06, 0.2], claR: [0.06, 0.2],
     hanL: [0.15, -0.30, 0.26], dirL: [-0.1, -0.35, 0.9], dorL: [0.6, 0.8, 0.2], polL: [0.7, -0.8, -0.4], hanR: [-0.15, -0.30, 0.25], dirR: [0.1, -0.35, 0.9], dorR: [-0.6, 0.8, 0.2], polR: [-0.7, -0.8, -0.4] }),
-  slipL: make(READY, { pel: [0.105, -0.165, 0.02], pelR: [0.12, -0.50, -0.12], spn: [0.36, 0.10, -0.50], hed: [0.16, 0.02, -0.26], hanL: [0.10, 0.12, 0.30], hanR: [-0.08, 0.14, 0.25], heeR: [0.65, 0] }),
-  slipR: make(READY, { pel: [-0.105, -0.165, 0.02], pelR: [0.12, -0.80, 0.12], spn: [0.36, -0.06, 0.50], hed: [0.16, -0.02, 0.26], hanL: [0.10, 0.14, 0.30], hanR: [-0.08, 0.12, 0.25] }),
+  slipL: raw(READY, { pel: [0.105, -0.165, 0.02], pelR: [0.12, -0.50, -0.12], spn: [0.36, 0.10, -0.50], hed: [0.16, 0.02, -0.26], hanL: [0.10, 0.12, 0.30], hanR: [-0.08, 0.14, 0.25], heeR: [0.65, 0] }),
+  slipR: raw(READY, { pel: [-0.105, -0.165, 0.02], pelR: [0.12, -0.80, 0.12], spn: [0.36, -0.06, 0.50], hed: [0.16, -0.02, 0.26], hanL: [0.10, 0.14, 0.30], hanR: [-0.08, 0.12, 0.25] }),
   // One knee down, gloves on the canvas.
-  kneel: make(READY, { pel: [0, -0.50, 0.02], pelR: [0.55, -0.35, 0], spn: [0.65, 0.05, 0], hed: [0.35, 0, 0], claL: [0, 0.3], claR: [0, 0.3],
+  kneel: raw(READY, { pel: [0, -0.50, 0.02], pelR: [0.55, -0.35, 0], spn: [0.65, 0.05, 0], hed: [0.35, 0, 0], claL: [0, 0.3], claR: [0, 0.3],
     hanL: [0.20, -0.46, 0.30], dirL: [0, -0.7, 0.7], dorL: [0, 0.7, 0.7], polL: [0.6, 0.2, -0.6], hanR: [-0.20, -0.46, 0.28], dirR: [0, -0.7, 0.7], dorR: [0, 0.7, 0.7], polR: [-0.6, 0.2, -0.6], heeR: [1.1, 0] }),
-  win: make(READY, { pel: [0, -0.02, 0], pelR: [-0.02, -0.15, 0], spn: [-0.14, 0.02, 0], hed: [-0.22, 0, 0], claL: [0.85, 0.1], claR: [0.85, 0.1],
+  win: raw(READY, { pel: [0, -0.02, 0], pelR: [-0.02, -0.15, 0], spn: [-0.14, 0.02, 0], hed: [-0.22, 0, 0], claL: [0.85, 0.1], claR: [0.85, 0.1],
     hanL: [0.26, 0.62, 0.06], dirL: [0.05, 1, 0.05], dorL: [0.3, 0, 1], polL: [1, 0, 0.1], hanR: [-0.26, 0.62, 0.06], dirR: [-0.05, 1, 0.05], dorR: [-0.3, 0, 1], polR: [-1, 0, 0.1], heeR: [0, 0], fooL: [0.02, -0.12, 0.3], fooR: [-0.02, 0.12, 0.55] }),
-  sit: make(READY, { pel: [0, -0.42, 0], pelR: [-0.08, 0, 0], spn: [0.18, 0, 0], hed: [0.0, 0, 0], claL: [0, 0.1], claR: [0, 0.1],
+  sit: raw(READY, { pel: [0, -0.42, 0], pelR: [-0.08, 0, 0], spn: [0.18, 0, 0], hed: [0.0, 0, 0], claL: [0, 0.1], claR: [0, 0.1],
     hanL: [0.30, -0.30, 0.34], dirL: [0.1, -0.1, 1], dorL: [0.4, 0.9, 0], polL: [0.8, -0.6, -0.3], hanR: [-0.30, -0.30, 0.34], dirR: [-0.1, -0.1, 1], dorR: [-0.4, 0.9, 0], polR: [-0.8, -0.6, -0.3], heeR: [0, 0] }),
   // Beaten on points: arms down, head low.
-  rest: make(READY, { pel: [0, -0.02, 0], pelR: [0, -0.12, 0], spn: [0.12, 0.02, 0], hed: [0.32, 0, 0], hanL: [0.24, -0.42, 0.08], dirL: [0.05, -1, 0.2], dorL: [1, 0, 0.1], polL: [0.6, 0, -1], hanR: [-0.24, -0.42, 0.08], dirR: [-0.05, -1, 0.2], dorR: [-1, 0, 0.1], polR: [-0.6, 0, -1] }),
+  rest: raw(READY, { pel: [0, -0.02, 0], pelR: [0, -0.12, 0], spn: [0.12, 0.02, 0], hed: [0.32, 0, 0], hanL: [0.24, -0.42, 0.08], dirL: [0.05, -1, 0.2], dorL: [1, 0, 0.1], polL: [0.6, 0, -1], hanR: [-0.24, -0.42, 0.08], dirR: [-0.05, -1, 0.2], dorR: [-1, 0, 0.1], polR: [-0.6, 0, -1] }),
   // Weigh-in and versus screen: arms crossed in front, chest up.
-  pose: make(READY, { pel: [0, -0.02, 0], pelR: [0, -0.22, 0], spn: [0.0, 0.04, 0], hed: [0.05, 0, 0], claL: [0.1, 0.25], claR: [0.1, 0.25],
+  pose: raw(READY, { pel: [0, -0.02, 0], pelR: [0, -0.22, 0], spn: [0.0, 0.04, 0], hed: [0.05, 0, 0], claL: [0.1, 0.25], claR: [0.1, 0.25],
     hanL: [0.17, 0.02, 0.31], dirL: [-0.45, 0.75, 0.40], dorL: [0.75, 0, 0.6], polL: [0.7, -0.9, 0], hanR: [-0.17, 0.02, 0.31], dirR: [0.45, 0.75, 0.40], dorR: [-0.75, 0, 0.6], polR: [-0.7, -0.9, 0], heeR: [0, 0], fooR: [0, 0.08, 0.35] }),
 };
 
@@ -60,12 +62,12 @@ export const STRIKE = {
     thru: { pelR: [0.16, 0.22, 0], spn: [0.32, 0.55, 0] } },
   hookL: { step: 0.24, arc: [0.20, 0.0, 0.03],
     load: { pel: [0.03, -0.12, -0.01], pelR: [0.06, -0.30, 0], spn: [0.20, 0.36, -0.08], claL: [0.12, -0.10], hanL: [0.34, 0.04, 0.24], dirL: [0.10, 0.25, 0.95], dorL: [0.75, 0.55, 0], polL: [1, -0.45, -0.35] },
-    hit: { pel: [-0.02, -0.095, 0.06], pelR: [0.05, -1.06, 0.03], spn: [0.18, -0.52, 0.10], hed: [0.14, 0, 0.05], claL: [0.46, 0.34], hanL: [-0.02, 0.13, 0.50], dirL: [-0.96, 0.02, 0.28], dorL: [0.10, 0.95, 0.30], polL: [0.95, 0.20, -0.45], hanR: [-0.080, 0.150, 0.225], heeL: [0.70, 0], fooL: [0, 0, -0.60] },
-    thru: { pelR: [0.05, -1.25, 0.03], spn: [0.18, -0.72, 0.10], hanL: [-0.28, 0.12, 0.38] } },
+    hit: { pel: [-0.02, -0.095, 0.06], pelR: [0.05, -0.98, 0.03], spn: [0.18, -0.42, 0.10], hed: [0.14, 0, 0.05], claL: [0.46, 0.34], hanL: [-0.02, 0.13, 0.50], dirL: [-0.96, 0.02, 0.28], dorL: [0.10, 0.95, 0.30], polL: [0.95, 0.20, -0.45], hanR: [-0.080, 0.150, 0.225], heeL: [0.70, 0], fooL: [0, 0, -0.60] },
+    thru: { pelR: [0.05, -1.10, 0.03], spn: [0.18, -0.54, 0.10], hanL: [-0.24, 0.12, 0.40] } },
   hookR: { step: 0.26, arc: [-0.22, 0.0, 0.03],
     load: { pel: [-0.03, -0.12, -0.05], pelR: [0.05, -0.95, 0], spn: [0.20, -0.34, 0.08], claR: [0.12, -0.12], hanR: [-0.37, 0.04, 0.16], dirR: [-0.10, 0.25, 0.95], dorR: [-0.75, 0.55, 0], polR: [-1, -0.45, -0.35], hanL: [0.10, 0.14, 0.36] },
     hit: { pel: [0.03, -0.10, 0.09], pelR: [0.10, 0.30, -0.03], spn: [0.22, 0.52, -0.08], hed: [0.15, 0, -0.05], claR: [0.46, 0.36], hanR: [0.03, 0.13, 0.52], dirR: [0.94, 0.02, 0.32], dorR: [-0.10, 0.95, 0.30], polR: [-0.95, 0.20, -0.45], hanL: [0.09, 0.155, 0.23], dirL: [-0.12, 0.95, 0.2], heeR: [0.95, 0], fooR: [0.03, 0.05, 0.80] },
-    thru: { pelR: [0.10, 0.48, -0.03], spn: [0.24, 0.72, -0.08], hanR: [0.28, 0.11, 0.38] } },
+    thru: { pelR: [0.10, 0.42, -0.03], spn: [0.24, 0.62, -0.08], hanR: [0.25, 0.11, 0.40] } },
   upperL: { step: 0.24, arc: [0.03, -0.10, 0.06],
     load: { pel: [0.05, -0.20, 0], pelR: [0.10, -0.35, -0.06], spn: [0.34, 0.34, -0.22], hed: [0.10, 0, -0.08], claL: [-0.05, 0.05], hanL: [0.20, -0.22, 0.26], dirL: [0, 0.10, 1], dorL: [0.45, -0.80, 0.2], polL: [0.5, -0.7, -0.6] },
     hit: { pel: [0, -0.045, 0.07], pelR: [0, -0.90, 0.02], spn: [0.04, -0.36, 0.06], hed: [0.06, 0, 0.05], claL: [0.36, 0.42], hanL: [0.0, 0.16, 0.50], dirL: [0, 0.97, 0.26], dorL: [0.05, -0.26, 1], polL: [0.35, -1, 0], hanR: [-0.080, 0.150, 0.225], heeL: [0.45, 0] },
@@ -88,9 +90,9 @@ export const STRIKE = {
 };
 for (const k in STRIKE) {
   const s = STRIKE[k];
-  s.loadP = make(READY, s.load);
-  s.hitP = make(READY, s.hit);
-  s.thruP = make(s.hitP, s.thru || {});
+  s.loadP = raw(READY, s.load);
+  s.hitP = raw(READY, s.hit);
+  s.thruP = raw(s.hitP, s.thru || {});
 }
 
 // Personal stances. Changes are applied on top of `ready` when nothing else is going on.
@@ -107,4 +109,6 @@ export const STYLE = {
   // Philly shell: lead arm across the waist, rear glove by the cheek.
   santoro: { bounce: 0.7, rate: 1.4, sway: 1.2, P: { pelR: [0.03, -0.85, 0], spn: [0.06, -0.12, 0.10], hanL: [-0.02, -0.17, 0.28], dirL: [-0.85, 0.15, 0.35], dorL: [0.3, 0.2, 0.95], polL: [0.7, -1, 0], claL: [0.32, 0.2], hanR: [-0.085, 0.135, 0.245], hed: [0.16, 0, 0.06] } },
 };
-for (const k in STYLE) STYLE[k].pose = make(READY, STYLE[k].P || {});
+for (const k in STYLE) STYLE[k].pose = raw(READY, STYLE[k].P || {});
+// Everything above is written with elbows as they look in each pose: turn them into what the solver wants.
+for (const P of new Set([...Object.values(POSE), ...Object.values(STRIKE).flatMap((k) => [k.loadP, k.hitP, k.thruP]), ...Object.values(STYLE).map((k) => k.pose)])) bend(P);

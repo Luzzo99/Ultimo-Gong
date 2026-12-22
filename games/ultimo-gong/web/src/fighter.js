@@ -96,6 +96,10 @@ export class Fighter {
   }
 
   set(name, w) { this.morph[MORPHS.indexOf(name)] = w; }
+  /** Tension of the muscles of his left and right side: 0 at rest, 1 flexed. */
+  flex(l, r) { this.skinMat.userData.u.uFlex.value.set(l, r); }
+  /** The cloth of the trunks left behind by the hips, in metres. */
+  swing(v) { this.trunks.material.userData.u.uSway.value.set(v.x, v.y, v.z, Math.min(0.012, Math.hypot(v.x, v.y, v.z) * 0.3)); }
 
   /** Pushes the solved rig into every mesh. */
   sync() {

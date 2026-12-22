@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { DT, Match, playerSpec } from './sim.js';
 import { Fighter } from './fighter.js';
 import { Animator } from './anim.js';
+import { circle, newPair } from './pair.js';
 import { ADA, LOOKS } from './looks.js';
 import { Fx } from './fx.js';
 import { damageAt, FACE_UV, healFace } from './skin.js';
@@ -61,7 +62,7 @@ export class Bout {
     this.scale = (this.A.rig.scale + this.B.rig.scale) / 2;
     this.mode = 'idle'; this.t = 0; this.real = 0; this.acc = 0; this.rem = 0;
     this.speed = 1; this.slowT = 0; this.slowTo = 1; this.stopT = 0;
-    this.c = { x: 0, z: 0, yaw: 0, vyaw: 0, tx: 0, tz: 0 }; this.gapK = 1; this.gap = 1.28 * this.scale;
+    this.c = newPair(); this.gapK = 1; this.gap = 1.28 * this.scale;
     this.dyn = { back: 0, v: 0, x: 0, y: 0 }; this.steerT = 0;
     this.after = []; this.zoom = 0; this.shift = 0; this.flash = 0; this.red = 0; this.focus = 0; this.dir = 1; this.hot = 0;
     this.gaze = V(); this.sweat = { p: 0.22, f: 0.22 }; this.ripple = { p: 0, f: 0 };
@@ -82,10 +83,10 @@ export class Bout {
 
   /** Puts both boxers at their distance around the centre of the action. */
   bodies() {
-    const c = this.c, h = (this.gap * this.gapK) / 2, s = Math.sin(c.yaw), k = Math.cos(c.yaw), put = (an, sg, yaw) => { if (an.fall || this.free) return; an.base.x = c.x + s * h * sg; an.base.z = c.z + k * h * sg; an.base.yaw = yaw + (an.turn || 0); };
-    put(this.a, 1, c.yaw + Math.PI); put(this.b, -1, c.yaw);
+    const c = this.c, h = (this.gap * this.gapK) / 2, s = Math.sin(c.yaw), k = Math.cos(c.yaw), put = (an, sg, yaw, out) => { if (an.fall || this.free) return; const r = (h + out) * sg; an.base.x = c.x + s * r; an.base.z = c.z + k * r; an.base.yaw = yaw + (an.turn || 0); };
+    put(this.a, 1, c.yaw + Math.PI, c.out.p); put(this.b, -1, c.yaw, c.out.f);
   }
-  settle() { this.bodies(); this.a.place(this.a.base.x, this.a.base.z, this.a.base.yaw); this.b.place(this.b.base.x, this.b.base.z, this.b.base.yaw); }
+  settle() { const o = this.c.out, w = this.c.want; o.p = o.f = w.p = w.f = 0; this.bodies(); this.a.place(this.a.base.x, this.a.base.z, this.a.base.yaw); this.b.place(this.b.base.x, this.b.base.z, this.b.base.yaw); }
 
   // ---- phases of the show -------------------------------------------------------------
   intro(done) {
@@ -175,15 +176,10 @@ export class Bout {
     F.soft += (lens - F.soft) * (1 - Math.exp(-real * 5));
   }
 
-  /** The pair circles slowly and wanders around the middle of the ring. */
+  /** The pair circles, wanders around the middle of the ring and steps in and out of range. */
   drift(dt) {
-    const c = this.c, m = this.match;
-    if (m.phase !== 'fight') return;
-    this.wander = (this.wander || 0) - dt;
-    if (this.wander < 0) { this.wander = 2.5 + Math.random() * 3.5; const a = Math.random() * 6.28, r = Math.random() * 0.75; c.tx = Math.cos(a) * r; c.tz = Math.sin(a) * r; this.dir = Math.random() < 0.5 ? -1 : 1; this.turn = 0.05 + Math.random() * 0.14; }
-    c.vyaw += ((this.turn || 0.08) * this.dir - c.vyaw) * (1 - Math.exp(-dt * 1.4));
-    c.yaw += c.vyaw * dt;
-    c.x += (c.tx - c.x) * (1 - Math.exp(-dt * 0.5)); c.z += (c.tz - c.z) * (1 - Math.exp(-dt * 0.5));
+    const m = this.match, st = (b) => (b.act && b.act.k !== 'gasp') || b.stun > 0; if (m.phase !== 'fight') return;
+    circle(this.c, dt, { busy: st(m.p) || st(m.f), life: this.life ||= { p: 0.8, f: Math.min(1.3, 0.45 + (this.b.style.bounce ?? 1) * 0.5) } });
     const tired = m.p.act?.k === 'gasp' ? 1.12 : 1;
     this.gapK += (tired - this.gapK) * (1 - Math.exp(-dt * 3));
   }
@@ -202,7 +198,7 @@ export class Bout {
       const dir = t2.set(Math.sin(B.an.base.yaw), 0, Math.cos(B.an.base.yaw)).clone();
       if (e.type === 'hook') { const s = side === 'L' ? -1 : 1; dir.multiplyScalar(0.25).add(t3.set(Math.cos(B.an.base.yaw) * s, 0.05, -Math.sin(B.an.base.yaw) * s)); }
       if (e.type === 'upper') dir.multiplyScalar(0.3).setY(1);
-      T.an.react(e);
+      T.an.react(e); B.an.recoil(e);
       B.an.squash[side] = 0.30;
       this.fx.impact(at, dir, p, { body: e.body, special: e.special, blood: !e.body && (p > 0.55 || T.m.hp < T.m.max * 0.5), wet: this.sweat[e.who] });
       this.stop(e.special ? 0.16 : 0.035 + p * 0.075);
@@ -214,13 +210,13 @@ export class Bout {
       if (crowd && mine && (p > 0.55 || e.combo)) crowd.cheer(0.35 + p * 0.45);
       if (mine) this.c.vyaw += (side === 'L' ? 1 : -1) * 0.05 * p;
     }
-    if (e.ev === 'block') { const T = this.who(e.who), B = this.who(e.who === 'p' ? 'f' : 'p'); T.an.react({ ...e, power: clamp(e.power / 12) }); B.an.squash[e.side] = 0.18; this.fx.block(t1.copy(B.F.rig.anchor['fist' + e.side]), e.power); eye.shake(0.10 + e.power * 0.012); this.stop(0.02); }
+    if (e.ev === 'block') { const T = this.who(e.who), B = this.who(e.who === 'p' ? 'f' : 'p'); T.an.react({ ...e, power: clamp(e.power / 12) }); B.an.recoil({ ...e, power: clamp(e.power / 12) + 0.3 }); B.an.squash[e.side] = 0.18; this.fx.block(t1.copy(B.F.rig.anchor['fist' + e.side]), e.power); eye.shake(0.10 + e.power * 0.012); this.stop(0.02); }
     if (e.ev === 'parry') { const T = this.who(e.who), B = this.who(e.who === 'p' ? 'f' : 'p'); B.an.react(e); this.fx.parry(t1.copy(B.F.rig.anchor['fist' + e.side])); this.stop(0.07); this.slow(0.45, 0.28); eye.shake(0.15); }
     if (e.ev === 'slip') { if (e.who === 'p') { if (e.perfect) { this.slow(0.32, 0.42); this.fx.perfect(this.A.rig.anchor.head); if (crowd) crowd.cheer(0.4); this.shift = 0.012; } } else this.b.shove(0.25); }
     if (e.ev === 'guardbreak') { const T = this.who(e.who); T.an.react(e); this.stop(0.10); eye.shake(0.5); this.fx.cards.put(1, T.F.rig.anchor.head, 0.3, [3.2, 0.7, 0.4], 0.4, { grow: 3 }); }
     if (e.ev === 'shove') { this.a.shove(1.6); this.b.shove(-0.5); eye.shake(0.25); }
     if (e.ev === 'stun') { this.slow(0.4, e.who === 'f' ? 0.5 : 0.35); eye.shake(0.4); if (crowd) crowd.cheer(0.85); }
-    if (e.ev === 'special') { this.cine = { k: 'special', t: 0 }; this.slow(0.55, 0.85); this.arena.lights(0.58, 9); this.later(1.5, () => this.arena.lights(1, 5)); }
+    if (e.ev === 'special') { this.cine = { k: 'special', t: 0 }; this.slow(0.55, 0.85); this.arena.lights(0.74, 9); this.later(1.5, () => this.arena.lights(1, 5)); }
     if (e.ev === 'signature') { this.hot = 1; if (e.dowse) { this.arena.lights(0.02, 5); this.dowse = true; } if (crowd) crowd.cheer(0.6); }
     if (e.ev === 'knockdown') this.down(e);
     if (e.ev === 'getup') { const T = this.who(e.who); T.an.rise(1.5); if (crowd) crowd.cheer(0.7); this.later(0.2, () => { if (!T.an.fall) return; }); }
@@ -302,14 +298,13 @@ export class Bout {
   recentre() {
     this.back = 0;
     const a = this.a.base, b = this.b.base, c = this.c;
-    c.yaw = Math.atan2(a.x - b.x, a.z - b.z); c.vyaw = 0;
+    c.yaw = Math.atan2(a.x - b.x, a.z - b.z); c.vyaw = 0; c.out.p = c.out.f = c.want.p = c.want.f = 0;
     c.x = clamp((a.x + b.x) / 2, -1.2, 1.2); c.z = clamp((a.z + b.z) / 2, -1.2, 1.2);
-    c.tx = c.x * 0.4; c.tz = c.z * 0.4;
+    c.tx = c.x * 0.4; c.tz = c.z * 0.4; c.far = 2;
     this.gapK = clamp(Math.hypot(a.x - b.x, a.z - b.z) / this.gap, 0.8, 1.9);
     this.a.fall = this.b.fall = null;
     // Turn towards each other gradually instead of snapping.
     for (const [an, yaw] of [[this.a, c.yaw + Math.PI], [this.b, c.yaw]]) an.turn = Math.atan2(Math.sin(an.base.yaw - yaw), Math.cos(an.base.yaw - yaw));
-    this.wander = 2;
   }
   finale(e) {
     const W = e.winner ? this.who(e.winner) : null, crowd = this.arena.crowd;
@@ -381,6 +376,10 @@ export class Bout {
           t1.set(inside(at.x + Math.sin(a) * at.d), 0.80 + (r - at.d) * 0.7, inside(at.z + Math.cos(a) * at.d));
           t2.set(lerp(at.x, body.x, q), Math.max(0.55, body.y * 0.8 + 0.12), lerp(at.z, body.z, q));
           e.aim(t1, t2, lerp(56, 40, w) + Math.min(12, (r - at.d) * 9)); if (!C.cut) { C.cut = true; e.cut(); } sp = 5;
+        } else if (!down) { // getting up: the camera backs away and rises with him
+          const h = T.F.rig.anchor.head, r = lerp(2.75, 2.35, w), at = (C.at3 ||= stand(h.x, h.z, r, [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3].map((v) => [(C.at2 ? C.at2.a : C.yaw) + v, Math.abs(v)]), 0.7));
+          t1.set(inside(h.x + Math.sin(at.a) * at.d), 0.95 + (r - at.d) * 0.5, inside(h.z + Math.cos(at.a) * at.d)); t2.set(h.x, Math.max(0.45, h.y * 0.56) - (C.who === 'p' ? lerp(0.12, 0, w) : 0), h.z);
+          e.aim(t1, t2, lerp(56, 42, w) + Math.min(12, (r - at.d) * 9)); sp = 3.2;
         } else { // the count: beyond the head of the one on the canvas, the other one waiting in the distance (the player lies higher, above the thumb pads)
           const h = down ? T.an.fall.rag.at('top') : T.F.rig.anchor.head, r = lerp(1.5, 1.15, w), way = Math.atan2(h.x - W2.x, h.z - W2.z);
           const at = (C.at2 ||= stand(h.x, h.z, r, [0.30, 0.6, 0.95, 1.3].flatMap((v) => [[way + C.side * v, v], [way - C.side * v, v + 0.05]]), 1.1)), k = at.d / r;
@@ -389,7 +388,7 @@ export class Bout {
           t2.set(lerp(h.x, W2.x, lerp(0.22, 0.4, w) * k), lerp(0.55, 0.62, w) * k + h.y * 0.25 - (C.who === 'p' ? lerp(0.38, 0.30, w) : 0), lerp(h.z, W2.z, lerp(0.22, 0.4, w) * k));
           e.aim(t1, t2, lerp(62, 48, w) + (1 - k) * 12, C.side * 0.03); if (!C.cut2) { C.cut2 = true; e.cut(); } sp = 2.5;
         }
-        this.lightYaw = C.yaw;
+        this.lightYaw = Math.atan2(t1.x - t2.x, t1.z - t2.z);
         // The one who is still up walks away to a neutral corner.
         const W = this.who(C.who === 'p' ? 'f' : 'p').an;
         if (this.back) { const s = Math.sin(W.base.yaw), k = Math.cos(W.base.yaw), far = Math.min(1.1, this.gap * 0.9), d = Math.min(dt * 0.9, Math.max(0, far - (this.walked || 0))); this.walked = (this.walked || 0) + d; W.base.x = clamp(W.base.x - s * d, -2.5, 2.5); W.base.z = clamp(W.base.z - k * d, -2.5, 2.5); this.free = true; }
