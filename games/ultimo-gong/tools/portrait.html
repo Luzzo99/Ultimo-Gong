@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- Studio portrait of one boxer on a transparent ground: shoot(id) returns a PNG. Driven by portraits.mjs. -->
+<meta charset=utf-8><style>html,body{margin:0;background:transparent}canvas{display:block}@font-face{font-family:Anton;src:url(../web/fonts/anton.woff2)}</style>
+<script type="importmap">{"imports":{"three":"../web/vendor/three.module.js"}}</script>
+<script type=module>
+import * as THREE from 'three';
+import {Fighter} from '../web/src/fighter.js';import {LOOKS,PLAYER_GEAR,ADA} from '../web/src/looks.js';import {loadMasks} from '../web/src/skin.js';import {Animator} from '../web/src/anim.js';import {make,POSE} from '../web/src/poses.js';
+await document.fonts.load('40px Anton');await loadMasks();
+const W=innerWidth,H=innerHeight;const R=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true,premultipliedAlpha:false});R.setSize(W,H);R.setClearColor(0,0);document.body.append(R.domElement);R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=0.66;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;
+const sc=new THREE.Scene();
+const env=new THREE.Scene();env.background=new THREE.Color(0x141416);const pan=(x,y,z,w,h,i)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(i,i,i),side:2}));m.position.set(x,y,z);m.lookAt(0,0,0);env.add(m)};pan(0,6,2,5,3,8);pan(6,2,-2,1.6,4,5);pan(-6,2,-2,1.6,4,5);sc.environment=new THREE.PMREMGenerator(R).fromScene(env,.03).texture;sc.environmentIntensity=.45;
+sc.add(new THREE.HemisphereLight(0xffffff,0x443322,.35));
+const key=new THREE.SpotLight(0xfff0dc,70,0,.6,.6,2);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0004;key.shadow.normalBias=.012;sc.add(key,key.target);
+const r1=new THREE.DirectionalLight(0xffffff,3.4),r2=new THREE.DirectionalLight(0xffffff,2.6);sc.add(r1,r2);
+const cam=new THREE.PerspectiveCamera(24,W/H,.05,20);
+window.shoot=async(id)=>{
+  const ada=id==='ada',look=ada?ADA:id.startsWith('p_')?{...PLAYER_GEAR,...LOOKS[id]}:LOOKS[id];
+  const f=new Fighter(id,look,{level:1,hairLayers:12});sc.add(f.group);const an=new Animator(f,{seed:1});an.place(0,0,0);
+  const P=make(POSE.pose,ada?{pelR:[0,-.25,0],hanL:[.24,-.30,.16],hanR:[-.24,-.30,.16],polL:[.7,-.6,-.6],polR:[-.7,-.6,-.6]}:{pelR:[0,-.34,0],spn:[.03,.10,0],hed:[.06,.22,0],hanL:[.13,-.085,.30],hanR:[-.13,-.085,.30],dirL:[-.55,.70,.35],dirR:[.55,.70,.35]});
+  an.style={...an.style,pose:P,bounce:0,sway:0};an.P.set(P);for(let i=0;i<40;i++)an.update(1/60,null,null);
+  f.set('effort',ada?0:.45);f.set('open',0);f.set('blink',0);f.set('pain',0);f.gaze.x=.02;f.gaze.y=ada?.1:.16;f.sync();f.skinMat.userData.u.uSweat.value=ada?0:.42;
+  const h=f.rig.anchor.head,k=f.rig.scale;
+  key.position.set(h.x+1.1,h.y+1.5,h.z+1.9);key.target.position.set(h.x,h.y-.1,h.z);r1.position.set(-2.6,h.y+.6,-2.0);r1.target=key.target;r2.position.set(2.8,h.y+.4,-2.2);r2.target=key.target;
+  cam.position.set(h.x-.42,h.y+.02,h.z+2.35*k);cam.lookAt(h.x+.0,h.y-.155*k,h.z);cam.updateProjectionMatrix();
+  R.render(sc,cam);const d=R.domElement.toDataURL('image/png');f.dispose();return d;
+};
+window.done=true;
+</script>

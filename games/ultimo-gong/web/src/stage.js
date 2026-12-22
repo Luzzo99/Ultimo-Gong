@@ -59,6 +59,8 @@ export class Stage {
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
     r.info.autoReset = false;
+    // Every iPhone that runs the game can draw in HDR. Elsewhere, better flat highlights than a black screen.
+    this.hdr = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
     this.auto = auto;
     this.tier = tier;
     this.fx = { exposure: 1, bloom: 0.40, vignette: 0.75, grain: 0.012, shift: 0, zoom: 0, sat: 1, fade: 1, flash: 0, center: new THREE.Vector2(0.5, 0.5), lift: new THREE.Color(0, 0, 0), gain: new THREE.Color(1, 1, 1) };
@@ -83,7 +85,7 @@ export class Stage {
     this.r.setPixelRatio(1);
     this.r.setSize(W, H, false);
     for (const t of this.rt || []) t.dispose();
-    const half = THREE.HalfFloatType, o = { type: half, depthBuffer: false };
+    const half = this.hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, o = { type: half, depthBuffer: false };
     this.main = new THREE.WebGLRenderTarget(W, H, { type: half, samples: T.aa });
     this.mips = [4, 8, 16, 32].map((d) => new THREE.WebGLRenderTarget(Math.max(2, Math.round(W / d)), Math.max(2, Math.round(H / d)), o));
     this.ups = [4, 8, 16].map((d) => new THREE.WebGLRenderTarget(Math.max(2, Math.round(W / d)), Math.max(2, Math.round(H / d)), o));

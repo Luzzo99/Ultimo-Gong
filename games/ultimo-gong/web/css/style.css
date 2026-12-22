@@ -158,6 +158,7 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.4; strok
 #pauseb { position: absolute; left: 50%; margin-left: -24px; top: calc(var(--t) + 54px); pointer-events: auto; background: none; opacity: .75; }
 .medal { position: absolute; left: 50%; bottom: calc(var(--b) + 6px); width: 92px; height: 92px; margin-left: -46px; border-radius: 50%; pointer-events: none; display: grid; place-items: center; }
 .medal svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.medal { transition: opacity .2s; } .medal.off { opacity: 0; }
 .medal .tr { stroke: #0d0908c9; stroke-width: 9; } .medal .pr { stroke: var(--gold); stroke-width: 9; stroke-linecap: butt; stroke-dasharray: 270; stroke-dashoffset: 270; }
 .medal .disc { width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(circle, #6d4a22 0 12%, #3a2612 13% 16%, #5e3f1d 17% 44%, #35220f 45% 48%, #533718 49%); display: grid; place-items: center; font: 400 15px/1 var(--disp); text-transform: uppercase; color: #ffffffb0; }
 .medal.full { pointer-events: auto; animation: pulse .7s ease-in-out infinite alternate; }
@@ -168,6 +169,7 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.4; strok
 .pop small { display: block; font: 700 clamp(17px, 4.6vmin, 24px)/1.15 var(--txt); text-transform: none; margin-top: 6px; }
 @keyframes pop { 0% { transform: translate(-50%, -50%) scale(1.9) rotate(-5deg); opacity: 0; } 14% { transform: translate(-50%, -50%) scale(1) rotate(-2.5deg); opacity: 1; } 74% { opacity: 1; } 100% { transform: translate(-50%, -62%) scale(1.02) rotate(-2.5deg); opacity: 0; } }
 .shout { position: absolute; left: 0; right: 0; top: 33%; text-align: center; font: 400 clamp(58px, 20vmin, 130px)/.95 var(--disp); text-transform: uppercase; color: #fff3d6; text-shadow: 0 4px 30px #000c; animation: shout 1.5s both; }
+.shout.high { top: 17%; }
 .shout small { display: block; font: 400 clamp(20px, 6vmin, 32px)/1.2 var(--slab); text-transform: none; }
 @keyframes shout { 0% { transform: scale(1.7); opacity: 0; } 12% { transform: scale(1); opacity: 1; } 80% { transform: scale(1.03); opacity: 1; } 100% { transform: scale(1.12); opacity: 0; } }
 .sig { position: absolute; left: 0; right: 0; top: 21%; background: var(--ink); color: var(--paper); text-align: center; padding: 11px 16px 13px; animation: sig 2.5s both; }
@@ -186,6 +188,7 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.4; strok
 .ring .o { stroke: var(--gold); stroke-width: 5; } .ring .t { stroke: #fff3d6; stroke-width: 3; opacity: .9; }
 .cue { position: absolute; left: 0; top: 0; width: 84px; height: 84px; margin: -42px 0 0 -42px; display: grid; place-items: center; color: #fff3d6; filter: drop-shadow(0 2px 6px #000c); } .cue svg { width: 62px; height: 62px; stroke-width: 3; }
 .zones { position: absolute; inset: 38% 0 0 0; display: grid; grid-template-columns: 1fr 1fr; opacity: .0; transition: opacity .3s; } .zones.on { opacity: 1; } .zones div { display: grid; place-items: center; } .zones svg { width: 92px; height: 92px; color: #fff3d6; filter: drop-shadow(0 2px 8px #000); animation: nudge 1s ease-in-out infinite alternate; }
+.zones span { display: grid; justify-items: center; gap: 6px; } .zones kbd { font: 400 24px/1 var(--disp); background: var(--paper); color: var(--ink); padding: 6px 12px 7px; min-width: 40px; text-align: center; }
 @keyframes nudge { to { transform: scale(1.12); } }
 
 /* ---- corner, result ---- */

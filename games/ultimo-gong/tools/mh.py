@@ -12,9 +12,9 @@ from functools import lru_cache
 
 import numpy as np
 
-DATA = os.environ.get(
-    "MAKEHUMAN_DATA", "/home/user/makehumancommunity/makehuman/makehuman/data"
-)
+DATA = os.environ.get("MAKEHUMAN_DATA", "")
+if not os.path.isfile(os.path.join(DATA, "3dobjs", "base.obj")):
+    raise SystemExit("Set MAKEHUMAN_DATA to MakeHuman's data folder (see the top of mh.py).")
 
 
 class Base:

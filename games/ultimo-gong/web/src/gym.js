@@ -216,7 +216,7 @@ export class Gym {
   lessonTap() { const L = this.lesson; if (L && L.s.tap && L.t > 0.35) this.lessonNext(); }
   lessonCommand(c) {
     const L = this.lesson, s = L.s, f = this.fa;
-    if (s.tap) { if (c.k === 'punch') this.lessonTap(); return; }
+    if (s.tap) { if (c.k === 'punch' || c.k === 'special') this.lessonTap(); return; }
     if (c.k === 'punch') {
       const right = s.want && s.want[0] === c.type && s.want[1] === c.side;
       const a = this.throwAt(f, c.type, c.side, this.mittSpot(c.type, c.side, t1), c.type === 'straight' ? LAND : LAND + 0.06);

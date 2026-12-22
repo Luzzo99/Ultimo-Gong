@@ -51,7 +51,7 @@ export class Hud {
     }
     this.text('t', f.t, String(Math.max(0, Math.ceil(m.time - 1e-6)))); this.text('r', f.r, `${m.round}/${f.rounds}`);
     const full = m.p.grit >= 100 && m.phase === 'fight', a = m.p.act;
-    this.put('grit', this.pr, 'stroke-dashoffset', (RING * (1 - m.p.grit / 100)).toFixed(1)); this.cls('full', this.medal, 'full', full);
+    this.put('grit', this.pr, 'stroke-dashoffset', (RING * (1 - m.p.grit / 100)).toFixed(1)); this.cls('full', this.medal, 'full', full); this.cls('off', this.medal, 'off', m.phase === 'count');
     this.text('disc', this.disc, full ? T.hud.ready : T.hud.grit);
     // Timing ring of the signature punch: closes on the sweet spot.
     const on = !!(a && a.k === 'special' && !a.tapped && a.t < a.hit);
@@ -60,7 +60,7 @@ export class Hud {
   }
 
   pop(text, cls = '', small = '') { for (const e of this.root.querySelectorAll('.pop')) e.remove(); this.flash(node(`<div class="pop ${cls}">${esc(text)}${small ? `<small>${esc(small)}</small>` : ''}</div>`), 1050); }
-  big(text, small = '', ms = 1500) { for (const e of this.root.querySelectorAll('.shout')) e.remove(); this.flash(node(`<div class="shout" style="animation-duration:${ms}ms">${esc(text)}${small ? `<small>${esc(small)}</small>` : ''}</div>`), ms); }
+  big(text, small = '', ms = 1500, where = '') { for (const e of this.root.querySelectorAll('.shout')) e.remove(); this.flash(node(`<div class="shout ${where}" style="animation-duration:${ms}ms">${esc(text)}${small ? `<small>${esc(small)}</small>` : ''}</div>`), ms); }
   sig(name, tip) { this.flash(node(`<div class="sig"><b>${esc(name)}</b>${esc(tip)}</div>`), 2500); }
   number(n) { for (const e of this.root.querySelectorAll('.num')) e.remove(); this.flash(node(`<div class="num">${n}<small>${T.count.numbers[n] || ''}</small></div>`), 950); }
   hint(text, ms = 3200) { if (this.hintEl) this.hintEl.remove(); this.hintEl = this.flash(node(`<div class="hint">${esc(text)}</div>`), ms); }
@@ -100,10 +100,10 @@ export class Hud {
   }
 
   /** Big gestures on the two halves of the screen, for the first lesson. */
-  zones(kind, side) {
+  zones(kind, side, key = '') {
     if (this.zoneEl) this.zoneEl.remove(); this.zoneEl = null;
     if (!kind) return;
-    const one = (s) => `<div>${side === s || side === 'LR' ? gesture(kind, s) : ''}</div>`;
+    const one = (s) => `<div>${side === s || side === 'LR' ? `<span>${gesture(kind, s)}${key ? `<kbd>${key}</kbd>` : ''}</span>` : ''}</div>`;
     this.zoneEl = node(`<div class="zones on">${one('L')}${one('R')}</div>`); this.root.append(this.zoneEl);
   }
 }

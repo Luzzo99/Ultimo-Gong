@@ -25,7 +25,7 @@ export class App {
   }
   get opt() { return this.career.s.set; }
   /** Settings in the form the fight wants them. */
-  get set() { const o = this.opt; return { blood: o.blood, shake: [0, 0.5, 1][Math.round(o.shake)], aid: Math.round(o.aid), flash: o.flash, calm: o.calm, lefty: false }; }
+  get set() { const o = this.opt; return { blood: o.blood, shake: [0, 0.5, 1][Math.round(o.shake)], aid: Math.round(o.aid), flash: o.flash, calm: o.calm }; }
 
   async boot() {
     const bar = (k, i) => { $('bootbar').style.transform = `scaleX(${k})`; if (i !== undefined) $('bootline').textContent = T.loading[i]; };
@@ -74,11 +74,11 @@ export class App {
     const ms = now - this.last; this.last = now;
     if (document.hidden || ms <= 0) return;
     const w = this.world; if (!w) return;
+    this.input.poll();
     if (this.paused || this.mode === 'loading') { if (this.dirty && this.paused) { this.dirty = false; w.render(); } return; }
     if (this.veiled && (this.odd = !this.odd)) return; // menus over a dark sheet: half the frames are enough
     const dt = Math.min(0.1, (ms * (this.veiled ? 2 : 1)) / 1000);
     try {
-      this.input.poll();
       if (this.bout) this.fightFrame(dt); else { this.gym.update(dt); if (this.gym.drill) this.hud.drillFrame(this.gym.drill, this.gym.cue); }
       this.sound.update(dt, this.bout && this.bout.arena.crowd ? this.bout.arena.crowd.hype || 0 : 0);
       w.render();
@@ -156,7 +156,7 @@ export class App {
     const h = this.hud, S = this.sound;
     if (e.ev === 'gong') { S.play('gong', { v: 1, exact: true, room: 0.35 }); this.buzz('heavy'); }
     if (e.ev === 'contact') this.buzz(e.strong ? 'medium' : 'light');
-    if (e.ev === 'lesson') { const w = e.step, z = w.want ? [GESTURE[w.want[0]], w.want[1]] : w.guard ? ['hold', 'LR'] : w.dir ? ['out', w.dir < 0 ? 'L' : 'R'] : null; this.ui.lesson(T.lesson.steps[e.id], !!w.tap); if (z) h.zones(...z); else h.zones(null); }
+    if (e.ev === 'lesson') { const w = e.step, z = w.want ? [GESTURE[w.want[0]], w.want[1]] : w.guard ? ['hold', 'LR'] : w.dir ? ['out', w.dir < 0 ? 'L' : 'R'] : null; this.ui.lesson(T.lesson.steps[e.id], !!w.tap); if (z) h.zones(...z, matchMedia('(hover: hover) and (pointer: fine)').matches ? T.lesson.keys[e.id] : ''); else h.zones(null); }
     if (e.ev === 'lessonOk') { h.pop(T.good, 'cool sm'); h.zones(null); S.play('ready', { v: 0.4 }); this.buzz('success'); }
     if (e.ev === 'lessonWrong') h.pop(T.wrong, 'bad sm');
     if (e.ev === 'lessonAgain') h.pop(e.early ? T.early : T.late, 'bad sm');
@@ -194,6 +194,7 @@ export class App {
   dropBout() { if (this.bout) { this.bout.dispose(); this.bout = null; } this.input.raw = null; }
 
   command(c) {
+    if (c.k === 'pause') return this.paused ? this.resume() : this.pause();
     if (this.paused) return;
     if (this.mode === 'lesson' || this.mode === 'drill') return this.gym.command(c);
     if (!this.bout) return;
@@ -208,7 +209,7 @@ export class App {
     b.update(dt);
     if (this.bout !== b) return;
     const a = m.p.act, down = m.phase === 'count' && m.count && m.count.who === 'p' && !m.count.up, timing = a && a.k === 'special' && !a.tapped;
-    this.input.raw = this.mode === 'fight' && (down || timing) ? (side) => { m.tap(side); if (down) { S.play('tick', { v: 0.5 }); this.buzz('light'); } } : null;
+    this.input.raw = this.mode === 'fight' && (down || timing) ? (side) => { if (this.paused) return; m.tap(side); if (down) { S.play('tick', { v: 0.5 }); this.buzz('light'); } } : null;
     if (this.mode === 'fight') { this.hud.frame(m, dt); if (down) this.hud.riseStep(m.count); }
     // The heart is heard when little health is left.
     const low = this.mode === 'fight' && (m.phase === 'fight' ? m.p.hp < m.p.max * 0.25 : down);
@@ -251,8 +252,8 @@ export class App {
       case 'wall': h.pop(C.wall, 'bad'); break;
       case 'wallbreak': h.pop(C.wallbreak, 'bad'); break;
       case 'shove': S.play('swish', { v: 0.5, r: 0.7 }); h.pop(C.shove, 'sm'); break;
-      case 'knockdown': S.play('crush', { v: 1.2, room: 0.5 }); S.cheer(1); S.muffle(true, !me); S.target = 0.25; h.big(C.down, '', 1700); this.buzz('heavy'); this.input.release(); if (me) h.soon(1500, () => { if (m.phase === 'count' && !m.count.up && !m.count.tko) h.rise(true); }); break;
-      case 'thud': S.play('thud', { v: 1 }); this.buzz('heavy'); break;
+      case 'knockdown': S.play('crush', { v: 1.2, room: 0.5 }); S.cheer(1); S.muffle(true, !me); S.target = 0.25; this.buzz('heavy'); this.input.release(); if (me) h.soon(1500, () => { if (m.phase === 'count' && !m.count.up && !m.count.tko) h.rise(true); }); break;
+      case 'thud': S.play('thud', { v: 1 }); this.buzz('heavy'); h.big(C.down, '', 1300, 'high'); break; // the word lands with the body
       case 'count': S.play('tock', { v: 0.8, room: 0.4 }); h.number(e.n); break;
       case 'getup': h.rise(false); h.pop(C.up, 'sm'); S.cheer(0.8); break;
       case 'resume': S.muffle(false); break;
@@ -280,7 +281,7 @@ export class App {
   }
 
   // ---- pause ----------------------------------------------------------------------------------------------
-  pause() { if (this.paused || !['fight', 'intro', 'drill', 'lesson'].includes(this.mode) || this.over) return; this.paused = true; this.input.release(); this.ui.pause(this.bout ? 'fight' : 'drill'); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
+  pause() { if (this.paused || !['fight', 'intro', 'drill', 'lesson'].includes(this.mode) || this.over) return; this.paused = true; this.input.release(); this.ui.pause(this.bout ? 'fight' : 'drill'); if (this.input.typed) this.ui.root.querySelector('button').focus(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
   resume() { if (!this.paused) return; this.paused = false; this.ui.clear(); this.last = performance.now(); this.sound.unlock(); if (this.mode === 'lesson' && this.gym.lesson) { const L = this.gym.lesson; this.gymEvent({ ev: 'lesson', id: L.s.id, step: L.s }); } }
   quit() {
     this.paused = false; this.sound.unlock();

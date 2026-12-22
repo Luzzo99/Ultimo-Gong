@@ -4,15 +4,16 @@
 const KEYS = {
   KeyF: ['punch', 'straight', 'L'], KeyW: ['punch', 'upper', 'L'], KeyD: ['punch', 'hook', 'L'], KeyS: ['punch', 'body', 'L'], KeyA: ['slip', -1],
   KeyJ: ['punch', 'straight', 'R'], ArrowUp: ['punch', 'upper', 'R'], ArrowLeft: ['punch', 'hook', 'R'], ArrowDown: ['punch', 'body', 'R'], ArrowRight: ['slip', 1],
-  KeyH: ['punch', 'straight', 'R'], Space: ['guard'], Enter: ['special'],
+  KeyH: ['punch', 'straight', 'R'], Space: ['guard'], Enter: ['special'], Escape: ['pause'], KeyP: ['pause'],
 };
 
 export class Input {
   /** el: surface that receives touches. send(cmd): { k, type, side, dir, on }. */
   constructor(el, send) {
-    this.el = el; this.send = send; this.on = false; this.touch = new Map(); this.keys = new Set(); this.held = false; this.pad = {}; this.trace = null;
+    this.el = el; this.send = send; this.on = false; this.touch = new Map(); this.keys = new Set(); this.held = false; this.pad = {}; this.trace = null; this.typed = false;
     this.raw = null; // when set, every touch counts at once: getting up, timing the signature punch
     const down = (e) => {
+      this.typed = false;
       if (!this.on) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.preventDefault();
@@ -53,7 +54,10 @@ export class Input {
       if (!this.on || e.repeat || e.metaKey || e.ctrlKey) return;
       const c = KEYS[e.code];
       if (!c) return;
+      this.typed = true;
+      if (c[0] !== 'pause' && e.target.closest?.('#ui')) return; // a focused button or field keeps its keys
       e.preventDefault();
+      if (c[0] === 'pause') return this.send({ k: 'pause' });
       if (this.raw && c[0] !== 'guard') return this.raw(c[0] === 'punch' ? c[2] : c[1] === -1 ? 'L' : 'R');
       this.keys.add(e.code);
       if (c[0] === 'guard') this.guard(); else if (c[0] === 'punch') this.send({ k: 'punch', type: c[1], side: c[2], tap: c[1] === 'straight' }); else if (c[0] === 'slip') this.send({ k: 'slip', dir: c[1] }); else this.send({ k: 'special' });
@@ -79,6 +83,7 @@ export class Input {
     let g = null; try { g = [...navigator.getGamepads()].find((x) => x && x.connected); } catch { return; }
     if (!g) return;
     const p = this.pad, b = (i) => !!(g.buttons[i] && g.buttons[i].pressed), edge = (k, v) => { const r = v && !p[k]; p[k] = v; return r; };
+    if (edge('start', b(9))) this.send({ k: 'pause' });
     if (this.raw) { const l = Math.hypot(g.axes[0] || 0, g.axes[1] || 0) > 0.62, r = Math.hypot(g.axes[2] || 0, g.axes[3] || 0) > 0.62; if (edge('rawL', l || b(4) || b(2) || b(6))) this.raw('L'); if (edge('rawR', r || b(5) || b(1) || b(7) || b(0) || b(3))) this.raw('R'); return; }
     for (const [side, ax, ay] of [['L', 0, 1], ['R', 2, 3]]) {
       const x = g.axes[ax] || 0, y = g.axes[ay] || 0, far = Math.hypot(x, y) > 0.62;

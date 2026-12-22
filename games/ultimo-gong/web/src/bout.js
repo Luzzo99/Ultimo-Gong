@@ -310,11 +310,11 @@ export class Bout {
   /** Shape of the screen: 0 = tall phone, 1 = wide. */
   get wide() { return clamp((this.stage.aspect - 0.55) / 1.1); }
   gameCam() {
-    const c = this.c, w = this.wide, e = this.eye, m = this.match, s = Math.sin(c.yaw), k = Math.cos(c.yaw), g = this.set.lefty ? -1 : 1;
+    const c = this.c, w = this.wide, e = this.eye, m = this.match, s = Math.sin(c.yaw), k = Math.cos(c.yaw);
     const south = m.p.south ? -1 : 1;
     const near = m.f.stun > 0 ? 0.90 : m.p.guardOn && !m.p.act ? 0.96 : 1;
     // Lying down there is room to stand further aside: the opponent is never behind the player.
-    const back = lerp(2.20, 1.78, w) * near, side = lerp(1.04, 1.45, w) * south * g, up = lerp(2.42, 2.22, w), aside = lerp(0.02, 0.38, w) * south * g, ahead = lerp(0.55, 0.42, w);
+    const back = lerp(2.20, 1.78, w) * near, side = lerp(1.04, 1.45, w) * south, up = lerp(2.42, 2.22, w), aside = lerp(0.02, 0.38, w) * south, ahead = lerp(0.55, 0.42, w);
     const fov = lerp(51, 34, w);
     const slip = m.p.act?.k === 'slip' ? Math.sin(Math.PI * clamp((m.p.act.t + 0.05) / 0.45)) * m.p.act.dir : 0;
     const X = c.x + s * back + k * (side + slip * 0.14), Z = c.z + k * back - s * (side + slip * 0.14);
@@ -346,33 +346,34 @@ export class Bout {
       C.t += real;
       if (C.k === 'special') {
         // Low, past the opponent's flank, looking up at the player who coils and rises.
-        const s = Math.sin(c.yaw), k = Math.cos(c.yaw), u = clamp(C.t / 1.1), sd = m.p.south ? -1 : 1, a = lerp(0.62, 0.42, w) - u * 0.16, r = lerp(lerp(2.75, 2.25, w), lerp(2.35, 1.95, w), u), ca = Math.cos(a) * r * sd, sa = -Math.sin(a) * r;
-        t1.set(clamp(c.x + k * ca + s * sa, -3.3, 3.3), lerp(0.66, 1.06, u), clamp(c.z - s * ca + k * sa, -3.3, 3.3)); const B = this.A.rig.anchor.body, q = lerp(0.66, 0.30, w); t2.set(lerp(c.x + s * 0.10, B.x, q), lerp(1.06, 1.38, u), lerp(c.z + k * 0.10, B.z, q));
-        e.aim(t1, t2, lerp(60, 46, w), -0.05 * sd); sp = 8; this.lightYaw = Math.atan2(t1.x - c.x, t1.z - c.z);
+        const s = Math.sin(c.yaw), k = Math.cos(c.yaw), u = clamp(C.t / 1.1), sd = m.p.south ? -1 : 1, r = lerp(2.75, 2.25, w), at = (C.at ||= stand(c.x, c.z, r, [0, 0.2, -0.2, 0.4, -0.4, 0.65].map((v) => [c.yaw + sd * (Math.PI / 2 + lerp(0.62, 0.42, w) + v), Math.abs(v)]))), a = at.a - sd * u * 0.16, d = Math.min(at.d, lerp(r, lerp(2.35, 1.95, w), u));
+        t1.set(inside(c.x + Math.sin(a) * d), lerp(0.66, 1.06, u), inside(c.z + Math.cos(a) * d)); const B = this.A.rig.anchor.body, q = lerp(0.66, 0.30, w); t2.set(lerp(c.x + s * 0.10, B.x, q), lerp(1.06, 1.38, u), lerp(c.z + k * 0.10, B.z, q));
+        e.aim(t1, t2, lerp(60, 46, w) + Math.min(12, (r - at.d) * 9), -0.05 * sd); sp = 8; this.lightYaw = Math.atan2(t1.x - c.x, t1.z - c.z);
         if (!C.cut) { C.cut = true; e.cut(); }
         if (!m.p.act || m.p.act.k !== 'special') { if (C.t > 1.2) this.cine = null; }
       } else if (C.k === 'down') {
-        const T = this.who(C.who), W2 = this.who(C.who === 'p' ? 'f' : 'p').F.rig.anchor.head, down = T.an.fall && !T.an.fall.up, body = down ? T.an.fall.rag.at('chest') : T.F.rig.anchor.body;
-        if (C.t < 2.35) { // the fall, seen from the side
-          const a = C.yaw + C.side * (Math.PI / 2 - 0.35 * (C.who === 'p' ? -1 : 1)) + C.t * 0.10, r = lerp(3.05, 2.75, w);
-          t1.set(clamp(c.x + Math.sin(a) * r, -3.3, 3.3), 0.80, clamp(c.z + Math.cos(a) * r, -3.3, 3.3));
-          t2.set(lerp(c.x, body.x, 0.65), Math.max(0.55, body.y * 0.8 + 0.12), lerp(c.z, body.z, 0.65));
-          e.aim(t1, t2, lerp(56, 40, w)); if (!C.cut) { C.cut = true; e.cut(); } sp = 5;
-        } else { // the count
-          const h = down ? T.an.fall.rag.at('top') : T.F.rig.anchor.head, dx = h.x - W2.x, dz = h.z - W2.z, L = Math.hypot(dx, dz) || 1, r = lerp(1.5, 1.15, w), sx = -dz / L * C.side * 0.45, sz = dx / L * C.side * 0.45;
-          t1.set(clamp(h.x + (dx / L) * r + sx, -2.8, 2.8), 0, clamp(h.z + (dz / L) * r + sz, -2.8, 2.8));
+        const T = this.who(C.who), W2 = this.who(C.who === 'p' ? 'f' : 'p').F.rig.anchor.head, down = T.an.fall && !T.an.fall.up, body = down ? t3.copy(T.an.fall.rag.at('chest')).lerp(T.an.fall.rag.at('top'), 0.5) : T.F.rig.anchor.body;
+        if (C.t < 2.35) { // the fall: past the shoulder of the one who hit, more from the side on a wide screen
+          const r = lerp(3.05, 2.75, w), off = lerp(0.60, 1.20, w), way = C.yaw + (C.who === 'p' ? Math.PI : 0);
+          const at = (C.at ||= { x: c.x, z: c.z, ...stand(c.x, c.z, r, [0, 0.25, 0.5, 0.8, 1.1, -0.2].flatMap((v) => [[way + C.side * (off + v), Math.abs(v)], [way - C.side * (off + v), Math.abs(v) + 0.05]]), 0.45, hidden(c, way)) }), a = at.a + C.side * C.t * 0.06, q = lerp(0.92, 0.75, w);
+          t1.set(inside(at.x + Math.sin(a) * at.d), 0.80 + (r - at.d) * 0.7, inside(at.z + Math.cos(a) * at.d));
+          t2.set(lerp(at.x, body.x, q), Math.max(0.55, body.y * 0.8 + 0.12), lerp(at.z, body.z, q));
+          e.aim(t1, t2, lerp(56, 40, w) + Math.min(12, (r - at.d) * 9)); if (!C.cut) { C.cut = true; e.cut(); } sp = 5;
+        } else { // the count: beyond the head of the one on the canvas, the other one waiting in the distance (the player lies higher, above the thumb pads)
+          const h = down ? T.an.fall.rag.at('top') : T.F.rig.anchor.head, r = lerp(1.5, 1.15, w), way = Math.atan2(h.x - W2.x, h.z - W2.z);
+          const at = (C.at2 ||= stand(h.x, h.z, r, [0.30, 0.6, 0.95, 1.3].flatMap((v) => [[way + C.side * v, v], [way - C.side * v, v + 0.05]]), 1.1)), k = at.d / r;
           // Against the ropes there is no room behind the head: rise and look down instead.
-          t1.y = 0.38 + Math.min(0.5, h.y) * 0.5 + Math.max(0, r - Math.hypot(t1.x - h.x, t1.z - h.z)) * 0.9 + (C.t - 2.35) * 0.012;
-          t2.set(lerp(h.x, W2.x, lerp(0.22, 0.4, w)), lerp(0.55, 0.62, w) + h.y * 0.25, lerp(h.z, W2.z, lerp(0.22, 0.4, w)));
-          e.aim(t1, t2, lerp(62, 48, w), C.side * 0.03); if (!C.cut2) { C.cut2 = true; e.cut(); } sp = 2.5;
+          t1.set(inside(h.x + Math.sin(at.a) * at.d), 0.38 + Math.min(0.5, h.y) * 0.5 + (r - at.d) * 0.9 + (C.t - 2.35) * 0.012, inside(h.z + Math.cos(at.a) * at.d));
+          t2.set(lerp(h.x, W2.x, lerp(0.22, 0.4, w) * k), lerp(0.55, 0.62, w) * k + h.y * 0.25 - (C.who === 'p' ? lerp(0.38, 0.30, w) : 0), lerp(h.z, W2.z, lerp(0.22, 0.4, w) * k));
+          e.aim(t1, t2, lerp(62, 48, w) + (1 - k) * 12, C.side * 0.03); if (!C.cut2) { C.cut2 = true; e.cut(); } sp = 2.5;
         }
         this.lightYaw = C.yaw;
         // The one who is still up walks away to a neutral corner.
         const W = this.who(C.who === 'p' ? 'f' : 'p').an;
         if (this.back) { const s = Math.sin(W.base.yaw), k = Math.cos(W.base.yaw), far = Math.min(1.1, this.gap * 0.9), d = Math.min(dt * 0.9, Math.max(0, far - (this.walked || 0))); this.walked = (this.walked || 0) + d; W.base.x = clamp(W.base.x - s * d, -2.5, 2.5); W.base.z = clamp(W.base.z - k * d, -2.5, 2.5); this.free = true; }
       } else if (C.k === 'finale') {
-        const T = this.who(C.who), h = T.F.rig.anchor.head, y = T.an.base.yaw, a = y + 0.5 - C.t * 0.10, r = lerp(2.75, 2.5, w) - Math.min(0.5, C.t * 0.08);
-        t1.set(clamp(h.x + Math.sin(a) * r, -3.6, 3.6), 1.05, clamp(h.z + Math.cos(a) * r, -3.6, 3.6)); const fx = h.x - t1.x, fz = h.z - t1.z, L = Math.hypot(fx, fz) || 1; t2.set(h.x - (fz / L) * 0.66 * w, lerp(1.30, 1.34, w), h.z + (fx / L) * 0.66 * w); e.aim(t1, t2, lerp(54, 42, w)); if (!C.cut && C.t > 0.5) { C.cut = true; e.cut(); } sp = 3; this.lightYaw = y + Math.PI;
+        const T = this.who(C.who), h = T.F.rig.anchor.head, y = T.an.base.yaw, r = lerp(2.75, 2.5, w), at = (C.at ||= stand(h.x, h.z, r, [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9].map((v) => [y + 0.5 + v, Math.abs(v)]))), a = at.a - C.t * 0.10, d = Math.min(at.d, r - Math.min(0.5, C.t * 0.08));
+        t1.set(inside(h.x + Math.sin(a) * d), 1.05, inside(h.z + Math.cos(a) * d)); const fx = h.x - t1.x, fz = h.z - t1.z, L = Math.hypot(fx, fz) || 1; t2.set(h.x - (fz / L) * 0.66 * w, lerp(1.30, 1.34, w), h.z + (fx / L) * 0.66 * w); e.aim(t1, t2, lerp(54, 42, w) + Math.min(14, (r - at.d) * 12)); if (!C.cut && C.t > 0.5) { C.cut = true; e.cut(); } sp = 3; this.lightYaw = y + Math.PI;
       }
     } else { this.gameCam(); this.walked = 0; }
     if (m.phase === 'fight') this.free = false;
@@ -387,6 +388,25 @@ export class Bout {
     this.arena.leave();
     Object.assign(this.stage.fx, { zoom: 0, shift: 0, flash: 0, vignette: 0.75 });
   }
+}
+
+/** Penalty for places where the one who hit stands in front of the one who falls. */
+function hidden(c, way) {
+  const s = Math.sin(way), k = Math.cos(way);
+  return (x, z) => {
+    const ux = c.x + s * 0.5 - x, uz = c.z + k * 0.5 - z, vx = c.x - s * 1.1 - x, vz = c.z - k * 1.1 - z, U = Math.hypot(ux, uz) || 1, L = Math.hypot(vx, vz) || 1;
+    return U < L ? Math.max(0, 0.38 / U + 0.32 / L - Math.acos(clamp((ux * vx + uz * vz) / (U * L), -1, 1))) * 3 : 0;
+  };
+}
+const IN = 2.74, inside = (v) => clamp(v, -IN, IN); // cameras stay inside the ropes, or one of them fills the screen
+/** Where to stand r metres from (x, z): the bearing with the most room among [angle, penalty] pairs. */
+function stand(x, z, r, list, strict = 0.45, extra = null) {
+  let best = null;
+  for (const [a, k] of list) {
+    const s = Math.sin(a), c = Math.cos(a), d = Math.max(0.3, Math.min(r, s ? (Math.sign(s) * IN - x) / s : r, c ? (Math.sign(c) * IN - z) / c : r)), cost = k * strict + (r - d) + (extra ? extra(x + s * d, z + c * d) : 0);
+    if (!best || cost < best.cost) best = { a, d, cost };
+  }
+  return best;
 }
 
 function stool() {
