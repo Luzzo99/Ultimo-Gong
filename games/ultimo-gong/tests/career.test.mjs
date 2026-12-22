@@ -1,7 +1,7 @@
 // Progress rules: saves, purses, training, gear. Run: node --test tests/career.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Career, GEAR, DRILLS, item, repair } from '../web/src/career.js';
+import { Career, GEAR, DRILLS, farther, item, repair } from '../web/src/career.js';
 import { FOES, CIRCUITS } from '../web/src/roster.js';
 
 const memory = (first = null) => { const m = { v: first, n: 0, read: () => m.v, write: (s) => { m.v = JSON.parse(JSON.stringify(s)); m.n++; } }; return m; };
@@ -56,4 +56,21 @@ test('a career survives being closed and opened again', () => {
 test('every gear item is complete and has a price that the career can pay', () => {
   const ids = new Set(); for (const g of GEAR) { assert.ok(!ids.has(g.id)); ids.add(g.id); assert.ok(g.name && g.look && g.slot); assert.equal(item(g.id), g); }
   assert.ok(FOES.reduce((a, f) => a + f.purse, 0) > GEAR.reduce((a, g) => a + g.price, 0) * 0.6);
+});
+test('a save is written only when something has changed', () => {
+  const m = memory(), c = new Career(m); c.save(); assert.equal(m.n, 0);
+  c.begin({ id: 'p_kenji', name: 'Kenji', south: true }); c.save(); c.save(); assert.equal(m.n, 1); assert.equal(m.v.n, 1); assert.ok(m.v.born > 0);
+  c.settle(FOES[0], KO); assert.equal(m.v.n, 2); const again = new Career(m); again.save(); assert.equal(m.n, 2);
+});
+test('of two saves the one that goes farther is kept', () => {
+  const s = (o) => repair({ v: 1, id: 'p_nino', name: 'Nino', ...o }), none = repair(null), one = s({ born: 5, n: 9, fights: 3, beaten: ['bullone'] });
+  assert.equal(farther(none, one), one); assert.equal(farther(one, none), one); assert.equal(farther(none, repair(null)), none);
+  const later = s({ born: 5, n: 12, fights: 4 }); assert.equal(farther(one, later), later); assert.equal(farther(later, one), later);
+  const blind = s({ born: 80, n: 40, fights: 1 }); assert.equal(farther(blind, one), one, 'a boxer made before the store had answered'); assert.equal(farther(one, blind), one);
+});
+test('starting over wins over the career it deletes, on every device', () => {
+  const m = memory(), c = new Career(m); c.begin({ id: 'p_rocco', name: 'Rocco', south: false }); c.s.born = 7; for (const f of FOES.slice(0, 5)) c.settle(f, KO);
+  const old = repair(m.v); c.reset(); const wiped = repair(m.v); assert.equal(wiped.after, 7); assert.equal(farther(old, wiped), wiped); assert.equal(farther(wiped, old), wiped);
+  c.begin({ id: 'p_malik', name: 'Malik', south: false }); const fresh = repair(m.v); assert.equal(farther(old, fresh), fresh); assert.equal(farther(wiped, fresh), fresh);
+  const d = new Career(memory(JSON.parse(JSON.stringify(old)))); d.adopt(fresh); assert.equal(d.s.name, 'Malik'); assert.equal(d.s.beaten.length, 0);
 });

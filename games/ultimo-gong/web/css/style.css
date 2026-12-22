@@ -65,6 +65,7 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 2.4; strok
 .btn.ghost { background: #120d0bb8; color: var(--paper); }
 .btn.big { min-height: 66px; font-size: 31px; }
 .btn.wide { width: 100%; }
+claude-share { justify-self: center; margin-top: 6px; --claude-color: var(--paper); --claude-background: #120d0bb8; --claude-radius: 0px; --claude-height: 48px; --claude-font-family: var(--disp); } claude-share:not(:defined) { display: none; } /* offered by claude.ai only */
 .btn:active, .tile:active, .card:active, .seg button:active { transform: scale(.97); }
 .btn:disabled { opacity: .45; }
 .badge { background: var(--red); color: #fff6e4; font: 700 15px/1 var(--txt); padding: 5px 8px 6px; text-transform: none; letter-spacing: 0; white-space: nowrap; }

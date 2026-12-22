@@ -6,8 +6,9 @@ import { Gym } from './gym.js';
 import { Hud } from './hud.js';
 import { Ui } from './ui.js';
 import { Input } from './input.js';
-import { Career, DRILLS } from './career.js';
+import { Career, DRILLS, farther } from './career.js';
 import { Sound } from './audio.js';
+import { openCloud } from './cloud.js';
 import { loadMasks } from './skin.js';
 import { CIRCUITS, foe as foeById } from './roster.js';
 import { GESTURE } from './icons.js';
@@ -30,6 +31,7 @@ export class App {
   async boot() {
     const bar = (k, i) => { $('bootbar').style.transform = `scaleX(${k})`; if (i !== undefined) $('bootline').textContent = T.loading[i]; };
     bar(0.05, 0);
+    this.searching = this.search().catch(() => {}).then(() => { this.searching = null; });
     const fonts = Promise.all(['40px Anton', '40px "Bowlby One"', '40px Ultra', '500 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f).catch(() => 0)));
     await Promise.all([fonts, loadMasks()]);
     bar(0.3, 1); await painted();
@@ -50,11 +52,37 @@ export class App {
     const wake = () => { if (!this.paused && (!this.sound.ctx || this.sound.ctx.state !== 'running')) this.sound.unlock(); };
     for (const k of ['pointerup', 'touchend', 'keydown']) addEventListener(k, wake, true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.away(); else this.back(); });
-    addEventListener('pagehide', () => this.career.save());
-    this.mode = 'title'; this.ui.title(); this.sound.music('menu', 0.2); this.sound.prepare();
+    addEventListener('pagehide', () => this.keep());
+    this.mode = 'title'; this.ready = true; this.take(this.waiting);
+    this.ui.title(); this.sound.music('menu', 0.2); this.sound.prepare();
     this.tick = (t) => this.frame(t); requestAnimationFrame(this.tick);
     await painted(); $('veil').classList.add('off');
   }
+  keep() { this.career.save(); const c = this.career.store.cloud; if (c) c.flush(); }
+
+  // ---- the career kept on claude.ai --------------------------------------------------------
+  async search() {
+    const c = await openCloud((save) => this.found(save)); if (!c) return;
+    const s = this.career.s, same = c.save && c.save.born === s.born && c.save.n === s.n;
+    this.career.store.cloud = c;
+    if (c.save && farther(s, c.save) !== s) this.found(c.save); else if (s.n && !same) c.write(JSON.stringify(s));
+  }
+  /** A career kept elsewhere may go farther than this one. It is taken between fights, never during one. */
+  found(save) {
+    if (!this.ready || !['title', 'menu'].includes(this.mode)) { this.waiting = save; return; }
+    if (this.mode === 'title') { this.take(save); return; }
+    if (farther(this.career.s, save) !== this.career.s) { this.waiting = save; this.hub(); }
+  }
+  take(save) {
+    this.waiting = null;
+    if (!save || farther(this.career.s, save) === this.career.s) return false;
+    const q = this.opt.quality; this.career.adopt(save); if (this.opt.quality !== q) this.quality();
+    for (const k of ['music', 'sfx']) this.sound.setVolume(k, this.opt[k]);
+    this.gym.set = this.set; this.gym.player(this.career.player());
+    return true;
+  }
+  quality() { const q = Math.round(this.opt.quality); this.stage.auto = q === 0; this.stage.tier = [2, 0, 3][q]; this.stage.resize(true); this.dirty = true; }
+
   dead(text) { $('veil').classList.remove('off'); $('veil').innerHTML = `<div class="boot"><p>${text}</p></div>`; this.mode = 'dead'; }
 
   /** Shaders and textures are prepared while a poster covers the screen. */
@@ -88,7 +116,7 @@ export class App {
     } catch (e) { console.error(e); if (++this.bad > 4) this.dead(T.crash); }
   }
   resize() { this.stage.resize(); this.dirty = true; if (this.gym && this.world === this.gym && this.gym.name === 'hub') this.gym.pose(); }
-  away() { if (['fight', 'intro', 'drill', 'lesson'].includes(this.mode) && !this.paused) this.pause(); this.career.save(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
+  away() { if (['fight', 'intro', 'drill', 'lesson'].includes(this.mode) && !this.paused) this.pause(); this.keep(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
   back() { this.last = performance.now(); if (!this.paused) this.sound.unlock(); }
 
   buzz(k) {
@@ -101,12 +129,12 @@ export class App {
   do(a, v, el) {
     const s = this.career.s, g = this.gym;
     if (a !== 'gong') this.sound.play('press', { v: 0.45 });
-    if (a.startsWith('set:')) { const k = a.slice(4), was = s.set[k]; s.set[k] = typeof was === 'boolean' ? v === '1' : +v; this.career.save(); g.set = this.set; if (this.bout) Object.assign(this.bout.set, this.set); if (k === 'quality') { this.stage.auto = +v === 0; this.stage.tier = [2, 0, 3][+v]; this.stage.resize(true); this.dirty = true; } if (k === 'haptics' && s.set.haptics) this.buzz('medium'); for (const b of el.parentNode.children) { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } return; }
+    if (a.startsWith('set:')) { const k = a.slice(4), was = s.set[k]; s.set[k] = typeof was === 'boolean' ? v === '1' : +v; this.career.save(); g.set = this.set; if (this.bout) Object.assign(this.bout.set, this.set); if (k === 'quality') this.quality(); if (k === 'haptics' && s.set.haptics) this.buzz('medium'); for (const b of el.parentNode.children) { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } return; }
     const go = {
-      gong: () => { this.sound.unlock(); if (g.ringing) return; el.classList.add('go'); g.ring(() => (this.career.started ? this.hub() : this.create())); },
+      gong: () => { this.sound.unlock(); if (g.ringing) return; el.classList.add('go'); g.ring(() => this.enter()); },
       look: () => { this.keepName(); const d = this.draft, plain = !d.name || Object.values(T.names).includes(d.name); d.id = v; if (plain) d.name = T.names[v]; this.showDraft(); },
       guard: () => { this.keepName(); this.draft.south = v === '1'; this.showDraft(); },
-      born: () => { this.keepName(); const d = this.draft; Object.assign(s, { id: d.id, name: d.name.trim() || T.names[d.id], south: d.south }); this.career.save(); this.sound.play('stamp'); this.lesson(); },
+      born: () => { this.keepName(); const d = this.draft; this.career.begin({ ...d, name: d.name.trim() || T.names[d.id] }); this.sound.play('stamp'); this.lesson(); },
       hub: () => this.hub(), hubNew: () => { g.enter(); this.hub(); },
       board: () => { this.from = 'board'; this.veil(true); this.ui.board(); }, boardOrHub: () => (this.from === 'board' ? this.do('board') : this.hub()),
       foe: () => { if (!el.closest('.solid')) this.from = 'hub'; this.veil(true); this.ui.sheet(foeById(v)); },
@@ -127,13 +155,19 @@ export class App {
   veil(on) { this.veiled = on; }
 
   // ---- places ----------------------------------------------------------------------------------------
+  /** After the first gong. A phone that has forgotten the career gets a few seconds to hear about it. */
+  async enter() {
+    if (!this.career.started && this.searching) { this.ui.searching(); await Promise.race([this.searching, wait(6000)]); if (this.mode !== 'title') return; }
+    if (this.career.started) this.hub(); else this.create();
+  }
   create() { this.mode = 'menu'; this.veil(false); this.draft = { id: 'p_nino', name: T.names.p_nino, south: false }; this.gym.view('create', { cut: true }); this.showDraft(); this.sound.music('palestra', 0.3); }
   keepName() { const i = document.querySelector('[data-i=name]'); if (i) this.draft.name = i.value; }
   showDraft() { const d = this.draft; this.gym.player({ ...this.career.player(), id: d.id, look: { ...this.career.look(), ...this.lookOf(d.id) }, south: d.south }); this.ui.create(d); }
   lookOf(id) { const was = this.career.s.id; this.career.s.id = id; const l = this.career.look(); this.career.s.id = was; return l; }
   hub() {
-    this.endDrill(); this.mode = 'menu'; this.veil(false); this.input.enable(false); this.hud.clear(); this.world = this.gym;
-    this.gym.player(this.career.player()); this.gym.view('hub'); this.ui.hub(); this.sound.audience(0); this.sound.muffle(false); this.sound.music('menu', 0.4);
+    this.endDrill(); this.mode = 'menu'; const back = this.take(this.waiting);
+    this.veil(false); this.input.enable(false); this.hud.clear(); this.world = this.gym;
+    this.gym.player(this.career.player()); this.gym.view('hub'); this.ui.hub(back ? T.adaFound : ''); this.sound.audience(0); this.sound.muffle(false); this.sound.music('menu', 0.4);
   }
   locker(slot, sel) {
     const s = this.career.s; sel = sel || s.gear[slot]; this.lock = { slot, sel }; this.veil(false);

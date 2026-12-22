@@ -1,7 +1,7 @@
 // Every word the interface says, in one place. Opponent texts live in roster.js.
 export const T = {
   title: 'Ultimo Gong',
-  tapStart: 'Tocca il gong',
+  tapStart: 'Tocca il gong', searching: 'Cerco la tua carriera…',
   loading: ['Fasciamo le mani…', 'Accendiamo le luci…', 'Il pubblico prende posto…', 'Ada cerca gli occhiali…'],
   noGl: 'Questo dispositivo non riesce a mostrare la grafica 3D (serve WebGL 2). Prova con un browser aggiornato.',
   crash: 'Qualcosa è andato storto. Ricarica la pagina: i progressi sono salvati.',
@@ -12,6 +12,7 @@ export const T = {
   names: { p_nino: 'Nino Ferraro', p_malik: 'Malik Diallo', p_kenji: 'Kenji Mori', p_rocco: 'Rocco Greco' },
 
   hub: { next: 'Prossimo incontro', rematch: 'Rivincita', train: 'Allenamento', locker: 'Spogliatoio', board: 'Tabellone', combos: 'Combinazioni', options: 'Opzioni', champion: 'Campione in carica', sessions: (n) => (n === 1 ? '1 seduta' : `${n} sedute`), none: 'Nessuna seduta', purse: 'Borsa' },
+  adaFound: 'Ho tenuto i guantoni al tuo posto. Si riprende da qui.',
   adaHub: [
     'I tuoi pollici sono i tuoi pugni. Il resto è pazienza.',
     'Chi colpisce per primo fa rumore. Chi colpisce per ultimo torna a casa.',

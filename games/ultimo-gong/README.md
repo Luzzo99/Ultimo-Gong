@@ -2,7 +2,7 @@
 
 Gioco di boxe 3D per iPhone e iPad. Due pollici, due guantoni: la metà sinistra dello schermo è il sinistro, la destra è il destro. Si parte da una palestra di quartiere e si sale fino al titolo, nove avversari dopo.
 
-È un gioco originale: nomi, personaggi, arene, musica e grafica sono stati fatti per questo progetto e non vengono da altri giochi. Niente pubblicità, attese o acquisti con soldi veri; i progressi restano sul dispositivo.
+È un gioco originale: nomi, personaggi, arene, musica e grafica sono stati fatti per questo progetto e non vengono da altri giochi. Niente pubblicità, attese o acquisti con soldi veri. I progressi restano sul dispositivo; se il gioco è pubblicato come pagina su claude.ai, anche nello spazio privato di chi gioca, e si ritrovano su ogni suo dispositivo.
 
 ## Metterlo sull'iPhone
 
@@ -76,6 +76,8 @@ I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa, `tools/bui
 ## Cosa è stato verificato
 
 Provato in Chromium: la carriera intera, dalla creazione del pugile al titolo, giocata da un bot attraverso l'interfaccia; lezione, gesti ed esercizi con tocchi veri; tastiera e gamepad; schermi da iPhone SE a iPad, in verticale e in orizzontale.
+
+Provato anche nel visualizzatore delle pagine di claude.ai, con il suo archivio simulato: a memoria del browser svuotata la carriera torna.
 
 Provato nel motore di Safari (WebKit, su Linux) con lo stesso schema dell'app: creazione del pugile, lezione, un incontro, salvataggio e riapertura. Il codice Swift è passato dal compilatore ufficiale, contro dichiarazioni dei framework Apple scritte a mano.
 

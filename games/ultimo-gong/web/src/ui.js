@@ -31,6 +31,8 @@ export class Ui {
 
   title() { this.set(`<button class="screen title" data-a="gong" aria-label="${T.tapStart}"><span class="logo"><span>Ultimo</span><b>G<i></i>ng</b></span><span class="tap">${T.tapStart}</span></button>`); }
 
+  searching() { const b = this.root.querySelector('.title'); if (b) { b.disabled = true; b.querySelector('.tap').textContent = T.searching; } }
+
   create(d) {
     this.set(`<section class="screen create"><div class="head"><h2>${T.create.title}</h2></div><div class="cols" style="margin-top:auto">
       <div class="faces">${Object.keys(T.looks).map((id) => `<button data-a="look" data-v="${id}" class="${d.id === id ? 'on' : ''}" aria-pressed="${d.id === id}"><img src="${face(id)}" alt="">${T.looks[id]}</button>`).join('')}</div>
@@ -39,8 +41,8 @@ export class Ui {
       ${btn('born', T.create.go, 'red big wide')}</div></section>`);
   }
 
-  hub() {
-    const s = this.c.s, f = this.c.next, n = s.sessions, say = n > 0 && f && s.fights ? T.adaBefore : f && Math.random() < 0.6 ? f.ada : pick(T.adaHub);
+  hub(words) {
+    const s = this.c.s, f = this.c.next, n = s.sessions, say = words || (n > 0 && f && s.fights ? T.adaBefore : f && Math.random() < 0.6 ? f.ada : pick(T.adaHub));
     const next = f ? `<button class="next" data-a="foe" data-v="${f.id}" style="${G(f)}"><img src="${card(f.id)}" alt=""><span class="in"><span>${T.hub.next}<br><i>${CIRCUITS[f.circuit].name}</i></span><span class="nick">${esc(f.nick)}</span><span class="go">${T.board.up}</span></span></button>`
       : `<button class="next" data-a="board" style="--g:var(--teatro)"><img src="${card(s.id)}" alt=""><span class="in"><span>${T.hub.champion}</span><span class="nick">${esc(s.name)}</span><span class="go">${T.hub.rematch}</span></span></button>`;
     const tile = (a, i, l, b = '') => `<button class="tile" data-a="${a}">${icon(i)}${l}${b}</button>`;
@@ -118,7 +120,7 @@ export class Ui {
   options(from = 'hub') {
     const o = this.c.s.set, O = T.options, tog = (k, l) => `<div class="opt"><span>${l}</span>${seg('set:' + k, [O.off, O.on], o[k] ? 1 : 0)}</div>`, sl = (k, l) => `<label class="opt"><span>${l}</span><input type="range" min="0" max="1" step="0.05" data-i="vol:${k}" value="${o[k]}"></label>`, ch = (k, l, list) => `<div class="opt"><span>${l}</span>${seg('set:' + k, list, Math.round(o[k]))}</div>`;
     this.set(`<section class="screen solid">${head(O.title, from === 'pause' ? 'pauseBack' : 'hub')}<div class="scroll">${sl('music', O.music)}${sl('sfx', O.sfx)}${from === 'pause' ? '' : ch('level', O.level, O.levels)}${ch('aid', O.aid, O.aids)}${ch('shake', O.shake, O.shakes)}${tog('flash', O.flash)}${tog('calm', O.calm)}${tog('blood', O.blood)}${this.app.canBuzz ? tog('haptics', O.haptics) : ''}${ch('quality', O.quality, O.qualities)}
-      <div style="display:grid;gap:8px;margin-top:16px">${btn('how', O.how, 'ghost wide', from)}${from === 'pause' ? '' : `${btn('lesson', T.lesson.title, 'ghost wide')}${btn('credits', O.credits, 'ghost wide')}${btn('resetAsk', O.reset, 'ghost wide')}`}</div></div></section>`);
+      <div style="display:grid;gap:8px;margin-top:16px">${btn('how', O.how, 'ghost wide', from)}${from === 'pause' ? '' : `${btn('lesson', T.lesson.title, 'ghost wide')}${btn('credits', O.credits, 'ghost wide')}<claude-share></claude-share>${btn('resetAsk', O.reset, 'ghost wide')}`}</div></div></section>`);
   }
   how(from) { this.set(`<section class="screen solid">${head(T.how.title, from === 'pause' ? 'optionsPause' : 'options')}<div class="scroll"><p style="margin-bottom:10px">${T.how.intro}</p><div class="howto">${T.how.rows.map(([g, a, b]) => `<div>${gesture(g, 'L')}<span><b>${b}</b>${a}</span></div>`).join('')}</div><div style="margin-top:14px;display:grid;gap:9px">${T.how.more.map((t) => `<p>${t}</p>`).join('')}${T.how.keys.map((t) => `<p class="small">${t}</p>`).join('')}</div></div></section>`); }
   credits() { this.set(`<section class="screen solid">${head(T.options.credits, 'options')}<div class="scroll" style="display:grid;gap:12px;align-content:start">${T.credits.map((t) => `<p>${t}</p>`).join('')}</div></section>`); }

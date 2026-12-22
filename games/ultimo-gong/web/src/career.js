@@ -31,6 +31,7 @@ const defaults = () => ({ music: 0.7, sfx: 0.9, level: 1, aid: 2, shake: 2, flas
 const fresh = () => ({
   v: VERSION, name: '', id: '', south: false, stats: { power: 0, speed: 0, wind: 0, chin: 0 }, purse: 0, own: ['g_base', 't_base', 'b_base'], gear: { gloves: 'g_base', shorts: 't_base', boots: 'b_base' },
   beaten: [], rec: { w: 0, l: 0, d: 0, ko: 0 }, sessions: 0, combos: {}, best: {}, lesson: false, crowned: false, fights: 0, set: defaults(),
+  born: 0, n: 0, after: 0, // when this career began, how many times it was saved, and which career it replaced
 });
 
 /** Accepts anything found in storage and returns a complete, sane save. */
@@ -40,6 +41,7 @@ export function repair(raw) {
   const num = (x, d, lo = 0, hi = 1e9) => (typeof x === 'number' && isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d);
   s.name = typeof raw.name === 'string' ? raw.name.slice(0, 18) : '';
   s.id = LOOKS[raw.id] && raw.id.startsWith('p_') ? raw.id : '';
+  s.born = num(raw.born, 0, 0, 1e15); s.n = Math.round(num(raw.n, 0)); s.after = num(raw.after, 0, 0, 1e15);
   s.south = !!raw.south; s.lesson = !!raw.lesson; s.crowned = !!raw.crowned;
   for (const k in s.stats) s.stats[k] = num(raw.stats?.[k], 0, 0, 10);
   s.purse = Math.round(num(raw.purse, 0)); s.sessions = Math.round(num(raw.sessions, 0, 0, 99)); s.fights = Math.round(num(raw.fights, 0));
@@ -54,10 +56,24 @@ export function repair(raw) {
   return s;
 }
 
+/** Which of two saves goes farther. The same career: the one saved more often. Two careers: the one that replaced the other, or the one with more behind it. */
+export function farther(a, b) {
+  if (a.born === b.born && a.born) return b.n > a.n ? b : a;
+  if (a.after && a.after === b.born) return a;
+  if (b.after && b.after === a.born) return b;
+  const way = (s) => (s.id ? 1 : 0) + (s.fights || 0) + (s.beaten?.length || 0) * 100;
+  return way(b) > way(a) ? b : a;
+}
+
 export class Career {
-  constructor(store) { this.store = store || browserStore(); this.s = repair(this.store.read()); }
-  save() { this.store.write(this.s); }
-  reset() { const set = this.s.set; this.s = fresh(); this.s.set = set; this.save(); }
+  constructor(store) { this.store = store || browserStore(); this.s = repair(this.store.read()); this.last = this.text(); }
+  text() { return JSON.stringify({ ...this.s, n: 0 }); }
+  /** Writes only when something has changed. */
+  save() { const t = this.text(); if (t === this.last) return; this.last = t; this.s.n++; this.store.write(this.s); }
+  begin(d) { Object.assign(this.s, { id: d.id, name: d.name, south: d.south, born: this.s.born || Date.now() }); this.save(); }
+  reset() { const { set, born } = this.s; this.s = { ...fresh(), set, born: Date.now(), after: born }; this.save(); }
+  /** Takes the place of the present career with one kept elsewhere. */
+  adopt(raw) { this.s = repair(raw); this.last = this.text(); this.store.write(this.s, true); }
   get started() { return !!this.s.id; }
 
   /** Index of the next career opponent; FOES.length once everybody is beaten. */
@@ -110,14 +126,16 @@ export class Career {
 export function browserStore() {
   let mem = null;
   return {
+    cloud: null, // set by main.js where the page has a place of its own to keep the career
     read() {
       try { if (window.__gongSave) return typeof window.__gongSave === 'string' ? JSON.parse(window.__gongSave) : window.__gongSave; } catch { /* fall through */ }
       try { return JSON.parse(localStorage.getItem(KEY)) || mem; } catch { return mem; }
     },
-    write(s) {
+    write(s, there = false) {
       mem = s; const t = JSON.stringify(s);
       try { localStorage.setItem(KEY, t); } catch { /* private mode: keep it in memory */ }
       try { window.webkit?.messageHandlers?.gong?.postMessage({ k: 'save', data: t }); } catch { /* not in the app */ }
+      if (this.cloud && !there) this.cloud.write(t);
     },
   };
 }
