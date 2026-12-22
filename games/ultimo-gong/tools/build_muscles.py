@@ -162,7 +162,7 @@ LINES = [
     ("F", [(.012, 1.480), (.026, 1.520), (.046, 1.565), (.066, 1.610)], 10, 3.0),                           # sternomastoid
     ("F", [(.000, 1.455), (.000, 1.36), (.000, 1.29), (.000, 1.18), (.000, 1.05)], 5, -1.8),                # sternum, linea alba
     ("F", [(.014, 1.292), (.045, 1.272), (.078, 1.238), (.100, 1.200)], 8, 1.4),                            # edge of the ribs
-    ("B", [(.000, 1.43), (.000, 1.30), (.000, 1.20), (.000, 1.08), (.000, .98)], 11, -2.4),                 # spine
+    ("B", [(.000, 1.43), (.000, 1.30), (.000, 1.20), (.000, 1.08), (.000, .98)], 14, -2.0),                 # spine
     ("B", [(.108, 1.448), (.150, 1.468), (.188, 1.486)], 10, -0.8),                                         # ridge of the shoulder blade
     ("B", [(.080, 1.430), (.072, 1.385), (.074, 1.345), (.088, 1.322)], 13, -0.9),                          # inner edge of the shoulder blade
     ("A", [(.215, -72), (.245, -82), (.262, -88)], 13, -1.6),                                               # triceps tendon
@@ -341,9 +341,9 @@ def sculpt(b):
         d, s, _ = segdist(q, spline(fl, False), False)
         lines[idx] += np.exp(-(d / (hw / 1000)) ** 2) * h * w
     H = H + lines.reshape(b.h, b.w)
-    # spinous processes
+    # spinous processes: barely there, or they read as a row of stitches
     y, x = b.p[..., 1], b.p[..., 0]
-    H += .7 * np.exp(-(x / .008) ** 2) * ramp(-b.n[..., 2], .2, .6) * ramp(y, 1.05, 1.12) * (1 - ramp(y, 1.46, 1.50)) * (.5 + .5 * np.cos(y / .0262 * 2 * np.pi))
+    H += .22 * np.exp(-(x / .011) ** 2) * ramp(-b.n[..., 2], .2, .6) * ramp(y, 1.05, 1.12) * (1 - ramp(y, 1.46, 1.50)) * (.5 + .5 * np.cos(y / .0262 * 2 * np.pi))
     H += 3.0 * np.exp(-(x / .011) ** 2 - ((y - 1.502) / .012) ** 2) * (b.n[..., 2] < 0)
     # keep the size of the body: bulges out, grooves in
     H -= blur(b, H, 42) * .78

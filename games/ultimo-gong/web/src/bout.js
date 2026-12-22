@@ -201,7 +201,7 @@ export class Bout {
       if (e.type === 'upper') dir.multiplyScalar(0.3).setY(1);
       T.an.react(e); B.an.recoil(e);
       B.an.squash[side] = 0.30;
-      this.fx.impact(at, dir, p, { body: e.body, special: e.special, blood: !e.body && (p > 0.55 || T.m.hp < T.m.max * 0.5), wet: this.sweat[e.who] });
+      this.fx.impact(at, dir, p, { body: e.body, special: e.special, blood: !e.body && (p > 0.55 || T.m.hp < T.m.max * 0.5), wet: this.sweat[e.who], through: e.who !== 'p' }); // seen from behind, a blow to the belly must not light up the back
       this.stop(e.special ? 0.16 : 0.035 + p * 0.075);
       eye.shake((mine ? 0.16 : 0.26) + p * (mine ? 0.42 : 0.6)); eye.punch = Math.max(eye.punch, p * 0.9); this.dyn.v += mine ? -0.25 - p * 0.35 : 0.45 + p * 0.55;
       this.centre(at); this.zoom = Math.max(this.zoom, p > 0.5 || e.special ? 0.03 + p * 0.07 : 0); this.shift = Math.max(this.shift, p > 0.45 ? p * 0.016 : 0);

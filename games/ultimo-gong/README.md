@@ -65,6 +65,18 @@ Su `localhost` la copia per giocare senza rete è spenta, così ogni modifica si
 
 Esc mette in pausa. Con un gamepad: levette per i guantoni, dorsali per i diretti, grilletti per la guardia, A per il colpo firma, Menu per la pausa. I menu si usano con il tocco.
 
+**Telecamera**
+
+| Azione | Tocco | Tastiera e mouse | Gamepad |
+| --- | --- | --- | --- |
+| Cambia vista: dietro, spalla, in alto, di lato | Tasto con la cinepresa | C | Levetta destra premuta |
+| Gira attorno ai pugili | Un dito nella parte alta dello schermo | Q ed E, o tasto destro del mouse | Croce a destra e a sinistra |
+| Avvicina e allontana | Due dita | R e V, o rotella | Croce su e giù |
+| Alza e abbassa | **Opzioni > Telecamera** | Pag su, Pag giù | |
+| Rimetti a posto | **Opzioni > Telecamera** | 0 | Levetta sinistra premuta |
+
+In **Opzioni > Telecamera** c'è anche il ring visto dall'alto, su cui trascinarla.
+
 Come leggere l'avversario: guantone arancio, schiva dal lato opposto o para; blu, colpo al corpo, alza la guardia; rosso, sfonda la guardia, schiva e basta. Le finte non si accendono.
 
 ## Cartelle
@@ -73,13 +85,14 @@ Come leggere l'avversario: guantone arancio, schiva dal lato opposto o para; blu
 | --- | --- |
 | `web/` | Il gioco intero. `src/sim.js` è il combattimento, `src/roster.js` gli avversari, `src/text.js` tutti i testi |
 | `ios/` | L'app Swift: mostra `web/` a schermo intero, salva la carriera, fa vibrare il telefono |
+| `docs/` | Rapporto tecnico e un rapporto per ogni fase del progetto 2.0 |
 | `tests/` | Prove automatiche e simulatore per il bilanciamento |
 | `tools/` | Programmi che generano modelli, maschere della pelle, manifesti, icone, elenco dei file per giocare senza rete e progetto Xcode |
 
 ## Prove e bilanciamento
 
 ```sh
-node --test tests/*.test.mjs   # combattimento, esercizi, carriera, qualità grafica automatica, copia senza rete
+node --test tests/*.test.mjs   # combattimento, esercizi, carriera, movimento, telecamera, qualità grafica, copia senza rete
 node tests/balance.mjs 60      # percentuali di vittoria per avversario e abilità
 ```
 
@@ -87,11 +100,16 @@ Le regole del combattimento non dipendono dalla grafica: `balance.mjs` fa giocar
 
 ## Rigenerare i modelli
 
-Serve solo per cambiare corpi, volti o attrezzatura. Occorrono Python con `numpy`, `scipy`, `Pillow` e `bpy` (Blender), più i dati CC0 di MakeHuman indicati in `tools/mh.py`.
+Serve solo per cambiare corpi, volti o attrezzatura. Occorrono Python con `numpy`, `scipy`, `Pillow` e `bpy` (Blender), i dati CC0 di MakeHuman indicati in `tools/mh.py` e le fotografie della pelle indicate in `CREDITS.md`.
 
 ```sh
-python tools/build_boxers.py    # per primo: gli altri usano il corpo che produce
+export MAKEHUMAN_DATA=<cartella data di MakeHuman>  SKIN_PHOTOS=<cartella delle fotografie>
+python tools/build_uv.py        # per primo: come la pelle si stende sulla texture
+python tools/build_boxers.py    # corpi e volti: gli altri usano quelli che produce
 python tools/build_masks.py
+python tools/build_muscles.py
+python tools/build_skin.py l
+python tools/build_skin.py d
 python tools/build_gloves.py
 python tools/build_shorts.py
 python tools/build_boots.py
@@ -101,7 +119,7 @@ I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa, `tools/bui
 
 ## Cosa è stato verificato
 
-Provato in Chromium: la carriera intera, dalla creazione del pugile al titolo, giocata da un bot attraverso l'interfaccia; lezione, gesti ed esercizi con tocchi veri; tastiera e gamepad; schermi da iPhone SE a iPad, in verticale e in orizzontale.
+Provato in Chromium: la carriera intera, dalla creazione del pugile al titolo, giocata da un bot attraverso l'interfaccia; lezione, gesti, esercizi e telecamera con tocchi veri; tastiera, mouse e gamepad; schermi da iPhone SE a iPad, in verticale e in orizzontale.
 
 Provato anche nel visualizzatore delle pagine di claude.ai, con il suo archivio simulato: a memoria del browser svuotata la carriera torna.
 
@@ -109,7 +127,7 @@ Provato nel motore di Safari (WebKit, su Linux) con lo stesso schema dell'app: c
 
 Provato come sito, in Chromium e in WebKit, su un server che imita GitHub Pages: copia completa, gioco riaperto a server spento con la sua carriera, un incontro avviato senza rete, passaggio a una versione nuova, rete caduta a metà copia, versione pubblicata solo in parte.
 
-Non ancora provato: la compilazione in Xcode, l'app o il sito su un iPhone o iPad vero, la velocità su un telefono, l'ascolto di musica ed effetti (controllati solo con misure). Se il telefono fatica, il gioco abbassa da solo la qualità grafica; si può anche scegliere a mano in **Opzioni > Grafica**.
+Non ancora provato: la compilazione in Xcode, l'app o il sito su un iPhone o iPad vero, la velocità su un telefono, l'ascolto di musica ed effetti (controllati solo con misure). Se il telefono fatica, il gioco abbassa da solo la qualità grafica; si può anche scegliere a mano in **Opzioni > Grafica**. La riga **Fluidità nell'ultimo incontro**, sempre in Opzioni, dice quante immagini al secondo sono state mostrate.
 
 ## Licenze
 

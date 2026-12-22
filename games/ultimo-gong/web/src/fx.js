@@ -49,8 +49,8 @@ class Cards {
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     this.P = new Float32Array(n * 4); this.C = new Float32Array(n * 4); this.K = new Float32Array(n * 4);
     this.at = [['iP', this.P], ['iC', this.C], ['iK', this.K]].map(([k, a]) => { const b = new THREE.InstancedBufferAttribute(a, 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); return b; });
-    const m = new THREE.ShaderMaterial({ ...add, depthTest: false,
-      vertexShader: `attribute vec4 iP, iC, iK; varying vec2 vQ; varying vec4 vC, vK; void main(){ vQ = position.xy; vC = iC; vK = iK; vec4 c = viewMatrix * vec4(iP.xyz, 1.0); c.xy += position.xy * iP.w; c.z += 0.12; gl_Position = iC.a > 0.0 ? projectionMatrix * c : vec4(2.0, 2.0, 2.0, 1.0); }`,
+    const m = new THREE.ShaderMaterial({ ...add, depthTest: true, // timing rings, and what `through` asks for, show in front of everything
+      vertexShader: `attribute vec4 iP, iC, iK; varying vec2 vQ; varying vec4 vC, vK; void main(){ vQ = position.xy; vC = iC; vK = iK; vec4 c = viewMatrix * vec4(iP.xyz, 1.0); c.xy += position.xy * iP.w; c.z += 0.12; gl_Position = iC.a > 0.0 ? projectionMatrix * c : vec4(2.0, 2.0, 2.0, 1.0); if (iC.a > 0.0 && (iK.x > 1.5 || iK.w > 0.5)) gl_Position.z = -gl_Position.w; }`,
       // iK.x kind: 0 star, 1 shock ring, 2 timing ring, 3 down arrow. y: phase 0..1, z: random, w: width
       fragmentShader: `varying vec2 vQ; varying vec4 vC, vK;
         void main(){ float r = length(vQ), a = atan(vQ.y, vQ.x), k = 0.0;
@@ -62,7 +62,7 @@ class Cards {
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 12;
     this.next = 0;
   }
-  put(kind, pos, size, col, dur, o = {}) { const it = this.items[this.next]; this.next = (this.next + 1) % (this.n - 4); Object.assign(it, { kind, x: pos.x, y: pos.y, z: pos.z, size, col, t: 0, d: dur, r: Math.random(), grow: o.grow || 0 }); }
+  put(kind, pos, size, col, dur, o = {}) { const it = this.items[this.next]; this.next = (this.next + 1) % (this.n - 4); Object.assign(it, { kind, x: pos.x, y: pos.y, z: pos.z, size, col, t: 0, d: dur, r: Math.random(), grow: o.grow || 0, wd: o.through === false ? 0 : 1 }); }
   /** The last four slots are set by hand every frame. */
   fix(slot, kind, pos, size, col, alpha, phase, width) { const it = this.items[this.n - 4 + slot]; it.fix = alpha > 0; if (it.fix) Object.assign(it, { kind, x: pos.x, y: pos.y, z: pos.z, size, col, a: alpha, ph: phase, wd: width }); }
   step(dt) {
@@ -116,10 +116,10 @@ export class Fx {
   setColors(p, f) { for (const s of 'LR') { this.trails['p' + s].u.uC.value.set(p).lerp(c.set('#ffffff'), 0.25).multiplyScalar(0.55); this.trails['f' + s].u.uC.value.set(f).lerp(c.set('#ffffff'), 0.25).multiplyScalar(0.55); } }
 
   /** pos: contact point, dir: direction the punch travels. */
-  impact(pos, dir, power, { body, special, blood, wet = 0.5, col } = {}) {
+  impact(pos, dir, power, { body, special, blood, wet = 0.5, col, through = true } = {}) { // through: seen even with a body in front
     const r = this.r, k = Math.min(1.4, power), n = Math.round((body ? 6 : 14) + k * 30 * (0.5 + wet));
-    this.cards.put(0, pos, 0.10 + k * 0.20 + (special ? 0.16 : 0), col || (special ? [2.6, 1.5, 0.45] : [2.0, 1.45, 0.85]), 0.09 + k * 0.06);
-    if (k > 0.55 || special) this.cards.put(1, pos, 0.10 + 0.08 * k, special ? [1.6, 0.85, 0.22] : [0.6, 0.42, 0.26], 0.24 + k * 0.08, { grow: special ? 5 : 2.4 });
+    this.cards.put(0, pos, 0.10 + k * 0.20 + (special ? 0.16 : 0), col || (special ? [2.6, 1.5, 0.45] : [2.0, 1.45, 0.85]), 0.09 + k * 0.06, { through });
+    if (k > 0.55 || special) this.cards.put(1, pos, 0.10 + 0.08 * k, special ? [1.6, 0.85, 0.22] : [0.6, 0.42, 0.26], 0.24 + k * 0.08, { grow: special ? 5 : 2.4, through });
     for (let i = 0; i < n; i++) {
       const s = 1.2 + r() * (2.2 + k * 3.4), red = blood && this.blood && r() < 0.30 + (special ? 0.2 : 0);
       this.drops.put(pos.x + (r() - 0.5) * 0.06, pos.y + (r() - 0.5) * 0.06, pos.z + (r() - 0.5) * 0.06, dir.x * s + (r() - 0.5) * 2.6, dir.y * s + r() * 2.4 - 0.3, dir.z * s + (r() - 0.5) * 2.6, 0.35 + r() * 0.5, red ? 0.0040 + r() * 0.0050 : 0.0022 + r() * 0.0034, red ? [0.30, 0.012, 0.012] : [0.92, 0.95, 1.0]);
