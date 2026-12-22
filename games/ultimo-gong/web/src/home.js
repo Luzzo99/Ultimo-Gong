@@ -19,6 +19,9 @@ export class Home {
   /** How this browser puts the game among the apps: 'ask' (it has a button), 'steps' (iPhone and iPad: through the share menu), '' (it cannot, or it is done). */
   get way() { return !own || installed() ? '' : this.offer ? 'ask' : navigator.standalone === false && navigator.maxTouchPoints > 1 ? 'steps' : ''; }
 
+  /** The copy is complete: only then does the worker look after this page. */
+  get kept() { return own && !!sw.controller; }
+
   /** What the title should tell the player, as [kind, share of the copy made so far]; null when there is nothing to tell. */
   say() { return this.news ? ['news'] : this.way ? [this.way] : this.k === null ? null : this.k < 1 ? ['copy', this.k] : ['ready']; }
 
@@ -51,6 +54,7 @@ export class Home {
       if (w.state === 'redundant' && first && this.k !== 1 && ++this.tries < 6) later(5000 * this.tries).then(() => this.copy(first)); // the network dropped: go on from there
     }; };
     watch(reg.installing); reg.onupdatefound = () => watch(reg.installing);
+    if (first && !reg.installing && reg.active) { this.k = 1; this.on(); } // it was quicker than this page
     if (first) return;
     if (reg.waiting) { this.news = true; this.on(); }
     // Browsers are in no hurry to look for a newer worker, and an app on the Home Screen can stay open for days.

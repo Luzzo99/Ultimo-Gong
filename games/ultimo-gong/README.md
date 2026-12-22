@@ -49,7 +49,7 @@ python3 -m http.server 8000 --directory web
 
 Poi apri `http://localhost:8000`. Dall'iPhone, sulla stessa rete Wi-Fi, apri `http://<indirizzo del computer>:8000`. Non c'è niente da compilare o installare.
 
-Su `localhost` la copia per giocare senza rete è spenta, così ogni modifica si vede subito. Per provarla apri `http://gong.localhost:8000`.
+Su `localhost` la copia per giocare senza rete è spenta, così ogni modifica si vede subito. Per provarla apri `http://gong.localhost:8000` in Chrome.
 
 ## Comandi
 
