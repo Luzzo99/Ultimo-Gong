@@ -91,8 +91,8 @@ def _tri(x, names):
     return [(mid, 1 - x), (hi, x)]
 
 
-def adult(sex="male", race=None, age=0.0, muscle=0.6, weight=0.0, ideal=0.5, height=0.0):
-    """Macro shape. age 0 = 25 years, 1 = old. muscle/weight/height in -1..1."""
+def adult(sex="male", race=None, age=0.0, muscle=0.6, weight=0.0, ideal=0.5, height=0.0, slight=0.0):
+    """Macro shape. age 0 = 25 years, 1 = old. muscle/weight/height in -1..1. slight: how small the bust is, 0..1."""
     race = race or {"caucasian": 1.0}
     tot = sum(race.values())
     v = base().v.copy()
@@ -114,6 +114,8 @@ def adult(sex="male", race=None, age=0.0, muscle=0.6, weight=0.0, ideal=0.5, hei
                 apply(v, f"macrodetails/proportions/{sex}-{a}-{m}-{w}-{kind}", k * abs(ideal))
                 hk = "maxheight" if height >= 0 else "minheight"
                 apply(v, f"macrodetails/height/{sex}-{a}-{m}-{w}-{hk}", k * abs(height))
+                if slight and sex == "female":
+                    apply(v, f"breast/female-{a}-{m}-{w}-mincup-averagefirmness", k * slight)
     return v
 
 

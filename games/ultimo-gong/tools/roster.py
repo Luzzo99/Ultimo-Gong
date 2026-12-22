@@ -139,18 +139,18 @@ ROSTER = {
     # ---- not boxers: `soft` skips the athletic base --------------------------------------
     "ada": {  # the coach: 68, former champion, never sat down since
         "H": 1.67,
-        "soft": True,
-        "body": dict(sex="female", race={"caucasian": 1}, age=0.72, muscle=0.35, weight=-0.05, ideal=0.35, height=0.0),
-        "det": {"head/head-age": 0.45, "*cheek/cheek-bones": 0.6, "nose/nose-hump": 0.45, "nose/nose-scale-vert": 0.15,
+        "soft": True, "drape": True,
+        "body": dict(sex="female", race={"caucasian": 1}, age=0.72, muscle=0.35, weight=-0.05, ideal=0.35, height=0.0, slight=1),
+        "det": {"breast/breast-point": -1, "head/head-age": 0.45, "*cheek/cheek-bones": 0.6, "nose/nose-hump": 0.45, "nose/nose-scale-vert": 0.15,
                 "chin/chin-prominent": 0.3, "chin/chin-width": 0.2, "mouth/mouth-scale-horiz": 0.2, "eyebrows/eyebrows-angle": 0.25,
                 "neck/neck-double": 0.1},
         "k1": 0, "k2": 0,
     },
     "tifosa": {  # face in the crowd
         "H": 1.69,
-        "soft": True,
-        "body": dict(sex="female", race={"caucasian": 0.6, "african": 0.4}, muscle=0.1, weight=-0.15, ideal=0.5, height=0.05),
-        "det": {},
+        "soft": True, "drape": True,
+        "body": dict(sex="female", race={"caucasian": 0.6, "african": 0.4}, muscle=0.1, weight=-0.15, ideal=0.5, height=0.05, slight=0.8),
+        "det": {"breast/breast-point": -1},
         "k1": 0, "k2": 0,
     },
 }

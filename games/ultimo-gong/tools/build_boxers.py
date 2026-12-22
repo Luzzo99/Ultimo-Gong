@@ -88,9 +88,50 @@ class Builder:
         for k, it in ((spec.get("k1", 0.28), 10), (spec.get("k2", 0.6), 3)):
             v = v + (v - self.smooth(v, it)) * (k * m)[:, None]
         v = self.fill_spine(v, j)
+        if spec.get("drape"):
+            v = self.drape(v, j)
         if "H" in spec:
             yy = v[np.unique(self.f)][:, 1]
             v = v * (spec["H"] / (yy.max() - yy.min()))
+        return v
+
+    def drape(self, v, j):
+        """A tracksuit top: cloth hangs from the shoulders and the chest and spans the hollows. The front is
+        levelled and the body rounded off first, then the cloth is pulled tight around it, without ever going
+        through it. Areas are taken into account: the mesh is far finer in places, and plain averaging would
+        leave a bump there."""
+        used = np.unique(self.f)
+        remap = -np.ones(self.n, int)
+        remap[used] = np.arange(len(used))
+        quads = remap[self.f]
+        tri = np.concatenate([quads[:, [0, 1, 2]], quads[:, [0, 2, 3]]])
+        p, up = v[used].copy(), v[used, 1]
+        x = np.abs(p[:, 0])
+        # The disc on either side of the chest becomes the smoothest sheet that joins its rim.
+        e = self.adj[used][:, used].tocoo()
+        fine = np.bincount(e.row, np.linalg.norm(p[e.row] - p[e.col], axis=1), len(used)) / np.maximum(np.bincount(e.row, minlength=len(used)), 1)
+        front = (up > j["spineB"][1]) & (up < j["armL"][1] - 0.03) & (x > 0.04) & (x < j["armL"][0] - 0.02) & (p[:, 2] > 0.02)
+        inner = np.zeros(len(used), bool)
+        for sg in (1, -1):
+            s = np.where(front & (p[:, 0] * sg > 0))[0]
+            inner |= np.linalg.norm(p - p[s[np.argmin(fine[s])]], axis=1) < 0.075
+        lap = cot_laplacian(p, tri)
+        plate = (lap @ sp.diags(1 / np.maximum(vertex_area(p, tri), 1e-9)) @ lap).tocsr()
+        i, o = np.where(inner)[0], np.where(~inner)[0]
+        solve, rhs = spl.factorized(plate[i][:, i].tocsc()), -plate[i][:, o] @ p[o]
+        p[i] = np.stack([solve(rhs[:, k]) for k in range(3)], 1)
+
+        ramp = lambda a, lo, hi: (lambda t: t * t * (3 - 2 * t))(np.clip((a - lo) / (hi - lo), 0, 1))
+        w = ramp(up, j["pelvis"][1] - 0.02, j["pelvis"][1] + 0.05) * (1 - ramp(up, j["neck"][1] - 0.05, j["neck"][1])) * (1 - ramp(x, j["armL"][0] + 0.02, j["armL"][0] + 0.12))
+        w, lap, area = w[:, None], cot_laplacian(p, tri), sp.diags(vertex_area(p, tri))
+        flow = lambda t: (lambda f: lambda q: np.stack([f(area @ q[:, k]) for k in range(3)], 1))(spl.factorized((area + t * lap).tocsc()))
+        body = p + (flow(0.02 ** 2)(p) - p) * w
+        n, pull, q = normals(body, quads), flow(0.03 ** 2), body.copy()
+        for _ in range(8):
+            q = q + (pull(q) - q) * w
+            q = q + n * np.maximum(-((q - body) * n).sum(1), 0)[:, None] * 0.8 * w
+        v = v.copy()
+        v[used] = q
         return v
 
     def fill_spine(self, v, j):

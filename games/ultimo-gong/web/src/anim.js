@@ -30,6 +30,7 @@ class Spring {
 
 const dice = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
+const SHOW = new Set(['win', 'roar', 'pose']); // held for the public: feet closer, muscles hard
 export class Animator {
   constructor(fighter, { south = false, style = 'default', seed = 0 } = {}) {
     this.f = fighter;
@@ -79,7 +80,7 @@ export class Animator {
   /** Where a foot belongs for a given body position. s = anatomical side. */
   ideal(s, x, z, yaw) {
     const lead = (s === 'L') === (this.g > 0), k = this.rig.scale, c = Math.cos(yaw), n = Math.sin(yaw);
-    const wide = this.hold === 'win' || this.hold === 'pose' ? 0.8 : 1;
+    const wide = SHOW.has(this.hold) ? 0.8 : 1;
     const fx = (lead ? 0.135 : -0.155) * this.g * k, fz = (lead ? 0.25 : -0.21) * k * wide, fy = (lead ? -0.32 : -0.95) * this.g;
     return { x: x + fx * c + fz * n, z: z - fx * n + fz * c, yaw: yaw + fy };
   }
@@ -317,7 +318,7 @@ export class Animator {
   flex(dt, act) {
     const now = act ? (this.effort > 0.9 ? 1 : 0.25) : 0;
     for (const s of 'LR') {
-      const to = Math.max(this.guardK * 0.30, this.lowK * 0.30, now * (this.aimSide === s ? 0.75 : 0.30), this.pain * 0.35, this.hold === 'win' || this.hold === 'pose' ? 0.45 : 0) - this.tired * 0.10;
+      const to = Math.max(this.guardK * 0.30, this.lowK * 0.30, now * (this.aimSide === s ? 0.75 : 0.30), this.pain * 0.35, SHOW.has(this.hold) ? 0.45 : 0) - this.tired * 0.10;
       this.ten[s] += (to - this.ten[s]) * (1 - Math.exp(-dt * (to > this.ten[s] ? 28 : 6)));
     }
     if (this.f.flex) this.g > 0 ? this.f.flex(this.ten.L, this.ten.R) : this.f.flex(this.ten.R, this.ten.L);
@@ -386,7 +387,7 @@ export class Animator {
   }
 
   face(dt, act, foe, opt) {
-    const f = this.f, out = !!(this.fall && !this.fall.up);
+    const f = this.f, out = !!(this.fall && !this.fall.up), glad = this.hold === 'win' || this.hold === 'roar';
     this.pain = Math.max(0, this.pain - dt * 1.9);
     this.effort = Math.max(0, this.effort - dt * 3.2);
     this.mouth = Math.max(0, this.mouth - dt * 1.6);
@@ -394,12 +395,12 @@ export class Animator {
     if (this.blinkT < 0) { this.blinkT = 1.6 + Math.abs(Math.sin(this.t * 7.3)) * 3; this.blink = 1; }
     this.blink = Math.max(out ? 1 : 0, this.blink - dt * 7);
     f.set('pain', clamp(this.pain) * 0.95);
-    f.set('effort', clamp(Math.max(this.effort, this.hold === 'win' ? 0 : 0.18) * (1 - this.pain * 0.6)));
-    f.set('open', clamp(Math.max(this.mouth, this.tired * (0.32 + 0.22 * Math.sin(this.t * 7)), this.key === 'gasp' || this.key === 'stun' ? 0.6 : 0, out ? 0.5 : 0, this.hold === 'win' ? 0.75 : 0, act ? this.effort * 0.22 : 0)));
+    f.set('effort', clamp(Math.max(this.effort, glad ? 0 : 0.18) * (1 - this.pain * 0.6)));
+    f.set('open', clamp(Math.max(this.mouth, this.tired * (0.32 + 0.22 * Math.sin(this.t * 7)), this.key === 'gasp' || this.key === 'stun' ? 0.6 : 0, out ? 0.5 : 0, glad ? 0.75 : 0, act ? this.effort * 0.22 : 0)));
     f.set('blink', clamp(this.blink * 1.3));
     if (foe) {
       v.copy(opt.look || foe.rig.anchor.head).sub(this.rig.anchor.head).applyQuaternion(q.copy(this.rig.q.head).invert());
-      const gx = clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.35, 0.35), gy = clamp(Math.atan2(v.x, v.z), -0.5, 0.5);
+      const gx = clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.24, 0.20), gy = clamp(Math.atan2(v.x, v.z), -0.45, 0.45); // the lids do not follow: farther than this only the white is left
       const k = 1 - Math.exp(-18 * dt);
       f.gaze.x += ((this.key === 'stun' ? Math.sin(this.t * 4) * 0.2 : gx) - f.gaze.x) * k;
       f.gaze.y += ((this.key === 'stun' ? Math.cos(this.t * 3.1) * 0.3 : gy) - f.gaze.y) * k;

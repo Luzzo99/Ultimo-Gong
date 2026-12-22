@@ -13,7 +13,7 @@ export class Hud {
     Object.assign(this, { root, top, last: {}, timers: new Set(), tipsLeft: {} });
     this.act = { pause, medal, cam };
   }
-  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.bar = this.cueEl = this.riseEl = this.hintEl = null; }
+  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.bar = this.cueEl = this.riseEl = this.hintEl = null; }
   soon(ms, f) { const t = setTimeout(() => { this.timers.delete(t); f(); }, ms); this.timers.add(t); }
   flash(el, ms) { this.root.append(el); this.soon(ms, () => el.remove()); return el; }
   put(k, el, css, v) { if (this.last[k] !== v) { this.last[k] = v; el.style.setProperty(css, v); } }
@@ -57,7 +57,7 @@ export class Hud {
     }
     this.text('t', f.t, String(Math.max(0, Math.ceil(m.time - 1e-6)))); this.text('r', f.r, `${m.round}/${f.rounds}`);
     const full = m.p.grit >= 100 && m.phase === 'fight', a = m.p.act;
-    this.put('grit', this.pr, 'stroke-dashoffset', (RING * (1 - m.p.grit / 100)).toFixed(1)); this.cls('full', this.medal, 'full', full); this.cls('off', this.medal, 'off', m.phase === 'count');
+    this.put('grit', this.pr, 'stroke-dashoffset', (RING * (1 - m.p.grit / 100)).toFixed(1)); this.cls('full', this.medal, 'full', full); this.cls('off', this.medal, 'off', m.phase === 'count'); this.cls('over', this.top, 'over', m.phase === 'over');
     this.text('disc', this.disc, full ? T.hud.ready : T.hud.grit);
     // Timing ring of the signature punch: closes on the sweet spot.
     const on = !!(a && a.k === 'special' && !a.tapped && a.t < a.hit);

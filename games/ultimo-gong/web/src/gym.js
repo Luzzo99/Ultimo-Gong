@@ -33,8 +33,8 @@ const PAD = {
 };
 const pads = (l, r) => { const a = PAD[l](1), b = PAD[r](-1); return make(POSE.ready, { ...UP, hanL: a.han, dirL: a.dir, dorL: a.dor, polL: a.pol, hanR: b.han, dirR: b.dir, dorR: b.dor, polR: b.pol, claL: [0.04, 0.2], claR: [0.04, 0.2] }); };
 const POSES = {}; for (const a in PAD) for (const b in PAD) POSES[a + b] = pads(a, b);
-const IDLE = make(POSE.ready, { ...UP, pel: [0, -0.015, 0], spn: [0.04, 0.02, 0], hanL: [0.24, -0.42, 0.10], dirL: [0.05, -1, 0.25], dorL: [1, 0, 0.1], polL: [0.6, 0, -1], hanR: [-0.24, -0.42, 0.10], dirR: [-0.05, -1, 0.25], dorR: [-1, 0, 0.1], polR: [-0.6, 0, -1] });
-const HANDS = make(POSE.ready, { pel: [0, -0.03, 0], pelR: [0, 0, 0], spn: [0.05, 0, 0], hed: [0.05, 0, 0], hanL: [0.36, -0.44, 0.14], dirL: [0.75, -0.25, 0.6], dorL: [0.2, 0.9, 0], polL: [0.1, -0.4, -1], hanR: [-0.36, -0.44, 0.14], dirR: [-0.75, -0.25, 0.6], dorR: [-0.2, 0.9, 0], polR: [-0.1, -0.4, -1], heeL: [0.25, 0], heeR: [0.25, 0], fooL: [-0.05, -0.16, 0.25], fooR: [0.05, 0.14, 0.85] });
+const IDLE = make(POSE.ready, { ...UP, pel: [0, -0.015, 0], spn: [0.04, 0.02, 0], claL: [-0.08, 0], claR: [-0.08, 0], hanL: [0.24, -0.42, 0.10], dirL: [0.05, -1, 0.25], dorL: [1, 0, 0.1], polL: [0.6, 0, -1], hanR: [-0.24, -0.42, 0.10], dirR: [-0.05, -1, 0.25], dorR: [-1, 0, 0.1], polR: [-0.6, 0, -1] });
+const HANDS = make(POSE.ready, { pel: [0, -0.03, 0], pelR: [0, 0, 0], spn: [0.05, 0, 0], hed: [0.05, 0, 0], claL: [-0.12, -0.04], claR: [-0.12, -0.04], hanL: [0.35, -0.40, 0.22], dirL: [0.75, -0.05, 0.66], dorL: [0.2, 0.9, 0], polL: [-0.05, -0.8, -1], hanR: [-0.35, -0.40, 0.22], dirR: [-0.75, -0.05, 0.66], dorR: [-0.2, 0.9, 0], polR: [0.05, -0.8, -1], heeL: [0.25, 0], heeR: [0.25, 0], fooL: [-0.05, -0.16, 0.25], fooR: [0.05, 0.14, 0.85] });
 
 /** The gong of the title: real metal, free to swing. */
 function gongMesh() {

@@ -154,8 +154,9 @@ export class Bout {
     const inFight = this.mode === 'fight' || this.mode === 'over', pa = inFight ? m.p : null, fb = inFight ? m.f : null;
     this.a.lastAct = m.p.act; this.b.lastAct = m.f.act;
     const opt = { rem: inFight ? this.rem : 0 };
-    this.a.update(dt, pa, this.b, this.mode === 'corner' ? { ...opt, look: this.gaze.copy(this.eye.cam.position).lerp(this.C.rig.anchor.head, 0.30) } : opt);
-    this.b.update(dt, fb, this.a, this.spec.beat && inFight ? { ...opt, beat: m.ai.beatT / this.spec.beat } : opt);
+    const show = this.cine?.k === 'finale' && this.cine.t > 0.4 && this.result ? { ...opt, look: this.eye.cam.position } : null; // the winner plays to the camera
+    this.a.update(dt, pa, this.b, show && this.result.winner === 'p' ? show : this.mode === 'corner' ? { ...opt, look: this.gaze.copy(this.eye.cam.position).lerp(this.C.rig.anchor.head, 0.30) } : opt);
+    this.b.update(dt, fb, this.a, show && this.result.winner === 'f' ? show : this.spec.beat && inFight ? { ...opt, beat: m.ai.beatT / this.spec.beat } : opt);
     if (this.mode === 'corner') { this.ad.update(dt, null, this.a); }
 
     this.bodyFx(dt, real);
@@ -308,7 +309,8 @@ export class Bout {
   }
   finale(e) {
     const W = e.winner ? this.who(e.winner) : null, crowd = this.arena.crowd;
-    this.later(e.how === 'PUNTI' ? 0.3 : 0.5, () => { if (W) W.an.hold = 'win'; });
+    const t0 = e.how === 'PUNTI' ? 0.3 : 0.5;
+    this.later(t0, () => { if (W) W.an.hold = 'roar'; }); this.later(t0 + 1.7, () => { if (W && W.an.hold === 'roar') W.an.hold = 'win'; });
     // Hidden by the cut to the winner, whoever lost on points turns away behind them.
     if (e.how === 'PUNTI' && W) this.later(0.5, () => { const L = this.who(e.winner === 'p' ? 'f' : 'p').an, w = W.an.base, a = w.yaw + Math.PI - 0.42; this.free = true; L.hold = 'rest'; L.place(clamp(w.x + Math.sin(a) * 2.0, -2.6, 2.6), clamp(w.z + Math.cos(a) * 2.0, -2.6, 2.6), w.yaw + Math.PI - 0.5); });
     if (e.winner === 'p') { this.fx.party(6); if (crowd) crowd.cheer(1); }
