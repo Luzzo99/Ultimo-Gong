@@ -47,10 +47,11 @@ const PEAR = { y: 1.90, z: -0.25 }; // the board of the speed bag, on a body of 
 const facesAda = (n) => n === 'mitts' || n === 'camera' || LIVE.includes(n);
 
 export class Gym {
-  constructor(stage, { sound, set, on }) {
+  /** place: whose gym it is, '' for the one at home (see GYMS in halls.js). */
+  constructor(stage, { sound, set, on, place = '' }) {
     Object.assign(this, { stage, sound, set, on: on || (() => {}) });
     this.scene = new THREE.Scene();
-    this.arena = new Arena('palestra', stage);
+    this.place = place; this.arena = new Arena('palestra', stage, place);
     this.eye = new Eye(stage.aspect);
     this.fx = new Fx(this.scene, { blood: false, tier: stage.tier });
     this.gong = gongMesh(); this.bag = bagMesh(); this.rope = new Rope(); this.ball = ballMesh();
@@ -75,6 +76,12 @@ export class Gym {
     this.key = key; this.A = new Fighter(p.id, p.look, { level: 1, hairLayers: this.stage.tier ? 9 : 6 }); this.a = new Animator(this.A, { south: p.south, seed: 1 }); this.fa = doll('p', p.south);
     this.scene.add(this.A.group); this.fx.setColors(p.look.gloves.main, ADA.gloves.palm);
     this.pose();
+  }
+  /** Moves everybody to another gym of the tour. The gong travels with them. */
+  move(place) {
+    if (place === this.place) return;
+    const inside = !!this.arena.group.parent; this.gong.removeFromParent(); this.arena.dispose();
+    this.place = place; this.arena = new Arena('palestra', this.stage, place); this.arena.group.add(this.gong); if (inside) this.enter();
   }
   enter() { this.arena.enter(this.scene); this.arena.lights(1); this.arena.dim = 1; Object.assign(this.stage.fx, { vignette: 0.72, zoom: 0, shift: 0, flash: 0, fade: 1 }); }
   leave() { this.arena.leave(); this.drill = this.spar = null; }
