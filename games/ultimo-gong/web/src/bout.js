@@ -48,7 +48,8 @@ export class Eye {
 }
 
 export class Bout {
-  /** o: stage, arena, player{id,look,stats,perks,south,name}, foe (roster entry), set (settings), seed, on(event), ease */
+  /** o: stage, arena, player{id,look,stats,perks,south,name}, foe (roster entry), set (settings), seed, on(event), ease; and, for a stop of the
+   *  world tour, rounds, roundTime, rule and carry: see Match. */
   constructor(o) {
     Object.assign(this, { stage: o.stage, arena: o.arena, spec: o.foe, set: o.set, on: o.on || (() => {}), pl: o.player });
     this.scene = o.scene || new THREE.Scene();
@@ -59,7 +60,8 @@ export class Bout {
     this.a = new Animator(this.A, { south: o.player.south, seed: 1 });
     this.b = new Animator(this.B, { south: !!o.foe.south, style: o.foe.id, seed: 2 });
     this.scene.add(this.A.group, this.B.group);
-    this.match = new Match({ player: playerSpec(o.player.stats, o.player.perks), foe: o.foe, seed: o.seed || 1, rounds: o.rounds, roundTime: o.roundTime || 60, playerSouth: o.player.south, ease: o.ease || 0, size: { p: this.A.rig.scale, f: this.B.rig.scale } });
+    this.match = new Match({ player: playerSpec(o.player.stats, o.player.perks), foe: o.foe, seed: o.seed || 1, rounds: o.rounds, roundTime: o.roundTime || 60, playerSouth: o.player.south, ease: o.ease || 0, carry: o.carry ?? 1, rule: o.rule || null, size: { p: this.A.rig.scale, f: this.B.rig.scale } });
+    this.dark = this.match.rule === 'dark'; // a night without lamps: only the gloves can be seen
     this.fx = new Fx(this.scene, { blood: this.set.blood, tier: this.stage.tier });
     this.fx.setColors(o.player.look.gloves.main, (LOOKS[o.foe.id] || o.foe.look).gloves.main);
     this.eye = new Eye(this.stage.aspect);
@@ -258,10 +260,10 @@ export class Bout {
 
   /** Glove light, timing rings and trails. Feints stay dark on purpose. */
   glow(dt) {
-    const m = this.match, a = m.f.act, lvl = this.set.aid ?? 2, q = this.mode === 'fight' && m.phase === 'fight' ? signal(m.f, this.rem) : null;
+    const m = this.match, a = m.f.act, lvl = this.set.aid ?? 2, dim = this.dowse || this.dark, q = this.mode === 'fight' && m.phase === 'fight' ? signal(m.f, this.rem) : null;
     this.hot = Math.max(0, this.hot - dt * 0.4);
     for (const s of 'LR') {
-      shine(this.B.gloveMat[s], q && q.side === s ? q : null, (lvl === 0 && !this.dowse ? 0.12 : 1) * (this.dowse ? 2.2 : lvl === 1 ? 0.55 : 1), dt);
+      shine(this.B.gloveMat[s], q && q.side === s ? q : null, (lvl === 0 && !dim ? 0.12 : 1) * (dim ? 2.2 : lvl === 1 ? 0.55 : 1), dt);
       const special = m.p.act && m.p.act.k === 'special' && m.p.act.side === s;
       const pg = this.A.gloveMat[s].userData.u; pg.uGlowCol.value.set('#ffb52e');
       pg.uGlow.value += ((special ? 0.95 : m.p.counter > 0 ? (m.p.loaded.includes(s) ? 0.55 : 0.12) : 0) - pg.uGlow.value) * (1 - Math.exp(-dt * 14));
@@ -271,6 +273,7 @@ export class Bout {
       this.fx.trails['f' + s].step(dt, this.B.rig.anchor['fist' + s], this.eye.cam.position, on2(a, s), 0.8);
     }
     this.fx.cue(0, q ? this.B.rig.anchor['fist' + q.side] : t1, q ? q.k : 0, q ? q.kind : '', q && lvl === 2 ? (q.sent ? 1.4 : 1) : 0);
+    if (this.dark && this.mode === 'fight' && (m.phase === 'fight' || m.phase === 'count')) this.arena.dimTo = Math.min(this.arena.dimTo, m.phase === 'count' ? 0.3 : 0.11);
     if (this.dowse && !m.ai.sig && this.mode === 'fight') { this.dowse = false; this.later(0.4, () => this.arena.lights(1, 3)); }
   }
 
@@ -310,7 +313,7 @@ export class Bout {
     if (e.winner === 'p') { this.fx.party(6); if (crowd) crowd.cheer(1); }
     this.cine = { k: 'finale', t: 0, who: e.winner || 'p', yaw: this.c.yaw };
     this.arena.lights(1, 3); this.arena.frenzy(1);
-    if (this.arena.boards) this.arena.boards.say(!W ? 'PARI' : W.m === this.match.p ? this.pl.name.split(' ').pop().toUpperCase() : (this.spec.last || this.spec.nick).toUpperCase(), !W ? 'NESSUN VINCITORE' : e.how === 'PUNTI' ? 'VINCE AI PUNTI' : 'VINCE PER ' + e.how, W ? W.F.look.gloves.main : undefined, undefined, true);
+    if (this.arena.boards) this.arena.boards.say(!W ? 'PARI' : W.m === this.match.p ? this.pl.name.split(' ').pop().toUpperCase() : (this.spec.last || this.spec.nick).toUpperCase(), !W ? 'NESSUN VINCITORE' : { PUNTI: 'VINCE AI PUNTI', TEMPO: 'TEMPO SCADUTO', COLPI: 'TROPPI COLPI PRESI' }[e.how] || 'VINCE PER ' + e.how, W ? W.F.look.gloves.main : undefined, undefined, true);
   }
 
   // ---- camera -------------------------------------------------------------------------------------

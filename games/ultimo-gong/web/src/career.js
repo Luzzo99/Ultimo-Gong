@@ -4,7 +4,7 @@ import { LOOKS, PLAYER_GEAR } from './looks.js';
 import { T } from './text.js';
 import { FREE, RANGE } from './camera.js';
 import { count, KINDS, LEVELS, PAY, STEP, TRAINS } from './games.js';
-import { ahead, BOOST, purseOf, sane, stop, stopOpen, zone, zoneOpen, ZONES } from './world.js';
+import { ahead, BOOST, purseOf, sane, stop, stopOpen, suits, zone, zoneOpen, ZONES } from './world.js';
 
 const KEY = 'ultimo-gong';
 export const VERSION = 1;
@@ -181,7 +181,7 @@ export class Career {
    * the work and the higher the level; without sessions it is practice, but goals reached for the first time always pay.
    */
   train({ kind, level = 0, points = 0, score = 0, stars = 0 }) {
-    const s = this.s, was = this.mark(kind, level), top = this.top(kind), fresh = stars & ~was[1], out = { gains: {}, record: points > was[0], before: was[0], fresh, purse: count(fresh) * PAY[level], opened: 0, prizes: [], session: s.sessions > 0, local: false }, k = zone(s.at).stops.find((p) => p.kind === 'gym').boost.includes(kind) ? BOOST : 1;
+    const s = this.s, was = this.mark(kind, level), top = this.top(kind), fresh = stars & ~was[1], out = { gains: {}, record: points > was[0], before: was[0], fresh, purse: count(fresh) * PAY[level], opened: 0, prizes: [], session: s.sessions > 0, local: false }, k = suits(s, kind) ? BOOST : 1;
     const grow = (stat, x) => { const v = s.stats[stat], g = Math.max(0, Math.min(10 - v, x)); if (!g) return; s.stats[stat] = Math.round((v + g) * 100) / 100; out.gains[stat] = (out.gains[stat] || 0) + g; };
     if (out.session) { s.sessions--; out.local = k > 1; for (const [stat, share] of Object.entries(TRAINS[kind])) grow(stat, k * share * (0.45 + (score / 100) * 1.1) * (1 + 0.05 * level) * (1 - s.stats[stat] * 0.045)); }
     if (fresh & 1) for (const [stat, share] of Object.entries(TRAINS[kind])) grow(stat, share * STEP);

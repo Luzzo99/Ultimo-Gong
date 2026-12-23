@@ -12,7 +12,7 @@ const PORTO = [44.05, 9.75];
 
 export const ZONES = [
   {
-    id: 'italia', name: 'Italia', view: [41.6, 13.0, 15], need: [], champ: 'Campione italiano', arena: 'teatro', song: 'teatro', gym: 'casa',
+    id: 'italia', name: 'Italia', view: [41.9, 12.6, 13.5], need: [], champ: 'Campione italiano', arena: 'teatro', song: 'teatro', gym: 'casa',
     say: 'Qui ti conoscono tutti. È il posto peggiore dove perdere, e il migliore dove cominciare.',
     stops: [
       { id: 'it-gym', kind: 'gym', city: 'Porto Cenere', at: PORTO, name: 'Ultimo Gong', boost: [], text: 'Casa tua. Il tetto perde, il caffè è buono e Ada non chiude mai.' },
@@ -36,7 +36,7 @@ export const ZONES = [
     ],
   },
   {
-    id: 'messico', name: 'Messico', view: [23.6, -103.5, 21], need: ['eu-title'], champ: 'Campione del Messico', arena: 'messico', song: 'messico', gym: 'messico',
+    id: 'messico', name: 'Messico', view: [23.6, -102.4, 23], need: ['eu-title'], champ: 'Campione del Messico', arena: 'messico', song: 'messico', gym: 'messico',
     say: 'Qui il pubblico non fischia chi perde. Fischia chi scappa.',
     stops: [
       { id: 'me-gym', kind: 'gym', city: 'Guadalajara', at: [20.67, -103.35], name: 'Gimnasio Nueve Vidas', boost: ['bag', 'rope'], text: 'Un cortile, sei sacchi, nessun tetto. L’aria è sottile: sacco e corda valgono il doppio della fatica.' },
@@ -60,7 +60,7 @@ export const ZONES = [
     ],
   },
   {
-    id: 'medio', name: 'Medio Oriente', view: [29.5, 43.5, 19], need: ['me-title'], champ: 'Campione del Medio Oriente', arena: 'medio', song: 'medio', gym: 'medio',
+    id: 'medio', name: 'Medio Oriente', view: [29.5, 45, 22], need: ['me-title'], champ: 'Campione del Medio Oriente', arena: 'medio', song: 'medio', gym: 'medio',
     say: 'Di giorno non si boxa: fa caldo. Di notte, invece, ti vedono fino all’altra riva.',
     stops: [
       { id: 'md-gym', kind: 'gym', city: 'Amman', at: [31.95, 35.93], name: 'Sala delle Sette Colline', boost: ['feet', 'dodge'], text: 'Trecento gradini per arrivarci. Quando sei su, le gambe hanno già imparato metà della lezione.' },
@@ -72,7 +72,7 @@ export const ZONES = [
     ],
   },
   {
-    id: 'asia', name: 'Asia', view: [22.5, 118, 32], need: ['us-title'], champ: 'Campione d’Asia', arena: 'asia', song: 'asia', gym: 'asia',
+    id: 'asia', name: 'Asia', view: [23, 120, 38], need: ['us-title'], champ: 'Campione d’Asia', arena: 'asia', song: 'asia', gym: 'asia',
     say: 'Si allenano prima dell’alba e si inchinano dopo ogni colpo. Il secondo è quello che ti frega.',
     stops: [
       { id: 'as-gym', kind: 'gym', city: 'Manila', at: [14.6, 120.98], name: 'Bahay Kamao', boost: ['dodge', 'block'], text: 'Vuol dire «casa dei pugni». Terzo piano senza ascensore, finestre senza vetri, riflessi obbligatori.' },
@@ -84,7 +84,7 @@ export const ZONES = [
     ],
   },
   {
-    id: 'resto', name: 'Resto del mondo', view: [-6, -34, 62], need: ['md-title', 'as-title'], champ: 'Campione dei Due Oceani', arena: 'resto', song: 'resto', gym: 'resto',
+    id: 'resto', name: 'Resto del mondo', view: [-2, -32, 104], need: ['md-title', 'as-title'], champ: 'Campione dei Due Oceani', arena: 'resto', song: 'resto', gym: 'resto',
     say: 'Dove finiscono le cartine cominciano quelli bravi davvero.',
     stops: [
       { id: 're-gym', kind: 'gym', city: 'L’Avana', at: [23.11, -82.37], name: 'Patio Azul', boost: ['feet', 'rope'], text: 'Un cortile azzurro, una radio accesa, nessuna fretta. Qui le gambe si allenano a tempo.' },
@@ -140,6 +140,8 @@ export function sane(raw, beaten) {
 }
 
 // ---- how strong they are -------------------------------------------------------------------------
+/** Is the gym where he trains now one of those that are known for this exercise? */
+export const suits = (s, kind) => zone(s.at).stops.find((p) => p.kind === 'gym').boost.includes(kind);
 /** What a career normally has behind it when it gets to this level: points of training, all four qualities together. */
 export const trained = (lv) => Math.min(38, 2.3 * lv + 1.5 * Math.max(0, lv - 3));
 /** Word gets around: abroad they prepare for whoever is coming. The level of a career, from what it has won: two sessions for

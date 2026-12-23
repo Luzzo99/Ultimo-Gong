@@ -61,8 +61,25 @@ export const T = {
   drillEnd: ['Ci sei quasi.', 'Livello superato', 'Bene così!', 'Magnifico!'], drillGain: (s, n) => `${s} +${Math.max(0.1, n).toFixed(1).replace('.', ',')}`, go: 'Via', record: 'record', newRecord: 'Nuovo record', again: 'Ancora', back: 'Indietro', next: 'Avanti', quit: 'Esci', close: 'Chiudi',
   perfect: 'Perfetto', good: 'Bene', late: 'Tardi', early: 'Presto', wrong: 'Altro colpo', miss: 'Perso', trip: 'Inciampato', half: 'Insieme!', hit: 'Preso', quick: 'Al volo', calm: 'Finta vista', bait: 'Era una finta', hands: 'Schiva, non parare', far: 'Resta vicino', parry: 'Parata', counter: 'Contrattacco', strike: 'A segno', slow: 'Rispondi!', high: 'Guardia alta', low: 'Guardia bassa',
 
-  locker: { gloves: 'Guantoni', shorts: 'Calzoncini', boots: 'Stivaletti', buy: 'Compra', wear: 'Indossa', worn: 'Addosso', owned: 'Tuo', guard: 'Guardia', poor: 'La borsa non basta', need: (n) => `ne servono ${n}`, noPerk: 'Nessun effetto' },
+  locker: { gloves: 'Guantoni', shorts: 'Calzoncini', boots: 'Stivaletti', buy: 'Compra', wear: 'Indossa', worn: 'Addosso', owned: 'Tuo', guard: 'Guardia', poor: 'La borsa non basta', need: (n) => `ne servono ${n}`, noPerk: 'Nessun effetto', one: { gloves: 'Guantoni', shorts: 'Calzoncini', boots: 'Stivaletti' }, dare: 'Sfida', from: (n, c) => `Si vince: ${n}, ${c}` },
   perks: { power: 'Potenza', speed: 'Velocità', grit: 'Grinta', guard: 'Guardia', hp: 'Vita', stamina: 'Fiato', chin: 'Mascella' },
+
+  /** The map of the world tour. */
+  map: {
+    title: 'Giro del mondo', all: 'Mondo', tile: 'Giro del mondo', here: 'Sei qui', fresh: 'Appena aperta', news: 'Zona nuova', half: 'A metà', yours: 'Ti aspettano a casa',
+    kind: { gym: 'Palestra', bout: 'Incontro', cup: 'Torneo', title: 'Campionato', dare: 'Sfida speciale' }, icons: { gym: 'train', bout: 'glove', cup: 'cup', title: 'belt', dare: 'dare' },
+    intro: 'Sette titoli in sette zone. Poi si torna a casa, per quello che conta.', wonAll: 'Sette titoli e il mondiale. Non resta nessuno, ma le palestre sono sempre aperte.',
+    done: (n, of) => `${n} su ${of}`, titles: (n) => `Titoli vinti: ${n} su 7`, needFoe: (n) => `Si apre battendo ${n} nei circuiti di casa`, needStop: (n, c) => `Si apre vincendo: ${n}, ${c}`, needAll: 'Prima batti gli altri otto', needTitles: (n) => (n === 1 ? 'Manca un titolo' : `Mancano ${n} titoli`),
+    boost: 'Qui rendono di più', homeGym: 'Tutti gli esercizi, e il caffè di Ada.', train: 'Allenati', trainGo: (c) => `Parti per ${c}`, local: 'Palestra giusta: +30%',
+    enter: 'Entra nel torneo', dare: 'Accetta la sfida', resume: (w) => `Riprendi: ${w}`, left: (n) => `Sali sul ring con il ${n}% di vita.`, prize: 'In palio', prizeWon: 'Vinto', belt: 'Titolo in palio', hard: 'livello', lv: ['Tosto', 'Duro', 'Durissimo', 'Leggenda'],
+    semi: 'Semifinale', final: 'Finale', round: (i, of) => (of === 2 ? ['semifinale', 'finale'][i] : `avversario ${i + 1} di ${of}`), opens: 'Si apre', trip: 'In viaggio', adaCup: 'Due incontri nella stessa sera. Quello che perdi nel primo lo riporti solo a metà nel secondo: amministra.',
+    /** name, what it means, what the badge in the ring says */
+    rules: {
+      blitz: ['Contro il tempo', 'Una sola ripresa di 90 secondi. Se non lo metti giù, hai perso.', 'KO o niente'], body: ['Solo al corpo', 'I tuoi colpi alla testa non contano. Il colpo firma sì.', 'Solo al corpo'], bare: ['Senza guardia', 'Nessuno dei due può parare: si schiva o si incassa.', 'Senza guardia'],
+      clean: ['Intoccabile', (n) => `Al colpo numero ${n + 1} che prendi, hai perso. Quelli parati non contano.`, (n, max) => `Presi ${n}/${max}`], dark: ['A luci spente', 'Si vede pochissimo. Fidati dei guantoni che si accendono.', 'A luci spente'], chain: ['Tre di fila', 'Tre avversari, una ripresa da 75 secondi a testa. La vita persa torna solo in minima parte.', ''], sudden: ['Il primo che cade', 'Il primo atterramento, tuo o suo, decide tutto.', 'Il primo che cade'],
+    },
+    void: 'Non vale',
+  },
 
   board: { title: 'Tabellone', locked: 'Prima batti gli altri', beaten: 'Battuto', now: 'Tocca a te', record: 'Record', from: 'Da', purse: 'Borsa', rounds: 'riprese', boss: 'Titolo di circuito', final: 'Titolo assoluto', south: 'Mancino', sig: 'Colpo firma', ada: 'Il consiglio di Ada', up: 'Sali sul ring', free: 'Incontro amichevole: borsa ridotta.' },
   vs: 'contro', presents: 'La palestra popolare Ultimo Gong presenta', round: (n) => `Ripresa ${n}`, last: 'Ultima ripresa', fight: 'Combatti!', skip: 'Tocca per saltare',
@@ -78,9 +95,11 @@ export const T = {
     bad: ['Respira. Guardami. Ora ricominciamo da capo.', 'Stai picchiando contro la guardia. Lavora al corpo.', 'Schiva una volta, una sola, e poi entra.'] },
   cards: 'Cartellini',
 
-  result: { win: 'Vittoria', lose: 'Sconfitta', draw: 'Pari', KO: 'per KO', TKO: 'per KO tecnico', PUNTI: 'ai punti', at: (r, t) => `Ripresa ${r} · ${t}`, landed: 'Colpi a segno', dodged: 'Schivate', best: 'Serie più lunga', downs: 'Atterramenti', purse: 'Borsa', sessions: '2 sedute di allenamento', again: 'Rivincita', gym: 'In palestra', next: 'Continua', newCircuit: 'Si apre un nuovo circuito' },
+  result: { win: 'Vittoria', lose: 'Sconfitta', draw: 'Pari', KO: 'per KO', TKO: 'per KO tecnico', PUNTI: 'ai punti', TEMPO: 'tempo scaduto', COLPI: 'troppi colpi presi', at: (r, t) => `Ripresa ${r} · ${t}`, landed: 'Colpi a segno', dodged: 'Schivate', best: 'Serie più lunga', downs: 'Atterramenti', purse: 'Borsa', sessions: '2 sedute di allenamento', again: 'Rivincita', gym: 'In palestra', next: 'Continua', newCircuit: 'Si apre un nuovo circuito', one: '1 seduta di allenamento', newZone: (n) => `Si apre: ${n}`, on: (w) => `Avanti: ${w}`, retry: 'Riprova', map: 'Alla mappa', through: (w) => `In ${w}!`, cup: 'Torneo vinto', dare: 'Sfida vinta' },
   adaLose: ['Hai perso un incontro, non le gambe. Alleniamoci.', 'Adesso sai cosa tira. È già qualcosa.', 'Capita. A me è capitato tre volte, e sono qui.'],
   end: { title: 'Campione', text: ['Il gong suona dodici volte sopra Porto Cenere.', 'Ada non dice niente. Stacca la vecchia foto dal muro e ci appende la tua.', 'Domattina alle sette, in palestra. Si ricomincia dal jab.'], cont: 'Torna in palestra' },
+
+  world: { title: 'Campione del mondo', text: ['Lo Stadio della Lanterna si spegne, un riflettore alla volta. Il gong lo suona Ada, dodici volte, con le mani nude.', 'Sette zone, sette cinture, e il pugile che nessuno ricordava adesso ha un nome accanto al suo: il tuo.', 'Domattina alle sette, in palestra. C’è una fila di ragazzi fuori dalla porta.'], cont: 'Torna in palestra' },
 
   combos: { title: 'Combinazioni', hint: 'L’ultimo colpo della serie fa molto più male.', done: 'Riuscita', todo: 'Da provare' },
   hand: { L: 'S', R: 'D' }, punch: { straight: 'Diretto', hook: 'Gancio', upper: 'Montante', body: 'Al corpo' }, side: { L: 'sinistro', R: 'destro' },
@@ -100,7 +119,7 @@ export const T = {
     keys: ['Tastiera: WASD i passi, Q ed E le schivate, J e L diretti, U e O ganci, K e I montanti, M e punto al corpo, Spazio guardia, Maiusc guardia bassa, Z e X perno, F o Invio colpo firma, Esc pausa. Telecamera: frecce, C cambia vista, 0 la rimette a posto. Con il mouse: tasto destro e rotella.',
       'Gamepad: levetta sinistra i passi, levetta destra le schivate, X e Y diretti, A e B ganci; con LB tenuto al corpo, con RB montanti, LB e RB insieme il colpo firma. Grilletto destro guardia alta, sinistro guardia bassa. Croce: destra e sinistra perno, su e giù la distanza della telecamera. Levetta destra premuta cambia vista, Menu la pausa.'],
   },
-  credits: ['Ideazione, codice, animazioni, musica e suoni: originali di questo gioco.', 'Corpi e volti ricavati dal modello base di MakeHuman (CC0).', 'Grafica 3D: three.js (licenza MIT).', 'Caratteri: Anton, Bowlby One, Barlow Condensed (OFL), Ultra (Apache 2.0).', 'Personaggi, luoghi e fatti sono inventati.'],
+  credits: ['Ideazione, codice, animazioni, musica e suoni: originali di questo gioco.', 'Corpi e volti ricavati dal modello base di MakeHuman (CC0).', 'Grafica 3D: three.js (licenza MIT).', 'Contorni delle terre del mappamondo: Natural Earth (pubblico dominio).', 'Caratteri: Anton, Bowlby One, Barlow Condensed (OFL), Ultra (Apache 2.0).', 'Personaggi, luoghi e fatti sono inventati.'],
 
   /** Ada's lesson. steps: what she says; then: once the first half is done; keys: what does it on a keyboard. */
   lesson: {

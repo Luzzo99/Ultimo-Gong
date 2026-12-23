@@ -12,6 +12,8 @@ import { openCloud } from './cloud.js';
 import { Home } from './home.js';
 import { loadMasks } from './skin.js';
 import { CIRCUITS, foe as foeById } from './roster.js';
+import { Atlas } from './atlas.js';
+import { card, levelOf, stop, zone } from './world.js';
 import { obey, STEPS } from './spar.js';
 import { dots, T } from './text.js';
 import { LV } from './drills.js';
@@ -28,12 +30,15 @@ export class App {
   constructor() {
     this.career = new Career(); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.beat = 0; this.bad = 0;
     this.canBuzz = !!native() || typeof navigator.vibrate === 'function';
+    this.atlas = new Atlas(this);
     this.home = new Home(() => { if (this.ui) this.ui.strip(); });
   }
   get opt() { return this.career.s.set; }
   /** Settings in the form the fight wants them. */
   get set() { const o = this.opt; return { blood: o.blood, shake: [0, 0.5, 1][Math.round(o.shake)], aid: Math.round(o.aid), flash: o.flash, calm: o.calm, cam: Math.round(o.cam), camTurn: o.camTurn, camZoom: o.camZoom, camRise: o.camRise, camSide: Math.round(o.camSide), camLive: o.camLive }; }
 
+  /** The gym of the zone where he is, as halls.js calls it: '' for the one at home. */
+  get place() { const g = zone(this.career.s.at).gym; return g === 'casa' ? '' : g; }
   /** Keys and mouse rather than thumbs: instructions name the keys. */
   get desk() { return !this.input.glass; }
 
@@ -52,7 +57,7 @@ export class App {
     this.ui = new Ui($('ui'), this);
     this.hud = new Hud($('hud'), $('top'), { pause: () => this.pause(), medal: () => this.command({ k: 'special' }), cam: (c) => this.command({ k: 'cam', ...c }) }); this.layout();
     bar(0.45, 2); await painted();
-    this.gym = new Gym(this.stage, { sound: this.sound, set: this.set, on: (e) => this.gymEvent(e) });
+    this.gym = new Gym(this.stage, { sound: this.sound, set: this.set, on: (e) => this.gymEvent(e), place: this.place });
     bar(0.75, 3); await painted();
     this.gym.enter(); this.gym.view('title', { cut: true }); this.gym.player(this.career.player()); this.world = this.gym;
     await this.compile(this.gym); bar(1);
@@ -117,7 +122,7 @@ export class App {
     if (this.veiled && (this.odd = !this.odd)) return; // menus over a dark sheet: half the frames are enough
     const dt = Math.min(0.1, (ms * (this.veiled ? 2 : 1)) / 1000);
     try {
-      if (this.bout) this.fightFrame(dt); else { this.gym.update(dt); const G = this.gym.game, sp = this.gym.spar; if (G) this.hud.drillFrame(G, this.gym.cue); this.hud.press(this.input, sp && !sp.y ? sp.m : null, G && this.gym.cue ? this.gym.cue.now : ''); }
+      if (this.bout) this.fightFrame(dt); else if (w === this.atlas.globe) { w.update(dt); this.atlas.place(); } else { this.gym.update(dt); const G = this.gym.game, sp = this.gym.spar; if (G) this.hud.drillFrame(G, this.gym.cue); this.hud.press(this.input, sp && !sp.y ? sp.m : null, G && this.gym.cue ? this.gym.cue.now : ''); }
       this.sound.update(dt, this.bout && this.bout.arena.crowd ? this.bout.arena.crowd.hype || 0 : 0);
       w.render();
       if (this.bout && this.mode === 'fight') this.stage.note(ms);
@@ -131,7 +136,7 @@ export class App {
     const el = $('play'), w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight, p = document.createElement('i'); p.style.cssText = 'position:fixed;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(p);
     const s = getComputedStyle(p), px = (k) => parseFloat(s[k]) || 0, at = pad(w, h, { right: px('paddingRight'), bottom: px('paddingBottom'), left: px('paddingLeft') }); p.remove(); this.input.thumbs.lay(at, w, h); this.hud.lay(at);
   }
-  resize() { this.stage.resize(); this.layout(); this.dirty = true; if (this.gym && this.world === this.gym && this.gym.name === 'hub') this.gym.pose(); }
+  resize() { this.stage.resize(); this.layout(); this.dirty = true; if (this.world === this.atlas.globe) this.atlas.look(true); if (this.gym && this.world === this.gym && this.gym.name === 'hub') this.gym.pose(); }
   away() { if (['fight', 'intro', 'drill', 'lesson'].includes(this.mode) && !this.paused) this.pause(); this.keep(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
   back() { this.last = performance.now(); if (!this.paused) this.sound.unlock(); }
 
@@ -151,9 +156,11 @@ export class App {
       look: () => { this.keepName(); const d = this.draft, plain = !d.name || Object.values(T.names).includes(d.name); d.id = v; if (plain) d.name = T.names[v]; this.showDraft(); },
       guard: () => { this.keepName(); this.draft.south = v === '1'; this.showDraft(); },
       born: () => { this.keepName(); const d = this.draft; this.career.begin({ ...d, name: d.name.trim() || T.names[d.id] }); this.sound.play('stamp'); this.lesson(); },
-      hub: () => this.hub(), hubNew: () => { g.enter(); this.hub(); },
-      board: () => { this.from = 'board'; this.veil(true); this.ui.board(); }, boardOrHub: () => (this.from === 'board' ? this.do('board') : this.hub()),
-      foe: () => { if (!el.closest('.solid')) this.from = 'hub'; this.veil(true); this.ui.sheet(foeById(v)); },
+      hub: () => this.hub(), hubNew: () => { const news = this.news || []; this.news = null; if (news.length) return this.map({ zone: 'mondo', news }); g.enter(); this.hub(); },
+      board: () => { this.onMap = this.world === this.atlas.globe; this.from = 'board'; this.veil(true); this.ui.board(); }, boardOrHub: () => (this.from === 'board' ? this.do('board') : this.from === 'map' ? this.do('mapAt', 'it-bout') : this.hub()),
+      foe: () => { if (!el.closest('.solid')) this.from = this.world === this.atlas.globe ? 'map' : 'hub'; this.veil(true); this.ui.sheet(foeById(v)); },
+      map: () => this.map({}), mapAt: () => this.map({ stop: v }), mapBack: () => this.atlas.back(), zone: () => { if (this.atlas.busy) return; this.atlas.town = ''; this.atlas.go(v); this.tune(); }, stop: () => { if (!this.atlas.busy) this.atlas.go('', v); }, town: () => { if (!this.atlas.busy) this.atlas.town_(v); },
+      go: () => this.depart(v), camp: () => this.camp(v),
       fight: () => this.fight(v), corner: () => this.leaveCorner(v), after: () => this.after(),
       train: () => { this.endDrill(); g.view('hub'); this.veil(true); this.ui.train(); this.sound.music('palestra', 0.35); },
       drill: () => { const [k, l] = v.split(':'); this.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.ui.drillIntro(k, Math.min(l === undefined ? 9 : +l, this.career.top(k)), !!this.desk); }, drillGo: () => this.startDrill(v),
@@ -185,8 +192,28 @@ export class App {
   keepName() { const i = document.querySelector('[data-i=name]'); if (i) this.draft.name = i.value; }
   showDraft() { const d = this.draft; this.gym.player({ ...this.career.player(), id: d.id, look: { ...this.career.look(), ...this.lookOf(d.id) }, south: d.south }); this.ui.create(d); }
   lookOf(id) { const was = this.career.s.id; this.career.s.id = id; const l = this.career.look(); this.career.s.id = was; return l; }
-  hub() {
-    this.endDrill(); this.mode = 'menu'; const back = this.take(this.waiting);
+  /** The map. at: { stop, zone, news: zones just opened }. */
+  async map(at) {
+    const A = this.atlas; if (this.mode === 'loading') return; this.endDrill();
+    if (!A.globe) { this.mode = 'loading'; await painted(); try { A.make(); A.globe.enter(); await this.compile(A.globe); } catch (e) { console.error(e); return this.dead(T.crash); } }
+    if (this.world === this.gym) { this.gym.leave(); this.gym.name = ''; }
+    this.mode = 'menu'; this.veil(false); this.input.enable(false); this.hud.clear(); A.globe.enter(); this.world = A.globe; this.last = performance.now(); this.sound.audience(0); this.sound.muffle(false); A.open(at); this.tune();
+  }
+  /** Every zone has its own music, when he stays to look at it. */
+  tune() { clearTimeout(this.tuning); this.tuning = setTimeout(() => { if (this.world !== this.atlas.globe || this.mode !== 'menu') return; const z = zone(this.atlas.zone); this.sound.music(z && z.id !== 'mondo' ? (z.id === 'italia' ? 'porto' : z.song) : 'menu', 0.3); }, 700); }
+  /** From the map to a fight: first the trip. */
+  async depart(id) { const p = stop(id); if (!p || this.atlas.busy || this.mode !== 'menu') return; await this.atlas.fly(p); if (this.world === this.atlas.globe && this.mode === 'menu') this.fight(id); }
+  /** From the map to a gym, to stay. */
+  async camp(id) { const p = stop(id); if (this.atlas.busy || this.mode !== 'menu') return; if (p.zone !== this.career.s.at) await this.atlas.fly(p); if (this.mode !== 'menu') return; this.career.travel(p.zone); if (await this.settle()) { this.world = this.gym; this.gym.view('hub', { cut: true }); this.do('train'); } }
+  /** The gym is the one of the zone where he is. Building another one takes a moment: a card covers it. */
+  async settle() {
+    const g = this.gym; if (this.world !== g) { if (this.atlas.globe) this.atlas.globe.leave(); g.enter(); }
+    if (g.place === this.place) return true; this.mode = 'loading'; this.ui.going(zone(this.career.s.at)); this.hud.clear(); const t0 = performance.now(); await painted();
+    try { g.move(this.place); g.name = ''; g.player(this.career.player()); g.view('hub', { cut: true }); await this.compile(g); } catch (e) { console.error(e); this.dead(T.crash); return false; }
+    await wait(Math.max(0, 1500 - (performance.now() - t0))); this.mode = 'menu'; this.last = performance.now(); return true;
+  }
+  async hub() {
+    this.endDrill(); this.mode = 'menu'; const back = this.take(this.waiting); if (!(await this.settle())) return;
     this.veil(false); this.input.enable(false); this.hud.clear(); this.world = this.gym;
     this.gym.player(this.career.player()); this.gym.view('hub'); this.ui.hub(back ? T.adaFound : ''); this.sound.audience(0); this.sound.muffle(false); this.sound.music('menu', 0.4);
   }
@@ -252,18 +279,19 @@ export class App {
 
   // ---- the fight ---------------------------------------------------------------------------------------
   async fight(id) {
-    const f = foeById(id), me = this.career.player(), S = this.sound; if (!f || this.mode === 'loading') return;
-    this.mode = 'loading'; this.veil(false); this.hud.clear(); this.input.enable(false); this.ui.vs(me, f);
-    S.play('stamp', { at: 0.02 }); S.play('stamp', { at: 0.22, r: 0.9 }); S.play('stamp', { at: 0.42, r: 0.75, v: 1.2 }); S.music(CIRCUITS[f.circuit].id, 0.25); S.muffle(false);
+    const p = stop(id === 'it-title' ? '' : id), s = this.career.s, c = p ? card(p, s.cup?.id === p.id ? s.cup.step : 0, levelOf(s, p)) : null, f = c ? c.foe : foeById(id === 'it-title' ? 'santoro' : id), me = this.career.player(), S = this.sound; if (!f || this.mode === 'loading') return;
+    this.career.travel(p ? p.zone : 'italia'); this.card = c; const carry = c && c.step ? s.cup.hp : 1, H = CIRCUITS[f.circuit];
+    this.mode = 'loading'; this.veil(false); this.hud.clear(); this.input.enable(false); this.ui.vs(me, f, c);
+    S.play('stamp', { at: 0.02 }); S.play('stamp', { at: 0.22, r: 0.9 }); S.play('stamp', { at: 0.42, r: 0.75, v: 1.2 }); S.music(c ? c.song : H.id, 0.25); S.muffle(false);
     const t0 = performance.now(); await wait(620);
     try {
-      if (this.bout) this.dropBout(); else this.gym.leave();
+      if (this.bout) this.dropBout(); else if (this.world === this.gym) this.gym.leave(); else this.atlas.globe.leave();
       this.ui.progress(0.15); await painted();
-      const aid = CIRCUITS[f.circuit].arena;
+      const aid = c ? c.arena : H.arena;
       if (!this.arena || this.arena.id !== aid) { if (this.arena) this.arena.dispose(); this.arena = new Arena(aid, this.stage); }
       this.ui.progress(0.5); await painted();
       this.arena.lights(1); this.arena.dim = 1;
-      this.bout = new Bout({ stage: this.stage, arena: this.arena, player: me, foe: f, set: this.set, seed: (Math.random() * 1e9) | 0, ease: this.career.ease, on: (e) => this.fightEvent(e) });
+      this.bout = new Bout({ stage: this.stage, arena: this.arena, player: me, foe: f, set: this.set, seed: (Math.random() * 1e9) | 0, ease: this.career.ease, ...(c ? { rounds: c.rounds, roundTime: c.time, rule: c.rule, carry } : {}), on: (e) => this.fightEvent(e) });
       this.ui.progress(0.8); await painted();
       await this.compile(this.bout);
       this.ui.progress(1);
@@ -271,13 +299,14 @@ export class App {
     this.foe = f; this.me = me; this.bout.match.name = me.name; this.world = this.bout; this.over = false;
     await wait(Math.max(0, 2500 - (performance.now() - t0)));
     this.ui.clear(); this.mode = 'intro'; this.last = performance.now(); S.audience(1); S.target = 0.4; S.cheer(1);
-    this.input.thumbs.quick = true; this.hud.fight(me.name.split(' ')[0], f.nick, this.bout.match.rounds, me.south); this.hud.root.hidden = true; $('top').hidden = true;
+    this.input.thumbs.quick = true; this.hud.fight(me.name.split(' ')[0], f.nick, this.bout.match.rounds, me.south, c && c.rule, c && c.of > 1 ? T.map.round(c.step, c.of) : ''); this.hud.root.hidden = true; $('top').hidden = true;
     this.bout.intro(() => { this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); });
     this.input.enable(true);
   }
   dropBout() { if (this.bout) { this.bout.dispose(); this.bout = null; } this.input.raw = null; }
 
   command(c) {
+    if (c.k === 'pause' && this.mode === 'menu' && this.world === this.atlas.globe) return this.atlas.back();
     if (c.k === 'pause') return this.paused ? this.resume() : this.pause();
     if (c.k === 'cam') return this.camera(c);
     if (this.paused) return;
@@ -334,7 +363,7 @@ export class App {
       case 'punch':
         if (!e.feint) S.play('whoosh', { v: me ? 0.24 : 0.30, at: Math.max(0, e.hit - 0.13), pan: e.side === 'L' ? -0.15 : 0.15 });
         if (e.type !== 'straight' && Math.random() < 0.5) S.play('grunt', { v: 0.16, at: Math.max(0, e.hit - 0.08), r: me ? 1.08 : 0.92 });
-        if (!me && novice && e.tell && !e.feint) { if (e.type === 'hook' && !e.pierce && h.tip('hook', 1)) break; if (e.type === 'body' && h.tip('guard', 2)) break; if (learn) h.tip(e.pierce ? 'pierce' : e.type === 'body' ? 'guard' : 'slip'); }
+        if (!me && novice && m.rule !== 'bare' && e.tell && !e.feint) { if (e.type === 'hook' && !e.pierce && h.tip('hook', 1)) break; if (e.type === 'body' && h.tip('guard', 2)) break; if (learn) h.tip(e.pierce ? 'pierce' : e.type === 'body' ? 'guard' : 'slip'); }
         break;
       case 'dodge': S.play('swish', { v: me ? 0.30 : 0.18 }); if (e.move === 'pivot' || e.move === 'side') S.play('squeak', { v: 0.10, at: 0.05 }); break;
       case 'slip': if (me && e.perfect) { S.play('perfect', { v: 0.7 }); h.pop(C.dodged[e.move] || C.perfect, 'cool'); this.buzz('success'); } else if (me) this.buzz('light'); if (me && novice) h.tip('counter', 3); break;
@@ -353,6 +382,7 @@ export class App {
         if (p > 0.7 || e.combo) S.cheer(me ? 0.5 : 0.85);
         break;
       }
+      case 'void': if ((this.voids = (this.voids || 0) + 1) % 3 === 1) h.pop(T.map.void, 'bad sm'); break;
       case 'stun': h.pop(me ? C.stunP : C.stunF, me ? 'bad' : 'hot'); S.cheer(0.9); this.buzz('heavy'); break;
       case 'gasp': if (me) { S.play('gasp', { v: 0.6 }); h.pop(C.gasp, 'bad sm'); if (learn) h.tip('tired'); } break;
       case 'grit': if (me) { S.play('ready', { v: 0.6 }); this.buzz('success'); h.tip('grit', 3); } break;
@@ -381,13 +411,19 @@ export class App {
     if (this.over) return; this.over = true;
     const S = this.sound, w = r.winner === 'p', b = this.bout; this.input.raw = null; this.input.enable(false); this.hud.rise(false);
     S.muffle(false); S.play('gong', { v: 0.9, exact: true, room: 0.4 }); S.play(w ? 'win' : 'lose', { at: 0.9, v: 0.8 }); S.target = w ? 0.9 : 0.15; if (w) S.cheer(1); this.buzz(w ? 'success' : 'error');
-    if (r.how !== 'PUNTI') this.hud.big(r.how === 'KO' ? 'K.O.' : 'K.O.T.', '', 1900);
-    const out = (this.out = this.career.settle(this.foe, r));
+    if (r.how !== 'PUNTI') this.hud.big({ KO: 'K.O.', TKO: 'K.O.T.', TEMPO: 'Tempo!', COLPI: 'Troppi colpi' }[r.how], '', 1900);
+    const out = (this.out = this.settled(r));
     setTimeout(() => { if (this.bout !== b) return; this.mode = 'result'; this.hud.clear(); this.ui.result(r, out, b.match, this.foe); if (out.purse) S.play('coins', { at: 0.5, v: 0.6 }); }, r.how === 'PUNTI' ? 2300 : 2900);
   }
+  /** What the career makes of a fight that is over. */
+  settled(r) { const p = this.bout.match.p; return this.card ? this.career.settleStop(this.card, { ...r, left: p.hp / p.max }) : this.career.settle(this.foe, r); }
   after() {
-    const crown = this.out && this.out.crown; this.dropBout(); this.gym.enter(); this.world = this.gym; $('top').hidden = false; this.sound.audience(0);
-    if (crown) { this.mode = 'menu'; this.gym.player(this.career.player()); this.gym.view('hub', { cut: true }); this.ui.ending(this.career.s.name); this.sound.music('menu', 0.8); this.sound.play('gong', { v: 0.8, exact: true, room: 0.5 }); } else { this.gym.name = ''; this.hub(); }
+    const o = this.out || {}, crown = o.crown || o.world, news = o.zones || [];
+    if (!crown && (o.stop || news.length)) { // back on the map, where there is something to see
+      this.dropBout(); this.atlas.over = o.stop && o.win && !o.more ? o.stop.id : ''; this.world = null; $('top').hidden = false; this.gym.name = ''; this.mode = 'menu'; this.gym.player(this.career.player()); return this.map(news.length ? { zone: 'mondo', news } : { stop: o.stop.id });
+    }
+    this.news = news; this.dropBout(); this.gym.enter(); this.world = this.gym; $('top').hidden = false; this.sound.audience(0);
+    if (crown) { this.mode = 'menu'; this.gym.player(this.career.player()); this.gym.view('hub', { cut: true }); this.ui.ending(this.career.s.name, !!o.world); this.sound.music('menu', 0.8); this.sound.play('gong', { v: 0.8, exact: true, room: 0.5 }); } else { this.gym.name = ''; this.hub(); }
   }
 
   // ---- pause ----------------------------------------------------------------------------------------------
@@ -396,7 +432,7 @@ export class App {
   quit() {
     this.paused = false; this.sound.unlock();
     if (!this.bout) { if (this.mode === 'lesson') return this.lessonDone(); this.endDrill(); return this.hub(); }
-    if (!this.over) { this.over = true; this.out = this.career.settle(this.foe, { winner: 'f', how: 'TKO', round: this.bout.match.round, time: 0, forfeit: true }); }
+    if (!this.over) { this.over = true; this.out = this.settled({ winner: 'f', how: 'TKO', round: this.bout.match.round, time: 0, forfeit: true }); }
     this.after();
   }
 }

@@ -6,7 +6,7 @@ import { body, shadow } from './shadow.mjs';
 const { Animator } = await import('../web/src/anim.js');
 const { newPair, watch } = await import('../web/src/pair.js');
 const { DODGE, headPath } = await import('../web/src/moves.js');
-const { FOES } = await import('../web/src/roster.js');
+const { FOES, RIVALS } = await import('../web/src/roster.js');
 
 const KINDS = ['straight', 'straight', 'hook', 'upper', 'body', 'hook', 'body'];
 const busy = (every = 34) => (m, t, i) => { if (i % every === 0) m.punch(KINDS[(i / every) % KINDS.length], (i / every) % 2 ? 'R' : 'L'); if (i % 97 === 0) m.evade(i % 2 ? 1 : -1); if (i % 150 === 60) m.guard(true); if (i % 150 === 100) m.guard(false); if (i % 400 === 210) { m.p.grit = 100; m.special(); } };
@@ -67,7 +67,7 @@ test('the eye follows the pair without a jerk, whatever the feet do', () => {
 });
 
 test('what you see is what the rules see: bodies as tall as they fight, heads where the punches look for them', () => {
-  for (const f of FOES) { const k = new Animator(body(f.id), { seed: 1 }).rig.scale; assert.ok(Math.abs(k - f.size) < 0.004, `${f.id}: ${k.toFixed(3)} tall, fights as ${f.size}`); }
+  for (const f of [...FOES, ...RIVALS]) { const k = new Animator(body(f.id), { seed: 1 }).rig.scale; assert.ok(Math.abs(k - f.size) < 0.004, `${f.id}: ${k.toFixed(3)} tall, fights as ${f.size}`); }
   for (const id of ['p_nino', 'gru', 'fulmine']) for (const k of Object.keys(DODGE)) for (const dir of [-1, 1]) {
     const an = new Animator(body(id), { style: id, seed: 1 }), b = { lead: 'L', st: 100, stMax: 100, who: 'p', head: [0, 0, 0] }; an.place(0, 0, 0); for (let i = 0; i < 120; i++) an.update(1 / 120, b, null);
     const h0 = an.rig.anchor.head.clone(), act = { k, dir, t: 0, end: 0.56, quick: 1, from: [0, 0, 0] }; b.act = act; let worst = 0;

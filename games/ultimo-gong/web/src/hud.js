@@ -15,7 +15,7 @@ export class Hud {
     Object.assign(this, { root, top, last: {}, timers: new Set(), tipsLeft: {}, keys: false });
     this.act = { pause, medal, cam }; this.btn = {}; this.at = null;
   }
-  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.game = this.zones = this.queueEl = this.breath = this.bar = this.cueEl = this.riseEl = this.hintEl = this.medal = this.padEl = this.askEl = null; this.btn = {}; }
+  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.game = this.zones = this.queueEl = this.breath = this.bar = this.cueEl = this.riseEl = this.hintEl = this.medal = this.padEl = this.askEl = this.badge = null; this.ruleMax = 0; this.btn = {}; }
   soon(ms, f) { const t = setTimeout(() => { this.timers.delete(t); f(); }, ms); this.timers.add(t); }
   flash(el, ms) { this.root.append(el); this.soon(ms, () => el.remove()); return el; }
   put(k, el, css, v) { if (this.last[k] !== v) { this.last[k] = v; el.style.setProperty(css, v); } }
@@ -23,12 +23,14 @@ export class Hud {
   cls(k, el, c, on) { if (this.last[k] !== on) { this.last[k] = on; el.classList.toggle(c, on); } }
 
   // ---- fight ------------------------------------------------------------------------------
-  fight(me, foe, rounds, south = false) {
+  /** rule: { k, max } of tonight, or null; part: which fight of a tournament this is, in words. */
+  fight(me, foe, rounds, south = false, rule = null, part = '') {
     this.clear(); this.root.hidden = false;
     for (const e of [this.root, this.top]) e.classList.toggle('south', south); // left-handers see the ring mirrored: words and medallion swap sides too
     const side = (c, n) => `<div class="bx ${c}"><div class="nm">${esc(n)}</div><div class="hp"><i class="cap"></i><i class="ghost"></i><i class="fill"></i></div><div class="st2"><i></i></div><div class="pips"></div></div>`;
     const b = node(`<div class="bars">${side('p', me)}<div class="clock"><b>60</b><span></span></div>${side('f', foe)}</div>`);
-    this.root.append(b);
+    this.root.append(b); const R = rule && T.map.rules[rule.k]; this.badge = null; this.ruleMax = rule?.max;
+    if (R || part) { this.badge = node(`<div class="tonight">${esc(part || (typeof R[2] === 'function' ? R[2](0, rule.max) : R[2]))}</div>`); this.root.append(this.badge); }
     const g = (c) => { const e = b.querySelector('.bx.' + c); return { e, cap: e.querySelector('.cap'), ghost: e.querySelector('.ghost'), fill: e.querySelector('.fill'), st: e.querySelector('.st2 i'), pips: e.querySelector('.pips'), lag: 1, wait: 0, was: 1 }; };
     this.f = { p: g('p'), f: g('f'), t: b.querySelector('.clock b'), r: b.querySelector('.clock span'), rounds };
     this.pauseB = node(`<button class="icon" id="pauseb" aria-label="${T.hud.pause}">${icon('pause')}</button>`); this.pauseB.onclick = () => this.act.pause();
@@ -42,7 +44,7 @@ export class Hud {
     this.camB.addEventListener('pointermove', (e) => { if (!from) return; const dx = e.clientX - from.x, dy = e.clientY - from.y; if (!from.far && Math.hypot(dx, dy) < 8) return; from.far = true; from.x = e.clientX; from.y = e.clientY; this.act.cam({ turn: -dx * 0.30, rise: dy / 150 }); });
     for (const k of ['pointerup', 'pointercancel']) this.camB.addEventListener(k, () => { if (from && !from.far && k === 'pointerup') this.act.cam({ next: true }); from = null; });
     this.camB.addEventListener('click', (e) => { if (e.detail === 0) this.act.cam({ next: true }); }); // from the keyboard or a screen reader
-    this.top.append(this.pauseB, this.camB, this.medal, this.ringEl); this.buttons();
+    this.top.append(this.pauseB, this.camB, this.medal, this.ringEl); this.buttons(rule?.k === 'bare' ? ALL.filter((k) => k !== 'guard') : ALL);
   }
 
   /** Called every frame with the running match. */
@@ -58,6 +60,7 @@ export class Hud {
       if (this.last[w + 'd'] !== x.downs) { this.last[w + 'd'] = x.downs; b.pips.innerHTML = '<u></u>'.repeat(Math.min(6, x.downs)); }
     }
     this.text('t', f.t, String(Math.max(0, Math.ceil(m.time - 1e-6)))); this.text('r', f.r, `${m.round}/${f.rounds}`);
+    if (this.ruleMax && this.last.taken !== m.taken) { this.last.taken = m.taken; this.badge.textContent = T.map.rules.clean[2](m.taken, this.ruleMax); this.badge.classList.toggle('hot', m.taken > this.ruleMax * 0.7); }
     const full = m.p.grit >= 100 && m.phase === 'fight', a = m.p.act;
     this.put('grit', this.pr, 'stroke-dashoffset', (RING * (1 - m.p.grit / 100)).toFixed(1)); this.cls('full', this.medal, 'full', full); this.cls('off', this.medal, 'off', m.phase === 'count'); this.cls('over', this.top, 'over', m.phase === 'over');
     this.text('disc', this.disc, full ? T.hud.ready : T.hud.grit);
