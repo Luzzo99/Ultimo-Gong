@@ -160,11 +160,11 @@ export class Animator {
     else if (!a && b && b.stun > 0) T.set(G.stun);
     else {
       T.set(this.style.pose);
-      // Nobody covers his own sight: the guard goes where the other one's eyes are, lower against a crouching boxer, higher against a tall one.
+      // Nobody covers his own sight: the guard goes where the other one's eyes are, lower against a short boxer, higher against a tall one.
       T[CH.hanL + 1] += this.eyes * 0.55; T[CH.hanR + 1] += this.eyes * 0.25;
       if (this.openK > 0.01) this.mix(T, G.open, this.openK * (b && b.open > 0 ? 1 : 0.45));
       if (this.guardK > 0.01) this.mix(T, G.high, this.guardK);
-      if (this.lowK > 0.01) this.mix(T, G.low, this.lowK, HANDS); // the crouch comes with the head, below
+      if (this.lowK > 0.01) this.mix(T, G.low, this.lowK, HANDS); // the head comes with it, below
       if (this.tired > 0.05 && !act) { T[CH.hanL + 1] -= 0.05 * this.tired; T[CH.hanR + 1] -= 0.05 * this.tired; T[CH.spn] += 0.10 * this.tired; }
     }
     if (this.thrust > 0) { this.thrust = Math.max(0, this.thrust - dt / 0.42); this.mix(T, G.push, Math.sin(Math.PI * Math.min(1, (1 - this.thrust) * 1.6 + 0.15)) ** 1.2 * (this.thrust > 0 ? 1 : 0)); }
@@ -251,9 +251,12 @@ export class Animator {
     const rig = this.rig; rig.headOf(T, goal); goal.x += x; goal.y += o[1]; goal.z += o[2];
     // Gloves by the cheeks, eyes on the other one, the shoulder of that side drawn back: the weight is ready to come up from there.
     const tight = clamp(far / 0.22) * (a && (a.k === 'punch' || a.k === 'special') ? 0 : 1); if (tight > 0.01) this.mix(T, POSE.cover, tight * (1 - this.lowK * 0.7) * 0.8, HANDS);
-    T[CH.spn + 1] += x * 0.85; T[CH.pelR + 1] += x * 0.35; T[CH.pelR + 2] -= x * 0.35;
+    // In a step to the side the trunk leads: it leans into it more than the hips do, and winds up for the answer.
+    // The stance already leans towards the front hand: on the other side the hips have to stay behind longer for the same bend.
+    const step = a && (a.k === 'side' || a.k === 'pivot') ? 1 : 0, back = step * (x < 0 ? 1 : 0.35);
+    T[CH.spn + 1] += x * (0.85 + step * 0.75); T[CH.pelR + 1] += x * 0.35; T[CH.pelR + 2] -= x * 0.35;
     T[CH.hed] -= down * 0.42 - Math.max(0, -o[2]) * 0.55; T[CH.hed + 2] -= x * 0.95;
-    T[CH.pel] += x * 0.42; T[CH.pel + 2] += o[2] * (o[2] < 0 ? 0.12 : 0.2) - down * 0.12; T[CH.pel + 1] -= down * 0.74; if (o[2] < 0) T[CH.pel + 2] += -o[2] * 0.16; // leaning back the hips go forward
+    T[CH.pel] += x * (0.42 - step * 0.30 - back * 0.62); T[CH.pelR + 2] -= x * back * 0.55; T[CH.pel + 2] += o[2] * (o[2] < 0 ? 0.12 : 0.2) - down * 0.12; T[CH.pel + 1] -= down * 0.74; if (o[2] < 0) T[CH.pel + 2] += -o[2] * 0.16; // leaning back the hips go forward
     T[CH.heeR] += Math.max(0, x) * 1.6 + down * 0.7; T[CH.heeL] += Math.max(0, -x) * 1.1 + down * 0.25;
     for (let n = 0; n < 4; n++) {
       const h = rig.headOf(T, v), ex = goal.x - h.x, ey = goal.y - h.y, ez = goal.z - h.z, y = T[CH.pelR + 1] + T[CH.spn + 1] * 0.45, c = Math.cos(y), s = Math.sin(y);

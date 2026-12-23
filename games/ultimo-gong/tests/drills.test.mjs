@@ -10,7 +10,7 @@ const run = (kind, act, seed = 3, south = false) => {
 const player = (off) => (d) => {
   const n = d.next; if (!n) return;
   if (d.kind === 'dodge') {
-    if (n.type === 'body') { if (!n.g && d.t > n.at - 0.3) { n.g = 1; d.command({ k: 'guard', on: true }); } } else { if (d.guard >= 0) d.command({ k: 'guard', on: false }); if (!n.s && d.t > n.at - 0.16 + off) { n.s = 1; d.command({ k: 'slip', dir: n.side === 'L' ? -1 : 1 }); } }
+    if (n.type === 'body') { if (!n.g && d.t > n.at - 0.3) { n.g = 1; d.command({ k: 'guard', on: true }); } } else { if (d.guard >= 0) d.command({ k: 'guard', on: false }); if (!n.s && d.t > n.at - 0.16 + off) { n.s = 1; d.command({ k: 'dodge', dir: n.side === 'L' ? -1 : 1 }); } }
   } else if (d.t >= n.at + off) d.command({ k: 'punch', type: n.type || 'straight', side: n.side });
 };
 for (const kind of ['bag', 'mitts', 'rope', 'dodge']) {
@@ -29,8 +29,8 @@ test('mitts: the wrong hand is a miss, and a southpaw gets mirrored calls', () =
   for (let i = 0; i < 400; i++) { o.step(1 / 60); s.step(1 / 60); }
   assert.ok(o.notes.every((n, i) => n.side !== s.notes[i].side && n.type === s.notes[i].type));
 });
-test('dodge: slipping into a hook does not work', () => {
-  const r = run('dodge', (d) => { const n = d.next; if (n && !n.s && d.t > n.at - 0.16) { n.s = 1; d.command({ k: 'slip', dir: n.side === 'L' ? 1 : -1 }); } });
+test('dodge: stepping towards a hook does not work', () => {
+  const r = run('dodge', (d) => { const n = d.next; if (n && !n.s && d.t > n.at - 0.16) { n.s = 1; d.command({ k: 'dodge', dir: n.side === 'L' ? 1 : -1 }); } });
   const h = r.d.n; assert.ok(h > 10 && r.d.score < 75);
 });
 test('bag and rope positions stay finite and bounded', () => {

@@ -75,10 +75,9 @@ test('starting over wins over the career it deletes, on every device', () => {
   const d = new Career(memory(JSON.parse(JSON.stringify(old)))); d.adopt(fresh); assert.equal(d.s.name, 'Malik'); assert.equal(d.s.beaten.length, 0);
 });
 
-test('a career from before the legs hears about them; the new settings stay inside their limits', () => {
-  const old = repair({ v: 1, id: 'p_nino', name: 'Nino', lesson: true, fights: 7, beaten: ['bullone', 'metronomo'], rec: { w: 2, l: 5, d: 0, ko: 1 }, set: { music: 0.4 } });
-  assert.deepEqual([old.legs, old.advice, old.set.grip, old.set.music, old.lesson], [false, 10, 0, 0.4, true], 'nothing is lost, the news are to be told');
-  const done = repair({ ...old, legs: true, advice: 8, set: { ...old.set, grip: 1 } }); assert.deepEqual([done.legs, done.advice, done.set.grip], [true, 8, 1]);
-  assert.equal(repair({ set: { grip: 7 } }).set.grip, 1); assert.equal(repair({ set: { grip: 'x' } }).set.grip, 0); assert.ok(repair({ advice: -4 }).advice >= 0); assert.equal(repair(null).advice, 3);
-  const m = memory(done), c = new Career(m); c.save(); assert.deepEqual([c.s.legs, c.s.advice, c.s.set.grip], [true, 8, 1]);
+test('a career from before the stick and the buttons hears about them, and loses nothing', () => {
+  const old = repair({ v: 1, id: 'p_nino', name: 'Nino', lesson: true, legs: true, fights: 7, advice: 4, beaten: ['bullone', 'metronomo'], rec: { w: 2, l: 5, d: 0, ko: 1 }, set: { music: 0.4, grip: 1 } });
+  assert.deepEqual([old.pad, old.advice, old.set.music, old.lesson, old.fights, old.beaten.length], [false, 10, 0.4, true, 7, 2]); assert.ok(!('grip' in old.set) && !('legs' in old), 'what is gone leaves no trace');
+  const done = repair({ ...old, pad: true, advice: 8 }); assert.deepEqual([done.pad, done.advice], [true, 8]); assert.ok(repair({ pad: false, advice: -4 }).advice >= 0); assert.equal(repair(null).advice, 3);
+  const m = memory(done), c = new Career(m); c.save(); assert.deepEqual([c.s.pad, c.s.advice], [true, 8]); assert.equal(repair({ ...done, pad: false }).advice, 8, 'told once');
 });

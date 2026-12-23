@@ -3,7 +3,7 @@
 // Punches and dodges are bodies in space (moves.js), standing on legs that walk (feet.js): a blow lands when the glove
 // meets the head, not because a window of time says so. The opponent thinks in brain.js.
 import { bodyOf, clamp, DODGE, DT, fit, headPath, isDodge, LOADS, LOW, meet, PUNCH, REACH, smooth, TARGET, TUNE } from './moves.js';
-import { ahead, angleTo, collide, facing, legs, shove, span, walk } from './feet.js';
+import { ahead, angleTo, collide, glide, legs, shove, span, walk } from './feet.js';
 import { Brain } from './brain.js';
 
 export { DT, PUNCH, TUNE };
@@ -45,7 +45,7 @@ function makeBoxer(s, south, body) {
   return {
     max: s.hp, hp: s.hp, cap: s.hp, st: s.stamina, stMax: s.stamina, stCap: s.stamina, power: s.power, speed: s.speed, chin: s.chin, regen: s.regen || 1, gritRate: s.grit || 1,
     guard: s.guardMax || 60, guardMax: s.guardMax || 60, lead: south ? 'R' : 'L', south: !!south,
-    act: null, guardOn: false, guardLow: false, guardT: 9, stun: 0, daze: 0, counter: 0, counterK: 1, loaded: '', suits: [], open: 0, grit: 0, rest: 0, invul: 0, streak: 0, streakT: 0,
+    act: null, last: null, guardOn: false, guardLow: false, guardT: 9, stun: 0, daze: 0, counter: 0, counterK: 1, loaded: '', suits: [], open: 0, grit: 0, rest: 0, invul: 0, streak: 0, streakT: 0,
     downs: 0, downsRound: 0, getup: 0, chain: [], chainT: 0, armor: 0, low: 0, head: [0, 0, 0], dodges: 0, dodgeT: 0,
     stat: { thrown: 0, landed: 0, dmg: 0, power: 0, dodged: 0, parried: 0, best: 0, countered: 0, moves: {} }, card: { dmg: 0, landed: 0, downs: 0 },
     ...legs(body),
@@ -56,7 +56,7 @@ export class Match {
   /** size: how tall each body is, 1 = 1.80 m. assist: the player's boxer walks in by himself after the bell and leaves the ropes. */
   constructor({ player, foe, seed = 1, rounds, roundTime = 60, playerSouth = false, ease = 0, size = {}, assist = true }) {
     this.rnd = rng(seed);
-    const F = foe.feet || {}, quick = (v) => 1 + (v - 1) * 0.8;
+    const F = foe.feet || {}, quick = (v) => 1.1 * (1 + (v - 1) * 0.8);
     this.p = makeBoxer(player, playerSouth, { size: size.p || 1, legs: quick(player.speed) });
     this.f = makeBoxer({ hp: foe.hp * TUNE.hp * (1 - ease * 0.12), power: foe.power * TUNE.power * (1 - ease * 0.14), speed: foe.speed, chin: foe.chin, stamina: foe.stamina, guardMax: 62 + foe.guard.hi * 80 }, foe.south, { size: size.f || foe.size || 1, legs: F.pace ?? 1, mass: F.mass ?? 1, turn: ((F.turn ?? 200) * Math.PI) / 180, lag: F.lag ?? 0.14 });
     this.p.foe = this.f; this.f.foe = this.p;
@@ -93,21 +93,20 @@ export class Match {
   start() {
     this.phase = 'fight';
     this.time = this.roundTime;
-    for (const b of [this.p, this.f]) { b.downsRound = 0; b.act = null; b.guardOn = b.guardLow = false; b.stun = b.daze = b.low = b.counter = 0; b.guard = b.guardMax; b.card = { dmg: 0, landed: 0, downs: 0 }; }
+    for (const b of [this.p, this.f]) { b.downsRound = 0; b.act = b.last = null; b.guardOn = b.guardLow = false; b.stun = b.daze = b.low = b.counter = 0; b.guard = b.guardMax; b.card = { dmg: 0, landed: 0, downs: 0 }; }
     if (this.round > 1) this.stand(2.7, 0, 0, Math.PI / 4); // out of the corners
     this.ai.reset(0.9); this.queue = []; this.walkIn = 2.2; this.move(0, 0); this.idle = 9;
     this.emit('bell', { round: this.round, start: true });
   }
 
   // ---- commands from the player -------------------------------------------------
-  ask(c) { if (this.phase === 'fight') this.queue = [{ ...c, t: this.clock }]; }
-  punch(type, side) { this.ask({ k: 'punch', type, side }); }
-  /** A small move of the head; long: a bigger one, with a step. Again to the same side: the step. To the other side: under the punches. */
-  slip(dir, long = false) { this.ask({ k: 'slip', dir, long }); }
-  /** both: made with two thumbs, so it takes the place of the punch that the first one had just started. */
-  duck(both = false) { this.ask({ k: 'duck', dir: 1, both }); }
-  pivot(dir, both = false) { this.ask({ k: 'pivot', dir, both }); }
-  weave(dir) { this.ask({ k: 'weave', dir }); }
+  /** The latest command waits for its turn. A punch asked for while a dodge is still waiting comes after it: step first, then answer. */
+  ask(c) { if (this.phase !== 'fight') return; const w = this.queue[0]; this.queue = [...(w && c.k === 'punch' && (w.k === 'side' || w.k === 'pivot') ? [w] : []), { ...c, t: this.clock }]; }
+  /** swap: the same gesture going on, so this one takes the place of the straight that it had just started. */
+  punch(type, side, swap = false) { this.ask({ k: 'punch', type, side, swap }); }
+  /** The dodge: a quick step to one side, dir 1 = right. With the feet on their way forwards it goes round the other one. */
+  evade(dir) { this.ask({ k: 'side', dir }); }
+  pivot(dir) { this.ask({ k: 'pivot', dir }); }
   guard(on, low = false) { const p = this.p; if (on !== p.guardOn || low !== p.guardLow) { if (on && (!p.guardOn || low !== p.guardLow)) p.guardT = 0; p.guardOn = on; p.guardLow = on && low; } }
   /** Where the feet should go: right and forwards, from -1 to 1. It holds until the next one. */
   move(r, f) { const g = this.p.go; if (r || f) this.idle = 0; g.r = r; g.f = f; }
@@ -200,7 +199,7 @@ export class Match {
     const { p, f } = this; this.idle += DT; if (p.go.r || p.go.f) { this.idle = 0; this.strolls += DT; }
     const own = { r: p.go.r, f: p.go.f }; if (this.assist && this.idle > 0.5) this.legsAlone(p);
     for (const b of [p, f]) {
-      const a = b.act, hold = b.stun > 0 ? 0.45 : !a ? 1 : a.k === 'punch' ? (a.done ? 0.55 : 0.35) : a.k === 'gasp' ? 0.45 : a.k === 'special' || a.k === 'hit' ? 0 : 0.25, turn = b.stun > 0 ? 0.4 : a && (a.k === 'punch' || a.k === 'special') && a.aim ? (!a.done ? 0 : a.missed ? 0.25 : 1) : 1; // whoever misses has to find his balance before he can turn
+      const a = b.act, hold = b.stun > 0 ? 0.45 : !a || (isDodge(a) && a.t > (DODGE[a.k].go?.t ?? 9)) ? 1 : a.k === 'punch' ? (a.done ? 0.55 : 0.35) : a.k === 'gasp' ? 0.45 : a.k === 'special' || a.k === 'hit' ? 0 : 0.25, turn = b.stun > 0 ? 0.4 : a && (a.k === 'punch' || a.k === 'special') && a.aim ? (!a.done ? 0 : a.missed ? 0.25 : 1) : 1; // whoever misses has to find his balance before he can turn
       walk(b, DT, { hold, turn });
       if (b.stepped) { b.stepped = false; this.emit('step', { who: b.who, r: b.pushed.r, f: b.pushed.f }); }
     }
@@ -240,9 +239,9 @@ export class Match {
   /** Starts a dodge from wherever the head is. Several in a row cost more and more. */
   dodge(b, k, dir) {
     const D = DODGE[k], n = b.dodges, quick = Math.pow(b.speed, 0.5) * (1 - 0.18 * b.tired) / (1 + 0.10 * Math.max(0, n - 1)), from = b.head.slice();
-    b.act = { k, dir, t: 0, quick, end: D.path[D.path.length - 1][0] / quick, from, dodge: true };
+    glide(b); b.act = { k, dir, t: 0, quick, end: D.path[D.path.length - 1][0] / quick, from, dodge: true }; b.last = { k, dir, at: this.clock, quick };
     b.st = Math.max(0, b.st - D.cost * (1 + 0.45 * n)); b.dodges = n + 1; b.dodgeT = 0.95; b.rest = Math.min(b.rest, 0.2);
-    b.stat.moves[k] = (b.stat.moves[k] || 0) + 1; if (b.who === 'p') this.ai.saw(k);
+    b.stat.moves[k] = (b.stat.moves[k] || 0) + 1;
     this.emit('dodge', { who: b.who, dir, move: k });
   }
 
@@ -256,7 +255,8 @@ export class Match {
     if (!m.hit) {
       a.missed = true;
       // It was beaten by a move if one was under way: how late it began says how good it was.
-      const step = d.pushed && d.pushed.at < 0.5 ? { k: 'step', t: d.pushed.at, dir: d.pushed.r < 0 ? -1 : 1 } : null, by = isDodge(s) ? s : step;
+      // Whoever is already answering has dodged it all the same.
+      const L = d.last, late = L ? this.clock - L.at : 9, step = d.pushed && d.pushed.at < 0.5 ? { k: 'step', t: d.pushed.at, dir: d.pushed.r < 0 ? -1 : 1 } : null, by = isDodge(s) ? s : late < 0.5 ? { ...L, t: late } : step;
       if (by) {
         const perfect = by.k === 'step' ? by.t < 0.24 : by.t * by.quick <= DODGE[by.k].perfect;
         d.stat.dodged++; b.st = Math.max(0, b.st - a.st * 0.25);
@@ -272,9 +272,8 @@ export class Match {
       return this.emit('whiff', { who: b.who, type: a.type, side: a.side, why: m.why });
     }
     // The gloves of a guard look ahead: from one side they cover little.
-    // Going down to stay there, the elbows are on the ribs from the start.
-    const angle = angleTo(d, b), cover = 1 - smooth((angle - 0.24) / 0.42), tucked = s && s.k === 'duck' && d.guardLow && a.type === 'body';
-    const guarding = cover > 0.4 && (d.who === 'p' ? d.guardOn && !(s && !tucked && (s.k === 'punch' || s.k === 'special' || s.k === 'gasp' || isDodge(s))) && !d.stun : this.ai.covers(a));
+    const angle = angleTo(d, b), cover = 1 - smooth((angle - 0.24) / 0.42);
+    const guarding = cover > 0.4 && (d.who === 'p' ? d.guardOn && !(s && (s.k === 'punch' || s.k === 'special' || s.k === 'gasp' || isDodge(s))) && !d.stun : this.ai.covers(a));
     if (guarding && !(b.counter > 0 && b.who === 'p')) {
       const low = d.guardLow ? 1 : 0, right = (a.type === 'body') === !!low;
       if (d.who === 'p' && d.guardT < PARRY && !a.opt.pierce && right) {
@@ -445,33 +444,25 @@ export class Match {
     this.emit('over', this.result);
   }
 
-  // ---- player input: one command is kept for a moment so chains feel fluid ---------------
+  // ---- player input: a command is kept for a moment so chains feel fluid ---------------
   stepInput() {
     const c = this.queue[0], p = this.p;
     if (!c || p.stun > 0) return;
-    if (this.clock - c.t > 0.32) { this.queue = []; return; }
-    const a = p.act, move = c.k !== 'punch' && c.k !== 'special';
+    if (this.clock - c.t > 0.32) { this.queue.shift(); return; }
+    const a = p.act, move = c.k === 'side' || c.k === 'pivot';
     if (a) {
-      if (a.k === 'special' || a.k === 'gasp') return;
-      if (a.k === 'punch' && c.both && a.t < 0.15 && !a.aim) { p.st = Math.min(p.stCap, p.st + a.st); p.stat.thrown--; } // the second thumb changes a punch just begun into a move of the whole body
-      else {
-        if (a.gasp) return;
-        const rec = a.end - a.hit;
-        if (a.k === 'punch' && !(a.done && a.t > a.hit + rec * (move ? 0.25 : c.side && c.side !== a.side ? 0.34 : 0.72))) return;
-        if (isDodge(a)) { const t = a.t * a.quick, same = c.k === 'slip' && a.k === 'slip' && c.dir === a.dir; if (move ? !same && !c.both && t < 0.12 : t < DODGE[a.k].free && !(p.counter > 0 && t > 0.12)) return; }
-        if (a.k === 'hit' && a.t < a.end * (move ? 0.5 : 0.8)) return;
+      if (a.k === 'special' || a.k === 'gasp' || a.gasp) return;
+      if (a.k === 'punch') {
+        const swap = c.swap && !a.done && a.side === c.side && a.type === 'straight';
+        // A straight just begun becomes the punch that the thumb was drawing; a punch not yet sent gives way to a dodge.
+        if (!a.done && (swap ? a.t < 0.13 : move && !a.aim)) { p.st = Math.min(p.stCap, p.st + a.st * (swap ? 1 : 0.5)); p.stat.thrown--; if (swap) this.ai.forget(); } else if (swap) { this.queue.shift(); return; } else if (!(a.done && a.t > a.hit + (a.end - a.hit) * (move ? 0.2 : c.side && c.side !== a.side ? 0.34 : 0.72))) return;
       }
+      if (isDodge(a) && a.t * a.quick < DODGE[a.k][move ? 'again' : 'free']) return;
+      if (a.k === 'hit' && a.t < a.end * (move ? 0.5 : 0.8)) return;
     }
-    this.queue = [];
-    if (c.long && a && a.k === 'weave' && a.dir === c.dir) return; // the same gesture going on, and going under is already the big one
-    if (c.k === 'punch') this.throwPunch(p, c.type, c.side);
-    if (move) {
-      // Moves of the head chain: the same side again makes it a step to the side, the other side goes under the punches.
-      const ago = 0.95 - p.dodgeT, on = isDodge(a), k = c.k !== 'slip' ? c.k : c.long ? 'side' : p.low > 0.5 || (on && a.k === 'duck') || (ago < 0.5 && p.lastDir === -c.dir) ? 'weave' : on && a.dir === c.dir ? 'side' : 'slip';
-      if (on && a.t < 0.2 && (c.both || (k === 'side' && a.k === 'slip'))) { p.st = Math.min(p.stCap, p.st + DODGE[a.k].cost); p.dodges = Math.max(0, p.dodges - 1); p.stat.moves[a.k]--; } // the same gesture goes on: one move, not two
-      p.lastDir = k === 'duck' ? 0 : c.dir;
-      this.dodge(p, k, c.dir);
-    }
+    this.queue.shift();
+    if (c.k === 'punch') { if (isDodge(a)) glide(p); this.throwPunch(p, c.type, c.side); }
+    if (move) this.dodge(p, c.k === 'side' && p.go.f > 0.55 && this.gap < 1.8 ? 'pivot' : c.k, c.dir);
     if (c.k === 'special') {
       p.grit = 0;
       p.act = { k: 'special', type: 'upper', side: other(p.lead), rear: true, t: 0, hit: 1.05, sweet: 0.80, end: 1.6, done: false, dmg: 0, opt: {}, dx: 0, dz: 0 };

@@ -2,7 +2,7 @@
 import './three.mjs';
 const { Rig } = await import('../web/src/rig.js');
 const { Animator } = await import('../web/src/anim.js');
-const { newPair, watch } = await import('../web/src/pair.js');
+const { hasteOf, newPair, watch } = await import('../web/src/pair.js');
 const { ahead } = await import('../web/src/feet.js');
 const { boxerGeometry } = await import('../web/src/mesh.js');
 const { Match, DT, playerSpec } = await import('../web/src/sim.js');
@@ -27,7 +27,7 @@ export function shadow({ foe = 'metronomo', id = 'p_nino', seconds = 10, fps = 6
       if (e.ev === 'hit') { T.react(e); W.recoil(e); } else if (e.ev === 'block') { T.react({ ...e, power: Math.min(1, e.power / 12) }); W.recoil({ ...e, power: 0.5 }); } else if (e.ev === 'parry') W.react(e); else if (e.ev === 'guardbreak') T.react(e); else if (e.ev === 'shove') b.thrust = 1;
     }
     if (m.phase !== 'fight') break;
-    both(acc); watch(c, a.base, b.base, dt);
+    both(acc); watch(c, a.base, b.base, dt, hasteOf(m.p, m.clock));
     a.update(dt, m.p, b, { rem: acc }); b.update(dt, m.f, a, F.beat ? { rem: acc, beat: m.ai.beatT / F.beat } : { rem: acc });
     each(i, a, b, m, c);
   }

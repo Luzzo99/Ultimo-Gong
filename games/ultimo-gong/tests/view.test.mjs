@@ -12,8 +12,8 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 class Lens {
   constructor(aspect, view, south) { Object.assign(this, { aspect, view, sd: hand(0, south), D: new Follow(), t: 0, p: null, v: null }); }
   step(dt, a, m, c, b) {
-    this.t += dt; const act = m.p.act, sc = (a.rig.scale + b.rig.scale) / 2, A = a.rig.anchor, o = m.lean(m.p), slip = clamp(o[0] / 0.26, -1, 1), dip = clamp(-o[1] / 0.38);
-    this.D.step(this.p ? dt : 0, { aspect: this.aspect, view: this.view, hand: this.sd, gap: c.gap, scale: sc, c, foe: b.rig.anchor.head, gloves: ['L', 'R'].filter((k) => !(act && !isDodge(act) && act.side === k)).map((k) => A['fist' + k]), near: m.f.stun > 0 ? 0.11 : clamp((m.p.streak - 1) / 5) * 0.07, slip, dip, live: 1, time: this.t });
+    this.t += dt; const act = m.p.act, sc = (a.rig.scale + b.rig.scale) / 2, A = a.rig.anchor, o = m.lean(m.p), slip = clamp(o[0] / 0.26, -1, 1);
+    this.D.step(this.p ? dt : 0, { aspect: this.aspect, view: this.view, hand: this.sd, gap: c.gap, scale: sc, c, foe: b.rig.anchor.head, gloves: ['L', 'R'].filter((k) => !(act && !isDodge(act) && act.side === k)).map((k) => A['fist' + k]), near: m.f.stun > 0 ? 0.11 : clamp((m.p.streak - 1) / 5) * 0.07, slip, live: 1, time: this.t });
     const T = this.D.p; if (!this.p) this.p = { ...T }; const w = 1 - Math.exp(-6.5 * dt); for (const i of 'xyz') this.p[i] += (T[i] - this.p[i]) * w;
     return this.p;
   }
@@ -44,7 +44,7 @@ for (const south of [false, true]) test(`the opponent’s face stays in sight wh
 test('the picture is steady: no jumps, no trembling, whatever happens in the ring', () => {
   for (const foe of ['tamburo', 'fulmine', 'gru']) for (const [aspect, view] of [[393 / 852, 0], [852 / 393, 0]]) {
     const cam = new Lens(aspect, view, false); let was = null, v = null, top = 0, turns = 0, n = 0, aim = null, spin = 0, l = null, ref = null;
-    shadow({ foe, seconds: 12, play: (m, t, i) => { if (i % 45 === 0) m.punch(['straight', 'hook', 'body'][(i / 45) % 3], i % 2 ? 'L' : 'R'); if (i % 170 === 0) m.slip(i % 340 ? 1 : -1); if (i % 200 === 100) m.pivot(i % 400 === 100 ? 1 : -1); }, each: (i, a, b, m, c) => {
+    shadow({ foe, seconds: 12, play: (m, t, i) => { if (i % 45 === 0) m.punch(['straight', 'hook', 'body'][(i / 45) % 3], i % 2 ? 'L' : 'R'); if (i % 170 === 0) m.evade(i % 340 ? 1 : -1); if (i % 200 === 130) m.pivot(i % 400 === 130 ? 1 : -1); }, each: (i, a, b, m, c) => {
       const e = cam.step(1 / 60, a, m, c, b), s = Math.sin(c.yaw), k = Math.cos(c.yaw), R = [c.x + s * 2.65 - k * 1.05, c.z + k * 2.65 + s * 1.05], w0 = 1 - Math.exp(-6.5 / 60);
       // Against a camera that only goes round with the pair: circling does not count.
       ref = ref ? ref.map((x, j) => x + (R[j] - x) * w0) : R; const X = e.x - ref[0], Z = e.z - ref[1], q = [X * k - Z * s, e.y, X * s + Z * k];

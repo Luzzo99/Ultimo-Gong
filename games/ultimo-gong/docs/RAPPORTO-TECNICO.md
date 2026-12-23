@@ -93,7 +93,7 @@ Che cosa si vede nelle immagini:
 Una fase alla volta: analisi, progetto, sviluppo, prove, correzioni, documentazione, rapporto.
 
 1. Grafica e telecamera: **fatta**, [rapporto](FASE-1.md)
-2. Combattimento e schivate: **fatta**, [rapporto](FASE-2.md)
+2. Combattimento e schivate: **fatta**, [rapporto](FASE-2.md); comandi rifatti dopo la consegna, [rapporto](COMANDI.md)
 3. Minigiochi di allenamento
 4. Mappa mondiale
 5. Pugili

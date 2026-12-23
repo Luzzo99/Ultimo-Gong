@@ -28,28 +28,36 @@ test('a clean punch hurts and is reported once', () => {
   assert.ok(m.f.hp < hp);
 });
 
-test('slipping works both ways on straights, one way on hooks, never on body shots', () => {
-  for (const [type, side, dir, ok] of [['straight', 'L', 1, true], ['straight', 'L', -1, true], ['upper', 'R', 1, true], ['hook', 'L', -1, true], ['hook', 'L', 1, false], ['hook', 'R', 1, true], ['hook', 'R', -1, false], ['body', 'L', -1, false]]) {
+test('the side dodge works both ways on straights and body blows, one way on hooks', () => {
+  for (const [type, side, dir, ok] of [['straight', 'L', 1, true], ['straight', 'L', -1, true], ['upper', 'R', 1, true], ['hook', 'L', -1, true], ['hook', 'L', 1, false], ['hook', 'R', 1, true], ['hook', 'R', -1, false], ['body', 'L', -1, true]]) {
     const m = ring();
     attack(m, type, side);
-    const ev = run(m, 0.36);
-    m.slip(dir);
+    const ev = run(m, 0.33);
+    m.evade(dir);
     ev.push(...run(m, 0.4));
     assert.equal(!!find(ev, 'slip', 'p'), ok, `${type} ${side} dir ${dir}`);
     assert.equal(!!find(ev, 'hit', 'p'), !ok, `${type} ${side} dir ${dir}`);
   }
 });
 
-test('a late slip is perfect and opens a stronger, unblockable counter', () => {
+test('a late dodge is perfect and opens a stronger, unblockable counter', () => {
   const m = ring({ guard: { hi: 1 } });
   attack(m, 'straight', 'R');
   run(m, 0.38);
-  m.slip(1);
+  m.evade(1);
   assert.equal(find(run(m, 0.25), 'slip', 'p').perfect, true);
   assert.ok(m.p.counter > 0);
   m.f.guardOn = true;
   m.punch('hook', 'L');
   assert.equal(find(run(m, 0.6), 'hit', 'f').tag, 'counter');
+});
+
+test('the answer comes from inside the dodge, and neither touch cancels the other', () => {
+  for (const dir of [1, -1]) for (const wait of [0, 0.05, 0.14, 0.2]) {
+    const m = ring(), side = dir > 0 ? 'R' : 'L'; m.throwPunch(m.f, 'straight', side, { tell: 0.5 }); while (m.f.act.hit - m.f.act.t > 0.2) m.step(); m.drain();
+    const t = m.clock; m.evade(dir); const ev = run(m, wait); m.punch('straight', side); let at = null; for (let i = 0; i < 60; i++) { m.step(); for (const e of m.drain()) { ev.push(e); if (e.ev === 'punch' && e.who === 'p') at = m.clock - t; } }
+    assert.ok(ev.some((e) => e.ev === 'slip' && e.who === 'p' && e.perfect), `${dir} ${wait}: the blow is dodged`); assert.ok(at !== null && at < Math.max(wait, 0.14) + 0.03, `${dir} ${wait}: the answer leaves after ${at}`); assert.ok(ev.some((e) => e.ev === 'hit' && e.who === 'f' && e.tag === 'counter'), `${dir} ${wait}: and lands as a counter`);
+  }
 });
 
 test('the guard absorbs, a last-moment guard parries, a piercing blow breaks it', () => {

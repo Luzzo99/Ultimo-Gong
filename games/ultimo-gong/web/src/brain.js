@@ -9,13 +9,13 @@ const other = (s) => (s === 'L' ? 'R' : 'L');
 /** Legs and habits of somebody without any of his own. range: the distance he likes, from feet to feet; press: how much he walks
  *  you down; circ: how much he goes round; out: how often he leaves after an attack; moves: which dodges he knows, and how much he likes them. */
 const PLAIN = { range: 1.58, press: 0.4, circ: 0.4, out: 0.15, moves: { slip: 1 } };
-const WORKS = { straight: { slip: 1, duck: 0.7, sway: 0.8 }, hook: { duck: 1, weave: 1.2, slip: 0.6, sway: 0.5 }, upper: { slip: 1, sway: 1 } }; // what is any good against each punch
+const WORKS = { straight: { slip: 1, side: 0.8, sway: 0.8 }, hook: { side: 1, slip: 0.8, sway: 0.5 }, upper: { slip: 1, side: 0.8, sway: 1 } }; // what is any good against each punch
 const edge = (b) => Math.max(Math.abs(b.x), Math.abs(b.z));
 
 export class Brain {
   constructor(m) {
     this.m = m; this.F = { ...PLAIN, ...(m.spec.feet || {}) };
-    this.habit = []; this.dips = 0; this.sigs = 0; this.beatT = 0; this.last = ''; this.hits = 0; this.tookT = -9; this.shaken = 0;
+    this.habit = []; this.sigs = 0; this.beatT = 0; this.last = ''; this.hits = 0; this.tookT = -9; this.shaken = 0;
     this.side = 1; this.reset(1.2);
   }
   /** A new round, or a new start after a count. */
@@ -30,8 +30,8 @@ export class Brain {
     if (f.stun > 0 || f.open > 0 || f.act) return false;
     return f.guardOn && (a.type === 'body') === f.guardLow;
   }
-  /** The player dodges: whoever always goes down will find uppercuts waiting for him. dips: from 0 to 1. */
-  saw(k) { this.dips += ((k === 'duck' || k === 'weave' ? 1 : 0) - this.dips) * 0.28; }
+  /** The punch he had just seen begin was the start of another one. */
+  forget() { this.habit.pop(); this.reply = null; }
   /** The player throws: he reads habits, repeated punches are answered more and more. */
   reacts(a) {
     const { m } = this, { p, f } = m, g = m.spec.guard, key = a.type + a.side;
@@ -44,7 +44,7 @@ export class Brain {
     if (f.act) f.act = null;
     const k = m.rnd() < g.slip / (g.slip + 0.35) ? this.choose(a) : null;
     // A dodge begins when the punch cannot change direction any more; now and then a moment late.
-    if (k) { f.guardOn = false; const from = a.side === 'L' ? 1 : -1; this.reply = { a, k, dir: k === 'weave' ? from : k === 'slip' && a.type === 'hook' ? -from : m.rnd() < 0.5 ? 1 : -1, at: m.clock + Math.max(0.03, a.hit - a.commit) + 0.034 * m.rnd() ** 2 }; return; }
+    if (k) { f.guardOn = false; const from = a.side === 'L' ? 1 : -1; this.reply = { a, k, dir: (k === 'slip' || k === 'side') && a.type === 'hook' ? -from : m.rnd() < 0.5 ? 1 : -1, at: m.clock + Math.max(0.03, a.hit - a.commit) + 0.034 * m.rnd() ** 2 }; return; }
     f.guardOn = true; f.guardLow = a.type === 'body'; f.guardT = 0; this.cover = m.clock + a.hit + 0.35;
   }
   /** Which of the dodges he knows suits this punch. */
@@ -56,7 +56,7 @@ export class Brain {
   /** The gloves stopped it: he may answer from behind them. */
   blocked(a) { const { m } = this, g = m.spec.guard; if (m.rnd() < g.counter * 1.3 && !this.plan.length && m.f.st > 25) { this.plan = this.parse(m.rnd() < 0.5 ? other(a.side) : 'HL', 0.86); this.wait = 0.05; } }
   /** The punch went by: he may answer from the side he went to. */
-  dodged(a, by) { const { m } = this, g = m.spec.guard, s = by.dir > 0 ? 'R' : 'L'; if (m.rnd() < g.counter && !this.plan.length && m.f.st > 25) { this.plan = this.parse(by.k === 'duck' ? 'B' + s : by.k === 'weave' ? 'H' + s : s, 0.86); this.wait = 0.03; } }
+  dodged(a, by) { const { m } = this, g = m.spec.guard, s = by.dir > 0 ? 'R' : 'L'; if (m.rnd() < g.counter && !this.plan.length && m.f.st > 25) { this.plan = this.parse(s, 0.86); this.wait = 0.03; } }
   /** A blow landed. Returns true if he goes on with what he was doing. */
   took(b, a, { dmg, tag, winding, special, tough }) {
     const { m } = this, f = m.f, S = m.spec;
@@ -149,7 +149,7 @@ export class Brain {
   }
   /** One of his attacks. He looks at where your gloves are, and goes for the other place. */
   pick() {
-    const { m } = this, p = m.p, S = m.spec, held = p.guardOn && p.guardT > 0.5, w = ([w, s]) => w * (s === this.last ? 0.4 : 1) * (!held ? 1 : /B/.test(s) === !p.guardLow ? 1.5 : 0.8) * (/U/.test(s) ? 1 + 2.4 * smooth((this.dips - 0.45) / 0.4) : 1);
+    const { m } = this, p = m.p, S = m.spec, held = p.guardOn && p.guardT > 0.5, w = ([w, s]) => w * (s === this.last ? 0.4 : 1) * (!held ? 1 : /B/.test(s) === !p.guardLow ? 1.5 : 0.8);
     let r = m.rnd() * S.seqs.reduce((t, q) => t + w(q), 0), out = S.seqs[0][1];
     for (const q of S.seqs) { r -= w(q); if (r <= 0) { out = q[1]; break; } }
     return (this.last = out);

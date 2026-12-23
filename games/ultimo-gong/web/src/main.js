@@ -12,10 +12,10 @@ import { openCloud } from './cloud.js';
 import { Home } from './home.js';
 import { loadMasks } from './skin.js';
 import { CIRCUITS, foe as foeById } from './roster.js';
-import { GESTURE } from './icons.js';
-import { obey } from './spar.js';
+import { obey, STEPS } from './spar.js';
 import { T } from './text.js';
 import { adjust, hand } from './camera.js';
+import { pad } from './thumbs.js';
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -32,9 +32,8 @@ export class App {
   /** Settings in the form the fight wants them. */
   get set() { const o = this.opt; return { blood: o.blood, shake: [0, 0.5, 1][Math.round(o.shake)], aid: Math.round(o.aid), flash: o.flash, calm: o.calm, cam: Math.round(o.cam), camTurn: o.camTurn, camZoom: o.camZoom, camRise: o.camRise, camSide: Math.round(o.camSide), camLive: o.camLive }; }
 
-  get grip() { return ['gloves', 'legs'][Math.round(this.opt.grip)]; }
   /** Keys and mouse rather than thumbs: instructions name the keys. */
-  get desk() { return this.input.typed || matchMedia('(hover: hover) and (pointer: fine)').matches; }
+  get desk() { return !this.input.glass; }
 
   async boot() {
     const bar = (k, i) => { $('bootbar').style.transform = `scaleX(${k})`; if (i !== undefined) $('bootline').textContent = T.loading[i]; };
@@ -47,9 +46,9 @@ export class App {
     try { this.stage = new Stage($('stage'), { tier: [2, 0, 3][q], auto: q === 0 }); } catch (e) { console.error(e); return this.dead(T.noGl); }
     this.stage.canvas.addEventListener('webglcontextrestored', () => location.reload());
     addEventListener('resize', () => this.resize()); if (window.visualViewport) visualViewport.addEventListener('resize', () => this.resize());
-    this.input = new Input($('play'), (c) => this.command(c)); this.input.grip = this.grip;
+    this.input = new Input($('play'), (c) => this.command(c));
     this.ui = new Ui($('ui'), this);
-    this.hud = new Hud($('hud'), $('top'), { pause: () => this.pause(), medal: () => this.command({ k: 'special' }), cam: (c) => this.command({ k: 'cam', ...c }) });
+    this.hud = new Hud($('hud'), $('top'), { pause: () => this.pause(), medal: () => this.command({ k: 'special' }), cam: (c) => this.command({ k: 'cam', ...c }) }); this.layout();
     bar(0.45, 2); await painted();
     this.gym = new Gym(this.stage, { sound: this.sound, set: this.set, on: (e) => this.gymEvent(e) });
     bar(0.75, 3); await painted();
@@ -116,7 +115,7 @@ export class App {
     if (this.veiled && (this.odd = !this.odd)) return; // menus over a dark sheet: half the frames are enough
     const dt = Math.min(0.1, (ms * (this.veiled ? 2 : 1)) / 1000);
     try {
-      if (this.bout) this.fightFrame(dt); else { this.gym.update(dt); if (this.gym.drill) this.hud.drillFrame(this.gym.drill, this.gym.cue); if (this.mode === 'lesson') this.hud.stick(this.gym.spar ? this.input.thumbs.stick : null); }
+      if (this.bout) this.fightFrame(dt); else { this.gym.update(dt); if (this.gym.drill) this.hud.drillFrame(this.gym.drill, this.gym.cue); this.hud.press(this.input, this.gym.spar && this.gym.spar.m); }
       this.sound.update(dt, this.bout && this.bout.arena.crowd ? this.bout.arena.crowd.hype || 0 : 0);
       w.render();
       if (this.bout && this.mode === 'fight') this.stage.note(ms);
@@ -125,7 +124,12 @@ export class App {
       this.bad = 0;
     } catch (e) { console.error(e); if (++this.bad > 4) this.dead(T.crash); }
   }
-  resize() { this.stage.resize(); this.dirty = true; if (this.gym && this.world === this.gym && this.gym.name === 'hub') this.gym.pose(); }
+  /** The buttons go where the thumbs are, whichever way the screen is held. */
+  layout() {
+    const el = $('play'), w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight, p = document.createElement('i'); p.style.cssText = 'position:fixed;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(p);
+    const s = getComputedStyle(p), px = (k) => parseFloat(s[k]) || 0, at = pad(w, h, { right: px('paddingRight'), bottom: px('paddingBottom'), left: px('paddingLeft') }); p.remove(); this.input.thumbs.lay(at, w, h); this.hud.lay(at);
+  }
+  resize() { this.stage.resize(); this.layout(); this.dirty = true; if (this.gym && this.world === this.gym && this.gym.name === 'hub') this.gym.pose(); }
   away() { if (['fight', 'intro', 'drill', 'lesson'].includes(this.mode) && !this.paused) this.pause(); this.keep(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
   back() { this.last = performance.now(); if (!this.paused) this.sound.unlock(); }
 
@@ -139,7 +143,7 @@ export class App {
   do(a, v, el) {
     const s = this.career.s, g = this.gym;
     if (a !== 'gong') this.sound.play('press', { v: 0.45 });
-    if (a.startsWith('set:')) { const k = a.slice(4), was = s.set[k]; s.set[k] = typeof was === 'boolean' ? v === '1' : +v; this.career.save(); g.set = this.set; if (this.bout) Object.assign(this.bout.set, this.set); if (k.startsWith('cam')) { this.camera({ page: true }); this.ui.cameraDraw(); } if (k === 'quality') this.quality(); if (k === 'grip') { this.input.release(); this.input.grip = this.grip; } if (k === 'haptics' && s.set.haptics) this.buzz('medium'); for (const b of el.parentNode.children) { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } return; }
+    if (a.startsWith('set:')) { const k = a.slice(4), was = s.set[k]; s.set[k] = typeof was === 'boolean' ? v === '1' : +v; this.career.save(); g.set = this.set; if (this.bout) Object.assign(this.bout.set, this.set); if (k.startsWith('cam')) { this.camera({ page: true }); this.ui.cameraDraw(); } if (k === 'quality') this.quality(); if (k === 'haptics' && s.set.haptics) this.buzz('medium'); for (const b of el.parentNode.children) { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } return; }
     const go = {
       gong: () => { this.sound.unlock(); if (g.ringing) return; el.classList.add('go'); g.ring(() => this.enter()); },
       look: () => { this.keepName(); const d = this.draft, plain = !d.name || Object.values(T.names).includes(d.name); d.id = v; if (plain) d.name = T.names[v]; this.showDraft(); },
@@ -156,7 +160,7 @@ export class App {
       guard2: () => { s.south = v === '1'; this.career.save(); this.locker(this.lock.slot, this.lock.sel); },
       combos: () => { this.veil(true); this.ui.combos(); }, options: () => { if (g.name === 'camera') g.view('hub', { cut: true }); this.veil(true); this.ui.options(); }, camPage: () => { if (v !== 'pause') { this.veil(false); g.view('camera', { cut: true }); } this.ui.camera(v); }, camView: () => { this.camera({ page: true, view: +v }); this.ui.camera(this.ui.camFrom); }, camReset: () => { this.camera({ page: true, reset: true }); this.ui.camera(this.ui.camFrom); }, optionsPause: () => this.ui.options('pause'), pauseBack: () => this.ui.pause(this.bout ? 'fight' : 'drill'),
       home: () => { const h = this.home; if (h.news) h.renew(); else if (h.way === 'ask') h.ask(); else this.ui.homeSteps(); }, homeShut: () => el.closest('.modal').remove(),
-      how: () => this.ui.how(v), credits: () => this.ui.credits(), lesson: () => this.lesson(), legs: () => this.lesson('legs'), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(),
+      how: () => this.ui.how(v), credits: () => this.ui.credits(), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(),
       resetAsk: () => this.ui.confirm(T.options.resetAsk, T.options.resetYes, 'resetYes', T.options.resetNo, 'options'), resetYes: () => { this.career.reset(); this.create(); },
       resume: () => this.resume(), quit: () => this.quit(),
     }[a];
@@ -190,34 +194,33 @@ export class App {
   }
 
   // ---- lesson and exercises -------------------------------------------------------------------------
-  /** kind: hands, the first one, or legs. */
-  lesson(kind = 'hands') {
-    this.mode = 'lesson'; this.lesson_ = kind; this.veil(false); this.hud.drill(T.lesson.title); this.hud.root.querySelector('.drillbar').hidden = true; this.hud.pauseB.hidden = true;
-    const me = this.career.player(); this.gym.player(me); if (kind === 'legs') this.gym.startLegs(me); else this.gym.startLesson(); this.input.enable(true); this.sound.music('palestra', 0.45);
+  lesson() {
+    this.mode = 'lesson'; this.veil(false); this.hud.drill(T.lesson.title); this.hud.root.querySelector('.drillbar').hidden = true; this.hud.pauseB.hidden = true;
+    const me = this.career.player(); this.gym.player(me); this.input.thumbs.quick = true; this.gym.startLesson(me); this.input.enable(true); this.sound.music('palestra', 0.45);
   }
   /** all: she got to the end of it. Whoever leaves before keeps getting advice in the ring. */
-  lessonDone(all) { const s = this.career.s; this.gym.stop(); if (this.lesson_ === 'legs') { s.legs = true; if (all) s.advice = Math.min(s.advice, s.fights + 1); } else s.lesson = true; this.career.save(); this.hub(); }
-  /** What the lesson is asking for, in words and gestures. half: its second part. */
+  lessonDone(all) { const s = this.career.s; this.gym.stop(); s.lesson = s.pad = true; if (all) s.advice = Math.min(s.advice, s.fights + 1); this.career.save(); this.hub(); }
+  /** What the lesson is asking for: words, and the button that does it. half: its second part. The buttons come one by one, as they are needed. */
   lessonShow(w, half) {
-    const legs = this.lesson_ === 'legs', L = legs ? T.legs : T.lesson, words = (half && L.then[w.id]) || L.steps[w.id], keys = this.desk ? L.keys[this.input.grip] : null, key = keys ? (half && keys[w.id + '2']) || keys[w.id] || '' : '', how = !keys && legs ? L.how[half ? w.id + '2' : w.id] || '' : '';
-    const k = w.want ? [GESTURE[w.want[0]], w.want[1]] : w.dir ? ['out', w.dir < 0 ? 'L' : 'R'] : null, show = w.show ? (half && w.after) || w.show : w.guard ? { L: ['hold', 'L'], R: ['hold', 'R'] } : k ? { [k[1]]: k } : null;
-    if (!half || L.then[w.id]) this.ui.lesson(words, !!w.tap); this.hud.zones(show, key, how);
+    const L = T.lesson, desk = this.desk, h = this.hud, words = (half && L.then[w.id]) || (desk && L.desk[w.id]) || L.steps[w.id], show = (half && w.after) || w.show, i = STEPS.indexOf(w), from = (id) => i >= STEPS.findIndex((x) => x.id === id);
+    if (h.padEl) h.padEl.remove(); h.padEl = null; if (!w.tap) h.buttons([...(from('jab') ? ['L', 'R'] : []), ...(from('right') ? ['left', 'right'] : []), ...(from('guard') ? ['guard'] : [])]);
+    this.ui.lesson(words, !!w.tap); h.ask(show, desk ? (half && L.keys[w.id + '2']) || L.keys[w.id] : '');
   }
   startDrill(kind) {
     if (!DRILLS.includes(kind)) return;
-    this.mode = 'drill'; this.veil(false); this.ui.clear(); this.hud.drill(T.drills[kind].name); this.gym.start(kind, (Math.random() * 1e6) | 0); this.input.enable(true); this.kind = kind; this.sound.music('palestra', 0.6);
+    this.mode = 'drill'; this.veil(false); this.ui.clear(); this.hud.drill(T.drills[kind].name); this.gym.start(kind, (Math.random() * 1e6) | 0); this.hud.buttons({ bag: ['L', 'R'], mitts: ['L', 'R'], dodge: ['left', 'right', 'guard'] }[kind] || [], false); this.input.thumbs.quick = false; this.input.enable(true); this.kind = kind; this.sound.music('palestra', 0.6);
     this.hud.big(T.drills[kind].name, '', 1300); this.sound.play('bell', { at: 1.45, v: 0.5, room: 0.3 });
   }
-  endDrill() { if (this.gym.drill || this.gym.lesson) this.gym.stop(); if (this.mode === 'drill') { this.mode = 'menu'; this.input.enable(false); this.hud.clear(); } }
+  endDrill() { if (this.gym.drill || this.gym.spar) this.gym.stop(); if (this.mode === 'drill') { this.mode = 'menu'; this.input.enable(false); this.hud.clear(); } }
   gymEvent(e) {
     const h = this.hud, S = this.sound;
     if (e.ev === 'gong') { S.play('gong', { v: 1, exact: true, room: 0.35 }); this.buzz('heavy'); }
     if (e.ev === 'contact') this.buzz(e.strong ? 'medium' : 'light');
     if (e.ev === 'lesson') this.lessonShow(e.step);
     if (e.ev === 'lessonHalf') this.lessonShow(e.step, true);
-    if (e.ev === 'lessonOk') { h.pop(T.good, 'cool sm'); h.zones(null); S.play('ready', { v: 0.4 }); this.buzz('success'); }
-    if (e.ev === 'lessonWrong') h.pop(T.wrong, 'bad sm');
-    if (e.ev === 'lessonAgain') { h.pop(T.legs.why[e.why] || (e.early ? T.early : T.late), 'bad sm'); if (e.why) this.lessonShow(e.step); this.buzz('medium'); }
+    if (e.ev === 'lessonOk') { h.pop(T.good, 'cool sm low'); h.ask(null); S.play('ready', { v: 0.4 }); this.buzz('success'); }
+    if (e.ev === 'lessonWrong') h.pop(T.lesson.why[e.why] || T.wrong, 'bad sm low');
+    if (e.ev === 'lessonAgain') { h.pop(T.lesson.why[e.why] || T.late, 'bad sm low'); this.lessonShow(e.step); this.buzz('medium'); }
     if (e.ev === 'lessonEnd') this.lessonDone(true);
     if (e.ev === 'slip' && e.who === 'p') this.buzz('success');
     if (e.ev === 'call' && e.name) h.pop(e.name, 'sm');
@@ -246,7 +249,7 @@ export class App {
     this.foe = f; this.me = me; this.bout.match.name = me.name; this.world = this.bout; this.over = false;
     await wait(Math.max(0, 2500 - (performance.now() - t0)));
     this.ui.clear(); this.mode = 'intro'; this.last = performance.now(); S.audience(1); S.target = 0.4; S.cheer(1);
-    this.hud.fight(me.name.split(' ')[0], f.nick, this.bout.match.rounds, me.south); this.hud.root.hidden = true; $('top').hidden = true;
+    this.input.thumbs.quick = true; this.hud.fight(me.name.split(' ')[0], f.nick, this.bout.match.rounds, me.south); this.hud.root.hidden = true; $('top').hidden = true;
     this.bout.intro(() => { this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); });
     this.input.enable(true);
   }
@@ -280,18 +283,20 @@ export class App {
     b.update(dt);
     if (this.bout !== b) return;
     const a = m.p.act, down = m.phase === 'count' && m.count && m.count.who === 'p' && !m.count.up, timing = a && a.k === 'special' && !a.tapped;
-    this.input.raw = this.mode === 'fight' && (down || timing) ? (side) => { if (this.paused) return; m.tap(side); if (down) { S.play('tick', { v: 0.5 }); this.buzz('light'); } } : null;
-    if (this.mode === 'fight') { this.hud.frame(m, dt); this.hud.stick(m.phase === 'fight' ? this.input.thumbs.stick : null); if (down) this.hud.riseStep(m.count); this.coach(m, dt); }
+    this.input.raw = this.mode === 'intro' ? () => b.skip() : this.mode === 'fight' && (down || timing) ? (side) => { if (this.paused) return; m.tap(side); if (down) { S.play('tick', { v: 0.5 }); this.buzz('light'); } } : null;
+    if (this.mode === 'fight') { this.hud.frame(m, dt); this.hud.press(this.input, m, this.novice && this.set.aid ? this.advise(m.f.act) : ''); if (down) this.hud.riseStep(m.count); this.coach(m, dt); }
     // The heart is heard when little health is left.
     const low = this.mode === 'fight' && (m.phase === 'fight' ? m.p.hp < m.p.max * 0.25 : down);
     this.beat -= dt; if (low && this.beat < 0) { this.beat = 0.62 + (m.p.hp / m.p.max) * 1.4; S.play('heart', { v: 0.8 }); }
     if (m.phase === 'fight') S.target = Math.min(1, 0.50 + (m.round === m.rounds ? 0.12 : 0) + (m.p.streak > 2 ? 0.12 : 0) + (m.f.hp < m.f.max * 0.3 || m.p.hp < m.p.max * 0.3 ? 0.20 : 0) + (m.p.grit >= 100 ? 0.08 : 0));
   }
 
-  /** Advice about the legs and the new dodges: in the first fights with them, for whoever has not had the second lesson. */
+  /** In the first fights the right dodge lights up when it is time to go: away from the glove that comes. */
+  advise(a) { const left = a && a.k === 'punch' && !a.feint && !a.done ? a.hit - a.t : 9; return left < 0.46 && left > 0.06 ? (a.side === 'R' ? 'right' : 'left') : ''; }
+  /** Advice about legs and dodges, for whoever is new to these buttons. */
   get novice() { return this.career.s.fights < this.career.s.advice; }
   coach(m, dt) {
-    if (m.phase !== 'fight' || !this.novice || (m.p.act && m.p.act.k === 'special')) return; const h = this.hud, p = m.p; h.keys = this.input.typed ? this.input.grip : '';
+    if (m.phase !== 'fight' || !this.novice || (m.p.act && m.p.act.k === 'special')) return; const h = this.hud, p = m.p; h.keys = this.desk;
     this.cornered = Math.abs(p.x) > 2.25 || Math.abs(p.z) > 2.25 ? (this.cornered || 0) + dt : 0;
     if (this.cornered > 1.6 && h.tip('ropes', 2)) this.cornered = -6;
     if (m.strolls < 0.4 && m.round * 60 - m.time > 22 && (this.career.s.fights > 0 || m.round > 1)) h.tip('walk', 1);
@@ -307,10 +312,10 @@ export class App {
       case 'punch':
         if (!e.feint) S.play('whoosh', { v: me ? 0.24 : 0.30, at: Math.max(0, e.hit - 0.13), pan: e.side === 'L' ? -0.15 : 0.15 });
         if (e.type !== 'straight' && Math.random() < 0.5) S.play('grunt', { v: 0.16, at: Math.max(0, e.hit - 0.08), r: me ? 1.08 : 0.92 });
-        if (!me && novice && e.tell && !e.feint) { if (e.type === 'hook' && !e.pierce && h.tip('duck', 2)) break; if (e.type === 'body' && h.tip('lowguard', 2)) break; if (learn) h.tip(e.pierce ? 'pierce' : e.type === 'body' ? 'guard' : 'slip'); }
+        if (!me && novice && e.tell && !e.feint) { if (e.type === 'hook' && !e.pierce && h.tip('hook', 1)) break; if (e.type === 'body' && h.tip('guard', 2)) break; if (learn) h.tip(e.pierce ? 'pierce' : e.type === 'body' ? 'guard' : 'slip'); }
         break;
       case 'dodge': S.play('swish', { v: me ? 0.30 : 0.18 }); if (e.move === 'pivot' || e.move === 'side') S.play('squeak', { v: 0.10, at: 0.05 }); break;
-      case 'slip': if (me && e.perfect) { S.play('perfect', { v: 0.7 }); h.pop(C.dodged[e.move] || C.perfect, 'cool'); this.buzz('success'); } else if (me) this.buzz('light'); break;
+      case 'slip': if (me && e.perfect) { S.play('perfect', { v: 0.7 }); h.pop(C.dodged[e.move] || C.perfect, 'cool'); this.buzz('success'); } else if (me) this.buzz('light'); if (me && novice) h.tip('counter', 3); break;
       case 'foot': S.play('step', { v: Math.min(0.13, 0.05 + e.v * 0.05) * (me ? 1 : 0.8) }); break;
       case 'ropes': S.play('swish', { v: 0.25 + Math.min(0.3, e.speed * 0.18), r: 0.6 }); S.play('body', { v: 0.12 + Math.min(0.2, e.speed * 0.1), r: 0.7 }); if (me && e.speed > 0.9) this.buzz('light'); break;
       case 'whiff': if (me && novice && e.why === 'short' && (this.shorts = (this.shorts || 0) + 1) > 1 && h.tip('far', 3)) this.shorts = 0; break;
@@ -365,7 +370,7 @@ export class App {
 
   // ---- pause ----------------------------------------------------------------------------------------------
   pause() { if (this.paused || !['fight', 'intro', 'drill', 'lesson'].includes(this.mode) || this.over) return; this.paused = true; this.input.release(); this.hud.hush(); this.ui.pause(this.bout ? 'fight' : 'drill'); if (this.input.typed) this.ui.root.querySelector('button').focus(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
-  resume() { if (!this.paused) return; this.paused = false; this.ui.clear(); this.last = performance.now(); this.sound.unlock(); if (this.mode === 'lesson' && this.gym.lesson) { const L = this.gym.lesson; this.lessonShow(L.s, L.open > 0); } }
+  resume() { if (!this.paused) return; this.paused = false; this.ui.clear(); this.last = performance.now(); this.sound.unlock(); if (this.mode === 'lesson' && this.gym.spar) { const L = this.gym.spar; if (L.s && !L.ok) this.lessonShow(L.s, L.open > 0); } }
   quit() {
     this.paused = false; this.sound.unlock();
     if (!this.bout) { if (this.mode === 'lesson') return this.lessonDone(); this.endDrill(); return this.hub(); }

@@ -2,8 +2,8 @@
 import { Match, playerSpec, rng } from '../web/src/sim.js';
 
 // see = chance to read an attack, lag = reaction time (s), tap = seconds between punches, burst/pause = how people really
-// play: a few punches, then watch. smart = picks the right punch. know = has learnt the moves of the second lesson and uses
-// the one that suits the punch; legs = how much the feet are used.
+// play: a few punches, then watch. smart = picks the right punch. know = has learnt the low guard, the pivot and the counter;
+// legs = how much the stick is used.
 export const SKILL = {
   masher: { see: 0.04, lag: 0.34, vary: 1, tap: 0.24, burst: 99, pause: 0.1, smart: 0, brave: 1, know: 0, legs: 0 },
   novice: { see: 0.48, lag: 0.36, vary: 0.45, tap: 0.38, burst: 2.4, pause: 1.0, smart: 0.25, brave: 0.35, know: 0.2, legs: 0 },
@@ -11,17 +11,15 @@ export const SKILL = {
   expert: { see: 0.93, lag: 0.24, vary: 1, tap: 0.27, burst: 3.4, pause: 0.6, smart: 0.95, brave: 0.05, know: 0.92, legs: 0.8 },
 };
 
-const EARLY = { back: 0.32, side: 0.27 }; // the feet are slower than the head
+const EARLY = { back: 0.32 }; // a step takes longer than a dodge
 /** What a player does about an announced punch: [move, direction]. time: how long before contact he gets to do it; the feet need more of it. */
 function answer(e, S, r, alone, gap, time) {
   const off = e.side === 'L' ? -1 : 1, any = r() < 0.5 ? 1 : -1, knows = r() < S.know; // off: away from the glove that comes
   if (knows && gap > 1.3 && time > 0.26 && r() < S.legs * (e.type === 'straight' ? 0.15 : 0.4)) return ['back']; // short blows die in front of a step back
-  if (e.type === 'body') return !knows && r() < 0.85 ? ['guard'] : e.pierce || (r() < 0.3 && time > 0.26) ? ['side', off] : ['low'];
+  if (e.type === 'body') return !knows && r() < 0.85 ? ['guard'] : e.pierce || (r() < 0.45 && time > 0.16) ? ['side', off] : ['low'];
   if (!e.pierce && !(alone ? r() < 0.45 + S.smart * 0.4 : r() < 0.35 - S.smart * 0.25)) return ['guard'];
-  if (!knows) return ['slip', off];
-  if (e.type === 'hook') return r() < 0.6 ? ['duck'] : ['weave', off];
-  if (e.type === 'upper') return r() < 0.7 || time < 0.2 ? ['slip', off] : ['side', off];
-  const k = r(); return k < 0.55 ? ['slip', any] : k < 0.70 ? ['weave', any] : k < 0.85 || time < 0.2 ? ['duck'] : ['side', any];
+  if (knows && time > 0.2 && r() < S.legs * 0.25) return ['pivot', off];
+  return ['side', !knows || e.type === 'hook' ? off : any];
 }
 
 /** note(answer, punch): told about every decision, for whoever studies them. */
@@ -39,7 +37,7 @@ export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = nul
         if (k === 'guard' || k === 'low') todo.push({ t: act, k: 'guard', low: k === 'low', until: at + 0.12 });
         else todo.push({ t: Math.max(act, at - (EARLY[k] || 0.14) - (1 - S.smart) * r() * 0.16), k, dir, until: at });
       }
-      if (e.ev === 'punch' && e.who === 'f' && e.feint && r() < S.see * 0.35) todo.push({ t: m.clock + S.lag, k: 'slip', dir: 1 });
+      if (e.ev === 'punch' && e.who === 'f' && e.feint && r() < S.see * 0.35) todo.push({ t: m.clock + S.lag, k: 'side', dir: 1 });
       if (e.ev === 'knockdown' && e.who === 'p') { wantTap = m.clock + 1.7; down = 0; }
     }
     if (m.phase === 'count' && m.count.who === 'p' && m.clock > wantTap) { m.tap(down++ % 2 ? 'L' : 'R'); wantTap = m.clock + 0.15 + r() * 0.06; }
@@ -47,9 +45,9 @@ export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = nul
     if (m.phase !== 'fight') { m.guard(false); if (walkT) { walkT = 0; m.move(0, 0); } continue; }
     for (const a of todo) if (!a.done && m.clock >= a.t) {
       a.done = true;
-      if (a.k === 'guard') { if (a.low) m.duck(true); m.guard(true, a.low); guardUntil = a.until; continue; } // low: the two thumbs down, and there they stay
+      if (a.k === 'guard') { m.guard(true, a.low); guardUntil = a.until; continue; }
       m.guard(false); next = Math.max(next, m.clock + 0.16);
-      if (a.k === 'back') walk(0, -1, a.until - m.clock); else if (a.k === 'duck') m.duck(); else if (a.k === 'weave') m.weave(a.dir); else m.slip(a.dir, a.k === 'side');
+      if (a.k === 'back') walk(0, -1, a.until - m.clock); else if (a.k === 'pivot') m.pivot(a.dir); else m.evade(a.dir);
     }
     todo = todo.filter((a) => !a.done);
     if (p.guardOn && m.clock > guardUntil) m.guard(false);

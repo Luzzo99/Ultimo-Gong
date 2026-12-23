@@ -29,24 +29,23 @@ export const TARGET = { head: { up: 1.62, fwd: 0.15 }, body: { up: 1.14, fwd: 0.
 const TOUCH = 0.165; // glove and head: beyond this distance between their centres there is only air
 
 /** The dodges. path: where the head goes, [seconds, lat, up, fwd], lat towards the side of the dodge; it starts wherever
- *  the head is and ends at rest. perfect: begun this short a time before the blow, or less. free: from when another
- *  action may follow. cost: energy. go: the feet move too. */
+ *  the head is and ends at rest. perfect: begun this short a time before the blow, or less. free: from when a punch may
+ *  follow, again: from when another dodge may. cost: energy. go: the feet move too.
+ *  Everybody dodges standing: the player with the quick step to the side and the pivot, the opponents also with the head alone. */
 export const DODGE = {
-  slip: { path: [[0.13, 0.26, -0.12, 0.03], [0.26, 0.26, -0.12, 0.03], [0.46, 0, 0, 0]], perfect: 0.21, free: 0.24, cost: 5 },
-  duck: { path: [[0.14, 0, -0.38, 0.06], [0.30, 0, -0.38, 0.06], [0.50, 0, 0, 0]], perfect: 0.21, free: 0.24, cost: 5 },
-  weave: { path: [[0.16, 0.03, -0.37, 0.06], [0.33, 0.27, -0.17, 0.03], [0.56, 0, 0, 0]], perfect: 0.26, free: 0.30, cost: 6 },
-  side: { path: [[0.15, 0.13, -0.08, 0], [0.30, 0.13, -0.08, 0], [0.48, 0, 0, 0]], perfect: 0.26, free: 0.32, cost: 8, go: { t: 0.34, lat: 0.36 } },
-  sway: { path: [[0.14, 0, -0.05, -0.28], [0.26, 0, -0.05, -0.28], [0.46, 0, 0, 0]], perfect: 0.21, free: 0.26, cost: 4 },
-  pivot: { path: [[0.16, 0.10, -0.12, 0.03], [0.34, 0.06, -0.10, 0.03], [0.52, 0, 0, 0]], perfect: 0.28, free: 0.34, cost: 8, go: { t: 0.42, turn: 0.64 } },
+  side: { path: [[0.12, 0.17, -0.045, 0.01], [0.22, 0.15, -0.045, 0.01], [0.40, 0, 0, 0]], perfect: 0.24, free: 0.14, again: 0.24, cost: 6, go: { t: 0.26, lat: 0.42 } },
+  pivot: { path: [[0.14, 0.13, -0.05, 0.02], [0.30, 0.08, -0.05, 0.02], [0.46, 0, 0, 0]], perfect: 0.27, free: 0.24, again: 0.36, cost: 8, go: { t: 0.38, turn: 0.64 } },
+  slip: { path: [[0.13, 0.26, -0.10, 0.03], [0.26, 0.26, -0.10, 0.03], [0.46, 0, 0, 0]], perfect: 0.21, free: 0.24, again: 0.24, cost: 5 },
+  sway: { path: [[0.14, 0, -0.05, -0.28], [0.26, 0, -0.05, -0.28], [0.46, 0, 0, 0]], perfect: 0.21, free: 0.26, again: 0.26, cost: 4 },
 };
 /** What a dodge prepares. hand: the one with the weight behind it (1 = on the side of the dodge, 0 = both); punch: the ones that come
  *  by themselves from there; pay: what the answer is worth, more after a move that takes more doing (the pivot also finds the open side). */
 export const LOADS = {
-  slip: { hand: 1, punch: ['straight', 'hook'], pay: 1 }, side: { hand: 1, punch: ['straight', 'hook'], pay: 1.12 }, weave: { hand: 1, punch: ['hook', 'body'], pay: 1.25 }, duck: { hand: 0, punch: ['upper', 'body'], pay: 1.1 },
+  side: { hand: 1, punch: ['straight', 'hook'], pay: 1.1 }, slip: { hand: 1, punch: ['straight', 'hook'], pay: 1 },
   pivot: { hand: 0, punch: ['straight', 'hook'], pay: 1.12 }, sway: { hand: 0, punch: ['straight'], pay: 1 }, step: { hand: 0, punch: ['straight', 'body'], pay: 1.08 }, parry: { hand: 1, punch: ['straight', 'hook', 'upper', 'body'], pay: 1 },
 };
-/** Crouched behind the low guard. */
-export const LOW = { lat: 0, up: -0.24, fwd: 0.05 };
+/** Behind the low guard the elbows go down, not the boxer: the head stays up, and in the open. */
+export const LOW = { lat: 0, up: -0.04, fwd: 0.02 };
 export const isDodge = (a) => !!a && DODGE[a.k] !== undefined;
 
 /** Position of the head t seconds into dodge k, from the offset `from`, ending at `rest`: a smooth line through the stations. */

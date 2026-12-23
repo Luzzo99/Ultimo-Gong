@@ -53,48 +53,39 @@ Su `localhost` la copia per giocare senza rete è spenta, così ogni modifica si
 
 ## Comandi
 
-| Gesto (su una metà dello schermo) | Tastiera «Guantoni» | Tastiera «Passi» | Effetto |
+Il pollice sinistro muove il pugile, il destro ha i pulsanti: due guantoni, due frecce per schivare, lo scudo.
+
+| Tocco | Tastiera | Gamepad | Effetto |
 | --- | --- | --- | --- |
-| Tocca | F / J | J / L | Diretto |
-| Scorri in su | W / ↑ | K / I | Montante |
-| Scorri verso il centro | D / ← | U / O | Gancio |
-| Scorri in giù | S / ↓ | M / . | Colpo al corpo |
-| Tieni premuto | Spazio | Spazio | Guardia alta |
-| Scorri verso il bordo | A / → | Q / E | Schivata |
-| Scorri lungo verso il bordo | A / → tenuto | Q / E tenuto | Passo di lato |
-| Schiva da una parte e subito dall'altra | A e subito → | Q e subito E | Sotto i pugni |
-| Due pollici in giù, insieme | X | Maiusc | Abbassata |
-| Due pollici in giù, e restano giù | X tenuto | Maiusc tenuto | Guardia bassa |
-| Due pollici dallo stesso lato, insieme | A + ← / D + → | Z / X | Perno |
-| Tieni premuto, poi trascina piano | Maiusc + WASD | WASD | Passi |
-| Medaglione pieno | Invio | F o Invio | Colpo firma, poi un secondo tocco a tempo |
+| Trascina nella metà sinistra | WASD | Levetta sinistra | Passi in ogni direzione |
+| Freccia ◀ o ▶, oppure lancia la leva di lato | Q / E | Levetta destra di lato | Schivata laterale |
+| Leva in avanti e freccia | Z / X, o W + Q / E | Croce a sinistra o a destra | Perno |
+| Tocca un guantone | J / L | X / Y | Diretto |
+| Scorri di lato dal guantone | U / O | A / B | Gancio |
+| Scorri in su dal guantone | K / I | RB tenuto + un pugno | Montante |
+| Scorri in giù dal guantone | M / . | LB tenuto + un pugno | Colpo al corpo |
+| Tieni lo scudo | Spazio | Grilletto destro | Guardia alta |
+| Tieni lo scudo e scendi | Maiusc | Grilletto sinistro | Guardia bassa |
+| Medaglione pieno | F o Invio | LB e RB insieme | Colpo firma, poi un secondo tocco a tempo |
+| Pausa in alto | Esc o P | Menu | Pausa |
 
-Esc mette in pausa. Lo schema si sceglie in **Opzioni > Tastiera e gamepad**. I menu si usano con il tocco.
-
-| Gamepad | «Guantoni» | «Passi» |
-| --- | --- | --- |
-| Pugni | Levette come i pollici, dorsali per i diretti | X e Y diretti, A e B ganci; LB tenuto: al corpo, RB tenuto: montanti |
-| Schivate | Levette verso l'esterno, tutte e due in giù, tutte e due dallo stesso lato | Levetta destra, croce a destra e a sinistra per il perno |
-| Guardia | Un grilletto alta, tutti e due bassa | Grilletto destro alta, sinistro bassa |
-| Passi | Grilletto sinistro tenuto e levetta sinistra | Levetta sinistra |
-| Colpo firma | A | LB e RB insieme |
-| Pausa | Menu | Menu |
+Dalla freccia puoi scivolare sul guantone senza staccare il dito: schivata e contrattacco in un gesto solo. I menu si usano con il tocco.
 
 **Telecamera**
 
 | Azione | Tocco | Tastiera e mouse | Gamepad |
 | --- | --- | --- | --- |
 | Cambia vista: dietro, spalla, in alto, di lato | Tasto con la cinepresa | C | Levetta destra premuta |
-| Gira attorno ai pugili | Un dito nella parte alta dello schermo | Q ed E, o tasto destro del mouse | Croce a destra e a sinistra |
+| Gira attorno ai pugili | Un dito nella parte alta dello schermo | Frecce, o tasto destro del mouse | |
 | Avvicina e allontana | Due dita | R e V, o rotella | Croce su e giù |
 | Alza e abbassa | **Opzioni > Telecamera** | Pag su, Pag giù | |
 | Rimetti a posto | **Opzioni > Telecamera** | 0 | Levetta sinistra premuta |
 
 In **Opzioni > Telecamera** c'è anche il ring visto dall'alto, su cui trascinarla.
 
-Come leggere l'avversario: guantone arancio, schiva dal lato opposto, abbassati o para; blu, colpo al corpo, guardia bassa o un passo via; rosso, sfonda la guardia, schiva e basta. Quando la luce sbianca il pugno è partito e non ti segue più. I montanti cercano chi si abbassa. Le finte non si accendono.
+Come leggere l'avversario: guantone arancio, schiva dal lato opposto o para; blu, colpo al corpo, guardia bassa o schiva; rosso, sfonda la guardia, schiva e basta. Quando la luce sbianca il pugno è partito e non ti segue più. I ganci prendono chi schiva verso il guantone che arriva. Le finte non si accendono.
 
-Dopo una bella schivata si accende il guantone giusto: quel contrattacco vale di più. Tutte le regole, con i tempi, sono in [docs/FASE-2.md](docs/FASE-2.md).
+Dopo una bella schivata si accende il guantone giusto: quel contrattacco vale di più. Tutti i gesti, con i tempi, sono in [docs/COMANDI.md](docs/COMANDI.md).
 
 ## Cartelle
 
@@ -102,7 +93,7 @@ Dopo una bella schivata si accende il guantone giusto: quel contrattacco vale di
 | --- | --- |
 | `web/` | Il gioco intero. Il combattimento è in `src/sim.js`, `src/moves.js` (portata, tempi e forma di pugni e schivate), `src/feet.js` (passi, corde, corpi) e `src/brain.js` (come pensa un avversario); `src/roster.js` descrive gli avversari, `src/text.js` tutti i testi |
 | `ios/` | L'app Swift: mostra `web/` a schermo intero, salva la carriera, fa vibrare il telefono |
-| `docs/` | Rapporto tecnico e un rapporto per ogni fase del progetto 2.0 |
+| `docs/` | Rapporto tecnico, comandi e un rapporto per ogni fase del progetto 2.0 |
 | `tests/` | Prove automatiche e simulatore per il bilanciamento |
 | `tools/` | Programmi che generano modelli, maschere della pelle, manifesti, icone, elenco dei file per giocare senza rete e progetto Xcode |
 
@@ -136,7 +127,7 @@ I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa, `tools/bui
 
 ## Cosa è stato verificato
 
-Provato in Chromium: la carriera intera, dalla creazione del pugile al titolo, giocata da un bot attraverso l'interfaccia; le due lezioni, ogni mossa in un incontro, esercizi e telecamera con tocchi veri; tastiera, mouse e gamepad; schermi da iPhone SE a iPad, in verticale e in orizzontale.
+Provato in Chromium: la carriera intera, dalla creazione del pugile al titolo, giocata da un bot attraverso l'interfaccia; la lezione, incontri interi, esercizi e telecamera con dita simulate sui pulsanti; tastiera, mouse e gamepad; schermi da iPhone SE a iPad, in verticale e in orizzontale.
 
 Provato anche nel visualizzatore delle pagine di claude.ai, con il suo archivio simulato: a memoria del browser svuotata la carriera torna.
 

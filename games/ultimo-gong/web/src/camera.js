@@ -81,7 +81,7 @@ export class Follow {
    * dt = 0 puts everything at rest (previews, cuts). o: what frame() wants, without near and out, and
    *   c {x, z, yaw} the pair      foe {x, y, z} the opponent's head, or null while he is down
    *   gloves [{x, y, z}] the player's gloves while they are in guard      time  seconds, for the breathing
-   *   near  metres closer for the drama      slip  -1..1 the player leans, dip 0..1 he ducks      live  0 still, 1 alive
+   *   near  metres closer for the drama      slip  -1..1 the player leans to a side     live  0 still, 1 alive
    */
   step(dt, o) {
     const { c } = o, s = Math.sin(c.yaw), k = Math.cos(c.yaw), live = dt ? o.live ?? 1 : 0, hs = o.hand ?? 1, out = (x, z) => Math.max(Math.abs(c.x + s * z + k * x), Math.abs(c.z + k * z - s * x)), F = { ...o, out };
@@ -100,11 +100,11 @@ export class Follow {
     want = clamp(want, 0, ROUND); this.round += dt ? (want - this.round) * (1 - Math.exp(-dt * (want > this.round ? 3.4 : 1.3))) : want - this.round;
     this.near += dt ? ((o.near || 0) - this.near) * (1 - Math.exp(-dt * 3)) : (o.near || 0) - this.near;
     const f = frame({ ...F, turn: (o.turn || 0) - this.round, near: 1 - this.near * live + this.back });
-    // The opponent's head leans, ducks, is thrown aside: the eye follows a little, late.
+    // The opponent's head leans, is thrown aside: the eye follows a little, late.
     const q = 1 - Math.exp(-dt * 3.2), hx = o.foe ? o.foe.x - (c.x - s * o.gap * 0.5) : 0, hz = o.foe ? o.foe.z - (c.z - k * o.gap * 0.5) : 0;
     this.x += ((o.foe ? clamp(hx * k - hz * s, -0.4, 0.4) : 0) - this.x) * q; this.y += ((o.foe ? clamp(o.foe.y - 1.60 * (o.scale ?? 1), -0.35, 0.15) : 0) - this.y) * q;
-    const T = o.time || 0, x = f.x + (o.slip || 0) * 0.13 * live + Math.sin(T * 0.61) * 0.012 * live, lx = f.lx + this.x * 0.30 * live, z = f.z;
-    this.p.x = c.x + s * z + k * x; this.p.y = f.y + (Math.sin(T * 0.83 + 1) * 0.009 - (o.dip || 0) * 0.10) * live; this.p.z = c.z + k * z - s * x;
+    const T = o.time || 0, x = f.x + (o.slip || 0) * 0.22 * live + Math.sin(T * 0.61) * 0.012 * live, lx = f.lx + (this.x * 0.30 + (o.slip || 0) * 0.20) * live, z = f.z;
+    this.p.x = c.x + s * z + k * x; this.p.y = f.y + Math.sin(T * 0.83 + 1) * 0.009 * live; this.p.z = c.z + k * z - s * x;
     this.l.x = c.x + s * f.lz + k * lx; this.l.y = f.ly + this.y * 0.28 * live; this.l.z = c.z + k * f.lz - s * lx;
     this.az = f.az; this.fov = f.fov; this.roll = -(o.slip || 0) * 0.045 * live;
     return this;

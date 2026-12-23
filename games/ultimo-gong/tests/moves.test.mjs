@@ -29,25 +29,51 @@ test('every punch has its distance: it arrives with a step, falls short from too
 });
 
 test('timing: too early he follows you, too late you are hit, at the last moment it is perfect', () => {
-  for (const k of ['slip', 'duck', 'weave', 'side', 'sway']) {
-    const early = meet(does(k), 0.52, 'straight', 'R'), late = meet(does(k), 0.02, 'straight', 'R'), good = meet(does(k), 0.28, 'straight', 'R'), best = meet(does(k), 0.15, 'straight', 'R');
-    assert.ok(early.hit && !early.slip, `${k} half a second before`); assert.ok(late.hit && !late.slip, `${k} two hundredths before`);
-    assert.ok(good.slip && !good.hit, `${k} 0.28 s before`); assert.equal(best.slip?.perfect, true, `${k} 0.15 s before`); assert.ok(best.m.p.counter > good.m.p.counter && best.m.p.counterK > good.m.p.counterK, `${k}: the later, the better the answer`);
+  for (const k of ['side', 'pivot', 'slip', 'sway']) for (const dir of [1, -1]) {
+    const early = meet(does(k, dir), 0.55, 'straight', 'R'), late = meet(does(k, dir), 0.02, 'straight', 'R'), good = meet(does(k, dir), 0.30, 'straight', 'R'), best = meet(does(k, dir), 0.15, 'straight', 'R');
+    if (k !== 'pivot') assert.ok(early.hit && !early.slip, `${k} half a second before`); assert.ok(late.hit && !late.slip, `${k} two hundredths before`);
+    assert.ok(good.slip && !good.hit, `${k} 0.30 s before`); assert.equal(best.slip?.perfect, true, `${k} 0.15 s before`); assert.ok(best.m.p.counter > good.m.p.counter && best.m.p.counterK > good.m.p.counterK, `${k}: the later, the better the answer`);
   }
 });
 
-test('direction: a hook is escaped away from its glove or from below, never into it', () => {
+test('the two sides are the same move: a quick step of 40 cm, standing, out of the way in a tenth of a second', () => {
+  const go = (dir) => { const m = ring(1.4), x = m.p.x, up = []; m.evade(dir); run(m, 0.6, () => up.push(m.p.head[1])); return { feet: (m.p.x - x) * dir, low: Math.min(...up), free: m.p.act === null }; }; // he looks towards -z: his right is +x
+  const r = go(1), l = go(-1); assert.ok(r.feet > 0.36 && r.feet < 0.48, `${r.feet.toFixed(2)} m`); assert.ok(Math.abs(r.feet - l.feet) < 0.01, 'left and right'); assert.ok(r.low > -0.06, `the head goes down only ${(-r.low * 100).toFixed(0)} cm`); assert.ok(r.free);
+  for (const type of ['straight', 'upper']) for (const side of 'LR') for (const dir of [1, -1]) assert.ok(meet((q) => q.evade(dir), 0.11, type, side).slip, `${type} ${side}, begun a tenth of a second before`);
+});
+
+test('direction: a hook is escaped away from its glove, never into it', () => {
   for (const side of 'LR') { // his left glove comes from the player's right
     const from = side === 'L' ? 1 : -1;
     for (const k of ['slip', 'side']) { assert.ok(meet(does(k, -from), 0.2, 'hook', side).slip, `${k} away`); const into = meet(does(k, from), 0.2, 'hook', side); assert.ok(into.hit && into.hit.tag === 'caught', `${k} into it`); }
-    for (const k of ['duck', 'weave']) for (const dir of [1, -1]) assert.ok(meet(does(k, dir), 0.2, 'hook', side).slip, `${k} goes under`);
   }
 });
 
-test('position: what beats a straight may be the worst idea against another punch', () => {
-  for (const k of ['duck', 'weave']) for (const type of ['upper', 'body']) { const r = meet(does(k), 0.17, type, 'R'); assert.ok(r.hit, `${k} against ${type}`); assert.equal(r.hit.tag, 'caught'); }
-  assert.ok(meet(does('slip'), 0.2, 'body', 'L').hit, 'the head moves, the body stays'); assert.ok(meet(does('side'), 0.27, 'body', 'L').slip, 'a step to the side takes the body away too');
+test('body blows: moving the head is not enough, the step to the side takes the body away too', () => {
+  assert.ok(meet(does('slip'), 0.2, 'body', 'L').hit, 'the head moves, the body stays'); for (const side of 'LR') for (const dir of [1, -1]) assert.ok(meet(does('side', dir), 0.18, 'body', side).slip, 'side');
   assert.ok(meet(does('slip'), 0.2, 'upper', 'R').slip);
+});
+
+test('the answer comes at once: a punch asked during the dodge lands within a third of a second, while the feet still slide', () => {
+  for (const dir of [1, -1]) for (const wait of [0.02, 0.10, 0.20]) {
+    const m = ring(1.4); m.throwPunch(m.f, 'straight', 'R', { tell: 0.6 }); run(m, 0.46); m.evade(dir); const x = m.p.x; run(m, wait); m.punch('straight', dir > 0 ? 'R' : 'L'); const ev = run(m, 0.7);
+    assert.ok(find(ev, 'punch', 'p'), `asked ${wait} s after`); assert.ok(Math.abs(m.p.x - x) > 0.33, `the step is not cut short: ${Math.abs(m.p.x - x).toFixed(2)} m`); assert.equal(m.p.stat.countered, 1, `it counts as a counter, asked ${wait} s after`);
+  }
+  const q = ring(1.4); q.evade(1); run(q, 0.03); q.punch('straight', 'R'); let first = 9; for (let t = 0.03; t < 0.5; t += DT) { q.step(); for (const e of q.drain()) if (e.ev === 'hit' && e.who === 'f') first = Math.min(first, t); } assert.ok(first < 0.42, `from the dodge to the glove on his chin: ${first.toFixed(2)} s`);
+});
+
+test('nothing gets in the way: a punch not yet sent gives way to a dodge, a dodge to another one, walking goes on', () => {
+  const m = ring(1.4), st = m.p.st; m.punch('hook', 'L'); run(m, 0.05); m.evade(1); run(m, 0.02); assert.equal(m.p.act.k, 'side'); assert.ok(m.p.st > st - 14 && m.p.stat.thrown === 0);
+  run(m, 0.12); m.evade(-1); run(m, 0.15); assert.equal(m.p.act.dir, -1, 'back again'); const w = ring(1.4); w.move(1, 0); run(w, 0.4); w.evade(1); run(w, 0.32); assert.ok(Math.hypot(w.p.vx, w.p.vz) > 0.7, 'the feet have not stopped');
+});
+
+test('with the stick forwards the dodge goes round the opponent', () => {
+  const m = ring(1.4); m.move(0, 1); run(m, 0.05); m.evade(1); run(m, 0.05); assert.equal(m.p.act.k, 'pivot'); const f = ring(2.2); f.move(0, 1); run(f, 0.05); f.evade(1); run(f, 0.05); assert.equal(f.p.act.k, 'side', 'too far to go round anybody');
+});
+
+test('one gesture, one punch: a straight just begun becomes the hook that the thumb was drawing', () => {
+  const m = ring(1.35), st = m.p.st; m.punch('straight', 'L'); run(m, 0.08); m.punch('hook', 'L', true); const ev = run(m, 0.6); assert.equal(ev.filter((e) => e.ev === 'hit').length, 1); assert.equal(find(ev, 'hit', 'f').type, 'hook'); assert.equal(m.p.stat.thrown, 1); assert.ok(m.p.st > st - 14); assert.deepEqual(m.ai.habit, ['hookL']);
+  const n = ring(1.35); n.punch('straight', 'L'); run(n, 0.15); n.punch('hook', 'L', true); assert.equal(run(n, 0.7).filter((e) => e.ev === 'hit').length, 1, 'too late: the straight is gone, and nothing follows by itself');
 });
 
 test('feet: a step back leaves him short, a step to the side takes you off his line', () => {
@@ -70,32 +96,17 @@ test('each guard covers its half: high the head, low the body', () => {
   assert.ok(take(false, 'straight').block); assert.ok(take(false, 'straight').lost < bare('straight') * 0.15); assert.ok(take(true, 'body').block); assert.ok(take(true, 'body').lost < bare('body') * 0.2);
   assert.ok(take(false, 'body').lost > take(true, 'body').lost * 2.5, 'the high guard leaves something of the body'); assert.ok(take(true, 'straight').lost > take(false, 'straight').lost * 3, 'the low guard leaves the face');
   assert.ok(take(true, 'straight').lost < bare('straight'), 'but it takes the edge off');
-  const m = ring(); m.guard(true, true); run(m, 0.3); assert.ok(m.target(m.p, 'head').y < 1.45, 'crouched');
+  const m = ring(); m.guard(true, true); run(m, 0.3); assert.ok(m.target(m.p, 'head').y > 1.56, 'standing: only the elbows go down');
 });
 
 test('a dodge prepares its own counter', () => {
-  const hit = (type, side) => { const { m } = meet(does('slip', -1), 0.15, 'straight', 'R'); m.punch(type, side); return find(run(m, 0.6), 'hit', 'f'); };
+  const hit = (type, side) => { const { m } = meet(does('side', -1), 0.15, 'straight', 'R'); m.punch(type, side); return find(run(m, 0.6), 'hit', 'f'); };
   const natural = hit('hook', 'L'), other = hit('hook', 'R'); assert.equal(natural.tag, 'counter'); assert.equal(other.tag, 'counter');
   const bare = (side) => { const m = ring(); m.punch('hook', side); return find(run(m, 0.6), 'hit', 'f').dmg; }; assert.ok(natural.dmg / bare('L') > (other.dmg / bare('R')) * 1.08, `left ${natural.dmg / bare('L')}, right ${other.dmg / bare('R')}`);
 });
 
-test('a move that takes more doing pays more', () => {
-  const after = (k) => { const { m, slip } = meet(does(k, 1), 0.15, 'straight', 'R'); assert.ok(slip.perfect, k); return m.p.counterK; }, slip = after('slip'), duck = after('duck'), side = after('side'), weave = after('weave'), pivot = after('pivot');
-  assert.ok(duck > slip && side > slip && pivot > slip && weave > duck && weave > side, JSON.stringify({ slip, duck, side, weave, pivot })); assert.ok(weave / slip < 1.35, 'but the plain slip is still a good idea');
-});
-
-test('gestures chain: the same side again is a step, the other side goes under', () => {
-  const kinds = (f) => { const m = ring(), out = []; f(m, (s) => run(m, s).forEach((e) => e.ev === 'dodge' && out.push(e.move))); run(m, 0.6).forEach((e) => e.ev === 'dodge' && out.push(e.move)); return out.join(' '); };
-  assert.equal(kinds((m, go) => { m.slip(-1); go(0.6); m.slip(-1); go(0.1); }), 'slip slip'); assert.equal(kinds((m, go) => { m.slip(-1); go(0.12); m.slip(-1); go(0.1); }), 'slip side');
-  assert.equal(kinds((m, go) => { m.slip(-1); go(0.3); m.slip(1); go(0.3); m.slip(-1); go(0.3); }), 'slip weave weave'); assert.equal(kinds((m, go) => { m.duck(); go(0.2); m.slip(1); go(0.1); }), 'duck weave');
-  assert.equal(kinds((m, go) => { m.guard(true, true); go(0.3); m.slip(1); go(0.1); }), 'weave'); assert.equal(kinds((m, go) => { m.slip(1, true); go(0.1); }), 'side');
-  assert.equal(kinds((m, go) => { m.slip(-1); go(0.15); m.slip(1); go(0.1); m.slip(1, true); go(0.2); }), 'slip weave', 'a long gesture under the punches is still going under'); assert.equal(kinds((m, go) => { m.slip(-1); go(0.15); m.slip(1); go(0.2); m.slip(1); go(0.1); }), 'slip weave side', 'asked again it is the step');
-  // Two thumbs: the first one had started a punch, the second makes it a move of the whole body and gives the breath back.
-  const m = ring(), st = m.p.st; m.punch('body', 'L'); run(m, 0.05); assert.ok(m.p.st < st); m.duck(true); run(m, 0.02); assert.equal(m.p.act.k, 'duck'); assert.ok(Math.abs(m.p.st - (st - DODGE.duck.cost)) < 0.5, `${st} ${m.p.st}`); assert.equal(m.p.stat.thrown, 0);
-});
-
 test('breath: dodging without end empties you, body blows lower the ceiling, distance and the corner give it back', () => {
-  const m = ring(); let first = 0; for (let i = 0; i < 6; i++) { const st = m.p.st; m.dodge(m.p, 'weave', i % 2 ? 1 : -1); if (!i) first = st - m.p.st; else if (i === 5) assert.ok(st - m.p.st > first * 2, 'the sixth in a row costs more than twice the first'); run(m, 0.3); }
+  const m = ring(); let first = 0; for (let i = 0; i < 6; i++) { const st = m.p.st; m.dodge(m.p, 'side', i % 2 ? 1 : -1); if (!i) first = st - m.p.st; else if (i === 5) assert.ok(st - m.p.st > first * 2, 'the sixth in a row costs more than twice the first'); run(m, 0.3); }
   assert.ok(m.p.st < m.p.stMax * 0.55, `${m.p.st}`);
   const b = ring(); for (let i = 0; i < 5; i++) { b.throwPunch(b.f, 'body', 'R', { tell: 0.3 }); run(b, 0.8); } assert.ok(b.p.stCap < b.p.stMax * 0.9, `${b.p.stCap}`); b.ai.wait = 1e6; run(b, 3); assert.ok(b.p.st <= b.p.stCap + 1e-6);
   const cap = b.p.stCap; b.phase = 'break'; b.corner('grit'); assert.ok(b.p.stCap > cap);
@@ -133,22 +144,10 @@ test('opponents dodge with their body: the same punch, slower to commit, would h
 });
 
 test('the path of the head is smooth and starts from where it is', () => {
-  for (const k in DODGE) for (const from of [[0, 0, 0], [0, -0.24, 0.05], ...(k === 'weave' ? [[-0.26, -0.12, 0.03]] : [])]) { const end = DODGE[k].path.at(-1)[0]; let a = headPath(k, 1, 0, from); assert.deepEqual(a, from); let top = 0; for (let t = 0.004; t <= end + 0.02; t += 0.004) { const b = headPath(k, 1, t, from); top = Math.max(top, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.004); a = b; } assert.deepEqual(a, [0, 0, 0]); assert.ok(top < 4.8, `${k}: ${top.toFixed(1)} m/s`); }
+  for (const k in DODGE) for (const from of [[0, 0, 0], [0, -0.24, 0.05], ...(k === 'side' ? [[-0.17, -0.045, 0.01]] : [])]) { const end = DODGE[k].path.at(-1)[0]; let a = headPath(k, 1, 0, from); assert.deepEqual(a, from); let top = 0; for (let t = 0.004; t <= end + 0.02; t += 0.004) { const b = headPath(k, 1, t, from); top = Math.max(top, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.004); a = b; } assert.deepEqual(a, [0, 0, 0]); assert.ok(top < 4.8, `${k}: ${top.toFixed(1)} m/s`); }
 });
 
 test('the player who never touches the feet still walks in, keeps to the middle and can fight', () => {
   const m = new Match({ player: playerSpec(flat), foe: foe('bullone'), seed: 3 }); m.start(); m.ai.wait = 1e6; run(m, 2.5); assert.ok(m.gap < 1.8, `${m.gap.toFixed(2)} m after the bell`);
   m.put('p', 0.2, 2.2); m.put('f', 0.2, 0.7); m.face(); m.f.hp = 1e5; run(m, 5); const x = (m.p.x + m.f.x) / 2, z = (m.p.z + m.f.z) / 2; assert.ok(Math.hypot(x, z) < 1.25, `${x.toFixed(2)} ${z.toFixed(2)}`);
-});
-
-test('down to stay there: the body is covered from the first instant, an uppercut still finds you', () => {
-  const down = (T, type, stay) => { const m = ring(), hp = m.p.hp; m.throwPunch(m.f, type, 'R', { tell: 0.5 }); run(m, 0.5 - T); m.duck(true); if (stay) m.guard(true, true); const ev = run(m, T + 0.1); return { ev, lost: hp - m.p.hp }; };
-  for (const T of [0.38, 0.28, 0.2]) { const q = down(T, 'body', true); assert.ok(find(q.ev, 'block', 'p') && !find(q.ev, 'hit', 'p'), `${T} s before`); assert.ok(q.lost < down(T, 'body', false).lost * 0.2); }
-  assert.ok(find(down(0.08, 'body', true).ev, 'parry', 'p'), 'just in time it is a parry'); assert.equal(find(down(0.2, 'body', false).ev, 'hit', 'p').tag, 'caught', 'a duck that comes straight back up runs into it');
-  assert.equal(find(down(0.2, 'upper', true).ev, 'hit', 'p').tag, 'caught'); assert.ok(find(down(0.2, 'hook', true).ev, 'slip', 'p'), 'and hooks go over');
-});
-
-test('whoever always goes down finds uppercuts waiting for him', () => {
-  const share = (move) => { const m = ring(1.4, foe('cemento')); for (let i = 0; i < 8; i++) m.ai.saw(move); let n = 0; for (let i = 0; i < 600; i++) if (/U/.test(m.ai.pick())) n++; return n / 600; };
-  const calm = share('slip'), low = share('duck'); assert.ok(low > calm * 1.7, `uppercuts in ${(calm * 100).toFixed(0)}% of the attacks, ${(low * 100).toFixed(0)}% against somebody who ducks`); assert.ok(low < 0.75, 'but not only those');
 });

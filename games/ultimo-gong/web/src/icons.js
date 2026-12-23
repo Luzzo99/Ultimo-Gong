@@ -1,25 +1,27 @@
-// Line icons drawn for this game. Gestures are drawn from the thumb that makes them.
+// Line icons drawn for this game. Gestures are drawn from the thumb that makes them, on the button where they are made.
 const svg = (body, box = 48) => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="true">${body}</svg>`;
 const flip = (body, on) => (on ? `<g transform="matrix(-1 0 0 1 48 0)">${body}</g>` : body);
 const dot = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
 
-/** kind: tap, up, in, down, out, hold, and with the legs: far, drag, sink (down and stay), duck, low, turn, under. side: L or R thumb. */
+/** kind: tap, up, down, in (a hook), hold, sink (kept, and lower), drag, fling (the stick thrown aside), round (the stick up, and a dodge). side: L or R, which way it goes. */
 export function gesture(kind, side = 'L') {
   const r = side === 'R';
   if (kind === 'tap') return svg(`${dot(24, 24, 6)}<circle cx="24" cy="24" r="14"/>`);
   if (kind === 'hold') return svg(`${dot(24, 24, 8)}<circle cx="24" cy="24" r="14"/><circle cx="24" cy="24" r="20" opacity=".55"/>`);
   if (kind === 'up') return svg(`${dot(24, 38)}<path d="M24 30V8M14 18 24 7l10 11"/>`);
-  if (kind === 'sink') return svg(`${dot(24, 7)}<path d="M24 14v19M15 25l9 9 9-9M12 42h24"/>`);
+  if (kind === 'sink') return svg(`${dot(24, 10, 7)}<circle cx="24" cy="10" r="8" opacity=".55"/><path d="M24 20v17M15 29l9 9 9-9M12 44h24"/>`);
   if (kind === 'down') return svg(`${dot(24, 10)}<path d="M24 18v22M14 30l10 11 10-11"/>`);
-  if (kind === 'in') return svg(flip(`${dot(9, 30)}<path d="M15 24c6-9 14-11 24-8M30 7l10 9-8 10"/>`, r));
+  if (kind === 'in') return svg(`${dot(24, 24)}<path d="M15 24H4M10 17l-7 7 7 7M33 24h11M38 17l7 7-7 7"/>`);
   if (kind === 'drag') return svg(`${dot(24, 24, 7)}<circle cx="24" cy="24" r="12" opacity=".55"/><path d="M24 9V3M20 6.500l4-4 4 4M24 39v6M20 41.500l4 4 4-4M9 24H3M6.500 20l-4 4 4 4M39 24h6M41.500 20l4 4-4 4"/>`);
-  if (kind === 'duck' || kind === 'low') return svg(`${dot(13, 10)}${dot(35, 10)}<path d="M13 18v19M6 29l7 8 7-8M35 18v19M28 29l7 8 7-8"/>${kind === 'low' ? '<path d="M5 44h38" opacity=".7"/>' : ''}`);
-  if (kind === 'turn') return svg(flip(`${dot(38, 13)}${dot(38, 35)}<path d="M30 13H10M17 6l-7 7 7 7M30 35H10M17 28l-7 7 7 7"/>`, r));
-  if (kind === 'under') return svg(flip(`${dot(39, 12)}<path d="M36 20c-2 14-8 20-14 20S10 34 8 16M2 23l6-8 8 6"/>`, r));
-  if (kind === 'far') return svg(flip(`${dot(43, 24)}<path d="M36 24H5M15 14 4 24l11 10M24 14 14 24l10 10"/>`, r));
-  return svg(flip(`${dot(39, 24)}<path d="M31 24H8M18 14 7 24l11 10"/>`, r)); // out
+  if (kind === 'round') return svg(flip(`${dot(37, 39)}<path d="M37 30C38 15 27 7 10 12M17 4l-9 8 9 8"/>`, r));
+  return svg(flip(`${dot(39, 24)}<path d="M31 24H8M18 14 7 24l11 10"/>`, r)); // fling
 }
-export const GESTURE = { straight: 'tap', upper: 'up', hook: 'in', body: 'down', slip: 'out', guard: 'hold' };
+/** What is drawn on the buttons under the right thumb. */
+export const BUTTON = (() => {
+  const chevrons = '<path d="M25 11 12 24l13 13M38 11 25 24l13 13"/>', glove = '<path d="M14 33c-4-4-6-9-6-15C8 10 13 6 21 6h3c7 0 11 4 11 11v3"/><path d="M35 20c5-3 9 1 7 6l-6 9H14"/><path d="M29 24c2-3 4-4 6-4"/><path d="M14 41h22"/>', ticks = '<path class="tk" d="m20-3 4-4 4 4M20 51l4 4 4-4M-3 20l-4 4 4 4M51 20l4 4-4 4"/>';
+  return { L: svg(glove + ticks), R: svg(flip(glove, true) + ticks), left: svg(chevrons), right: svg(flip(chevrons, true)), guard: svg('<path d="M24 6l15 5v12c0 9-6 15-15 19-9-4-15-10-15-19V11z"/>') };
+})();
+export const GESTURE = { straight: 'tap', upper: 'up', hook: 'in', body: 'down' };
 
 export const icon = (n) => svg({
   back: '<path d="M30 10 16 24l14 14"/>', pause: '<path d="M17 11v26M31 11v26" stroke-width="5"/>', close: '<path d="M12 12l24 24M36 12 12 36"/>', gear: '<path d="M8 15h32M8 33h32"/><circle cx="30" cy="15" r="5" fill="#120d0b"/><circle cx="18" cy="33" r="5" fill="#120d0b"/>',

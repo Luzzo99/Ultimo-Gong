@@ -1,101 +1,95 @@
 // What the thumbs mean: places and times in, commands out. No page in here, so the tests can play it like a hand.
 //
-// One thumb. Tap: straight. Flick up: uppercut, inwards: hook, down: body, outwards: slip; farther outwards: a step to the side.
-// A thumb that stays is a guard. Dragged slowly it leads the feet, and a flick from there still punches or slips.
-// Both thumbs at once. Down: duck, and low guard for as long as they stay. To the same side: pivot.
-// Keys and gamepad sticks speak the same language through flick(), brace and feet.
-export const TOGETHER = 95; // ms: two thumbs this close in time are one gesture
-export const TAP = 190;
-const REST = 170;    // a thumb that has not moved for this long is a guard, and may lead the feet
-const WINDOW = 90;   // a flick is judged on the last stretch of its way
-const DEAD = 11, FULL = 44; // px: from where the feet begin to move, and full speed
-const FAR = 250;     // the flick outwards may still become a step this long after it began
-const AGAIN = 230;   // a thumb left on the glass after a punch becomes a guard again
-const HELD = 140;    // a key kept down this long: the slip becomes a step
+// Left half of the screen: a stick is born under the thumb and leads the feet, in every direction. Thrown to one side and let
+// go at once it is a dodge, so the right thumb is free to answer.
+// Right half: two gloves, two dodges, the guard. A tap on a glove is a straight; drawn from there upwards it is an uppercut,
+// downwards a blow to the body, to either side a hook. From a dodge the thumb may slide onto a glove: that is the counter.
+// Keys and gamepad speak through brace, sit and feet; what they throw goes straight to whoever listens.
+const DEAD = 7, FULL = 42;    // px: from where the feet begin to move, and full speed
+const FLING = 230;            // ms: a stick thrown aside and let go within this time is a dodge
+const STILL = 50, SLOW = 120; // ms: a thumb that has not moved on a glove is a tap; if it has moved a little, a while longer
+const SWAP = 150;             // ms after the straight has left: the same thumb may still turn it into another punch
+const AGAIN = 170;            // ms: a thumb left on a glove is ready for the next flick
+const DOWN = 24;              // px: the guard thumb this much lower covers the body
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
-export class Thumbs {
-  /** send(command): { k: 'punch', type, side, tap }, { k: 'slip', dir, long }, { k: 'duck', both }, { k: 'pivot', dir, both }, { k: 'guard', on, low }, { k: 'move', x, y } (right and up on the screen, -1 to 1). */
-  constructor(send) { this.send = send; this.step = 20; this.fingers = new Map(); this.clear(true); }
-  clear(quiet) {
-    for (const q of this.fingers.values()) q.on = false; this.fingers.clear(); this.was = {}; this.crouch = null; this.wait = new Set();
-    this.brace = false; this.sit = false; this.feet = [0, 0]; // guard, low guard and legs asked by keys or triggers
-    if (quiet) { this.on = this.low = false; this.go = [0, 0]; } else this.sync();
-  }
-  /** Length of the outward flick that is a step. */
-  get long() { return Math.max(62, this.step * 2.9); }
+/**
+ * Where everything is on a screen of w × h pixels, inside the safe area: { L, R, left, right, guard, medal, stick }, each { x, y, r }.
+ * Two columns under the right thumb, so that left is always on the left; the gloves in the middle, where it rests.
+ */
+export function pad(w, h, { right = 0, bottom = 0, left = 0 } = {}) {
+  const gap = Math.max(8, Math.min(w, h) * 0.022), R = w - Math.max(12, right + 4), B = h - Math.max(14, bottom);
+  const r = clamp(Math.min((w / 2 - (w - R) - gap * 1.6) / 4, h * 0.1), 27, 52), d = r * 0.84, g = r * 0.78, x2 = R - r, x1 = x2 - 2 * r - gap;
+  const y3 = B - d, y2 = y3 - d - gap - r, y1 = y2 - r - gap - g;
+  return { L: { x: x1, y: y2, r }, R: { x: x2, y: y2, r }, left: { x: x1, y: y3, r: d }, right: { x: x2, y: y3, r: d }, guard: { x: x2, y: y1, r: g }, medal: { x: x1, y: y1, r: g }, stick: { x: Math.max(left + 14 + r * 1.5, w * 0.22), y: y2 + d * 0.5, r: r * 1.35 } };
+}
+/** Length of a flick in pixels: short enough for a thumb, long enough for a shaky tap. */
+export const flick = (w, h) => clamp(Math.min(w, h) * 0.045, 15, 24);
 
-  // ---- fingers ----------------------------------------------------------------------------------
-  down(id, x, y, t, side) { this.fingers.set(id, { on: true, side, x, y, t, x0: x, y0: y, t0: t, ax: x, ay: y, max: 0, trail: [[x, y, t]], done: false, held: false, stick: false, turning: false, far: null, at: 0, tap: true }); this.sync(); }
+export class Thumbs {
+  /** send(command): { k: 'punch', type, side, swap, tap }, { k: 'dodge', dir }, { k: 'guard', on, low }, { k: 'move', x, y } (right and up on the screen, -1 to 1). */
+  constructor(send) { this.send = send; this.quick = true; this.lay(pad(390, 844), 390, 844); this.fingers = new Map(); this.clear(true); }
+  /** The places of the buttons, see pad(). */
+  lay(at, w, h) { this.at = at; this.w = w; this.h = h; this.step = flick(w, h); }
+  clear(quiet) {
+    this.fingers.clear(); this.brace = false; this.sit = false; this.feet = [0, 0]; // guard, low guard and legs asked by keys or triggers
+    if (quiet) { this.on = this.low = false; this.go = [0, 0]; this.stick = null; } else this.sync();
+  }
+  /** Whether a finger is on this button now. */
+  holds(b) { for (const q of this.fingers.values()) if (q.b === b) return true; return false; }
+
+  /** The button meant by a touch: the nearest one; from far away, the nearest glove. null: the side of the stick. */
+  hit(x, y) {
+    const A = this.at, off = (k) => Math.hypot(x - A[k].x, y - A[k].y) - A[k].r, near = (l) => l.reduce((a, b) => (off(b) < off(a) ? b : a)), k = near(['L', 'R', 'left', 'right', 'guard']), half = x < this.w / 2;
+    return off(k) < (half ? 6 : A.L.r * 0.7) ? k : half ? null : near(['L', 'R']);
+  }
+  down(id, x, y, t) {
+    const b = this.hit(x, y), k = b === null ? 'stick' : b === 'guard' ? b : b.length > 1 ? 'dodge' : 'glove';
+    if (k === 'stick') for (const o of this.fingers.values()) if (o.k === k) return; // one stick is enough
+    this.fingers.set(id, { k, b, x, y, t, x0: x, y0: y, t0: t, ax: x, ay: y, far: 0, sent: 0, done: false, idle: false, low: false });
+    if (k === 'dodge') this.dodge(b); this.sync();
+  }
   move(id, x, y, t) {
-    const q = this.fingers.get(id); if (!q) return;
-    if (!q.held && !q.done && t - q.t0 > REST && q.max < DEAD) q.held = true; // it had come to rest before this move
-    const last = q.trail[q.trail.length - 1]; if (t - last[2] > WINDOW) { q.trail = [[last[0], last[1], t - 16]]; q.turning = false; } // it was still until a moment ago
-    q.trail.push([x, y, t]); while (q.trail.length > 2 && q.trail[1][2] <= t - WINDOW) q.trail.shift();
-    q.x = x; q.y = y; q.t = t; q.max = Math.max(q.max, Math.hypot(x - q.x0, y - q.y0));
-    // The same flick going on.
-    if (q.far) { if (t - q.far.t > FAR) q.far = null; else if ((x - q.far.x) * q.far.dir >= this.long) { const dir = q.far.dir; q.far = null; this.send({ k: 'slip', dir, long: true }); } }
-    if (q.done) return;
-    const [px, py, pt] = q.trail[0], wx = x - px, wy = y - py, w = Math.hypot(wx, wy), dx = x - q.x0, dy = y - q.y0;
-    if (!q.held) {
-      if (Math.hypot(dx, dy) < this.step) return;
-      if (t - q.t0 < 240 || w / Math.max(1, t - pt) > 0.12) return this.gesture(q, dx, dy, t, q.x0);
-      q.held = true; // so slow that it is a hand looking for the way, not a blow
-    }
-    // From a stick already bent it takes more to be a flick, and going back through the middle is only a change of direction.
-    const bx = px - q.ax, by = py - q.ay, b = Math.hypot(bx, by);
-    if (q.turning && w / Math.max(1, t - pt) < 0.16) q.turning = false;
-    if (q.stick && b > 16 && bx * wx + by * wy < -0.5 * b * w) q.turning = true;
-    if (!q.turning && w >= (q.stick ? Math.max(this.step * 1.9, 38) : this.step)) return this.gesture(q, wx, wy, t, px);
-    let sx = x - q.ax, sy = y - q.ay, l = Math.hypot(sx, sy);
-    if (!q.stick) { if (l < DEAD) { q.ax += sx * 0.04; q.ay += sy * 0.04; return; } if (w / Math.max(24, t - pt) > this.step / WINDOW) return; q.stick = true; q.tap = false; } // too quick: it may still become a flick
-    if (l > FULL) { q.ax += sx * (1 - FULL / l); q.ay += sy * (1 - FULL / l); } // the stick follows the thumb
+    const q = this.fingers.get(id); if (!q) return; q.x = x; q.y = y; q.t = t; const dx = x - q.x0, dy = y - q.y0, l = Math.hypot(dx, dy); q.far = Math.max(q.far, l);
+    if (q.k === 'stick') { const sx = x - q.ax, sy = y - q.ay, s = Math.hypot(sx, sy); if (s > FULL) { q.ax += sx * (1 - FULL / s); q.ay += sy * (1 - FULL / s); } } // it follows the thumb
+    else if (q.k === 'guard') q.low = dy > (q.low ? DOWN * 0.5 : DOWN);
+    else if (q.k === 'dodge') { const b = this.hit(x, y), A = this.at[b]; if (b && b !== q.b && Math.hypot(x - A.x, y - A.y) < A.r) this.slide(q, b, t); }
+    else if (!q.done && l >= this.step) this.draw(q, dx, dy, t);
     this.sync();
   }
   up(id, t, lost = false) {
-    const q = this.fingers.get(id); if (!q) return;
-    this.fingers.delete(id); q.on = false; this.sync();
-    if (!q.done && !lost && q.tap && t - q.t0 < TAP) this.send({ k: 'punch', type: 'straight', side: q.side, tap: true });
+    const q = this.fingers.get(id); if (!q) return; this.fingers.delete(id); this.sync(); if (lost) return;
+    if (q.k === 'glove' && !q.done && !q.sent && !q.idle) this.punch('straight', q);
+    if (q.k === 'stick') { const dx = q.x - q.x0, dy = q.y - q.y0; if (t - q.t0 <= FLING && Math.abs(dx) >= this.step * 1.15 && Math.abs(dx) > Math.abs(dy) * 1.3) this.dodge(dx < 0 ? 'left' : 'right'); }
   }
-  gesture(q, dx, dy, t, from) {
-    const way = Math.abs(dy) > Math.abs(dx) * 0.95 ? (dy < 0 ? 'up' : 'down') : dx < 0 ? 'left' : 'right'; // thumbs move in arcs: a bit of extra room for up and down
-    q.done = true; q.stick = q.turning = q.tap = false; q.at = t; q.far = null; this.sync();
-    if (!this.flick(q.side, way, t, q) && (way === 'left') === (q.side === 'L') && (way === 'left' || way === 'right')) q.far = { x: from, t, dir: way === 'left' ? -1 : 1 };
-    this.sync();
+  /** From a dodge onto another button, without lifting. */
+  slide(q, b, t) {
+    q.b = b; if (b === 'guard') { q.k = b; q.y0 = q.y; return; } if (b.length > 1) return this.dodge(b);
+    Object.assign(q, { k: 'glove', x0: q.x, y0: q.y, t0: t, sent: t, done: true }); this.punch('straight', q);
   }
+  /** A flick from a glove. */
+  draw(q, dx, dy, t) {
+    const up = Math.abs(dy) > Math.abs(dx) * 0.95; q.done = true; if (q.sent && t - q.sent > SWAP) return; // thumbs move in arcs: a bit of extra room for up and down
+    this.punch(up ? (dy < 0 ? 'upper' : 'body') : 'hook', q, !!q.sent); q.sent = t;
+  }
+  dodge(b) { this.send({ k: 'dodge', dir: b === 'left' ? -1 : 1 }); }
+  punch(type, q, swap = false) { this.send({ k: 'punch', type, side: q.b, ...(swap ? { swap } : {}), ...(type === 'straight' ? { tap: true } : {}) }); }
 
-  // ---- the language ------------------------------------------------------------------------------------
-  /** A flick of one hand: up, down, left or right. With the same one of the other hand it means something else. by: { on }, who is doing it. Returns whether it was a gesture of two. */
-  flick(side, way, t, by = { on: false }) {
-    const o = this.was[side === 'L' ? 'R' : 'L'], me = (this.was[side] = { way, t, by, free: true });
-    if (o) { o.by.far = null; this.wait.delete(o.by); } // the other hand has said something else: that slip stays a slip
-    if (o && o.free && o.way === way && way !== 'up' && t - o.t <= TOGETHER) {
-      o.free = me.free = false;
-      if (way === 'down') { if (o.by.on && by.on) this.crouch = [o.by, by]; this.send({ k: 'duck', both: true }); } else this.send({ k: 'pivot', dir: way === 'right' ? 1 : -1, both: true });
-      return true;
-    }
-    if (way === 'up' || way === 'down') this.send({ k: 'punch', type: way === 'up' ? 'upper' : 'body', side });
-    else this.send((way === 'right') === (side === 'L') ? { k: 'punch', type: 'hook', side } : { k: 'slip', dir: side === 'L' ? -1 : 1 });
-    return false;
-  }
-  /** The same for a key or a stick: kept down on the outer side, the slip becomes a step. */
-  press(side, way, t, by) { if (!this.flick(side, way, t, by) && (way === 'left') === (side === 'L') && (way === 'left' || way === 'right')) this.hold(way === 'left' ? -1 : 1, t, by); this.sync(); }
-  hold(dir, t, by) { for (const b of this.wait) b.far = null; this.wait.clear(); by.far = { t, dir }; this.wait.add(by); }
-
-  /** Once a frame: things that happen while nobody moves. */
+  /** Once a frame: things that happen while nobody moves. quick: a tap counts before the thumb leaves. */
   tick(t) {
-    for (const q of this.fingers.values()) if (q.done && t - q.at > AGAIN && t - q.t > 60) { Object.assign(q, { done: false, held: true, x0: q.x, y0: q.y, ax: q.x, ay: q.y, max: 0, far: null, trail: [[q.x, q.y, q.t]] }); }
-    for (const b of this.wait) { if (!b.on || !b.far) this.wait.delete(b); else if (t - b.far.t > HELD) { const dir = b.far.dir; b.far = null; this.wait.delete(b); this.send({ k: 'slip', dir, long: true }); } }
+    for (const q of this.fingers.values()) if (q.k === 'glove') {
+      if (!q.done && !q.sent && !q.idle && t - q.t0 >= (this.quick ? (q.far < 4 ? STILL : SLOW) : AGAIN * 1.4)) { this.punch('straight', q); q.sent = t; }
+      if ((q.done || (q.sent && t - q.sent > SWAP)) && t - q.t > 60 && t - q.sent > AGAIN) Object.assign(q, { done: false, sent: 0, idle: true, x0: q.x, y0: q.y, t0: t, far: 0 });
+    }
     this.sync();
   }
   /** Tells who listens what guard and legs are, when they change. */
   sync() {
-    if (this.crouch && !(this.crouch[0].on && this.crouch[1].on)) this.crouch = null;
-    const low = !!this.crouch || this.sit; let on = low || this.brace, x = this.feet[0], y = this.feet[1], far = Math.hypot(x, y); this.stick = null;
+    let on = this.sit || this.brace, low = this.sit, x = this.feet[0], y = this.feet[1]; this.stick = null;
     for (const q of this.fingers.values()) {
-      if (!q.done) on = true; if (!q.stick) continue;
-      const sx = q.x - q.ax, sy = q.y - q.ay, l = Math.hypot(sx, sy) || 1, k = clamp((l - DEAD * 0.7) / (FULL * 0.86 - DEAD * 0.7)); this.stick = { x: q.ax, y: q.ay, dx: sx, dy: sy };
-      if (k > far) { far = k; x = (sx / l) * k; y = (-sy / l) * k; }
+      if (q.k === 'guard') { on = true; low = q.low; } if (q.k !== 'stick') continue;
+      const sx = q.x - q.ax, sy = q.y - q.ay, l = Math.hypot(sx, sy) || 1, room = sx < 0 ? clamp(q.x0 - 6, 20, FULL) : FULL, full = FULL + (room - FULL) * Math.abs(sx / l), k = clamp((l - DEAD) / (full * 0.86 - DEAD)); // near the edge of the glass the way is shorter
+      this.stick = { x: q.ax, y: q.ay, dx: sx, dy: sy }; if (k > Math.hypot(x, y)) { x = (sx / l) * k; y = (-sy / l) * k; }
     }
     if (on !== this.on || low !== this.low) { this.on = on; this.low = low; this.send({ k: 'guard', on, low }); }
     const g = this.go; if (Math.abs(x - g[0]) + Math.abs(y - g[1]) > 0.04 || (!x && !y && (g[0] || g[1]))) { this.go = [x, y]; this.send({ k: 'move', x, y }); }

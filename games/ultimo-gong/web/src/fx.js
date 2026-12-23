@@ -136,7 +136,7 @@ export class Fx {
   }
   block(pos, power) { this.cards.put(0, pos, 0.09 + power * 0.010, [0.9, 1.0, 1.3], 0.08); }
   parry(pos) { this.cards.put(1, pos, 0.12, [1.2, 2.8, 3.8], 0.30, { grow: 2.4 }); this.cards.put(0, pos, 0.24, [2.0, 4.0, 5.4], 0.14); }
-  perfect(pos) { this.cards.put(1, pos, 0.14, [0.75, 1.9, 2.5], 0.34, { grow: 2.1 }); } // gone before the answer has to start
+  perfect(pos) { this.cards.put(1, pos, 0.12, [0.5, 1.3, 1.75], 0.22, { grow: 1.1 }); } // small and brief: the other one's face has to stay in sight
   thud(x, z, k = 1) { const r = this.r; for (let i = 0; i < 26 * k; i++) { const a = r() * 6.28, s = 0.6 + r() * 1.8; this.drops.put(x + Math.cos(a) * 0.3, 0.03, z + Math.sin(a) * 0.3, Math.cos(a) * s, 0.2 + r() * 0.7, Math.sin(a) * s, 0.4 + r() * 0.5, 0.006 + r() * 0.012, [0.45, 0.42, 0.36], 1.5); } }
   party(t = 4) { this.confetti = t; }
 

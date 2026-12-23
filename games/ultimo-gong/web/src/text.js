@@ -25,7 +25,7 @@ export const T = {
   hub: { next: 'Prossimo incontro', rematch: 'Rivincita', train: 'Allenamento', locker: 'Spogliatoio', board: 'Tabellone', combos: 'Combinazioni', options: 'Opzioni', champion: 'Campione in carica', sessions: (n) => (n === 1 ? '1 seduta' : `${n} sedute`), none: 'Nessuna seduta', purse: 'Borsa' },
   adaFound: 'Ho tenuto i guantoni al tuo posto. Si riprende da qui.',
   adaHub: [
-    'I tuoi pollici sono i tuoi pugni. Il resto è pazienza.',
+    'Le gambe a sinistra, le mani a destra. Il resto è pazienza.',
     'Chi colpisce per primo fa rumore. Chi colpisce per ultimo torna a casa.',
     'Al corpo, ragazzo. La testa si muove, le costole no.',
     'Una schivata all’ultimo istante vale tre pugni.',
@@ -37,10 +37,10 @@ export const T = {
   stats: { power: 'Potenza', speed: 'Velocità', wind: 'Fiato', chin: 'Mascella' },
   statHint: { power: 'Pugni più pesanti', speed: 'Colpi e schivate più rapidi', wind: 'Più energia, recupero più veloce', chin: 'Più vita e guardia più solida' },
   drills: {
-    bag: { name: 'Sacco', stat: 'power', how: 'Colpisci quando il sacco torna verso di te. Alterna le mani.' },
-    mitts: { name: 'Colpitori', stat: 'speed', how: 'Ada chiama il pugno: fai il gesto quando il cerchio si chiude.' },
+    bag: { name: 'Sacco', stat: 'power', how: 'Tocca i guantoni quando il sacco torna verso di te. Alterna le mani.' },
+    mitts: { name: 'Colpitori', stat: 'speed', how: 'Ada chiama il pugno: tocca quel guantone, o scorri da lì, quando il cerchio si chiude.' },
     rope: { name: 'Corda', stat: 'wind', how: 'Tocca a sinistra e a destra, a ogni giro di corda.' },
-    dodge: { name: 'Schivate', stat: 'chin', how: 'Ada tira piano. Schiva dal lato opposto al guantone acceso, o para.' },
+    dodge: { name: 'Schivate', stat: 'chin', how: 'Ada tira piano. Schiva di lato, lontano dal guantone acceso, o para.' },
   },
   trainTitle: 'Scegli l’esercizio', trainNone: 'Per oggi basta. Le sedute tornano dopo ogni incontro.', trainFree: 'Prova libera', trainFreeHint: 'Senza sedute ti alleni per il gusto di farlo: le qualità non salgono.',
   drillEnd: ['Ci sei quasi.', 'Discreto.', 'Bene così!', 'Magnifico!'], drillGain: (s, n) => `${s} +${n.toFixed(1).replace('.', ',')}`, go: 'Via', record: 'record', newRecord: 'Nuovo record', again: 'Ancora', back: 'Indietro', next: 'Avanti', quit: 'Esci', close: 'Chiudi',
@@ -54,7 +54,7 @@ export const T = {
 
   hud: { grit: 'Grinta', ready: 'Tocca!', pause: 'Pausa', tapNow: 'Ora!' },
   special: 'Dodicesimo Rintocco', specialQ: ['Di striscio', 'Pieno', 'Perfetto!'],
-  call: { counter: 'D’incontro!', caught: 'Preso d’incontro', parry: 'Parata!', perfect: 'Schivata perfetta', dodged: { duck: 'Sotto!', weave: 'Sotto i pugni!', side: 'Passo perfetto', pivot: 'Girato di fianco!', step: 'Fuori misura!' }, side: 'Di fianco!', guardP: 'Guardia rotta', guardF: 'Guardia sfondata!', stunF: 'Barcolla! Finiscilo', stunP: 'Tieni duro!', gasp: 'Senza fiato', wall: 'Si chiude. Fermati!', wallbreak: 'Ti travolge!', shove: 'Si scrolla di dosso', grit: 'Grinta al massimo', down: 'Al tappeto!', up: 'Si rialza', streak: (n) => `${n} di fila` },
+  call: { counter: 'D’incontro!', caught: 'Preso d’incontro', parry: 'Parata!', perfect: 'Schivata perfetta', dodged: { side: 'Schivata perfetta', pivot: 'Girato di fianco!', step: 'Fuori misura!' }, side: 'Di fianco!', guardP: 'Guardia rotta', guardF: 'Guardia sfondata!', stunF: 'Barcolla! Finiscilo', stunP: 'Tieni duro!', gasp: 'Senza fiato', wall: 'Si chiude. Fermati!', wallbreak: 'Ti travolge!', shove: 'Si scrolla di dosso', grit: 'Grinta al massimo', down: 'Al tappeto!', up: 'Si rialza', streak: (n) => `${n} di fila` },
   count: { you: 'Rialzati!', how: 'Alterna i pollici: sinistra, destra', left: 'Sinistra', right: 'Destra', numbers: ['', 'Uno', 'Due', 'Tre', 'Quattro', 'Cinque', 'Sei', 'Sette', 'Otto', 'Nove', 'Dieci'] },
 
   corner: { title: (n) => `Angolo · ripresa ${n} tra poco`, pick: 'Cosa ti serve?', ice: 'Ghiaccio', iceHint: 'Recuperi vita', water: 'Acqua', waterHint: 'Fiato pieno e recupero rapido', grit: 'Carica', gritHint: 'Quasi mezza Grinta',
@@ -70,52 +70,42 @@ export const T = {
   combos: { title: 'Combinazioni', hint: 'L’ultimo colpo della serie fa molto più male.', done: 'Riuscita', todo: 'Da provare' },
   punch: { straight: 'Diretto', hook: 'Gancio', upper: 'Montante', body: 'Al corpo' }, side: { L: 'sinistro', R: 'destro' },
 
-  options: { title: 'Opzioni', music: 'Musica', sfx: 'Effetti', level: 'Difficoltà', levels: ['Dura', 'Giusta', 'Morbida'], aid: 'Aiuti visivi', aids: ['Spenti', 'Lievi', 'Pieni'], shake: 'Scossoni', shakes: ['No', 'Lievi', 'Pieni'], flash: 'Lampi ridotti', calm: 'Movimento ridotto', blood: 'Sangue', haptics: 'Vibrazione', on: 'Sì', off: 'No', how: 'Come si gioca', credits: 'Crediti', reset: 'Ricomincia da zero', resetAsk: 'Cancello carriera, borsa e allenamenti?', resetYes: 'Cancella tutto', resetNo: 'Tieni la carriera', quality: 'Grafica', qualities: ['Auto', 'Leggera', 'Alta'], grip: 'Tastiera e gamepad', grips: ['Guantoni', 'Passi'],
+  options: { title: 'Opzioni', music: 'Musica', sfx: 'Effetti', level: 'Difficoltà', levels: ['Dura', 'Giusta', 'Morbida'], aid: 'Aiuti visivi', aids: ['Spenti', 'Lievi', 'Pieni'], shake: 'Scossoni', shakes: ['No', 'Lievi', 'Pieni'], flash: 'Lampi ridotti', calm: 'Movimento ridotto', blood: 'Sangue', haptics: 'Vibrazione', on: 'Sì', off: 'No', how: 'Come si gioca', credits: 'Crediti', reset: 'Ricomincia da zero', resetAsk: 'Cancello carriera, borsa e allenamenti?', resetYes: 'Cancella tutto', resetNo: 'Tieni la carriera', quality: 'Grafica', qualities: ['Auto', 'Leggera', 'Alta'],
     pulse: (p) => `Fluidità nell’ultimo incontro: ${p.fps} immagini al secondo, quasi mai sotto ${p.low}. Dettaglio ${p.tier + 1} su 4, ${p.w} × ${p.h} punti.`, noPulse: 'Dopo un incontro qui leggi quanto è fluido il gioco su questo dispositivo.' },
   camera: { title: 'Telecamera', views: ['Dietro', 'Spalla', 'In alto', 'Di lato'], names: ['Dietro le spalle', 'Sopra la spalla', 'Dall’alto', 'Di lato'], turn: 'Rotazione', zoom: 'Distanza', rise: 'Altezza', side: 'Quale spalla', sides: ['Auto', 'Sinistra', 'Destra'], live: 'Segue l’azione', reset: 'Ripristina', map: 'Il ring visto dall’alto: trascina la telecamera',
     hint: 'Durante l’incontro: trascina un dito nella parte alta dello schermo per girarla, due dita per avvicinarla. Il tasto con la cinepresa cambia vista.' },
   pause: { title: 'Pausa', resume: 'Riprendi', leave: 'Getta la spugna', leaveHint: 'Conta come sconfitta' },
   how: {
-    title: 'Come si gioca', intro: 'Metà sinistra dello schermo: guantone sinistro. Metà destra: guantone destro.',
-    rows: [['tap', 'Tocca', 'Diretto'], ['in', 'Scorri verso il centro', 'Gancio'], ['up', 'Scorri in su', 'Montante'], ['down', 'Scorri in giù', 'Al corpo'],
-      ['hold', 'Tieni premuto', 'Guardia alta'], ['low', 'Due pollici in giù, e restano giù', 'Guardia bassa'], ['out', 'Scorri verso il bordo', 'Schivata'], ['far', 'Scorri lungo verso il bordo', 'Passo di lato'],
-      ['duck', 'Due pollici in giù, insieme', 'Abbassata'], ['under', 'Schiva da una parte e subito dall’altra', 'Sotto i pugni'], ['turn', 'Due pollici dallo stesso lato, insieme', 'Perno'], ['drag', 'Tieni premuto, poi trascina piano', 'Passi']],
-    more: ['Guantone arancio: schiva dal lato opposto, abbassati, o para. Quando la luce sbianca il pugno è partito e non ti segue più: è il momento.', 'Guantone blu: colpo al corpo. Guardia bassa, o un passo via.', 'Guantone rosso: sfonda la guardia. Schiva e basta.', 'Le finte non si accendono.',
-      'I ganci girano intorno alla schivata: passaci sotto. I montanti invece cercano chi si abbassa.', 'Dopo una bella schivata si accende il tuo guantone giusto: quel contrattacco fa molto più male. Più la mossa è difficile, più vale la risposta.', 'Guardia alzata all’ultimo istante: parata, e contrattacco più forte.', 'Di fianco la guardia copre poco: gira con il perno e colpisci.', 'Una schivata dietro l’altra costa fiato. Lontano, con le mani ferme, torna in fretta.',
+    title: 'Come si gioca', intro: 'Pollice sinistro: le gambe. Pollice destro: i due guantoni, le due schivate, la guardia.',
+    rows: [['drag', 'Trascina, a sinistra dello schermo', 'Passi'], ['left', 'Tocca una freccia', 'Schivata'], ['tap', 'Tocca un guantone', 'Diretto'], ['in', 'Scorri di lato dal guantone', 'Gancio'], ['up', 'Scorri in su dal guantone', 'Montante'], ['down', 'Scorri in giù dal guantone', 'Al corpo'],
+      ['guard', 'Tieni premuto lo scudo', 'Guardia alta'], ['sink', 'Tieni lo scudo e scendi', 'Guardia bassa'], ['fling', 'Lancia di lato la leva dei passi', 'Schivata, anche così'], ['round', 'Leva in avanti e freccia', 'Perno']],
+    more: ['Guantone arancio: schiva dal lato opposto, o para. Quando la luce sbianca il pugno è partito e non ti segue più: è il momento.', 'Schivato? Colpisci subito: non devi aspettare la fine del passo. Il guantone che si accende d’oro è quello che fa più male. Puoi anche scivolare con il pollice dalla freccia al guantone.', 'Guantone blu: colpo al corpo. Guardia bassa, o un passo via.', 'Guantone rosso: sfonda la guardia. Schiva e basta.', 'Le finte non si accendono.',
+      'I ganci girano: ti prendono se schivi verso il guantone che arriva.', 'Guardia alzata all’ultimo istante: parata, e contrattacco più forte.', 'Di fianco la guardia copre poco: gira con il perno e colpisci.', 'Una schivata dietro l’altra costa fiato. Lontano, con le mani ferme, torna in fretta.',
       'Medaglione pieno: toccalo, poi tocca di nuovo quando il cerchio si chiude.', 'Telecamera: trascina un dito nella parte alta dello schermo per girarla, due dita per avvicinarla. Il tasto con la cinepresa cambia vista.'],
-    keys: {
-      gloves: ['Tastiera: WASD guantone sinistro, frecce guantone destro, F e J diretti, Spazio guardia, X ci si abbassa (tenuto: guardia bassa), Invio colpo firma, Esc pausa. Maiusc presta quei tasti ai piedi. A o → tenuti: passo di lato. A con ←, o D con →: perno. Telecamera: C cambia vista, Q ed E la girano, R e V la avvicinano e la allontanano, 0 la rimette a posto. Con il mouse: tasto destro e rotella.',
-        'Gamepad: levette i guantoni, dorsali i diretti, grilletti la guardia, tutti e due guardia bassa, A il colpo firma, Menu la pausa. Con il grilletto sinistro tenuto la levetta sinistra muove i piedi. Croce la telecamera, levetta destra premuta cambia vista.', 'Preferisci una mano per i piedi e una per i pugni? Opzioni, Tastiera e gamepad, Passi.'],
-      legs: ['Tastiera: WASD i passi, J e L diretti, U e O ganci, K e I montanti, M e punto al corpo, Q ed E schivate (tenuti: passo di lato), Maiusc ci si abbassa (tenuto: guardia bassa), Z e X perno, Spazio guardia, F o Invio colpo firma, Esc pausa. Telecamera: frecce, C cambia vista, 0 la rimette a posto. Con il mouse: tasto destro e rotella.',
-        'Gamepad: levetta sinistra i passi, levetta destra le schivate, X e Y diretti, A e B ganci; con LB tenuto al corpo, con RB montanti, LB e RB insieme il colpo firma. Grilletto destro guardia alta, sinistro guardia bassa. Croce: destra e sinistra perno, su e giù la distanza della telecamera. Levetta destra premuta cambia vista, Menu la pausa.'],
-    },
+    keys: ['Tastiera: WASD i passi, Q ed E le schivate, J e L diretti, U e O ganci, K e I montanti, M e punto al corpo, Spazio guardia, Maiusc guardia bassa, Z e X perno, F o Invio colpo firma, Esc pausa. Telecamera: frecce, C cambia vista, 0 la rimette a posto. Con il mouse: tasto destro e rotella.',
+      'Gamepad: levetta sinistra i passi, levetta destra le schivate, X e Y diretti, A e B ganci; con LB tenuto al corpo, con RB montanti, LB e RB insieme il colpo firma. Grilletto destro guardia alta, sinistro guardia bassa. Croce: destra e sinistra perno, su e giù la distanza della telecamera. Levetta destra premuta cambia vista, Menu la pausa.'],
   },
   credits: ['Ideazione, codice, animazioni, musica e suoni: originali di questo gioco.', 'Corpi e volti ricavati dal modello base di MakeHuman (CC0).', 'Grafica 3D: three.js (licenza MIT).', 'Caratteri: Anton, Bowlby One, Barlow Condensed (OFL), Ultra (Apache 2.0).', 'Personaggi, luoghi e fatti sono inventati.'],
 
-  lesson: { title: 'Prima lezione', skip: 'Salta la lezione', keys: { gloves: { jab: 'F', cross: 'J', upper: '↑', hook: 'D', body: '↓', guard: 'Spazio', slip: '→', slipB: 'A' }, legs: { jab: 'J', cross: 'L', upper: 'I', hook: 'U', body: '.', guard: 'Spazio', slip: 'E', slipB: 'Q' } }, steps: {
-    hello: 'Io sono Ada. Qui dentro si comincia dalle mani: i tuoi pollici sono i tuoi pugni.',
-    jab: 'Tocca a sinistra. È il diretto sinistro.', cross: 'Adesso a destra.', upper: 'Scorri il pollice destro in su: montante.', hook: 'Pollice sinistro verso il centro: gancio.', body: 'Pollice destro in giù: al corpo.',
-    guard: 'Ora tiro io. Tieni premuto: guardia.', slip: 'Il guantone si accende a sinistra? Scorri il pollice destro verso il bordo.', slipB: 'Dall’altra parte. Pollice sinistro verso il bordo.', bye: 'Hai capito tutto. Il resto te lo insegna il ring.' } },
-  /** The second lesson. steps: what Ada says; then: once the first half is done; how: the gesture; keys: the same on a keyboard. */
-  legs: {
-    title: 'Le gambe', ask: 'Adesso sul ring si usano anche le gambe. Vieni, te le insegno in due minuti.', go: 'Impara', news: 'Novità',
+  /** Ada's lesson. steps: what she says; then: once the first half is done; keys: what does it on a keyboard. */
+  lesson: {
+    title: 'Lezione di Ada', skip: 'Salta la lezione', ask: 'Ci sono comandi nuovi: una leva per le gambe e due schivate vere. Vieni, li proviamo in due minuti.', go: 'Prova', news: 'Comandi nuovi',
     steps: {
-      hello: 'Le mani le sai usare. Adesso le gambe: chi sta fermo, le prende.', walk: 'Muoviti. Vai sulla luce.', side: 'Un passo di lato, deciso.', duck: 'Arriva un gancio, largo. Passaci sotto quando il guantone sbianca.', low: 'Adesso miro al corpo. Guardia bassa.',
-      weave: 'Da una parte e subito dall’altra: così si passa sotto i pugni.', pivot: 'Girami intorno, sul piede davanti.', counter: 'L’ultima. Schiva il mio diretto verso destra.', bye: 'Mani e gambe: adesso sei un pugile. Vai, fammi vedere.',
+      hello: 'Io sono Ada. Il pollice sinistro sono le gambe, il destro le mani. Tutto qui.', walk: 'Trascina il pollice sinistro e vai sulla luce.',
+      jab: 'Tocca il guantone sinistro: diretto.', cross: 'Adesso il destro.', hook: 'Dal guantone sinistro scorri di lato: gancio.', upper: 'Dal destro scorri in su: montante.', body: 'Dal destro scorri in giù: al corpo.',
+      guard: 'Ora tiro io. Tieni premuto lo scudo.', right: 'Il guantone sbianca e parte. Schiva a destra!', left: 'Adesso un gancio, dall’altra parte. Schiva a sinistra!', counter: 'Questa è la boxe: schiva a destra…', low: 'Miro al corpo. Tieni lo scudo e scendi con il pollice.', pivot: 'Leva in avanti e schiva a destra: mi giri intorno.',
+      bye: 'Schivare e rispondere: adesso sei un pugile. Vai, fammi vedere.',
     },
-    then: { pivot: 'Sei al mio fianco, sono scoperta. Colpisci!', counter: 'E rispondi subito!' },
-    how: { walk: 'Tieni premuto, poi trascina piano', side: 'Scorri lungo, verso il bordo', duck: 'Due pollici in giù, insieme', low: 'Due pollici in giù, e restano giù', weave: 'Sinistra e subito destra', pivot: 'Due pollici a destra, insieme', pivot2: 'Tocca', counter: 'Pollice destro verso il bordo', counter2: 'Tocca a destra' },
-    keys: {
-      gloves: { walk: 'Maiusc + WASD', side: '→ tenuto', duck: 'X', low: 'X tenuto', weave: 'A e subito →', pivot: 'D + → insieme', pivot2: 'J', counter: '→', counter2: 'J' },
-      legs: { walk: 'WASD', side: 'E tenuto', duck: 'Maiusc', low: 'Maiusc tenuto', weave: 'Q e subito E', pivot: 'X', pivot2: 'L', counter: 'E', counter2: 'L' },
+    then: { counter: '…e colpisci subito!', pivot: 'Sei al mio fianco, sono scoperta. Colpisci!' },
+    desk: {
+      hello: 'Io sono Ada. Una mano per le gambe, una per i pugni. Tutto qui.', walk: 'Muoviti. Vai sulla luce.', jab: 'Diretto sinistro.', cross: 'Adesso il destro.', hook: 'Gancio sinistro.', upper: 'Montante destro.', body: 'Destro al corpo.',
+      guard: 'Ora tiro io. Tieni la guardia.', low: 'Miro al corpo. Guardia bassa.', pivot: 'Girami intorno, sul piede davanti.',
     },
-    why: { late: 'Tardi', early: 'Presto', slow: 'Più in fretta', high: 'Più in basso!', guard: 'Niente guardia: schiva', other: 'Ancora', far: 'Più vicino' },
+    keys: { walk: 'WASD', jab: 'J', cross: 'L', hook: 'U', upper: 'I', body: '.', guard: 'Spazio', right: 'E', left: 'Q', counter: 'E', counter2: 'L', low: 'Maiusc', pivot: 'X', pivot2: 'J' },
+    why: { late: 'Tardi', early: 'Presto', slow: 'Più in fretta', high: 'Più in basso!', guard: 'Niente guardia: schiva', other: 'Ancora', side: 'Dall’altra parte', far: 'Più vicino' },
   },
-  tips: { slip: 'Schiva dal lato opposto al guantone acceso', guard: 'Colpo al corpo: tieni premuto per la guardia', pierce: 'Rosso: la guardia non basta, schiva', tired: 'Sei stanco: fermati un attimo', covered: 'Guardia alta? Colpisci al corpo', low: 'Guardia bassa? Colpisci alla testa', grit: 'Tocca il medaglione',
-    walk: 'Tieni premuto un pollice, poi trascinalo: ti muovi', far: 'Sei lontano: tieni premuto e trascina in su', duck: 'Gancio: due pollici in giù e ci passi sotto', lowguard: 'Colpo al corpo: due pollici in giù, guardia bassa', ropes: 'Sei alle corde: due pollici dallo stesso lato e giri' },
+  tips: { slip: 'Schiva dal lato opposto al guantone acceso', guard: 'Colpo al corpo: tieni lo scudo e scendi', pierce: 'Rosso: la guardia non basta, schiva', tired: 'Sei stanco: fermati un attimo', covered: 'Guardia alta? Colpisci al corpo', low: 'Guardia bassa? Colpisci alla testa', grit: 'Tocca il medaglione',
+    counter: 'Schivato! Tocca subito il guantone d’oro', walk: 'Trascina il pollice sinistro: ti muovi', far: 'Sei lontano: trascina in su il pollice sinistro', hook: 'Gancio: non schivare verso il guantone', ropes: 'Sei alle corde: leva in avanti e freccia, e giri' },
   /** The same advice for a keyboard, where it has other names. */
-  tipKeys: {
-    gloves: { guard: 'Colpo al corpo: tieni Spazio per la guardia', walk: 'Tieni Maiusc e usa WASD: ti muovi', far: 'Sei lontano: Maiusc e W per avvicinarti', duck: 'Gancio: X e ci passi sotto', lowguard: 'Colpo al corpo: tieni X, guardia bassa', ropes: 'Sei alle corde: A e ← insieme, e giri', grit: 'Premi Invio' },
-    legs: { guard: 'Colpo al corpo: tieni Spazio per la guardia', walk: 'WASD: ti muovi', far: 'Sei lontano: W per avvicinarti', duck: 'Gancio: Maiusc e ci passi sotto', lowguard: 'Colpo al corpo: tieni Maiusc, guardia bassa', ropes: 'Sei alle corde: Z o X, e giri', grit: 'Premi F' },
-  },
+  tipKeys: { guard: 'Colpo al corpo: tieni Maiusc, guardia bassa', counter: 'Schivato! Rispondi subito', walk: 'WASD: ti muovi', far: 'Sei lontano: W per avvicinarti', ropes: 'Sei alle corde: Z o X, e giri', grit: 'Premi F' },
 };

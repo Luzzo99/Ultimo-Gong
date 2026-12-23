@@ -1,6 +1,6 @@
 // A fight with a script, for the gym: the rules, the legs and the punches of the real thing, but the one in front is Ada.
-// She does only what the lesson asks for, takes your blows on the mitts and never hurts. No graphics in here: the second
-// lesson can be played by a test. The gym (gym.js) shows it.
+// She does only what the lesson asks for, takes your blows on the mitts and never hurts. No graphics in here: the lesson can
+// be played by a test. The gym (gym.js) shows it.
 import { DT, Match, playerSpec } from './sim.js';
 import { clamp } from './moves.js';
 import { angleTo, ROPES, span } from './feet.js';
@@ -8,10 +8,9 @@ import { steer } from './camera.js';
 
 /** What thumbs, keys and gamepad say, told to a match. az: where the camera is, see steer(). */
 export function obey(m, c, az = 0) {
-  if (c.k === 'punch') m.punch(c.type, c.side);
-  else if (c.k === 'slip') m.slip(c.dir, c.long);
-  else if (c.k === 'duck') m.duck(c.both);
-  else if (c.k === 'pivot') m.pivot(c.dir, c.both);
+  if (c.k === 'punch') m.punch(c.type, c.side, c.swap);
+  else if (c.k === 'dodge') m.evade(c.dir);
+  else if (c.k === 'pivot') m.pivot(c.dir);
   else if (c.k === 'guard') m.guard(c.on, c.low);
   else if (c.k === 'move') { const g = steer(c.x, c.y, az); m.move(g.r, g.f); }
 }
@@ -24,28 +23,34 @@ const COACH = {
 /** In the place of an opponent's mind (brain.js): she stops every punch, keeps her distance and otherwise waits for orders. */
 class Coach {
   constructor(m) { Object.assign(this, { m, wall: 0, sig: false, plan: [], shaken: 0, wait: 0, beatT: 0, walks: true, far: 1.44 }); }
-  reset() {} quiet() {} blocked() {} dodged() {} stopped() {} saw() {}
+  reset() {} quiet() {} blocked() {} dodged() {} stopped() {} forget() {}
   took() { return true; }
   covers() { return true; }
   reacts(a) { const f = this.m.f; if (f.act && f.act.done) f.act = null; f.guardOn = true; f.guardLow = a.type === 'body'; } // the mitts are back at once
   step() { const { m } = this, g = m.f.go, e = m.gap - (this.far * (m.p.size + m.f.size)) / 2; g.r = 0; g.f = !this.walks || Math.abs(e) < 0.07 ? 0 : clamp(e * 3, -1, 1); }
 }
 
-const DOWN = { L: ['down', 'L'], R: ['down', 'R'] }, SINK = { L: ['sink', 'L'], R: ['sink', 'R'] }, TAP = { L: ['tap', 'L'], R: ['tap', 'R'] };
 /**
- * The second lesson. tap: goes on with a touch. marks: places to reach, [right, forwards] from where he is. foe: the punch she
- * throws. moves: the dodges that count. low: it has to be stopped with the low guard. then: what has to follow (side: a blow from
- * the side; counter: a blow after the dodge). show: gestures for the two halves of the screen, after: once the first part is done.
+ * The lesson. tap: goes on with a touch. marks: places to reach, [right, forwards] from where he is. want: a punch, on the
+ * mitts. foe: the punch she throws. guard: it has to be stopped, low: with the low guard. moves: the dodges that count, dir: to
+ * which side. then: what has to follow (side: a blow from the side; counter: a blow after the dodge). show: what to touch and
+ * how, see ask() in hud.js; after: once the first part is done.
  */
+const DODGES = ['side', 'pivot'];
 export const STEPS = [
   { id: 'hello', tap: true },
-  { id: 'walk', marks: [[0.72, 0.06], [-0.40, -0.62], [0.10, 0.62]], show: { R: ['drag', 'R'] } },
-  { id: 'side', moves: ['side'], show: { R: ['far', 'R'] } },
-  { id: 'duck', foe: ['hook', 'L'], moves: ['duck', 'weave'], show: DOWN },
-  { id: 'low', foe: ['body', 'R'], low: true, show: SINK },
-  { id: 'weave', moves: ['weave'], show: { L: ['out', 'L', '1'], R: ['out', 'R', '2'] } },
-  { id: 'pivot', moves: ['pivot'], then: 'side', show: { L: ['out', 'R'], R: ['out', 'R'] }, after: TAP },
-  { id: 'counter', foe: ['straight', 'R'], moves: ['slip', 'side', 'duck', 'weave'], then: 'counter', show: { R: ['out', 'R'] }, after: { R: ['tap', 'R'] } },
+  { id: 'walk', marks: [[0.72, 0.06], [-0.40, -0.62], [0.10, 0.62]], show: [['stick', 'drag']] },
+  { id: 'jab', want: ['straight', 'L'], show: [['L', 'tap']] },
+  { id: 'cross', want: ['straight', 'R'], show: [['R', 'tap']] },
+  { id: 'hook', want: ['hook', 'L'], show: [['L', 'in']] },
+  { id: 'upper', want: ['upper', 'R'], show: [['R', 'up']] },
+  { id: 'body', want: ['body', 'R'], show: [['R', 'down']] },
+  { id: 'guard', foe: ['straight', 'L'], guard: true, show: [['guard', 'hold']] },
+  { id: 'right', foe: ['straight', 'R'], moves: DODGES, dir: 1, show: [['right', 'tap']] },
+  { id: 'left', foe: ['hook', 'L'], moves: DODGES, dir: -1, show: [['left', 'tap']] },
+  { id: 'counter', foe: ['straight', 'R'], moves: DODGES, dir: 1, then: 'counter', show: [['right', 'tap']], after: [['R', 'tap']] },
+  { id: 'low', foe: ['body', 'R'], low: true, show: [['guard', 'sink']] },
+  { id: 'pivot', moves: ['pivot'], then: 'side', show: [['stick', 'up'], ['right', 'tap']], after: [['L', 'tap'], ['R', 'tap']] },
   { id: 'bye', tap: true },
 ];
 
@@ -91,12 +96,13 @@ export class Spar {
   /** Was this what the lesson had asked for? */
   judge(e) {
     const s = this.s, { m } = this; if (!s || this.ok) return; const me = e.who === 'p';
+    if (s.want) { if ((e.ev === 'hit' || e.ev === 'block') && !me) { if (e.type === s.want[0] && e.side === s.want[1]) this.done(); else this.emit('lessonWrong', { step: s }); } else if (e.ev === 'whiff' && me) this.emit('lessonWrong', { step: s, why: 'far' }); return; }
     if (e.ev === 'dodge' && me) {
       this.did = { move: e.move, t: m.clock }; if (s.foe || !s.moves || !s.moves.includes(e.move)) return;
       if (s.then) { this.open = 2.6; this.emit('lessonHalf', { step: s }); } else this.done();
     } else if (e.ev === 'slip' && me && s.foe && s.moves) {
-      if (!s.moves.includes(e.move)) this.again('other'); else if (s.then) { this.open = 1.5; this.emit('lessonHalf', { step: s }); } else this.done();
-    } else if ((e.ev === 'block' || e.ev === 'parry') && me && s.foe) { if (s.low && e.low) this.done(); else this.again(s.low ? 'high' : 'guard'); } else if (e.ev === 'hit' && me) this.again(s.low ? (e.guarded ? 'high' : 'late') : this.did && m.clock - this.did.t > 0.34 && m.clock - this.did.t < 1.2 ? 'early' : 'late');
+      if (!s.moves.includes(e.move)) this.again('other'); else if (s.dir && e.dir !== s.dir) this.again('side'); else if (s.then) { this.open = 1.5; this.emit('lessonHalf', { step: s }); } else this.done();
+    } else if ((e.ev === 'block' || e.ev === 'parry') && me && s.foe) { if (s.guard || (s.low && e.low)) this.done(); else this.again(s.low ? 'high' : 'guard'); } else if (e.ev === 'hit' && me) this.again(s.low ? (e.guarded ? 'high' : 'late') : this.did && m.clock - this.did.t > 0.34 && m.clock - this.did.t < 1.2 ? 'early' : 'late');
     else if ((e.ev === 'hit' || e.ev === 'block') && !me && s.then && this.open > 0) { if (s.then === 'counter' ? e.tag === 'counter' : angleTo(m.f, m.p) > 0.3) this.done(); } else if (e.ev === 'whiff' && !me && s.foe) this.again('far');
   }
 }

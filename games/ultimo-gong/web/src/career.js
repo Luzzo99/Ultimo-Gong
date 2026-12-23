@@ -28,11 +28,12 @@ export const GEAR = [
 export const item = (id) => GEAR.find((g) => g.id === id);
 export const DRILLS = ['bag', 'mitts', 'rope', 'dodge'];
 
-const defaults = () => ({ music: 0.7, sfx: 0.9, level: 1, aid: 2, shake: 2, flash: false, calm: false, blood: true, haptics: true, quality: 0, grip: 0, ...FREE }); // grip: how a keyboard or a gamepad is shared, see input.js
-const SPAN = { ...RANGE, grip: [0, 1] }, ADVICE = 3; // fights with somebody at the corner who reminds you of the new moves
+const defaults = () => ({ music: 0.7, sfx: 0.9, level: 1, aid: 2, shake: 2, flash: false, calm: false, blood: true, haptics: true, quality: 0, ...FREE });
+const SPAN = { ...RANGE }, ADVICE = 3; // fights with somebody at the corner who reminds you of what the buttons do
 const fresh = () => ({
   v: VERSION, name: '', id: '', south: false, stats: { power: 0, speed: 0, wind: 0, chin: 0 }, purse: 0, own: ['g_base', 't_base', 'b_base'], gear: { gloves: 'g_base', shorts: 't_base', boots: 'b_base' },
-  beaten: [], rec: { w: 0, l: 0, d: 0, ko: 0 }, sessions: 0, combos: {}, best: {}, lesson: false, legs: false, advice: ADVICE, crowned: false, fights: 0, set: defaults(),
+  beaten: [], rec: { w: 0, l: 0, d: 0, ko: 0 }, sessions: 0, combos: {}, best: {}, lesson: false, pad: false, advice: ADVICE, crowned: false, fights: 0, set: defaults(),
+  // pad: he knows the stick and the buttons; a career from before them is told about it
   born: 0, n: 0, after: 0, // when this career began, how many times it was saved, and which career it replaced
 });
 
@@ -44,9 +45,9 @@ export function repair(raw) {
   s.name = typeof raw.name === 'string' ? raw.name.slice(0, 18) : '';
   s.id = LOOKS[raw.id] && raw.id.startsWith('p_') ? raw.id : '';
   s.born = num(raw.born, 0, 0, 1e15); s.n = Math.round(num(raw.n, 0)); s.after = num(raw.after, 0, 0, 1e15);
-  s.south = !!raw.south; s.lesson = !!raw.lesson; s.legs = !!raw.legs; s.crowned = !!raw.crowned;
+  s.south = !!raw.south; s.lesson = !!raw.lesson; s.pad = !!raw.pad; s.crowned = !!raw.crowned;
   for (const k in s.stats) s.stats[k] = num(raw.stats?.[k], 0, 0, 10);
-  s.purse = Math.round(num(raw.purse, 0)); s.sessions = Math.round(num(raw.sessions, 0, 0, 99)); s.fights = Math.round(num(raw.fights, 0)); s.advice = Math.round(num(raw.advice, s.fights + ADVICE)); // a career from before the legs starts to hear about them now
+  s.purse = Math.round(num(raw.purse, 0)); s.sessions = Math.round(num(raw.sessions, 0, 0, 99)); s.fights = Math.round(num(raw.fights, 0)); s.advice = 'pad' in raw ? Math.round(num(raw.advice, s.fights + ADVICE)) : s.fights + ADVICE;
   for (const k in s.rec) s.rec[k] = Math.round(num(raw.rec?.[k], 0));
   if (Array.isArray(raw.own)) s.own = [...new Set([...s.own, ...raw.own.filter((id) => item(id))])];
   for (const k in s.gear) if (item(raw.gear?.[k])?.slot === k && s.own.includes(raw.gear[k])) s.gear[k] = raw.gear[k];

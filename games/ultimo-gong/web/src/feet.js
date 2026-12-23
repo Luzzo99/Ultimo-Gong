@@ -71,6 +71,11 @@ export function collide(p, f, dt) {
   }
   return hit;
 }
+/** A dodge gives way to something else before its end: the ground still to cover becomes speed, so nobody stops in mid-step. */
+export function glide(b) {
+  const a = b.act, g = a && DODGE[a.k]?.go; if (!g) return; const left = 1 - ground(a.k, a.t), s = span(b, b.foe), k = (g.lat ? g.lat * b.size : g.turn * s.d) * left * PUSH * 0.85 * a.dir;
+  if (left > 0) { b.px -= s.z * k; b.pz += s.x * k; }
+}
 /** A push in the direction (x, z), metres a second. */
 export function shove(b, x, z) { b.px += x / b.mass; b.pz += z / b.mass; const v = len2(b.px, b.pz); if (v > 3) { b.px *= 3 / v; b.pz *= 3 / v; } }
 /** Fields of a boxer that belong to the legs. */

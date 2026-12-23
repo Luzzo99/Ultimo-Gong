@@ -1,6 +1,7 @@
 // The four exercises as pure timing logic: no graphics here, so they can be tested alone.
 // A note is something to do at a given moment; every command is judged against the next one.
 import { COMBOS, rng } from './sim.js';
+import { DODGE } from './moves.js';
 
 export const LEN = 28;                 // seconds of work
 export const LAND = 0.17;              // from the tap to the glove touching
@@ -63,7 +64,7 @@ export class Drill {
   command(c) {
     if (this.over || this.t < -0.2) return false;
     if (this.kind === 'dodge') {
-      if (c.k === 'slip') this.slip = { t: this.t, dir: c.dir };
+      if (c.k === 'dodge') { if (this.slip && this.t - this.slip.t < DODGE.side.again) return false; this.slip = { t: this.t, dir: c.dir }; } // one step at a time, as in the ring
       if (c.k === 'guard') this.guard = c.on ? this.t : -1;
       return true;
     }
@@ -90,10 +91,13 @@ export class Drill {
     this.fill();
   }
 
-  /** Same rules as the fight: see SLIP and the parry window in sim.js. */
+  /** Same rules as the fight, see DODGE in moves.js: 1 for a dodge at the last moment, 0.7 for one in time, 0 if the punch arrives. */
+  dodged(n) {
+    const s = this.slip, d = s ? n.at - s.t : 9; if (d < (n.type === 'body' ? 0.12 : 0.07) || d > 0.36 || (n.type === 'hook' && s.dir === (n.side === 'L' ? 1 : -1))) return 0;
+    return d <= DODGE.side.perfect ? 1 : 0.7;
+  }
   contact(n) {
-    const s = this.slip, d = s ? n.at - s.t : 9, from = n.side === 'L' ? 1 : -1;
-    if (n.type !== 'body' && d >= 0.05 && d <= 0.34 && !(n.type === 'hook' && s.dir === from)) return this.judge(n, d <= 0.21 ? 1 : 0.7, d <= 0.21 ? 'perfect' : 'good');
+    const q = this.dodged(n); if (q) return this.judge(n, q, q === 1 ? 'perfect' : 'good');
     if (this.guard >= 0) return this.judge(n, n.type === 'body' || this.t - this.guard < 0.15 ? 1 : 0.55, n.type === 'body' || this.t - this.guard < 0.15 ? 'perfect' : 'good');
     this.judge(n, 0, 'miss');
   }

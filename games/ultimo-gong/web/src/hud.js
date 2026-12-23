@@ -1,19 +1,20 @@
 // Everything drawn over the fight and the exercises. Plain DOM: transforms and text only.
 import { T } from './text.js';
-import { gesture, GESTURE, icon } from './icons.js';
+import { BUTTON, gesture, GESTURE, icon } from './icons.js';
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const node = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const RING = 270; // length of the medallion's progress line
+const ALL = ['L', 'R', 'left', 'right', 'guard'];
 
 export class Hud {
   /** root: under the touch surface. top: above it, for the medallion and the pause button. */
   constructor(root, top, { pause, medal, cam }) {
-    Object.assign(this, { root, top, last: {}, timers: new Set(), tipsLeft: {}, keys: '' });
-    this.act = { pause, medal, cam };
+    Object.assign(this, { root, top, last: {}, timers: new Set(), tipsLeft: {}, keys: false });
+    this.act = { pause, medal, cam }; this.btn = {}; this.at = null;
   }
-  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.bar = this.cueEl = this.riseEl = this.hintEl = null; }
+  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.bar = this.cueEl = this.riseEl = this.hintEl = this.medal = this.padEl = this.askEl = null; this.btn = {}; }
   soon(ms, f) { const t = setTimeout(() => { this.timers.delete(t); f(); }, ms); this.timers.add(t); }
   flash(el, ms) { this.root.append(el); this.soon(ms, () => el.remove()); return el; }
   put(k, el, css, v) { if (this.last[k] !== v) { this.last[k] = v; el.style.setProperty(css, v); } }
@@ -40,7 +41,7 @@ export class Hud {
     this.camB.addEventListener('pointermove', (e) => { if (!from) return; const dx = e.clientX - from.x, dy = e.clientY - from.y; if (!from.far && Math.hypot(dx, dy) < 8) return; from.far = true; from.x = e.clientX; from.y = e.clientY; this.act.cam({ turn: -dx * 0.30, rise: dy / 150 }); });
     for (const k of ['pointerup', 'pointercancel']) this.camB.addEventListener(k, () => { if (from && !from.far && k === 'pointerup') this.act.cam({ next: true }); from = null; });
     this.camB.addEventListener('click', (e) => { if (e.detail === 0) this.act.cam({ next: true }); }); // from the keyboard or a screen reader
-    this.top.append(this.pauseB, this.camB, this.medal, this.ringEl);
+    this.top.append(this.pauseB, this.camB, this.medal, this.ringEl); this.buttons();
   }
 
   /** Called every frame with the running match. */
@@ -62,7 +63,7 @@ export class Hud {
     // Timing ring of the signature punch: closes on the sweet spot.
     const on = !!(a && a.k === 'special' && !a.tapped && a.t < a.hit);
     if (this.last.ring !== on) { this.last.ring = on; this.ringEl.toggleAttribute('hidden', !on); }
-    if (on) { const k = clamp(a.t / a.sweet, 0, 1.25); this.ringEl.style.transform = `translate(${innerWidth / 2}px, ${innerHeight * 0.74}px) scale(1.25)`; this.ringO.setAttribute('r', String(Math.max(8, 56 - 30 * k))); }
+    if (on) { const k = clamp(a.t / a.sweet, 0, 1.25); this.ringEl.style.transform = `translate(${innerWidth / 2}px, ${innerHeight * (innerWidth > innerHeight ? 0.74 : 0.60)}px) scale(1.25)`; this.ringO.setAttribute('r', String(Math.max(8, 56 - 30 * k))); }
   }
 
   pop(text, cls = '', small = '') { for (const e of this.root.querySelectorAll('.pop')) e.remove(); this.flash(node(`<div class="pop ${cls}">${esc(text)}${small ? `<small>${esc(small)}</small>` : ''}</div>`), 1050); }
@@ -72,18 +73,32 @@ export class Hud {
   /** Name of the view just chosen. */
   view(name) { for (const e of this.root.querySelectorAll('.viewn')) e.remove(); this.flash(node(`<div class="viewn">${icon('cam')}${esc(name)}</div>`), 1400); }
   hint(text, ms = 3200) { if (this.hintEl) this.hintEl.remove(); this.hintEl = this.flash(node(`<div class="hint">${esc(text)}</div>`), ms); }
-  /** Contextual advice, each one shown only a few times. */
   /** Takes the hint away at once: something bigger is happening. */
   hush() { if (this.hintEl) this.hintEl.remove(); this.hintEl = null; }
-  /** keys: '' for thumbs, 'gloves' or 'legs' for a keyboard: some gestures have another name there. */
-  tip(id, times = 2) { const n = this.tipsLeft[id] ?? times; if (n <= 0 || (this.hintEl && this.hintEl.isConnected)) return false; this.tipsLeft[id] = n - 1; this.hint(T.tipKeys[this.keys]?.[id] || T.tips[id]); return true; }
+  /** Contextual advice, each one shown only a few times. keys: whether the player has a keyboard, where some things have another name. */
+  tip(id, times = 2) { const n = this.tipsLeft[id] ?? times; if (n <= 0 || (this.hintEl && this.hintEl.isConnected)) return false; this.tipsLeft[id] = n - 1; this.hint((this.keys && T.tipKeys[id]) || T.tips[id]); return true; }
 
-  /** The stick under the thumb that leads the feet. s: { x, y, dx, dy } on the page, or null. */
-  stick(s) {
-    if (!s) { if (this.last.stick) { this.last.stick = false; this.stickEl.classList.remove('on'); } return; }
-    if (!this.stickEl || !this.stickEl.isConnected) { this.stickEl = node('<div class="stick"><i></i></div>'); this.root.append(this.stickEl); }
-    if (!this.last.stick) { this.last.stick = true; this.stickEl.classList.add('on'); }
-    this.stickEl.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`; this.stickEl.firstChild.style.transform = `translate(${s.dx.toFixed(1)}px, ${s.dy.toFixed(1)}px)`;
+  // ---- under the thumbs ---------------------------------------------------------------------
+  /** Draws the stick and the buttons: all of them, or those that an exercise needs. */
+  buttons(which = ALL, stick = true) {
+    for (const k of Object.keys(this.last)) if (/^(on|now|lit|ask)(L|R|left|right|guard)$|^(glass|low|walk|stick)$/.test(k)) delete this.last[k];
+    this.padEl = node(`<div class="pad" aria-hidden="true">${stick ? '<div class="stick"><i></i></div>' : ''}${which.map((k) => `<div class="b ${k.length > 1 ? k : 'glove ' + k}">${BUTTON[k]}</div>`).join('')}</div>`); this.root.prepend(this.padEl);
+    this.stickEl = this.padEl.querySelector('.stick'); this.btn = {}; for (const e of this.padEl.querySelectorAll('.b')) this.btn[which[Object.keys(this.btn).length]] = e; if (this.at) this.lay(this.at);
+  }
+  /** Puts everything in its place: see pad() in thumbs.js. */
+  lay(at) {
+    this.at = at; const put = (e, p) => { if (e) Object.assign(e.style, { left: `${p.x - p.r}px`, top: `${p.y - p.r}px`, width: `${p.r * 2}px`, height: `${p.r * 2}px` }); };
+    for (const k in this.btn) put(this.btn[k], at[k]); put(this.medal, at.medal); document.documentElement.style.setProperty('--pad', `${Math.round(innerHeight - at.medal.y + at.medal.r)}px`); // words stay above the buttons
+    if (this.stickEl) { this.stickEl.style.width = this.stickEl.style.height = `${at.stick.r * 2}px`; this.last.stick = undefined; } if (this.askEl) for (const e of this.askEl.children) if (at[e.dataset.b]) put(e, at[e.dataset.b]);
+  }
+  /** Every frame. input: who plays, and with what; m: the match, to light the glove that answers best; now: the dodge that a beginner needs at this moment, 'left', 'right' or ''. */
+  press(input, m = null, now = '') {
+    if (!this.padEl) return; const T = input.thumbs, s = T.stick, p = m && m.p, on = p && p.counter > 0 && m.phase === 'fight';
+    this.cls('glass', this.padEl, 'off', !input.glass || (m && m.phase !== 'fight' && m.phase !== 'ready')); if (!this.at) return;
+    for (const k in this.btn) { this.cls('on' + k, this.btn[k], 'on', T.holds(k)); if (k.length > 1) this.cls('now' + k, this.btn[k], 'now', now === k); else this.cls('lit' + k, this.btn[k], 'lit', !!on && p.loaded.includes(k)); }
+    if (this.askEl) this.askEl.classList.toggle('busy', !!s);
+    if (this.btn.guard) this.cls('low', this.btn.guard, 'low', T.low);
+    if (this.stickEl && (s || this.last.stick !== null)) { const q = s || { ...this.at.stick, dx: 0, dy: 0 }; this.last.stick = s; this.cls('walk', this.stickEl, 'on', !!s); this.stickEl.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translate(-50%, -50%)`; this.stickEl.firstChild.style.transform = `translate(${q.dx.toFixed(1)}px, ${q.dy.toFixed(1)}px)`; }
   }
 
   /** Getting up: a bar to fill by alternating thumbs. */
@@ -113,16 +128,15 @@ export class Hud {
   showCue(cue) {
     const on = !!(cue && cue.show && cue.side), e = this.cueEl; if (!e) return;
     if (this.last.cue !== on) { this.last.cue = on; e.toggleAttribute('hidden', !on); }
+    for (const b of 'LR') if (this.btn[b]) this.cls('ask' + b, this.btn[b], 'now', on && cue.side === b);
     if (!on) return;
     const k = cue.type + cue.side; if (this.last.cueK !== k) { this.last.cueK = k; e.innerHTML = gesture(GESTURE[cue.type], cue.side); }
     e.style.transform = `translate(${cue.x.toFixed(1)}px, ${cue.y.toFixed(1)}px)`; e.style.opacity = String(0.35 + 0.65 * cue.k);
   }
 
-  /** Big gestures on the two halves of the screen, for the lessons. show: { L, R }, each [kind, side of the drawing, number], or null. key: what does it on a keyboard; how: a few words about it. */
-  zones(show, key = '', how = '') {
-    if (this.zoneEl) this.zoneEl.remove(); this.zoneEl = null;
-    if (!show) return;
-    const one = (z) => `<div>${z ? `<span>${gesture(z[0], z[1])}${z[2] && !key ? `<kbd>${z[2]}</kbd>` : ''}</span>` : ''}</div>`;
-    this.zoneEl = node(`<div class="zones on ${show.L && show.R ? '' : show.L ? 'l' : 'r'}">${one(show.L)}${one(show.R)}${key ? `<kbd class="keys">${esc(key)}</kbd>` : how ? `<b class="keys">${esc(how)}</b>` : ''}</div>`); this.root.append(this.zoneEl);
+  /** What to do, drawn on the button that does it: the button itself for a touch, an arrow for a flick. list: [button, gesture] or null. key: what does it on a keyboard. */
+  ask(list, key = '') {
+    if (this.askEl) this.askEl.remove(); this.askEl = null; if (!list) return;
+    this.askEl = node(`<div class="ask">${key ? `<kbd>${esc(key)}</kbd>` : list.map(([b, g]) => `<div data-b="${b}">${(g === 'tap' || g === 'hold') && BUTTON[b] ? BUTTON[b] : gesture(g, b === 'R' || b === 'right' ? 'R' : 'L')}</div>`).join('')}</div>`); this.root.append(this.askEl); if (this.at) this.lay(this.at);
   }
 }

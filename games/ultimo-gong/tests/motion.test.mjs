@@ -9,7 +9,7 @@ const { DODGE, headPath } = await import('../web/src/moves.js');
 const { FOES } = await import('../web/src/roster.js');
 
 const KINDS = ['straight', 'straight', 'hook', 'upper', 'body', 'hook', 'body'];
-const busy = (every = 34) => (m, t, i) => { if (i % every === 0) m.punch(KINDS[(i / every) % KINDS.length], (i / every) % 2 ? 'R' : 'L'); if (i % 97 === 0) m.slip(i % 2 ? 1 : -1); if (i % 150 === 60) m.guard(true); if (i % 150 === 100) m.guard(false); if (i % 400 === 210) { m.p.grit = 100; m.special(); } };
+const busy = (every = 34) => (m, t, i) => { if (i % every === 0) m.punch(KINDS[(i / every) % KINDS.length], (i / every) % 2 ? 'R' : 'L'); if (i % 97 === 0) m.evade(i % 2 ? 1 : -1); if (i % 150 === 60) m.guard(true); if (i % 150 === 100) m.guard(false); if (i % 400 === 210) { m.p.grit = 100; m.special(); } };
 const turn = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a.dot(b)))) * 57.3;
 
 for (const [foe, south] of [['bullone', false], ['fulmine', true], ['cemento', false], ['volpe', false], ['santoro', true]]) test(`no joint jumps, no foot slides or crosses: ${foe}${south ? ', southpaw' : ''}`, () => {
