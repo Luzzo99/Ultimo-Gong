@@ -377,7 +377,7 @@ export class Arena {
     env.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
   }
 
-  shadowSize() { const s = [1024, 1536, 2048, 2048][this.stage.tier]; if (this.key.shadow.mapSize.x !== s) { this.key.shadow.mapSize.set(s, s); if (this.key.shadow.map) { this.key.shadow.map.dispose(); this.key.shadow.map = null; } } }
+  shadowSize() { const s = [1024, 1536, 2048, 2048][this.stage.tier]; this.key.shadow.radius = [1, 1, 2, 2][this.stage.tier]; /* the width of the soft edge: see shade.js */ if (this.key.shadow.mapSize.x !== s) { this.key.shadow.mapSize.set(s, s); if (this.key.shadow.map) { this.key.shadow.map.dispose(); this.key.shadow.map = null; } } }
 
   enter(scene) {
     const A = this.A, fx = this.stage.fx;
@@ -408,12 +408,12 @@ export class Arena {
     u.uDim.value = d; u.uGlow.value = 0.06 + 0.94 * d;
     this.key.intensity = this.base.key * d; this.rimA.intensity = this.base.a * (0.10 + 0.9 * d); this.rimB.intensity = this.base.b * (0.22 + 0.78 * d); this.hemi.intensity = this.base.h * (0.04 + 0.96 * d);
     if (this.scene) this.scene.environmentIntensity = 0.5 * (0.05 + 0.95 * d);
-    for (const g of this.glows) { const m = g.material; if (m.uniforms) { if (m.uniforms.uT) m.uniforms.uT.value = this.t; if (m.uniforms.uDim) m.uniforms.uDim.value = d; if (m.uniforms.uPx) m.uniforms.uPx.value = this.stage.H; } else if (m.color && g.userData.power) m.color.setScalar(g.userData.power * (0.08 + 0.92 * d)); }
+    for (const g of this.glows) { const m = g.material; if (m.uniforms) { if (m.uniforms.uT) m.uniforms.uT.value = this.t; if (m.uniforms.uDim) m.uniforms.uDim.value = d; if (m.uniforms.uPx) m.uniforms.uPx.value = this.stage.sh; } else if (m.color && g.userData.power) m.color.setScalar(g.userData.power * (0.08 + 0.92 * d)); }
     this.wild = Math.max(0, (this.wild || 0) - dt * 0.35);
     this.beam.u.uT.value += dt * (1 + this.wild * 1.2); this.beam.u.uWild.value = this.wild; this.air.material.uniforms.uT.value = this.t;
     this.beam.u.uDim.value = this.air.material.uniforms.uDim.value = d;
     if (this.boards) this.boards.update(dt, d);
-    this.air.material.uniforms.uPx.value = this.stage.H;
+    this.air.material.uniforms.uPx.value = this.stage.sh;
     if (this.crowd) { this.crowd.u.uDim.value = 0.06 + 0.94 * d; this.crowd.update(dt); }
     if (Math.abs(side - this.side) > 1e-3) { this.side += Math.max(-dt * 2.4, Math.min(dt * 2.4, side - this.side)); this.place(); }
     this.rig.rotation.y = yaw; if (this.scene && !this.A.gym) this.scene.environmentRotation.y = yaw;

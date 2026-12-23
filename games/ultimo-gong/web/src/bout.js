@@ -11,6 +11,7 @@ import { ADA, LOOKS } from './looks.js';
 import { Fx, shine, signal } from './fx.js';
 import { damageAt, FACE_UV, healFace } from './skin.js';
 import { Follow, hand, within, aside, upright } from './camera.js';
+import { reveal } from './stage.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -57,6 +58,7 @@ export class Bout {
     const lvl = o.level ?? 1, hair = this.stage.tier ? 9 : 6;
     this.A = new Fighter(o.player.id, o.player.look, { level: lvl, hairLayers: hair });
     this.B = o.body || new Fighter(o.foe.id, LOOKS[o.foe.id] || o.foe.look, { level: lvl, hairLayers: hair });
+    if (o.second) { this.C = o.second; this.lent = true; this.home = o.second.group.parent; }
     this.a = new Animator(this.A, { south: o.player.south, seed: 1 });
     this.b = new Animator(this.B, { south: !!o.foe.south, style: o.foe.id, seed: 2 });
     this.scene.add(this.A.group, this.B.group);
@@ -115,13 +117,23 @@ export class Bout {
     this.a.fall = this.b.fall = null;
     this.a.hold = 'sit'; this.b.hold = 'sit';
     this.a.place(2.42, 2.42, Math.PI * 1.25); this.b.place(-2.42, -2.42, Math.PI * 0.25);
-    if (!this.C) { this.C = new Fighter('ada', ADA, { level: 1, hairLayers: 6 }); this.ad = new Animator(this.C, { seed: 3 }); this.ad.style = { ...this.ad.style, bounce: 0.1, sway: 0.5 }; this.stool = stool(); }
-    this.scene.add(this.C.group, this.stool);
+    this.second(); this.scene.add(this.C.group, this.stool);
     this.stool.position.set(2.42, 0, 2.42);
     this.ad.hold = 'pose'; this.ad.place(1.80, 2.72, Math.PI * 0.62);
     this.cornerCam(); this.eye.cut();
     this.arena.lights(0.75, 3);
     healFace(this.A.skinMat, 0.94);
+  }
+  /** The second and her stool: hers is the body the gym already has, lent for the fight (o.second), or one made here. */
+  second() {
+    if (!this.C) this.C = new Fighter('ada', ADA, { level: 1, hairLayers: 6 });
+    if (!this.ad) { this.ad = new Animator(this.C, { seed: 3 }); this.ad.style = { ...this.ad.style, bounce: 0.1, sway: 0.5 }; this.stool = stool(); }
+  }
+  /** Under the poster, before the bell: what a fight shows only later (the corner, the sparks, the trails of the gloves, the ropes seen through) is drawn once,
+   *  so that its shaders, textures and buffers are ready and nothing has to be made while the boxers move. Returns what puts everything back. */
+  warm() {
+    this.second(); const home = this.C.group.parent; this.scene.add(this.C.group, this.stool); const back = reveal(this.scene);
+    return () => { back(); this.stool.removeFromParent(); if (home) home.add(this.C.group); else this.C.group.removeFromParent(); };
   }
   leaveCorner(choice) {
     if (choice === 'ice') healFace(this.A.skinMat, 0.45);
@@ -402,7 +414,8 @@ export class Bout {
   render() { this.eye.cam.aspect = this.stage.aspect; this.stage.render(this.scene, this.eye.cam, this.real); }
   dispose() {
     this.gone = true; this.stage.fx.soft = 0;
-    this.A.dispose(); this.B.dispose(); if (this.C) this.C.dispose(); this.fx.dispose();
+    this.A.dispose(); this.B.dispose(); this.fx.dispose();
+    if (this.C) { if (!this.lent) this.C.dispose(); else if (this.home) this.home.add(this.C.group); else this.C.group.removeFromParent(); } // the gym gets its trainer back where she was
     if (this.stool) { this.stool.removeFromParent(); this.stool.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
     this.arena.leave();
     Object.assign(this.stage.fx, { zoom: 0, shift: 0, flash: 0, vignette: 0.75 });

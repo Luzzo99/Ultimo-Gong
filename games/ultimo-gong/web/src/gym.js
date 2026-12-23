@@ -19,6 +19,7 @@ import { ahead } from './feet.js';
 import { DODGE, isDodge, turnOf } from './moves.js';
 import { hasteOf, newPair, watch } from './pair.js';
 import { obey, Spar } from './spar.js';
+import { reveal } from './stage.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k;
@@ -82,6 +83,12 @@ export class Gym {
     if (place === this.place) return;
     const inside = !!this.arena.group.parent; this.gong.removeFromParent(); this.arena.dispose();
     this.place = place; this.arena = new Arena('palestra', this.stage, place); this.arena.group.add(this.gong); if (inside) this.enter();
+  }
+  /** Under the poster: what the exercises show only later (the bag, the ball, the rope, the marks on the floor, the sparks) is drawn once,
+   *  so that nothing has to be made in the first second of an exercise. Returns what puts everything back. */
+  warm() {
+    const all = [this.C.group, this.bag, this.ball, this.rope.mesh, this.mark, this.tape, this.arrow], out = all.filter((o) => !o.parent); this.scene.add(...out); const back = reveal(this.scene);
+    return () => { back(); this.scene.remove(...out); };
   }
   enter() { this.arena.enter(this.scene); this.arena.lights(1); this.arena.dim = 1; Object.assign(this.stage.fx, { vignette: 0.72, zoom: 0, shift: 0, flash: 0, fade: 1 }); }
   leave() { this.arena.leave(); this.drill = this.spar = null; }

@@ -1,5 +1,5 @@
 // Start-up, the frame loop, and the road between title, gym, exercises and fights.
-import { Stage } from './stage.js';
+import { Stage, reveal } from './stage.js';
 import { Arena } from './arena.js';
 import { Bout } from './bout.js';
 import { Gym } from './gym.js';
@@ -26,10 +26,11 @@ const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const painted = () => new Promise((r) => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 120); });
 const native = () => window.webkit?.messageHandlers?.gong;
+const PACE = 'ultimo-gong-pace'; // how much picture this device held the last time: it stays on the device, the career may travel
 
 export class App {
   constructor() {
-    this.career = new Career(); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.beat = 0; this.bad = 0;
+    this.career = new Career(); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.then = 0; this.beat = 0; this.bad = 0; this.kind = '';
     this.canBuzz = !!native() || typeof navigator.vibrate === 'function';
     this.atlas = new Atlas(this);
     this.home = new Home(() => { if (this.ui) this.ui.strip(); });
@@ -51,7 +52,9 @@ export class App {
     await Promise.all([fonts, loadMasks(undefined, Math.round(this.opt.quality) === 1)]); // the light picture has smaller skins
     bar(0.3, 1); await painted();
     const q = Math.round(this.opt.quality);
-    try { this.stage = new Stage($('stage'), { tier: [2, 0, 3][q], auto: q === 0 }); } catch (e) { console.error(e); return this.dead(T.noGl); }
+    let memo = null; try { memo = JSON.parse(localStorage.getItem(PACE)); } catch { /* no memory: it finds out again */ }
+    try { this.stage = new Stage($('stage'), { tier: [2, 0, 3][q], auto: q === 0, memo }); } catch (e) { console.error(e); return this.dead(T.noGl); }
+    this.scene('gym');
     this.stage.canvas.addEventListener('webglcontextrestored', () => location.reload());
     addEventListener('resize', () => this.resize()); if (window.visualViewport) visualViewport.addEventListener('resize', () => this.resize());
     this.input = new Input($('play'), (c) => this.command(c));
@@ -75,7 +78,7 @@ export class App {
     await painted(); $('veil').classList.add('off');
     this.home.start();
   }
-  keep() { this.career.save(); const c = this.career.store.cloud; if (c) c.flush(); }
+  keep() { this.career.save(); const c = this.career.store.cloud; if (c) c.flush(); const P = this.stage && this.stage.pacer; if (P && P.auto) try { localStorage.setItem(PACE, JSON.stringify(P.kept)); } catch { /* private mode */ } }
 
   // ---- the career kept on claude.ai --------------------------------------------------------
   async search() {
@@ -98,38 +101,45 @@ export class App {
     this.gym.set = this.set; this.gym.player(this.career.player());
     return true;
   }
-  quality() { const q = Math.round(this.opt.quality); this.stage.auto = q === 0; this.stage.tier = [2, 0, 3][q]; this.stage.resize(true); this.dirty = true; }
+  quality() { const q = Math.round(this.opt.quality); this.stage.choose([2, 0, 3][q], q === 0); if (this.world) this.world.arena.shadowSize(); this.dirty = true; }
+  /** The kind of scene about to be shown (gym, fight, map): the picture begins as this device held it in the last one like it. */
+  scene(kind) { this.kind = kind; if (this.stage.pacer.scene(kind)) this.stage.resize(true); }
+  /** Nothing is missed if a picture comes late: the device may try a richer one. */
+  get quiet() { return !(this.mode === 'drill' || this.mode === 'lesson' || (this.mode === 'fight' && this.bout && this.bout.match.phase === 'fight')); }
 
   dead(text) { $('veil').classList.remove('off'); $('veil').innerHTML = `<div class="boot"><p>${text}</p></div>`; $('veil').onclick = () => location.reload(); this.mode = 'dead'; }
 
   /** Shaders and textures are prepared while a poster covers the screen. */
   async compile(world) {
     const r = this.stage.r, scene = world.scene, cam = world.eye.cam;
+    this.scene(world === this.gym ? 'gym' : world === this.atlas.globe ? 'map' : 'fight'); world.arena.shadowSize();
     world.update(1 / 60);
+    const back = world.warm ? world.warm() : reveal(scene); // what the scene shows only later is there for this picture
     r.setRenderTarget(this.stage.main);
     try { await Promise.race([r.compileAsync(scene, cam), wait(6000)]); } catch { /* compiled on first use */ }
     r.setRenderTarget(null);
     world.render();
+    back(); world.render();
   }
 
   // ---- loop --------------------------------------------------------------------------------
   frame(now) {
     if (this.mode === 'dead') return;
     requestAnimationFrame(this.tick);
+    const beat = now - this.then; this.then = now;
+    const w = this.world, P = this.stage.pacer; if (document.hidden || beat <= 0 || !w) { this.last = now; return; }
+    this.input.roam = !!this.bout && this.mode === 'fight'; this.input.poll(Math.min(0.1, beat / 1000));
+    const still = this.paused || this.mode === 'loading', half = !still && this.veiled && (this.odd = !this.odd); // menus over a dark sheet: half the pictures are enough
+    if (P.tick(now, !still && !half)) { if (still) { this.last = now; if (this.dirty && this.paused) { this.dirty = false; w.render(); } } return; } // no picture on this beat: the pace stays even on a fast screen
     const ms = now - this.last; this.last = now;
-    if (document.hidden || ms <= 0) return;
-    const w = this.world; if (!w) return;
-    this.input.roam = !!this.bout && this.mode === 'fight'; this.input.poll(Math.min(0.1, ms / 1000));
-    if (this.paused || this.mode === 'loading') { if (this.dirty && this.paused) { this.dirty = false; w.render(); } return; }
-    if (this.veiled && (this.odd = !this.odd)) return; // menus over a dark sheet: half the frames are enough
-    const dt = Math.min(0.1, (ms * (this.veiled ? 2 : 1)) / 1000);
+    const dt = Math.min(0.1, P.smooth(ms) / 1000);
     try {
+      const kind = this.bout ? 'fight' : w === this.atlas.globe ? 'map' : 'gym'; if (kind !== this.kind) { this.scene(kind); w.arena.shadowSize(); }
       if (this.bout) this.fightFrame(dt); else if (w === this.atlas.globe) { w.update(dt); this.atlas.place(); } else { this.gym.update(dt); const G = this.gym.game, sp = this.gym.spar; if (G) this.hud.drillFrame(G, this.gym.cue); this.hud.glow(G && this.gym.cue ? this.gym.cue.now : ''); if (sp && sp.gauge) this.measure(sp); }
       this.sound.update(dt, this.bout && this.bout.arena.crowd ? this.bout.arena.crowd.hype || 0 : 0);
       w.render();
       if (this.bout && this.mode === 'fight') this.stage.note(ms);
-      this.stage.pace(ms);
-      if (this.stage.tier !== this.tier) { this.tier = this.stage.tier; w.arena.shadowSize(); }
+      if (!this.veiled && P.step(ms, this.quiet) === 'tier') { this.stage.resize(true); w.arena.shadowSize(); } // a change of scale needs nothing: the next picture is drawn with it
       this.bad = 0;
     } catch (e) { console.error(e); if (++this.bad > 4) this.dead(T.crash); }
   }
@@ -197,7 +207,7 @@ export class App {
   /** The map. at: { stop, zone, news: zones just opened }. */
   async map(at) {
     const A = this.atlas; if (this.mode === 'loading') return; this.endDrill();
-    if (!A.globe) { this.mode = 'loading'; await painted(); try { A.make(); A.globe.enter(); await this.compile(A.globe); } catch (e) { console.error(e); return this.dead(T.crash); } }
+    if (!A.globe) { this.mode = 'loading'; await painted(); try { this.scene('map'); A.make(); A.globe.enter(); await this.compile(A.globe); } catch (e) { console.error(e); return this.dead(T.crash); } }
     if (this.world === this.gym) { this.gym.leave(); this.gym.name = ''; }
     this.mode = 'menu'; this.veil(false); this.input.enable(false); this.hud.clear(); A.globe.enter(); this.world = A.globe; this.last = performance.now(); this.sound.audience(0); this.sound.muffle(false); A.open(at); this.tune();
   }
@@ -296,11 +306,12 @@ export class App {
     try {
       if (this.bout) this.dropBout(); else if (this.world === this.gym) this.gym.leave(); else this.atlas.globe.leave();
       this.ui.progress(0.15); await painted();
+      this.scene('fight'); // before anything is built: the arena and the boxers are made for the picture this device holds in a fight
       const aid = c ? c.arena : H.arena;
       if (!this.arena || this.arena.id !== aid) { if (this.arena) this.arena.dispose(); this.arena = new Arena(aid, this.stage); }
       this.ui.progress(0.5); await painted();
       this.arena.lights(1); this.arena.dim = 1;
-      this.bout = new Bout({ stage: this.stage, arena: this.arena, player: me, foe: f, set: this.set, seed: (Math.random() * 1e9) | 0, ease: this.career.ease, ...(c ? { rounds: c.rounds, roundTime: c.time, rule: c.rule, carry } : {}), on: (e) => this.fightEvent(e) });
+      this.bout = new Bout({ stage: this.stage, arena: this.arena, player: me, foe: f, set: this.set, seed: (Math.random() * 1e9) | 0, ease: this.career.ease, second: this.gym.C, ...(c ? { rounds: c.rounds, roundTime: c.time, rule: c.rule, carry } : {}), on: (e) => this.fightEvent(e) });
       this.ui.progress(0.8); await painted();
       await this.compile(this.bout);
       this.ui.progress(1);

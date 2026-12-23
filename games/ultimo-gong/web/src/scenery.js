@@ -33,7 +33,7 @@ export function neon(txt, color, h, { font = 'Bowlby One', frame = false, power 
 }
 /** Painted card (posters, banners, backdrops). */
 export function card(w, h, px, draw, { dim = 0.5, double = true } = {}) {
-  const t = canvasTex(px, Math.round((px * h) / w), draw), m = new THREE.MeshBasicMaterial({ map: t, side: double ? THREE.DoubleSide : THREE.FrontSide, toneMapped: false, alphaTest: 0.4, ...FAR.card });
+  const t = canvasTex(px, Math.round((px * h) / w), draw), m = new THREE.MeshBasicMaterial({ map: t, side: double ? THREE.DoubleSide : THREE.FrontSide, forceSinglePass: true, toneMapped: false, alphaTest: 0.4, ...FAR.card }); // a flat card never covers itself: one pass is enough
   m.color.setScalar(dim);
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
   mesh.userData.power = dim;

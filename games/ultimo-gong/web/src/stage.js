@@ -1,5 +1,9 @@
-// Renderer, HDR post effects (bloom, impact blur, grade, grain) and adaptive quality.
+// Renderer, HDR post effects (bloom, impact blur, grade, grain) and the picture that follows the pace of the device.
 import * as THREE from 'three';
+import { Pacer } from './pacer.js';
+import { tent } from './shade.js';
+
+THREE.ShaderChunk.shadowmap_pars_fragment = tent(THREE.ShaderChunk.shadowmap_pars_fragment); // before the first material is made
 
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
 quad.frustumCulled = false;
@@ -7,8 +11,9 @@ const flat = new THREE.Camera();
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const pass = (uniforms, fragmentShader) => new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false });
 
-const BRIGHT = `varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uTexel;
-  vec3 tap(vec2 o){ vec3 c = min(texture2D(tSrc, vUv + o * uTexel).rgb, vec3(12.0)); float l = max(c.r, max(c.g, c.b)); return c * smoothstep(0.85, 1.9, l); }
+// The scene is drawn in the lower left part of its target, as large as the device can afford (uScale): what reads it stays inside (uMax).
+const BRIGHT = `varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uTexel, uScale, uMax;
+  vec3 tap(vec2 o){ vec3 c = min(texture2D(tSrc, min(vUv * uScale + o * uTexel, uMax)).rgb, vec3(12.0)); float l = max(c.r, max(c.g, c.b)); return c * smoothstep(0.85, 1.9, l); }
   void main(){ gl_FragColor = vec4((tap(vec2(-1.0,-1.0)) + tap(vec2(1.0,-1.0)) + tap(vec2(-1.0,1.0)) + tap(vec2(1.0,1.0))) * 0.25, 1.0); }`;
 const DOWN = `varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uTexel;
   void main(){ vec3 c = texture2D(tSrc, vUv).rgb * 4.0; for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -1.0 : 1.0, i == 0 || i == 2 ? -1.0 : 1.0); c += texture2D(tSrc, vUv + o * uTexel).rgb; } gl_FragColor = vec4(c / 8.0, 1.0); }`;
@@ -19,27 +24,35 @@ const UP = `varying vec2 vUv; uniform sampler2D tSrc, tAdd; uniform vec2 uTexel;
     gl_FragColor = vec4(c / 12.0 * uK + texture2D(tAdd, vUv).rgb, 1.0); }`;
 // Out of focus: what lies behind the ring writes alpha 0 (see FAR and NEAR below). It is gathered without the
 // people in front, so they leave no halo, then spread over a disc like in a long lens.
-const GATHER = `varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uTexel;
-  void main(){ vec4 s = vec4(0.0); for (int i = 0; i < 4; i++) { vec4 c = texture2D(tSrc, vUv + vec2(i < 2 ? -1.0 : 1.0, i == 0 || i == 2 ? -1.0 : 1.0) * uTexel); float w = 1.0 - clamp(c.a, 0.0, 1.0); s += vec4(min(c.rgb, vec3(24.0)) * w, w); } gl_FragColor = s * 0.25; }`;
+const GATHER = `varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uTexel, uScale, uMax;
+  void main(){ vec4 s = vec4(0.0); for (int i = 0; i < 4; i++) { vec4 c = texture2D(tSrc, min(vUv * uScale + vec2(i < 2 ? -1.0 : 1.0, i == 0 || i == 2 ? -1.0 : 1.0) * uTexel, uMax)); float w = 1.0 - clamp(c.a, 0.0, 1.0); s += vec4(min(c.rgb, vec3(24.0)) * w, w); } gl_FragColor = s * 0.25; }`;
 const LENS = `varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uK;
   void main(){ vec4 s = texture2D(tSrc, vUv); for (int i = 1; i < 19; i++) { float f = float(i), r = sqrt(f / 18.0) * uK, a = f * 2.39996; s += texture2D(tSrc, vUv + vec2(cos(a), sin(a)) * r * uTexel); } gl_FragColor = s / 19.0; }`;
-const FINAL = `varying vec2 vUv; uniform sampler2D tSrc, tBloom, tSoft; uniform float uSoft; uniform float uBloom, uExp, uVig, uGrain, uShift, uZoom, uTime, uSat, uFade, uAspect, uFlash; uniform vec2 uCenter; uniform vec3 uLift, uGain;
+// The finished picture has more points than the scene: it is enlarged here, and what the enlargement blurs is drawn sharp again
+// (the difference from the four neighbours, never beyond the lightest and the darkest of them: no halo).
+const FINAL = `varying vec2 vUv; uniform sampler2D tSrc, tBloom, tSoft; uniform float uSoft; uniform float uBloom, uExp, uVig, uGrain, uShift, uZoom, uTime, uSat, uFade, uAspect, uFlash, uSharp; uniform vec2 uCenter, uScale, uMax, uTexel; uniform vec3 uLift, uGain;
+  vec4 src(vec2 u){ return texture2D(tSrc, min(u * uScale, uMax)); }
+  vec3 soften(vec3 c){ return c / (1.0 + max(c.r, max(c.g, c.b))); }
   vec3 rrt(vec3 v){ return (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.4329510) + 0.238081); }
   vec3 aces(vec3 c){ const mat3 I = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777);
     const mat3 O = mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602);
     return clamp(O * rrt(I * (c * uExp / 0.6)), 0.0, 1.0); }
   float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   void main(){
-    vec2 d = vUv - uCenter; vec3 c;
+    vec2 d = vUv - uCenter; vec4 here = src(vUv); vec3 c = here.rgb;
     if (uZoom > 0.001) { // radial smear away from the point of impact
       c = vec3(0.0); float j = hash(gl_FragCoord.xy + uTime) * 0.8;
-      for (int i = 0; i < 7; i++) c += texture2D(tSrc, uCenter + d * (1.0 - uZoom * (float(i) + j) / 7.0)).rgb;
+      for (int i = 0; i < 7; i++) c += src(uCenter + d * (1.0 - uZoom * (float(i) + j) / 7.0)).rgb;
       c /= 7.0;
     } else if (uShift > 0.0005) {
       vec2 o = d * uShift * dot(d, d) * 4.0;
-      c = vec3(texture2D(tSrc, vUv - o).r, texture2D(tSrc, vUv).g, texture2D(tSrc, vUv + o).b);
-    } else c = texture2D(tSrc, vUv).rgb;
-    if (uSoft > 0.0) { vec4 f = texture2D(tSoft, vUv); float a = clamp(texture2D(tSrc, vUv).a, 0.0, 1.0); c = mix(c, f.rgb / max(f.a, 0.002), (1.0 - a) * uSoft * smoothstep(0.0, 0.06, f.a)); }
+      c = vec3(src(vUv - o).r, here.g, src(vUv + o).b);
+    } else if (uSharp > 0.0) {
+      vec3 m = soften(c), n = soften(src(vUv + vec2(0.0, uTexel.y)).rgb), s = soften(src(vUv - vec2(0.0, uTexel.y)).rgb), e = soften(src(vUv + vec2(uTexel.x, 0.0)).rgb), w = soften(src(vUv - vec2(uTexel.x, 0.0)).rgb);
+      m = clamp(m + (4.0 * m - n - s - e - w) * uSharp, min(m, min(min(n, s), min(e, w))), max(m, max(max(n, s), max(e, w))));
+      c = m / max(1.0 - max(m.r, max(m.g, m.b)), 0.002);
+    }
+    if (uSoft > 0.0) { vec4 f = texture2D(tSoft, vUv); float a = clamp(here.a, 0.0, 1.0); c = mix(c, f.rgb / max(f.a, 0.002), (1.0 - a) * uSoft * smoothstep(0.0, 0.06, f.a)); }
     c += texture2D(tBloom, vUv).rgb * uBloom;
     c *= 1.0 + uFlash * 5.0; c += vec3(1.0, 0.86, 0.66) * uFlash * 0.35;
     c = aces(c);
@@ -54,9 +67,10 @@ const FINAL = `varying vec2 vUv; uniform sampler2D tSrc, tBloom, tSoft; uniform 
     gl_FragColor = vec4(c, 1.0);
   }`;
 
-export const TIERS = [ // pixel ratio cap, msaa, shadow map
-  { dpr: 1.0, aa: 2, shadow: 1024, soft: 0 }, { dpr: 1.3, aa: 4, shadow: 1536, soft: 1 }, { dpr: 1.7, aa: 4, shadow: 2048, soft: 1 }, { dpr: 2.2, aa: 4, shadow: 2048, soft: 1 },
+export const TIERS = [ // points of the scene and of the finished picture for each point of the page (no more than the screen has), msaa, shadow map, blur behind the ring, sharpening
+  { dpr: 1.0, out: 1.0, aa: 2, shadow: 1024, soft: 0, sharp: 0 }, { dpr: 1.3, out: 1.8, aa: 4, shadow: 1536, soft: 1, sharp: 1 }, { dpr: 1.7, out: 2.4, aa: 4, shadow: 2048, soft: 1, sharp: 1 }, { dpr: 2.2, out: 3.0, aa: 4, shadow: 2048, soft: 1, sharp: 1 },
 ];
+const ratios = () => TIERS.map((T) => Math.min(window.devicePixelRatio || 1, T.dpr));
 // Blending for the scenery: the colour as usual, the alpha of the picture untouched (0 = far, to be blurred).
 const keep = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 export const FAR = {
@@ -64,13 +78,20 @@ export const FAR = {
   card: { ...keep, transparent: true, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor },
   light: { ...keep, transparent: true, depthWrite: false, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor },
 };
+/** For one picture under a poster: everything in the scene is drawn, also what shows only later, so that its shaders, textures and buffers
+ *  are made now and not while the boxers move. Lights stay as they are: the shaders are made for them. Returns what puts everything back. */
+export function reveal(scene) {
+  const was = [];
+  scene.traverse((o) => { if (o.isLight) return; was.push(o, o.visible, o.frustumCulled); o.visible = true; o.frustumCulled = false; });
+  return () => { for (let i = 0; i < was.length; i += 3) { was[i].visible = was[i + 1]; was[i].frustumCulled = was[i + 2]; } };
+}
 /** Light that shines in front of everything: its alpha says how much of it must stay sharp. */
 export const NEAR = { transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor };
 
 export class Stage {
-  constructor(canvas, { tier = 2, auto = true } = {}) {
+  constructor(canvas, { tier = 2, auto = true, memo = null } = {}) {
     this.canvas = canvas;
-    const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, powerPreference: 'high-performance' }));
+    const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, depth: false, powerPreference: 'high-performance' })); // the scene has its own depth: the page's canvas needs none
     r.toneMapping = THREE.NoToneMapping;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
@@ -78,15 +99,13 @@ export class Stage {
     r.setClearColor(0, 0); // empty = far
     // Every iPhone that runs the game can draw in HDR. Elsewhere, better flat highlights than a black screen.
     this.hdr = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
-    this.auto = auto;
-    this.tier = tier;
+    this.pacer = new Pacer(ratios(), { tier, auto, memo });
     this.fx = { exposure: 1, bloom: 0.40, vignette: 0.75, grain: 0.012, shift: 0, zoom: 0, sat: 1, fade: 1, flash: 0, soft: 0, center: new THREE.Vector2(0.5, 0.5), lift: new THREE.Color(0, 0, 0), gain: new THREE.Color(1, 1, 1) };
-    this.slowT = 0; this.fastT = 0; this.ema = 16;
-    const tex = () => ({ value: null }), v2 = () => ({ value: new THREE.Vector2() });
+    const tex = () => ({ value: null }), v2 = () => ({ value: new THREE.Vector2() }), part = () => ({ uScale: { value: new THREE.Vector2(1, 1) }, uMax: { value: new THREE.Vector2(1, 1) } });
     this.m = {
-      bright: pass({ tSrc: tex(), uTexel: v2() }, BRIGHT), down: pass({ tSrc: tex(), uTexel: v2() }, DOWN), up: pass({ tSrc: tex(), tAdd: tex(), uTexel: v2(), uK: { value: 0.9 } }, UP),
-      gather: pass({ tSrc: tex(), uTexel: v2() }, GATHER), lens: pass({ tSrc: tex(), uTexel: v2(), uK: { value: 3 } }, LENS),
-      final: pass({ tSrc: tex(), tBloom: tex(), tSoft: tex(), uSoft: { value: 0 }, uBloom: { value: 0 }, uExp: { value: 1 }, uVig: { value: 0 }, uGrain: { value: 0 }, uShift: { value: 0 }, uZoom: { value: 0 }, uTime: { value: 0 }, uSat: { value: 1 }, uFade: { value: 1 }, uFlash: { value: 0 }, uAspect: { value: 1 }, uCenter: v2(), uLift: { value: new THREE.Color() }, uGain: { value: new THREE.Color(1, 1, 1) } }, FINAL),
+      bright: pass({ tSrc: tex(), uTexel: v2(), ...part() }, BRIGHT), down: pass({ tSrc: tex(), uTexel: v2() }, DOWN), up: pass({ tSrc: tex(), tAdd: tex(), uTexel: v2(), uK: { value: 0.9 } }, UP),
+      gather: pass({ tSrc: tex(), uTexel: v2(), ...part() }, GATHER), lens: pass({ tSrc: tex(), uTexel: v2(), uK: { value: 3 } }, LENS),
+      final: pass({ tSrc: tex(), tBloom: tex(), tSoft: tex(), uSoft: { value: 0 }, uBloom: { value: 0 }, uExp: { value: 1 }, uVig: { value: 0 }, uGrain: { value: 0 }, uShift: { value: 0 }, uZoom: { value: 0 }, uTime: { value: 0 }, uSat: { value: 1 }, uFade: { value: 1 }, uFlash: { value: 0 }, uAspect: { value: 1 }, uCenter: v2(), uLift: { value: new THREE.Color() }, uGain: { value: new THREE.Color(1, 1, 1) }, uSharp: { value: 0 }, uTexel: v2(), ...part() }, FINAL),
     };
     this.lost = false;
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
@@ -95,30 +114,45 @@ export class Stage {
     this.resize(true);
   }
 
+  get tier() { return this.pacer.tier; }
+  get auto() { return this.pacer.auto; }
+  set auto(on) { this.pacer.auto = !!on; }
+  /** A picture chosen by hand, or left to the device (auto). */
+  choose(tier, auto) { this.pacer.set(tier, auto); this.resize(true); }
+
   resize(force) {
-    const w = Math.max(1, this.canvas.clientWidth || innerWidth), h = Math.max(1, this.canvas.clientHeight || innerHeight), T = TIERS[this.tier];
-    const k = Math.min(window.devicePixelRatio || 1, T.dpr), W = Math.round(w * k), H = Math.round(h * k);
-    if (!force && W === this.W && H === this.H) return;
-    Object.assign(this, { w, h, W, H });
+    const w = Math.max(1, this.canvas.clientWidth || innerWidth), h = Math.max(1, this.canvas.clientHeight || innerHeight), T = TIERS[this.tier], P = this.pacer, dpr = window.devicePixelRatio || 1;
+    P.ratio = ratios(); P.min = Math.min(0.7, Math.max(0.5, Math.sqrt(900000 / (w * h * P.ratio[0] ** 2)))); P.scale = Math.max(P.scale, P.min); // a very large window may give up more points
+    const k = P.ratio[this.tier], W = Math.round(w * k), H = Math.round(h * k), o = Math.max(k, Math.min(dpr, T.out)), OW = Math.round(w * o), OH = Math.round(h * o);
+    if (!force && W === this.W && H === this.H && OW === this.OW && OH === this.OH) return;
+    Object.assign(this, { w, h, W, H, OW, OH, sw: 0, sh: 0 });
     this.r.setPixelRatio(1);
-    this.r.setSize(W, H, false);
+    this.r.setSize(OW, OH, false);
     for (const t of this.rt || []) t.dispose();
-    const half = this.hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, o = { type: half, depthBuffer: false };
-    this.main = new THREE.WebGLRenderTarget(W, H, { type: half, samples: T.aa });
-    this.mips = [4, 8, 16, 32].map((d) => new THREE.WebGLRenderTarget(Math.max(2, Math.round(W / d)), Math.max(2, Math.round(H / d)), o));
-    this.ups = [4, 8, 16].map((d) => new THREE.WebGLRenderTarget(Math.max(2, Math.round(W / d)), Math.max(2, Math.round(H / d)), o));
-    this.softs = T.soft ? [0, 1].map(() => new THREE.WebGLRenderTarget(Math.max(2, Math.round(W / 4)), Math.max(2, Math.round(H / 4)), o)) : [];
+    const half = this.hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, opt = { type: half, depthBuffer: false };
+    // Nothing reads the depth of the scene once it is drawn: it is neither resolved nor kept, which spares the memory of a phone.
+    this.main = new THREE.WebGLRenderTarget(W, H, { type: half, samples: T.aa, resolveDepthBuffer: false, storeMultisampledDepthBuffer: false });
+    this.mips = [4, 8, 16, 32].map((d) => new THREE.WebGLRenderTarget(Math.max(2, Math.round(W / d)), Math.max(2, Math.round(H / d)), opt));
+    this.ups = [4, 8, 16].map((d) => new THREE.WebGLRenderTarget(Math.max(2, Math.round(W / d)), Math.max(2, Math.round(H / d)), opt));
+    this.softs = T.soft ? [0, 1].map(() => new THREE.WebGLRenderTarget(Math.max(2, Math.round(W / 4)), Math.max(2, Math.round(H / 4)), opt)) : [];
     this.rt = [this.main, ...this.mips, ...this.ups, ...this.softs];
+    this.zoom();
     if (this.onresize) this.onresize(w, h);
   }
   get aspect() { return this.w / this.h; }
+  /** The part of the scene's target that is really drawn. It follows the pace of the device and nothing is rebuilt for it. */
+  zoom() {
+    const s = this.pacer.scale, sw = Math.max(2, Math.round(this.W * s)), sh = Math.max(2, Math.round(this.H * s)); if (sw === this.sw && sh === this.sh) return;
+    this.sw = sw; this.sh = sh; this.main.viewport.set(0, 0, sw, sh); this.main.scissor.set(0, 0, sw, sh); this.main.scissorTest = sw < this.W || sh < this.H;
+    for (const k of ['bright', 'gather', 'final']) { const u = this.m[k].uniforms; u.uScale.value.set(sw / this.W, sh / this.H); u.uMax.value.set((sw - 0.5) / this.W, (sh - 0.5) / this.H); }
+  }
 
   blit(mat, target) { quad.material = mat; this.r.setRenderTarget(target); this.r.render(quad, flat); }
 
   render(scene, camera, t = 0) {
     if (this.lost) return;
     const { r, m, fx } = this;
-    r.info.reset();
+    r.info.reset(); this.zoom();
     r.setRenderTarget(this.main);
     r.render(scene, camera);
     let src = this.main;
@@ -143,6 +177,7 @@ export class Stage {
       u.tSoft.value = b.texture;
     }
     u.uSoft.value = soft > 0.01 ? Math.min(1, soft * 3) : 0;
+    const grow = this.OW / this.sw; u.uSharp.value = TIERS[this.tier].sharp * (0.16 + 0.26 * Math.min(1, Math.max(0, (grow - 1) / 0.8))); u.uTexel.value.set(1 / this.sw, 1 / this.sh);
     u.tSrc.value = this.main.texture; u.tBloom.value = src.texture;
     u.uBloom.value = fx.bloom; u.uExp.value = fx.exposure; u.uVig.value = fx.vignette; u.uGrain.value = fx.grain; u.uShift.value = fx.shift; u.uZoom.value = fx.zoom; u.uTime.value = t % 100;
     u.uSat.value = fx.sat; u.uFade.value = fx.fade; u.uFlash.value = fx.flash; u.uAspect.value = this.aspect; u.uCenter.value.copy(fx.center); u.uLift.value.copy(fx.lift); u.uGain.value.copy(fx.gain);
@@ -155,19 +190,6 @@ export class Stage {
   get pulse() {
     const L = this.log, n = L ? Math.min(L.n, 1800) : 0; if (n < 120) return null;
     const t = L.t.slice(0, n).sort(), sum = t.reduce((a, b) => a + b, 0);
-    return { fps: Math.round((n * 1000) / sum), low: Math.round(1000 / t[Math.floor(n * 0.98)]), tier: this.tier, w: this.W, h: this.H };
-  }
-
-  /** Lowers or raises the quality tier from the measured frame time. */
-  pace(ms) {
-    if (!this.auto || ms > 250) return;
-    this.ema += (ms - this.ema) * 0.05;
-    const go = (tier) => { this.tier = tier; this.slowT = this.fastT = 0; this.ema = 16; this.resize(true); };
-    // Low Power Mode holds the browser at 30 frames: a lower tier changes nothing there, so the
-    // picture gets its quality back once. If it is really too slow, 37 ms sends it down for good.
-    const slow = this.capped ? 37 : 21, held = this.ema > 31 && this.ema < 36;
-    this.slowT = this.ema > slow ? this.slowT + ms : 0;
-    this.fastT = this.ema < 17.4 ? this.fastT + ms : 0;
-    if (this.slowT > 1500 && this.tier > 0) { this.from ??= this.tier; go((this.ceil = this.tier - 1)); } else if (this.slowT > 2500 && held && this.from && !this.capped) { this.capped = true; go(this.from); } else if (this.fastT > 12000 && this.tier < 2 && this.tier < (this.ceil ?? 9)) go(this.tier + 1);
+    return { fps: Math.round((n * 1000) / sum), low: Math.round(1000 / t[Math.floor(n * 0.98)]), tier: this.tier, w: this.sw, h: this.sh, ow: this.OW, oh: this.OH, hz: Math.round(1000 / this.pacer.sync) };
   }
 }

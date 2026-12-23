@@ -7,6 +7,12 @@ import { eyeGeometry, eyeMaterial, FACE_UV, makeHair, makeSkin } from './skin.js
 
 const ident = new THREE.Matrix4(), q1 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), e1 = new THREE.Euler();
 
+// The shadow of every animated mesh is drawn with one material of their own. With the renderer's shared one its program was looked up again
+// each time an animated mesh followed a still one in the shadow pass: several times a picture, each with its heap of throwaway objects.
+const SKIN_SHADOW = new THREE.MeshDepthMaterial();
+/** A material whose shadow has holes: the renderer already keeps a shadow material apart for each of those. */
+const cutout = (m) => m.alphaToCoverage === true || (!!(m.map || m.alphaMap) && m.alphaTest > 0) || (!!m.displacementMap && m.displacementScale !== 0);
+
 export class Fighter {
   constructor(id, look, { level = 1, hairLayers = 9, shadow = true } = {}) {
     this.id = id;
@@ -23,7 +29,7 @@ export class Fighter {
       s.bindMode = THREE.DetachedBindMode;
       s.bind(this.rig.skeleton, ident);
       s.frustumCulled = false;
-      s.castShadow = cast;
+      s.castShadow = cast; if (!cutout(m)) s.customDepthMaterial = SKIN_SHADOW;
       s.receiveShadow = true;
       s.matrixAutoUpdate = false;
       this.group.add(s);

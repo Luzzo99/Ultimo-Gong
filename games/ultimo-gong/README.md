@@ -113,7 +113,7 @@ Il globo si gira con un dito e si avvicina con due; con il mouse si trascina e s
 ## Prove e bilanciamento
 
 ```sh
-node --test tests/*.test.mjs   # combattimento, esercizi, carriera, mappa, movimento, telecamera, qualità grafica, copia senza rete
+node --test tests/*.test.mjs   # combattimento, esercizi, carriera, mappa, movimento, telecamera, ritmo e qualità grafica, ombre, copia senza rete
 node tests/balance.mjs 60      # percentuali di vittoria per avversario di casa e abilità
 node tests/ladder.mjs 40       # lo stesso per le tappe del giro del mondo
 ```
@@ -149,7 +149,7 @@ Provato nel motore di Safari (WebKit, su Linux) con lo stesso schema dell'app: c
 
 Provato come sito, in Chromium e in WebKit, su un server che imita GitHub Pages: copia completa, gioco riaperto a server spento con la sua carriera, un incontro avviato senza rete, passaggio a una versione nuova, rete caduta a metà copia, versione pubblicata solo in parte.
 
-Non ancora provato: la compilazione in Xcode, l'app o il sito su un iPhone o iPad vero, la velocità su un telefono, l'ascolto di musica ed effetti (controllati solo con misure). Se il telefono fatica, il gioco abbassa da solo la qualità grafica; si può anche scegliere a mano in **Opzioni > Grafica**. La riga **Fluidità nell'ultimo incontro**, sempre in Opzioni, dice quante immagini al secondo sono state mostrate.
+Non ancora provato: la compilazione in Xcode, l'app o il sito su un iPhone o iPad vero, la velocità su un telefono, l'ascolto di musica ed effetti (controllati solo con misure). Il gioco regola da solo la grafica su ciò che il telefono regge: prima la scala del disegno, poco per volta, poi il livello di dettaglio; sale solo quando nessuno combatte e ricorda da un giorno all'altro dove era arrivato. Si può anche scegliere a mano in **Opzioni > Grafica**. La riga **Fluidità nell'ultimo incontro**, sempre in Opzioni, dice quante immagini al secondo sono state mostrate, quante ne dà lo schermo e a che risoluzione. I dettagli sono in [docs/GRAFICA.md](docs/GRAFICA.md).
 
 ## Licenze
 

@@ -68,14 +68,14 @@ export class Rope {
 /** Where the feet have to go: a ring of light on the floor with a glow rising from it. */
 export function markMesh() {
   const c = document.createElement('canvas'); c.width = 4; c.height = 64; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, '#000'); q.addColorStop(0.6, '#3a2408'); q.addColorStop(1, '#c98a2a'); g.fillStyle = q; g.fillRect(0, 0, 4, 64);
-  const lit = (o) => new THREE.MeshBasicMaterial({ color: '#ffb52e', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, ...o }), m = new THREE.Group();
+  const lit = (o) => new THREE.MeshBasicMaterial({ color: '#ffb52e', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, ...o }), m = new THREE.Group();
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.235, 0.29, 44), lit({ opacity: 0.95 })), disc = new THREE.Mesh(new THREE.CircleGeometry(0.235, 44), lit({ opacity: 0.22 })), glow = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.265, 0.85, 40, 1, true), lit({ map: new THREE.CanvasTexture(c), opacity: 0.75 })), time = new THREE.Mesh(new THREE.RingGeometry(0.285, 0.315, 52), lit({ opacity: 0.8 }));
   ring.rotation.x = disc.rotation.x = time.rotation.x = -PI / 2; ring.position.y = time.position.y = 0.014; disc.position.y = 0.012; glow.position.y = 0.43; time.visible = false; m.add(ring, disc, glow, time); m.userData = { ring, glow, time, tint: (col) => { for (const x of [ring, disc, glow, time]) x.material.color.set(col); } }; m.visible = false; return m;
 }
 /** At the feet: which way the next mark is, for when it is out of sight. */
 export function arrowMesh() {
   const s = new THREE.Shape(); s.moveTo(0, 0.17); s.lineTo(0.13, 0); s.lineTo(0.05, 0.03); s.lineTo(0, 0.075); s.lineTo(-0.05, 0.03); s.lineTo(-0.13, 0); s.closePath();
-  const a = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: '#ffb52e', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })), m = new THREE.Group(); a.rotation.x = PI / 2; a.position.set(0, 0.016, 0.42); m.add(a); m.visible = false; m.userData = { a }; return m;
+  const a = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: '#ffb52e', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true })), m = new THREE.Group(); a.rotation.x = PI / 2; a.position.set(0, 0.016, 0.42); m.add(a); m.visible = false; m.userData = { a }; return m;
 }
 /** The speed bag: a pear of leather under a round board, on an arm that comes down from the beams. */
 export function ballMesh() {

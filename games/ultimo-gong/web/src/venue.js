@@ -55,7 +55,7 @@ export class Beams {
     for (const [k, a] of [['iA', A], ['iB', B], ['iC', C]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(a, 4));
     g.instanceCount = n;
     this.u = { uT: { value: 0 }, uDim: { value: 1 }, uWild: { value: 0 } };
-    this.m = new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.DoubleSide, toneMapped: false, ...FAR.light,
+    this.m = new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false, ...FAR.light,
       vertexShader: `attribute vec4 iA, iB, iC; uniform float uT, uWild; varying vec2 vQ; varying vec3 vC, vP;
         void main(){ float s = iC.w, id = float(gl_InstanceID), t = uT * abs(s) + id * 2.1; vec3 b = iB.xyz + vec3(sin(t), 0.0, cos(t * 0.83) * sign(s)) * iB.w * (1.0 + uWild * 1.5), d = b - iA.xyz; float L = length(d); d /= L;
           vec3 p = iA.xyz + d * L * position.y, w = normalize(cross(d, cameraPosition - p)); float r = mix(0.10, iA.w, position.y);
