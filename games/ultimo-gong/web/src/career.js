@@ -1,13 +1,15 @@
-// The career: what is saved, what a win brings, what training and gear change.
-import { FOES, CIRCUITS } from './roster.js';
+// The career: what is saved, what a win brings, what training and gear change, and how the boxers you play grow.
+import { ALL, FOES, CIRCUITS, foe } from './roster.js';
 import { LOOKS, PLAYER_GEAR } from './looks.js';
 import { T } from './text.js';
 import { FREE, RANGE } from './camera.js';
 import { count, KINDS, LEVELS, PAY, STEP, TRAINS } from './games.js';
+import { worth } from './profile.js';
+import { BLANK, corner, CRAFT, current, DRILL_SKILLS, engine, fightXp, grow as addGrowth, GYM_CAP, levelOfXp, mine, overall, rankOf, recipe, START, STATS, tierOf, work, xpFor } from './stats.js';
 import { ahead, BOOST, purseOf, sane, stop, stopOpen, suits, zone, zoneOpen, ZONES } from './world.js';
 
 const KEY = 'ultimo-gong';
-export const VERSION = 1;
+export const VERSION = 2; // 2: the record of growth of each boxer. An older save is kept aside, as it was, the first time it is read.
 
 export const GEAR = [
   { id: 'g_base', slot: 'gloves', name: 'Rossi di palestra', price: 0, perks: {}, look: PLAYER_GEAR.gloves },
@@ -65,6 +67,7 @@ const fresh = () => ({
   // swipe: he knows the gestures; a career from before them is told about it
   // won: stops of the world tour already won; cup: a tournament half way, { id, step, hp: share of health left }; at: the zone where he is
   won: [], cup: null, at: 'italia',
+  boxers: {}, // the growth of whoever has been played: 'me' for the player's own, else the id in the roster; see stats.js
   born: 0, n: 0, after: 0, // when this career began, how many times it was saved, and which career it replaced
 });
 
@@ -90,7 +93,8 @@ export function repair(raw) {
   { const c = raw.cup, p = c && stop(c.id); if (p && p.field?.length > 1 && stopOpen(s, p)) { const step = Math.round(num(c.step, 0, 0, p.field.length - 1)); if (step > 0) s.cup = { id: p.id, step, hp: num(c.hp, 1, 0.05, 1) }; } }
   { const z = zone(raw.at); if (z && z.id !== 'mondo' && zoneOpen(s, z)) s.at = z.id; }
   for (const k in s.gear) if (item(raw.gear?.[k])?.slot === k && s.own.includes(raw.gear[k])) s.gear[k] = raw.gear[k];
-  if (raw.combos && typeof raw.combos === 'object') for (const k of Object.keys(raw.combos).slice(0, 20)) s.combos[k] = num(raw.combos[k], 0);
+  if (raw.combos && typeof raw.combos === 'object') for (const k of Object.keys(raw.combos).slice(0, 80)) s.combos[k] = num(raw.combos[k], 0);
+  if (raw.boxers && typeof raw.boxers === 'object') for (const id of ['me', ...ALL.map((f) => f.id)]) { const r = raw.boxers[id]; if (!r || typeof r !== 'object') continue; const xp = Math.round(num(r.xp, 0, 0, 1e7)), rec = { xp, lv: Math.min(levelOfXp(xp), Math.round(num(r.lv, 0))), pts: {}, use: {} }; for (const k of STATS) { const p = Math.round(num(r.pts?.[k], 0, 0, 100) * 100) / 100, u = num(r.use?.[k], 0); if (p) rec.pts[k] = p; if (u) rec.use[k] = u; } s.boxers[id] = rec; }
   if (raw.best && typeof raw.best === 'object') for (const d of DRILLS) if (raw.best[d]) s.best[d] = Math.round(num(raw.best[d], 0, 0, 100));
   const D = defaults(); for (const k in D) s.set[k] = typeof raw.set?.[k] === typeof D[k] ? (typeof D[k] === 'number' ? num(raw.set[k], D[k], ...(SPAN[k] || [0, 2])) : typeof D[k] === 'string' ? raw.set[k].slice(0, 400) : raw.set[k]) : D[k];
   return s;
@@ -106,14 +110,16 @@ export function farther(a, b) {
 }
 
 export class Career {
-  constructor(store) { this.store = store || browserStore(); this.s = repair(this.store.read()); this.last = this.text(); }
+  constructor(store) { this.store = store || browserStore(); const raw = this.store.read(); this.keep(raw); this.s = repair(raw); this.last = this.text(); }
+  /** A save from before this version is set aside untouched, once, before anything is written over it. */
+  keep(raw) { if (raw && typeof raw === 'object' && !((raw.v || 1) >= VERSION)) this.store.backup?.(raw); }
   text() { return JSON.stringify({ ...this.s, n: 0 }); }
   /** Writes only when something has changed. */
   save() { const t = this.text(); if (t === this.last) return; this.last = t; this.s.n++; this.store.write(this.s); }
   begin(d) { Object.assign(this.s, { id: d.id, name: d.name, south: d.south, born: this.s.born || Date.now() }); this.save(); }
   reset() { const { set, born } = this.s; this.s = { ...fresh(), set, born: Date.now(), after: born }; this.save(); }
   /** Takes the place of the present career with one kept elsewhere. */
-  adopt(raw) { this.s = repair(raw); this.last = this.text(); this.store.write(this.s, true); }
+  adopt(raw) { this.keep(raw); this.s = repair(raw); this.last = this.text(); this.store.write(this.s, true); }
   get started() { return !!this.s.id; }
 
   /** Index of the next career opponent; FOES.length once everybody is beaten. */
@@ -129,7 +135,22 @@ export class Career {
 
   perks() { const p = {}; for (const k in this.s.gear) for (const [n, v] of Object.entries(item(this.s.gear[k]).perks)) p[n] = (p[n] || 0) + v; return p; }
   look(gear = this.s.gear) { return { ...LOOKS[this.s.id || 'p_nino'], gloves: item(gear.gloves).look, shorts: { ...item(gear.shorts).look }, boots: item(gear.boots).look }; }
-  player() { return { id: this.s.id || 'p_nino', name: this.s.name || T.names[this.s.id || 'p_nino'], look: this.look(), stats: { ...this.s.stats }, perks: this.perks(), south: this.s.south }; }
+  player() { const perks = this.perks(); return { id: this.s.id || 'p_nino', key: 'me', name: this.s.name || T.names[this.s.id || 'p_nino'], look: this.look(), stats: { ...this.s.stats }, perks, spec: engine(this.boxer().stats, perks), south: this.s.south }; }
+  /** A boxer of the roster in the player's corner, as he has grown: his own stats and his own combination, none of the gear. */
+  playAs(id) { const f = foe(id); return { id: f.id, key: f.id, name: `${f.nick.replace(/ /g, '\u00a0')} ${f.first} ${f.last}`, look: LOOKS[f.id], stats: { ...this.s.stats }, perks: {}, spec: engine(this.boxer(id).stats, {}, [recipe(f)]), south: !!f.south, style: f.id }; }
+
+  // ---- growth ----------------------------------------------------------------------
+  /** Everything about a boxer that can be played: 'me' for the player's own, else a boxer of the roster. */
+  boxer(id = 'me') {
+    const f = id === 'me' ? null : foe(id), { base, cap } = f ? corner(f) : mine(this.s.stats), rec = this.s.boxers[id] || BLANK, stats = current(base, cap, rec.pts), o = overall(stats), level = levelOfXp(rec.xp);
+    return { id, base, cap, stats, overall: o, max: overall(cap), rank: f ? tierOf(f) : rankOf(o), level, into: rec.xp - xpFor(level), need: xpFor(level + 1) - xpFor(level) };
+  }
+  record(id) { return (this.s.boxers[id] ||= { xp: 0, lv: 0, pts: {}, use: {} }); }
+  /** The experience of a fight for whoever was played. r: how it ended; t: what happened in it (tallyOf); f: who was in the other corner. */
+  earn(id, r, t, f, free = false) {
+    const was = this.boxer(id), out = addGrowth(this.record(id), fightXp({ winner: r.winner, how: r.how, opp: worth(f), me: was.overall, free }), t ? work(t) : {}, was.base, was.cap, id === 'me' ? CRAFT : STATS);
+    const now = this.boxer(id); return { ...out, id, before: was.overall, after: now.overall, rank: now.rank, into: now.into, need: now.need };
+  }
   /** Difficulty as the simulation wants it. */
   get ease() { return [-0.8, 0, 1][this.s.set.level] ?? 0; }
 
@@ -142,6 +163,7 @@ export class Career {
     if (win && first && r.how !== 'PUNTI') { out.bonus = Math.round((foe.purse * 0.15) / 10) * 10; out.purse += out.bonus; }
     s.purse += out.purse;
     if (first) { out.sessions = 2; s.sessions = Math.min(12, s.sessions + 2); }
+    out.growth = this.earn('me', r, r.tally, foe);
     if (win && first && FOES[this.index] === foe) {
       s.beaten.push(foe.id);
       if (foe.boss && !foe.final) out.circuit = true;
@@ -161,6 +183,7 @@ export class Career {
   settleStop(c, r) {
     const s = this.s, p = c.stop, first = !s.won.includes(p.id), win = r.winner === 'p', last = c.step >= c.of - 1, shut = this.shut(), out = { win, first, purse: 0, sessions: 0, stop: p, step: c.step, of: c.of, more: win && !last, zones: [], prize: null, title: '', world: false };
     this.count(r); s.cup = null; if (r.forfeit) { this.save(); return out; }
+    out.growth = this.earn('me', r, r.tally, foe(p.field ? p.field[c.step][0] : p.foe));
     const all = purseOf(p) * (first ? 1 : 0.25), part = !win ? 0.15 / c.of : c.of === 1 ? 1 : last ? 0.6 : 0.4 / (c.of - 1); out.purse = Math.round((all * part) / 10) * 10;
     if (win && first && r.how !== 'PUNTI' && !p.rule) { out.bonus = Math.round((all * part * 0.15) / 10) * 10; out.purse += out.bonus; }
     s.purse += out.purse;
@@ -192,6 +215,8 @@ export class Career {
     const grow = (stat, x) => { const v = s.stats[stat], g = Math.max(0, Math.min(10 - v, x)); if (!g) return; s.stats[stat] = Math.round((v + g) * 100) / 100; out.gains[stat] = (out.gains[stat] || 0) + g; };
     if (out.session) { s.sessions--; out.local = k > 1; for (const [stat, share] of Object.entries(TRAINS[kind])) grow(stat, k * share * (0.45 + (score / 100) * 1.1) * (1 + 0.05 * level) * (1 - s.stats[stat] * 0.045)); }
     if (fresh & 1) for (const [stat, share] of Object.entries(TRAINS[kind])) grow(stat, share * STEP);
+    out.skills = {}; // the stats that the four old qualities do not cover, on the scale of 100
+    if (out.session) for (const [stat, share] of Object.entries(DRILL_SKILLS[kind])) { const me = this.record('me'), had = me.pts[stat] || 0, g = Math.round(Math.max(0, Math.min(GYM_CAP - START - had, k * share * (0.45 + (score / 100) * 1.1) * (1 + 0.05 * level) * Math.max(0.1, 1 - had * 0.009) * 0.8)) * 100) / 100; if (g) { me.pts[stat] = Math.round((had + g) * 100) / 100; out.skills[stat] = g; } }
     const g = (s.gym[kind] = s.gym[kind] || []); while (g.length <= level) g.push([0, 0]); g[level] = [Math.max(was[0], Math.round(points)), was[1] | stars];
     s.best[kind] = Math.max(s.best[kind] || 0, Math.round(score)); if (!s.best[kind]) delete s.best[kind]; s.purse += out.purse;
     if (this.top(kind) > top) out.opened = this.top(kind); for (const p of PRIZES) if (this.allStars >= p.stars && !s.own.includes(p.id)) { s.own.push(p.id); out.prizes.push(p); }
@@ -206,6 +231,8 @@ export function browserStore() {
   let mem = null;
   return {
     cloud: null, // set by main.js where the page has a place of its own to keep the career
+    /** Sets a copy of an older save aside, once: it is never read back by the game, and never overwritten. */
+    backup(raw) { try { if (!localStorage.getItem(`${KEY}-v${raw.v || 1}`)) localStorage.setItem(`${KEY}-v${raw.v || 1}`, JSON.stringify(raw)); } catch { /* no room, or private mode */ } },
     read() {
       try { if (window.__gongSave) return typeof window.__gongSave === 'string' ? JSON.parse(window.__gongSave) : window.__gongSave; } catch { /* fall through */ }
       try { return JSON.parse(localStorage.getItem(KEY)) || mem; } catch { return mem; }

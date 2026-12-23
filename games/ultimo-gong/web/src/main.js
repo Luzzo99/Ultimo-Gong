@@ -16,7 +16,7 @@ import { CIRCUITS, foe as foeById } from './roster.js';
 import { Atlas } from './atlas.js';
 import { here, need } from './more.js';
 import { beat, card, homeOf, levelOf, seen, stop, zone } from './world.js';
-import { asPlayer } from './profile.js';
+import { tallyOf } from './stats.js';
 import { obey, STEPS } from './spar.js';
 import { dots, T } from './text.js';
 import { LV } from './drills.js';
@@ -328,7 +328,7 @@ export class App {
   /** One of them, under his model. The bodies of the second wave may still be on their way: his poster meanwhile, and for good if they do not come. */
   async boxer(id) {
     const f = foeById(id); if (!f || !seen(this.career.s, id)) return; this.mode = 'menu'; this.cardAt = id;
-    const show = () => { this.gym.player(asPlayer(f)); this.ui.boxer(f); this.gym.view('card', { cut: true }); this.veil(false); }; // the page first: it tells the camera where he stands
+    const show = () => { this.gym.player(this.career.playAs(f.id)); this.ui.boxer(f); this.gym.view('card', { cut: true }); this.veil(false); }; // the page first: it tells the camera where he stands
     if (here(id)) return show();
     this.veil(true); this.ui.boxer(f, 'wait'); const ok = await need(id).then(() => true, () => false);
     if (this.cardAt !== id || !this.ui.root.querySelector('.boxer')) return; // another card, or another page, meanwhile
@@ -342,7 +342,7 @@ export class App {
     this.mode = 'menu'; this.veil(true); this.ui.free(S);
   }
   /** That fight as fight() wants it. Nothing of it reaches the career: see settled(). */
-  freeCard() { const S = this.freeSel, f = foeById(S.foe), h = homeOf(f); return { free: true, foe: f, me: S.me ? asPlayer(foeById(S.me)) : this.career.player(), stop: null, step: 0, of: 1, rule: null, rounds: S.rounds, time: 60, arena: h.arena, song: h.song, heal: 0 }; }
+  freeCard() { const S = this.freeSel, f = foeById(S.foe), h = homeOf(f); return { free: true, foe: f, me: S.me ? this.career.playAs(S.me) : this.career.player(), stop: null, step: 0, of: 1, rule: null, rounds: S.rounds, time: 60, arena: h.arena, song: h.song, heal: 0 }; }
   locker(slot, sel) {
     const s = this.career.s; sel = sel || s.gear[slot]; this.lock = { slot, sel }; this.veil(false);
     this.gym.player({ ...this.career.player(), look: this.career.look({ ...s.gear, [slot]: sel }) }); this.gym.view('locker', { slot }); this.ui.locker(slot, sel);
@@ -356,8 +356,8 @@ export class App {
   /** all: she got to the end of it. Whoever leaves before keeps getting advice in the ring. */
   lessonDone(all) { const s = this.career.s; this.gym.stop(); s.lesson = true; if (all) { s.swipe = true; s.advice = Math.min(s.advice, s.fights + 1); } this.career.save(); this.hub(); }
   /** What the gestures need to know: which hand is in front, and how long an uppercut is for him. */
-  hands() {
-    const T = this.input.thumbs, south = this.career.s.south; T.south = south; T.sweep = Math.round(this.opt.sweep); T.free = T.full = false; this.hud.lead = south ? 'R' : 'L';
+  hands(south = this.career.s.south) {
+    const T = this.input.thumbs; T.south = south; T.sweep = Math.round(this.opt.sweep); T.free = T.full = false; this.hud.lead = south ? 'R' : 'L';
     T.early = this.mode !== 'drill' || LIVE.includes(this.kind); // a punch that has begun can still become another one only where the rules of a fight are: bag and mitts count every punch they hear
   }
   /** How much of a punch is gathered behind the gloves, to show: nothing while a dodge has an answer ready, which is another thing. */
@@ -441,7 +441,7 @@ export class App {
     this.foe = f; this.me = me; this.bout.match.name = me.name; this.world = this.bout; this.over = false;
     await wait(Math.max(0, 2500 - (performance.now() - t0)));
     this.ui.clear(); this.mode = 'intro'; this.last = performance.now(); S.audience(1); S.target = 0.4; S.cheer(1);
-    this.hands(); this.hud.fight(me.name.split(' ')[0], f.nick, this.bout.match.rounds, me.south, c && c.rule, c && c.of > 1 ? T.map.round(c.step, c.of) : ''); this.hud.root.hidden = true; $('top').hidden = true;
+    this.hands(me.south); this.hud.fight(me.name.split(' ')[0], f.nick, this.bout.match.rounds, me.south, c && c.rule, c && c.of > 1 ? T.map.round(c.step, c.of) : ''); this.hud.root.hidden = true; $('top').hidden = true;
     this.bout.intro(() => { this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); });
     this.input.enable(true);
   }
@@ -561,7 +561,11 @@ export class App {
     setTimeout(() => { if (this.bout !== b) return; this.mode = 'result'; this.hud.clear(); this.ui.result(r, out, b.match, this.foe); if (out.purse) S.play('coins', { at: 0.5, v: 0.6 }); }, r.how === 'PUNTI' ? 2300 : 2900);
   }
   /** What the career makes of a fight that is over. */
-  settled(r) { const p = this.bout.match.p; if (this.card?.free) return { free: true, win: r.winner === 'p', first: false, purse: 0, sessions: 0, zones: [] }; return this.card ? this.career.settleStop(this.card, { ...r, left: p.hp / p.max }) : this.career.settle(this.foe, r); }
+  settled(r) {
+    const m = this.bout.match, tally = tallyOf(m);
+    if (this.card?.free) { const growth = r.forfeit ? null : this.career.earn(this.me.key, r, tally, this.foe, true); if (growth) this.career.save(); return { free: true, win: r.winner === 'p', first: false, purse: 0, sessions: 0, zones: [], growth }; } // no purse and no record: experience all the same
+    return this.card ? this.career.settleStop(this.card, { ...r, left: m.p.hp / m.p.max, tally }) : this.career.settle(this.foe, { ...r, tally });
+  }
   after() {
     const o = this.out || {}, crown = o.crown || o.world, news = o.zones || [];
     if (o.free) { this.dropBout(); this.gym.enter(); this.world = this.gym; $('top').hidden = false; this.sound.audience(0); this.gym.name = ''; return this.hub().then(() => { if (this.mode === 'menu' && this.ui.root.querySelector('.hub')) this.freePage(); }); } // back where the corners are chosen

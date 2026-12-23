@@ -62,7 +62,7 @@ export const STEPS = [
 export class Floor {
   /** player: { stats, perks }; size: { p, f }, how tall the two bodies are. */
   constructor({ player, south = false, size, seed = 7, far = 1.5 }) {
-    const m = (this.m = new Match({ player: playerSpec(player.stats, player.perks), foe: COACH, seed, rounds: 1, roundTime: 1e9, playerSouth: south, size, assist: false }));
+    const m = (this.m = new Match({ player: player.spec || playerSpec(player.stats, player.perks), foe: COACH, seed, rounds: 1, roundTime: 1e9, playerSouth: south, size, assist: false }));
     m.ai = this.ada = new Coach(m); m.start(); m.stand(far); m.drain();
     this.acc = this.rem = 0; this.mark = null; this.out = [];
   }

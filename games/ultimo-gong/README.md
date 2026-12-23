@@ -109,13 +109,13 @@ Il globo si gira con un dito e si avvicina con due; con il mouse si trascina e s
 
 ## Pugili e incontro libero
 
-Dalla palestra, **Pugili** mostra chi hai già incontrato: modello che gira, misure, stile, valori e il suo modo di ragionare. **Incontro libero** mette sul ring i pugili che hai battuto, senza toccare la carriera. Come sono fatti è scritto in [docs/FASE-5.md](docs/FASE-5.md).
+Dalla palestra, **Pugili** mostra chi hai già incontrato: modello che gira, misure, stile, valori e il suo modo di ragionare. **Incontro libero** mette sul ring i pugili che hai battuto, senza toccare la carriera. Come sono fatti è scritto in [docs/FASE-5.md](docs/FASE-5.md). Ogni pugile che guidi ha dieci statistiche, una categoria e una combinazione sua, e cresce combattendo: [docs/OATH-FASE-2.md](docs/OATH-FASE-2.md).
 
 ## Cartelle
 
 | Cartella | Contenuto |
 | --- | --- |
-| `web/` | Il gioco intero. Il combattimento è in `src/sim.js`, `src/moves.js` (portata, tempi e forma di pugni e schivate), `src/feet.js` (passi, corde, corpi) e `src/brain.js` (come pensa un avversario); `src/games.js` contiene livelli e obiettivi degli esercizi, `src/roster.js` descrive gli avversari di casa, `src/rivals.js` quelli del mondo e `src/challengers.js` gli sfidanti; `src/profile.js` calcola le schede e `src/traits.js` il carattere di ognuno; `src/world.js` contiene zone, tappe e sblocchi, `src/text.js` tutti i testi |
+| `web/` | Il gioco intero. Il combattimento è in `src/sim.js`, `src/moves.js` (portata, tempi e forma di pugni e schivate), `src/feet.js` (passi, corde, corpi) e `src/brain.js` (come pensa un avversario); `src/games.js` contiene livelli e obiettivi degli esercizi, `src/roster.js` descrive gli avversari di casa, `src/rivals.js` quelli del mondo e `src/challengers.js` gli sfidanti; `src/profile.js` calcola le schede, `src/stats.js` statistiche, categorie ed esperienza, e `src/traits.js` il carattere di ognuno; `src/world.js` contiene zone, tappe e sblocchi, `src/text.js` tutti i testi |
 | `ios/` | L'app Swift: mostra `web/` a schermo intero, salva la carriera, fa vibrare il telefono |
 | `docs/` | Rapporto tecnico, comandi, un rapporto per ogni fase e il registro del progetto (`REGISTRO.md`) |
 | `tests/` | Prove automatiche e simulatore per il bilanciamento |
@@ -124,7 +124,7 @@ Dalla palestra, **Pugili** mostra chi hai già incontrato: modello che gira, mis
 ## Prove e bilanciamento
 
 ```sh
-node --test tests/*.test.mjs   # combattimento, esercizi, carriera, mappa, movimento, telecamera, ritmo e qualità grafica, ombre, copia senza rete
+node --test tests/*.test.mjs   # combattimento, esercizi, carriera, statistiche, mappa, movimento, telecamera, ritmo e qualità grafica, ombre, copia senza rete
 node tests/balance.mjs 60      # percentuali di vittoria per avversario di casa e abilità
 node tests/ladder.mjs 40       # lo stesso per le tappe del giro del mondo e le sfide facoltative
 ```

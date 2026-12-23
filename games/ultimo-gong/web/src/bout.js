@@ -62,7 +62,7 @@ export class Bout {
     this.a = new Animator(this.A, { south: o.player.south, style: o.player.style, seed: 1 }); // style: somebody of the roster in the player's hands keeps his stance
     this.b = new Animator(this.B, { south: !!o.foe.south, style: o.foe.id, seed: 2 });
     this.scene.add(this.A.group, this.B.group);
-    this.match = new Match({ player: playerSpec(o.player.stats, o.player.perks), foe: o.foe, seed: o.seed || 1, rounds: o.rounds, roundTime: o.roundTime || 60, playerSouth: o.player.south, ease: o.ease || 0, carry: o.carry ?? 1, rule: o.rule || null, size: { p: this.A.rig.scale, f: this.B.rig.scale } });
+    this.match = new Match({ player: o.player.spec || playerSpec(o.player.stats, o.player.perks), foe: o.foe, seed: o.seed || 1, rounds: o.rounds, roundTime: o.roundTime || 60, playerSouth: o.player.south, ease: o.ease || 0, carry: o.carry ?? 1, rule: o.rule || null, size: { p: this.A.rig.scale, f: this.B.rig.scale } });
     this.dark = this.match.rule === 'dark'; // a night without lamps: only the gloves can be seen
     this.fx = new Fx(this.scene, { blood: this.set.blood, tier: this.stage.tier });
     this.fx.setColors(o.player.look.gloves.main, (LOOKS[o.foe.id] || o.foe.look).gloves.main);

@@ -1,11 +1,11 @@
 // What the card of a boxer says: where he is from, how he is built, how he boxes and how he thinks. Nothing here is written by
-// hand: the body is the one that was measured (bodies.js), the four bars come from the numbers the fight itself uses, and the lines
-// about his head from the mind that brain.js obeys. If a boxer is changed, his card changes with him.
+// hand: the body is the one that was measured (bodies.js), the ten stats come from the numbers the fight itself uses, and the lines
+// about his head from the mind that brain.js obeys. If a boxer is changed, his card changes with him. (What the stats are for
+// whoever plays him is in stats.js.)
 import { ALL } from './roster.js';
 import { BODIES } from './bodies.js';
 import { own } from './world.js';
 import { PUNCH } from './moves.js';
-import { LOOKS } from './looks.js';
 
 /** The divisions, by the most a boxer may weigh, in kilos. */
 export const CLASSES = [['piuma', 57.2], ['leggeri', 61.2], ['welter', 66.7], ['medi', 72.6], ['supermedi', 76.2], ['mediomassimi', 79.4], ['cruiser', 90.7], ['massimi', Infinity]];
@@ -13,7 +13,8 @@ export const classOf = (kg) => CLASSES.find(([, most]) => kg <= most)[0];
 /** The flag of a country from its two letters: the two signs that every phone draws as a flag. */
 export const flag = (cc) => String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0)));
 
-export const BARS = ['power', 'speed', 'stamina', 'skill'];
+/** The ten stats of a boxer, each from 1 to 100. */
+export const BARS = ['power', 'speed', 'accuracy', 'technique', 'defense', 'evasion', 'stamina', 'recovery', 'balance', 'chin'];
 const mean = (l) => l.reduce((a, b) => a + b, 0) / l.length, sum = (l, f) => l.reduce((a, x) => a + f(x), 0);
 const CODE = { L: 'straight', R: 'straight', H: 'hook', U: 'upper', B: 'body' };
 /** The punches of a script, as the fight will throw them: [what, with the rear hand, feint, heavy]. */
@@ -28,15 +29,19 @@ export const bomb = (f) => { const l = blows(f, f.sig.script), k = f.sig.dmg || 
 /** How long one of his punches takes to arrive from the moment it starts, in seconds. */
 export const arrive = (f) => { const l = habit(f); return ((f.tell / 1000) * sum(l, (b) => b.w * PUNCH[b.type].tell * (b.rear ? 1.05 : 0.92))) / sum(l, (b) => b.w); };
 export const feints = (f) => { const l = habit(f); return sum(l, (b) => (b.feint ? b.w : 0)) / sum(l, (b) => b.w); };
-/** What each bar is made of: a number that the fight really uses, and how much it counts. Logarithms where the fight multiplies. */
+const moves = (f) => Object.values(f.feet.moves).reduce((a, b) => a + b, 0), reads = (f) => (f.mind?.reads || []).length;
+/** What each stat is made of: a number that the fight really uses, and how much it counts. Logarithms where the fight multiplies. */
 const PARTS = {
   power: [[(f) => Math.log(hurt(f)), 0.6], [(f) => Math.log(bomb(f)), 0.4]],
   speed: [[(f) => -Math.log(arrive(f)), 0.45], [(f) => -Math.log(mean(f.gap)), 0.2], [(f) => Math.log(f.feet.pace), 0.2], [(f) => Math.log(f.speed), 0.15]],
-  stamina: [[(f) => Math.log(f.hp), 0.45], [(f) => Math.log(f.chin), 0.2], [(f) => f.poise || 10, 0.1], [(f) => Math.log(f.stamina), 0.1], [(f) => f.heart, 0.15]],
-  skill: [
-    [(f) => f.guard.react, 0.25], [(f) => f.guard.hi + f.guard.lo, 0.1], [(f) => f.guard.slip, 0.15], [(f) => f.guard.counter, 0.15], [(f) => f.guard.adapt, 0.1],
-    [(f) => (f.mind?.reads || []).length, 0.1], [feints, 0.05], [(f) => f.feet.circ + f.feet.out, 0.1],
-  ],
+  accuracy: [[(f) => -f.feet.commit, 0.45], [(f) => f.guard.counter, 0.25], [reads, 0.2], [(f) => f.guard.adapt, 0.1]],
+  technique: [[feints, 0.2], [(f) => f.guard.adapt, 0.2], [reads, 0.2], [(f) => f.guard.counter, 0.2], [(f) => f.seqs.length, 0.2]],
+  defense: [[(f) => f.guard.hi + f.guard.lo, 0.45], [(f) => f.guard.react, 0.35], [(f) => -(f.nerve || 5), 0.2]],
+  evasion: [[(f) => f.guard.slip, 0.5], [moves, 0.25], [(f) => f.feet.circ + f.feet.out, 0.25]],
+  stamina: [[(f) => Math.log(f.stamina), 0.55], [(f) => -Math.log(mean(f.gap)), 0.25], [(f) => Math.log(f.hp), 0.2]],
+  recovery: [[(f) => f.heart, 0.5], [(f) => -Math.log(mean(f.gap)), 0.25], [(f) => Math.log(f.stamina), 0.25]],
+  balance: [[(f) => Math.log(f.feet.mass ?? 1), 0.45], [(f) => f.poise || 10, 0.35], [(f) => Math.log(f.feet.turn || 200), 0.2]],
+  chin: [[(f) => Math.log(f.chin), 0.45], [(f) => Math.log(f.hp), 0.35], [(f) => f.heart, 0.2]],
 };
 /** Everybody gets better as the road goes on. What tells one boxer from another is how far he is from what is normal where he is
  *  met: the distance from a straight line through all of them, in units of how much they differ from each other. */
@@ -49,10 +54,10 @@ const SCORE = {};
 for (const k of BARS) { const parts = PARTS[k].map(([get, w]) => [apart(get), w]), raw = ALL.map((_, i) => parts.reduce((a, [z, w]) => a + z[i] * w, 0)), sd = Math.sqrt(mean(raw.map((v) => v * v))); SCORE[k] = raw.map((v) => v / sd); }
 /** How much a boxer is worth, 50 to 95: the place where he is met along the road. */
 export const worth = (f) => Math.round(50 + (45 * own(f)) / 11.5);
-/** The four bars, 30 to 99: his worth, more or less what he does better or worse than those around him. */
+/** His ten stats: what he does better or worse than those around him, around his worth, which is their average. */
 export function bars(f) {
-  const i = ALL.findIndex((x) => x.id === f.id), o = worth(f);
-  return Object.fromEntries(BARS.map((k) => [k, Math.round(Math.max(30, Math.min(99, o + 8 * SCORE[k][i])))]));
+  const i = ALL.findIndex((x) => x.id === f.id), o = worth(f), mid = mean(BARS.map((k) => SCORE[k][i]));
+  return Object.fromEntries(BARS.map((k) => [k, Math.round(Math.max(1, Math.min(100, o + 7.5 * (SCORE[k][i] - mid))))]));
 }
 
 /** The lines about his head, as keys of T.profile.mind: [group, value]. */
@@ -68,11 +73,4 @@ export function thinks(f) {
 export function profile(f) {
   const [cm, kg, reach] = BODIES[f.id];
   return { id: f.id, cc: f.cc, nation: f.nation, flag: flag(f.cc), cm, kg, reach, weight: classOf(kg), south: !!f.south, style: f.style, worth: worth(f), bars: bars(f), mind: thinks(f) };
-}
-
-/** A boxer of the roster in the player's hands: his body, his clothes, his stance, and training worth his bars. What he knows
- *  becomes a guard that holds longer; the rest of his technique is in the hands of whoever plays him. */
-export function asPlayer(f) {
-  const b = bars(f), lv = (v) => Math.round(Math.max(0, Math.min(10, (v - 35) / 6.2)) * 10) / 10;
-  return { id: f.id, name: `${f.nick.replace(/ /g, '\u00a0')} ${f.first} ${f.last}`, look: LOOKS[f.id], stats: { power: lv(b.power), speed: lv(b.speed), wind: lv(b.stamina), chin: lv(b.stamina) }, perks: { guard: Math.round(Math.max(0, (b.skill - 55) / 4)) }, south: !!f.south, style: f.id };
 }

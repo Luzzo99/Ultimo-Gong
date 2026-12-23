@@ -50,9 +50,10 @@ export const LOADS = {
 export const LOW = { lat: 0, up: -0.04, fwd: 0.02 };
 export const isDodge = (a) => !!a && DODGE[a.k] !== undefined;
 
-/** Position of the head t seconds into dodge k, from the offset `from`, ending at `rest`: a smooth line through the stations. */
-export function headPath(k, dir, t, from = [0, 0, 0], rest = [0, 0, 0]) {
-  const P = DODGE[k].path, n = P.length, at = (i) => (i < 0 ? from : i === n - 1 ? rest : [P[i][1] * dir, P[i][2], P[i][3]]), when = (i) => (i < 0 ? 0 : P[i][0]);
+/** Position of the head t seconds into dodge k, from the offset `from`, ending at `rest`: a smooth line through the stations.
+ *  reach: how far this boxer takes his head, 1 = as written. */
+export function headPath(k, dir, t, from = [0, 0, 0], rest = [0, 0, 0], reach = 1) {
+  const P = DODGE[k].path, n = P.length, at = (i) => (i < 0 ? from : i === n - 1 ? rest : [P[i][1] * dir * reach, P[i][2], P[i][3] * reach]), when = (i) => (i < 0 ? 0 : P[i][0]);
   if (t <= 0) return from.slice(); if (t >= P[n - 1][0]) return rest.slice();
   let i = 0; while (t > P[i][0]) i++;
   const a = at(i - 1), b = at(i), t0 = when(i - 1), t1 = when(i), h = t1 - t0, u = (t - t0) / h, out = [];

@@ -37,8 +37,15 @@ export const T = {
   ],
   adaBefore: 'Prima ti alleni, poi sali. Hai ancora sedute da spendere.',
 
-  stats: { power: 'Potenza', speed: 'Velocità', wind: 'Fiato', chin: 'Mascella' },
-  statHint: { power: 'Pugni più pesanti', speed: 'Colpi e schivate più rapidi', wind: 'Più energia, recupero più veloce', chin: 'Più vita e guardia più solida' },
+  /** The ten stats of a boxer, from 1 to 100 (stats.js), the six ranks and how one grows. */
+  stats: { power: 'Potenza', speed: 'Velocità', accuracy: 'Precisione', technique: 'Tecnica', defense: 'Difesa', evasion: 'Schivata', stamina: 'Resistenza', recovery: 'Recupero', balance: 'Equilibrio', chin: 'Incasso' },
+  ranks: { rookie: 'Rookie', amateur: 'Amateur', pro: 'Pro', elite: 'Elite', legend: 'Legend', mythic: 'Mythic' },
+  growth: {
+    foe: 'Da avversario', mine: 'Nel tuo angolo', level: (n) => `Livello ${n}`, up: (n) => `Livello ${n}!`, limit: (n) => `può arrivare a ${n}`,
+    xp: (a, b) => `${a} di ${b} esperienza per salire di livello`, gained: (n) => `+${n} esperienza`, strong: 'Punti di forza', weak: 'Da migliorare',
+    combo: 'Combinazione firma', comboSay: 'Solo quando combatti con lui: l’ultimo colpo della serie fa molto più male.',
+    how: 'Il fisico si costruisce in palestra. Ogni livello, con gli incontri, porta tre punti di mestiere: a precisione, tecnica, difesa, schivata o equilibrio, secondo quello che fai di più sul ring.',
+  },
   drills: {
     bag: { name: 'Sacco', how: 'Colpisci quando il sacco torna verso di te. In alto leggi i gesti della serie: finché resta pulita, ogni colpo pesa di più.', keys: 'J e L diretti, U e O ganci, K e I montanti, M e . al corpo.' },
     ball: { name: 'Pera veloce', how: 'Due pollici, metà schermo per mano: tocca il lato che si accende, a tempo. Se tieni il ritmo la pera accelera.', keys: 'J o A la sinistra, L o D la destra.' },
@@ -84,13 +91,12 @@ export const T = {
   },
 
   board: { title: 'Tabellone', locked: 'Prima batti gli altri', beaten: 'Battuto', now: 'Tocca a te', record: 'Record', from: 'Da', purse: 'Borsa', rounds: 'riprese', boss: 'Titolo di circuito', final: 'Titolo assoluto', south: 'Mancino', sig: 'Colpo firma', ada: 'Il consiglio di Ada', up: 'Sali sul ring', free: 'Incontro amichevole: borsa ridotta.' },
-  /** Everybody there is to meet, and the card of each. The four bars and the lines about his head are made by profile.js. */
+  /** Everybody there is to meet, and the card of each. The ten stats and the lines about his head are made by profile.js. */
   roster: {
     tile: 'Pugili', title: 'Pugili', seen: (n, of) => `Incontrati ${n} su ${of}`, all: 'Tutti', champs: 'Campioni', unknown: 'Non l’hai ancora incontrato', beaten: 'Battuto', todo: 'Da battere', prev: 'Il pugile prima', next: 'Il pugile dopo',
     lock: 'Battilo in carriera: da allora potrai sfidarlo quando vuoi, e salire sul ring al posto suo.', dare: 'Sfidalo', play: 'Combatti con lui', late: 'Il suo modello non è ancora arrivato sul dispositivo: per ora c’è il manifesto.',
     height: 'Altezza', weight: 'Peso', reach: 'Allungo', class: 'Categoria', stance: 'Guardia', record: 'Record', worth: 'Valore', think: 'Come ragiona', sig: 'Colpo firma', cm: (n) => `${n} cm`, kg: (n) => `${String(n).replace('.', ',')} kg`, stances: ['Normale', 'Mancina'],
     classes: { piuma: 'Piuma', leggeri: 'Leggeri', welter: 'Welter', medi: 'Medi', supermedi: 'Supermedi', mediomassimi: 'Mediomassimi', cruiser: 'Massimi leggeri', massimi: 'Massimi' },
-    bars: { power: 'Potenza', speed: 'Velocità', stamina: 'Resistenza', skill: 'Tecnica' },
     styles: { stilista: 'Stilista', incontrista: 'Incontrista', picchiatore: 'Picchiatore', incalzatore: 'Incalzatore', demolitore: 'Demolitore', velocista: 'Velocista', illusionista: 'Illusionista', incassatore: 'Incassatore', completo: 'Completo' },
     styleSay: {
       stilista: 'Boxa da lontano, col diretto. Vuole che tu non arrivi mai.', incontrista: 'Aspetta il tuo colpo per rispondere col suo. Chi parte per primo, paga.', picchiatore: 'Pochi complimenti: viene avanti e tira forte.',
@@ -107,7 +113,7 @@ export const T = {
   },
   /** A fight outside the career, between any two who have been beaten in it. */
   free: {
-    tile: 'Incontro libero', title: 'Incontro libero', say: 'Fuori carriera: niente borsa e niente record. Solo guantoni.', me: 'Il tuo angolo', foe: 'L’altro angolo', you: 'Tu',
+    tile: 'Incontro libero', title: 'Incontro libero', say: 'Fuori carriera: niente borsa e niente record. Chi combatte per te fa però esperienza.', me: 'Il tuo angolo', foe: 'L’altro angolo', you: 'Tu',
     none: 'Batti un pugile in carriera e lo ritrovi qui: da sfidare quando vuoi, o da portare tu sul ring.', rounds: (n) => `${n} riprese`, go: 'Combatti', again: 'Rivincita', out: 'Esci', pick: 'Scegli chi sta nell’altro angolo',
   },
   vs: 'contro', presents: 'La palestra popolare Oath of the Ring presenta', round: (n) => `Ripresa ${n}`, last: 'Ultima ripresa', fight: 'Combatti!', skip: 'Tocca per saltare',

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { Career, DRILLS, GEAR, TROPHIES, farther, item, repair } from '../web/src/career.js';
+import { Career, DRILLS, GEAR, TROPHIES, VERSION, farther, item, repair } from '../web/src/career.js';
 import { Match, playerSpec } from '../web/src/sim.js';
 import { LOOKS } from '../web/src/looks.js';
 import { BODIES } from '../web/src/bodies.js';
@@ -112,7 +112,7 @@ test('a gym is better at what it is known for', () => {
 });
 test('saves: older ones are as before, impossible ones are cleaned, trophies follow the stops', () => {
   const old = { v: 1, id: 'p_kenji', name: 'Kenji', south: true, stats: { power: 3, speed: 2, wind: 1, chin: 4 }, purse: 1234, own: ['g_base', 't_base', 'b_base', 'g_molo'], gear: { gloves: 'g_molo', shorts: 't_base', boots: 'b_base' }, beaten: upTo('cemento'), rec: { w: 7, l: 2, d: 0, ko: 5 }, sessions: 3, combos: { 'Uno-Due': 4 }, best: { bag: 70 }, gym: { bag: [[100, 7]] }, lesson: true, swipe: true, advice: 0, crowned: false, fights: 9, born: 5, n: 12, after: 0 }, s = repair(old);
-  for (const k in old) assert.deepEqual(s[k], old[k], k); assert.deepEqual([s.won, s.cup, s.at], [[], null, 'italia']);
+  for (const k in old) if (k !== 'v') assert.deepEqual(s[k], old[k], k); assert.equal(s.v, VERSION); assert.deepEqual(s.boxers, {}); assert.deepEqual([s.won, s.cup, s.at], [[], null, 'italia']);
   assert.deepEqual(sane(['eu-title', 'mo-title', 'me-bout'], ALL), [], 'nothing can be skipped'); assert.deepEqual(sane(['eu-title', 'eu-cup', 'eu-bout', 'nope', 'eu-gym'], ALL).sort(), ['eu-bout', 'eu-cup', 'eu-title']); assert.deepEqual(sane(['eu-bout'], []), []);
   const bad = repair({ v: 1, id: 'p_nino', at: 'asia', cup: { id: 'eu-cup', step: 1, hp: 1 }, won: 'all', own: ['g_mondo'], gear: { gloves: 'g_mondo' } }); assert.deepEqual([bad.at, bad.cup, bad.won], ['italia', null, []]); assert.ok(!bad.own.includes('g_mondo')); assert.equal(bad.gear.gloves, 'g_base');
   const ok = repair({ v: 1, id: 'p_nino', beaten: upTo('gru'), won: ['it-dare'], gear: { boots: 'b_novanta' }, at: 'europa', cup: { id: 'it-dare', step: 1 } }); assert.ok(ok.own.includes('b_novanta')); assert.equal(ok.gear.boots, 'b_novanta'); assert.equal(ok.at, 'europa'); assert.equal(ok.cup, null); assert.deepEqual(repair(ok), ok);

@@ -407,6 +407,12 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
 .badge.off { background: #3a2b22; }
 .card2 .facts { background: #211915; } .card2 .facts b { font-size: 20px; } .card2 .facts div { padding: 8px 4px 9px; }
 .rates { display: grid; gap: 8px; background: #211915; padding: 12px 14px 13px; margin-top: 6px; }
+.rates.two { grid-template-columns: 1fr 1fr; gap: 9px 16px; } .rates.two .stat { grid-template-columns: minmax(0, 1fr) auto; gap: 3px 6px; font-size: 14px; } .rates.two .stat b { font-size: 17px; } .rates.two .stat .ink { grid-column: 1 / 3; height: 7px; }
+.rates.two .ink { position: relative; } .rates.two .ink s { position: absolute; inset: 0; background: #ffffff30; transform-origin: 0 50%; } .rates.two .ink i { position: relative; }
+.edges { margin: 8px 2px 0; font-size: 15px; line-height: 1.35; } .edges b { font: 400 16px/1 var(--disp); text-transform: uppercase; color: var(--gold); margin-right: 5px; }
+.note.level .ink { height: 8px; margin: 3px 0 4px; } .seg.view { margin-top: 6px; } .mine .note.level { margin-top: 0; }
+.who2 .tags { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.badge.rank { background: #5a4a3c; } .badge.rank.amateur { background: #2f6b55; } .badge.rank.pro { background: #2f5f92; } .badge.rank.elite { background: #6d468a; } .badge.rank.legend { background: #9a621b; } .badge.rank.mythic { background: #9d1f24; box-shadow: inset 0 0 0 1px var(--gold); }
 .card2 .note ul { margin: 0; padding-left: 18px; } .card2 .note li { margin-top: 3px; }
 .card2 .btn { min-height: 50px; font-size: 21px; padding: 6px 10px 7px; }
 .lockline { display: flex; gap: 9px; align-items: center; } .lockline svg { width: 22px; height: 22px; flex: none; color: var(--gold); }

@@ -4,11 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL, CHALLENGERS, FOES, RIVALS, foe } from '../web/src/roster.js';
 import { BODIES } from '../web/src/bodies.js';
-import { LOOKS } from '../web/src/looks.js';
 import { STYLES } from '../web/src/traits.js';
 import { beat, card, homeOf, own, seen, stop, STOPS, stopOpen, TOP } from '../web/src/world.js';
-import { playerSpec } from '../web/src/sim.js';
-import { arrive, asPlayer, bars, BARS, bomb, CLASSES, classOf, feints, flag, hurt, profile, thinks, worth } from '../web/src/profile.js';
+import { arrive, bars, BARS, bomb, CLASSES, classOf, feints, flag, hurt, profile, thinks, worth } from '../web/src/profile.js';
 import { T } from '../web/src/text.js';
 
 const R = T.roster, cards = ALL.map((f) => ({ f, p: profile(f), lv: own(f) }));
@@ -20,7 +18,7 @@ test('everybody has a card, and every line of it has its words', () => {
     assert.match(p.cc, /^[A-Z]{2}$/, f.id); assert.equal([...p.flag].length, 2, `${f.id}: a flag is two signs`); assert.ok([...p.flag].every((c) => c.codePointAt(0) >= 0x1f1e6 && c.codePointAt(0) <= 0x1f1ff), f.id); assert.ok(p.nation.length > 2, f.id);
     assert.deepEqual([p.cm, p.kg, p.reach], BODIES[f.id], `${f.id}: the body that was measured`); assert.ok(p.cm > 155 && p.cm < 210 && p.kg > 50 && p.kg < 125 && p.reach > p.cm * 0.93 && p.reach < p.cm * 1.1, `${f.id}: ${p.cm} cm, ${p.kg} kg, ${p.reach} cm`);
     assert.ok(R.classes[p.weight], `${f.id}: ${p.weight}`); assert.ok(STYLES.includes(p.style) && R.styles[p.style] && R.styleSay[p.style], `${f.id}: ${p.style}`); assert.equal(p.south, !!f.south);
-    assert.deepEqual(Object.keys(p.bars), BARS); for (const k of BARS) { assert.ok(Number.isInteger(p.bars[k]) && p.bars[k] >= 30 && p.bars[k] <= 99, `${f.id} ${k} ${p.bars[k]}`); assert.ok(R.bars[k]); }
+    assert.deepEqual(Object.keys(p.bars), BARS); for (const k of BARS) { assert.ok(Number.isInteger(p.bars[k]) && p.bars[k] >= 1 && p.bars[k] <= 100, `${f.id} ${k} ${p.bars[k]}`); assert.ok(T.stats[k]); }
     assert.ok(p.mind.length >= 2, `${f.id}: how he starts and what he does when hurt, at least`); for (const [g, v] of p.mind) assert.ok(R.mind[g] && R.mind[g][v], `${f.id}: no words for ${g} ${v}`);
     assert.match(f.record, /^\d+-\d+(-\d+)?$/, f.id); assert.ok(f.from.length > 3 && f.sig.name, f.id);
   }
@@ -43,41 +41,42 @@ test('weights: eight classes, and the champions of five of them weigh what their
 test('worth follows the road: from the first of the harbour to the champion of champions', () => {
   const road = [...cards].sort((a, b) => a.lv - b.lv); assert.equal(road[0].f.id, 'bullone'); assert.equal(road.at(-1).f.id, 'baobab'); assert.equal(road[0].p.worth, 50); assert.equal(road.at(-1).p.worth, 95); assert.equal(road.at(-1).lv, TOP);
   for (let i = 1; i < road.length; i++) assert.ok(road[i].p.worth >= road[i - 1].p.worth);
-  for (const { f, p } of cards) { assert.equal(p.worth, worth(f)); const mid = BARS.reduce((a, k) => a + p.bars[k], 0) / 4; assert.ok(Math.abs(mid - p.worth) < 12, `${f.id}: bars around ${mid.toFixed(0)}, worth ${p.worth}`); }
+  for (const { f, p } of cards) { assert.equal(p.worth, worth(f)); const mid = BARS.reduce((a, k) => a + p.bars[k], 0) / BARS.length; assert.ok(Math.abs(mid - p.worth) < 3, `${f.id}: bars around ${mid.toFixed(1)}, worth ${p.worth}`); }
 });
 
-test('the bars are made of the numbers of the fight', () => {
+test('the ten stats are made of the numbers of the fight', () => {
   const gru = foe('gru'), twice = { ...gru, power: gru.power * 2 }, slow = { ...gru, tell: gru.tell * 2 };
   assert.ok(Math.abs(hurt(twice) / hurt(gru) - 2) < 1e-9 && Math.abs(bomb(twice) / bomb(gru) - 2) < 1e-9, 'twice the arm, twice the harm'); assert.ok(Math.abs(arrive(slow) / arrive(gru) - 2) < 1e-9);
   assert.ok(bomb(gru) > hurt(gru) * 1.5, 'a signature is worse than a habit'); for (const f of ALL) assert.ok(Number.isFinite(hurt(f) + bomb(f) + arrive(f)) && bomb(f) >= hurt(f), f.id);
   const jab = { ...gru, seqs: [[1, 'L']] }, hook = { ...gru, seqs: [[1, 'HR']] }, body = { ...gru, seqs: [[1, 'BR']] }, fake = { ...gru, seqs: [[1, '~L HR']] };
   assert.ok(hurt(hook) > hurt(body) && hurt(body) > hurt(jab), 'a hook, then one to the body, then a jab'); assert.equal(hurt(fake), hurt(hook), 'a feint hurts nobody'); assert.equal(feints(fake), 0.5); assert.equal(feints(gru), 0);
   assert.ok(arrive(jab) < arrive(hook), 'and a jab is there first');
-  // Between two who are met at the same point of the road, the higher bar is the higher number.
-  let n = 0;
+  // Between two who are met at the same point of the road, a stat clearly higher (for his worth) is a higher number.
+  let n = 0; const sum = (o) => Object.values(o).reduce((x, y) => x + y, 0), ahead = (a, b, k) => a.p.bars[k] - a.p.worth >= b.p.bars[k] - b.p.worth + 10;
   for (const a of cards) for (const b of cards) {
     if (a === b || Math.abs(a.lv - b.lv) > 0.6) continue;
-    if (a.p.bars.power >= b.p.bars.power + 8) { n++; assert.ok(hurt(a.f) > hurt(b.f) || bomb(a.f) > bomb(b.f), `${a.f.id} hits harder than ${b.f.id}`); }
-    if (a.p.bars.speed >= b.p.bars.speed + 8) { n++; assert.ok(arrive(a.f) < arrive(b.f) || a.f.feet.pace > b.f.feet.pace, `${a.f.id} is quicker than ${b.f.id}`); }
-    if (a.p.bars.stamina >= b.p.bars.stamina + 8) { n++; assert.ok(a.f.hp > b.f.hp || a.f.chin > b.f.chin, `${a.f.id} lasts longer than ${b.f.id}`); }
-    if (a.p.bars.skill >= b.p.bars.skill + 8) { n++; assert.ok(a.f.guard.react > b.f.guard.react || a.f.guard.counter > b.f.guard.counter || a.f.guard.slip > b.f.guard.slip, `${a.f.id} knows more than ${b.f.id}`); }
+    if (ahead(a, b, 'power')) { n++; assert.ok(hurt(a.f) > hurt(b.f) || bomb(a.f) > bomb(b.f), `${a.f.id} hits harder than ${b.f.id}`); }
+    if (ahead(a, b, 'speed')) { n++; assert.ok(arrive(a.f) < arrive(b.f) || a.f.feet.pace > b.f.feet.pace, `${a.f.id} is quicker than ${b.f.id}`); }
+    if (ahead(a, b, 'chin')) { n++; assert.ok(a.f.hp > b.f.hp || a.f.chin > b.f.chin || a.f.heart > b.f.heart, `${a.f.id} takes a punch better than ${b.f.id}`); }
+    if (ahead(a, b, 'defense')) { n++; assert.ok(a.f.guard.hi + a.f.guard.lo > b.f.guard.hi + b.f.guard.lo || a.f.guard.react > b.f.guard.react || (a.f.nerve || 5) < (b.f.nerve || 5), `${a.f.id} guards better than ${b.f.id}`); }
+    if (ahead(a, b, 'evasion')) { n++; assert.ok(a.f.guard.slip > b.f.guard.slip || a.f.feet.circ + a.f.feet.out > b.f.feet.circ + b.f.feet.out || sum(a.f.feet.moves) > sum(b.f.feet.moves), `${a.f.id} is harder to hit than ${b.f.id}`); }
   }
   assert.ok(n > 150, `${n} pairs compared`);
   for (const k of BARS) { const l = cards.map((c) => c.p.bars[k] - c.p.worth); assert.ok(Math.max(...l) >= 9 && Math.min(...l) <= -9, `${k}: somebody stands out, somebody lacks it`); }
   assert.deepEqual(bars(gru), profile(gru).bars);
 });
 
-/** What each style promises, in the numbers the fight uses. d: each bar less the boxer's worth, which is what is normal where he is met. */
+/** What each style promises, in the numbers the fight uses. d: each stat less the boxer's worth, which is what is normal where he is met. */
 const RULES = {
-  picchiatore: (f, d) => Math.max(d.power, d.stamina) >= Math.max(d.speed, d.skill) - 2 && Math.min(d.speed, d.skill) < 0, // arm and body before legs and head
-  incassatore: (f, d) => d.stamina >= 2 && d.speed <= -5, // slow, and hard to put down
+  picchiatore: (f, d) => Math.max(d.power, d.chin) >= Math.max(d.speed, d.technique) - 2 && Math.min(d.speed, d.technique, d.evasion) < 0, // arm and chin before legs and head
+  incassatore: (f, d) => d.chin >= 2 && d.speed <= -5, // slow, and hard to put down
   demolitore: (f) => share(f, /B/) >= 0.3 && f.feet.press >= 0.85, // comes forward and goes to the body
   incalzatore: (f, d) => f.feet.press >= 0.75 && (f.gap[0] + f.gap[1]) / 2 <= 900 && d.power < 0, // many punches rather than heavy ones, and never far
-  velocista: (f, d) => d.speed >= 5 && d.speed === Math.max(...Object.values(d)), // speed is what he has most of
-  stilista: (f, d) => f.feet.range >= 1.58 && f.feet.press <= 0.35 && share(f, /^~?[LR]\*?$/) >= 0.5 && Math.max(d.speed, d.skill) >= -2, // from far, with straight punches
-  incontrista: (f, d) => d.skill >= 0 && f.guard.counter >= 0.28, // answers what he makes you miss
-  illusionista: (f, d) => feints(f) >= 0.1 && d.skill > 0, // punches that do not start
-  completo: (f, d) => Math.max(...Object.values(d)) - Math.min(...Object.values(d)) <= 15 && Math.min(...Object.values(d)) >= -10, // nothing missing
+  velocista: (f, d) => d.speed >= 5 && d.evasion >= 0 && d.speed > Math.max(d.power, d.chin, d.technique, d.defense), // hands and feet before anything else
+  stilista: (f, d) => f.feet.range >= 1.58 && f.feet.press <= 0.35 && share(f, /^~?[LR]\*?$/) >= 0.5 && Math.max(d.speed, d.technique, d.evasion) >= -2, // from far, with straight punches
+  incontrista: (f, d) => d.technique + d.defense + d.evasion >= 0 && f.guard.counter >= 0.28, // answers what he makes you miss
+  illusionista: (f, d) => feints(f) >= 0.1 && d.technique > 0, // punches that do not start
+  completo: (f, d) => Math.max(...Object.values(d)) - Math.min(...Object.values(d)) <= 22 && Math.min(...Object.values(d)) >= -12, // nothing missing
 };
 test('a style is a promise that the numbers keep', () => {
   assert.deepEqual(Object.keys(RULES).sort(), [...STYLES].sort());
@@ -94,15 +93,6 @@ test('what he thinks is on the card as the brain has it', () => {
     assert.equal(l.some((x) => x[0] === 'kill'), !!M.kill); assert.equal(l.some((x) => x[0] === 'ropes'), !!M.ropes); assert.equal(l.some((x) => x[0] === 'lead'), !!M.lead); assert.equal(l.some((x) => x[0] === 'trail'), !!M.trail); }
   // the further along the road, the more there is to say
   const lines = (l) => l.reduce((a, f) => a + thinks(f).length, 0) / l.length, road = [...ALL].sort((a, b) => own(a) - own(b)); assert.ok(lines(road.slice(-12)) > lines(road.slice(0, 12)) + 1.5);
-});
-
-test('a boxer of the roster in the player’s hands', () => {
-  for (const f of ALL) { const p = asPlayer(f), S = playerSpec(p.stats, p.perks);
-    assert.equal(p.id, f.id); assert.equal(p.look, LOOKS[f.id]); assert.equal(p.south, !!f.south); assert.equal(p.style, f.id); assert.equal(p.name.split(' ')[0].replace(/\u00a0/g, ' '), f.nick, 'the scoreboard shows the first word: all of his ring name');
-    for (const k of ['power', 'speed', 'wind', 'chin']) assert.ok(p.stats[k] >= 0 && p.stats[k] <= 10, `${f.id} ${k} ${p.stats[k]}`); assert.ok(p.perks.guard >= 0 && p.perks.guard <= 11);
-    assert.ok(S.hp >= 100 && S.hp <= 170 && S.power >= 1 && S.power <= 1.701 && S.stamina >= 100 && S.stamina <= 180, f.id); }
-  const sum = (f) => Object.values(asPlayer(f).stats).reduce((a, b) => a + b, 0), road = [...ALL].sort((a, b) => own(a) - own(b));
-  assert.ok(sum(road[0]) < 6 && sum(road.at(-1)) > 32, 'the first of the harbour is a beginner, the last a champion'); assert.ok(asPlayer(foe('fulmine')).stats.speed > asPlayer(foe('cemento')).stats.speed + 3);
 });
 
 test('who is a shadow, who has a name, who can be met again', () => {
