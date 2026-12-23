@@ -1,29 +1,25 @@
-// Line icons drawn for this game. Gestures are drawn from the thumb that makes them, on the button where they are made.
+// Line icons drawn for this game. Gestures are drawn from the thumb that makes them.
 const svg = (body, box = 48) => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="true">${body}</svg>`;
 const flip = (body, on) => (on ? `<g transform="matrix(-1 0 0 1 48 0)">${body}</g>` : body);
 const dot = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
 
-/** kind: tap, up, down, in (a hook), hold, sink (kept, and lower), drag, fling (the stick thrown aside), round (the stick up, and a dodge). side: L or R, which way it goes. */
+/** kind: tap, up (a short flick), long (from the bottom to the top), slant (a hook), down, aside (a dodge), hold, sink (kept, and lower), drag, two (both thumbs), round (walk in, and dodge). side: L or R, which way it goes. */
 export function gesture(kind, side = 'L') {
   const r = side === 'R';
   if (kind === 'tap') return svg(`${dot(24, 24, 6)}<circle cx="24" cy="24" r="14"/>`);
   if (kind === 'hold') return svg(`${dot(24, 24, 8)}<circle cx="24" cy="24" r="14"/><circle cx="24" cy="24" r="20" opacity=".55"/>`);
-  if (kind === 'up') return svg(`${dot(24, 38)}<path d="M24 30V8M14 18 24 7l10 11"/>`);
+  if (kind === 'up') return svg(`${dot(24, 34)}<path d="M24 26V13M16 20l8-8 8 8"/>`);
+  if (kind === 'long') return svg(`${dot(24, 43, 4.5)}<path d="M24 37V4M14 14 24 3l10 11M17 28h14" />`);
+  if (kind === 'slant') return svg(flip(`${dot(36, 36)}<path d="M30 30 11 11M11 25V11h14"/>`, r));
   if (kind === 'sink') return svg(`${dot(24, 10, 7)}<circle cx="24" cy="10" r="8" opacity=".55"/><path d="M24 20v17M15 29l9 9 9-9M12 44h24"/>`);
   if (kind === 'down') return svg(`${dot(24, 10)}<path d="M24 18v22M14 30l10 11 10-11"/>`);
-  if (kind === 'in') return svg(`${dot(24, 24)}<path d="M15 24H4M10 17l-7 7 7 7M33 24h11M38 17l7 7-7 7"/>`);
   if (kind === 'drag') return svg(`${dot(24, 24, 7)}<circle cx="24" cy="24" r="12" opacity=".55"/><path d="M24 9V3M20 6.500l4-4 4 4M24 39v6M20 41.500l4 4 4-4M9 24H3M6.500 20l-4 4 4 4M39 24h6M41.500 20l4 4-4 4"/>`);
+  if (kind === 'two') return svg(`${dot(14, 24)}${dot(34, 24)}<circle cx="14" cy="24" r="10"/><circle cx="34" cy="24" r="10"/>`);
   if (kind === 'round') return svg(flip(`${dot(37, 39)}<path d="M37 30C38 15 27 7 10 12M17 4l-9 8 9 8"/>`, r));
-  return svg(flip(`${dot(39, 24)}<path d="M31 24H8M18 14 7 24l11 10"/>`, r)); // fling
+  return svg(flip(`${dot(39, 24)}<path d="M31 24H8M18 14 7 24l11 10"/>`, r)); // aside
 }
-/** What is drawn on the buttons under the right thumb. */
-export const BUTTON = (() => {
-  const chevrons = '<path d="M25 11 12 24l13 13M38 11 25 24l13 13"/>', glove = '<path d="M14 33c-4-4-6-9-6-15C8 10 13 6 21 6h3c7 0 11 4 11 11v3"/><path d="M35 20c5-3 9 1 7 6l-6 9H14"/><path d="M29 24c2-3 4-4 6-4"/><path d="M14 41h22"/>', ticks = '<path class="tk" d="m20-3 4-4 4 4M20 51l4 4 4-4M-3 20l-4 4 4 4M51 20l4 4-4 4"/>';
-  return { L: svg(glove + ticks), R: svg(flip(glove, true) + ticks), left: svg(chevrons), right: svg(flip(chevrons, true)), guard: svg('<path d="M24 6l15 5v12c0 9-6 15-15 19-9-4-15-10-15-19V11z"/>') };
-})();
-/** The soles that leave the floor at a turn of the rope. */
-export const FOOT = (() => { const f = '<path d="M20 6c8 0 11 6 10 13-1 6-3 8-3 14 0 6-3 10-8 10s-7-4-6-9c1-6-1-9-2-14C10 12 13 6 20 6z"/>'; return { L: svg(f), R: svg(flip(f, true)) }; })();
-export const GESTURE = { straight: 'tap', upper: 'up', hook: 'in', body: 'down' };
+/** The gesture of a punch: [kind, side]. lead: the hand in front. */
+export const drawn = (type, side, lead = 'L') => (type === 'straight' ? [side === lead ? 'tap' : 'up'] : type === 'hook' ? ['slant', side] : [type === 'upper' ? 'long' : 'down']);
 
 /** A goal: full when it has been reached. */
 export const star = (on) => `<svg class="star${on ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.600l2.900 6.100 6.600.900-4.800 4.600 1.200 6.600L12 17.600l-5.900 3.200 1.200-6.600L2.500 9.600l6.600-.900z"/></svg>`;

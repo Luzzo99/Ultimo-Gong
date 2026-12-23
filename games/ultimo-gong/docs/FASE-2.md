@@ -1,7 +1,7 @@
 # ULTIMO GONG 2.0 – Fase 2: combattimento e schivate
 
 > Questo è il rapporto della Fase 2 com'era alla consegna. Dopo, i comandi sono stati rifatti: joystick, pulsanti,
-> una sola schivata laterale, niente più abbassata. Valgono [COMANDI.md](COMANDI.md) per gesti, tempi e difficoltà.
+> una sola schivata laterale, niente più abbassata. Valgono [COMANDI-3.md](COMANDI-3.md) per i gesti e [COMANDI.md](COMANDI.md) per tempi e difficoltà.
 
 ![Le mosse nuove](img/fase2-mosse.jpg)
 

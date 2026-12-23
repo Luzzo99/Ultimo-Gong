@@ -4,7 +4,7 @@ import { CIRCUITS, FOES } from './roster.js';
 import { COMBOS } from './sim.js';
 import { DRILLS, GEAR, item } from './career.js';
 import { esc } from './hud.js';
-import { BUTTON, gesture, GESTURE, icon, star } from './icons.js';
+import { drawn, gesture, icon, star } from './icons.js';
 import { LV } from './drills.js';
 import { count, GOALS, LEVELS, PAY, TRAINS } from './games.js';
 import { frame, hand } from './camera.js';
@@ -75,7 +75,7 @@ export class Ui {
       : `<button class="next" data-a="map" style="--g:var(--mondo)"><img src="${card(s.id)}" alt=""><span class="in"><span>${T.hub.champion}</span><span class="nick">${esc(s.name)}</span><span class="go">${T.hub.rematch}</span></span></button>`;
     const tile = (a, i, l, b = '') => `<button class="tile" data-a="${a}">${icon(i)}${l}${b}</button>`;
     this.set(`<section class="screen hub"><div class="bar"><div class="who grow"><img src="${face(s.id)}" alt=""><div style="min-width:0"><b>${esc(s.name)}</b><span class="small">${s.rec.w}-${s.rec.l}${s.rec.d ? '-' + s.rec.d : ''}, ${s.rec.ko} KO</span></div></div><span class="purse">${T.euro(s.purse)}</span>${ico('options', 'gear', T.hub.options)}</div>
-      <div class="cols">${s.lesson && !s.pad && !words ? adaAsk(T.lesson.ask, 'lesson', T.lesson.go, T.lesson.news) : ada(say)}${next}<div class="tiles"><button class="tile map" data-a="map">${icon('globe')}${T.map.tile}<span class="belts" role="img" aria-label="${T.map.titles(titles(s).length)}">${TOUR.map((z) => `<i class="${titles(s).includes(z.id) ? 'on' : ''}"></i>`).join('')}</span>${fresh ? `<span class="badge">${T.map.news}</span>` : ''}</button>${tile('train', 'train', T.hub.train, n ? `<span class="badge">${T.hub.sessions(n)}</span>` : '')}${tile('locker', 'locker', T.hub.locker)}${tile('board', 'board', T.hub.board)}${tile('combos', 'combos', T.hub.combos)}</div></div></section>`);
+      <div class="cols">${s.lesson && !s.swipe && !words ? adaAsk(T.lesson.ask, 'lesson', T.lesson.go, T.lesson.news) : ada(say)}${next}<div class="tiles"><button class="tile map" data-a="map">${icon('globe')}${T.map.tile}<span class="belts" role="img" aria-label="${T.map.titles(titles(s).length)}">${TOUR.map((z) => `<i class="${titles(s).includes(z.id) ? 'on' : ''}"></i>`).join('')}</span>${fresh ? `<span class="badge">${T.map.news}</span>` : ''}</button>${tile('train', 'train', T.hub.train, n ? `<span class="badge">${T.hub.sessions(n)}</span>` : '')}${tile('locker', 'locker', T.hub.locker)}${tile('board', 'board', T.hub.board)}${tile('combos', 'combos', T.hub.combos)}</div></div></section>`);
   }
 
   board() {
@@ -156,13 +156,13 @@ export class Ui {
   }
 
   combos() {
-    const s = this.c.s, k = (x) => { const [t, sd] = x.split(' '), side = s.south ? (sd === 'L' ? 'R' : 'L') : sd; return `<span style="display:inline-flex;align-items:center;gap:3px;margin-right:12px"><span style="width:30px;color:var(--gold)">${gesture(GESTURE[t], side)}</span>${T.punch[t]} ${T.side[side]}</span>`; };
+    const s = this.c.s, k = (x) => { const [t, sd] = x.split(' '), side = s.south ? (sd === 'L' ? 'R' : 'L') : sd; return `<span style="display:inline-flex;align-items:center;gap:3px;margin-right:12px"><span style="width:30px;color:var(--gold)">${gesture(...drawn(t, side, s.south ? 'R' : 'L'))}</span>${T.punch[t]} ${T.side[side]}</span>`; };
     this.set(`<section class="screen solid">${head(T.combos.title)}<div class="scroll"><p style="margin-bottom:8px">${T.combos.hint}</p>${COMBOS.map((c) => `<div class="note"><b>${c.name}</b>${c.seq.map(k).join('')}<span class="small" style="display:block;margin-top:4px">${s.combos[c.name] ? `${T.combos.done}: ${s.combos[c.name]}` : T.combos.todo}</span></div>`).join('')}</div></section>`);
   }
 
   options(from = 'hub') {
     const o = this.c.s.set, O = T.options, tog = (k, l) => `<div class="opt"><span>${l}</span>${seg('set:' + k, [O.off, O.on], o[k] ? 1 : 0)}</div>`, sl = (k, l) => `<label class="opt"><span>${l}</span><input type="range" min="0" max="1" step="0.05" data-i="vol:${k}" value="${o[k]}"></label>`, ch = (k, l, list) => `<div class="opt"><span>${l}</span>${seg('set:' + k, list, Math.round(o[k]))}</div>`;
-    this.set(`<section class="screen solid">${head(O.title, from === 'pause' ? 'pauseBack' : 'hub')}<div class="scroll">${btn('camPage', `${icon('cam')}${T.camera.title}`, 'wide withico', from)}${sl('music', O.music)}${sl('sfx', O.sfx)}${from === 'pause' ? '' : ch('level', O.level, O.levels)}${ch('aid', O.aid, O.aids)}${ch('shake', O.shake, O.shakes)}${tog('flash', O.flash)}${tog('calm', O.calm)}${tog('blood', O.blood)}${this.app.canBuzz ? tog('haptics', O.haptics) : ''}${ch('quality', O.quality, O.qualities)}<p class="small pulse">${this.app.stage?.pulse ? O.pulse(this.app.stage.pulse) : O.noPulse}</p>
+    this.set(`<section class="screen solid">${head(O.title, from === 'pause' ? 'pauseBack' : 'hub')}<div class="scroll">${btn('camPage', `${icon('cam')}${T.camera.title}`, 'wide withico', from)}${sl('music', O.music)}${sl('sfx', O.sfx)}${from === 'pause' ? '' : ch('level', O.level, O.levels)}${ch('sweep', O.sweep, O.sweeps)}<p class="small pulse">${O.sweepHint}</p>${ch('aid', O.aid, O.aids)}${ch('shake', O.shake, O.shakes)}${tog('flash', O.flash)}${tog('calm', O.calm)}${tog('blood', O.blood)}${this.app.canBuzz ? tog('haptics', O.haptics) : ''}${ch('quality', O.quality, O.qualities)}<p class="small pulse">${this.app.stage?.pulse ? O.pulse(this.app.stage.pulse) : O.noPulse}</p>
       <div style="display:grid;gap:8px;margin-top:16px">${btn('how', O.how, 'ghost wide', from)}${from === 'pause' ? '' : `${this.app.home.way ? btn('home', T.home.title, 'ghost wide') : ''}${btn('lesson', T.lesson.title, 'ghost wide')}${btn('credits', O.credits, 'ghost wide')}<claude-share></claude-share>${btn('resetAsk', O.reset, 'ghost wide')}${this.app.home.kept ? `<p class="small" style="text-align:center">${T.home.kept}</p>` : ''}`}</div></div></section>`);
   }
   /** The camera: a plan of the ring to drag it on, the same things as sliders, and the real view behind the panel. */
@@ -193,12 +193,17 @@ export class Ui {
     P.querySelector('.cone').setAttribute('d', `M${x.toFixed(1)} ${y.toFixed(1)}L${end(a - w)}L${end(a + w)}z`);
     P.querySelector('.cam').setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((a * 180) / Math.PI - 90).toFixed(1)})`);
   }
-  how(from) { this.set(`<section class="screen solid">${head(T.how.title, from === 'pause' ? 'optionsPause' : 'options')}<div class="scroll"><p style="margin-bottom:10px">${T.how.intro}</p><div class="howto">${T.how.rows.map(([g, a, b]) => `<div>${BUTTON[g] || gesture(g, 'L')}<span><b>${b}</b>${a}</span></div>`).join('')}</div><div style="margin-top:14px;display:grid;gap:9px">${T.how.more.map((t) => `<p>${t}</p>`).join('')}${T.how.keys.map((t) => `<p class="small">${t}</p>`).join('')}</div></div></section>`); }
+  /** The gestures, one next to the other. few: only those that a fight cannot do without. */
+  signs(few) { return `<div class="howto">${T.how.rows.slice(0, few ? 8 : 99).map(([g, a, b, s]) => `<div>${s === 'LR' ? `<span class="two">${gesture(g, 'L')}${gesture(g, 'R')}</span>` : gesture(g, s || 'L')}<span><b>${b}</b>${a}</span></div>`).join('')}</div>`; }
+  /** The buttons have gone: what takes their place, before the first bell without them. a, v: where he was going. */
+  news(a, v) { this.set(`<section class="screen solid"><div class="head">${a === 'go' ? ico('mapAt', 'back', T.back, v) : ico('hub', 'back', T.back)}<h2>${T.how.newTitle}</h2></div><div class="scroll"><p style="margin-bottom:10px">${T.how.newText}</p>${this.signs(true)}</div><div class="row pair" style="padding-top:8px">${btn('lessonHere', T.how.newTry, 'ghost')}<button class="btn red grow" data-a="known" data-then="${esc(`${a}|${v ?? ''}`)}">${T.how.newGo}</button></div></section>`); }
+  how(from) { this.set(`<section class="screen solid">${head(T.how.title, from === 'pause' ? 'optionsPause' : from === 'stop' ? 'pauseBack' : 'options')}<div class="scroll"><p style="margin-bottom:10px">${T.how.intro}</p>${this.signs()}<div style="margin-top:14px;display:grid;gap:9px">${T.how.more.map((t) => `<p>${t}</p>`).join('')}${T.how.keys.map((t) => `<p class="small">${t}</p>`).join('')}</div></div></section>`); }
   credits() { this.set(`<section class="screen solid">${head(T.options.credits, 'options')}<div class="scroll" style="display:grid;gap:12px;align-content:start">${T.credits.map((t) => `<p>${t}</p>`).join('')}</div></section>`); }
   confirm(text, yes, yesA, no, noA) { this.add(`<div class="modal"><div class="sheet"><h2>${text}</h2>${btn(yesA, yes, 'red wide')}${btn(noA, no, 'ghost wide')}</div></div>`); }
-  pause(kind) { this.set(`<div class="modal"><div class="sheet"><h2>${T.pause.title}</h2>${btn('resume', T.pause.resume, 'red wide big')}${kind === 'fight' ? btn('camPage', `${icon('cam')}${T.camera.title}`, 'ghost wide withico', 'pause') : ''}${btn('optionsPause', T.options.title, 'ghost wide')}${btn('quit', kind === 'fight' ? T.pause.leave : T.quit, 'ghost wide')}${kind === 'fight' ? `<p class="small">${T.pause.leaveHint}</p>` : ''}</div></div>`); }
+  pause(kind) { this.set(`<div class="modal"><div class="sheet stop"><h2>${T.pause.title}</h2>${btn('resume', T.pause.resume, 'red wide big')}${btn('how', T.how.short, 'ghost wide', 'stop')}${kind === 'fight' ? btn('camPage', `${icon('cam')}${T.camera.title}`, 'ghost wide withico', 'pause') : ''}${btn('optionsPause', T.options.title, 'ghost wide')}${btn('quit', kind === 'fight' ? T.pause.leave : T.quit, 'ghost wide')}${kind === 'fight' ? `<p class="small">${T.pause.leaveHint}</p>` : ''}</div></div>`); }
 
-  lesson(text, tap) { this.set(`<div class="lesson" ${tap ? 'data-a="lessonTap"' : ''}>${ada(text)}<button class="btn ghost" style="min-height:44px;font-size:19px;padding:6px 14px 7px" data-a="lessonSkip">${T.lesson.skip}</button></div>${tap ? `<div style="position:absolute;left:var(--l);right:var(--r);bottom:var(--b)">${btn('lessonTap', T.next, 'red wide')}</div>` : ''}`); }
+  /** Ada's words. tap: this step goes on with a touch, anywhere: 'hello' or 'bye'; in the others her words are the way to stop. */
+  lesson(text, tap) { this.set(tap ? `<div class="page" data-a="lessonTap"><div class="lesson">${ada(text)}</div><p class="tapon">${T.lesson.tap}</p>${tap === 'hello' ? `<button class="skip" data-a="lessonSkip">${T.lesson.skip}</button>` : ''}</div>` : `<div class="lesson" data-a="pause" role="button" aria-label="${T.hud.pause}">${ada(text)}</div>`); }
 }
 
 /** Ink and paper grain for the posters, made once. */

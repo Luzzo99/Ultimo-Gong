@@ -42,7 +42,7 @@ export const ZONES = [
       { id: 'me-gym', kind: 'gym', city: 'Guadalajara', at: [20.67, -103.35], name: 'Gimnasio Nueve Vidas', boost: ['bag', 'rope'], text: 'Un cortile, sei sacchi, nessun tetto. L’aria è sottile: sacco e corda valgono il doppio della fatica.' },
       { id: 'me-bout', kind: 'bout', city: 'Guadalajara', at: [20.67, -103.35], name: 'Sabato in piazza', lv: 5, foe: 'fegato', text: 'Si combatte dopo la messa e prima di cena. Lui ha già acceso la griglia.' },
       { id: 'me-dare', kind: 'dare', city: 'Tijuana', at: [32.5, -117.0], name: 'Senza guardia', need: ['me-bout'], lv: 5.4, foe: 'fegato', rounds: 3, purse: 2200, prize: 'g_petto',
-        rule: { k: 'bare' }, text: 'Usanza di frontiera: niente guardia, per nessuno dei due. Si schiva o si incassa.', ada: 'Lo scudo oggi non c’è. Hai le gambe e due schivate: ti bastano, se guardi i guantoni.' },
+        rule: { k: 'bare' }, text: 'Usanza di frontiera: niente guardia, per nessuno dei due. Si schiva o si incassa.', ada: 'La guardia oggi non c’è. Hai le gambe e due schivate: ti bastano, se guardi i guantoni.' },
       { id: 'me-cup', kind: 'cup', city: 'Oaxaca', at: [17.06, -96.72], name: 'Torneo delle Nove Piazze', need: ['me-bout'], lv: 5.6, field: [['notaio', 5.3], ['fegato', 5.8]], side: 'mistral', rounds: 3, purse: 3000, text: 'Ogni piazza manda un pugile e una banda di ottoni. Vince chi resta in piedi, o chi suona più forte.' },
       { id: 'me-title', kind: 'title', city: 'Città del Messico', at: [19.43, -99.13], name: 'Titolo messicano', need: ['me-cup'], lv: 6.2, foe: 'vulcano', text: 'Tra le bancarelle e la chiesa, con mezza città alle finestre.' },
     ],

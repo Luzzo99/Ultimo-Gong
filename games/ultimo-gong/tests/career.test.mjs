@@ -100,9 +100,9 @@ test('starting over wins over the career it deletes, on every device', () => {
   const d = new Career(memory(JSON.parse(JSON.stringify(old)))); d.adopt(fresh); assert.equal(d.s.name, 'Malik'); assert.equal(d.s.beaten.length, 0);
 });
 
-test('a career from before the stick and the buttons hears about them, and loses nothing', () => {
-  const old = repair({ v: 1, id: 'p_nino', name: 'Nino', lesson: true, legs: true, fights: 7, advice: 4, beaten: ['bullone', 'metronomo'], rec: { w: 2, l: 5, d: 0, ko: 1 }, set: { music: 0.4, grip: 1 } });
-  assert.deepEqual([old.pad, old.advice, old.set.music, old.lesson, old.fights, old.beaten.length], [false, 10, 0.4, true, 7, 2]); assert.ok(!('grip' in old.set) && !('legs' in old), 'what is gone leaves no trace');
-  const done = repair({ ...old, pad: true, advice: 8 }); assert.deepEqual([done.pad, done.advice], [true, 8]); assert.ok(repair({ pad: false, advice: -4 }).advice >= 0); assert.equal(repair(null).advice, 3);
-  const m = memory(done), c = new Career(m); c.save(); assert.deepEqual([c.s.pad, c.s.advice], [true, 8]); assert.equal(repair({ ...done, pad: false }).advice, 8, 'told once');
+test('a career from before the gestures hears about them, and loses nothing', () => {
+  const old = repair({ v: 1, id: 'p_nino', name: 'Nino', lesson: true, legs: true, pad: true, fights: 7, advice: 4, beaten: ['bullone', 'metronomo'], rec: { w: 2, l: 5, d: 0, ko: 1 }, set: { music: 0.4, grip: 1 } });
+  assert.deepEqual([old.swipe, old.advice, old.set.music, old.set.sweep, old.lesson, old.fights, old.beaten.length], [false, 10, 0.4, 1, true, 7, 2]); assert.ok(!('grip' in old.set) && !('legs' in old) && !('pad' in old), 'what is gone leaves no trace');
+  const done = repair({ ...old, swipe: true, advice: 8 }); assert.deepEqual([done.swipe, done.advice], [true, 8]); assert.ok(repair({ swipe: false, advice: -4 }).advice >= 0); assert.equal(repair(null).advice, 3);
+  const m = memory(done), c = new Career(m); c.s.set.sweep = 2; c.save(); const r = repair(m.v); assert.deepEqual([r.swipe, r.advice, r.set.sweep], [true, 8, 2]); assert.equal(repair({ ...done, set: { sweep: 9 } }).set.sweep, 2); assert.equal(repair({ ...done, swipe: false }).advice, 8, 'told once');
 });

@@ -1,98 +1,129 @@
-// What the hands say: the stick on the left, gloves, dodges and guard on the right. Played with numbers, no page.
+// What the hands say: the legs under the left thumb, every gesture of the right one. Played with numbers, no page.
 // Run: node --test tests/thumbs.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Match, playerSpec } from '../web/src/sim.js';
+import { COMBOS, Match, playerSpec, rng } from '../web/src/sim.js';
 import { obey } from '../web/src/spar.js';
 import { foe } from '../web/src/roster.js';
-const { Thumbs, pad } = await import('../web/src/thumbs.js');
+const { rest, SWEEPS, Thumbs, way } = await import('../web/src/thumbs.js');
 
 const SCREENS = [['iPhone', 390, 844, { bottom: 34 }], ['iPhone lying down', 844, 390, { bottom: 21, right: 47, left: 47 }], ['small', 320, 568, {}], ['small lying down', 568, 320, {}], ['large', 430, 932, { bottom: 34 }], ['iPad', 820, 1180, { bottom: 20 }], ['iPad lying down', 1180, 820, { bottom: 20 }]];
 /** A hand: commands heard in `log`; time goes on in frames of 8 ms. */
-function hand(w = 390, h = 844, inset = { bottom: 34 }) {
-  const log = [], T = new Thumbs((c) => log.push(c)), at = pad(w, h, inset); T.lay(at, w, h);
+function hand(w = 390, h = 844, inset = { bottom: 34 }, o2 = {}) {
+  const log = [], T = Object.assign(new Thumbs((c) => log.push(c)), o2), at = rest(w, h, inset); T.lay(w, h);
   const o = { T, log, at, t: 1000, id: 0,
     down(x, y) { const id = ++o.id; T.down(id, x, y, o.t); return { id, x, y }; },
-    on(b, dx = 0, dy = 0) { return o.down(at[b].x + dx, at[b].y + dy); },
-    /** Moves in a straight line at an even speed. */
-    go(f, dx, dy, ms) { const n = Math.max(1, Math.round(ms / 8)), x = f.x, y = f.y; for (let i = 1; i <= n; i++) { o.t += ms / n; f.x = x + (dx * i) / n; f.y = y + (dy * i) / n; T.move(f.id, f.x, f.y, o.t); T.tick(o.t); } },
+    on(b = 'right', dx = 0, dy = 0) { return o.down(at[b].x + dx, at[b].y + dy); },
+    /** Moves at an even speed; bend: how far the path swells to its left, like the arc of a thumb; shake: pixels of noise. */
+    go(f, dx, dy, ms, { bend = 0, shake = 0, r = Math.random } = {}) { const n = Math.max(1, Math.round(ms / 8)), x = f.x, y = f.y, l = Math.hypot(dx, dy) || 1; for (let i = 1; i <= n; i++) { o.t += ms / n; const k = i / n, b = bend * 4 * k * (1 - k); f.x = x + dx * k + (dy / l) * b + (r() - 0.5) * shake; f.y = y + dy * k - (dx / l) * b + (r() - 0.5) * shake; T.move(f.id, f.x, f.y, o.t); T.tick(o.t); } },
     wait(ms) { for (let i = 0; i < ms / 8; i++) { o.t += 8; T.tick(o.t); } },
     up(f) { T.up(f.id, o.t); },
-    acts: () => log.filter((c) => !['guard', 'move'].includes(c.k)).map((c) => [c.k, c.type, c.side, c.dir, c.swap && 'swap'].filter((v) => v !== undefined && v !== false).join(' ')), last: (k) => log.filter((c) => c.k === k).pop(), said: (k) => log.filter((c) => c.k === k) };
+    /** One whole gesture. */
+    flick(dx, dy, ms = 80, more) { const f = o.on(); o.t += 8; o.go(f, dx, dy, ms, more); o.up(f); o.wait(320); return o.acts(); },
+    acts: () => log.filter((c) => !['guard', 'move'].includes(c.k)).map((c) => [c.k, c.type, c.side, c.dir].filter((v) => v !== undefined && v !== '').join(' ')), last: (k) => log.filter((c) => c.k === k).pop(), said: (k) => log.filter((c) => c.k === k) };
   return o;
 }
+const polar = (deg, l) => [Math.cos((deg * Math.PI) / 180) * l, -Math.sin((deg * Math.PI) / 180) * l];
+const SIGNS = [['jab', 0, 0, 'punch straight L'], ['straight', 0, -56, 'punch straight R'], ['left hook', -44, -44, 'punch hook L'], ['right hook', 44, -44, 'punch hook R'], ['uppercut', 0, -175, 'punch upper'], ['dodge left', -60, 0, 'dodge -1'], ['dodge right', 60, 0, 'dodge 1'], ['body', 0, 50, 'punch body'], ['body, left hand', -40, 48, 'punch body L'], ['body, right hand', 40, 48, 'punch body R']];
 
-test('the buttons fit every screen: inside it, on the right half, apart from each other, large enough for a thumb', () => {
-  for (const [name, w, h, inset] of SCREENS) {
-    const A = pad(w, h, inset), B = ['L', 'R', 'left', 'right', 'guard', 'medal'].map((k) => [k, A[k]]);
-    for (const [k, b] of B) { assert.ok(b.x - b.r >= w / 2 - 6 && b.x + b.r <= w - (inset.right || 0) && b.y + b.r <= h - (inset.bottom || 0) && b.y - b.r > h * 0.27, `${name}: ${k} ${JSON.stringify(b)}`); assert.ok(b.r * 2 >= 42, `${name}: ${k} is ${Math.round(b.r * 2)} px`); }
-    for (let i = 0; i < B.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.hypot(B[i][1].x - B[j][1].x, B[i][1].y - B[j][1].y) > B[i][1].r + B[j][1].r + 3, `${name}: ${B[i][0]} and ${B[j][0]}`);
-    assert.ok(A.left.x < A.right.x && A.L.x < A.R.x, 'left is on the left'); assert.ok(A.L.y - A.L.r > h * 0.5 || w > h, `${name}: the boxers keep the upper half`);
-    assert.ok(A.stick.x + A.stick.r < A.L.x - A.L.r + 12 && A.stick.x - A.stick.r > 0, `${name}: the stick has its own place`);
+test('every gesture is what it looks like, on every screen, slow or fast', () => {
+  for (const [name, w, h, inset] of SCREENS) for (const [what, dx, dy, want] of SIGNS) for (const ms of [40, 80, 120, 170]) { if (h < 330 && dy < -150) continue; assert.deepEqual(hand(w, h, inset).flick(dx, dy, ms), [want], `${what} in ${ms} ms on ${name}`); }
+  assert.deepEqual(hand(568, 320, {}).flick(0, -130, 110), ['punch upper'], 'where there is less room, less is enough');
+});
+
+test('south paws: the jab is the hand in front, whichever it is; hooks stay on their side', () => {
+  const s = () => hand(390, 844, {}, { south: true }); assert.deepEqual(s().flick(0, 0), ['punch straight R']); assert.deepEqual(s().flick(0, -56), ['punch straight L']); assert.deepEqual(s().flick(-44, -44), ['punch hook L']);
+});
+
+test('nothing to aim at: a gesture is the same wherever it is made on the right half', () => {
+  for (const [name, w, h] of SCREENS) for (let x = w / 2 + 4; x < w - 4; x += 40) for (let y = h * 0.3; y < h - 8; y += 60) for (const [what, dx, dy, want] of SIGNS) { if (what === 'uppercut') continue; const o = hand(w, h), f = o.down(x, y); o.go(f, dx * 0.8, dy * 0.8, 70); o.up(f); o.wait(300); assert.deepEqual(o.acts(), [want], `${what} from ${Math.round(x)} ${Math.round(y)} on ${name}`); }
+});
+
+test('thumbs are not rulers: crooked, curved and shaky flicks', () => {
+  const r = rng(5); let n = 0, bad = []; for (let i = 0; i < 1400; i++) {
+    const [what, dx, dy, want] = SIGNS[1 + (i % 6)], tilt = (r() - 0.5) * 24, a = (Math.atan2(-dy, dx) * 180) / Math.PI + tilt, l = Math.hypot(dx, dy) * (0.85 + r() * 0.3), o = hand(), got = o.flick(...polar(a, l), 45 + r() * 90, { bend: (r() - 0.35) * l * 0.18, shake: 3, r });
+    n++; if (got.length !== 1 || got[0] !== want) bad.push(`${what} ${tilt.toFixed(0)}°: ${got}`);
   }
+  assert.ok(bad.length < n * 0.03, `${bad.length} of ${n}: ${bad.slice(0, 12).join(' | ')}`); assert.ok(!bad.some((b) => b.startsWith('dodge') && /punch (straight|upper|hook)/.test(b) && Math.abs(parseFloat(b.split(' ')[2])) < 8), bad.join(' | '));
+  for (const a of [0, 12, 20, -25, 180, 165, 160, 205]) assert.equal(way(...polar(a, 50)).k, Math.abs(a) < 90 ? 'right' : 'left', `${a}°`); // dodges have the most room
 });
 
-test('a glove: tap, up, down, either side', () => {
-  for (const [, w, h, inset] of SCREENS) for (const side of 'LR') {
-    for (const [dx, dy, want] of [[0, -44, 'upper'], [0, 44, 'body'], [-44, 0, 'hook'], [44, 0, 'hook'], [30, 30, 'body']]) for (const ms of [40, 70, 110]) {
-      const o = hand(w, h, inset), f = o.on(side, 4, -3); o.t += 8; o.go(f, dx, dy, ms); o.up(f); o.wait(300); assert.deepEqual(o.acts(), [`punch ${want} ${side}`], `${want} in ${ms} ms on ${w} x ${h}`);
-    }
-    const o = hand(w, h, inset), f = o.on(side); o.go(f, 4, 3, 30); o.up(f); o.wait(300); assert.deepEqual(o.acts(), [`punch straight ${side}`], 'a shaky tap');
-  }
+test('how soon: a dodge leaves while the thumb is still going, a jab when it lifts, a guard after a moment', () => {
+  const d = hand(), f = d.on(); d.go(f, 60, 0, 80); const c = d.last('dodge'); assert.ok(c); assert.ok(d.log.indexOf(c) >= 0); const e = hand(), g = e.on(); let t = 0; while (!e.last('dodge')) { e.go(g, 6, 0, 8); t += 8; } assert.ok(t <= 40, `${t} ms`);
+  const k = hand(), q = k.on(); t = 0; while (!k.last('guard')) { k.wait(8); t += 8; } assert.ok(t >= 120 && t <= 144, `guard after ${t} ms`); assert.deepEqual(k.acts(), []);
+  const u = hand(), z = u.on(); t = 0; while (!u.acts().length) { u.go(z, 0, -8, 8); t += 8; } assert.ok(t <= 136, `uppercut after ${t} ms`); assert.deepEqual(u.acts(), ['punch upper']); u.up(z); u.wait(300); assert.deepEqual(u.acts(), ['punch upper'], 'one gesture, one punch');
 });
 
-test('a tap counts before the thumb leaves, and can still become another punch', () => {
-  const o = hand(), f = o.on('L'), t = o.t; while (!o.acts().length) o.wait(8); assert.ok(o.t - t <= 56, `${o.t - t} ms`); o.wait(400); o.up(f); assert.deepEqual(o.acts(), ['punch straight L'], 'and it is one punch only');
-  const s = hand(), g = s.on('R'); s.wait(56); s.go(g, 0, -40, 60); s.up(g); assert.deepEqual(s.acts(), ['punch straight R', 'punch upper R swap']);
-  const n = hand(); n.T.quick = false; const k = n.on('R'); n.wait(80); n.go(k, 0, -40, 60); n.up(k); assert.deepEqual(n.acts(), ['punch upper R'], 'in the exercises it waits, so that no punch is the wrong one');
+test('forwards and from the bottom to the top differ by how far the thumb goes, as he likes it', () => {
+  for (const i of [0, 1, 2]) { const o = () => hand(390, 844, {}, { sweep: i }); assert.deepEqual(o().flick(0, -(SWEEPS[i] - 12), 110), ['punch straight R']); assert.deepEqual(o().flick(0, -(SWEEPS[i] + 8), 130), ['punch upper']); }
+  const o = hand(), f = o.on(); o.go(f, 0, -60, 60); o.wait(56); assert.deepEqual(o.acts(), ['punch straight R'], 'a thumb that stops has finished, even without lifting'); o.go(f, 0, -90, 60); o.up(f); o.wait(200); assert.equal(o.acts().length, 1);
+  const m = hand(390, 844, {}, { free: true }); assert.deepEqual(m.flick(0, -210, 140), ['punch straight R'], 'while it is being measured every one is a straight'); assert.ok(Math.abs(m.T.last.l - 210) < 2);
 });
 
-test('a thumb left on a glove goes on punching with flicks', () => {
-  const o = hand(), f = o.on('L'); o.go(f, 0, -34, 48); o.wait(260); o.go(f, 34, 0, 48); o.wait(260); o.go(f, 0, 34, 48); o.up(f); assert.deepEqual(o.acts(), ['punch upper L', 'punch hook L', 'punch body L']);
+test('a slow tap is still a jab; a thumb that stays is a guard and never a punch', () => {
+  for (const ms of [24, 60, 120, 160, 200]) { const o = hand(), f = o.on(); o.go(f, 3, -4, 16); o.wait(ms - 16); o.up(f); o.wait(300); assert.deepEqual(o.acts(), ['punch straight L'], `${ms} ms`); assert.ok(!o.last('guard') || !o.last('guard').on); }
+  for (const ms of [240, 600, 2000]) { const o = hand(), f = o.on(); o.go(f, 3, 3, 40); o.wait(ms); assert.deepEqual(o.last('guard'), { k: 'guard', on: true, low: false }); o.up(f); assert.equal(o.last('guard').on, false); assert.deepEqual(o.acts(), []); }
 });
 
-test('fast hands: two thumbs, two fingers, as many punches as touches', () => {
-  const o = hand(); for (let i = 0; i < 8; i++) { const f = o.on(i % 2 ? 'R' : 'L', (i * 7) % 11 - 5, (i * 5) % 9 - 4); o.wait(40); o.up(f); o.wait(40); } assert.equal(o.acts().length, 8); assert.equal(o.acts().filter((a) => a.endsWith('L')).length, 4);
+test('the guard: lower for the body, up again, and flicks from there without lifting', () => {
+  const o = hand(), f = o.on(); o.wait(200); o.go(f, 0, 32, 60); assert.equal(o.last('guard').low, true, 'a quick drop is the low guard, not a blow'); o.wait(200); o.go(f, 0, -30, 60); assert.deepEqual(o.last('guard'), { k: 'guard', on: true, low: false }); assert.deepEqual(o.acts(), []);
+  const g = o.down(90, 650); o.go(g, 0, 44, 120); assert.ok(o.last('move').y < -0.9, 'stepping back behind the gloves'); assert.equal(o.last('guard').on, true); o.up(g); o.wait(200);
+  o.go(f, 52, 3, 64); assert.deepEqual(o.acts(), ['dodge 1']); assert.equal(o.last('guard').on, false); o.wait(400); assert.equal(o.last('guard').on, true, 'left there, it goes back to the guard'); o.go(f, 0, -56, 60); o.up(f); o.wait(100); assert.deepEqual(o.acts(), ['dodge 1', 'punch straight R']); assert.equal(o.last('guard').on, false);
+  const s = hand(), k = s.on(); s.wait(200); s.go(k, 26, 10, 700); assert.deepEqual(s.acts(), [], 'a thumb that drifts is not a flick');
 });
 
-test('dodges leave at the first touch, and slide into the answer', () => {
-  for (const [b, dir, glove] of [['left', -1, 'L'], ['right', 1, 'R']]) {
-    const o = hand(), f = o.on(b); assert.deepEqual(o.acts(), [`dodge ${dir}`]); const A = o.at; o.go(f, A[glove].x - f.x, A[glove].y - f.y, 90); o.up(f); o.wait(300); assert.deepEqual(o.acts(), [`dodge ${dir}`, `punch straight ${glove}`]);
-    const q = hand(), g = q.on(b, 5, 5); q.go(g, 6, -8, 60); q.wait(300); q.up(g); assert.deepEqual(q.acts(), [`dodge ${dir}`], 'a thumb that rests there says nothing more');
-  }
+test('a thumb left on the glass: the way back is not another gesture, the next flick is', () => {
+  const o = hand(), f = o.on(); o.go(f, -60, 0, 64); o.go(f, 58, 0, 90); o.wait(20); assert.deepEqual(o.acts(), ['dodge -1']); o.wait(170); o.go(f, 0, -56, 60); o.up(f); assert.deepEqual(o.acts(), ['dodge -1', 'punch straight R']);
 });
 
-test('the stick: any direction, as fast as it is far, from wherever the thumb lands', () => {
+test('fast hands: as many punches as touches, and a dodge with its answer in a moment', () => {
+  const o = hand(); for (let i = 0; i < 8; i++) { const f = o.on('right', (i * 7) % 11 - 5, (i * 5) % 9 - 4); o.wait(48); o.up(f); o.wait(48); } assert.equal(o.acts().length, 8);
+  const c = hand(), t = c.t; let f = c.on(); c.go(f, 58, 0, 64); c.up(f); c.wait(48); f = c.on(); c.go(f, 0, -54, 56); c.up(f); assert.deepEqual(c.acts(), ['dodge 1', 'punch straight R']); assert.ok(c.t - t < 190, `${c.t - t} ms`);
+});
+
+test('the left thumb: any direction, as fast as it is far, from wherever it lands', () => {
   for (const [x, y] of [[86, 660], [150, 520], [40, 760]]) for (let a = 0; a < 360; a += 30) {
     const o = hand(), f = o.down(x, y), dx = Math.cos((a * Math.PI) / 180), dy = Math.sin((a * Math.PI) / 180), far = dx < 0 ? Math.min(46, x - 4) : 46; o.go(f, dx * far, -dy * far, 260); o.wait(40); const m = o.last('move');
     assert.ok(Math.hypot(m.x, m.y) > 0.9, `${a}° from ${x}: ${JSON.stringify(m)}`); assert.ok(Math.abs(Math.atan2(m.y * dx - m.x * dy, m.x * dx + m.y * dy)) < 0.06, `${a}°: ${JSON.stringify(m)}`); o.up(f); assert.deepEqual([o.last('move').x, o.last('move').y], [0, 0]); assert.deepEqual(o.acts(), []);
   }
-  const o = hand(), f = o.down(90, 650); o.go(f, 0, -20, 200); const slow = o.last('move').y; assert.ok(slow > 0.25 && slow < 0.7, `half way: ${slow}`); o.go(f, 0, -70, 200); assert.ok(o.T.stick.y < 650 - 40, 'the base follows a thumb that goes far'); o.go(f, 44, 44, 120); assert.ok(o.last('move').x > 0.6, 'and it turns at once'); assert.equal(o.said('guard').length, 0, 'walking is not a guard');
+  const o = hand(), f = o.down(90, 650); o.go(f, 0, -20, 200); const slow = o.last('move').y; assert.ok(slow > 0.25 && slow < 0.7, `half way: ${slow}`); o.go(f, 0, -70, 200); assert.ok(o.T.stick.y < 650 - 40, 'the middle follows a thumb that goes far'); o.go(f, 44, 44, 120); assert.ok(o.last('move').x > 0.6, 'and it turns at once'); o.wait(500); assert.equal(o.said('guard').length, 0, 'walking is not a guard');
 });
 
-test('the stick thrown aside is a dodge; pushed and kept there, it is walking', () => {
+test('the left thumb thrown aside is a dodge; pushed and kept there, it is walking', () => {
   for (const dir of [-1, 1]) { const o = hand(), f = o.down(95, 650); o.go(f, dir * 48, 6, 90); assert.ok(o.last('move').x * dir > 0.8, 'the feet are already on their way'); o.up(f); assert.deepEqual(o.acts(), [`dodge ${dir}`]); }
   const slow = hand(), f = slow.down(95, 650); slow.go(f, 48, 0, 90); slow.wait(400); slow.up(f); assert.deepEqual(slow.acts(), []); const up = hand(), g = up.down(95, 650); up.go(g, 10, -48, 90); up.up(g); assert.deepEqual(up.acts(), [], 'forwards it is a step'); const tap = hand(), k = tap.down(95, 650); tap.wait(60); tap.up(k); assert.deepEqual(tap.log, [], 'a tap there does nothing');
 });
 
-test('the guard lasts as long as the thumb; lower, it covers the body', () => {
-  const o = hand(), f = o.on('guard'); assert.deepEqual(o.last('guard'), { k: 'guard', on: true, low: false }); o.go(f, 0, 30, 60); assert.equal(o.last('guard').low, true); o.go(f, 0, -26, 60); assert.equal(o.last('guard').low, false);
-  const g = o.down(90, 650); o.go(g, 0, 44, 120); assert.ok(o.last('move').y < -0.9, 'stepping back behind the gloves'); assert.equal(o.last('guard').on, true); o.up(f); assert.equal(o.last('guard').on, false); assert.deepEqual(o.acts(), []);
+test('while one thumb walks, any other finger is a hand', () => { const o = hand(), a = o.down(80, 660); o.go(a, 0, -44, 120); const b = o.down(170, 600); o.go(b, 60, 0, 64); o.up(b); assert.deepEqual(o.acts(), ['dodge 1']); assert.ok(o.last('move').y > 0.9, 'and the legs go on'); });
+
+test('two fingers together, only when the grit is full: the signature punch', () => {
+  const two = (full, gap, dx = 0) => { const o = hand(390, 844, {}, { full }), a = o.on('left'); o.wait(gap); const b = o.on('right'); if (dx) o.go(b, dx, 0, 56); o.wait(70); o.up(b); o.up(a); o.wait(300); return o.acts(); };
+  assert.deepEqual(two(true, 0), ['special']); assert.deepEqual(two(true, 60), ['special']); assert.deepEqual(two(false, 0), ['punch straight L']); assert.deepEqual(two(true, 260), ['punch straight L'], 'one after the other they are two things'); assert.deepEqual(two(true, 0, 60), ['dodge 1']);
+  const o = hand(390, 844, {}, { full: true }), a = o.on('left'); o.go(a, 0, -40, 100); const b = o.on('right'); o.wait(56); o.up(b); assert.deepEqual(o.acts(), ['punch straight L'], 'walking and jabbing is not it'); const q = hand(390, 844, {}, { full: true }), c = q.on('right'), d = q.on('right', -70, 0); q.wait(80); q.up(c); q.up(d); assert.deepEqual(q.acts(), ['special'], 'two fingers of the same hand will do');
 });
 
-test('nothing is lost: every touch on the right half does something, the stick never punches', () => {
-  for (const [, w, h, inset] of SCREENS) for (let x = 6; x < w; x += 23) for (let y = h * 0.3; y < h - 4; y += 23) { const o = hand(w, h, inset), f = o.down(x, y); o.wait(40); o.up(f); if (x > w / 2) assert.ok(o.acts().length === 1 || o.said('guard').length, `${x} ${y} on ${w} x ${h}`); else assert.ok(!o.acts().some((a) => a.startsWith('punch')) || Math.hypot(x - o.at.L.x, y - o.at.L.y) < o.at.L.r + 7, `${x} ${y} on ${w} x ${h}`); }
+test('the hand that a gesture does not name comes by itself, and every combination can be drawn', () => {
+  const quiet = () => { const f = { ...structuredClone(foe('bullone')), gap: [1e6, 1e6], hp: 5000, guard: { hi: 0, lo: 0, react: 0, slip: 0, adapt: 0, counter: 0 } }; return f; }, NAME = { straight: { L: [0, 0], R: [0, -56] }, hook: { L: [-44, -44], R: [44, -44] }, upper: [0, -170], body: [0, 50] };
+  for (const south of [false, true]) for (const c of COMBOS) {
+    const m = new Match({ player: playerSpec({ power: 0, speed: 0, wind: 0, chin: 0 }), foe: quiet(), seed: 4, size: { p: 1, f: 1 }, playerSouth: south }), o = hand(390, 844, {}, { south }); m.start(); m.stand(1.25); m.walkIn = 0; m.ai.wait = 1e6; m.ai.legs = () => {}; m.drain(); let said = 0; const ev = [];
+    const live = (ms) => { for (let i = 0; i < ms / 8; i++) { o.t += 8; o.T.tick(o.t); while (said < o.log.length) obey(m, o.log[said++]); m.step(); ev.push(...m.drain()); } };
+    for (const x of c.seq) { const [type, side] = x.split(' '), s = south && type !== 'straight' ? (side === 'L' ? 'R' : 'L') : side, [dx, dy] = Array.isArray(NAME[type]) ? NAME[type] : NAME[type][s], f = o.on(); for (let i = 1; i <= 9; i++) { o.T.move(f.id, f.x + (dx * i) / 9, f.y + (dy * i) / 9, o.t); live(8); } o.up(f); live(250); } live(500);
+    const thrown = ev.filter((e) => e.ev === 'punch' && e.who === 'p').map((e) => `${e.type} ${south ? (e.side === 'L' ? 'R' : 'L') : e.side}`); assert.deepEqual(thrown, c.seq, `${c.name}, south ${south}`); assert.ok(m.combosSeen[c.id], `${c.name}: ${ev.filter((e) => e.ev === 'hit').map((e) => e.combo || e.type)}`);
+  }
+  const m = new Match({ player: playerSpec({ power: 0, speed: 0, wind: 0, chin: 0 }), foe: quiet(), seed: 1 }); m.start(); assert.equal(m.hand('upper'), 'R'); assert.equal(m.hand('body'), 'L'); Object.assign(m.p, { counter: 1, loaded: 'L' }); assert.equal(m.hand('upper'), 'L', 'after a dodge, the loaded one'); m.wish = 'R'; assert.equal(m.hand('upper'), 'R', 'in an exercise, the one that is asked for');
 });
 
-test('both hands at once, in a real fight: walk in, dodge with the left thumb, answer with the right', () => {
+test('both hands at once, in a real fight: walk in, dodge, answer', () => {
   const f = { ...structuredClone(foe('bullone')), gap: [1e6, 1e6], guard: { hi: 0, lo: 0, react: 0, slip: 0, adapt: 0, counter: 0 } }, m = new Match({ player: playerSpec({ power: 0, speed: 0, wind: 0, chin: 0 }), foe: f, seed: 4, size: { p: 1, f: 1 } }), o = hand(); m.start(); m.stand(1.9); m.walkIn = 0; m.ai.wait = 1e6; m.ai.legs = () => {}; m.drain();
   let said = 0, ev = []; const live = (ms) => { for (let i = 0; i < ms / 8; i++) { o.t += 8; o.T.tick(o.t); while (said < o.log.length) obey(m, o.log[said++]); m.step(); ev.push(...m.drain()); } }, slide = (k, dx, dy, ms) => { const n = Math.round(ms / 8), x = k.x, y = k.y; for (let i = 1; i <= n; i++) { k.x = x + (dx * i) / n; k.y = y + (dy * i) / n; o.T.move(k.id, k.x, k.y, o.t); live(8); } };
   let a = o.down(90, 650); slide(a, 0, -46, 100); live(450); assert.ok(m.gap < 1.6, `${m.gap.toFixed(2)} m`); o.up(a); live(200);
-  m.throwPunch(m.f, 'straight', 'R', { tell: 0.6 }); live(340); a = o.down(90, 650); slide(a, 46, 0, 80); o.up(a); const t = m.clock, b = o.on('R'); live(60); o.up(b); live(420);
-  const slip = ev.find((e) => e.ev === 'slip'), hit = ev.find((e) => e.ev === 'hit'); assert.ok(slip && slip.who === 'p', 'dodged'); assert.equal(hit?.who, 'f'); assert.equal(hit.tag, 'counter'); assert.ok(m.clock - t < 0.55);
+  m.throwPunch(m.f, 'straight', 'R', { tell: 0.6 }); live(340); let b = o.on(); slide(b, 58, 0, 64); o.up(b); live(56); const t = m.clock; b = o.on(); slide(b, 0, -54, 56); o.up(b); live(420);
+  const slip = ev.find((e) => e.ev === 'slip'), hit = ev.find((e) => e.ev === 'hit'); assert.ok(slip && slip.who === 'p', 'dodged'); assert.equal(hit?.who, 'f'); assert.equal(hit.tag, 'counter'); assert.equal(hit.side, 'R'); assert.ok(m.clock - t < 0.55);
 });
 
 test('keys and gamepad: guard, low guard and legs last as long as somebody holds them', () => {
   const o = hand(); o.T.brace = true; o.T.feet = [1, 0]; o.T.sync(); assert.deepEqual(o.last('guard'), { k: 'guard', on: true, low: false }); assert.equal(o.last('move').x, 1); o.T.brace = false; o.T.sit = true; o.T.sync(); assert.deepEqual(o.last('guard'), { k: 'guard', on: true, low: true });
   o.T.clear(); assert.equal(o.last('guard').on, false); assert.deepEqual([o.last('move').x, o.last('move').y], [0, 0]);
 });
+
+test('a finger taken away by the system says nothing', () => { const o = hand(), f = o.on(); o.go(f, 0, -60, 50); o.T.up(f.id, o.t, true); o.wait(300); assert.deepEqual(o.acts(), []); });

@@ -49,13 +49,13 @@ GEAR.push(...PRIZES, ...TROPHIES);
 export const item = (id) => GEAR.find((g) => g.id === id);
 export const DRILLS = KINDS;
 
-const defaults = () => ({ music: 0.7, sfx: 0.9, level: 1, aid: 2, shake: 2, flash: false, calm: false, blood: true, haptics: true, quality: 0, ...FREE });
-const SPAN = { ...RANGE }, ADVICE = 3; // fights with somebody at the corner who reminds you of what the buttons do
+const defaults = () => ({ music: 0.7, sfx: 0.9, level: 1, aid: 2, shake: 2, flash: false, calm: false, blood: true, haptics: true, quality: 0, sweep: 1, ...FREE }); // sweep: how long the thumb has to go for an uppercut
+const SPAN = { ...RANGE }, ADVICE = 3; // fights with somebody at the corner who reminds you of what the thumbs can do
 const fresh = () => ({
   v: VERSION, name: '', id: '', south: false, stats: { power: 0, speed: 0, wind: 0, chin: 0 }, purse: 0, own: ['g_base', 't_base', 'b_base'], gear: { gloves: 'g_base', shorts: 't_base', boots: 'b_base' },
-  beaten: [], rec: { w: 0, l: 0, d: 0, ko: 0 }, sessions: 0, combos: {}, best: {}, gym: {}, lesson: false, pad: false, advice: ADVICE, crowned: false, fights: 0, set: defaults(),
+  beaten: [], rec: { w: 0, l: 0, d: 0, ko: 0 }, sessions: 0, combos: {}, best: {}, gym: {}, lesson: false, swipe: false, advice: ADVICE, crowned: false, fights: 0, set: defaults(),
   // best: the finest work on each exercise, 0-100, since the first careers; gym: for each exercise, one [points, goals] for each level tried
-  // pad: he knows the stick and the buttons; a career from before them is told about it
+  // swipe: he knows the gestures; a career from before them is told about it
   // won: stops of the world tour already won; cup: a tournament half way, { id, step, hp: share of health left }; at: the zone where he is
   won: [], cup: null, at: 'italia',
   born: 0, n: 0, after: 0, // when this career began, how many times it was saved, and which career it replaced
@@ -69,9 +69,9 @@ export function repair(raw) {
   s.name = typeof raw.name === 'string' ? raw.name.slice(0, 18) : '';
   s.id = LOOKS[raw.id] && raw.id.startsWith('p_') ? raw.id : '';
   s.born = num(raw.born, 0, 0, 1e15); s.n = Math.round(num(raw.n, 0)); s.after = num(raw.after, 0, 0, 1e15);
-  s.south = !!raw.south; s.lesson = !!raw.lesson; s.pad = !!raw.pad; s.crowned = !!raw.crowned;
+  s.south = !!raw.south; s.lesson = !!raw.lesson; s.swipe = !!raw.swipe; s.crowned = !!raw.crowned;
   for (const k in s.stats) s.stats[k] = num(raw.stats?.[k], 0, 0, 10);
-  s.purse = Math.round(num(raw.purse, 0)); s.sessions = Math.round(num(raw.sessions, 0, 0, 99)); s.fights = Math.round(num(raw.fights, 0)); s.advice = 'pad' in raw ? Math.round(num(raw.advice, s.fights + ADVICE)) : s.fights + ADVICE;
+  s.purse = Math.round(num(raw.purse, 0)); s.sessions = Math.round(num(raw.sessions, 0, 0, 99)); s.fights = Math.round(num(raw.fights, 0)); s.advice = 'swipe' in raw ? Math.round(num(raw.advice, s.fights + ADVICE)) : s.fights + ADVICE;
   for (const k in s.rec) s.rec[k] = Math.round(num(raw.rec?.[k], 0));
   if (Array.isArray(raw.own)) s.own = [...new Set([...s.own, ...raw.own.filter((id) => item(id))])];
   if (raw.gym && typeof raw.gym === 'object') for (const d of DRILLS) if (Array.isArray(raw.gym[d])) { const l = raw.gym[d].slice(0, LEVELS).map((x) => (Array.isArray(x) ? [Math.round(num(x[0], 0, 0, 1e6)), Math.round(num(x[1], 0, 0, 7))] : [0, 0])); if (l.length) s.gym[d] = l; }

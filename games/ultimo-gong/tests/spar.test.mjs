@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { obey, Spar, STEPS } from '../web/src/spar.js';
-import { pad, Thumbs } from '../web/src/thumbs.js';
+import { rest, Thumbs } from '../web/src/thumbs.js';
 import { T } from '../web/src/text.js';
 
 const F = 1 / 60, plain = { stats: { power: 0, speed: 0, wind: 0, chin: 0 }, perks: {} };
@@ -23,7 +23,7 @@ const good = (late = 0) => (S, s, n) => {
   const { m } = S, { p, f } = m, l = left(m), once = (k, f2) => { if (!n[k]) { n[k] = true; f2(); } };
   if (s.tap) return S.tap();
   if (S.mark) { const x = S.mark.x - p.x, z = S.mark.z - p.z, d = Math.hypot(x, z) || 1, sx = (f.x - p.x) / m.gap, sz = (f.z - p.z) / m.gap; return m.move((-x * sz + z * sx) / d, (x * sx + z * sz) / d); }
-  if (s.want && n.t > 0.4 + late && Math.floor(n.t * 1.2) !== n.k) { n.k = Math.floor(n.t * 1.2); m.punch(...s.want); }
+  if (s.want && n.t > 0.4 + late && Math.floor(n.t * 1.2) !== n.k) { n.k = Math.floor(n.t * 1.2); m.punch(s.want[0], S.side); }
   if (s.guard && l !== null && l < 0.7) m.guard(true); if (s.low && l !== null && l < 0.7) m.guard(true, true);
   if (s.foe && s.dir && l !== null && l < 0.20) once('go', () => m.evade(s.dir));
   if (s.id === 'counter' && S.open > 0 && S.open < 1.4 - late) once('hit', () => m.punch('straight', 'R'));
@@ -53,18 +53,34 @@ test('nobody gets hurt, nobody runs out of breath, nobody leaves the taped squar
   const r = play({ max: 30, from: 'walk', to: 'none', act: (S, s, n) => { const m = S.m; m.move(Math.sin(n.t), Math.cos(n.t * 0.7)); if (Math.floor(n.t * 6) !== n.k) { n.k = Math.floor(n.t * 6); m.punch(['straight', 'hook', 'upper', 'body'][n.k % 4], n.k % 2 ? 'L' : 'R'); } assert.ok(m.p.hp > m.p.max * 0.9 && m.f.hp > m.f.max * 0.9 && m.phase === 'fight' && !(m.p.act && m.p.act.k === 'gasp')); assert.ok(Math.abs(m.p.x) <= 2.7 && Math.abs(m.p.z) <= 2.7); } });
   assert.equal(r.end, undefined);
 });
-test('the gestures on the screen are the ones that work: thumbs to commands to lesson', () => {
-  const S = new Spar({ player: plain, size: { p: 1, f: 0.915 } }), H = new Thumbs((c) => obey(S.m, c, -24)), A = pad(390, 844, { bottom: 34 }); H.lay(A, 390, 844); S.i = STEPS.findIndex((x) => x.id === 'jab') - 1; S.next(); let now = 1000, id = 0;
-  const run = (s) => { for (let k = 0; k < s * 60; k++) { now += 1000 / 60; H.tick(now); S.step(F); } }, on = (b, dx = 0, dy = 0, stay = 0) => { const q = ++id, { x, y } = A[b]; H.down(q, x, y, now); for (let k = 1; k <= 4; k++) { run(F); H.move(q, x + (dx * k) / 4, y + (dy * k) / 4, now); } run(stay); H.up(q, now); };
-  const until = (l) => { for (let k = 0; k < 600 && !(left(S.m) !== null && left(S.m) < l); k++) run(F); }, next = (want) => { for (let k = 0; k < 260 && S.s.id !== want; k++) run(F); assert.equal(S.s.id, want); run(0.3); };
-  run(0.3); on('L'); next('cross'); on('R'); next('hook'); on('L', -40, 0); next('upper'); on('R', 3, -42); next('body'); on('R', 0, 40); next('guard'); until(0.7); on('guard', 0, 0, 0.9); next('right'); until(0.22); on('right'); next('left'); until(0.22); on('left'); next('counter');
-  until(0.22); on('right', A.R.x - A.right.x, A.R.y - A.right.y); next('low'); until(0.8); on('guard', 0, 36, 1.0); next('pivot'); const w = ++id; H.down(w, 90, 650, now); H.move(w, 90, 604, now); run(0.12); on('right'); H.up(w, now); run(0.3); on('R'); next('bye');
+/** Somebody with two thumbs in front of the lesson, from step `from`. */
+function thumbs(from, south = false) {
+  const S = new Spar({ player: plain, south, size: { p: 1, f: 0.915 } }), H = new Thumbs((c) => obey(S.m, c, -24)), A = rest(390, 844, { bottom: 34 }), o = { S, H, now: 1000, id: 0, why: [], half: 0 }; H.south = south; H.lay(390, 844); S.i = STEPS.findIndex((x) => x.id === from) - 1; S.next();
+  o.run = (s) => { for (let k = 0; k < s * 120; k++) { o.now += 1000 / 120; H.tick(o.now); for (const e of S.step(1 / 120)) { if (e.ev === 'lessonWrong' || e.ev === 'lessonAgain') o.why.push(e.why); if (e.ev === 'lessonHalf') o.half++; } } };
+  o.flick = (dx = 0, dy = 0, stay = 0, b = 'right') => { const q = ++o.id, { x, y } = A[b]; H.down(q, x, y, o.now); for (let k = 1; k <= 8; k++) { o.run(1 / 120); H.move(q, x + (dx * k) / 8, y + (dy * k) / 8, o.now); } if (stay) o.run(stay); H.up(q, o.now); };
+  o.until = (l) => { for (let k = 0; k < 1200 && !(left(S.m) !== null && left(S.m) < l); k++) o.run(1 / 120); }; o.next = (want) => { for (let k = 0; k < 520 && S.s.id !== want; k++) o.run(1 / 120); assert.equal(S.s.id, want, String(o.why)); o.run(0.3); };
+  return o;
+}
+const MOVE = { tap: [0, 0], up: [0, -56], long: [4, -172], down: [2, 58], slant: { L: [-46, -44], R: [46, -44] }, aside: { L: [-62, 3], R: [62, -3] } };
+test('the gestures that Ada draws are the ones that work, for both stances', () => {
+  for (const south of [false, true]) {
+    const o = thumbs('jab', south), draw = (id) => { const [, g, s] = STEPS.find((x) => x.id === id).show.at(-1); return o.flick(...(s ? MOVE[g][s] : MOVE[g])); }; o.run(0.3);
+    draw('jab'); o.next('cross'); draw('cross'); o.next('hook'); draw('hook'); o.next('hookR'); draw('hookR'); o.next('upper'); draw('upper'); o.next('body'); draw('body'); o.next('guard'); o.until(0.8); o.flick(0, 0, 0.9); o.next('right'); o.until(0.24); draw('right'); o.next('left'); o.until(0.24); draw('left'); o.next('counter');
+    o.until(0.24); draw('counter'); for (let k = 0; k < 90 && !o.half; k++) o.run(1 / 120); o.flick(...(south ? MOVE.tap : MOVE.up)); o.next('low'); o.until(0.9); { const q = ++o.id, { x, y } = rest(390, 844).right; o.H.down(q, x, y, o.now); o.run(0.22); o.H.move(q, x, y + 34, o.now); o.run(0.9); o.H.up(q, o.now); } o.next('pivot');
+    const w = ++o.id; o.H.down(w, 90, 650, o.now); o.H.move(w, 90, 604, o.now); o.run(0.12); draw('pivot'); o.H.up(w, o.now); o.run(0.35); o.flick(); o.next('bye'); assert.deepEqual(o.why, [], `south ${south}`);
+  }
+});
+test('a gesture that is not the one asked for: Ada says what was different', () => {
+  for (const [id, move, why] of [['jab', MOVE.up, 'still'], ['cross', MOVE.tap, 'flick'], ['cross', MOVE.long, 'short'], ['cross', MOVE.slant.L, 'upright'], ['hook', MOVE.up, 'slant'], ['hook', MOVE.aside.L, 'slant'], ['hook', MOVE.slant.R, 'side'], ['upper', MOVE.up, 'long'], ['upper', MOVE.slant.R, 'upright'], ['body', MOVE.aside.R, 'down']]) {
+    const o = thumbs(id); o.run(0.4); o.flick(...move); o.run(0.6); assert.equal(o.S.s.id, id); assert.equal(o.why[0], why, `${id}: ${o.why}`); assert.ok(T.lesson.why[why], why);
+  }
 });
 test('Ada has an answer to everything the rules ask of an opponent', () => {
   const ada = new Spar({ player: plain, size: { p: 1, f: 0.915 } }).ada, asked = new Set([...readFileSync(new URL('../web/src/sim.js', import.meta.url), 'utf8').matchAll(/\bai\.(\w+)\(/g)].map((x) => x[1]));
   assert.ok(asked.size >= 8, String([...asked])); for (const k of asked) assert.equal(typeof ada[k], 'function', k);
 });
-test('every step has its words, its button and its key; and nothing asks to duck any more', () => {
-  const L = T.lesson, A = pad(390, 844); for (const s of STEPS) { assert.ok(L.steps[s.id], s.id); if (s.tap) continue; assert.ok(s.show.every(([b]) => A[b]) && L.keys[s.id], s.id); if (s.then) assert.ok(L.then[s.id] && s.after && L.keys[s.id + '2'], s.id); }
-  for (const w of ['late', 'early', 'slow', 'high', 'guard', 'other', 'side', 'far']) assert.ok(L.why[w], w); assert.ok(!/abbass/i.test(JSON.stringify(T)) && !/due pollici/i.test(JSON.stringify({ ...T, drills: 0 })), 'texts');
+test('every step has its words, its gesture and its key; nothing asks to duck, and nothing names a button', () => {
+  const L = T.lesson, A = rest(390, 844), K = ['drag', 'tap', 'up', 'slant', 'long', 'down', 'hold', 'sink', 'aside', 'push', 'answer']; for (const s of STEPS) { assert.ok(L.steps[s.id], s.id); if (s.tap) continue; assert.ok(s.show.every(([b, g]) => A[b] && K.includes(g)) && L.keys[s.id], s.id); if (s.then) assert.ok(L.then[s.id] && s.after && L.keys[s.id + '2'], s.id); }
+  for (const w of ['late', 'early', 'slow', 'high', 'guard', 'other', 'side', 'far']) assert.ok(L.why[w], w); const { keys, ...how } = T.how, touch = JSON.stringify({ how, lesson: { ...L, desk: 0, keys: 0 }, tips: T.tips, camera: T.camera, drills: Object.values(T.drills).map((d) => d.how) });
+  assert.ok(!/abbass/i.test(JSON.stringify(T)), 'nothing asks to duck'); assert.ok(!/\b(levetta|leva|freccia|frecce|scudo|joystick|medaglion\w*|tasto)\b/i.test(touch), touch.match(/.{30}\b(leva|freccia|frecce|scudo|joystick|medaglion\w*|tasto)\b/i)?.[0]); for (const k in T.tipKeys) assert.ok(T.tips[k], k);
 });

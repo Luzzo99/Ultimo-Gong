@@ -3,7 +3,8 @@ import { Stage } from './stage.js';
 import { Arena } from './arena.js';
 import { Bout } from './bout.js';
 import { Gym } from './gym.js';
-import { ALL, Hud } from './hud.js';
+import { Hud } from './hud.js';
+import { drawn } from './icons.js';
 import { Ui } from './ui.js';
 import { Input } from './input.js';
 import { Career, DRILLS, farther } from './career.js';
@@ -19,7 +20,7 @@ import { dots, T } from './text.js';
 import { LV } from './drills.js';
 import { GOALS, HALVES, LIVE } from './games.js';
 import { adjust, hand } from './camera.js';
-import { pad } from './thumbs.js';
+import { rest } from './thumbs.js';
 
 const $ = (id) => document.getElementById(id);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -55,7 +56,7 @@ export class App {
     addEventListener('resize', () => this.resize()); if (window.visualViewport) visualViewport.addEventListener('resize', () => this.resize());
     this.input = new Input($('play'), (c) => this.command(c));
     this.ui = new Ui($('ui'), this);
-    this.hud = new Hud($('hud'), $('top'), { pause: () => this.pause(), medal: () => this.command({ k: 'special' }), cam: (c) => this.command({ k: 'cam', ...c }) }); this.layout();
+    this.hud = new Hud($('hud'), $('top'), { pause: () => this.pause() }); this.layout();
     bar(0.45, 2); await painted();
     this.gym = new Gym(this.stage, { sound: this.sound, set: this.set, on: (e) => this.gymEvent(e), place: this.place });
     bar(0.75, 3); await painted();
@@ -123,7 +124,7 @@ export class App {
     if (this.veiled && (this.odd = !this.odd)) return; // menus over a dark sheet: half the frames are enough
     const dt = Math.min(0.1, (ms * (this.veiled ? 2 : 1)) / 1000);
     try {
-      if (this.bout) this.fightFrame(dt); else if (w === this.atlas.globe) { w.update(dt); this.atlas.place(); } else { this.gym.update(dt); const G = this.gym.game, sp = this.gym.spar; if (G) this.hud.drillFrame(G, this.gym.cue); this.hud.press(this.input, sp && !sp.y ? sp.m : null, G && this.gym.cue ? this.gym.cue.now : ''); }
+      if (this.bout) this.fightFrame(dt); else if (w === this.atlas.globe) { w.update(dt); this.atlas.place(); } else { this.gym.update(dt); const G = this.gym.game, sp = this.gym.spar; if (G) this.hud.drillFrame(G, this.gym.cue); this.hud.glow(G && this.gym.cue ? this.gym.cue.now : ''); if (sp && sp.gauge) this.measure(sp); }
       this.sound.update(dt, this.bout && this.bout.arena.crowd ? this.bout.arena.crowd.hype || 0 : 0);
       w.render();
       if (this.bout && this.mode === 'fight') this.stage.note(ms);
@@ -132,10 +133,10 @@ export class App {
       this.bad = 0;
     } catch (e) { console.error(e); if (++this.bad > 4) this.dead(T.crash); }
   }
-  /** The buttons go where the thumbs are, whichever way the screen is held. */
+  /** Where the thumbs rest, whichever way the screen is held. */
   layout() {
     const el = $('play'), w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight, p = document.createElement('i'); p.style.cssText = 'position:fixed;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(p);
-    const s = getComputedStyle(p), px = (k) => parseFloat(s[k]) || 0, at = pad(w, h, { right: px('paddingRight'), bottom: px('paddingBottom'), left: px('paddingLeft') }); p.remove(); this.input.thumbs.lay(at, w, h); this.hud.lay(at);
+    const s = getComputedStyle(p), px = (k) => parseFloat(s[k]) || 0, at = rest(w, h, { right: px('paddingRight'), bottom: px('paddingBottom'), left: px('paddingLeft') }); p.remove(); this.input.thumbs.lay(w, h); this.hud.lay(at);
   }
   resize() { this.stage.resize(); this.layout(); this.dirty = true; if (this.world === this.atlas.globe) this.atlas.look(true); if (this.gym && this.world === this.gym && this.gym.name === 'hub') this.gym.pose(); }
   away() { if (['fight', 'intro', 'drill', 'lesson'].includes(this.mode) && !this.paused) this.pause(); this.keep(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
@@ -161,8 +162,8 @@ export class App {
       board: () => { this.onMap = this.world === this.atlas.globe; this.from = 'board'; this.veil(true); this.ui.board(); }, boardOrHub: () => (this.from === 'board' ? this.do('board') : this.from === 'map' ? this.do('mapAt', 'it-bout') : this.hub()),
       foe: () => { if (!el.closest('.solid')) this.from = this.world === this.atlas.globe ? 'map' : 'hub'; this.veil(true); this.ui.sheet(foeById(v)); },
       map: () => this.map({}), mapAt: () => this.map({ stop: v }), mapBack: () => this.atlas.back(), zone: () => { if (this.atlas.busy) return; this.atlas.town = ''; this.atlas.go(v); this.tune(); }, stop: () => { if (!this.atlas.busy) this.atlas.go('', v); }, town: () => { if (!this.atlas.busy) this.atlas.town_(v); },
-      go: () => this.depart(v), camp: () => this.camp(v),
-      fight: () => this.fight(v), corner: () => this.leaveCorner(v), after: () => this.after(),
+      go: () => this.told('go', v, () => this.depart(v)), camp: () => this.camp(v),
+      fight: () => this.told('fight', v, () => this.fight(v)), corner: () => this.leaveCorner(v), after: () => this.after(),
       train: () => { this.endDrill(); g.view('hub'); this.veil(true); this.ui.train(); this.sound.music('palestra', 0.35); },
       drill: () => { const [k, l] = v.split(':'); this.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.ui.drillIntro(k, Math.min(l === undefined ? 9 : +l, this.career.top(k)), !!this.desk); }, drillGo: () => this.startDrill(v),
       locker: () => this.locker('gloves'), slot: () => this.locker(v), try: () => this.locker(this.lock.slot, v),
@@ -170,9 +171,9 @@ export class App {
       guard2: () => { s.south = v === '1'; this.career.save(); this.locker(this.lock.slot, this.lock.sel); },
       combos: () => { this.veil(true); this.ui.combos(); }, options: () => { if (g.name === 'camera') g.view('hub', { cut: true }); this.veil(true); this.ui.options(); }, camPage: () => { if (v !== 'pause') { this.veil(false); g.view('camera', { cut: true }); } this.ui.camera(v); }, camView: () => { this.camera({ page: true, view: +v }); this.ui.camera(this.ui.camFrom); }, camReset: () => { this.camera({ page: true, reset: true }); this.ui.camera(this.ui.camFrom); }, optionsPause: () => this.ui.options('pause'), pauseBack: () => this.ui.pause(this.bout ? 'fight' : 'drill'),
       home: () => { const h = this.home; if (h.news) h.renew(); else if (h.way === 'ask') h.ask(); else this.ui.homeSteps(); }, homeShut: () => el.closest('.modal').remove(),
-      how: () => this.ui.how(v), credits: () => this.ui.credits(), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(),
+      how: () => this.ui.how(v), credits: () => this.ui.credits(), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(), lessonHere: async () => { await this.hub(); if (this.mode === 'menu') this.lesson(); }, known: () => { s.swipe = true; s.advice = Math.max(s.advice, s.fights + 2); this.career.save(); this.do(...el.dataset.then.split('|'), el); },
       resetAsk: () => this.ui.confirm(T.options.resetAsk, T.options.resetYes, 'resetYes', T.options.resetNo, 'options'), resetYes: () => { this.career.reset(); this.create(); },
-      resume: () => this.resume(), quit: () => this.quit(),
+      pause: () => this.pause(), resume: () => this.resume(), quit: () => this.quit(),
     }[a];
     if (go) go();
   }
@@ -225,23 +226,30 @@ export class App {
 
   // ---- lesson and exercises -------------------------------------------------------------------------
   lesson() {
-    this.mode = 'lesson'; this.veil(false); this.hud.drill(T.lesson.title); this.hud.root.querySelector('.drillbar').hidden = true; this.hud.pauseB.hidden = true;
-    const me = this.career.player(); this.gym.player(me); this.input.thumbs.quick = true; this.gym.startLesson(me); this.input.enable(true); this.sound.music('palestra', 0.45);
+    this.mode = 'lesson'; this.veil(false); this.hud.drill(T.lesson.title); this.hud.root.querySelector('.drillbar').hidden = true;
+    const me = this.career.player(); this.gym.player(me); this.hands(); this.gym.startLesson(me); this.input.enable(true); this.sound.music('palestra', 0.45);
   }
   /** all: she got to the end of it. Whoever leaves before keeps getting advice in the ring. */
-  lessonDone(all) { const s = this.career.s; this.gym.stop(); s.lesson = s.pad = true; if (all) s.advice = Math.min(s.advice, s.fights + 1); this.career.save(); this.hub(); }
-  /** What the lesson is asking for: words, and the button that does it. half: its second part. The buttons come one by one, as they are needed. */
+  lessonDone(all) { const s = this.career.s; this.gym.stop(); s.lesson = true; if (all) { s.swipe = true; s.advice = Math.min(s.advice, s.fights + 1); } this.career.save(); this.hub(); }
+  /** What the gestures need to know: which hand is in front, and how long an uppercut is for him. */
+  hands() { const T = this.input.thumbs, south = this.career.s.south; T.south = south; T.sweep = Math.round(this.opt.sweep); T.free = T.full = false; this.hud.lead = south ? 'R' : 'L'; }
+  /** While Ada asks for a straight, she looks at how far this thumb goes: the uppercut has to be clearly longer. */
+  measure(sp) {
+    const T = this.input.thumbs; T.free = !!(sp.s && sp.s.id === 'cross') && !sp.ok; if (!T.last || T.last === this.seen) return; this.seen = T.last; if (!sp.s || sp.s.id !== 'cross') return;
+    const l = T.last.l; this.opt.sweep = T.sweep = l < 72 ? 0 : l < 112 ? 1 : 2;
+  }
+  /** Whoever has a career from before the gestures sees them once, on paper, before the next bell. */
+  told(a, v, go) { if (this.career.s.swipe || this.desk || (this.world === this.atlas.globe && this.atlas.busy)) return go(); this.ui.news(a, v); }
+  /** What the lesson is asking for: words, and a finger that shows it. half: its second part. */
   lessonShow(w, half) {
-    const L = T.lesson, desk = this.desk, h = this.hud, words = (half && L.then[w.id]) || (desk && L.desk[w.id]) || L.steps[w.id], show = (half && w.after) || w.show, i = STEPS.indexOf(w), from = (id) => i >= STEPS.findIndex((x) => x.id === id);
-    if (h.padEl) h.padEl.remove(); h.padEl = null; if (!w.tap) h.buttons([...(from('jab') ? ['L', 'R'] : []), ...(from('right') ? ['left', 'right'] : []), ...(from('guard') ? ['guard'] : [])]);
-    this.ui.lesson(words, !!w.tap); h.ask(show, desk ? (half && L.keys[w.id + '2']) || L.keys[w.id] : '');
+    const L = T.lesson, desk = this.desk, h = this.hud, words = (half && L.then[w.id]) || (desk && L.desk[w.id]) || L.steps[w.id], show = (half && w.after) || w.show;
+    this.ui.lesson(words, w.tap ? w.id : ''); h.ask(show && show.map((x) => (x[1] === 'answer' ? [x[0], ...drawn('straight', 'R', h.lead)] : x)), desk ? (half && L.keys[w.id + '2']) || L.keys[w.id] : '');
   }
   /** An exercise at a level: 'bag:2'. */
   startDrill(v) {
     const [kind, l] = String(v).split(':'); if (!DRILLS.includes(kind)) return; const level = Math.min(+l || 0, this.career.top(kind)), I = this.input;
     this.mode = 'drill'; this.veil(false); this.ui.clear(); this.kind = kind; this.level = level; this.mult = 1; this.hud.drill(T.drills[kind].name, { kind, level, goals: GOALS[kind][level] }); this.gym.start(kind, { level, seed: (Math.random() * 1e6) | 0, player: this.career.player() });
-    this.hud.buttons({ bag: ['L', 'R'], mitts: LV.mitts[level].slip ? ['L', 'R', 'left', 'right'] : ['L', 'R'], dodge: ['L', 'R', 'left', 'right'], feet: ['L', 'R', 'left', 'right'], block: ALL }[kind] || [], kind === 'feet');
-    I.thumbs.quick = LIVE.includes(kind); I.enable(true); I.raw = HALVES.includes(kind) ? (side) => { if (!this.paused) this.gym.command({ k: 'punch', type: 'straight', side }); } : null; // both halves of the screen: there is no stick here
+    this.hands(); I.enable(true); I.raw = HALVES.includes(kind) ? (side) => { if (!this.paused) this.gym.command({ k: 'punch', type: 'straight', side }); } : null; // both halves of the screen: there is no stick here
     this.sound.music('palestra', 0.6); this.hud.big(T.drills[kind].name, `${T.level} ${level + 1}`, 1300); this.sound.play('bell', { at: 1.45, v: 0.5, room: 0.3 });
   }
   endDrill() { if (this.gym.drill || this.gym.spar) this.gym.stop(); if (this.mode === 'drill') { this.mode = 'menu'; this.input.enable(false); this.input.raw = null; this.hud.clear(); } }
@@ -265,7 +273,7 @@ export class App {
     if (e.ev === 'lesson') this.lessonShow(e.step);
     if (e.ev === 'lessonHalf') this.lessonShow(e.step, true);
     if (e.ev === 'lessonOk') { h.pop(T.good, 'cool sm low'); h.ask(null); S.play('ready', { v: 0.4 }); this.buzz('success'); }
-    if (e.ev === 'lessonWrong') h.pop(T.lesson.why[e.why] || T.wrong, 'bad sm low');
+    if (e.ev === 'lessonWrong') h.pop((!this.desk || e.why === 'far' || e.why === 'side') && T.lesson.why[e.why] ? T.lesson.why[e.why] : T.wrong, 'bad sm low');
     if (e.ev === 'lessonAgain') { h.pop(T.lesson.why[e.why] || T.late, 'bad sm low'); this.lessonShow(e.step); this.buzz('medium'); }
     if (e.ev === 'lessonEnd') this.lessonDone(true);
     if (e.ev === 'slip' && e.who === 'p') this.buzz('success');
@@ -300,7 +308,7 @@ export class App {
     this.foe = f; this.me = me; this.bout.match.name = me.name; this.world = this.bout; this.over = false;
     await wait(Math.max(0, 2500 - (performance.now() - t0)));
     this.ui.clear(); this.mode = 'intro'; this.last = performance.now(); S.audience(1); S.target = 0.4; S.cheer(1);
-    this.input.thumbs.quick = true; this.hud.fight(me.name.split(' ')[0], f.nick, this.bout.match.rounds, me.south, c && c.rule, c && c.of > 1 ? T.map.round(c.step, c.of) : ''); this.hud.root.hidden = true; $('top').hidden = true;
+    this.hands(); this.hud.fight(me.name.split(' ')[0], f.nick, this.bout.match.rounds, me.south, c && c.rule, c && c.of > 1 ? T.map.round(c.step, c.of) : ''); this.hud.root.hidden = true; $('top').hidden = true;
     this.bout.intro(() => { this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); });
     this.input.enable(true);
   }
@@ -335,19 +343,19 @@ export class App {
     if (this.bout !== b) return;
     const a = m.p.act, down = m.phase === 'count' && m.count && m.count.who === 'p' && !m.count.up, timing = a && a.k === 'special' && !a.tapped;
     this.input.raw = this.mode === 'intro' ? () => b.skip() : this.mode === 'fight' && (down || timing) ? (side) => { if (this.paused) return; m.tap(side); if (down) { S.play('tick', { v: 0.5 }); this.buzz('light'); } } : null;
-    if (this.mode === 'fight') { this.hud.frame(m, dt); this.hud.press(this.input, m, this.novice && this.set.aid ? this.advise(m.f.act) : ''); if (down) this.hud.riseStep(m.count); this.coach(m, dt); }
+    if (this.mode === 'fight') { this.hud.frame(m, dt); this.input.thumbs.full = m.p.grit >= 100 && m.phase === 'fight' && !(a && a.k === 'special'); this.hud.keys = this.desk; this.hud.glow(this.novice && this.set.aid && m.phase === 'fight' ? this.advise(m.f.act) : ''); if (down) this.hud.riseStep(m.count); this.coach(m, dt); }
     // The heart is heard when little health is left.
     const low = this.mode === 'fight' && (m.phase === 'fight' ? m.p.hp < m.p.max * 0.25 : down);
     this.beat -= dt; if (low && this.beat < 0) { this.beat = 0.62 + (m.p.hp / m.p.max) * 1.4; S.play('heart', { v: 0.8 }); }
     if (m.phase === 'fight') S.target = Math.min(1, 0.50 + (m.round === m.rounds ? 0.12 : 0) + (m.p.streak > 2 ? 0.12 : 0) + (m.f.hp < m.f.max * 0.3 || m.p.hp < m.p.max * 0.3 ? 0.20 : 0) + (m.p.grit >= 100 ? 0.08 : 0));
   }
 
-  /** In the first fights the right dodge lights up when it is time to go: away from the glove that comes. */
+  /** In the first fights the edge of the screen lights up when it is time to go there: away from the glove that comes. */
   advise(a) { const left = a && a.k === 'punch' && !a.feint && !a.done ? a.hit - a.t : 9; return left < 0.46 && left > 0.06 ? (a.side === 'R' ? 'right' : 'left') : ''; }
-  /** Advice about legs and dodges, for whoever is new to these buttons. */
+  /** Advice about legs and dodges, for whoever is new to these gestures. */
   get novice() { return this.career.s.fights < this.career.s.advice; }
   coach(m, dt) {
-    if (m.phase !== 'fight' || !this.novice || (m.p.act && m.p.act.k === 'special')) return; const h = this.hud, p = m.p; h.keys = this.desk;
+    if (m.phase !== 'fight' || !this.novice || (m.p.act && m.p.act.k === 'special')) return; const h = this.hud, p = m.p;
     this.cornered = Math.abs(p.x) > 2.25 || Math.abs(p.z) > 2.25 ? (this.cornered || 0) + dt : 0;
     if (this.cornered > 1.6 && h.tip('ropes', 2)) this.cornered = -6;
     if (m.strolls < 0.4 && m.round * 60 - m.time > 22 && (this.career.s.fights > 0 || m.round > 1)) h.tip('walk', 1);
@@ -358,7 +366,7 @@ export class App {
     switch (e.ev) {
       case 'faceoff': S.play('stamp', { v: 0.8 }); break;
       case 'bell':
-        if (e.start) { S.play('bell', { room: 0.35 }); S.muffle(false); h.big(T.fight, e.round === m.rounds && e.round > 1 ? T.last : T.round(e.round)); if (e.round === 1 && learn) h.soon(1700, () => h.tip('slip', 1)); } else { h.hush(); for (let i = 0; i < 3; i++) S.play('bell', { at: i * 0.27, room: 0.35 }); S.muffle(false); if (m.round < m.rounds) { this.input.release(); h.soon(1500, () => this.corner()); } }
+        if (e.start) { S.play('bell', { room: 0.35 }); S.muffle(false); h.big(T.fight, e.round === m.rounds && e.round > 1 ? T.last : T.round(e.round)); if (e.round === 1 && learn) h.soon(1700, () => h.tip('slip', 1)); if (e.round === 1 && novice) h.soon(9000, () => { if (m.phase === 'fight') h.tip('pause', 1); }); } else { h.hush(); for (let i = 0; i < 3; i++) S.play('bell', { at: i * 0.27, room: 0.35 }); S.muffle(false); if (m.round < m.rounds) { this.input.release(); h.soon(1500, () => this.corner()); } }
         break;
       case 'punch':
         if (!e.feint) S.play('whoosh', { v: me ? 0.24 : 0.30, at: Math.max(0, e.hit - 0.13), pan: e.side === 'L' ? -0.15 : 0.15 });

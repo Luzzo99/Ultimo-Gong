@@ -1,9 +1,9 @@
 // Fingers, keys and gamepad: three ways to say the same things. What the fingers mean is written in thumbs.js; here they are
 // told apart from the camera, and keys and gamepad are translated.
-// The top strip of the screen belongs to the camera: one finger turns and lifts it, two move it closer.
+// The top strip of the screen belongs to the camera: one finger turns and lifts it, two move it closer, two taps change the view.
 import { Thumbs } from './thumbs.js';
 
-/** The left hand has the legs and the dodges, the right one the punches, as on the glass. */
+/** The left hand has the legs and the dodges, the right one the punches. */
 const KEYS = {
   KeyW: ['go', 0, 1], KeyA: ['go', -1, 0], KeyS: ['go', 0, -1], KeyD: ['go', 1, 0], KeyQ: ['dodge', -1], KeyE: ['dodge', 1], KeyZ: ['pivot', -1], KeyX: ['pivot', 1],
   Space: ['guard'], ShiftLeft: ['low'], ShiftRight: ['low'], KeyF: ['special'], Enter: ['special'], NumpadEnter: ['special'], Escape: ['pause'], KeyP: ['pause'],
@@ -14,7 +14,7 @@ const KEYS = {
 const STRIP = 0.25, SPEED = { turn: 55, zoom: 1.1, rise: 0.9 }; // share of the screen for the camera; units per second for keys and gamepad
 
 export class Input {
-  /** el: surface that receives touches. send(cmd): what thumbs.js says, plus { k: 'pivot', dir }, { k: 'special' }, { k: 'pause' } and { k: 'cam', … }. */
+  /** el: surface that receives touches. send(cmd): what thumbs.js says, plus { k: 'pivot', dir }, { k: 'pause' } and { k: 'cam', … }. */
   constructor(el, send) {
     this.eye = new Map(); this.roam = false; this.spin = new Map(); // fingers on the camera strip; whether there is a camera to move; keys held down that move it
     this.el = el; this.send = send; this.on = false; this.keys = new Map(); this.pad = {}; this.by = navigator.maxTouchPoints > 0 || !matchMedia('(hover: hover) and (pointer: fine)').matches ? 'touch' : ''; // who gave the last command: touch, keys, pad
@@ -29,11 +29,14 @@ export class Input {
       const r = el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       try { el.setPointerCapture(e.pointerId); } catch { /* synthetic events */ }
       if (this.raw) return this.raw(x < el.clientWidth / 2 ? 'L' : 'R');
-      if (this.roam && (e.button === 2 || (y < el.clientHeight * STRIP && e.pointerType !== 'mouse'))) { this.eye.set(e.pointerId, { x: e.clientX, y: e.clientY, moved: e.button === 2 }); return; }
+      if (this.roam && (e.button === 2 || (y < el.clientHeight * STRIP && e.pointerType !== 'mouse'))) { this.eye.set(e.pointerId, { x: e.clientX, y: e.clientY, t: time(e), moved: e.button === 2 }); return; }
       this.thumbs.down(e.pointerId, x, y, time(e));
     };
     const move = (e) => { if (this.eye.has(e.pointerId)) return this.look(e); const r = el.getBoundingClientRect(); this.thumbs.move(e.pointerId, e.clientX - r.left, e.clientY - r.top, time(e)); };
-    const up = (e) => { if (!this.eye.delete(e.pointerId)) this.thumbs.up(e.pointerId, time(e), e.type !== 'pointerup'); };
+    const up = (e) => {
+      const q = this.eye.get(e.pointerId), t = time(e), ok = e.type === 'pointerup'; if (!q) { if (ok) move(e); return this.thumbs.up(e.pointerId, t, !ok); } // the last stretch of a quick flick comes with the lift
+      this.eye.delete(e.pointerId); if (q.moved || !ok || t - q.t > 280) return; if (t - (this.tapped || 0) < 420) { this.tapped = 0; this.send({ k: 'cam', next: true }); } else this.tapped = t;
+    };
     el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', (e) => { if (!this.on || !this.roam) return; e.preventDefault(); this.send({ k: 'cam', zoom: Math.max(-0.2, Math.min(0.2, -e.deltaY * 0.0016)) }); }, { passive: false });
     // iOS: no scroll, no loupe, no double-tap zoom on the playfield.
@@ -49,14 +52,14 @@ export class Input {
       if (this.raw && c[0] !== 'guard') { const s = { punch: c[2], dodge: c[1] < 0 ? 'L' : 'R', pivot: c[1] < 0 ? 'L' : 'R', go: c[1] < 0 ? 'L' : c[1] > 0 ? 'R' : 0 }[c[0]] || (this.lastRaw === 'L' ? 'R' : 'L'); this.lastRaw = s; return this.raw(s); }
       if (c[0] === 'cam' || c[0] === 'turn') { if (this.roam) { if (c[0] === 'cam') this.send({ k: 'cam', ...c[1] }); else this.spin.set(e.code, c); } return; }
       this.keys.set(e.code, c); this.stance(); // the feet first: they say which dodge it is
-      if (c[0] === 'punch') this.send({ k: 'punch', type: c[1], side: c[2], tap: c[1] === 'straight' }); else if (c[0] === 'dodge' || c[0] === 'pivot') this.send({ k: c[0], dir: c[1] }); else if (c[0] === 'special') this.send({ k: 'special' });
+      if (c[0] === 'punch') this.send({ k: 'punch', type: c[1], side: c[2] }); else if (c[0] === 'dodge' || c[0] === 'pivot') this.send({ k: c[0], dir: c[1] }); else if (c[0] === 'special') this.send({ k: 'special' });
     };
     this.ku = (e) => { this.keys.delete(e.code); this.spin.delete(e.code); this.stance(); };
     addEventListener('keydown', this.kd); addEventListener('keyup', this.ku);
     this.blur = () => this.release();
     addEventListener('blur', this.blur);
   }
-  /** Whether the buttons on the glass are of any use: not for whoever plays with keys or gamepad. */
+  /** Whether he plays on the glass: gestures are of no use to whoever has keys or a gamepad. */
   get glass() { return this.by === 'touch'; }
   get typed() { return this.by === 'keys' || this.by === 'pad'; }
   /** A finger on the camera strip. Alone it turns and lifts, with another it brings the camera closer. */
@@ -98,7 +101,7 @@ export class Input {
     p.x = x * k; p.y = y * k; p.guard = b(7); p.low = b(6); this.stance();
     if (p.flung) { if (Math.abs(s) < 0.45) p.flung = false; } else if (Math.abs(s) > 0.62) { p.flung = true; this.send({ k: 'dodge', dir: s < 0 ? -1 : 1 }); }
     if (edge('left', b(14))) this.send({ k: 'pivot', dir: -1 }); if (edge('right', b(15))) this.send({ k: 'pivot', dir: 1 });
-    const m = b(4) ? 'body' : b(5) ? 'upper' : ''; for (const [n, type, side] of [[2, 'straight', 'L'], [3, 'straight', 'R'], [0, 'hook', 'L'], [1, 'hook', 'R']]) if (edge('b' + n, b(n))) this.send({ k: 'punch', type: m || type, side, tap: !m && type === 'straight' });
+    const m = b(4) ? 'body' : b(5) ? 'upper' : ''; for (const [n, type, side] of [[2, 'straight', 'L'], [3, 'straight', 'R'], [0, 'hook', 'L'], [1, 'hook', 'R']]) if (edge('b' + n, b(n))) this.send({ k: 'punch', type: m || type, side });
     if (edge('both', b(4) && b(5))) this.send({ k: 'special' });
   }
 }

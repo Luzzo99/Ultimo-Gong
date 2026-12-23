@@ -149,7 +149,8 @@ export class Gym {
     if (c.k === 'move') return; // here he comes back to his place by himself
     const f = this.fa, n = this.name, D = this.drill;
     if (c.k === 'dodge' && n === 'mitts' && this.stepT > DODGE.side.again) { f.act = { k: 'side', dir: c.dir, t: 0, end: 0.40 }; this.stepT = 0; this.stepK = c.dir; this.home = this.off || 0; if (this.sound) this.sound.play('swish', { v: 0.35 }); }
-    if (!D) return; const note = D.next, used = D.command(c); if (c.k !== 'punch' || n === 'rope') return;
+    if (!D) return; const note = D.next; if (c.k === 'punch' && !c.side) c = { ...c, side: (note && note.type === c.type && note.side) || ((c.type === 'upper') !== !!f.south ? 'R' : 'L') }; const used = D.command(c); // a gesture that does not say which hand is the one that was asked for
+    if (c.k !== 'punch' || n === 'rope') return;
     if (n === 'ball') { if (used) this.fist[c.side] = 0; return; }
     // The punch is always thrown; it lands on the target when it answers a note.
     const spot = n === 'bag' ? t1.set(c.side === 'L' ? -0.05 : 0.05, c.type === 'body' ? 1.10 : c.type === 'upper' ? 1.26 : 1.38, -0.62 + 0.29) : this.mittSpot(note && used && note.type ? note.type : c.type, c.side, t1);

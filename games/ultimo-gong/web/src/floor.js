@@ -39,7 +39,7 @@ export const LF = {
     { len: 48, of: [3, 3], tell: [0.68, 0.48], commit: 0.28, wait: 0.42, open: 0.90, kinds: ['straight', 'body', 'hook', 'upper'], feint: 0.22 },
   ],
 };
-const HAMMER = 0.30; // seconds: a guard raised again so soon is hammering on the button, and what it stops is not a parry
+const HAMMER = 0.30; // seconds: a guard raised again so soon is hammering, and what it stops is not a parry
 const REACH = 0.27; // metres: whoever is this near to a mark is on it
 
 export class Work extends Floor {
@@ -51,6 +51,7 @@ export class Work extends Floor {
   get score() { return this.y.score; }
   get streak() { return this.y.streak; }
   pick(l) { return l[Math.floor(this.r() * l.length)]; }
+  get wish() { const N = this.now; return N && (N.k === 'light' || N.k === 'strike' || N.k === 'open') ? N.side : ''; }
   /** Feet still where the eyes and the hands do the work. */
   obeys(c) { return !this.over && !(c.k === 'move' && this.kind !== 'feet'); }
 

@@ -53,29 +53,30 @@ Su `localhost` la copia per giocare senza rete è spenta, così ogni modifica si
 
 ## Comandi
 
-Il pollice sinistro muove il pugile, il destro ha i pulsanti: due guantoni, due frecce per schivare, lo scudo.
+Durante l'incontro non ci sono pulsanti: conta il gesto, non il punto in cui lo fai. Metà sinistra dello schermo: le gambe. Metà destra: i pugni e la difesa.
 
 | Tocco | Tastiera | Gamepad | Effetto |
 | --- | --- | --- | --- |
-| Trascina nella metà sinistra | WASD | Levetta sinistra | Passi in ogni direzione |
-| Freccia ◀ o ▶, oppure lancia la leva di lato | Q / E | Levetta destra di lato | Schivata laterale |
-| Leva in avanti e freccia | Z / X, o W + Q / E | Croce a sinistra o a destra | Perno |
-| Tocca un guantone | J / L | X / Y | Diretto |
-| Scorri di lato dal guantone | U / O | A / B | Gancio |
-| Scorri in su dal guantone | K / I | RB tenuto + un pugno | Montante |
-| Scorri in giù dal guantone | M / . | LB tenuto + un pugno | Colpo al corpo |
-| Tieni lo scudo | Spazio | Grilletto destro | Guardia alta |
-| Tieni lo scudo e scendi | Maiusc | Grilletto sinistro | Guardia bassa |
-| Medaglione pieno | F o Invio | LB e RB insieme | Colpo firma, poi un secondo tocco a tempo |
-| Pausa in alto | Esc o P | Menu | Pausa |
+| Pollice sinistro: trascina | WASD | Levetta sinistra | Passi in ogni direzione |
+| Pollice destro: un tocco | J (L per i mancini) | X (Y) | Jab |
+| Scorri in avanti, corto | L (J) | Y (X) | Diretto |
+| Scorri in diagonale, a sinistra o a destra | U / O | A / B | Gancio sinistro o destro |
+| Scorri lungo, dal basso verso l'alto | K / I | RB tenuto + un pugno | Montante |
+| Scorri a sinistra o a destra | Q / E | Levetta destra di lato | Schivata laterale |
+| Tieni premuto | Spazio | Grilletto destro | Guardia |
+| Scorri in giù | M / . | LB tenuto + un pugno | Colpo al corpo |
+| Tieni premuto e scendi | Maiusc | Grilletto sinistro | Guardia bassa |
+| Sinistro in avanti, destro di lato | Z / X, o W + Q / E | Croce a sinistra o a destra | Perno |
+| Grinta piena: due dita insieme | F o Invio | LB e RB insieme | Colpo firma, poi un tocco a tempo |
+| Tocca il tempo, in alto al centro | Esc o P | Menu | Pausa |
 
-Dalla freccia puoi scivolare sul guantone senza staccare il dito: schivata e contrattacco in un gesto solo. I menu si usano con il tocco.
+Se i diretti escono montanti, o il contrario, la lunghezza si regola in **Opzioni > Montante**. La lezione di Ada la misura da sola. I menu si usano con il tocco.
 
 **Telecamera**
 
 | Azione | Tocco | Tastiera e mouse | Gamepad |
 | --- | --- | --- | --- |
-| Cambia vista: dietro, spalla, in alto, di lato | Tasto con la cinepresa | C | Levetta destra premuta |
+| Cambia vista: dietro, spalla, in alto, di lato | Due tocchi nella parte alta dello schermo | C | Levetta destra premuta |
 | Gira attorno ai pugili | Un dito nella parte alta dello schermo | Frecce, o tasto destro del mouse | |
 | Avvicina e allontana | Due dita | R e V, o rotella | Croce su e giù |
 | Alza e abbassa | **Opzioni > Telecamera** | Pag su, Pag giù | |
@@ -85,7 +86,7 @@ In **Opzioni > Telecamera** c'è anche il ring visto dall'alto, su cui trascinar
 
 Come leggere l'avversario: guantone arancio, schiva dal lato opposto o para; blu, colpo al corpo, guardia bassa o schiva; rosso, sfonda la guardia, schiva e basta. Quando la luce sbianca il pugno è partito e non ti segue più. I ganci prendono chi schiva verso il guantone che arriva. Le finte non si accendono.
 
-Dopo una bella schivata si accende il guantone giusto: quel contrattacco vale di più. Tutti i gesti, con i tempi, sono in [docs/COMANDI.md](docs/COMANDI.md).
+Dopo una bella schivata si accende il guantone giusto: quel contrattacco vale di più. Tutti i gesti, con le misure, sono in [docs/COMANDI-3.md](docs/COMANDI-3.md).
 
 ## In palestra
 
@@ -140,7 +141,7 @@ I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa, `tools/bui
 
 ## Cosa è stato verificato
 
-Provato in Chromium: la carriera intera, dalla creazione del pugile al titolo, giocata da un bot attraverso l'interfaccia, e il giro del mondo fino al mondiale; la lezione, incontri interi, esercizi e telecamera con dita simulate sui pulsanti; tastiera, mouse e gamepad; schermi da iPhone SE a iPad, in verticale e in orizzontale.
+Provato in Chromium: la carriera intera, dalla creazione del pugile al titolo, giocata da un bot attraverso l'interfaccia, e il giro del mondo fino al mondiale; la lezione, incontri interi, esercizi e telecamera con gesti simulati; tastiera, mouse e gamepad; schermi da iPhone SE a iPad, in verticale e in orizzontale.
 
 Provato anche nel visualizzatore delle pagine di claude.ai, con il suo archivio simulato: a memoria del browser svuotata la carriera torna.
 

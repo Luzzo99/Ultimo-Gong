@@ -74,7 +74,7 @@ export class Match {
     this.clock = 0;
     this.phase = 'ready'; // ready, fight, count, break, over
     this.events = [];
-    this.queue = [];
+    this.queue = []; this.flow = []; this.wish = ''; // orders waiting; the last punches thrown; the hand that somebody is waiting for
     this.ai = new Brain(this);
     this.cards = [];
     this.count = null;
@@ -107,7 +107,15 @@ export class Match {
   /** The latest command waits for its turn. A punch asked for while a dodge is still waiting comes after it: step first, then answer. */
   ask(c) { if (this.phase !== 'fight') return; const w = this.queue[0]; this.queue = [...(w && c.k === 'punch' && (w.k === 'side' || w.k === 'pivot') ? [w] : []), { ...c, t: this.clock }]; }
   /** swap: the same gesture going on, so this one takes the place of the straight that it had just started. */
-  punch(type, side, swap = false) { this.ask({ k: 'punch', type, side, swap }); }
+  punch(type, side = '', swap = false) { this.ask({ k: 'punch', type, side, swap }); }
+  /** The hand for a punch that was asked for without saying which: the one that a dodge has loaded, the one that goes on with a
+   *  combination, the other one from the punch before, or the one that opens a combination with it. wish: what an exercise is waiting for. */
+  hand(type) {
+    const { p, flow } = this, turn = (s) => (p.south ? other(s) : s); if (this.wish) return this.wish; if (p.counter > 0 && p.loaded.length === 1) return p.loaded;
+    const F = flow.length && this.clock - flow.t < 1 ? flow : []; let best = null;
+    for (const { seq } of COMBOS) for (let n = Math.min(F.length, seq.length - 1); n >= 0; n--) if (seq[n].startsWith(type) && seq.slice(0, n).every((x, i) => x === F[F.length - n + i])) { if (!best || n > best.n) best = { n, s: seq[n].slice(-1) }; break; }
+    if (best && best.n) return turn(best.s); if (F.length) return other(turn(F.at(-1).slice(-1))); return turn(best ? best.s : type === 'upper' ? 'R' : 'L');
+  }
   /** The dodge: a quick step to one side, dir 1 = right. With the feet on their way forwards it goes round the other one. */
   evade(dir) { this.ask({ k: 'side', dir }); }
   pivot(dir) { this.ask({ k: 'pivot', dir }); }
@@ -455,19 +463,22 @@ export class Match {
     const c = this.queue[0], p = this.p;
     if (!c || p.stun > 0) return;
     if (this.clock - c.t > 0.32) { this.queue.shift(); return; }
-    const a = p.act, move = c.k === 'side' || c.k === 'pivot';
+    const a = p.act, move = c.k === 'side' || c.k === 'pivot', side = c.k === 'punch' ? c.side || this.hand(c.type) : '';
     if (a) {
       if (a.k === 'special' || a.k === 'gasp' || a.gasp) return;
       if (a.k === 'punch') {
-        const swap = c.swap && !a.done && a.side === c.side && a.type === 'straight';
+        const swap = c.swap && !a.done && a.side === side && a.type === 'straight';
         // A straight just begun becomes the punch that the thumb was drawing; a punch not yet sent gives way to a dodge.
-        if (!a.done && (swap ? a.t < 0.13 : move && !a.aim)) { p.st = Math.min(p.stCap, p.st + a.st * (swap ? 1 : 0.5)); p.stat.thrown--; if (swap) this.ai.forget(); } else if (swap) { this.queue.shift(); return; } else if (!(a.done && a.t > a.hit + (a.end - a.hit) * (move ? 0.2 : c.side && c.side !== a.side ? 0.34 : 0.72))) return;
+        if (!a.done && (swap ? a.t < 0.13 : move && !a.aim)) { p.st = Math.min(p.stCap, p.st + a.st * (swap ? 1 : 0.5)); p.stat.thrown--; if (swap) this.ai.forget(); } else if (swap) { this.queue.shift(); return; } else if (!(a.done && a.t > a.hit + (a.end - a.hit) * (move ? 0.2 : side && side !== a.side ? 0.34 : 0.72))) return;
       }
       if (isDodge(a) && a.t * a.quick < DODGE[a.k][move ? 'again' : 'free']) return;
       if (a.k === 'hit' && a.t < a.end * (move ? 0.5 : 0.8)) return;
     }
     this.queue.shift();
-    if (c.k === 'punch') { if (isDodge(a)) glide(p); this.throwPunch(p, c.type, c.side); }
+    if (c.k === 'punch') {
+      if (isDodge(a)) glide(p); this.throwPunch(p, c.type, side);
+      if (this.clock - (this.flow.t || 0) > 1) this.flow.length = 0; this.flow.push(`${c.type} ${p.south ? other(side) : side}`); if (this.flow.length > 4) this.flow.shift(); this.flow.t = this.clock;
+    }
     if (move) this.dodge(p, c.k === 'side' && p.go.f > 0.55 && this.gap < 1.8 ? 'pivot' : c.k, c.dir);
     if (c.k === 'special') {
       p.grit = 0;
