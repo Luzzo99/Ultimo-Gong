@@ -209,9 +209,10 @@ export class App {
   startDrill(kind) {
     if (!DRILLS.includes(kind)) return;
     this.mode = 'drill'; this.veil(false); this.ui.clear(); this.hud.drill(T.drills[kind].name); this.gym.start(kind, (Math.random() * 1e6) | 0); this.hud.buttons({ bag: ['L', 'R'], mitts: ['L', 'R'], dodge: ['left', 'right', 'guard'] }[kind] || [], false); this.input.thumbs.quick = false; this.input.enable(true); this.kind = kind; this.sound.music('palestra', 0.6);
+    this.input.raw = kind === 'rope' ? (side) => { if (!this.paused) this.gym.command({ k: 'punch', type: 'straight', side }); } : null; // both halves of the screen: there is no stick here
     this.hud.big(T.drills[kind].name, '', 1300); this.sound.play('bell', { at: 1.45, v: 0.5, room: 0.3 });
   }
-  endDrill() { if (this.gym.drill || this.gym.spar) this.gym.stop(); if (this.mode === 'drill') { this.mode = 'menu'; this.input.enable(false); this.hud.clear(); } }
+  endDrill() { if (this.gym.drill || this.gym.spar) this.gym.stop(); if (this.mode === 'drill') { this.mode = 'menu'; this.input.enable(false); this.input.raw = null; this.hud.clear(); } }
   gymEvent(e) {
     const h = this.hud, S = this.sound;
     if (e.ev === 'gong') { S.play('gong', { v: 1, exact: true, room: 0.35 }); this.buzz('heavy'); }
@@ -225,7 +226,7 @@ export class App {
     if (e.ev === 'slip' && e.who === 'p') this.buzz('success');
     if (e.ev === 'call' && e.name) h.pop(e.name, 'sm');
     if (e.ev === 'judge') { const bad = e.q < 0.5; if (e.tag !== 'good') h.pop(this.kind === 'rope' && !e.q ? T.trip : T[e.tag === 'hit' ? 'miss' : e.tag], bad ? 'bad sm' : 'hot sm'); if (this.kind === 'rope' || this.kind === 'dodge') this.buzz(bad ? 'heavy' : 'light'); S.target = Math.min(0.95, 0.5 + e.streak * 0.03); }
-    if (e.ev === 'end') { const k = this.kind; this.mode = 'menu'; this.input.enable(false); h.clear(); this.gym.stop(); S.play('bell', { v: 0.6, room: 0.3 }); S.target = 0.35; const r = this.career.train(k, e.score); if (r.gain) this.buzz('success'); this.gym.view('hub', { cut: true }); this.ui.drillEnd(k, e.score, r); if (e.score >= 65) S.play('win', { at: 0.35, v: 0.5 }); }
+    if (e.ev === 'end') { const k = this.kind; this.mode = 'menu'; this.input.enable(false); this.input.raw = null; h.clear(); this.gym.stop(); S.play('bell', { v: 0.6, room: 0.3 }); S.target = 0.35; const r = this.career.train(k, e.score); if (r.gain) this.buzz('success'); this.gym.view('hub', { cut: true }); this.ui.drillEnd(k, e.score, r); if (e.score >= 65) S.play('win', { at: 0.35, v: 0.5 }); }
   }
 
   // ---- the fight ---------------------------------------------------------------------------------------
