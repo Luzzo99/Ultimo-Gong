@@ -116,6 +116,20 @@ export const STYLE = {
   fulmine: { bounce: 1.7, rate: 2.4, sway: 1.4, P: { hanL: [0.20, -0.16, 0.34], dirL: [-0.1, 0.25, 0.95], hanR: [-0.12, 0.07, 0.25], pel: [0, -0.05, 0], spn: [0.12, 0.06, 0] } },
   // Philly shell: lead arm across the waist, rear glove by the cheek.
   santoro: { bounce: 0.7, rate: 1.4, sway: 1.2, P: { pelR: [0.03, -0.85, 0], spn: [0.06, -0.12, 0.10], hanL: [-0.02, -0.17, 0.28], dirL: [-0.85, 0.15, 0.35], dorL: [0.3, 0.2, 0.95], polL: [0.7, -1, 0], claL: [0.32, 0.2], hanR: [-0.085, 0.135, 0.245], hed: [0.16, 0, 0.06] } },
+  // The boxers of the world.
+  mistral: { bounce: 1.5, rate: 2.1, sway: 1.6, P: { hanL: [0.18, -0.06, 0.40], hanR: [-0.11, 0.08, 0.26], pel: [0, -0.04, 0], spn: [0.14, 0.05, 0.03] } },
+  notaio: { bounce: 0.6, rate: 1.3, P: { hanL: [0.10, 0.10, 0.46], hanR: [-0.09, 0.13, 0.25], spn: [0.08, 0.04, 0], hed: [0.10, 0, 0] } },
+  fegato: { bounce: 0.7, rate: 1.7, sway: 1.6, P: { pel: [0, -0.17, 0.02], spn: [0.44, 0.06, 0], hanL: [0.10, 0.08, 0.30], hanR: [-0.10, 0.13, 0.25] } },
+  vulcano: { bounce: 0.35, rate: 1.1, sway: 1.1, P: { pel: [0, -0.11, 0], spn: [0.32, 0.03, 0], hanL: [0.13, 0.09, 0.34], hanR: [-0.13, 0.10, 0.26], hed: [0.22, 0, 0] } },
+  catena: { bounce: 0.8, rate: 1.9, sway: 1.2, P: { pel: [0, -0.12, 0.02], spn: [0.34, 0.02, 0], hanL: [0.09, 0.13, 0.33], hanR: [-0.09, 0.13, 0.28] } },
+  grattacielo: { bounce: 1.0, rate: 1.5, sway: 1.1, P: { hanL: [0.15, -0.10, 0.48], dirL: [-0.1, 0.3, 0.95], hanR: [-0.09, 0.09, 0.25], spn: [0.06, 0.08, -0.02], pel: [0, -0.02, -0.03] } },
+  miraggio: { bounce: 1.4, rate: 2.0, sway: 2.0, P: { hanL: [0.20, -0.20, 0.34], hanR: [-0.18, -0.14, 0.28], spn: [0.10, 0.04, -0.03], pel: [0, -0.05, -0.03] } },
+  falco: { bounce: 0.8, rate: 1.4, sway: 1.3, P: { hanL: [0.13, 0.03, 0.46], hanR: [-0.17, 0.10, 0.22], spn: [0.10, 0.16, 0], hed: [0.12, 0, 0] } },
+  vespa: { bounce: 1.7, rate: 2.5, sway: 1.5, P: { pel: [0, -0.09, 0.01], spn: [0.24, 0.03, 0], hanL: [0.12, 0.07, 0.36], hanR: [-0.11, 0.08, 0.28] } },
+  origami: { bounce: 0.9, rate: 1.6, sway: 0.8, P: { hanL: [0.08, 0.11, 0.36], hanR: [-0.07, 0.12, 0.27], spn: [0.18, 0.02, 0], hed: [0.14, 0, 0] } },
+  bolero: { bounce: 1.3, rate: 1.8, sway: 2.0, P: { hanL: [0.18, -0.12, 0.40], hanR: [-0.12, 0.05, 0.27], spn: [0.08, 0.08, 0.06], pel: [0.01, -0.05, -0.02] } },
+  eclissi: { bounce: 0.4, rate: 1.1, P: { pel: [0, -0.09, 0], spn: [0.26, 0.02, 0], hanL: [0.13, 0.13, 0.36], hanR: [-0.13, 0.13, 0.29], hed: [0.24, 0, 0] } },
+  nessuno: { bounce: 0.9, rate: 1.5, sway: 1.3, P: { hanL: [0.12, 0.00, 0.42], hanR: [-0.09, 0.11, 0.25], spn: [0.16, 0.06, 0.02], pel: [0, -0.06, 0] } },
 };
 for (const k in STYLE) STYLE[k].pose = raw(READY, STYLE[k].P || {});
 // Everything above is written with elbows as they look in each pose: turn them into what the solver wants.

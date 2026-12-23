@@ -6,6 +6,9 @@
 // turn in degrees a second, lag = seconds before he notices that you moved, commit = seconds before contact when his
 // punch cannot follow you any more (longer = easier to dodge).
 
+import { RIVALS } from './rivals.js';
+
+export { RIVALS };
 export const CIRCUITS = [
   { id: 'porto', name: 'Porto Vecchio', place: 'Capannone 9, molo di levante', arena: 'porto', need: 0 },
   { id: 'mercato', name: 'Mercato Coperto', place: 'Dopo la chiusura, tra i banchi', arena: 'mercato', need: 3 },
@@ -114,5 +117,6 @@ export const FOES = [
   },
 ];
 
-export const foe = (id) => FOES.find((f) => f.id === id);
+/** Anybody who can be met in the ring, at home or abroad. */
+export const foe = (id) => FOES.find((f) => f.id === id) || RIVALS.find((f) => f.id === id);
 export const fullName = (f) => `${f.first} «${f.nick}» ${f.last}`;
