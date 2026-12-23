@@ -104,6 +104,13 @@ const INST = {
   sub: () => { let ph = 0; return each(1.5, (t) => { ph += (TAU * (55 + 70 * dec(t, 0.014))) / SR; return (Math.tanh(3.0 * Math.sin(ph)) * 0.75 + 0.30 * Math.sin(2 * ph) + 0.10 * Math.sin(4 * ph)) * Math.min(1, t / 0.004) * dec(t - 0.05, 0.45); }); }, // A1, with overtones a phone can play
   reed: () => { const l = lp(2300), l2 = lp(3600), h = hp(170); return each(1.6, (t) => { const s = (f) => ((f * t) % 1) * 2 - 1, tr = 1 + 0.14 * Math.sin(TAU * 5.6 * t); return h(l2(l(s(220) + s(221.1) + 0.7 * s(440.7) + 0.35 * s(110)))) * 0.35 * tr * Math.min(1, t / 0.035) * (t > 1.45 ? (1.6 - t) / 0.15 : 1); }); }, // A3
   stab: () => { const l = lp(2600); return each(0.8, (t) => { const s = (f) => ((f * t) % 1) * 2 - 1; return Math.tanh(1.4 * l(s(110) + s(110.7) + s(220.4) + 0.6 * s(329.6) + 0.5 * s(440.9)) * 0.4) * Math.min(1, t / 0.006) * dec(t - 0.05, 0.16); }); }, // A2 + fifth
+  // For the world tour: a horn section, big drums, goblet drum, conga and the bell that leads them.
+  horn: () => { const l = [lp(900), lp(2600)], h = hp(140); return each(1.5, (t) => { const s = (f) => ((f * t) % 1) * 2 - 1, x = s(220) + 0.9 * s(220.9) + 0.8 * s(219.2) + 0.3 * s(440.3), k = Math.min(1, t / 0.05) * (0.55 + 0.45 * dec(t - 0.05, 0.25)); return Math.tanh(1.3 * h(l[0](x) * (1 - k) + l[1](x) * k)) * 0.5 * Math.min(1, t / 0.018) * (1 + 0.05 * Math.sin(TAU * 5.2 * t) * Math.min(1, t * 3)) * (t > 1.4 ? (1.5 - t) / 0.1 : 1); }); }, // A3
+  taiko: () => { const b = thump(92, 210, 0.026, 0.17), b2 = thump(184, 330, 0.02, 0.08), c = bp(420, 0.9), d = bp(1900, 0.8); return each(0.7, (t) => { const n = noise(); return Math.tanh(1.8 * (b(t) * 0.7 + b2(t) * 0.5 + c(n) * dec(t, 0.05) * 1.6 + d(n) * dec(t, 0.006) * 1.5)); }); },
+  doum: () => { const b = thump(88, 190, 0.016, 0.15), c = bp(700, 1.2); return each(0.5, (t) => Math.tanh(1.5 * (b(t) + c(noise()) * dec(t, 0.012) * 1.4))); },
+  tek: () => { const c = bp(3100, 1.6), d = bp(1450, 5); return each(0.16, (t) => { const n = noise(); return c(n) * dec(t, 0.016) * 1.5 + d(n) * dec(t, 0.035) * 2.2; }); },
+  conga: () => { const b = thump(208, 262, 0.010, 0.095), c = bp(1100, 1.4); return each(0.35, (t) => b(t) + c(noise()) * dec(t, 0.008) * 1.2); },
+  cow: () => each(0.18, (t) => (Math.sign(Math.sin(TAU * 1410 * t)) * 0.4 + Math.sign(Math.sin(TAU * 2110 * t)) * 0.3) * dec(t, 0.032) * Math.min(1, t / 0.001)),
   voice: () => { const base = [57, 64, 69, 57.06, 63.95, 69.05, 57, 69]; const c = choir({ sec: 3, voices: 16, pitch: (v) => midi(base[v % 8]) * (1 + (rnd() - 0.5) * 0.008), vowels: AH, air: 0.12, burst: () => { const a = 0.18 + rnd() * 0.15; return (t) => Math.min(1, t / a) * Math.min(1, (3 - t) / 0.5); } }); return c; }, // A3 E4 A4
 };
 
@@ -118,7 +125,17 @@ const SONGS = {
   teatro: { dq: 76, chords: ['G m', 'Eb M', 'C m', 'D M', 'G m', 'Eb M', 'A M', 'D M'], lead: line('G4 Bb4 D5 G5 D5 Bb4 | G4 Bb4 Eb5 G5 Eb5 Bb4 | G4 C5 Eb5 G5 Eb5 C5 | F#4 A4 D5 F#5 D5 A4 | G4 Bb4 D5 G5 D5 Bb4 | G4 Bb4 Eb5 G5 Eb5 Bb4 | A4 C#5 E5 G5 E5 C#5 | F#4 A4 D5 C5 A4 F#4'), hook: line('D5 . . . Eb5 D5 | . . . Bb4 . . | C5 . . . D5 C5 | A4 . . . . . | D5 . . . Eb5 D5 | . . . G5 . . | G5 . . . F5 E5 | F#5 . . . . .'), hats: 0.8, clap: 'snare', voice: 1, swing: 0.0 },
   palestra: { dq: 84, chords: ['E m', 'C M', 'A m', 'B M'], lead: line('E4 G4 B4 . B4 G4 | E4 G4 C5 . B4 G4 | E4 A4 C5 . B4 A4 | F#4 A4 B4 . A4 F#4'), hook: line('B4 . . . A4 G4 | . . . E4 . . | C5 . . . B4 A4 | B4 . . . . .'), hats: 0.7, clap: 'snare', soft: 1, swing: 0.10 },
   menu: { dq: 66, chords: ['A m', 'F M', 'D m', 'E M', 'A m', 'F M', 'E M', 'A m'], lead: line('A4 . C5 E5 . C5 | F4 . A4 C5 . A4 | D4 . F4 A4 . F4 | E4 . G#4 B4 . G#4 | A4 . C5 E5 . C5 | F4 . A4 C5 . A4 | E4 . G#4 D5 . B4 | A4 . E4 A4 . .'), hook: line('E5 . . . D5 C5 | . . . A4 . . | D5 . . . C5 B4 | . . . G#4 . . | E5 . . . F5 E5 | C5 . . A4 . . | B4 . . D5 C5 B4 | A4 . . . . .'), hats: 0.4, clap: 'snare', soft: 1, reed: 1, swing: 0.06 },
+  // The world tour. Same band, other towns: horn = who sings the tune; perc = drums of the place, sixteenths of the bar; tamb = how much tambourine.
+  europa: { dq: 100, chords: ['A m', 'D m', 'E M', 'A m', 'F M', 'C M', 'B M', 'E M'], lead: line('E5 . C5 A4 C5 E5 | F5 . D5 A4 D5 F5 | E5 D5 B4 G#4 B4 D5 | C5 . A4 E4 A4 C5 | A4 C5 F5 E5 D5 C5 | G4 C5 E5 G5 E5 C5 | F#4 B4 Eb5 F#5 Eb5 B4 | E5 . B4 G#4 . .'), hook: line('A5 . . . G#5 A5 | . . . F5 . . | E5 . . . D5 E5 | . . . C5 . . | F5 . . . E5 D5 | E5 . . . D5 C5 | B4 . . . C5 B4 | E5 . . . . .'), hats: 1.2, clap: 'snare', swing: 0.12, tamb: 0.6 },
+  messico: { dq: 98, chords: ['C M', 'F M', 'G M', 'C M', 'A m', 'D m', 'G M', 'C M'], lead: line('G4 C5 E5 G5 E5 C5 | A4 C5 F5 A5 F5 C5 | G4 B4 D5 G5 D5 B4 | C5 E5 G5 E5 D5 C5 | A4 C5 E5 A5 G5 E5 | D5 F5 A5 F5 E5 D5 | B4 D5 G5 F5 D5 B4 | C5 . G4 E4 . .'), hook: line('G4 . G4 C5 . D5 | E5 . . . F5 E5 | D5 . . . E5 D5 | C5 . . . . . | E5 . E5 A5 . G5 | F5 . . . E5 D5 | G5 . . F5 . D5 | C5 . . . . .'), hats: 0.8, clap: 'clap', swing: 0.0, horn: 1, perc: { tek: [0, 4, 8] } },
+  usa: { dq: 86, chords: ['E m', 'E m', 'A m', 'E m', 'C M', 'B M', 'E m', 'B M'], lead: line('E4 . G4 A4 Bb4 B4 | . D5 B4 . A4 G4 | A4 . C5 D5 . E5 | . D5 B4 . G4 . | C5 . E5 D5 . C5 | B4 . A4 F#4 . B4 | E5 . D5 B4 . A4 | G4 . F#4 B4 . .'), hook: line('E5 . . B4 . . | D5 . . . E5 D5 | C5 . . A4 . . | B4 . . . . . | E5 . . G5 . . | F#5 . . Eb5 . . | E5 . . . D5 B4 | B4 . . . . .'), hats: 1.4, clap: 'clap', swing: 0.16, tamb: 0.35, horn: 1, perc: { taiko: [0] } },
+  medio: { dq: 84, chords: ['D M', 'D M', 'Eb M', 'D M', 'G m', 'D M', 'C m', 'D M'], lead: line('D5 Eb5 F#5 G5 F#5 Eb5 | D5 . A4 D5 . . | Eb5 F#5 G5 A5 G5 F#5 | D5 . Eb5 D5 C5 Bb4 | G4 Bb4 D5 G5 F#5 Eb5 | D5 . F#5 Eb5 . D5 | C5 Eb5 D5 C5 Bb4 C5 | D5 . . A4 . .'), hook: line('A4 . . . Bb4 A4 | . . . F#4 . . | G4 . . . A4 G4 | F#4 . . . . . | D5 . . . Eb5 D5 | . . . C5 Bb4 . | A4 . . G4 . . | A4 . . . . .'), hats: 0.4, clap: 'snare', swing: 0.05, voice: 1, perc: { doum: [0, 5, 6], tek: [2, 3, 8, 10, 11] } },
+  asia: { dq: 94, chords: ['A m', 'F M', 'A m', 'E m', 'D m', 'F M', 'E m', 'A m'], lead: line('A4 B4 C5 E5 . C5 | F5 . E5 C5 . B4 | A4 . E4 A4 B4 C5 | B4 . E4 B4 . . | F4 A4 D5 F5 . D5 | C5 . A4 F4 . A4 | E5 . B4 G4 . B4 | A4 . . E4 . .'), hook: line('E5 . . . F5 E5 | C5 . . . . . | E5 . . . C5 B4 | B4 . . . . . | F5 . . . E5 D5 | C5 . . A4 . . | B4 . . . C5 B4 | A4 . . . . .'), hats: 0.7, clap: 'snare', swing: 0.0, tamb: 0.3, perc: { taiko: [0, 3, 6, 10] } },
+  resto: { dq: 100, chords: ['G m', 'C m', 'D M', 'G m', 'Eb M', 'C m', 'D M', 'G m'], lead: line('G4 Bb4 D5 . G5 D5 | . Eb5 C5 . G4 C5 | D5 . F#5 A5 . F#5 | . G5 D5 . Bb4 G4 | Eb5 . G5 Eb5 . Bb4 | C5 . Eb5 G5 . Eb5 | D5 C5 A4 . F#4 A4 | G4 . . D5 . .'), hook: line('D5 . D5 . D5 Eb5 | . C5 . . . . | A4 . A4 . Bb4 C5 | . Bb4 . . . . | G5 . F5 . Eb5 . | D5 . C5 . . . | F#5 . Eb5 . C5 . | D5 . . . . .'), hats: 0.6, clap: 'clap', swing: 0.0, tamb: 0.4, horn: 1, perc: { cow: [0, 2, 4, 5, 7, 9, 11], conga: [1, 4, 6, 8, 10, 11] } },
+  mondo: { dq: 82, chords: ['C m', 'G# M', 'F m', 'G M', 'C m', 'Eb M', 'F m', 'G M'], lead: line('C5 Eb5 G5 Eb5 C5 G4 | C5 Eb5 G#5 Eb5 C5 G#4 | C5 F5 G#5 F5 C5 G#4 | B4 D5 G5 D5 B4 G4 | C5 Eb5 G5 Eb5 C5 G4 | Bb4 Eb5 G5 Eb5 Bb4 G4 | C5 F5 G#5 F5 C5 F4 | G4 B4 D5 G5 D5 B4'), hook: line('G5 . . . G#5 G5 | . . . Eb5 . . | F5 . . . G5 F5 | D5 . . . . . | G5 . . . G#5 G5 | Bb5 . . G5 . . | G#5 . . . G5 F5 | G5 . . . . .'), hats: 0.9, clap: 'snare', voice: 1, swing: 0.0, horn: 1, perc: { taiko: [0, 6, 9] } },
 };
+const PERC = { taiko: 0.38, doum: 0.52, tek: 0.30, conga: 0.30, cow: 0.13 };
+const HOME = ['porto', 'mercato', 'teatro', 'palestra', 'menu'];
 
 export class Sound {
   constructor() { this.vol = { music: 0.7, sfx: 0.9 }; this.buf = {}; this.raw = []; this.ready = false; this.want = null; this.song = null; this.heat = 0.3; this.target = 0.3; this.hype = 0; this.last = {}; this.crowdOn = 0; this.log = null; }
@@ -165,9 +182,10 @@ export class Sound {
     for (const k of ['tamb', 'sub', 'reed', 'kick', 'snare', 'clap', 'shake', 'hat', 'ohat', 'stab']) add('i_' + k, INST[k], 0.85);
     for (const n of early) add('m' + n, () => pluck(midi(n), 0.9, 6000, 0.991), 0.8);
     for (const k in MAKE) for (let i = first.includes(k) ? 1 : 0; i < (VARY[k] || 1); i++) add(k, MAKE[k]);
-    for (const n of notes(Object.keys(SONGS))) if (!early.has(n)) add('m' + n, () => pluck(midi(n), 0.9, 6000, 0.991), 0.8);
+    for (const n of notes(HOME)) if (!early.has(n)) add('m' + n, () => pluck(midi(n), 0.9, 6000, 0.991), 0.8);
     for (const k in CROWD) add('c_' + k, CROWD[k], P[k]);
     add('i_voice', INST.voice, 0.7);
+    for (const k of ['taiko', 'doum', 'tek', 'conga', 'cow', 'horn']) add('i_' + k, INST[k], 0.85);
     this.jobs = jobs.length; this.done = 0;
     let end = 0;
     const run = () => {
@@ -224,6 +242,8 @@ export class Sound {
     if (this.next < c.currentTime - 0.3) this.next = c.currentTime + 0.05; // the page was asleep
     while (this.next < c.currentTime + 0.16) { this.note(S, this.step, this.next, st); this.step++; this.next += st; if (this.want !== this.song && this.step % 12 === 0) break; }
   }
+  /** A note of the mandolin. The songs of the tour borrow the nearest string that was made for the songs of home. */
+  string(m, t, v, r, pan) { for (const d of [0, 1, -1, 2, -2, 3]) if (this.buf['m' + (m + d)]) { this.hit('m' + (m + d), t, v, r * 2 ** (-d / 12), pan); return; } }
   hit(name, t, v, r = 1, pan = 0, len = 0) {
     const B = this.buf[name]; if (!B || v <= 0.001) return;
     const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = B[0]; s.playbackRate.value = r; g.gain.setValueAtTime(v, t);
@@ -236,7 +256,8 @@ export class Sound {
     const t = t0 + (k % 2 ? st * S.swing * 2 : 0) + (Math.random() - 0.5) * 0.003, [root, q] = S.chords[B].split(' '), r = NOTE[root], third = q === 'm' ? 3 : 4, fill = B === n - 1;
     const up = (m) => 2 ** (m / 12), rel = ((r - 9 + 18) % 12) - 6; // semitones from A, -6..5
     // tambourine: the engine of a tarantella
-    if (k % 2 === 0) this.hit('i_tamb', t, (e % 3 === 0 ? 0.62 : 0.34) * soft, 1, 0.28); else if (H > 0.5) this.hit('i_shake', t, 0.26, 1, 0.28);
+    if (k % 2 === 0) this.hit('i_tamb', t, (e % 3 === 0 ? 0.62 : 0.34) * soft * (S.tamb ?? 1), 1, 0.28); else if (H > 0.5) this.hit('i_shake', t, 0.26, 1, 0.28);
+    if (S.perc && H > 0.18) for (const p in S.perc) if (S.perc[p].includes(k)) this.hit('i_' + p, t, (k % 6 === 0 ? 1 : 0.7) * PERC[p] * (0.7 + 0.5 * H), 1, p === 'taiko' || p === 'doum' ? 0 : -0.3);
     // low end
     const kick = [0, 5, 9]; if (H > 0.12 && (kick.includes(k) && !(k === 9 && bar % 2 === 0) || (H > 0.7 && k === 11))) this.hit('i_kick', t, 0.52 * soft);
     if (k === 0 || (k === 5 && bar % 2) || (k === 9 && H > 0.35) || (fill && k === 10 && H > 0.6)) this.hit('i_sub', t, (k === 0 ? 0.36 : 0.26) * soft, up(rel + (k === 10 ? 12 : 0)), 0, k === 0 ? st * 4.6 : st * 2.6);
@@ -245,11 +266,11 @@ export class Sound {
     if (H > 0.4 && S.hats) { if (k % 2 === 0) this.hit('i_hat', t, 0.30 * S.hats, 1, -0.25); else if (H > 0.62) this.hit('i_hat', t, 0.17 * S.hats, 1.04, -0.25); if (H > 0.62 && k === 10 && bar % 2) { this.hit('i_hat', t + st / 2, 0.20, 1.1, -0.25); this.hit('i_hat', t + st * 1.5, 0.20, 1.15, -0.25); } if (k === 4 && H > 0.5) this.hit('i_ohat', t, 0.18, 1, -0.2); }
     // mandolin
     const m = k % 2 === 0 ? S.lead[B % S.lead.length][e] : null;
-    if (m && (H > 0.28 || S.soft)) { const v = (e % 3 === 0 ? 1.25 : 0.95) * (S.soft ? 0.85 : 1) * (H > 0.28 ? 1 : 0.7); this.hit('m' + m, t, v, 1, -0.18); if (H > 0.8) this.hit('m' + m, t + st, v * 0.55, 1, 0.22); }
+    if (m && (H > 0.28 || S.soft)) { const v = (e % 3 === 0 ? 1.25 : 0.95) * (S.soft ? 0.85 : 1) * (H > 0.28 ? 1 : 0.7); this.string(m, t, v, 1, -0.18); if (H > 0.8) this.string(m, t + st, v * 0.55, 1, 0.22); }
     // accordion: off-beat chords, or the tune itself on the menu
     if (k % 6 === 2 || k % 6 === 4) { if (H > 0.33) for (const i of [0, third, 7]) this.hit('i_reed', t, 0.19 * soft, up(rel + i), 0.12, st * 1.3); }
     const hk = k % 2 === 0 ? S.hook[B % S.hook.length][e] : null;
-    if (hk && (S.reed || (H > 0.66 && Math.floor(bar / n) % 2 === 1))) { let L = 1; for (let j = e + 1; j < 6 && S.hook[B % S.hook.length][j] === null; j++) L++; this.hit('i_reed', t, S.reed ? 0.40 : 0.42, up(hk - 57), 0.05, L * st * 2 - 0.03); }
+    if (hk && (S.reed || (H > 0.66 && Math.floor(bar / n) % 2 === 1))) { let L = 1; for (let j = e + 1; j < 6 && S.hook[B % S.hook.length][j] === null; j++) L++; if (S.horn && this.buf.i_horn) for (const [d, v] of [[0, 0.40], [-(third === 3 ? 3 : 4), 0.20]]) this.hit('i_horn', t, v, up(hk - 57 + d), 0.05, L * st * 2 - 0.05); else this.hit('i_reed', t, S.reed ? 0.40 : 0.42, up(hk - 57), 0.05, L * st * 2 - 0.03); }
     if (H > 0.55 && k === 0 && (bar % 4 === 0 || S.voice)) this.hit('i_stab', t, 0.42, up(rel), 0);
     if (S.voice && k === 0) this.hit('i_voice', t, 0.34 + H * 0.24, up(rel), 0, st * 11.4);
   }
