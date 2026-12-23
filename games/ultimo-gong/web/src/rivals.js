@@ -3,7 +3,7 @@
 export const RIVALS = [
   {
     id: 'mistral', first: 'Bastien', nick: 'Mistral', last: 'Roucas', zone: 'europa', from: 'Marsiglia, Francia', record: '19-4', purse: 1200,
-    hp: 260, power: 1.42, speed: 1.12, chin: 0.95, stamina: 140, tell: 540, gap: [600, 1350], heart: 0.6, poise: 9, nerve: 5, rounds: 3,
+    hp: 330, power: 2.10, speed: 1.12, chin: 0.95, stamina: 140, tell: 540, gap: [600, 1350], heart: 0.6, poise: 9, nerve: 5, rounds: 3,
     size: 1.000, feet: { pace: 1.20, mass: 0.90, turn: 235, lag: 0.12, commit: 0.31, range: 1.66, press: 0.20, circ: 0.95, out: 0.50, moves: { slip: 2, sway: 3, side: 1, pivot: 1 } },
     guard: { hi: 0.46, lo: 0.18, react: 0.34, slip: 0.24, adapt: 0.07, counter: 0.20 },
     seqs: [[4, 'L'], [3, 'L L R'], [3, 'L HL'], [2, '~L w110 R'], [2, 'L BR'], [1, 'HL HR']],
@@ -14,7 +14,7 @@ export const RIVALS = [
   },
   {
     id: 'notaio', first: 'Edmund', nick: 'Il Notaio', last: 'Thackery', zone: 'europa', boss: true, from: 'Londra, Inghilterra', record: '33-1', purse: 2800,
-    hp: 350, power: 1.72, speed: 1.05, chin: 1.10, stamina: 145, tell: 520, gap: [700, 1300], heart: 0.75, poise: 13, nerve: 4, rounds: 5,
+    hp: 500, power: 2.45, speed: 1.05, chin: 1.10, stamina: 145, tell: 520, gap: [700, 1300], heart: 0.75, poise: 13, nerve: 4, rounds: 5,
     size: 1.045, feet: { pace: 0.95, mass: 1.10, turn: 200, lag: 0.14, commit: 0.31, range: 1.62, press: 0.35, circ: 0.35, out: 0.20, moves: { slip: 2, sway: 3 } },
     guard: { hi: 0.62, lo: 0.22, react: 0.46, slip: 0.10, adapt: 0.13, counter: 0.36 },
     seqs: [[4, 'L'], [4, 'L R'], [3, 'L L'], [2, 'L R HL'], [2, 'R'], [1, 'L BR UL']],
@@ -25,7 +25,7 @@ export const RIVALS = [
   },
   {
     id: 'fegato', first: 'Lalo', nick: 'Fegato', last: 'Bracamontes', zone: 'messico', from: 'Guadalajara, Messico', record: '24-6', purse: 1700,
-    hp: 300, power: 1.60, speed: 1.06, chin: 1.25, stamina: 155, tell: 500, gap: [550, 1200], heart: 0.85, poise: 14, nerve: 5, rounds: 3,
+    hp: 290, power: 1.65, speed: 1.06, chin: 1.25, stamina: 155, tell: 500, gap: [550, 1200], heart: 0.85, poise: 14, nerve: 5, rounds: 3,
     size: 0.945, feet: { pace: 1.02, mass: 1.15, turn: 205, lag: 0.14, commit: 0.31, range: 1.34, press: 1, circ: 0.20, out: 0, moves: { slip: 4, side: 1 } },
     guard: { hi: 0.46, lo: 0.34, react: 0.34, slip: 0.12, adapt: 0.07, counter: 0.24 },
     seqs: [[4, 'BL'], [3, 'BL HL'], [3, 'L BR'], [3, 'BR BL'], [2, 'HR BL'], [1, 'UR BL']],
@@ -36,7 +36,7 @@ export const RIVALS = [
   },
   {
     id: 'vulcano', first: 'Ramiro', nick: 'Vulcano', last: 'Popoca', zone: 'messico', boss: true, from: 'Città del Messico, Messico', record: '36-3', purse: 3600,
-    hp: 420, power: 1.95, speed: 1.02, chin: 1.45, stamina: 150, tell: 500, gap: [800, 1600], heart: 0.95, poise: 17, nerve: 4, rounds: 5,
+    hp: 540, power: 2.15, speed: 1.02, chin: 1.45, stamina: 150, tell: 500, gap: [800, 1600], heart: 0.95, poise: 17, nerve: 4, rounds: 5,
     size: 1.005, feet: { pace: 0.92, mass: 1.35, turn: 180, lag: 0.16, commit: 0.30, range: 1.44, press: 0.95, circ: 0.15, out: 0, moves: { slip: 3, side: 1 } },
     guard: { hi: 0.52, lo: 0.28, react: 0.38, slip: 0.08, adapt: 0.07, counter: 0.36 },
     seqs: [[3, 'HL HR'], [3, 'L HR'], [3, 'R HL'], [2, 'BL HL'], [2, 'UR HL'], [1, 'BR UL HR']],
@@ -47,7 +47,7 @@ export const RIVALS = [
   },
   {
     id: 'catena', first: 'Otis', nick: 'Catena', last: 'Wardell', zone: 'usa', from: 'Detroit, Stati Uniti', record: '28-5', purse: 1900,
-    hp: 320, power: 1.42, speed: 1.12, chin: 1.20, stamina: 185, tell: 470, gap: [350, 850], heart: 0.8, poise: 13, nerve: 5, rounds: 3,
+    hp: 340, power: 1.30, speed: 1.12, chin: 1.20, stamina: 185, tell: 470, gap: [350, 850], heart: 0.8, poise: 13, nerve: 5, rounds: 3,
     size: 0.990, feet: { pace: 1.06, mass: 1.10, turn: 215, lag: 0.13, commit: 0.30, range: 1.42, press: 0.95, circ: 0.25, out: 0.05, moves: { slip: 3, side: 1 } },
     guard: { hi: 0.48, lo: 0.26, react: 0.34, slip: 0.10, adapt: 0.07, counter: 0.20 },
     seqs: [[4, 'L R'], [3, 'L R L'], [3, 'BL HR'], [2, 'L R BL HR'], [2, 'HL R'], [1, 'UR HL']],
@@ -58,7 +58,7 @@ export const RIVALS = [
   },
   {
     id: 'grattacielo', first: 'Isaiah', nick: 'Grattacielo', last: 'Tolliver', zone: 'usa', boss: true, from: 'New York, Stati Uniti', record: '39-2', purse: 4200,
-    hp: 410, power: 1.80, speed: 1.12, chin: 1.15, stamina: 160, tell: 460, gap: [600, 1300], heart: 0.8, poise: 13, nerve: 4, rounds: 5,
+    hp: 590, power: 2.38, speed: 1.12, chin: 1.15, stamina: 160, tell: 460, gap: [600, 1300], heart: 0.8, poise: 13, nerve: 4, rounds: 5,
     size: 1.105, feet: { pace: 1.06, mass: 1.15, turn: 205, lag: 0.13, commit: 0.29, range: 1.70, press: 0.25, circ: 0.55, out: 0.45, moves: { sway: 4, slip: 1, pivot: 1 } },
     guard: { hi: 0.50, lo: 0.20, react: 0.42, slip: 0.20, adapt: 0.09, counter: 0.34 },
     seqs: [[4, 'L'], [4, 'L R'], [3, 'L L R'], [2, 'R'], [2, 'L UR'], [1, 'L R UL']],
@@ -69,7 +69,7 @@ export const RIVALS = [
   },
   {
     id: 'miraggio', first: 'Karim', nick: 'Miraggio', last: 'Zaydan', zone: 'medio', from: 'Amman, Giordania', record: '27-3', purse: 2400,
-    hp: 310, power: 1.60, speed: 1.24, chin: 0.90, stamina: 155, tell: 430, gap: [450, 1150], heart: 0.7, poise: 9, nerve: 4, rounds: 3,
+    hp: 380, power: 2.45, speed: 1.24, chin: 0.90, stamina: 155, tell: 430, gap: [450, 1150], heart: 0.7, poise: 9, nerve: 4, rounds: 3,
     size: 0.995, feet: { pace: 1.24, mass: 0.86, turn: 260, lag: 0.10, commit: 0.28, range: 1.64, press: 0.15, circ: 0.85, out: 0.60, moves: { sway: 4, slip: 2, side: 2, pivot: 2 } },
     guard: { hi: 0.40, lo: 0.16, react: 0.44, slip: 0.40, adapt: 0.08, counter: 0.34 },
     seqs: [[3, '~L w100 R'], [3, 'L HL'], [3, '~R w120 HL'], [2, 'L R'], [2, '~HL w120 BR'], [1, '~L w90 ~R w120 UL']],
@@ -80,7 +80,7 @@ export const RIVALS = [
   },
   {
     id: 'falco', first: 'Saif', nick: 'Falco', last: 'Al Ramadi', zone: 'medio', boss: true, from: 'Dubai, Emirati Arabi', record: '41-1', purse: 5000,
-    hp: 420, power: 1.90, speed: 1.18, chin: 1.20, stamina: 160, tell: 430, gap: [900, 1900], heart: 0.85, poise: 14, nerve: 4, rounds: 5,
+    hp: 580, power: 2.70, speed: 1.18, chin: 1.20, stamina: 160, tell: 430, gap: [900, 1900], heart: 0.85, poise: 14, nerve: 4, rounds: 5,
     size: 1.035, feet: { pace: 1.10, mass: 1.10, turn: 235, lag: 0.11, commit: 0.27, range: 1.68, press: 0.30, circ: 0.70, out: 0.55, moves: { sway: 3, slip: 2, side: 2, pivot: 1 } },
     guard: { hi: 0.52, lo: 0.24, react: 0.46, slip: 0.22, adapt: 0.09, counter: 0.40 },
     seqs: [[4, 'R'], [3, 'L R'], [3, 'HR'], [2, 'L HR'], [2, 'R HL'], [1, 'UR']],
@@ -91,7 +91,7 @@ export const RIVALS = [
   },
   {
     id: 'vespa', first: 'Jun', nick: 'Vespa', last: 'Salonga', zone: 'asia', from: 'Manila, Filippine', record: '30-4', purse: 2600,
-    hp: 320, power: 1.36, speed: 1.36, chin: 0.95, stamina: 190, tell: 400, gap: [400, 950], heart: 0.85, poise: 9, nerve: 5, rounds: 3, south: true,
+    hp: 430, power: 1.35, speed: 1.36, chin: 0.95, stamina: 190, tell: 400, gap: [400, 950], heart: 0.85, poise: 9, nerve: 5, rounds: 3, south: true,
     size: 0.935, feet: { pace: 1.34, mass: 0.80, turn: 280, lag: 0.09, commit: 0.28, range: 1.52, press: 0.65, circ: 0.90, out: 0.50, moves: { slip: 3, side: 3, pivot: 3 } },
     guard: { hi: 0.42, lo: 0.24, react: 0.38, slip: 0.30, adapt: 0.08, counter: 0.28 },
     seqs: [[4, 'R L'], [3, 'R L R L'], [3, 'R L HR'], [2, 'BR HL'], [2, 'L HR BL'], [1, 'UL HR']],
@@ -102,7 +102,7 @@ export const RIVALS = [
   },
   {
     id: 'origami', first: 'Ren', nick: 'Origami', last: 'Orihara', zone: 'asia', boss: true, from: 'Tokyo, Giappone', record: '43-0', purse: 5600,
-    hp: 410, power: 1.75, speed: 1.24, chin: 1.10, stamina: 170, tell: 410, gap: [550, 1150], heart: 0.9, poise: 12, nerve: 4, rounds: 5,
+    hp: 590, power: 1.76, speed: 1.24, chin: 1.10, stamina: 170, tell: 410, gap: [550, 1150], heart: 0.9, poise: 12, nerve: 4, rounds: 5,
     size: 0.985, feet: { pace: 1.18, mass: 0.98, turn: 265, lag: 0.09, commit: 0.26, range: 1.52, press: 0.40, circ: 0.55, out: 0.25, moves: { slip: 5, sway: 2, side: 2, pivot: 3 } },
     guard: { hi: 0.54, lo: 0.30, react: 0.50, slip: 0.34, adapt: 0.10, counter: 0.52 },
     seqs: [[3, 'L R'], [3, 'L BR HL'], [3, 'UL HR'], [2, '~R w100 BL UL'], [2, 'L UR'], [1, 'BL BR UL HR']],
@@ -113,7 +113,7 @@ export const RIVALS = [
   },
   {
     id: 'bolero', first: 'Osniel', nick: 'Bolero', last: 'Carrión', zone: 'resto', from: 'L’Avana, Cuba', record: '35-2', purse: 3200,
-    hp: 360, power: 1.70, speed: 1.26, chin: 1.05, stamina: 170, tell: 400, gap: [500, 1100], heart: 0.8, poise: 11, nerve: 4, rounds: 3, south: true,
+    hp: 450, power: 1.75, speed: 1.26, chin: 1.05, stamina: 170, tell: 400, gap: [500, 1100], heart: 0.8, poise: 11, nerve: 4, rounds: 3, south: true,
     size: 1.010, feet: { pace: 1.28, mass: 0.95, turn: 275, lag: 0.09, commit: 0.26, range: 1.62, press: 0.20, circ: 0.95, out: 0.45, moves: { side: 4, pivot: 4, sway: 3, slip: 2 } },
     guard: { hi: 0.46, lo: 0.22, react: 0.48, slip: 0.40, adapt: 0.09, counter: 0.44 },
     seqs: [[4, 'R'], [3, 'R L'], [3, 'R R L'], [2, 'L HR'], [2, 'R BL HR'], [1, 'UL']],
@@ -124,7 +124,7 @@ export const RIVALS = [
   },
   {
     id: 'eclissi', first: 'Tunde', nick: 'Eclissi', last: 'Akinwale', zone: 'resto', boss: true, from: 'Lagos, Nigeria', record: '46-1', purse: 6500,
-    hp: 480, power: 2.05, speed: 1.12, chin: 1.45, stamina: 165, tell: 430, gap: [650, 1400], heart: 0.95, poise: 18, nerve: 4, rounds: 5,
+    hp: 700, power: 2.10, speed: 1.12, chin: 1.45, stamina: 165, tell: 430, gap: [650, 1400], heart: 0.95, poise: 18, nerve: 4, rounds: 5,
     size: 1.070, feet: { pace: 1.02, mass: 1.45, turn: 200, lag: 0.13, commit: 0.28, range: 1.52, press: 0.90, circ: 0.25, out: 0.05, moves: { slip: 2, sway: 2, side: 1 } },
     guard: { hi: 0.58, lo: 0.28, react: 0.44, slip: 0.10, adapt: 0.09, counter: 0.42 },
     seqs: [[4, 'L R'], [3, 'L HR'], [3, 'HL HR'], [2, 'BR HL'], [2, 'L UR'], [1, 'BL BR UR']],
@@ -135,7 +135,7 @@ export const RIVALS = [
   },
   {
     id: 'nessuno', first: 'Nikos', nick: 'Nessuno', last: 'Laertis', zone: 'mondo', boss: true, world: true, from: 'Itaca, Grecia', record: '61-0', purse: 25000,
-    hp: 520, power: 1.85, speed: 1.28, chin: 1.40, stamina: 185, tell: 390, gap: [450, 1050], heart: 1, poise: 16, nerve: 4, rounds: 7,
+    hp: 880, power: 1.55, speed: 1.28, chin: 1.40, stamina: 185, tell: 390, gap: [450, 1050], heart: 1, poise: 16, nerve: 4, rounds: 7,
     size: 1.040, feet: { pace: 1.20, mass: 1.12, turn: 260, lag: 0.09, commit: 0.25, range: 1.56, press: 0.55, circ: 0.55, out: 0.30, moves: { slip: 4, sway: 3, side: 3, pivot: 3 } },
     guard: { hi: 0.58, lo: 0.30, react: 0.52, slip: 0.28, adapt: 0.11, counter: 0.48 },
     seqs: [[3, 'L R'], [3, 'L R HL'], [3, 'L BR'], [2, '~R w100 HL R'], [2, 'BL HL'], [2, 'UR HL'], [2, 'L L R'], [1, 'BR BL UR HL']],

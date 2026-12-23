@@ -53,15 +53,19 @@ function makeBoxer(s, south, body) {
 }
 
 export class Match {
-  /** size: how tall each body is, 1 = 1.80 m. assist: the player's boxer walks in by himself after the bell and leaves the ropes. */
-  constructor({ player, foe, seed = 1, rounds, roundTime = 60, playerSouth = false, ease = 0, size = {}, assist = true }) {
+  /** size: how tall each body is, 1 = 1.80 m. assist: the player's boxer walks in by himself after the bell and leaves the ropes.
+   *  carry: the share of health the player comes in with. rule: what is different tonight, { k }: blitz (won only by knocking him out before the
+   *  last bell), body (only body blows of the player count), bare (no guard, for either), clean (lost after `max` clean blows taken),
+   *  sudden (the first knockdown decides). Other names (dark, chain) change nothing here. */
+  constructor({ player, foe, seed = 1, rounds, roundTime = 60, playerSouth = false, ease = 0, size = {}, assist = true, carry = 1, rule = null }) {
     this.rnd = rng(seed);
     const F = foe.feet || {}, quick = (v) => 1.1 * (1 + (v - 1) * 0.8);
     this.p = makeBoxer(player, playerSouth, { size: size.p || 1, legs: quick(player.speed) });
     this.f = makeBoxer({ hp: foe.hp * TUNE.hp * (1 - ease * 0.12), power: foe.power * TUNE.power * (1 - ease * 0.14), speed: foe.speed, chin: foe.chin, stamina: foe.stamina, guardMax: 62 + foe.guard.hi * 80 }, foe.south, { size: size.f || foe.size || 1, legs: F.pace ?? 1, mass: F.mass ?? 1, turn: ((F.turn ?? 200) * Math.PI) / 180, lag: F.lag ?? 0.14 });
     this.p.foe = this.f; this.f.foe = this.p;
     this.p.who = 'p'; this.f.who = 'f';
-    this.spec = foe;
+    this.spec = foe; this.rule = rule?.k || ''; this.max = rule?.max ?? 99; this.taken = 0;
+    if (carry < 1) { this.p.hp = this.p.max * Math.max(0.05, carry); this.p.cap = Math.min(this.p.max, this.p.hp + this.p.max * 0.12); }
     this.tellK = 1 + ease * 0.16; this.ease = ease;
     this.rounds = rounds || foe.rounds;
     this.roundTime = roundTime;
@@ -107,7 +111,7 @@ export class Match {
   /** The dodge: a quick step to one side, dir 1 = right. With the feet on their way forwards it goes round the other one. */
   evade(dir) { this.ask({ k: 'side', dir }); }
   pivot(dir) { this.ask({ k: 'pivot', dir }); }
-  guard(on, low = false) { const p = this.p; if (on !== p.guardOn || low !== p.guardLow) { if (on && (!p.guardOn || low !== p.guardLow)) p.guardT = 0; p.guardOn = on; p.guardLow = on && low; } }
+  guard(on, low = false) { const p = this.p; if (this.rule === 'bare') on = false; if (on !== p.guardOn || low !== p.guardLow) { if (on && (!p.guardOn || low !== p.guardLow)) p.guardT = 0; p.guardOn = on; p.guardLow = on && low; } }
   /** Where the feet should go: right and forwards, from -1 to 1. It holds until the next one. */
   move(r, f) { const g = this.p.go; if (r || f) this.idle = 0; g.r = r; g.f = f; }
   special() { if (this.p.grit >= 100) this.ask({ k: 'special' }); }
@@ -136,7 +140,7 @@ export class Match {
     if (this.phase !== 'fight') return;
     this.time -= DT;
     this.stepInput();
-    this.ai.step();
+    this.ai.step(); if (this.rule === 'bare') this.f.guardOn = false;
     this.stepBoxer(this.p);
     if (this.phase === 'fight') this.stepBoxer(this.f);
     if (this.phase === 'fight') this.stepLegs();
@@ -317,6 +321,7 @@ export class Match {
   natural(b, type, side) { const n = b.loaded.includes(side) + b.suits.includes(type); return n === 2 ? 1.12 : n ? 1 : 0.92; }
 
   land(b, d, a, { special, m = null, angle = 0, through = 1 }) {
+    if (this.rule === 'body' && b.who === 'p' && !special && a.type !== 'body') { b.streak = 0; return this.emit('void', { who: d.who, type: a.type, side: a.side }); }
     let k = b.power * (a.opt?.dmg || 1) * (a.tired ? TUNE.tiredDmg : 1) * through, tag = '';
     const winding = d.act && d.act.k === 'punch' && !d.act.done && !d.act.feint, dodging = isDodge(d.act), s = span(b, d);
     if (b.counter > 0) { k *= b.counterK * (special ? 1 : this.natural(b, a.type, a.side)); b.counter = 0; tag = 'counter'; b.stat.countered++; } else if (winding) { k *= b.who === 'p' ? 1.3 : 1.2; tag = b.who === 'p' ? 'counter' : 'caught'; }
@@ -368,6 +373,7 @@ export class Match {
       if (d.who === 'f') this.ai.stopped();
     }
     this.emit('hit', { who: d.who, by: b.who, type: a.type, side: a.side, rear: a.rear, dmg, power, tag, combo: combo && combo.name, streak: b.streak, special: !!special, body, quality: a.quality, graze, angle: angle > SIDE, guarded: through < 1 });
+    if (d.who === 'p' && ++this.taken > this.max) return this.finish('f', 'COLPI');
     if (d.hp <= 0) return this.knockdown(d, a, special);
     if (!body && d.daze > 24 && d.stun <= 0) { d.stun = d.who === 'p' ? 0.9 : 1.6; d.daze = 6; d.act = null; shove(d, a.dx * 0.8, a.dz * 0.8); d.guardOn = d.who === 'p' && d.guardOn; if (d.who === 'f') this.ai.plan = []; this.emit('stun', { who: d.who }); }
   }
@@ -383,7 +389,7 @@ export class Match {
     b.act = null;
     this.queue = []; this.ai.quiet();
     this.phase = 'count';
-    const tko = d.downsRound >= 3;
+    const tko = d.downsRound >= 3 || this.rule === 'sudden';
     // How hard it is to beat the count.
     let up = 99;
     if (d.who === 'f') { const will = this.spec.heart * (1.35 - d.downs * 0.38) - (special ? 0.12 : 0); up = this.rnd() < will ? 3.5 + this.rnd() * 5 : 99; }
@@ -429,7 +435,7 @@ export class Match {
     this.cards.push(judges);
     this.emit('bell', { round: this.round, start: false });
     p.act = f.act = null; p.guardOn = f.guardOn = false; p.stun = f.stun = 0; this.queue = []; this.ai.quiet();
-    if (this.round >= this.rounds) return this.decision();
+    if (this.round >= this.rounds) return this.rule === 'blitz' ? this.finish('f', 'TEMPO') : this.decision();
     this.phase = 'break';
   }
   decision() {

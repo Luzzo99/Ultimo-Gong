@@ -4,6 +4,7 @@ import { LOOKS, PLAYER_GEAR } from './looks.js';
 import { T } from './text.js';
 import { FREE, RANGE } from './camera.js';
 import { count, KINDS, LEVELS, PAY, STEP, TRAINS } from './games.js';
+import { ahead, BOOST, purseOf, sane, stop, stopOpen, zone, zoneOpen, ZONES } from './world.js';
 
 const KEY = 'ultimo-gong';
 export const VERSION = 1;
@@ -33,7 +34,18 @@ export const PRIZES = [
   { id: 'b_corda', slot: 'boots', name: 'Mille salti', price: 0, stars: 55, perks: { speed: 0.02, stamina: 6 }, look: { main: '#3b7d72', trim: '#efe8d6', accent: '#e8a04a', lace: '#efe8d6', sole: '#c9a36a' } },
   { id: 'g_maestro', slot: 'gloves', name: 'Maestro', price: 0, stars: 85, perks: { power: 0.05, speed: 0.02 }, look: { main: '#f1eee4', palm: '#b5141f', strap: '#b5141f', trim: '#d9a441', stitch: '#d9a441', rough: 0.3 } },
 ];
-GEAR.push(...PRIZES);
+// Not for sale either: each one is won with a dare of the world tour, or with the world title.
+export const TROPHIES = [
+  { id: 'b_novanta', slot: 'boots', name: 'Novanta secondi', price: 0, stop: 'it-dare', perks: { speed: 0.015, stamina: 4 }, look: { main: '#e8a04a', trim: '#1a1614', accent: '#1a1614', lace: '#1a1614', sole: '#f1eee4' } },
+  { id: 't_costole', slot: 'shorts', name: 'Costole', price: 0, stop: 'eu-dare', perks: { stamina: 8, hp: 3 }, look: { art: 'pinstripe', main: '#22303f', side: '#c98a4b', trim: '#f1eee4', band: '#c98a4b', text: '#22303f', name: 'ULTIMO GONG' } },
+  { id: 'g_petto', slot: 'gloves', name: 'Petto in fuori', price: 0, stop: 'me-dare', perks: { power: 0.04, chin: 0.03 }, look: { main: '#c2185b', palm: '#6d0f35', strap: '#f6c445', trim: '#1fa39a', stitch: '#f6c445' } },
+  { id: 't_intatto', slot: 'shorts', name: 'Intoccabile', price: 0, stop: 'us-dare', perks: { hp: 10, stamina: 6 }, look: { art: 'towers', main: '#f3f0e8', side: '#1f3f8f', trim: '#c9302c', band: '#1f3f8f', text: '#f3f0e8', name: 'ULTIMO GONG' } },
+  { id: 'g_stelle', slot: 'gloves', name: 'Notte nel deserto', price: 0, stop: 'md-dare', perks: { grit: 0.15, power: 0.03 }, look: { main: '#17264a', palm: '#0d1730', strap: '#e2b869', trim: '#e2b869', stitch: '#f6e7c4', rough: 0.32 } },
+  { id: 'b_lanterne', slot: 'boots', name: 'Mille lanterne', price: 0, stop: 'as-dare', perks: { speed: 0.025, chin: 0.03 }, look: { main: '#b3202a', trim: '#f0b43c', accent: '#f0b43c', lace: '#f7efe0', sole: '#1a1416' } },
+  { id: 't_marea', slot: 'shorts', name: 'Marea', price: 0, stop: 're-dare', perks: { hp: 14, stamina: 6 }, look: { art: 'waves', main: '#0f6f78', side: '#f2c14e', trim: '#f7efe0', band: '#0b4a52', text: '#f2c14e', name: 'ULTIMO GONG' } },
+  { id: 'g_mondo', slot: 'gloves', name: 'Campione del mondo', price: 0, stop: 'mo-title', perks: { power: 0.06, speed: 0.02, grit: 0.10 }, look: { main: '#e7c56a', palm: '#1c1a17', strap: '#1c1a17', trim: '#f7efe0', stitch: '#1c1a17', metal: 0.55, rough: 0.26 } },
+];
+GEAR.push(...PRIZES, ...TROPHIES);
 export const item = (id) => GEAR.find((g) => g.id === id);
 export const DRILLS = KINDS;
 
@@ -44,6 +56,8 @@ const fresh = () => ({
   beaten: [], rec: { w: 0, l: 0, d: 0, ko: 0 }, sessions: 0, combos: {}, best: {}, gym: {}, lesson: false, pad: false, advice: ADVICE, crowned: false, fights: 0, set: defaults(),
   // best: the finest work on each exercise, 0-100, since the first careers; gym: for each exercise, one [points, goals] for each level tried
   // pad: he knows the stick and the buttons; a career from before them is told about it
+  // won: stops of the world tour already won; cup: a tournament half way, { id, step, hp: share of health left }; at: the zone where he is
+  won: [], cup: null, at: 'italia',
   born: 0, n: 0, after: 0, // when this career began, how many times it was saved, and which career it replaced
 });
 
@@ -62,9 +76,13 @@ export function repair(raw) {
   if (Array.isArray(raw.own)) s.own = [...new Set([...s.own, ...raw.own.filter((id) => item(id))])];
   if (raw.gym && typeof raw.gym === 'object') for (const d of DRILLS) if (Array.isArray(raw.gym[d])) { const l = raw.gym[d].slice(0, LEVELS).map((x) => (Array.isArray(x) ? [Math.round(num(x[0], 0, 0, 1e6)), Math.round(num(x[1], 0, 0, 7))] : [0, 0])); if (l.length) s.gym[d] = l; }
   const stars = Object.values(s.gym).flat().reduce((n, x) => n + count(x[1]), 0); for (const p of PRIZES) if (stars >= p.stars && !s.own.includes(p.id)) s.own.push(p.id); // earned is earned
-  for (const k in s.gear) if (item(raw.gear?.[k])?.slot === k && s.own.includes(raw.gear[k])) s.gear[k] = raw.gear[k];
-  // Opponents must have been beaten in order.
+  // Opponents must have been beaten in order, and the stops of the world opened by something.
   if (Array.isArray(raw.beaten)) for (const f of FOES) { if (raw.beaten.includes(f.id)) s.beaten.push(f.id); else break; }
+  if (Array.isArray(raw.won)) s.won = sane(raw.won, s.beaten);
+  for (const p of TROPHIES) if (s.won.includes(p.stop) && !s.own.includes(p.id)) s.own.push(p.id); else if (!s.won.includes(p.stop) && s.own.includes(p.id)) s.own.splice(s.own.indexOf(p.id), 1);
+  { const c = raw.cup, p = c && stop(c.id); if (p && p.field?.length > 1 && stopOpen(s, p)) { const step = Math.round(num(c.step, 0, 0, p.field.length - 1)); if (step > 0) s.cup = { id: p.id, step, hp: num(c.hp, 1, 0.05, 1) }; } }
+  { const z = zone(raw.at); if (z && z.id !== 'mondo' && zoneOpen(s, z)) s.at = z.id; }
+  for (const k in s.gear) if (item(raw.gear?.[k])?.slot === k && s.own.includes(raw.gear[k])) s.gear[k] = raw.gear[k];
   if (raw.combos && typeof raw.combos === 'object') for (const k of Object.keys(raw.combos).slice(0, 20)) s.combos[k] = num(raw.combos[k], 0);
   if (raw.best && typeof raw.best === 'object') for (const d of DRILLS) if (raw.best[d]) s.best[d] = Math.round(num(raw.best[d], 0, 0, 100));
   const D = defaults(); for (const k in D) s.set[k] = typeof raw.set?.[k] === typeof D[k] ? (typeof D[k] === 'number' ? num(raw.set[k], D[k], ...(SPAN[k] || [0, 2])) : raw.set[k]) : D[k];
@@ -76,7 +94,7 @@ export function farther(a, b) {
   if (a.born === b.born && a.born) return b.n > a.n ? b : a;
   if (a.after && a.after === b.born) return a;
   if (b.after && b.after === a.born) return b;
-  const way = (s) => (s.id ? 1 : 0) + (s.fights || 0) + (s.beaten?.length || 0) * 100;
+  const way = (s) => (s.id ? 1 : 0) + (s.fights || 0) + ((s.beaten?.length || 0) + (s.won?.length || 0)) * 100;
   return way(b) > way(a) ? b : a;
 }
 
@@ -97,6 +115,10 @@ export class Career {
   get champion() { return this.index >= FOES.length; }
   open(i) { return i <= this.index; }
   circuitOf(f) { return CIRCUITS[f.circuit]; }
+  /** What to do next, at home or around the world: see world.js. null when everything is won. */
+  get goal() { return ahead(this.s); }
+  /** Goes to train in another zone. The world title is fought at home. */
+  travel(id) { const z = zone(id === 'mondo' ? 'italia' : id); if (!z || !zoneOpen(this.s, z) || this.s.at === z.id) return false; this.s.at = z.id; this.save(); return true; }
 
   perks() { const p = {}; for (const k in this.s.gear) for (const [n, v] of Object.entries(item(this.s.gear[k]).perks)) p[n] = (p[n] || 0) + v; return p; }
   look(gear = this.s.gear) { return { ...LOOKS[this.s.id || 'p_nino'], gloves: item(gear.gloves).look, shorts: { ...item(gear.shorts).look }, boots: item(gear.boots).look }; }
@@ -106,9 +128,8 @@ export class Career {
 
   /** Applies a finished fight and says what changed. Throwing in the towel (r.forfeit) pays nothing. */
   settle(foe, r) {
-    const s = this.s, first = !s.beaten.includes(foe.id), win = r.winner === 'p', out = { win, first, purse: 0, sessions: 0, circuit: false, crown: false };
-    s.fights++;
-    if (win) { s.rec.w++; if (r.how !== 'PUNTI') s.rec.ko++; } else if (r.winner === 'f') s.rec.l++; else s.rec.d++;
+    const s = this.s, first = !s.beaten.includes(foe.id), win = r.winner === 'p', shut = this.shut(), out = { win, first, purse: 0, sessions: 0, circuit: false, crown: false, zones: [] };
+    this.count(r);
     if (r.forfeit) { this.save(); return out; }
     out.purse = Math.round((win ? foe.purse * (first ? 1 : 0.25) : foe.purse * (first ? 0.2 : 0.05)) / 10) * 10;
     if (win && first && r.how !== 'PUNTI') { out.bonus = Math.round((foe.purse * 0.15) / 10) * 10; out.purse += out.bonus; }
@@ -118,9 +139,31 @@ export class Career {
       s.beaten.push(foe.id);
       if (foe.boss && !foe.final) out.circuit = true;
       if (foe.final) { out.crown = true; s.crowned = true; }
+      out.zones = shut.filter((z) => zoneOpen(s, z));
     }
     this.save();
     return out;
+  }
+  count(r) { const s = this.s; s.fights++; if (r.winner === 'p') { s.rec.w++; if (r.how !== 'PUNTI') s.rec.ko++; } else if (r.winner === 'f') s.rec.l++; else s.rec.d++; }
+  /** Zones that are still closed. */
+  shut() { return ZONES.filter((z) => !zoneOpen(this.s, z)); }
+  /**
+   * The same for a stop of the world tour. c: the fight as world.js dealt it, { stop, step, of, heal }; r.left: share of health he has left.
+   * A tournament goes on until its last fight: what is won on the way is a part of its purse, and the rest comes at the end.
+   */
+  settleStop(c, r) {
+    const s = this.s, p = c.stop, first = !s.won.includes(p.id), win = r.winner === 'p', last = c.step >= c.of - 1, shut = this.shut(), out = { win, first, purse: 0, sessions: 0, stop: p, step: c.step, of: c.of, more: win && !last, zones: [], prize: null, title: '', world: false };
+    this.count(r); s.cup = null; if (r.forfeit) { this.save(); return out; }
+    const all = purseOf(p) * (first ? 1 : 0.25), part = !win ? 0.15 / c.of : c.of === 1 ? 1 : last ? 0.6 : 0.4 / (c.of - 1); out.purse = Math.round((all * part) / 10) * 10;
+    if (win && first && r.how !== 'PUNTI' && !p.rule) { out.bonus = Math.round((all * part * 0.15) / 10) * 10; out.purse += out.bonus; }
+    s.purse += out.purse;
+    if (out.more) { const left = Math.min(1, Math.max(0.05, r.left ?? 1)); s.cup = { id: p.id, step: c.step + 1, hp: Math.round((left + (1 - left) * c.heal) * 1000) / 1000 }; this.save(); return out; }
+    if (first && p.kind !== 'dare') { out.sessions = 1; s.sessions = Math.min(12, s.sessions + 1); }
+    if (win && first) {
+      s.won.push(p.id); if (p.prize && !s.own.includes(p.prize)) { s.own.push(p.prize); out.prize = item(p.prize); }
+      if (p.kind === 'title') { out.title = zone(p.zone).champ; out.world = p.zone === 'mondo'; } out.zones = shut.filter((z) => zoneOpen(s, z));
+    }
+    this.save(); return out;
   }
   combo(name) { this.s.combos[name] = (this.s.combos[name] || 0) + 1; }
 
@@ -138,16 +181,16 @@ export class Career {
    * the work and the higher the level; without sessions it is practice, but goals reached for the first time always pay.
    */
   train({ kind, level = 0, points = 0, score = 0, stars = 0 }) {
-    const s = this.s, was = this.mark(kind, level), top = this.top(kind), fresh = stars & ~was[1], out = { gains: {}, record: points > was[0], before: was[0], fresh, purse: count(fresh) * PAY[level], opened: 0, prizes: [], session: s.sessions > 0 };
+    const s = this.s, was = this.mark(kind, level), top = this.top(kind), fresh = stars & ~was[1], out = { gains: {}, record: points > was[0], before: was[0], fresh, purse: count(fresh) * PAY[level], opened: 0, prizes: [], session: s.sessions > 0, local: false }, k = zone(s.at).stops.find((p) => p.kind === 'gym').boost.includes(kind) ? BOOST : 1;
     const grow = (stat, x) => { const v = s.stats[stat], g = Math.max(0, Math.min(10 - v, x)); if (!g) return; s.stats[stat] = Math.round((v + g) * 100) / 100; out.gains[stat] = (out.gains[stat] || 0) + g; };
-    if (out.session) { s.sessions--; for (const [stat, share] of Object.entries(TRAINS[kind])) grow(stat, share * (0.45 + (score / 100) * 1.1) * (1 + 0.05 * level) * (1 - s.stats[stat] * 0.045)); }
+    if (out.session) { s.sessions--; out.local = k > 1; for (const [stat, share] of Object.entries(TRAINS[kind])) grow(stat, k * share * (0.45 + (score / 100) * 1.1) * (1 + 0.05 * level) * (1 - s.stats[stat] * 0.045)); }
     if (fresh & 1) for (const [stat, share] of Object.entries(TRAINS[kind])) grow(stat, share * STEP);
     const g = (s.gym[kind] = s.gym[kind] || []); while (g.length <= level) g.push([0, 0]); g[level] = [Math.max(was[0], Math.round(points)), was[1] | stars];
     s.best[kind] = Math.max(s.best[kind] || 0, Math.round(score)); if (!s.best[kind]) delete s.best[kind]; s.purse += out.purse;
     if (this.top(kind) > top) out.opened = this.top(kind); for (const p of PRIZES) if (this.allStars >= p.stars && !s.own.includes(p.id)) { s.own.push(p.id); out.prizes.push(p); }
     this.save(); return out;
   }
-  buy(id) { const g = item(id), s = this.s; if (!g || g.stars || s.own.includes(id) || s.purse < g.price) return false; s.purse -= g.price; s.own.push(id); this.wear(id); return true; }
+  buy(id) { const g = item(id), s = this.s; if (!g || g.stars || g.stop || s.own.includes(id) || s.purse < g.price) return false; s.purse -= g.price; s.own.push(id); this.wear(id); return true; }
   wear(id) { const g = item(id); if (!g || !this.s.own.includes(id)) return false; this.s.gear[g.slot] = id; this.save(); return true; }
 }
 

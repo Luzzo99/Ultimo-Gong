@@ -67,6 +67,7 @@ export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = nul
         if (p.counter > 0 && r() < S.smart * Math.max(0.4, S.know)) { k = p.suits[Math.floor(r() * p.suits.length)]; if (!p.loaded.includes(side)) side = p.loaded[0]; } // the lit glove
         else if (!hot && r() < S.smart * 0.6 && f.guardOn) k = f.guardLow ? 'hook' : r() < 0.5 ? 'body' : 'upper';
         if (S.legs && m.gap > 1.45 && k !== 'body') k = 'straight';
+        if (m.rule === 'body' && r() < 0.35 + S.smart * 0.6) k = 'body'; // tonight nothing else counts
         if (walkT && p.go.f < 0) { walkT = 0; m.move(0, 0); } // on the way back a punch has no step in it
         m.punch(k, side);
       }
