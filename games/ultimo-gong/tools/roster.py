@@ -346,8 +346,8 @@ MORE = {
     },
     # ---- Mexico --------------------------------------------------------------------------
     "colibri": {  # Merida: the lightest of all
-        "H": 1.62,
-        "body": dict(race={"asian": 0.55, "caucasian": 0.45}, muscle=0.72, weight=-0.8, ideal=0.8, height=-0.35),
+        "H": 1.61,
+        "body": dict(race={"asian": 0.55, "caucasian": 0.45}, muscle=0.72, weight=-0.85, ideal=0.8, height=-0.35),
         "det": {"head/head-oval": 0.35, "head/head-round": 0.25, "head/head-age": -0.3, "nose/nose-hump": 0.35, "nose/nose-scale-depth": 0.3,
                 "nose/nose-width2": 0.2, "*cheek/cheek-bones": 0.5, "*eyes/eye-scale": 0.35, "mouth/mouth-scale-horiz": 0.2,
                 "chin/chin-triangle": 0.3, "*armslegs/lowerarm-muscle": 0.6},
@@ -415,7 +415,7 @@ MORE = {
         "k1": 0.32, "k2": 0.76,
     },
     "giada": {  # Shanghai: smooth, polished, unhurried
-        "H": 1.72,
+        "H": 1.71,
         "body": dict(race={"asian": 1}, muscle=0.7, weight=-0.82, ideal=0.95, height=-0.02, age=0.15),
         "det": {"head/head-oval": 0.6, "forehead/forehead-scale-vert": 0.3, "nose/nose-scale-vert": 0.2, "nose/nose-scale-horiz": -0.25,
                 "*cheek/cheek-volume": -0.15, "*cheek/cheek-bones": 0.3, "chin/chin-triangle": 0.25, "mouth/mouth-scale-horiz": -0.2,
@@ -459,24 +459,24 @@ MORE = {
     },
     # ---- the champions of the five weights ---------------------------------------------------
     "respiro": {  # Bangkok, lightweight: a former novice monk, every muscle in its place
-        "H": 1.67,
-        "body": dict(race={"asian": 0.9, "african": 0.1}, muscle=0.86, weight=-0.72, ideal=1.0, height=-0.2, age=0.1),
+        "H": 1.66,
+        "body": dict(race={"asian": 0.9, "african": 0.1}, muscle=0.86, weight=-0.95, ideal=1.0, height=-0.2, age=0.1),
         "det": {"head/head-oval": 0.4, "head/head-round": 0.2, "nose/nose-width2": 0.2, "nose/nose-scale-vert": -0.1, "*cheek/cheek-bones": 0.6,
                 "head/head-fat": -0.4, "mouth/mouth-lowerlip-volume": 0.4, "mouth/mouth-upperlip-volume": 0.3, "eyebrows/eyebrows-angle": -0.2,
                 "chin/chin-width": 0.1, "*armslegs/upperleg-muscle": 0.4, "*armslegs/lowerleg-muscle": 0.6},
         "k1": 0.4, "k2": 0.92,
     },
     "orologiaio": {  # Tbilisi, welterweight: small lenses, small gestures, no wasted time
-        "H": 1.77,
-        "body": dict(race={"caucasian": 1}, muscle=0.82, weight=-0.7, ideal=0.95, height=0.05, age=0.2),
+        "H": 1.76,
+        "body": dict(race={"caucasian": 1}, muscle=0.82, weight=-0.78, ideal=0.95, height=0.05, age=0.2),
         "det": {"head/head-rectangular": 0.35, "head/head-triangular": 0.3, "nose/nose-hump": 0.8, "nose/nose-scale-depth": 0.5, "nose/nose-scale-vert": 0.25,
                 "*cheek/cheek-bones": 0.45, "head/head-fat": -0.5, "chin/chin-prominent": 0.25, "chin/chin-width": 0.2, "eyebrows/eyebrows-trans": -0.5,
                 "forehead/forehead-scale-vert": 0.35, "mouth/mouth-scale-horiz": -0.2, "*ears/ear-wing": 0.3},
         "k1": 0.36, "k2": 0.85,
     },
     "diamante": {  # Johannesburg, middleweight: cut by hand
-        "H": 1.80,
-        "body": dict(race={"african": 0.95, "caucasian": 0.05}, muscle=0.95, weight=-0.5, ideal=1.0, height=0.08),
+        "H": 1.79,
+        "body": dict(race={"african": 0.95, "caucasian": 0.05}, muscle=0.95, weight=-0.6, ideal=1.0, height=0.08),
         "det": {"head/head-diamond": 0.7, "*cheek/cheek-bones": 0.9, "head/head-fat": -0.45, "nose/nose-scale-horiz": 0.05, "chin/chin-triangle": 0.35,
                 "chin/chin-prominent": 0.35, "eyebrows/eyebrows-trans": -0.35, "eyebrows/eyebrows-angle": 0.35, "mouth/mouth-upperlip-volume": 0.15,
                 "torso/torso-vshape": 0.6, "*armslegs/upperarm-muscle": 0.55, "*armslegs/upperarm-shoulder-muscle": 0.8},
