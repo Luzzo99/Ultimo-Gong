@@ -1,7 +1,8 @@
 // Progress rules: saves, purses, training, gear. Run: node --test tests/career.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Career, GEAR, DRILLS, farther, item, repair } from '../web/src/career.js';
+import { Career, GEAR, DRILLS, PRIZES, farther, item, repair } from '../web/src/career.js';
+import { GOALS, LEVELS, PAY, STEP, TRAINS } from '../web/src/games.js';
 import { FOES, CIRCUITS } from '../web/src/roster.js';
 
 const memory = (first = null) => { const m = { v: first, n: 0, read: () => m.v, write: (s) => { m.v = JSON.parse(JSON.stringify(s)); m.n++; } }; return m; };
@@ -34,15 +35,39 @@ test('bosses open circuits and the last one gives the title once', () => {
   assert.equal(circuits, CIRCUITS.length - 1); assert.equal(crowns, 1); assert.ok(c.champion); assert.equal(c.next, null); assert.ok(c.s.crowned);
   assert.equal(c.settle(FOES[FOES.length - 1], KO).crown, false);
 });
-test('training uses sessions, never passes ten, better scores give more', () => {
-  const lo = born({ sessions: 1 }).train('bag', 0).gain, hi = born({ sessions: 1 }).train('bag', 100).gain; assert.ok(lo > 0 && hi > lo * 2);
-  const c = born({ sessions: 99 }); for (let i = 0; i < 60; i++) c.train('rope', 100); assert.ok(c.s.stats.wind <= 10 && c.s.stats.wind > 9);
-  const none = born().train('dodge', 100); assert.equal(none.gain, 0); assert.ok(none.record);
-  assert.equal(new Set(DRILLS.map((d) => born({ sessions: 1 }).train(d, 50).stat)).size, 4);
+const work = (kind, score, o = {}) => ({ kind, level: 0, points: score * 100, score, stars: 0, ...o }), sum = (g) => Object.values(g).reduce((a, b) => a + b, 0);
+test('training uses sessions, never passes ten, better work and higher levels give more', () => {
+  const one = (o) => sum(born({ sessions: 1 }).train(work('bag', 0, o)).gains), lo = one({}), hi = one({ score: 100 }); assert.ok(lo > 0 && hi > lo * 2); assert.ok(one({ score: 100, level: 4 }) > hi * 1.15 && one({ score: 100, level: 4 }) < hi * 1.25);
+  const c = born({ sessions: 99 }); for (let i = 0; i < 60; i++) c.train(work('rope', 100)); assert.ok(c.s.stats.wind <= 10 && c.s.stats.wind > 9); assert.equal(c.s.sessions, 39);
+  const none = born().train(work('dodge', 100)); assert.deepEqual(none.gains, {}); assert.ok(none.record && !none.session);
+  for (const k of DRILLS) { const g = born({ sessions: 1 }).train(work(k, 60)).gains; assert.deepEqual(Object.keys(g).sort(), Object.keys(TRAINS[k]).sort(), k); assert.ok(Math.abs(sum(g) - lo - 0.66) < 1e-9, `${k} is worth a session like the others`); }
+  assert.equal(new Set(DRILLS.flatMap((k) => Object.keys(TRAINS[k]))).size, 4);
 });
 test('two trainings per opponent are enough to be ready for the final, not to be maxed', () => {
-  const c = born(); for (const f of FOES.slice(0, -1)) { c.settle(f, KO); for (const d of [DRILLS[c.s.fights % 4], DRILLS[(c.s.fights + 2) % 4]]) c.train(d, 80); }
+  const c = born(); let i = 0; for (const f of FOES.slice(0, -1)) { c.settle(f, KO); for (let n = 0; n < 2; n++) c.train(work(DRILLS[i++ % DRILLS.length], 80, { level: Math.min(4, i >> 3), stars: 1 })); }
   const v = Object.values(c.s.stats), avg = v.reduce((a, b) => a + b, 0) / 4; assert.ok(avg > 3 && avg < 7, `average ${avg}`);
+});
+test('the first goal opens the next level, one at a time, and the fifth is the last', () => {
+  const c = born(); assert.equal(c.top('feet'), 0); assert.equal(c.train(work('feet', 40, { stars: 6 })).opened, 0, 'the other two goals open nothing');
+  for (let l = 0; l < LEVELS; l++) { assert.equal(c.top('feet'), l); assert.equal(c.train(work('feet', 40, { level: l, stars: 1 })).opened, l < LEVELS - 1 ? l + 1 : 0); assert.equal(c.train(work('feet', 40, { level: l, stars: 1 })).opened, 0); }
+  assert.equal(c.top('feet'), LEVELS - 1); assert.equal(c.top('rope'), 0, 'each exercise has its own road');
+});
+test('a goal pays the first time only, a passed level always leaves something', () => {
+  const c = born(), a = c.train(work('ball', 70, { level: 1, stars: 3 })); assert.equal(a.purse, PAY[1] * 2); assert.equal(a.gains.speed, STEP, 'even without a session'); assert.equal(c.s.purse, PAY[1] * 2);
+  const b = c.train(work('ball', 90, { level: 1, stars: 7 })); assert.equal(b.purse, PAY[1]); assert.deepEqual(b.gains, {}); assert.equal(b.fresh, 4); assert.ok(b.record && b.before === 7000);
+  const d = c.train(work('ball', 60, { level: 1, stars: 1 })); assert.equal(d.purse, 0); assert.ok(!d.record); assert.deepEqual(c.mark('ball', 1), [9000, 7]); assert.equal(c.stars('ball'), 3); assert.equal(c.s.best.ball, 90);
+});
+test('stars bring the prizes of the gym, which money cannot buy', () => {
+  const c = born({ purse: 99999 }), all = DRILLS.length * LEVELS * 3; let got = []; for (const p of PRIZES) { assert.ok(p.stars > 0 && p.stars <= all && p.price === 0); assert.equal(c.buy(p.id), false); assert.equal(c.wear(p.id), false); }
+  assert.equal(c.prize, PRIZES[0]); for (let l = 0; l < LEVELS; l++) for (const k of DRILLS) { const r = c.train(work(k, 80, { level: l, stars: 7 })); for (const p of r.prizes) { assert.ok(c.allStars >= p.stars && c.allStars - 3 < p.stars); got.push(p.id); } }
+  assert.deepEqual(got, PRIZES.map((p) => p.id)); assert.equal(c.allStars, all); assert.equal(c.prize, null); assert.ok(c.wear(got[0])); assert.equal(c.s.gear.gloves, got[0]);
+  const total = PAY.reduce((a, b) => a + b, 0) * 3 * DRILLS.length, purses = FOES.reduce((a, f) => a + f.purse, 0); assert.ok(total < purses * 0.15, `the ring stays the way to earn: ${total} against ${purses}`);
+});
+test('the gym in a save: rubbish is cleaned, old records open levels, prizes already earned are there', () => {
+  const s = repair({ v: 1, id: 'p_nino', gym: { bag: [[12000, 7], 'x', [-5, 99]], feet: 'no', rope: Array(40).fill([1, 1]), nope: [[1, 1]] }, best: { bag: 95, rope: 70, dodge: 12, ball: 'x' } });
+  assert.deepEqual(s.gym.bag, [[12000, 7], [0, 0], [0, 7]]); assert.equal(s.gym.rope.length, LEVELS); assert.deepEqual(Object.keys(s.gym).sort(), ['bag', 'rope']); assert.deepEqual(repair(s).gym, s.gym);
+  const old = born({ best: { bag: 95, mitts: 70, rope: 40 } }); assert.deepEqual(['bag', 'mitts', 'rope', 'ball'].map((k) => old.top(k)), [2, 1, 0, 0]); assert.deepEqual(old.s.gym, {}, 'an older career starts with no goal reached and no record lost'); assert.equal(old.s.best.bag, 95);
+  const full = Object.fromEntries(DRILLS.map((k) => [k, Array(LEVELS).fill([9, 7])])), rich = repair({ v: 1, id: 'p_nino', gym: full, gear: { gloves: 'g_maestro' } }); for (const p of PRIZES) assert.ok(rich.own.includes(p.id)); assert.equal(rich.gear.gloves, 'g_maestro');
 });
 test('gear must be paid for, is worn at once and keeps its perks', () => {
   const g = GEAR.find((x) => x.slot === 'gloves' && x.price > 0), c = born({ purse: g.price - 1 });
@@ -50,12 +75,12 @@ test('gear must be paid for, is worn at once and keeps its perks', () => {
   assert.ok(c.wear('g_base')); assert.deepEqual(c.perks(), {});
 });
 test('a career survives being closed and opened again', () => {
-  const m = memory({ v: 1, id: 'p_malik', name: 'Malik' }), a = new Career(m); a.settle(FOES[0], KO); a.train('mitts', 77); a.buy('t_mare'); a.combo('Uno-Due'); a.s.set.shake = 0; a.save();
+  const m = memory({ v: 1, id: 'p_malik', name: 'Malik' }), a = new Career(m); a.settle(FOES[0], KO); a.train(work('mitts', 77, { level: 2, stars: 5 })); a.buy('t_mare'); a.combo('Uno-Due'); a.s.set.shake = 0; a.save();
   assert.deepEqual(new Career(m).s, a.s); a.reset(); const b = new Career(m); assert.equal(b.started, false); assert.equal(b.s.set.shake, 0); assert.equal(b.s.purse, 0);
 });
 test('every gear item is complete and has a price that the career can pay', () => {
   const ids = new Set(); for (const g of GEAR) { assert.ok(!ids.has(g.id)); ids.add(g.id); assert.ok(g.name && g.look && g.slot); assert.equal(item(g.id), g); }
-  assert.ok(FOES.reduce((a, f) => a + f.purse, 0) > GEAR.reduce((a, g) => a + g.price, 0) * 0.6);
+  assert.ok(PRIZES.every((g) => GEAR.includes(g) && Object.keys(g.perks).length)); assert.ok(FOES.reduce((a, f) => a + f.purse, 0) > GEAR.reduce((a, g) => a + g.price, 0) * 0.6);
 });
 test('a save is written only when something has changed', () => {
   const m = memory(), c = new Career(m); c.save(); assert.equal(m.n, 0);

@@ -1,4 +1,6 @@
 // Every word the interface says, in one place. Opponent texts live in roster.js.
+/** 12.480 */
+export const dots = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
 export const T = {
   title: 'Ultimo Gong',
   tapStart: 'Tocca il gong', searching: 'Cerco la tua carriera…',
@@ -37,16 +39,29 @@ export const T = {
   stats: { power: 'Potenza', speed: 'Velocità', wind: 'Fiato', chin: 'Mascella' },
   statHint: { power: 'Pugni più pesanti', speed: 'Colpi e schivate più rapidi', wind: 'Più energia, recupero più veloce', chin: 'Più vita e guardia più solida' },
   drills: {
-    bag: { name: 'Sacco', stat: 'power', how: 'Tocca i guantoni quando il sacco torna verso di te. Alterna le mani.' },
-    mitts: { name: 'Colpitori', stat: 'speed', how: 'Ada chiama il pugno: tocca quel guantone, o scorri da lì, quando il cerchio si chiude.' },
-    rope: { name: 'Corda', stat: 'wind', how: 'Tocca a sinistra e a destra, a ogni giro di corda.' },
-    dodge: { name: 'Schivate', stat: 'chin', how: 'Ada tira piano. Schiva di lato, lontano dal guantone acceso, o para.' },
+    bag: { name: 'Sacco', how: 'Colpisci quando il sacco torna verso di te. In alto leggi la serie: finché resta pulita, ogni colpo pesa di più.', keys: 'J e L diretti, U e O ganci, K e I montanti, M e . al corpo.' },
+    ball: { name: 'Pera veloce', how: 'Due pollici, metà schermo per mano: tocca il lato che si accende, a tempo. Se tieni il ritmo la pera accelera.', keys: 'J o A la sinistra, L o D la destra.' },
+    dodge: { name: 'Riflessi', how: 'Guantone arancio: schiva di lato, lontano da lui. Luce verde: colpisci con quella mano. Se non si accende niente è una finta: resta fermo.', keys: 'Q ed E schivano, J e L colpiscono.' },
+    rope: { name: 'Corda', how: 'Tocca il lato che si accende, a ogni giro. «Doppio» vuol dire due pollici insieme. Chi inciampa perde fiato: finito quello, finita la prova.', keys: 'J o A la sinistra, L o D la destra, insieme per il doppio salto.' },
+    mitts: { name: 'Colpitori', how: 'Ada apre un guanto: tira quel colpo quando il cerchio si chiude. Se il suo guantone si accende d’arancio, prima schiva e poi rispondi.', keys: 'J e L diretti, U e O ganci, K e I montanti, M e . al corpo, Q ed E schivate.' },
+    feet: { name: 'Gambe', how: 'Con il joystick arriva sul cerchio prima che si stringa. Cerchio verde: entra e colpisci dove si accende la luce. Non restare fermo davanti ad Ada.', keys: 'W A S D per camminare, Z e X per girarle intorno, J e L colpiscono.' },
+    block: { name: 'Difesa', how: 'Alza la guardia all’ultimo istante: è una parata. Al corpo serve la guardia bassa. Finita la serie si apre un guanto verde: rispondi con quella mano.', keys: 'Spazio la guardia, Maiusc la guardia bassa, J e L rispondono, Q ed E schivano.' },
   },
-  trainTitle: 'Scegli l’esercizio', trainNone: 'Per oggi basta. Le sedute tornano dopo ogni incontro.', trainFree: 'Prova libera', trainFreeHint: 'Senza sedute ti alleni per il gusto di farlo: le qualità non salgono.',
-  drillEnd: ['Ci sei quasi.', 'Discreto.', 'Bene così!', 'Magnifico!'], drillGain: (s, n) => `${s} +${n.toFixed(1).replace('.', ',')}`, go: 'Via', record: 'record', newRecord: 'Nuovo record', again: 'Ancora', back: 'Indietro', next: 'Avanti', quit: 'Esci', close: 'Chiudi',
-  perfect: 'Perfetto', good: 'Bene', late: 'Tardi', early: 'Presto', wrong: 'Altro colpo', miss: 'Perso', trip: 'Inciampato',
+  levels: ['Novizio', 'Dilettante', 'Professionista', 'Sfidante', 'Campione'], level: 'Livello',
+  /** The three goals of a level: in full on the page, short while he works. */
+  goals: {
+    points: (n) => `${dots(n)} punti`, series: (n, k) => (k === 'bag' ? `${n} serie pulite` : `${n} combinazioni pulite`), heavy: (n, k, L) => `${n} colpi da ${L.heavy} kg in su`, hits: (n) => `${n} colpi a segno`, pace: (n) => `Ritmo di ${n} colpi al minuto`, perfect: (n) => `${n} schivate perfette`, react: (n) => `Reazione media entro ${n} millesimi`,
+    streak: (n) => `${n} di fila`, breath: (n) => `Arriva in fondo con ${n}% di fiato`, doubles: (n) => `${n} doppi salti`, run: (n) => `${n} colpi perfetti di fila`, slips: (n) => `${n} schivate`, quick: (n) => `${n} cerchi al volo`, strikes: (n) => `${n} colpi sui cerchi verdi`, taken: (n) => (n ? `Non più di ${n} colpi presi` : 'Nessun colpo preso'), parries: (n) => `${n} parate`, counters: (n) => `${n} contrattacchi`,
+  },
+  goal: { points: 'punti', series: 'serie', heavy: 'pesanti', hits: 'a segno', pace: 'al min', perfect: 'perfette', react: 'ms', streak: 'di fila', breath: 'fiato oltre', doubles: 'doppi', run: 'perfetti di fila', slips: 'schivate', quick: 'al volo', strikes: 'sui verdi', taken: 'presi', parries: 'parate', counters: 'risposte' },
+  steps: { alt: 'Passo alternato', both: 'Piedi uniti', twice: 'Doppi salti' }, both: 'Insieme', any: 'Dove vuoi',
+  series: 'Serie pulita',
+  prize: (n, name) => `${name}: ti mancano ${n === 1 ? 'una stella' : `${n} stelle`}`, prizeDone: 'Hai tutti i premi della palestra', prizeWon: (name) => `Premio: ${name}`, opened: (n) => `Aperto il livello ${n}`, star: (n) => (n === 1 ? '1 stella' : `${n} stelle`), starPay: (n) => `Ogni stella nuova vale ${n} €`, passed: 'Il primo obiettivo apre il livello dopo', bestWork: (n) => `Precisione migliore ${n}%`, work: 'Precisione', points: 'punti', nextLevel: 'Livello dopo', reaction: (n) => `${n} ms`, kilos: (n) => `${n} kg`, dropped: 'Senza fiato',
+  trainTitle: 'Una seduta fa crescere le qualità.', trainNone: 'Per oggi basta. Le sedute tornano dopo ogni incontro.', trainFree: 'Prova libera', trainFreeHint: 'Senza sedute le qualità non salgono, ma stelle, record e premi sì.',
+  drillEnd: ['Ci sei quasi.', 'Livello superato', 'Bene così!', 'Magnifico!'], drillGain: (s, n) => `${s} +${Math.max(0.1, n).toFixed(1).replace('.', ',')}`, go: 'Via', record: 'record', newRecord: 'Nuovo record', again: 'Ancora', back: 'Indietro', next: 'Avanti', quit: 'Esci', close: 'Chiudi',
+  perfect: 'Perfetto', good: 'Bene', late: 'Tardi', early: 'Presto', wrong: 'Altro colpo', miss: 'Perso', trip: 'Inciampato', half: 'Insieme!', hit: 'Preso', quick: 'Al volo', calm: 'Finta vista', bait: 'Era una finta', hands: 'Schiva, non parare', far: 'Resta vicino', parry: 'Parata', counter: 'Contrattacco', strike: 'A segno', slow: 'Rispondi!', high: 'Guardia alta', low: 'Guardia bassa',
 
-  locker: { gloves: 'Guantoni', shorts: 'Calzoncini', boots: 'Stivaletti', buy: 'Compra', wear: 'Indossa', worn: 'Addosso', owned: 'Tuo', guard: 'Guardia', poor: 'La borsa non basta', noPerk: 'Nessun effetto' },
+  locker: { gloves: 'Guantoni', shorts: 'Calzoncini', boots: 'Stivaletti', buy: 'Compra', wear: 'Indossa', worn: 'Addosso', owned: 'Tuo', guard: 'Guardia', poor: 'La borsa non basta', need: (n) => `ne servono ${n}`, noPerk: 'Nessun effetto' },
   perks: { power: 'Potenza', speed: 'Velocità', grit: 'Grinta', guard: 'Guardia', hp: 'Vita', stamina: 'Fiato', chin: 'Mascella' },
 
   board: { title: 'Tabellone', locked: 'Prima batti gli altri', beaten: 'Battuto', now: 'Tocca a te', record: 'Record', from: 'Da', purse: 'Borsa', rounds: 'riprese', boss: 'Titolo di circuito', final: 'Titolo assoluto', south: 'Mancino', sig: 'Colpo firma', ada: 'Il consiglio di Ada', up: 'Sali sul ring', free: 'Incontro amichevole: borsa ridotta.' },
@@ -68,7 +83,7 @@ export const T = {
   end: { title: 'Campione', text: ['Il gong suona dodici volte sopra Porto Cenere.', 'Ada non dice niente. Stacca la vecchia foto dal muro e ci appende la tua.', 'Domattina alle sette, in palestra. Si ricomincia dal jab.'], cont: 'Torna in palestra' },
 
   combos: { title: 'Combinazioni', hint: 'L’ultimo colpo della serie fa molto più male.', done: 'Riuscita', todo: 'Da provare' },
-  punch: { straight: 'Diretto', hook: 'Gancio', upper: 'Montante', body: 'Al corpo' }, side: { L: 'sinistro', R: 'destro' },
+  hand: { L: 'S', R: 'D' }, punch: { straight: 'Diretto', hook: 'Gancio', upper: 'Montante', body: 'Al corpo' }, side: { L: 'sinistro', R: 'destro' },
 
   options: { title: 'Opzioni', music: 'Musica', sfx: 'Effetti', level: 'Difficoltà', levels: ['Dura', 'Giusta', 'Morbida'], aid: 'Aiuti visivi', aids: ['Spenti', 'Lievi', 'Pieni'], shake: 'Scossoni', shakes: ['No', 'Lievi', 'Pieni'], flash: 'Lampi ridotti', calm: 'Movimento ridotto', blood: 'Sangue', haptics: 'Vibrazione', on: 'Sì', off: 'No', how: 'Come si gioca', credits: 'Crediti', reset: 'Ricomincia da zero', resetAsk: 'Cancello carriera, borsa e allenamenti?', resetYes: 'Cancella tutto', resetNo: 'Tieni la carriera', quality: 'Grafica', qualities: ['Auto', 'Leggera', 'Alta'],
     pulse: (p) => `Fluidità nell’ultimo incontro: ${p.fps} immagini al secondo, quasi mai sotto ${p.low}. Dettaglio ${p.tier + 1} su 4, ${p.w} × ${p.h} punti.`, noPulse: 'Dopo un incontro qui leggi quanto è fluido il gioco su questo dispositivo.' },

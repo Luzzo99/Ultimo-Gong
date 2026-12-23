@@ -50,7 +50,7 @@ export class Thumbs {
     if (k === 'dodge') this.dodge(b); this.sync();
   }
   move(id, x, y, t) {
-    const q = this.fingers.get(id); if (!q) return; q.x = x; q.y = y; q.t = t; const dx = x - q.x0, dy = y - q.y0, l = Math.hypot(dx, dy); q.far = Math.max(q.far, l);
+    const q = this.fingers.get(id); if (!q) return; this.now = t; q.x = x; q.y = y; q.t = t; const dx = x - q.x0, dy = y - q.y0, l = Math.hypot(dx, dy); q.far = Math.max(q.far, l);
     if (q.k === 'stick') { const sx = x - q.ax, sy = y - q.ay, s = Math.hypot(sx, sy); if (s > FULL) { q.ax += sx * (1 - FULL / s); q.ay += sy * (1 - FULL / s); } } // it follows the thumb
     else if (q.k === 'guard') q.low = dy > (q.low ? DOWN * 0.5 : DOWN);
     else if (q.k === 'dodge') { const b = this.hit(x, y), A = this.at[b]; if (b && b !== q.b && Math.hypot(x - A.x, y - A.y) < A.r) this.slide(q, b, t); }
@@ -58,7 +58,7 @@ export class Thumbs {
     this.sync();
   }
   up(id, t, lost = false) {
-    const q = this.fingers.get(id); if (!q) return; this.fingers.delete(id); this.sync(); if (lost) return;
+    const q = this.fingers.get(id); if (!q) return; this.now = t; this.fingers.delete(id); this.sync(); if (lost) return;
     if (q.k === 'glove' && !q.done && !q.sent && !q.idle) this.punch('straight', q);
     if (q.k === 'stick') { const dx = q.x - q.x0, dy = q.y - q.y0; if (t - q.t0 <= FLING && Math.abs(dx) >= this.step * 1.15 && Math.abs(dx) > Math.abs(dy) * 1.3) this.dodge(dx < 0 ? 'left' : 'right'); }
   }
@@ -73,10 +73,12 @@ export class Thumbs {
     this.punch(up ? (dy < 0 ? 'upper' : 'body') : 'hook', q, !!q.sent); q.sent = t;
   }
   dodge(b) { this.send({ k: 'dodge', dir: b === 'left' ? -1 : 1 }); }
-  punch(type, q, swap = false) { this.send({ k: 'punch', type, side: q.b, ...(swap ? { swap } : {}), ...(type === 'straight' ? { tap: true } : {}) }); }
+  /** ago: for who waits for the thumb to leave, how long before it had come down, in seconds. */
+  punch(type, q, swap = false) { this.send({ k: 'punch', type, side: q.b, ...(swap ? { swap } : {}), ...(this.quick ? {} : { ago: Math.max(0, (this.now - q.t0) / 1000) }), ...(type === 'straight' ? { tap: true } : {}) }); }
 
   /** Once a frame: things that happen while nobody moves. quick: a tap counts before the thumb leaves. */
   tick(t) {
+    this.now = t;
     for (const q of this.fingers.values()) if (q.k === 'glove') {
       if (!q.done && !q.sent && !q.idle && t - q.t0 >= (this.quick ? (q.far < 4 ? STILL : SLOW) : AGAIN * 1.4)) { this.punch('straight', q); q.sent = t; }
       if ((q.done || (q.sent && t - q.sent > SWAP)) && t - q.t > 60 && t - q.sent > AGAIN) Object.assign(q, { done: false, sent: 0, idle: true, x0: q.x, y0: q.y, t0: t, far: 0 });

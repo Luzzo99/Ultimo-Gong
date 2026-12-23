@@ -3,7 +3,7 @@ import { Stage } from './stage.js';
 import { Arena } from './arena.js';
 import { Bout } from './bout.js';
 import { Gym } from './gym.js';
-import { Hud } from './hud.js';
+import { ALL, Hud } from './hud.js';
 import { Ui } from './ui.js';
 import { Input } from './input.js';
 import { Career, DRILLS, farther } from './career.js';
@@ -13,7 +13,9 @@ import { Home } from './home.js';
 import { loadMasks } from './skin.js';
 import { CIRCUITS, foe as foeById } from './roster.js';
 import { obey, STEPS } from './spar.js';
-import { T } from './text.js';
+import { dots, T } from './text.js';
+import { LV } from './drills.js';
+import { GOALS, HALVES, LIVE } from './games.js';
 import { adjust, hand } from './camera.js';
 import { pad } from './thumbs.js';
 
@@ -115,7 +117,7 @@ export class App {
     if (this.veiled && (this.odd = !this.odd)) return; // menus over a dark sheet: half the frames are enough
     const dt = Math.min(0.1, (ms * (this.veiled ? 2 : 1)) / 1000);
     try {
-      if (this.bout) this.fightFrame(dt); else { this.gym.update(dt); if (this.gym.drill) this.hud.drillFrame(this.gym.drill, this.gym.cue); this.hud.press(this.input, this.gym.spar && this.gym.spar.m); }
+      if (this.bout) this.fightFrame(dt); else { this.gym.update(dt); const G = this.gym.game, sp = this.gym.spar; if (G) this.hud.drillFrame(G, this.gym.cue); this.hud.press(this.input, sp && !sp.y ? sp.m : null, G && this.gym.cue ? this.gym.cue.now : ''); }
       this.sound.update(dt, this.bout && this.bout.arena.crowd ? this.bout.arena.crowd.hype || 0 : 0);
       w.render();
       if (this.bout && this.mode === 'fight') this.stage.note(ms);
@@ -154,7 +156,7 @@ export class App {
       foe: () => { if (!el.closest('.solid')) this.from = 'hub'; this.veil(true); this.ui.sheet(foeById(v)); },
       fight: () => this.fight(v), corner: () => this.leaveCorner(v), after: () => this.after(),
       train: () => { this.endDrill(); g.view('hub'); this.veil(true); this.ui.train(); this.sound.music('palestra', 0.35); },
-      drill: () => { this.veil(false); g.view(v, { cut: true }); this.ui.drillIntro(v); }, drillGo: () => this.startDrill(v),
+      drill: () => { const [k, l] = v.split(':'); this.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.ui.drillIntro(k, Math.min(l === undefined ? 9 : +l, this.career.top(k)), !!this.desk); }, drillGo: () => this.startDrill(v),
       locker: () => this.locker('gloves'), slot: () => this.locker(v), try: () => this.locker(this.lock.slot, v),
       wear: () => { this.career.wear(v); this.sound.play('stamp', { v: 0.6 }); this.locker(this.lock.slot, v); }, buy: () => { if (this.career.buy(v)) { this.sound.play('coins'); this.buzz('success'); } this.locker(this.lock.slot, v); },
       guard2: () => { s.south = v === '1'; this.career.save(); this.locker(this.lock.slot, this.lock.sel); },
@@ -206,13 +208,28 @@ export class App {
     if (h.padEl) h.padEl.remove(); h.padEl = null; if (!w.tap) h.buttons([...(from('jab') ? ['L', 'R'] : []), ...(from('right') ? ['left', 'right'] : []), ...(from('guard') ? ['guard'] : [])]);
     this.ui.lesson(words, !!w.tap); h.ask(show, desk ? (half && L.keys[w.id + '2']) || L.keys[w.id] : '');
   }
-  startDrill(kind) {
-    if (!DRILLS.includes(kind)) return;
-    this.mode = 'drill'; this.veil(false); this.ui.clear(); this.hud.drill(T.drills[kind].name); this.gym.start(kind, (Math.random() * 1e6) | 0); this.hud.buttons({ bag: ['L', 'R'], mitts: ['L', 'R'], dodge: ['left', 'right', 'guard'] }[kind] || [], false); this.input.thumbs.quick = false; this.input.enable(true); this.kind = kind; this.sound.music('palestra', 0.6);
-    this.input.raw = kind === 'rope' ? (side) => { if (!this.paused) this.gym.command({ k: 'punch', type: 'straight', side }); } : null; // both halves of the screen: there is no stick here
-    this.hud.big(T.drills[kind].name, '', 1300); this.sound.play('bell', { at: 1.45, v: 0.5, room: 0.3 });
+  /** An exercise at a level: 'bag:2'. */
+  startDrill(v) {
+    const [kind, l] = String(v).split(':'); if (!DRILLS.includes(kind)) return; const level = Math.min(+l || 0, this.career.top(kind)), I = this.input;
+    this.mode = 'drill'; this.veil(false); this.ui.clear(); this.kind = kind; this.level = level; this.mult = 1; this.hud.drill(T.drills[kind].name, { kind, level, goals: GOALS[kind][level] }); this.gym.start(kind, { level, seed: (Math.random() * 1e6) | 0, player: this.career.player() });
+    this.hud.buttons({ bag: ['L', 'R'], mitts: LV.mitts[level].slip ? ['L', 'R', 'left', 'right'] : ['L', 'R'], dodge: ['L', 'R', 'left', 'right'], feet: ['L', 'R', 'left', 'right'], block: ALL }[kind] || [], kind === 'feet');
+    I.thumbs.quick = LIVE.includes(kind); I.enable(true); I.raw = HALVES.includes(kind) ? (side) => { if (!this.paused) this.gym.command({ k: 'punch', type: 'straight', side }); } : null; // both halves of the screen: there is no stick here
+    this.sound.music('palestra', 0.6); this.hud.big(T.drills[kind].name, `${T.level} ${level + 1}`, 1300); this.sound.play('bell', { at: 1.45, v: 0.5, room: 0.3 });
   }
   endDrill() { if (this.gym.drill || this.gym.spar) this.gym.stop(); if (this.mode === 'drill') { this.mode = 'menu'; this.input.enable(false); this.input.raw = null; this.hud.clear(); } }
+  /** One thing done in an exercise: a word when it is worth reading, and nothing where they come too fast to be read. */
+  judged(e) {
+    const h = this.hud, k = this.kind, bad = e.q < 0.5, fast = HALVES.includes(k), y = this.gym.game && this.gym.game.y, up = y && y.mult > this.mult; if (y) this.mult = y.mult;
+    const word = k === 'rope' && !e.q ? T.trip : e.tag === 'hit' && !LIVE.includes(k) ? T.miss : T[e.tag] || '', small = e.ms ? T.reaction(e.ms) : k === 'bag' && e.kg && e.kg >= LV.bag[this.level].heavy ? T.kilos(e.kg) : '';
+    if (up) h.pop(`×${y.mult}`, 'hot', small); else if (bad || (!fast && (e.tag !== 'good' || small))) h.pop(word, bad ? 'bad sm' : 'hot sm', small);
+    if (bad) this.buzz('heavy'); else if (fast || LIVE.includes(k)) this.buzz('light'); this.sound.target = Math.min(0.95, 0.5 + e.streak * 0.02);
+  }
+  /** The bell at the end: the career learns, the page tells. */
+  drillOver(e) {
+    const S = this.sound, k = this.kind, l = this.level, y = this.gym.game.y, r = this.career.train(e); this.mode = 'menu'; this.input.enable(false); this.input.raw = null; this.hud.clear(); this.gym.stop();
+    S.play('bell', { v: 0.6, room: 0.3 }); S.target = 0.35; if (r.purse) S.play('coins', { at: 0.75, v: 0.6 }); if (r.prizes.length || r.opened) S.play('stamp', { at: 0.5 }); if (e.stars) { S.play('win', { at: 0.35, v: 0.5 }); this.buzz('success'); }
+    if (r.prizes.length) this.gym.player(this.career.player()); this.gym.view('hub', { cut: true }); this.ui.drillEnd(k, l, y, r, e.why);
+  }
   gymEvent(e) {
     const h = this.hud, S = this.sound;
     if (e.ev === 'gong') { S.play('gong', { v: 1, exact: true, room: 0.35 }); this.buzz('heavy'); }
@@ -225,8 +242,12 @@ export class App {
     if (e.ev === 'lessonEnd') this.lessonDone(true);
     if (e.ev === 'slip' && e.who === 'p') this.buzz('success');
     if (e.ev === 'call' && e.name) h.pop(e.name, 'sm');
-    if (e.ev === 'judge') { const bad = e.q < 0.5; if (e.tag !== 'good') h.pop(this.kind === 'rope' && !e.q ? T.trip : T[e.tag === 'hit' ? 'miss' : e.tag], bad ? 'bad sm' : 'hot sm'); if (this.kind === 'rope' || this.kind === 'dodge') this.buzz(bad ? 'heavy' : 'light'); S.target = Math.min(0.95, 0.5 + e.streak * 0.03); }
-    if (e.ev === 'end') { const k = this.kind; this.mode = 'menu'; this.input.enable(false); this.input.raw = null; h.clear(); this.gym.stop(); S.play('bell', { v: 0.6, room: 0.3 }); S.target = 0.35; const r = this.career.train(k, e.score); if (r.gain) this.buzz('success'); this.gym.view('hub', { cut: true }); this.ui.drillEnd(k, e.score, r); if (e.score >= 65) S.play('win', { at: 0.35, v: 0.5 }); }
+    if (e.ev === 'call' && e.step) h.pop(T.steps[e.step], 'sm');
+    if (e.ev === 'judge') this.judged(e);
+    if (e.ev === 'series' && e.of > 1) h.pop(e.name || T.series, 'hot sm', `+${dots(e.pts)}`);
+    if (e.ev === 'dodged') h.pop(T.call.dodged.side, 'cool sm', `+${dots(e.pts)}`);
+    if (e.ev === 'empty') h.pop(T.early, 'bad sm');
+    if (e.ev === 'end') this.drillOver(e);
   }
 
   // ---- the fight ---------------------------------------------------------------------------------------

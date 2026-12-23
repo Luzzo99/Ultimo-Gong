@@ -21,13 +21,18 @@ export const BUTTON = (() => {
   const chevrons = '<path d="M25 11 12 24l13 13M38 11 25 24l13 13"/>', glove = '<path d="M14 33c-4-4-6-9-6-15C8 10 13 6 21 6h3c7 0 11 4 11 11v3"/><path d="M35 20c5-3 9 1 7 6l-6 9H14"/><path d="M29 24c2-3 4-4 6-4"/><path d="M14 41h22"/>', ticks = '<path class="tk" d="m20-3 4-4 4 4M20 51l4 4 4-4M-3 20l-4 4 4 4M51 20l4 4-4 4"/>';
   return { L: svg(glove + ticks), R: svg(flip(glove, true) + ticks), left: svg(chevrons), right: svg(flip(chevrons, true)), guard: svg('<path d="M24 6l15 5v12c0 9-6 15-15 19-9-4-15-10-15-19V11z"/>') };
 })();
+/** The soles that leave the floor at a turn of the rope. */
+export const FOOT = (() => { const f = '<path d="M20 6c8 0 11 6 10 13-1 6-3 8-3 14 0 6-3 10-8 10s-7-4-6-9c1-6-1-9-2-14C10 12 13 6 20 6z"/>'; return { L: svg(f), R: svg(flip(f, true)) }; })();
 export const GESTURE = { straight: 'tap', upper: 'up', hook: 'in', body: 'down' };
 
+/** A goal: full when it has been reached. */
+export const star = (on) => `<svg class="star${on ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.600l2.900 6.100 6.600.900-4.800 4.600 1.200 6.600L12 17.600l-5.900 3.200 1.200-6.600L2.500 9.600l6.600-.900z"/></svg>`;
 export const icon = (n) => svg({
   back: '<path d="M30 10 16 24l14 14"/>', pause: '<path d="M17 11v26M31 11v26" stroke-width="5"/>', close: '<path d="M12 12l24 24M36 12 12 36"/>', gear: '<path d="M8 15h32M8 33h32"/><circle cx="30" cy="15" r="5" fill="#120d0b"/><circle cx="18" cy="33" r="5" fill="#120d0b"/>',
   cam: '<path d="M5 14h24v20H5zM29 21l14-7v20l-14-7"/><circle cx="17" cy="24" r="4.5"/>',
   bag: '<path d="M24 4v6M17 10h14v30a4 4 0 0 1-4 4h-6a4 4 0 0 1-4-4zM17 17h14M17 36h14"/>', mitts: '<path d="M14 40V20a8 8 0 0 1 16 0v3l4-3a4 4 0 0 1 5 6l-9 10v4zM14 34h16"/><circle cx="22" cy="24" r="3.5"/>',
   rope: '<path d="M10 40c-6-18-2-34 14-34s20 16 14 34"/><path d="M10 34v10M38 34v10" stroke-width="5"/>', dodge: '<circle cx="30" cy="14" r="6"/><path d="M27 21c-6 5-8 12-7 21M8 12h10M6 20h9M8 28h7"/>',
+  ball: '<path d="M8 8h32M24 8v5M24 13c-2 6-8 9-8 16a8 8 0 0 0 16 0c0-7-6-10-8-16zM7 26l-4 5 4 5M41 26l4 5-4 5"/>', feet: '<ellipse cx="17" cy="31" rx="5" ry="9"/><ellipse cx="31" cy="17" rx="5" ry="9"/><path d="M8 12l5-5 5 5M13 7v11M30 36l5 5 5-5M35 41V30"/>', block: '<path d="M24 5l15 5v12c0 10-6 16-15 20-9-4-15-10-15-20V10z"/><path d="M16 24l6 6 11-12"/>',
   train: '<path d="M6 24h36M12 15v18M36 15v18M7 19v10M41 19v10"/>', locker: '<path d="M12 5h24v38H12zM17 12h14M17 17h14M31 27v5"/>', board: '<path d="M7 40V8h34v32zM7 18h34M18 18v22M18 29h23"/>', combos: '<path d="M8 36h8V24h8V14h8V6"/><path d="M26 8l6-4 6 4"/>',
   share: '<path d="M16 19h-5v22h26V19h-5M24 29V6M16 13l8-8 8 8"/>',
   ice: '<path d="M10 16 24 8l14 8v16l-14 8-14-8zM10 16l14 8 14-8M24 24v16"/>', water: '<path d="M18 6h12v7c5 3 6 8 6 12v15a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V25c0-4 1-9 6-12zM12 28h24"/>', grit: '<path d="M26 4 10 27h12l-2 17 18-25H26z"/>',

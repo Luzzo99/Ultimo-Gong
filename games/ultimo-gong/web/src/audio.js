@@ -41,6 +41,7 @@ const MAKE = {
   step: () => { const s = bp(300 + rnd() * 160, 1.2), c = lp(1500); return each(0.09, (t) => s(noise()) * dec(t, 0.016) + c(noise()) * dec(t, 0.006) * 0.4); },
   squeak: () => { let ph = 0; const f = 1300 + rnd() * 700; return each(0.09, (t) => { ph += (TAU * (f + 500 * Math.sin(t * 60))) / SR; return Math.sin(ph) * Math.sin((Math.PI * t) / 0.09) * 0.5; }); },
   tock: () => { const b = thump(420, 900, 0.006, 0.05), c = bp(1500, 3); return each(0.2, (t) => b(t) + c(noise()) * dec(t, 0.012) * 1.5); },
+  board: () => { const b = thump(150, 420, 0.007, 0.040), c = bp(720, 1.6), d = bp(1650, 2.2); return each(0.16, (t) => Math.tanh(1.5 * (b(t) * 0.6 + c(noise()) * dec(t, 0.014) * 3.2 + d(noise()) * dec(t, 0.006) * 1.6))); },
   tick: () => { const c = bp(2600, 2); return each(0.05, (t) => c(noise()) * dec(t, 0.006) * 2 + Math.sin(TAU * 1250 * t) * dec(t, 0.008) * 0.5); },
   press: () => { const b = thump(110, 260, 0.010, 0.045), c = bp(1300, 1.1); return each(0.16, (t) => b(t) * 0.6 + c(noise()) * dec(t, 0.012) * 3.2); },
   stamp: () => { const b = thump(60, 170, 0.016, 0.13), c = bp(950, 0.8), m = bp(300, 1), p = hp(2500); return each(0.5, (t) => Math.tanh(1.7 * (b(t) * 0.7 + c(noise()) * dec(t, 0.024) * 5 + m(noise()) * dec(t, 0.08) * 3.5 + p(noise()) * dec(t - 0.02, 0.05) * 0.4))); },
@@ -50,7 +51,7 @@ const MAKE = {
   lose: () => { let l = lp(900); const N = [[0, 220], [0.32, 207.65], [0.64, 164.8]]; return each(2.2, (t) => l(N.reduce((s, [a, f]) => { const q = t - a; if (q < 0) return s; return s + (((f * q) % 1) * 2 - 1) * 0.4 * Math.min(1, q / 0.04) * dec(q - 0.2, a > 0.6 ? 0.7 : 0.18); }, 0))); },
   power: () => { let ph = 0, y = 0; return each(1.1, (t) => { const u = t / 1.05; ph += (TAU * (60 + 340 * u * u)) / SR; const k = 1 - Math.exp((-TAU * (200 + 5200 * u * u)) / SR); y += (noise() - y) * k; return (Math.sin(ph) * 0.5 + y * 0.9) * u * u * (t > 1.05 ? 0 : 1); }); },
 };
-const VARY = { jab: 4, heavy: 4, body: 3, block: 3, whoosh: 3, grunt: 4, step: 3, squeak: 2 };
+const VARY = { jab: 4, heavy: 4, body: 3, block: 3, whoosh: 3, grunt: 4, step: 3, squeak: 2, board: 3 };
 
 /** Many throats at once: buzzing voices through vowel filters. */
 function* choir({ sec, voices, sr = 22050, pitch, vowels, burst, air = 0.25 }) {

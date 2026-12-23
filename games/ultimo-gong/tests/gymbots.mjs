@@ -1,0 +1,59 @@
+// People of different skill at the seven exercises, to see what the levels ask of them.
+// Run: node tests/gymbots.mjs [runs] [kinds]   prints how often each goal is reached.
+import { fileURLToPath } from 'node:url';
+import { Drill } from '../web/src/drills.js';
+import { Work } from '../web/src/floor.js';
+import { count, GOALS, KINDS, LEVELS, LIVE } from '../web/src/games.js';
+import { rng } from '../web/src/sim.js';
+
+/** beat: how far from the beat, seconds (sd). slip: wrong hand or nothing at all. rt: seconds to answer a light. aim: spread of a dodge or a guard at the last moment.
+ *  bait: how often a feint works. legs: seconds lost at every new mark. fast: blows a second that the thumbs can do. */
+export const PEOPLE = {
+  nuovo: { beat: 0.105, slip: 0.13, rt: 0.70, aim: 0.095, bait: 0.55, legs: 0.60, fast: 2.6 },
+  medio: { beat: 0.070, slip: 0.06, rt: 0.54, aim: 0.065, bait: 0.30, legs: 0.38, fast: 3.6 },
+  bravo: { beat: 0.047, slip: 0.025, rt: 0.43, aim: 0.045, bait: 0.12, legs: 0.24, fast: 4.8 },
+  campione: { beat: 0.031, slip: 0.010, rt: 0.35, aim: 0.030, bait: 0.05, legs: 0.16, fast: 6.0 },
+};
+export const BODY = { stats: { power: 0, speed: 0, wind: 0, chin: 0 }, perks: {} }, SIZE = { p: 1, f: 0.915 };
+export const make = (kind, o) => (LIVE.includes(kind) ? new Work(kind, { player: BODY, size: SIZE, ...o }) : new Drill(kind, o));
+
+/** Somebody who plays: call it once a step. */
+export function human(D, q, seed = 1) {
+  const r = rng(seed * 7919 + 13), g = (sd) => { const u = Math.max(1e-6, r()), v = r(); return sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(6.2832 * v); }, seen = new Map(), once = (n, f) => { if (!seen.has(n)) seen.set(n, f()); return seen.get(n); }; let last = -9;
+  if (D instanceof Drill) return () => {
+    const n = D.next; if (!n) return;
+    const p = once(n, () => { const j = n.of && n.j > 0 ? 1 : 1.15, crowd = Math.max(0, q.fast * (D.t - last) < 1 ? 0.03 : 0); return { off: g(q.beat * j) + crowd, bad: r() < q.slip * (n.twice ? 2 : 1) * (1 + 0.5 * D.level * (n.type !== 'straight' ? 0.3 : 0.1)), idle: r() < 0.4, done: false }; }); if (p.done) return;
+    if (n.act === 'slip') { if (D.t >= n.at - 0.16 + p.off) { p.done = true; if (!p.bad) D.command({ k: 'dodge', dir: n.side === 'L' ? -1 : 1 }); } return; }
+    const at = Math.max(n.at + p.off, last + 1 / q.fast); if (D.t < at) return; p.done = true; last = D.t; if (p.bad && p.idle) return;
+    const side = n.side === 'B' || n.side === 'A' ? 'L' : n.side, s2 = p.bad ? (side === 'L' ? 'R' : 'L') : side; D.command({ k: 'punch', type: n.type, side: s2 }); if (n.side === 'B' && !p.bad) D.command({ k: 'punch', type: n.type, side: 'R' });
+  };
+  const { m } = D; return () => { const N = D.now, { p, f } = m; if (!N) { if (D.kind === 'feet') m.move(0, 0); return; }
+    const P = once(N, () => ({ off: g(q.aim), rt: Math.max(0.2, q.rt + g(q.rt * 0.16)), bad: r() < q.slip, bait: r() < q.bait, done: false })), a = f.act, left = a && a.k === 'punch' && !a.done && !a.feint ? a.hit - a.t : null;
+    if (D.kind === 'feet') {
+      if (N.k === 'strike') { m.move(0, 0); if (!P.done && N.t > P.rt) { P.done = true; m.punch('straight', P.bad ? (N.side === 'L' ? 'R' : 'L') : N.side); } return; }
+      if (left !== null && left < 0.17 + P.off && !P.ev && !P.bad) { P.ev = true; m.evade(r() < 0.5 ? 1 : -1); }
+      if (N.t < q.legs || !D.mark) return m.move(0, 0); const x = D.mark.x - p.x, z = D.mark.z - p.z, d = Math.hypot(x, z) || 1, sx = (f.x - p.x) / m.gap, sz = (f.z - p.z) / m.gap, w = g(0.25); let rr = (-x * sz + z * sx) / d, ff = (x * sx + z * sz) / d; const c = Math.cos(w), s = Math.sin(w); return m.move(rr * c - ff * s, rr * s + ff * c);
+    }
+    if (N.k === 'light' || N.k === 'open') { if (D.kind === 'block') m.guard(false); if (!P.done && N.t > P.rt * (N.k === 'open' ? 0.9 : 1)) { P.done = true; m.punch('straight', P.bad ? (N.side === 'L' ? 'R' : 'L') : N.side); } return; }
+    if (N.k === 'feint') { if (P.bait && !P.done && N.t > 0.3) { P.done = true; m.evade(1); } return; }
+    if (left === null || P.done) return;
+    if (D.kind === 'dodge') { if (left < 0.17 + P.off && N.t > q.rt * 0.6) { P.done = true; m.evade((N.side === 'L') === !P.bad ? -1 : 1); } return; }
+    if (!P.up && left < 0.11 + P.off * 1.3 && N.t > q.rt * 0.55) { P.up = true; m.guard(false); m.guard(true, (N.type === 'body') === !P.bad); }
+  };
+}
+export function play(kind, level, who, seed, o = {}) {
+  const D = make(kind, { level, seed, ...o }), act = human(D, PEOPLE[who] || who, seed); let k = 0, end = null;
+  const read = D instanceof Drill ? () => { D.step(1 / 120); return D.drain(); } : () => D.step(1 / 120);
+  while (!D.over && k++ < 120 * 100) { for (const e of read()) if (e.ev === 'end') end = e; act(); if (D.kind === 'block' && !D.now) D.m.guard(false); }
+  if (!end) for (const e of D instanceof Drill ? D.drain() : D.step(1 / 60)) if (e.ev === 'end') end = e; return { D, y: D.y, t: D.t, end };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const N = +process.argv[2] || 30, kinds = process.argv[3] ? process.argv[3].split(',') : KINDS;
+  for (const k of kinds) for (let l = 0; l < LEVELS; l++) {
+    const row = Object.keys(PEOPLE).map((w) => {
+      const R = [...Array(N)].map((_, i) => play(k, l, w, i + 1).y), mid = (f) => R.map(f).sort((a, b) => a - b)[N >> 1], G = GOALS[k][l];
+      return `${w.padEnd(8)} ${String(mid((y) => y.points)).padStart(6)} ${String(mid((y) => y.score)).padStart(3)}%  ${G.slice(1).map(([x]) => `${x} ${mid((y) => y.value(x))}`).join(' ')}  [${G.map((g, i) => String(Math.round((R.filter((y) => y.stars & (1 << i)).length / N) * 100)).padStart(3)).join('')}]`;
+    }); console.log(`${k} ${l + 1}  ${GOALS[k][l].map((g) => g.join(' ')).join(', ')}\n   ${row.join('\n   ')}`);
+  }
+}

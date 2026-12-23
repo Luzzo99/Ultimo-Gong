@@ -1,10 +1,12 @@
 // Screens around the fight. Each method fills #ui; clicks come back through app.do(name, arg).
-import { T } from './text.js';
+import { dots, T } from './text.js';
 import { CIRCUITS, FOES } from './roster.js';
 import { COMBOS } from './sim.js';
 import { DRILLS, GEAR, item } from './career.js';
 import { esc } from './hud.js';
-import { BUTTON, gesture, GESTURE, icon } from './icons.js';
+import { BUTTON, gesture, GESTURE, icon, star } from './icons.js';
+import { LV } from './drills.js';
+import { count, GOALS, LEVELS, PAY, TRAINS } from './games.js';
 import { frame, hand } from './camera.js';
 
 const card = (id) => `assets/cards/${id}.webp`, face = (id) => `assets/cards/${id}_f.webp`;
@@ -111,16 +113,27 @@ export class Ui {
   ending(name) { this.set(`<section class="screen" style="background:var(--teatro);color:var(--ink);justify-content:space-between"><div style="text-align:center;padding-top:3vh"><h1 style="font-size:clamp(66px,23vmin,150px)">${T.end.title}</h1><p style="font:400 clamp(20px,6vmin,32px)/1.15 var(--slab)">${esc(name)}</p></div><img src="${card(this.c.s.id)}" alt="" style="height:min(44vh,420px);align-self:center"><div style="background:var(--ink);color:var(--paper);padding:16px var(--r) calc(16px + var(--b)) var(--l);margin:-12px calc(-1*var(--r)) calc(-1*var(--b)) calc(-1*var(--l))">${T.end.text.map((t) => `<p style="margin-bottom:8px">${t}</p>`).join('')}${btn('hubNew', T.end.cont, 'wide')}</div></section>`); }
 
   train() {
-    const s = this.c.s, n = s.sessions;
-    this.set(`<section class="screen solid">${head(T.hub.train)}<div class="scroll"><p style="margin-bottom:10px">${n ? `<b class="badge">${T.hub.sessions(n)}</b> ${T.trainTitle}` : T.trainNone}</p>
-      ${DRILLS.map((k) => { const d = T.drills[k]; return `<button class="drill" data-a="drill" data-v="${k}">${icon(k)}<span class="grow"><b>${d.name}</b><span class="small">${T.stats[d.stat]}. ${T.statHint[d.stat]}</span></span><span class="best"><b>${s.best[k] ?? '–'}</b>${T.record}</span></button>`; }).join('')}
-      <div style="display:grid;gap:9px;margin-top:16px">${Object.keys(T.stats).map((k) => statRow(k, s.stats[k])).join('')}</div>${n ? '' : `<p class="small" style="margin-top:12px">${T.trainFreeHint}</p>`}</div></section>`);
+    const c = this.c, s = c.s, n = s.sessions, all = c.allStars, p = c.prize;
+    this.set(`<section class="screen solid">${head(T.hub.train)}<div class="scroll"><p style="margin-bottom:10px">${n ? `<b class="badge">${T.hub.sessions(n)}</b> ${T.trainTitle}` : `${T.trainNone} ${T.trainFreeHint}`}</p>
+      <div class="prize"><span class="row">${star(true)}<b>${all}</b>/${DRILLS.length * LEVELS * 3}</span><span class="grow">${p ? T.prize(p.stars - all, p.name) : T.prizeDone}<span class="ink"><i style="transform:scaleX(${p ? Math.min(1, all / p.stars) : 1})"></i></span></span></div>
+      ${DRILLS.map((k) => { const top = c.top(k); return `<button class="drill" data-a="drill" data-v="${k}">${icon(k)}<span class="grow"><b>${T.drills[k].name}</b><span class="small">${Object.keys(TRAINS[k]).map((x) => T.stats[x]).join(' e ')}</span></span><span class="best"><b class="row">${star(c.stars(k) > 0)}${c.stars(k)}</b>${T.levels[top]}</span></button>`; }).join('')}
+      <div style="display:grid;gap:9px;margin-top:16px">${Object.keys(T.stats).map((k) => statRow(k, s.stats[k])).join('')}</div></div></section>`);
   }
-  drillIntro(k) { const d = T.drills[k]; this.set(`<section class="screen" style="justify-content:flex-end"><div class="sheet" style="width:min(100%,560px);margin:0 auto"><div class="row"><span style="color:var(--gold);width:44px">${icon(k)}</span><h2>${d.name}</h2></div><p>${d.how}</p><div class="row">${btn('train', T.back, 'ghost')}${btn('drillGo', T.go, 'red grow', k)}</div></div></section>`); }
-  drillEnd(k, score, r) {
-    const line = T.drillEnd[score < 40 ? 0 : score < 65 ? 1 : score < 88 ? 2 : 3], n = this.c.s.sessions, v = this.c.s.stats[r.stat];
-    this.set(`<section class="screen" style="justify-content:flex-end;background:linear-gradient(#120d0b00 30%,#120d0bd9 70%)"><div class="cols" style="width:min(100%,560px);margin:0 auto;display:flex;flex-direction:column;gap:12px"><div class="row" style="align-items:flex-end"><h1 class="grow">${line}</h1><span style="font:400 clamp(60px,18vmin,96px)/.9 var(--disp);color:var(--gold)">${score}</span></div>
-      <div class="gain">${r.gain ? `<span>${T.drillGain(T.stats[r.stat], r.gain)}</span>` : ''}${r.record ? `<span class="alt">${T.newRecord}</span>` : ''}</div>${statRow(r.stat, v)}${r.gain ? '' : `<p class="small">${T.trainFreeHint}</p>`}<div class="row">${btn('drillGo', `${T.again}${n ? ` (${n})` : ''}`, 'ghost grow', k)}${btn(n ? 'train' : 'hub', n ? T.next : T.result.gym, 'red grow')}</div></div></section>`);
+  /** One exercise: how it works, the levels, what the chosen one asks and pays. keys: is there a keyboard? */
+  drillIntro(k, level, keys = false) {
+    const d = T.drills[k], c = this.c, top = c.top(k), m = c.mark(k, level), L = k === 'bag' ? LV.bag[level] : null;
+    this.set(`<section class="screen work"><div class="sheet"><div class="row"><span class="ic">${icon(k)}</span><h2 class="grow">${d.name}</h2>${m[0] ? `<span class="small" style="text-align:right">${T.record}<b class="d" style="display:block;font-size:24px">${dots(m[0])}</b></span>` : ''}</div><p>${d.how}${keys ? ` <span class="small">${d.keys}</span>` : ''}</p>
+      <div class="lvs">${T.levels.map((name, i) => { const q = c.mark(k, i)[1]; return `<button data-a="drill" data-v="${k}:${i}" class="${i === level ? 'on' : ''}" aria-pressed="${i === level}" aria-label="${T.level} ${i + 1}, ${name}" ${i > top ? 'disabled' : ''}>${i > top ? icon('lock') : `<b>${i + 1}</b><span>${[0, 1, 2].map((j) => star(q >> j & 1)).join('')}</span>`}</button>`; }).join('')}</div>
+      <div class="aims"><b class="d">${T.levels[level]}</b>${GOALS[k][level].map((g, i) => `<div>${star(m[1] >> i & 1)}<span class="grow">${T.goals[g[0]](g[1], k, L)}</span>${m[1] >> i & 1 ? '' : `<i>${PAY[level]} €</i>`}</div>`).join('')}</div>
+      ${level === top && top < LEVELS - 1 ? `<p class="small">${T.passed}.</p>` : ''}<div class="row">${btn('train', T.back, 'ghost')}${btn('drillGo', c.s.sessions ? T.go : T.trainFree, 'red grow', `${k}:${level}`)}</div></div></section>`);
+  }
+  /** r: what the career made of it; y: the tally, for the goals. */
+  drillEnd(k, level, y, r, why) {
+    const c = this.c, n = c.s.sessions, bits = y.stars, more = !!(bits & 1) && level < LEVELS - 1, L = k === 'bag' ? LV.bag[level] : null, ceil = (w) => w === 'react' || w === 'taken' || w === 'breath';
+    const chips = [...Object.entries(r.gains).map(([q, v]) => `<span>${T.drillGain(T.stats[q], v)}</span>`), r.purse ? `<span>+${r.purse} €</span>` : '', r.record ? `<span class="alt">${T.newRecord}</span>` : '', r.opened ? `<span class="alt">${T.opened(r.opened + 1)}</span>` : '', ...r.prizes.map((p) => `<span class="alt">${T.prizeWon(p.name)}</span>`)].join('');
+    this.set(`<section class="screen result"><div class="cols"><div class="said"><div class="stars3" role="img" aria-label="${T.star(count(bits))}">${[0, 1, 2].map((i) => star(i < count(bits))).join('')}</div><h1>${why ? T.dropped : T.drillEnd[bits & 1 ? count(bits) : 0]}</h1><p class="how">${dots(y.points)} ${T.points}<br><span class="small">${T.drills[k].name}, ${T.level.toLowerCase()} ${level + 1}. ${T.work} ${y.score}%</span></p></div>
+      <div class="sum"><div class="aims">${GOALS[k][level].map((g, i) => { const v = y.value(g[0]); return `<div class="${r.fresh >> i & 1 ? 'new' : ''}">${star(bits >> i & 1)}<span class="grow">${T.goals[g[0]](g[1], k, L)}</span><i>${ceil(g[0]) ? dots(v) : `${dots(Math.min(v, g[1]))}/${dots(g[1])}`}</i></div>`; }).join('')}</div>${chips ? `<div class="gain">${chips}</div>` : ''}${r.session || Object.keys(r.gains).length ? '' : `<p class="small">${T.trainFreeHint}</p>`}
+      ${more ? `<div class="row">${btn('train', T.hub.train, 'ghost')}${btn('drillGo', T.again, 'ghost grow', `${k}:${level}`)}</div>${btn('drill', T.nextLevel, 'red wide', `${k}:${level + 1}`)}` : `<div class="row">${btn('train', T.hub.train, 'ghost')}${btn('drillGo', `${T.again}${n ? ` (${n})` : ''}`, 'red grow', `${k}:${level}`)}</div>`}</div></div></section>`);
   }
 
   locker(slot, sel) {
@@ -128,8 +141,8 @@ export class Ui {
     const sw = (g) => { const k = g.look; return [k.main, k.side || k.palm || k.trim, k.trim, k.band || k.strap || k.accent].filter(Boolean).map((c) => `<i style="background:${c}"></i>`).join(''); };
     const g = item(sel), own = s.own.includes(sel), worn = s.gear[slot] === sel;
     this.set(`<section class="screen locker"><div class="head">${ico('hub', 'back', T.back)}<h2>${T.hub.locker}</h2><span class="purse">${T.euro(s.purse)}</span></div><div class="cols" style="margin-top:auto"><div class="seg">${['gloves', 'shorts', 'boots'].map((k) => `<button data-a="slot" data-v="${k}" class="${k === slot ? 'on' : ''}" aria-pressed="${k === slot}">${L[k]}</button>`).join('')}</div>
-      <div class="shelf">${GEAR.filter((x) => x.slot === slot).map((x) => `<button class="gear ${x.id === sel ? 'on' : ''}" data-a="try" data-v="${x.id}" aria-pressed="${x.id === sel}"><span class="sw">${sw(x)}</span><b>${x.name}</b><span class="small">${perk(x)}</span><span class="pr">${s.gear[slot] === x.id ? L.worn : s.own.includes(x.id) ? L.owned : T.euro(x.price)}</span></button>`).join('')}</div>
-      ${worn ? `<button class="btn wide" disabled>${L.worn}</button>` : own ? btn('wear', L.wear, 'wide', sel) : s.purse >= g.price ? btn('buy', `${L.buy}, ${T.euro(g.price)}`, 'red wide', sel) : `<button class="btn wide" disabled>${L.poor}</button>`}
+      <div class="shelf">${GEAR.filter((x) => x.slot === slot).map((x) => `<button class="gear ${x.id === sel ? 'on' : ''}" data-a="try" data-v="${x.id}" aria-pressed="${x.id === sel}"><span class="sw">${sw(x)}</span><b>${x.name}</b><span class="small">${perk(x)}</span><span class="pr">${s.gear[slot] === x.id ? L.worn : s.own.includes(x.id) ? L.owned : x.stars ? `<span class="row">${x.stars}${star(true)}</span>` : T.euro(x.price)}</span></button>`).join('')}</div>
+      ${worn ? `<button class="btn wide" disabled>${L.worn}</button>` : own ? btn('wear', L.wear, 'wide', sel) : g.stars ? `<button class="btn wide" disabled>${T.star(this.c.allStars)}, ${L.need(g.stars)}</button>` : s.purse >= g.price ? btn('buy', `${L.buy}, ${T.euro(g.price)}`, 'red wide', sel) : `<button class="btn wide" disabled>${L.poor}</button>`}
       <div class="row"><span style="font-weight:700">${L.guard}</span><div class="grow">${seg('guard2', [T.create.right, T.create.left], s.south ? 1 : 0)}</div></div></div></section>`);
     const on = this.root.querySelector('.gear.on'), sh = this.root.querySelector('.shelf'); if (on) sh.scrollLeft += on.getBoundingClientRect().left - sh.getBoundingClientRect().left - sh.clientWidth / 2 + on.clientWidth / 2;
   }

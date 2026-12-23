@@ -66,5 +66,5 @@ test('Ada has an answer to everything the rules ask of an opponent', () => {
 });
 test('every step has its words, its button and its key; and nothing asks to duck any more', () => {
   const L = T.lesson, A = pad(390, 844); for (const s of STEPS) { assert.ok(L.steps[s.id], s.id); if (s.tap) continue; assert.ok(s.show.every(([b]) => A[b]) && L.keys[s.id], s.id); if (s.then) assert.ok(L.then[s.id] && s.after && L.keys[s.id + '2'], s.id); }
-  for (const w of ['late', 'early', 'slow', 'high', 'guard', 'other', 'side', 'far']) assert.ok(L.why[w], w); assert.ok(!/abbass|due pollici/i.test(JSON.stringify(T)), 'texts');
+  for (const w of ['late', 'early', 'slow', 'high', 'guard', 'other', 'side', 'far']) assert.ok(L.why[w], w); assert.ok(!/abbass/i.test(JSON.stringify(T)) && !/due pollici/i.test(JSON.stringify({ ...T, drills: 0 })), 'texts');
 });

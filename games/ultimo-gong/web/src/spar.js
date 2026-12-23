@@ -54,12 +54,13 @@ export const STEPS = [
   { id: 'bye', tap: true },
 ];
 
-export class Spar {
+/** The floor of the gym: a match in which nobody gets hurt and nobody loses breath. Who extends it says what happens on it: judge(e), lead(). */
+export class Floor {
   /** player: { stats, perks }; size: { p, f }, how tall the two bodies are. */
-  constructor({ player, south = false, size, seed = 7 }) {
+  constructor({ player, south = false, size, seed = 7, far = 1.5 }) {
     const m = (this.m = new Match({ player: playerSpec(player.stats, player.perks), foe: COACH, seed, rounds: 1, roundTime: 1e9, playerSouth: south, size, assist: false }));
-    m.ai = this.ada = new Coach(m); m.start(); m.stand(1.5); m.drain();
-    this.acc = this.rem = 0; this.i = -1; this.s = null; this.mark = null; this.out = [];
+    m.ai = this.ada = new Coach(m); m.start(); m.stand(far); m.drain();
+    this.acc = this.rem = 0; this.mark = null; this.out = [];
   }
   emit(ev, o) { this.out.push({ ...o, ev }); }
 
@@ -72,6 +73,13 @@ export class Spar {
     }
     this.rem = this.acc; const o = this.out; this.out = []; return o;
   }
+  /** A place on the floor, [right, forwards] from where he is and looks, inside the taped square. */
+  spot(r, a) { const { p, f } = this.m, s = span(p, f), k = ROPES - 0.4; return { x: clamp(p.x - s.z * r + s.x * a, -k, k), z: clamp(p.z + s.x * r + s.z * a, -k, k) }; }
+}
+
+/** Ada's lesson. */
+export class Spar extends Floor {
+  constructor(o) { super(o); this.i = -1; this.s = null; }
 
   // ---- the lesson ---------------------------------------------------------------------------
   next() {
@@ -80,7 +88,7 @@ export class Spar {
     if (s.marks) this.place(); this.emit('lesson', { id: s.id, step: s });
   }
   tap() { if (this.s && this.s.tap && this.t > 0.35) this.next(); }
-  place() { const { p, f } = this.m, [r, a] = this.s.marks[this.n], s = span(p, f), k = ROPES - 0.4; this.mark = { x: clamp(p.x - s.z * r + s.x * a, -k, k), z: clamp(p.z + s.x * r + s.z * a, -k, k) }; }
+  place() { this.mark = this.spot(...this.s.marks[this.n]); }
   done() { this.ok = true; this.mark = null; this.wait = 1.1; this.emit('lessonOk'); }
   again(why) { this.t = 0; this.at = 1.3; this.did = null; this.open = 0; this.tell = Math.min(1.8, this.tell + 0.12); this.emit('lessonAgain', { why, step: this.s }); }
   /** Time passes: marks that are reached, punches that are due, answers that never come. */

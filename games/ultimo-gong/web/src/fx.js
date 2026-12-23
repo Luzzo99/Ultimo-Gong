@@ -105,7 +105,7 @@ class Trail {
 
 /** What a punch on its way shows: the glove that throws it, how near it is, its kind, and whether it has left: from there on it cannot follow the head. Feints stay dark. */
 export function signal(b, rem = 0) { const a = b.act; return !a || a.k !== 'punch' || a.done || a.feint || !a.opt.tell ? null : { side: a.side, k: Math.min(1, Math.max(0, (a.t + rem) / a.hit)), kind: a.type === 'body' ? 'body' : a.opt.pierce ? 'pierce' : 'n', sent: !!a.aim }; }
-const LIGHT = { n: ['#ffa63d', '#ffdf9a'], body: ['#3d8bff', '#8cc0ff'], pierce: ['#ff3b26', '#ff7a5c'] }; // coming, and sent
+const LIGHT = { n: ['#ffa63d', '#ffdf9a'], body: ['#3d8bff', '#8cc0ff'], pierce: ['#ff3b26', '#ff7a5c'], go: ['#28d07c', '#48f09a'] }; // coming, and sent; go: a mitt that waits for a punch
 /** Lights one glove, or lets it fade. q: signal(), or null for a dark glove. k: how strong. */
 export function shine(mat, q, k, dt) {
   const g = mat.userData.u, to = q ? (0.55 + 0.9 * q.k) * (q.sent ? 1.5 : 1) * k : 0;
@@ -143,7 +143,7 @@ export class Fx {
   /** Timing ring around a glove that is about to strike. k: 0..1 towards contact. */
   cue(slot, pos, k, kind, strength) {
     if (!strength) return this.cards.fix(slot, 2, v.set(0, 0, 0), 1, [0, 0, 0], 0, 0, 0);
-    const col = kind === 'body' ? [0.08, 0.50, 1.9] : kind === 'pierce' ? [2.0, 0.10, 0.05] : [1.7, 0.72, 0.06], a = strength * Math.min(1, k * 5) * (0.45 + 0.55 * k);
+    const col = kind === 'body' ? [0.08, 0.50, 1.9] : kind === 'pierce' ? [2.0, 0.10, 0.05] : kind === 'go' ? [0.10, 1.7, 0.55] : [1.7, 0.72, 0.06], a = strength * Math.min(1, k * 5) * (0.45 + 0.55 * k);
     this.cards.fix(slot, 2, pos, 0.32, col, a, k, 0.040);
   }
 

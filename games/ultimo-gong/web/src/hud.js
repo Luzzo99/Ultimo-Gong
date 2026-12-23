@@ -1,12 +1,13 @@
 // Everything drawn over the fight and the exercises. Plain DOM: transforms and text only.
-import { T } from './text.js';
-import { BUTTON, gesture, GESTURE, icon } from './icons.js';
+import { dots, T } from './text.js';
+import { BUTTON, FOOT, gesture, GESTURE, icon, star } from './icons.js';
+import { HALVES, LIVE } from './games.js';
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const node = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const RING = 270; // length of the medallion's progress line
-const ALL = ['L', 'R', 'left', 'right', 'guard'];
+export const ALL = ['L', 'R', 'left', 'right', 'guard'];
 
 export class Hud {
   /** root: under the touch surface. top: above it, for the medallion and the pause button. */
@@ -14,7 +15,7 @@ export class Hud {
     Object.assign(this, { root, top, last: {}, timers: new Set(), tipsLeft: {}, keys: false });
     this.act = { pause, medal, cam }; this.btn = {}; this.at = null;
   }
-  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.bar = this.cueEl = this.riseEl = this.hintEl = this.medal = this.padEl = this.askEl = null; this.btn = {}; }
+  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.game = this.zones = this.queueEl = this.breath = this.bar = this.cueEl = this.riseEl = this.hintEl = this.medal = this.padEl = this.askEl = null; this.btn = {}; }
   soon(ms, f) { const t = setTimeout(() => { this.timers.delete(t); f(); }, ms); this.timers.add(t); }
   flash(el, ms) { this.root.append(el); this.soon(ms, () => el.remove()); return el; }
   put(k, el, css, v) { if (this.last[k] !== v) { this.last[k] = v; el.style.setProperty(css, v); } }
@@ -81,7 +82,7 @@ export class Hud {
   // ---- under the thumbs ---------------------------------------------------------------------
   /** Draws the stick and the buttons: all of them, or those that an exercise needs. */
   buttons(which = ALL, stick = true) {
-    for (const k of Object.keys(this.last)) if (/^(on|now|lit|ask)(L|R|left|right|guard)$|^(glass|low|walk|stick)$/.test(k)) delete this.last[k];
+    for (const k of Object.keys(this.last)) if (/^(on|now|lit|ask|askg)(L|R|left|right|guard)$|^(glass|low|walk|stick)$/.test(k)) delete this.last[k];
     this.padEl = node(`<div class="pad" aria-hidden="true">${stick ? '<div class="stick"><i></i></div>' : ''}${which.map((k) => `<div class="b ${k.length > 1 ? k : 'glove ' + k}">${BUTTON[k]}</div>`).join('')}</div>`); this.root.prepend(this.padEl);
     this.stickEl = this.padEl.querySelector('.stick'); this.btn = {}; for (const e of this.padEl.querySelectorAll('.b')) this.btn[which[Object.keys(this.btn).length]] = e; if (this.at) this.lay(this.at);
   }
@@ -113,23 +114,34 @@ export class Hud {
   riseStep(count) { if (!this.riseEl) return; this.riseBar.style.transform = `scaleX(${clamp(count.fill).toFixed(3)})`; const want = count.last === 'L' ? 1 : 0; this.pads[want].classList.add('on'); this.pads[1 - want].classList.remove('on'); }
 
   // ---- exercises ------------------------------------------------------------------------------
-  drill(name) {
-    this.clear(); this.root.hidden = false;
-    this.root.append(node(`<div class="bars drillbar"><div class="bx p"><div class="nm">${esc(name)}</div><div class="hp"><i class="fill"></i></div></div><div class="clock"><b>0</b><span>%</span></div><div class="bx f"><div class="nm">&nbsp;</div></div></div>`));
-    this.bar = this.root.querySelector('.drillbar .fill'); this.pct = this.root.querySelector('.drillbar .clock b'); this.combo = this.root.querySelector('.drillbar .f .nm');
-    this.pauseB = node(`<button class="icon" id="pauseb" aria-label="${T.hud.pause}">${icon('pause')}</button>`); this.pauseB.onclick = () => this.act.pause(); this.top.append(this.pauseB);
+  /** game: { kind, level, goals, L }, or nothing for the lesson, which has no score. */
+  drill(name, game = null) {
+    this.clear(); this.root.hidden = false; this.game = game;
+    this.root.append(node(`<div class="bars drillbar"><div class="bx p"><div class="nm">${esc(name)}</div><div class="hp"><i class="fill"></i></div>${game && game.kind === 'rope' ? `<div class="st2"><i></i><u style="left:${game.goals.find((g) => g[0] === 'breath')[1]}%"></u></div>` : ''}<div class="lv">${game ? `${T.level} ${game.level + 1}` : ''}</div></div><div class="clock"><b>0</b><span class="mult"></span></div><div class="bx f goals">${game ? game.goals.map(() => `<div>${star(false)}<span></span></div>`).join('') : ''}</div></div>`));
+    this.bar = this.root.querySelector('.drillbar .fill'); this.pct = this.root.querySelector('.drillbar .clock b'); this.combo = this.root.querySelector('.drillbar .mult'); this.goalEl = [...this.root.querySelectorAll('.goals > div')]; this.breath = this.root.querySelector('.drillbar .st2 i');
+    this.pauseB = node(`<button class="icon solo" id="pauseb" aria-label="${T.hud.pause}">${icon('pause')}</button>`); this.pauseB.onclick = () => this.act.pause(); this.top.append(this.pauseB);
     this.cueEl = node('<div class="cue" hidden></div>'); this.root.append(this.cueEl);
+    if (game && HALVES.includes(game.kind)) { this.zones = node(`<div class="zones" aria-hidden="true">${['L', 'R'].map((s) => `<div class="z${s}">${game.kind === 'ball' ? BUTTON[s] : FOOT[s]}</div>`).join('')}</div>`); this.root.append(this.zones); }
+    if (game && !LIVE.includes(game.kind)) { this.queueEl = node('<div class="queue" aria-hidden="true"></div>'); this.root.append(this.queueEl); }
   }
   drillFrame(D, cue) {
-    if (!this.bar) return;
-    this.put('left', this.bar, 'transform', `scaleX(${clamp(1 - D.p).toFixed(3)})`); this.text('pct', this.pct, String(D.score)); this.text('streak', this.combo, D.streak > 2 ? T.call.streak(D.streak) : '\u00a0');
+    if (!this.bar || !this.game) return; const y = D.y;
+    this.put('left', this.bar, 'transform', `scaleX(${clamp(1 - D.p).toFixed(3)})`); this.text('pct', this.pct, dots(y.points)); this.text('streak', this.combo, `×${y.mult}`); this.put('rise', this.combo, '--k', y.rise.toFixed(2)); this.cls('hotm', this.combo, 'hot', y.mult > 1);
+    this.game.goals.forEach((g, i) => { const [what, n] = g, v = y.value(what), e = this.goalEl[i], cap = what === 'react' || what === 'taken'; this.text('g' + i, e.lastChild, what === 'points' ? dots(n) : what === 'breath' ? `${T.goal.breath} ${n}%` : cap ? `${v}/${n} ${T.goal[what]}` : `${Math.min(v, n)}/${n} ${T.goal[what]}`); this.cls('gm' + i, e, 'met', y.met(g)); this.cls('gx' + i, e, 'gone', what === 'taken' && v > n); });
+    if (this.breath) { this.put('air', this.breath, 'transform', `scaleX(${(D.breath / 100).toFixed(3)})`); this.cls('gasp', this.breath.parentNode.parentNode, 'dry', D.breath < 30); }
+    if (this.queueEl) this.queue(D); if (this.zones) { const n = D.next, near = n && n.at - D.t < 0.62, s = near ? n.side : ''; for (const [i, k] of ['L', 'R'].entries()) { this.cls('z' + k, this.zones.children[i], 'on', s === k || s === 'A' || s === 'B'); this.cls('zz' + k, this.zones.children[i], 'two', s === 'B'); } }
     this.showCue(cue);
+  }
+  /** What comes next, one after the other. Written again only when it changes. */
+  queue(D) {
+    const L = D.ahead(6), key = L.map((n) => (n.act || n.type) + n.side + (n.done ? (n.q > 0.3 ? 1 : 0) : '')).join() + (D.next ? L.indexOf(D.next) : ''); if (this.last.queue === key) return; this.last.queue = key;
+    this.queueEl.innerHTML = L.map((n) => `<i class="${n.done ? (n.q > 0.3 ? 'ok' : 'ko') : n === D.next ? 'now' : ''} ${n.act === 'slip' ? 'slip' : ''}">${n.act === 'slip' ? BUTTON[n.side === 'L' ? 'left' : 'right'] : n.of && n.type !== 'straight' ? gesture(GESTURE[n.type], n.side) : ''}<b>${n.act === 'slip' ? '' : n.side === 'B' ? '2' : n.side === 'A' ? '=' : T.hand[n.side]}</b></i>`).join('');
   }
   showCue(cue) {
     const on = !!(cue && cue.show && cue.side), e = this.cueEl; if (!e) return;
     if (this.last.cue !== on) { this.last.cue = on; e.toggleAttribute('hidden', !on); }
-    for (const b of 'LR') if (this.btn[b]) this.cls('ask' + b, this.btn[b], 'now', on && cue.side === b);
-    if (!on) return;
+    for (const b of 'LR') if (this.btn[b]) { this.cls('ask' + b, this.btn[b], 'now', on && !cue.go && cue.side === b); this.cls('askg' + b, this.btn[b], 'go', on && !!cue.go && cue.side === b); }
+    if (!on) return; this.cls('cueg', e, 'go', !!cue.go);
     const k = cue.type + cue.side; if (this.last.cueK !== k) { this.last.cueK = k; e.innerHTML = gesture(GESTURE[cue.type], cue.side); }
     e.style.transform = `translate(${cue.x.toFixed(1)}px, ${cue.y.toFixed(1)}px)`; e.style.opacity = String(0.35 + 0.65 * cue.k);
   }
