@@ -35,7 +35,7 @@ const dice = (a) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >
 
 /** Offset of the head of boxer b, `rem` seconds after the last step of the rules. In the gym there are no rules: only the move. */
 const headNow = (b, rem) => {
-  const a = b.act, L = (b.low || 0) * (b.who === 'f' ? 0.6 : 1), rest = [LOW.lat * L, LOW.up * L, LOW.fwd * L];
+  const a = b.act, L = (b.low || 0) * (b.human === false ? 0.6 : 1), rest = [LOW.lat * L, LOW.up * L, LOW.fwd * L];
   return isDodge(a) && !(b.stun > 0) ? headPath(a.k, a.dir, (a.t + rem) * (a.quick || 1), a.from || [0, 0, 0], rest, b.slipK ?? 1) : b.head || rest;
 };
 const SHOW = new Set(['win', 'roar', 'pose']); // held for the public: feet closer, muscles hard
