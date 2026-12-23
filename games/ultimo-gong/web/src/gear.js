@@ -18,6 +18,12 @@ export function gloveGeometry(side = 1) {
     nor[i] = (n[i] / 127) * side; nor[i + 1] = n[i + 1] / 127; nor[i + 2] = n[i + 2] / 127;
   }
   for (let i = 0; i < GLOVE.n; i++) { ao[i] = c[i * 3] / 255; data[i * 2] = c[i * 3 + 1] / 255; data[i * 2 + 1] = c[i * 3 + 2] / 255; }
+  // The inside of the cuff (its wall and its bottom): the material draws it in onto the forearm of whoever wears the glove.
+  const lining = new Float32Array(GLOVE.n);
+  for (let i = 0; i < GLOVE.n; i++) {
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], r = Math.hypot(x, y), inward = r > 1e-4 ? (x * nor[i * 3] + y * nor[i * 3 + 1]) / r : 0;
+    if (z < 0.012 && r < 0.047 && (inward < -0.3 || (nor[i * 3 + 2] < -0.5 && r < 0.036 && z > -0.005))) lining[i] = 1;
+  }
   const index = Uint16Array.from(idx);
   if (side < 0) for (let i = 0; i < index.length; i += 3) { const t = index[i]; index[i] = index[i + 1]; index[i + 1] = t; }
   const g = new THREE.BufferGeometry();
@@ -25,6 +31,7 @@ export function gloveGeometry(side = 1) {
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   g.setAttribute('ao', new THREE.BufferAttribute(ao, 1));
   g.setAttribute('panel', new THREE.BufferAttribute(data, 2));
+  g.setAttribute('lining', new THREE.BufferAttribute(lining, 1));
   g.setIndex(new THREE.BufferAttribute(index, 1));
   return (gloveCache[side] = g);
 }
@@ -69,9 +76,25 @@ export function mulberry(a) {
 }
 
 /** Leather with five coloured panels, grain from two projections and baked occlusion. */
-export function gloveMaterial(look) {
+/** A glove is worn, not held: the fist follows the hand and the cuff follows the forearm, so the glove bends at the wrist (uBend: the axis and
+ *  the angle, in the glove's own space), and the padding inside the cuff closes on the arm (uFit: its radius at the wrist and at the opening).
+ *  The panels are still cut from the position the glove was modelled in. */
+const WEAR = {
+  head: 'uniform vec4 uBend; uniform vec2 uFit; attribute float lining;\nvec3 gTurn(vec3 v, float a) { vec3 k = uBend.xyz; float c = cos(a), s = sin(a); return v * c + cross(k, v) * s + k * dot(k, v) * (1.0 - c); }\nfloat gBend() { return smoothstep(0.014, -0.032, position.z) * uBend.w; }',
+  normal: 'if (lining > 0.5) objectNormal = normalize(mix(objectNormal, vec3(0.0, 0.0, -1.0), 0.6));\nobjectNormal = gTurn(objectNormal, gBend());',
+  place: 'if (lining > 0.5) { float gr = length(transformed.xy), gf = mix(uFit.x, uFit.y, clamp(-transformed.z / 0.105, 0.0, 1.0)); transformed.xy *= min(1.0, gf / max(gr, 1e-4)); }\ntransformed = gTurn(transformed, gBend());',
+};
+export const worn = () => ({ uBend: { value: new THREE.Vector4(1, 0, 0, 0) }, uFit: { value: new THREE.Vector2(0.033, 0.0435) } });
+/** The shadow of a glove bends with it. u: the uniforms of its material. */
+export function gloveShadow(u) {
+  const m = new THREE.MeshDepthMaterial();
+  m.onBeforeCompile = (s) => { s.uniforms.uBend = u.uBend; s.uniforms.uFit = u.uFit; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + WEAR.head).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + WEAR.place); };
+  return m;
+}
+export function gloveMaterial(look, wear = worn()) {
   const c = (h) => new THREE.Color(h);
   const u = {
+    ...wear,
     uCol: { value: [c(look.main), c(look.palm || look.main), c(look.thumb || look.main), c(look.strap || '#e9e4da'), c(look.trim || look.strap || '#e9e4da')] },
     uStitch: { value: c(look.stitch || '#efe6d2') }, uGrain: { value: grain() }, uGlow: { value: 0 }, uGlowCol: { value: c('#ffb347') },
   };
@@ -80,8 +103,9 @@ export function gloveMaterial(look) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float ao; attribute vec2 panel; varying float vAo; varying vec2 vPanel; varying vec3 vObj; varying vec3 vObjN;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo=ao; vPanel=panel; vObj=position; vObjN=normal;');
+      .replace('#include <common>', '#include <common>\nattribute float ao; attribute vec2 panel; varying float vAo; varying vec2 vPanel; varying vec3 vObj; varying vec3 vObjN;\n' + WEAR.head)
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + WEAR.normal)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo=ao; vPanel=panel; vObj=position; vObjN=normal;\n' + WEAR.place);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform vec3 uCol[5]; uniform vec3 uStitch; uniform sampler2D uGrain; uniform float uGlow; uniform vec3 uGlowCol;

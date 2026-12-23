@@ -2,7 +2,9 @@
 import { dots, T } from './text.js';
 import { CIRCUITS, FOES } from './roster.js';
 import { COMBOS } from './sim.js';
-import { DRILLS, GEAR, item } from './career.js';
+import { DRILLS, GEAR, item, LIMITS } from './career.js';
+import { DOES, parseSigns, SIGNS } from './thumbs.js';
+import { ACTIONS, label } from './pads.js';
 import { esc } from './hud.js';
 import { drawn, gesture, icon, star } from './icons.js';
 import { LV } from './drills.js';
@@ -23,19 +25,24 @@ const adaAsk = (text, a, go, badge) => `<button class="say ask" data-a="${a}"><i
 /** What a piece of gear does, in words. */
 export const perks = (g) => Object.entries(g.perks).map(([k, v]) => `+${v < 1 ? Math.round(v * 100) + '%' : v} ${T.perks[k]}`).join(', ') || T.locker.noPerk;
 const statRow = (k, v) => `<div class="stat"><span>${T.stats[k]}</span><div class="ink"><i style="transform:scaleX(${v / 10})"></i></div><b>${v.toFixed(1).replace('.', ',')}</b></div>`;
+const STEPS = { tMove: 0.05, tFlick: 0.05, tHold: 10, tSplit: 0.01, tStrip: 0.01, pSens: 0.05, pDead: 0.01, pTrig: 0.05, pCam: 0.1 };
+/** The drawing of a sign of the thumbs, for the list of what each one does. */
+const glyph = (s) => ({ tap: gesture('tap'), up: gesture('up'), upleft: gesture('slant', 'L'), upright: gesture('slant', 'R'), long: gesture('long'), longleft: gesture('longslant', 'L'), longright: gesture('longslant', 'R'), left: gesture('aside', 'L'), right: gesture('aside', 'R'),
+  down: gesture('down'), downleft: `<span class="tilt l">${gesture('down')}</span>`, downright: `<span class="tilt r">${gesture('down')}</span>`, fling: gesture('aside', 'R'), pull: gesture('pull') }[s] || '');
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export class Ui {
   constructor(root, app) {
     this.root = root; this.app = app;
     root.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) app.do(b.dataset.a, b.dataset.v, b); });
-    root.addEventListener('input', (e) => { const b = e.target.closest('[data-i]'); if (b) app.input_(b.dataset.i, b.value); });
+    root.addEventListener('input', (e) => { const b = e.target.closest('[data-i]'); if (b && b.tagName !== 'SELECT') app.input_(b.dataset.i, b.value); });
+    root.addEventListener('change', (e) => { const b = e.target.closest('select[data-i]'); if (b) app.input_(b.dataset.i, b.value); }); // a list says it once, when the choice is made
     root.addEventListener('focusout', () => setTimeout(() => scrollTo(0, 0), 60)); // some iPhones leave the page shifted when the keyboard closes
     paper();
   }
-  set(html) { this.root.innerHTML = html; const s = this.root.querySelector('.scroll'); if (s) s.scrollTop = 0; }
+  set(html) { this.ctl = false; this.root.innerHTML = html; const s = this.root.querySelector('.scroll'); if (s) s.scrollTop = 0; }
   add(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); this.root.append(t.content.firstElementChild); return this.root.lastElementChild; }
-  clear() { this.root.innerHTML = ''; }
+  clear() { this.ctl = false; this.root.innerHTML = ''; }
   get c() { return this.app.career; }
 
   title() { this.set(`<button class="screen title" data-a="gong" aria-label="${T.tapStart}"><span class="logo"><span>Ultimo</span><b>G<i></i>ng</b></span><span class="tap">${T.tapStart}</span></button>`); this.strip(); }
@@ -128,9 +135,9 @@ export class Ui {
       <div style="display:grid;gap:9px;margin-top:16px">${Object.keys(T.stats).map((k) => statRow(k, s.stats[k])).join('')}</div></div></section>`);
   }
   /** One exercise: how it works, the levels, what the chosen one asks and pays. keys: is there a keyboard? */
-  drillIntro(k, level, keys = false) {
+  drillIntro(k, level, keys = '') {
     const d = T.drills[k], c = this.c, top = c.top(k), m = c.mark(k, level), L = k === 'bag' ? LV.bag[level] : null;
-    this.set(`<section class="screen work"><div class="sheet"><div class="row"><span class="ic">${icon(k)}</span><h2 class="grow">${d.name}</h2>${m[0] ? `<span class="small" style="text-align:right">${T.record}<b class="d" style="display:block;font-size:24px">${dots(m[0])}</b></span>` : ''}</div><p>${d.how}${keys ? ` <span class="small">${d.keys}</span>` : ''}</p>
+    this.set(`<section class="screen work"><div class="sheet"><div class="row"><span class="ic">${icon(k)}</span><h2 class="grow">${d.name}</h2>${m[0] ? `<span class="small" style="text-align:right">${T.record}<b class="d" style="display:block;font-size:24px">${dots(m[0])}</b></span>` : ''}</div><p>${d.how}${keys ? ` <span class="small">${esc(keys)}</span>` : ''}</p>
       <div class="lvs">${T.levels.map((name, i) => { const q = c.mark(k, i)[1]; return `<button data-a="drill" data-v="${k}:${i}" class="${i === level ? 'on' : ''}" aria-pressed="${i === level}" aria-label="${T.level} ${i + 1}, ${name}" ${i > top ? 'disabled' : ''}>${i > top ? icon('lock') : `<b>${i + 1}</b><span>${[0, 1, 2].map((j) => star(q >> j & 1)).join('')}</span>`}</button>`; }).join('')}</div>
       <div class="aims"><b class="d">${T.levels[level]}</b>${GOALS[k][level].map((g, i) => `<div>${star(m[1] >> i & 1)}<span class="grow">${T.goals[g[0]](g[1], k, L)}</span>${m[1] >> i & 1 ? '' : `<i>${PAY[level]} €</i>`}</div>`).join('')}</div>
       ${level === top && top < LEVELS - 1 ? `<p class="small">${T.passed}.</p>` : ''}<div class="row">${btn('train', T.back, 'ghost')}${btn('drillGo', c.s.sessions ? T.go : T.trainFree, 'red grow', `${k}:${level}`)}</div></div></section>`);
@@ -162,8 +169,35 @@ export class Ui {
 
   options(from = 'hub') {
     const o = this.c.s.set, O = T.options, tog = (k, l) => `<div class="opt"><span>${l}</span>${seg('set:' + k, [O.off, O.on], o[k] ? 1 : 0)}</div>`, sl = (k, l) => `<label class="opt"><span>${l}</span><input type="range" min="0" max="1" step="0.05" data-i="vol:${k}" value="${o[k]}"></label>`, ch = (k, l, list) => `<div class="opt"><span>${l}</span>${seg('set:' + k, list, Math.round(o[k]))}</div>`;
-    this.set(`<section class="screen solid">${head(O.title, from === 'pause' ? 'pauseBack' : 'hub')}<div class="scroll">${btn('camPage', `${icon('cam')}${T.camera.title}`, 'wide withico', from)}${sl('music', O.music)}${sl('sfx', O.sfx)}${from === 'pause' ? '' : ch('level', O.level, O.levels)}${ch('sweep', O.sweep, O.sweeps)}<p class="small pulse">${O.sweepHint}</p>${ch('aid', O.aid, O.aids)}${ch('shake', O.shake, O.shakes)}${tog('flash', O.flash)}${tog('calm', O.calm)}${tog('blood', O.blood)}${this.app.canBuzz ? tog('haptics', O.haptics) : ''}${ch('quality', O.quality, O.qualities)}<p class="small pulse">${this.app.stage?.pulse ? O.pulse(this.app.stage.pulse) : O.noPulse}</p>
-      <div style="display:grid;gap:8px;margin-top:16px">${btn('how', O.how, 'ghost wide', from)}${from === 'pause' ? '' : `${this.app.home.way ? btn('home', T.home.title, 'ghost wide') : ''}${btn('lesson', T.lesson.title, 'ghost wide')}${btn('credits', O.credits, 'ghost wide')}<claude-share></claude-share>${btn('resetAsk', O.reset, 'ghost wide')}${this.app.home.kept ? `<p class="small" style="text-align:center">${T.home.kept}</p>` : ''}`}</div></div></section>`);
+    this.set(`<section class="screen solid">${head(O.title, from === 'pause' ? 'pauseBack' : 'hub')}<div class="scroll"><div class="duo">${btn('controls', `${icon('pad')}${O.controls}`, 'wide withico', from)}${btn('camPage', `${icon('cam')}${T.camera.title}`, 'wide withico', from)}</div>${sl('music', O.music)}${sl('sfx', O.sfx)}${from === 'pause' ? '' : ch('level', O.level, O.levels)}${ch('aid', O.aid, O.aids)}${ch('shake', O.shake, O.shakes)}${tog('flash', O.flash)}${tog('calm', O.calm)}${tog('blood', O.blood)}${this.app.canBuzz || this.app.input.padOn ? tog('haptics', O.haptics) : ''}${ch('quality', O.quality, O.qualities)}<p class="small pulse">${O.qualityHint}</p>${ch('rate', O.rate, O.rates)}<p class="small pulse">${O.rateHint}</p><p class="small pulse">${this.app.stage?.pulse ? O.pulse(this.app.stage.pulse) : O.noPulse}</p>
+      <div style="display:grid;gap:8px;margin-top:16px">${btn('diag', T.diag.title, 'ghost wide', from)}${btn('how', O.how, 'ghost wide', from)}${from === 'pause' ? '' : `${this.app.home.way ? btn('home', T.home.title, 'ghost wide') : ''}${btn('lesson', T.lesson.title, 'ghost wide')}${btn('credits', O.credits, 'ghost wide')}<claude-share></claude-share>${btn('resetAsk', O.reset, 'ghost wide')}${this.app.home.kept ? `<p class="small" style="text-align:center">${T.home.kept}</p>` : ''}`}</div></div></section>`);
+  }
+  /** What this device does with the game: figures of the last fight, the device, and what may be done about it. */
+  diag(from = this.diagFrom || 'hub') {
+    this.diagFrom = from; const D = T.diag, O = T.options, o = this.c.s.set;
+    this.set(`<section class="screen solid">${head(D.title, from === 'pause' ? 'optionsPause' : 'options')}<div class="scroll"><pre class="diag">${esc(this.app.report())}</pre><div style="display:grid;gap:8px;margin-top:12px">${btn('diagCopy', D.copy, 'wide')}</div>
+      <div class="opt"><span>${O.fps}</span>${seg('set:fps', [O.off, O.on], o.fps ? 1 : 0)}</div><p class="small pulse">${D.fpsHint}</p></div></section>`);
+  }
+  /** How he plays: the four ways, the glass as he wants it, the controller and what each of its buttons does. keep: drawn again where it was. */
+  controls(from = this.ctlFrom || 'hub', keep = false) {
+    this.ctlFrom = from; const o = this.c.s.set, C = T.controls, O = T.options, I = this.app.input, mode = Math.round(o.ctrl), top = keep ? this.root.querySelector('.ctl .scroll')?.scrollTop || 0 : 0;
+    const custom = mode === 1 || mode === 3, kind = I.kind || 'pad', M = I.device.map, signs = parseSigns(o.tMap), wait = this.app.binding || '';
+    const sl = (k, l, show) => { const [a, b] = LIMITS[k]; return `<label class="opt"><span>${l}<b data-o="${k}">${show(o[k])}</b></span><input type="range" min="${a}" max="${b}" step="${STEPS[k]}" data-i="ctl:${k}" value="${o[k]}"></label>`; };
+    const ch = (k, l, list) => `<div class="opt"><span>${l}</span>${seg('set:' + k, list, typeof o[k] === 'boolean' ? +o[k] : Math.round(o[k]))}</div>`;
+    const touch = `<h3>${C.touchTitle}</h3>${sl('tMove', C.move, C.pct)}${sl('tFlick', C.flick, C.pct)}${sl('tHold', C.hold, C.ms)}${ch('sweep', O.sweep, O.sweeps)}<p class="small pulse">${O.sweepHint}</p>${custom ? `
+      <div class="zonebox"><div class="zones${o.tSwap ? ' swap' : ''}" style="--split:${o.tSplit};--strip:${o.tStrip}" aria-hidden="true"><i class="zc">${icon('cam')}</i><i class="zl">${gesture('drag')}</i><i class="zr">${gesture('up')}</i></div><div>${ch('tSwap', C.side, C.sides)}${sl('tSplit', C.split, C.pct)}${sl('tStrip', C.strip, C.pct)}</div></div>${o.tSwap ? `<p class="small pulse">${C.swapNote}</p>` : ''}
+      <h3>${C.signs}</h3><p class="small">${C.signsHint}</p><div class="binds">${Object.keys(SIGNS).map((s) => `<label class="bind">${glyph(s)}<span>${C.signNames[s]}</span><select data-i="sign:${s}" aria-label="${esc(C.signNames[s])}">${Object.keys(DOES).filter((f) => f !== 'dodge' || s === 'fling').map((f) => `<option value="${f}"${f === (signs[s] || SIGNS[s]) ? ' selected' : ''}>${C.does[f]}</option>`).join('')}</select></label>`).join('')}</div><p class="small pulse">${C.fixed}</p>` : `<p class="small pulse">${C.onlyCustom}</p>`}`;
+    const pad = `<h3>${C.padTitle}</h3><p class="padline${I.padOn ? ' on' : ''}">${!navigator.getGamepads ? C.noApi : I.padOn ? `${C.found(T.pads.names[kind])}${I.standard ? '' : ` ${C.odd}`}<small>${esc(I.name.slice(0, 90))}</small>` : C.none}</p>${I.padOn ? `<p class="small" data-o="padtest">${C.test}</p>` : ''}
+      <p class="small">${C.sticks}</p>${sl('pSens', C.stick, C.pct)}${sl('pDead', C.dead, C.pct)}${sl('pTrig', C.trig, C.pct)}${sl('pCam', C.cam, C.pct)}${ch('pCamY', C.camY, C.camYs)}
+      <h3>${C.buttons}</h3><p class="small">${I.padOn ? C.buttonsHint : C.needPad}</p><div class="binds">${ACTIONS.map((a) => `<button class="bind${wait === a ? ' wait' : ''}" data-a="bind" data-v="${a}"><span>${C.acts[a]}</span><kbd>${wait === a ? C.press : M[a] === undefined ? C.free : esc(label(kind, M[a]))}</kbd></button>`).join('')}</div>`;
+    this.set(`<section class="screen solid ctl${keep ? ' still' : ''}">${head(C.title, from === 'pause' ? 'optionsPause' : 'options')}<div class="scroll"><div class="seg four">${C.modes.map((l, i) => `<button data-a="set:ctrl" data-v="${i}" class="${i === mode ? 'on' : ''}" aria-pressed="${i === mode}">${l}</button>`).join('')}</div><p class="about">${C.about[mode]}</p>
+      ${mode === 2 ? '' : touch}${mode >= 2 || I.padOn ? pad : ''}<div style="display:grid;gap:8px;margin-top:18px">${btn('ctlReset', C.reset, 'ghost wide')}</div></div></section>`);
+    this.ctl = true; if (top) this.root.querySelector('.scroll').scrollTop = top;
+  }
+  /** A value next to its slider, the plan of the zones, the last button seen: what changes on the page of the controls without drawing it again. */
+  controlShow(k, v) {
+    const C = T.controls, e = this.root.querySelector(`.ctl [data-o="${k}"]`); if (e) e.textContent = k === 'tHold' ? C.ms(v) : k === 'padtest' ? v : C.pct(v);
+    const z = this.root.querySelector('.zones'); if (z && (k === 'tSplit' || k === 'tStrip')) z.style.setProperty(k === 'tSplit' ? '--split' : '--strip', v);
   }
   /** The camera: a plan of the ring to drag it on, the same things as sliders, and the real view behind the panel. */
   camera(from = 'hub') {

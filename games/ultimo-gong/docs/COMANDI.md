@@ -1,7 +1,8 @@
 # ULTIMO GONG 2.0 – Comandi nuovi
 
 > Questo è il rapporto com'era alla consegna. Dopo, joystick e pulsanti sono spariti e si gioca a gesti: per il tocco
-> vale [COMANDI-3.md](COMANDI-3.md). Tempi delle schivate, contrattacco, tastiera e gamepad sono ancora questi.
+> vale [COMANDI-3.md](COMANDI-3.md), e per i gesti aggiunti dopo e i controller [COMANDI-4.md](COMANDI-4.md). Tempi delle
+> schivate, contrattacco e tastiera sono ancora questi.
 
 ![La schivata a destra e a sinistra, con il contrattacco](img/comandi-schivate.jpg)
 

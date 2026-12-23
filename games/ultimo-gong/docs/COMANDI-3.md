@@ -1,5 +1,8 @@
 # ULTIMO GONG 2.0 – Solo gesti
 
+> Questo è il rapporto com'era alla consegna. Dopo si sono aggiunti il montante con la mano scelta, il pugno caricato,
+> la deviazione, l'arretramento rapido e i controller, e i pugni partono prima: vale [COMANDI-4.md](COMANDI-4.md).
+
 ![Lezione, incontro e colpo firma senza un solo pulsante](img/gesti.jpg)
 
 ## Che cosa era stato chiesto e che cosa c'è adesso

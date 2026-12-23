@@ -1,7 +1,7 @@
 // The fight camera: the opponent is never hidden and never off screen. Run: node --test tests/camera.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { adjust, aside, FREE, frame, hand, RANGE, steer, upright, VIEWS, within } from '../web/src/camera.js';
+import { adjust, aside, cutBack, FREE, frame, hand, RANGE, sceneOver, steer, upright, VIEWS, within } from '../web/src/camera.js';
 
 const SCREENS = { 'iPhone in piedi': 393 / 852, 'iPhone SE in piedi': 375 / 667, 'iPad in piedi': 834 / 1194, 'iPad di lato': 1194 / 834, monitor: 16 / 9, 'iPhone di lato': 852 / 393, ultrawide: 21 / 9 };
 /** Where a point falls on the screen: u, v from -1 to 1. */
@@ -81,4 +81,13 @@ test('the stick says where to go on the screen: from behind up is forwards, from
   for (const az of [-30, -12, 0, 20, 33]) { const s = steer(0.3, 0.8, az); assert.ok(Math.abs(s.r - 0.3) < 1e-9 && Math.abs(s.f - 0.8) < 1e-9, `${az}`); }
   for (const az of [-80, -50, 45, 90]) { const s = steer(0.3, 0.8, az); assert.ok(Math.abs(Math.hypot(s.r, s.f) - Math.hypot(0.3, 0.8)) < 1e-9, 'never faster'); assert.ok(Math.abs(s.r - 0.3) > 0.1); }
   const side = steer(0, 1, 90), other = steer(0, 1, -90); assert.ok(Math.abs(side.r + other.r) < 1e-9 && Math.abs(side.r) > 0.9, 'the two sides are mirror images');
+});
+
+test('the scene of the signature punch ends a moment after the blow, and the camera goes home with a cut', () => {
+  // On a phone the camera stayed behind the opponent for a second after the blow, then flew home through him (0.2 m from his spine).
+  const play = (hit, end, dt = 1 / 60) => { const C = { t: 0 }, act = { k: 'special', t: 0, done: false }; for (let t = 0; t < 6; t += dt) { act.t += dt * 0.6; act.done = act.t >= hit; C.t += dt; if (sceneOver(C, act.t < end ? act : null, dt)) return { over: C.t, blow: hit / 0.6 }; } return { over: 9, blow: hit / 0.6 }; };
+  for (const dt of [1 / 30, 1 / 60, 1 / 120]) { const r = play(1.05, 1.6, dt); assert.ok(r.over - r.blow > 0.3 && r.over - r.blow < 0.45, `at ${Math.round(1 / dt)}/s the scene lasted ${(r.over - r.blow).toFixed(2)} s after the blow`); }
+  const cut = play(0.5, 0.6); assert.ok(cut.over >= 1.2 && cut.over < 1.3, `a punch cut short still gets its scene: ${cut.over.toFixed(2)} s`);
+  assert.equal(sceneOver({ t: 0.4 }, null, 1 / 60), false); assert.equal(sceneOver({ t: 1.3 }, null, 1 / 60), true);
+  assert.equal(cutBack(true, null), true); assert.equal(cutBack(true, { k: 'down' }), false); assert.equal(cutBack(false, null), false); // one scene after another: no cut home in between
 });

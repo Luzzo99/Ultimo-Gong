@@ -89,7 +89,7 @@ export function reveal(scene) {
 export const NEAR = { transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor };
 
 export class Stage {
-  constructor(canvas, { tier = 2, auto = true, memo = null } = {}) {
+  constructor(canvas, { tier = 2, auto = true, memo = null, rate = 0 } = {}) {
     this.canvas = canvas;
     const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, depth: false, powerPreference: 'high-performance' })); // the scene has its own depth: the page's canvas needs none
     r.toneMapping = THREE.NoToneMapping;
@@ -99,7 +99,7 @@ export class Stage {
     r.setClearColor(0, 0); // empty = far
     // Every iPhone that runs the game can draw in HDR. Elsewhere, better flat highlights than a black screen.
     this.hdr = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
-    this.pacer = new Pacer(ratios(), { tier, auto, memo });
+    this.pacer = new Pacer(ratios(), { tier, auto, memo, rate });
     this.fx = { exposure: 1, bloom: 0.40, vignette: 0.75, grain: 0.012, shift: 0, zoom: 0, sat: 1, fade: 1, flash: 0, soft: 0, center: new THREE.Vector2(0.5, 0.5), lift: new THREE.Color(0, 0, 0), gain: new THREE.Color(1, 1, 1) };
     const tex = () => ({ value: null }), v2 = () => ({ value: new THREE.Vector2() }), part = () => ({ uScale: { value: new THREE.Vector2(1, 1) }, uMax: { value: new THREE.Vector2(1, 1) } });
     this.m = {
@@ -122,7 +122,8 @@ export class Stage {
 
   resize(force) {
     const w = Math.max(1, this.canvas.clientWidth || innerWidth), h = Math.max(1, this.canvas.clientHeight || innerHeight), T = TIERS[this.tier], P = this.pacer, dpr = window.devicePixelRatio || 1;
-    P.ratio = ratios(); P.min = Math.min(0.7, Math.max(0.5, Math.sqrt(900000 / (w * h * P.ratio[0] ** 2)))); P.scale = Math.max(P.scale, P.min); // a very large window may give up more points
+    P.ratio = ratios(); P.min = Math.min(0.7, Math.max(0.5, Math.sqrt(900000 / (w * h * P.ratio[0] ** 2)))); // a very large window may give up more points
+    P.floor = Math.min(P.ratio[0], Math.sqrt(335000 / (w * h))); P.scale = Math.max(P.scale, P.lowest); // ...and a phone never fewer than its lightest setting draws: a point for each point of the page
     const k = P.ratio[this.tier], W = Math.round(w * k), H = Math.round(h * k), o = Math.max(k, Math.min(dpr, T.out)), OW = Math.round(w * o), OH = Math.round(h * o);
     if (!force && W === this.W && H === this.H && OW === this.OW && OH === this.OH) return;
     Object.assign(this, { w, h, W, H, OW, OH, sw: 0, sh: 0 });
@@ -184,12 +185,23 @@ export class Stage {
     this.blit(m.final, null);
   }
 
-  /** Notes how long the last frame of a fight took: half a minute of them is kept. */
-  note(ms) { if (ms > 250) return; const L = (this.log ??= { t: new Float32Array(1800), n: 0 }); L.t[L.n++ % 1800] = ms; }
+  /** Notes how long the last frame of a fight took: half a minute of them is kept. work: the ms the game itself spent on it; held: a finger was on the glass;
+   *  scene: nobody was playing (the corner, a count, a replay); events, input: the signals of the fingers since the picture before, and the ms spent on them. */
+  note(ms, { work = 0, held = false, scene = false, events = 0, input = 0, page = 0 } = {}) {
+    const P = this.pacer, L = (this.log ??= { t: new Float32Array(1800), w: new Float32Array(1800), pg: new Float32Array(1800), latePage: 0, n: 0, late: 0, jolts: 0, worst: 0, stops: 0, beats: [0, 0, 0], by: { free: [0, 0, 0, 0, 0], held: [0, 0, 0, 0, 0], scene: [0, 0, 0, 0, 0] }, lateN: 0, lateWork: 0, tried: P.tried, undone: P.undone, evens: P.evens, light: 0, ms: 0 });
+    if (ms > 250) { L.stops++; return; } // a stop that long is the game left for another app, not a picture
+    const i = L.n++ % 1800; L.t[i] = ms; L.w[i] = work; L.pg[i] = page; if (ms > P.gap * 1.5) { L.late++; L.lateN++; L.lateWork += work; L.latePage += page; } if (ms > 50) L.jolts++; if (ms > L.worst) L.worst = ms;
+    L.beats[Math.min(2, Math.max(0, Math.round(ms / P.gap) - 1))]++; L.ms += ms; if (P.load < P.ratio[P.first ?? P.tier] - 1e-3) L.light += ms;
+    const B = L.by[scene ? 'scene' : held ? 'held' : 'free']; B[0]++; B[1] += ms; B[2] += work; B[3] += events; B[4] += input;
+  }
   /** What this device really does: frames a second on average and in the worst moments (1 in 50), or null before the first fight. */
   get pulse() {
     const L = this.log, n = L ? Math.min(L.n, 1800) : 0; if (n < 120) return null;
     const t = L.t.slice(0, n).sort(), sum = t.reduce((a, b) => a + b, 0);
-    return { fps: Math.round((n * 1000) / sum), low: Math.round(1000 / t[Math.floor(n * 0.98)]), tier: this.tier, w: this.sw, h: this.sh, ow: this.OW, oh: this.OH, hz: Math.round(1000 / this.pacer.sync) };
+    const P = this.pacer, at = (p) => t[Math.min(n - 1, Math.floor(n * p))], w = L.w.slice(0, n).sort(), pg = L.pg.slice(0, n).sort(), part = (B) => (B[0] >= 60 ? { n: B[0], fps: Math.round((B[0] * 1000) / B[1]), work: B[2] / B[0], events: B[3] / B[0], input: B[4] / B[0] } : null);
+    return { fps: Math.round((n * 1000) / sum), low: Math.round(1000 / at(0.98)), tier: this.tier, w: this.sw, h: this.sh, ow: this.OW, oh: this.OH, hz: Math.round(1000 / P.sync),
+      n: L.n, mid: at(0.5), p95: at(0.95), p99: at(0.99), worst: L.worst, late: L.late / L.n, jolts: L.jolts, stops: L.stops, aim: Math.round(1000 / P.gap), scale: P.scale, auto: P.auto, rate: P.rate, dpr: window.devicePixelRatio || 1,
+      work: { mid: w[n >> 1], p95: w[Math.min(n - 1, Math.floor(n * 0.95))], late: L.lateN >= 10 ? L.lateWork / L.lateN : -1 }, page: { mid: pg[n >> 1], p95: pg[Math.min(n - 1, Math.floor(n * 0.95))], late: L.lateN >= 10 ? L.latePage / L.lateN : -1 }, gap: P.gap, beats: L.beats.map((b) => b / L.n), by: { free: part(L.by.free), held: part(L.by.held), scene: part(L.by.scene) },
+      pace: { tried: P.tried - L.tried, undone: P.undone - L.undone, evens: P.evens - L.evens, verdict: P.verdict, even: P.even, hold: Math.max(0, P.holdT), trial: !!P.trial, light: L.light / Math.max(1, L.ms), first: P.first ?? P.tier } };
   }
 }

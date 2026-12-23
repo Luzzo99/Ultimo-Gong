@@ -197,7 +197,7 @@ export class Gym {
     const q = signal(m.f, rem), go = lit ? { side: sd, kind: 'go', k: 0.55 + 0.45 * Math.sin(lit.t * 16) ** 2, sent: true } : null; for (const k of 'LR') shine(this.C.gloveMat[k], q && q.side === k ? q : go && go.side === k ? go : null, 1, dt);
     const span = lit ? clamp(lit.t / (S.kind === 'dodge' ? S.L.light[0] : S.kind === 'block' ? S.L.open : 1.5)) : 0;
     this.fx.cue(0, q ? this.C.rig.anchor['fist' + q.side] : lit ? this.C.rig.anchor['fist' + sd] : t1, q ? q.k : span, q ? q.kind : lit ? 'go' : '', q ? (q.sent ? 1.4 : 1) : lit ? 1.3 : 0);
-    for (const k of 'LR') { const g = this.A.gloveMat[k].userData.u; g.uGlowCol.value.set('#ffb52e'); g.uGlow.value += ((m.p.counter > 0 && !S.y ? (m.p.loaded.includes(k) ? 0.55 : 0.12) : 0) - g.uGlow.value) * (1 - Math.exp(-dt * 14)); }
+    for (const k of 'LR') { const g = this.A.gloveMat[k].userData.u, load = m.p.counter > 0 ? 0 : m.p.load, lit = m.p.counter > 0 && !S.y ? (m.p.loaded.includes(k) ? 0.55 : 0.12) : load > 0 ? 0.10 + 0.40 * load : 0; if (lit > 0) g.uGlowCol.value.set(load > 0 ? '#ff6a2a' : '#ffb52e'); g.uGlow.value += (lit - g.uGlow.value) * (1 - Math.exp(-dt * 14)); }
     const M = this.mark, u = M.userData, A = this.arrow; M.visible = !!S.mark; if (S.mark) { M.position.set(S.mark.x, 0, S.mark.z); const k = 0.5 + 0.5 * Math.sin(this.t * 5); u.ring.scale.setScalar(1 + 0.10 * k); u.glow.scale.y = 0.8 + 0.35 * k; const T = N && N.k === 'mark' ? clamp(1 - N.t / N.time) : -1; u.time.visible = T >= 0; u.time.scale.setScalar(1 + 1.5 * Math.max(0, T)); u.tint(S.mark.hot ? '#37e08a' : T >= 0 && T < 0.3 ? '#ff5a35' : '#ffb52e'); }
     const far = S.kind === 'feet' && S.mark ? Math.hypot(S.mark.x - m.p.x, S.mark.z - m.p.z) : 0; A.visible = far > 0.5; if (A.visible) { A.position.set(this.a.base.x, 0, this.a.base.z); A.rotation.y = Math.atan2(S.mark.x - m.p.x, S.mark.z - m.p.z); A.userData.a.material.color.set(S.mark.hot ? '#37e08a' : '#ffb52e'); }
     if (S.y) this.liveCue(S, N, lit, sd);
@@ -209,12 +209,13 @@ export class Gym {
   }
   sparEvent(e) {
     const A = this.a, B = this.b, S = this.sound, me = e.who === 'p', play = (n, o) => { if (S) S.play(n, o); };
-    if (e.ev === 'punch') play('whoosh', { v: me ? 0.22 : 0.28, at: Math.max(0, e.hit - 0.13) });
-    if (e.ev === 'dodge') { play('swish', { v: me ? 0.30 : 0.18 }); if (e.move === 'pivot' || e.move === 'side') play('squeak', { v: 0.10, at: 0.05 }); }
+    if (e.ev === 'punch') { if (me && e.again && this.swish) { try { this.swish.stop(); } catch { /* already over */ } } const w = S ? S.play('whoosh', { v: me ? 0.22 : 0.28, at: Math.max(0, e.hit - 0.13) }) : null; if (me) this.swish = w; }
+    if (e.ev === 'loaded' && me) play('tick', { v: 0.45, r: 0.7 });
+    if (e.ev === 'dodge') { play('swish', { v: me ? 0.30 : 0.18 }); if (e.move === 'pivot' || e.move === 'side' || e.move === 'back') play('squeak', { v: 0.10, at: 0.05 }); }
     if (e.ev === 'slip' && me) { this.fx.perfect(this.A.rig.anchor.head); play('perfect', { v: e.perfect ? 0.6 : 0.35 }); }
     if ((e.ev === 'hit' || e.ev === 'block') && !me) { A.recoil({ ...e, power: 0.5 }); this.contact({ q: 1 }, { side: e.side }); }
     if (e.ev === 'block' && me) { A.react({ ...e, power: 0.4 }); B.recoil({ ...e, power: 0.5 }); this.fx.block(t1.copy(this.C.rig.anchor['fist' + e.side]), 8); play('block', { v: 0.7 }); }
-    if (e.ev === 'parry') { B.react(e); this.fx.parry(t1.copy(this.C.rig.anchor['fist' + e.side])); play('parry', { v: 0.5 }); play('block', { v: 0.6 }); }
+    if (e.ev === 'parry') { B.react(e); A.swat(e); this.fx.parry(t1.copy(this.C.rig.anchor['fist' + e.side])); play('parry', { v: 0.5 }); play('block', { v: 0.6 }); }
     if (e.ev === 'hit' && me) { A.react({ ...e, power: 0.2 }); B.recoil({ ...e, power: 0.3 }); this.eye.shake(0.3); this.fx.impact(t1.copy(this.C.rig.anchor['fist' + e.side]), t2.set(Math.sin(B.base.yaw), 0, Math.cos(B.base.yaw)), 0.25, { body: e.body, wet: 0.5 }); play('body', { v: 0.45 }); }
     if (e.ev === 'lessonMark' || e.ev === 'place') play('tick', { v: e.hot ? 0.8 : 0.5 });
     if (e.ev === 'light') play('tick', { v: 0.7, r: 1.5 });
@@ -336,7 +337,7 @@ export class Gym {
     const e = this.eye, S = this.set, { m, rem, s } = this.spar, far = !!(s && s.marks) || this.spar.kind === 'feet', A = this.A.rig, o = m.lean(m.p, rem), act = m.p.act;
     this.dyn.step(this.cutNext ? 0 : real, {
       aspect: this.stage.aspect, view: S.cam, turn: S.camTurn, zoom: far ? Math.min(S.camZoom, -0.9) : S.camZoom, rise: far ? Math.max(S.camRise, 0.75) : S.camRise, hand: hand(S.camSide, m.p.south), gap: this.pair.gap, scale: (A.scale + this.C.rig.scale) / 2, c: this.pair,
-      foe: this.C.rig.anchor.head, gloves: ['L', 'R'].filter((k) => !(act && !isDodge(act) && act.side === k)).map((k) => A.anchor['fist' + k]), near: far ? -0.16 - 0.12 * this.wide : 0, slip: clamp(o[0] / 0.26, -1, 1), live: S.camLive === false ? 0 : S.calm ? 0.3 : 1, time: this.t,
+      foe: this.C.rig.anchor.head, head: A.anchor.head, gloves: ['L', 'R'].filter((k) => !(act && !isDodge(act) && act.side === k)).map((k) => A.anchor['fist' + k]), near: far ? -0.16 - 0.12 * this.wide : 0, slip: clamp(o[0] / 0.26, -1, 1), live: S.camLive === false ? 0 : S.calm ? 0.3 : 1, time: this.t,
     });
     e.aim(t1.copy(this.dyn.p), t2.copy(this.dyn.l), this.dyn.fov, this.dyn.roll); if (this.cutNext) { e.cut(); this.cutNext = false; }
     e.update(real, far || this.wasFar > 0 ? 3 : 6.5, S.shake, { foe: this.C.rig.anchor.head, me: A.p.chest }); this.wasFar = far ? 1.2 : Math.max(0, (this.wasFar || 0) - real);

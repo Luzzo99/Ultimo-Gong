@@ -13,7 +13,7 @@ class Lens {
   constructor(aspect, view, south) { Object.assign(this, { aspect, view, sd: hand(0, south), D: new Follow(), t: 0, p: null, v: null }); }
   step(dt, a, m, c, b) {
     this.t += dt; const act = m.p.act, sc = (a.rig.scale + b.rig.scale) / 2, A = a.rig.anchor, o = m.lean(m.p), slip = clamp(o[0] / 0.26, -1, 1);
-    this.D.step(this.p ? dt : 0, { aspect: this.aspect, view: this.view, hand: this.sd, gap: c.gap, scale: sc, c, foe: b.rig.anchor.head, gloves: ['L', 'R'].filter((k) => !(act && !isDodge(act) && act.side === k)).map((k) => A['fist' + k]), near: m.f.stun > 0 ? 0.11 : clamp((m.p.streak - 1) / 5) * 0.07, slip, live: 1, time: this.t });
+    this.D.step(this.p ? dt : 0, { aspect: this.aspect, view: this.view, hand: this.sd, gap: c.gap, scale: sc, c, foe: b.rig.anchor.head, head: A.head, gloves: ['L', 'R'].filter((k) => !(act && !isDodge(act) && act.side === k)).map((k) => A['fist' + k]), near: m.f.stun > 0 ? 0.11 : clamp((m.p.streak - 1) / 5) * 0.07, slip, live: 1, time: this.t });
     const T = this.D.p; if (!this.p) this.p = { ...T }; const w = 1 - Math.exp(-6.5 * dt); for (const i of 'xyz') this.p[i] += (T[i] - this.p[i]) * w;
     return this.p;
   }
@@ -55,5 +55,32 @@ test('the picture is steady: no jumps, no trembling, whatever happens in the rin
     } });
     process.env.SHOW && console.log(foe, aspect.toFixed(2), 'top speed', top.toFixed(2), 'reversals', turns, 'in', (n / 60).toFixed(0), 's, swings at', spin.toFixed(0), 'degrees a second');
     assert.ok(top < 1.1, `${foe} ${aspect.toFixed(2)}: ${top.toFixed(2)} m/s`); assert.ok(turns < n / 60 * 1.5, `${foe} ${aspect.toFixed(2)}: changes its mind ${turns} times in ${(n / 60).toFixed(0)} s`); assert.ok(spin < 110, `${foe}: swings at ${spin.toFixed(0)} degrees a second`);
+  }
+});
+
+// Comandi 4: the quick step back, the uppercuts, the punch gathered under the guard and the walk of an analog stick are in the picture too.
+test('the new ways of moving keep the picture steady and the opponent in sight: step back, uppercuts, gathered punches, analog walk', () => {
+  for (const foe of ['tamburo', 'fulmine', 'gru']) for (const [aspect, view] of [[393 / 852, 0], [393 / 852, 1], [852 / 393, 0]]) {
+    const cam = new Lens(aspect, view, false); let was = null, v = null, top = 0, turns = 0, n = 0, aim = null, spin = 0, l = null, ref = null, sum = 0, lost = 0, backs = 0, far = 0; const free = { n: 0, sum: 0, lost: 0 };
+    shadow({ foe, seconds: 14, play: (m, t, i) => {
+      if (i % 50 === 0) m.punch(['upper', 'straight', 'upper', 'hook'][(i / 50) % 4], i % 100 ? 'L' : 'R');
+      if (i % 190 === 95) { m.back(); backs++; } if (i % 190 === 125) m.punch('straight', 'R'); // away, and back in with the straight
+      if (i % 260 === 150) m.guard(true); if (i % 260 === 205) { m.guard(false); m.punch('hook', 'R'); } // the punch that gathers under the guard
+      const a = (i / 60) * 1.7; m.move(Math.sin(a) * 0.6 * (i % 600 < 300 ? 1 : 0.25), Math.cos(a * 0.6) * 0.5); // a thumb that wanders, now far now near the middle
+    }, each: (i, a, b, m, c) => {
+      const e = cam.step(1 / 60, a, m, c, b), s = Math.sin(c.yaw), k = Math.cos(c.yaw), R = [c.x + s * 2.65 - k * 1.05, c.z + k * 2.65 + s * 1.05], w0 = 1 - Math.exp(-6.5 / 60);
+      ref = ref ? ref.map((x, j) => x + (R[j] - x) * w0) : R; const X = e.x - ref[0], Z = e.z - ref[1], q = [X * k - Z * s, e.y, X * s + Z * k];
+      if (was) { const w = q.map((x, j) => (x - was[j]) * 60); top = Math.max(top, Math.hypot(...w)); if (v && Math.sign(w[0]) !== Math.sign(v[0]) && Math.abs(w[0] - v[0]) > 0.02) turns++; v = w; } was = q; n++;
+      if (!l) l = { ...cam.D.l }; const r = 1 - Math.exp(-6.5 * 1.25 / 60); for (const j of 'xyz') l[j] += (cam.D.l[j] - l[j]) * r;
+      const y = Math.atan2(l.x - e.x, l.z - e.z); if (aim !== null) spin = Math.max(spin, Math.abs(Math.atan2(Math.sin(y - aim), Math.cos(y - aim))) * 60 * 57.3); aim = y;
+      if (i >= 30) { const f = seen(e, a, b); sum += f; if (f < 0.5) lost++; far = Math.max(far, Math.hypot(m.p.x - m.f.x, m.p.z - m.f.z)); if (!m.p.act) { free.n++; free.sum += f; if (f < 0.5) free.lost++; } }
+    } });
+    const face = sum / (n - 30), gone = lost / (n - 30);
+    process.env.SHOW && console.log(foe, aspect.toFixed(2), 'view', view, 'top speed', top.toFixed(2), 'reversals', turns, 'in', (n / 60).toFixed(0), 's, swings at', spin.toFixed(0), 'deg/s, face seen', (face * 100).toFixed(0) + '%', 'lost', (gone * 100).toFixed(1) + '%', 'free to act:', (free.sum / free.n * 100).toFixed(0) + '%', 'lost', (free.lost / free.n * 100).toFixed(1) + '%', 'steps back', backs, 'widest gap', far.toFixed(2));
+    assert.ok(backs >= 4 && far > 1.7, `he really steps back: ${backs} times, ${far.toFixed(2)} m`);
+    assert.ok(top < 1.1, `${foe} ${aspect.toFixed(2)}: ${top.toFixed(2)} m/s`); assert.ok(turns < n / 60 * 1.5, `${foe} ${aspect.toFixed(2)}: changes its mind ${turns} times in ${(n / 60).toFixed(0)} s`); assert.ok(spin < 110, `${foe}: swings at ${spin.toFixed(0)} degrees a second`);
+    // His own punches cross the picture: a glove on its way to a face covers it. What counts is the whole exchange, and above all the moments in which he is free to answer.
+    assert.ok(face > 0.86, `${foe} view ${view} aspect ${aspect.toFixed(2)}: only ${(face * 100).toFixed(0)}% of the face`); assert.ok(gone < 0.12, `${foe} view ${view}: lost for ${(gone * 100).toFixed(1)}% of the time`);
+    assert.ok(free.n > 60 && free.sum / free.n > 0.93 && free.lost / free.n < 0.08, `${foe} view ${view} aspect ${aspect.toFixed(2)}, free to act: ${(free.sum / free.n * 100).toFixed(0)}% of the face, lost ${(free.lost / free.n * 100).toFixed(1)}% of ${free.n}`);
   }
 });

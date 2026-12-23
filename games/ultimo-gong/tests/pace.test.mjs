@@ -11,20 +11,20 @@ const FAST = phone(3, 1.4), MID = phone(4, 2.9), SLOW = phone(5, 6), WEAK = phon
 
 /** Minutes of play. The next beat with a picture comes when the work is done, as browsers do. o.sync may change in time, o.heat too. */
 function play(dev, o = {}) {
-  const { sec = 300, tier = 2, auto = true, quiet = () => true, heat = () => 1, sync = () => 1000 / 60, coarse = false, top = 3, scale = 1, memo = null, kind = '' } = o;
-  const P = o.pacer || new Pacer(RATIO, { tier, auto, top, scale, memo }); if (kind) P.scene(kind);
-  const L = { P, changes: [], frames: 0, late: 0, shown: [], dts: [], empty: 0 };
+  const { sec = 300, tier = 2, auto = true, quiet = () => true, heat = () => 1, sync = () => 1000 / 60, coarse = false, top = 3, scale = 1, memo = null, kind = '', work = null } = o;
+  const P = o.pacer || new Pacer(RATIO, { tier, auto, top, scale, memo }); if (o.floor) { P.floor = o.floor; P.scale = Math.max(P.scale, P.lowest); } if (kind) P.scene(kind);
+  const L = { P, changes: [], frames: 0, late: 0, shown: [], dts: [], empty: 0, below: 0, gaps: [] }, full = P.load;
   let now = 1000, last = null;
   while (now < sec * 1000 + 1000) {
     const s = sync(now), at = coarse ? Math.round(now) : now;
     if (P.tick(at, true)) { if (P.probe || P.rested && P.div === 1) L.empty++; now += s; continue; }
     if (last !== null) {
-      const ms = at - last, what = P.step(ms, quiet(now));
-      L.frames++; if (ms > P.gap * 1.5) L.late++; L.dts.push(P.smooth(ms));
+      const ms = at - last, what = P.step(ms, quiet(now), work ? work(now) : -1);
+      L.frames++; if (ms > P.gap * 1.5) L.late++; L.dts.push(P.smooth(ms)); L.gaps.push([now, ms]); if (P.load < full - 1e-3) L.below += ms;
       if (what) L.changes.push({ t: (now - 1000) / 1000, what, tier: P.tier, scale: +P.scale.toFixed(2), div: P.div });
     }
     last = at; L.shown.push(now);
-    now += Math.max(1, Math.ceil(dev(P.tier, P.scale, heat(now)) / s - 1e-6)) * s;
+    now += Math.max(1, Math.ceil(dev(P.tier, P.scale, heat(now), now) / s - 1e-6)) * s;
   }
   L.after = (t) => L.changes.filter((c) => c.t > t);
   L.tiers = L.changes.filter((c) => c.what === 'tier').length;
@@ -67,7 +67,9 @@ test('a phone that cannot make it rests at the bottom', () => {
 test('nothing is tried during a round: the picture goes up only when nobody is fighting', () => {
   const corner = (now) => ((now / 1000) % 240) > 180; // three minutes of boxing, one at the corner
   const L = play(SLOW, { sec: 3600, quiet: corner });
-  const ups = L.changes.filter((c, i) => i && (c.tier > L.changes[i - 1].tier || (c.tier === L.changes[i - 1].tier && c.scale > L.changes[i - 1].scale)));
+  const all = L.changes.filter((c, i) => i && (c.tier > L.changes[i - 1].tier || (c.tier === L.changes[i - 1].tier && c.scale > L.changes[i - 1].scale))), ups = all.filter((c) => c.t > 30);
+  // once, in the first seconds, the full picture comes back to show that it was the picture: it is late again and goes straight down to where the pace was right
+  const check = all.filter((c) => c.t <= 30); assert.equal(check.length, 1); assert.equal(check[0].scale, 1); const back = L.changes[L.changes.indexOf(check[0]) + 1]; assert.ok(back.t - check[0].t < 1.2 && fits(SLOW, back), `down again after ${(back.t - check[0].t).toFixed(1)} s`);
   assert.ok(ups.length > 0); for (const c of ups) assert.ok(corner(c.t * 1000 + 1000), `raised at ${c.t} s, during a round`);
   const high = ups.filter((c) => !fits(SLOW, c)); assert.ok(high.length <= 8, `${high.length} tries too high in an hour`);
   const round = L.changes.filter((c) => c.t > 30 && !corner(c.t * 1000 + 1000)); assert.equal(round.length, 0, 'after the first seconds nothing changes during the rounds');
@@ -127,6 +129,29 @@ test('a 120 Hz screen on a device that holds sixty: no lighter picture, no uneve
   const tries = L.shown.filter((t, i, a) => i && t - a[i - 1] < 9).length; assert.ok(tries / L.shown.length < 0.01, `${tries} pictures at 120 in half an hour`);
   assert.equal(L.changes.filter((c, i) => i && c.scale < L.changes[i - 1].scale).length, 0, 'the picture was never made lighter for it');
   const gaps = L.shown.slice(-600).map((t, i, a) => (i ? t - a[i - 1] : 0)).slice(1); assert.ok(gaps.every((d) => Math.abs(d - 1000 / 60) < 0.01), 'even sixtieths at the end');
+});
+
+test('a 120 Hz screen for whoever asks for every picture: all of them at once, and a lighter picture if that is the price', () => {
+  // A device that holds 120 at the top: the same picture as ever, and all the pictures from the first second.
+  const A = play(phone(2, 0.9), { sync: () => 1000 / 120, pacer: new Pacer(RATIO, { sync: 1000 / 120, rate: 2 }) }); assert.equal(A.P.div, 1); assert.equal(A.P.tier, 3); assert.equal(A.P.scale, 1);
+  const first = A.shown.slice(20, 80).map((t, i, a) => (i ? t - a[i - 1] : 0)).slice(1); assert.ok(first.every((d) => Math.abs(d - 1000 / 120) < 0.01), 'from the start');
+  // One that holds sixty at the top (11.3 ms) and 120 only with fewer points: it gives up points, never the pace.
+  const B = play(FAST, { sync: () => 1000 / 120, sec: 600, pacer: new Pacer(RATIO, { sync: 1000 / 120, rate: 2 }) }), P = B.P; assert.equal(P.div, 1, 'never one picture every two');
+  assert.ok(fits(FAST, P, 1, 1000 / 120), `it holds 120 at tier ${P.tier}, scale ${P.scale}`); assert.ok(P.tier < 3 || P.scale < 1, 'with a lighter picture');
+  const late = B.shown.slice(-1200).map((t, i, a) => (i ? t - a[i - 1] : 0)).slice(1).filter((d) => d > 1000 / 120 + 0.01).length; assert.ok(late < 12, `${late} late pictures in the last ten seconds`);
+  // Sixty, always: not even a device that could do more goes beyond.
+  const C = play(phone(2, 0.9), { sync: () => 1000 / 120, pacer: new Pacer(RATIO, { sync: 1000 / 120, rate: 1 }) }); assert.equal(C.P.div, 2); assert.equal(C.P.tier, 3); assert.equal(C.P.scale, 1);
+  // The choice may change while playing, and on a screen of sixty it changes nothing.
+  const D = new Pacer(RATIO, { sync: 1000 / 120 }); assert.equal(D.div, 2); D.prefer(2); assert.equal(D.div, 1); D.prefer(1); assert.equal(D.div, 2); D.prefer(0); assert.equal(D.div, 2);
+  for (const r of [0, 1, 2]) assert.equal(new Pacer(RATIO, { rate: r }).div, 1);
+  // One that cannot hold 120 even with the lightest picture, and holds sixty with the best: it tries, gives up, and ends on even sixtieths with the whole picture.
+  const F = play(phone(9, 0.8), { sync: () => 1000 / 120, sec: 900, pacer: new Pacer(RATIO, { sync: 1000 / 120, rate: 2 }) }); assert.equal(F.P.div, 2); assert.equal(F.P.tier, 3); assert.equal(F.P.scale, 1);
+  assert.equal(F.after(300).length, 0, 'nothing moves after the first minutes'); const even = F.shown.slice(-600).map((t, i, a) => (i ? t - a[i - 1] : 0)).slice(1); assert.ok(even.every((d) => Math.abs(d - 1000 / 60) < 0.01), 'even sixtieths at the end');
+  // The same with a picture chosen by hand: the picture stays as chosen, the pace becomes sixty.
+  const H = play(FAST, { sync: () => 1000 / 120, sec: 300, tier: 3, auto: false, pacer: new Pacer(RATIO, { sync: 1000 / 120, rate: 2, tier: 3, auto: false }) }); assert.equal(H.P.tier, 3); assert.equal(H.P.scale, 1); assert.equal(H.P.div, 2);
+  // A weak device ends where it would have without the choice: sixty, the lightest tier, with the points it holds; the tier never swings.
+  const E = play(WEAK, { sync: () => 1000 / 120, sec: 300, pacer: new Pacer(RATIO, { sync: 1000 / 120, rate: 2 }) }); assert.equal(E.P.tier, 0); assert.equal(E.P.div, 2); assert.ok(fits(WEAK, E.P), 'it holds sixty');
+  assert.equal(E.after(10).filter((c) => c.what === 'tier').length, 0, 'the tier stays'); assert.ok(E.after(60).length <= 8, `${E.after(60).length} small tries in four minutes`);
 });
 
 test('240, 144 and 75 Hz screens', () => {
@@ -189,4 +214,120 @@ test('what is kept for the next day is the most the device held while boxing, no
   const weak = new Pacer(RATIO); weak.scene('fight'); play(SLOW, { pacer: weak, sec: 60, quiet: () => false }); assert.equal(weak.kept.fight[0], 2); assert.ok(weak.kept.fight[1] <= 0.8 && fits(SLOW, { tier: 2, scale: weak.kept.fight[1] }), `kept ${weak.kept.fight}`);
   const next = new Pacer(RATIO, { memo: weak.kept }); next.scene('fight'); const d = play(SLOW, { pacer: next, sec: 60, quiet: () => false }); assert.equal(d.late, 0, 'the next day a slow phone begins where it runs well'); assert.equal(d.changes.length, 0);
   const menu = new Pacer(RATIO); menu.scene('gym'); play(FAST, { pacer: menu, sec: 30 }); assert.deepEqual(menu.kept.gym, [3, 1], 'where nobody boxes, the last state is kept');
+});
+
+// ---- a lighter picture has to earn its place ------------------------------------------------------------------------------------
+/** Devices that are late whatever they draw (something else keeps them busy: the system, a recording, heat): a picture in four, and nearly one in two. */
+const STUCK = (tier, scale, heat, now) => (Math.floor(now / 50) % 5 < 2 ? 21 : 13) * heat, BUSY = (tier, scale, heat, now) => (Math.floor(now / 50) % 5 < 3 ? 21 : 13) * heat;
+
+test('a phone that is late whatever it draws gets its whole picture back, and keeps it', () => {
+  for (const dev of [STUCK, BUSY]) {
+    const L = play(dev, { sec: 900, quiet: () => false, pacer: new Pacer(RATIO, { rate: 1 }) }), P = L.P; // sixty asked for: the pace is left alone
+    assert.equal(P.tier, 2); assert.equal(P.scale, 1); assert.equal(P.verdict, 'useless'); assert.equal(P.div, 1); assert.equal(P.matters, false);
+    const first = L.changes.find((c) => c.scale === 1); assert.ok(first && first.t < 6, `whole again after ${first && first.t} s`);
+    assert.equal(L.tiers, 0, 'it was judged with small steps of scale: the tier never moved'); assert.ok(Math.min(...L.changes.map((c) => c.scale)) >= 0.7 - 1e-9);
+    assert.ok(P.undone >= 2 && P.undone <= 3, `${P.undone} tries in a quarter of an hour: each one comes twice as late as the one before`);
+    assert.ok(L.below / 900000 < 0.02, `${(L.below / 1000).toFixed(0)} s with a lighter picture in a quarter of an hour`);
+    // what is kept for tomorrow is the whole picture, not where a try happened to be
+    assert.deepEqual(P.kept, {}); P.scene('fight'); const K = play(dev, { sec: 2.2, quiet: () => false, pacer: P }); assert.ok(K.P.load < 1.7, 'in the middle of a try'); assert.deepEqual(K.P.kept.fight, [2, 1]);
+  }
+});
+
+test('late and nothing to give up: an even pace, and sixty again as soon as the device can', () => {
+  const corner = (now) => ((now / 1000) % 120) > 100, heat = (now) => (now < 400000 ? 1 : 0.6); // whatever kept it busy ends after 400 s
+  const L = play(BUSY, { sec: 700, quiet: corner, heat }), P = L.P, pace = L.changes.filter((c) => c.what === 'pace');
+  assert.ok(pace[0] && pace[0].div === 2 && pace[0].t < 12, `thirty even pictures after ${pace[0] && pace[0].t} s`);
+  assert.ok(L.changes.filter((c) => c.t < pace[0].t).at(-1).scale === 1, 'with the whole picture');
+  const at = (a, b) => L.gaps.filter(([t]) => t > a * 1000 && t < b * 1000).map(([, ms]) => ms), even = at(15, 95);
+  assert.ok(even.length > 2000 && even.every((ms) => Math.abs(ms - 1000 / 30) < 0.01), 'every picture a thirtieth of a second after the one before');
+  // at the corner sixty are tried again: too soon the first times; it goes back at once, the picture is not touched, and each try comes later than the one before
+  const busy = L.changes.filter((c) => c.t > 12 && c.t < 400); assert.ok(busy.every((c) => c.what === 'pace' && c.tier === 2 && c.scale === 1), 'only the pace moves while it is busy');
+  const tries = busy.filter((c) => c.div === 1); assert.ok(tries.length >= 1 && tries.length <= 3, `${tries.length} tries while it is busy`);
+  for (const c of tries) { assert.ok(corner(c.t * 1000 + 1000), `tried at ${c.t} s, during a round`); const back = busy[busy.indexOf(c) + 1]; assert.ok(back && back.div === 2 && back.t - c.t < 4, 'and back within seconds'); }
+  assert.equal(P.div, 1); assert.equal(P.even, false); assert.ok(P.load >= 1.7 - 1e-9, 'sixty again, and the picture free to grow');
+  const end = at(600, 700); assert.ok(end.length > 5500 && end.filter((ms) => Math.abs(ms - 1000 / 60) > 0.01).length < 60, 'sixty again');
+  // whoever asked for sixty, or for every picture, is not given thirty; and a picture in four that is late is not enough for it
+  for (const rate of [1, 2]) assert.equal(play(BUSY, { sec: 200, quiet: () => false, pacer: new Pacer(RATIO, { rate }) }).changes.filter((c) => c.what === 'pace').length, 0);
+  assert.equal(play(STUCK, { sec: 200, quiet: () => false }).changes.filter((c) => c.what === 'pace').length, 0);
+});
+
+test('a stumble that passes by itself costs nothing: the whole picture is back during the round', () => {
+  const busy = (now) => (now > 50000 && now < 54000 ? 2.2 : 1), FLAT = (tier, scale, heat) => 11 * heat; // four seconds in which every picture is late, whatever is drawn
+  const L = play(FLAT, { sec: 200, quiet: () => false, heat: busy }), P = L.P;
+  assert.ok(L.changes.length >= 2 && L.changes[0].t > 49, 'the picture gets lighter while it lasts');
+  assert.equal(P.tier, 2); assert.equal(P.scale, 1); assert.equal(P.verdict, 'passing'); assert.equal(P.div, 1); assert.ok(P.holdT <= 0);
+  assert.ok(L.changes.at(-1).t < 62, `whole again at ${L.changes.at(-1).t} s`); assert.ok(L.below < 12000, `${(L.below / 1000).toFixed(1)} s with a lighter picture`);
+  // a short one, of a second: two small steps of scale and back, the tier is not touched
+  const S = play(FLAT, { sec: 120, quiet: () => false, heat: (now) => (now > 50000 && now < 51200 ? 2.2 : 1) });
+  assert.equal(S.tiers, 0); assert.equal(S.P.scale, 1); assert.equal(S.P.verdict, 'passing'); assert.ok(S.below < 6000, `${(S.below / 1000).toFixed(1)} s`);
+});
+
+test('a phone never draws fewer points than its lightest setting', () => {
+  const L = play(WEAK, { floor: 1, sec: 40, quiet: () => false }), P = L.P; // 21 ms at the bottom: sixty are out of reach there, but each picture comes in two beats and not three
+  assert.equal(P.tier, 0); assert.equal(P.scale, 1); assert.equal(P.lowest, 1); assert.ok(L.changes.every((c) => RATIO[c.tier] * c.scale >= 1 - 1e-9), 'never under one point for each point of the page');
+  assert.equal(P.verdict, 'helped'); assert.equal(P.div, 2, 'and thirty even pictures, since sixty are out of reach');
+  const Q = new Pacer(RATIO, { tier: 1 }); Q.floor = 1; assert.ok(Math.abs(Q.lowest - 1 / 1.3) < 1e-9); Q.tier = 3; assert.equal(Q.lowest, Q.min); assert.equal(Q.lowestOf(0), 1);
+  const B = play(SLOW, { floor: 1 }).P; assert.equal(B.tier, 2); assert.ok(fits(SLOW, B), 'a phone in the middle is not touched by it');
+  // a picture kept from the days when the bottom was lower begins at today's bottom
+  const O = new Pacer(RATIO, { memo: { fight: [0, 0.7] } }); O.floor = 1; O.scene('fight'); assert.equal(O.tier, 0); assert.equal(O.scale, 1);
+});
+
+test('when the game itself fills the beat, no picture is given up for it', () => {
+  const L = play(STUCK, { sec: 300, quiet: () => false, work: () => 15, pacer: new Pacer(RATIO, { rate: 1 }) }), P = L.P;
+  assert.equal(L.changes.length, 0); assert.equal(P.tier, 2); assert.equal(P.scale, 1); assert.equal(P.tried, 0);
+});
+
+test('a lighter picture that had not earned its place is not what the device held', () => {
+  const P = new Pacer(RATIO); P.scene('fight'); const L = play(STUCK, { sec: 3, quiet: () => false, pacer: P });
+  assert.ok(P.trial && P.load < 1.7 && L.changes.length >= 1, 'on its way down'); assert.equal(P.scene('map'), false); P.scene('fight'); assert.equal(P.tier, 2); assert.equal(P.scale, 1); assert.equal(P.trial, null);
+});
+
+test('an even pace under sixty belongs to the scene that needed it, and to the pace left to the game', () => {
+  // a screen of 120: one picture every three beats is forty a second, all alike; one every four where forty are too many
+  const fast = () => 1000 / 120, often = (ms) => (tier, scale, heat, now) => (Math.floor(now / 50) % 5 < 4 ? ms : 13); // four pictures in five take `ms`, whatever is drawn
+  const A = play(often(21), { sec: 60, quiet: () => false, sync: fast, pacer: new Pacer(RATIO, { sync: 1000 / 120 }) });
+  assert.equal(A.P.div, 3); assert.equal(A.P.even, true); assert.equal(A.P.scale, 1); assert.equal(A.P.tier, 2);
+  const end = A.gaps.filter(([t]) => t > 30000).map(([, ms]) => ms); assert.ok(end.every((ms) => Math.abs(ms - 25) < 0.01), 'forty even pictures a second');
+  const B = play(often(29), { sec: 60, quiet: () => false, sync: fast, pacer: new Pacer(RATIO, { sync: 1000 / 120 }) }); assert.equal(B.P.div, 4);
+  // another kind of scene begins at sixty at once; back in the one that needed it sixty are tried, and its first seconds of action decide
+  const P = new Pacer(RATIO); P.scene('fight'); play(BUSY, { sec: 30, quiet: () => false, pacer: P }); assert.equal(P.div, 2); assert.equal(P.even, true);
+  P.scene('gym'); assert.equal(P.div, 1); assert.equal(P.even, false); const G = play(phone(2, 0.9), { sec: 30, pacer: P }); assert.equal(G.P.div, 1); assert.equal(G.changes.filter((c) => c.what === 'pace').length, 0);
+  P.scene('fight'); assert.equal(P.div, 1); const walk = play(phone(2, 0.9), { sec: 20, pacer: P }); assert.equal(walk.P.div, 1, 'sixty while they walk to the ring'); // quiet: the proof waits for the bell
+  const F = play(BUSY, { sec: 20, quiet: () => false, pacer: P }), back = F.changes.find((c) => c.what === 'pace'); assert.ok(back && back.div === 2 && back.t < 3, `thirty again ${back && back.t} s after the bell`);
+  assert.ok(F.changes.every((c) => c.what === 'pace'), 'and nothing else is tried');
+  // a device that holds sixty this time keeps them
+  const Q = new Pacer(RATIO); Q.scene('fight'); play(BUSY, { sec: 30, quiet: () => false, pacer: Q }); Q.scene('map'); Q.scene('fight');
+  const H = play(phone(2, 0.9), { sec: 40, quiet: () => false, pacer: Q }); assert.equal(H.P.div, 1); assert.equal(H.P.even, false); assert.equal(H.changes.filter((c) => c.what === 'pace').length, 0);
+  // a picture chosen by hand stays as chosen, and the pace left to the game becomes even all the same
+  const M = play(BUSY, { sec: 60, quiet: () => false, pacer: new Pacer(RATIO, { tier: 3, auto: false }) }); assert.equal(M.P.tier, 3); assert.equal(M.P.scale, 1); assert.equal(M.P.div, 2); assert.equal(M.P.even, true);
+  assert.ok(M.changes.every((c) => c.what === 'pace'));
+});
+
+test('the fluidity report tells what the device did, in plain words, whatever happened', async () => {
+  const { T } = await import('../web/src/text.js');
+  const env = { device: 'iPhone', ios: true, os: '18.2', where: 'browser', gpu: 'Apple GPU', screen: [393, 852], dpr: 3, hz: 60, aim: 60, rate: 0, quality: 0, ctrl: 0, pad: '', by: 'touch' };
+  const part = (fps, work = 2, events = 0, input = 0) => ({ n: 900, fps, work, events, input });
+  const base = { fps: 60, low: 58, tier: 2, w: 668, h: 1448, ow: 943, oh: 2045, hz: 60, n: 5400, mid: 16.7, p95: 16.7, p99: 17, worst: 33.3, late: 0.004, jolts: 0, stops: 0, aim: 60, scale: 1, auto: true, rate: 0, dpr: 3,
+    work: { mid: 2.1, p95: 3.4, late: -1 }, page: { mid: 1.2, p95: 2.2, late: -1 }, gap: 1000 / 60, beats: [0.996, 0.004, 0], by: { free: part(60), held: part(60, 2.2, 1.1, 0.05), scene: part(60, 1.5) },
+    pace: { tried: 0, undone: 0, evens: 0, verdict: '', even: false, hold: 0, trial: false, light: 0, first: 2 } };
+  const clean = (s) => { assert.ok(!/undefined|NaN|null|\[object/.test(s), s); assert.ok(!/abbass/i.test(s)); return s; };
+  const fine = clean(T.diag.text(base, env)); assert.match(fine, /non è mai stata alleggerita/); assert.match(fine, /Tutto regolare/); assert.match(fine, /60 senza dita sullo schermo, 60 con un dito/); assert.match(fine, /1,1 segnali di tocco per immagine/);
+  assert.match(fine, /Lavoro del gioco per ogni immagine[^\n]*2,1 ms di solito, 3,4 ms al 95%, su 16,7 ms/); assert.match(fine, /Lavoro del browser dopo ogni immagine[^\n]*1,2 ms di solito/); assert.ok(!/Passo regolare/.test(fine));
+  // the phone of the video: late whatever it draws. The picture was tried lighter once, it was no use, it is whole again; an even thirty since
+  const stuck = clean(T.diag.text({ ...base, fps: 30, low: 30, aim: 30, gap: 1000 / 30, mid: 33.3, p95: 33.3, late: 0.02, beats: [0.98, 0.02, 0], work: { mid: 2.4, p95: 4, late: 2.6 }, page: { mid: 3, p95: 9, late: 12.5 }, by: { free: part(31), held: part(30, 2.4, 2.3, 0.1), scene: null },
+    pace: { tried: 1, undone: 1, evens: 2, verdict: 'useless', even: true, hold: 120000, trial: false, light: 0.03, first: 2 } }, env));
+  assert.match(stuck, /alleggerita per prova una volta; una volta non è servito ed è tornata piena/); assert.match(stuck, /il ritardo non dipende dall’immagine/); assert.match(stuck, /più leggera di quella piena per il 3,0% del tempo/);
+  assert.match(stuck, /Passo regolare: ora 30 immagini al secondo, tutte uguali; scelto 2 volte/); assert.match(stuck, /→ Il dispositivo non teneva 60 immagini al secondo e il gioco è passato a 30/); assert.match(stuck, /→ Un’immagine più leggera non ha tolto il ritardo/);
+  assert.match(stuck, /2,6 ms in quelle in ritardo/); assert.match(stuck, /12,5 ms in quelle in ritardo/); assert.ok(!/Tutto regolare/.test(stuck)); assert.ok(!/Nelle scene/.test(stuck));
+  // a phone on which it was the picture: fewer points, sixty again
+  const helped = clean(T.diag.text({ ...base, scale: 0.8, pace: { ...base.pace, tried: 2, verdict: 'helped', light: 0.97 } }, env)); assert.match(helped, /alleggerita per prova 2 volte; ogni volta è servito/); assert.match(helped, /il ritardo dipendeva dall’immagine/); assert.match(helped, /Tutto regolare/);
+  // slower with a finger on the glass: said, so that it is told
+  const touch = clean(T.diag.text({ ...base, fps: 48, late: 0.2, by: { free: part(60), held: part(41, 2.2, 3.8, 0.4), scene: part(60) } }, env)); assert.match(touch, /Con un dito sullo schermo le immagini arrivano più lente/);
+  // the game's own work fills the beat: the processor, not the picture
+  const own = clean(T.diag.text({ ...base, fps: 41, late: 0.4, work: { mid: 13, p95: 19, late: 18 } }, env)); assert.match(own, /il limite è il processore, oppure la scheda grafica che lo fa aspettare/);
+  // the browser itself, after the game has done: said; and scenes quicker than the action, as in the video
+  const after = clean(T.diag.text({ ...base, fps: 42, late: 0.4, page: { mid: 9.5, p95: 14, late: 11 } }, env)); assert.match(after, /Dopo il lavoro del gioco il browser impiega ancora molto/); assert.ok(!/Dopo il lavoro del gioco/.test(fine));
+  const scenes = clean(T.diag.text({ ...base, fps: 44, late: 0.35, by: { free: part(41), held: part(40, 2.2, 1.1, 0.05), scene: part(60) } }, env)); assert.match(scenes, /Nelle scene le immagini arrivano più veloci che in azione/); assert.ok(!/Nelle scene le immagini arrivano più veloci/.test(fine) && !/Nelle scene le immagini arrivano più veloci/.test(stuck));
+  // chosen by hand, before any fight, and the screens of thirty
+  assert.match(clean(T.diag.text({ ...base, auto: false, fps: 40, late: 0.4 }, { ...env, quality: 2 })), /La qualità è scelta a mano/); assert.match(clean(T.diag.text(null, env)), /Nessun incontro misurato/); assert.match(clean(T.diag.text(null, { ...env, hz: 30 })), /Risparmio energetico/);
 });

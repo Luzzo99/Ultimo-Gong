@@ -1,5 +1,9 @@
 # ULTIMO GONG 2.0 – Grafica e fluidità
 
+> Questo è il rapporto com'era alla consegna. Il regolatore è stato poi rifatto: alleggerisce l'immagine solo se questo
+> la fa arrivare in tempo e su un telefono non scende sotto la qualità Leggera. Per il ritmo vale
+> [COMANDI-4.md](COMANDI-4.md); livelli, nitidezza e preparazione sono ancora questi.
+
 ![Lo stesso istante prima e dopo, sui punti veri di uno schermo da telefono](img/grafica.jpg)
 
 Questo passaggio non aggiunge contenuti: rende l'immagine più definita e il movimento più regolare, senza

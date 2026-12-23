@@ -21,10 +21,11 @@ export function ahead(b, dt) {
   if (g) go(q, b.foe, a, ground(a.k, a.t + dt) - ground(a.k, a.t), b.size);
   q.x = clamp(q.x, -ROPES, ROPES); q.z = clamp(q.z, -ROPES, ROPES); return q;
 }
-/** Ground covered by a dodge that moves the feet: a step to the side, or a turn around the other one. */
+/** Ground covered by a dodge that moves the feet: a step to the side, a turn around the other one, a step back. */
 function go(q, foe, a, k, size) {
   const g = DODGE[a.k].go, s = span(q, foe);
   if (g.lat) { q.x -= s.z * a.dir * g.lat * k * size; q.z += s.x * a.dir * g.lat * k * size; }
+  if (g.fwd) { q.x += s.x * g.fwd * k * size; q.z += s.z * g.fwd * k * size; }
   if (g.turn) { const w = -a.dir * g.turn * k, c = Math.cos(w), n = Math.sin(w), x = q.x - foe.x, z = q.z - foe.z; q.x = foe.x + x * c - z * n; q.z = foe.z + x * n + z * c; q.yaw = turnOf(q.yaw - w); }
 }
 
@@ -73,8 +74,9 @@ export function collide(p, f, dt) {
 }
 /** A dodge gives way to something else before its end: the ground still to cover becomes speed, so nobody stops in mid-step. */
 export function glide(b) {
-  const a = b.act, g = a && DODGE[a.k]?.go; if (!g) return; const left = 1 - ground(a.k, a.t), s = span(b, b.foe), k = (g.lat ? g.lat * b.size : g.turn * s.d) * left * PUSH * 0.85 * a.dir;
-  if (left > 0) { b.px -= s.z * k; b.pz += s.x * k; }
+  const a = b.act, g = a && DODGE[a.k]?.go; if (!g) return; const left = 1 - ground(a.k, a.t), s = span(b, b.foe), k = (g.lat ? g.lat * b.size : (g.turn || 0) * s.d) * left * PUSH * 0.85 * a.dir;
+  if (left <= 0) return; b.px -= s.z * k; b.pz += s.x * k;
+  if (g.fwd) { const f = g.fwd * b.size * left * PUSH * 0.85; b.px += s.x * f; b.pz += s.z * f; }
 }
 /** A push in the direction (x, z), metres a second. */
 export function shove(b, x, z) { b.px += x / b.mass; b.pz += z / b.mass; const v = len2(b.px, b.pz); if (v > 3) { b.px *= 3 / v; b.pz *= 3 / v; } }

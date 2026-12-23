@@ -132,6 +132,8 @@ export class Rig {
     this.root = { x: 0, z: 0, yaw: 0, mirror: 1 };
     this.spring = { hed: V(), spn: V(), pel: V() }; // additive reactions, set by the animator
     this.puff = 0; // breath in the chest
+    // A wrist bends only so far, a taped one in a glove less still: free up to `free` radians, never past `max` (null: as the pose says).
+    this.wrist = { free: 0.3, max: 0.6, turns: 3 };
   }
 
   /** Where a pose puts the centre of the head: in the frame of the boxer (x towards the lead side), on a body of 1.80 m. The spine only: cheap enough to be asked a few times a frame. */
@@ -213,6 +215,8 @@ export class Rig {
       const aim = this.aim[c];
       if (aim.w > 0) fist.lerp(aim.p, aim.w);
       const wrist = V().copy(fist).addScaledVector(dir, -this.len['hand' + s]);
+      // an arm folds only so far: a hand too near its shoulder moves forward
+      const folds = () => { t1.subVectors(wrist, p['arm' + s]); const near = 0.235 * k, d2 = t1.lengthSq(); if (d2 < near * near) { const f = t1.x * sn + t1.z * cs, m = Math.sqrt(f * f + near * near - d2) - f; wrist.x += sn * m; wrist.z += cs * m; } };
       // The collar bone follows the hand when it reaches far.
       place('clav' + s);
       let up = P[CH['cla' + c]], fwd = P[CH['cla' + c] + 1];
@@ -220,15 +224,26 @@ export class Rig {
         eul(0, -side * fwd, side * up, q2);
         q['clav' + s].copy(q.chest).multiply(q2);
         place('arm' + s);
-        t1.subVectors(wrist, p['arm' + s]); // an arm folds only so far: a hand too near its shoulder moves forward
-        { const near = 0.235 * k, d2 = t1.lengthSq(); if (d2 < near * near) { const f = t1.x * sn + t1.z * cs, m = Math.sqrt(f * f + near * near - d2) - f; wrist.x += sn * m; wrist.z += cs * m; } }
+        folds();
         const over = p['arm' + s].distanceTo(wrist) - this.reach * 0.97;
         if (over <= 0 || it) break;
         fwd = Math.min(0.75, fwd + over * 4.5);
       }
-      const px = P[CH['pol' + c]] * g, py = P[CH['pol' + c] + 1], pl = Math.hypot(px, py) || 1, pole = V((px * cs) / pl, py / pl, (-px * sn) / pl), hinge = V();
-      { const d = t1.subVectors(wrist, p['arm' + s]).normalize(), h = pole.dot(d) / Math.max(0.05, 1 + d.x * sn + d.z * cs); pole.set(pole.x - h * (d.x + sn), pole.y - h * d.y, pole.z - h * (d.z + cs)); }
-      twoBone(p['arm' + s], wrist, this.len['arm' + s], this.len['fore' + s], pole, p['fore' + s], hinge);
+      const px = P[CH['pol' + c]] * g, py = P[CH['pol' + c] + 1], pl = Math.hypot(px, py) || 1, pole = V(), hinge = V();
+      const W = this.wrist, hl = this.len['hand' + s], knuckles = t4.copy(wrist).addScaledVector(dir, hl);
+      for (let it = 0, want = 0; ; it++) {
+        pole.set((px * cs) / pl, py / pl, (-px * sn) / pl);
+        { const d = t1.subVectors(wrist, p['arm' + s]).normalize(), h = pole.dot(d) / Math.max(0.05, 1 + d.x * sn + d.z * cs); pole.set(pole.x - h * (d.x + sn), pole.y - h * d.y, pole.z - h * (d.z + cs)); }
+        twoBone(p['arm' + s], wrist, this.len['arm' + s], this.len['fore' + s], pole, p['fore' + s], hinge);
+        if (!W || it === W.turns) break;
+        // A wrist bends only so far. A pose can ask for more (a hook pulled onto its target, a fist turned in by the chin): the hand then turns
+        // back towards its forearm about the knuckles, which stay where the pose put them, and the arm is solved again behind them.
+        const f = t1.subVectors(wrist, p['fore' + s]).normalize(), bend = Math.acos(Math.min(1, Math.max(-1, dir.dot(f))));
+        if (!it) { if (bend <= W.free) break; want = W.free + (W.max - W.free) * (1 - Math.exp(-(bend - W.free) / (W.max - W.free))); }
+        if (t3.crossVectors(dir, f).lengthSq() < 1e-8) break;
+        t3.normalize(); dir.applyAxisAngle(t3, bend - want); dor.applyAxisAngle(t3, bend - want);
+        wrist.copy(knuckles).addScaledVector(dir, -hl); folds();
+      }
       p['hand' + s].copy(wrist);
       frame(t1.subVectors(p['fore' + s], p['arm' + s]), hinge, q['arm' + s]).multiply(this.bind['arm' + s]);
       frame(t1.subVectors(wrist, p['fore' + s]), hinge, q['fore' + s]).multiply(this.bind['fore' + s]);

@@ -3,13 +3,17 @@ const svg = (body, box = 48) => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="t
 const flip = (body, on) => (on ? `<g transform="matrix(-1 0 0 1 48 0)">${body}</g>` : body);
 const dot = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
 
-/** kind: tap, up (a short flick), long (from the bottom to the top), slant (a hook), down, aside (a dodge), hold, sink (kept, and lower), drag, two (both thumbs), round (walk in, and dodge). side: L or R, which way it goes. */
+/** kind: tap, up (a short flick), long (from the bottom to the top), longslant (the same, slanting: the uppercut of that hand), slant (a hook), down, aside (a dodge), hold, charge (kept, then a punch), sink (kept, and lower),
+ *  drag, pull (the left thumb thrown back and lifted), two (both thumbs), round (walk in, and dodge). side: L or R, which way it goes. */
 export function gesture(kind, side = 'L') {
   const r = side === 'R';
   if (kind === 'tap') return svg(`${dot(24, 24, 6)}<circle cx="24" cy="24" r="14"/>`);
   if (kind === 'hold') return svg(`${dot(24, 24, 8)}<circle cx="24" cy="24" r="14"/><circle cx="24" cy="24" r="20" opacity=".55"/>`);
   if (kind === 'up') return svg(`${dot(24, 34)}<path d="M24 26V13M16 20l8-8 8 8"/>`);
   if (kind === 'long') return svg(`${dot(24, 43, 4.5)}<path d="M24 37V4M14 14 24 3l10 11M17 28h14" />`);
+  if (kind === 'longslant') return svg(flip(`${dot(41, 43, 4.5)}<path d="M36 38 7 7M7 21V7h14M21 31l10-10"/>`, r));
+  if (kind === 'charge') return svg(`${dot(24, 33, 7)}<circle cx="24" cy="33" r="12" opacity=".55"/><path d="M24 16V4M18 10l6-6 6 6"/>`);
+  if (kind === 'pull') return svg(`${dot(24, 9)}<path d="M24 17v13M17 24l7 7 7-7"/><circle cx="24" cy="40" r="5" stroke-dasharray="2.500 3" opacity=".7"/>`);
   if (kind === 'slant') return svg(flip(`${dot(36, 36)}<path d="M30 30 11 11M11 25V11h14"/>`, r));
   if (kind === 'sink') return svg(`${dot(24, 10, 7)}<circle cx="24" cy="10" r="8" opacity=".55"/><path d="M24 20v17M15 29l9 9 9-9M12 44h24"/>`);
   if (kind === 'down') return svg(`${dot(24, 10)}<path d="M24 18v22M14 30l10 11 10-11"/>`);
@@ -26,6 +30,7 @@ export const star = (on) => `<svg class="star${on ? ' on' : ''}" viewBox="0 0 24
 export const icon = (n) => svg({
   back: '<path d="M30 10 16 24l14 14"/>', pause: '<path d="M17 11v26M31 11v26" stroke-width="5"/>', close: '<path d="M12 12l24 24M36 12 12 36"/>', gear: '<path d="M8 15h32M8 33h32"/><circle cx="30" cy="15" r="5" fill="#120d0b"/><circle cx="18" cy="33" r="5" fill="#120d0b"/>',
   cam: '<path d="M5 14h24v20H5zM29 21l14-7v20l-14-7"/><circle cx="17" cy="24" r="4.5"/>',
+  pad: '<path d="M14 13h20c6 0 9 5 10 12l1 8c1 5-5 7-8 3l-4-6H15l-4 6c-3 4-9 2-8-3l1-8c1-7 4-12 10-12z"/><path d="M12 22h8M16 18v8M31 24h.1M36 20h.1" stroke-width="4"/>',
   bag: '<path d="M24 4v6M17 10h14v30a4 4 0 0 1-4 4h-6a4 4 0 0 1-4-4zM17 17h14M17 36h14"/>', mitts: '<path d="M14 40V20a8 8 0 0 1 16 0v3l4-3a4 4 0 0 1 5 6l-9 10v4zM14 34h16"/><circle cx="22" cy="24" r="3.5"/>',
   rope: '<path d="M10 40c-6-18-2-34 14-34s20 16 14 34"/><path d="M10 34v10M38 34v10" stroke-width="5"/>', dodge: '<circle cx="30" cy="14" r="6"/><path d="M27 21c-6 5-8 12-7 21M8 12h10M6 20h9M8 28h7"/>',
   ball: '<path d="M8 8h32M24 8v5M24 13c-2 6-8 9-8 16a8 8 0 0 0 16 0c0-7-6-10-8-16zM7 26l-4 5 4 5M41 26l4 5-4 5"/>', feet: '<ellipse cx="17" cy="31" rx="5" ry="9"/><ellipse cx="31" cy="17" rx="5" ry="9"/><path d="M8 12l5-5 5 5M13 7v11M30 36l5 5 5-5M35 41V30"/>', block: '<path d="M24 5l15 5v12c0 10-6 16-15 20-9-4-15-10-15-20V10z"/><path d="M16 24l6 6 11-12"/>',

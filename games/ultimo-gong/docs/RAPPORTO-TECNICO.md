@@ -93,7 +93,7 @@ Che cosa si vede nelle immagini:
 Una fase alla volta: analisi, progetto, sviluppo, prove, correzioni, documentazione, rapporto.
 
 1. Grafica e telecamera: **fatta**, [rapporto](FASE-1.md)
-2. Combattimento e schivate: **fatta**, [rapporto](FASE-2.md); comandi rifatti dopo la consegna, [rapporto](COMANDI.md), poi portati a soli gesti, [rapporto](COMANDI-3.md)
+2. Combattimento e schivate: **fatta**, [rapporto](FASE-2.md); comandi rifatti dopo la consegna, [rapporto](COMANDI.md), poi portati a soli gesti, [rapporto](COMANDI-3.md), poi sei pugni, pugno caricato, deviazione, controller e prestazioni, [rapporto](COMANDI-4.md)
 3. Minigiochi di allenamento: **fatta**, [rapporto](FASE-3.md)
 4. Mappa mondiale: **fatta**, [rapporto](FASE-4.md)
 5. Pugili

@@ -57,3 +57,18 @@ test('a download that broke off goes on from where it stopped', async () => {
   const shelf = new Map(), part = { ...ONE }; delete part['src/b.js']; await assert.rejects(worker(ONE, part, shelf).install()); await new Promise((r) => setTimeout(r, 5));
   const again = worker(ONE, ONE, shelf); await again.install(); assert.deepEqual(again.asked, ['src/b.js']); assert.equal(shelf.size, 3);
 });
+
+// A field with the name of a method hides it: `this.after = …` in a class that has `after()` breaks the button that calls it, and only when it is pressed.
+test('no class gives its objects a field with the name of one of its own methods', () => {
+  const dir = new URL('src/', WEB); let classes = 0;
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.js'))) {
+    for (const part of fs.readFileSync(new URL(f, dir), 'utf8').split(/^(?:export\s+)?class\s+/m).slice(1)) {
+      const name = part.match(/^[\w$]+/)[0], end = part.search(/^\}/m), body = end < 0 ? part : part.slice(0, end); classes++;
+      const methods = new Set([...body.matchAll(/^  (?:async\s+|static\s+|get\s+|set\s+|\*\s*)?([A-Za-z_$][\w$]*)\s*\(/gm)].map((m) => m[1]).filter((m) => m !== 'constructor'));
+      const fields = new Set([...body.matchAll(/\bthis\.([A-Za-z_$][\w$]*)\s*=(?!=)/g)].map((m) => m[1]));
+      for (const m of body.matchAll(/Object\.assign\(this,\s*\{([^}]*)\}/g)) for (const k of m[1].matchAll(/(?:^|,)\s*([A-Za-z_$][\w$]*)\s*(?::|,|$)/g)) fields.add(k[1]);
+      assert.deepEqual([...methods].filter((m) => fields.has(m)), [], `${f}: class ${name}`);
+    }
+  }
+  assert.ok(classes > 30, `only ${classes} classes were read`);
+});

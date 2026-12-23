@@ -67,7 +67,18 @@ export class Hud {
   /** Takes the hint away at once: something bigger is happening. */
   hush() { if (this.hintEl) this.hintEl.remove(); this.hintEl = null; }
   /** Contextual advice, each one shown only a few times. keys: whether the player has a keyboard, where some things have another name. */
-  tip(id, times = 2) { const n = this.tipsLeft[id] ?? times; if (n <= 0 || (this.hintEl && this.hintEl.isConnected)) return false; this.tipsLeft[id] = n - 1; this.hint((this.keys && T.tipKeys[id]) || T.tips[id]); return true; }
+  tip(id, times = 2) { const n = this.tipsLeft[id] ?? times; if (n <= 0 || (this.hintEl && this.hintEl.isConnected)) return false; const text = this.says ? this.says(id) : T.tips[id]; if (!text) return false; this.tipsLeft[id] = n - 1; this.hint(text); return true; } // says: the same advice for keys or for a controller
+
+  /** The punch gathered behind the gloves: a ring that closes around the thumb that keeps the guard up. Seen from behind, the gloves
+   *  are hidden by the head. load: 0…1; at: where that thumb is, or nothing for keys and gamepad. */
+  charge(load, at) {
+    const on = load > 0.02; if (!on && !this.last.loadOn) return;
+    if (!this.loadEl || !this.loadEl.isConnected) { this.loadEl = node('<svg class="load" viewBox="0 0 120 120" aria-hidden="true" hidden><circle class="b" cx="60" cy="60" r="50"/><circle class="a" cx="60" cy="60" r="50" pathLength="100"/></svg>'); this.loadA = this.loadEl.querySelector('.a'); this.root.append(this.loadEl); for (const k of ['loadOn', 'loadK', 'loadFull', 'loadX']) delete this.last[k]; }
+    if (this.last.loadOn !== on) { this.last.loadOn = on; this.loadEl.toggleAttribute('hidden', !on); } if (!on) return;
+    const k = Math.round(load * 40) / 40, p = at || (this.at && this.at.right) || { x: innerWidth * 0.75, y: innerHeight * 0.7 }, x = `${p.x.toFixed(0)},${p.y.toFixed(0)}`;
+    if (this.last.loadK !== k) { this.last.loadK = k; this.loadA.style.strokeDashoffset = String(100 - k * 100); } this.cls('loadFull', this.loadEl, 'full', load >= 1);
+    if (this.last.loadX !== x) { this.last.loadX = x; this.loadEl.style.transform = `translate(${p.x.toFixed(0)}px, ${p.y.toFixed(0)}px)`; }
+  }
 
   // ---- light instead of buttons ---------------------------------------------------------------
   /** A light on the edges of the glass: to the side where a beginner should go, or below when it is time for the guard. */

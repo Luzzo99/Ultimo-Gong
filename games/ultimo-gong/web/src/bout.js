@@ -10,14 +10,14 @@ import { hasteOf, newPair, watch } from './pair.js';
 import { ADA, LOOKS } from './looks.js';
 import { Fx, shine, signal } from './fx.js';
 import { damageAt, FACE_UV, healFace } from './skin.js';
-import { Follow, hand, within, aside, upright } from './camera.js';
+import { Follow, hand, within, aside, upright, sceneOver, cutBack } from './camera.js';
 import { reveal } from './stage.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ss = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 const lerp = (a, b, k) => a + (b - a) * k;
-const t1 = V(), t2 = V(), t3 = V();
+const t1 = V(), t2 = V(), t3 = V(), GOLD = new THREE.Color('#ffb52e'), EMBER = new THREE.Color('#ff6a2a');
 
 /** Camera with two springs (place and look) and one shake. */
 export class Eye {
@@ -213,7 +213,7 @@ export class Bout {
       T.an.react(e); B.an.recoil(e);
       B.an.squash[side] = 0.30;
       this.fx.impact(at, dir, p, { body: e.body, special: e.special, blood: !e.body && (p > 0.55 || T.m.hp < T.m.max * 0.5), wet: this.sweat[e.who], through: e.who !== 'p' }); // seen from behind, a blow to the belly must not light up the back
-      this.stop(e.special ? 0.16 : 0.035 + p * 0.075);
+      this.stop(e.special ? 0.16 : 0.035 + p * 0.075 + (e.loaded ? 0.03 : 0));
       eye.shake((mine ? 0.16 : 0.26) + p * (mine ? 0.42 : 0.6)); eye.punch = Math.max(eye.punch, p * 0.9); this.dyn.v += mine ? -0.25 - p * 0.35 : 0.45 + p * 0.55;
       this.centre(at); this.zoom = Math.max(this.zoom, p > 0.5 || e.special ? 0.03 + p * 0.07 : 0); this.shift = Math.max(this.shift, p > 0.45 ? p * 0.016 : 0);
       if (!mine) this.red = Math.max(this.red, 0.35 + p * 0.6);
@@ -223,7 +223,8 @@ export class Bout {
     }
     if (e.ev === 'block') { const T = this.who(e.who), B = this.who(e.who === 'p' ? 'f' : 'p'); T.an.react({ ...e, power: clamp(e.power / 12) }); B.an.recoil({ ...e, power: clamp(e.power / 12) + 0.3 }); B.an.squash[e.side] = 0.18; this.fx.block(t1.copy(B.F.rig.anchor['fist' + e.side]), e.power); eye.shake(0.10 + e.power * 0.012); this.stop(0.02); }
     if (e.ev === 'punch' && e.who === 'p' && this.savour) { this.savour = false; this.slowT = 0; this.speed = Math.max(this.speed, 0.9); }
-    if (e.ev === 'parry') { const T = this.who(e.who), B = this.who(e.who === 'p' ? 'f' : 'p'); B.an.react(e); this.fx.parry(t1.copy(B.F.rig.anchor['fist' + e.side])); this.stop(0.07); this.slow(0.45, 0.28); eye.shake(0.15); }
+    if (e.ev === 'parry') { const T = this.who(e.who), B = this.who(e.who === 'p' ? 'f' : 'p'); B.an.react(e); T.an.swat(e); this.fx.parry(t1.copy(B.F.rig.anchor['fist' + e.side])); this.stop(0.07); this.slow(0.45, 0.28); eye.shake(0.15); }
+    if (e.ev === 'loaded' && e.who === 'p') this.charged = 1;
     if (e.ev === 'slip') { if (e.who === 'p') { if (e.perfect) { if (!(m.p.act && m.p.act.k === 'punch')) { this.slow(0.32, 0.42); this.savour = true; } // a moment to see the opening; the answer ends it
       this.fx.perfect(this.A.rig.anchor.head); if (crowd) crowd.cheer(0.4); this.shift = 0.012; } } }
     if (e.ev === 'guardbreak') { const T = this.who(e.who); T.an.react(e); this.stop(0.10); eye.shake(0.5); this.fx.cards.put(1, T.F.rig.anchor.head, 0.3, [3.2, 0.7, 0.4], 0.4, { grow: 3 }); }
@@ -273,12 +274,15 @@ export class Bout {
   /** Glove light, timing rings and trails. Feints stay dark on purpose. */
   glow(dt) {
     const m = this.match, a = m.f.act, lvl = this.set.aid ?? 2, dim = this.dowse || this.dark, q = this.mode === 'fight' && m.phase === 'fight' ? signal(m.f, this.rem) : null;
-    this.hot = Math.max(0, this.hot - dt * 0.4);
+    this.hot = Math.max(0, this.hot - dt * 0.4); this.charged = Math.max(0, (this.charged || 0) - dt * 3.2);
     for (const s of 'LR') {
       shine(this.B.gloveMat[s], q && q.side === s ? q : null, (lvl === 0 && !dim ? 0.12 : 1) * (dim ? 2.2 : lvl === 1 ? 0.55 : 1), dt);
       const special = m.p.act && m.p.act.k === 'special' && m.p.act.side === s;
-      const pg = this.A.gloveMat[s].userData.u; pg.uGlowCol.value.set('#ffb52e');
-      pg.uGlow.value += ((special ? 0.95 : m.p.counter > 0 ? (m.p.loaded.includes(s) ? 0.55 : 0.12) : 0) - pg.uGlow.value) * (1 - Math.exp(-dt * 14));
+      const pg = this.A.gloveMat[s].userData.u;
+      // Gold: the answer after a dodge. Ember: the punch gathered behind the gloves, brighter as it fills, with a flash when it is ready.
+      const load = m.p.counter > 0 ? 0 : m.p.load, lit = special ? 0.95 : m.p.counter > 0 ? (m.p.loaded.includes(s) ? 0.55 : 0.12) : load > 0 ? 0.10 + 0.34 * load + 0.5 * this.charged : 0;
+      if (lit > 0) pg.uGlowCol.value.copy(load > 0 && !special ? EMBER : GOLD);
+      pg.uGlow.value += (lit - pg.uGlow.value) * (1 - Math.exp(-dt * 14));
       // trails
       const on2 = (x, S2) => x && (x.k === 'punch' || x.k === 'special') && x.side === S2 && !x.feint && x.t > x.hit - 0.16 && x.t < x.hit + 0.10;
       this.fx.trails['p' + s].step(dt, this.A.rig.anchor['fist' + s], this.eye.cam.position, on2(m.p.act, s), m.p.act?.k === 'special' ? 2.4 : 0.8);
@@ -338,7 +342,7 @@ export class Bout {
     const live = S.camLive === false ? 0 : S.calm ? 0.3 : 1, o = m.lean(m.p, this.rem), slip = clamp(o[0] / 0.26, -1, 1);
     const near = m.f.stun > 0 ? 0.11 : clamp((m.p.streak - 1) / 5) * 0.07 + (m.p.guardOn && !act ? 0.03 : 0);
     const gloves = this.a.fall ? [] : ['L', 'R'].filter((k) => !(act && !isDodge(act) && act.side === k)).map((k) => A['fist' + k]);
-    D.step(dt, { aspect: this.stage.aspect, view: S.cam || 0, turn: S.camTurn, zoom: S.camZoom, rise: S.camRise, hand: sd, gap: c.gap, scale: this.scale, c, foe: this.b.fall ? null : this.B.rig.anchor.head, gloves, near, slip, live, time: this.real });
+    D.step(dt, { aspect: this.stage.aspect, view: S.cam || 0, turn: S.camTurn, zoom: S.camZoom, rise: S.camRise, hand: sd, gap: c.gap, scale: this.scale, c, foe: this.b.fall ? null : this.B.rig.anchor.head, head: this.a.fall ? null : A.head, gloves, near, slip, live, time: this.real });
     e.aim(t1.copy(D.p), t2.copy(D.l), D.fov, D.roll);
     this.lamp = dt ? turnOf(this.lamp + turnOf(c.yaw - this.lamp) * (1 - Math.exp(-dt * 1.8))) : c.yaw; this.lightYaw = this.lamp; this.lightSide = sd; // the lamps take their time
   }
@@ -372,7 +376,7 @@ export class Bout {
         t1.set(inside(c.x + Math.sin(a) * d), lerp(0.66, 1.06, u), inside(c.z + Math.cos(a) * d)); const B = this.A.rig.anchor.body, q = lerp(0.42, 0.30, w); t2.set(lerp(c.x + s * 0.10, B.x, q), lerp(1.06, 1.38, u), lerp(c.z + k * 0.10, B.z, q));
         e.aim(t1, t2, lerp(60, 46, w) + Math.min(12, (r - at.d) * 9), -0.05 * sd); sp = 8; this.lightYaw = Math.atan2(t1.x - c.x, t1.z - c.z);
         if (!C.cut) { C.cut = true; e.cut(); }
-        if (!m.p.act || m.p.act.k !== 'special') { if (C.t > 1.2) this.cine = null; }
+        if (sceneOver(C, m.p.act && m.p.act.k === 'special' ? m.p.act : null, real)) this.cine = null;
       } else if (C.k === 'down') {
         const T = this.who(C.who), W2 = this.who(C.who === 'p' ? 'f' : 'p').F.rig.anchor.head, down = T.an.fall && !T.an.fall.up, body = down ? t3.copy(T.an.fall.rag.at('chest')).lerp(T.an.fall.rag.at('top'), 0.5) : T.F.rig.anchor.body;
         if (C.t < 2.35) { // the fall: past the shoulder of the one who hit, more from the side on a wide screen
@@ -405,7 +409,9 @@ export class Bout {
         const T = this.who(C.who), h = T.F.rig.anchor.head, y = T.an.base.yaw, r = lerp(2.75, 2.5, w), at = (C.at ||= stand(h.x, h.z, r, [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9].map((v) => [y + 0.5 + v, Math.abs(v)]))), a = at.a - C.t * 0.10, d = Math.min(at.d, r - Math.min(0.5, C.t * 0.08));
         t1.set(inside(h.x + Math.sin(a) * d), 1.05, inside(h.z + Math.cos(a) * d)); const fx = h.x - t1.x, fz = h.z - t1.z, L = Math.hypot(fx, fz) || 1; t2.set(h.x - (fz / L) * 0.66 * w, lerp(1.30, 1.34, w), h.z + (fx / L) * 0.66 * w); e.aim(t1, t2, lerp(54, 42, w) + Math.min(14, (r - at.d) * 12)); if (!C.cut && C.t > 0.5) { C.cut = true; e.cut(); } sp = 3; this.lightYaw = y + Math.PI;
       }
-    } else { this.gameCam(real); if (this.steerT > 0) { this.steerT -= real; sp = 18; } }
+    } else if (cutBack(this.wasCine, C)) { this.gameCam(); e.cut(); } // back behind the player with a cut, as it left
+    else { this.gameCam(real); if (this.steerT > 0) { this.steerT -= real; sp = 18; } }
+    this.wasCine = !!C;
     if (m.phase === 'fight') this.free = false;
     e.update(real, sp, K, C || this.free ? null : { foe: this.b.fall ? null : this.B.rig.anchor.head, me: this.a.fall ? null : this.A.rig.p.chest });
   }

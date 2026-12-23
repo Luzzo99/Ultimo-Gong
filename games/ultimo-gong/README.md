@@ -55,30 +55,34 @@ Su `localhost` la copia per giocare senza rete è spenta, così ogni modifica si
 
 Durante l'incontro non ci sono pulsanti: conta il gesto, non il punto in cui lo fai. Metà sinistra dello schermo: le gambe. Metà destra: i pugni e la difesa.
 
-| Tocco | Tastiera | Gamepad | Effetto |
+| Tocco | Tastiera | Controller | Effetto |
 | --- | --- | --- | --- |
-| Pollice sinistro: trascina | WASD | Levetta sinistra | Passi in ogni direzione |
-| Pollice destro: un tocco | J (L per i mancini) | X (Y) | Jab |
-| Scorri in avanti, corto | L (J) | Y (X) | Diretto |
-| Scorri in diagonale, a sinistra o a destra | U / O | A / B | Gancio sinistro o destro |
-| Scorri lungo, dal basso verso l'alto | K / I | RB tenuto + un pugno | Montante |
-| Scorri a sinistra o a destra | Q / E | Levetta destra di lato | Schivata laterale |
-| Tieni premuto | Spazio | Grilletto destro | Guardia |
-| Scorri in giù | M / . | LB tenuto + un pugno | Colpo al corpo |
-| Tieni premuto e scendi | Maiusc | Grilletto sinistro | Guardia bassa |
-| Sinistro in avanti, destro di lato | Z / X, o W + Q / E | Croce a sinistra o a destra | Perno |
-| Grinta piena: due dita insieme | F o Invio | LB e RB insieme | Colpo firma, poi un tocco a tempo |
-| Tocca il tempo, in alto al centro | Esc o P | Menu | Pausa |
+| Pollice sinistro: trascina | WASD | Levetta sinistra | Passi in ogni direzione, piano o veloce |
+| Pollice destro: un tocco | J (L per i mancini) | Quadrato / X | Jab |
+| Scorri in avanti, corto | L (J) | Triangolo / Y | Diretto |
+| Scorri in diagonale, corto | U / O | Croce / A, Cerchio / B | Gancio sinistro o destro |
+| Scorri in avanti, lungo | K / I | R1 / RB tenuto + un pugno | Montante |
+| Scorri in diagonale, lungo | K / I | R1 / RB tenuto + un gancio | Montante sinistro o destro |
+| Scorri a sinistra o a destra | Q / E | Croce direzionale di lato, o L1 / LB con la levetta di lato | Schivata laterale |
+| Pollice sinistro indietro, e stacca | B | Croce direzionale in giù, o L1 / LB a levetta ferma | Arretramento rapido |
+| Tieni premuto | Spazio | R2 / RT | Guardia; tenuta, carica il prossimo pugno |
+| Scorri in giù | M / . | L2 / LT tenuto + un pugno | Colpo al corpo |
+| Tieni premuto e scendi | Maiusc | L2 / LT | Guardia bassa |
+| Sinistro in avanti, e schivi | Z / X, o W + Q / E | Levetta in avanti + L1 / LB | Perno |
+| Grinta piena: due dita insieme | F o Invio | Croce direzionale in su, o R1 + L2 | Colpo firma, poi un tocco a tempo |
+| Tocca il tempo, in alto al centro | Esc o P | Options / Menu | Pausa |
 
-Se i diretti escono montanti, o il contrario, la lunghezza si regola in **Opzioni > Montante**. La lezione di Ada la misura da sola. I menu si usano con il tocco.
+Guardia alzata all'ultimo istante: il pugno viene deviato e l'avversario resta scoperto. I controller (DualShock 4, DualSense, Xbox e gli altri Bluetooth) si collegano dal dispositivo e funzionano appena premi un pulsante; in **Opzioni > Controlli** scegli fra Touch invisibile, Touch su misura, Controller e Ibrida, cambi sensibilità, zone, funzione di ogni gesto e di ogni pulsante.
+
+Se i diretti escono montanti, o il contrario, la lunghezza si regola in **Opzioni > Controlli > Montante**. La lezione di Ada la misura da sola. I menu si usano con il tocco.
 
 **Telecamera**
 
-| Azione | Tocco | Tastiera e mouse | Gamepad |
+| Azione | Tocco | Tastiera e mouse | Controller |
 | --- | --- | --- | --- |
 | Cambia vista: dietro, spalla, in alto, di lato | Due tocchi nella parte alta dello schermo | C | Levetta destra premuta |
-| Gira attorno ai pugili | Un dito nella parte alta dello schermo | Frecce, o tasto destro del mouse | |
-| Avvicina e allontana | Due dita | R e V, o rotella | Croce su e giù |
+| Gira attorno ai pugili | Un dito nella parte alta dello schermo | Frecce, o tasto destro del mouse | Levetta destra |
+| Avvicina e allontana | Due dita | R e V, o rotella | Levetta destra su e giù |
 | Alza e abbassa | **Opzioni > Telecamera** | Pag su, Pag giù | |
 | Rimetti a posto | **Opzioni > Telecamera** | 0 | Levetta sinistra premuta |
 
@@ -86,7 +90,7 @@ In **Opzioni > Telecamera** c'è anche il ring visto dall'alto, su cui trascinar
 
 Come leggere l'avversario: guantone arancio, schiva dal lato opposto o para; blu, colpo al corpo, guardia bassa o schiva; rosso, sfonda la guardia, schiva e basta. Quando la luce sbianca il pugno è partito e non ti segue più. I ganci prendono chi schiva verso il guantone che arriva. Le finte non si accendono.
 
-Dopo una bella schivata si accende il guantone giusto: quel contrattacco vale di più. Tutti i gesti, con le misure, sono in [docs/COMANDI-3.md](docs/COMANDI-3.md).
+Dopo una bella schivata si accende il guantone giusto: quel contrattacco vale di più. Tutti i gesti, i controller e le misure sono in [docs/COMANDI-4.md](docs/COMANDI-4.md); la storia dei gesti in [docs/COMANDI-3.md](docs/COMANDI-3.md).
 
 ## In palestra
 
@@ -149,7 +153,7 @@ Provato nel motore di Safari (WebKit, su Linux) con lo stesso schema dell'app: c
 
 Provato come sito, in Chromium e in WebKit, su un server che imita GitHub Pages: copia completa, gioco riaperto a server spento con la sua carriera, un incontro avviato senza rete, passaggio a una versione nuova, rete caduta a metà copia, versione pubblicata solo in parte.
 
-Non ancora provato: la compilazione in Xcode, l'app o il sito su un iPhone o iPad vero, la velocità su un telefono, l'ascolto di musica ed effetti (controllati solo con misure). Il gioco regola da solo la grafica su ciò che il telefono regge: prima la scala del disegno, poco per volta, poi il livello di dettaglio; sale solo quando nessuno combatte e ricorda da un giorno all'altro dove era arrivato. Si può anche scegliere a mano in **Opzioni > Grafica**. La riga **Fluidità nell'ultimo incontro**, sempre in Opzioni, dice quante immagini al secondo sono state mostrate, quante ne dà lo schermo e a che risoluzione. I dettagli sono in [docs/GRAFICA.md](docs/GRAFICA.md).
+Non ancora provato: la compilazione in Xcode, l'app o il sito su un iPhone o iPad vero, i controller veri (provati con controller simulati), l'ascolto di musica ed effetti (controllati solo con misure). Sulla velocità c'è una sola misura da un telefono vero: un video della versione precedente. Il gioco alleggerisce l'immagine solo se questo la fa arrivare in tempo: toglie poco, controlla che serva e, se non serve, la rimette piena; su un telefono non scende sotto la qualità Leggera. Se il dispositivo non tiene 60 immagini al secondo passa a un passo regolare più lento e riprova nei momenti tranquilli. Si sceglie anche a mano, in **Opzioni > Grafica** e **Immagini al secondo**. **Opzioni > Prova di fluidità** scrive che cosa ha fatto il dispositivo nell'ultimo incontro, da copiare e mandare. I dettagli sono in [docs/COMANDI-4.md](docs/COMANDI-4.md) e in [docs/GRAFICA.md](docs/GRAFICA.md).
 
 ## Licenze
 

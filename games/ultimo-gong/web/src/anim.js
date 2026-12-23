@@ -59,7 +59,8 @@ export class Animator {
     this.sp = { hed: new Spring(S.hed, 210, 13), spn: new Spring(S.spn, 150, 12), pel: new Spring(S.pel, 130, 11) };
     this.feet = { L: { x: 0, z: 0, yaw: 0, t: 1, lift: 0 }, R: { x: 0, z: 0, yaw: 0, t: 1, lift: 0 } };
     this.pain = 0; this.effort = 0; this.mouth = 0; this.blinkT = 1 + seed; this.blink = 0;
-    this.sm = {}; this.guardK = 0; this.lowK = 0; this.openK = 0; this.breath = 0; this.tired = 0; this.eyes = 0;
+    this.sm = {}; this.guardK = 0; this.lowK = 0; this.openK = 0; this.tired = 0; this.eyes = 0;
+    this.beat = this.t * (this.style.rate || 1.6); this.breath = this.t * 2.2; this.calm = 1; this.idle = 1; this.reel = 0; // where the legs and the lungs are in their rhythm: added up picture by picture, see update()
     this.hold = null;     // forced pose: win, sit, pose, or an array of channels
     this.hop = 0;         // both feet off the floor (metres), for the rope
     this.fall = null;     // knockdown in progress
@@ -76,6 +77,8 @@ export class Animator {
     this.ten = { L: 0, R: 0 };                       // tension of the muscles, lead and rear side
     this.air = 0;                                    // breath in the chest
     this.thrust = 0;                                 // both gloves push the other one away: 1 when it starts
+    this.loadK = 0;                                  // the weight gathered behind the gloves for the next punch
+    this.swatT = 0; this.swatC = 'L';                // a glove that turns a punch aside: 1 when it starts, and which one
   }
 
   place(x, z, yaw) {
@@ -109,7 +112,7 @@ export class Animator {
       this.blink = 1;
     }
     if (e.ev === 'block') { S.spn.kick(-1.2 - p * 0.10, from * 0.6, 0); S.hed.kick(-0.8, 0, 0); this.shove(0.10); this.blink = 0.7; }
-    if (e.ev === 'parry') { S.spn.kick(0.8, -from * 1.6, 0); }
+    if (e.ev === 'parry') { S.spn.kick(1.3, -from * 2.6, from * 0.5); S.hed.kick(0.5, -from * 0.8, 0); S.pel.kick(-from * 0.05, 0, 0.05); } // his punch is turned aside, and he goes after it
     if (e.ev === 'guardbreak') { S.spn.kick(-4.5, 0, 0); S.hed.kick(-5, 0, 0); this.shove(0.4); this.pain = 0.8; }
   }
   /** The blow comes back through the arm that threw it. */
@@ -118,6 +121,8 @@ export class Animator {
     S.spn.kick(-0.22 * k, s * (e.type === 'hook' ? -0.28 : 0.20) * k, 0); S.pel.kick(0, 0, -0.035 * k); S.hed.kick(0.10 * k, 0, 0);
   }
   shove(s) { this.push.vx -= Math.sin(this.base.yaw) * s * 1.6; this.push.vz -= Math.cos(this.base.yaw) * s * 1.6; }
+  /** Turning a punch aside: the glove of the side it comes to goes to meet it, a short pat forwards and across. */
+  swat(e) { this.swatT = 1; this.swatC = (e.side === 'L' ? 1 : -1) * this.g > 0 ? 'R' : 'L'; this.swatLow = !!e.low; this.sp.spn.kick(-0.5, 0, 0); }
 
   /** Knockdown: hands the body over to physics. */
   drop(e, power = 1) {
@@ -149,6 +154,7 @@ export class Animator {
     soft('guardK', guardOn && !b.guardLow ? 1 : 0, guardOn ? 40 : 24);
     soft('lowK', guardOn && b.guardLow ? 1 : 0, guardOn ? 40 : 24);
     soft('openK', b && (b.open > 0 || (b.who === 'f' && !guardOn && !act)) ? 1 : 0, 16);
+    soft('loadK', b && b.load > 0 && !act ? b.load : 0, act ? 20 : 9);
     this.eyes = ease(this.eyes, foe && b && !this.fall && !foe.fall ? clamp(foe.rig.anchor.head.y - rig.anchor.head.y, -0.15, 0.13) : 0, 2.2);
     this.tired = ease(this.tired, b ? clamp(1.15 - b.st / b.stMax * 1.6) : 0, 2);
 
@@ -166,6 +172,9 @@ export class Animator {
       if (this.guardK > 0.01) this.mix(T, G.high, this.guardK);
       if (this.lowK > 0.01) this.mix(T, G.low, this.lowK, HANDS); // the head comes with it, below
       if (this.tired > 0.05 && !act) { T[CH.hanL + 1] -= 0.05 * this.tired; T[CH.hanR + 1] -= 0.05 * this.tired; T[CH.spn] += 0.10 * this.tired; }
+      // Gathering a punch: he sits on his legs, the trunk winds up behind the gloves, the shoulders come up.
+      if (this.loadK > 0.01) { const k = this.loadK; T[CH.pel + 1] -= 0.030 * k; T[CH.pel + 2] -= 0.012 * k; T[CH.spn] += 0.06 * k; T[CH.pelR + 1] -= 0.10 * k; T[CH.spn + 1] -= 0.06 * k; T[CH.claL] += 0.035 * k; T[CH.claR] += 0.035 * k; T[CH.heeR] += 0.10 * k; }
+      if (this.swatT > 0) { this.swatT = Math.max(0, this.swatT - dt / 0.27); const k = Math.sin(Math.PI * Math.min(1, (1 - this.swatT) * 1.5)), H = CH['han' + this.swatC], in_ = this.swatC === 'L' ? -1 : 1; T[H] += in_ * 0.055 * k; T[H + 1] -= (this.swatLow ? 0.01 : 0.04) * k; T[H + 2] += 0.14 * k; T[CH.spn + 1] += in_ * 0.10 * k; T[CH['cla' + this.swatC] + 1] += 0.10 * k; }
     }
     if (this.thrust > 0) { this.thrust = Math.max(0, this.thrust - dt / 0.42); this.mix(T, G.push, Math.sin(Math.PI * Math.min(1, (1 - this.thrust) * 1.6 + 0.15)) ** 1.2 * (this.thrust > 0 ? 1 : 0)); }
     let lunge = 0;
@@ -190,8 +199,13 @@ export class Animator {
     this.key = key; this.wasAct = a;
 
     // ---- life: the legs keep a rhythm, the weight rocks between the feet, the shoulders answer half a beat later
-    const P = this.P, st = this.style, calm = this.hold ? 0.25 : act ? 0.2 : a ? 0.45 : 1, rate = (st.rate || 1.6) * (1 - this.tired * 0.35);
-    const ph = (opt.beat !== undefined ? opt.beat : this.t * rate) * Math.PI * 2, bo = (st.bounce ?? 1) * calm * (1 - this.tired * 0.45), sw = (st.sway || 1) * calm;
+    // The rhythm slows down with fatigue, so its phase has to be added up: "time x rate" would throw the whole body somewhere else at every picture
+    // in which the rate changes, and the farther into the fight the worse (after three minutes, a jab's worth of stamina was a full turn).
+    soft('calm', this.hold ? 0.25 : act ? 0.2 : a ? 0.45 : 1, 18);
+    soft('idle', !this.hold && !a ? 1 : 0, 18); soft('reel', key === 'stun' ? 1 : 0, 16); // what is added on top of the pose comes and goes in a few pictures, never in one
+    const P = this.P, st = this.style, calm = this.calm, rate = (st.rate || 1.6) * (1 - this.tired * 0.35);
+    this.beat += dt * rate; this.breath += dt * (2.2 + this.tired * 5.5);
+    const ph = (opt.beat !== undefined ? opt.beat : this.beat) * Math.PI * 2, bo = (st.bounce ?? 1) * calm * (1 - this.tired * 0.45), sw = (st.sway || 1) * calm;
     const up = 0.5 - 0.5 * Math.cos(ph), rock = (this.rock = Math.sin(ph / 2 + 0.5) * Math.min(1, 0.45 + bo * 0.5) * (this.hold ? 0.5 : calm));
     P[CH.pel + 1] += (up - 0.62) * 0.030 * bo; P[CH.pelR + 1] += rock * 0.035;
     P[CH.heeR] += (up - 0.5) * 0.26 * bo; P[CH.heeL] += Math.max(0, up - 0.3) * 0.20 * bo;
@@ -199,8 +213,8 @@ export class Animator {
     P[CH.spn + 2] += Math.sin(this.t * 1.1 + 1) * 0.030 * sw; P[CH.pel] += Math.sin(this.t * 1.3) * 0.012 * sw;
     P[CH.claL] += Math.sin(ph / 2 - 0.6) * 0.045 * bo; P[CH.claR] -= Math.sin(ph / 2 - 0.6) * 0.045 * bo;
     P[CH.hanL + 1] += Math.sin(ph - 0.9) * 0.007 * bo; P[CH.hanR + 1] += Math.sin(ph - 1.3) * 0.006 * bo; P[CH.hanL + 2] += Math.sin(ph / 2 + 0.2) * 0.012 * bo;
-    this.weave(dt, P, calm === 1 ? st.sway || 1 : 0);
-    const br = Math.sin(this.t * (2.2 + this.tired * 5.5)), ba = 0.013 + this.tired * 0.048;
+    this.weave(dt, P, st.sway || 1, clamp(this.idle), !this.hold && !a);
+    const br = Math.sin(this.breath), ba = 0.013 + this.tired * 0.048;
     this.air = (0.5 + 0.5 * br) * (0.010 + this.tired * 0.020);
     P[CH.spn] += br * ba; P[CH.claL] += br * ba * 1.3; P[CH.claR] += br * ba * 1.3; P[CH.hed] -= br * ba * 0.7;
     { // the gloves have a weight: they stay behind when the body starts, and arrive late when it stops
@@ -208,10 +222,10 @@ export class Animator {
       this.lagS.step(dt); l.clampLength(0, 0.05);
       for (const s of 'LR') { const k = g * (act && this.aimSide === s ? 0.3 : 1), H = CH['han' + s]; P[H] += lx * k; P[H + 1] += l.y * k; P[H + 2] += l.z * k; }
     }
-    if (key === 'stun') {
-      const s = this.t * 3.1;
-      P[CH.spn] += Math.sin(s) * 0.12; P[CH.spn + 2] += Math.cos(s * 0.8) * 0.17; P[CH.hed + 2] += Math.sin(s * 1.1 + 1) * 0.24; P[CH.hed] += Math.cos(s * 0.9) * 0.16;
-      P[CH.pel] += Math.sin(s * 0.8) * 0.05; P[CH.pel + 1] -= 0.03 + 0.03 * Math.abs(Math.sin(s));
+    if (this.reel > 0.004) {
+      const s = this.t * 3.1, k = clamp(this.reel);
+      P[CH.spn] += Math.sin(s) * 0.12 * k; P[CH.spn + 2] += Math.cos(s * 0.8) * 0.17 * k; P[CH.hed + 2] += Math.sin(s * 1.1 + 1) * 0.24 * k; P[CH.hed] += Math.cos(s * 0.9) * 0.16 * k;
+      P[CH.pel] += Math.sin(s * 0.8) * 0.05 * k; P[CH.pel + 1] -= (0.03 + 0.03 * Math.abs(Math.sin(s))) * k;
     }
     for (const k in this.sp) this.sp[k].step(dt);
 
@@ -253,10 +267,11 @@ export class Animator {
     const tight = clamp(far / 0.22) * (a && (a.k === 'punch' || a.k === 'special') ? 0 : 1); if (tight > 0.01) this.mix(T, POSE.cover, tight * (1 - this.lowK * 0.7) * 0.8, HANDS);
     // In a step to the side the trunk leads: it leans into it more than the hips do, and winds up for the answer.
     // The stance already leans towards the front hand: on the other side the hips have to stay behind longer for the same bend.
-    const step = a && (a.k === 'side' || a.k === 'pivot') ? 1 : 0, back = step * (x < 0 ? 1 : 0.35);
+    const step = a && (a.k === 'side' || a.k === 'pivot') ? 1 : 0, back = step * (x < 0 ? 1 : 0.35), away = a && a.k === 'back' ? 1 : 0;
     T[CH.spn + 1] += x * (0.85 + step * 0.75); T[CH.pelR + 1] += x * 0.35; T[CH.pelR + 2] -= x * 0.35;
     T[CH.hed] -= down * 0.42 - Math.max(0, -o[2]) * 0.55; T[CH.hed + 2] -= x * 0.95;
-    T[CH.pel] += x * (0.42 - step * 0.30 - back * 0.62); T[CH.pelR + 2] -= x * back * 0.55; T[CH.pel + 2] += o[2] * (o[2] < 0 ? 0.12 : 0.2) - down * 0.12; T[CH.pel + 1] -= down * 0.74; if (o[2] < 0) T[CH.pel + 2] += -o[2] * 0.16; // leaning back the hips go forward
+    T[CH.pel] += x * (0.42 - step * 0.30 - back * 0.62); T[CH.pelR + 2] -= x * back * 0.55; T[CH.pel + 2] += o[2] * (o[2] < 0 ? 0.12 : 0.2) - down * 0.12; T[CH.pel + 1] -= down * 0.74; if (o[2] < 0) T[CH.pel + 2] += -o[2] * (0.16 - away * 0.78); // leaning back the hips go forward; stepping back they lead, and the weight sits on the back foot
+    if (away) { const k = clamp(-o[2] / 0.12); T[CH.pel + 1] -= 0.022 * k; T[CH.heeL] += 0.30 * k; T[CH.pelR] -= 0.04 * k; }
     T[CH.heeR] += Math.max(0, x) * 1.6 + down * 0.7; T[CH.heeL] += Math.max(0, -x) * 1.1 + down * 0.25;
     for (let n = 0; n < 4; n++) {
       const h = rig.headOf(T, v), ex = goal.x - h.x, ey = goal.y - h.y, ez = goal.z - h.z, y = T[CH.pelR + 1] + T[CH.spn + 1] * 0.45, c = Math.cos(y), s = Math.sin(y);
@@ -320,11 +335,11 @@ export class Animator {
   }
 
   /** Between one action and the next the head never stays still: small dips to either side, never in time. */
-  weave(dt, P, k) {
+  weave(dt, P, k, on = 1, may = true) {
     const b = this.bob;
-    if (b.t < b.d) b.t += dt; else if ((b.wait -= dt) < 0 && k > 0) { const r = this.rnd; b.wait = 0.5 + r() * 2.2; b.t = 0; b.d = 0.42 + r() * 0.30; b.x = (r() < 0.5 ? -1 : 1) * (0.35 + 0.65 * r()) * Math.min(1.3, k); b.y = r() * Math.min(1.3, k); }
-    if (b.t >= b.d) return;
-    const u = b.t / b.d, w = Math.sin(Math.PI * ss(u)) ** 2 * Math.min(1, k), x = b.x * w;
+    if (b.t < b.d) b.t += dt; else if ((b.wait -= dt) < 0 && may) { const r = this.rnd; b.wait = 0.5 + r() * 2.2; b.t = 0; b.d = 0.42 + r() * 0.30; b.x = (r() < 0.5 ? -1 : 1) * (0.35 + 0.65 * r()) * Math.min(1.3, k); b.y = r() * Math.min(1.3, k); }
+    if (b.t >= b.d || on < 0.004) return;
+    const u = b.t / b.d, w = Math.sin(Math.PI * ss(u)) ** 2 * Math.min(1, k) * on, x = b.x * w;
     P[CH.pel] += x * 0.034; P[CH.pel + 1] -= (0.012 + 0.022 * b.y) * w; P[CH.spn + 2] -= x * 0.15; P[CH.spn] += 0.05 * b.y * w; P[CH.spn + 1] += x * 0.05; P[CH.hed + 2] -= x * 0.05;
   }
 

@@ -2,7 +2,7 @@
 // The page feeds commands and calls step(); everything that happens comes out as events.
 // Punches and dodges are bodies in space (moves.js), standing on legs that walk (feet.js): a blow lands when the glove
 // meets the head, not because a window of time says so. The opponent thinks in brain.js.
-import { bodyOf, clamp, DODGE, DT, fit, headPath, isDodge, LOADS, LOW, meet, PUNCH, REACH, smooth, TARGET, TUNE } from './moves.js';
+import { bodyOf, clamp, DODGE, DT, fit, headPath, isDodge, LOAD, LOADS, LOW, meet, PUNCH, REACH, smooth, TARGET, TUNE, WEIGH } from './moves.js';
 import { ahead, angleTo, collide, glide, legs, shove, span, walk } from './feet.js';
 import { Brain } from './brain.js';
 
@@ -47,6 +47,7 @@ function makeBoxer(s, south, body) {
     guard: s.guardMax || 60, guardMax: s.guardMax || 60, lead: south ? 'R' : 'L', south: !!south,
     act: null, last: null, guardOn: false, guardLow: false, guardT: 9, stun: 0, daze: 0, counter: 0, counterK: 1, loaded: '', suits: [], open: 0, grit: 0, rest: 0, invul: 0, streak: 0, streakT: 0,
     downs: 0, downsRound: 0, getup: 0, chain: [], chainT: 0, armor: 0, low: 0, head: [0, 0, 0], dodges: 0, dodgeT: 0,
+    bal: 1, coil: '', coilK: 0, coilT: 0, load: 0, held: 0, loadT: 0, // balance; the hand that the last punch has wound up; the punch gathered behind the gloves
     stat: { thrown: 0, landed: 0, dmg: 0, power: 0, dodged: 0, parried: 0, best: 0, countered: 0, moves: {} }, card: { dmg: 0, landed: 0, downs: 0 },
     ...legs(body),
   };
@@ -97,7 +98,7 @@ export class Match {
   start() {
     this.phase = 'fight';
     this.time = this.roundTime;
-    for (const b of [this.p, this.f]) { b.downsRound = 0; b.act = b.last = null; b.guardOn = b.guardLow = false; b.stun = b.daze = b.low = b.counter = 0; b.guard = b.guardMax; b.card = { dmg: 0, landed: 0, downs: 0 }; }
+    for (const b of [this.p, this.f]) { b.downsRound = 0; b.act = b.last = null; b.guardOn = b.guardLow = false; b.stun = b.daze = b.low = b.counter = 0; b.guard = b.guardMax; b.card = { dmg: 0, landed: 0, downs: 0 }; b.bal = 1; b.coil = ''; b.load = b.held = b.loadT = 0; }
     if (this.round > 1) this.stand(2.7, 0, 0, Math.PI / 4); // out of the corners
     this.ai.reset(0.9); this.queue = []; this.walkIn = 2.2; this.move(0, 0); this.idle = 9;
     this.emit('bell', { round: this.round, start: true });
@@ -105,9 +106,10 @@ export class Match {
 
   // ---- commands from the player -------------------------------------------------
   /** The latest command waits for its turn. A punch asked for while a dodge is still waiting comes after it: step first, then answer. */
-  ask(c) { if (this.phase !== 'fight') return; const w = this.queue[0]; this.queue = [...(w && c.k === 'punch' && (w.k === 'side' || w.k === 'pivot') ? [w] : []), { ...c, t: this.clock }]; }
-  /** swap: the same gesture going on, so this one takes the place of the straight that it had just started. */
-  punch(type, side = '', swap = false) { this.ask({ k: 'punch', type, side, swap }); }
+  ask(c) { if (this.phase !== 'fight') return; const w = this.queue[0]; this.queue = [...(w && c.k === 'punch' && (w.k === 'side' || w.k === 'pivot' || w.k === 'back') ? [w] : []), { ...c, t: this.clock }]; }
+  /** g: the gesture it comes from, if it has a number. swap: the same gesture going on, and this is what it has turned out to be:
+   *  it takes the place of the punch that the gesture had started as, if that has not landed yet. */
+  punch(type, side = '', swap = false, g = 0) { this.ask({ k: 'punch', type, side, swap, g }); }
   /** The hand for a punch that was asked for without saying which: the one that a dodge has loaded, the one that goes on with a
    *  combination, the other one from the punch before, or the one that opens a combination with it. wish: what an exercise is waiting for. */
   hand(type) {
@@ -119,6 +121,8 @@ export class Match {
   /** The dodge: a quick step to one side, dir 1 = right. With the feet on their way forwards it goes round the other one. */
   evade(dir) { this.ask({ k: 'side', dir }); }
   pivot(dir) { this.ask({ k: 'pivot', dir }); }
+  /** The quick step back: out of reach, and back in with the straight. */
+  back() { this.ask({ k: 'back', dir: 0 }); }
   guard(on, low = false) { const p = this.p; if (this.rule === 'bare') on = false; if (on !== p.guardOn || low !== p.guardLow) { if (on && (!p.guardOn || low !== p.guardLow)) p.guardT = 0; p.guardOn = on; p.guardLow = on && low; } }
   /** Where the feet should go: right and forwards, from -1 to 1. It holds until the next one. */
   move(r, f) { const g = this.p.go; if (r || f) this.idle = 0; g.r = r; g.f = f; }
@@ -171,17 +175,30 @@ export class Match {
     b.st = Math.min(b.stCap, b.st + rate * DT); b.tired = clamp(1.15 - (b.st / b.stMax) * 1.6);
     if (!b.guardOn || b.guardT > 0.8) b.guard = Math.min(b.guardMax, b.guard + (b.guardOn ? 3 : 15) * DT);
     const low = b.guardOn && b.guardLow && !b.stun && !(b.act && (b.act.k === 'punch' || b.act.k === 'special')); b.low += clamp((low ? 1 : 0) - b.low, -DT / 0.16, DT / 0.13);
+    // Balance comes back by itself, sooner on still feet; the hand that a punch had wound up lets go.
+    b.bal = Math.min(1, b.bal + WEIGH.back * (b.stride ? 0.7 : 1) * (b.stun > 0 ? 0.35 : 1) * DT);
+    if (b.coilT > 0 && (b.coilT -= DT) <= 0) b.coil = '';
+    if (b.who === 'p') this.loads(b);
     b.lunge = null;
     const a = b.act; if (a && b.stun <= 0) a.t += DT;
     { const h = leanOf(b, a && b.stun <= 0 && isDodge(a) ? 0 : DT); b.head[0] = h[0]; b.head[1] = h[1]; b.head[2] = h[2]; }
     if (b.stun > 0 || !a) return;
     if (a.k === 'punch' && !a.feint) this.fly(b, a);
     if (a.k === 'special') { const s = span(b, b.foe); b.lunge = a.t < a.hit ? clamp((s.d - 1.12) / Math.max(0.1, a.hit - a.t), -0.8, 1.6) : null; }
-    if ((a.k === 'punch' || a.k === 'special') && !a.done && a.t >= a.hit) { a.done = true; if (a.feint) this.emit('feint', { who: b.who }); else this.resolve(b, a); }
+    if ((a.k === 'punch' || a.k === 'special') && !a.done && a.t >= a.hit) {
+      a.done = true; if (a.feint) this.emit('feint', { who: b.who }); else { if (a.k === 'punch') { b.coil = other(a.side); b.coilK = a.rear ? 1 : 0.7; b.coilT = 0.8; } this.resolve(b, a); } // the trunk has turned: the other hand is the loaded one
+    }
     if (b.act === a && a.t >= a.end) {
       b.act = null;
       if (a.gasp) { b.act = { k: 'gasp', t: 0, end: 1.25 }; b.st = b.stMax * 0.12; b.stCap = Math.max(b.stMax * 0.4, b.stCap - b.stMax * 0.05); this.queue = []; this.emit('gasp', { who: b.who }); } else this.emit('ready', { who: b.who });
     }
+  }
+
+  /** Gloves kept up gather the next punch: it leaves with more weight, if it leaves soon after they come down. */
+  loads(b) {
+    const up = b.guardOn && b.stun <= 0 && !(b.act && b.act.k !== 'hit');
+    if (up) { const was = b.load; b.held += DT; b.loadT = LOAD.keep; b.load = clamp((b.held - LOAD.from) / (LOAD.full - LOAD.from)); if (was < 1 && b.load >= 1) this.emit('loaded', { who: b.who }); }
+    else if (b.loadT > 0 && (b.loadT -= DT) <= 0) b.load = b.held = 0;
   }
 
   // ---- bodies in space ------------------------------------------------------------------
@@ -216,7 +233,7 @@ export class Match {
       if (b.stepped) { b.stepped = false; this.emit('step', { who: b.who, r: b.pushed.r, f: b.pushed.f }); }
     }
     p.go.r = own.r; p.go.f = own.f;
-    const r = collide(p, f, DT); if (r) this.emit('ropes', r);
+    const r = collide(p, f, DT); if (r) { this[r.who].bal = Math.max(0, this[r.who].bal - 0.25); this.emit('ropes', r); }
   }
   /** Instinct, while the player leaves the feet alone: he comes out after the bell, gives ground towards the middle
    *  of the ring, and does not stay on the ropes. Whoever moves by himself is left in peace. */
@@ -233,17 +250,20 @@ export class Match {
   throwPunch(b, type, side, opt = {}) {
     const rear = side !== b.lead, base = PUNCH[type][rear ? 'rear' : 'lead'], tired = b.st < b.stMax * 0.18, ready = b.counter > 0 && this.natural(b, type, side) > 1, R = REACH[type];
     const slow = ((tired ? TUNE.tiredSlow : 1) * (ready ? 0.88 : 1)) / b.speed;
-    const hit = opt.tell ? opt.tell : base.hit * slow, back = b.who === 'p' && b.go.f < -0.3;
-    const a = { k: 'punch', type, side, rear, t: 0, hit, end: hit + base.rec * slow * (opt.rec || 1), done: false, dmg: base.dmg, st: base.st, tired, feint: !!opt.feint, opt,
-      best: R.best[rear ? 1 : 0] * b.size, far: R.far[rear ? 1 : 0] * b.size, ground: back ? 0 : opt.tell ? Math.min(0.62, 1.2 * hit) * b.size : (R.step + (this.assist ? 0.12 : 0)) * b.size, pace: opt.tell ? 1.7 : type === 'straight' ? 3.0 : 2.3, speed: 0, commit: opt.tell ? Math.min(hit - 0.02, opt.commit || this.spec.feet?.commit || 0.30) : SNAP * slow, aim: null, dx: 0, dz: 0 };
+    const hit = opt.tell ? opt.tell : base.hit * slow, back = b.who === 'p' && b.go.f < -0.3, load = b.who === 'p' && !opt.feint ? b.load : 0;
+    // What it weighs besides the arm: the air left, how well he stands, and whether the punch before has turned the trunk for this hand.
+    const w = (WEIGH.breath[0] + (WEIGH.breath[1] - WEIGH.breath[0]) * smooth((b.st / b.stMax - 0.18) / 0.5)) * (WEIGH.feet + (1 - WEIGH.feet) * b.bal) * (b.coil === side ? 1 + WEIGH.twist * b.coilK : b.coil && (rear || type !== 'straight') ? WEIGH.same : 1);
+    const a = { k: 'punch', type, side, rear, t: 0, hit, end: hit + base.rec * slow * (opt.rec || 1), done: false, dmg: base.dmg, st: base.st, tired, feint: !!opt.feint, opt, w, load, paid: 0,
+      best: R.best[rear ? 1 : 0] * b.size, far: R.far[rear ? 1 : 0] * b.size, ground: back ? 0 : opt.tell ? Math.min(0.62, 1.2 * hit) * b.size : (R.step + (this.assist ? 0.12 : 0) + (ready && b.after === 'back' ? 0.30 : 0)) * b.size, pace: opt.tell ? 1.7 : type === 'straight' ? 3.0 : 2.3, speed: 0, commit: opt.tell ? Math.min(hit - 0.02, opt.commit || this.spec.feet?.commit || 0.30) : SNAP * slow, aim: null, dx: 0, dz: 0 };
     b.act = a;
     b.rest = 0;
     b.guardOn = b.who === 'p' ? b.guardOn : false;
-    if (!a.feint) { b.st = Math.max(0, b.st - base.st * (b.who === 'f' ? 0.7 : 1)); b.stat.thrown++; if (tired) b.stCap = Math.max(b.stMax * 0.4, b.stCap - 0.6); }
+    if (!a.feint) { a.paid = Math.min(b.st, base.st * (b.who === 'f' ? 0.7 : 1) * (1 + LOAD.cost * load)); b.st -= a.paid; b.stat.thrown++; if (tired) b.stCap = Math.max(b.stMax * 0.4, b.stCap - 0.6); b.bal = Math.max(0, b.bal - 0.05); }
+    if (load) { b.load = b.held = b.loadT = 0; if (load > 0.5) b.stat.loaded = (b.stat.loaded || 0) + 1; }
     // Out of breath: the arms drop and you are open for more than a second.
     if (b.who === 'p' && b.st <= 0 && b.stun <= 0) a.gasp = true;
     if (b.who === 'f') this.ai.shaken = 0;
-    this.emit('punch', { who: b.who, type, side, rear, hit, feint: a.feint, heavy: !!opt.heavy, pierce: !!opt.pierce, tell: !!opt.tell, commit: a.commit });
+    this.emit('punch', { who: b.who, type, side, rear, hit, feint: a.feint, heavy: !!opt.heavy, pierce: !!opt.pierce, tell: !!opt.tell, commit: a.commit, load, again: !!opt.again });
     if (b.who === 'p') this.ai.reacts(a);
     return a;
   }
@@ -271,7 +291,7 @@ export class Match {
       const L = d.last, late = L ? this.clock - L.at : 9, step = d.pushed && d.pushed.at < 0.5 ? { k: 'step', t: d.pushed.at, dir: d.pushed.r < 0 ? -1 : 1 } : null, by = isDodge(s) ? s : late < 0.5 ? { ...L, t: late } : step;
       if (by) {
         const perfect = by.k === 'step' ? by.t < 0.24 : by.t * by.quick <= DODGE[by.k].perfect;
-        d.stat.dodged++; b.st = Math.max(0, b.st - a.st * 0.25);
+        d.stat.dodged++; b.st = Math.max(0, b.st - a.st * 0.25); b.bal = Math.max(0, b.bal - 0.40); // nothing throws a boxer off his feet like the air
         a.end += (perfect ? 0.42 : 0.20) + (a.opt.open || 0);
         if (a.opt.open) b.open = a.opt.open;
         if (d.who === 'p') this.ready(d, perfect ? 1.15 : 0.6, perfect ? 1.5 : 1.2, by.k, by.dir);
@@ -280,7 +300,7 @@ export class Match {
         if (d.who === 'f') this.ai.dodged(a, by);
         return this.emit('slip', { who: d.who, perfect: perfect && d.who === 'p', dir: by.dir, type: a.type, side: a.side, move: by.k, why: m.why });
       }
-      a.end += 0.12; b.st = Math.max(0, b.st - a.st * 0.25); b.streak = 0; b.chain.length = 0;
+      a.end += 0.12; b.st = Math.max(0, b.st - a.st * 0.25); b.streak = 0; b.chain.length = 0; b.bal = Math.max(0, b.bal - 0.30);
       return this.emit('whiff', { who: b.who, type: a.type, side: a.side, why: m.why });
     }
     // The gloves of a guard look ahead: from one side they cover little.
@@ -293,16 +313,16 @@ export class Match {
         this.ready(d, 0.85, 1.5, 'parry', a.side === 'L' ? 1 : -1);
         this.gain(d, 6);
         a.end += 0.34;
-        b.open = Math.max(b.open, 0.5);
+        b.open = Math.max(b.open, 0.5); b.bal = Math.max(0, b.bal - 0.35); // turned aside, his weight goes where the punch went
         return this.emit('parry', { who: d.who, type: a.type, side: a.side, low: !!low });
       }
-      const B = BLOCK[a.type], pow = a.dmg * b.power * (a.opt.dmg || 1) * (a.tired ? TUNE.tiredDmg : 1) * (0.4 + 0.6 * m.clean), leak = Math.min(1, (d.who === 'p' ? B.leak[low] : B.leak[a.type === 'body' ? 1 : 0]) + (1 - cover) * 0.6);
-      d.guard -= pow * B.wear * (a.opt.pierce ? 99 : 1) * (d.who === 'f' ? 1.15 : 1);
+      const B = BLOCK[a.type], pow = a.dmg * b.power * (a.opt.dmg || 1) * (a.tired ? TUNE.tiredDmg : 1) * (0.4 + 0.6 * m.clean) * a.w * (1 + LOAD.pay * a.load), leak = Math.min(1, (d.who === 'p' ? B.leak[low] : B.leak[a.type === 'body' ? 1 : 0]) + (1 - cover) * 0.6);
+      d.guard -= pow * B.wear * (a.opt.pierce ? 99 : 1) * (d.who === 'f' ? 1.15 : 1) * (1 + (LOAD.wear - LOAD.pay) * a.load); b.bal = Math.max(0, b.bal - 0.08);
       d.st = Math.max(0, d.st - pow * 0.5);
       shove(d, a.dx * (0.22 + pow * 0.03), a.dz * (0.22 + pow * 0.03));
       if (d.guard <= 0) {
         d.guard = d.guardMax * 0.6;
-        d.guardOn = false;
+        d.guardOn = false; d.bal = Math.min(d.bal, 0.3);
         if (a.opt.pierce) { this.emit('guardbreak', { who: d.who }); return this.land(b, d, a, { m, angle }); }
         d.stun = Math.max(d.stun, d.who === 'p' ? 0.75 : 1.25);
         d.act = null; shove(d, a.dx * 0.9, a.dz * 0.9);
@@ -315,7 +335,7 @@ export class Match {
       this.gain(d, 1.5);
       // Hitting gloves slows the puncher down: hammering a closed guard does not pay.
       if (b.who === 'p') { a.end += a.type === 'straight' ? 0.10 : 0.17; b.streak = 0; b.chain.length = 0; }
-      this.emit('block', { who: d.who, type: a.type, side: a.side, power: pow, low: !!low, leak });
+      this.emit('block', { who: d.who, type: a.type, side: a.side, power: pow, low: !!low, leak, loaded: a.load > 0.5 });
       if (d.who === 'f') this.ai.blocked(a);
       if (d.hp <= 0) this.knockdown(d, a);
       return;
@@ -330,9 +350,9 @@ export class Match {
 
   land(b, d, a, { special, m = null, angle = 0, through = 1 }) {
     if (this.rule === 'body' && b.who === 'p' && !special && a.type !== 'body') { b.streak = 0; return this.emit('void', { who: d.who, type: a.type, side: a.side }); }
-    let k = b.power * (a.opt?.dmg || 1) * (a.tired ? TUNE.tiredDmg : 1) * through, tag = '';
-    const winding = d.act && d.act.k === 'punch' && !d.act.done && !d.act.feint, dodging = isDodge(d.act), s = span(b, d);
-    if (b.counter > 0) { k *= b.counterK * (special ? 1 : this.natural(b, a.type, a.side)); b.counter = 0; tag = 'counter'; b.stat.countered++; } else if (winding) { k *= b.who === 'p' ? 1.3 : 1.2; tag = b.who === 'p' ? 'counter' : 'caught'; }
+    let k = b.power * (a.opt?.dmg || 1) * (a.tired ? TUNE.tiredDmg : 1) * through * (special ? 1 : a.w), tag = '';
+    const winding = d.act && d.act.k === 'punch' && !d.act.done && !d.act.feint, dodging = isDodge(d.act), s = span(b, d), load = special ? 0 : a.load, reel = 1 - d.bal;
+    if (b.counter > 0) { k *= b.counterK * (special ? 1 : this.natural(b, a.type, a.side)) * (1 + LOAD.pay * 0.5 * load); b.counter = 0; tag = 'counter'; b.stat.countered++; } else { k *= 1 + LOAD.pay * load; if (winding) { k *= b.who === 'p' ? 1.3 : 1.2; tag = b.who === 'p' ? 'counter' : 'caught'; } }
     let graze = false;
     if (m) {
       // Full on the chin or just a graze, from the right distance or not, with the weight going forwards or away.
@@ -364,7 +384,7 @@ export class Match {
     if (a.type !== 'straight') b.stat.power++;
     if (body) { d.st = Math.max(0, d.st - dmg * 2.6); d.stCap = Math.max(d.stMax * 0.4, d.stCap - dmg * 1.1); d.st = Math.min(d.st, d.stCap); }
     this.hurt(d, dmg * (body ? 0.85 : 1), b, body ? 0.6 : 0.36);
-    if (!body) d.daze += (dmg * (a.type === 'straight' ? 0.8 : 1.15)) / d.chin;
+    if (!body) d.daze += ((dmg * (a.type === 'straight' ? 0.8 : 1.15)) / d.chin) * (1 + 0.25 * reel);
     // Grit follows the share of health taken, so long fights do not hand out more of it.
     if (!special) this.gain(b, (dmg / d.max) * 190);
     this.gain(d, (dmg / d.max) * 80);
@@ -372,7 +392,9 @@ export class Match {
     const power = clamp(dmg / 13, 0.12, 1.3), strong = dmg > 7.5 || special || !!combo;
     // The blow carries the body away: back for a straight, to the side for a hook.
     if (!a.dx && !a.dz) { a.dx = s.x; a.dz = s.z; }
-    { const v = special ? 2.3 : 0.20 + power * 0.85, h = a.type === 'hook' ? (a.side === 'L' ? 1 : -1) * 0.75 : 0, f = a.type === 'hook' ? 0.6 : a.type === 'upper' ? 0.6 : 1; shove(d, v * (a.dx * f - a.dz * h), v * (a.dz * f + a.dx * h)); }
+    // Whoever is caught off his feet goes farther; and every blow taken has to be stood up to again.
+    { const v = (special ? 2.3 : 0.20 + power * 0.85) * (1 + 0.5 * reel), h = a.type === 'hook' ? (a.side === 'L' ? 1 : -1) * 0.75 : 0, f = a.type === 'hook' ? 0.6 : a.type === 'upper' ? 0.6 : 1; shove(d, v * (a.dx * f - a.dz * h), v * (a.dz * f + a.dx * h)); }
+    d.bal = Math.max(0, d.bal - (0.12 + 0.34 * power)); if (through >= 1) d.load = d.held = d.loadT = 0;
     // Being hit breaks whatever the target was doing, unless it is set to walk through it.
     let tough = graze && !strong;
     if (d.who === 'f') tough = this.ai.took(b, a, { dmg, tag, winding, special, tough });
@@ -380,10 +402,10 @@ export class Match {
       d.act = { k: 'hit', t: 0, end: (d.who === 'p' ? 0.20 : 0.26) + (strong ? 0.16 : 0), type: a.type, side: a.side };
       if (d.who === 'f') this.ai.stopped();
     }
-    this.emit('hit', { who: d.who, by: b.who, type: a.type, side: a.side, rear: a.rear, dmg, power, tag, combo: combo && combo.name, streak: b.streak, special: !!special, body, quality: a.quality, graze, angle: angle > SIDE, guarded: through < 1 });
+    this.emit('hit', { who: d.who, by: b.who, type: a.type, side: a.side, rear: a.rear, dmg, power, tag, combo: combo && combo.name, streak: b.streak, special: !!special, body, quality: a.quality, graze, angle: angle > SIDE, guarded: through < 1, loaded: load > 0.5, reel });
     if (d.who === 'p' && ++this.taken > this.max) return this.finish('f', 'COLPI');
     if (d.hp <= 0) return this.knockdown(d, a, special);
-    if (!body && d.daze > 24 && d.stun <= 0) { d.stun = d.who === 'p' ? 0.9 : 1.6; d.daze = 6; d.act = null; shove(d, a.dx * 0.8, a.dz * 0.8); d.guardOn = d.who === 'p' && d.guardOn; if (d.who === 'f') this.ai.plan = []; this.emit('stun', { who: d.who }); }
+    if (!body && d.daze > 24 && d.stun <= 0) { d.stun = d.who === 'p' ? 0.9 : 1.6; d.daze = 6; d.bal = Math.min(d.bal, 0.15); d.act = null; shove(d, a.dx * 0.8, a.dz * 0.8); d.guardOn = d.who === 'p' && d.guardOn; if (d.who === 'f') this.ai.plan = []; this.emit('stun', { who: d.who }); }
   }
 
   hurt(d, x, by, scar = 0.3) { d.hp -= x; d.cap = Math.max(d.max * 0.25, d.cap - x * scar); }
@@ -463,21 +485,28 @@ export class Match {
     const c = this.queue[0], p = this.p;
     if (!c || p.stun > 0) return;
     if (this.clock - c.t > 0.32) { this.queue.shift(); return; }
-    const a = p.act, move = c.k === 'side' || c.k === 'pivot', side = c.k === 'punch' ? c.side || this.hand(c.type) : '';
-    if (a) {
+    const a = p.act, move = c.k === 'side' || c.k === 'pivot' || c.k === 'back';
+    // The same gesture, going on: what it has turned out to be takes the place of what it had started as, as long as that has not
+    // landed. If it has, the gesture has had its punch.
+    let swap = false;
+    if (c.k === 'punch' && c.swap && c.g) {
+      if (a && a.k === 'punch' && a.g === c.g && !a.done && !a.gasp) { swap = true; p.st = Math.min(p.stCap, p.st + a.paid); p.stat.thrown--; p.bal = Math.min(1, p.bal + 0.05); p.load = a.load; this.ai.forget(); if (this.flow.g === c.g) this.flow.pop(); }
+      else if (this.sentG === c.g) { this.queue.shift(); return; }
+    }
+    const side = c.k === 'punch' ? c.side || this.hand(c.type) : '';
+    if (a && !swap) {
       if (a.k === 'special' || a.k === 'gasp' || a.gasp) return;
       if (a.k === 'punch') {
-        const swap = c.swap && !a.done && a.side === side && a.type === 'straight';
-        // A straight just begun becomes the punch that the thumb was drawing; a punch not yet sent gives way to a dodge.
-        if (!a.done && (swap ? a.t < 0.13 : move && !a.aim)) { p.st = Math.min(p.stCap, p.st + a.st * (swap ? 1 : 0.5)); p.stat.thrown--; if (swap) this.ai.forget(); } else if (swap) { this.queue.shift(); return; } else if (!(a.done && a.t > a.hit + (a.end - a.hit) * (move ? 0.2 : side && side !== a.side ? 0.34 : 0.72))) return;
+        // A punch not yet sent gives way to a dodge.
+        if (!a.done && move && !a.aim) { p.st = Math.min(p.stCap, p.st + a.paid * 0.5); p.stat.thrown--; } else if (!(a.done && a.t > a.hit + (a.end - a.hit) * (move ? 0.2 : side && side !== a.side ? 0.34 : 0.72))) return;
       }
       if (isDodge(a) && a.t * a.quick < DODGE[a.k][move ? 'again' : 'free']) return;
       if (a.k === 'hit' && a.t < a.end * (move ? 0.5 : 0.8)) return;
     }
     this.queue.shift();
     if (c.k === 'punch') {
-      if (isDodge(a)) glide(p); this.throwPunch(p, c.type, side);
-      if (this.clock - (this.flow.t || 0) > 1) this.flow.length = 0; this.flow.push(`${c.type} ${p.south ? other(side) : side}`); if (this.flow.length > 4) this.flow.shift(); this.flow.t = this.clock;
+      if (isDodge(a)) glide(p); this.throwPunch(p, c.type, side, swap ? { again: true } : {}).g = c.g || 0; this.sentG = c.g || 0;
+      if (this.clock - (this.flow.t || 0) > 1) this.flow.length = 0; this.flow.push(`${c.type} ${p.south ? other(side) : side}`); if (this.flow.length > 4) this.flow.shift(); this.flow.t = this.clock; this.flow.g = c.g || 0;
     }
     if (move) this.dodge(p, c.k === 'side' && p.go.f > 0.55 && this.gap < 1.8 ? 'pivot' : c.k, c.dir);
     if (c.k === 'special') {

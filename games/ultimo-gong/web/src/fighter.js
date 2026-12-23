@@ -2,10 +2,29 @@
 import * as THREE from 'three';
 import { boxerGeometry, MORPHS } from './mesh.js';
 import { Rig } from './rig.js';
-import { bootGeometry, bootMaterial, gloveGeometry, gloveMaterial, mittGeometry, mittMaterial, shortsGeometry, shortsMaterial } from './gear.js';
+import { bootGeometry, bootMaterial, gloveGeometry, gloveMaterial, gloveShadow, mittGeometry, mittMaterial, shortsGeometry, shortsMaterial, worn } from './gear.js';
 import { eyeGeometry, eyeMaterial, FACE_UV, makeHair, makeSkin } from './skin.js';
 
-const ident = new THREE.Matrix4(), q1 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), e1 = new THREE.Euler();
+const ident = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), e1 = new THREE.Euler();
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+/** How thick a forearm is where the cuff of the glove sits, round its own axis: at the wrist and at the cuff's opening, in the glove's own metres
+ *  (k: the size of the glove). The padding inside the cuff closes on that. */
+export function forearm(geometry, J, k) {
+  const p = geometry.attributes.position.array, h = J.handL, ax = v1.subVectors(J.foreL, h).normalize(), at = 0.105 * k, near = [], far = [];
+  for (let i = 0; i < p.length; i += 3) {
+    const x = p[i] - h.x, y = p[i + 1] - h.y, z = p[i + 2] - h.z, t = x * ax.x + y * ax.y + z * ax.z; if (t < 0 || t > at + 0.012) continue;
+    const r = Math.hypot(x - ax.x * t, y - ax.y * t, z - ax.z * t); if (r < 0.07) (t < 0.025 ? near : t > at - 0.02 ? far : []).push(r);
+  }
+  const part = (a, f, d) => (a.length ? a.sort((m, n) => m - n)[Math.floor((a.length - 1) * f)] : d);
+  return { wrist: clamp(part(near, 0.5, 0.024), 0.019, 0.032) / k, mouth: clamp(part(far, 0.35, 0.028), 0.022, 0.040) / k };
+}
+/** The wrist bends, the glove with it: the axis and the angle by which the cuff turns to stay round the forearm, in the glove's own space.
+ *  to: where the forearm points there, from the elbow to the wrist (+Z when the wrist is straight). Up to 40 degrees the cuff follows all the
+ *  way; a fist aimed farther round than a wrist can go (a hook on its target) takes the cuff only part of the way. */
+export function cuffBend(to, out) {
+  const a = Math.acos(clamp(to.z, -1, 1)), L = Math.hypot(to.x, to.y);
+  return L > 1e-4 ? out.set(-to.y / L, to.x / L, 0, a < 0.7 ? a : Math.min(1.25, 0.7 + (a - 0.7) * 0.4)) : out.set(1, 0, 0, 0);
+}
 
 // The shadow of every animated mesh is drawn with one material of their own. With the renderer's shared one its program was looked up again
 // each time an animated mesh followed a still one in the shadow pass: several times a picture, each with its heap of throwaway objects.
@@ -79,9 +98,12 @@ export class Fighter {
     });
     this.mouth = rigid(mouthguard(this.face.mouth), new THREE.MeshStandardMaterial({ color: look.guard || '#e9e6e0', roughness: 0.3, vertexColors: true }), false);
     const gm = look.mitts ? mittMaterial : gloveMaterial, gg = look.mitts ? mittGeometry : gloveGeometry;
-    this.gloveMat = { L: gm(look.gloves), R: gm(look.gloves) }; // one each: they glow separately
+    this.wear = { L: worn(), R: worn() }; // how each glove sits on its arm: see gear.js
+    if (look.mitts) this.rig.wrist = null; // a coach holds the pads up with his wrists bent back
+    this.gloveMat = { L: gm(look.gloves, this.wear.L), R: gm(look.gloves, this.wear.R) }; // one each: they glow separately
     this.gloves = { L: rigid(gg(1), this.gloveMat.L), R: rigid(gg(-1), this.gloveMat.R) };
     this.gloveSize = 0.5 + 0.5 * (this.rig.len.handL / 0.1158);
+    if (!look.mitts) { const c = (this.cuff = forearm(light, J, this.gloveSize)); for (const s of 'LR') { this.wear[s].uFit.value.set(c.wrist, c.mouth); const d = (this.gloves[s].customDepthMaterial = gloveShadow(this.wear[s])); this.owned.push(d); } }
     const bm = bootMaterial(look.boots);
     this.boots = [1, -1].map((s) => { const g = bootGeometry(id, s); this.owned.push(g); return skinned(g, bm); });
     this.trunks = skinned(shortsGeometry(id), shortsMaterial(look.shorts));
@@ -95,7 +117,7 @@ export class Fighter {
   /** New gloves, trunks or boots on the same body. */
   dress(look) {
     const was = this.look, swap = (old, now) => { const i = this.owned.indexOf(old); if (i >= 0) this.owned[i] = now; old.dispose(); return now; };
-    if (look.gloves !== was.gloves) for (const s of 'LR') this.gloves[s].material = this.gloveMat[s] = swap(this.gloveMat[s], (look.mitts ? mittMaterial : gloveMaterial)(look.gloves));
+    if (look.gloves !== was.gloves) for (const s of 'LR') this.gloves[s].material = this.gloveMat[s] = swap(this.gloveMat[s], (look.mitts ? mittMaterial : gloveMaterial)(look.gloves, this.wear[s]));
     if (look.shorts !== was.shorts) { const old = this.trunks.material, t = old.userData.u.uCloth.value; this.trunks.material = swap(old, shortsMaterial(look.shorts)); t.dispose(); }
     if (look.boots !== was.boots) { const m = swap(this.boots[0].material, bootMaterial(look.boots)); for (const b of this.boots) b.material = m; }
     this.look = look;
@@ -122,6 +144,7 @@ export class Fighter {
       q1.copy(r.q['hand' + s]).multiply(r['glove' + s]);
       g.matrix.compose(r.p['hand' + s], q1, v2.set(k * (1 + sq * 0.5), k * (1 + sq * 0.5), k * (1 - sq)));
       g.matrixWorld.copy(g.matrix);
+      cuffBend(v1.subVectors(r.p['hand' + s], r.p['fore' + s]).normalize().applyQuaternion(q2.copy(q1).invert()), this.wear[s].uBend.value);
     }
   }
 

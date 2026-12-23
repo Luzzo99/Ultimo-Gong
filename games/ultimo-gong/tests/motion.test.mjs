@@ -75,3 +75,77 @@ test('what you see is what the rules see: bodies as tall as they fight, heads wh
     assert.ok(worst < 0.06, `${id} ${k} ${dir}: the head is ${(worst * 100).toFixed(1)} cm away from where the rules put it`);
   }
 });
+
+test('late in a long fight a tired boxer does not shake: his rhythm slows down, it does not jump', () => {
+  // The legs' rhythm and the breath follow fatigue. With "time x rate" a jab's worth of stamina threw the body 3 cm up or down at every picture
+  // once the fight was a few minutes old (seen on a phone in round two); the phase is added up picture by picture instead.
+  for (const [id, fps, before] of [['p_nino', 40, 180], ['p_nino', 30, 600], ['p_nino', 60, 180], ['gru', 40, 180]]) {
+    const an = new Animator(body(id), { style: id, seed: 1 }), b = { lead: 'L', st: 100, stMax: 100, who: 'p', head: [0, 0, 0] }, dt = 1 / fps; an.place(0, 0, 0);
+    for (let i = 0; i < before * fps; i++) an.update(dt, b, null);
+    const seen = { hips: [], chest: [], glove: [] }; let t = 0;
+    for (let i = 0; i < 6 * fps; i++) { // six seconds of jabs: each one costs stamina, which comes back in between
+      t += dt; if (Math.floor(t / 0.25) !== Math.floor((t - dt) / 0.25)) b.st = Math.max(20, b.st - 6); b.st = Math.min(100, b.st + 9 * dt);
+      an.update(dt, b, null); seen.hips.push(an.rig.p.pelvis.y); seen.chest.push(an.rig.p.chest.y); seen.glove.push(an.rig.p.handL.y);
+    }
+    assert.ok(an.tired > 0.5, `${id}: the test wants a tired boxer`);
+    for (const [k, a] of Object.entries(seen)) {
+      let back = 0, fastest = 0;
+      for (let j = 2; j < a.length; j++) { const d = a[j] - a[j - 1], e = a[j - 1] - a[j - 2]; fastest = Math.max(fastest, Math.abs(d) * fps); if (d * e < 0 && Math.abs(d) > 0.003 && Math.abs(e) > 0.003) back++; }
+      assert.equal(back, 0, `${id} at ${fps}/s after ${before} s: the ${k} went up and down ${back} times from one picture to the next`);
+      assert.ok(fastest < 0.45, `${id} at ${fps}/s after ${before} s: the ${k} moved at ${fastest.toFixed(2)} m/s between two pictures`);
+    }
+  }
+});
+
+test('what is added on top of the pose never comes or goes in one picture: staggering, the sway, the bounce', () => {
+  // A boxer who starts or stops staggering used to drop and to come up 3 to 6 cm in a single picture, and the sway of the trunk was cut dead by any action.
+  for (const fps of [30, 60, 120]) {
+    const an = new Animator(body('p_nino'), { seed: 1 }), b = { lead: 'L', st: 100, stMax: 100, who: 'p', head: [0, 0, 0], stun: 0 }, dt = 1 / fps; an.place(0, 0, 0);
+    let fastest = 0, was = null, turn = 0, wasTurn = null;
+    const see = (n, f) => { for (let i = 0; i < n; i++) { if (f) f(i); an.update(dt, b, null); const y = an.rig.p.pelvis.y, r = an.P ? an.rig.p.chest.x - an.rig.p.pelvis.x : 0; if (was !== null) { fastest = Math.max(fastest, Math.abs(y - was) * fps); turn = Math.max(turn, Math.abs(r - wasTurn) * fps); } was = y; wasTurn = r; } };
+    see(fps * 3);
+    for (let n = 0; n < 6; n++) { b.stun = 0.9; see(Math.round(fps * 0.9), () => { b.stun = Math.max(0.01, b.stun - dt); }); b.stun = 0; see(Math.round(fps * (0.7 + n * 0.23))); } // he staggers and recovers, six times, at different moments of his rhythm
+    assert.ok(fastest < 1.3, `at ${fps}/s the hips moved at ${fastest.toFixed(2)} m/s between two pictures when the staggering began or ended`); // he does sink at about 1 m/s: a speed, the same at any pace, where it was a step of 6 cm
+    assert.ok(turn < 1.2, `at ${fps}/s the chest swung at ${turn.toFixed(2)} m/s over the hips between two pictures`);
+    // any action in the middle of a sway: here a guard that is hit ("hit" is an action for the body, the blend of the pose is the animator's own)
+    fastest = 0; was = null; an.bob.wait = 0; see(Math.round(fps * 0.25)); assert.ok(an.bob.t < an.bob.d, 'the test wants a sway going on');
+    b.act = { k: 'gasp', t: 0 }; see(Math.round(fps * 0.5), () => { b.act.t += dt; }); b.act = null; see(fps);
+    assert.ok(fastest < 0.9, `at ${fps}/s the hips moved at ${fastest.toFixed(2)} m/s between two pictures when an action cut the sway`);
+  }
+});
+
+test('a glove is worn, not held: the wrist never bends more than a wrist can, whatever the punch', () => {
+  const bend = (an, s) => { const r = an.rig, f = r.p['hand' + s].clone().sub(r.p['fore' + s]).normalize(); return Math.acos(Math.min(1, f.clone().set(0, 0, 1).applyQuaternion(r.q['hand' + s].clone().multiply(r['glove' + s])).dot(f))) * 57.3; };
+  for (const [foe, south] of [['gru', false], ['fulmine', true], ['cemento', false]]) {
+    let worst = 0, where = '', free = 0, n = 0, far = 0;
+    shadow({ foe, south, seconds: 16, play: busy(26), each: (i, a, b, m) => { for (const [who, an] of [['player', a], [foe, b]]) for (const s of 'LR') { n++; const d = bend(an, s); if (d > worst) { worst = d; where = `${who} ${s} ${(m[an === a ? 'p' : 'f'].act || { k: 'ready' }).k}`; }
+      const r = an.rig; far = Math.max(far, r.p['hand' + s].distanceTo(r.p['fore' + s]) - r.len['fore' + s]); } } });
+    assert.ok(n > 3000, 'the round goes on');
+    assert.ok(worst < 36, `${foe}: a wrist bent ${worst.toFixed(0)} degrees (${where})`);
+    assert.ok(far < 0.004, `${foe}: the hand stays on its forearm: ${(far * 1000).toFixed(1)} mm away`);
+    // the poses do ask for more: with the limit off the same round bends the wrists like no wrist bends
+    shadow({ foe, south, seconds: 16, play: busy(26), each: (i, a, b) => { a.rig.wrist = b.rig.wrist = null; if (i) for (const an of [a, b]) for (const s of 'LR') free = Math.max(free, bend(an, s)); } });
+    assert.ok(free > 70, `${foe}: this round is a trial for the wrists: ${free.toFixed(0)} degrees without the limit`);
+  }
+  // a wrist that is turned back does it little by little: the same pose a hair apart never gives two different hands
+  for (const type of ['hook', 'straight', 'body']) { let was = null, jump = 0; shadow({ foe: 'bullone', seconds: 1.6, fps: 120, quiet: true, play: (m, t, i) => { if (i === 30) m.punch(type, 'L'); }, each: (i, a) => { const q = a.rig.q.handL.clone(); if (was) jump = Math.max(jump, turn(was, q)); was = q; } }); assert.ok(jump < 30, `${type}: the hand turned ${jump.toFixed(0)} degrees in one picture at 120 a second`); }
+});
+
+test('the cuff of a glove follows the forearm and closes on it, on every body', async () => {
+  const THREE = await import('three'), { cuffBend, forearm } = await import('../web/src/fighter.js'), { gloveGeometry } = await import('../web/src/gear.js'), { boxerGeometry } = await import('../web/src/mesh.js');
+  const out = new THREE.Vector4(), to = new THREE.Vector3(), z = new THREE.Vector3();
+  for (const deg of [0.5, 5, 20, 34, 39]) for (const round of [0, 1.3, 2.9, 4.4]) {
+    to.set(Math.sin(deg / 57.3) * Math.cos(round), Math.sin(deg / 57.3) * Math.sin(round), Math.cos(deg / 57.3)); cuffBend(to, out);
+    const off = z.set(0, 0, 1).applyAxisAngle(new THREE.Vector3(out.x, out.y, out.z), out.w).angleTo(to) * 57.3;
+    assert.ok(off < 0.01, `a wrist bent ${deg} degrees: the cuff is ${off.toFixed(2)} degrees off the forearm`);
+  }
+  let last = 0; for (let deg = 0; deg <= 180; deg += 2) { to.set(Math.sin(deg / 57.3), 0, Math.cos(deg / 57.3)); cuffBend(to, out); assert.ok(out.w >= last - 1e-9 && out.w <= 1.2501 && out.w - last < 0.05, `the cuff turns little by little, and only so far: ${deg} degrees`); last = out.w; }
+  cuffBend(to.set(0, 0, 1), out); assert.equal(out.w, 0);
+  const ids = ['p_nino', ...FOES.map((f) => f.id), ...RIVALS.map((f) => f.id)]; assert.ok(ids.length > 20);
+  for (const id of ids) { const G = boxerGeometry(id, 0, 0), c = forearm(G.geometry, G.J, 1);
+    assert.ok(c.wrist >= 0.019 && c.wrist <= 0.032 && c.mouth >= 0.022 && c.mouth <= 0.04 && c.mouth > c.wrist - 0.002, `${id}: the padding closes at ${(c.wrist * 1000).toFixed(0)} and ${(c.mouth * 1000).toFixed(0)} mm`); }
+  // the padding is the inside of the cuff, and nothing of the fist
+  for (const side of [1, -1]) { const g = gloveGeometry(side), L = g.attributes.lining.array, p = g.attributes.position.array; let n = 0;
+    for (let i = 0; i < L.length; i++) if (L[i]) { n++; assert.ok(p[i * 3 + 2] < 0.012 && Math.hypot(p[i * 3], p[i * 3 + 1]) < 0.047, 'inside the cuff'); }
+    assert.ok(n > 300 && n < L.length / 4, `${n} points of padding`); }
+});

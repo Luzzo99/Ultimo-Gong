@@ -30,11 +30,13 @@ const TOUCH = 0.165; // glove and head: beyond this distance between their centr
 
 /** The dodges. path: where the head goes, [seconds, lat, up, fwd], lat towards the side of the dodge; it starts wherever
  *  the head is and ends at rest. perfect: begun this short a time before the blow, or less. free: from when a punch may
- *  follow, again: from when another dodge may. cost: energy. go: the feet move too.
- *  Everybody dodges standing: the player with the quick step to the side and the pivot, the opponents also with the head alone. */
+ *  follow, again: from when another dodge may. cost: energy. go: the feet move too (lat: to the side, turn: round the other
+ *  one, fwd: towards him, so a negative one is the quick step back that leaves a punch short).
+ *  Everybody dodges standing: the player with the quick steps and the pivot, the opponents also with the head alone. */
 export const DODGE = {
   side: { path: [[0.12, 0.17, -0.045, 0.01], [0.22, 0.15, -0.045, 0.01], [0.40, 0, 0, 0]], perfect: 0.24, free: 0.14, again: 0.24, cost: 6, go: { t: 0.26, lat: 0.42 } },
   pivot: { path: [[0.14, 0.13, -0.05, 0.02], [0.30, 0.08, -0.05, 0.02], [0.46, 0, 0, 0]], perfect: 0.27, free: 0.24, again: 0.36, cost: 8, go: { t: 0.38, turn: 0.64 } },
+  back: { path: [[0.11, 0, -0.03, -0.15], [0.21, 0, -0.03, -0.10], [0.38, 0, 0, 0]], perfect: 0.24, free: 0.15, again: 0.26, cost: 5.5, go: { t: 0.25, fwd: -0.52 } },
   slip: { path: [[0.13, 0.26, -0.10, 0.03], [0.26, 0.26, -0.10, 0.03], [0.46, 0, 0, 0]], perfect: 0.21, free: 0.24, again: 0.24, cost: 5 },
   sway: { path: [[0.14, 0, -0.05, -0.28], [0.26, 0, -0.05, -0.28], [0.46, 0, 0, 0]], perfect: 0.21, free: 0.26, again: 0.26, cost: 4 },
 };
@@ -42,7 +44,7 @@ export const DODGE = {
  *  by themselves from there; pay: what the answer is worth, more after a move that takes more doing (the pivot also finds the open side). */
 export const LOADS = {
   side: { hand: 1, punch: ['straight', 'hook'], pay: 1.1 }, slip: { hand: 1, punch: ['straight', 'hook'], pay: 1 },
-  pivot: { hand: 0, punch: ['straight', 'hook'], pay: 1.12 }, sway: { hand: 0, punch: ['straight'], pay: 1 }, step: { hand: 0, punch: ['straight', 'body'], pay: 1.08 }, parry: { hand: 1, punch: ['straight', 'hook', 'upper', 'body'], pay: 1 },
+  pivot: { hand: 0, punch: ['straight', 'hook'], pay: 1.12 }, back: { hand: 0, punch: ['straight'], pay: 1.05 }, sway: { hand: 0, punch: ['straight'], pay: 1 }, step: { hand: 0, punch: ['straight', 'body'], pay: 1.08 }, parry: { hand: 1, punch: ['straight', 'hook', 'upper', 'body'], pay: 1 },
 };
 /** Behind the low guard the elbows go down, not the boxer: the head stays up, and in the open. */
 export const LOW = { lat: 0, up: -0.04, fwd: 0.02 };
@@ -83,6 +85,13 @@ export function meet(a, p, room, size = 1) {
   if (Math.abs(right) > 0.15 || fwd > 0.17 || fwd < -0.30) return out(Math.abs(right) > 0.15 ? 'side' : 'short'); // an uppercut climbs: whoever is lower meets it sooner
   return full(Math.max(Math.abs(right), fwd), 0.15, up < -0.12 ? 1 : 0);
 }
+/** What a punch weighs besides the arm that throws it. LOAD: gloves kept up for a while gather the next punch (from `from` seconds,
+ *  full after `full`), it is kept for `keep` seconds after they come down, and at its fullest it is worth `pay` more and costs
+ *  `cost` more breath. BREATH: [worst, best] share of the power with little and with all the air. FEET: with no balance at all, and
+ *  how much of it comes back in a second. TWIST: the hand that the punch before has wound up, and the same hand again. */
+export const LOAD = { from: 0.24, full: 0.80, keep: 0.32, pay: 0.30, wear: 0.60, cost: 0.45 };
+export const WEIGH = { breath: [0.92, 1.02], feet: 0.74, back: 0.85, twist: 0.08, same: 0.94 };
+
 /** How well a distance suits a punch: too close smothers it, the end of the arm takes its weight away. */
 export function fit(type, rear, d) {
   const R = REACH[type], b = R.best[rear ? 1 : 0], f = R.far[rear ? 1 : 0];

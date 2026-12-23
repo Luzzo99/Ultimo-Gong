@@ -23,13 +23,19 @@ export const VIEWS = [
 /** What the player may change, and how far. turn in degrees; zoom and rise from -1 to 1. */
 export const RANGE = { cam: [0, VIEWS.length - 1], camTurn: [-60, 60], camZoom: [-1, 1], camRise: [-1, 1], camSide: [0, 2] };
 export const FREE = { cam: 0, camTurn: 0, camZoom: 0, camRise: 0, camSide: 0, camLive: true };
-const ROUND = 11; // degrees the camera may walk round the player's gloves
+const ROUND = 12; // degrees the camera may walk round the player's gloves and head
+const OUT = 0.45, HOME = 0.2; // how quickly it goes round and comes back: a slow drift that lasts as long as the exchange, never an answer to one punch // his own head: metres it is to stay aside of the line of sight, how far under it stops mattering (from, to), how quickly the camera answers
 const LIMIT = 80; // never past the player's side: from the front the commands would be back to front
 
 /** Shape of the screen: 0 = tall phone, 1 = wide. */
 export const wide = (aspect) => clamp((aspect - 0.55) / 1.1);
 /** Which shoulder: 1 = left, -1 = right. side: 0 = the one of the leading hand, 1 = left, 2 = right. */
 export const hand = (side, south) => (side === 1 ? 1 : side === 2 ? -1 : south ? -1 : 1);
+/** The scene of the signature punch is over a moment after the blow (or when the action is gone), never before `min` seconds: the fight
+ *  goes on while the arm comes back, and from behind the opponent the player would not see it. `C` is the scene, `act` the punch or null. */
+export function sceneOver(C, act, real, { min = 1.2, after = 0.35 } = {}) { if (act && act.done) C.after = (C.after || 0) + real; return (!act || C.after > after) && C.t > min; }
+/** A scene begins with a cut and ends with one: a camera that flies home crosses the ring, and the boxers. */
+export const cutBack = (was, scene) => !!was && !scene;
 
 /** Lowest camera height from which the opponent's face and throat are not hidden by the player. */
 export function clearance(x, z, h, S = 1) {
@@ -80,24 +86,29 @@ export class Follow {
   /**
    * dt = 0 puts everything at rest (previews, cuts). o: what frame() wants, without near and out, and
    *   c {x, z, yaw} the pair      foe {x, y, z} the opponent's head, or null while he is down
-   *   gloves [{x, y, z}] the player's gloves while they are in guard      time  seconds, for the breathing
+   *   gloves [{x, y, z}] the player's gloves while they are in guard      head {x, y, z} the player's own head, or null
+   *   time  seconds, for the breathing
    *   near  metres closer for the drama      slip  -1..1 the player leans to a side     live  0 still, 1 alive
    */
   step(dt, o) {
     const { c } = o, s = Math.sin(c.yaw), k = Math.cos(c.yaw), live = dt ? o.live ?? 1 : 0, hs = o.hand ?? 1, out = (x, z) => Math.max(Math.abs(c.x + s * z + k * x), Math.abs(c.z + k * z - s * x)), F = { ...o, out };
     // Pushed back by a punch taken, pulled in by one landed: a spring that forgets quickly.
     if (dt) { this.v += (-this.back * 90 - this.v * 17) * dt; this.back = clamp(this.back + this.v * dt, -0.10, 0.12); } else this.back = this.v = 0;
-    // The gloves of the player in front of the face of the other: how far round has the camera to go? Worked out from
-    // the framing at rest, so that the answer does not depend on where the camera already is.
+    // The gloves and the head of the player in front of the face of the other: how far round has the camera to go? Worked out from
+    // the framing at rest (at its own distance: `near` here is metres of drama, not the factor frame() takes), so that the answer
+    // does not depend on where the camera already is.
     let want = 0;
-    if (o.foe && o.gloves && o.gloves.length) {
-      const f = frame(F), to = (p) => ({ x: (p.x - c.x) * k - (p.z - c.z) * s, y: p.y, z: (p.x - c.x) * s + (p.z - c.z) * k }), h = to(o.foe), dx = h.x - f.x, dz = h.z - f.z, L = Math.hypot(dx, dz);
-      for (const q of o.gloves) {
+    if (o.foe && ((o.gloves && o.gloves.length) || o.head)) {
+      const f = frame({ ...F, near: 1 }), to = (p) => ({ x: (p.x - c.x) * k - (p.z - c.z) * s, y: p.y, z: (p.x - c.x) * s + (p.z - c.z) * k }), h = to(o.foe), dx = h.x - f.x, dz = h.z - f.z, L = Math.hypot(dx, dz);
+      const round = (q, clear, past, lo, hi) => {
         const g = to(q), t = clamp(((g.x - f.x) * dx + (g.z - f.z) * dz) / (L * L), 0, 0.92), side = (((g.x - f.x) * dz - (g.z - f.z) * dx) / L) * -hs, high = f.y + (h.y - f.y) * t - g.y;
-        if (t > 0.3 && side > -0.12) want = Math.max(want, ((0.20 - side) / (1 - t) / L) * (1 - smooth(high, 0.13, 0.21)) / RAD);
-      }
+        return t > 0.3 && side > past ? ((clear - side) / (1 - t) / L) * (1 - smooth(high, lo, hi)) / RAD : 0;
+      };
+      for (const q of o.gloves || []) want = Math.max(want, round(q, 0.20, -0.12, 0.13, 0.21));
+      // His own head, too: a rear hook carries it across, right where the other's face is. It is wider than a glove.
+      if (o.head) want = Math.max(want, round(o.head, 0.40, -0.22, 0.16, 0.28));
     }
-    want = clamp(want, 0, ROUND); this.round += dt ? (want - this.round) * (1 - Math.exp(-dt * (want > this.round ? 3.4 : 1.3))) : want - this.round;
+    want = clamp(want, 0, ROUND); this.round += dt ? (want - this.round) * (1 - Math.exp(-dt * (want > this.round ? OUT : HOME))) : want - this.round;
     this.near += dt ? ((o.near || 0) - this.near) * (1 - Math.exp(-dt * 3)) : (o.near || 0) - this.near;
     const f = frame({ ...F, turn: (o.turn || 0) - this.round, near: 1 - this.near * live + this.back });
     // The opponent's head leans, is thrown aside: the eye follows a little, late.
