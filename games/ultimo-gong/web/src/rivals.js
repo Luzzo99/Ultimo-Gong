@@ -36,7 +36,7 @@ export const RIVALS = [
   },
   {
     id: 'vulcano', first: 'Ramiro', nick: 'Vulcano', last: 'Popoca', zone: 'messico', boss: true, from: 'Città del Messico, Messico', record: '36-3', purse: 3600,
-    hp: 540, power: 2.15, speed: 1.02, chin: 1.45, stamina: 150, tell: 500, gap: [800, 1600], heart: 0.95, poise: 17, nerve: 4, rounds: 5,
+    hp: 540, power: 2.05, speed: 1.02, chin: 1.45, stamina: 150, tell: 500, gap: [800, 1600], heart: 0.95, poise: 17, nerve: 4, rounds: 5,
     size: 1.004, feet: { pace: 0.92, mass: 1.35, turn: 180, lag: 0.16, commit: 0.30, range: 1.44, press: 0.95, circ: 0.15, out: 0, moves: { slip: 3, side: 1 } },
     guard: { hi: 0.52, lo: 0.28, react: 0.38, slip: 0.08, adapt: 0.07, counter: 0.36 },
     seqs: [[3, 'HL HR'], [3, 'L HR'], [3, 'R HL'], [2, 'BL HL'], [2, 'UR HL'], [1, 'BR UL HR']],
@@ -80,7 +80,7 @@ export const RIVALS = [
   },
   {
     id: 'falco', first: 'Saif', nick: 'Falco', last: 'Al Ramadi', zone: 'medio', boss: true, from: 'Dubai, Emirati Arabi', record: '41-1', purse: 5000,
-    hp: 580, power: 2.70, speed: 1.18, chin: 1.20, stamina: 160, tell: 430, gap: [900, 1900], heart: 0.85, poise: 14, nerve: 4, rounds: 5,
+    hp: 580, power: 2.45, speed: 1.18, chin: 1.20, stamina: 160, tell: 430, gap: [900, 1900], heart: 0.85, poise: 14, nerve: 4, rounds: 5,
     size: 1.036, feet: { pace: 1.10, mass: 1.10, turn: 235, lag: 0.11, commit: 0.27, range: 1.68, press: 0.30, circ: 0.70, out: 0.55, moves: { sway: 3, slip: 2, side: 2, pivot: 1 } },
     guard: { hi: 0.52, lo: 0.24, react: 0.46, slip: 0.22, adapt: 0.09, counter: 0.40 },
     seqs: [[4, 'R'], [3, 'L R'], [3, 'HR'], [2, 'L HR'], [2, 'R HL'], [1, 'UR']],

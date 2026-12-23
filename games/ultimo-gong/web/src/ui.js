@@ -110,7 +110,7 @@ export class Ui {
     // The camera puts him in the part of the screen that the card leaves free, and a finger on him turns him round.
     const pad = this.root.querySelector('.spin'), fit = () => { const r = pad.getBoundingClientRect(); if (r.width && pad.isConnected) this.app.gym.frame(r.left / innerWidth, r.top / innerHeight, r.right / innerWidth, r.bottom / innerHeight); }; let x = null;
     fit(); this.watch?.disconnect(); if (window.ResizeObserver) (this.watch = new ResizeObserver(fit)).observe(pad);
-    pad.onpointerdown = (e) => { x = e.clientX; pad.setPointerCapture(e.pointerId); this.app.gym.turn(0); };
+    pad.onpointerdown = (e) => { x = e.clientX; try { pad.setPointerCapture(e.pointerId); } catch { /* the finger has already gone */ } this.app.gym.turn(0); };
     pad.onpointermove = (e) => { if (x !== null) { this.app.gym.turn((e.clientX - x) * 0.012); x = e.clientX; } };
     pad.onpointerup = pad.onpointercancel = () => { x = null; this.app.gym.turn(0, false); };
   }
