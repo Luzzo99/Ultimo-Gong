@@ -1,6 +1,6 @@
 # Ultimo Gong
 
-Gioco di boxe 3D per iPhone e iPad. Due pollici, due guantoni: la metà sinistra dello schermo è il sinistro, la destra è il destro. Si parte da una palestra di quartiere e si sale fino al titolo, nove avversari dopo.
+Gioco di boxe 3D per iPhone e iPad. Due pollici, due guantoni: la metà sinistra dello schermo è il sinistro, la destra è il destro. Si parte da una palestra di quartiere, nove avversari dopo c'è il titolo italiano, e poi il giro del mondo: sette zone, sette titoli e il mondiale.
 
 È un gioco originale: nomi, personaggi, arene, musica e grafica sono stati fatti per questo progetto e non vengono da altri giochi. Niente pubblicità, attese o acquisti con soldi veri. I progressi restano sul dispositivo; se il gioco è pubblicato come pagina su claude.ai, anche nello spazio privato di chi gioca, e si ritrovano su ogni suo dispositivo.
 
@@ -93,21 +93,28 @@ Sette esercizi da cinque livelli: sacco, pera veloce, riflessi, corda, colpitori
 
 Pera veloce e corda si giocano con due pollici, metà schermo ciascuno: da tastiera J o A a sinistra, L o D a destra.
 
+## Il giro del mondo
+
+Dalla palestra, **Giro del mondo** apre un mappamondo con sette zone: Italia, Europa, Messico, Stati Uniti, Medio Oriente, Asia, resto del mondo. Ognuna ha una palestra, un incontro, un torneo, una sfida speciale e un titolo, e si apre vincendo. Regole, avversari e premi sono in [docs/FASE-4.md](docs/FASE-4.md).
+
+Il globo si gira con un dito e si avvicina con due; con il mouse si trascina e si usa la rotella. Esc torna indietro.
+
 ## Cartelle
 
 | Cartella | Contenuto |
 | --- | --- |
-| `web/` | Il gioco intero. Il combattimento è in `src/sim.js`, `src/moves.js` (portata, tempi e forma di pugni e schivate), `src/feet.js` (passi, corde, corpi) e `src/brain.js` (come pensa un avversario); `src/games.js` contiene livelli e obiettivi degli esercizi, `src/roster.js` descrive gli avversari, `src/text.js` tutti i testi |
+| `web/` | Il gioco intero. Il combattimento è in `src/sim.js`, `src/moves.js` (portata, tempi e forma di pugni e schivate), `src/feet.js` (passi, corde, corpi) e `src/brain.js` (come pensa un avversario); `src/games.js` contiene livelli e obiettivi degli esercizi, `src/roster.js` descrive gli avversari di casa e `src/rivals.js` quelli del mondo; `src/world.js` contiene zone, tappe e sblocchi, `src/text.js` tutti i testi |
 | `ios/` | L'app Swift: mostra `web/` a schermo intero, salva la carriera, fa vibrare il telefono |
 | `docs/` | Rapporto tecnico, comandi e un rapporto per ogni fase del progetto 2.0 |
 | `tests/` | Prove automatiche e simulatore per il bilanciamento |
-| `tools/` | Programmi che generano modelli, maschere della pelle, manifesti, icone, elenco dei file per giocare senza rete e progetto Xcode |
+| `tools/` | Programmi che generano modelli, mappamondo, maschere della pelle, manifesti, icone, elenco dei file per giocare senza rete e progetto Xcode |
 
 ## Prove e bilanciamento
 
 ```sh
-node --test tests/*.test.mjs   # combattimento, esercizi, carriera, movimento, telecamera, qualità grafica, copia senza rete
-node tests/balance.mjs 60      # percentuali di vittoria per avversario e abilità
+node --test tests/*.test.mjs   # combattimento, esercizi, carriera, mappa, movimento, telecamera, qualità grafica, copia senza rete
+node tests/balance.mjs 60      # percentuali di vittoria per avversario di casa e abilità
+node tests/ladder.mjs 40       # lo stesso per le tappe del giro del mondo
 ```
 
 Le regole del combattimento non dipendono dalla grafica: `balance.mjs` fa giocare migliaia di incontri a pugili simulati, che usano tutte le mosse, e stampa una tabella. Vita, potenza, ritmo, gambe e abitudini di ogni avversario sono in `src/roster.js`; le schivate, con tempi e distanze, in `src/moves.js`.
@@ -129,11 +136,11 @@ python tools/build_shorts.py
 python tools/build_boots.py
 ```
 
-I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa, `tools/build_cards.py` li trasforma in retino da stampa. L'icona nasce allo stesso modo: `tools/icons.mjs`, poi `tools/build_icons.py`. Se aggiungi o togli file Swift, rilancia `ruby tools/make_xcodeproj.rb`.
+I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa, `tools/build_cards.py` li trasforma in retino da stampa. L'icona nasce allo stesso modo: `tools/icons.mjs`, poi `tools/build_icons.py`. Le terre del mappamondo vengono da `tools/build_map.mjs`; i pacchetti che gli servono sono indicati in cima al file. Se aggiungi o togli file Swift, rilancia `ruby tools/make_xcodeproj.rb`.
 
 ## Cosa è stato verificato
 
-Provato in Chromium: la carriera intera, dalla creazione del pugile al titolo, giocata da un bot attraverso l'interfaccia; la lezione, incontri interi, esercizi e telecamera con dita simulate sui pulsanti; tastiera, mouse e gamepad; schermi da iPhone SE a iPad, in verticale e in orizzontale.
+Provato in Chromium: la carriera intera, dalla creazione del pugile al titolo, giocata da un bot attraverso l'interfaccia, e il giro del mondo fino al mondiale; la lezione, incontri interi, esercizi e telecamera con dita simulate sui pulsanti; tastiera, mouse e gamepad; schermi da iPhone SE a iPad, in verticale e in orizzontale.
 
 Provato anche nel visualizzatore delle pagine di claude.ai, con il suo archivio simulato: a memoria del browser svuotata la carriera torna.
 

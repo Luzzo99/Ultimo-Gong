@@ -123,13 +123,20 @@ export class Globe {
 
   // ---- fingers --------------------------------------------------------------------------------------------
   get perPx() { return this.at.deg / Math.min(this.free.w, this.free.h); }
-  drag(dx, dy, dt = 0.016) { const k = this.perPx, x = (-dx * k) / Math.max(0.35, Math.cos(this.at.lat * RAD)), y = dy * k; this.from = null; this.at.lon += x; this.at.lat = clamp(this.at.lat + y, -78, 80); this.to = { ...this.at }; this.spin.x += (x / dt - this.spin.x) * 0.4; this.spin.y += (y / dt - this.spin.y) * 0.4; }
+  drag(dx, dy, dt = 0.016) { const k = this.perPx, x = (-dx * k) / Math.max(0.35, Math.cos(this.at.lat * RAD)), y = dy * k; this.from = null; this.at.lon += x; this.at.lat = clamp(this.at.lat + y, -78, 80); this.to = { ...this.at, deg: this.to.deg }; this.spin.x += (x / dt - this.spin.x) * 0.4; this.spin.y += (y / dt - this.spin.y) * 0.4; }
   hold() { this.from = null; this.spin.x = this.spin.y = 0; this.to = { ...this.at }; }
   zoom(k) { this.from = null; this.to.deg = clamp(this.to.deg * k, 9, 150); this.to.lat = this.at.lat; this.to.lon = this.at.lon; }
   /** Where a point of the screen falls: { lat, lon }, or null off the globe. */
   under(x, y) {
     const c = this.eye.cam, p = V((x / this.stage.w) * 2 - 1, 1 - (y / this.stage.h) * 2, 0.5).unproject(c).sub(c.position).normalize(), o = c.position, b = o.dot(p), q = b * b - o.lengthSq() + 1; if (q < 0) return null;
     const h = o.clone().addScaledVector(p, -b - Math.sqrt(q)); return { lat: Math.asin(clamp(h.y, -1, 1)) / RAD, lon: Math.atan2(h.x, h.z) / RAD };
+  }
+  /** How far to stand, looking at a place, for all these towns to stay inside the free window with their pins: at least `deg` degrees.
+   *  Gives the degrees, and where the towns will be on the screen. */
+  fit([lat, lon, deg], towns, most = 1.7) {
+    const was = this.at, F = this.free, inside = (q) => q.k > 0.5 && q.x > F.x + 28 && q.x < F.x + F.w - 28 && q.y > F.y + 58 && q.y < F.y + F.h - 6; let d = deg, spots;
+    for (; ; d *= 1.05) { this.at = { lat, lon, deg: d }; this.place(); spots = towns.map((t) => this.spot(...t)); if (spots.every(inside) || d * 1.05 > Math.min(150, deg * most)) break; }
+    this.at = was; this.place(); return { deg: d, spots };
   }
   /** The zone at a place, or ''. */
   zoneAt({ lat, lon }) {

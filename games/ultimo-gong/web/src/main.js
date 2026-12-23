@@ -63,6 +63,7 @@ export class App {
     await this.compile(this.gym); bar(1);
     this.sound.vol.music = this.opt.music; this.sound.vol.sfx = this.opt.sfx;
     // Sound starts with the first touch, and again after a phone call or a trip to another app.
+    addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat && this.mode === 'menu' && this.world && this.world === this.atlas.globe && this.atlas.root) { e.preventDefault(); this.atlas.back(); } }); // the game's own keys are off in the menus
     const wake = () => { if (!this.paused && (!this.sound.ctx || this.sound.ctx.state !== 'running')) this.sound.unlock(); };
     for (const k of ['pointerup', 'touchend', 'keydown']) addEventListener(k, wake, true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.away(); else this.back(); });
@@ -306,7 +307,6 @@ export class App {
   dropBout() { if (this.bout) { this.bout.dispose(); this.bout = null; } this.input.raw = null; }
 
   command(c) {
-    if (c.k === 'pause' && this.mode === 'menu' && this.world === this.atlas.globe) return this.atlas.back();
     if (c.k === 'pause') return this.paused ? this.resume() : this.pause();
     if (c.k === 'cam') return this.camera(c);
     if (this.paused) return;
@@ -420,7 +420,7 @@ export class App {
   after() {
     const o = this.out || {}, crown = o.crown || o.world, news = o.zones || [];
     if (!crown && (o.stop || news.length)) { // back on the map, where there is something to see
-      this.dropBout(); this.atlas.over = o.stop && o.win && !o.more ? o.stop.id : ''; this.world = null; $('top').hidden = false; this.gym.name = ''; this.mode = 'menu'; this.gym.player(this.career.player()); return this.map(news.length ? { zone: 'mondo', news } : { stop: o.stop.id });
+      this.dropBout(); this.atlas.over = o.stop && o.win && !o.more ? o.stop.id : ''; this.world = null; $('top').hidden = false; this.gym.name = ''; this.mode = 'menu'; this.gym.player(this.career.player()); return this.map(news.length ? { zone: 'mondo', news } : o.win && o.first && !o.more ? { zone: o.stop.zone } : { stop: o.stop.id });
     }
     this.news = news; this.dropBout(); this.gym.enter(); this.world = this.gym; $('top').hidden = false; this.sound.audience(0);
     if (crown) { this.mode = 'menu'; this.gym.player(this.career.player()); this.gym.view('hub', { cut: true }); this.ui.ending(this.career.s.name, !!o.world); this.sound.music('menu', 0.8); this.sound.play('gong', { v: 0.8, exact: true, room: 0.5 }); } else { this.gym.name = ''; this.hub(); }

@@ -36,7 +36,7 @@ export const ZONES = [
     ],
   },
   {
-    id: 'messico', name: 'Messico', view: [23.6, -102.4, 23], need: ['eu-title'], champ: 'Campione del Messico', arena: 'messico', song: 'messico', gym: 'messico',
+    id: 'messico', name: 'Messico', view: [23.8, -103.6, 23], need: ['eu-title'], champ: 'Campione del Messico', arena: 'messico', song: 'messico', gym: 'messico',
     say: 'Qui il pubblico non fischia chi perde. Fischia chi scappa.',
     stops: [
       { id: 'me-gym', kind: 'gym', city: 'Guadalajara', at: [20.67, -103.35], name: 'Gimnasio Nueve Vidas', boost: ['bag', 'rope'], text: 'Un cortile, sei sacchi, nessun tetto. L’aria è sottile: sacco e corda valgono il doppio della fatica.' },

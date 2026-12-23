@@ -42,11 +42,13 @@ export class Atlas {
     this.draw(was !== z); this.look();
   }
   back() { if (this.busy) return; if (this.stop && this.zone !== 'mondo') this.go(this.zone); else if (this.zone !== 'mondo' || this.stop) this.go('mondo'); else this.app.do('hub'); }
+  /** Where to look: the whole zone, or closer to the town of the open stop. */
+  view(z) { const p = this.stop && stop(this.stop); return p && p.zone !== 'mondo' ? [...p.at, z.view[2] * 0.62] : z.view; }
   /** Turns the globe to what is being read. */
   look(cut) {
     const g = this.globe, z = zone(this.zone); this.layout(); this.paint();
     const here = homeOf(zone(this.s.at)).at, p = this.stop && stop(this.stop);
-    if (p && p.zone !== 'mondo') { g.goto(...p.at, z.view[2] * 0.62, cut); g.line(here, p.at); } else if (p) { g.goto(...z.view, cut); g.line(null); } else if (this.zone === 'mondo') { const v = zone(this.s.at).view; g.goto(Math.max(8, Math.min(34, v[0])), v[1], 150, cut); g.line(null); } else { g.goto(...z.view, cut); const h = homeOf(z).at; g.line(z.id === this.s.at ? null : here, h); }
+    if (p && p.zone !== 'mondo') { g.goto(...this.view(z), cut); g.line(here, p.at); } else if (p) { g.goto(...z.view, cut); g.line(null); } else if (this.zone === 'mondo') { const v = zone(this.s.at).view; g.goto(Math.max(8, Math.min(34, v[0])), v[1], 150, cut); g.line(null); } else { const v = this.view(z); g.goto(v[0], v[1], g.fit(v, z.stops.map((q) => q.at)).deg, cut); const h = homeOf(z).at; g.line(z.id === this.s.at ? null : here, h); }
   }
   paint() { const s = this.s, w = titles(s), st = {}; for (const z of ORDER) { const q = zone(z); if (q) st[z] = { open: zoneOpen(s, q) && !(this.dim || []).includes(z), gold: w.includes(z) }; } this.globe.paint(st, this.zone === 'mondo' ? '' : this.zone); }
 
@@ -57,6 +59,7 @@ export class Atlas {
     this.tour.innerHTML = [{ id: 'mondo', name: M.all }, ...TOUR].map((z) => { const all = z.id === 'mondo', open = all || zoneOpen(s, z); return `<button role="tab" data-a="zone" data-v="${z.id}" class="${z.id === this.zone && !(p && all) ? 'on' : ''} ${open ? '' : 'lock'}" aria-selected="${z.id === this.zone}">${all ? icon('globe') : open ? '' : icon('lock')}${esc(z.name)}${!all && this.fresh(z) ? '<u></u>' : ''}</button>`; }).join('');
     const on = this.tour.querySelector('.on'); if (on) this.tour.scrollTo({ left: on.offsetLeft - (this.tour.clientWidth - on.offsetWidth) / 2, behavior: turned && this.shown.t ? 'smooth' : 'auto' }); this.shown.t = 1;
     const [body, foot] = p ? this.page(p) : [this.zone === 'mondo' ? this.world() : this.list(zone(this.zone)), '']; const box = r.querySelector('.folio .scroll'); box.innerHTML = body; box.scrollTop = 0; r.querySelector('.foot').innerHTML = foot; r.querySelector('.foot').hidden = !foot;
+    const now = box.querySelector('.spot.now'), low = now ? now.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom : 0; if (low > 0) box.scrollTop = low + 4; // whose turn it is must be in sight
     this.pin();
   }
   /** Open, not visited, nothing won there yet. */
@@ -117,27 +120,30 @@ export class Atlas {
     if (all) for (const z of TOUR) out.push({ at: FLAG[z.id], html: `<button class="flag ${zoneOpen(s, z) ? '' : 'lock'}" data-a="zone" data-v="${z.id}" style="--c:var(--c-${z.id})">${zoneOpen(s, z) ? '' : icon('lock')}<b>${esc(z.name)}</b>${titles(s).includes(z.id) ? star(true) : ''}</button>` });
     else { const z = zone(this.zone), towns = new Map(); for (const p of z.stops) { if (!towns.has(p.city)) towns.set(p.city, []); towns.get(p.city).push(p); }
       const side = this.sides(z, [...towns].map(([city, l]) => ({ city, at: l[0].at })));
+      box.classList.toggle('near', side.near);
       for (const [city, list] of towns) {
         const at = list[0].at, open = list.some((p) => stopOpen(s, p)), done = list.every((p) => p.kind === 'gym' || stopWon(s, p)), here = z.id === s.at && list.some((p) => p.kind === 'gym'), main = list.find((p) => p.kind !== 'gym' && stopOpen(s, p) && !stopWon(s, p)) || list[list.length - 1];
-        out.push({ at, html: `<button class="pin ${side[city]} ${open ? '' : 'lock'} ${done ? 'done' : ''} ${here ? 'here' : ''} ${list.some((p) => p.id === this.stop) ? 'on' : ''}" data-a="town" data-v="${main.id}" aria-label="${esc(city)}"><span>${icon(open ? M.icons[main.kind] : 'lock')}</span><b>${esc(city)}</b>${list.length > 1 ? `<u>${list.length}</u>` : ''}</button>` });
+        out.push({ at, html: `<button class="pin ${side[city].side} ${open ? '' : 'lock'} ${done ? 'done' : ''} ${here ? 'here' : ''} ${list.some((p) => p.id === this.stop) ? 'on' : ''}" data-a="town" data-v="${main.id}" style="${side[city].css}" aria-label="${esc(city)}"><span>${icon(open ? M.icons[main.kind] : 'lock')}</span><b>${esc(city)}</b>${list.length > 1 ? `<u>${list.length}</u>` : ''}</button>` });
       } }
     box.innerHTML = out.map((o) => o.html).join(''); this.pins = out.map((o, i) => ({ at: o.at, el: box.children[i], k: -1 })); this.place();
   }
-  /** On which side of its pin each name is written, so that it covers neither pins nor other names: '' right, 'l' left, 'd' below. */
+  /** How each pin leans, so that near towns do not cover each other (its tip stays on the town), and on which side of it the name is
+   *  written: '' right, 'l' left, 'd' below, 'u' above. Few towns: every way is tried. Gives { town: { side, lean } }, and .near: towns so close that the pins are made smaller. */
   sides(z, towns) {
-    const f = this.globe.free, k = Math.min(f.w, f.h) / (z.view[2] * (this.stop ? 0.62 : 1)), c = Math.cos((z.view[0] * Math.PI) / 180), P = towns.map((t) => ({ ...t, x: (t.at[1] - z.view[1]) * c * k, y: -(t.at[0] - z.view[0]) * k, w: t.city.length * 8.6 })), out = {}, used = P.map((p) => [p.x - 24, p.y - 52, p.x + 24, p.y]);
-    const hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
-    const box = (p, s) => (s === 'l' ? [p.x - 30 - p.w, p.y - 40, p.x - 28, p.y - 18] : s ? [p.x - p.w / 2, p.y + 4, p.x + p.w / 2, p.y + 25] : [p.x + 28, p.y - 40, p.x + 30 + p.w, p.y - 18]), S = ['', 'l', 'd']; let best = 1e9;
-    for (let n = 0; n < 3 ** P.length; n++) { // few towns: every way of writing them is tried
-      let v = 0; const pick = P.map((p, i) => S[Math.floor(n / 3 ** i) % 3]), B = P.map((p, i) => box(p, pick[i]));
-      B.forEach((b, i) => { v += (pick[i] ? (pick[i] === 'd' ? 2 : 1) : 0) + (this.stop ? 0 : Math.max(0, b[2] - f.w / 2, -f.w / 2 - b[0]) * 30); for (const u of used) v += hit(b, u); for (let k = 0; k < i; k++) v += hit(b, B[k]) * 2; });
-      if (v < best) { best = v; P.forEach((p, i) => { out[p.city] = pick[i]; }); }
-    }
+    this.layout(); const f = this.globe.free, q = this.globe.fit(this.view(z), towns.map((t) => t.at), this.stop ? 1 : undefined).spots, P = towns.map((t, i) => ({ city: t.city, x: q[i].x, y: q[i].y, w: t.city.length * 7 + 10 })), out = {};
+    const all = (n, one) => { let best = 1e9, pick = null; for (let i = 0; i < n ** P.length; i++) { const c = P.map((_, k) => Math.floor(i / n ** k) % n), v = one(c); if (v < best) { best = v; pick = c; } } return [pick, best]; };
+    const head = (p, a, L) => [p.x + Math.sin(a) * L, p.y - Math.cos(a) * L], LEAN = [0, -0.7, 0.7, -1.25, 1.25]; let lean, bad, L, r;
+    for ([L, r] of this.stop ? [[28, 23]] : [[28, 23], [23, 17]]) { [lean, bad] = all(5, (c) => { const H = P.map((p, i) => head(p, LEAN[c[i]], L)); let v = 0; H.forEach((h, i) => { v += Math.abs(LEAN[c[i]]) * 2 + (h[0] < f.x + r || h[0] > f.x + f.w - r ? 300 : 0); for (let k = 0; k < i; k++) { const d = Math.hypot(h[0] - H[k][0], h[1] - H[k][1]); v += Math.max(0, 2 * r + 2 - d) * 20; } }); return v; }); if (bad < 60) break; }
+    out.near = r < 20; P.forEach((p, i) => { p.a = LEAN[lean[i]]; [p.hx, p.hy] = head(p, p.a, L); });
+    const used = P.map((p) => [p.hx - r - 1, p.hy - r - 1, p.hx + r + 1, p.hy + r + 1]), S = ['', 'l', 'd', 'u'], hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+    const box = (p, s) => (s === 'l' ? [p.hx - r - 8 - p.w, p.hy - 11, p.hx - r - 6, p.hy + 11] : s === 'd' ? [p.x - p.w / 2, p.y + 4, p.x + p.w / 2, p.y + 25] : s ? [p.hx - p.w / 2, p.hy - r - 23, p.hx + p.w / 2, p.hy - r - 3] : [p.hx + r + 6, p.hy - 11, p.hx + r + 8 + p.w, p.hy + 11]);
+    const [pick] = all(4, (c) => { let v = 0; const B = P.map((p, i) => box(p, S[c[i]])); B.forEach((b, i) => { v += c[i] + (this.stop ? 0 : Math.max(0, b[2] - f.x - f.w, f.x - b[0], b[3] - f.y - f.h, f.y + 6 - b[1]) * 30); for (const u of used) v += hit(b, u); for (let k = 0; k < i; k++) v += hit(b, B[k]) * 2; }); return v; });
+    P.forEach((p, i) => { out[p.city] = { side: S[pick[i]], css: p.a ? `--a:${p.a}rad;--x:${(p.hx - p.x).toFixed(1)}px;--y:${(p.hy - p.y + L).toFixed(1)}px` : '' }; });
     return out;
   }
   /** A town with one thing to do opens it; with more, its lines light up in the list. */
   town_(id) { const p = stop(id), same = zone(p.zone).stops.filter((q) => q.city === p.city); if (same.length === 1 || this.town === p.city || this.stop) { this.town = ''; return this.go(p.zone, id); } this.town = p.city; this.go(p.zone); this.globe.goto(...p.at, zone(p.zone).view[2] * 0.7); const l = this.root.querySelector('.spot.lit'); if (l) l.scrollIntoView({ block: 'nearest' }); }
-  place() { if (!this.globe || !this.pins.length) return; const f = this.globe.free, here = this.root.querySelector('.here'); if (here && !this.app.set.calm) here.style.setProperty('--k', ((this.globe.t / 1.8) % 1).toFixed(3)); // drawn by hand: a style sheet's own animation up here made the globe vanish in some browsers
+  place() { const r = this.root; if (!r || !this.globe || !this.pins.length) return; const f = this.globe.free, here = r.querySelector('.here'); if (here && !this.app.set.calm) here.style.setProperty('--k', ((this.globe.t / 1.8) % 1).toFixed(3)); // drawn by hand: a style sheet's own animation up here made the globe vanish in some browsers
     for (const p of this.pins) { const q = this.globe.spot(p.at[0], p.at[1]); p.el.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`; const k = q.k > 0.5 && q.y > f.y + 26 && q.y < f.y + f.h + 4 && q.x > f.x && q.x < f.x + f.w + 12 ? 1 : 0; if (k !== p.k) { p.k = k; p.el.classList.toggle('gone', !k); p.el.tabIndex = k ? 0 : -1; } } }
   /** The globe keeps to the part of the screen that is free. */
   layout() {

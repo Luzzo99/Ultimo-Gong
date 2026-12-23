@@ -95,7 +95,7 @@ Una fase alla volta: analisi, progetto, sviluppo, prove, correzioni, documentazi
 1. Grafica e telecamera: **fatta**, [rapporto](FASE-1.md)
 2. Combattimento e schivate: **fatta**, [rapporto](FASE-2.md); comandi rifatti dopo la consegna, [rapporto](COMANDI.md)
 3. Minigiochi di allenamento: **fatta**, [rapporto](FASE-3.md)
-4. Mappa mondiale
+4. Mappa mondiale: **fatta**, [rapporto](FASE-4.md)
 5. Pugili
 6. Crea il tuo pugile
 7. Equipaggiamento
