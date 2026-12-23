@@ -114,7 +114,7 @@ Dalla palestra, **Pugili** mostra chi hai già incontrato: modello che gira, mis
 | --- | --- |
 | `web/` | Il gioco intero. Il combattimento è in `src/sim.js`, `src/moves.js` (portata, tempi e forma di pugni e schivate), `src/feet.js` (passi, corde, corpi) e `src/brain.js` (come pensa un avversario); `src/games.js` contiene livelli e obiettivi degli esercizi, `src/roster.js` descrive gli avversari di casa, `src/rivals.js` quelli del mondo e `src/challengers.js` gli sfidanti; `src/profile.js` calcola le schede e `src/traits.js` il carattere di ognuno; `src/world.js` contiene zone, tappe e sblocchi, `src/text.js` tutti i testi |
 | `ios/` | L'app Swift: mostra `web/` a schermo intero, salva la carriera, fa vibrare il telefono |
-| `docs/` | Rapporto tecnico, comandi e un rapporto per ogni fase del progetto 2.0 |
+| `docs/` | Rapporto tecnico, comandi, un rapporto per ogni fase e il registro del progetto (`REGISTRO.md`) |
 | `tests/` | Prove automatiche e simulatore per il bilanciamento |
 | `tools/` | Programmi che generano modelli, mappamondo, maschere della pelle, manifesti, icone, elenco dei file per giocare senza rete e progetto Xcode |
 
