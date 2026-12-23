@@ -59,7 +59,7 @@ export class Bout {
     this.A = new Fighter(o.player.id, o.player.look, { level: lvl, hairLayers: hair });
     this.B = o.body || new Fighter(o.foe.id, LOOKS[o.foe.id] || o.foe.look, { level: lvl, hairLayers: hair });
     if (o.second) { this.C = o.second; this.lent = true; this.home = o.second.group.parent; }
-    this.a = new Animator(this.A, { south: o.player.south, seed: 1 });
+    this.a = new Animator(this.A, { south: o.player.south, style: o.player.style, seed: 1 }); // style: somebody of the roster in the player's hands keeps his stance
     this.b = new Animator(this.B, { south: !!o.foe.south, style: o.foe.id, seed: 2 });
     this.scene.add(this.A.group, this.B.group);
     this.match = new Match({ player: playerSpec(o.player.stats, o.player.perks), foe: o.foe, seed: o.seed || 1, rounds: o.rounds, roundTime: o.roundTime || 60, playerSouth: o.player.south, ease: o.ease || 0, carry: o.carry ?? 1, rule: o.rule || null, size: { p: this.A.rig.scale, f: this.B.rig.scale } });

@@ -4,7 +4,8 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const { chromium } = createRequire(import.meta.url)('playwright'); // also finds a global install
 
-const ALL = ['ada', 'bullone', 'metronomo', 'gru', 'volpe', 'tamburo', 'cemento', 'specchio', 'fulmine', 'santoro', 'mistral', 'notaio', 'fegato', 'vulcano', 'catena', 'grattacielo', 'miraggio', 'falco', 'vespa', 'origami', 'bolero', 'eclissi', 'nessuno', 'p_nino', 'p_malik', 'p_kenji', 'p_rocco'];
+const ALL = ['ada', 'bullone', 'metronomo', 'gru', 'volpe', 'tamburo', 'cemento', 'specchio', 'fulmine', 'santoro', 'mistral', 'notaio', 'fegato', 'vulcano', 'catena', 'grattacielo', 'miraggio', 'falco', 'vespa', 'origami', 'bolero', 'eclissi', 'nessuno', 'p_nino', 'p_malik', 'p_kenji', 'p_rocco',
+  'sampietrino', 'scirocco', 'gondola', 'nebbia', 'trifoglio', 'duende', 'carbone', 'boreale', 'colibri', 'abuelo', 'replay', 'rodeo', 'jackpot', 'bosforo', 'incenso', 'neon', 'monsone', 'steppa', 'giada', 'altopiano', 'scogliera', 'respiro', 'orologiaio', 'diamante', 'silenzio', 'baobab'];
 const [url, out, ...ids] = process.argv.slice(2);
 if (!url || !out) { console.error('portraits.mjs <url of portrait.html> <out folder> [id ...]'); process.exit(1); }
 fs.mkdirSync(out, { recursive: true });

@@ -53,7 +53,7 @@ export class Gym {
     Object.assign(this, { stage, sound, set, on: on || (() => {}) });
     this.scene = new THREE.Scene();
     this.place = place; this.arena = new Arena('palestra', stage, place);
-    this.eye = new Eye(stage.aspect);
+    this.eye = new Eye(stage.aspect); this.box = [0, 0.08, 1, 0.5];
     this.fx = new Fx(this.scene, { blood: false, tier: stage.tier });
     this.gong = gongMesh(); this.bag = bagMesh(); this.rope = new Rope(); this.ball = ballMesh();
     this.arena.group.add(this.gong);
@@ -74,7 +74,7 @@ export class Gym {
     const key = p.id + (p.south ? 'S' : '');
     if (this.key === key) { this.A.dress(p.look); this.fx.setColors(p.look.gloves.main, ADA.gloves.palm); return; }
     if (this.A) this.A.dispose();
-    this.key = key; this.A = new Fighter(p.id, p.look, { level: 1, hairLayers: this.stage.tier ? 9 : 6 }); this.a = new Animator(this.A, { south: p.south, seed: 1 }); this.fa = doll('p', p.south);
+    this.key = key; this.A = new Fighter(p.id, p.look, { level: 1, hairLayers: this.stage.tier ? 9 : 6 }); this.a = new Animator(this.A, { south: p.south, style: p.style, seed: 1 }); this.fa = doll('p', p.south); // a boxer of the roster stands as he does in the ring
     this.scene.add(this.A.group); this.fx.setColors(p.look.gloves.main, ADA.gloves.palm);
     this.pose();
   }
@@ -93,7 +93,7 @@ export class Gym {
   enter() { this.arena.enter(this.scene); this.arena.lights(1); this.arena.dim = 1; Object.assign(this.stage.fx, { vignette: 0.72, zoom: 0, shift: 0, flash: 0, fade: 1 }); }
   leave() { this.arena.leave(); this.drill = this.spar = null; }
 
-  /** name: title, hub, create, locker, or an exercise. cut = jump instead of gliding. */
+  /** name: title, hub, create, locker, card (somebody of the roster, turning on the spot), or an exercise. cut = jump instead of gliding. */
   view(name, { cut = false, slot = '' } = {}) {
     const was = this.name; this.name = name; this.slot = slot; this.vt = 0; this.cutNext = cut || !was || (was === 'title') !== (name === 'title');
     if (was !== name) this.pose();
@@ -115,9 +115,14 @@ export class Gym {
     if (n === 'ball') { a.hold = this.quick; a.holdD = 0.2; this.fist.L = this.fist.R = 9; const k = this.A.rig.scale; this.ball.position.set(0, PEAR.y * k, PEAR.z); this.ball.userData.swing.rotation.x = 0; this.scene.add(this.ball); }
     if (n === 'rope') { a.hold = HANDS; a.holdD = 0.2; this.scene.add(this.rope.mesh); }
     if (n === 'create' || n === 'locker') a.hold = n === 'create' ? 'pose' : null;
+    if (n === 'card') { this.spin = 0.55; this.held = false; a.place(0, 0, this.spin); }
     a.update(1 / 60, this.fa, null); b.update(1 / 60, this.fb, null);
   }
   get wide() { return clamp((this.stage.aspect - 0.55) / 1.1); }
+  /** A finger turns him round; let go, and he goes on by himself. */
+  turn(d, held = true) { this.spin = (this.spin || 0) + d; this.held = held; }
+  /** Where on the screen the boxer of a card stands: the corners of a box, in fractions of the screen from its top left. */
+  frame(x0, y0, x1, y1) { this.box = [x0, y0, Math.max(x1, x0 + 0.05), Math.max(y1, y0 + 0.05)]; }
 
   // ---- things that happen ---------------------------------------------------------------
   throwAt(f, type, side, spot, hit = LAND, opt = {}) {
@@ -238,7 +243,8 @@ export class Gym {
     }
     const M = this.spar && this.spar.m, fa = M ? M.p : this.fa, fb = M ? M.f : this.fb;
     if (D) { D.step(dt); for (const e of D.drain()) this.drillEvent(e, D); if (this.drill) this.drillStep(D, dt); }
-    if ((n === 'hub' || n === 'locker') && !this.fa.act) { this.nextMove -= dt; if (this.nextMove < 0) this.shadowBox(); }
+    if (n === 'card') { if (!this.held) this.spin += dt * 0.42; this.a.place(0, 0, this.spin); } // a turntable: all of him can be seen, and what is written on his back
+    if ((n === 'hub' || n === 'locker' || n === 'card') && !this.fa.act) { this.nextMove -= dt; if (this.nextMove < 0) this.shadowBox(); }
 
     // Metal and leather keep moving.
     this.swingV += (-this.swing * 16 - this.swingV * 0.55) * dt; this.swing += this.swingV * dt; this.hum *= Math.exp(-dt * 1.6);
@@ -324,7 +330,16 @@ export class Gym {
     if (n === 'title') { const s = Math.sin(this.t * 0.22) * 0.12; P(lerp(1.35, 1.75, w) + s, lerp(1.50, 1.40, w), lerp(-5.15, -5.7, w), lerp(-0.08, -0.05, w), lerp(1.22, 1.30, w), -9.3, lerp(50, 38, w)); if (this.ringing) sp = 7; } else if (n === 'hub') P(Math.sin(this.t * 0.16) * 0.18 - 0.1, 1.42, lerp(3.15, 3.0, w), lerp(0.10, 0.80, w), lerp(0.72, 1.08, w), 0, lerp(50, 40, w));
     else if (n === 'create') { const a = Math.sin(this.t * 0.25) * 0.22; P(Math.sin(a) * 2.2, 1.52, Math.cos(a) * lerp(2.25, 2.3, w), lerp(0, 0.62, w), lerp(1.16, 1.38, w), 0, lerp(40, 34, w)); } else if (n === 'locker') {
       const S = { gloves: [1.36, 1.9, 1.02, 1.34], shorts: [0.98, 2.1, 0.55, 0.92], boots: [0.55, 2.0, -0.10, 0.28] }[this.slot] || [1.3, 2.6, 0.8, 1.1], a = Math.sin(this.t * 0.3) * 0.5; P(Math.sin(a) * S[1], S[0], Math.cos(a) * S[1], lerp(0, 0.55, w) * Math.cos(a), lerp(S[2], S[3], w), 0, lerp(46, 40, w)); sp = 5;
-    } else if (n === 'bag') P(lerp(-1.25, -1.65, w), lerp(1.80, 1.62, w), lerp(2.35, 1.75, w), 0, lerp(1.12, 1.22, w), -0.30, lerp(50, 42, w));
+    } else if (n === 'card') { // his whole figure inside the part of the screen that his card leaves free, wherever that is. The frame is cut for the tallest of all: a small one looks small
+      const [x0, y0, x1, y1] = this.box, asp = e.cam.aspect, yc = 1.2, far = 5.0, lo = -0.08, hi = 2.13, hy = (y1 - y0) * 0.97, cx = x0 + x1 - 1, cy = 1 - y0 - y1, across = 0.66 / ((x1 - x0) * asp);
+      const up = (y, d) => Math.atan2(y - yc, d), room = (d, t) => Math.atan(t * (cy + hy)) - Math.atan(t * (cy - hy)) - up(hi, d) + up(lo, d); // what is left above and under him: negative, he does not fit
+      const least = (f, a, b) => { for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (f(m) < 0) a = m; else b = m; } return b; };
+      let t = Math.tan(lerp(46, 32, w) * Math.PI / 360), d = far; if (room(far, t) >= 0) d = least((v) => room(v, t), 1.6, far); else t = least((v) => room(far, v), t, 0.75); // the practice ring is behind the camera: no further back than its ropes, a wider lens instead
+      if (d * t < across) { d = Math.min(far, across / t); t = Math.max(t, across / d); } // a narrow strip: his shoulders decide
+      const yaw = -Math.atan(cx * t * asp), pitch = (up(hi, d) - Math.atan(t * (cy + hy)) + up(lo, d) - Math.atan(t * (cy - hy))) / 2;
+      P(0, yc, d, d * Math.tan(yaw), yc + d * Math.tan(pitch) / Math.cos(yaw), 0, Math.atan(t) * 360 / Math.PI); sp = 6;
+    } // above his card when the phone is upright, beside it when it lies down
+    else if (n === 'bag') P(lerp(-1.25, -1.65, w), lerp(1.80, 1.62, w), lerp(2.35, 1.75, w), 0, lerp(1.12, 1.22, w), -0.30, lerp(50, 42, w));
     else if (n === 'ball') P(lerp(-1.02, -1.30, w), lerp(1.86, 1.72, w), lerp(2.05, 1.55, w), lerp(0.02, 0.30, w), lerp(1.36, 1.48, w), -0.25, lerp(47, 40, w)); else if (facesAda(n)) { // behind the shoulders, as in a fight
       const S = this.set, f = frame({ aspect: this.stage.aspect, view: S.cam, turn: S.camTurn, zoom: S.camZoom, rise: S.camRise, hand: hand(S.camSide, this.fa.south) }), az = this.b.base.z, turn = n === 'mitts' ? Math.atan2(this.off || 0, this.a.base.z - az) : 0; this.around = this.cutNext ? 0 : (this.around || 0) + (turn - (this.around || 0)) * (1 - Math.exp(-real * 9));
       const c = Math.cos(this.around), k = Math.sin(this.around), X = (x, z) => x * c + (z - az) * k, Z = (x, z) => az - x * k + (z - az) * c; P(X(f.x, f.z), f.y, Z(f.x, f.z), X(f.lx, f.lz), f.ly, Z(f.lx, f.lz), f.fov); sp = n === 'camera' ? 16 : 11; // it goes round Ada with him, so that he never hides her

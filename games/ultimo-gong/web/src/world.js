@@ -1,12 +1,16 @@
 // The world tour: zones, what each one offers, what opens what. Pure rules and data, no graphics: worldmap.js draws it.
 // Every zone has five kinds of stop: gym (a place to train), bout (its first opponent; at home the nine of the three
 // circuits), cup (a knock-out tournament, two fights in a row), title (its champion) and dare (a fight with a rule of its own).
+// Besides them there are the challengers ('rival'): one boxer in one town, who waits for whoever has won something nearby. Nothing
+// depends on them, and each is a fight like the others: money, a session of training, and one more name beaten.
+// After the world title come the champions of the weights: four challengers and, when they are beaten, the last title there is.
 // `need` lists what must have been won before: ids of boxers of the home circuits, or of stops.
 // `lv` is how hard a stop is, on the scale of the nine opponents at home: 0 the first, 8 the last.
 // Cities are real; gyms, halls, tournaments and people are invented.
-import { FOES, foe } from './roster.js';
+import { CIRCUITS, FOES, foe } from './roster.js';
 
-export const KIND = ['gym', 'bout', 'cup', 'title', 'dare'];
+export const KIND = ['gym', 'bout', 'cup', 'title', 'dare', 'rival'];
+export const TOP = 11.5; // the level of the hardest fight there is: nobody prepares for more than that
 export const BOOST = 1.3; // how much more a session gives in the exercises a gym is known for
 const PORTO = [44.05, 9.75];
 
@@ -21,10 +25,14 @@ export const ZONES = [
         rule: { k: 'blitz' }, text: 'Una fiera di paese, un cronometro grande come una ruota. Mettilo giù prima che si fermi.', ada: 'Novanta secondi sono pochi per lui e tanti per te. Aspetta il suo gancio, poi non smettere più.' },
       { id: 'it-cup', kind: 'cup', city: 'Napoli', at: [40.85, 14.27], name: 'Coppa dei Moli', need: ['tamburo'], lv: 4.6, field: [['metronomo', 4.4], ['volpe', 4.7]], side: 'gru', rounds: 3, arena: 'porto', song: 'porto', purse: 1800, text: 'La disputano i facchini di tutti i porti. In palio, una coppa e un anno di vanterie.' },
       { id: 'it-title', kind: 'title', city: 'Porto Cenere', at: PORTO, name: 'Titolo italiano', foe: 'santoro', text: 'Achille Santoro lo tiene da undici anni. Il Teatro Imperiale è già esaurito.' },
+      { id: 'it-roma', kind: 'rival', city: 'Roma', at: [41.9, 12.5], name: 'Sotto il Gazometro', need: ['metronomo'], lv: 1.6, foe: 'sampietrino', arena: 'mercato', song: 'mercato', text: 'Un mercato rionale chiuso per la notte, e mezza Roma sui banchi a fare il tifo. Per lui.' },
+      { id: 'it-palermo', kind: 'rival', city: 'Palermo', at: [38.12, 13.36], name: 'Notte a Ballarò', need: ['volpe'], lv: 3.4, foe: 'scirocco', arena: 'mercato', song: 'mercato', text: 'Tra le casse del pesce e le lampadine appese. Fa caldo anche a mezzanotte, e non è un caso.' },
+      { id: 'it-venezia', kind: 'rival', city: 'Venezia', at: [45.44, 12.33], name: 'Arsenale', need: ['cemento'], lv: 5.3, foe: 'gondola', arena: 'porto', song: 'porto', text: 'Un capannone dell’Arsenale, con l’acqua che batte contro il muro. Qui hanno sempre costruito cose che colpiscono da lontano.' },
+      { id: 'it-milano', kind: 'rival', city: 'Milano', at: [45.46, 9.19], name: 'Capolinea', need: ['specchio'], lv: 6.6, foe: 'nebbia', text: 'Un teatro di varietà in fondo alla linea del tram. Fuori non si vede a un metro; dentro, poco di più.' },
     ],
   },
   {
-    id: 'europa', name: 'Europa', view: [46.5, 2.5, 22], need: ['gru'], champ: 'Campione d’Europa', arena: 'europa', song: 'europa', gym: 'europa',
+    id: 'europa', name: 'Europa', view: [48.5, 4, 23], need: ['gru'], champ: 'Campione d’Europa', arena: 'europa', song: 'europa', gym: 'europa',
     say: 'Mattoni rossi, treni in ritardo e gente che boxa in punta di piedi. Copia tutto quello che ti serve.',
     stops: [
       { id: 'eu-gym', kind: 'gym', city: 'Marsiglia', at: [43.3, 5.37], name: 'Salle Tramontane', boost: ['mitts', 'block'], text: 'Un vecchio velificio sul porto. Qui si studia: colpitori e difesa, finché non viene bene.' },
@@ -33,6 +41,10 @@ export const ZONES = [
         rule: { k: 'body' }, text: 'Scommessa di marinai: contano soltanto i colpi al corpo. Alla testa puoi tirare, ma non fa niente.', ada: 'È altissimo: le sue costole sono all’altezza dei tuoi occhi. Entra sotto i ganci e lavora lì.' },
       { id: 'eu-cup', kind: 'cup', city: 'Berlino', at: [52.52, 13.4], name: 'Torneo delle Arcate', need: ['eu-bout'], lv: 4, field: [['gru', 3.9], ['mistral', 4.3]], side: 'metronomo', rounds: 3, purse: 2000, text: 'Sotto i binari della sopraelevata. Quando passa il treno non si sente il gong: guarda la luce.' },
       { id: 'eu-title', kind: 'title', city: 'Londra', at: [51.5, -0.12], name: 'Titolo europeo', need: ['eu-cup'], lv: 4.7, foe: 'notaio', text: 'Il campione legge il regolamento ad alta voce prima di ogni incontro. Tutto.' },
+      { id: 'eu-dublino', kind: 'rival', city: 'Dublino', at: [53.35, -6.26], name: 'Banchina Nord', need: ['eu-bout'], lv: 3.6, foe: 'trifoglio', text: 'Un magazzino del porto, pieno fino al soffitto. Qui applaudono chi cade, purché si rialzi.' },
+      { id: 'eu-siviglia', kind: 'rival', city: 'Siviglia', at: [37.39, -5.98], name: 'Patio de Triana', need: ['eu-bout'], lv: 4.2, foe: 'duende', text: 'Un cortile di Triana, chitarre al posto del gong. Si comincia tardi, e nessuno guarda l’orologio.' },
+      { id: 'eu-katowice', kind: 'rival', city: 'Katowice', at: [50.26, 19.02], name: 'Pozzo Sette', need: ['eu-cup'], lv: 4.5, foe: 'carbone', text: 'La sala macchine di una miniera chiusa. Il ring è dove una volta scendeva l’ascensore.' },
+      { id: 'eu-stoccolma', kind: 'rival', city: 'Stoccolma', at: [59.33, 18.07], name: 'Notte Bianca', need: ['eu-title'], lv: 5.0, foe: 'boreale', text: 'A giugno qui non fa mai buio, e lui ti vede arrivare da lontanissimo.' },
     ],
   },
   {
@@ -45,10 +57,12 @@ export const ZONES = [
         rule: { k: 'bare' }, text: 'Usanza di frontiera: niente guardia, per nessuno dei due. Si schiva o si incassa.', ada: 'La guardia oggi non c’è. Hai le gambe e due schivate: ti bastano, se guardi i guantoni.' },
       { id: 'me-cup', kind: 'cup', city: 'Oaxaca', at: [17.06, -96.72], name: 'Torneo delle Nove Piazze', need: ['me-bout'], lv: 5.6, field: [['notaio', 5.3], ['fegato', 5.8]], side: 'mistral', rounds: 3, purse: 3000, text: 'Ogni piazza manda un pugile e una banda di ottoni. Vince chi resta in piedi, o chi suona più forte.' },
       { id: 'me-title', kind: 'title', city: 'Città del Messico', at: [19.43, -99.13], name: 'Titolo messicano', need: ['me-cup'], lv: 6.2, foe: 'vulcano', text: 'Tra le bancarelle e la chiesa, con mezza città alle finestre.' },
+      { id: 'me-merida', kind: 'rival', city: 'Mérida', at: [20.97, -89.62], name: 'Feria de Mérida', need: ['me-bout'], lv: 5.3, foe: 'colibri', text: 'Una fiera, le giostre accese, quaranta gradi. Lui pesa la metà di te e si muove il doppio.' },
+      { id: 'me-monterrey', kind: 'rival', city: 'Monterrey', at: [25.67, -100.31], name: 'La Vieja Guardia', need: ['me-cup'], lv: 6.0, foe: 'abuelo', text: 'La palestra più vecchia del nord. Alle pareti ci sono le sue foto: in bianco e nero, poi a colori.' },
     ],
   },
   {
-    id: 'usa', name: 'Stati Uniti', view: [38, -88, 26], need: ['eu-title'], champ: 'Campione degli Stati Uniti', arena: 'usa', song: 'usa', gym: 'usa',
+    id: 'usa', name: 'Stati Uniti', view: [38.5, -96, 27.5], need: ['eu-title'], champ: 'Campione degli Stati Uniti', arena: 'usa', song: 'usa', gym: 'usa',
     say: 'Luci, coriandoli, schermi grandi come case. Non guardare in alto: guarda le sue mani.',
     stops: [
       { id: 'us-gym', kind: 'gym', city: 'Detroit', at: [42.33, -83.05], name: 'Night Shift Gym', boost: ['ball', 'mitts'], text: 'Aperta solo di notte, quando staccano le fabbriche. Mani veloci: pera e colpitori.' },
@@ -57,10 +71,13 @@ export const ZONES = [
         rule: { k: 'clean', max: 18 }, text: 'Il pubblico conta ad alta voce ogni colpo che prendi. Al diciannovesimo è finita.', ada: 'Non devi picchiare di più: devi esserci di meno. Schiva, uno-due, e via.' },
       { id: 'us-cup', kind: 'cup', city: 'Chicago', at: [41.88, -87.63], name: 'Guanti del Lago', need: ['us-bout'], lv: 6.1, field: [['mistral', 5.9], ['catena', 6.3]], side: 'notaio', rounds: 3, purse: 3400, text: 'Il torneo dei dilettanti che nessun professionista ha mai avuto il coraggio di rifiutare.' },
       { id: 'us-title', kind: 'title', city: 'New York', at: [40.71, -74.0], name: 'Titolo americano', need: ['us-cup'], lv: 6.8, foe: 'grattacielo', text: 'Ventimila posti, un cubo di schermi sul ring. Lui quasi ci batte la testa.' },
+      { id: 'us-losangeles', kind: 'rival', city: 'Los Angeles', at: [34.05, -118.24], name: 'Prime Time', need: ['us-bout'], lv: 5.9, foe: 'replay', text: 'Uno studio televisivo, sei telecamere e un pubblico pagato per applaudire. Lui conosce tutte le inquadrature.' },
+      { id: 'us-houston', kind: 'rival', city: 'Houston', at: [29.76, -95.37], name: 'Rodeo Night', need: ['us-bout'], lv: 6.4, foe: 'rodeo', text: 'Dopo i tori tocca a voi, nella stessa arena. La segatura c’è ancora.' },
+      { id: 'us-lasvegas', kind: 'rival', city: 'Las Vegas', at: [36.17, -115.14], name: 'High Roller', need: ['us-title'], lv: 7.0, foe: 'jackpot', text: 'Un ring in mezzo a un casinò. Le slot non smettono di suonare nemmeno al conteggio.' },
     ],
   },
   {
-    id: 'medio', name: 'Medio Oriente', view: [29.5, 45, 22], need: ['me-title'], champ: 'Campione del Medio Oriente', arena: 'medio', song: 'medio', gym: 'medio',
+    id: 'medio', name: 'Medio Oriente', view: [32.5, 45, 23.5], need: ['me-title'], champ: 'Campione del Medio Oriente', arena: 'medio', song: 'medio', gym: 'medio',
     say: 'Di giorno non si boxa: fa caldo. Di notte, invece, ti vedono fino all’altra riva.',
     stops: [
       { id: 'md-gym', kind: 'gym', city: 'Amman', at: [31.95, 35.93], name: 'Sala delle Sette Colline', boost: ['feet', 'dodge'], text: 'Trecento gradini per arrivarci. Quando sei su, le gambe hanno già imparato metà della lezione.' },
@@ -69,10 +86,12 @@ export const ZONES = [
         rule: { k: 'dark' }, text: 'Il generatore si ferma, le stelle no. Del tuo avversario vedi solo i guantoni che si accendono.', ada: 'Non cercarlo con gli occhi. Aspetta la luce sul guantone: quella non mente.' },
       { id: 'md-cup', kind: 'cup', city: 'Beirut', at: [33.89, 35.5], name: 'Coppa dei Cedri', need: ['md-bout'], lv: 7.4, field: [['fegato', 7.1], ['miraggio', 7.6]], side: 'vulcano', rounds: 3, purse: 4400, text: 'Si combatte sul lungomare. Il trofeo è di legno, e profuma ancora.' },
       { id: 'md-title', kind: 'title', city: 'Dubai', at: [25.2, 55.27], name: 'Titolo del Golfo', need: ['md-cup'], lv: 7.8, foe: 'falco', text: 'Un ring fra le dune, le torri all’orizzonte, e uno che aspetta in alto.' },
+      { id: 'md-istanbul', kind: 'rival', city: 'Istanbul', at: [41.01, 28.98], name: 'Tra due rive', need: ['md-bout'], lv: 7.3, foe: 'bosforo', text: 'Sul ponte di un traghetto fermo in mezzo allo stretto. Da una parte l’Europa, dall’altra l’Asia, sotto la corrente.' },
+      { id: 'md-mascate', kind: 'rival', city: 'Mascate', at: [23.59, 58.41], name: 'Il Suq', need: ['md-cup'], lv: 7.6, foe: 'incenso', text: 'Nel cortile del mercato, tra i sacchi di resina. Nessuno alza la voce, nemmeno per tifare.' },
     ],
   },
   {
-    id: 'asia', name: 'Asia', view: [23, 120, 38], need: ['us-title'], champ: 'Campione d’Asia', arena: 'asia', song: 'asia', gym: 'asia',
+    id: 'asia', name: 'Asia', view: [31, 104, 46], need: ['us-title'], champ: 'Campione d’Asia', arena: 'asia', song: 'asia', gym: 'asia',
     say: 'Si allenano prima dell’alba e si inchinano dopo ogni colpo. Il secondo è quello che ti frega.',
     stops: [
       { id: 'as-gym', kind: 'gym', city: 'Manila', at: [14.6, 120.98], name: 'Bahay Kamao', boost: ['dodge', 'block'], text: 'Vuol dire «casa dei pugni». Terzo piano senza ascensore, finestre senza vetri, riflessi obbligatori.' },
@@ -81,6 +100,10 @@ export const ZONES = [
         rule: { k: 'chain' }, text: 'Tre avversari, una ripresa a testa, uno dopo l’altro. La vita che perdi non torna.', ada: 'Non vincerli tutti nel primo. Il primo ti serve solo per arrivare al terzo.' },
       { id: 'as-cup', kind: 'cup', city: 'Bangkok', at: [13.76, 100.5], name: 'Torneo delle Mille Lanterne', need: ['as-bout'], lv: 7.8, field: [['catena', 7.5], ['vespa', 8]], side: 'grattacielo', rounds: 3, purse: 4800, text: 'Una lanterna per ogni pugile che ci ha provato. Ne accendono una anche per te, per sicurezza.' },
       { id: 'as-title', kind: 'title', city: 'Tokyo', at: [35.68, 139.69], name: 'Titolo asiatico', need: ['as-cup'], lv: 8.3, foe: 'origami', text: 'Sul tetto di un grattacielo, tra le insegne. Quarantatré incontri, mai una piega fuori posto.' },
+      { id: 'as-seul', kind: 'rival', city: 'Seul', at: [37.57, 126.98], name: 'Trenta Piani', need: ['as-bout'], lv: 7.4, foe: 'neon', text: 'Sul tetto di un centro commerciale, sotto un’insegna grande come un palazzo. Non si spegne mai.' },
+      { id: 'as-mumbai', kind: 'rival', city: 'Mumbai', at: [19.08, 72.88], name: 'La Stagione', need: ['as-bout'], lv: 7.7, foe: 'monsone', text: 'Un cortile coperto da un telone. Quando comincia a piovere non si sente più niente: nemmeno il gong.' },
+      { id: 'as-almaty', kind: 'rival', city: 'Almaty', at: [43.24, 76.89], name: 'Senza Mura', need: ['as-cup'], lv: 8.0, foe: 'steppa', text: 'Un ring montato in mezzo al niente, con le montagne in fondo. L’unico recinto per mille chilometri.' },
+      { id: 'as-shanghai', kind: 'rival', city: 'Shanghai', at: [31.23, 121.47], name: 'Via della Giada', need: ['as-title'], lv: 8.5, foe: 'giada', text: 'Un laboratorio di intagliatori, sgombrato per una sera. Silenzio da chirurghi.' },
     ],
   },
   {
@@ -93,12 +116,24 @@ export const ZONES = [
         rule: { k: 'sudden' }, text: 'Sulla spiaggia non c’è conteggio: il primo che tocca la sabbia ha perso.', ada: 'Un solo atterramento, tuo o suo. Quando ti gira la testa, scappa: qui non ti rialzi.' },
       { id: 're-cup', kind: 'cup', city: 'Città del Capo', at: [-33.92, 18.42], name: 'Coppa dei Due Oceani', need: ['re-bout'], lv: 9, field: [['falco', 8.7], ['bolero', 9.2]], side: 'origami', rounds: 3, purse: 5600, text: 'Da una parte l’Atlantico, dall’altra l’Indiano, in mezzo il ring.' },
       { id: 're-title', kind: 'title', city: 'Lagos', at: [6.52, 3.38], name: 'Titolo dei Due Oceani', need: ['re-cup'], lv: 9.5, foe: 'eclissi', text: 'Quando entra lui, spengono i lampioni. Non lo fanno per scena: hanno paura.' },
+      { id: 're-nairobi', kind: 'rival', city: 'Nairobi', at: [-1.29, 36.82], name: 'Duemilaquattrocento', need: ['re-bout'], lv: 8.8, foe: 'altopiano', text: 'In quota l’aria è poca, e lui ci è nato. Tu respiri a bocca aperta già durante l’inno.' },
+      // far: on the other side of the globe, where the zone seen as a whole cannot show it
+      { id: 're-auckland', kind: 'rival', city: 'Auckland', at: [-36.85, 174.76], name: 'Agli antipodi', need: ['re-cup'], lv: 9.2, foe: 'scogliera', far: true, text: 'Più lontano di così si comincia a tornare indietro. Ti aspetta sul molo, e non si è mai spostato per nessuno.' },
     ],
   },
   {
     id: 'mondo', name: 'Mondiale', view: [44, 9.75, 60], need: ['santoro', 'eu-title', 'me-title', 'us-title', 'md-title', 'as-title', 're-title'], champ: 'Campione del mondo', arena: 'mondo', song: 'mondo', gym: 'casa',
     say: 'Hai fatto il giro del mondo per tornare a casa. Adesso si suona sul serio.',
-    stops: [{ id: 'mo-title', kind: 'title', city: 'Porto Cenere', at: PORTO, name: 'Titolo mondiale', lv: 10.4, foe: 'nessuno', prize: 'g_mondo', text: 'Lo Stadio della Lanterna, casa tua, sessantuno incontri e nessuno che si ricordi la sua faccia.' }],
+    stops: [
+      { id: 'mo-title', kind: 'title', city: 'Porto Cenere', at: PORTO, name: 'Titolo mondiale', lv: 10.4, foe: 'nessuno', prize: 'g_mondo', text: 'Lo Stadio della Lanterna, casa tua, sessantuno incontri e nessuno che si ricordi la sua faccia.' },
+      // The champions of the weights: they come forward when there is a champion of everybody. belt: what the last one of them is fought for.
+      { id: 'mo-leggeri', kind: 'rival', city: 'Bangkok', at: [13.76, 100.5], name: 'Il campione dei leggeri', need: ['mo-title'], lv: 10.6, foe: 'respiro', arena: 'asia', song: 'asia', text: 'Il campione del mondo dei leggeri ha letto i giornali. Dice che una cintura sola pesa poco.' },
+      { id: 'mo-welter', kind: 'rival', city: 'Tbilisi', at: [41.72, 44.79], name: 'Il campione dei welter', need: ['mo-title'], lv: 10.8, foe: 'orologiaio', arena: 'europa', song: 'europa', text: 'Ti ha mandato un telegramma con giorno, ora e minuto. A Tbilisi i campanili segnano tutti la stessa ora: la sua.' },
+      { id: 'mo-medi', kind: 'rival', city: 'Johannesburg', at: [-26.2, 28.05], name: 'Il campione dei medi', need: ['mo-title'], lv: 11, foe: 'diamante', arena: 'resto', song: 'resto', text: 'Uno stadio costruito sopra una miniera. Trentamila persone, e lui che sorride quando lo colpisci.' },
+      { id: 'mo-mediomassimi', kind: 'rival', city: 'Coimbra', at: [40.21, -8.43], name: 'Il campione dei mediomassimi', need: ['mo-title'], lv: 11.2, foe: 'silenzio', arena: 'europa', song: 'europa', text: 'Una cantina di fado a Coimbra, dove non si applaude: si tossisce piano. Anche stasera.' },
+      { id: 'mo-massimi', kind: 'title', city: 'Kinshasa', at: [-4.32, 15.31], name: 'Il campione dei campioni', need: ['mo-leggeri', 'mo-welter', 'mo-medi', 'mo-mediomassimi'], lv: 11.5, foe: 'baobab', prize: 't_cinque', belt: 'Campione dei campioni',
+        text: 'Lo stadio di Kinshasa all’alba, perché di giorno fa troppo caldo. È l’ultimo che resta: dopo di lui non c’è nessuno, stavolta davvero.' },
+    ],
   },
 ];
 /** The seven zones of the tour; the world title comes after them. */
@@ -111,6 +146,11 @@ export const stop = (id) => STOPS.find((s) => s.id === id);
 /** Has this been won? token: a boxer of the home circuits, or a stop. */
 export const met = (s, token) => s.beaten.includes(token) || s.won.includes(token);
 export const zoneOpen = (s, z) => z.need.every((n) => met(s, n));
+const holds = (p, id) => p.foe === id || (p.field || []).some((x) => x[0] === id);
+/** Beaten: at home, at his stop, or in a tournament that was won with him in it. Whoever is beaten can be met again whenever one likes. */
+export const beat = (s, id) => s.beaten.includes(id) || STOPS.some((p) => s.won.includes(p.id) && holds(p, id));
+/** Seen: beaten, next in line at home, or waiting at a stop that is open. Before that he is a shadow without a name. */
+export const seen = (s, id) => beat(s, id) || FOES.findIndex((f) => f.id === id) === s.beaten.length || STOPS.some((p) => stopOpen(s, p) && holds(p, id));
 export const stopOpen = (s, p) => zoneOpen(s, zone(p.zone)) && (p.id === 'it-title' ? s.beaten.length >= FOES.length - 1 : (p.need || []).every((n) => met(s, n)));
 /** Won, or for the circuits at home all of it done. */
 export const stopWon = (s, p) => (p.id === 'it-title' ? s.beaten.includes('santoro') : p.id === 'it-bout' ? s.beaten.length >= FOES.length - 1 : s.won.includes(p.id));
@@ -121,10 +161,13 @@ export const missing = (s, p) => {
   return (p.need || []).find((n) => !met(s, n)) || '';
 };
 export const titles = (s) => TOUR.filter((z) => stopWon(s, z.stops.find((p) => p.kind === 'title'))).map((z) => z.id);
-/** How much of a zone is done, out of the four things that can be won there. */
-export const doneOf = (s, z) => z.stops.filter((p) => p.kind !== 'gym' && stopWon(s, p)).length;
+/** How much of a zone is done, out of the four things that every zone has to win: the first fight, the tournament, the title, the dare. */
+export const doneOf = (s, z) => z.stops.filter((p) => p.kind !== 'gym' && p.kind !== 'rival' && stopWon(s, p)).length;
+/** The challengers of a zone: [beaten, all]. In the last zone: the champions of the weights, all five. */
+export const extras = (s, z) => { const l = z.stops.filter((p) => (z.id === 'mondo' ? p.id !== 'mo-title' : p.kind === 'rival')); return [l.filter((p) => stopWon(s, p)).length, l.length]; };
 
-/** The next thing worth doing: in the zone where he is, or else the easiest one that is open. Dares are nobody's duty.
+/** The next thing worth doing: in the zone where he is, or else the easiest one that is open. Dares are nobody's duty; challengers are
+ *  nobody's duty either, but they are fights like the others, and whoever follows the road meets them all.
  *  { foe, stop }: stop is null for the opponents of the home circuits. */
 export function ahead(s, at = s.at) {
   const list = []; if (s.beaten.length < FOES.length) list.push({ foe: FOES[s.beaten.length], stop: null, lv: s.beaten.length, zone: 'italia' });
@@ -148,12 +191,14 @@ export const trained = (lv) => Math.min(38, 2.3 * lv + 1.5 * Math.max(0, lv - 3)
  *  each opponent at home, one for each stop, every one a little less useful than the one before. */
 export function stage(s) {
   const n = 2 * s.beaten.length + s.won.filter((id) => stop(id).kind !== 'dare').length, pts = 88.9 * (1 - Math.exp(-0.0129 * n));
-  return pts <= 6.9 ? pts / 2.3 : (pts + 4.5) / 3.8;
+  return Math.min(TOP, pts <= 6.9 ? pts / 2.3 : (pts + 4.5) / 3.8);
 }
 /** How hard a stop is for this career: never less than its own level. Whichever zone he goes to first, it is a fight. */
 export const levelOf = (s, p) => Math.max(p.lv, stage(s));
 const arm = (lv) => 1 + (trained(lv) / 4) * 0.07 + 0.012 * lv, body = (lv) => 100 + (trained(lv) / 4) * 7 + 1.6 * lv; // training, and the gear that money buys meanwhile
-const own = (f) => FOES.includes(f) ? FOES.indexOf(f) : stop({ mistral: 'eu-bout', notaio: 'eu-title', fegato: 'me-bout', vulcano: 'me-title', catena: 'us-bout', grattacielo: 'us-title', miraggio: 'md-bout', falco: 'md-title', vespa: 'as-bout', origami: 'as-title', bolero: 're-bout', eclissi: 're-title', nessuno: 'mo-title' }[f.id]).lv;
+const HOME = { mistral: 'eu-bout', notaio: 'eu-title', fegato: 'me-bout', vulcano: 'me-title', catena: 'us-bout', grattacielo: 'us-title', miraggio: 'md-bout', falco: 'md-title', vespa: 'as-bout', origami: 'as-title', bolero: 're-bout', eclissi: 're-title', nessuno: 'mo-title' };
+/** The level a boxer has been made for: his place in the circuits at home, the stop where he waits, or what his own data say. */
+export const own = (f) => { const i = FOES.findIndex((x) => x.id === f.id); return i >= 0 ? i : f.lv ?? stop(HOME[f.id]).lv; };
 /** The same boxer after some more fights: as hard at level `lv` as he was at his own. */
 export function leveled(f, lv) {
   const was = own(f); if (lv === undefined || Math.abs(lv - was) < 0.01) return f;
@@ -166,5 +211,7 @@ export function card(p, step = 0, lv = p.lv) {
   const z = zone(p.zone), base = foe(p.field ? p.field[step][0] : p.foe), f = leveled(base, (p.field ? p.field[step][1] : p.lv) + lv - p.lv);
   return { foe: f, stop: p, step, of: p.field ? p.field.length : 1, rule: p.rule || null, rounds: p.rounds || base.rounds, time: p.time || 60, arena: p.arena || z.arena, song: p.song || z.song, heal: p.heal ?? 0.5 };
 }
+/** Where a boxer is at home: the ring and the music of the place where the career meets him. */
+export function homeOf(f) { const c = CIRCUITS[f.circuit]; if (c) return { arena: c.arena, song: c.id }; const k = card(STOPS.find((p) => p.foe === f.id && p.kind !== 'dare')); return { arena: k.arena, song: k.song }; }
 /** Money for a stop: a tournament has its own, elsewhere it is the opponent's. */
 export const purseOf = (p) => p.purse || foe(p.foe).purse;

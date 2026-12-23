@@ -7,8 +7,10 @@
 // punch cannot follow you any more (longer = easier to dodge).
 
 import { RIVALS } from './rivals.js';
+import { CHALLENGERS } from './challengers.js';
+import { TRAITS } from './traits.js';
 
-export { RIVALS };
+export { RIVALS, CHALLENGERS };
 export const CIRCUITS = [
   { id: 'porto', name: 'Porto Vecchio', place: 'Capannone 9, molo di levante', arena: 'porto', need: 0 },
   { id: 'mercato', name: 'Mercato Coperto', place: 'Dopo la chiusura, tra i banchi', arena: 'mercato', need: 3 },
@@ -84,7 +86,7 @@ export const FOES = [
   },
   {
     id: 'specchio', first: 'Leon', nick: 'Specchio', last: 'Varga', circuit: 2, south: true, from: 'Camerino 3', record: '31-3', purse: 2600,
-    hp: 330, power: 1.75, speed: 1.16, chin: 1.0, stamina: 140, tell: 455, gap: [550, 1200], heart: 0.7, poise: 11, nerve: 4, rounds: 3,
+    hp: 330, power: 2.041, speed: 1.16, chin: 1.0, stamina: 140, tell: 455, gap: [550, 1200], heart: 0.7, poise: 11, nerve: 4, rounds: 3,
     size: 1.023, feet: { pace: 1.10, mass: 0.92, turn: 235, lag: 0.12, commit: 0.29, range: 1.60, press: 0.30, circ: 0.65, out: 0.35, moves: { slip: 3, sway: 2, pivot: 2 } },
     guard: { hi: 0.54, lo: 0.26, react: 0.42, slip: 0.22, adapt: 0.09, counter: 0.30 },
     seqs: [[3, 'R L'], [3, 'R HL'], [3, 'L'], [2, 'R BL HR'], [2, 'UL'], [2, 'HR L']],
@@ -95,7 +97,7 @@ export const FOES = [
   },
   {
     id: 'fulmine', first: 'Mateo', nick: 'Fulmine', last: 'Quiroga', circuit: 2, from: 'Prima fila, galleria', record: '29-4', purse: 3000,
-    hp: 320, power: 1.50, speed: 1.35, chin: 0.72, stamina: 175, tell: 390, gap: [450, 1050], heart: 0.65, poise: 8, nerve: 4, rounds: 3,
+    hp: 320, power: 1.539, speed: 1.35, chin: 0.72, stamina: 175, tell: 390, gap: [450, 1050], heart: 0.65, poise: 8, nerve: 4, rounds: 3,
     size: 0.962, feet: { pace: 1.30, mass: 0.80, turn: 280, lag: 0.09, commit: 0.28, range: 1.66, press: 0.15, circ: 1, out: 0.65, moves: { slip: 3, sway: 3, side: 1, pivot: 2 } },
     guard: { hi: 0.46, lo: 0.20, react: 0.40, slip: 0.34, adapt: 0.09, counter: 0.26 },
     seqs: [[4, 'L L R'], [3, 'L R L R'], [3, 'L HL'], [2, 'R HL'], [2, 'L BR HL'], [1, 'UR HL']],
@@ -117,6 +119,8 @@ export const FOES = [
   },
 ];
 
-/** Anybody who can be met in the ring, at home or abroad. */
-export const foe = (id) => FOES.find((f) => f.id === id) || RIVALS.find((f) => f.id === id);
+/** Everybody who can be met in the ring, at home or abroad: the nine of the circuits, the thirteen of the zones, the challengers. */
+export const ALL = [...FOES, ...RIVALS, ...CHALLENGERS];
+for (const f of ALL) Object.assign(f, TRAITS[f.id]); // country, style and head: see traits.js
+export const foe = (id) => ALL.find((f) => f.id === id);
 export const fullName = (f) => `${f.first} «${f.nick}» ${f.last}`;

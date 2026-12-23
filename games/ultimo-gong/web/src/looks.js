@@ -119,6 +119,137 @@ export const LOOKS = {
     cut: 1.05, skin: '#b88a6a', eyes: '#7f9aa3', body: 0.3, hair: { style: 'curly', col: '#6d6660', grey: '#c9c4bb', len: 0.014 }, beard: { must: 1, chin: 1, jaw: 1, dens: 1, len: 0.009, col: '#8b847b' }, browCol: '#4c443c',
     gloves: { main: '#0f3a5c', palm: '#e9e3d2', strap: '#e9e3d2', trim: '#c9a24a', stitch: '#c9a24a', rough: 0.28 },
     shorts: { art: 'meander', main: '#e9e3d2', side: '#0f3a5c', trim: '#c9a24a', band: '#0f3a5c', text: '#e9e3d2', name: 'NESSUNO', rough: 0.38 }, boots: { main: '#e9e3d2', trim: '#0f3a5c', accent: '#c9a24a', lace: '#0f3a5c' },
+  },  // ---- the second wave: challengers.js ----
+  sampietrino: {
+    cut: 0.6, skin: '#c79b7c', eyes: '#4a3320', body: 0.75, brow: 0.9, hair: { style: 'buzz', col: '#2a1d15', len: 0.004 }, beard: { must: 1, chin: 0.7, jaw: 0.7, dens: 0.55, len: 0.0025 },
+    gloves: { main: '#3b3d42', palm: '#26272b', strap: '#8e2f25', trim: '#e6dcc6', stitch: '#e6dcc6', rough: 0.55 },
+    shorts: { art: 'cobbles', main: '#8e2f25', side: '#35373c', trim: '#e6dcc6', band: '#35373c', text: '#e6dcc6', name: 'SAMPIETRINO', rough: 0.5 }, boots: { main: '#26272b', trim: '#e6dcc6', accent: '#8e2f25', sole: '#c9a36a' },
+  },
+  scirocco: {
+    cut: 1.15, skin: '#b07e5a', eyes: '#3a2616', body: 0.3, hair: { style: 'curly', col: '#15100c', len: 0.019 }, beard: { must: 0.6, chin: 0.6, jaw: 0.6, dens: 0.4, len: 0.002 },
+    gloves: { main: '#e8792a', palm: '#a8481a', thumb: '#f0dcb4', strap: '#f0dcb4', trim: '#7a2a12', stitch: '#f0dcb4' },
+    shorts: { art: 'gusts', main: '#f0dcb4', side: '#e0621e', trim: '#7a2a12', band: '#e0621e', text: '#fff1d0', name: 'SCIROCCO' }, boots: { main: '#f0dcb4', trim: '#e0621e', accent: '#7a2a12', sole: '#7a2a12' },
+  },
+  gondola: {
+    cut: 1.05, skin: '#d3a78a', eyes: '#5f7a86', body: 0.25, hair: { style: 'slick', col: '#6a4f32', len: 0.017 }, beard: { must: 0.95, chin: 0.2, jaw: 0, dens: 0.85, len: 0.005, col: '#6a4f32' }, browCol: '#5a4229',
+    gloves: { main: '#14151a', palm: '#0c0d10', strap: '#b8232c', trim: '#c9a13b', stitch: '#c9a13b', rough: 0.22 },
+    shorts: { art: 'hoops', main: '#f2efe6', side: '#1c2f55', trim: '#b8232c', band: '#14151a', text: '#c9a13b', bandLine: '#c9a13b', name: 'GONDOLA' }, boots: { main: '#14151a', trim: '#c9a13b', accent: '#b8232c' },
+  },
+  nebbia: {
+    cut: 1.1, skin: '#d9b6a0', eyes: '#7b8a8f', body: 0.1, hair: { style: 'crop', col: '#4f4238', len: 0.018, root: 0.8 }, beard: { must: 0.5, chin: 0.5, jaw: 0.5, dens: 0.35, len: 0.002 },
+    gloves: { main: '#c9cdd0', palm: '#9aa0a5', strap: '#e0b23a', trim: '#6d747a', stitch: '#6d747a', rough: 0.5 },
+    shorts: { art: 'mist', main: '#aab1b6', side: '#59626a', trim: '#e0b23a', band: '#59626a', text: '#e9edf0', name: 'NEBBIA', rough: 0.5 }, boots: { main: '#c9cdd0', trim: '#59626a', accent: '#e0b23a' },
+  },
+  trifoglio: {
+    cut: 1.0, skin: '#e2bba6', eyes: '#4f7d5a', body: 0.3, freckle: 1, hair: { style: 'crop', col: '#a5501c', len: 0.015, root: 0.8 }, beard: { must: 0.6, chin: 0.7, jaw: 0.7, dens: 0.6, len: 0.004, col: '#b05a22' }, browCol: '#8f4a1c',
+    gloves: { main: '#1f7a45', palm: '#14522e', thumb: '#f1eee0', strap: '#f1eee0', trim: '#d9a521', stitch: '#f1eee0' },
+    shorts: { art: 'clover', main: '#f1eee0', side: '#1f7a45', trim: '#d9a521', band: '#1f7a45', text: '#f1eee0', name: 'TRIFOGLIO' }, boots: { main: '#f1eee0', trim: '#1f7a45', accent: '#d9a521', sole: '#1f7a45' },
+  },
+  duende: {
+    cut: 1.15, skin: '#b98761', eyes: '#2c1a10', body: 0.3, hair: { style: 'slick', col: '#0e0b0b', len: 0.028 }, beard: { must: 0.9, chin: 0.45, jaw: 0, dens: 0.9, len: 0.004 },
+    gloves: { main: '#15100f', palm: '#b3161e', strap: '#b3161e', trim: '#f4efe2', stitch: '#b3161e', rough: 0.28 },
+    shorts: { art: 'dots', main: '#b3161e', side: '#15100f', trim: '#f4efe2', band: '#15100f', text: '#f4efe2', bandLine: '#b3161e', name: 'DUENDE' }, boots: { main: '#15100f', trim: '#b3161e', accent: '#f4efe2', lace: '#b3161e' },
+  },
+  carbone: {
+    cut: 0.75, skin: '#d8b39c', eyes: '#6c7f8c', body: 0.65, brow: 0.9, hair: { style: 'buzz', col: '#3b3531', grey: '#8d8780', len: 0.003 }, beard: { must: 1, chin: 1, jaw: 1, dens: 1, len: 0.010, col: '#3a322d' },
+    gloves: { main: '#1b1a1a', palm: '#111010', strap: '#f2a321', trim: '#3a3835', stitch: '#f2a321', rough: 0.62 },
+    shorts: { art: 'coal', main: '#191817', side: '#3a3835', trim: '#f2a321', band: '#f2a321', text: '#191817', bandLine: '#191817', name: 'CARBONE', rough: 0.6 }, boots: { main: '#191817', trim: '#f2a321', accent: '#f2a321', sole: '#3a3835' },
+  },
+  boreale: {
+    cut: 1.05, skin: '#e6c4b0', eyes: '#7fa3b8', body: 0.1, hair: { style: 'slick', col: '#c9a968', len: 0.019 }, beard: { must: 0.5, chin: 0.6, jaw: 0.6, dens: 0.5, len: 0.005, col: '#b99655' }, browCol: '#a8894f',
+    gloves: { main: '#10182e', palm: '#0a0f1e', thumb: '#3fd6a0', strap: '#3fd6a0', trim: '#9a6be0', stitch: '#3fd6a0', rough: 0.3 },
+    shorts: { art: 'aurora', main: '#10182e', side: '#3fd6a0', trim: '#9a6be0', band: '#0a0f1e', text: '#3fd6a0', bandLine: '#9a6be0', name: 'BOREALE', rough: 0.34 }, boots: { main: '#10182e', trim: '#3fd6a0', accent: '#9a6be0', sole: '#e9f4f0' },
+  },
+  colibri: {
+    cut: 1.25, skin: '#a9724c', eyes: '#22140c', body: 0, hair: { style: 'fade', col: '#0d0a09', len: 0.015 }, beard: { must: 0.45, chin: 0, jaw: 0, dens: 0.5, len: 0.002 },
+    gloves: { main: '#0fa37a', palm: '#0a6f54', thumb: '#e0348a', strap: '#e0348a', trim: '#12b5c8', stitch: '#f4f0e2', rough: 0.26 },
+    shorts: { art: 'feathers', main: '#0b5f50', side: '#0fa37a', trim: '#12b5c8', alt: '#e0348a', band: '#e0348a', text: '#f4f0e2', name: 'COLIBRÌ', rough: 0.3 }, boots: { main: '#f4f0e2', trim: '#0fa37a', accent: '#e0348a', sole: '#0fa37a' },
+  },
+  abuelo: {
+    cut: 0.6, skin: '#b3825f', eyes: '#3a2414', body: 0.5, brow: 1, hair: { style: 'monk', col: '#8d8780', grey: '#d5d0c8', len: 0.008, root: 0.5 }, beard: { must: 1, chin: 0.15, jaw: 0.15, dens: 1, len: 0.009, col: '#c2bcb2' }, browCol: '#7d766e',
+    gloves: { main: '#7a4a26', palm: '#5c361b', strap: '#efe3c8', trim: '#efe3c8', stitch: '#efe3c8', rough: 0.62 },
+    shorts: { art: 'serape', main: '#f0e2c4', side: '#b8371f', trim: '#1f6f6a', alt: '#e9b02c', band: '#b8371f', text: '#f0e2c4', name: 'EL ABUELO', rough: 0.55 }, boots: { main: '#5c361b', trim: '#efe3c8', accent: '#b8371f', sole: '#c9a36a' },
+  },
+  replay: {
+    cut: 1.2, skin: '#7a4e36', eyes: '#2a180e', body: 0, hair: { style: 'fade', col: '#0c0908', len: 0.013 }, beard: { must: 0.6, chin: 0.85, jaw: 0.2, dens: 0.8, len: 0.003 },
+    gloves: { main: '#c9ccd2', palm: '#17171a', thumb: '#17171a', strap: '#e0312b', trim: '#17171a', stitch: '#17171a', metal: 0.7, rough: 0.26 },
+    shorts: { art: 'film', main: '#e0312b', side: '#f2f0ea', trim: '#c9ccd2', band: '#17171a', text: '#f2f0ea', bandLine: '#e0312b', name: 'REPLAY', back: 'TAKE 2' }, boots: { main: '#17171a', trim: '#f2f0ea', accent: '#e0312b', sole: '#f2f0ea' },
+  },
+  rodeo: {
+    cut: 0.85, skin: '#d1a07f', eyes: '#5b7186', body: 0.55, hair: { style: 'crop', col: '#7b5a38', len: 0.015, root: 0.75 }, beard: { must: 1, chin: 0.55, jaw: 0.15, dens: 1, len: 0.008, col: '#7b5a38' }, browCol: '#69492b',
+    gloves: { main: '#b5793e', palm: '#7d4f24', strap: '#f3ead6', trim: '#4a2c14', stitch: '#f3ead6', rough: 0.6 },
+    shorts: { art: 'fringe', main: '#33507a', side: '#b5793e', trim: '#f3ead6', band: '#4a2c14', text: '#f3ead6', bandLine: '#b5793e', name: 'RODEO', rough: 0.55 }, boots: { main: '#7d4f24', trim: '#f3ead6', accent: '#b5793e', sole: '#4a2c14' },
+  },
+  jackpot: {
+    cut: 0.95, skin: '#d9b199', eyes: '#4d6b58', body: 0.2, hair: { style: 'slick', col: '#8f8982', grey: '#d6d2ca', len: 0.017 }, beard: shave, browCol: '#3a302a',
+    gloves: { main: '#0f6b45', palm: '#0a4a30', strap: '#d8aa3a', trim: '#d8aa3a', stitch: '#d8aa3a', rough: 0.5 },
+    shorts: { art: 'suits', main: '#111316', side: '#0f6b45', trim: '#f2efe6', alt: '#d2323a', band: '#d8aa3a', text: '#111316', bandLine: '#111316', name: 'JACKPOT', back: '7 7 7', rough: 0.36 }, boots: { main: '#111316', trim: '#d8aa3a', accent: '#d2323a', lace: '#d8aa3a' },
+  },
+  bosforo: {
+    cut: 1.0, skin: '#c69674', eyes: '#5a4a2c', body: 0.5, hair: { style: 'crop', col: '#15100d', len: 0.015, root: 0.8 }, beard: { must: 1, chin: 1, jaw: 0.9, dens: 0.9, len: 0.006 },
+    gloves: { main: '#127a8a', palm: '#0b525d', thumb: '#f1ece0', strap: '#f1ece0', trim: '#c8283a', stitch: '#f1ece0' },
+    shorts: { art: 'bridge', main: '#f1ece0', side: '#127a8a', trim: '#c8283a', band: '#127a8a', text: '#f1ece0', name: 'BOSFORO' }, boots: { main: '#f1ece0', trim: '#127a8a', accent: '#c8283a', sole: '#127a8a' },
+  },
+  incenso: {
+    cut: 1.1, skin: '#a87650', eyes: '#2f1d12', body: 0.3, hair: { style: 'bald', col: '#100c0a', len: 0, root: 0.2 }, beard: { must: 1, chin: 1, jaw: 1, dens: 1, len: 0.011 },
+    gloves: { main: '#efe6d2', palm: '#6d1f2a', strap: '#6d1f2a', trim: '#c9a24a', stitch: '#c9a24a', rough: 0.34 },
+    shorts: { art: 'smoke', main: '#5a1a26', side: '#efe6d2', trim: '#c9a24a', band: '#efe6d2', text: '#5a1a26', bandLine: '#c9a24a', name: 'INCENSO', rough: 0.4 }, boots: { main: '#efe6d2', trim: '#6d1f2a', accent: '#c9a24a', lace: '#6d1f2a' },
+  },
+  neon: {
+    cut: 1.25, skin: '#e0b796', eyes: '#1f1410', body: 0, hair: { style: 'crop', col: '#2fd0f0', len: 0.024, root: 0.3 }, beard: shave, browCol: '#1b1512',
+    gloves: { main: '#ff2fa0', palm: '#0d0c14', thumb: '#19e3ff', strap: '#19e3ff', trim: '#0d0c14', stitch: '#19e3ff', rough: 0.24 },
+    shorts: { art: 'signs', main: '#0d0c14', side: '#ff2fa0', trim: '#19e3ff', alt: '#f7ff3c', band: '#0d0c14', text: '#19e3ff', bandLine: '#ff2fa0', name: 'NEON', rough: 0.3 }, boots: { main: '#0d0c14', trim: '#ff2fa0', accent: '#19e3ff', lace: '#19e3ff', sole: '#ff2fa0' },
+  },
+  monsone: {
+    cut: 1.05, skin: '#8f5f40', eyes: '#2a180e', body: 0.4, hair: { style: 'slick', col: '#0c0a0a', len: 0.018 }, beard: { must: 1, chin: 0.35, jaw: 0.25, dens: 0.9, len: 0.004 },
+    gloves: { main: '#3c4f66', palm: '#263445', strap: '#f2a11c', trim: '#f2a11c', stitch: '#dfe8f0' },
+    shorts: { art: 'rain', main: '#2c3b52', side: '#8fb0cf', trim: '#f2a11c', alt: '#e8501e', band: '#f2a11c', text: '#2c3b52', bandLine: '#2c3b52', name: 'MONSONE' }, boots: { main: '#2c3b52', trim: '#f2a11c', accent: '#8fb0cf', sole: '#f2a11c' },
+  },
+  steppa: {
+    cut: 1.1, skin: '#d2a27c', eyes: '#2b1a10', body: 0.1, hair: { style: 'buzz', col: '#0f0c0b', len: 0.005 }, beard: { must: 0.5, chin: 0.6, jaw: 0.2, dens: 0.6, len: 0.003 },
+    gloves: { main: '#2a9fd0', palm: '#1b6f93', thumb: '#f0c23a', strap: '#f0c23a', trim: '#f7f2e2', stitch: '#f7f2e2' },
+    shorts: { art: 'horns', main: '#2a9fd0', side: '#f0c23a', trim: '#1b5f80', band: '#f0c23a', text: '#1b5f80', bandLine: '#1b5f80', name: 'STEPPA' }, boots: { main: '#f7f2e2', trim: '#2a9fd0', accent: '#f0c23a', sole: '#2a9fd0' },
+  },
+  giada: {
+    cut: 1.2, skin: '#dcb490', eyes: '#22150f', body: 0, hair: { style: 'fade', col: '#0b0a0c', len: 0.016 }, beard: shave,
+    gloves: { main: '#3fa37f', palm: '#2a7359', strap: '#e9efe6', trim: '#7a1f24', stitch: '#e9efe6', rough: 0.2 },
+    shorts: { art: 'carving', main: '#e9efe6', side: '#3fa37f', trim: '#1f5f48', band: '#7a1f24', text: '#e9efe6', name: 'GIADA', rough: 0.3 }, boots: { main: '#e9efe6', trim: '#3fa37f', accent: '#7a1f24', sole: '#3fa37f' },
+  },
+  altopiano: {
+    cut: 1.3, skin: '#4f3224', eyes: '#1c100a', body: 0, hair: { style: 'buzz', col: '#0a0707', len: 0.003 }, beard: { must: 0.3, chin: 0.5, jaw: 0, dens: 0.5, len: 0.002 },
+    gloves: { main: '#b5402a', palm: '#7d2a1b', thumb: '#f0e6d2', strap: '#f0e6d2', trim: '#1c5b3a', stitch: '#f0e6d2' },
+    shorts: { art: 'contour', main: '#f0e6d2', side: '#b5402a', trim: '#1c5b3a', band: '#1c5b3a', text: '#f0e6d2', name: 'ALTOPIANO', back: '2400 M' }, boots: { main: '#f0e6d2', trim: '#b5402a', accent: '#1c5b3a', sole: '#b5402a' },
+  },
+  scogliera: {
+    cut: 0.6, skin: '#a87552', eyes: '#2a1a10', body: 0.1, brow: 0.9, hair: { style: 'curly', col: '#0f0b0a', len: 0.024 }, beard: { must: 0.7, chin: 0.9, jaw: 0.6, dens: 0.8, len: 0.006 },
+    gloves: { main: '#0f4f5c', palm: '#0a363f', strap: '#eef4f2', trim: '#eef4f2', stitch: '#eef4f2', rough: 0.4 },
+    shorts: { art: 'surf', main: '#16788a', side: '#15262b', trim: '#eef4f2', band: '#15262b', text: '#eef4f2', bandLine: '#16788a', name: 'SCOGLIERA' }, boots: { main: '#15262b', trim: '#eef4f2', accent: '#16788a' },
+  },
+  respiro: {
+    cut: 1.25, skin: '#b98a63', eyes: '#24160e', body: 0, hair: { style: 'buzz', col: '#0c0a0a', len: 0.002 }, beard: shave,
+    gloves: { main: '#f3efe8', palm: '#103a5e', strap: '#103a5e', trim: '#d9b24a', stitch: '#d9b24a', metal: 0.15, rough: 0.18 },
+    shorts: { art: 'bubbles', main: '#103a5e', side: '#2a86bf', trim: '#f3efe8', alt: '#c9d4dc', band: '#d9b24a', text: '#103a5e', bandLine: '#103a5e', name: 'RESPIRO', rough: 0.3 }, boots: { main: '#f3efe8', trim: '#103a5e', accent: '#d9b24a', lace: '#103a5e' },
+  },
+  orologiaio: {
+    cut: 1.0, skin: '#d4a888', eyes: '#4b3a2a', body: 0.5, hair: { style: 'slick', col: '#3a322d', grey: '#b5aea5', len: 0.018 }, beard: { must: 1, chin: 1, jaw: 0.25, dens: 1, len: 0.008, col: '#4a413a' }, browCol: '#2a221e',
+    gloves: { main: '#b88a2e', palm: '#15161a', strap: '#15161a', trim: '#efe7d2', stitch: '#15161a', metal: 0.5, rough: 0.3 },
+    shorts: { art: 'gears', main: '#15161a', side: '#b88a2e', trim: '#efe7d2', band: '#b88a2e', text: '#15161a', bandLine: '#15161a', name: 'OROLOGIAIO', back: 'TIC TAC', rough: 0.36 }, boots: { main: '#15161a', trim: '#b88a2e', accent: '#efe7d2', lace: '#b88a2e' },
+  },
+  diamante: {
+    cut: 1.3, skin: '#5b3a29', eyes: '#1f120b', body: 0, hair: { style: 'fade', col: '#e6ebee', len: 0.011, root: 0.45 }, beard: { must: 0.8, chin: 1, jaw: 0.8, dens: 0.9, len: 0.004, col: '#0a0707' }, browCol: '#0a0707',
+    gloves: { main: '#eaf2f6', palm: '#0f1114', strap: '#0f1114', trim: '#8fd3e8', stitch: '#8fd3e8', metal: 0.3, rough: 0.16 },
+    shorts: { art: 'facets', main: '#0f1114', side: '#8fd3e8', trim: '#ffffff', band: '#eaf2f6', text: '#0f1114', bandLine: '#8fd3e8', name: 'DIAMANTE', rough: 0.26 }, boots: { main: '#eaf2f6', trim: '#0f1114', accent: '#8fd3e8', sole: '#0f1114' },
+  },
+  // He never says a word, and nothing he wears does.
+  silenzio: {
+    cut: 1.1, skin: '#c9a184', eyes: '#3b3026', body: 0.15, hair: { style: 'buzz', col: '#191513', len: 0.002 }, beard: shave,
+    gloves: { main: '#111113', palm: '#111113', strap: '#111113', trim: '#111113', stitch: '#2a2a2e', rough: 0.7 },
+    shorts: { art: 'plain', main: '#111113', side: '#111113', trim: '#2a2a2e', band: '#111113', text: '#111113', bandLine: '#2a2a2e', name: ' ', rough: 0.6 }, boots: { main: '#111113', trim: '#2a2a2e', accent: '#2a2a2e', lace: '#2a2a2e', sole: '#111113' },
+  },
+  baobab: {
+    cut: 0.9, skin: '#3d271d', eyes: '#1a0f0a', body: 0, brow: 0.9, hair: { style: 'curly', col: '#0a0707', len: 0.010 }, beard: { must: 1, chin: 1, jaw: 1, dens: 1, len: 0.012 },
+    gloves: { main: '#5a3a22', palm: '#3c2616', strap: '#c9a13b', trim: '#4f8a2e', stitch: '#c9a13b', rough: 0.6 },
+    shorts: { art: 'roots', main: '#e8d9b5', side: '#5a3a22', trim: '#4f8a2e', band: '#c9a13b', text: '#3c2616', bandLine: '#3c2616', name: 'BAOBAB', rough: 0.45 }, boots: { main: '#3c2616', trim: '#c9a13b', accent: '#4f8a2e', sole: '#c9a13b' },
   },
 };
 

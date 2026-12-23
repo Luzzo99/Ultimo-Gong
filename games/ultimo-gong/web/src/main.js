@@ -14,7 +14,9 @@ import { Home } from './home.js';
 import { loadMasks } from './skin.js';
 import { CIRCUITS, foe as foeById } from './roster.js';
 import { Atlas } from './atlas.js';
-import { card, levelOf, stop, zone } from './world.js';
+import { here, need } from './more.js';
+import { beat, card, homeOf, levelOf, seen, stop, zone } from './world.js';
+import { asPlayer } from './profile.js';
 import { obey, STEPS } from './spar.js';
 import { dots, T } from './text.js';
 import { LV } from './drills.js';
@@ -263,6 +265,8 @@ export class App {
       locker: () => this.locker('gloves'), slot: () => this.locker(v), try: () => this.locker(this.lock.slot, v),
       wear: () => { this.career.wear(v); this.sound.play('stamp', { v: 0.6 }); this.locker(this.lock.slot, v); }, buy: () => { if (this.career.buy(v)) { this.sound.play('coins'); this.buzz('success'); } this.locker(this.lock.slot, v); },
       guard2: () => { s.south = v === '1'; this.career.save(); this.locker(this.lock.slot, this.lock.sel); },
+      roster: () => this.roster(v), boxer: () => this.boxer(v), free: () => this.freePage(), freeMe: () => this.freePage({ me: v || '' }), freeFoe: () => this.freePage({ foe: v }), freeRounds: () => this.freePage({ rounds: v === '1' ? 5 : 3 }),
+      freeGo: () => { if (this.freeSel?.foe) this.told('freeGo', '', () => this.fight('', this.freeCard())); },
       combos: () => { this.veil(true); this.ui.combos(); }, options: () => { if (g.name === 'camera') g.view('hub', { cut: true }); this.veil(true); this.ui.options(); }, camPage: () => { if (v !== 'pause') { this.veil(false); g.view('camera', { cut: true }); } this.ui.camera(v); }, camView: () => { this.camera({ page: true, view: +v }); this.ui.camera(this.ui.camFrom); }, camReset: () => { this.camera({ page: true, reset: true }); this.ui.camera(this.ui.camFrom); }, optionsPause: () => this.ui.options('pause'), pauseBack: () => this.ui.pause(this.bout ? 'fight' : 'drill'),
       home: () => { const h = this.home; if (h.news) h.renew(); else if (h.way === 'ask') h.ask(); else this.ui.homeSteps(); }, homeShut: () => el.closest('.modal').remove(),
       how: () => this.ui.how(v), credits: () => this.ui.credits(), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(), lessonHere: async () => { await this.hub(); if (this.mode === 'menu') this.lesson(); }, known: () => { s.swipe = true; s.advice = Math.max(s.advice, s.fights + 2); this.career.save(); this.do(...el.dataset.then.split('|'), el); },
@@ -319,6 +323,26 @@ export class App {
     this.veil(false); this.input.enable(false); this.hud.clear(); this.world = this.gym;
     this.gym.player(this.career.player()); this.gym.view('hub'); this.ui.hub(back ? T.adaFound : ''); this.sound.audience(0); this.sound.muffle(false); this.sound.music('menu', 0.4);
   }
+  /** Everybody there is to meet, a zone at a time. */
+  roster(z) { this.rosterZone = z ?? this.rosterZone ?? ''; this.mode = 'menu'; this.veil(true); this.ui.roster(this.rosterZone); }
+  /** One of them, under his model. The bodies of the second wave may still be on their way: his poster meanwhile, and for good if they do not come. */
+  async boxer(id) {
+    const f = foeById(id); if (!f || !seen(this.career.s, id)) return; this.mode = 'menu'; this.cardAt = id;
+    const show = () => { this.gym.player(asPlayer(f)); this.ui.boxer(f); this.gym.view('card', { cut: true }); this.veil(false); }; // the page first: it tells the camera where he stands
+    if (here(id)) return show();
+    this.veil(true); this.ui.boxer(f, 'wait'); const ok = await need(id).then(() => true, () => false);
+    if (this.cardAt !== id || !this.ui.root.querySelector('.boxer')) return; // another card, or another page, meanwhile
+    if (ok) show(); else this.ui.boxer(f, 'late');
+  }
+  /** A fight outside the career: who stands in which corner. Only those who have been beaten, and never the same in both. */
+  freePage(ch = {}) {
+    const S = (this.freeSel ||= { me: '', foe: '', rounds: 3 }), s = this.career.s; Object.assign(S, ch);
+    if (S.me && !beat(s, S.me)) S.me = ''; if (S.foe && !beat(s, S.foe)) S.foe = '';
+    if (S.me && S.me === S.foe) S['me' in ch ? 'foe' : 'me'] = '';
+    this.mode = 'menu'; this.veil(true); this.ui.free(S);
+  }
+  /** That fight as fight() wants it. Nothing of it reaches the career: see settled(). */
+  freeCard() { const S = this.freeSel, f = foeById(S.foe), h = homeOf(f); return { free: true, foe: f, me: S.me ? asPlayer(foeById(S.me)) : this.career.player(), stop: null, step: 0, of: 1, rule: null, rounds: S.rounds, time: 60, arena: h.arena, song: h.song, heal: 0 }; }
   locker(slot, sel) {
     const s = this.career.s; sel = sel || s.gear[slot]; this.lock = { slot, sel }; this.veil(false);
     this.gym.player({ ...this.career.player(), look: this.career.look({ ...s.gear, [slot]: sel }) }); this.gym.view('locker', { slot }); this.ui.locker(slot, sel);
@@ -392,12 +416,14 @@ export class App {
   }
 
   // ---- the fight ---------------------------------------------------------------------------------------
-  async fight(id) {
-    const p = stop(id === 'it-title' ? '' : id), s = this.career.s, c = p ? card(p, s.cup?.id === p.id ? s.cup.step : 0, levelOf(s, p)) : null, f = c ? c.foe : foeById(id === 'it-title' ? 'santoro' : id), me = this.career.player(), S = this.sound; if (!f || this.mode === 'loading') return;
-    this.career.travel(p ? p.zone : 'italia'); this.card = c; const carry = c && c.step ? s.cup.hp : 1, H = CIRCUITS[f.circuit];
+  /** id: a stop of the map or an opponent at home. free: a fight outside the career instead, see freeCard(). */
+  async fight(id, free = null) {
+    const p = free ? null : stop(id === 'it-title' ? '' : id), s = this.career.s, c = free || (p ? card(p, s.cup?.id === p.id ? s.cup.step : 0, levelOf(s, p)) : null), f = c ? c.foe : foeById(id === 'it-title' ? 'santoro' : id), me = free ? free.me : this.career.player(), S = this.sound; if (!f || this.mode === 'loading') return;
+    if (!free) this.career.travel(p ? p.zone : 'italia'); this.card = c; const carry = c && c.step ? s.cup.hp : 1, H = CIRCUITS[f.circuit];
     this.mode = 'loading'; this.veil(false); this.hud.clear(); this.input.enable(false); this.ui.vs(me, f, c);
     S.play('stamp', { at: 0.02 }); S.play('stamp', { at: 0.22, r: 0.9 }); S.play('stamp', { at: 0.42, r: 0.75, v: 1.2 }); S.music(c ? c.song : H.id, 0.25); S.muffle(false);
-    const t0 = performance.now(); await wait(620);
+    const t0 = performance.now(), body = need(f.id, me.id).then(() => true, () => false); await wait(620); // the bodies of the second wave are fetched the first time one is met
+    if (!(await body)) return this.dead(T.fetch);
     try {
       if (this.bout) this.dropBout(); else if (this.world === this.gym) this.gym.leave(); else this.atlas.globe.leave();
       this.ui.progress(0.15); await painted();
@@ -516,6 +542,7 @@ export class App {
       case 'getup': h.rise(false); h.pop(C.up, 'sm'); S.cheer(0.8); break;
       case 'resume': S.muffle(false); break;
       case 'over': h.hush(); this.finish(e); break;
+      case 'mind': { const M = T.mind; if (e.k === 'state') h.mind(M.state[e.v]); else if (e.k === 'read') { h.mind(M.read[e.what === 'guard' ? e.v : e.what], true); S.play('tick', { v: 0.3, r: 0.8 }); } else if (e.k === 'lost') h.mind(M.lost, true); break; }
     }
   }
 
@@ -534,9 +561,10 @@ export class App {
     setTimeout(() => { if (this.bout !== b) return; this.mode = 'result'; this.hud.clear(); this.ui.result(r, out, b.match, this.foe); if (out.purse) S.play('coins', { at: 0.5, v: 0.6 }); }, r.how === 'PUNTI' ? 2300 : 2900);
   }
   /** What the career makes of a fight that is over. */
-  settled(r) { const p = this.bout.match.p; return this.card ? this.career.settleStop(this.card, { ...r, left: p.hp / p.max }) : this.career.settle(this.foe, r); }
+  settled(r) { const p = this.bout.match.p; if (this.card?.free) return { free: true, win: r.winner === 'p', first: false, purse: 0, sessions: 0, zones: [] }; return this.card ? this.career.settleStop(this.card, { ...r, left: p.hp / p.max }) : this.career.settle(this.foe, r); }
   after() {
     const o = this.out || {}, crown = o.crown || o.world, news = o.zones || [];
+    if (o.free) { this.dropBout(); this.gym.enter(); this.world = this.gym; $('top').hidden = false; this.sound.audience(0); this.gym.name = ''; return this.hub().then(() => { if (this.mode === 'menu' && this.ui.root.querySelector('.hub')) this.freePage(); }); } // back where the corners are chosen
     if (!crown && (o.stop || news.length)) { // back on the map, where there is something to see
       this.dropBout(); this.atlas.over = o.stop && o.win && !o.more ? o.stop.id : ''; this.world = null; $('top').hidden = false; this.gym.name = ''; this.mode = 'menu'; this.gym.player(this.career.player()); return this.map(news.length ? { zone: 'mondo', news } : o.win && o.first && !o.more ? { zone: o.stop.zone } : { stop: o.stop.id });
     }

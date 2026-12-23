@@ -7,6 +7,7 @@ export const T = {
   loading: ['Fasciamo le mani…', 'Accendiamo le luci…', 'Il pubblico prende posto…', 'Ada cerca gli occhiali…'],
   noGl: 'Questo dispositivo non riesce a mostrare la grafica 3D (serve WebGL 2). Prova con un browser aggiornato.',
   crash: 'Qualcosa è andato storto. Tocca lo schermo per ripartire: i progressi sono salvati.',
+  fetch: 'Questo pugile non è ancora arrivato sul tuo dispositivo. Controlla la rete e tocca lo schermo per riprovare: i progressi sono salvati.',
   euro: (n) => '€ ' + n.toLocaleString('it-IT'),
 
   home: {
@@ -24,7 +25,7 @@ export const T = {
   looks: { p_nino: 'Nino', p_malik: 'Malik', p_kenji: 'Kenji', p_rocco: 'Rocco' },
   names: { p_nino: 'Nino Ferraro', p_malik: 'Malik Diallo', p_kenji: 'Kenji Mori', p_rocco: 'Rocco Greco' },
 
-  hub: { next: 'Prossimo incontro', rematch: 'Rivincita', train: 'Allenamento', locker: 'Spogliatoio', board: 'Tabellone', combos: 'Combinazioni', options: 'Opzioni', champion: 'Campione in carica', sessions: (n) => (n === 1 ? '1 seduta' : `${n} sedute`), none: 'Nessuna seduta', purse: 'Borsa' },
+  hub: { next: 'Prossimo incontro', rematch: 'Rivincita', train: 'Allenamento', locker: 'Spogliatoio', board: 'Tabellone', combos: 'Combinazioni', roster: 'Pugili', free: 'Incontro libero', options: 'Opzioni', champion: 'Campione in carica', sessions: (n) => (n === 1 ? '1 seduta' : `${n} sedute`), none: 'Nessuna seduta', purse: 'Borsa' },
   adaFound: 'Ho tenuto i guantoni al tuo posto. Si riprende da qui.',
   adaHub: [
     'Le gambe a sinistra, le mani a destra. Il resto è pazienza.',
@@ -67,8 +68,9 @@ export const T = {
   /** The map of the world tour. */
   map: {
     title: 'Giro del mondo', all: 'Mondo', tile: 'Giro del mondo', here: 'Sei qui', fresh: 'Appena aperta', news: 'Zona nuova', half: 'A metà', yours: 'Ti aspettano a casa',
-    kind: { gym: 'Palestra', bout: 'Incontro', cup: 'Torneo', title: 'Campionato', dare: 'Sfida speciale' }, icons: { gym: 'train', bout: 'glove', cup: 'cup', title: 'belt', dare: 'dare' },
-    intro: 'Sette titoli in sette zone. Poi si torna a casa, per quello che conta.', wonAll: 'Sette titoli e il mondiale. Non resta nessuno, ma le palestre sono sempre aperte.',
+    kind: { gym: 'Palestra', bout: 'Incontro', cup: 'Torneo', title: 'Campionato', dare: 'Sfida speciale', rival: 'Sfidante' }, icons: { gym: 'train', bout: 'glove', cup: 'cup', title: 'belt', dare: 'dare', rival: 'glove' },
+    rivals: 'Sfidanti', rivalsSay: 'Un pugile, una città. Nessuno ti obbliga: ma ognuno è una borsa, una seduta in palestra e un nome in più.', champs: 'I campioni di categoria', champ5: 'Campione di categoria', champsSay: 'Ognuno ha la sua cintura, e nessuno vuole dividerla con te.',
+    intro: 'Sette titoli in sette zone. Poi si torna a casa, per quello che conta.', wonWorld: 'Sette titoli e il mondiale. Ma i campioni delle categorie dicono che una cintura sola non basta.', wonAll: 'Il mondiale e le cinque cinture. Non resta nessuno, ma le palestre sono sempre aperte.',
     done: (n, of) => `${n} su ${of}`, titles: (n) => `Titoli vinti: ${n} su 7`, needFoe: (n) => `Si apre battendo ${n} nei circuiti di casa`, needStop: (n, c) => `Si apre vincendo: ${n}, ${c}`, needAll: 'Prima batti gli altri otto', needTitles: (n) => (n === 1 ? 'Manca un titolo' : `Mancano ${n} titoli`),
     boost: 'Qui rendono di più', homeGym: 'Tutti gli esercizi, e il caffè di Ada.', train: 'Allenati', trainGo: (c) => `Parti per ${c}`, local: 'Palestra giusta: +30%',
     enter: 'Entra nel torneo', dare: 'Accetta la sfida', resume: (w) => `Riprendi: ${w}`, left: (n) => `Sali sul ring con il ${n}% di vita.`, prize: 'In palio', prizeWon: 'Vinto', belt: 'Titolo in palio', hard: 'livello', lv: ['Tosto', 'Duro', 'Durissimo', 'Leggenda'],
@@ -82,6 +84,32 @@ export const T = {
   },
 
   board: { title: 'Tabellone', locked: 'Prima batti gli altri', beaten: 'Battuto', now: 'Tocca a te', record: 'Record', from: 'Da', purse: 'Borsa', rounds: 'riprese', boss: 'Titolo di circuito', final: 'Titolo assoluto', south: 'Mancino', sig: 'Colpo firma', ada: 'Il consiglio di Ada', up: 'Sali sul ring', free: 'Incontro amichevole: borsa ridotta.' },
+  /** Everybody there is to meet, and the card of each. The four bars and the lines about his head are made by profile.js. */
+  roster: {
+    tile: 'Pugili', title: 'Pugili', seen: (n, of) => `Incontrati ${n} su ${of}`, all: 'Tutti', champs: 'Campioni', unknown: 'Non l’hai ancora incontrato', beaten: 'Battuto', todo: 'Da battere', prev: 'Il pugile prima', next: 'Il pugile dopo',
+    lock: 'Battilo in carriera: da allora potrai sfidarlo quando vuoi, e salire sul ring al posto suo.', dare: 'Sfidalo', play: 'Combatti con lui', late: 'Il suo modello non è ancora arrivato sul dispositivo: per ora c’è il manifesto.',
+    height: 'Altezza', weight: 'Peso', reach: 'Allungo', class: 'Categoria', stance: 'Guardia', record: 'Record', worth: 'Valore', think: 'Come ragiona', sig: 'Colpo firma', cm: (n) => `${n} cm`, kg: (n) => `${String(n).replace('.', ',')} kg`, stances: ['Normale', 'Mancina'],
+    classes: { piuma: 'Piuma', leggeri: 'Leggeri', welter: 'Welter', medi: 'Medi', supermedi: 'Supermedi', mediomassimi: 'Mediomassimi', cruiser: 'Massimi leggeri', massimi: 'Massimi' },
+    bars: { power: 'Potenza', speed: 'Velocità', stamina: 'Resistenza', skill: 'Tecnica' },
+    styles: { stilista: 'Stilista', incontrista: 'Incontrista', picchiatore: 'Picchiatore', incalzatore: 'Incalzatore', demolitore: 'Demolitore', velocista: 'Velocista', illusionista: 'Illusionista', incassatore: 'Incassatore', completo: 'Completo' },
+    styleSay: {
+      stilista: 'Boxa da lontano, col diretto. Vuole che tu non arrivi mai.', incontrista: 'Aspetta il tuo colpo per rispondere col suo. Chi parte per primo, paga.', picchiatore: 'Pochi complimenti: viene avanti e tira forte.',
+      incalzatore: 'Non ti lascia respirare: tanti colpi, sempre addosso.', demolitore: 'Lavora al corpo finché non ti manca il fiato.', velocista: 'Mani e gambe più svelte delle tue. Colpisce, e non c’è già più.',
+      illusionista: 'Finte, angoli, colpi che non partono. Non credergli mai.', incassatore: 'Li prende tutti e resta in piedi. Ci vuole pazienza.', completo: 'Sa fare tutto, e sceglie cosa in base a te.',
+    },
+    mind: {
+      start: { study: 'Nel primo mezzo minuto ti studia, e impara in fretta.', rush: 'Parte a razzo all’inizio di ogni ripresa.', slow: 'Parte piano e cresce ripresa dopo ripresa.', none: 'Comincia come finisce: sempre allo stesso passo.' },
+      hurt: { rage: 'Ferito si scatena: più colpi, meno guardia.', shell: 'Ferito si chiude, e risponde di rimessa.', flee: 'Ferito scappa e gira al largo.', cold: 'Ferito non cambia niente: resta lucido.', none: 'Ferito tira avanti come può.' },
+      lead: { coast: 'In vantaggio amministra.', press: 'In vantaggio vuole chiudere prima del gong.' }, trail: { gamble: 'Se verso la fine è sotto ai punti, si gioca tutto.' },
+      reads: { side: 'Impara da che parte schivi.', guard: 'Guarda dove tieni i guantoni, e mira altrove.', series: 'Conta quanti colpi tiri di fila.', step: 'Se entri sempre dritto, ti aspetta col diretto.' },
+      ropes: { yes: 'Se hai le spalle alle corde, ha una serie pronta.' }, kill: { yes: 'Se ti vede barcollare, viene a finire il lavoro.' },
+    },
+  },
+  /** A fight outside the career, between any two who have been beaten in it. */
+  free: {
+    tile: 'Incontro libero', title: 'Incontro libero', say: 'Fuori carriera: niente borsa e niente record. Solo guantoni.', me: 'Il tuo angolo', foe: 'L’altro angolo', you: 'Tu',
+    none: 'Batti un pugile in carriera e lo ritrovi qui: da sfidare quando vuoi, o da portare tu sul ring.', rounds: (n) => `${n} riprese`, go: 'Combatti', again: 'Rivincita', out: 'Esci', pick: 'Scegli chi sta nell’altro angolo',
+  },
   vs: 'contro', presents: 'La palestra popolare Ultimo Gong presenta', round: (n) => `Ripresa ${n}`, last: 'Ultima ripresa', fight: 'Combatti!', skip: 'Tocca per saltare',
 
   hud: { grit: 'Grinta', ready: 'Due dita insieme', pause: 'Pausa', tapNow: 'Tocca quando si chiude!' },
@@ -93,6 +121,13 @@ export const T = {
     good: ['Bene. Continua così e non farti prendere la mano.', 'Lo senti? Il pubblico è dalla tua.', 'Sta respirando con la bocca. È stanco.'],
     even: ['È in equilibrio. Vince chi sbaglia di meno.', 'Meno pugni, più mira.', 'Aspetta la luce sul guantone, poi muoviti.'],
     bad: ['Respira. Guardami. Ora ricominciamo da capo.', 'Stai picchiando contro la guardia. Lavora al corpo.', 'Schiva una volta, una sola, e poi entra.'] },
+  // What the opponent has in mind, under his name while it happens (a few words: the bar is narrow), and what Ada makes of it at the corner.
+  mind: {
+    state: { study: 'Ti studia', rush: 'Parte a razzo', slow: 'Parte piano', grown: 'Ora è caldo', coast: 'Amministra il vantaggio', press: 'Vuole chiudere', gamble: 'Si gioca tutto', rage: 'Ferito: si scatena', shell: 'Ferito: si chiude', flee: 'Ferito: scappa', cold: 'Ferito, ma lucido' },
+    read: { side: 'Sa da che parte schivi', hi: 'Mira sotto la guardia', lo: 'Mira sopra la guardia', series: 'Conta i tuoi colpi', step: 'Ti aspetta al varco' },
+    lost: 'L’hai confuso',
+    ada: { side: 'Schivi sempre dalla stessa parte, e lui l’ha capito. Cambia lato.', hi: 'Ti lavora sotto i guantoni. Quando mira al corpo, guardia bassa.', lo: 'Tieni le mani troppo giù, e ti cerca la testa. Su quella guardia.', series: 'Sa quanti colpi tiri prima di fermarti. Una serie corta, una lunga: cambia.', step: 'Entri sempre dritto, e lui ti aspetta col diretto. Vieni di lato, o fingi.' },
+  },
   cards: 'Cartellini',
 
   result: { win: 'Vittoria', lose: 'Sconfitta', draw: 'Pari', KO: 'per KO', TKO: 'per KO tecnico', PUNTI: 'ai punti', TEMPO: 'tempo scaduto', COLPI: 'troppi colpi presi', at: (r, t) => `Ripresa ${r} · ${t}`, landed: 'Colpi a segno', dodged: 'Schivate', best: 'Serie più lunga', downs: 'Atterramenti', purse: 'Borsa', sessions: '2 sedute di allenamento', again: 'Rivincita', gym: 'In palestra', next: 'Continua', newCircuit: 'Si apre un nuovo circuito', one: '1 seduta di allenamento', newZone: (n) => `Si apre: ${n}`, on: (w) => `Avanti: ${w}`, retry: 'Riprova', map: 'Alla mappa', through: (w) => (w === 'finale' ? 'In finale!' : 'Uno di meno!'), cup: 'Torneo vinto', dare: 'Sfida vinta' },

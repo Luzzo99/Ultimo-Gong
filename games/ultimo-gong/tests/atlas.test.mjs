@@ -31,8 +31,11 @@ test('the lands are whole: every zone has some, every ring is closed ground, not
   for (const [z, l] of Object.entries(L)) { assert.ok(l.length, z); for (const rings of l) for (const r of rings) { assert.ok(r.length >= 3, z); for (const [lat, lon] of r) assert.ok(Math.abs(lat) <= 90.01 && lon >= -200 && lon <= 200, `${z} ${lat} ${lon}`); } }
 });
 test('every town stands on the land of its own zone, or on its coast', () => {
-  for (const p of STOPS) { const z = p.zone === 'mondo' ? 'italia' : p.zone, ok = L[z].some((rings) => inside(rings, p.at)), d = Math.min(...L[z].map((rings) => shore(rings, p.at))); assert.ok(ok || d < 0.9, `${p.city} is ${d.toFixed(2)} degrees from ${z}`); }
+  // The champions of the weights live all over the world: each of them in the lands of one of the zones.
+  const HOME = { 'mo-title': 'italia', 'mo-leggeri': 'asia', 'mo-welter': 'asia', 'mo-medi': 'resto', 'mo-mediomassimi': 'europa', 'mo-massimi': 'resto' };
+  for (const p of STOPS) { const z = p.zone === 'mondo' ? HOME[p.id] : p.zone, ok = L[z].some((rings) => inside(rings, p.at)), d = Math.min(...L[z].map((rings) => shore(rings, p.at))); assert.ok(ok || d < 0.9, `${p.city} is ${d.toFixed(2)} degrees from ${z}`); }
 });
 test('the view of a zone holds all its towns', () => {
-  for (const z of TOUR) { const [lat, lon, deg] = zone(z.id).view; for (const p of z.stops) { const d = gap([lat, lon], p.at); assert.ok(d < deg * 0.7, `${p.city}: ${d.toFixed(1)} of ${deg}`); } }
+  for (const z of TOUR) { const [lat, lon, deg] = zone(z.id).view; for (const p of z.stops) { const d = gap([lat, lon], p.at); assert.ok(p.far ? d > deg : d < deg * 0.7, `${p.city}: ${d.toFixed(1)} of ${deg}`); } }
+  assert.deepEqual(STOPS.filter((p) => p.far).map((p) => p.city), ['Auckland'], 'one town only is too far to be seen with the rest of its zone');
 });

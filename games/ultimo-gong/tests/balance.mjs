@@ -11,7 +11,7 @@ const cell = (f, skill) => {
   for (let k = 0; k < N; k++) { const r = playMatch({ stats: expected(FOES.indexOf(f)), foe: f, seed: k + 1, skill }); w += r.winner === 'p'; secs += r.secs; rd += r.round; pd += r.p.downs; fd += r.f.downs; land += r.p.stat.landed; }
   return `${String(Math.round((w / N) * 100)).padStart(3)}% ${String(Math.round(secs / N)).padStart(3)}s r${(rd / N).toFixed(1)} kd${(pd / N).toFixed(1)}/${(fd / N).toFixed(1)} h${Math.round(land / N)}`.padEnd(30);
 };
-if (process.send) { process.send(list.map((f) => cell(f, process.env.SKILL))); process.disconnect(); } else {
+if (!process.argv[1] || !process.argv[1].endsWith('balance.mjs')) { /* somebody only wants `expected` */ } else if (process.send) { process.send(list.map((f) => cell(f, process.env.SKILL))); process.disconnect(); } else {
   const cols = await Promise.all(skills.map((skill) => new Promise((ok) => { fork(new URL(import.meta.url), process.argv.slice(2), { env: { ...process.env, SKILL: skill } }).on('message', ok); })));
   console.log('foe         ' + skills.map((s) => s.padEnd(30)).join('')); list.forEach((f, i) => console.log(f.id.padEnd(12) + cols.map((c) => c[i]).join('')));
 }

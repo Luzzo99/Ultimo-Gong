@@ -1,6 +1,7 @@
 // Screens around the fight. Each method fills #ui; clicks come back through app.do(name, arg).
 import { dots, T } from './text.js';
-import { CIRCUITS, FOES } from './roster.js';
+import { ALL, CIRCUITS, FOES } from './roster.js';
+import { flag, profile } from './profile.js';
 import { COMBOS } from './sim.js';
 import { DRILLS, GEAR, item, LIMITS } from './career.js';
 import { DOES, parseSigns, SIGNS } from './thumbs.js';
@@ -10,7 +11,7 @@ import { drawn, gesture, icon, star } from './icons.js';
 import { LV } from './drills.js';
 import { count, GOALS, LEVELS, PAY, TRAINS } from './games.js';
 import { frame, hand } from './camera.js';
-import { BOOST, doneOf, stop, suits, titles, TOUR, zone, zoneOpen } from './world.js';
+import { beat, BOOST, doneOf, own, seen, stop, suits, titles, TOUR, zone, zoneOpen } from './world.js';
 
 export const picture = (id) => `assets/cards/${id}.webp`, face = (id) => `assets/cards/${id}_f.webp`; const card = picture;
 const G = (f) => `--g:var(--${f.zone || CIRCUITS[f.circuit].id})`;
@@ -82,7 +83,50 @@ export class Ui {
       : `<button class="next" data-a="map" style="--g:var(--mondo)"><img src="${card(s.id)}" alt=""><span class="in"><span>${T.hub.champion}</span><span class="nick">${esc(s.name)}</span><span class="go">${T.hub.rematch}</span></span></button>`;
     const tile = (a, i, l, b = '') => `<button class="tile" data-a="${a}">${icon(i)}${l}${b}</button>`;
     this.set(`<section class="screen hub"><div class="bar"><div class="who grow"><img src="${face(s.id)}" alt=""><div style="min-width:0"><b>${esc(s.name)}</b><span class="small">${s.rec.w}-${s.rec.l}${s.rec.d ? '-' + s.rec.d : ''}, ${s.rec.ko} KO</span></div></div><span class="purse">${T.euro(s.purse)}</span>${ico('options', 'gear', T.hub.options)}</div>
-      <div class="cols">${s.lesson && !s.swipe && !words ? adaAsk(T.lesson.ask, 'lesson', T.lesson.go, T.lesson.news) : ada(say)}${next}<div class="tiles"><button class="tile map" data-a="map">${icon('globe')}${T.map.tile}<span class="belts" role="img" aria-label="${T.map.titles(titles(s).length)}">${TOUR.map((z) => `<i class="${titles(s).includes(z.id) ? 'on' : ''}"></i>`).join('')}</span>${fresh ? `<span class="badge">${T.map.news}</span>` : ''}</button>${tile('train', 'train', T.hub.train, n ? `<span class="badge">${T.hub.sessions(n)}</span>` : '')}${tile('locker', 'locker', T.hub.locker)}${tile('board', 'board', T.hub.board)}${tile('combos', 'combos', T.hub.combos)}</div></div></section>`);
+      <div class="cols">${s.lesson && !s.swipe && !words ? adaAsk(T.lesson.ask, 'lesson', T.lesson.go, T.lesson.news) : ada(say)}${next}<div class="tiles"><button class="tile map" data-a="map">${icon('globe')}${T.map.tile}<span class="belts" role="img" aria-label="${T.map.titles(titles(s).length)}">${TOUR.map((z) => `<i class="${titles(s).includes(z.id) ? 'on' : ''}"></i>`).join('')}</span>${fresh ? `<span class="badge">${T.map.news}</span>` : ''}</button>${tile('train', 'train', T.hub.train, n ? `<span class="badge">${T.hub.sessions(n)}</span>` : '')}${tile('locker', 'locker', T.hub.locker)}${tile('board', 'board', T.hub.board)}${tile('combos', 'combos', T.hub.combos)}${tile('roster', 'faces', T.hub.roster)}${tile('free', 'glove', T.hub.free)}</div></div></section>`);
+  }
+
+  /** Everybody there is to meet: a face and a name for those who have been seen, a shadow for the others. z: a zone, 'mondo' for the champions, '' for all. */
+  roster(z = '') {
+    const s = this.c.s, R = T.roster, all = ALL.map((f) => ({ f, at: f.zone || 'italia' })).sort((a, b) => own(a.f) - own(b.f)), n = all.filter((x) => seen(s, x.f.id)).length, list = all.filter((x) => !z || x.at === z);
+    const chip = (id, l) => `<button data-a="roster" data-v="${id}" class="${id === z ? 'on' : ''}" aria-pressed="${id === z}">${l}</button>`;
+    this.set(`<section class="screen solid">${head(R.title)}<div class="chips">${chip('', R.all)}${TOUR.map((t) => chip(t.id, t.name)).join('')}${chip('mondo', R.champs)}</div><div class="scroll"><p class="small" style="margin-bottom:9px">${R.seen(n, all.length)}</p>
+      <div class="mugs">${list.map(({ f, at }) => { const k = seen(s, f.id); return `<button data-a="boxer" data-v="${f.id}" class="${k ? '' : 'lock'}" ${k ? '' : 'disabled'} style="--g:var(--${at})" aria-label="${k ? esc(f.nick) : R.unknown}"><i><img src="${face(f.id)}" alt="" loading="lazy"></i><b>${k ? esc(f.nick) : '?'}</b><span class="small">${k ? `${flag(f.cc)} ${beat(s, f.id) ? R.beaten : R.todo}` : '&nbsp;'}</span></button>`; }).join('')}</div></div></section>`);
+    const on = this.root.querySelector('.chips .on'), box = this.root.querySelector('.chips'); box.scrollLeft = on.offsetLeft - box.offsetLeft - box.clientWidth / 2 + on.clientWidth / 2;
+  }
+  /** The card of one boxer, under his model as it turns. flat: 'wait' while the model is on its way, 'late' when it has not come: his poster instead. */
+  boxer(f, flat = '') {
+    const s = this.c.s, R = T.roster, p = profile(f), won = beat(s, f.id), known = ALL.filter((x) => seen(s, x.id)).sort((a, b) => own(a) - own(b)), i = known.findIndex((x) => x.id === f.id), n = known.length;
+    const fact = (l, v) => `<div><b>${v}</b>${l}</div>`, bar = (k) => `<div class="stat"><span>${R.bars[k]}</span><div class="ink"><i style="transform:scaleX(${p.bars[k] / 100})"></i></div><b>${p.bars[k]}</b></div>`;
+    const from = f.from.endsWith(p.nation) ? esc(f.from) : `${p.nation} · ${esc(f.from)}`;
+    this.set(`<section class="screen boxer ${flat ? 'flat' : ''}" style="--g:var(--${f.zone || 'italia'})"><div class="head">${ico('roster', 'back', T.back, this.app.rosterZone || '')}<h2>${esc(f.nick)}</h2>${n > 1 ? `<span class="row">${ico('boxer', 'back', R.prev, known[(i + n - 1) % n].id)}<span class="flip">${ico('boxer', 'back', R.next, known[(i + 1) % n].id)}</span></span>` : ''}</div>
+      <div class="spin" aria-hidden="true">${flat ? `<img src="${picture(f.id)}" alt="">` : ''}</div>
+      <div class="card2"><div class="scroll"><div class="who2"><span class="worth"><b>${p.worth}</b>${R.worth}</span><span class="grow"><b>${esc(f.first)} ${esc(f.last)}</b><span class="small">${p.flag} ${from}</span></span><span class="badge ${won ? '' : 'off'}">${won ? R.beaten : R.todo}</span></div>
+        <div class="facts">${fact(R.height, R.cm(p.cm))}${fact(R.weight, R.kg(p.kg))}${fact(R.reach, R.cm(p.reach))}${fact(R.class, R.classes[p.weight])}${fact(R.stance, R.stances[p.south ? 1 : 0])}${fact(R.record, f.record)}</div>
+        <div class="note"><b>${R.styles[p.style]}</b>${R.styleSay[p.style]}</div><div class="rates">${Object.keys(R.bars).map(bar).join('')}</div>
+        <div class="note"><b>${R.think}</b><ul>${p.mind.map(([g, v]) => `<li>${R.mind[g][v]}</li>`).join('')}</ul></div><div class="note"><b>${R.sig}: ${esc(f.sig.name)}</b>${esc(f.sig.tip)}</div><div class="note">${esc(f.bio)}</div>
+        ${flat === 'late' ? `<p class="small" style="margin-top:8px">${R.late}</p>` : ''}</div>
+        ${won ? `<div class="row">${btn('freeFoe', R.dare, 'red grow', f.id)}${btn('freeMe', R.play, 'ghost grow', f.id)}</div>` : `<p class="small lockline">${icon('lock')}<span>${R.lock}</span></p>`}</div></section>`);
+    // The camera puts him in the part of the screen that the card leaves free, and a finger on him turns him round.
+    const pad = this.root.querySelector('.spin'), fit = () => { const r = pad.getBoundingClientRect(); if (r.width && pad.isConnected) this.app.gym.frame(r.left / innerWidth, r.top / innerHeight, r.right / innerWidth, r.bottom / innerHeight); }; let x = null;
+    fit(); this.watch?.disconnect(); if (window.ResizeObserver) (this.watch = new ResizeObserver(fit)).observe(pad);
+    pad.onpointerdown = (e) => { x = e.clientX; pad.setPointerCapture(e.pointerId); this.app.gym.turn(0); };
+    pad.onpointermove = (e) => { if (x !== null) { this.app.gym.turn((e.clientX - x) * 0.012); x = e.clientX; } };
+    pad.onpointerup = pad.onpointercancel = () => { x = null; this.app.gym.turn(0, false); };
+  }
+  /** A fight outside the career. sel: { me: '' for the player's own boxer, foe, rounds }. Choosing redraws the page where it was. */
+  free(sel) {
+    const s = this.c.s, F = T.free, R = T.roster, open = ALL.filter((f) => beat(s, f.id)).sort((a, b) => own(a) - own(b)), foe = open.find((f) => f.id === sel.foe), me = open.find((f) => f.id === sel.me);
+    const was = [...this.root.querySelectorAll('.free .lane')].map((e) => e.scrollLeft), top = this.root.querySelector('.free .scroll')?.scrollTop || 0;
+    const mug = (a, id, img, name, on, off) => `<button data-a="${a}" data-v="${id}" class="${on ? 'on' : ''}" ${off ? 'disabled' : ''} aria-pressed="${on}"><i><img src="${face(img)}" alt="" loading="lazy"></i><b>${esc(name)}</b></button>`;
+    const side = (img, name, small) => `<span><img src="${face(img)}" alt=""><b>${esc(name)}</b><span class="small">${small}</span></span>`, line = (f) => { const p = profile(f); return `${R.styles[p.style]} · ${R.worth.toLowerCase()} ${p.worth}`; };
+    this.set(`<section class="screen solid free">${head(F.title)}<div class="scroll"><p class="why">${F.say}</p>${open.length ? `
+      <h4 class="lbl">${F.me}</h4><div class="lane">${mug('freeMe', '', s.id, s.name.split(' ')[0], !me)}${open.map((f) => mug('freeMe', f.id, f.id, f.nick, f === me, f === foe)).join('')}</div>
+      <h4 class="lbl">${F.foe}</h4><div class="lane">${open.map((f) => mug('freeFoe', f.id, f.id, f.nick, f === foe, f === me)).join('')}</div>` : `<div class="note">${F.none}</div>`}</div>
+      <div class="set">${open.length ? `<div class="duel">${side(me ? me.id : s.id, me ? me.nick : s.name.split(' ')[0], me ? line(me) : `${s.rec.w}-${s.rec.l}${s.rec.d ? '-' + s.rec.d : ''}`)}<i>${T.vs}</i>${foe ? side(foe.id, foe.nick, line(foe)) : `<span class="small">${F.pick}</span>`}</div>
+      ${seg('freeRounds', [F.rounds(3), F.rounds(5)], sel.rounds === 5 ? 1 : 0)}` : ''}<button class="btn red big wide" data-a="freeGo" ${foe ? '' : 'disabled'}>${F.go}</button></div></section>`);
+    this.root.querySelectorAll('.free .lane').forEach((e, i) => { if (was[i] !== undefined) e.scrollLeft = was[i]; else { const on = e.querySelector('.on'); if (on) e.scrollLeft = on.offsetLeft - e.offsetLeft - e.clientWidth / 2 + on.clientWidth / 2; } });
+    if (was.length) { this.root.querySelector('.free .scroll').scrollTop = top; this.root.firstElementChild.classList.add('still'); }
   }
 
   board() {
@@ -103,15 +147,18 @@ export class Ui {
 
   /** c: the fight as the map dealt it, or null for the circuits at home. */
   vs(me, f, c = null) {
-    const h = CIRCUITS[f.circuit], p = c && c.stop, name = p ? p.name : h.name, where = p ? `${esc(p.city)}${c.of > 1 ? `, ${T.map.round(c.step, c.of)}` : ''}${p.rule && T.map.rules[p.rule.k] ? `. ${T.map.rules[p.rule.k][0]}` : ''}` : h.place.toLowerCase();
-    this.set(`<section class="screen versus" style="${p ? `--g:var(--${p.zone})` : G(f)}"><div class="half a"><img src="${card(me.id)}" alt=""><div><b>${esc(me.name.split(' ')[0])}</b><span>${esc(me.name.split(' ').slice(1).join(' '))}</span></div></div><div class="mid">${T.vs}<small>${esc(name)}, ${where}</small></div><div class="half b"><img src="${card(f.id)}" alt=""><div><b>${esc(f.nick)}</b><span>${esc(f.first)} ${esc(f.last)}</span></div></div><div class="ink"><i id="vsbar"></i></div></section>`);
+    const h = CIRCUITS[f.circuit], p = c && c.stop, name = c && c.free ? T.free.title : p ? p.name : h.name, where = c && c.free ? T.free.rounds(c.rounds) : p ? `${esc(p.city)}${c.of > 1 ? `, ${T.map.round(c.step, c.of)}` : ''}${p.rule && T.map.rules[p.rule.k] ? `. ${T.map.rules[p.rule.k][0]}` : ''}` : h.place.toLowerCase();
+    const big = (t) => { t = t.replace(/\u00a0/g, ' '); const n = Math.max(...t.split(' ').map((x) => x.length)); return `<b${n > 9 ? ` style="--k:${(9 / n).toFixed(2)}"` : ''}>${esc(t)}</b>`; };
+    this.set(`<section class="screen versus" style="${p ? `--g:var(--${p.zone})` : G(f)}"><div class="half a"><img src="${card(me.id)}" alt=""><div>${big(me.name.split(' ')[0])}<span>${esc(me.name.split(' ').slice(1).join(' '))}</span></div></div><div class="mid">${T.vs}<small>${esc(name)}, ${where}</small></div><div class="half b"><img src="${card(f.id)}" alt=""><div>${big(f.nick)}<span>${esc(f.first)} ${esc(f.last)}</span></div></div><div class="ink"><i id="vsbar"></i></div></section>`);
   }
   /** While another gym is being put together. */
   going(z) { const p = z.stops.find((x) => x.kind === 'gym'); this.set(`<section class="screen going" style="--g:var(--${z.id})"><div><small>${esc(p.city)}</small><h1>${esc(p.name)}</h1><p>${esc(p.text)}</p></div></section>`); }
   progress(k) { const b = document.getElementById('vsbar'); if (b) b.style.transform = `scaleX(${k})`; }
 
   corner(m, foe) {
-    const last = m.cards[m.cards.length - 1], d = m.p.hp / m.p.max - m.f.hp / m.f.max, line = m.round === 1 && Math.random() < 0.6 ? foe.ada : pick(d > 0.12 ? T.corner.good : d < -0.12 ? T.corner.bad : T.corner.even);
+    // What he has understood of you comes before everything else: it is the one thing that can be changed in a minute.
+    const R = m.ai.read, known = R.side !== undefined ? 'side' : R.guard || (R.series ? 'series' : R.step ? 'step' : '');
+    const last = m.cards[m.cards.length - 1], d = m.p.hp / m.p.max - m.f.hp / m.f.max, line = known ? T.mind.ada[known] : m.round === 1 && Math.random() < 0.6 ? foe.ada : pick(d > 0.12 ? T.corner.good : d < -0.12 ? T.corner.bad : T.corner.even);
     const c = (k, t, h) => `<button class="card" data-a="corner" data-v="${k}">${icon(k)}<b>${t}</b>${h}</button>`;
     this.set(`<section class="screen corner"><div class="judges">${T.cards} ${last.map((j) => `<span>${j[0]}-${j[1]}</span>`).join('')}</div><div class="cols">${ada(line)}<div class="picks">${c('ice', T.corner.ice, T.corner.iceHint)}${c('water', T.corner.water, T.corner.waterHint)}${c('grit', T.corner.grit, T.corner.gritHint)}</div></div></section>`);
   }
@@ -122,7 +169,7 @@ export class Ui {
     this.set(`<section class="screen result"><div class="cols"><div class="said"><div class="ttl ${w ? 'w' : ''}">${title}</div><div class="how">${T.result[r.how]}${cards}. ${T.result.at(r.round, clock(r.time))}</div>${w ? `<p>«${esc(foe.lines.lose)}» ${esc(foe.first)}</p>` : ada(pick(T.adaLose))}</div><div class="sum">
       <div class="tally"><span></span><span class="hd">${esc(m.name.split(' ')[0])}</span><span class="hd">${esc(foe.nick)}</span>${row(T.result.landed, p.landed, f.landed)}${row(T.result.dodged, p.dodged + p.parried, f.dodged)}${row(T.result.best, p.best, f.best)}${row(T.result.downs, m.f.downs, m.p.downs)}</div>
       <div class="gain">${p0 && w && out.first && !out.more && (p0.kind === 'cup' || p0.kind === 'dare') ? `<span class="alt">${icon(T.map.icons[p0.kind])}${T.result[p0.kind]}</span>` : ''}${out.title ? `<span class="alt">${icon('belt')}${esc(out.title)}</span>` : ''}${out.purse ? `<span>+ ${T.euro(out.purse)}</span>` : ''}${out.sessions ? `<span class="alt">+ ${out.sessions === 1 ? T.result.one : T.result.sessions}</span>` : ''}${out.circuit ? `<span class="alt">${T.result.newCircuit}</span>` : ''}${out.prize ? `<span class="alt">${T.prizeWon(esc(out.prize.name))}</span>` : ''}${out.more ? `<span class="alt">${T.result.through(T.map.round(out.step + 1, out.of))}</span>` : ''}${out.zones.map((z) => `<span class="alt">${T.result.newZone(esc(z.name))}</span>`).join('')}</div>
-      <div class="row">${p0 ? (out.more || (w && out.first) ? '' : btn('fight', w ? T.result.again : T.result.retry, 'ghost grow', p0.id)) + btn('after', out.more ? T.result.on(T.map.round(out.step + 1, out.of)) : w && out.first ? T.result.next : T.result.map, 'red grow') : (w && out.first ? '' : btn('fight', T.result.again, 'ghost grow', foe.id)) + btn('after', w && (out.crown || out.zones.length) ? T.result.next : T.result.gym, 'red grow')}</div></div></div></section>`);
+      <div class="row">${out.free ? btn('freeGo', T.free.again, 'ghost grow') + btn('after', T.free.out, 'red grow') : p0 ? (out.more || (w && out.first) ? '' : btn('fight', w ? T.result.again : T.result.retry, 'ghost grow', p0.id)) + btn('after', out.more ? T.result.on(T.map.round(out.step + 1, out.of)) : w && out.first ? T.result.next : T.result.map, 'red grow') : (w && out.first ? '' : btn('fight', T.result.again, 'ghost grow', foe.id)) + btn('after', w && (out.crown || out.zones.length) ? T.result.next : T.result.gym, 'red grow')}</div></div></div></section>`);
   }
   /** world: the last ending of all, after the world title. */
   ending(name, world = false) { const E = world ? T.world : T.end; this.set(`<section class="screen" style="background:var(--${world ? 'mondo' : 'teatro'});color:var(--ink);justify-content:space-between"><div style="text-align:center;padding-top:3vh"><h1 style="font-size:clamp(66px,23vmin,150px)">${E.title}</h1><p style="font:400 clamp(20px,6vmin,32px)/1.15 var(--slab)">${esc(name)}</p></div><img src="${card(this.c.s.id)}" alt="" style="height:min(44vh,420px);align-self:center"><div style="background:var(--ink);color:var(--paper);padding:16px var(--r) calc(16px + var(--b)) var(--l);margin:-12px calc(-1*var(--r)) calc(-1*var(--b)) calc(-1*var(--l))">${E.text.map((t) => `<p style="margin-bottom:8px">${t}</p>`).join('')}${btn('hubNew', E.cont, 'wide')}</div></section>`); }

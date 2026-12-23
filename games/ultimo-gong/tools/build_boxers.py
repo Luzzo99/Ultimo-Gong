@@ -17,9 +17,12 @@ import scipy.sparse.linalg as spl
 
 sys.path.insert(0, os.path.dirname(__file__))
 import mh
-from roster import ATHLETE, ROSTER
+from roster import ATHLETE, MORE, ROSTER
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "web", "assets")
+SECOND = bool(os.environ.get("GONG_MORE"))  # the second wave of boxers: same reference body, written elsewhere (see build_more.py)
+if SECOND:
+    ROSTER, OUT = {"p_nino": ROSTER["p_nino"], **MORE}, os.environ["GONG_OUT"]
 
 BONES = [
     "pelvis", "spineA", "spineB", "chest", "neck", "head",
@@ -423,8 +426,9 @@ def main():
         for nm, p in people.items():
             fh.write(f"  {nm}: {json.dumps(p)},\n")
         fh.write("};\n")
-    np.savez_compressed(os.path.join(os.path.dirname(__file__), "_cache.npz"),
-                        pv=pv, ref=shapes["p_nino"], **{"s_" + k: x for k, x in shapes.items()})
+    if not SECOND:
+        np.savez_compressed(os.path.join(os.path.dirname(__file__), "_cache.npz"),
+                            pv=pv, ref=shapes["p_nino"], **{"s_" + k: x for k, x in shapes.items()})
     print("wrote boxers.js", os.path.getsize(os.path.join(OUT, "boxers.js")) // 1024, "KB")
 
 

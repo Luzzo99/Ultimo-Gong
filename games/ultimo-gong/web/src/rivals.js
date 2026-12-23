@@ -69,7 +69,7 @@ export const RIVALS = [
   },
   {
     id: 'miraggio', first: 'Karim', nick: 'Miraggio', last: 'Zaydan', zone: 'medio', from: 'Amman, Giordania', record: '27-3', purse: 2400,
-    hp: 380, power: 2.45, speed: 1.24, chin: 0.90, stamina: 155, tell: 430, gap: [450, 1150], heart: 0.7, poise: 9, nerve: 4, rounds: 3,
+    hp: 380, power: 2.668, speed: 1.24, chin: 0.90, stamina: 155, tell: 430, gap: [450, 1150], heart: 0.7, poise: 9, nerve: 4, rounds: 3,
     size: 0.992, feet: { pace: 1.24, mass: 0.86, turn: 260, lag: 0.10, commit: 0.28, range: 1.64, press: 0.15, circ: 0.85, out: 0.60, moves: { sway: 4, slip: 2, side: 2, pivot: 2 } },
     guard: { hi: 0.40, lo: 0.16, react: 0.44, slip: 0.40, adapt: 0.08, counter: 0.34 },
     seqs: [[3, '~L w100 R'], [3, 'L HL'], [3, '~R w120 HL'], [2, 'L R'], [2, '~HL w120 BR'], [1, '~L w90 ~R w120 UL']],
@@ -124,7 +124,7 @@ export const RIVALS = [
   },
   {
     id: 'eclissi', first: 'Tunde', nick: 'Eclissi', last: 'Akinwale', zone: 'resto', boss: true, from: 'Lagos, Nigeria', record: '46-1', purse: 6500,
-    hp: 700, power: 2.10, speed: 1.12, chin: 1.45, stamina: 165, tell: 430, gap: [650, 1400], heart: 0.95, poise: 18, nerve: 4, rounds: 5,
+    hp: 700, power: 1.871, speed: 1.12, chin: 1.45, stamina: 165, tell: 430, gap: [650, 1400], heart: 0.95, poise: 18, nerve: 4, rounds: 5,
     size: 1.079, feet: { pace: 1.02, mass: 1.45, turn: 200, lag: 0.13, commit: 0.28, range: 1.52, press: 0.90, circ: 0.25, out: 0.05, moves: { slip: 2, sway: 2, side: 1 } },
     guard: { hi: 0.58, lo: 0.28, react: 0.44, slip: 0.10, adapt: 0.09, counter: 0.42 },
     seqs: [[4, 'L R'], [3, 'L HR'], [3, 'HL HR'], [2, 'BR HL'], [2, 'L UR'], [1, 'BL BR UR']],

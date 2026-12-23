@@ -2,7 +2,7 @@
 // in globe.js. Three pages: the whole world ('mondo'), a zone, a stop. Clicks come back through app.do, like in ui.js.
 import { Globe, ORDER } from './globe.js';
 import { gap } from './atlasmath.js';
-import { ahead, BOOST, card, doneOf, levelOf, met, missing, purseOf, stop, STOPS, stopOpen, stopWon, titles, TOUR, zone, zoneOpen, ZONES } from './world.js';
+import { ahead, BOOST, card, doneOf, extras, levelOf, met, missing, purseOf, stop, STOPS, stopOpen, stopWon, titles, TOUR, zone, zoneOpen, ZONES } from './world.js';
 import { FOES, foe } from './roster.js';
 import { item } from './career.js';
 import { icon, star } from './icons.js';
@@ -19,6 +19,10 @@ const pips = (n, of) => `<span class="pips4" role="img" aria-label="${M.done(n, 
 /** Whoever is met at a stop, in order. */
 const rivals = (p) => (p.field ? p.field.map(([id]) => foe(id)) : p.foe ? [foe(p.foe)] : []);
 const names = (p) => rivals(p).map((f) => f.nick);
+/** The champions of the weights are challengers by the rules, but nobody would call them that. */
+const kindOf = (p) => (p.zone === 'mondo' && p.kind === 'rival' ? M.champ5 : M.kind[p.kind]);
+/** A stop of the last zone that is somewhere else in the world: looked at like a town of its own. */
+const away = (p) => p.zone === 'mondo' && p.id !== 'mo-title';
 
 export class Atlas {
   constructor(app) { this.app = app; this.globe = null; this.zone = 'mondo'; this.stop = ''; this.pins = []; this.shown = {}; this.busy = 0; }
@@ -43,12 +47,12 @@ export class Atlas {
   }
   back() { if (this.busy) return; if (this.stop && this.zone !== 'mondo') this.go(this.zone); else if (this.zone !== 'mondo' || this.stop) this.go('mondo'); else this.app.do('hub'); }
   /** Where to look: the whole zone, or closer to the town of the open stop. */
-  view(z) { const p = this.stop && stop(this.stop); return p && p.zone !== 'mondo' ? [...p.at, z.view[2] * 0.62] : z.view; }
+  view(z) { const p = this.stop && stop(this.stop); return p && away(p) ? [...p.at, 24] : p && p.zone !== 'mondo' ? [...p.at, z.view[2] * 0.62] : z.view; }
   /** Turns the globe to what is being read. */
   look(cut) {
     const g = this.globe, z = zone(this.zone); this.layout(); this.paint();
     const here = homeOf(zone(this.s.at)).at, p = this.stop && stop(this.stop);
-    if (p && p.zone !== 'mondo') { g.goto(...this.view(z), cut); g.line(here, p.at); } else if (p) { g.goto(...z.view, cut); g.line(null); } else if (this.zone === 'mondo') { const v = zone(this.s.at).view; g.goto(Math.max(8, Math.min(34, v[0])), v[1], 150, cut); g.line(null); } else { const v = this.view(z); g.goto(v[0], v[1], g.fit(v, z.stops.map((q) => q.at)).deg, cut); const h = homeOf(z).at; g.line(z.id === this.s.at ? null : here, h); }
+    if (p && (p.zone !== 'mondo' || away(p))) { g.goto(...this.view(z), cut); g.line(here, p.at); } else if (p) { g.goto(...z.view, cut); g.line(null); } else if (this.zone === 'mondo') { const v = zone(this.s.at).view; g.goto(Math.max(8, Math.min(34, v[0])), v[1], 150, cut); g.line(null); } else { const v = this.view(z); g.goto(v[0], v[1], g.fit(v, z.stops.filter((q) => !q.far).map((q) => q.at)).deg, cut); const h = homeOf(z).at; g.line(z.id === this.s.at ? null : here, h); }
   }
   paint() { const s = this.s, w = titles(s), st = {}; for (const z of ORDER) { const q = zone(z); if (q) st[z] = { open: zoneOpen(s, q) && !(this.dim || []).includes(z), gold: w.includes(z) }; } this.globe.paint(st, this.zone === 'mondo' ? '' : this.zone); }
 
@@ -69,25 +73,28 @@ export class Atlas {
   need(p) { const t = missing(this.s, p); if (!t) return ''; const q = stop(t); return q ? M.needStop(q.name, q.city) : t === 'fulmine' ? M.needAll : M.needFoe(foe(t).nick); }
 
   world() {
-    const s = this.s, w = zone('mondo'), n = titles(s).length, last = stop('mo-title'), won = s.won.includes('mo-title');
-    return `<p class="lead">${won ? M.wonAll : M.intro}</p>${TOUR.map((z) => { const open = zoneOpen(s, z), here = z.id === s.at; return `<button class="spot zone ${open ? '' : 'lock'}" style="--g:var(--${z.id})" data-a="zone" data-v="${z.id}"><span class="ic">${icon(open ? 'pin' : 'lock')}</span><span class="grow"><b>${esc(z.name)}</b><span class="small">${open ? (here ? M.here : this.fresh(z) ? M.fresh : titles(s).includes(z.id) ? esc(z.champ) : esc(this.towns(z))) : esc(this.need(z))}</span></span>${pips(doneOf(s, z), 4)}</button>`; }).join('')}
-      <button class="spot zone last ${zoneOpen(s, w) ? '' : 'lock'}" style="--g:var(--mondo)" data-a="stop" data-v="mo-title"><span class="ic">${icon('belt')}</span><span class="grow"><b>${esc(last.name)}</b><span class="small">${won ? esc(w.champ) : zoneOpen(s, w) ? M.yours : M.needTitles(7 - n)}</span></span>${pips(n, 7)}</button>`;
+    const s = this.s, w = zone('mondo'), n = titles(s).length, last = stop('mo-title'), won = s.won.includes('mo-title'), five = w.stops.filter(away), [got, of] = extras(s, w), next = ahead(s, 'mondo');
+    // The champions of the weights come out when there is a champion of the world, and not before.
+    const more = won ? `<div class="zn sub"><h4>${M.champs}</h4><span class="small">${M.done(got, of)}</span></div><p class="lead">${M.champsSay}</p>${five.map((p) => this.row(p, next && next.stop && next.stop.id === p.id)).join('')}` : '';
+    return `<p class="lead">${got === of ? M.wonAll : won ? M.wonWorld : M.intro}</p>${TOUR.map((z) => { const open = zoneOpen(s, z), here = z.id === s.at; return `<button class="spot zone ${open ? '' : 'lock'}" style="--g:var(--${z.id})" data-a="zone" data-v="${z.id}"><span class="ic">${icon(open ? 'pin' : 'lock')}</span><span class="grow"><b>${esc(z.name)}</b><span class="small">${open ? (here ? M.here : this.fresh(z) ? M.fresh : titles(s).includes(z.id) ? esc(z.champ) : esc(this.towns(z))) : esc(this.need(z))}</span></span>${pips(doneOf(s, z), 4)}</button>`; }).join('')}
+      <button class="spot zone last ${zoneOpen(s, w) ? '' : 'lock'}" style="--g:var(--mondo)" data-a="stop" data-v="mo-title"><span class="ic">${icon('belt')}</span><span class="grow"><b>${esc(last.name)}</b><span class="small">${won ? esc(w.champ) : zoneOpen(s, w) ? M.yours : M.needTitles(7 - n)}</span></span>${pips(n, 7)}</button>${more}`;
   }
   towns(z) { return [...new Set(z.stops.map((p) => p.city))].join(', '); }
 
   list(z) {
-    const s = this.s, open = zoneOpen(s, z), next = ahead(s, z.id);
-    return `<div class="zn"><h3>${esc(z.name)}</h3>${pips(doneOf(s, z), 4)}</div><p class="lead">${open ? esc(z.say) : `${icon('lock')}<span>${esc(this.need(z))}</span>`}</p>${z.stops.map((p) => this.row(p, open && next && (next.stop ? next.stop.id === p.id : z.id === 'italia' && p.id === (next.foe.final ? 'it-title' : 'it-bout')))).join('')}`;
+    const s = this.s, open = zoneOpen(s, z), next = ahead(s, z.id), [got, of] = extras(s, z), row = (p) => this.row(p, open && next && (next.stop ? next.stop.id === p.id : z.id === 'italia' && p.id === (next.foe.final ? 'it-title' : 'it-bout')));
+    return `<div class="zn"><h3>${esc(z.name)}</h3>${pips(doneOf(s, z), 4)}</div><p class="lead">${open ? esc(z.say) : `${icon('lock')}<span>${esc(this.need(z))}</span>`}</p>${z.stops.filter((p) => p.kind !== 'rival').map(row).join('')}
+      <div class="zn sub"><h4>${M.rivals}</h4><span class="small">${M.done(got, of)}</span></div>${open ? `<p class="lead">${M.rivalsSay}</p>` : ''}${z.stops.filter((p) => p.kind === 'rival').map(row).join('')}`;
   }
   row(p, now) {
     const s = this.s, open = stopOpen(s, p), won = p.kind !== 'gym' && stopWon(s, p), half = s.cup && s.cup.id === p.id, who = p.kind === 'gym' ? '' : p.id === 'it-bout' ? `${Math.min(8, s.beaten.length)}/8` : open ? names(p).join(', ') : '';
-    return `<button class="spot ${open ? '' : 'lock'} ${now && !won ? 'now' : ''} ${this.town === p.city ? 'lit' : ''}" data-a="stop" data-v="${p.id}"><span class="ic">${icon(M.icons[p.kind])}</span><span class="grow"><b>${esc(p.name)}</b><span class="small">${M.kind[p.kind]}, ${esc(p.city)}${who ? `. ${esc(who)}` : ''}</span></span><span class="st">${won ? star(true) : !open ? icon('lock') : half ? M.half : p.kind === 'gym' ? (s.at === p.zone ? M.here : '') : now ? T.board.now : ''}</span></button>`;
+    return `<button class="spot ${open ? '' : 'lock'} ${now && !won ? 'now' : ''} ${this.town === p.city ? 'lit' : ''}" data-a="stop" data-v="${p.id}"><span class="ic">${icon(M.icons[p.kind])}</span><span class="grow"><b>${esc(p.name)}</b><span class="small">${away(p) ? '' : `${kindOf(p)}, `}${esc(p.city)}${who ? `. ${esc(who)}` : ''}</span></span><span class="st">${won ? star(true) : !open ? icon('lock') : half ? M.half : p.kind === 'gym' ? (s.at === p.zone ? M.here : '') : now ? T.board.now : ''}</span></button>`;
   }
 
   // ---- one stop --------------------------------------------------------------------------------------------------
   /** The page of a stop, and the buttons under it. */
   page(p) {
-    const s = this.s, z = zone(p.zone), open = stopOpen(s, p), won = p.kind !== 'gym' && stopWon(s, p), top = `<div class="zn">${ico('mapBack', 'back', T.back)}<span class="grow"><small>${M.kind[p.kind]}, ${esc(p.city)}</small><h3>${esc(p.name)}</h3></span>${won ? star(true) : ''}</div>`, text = `<p class="lead">${esc(p.text)}</p>`;
+    const s = this.s, z = zone(p.zone), open = stopOpen(s, p), won = p.kind !== 'gym' && stopWon(s, p), top = `<div class="zn">${ico('mapBack', 'back', T.back)}<span class="grow"><small>${kindOf(p)}, ${esc(p.city)}</small><h3>${esc(p.name)}</h3></span>${won ? star(true) : ''}</div>`, text = `<p class="lead">${esc(p.text)}</p>`;
     const shut = `<p class="need">${icon('lock')}<span>${esc(this.need(p))}</span></p>`;
     if (p.kind === 'gym') return [`${top}${text}${p.boost.length ? `<div class="note"><b>${M.boost}</b>${p.boost.map((k) => `<span class="tag">${icon(k)}${T.drills[k].name} +${Math.round((BOOST - 1) * 100)}%</span>`).join('')}</div>` : `<div class="note"><b>${M.kind.gym}</b>${M.homeGym}</div>`}`, open ? btn('camp', s.at === p.zone ? M.train : M.trainGo(p.city), 'red wide', p.id) : shut];
     if (p.id === 'it-bout') {
@@ -99,7 +106,7 @@ export class Atlas {
     const prize = p.prize && item(p.prize), rule = p.rule && M.rules[p.rule.k];
     const facts = `<div class="facts"><div><b>${home ? f.rounds : c.rounds} × ${clockOf(home ? 60 : c.time)}</b>${T.board.rounds}</div><div><b>${T.euro(Math.round((pay * (won ? 0.25 : 1)) / 10) * 10)}</b>${T.board.purse}</div><div><b>${home ? f.record : M.lv[p.lv < 4.5 ? 0 : p.lv < 6.5 ? 1 : p.lv < 8.4 ? 2 : 3]}</b>${home ? T.board.record : M.hard}</div></div>`;
     const says = p.ada || (p.kind === 'cup' ? M.adaCup : f.ada);
-    return [`${top}${show}${facts}${rule ? `<div class="note rule"><b>${rule[0]}</b>${typeof rule[1] === 'function' ? rule[1](p.rule.max) : rule[1]}</div>` : ''}${text}${prize ? `<div class="note"><b>${won ? M.prizeWon : M.prize}: ${esc(prize.name)}</b>${T.locker.one[prize.slot]}, ${perks(prize)}</div>` : ''}${p.kind === 'title' ? `<div class="note"><b>${M.belt}</b>${esc(z.champ)}</div>` : ''}${ada(says)}${won ? `<p class="small">${T.board.free}</p>` : ''}`, open ? this.actions(p) : shut];
+    return [`${top}${show}${facts}${rule ? `<div class="note rule"><b>${rule[0]}</b>${typeof rule[1] === 'function' ? rule[1](p.rule.max) : rule[1]}</div>` : ''}${text}${prize ? `<div class="note"><b>${won ? M.prizeWon : M.prize}: ${esc(prize.name)}</b>${T.locker.one[prize.slot]}, ${perks(prize)}</div>` : ''}${p.kind === 'title' ? `<div class="note"><b>${M.belt}</b>${esc(p.belt || z.champ)}</div>` : ''}${ada(says)}${won ? `<p class="small">${T.board.free}</p>` : ''}`, open ? this.actions(p) : shut];
   }
   step(p) { const c = this.s.cup; return c && c.id === p.id ? c.step : 0; }
   actions(p) {
@@ -115,11 +122,12 @@ export class Atlas {
   // ---- pins --------------------------------------------------------------------------------------------------------
   /** Zones from afar, towns from near: one pin for each town, whatever there is to do in it. */
   pin() {
-    const box = this.root.querySelector('.pins'), s = this.s, all = this.zone === 'mondo';
+    const box = this.root.querySelector('.pins'), s = this.s, all = this.zone === 'mondo', one = this.stop && stop(this.stop);
     const out = [];
-    if (all) for (const z of TOUR) out.push({ at: FLAG[z.id], html: `<button class="flag ${zoneOpen(s, z) ? '' : 'lock'}" data-a="zone" data-v="${z.id}" style="--c:var(--c-${z.id})">${zoneOpen(s, z) ? '' : icon('lock')}<b>${esc(z.name)}</b>${titles(s).includes(z.id) ? star(true) : ''}</button>` });
+    if (all && one && away(one)) out.push({ at: one.at, html: `<button class="pin on ${stopOpen(s, one) ? '' : 'lock'} ${stopWon(s, one) ? 'done' : ''}" data-a="stop" data-v="${one.id}" aria-label="${esc(one.city)}"><span>${icon(stopOpen(s, one) ? M.icons[one.kind] : 'lock')}</span><b>${esc(one.city)}</b></button>` }); // a champion at home: his town and nothing else
+    else if (all) for (const z of TOUR) out.push({ at: FLAG[z.id], html: `<button class="flag ${zoneOpen(s, z) ? '' : 'lock'}" data-a="zone" data-v="${z.id}" style="--c:var(--c-${z.id})">${zoneOpen(s, z) ? '' : icon('lock')}<b>${esc(z.name)}</b>${titles(s).includes(z.id) ? star(true) : ''}</button>` });
     else { const z = zone(this.zone), towns = new Map(); for (const p of z.stops) { if (!towns.has(p.city)) towns.set(p.city, []); towns.get(p.city).push(p); }
-      const side = this.sides(z, [...towns].map(([city, l]) => ({ city, at: l[0].at })));
+      const side = this.sides(z, [...towns].map(([city, l]) => ({ city, at: l[0].at, far: !!l[0].far })));
       box.classList.toggle('near', side.near);
       for (const [city, list] of towns) {
         const at = list[0].at, open = list.some((p) => stopOpen(s, p)), done = list.every((p) => p.kind === 'gym' || stopWon(s, p)), here = z.id === s.at && list.some((p) => p.kind === 'gym'), main = list.find((p) => p.kind !== 'gym' && stopOpen(s, p) && !stopWon(s, p)) || list[list.length - 1];
@@ -130,15 +138,27 @@ export class Atlas {
   /** How each pin leans, so that near towns do not cover each other (its tip stays on the town), and on which side of it the name is
    *  written: '' right, 'l' left, 'd' below, 'u' above. Few towns: every way is tried. Gives { town: { side, lean } }, and .near: towns so close that the pins are made smaller. */
   sides(z, towns) {
-    this.layout(); const f = this.globe.free, q = this.globe.fit(this.view(z), towns.map((t) => t.at), this.stop ? 1 : undefined).spots, P = towns.map((t, i) => ({ city: t.city, x: q[i].x, y: q[i].y, w: t.city.length * 7 + 10 })), out = {};
-    const all = (n, one) => { let best = 1e9, pick = null; for (let i = 0; i < n ** P.length; i++) { const c = P.map((_, k) => Math.floor(i / n ** k) % n), v = one(c); if (v < best) { best = v; pick = c; } } return [pick, best]; };
+    this.layout(); const f = this.globe.free, out = {}; for (const t of towns) out[t.city] = { side: '', css: '' };
+    if (!this.stop) towns = towns.filter((t) => !t.far); // the town on the other side of the globe is not in the picture: its pin is as it comes
+    const q = this.globe.fit(this.view(z), towns.map((t) => t.at), this.stop ? 1 : undefined).spots, P = towns.map((t, i) => ({ city: t.city, x: q[i].x, y: q[i].y, w: t.city.length * 7 + 10 }));
+    // Every way is tried while they are few; beyond that, one town at a time is moved to where it is best, until nothing moves.
+    const all = (n, one) => {
+      let best = 1e9, pick = null;
+      if (n ** P.length <= 20000) { for (let i = 0; i < n ** P.length; i++) { const c = P.map((_, k) => Math.floor(i / n ** k) % n), v = one(c); if (v < best) { best = v; pick = c; } } return [pick, best]; }
+      pick = P.map(() => 0); best = one(pick);
+      for (let turn = 0, moved = true; moved && turn < 8; turn++) { moved = false; for (let k = 0; k < P.length; k++) { const was = pick[k]; let top = was; for (let o = 0; o < n; o++) { pick[k] = o; const v = one(pick); if (v < best - 1e-9) { best = v; top = o; } } pick[k] = top; if (top !== was) moved = true; } }
+      return [pick, best];
+    };
     const head = (p, a, L) => [p.x + Math.sin(a) * L, p.y - Math.cos(a) * L], LEAN = [0, -0.7, 0.7, -1.25, 1.25]; let lean, bad, L, r;
     for ([L, r] of this.stop ? [[28, 23]] : [[28, 23], [23, 17]]) { [lean, bad] = all(5, (c) => { const H = P.map((p, i) => head(p, LEAN[c[i]], L)); let v = 0; H.forEach((h, i) => { v += Math.abs(LEAN[c[i]]) * 2 + (h[0] < f.x + r || h[0] > f.x + f.w - r ? 300 : 0); for (let k = 0; k < i; k++) { const d = Math.hypot(h[0] - H[k][0], h[1] - H[k][1]); v += Math.max(0, 2 * r + 2 - d) * 20; } }); return v; }); if (bad < 60) break; }
     out.near = r < 20; P.forEach((p, i) => { p.a = LEAN[lean[i]]; [p.hx, p.hy] = head(p, p.a, L); });
-    const used = P.map((p) => [p.hx - r - 1, p.hy - r - 1, p.hx + r + 1, p.hy + r + 1]), S = ['', 'l', 'd', 'u'], hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
-    const box = (p, s) => (s === 'l' ? [p.hx - r - 8 - p.w, p.hy - 11, p.hx - r - 6, p.hy + 11] : s === 'd' ? [p.x - p.w / 2, p.y + 4, p.x + p.w / 2, p.y + 25] : s ? [p.hx - p.w / 2, p.hy - r - 23, p.hx + p.w / 2, p.hy - r - 3] : [p.hx + r + 6, p.hy - 11, p.hx + r + 8 + p.w, p.hy + 11]);
+    // What a name must not cover: the heads of the pins, and their stems down to the town.
+    const used = [...P.map((p) => [p.hx - r - 1, p.hy - r - 1, p.hx + r + 1, p.hy + r + 1]), ...P.map((p) => [Math.min(p.hx, p.x) - 6, p.hy, Math.max(p.hx, p.x) + 6, p.y])], S = ['', 'l', 'd', 'u'], hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+    /** A name written under or over its pin slides sideways as much as it takes to stay in the picture. */
+    const slide = (p, s) => { const c = s === 'd' ? p.x : p.hx; return s !== 'd' && s !== 'u' ? 0 : Math.max(0, f.x + 4 - (c - p.w / 2)) + Math.min(0, f.x + f.w - 4 - (c + p.w / 2)); };
+    const box = (p, s) => { const k = slide(p, s); return s === 'l' ? [p.hx - r - 8 - p.w, p.hy - 11, p.hx - r - 6, p.hy + 11] : s === 'd' ? [p.x - p.w / 2 + k, p.y + 4, p.x + p.w / 2 + k, p.y + 25] : s ? [p.hx - p.w / 2 + k, p.hy - r - 23, p.hx + p.w / 2 + k, p.hy - r - 3] : [p.hx + r + 6, p.hy - 11, p.hx + r + 8 + p.w, p.hy + 11]; };
     const [pick] = all(4, (c) => { let v = 0; const B = P.map((p, i) => box(p, S[c[i]])); B.forEach((b, i) => { v += c[i] + (this.stop ? 0 : Math.max(0, b[2] - f.x - f.w, f.x - b[0], b[3] - f.y - f.h, f.y + 6 - b[1]) * 30); for (const u of used) v += hit(b, u); for (let k = 0; k < i; k++) v += hit(b, B[k]) * 2; }); return v; });
-    P.forEach((p, i) => { out[p.city] = { side: S[pick[i]], css: p.a ? `--a:${p.a}rad;--x:${(p.hx - p.x).toFixed(1)}px;--y:${(p.hy - p.y + L).toFixed(1)}px` : '' }; });
+    P.forEach((p, i) => { const k = slide(p, S[pick[i]]); out[p.city] = { side: S[pick[i]], css: (p.a ? `--a:${p.a}rad;--x:${(p.hx - p.x).toFixed(1)}px;--y:${(p.hy - p.y + L).toFixed(1)}px;` : '') + (k ? `--s:${k.toFixed(1)}px` : '') }; });
     return out;
   }
   /** A town with one thing to do opens it; with more, its lines light up in the list. */

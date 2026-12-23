@@ -39,6 +39,7 @@ export const icon = (n) => svg({
   glove: '<path d="M14 33c-4-4-6-9-6-15C8 10 13 6 21 6h3c7 0 11 4 11 11v3"/><path d="M35 20c5-3 9 1 7 6l-6 9H14"/><path d="M14 41h22"/>', cup: '<path d="M14 7h20v11a10 10 0 0 1-20 0zM14 11H7c0 7 3 10 8 11M34 11h7c0 7-3 10-8 11M24 28v8M15 42h18M19 36h10"/>',
   belt: '<circle cx="24" cy="24" r="10"/><path d="M24 19v10M19 24h10M14 20H4v8h10M34 20h10v8H34"/>', dare: '<circle cx="24" cy="26" r="16"/><path d="M24 26V15M18 4h12M24 4v6M36 12l4-4"/>',
   share: '<path d="M16 19h-5v22h26V19h-5M24 29V6M16 13l8-8 8 8"/>',
+  faces: '<circle cx="17" cy="15" r="7"/><path d="M4 41c0-9 5-14 13-14s13 5 13 14"/><circle cx="35" cy="19" r="5.5"/><path d="M35 29c6 0 9 4 9 12"/>',
   ice: '<path d="M10 16 24 8l14 8v16l-14 8-14-8zM10 16l14 8 14-8M24 24v16"/>', water: '<path d="M18 6h12v7c5 3 6 8 6 12v15a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V25c0-4 1-9 6-12zM12 28h24"/>', grit: '<path d="M26 4 10 27h12l-2 17 18-25H26z"/>',
   lock: '<path d="M12 22h24v20H12zM17 22v-7a7 7 0 0 1 14 0v7"/>', dice: '<rect x="9" y="9" width="30" height="30" rx="4"/><path d="M18 18h.1M30 18h.1M24 24h.1M18 30h.1M30 30h.1" stroke-width="5"/>', check: '<path d="M9 25l10 11 20-24"/>',
 }[n] || '');

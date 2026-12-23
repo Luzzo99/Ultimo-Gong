@@ -254,7 +254,7 @@ export function shortsGeometry(id) {
 
 const BAND = 0.17;
 /** Paints the trunks: waistband with name, side panels and a motif. */
-function trunksCanvas(L) {
+export function trunksCanvas(L) {
   const W = 1024, H = 512, c = document.createElement('canvas'), r = mulberry(21);
   c.width = W; c.height = H;
   const g = c.getContext('2d'), top = H * BAND, X = (u) => (u + 0.5) * W, Y = (v) => top + v * (H - top);
@@ -289,6 +289,107 @@ function trunksCanvas(L) {
     eclipse() { for (const s of [-0.25, 0.25]) { const y = top + 210; for (const [R, a] of [[104, 0.14], [92, 0.24], [80, 0.55], [70, 1]]) { g.globalAlpha = a; g.fillStyle = L.side; g.beginPath(); g.arc(X(s), y, R, 0, 7); g.fill(); } g.globalAlpha = 1; g.fillStyle = L.trim; g.beginPath(); g.arc(X(s) + 4, y - 4, 66, 0, 7); g.fill(); g.fillStyle = L.main; g.beginPath(); g.arc(X(s) - 2, y + 2, 63, 0, 7); g.fill(); } },
     meander() { sides(0.13, L.side); g.strokeStyle = L.trim; g.lineWidth = 7; const key = (x, y, k) => { g.beginPath(); [[-1, 1], [-1, -1], [1, -1], [1, 0.6], [-0.4, 0.6], [-0.4, -0.35], [0.4, -0.35], [0.4, 0.1]].forEach((p, i) => (i ? g.lineTo(x + p[0] * k, y + p[1] * k) : g.moveTo(x + p[0] * k, y + p[1] * k))); g.stroke(); }; for (const s of [-0.25, 0.25]) for (let y = top + 48; y < H - 30; y += 74) key(X(s), y, 28); g.strokeStyle = L.side; g.lineWidth = 5; for (let x = 24; x < W; x += 44) key(x, H - 42, 15); },
     denim() { for (let y = top; y < H; y += 2) { g.fillStyle = `rgba(255,255,255,${0.02 + r() * 0.05})`; g.fillRect(0, y, W, 1); } sides(0.05, L.side); g.setLineDash([9, 6]); g.strokeStyle = L.trim; g.lineWidth = 3; for (const s of [-0.25, 0.25]) for (const o of [-32, 32]) { g.beginPath(); g.moveTo(X(s) + o, top); g.lineTo(X(s) + o, H); g.stroke(); } g.setLineDash([]); },
+    // the second wave: challengers.js
+    cobbles() { // small stones laid in waves, thinner towards the belt
+      g.fillStyle = L.side; for (let row = 0; row < 12; row++) for (let i = 0; i < 44; i++) { const x = i * 24 + (row % 2) * 12, y = H - 16 - row * 22 - Math.sin((x / 128) * Math.PI) * 7; if (row > 5 && r() < (row - 5) * 0.17) continue; g.globalAlpha = 0.5 + r() * 0.5; g.fillRect(x + 2, y - 18, 20, 18); } g.globalAlpha = 1; sides(0.02, L.trim);
+    },
+    gusts() { // a hot wind: long streaks that curl where they end
+      g.lineCap = 'round'; for (let i = 0; i < 24; i++) { const y = top + 30 + i * 16.5 + r() * 8, x0 = r() * W, len = 150 + r() * 240, w = 3 + r() * 6; g.strokeStyle = i % 3 ? L.side : L.trim; g.lineWidth = w; g.globalAlpha = 0.55 + r() * 0.45; for (const x of [x0, x0 - W]) { g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + len * 0.5, y - 10, x + len * 0.85, y + 12, x + len, y - 4); g.arc(x + len - 1, y - 15, 11, Math.PI / 2, -Math.PI * 0.85, true); g.stroke(); } } g.globalAlpha = 1; g.lineCap = 'butt';
+    },
+    mist() { // fog in layers, and the spires that come out of it
+      g.fillStyle = L.side; for (let i = 0; i < 12; i++) { const x = 40 + i * 86 + r() * 26, h = 130 + r() * 170; g.globalAlpha = 0.75; g.beginPath(); g.moveTo(x - 17, H); g.lineTo(x - 6, H - h * 0.72); g.lineTo(x, H - h); g.lineTo(x + 6, H - h * 0.72); g.lineTo(x + 17, H); g.fill(); }
+      g.globalAlpha = 1; for (let k = 0; k < 5; k++) { const y = H - 34 - k * 52, f = g.createLinearGradient(0, y - 34, 0, y + 34); f.addColorStop(0, 'rgba(255,255,255,0)'); f.addColorStop(0.5, `rgba(255,255,255,${0.75 - k * 0.1})`); f.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = f; g.fillRect(0, y - 34, W, 68); } sides(0.016, L.trim);
+    },
+    clover() { // three leaves and a stem: large down the sides, small all around
+      const leaf = (x, y, k, col) => { g.fillStyle = col; for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i - 1) * 2.1; g.beginPath(); g.arc(x + Math.cos(a) * k * 0.6, y + Math.sin(a) * k * 0.6, k * 0.56, 0, 7); g.fill(); } g.beginPath(); g.moveTo(x - k * 0.1, y); g.quadraticCurveTo(x + k * 0.1, y + k * 0.7, x + k * 0.5, y + k * 1.3); g.lineTo(x + k * 0.26, y + k * 1.36); g.quadraticCurveTo(x - k * 0.05, y + k * 0.7, x - k * 0.1, y); g.fill(); };
+      for (const s of [-0.25, 0.25]) for (let i = 0; i < 4; i++) leaf(X(s), top + 60 + i * 98, 31, i % 2 ? L.trim : L.side); for (let x = 32; x < W; x += 64) if (Math.abs(((x / W + 0.5) % 0.5) - 0.25) > 0.06) leaf(x, H - 52, 11, L.side);
+    },
+    dots() { // lunares
+      g.fillStyle = L.trim; for (let y = 0; y < 8; y++) for (let x = 0; x <= 16; x++) { g.beginPath(); g.arc(x * 64 + (y % 2 ? 32 : 0), top + 34 + y * 52, 13, 0, 7); g.fill(); } sides(0.085, L.side); for (const s of [-0.25, 0.25]) { g.fillStyle = L.trim; for (let y = top + 34; y < H - 20; y += 52) { g.beginPath(); g.arc(X(s), y, 8, 0, 7); g.fill(); } }
+    },
+    coal() { // black on black: faces of the rock that catch the light, and the lamp that makes it
+      for (let i = 0; i < 110; i++) { const x = r() * W, y = top + r() * (H - top), k = 14 + r() * 36, a = r() * 7; g.fillStyle = `rgba(255,255,255,${0.03 + r() * 0.08})`; g.beginPath(); for (let q = 0; q < 3; q++) g.lineTo(x + Math.cos(a + q * 2.2) * k, y + Math.sin(a + q * 2.2) * k * 0.8); g.fill(); }
+      for (const s of [-0.25, 0.25]) { const f = g.createLinearGradient(0, top, 0, H - 40); f.addColorStop(0, L.trim); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.globalAlpha = 0.85; g.beginPath(); g.moveTo(X(s) - 9, top + 16); g.lineTo(X(s) + 9, top + 16); g.lineTo(X(s) + 78, H); g.lineTo(X(s) - 78, H); g.fill(); g.globalAlpha = 1; g.fillStyle = L.side; g.beginPath(); g.arc(X(s), top + 20, 21, 0, 7); g.fill(); g.fillStyle = L.trim; g.beginPath(); g.arc(X(s), top + 20, 14, 0, 7); g.fill(); }
+    },
+    aurora() { // curtains of light over a night with stars
+      g.fillStyle = '#ffffff'; for (let i = 0; i < 90; i++) { g.globalAlpha = 0.3 + r() * 0.7; g.fillRect(r() * W, top + r() * (H - top - 30), 2, 2); }
+      for (let k = 0; k < 3; k++) for (let x = 0; x < W; x += 4) { const u = (x / W) * Math.PI * 2, y = top + 36 + k * 78 + Math.sin(u * (2 + k) + k * 2) * 30, h = 120 + Math.sin(u * 7 + k) * 44, f = g.createLinearGradient(0, y, 0, y + h); f.addColorStop(0, k === 1 ? L.trim : L.side); f.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = 0.34 + 0.2 * Math.sin(u * 13 + k * 3); g.fillStyle = f; g.fillRect(x, y, 4, h); } g.globalAlpha = 1;
+    },
+    feathers() { // the throat of a hummingbird: scales of three colours, row after row
+      const C = [L.side, L.trim, L.alt || L.side]; for (let row = 8; row >= 0; row--) for (let i = -1; i < 23; i++) { const x = i * 48 + (row % 2) * 24, y = H - 22 - row * 34; if (row > 4 && (i * 7 + row * 3) % 6 < row - 4) continue; g.fillStyle = C[(row + (i % 3 === 0 ? 1 : 0)) % 3]; g.beginPath(); g.moveTo(x - 24, y - 26); g.lineTo(x + 24, y - 26); g.quadraticCurveTo(x + 26, y + 8, x, y + 24); g.quadraticCurveTo(x - 26, y + 8, x - 24, y - 26); g.fill(); g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 2; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.moveTo(x, y - 20); g.lineTo(x, y + 14); g.stroke(); }
+    },
+    serape() { // a striped blanket: bands of every width, and the fringe
+      const C = [L.side, L.trim, L.alt || '#f2c23a', '#2b2622', L.side, L.main, L.trim], Hs = [30, 9, 16, 6, 22, 10, 9]; let y = H - 30; for (let i = 0; y > top + 170; i++) { g.fillStyle = C[i % 7]; g.fillRect(0, y - Hs[i % 7], W, Hs[i % 7]); y -= Hs[i % 7]; }
+      g.strokeStyle = L.side; g.lineWidth = 3; for (let x = 4; x < W; x += 9) { g.beginPath(); g.moveTo(x, H - 30); g.lineTo(x, H - 14); g.stroke(); } sides(0.022, L.side);
+    },
+    film() { // a strip of film down each side, and the stripes of a clapperboard around the hem
+      for (const s of [-0.25, 0.25]) { g.fillStyle = '#0b0b0d'; g.fillRect(X(s) - 58, top, 116, H - top); g.fillStyle = L.side; for (let y = top + 10; y < H; y += 26) { g.fillRect(X(s) - 52, y, 12, 15); g.fillRect(X(s) + 40, y, 12, 15); } for (let y = top + 10, i = 0; y < H - 60; y += 78, i++) { g.fillStyle = i % 2 ? L.trim : L.side; g.fillRect(X(s) - 34, y, 68, 66); if (!(i % 2)) { g.fillStyle = '#0b0b0d'; g.beginPath(); g.moveTo(X(s) - 12, y + 16); g.lineTo(X(s) + 18, y + 33); g.lineTo(X(s) - 12, y + 50); g.fill(); } } }
+      g.save(); g.beginPath(); g.rect(0, H - 60, W, 43); g.clip(); g.fillStyle = L.side; for (let x = -64; x < W + 64; x += 64) { g.beginPath(); g.moveTo(x, H - 17); g.lineTo(x + 32, H - 17); g.lineTo(x + 62, H - 60); g.lineTo(x + 30, H - 60); g.fill(); } g.restore();
+    },
+    fringe() { // chaps: a band of leather stitched down the side, its fringe, and a star
+      for (const s of [-0.25, 0.25]) { g.strokeStyle = L.side; g.lineWidth = 5; g.lineCap = 'round'; for (let y = top + 8, i = 0; y < H - 24; y += 11, i++) for (const f of [-1, 1]) { g.beginPath(); g.moveTo(X(s) + f * 44, y); g.lineTo(X(s) + f * (82 + (i % 2) * 9), y + 13); g.stroke(); } g.lineCap = 'butt'; g.fillStyle = L.side; g.fillRect(X(s) - 46, top, 92, H - top);
+        g.fillStyle = L.trim; for (let i = 0; i < 3; i++) { const y = top + 84 + i * 122; g.beginPath(); for (let q = 0; q < 10; q++) { const a = -Math.PI / 2 + (q * Math.PI) / 5, R = q % 2 ? 13 : 32; g.lineTo(X(s) + Math.cos(a) * R, y + Math.sin(a) * R); } g.fill(); } g.strokeStyle = L.trim; g.setLineDash([7, 6]); g.lineWidth = 3; for (const o of [-38, 38]) { g.beginPath(); g.moveTo(X(s) + o, top); g.lineTo(X(s) + o, H); g.stroke(); } g.setLineDash([]); }
+    },
+    suits() { // spades, hearts, clubs and diamonds down the sides; dice around the hem
+      const suit = (x, y, k, n) => { g.save(); g.translate(x, y); g.fillStyle = n % 2 ? L.alt || '#c8283a' : L.trim; g.beginPath(); if (n === 1) { g.moveTo(0, k); g.bezierCurveTo(-k * 1.7, -k * 0.2, -k * 0.6, -k * 1.4, 0, -k * 0.45); g.bezierCurveTo(k * 0.6, -k * 1.4, k * 1.7, -k * 0.2, 0, k); } else if (n === 3) { g.moveTo(0, -k * 1.1); g.lineTo(k * 0.8, 0); g.lineTo(0, k * 1.1); g.lineTo(-k * 0.8, 0); } else if (n === 0) { g.moveTo(0, -k); g.bezierCurveTo(k * 1.7, k * 0.2, k * 0.6, k * 1.3, 0, k * 0.4); g.bezierCurveTo(-k * 0.6, k * 1.3, -k * 1.7, k * 0.2, 0, -k); g.fill(); g.beginPath(); g.moveTo(0, k * 0.2); g.lineTo(k * 0.3, k * 1.05); g.lineTo(-k * 0.3, k * 1.05); } else { for (const [a, b] of [[0, -0.5], [-0.52, 0.22], [0.52, 0.22]]) { g.moveTo(a * k + k * 0.5, b * k); g.arc(a * k, b * k, k * 0.5, 0, 7); } g.moveTo(0, k * 0.1); g.lineTo(k * 0.3, k * 1.05); g.lineTo(-k * 0.3, k * 1.05); } g.fill(); g.restore(); };
+      sides(0.105, L.side); for (const s of [-0.25, 0.25]) for (let i = 0; i < 4; i++) suit(X(s), top + 62 + i * 96, 28, i);
+      const PIPS = [[[22, 22]], [[11, 11], [33, 33]], [[11, 11], [22, 22], [33, 33]], [[11, 11], [33, 11], [11, 33], [33, 33]], [[11, 11], [33, 11], [22, 22], [11, 33], [33, 33]], [[11, 11], [33, 11], [11, 22], [33, 22], [11, 33], [33, 33]]];
+      for (let x = 24, i = 0; x < W - 40; x += 82, i++) { if (Math.abs(((x + 22) / W) % 0.5 - 0.25) < 0.07) continue; g.fillStyle = L.trim; g.fillRect(x, H - 72, 44, 44); g.fillStyle = L.main; for (const [a, b] of PIPS[(i * 5) % 6]) { g.beginPath(); g.arc(x + a, H - 72 + b, 4.5, 0, 7); g.fill(); } }
+    },
+    bridge() { // a tower on each side, the cables between them, and the water below
+      g.fillStyle = L.side; for (let k = 0; k < 3; k++) { g.globalAlpha = 0.4 + k * 0.3; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 8) g.lineTo(x, H - 84 + k * 24 - Math.sin((x / W) * Math.PI * 20 + k * 2) * 7); g.lineTo(W, H); g.fill(); } g.globalAlpha = 1;
+      g.strokeStyle = L.trim; g.fillStyle = L.trim; const sag = (t) => top + 44 + Math.sin(t * Math.PI) * 196;
+      for (const o of [0, W / 2, -W / 2]) { g.lineWidth = 7; g.beginPath(); for (let t = 0; t <= 1.001; t += 0.02) g.lineTo(X(-0.25) + o + t * (W / 2), sag(t)); g.stroke(); g.lineWidth = 2; for (let t = 0.05; t < 0.96; t += 0.05) { g.beginPath(); g.moveTo(X(-0.25) + o + t * (W / 2), sag(t)); g.lineTo(X(-0.25) + o + t * (W / 2), H - 156); g.stroke(); } }
+      g.fillRect(0, H - 160, W, 9); for (const s of [-0.25, 0.25]) { g.fillRect(X(s) - 10, top + 30, 20, H - top - 30); g.fillRect(X(s) - 24, top + 30, 48, 13); g.fillRect(X(s) - 19, top + 136, 38, 9); }
+    },
+    smoke() { // threads of incense that rise from the burner and open
+      g.lineCap = 'round'; for (const s of [-0.25, 0.25]) { for (let k = 0; k < 3; k++) { g.strokeStyle = k === 1 ? L.trim : L.side; g.lineWidth = 8 - k * 2; g.globalAlpha = 0.95 - k * 0.15; g.beginPath(); for (let y = H - 46; y >= top + 12; y -= 6) { const t = (H - 46 - y) / (H - top); g.lineTo(X(s) + Math.sin(t * Math.PI * (2.3 + k * 0.8) + k * 2.1) * (6 + t * 62), y); } g.stroke(); } g.globalAlpha = 1; g.fillStyle = L.trim; g.beginPath(); g.moveTo(X(s) - 30, H - 50); g.quadraticCurveTo(X(s), H - 16, X(s) + 30, H - 50); g.fill(); g.fillRect(X(s) - 16, H - 34, 32, 9); } g.lineCap = 'butt';
+    },
+    signs() { // tubes of light, each with its halo
+      const C = [L.side, L.trim, L.alt || '#f7ff3c']; g.lineCap = 'round'; g.lineJoin = 'round';
+      const tube = (col, draw) => { for (const [w, a, c] of [[20, 0.16, col], [11, 0.42, col], [4, 1, '#ffffff']]) { g.strokeStyle = c; g.globalAlpha = a; g.lineWidth = w; g.beginPath(); draw(); g.stroke(); } g.globalAlpha = 1; };
+      for (let i = 0; i < 8; i++) { const x = 64 + i * 128, y = top + 84 + (i % 2) * 158; if (Math.abs((x / W) % 0.5 - 0.25) < 0.05) continue; tube(C[i % 3], () => { if (i % 4 === 0) g.rect(x - 40, y - 26, 80, 52); else if (i % 4 === 1) { g.moveTo(x - 40, y); g.lineTo(x + 30, y); g.moveTo(x + 10, y - 20); g.lineTo(x + 34, y); g.lineTo(x + 10, y + 20); } else if (i % 4 === 2) g.arc(x, y, 30, 0, 7); else { g.moveTo(x - 36, y + 22); g.lineTo(x - 12, y - 22); g.lineTo(x + 12, y + 22); g.lineTo(x + 36, y - 22); } }); }
+      for (const s of [-0.25, 0.25]) for (const o of [-9, 9]) tube(o < 0 ? L.side : L.trim, () => { g.moveTo(X(s) + o, top + 12); g.lineTo(X(s) + o, H - 30); }); g.lineCap = 'butt'; g.lineJoin = 'miter';
+    },
+    rain() { // a cloud under the belt, the rain that comes down slanted, a garland around the hem
+      g.strokeStyle = L.side; g.lineCap = 'round'; for (let i = 0; i < 170; i++) { const x = r() * (W + 60), y = top + 46 + r() * (H - top - 110), l = 18 + r() * 30; g.globalAlpha = 0.35 + r() * 0.6; g.lineWidth = 2 + r() * 2.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x - l * 0.35, y + l); g.stroke(); } g.globalAlpha = 1; g.lineCap = 'butt';
+      g.fillStyle = L.side; for (let x = 0, i = 0; x <= W; x += 46.55, i++) { g.beginPath(); g.arc(x, top + 4 + (i % 2) * 7, 34, 0, 7); g.fill(); }
+      for (let x = 13, i = 0; x < W; x += 26, i++) { g.fillStyle = i % 2 ? L.trim : L.alt || L.trim; g.beginPath(); g.arc(x, H - 36 + Math.sin((x / W) * Math.PI * 16) * 7, 10, 0, 7); g.fill(); }
+    },
+    horns() { // the ram's horns of felt carpets: two scrolls back to back, one over the other
+      const scroll = (x, y, k, f) => { g.beginPath(); for (let a = 0; a <= Math.PI * 2.7; a += 0.14) { const R = k * (1 - a / (Math.PI * 3.5)); g.lineTo(x + f * (k - Math.cos(a) * R), y - Math.sin(a) * R); } g.stroke(); };
+      sides(0.125, L.side); g.strokeStyle = L.trim; g.lineWidth = 8; g.lineCap = 'round'; for (const s of [-0.25, 0.25]) for (let y = top + 58; y < H - 40; y += 94) { scroll(X(s), y, 25, 1); scroll(X(s), y, 25, -1); g.beginPath(); g.moveTo(X(s), y); g.lineTo(X(s), y + 44); g.stroke(); }
+      g.strokeStyle = L.side; g.lineWidth = 5; for (let x = 40; x < W; x += 80) if (Math.abs((x / W) % 0.5 - 0.25) > 0.09) { scroll(x, H - 42, 13, 1); scroll(x, H - 42, 13, -1); } g.lineCap = 'butt';
+    },
+    carving() { // discs of jade, a hole in the middle, and the clouds that are cut around them
+      for (const s of [-0.25, 0.25]) for (let i = 0; i < 3; i++) { const y = top + 80 + i * 126; g.fillStyle = L.side; g.beginPath(); g.arc(X(s), y, 52, 0, 7); g.fill(); g.fillStyle = L.main; g.beginPath(); g.arc(X(s), y, 18, 0, 7); g.fill(); g.strokeStyle = L.trim; g.lineWidth = 3; for (const R of [26, 44]) { g.beginPath(); g.arc(X(s), y, R, 0, 7); g.stroke(); } g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.arc(X(s), y, 36, Math.PI * 1.1, Math.PI * 1.45); g.stroke(); g.lineCap = 'butt'; }
+      g.strokeStyle = L.side; g.lineWidth = 5; g.lineCap = 'round'; for (let x = 30; x < W; x += 76) if (Math.abs((x / W) % 0.5 - 0.25) > 0.085) { g.beginPath(); g.arc(x, H - 46, 13, Math.PI, Math.PI * 2.5); g.stroke(); g.beginPath(); g.arc(x + 22, H - 46, 9, Math.PI * 1.5, Math.PI * 0.2, true); g.stroke(); } g.lineCap = 'butt';
+    },
+    contour() { // the lines of a map of mountains: the steeper, the closer; a peak on each side
+      g.strokeStyle = L.side; g.lineWidth = 3; g.save(); g.beginPath(); g.rect(0, top, W, H - top); g.clip();
+      for (const [cx, cy, n] of [[256, 290, 8], [768, 250, 9], [512, 500, 6], [0, 470, 6], [1024, 470, 6]]) for (let k = 1; k <= n; k++) { g.globalAlpha = 0.4 + 0.6 * (1 - k / n); g.beginPath(); for (let a = 0; a <= 6.32; a += 0.1) { const R = k * 21 * (1 + 0.2 * Math.sin(a * 3 + cx) + 0.1 * Math.sin(a * 5 + k)); g.lineTo(cx + Math.cos(a) * R * 1.3, cy + Math.sin(a) * R); } g.closePath(); g.stroke(); }
+      g.restore(); g.globalAlpha = 1; g.fillStyle = L.trim; for (const [cx, cy] of [[256, 290], [768, 250]]) { g.beginPath(); g.moveTo(cx, cy - 13); g.lineTo(cx + 11, cy + 8); g.lineTo(cx - 11, cy + 8); g.fill(); }
+    },
+    surf() { // the cliff, the sea that breaks on it, and the spray
+      g.fillStyle = L.side; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 16) g.lineTo(x, H - 118 - Math.abs(Math.sin((x / W) * Math.PI * 6)) * 80 - ((x * 13) % 37)); g.lineTo(W, H); g.fill();
+      g.fillStyle = L.trim; for (let i = 0; i < 620; i++) { const x = r() * W, t = r() ** 2, y = H - 30 - t * 170; g.globalAlpha = 0.25 + (1 - t) * 0.7; g.beginPath(); g.arc(x, y, 1.5 + (1 - t) * 5 * r(), 0, 7); g.fill(); } g.globalAlpha = 1; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 8) g.lineTo(x, H - 40 - Math.abs(Math.sin((x / W) * Math.PI * 12)) * 18); g.lineTo(W, H); g.fill();
+    },
+    bubbles() { // the air that goes up: small at the hem, large under the belt; and a pearl on each side
+      for (let i = 0; i < 80; i++) { const t = r(), x = (i * 137.5 + 40) % W, y = H - 28 - t * (H - top - 60), R = 4 + t * 19; g.fillStyle = L.side; g.globalAlpha = 0.4; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); g.strokeStyle = L.trim; g.lineWidth = 1.5 + t * 2; g.globalAlpha = 0.5 + 0.5 * t; g.stroke(); g.fillStyle = L.trim; g.globalAlpha = 0.9; g.beginPath(); g.arc(x - R * 0.36, y - R * 0.36, R * 0.2, 0, 7); g.fill(); } g.globalAlpha = 1;
+      for (const s of [-0.25, 0.25]) { const f = g.createRadialGradient(X(s) - 10, top + 76, 3, X(s), top + 86, 32); f.addColorStop(0, '#ffffff'); f.addColorStop(0.6, L.trim); f.addColorStop(1, L.alt || L.trim); g.fillStyle = f; g.beginPath(); g.arc(X(s), top + 86, 29, 0, 7); g.fill(); }
+    },
+    gears() { // wheels that mesh down the sides, and the minutes of a dial around the hem
+      const gear = (x, y, R, n, col) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i < n * 4; i++) { const a = ((i - 0.5) / (n * 4)) * Math.PI * 2, k = i % 4 < 2 ? R : R * 0.8; g.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); } g.fill(); g.fillStyle = L.main; g.beginPath(); g.arc(x, y, R * 0.36, 0, 7); g.fill(); for (let q = 0; q < 5; q++) { g.beginPath(); g.arc(x + Math.cos(q * 1.257) * R * 0.58, y + Math.sin(q * 1.257) * R * 0.58, R * 0.09, 0, 7); g.fill(); } };
+      for (const s of [-0.25, 0.25]) { gear(X(s) - 16, top + 70, 46, 12, L.side); gear(X(s) + 36, top + 144, 30, 8, L.trim); gear(X(s) - 12, top + 226, 42, 11, L.side); gear(X(s) + 34, top + 302, 28, 8, L.trim); gear(X(s) - 12, top + 372, 36, 10, L.side); }
+      g.strokeStyle = L.trim; g.lineWidth = 3; for (let x = 16, i = 0; x < W; x += 32, i++) { g.beginPath(); g.moveTo(x, H - 17); g.lineTo(x, H - (i % 5 ? 30 : 46)); g.stroke(); }
+    },
+    facets() { // a cut stone seen from above, many times
+      const C = [L.side, L.trim, L.side, 'rgba(255,255,255,.5)']; for (let j = 0; j < 5; j++) for (let i = 0; i <= 16; i++) { const x = i * 64 + (j % 2) * 32, y = H - 34 - j * 58; if (j > 1 && (i * 5 + j * 3) % 7 < j * 2 - 3) continue; for (let q = 0; q < 6; q++) { const a = (q * Math.PI) / 3, b = ((q + 1) * Math.PI) / 3; g.fillStyle = C[(q + i) % 4]; g.globalAlpha = 0.25 + ((q * 3 + i + j) % 4) * 0.25; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 34, y + Math.sin(a) * 31); g.lineTo(x + Math.cos(b) * 34, y + Math.sin(b) * 31); g.fill(); } } g.globalAlpha = 1;
+    },
+    roots() { // a trunk wider than a man: roots below, branches above, a few leaves
+      const twig = (x, y, a, l, w, n) => { const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); if (n > 0) { twig(x2, y2, a - 0.42 - r() * 0.2, l * 0.74, w * 0.66, n - 1); twig(x2, y2, a + 0.42 + r() * 0.2, l * 0.74, w * 0.66, n - 1); } };
+      g.strokeStyle = L.side; g.lineCap = 'round'; for (const s of [-0.25, 0.25]) { g.fillStyle = L.side; g.beginPath(); g.moveTo(X(s) - 36, top + 170); g.quadraticCurveTo(X(s) - 22, top + 250, X(s) - 48, H - 96); g.lineTo(X(s) + 48, H - 96); g.quadraticCurveTo(X(s) + 22, top + 250, X(s) + 36, top + 170); g.fill(); for (const a of [-2.25, -1.57, -0.9]) twig(X(s) + (a + 1.57) * 26, top + 176, a, 50, 13, 3); for (const a of [2.55, 1.57, 0.6]) twig(X(s) + (1.57 - a) * 30, H - 100, a, 28, 10, 2); g.fillStyle = L.trim; for (let i = 0; i < 30; i++) { const a = r() * 7; g.beginPath(); g.ellipse(X(s) + (r() - 0.5) * 250, top + 40 + r() * 110, 9, 5, a, 0, 7); g.fill(); } } g.lineCap = 'butt';
+    },
   };
   (art[L.art] || art.stripe)();
   g.fillStyle = L.hem || L.trim; g.fillRect(0, H - 17, W, 17);

@@ -6,13 +6,14 @@ import { body, shadow } from './shadow.mjs';
 const { Animator } = await import('../web/src/anim.js');
 const { newPair, watch } = await import('../web/src/pair.js');
 const { DODGE, headPath } = await import('../web/src/moves.js');
-const { FOES, RIVALS } = await import('../web/src/roster.js');
+const { CHALLENGERS, FOES, RIVALS } = await import('../web/src/roster.js');
+await (await import('../web/src/more.js')).bring(); // the bodies of the second wave, as the game fetches them
 
 const KINDS = ['straight', 'straight', 'hook', 'upper', 'body', 'hook', 'body'];
 const busy = (every = 34) => (m, t, i) => { if (i % every === 0) m.punch(KINDS[(i / every) % KINDS.length], (i / every) % 2 ? 'R' : 'L'); if (i % 97 === 0) m.evade(i % 2 ? 1 : -1); if (i % 150 === 60) m.guard(true); if (i % 150 === 100) m.guard(false); if (i % 400 === 210) { m.p.grit = 100; m.special(); } };
 const turn = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a.dot(b)))) * 57.3;
 
-for (const [foe, south] of [['bullone', false], ['fulmine', true], ['cemento', false], ['volpe', false], ['santoro', true]]) test(`no joint jumps, no foot slides or crosses: ${foe}${south ? ', southpaw' : ''}`, () => {
+for (const [foe, south] of [['bullone', false], ['fulmine', true], ['cemento', false], ['volpe', false], ['santoro', true], ['colibri', false], ['baobab', true]]) test(`no joint jumps, no foot slides or crosses: ${foe}${south ? ', southpaw' : ''}`, () => {
   const last = new Map(); let worst = 0, where = '', slide = 0, cross = 9, over = 0, n = 0;
   shadow({ foe, south, seconds: 14, play: busy(), each: (i, a, b) => { n++; for (const an of [a, b]) {
     const was = last.get(an), r = an.rig, now = { q: {}, f: {} };
@@ -67,7 +68,7 @@ test('the eye follows the pair without a jerk, whatever the feet do', () => {
 });
 
 test('what you see is what the rules see: bodies as tall as they fight, heads where the punches look for them', () => {
-  for (const f of [...FOES, ...RIVALS]) { const k = new Animator(body(f.id), { seed: 1 }).rig.scale; assert.ok(Math.abs(k - f.size) < 0.004, `${f.id}: ${k.toFixed(3)} tall, fights as ${f.size}`); }
+  for (const f of [...FOES, ...RIVALS, ...CHALLENGERS]) { const k = new Animator(body(f.id), { seed: 1 }).rig.scale; assert.ok(Math.abs(k - f.size) < 0.004, `${f.id}: ${k.toFixed(3)} tall, fights as ${f.size}`); }
   for (const id of ['p_nino', 'gru', 'fulmine']) for (const k of Object.keys(DODGE)) for (const dir of [-1, 1]) {
     const an = new Animator(body(id), { style: id, seed: 1 }), b = { lead: 'L', st: 100, stMax: 100, who: 'p', head: [0, 0, 0] }; an.place(0, 0, 0); for (let i = 0; i < 120; i++) an.update(1 / 120, b, null);
     const h0 = an.rig.anchor.head.clone(), act = { k, dir, t: 0, end: 0.56, quick: 1, from: [0, 0, 0] }; b.act = act; let worst = 0;
@@ -141,7 +142,7 @@ test('the cuff of a glove follows the forearm and closes on it, on every body', 
   }
   let last = 0; for (let deg = 0; deg <= 180; deg += 2) { to.set(Math.sin(deg / 57.3), 0, Math.cos(deg / 57.3)); cuffBend(to, out); assert.ok(out.w >= last - 1e-9 && out.w <= 1.2501 && out.w - last < 0.05, `the cuff turns little by little, and only so far: ${deg} degrees`); last = out.w; }
   cuffBend(to.set(0, 0, 1), out); assert.equal(out.w, 0);
-  const ids = ['p_nino', ...FOES.map((f) => f.id), ...RIVALS.map((f) => f.id)]; assert.ok(ids.length > 20);
+  const ids = ['p_nino', ...FOES.map((f) => f.id), ...RIVALS.map((f) => f.id), ...CHALLENGERS.map((f) => f.id)]; assert.ok(ids.length > 45);
   for (const id of ids) { const G = boxerGeometry(id, 0, 0), c = forearm(G.geometry, G.J, 1);
     assert.ok(c.wrist >= 0.019 && c.wrist <= 0.032 && c.mouth >= 0.022 && c.mouth <= 0.04 && c.mouth > c.wrist - 0.002, `${id}: the padding closes at ${(c.wrist * 1000).toFixed(0)} and ${(c.mouth * 1000).toFixed(0)} mm`); }
   // the padding is the inside of the cuff, and nothing of the fist

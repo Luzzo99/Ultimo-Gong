@@ -22,7 +22,7 @@ export class Hud {
   fight(me, foe, rounds, south = false, rule = null, part = '') {
     this.clear(); this.root.hidden = false;
     this.root.classList.toggle('south', south); // left-handers see the ring mirrored: words swap sides too
-    const side = (c, n) => `<div class="bx ${c}"><div class="nm">${esc(n)}</div><div class="hp"><i class="cap"></i><i class="ghost"></i><i class="fill"></i></div><div class="st2"><i></i></div>${c === 'p' ? `<div class="gr" role="img" aria-label="${T.hud.grit}"><i></i></div><em>${T.hud.ready}</em>` : ''}<div class="pips"></div></div>`;
+    const side = (c, n) => `<div class="bx ${c}"><div class="nm">${esc(n)}</div><div class="hp"><i class="cap"></i><i class="ghost"></i><i class="fill"></i></div><div class="st2"><i></i></div>${c === 'p' ? `<div class="gr" role="img" aria-label="${T.hud.grit}"><i></i></div><em>${T.hud.ready}</em>` : ''}<div class="pips"></div>${c === 'f' ? '<div class="mind" aria-live="polite"></div>' : ''}</div>`;
     const b = node(`<div class="bars">${side('p', me)}<div class="clock"><b>60</b><span></span></div>${side('f', foe)}</div>`);
     this.root.append(b); const R = rule && T.map.rules[rule.k]; this.badge = null; this.ruleMax = rule?.max;
     if (R || part) { this.badge = node(`<div class="tonight">${esc(part || (typeof R[2] === 'function' ? R[2](0, rule.max) : R[2]))}</div>`); this.root.append(this.badge); }
@@ -32,6 +32,8 @@ export class Hud {
     this.ringEl = node('<svg class="ring" viewBox="0 0 120 120" hidden><circle class="t" cx="60" cy="60" r="26"/><circle class="o" cx="60" cy="60" r="54"/></svg>'); this.ringO = this.ringEl.querySelector('.o');
     this.top.append(this.ringEl); this.glows();
   }
+  /** What the opponent has made up his mind about, in a few words under his name: it stays a few seconds. hot: something he has understood of you. */
+  mind(text, hot = false) { const e = this.f && this.f.f.e.querySelector('.mind'); if (!e || !text) return; const k = (this.mindK = (this.mindK || 0) + 1); e.textContent = text; e.classList.toggle('hot', hot); e.classList.add('on'); this.soon(4200, () => { if (this.mindK === k) e.classList.remove('on'); }); }
   /** The time at the top is also the way to stop it: nothing to see there, but it answers a touch, a keyboard and a screen reader. */
   clock() { this.pauseB = node(`<button id="pauseb" aria-label="${T.hud.pause}"></button>`); this.pauseB.onclick = () => this.act.pause(); this.top.append(this.pauseB); }
 

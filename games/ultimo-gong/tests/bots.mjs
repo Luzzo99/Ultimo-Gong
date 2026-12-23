@@ -4,6 +4,9 @@ import { Match, playerSpec, rng } from '../web/src/sim.js';
 // see = chance to read an attack, lag = reaction time (s), tap = seconds between punches, burst/pause = how people really
 // play: a few punches, then watch. smart = picks the right punch. know = has learnt the low guard, the pivot and the counter;
 // legs = how much the stick is used.
+// Habits, for whoever studies what an opponent learns of them: side (+1 or -1: every dodge goes that way; with dodger: and he dodges everything), turtle (the gloves stay up
+// between one series and the next; 'hi': and never go down for a punch to the body), series (always that many punches), walk (true: he
+// walks straight in before every series).
 export const SKILL = {
   masher: { see: 0.04, lag: 0.34, vary: 1, tap: 0.24, burst: 99, pause: 0.1, smart: 0, brave: 1, know: 0, legs: 0 },
   novice: { see: 0.48, lag: 0.36, vary: 0.45, tap: 0.38, burst: 2.4, pause: 1.0, smart: 0.25, brave: 0.35, know: 0.2, legs: 0 },
@@ -15,17 +18,19 @@ const EARLY = { back: 0.32 }; // a step takes longer than a dodge
 /** What a player does about an announced punch: [move, direction]. time: how long before contact he gets to do it; the feet need more of it. */
 function answer(e, S, r, alone, gap, time) {
   const off = e.side === 'L' ? -1 : 1, any = r() < 0.5 ? 1 : -1, knows = r() < S.know; // off: away from the glove that comes
+  if (S.turtle) return ['guard']; // gloves up, whatever comes
+  if (S.side && S.dodger) return ['side', S.side]; // out of the way, and always by the same door
   if (knows && gap > 1.3 && time > 0.26 && r() < S.legs * (e.type === 'straight' ? 0.15 : 0.4)) return ['back']; // short blows die in front of a step back
   if (e.type === 'body') return !knows && r() < 0.85 ? ['guard'] : e.pierce || (r() < 0.45 && time > 0.16) ? ['side', off] : ['low'];
   if (!e.pierce && !(alone ? r() < 0.45 + S.smart * 0.4 : r() < 0.35 - S.smart * 0.25)) return ['guard'];
   if (knows && time > 0.2 && r() < S.legs * 0.25) return ['pivot', off];
-  return ['side', !knows || e.type === 'hook' ? off : any];
+  return ['side', S.side || (!knows || e.type === 'hook' ? off : any)];
 }
 
 /** note(answer, punch): told about every decision, for whoever studies them. */
 export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = null, ...more }) {
   const S = typeof skill === 'string' ? SKILL[skill] : skill, r = rng(seed * 7919 + 13), m = new Match({ player: playerSpec(stats, perks), foe, seed, ease, ...more }), p = m.p;
-  let next = 0.6, left = 2, todo = [], guardUntil = 0, wantTap = 0, down = 0, steps = 0, walkT = 0, lookT = 0;
+  let next = 0.6, left = 2, todo = [], guardUntil = 0, wantTap = 0, down = 0, steps = 0, walkT = 0, lookT = 0, came = false;
   const kinds = ['straight', 'hook', 'upper', 'body'], walk = (x, y, t) => { m.move(x, y); walkT = m.clock + t; }, edge = () => Math.max(Math.abs(p.x), Math.abs(p.z));
   m.start();
   while (m.phase !== 'over' && steps++ < 120 * 60 * 14) {
@@ -45,12 +50,13 @@ export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = nul
     if (m.phase !== 'fight') { m.guard(false); if (walkT) { walkT = 0; m.move(0, 0); } continue; }
     for (const a of todo) if (!a.done && m.clock >= a.t) {
       a.done = true;
-      if (a.k === 'guard') { m.guard(true, a.low); guardUntil = a.until; continue; }
+      if (a.k === 'guard') { m.guard(true, a.low && S.turtle !== 'hi'); guardUntil = a.until; continue; }
       m.guard(false); next = Math.max(next, m.clock + 0.16);
       if (a.k === 'back') walk(0, -1, a.until - m.clock); else if (a.k === 'pivot') m.pivot(a.dir); else m.evade(a.dir);
     }
     todo = todo.filter((a) => !a.done);
     if (p.guardOn && m.clock > guardUntil) m.guard(false);
+    if (S.turtle && !p.guardOn && !p.act && m.clock < next - 0.1) { m.guard(true, false); guardUntil = next - 0.05; }
     if (walkT && m.clock > walkT) { walkT = 0; m.move(0, 0); }
     const act = m.f.act, danger = act && act.k === 'punch' && !act.done && !act.feint, wall = m.ai.wall > 0 && S.smart > 0.5;
     if (S.legs && !walkT && !p.act && !danger && m.clock > lookT) { // the feet: breath from afar, back in when it is time, away from the ropes
@@ -59,6 +65,7 @@ export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = nul
     }
     if (p.act && p.act.k === 'special' && !p.act.tapped && p.act.t > p.act.sweet + (r() - 0.5) * 0.3 * (1.2 - S.smart)) m.tap('R');
     const hot = p.counter > 0 || m.f.open > 0 || m.f.stun > 0, far = S.legs && m.gap > 1.58 && !p.act;
+    if (S.walk && !came && m.clock > next - 0.3 && !p.act && !danger) { came = true; m.guard(false); walk(0, 1, 0.5); } // straight in, every time
     if (far && m.clock > next && !p.guardOn && !danger && !wall && p.st > p.stMax * 0.35) { if (!walkT) walk(0, 1, 0.12); } // whoever uses the feet measures the distance first
     else if (m.clock > next && !p.guardOn && !wall && (!danger || r() < S.brave * 0.03 || hot) && (p.st > p.stMax * 0.3 * S.smart || hot) && !todo.length) {
       if (p.grit >= 100 && r() < 0.5) m.special();
@@ -73,7 +80,7 @@ export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = nul
       }
       left--;
       next = m.clock + S.tap * (0.8 + r() * 0.5);
-      if (left <= 0 && !hot) { left = Math.max(1, Math.round(S.burst * (0.6 + r() * 0.8))); const rest = S.pause * (0.6 + r() * 0.8); next = m.clock + S.tap + rest; if (r() < S.legs * 0.5) walk(r() < 0.5 ? 1 : -1, edge() < 1.7 ? -0.5 : 0.3, Math.min(0.5, rest * 0.7)); }
+      if (left <= 0 && !hot) { left = S.series || Math.max(1, Math.round(S.burst * (0.6 + r() * 0.8))); const rest = S.pause * (0.6 + r() * 0.8); next = m.clock + S.tap + rest; if (r() < S.legs * 0.5) walk(r() < 0.5 ? 1 : -1, edge() < 1.7 ? -0.5 : 0.3, Math.min(0.5, rest * 0.7)); came = false; }
     }
   }
   return { ...m.result, secs: m.clock, p, f: m.f, m };

@@ -44,6 +44,7 @@ export const TROPHIES = [
   { id: 'b_lanterne', slot: 'boots', name: 'Mille lanterne', price: 0, stop: 'as-dare', perks: { speed: 0.025, chin: 0.03 }, look: { main: '#b3202a', trim: '#f0b43c', accent: '#f0b43c', lace: '#f7efe0', sole: '#1a1416' } },
   { id: 't_marea', slot: 'shorts', name: 'Marea', price: 0, stop: 're-dare', perks: { hp: 14, stamina: 6 }, look: { art: 'waves', main: '#0f6f78', side: '#f2c14e', trim: '#f7efe0', band: '#0b4a52', text: '#f2c14e', name: 'ULTIMO GONG' } },
   { id: 'g_mondo', slot: 'gloves', name: 'Campione del mondo', price: 0, stop: 'mo-title', perks: { power: 0.06, speed: 0.02, grit: 0.10 }, look: { main: '#e7c56a', palm: '#1c1a17', strap: '#1c1a17', trim: '#f7efe0', stitch: '#1c1a17', metal: 0.55, rough: 0.26 } },
+  { id: 't_cinque', slot: 'shorts', name: 'Cinque cinture', price: 0, stop: 'mo-massimi', perks: { hp: 16, stamina: 8 }, look: { art: 'royal', main: '#15131a', side: '#e7c56a', trim: '#e7c56a', band: '#e7c56a', text: '#15131a', name: 'ULTIMO GONG', rough: 0.4 } },
 ];
 GEAR.push(...PRIZES, ...TROPHIES);
 export const item = (id) => GEAR.find((g) => g.id === id);
@@ -167,7 +168,7 @@ export class Career {
     if (first && p.kind !== 'dare') { out.sessions = 1; s.sessions = Math.min(12, s.sessions + 1); }
     if (win && first) {
       s.won.push(p.id); if (p.prize && !s.own.includes(p.prize)) { s.own.push(p.prize); out.prize = item(p.prize); }
-      if (p.kind === 'title') { out.title = zone(p.zone).champ; out.world = p.zone === 'mondo'; } out.zones = shut.filter((z) => zoneOpen(s, z));
+      if (p.kind === 'title') { out.title = p.belt || zone(p.zone).champ; out.world = p.id === 'mo-title'; } out.zones = shut.filter((z) => zoneOpen(s, z));
     }
     this.save(); return out;
   }

@@ -274,7 +274,7 @@ export class Match {
     glide(b); b.act = { k, dir, t: 0, quick, end: D.path[D.path.length - 1][0] / quick, from, dodge: true }; b.last = { k, dir, at: this.clock, quick };
     b.st = Math.max(0, b.st - D.cost * (1 + 0.45 * n)); b.dodges = n + 1; b.dodgeT = 0.95; b.rest = Math.min(b.rest, 0.2);
     b.stat.moves[k] = (b.stat.moves[k] || 0) + 1;
-    this.emit('dodge', { who: b.who, dir, move: k });
+    this.emit('dodge', { who: b.who, dir, move: k }); if (b.who === 'p' && k === 'side') this.ai.learn?.('side', dir);
   }
 
   // ---- contact ------------------------------------------------------------------------
@@ -297,7 +297,7 @@ export class Match {
         if (d.who === 'p') this.ready(d, perfect ? 1.15 : 0.6, perfect ? 1.5 : 1.2, by.k, by.dir);
         if (perfect) { this.gain(d, by.k === 'step' ? 5 : 9); if (d.who === 'p') b.open = Math.max(b.open, 0.6); }
         if (by.end) by.end = Math.max(by.t + 0.02, Math.min(by.end, by.t + 0.24 / by.quick)); // the head may come back
-        if (d.who === 'f') this.ai.dodged(a, by);
+        if (d.who === 'f') this.ai.dodged(a, by); else this.ai.learn?.('guard', '0');
         return this.emit('slip', { who: d.who, perfect: perfect && d.who === 'p', dir: by.dir, type: a.type, side: a.side, move: by.k, why: m.why });
       }
       a.end += 0.12; b.st = Math.max(0, b.st - a.st * 0.25); b.streak = 0; b.chain.length = 0; b.bal = Math.max(0, b.bal - 0.30);
@@ -313,9 +313,10 @@ export class Match {
         this.ready(d, 0.85, 1.5, 'parry', a.side === 'L' ? 1 : -1);
         this.gain(d, 6);
         a.end += 0.34;
-        b.open = Math.max(b.open, 0.5); b.bal = Math.max(0, b.bal - 0.35); // turned aside, his weight goes where the punch went
+        b.open = Math.max(b.open, 0.5); b.bal = Math.max(0, b.bal - 0.35); this.ai.learn?.('guard', '0'); // turned aside, his weight goes where the punch went
         return this.emit('parry', { who: d.who, type: a.type, side: a.side, low: !!low });
       }
+      if (d.who === 'p') this.ai.learn?.('guard', low ? 'lo' : 'hi'); // what his punch found: he remembers
       const B = BLOCK[a.type], pow = a.dmg * b.power * (a.opt.dmg || 1) * (a.tired ? TUNE.tiredDmg : 1) * (0.4 + 0.6 * m.clean) * a.w * (1 + LOAD.pay * a.load), leak = Math.min(1, (d.who === 'p' ? B.leak[low] : B.leak[a.type === 'body' ? 1 : 0]) + (1 - cover) * 0.6);
       d.guard -= pow * B.wear * (a.opt.pierce ? 99 : 1) * (d.who === 'f' ? 1.15 : 1) * (1 + (LOAD.wear - LOAD.pay) * a.load); b.bal = Math.max(0, b.bal - 0.08);
       d.st = Math.max(0, d.st - pow * 0.5);
@@ -341,6 +342,7 @@ export class Match {
       return;
     }
     if (d.invul > 0) { a.end += 0.12; return this.emit('whiff', { who: b.who, type: a.type, side: a.side, why: '' }); }
+    if (d.who === 'p') this.ai.learn?.('guard', '0');
     this.land(b, d, a, { m, angle });
   }
   /** After a good defence the next punch is worth more: the most if it is one of those that the move has prepared. */
