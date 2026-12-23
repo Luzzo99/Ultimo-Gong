@@ -89,7 +89,7 @@ quasi tutti gli effetti nuovi e tenuto il fisico fuori dai livelli.
 ## Due cambiamenti che noterai
 
 - **«Combatti con lui» con un pugile forte è più difficile di prima.** Prima valeva quanto da avversario; ora un Elite
-  parte da 66 e un Mythic da 75, e cresce. Nel confronto simulato, Falco contro Falco passa dal 97% al 64% di
+  parte da 66 e un Mythic da 75, e cresce. Nel confronto simulato, Falco contro Falco passa dal 96% al 59% di
   vittorie; con i Rookie non cambia nulla.
 - **Corretto un errore che c'era già**: usando un pugile con la guardia diversa dalla tua, i gesti seguivano la tua
   e non la sua.
