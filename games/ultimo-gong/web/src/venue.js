@@ -98,7 +98,7 @@ export class Boards {
     q.save(); q.globalAlpha = 0.16 * k; q.fillStyle = '#ffffff'; for (let i = -4; i < 14; i++) { q.beginPath(); q.moveTo(i * 92, PH); q.lineTo(i * 92 + 34, PH); q.lineTo(i * 92 + 34 + 210, 0); q.lineTo(i * 92 + 210, 0); q.fill(); } q.restore();
   }
   line(q, s, x, y, size, color, w, align = 'center') { q.font = `${size}px ${FONT}`; q.textAlign = align; q.textBaseline = 'middle'; q.fillStyle = color; q.fillText(s, x, y, w); }
-  title(q) { const L = this.look; this.back(q, L.a, L.b); this.line(q, 'ULTIMO GONG', PW / 2, PH * 0.44, 176, '#fff6e2', PW * 0.9); q.fillStyle = L.ink || '#ffc85a'; q.fillRect(PW * 0.2, PH * 0.66, PW * 0.6, 6); this.line(q, L.title, PW / 2, PH * 0.80, 74, L.ink || '#ffc85a', PW * 0.86); }
+  title(q) { const L = this.look; this.back(q, L.a, L.b); this.line(q, 'OATH OF THE RING', PW / 2, PH * 0.44, 150, '#fff6e2', PW * 0.9); q.fillStyle = L.ink || '#ffc85a'; q.fillRect(PW * 0.2, PH * 0.66, PW * 0.6, 6); this.line(q, L.title, PW / 2, PH * 0.80, 74, L.ink || '#ffc85a', PW * 0.86); }
   /** p, f: { name, sub, color, img }. */
   pair(p, f) {
     this.draw(0, (q) => {
@@ -140,7 +140,7 @@ export function prints(R, side) {
   // Pads: the letters run down the corner.
   R.pads.concat(R.pads[2]).forEach((col, i) => put('pad' + i, i * 200, 470, 192, 544, (w, h) => {
     g.fillStyle = col; g.fillRect(0, 0, w, h); const light = new THREE.Color(col).getHSL({}).l > 0.55, ink = light ? '#1a1714' : '#fff6e2'; g.fillStyle = ink; g.fillRect(14, 16, w - 28, 5); g.fillRect(14, h - 21, w - 28, 5);
-    [...'ULTIMO'].forEach((ch, j) => text(ch, w * 0.33, 62 + j * 84, 82, ink)); [...'GONG'].forEach((ch, j) => text(ch, w * 0.70, 62 + j * 84, 82, ink)); wear(w, h, 0.6);
+    [...'OATH'].forEach((ch, j) => text(ch, w * 0.31, 92 + j * 120, 108, ink)); [...'RING'].forEach((ch, j) => text(ch, w * 0.70, 92 + j * 120, 108, ink)); wear(w, h, 0.6);
   }));
   put('table', 820, 470, 1220, 150, (w, h) => { g.fillStyle = '#0d0e12'; g.fillRect(0, 0, w, h); g.fillStyle = R.ink; g.fillRect(0, 0, w, 6); text(SPONSORS[4] + '   ·   ' + SPONSORS[1], w / 2, h * 0.54, 72, R.ink, w * 0.94); });
   put('table2', 820, 626, 1220, 150, (w, h) => { g.fillStyle = R.pads[0]; g.fillRect(0, 0, w, h); text(SPONSORS[0] + '   ·   ' + SPONSORS[5], w / 2, h * 0.54, 76, '#fff6e2', w * 0.94); });

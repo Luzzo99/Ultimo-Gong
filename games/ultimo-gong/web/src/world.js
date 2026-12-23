@@ -19,7 +19,7 @@ export const ZONES = [
     id: 'italia', name: 'Italia', view: [41.9, 12.6, 13.5], need: [], champ: 'Campione italiano', arena: 'teatro', song: 'teatro', gym: 'casa',
     say: 'Qui ti conoscono tutti. È il posto peggiore dove perdere, e il migliore dove cominciare.',
     stops: [
-      { id: 'it-gym', kind: 'gym', city: 'Porto Cenere', at: PORTO, name: 'Ultimo Gong', boost: [], text: 'Casa tua. Il tetto perde, il caffè è buono e Ada non chiude mai.' },
+      { id: 'it-gym', kind: 'gym', city: 'Porto Cenere', at: PORTO, name: 'Oath of the Ring', boost: [], text: 'Casa tua. Il tetto perde, il caffè è buono e Ada non chiude mai.' },
       { id: 'it-bout', kind: 'bout', city: 'Porto Cenere', at: PORTO, name: 'I tre circuiti', text: 'Porto Vecchio, Mercato Coperto, Teatro Imperiale. Nove nomi, uno dopo l’altro.' },
       { id: 'it-dare', kind: 'dare', city: 'Torino', at: [45.07, 7.69], name: 'Novanta secondi', need: ['gru'], lv: 3.2, field: [['bullone', 7]], rounds: 1, time: 90, arena: 'mercato', song: 'mercato', purse: 700, prize: 'b_novanta',
         rule: { k: 'blitz' }, text: 'Una fiera di paese, un cronometro grande come una ruota. Mettilo giù prima che si fermi.', ada: 'Novanta secondi sono pochi per lui e tanti per te. Aspetta il suo gancio, poi non smettere più.' },

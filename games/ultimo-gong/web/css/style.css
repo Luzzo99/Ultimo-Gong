@@ -41,7 +41,7 @@ p { text-wrap: pretty; }
 .ink { height: 6px; background: #ffffff1c; overflow: hidden; }
 .ink i { display: block; height: 100%; width: 100%; background: var(--gold); transform: scaleX(0); transform-origin: 0 50%; transition: transform .25s; }
 .logo { line-height: .84; text-transform: uppercase; text-align: center; color: var(--paper); }
-.logo span { display: block; font: 400 clamp(40px, 13.4vmin, 104px)/.95 var(--disp); letter-spacing: .235em; margin-right: -.235em; }
+.logo span { display: block; margin-top: .3em; font: 400 clamp(23px, 7.6vmin, 58px)/1 var(--disp); letter-spacing: .34em; margin-right: -.34em; }
 .logo b { display: flex; justify-content: center; align-items: center; font: 400 clamp(70px, 24vmin, 190px)/.9 var(--fat); letter-spacing: -.03em; }
 .logo b i { width: .82em; height: .82em; margin: 0 .03em; border-radius: 50%; flex: none; background: radial-gradient(circle at 50% 50%, #ffe6a0 0 9%, #a96a1c 10% 12%, #f1c257 13% 34%, #9c5f18 35% 37%, #eab24a 38% 58%, #8a5216 59% 61%, #d99a35 62% 82%, #6e3f10 83% 86%, #c98a2c 87%); box-shadow: 0 .04em .10em #0009, inset 0 0 .1em #ffe9b0; }
 

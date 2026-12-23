@@ -1,4 +1,7 @@
-# Ultimo Gong
+# Oath of the Ring
+
+Fino al 23 dicembre 2026 il gioco si chiamava *Ultimo Gong*. Cartelle, chiavi dei salvataggi, progetto Xcode e
+indirizzo del sito conservano quel nome, così le carriere già iniziate non si perdono.
 
 Gioco di boxe 3D per iPhone e iPad. Due pollici, due guantoni: la metà sinistra dello schermo è il sinistro, la destra è il destro. Si parte da una palestra di quartiere, nove avversari dopo c'è il titolo italiano, e poi il giro del mondo: sette zone, sette titoli e il mondiale. I pugili sono 48, tutti inventati, ognuno con la sua scheda e il suo modo di combattere.
 

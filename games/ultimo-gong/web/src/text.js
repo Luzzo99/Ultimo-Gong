@@ -2,7 +2,7 @@
 /** 12.480 */
 export const dots = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
 export const T = {
-  title: 'Ultimo Gong',
+  title: 'Oath of the Ring',
   tapStart: 'Tocca il gong', searching: 'Cerco la tua carriera…',
   loading: ['Fasciamo le mani…', 'Accendiamo le luci…', 'Il pubblico prende posto…', 'Ada cerca gli occhiali…'],
   noGl: 'Questo dispositivo non riesce a mostrare la grafica 3D (serve WebGL 2). Prova con un browser aggiornato.',
@@ -110,7 +110,7 @@ export const T = {
     tile: 'Incontro libero', title: 'Incontro libero', say: 'Fuori carriera: niente borsa e niente record. Solo guantoni.', me: 'Il tuo angolo', foe: 'L’altro angolo', you: 'Tu',
     none: 'Batti un pugile in carriera e lo ritrovi qui: da sfidare quando vuoi, o da portare tu sul ring.', rounds: (n) => `${n} riprese`, go: 'Combatti', again: 'Rivincita', out: 'Esci', pick: 'Scegli chi sta nell’altro angolo',
   },
-  vs: 'contro', presents: 'La palestra popolare Ultimo Gong presenta', round: (n) => `Ripresa ${n}`, last: 'Ultima ripresa', fight: 'Combatti!', skip: 'Tocca per saltare',
+  vs: 'contro', presents: 'La palestra popolare Oath of the Ring presenta', round: (n) => `Ripresa ${n}`, last: 'Ultima ripresa', fight: 'Combatti!', skip: 'Tocca per saltare',
 
   hud: { grit: 'Grinta', ready: 'Due dita insieme', pause: 'Pausa', tapNow: 'Tocca quando si chiude!' },
   special: 'Dodicesimo Rintocco', specialQ: ['Di striscio', 'Pieno', 'Perfetto!'],
@@ -146,7 +146,7 @@ export const T = {
     title: 'Prova di fluidità', copy: 'Copia il rapporto', copied: 'Rapporto copiato', noCopy: 'Testo selezionato: copialo dal menu', fpsHint: 'In un angolo, durante il gioco: immagini al secondo, la più lenta dell’ultimo mezzo secondo, e quanta parte dell’immagine piena viene disegnata.',
     text: (p, e) => {
       const ms = (v) => `${v.toFixed(1).replace('.', ',')} ms`, where = { app: 'app', home: 'dalla schermata Home', browser: 'nel browser' }[e.where], out = [];
-      out.push('ULTIMO GONG · fluidità');
+      out.push('OATH OF THE RING · fluidità');
       out.push(`Dispositivo: ${[e.device, e.os].filter(Boolean).join(' ') || 'non dichiarato'}, ${where}. Schermo ${e.screen[0]} × ${e.screen[1]}, densità ${String(e.dpr).replace('.', ',')}.`);
       if (e.gpu) out.push(`Grafica: ${e.gpu}.`);
       out.push(`Comandi: ${T.controls.modes[e.ctrl]}${e.pad ? `, ${e.pad} collegato` : ''}. Grafica: ${T.options.qualities[e.quality]}. Immagini al secondo: ${T.options.rates[e.rate]}.`);

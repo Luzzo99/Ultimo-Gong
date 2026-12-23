@@ -29,7 +29,7 @@ export function bagMesh() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
   g.fillStyle = '#7d1a1c'; g.fillRect(0, 0, 1024, 512); for (let i = 0; i < 900; i++) { g.fillStyle = Math.random() < 0.5 ? 'rgba(255,190,150,.030)' : 'rgba(20,0,0,.07)'; g.beginPath(); g.ellipse(Math.random() * 1024, Math.random() * 512, 8 + Math.random() * 40, 5 + Math.random() * 16, 0, 0, 7); g.fill(); }
   g.fillStyle = '#17120f'; g.fillRect(0, 0, 1024, 44); g.fillRect(0, 470, 1024, 42);
-  g.fillStyle = '#e9dfc8'; g.font = '104px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (const x of [256, 768]) { g.fillText('ULTIMO', x, 180); g.fillText('GONG', x, 290); }
+  g.fillStyle = '#e9dfc8'; g.font = '104px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (const x of [256, 768]) { g.font = '104px Anton, Impact, sans-serif'; g.fillText('OATH', x, 140); g.fillText('RING', x, 298); g.font = '62px Anton, Impact, sans-serif'; g.fillText('OF THE', x, 219); }
   g.fillStyle = 'rgba(185,160,120,.8)'; for (const x of [0, 512]) for (const y of [350, 398]) g.fillRect(x + 210, y, 92, 30); // tape
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   const P = [[0.001, -0.66], [0.13, -0.66], [0.178, -0.63], [0.19, -0.58], [0.194, 0], [0.19, 0.58], [0.178, 0.63], [0.13, 0.66], [0.001, 0.66]].map(([x, y]) => new THREE.Vector2(x, y));

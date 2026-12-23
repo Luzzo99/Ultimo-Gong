@@ -1,6 +1,6 @@
 # Registro del progetto
 
-Aggiornato il 23 dicembre 2026. Nome nel gioco: ULTIMO GONG.
+Aggiornato il 23 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO GONG).
 
 ## Fatto e online
 
@@ -10,6 +10,7 @@ Aggiornato il 23 dicembre 2026. Nome nel gioco: ULTIMO GONG.
 - 7 allenamenti con livelli, obiettivi e record.
 - 48 pugili originali con scheda, modo di ragionare e incontro libero.
 - Uso senza rete e salvataggio automatico. [Indirizzo](https://luzzo99.github.io/Ultimo-Gong/).
+- Nuovo nome in titolo, caricamento, ring, palestra, manifesti, sacco e calzoncini. Indirizzo e salvataggi invariati.
 
 Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4](FASE-4.md), [FASE-5](FASE-5.md),
 [COMANDI-4](COMANDI-4.md), [analisi OATH](OATH-FASE-1.md).
@@ -26,10 +27,10 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 | Fase | Contenuto | Stato |
 | --- | --- | --- |
 | 1 | Analisi e architettura | Fatta |
-| 2 | Statistiche 0–100, stili, categorie, crescita | In attesa di decisioni |
+| 2 | Statistiche 0–100, stili, categorie, crescita | In corso |
 | 3 | 7 allenamenti, sedute a tempo, gemme | Da fare |
 | 4 | Coins, gemme, shop | Da fare |
-| 5 | Server e account | In attesa di decisioni e hosting |
+| 5 | Server e account | Approvata; serve l’hosting |
 | 6 | Multiplayer in tempo reale, inviti | Da fare |
 | 7 | Gradi, classifiche, stagioni, tornei | Da fare |
 | 8 | Pagamenti veri | Aspetta gli account dei negozi |
@@ -37,9 +38,16 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 
 Del progetto 2.0 restano: editor del pugile, equipaggiamento, carriera estesa, salvataggi, qualità finale.
 
+## Decisioni prese
+
+- Approvati: combattimento per due persone, server con account e database, nuovo formato di salvataggio con copia del
+  vecchio.
+- Carriera offline libera e gratuita; Coins, gemme e classificate in un account online separato.
+- Nelle classificate i pugili sono alla pari; pugili premium e kit valgono solo fuori dalle classificate.
+- Nome: OATH OF THE RING.
+
 ## Mancano, e dipendono da te
 
-- Decisioni: online e offline separati; classificate alla pari; nome del gioco.
 - Hosting; Apple Developer e un Mac; Google Play; Steam; fornitore di pagamenti.
 
 ## Problemi aperti
@@ -50,5 +58,5 @@ Del progetto 2.0 restano: editor del pugile, equipaggiamento, carriera estesa, s
 
 ## Prossimi interventi
 
-1. Le risposte alle tre decisioni.
-2. Fase 2, e subito dopo il prototipo per misurare il ritardo di rete.
+1. Fase 2.
+2. Prototipo a due telefoni per misurare il ritardo di rete (serve un account di hosting a tuo nome).

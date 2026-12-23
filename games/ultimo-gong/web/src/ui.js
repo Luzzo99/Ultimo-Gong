@@ -46,7 +46,7 @@ export class Ui {
   clear() { this.ctl = false; this.root.innerHTML = ''; }
   get c() { return this.app.career; }
 
-  title() { this.set(`<button class="screen title" data-a="gong" aria-label="${T.tapStart}"><span class="logo"><span>Ultimo</span><b>G<i></i>ng</b></span><span class="tap">${T.tapStart}</span></button>`); this.strip(); }
+  title() { this.set(`<button class="screen title" data-a="gong" aria-label="${T.tapStart}"><span class="logo"><b><i></i>ath</b><span>of the ring</span></span><span class="tap">${T.tapStart}</span></button>`); this.strip(); }
 
   /** One line under the title: the way to the Home Screen, a newer version, or how far the copy for playing without a network has got. */
   strip() {

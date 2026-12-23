@@ -113,7 +113,7 @@ export const FOES = [
     guard: { hi: 0.56, lo: 0.28, react: 0.46, slip: 0.20, adapt: 0.09, counter: 0.34 },
     seqs: [[3, 'L R'], [3, 'L HR'], [3, '~R w110 HL'], [2, 'BL HR'], [2, 'UR HL'], [2, 'L R HL'], [2, 'BR BL UR']],
     sig: { name: 'Sipario', tip: 'Si spengono le luci. Segui i guantoni accesi: sono l’unica cosa vera.', script: 'w700 L R HL w260 UR*', tell: 520, flow: 0.85, dowse: true, dmg: 1.5, open: 1700 },
-    bio: 'Quarantaquattro vittorie. Allenava alla Ultimo Gong, prima di voltarle le spalle. Ada non ne parla volentieri.',
+    bio: 'Quarantaquattro vittorie. Allenava alla Oath of the Ring, prima di voltarle le spalle. Ada non ne parla volentieri.',
     lines: { pre: 'Ada ti ha detto chi ha appeso il primo gong, in quella palestra?', win: 'Il re è vivo. Salutami Ada.', lose: 'Quella campana… l’avevo quasi dimenticata.' },
     ada: 'Gli ho insegnato tutto io. Tutto, tranne a perdere. Stasera ci pensi tu.',
   },

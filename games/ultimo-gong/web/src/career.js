@@ -16,11 +16,11 @@ export const GEAR = [
   { id: 'g_notte', slot: 'gloves', name: 'Notte fonda', price: 1600, perks: { power: 0.05 }, look: { main: '#141418', palm: '#2a2a31', strap: '#c2243a', trim: '#c2243a', stitch: '#c2243a', rough: 0.3 } },
   { id: 'g_oro', slot: 'gloves', name: 'Dodici rintocchi', price: 3400, perks: { power: 0.04, grit: 0.15 }, look: { main: '#c9922b', palm: '#7a1522', strap: '#141418', trim: '#141418', metal: 0.4, rough: 0.32 } },
 
-  { id: 't_base', slot: 'shorts', name: 'Ultimo Gong', price: 0, perks: {}, look: PLAYER_GEAR.shorts },
-  { id: 't_mare', slot: 'shorts', name: 'Mare lungo', price: 300, perks: { stamina: 6 }, look: { art: 'zigzag', main: '#16405c', side: '#58b6b0', trim: '#f2efe6', band: '#0f2c40', text: '#58b6b0', name: 'ULTIMO GONG' } },
-  { id: 't_fuoco', slot: 'shorts', name: 'Fuochista', price: 750, perks: { grit: 0.1 }, look: { art: 'bolt', main: '#1a1614', side: '#e4602b', trim: '#f0b43c', band: '#e4602b', text: '#1a1614', name: 'ULTIMO GONG' } },
-  { id: 't_scacco', slot: 'shorts', name: 'Arlecchino', price: 1400, perks: { hp: 8 }, look: { art: 'harlequin', main: '#f1eee4', side: '#c2243a', trim: '#1f6b5e', band: '#1f6b5e', text: '#f1eee4', name: 'ULTIMO GONG' } },
-  { id: 't_velluto', slot: 'shorts', name: 'Velluto rosso', price: 3000, perks: { hp: 14 }, look: { art: 'royal', main: '#7a1022', side: '#d9a441', trim: '#d9a441', band: '#141418', text: '#d9a441', name: 'ULTIMO GONG', rough: 0.4 } },
+  { id: 't_base', slot: 'shorts', name: 'Oath of the Ring', price: 0, perks: {}, look: PLAYER_GEAR.shorts },
+  { id: 't_mare', slot: 'shorts', name: 'Mare lungo', price: 300, perks: { stamina: 6 }, look: { art: 'zigzag', main: '#16405c', side: '#58b6b0', trim: '#f2efe6', band: '#0f2c40', text: '#58b6b0', name: 'OATH' } },
+  { id: 't_fuoco', slot: 'shorts', name: 'Fuochista', price: 750, perks: { grit: 0.1 }, look: { art: 'bolt', main: '#1a1614', side: '#e4602b', trim: '#f0b43c', band: '#e4602b', text: '#1a1614', name: 'OATH' } },
+  { id: 't_scacco', slot: 'shorts', name: 'Arlecchino', price: 1400, perks: { hp: 8 }, look: { art: 'harlequin', main: '#f1eee4', side: '#c2243a', trim: '#1f6b5e', band: '#1f6b5e', text: '#f1eee4', name: 'OATH' } },
+  { id: 't_velluto', slot: 'shorts', name: 'Velluto rosso', price: 3000, perks: { hp: 14 }, look: { art: 'royal', main: '#7a1022', side: '#d9a441', trim: '#d9a441', band: '#141418', text: '#d9a441', name: 'OATH', rough: 0.4 } },
 
   { id: 'b_base', slot: 'boots', name: 'Da lavoro', price: 0, perks: {}, look: PLAYER_GEAR.boots },
   { id: 'b_bianchi', slot: 'boots', name: 'Passo leggero', price: 300, perks: { speed: 0.015 }, look: { main: '#f1eee4', trim: '#1d3f66', accent: '#e4602b', sole: '#d8c7a4' } },
@@ -30,21 +30,21 @@ export const GEAR = [
 // Not for sale: they are earned with the stars of the gym.
 export const PRIZES = [
   { id: 'g_ada', slot: 'gloves', name: 'Cuoio di Ada', price: 0, stars: 12, perks: { guard: 6, chin: 0.02 }, look: { main: '#8a5a32', palm: '#5c3a20', strap: '#efe3c6', trim: '#3b2415', stitch: '#efe3c6' } },
-  { id: 't_gesso', slot: 'shorts', name: 'Gesso e sudore', price: 0, stars: 30, perks: { stamina: 8, hp: 4 }, look: { art: 'zigzag', main: '#efe8d6', side: '#3b7d72', trim: '#c2243a', band: '#3b7d72', text: '#efe8d6', name: 'ULTIMO GONG' } },
+  { id: 't_gesso', slot: 'shorts', name: 'Gesso e sudore', price: 0, stars: 30, perks: { stamina: 8, hp: 4 }, look: { art: 'zigzag', main: '#efe8d6', side: '#3b7d72', trim: '#c2243a', band: '#3b7d72', text: '#efe8d6', name: 'OATH' } },
   { id: 'b_corda', slot: 'boots', name: 'Mille salti', price: 0, stars: 55, perks: { speed: 0.02, stamina: 6 }, look: { main: '#3b7d72', trim: '#efe8d6', accent: '#e8a04a', lace: '#efe8d6', sole: '#c9a36a' } },
   { id: 'g_maestro', slot: 'gloves', name: 'Maestro', price: 0, stars: 85, perks: { power: 0.05, speed: 0.02 }, look: { main: '#f1eee4', palm: '#b5141f', strap: '#b5141f', trim: '#d9a441', stitch: '#d9a441', rough: 0.3 } },
 ];
 // Not for sale either: each one is won with a dare of the world tour, or with the world title.
 export const TROPHIES = [
   { id: 'b_novanta', slot: 'boots', name: 'Novanta secondi', price: 0, stop: 'it-dare', perks: { speed: 0.015, stamina: 4 }, look: { main: '#e8a04a', trim: '#1a1614', accent: '#1a1614', lace: '#1a1614', sole: '#f1eee4' } },
-  { id: 't_costole', slot: 'shorts', name: 'Costole', price: 0, stop: 'eu-dare', perks: { stamina: 8, hp: 3 }, look: { art: 'pinstripe', main: '#22303f', side: '#c98a4b', trim: '#f1eee4', band: '#c98a4b', text: '#22303f', name: 'ULTIMO GONG' } },
+  { id: 't_costole', slot: 'shorts', name: 'Costole', price: 0, stop: 'eu-dare', perks: { stamina: 8, hp: 3 }, look: { art: 'pinstripe', main: '#22303f', side: '#c98a4b', trim: '#f1eee4', band: '#c98a4b', text: '#22303f', name: 'OATH' } },
   { id: 'g_petto', slot: 'gloves', name: 'Petto in fuori', price: 0, stop: 'me-dare', perks: { power: 0.04, chin: 0.03 }, look: { main: '#c2185b', palm: '#6d0f35', strap: '#f6c445', trim: '#1fa39a', stitch: '#f6c445' } },
-  { id: 't_intatto', slot: 'shorts', name: 'Intoccabile', price: 0, stop: 'us-dare', perks: { hp: 10, stamina: 6 }, look: { art: 'towers', main: '#f3f0e8', side: '#1f3f8f', trim: '#c9302c', band: '#1f3f8f', text: '#f3f0e8', name: 'ULTIMO GONG' } },
+  { id: 't_intatto', slot: 'shorts', name: 'Intoccabile', price: 0, stop: 'us-dare', perks: { hp: 10, stamina: 6 }, look: { art: 'towers', main: '#f3f0e8', side: '#1f3f8f', trim: '#c9302c', band: '#1f3f8f', text: '#f3f0e8', name: 'OATH' } },
   { id: 'g_stelle', slot: 'gloves', name: 'Notte nel deserto', price: 0, stop: 'md-dare', perks: { grit: 0.15, power: 0.03 }, look: { main: '#17264a', palm: '#0d1730', strap: '#e2b869', trim: '#e2b869', stitch: '#f6e7c4', rough: 0.32 } },
   { id: 'b_lanterne', slot: 'boots', name: 'Mille lanterne', price: 0, stop: 'as-dare', perks: { speed: 0.025, chin: 0.03 }, look: { main: '#b3202a', trim: '#f0b43c', accent: '#f0b43c', lace: '#f7efe0', sole: '#1a1416' } },
-  { id: 't_marea', slot: 'shorts', name: 'Marea', price: 0, stop: 're-dare', perks: { hp: 14, stamina: 6 }, look: { art: 'waves', main: '#0f6f78', side: '#f2c14e', trim: '#f7efe0', band: '#0b4a52', text: '#f2c14e', name: 'ULTIMO GONG' } },
+  { id: 't_marea', slot: 'shorts', name: 'Marea', price: 0, stop: 're-dare', perks: { hp: 14, stamina: 6 }, look: { art: 'waves', main: '#0f6f78', side: '#f2c14e', trim: '#f7efe0', band: '#0b4a52', text: '#f2c14e', name: 'OATH' } },
   { id: 'g_mondo', slot: 'gloves', name: 'Campione del mondo', price: 0, stop: 'mo-title', perks: { power: 0.06, speed: 0.02, grit: 0.10 }, look: { main: '#e7c56a', palm: '#1c1a17', strap: '#1c1a17', trim: '#f7efe0', stitch: '#1c1a17', metal: 0.55, rough: 0.26 } },
-  { id: 't_cinque', slot: 'shorts', name: 'Cinque cinture', price: 0, stop: 'mo-massimi', perks: { hp: 16, stamina: 8 }, look: { art: 'royal', main: '#15131a', side: '#e7c56a', trim: '#e7c56a', band: '#e7c56a', text: '#15131a', name: 'ULTIMO GONG', rough: 0.4 } },
+  { id: 't_cinque', slot: 'shorts', name: 'Cinque cinture', price: 0, stop: 'mo-massimi', perks: { hp: 16, stamina: 8 }, look: { art: 'royal', main: '#15131a', side: '#e7c56a', trim: '#e7c56a', band: '#e7c56a', text: '#15131a', name: 'OATH', rough: 0.4 } },
 ];
 GEAR.push(...PRIZES, ...TROPHIES);
 export const item = (id) => GEAR.find((g) => g.id === id);

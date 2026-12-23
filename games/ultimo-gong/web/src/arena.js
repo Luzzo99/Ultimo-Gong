@@ -35,7 +35,7 @@ function ring(A, px) {
     g.fillStyle = R.mat; g.beginPath(); g.arc(0, 0, 204, 0, 7); g.fill();
     g.fillStyle = R.line; g.beginPath(); g.arc(0, 0, 146, 0, 7); g.fill();
     g.font = `46px ${font}`; arcText(g, R.words[0], 0, 0, 175, -PI / 2, 0.165); arcText(g, R.words[1], 0, 0, 175, PI / 2, 0.165, true);
-    g.fillStyle = R.mat; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `150px ${font}`; g.fillText('UG', 0, 8);
+    g.fillStyle = R.mat; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `118px ${font}`; g.fillText('OATH', 0, 8);
     g.globalAlpha = 1; g.restore();
     // Scuffs, sweat and old stories.
     for (let i = 0; i < 520; i++) { const x = w * (0.16 + rnd() * 0.68), y = w * (0.16 + rnd() * 0.68), a = rnd() * PI, L = 6 + rnd() * 32; g.strokeStyle = `rgba(30,24,20,${0.04 + rnd() * 0.09})`; g.lineWidth = 0.6 + rnd() * 2.6; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * L * 0.5 + rnd() * 6 - 3, y + Math.sin(a) * L * 0.5 + rnd() * 6 - 3, x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
@@ -164,7 +164,7 @@ function porto(k, add) {
   }, { dim: 0.55 });
   sea.position.set(0, F + 7, -34); add(sea);
   const n1 = neon('PORTO VECCHIO', '#ff7a2c', 1.7, { font: 'Bowlby One' }); n1.position.set(0, F + 7.4, 15.8); n1.rotation.y = PI; add(n1); k.lamp(0, F + 6.6, 14.5, '#ff7a2c', 9);
-  for (const s of [1, -1]) { const b = card(1.7, 3.6, 384, (g, w, h) => poster(g, w, h, s > 0 ? '#e0762f' : '#2ba7a0', '#e8c77a', ['NOTTE', 'DI BOXE'], ['ULTIMO GONG PRESENTA', 'MOLO DI LEVANTE'], r), { dim: 0.35 }); b.position.set(s * 8.4, F + 5.6, -13.8); b.rotation.y = -s * 0.5; add(b); }
+  for (const s of [1, -1]) { const b = card(1.7, 3.6, 384, (g, w, h) => poster(g, w, h, s > 0 ? '#e0762f' : '#2ba7a0', '#e8c77a', ['NOTTE', 'DI BOXE'], ['OATH OF THE RING PRESENTA', 'MOLO DI LEVANTE'], r), { dim: 0.35 }); b.position.set(s * 8.4, F + 5.6, -13.8); b.rotation.y = -s * 0.5; add(b); }
 }
 
 // ---- Mercato Coperto: iron, glass and a thousand bulbs -----------------------------------------
@@ -252,8 +252,8 @@ function teatro(k, add) {
 // ---- The gym -------------------------------------------------------------------------------------------
 /** What changes from one gym to another; those of the world tour are GYMS in halls.js. */
 const HOME = {
-  floor: '#a57c50', wall: '#98604a', tex: TEX.brick, dado: '#3b7d72', glass: '#ffb15e', shine: 2.3, sun: '#ffbe85', shade: '#1f5a4c', lockers: ['#2f6b63', '#3a7c73', '#8f3a2b', '#a14837'], ropes: '#b5141f', sign: 'ULTIMO GONG', ink: '#efe3c6',
-  posters: [['#e35b2c', '#f0c14b', ['BELLANDI', 'MORETTI'], ['1981 · FINALE NAZIONALE', 'PALAZZO DELLO SPORT']], ['#2a9d8f', '#e9c46a', ['CENERE', 'CONTRO', 'LEVANTE'], ['TORNEO DEL PORTO', 'INGRESSO LIBERO']], ['#c2243a', '#e8b04a', ['ULTIMO', 'GONG'], ['PALESTRA POPOLARE', 'DAL 1974']], ['#d99a2b', '#c2482b', ['ADA', 'BELLANDI'], ['LA REGINA DEL MOLO', '38 VITTORIE']]],
+  floor: '#a57c50', wall: '#98604a', tex: TEX.brick, dado: '#3b7d72', glass: '#ffb15e', shine: 2.3, sun: '#ffbe85', shade: '#1f5a4c', lockers: ['#2f6b63', '#3a7c73', '#8f3a2b', '#a14837'], ropes: '#b5141f', sign: 'OATH OF THE RING', ink: '#efe3c6',
+  posters: [['#e35b2c', '#f0c14b', ['BELLANDI', 'MORETTI'], ['1981 · FINALE NAZIONALE', 'PALAZZO DELLO SPORT']], ['#2a9d8f', '#e9c46a', ['CENERE', 'CONTRO', 'LEVANTE'], ['TORNEO DEL PORTO', 'INGRESSO LIBERO']], ['#c2243a', '#e8b04a', ['OATH OF', 'THE RING'], ['PALESTRA POPOLARE', 'DAL 1974']], ['#d99a2b', '#c2482b', ['ADA', 'BELLANDI'], ['LA REGINA DEL MOLO', '38 VITTORIE']]],
 };
 function palestra(k, add, look) {
   const t = { ...HOME, ...look };

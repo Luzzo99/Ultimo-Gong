@@ -263,6 +263,6 @@ export const ADA = {
 
 export const PLAYER_GEAR = {
   gloves: { main: '#b5141f', palm: '#8f0f18', strap: '#f3eee2', trim: '#f3eee2' },
-  shorts: { art: 'stripe', main: '#b5141f', side: '#f3eee2', trim: '#141417', hem: '#f3eee2', band: '#141417', text: '#f3eee2', name: 'ULTIMO GONG' },
+  shorts: { art: 'stripe', main: '#b5141f', side: '#f3eee2', trim: '#141417', hem: '#f3eee2', band: '#141417', text: '#f3eee2', name: 'OATH' },
   boots: { main: '#141417', trim: '#b5141f', accent: '#f3eee2' },
 };
