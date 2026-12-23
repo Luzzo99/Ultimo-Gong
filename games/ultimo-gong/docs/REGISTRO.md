@@ -20,7 +20,7 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 
 - 294 prove automatiche, 0 fallite.
 - I pulsanti del gioco premuti da prove automatiche in Chrome: nessun errore.
-- Pagine nuove e percorso di carriera nel motore di Safari (non su un iPhone vero).
+- Pagine nuove, percorso di carriera, schede ed esperienza nel motore di Safari (non su un iPhone vero).
 - Android e PC: solo avvio e combattimento, con dispositivi simulati.
 
 ## Da sviluppare (documento «Oath of the Ring»)

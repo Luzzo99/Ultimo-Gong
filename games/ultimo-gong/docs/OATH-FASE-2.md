@@ -109,7 +109,8 @@ La carriera passa al formato 2. Il vecchio salvataggio viene copiato una volta, 
 
 ## Che cosa non è provato
 
-- Niente su un iPhone vero: schermate provate in Chrome, in verticale e in orizzontale.
+- Niente su un iPhone vero: schermate provate in Chrome (verticale e orizzontale) e nel motore di Safari su Linux
+  (scheda, palestra, incontro con esperienza, salvataggio), senza errori.
 - Il bilanciamento è misurato con pugili simulati, non con persone.
 - Gli effetti di precisione, tecnica, difesa, schivata ed equilibrio sono piccoli di proposito: se sul telefono non si
   sentono, si alzano.
