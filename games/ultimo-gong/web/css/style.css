@@ -300,11 +300,14 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
 @media (orientation: portrait) {
   .pop, .pop.sm { top: calc(var(--t) + 122px); font-size: clamp(24px, 7.6vmin, 58px); } .pop.sm { font-size: clamp(22px, 6.4vmin, 38px); } .pop.low { top: calc(var(--t) + 158px); } .sig ~ .pop { top: 36%; }
 }
+@media (orientation: landscape) and (max-height: 350px) {
+  .work .sheet { width: min(78%, 580px); padding-top: 8px; gap: 5px; margin: 0; } .work .sheet p { font-size: 15px; line-height: 1.1; } .work .sheet p.small { display: none; } .work h2 { font-size: 22px; } .work .ic { width: 26px; } .lvs button { min-height: 40px; } .work .aims { gap: 2px; }
+}
 @media (orientation: portrait) { #hud:has(.queue) .pop, #hud:has(.queue) .pop.sm { top: calc(var(--t) + 146px); } }
 @media (min-width: 700px) and (orientation: portrait) {
   .hub .cols, .create .cols, .locker .cols, .result .cols, .corner .cols { width: min(100%, 560px); margin: 0 auto; }
   .sig { top: calc(var(--t) + 84px); } .pop, .pop.sm { top: 17%; } .sig ~ .pop { top: 25%; }
 }
-@media (max-width: 370px) { .drillbar { grid-template-columns: minmax(58px, 1fr) auto auto; gap: 8px; } .drillbar .clock { min-width: 74px; } .goals > div { font-size: 14px; } }
+@media (max-width: 370px) { .result .sum .gain { gap: 5px; } .result .sum .gain span { font-size: 17px; padding: 6px 9px 7px; } .stars3 { font-size: 40px; } .drillbar { grid-template-columns: minmax(58px, 1fr) auto auto; gap: 8px; } .drillbar .clock { min-width: 74px; } .goals > div { font-size: 14px; } }
 @media (max-width: 360px) { .howto { grid-template-columns: 1fr; } .tile { font-size: 17px; gap: 7px; padding: 6px 8px; } .tile svg { width: 20px; height: 20px; } .strip { font-size: 14px; gap: 9px; } .strip b { font-size: 17px; } .strip .cta { font-size: 17px; padding: 11px 9px 12px; } }
 @media (prefers-reduced-motion: reduce) { .title .tap, .title .logo b i, .ask > div, .pad .b.now { animation: none; } }

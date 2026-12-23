@@ -31,7 +31,7 @@ export const PRIZES = [
   { id: 'g_ada', slot: 'gloves', name: 'Cuoio di Ada', price: 0, stars: 12, perks: { guard: 6, chin: 0.02 }, look: { main: '#8a5a32', palm: '#5c3a20', strap: '#efe3c6', trim: '#3b2415', stitch: '#efe3c6' } },
   { id: 't_gesso', slot: 'shorts', name: 'Gesso e sudore', price: 0, stars: 30, perks: { stamina: 8, hp: 4 }, look: { art: 'zigzag', main: '#efe8d6', side: '#3b7d72', trim: '#c2243a', band: '#3b7d72', text: '#efe8d6', name: 'ULTIMO GONG' } },
   { id: 'b_corda', slot: 'boots', name: 'Mille salti', price: 0, stars: 55, perks: { speed: 0.02, stamina: 6 }, look: { main: '#3b7d72', trim: '#efe8d6', accent: '#e8a04a', lace: '#efe8d6', sole: '#c9a36a' } },
-  { id: 'g_maestro', slot: 'gloves', name: 'Maestro', price: 0, stars: 85, perks: { power: 0.05, speed: 0.015 }, look: { main: '#f1eee4', palm: '#b5141f', strap: '#b5141f', trim: '#d9a441', stitch: '#d9a441', rough: 0.3 } },
+  { id: 'g_maestro', slot: 'gloves', name: 'Maestro', price: 0, stars: 85, perks: { power: 0.05, speed: 0.02 }, look: { main: '#f1eee4', palm: '#b5141f', strap: '#b5141f', trim: '#d9a441', stitch: '#d9a441', rough: 0.3 } },
 ];
 GEAR.push(...PRIZES);
 export const item = (id) => GEAR.find((g) => g.id === id);

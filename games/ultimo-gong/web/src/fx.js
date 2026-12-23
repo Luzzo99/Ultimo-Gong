@@ -55,7 +55,7 @@ class Cards {
       fragmentShader: `varying vec2 vQ; varying vec4 vC, vK;
         void main(){ float r = length(vQ), a = atan(vQ.y, vQ.x), k = 0.0;
           if (vK.x < 0.5) { float s = abs(sin(a * 4.0 + vK.z * 6.0)) * 0.6 + abs(sin(a * 7.0 + vK.z * 17.0)) * 0.4; float ray = smoothstep(0.2 + 0.8 * s * (0.6 + 0.4 * vK.y), 0.0, r); k = ray * (0.35 + 1.5 * exp(-r * 7.0)) + 1.6 * exp(-r * r * 26.0); }
-          else if (vK.x < 1.5) { float d = abs(r - 0.86), tw = mix(0.12, 0.035, vK.y); k = smoothstep(tw, 0.0, d) + smoothstep(0.30, 0.0, d) * 0.10; }
+          else if (vK.x < 1.5) { float d = abs(r - 0.86), tw = mix(0.12, 0.035, vK.y); k = smoothstep(tw, 0.0, d) + smoothstep(0.30, 0.0, d) * 0.10 * (1.0 - smoothstep(0.86, 1.0, r)); }
           else if (vK.x < 2.5) { float R = mix(0.93, 0.30, vK.y); k = smoothstep(vK.w, vK.w * 0.35, abs(r - R)) + 0.55 * smoothstep(0.035, 0.012, abs(r - 0.30)); }
           else { vec2 q = vQ; q.y += 0.12; float body = step(abs(q.x), 0.13) * step(-0.05, q.y) * step(q.y, 0.75); float head = step(-0.62, q.y) * step(q.y, 0.0) * step(abs(q.x), (q.y + 0.62) * 0.75); k = max(body, head); }
           gl_FragColor = vec4(vC.rgb * vC.a * k, min(1.0, vC.a * k)); }` });

@@ -87,11 +87,17 @@ Come leggere l'avversario: guantone arancio, schiva dal lato opposto o para; blu
 
 Dopo una bella schivata si accende il guantone giusto: quel contrattacco vale di più. Tutti i gesti, con i tempi, sono in [docs/COMANDI.md](docs/COMANDI.md).
 
+## In palestra
+
+Sette esercizi da cinque livelli: sacco, pera veloce, riflessi, corda, colpitori, gambe, difesa. Ogni livello ha tre obiettivi, cioè tre stelle; il primo, il punteggio, apre il livello dopo. Le stelle valgono denaro e attrezzatura che non è in vendita. Le regole complete sono in [docs/FASE-3.md](docs/FASE-3.md).
+
+Pera veloce e corda si giocano con due pollici, metà schermo ciascuno: da tastiera J o A a sinistra, L o D a destra.
+
 ## Cartelle
 
 | Cartella | Contenuto |
 | --- | --- |
-| `web/` | Il gioco intero. Il combattimento è in `src/sim.js`, `src/moves.js` (portata, tempi e forma di pugni e schivate), `src/feet.js` (passi, corde, corpi) e `src/brain.js` (come pensa un avversario); `src/roster.js` descrive gli avversari, `src/text.js` tutti i testi |
+| `web/` | Il gioco intero. Il combattimento è in `src/sim.js`, `src/moves.js` (portata, tempi e forma di pugni e schivate), `src/feet.js` (passi, corde, corpi) e `src/brain.js` (come pensa un avversario); `src/games.js` contiene livelli e obiettivi degli esercizi, `src/roster.js` descrive gli avversari, `src/text.js` tutti i testi |
 | `ios/` | L'app Swift: mostra `web/` a schermo intero, salva la carriera, fa vibrare il telefono |
 | `docs/` | Rapporto tecnico, comandi e un rapporto per ogni fase del progetto 2.0 |
 | `tests/` | Prove automatiche e simulatore per il bilanciamento |
