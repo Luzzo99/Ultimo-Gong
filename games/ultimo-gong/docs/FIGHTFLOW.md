@@ -4,6 +4,9 @@ Richiesta del 24 dicembre 2026: due soli pulsanti sullo schermo, pugni a gesti, 
 regola precedente «nessun pulsante». Motore, regole del combattimento, camminata a 360°, telecamera e controller restano gli
 stessi.
 
+Aggiornamento dello stesso giorno: le mosse speciali hanno anche un pulsante che compare solo quando servono, e ci sono sequenze e
+combinazioni personali. Vedi [Dual Thumb](DUAL-THUMB.md).
+
 ## I due pulsanti
 
 | Pulsante | Dove | Come si usa |

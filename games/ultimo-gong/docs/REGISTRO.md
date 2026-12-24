@@ -6,6 +6,8 @@ Aggiornato il 24 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO 
 
 - Combattimento 3D in terza persona, sei pugni a gesti, schivate, parata, due soli pulsanti: guardia e schivata.
 - Quattro contrattacchi speciali e tre mosse finali, da imparare in carriera. Vedi [FightFlow](FIGHTFLOW.md).
+- Un terzo pulsante che compare solo quando una mossa è possibile, due sequenze dopo una combinazione, tre combinazioni da
+  comporre, vibrazione. Vedi [Dual Thumb](DUAL-THUMB.md).
 - Controller (PS4, PS5, Xbox, altri) e tastiera.
 - Carriera: 9 avversari di casa, giro del mondo in 7 zone, 62 tappe, titoli, 25 sfide facoltative.
 - 7 allenamenti con livelli, obiettivi e record.
@@ -18,7 +20,7 @@ Aggiornato il 24 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO 
   amico con un messaggio. Vedi [il menu](MENU.md).
 
 Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4](FASE-4.md), [FASE-5](FASE-5.md),
-[COMANDI-4](COMANDI-4.md), [FIGHTFLOW](FIGHTFLOW.md), [analisi OATH](OATH-FASE-1.md), [OATH fase 2](OATH-FASE-2.md),
+[COMANDI-4](COMANDI-4.md), [FIGHTFLOW](FIGHTFLOW.md), [DUAL-THUMB](DUAL-THUMB.md), [analisi OATH](OATH-FASE-1.md), [OATH fase 2](OATH-FASE-2.md),
 [prova di rete](OATH-RETE.md), [segnalazioni e correzioni](CORREZIONI.md).
 
 ## Pronto, ma spento
@@ -28,7 +30,7 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 
 ## Provato
 
-- 382 prove automatiche, 0 fallite.
+- 403 prove automatiche, 0 fallite.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
 - I pulsanti del gioco premuti da prove automatiche in Chrome: nessun errore.

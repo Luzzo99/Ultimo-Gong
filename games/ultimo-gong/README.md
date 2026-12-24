@@ -72,7 +72,7 @@ Durante l'incontro ci sono due soli pulsanti: **Guardia** a sinistra, da tenere 
 | Scorri in giù | M / . | L2 / LT tenuto + un pugno | Colpo al corpo |
 | Tieni premuto e scendi | Maiusc | L2 / LT | Guardia bassa |
 | Sinistro in avanti, e schivi | Z / X, o W + Q / E | Levetta in avanti + L1 / LB | Perno |
-| Giù e su senza staccare, o due dita insieme | F o Invio | Croce direzionale in su, o R1 + L2 | Contrattacco speciale, mossa finale o, a grinta piena, colpo firma |
+| Il pulsante che compare sopra la Schivata, oppure giù e su senza staccare | F o Invio | Croce direzionale in su, o R1 + L2 | Contrattacco speciale, mossa finale o, a grinta piena, colpo firma |
 | Tocca il tempo, in alto al centro | Esc o P | Options / Menu | Pausa |
 
 Guardia alzata all'ultimo istante: il pugno viene deviato e l'avversario resta scoperto. I controller (DualShock 4, DualSense, Xbox e gli altri Bluetooth) si collegano dal dispositivo e funzionano appena premi un pulsante; in **Impostazioni > Controlli** scegli fra Touch invisibile, Touch su misura, Controller e Ibrida, cambi sensibilità, zone, funzione di ogni gesto e di ogni pulsante.
@@ -93,7 +93,7 @@ In **Impostazioni > Telecamera** c'è anche il ring visto dall'alto, su cui tras
 
 Come leggere l'avversario: guantone arancio, schiva dal lato opposto o para; blu, colpo al corpo, guardia bassa o schiva; rosso, sfonda la guardia, schiva e basta. Quando la luce sbianca il pugno è partito e non ti segue più. I ganci prendono chi schiva verso il guantone che arriva. Le finte non si accendono.
 
-Dopo una bella schivata si accende il guantone giusto: quel contrattacco vale di più. Pulsanti, mosse speciali e mosse finali sono in [docs/FIGHTFLOW.md](docs/FIGHTFLOW.md). Tutti i gesti, i controller e le misure sono in [docs/COMANDI-4.md](docs/COMANDI-4.md); la storia dei gesti in [docs/COMANDI-3.md](docs/COMANDI-3.md).
+Dopo una bella schivata si accende il guantone giusto: quel contrattacco vale di più. Il pulsante che compare quando una mossa è possibile, le sequenze e le combinazioni personali sono in [docs/DUAL-THUMB.md](docs/DUAL-THUMB.md); guardia, schivata, mosse speciali e finali in [docs/FIGHTFLOW.md](docs/FIGHTFLOW.md). Tutti i gesti, i controller e le misure sono in [docs/COMANDI-4.md](docs/COMANDI-4.md); la storia dei gesti in [docs/COMANDI-3.md](docs/COMANDI-3.md).
 
 ## Il menu principale
 
