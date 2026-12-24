@@ -72,6 +72,7 @@ export const T = {
     streak: (n) => `${n} di fila`, breath: (n) => `Arriva in fondo con ${n}% di fiato`, doubles: (n) => `${n} doppi salti`, run: (n) => `${n} colpi perfetti di fila`, slips: (n) => `${n} schivate`, quick: (n) => `${n} cerchi al volo`, strikes: (n) => `${n} colpi sui cerchi verdi`, taken: (n) => (n ? `Non più di ${n} colpi presi` : 'Nessun colpo preso'), parries: (n) => `${n} deviazioni`, counters: (n) => `${n} contrattacchi`, stops: (n) => `${n} fermate pulite`, metres: (n) => `${n} metri`, stations: (n) => (n === 1 ? 'Una stazione pulita' : `${n} stazioni pulite`),
   },
   goal: { points: 'punti', series: 'serie', heavy: 'pesanti', hits: 'a segno', pace: 'al min', perfect: 'perfette', react: 'ms', streak: 'di fila', breath: 'fiato oltre', doubles: 'doppi', run: 'perfetti di fila', slips: 'schivate', quick: 'al volo', strikes: 'sui verdi', taken: 'presi', parries: 'deviazioni', counters: 'risposte', stops: 'fermate', metres: 'metri', stations: 'stazioni' },
+  fast: { go: 'Colpisci!', again: 'Ancora!', stop: 'Fermo!', wait: 'Occhio…', ready: 'Pronto', with: { L: 'Prima la sinistra!', R: 'Prima la destra!' }, lost: 'Raffica persa', pace: (n) => `${n} al minuto` }, red: 'Era rosso', swap: 'Altra mano', short: 'Più in fretta',
   station: (i, of) => `Stazione ${i} di ${of}`,
   steps: { alt: 'Passo alternato', both: 'Piedi uniti', twice: 'Doppi salti' }, both: 'Insieme', any: 'Dove vuoi',
   series: 'Serie pulita',

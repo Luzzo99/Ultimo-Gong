@@ -499,6 +499,7 @@ export class App {
     if (e.ev === 'call' && e.name) h.pop(e.name, 'sm');
     if (e.ev === 'call' && e.step) h.pop(T.steps[e.step], 'sm');
     if (e.ev === 'judge') this.judged(e);
+    if (e.ev === 'lamp' && e.lamp !== 'amber') this.buzz(e.lamp === 'green' ? 'medium' : 'heavy');
     if (e.ev === 'station') { this.glass(e.kind); h.big(T.drills[e.kind].name, T.station(e.i + 1, e.of), 1100); S.play('bell', { v: 0.4, room: 0.3 }); }
     if (e.ev === 'series' && e.of > 1) h.pop(e.name || T.series, 'hot sm', `+${dots(e.pts)}`);
     if (e.ev === 'dodged') h.pop(T.call.dodged.side, 'cool sm', `+${dots(e.pts)}`);
