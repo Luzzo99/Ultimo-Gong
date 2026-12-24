@@ -2,12 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { count, GOALS, HALVES, KINDS, LEVELS, LIVE, PAY, Tally, TRAINS } from '../web/src/games.js';
-import { LF, Work } from '../web/src/floor.js';
-import { BODY, make, play, SIZE } from './gymbots.mjs';
+import { make, play } from './gymbots.mjs';
 import { T } from '../web/src/text.js';
 
 const BEST = { beat: 0, slip: 0, rt: 0.30, aim: 0, bait: 0, legs: 0.10, fast: 8 };
-const live = (kind, act, { level = 0, seed = 2, south = false } = {}) => { const W = new Work(kind, { level, seed, south, player: BODY, size: SIZE }), ev = []; let k = 0; while (!W.over && k++ < 120 * 90) { ev.push(...W.step(1 / 120)); act(W); } ev.push(...W.step(1 / 60)); return { W, ev, y: W.y, tags: ev.filter((e) => e.ev === 'judge').map((e) => e.tag) }; };
+const live = (kind, act, { level = 0, seed = 2, south = false } = {}) => { const W = make(kind, { level, seed, south }), ev = []; let k = 0; while (!W.over && k++ < 120 * 90) { ev.push(...W.step(1 / 120)); act(W); } ev.push(...W.step(1 / 60)); return { W, ev, y: W.y, tags: ev.filter((e) => e.ev === 'judge').map((e) => e.tag) }; };
 
 test('every exercise is complete: levels, three goals, words, something to train', () => {
   assert.equal(KINDS.length, 11); for (const k of KINDS) {
@@ -25,7 +24,7 @@ test('goals that are a ceiling are decided at the end', () => {
   const r = new Tally('dodge'); r.over = true; for (let i = 0; i < 8; i++) { r.add(1); r.time(0.4); } assert.ok(r.stars & 4); for (let i = 0; i < 8; i++) r.time(1.2); assert.equal(r.stars & 4, 0);
 });
 for (const kind of LIVE) for (let level = 0; level < LEVELS; level++) test(`${kind} ${level + 1}: the best player gets the three goals, who stands still gets none, and it ends`, () => {
-  const runs = [1, 2, 3].map((s) => play(kind, level, BEST, s)); for (const r of runs) { assert.ok(r.end, 'no end'); assert.ok(r.t < LF[kind][level].len + 6, `${r.t} s`); assert.ok(r.y.score > 80, `score ${r.y.score}`); } assert.ok(runs.some((r) => r.y.stars === 7), runs.map((r) => `${r.y.points} ${JSON.stringify(r.y.c)} ${r.y.react}`).join('\n'));
+  const runs = [1, 2, 3].map((s) => play(kind, level, BEST, s)); for (const r of runs) { assert.ok(r.end, 'no end'); assert.ok(r.t < r.D.L.len + 6, `${r.t} s`); assert.ok(r.y.score > 80, `score ${r.y.score}`); } assert.ok(runs.some((r) => r.y.stars === 7), runs.map((r) => `${r.y.points} ${JSON.stringify(r.y.c)} ${r.y.react}`).join('\n'));
   const idle = live(kind, () => {}, { level }); assert.equal(idle.y.stars & 1, 0); assert.ok(idle.ev.some((e) => e.ev === 'end')); assert.ok(idle.y.score < 40, `score ${idle.y.score}`);
 });
 test('each level asks more: the same person gets fewer goals higher up', () => {
@@ -38,7 +37,7 @@ test('reflexes: a step towards the glove, a guard, a feint believed and the wron
   const fool = live('dodge', (W) => { const N = W.now; if (N && N.k === 'feint' && !W.m.p.act) W.m.evade(1); }, { level: 4 }), wise = live('dodge', () => {}, { level: 4 }); assert.ok(fool.tags.includes('bait') && !fool.tags.includes('calm')); assert.ok(wise.tags.includes('calm'));
 });
 test('reflexes and defence: the feet stay where the work is, footwork moves them', () => {
-  for (const k of KINDS.filter((x) => LIVE.includes(x))) { const W = make(k, { seed: 1 }); assert.equal(W.obeys({ k: 'move', x: 1, y: 0 }), k === 'feet'); assert.ok(W.obeys({ k: 'dodge', dir: 1 })); }
+  for (const k of KINDS.filter((x) => LIVE.includes(x))) { const W = make(k, { seed: 1 }); assert.equal(W.obeys({ k: 'move', x: 1, y: 0 }), k === 'feet' || k === 'spar'); assert.ok(W.obeys({ k: 'dodge', dir: 1 })); }
   const { ev, W } = live('feet', () => {}, { level: 0 }); assert.ok(!ev.some((e) => e.ev === 'reached')); assert.equal(W.y.points, 0);
 });
 test('footwork: every mark is inside the ropes, away from her, and the green ones ask for a blow', () => {

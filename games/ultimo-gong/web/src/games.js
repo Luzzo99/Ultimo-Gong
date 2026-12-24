@@ -27,7 +27,7 @@ export const GOALS = {
 
   ball: [[['points', 2400], ['hits', 48], ['pace', 135]], [['points', 5000], ['hits', 62], ['pace', 160]], [['points', 7000], ['hits', 78], ['pace', 185]], [['points', 9000], ['hits', 95], ['pace', 210]], [['points', 14500], ['hits', 115], ['pace', 245]]],
 
-  spar: [[['points', 2500], ['counters', 2], ['taken', 14]], [['points', 3500], ['counters', 3], ['taken', 13]], [['points', 4500], ['counters', 4], ['taken', 12]], [['points', 5500], ['counters', 5], ['taken', 11]], [['points', 6500], ['counters', 6], ['taken', 10]]],
+  spar: [[['points', 2500], ['counters', 5], ['taken', 5]], [['points', 5000], ['counters', 9], ['taken', 5]], [['points', 8500], ['counters', 13], ['taken', 5]], [['points', 12000], ['counters', 17], ['taken', 5]], [['points', 16000], ['counters', 23], ['taken', 5]]],
 
   run: [[['points', 4000], ['metres', 180], ['breath', 40]], [['points', 6000], ['metres', 210], ['breath', 35]], [['points', 8000], ['metres', 240], ['breath', 30]], [['points', 10000], ['metres', 270], ['breath', 25]], [['points', 13000], ['metres', 300], ['breath', 20]]],
 
