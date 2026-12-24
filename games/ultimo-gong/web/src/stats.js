@@ -1,6 +1,7 @@
 // The ten stats of a boxer in the player's hands, from 0 to 100: where they start, how far they can go, how they grow, and what
 // each one does in the ring. The opponents keep their own numbers (roster.js): all this is for whoever plays a boxer.
 import { bars, BARS, worth } from './profile.js';
+import { TRAINS } from './games.js';
 import { clamp } from './moves.js';
 import { COMBOS, playerSpec } from './sim.js';
 
@@ -114,16 +115,18 @@ export function spread(points, weights, room) {
   return got;
 }
 export const BLANK = Object.freeze({ xp: 0, lv: 0, pts: Object.freeze({}), use: Object.freeze({}) });
-/** Adds a fight to the record of a boxer and says what changed. rec: { xp, lv (levels already paid), pts, use }. open: the only
- *  stats that levels can raise, if not all. */
-export function grow(rec, xp, used, base, cap, open = STATS) {
+/** Adds a fight, or a training, to the record of a boxer and says what changed. rec: { xp, lv (levels already paid), pts, use }. open: the only
+ *  stats that levels can raise, if not all. roof: as far as the gym gets, for a training: when there is no room left under it for the points of
+ *  a level, they wait for the next fight (owed). */
+export function grow(rec, xp, used, base, cap, open = STATS, roof = cap) {
   for (const k of STATS) if (used[k]) rec.use[k] = Math.round(((rec.use[k] || 0) + used[k]) * 10) / 10;
-  rec.xp += xp;
+  const old = levelOfXp(rec.xp); rec.xp += xp;
   const level = levelOfXp(rec.xp), out = { xp, level, up: level - rec.lv, gains: {} };
   if (out.up > 0) {
-    const now = current(base, cap, rec.pts), room = Object.fromEntries(STATS.map((k) => [k, open.includes(k) ? Math.floor(cap[k] - now[k]) : 0]));
+    const now = current(base, cap, rec.pts), room = Object.fromEntries(STATS.map((k) => [k, open.includes(k) ? Math.max(0, Math.floor(Math.min(cap[k], roof[k]) - now[k])) : 0]));
+    if (roof !== cap && STATS.reduce((a, k) => a + room[k], 0) < out.up * POINTS) { out.up = level - old; out.owed = true; return out; }
     out.gains = spread(out.up * POINTS, rec.use, room);
-    for (const k in out.gains) rec.pts[k] = (rec.pts[k] || 0) + out.gains[k];
+    for (const k in out.gains) rec.pts[k] = Math.round(((rec.pts[k] || 0) + out.gains[k]) * 100) / 100;
     rec.lv = level; rec.use = {};
   }
   return out;
@@ -137,3 +140,22 @@ export const DRILL_SKILLS = {
 };
 /** The gym alone does not make a champion: past this only fights take those stats further. */
 export const GYM_CAP = 65;
+/** What the four old qualities are made of, of the ten: see mine(). A step of theirs is five points. */
+export const BODY = { power: ['power'], speed: ['speed'], wind: ['stamina', 'recovery'], chin: ['chin'] };
+/** What an exercise trains of the ten stats, in shares that add up to one. */
+export function shares(kind) {
+  const w = {}; for (const [q, v] of Object.entries(TRAINS[kind])) for (const k of BODY[q]) w[k] = v; for (const [k, v] of Object.entries(DRILL_SKILLS[kind])) w[k] = (w[k] || 0) + v;
+  const all = Object.values(w).reduce((a, b) => a + b, 0); for (const k in w) w[k] /= all; return w;
+}
+/** As far as the gym gets, stat by stat. Your own boxer: the body as ever, the craft up to GYM_CAP. A boxer of the roster: half of the way from where he starts to his limit. The rest is learned in the ring. */
+export const roofOf = (base, cap, me) => Object.fromEntries(STATS.map((k) => [k, me ? (CRAFT.includes(k) ? GYM_CAP : START + 50) : base[k] + (cap[k] - base[k]) / 2]));
+/** Stat points that a session of average work leaves to a boxer of the roster, over all that the exercise trains; less and less as he nears what the gym can give. */
+export const LESSON = 3;
+export const lesson = (share, quality, base, now, roof) => (roof > base ? Math.max(0, Math.min(roof - now, LESSON * share * quality * (1 - 0.7 * clamp((now - base) / (roof - base), 0, 1)))) : 0);
+/** The experience of a session: 10 to 35 by the work and the level of the exercise, a little less as he grows. gym, ring: what he already has from each. The ring stays the way
+ *  to grow: once the gym has given more than GYM_FREE and a fifth of what the ring has, a session is worth less and less, until he fights again (thin: so little that he should know). */
+export const GYM_FREE = 300, GYM_SHARE = 0.2;
+export function gymXp({ score, level, lv = 0, gym = 0, ring = 0 }) {
+  const most = GYM_FREE + GYM_SHARE * ring, left = gym > most ? (most / gym) ** 2 : 1, x = (10 + 17 * clamp(score / 100, 0, 1) + 2 * level) * Math.max(0.5, 1 - 0.03 * lv);
+  return { xp: Math.max(1, Math.round(x * left)), thin: left < 0.7 };
+}

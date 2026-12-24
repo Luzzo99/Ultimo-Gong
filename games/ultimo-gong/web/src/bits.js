@@ -1,10 +1,9 @@
 // The pieces that the pages are made of: buttons, plates, tables, the faces and the numbers of the boxers. Only markup.
 import { dots, T } from './text.js';
 import { CIRCUITS } from './roster.js';
-import { DRILL_SKILLS } from './stats.js';
+import { CRAFT, shares, STATS } from './stats.js';
 import { esc } from './hud.js';
 import { drawn, gesture, icon } from './icons.js';
-import { TRAINS } from './games.js';
 
 export const picture = (id) => `assets/cards/${id}.webp`, face = (id) => `assets/cards/${id}_f.webp`;
 export const G = (f) => `--g:var(--${f.zone || CIRCUITS[f.circuit].id})`;
@@ -28,11 +27,25 @@ export const rankBadge = (id) => `<span class="badge rank ${id}">${T.ranks[id]}<
 export const levelNote = (b, head) => `<div class="note level"><b>${head}</b><div class="ink"><i style="transform:scaleX(${Math.min(1, b.into / b.need)})"></i></div><span class="small">${T.growth.xp(b.into, b.need)}</span></div>`;
 /** One punch of a combination, written for the orthodox: the sign of the thumb that throws it, for this stance. */
 export const punchSign = (south) => (x) => { const [t, sd] = x.split(' '), side = south ? (sd === 'L' ? 'R' : 'L') : sd; return `<span style="display:inline-flex;align-items:center;gap:3px;margin-right:12px"><span style="width:30px;color:var(--gold)">${gesture(...drawn(t, side, south ? 'R' : 'L'))}</span>${T.punch[t]} ${T.side[side]}</span>`; };
-/** The stats that an exercise raises, of the ten. */
-export const OLD = { power: ['power'], speed: ['speed'], wind: ['stamina', 'recovery'], chin: ['chin'] };
-export const teaches = (kind) => [...new Set([...Object.keys(TRAINS[kind]).flatMap((q) => OLD[q]), ...Object.keys(DRILL_SKILLS[kind])])];
-/** What an exercise has just raised, on the scale of the ten (the four old qualities go from 0 to 10, a step is five points). */
-export const risen = (r) => { const out = { ...r.skills }; for (const [q, v] of Object.entries(r.gains)) for (const k of OLD[q]) out[k] = (out[k] || 0) + v * 5; return out; };
+/** The stats that an exercise raises, of the ten, the one it works on most first; and in words, for the wall of the gym. */
+export const teaches = (kind) => { const w = shares(kind), craft = (k) => +CRAFT.includes(k); return Object.keys(w).sort((a, b) => w[b] - w[a] || craft(b) - craft(a)); };
+export const lessonOf = (kind) => { const l = teaches(kind); return l.length > 7 ? T.pupil.all : l.map((k) => T.stats[k]).join(', '); };
+/** One face of a lane. img: whose portrait it is, '' for the dice. */
+export const mug = (a, id, name, on, off = false, img = id) => `<button data-a="${a}" data-v="${id}" class="${on ? 'on' : ''}" ${off ? 'disabled' : ''} aria-pressed="${on}"><i>${img ? `<img src="${face(img)}" alt="" loading="lazy">` : icon('dice')}</i><b>${esc(name)}</b></button>`;
+/** The day of today, on this device, as the notebook writes it: 20261224. */
+export const today = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+export const n1 = (x) => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');
+/** A value that moves: from, to. */
+export const step = (a, b) => `${a}<u></u><i>${b}</i>`;
+/** What a training has left to whoever did it: experience and level, and each stat that has moved from what it was to what it is, on the scale of 100. r: what Career.train gave back. */
+export function progress(r, name) {
+  const { was, now, growth: g } = r, G = T.growth, up = g && g.up > 0, end = now.into / now.need, from = up ? 0 : was.into / was.need, bar = (a, b) => `<div class="ink"><i style="transform:scaleX(${a})"></i><s style="left:${a * 100}%;width:max(3px,${Math.max(0, b - a) * 100}%)"></s></div>`;
+  const list = STATS.filter((k) => now.stats[k] - was.stats[k] >= 0.05).sort((a, b) => now.stats[b] - was.stats[b] - now.stats[a] + was.stats[a]); if (!g && !list.length) return '';
+  const got = up ? Object.entries(g.gains) : [], say = g?.owed ? T.pupil.owed : got.length ? `${T.pupil.points(got.reduce((a, x) => a + x[1], 0))}: ${got.map(([k, v]) => `${T.stats[k]} +${v}`).join(', ')}` : g?.thin ? T.pupil.thin : g ? G.xp(now.into, now.need) : '';
+  return `<div class="rose${list.length > 4 ? ' many' : ''}"><div class="top"><b>${esc(name)}</b><span>${T.roster.worth} <b class="mv">${was.overall === now.overall ? now.overall : step(was.overall, now.overall)}</b></span></div>
+    ${g ? `<div class="top lv${up ? ' up' : ''}"><b>${up ? G.up(g.level) : G.level(g.level)}</b><span>${G.gained(g.xp)}</span></div>${bar(from, end)}<p>${say}</p>` : ''}
+    ${list.length ? `<div class="ups">${list.map((k) => `<div><span>${T.stats[k]}</span><b class="mv" aria-label="${n1(was.stats[k])} ${n1(now.stats[k])}">${step(n1(was.stats[k]), n1(now.stats[k]))}</b>${bar(was.stats[k] / 100, now.stats[k] / 100)}</div>`).join('')}</div>` : ''}</div>`;
+}
 /** The experience of a fight and what a level has brought. */
 export const grown = (g) => (!g ? '' : `<span class="alt">${T.growth.gained(g.xp)}</span>${g.up > 0 ? `<span>${T.growth.up(g.level)}</span>` : ''}${Object.entries(g.gains).map(([k, v]) => `<span>${T.stats[k]} +${v}</span>`).join('')}`);
 export const STEPS = { tMove: 0.05, tFlick: 0.05, tHold: 10, tSplit: 0.01, tStrip: 0.01, tKnob: 0.05, tShade: 0.05, pSens: 0.05, pDead: 0.01, pTrig: 0.05, pCam: 0.1 };

@@ -11,9 +11,9 @@ import { MATES, matesOf } from './mates.js';
 import { esc } from './hud.js';
 import { icon, star } from './icons.js';
 import { LEVELS } from './games.js';
-import { ada, adaAsk, btn, edges, face, head, levelNote, perks, pick, picture, rankBadge, seg, teaches, tenBars } from './bits.js';
+import { ada, adaAsk, btn, edges, face, head, lessonOf, levelNote, mug, n1, perks, pick, picture, rankBadge, seg, tenBars, today } from './bits.js';
 
-const SLOTS = ['gloves', 'shorts', 'boots'];
+const SLOTS = ['gloves', 'shorts', 'boots'], FIRST = 7; // the first seven of the wall are the trainings, the others are there for a change
 /** One line of a menu: what it is called, how things are there now, its picture. n: how many things wait there. */
 const line = (i, a, t, s, ic, n = '', v = '') => `<button class="mi" data-a="${a}"${v ? ` data-v="${v}"` : ''} style="--i:${i}"><b>${t}${n ? `<u>${n}</u>` : ''}</b><span>${s}</span>${icon(ic)}</button>`;
 const menu = (rows, cls = '') => `<nav class="menu ${cls}" style="--n:${rows.length}">${rows.map((r, i) => line(i, ...r)).join('')}</nav>`;
@@ -86,9 +86,8 @@ export const Pages = {
   // ---- a fight now ------------------------------------------------------------------------------------------
   /** sel: { me: '' for the player's own boxer, foe: '' to be drawn by lot, rounds }. live: the other one is there in the ring too. Choosing redraws the page where it was. */
   free(sel, live = false) {
-    const c = this.c, s = c.s, Q = T.menu.quickly, R = T.roster, known = ALL.filter((f) => beat(s, f.id)).sort((a, b) => own(a) - own(b)), me = known.find((f) => f.id === sel.me), foe = sel.foe ? this.app.rival(sel.foe) : null;
+    const c = this.c, s = c.s, Q = T.menu.quickly, R = T.roster, known = c.usable, me = known.find((f) => f.id === sel.me), foe = sel.foe ? this.app.rival(sel.foe) : null;
     const was = [...this.root.querySelectorAll('.quick .lane')].map((e) => e.scrollLeft);
-    const mug = (a, id, name, on, off = false, img = id) => `<button data-a="${a}" data-v="${id}" class="${on ? 'on' : ''}" ${off ? 'disabled' : ''} aria-pressed="${on}"><i>${img ? `<img src="${face(img)}" alt="" loading="lazy">` : icon('dice')}</i><b>${esc(name)}</b></button>`;
     const mine = me && c.boxer(me.id), who = me ? { id: me.id, name: me.nick, sub: `${me.first} ${me.last}`, rec: me.record, worth: mine.overall } : null;
     this.set(`<section class="screen pg quick" data-page="quick">${head(T.menu.quick)}${this.tale({ me: who, foe, both: live, sub: foe ? `${R.styles[foe.style]}, ${R.worth.toLowerCase()} ${profile(foe).worth}` : '' })}
       <div class="desk"><div class="foes"><h3 class="lbl">${Q.foe}</h3><div class="lane">${mug('freeFoe', '', Q.lot, !foe, false, '')}${matesOf(s).map((id) => mug('freeFoe', id, MATES[id].nick, foe?.id === id)).join('')}${known.map((f) => mug('freeFoe', f.id, f.nick, foe?.id === f.id, f === me)).join('')}</div></div>
@@ -99,14 +98,30 @@ export const Pages = {
   },
 
   // ---- the gym -------------------------------------------------------------------------------------------------
-  train() {
-    const c = this.c, s = c.s, n = s.sessions, all = c.allStars, p = c.prize, b = c.boxer(), G = T.growth, M = T.menu.gym;
+  /** The wall of the gym: who trains, the exercises, the prizes, how far he has got. pick: the faces to choose from are open. */
+  train(pick = false) {
+    const c = this.c, s = c.s, n = s.sessions, all = c.allStars, p = c.prize, id = c.pupil, me = id === 'me', b = c.boxer(id), known = c.usable, G = T.growth, M = T.menu.gym, W = T.pupil, at = this.root.querySelector('.train .lane')?.scrollLeft;
+    const row = (k) => { const top = c.top(k), st = c.stars(k); return `<li><button class="rw" data-a="drill" data-v="${k}">${icon(k)}<span class="grow"><b>${T.drills[k].name}</b><small>${lessonOf(k)}${suits(s, k) ? ` <i class="plus">+${Math.round((BOOST - 1) * 100)}%</i>` : ''}</small></span><span class="lv">${T.levels[top]}</span><em class="row">${st}${star(st > 0)}</em></button></li>`; };
     this.set(`<section class="screen pg train" data-page="train">${head(T.menu.train, 'hub', `<span class="count${n ? '' : ' off'}"><b>${n}</b>${M.left(n)}</span>`)}<div class="air sight" aria-hidden="true"></div><div class="desk"><div class="scroll">
+      <div class="who"><button class="pupil" data-a="pupils" aria-expanded="${pick}" aria-label="${W.who}: ${esc(c.nameOf(id))}. ${W.change}"><img src="${face(me ? s.id : id)}" alt=""><span class="grow"><small>${W.who}, ${G.level(b.level).toLowerCase()}</small><b>${esc(c.nameOf(id))}</b><span class="ink"><i style="transform:scaleX(${Math.min(1, b.into / b.need)})"></i></span></span><em>${b.overall}</em><u></u></button><button class="bk" data-a="book">${icon('book')}<b>${T.book.title}</b></button></div>
+      ${pick ? `<div class="lane">${mug('pupil', 'me', s.name.split(' ')[0], me, false, s.id)}${known.map((f) => mug('pupil', f.id, f.nick, f.id === id)).join('')}${known.length ? '' : `<p>${W.lone}</p>`}</div>` : ''}
       <p class="why">${n ? T.trainTitle : `${T.trainNone} ${T.trainFreeHint}`}</p>
-      <ol class="rows">${DRILLS.map((k) => { const top = c.top(k), st = c.stars(k); return `<li><button class="rw" data-a="drill" data-v="${k}">${icon(k)}<span class="grow"><b>${T.drills[k].name}</b><small>${teaches(k).map((x) => T.stats[x]).join(', ')}${suits(s, k) ? ` <i class="plus">+${Math.round((BOOST - 1) * 100)}%</i>` : ''}</small></span><span class="lv">${T.levels[top]}</span><em class="row">${st}${star(st > 0)}</em></button></li>`; }).join('')}</ol>
+      <ol class="rows">${DRILLS.slice(0, FIRST).map(row).join('')}</ol><h3 class="lbl">${W.more}</h3><ol class="rows">${DRILLS.slice(FIRST).map(row).join('')}</ol>
       <div class="prize"><span class="row">${star(true)}<b>${all}</b>/${DRILLS.length * LEVELS * 3}</span><span class="grow">${p ? T.prize(p.stars - all, p.name) : T.prizeDone}<span class="ink"><i style="transform:scaleX(${p ? Math.min(1, all / p.stars) : 1})"></i></span></span></div>
       ${menu([['lesson', T.lesson.title, M.lesson, 'mitts'], ['combos', T.combos.title, M.combos, 'combos']], 'two')}
-      <h3 class="lbl">${G.mine}</h3><div class="grown">${levelNote(b, `${T.ranks[b.rank.id]} · ${T.roster.worth} ${b.overall} · ${G.level(b.level)}`)}${tenBars(b.stats)}${edges(b.stats)}<p class="small">${G.how}</p></div></div></div></section>`);
+      <h3 class="lbl">${me ? G.mine : W.mine}</h3><div class="grown">${levelNote(b, `${T.ranks[b.rank.id]} · ${T.roster.worth} ${b.overall} · ${G.level(b.level)}`)}${tenBars(b.stats, b.roof)}<p class="small roof">${W.roof}</p>${edges(b.stats)}<p class="small">${me ? G.how : W.how}</p></div></div></div></section>`);
+    const l = this.root.querySelector('.train .lane'); if (l) { const on = l.querySelector('.on'); l.scrollLeft = at ?? (on ? on.offsetLeft - l.offsetLeft - l.clientWidth / 2 + on.clientWidth / 2 : 0); }
+  },
+  /** The notebook: what the last trainings have left to whoever trains now, and all of them, day by day. */
+  book() {
+    const c = this.c, B = T.book, N = c.notebook(), name = esc(c.nameOf(c.pupil)), top = Math.max(1, ...Object.values(N.sum)), mixed = N.rows.some((x) => x.who !== N.rows[0].who), now = new Date(), t = today(now), y = today(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+    const day = (d) => (!d ? B.old : d === t ? B.days[0] : d === y ? B.days[1] : `${d % 100} ${B.months[(Math.floor(d / 100) % 100) - 1]}`), rows = []; let last = null;
+    for (const x of N.rows) {
+      const up = Object.entries(x.up).sort((a, b) => b[1] - a[1]), l = up.slice(0, 4).map(([k, v]) => `<span class="nw">${T.stats[k]} +${n1(v)}</span>`).join(', ') + (up.length > 4 ? '…' : ''); if (day(x.day) !== last) { rows.push(`${last === null ? '' : '</ol>'}<h3 class="lbl">${(last = day(x.day))}</h3><ol class="rows">`); }
+      rows.push(`<li class="rw">${icon(x.kind)}<span class="grow"><b>${T.drills[x.kind].name}</b><small>${mixed ? `<u>${esc(c.nameOf(x.who))}</u>, ${T.level.toLowerCase()}` : T.level} ${x.level + 1}, ${T.work.toLowerCase()} ${x.score}%</small><small class="plus">${l || B.still}</small></span><span class="three"><span>${[0, 1, 2].map((i) => star(i < x.stars)).join('')}</span>${x.xp ? `<small>${T.growth.gained(x.xp)}</small>` : `<small>${T.trainFree}</small>`}</span></li>`);
+    }
+    this.set(`<section class="screen pg train book" data-page="book">${head(B.title, 'train', N.rows.length ? `<span class="count"><b>${N.rows.length}</b>${B.pages(N.rows.length)}</span>` : '')}<div class="air sight" aria-hidden="true"></div><div class="desk"><div class="scroll">${!N.rows.length ? `<div class="blank">${icon('book')}<h3>${B.empty}</h3><p>${B.emptySay}</p>${btn('train', B.go, 'red')}</div>`
+      : `<div class="sums"><h3>${name}</h3>${N.n ? `<p>${B.last(N.n)}</p><div class="two"><span>${B.xp}<b>+${N.xp}</b></span><span>${B.work}<b>${N.score}%</b></span></div><div class="rates two">${Object.entries(N.sum).map(([k, v]) => `<div class="stat${v ? '' : ' off'}"><span>${T.stats[k]}</span><b>${v ? `+${n1(v)}` : '0'}</b><div class="ink"><i style="transform:scaleX(${v / top})"></i></div></div>`).join('')}</div>` : `<p>${B.none(name)}</p>`}</div>${rows.join('')}</ol>`}</div></div></section>`);
   },
 
   // ---- his own boxer ----------------------------------------------------------------------------------------------
