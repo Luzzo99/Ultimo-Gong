@@ -46,7 +46,19 @@ export const T = {
     foe: 'Da avversario', mine: 'Nel tuo angolo', level: (n) => `Livello ${n}`, up: (n) => `Livello ${n}!`, limit: (n) => `può arrivare a ${n}`,
     xp: (a, b) => `${a} di ${b} esperienza per salire di livello`, gained: (n) => `+${n} esperienza`, strong: 'Punti di forza', weak: 'Da migliorare',
     combo: 'Combinazione firma', comboSay: 'Solo quando combatti con lui: l’ultimo colpo della serie fa molto più male.',
-    how: 'Il fisico si costruisce in palestra. Ogni livello, con gli incontri, porta tre punti di mestiere: a precisione, tecnica, difesa, schivata o equilibrio, secondo quello che fai di più sul ring.',
+    how: 'Il fisico si costruisce in palestra. Ogni livello porta tre punti di mestiere: a precisione, tecnica, difesa, schivata o equilibrio, secondo quello che fai di più. L’esperienza la dà ogni allenamento, e molta di più ogni incontro.',
+  },
+  /** Who trains, and what it leaves. */
+  pupil: {
+    who: 'Si allena', change: 'Cambia', mine: 'Le sue qualità', all: 'Un po’ di tutto', more: 'Per variare', lone: 'Batti un avversario e potrai allenare anche lui.', wait: (n) => `${n} sta arrivando in palestra…`, late: (n) => `${n} non è ancora arrivato: riprova con la rete accesa.`,
+    how: 'In palestra crescono tutte le sue qualità, fino a metà strada dal suo limite. Il resto lo impara solo sul ring.', roof: 'In grigio chiaro, fin dove arriva la palestra.',
+    points: (n) => `${n} punti`, owed: 'I punti del livello li prende sul ring, al prossimo incontro.', thin: 'Ormai qui impara poco: gli serve un incontro.',
+  },
+  /** The notebook of the gym. */
+  book: {
+    title: 'Quaderno', last: (n) => (n === 1 ? 'L’ultimo allenamento' : `Gli ultimi ${n} allenamenti`), none: (n) => `${n} non ha ancora un allenamento scritto qui.`, pages: (n) => (n === 1 ? 'pagina' : 'pagine'), work: 'Precisione media', xp: 'Esperienza',
+    empty: 'Il quaderno è ancora bianco.', emptySay: 'Ogni allenamento lascia una riga: il giorno, chi si è allenato, com’è andata e che cosa è cresciuto. Ne restano trenta.', still: 'Qualità ferme', go: 'Allenati',
+    days: ['Oggi', 'Ieri'], old: 'Qualche tempo fa', months: ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'],
   },
   drills: {
     fast: { name: 'Sacco veloce', how: 'Luce verde: colpisci con un pollice e poi con l’altro, più in fretta che puoi. Luce rossa: fermati subito. Chi continua a picchiare sul rosso butta via la raffica.', keys: 'J o A la sinistra, L o D la destra.' },
@@ -79,7 +91,7 @@ export const T = {
   series: 'Serie pulita',
   prize: (n, name) => `${name}: ti mancano ${n === 1 ? 'una stella' : `${n} stelle`}`, prizeDone: 'Hai tutti i premi della palestra', prizeWon: (name) => `Premio: ${name}`, opened: (n) => `Aperto il livello ${n}`, star: (n) => (n === 1 ? '1 stella' : `${n} stelle`), starPay: (n) => `Ogni stella nuova vale ${n} €`, passed: 'Il primo obiettivo apre il livello dopo', bestWork: (n) => `Precisione migliore ${n}%`, work: 'Precisione', points: 'punti', nextLevel: 'Livello dopo', reaction: (n) => `${n} ms`, kilos: (n) => `${n} kg`, dropped: 'Senza fiato',
   trainTitle: 'Una seduta fa crescere le qualità.', trainNone: 'Per oggi basta. Le sedute tornano dopo ogni incontro.', trainFree: 'Prova libera', trainFreeHint: 'Senza sedute le qualità non salgono, ma stelle, record e premi sì.',
-  drillEnd: ['Ci sei quasi.', 'Livello superato', 'Bene così!', 'Magnifico!'], drillGain: (s, n) => `${s} +${Math.max(0.1, n).toFixed(1).replace('.', ',')}`, go: 'Via', record: 'record', newRecord: 'Nuovo record', again: 'Ancora', back: 'Indietro', next: 'Avanti', quit: 'Esci', close: 'Chiudi',
+  drillEnd: ['Ci sei quasi.', 'Livello superato', 'Bene così!', 'Magnifico!'], go: 'Via', record: 'record', newRecord: 'Nuovo record', again: 'Ancora', back: 'Indietro', next: 'Avanti', quit: 'Esci', close: 'Chiudi',
   perfect: 'Perfetto', good: 'Bene', late: 'Tardi', early: 'Presto', wrong: 'Altro colpo', miss: 'Perso', trip: 'Inciampato', half: 'Insieme!', hit: 'Preso', quick: 'Al volo', calm: 'Finta vista', bait: 'Era una finta', hands: 'Schiva, non parare', far: 'Resta vicino', parry: 'Deviato', counter: 'Contrattacco', strike: 'A segno', slow: 'Rispondi!', high: 'Guardia alta', low: 'Guardia bassa',
 
   locker: { gloves: 'Guantoni', shorts: 'Calzoncini', boots: 'Stivaletti', buy: 'Compra', wear: 'Indossa', worn: 'Addosso', owned: 'Tuo', guard: 'Guardia', poor: 'La borsa non basta', need: (n) => `ne servono ${n}`, noPerk: 'Nessun effetto', one: { gloves: 'Guantoni', shorts: 'Calzoncini', boots: 'Stivaletti' }, dare: 'Sfida', from: (n, c) => `Si vince: ${n}, ${c}` },

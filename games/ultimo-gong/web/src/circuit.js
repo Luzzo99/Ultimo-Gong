@@ -20,8 +20,8 @@ export const TOURS = [
   { work: 12, change: 2.4, clean: 0.75, stations: [['bag', 0], ['ball', 0], ['rope', 0]] },
   { work: 12, change: 2.3, clean: 0.75, stations: [['mitts', 1], ['rope', 1], ['bag', 1]] },
   { work: 12, change: 2.2, clean: 0.78, stations: [['bag', 2], ['ball', 2], ['mitts', 2], ['rope', 2]] },
-  { work: 12, change: 2.1, clean: 0.78, stations: [['rope', 3], ['bag', 3], ['ball', 3], ['mitts', 3]] },
-  { work: 12, change: 2.0, clean: 0.80, stations: [['bag', 4], ['ball', 4], ['mitts', 4], ['rope', 4], ['bag', 4]] },
+  { work: 12, change: 2.1, clean: 0.78, stations: [['rope', 3], ['bag', 3], ['fast', 3], ['mitts', 3]] },
+  { work: 12, change: 2.0, clean: 0.80, stations: [['bag', 4], ['ball', 4], ['mitts', 4], ['rope', 4], ['fast', 4]] },
 ];
 
 /** The same tally as everywhere, where each station has its own weight. */

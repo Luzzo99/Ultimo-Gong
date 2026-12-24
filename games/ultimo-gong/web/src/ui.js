@@ -17,7 +17,7 @@ import { LV } from './drills.js';
 import { count, GOALS, LEVELS, PAY } from './games.js';
 import { frame, hand } from './camera.js';
 import { beat, own, seen, stop, TOUR } from './world.js';
-import { ada, btn, clock, edges, face, G, glyph, grown, head, ico, levelNote, pick, picture, punchSign, rankBadge, risen, scores, seg, STEPS, tenBars } from './bits.js';
+import { ada, btn, clock, edges, face, G, glyph, grown, head, ico, levelNote, pick, picture, progress, punchSign, rankBadge, scores, seg, STEPS, tenBars } from './bits.js';
 import { Pages } from './pages.js';
 
 const card = picture;
@@ -221,10 +221,10 @@ export class Ui {
   /** r: what the career made of it; y: the tally, for the goals. */
   drillEnd(k, level, y, r, why) {
     const c = this.c, n = c.s.sessions, bits = y.stars, more = !!(bits & 1) && level < LEVELS - 1, L = k === 'bag' ? LV.bag[level] : null, ceil = (w) => w === 'react' || w === 'taken' || w === 'breath';
-    const chips = [r.local ? `<span class="alt">${T.map.local}</span>` : '', ...Object.entries(risen(r)).map(([q, v]) => `<span>${T.drillGain(T.stats[q], v)}</span>`), r.purse ? `<span>+${r.purse} €</span>` : '', r.record ? `<span class="alt">${T.newRecord}</span>` : '', r.opened ? `<span class="alt">${T.opened(r.opened + 1)}</span>` : '', ...r.prizes.map((p) => `<span class="alt">${T.prizeWon(p.name)}</span>`)].join('');
-    this.set(`<section class="screen result"><div class="cols"><div class="said"><div class="stars3" role="img" aria-label="${T.star(count(bits))}">${[0, 1, 2].map((i) => star(i < count(bits))).join('')}</div><h1>${why ? T.dropped : T.drillEnd[bits & 1 ? count(bits) : 0]}</h1><p class="how">${dots(y.points)} ${T.points}<br><span class="small">${T.drills[k].name}, ${T.level.toLowerCase()} ${level + 1}. ${T.work} ${y.score}%</span></p></div>
-      <div class="sum"><div class="aims">${GOALS[k][level].map((g, i) => { const v = y.value(g[0]); return `<div class="${r.fresh >> i & 1 ? 'new' : ''}">${star(bits >> i & 1)}<span class="grow">${T.goals[g[0]](g[1], k, L)}</span><i>${ceil(g[0]) ? dots(v) : `${dots(Math.min(v, g[1]))}/${dots(g[1])}`}</i></div>`; }).join('')}</div>${chips ? `<div class="gain">${chips}</div>` : ''}${r.session || Object.keys(r.gains).length ? '' : `<p class="small">${T.trainFreeHint}</p>`}
-      ${more ? `<div class="row">${btn('train', T.hub.train, 'ghost')}${btn('drillGo', T.again, 'ghost grow', `${k}:${level}`)}</div>${btn('drill', T.nextLevel, 'red wide', `${k}:${level + 1}`)}` : `<div class="row">${btn('train', T.hub.train, 'ghost')}${btn('drillGo', `${T.again}${n ? ` (${n})` : ''}`, 'red grow', `${k}:${level}`)}</div>`}</div></div></section>`);
+    const chips = [r.local ? `<span class="alt">${T.map.local}</span>` : '', r.purse ? `<span>+${r.purse} €</span>` : '', r.record ? `<span class="alt">${T.newRecord}</span>` : '', r.opened ? `<span class="alt">${T.opened(r.opened + 1)}</span>` : '', ...r.prizes.map((p) => `<span class="alt">${T.prizeWon(p.name)}</span>`)].join('');
+    this.set(`<section class="screen result worked"><div class="cols"><div class="said"><div class="stars3" role="img" aria-label="${T.star(count(bits))}">${[0, 1, 2].map((i) => star(i < count(bits))).join('')}</div><h1>${why ? T.dropped : T.drillEnd[bits & 1 ? count(bits) : 0]}</h1><p class="how">${dots(y.points)} ${T.points}<br><span class="small">${T.drills[k].name}, ${T.level.toLowerCase()} ${level + 1}. ${T.work} ${y.score}%</span></p></div>
+      <div class="sum"><div class="aims">${GOALS[k][level].map((g, i) => { const v = y.value(g[0]); return `<div class="${r.fresh >> i & 1 ? 'new' : ''}">${star(bits >> i & 1)}<span class="grow">${T.goals[g[0]](g[1], k, L)}</span><i>${ceil(g[0]) ? dots(v) : `${dots(Math.min(v, g[1]))}/${dots(g[1])}`}</i></div>`; }).join('')}</div>${progress(r, this.c.nameOf(r.who))}${chips ? `<div class="gain">${chips}</div>` : ''}${r.session ? '' : `<p class="small">${T.trainFreeHint}</p>`}
+      ${more ? `<div class="out"><div class="row">${btn('train', T.hub.train, 'ghost')}${btn('drillGo', T.again, 'ghost grow', `${k}:${level}`)}</div>${btn('drill', T.nextLevel, 'red wide', `${k}:${level + 1}`)}</div>` : `<div class="row">${btn('train', T.hub.train, 'ghost')}${btn('drillGo', `${T.again}${n ? ` (${n})` : ''}`, 'red grow', `${k}:${level}`)}</div>`}</div></div></section>`);
   }
 
   combos() {

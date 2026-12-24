@@ -6,10 +6,10 @@ import { FREE, RANGE } from './camera.js';
 import { count, KINDS, LEVELS, PAY, STEP, TRAINS } from './games.js';
 import { worth } from './profile.js';
 import { climb, table } from './ranking.js';
-import { BLANK, corner, CRAFT, current, DRILL_SKILLS, engine, fightXp, grow as addGrowth, GYM_CAP, levelOfXp, mine, overall, rankOf, recipe, START, STATS, tierOf, work, xpFor } from './stats.js';
+import { BLANK, corner, CRAFT, current, DRILL_SKILLS, engine, fightXp, grow as addGrowth, GYM_CAP, gymXp, lesson, levelOfXp, mine, overall, rankOf, recipe, roofOf, shares, START, STATS, tierOf, work, xpFor } from './stats.js';
 import { fault, own, places, sane as series } from './combos.js';
 import { FINISHERS, finishersOf, movesOf, techniques } from './specials.js';
-import { ahead, BOOST, purseOf, sane, stop, stopOpen, suits, zone, zoneOpen, ZONES } from './world.js';
+import { ahead, beat, BOOST, own as order, purseOf, sane, stop, stopOpen, suits, zone, zoneOpen, ZONES } from './world.js';
 
 const KEY = 'ultimo-gong';
 export const VERSION = 2; // 2: the record of growth of each boxer. An older save is kept aside, as it was, the first time it is read.
@@ -38,6 +38,8 @@ export const PRIZES = [
   { id: 't_gesso', slot: 'shorts', name: 'Gesso e sudore', price: 0, stars: 30, perks: { stamina: 8, hp: 4 }, look: { art: 'zigzag', main: '#efe8d6', side: '#3b7d72', trim: '#c2243a', band: '#3b7d72', text: '#efe8d6', name: 'OATH' } },
   { id: 'b_corda', slot: 'boots', name: 'Mille salti', price: 0, stars: 55, perks: { speed: 0.02, stamina: 6 }, look: { main: '#3b7d72', trim: '#efe8d6', accent: '#e8a04a', lace: '#efe8d6', sole: '#c9a36a' } },
   { id: 'g_maestro', slot: 'gloves', name: 'Maestro', price: 0, stars: 85, perks: { power: 0.05, speed: 0.02 }, look: { main: '#f1eee4', palm: '#b5141f', strap: '#b5141f', trim: '#d9a441', stitch: '#d9a441', rough: 0.3 } },
+  { id: 't_catena', slot: 'shorts', name: 'Catena del sacco', price: 0, stars: 110, perks: { hp: 10, stamina: 7 }, look: { art: 'chain', main: '#1b1a1f', side: '#b5141f', trim: '#d9a441', band: '#d9a441', text: '#1b1a1f', name: 'OATH', rough: 0.4 } },
+  { id: 'b_luci', slot: 'boots', name: 'Luci spente', price: 0, stars: 145, perks: { speed: 0.025, stamina: 8 }, look: { main: '#1b1a1f', trim: '#b5141f', accent: '#d9a441', lace: '#d9a441', sole: '#d9a441' } },
 ];
 // Not for sale either: each one is won with a dare of the world tour, or with the world title.
 export const TROPHIES = [
@@ -73,8 +75,17 @@ const fresh = () => ({
   finish: '', // the finishing move he has chosen among those he knows; '' the first one. What he knows comes from what he has won: see specials.js
   won: [], cup: null, at: 'italia',
   boxers: {}, // the growth of whoever has been played: 'me' for the player's own, else the id in the roster; see stats.js
+  pupil: 'me', // who goes to the gym: 'me', or the id of a boxer he can use
+  log: [], // the notebook: the last trainings, the latest at the end; see note()
   born: 0, n: 0, after: 0, // when this career began, how many times it was saved, and which career it replaced
 });
+
+/** One line of the notebook, a short list to keep the save small: [day (20261224, 0 if unknown), who, exercise, level, work 0-100, stars, experience, { stat: points }]. null: it cannot be read. */
+export const PAGES = 30;
+function page(x) {
+  if (!Array.isArray(x)) return null; const [day, who, kind, level, score, stars, xp, up] = x, n = (v, hi) => (typeof v === 'number' && v > 0 ? Math.min(hi, Math.round(v)) : 0); if (!DRILLS.includes(kind) || !(who === 'me' || ALL.some((f) => f.id === who))) return null;
+  const got = {}; for (const k of STATS) { const v = Math.round((+up?.[k] || 0) * 10) / 10; if (v > 0 && v <= 100) got[k] = v; } const d = n(day, 1e8), m = Math.floor(d / 100) % 100; return [d > 20000000 && d < 21000000 && m > 0 && m < 13 && d % 100 > 0 && d % 100 < 32 ? d : 0, who, kind, n(level, LEVELS - 1), n(score, 100), n(stars, 3), n(xp, 999), got];
+}
 
 /** Accepts anything found in storage and returns a complete, sane save. */
 export function repair(raw) {
@@ -101,7 +112,9 @@ export function repair(raw) {
   if (typeof raw.finish === 'string' && finishersOf(s).includes(raw.finish)) s.finish = raw.finish;
   for (const k in s.gear) if (item(raw.gear?.[k])?.slot === k && s.own.includes(raw.gear[k])) s.gear[k] = raw.gear[k];
   if (raw.combos && typeof raw.combos === 'object') for (const k of Object.keys(raw.combos).slice(0, 80)) s.combos[k] = num(raw.combos[k], 0);
-  if (raw.boxers && typeof raw.boxers === 'object') for (const id of ['me', ...ALL.map((f) => f.id)]) { const r = raw.boxers[id]; if (!r || typeof r !== 'object') continue; const xp = Math.round(num(r.xp, 0, 0, 1e7)), rec = { xp, lv: Math.min(levelOfXp(xp), Math.round(num(r.lv, 0))), pts: {}, use: {} }; for (const k of STATS) { const p = Math.round(num(r.pts?.[k], 0, 0, 100) * 100) / 100, u = num(r.use?.[k], 0); if (p) rec.pts[k] = p; if (u) rec.use[k] = u; } s.boxers[id] = rec; }
+  if (raw.boxers && typeof raw.boxers === 'object') for (const id of ['me', ...ALL.map((f) => f.id)]) { const r = raw.boxers[id]; if (!r || typeof r !== 'object') continue; const xp = Math.round(num(r.xp, 0, 0, 1e7)), rec = { xp, lv: Math.min(levelOfXp(xp), Math.round(num(r.lv, 0))), pts: {}, use: {} }; for (const k of STATS) { const p = Math.round(num(r.pts?.[k], 0, 0, 100) * 100) / 100, u = num(r.use?.[k], 0); if (p) rec.pts[k] = p; if (u) rec.use[k] = u; } const g = Math.min(xp, Math.round(num(r.gym, 0))); if (g) rec.gym = g; s.boxers[id] = rec; }
+  if (typeof raw.pupil === 'string' && ALL.some((f) => f.id === raw.pupil) && beat(s, raw.pupil)) s.pupil = raw.pupil;
+  if (Array.isArray(raw.log)) s.log = raw.log.map(page).filter(Boolean).slice(-PAGES);
   if (raw.best && typeof raw.best === 'object') for (const d of DRILLS) if (raw.best[d]) s.best[d] = Math.round(num(raw.best[d], 0, 0, 100));
   const D = defaults(); for (const k in D) s.set[k] = typeof raw.set?.[k] === typeof D[k] ? (typeof D[k] === 'number' ? num(raw.set[k], D[k], ...(SPAN[k] || [0, 2])) : typeof D[k] === 'string' ? raw.set[k].slice(0, 400) : raw.set[k]) : D[k];
   return s;
@@ -158,7 +171,7 @@ export class Career {
   /** Everything about a boxer that can be played: 'me' for the player's own, else a boxer of the roster. */
   boxer(id = 'me') {
     const f = id === 'me' ? null : foe(id), { base, cap } = f ? corner(f) : mine(this.s.stats), rec = this.s.boxers[id] || BLANK, stats = current(base, cap, rec.pts), o = overall(stats), level = levelOfXp(rec.xp);
-    return { id, base, cap, stats, overall: o, max: overall(cap), rank: f ? tierOf(f) : rankOf(o), level, into: rec.xp - xpFor(level), need: xpFor(level + 1) - xpFor(level) };
+    return { id, base, cap, roof: roofOf(base, cap, !f), stats, overall: o, max: overall(cap), rank: f ? tierOf(f) : rankOf(o), level, into: rec.xp - xpFor(level), need: xpFor(level + 1) - xpFor(level) };
   }
   record(id) { return (this.s.boxers[id] ||= { xp: 0, lv: 0, pts: {}, use: {} }); }
   /** The experience of a fight for whoever was played. r: how it ended; t: what happened in it (tallyOf); f: who was in the other corner. */
@@ -166,6 +179,14 @@ export class Career {
     const was = this.boxer(id), out = addGrowth(this.record(id), fightXp({ winner: r.winner, how: r.how, opp: worth(f), me: was.overall, free }), t ? work(t) : {}, was.base, was.cap, id === 'me' ? CRAFT : STATS);
     const now = this.boxer(id); return { ...out, id, before: was.overall, after: now.overall, rank: now.rank, into: now.into, need: now.need };
   }
+  /** The boxers of the roster that he can use, the first he has beaten first. */
+  get usable() { return ALL.filter((f) => beat(this.s, f.id)).sort((a, b) => order(a) - order(b)); }
+  /** Who goes to the gym now: 'me', or a boxer he can use. Stars, records, prizes and money are the player's, whoever trains. */
+  get pupil() { const id = this.s.pupil; return id !== 'me' && beat(this.s, id) ? id : 'me'; }
+  coach(id) { if (id !== 'me' && !this.usable.some((f) => f.id === id)) return false; this.s.pupil = id; this.save(); return true; }
+  nameOf(id) { return id === 'me' ? this.s.name || T.names[this.s.id || 'p_nino'] : foe(id).nick; }
+  /** That boxer as the gym wants him, with his numbers and his stance. */
+  get trainee() { const id = this.pupil; return id === 'me' ? this.player() : this.playAs(id); }
   /** Difficulty as the simulation wants it. */
   get ease() { return [-0.8, 0, 1][this.s.set.level] ?? 0; }
 
@@ -228,18 +249,36 @@ export class Career {
   /**
    * The end of an exercise. r: { kind, level, points, score 0..100, stars: bits }. A session makes the body stronger, the more the better
    * the work and the higher the level; without sessions it is practice, but goals reached for the first time always pay.
+   * It is worth something to whoever trains (pupil): out.was and out.now are that boxer before and after, out.growth the experience, null in a free practice. day: for the notebook only.
    */
-  train({ kind, level = 0, points = 0, score = 0, stars = 0 }) {
-    const s = this.s, was = this.mark(kind, level), top = this.top(kind), fresh = stars & ~was[1], out = { gains: {}, record: points > was[0], before: was[0], fresh, purse: count(fresh) * PAY[level], opened: 0, prizes: [], session: s.sessions > 0, local: false }, k = suits(s, kind) ? BOOST : 1;
+  train({ kind, level = 0, points = 0, score = 0, stars = 0, day = 0 }) {
+    const s = this.s, was = this.mark(kind, level), top = this.top(kind), fresh = stars & ~was[1], out = { gains: {}, record: points > was[0], before: was[0], fresh, purse: count(fresh) * PAY[level], opened: 0, prizes: [], session: s.sessions > 0, local: false }, k = suits(s, kind) ? BOOST : 1, who = this.pupil, me = who === 'me'; out.who = who; out.was = this.boxer(who); out.growth = null;
     const grow = (stat, x) => { const v = s.stats[stat], g = Math.max(0, Math.min(10 - v, x)); if (!g) return; s.stats[stat] = Math.round((v + g) * 100) / 100; out.gains[stat] = (out.gains[stat] || 0) + g; };
-    if (out.session) { s.sessions--; out.local = k > 1; for (const [stat, share] of Object.entries(TRAINS[kind])) grow(stat, k * share * (0.45 + (score / 100) * 1.1) * (1 + 0.05 * level) * (1 - s.stats[stat] * 0.045)); }
-    if (fresh & 1) for (const [stat, share] of Object.entries(TRAINS[kind])) grow(stat, share * STEP);
+    if (out.session) { s.sessions--; out.local = k > 1; if (me) for (const [stat, share] of Object.entries(TRAINS[kind])) grow(stat, k * share * (0.45 + (score / 100) * 1.1) * (1 + 0.05 * level) * (1 - s.stats[stat] * 0.045)); }
+    if (fresh & 1 && me) for (const [stat, share] of Object.entries(TRAINS[kind])) grow(stat, share * STEP);
     out.skills = {}; // the stats that the four old qualities do not cover, on the scale of 100
-    if (out.session) for (const [stat, share] of Object.entries(DRILL_SKILLS[kind])) { const me = this.record('me'), had = me.pts[stat] || 0, g = Math.round(Math.max(0, Math.min(GYM_CAP - START - had, k * share * (0.45 + (score / 100) * 1.1) * (1 + 0.05 * level) * Math.max(0.1, 1 - had * 0.009) * 0.8)) * 100) / 100; if (g) { me.pts[stat] = Math.round((had + g) * 100) / 100; out.skills[stat] = g; } }
+    if (out.session && me) for (const [stat, share] of Object.entries(DRILL_SKILLS[kind])) { const me = this.record('me'), had = me.pts[stat] || 0, g = Math.round(Math.max(0, Math.min(GYM_CAP - START - had, k * share * (0.45 + (score / 100) * 1.1) * (1 + 0.05 * level) * Math.max(0.1, 1 - had * 0.009) * 0.8)) * 100) / 100; if (g) { me.pts[stat] = Math.round((had + g) * 100) / 100; out.skills[stat] = g; } }
+    if (!me && (out.session || fresh & 1)) { // a boxer of the roster has the ten stats and nothing else: they all grow, up to what the gym can give
+      const { base, roof } = out.was, rec = this.record(who), q = (out.session ? k * (0.45 + (score / 100) * 1.1) * (1 + 0.05 * level) : 0) + (fresh & 1 ? STEP : 0);
+      for (const [stat, share] of Object.entries(shares(kind))) { const had = rec.pts[stat] || 0, g = Math.round(lesson(share, q, base[stat], base[stat] + had, roof[stat]) * 100) / 100; if (g) { rec.pts[stat] = Math.round((had + g) * 100) / 100; out.skills[stat] = g; } }
+    }
+    if (out.session) {
+      const b = this.boxer(who), rec = this.record(who), had = rec.gym || 0, w = shares(kind), x = gymXp({ score, level, lv: b.level, gym: had, ring: rec.xp - had }); for (const stat in w) w[stat] *= 10 * (0.45 + score / 100);
+      out.growth = { ...addGrowth(rec, x.xp, w, b.base, b.cap, me ? CRAFT : STATS, b.roof), thin: x.thin }; rec.gym = had + x.xp;
+    }
     const g = (s.gym[kind] = s.gym[kind] || []); while (g.length <= level) g.push([0, 0]); g[level] = [Math.max(was[0], Math.round(points)), was[1] | stars];
     s.best[kind] = Math.max(s.best[kind] || 0, Math.round(score)); if (!s.best[kind]) delete s.best[kind]; s.purse += out.purse;
     if (this.top(kind) > top) out.opened = this.top(kind); for (const p of PRIZES) if (this.allStars >= p.stars && !s.own.includes(p.id)) { s.own.push(p.id); out.prizes.push(p); }
-    this.save(); return out;
+    out.now = this.boxer(who); if (out.session || fresh) this.note(day, out, { kind, level, score, stars }); this.save(); return out;
+  }
+  /** Writes a training in the notebook. A free practice that has left nothing is not worth a line. */
+  note(day, r, { kind, level, score, stars }) {
+    const up = {}; for (const k of STATS) { const v = Math.round((r.now.stats[k] - r.was.stats[k]) * 10) / 10; if (v > 0) up[k] = v; } const x = page([day, r.who, kind, level, score, count(stars), r.growth?.xp || 0, up]); if (x) this.s.log = [...this.s.log, x].slice(-PAGES);
+  }
+  /** The notebook as it is read: the latest first, and what they have left together to one boxer (who). */
+  notebook(who = this.pupil) {
+    const rows = this.s.log.map(([day, id, kind, level, score, stars, xp, up]) => ({ day, who: id, kind, level, score, stars, xp, up })).reverse(), his = rows.filter((x) => x.who === who), sum = Object.fromEntries(STATS.map((k) => [k, Math.round(his.reduce((a, x) => a + (x.up[k] || 0), 0) * 10) / 10]));
+    return { rows, n: his.length, sum, xp: his.reduce((a, x) => a + x.xp, 0), score: his.length ? Math.round(his.reduce((a, x) => a + x.score, 0) / his.length) : 0 };
   }
   // ---- who he is, and what he has ----------------------------------------------------------
   /**

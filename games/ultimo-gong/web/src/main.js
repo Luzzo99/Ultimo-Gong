@@ -25,6 +25,7 @@ import { free, levelFor, mate, MATES, matesOf, places, quick } from './mates.js'
 import { LOOKS } from './looks.js';
 import { duel, find, letter, Mailbox, reply, rival } from './challenge.js';
 import { tallyOf } from './stats.js';
+import { today } from './bits.js';
 import { obey, STEPS } from './spar.js';
 import { dots, T } from './text.js';
 import { BUTTONS, GOALS, HALVES, LIVE } from './games.js';
@@ -39,7 +40,7 @@ import { ACTIONS, bind, DEFAULT, label, parseMap, printMap, same } from './pads.
 
 const $ = (id) => document.getElementById(id);
 /** What a touch in the menus sounds like: a way in, a way back, a choice; everything else is a plain press. */
-const TOUCH = { hub: 'back', career: 'open', quick: 'open', multi: 'open', train: 'open', custom: 'open', rank: 'open', shop: 'open', locker: 'open', options: 'open', map: 'open', board: 'open', roster: 'open', ...Object.fromEntries('rankTab rankIn slot try myface guard guard2 freeMe freeFoe freeRounds postEven zone set'.split(' ').map((k) => [k, 'tab'])) };
+const TOUCH = { hub: 'back', career: 'open', quick: 'open', multi: 'open', train: 'open', custom: 'open', book: 'open', rank: 'open', shop: 'open', locker: 'open', options: 'open', map: 'open', board: 'open', roster: 'open', ...Object.fromEntries('rankTab rankIn slot try myface guard guard2 pupil pupils freeMe freeFoe freeRounds postEven zone set'.split(' ').map((k) => [k, 'tab'])) };
 const FULL = ['guard', 'dodge'], NONE = []; // the buttons of the glass
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const painted = () => new Promise((r) => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 120); });
@@ -288,8 +289,8 @@ export class App {
       online: () => this.friend.open(), netHome: () => { this.friend.drop(); this.netHome(); }, netMe: () => this.friend.select(v), netCreate: () => this.friend.create(), netJoin: () => this.friend.join(), netShare: () => this.friend.share(),
       netLeave: () => this.friend.leave(), netBack: () => this.friend.show(), netAgain: () => this.friend.again(), netOut: () => this.friend.leave(), netForfeit: () => this.friend.leave(), netStay: () => el.closest('.modal').remove(),
       career: () => this.road(), quick: () => this.freePage(), multi: () => this.post(), custom: () => this.mirror(), rank: () => this.ranking(), shop: () => this.locker(), // the entries of the main menu, with train and options
-      train: () => { this.endDrill(); if (this.world === g) g.view('hub', { cut: true }); else { this.lobby.player(this.career.player()); this.hall('train'); } this.veil(false); this.ui.train(); this.sound.music('palestra', 0.35); },
-      drill: async () => { const [k, l] = v.split(':'); if (!(await this.settle())) return; this.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.ui.drillIntro(k, Math.min(l === undefined ? 9 : +l, this.career.top(k)), this.input.padded ? T.pads.drills[k]((...a) => this.key(...a) || '?') : this.desk ? T.drills[k].keys : ''); }, drillGo: () => this.startDrill(v),
+      train: () => this.wall(), pupils: () => { this.picking = !this.picking; this.ui.train(this.picking); }, pupil: () => { if (this.career.coach(v)) this.wall(true); }, book: () => { this.veil(false); this.ui.book(); },
+      drill: async () => { const [k, l] = v.split(':'), page = () => this.ui.root.firstElementChild?.dataset.page, at = page(); await this.bodied(); if (page() !== at || !(await this.settle())) return; this.swap(this.athlete); this.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.ui.drillIntro(k, Math.min(l === undefined ? 9 : +l, this.career.top(k)), this.input.padded ? T.pads.drills[k]((...a) => this.key(...a) || '?') : this.desk ? T.drills[k].keys : ''); }, drillGo: () => this.startDrill(v),
       locker: () => this.locker(), slot: () => this.locker(v), try: () => this.locker(this.lock.slot, v),
       wear: () => { this.career.wear(v); this.sound.play('stamp', { v: 0.6 }); if (el.closest('.custom')) this.mirror(item(v).slot); else this.locker(this.lock.slot, v); }, buy: () => { if (this.career.buy(v)) { this.sound.play('coins'); this.buzz('success'); } this.locker(this.lock.slot, v); },
       guard2: () => { this.career.identity({ south: v === '1' }); this.mirror(); }, myface: () => { this.keepName(); this.career.identity({ id: v }); this.mirror(); },
@@ -360,7 +361,7 @@ export class App {
     const g = this.gym, ready = g.ready(this.place), t0 = performance.now(); if (ready && this.world === g) return true;
     if (!ready) { this.mode = 'loading'; this.ui.going(zone(this.career.s.at)); this.hud.clear(); await painted(); }
     try {
-      const other = this.world !== g; if (other) this.part(); g.move(this.place); if (other) g.enter(); this.world = g; g.player(this.career.player()); g.view('hub', { cut: true });
+      const other = this.world !== g; if (other) this.part(); g.move(this.place); if (other) g.enter(); this.world = g; g.player(this.athlete); g.view('hub', { cut: true });
       if (!ready) await this.compile(g);
     } catch (e) { console.error(e); this.dead(T.crash); return false; }
     if (!ready) await wait(Math.max(0, 1500 - (performance.now() - t0))); this.mode = 'menu'; this.last = performance.now(); return true;
@@ -433,6 +434,22 @@ export class App {
   }
 
   // ---- lesson and exercises -------------------------------------------------------------------------
+  /** The page of the gym, with whoever trains in the picture. pick: the faces are open. */
+  wall(pick = false) {
+    this.endDrill(); this.picking = pick; const g = this.gym, me = this.athlete;
+    if (this.world === g) { this.swap(me); g.view('hub', { cut: true }); } else { this.lobby.player(me); this.hall('train'); }
+    this.veil(false); this.ui.train(pick); this.sound.music('palestra', 0.35);
+    if (me.key !== this.career.pupil) this.bodied().then(() => { if (this.mode === 'menu' && this.ui.root.querySelector('[data-page=train]')) this.wall(this.picking); }); // his body is on its way: the player's own meanwhile
+  }
+  /** Whoever trains, if his body is here; the player's own boxer otherwise. */
+  get athlete() { const p = this.career.trainee; return here(p.id) ? p : this.career.player(); }
+  /** Another body in the gym, if it is another boxer: the same one is not dressed again. */
+  swap(p) { if (this.cast.key !== p.id + (p.south ? 'S' : '')) this.gym.player(p); }
+  /** The bodies of the second wave are fetched the first time one of them trains; if they do not come, the player's own boxer trains. */
+  async bodied() {
+    const c = this.career, id = c.pupil; if (id === 'me' || here(id)) return; const slow = setTimeout(() => this.toast(T.pupil.wait(c.nameOf(id))), 500), ok = await need(id).then(() => true, () => false);
+    clearTimeout(slow); if (!ok && c.pupil === id) { c.coach('me'); this.toast(T.pupil.late(c.nameOf(id))); }
+  }
   async lesson() {
     if (!(await this.settle())) return; this.mode = 'lesson'; this.veil(false); this.ui.clear(); this.hud.drill(T.lesson.title); this.hud.root.querySelector('.drillbar').hidden = true;
     const me = this.career.player(); this.gym.player(me); this.hands(); this.gym.startLesson(me); this.input.enable(true); this.sound.music('palestra', 0.45);
@@ -461,8 +478,8 @@ export class App {
   /** An exercise at a level: 'bag:2'. */
   startDrill(v) {
     const [kind, l] = String(v).split(':'); if (!DRILLS.includes(kind)) return; const level = Math.min(+l || 0, this.career.top(kind)), I = this.input;
-    this.mode = 'drill'; this.veil(false); this.ui.clear(); this.kind = kind; this.level = level; this.mult = 1; this.hud.drill(T.drills[kind].name, { kind, level, goals: GOALS[kind][level] }); this.gym.start(kind, { level, seed: (Math.random() * 1e6) | 0, player: this.career.player() });
-    this.hands(); I.enable(true); this.glass(this.doing);
+    this.mode = 'drill'; this.veil(false); this.ui.clear(); this.kind = kind; this.level = level; this.mult = 1; this.hud.drill(T.drills[kind].name, { kind, level, goals: GOALS[kind][level] }); this.gym.start(kind, { level, seed: (Math.random() * 1e6) | 0, player: this.athlete });
+    this.hands(this.gym.fa.south); I.enable(true); this.glass(this.doing);
     this.sound.music('palestra', 0.6); this.hud.big(T.drills[kind].name, `${T.level} ${level + 1}`, 1300); this.sound.play('bell', { at: this.gym.drill ? -this.gym.drill.t - 0.25 : 1.45, v: 0.5, room: 0.3 });
   }
   /** What he is doing now: the exercise, or the station of a circuit. */
@@ -479,9 +496,9 @@ export class App {
   }
   /** The bell at the end: the career learns, the page tells. */
   drillOver(e) {
-    const S = this.sound, k = this.kind, l = this.level, y = this.gym.game.y, r = this.career.train(e); this.mode = 'menu'; this.input.enable(false); this.input.raw = null; this.hud.clear(); this.gym.stop();
+    const S = this.sound, k = this.kind, l = this.level, y = this.gym.game.y, r = this.career.train({ ...e, day: today() }); this.mode = 'menu'; this.input.enable(false); this.input.raw = null; this.hud.clear(); this.gym.stop();
     S.play('bell', { v: 0.6, room: 0.3 }); S.target = 0.35; if (r.purse) S.play('coins', { at: 0.75, v: 0.6 }); if (r.prizes.length || r.opened) S.play('stamp', { at: 0.5 }); if (e.stars) { S.play('win', { at: 0.35, v: 0.5 }); this.buzz('success'); }
-    if (r.prizes.length) this.gym.player(this.career.player()); this.gym.view('hub', { cut: true }); this.ui.drillEnd(k, l, y, r, e.why);
+    if (r.growth?.up > 0) S.play('ready', { at: 0.9, v: 0.5 }); if (r.prizes.length) this.gym.player(this.career.trainee); this.gym.view('hub', { cut: true }); this.ui.drillEnd(k, l, y, r, e.why);
   }
   gymEvent(e) {
     const h = this.hud, S = this.sound;

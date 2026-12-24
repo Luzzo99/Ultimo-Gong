@@ -56,5 +56,6 @@ export const icon = (n) => svg({
   faces: '<circle cx="17" cy="15" r="7"/><path d="M4 41c0-9 5-14 13-14s13 5 13 14"/><circle cx="35" cy="19" r="5.5"/><path d="M35 29c6 0 9 4 9 12"/>',
   ice: '<path d="M10 16 24 8l14 8v16l-14 8-14-8zM10 16l14 8 14-8M24 24v16"/>', water: '<path d="M18 6h12v7c5 3 6 8 6 12v15a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V25c0-4 1-9 6-12zM12 28h24"/>', grit: '<path d="M26 4 10 27h12l-2 17 18-25H26z"/>',
   trunks: '<path d="M8 9h32l3 30H28l-4-15-4 15H5zM7 17h34"/>', tag: '<path d="M6 24V7h17l19 19-17 17z"/><circle cx="15" cy="16" r="3"/>', pen: '<path d="M8 40l3-11L32 8l8 8-21 21zM27 13l8 8"/>',
+  book: '<path d="M12 6h26v36H12zM8 14h8M8 24h8M8 34h8M22 15h10M22 22h10M22 29h6"/>',
   lock: '<path d="M12 22h24v20H12zM17 22v-7a7 7 0 0 1 14 0v7"/>', dice: '<rect x="9" y="9" width="30" height="30" rx="4"/><path d="M18 18h.1M30 18h.1M24 24h.1M18 30h.1M30 30h.1" stroke-width="5"/>', check: '<path d="M9 25l10 11 20-24"/>',
 }[n] || '');
