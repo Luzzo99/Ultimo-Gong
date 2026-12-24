@@ -2,12 +2,12 @@
 // brain.js, mates.js). What is different is said in here: gloves so big that nobody goes down, is dazed or bleeds, breath that comes back sooner, no
 // signature punch and no finishing move, one round and no judges; and a mark for everything that is done, because this is an exercise.
 // Every order the player gives is written down with the tick it came in: the same seed, player and tape make the same round again, blow for blow,
-// which is how somebody who was not there can check a score (replay). No graphics, no clock, no chance outside the seed.
+// which is how somebody who was not there can check a score (replay.js). No graphics, no clock, no chance outside the seed.
 import { DT, Match, playerSpec, rng } from './sim.js';
 import { Tally } from './games.js';
 import { mate, MATES } from './mates.js';
 import { clamp } from './moves.js';
-import { give, order } from './net.js';
+import { order } from './net.js';
 
 /**
  * One row for each level. len: seconds of work. lv: how much stronger or weaker than the career the mate is, in levels of the career. tell: how much longer
@@ -52,7 +52,7 @@ export class Round extends Match {
   }
 
   // ---- what the player asks, on the tape ----------------------------------------------------------
-  note(c) { this.tape.push([this.ticks, c]); }
+  note(c) { const w = this.tape[this.tape.length - 1]; if (c.k === 'move' && w && w[0] === this.ticks && w[1].k === 'move') w[1] = c; else this.tape.push([this.ticks, c]); } // two in the same tick: the last one counts
   ask(c, b = this.p) { if (b !== this.p) return super.ask(c, b); const o = this.phase === 'fight' && order(c); if (!o) return; this.note(o); if (!o.swap) this.work.touch(); super.ask(o, b); }
   guard(on, low = false, b = this.p) { on = !!on; low = on && !!low; if (b === this.p && (on !== b.guardOn || low !== b.guardLow)) { this.note({ k: 'guard', on, low }); if (on) this.work.touch(); } super.guard(on, low, b); }
   move(r, f, b = this.p) { if (b === this.p && this.phase !== 'over') { r = fine(r); f = fine(f); if (this.calls && (r !== b.go.r || f !== b.go.f)) this.note({ k: 'move', r, f }); } super.move(r, f, b); }
@@ -132,14 +132,4 @@ export class Sparring {
   }
   /** The last punches, to see whether they are always the same one: how many of the last three were like this. */
   told(e) { const k = e.type + e.side, L = this.thrown, n = L.filter((x) => x === k).length; L.push(k); if (L.length > 3) L.shift(); return n; }
-}
-
-/**
- * The same round again from its tape, without anybody playing: o as it was given to Sparring, tape as it came out of it. For whoever has to check a result he has not seen.
- * What is on the tape goes through the same gate as an order in a match between two people (net.js): whatever is not an order is left out.
- */
-export function replay(o, tape) {
-  const S = new Sparring('spar', o), m = S.m, last = (S.len + LEAD + 2) / DT; let i = 0;
-  while (!S.over && m.ticks < last) { while (i < tape.length && tape[i][0] <= m.ticks) { const c = order(tape[i++][1]); if (c) give(m, m.p, c); } m.step(); m.drain(); }
-  return S;
 }

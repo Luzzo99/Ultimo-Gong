@@ -108,7 +108,7 @@ export const Pages = {
       <p class="why">${n ? T.trainTitle : `${T.trainNone} ${T.trainFreeHint}`}</p>
       <ol class="rows">${DRILLS.slice(0, FIRST).map(row).join('')}</ol><h3 class="lbl">${W.more}</h3><ol class="rows">${DRILLS.slice(FIRST).map(row).join('')}</ol>
       <div class="prize"><span class="row">${star(true)}<b>${all}</b>/${DRILLS.length * LEVELS * 3}</span><span class="grow">${p ? T.prize(p.stars - all, p.name) : T.prizeDone}<span class="ink"><i style="transform:scaleX(${p ? Math.min(1, all / p.stars) : 1})"></i></span></span></div>
-      ${menu([['lesson', T.lesson.title, M.lesson, 'mitts'], ['combos', T.combos.title, M.combos, 'combos']], 'two')}
+      ${menu([...(this.app.friend.offered ? [['acc', T.online.title, T.online.tile, 'train']] : []), ['lesson', T.lesson.title, M.lesson, 'mitts'], ['combos', T.combos.title, M.combos, 'combos']], 'two')}
       <h3 class="lbl">${me ? G.mine : W.mine}</h3><div class="grown">${levelNote(b, `${T.ranks[b.rank.id]} · ${T.roster.worth} ${b.overall} · ${G.level(b.level)}`)}${tenBars(b.stats, b.roof)}<p class="small roof">${W.roof}</p>${edges(b.stats)}<p class="small">${me ? G.how : W.how}</p></div></div></div></section>`);
     const l = this.root.querySelector('.train .lane'); if (l) { const on = l.querySelector('.on'); l.scrollLeft = at ?? (on ? on.offsetLeft - l.offsetLeft - l.clientWidth / 2 + on.clientWidth / 2 : 0); }
   },

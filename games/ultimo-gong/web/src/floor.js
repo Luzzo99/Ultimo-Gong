@@ -5,6 +5,7 @@ import { Floor } from './spar.js';
 import { Tally } from './games.js';
 import { clamp } from './moves.js';
 import { ROPES, span } from './feet.js';
+import { record } from './tape.js';
 
 const mix = (a, b, k) => a + (b - a) * clamp(k), other = (s) => (s === 'L' ? 'R' : 'L');
 /**
@@ -46,6 +47,7 @@ export class Work extends Floor {
   constructor(kind, { level = 0, seed = 1, south = false, player, size }) {
     super({ player, south, size, seed, far: kind === 'feet' ? 1.9 : 1.44 }); Object.assign(this, { kind, level, south, L: LF[kind][level], y: new Tally(kind, level), t: -1.7, over: false, now: null, wait: 0.5, since: 9, jabT: 0, seq: 0, last: '', way: 1, up: 9, calm: 9 });
     this.len = this.L.len; this.r = rng(seed ^ 0x51ab); this.ada.walks = kind !== 'feet'; this.s = {}; // no lesson step
+    this.tape = record(this.m); // what the thumbs ask, for whoever has to check the result (replay.js)
   }
   get p() { return clamp(Math.max(0, this.t) / this.len); }
   get score() { return this.y.score; }

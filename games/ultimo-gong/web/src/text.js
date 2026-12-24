@@ -192,6 +192,24 @@ export const T = {
     live: 'Il ring non si ferma', back: 'Torna sul ring', forfeit: 'Abbandona', forfeitAsk: 'Lasci la sfida? Conta come sconfitta.', leaveAsk: 'Lasci la sfida? L’incontro non è ancora cominciato.', forfeitYes: 'Lascio', stay: 'Resto',
     ping: (ms) => `rete ${ms} ms`,
   },
+  /** The training sessions online (account.js): only where there is a server. */
+  online: {
+    title: 'Allenamento online', tile: 'Sette sedute, contate dal server', connecting: 'Mi collego…', counting: 'Il server conta i punti…', gem: (n) => (n === 1 ? '1 gemma' : `${dots(n)} gemme`), left: (n, of) => (n === 1 ? `Ti resta 1 seduta su ${of}.` : `Ti restano ${n} sedute su ${of}.`), noneLeft: (t) => `Sedute finite: la prossima torna tra ${t}.`,
+    next: (t) => `Prossima tra ${t}`, all: (t) => `Tutte tra ${t}`, full: 'Sedute al completo', faster: (k, t) => `Recupero ${k === 2 ? 'doppio' : `×${k}`} ancora per ${t}`, span: (m, s) => `${m} min${s ? ` ${s} s` : ''}`, free: (t) => `Senza gemme basta aspettare: ne torna una ogni ${t}.`,
+    pick: 'Scegli l’esercizio', boxer: 'Il tuo pugile online', apart: 'Cresce solo con queste sedute. La carriera non cambia.', moves: 'Le tue gemme', after: (n) => `Restano ${n}`, did: { welcome: 'Benvenuto', grant: 'Ricevute', session: 'Seduta recuperata', fast: 'Recupero veloce' },
+    half: (k, n) => `Hai un allenamento a metà: ${k}, livello ${n}. La seduta è già contata.`, resume: 'Ricomincialo',
+    deals: {
+      session: { name: 'Recupera una seduta', say: () => 'Subito, senza aspettare', title: 'Recupera una seduta', what: (q, of) => `Torna subito: ne avrai ${q.left} su ${of}.`, done: 'Seduta recuperata' },
+      fast: { name: 'Recupero veloce', say: (q) => `Il ${q.speed === 2 ? 'doppio' : `${q.speed} volte`} più in fretta per ${q.minutes} minuti`, title: 'Recupero veloce', what: (q, of, t, fast) => (q.full[1] < q.full[0] ? `Per ${q.minutes} minuti le sedute tornano ${q.speed === 2 ? 'due' : q.speed} volte più in fretta. ${q.next[1] < q.next[0] ? `La prossima tra ${t(q.next[1])} invece di ${t(q.next[0])}, tutte` : 'Tutte'} tra ${t(q.full[1])} invece di ${t(q.full[0])}.` : `Il recupero è già veloce ancora per ${t(fast)}: questi ${q.minutes} minuti si aggiungono dopo. Le sedute che aspetti adesso non tornano prima.`), done: 'Il recupero è più veloce' },
+    },
+    price: 'Costa', have: 'Ne hai', then: 'Te ne restano', today: (n) => (n === 1 ? 'Oggi puoi farlo ancora una volta.' : `Oggi puoi farlo ancora ${n} volte.`), pay: (n) => `Usa ${n} ${n === 1 ? 'gemma' : 'gemme'}`, notNow: 'Non ora', payLost: 'Il server non ha risposto. Riprova: se le gemme erano già state usate, non le paghi due volte.',
+    quitAsk: 'Lasci l’allenamento?', quitSay: 'La seduta torna indietro solo se hai appena cominciato.', quitYes: 'Lascio', quitNo: 'Resto', kept: 'Seduta restituita: avevi appena cominciato', lost: 'Allenamento lasciato: la seduta è stata usata', other: 'Il conto è quello del server: sul telefono era un po’ diverso.', renew: 'Crea un profilo nuovo',
+    errors: {
+      unreachable: 'Il server non risponde. Controlla la connessione e riprova.', server: 'Il server ha avuto un problema. Riprova tra poco.', bad: 'Il server ha rifiutato la richiesta.', busy: 'Troppe richieste in poco tempo. Aspetta un minuto e riprova.', auth: 'Il server non riconosce più questo profilo. Puoi crearne uno nuovo: comincia da zero.', version: 'Il gioco è cambiato: chiudi e riapri la pagina, poi riprova.',
+      none: 'Sedute finite: aspetta la prossima', level: 'Questo livello è ancora chiuso.', kind: 'Questo esercizio non c’è ancora sul server.', full: 'Hai già tutte le sedute', limit: 'Per oggi basta: riprova domani', ahead: 'Il recupero è già veloce per ore', gems: 'Non hai abbastanza gemme. Lo shop delle gemme non è ancora aperto.', price: 'Il prezzo è cambiato: guarda quello nuovo prima di confermare.',
+      ticket: 'Questo allenamento non è più aperto: il risultato non è stato contato.', expired: 'È passato troppo tempo da quando hai cominciato: il risultato non è stato contato.', soon: 'Il risultato è arrivato prima del tempo: non è stato contato.', tape: 'Il server non è riuscito a rifare l’allenamento: il risultato non è stato contato.',
+    },
+  },
   vs: 'VS', presents: 'La palestra popolare Oath of the Ring presenta', round: (n) => `Ripresa ${n}`, last: 'Ultima ripresa', fight: 'Combatti!', skip: 'Tocca per saltare',
 
   // The special moves (specials.js). when: what opens the way to it; what: what it does; did: what is written when it lands

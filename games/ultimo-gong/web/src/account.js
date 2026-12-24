@@ -1,0 +1,138 @@
+// Training online: seven sessions that the server counts, gives back a little at a time and lets go for gems, and the account that they make stronger. Loaded only
+// when somebody opens its page, and only where there is a server (netcfg.js). Nothing is decided here: the page shows the server's last answer, an exercise is played with
+// the seed of its ticket, and at the end the tape is sent and the server says how it went. The career that is played alone is never touched.
+import { Career } from './career.js';
+import { LEVELS } from './games.js';
+import { serverUrl } from './netcfg.js';
+import { RULES } from './replay.js';
+import { pack } from './tape.js';
+import { dots, T } from './text.js';
+import { btn, clock, head, levelNote, teaches, tenBars } from './bits.js';
+import { icon, star } from './icons.js';
+
+const TOKEN = 'oath-online'; // the key of the account: it stays on this device
+const PATIENCE = 12000; // ms for an answer
+const time = (ms) => clock(Math.ceil(ms / 1000)), span = (ms) => { const s = Math.round(ms / 1000); return T.online.span(Math.floor(s / 60), s % 60); };
+const makeKey = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+export class Account {
+  constructor(app) {
+    Object.assign(this, { app, token: '', state: null, at: 0, career: null, busy: false, playing: null, sent: null, deal: null, ticker: 0 }); try { this.token = localStorage.getItem(TOKEN) || ''; } catch { /* private mode: until the page is closed */ }
+    this.host = serverUrl().replace(/^ws/, 'http').replace(/\/+$/, '');
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && this.open) this.refresh(); }); // while the phone sleeps its clock may stand still
+  }
+  /** Who trains: the face and the guard of the career, nothing else of it. */
+  get me() { const s = this.app.career.s; return { boxer: s.id || 'p_nino', south: s.south }; }
+  /** The page with the seven sessions is on the screen. */
+  get open() { return !!this.app.ui.root.querySelector('[data-page="online"]'); }
+  /** The pages of the exercises are the ones of the gym, over the account instead of the career. */
+  get pages() { const { app: { ui }, career } = this; return { __proto__: ui, get c() { return career; }, set: (html) => ui.set(html.replace(/class="screen ([^"]*)"/, 'class="screen $1 online"')) }; }
+
+  // ---- the line to the server ---------------------------------------------------------------------
+  /** One question. Returns the answer, with { error } when it is a no or when nobody has answered. */
+  async ask(op, body = {}) {
+    let out; try {
+      const r = await fetch(`${this.host}/t/${op}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(op !== 'hello' && this.token ? { authorization: `Bearer ${this.token}` } : {}) }, body: JSON.stringify(body), signal: AbortSignal.timeout(PATIENCE), cache: 'no-store' }); out = await r.json();
+    } catch { return { error: 'unreachable' }; }
+    if (out.token) { this.token = out.token; try { localStorage.setItem(TOKEN, out.token); } catch { /* private mode */ } }
+    if (out.state) { const s = (this.state = out.state); this.at = performance.now(); this.career = new Career({ read: () => ({ ...s.career, name: this.app.career.s.name, sessions: s.sessions.left }), write() {} }); } return out;
+  }
+  /** One at a time: a second touch while the first one is on its way is not another request. */
+  async talk(op, body, el) { if (this.busy) return null; this.busy = true; if (el) el.classList.add('sent'); try { return await this.ask(op, body); } finally { this.busy = false; if (el) el.classList.remove('sent'); } }
+
+  // ---- buttons -----------------------------------------------------------------------------------
+  /** Whether this button is one of ours: it is on a page of ours, or it is the way out of an exercise of ours. */
+  take(a, v, el) {
+    if (this.playing && a === 'quit' && this.app.mode === 'drill') { this.modal(`<h2>${T.online.quitAsk}</h2><p>${T.online.quitSay}</p>${btn('acc', T.online.quitYes, 'red wide', 'leave')}${btn('acc', T.online.quitNo, 'ghost wide', 'shut')}`); return true; }
+    if (!el?.closest('.online')) return false; // the game itself also goes from page to page, without a button
+    const f = { acc: () => this.sub(v, el), train: () => this.show(), drill: () => this.intro(v), drillGo: () => this.play(v, el) }[a]; if (f) f(); return !!f;
+  }
+  sub(v = '', el = null) {
+    const [k, what] = v.split(':'); return ({ '': () => { this.stop(); this.app.do('train', '', this.app.ui.host); }, retry: () => this.show(), fresh: () => { this.token = ''; this.show(); }, deal: () => this.offer(what, el), yes: () => this.pay(el), shut: () => el.closest('.modal').remove(), leave: () => this.leave(), send: () => this.send() })[k]?.();
+  }
+  modal(html) { for (const m of this.app.ui.root.querySelectorAll('.modal.online')) m.remove(); return this.app.ui.add(`<div class="modal online"><div class="sheet">${html}</div></div>`); }
+
+  // ---- the page -----------------------------------------------------------------------------------
+  /** Opens it: at once with what is known, and then with what the server says. */
+  async show(note = '') {
+    const { app } = this, g = app.gym; app.mode = 'menu'; if (app.world === g) { app.swap(app.career.player()); g.view('hub', { cut: true }); } else { app.lobby.player(app.career.player()); app.hall('train'); } app.veil(false); app.sound.music('palestra', 0.35);
+    if (this.sent) return this.send(); // an exercise that the server has not heard of yet comes first
+    if (this.state) this.draw(); else this.wait(T.online.connecting); const out = await this.hail(); if (!out || !(this.open || this.waiting)) return;
+    if (out.error) return this.trouble(out.error); this.draw(); if (note) app.toast(note);
+  }
+  /** Who he is and how things are: the first time ever the server makes him an account. */
+  hail() { return this.ask(this.token ? 'state' : 'hello', this.me); }
+  async refresh() { if (this.asking) return; this.asking = true; const out = await this.hail(); this.asking = false; if (this.open && !out.error) this.draw(); }
+  get waiting() { return !!this.app.ui.root.querySelector('[data-page="onwait"]'); }
+  /** A page with one thing to say. */
+  say(text, more = '') { this.stop(); this.app.ui.set(`<section class="screen pg train online" data-page="onwait">${head(T.online.title, 'acc')}<div class="air sight" aria-hidden="true"></div><div class="desk">${text}${more}</div></section>`); }
+  wait(text) { this.say(`<p class="why pulse">${text}</p>`); }
+  /** What went wrong, and what can be done about it. */
+  trouble(code) {
+    const E = T.online.errors, mine = code === 'auth'; if (code === 'none') return this.show(E.none); if (['auth', 'ticket', 'expired', 'soon', 'tape'].includes(code)) this.sent = null;
+    this.say(`<p class="why bad">${E[code] || E.bad}</p>`, this.sent ? `${btn('acc', T.net.retry, 'red wide', 'send')}` : mine ? btn('acc', T.online.renew, 'red wide', 'fresh') : btn('acc', T.net.retry, 'red wide', 'retry'));
+  }
+  draw() {
+    const O = T.online, s = this.state, S = s.sessions, c = this.career, b = c.boxer(), top = this.open ? this.app.ui.root.querySelector('.scroll').scrollTop : 0, sheet = this.app.ui.root.querySelector('.modal.online');
+    const deal = (k) => { const q = s.shop[k], no = q.why === 'full' || q.why === 'limit' || q.why === 'ahead'; return `<li><button class="rw deal${no ? ' off' : ''}" data-a="acc" data-v="deal:${k}">${icon(k === 'session' ? 'train' : 'grit')}<span class="grow"><b>${O.deals[k].name}</b><small>${no ? O.errors[q.why] : O.deals[k].say(q)}</small></span><em class="row">${q.gems}${icon('gem')}</em></button></li>`; };
+    this.app.ui.set(`<section class="screen pg train online" data-page="online">${head(O.title, 'acc', `<span class="count gems" aria-label="${O.gem(s.gems)}"><b>${dots(s.gems)}</b>${icon('gem')}</span>`)}<div class="air sight" aria-hidden="true"></div><div class="desk"><div class="scroll">
+      <div class="seven" role="img" aria-label="${O.left(S.left, S.size)}">${Array.from({ length: S.size }, (_, i) => `<i${i < S.left ? ' class="on"' : ''}><s></s></i>`).join('')}</div><p class="nextin"><b></b><span></span></p><p class="why quick" hidden></p>
+      ${s.open ? `<button class="say ask" data-a="drillGo" data-v="${s.open.kind}:${s.open.level}"><p>${O.half(T.drills[s.open.kind].name, s.open.level + 1)}<b>${O.resume}</b></p></button>` : ''}
+      <ol class="rows">${deal('session')}${deal('fast')}</ol><p class="small hintline">${O.free(span(S.every))}</p>
+      <h3 class="lbl">${O.pick}</h3><ol class="rows">${s.kinds.map((k) => { const st = c.stars(k); return `<li><button class="rw" data-a="drill" data-v="${k}">${icon(k)}<span class="grow"><b>${T.drills[k].name}</b><small>${teaches(k).map((x) => T.stats[x]).join(', ')}</small></span><span class="lv">${T.levels[c.top(k)]}</span><em class="row">${st}${star(st > 0)}</em></button></li>`; }).join('')}</ol>
+      <h3 class="lbl">${O.boxer}</h3><div class="grown">${levelNote(b, `${T.ranks[b.rank.id]} · ${T.roster.worth} ${b.overall} · ${T.growth.level(b.level)}`)}${tenBars(b.stats)}<p class="small">${O.apart}</p></div>
+      ${s.ledger.length ? `<h3 class="lbl">${O.moves}</h3><ol class="rows">${s.ledger.slice(-5).reverse().map((e) => `<li class="rw"><span class="grow"><b>${O.did[e.what] || e.what}</b><small>${O.after(e.left)}</small></span><em>${e.gems > 0 ? '+' : '−'}${dots(Math.abs(e.gems))}</em></li>`).join('')}</ol>` : ''}</div></div></section>`);
+    if (sheet) this.app.ui.root.append(sheet); // a session may come back while he is making up his mind about a price
+    const page = this.app.ui.root.querySelector('.scroll'); page.scrollTop = top; const f = (q) => page.querySelector(q); this.marks = { n: f('.nextin b'), all: f('.nextin span'), quick: f('.quick'), bar: page.querySelectorAll('.seven s')[S.left] || null, was: null };
+    this.stop(); this.count(); this.ticker = setInterval(() => (this.open ? this.count() : this.stop()), 250);
+  }
+  stop() { clearInterval(this.ticker); this.ticker = 0; }
+  /** The time that is left, from the server's answer on: how long ago that was is told by a clock that starts with the page, not by the one of the phone, which can be set. */
+  count() {
+    const S = this.state.sessions, M = this.marks, gone = performance.now() - this.at, next = Math.max(0, S.next - gone), fast = S.fast - gone, O = T.online, words = S.next ? time(next) : ''; if (M.was === words) return; M.was = words;
+    M.n.textContent = S.next ? O.next(words) : O.full; M.all.textContent = S.next && S.full > S.next ? O.all(time(Math.max(0, S.full - gone))) : ''; M.quick.hidden = !(fast > 0); if (fast > 0) M.quick.textContent = O.faster(S.speed, time(fast));
+    if (M.bar) M.bar.style.transform = `scaleX(${(S.got + (1 - S.got) * (1 - next / S.next)).toFixed(3)})`; if (S.next && next <= 0) this.refresh(); // it is back: how many there are now, only the server knows
+  }
+
+  // ---- gems --------------------------------------------------------------------------------------
+  /** What it costs and what it does, asked again now: only after this can anybody say yes. */
+  async offer(what, el) { const out = await this.talk('quote', { what }, el); if (!out) return; if (out.error) return out.error === 'auth' ? this.trouble('auth') : this.app.toast(T.online.errors[out.error] || T.online.errors.bad); this.deal = { q: out.quote, key: makeKey() }; this.bill(); }
+  bill(note = '') {
+    const O = T.online, { q } = this.deal, D = O.deals[q.what], row = (l, n) => `<div><span>${l}</span><b>${dots(n)}${icon('gem')}</b></div>`;
+    this.modal(`<h2>${D.title}</h2>${note ? `<p class="bad">${note}</p>` : ''}<p>${q.why ? O.errors[q.why] : D.what(q, this.state.sessions.size, time, this.state.sessions.fast)}</p>${q.why && q.why !== 'gems' ? '' : `<div class="bill7">${row(O.price, q.gems)}${row(O.have, q.have)}${q.after >= 0 ? row(O.then, q.after) : ''}</div>`}${q.why ? '' : `<p class="small">${O.today(q.today)}</p>${btn('acc', O.pay(q.gems), 'red wide', 'yes')}`}${btn('acc', q.why ? T.close : O.notNow, 'ghost wide', 'shut')}`);
+  }
+  /** The price that was on the screen goes with the request: if it is not that one any more, nothing is taken. The same key every time: an answer that gets lost is not paid twice. */
+  async pay(el) {
+    const { q, key } = this.deal, out = await this.talk('buy', { what: q.what, key, price: q.gems }, el), O = T.online; if (!out) return;
+    if (out.error === 'unreachable') return this.bill(O.payLost); if (out.error === 'auth') return this.trouble('auth'); if (out.quote) { this.deal.q = out.quote; return this.bill(out.error === 'price' ? O.errors.price : ''); } if (out.error) return this.bill(O.errors.bad);
+    this.deal = null; this.app.sound.play('coins'); this.app.buzz('success'); this.modal('').remove(); this.draw(); this.app.toast(O.deals[q.what].done);
+  }
+
+  // ---- an exercise --------------------------------------------------------------------------------
+  /** Its page: levels, goals, how it works. */
+  async intro(v) {
+    const { app } = this, [k, l] = v.split(':'), g = app.gym; if (!(await app.settle())) return; app.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.career.s.sessions = Math.max(1, this.state.sessions.left); // without sessions the button says no by itself: there is no training for nothing here
+    this.pages.drillIntro(k, Math.min(l === undefined ? 9 : +l, this.career.top(k)), app.input.padded ? T.pads.drills[k]((...a) => app.key(...a) || '?') : app.desk ? T.drills[k].keys : '');
+  }
+  async play(v, el) {
+    const [kind, l] = v.split(':'), level = Math.min(+l || 0, LEVELS - 1), out = await this.talk('start', { kind, level, rules: RULES, ...this.me }, el); if (!out) return; if (out.error) return this.trouble(out.error);
+    if (!(await this.app.settle())) return; this.stop(); this.sent = null; this.app.startDrill(`${kind}:${level}`, out.ticket); // it puts the ticket in `playing`
+  }
+  /** The mate of a round of sparring has not come: nothing has been played, and nothing has to be paid for it if the server hears it at once. */
+  give(ticket) { this.playing = null; this.ask('drop', { ticket: ticket.id }); }
+  /** Out of it before the end. */
+  async leave() {
+    const { app } = this, t = this.playing; this.playing = null; app.paused = false; app.sound.unlock(); app.endDrill(); this.wait(T.online.connecting); const out = await this.ask('drop', { ticket: t.id }); this.show(out.kept ? T.online.kept : T.online.lost);
+  }
+  /** The bell at the end: what is on the screen is only what the phone has counted. */
+  over(D) {
+    const { app } = this, t = this.playing; this.playing = null; this.sent = { ticket: t.id, tape: pack(D.tape), seen: { points: D.y.points, stars: D.y.stars } };
+    app.endDrill(); if (t.kind !== 'spar') app.sound.play('bell', { v: 0.6, room: 0.3 }); app.sound.target = 0.35; app.gym.view('hub', { cut: true }); this.send();
+  }
+  async send() {
+    this.wait(T.online.counting); const out = await this.ask('finish', this.sent), here = this.waiting; if (!out.error) this.sent = null; if (!here) return; if (out.error) return this.trouble(out.error); const { app } = this, S = app.sound, r = out.result, g = r.gain;
+    this.pages.drillEnd(r.kind, r.level, { points: r.points, score: r.score, stars: r.stars, value: (w) => r.values[w] }, g, r.why);
+    const n = this.state.sessions, p = document.createElement('p'); p.className = 'small'; p.textContent = `${r.same ? '' : `${T.online.other} `}${n.left ? T.online.left(n.left, n.size) : T.online.noneLeft(time(n.next))}`; app.ui.root.querySelector('.sum .row')?.before(p);
+    if (g.opened) S.play('stamp', { at: 0.5 }); if (r.stars) { S.play('win', { at: 0.35, v: 0.5 }); app.buzz('success'); }
+  }
+}

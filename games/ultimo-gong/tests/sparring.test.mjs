@@ -8,7 +8,10 @@ import { GOALS, LEVELS, Tally } from '../web/src/games.js';
 import { MATES, mate } from '../web/src/mates.js';
 import { playerSpec, rng } from '../web/src/sim.js';
 import { MOVES } from '../web/src/specials.js';
-import { opponent, partner, LS, replay, Sparring, WORTH } from '../web/src/sparring.js';
+import { again } from '../web/src/replay.js';
+import { opponent, partner, LS, Sparring, WORTH } from '../web/src/sparring.js';
+
+const replay = (o, tape) => again('spar', o, tape).D;
 import { BODY, human, PEOPLE, SIZE } from './gymbots.mjs';
 
 const F = 1 / 120, BEST = { beat: 0, slip: 0, rt: 0.30, aim: 0, bait: 0, legs: 0.10, fast: 8 };

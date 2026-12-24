@@ -1,4 +1,4 @@
-# The server of the friendly matches, for Cloudflare Workers (the free plan is enough to try it).
+# The server of the friendly matches and of the training sessions online, for Cloudflare Workers.
 name = "oath-of-the-ring"
 main = "worker.js"
 # From this date a pending timer keeps a room in memory: the once-a-second tick that waits for a phone gone quiet (the host
@@ -9,6 +9,26 @@ compatibility_date = "2026-10-01"
 name = "ROOMS"
 class_name = "RoomObject"
 
+[[durable_objects.bindings]]
+name = "ACCOUNTS"
+class_name = "AccountObject"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RoomObject"]
+
+# The accounts of the training sessions, each in an object of its own with its storage.
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["AccountObject"]
+
+# How many requests from the same address: all of them, and new accounts. The first number is only a name.
+[[ratelimits]]
+name = "CALLS"
+namespace_id = "1001"
+simple = { limit = 240, period = 60 }
+
+[[ratelimits]]
+name = "HELLOS"
+namespace_id = "1002"
+simple = { limit = 5, period = 60 }
