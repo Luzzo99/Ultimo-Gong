@@ -155,7 +155,9 @@ export const lesson = (share, quality, base, now, roof) => (roof > base ? Math.m
 /** The experience of a session: 10 to 35 by the work and the level of the exercise, a little less as he grows. gym, ring: what he already has from each. The ring stays the way
  *  to grow: once the gym has given more than GYM_FREE and a fifth of what the ring has, a session is worth less and less, until he fights again (thin: so little that he should know). */
 export const GYM_FREE = 300, GYM_SHARE = 0.2;
+/** How much of a session has really been worked, 0 to 1: an exercise that is left to run by itself teaches nothing, and below a mark of TRY it teaches in proportion. */
+export const TRY = 20, worked = (score) => clamp(score / TRY, 0, 1);
 export function gymXp({ score, level, lv = 0, gym = 0, ring = 0 }) {
   const most = GYM_FREE + GYM_SHARE * ring, left = gym > most ? (most / gym) ** 2 : 1, x = (10 + 17 * clamp(score / 100, 0, 1) + 2 * level) * Math.max(0.5, 1 - 0.03 * lv);
-  return { xp: Math.max(1, Math.round(x * left)), thin: left < 0.7 };
+  return { xp: score > 0 ? Math.max(1, Math.round(x * left * worked(score))) : 0, thin: left < 0.7 };
 }

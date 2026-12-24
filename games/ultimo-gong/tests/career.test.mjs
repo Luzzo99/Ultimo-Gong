@@ -37,10 +37,10 @@ test('bosses open circuits and the last one gives the title once', () => {
 });
 const work = (kind, score, o = {}) => ({ kind, level: 0, points: score * 100, score, stars: 0, ...o }), sum = (g) => Object.values(g).reduce((a, b) => a + b, 0);
 test('training uses sessions, never passes ten, better work and higher levels give more', () => {
-  const one = (o) => sum(born({ sessions: 1 }).train(work('bag', 0, o)).gains), lo = one({}), hi = one({ score: 100 }); assert.ok(lo > 0 && hi > lo * 2); assert.ok(one({ score: 100, level: 4 }) > hi * 1.15 && one({ score: 100, level: 4 }) < hi * 1.25);
+  const one = (o) => sum(born({ sessions: 1 }).train(work('bag', 0, o)).gains), lo = one({ score: 20 }), hi = one({ score: 100 }); assert.equal(one({}), 0, 'an exercise left to run by itself'); assert.ok(lo > 0 && hi > lo * 2); assert.ok(one({ score: 100, level: 4 }) > hi * 1.15 && one({ score: 100, level: 4 }) < hi * 1.25);
   const c = born({ sessions: 99 }); for (let i = 0; i < 60; i++) c.train(work('rope', 100)); assert.ok(c.s.stats.wind <= 10 && c.s.stats.wind > 9); assert.equal(c.s.sessions, 39);
   const none = born().train(work('dodge', 100)); assert.deepEqual(none.gains, {}); assert.ok(none.record && !none.session);
-  for (const k of DRILLS) { const g = born({ sessions: 1 }).train(work(k, 60)).gains; assert.deepEqual(Object.keys(g).sort(), Object.keys(TRAINS[k]).sort(), k); assert.ok(Math.abs(sum(g) - (lo + 0.66) * sum(TRAINS[k])) < 1e-9, `${k} is worth a session like the others`); }
+  for (const k of DRILLS) { const g = born({ sessions: 1 }).train(work(k, 60)).gains; assert.deepEqual(Object.keys(g).sort(), Object.keys(TRAINS[k]).sort(), k); assert.ok(Math.abs(sum(g) - (lo + 0.44) * sum(TRAINS[k])) < 1e-9, `${k} is worth a session like the others`); }
   assert.equal(new Set(DRILLS.flatMap((k) => Object.keys(TRAINS[k]))).size, 4);
 });
 test('two trainings per opponent are enough to be ready for the final, not to be maxed', () => {

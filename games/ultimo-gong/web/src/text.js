@@ -52,7 +52,7 @@ export const T = {
   pupil: {
     who: 'Si allena', change: 'Cambia', mine: 'Le sue qualità', all: 'Un po’ di tutto', more: 'Per variare', lone: 'Batti un avversario e potrai allenare anche lui.', wait: (n) => `${n} sta arrivando in palestra…`, late: (n) => `${n} non è ancora arrivato: riprova con la rete accesa.`,
     how: 'In palestra crescono tutte le sue qualità, fino a metà strada dal suo limite. Il resto lo impara solo sul ring.', roof: 'In grigio chiaro, fin dove arriva la palestra.',
-    points: (n) => `${n} punti`, owed: 'I punti del livello li prende sul ring, al prossimo incontro.', thin: 'Ormai qui impara poco: gli serve un incontro.',
+    points: (n) => `${n} punti`, owed: 'I punti del livello li prende sul ring, al prossimo incontro.', thin: 'Ormai qui impara poco: gli serve un incontro.', idle: 'Senza lavoro non si impara niente.',
   },
   /** The notebook of the gym. */
   book: {

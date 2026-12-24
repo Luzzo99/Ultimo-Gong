@@ -6,7 +6,7 @@ import { FREE, RANGE } from './camera.js';
 import { count, KINDS, LEVELS, PAY, STEP, TRAINS } from './games.js';
 import { worth } from './profile.js';
 import { climb, table } from './ranking.js';
-import { BLANK, corner, CRAFT, current, DRILL_SKILLS, engine, fightXp, grow as addGrowth, GYM_CAP, gymXp, lesson, levelOfXp, mine, overall, rankOf, recipe, roofOf, shares, START, STATS, tierOf, work, xpFor } from './stats.js';
+import { BLANK, corner, CRAFT, current, DRILL_SKILLS, engine, fightXp, grow as addGrowth, GYM_CAP, gymXp, lesson, levelOfXp, mine, overall, rankOf, recipe, roofOf, shares, START, STATS, tierOf, work, xpFor, worked } from './stats.js';
 import { fault, own, places, sane as series } from './combos.js';
 import { FINISHERS, finishersOf, movesOf, techniques } from './specials.js';
 import { ahead, beat, BOOST, own as order, purseOf, sane, stop, stopOpen, suits, zone, zoneOpen, ZONES } from './world.js';
@@ -252,14 +252,14 @@ export class Career {
    * It is worth something to whoever trains (pupil): out.was and out.now are that boxer before and after, out.growth the experience, null in a free practice. day: for the notebook only.
    */
   train({ kind, level = 0, points = 0, score = 0, stars = 0, day = 0 }) {
-    const s = this.s, was = this.mark(kind, level), top = this.top(kind), fresh = stars & ~was[1], out = { gains: {}, record: points > was[0], before: was[0], fresh, purse: count(fresh) * PAY[level], opened: 0, prizes: [], session: s.sessions > 0, local: false }, k = suits(s, kind) ? BOOST : 1, who = this.pupil, me = who === 'me'; out.who = who; out.was = this.boxer(who); out.growth = null;
+    const s = this.s, was = this.mark(kind, level), top = this.top(kind), fresh = stars & ~was[1], out = { gains: {}, record: points > was[0], before: was[0], fresh, purse: count(fresh) * PAY[level], opened: 0, prizes: [], session: s.sessions > 0, local: false }, k = suits(s, kind) ? BOOST : 1, who = this.pupil, me = who === 'me', work = worked(score) * (0.45 + (score / 100) * 1.1); out.who = who; out.was = this.boxer(who); out.growth = null;
     const grow = (stat, x) => { const v = s.stats[stat], g = Math.max(0, Math.min(10 - v, x)); if (!g) return; s.stats[stat] = Math.round((v + g) * 100) / 100; out.gains[stat] = (out.gains[stat] || 0) + g; };
-    if (out.session) { s.sessions--; out.local = k > 1; if (me) for (const [stat, share] of Object.entries(TRAINS[kind])) grow(stat, k * share * (0.45 + (score / 100) * 1.1) * (1 + 0.05 * level) * (1 - s.stats[stat] * 0.045)); }
+    if (out.session) { s.sessions--; out.local = k > 1; if (me) for (const [stat, share] of Object.entries(TRAINS[kind])) grow(stat, k * share * work * (1 + 0.05 * level) * (1 - s.stats[stat] * 0.045)); }
     if (fresh & 1 && me) for (const [stat, share] of Object.entries(TRAINS[kind])) grow(stat, share * STEP);
     out.skills = {}; // the stats that the four old qualities do not cover, on the scale of 100
-    if (out.session && me) for (const [stat, share] of Object.entries(DRILL_SKILLS[kind])) { const me = this.record('me'), had = me.pts[stat] || 0, g = Math.round(Math.max(0, Math.min(GYM_CAP - START - had, k * share * (0.45 + (score / 100) * 1.1) * (1 + 0.05 * level) * Math.max(0.1, 1 - had * 0.009) * 0.8)) * 100) / 100; if (g) { me.pts[stat] = Math.round((had + g) * 100) / 100; out.skills[stat] = g; } }
+    if (out.session && me) for (const [stat, share] of Object.entries(DRILL_SKILLS[kind])) { const me = this.record('me'), had = me.pts[stat] || 0, g = Math.round(Math.max(0, Math.min(GYM_CAP - START - had, k * share * work * (1 + 0.05 * level) * Math.max(0.1, 1 - had * 0.009) * 0.8)) * 100) / 100; if (g) { me.pts[stat] = Math.round((had + g) * 100) / 100; out.skills[stat] = g; } }
     if (!me && (out.session || fresh & 1)) { // a boxer of the roster has the ten stats and nothing else: they all grow, up to what the gym can give
-      const { base, roof } = out.was, rec = this.record(who), q = (out.session ? k * (0.45 + (score / 100) * 1.1) * (1 + 0.05 * level) : 0) + (fresh & 1 ? STEP : 0);
+      const { base, roof } = out.was, rec = this.record(who), q = (out.session ? k * work * (1 + 0.05 * level) : 0) + (fresh & 1 ? STEP : 0);
       for (const [stat, share] of Object.entries(shares(kind))) { const had = rec.pts[stat] || 0, g = Math.round(lesson(share, q, base[stat], base[stat] + had, roof[stat]) * 100) / 100; if (g) { rec.pts[stat] = Math.round((had + g) * 100) / 100; out.skills[stat] = g; } }
     }
     if (out.session) {

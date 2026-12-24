@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Career, DRILLS, item, PAGES, PRIZES, repair, VERSION } from '../web/src/career.js';
 import { KINDS, LEVELS, TRAINS } from '../web/src/games.js';
-import { ALL, foe } from '../web/src/roster.js';
+import { ALL, foe, FOES } from '../web/src/roster.js';
 import { corner, CRAFT, DRILL_SKILLS, GYM_CAP, GYM_FREE, gymXp, roofOf, shares, START, STATS } from '../web/src/stats.js';
 import { card, stop } from '../web/src/world.js';
 import { T } from '../web/src/text.js';
@@ -24,8 +24,8 @@ function career(per, score) {
 }
 
 test('experience: ten to thirty-five for a session, by the work and the level, a little less as he grows', () => {
-  assert.equal(gymXp({ score: 0, level: 0 }).xp, 10); assert.equal(gymXp({ score: 100, level: LEVELS - 1 }).xp, 35);
-  for (let lv = 0; lv < 40; lv++) for (let l = 0; l < LEVELS; l++) for (let s = 0; s <= 100; s += 10) { const x = gymXp({ score: s, level: l, lv }), next = gymXp({ score: s, level: l, lv: lv + 1 }); assert.ok(x.xp >= 5 && x.xp <= 35 && next.xp <= x.xp && !x.thin, `${lv} ${l} ${s}: ${x.xp}`); }
+  assert.equal(gymXp({ score: 0, level: 4 }).xp, 0, 'nothing done, nothing learned'); assert.equal(gymXp({ score: 20, level: 0 }).xp, 13); assert.equal(gymXp({ score: 100, level: LEVELS - 1 }).xp, 35);
+  for (let lv = 0; lv < 40; lv++) for (let l = 0; l < LEVELS; l++) for (let s = 20; s <= 100; s += 10) { const x = gymXp({ score: s, level: l, lv }), next = gymXp({ score: s, level: l, lv: lv + 1 }); assert.ok(x.xp >= 5 && x.xp <= 35 && next.xp <= x.xp && !x.thin, `${lv} ${l} ${s}: ${x.xp}`); }
   assert.ok(gymXp({ score: 80, level: 2, lv: 1 }).xp >= 0.9 * gymXp({ score: 80, level: 2 }).xp, 'a little, not all at once');
   const c = born({ sessions: 1 }), a = c.train(work('bag', { score: 80 })), b = c.train(work('bag', { score: 80 }));
   assert.ok(a.session && a.growth.xp === 24 && c.record('me').xp === 24 && c.record('me').gym === 24); assert.equal(b.growth, null, 'a free practice gives none'); assert.equal(c.record('me').xp, 24);
@@ -114,4 +114,11 @@ test('two more prizes, further up, and no stronger than the Maestro by more than
 test('the words: plain, and nothing that the glass does not have', () => {
   const words = JSON.stringify([T.pupil, T.book, T.growth], (k, v) => (typeof v === 'function' ? [v(1), v(3), v('Nino')] : v)); assert.ok(!/abbass|levett|\bleva\b|frecc|scudo|joystick|medaglion|\btast/i.test(words)); assert.ok(!/[a-zàèéìòù]'/i.test(words), 'curly apostrophes'); assert.equal(T.book.months.length, 12);
   assert.ok(stop('it-roma'));
+});
+
+test('an exercise left to run by itself teaches nothing, to nobody, and a little work teaches a little', () => {
+  for (const who of ['me', 'bullone']) {
+    const get = (score) => { const c = born({ sessions: 3, beaten: ['bullone', 'metronomo'] }); c.s.pupil = who; const r = c.train({ kind: 'circuit', level: 0, points: 0, score, stars: 0 }); return { r, up: STATS.reduce((a, k) => a + r.now.stats[k] - r.was.stats[k], 0) }; };
+    const none = get(0), some = get(10), work = get(20); assert.equal(none.up, 0); assert.equal(none.r.growth.xp, 0); assert.equal(none.r.session, true, 'the session has been spent'); assert.ok(some.up > 0 && some.up < work.up * 0.6, `${some.up} ${work.up}`); assert.ok(some.r.growth.xp < work.r.growth.xp);
+  }
 });
