@@ -5,12 +5,16 @@ import { HALVES, LIVE } from './games.js';
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const node = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+const knob = (k, body) => `<div class="knob ${k}" data-w="R" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="b" cx="50" cy="50" r="46"/>${body}</svg></div>`;
+/** The two buttons as they are drawn, in the ring and on the page of the controls. */
+export const KNOBS = knob('guard', '<circle class="a" cx="50" cy="50" r="46" pathLength="100"/><g class="ic"><path d="M50 27l18 6.500v15c0 13-8 20.500-18 25.500-10-5-18-12.500-18-25.500v-15z"/></g>')
+  + knob('dodge', '<g class="go"><path d="M34 32l18 18-18 18"/><path d="M53 32l18 18-18 18"/></g><path class="turn" d="M70 69C72 42 53 29 29 38M40 27 28 38l14 9"/>');
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
 export class Hud {
   /** root: under the touch surface; nothing in there can be touched. top: above it, for the clock, that pauses. */
   constructor(root, top, { pause }) { Object.assign(this, { root, top, last: {}, timers: new Set(), tipsLeft: {}, keys: false, at: null, lead: 'L', act: { pause } }); }
-  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.game = this.zones = this.queueEl = this.breath = this.bar = this.cueEl = this.riseEl = this.hintEl = this.gritEl = this.pauseB = this.glowEl = this.askEl = this.badge = null; this.ruleMax = 0; }
+  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.game = this.zones = this.queueEl = this.breath = this.bar = this.cueEl = this.riseEl = this.hintEl = this.gritEl = this.pauseB = this.glowEl = this.askEl = this.badge = this.knobEl = null; this.ruleMax = 0; }
   soon(ms, f) { const t = setTimeout(() => { this.timers.delete(t); f(); }, ms); this.timers.add(t); }
   flash(el, ms) { this.root.append(el); this.soon(ms, () => el.remove()); return el; }
   put(k, el, css, v) { if (this.last[k] !== v) { this.last[k] = v; el.style.setProperty(css, v); } }
@@ -30,7 +34,7 @@ export class Hud {
     this.f = { p: g('p'), f: g('f'), t: b.querySelector('.clock b'), r: b.querySelector('.clock span'), rounds };
     this.gritEl = b.querySelector('.gr i'); this.clock();
     this.ringEl = node('<svg class="ring" viewBox="0 0 120 120" hidden><circle class="t" cx="60" cy="60" r="26"/><circle class="o" cx="60" cy="60" r="54"/></svg>'); this.ringO = this.ringEl.querySelector('.o');
-    this.top.append(this.ringEl); this.glows();
+    this.top.append(this.ringEl); this.glows(); this.buttons();
   }
   /** What the opponent has made up his mind about, in a few words under his name: it stays a few seconds. hot: something he has understood of you. */
   mind(text, hot = false) { const e = this.f && this.f.f.e.querySelector('.mind'); if (!e || !text) return; const k = (this.mindK = (this.mindK || 0) + 1); e.textContent = text; e.classList.toggle('hot', hot); e.classList.add('on'); this.soon(4200, () => { if (this.mindK === k) e.classList.remove('on'); }); }
@@ -79,16 +83,36 @@ export class Hud {
     if (this.last.loadOn !== on) { this.last.loadOn = on; this.loadEl.toggleAttribute('hidden', !on); } if (!on) return;
     const k = Math.round(load * 40) / 40, p = at || (this.at && this.at.right) || { x: innerWidth * 0.75, y: innerHeight * 0.7 }, x = `${p.x.toFixed(0)},${p.y.toFixed(0)}`;
     if (this.last.loadK !== k) { this.last.loadK = k; this.loadA.style.strokeDashoffset = String(100 - k * 100); } this.cls('loadFull', this.loadEl, 'full', load >= 1);
-    if (this.last.loadX !== x) { this.last.loadX = x; this.loadEl.style.transform = `translate(${p.x.toFixed(0)}px, ${p.y.toFixed(0)}px)`; }
+    if (this.last.loadX !== x) { this.last.loadX = x; this.loadEl.style.transform = `translate(${p.x.toFixed(0)}px, ${p.y.toFixed(0)}px)${p.r ? ` scale(${((p.r + 9) / 57.5).toFixed(3)})` : ''}`; } // around the button, when it is the button that is held
   }
 
-  // ---- light instead of buttons ---------------------------------------------------------------
+  // ---- the two buttons: the only things on the glass that have a place ----------------------------
+  /** Drawn here, felt by thumbs.js: nothing in this layer can be touched. */
+  buttons() {
+    const [guard, dodge] = node(`<div>${KNOBS}</div>`).children; guard.hidden = dodge.hidden = true; this.knobEl = { guard, dodge };
+    this.knobA = this.knobEl.guard.querySelector('.a'); for (const k of ['guard', 'dodge']) this.root.append(this.knobEl[k]);
+    for (const k of Object.keys(this.last)) if (/^kn/.test(k)) delete this.last[k]; if (this.at) this.lay(this.at);
+  }
+  /** Which of the two are there. */
+  offer(guard, dodge) { const E = this.knobEl; if (!E) return; if (this.last.knG !== guard) { this.last.knG = guard; E.guard.hidden = !guard; } if (this.last.knD !== dodge) { this.last.knD = dodge; E.dodge.hidden = !dodge; } }
+  /** How they are now. on, low: the gloves; left: how much guard there is, 0 to 1; way: what the dodge would be (see sight() in flow.js), or ''; held: a thumb on it;
+   *  ready: whether it would be answered at once; now: time to touch it, for whoever is learning. */
+  press({ on, low, left = 1, way = '', held = false, ready = true, now = false }) {
+    const E = this.knobEl; if (!E) return; const q = Math.round(clamp(left) * 50) * 2;
+    this.cls('knOn', E.guard, 'on', on); this.cls('knLow', E.guard, 'low', low); if (this.last.knQ !== q) { this.last.knQ = q; this.knobA.style.strokeDashoffset = String(100 - q); } this.cls('knWeak', E.guard, 'weak', left < 0.3);
+    if (this.last.knW !== way) { this.last.knW = way; E.dodge.dataset.w = way; } this.cls('knHeld', E.dodge, 'on', held); this.cls('knOff', E.dodge, 'off', !ready); this.cls('knNow', E.dodge, 'now', now);
+  }
+
+  // ---- light on the edges ---------------------------------------------------------------
   /** A light on the edges of the glass: to the side where a beginner should go, or below when it is time for the guard. */
   glows() { for (const k of Object.keys(this.last)) if (/^glow/.test(k)) delete this.last[k]; this.glowEl = node('<div class="glow" aria-hidden="true"><i class="left"></i><i class="right"></i><i class="guard"></i></div>'); this.root.prepend(this.glowEl); }
   /** now: 'left', 'right', 'guard' or ''. */
   glow(now) { if (this.glowEl) for (const e of this.glowEl.children) this.cls('glow' + e.className.split(' ')[0], e, 'on', now === e.className.split(' ')[0]); }
-  /** Where the thumbs rest: see rest() in thumbs.js. */
-  lay(at) { this.at = at; if (this.askEl) for (const e of this.askEl.children) if (at[e.dataset.b]) Object.assign(e.style, { left: `${at[e.dataset.b].x}px`, top: `${at[e.dataset.b].y}px` }); }
+  /** Where the thumbs rest, and the two buttons: see rest() and knobs() in thumbs.js. shade: how much of the buttons can be seen. */
+  lay(at, shade = this.shade ?? 0.8) {
+    this.at = at; this.shade = shade; if (this.knobEl) for (const k of ['guard', 'dodge']) if (at[k]) { const s = this.knobEl[k].style, q = at[k]; s.width = s.height = `${(q.r * 2).toFixed(1)}px`; s.left = `${(q.x - q.r).toFixed(1)}px`; s.top = `${(q.y - q.r).toFixed(1)}px`; s.setProperty('--shade', String(shade)); }
+    if (this.askEl) for (const e of this.askEl.children) if (at[e.dataset.b]) Object.assign(e.style, { left: `${at[e.dataset.b].x}px`, top: `${at[e.dataset.b].y}px` });
+  }
 
   /** Getting up: a bar to fill by alternating thumbs. */
   rise(on) {
@@ -108,7 +132,7 @@ export class Hud {
     this.clear(); this.root.hidden = false; this.game = game;
     this.root.append(node(`<div class="bars drillbar"><div class="bx p"><div class="nm">${esc(name)}</div><div class="hp"><i class="fill"></i></div>${game && game.kind === 'rope' ? `<div class="st2"><i></i><u style="left:${game.goals.find((g) => g[0] === 'breath')[1]}%"></u></div>` : ''}<div class="lv">${game ? `${T.level} ${game.level + 1}` : ''}</div></div><div class="clock"><b>0</b><span class="mult"></span></div><div class="bx f goals">${game ? game.goals.map(() => `<div>${star(false)}<span></span></div>`).join('') : ''}</div></div>`));
     this.bar = this.root.querySelector('.drillbar .fill'); this.pct = this.root.querySelector('.drillbar .clock b'); this.combo = this.root.querySelector('.drillbar .mult'); this.goalEl = [...this.root.querySelectorAll('.goals > div')]; this.breath = this.root.querySelector('.drillbar .st2 i');
-    this.clock(); this.glows();
+    this.clock(); this.glows(); this.buttons();
     this.cueEl = node('<div class="cue" hidden></div>'); this.root.append(this.cueEl);
     if (game && HALVES.includes(game.kind)) this.halves();
     if (game && !LIVE.includes(game.kind)) { this.queueEl = node('<div class="queue" aria-hidden="true"></div>'); this.root.append(this.queueEl); }

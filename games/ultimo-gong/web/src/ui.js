@@ -8,7 +8,7 @@ import { COMBOS } from './sim.js';
 import { LIMITS } from './career.js';
 import { DOES, parseSigns, SIGNS } from './thumbs.js';
 import { ACTIONS, label } from './pads.js';
-import { esc } from './hud.js';
+import { esc, KNOBS } from './hud.js';
 import { VERSION } from './version.js';
 import { gesture, icon, star } from './icons.js';
 import { LV } from './drills.js';
@@ -244,7 +244,7 @@ export class Ui {
     const custom = mode === 1 || mode === 3, kind = I.kind || 'pad', M = I.device.map, signs = parseSigns(o.tMap), wait = this.app.binding || '';
     const sl = (k, l, show) => { const [a, b] = LIMITS[k]; return `<label class="opt"><span>${l}<b data-o="${k}">${show(o[k])}</b></span><input type="range" min="${a}" max="${b}" step="${STEPS[k]}" data-i="ctl:${k}" value="${o[k]}"></label>`; };
     const ch = (k, l, list) => `<div class="opt"><span>${l}</span>${seg('set:' + k, list, typeof o[k] === 'boolean' ? +o[k] : Math.round(o[k]))}</div>`;
-    const touch = `<h3>${C.touchTitle}</h3>${sl('tMove', C.move, C.pct)}${sl('tFlick', C.flick, C.pct)}${sl('tHold', C.hold, C.ms)}${ch('sweep', O.sweep, O.sweeps)}<p class="small pulse">${O.sweepHint}</p>${custom ? `
+    const touch = `<h3>${C.touchTitle}</h3><div class="kprev" style="--k:${o.tKnob};--shade:${o.tShade}" aria-hidden="true">${KNOBS}</div>${sl('tKnob', C.knob, C.pct)}${sl('tShade', C.shade, C.pct)}${sl('tMove', C.move, C.pct)}${sl('tFlick', C.flick, C.pct)}${sl('tHold', C.hold, C.ms)}${ch('sweep', O.sweep, O.sweeps)}<p class="small pulse">${O.sweepHint}</p>${custom ? `
       <div class="zonebox"><div class="zones${o.tSwap ? ' swap' : ''}" style="--split:${o.tSplit};--strip:${o.tStrip}" aria-hidden="true"><i class="zc">${icon('cam')}</i><i class="zl">${gesture('drag')}</i><i class="zr">${gesture('up')}</i></div><div>${ch('tSwap', C.side, C.sides)}${sl('tSplit', C.split, C.pct)}${sl('tStrip', C.strip, C.pct)}</div></div>${o.tSwap ? `<p class="small pulse">${C.swapNote}</p>` : ''}
       <h3>${C.signs}</h3><p class="small">${C.signsHint}</p><div class="binds">${Object.keys(SIGNS).map((s) => `<label class="bind">${glyph(s)}<span>${C.signNames[s]}</span><select data-i="sign:${s}" aria-label="${esc(C.signNames[s])}">${Object.keys(DOES).filter((f) => f !== 'dodge' || s === 'fling').map((f) => `<option value="${f}"${f === (signs[s] || SIGNS[s]) ? ' selected' : ''}>${C.does[f]}</option>`).join('')}</select></label>`).join('')}</div><p class="small pulse">${C.fixed}</p>` : `<p class="small pulse">${C.onlyCustom}</p>`}`;
     const pad = `<h3>${C.padTitle}</h3><p class="padline${I.padOn ? ' on' : ''}">${!navigator.getGamepads ? C.noApi : I.padOn ? `${C.found(T.pads.names[kind])}${I.standard ? '' : ` ${C.odd}`}<small>${esc(I.name.slice(0, 90))}</small>` : C.none}</p>${I.padOn ? `<p class="small" data-o="padtest">${C.test}</p>` : ''}
@@ -257,6 +257,7 @@ export class Ui {
   /** A value next to its slider, the plan of the zones, the last button seen: what changes on the page of the controls without drawing it again. */
   controlShow(k, v) {
     const C = T.controls, e = this.root.querySelector(`.ctl [data-o="${k}"]`); if (e) e.textContent = k === 'tHold' ? C.ms(v) : k === 'padtest' ? v : C.pct(v);
+    const n = this.root.querySelector('.kprev'); if (n && (k === 'tKnob' || k === 'tShade')) n.style.setProperty(k === 'tKnob' ? '--k' : '--shade', v);
     const z = this.root.querySelector('.zones'); if (z && (k === 'tSplit' || k === 'tStrip')) z.style.setProperty(k === 'tSplit' ? '--split' : '--strip', v);
   }
   /** The camera: a plan of the ring to drag it on, the same things as sliders, and the real view behind the panel. */

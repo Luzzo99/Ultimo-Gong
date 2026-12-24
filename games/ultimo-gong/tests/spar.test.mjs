@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { obey, Spar, STEPS } from '../web/src/spar.js';
-import { rest, Thumbs } from '../web/src/thumbs.js';
+import { knobs, rest, Thumbs } from '../web/src/thumbs.js';
 import { T } from '../web/src/text.js';
 
 const F = 1 / 60, plain = { stats: { power: 0, speed: 0, wind: 0, chin: 0 }, perks: {} };
@@ -59,23 +59,36 @@ test('nobody gets hurt, nobody runs out of breath, nobody leaves the taped squar
   const r = play({ max: 30, from: 'walk', to: 'none', act: (S, s, n) => { const m = S.m; m.move(Math.sin(n.t), Math.cos(n.t * 0.7)); if (Math.floor(n.t * 6) !== n.k) { n.k = Math.floor(n.t * 6); m.punch(['straight', 'hook', 'upper', 'body'][n.k % 4], n.k % 2 ? 'L' : 'R'); } assert.ok(m.p.hp > m.p.max * 0.9 && m.f.hp > m.f.max * 0.9 && m.phase === 'fight' && !(m.p.act && m.p.act.k === 'gasp')); assert.ok(Math.abs(m.p.x) <= 2.7 && Math.abs(m.p.z) <= 2.7); } });
   assert.equal(r.end, undefined);
 });
-/** Somebody with two thumbs in front of the lesson, from step `from`. */
+/** Somebody with two thumbs in front of the lesson, from step `from`. do(id): what Ada draws for that step, and nothing else. */
 function thumbs(from, south = false) {
-  const S = new Spar({ player: plain, south, size: { p: 1, f: 0.915 } }), H = new Thumbs((c) => obey(S.m, c, -24)), A = rest(390, 844, { bottom: 34 }), o = { S, H, now: 1000, id: 0, why: [], half: 0 }; H.south = south; H.lay(390, 844); S.i = STEPS.findIndex((x) => x.id === from) - 1; S.next();
+  const S = new Spar({ player: plain, south, size: { p: 1, f: 0.915 } }), H = new Thumbs((c) => obey(S.m, c, -24)), A = { ...rest(390, 844, { bottom: 34 }), ...knobs(390, 844, { bottom: 34, top: 59 }) }, o = { S, H, now: 1000, id: 0, why: [], half: 0 }; H.south = south; H.lay(390, 844); H.knobs = { guard: A.guard, dodge: A.dodge }; H.shown = { guard: true, dodge: true }; S.i = STEPS.findIndex((x) => x.id === from) - 1; S.next();
   o.run = (s) => { for (let k = 0; k < s * 120; k++) { o.now += 1000 / 120; H.tick(o.now); for (const e of S.step(1 / 120)) { if (e.ev === 'lessonWrong' || e.ev === 'lessonAgain') o.why.push(e.why); if (e.ev === 'lessonHalf') o.half++; } } };
   o.flick = (dx = 0, dy = 0, stay = 0, b = 'right') => { const q = ++o.id, { x, y } = A[b]; H.down(q, x, y, o.now); for (let k = 1; k <= 8; k++) { o.run(1 / 120); H.move(q, x + (dx * k) / 8, y + (dy * k) / 8, o.now); } if (stay) o.run(stay); H.up(q, o.now); };
   o.until = (l) => { for (let k = 0; k < 1200 && !(left(S.m) !== null && left(S.m) < l); k++) o.run(1 / 120); }; o.next = (want) => { for (let k = 0; k < 520 && S.s.id !== want; k++) o.run(1 / 120); assert.equal(S.s.id, want, String(o.why)); o.run(0.3); };
+  const on = (b) => { const q = ++o.id; H.down(q, A[b].x, A[b].y, o.now); return q; };
+  o.play = (list) => {
+    let kept = null; for (const [b, g, s] of list) {
+      if (g === 'lean' || g === 'push') { kept = on(b); const [dx, dy] = g === 'push' ? [0, -46] : LEAN[s]; H.move(kept, A[b].x + dx, A[b].y + dy, o.now); o.run(0.12); } else if (g === 'gather') { kept = on(b); o.run(1.05); } else if (g === 'hold') o.flick(0, 0, 0.9, b);
+      else if (g === 'twice') { o.flick(0, 0, 0, b); o.run(0.05); o.flick(0, 0, 0.95, b); } else if (g === 'press' || g === 'late') o.flick(0, 0, 0, b); else if (g === 'answer') o.flick(...(south ? MOVE.tap : MOVE.up)); else o.flick(...(s ? MOVE[g][s] : MOVE[g]), 0, b);
+    }
+    if (kept) H.up(kept, o.now);
+  };
+  o.do = (id) => o.play(STEPS.find((x) => x.id === id).show); o.answer = (id) => o.play(STEPS.find((x) => x.id === id).after);
   return o;
 }
-const MOVE = { tap: [0, 0], up: [0, -56], long: [4, -172], down: [2, 58], slant: { L: [-46, -44], R: [46, -44] }, aside: { L: [-62, 3], R: [62, -3] }, pull: [3, 46] };
+const MOVE = { tap: [0, 0], up: [0, -56], long: [4, -172], down: [2, 58], slant: { L: [-46, -44], R: [46, -44] }, aside: { L: [-62, 3], R: [62, -3] }, pull: [3, 46] }, LEAN = { L: [-44, 0], R: [44, 0], B: [0, 44] };
 test('the gestures that Ada draws are the ones that work, for both stances', () => {
   for (const south of [false, true]) {
-    const o = thumbs('jab', south), draw = (id) => { const [b, g, s] = STEPS.find((x) => x.id === id).show.at(-1); return o.flick(...(s ? MOVE[g][s] : MOVE[g]), 0, b); }; o.run(0.3);
-    draw('jab'); o.next('cross'); draw('cross'); o.next('hook'); draw('hook'); o.next('hookR'); draw('hookR'); o.next('upper'); draw('upper'); o.next('body'); draw('body'); o.next('guard'); o.until(0.8); o.flick(0, 0, 0.9); o.next('load'); assert.equal(STEPS.find((x) => x.id === 'load').show[0][1], 'charge'); o.flick(); o.run(0.5); assert.deepEqual(o.why.splice(0), ['hold'], 'a tap is not a gathered punch'); { const q = ++o.id, { x, y } = rest(390, 844).right; o.H.down(q, x, y, o.now); o.run(1.05); for (let k = 1; k <= 6; k++) { o.run(1 / 120); o.H.move(q, x, y - 10 * k, o.now); } o.H.up(q, o.now); }
-    o.next('right'); o.until(0.24); draw('right'); o.next('left'); o.until(0.24); draw('left'); o.next('back'); o.until(0.22); draw('back'); o.next('counter');
-    o.until(0.24); draw('counter'); for (let k = 0; k < 90 && !o.half; k++) o.run(1 / 120); o.flick(...(south ? MOVE.tap : MOVE.up)); o.next('low'); o.until(0.9); { const q = ++o.id, { x, y } = rest(390, 844).right; o.H.down(q, x, y, o.now); o.run(0.22); o.H.move(q, x, y + 34, o.now); o.run(0.9); o.H.up(q, o.now); } o.next('pivot');
-    const w = ++o.id; o.H.down(w, 90, 650, o.now); o.H.move(w, 90, 604, o.now); o.run(0.12); draw('pivot'); o.H.up(w, o.now); o.run(0.35); o.flick(); o.next('bye'); assert.deepEqual(o.why, [], `south ${south}`);
+    const o = thumbs('jab', south); o.run(0.3); for (const [id, then] of [['jab', 'cross'], ['cross', 'hook'], ['hook', 'hookR'], ['hookR', 'upper'], ['upper', 'body'], ['body', 'guard']]) { o.do(id); o.next(then); }
+    o.until(0.8); o.do('guard'); o.next('load'); o.flick(); o.run(0.5); assert.deepEqual(o.why.splice(0), ['hold'], 'a tap is not a gathered punch'); o.do('load');
+    o.next('right'); o.until(0.24); o.do('right'); o.next('left'); o.until(0.34); o.do('left'); o.next('back'); o.until(0.32); o.do('back'); o.next('counter');
+    o.until(0.24); o.do('counter'); for (let k = 0; k < 90 && !o.half; k++) o.run(1 / 120); o.answer('counter'); o.next('low'); o.until(0.9); o.do('low'); o.next('pivot'); o.do('pivot'); o.run(0.35); o.answer('pivot'); o.next('bye'); assert.deepEqual(o.why, [], `south ${south}`);
   }
+});
+test('whoever prefers the gestures without buttons passes the lesson all the same', () => {
+  const o = thumbs('guard'), flick = (g, s, b) => o.flick(...(s ? MOVE[g][s] : MOVE[g]), 0, b); o.H.shown = { guard: false, dodge: false }; o.run(0.3); o.until(0.8); o.flick(0, 0, 0.9); o.next('load'); { const q = ++o.id, { x, y } = rest(390, 844).right; o.H.down(q, x, y, o.now); o.run(1.05); for (let k = 1; k <= 6; k++) { o.run(1 / 120); o.H.move(q, x, y - 10 * k, o.now); } o.H.up(q, o.now); }
+  o.next('right'); o.until(0.24); flick('aside', 'R'); o.next('left'); o.until(0.24); flick('aside', 'L'); o.next('back'); o.until(0.22); flick('pull', '', 'left'); o.next('counter'); o.until(0.24); flick('aside', 'R'); for (let k = 0; k < 90 && !o.half; k++) o.run(1 / 120); o.flick(...MOVE.up); o.next('low');
+  o.until(0.9); { const q = ++o.id, { x, y } = rest(390, 844).right; o.H.down(q, x, y, o.now); o.run(0.22); o.H.move(q, x, y + 34, o.now); o.run(0.9); o.H.up(q, o.now); } o.next('pivot'); const w = ++o.id; o.H.down(w, 90, 600, o.now); o.H.move(w, 90, 554, o.now); o.run(0.12); flick('aside', 'R'); o.H.up(w, o.now); o.run(0.35); o.flick(); o.next('bye'); assert.deepEqual(o.why, []);
 });
 test('a gesture that is not the one asked for: Ada says what was different', () => {
   for (const [id, move, why] of [['jab', MOVE.up, 'still'], ['cross', MOVE.tap, 'flick'], ['cross', MOVE.long, 'short'], ['cross', MOVE.slant.L, 'upright'], ['hook', MOVE.up, 'slant'], ['hook', MOVE.aside.L, 'slant'], ['hook', MOVE.slant.R, 'side'], ['upper', MOVE.up, 'long'], ['upper', MOVE.slant.R, 'upright'], ['body', MOVE.aside.R, 'down']]) {
@@ -86,8 +99,8 @@ test('Ada has an answer to everything the rules ask of an opponent', () => {
   const ada = new Spar({ player: plain, size: { p: 1, f: 0.915 } }).ada, asked = new Set([...readFileSync(new URL('../web/src/sim.js', import.meta.url), 'utf8').matchAll(/\bai\.(\w+)\(/g)].map((x) => x[1]));
   assert.ok(asked.size >= 8, String([...asked])); for (const k of asked) assert.equal(typeof ada[k], 'function', k);
 });
-test('every step has its words, its gesture and its key; nothing asks to duck, and nothing names a button', () => {
-  const L = T.lesson, A = rest(390, 844), K = ['drag', 'tap', 'up', 'slant', 'long', 'down', 'hold', 'sink', 'aside', 'push', 'answer', 'pull', 'charge']; for (const s of STEPS) { assert.ok(L.steps[s.id], s.id); if (s.tap) continue; assert.ok(s.show.every(([b, g]) => A[b] && K.includes(g)) && L.keys[s.id], s.id); if (s.then) assert.ok(L.then[s.id] && s.after && L.keys[s.id + '2'], s.id); }
+test('every step has its words, its gesture and its key; nothing asks to duck, and the only buttons named are the two on the glass', () => {
+  const L = T.lesson, A = { ...rest(390, 844), ...knobs(390, 844) }, K = ['drag', 'tap', 'up', 'slant', 'long', 'down', 'hold', 'push', 'answer', 'lean', 'press', 'gather', 'late', 'twice'], CSS = readFileSync(new URL('../web/css/style.css', import.meta.url), 'utf8'); for (const g of K) if (g !== 'answer') assert.ok(CSS.includes(`.ask .${g}`), `${g} is drawn`); for (const s of STEPS) { assert.ok(L.steps[s.id], s.id); if (s.tap) continue; assert.ok(s.show.every(([b, g]) => A[b] && K.includes(g)) && L.keys[s.id], s.id); if (s.then) assert.ok(L.then[s.id] && s.after && L.keys[s.id + '2'], s.id); }
   for (const w of ['late', 'early', 'slow', 'high', 'guard', 'other', 'side', 'far', 'hold', 'back']) assert.ok(L.why[w], w); const { keys, ...how } = T.how, touch = JSON.stringify({ how, lesson: { ...L, desk: 0, keys: 0 }, tips: T.tips, camera: T.camera, drills: Object.values(T.drills).map((d) => d.how) });
   assert.ok(!/abbass/i.test(JSON.stringify(T)), 'nothing asks to duck'); assert.ok(!/\b(levetta|leva|freccia|frecce|scudo|joystick|medaglion\w*|tasto)\b/i.test(touch), touch.match(/.{30}\b(leva|freccia|frecce|scudo|joystick|medaglion\w*|tasto)\b/i)?.[0]); for (const k in T.tipKeys) assert.ok(T.tips[k], k);
 });

@@ -9,7 +9,7 @@ import { Gym } from './gym.js';
 import { Hud } from './hud.js';
 import { drawn } from './icons.js';
 import { Ui } from './ui.js';
-import { Input } from './input.js';
+import { BOTH, Input } from './input.js';
 import { Career, CONTROLS, DRILLS, farther, item } from './career.js';
 import { apart, Friend } from './friend.js';
 import { Sound } from './audio.js';
@@ -28,14 +28,17 @@ import { tallyOf } from './stats.js';
 import { obey, STEPS } from './spar.js';
 import { dots, T } from './text.js';
 import { LV } from './drills.js';
-import { GOALS, HALVES, LIVE } from './games.js';
-import { adjust, hand } from './camera.js';
-import { parseSigns, printSigns, REACH, rest } from './thumbs.js';
+import { BUTTONS, GOALS, HALVES, LIVE } from './games.js';
+import { adjust, hand, steer } from './camera.js';
+import { sight } from './flow.js';
+import { isDodge, DODGE } from './moves.js';
+import { knobs, parseSigns, printSigns, REACH, rest } from './thumbs.js';
 import { ACTIONS, bind, DEFAULT, label, parseMap, printMap, same } from './pads.js';
 
 const $ = (id) => document.getElementById(id);
 /** What a touch in the menus sounds like: a way in, a way back, a choice; everything else is a plain press. */
 const TOUCH = { hub: 'back', career: 'open', quick: 'open', multi: 'open', train: 'open', custom: 'open', rank: 'open', shop: 'open', locker: 'open', options: 'open', map: 'open', board: 'open', roster: 'open', ...Object.fromEntries('rankTab rankIn slot try myface guard guard2 freeMe freeFoe freeRounds postEven zone set'.split(' ').map((k) => [k, 'tab'])) };
+const FULL = ['guard', 'dodge'], NONE = []; // the buttons of the glass
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const painted = () => new Promise((r) => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 120); });
 const native = () => window.webkit?.messageHandlers?.gong;
@@ -155,7 +158,7 @@ export class App {
     if (this.pageAt) { this.page = Math.max(0, began - this.pageAt); this.pageAt = 0; } // the browser never came back to the page between two pictures: it was busy all that time
     try {
       const kind = this.bout ? 'fight' : this.kindOf(w); if (kind !== this.sceneKind) { this.scene(kind); w.arena.shadowSize(); }
-      if (this.bout) this.fightFrame(dt); else if (w === this.lobby) w.update(dt); else if (w === this.atlas.globe) { w.update(dt); this.atlas.place(); } else { this.gym.update(dt); const G = this.gym.game, sp = this.gym.spar; if (G) this.hud.drillFrame(G, this.gym.cue); this.hud.glow(G && this.gym.cue ? this.gym.cue.now : ''); if (sp && sp.gauge) this.measure(sp); this.hud.charge(sp && !this.paused ? this.loadOf(sp.m) : 0, this.input.thumbs.keep); }
+      if (this.bout) this.fightFrame(dt); else if (w === this.lobby) w.update(dt); else if (w === this.atlas.globe) { w.update(dt); this.atlas.place(); } else { this.gym.update(dt); const G = this.gym.game, sp = this.gym.spar; if (G) this.hud.drillFrame(G, this.gym.cue); this.hud.glow(G && this.gym.cue ? this.gym.cue.now : ''); this.knobs(); if (sp && sp.gauge) this.measure(sp); this.hud.charge(sp && !this.paused ? this.loadOf(sp.m) : 0, this.input.thumbs.keep); }
       this.sound.update(dt, this.bout && this.bout.arena.crowd ? this.bout.arena.crowd.hype || 0 : 0);
       w.render(); if (this.fpsEl) this.counted(ms);
       const work = Math.max(0, performance.now() - began), I = this.input; // what the game itself took for this picture: its sums and the orders to draw, not the time the graphics chip takes after
@@ -165,10 +168,11 @@ export class App {
       this.bad = 0;
     } catch (e) { console.error(e); if (++this.bad > 4) this.dead(T.crash); }
   }
-  /** Where the thumbs rest, whichever way the screen is held. */
+  /** Where the thumbs rest and the two buttons are, whichever way the screen is held. */
   layout() {
-    const el = $('play'), w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight, p = document.createElement('i'); p.style.cssText = 'position:fixed;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(p);
-    const s = getComputedStyle(p), px = (k) => parseFloat(s[k]) || 0, at = rest(w, h, { right: px('paddingRight'), bottom: px('paddingBottom'), left: px('paddingLeft') }); p.remove(); this.input.thumbs.lay(w, h); this.hud.lay(this.input.thumbs.flip ? { left: at.right, right: at.left } : at);
+    const el = $('play'), w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight, p = document.createElement('i'); p.style.cssText = 'position:fixed;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(p);
+    const s = getComputedStyle(p), px = (k) => parseFloat(s[k]) || 0, H = this.input.thumbs, o = this.opt, edge = { right: px('paddingRight'), bottom: px('paddingBottom'), left: px('paddingLeft'), top: px('paddingTop') }, at = rest(w, h, edge); p.remove(); H.lay(w, h);
+    H.knobs = knobs(w, h, edge, { size: o.tKnob, flip: H.flip }); this.hud.lay({ ...(H.flip ? { left: at.right, right: at.left } : at), ...H.knobs }, o.tShade);
   }
   /** The way he plays, from the options to the fingers and to the controller. The glass is as he has set it only where he asked for that. */
   controls() {
@@ -292,7 +296,7 @@ export class App {
       freeGo: () => this.told('freeGo', '', () => this.fight('', this.freeCard())),
       combos: () => { this.veil(true); this.ui.combos(); }, options: () => { this.hall('options'); this.veil(false); this.ui.options(); }, camPage: async () => { if (v !== 'pause') { if (!(await this.settle())) return; this.veil(false); g.view('camera', { cut: true }); } this.ui.camera(v); }, camView: () => { this.camera({ page: true, view: +v }); this.ui.camera(this.ui.camFrom); }, camReset: () => { this.camera({ page: true, reset: true }); this.ui.camera(this.ui.camFrom); }, optionsPause: () => this.ui.options('pause'), pauseBack: () => this.ui.pause(this.bout ? (this.friend.active ? 'net' : 'fight') : 'drill'),
       home: () => { const h = this.home; if (h.news) h.renew(); else if (h.way === 'ask') h.ask(); else this.ui.homeSteps(); }, homeShut: () => el.closest('.modal').remove(),
-      how: () => this.ui.how(v), credits: () => this.ui.credits(), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(), lessonHere: () => this.lesson(), known: () => { s.swipe = true; s.advice = Math.max(s.advice, s.fights + 2); this.career.save(); this.do(...el.dataset.then.split('|'), el); },
+      how: () => this.ui.how(v), credits: () => this.ui.credits(), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(), lessonHere: () => this.lesson(), known: () => { s.swipe = s.flow = true; s.advice = Math.max(s.advice, s.fights + 2); this.career.save(); this.do(...el.dataset.then.split('|'), el); },
       controls: () => { if (v !== 'pause') this.veil(true); this.ui.controls(v || 'hub'); }, bind: () => this.bindAsk(v),
       diag: () => { if (v !== 'pause') this.veil(true); this.ui.diag(v || 'hub'); },
       diagCopy: () => { const text = this.report(), no = () => { const e = this.ui.root.querySelector('.diag'); if (e) { const r = document.createRange(); r.selectNodeContents(e); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } this.toast(T.diag.noCopy); }; try { navigator.clipboard.writeText(text).then(() => this.toast(T.diag.copied), no); } catch { no(); } },
@@ -428,7 +432,7 @@ export class App {
     const me = this.career.player(); this.gym.player(me); this.hands(); this.gym.startLesson(me); this.input.enable(true); this.sound.music('palestra', 0.45);
   }
   /** all: she got to the end of it. Whoever leaves before keeps getting advice in the ring. */
-  lessonDone(all) { const s = this.career.s; this.gym.stop(); s.lesson = true; if (all) { s.swipe = true; s.advice = Math.min(s.advice, s.fights + 1); } this.career.save(); this.hub(); }
+  lessonDone(all) { const s = this.career.s; this.gym.stop(); s.lesson = true; if (all) { s.swipe = s.flow = true; s.advice = Math.min(s.advice, s.fights + 1); } this.career.save(); this.hub(); }
   /** What the gestures need to know: which hand is in front, and how long an uppercut is for him. */
   hands(south = this.career.s.south) {
     const T = this.input.thumbs; T.south = south; T.sweep = Math.round(this.opt.sweep); T.free = T.full = false; this.hud.lead = south ? 'R' : 'L';
@@ -441,8 +445,8 @@ export class App {
     const T = this.input.thumbs; T.free = !!(sp.s && sp.s.id === 'cross') && !sp.ok; if (!T.last || T.last === this.seen) return; this.seen = T.last; if (!sp.s || sp.s.id !== 'cross') return;
     const l = T.last.l; this.opt.sweep = T.sweep = l < 72 ? 0 : l < 112 ? 1 : 2;
   }
-  /** Whoever has a career from before the gestures sees them once, on paper, before the next bell. */
-  told(a, v, go) { if (this.career.s.swipe || this.desk || (this.world === this.atlas.globe && this.atlas.busy)) return go(); this.ui.news(a, v); }
+  /** Whoever has a career from before the gestures, or from before the two buttons, sees them once, on paper, before the next bell. */
+  told(a, v, go) { if ((this.career.s.swipe && this.career.s.flow) || this.desk || (this.world === this.atlas.globe && this.atlas.busy)) return go(); this.ui.news(a, v); }
   /** What the lesson is asking for: words, and a finger that shows it. half: its second part. */
   lessonShow(w, half) {
     const L = T.lesson, desk = this.desk, h = this.hud, words = (half && L.then[w.id]) || (desk && L.desk[w.id]) || L.steps[w.id], show = (half && w.after) || w.show;
@@ -562,13 +566,21 @@ export class App {
     if (this.bout !== b) return;
     const a = m.p.act, down = m.phase === 'count' && m.count && m.count.who === 'p' && !m.count.up, timing = a && a.k === 'special' && !a.tapped;
     this.input.raw = this.mode === 'intro' ? () => b.skip() : this.mode === 'fight' && (down || timing) ? (side) => { if (this.paused || this.sheet) return; m.tap(side); if (down) { S.play('tick', { v: 0.5 }); this.buzz('light'); } } : null;
-    if (this.mode === 'fight') { this.hud.frame(m, dt); this.hud.charge(this.loadOf(m), this.input.thumbs.keep); this.input.thumbs.full = m.p.grit >= 100 && m.phase === 'fight' && !(a && a.k === 'special'); this.hud.glow(this.novice && this.set.aid && m.phase === 'fight' ? this.advise(m.f.act) : ''); if (down) this.hud.riseStep(m.count); this.coach(m, dt); }
+    this.knobs(); if (this.mode === 'fight') { this.hud.frame(m, dt); this.hud.charge(this.loadOf(m), this.input.thumbs.keep); this.input.thumbs.full = m.p.grit >= 100 && m.phase === 'fight' && !(a && a.k === 'special'); this.hud.glow(this.novice && this.set.aid && m.phase === 'fight' ? this.advise(m.f.act) : ''); if (down) this.hud.riseStep(m.count); this.coach(m, dt); }
     // The heart is heard when little health is left.
     const low = this.mode === 'fight' && (m.phase === 'fight' ? m.p.hp < m.p.max * 0.25 : down);
     this.beat -= dt; if (low && this.beat < 0) { this.beat = 0.62 + (m.p.hp / m.p.max) * 1.4; S.play('heart', { v: 0.8 }); }
     if (m.phase === 'fight') S.target = Math.min(1, 0.50 + (m.round === m.rounds ? 0.12 : 0) + (m.p.streak > 2 ? 0.12 : 0) + (m.f.hp < m.f.max * 0.3 || m.p.hp < m.p.max * 0.3 ? 0.20 : 0) + (m.p.grit >= 100 ? 0.08 : 0));
   }
 
+  /** The two buttons: there while a thumb can use them, gone in every scene, while somebody counts, and for whoever plays with keys or a controller. */
+  knobs() {
+    const I = this.input, H = I.thumbs, S = this.gym.spar, D = this.gym.drill, m = this.bout ? this.bout.match : S && S.m, list = this.bout ? (this.mode === 'fight' && m.phase === 'fight' && !this.bout.cine && !(m.p.act && m.p.act.k === 'special') ? FULL : NONE) : this.mode === 'lesson' && S ? FULL : this.mode === 'drill' ? (D && !D.L.slip ? NONE : BUTTONS[this.kind] || NONE) : NONE;
+    const on = list.length > 0 && !I.raw && (I.glass || (I.mode === BOTH && I.touchy)), guard = on && list.includes('guard'), dodge = on && list.includes('dodge'); H.shown.guard = guard; H.shown.dodge = dodge; this.hud.offer(guard, dodge); if (!on) return;
+    if (!m) { const n = D.next, slip = n && n.act === 'slip'; return this.hud.press({ way: slip && n.side === 'L' ? 'L' : 'R', held: H.held('dodge'), ready: !!slip, now: slip && n.at - D.t < 0.34 && n.at - D.t > 0.06 }); }
+    const p = m.p, a = p.act, g = steer(H.go[0], H.go[1], this.bout ? this.bout.dyn.az : this.gym.dyn.az), learn = this.bout ? this.novice && this.set.aid > 0 : true;
+    this.hud.press({ on: p.guardOn, low: p.guardLow, left: p.guard / p.guardMax, way: sight(m, g.r, g.f), held: H.held('dodge'), ready: p.stun <= 0 && !(isDodge(a) && a.t * a.quick < DODGE[a.k].again), now: learn && !!this.advise(m.f.act) });
+  }
   /** In the first fights the edge of the screen lights up when it is time to go there: away from the glove that comes. */
   advise(a) { const left = a && a.k === 'punch' && !a.feint && !a.done ? a.hit - a.t : 9; return left < 0.46 && left > 0.06 ? (a.side === 'R' ? 'right' : 'left') : ''; }
   /** Advice about legs and dodges, for whoever is new to these gestures. */

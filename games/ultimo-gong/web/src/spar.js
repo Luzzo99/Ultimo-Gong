@@ -5,12 +5,14 @@ import { DT, Match, playerSpec } from './sim.js';
 import { clamp } from './moves.js';
 import { angleTo, ROPES, span } from './feet.js';
 import { steer } from './camera.js';
+import { dash } from './flow.js';
 
 /** What thumbs, keys and gamepad say, told to a match. az: where the camera is, see steer(). */
 export function obey(m, c, az = 0) {
   if (c.k === 'punch') m.punch(c.type, c.side, c.swap, c.g);
   else if (c.k === 'dodge') m.evade(c.dir);
   else if (c.k === 'back') m.back();
+  else if (c.k === 'dash') { const g = steer(c.x || 0, c.y || 0, az); obey(m, dash(m, g.r, g.f), az); } // the button: which dodge it is depends on the fight
   else if (c.k === 'pivot') m.pivot(c.dir);
   else if (c.k === 'guard') m.guard(c.on, c.low);
   else if (c.k === 'move') { const g = steer(c.x, c.y, az); m.move(g.r, g.f); }
@@ -34,8 +36,8 @@ class Coach {
 /**
  * The lesson. tap: goes on with a touch. marks: places to reach, [right, forwards] from where he is. want: a punch, on the
  * mitts, and its hand: L, R, the one in front (lead), the other (rear), or either (''). loaded: any punch, gathered behind the gloves first. foe: the punch she throws. guard: it has to be stopped, low: with the low guard. moves: the dodges that count, dir: to
- * which side. then: what has to follow (side: a blow from the side; counter: a blow after the dodge). show: which thumb and which
- * gesture, see ask() in hud.js; after: once the first part is done; answer: the straight of the hand that the dodge has loaded.
+ * which side. then: what has to follow (side: a blow from the side; counter: a blow after the dodge). show: which thumb, or which of the two
+ * buttons, and which gesture, see ask() in hud.js; after: once the first part is done; answer: the straight of the hand that the dodge has loaded.
  */
 const DODGES = ['side', 'pivot'];
 export const STEPS = [
@@ -47,14 +49,14 @@ export const STEPS = [
   { id: 'hookR', want: ['hook', 'R'], show: [['right', 'slant', 'R']] },
   { id: 'upper', want: ['upper', ''], show: [['right', 'long']] },
   { id: 'body', want: ['body', ''], show: [['right', 'down']] },
-  { id: 'guard', foe: ['straight', 'L'], guard: true, show: [['right', 'hold']] },
-  { id: 'load', want: ['', ''], loaded: true, show: [['right', 'charge']] },
-  { id: 'right', foe: ['straight', 'R'], moves: DODGES, dir: 1, show: [['right', 'aside', 'R']] },
-  { id: 'left', foe: ['hook', 'L'], moves: DODGES, dir: -1, show: [['right', 'aside', 'L']] },
-  { id: 'back', foe: ['straight', 'R'], moves: ['back'], show: [['left', 'pull']] },
-  { id: 'counter', foe: ['straight', 'R'], moves: DODGES, dir: 1, then: 'counter', show: [['right', 'aside', 'R']], after: [['right', 'answer']] },
-  { id: 'low', foe: ['body', 'R'], low: true, show: [['right', 'sink']] },
-  { id: 'pivot', moves: ['pivot'], then: 'side', show: [['left', 'push'], ['right', 'aside', 'R']], after: [['right', 'tap']] },
+  { id: 'guard', foe: ['straight', 'L'], guard: true, show: [['guard', 'hold']] },
+  { id: 'load', want: ['', ''], loaded: true, show: [['guard', 'gather'], ['right', 'late']] },
+  { id: 'right', foe: ['straight', 'R'], moves: DODGES, dir: 1, show: [['dodge', 'tap']] },
+  { id: 'left', foe: ['hook', 'L'], moves: DODGES, dir: -1, show: [['left', 'lean', 'L'], ['dodge', 'press']] },
+  { id: 'back', foe: ['straight', 'R'], moves: ['back'], show: [['left', 'lean', 'B'], ['dodge', 'press']] },
+  { id: 'counter', foe: ['straight', 'R'], moves: DODGES, dir: 1, then: 'counter', show: [['dodge', 'tap']], after: [['right', 'answer']] },
+  { id: 'low', foe: ['body', 'R'], low: true, show: [['guard', 'twice']] },
+  { id: 'pivot', moves: ['pivot'], then: 'side', show: [['left', 'push'], ['dodge', 'press']], after: [['right', 'tap']] },
   { id: 'bye', tap: true },
 ];
 

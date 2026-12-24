@@ -137,6 +137,7 @@ export class Gym {
     if (this.spar) { const S = this.spar; if (S.s && S.s.tap && (c.k === 'punch' || c.k === 'special')) S.tap(); else if (!S.obeys || S.obeys(c)) obey(S.m, c, this.dyn.az); return; }
     if (c.k === 'move') return; // here he comes back to his place by himself
     const f = this.fa, n = this.name, D = this.drill;
+    if (c.k === 'dash') { const s = D && D.next; c = { k: 'dodge', dir: Math.abs(c.x) > 0.3 ? Math.sign(c.x) : s && s.act === 'slip' && s.side === 'L' ? -1 : 1 }; } // away from the glove that she is about to throw
     if (c.k === 'dodge' && n === 'mitts' && this.stepT > DODGE.side.again) { f.act = { k: 'side', dir: c.dir, t: 0, end: 0.40 }; this.stepT = 0; this.stepK = c.dir; this.home = this.off || 0; if (this.sound) this.sound.play('swish', { v: 0.35 }); }
     if (!D) return; const note = D.next; if (c.k === 'punch' && !c.side) c = { ...c, side: (note && note.type === c.type && note.side) || ((c.type === 'upper') !== !!f.south ? 'R' : 'L') }; const used = D.command(c); // a gesture that does not say which hand is the one that was asked for
     if (c.k !== 'punch' || n === 'rope') return;

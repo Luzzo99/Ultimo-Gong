@@ -8,8 +8,10 @@ export const LEVELS = 5;
 export const TRAINS = { bag: { power: 1 }, ball: { speed: 1 }, dodge: { chin: 1 }, rope: { wind: 1 }, mitts: { speed: 0.5, power: 0.5 }, feet: { wind: 0.5, speed: 0.5 }, block: { chin: 0.5, power: 0.5 } };
 /** The exercises that are a fight with a script (floor.js); the others go by the clock (drills.js). */
 export const LIVE = ['dodge', 'feet', 'block'];
-/** The ones played with a thumb on each half of the screen, without buttons. */
+/** The ones played with a thumb on each half of the screen. */
 export const HALVES = ['ball', 'rope'];
+/** The buttons that are of any use in each of the others: the bag does not hit back. */
+export const BUTTONS = { mitts: ['dodge'], dodge: ['dodge'], feet: ['guard', 'dodge'], block: ['guard', 'dodge'] };
 
 /**
  * Three goals for each level: [what, how much]. The first is always the score, and opens the next level.
