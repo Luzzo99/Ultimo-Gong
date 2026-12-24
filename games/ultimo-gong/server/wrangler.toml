@@ -1,0 +1,14 @@
+# The server of the friendly matches, for Cloudflare Workers (the free plan is enough to try it).
+name = "oath-of-the-ring"
+main = "worker.js"
+# From this date a pending timer keeps a room in memory: the once-a-second tick that waits for a phone gone quiet (the host
+# who is sending the invitation) must not be lost.
+compatibility_date = "2026-10-01"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RoomObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomObject"]

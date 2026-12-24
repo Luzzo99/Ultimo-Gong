@@ -116,6 +116,18 @@ export const T = {
     tile: 'Incontro libero', title: 'Incontro libero', say: 'Fuori carriera: niente borsa e niente record. Chi combatte per te fa però esperienza.', me: 'Il tuo angolo', foe: 'L’altro angolo', you: 'Tu',
     none: 'Batti un pugile in carriera e lo ritrovi qui: da sfidare quando vuoi, o da portare tu sul ring.', rounds: (n) => `${n} riprese`, go: 'Combatti', again: 'Rivincita', out: 'Esci', pick: 'Scegli chi sta nell’altro angolo',
   },
+  net: {
+    tile: 'Sfida un amico', title: 'Sfida un amico', say: 'Due telefoni, un ring. Pugili alla pari: conta come combatti. Niente borsa e niente record.',
+    invited: (c) => `Ti hanno invitato alla sfida ${c}. Scegli il pugile, scrivi il tuo nome ed entra.`, me: 'Il tuo pugile', name: 'Il tuo nome', namePh: 'Come ti chiami', code: 'Hai un codice?', codePh: 'ABCD', join: 'Entra', joinCode: (c) => `Entra nella sfida ${c}`, create: 'Crea la sfida',
+    connecting: 'Mi collego…', give: 'Questo è il codice della sfida. Mandalo al tuo amico:', share: 'Invia l’invito', invite: (c) => `Ti sfido su Oath of the Ring. Codice della sfida: ${c}.`, copied: 'Invito copiato', waiting: 'In attesa dell’altro pugile…', open: 'Puoi uscire dal gioco per mandarlo: la sfida resta aperta per tre minuti.',
+    howTitle: 'Come si combatte', howText: 'Niente pulsanti: metà sinistra dello schermo per le gambe, metà destra per pugni e difesa. Tocca il pulsante qui sotto per vedere i gesti.',
+    ready: (n) => `In attesa di ${n}…`, waitOther: (n) => `Aspetto ${n}…`, chose: (n) => `${n} ha scelto. Tocca a te.`,
+    cut: 'Collegamento perso. Provo a rientrare…', waitFor: (n, s) => `${n} ha perso il collegamento. Aspettiamo ${s} s.`, left: (n) => `${n} ha lasciato la sfida.`,
+    errors: { unreachable: 'Il server non risponde. Controlla la connessione e riprova.', none: 'Non c’è nessuna sfida con questo codice. Controlla le lettere o fattene mandare uno nuovo.', full: 'Quella sfida è già al completo.', version: 'Il gioco è cambiato: chiudi e riapri la pagina, poi riprova.', taken: 'Codice occupato: riprova.', late: 'È passato un quarto d’ora senza combattere: la sfida è chiusa. Creane un’altra quando vuoi.', bad: 'Il server ha rifiutato la richiesta.', lost: 'Il collegamento si è interrotto e la sfida è chiusa. In un incontro, chi resta via più di dieci secondi perde.' },
+    friendly: 'Incontro amichevole: niente entra nella carriera.', you: 'Tu', gone: 'Sei rimasto fuori dal ring per più di dieci secondi: l’incontro è perso.', again: 'Rivincita', asked: 'Richiesta fatta', accept: 'Accetta la rivincita', wants: (n) => `${n} vuole la rivincita.`, leave: 'Esci', retry: 'Riprova',
+    live: 'Il ring non si ferma', back: 'Torna sul ring', forfeit: 'Abbandona', forfeitAsk: 'Lasci la sfida? Conta come sconfitta.', leaveAsk: 'Lasci la sfida? L’incontro non è ancora cominciato.', forfeitYes: 'Lascio', stay: 'Resto',
+    ping: (ms) => `rete ${ms} ms`,
+  },
   vs: 'contro', presents: 'La palestra popolare Oath of the Ring presenta', round: (n) => `Ripresa ${n}`, last: 'Ultima ripresa', fight: 'Combatti!', skip: 'Tocca per saltare',
 
   hud: { grit: 'Grinta', ready: 'Due dita insieme', pause: 'Pausa', tapNow: 'Tocca quando si chiude!' },
@@ -136,7 +148,7 @@ export const T = {
   },
   cards: 'Cartellini',
 
-  result: { win: 'Vittoria', lose: 'Sconfitta', draw: 'Pari', KO: 'per KO', TKO: 'per KO tecnico', PUNTI: 'ai punti', TEMPO: 'tempo scaduto', COLPI: 'troppi colpi presi', at: (r, t) => `Ripresa ${r} · ${t}`, landed: 'Colpi a segno', dodged: 'Schivate', best: 'Serie più lunga', downs: 'Atterramenti', purse: 'Borsa', sessions: '2 sedute di allenamento', again: 'Rivincita', gym: 'In palestra', next: 'Continua', newCircuit: 'Si apre un nuovo circuito', one: '1 seduta di allenamento', newZone: (n) => `Si apre: ${n}`, on: (w) => `Avanti: ${w}`, retry: 'Riprova', map: 'Alla mappa', through: (w) => (w === 'finale' ? 'In finale!' : 'Uno di meno!'), cup: 'Torneo vinto', dare: 'Sfida vinta' },
+  result: { win: 'Vittoria', lose: 'Sconfitta', draw: 'Pari', KO: 'per KO', TKO: 'per KO tecnico', PUNTI: 'ai punti', TEMPO: 'tempo scaduto', COLPI: 'troppi colpi presi', ABBANDONO: 'per abbandono', at: (r, t) => `Ripresa ${r} · ${t}`, landed: 'Colpi a segno', dodged: 'Schivate', best: 'Serie più lunga', downs: 'Atterramenti', purse: 'Borsa', sessions: '2 sedute di allenamento', again: 'Rivincita', gym: 'In palestra', next: 'Continua', newCircuit: 'Si apre un nuovo circuito', one: '1 seduta di allenamento', newZone: (n) => `Si apre: ${n}`, on: (w) => `Avanti: ${w}`, retry: 'Riprova', map: 'Alla mappa', through: (w) => (w === 'finale' ? 'In finale!' : 'Uno di meno!'), cup: 'Torneo vinto', dare: 'Sfida vinta' },
   adaLose: ['Hai perso un incontro, non le gambe. Alleniamoci.', 'Adesso sai cosa tira. È già qualcosa.', 'Capita. A me è capitato tre volte, e sono qui.'],
   end: { title: 'Campione', text: ['Il gong suona dodici volte sopra Porto Cenere.', 'Ada non dice niente. Stacca la vecchia foto dal muro e ci appende la tua.', 'Domattina alle sette, in palestra. Si ricomincia dal jab.'], cont: 'Torna in palestra' },
 

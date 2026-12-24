@@ -113,7 +113,9 @@ export class Match {
   get strolls() { return this.p.io.strolls; }
   /** Whoever is played by somebody, the one who goes first on this tick in front: in a duel they take turns, so that neither
    *  corner wins every tie. */
-  get players() { return !this.duel ? [this.p] : this.ticks & 1 ? [this.f, this.p] : [this.p, this.f]; }
+  get players() { return !this.duel ? [this.p] : this.turn ? [this.f, this.p] : [this.p, this.f]; }
+  /** Whose turn it is to be first, on a phone that has swapped the corners too. */
+  get turn() { return (this.ticks & 1) ^ (this.swapped ? 1 : 0); }
 
   /** `ev` names the event; `type` stays free for the kind of punch. */
   emit(ev, data) { this.events.push({ ...data, ev }); }
@@ -164,7 +166,7 @@ export class Match {
     const c = this.count;
     if (this.phase === 'count' && c && c.who === b.who && !c.up) { c.fill += side !== c.last ? c.gain : c.gain * 0.35; c.last = side; }
     const a = b.act;
-    if (a && a.k === 'special' && !a.tapped && a.t > 0.25) { a.tapped = true; a.quality = clamp(1 - Math.abs(a.t - a.sweet) / 0.22, 0, 1); this.emit('tapped', { who: b.who, quality: a.quality }); }
+    if (a && a.k === 'special' && !a.tapped && a.t > 0.25) { a.tapped = true; a.quality = clamp(1 - Math.abs(a.t - a.sweet) / 0.22, 0, 1); this.emit('tapped', { who: b.who, quality: a.quality, n: a.n }); }
   }
   /** Between rounds. choice: ice, water or grit for the near corner; theirs: the same for the other, in a duel. */
   corner(choice, theirs) {
@@ -183,12 +185,12 @@ export class Match {
   // ---- main step -------------------------------------------------------------------
   step() {
     this.clock += DT; this.ticks++;
-    if (this.phase === 'count') return this.remote ? undefined : this.stepCount(); // the count is the server's: a picture only waits for it
+    if (this.phase === 'count') return this.remote ? this.watchCount() : this.stepCount(); // the count is the server's: a picture only follows it
     if (this.phase !== 'fight') return;
     this.time -= DT;
     for (const b of this.players) this.stepInput(b);
     this.ai.step(); if (this.rule === 'bare') this.f.guardOn = false;
-    const first = this.duel && this.ticks & 1 ? this.f : this.p;
+    const first = this.duel && this.turn ? this.f : this.p;
     this.stepBoxer(first);
     if (this.phase === 'fight') this.stepBoxer(first.foe);
     if (this.phase === 'fight') this.stepLegs();
@@ -293,6 +295,7 @@ export class Match {
     const a = { k: 'punch', type, side, rear, t: 0, hit, end: hit + base.rec * slow * (opt.rec || 1), done: false, dmg: base.dmg, st: base.st, tired, feint: !!opt.feint, opt, w, load, paid: 0,
       best: R.best[rear ? 1 : 0] * b.size, far: R.far[rear ? 1 : 0] * b.size, ground: back ? 0 : opt.tell ? Math.min(0.62, 1.2 * hit) * b.size : (R.step + (this.assist ? 0.12 : 0) + (ready && b.after === 'back' ? 0.30 : 0)) * b.size, pace: opt.tell ? 1.7 : type === 'straight' ? 3.0 : 2.3, speed: 0, commit: opt.tell ? Math.min(hit - 0.02, opt.commit || this.spec.feet?.commit || 0.30) : SNAP * slow * (1 - b.aim), aim: null, dx: 0, dz: 0 }; // an accurate punch can still be corrected a little later
     if (opt.n) a.n = opt.n; // the order it answers to, when orders are numbered
+    a.id = this.ticks;
     b.act = a;
     b.rest = 0;
     b.guardOn = b.human ? b.guardOn : false;
@@ -311,7 +314,7 @@ export class Match {
   /** Starts a dodge from wherever the head is. Several in a row cost more and more. */
   dodge(b, k, dir, order) {
     const D = DODGE[k], n = b.dodges, quick = Math.pow(b.speed, 0.5) * (1 - 0.18 * b.tired) / (1 + 0.10 * Math.max(0, n - 1)), from = b.head.slice();
-    glide(b); b.act = { k, dir, t: 0, quick, end: D.path[D.path.length - 1][0] / quick, from, dodge: true }; b.last = { k, dir, at: this.clock, quick };
+    glide(b); b.act = { k, dir, t: 0, quick, end: D.path[D.path.length - 1][0] / quick, from, dodge: true, id: this.ticks }; b.last = { k, dir, at: this.clock, quick };
     if (order) b.act.n = order;
     b.st = Math.max(0, b.st - D.cost * (1 + 0.45 * n) * b.dodgeK); b.dodges = n + 1; b.dodgeT = 0.95; b.rest = Math.min(b.rest, 0.2);
     b.stat.moves[k] = (b.stat.moves[k] || 0) + 1;
@@ -444,7 +447,7 @@ export class Match {
     let tough = !strong && (graze || (a.tired || 0) > 0.6); // a graze, or a tired arm with nothing behind it, does not stop anybody
     if (!d.human) tough = this.ai.took(b, a, { dmg, tag, winding, special, tough });
     if (!tough) {
-      d.act = { k: 'hit', t: 0, end: (d.human ? 0.20 : 0.26) + (strong ? 0.16 : 0), type: a.type, side: a.side };
+      d.act = { k: 'hit', t: 0, end: (d.human ? 0.20 : 0.26) + (strong ? 0.16 : 0), type: a.type, side: a.side, id: this.ticks };
       if (!d.human) this.ai.stopped();
     }
     this.emit('hit', { who: d.who, by: b.who, type: a.type, side: a.side, rear: a.rear, dmg, power, tag, combo: combo && combo.name, streak: b.streak, special: !!special, body, quality: a.quality, graze, angle: angle > SIDE, guarded: through < 1, loaded: load > 0.5, reel });
@@ -485,6 +488,7 @@ export class Match {
     if (c.n >= 10 && c.t > c.delay + 9.8 * 0.95) this.finish(d.foe.who, 'KO');
   }
   rise(c, d) { c.up = true; c.back = c.t + 1.7; this.emit('getup', { who: c.who, n: c.n }); d.hp = 1; }
+  watchCount() { const c = this.count; if (!c) return; const d = this[c.who]; c.t += DT; if (d.human && !c.up) c.fill = Math.max(0, c.fill - (0.05 + d.downs * 0.03) * DT); }
   /** Between two people: the one who is still up walks two metres away, where there is room, and waits there. */
   wait_(d) {
     const c = this.count, o = d.foe;
@@ -570,7 +574,7 @@ export class Match {
     if (c.k === 'special') {
       const d = p.foe;
       p.grit = 0;
-      p.act = { k: 'special', type: 'upper', side: other(p.lead), rear: true, t: 0, hit: 1.05, sweet: 0.80, end: 1.6, done: false, dmg: 0, opt: {}, dx: 0, dz: 0 };
+      p.act = { k: 'special', type: 'upper', side: other(p.lead), rear: true, t: 0, hit: 1.05, sweet: 0.80, end: 1.6, done: false, dmg: 0, opt: {}, dx: 0, dz: 0, id: this.ticks };
       if (c.n) p.act.n = c.n;
       p.invul = 1.7;
       d.act = null; this.ai.quiet(); this.ai.wait = 1.6; if (!d.human) d.guardOn = false;

@@ -57,15 +57,18 @@ export class Bout {
     this.arena.enter(this.scene);
     const lvl = o.level ?? 1, hair = this.stage.tier ? 9 : 6;
     this.A = new Fighter(o.player.id, o.player.look, { level: lvl, hairLayers: hair });
-    this.B = o.body || new Fighter(o.foe.id, LOOKS[o.foe.id] || o.foe.look, { level: lvl, hairLayers: hair });
+    const foeLook = o.foeLook || LOOKS[o.foe.id] || o.foe.look; // in a friendly match the other one wears what he has chosen
+    this.B = o.body || new Fighter(o.foe.id, foeLook, { level: lvl, hairLayers: hair });
     if (o.second) { this.C = o.second; this.lent = true; this.home = o.second.group.parent; }
     this.a = new Animator(this.A, { south: o.player.south, style: o.player.style, seed: 1 }); // style: somebody of the roster in the player's hands keeps his stance
     this.b = new Animator(this.B, { south: !!o.foe.south, style: o.foe.id, seed: 2 });
     this.scene.add(this.A.group, this.B.group);
-    this.match = new Match({ player: o.player.spec || playerSpec(o.player.stats, o.player.perks), foe: o.foe, seed: o.seed || 1, rounds: o.rounds, roundTime: o.roundTime || 60, playerSouth: o.player.south, ease: o.ease || 0, carry: o.carry ?? 1, rule: o.rule || null, size: { p: this.A.rig.scale, f: this.B.rig.scale } });
+    /** Against another phone the match is given: it is its server that decides, and time never slows for one of the two. */
+    this.net = !!o.match;
+    this.match = o.match || new Match({ player: o.player.spec || playerSpec(o.player.stats, o.player.perks), foe: o.foe, seed: o.seed || 1, rounds: o.rounds, roundTime: o.roundTime || 60, playerSouth: o.player.south, ease: o.ease || 0, carry: o.carry ?? 1, rule: o.rule || null, size: { p: this.A.rig.scale, f: this.B.rig.scale } });
     this.dark = this.match.rule === 'dark'; // a night without lamps: only the gloves can be seen
     this.fx = new Fx(this.scene, { blood: this.set.blood, tier: this.stage.tier });
-    this.fx.setColors(o.player.look.gloves.main, (LOOKS[o.foe.id] || o.foe.look).gloves.main);
+    this.fx.setColors(o.player.look.gloves.main, foeLook.gloves.main);
     this.eye = new Eye(this.stage.aspect);
     this.scale = (this.A.rig.scale + this.B.rig.scale) / 2;
     this.mode = 'idle'; this.t = 0; this.real = 0; this.acc = 0; this.rem = 0;
@@ -92,7 +95,7 @@ export class Bout {
   /** The bodies are where the rules say, a moment ahead in the frames between two steps. */
   bodies() {
     const m = this.match; if (this.free) return;
-    for (const [an, b] of [[this.a, m.p], [this.b, m.f]]) { if (an.fall) continue; const q = m.phase === 'fight' ? ahead(b, this.rem) : b; an.base.x = q.x; an.base.z = q.z; an.base.yaw = q.yaw; }
+    for (const [an, b] of [[this.a, m.p], [this.b, m.f]]) { if (an.fall) continue; const q = m.phase === 'fight' ? ahead(b, this.rem) : b; an.base.x = q.x + (b.ex || 0); an.base.z = q.z + (b.ez || 0); an.base.yaw = q.yaw + (b.eyaw || 0); } // ex, ez, eyaw: what is left of a correction from the server
   }
   /** At their places at once: a new round, a cut. */
   settle() { this.free = false; this.bodies(); for (const an of [this.a, this.b]) an.place(an.base.x, an.base.z, an.base.yaw); this.see(0); }
@@ -109,7 +112,7 @@ export class Bout {
   skip() { if (this.mode === 'intro' && this.t > 0.4) { this.t = Math.max(this.t, 5.4); return true; } return false; }
   fight() {
     this.mode = 'fight'; this.t = 0; this.a.hold = this.b.hold = null; this.a.fall = this.b.fall = null;
-    if (this.match.phase !== 'break') this.match.start(); // and they walk towards each other
+    if (!this.net && this.match.phase !== 'break') this.match.start(); // and they walk towards each other
   }
   /** Between rounds: the player sits, Ada talks. */
   corner() {
@@ -163,6 +166,7 @@ export class Bout {
       let n = 0;
       while (this.acc >= DT && n++ < 30) { this.acc -= DT; m.step(); }
       if (n >= 30) this.acc = 0;
+      if (this.net) m.smooth(real);
       for (const e of m.drain()) this.event(e);
     } else for (const e of m.drain()) this.event(e);
     this.rem = this.acc;
@@ -173,7 +177,7 @@ export class Bout {
     const opt = { rem: inFight ? this.rem : 0 };
     const show = this.cine?.k === 'finale' && this.cine.t > 0.4 && this.result ? { ...opt, look: this.eye.cam.position } : null; // the winner plays to the camera
     this.a.update(dt, pa, this.b, show && this.result.winner === 'p' ? show : this.mode === 'corner' ? { ...opt, look: this.gaze.copy(this.eye.cam.position).lerp(this.C.rig.anchor.head, 0.30) } : opt);
-    this.b.update(dt, fb, this.a, show && this.result.winner === 'f' ? show : this.spec.beat && inFight ? { ...opt, beat: m.ai.beatT / this.spec.beat } : opt);
+    this.b.update(dt, fb, this.a, show && this.result.winner === 'f' ? show : this.spec.beat && inFight && !this.net ? { ...opt, beat: m.ai.beatT / this.spec.beat } : opt);
     if (this.mode === 'corner') { this.ad.update(dt, null, this.a); }
     for (const [w, an] of [['p', this.a], ['f', this.b]]) if (an.stepped) { an.stepped = null; const v = Math.hypot(an.vel.x, an.vel.z); if (v > 0.22 && inFight && !an.fall) this.on({ ev: 'foot', who: w, v }); }
 
@@ -197,8 +201,8 @@ export class Bout {
   }
 
   // ---- reactions to the simulation ---------------------------------------------------------
-  stop(t) { if (!this.set.calm) this.stopT = Math.max(this.stopT, t); else this.stopT = Math.max(this.stopT, t * 0.4); }
-  slow(to, t) { this.savour = false; this.slowTo = to; this.slowT = Math.max(this.slowT, t); }
+  stop(t) { if (this.net) return; if (!this.set.calm) this.stopT = Math.max(this.stopT, t); else this.stopT = Math.max(this.stopT, t * 0.4); }
+  slow(to, t) { if (this.net) return; this.savour = false; this.slowTo = to; this.slowT = Math.max(this.slowT, t); }
   centre(p) { t1.copy(p).project(this.eye.cam); this.stage.fx.center.set(clamp(t1.x * 0.5 + 0.5), clamp(t1.y * 0.5 + 0.5)); }
 
   event(e) {
@@ -310,11 +314,12 @@ export class Bout {
   /** After a get-up the rules take the two of them from where the count has left them: they turn and come together on their own legs. */
   meet() {
     const m = this.match; this.back = 0; this.a.fall = this.b.fall = null;
-    for (const [w, an] of [['p', this.a], ['f', this.b]]) { m.put(w, an.base.x, an.base.z); m[w].yaw = m[w].see = an.base.yaw; }
+    if (!this.net) for (const [w, an] of [['p', this.a], ['f', this.b]]) { m.put(w, an.base.x, an.base.z); m[w].yaw = m[w].see = an.base.yaw; }
     this.free = false; this.see(0);
   }
   /** Where the one who is still up waits during a count: two metres from the other, on the side with the most room. */
   spot(C) {
+    if (this.net) { const o = this.who(C.who === 'p' ? 'f' : 'p').m; return { x: o.x, z: o.z }; } // the server walks him there
     if (C.spot) return C.spot;
     const T = this.who(C.who).an, W = this.who(C.who === 'p' ? 'f' : 'p').an.base, h = T.fall ? T.fall.rag.at('pelvis') : T.base, a = Math.atan2(W.x - h.x, W.z - h.z); let best = -9;
     for (const v of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) { const x = clamp(h.x + Math.sin(a + v) * 2.1, -2.2, 2.2), z = clamp(h.z + Math.cos(a + v) * 2.1, -2.2, 2.2), k = Math.hypot(x - h.x, z - h.z) - Math.abs(v) * 0.3; if (k > best) { best = k; C.spot = { x, z }; } }
@@ -324,8 +329,8 @@ export class Bout {
     const W = e.winner ? this.who(e.winner) : null, crowd = this.arena.crowd;
     const t0 = e.how === 'PUNTI' ? 0.3 : 0.5;
     this.later(t0, () => { if (W) W.an.hold = 'roar'; }); this.later(t0 + 1.7, () => { if (W && W.an.hold === 'roar') W.an.hold = 'win'; });
-    // Hidden by the cut to the winner, whoever lost on points turns away behind them.
-    if (e.how === 'PUNTI' && W) this.later(0.5, () => { const L = this.who(e.winner === 'p' ? 'f' : 'p').an, w = W.an.base, a = w.yaw + Math.PI - 0.42; this.free = true; L.hold = 'rest'; L.place(clamp(w.x + Math.sin(a) * 2.0, -2.6, 2.6), clamp(w.z + Math.cos(a) * 2.0, -2.6, 2.6), w.yaw + Math.PI - 0.5); });
+    // Hidden by the cut to the winner, whoever is still standing and has lost (on points, or by giving up) turns away behind them.
+    if ((e.how === 'PUNTI' || e.how === 'ABBANDONO') && W) this.later(0.5, () => { const L = this.who(e.winner === 'p' ? 'f' : 'p').an, w = W.an.base, a = w.yaw + Math.PI - 0.42; this.free = true; L.hold = 'rest'; L.place(clamp(w.x + Math.sin(a) * 2.0, -2.6, 2.6), clamp(w.z + Math.cos(a) * 2.0, -2.6, 2.6), w.yaw + Math.PI - 0.5); });
     if (e.winner === 'p') { this.fx.party(6); if (crowd) crowd.cheer(1); }
     this.cine = { k: 'finale', t: 0, who: e.winner || 'p', yaw: this.c.yaw };
     this.arena.lights(1, 3); this.arena.frenzy(1);
@@ -401,7 +406,7 @@ export class Bout {
         }
         this.lightYaw = Math.atan2(t1.x - t2.x, t1.z - t2.z);
         // The one who is still up goes to wait where there is room, his eyes on the other.
-        if (this.back) {
+        if (this.back && !this.net) {
           const W = this.who(C.who === 'p' ? 'f' : 'p').an.base, q = this.spot(C), x = q.x - W.x, z = q.z - W.z, d = Math.hypot(x, z), go = Math.min(d, dt * 0.95 * clamp(d * 4, 0.15, 1)); if (d > 0.01) { W.x += (x / d) * go; W.z += (z / d) * go; }
           W.yaw = turnOf(W.yaw + clamp(turnOf(Math.atan2(T.an.base.x - W.x, T.an.base.z - W.z) - W.yaw) * 3, -1.6, 1.6) * dt); this.free = true;
         }

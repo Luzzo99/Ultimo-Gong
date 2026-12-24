@@ -8,3 +8,7 @@ __pycache__/
 ios/**/xcuserdata/
 ios/build/
 .DS_Store
+
+# The server (its packages are installed where it runs)
+server/node_modules/
+server/.wrangler/

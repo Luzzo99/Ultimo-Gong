@@ -16,11 +16,18 @@ Aggiornato il 24 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO 
 
 Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4](FASE-4.md), [FASE-5](FASE-5.md),
 [COMANDI-4](COMANDI-4.md), [analisi OATH](OATH-FASE-1.md), [OATH fase 2](OATH-FASE-2.md),
-[segnalazioni e correzioni](CORREZIONI.md).
+[prova di rete](OATH-RETE.md), [segnalazioni e correzioni](CORREZIONI.md).
+
+## Pronto, ma spento
+
+- **Sfida un amico**: incontro tra due telefoni deciso da un server. Il pulsante compare quando il server sarà su internet
+  (serve l'account di hosting): vedi [prova di rete](OATH-RETE.md).
 
 ## Provato
 
-- 304 prove automatiche, 0 fallite.
+- 323 prove automatiche, 0 fallite.
+- Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
+  telefoni veri.
 - I pulsanti del gioco premuti da prove automatiche in Chrome: nessun errore.
 - Pagine nuove, percorso di carriera, schede ed esperienza nel motore di Safari (non su un iPhone vero).
 - Android e PC: solo avvio e combattimento, con dispositivi simulati.
@@ -33,8 +40,8 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 | 2 | Statistiche 0–100, stili, categorie, crescita | Fatta |
 | 3 | 7 allenamenti, sedute a tempo, gemme | Da fare |
 | 4 | Coins, gemme, shop | Da fare |
-| 5 | Server e account | Approvata; serve l’hosting |
-| 6 | Multiplayer in tempo reale, inviti | Da fare |
+| 5 | Server e account | Server dell'incontro pronto, da accendere (hosting); account da fare |
+| 6 | Multiplayer in tempo reale, inviti | Prototipo pronto con invito; ricerca avversari da fare |
 | 7 | Gradi, classifiche, stagioni, tornei | Da fare |
 | 8 | Pagamenti veri | Aspetta gli account dei negozi |
 | 9 | Prove e rifinitura multipiattaforma | Da fare |
@@ -61,5 +68,5 @@ Del progetto 2.0 restano: editor del pugile, equipaggiamento, carriera estesa, s
 
 ## Prossimi interventi
 
-1. Prototipo a due telefoni per misurare il ritardo di rete (serve un account di hosting a tuo nome).
+1. Accendere il server e provare un incontro tra due telefoni veri.
 2. Fase 3.

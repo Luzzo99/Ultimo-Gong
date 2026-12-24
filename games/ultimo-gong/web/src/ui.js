@@ -3,6 +3,7 @@ import { dots, T } from './text.js';
 import { ALL, CIRCUITS, FOES } from './roster.js';
 import { flag, profile } from './profile.js';
 import { DRILL_SKILLS, recipe, tierOf } from './stats.js';
+import { CODE } from './net.js';
 import { COMBOS } from './sim.js';
 import { DRILLS, GEAR, item, LIMITS } from './career.js';
 import { DOES, parseSigns, SIGNS } from './thumbs.js';
@@ -47,6 +48,8 @@ const STEPS = { tMove: 0.05, tFlick: 0.05, tHold: 10, tSplit: 0.01, tStrip: 0.01
 /** The drawing of a sign of the thumbs, for the list of what each one does. */
 const glyph = (s) => ({ tap: gesture('tap'), up: gesture('up'), upleft: gesture('slant', 'L'), upright: gesture('slant', 'R'), long: gesture('long'), longleft: gesture('longslant', 'L'), longright: gesture('longslant', 'R'), left: gesture('aside', 'L'), right: gesture('aside', 'R'),
   down: gesture('down'), downleft: `<span class="tilt l">${gesture('down')}</span>`, downright: `<span class="tilt r">${gesture('down')}</span>`, fling: gesture('aside', 'R'), pull: gesture('pull') }[s] || '');
+/** The three judges' totals, each kept on one line. */
+const scores = (r) => (r.totals ? ` (${r.totals.map((t) => `<span class="nw">${t.join('-')}</span>`).join(', ')})` : '');
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export class Ui {
@@ -100,7 +103,7 @@ export class Ui {
       : `<button class="next" data-a="map" style="--g:var(--mondo)"><img src="${card(s.id)}" alt=""><span class="in"><span>${T.hub.champion}</span><span class="nick">${esc(s.name)}</span><span class="go">${T.hub.rematch}</span></span></button>`;
     const tile = (a, i, l, b = '') => `<button class="tile" data-a="${a}">${icon(i)}${l}${b}</button>`;
     this.set(`<section class="screen hub"><div class="bar"><div class="who grow"><img src="${face(s.id)}" alt=""><div style="min-width:0"><b>${esc(s.name)}</b><span class="small">${s.rec.w}-${s.rec.l}${s.rec.d ? '-' + s.rec.d : ''}, ${s.rec.ko} KO</span></div></div><span class="purse">${T.euro(s.purse)}</span>${ico('options', 'gear', T.hub.options)}</div>
-      <div class="cols">${this.app.home.news ? this.stripOf('news') : s.lesson && !s.swipe && !words ? adaAsk(T.lesson.ask, 'lesson', T.lesson.go, T.lesson.news) : ada(say)}${next}<div class="tiles"><button class="tile map" data-a="map">${icon('globe')}${T.map.tile}<span class="belts" role="img" aria-label="${T.map.titles(titles(s).length)}">${TOUR.map((z) => `<i class="${titles(s).includes(z.id) ? 'on' : ''}"></i>`).join('')}</span>${fresh ? `<span class="badge">${T.map.news}</span>` : ''}</button>${tile('train', 'train', T.hub.train, n ? `<span class="badge">${T.hub.sessions(n)}</span>` : '')}${tile('locker', 'locker', T.hub.locker)}${tile('board', 'board', T.hub.board)}${tile('combos', 'combos', T.hub.combos)}${tile('roster', 'faces', T.hub.roster)}${tile('free', 'glove', T.hub.free)}</div></div></section>`);
+      <div class="cols">${this.app.home.news ? this.stripOf('news') : s.lesson && !s.swipe && !words ? adaAsk(T.lesson.ask, 'lesson', T.lesson.go, T.lesson.news) : ada(say)}${next}<div class="tiles"><button class="tile map" data-a="map">${icon('globe')}${T.map.tile}<span class="belts" role="img" aria-label="${T.map.titles(titles(s).length)}">${TOUR.map((z) => `<i class="${titles(s).includes(z.id) ? 'on' : ''}"></i>`).join('')}</span>${fresh ? `<span class="badge">${T.map.news}</span>` : ''}</button>${tile('train', 'train', T.hub.train, n ? `<span class="badge">${T.hub.sessions(n)}</span>` : '')}${tile('locker', 'locker', T.hub.locker)}${tile('board', 'board', T.hub.board)}${tile('combos', 'combos', T.hub.combos)}${tile('roster', 'faces', T.hub.roster)}${tile('free', 'glove', T.hub.free)}${this.app.friend.offered ? `<button class="tile net" data-a="online">${icon('share')}${T.net.tile}</button>` : ''}</div></div></section>`);
   }
 
   /** Everybody there is to meet: a face and a name for those who have been seen, a shadow for the others. z: a zone, 'mondo' for the champions, '' for all. */
@@ -170,9 +173,9 @@ export class Ui {
 
   /** c: the fight as the map dealt it, or null for the circuits at home. */
   vs(me, f, c = null) {
-    const h = CIRCUITS[f.circuit], p = c && c.stop, name = c && c.free ? T.free.title : p ? p.name : h.name, where = c && c.free ? T.free.rounds(c.rounds) : p ? `${esc(p.city)}${c.of > 1 ? `, ${T.map.round(c.step, c.of)}` : ''}${p.rule && T.map.rules[p.rule.k] ? `. ${T.map.rules[p.rule.k][0]}` : ''}` : h.place.toLowerCase();
+    const h = CIRCUITS[f.circuit], p = c && c.stop, name = c && c.net ? T.net.title : c && c.free ? T.free.title : p ? p.name : h.name, where = c && c.free ? T.free.rounds(c.rounds) : p ? `${esc(p.city)}${c.of > 1 ? `, ${T.map.round(c.step, c.of)}` : ''}${p.rule && T.map.rules[p.rule.k] ? `. ${T.map.rules[p.rule.k][0]}` : ''}` : h.place.toLowerCase();
     const big = (t) => { t = t.replace(/\u00a0/g, ' '); const n = Math.max(...t.split(' ').map((x) => x.length)); return `<b${n > 9 ? ` style="--k:${(9 / n).toFixed(2)}"` : ''}>${esc(t)}</b>`; };
-    this.set(`<section class="screen versus" style="${p ? `--g:var(--${p.zone})` : G(f)}"><div class="half a"><img src="${card(me.id)}" alt=""><div>${big(me.name.split(' ')[0])}<span>${esc(me.name.split(' ').slice(1).join(' '))}</span></div></div><div class="mid">${T.vs}<small>${esc(name)}, ${where}</small></div><div class="half b"><img src="${card(f.id)}" alt=""><div>${big(f.nick)}<span>${esc(f.first)} ${esc(f.last)}</span></div></div><div class="ink"><i id="vsbar"></i></div></section>`);
+    this.set(`<section class="screen versus" style="${p ? `--g:var(--${p.zone})` : G(f)}"><div class="half a"><img src="${card(me.id)}" alt=""><div>${big(me.name.split(' ')[0])}<span>${esc(me.name.split(' ').slice(1).join(' '))}</span></div></div><div class="mid">${T.vs}<small>${esc(name)}, ${where}</small></div><div class="half b"><img src="${card(f.id)}" alt=""><div>${big(f.nick)}<span>${c && c.net ? esc(f.sub) : `${esc(f.first)} ${esc(f.last)}`}</span></div></div><div class="ink"><i id="vsbar"></i></div></section>`);
   }
   /** While another gym is being put together. */
   going(z) { const p = z.stops.find((x) => x.kind === 'gym'); this.set(`<section class="screen going" style="--g:var(--${z.id})"><div><small>${esc(p.city)}</small><h1>${esc(p.name)}</h1><p>${esc(p.text)}</p></div></section>`); }
@@ -188,11 +191,56 @@ export class Ui {
 
   result(r, out, m, foe) {
     const w = r.winner === 'p', p = m.p.stat, f = m.f.stat, title = r.winner ? (w ? T.result.win : T.result.lose) : T.result.draw, p0 = out.stop;
-    const row = (l, a, b) => `<span>${l}</span><span>${a}</span><span>${b}</span>`, cards = r.totals ? ` (${r.totals.map((t) => t.join('-')).join(', ')})` : '';
+    const row = (l, a, b) => `<span>${l}</span><span>${a}</span><span>${b}</span>`, cards = scores(r);
     this.set(`<section class="screen result"><div class="cols"><div class="said"><div class="ttl ${w ? 'w' : ''}">${title}</div><div class="how">${T.result[r.how]}${cards}. ${T.result.at(r.round, clock(r.time))}</div>${w ? `<p>«${esc(foe.lines.lose)}» ${esc(foe.first)}</p>` : ada(pick(T.adaLose))}</div><div class="sum">
       <div class="tally"><span></span><span class="hd">${esc(m.name.split(' ')[0])}</span><span class="hd">${esc(foe.nick)}</span>${row(T.result.landed, p.landed, f.landed)}${row(T.result.dodged, p.dodged + p.parried, f.dodged)}${row(T.result.best, p.best, f.best)}${row(T.result.downs, m.f.downs, m.p.downs)}</div>
       <div class="gain">${p0 && w && out.first && !out.more && (p0.kind === 'cup' || p0.kind === 'dare') ? `<span class="alt">${icon(T.map.icons[p0.kind])}${T.result[p0.kind]}</span>` : ''}${grown(out.growth)}${out.title ? `<span class="alt">${icon('belt')}${esc(out.title)}</span>` : ''}${out.purse ? `<span>+ ${T.euro(out.purse)}</span>` : ''}${out.sessions ? `<span class="alt">+ ${out.sessions === 1 ? T.result.one : T.result.sessions}</span>` : ''}${out.circuit ? `<span class="alt">${T.result.newCircuit}</span>` : ''}${out.prize ? `<span class="alt">${T.prizeWon(esc(out.prize.name))}</span>` : ''}${out.more ? `<span class="alt">${T.result.through(T.map.round(out.step + 1, out.of))}</span>` : ''}${out.zones.map((z) => `<span class="alt">${T.result.newZone(esc(z.name))}</span>`).join('')}</div>
       <div class="row">${out.free ? btn('freeGo', T.free.again, 'ghost grow') + btn('after', T.free.out, 'red grow') : p0 ? (out.more || (w && out.first) ? '' : btn('fight', w ? T.result.again : T.result.retry, 'ghost grow', p0.id)) + btn('after', out.more ? T.result.on(T.map.round(out.step + 1, out.of)) : w && out.first ? T.result.next : T.result.map, 'red grow') : (w && out.first ? '' : btn('fight', T.result.again, 'ghost grow', foe.id)) + btn('after', w && (out.crown || out.zones.length) ? T.result.next : T.result.gym, 'red grow')}</div></div></div></section>`);
+  }
+  // ---- a friendly match with another phone ------------------------------------------------------
+  /** choices: [{ id, img, name }] to go up with; sel: the one chosen; invite: the code of an invitation that opened the page. */
+  friend(o) {
+    const N = T.net, was = this.root.querySelector('.net .lane')?.scrollLeft, top = this.root.querySelector('.net .scroll')?.scrollTop || 0;
+    const field = (k, v, more) => `<label class="field grow"><input data-i="${k}" value="${esc(v)}" ${more} autocomplete="off" spellcheck="false" enterkeyhint="done"></label>`;
+    this.set(`<section class="screen solid net">${head(N.title, 'netHome')}<div class="scroll"><p class="why">${o.invite ? N.invited(o.invite) : N.say}</p>
+      <h4 class="lbl">${N.me}</h4><div class="lane">${o.choices.map((x) => `<button data-a="netMe" data-v="${x.id}" class="${x.id === o.sel ? 'on' : ''}" aria-pressed="${x.id === o.sel}"><i><img src="${face(x.img)}" alt="" loading="lazy"></i><b>${esc(x.name)}</b></button>`).join('')}</div>
+      <div class="fields"><div><h4 class="lbl">${N.name}</h4>${field('netName', o.name, `maxlength="16" autocapitalize="words" placeholder="${N.namePh}" aria-label="${N.name}"`)}</div>
+      ${o.invite ? '' : `<div><h4 class="lbl">${N.code}</h4><div class="row">${field('netCode', o.code, `maxlength="4" autocapitalize="characters" placeholder="${N.codePh}" aria-label="${N.code}"`)}${btn('netJoin', N.join)}</div></div>`}</div></div>
+      <div class="set">${o.invite ? `${btn('netJoin', N.joinCode(o.invite), 'red big wide')}${btn('netCreate', N.create, 'ghost wide')}` : btn('netCreate', N.create, 'red big wide')}</div></section>`);
+    const lane = this.root.querySelector('.net .lane');
+    if (was !== undefined) { lane.scrollLeft = was; this.root.querySelector('.net .scroll').scrollTop = top; this.root.firstElementChild.classList.add('still'); }
+    this.friendCode(o.code, o.invite);
+  }
+  /** The join button answers only when there is a whole code to join. */
+  friendCode(code, invite = '') {
+    const i = this.root.querySelector('[data-i="netCode"]'), j = this.root.querySelector('[data-a="netJoin"]');
+    if (i && i.value !== code) i.value = code;
+    if (j) j.disabled = !invite && !CODE.test(code);
+  }
+  /** The room: the code to give, and how the fight is played, for whoever has never seen it. */
+  lobby(o) {
+    const N = T.net;
+    this.set(`<section class="screen solid net">${head(N.title, 'netLeave')}<div class="scroll">${o.connecting ? `<p class="why">${N.connecting}</p>` : o.create ? `<p class="why">${N.give}</p><div class="code" aria-label="${o.code.split('').join(' ')}">${o.code.split('').map((c) => `<b>${c}</b>`).join('')}</div>${btn('netShare', `${icon('share')}${N.share}`, 'red big wide withico')}<p class="small pulse">${N.waiting}</p><p class="small">${N.open}</p>` : `<p class="why">${N.waiting}</p>`}
+      <div class="note how"><b>${N.howTitle}</b>${N.howText}</div></div><div class="set">${btn('how', T.how.short, 'ghost wide', 'net')}</div></section>`);
+  }
+  netCorner(m, o) {
+    const last = m.cards[m.cards.length - 1] || [], N = T.net;
+    const c = (k, t, h) => `<button class="card ${o.choice === k ? 'on' : ''}" data-a="corner" data-v="${k}" ${o.choice && o.choice !== k ? 'disabled' : ''} aria-pressed="${o.choice === k}">${icon(k)}<b>${t}</b>${h}</button>`;
+    this.set(`<section class="screen corner"><div class="judges">${T.cards} ${last.map((j) => `<span>${j[0]}-${j[1]}</span>`).join('')}</div><div class="cols"><p class="netsay">${esc(o.choice ? N.waitOther(o.name) : o.chose ? N.chose(o.name) : T.corner.pick)} <b class="netleft">${o.left}</b></p><div class="picks">${c('ice', T.corner.ice, T.corner.iceHint)}${c('water', T.corner.water, T.corner.waterHint)}${c('grit', T.corner.grit, T.corner.gritHint)}</div></div></section>`);
+  }
+  netResult(r, m, o) {
+    const w = r.winner === 'p', N = T.net, title = r.winner ? (w ? T.result.win : T.result.lose) : T.result.draw, p = m.p.stat, f = m.f.stat;
+    const row = (l, a, b) => `<span>${l}</span><span>${a}</span><span>${b}</span>`, cards = scores(r);
+    const again = o.left ? '' : o.again ? `<button class="btn ghost grow" disabled>${N.asked}</button>` : btn('netAgain', o.theirs ? N.accept : N.again, 'ghost grow');
+    this.set(`<section class="screen result still"><div class="cols"><div class="said"><div class="ttl ${w ? 'w' : ''}">${title}</div><div class="how">${T.result[r.how]}${cards}. ${T.result.at(r.round, clock(r.time))}</div><p>${esc(o.shut ? N.errors.late : o.left ? (r.how === 'ABBANDONO' && !w ? N.gone : N.left(o.them)) : o.theirs && !o.again ? N.wants(o.them) : o.again ? N.waitOther(o.them) : N.friendly)}</p></div><div class="sum">
+      <div class="tally"><span></span><span class="hd">${N.you}</span><span class="hd">${esc(o.them.split(' ')[0])}</span>${row(T.result.landed, p.landed, f.landed)}${row(T.result.dodged, p.dodged + p.parried, f.dodged + f.parried)}${row(T.result.best, p.best, f.best)}${row(T.result.downs, m.f.downs, m.p.downs)}</div>
+      <div class="row">${again}${btn('netOut', N.leave, 'red grow')}</div></div></div></section>`);
+  }
+  netPause() {
+    this.set(`<div class="modal"><div class="sheet stop"><h2>${T.net.live}</h2>${btn('resume', T.net.back, 'red wide big')}${btn('how', T.how.short, 'ghost wide', 'stop')}${btn('camPage', `${icon('cam')}${T.camera.title}`, 'ghost wide withico', 'pause')}${btn('optionsPause', T.options.title, 'ghost wide')}${btn('quit', T.net.forfeit, 'ghost wide')}</div></div>`);
+  }
+  netFail(text) {
+    this.set(`<section class="screen solid net">${head(T.net.title, 'netHome')}<div class="scroll"><div class="note">${esc(text)}</div></div><div class="set">${btn('online', T.net.retry, 'red big wide')}${btn('netHome', T.net.leave, 'ghost wide')}</div></section>`);
   }
   /** world: the last ending of all, after the world title. */
   ending(name, world = false) { const E = world ? T.world : T.end; this.set(`<section class="screen" style="background:var(--${world ? 'mondo' : 'teatro'});color:var(--ink);justify-content:space-between"><div style="text-align:center;padding-top:3vh"><h1 style="font-size:clamp(66px,23vmin,150px)">${E.title}</h1><p style="font:400 clamp(20px,6vmin,32px)/1.15 var(--slab)">${esc(name)}</p></div><img src="${card(this.c.s.id)}" alt="" style="height:min(44vh,420px);align-self:center"><div style="background:var(--ink);color:var(--paper);padding:16px var(--r) calc(16px + var(--b)) var(--l);margin:-12px calc(-1*var(--r)) calc(-1*var(--b)) calc(-1*var(--l))">${E.text.map((t) => `<p style="margin-bottom:8px">${t}</p>`).join('')}${btn('hubNew', E.cont, 'wide')}</div></section>`); }
@@ -301,10 +349,10 @@ export class Ui {
   signs(few) { return `<div class="howto">${T.how.rows.slice(0, few ? 8 : 99).map(([g, a, b, s]) => `<div>${s === 'LR' ? `<span class="two">${gesture(g, 'L')}${gesture(g, 'R')}</span>` : gesture(g, s || 'L')}<span><b>${b}</b>${a}</span></div>`).join('')}</div>`; }
   /** The buttons have gone: what takes their place, before the first bell without them. a, v: where he was going. */
   news(a, v) { this.set(`<section class="screen solid"><div class="head">${a === 'go' ? ico('mapAt', 'back', T.back, v) : ico('hub', 'back', T.back)}<h2>${T.how.newTitle}</h2></div><div class="scroll"><p style="margin-bottom:10px">${T.how.newText}</p>${this.signs(true)}</div><div class="row pair" style="padding-top:8px">${btn('lessonHere', T.how.newTry, 'ghost')}<button class="btn red grow" data-a="known" data-then="${esc(`${a}|${v ?? ''}`)}">${T.how.newGo}</button></div></section>`); }
-  how(from) { this.set(`<section class="screen solid">${head(T.how.title, from === 'pause' ? 'optionsPause' : from === 'stop' ? 'pauseBack' : 'options')}<div class="scroll"><p style="margin-bottom:10px">${T.how.intro}</p>${this.signs()}<div style="margin-top:14px;display:grid;gap:9px">${T.how.more.map((t) => `<p>${t}</p>`).join('')}${T.how.keys.map((t) => `<p class="small">${t}</p>`).join('')}</div></div></section>`); }
+  how(from) { this.set(`<section class="screen solid">${head(T.how.title, from === 'pause' ? 'optionsPause' : from === 'stop' ? 'pauseBack' : from === 'net' ? 'netBack' : 'options')}<div class="scroll"><p style="margin-bottom:10px">${T.how.intro}</p>${this.signs()}<div style="margin-top:14px;display:grid;gap:9px">${T.how.more.map((t) => `<p>${t}</p>`).join('')}${T.how.keys.map((t) => `<p class="small">${t}</p>`).join('')}</div></div></section>`); }
   credits() { this.set(`<section class="screen solid">${head(T.options.credits, 'options')}<div class="scroll" style="display:grid;gap:12px;align-content:start">${T.credits.map((t) => `<p>${t}</p>`).join('')}</div></section>`); }
   confirm(text, yes, yesA, no, noA) { this.add(`<div class="modal"><div class="sheet"><h2>${text}</h2>${btn(yesA, yes, 'red wide')}${btn(noA, no, 'ghost wide')}</div></div>`); }
-  pause(kind) { this.set(`<div class="modal"><div class="sheet stop"><h2>${T.pause.title}</h2>${btn('resume', T.pause.resume, 'red wide big')}${btn('how', T.how.short, 'ghost wide', 'stop')}${kind === 'fight' ? btn('camPage', `${icon('cam')}${T.camera.title}`, 'ghost wide withico', 'pause') : ''}${btn('optionsPause', T.options.title, 'ghost wide')}${btn('quit', kind === 'fight' ? T.pause.leave : T.quit, 'ghost wide')}${kind === 'fight' ? `<p class="small">${T.pause.leaveHint}</p>` : ''}</div></div>`); }
+  pause(kind) { if (kind === 'net') return this.netPause(); this.set(`<div class="modal"><div class="sheet stop"><h2>${T.pause.title}</h2>${btn('resume', T.pause.resume, 'red wide big')}${btn('how', T.how.short, 'ghost wide', 'stop')}${kind === 'fight' ? btn('camPage', `${icon('cam')}${T.camera.title}`, 'ghost wide withico', 'pause') : ''}${btn('optionsPause', T.options.title, 'ghost wide')}${btn('quit', kind === 'fight' ? T.pause.leave : T.quit, 'ghost wide')}${kind === 'fight' ? `<p class="small">${T.pause.leaveHint}</p>` : ''}</div></div>`); }
 
   /** Ada's words. tap: this step goes on with a touch, anywhere: 'hello' or 'bye'; in the others her words are the way to stop. */
   lesson(text, tap) { this.set(tap ? `<div class="page" data-a="lessonTap"><div class="lesson">${ada(text)}</div><p class="tapon">${T.lesson.tap}</p>${tap === 'hello' ? `<button class="skip" data-a="lessonSkip">${T.lesson.skip}</button>` : ''}</div>` : `<div class="lesson" data-a="pause" role="button" aria-label="${T.hud.pause}">${ada(text)}</div>`); }

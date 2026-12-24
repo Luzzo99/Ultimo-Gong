@@ -8,6 +8,7 @@ import { drawn } from './icons.js';
 import { Ui } from './ui.js';
 import { Input } from './input.js';
 import { Career, CONTROLS, DRILLS, farther } from './career.js';
+import { Friend } from './friend.js';
 import { Sound } from './audio.js';
 import { openCloud } from './cloud.js';
 import { Home } from './home.js';
@@ -37,6 +38,7 @@ export class App {
     this.career = new Career(); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.then = 0; this.beat = 0; this.bad = 0; this.kind = ''; this.sceneKind = ''; this.pageCh = null; this.pageAt = 0; this.page = 0;
     this.canBuzz = !!native() || typeof navigator.vibrate === 'function';
     this.atlas = new Atlas(this);
+    this.friend = new Friend(this); this.sheet = false; this.loading = false; // sheet: the page over a fight that does not stop; loading: a fight is being put together
     this.home = new Home(() => { if (this.ui) this.ui.strip(); });
   }
   get opt() { return this.career.s.set; }
@@ -93,7 +95,7 @@ export class App {
   }
   /** A career kept elsewhere may go farther than this one. It is taken between fights, never during one. */
   found(save) {
-    if (!this.ready || !['title', 'menu'].includes(this.mode)) { this.waiting = save; return; }
+    if (!this.ready || !['title', 'menu'].includes(this.mode) || this.friend.active) { this.waiting = save; return; }
     if (this.mode === 'title') { this.take(save); return; }
     if (farther(this.career.s, save) !== this.career.s) { this.waiting = save; this.hub(); }
   }
@@ -132,7 +134,7 @@ export class App {
     requestAnimationFrame(this.tick);
     const beat = now - this.then; this.then = now;
     const w = this.world, P = this.stage.pacer; if (document.hidden || beat <= 0 || !w) { this.last = now; return; }
-    this.input.roam = !!this.bout && this.mode === 'fight'; this.input.nav = (this.paused || !this.input.on) && !this.ui.ctl; this.input.poll(Math.min(0.1, beat / 1000));
+    this.input.roam = !!this.bout && this.mode === 'fight' && !this.sheet; this.input.nav = (this.paused || this.sheet || !this.input.on) && !this.ui.ctl; this.input.poll(Math.min(0.1, beat / 1000));
     const still = this.paused || this.mode === 'loading', half = !still && this.veiled && (this.odd = !this.odd); // menus over a dark sheet: half the pictures are enough
     if (P.tick(now, !still && !half)) { if (still) { this.last = now; if (this.dirty && this.paused) { this.dirty = false; w.render(); } } return; } // no picture on this beat: the pace stays even on a fast screen
     const ms = now - this.last; this.last = now;
@@ -234,8 +236,11 @@ export class App {
   }
   walked(e) { if (this.navEl) this.navEl.classList.remove('navon'); this.navEl = e || null; if (e) { e.classList.add('navon'); try { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); } catch { /* gone */ } } }
   resize() { this.stage.resize(); this.layout(); this.dirty = true; if (this.world === this.atlas.globe) this.atlas.look(true); if (this.gym && this.world === this.gym && this.gym.name === 'hub') this.gym.pose(); }
-  away() { if (['fight', 'intro', 'drill', 'lesson'].includes(this.mode) && !this.paused) this.pause(); this.keep(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
-  back() { this.last = performance.now(); if (!this.paused) this.sound.unlock(); }
+  away() {
+    if (this.friend.active) { this.friend.away(true); this.input.release(); } else if (['fight', 'intro', 'drill', 'lesson'].includes(this.mode) && !this.paused) this.pause(); // against another phone nothing stops: the server is told, and waits a little
+    this.keep(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {});
+  }
+  back() { this.last = performance.now(); if (!this.paused) this.sound.unlock(); this.friend.away(false); }
 
   buzz(k) {
     if (!this.opt.haptics) return;
@@ -260,7 +265,9 @@ export class App {
       foe: () => { if (!el.closest('.solid')) this.from = this.world === this.atlas.globe ? 'map' : 'hub'; this.veil(true); this.ui.sheet(foeById(v)); },
       map: () => this.map({}), mapAt: () => this.map({ stop: v }), mapBack: () => this.atlas.back(), zone: () => { if (this.atlas.busy) return; this.atlas.town = ''; this.atlas.go(v); this.tune(); }, stop: () => { if (!this.atlas.busy) this.atlas.go('', v); }, town: () => { if (!this.atlas.busy) this.atlas.town_(v); },
       go: () => this.told('go', v, () => this.depart(v)), camp: () => this.camp(v),
-      fight: () => this.told('fight', v, () => this.fight(v)), corner: () => this.leaveCorner(v), after: () => this.after(),
+      fight: () => this.told('fight', v, () => this.fight(v)), corner: () => (this.friend.active ? this.friend.choose(v) : this.leaveCorner(v)), after: () => this.after(),
+      online: () => this.friend.open(), netHome: () => { this.friend.drop(); this.netHome(); }, netMe: () => this.friend.select(v), netCreate: () => this.friend.create(), netJoin: () => this.friend.join(), netShare: () => this.friend.share(),
+      netLeave: () => this.friend.leave(), netBack: () => this.friend.show(), netAgain: () => this.friend.again(), netOut: () => this.friend.leave(), netForfeit: () => this.friend.leave(), netStay: () => el.closest('.modal').remove(),
       train: () => { this.endDrill(); g.view('hub'); this.veil(true); this.ui.train(); this.sound.music('palestra', 0.35); },
       drill: () => { const [k, l] = v.split(':'); this.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.ui.drillIntro(k, Math.min(l === undefined ? 9 : +l, this.career.top(k)), this.input.padded ? T.pads.drills[k]((...a) => this.key(...a) || '?') : this.desk ? T.drills[k].keys : ''); }, drillGo: () => this.startDrill(v),
       locker: () => this.locker('gloves'), slot: () => this.locker(v), try: () => this.locker(this.lock.slot, v),
@@ -268,7 +275,7 @@ export class App {
       guard2: () => { s.south = v === '1'; this.career.save(); this.locker(this.lock.slot, this.lock.sel); },
       roster: () => this.roster(v), boxer: () => this.boxer(v), free: () => this.freePage(), freeMe: () => this.freePage({ me: v || '' }), freeFoe: () => this.freePage({ foe: v }), freeRounds: () => this.freePage({ rounds: v === '1' ? 5 : 3 }),
       freeGo: () => { if (this.freeSel?.foe) this.told('freeGo', '', () => this.fight('', this.freeCard())); },
-      combos: () => { this.veil(true); this.ui.combos(); }, options: () => { if (g.name === 'camera') g.view('hub', { cut: true }); this.veil(true); this.ui.options(); }, camPage: () => { if (v !== 'pause') { this.veil(false); g.view('camera', { cut: true }); } this.ui.camera(v); }, camView: () => { this.camera({ page: true, view: +v }); this.ui.camera(this.ui.camFrom); }, camReset: () => { this.camera({ page: true, reset: true }); this.ui.camera(this.ui.camFrom); }, optionsPause: () => this.ui.options('pause'), pauseBack: () => this.ui.pause(this.bout ? 'fight' : 'drill'),
+      combos: () => { this.veil(true); this.ui.combos(); }, options: () => { if (g.name === 'camera') g.view('hub', { cut: true }); this.veil(true); this.ui.options(); }, camPage: () => { if (v !== 'pause') { this.veil(false); g.view('camera', { cut: true }); } this.ui.camera(v); }, camView: () => { this.camera({ page: true, view: +v }); this.ui.camera(this.ui.camFrom); }, camReset: () => { this.camera({ page: true, reset: true }); this.ui.camera(this.ui.camFrom); }, optionsPause: () => this.ui.options('pause'), pauseBack: () => this.ui.pause(this.bout ? (this.friend.active ? 'net' : 'fight') : 'drill'),
       home: () => { const h = this.home; if (h.news) h.renew(); else if (h.way === 'ask') h.ask(); else this.ui.homeSteps(); }, homeShut: () => el.closest('.modal').remove(),
       how: () => this.ui.how(v), credits: () => this.ui.credits(), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(), lessonHere: async () => { await this.hub(); if (this.mode === 'menu') this.lesson(); }, known: () => { s.swipe = true; s.advice = Math.max(s.advice, s.fights + 2); this.career.save(); this.do(...el.dataset.then.split('|'), el); },
       controls: () => { if (v !== 'pause') this.veil(true); this.ui.controls(v || 'hub'); }, bind: () => this.bindAsk(v),
@@ -282,6 +289,8 @@ export class App {
   }
   input_(k, v) {
     if (k === 'name') this.draft.name = v;
+    if (k === 'netName') this.friend.typed('name', v);
+    if (k === 'netCode') this.ui.friendCode(this.friend.typed('code', v), this.friend.invite);
     if (k.startsWith('cam')) { const o = this.opt, h = hand(Math.round(o.camSide), this.career.s.south); o[k] = k === 'camTurn' ? +v * h : k === 'camZoom' ? -v : +v; this.camera({ page: true }); this.ui.cameraDraw(); }
     if (k.startsWith('vol:')) { const n = k.slice(4); this.opt[n] = +v; this.sound.setVolume(n, +v); this.career.save(); }
     if (k.startsWith('ctl:')) { const n = k.slice(4); if (!(n in CONTROLS)) return; this.opt[n] = +v; this.controls(); this.ui.controlShow(n, +v); clearTimeout(this.ctlSave); this.ctlSave = setTimeout(() => this.career.save(), 500); } // not at every step of a drag
@@ -293,6 +302,7 @@ export class App {
   /** After the first gong. A phone that has forgotten the career gets a few seconds to hear about it. */
   async enter() {
     if (!this.career.started && this.searching) { this.ui.searching(); await Promise.race([this.searching, wait(6000)]); if (this.mode !== 'title') return; }
+    if (this.friend.invite && this.friend.offered) { this.gym.player(this.career.player()); this.gym.view('hub', { cut: true }); this.sound.music('menu', 0.4); return this.friend.open(); }
     if (this.career.started) this.hub(); else this.create();
   }
   create() { this.mode = 'menu'; this.veil(false); this.draft = { id: 'p_nino', name: T.names.p_nino, south: false }; this.gym.view('create', { cut: true }); this.showDraft(); this.sound.music('palestra', 0.3); }
@@ -420,11 +430,14 @@ export class App {
   /** id: a stop of the map or an opponent at home. free: a fight outside the career instead, see freeCard(). */
   async fight(id, free = null) {
     const p = free ? null : stop(id === 'it-title' ? '' : id), s = this.career.s, c = free || (p ? card(p, s.cup?.id === p.id ? s.cup.step : 0, levelOf(s, p)) : null), f = c ? c.foe : foeById(id === 'it-title' ? 'santoro' : id), me = free ? free.me : this.career.player(), S = this.sound; if (!f || this.mode === 'loading') return;
-    if (!free) this.career.travel(p ? p.zone : 'italia'); this.card = c; const carry = c && c.step ? s.cup.hp : 1, H = CIRCUITS[f.circuit];
-    this.mode = 'loading'; this.veil(false); this.hud.clear(); this.input.enable(false); this.ui.vs(me, f, c);
+    if (!free) this.career.travel(p ? p.zone : 'italia'); this.card = c; const carry = c && c.step ? s.cup.hp : 1, H = CIRCUITS[f.circuit], net = c && c.net;
+    this.mode = 'loading'; this.loading = true; this.veil(false); this.hud.clear(); this.input.enable(false); this.ui.vs(me, f, c);
+    // Against another phone the fight may stop being wanted while it is put together: the other one has gone.
+    const unwanted = () => { if (!net || !net.dead) return false; this.loading = false; if (this.bout) this.dropBout(); this.toGym(); return true; };
     S.play('stamp', { at: 0.02 }); S.play('stamp', { at: 0.22, r: 0.9 }); S.play('stamp', { at: 0.42, r: 0.75, v: 1.2 }); S.music(c ? c.song : H.id, 0.25); S.muffle(false);
     const t0 = performance.now(), body = need(f.id, me.id).then(() => true, () => false); await wait(620); // the bodies of the second wave are fetched the first time one is met
     if (!(await body)) return this.dead(T.fetch);
+    if (unwanted()) return;
     try {
       if (this.bout) this.dropBout(); else if (this.world === this.gym) this.gym.leave(); else this.atlas.globe.leave();
       this.ui.progress(0.15); await painted();
@@ -434,25 +447,31 @@ export class App {
       this.ui.progress(0.5); await painted();
       this.arena.lights(1); this.arena.dim = 1;
       this.stage.log = null; // the figures of fluidity are those of this fight
-      this.bout = new Bout({ stage: this.stage, arena: this.arena, player: me, foe: f, set: this.set, seed: (Math.random() * 1e9) | 0, ease: this.career.ease, second: this.gym.C, ...(c ? { rounds: c.rounds, roundTime: c.time, rule: c.rule, carry } : {}), on: (e) => this.fightEvent(e) });
+      this.bout = new Bout({ stage: this.stage, arena: this.arena, player: me, foe: f, set: this.set, seed: (Math.random() * 1e9) | 0, ease: this.career.ease, second: this.gym.C, ...(c ? { rounds: c.rounds, roundTime: c.time, rule: c.rule, carry } : {}), ...(net ? { match: net.match, foeLook: net.look } : {}), on: (e) => this.fightEvent(e) });
       this.ui.progress(0.8); await painted();
       await this.compile(this.bout);
       this.ui.progress(1);
     } catch (e) { console.error(e); return this.dead(T.crash); }
     this.foe = f; this.me = me; this.bout.match.name = me.name; this.world = this.bout; this.over = false;
     await wait(Math.max(0, 2500 - (performance.now() - t0)));
-    this.ui.clear(); this.mode = 'intro'; this.last = performance.now(); S.audience(1); S.target = 0.4; S.cheer(1);
-    this.hands(me.south); this.hud.fight(me.name.split(' ')[0], f.nick, this.bout.match.rounds, me.south, c && c.rule, c && c.of > 1 ? T.map.round(c.step, c.of) : ''); this.hud.root.hidden = true; $('top').hidden = true;
-    this.bout.intro(() => { this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); });
+    if (unwanted()) return;
+    this.loading = false; this.ui.clear(); this.mode = 'intro'; this.last = performance.now(); S.audience(1); S.target = 0.4; S.cheer(1);
+    this.hands(me.south); this.hud.fight(net?.tag || me.name.split(' ')[0], f.nick, this.bout.match.rounds, me.south, c && c.rule, c && c.of > 1 ? T.map.round(c.step, c.of) : ''); this.hud.root.hidden = true; $('top').hidden = true;
+    this.bout.intro(() => { this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); if (net) this.friend.ready(); });
     this.input.enable(true);
   }
   dropBout() { if (this.bout) { this.bout.dispose(); this.bout = null; } this.input.raw = null; }
+  /** Back inside the gym, from the ring. */
+  toGym() { this.gym.enter(); this.world = this.gym; $('top').hidden = false; this.sound.audience(0); this.sound.muffle(false); this.gym.name = ''; this.input.enable(false); this.hud.clear(); this.gym.player(this.career.player()); this.gym.view('hub', { cut: true }); this.last = performance.now(); }
+  /** A friendly match is over, or has been broken off: whatever was built for it is put away. */
+  netDrop() { this.sheet = false; this.over = true; this.mode = 'menu'; if (!this.loading && this.bout) { this.dropBout(); this.toGym(); } }
+  netHome() { if (this.career.started) this.hub(); else this.create(); }
 
   command(c) {
     if (c.k === 'nav') return this.walk(c.d);
-    if (c.k === 'pause') return this.paused ? this.resume() : this.pause();
+    if (c.k === 'pause') return this.paused || this.sheet ? this.resume() : this.pause();
     if (c.k === 'cam') return this.camera(c);
-    if (this.paused) return;
+    if (this.paused || this.sheet) return;
     if (this.mode === 'lesson' || this.mode === 'drill') return this.gym.command(c);
     if (!this.bout) return;
     if (this.mode === 'intro') { if (c.k === 'punch') this.bout.skip(); return; }
@@ -477,7 +496,7 @@ export class App {
     b.update(dt);
     if (this.bout !== b) return;
     const a = m.p.act, down = m.phase === 'count' && m.count && m.count.who === 'p' && !m.count.up, timing = a && a.k === 'special' && !a.tapped;
-    this.input.raw = this.mode === 'intro' ? () => b.skip() : this.mode === 'fight' && (down || timing) ? (side) => { if (this.paused) return; m.tap(side); if (down) { S.play('tick', { v: 0.5 }); this.buzz('light'); } } : null;
+    this.input.raw = this.mode === 'intro' ? () => b.skip() : this.mode === 'fight' && (down || timing) ? (side) => { if (this.paused || this.sheet) return; m.tap(side); if (down) { S.play('tick', { v: 0.5 }); this.buzz('light'); } } : null;
     if (this.mode === 'fight') { this.hud.frame(m, dt); this.hud.charge(this.loadOf(m), this.input.thumbs.keep); this.input.thumbs.full = m.p.grit >= 100 && m.phase === 'fight' && !(a && a.k === 'special'); this.hud.glow(this.novice && this.set.aid && m.phase === 'fight' ? this.advise(m.f.act) : ''); if (down) this.hud.riseStep(m.count); this.coach(m, dt); }
     // The heart is heard when little health is left.
     const low = this.mode === 'fight' && (m.phase === 'fight' ? m.p.hp < m.p.max * 0.25 : down);
@@ -501,7 +520,7 @@ export class App {
     switch (e.ev) {
       case 'faceoff': S.play('stamp', { v: 0.8 }); break;
       case 'bell':
-        if (e.start) { S.play('bell', { room: 0.35 }); S.muffle(false); h.big(T.fight, e.round === m.rounds && e.round > 1 ? T.last : T.round(e.round)); if (e.round === 1 && learn) h.soon(1700, () => h.tip('slip', 1)); if (e.round === 1 && novice) h.soon(9000, () => { if (m.phase === 'fight') h.tip('pause', 1); }); } else { h.hush(); for (let i = 0; i < 3; i++) S.play('bell', { at: i * 0.27, room: 0.35 }); S.muffle(false); if (m.round < m.rounds) { this.input.release(); h.soon(1500, () => this.corner()); } }
+        if (e.start) { if (this.friend.active) this.friend.bell(); S.play('bell', { room: 0.35 }); S.muffle(false); h.big(T.fight, e.round === m.rounds && e.round > 1 ? T.last : T.round(e.round)); if (e.round === 1 && learn) h.soon(1700, () => h.tip('slip', 1)); if (e.round === 1 && novice && !this.friend.active) h.soon(9000, () => { if (m.phase === 'fight') h.tip('pause', 1); }); } else { h.hush(); for (let i = 0; i < 3; i++) S.play('bell', { at: i * 0.27, room: 0.35 }); S.muffle(false); if (m.round < m.rounds) { this.input.release(); h.soon(1500, () => this.corner()); } }
         break;
       case 'punch':
         if (me && e.again && this.swish) { try { this.swish.stop(); } catch { /* it had not been heard yet, or it is over */ } } // the punch that this one takes the place of makes no sound
@@ -522,7 +541,7 @@ export class App {
         const p = e.power; S.play(e.special ? 'crush' : e.body ? 'body' : p < 0.36 ? 'jab' : 'heavy', { v: Math.min(1.2, 0.55 + p * 0.55), r: 1.08 - p * 0.12, pan: e.side === 'L' ? -0.12 : 0.12, room: 0.12 + p * 0.2 });
         if (me) { this.buzz(p > 0.5 ? 'heavy' : 'medium'); if (e.tag === 'caught') h.pop(C.caught, 'bad sm'); } else {
           if (p > 0.45) this.buzz('medium');
-          if (e.combo) { h.pop(e.combo, 'hot', e.streak > 3 ? C.streak(e.streak) : ''); this.career.combo(e.combo); } else if (e.tag === 'counter' && p > 0.4) h.pop(C.counter, 'hot'); else if (e.loaded && p > 0.3) h.pop(C.loaded, 'hot'); else if (e.angle && p > 0.3) h.pop(C.side, 'sm'); else if (e.streak > 0 && e.streak % 5 === 0) h.pop(C.streak(e.streak), 'sm');
+          if (e.combo) { h.pop(e.combo, 'hot', e.streak > 3 ? C.streak(e.streak) : ''); if (!this.friend.active) this.career.combo(e.combo); } else if (e.tag === 'counter' && p > 0.4) h.pop(C.counter, 'hot'); else if (e.loaded && p > 0.3) h.pop(C.loaded, 'hot'); else if (e.angle && p > 0.3) h.pop(C.side, 'sm'); else if (e.streak > 0 && e.streak % 5 === 0) h.pop(C.streak(e.streak), 'sm');
         }
         if (p > 0.7 || e.combo) S.cheer(me ? 0.5 : 0.85);
         break;
@@ -531,8 +550,8 @@ export class App {
       case 'stun': h.pop(me ? C.stunP : C.stunF, me ? 'bad' : 'hot'); S.cheer(0.9); this.buzz('heavy'); break;
       case 'gasp': if (me) { S.play('gasp', { v: 0.6 }); h.pop(C.gasp, 'bad sm'); if (learn) h.tip('tired'); } break;
       case 'grit': if (me) { S.play('ready', { v: 0.6 }); this.buzz('success'); h.tip('grit', 3); } break;
-      case 'special': h.hush(); S.play('power', { v: 0.8, exact: true }); h.pop(T.special, 'hot', T.hud.tapNow); this.buzz('medium'); break;
-      case 'tapped': h.pop(T.specialQ[e.quality > 0.8 ? 2 : e.quality > 0.4 ? 1 : 0], e.quality > 0.8 ? 'hot' : 'sm'); S.play(e.quality > 0.8 ? 'ready' : 'tick', { v: 0.7 }); this.buzz(e.quality > 0.8 ? 'success' : 'light'); break;
+      case 'special': h.hush(); S.play('power', { v: 0.8, exact: true }); h.pop(T.special, 'hot', me ? T.hud.tapNow : ''); this.buzz('medium'); break;
+      case 'tapped': if (me) h.pop(T.specialQ[e.quality > 0.8 ? 2 : e.quality > 0.4 ? 1 : 0], e.quality > 0.8 ? 'hot' : 'sm'); S.play(e.quality > 0.8 ? 'ready' : 'tick', { v: 0.7 }); this.buzz(e.quality > 0.8 ? 'success' : 'light'); break;
       case 'signature': S.play('gong', { v: 0.45, r: 1.3, room: 0.3 }); h.sig(e.name, e.tip); this.buzz('heavy'); break;
       case 'wall': h.pop(C.wall, 'bad'); break;
       case 'wallbreak': h.pop(C.wallbreak, 'bad'); break;
@@ -549,7 +568,8 @@ export class App {
 
   corner() {
     if (!this.bout || this.bout.match.phase !== 'break') return;
-    this.mode = 'corner'; this.input.enable(false); this.bout.corner(); this.hud.root.hidden = true; $('top').hidden = true; this.sound.target = 0.22; this.ui.corner(this.bout.match, this.foe);
+    this.sheet = false; this.mode = 'corner'; this.input.enable(false); this.bout.corner(); this.hud.root.hidden = true; $('top').hidden = true; this.sound.target = 0.22;
+    if (this.friend.active) this.friend.corner(); else this.ui.corner(this.bout.match, this.foe);
   }
   leaveCorner(v) { if (this.mode !== 'corner') return; this.ui.clear(); this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.sound.play(v === 'ice' ? 'tick' : v === 'water' ? 'swish' : 'stamp', { v: 0.7 }); this.bout.leaveCorner(v); }
 
@@ -557,9 +577,9 @@ export class App {
     if (this.over) return; this.over = true;
     const S = this.sound, w = r.winner === 'p', b = this.bout; this.input.raw = null; this.input.enable(false); this.hud.rise(false);
     S.muffle(false); S.play('gong', { v: 0.9, exact: true, room: 0.4 }); S.play(w ? 'win' : 'lose', { at: 0.9, v: 0.8 }); S.target = w ? 0.9 : 0.15; if (w) S.cheer(1); this.buzz(w ? 'success' : 'error');
-    if (r.how !== 'PUNTI') this.hud.big({ KO: 'K.O.', TKO: 'K.O.T.', TEMPO: 'Tempo!', COLPI: 'Troppi colpi' }[r.how], '', 1900);
-    const out = (this.out = this.settled(r));
-    setTimeout(() => { if (this.bout !== b) return; this.mode = 'result'; this.hud.clear(); this.ui.result(r, out, b.match, this.foe); if (out.purse) S.play('coins', { at: 0.5, v: 0.6 }); }, r.how === 'PUNTI' ? 2300 : 2900);
+    if (r.how !== 'PUNTI') this.hud.big({ KO: 'K.O.', TKO: 'K.O.T.', TEMPO: 'Tempo!', COLPI: 'Troppi colpi', ABBANDONO: 'Abbandono' }[r.how], '', 1900);
+    const net = this.friend.active, out = net ? null : (this.out = this.settled(r)); this.sheet = false; // a friendly match leaves no mark on the career
+    setTimeout(() => { if (this.bout !== b) return; this.mode = 'result'; this.hud.clear(); if (net) return this.friend.result(r); this.ui.result(r, out, b.match, this.foe); if (out.purse) S.play('coins', { at: 0.5, v: 0.6 }); }, r.how === 'PUNTI' ? 2300 : 2900);
   }
   /** What the career makes of a fight that is over. */
   settled(r) {
@@ -578,9 +598,15 @@ export class App {
   }
 
   // ---- pause ----------------------------------------------------------------------------------------------
-  pause() { if (this.paused || !['fight', 'intro', 'drill', 'lesson'].includes(this.mode) || this.over) return; this.paused = true; this.input.release(); this.hud.hush(); this.ui.pause(this.bout ? 'fight' : 'drill'); if (this.input.typed) this.ui.root.querySelector('button').focus(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
-  resume() { if (!this.paused) return; this.paused = false; this.ui.clear(); this.last = performance.now(); this.sound.unlock(); if (this.mode === 'lesson' && this.gym.spar) { const L = this.gym.spar; if (L.s && !L.ok) this.lessonShow(L.s, L.open > 0); } }
+  pause() {
+    if (this.friend.active) { // the ring does not stop: a page over it, and the hands rest
+      if (this.sheet || !this.bout || this.over || !['fight', 'intro'].includes(this.mode)) return;
+      this.sheet = true; this.input.release(); this.hud.hush(); this.ui.pause('net'); if (this.input.typed) this.ui.root.querySelector('button').focus(); return;
+    }
+    if (this.paused || !['fight', 'intro', 'drill', 'lesson'].includes(this.mode) || this.over) return; this.paused = true; this.input.release(); this.hud.hush(); this.ui.pause(this.bout ? 'fight' : 'drill'); if (this.input.typed) this.ui.root.querySelector('button').focus(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
+  resume() { if (this.sheet) { this.sheet = false; this.ui.clear(); return; } if (!this.paused) return; this.paused = false; this.ui.clear(); this.last = performance.now(); this.sound.unlock(); if (this.mode === 'lesson' && this.gym.spar) { const L = this.gym.spar; if (L.s && !L.ok) this.lessonShow(L.s, L.open > 0); } }
   quit() {
+    if (this.friend.active) return this.ui.confirm(this.bout && this.bout.match.phase === 'ready' ? T.net.leaveAsk : T.net.forfeitAsk, T.net.forfeitYes, 'netForfeit', T.net.stay, 'netStay'); // before the bell there is nothing to lose
     this.paused = false; this.sound.unlock();
     if (!this.bout) { if (this.mode === 'lesson') return this.lessonDone(); this.endDrill(); return this.hub(); }
     if (!this.over) { this.over = true; this.out = this.settled({ winner: 'f', how: 'TKO', round: this.bout.match.round, time: 0, forfeit: true }); }
