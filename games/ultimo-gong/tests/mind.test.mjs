@@ -170,8 +170,8 @@ test('whoever always dodges to the same side is found there by the hook', () => 
 test('whoever keeps the gloves high all the time gets it under them', () => {
   const habit = { ...SKILL.average, turtle: 'hi', pause: 1.6 };
   for (const id of ['gondola', 'jackpot']) {
-    const sees = fights(reads(id, ['guard']), habit), blind = fights(reads(id, []), habit);
-    assert.ok(sees.told.low > 40, `${id}: ${sees.told.low}`); assert.ok(sees.bodyShare > blind.bodyShare + 0.08, `${id}: body ${sees.bodyShare} against ${blind.bodyShare}`);
+    const sees = fights(reads(id, ['guard']), habit, 80), blind = fights(reads(id, []), habit, 80); // twenty fights are too few: the same rules gave from 1.25 to 1.75 times
+    assert.ok(sees.told.low > 160, `${id}: ${sees.told.low}`); assert.ok(sees.bodyShare > blind.bodyShare + 0.08, `${id}: body ${sees.bodyShare} against ${blind.bodyShare}`);
     assert.ok(sees.leaked > blind.leaked * 1.3, `${id}: through the gloves ${sees.leaked} against ${blind.leaked}`);
   }
 });

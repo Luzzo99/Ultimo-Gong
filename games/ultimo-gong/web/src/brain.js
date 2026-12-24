@@ -91,6 +91,8 @@ export class Brain {
     }
     return tough;
   }
+  /** The player's air has gone, and it shows: he does not wait for it to come back. */
+  smells() { if (this.sig || this.m.f.stun > 0) return; this.wait = Math.min(this.wait, 0.15 + 0.25 * this.m.rnd()); this.tell('tired'); }
   /** What he was doing is over. */
   stopped() { this.plan = []; this.sig = false; this.chase = 0; this.wait = Math.max(this.wait, 0.24 + this.m.rnd() * 0.30); }
 

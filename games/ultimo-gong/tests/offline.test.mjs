@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
-import { made, written } from '../tools/make_sw.mjs';
+import { made, stamp, written } from '../tools/make_sw.mjs';
+import { VERSION } from '../web/src/version.js';
 
 const WEB = new URL('../web/', import.meta.url), read = (f) => fs.readFileSync(new URL(f, WEB)), HOME = 'https://site.test/a/web/';
 const print = (s) => createHash('sha256').update(s).digest('base64');
@@ -32,6 +33,7 @@ function worker(files, site, shelf) {
 const ONE = { 'index.html': 'page', 'src/a.js': 'a1', 'src/b.js': 'b1' }, TWO = { ...ONE, 'src/b.js': 'b2' };
 
 test('the worker lists every file of the game as it is now', () => assert.deepEqual(written(), made(), 'run: node tools/make_sw.mjs'));
+test('the version shown in the options is the one of these very files', () => { assert.match(VERSION, /^\d\d\.\d\d\.\d{4} · [0-9a-f]{6}$/); assert.ok(VERSION.endsWith(stamp(made())), 'run: node tools/make_sw.mjs'); });
 test('the page and the manifest point at files that exist', () => {
   for (const [, f] of read('index.html').toString().matchAll(/(?:href|src)="([^":]+)"/g)) assert.ok(fs.existsSync(new URL(f, WEB)), f);
   for (const i of JSON.parse(read('manifest.json')).icons) { const b = read(i.src); assert.equal(`${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`, i.sizes, i.src); }

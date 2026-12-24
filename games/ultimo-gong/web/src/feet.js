@@ -36,15 +36,15 @@ function go(q, foe, a, k, size) {
 export function walk(b, dt, { hold = 1, turn = 1 } = {}) {
   const s = span(b, b.foe), w = b.go, len = len2(w.r, w.f), k = len > 1 ? 1 / len : 1, tired = 1 - 0.32 * b.tired, was = b.stride;
   b.stride = len > 0.12 && hold > 0.3;
-  // The first step of a move, or a change of direction, is a push: quicker, and it costs a little.
+  // The first step of a move, or a change of direction, is a push: quicker, and it costs a little. Without air it is a short one.
   if (b.pushT > 0) b.pushT -= dt; b.pushRest = Math.max(0, b.pushRest - dt);
   if (b.stride) {
     const cos = was ? (w.r * b.way.r + w.f * b.way.f) / (len * (len2(b.way.r, b.way.f) || 1)) : -1;
-    if (cos < 0.2 && b.pushRest <= 0 && len > 0.5 && b.st > 6) { b.pushT = BURST.t; b.pushRest = BURST.rest; b.pushed = { r: w.r / len, f: w.f / len, at: 0 }; b.st -= BURST.cost; b.stepped = true; }
+    if (cos < 0.2 && b.pushRest <= 0 && len > 0.5) { b.pushT = BURST.t; b.pushRest = BURST.rest; b.pushed = { r: w.r / len, f: w.f / len, at: 0 }; b.st = Math.max(0, b.st - BURST.cost); b.stepped = true; }
     b.way.r = w.r; b.way.f = w.f;
   }
   if (b.pushed) b.pushed.at += dt;
-  const fast = b.legs * tired * hold * (b.pushT > 0 ? BURST.k : 1) * (b.guardOn ? (b.guardLow ? 0.55 : 0.9) : 1), f = w.f * k * (w.f > 0 ? WALK.fwd : WALK.back) * fast, r = w.r * k * WALK.side * fast;
+  const fast = b.legs * tired * hold * (b.pushT > 0 ? 1 + (BURST.k - 1) * (0.4 + 0.6 * clamp(b.st / 10)) : 1) * (b.guardOn ? (b.guardLow ? 0.55 : 0.9) : 1), f = w.f * k * (w.f > 0 ? WALK.fwd : WALK.back) * fast, r = w.r * k * WALK.side * fast;
   let vx = s.x * f - s.z * r, vz = s.z * f + s.x * r, a = b.pushT > 0 ? 17 : 9;
   if (b.lunge !== null) { vx = s.x * b.lunge + (-s.z * r) * 0.5; vz = s.z * b.lunge + s.x * r * 0.5; a = 26; }
   const e = 1 - Math.exp(-a * dt); b.vx += (vx - b.vx) * e; b.vz += (vz - b.vz) * e;

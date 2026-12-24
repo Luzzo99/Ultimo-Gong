@@ -46,7 +46,7 @@ export class Hud {
       if (hp > b.lag) b.lag = hp; else if ((b.wait -= dt) < 0) b.lag += (hp - b.lag) * (1 - Math.exp(-dt * 7));
       this.put(w + 'h', b.fill, 'transform', `scaleX(${q(hp)})`); this.put(w + 'g', b.ghost, 'transform', `scaleX(${q(Math.max(hp, b.lag))})`); this.put(w + 'c', b.cap, 'transform', `scaleX(${q(clamp(x.cap / x.max))})`);
       this.put(w + 's', b.st, 'transform', `scaleX(${q(clamp(x.st / x.stMax))})`);
-      this.cls(w + 'low', b.e, 'low', hp < 0.28); this.cls(w + 'dry', b.e, 'dry', x.st < x.stMax * 0.2);
+      this.cls(w + 'low', b.e, 'low', hp < 0.28); this.cls(w + 'dry', b.e, 'dry', x.st < x.stMax * (this.last[w + 'dry'] ? 0.28 : 0.2)); // red until some air has come back: on the edge it would flicker at every punch
       if (this.last[w + 'd'] !== x.downs) { this.last[w + 'd'] = x.downs; b.pips.innerHTML = '<u></u>'.repeat(Math.min(6, x.downs)); }
     }
     this.text('t', f.t, String(Math.max(0, Math.ceil(m.time - 1e-6)))); this.text('r', f.r, `${m.round}/${f.rounds}`);

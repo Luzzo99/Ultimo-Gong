@@ -11,6 +11,7 @@ import { Career, CONTROLS, DRILLS, farther } from './career.js';
 import { Sound } from './audio.js';
 import { openCloud } from './cloud.js';
 import { Home } from './home.js';
+import { VERSION } from './version.js';
 import { loadMasks } from './skin.js';
 import { CIRCUITS, foe as foeById } from './roster.js';
 import { Atlas } from './atlas.js';
@@ -49,7 +50,7 @@ export class App {
 
   async boot() {
     const bar = (k, i) => { $('bootbar').style.transform = `scaleX(${k})`; if (i !== undefined) $('bootline').textContent = T.loading[i]; };
-    bar(0.05, 0); await this.home.open();
+    bar(0.05, 0); await this.home.open((k) => { bar(0.05 + 0.95 * k); $('bootline').textContent = T.home.fresh; }); bar(0.05, 0);
     this.searching = this.search().catch(() => {}).then(() => { this.searching = null; });
     const fonts = Promise.all(['40px Anton', '40px "Bowlby One"', '40px Ultra', '500 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f).catch(() => 0)));
     await Promise.all([fonts, loadMasks(undefined, Math.round(this.opt.quality) === 1)]); // the light picture has smaller skins
@@ -198,7 +199,7 @@ export class App {
     const ua = navigator.userAgent, I = this.input, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), v = ua.match(/OS (\d+)[_.](\d+)/) || (ios && ua.match(/Version\/(\d+)\.(\d+)/)) || [];
     const device = /iPhone/.test(ua) ? 'iPhone' : ios ? 'iPad' : /Android/.test(ua) ? 'Android' : /Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : '';
     let gpu = ''; try { const gl = this.stage.r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String((x && gl.getParameter(x.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || ''); } catch { /* not told */ }
-    return { device, ios, os: v[1] ? `${v[1]}.${v[2]}` : '', where: native() ? 'app' : navigator.standalone || matchMedia('(display-mode: standalone)').matches ? 'home' : 'browser', gpu: gpu.slice(0, 90), screen: [screen.width, screen.height], dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100,
+    return { version: VERSION, device, ios, os: v[1] ? `${v[1]}.${v[2]}` : '', where: native() ? 'app' : navigator.standalone || matchMedia('(display-mode: standalone)').matches ? 'home' : 'browser', gpu: gpu.slice(0, 90), screen: [screen.width, screen.height], dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100,
       hz: Math.round(1000 / this.stage.pacer.sync), aim: Math.round(1000 / this.stage.pacer.gap), rate: Math.round(this.opt.rate), quality: Math.round(this.opt.quality), ctrl: Math.round(this.opt.ctrl), pad: I.padOn ? T.pads.names[I.kind] || T.pads.names.pad : '', by: I.by };
   }
   /** How long the browser stays busy after the game has done its part of a picture (styles, layout and painting of what lies over the 3D picture, and handing
@@ -542,7 +543,7 @@ export class App {
       case 'getup': h.rise(false); h.pop(C.up, 'sm'); S.cheer(0.8); break;
       case 'resume': S.muffle(false); break;
       case 'over': h.hush(); this.finish(e); break;
-      case 'mind': { const M = T.mind; if (e.k === 'state') h.mind(M.state[e.v]); else if (e.k === 'read') { h.mind(M.read[e.what === 'guard' ? e.v : e.what], true); S.play('tick', { v: 0.3, r: 0.8 }); } else if (e.k === 'lost') h.mind(M.lost, true); break; }
+      case 'mind': { const M = T.mind; if (e.k === 'state') h.mind(M.state[e.v]); else if (e.k === 'read') { h.mind(M.read[e.what === 'guard' ? e.v : e.what], true); S.play('tick', { v: 0.3, r: 0.8 }); } else if (e.k === 'lost') h.mind(M.lost, true); else if (e.k === 'tired') h.mind(M.tired, true); break; }
     }
   }
 

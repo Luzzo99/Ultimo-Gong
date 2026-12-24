@@ -87,13 +87,36 @@ test('every combination can be thrown and is named', () => {
   }
 });
 
-test('running out of breath leaves you open', () => {
-  const m = ring({ nerve: 99 }); m.f.hp = m.f.max = 9999;
-  let gasp = false;
-  for (let i = 0; i < 60 && !gasp; i++) { m.punch('upper', i % 2 ? 'L' : 'R'); gasp = run(m, 0.3).some((e) => e.ev === 'gasp'); }
-  assert.ok(gasp);
-  m.punch('straight', 'L');
-  assert.equal(run(m, 0.5).some((e) => e.ev === 'punch' && e.who === 'p'), false);
+// A tired boxer obeys. He used to go deaf for more than a second whenever the air ran out, and to answer one order in two just before: in the hand it felt as if the game had stuck.
+test('every order is answered at once, however tired he is: fatigue takes strength, never control', () => {
+  const ORDERS = [['straight', 'L'], ['straight', 'R'], ['hook', 'L'], ['hook', 'R'], ['upper', 'L'], ['upper', 'R'], ['body', 'L'], ['body', 'R']];
+  for (const share of [1, 0.5, 0.25, 0.1, 0]) {
+    const tired = (m) => { m.f.hp = m.f.max = 9999; m.p.st = m.p.stMax * share; return m; };
+    for (const [type, side] of ORDERS) { const m = tired(ring({ nerve: 99 })); m.punch(type, side); assert.ok(find(run(m, 0.03), 'punch', 'p'), `${type} ${side} with ${share * 100}% of the stamina`); }
+    let m = tired(ring()); m.evade(1); assert.ok(find(run(m, 0.03), 'dodge', 'p'), `the side dodge with ${share * 100}%`);
+    m = tired(ring()); m.back(); assert.ok(find(run(m, 0.03), 'dodge', 'p'), `the step back with ${share * 100}%`);
+    m = tired(ring()); m.guard(true); run(m, 0.03); assert.ok(m.p.guardOn, `the guard with ${share * 100}%`);
+    m = tired(ring({}, 2.4)); m.move(1, 0); assert.ok(find(run(m, 0.05), 'step', 'p'), `the first quick step with ${share * 100}%`);
+  }
+});
+test('throwing without a pause empties him: the blows lose their weight, but none is ever refused', () => {
+  const m = ring({ nerve: 99 }); m.f.hp = m.f.max = 99999; let taps = 0, thrown = 0, gasps = [], deaf = 0, wait = 0, fresh = 0, spent = 0, stood = 9;
+  for (let k = 0; k < 24 * 6; k++) { // a jab, a cross, a hook, again and again, for more than a minute
+    m.time = 60; m.p.hp = m.p.max; taps++; m.punch(...[['straight', 'L'], ['straight', 'R'], ['hook', 'L']][k % 3]);
+    for (let t = 0; t < 0.45; t += DT) { m.step(); wait += DT; for (const e of m.drain()) { if (e.ev === 'punch' && e.who === 'p') { thrown++; deaf = Math.max(deaf, wait); wait = 0; } if (e.ev === 'gasp') { gasps.push(m.clock); stood = Math.min(stood, m.p.bal); } if (e.ev === 'hit' && e.who === 'f' && e.type === 'straight') { if (k < 4) fresh = Math.max(fresh, e.dmg); else if (k > 60) spent = Math.max(spent, e.dmg); } } }
+  }
+  assert.ok(thrown >= taps * 0.98, `${thrown} punches for ${taps} orders`); assert.ok(deaf < 0.75, `${deaf.toFixed(2)} s without an answer`);
+  assert.ok(gasps.length >= 2, 'the air does run out'); for (let i = 1; i < gasps.length; i++) assert.ok(gasps[i] - gasps[i - 1] > 7.9, 'and it is told now and then, not at every punch');
+  assert.ok(stood < 0.4, 'without air he stands badly'); assert.ok(spent < fresh * 0.5, `a tired straight hurts ${spent.toFixed(1)}, a fresh one ${fresh.toFixed(1)}`); assert.ok(m.p.stCap < m.p.stMax * 0.75, 'and the stamina that comes back is less');
+});
+test('a punch with nothing behind it does not stop the other one: throwing without air is no defence', () => {
+  for (const [share, stops] of [[1, true], [0, false]]) {
+    const m = ring({ nerve: 99, poise: 0.01 }); m.f.hp = m.f.max = 9999; m.p.st = m.p.stMax * share; m.p.spent = 8; attack(m, 'hook', 'R', 0.7); m.punch('straight', 'L'); run(m, 0.4);
+    assert.equal(!m.f.act || m.f.act.k === 'hit', stops, `with ${share * 100}% of the stamina`);
+  }
+});
+test('the opponent sees it when the air has gone, and comes in', () => {
+  const m = ring({ nerve: 99 }); m.p.st = 0; m.ai.wait = 5; m.punch('straight', 'L'); const ev = run(m, 0.05); assert.ok(find(ev, 'gasp', 'p')); assert.ok(ev.some((e) => e.ev === 'mind' && e.k === 'tired')); assert.ok(m.ai.wait < 0.5, 'he does not wait any longer');
 });
 
 test('knockdown: alternate taps beat the count, no taps lose the fight', () => {

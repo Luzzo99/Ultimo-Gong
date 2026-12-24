@@ -8,6 +8,7 @@ import { DRILLS, GEAR, item, LIMITS } from './career.js';
 import { DOES, parseSigns, SIGNS } from './thumbs.js';
 import { ACTIONS, label } from './pads.js';
 import { esc } from './hud.js';
+import { VERSION } from './version.js';
 import { drawn, gesture, icon, star } from './icons.js';
 import { LV } from './drills.js';
 import { count, GOALS, LEVELS, PAY, TRAINS } from './games.js';
@@ -66,15 +67,15 @@ export class Ui {
 
   /** One line under the title: the way to the Home Screen, a newer version, or how far the copy for playing without a network has got. */
   strip() {
+    const hub = this.root.querySelector('.hub .cols'); if (hub) { if (this.app.home.news && !hub.querySelector('.strip')) { hub.firstElementChild.remove(); hub.insertAdjacentHTML('afterbegin', this.stripOf('news')); } return; } // in the gym, in place of what Ada says
     const page = this.root.querySelector('.title'), say = page && this.app.home.say(); let s = this.root.querySelector('.strip');
     if (!say) { if (s) { s.remove(); page.classList.remove('low'); } return; }
-    const [kind, k] = say, [big, small, go] = T.home.strip[kind];
-    if (!s || s.dataset.kind !== kind) {
-      if (s) s.remove();
-      s = this.add(`<${go ? 'button data-a="home"' : 'div role="status"'} class="strip" data-kind="${kind}"><img src="assets/icon.png" alt=""><span class="grow"><b>${big}</b><span>${small}</span>${k === undefined ? '' : '<span class="ink"><i></i></span>'}</span>${go ? `<span class="cta">${go}</span>` : ''}</${go ? 'button' : 'div'}>`);
-      page.after(s); page.classList.add('low');
-    }
+    const [kind, k] = say; if (!s || s.dataset.kind !== kind) { if (s) s.remove(); s = this.add(this.stripOf(kind, k)); page.after(s); page.classList.add('low'); }
     if (k !== undefined) s.querySelector('i').style.transform = `scaleX(${k})`;
+  }
+  stripOf(kind, k) {
+    const [big, small, go] = T.home.strip[kind];
+    return `<${go ? 'button data-a="home"' : 'div role="status"'} class="strip" data-kind="${kind}"><img src="assets/icon.png" alt=""><span class="grow"><b>${big}</b><span>${small}</span>${k === undefined ? '' : '<span class="ink"><i></i></span>'}</span>${go ? `<span class="cta">${go}</span>` : ''}</${go ? 'button' : 'div'}>`;
   }
   /** An iPhone has no button for this: only the way through the share menu. */
   homeSteps() {
@@ -99,7 +100,7 @@ export class Ui {
       : `<button class="next" data-a="map" style="--g:var(--mondo)"><img src="${card(s.id)}" alt=""><span class="in"><span>${T.hub.champion}</span><span class="nick">${esc(s.name)}</span><span class="go">${T.hub.rematch}</span></span></button>`;
     const tile = (a, i, l, b = '') => `<button class="tile" data-a="${a}">${icon(i)}${l}${b}</button>`;
     this.set(`<section class="screen hub"><div class="bar"><div class="who grow"><img src="${face(s.id)}" alt=""><div style="min-width:0"><b>${esc(s.name)}</b><span class="small">${s.rec.w}-${s.rec.l}${s.rec.d ? '-' + s.rec.d : ''}, ${s.rec.ko} KO</span></div></div><span class="purse">${T.euro(s.purse)}</span>${ico('options', 'gear', T.hub.options)}</div>
-      <div class="cols">${s.lesson && !s.swipe && !words ? adaAsk(T.lesson.ask, 'lesson', T.lesson.go, T.lesson.news) : ada(say)}${next}<div class="tiles"><button class="tile map" data-a="map">${icon('globe')}${T.map.tile}<span class="belts" role="img" aria-label="${T.map.titles(titles(s).length)}">${TOUR.map((z) => `<i class="${titles(s).includes(z.id) ? 'on' : ''}"></i>`).join('')}</span>${fresh ? `<span class="badge">${T.map.news}</span>` : ''}</button>${tile('train', 'train', T.hub.train, n ? `<span class="badge">${T.hub.sessions(n)}</span>` : '')}${tile('locker', 'locker', T.hub.locker)}${tile('board', 'board', T.hub.board)}${tile('combos', 'combos', T.hub.combos)}${tile('roster', 'faces', T.hub.roster)}${tile('free', 'glove', T.hub.free)}</div></div></section>`);
+      <div class="cols">${this.app.home.news ? this.stripOf('news') : s.lesson && !s.swipe && !words ? adaAsk(T.lesson.ask, 'lesson', T.lesson.go, T.lesson.news) : ada(say)}${next}<div class="tiles"><button class="tile map" data-a="map">${icon('globe')}${T.map.tile}<span class="belts" role="img" aria-label="${T.map.titles(titles(s).length)}">${TOUR.map((z) => `<i class="${titles(s).includes(z.id) ? 'on' : ''}"></i>`).join('')}</span>${fresh ? `<span class="badge">${T.map.news}</span>` : ''}</button>${tile('train', 'train', T.hub.train, n ? `<span class="badge">${T.hub.sessions(n)}</span>` : '')}${tile('locker', 'locker', T.hub.locker)}${tile('board', 'board', T.hub.board)}${tile('combos', 'combos', T.hub.combos)}${tile('roster', 'faces', T.hub.roster)}${tile('free', 'glove', T.hub.free)}</div></div></section>`);
   }
 
   /** Everybody there is to meet: a face and a name for those who have been seen, a shadow for the others. z: a zone, 'mondo' for the champions, '' for all. */
@@ -239,7 +240,7 @@ export class Ui {
   options(from = 'hub') {
     const o = this.c.s.set, O = T.options, tog = (k, l) => `<div class="opt"><span>${l}</span>${seg('set:' + k, [O.off, O.on], o[k] ? 1 : 0)}</div>`, sl = (k, l) => `<label class="opt"><span>${l}</span><input type="range" min="0" max="1" step="0.05" data-i="vol:${k}" value="${o[k]}"></label>`, ch = (k, l, list) => `<div class="opt"><span>${l}</span>${seg('set:' + k, list, Math.round(o[k]))}</div>`;
     this.set(`<section class="screen solid">${head(O.title, from === 'pause' ? 'pauseBack' : 'hub')}<div class="scroll"><div class="duo">${btn('controls', `${icon('pad')}${O.controls}`, 'wide withico', from)}${btn('camPage', `${icon('cam')}${T.camera.title}`, 'wide withico', from)}</div>${sl('music', O.music)}${sl('sfx', O.sfx)}${from === 'pause' ? '' : ch('level', O.level, O.levels)}${ch('aid', O.aid, O.aids)}${ch('shake', O.shake, O.shakes)}${tog('flash', O.flash)}${tog('calm', O.calm)}${tog('blood', O.blood)}${this.app.canBuzz || this.app.input.padOn ? tog('haptics', O.haptics) : ''}${ch('quality', O.quality, O.qualities)}<p class="small pulse">${O.qualityHint}</p>${ch('rate', O.rate, O.rates)}<p class="small pulse">${O.rateHint}</p><p class="small pulse">${this.app.stage?.pulse ? O.pulse(this.app.stage.pulse) : O.noPulse}</p>
-      <div style="display:grid;gap:8px;margin-top:16px">${btn('diag', T.diag.title, 'ghost wide', from)}${btn('how', O.how, 'ghost wide', from)}${from === 'pause' ? '' : `${this.app.home.way ? btn('home', T.home.title, 'ghost wide') : ''}${btn('lesson', T.lesson.title, 'ghost wide')}${btn('credits', O.credits, 'ghost wide')}<claude-share></claude-share>${btn('resetAsk', O.reset, 'ghost wide')}${this.app.home.kept ? `<p class="small" style="text-align:center">${T.home.kept}</p>` : ''}`}</div></div></section>`);
+      <div style="display:grid;gap:8px;margin-top:16px">${btn('diag', T.diag.title, 'ghost wide', from)}${btn('how', O.how, 'ghost wide', from)}${from === 'pause' ? '' : `${this.app.home.way ? btn('home', T.home.title, 'ghost wide') : ''}${btn('lesson', T.lesson.title, 'ghost wide')}${btn('credits', O.credits, 'ghost wide')}<claude-share></claude-share>${btn('resetAsk', O.reset, 'ghost wide')}${this.app.home.kept ? `<p class="small" style="text-align:center">${T.home.kept}</p>` : ''}`}<p class="small" style="text-align:center">${T.home.version(VERSION)}</p></div></div></section>`);
   }
   /** What this device does with the game: figures of the last fight, the device, and what may be done about it. */
   diag(from = this.diagFrom || 'hub') {

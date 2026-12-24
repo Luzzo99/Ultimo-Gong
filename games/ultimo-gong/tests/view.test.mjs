@@ -60,8 +60,8 @@ test('the picture is steady: no jumps, no trembling, whatever happens in the rin
 
 // Comandi 4: the quick step back, the uppercuts, the punch gathered under the guard and the walk of an analog stick are in the picture too.
 test('the new ways of moving keep the picture steady and the opponent in sight: step back, uppercuts, gathered punches, analog walk', () => {
-  for (const foe of ['tamburo', 'fulmine', 'gru']) for (const [aspect, view] of [[393 / 852, 0], [393 / 852, 1], [852 / 393, 0]]) {
-    const cam = new Lens(aspect, view, false); let was = null, v = null, top = 0, turns = 0, n = 0, aim = null, spin = 0, l = null, ref = null, sum = 0, lost = 0, backs = 0, far = 0; const free = { n: 0, sum: 0, lost: 0 };
+  for (const [aspect, view] of [[393 / 852, 0], [393 / 852, 1], [852 / 393, 0]]) { const free = { n: 0, sum: 0, lost: 0 }; for (const foe of ['tamburo', 'fulmine', 'gru']) {
+    const cam = new Lens(aspect, view, false); let was = null, v = null, top = 0, turns = 0, n = 0, aim = null, spin = 0, l = null, ref = null, sum = 0, lost = 0, backs = 0, far = 0;
     shadow({ foe, seconds: 14, play: (m, t, i) => {
       if (i % 50 === 0) m.punch(['upper', 'straight', 'upper', 'hook'][(i / 50) % 4], i % 100 ? 'L' : 'R');
       if (i % 190 === 95) { m.back(); backs++; } if (i % 190 === 125) m.punch('straight', 'R'); // away, and back in with the straight
@@ -81,6 +81,8 @@ test('the new ways of moving keep the picture steady and the opponent in sight: 
     assert.ok(top < 1.1, `${foe} ${aspect.toFixed(2)}: ${top.toFixed(2)} m/s`); assert.ok(turns < n / 60 * 1.5, `${foe} ${aspect.toFixed(2)}: changes its mind ${turns} times in ${(n / 60).toFixed(0)} s`); assert.ok(spin < 110, `${foe}: swings at ${spin.toFixed(0)} degrees a second`);
     // His own punches cross the picture: a glove on its way to a face covers it. What counts is the whole exchange, and above all the moments in which he is free to answer.
     assert.ok(face > 0.86, `${foe} view ${view} aspect ${aspect.toFixed(2)}: only ${(face * 100).toFixed(0)}% of the face`); assert.ok(gone < 0.12, `${foe} view ${view}: lost for ${(gone * 100).toFixed(1)}% of the time`);
-    assert.ok(free.n > 60 && free.sum / free.n > 0.93 && free.lost / free.n < 0.08, `${foe} view ${view} aspect ${aspect.toFixed(2)}, free to act: ${(free.sum / free.n * 100).toFixed(0)}% of the face, lost ${(free.lost / free.n * 100).toFixed(1)}% of ${free.n}`);
+  }
+    // Somebody who throws all the time is free for a few pictures at a time: the three opponents are counted together.
+    assert.ok(free.n > 200 && free.sum / free.n > 0.93 && free.lost / free.n < 0.08, `view ${view} aspect ${aspect.toFixed(2)}, free to act: ${(free.sum / free.n * 100).toFixed(0)}% of the face, lost ${(free.lost / free.n * 100).toFixed(1)}% of ${free.n}`);
   }
 });

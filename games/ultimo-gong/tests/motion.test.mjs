@@ -110,8 +110,12 @@ test('what is added on top of the pose never comes or goes in one picture: stagg
     assert.ok(turn < 1.2, `at ${fps}/s the chest swung at ${turn.toFixed(2)} m/s over the hips between two pictures`);
     // any action in the middle of a sway: here a guard that is hit ("hit" is an action for the body, the blend of the pose is the animator's own)
     fastest = 0; was = null; an.bob.wait = 0; see(Math.round(fps * 0.25)); assert.ok(an.bob.t < an.bob.d, 'the test wants a sway going on');
-    b.act = { k: 'gasp', t: 0 }; see(Math.round(fps * 0.5), () => { b.act.t += dt; }); b.act = null; see(fps);
+    b.act = { k: 'dash', t: 0 }; see(Math.round(fps * 0.5), () => { b.act.t += dt; }); b.act = null; see(fps);
     assert.ok(fastest < 0.9, `at ${fps}/s the hips moved at ${fastest.toFixed(2)} m/s between two pictures when an action cut the sway`);
+    // Out of breath his gloves and his trunk drop for a moment, and come up again: slowly, whatever the pace of the pictures, and never twice in a row like a cough.
+    b.st = 0; see(fps * 2); const up = an.rig.p.handL.y, ys = []; b.spent = 8; fastest = 0; was = null; turn = 0; see(fps * 3, () => { b.spent = Math.max(0, b.spent - dt); ys.push(an.rig.p.handL.y); });
+    let quick = 0, low = Math.min(...ys); for (let i = 2; i < ys.length; i++) quick = Math.max(quick, Math.abs(ys[i] - ys[i - 1]) * fps);
+    assert.ok(up - low > 0.08 && ys.at(-1) - low > 0.08, `at ${fps}/s the gloves drop by ${((up - low) * 100).toFixed(1)} cm and come back`); assert.ok(quick < 0.9 && fastest < 0.6 && turn < 0.6, `at ${fps}/s, out of breath, the glove moved at ${quick.toFixed(2)} m/s, the hips at ${fastest.toFixed(2)} and the chest at ${turn.toFixed(2)}`);
   }
 });
 

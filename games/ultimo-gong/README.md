@@ -29,7 +29,7 @@ Va bene anche qualunque altro spazio per siti statici con `https`: basta caricar
 
 L'app sulla schermata Home tiene una carriera sua, separata da quella giocata in Safari: conviene aggiungerla prima di cominciare.
 
-**Dopo ogni modifica in `web/`** lancia `node tools/make_sw.mjs`: aggiorna in `web/sw.js` l'elenco dei file e le loro impronte. Senza, chi ha già il gioco resta alla versione vecchia. Chi ce l'ha scarica solo i file cambiati e passa alla versione nuova all'apertura successiva, mai durante un incontro.
+**Dopo ogni modifica in `web/`** lancia `node tools/make_sw.mjs`: aggiorna in `web/sw.js` l'elenco dei file con le loro impronte, e in `web/src/version.js` il numero di versione che si legge in **Opzioni**. Senza, chi ha già il gioco resta alla versione vecchia. Chi ce l'ha scarica solo i file cambiati e trova la versione nuova alla prima apertura; se la rete è lenta (oltre 20 secondi) gioca con quella che ha e la nuova arriva all'apertura dopo. Durante un incontro non cambia mai niente; in palestra compare **Versione nuova · Aggiorna**.
 
 ## Come app nativa, con un Mac
 

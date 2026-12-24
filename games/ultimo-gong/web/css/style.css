@@ -85,6 +85,7 @@ claude-share { justify-self: center; margin-top: 6px; --claude-color: var(--pape
 .title.low { padding-bottom: calc(var(--b) + 78px); } .title.low .tap { padding-bottom: 20px; }
 .strip { position: absolute; left: var(--l); right: var(--r); bottom: var(--b); max-width: 440px; margin: 0 auto; min-height: 64px; padding: 8px 10px 8px 8px; display: flex; gap: 11px; align-items: center; background: #f4ead0; color: var(--ink); font-size: 16px; line-height: 1.15; animation: in .28s ease-out; }
 .strip img { width: 48px; height: 48px; flex: none; } .strip b { display: block; font: 400 21px/1.12 var(--disp); text-transform: uppercase; } .strip .cta { flex: none; background: var(--red); color: #fff6e4; font: 400 19px/1 var(--disp); text-transform: uppercase; padding: 13px 13px 14px; }
+.hub .strip { position: relative; left: auto; right: auto; bottom: auto; max-width: none; margin: 0; }
 .strip .ink { display: block; height: 4px; margin-top: 5px; background: #17131026; } .strip .ink i { background: var(--red); }
 .strike { animation: strike .9s cubic-bezier(.2, .9, .3, 1) !important; }
 @keyframes strike { 0% { transform: scale(1); } 6% { transform: scale(.94) rotate(-4deg); } 16% { transform: scale(1.06) rotate(3deg); } 30% { transform: scale(.98) rotate(-2deg); } 46% { transform: scale(1.02) rotate(1.2deg); } 100% { transform: none; } }
@@ -153,22 +154,25 @@ claude-share { justify-self: center; margin-top: 6px; --claude-color: var(--pape
 
 /* ---- fight display ---- */
 #hud { font-variant-numeric: tabular-nums; }
+/* Each piece has a layer of its own, as small as itself: the bars, that move at every picture, are slid by the browser without painting anything, and a
+   writing that comes or goes does not paint again a sheet as large as the screen over the ring. */
+#hud > *, #hud::before, .hp i, .st2 i, .gr i { will-change: transform; } #hud > .glow, #hud > .zones, #hud > .ask { will-change: auto; } /* these are as large as the screen */
 .bars { position: absolute; left: calc(var(--l) - 4px); right: calc(var(--r) - 4px); top: calc(var(--t) + 2px); display: grid; grid-template-columns: 1fr 66px 1fr; gap: 8px; align-items: start; }
 .bx { min-width: 0; }
 .bx .nm { font: 400 clamp(17px, 4.9vmin, 25px)/1.1 var(--disp); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 6px #000c; margin-bottom: 4px; }
 .bx.f .nm { text-align: right; }
-.hp { position: relative; height: 15px; background: #0d0908c9; overflow: hidden; }
+.hp { position: relative; height: 15px; background: #0d0908c9; }
 .hp i, .st2 i { position: absolute; inset: 0; transform-origin: 0 50%; }
 .bx.f .hp i, .bx.f .st2 i { transform-origin: 100% 50%; }
 .hp .cap { background: #ffffff24; } .hp .ghost { background: #ff8b3a; } .hp .fill { background: #f3e6c6; } .bx.low .fill { background: #e8402f; }
-.st2 { position: relative; height: 5px; margin-top: 3px; background: #0d0908a8; overflow: hidden; } .st2 i { background: #4fc6bb; } .bx.dry .st2 i { background: #e8402f; }
+.st2 { position: relative; height: 5px; margin-top: 3px; background: #0d0908a8; } .st2 i { background: #4fc6bb; } .bx.dry .st2 i { background: #e8402f; }
 .bx .pips { display: flex; gap: 4px; margin-top: 4px; height: 8px; } .bx.f .pips { justify-content: flex-end; } .pips u { width: 8px; height: 8px; border-radius: 50%; background: #e8402f; }
 .clock { text-align: center; text-shadow: 0 1px 6px #000c; }
 .clock b { display: block; font: 400 clamp(27px, 7.6vmin, 36px)/1 var(--disp); }
 .clock span { font: 700 14px/1 var(--txt); }
 #pauseb { position: absolute; left: 50%; top: 0; width: 124px; height: calc(var(--t) + 66px); margin-left: -62px; padding: 0; border: 0; pointer-events: auto; background: none; } #pauseb:active { background: radial-gradient(closest-side, #fff3d633, #fff3d600); } #pauseb:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; } .over #pauseb { pointer-events: none; }
 /* the grit: a line that fills up, never something to touch */
-.gr { position: relative; height: 4px; margin-top: 3px; background: #0d0908a8; overflow: hidden; } .gr i { position: absolute; inset: 0; transform-origin: 0 50%; background: #c9862b; }
+.gr { position: relative; height: 4px; margin-top: 3px; background: #0d0908a8; } .gr i { position: absolute; inset: 0; transform-origin: 0 50%; background: #c9862b; }
 .bx em { display: none; margin-top: 5px; font: 700 15px/1.1 var(--txt); color: #ffd98a; text-shadow: 0 1px 6px #000, 0 0 3px #000; white-space: nowrap; }
 .bx.full .gr { height: 6px; box-shadow: 0 0 14px #ffb52e; } .bx.full .gr i { background: #ffc84a; animation: blink .7s infinite alternate; } .bx.full em { display: block; } .bx.typed em { visibility: hidden; }
 @keyframes pulse { to { transform: scale(1.10); } }
@@ -209,7 +213,7 @@ claude-share { justify-self: center; margin-top: 6px; --claude-color: var(--pape
 .zones div { position: absolute; bottom: 0; left: 0; width: 50%; height: 46%; opacity: 0; transition: opacity .07s; background: radial-gradient(ellipse at 20% 100%, #ffc23d9e, #ffb52e40 42%, #ffb52e00 70%); } .zones div + div { left: 50%; background: radial-gradient(ellipse at 80% 100%, #ffc23d9e, #ffb52e40 42%, #ffb52e00 70%); } .zones .on { opacity: 1; }
 .zones .two { background: radial-gradient(ellipse at 20% 100%, #58d6ff9e, #58d6ff40 42%, #58d6ff00 70%); } .zones .two + .two { background: radial-gradient(ellipse at 80% 100%, #58d6ff9e, #58d6ff40 42%, #58d6ff00 70%); }
 /* light on the edges, for beginners: where to go, or below when it is time for the guard */
-.glow i { position: absolute; opacity: 0; transition: opacity .06s; } .glow .on { opacity: 1; } .glow .left, .glow .right { top: 24%; bottom: 0; width: 34%; } .glow .left { left: 0; background: radial-gradient(ellipse at 0 55%, #ffc23dc4, #ffb52e3d 45%, #ffb52e00 70%); } .glow .right { right: 0; background: radial-gradient(ellipse at 100% 55%, #ffc23dc4, #ffb52e3d 45%, #ffb52e00 70%); } .glow .guard { left: 0; right: 0; bottom: 0; height: 26%; background: radial-gradient(ellipse at 50% 100%, #ffc23dc4, #ffb52e3d 45%, #ffb52e00 70%); }
+.glow i { position: absolute; opacity: 0; visibility: hidden; transition: opacity .06s, visibility 0s .06s; } .glow .on { opacity: 1; visibility: visible; transition-delay: 0s; } .glow .left, .glow .right { top: 24%; bottom: 0; width: 34%; } .glow .left { left: 0; background: radial-gradient(ellipse at 0 55%, #ffc23dc4, #ffb52e3d 45%, #ffb52e00 70%); } .glow .right { right: 0; background: radial-gradient(ellipse at 100% 55%, #ffc23dc4, #ffb52e3d 45%, #ffb52e00 70%); } .glow .guard { left: 0; right: 0; bottom: 0; height: 26%; background: radial-gradient(ellipse at 50% 100%, #ffc23dc4, #ffb52e3d 45%, #ffb52e00 70%); }
 /* the lesson: a finger that does what is asked, where the thumb is. --x, --y: how far it goes */
 #hud .ask { position: absolute; inset: 0; } /* what the lesson asks for: thumbs drawn where they rest, or the key that does it */
 .ask > div { position: absolute; width: 0; height: 0; --x: 0px; --y: 0px; --l: 0px; --a: 0deg; } .ask i { position: absolute; left: -27px; top: -27px; width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #fff8e6f0, #ffe2a8d9 58%, #ffc84acc); box-shadow: 0 0 26px #ffb52ea6, 0 2px 10px #000a; animation: slide 1.5s infinite; }

@@ -305,13 +305,13 @@ test('an even pace under sixty belongs to the scene that needed it, and to the p
 
 test('the fluidity report tells what the device did, in plain words, whatever happened', async () => {
   const { T } = await import('../web/src/text.js');
-  const env = { device: 'iPhone', ios: true, os: '18.2', where: 'browser', gpu: 'Apple GPU', screen: [393, 852], dpr: 3, hz: 60, aim: 60, rate: 0, quality: 0, ctrl: 0, pad: '', by: 'touch' };
+  const env = { version: '24.12.2026 · a1b2c3', device: 'iPhone', ios: true, os: '18.2', where: 'browser', gpu: 'Apple GPU', screen: [393, 852], dpr: 3, hz: 60, aim: 60, rate: 0, quality: 0, ctrl: 0, pad: '', by: 'touch' };
   const part = (fps, work = 2, events = 0, input = 0) => ({ n: 900, fps, work, events, input });
   const base = { fps: 60, low: 58, tier: 2, w: 668, h: 1448, ow: 943, oh: 2045, hz: 60, n: 5400, mid: 16.7, p95: 16.7, p99: 17, worst: 33.3, late: 0.004, jolts: 0, stops: 0, aim: 60, scale: 1, auto: true, rate: 0, dpr: 3,
     work: { mid: 2.1, p95: 3.4, late: -1 }, page: { mid: 1.2, p95: 2.2, late: -1 }, gap: 1000 / 60, beats: [0.996, 0.004, 0], by: { free: part(60), held: part(60, 2.2, 1.1, 0.05), scene: part(60, 1.5) },
     pace: { tried: 0, undone: 0, evens: 0, verdict: '', even: false, hold: 0, trial: false, light: 0, first: 2 } };
   const clean = (s) => { assert.ok(!/undefined|NaN|null|\[object/.test(s), s); assert.ok(!/abbass/i.test(s)); return s; };
-  const fine = clean(T.diag.text(base, env)); assert.match(fine, /non è mai stata alleggerita/); assert.match(fine, /Tutto regolare/); assert.match(fine, /60 senza dita sullo schermo, 60 con un dito/); assert.match(fine, /1,1 segnali di tocco per immagine/);
+  const fine = clean(T.diag.text(base, env)); assert.match(fine, /versione 24\.12\.2026 · a1b2c3/); // which version he is playing: an old copy on a phone explains a lot assert.match(fine, /non è mai stata alleggerita/); assert.match(fine, /Tutto regolare/); assert.match(fine, /60 senza dita sullo schermo, 60 con un dito/); assert.match(fine, /1,1 segnali di tocco per immagine/);
   assert.match(fine, /Lavoro del gioco per ogni immagine[^\n]*2,1 ms di solito, 3,4 ms al 95%, su 16,7 ms/); assert.match(fine, /Lavoro del browser dopo ogni immagine[^\n]*1,2 ms di solito/); assert.ok(!/Passo regolare/.test(fine));
   // the phone of the video: late whatever it draws. The picture was tried lighter once, it was no use, it is whole again; an even thirty since
   const stuck = clean(T.diag.text({ ...base, fps: 30, low: 30, aim: 30, gap: 1000 / 30, mid: 33.3, p95: 33.3, late: 0.02, beats: [0.98, 0.02, 0], work: { mid: 2.4, p95: 4, late: 2.6 }, page: { mid: 3, p95: 9, late: 12.5 }, by: { free: part(31), held: part(30, 2.4, 2.3, 0.1), scene: null },

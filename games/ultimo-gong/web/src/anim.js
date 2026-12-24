@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { CH, NCH, newPose } from './rig.js';
 import { make, POSE, STRIKE, STYLE } from './poses.js';
 import { Ragdoll } from './ragdoll.js';
-import { headPath, isDodge, LOW, turnOf } from './moves.js';
+import { AIR, headPath, isDodge, LOW, turnOf } from './moves.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ss = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -59,7 +59,7 @@ export class Animator {
     this.sp = { hed: new Spring(S.hed, 210, 13), spn: new Spring(S.spn, 150, 12), pel: new Spring(S.pel, 130, 11) };
     this.feet = { L: { x: 0, z: 0, yaw: 0, t: 1, lift: 0 }, R: { x: 0, z: 0, yaw: 0, t: 1, lift: 0 } };
     this.pain = 0; this.effort = 0; this.mouth = 0; this.blinkT = 1 + seed; this.blink = 0;
-    this.sm = {}; this.guardK = 0; this.lowK = 0; this.openK = 0; this.tired = 0; this.eyes = 0;
+    this.sm = {}; this.guardK = 0; this.lowK = 0; this.openK = 0; this.tired = 0; this.spentK = 0; this.eyes = 0;
     this.beat = this.t * (this.style.rate || 1.6); this.breath = this.t * 2.2; this.calm = 1; this.idle = 1; this.reel = 0; // where the legs and the lungs are in their rhythm: added up picture by picture, see update()
     this.hold = null;     // forced pose: win, sit, pose, or an array of channels
     this.hop = 0;         // both feet off the floor (metres), for the rope
@@ -157,12 +157,12 @@ export class Animator {
     soft('loadK', b && b.load > 0 && !act ? b.load : 0, act ? 20 : 9);
     this.eyes = ease(this.eyes, foe && b && !this.fall && !foe.fall ? clamp(foe.rig.anchor.head.y - rig.anchor.head.y, -0.15, 0.13) : 0, 2.2);
     this.tired = ease(this.tired, b ? clamp(1.15 - b.st / b.stMax * 1.6) : 0, 2);
+    soft('spentK', b && b.spent > AIR.again - AIR.spent && !a && !guardOn ? 1 : 0, a || guardOn ? 14 : 6); // out of air he sags, and straightens up as soon as he is asked for something
 
     // ---- which pose should the body be in?
-    const key = this.hold || (a ? (isDodge(a) ? a.k : a.k === 'gasp' ? 'gasp' : a.k === 'hit' ? 'hit' : 'act') : b && b.stun > 0 ? 'stun' : 'ready');
+    const key = this.hold || (a ? (isDodge(a) ? a.k : a.k === 'hit' ? 'hit' : 'act') : b && b.stun > 0 ? 'stun' : 'ready');
     const fresh = a !== this.wasAct || key !== this.key;
     if (this.hold) T.set(typeof this.hold === 'string' ? G[this.hold] : this.hold);
-    else if (a && a.k === 'gasp') T.set(G.gasp);
     else if (!a && b && b.stun > 0) T.set(G.stun);
     else {
       T.set(this.style.pose);
@@ -172,6 +172,7 @@ export class Animator {
       if (this.guardK > 0.01) this.mix(T, G.high, this.guardK);
       if (this.lowK > 0.01) this.mix(T, G.low, this.lowK, HANDS); // the head comes with it, below
       if (this.tired > 0.05 && !act) { T[CH.hanL + 1] -= 0.05 * this.tired; T[CH.hanR + 1] -= 0.05 * this.tired; T[CH.spn] += 0.10 * this.tired; }
+      if (this.spentK > 0.01) this.mix(T, G.gasp, this.spentK * 0.55);
       // Gathering a punch: he sits on his legs, the trunk winds up behind the gloves, the shoulders come up.
       if (this.loadK > 0.01) { const k = this.loadK; T[CH.pel + 1] -= 0.030 * k; T[CH.pel + 2] -= 0.012 * k; T[CH.spn] += 0.06 * k; T[CH.pelR + 1] -= 0.10 * k; T[CH.spn + 1] -= 0.06 * k; T[CH.claL] += 0.035 * k; T[CH.claR] += 0.035 * k; T[CH.heeR] += 0.10 * k; }
       if (this.swatT > 0) { this.swatT = Math.max(0, this.swatT - dt / 0.27); const k = Math.sin(Math.PI * Math.min(1, (1 - this.swatT) * 1.5)), H = CH['han' + this.swatC], in_ = this.swatC === 'L' ? -1 : 1; T[H] += in_ * 0.055 * k; T[H + 1] -= (this.swatLow ? 0.01 : 0.04) * k; T[H + 2] += 0.14 * k; T[CH.spn + 1] += in_ * 0.10 * k; T[CH['cla' + this.swatC] + 1] += 0.10 * k; }
@@ -204,7 +205,7 @@ export class Animator {
     soft('calm', this.hold ? 0.25 : act ? 0.2 : a ? 0.45 : 1, 18);
     soft('idle', !this.hold && !a ? 1 : 0, 18); soft('reel', key === 'stun' ? 1 : 0, 16); // what is added on top of the pose comes and goes in a few pictures, never in one
     const P = this.P, st = this.style, calm = this.calm, rate = (st.rate || 1.6) * (1 - this.tired * 0.35);
-    this.beat += dt * rate; this.breath += dt * (2.2 + this.tired * 5.5);
+    this.beat += dt * rate; this.breath += dt * (2.2 + this.tired * 2.9); // up to fifty breaths a minute, deep: quicker than that it looks like shaking
     const ph = (opt.beat !== undefined ? opt.beat : this.beat) * Math.PI * 2, bo = (st.bounce ?? 1) * calm * (1 - this.tired * 0.45), sw = (st.sway || 1) * calm;
     const up = 0.5 - 0.5 * Math.cos(ph), rock = (this.rock = Math.sin(ph / 2 + 0.5) * Math.min(1, 0.45 + bo * 0.5) * (this.hold ? 0.5 : calm));
     P[CH.pel + 1] += (up - 0.62) * 0.030 * bo; P[CH.pelR + 1] += rock * 0.035;
@@ -214,7 +215,7 @@ export class Animator {
     P[CH.claL] += Math.sin(ph / 2 - 0.6) * 0.045 * bo; P[CH.claR] -= Math.sin(ph / 2 - 0.6) * 0.045 * bo;
     P[CH.hanL + 1] += Math.sin(ph - 0.9) * 0.007 * bo; P[CH.hanR + 1] += Math.sin(ph - 1.3) * 0.006 * bo; P[CH.hanL + 2] += Math.sin(ph / 2 + 0.2) * 0.012 * bo;
     this.weave(dt, P, st.sway || 1, clamp(this.idle), !this.hold && !a);
-    const br = Math.sin(this.breath), ba = 0.013 + this.tired * 0.048;
+    const br = Math.sin(this.breath), ba = 0.013 + this.tired * 0.042;
     this.air = (0.5 + 0.5 * br) * (0.010 + this.tired * 0.020);
     P[CH.spn] += br * ba; P[CH.claL] += br * ba * 1.3; P[CH.claR] += br * ba * 1.3; P[CH.hed] -= br * ba * 0.7;
     { // the gloves have a weight: they stay behind when the body starts, and arrive late when it stops
@@ -437,7 +438,7 @@ export class Animator {
     this.blink = Math.max(out ? 1 : 0, this.blink - dt * 7);
     f.set('pain', clamp(this.pain) * 0.95);
     f.set('effort', clamp(Math.max(this.effort, glad ? 0 : 0.18) * (1 - this.pain * 0.6)));
-    f.set('open', clamp(Math.max(this.mouth, this.tired * (0.32 + 0.22 * Math.sin(this.t * 7)), this.key === 'gasp' || this.key === 'stun' ? 0.6 : 0, out ? 0.5 : 0, glad ? 0.75 : 0, act ? this.effort * 0.22 : 0)));
+    f.set('open', clamp(Math.max(this.mouth, this.tired * (0.32 - 0.20 * Math.sin(this.breath)), this.spentK * 0.6, this.key === 'stun' ? 0.6 : 0, out ? 0.5 : 0, glad ? 0.75 : 0, act ? this.effort * 0.22 : 0)));
     f.set('blink', clamp(this.blink * 1.3));
     if (foe) {
       v.copy(opt.look || foe.rig.anchor.head).sub(this.rig.anchor.head).applyQuaternion(q.copy(this.rig.q.head).invert());

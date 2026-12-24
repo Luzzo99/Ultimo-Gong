@@ -14,7 +14,14 @@ export const PUNCH = {
   body: { lead: { hit: 0.21, rec: 0.25, dmg: 3.4, st: 7.5 }, rear: { hit: 0.25, rec: 0.29, dmg: 4.3, st: 8.5 }, tell: 1.0 },
 };
 /** Global balance knobs, set by the numbers in tests/balance.mjs. */
-export const TUNE = { hp: 1, power: 1, guard: 0, react: 0, gap: 1, tiredDmg: 0.45, tiredSlow: 1.4 };
+export const TUNE = { hp: 1, power: 1, guard: 0, react: 0, gap: 1, tiredDmg: 0.25, tiredSlow: 1.12 };
+/** Fatigue. Every order is obeyed, always and at once: a tired boxer hits softer, he does not stop listening.
+ *  from: the share of stamina under which his blows begin to lose weight, little by little; with none left they keep TUNE.tiredDmg of it, and
+ *  each takes TUNE.tiredSlow times as long. cap: what a blow thrown without air takes from the stamina that will come back. spent: how long he
+ *  stands badly, with his gloves lower, when the air has gone; again: before it can happen, and be told, another time. */
+export const AIR = { from: 0.30, cap: 0.8, spent: 1.1, again: 8 };
+/** How tired his arms are, 0 to 1. */
+export const weary = (b) => 1 - smooth(b.st / b.stMax / AIR.from);
 
 /** Distance between the feet of the two boxers, [lead hand, rear hand]: where a punch lands best and the farthest it
  *  can land with the arm stretched. step: how much ground the puncher may cover to get there. */
