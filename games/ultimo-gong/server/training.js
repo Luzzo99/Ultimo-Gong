@@ -59,7 +59,7 @@ const missing = (a, C) => C.sessions.size - a.left;
 // ---- what gems buy --------------------------------------------------------------------------------
 /** What it would cost now, and what it would change: shown before anybody says yes. why: the reason, when it cannot be had. */
 export function quote(a, now, what, C) {
-  tick(a, now, C); const S = Object.hasOwn(C.shop, String(what)) ? C.shop[what] : null; if (!S) return no('what');
+  tick(a, now, C); const S = typeof what === 'string' && Object.hasOwn(C.shop, what) ? C.shop[what] : null; if (!S) return no('what');
   const q = { what, gems: S.gems, have: a.gems, after: a.gems - S.gems, today: Math.max(0, S.day - (a.day.n[what] || 0)), why: '' }, m = missing(a, C);
   if (what === 'session') Object.assign(q, { left: Math.min(C.sessions.size, a.left + 1) });
   if (what === 'fast') { const to = Math.max(a.clock, a.fast) + S.minutes * 60000; Object.assign(q, { speed: S.speed, minutes: S.minutes, full: [wait(a, m, C), wait(a, m, C, to)], next: [m && wait(a, 1, C), m && wait(a, 1, C, to)] }); if (to > a.clock + S.ahead * 60000) q.why = 'ahead'; }

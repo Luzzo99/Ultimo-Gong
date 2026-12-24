@@ -93,7 +93,7 @@ export function repair(raw) {
   if (!raw || typeof raw !== 'object') return s;
   const num = (x, d, lo = 0, hi = 1e9) => (typeof x === 'number' && isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d);
   s.name = typeof raw.name === 'string' ? raw.name.slice(0, 18) : '';
-  s.id = LOOKS[raw.id] && raw.id.startsWith('p_') ? raw.id : '';
+  s.id = typeof raw.id === 'string' && LOOKS[raw.id] && raw.id.startsWith('p_') ? raw.id : '';
   s.born = num(raw.born, 0, 0, 1e15); s.n = Math.round(num(raw.n, 0)); s.after = num(raw.after, 0, 0, 1e15);
   s.south = !!raw.south; s.lesson = !!raw.lesson; s.swipe = !!raw.swipe; s.flow = !!raw.flow; s.dual = !!raw.dual; s.crowned = !!raw.crowned;
   for (const k in s.stats) s.stats[k] = num(raw.stats?.[k], 0, 0, 10);

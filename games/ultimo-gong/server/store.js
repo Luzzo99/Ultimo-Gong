@@ -12,7 +12,7 @@ export class Folder extends Memory {
   constructor(dir) { super(); this.dir = dir; mkdirSync(dir, { recursive: true }); }
   get(id) { const a = super.get(id); if (a) return a; try { const b = JSON.parse(readFileSync(join(this.dir, `${id}.json`), 'utf8')); this.all.set(id, b); return b; } catch { return null; } }
   put(a, lines = []) {
-    const f = join(this.dir, `${a.id}.json`); if (lines.length) appendFileSync(join(this.dir, 'ledger.jsonl'), lines.map((e) => `${JSON.stringify({ id: a.id, ...e })}\n`).join(''));
-    writeFileSync(`${f}.new`, JSON.stringify(a)); renameSync(`${f}.new`, f); this.all.set(a.id, a); // never a file half written
+    const f = join(this.dir, `${a.id}.json`); writeFileSync(`${f}.new`, JSON.stringify(a)); renameSync(`${f}.new`, f); this.all.set(a.id, a); // never a file half written, and no line for something that has not happened
+    if (lines.length) appendFileSync(join(this.dir, 'ledger.jsonl'), lines.map((e) => `${JSON.stringify({ id: a.id, ...e })}\n`).join(''));
   }
 }

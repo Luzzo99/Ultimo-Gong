@@ -32,7 +32,7 @@ test('hammering without looking at the light gets nothing, with two thumbs or wi
 });
 test('one thumb and then the other is a whole blow; the same hand, or both together, half of one, and nothing is broken', () => {
   const D = ball(); green(D); flurry(D, 0.2, { n: 4 }); assert.equal(D.b.fill, 4); assert.equal(D.y.c.hits, 4); const last = D.b.hand, run1 = D.y.streak;
-  hit(D, last); assert.deepEqual(tags(D.drain()), ['same']); assert.equal(D.b.fill, 4.5); assert.equal(D.y.c.hits, 4); assert.equal(D.y.streak, run1 + 1); wait(D, 0.2); hit(D, other(last)); assert.equal(D.b.fill, 5.5); wait(D, TOGETHER / 2); hit(D, last); assert.equal(D.b.fill, 6, 'two thumbs at once are not two blows');
+  hit(D, last); assert.deepEqual(tags(D.drain()), ['same']); assert.equal(D.b.fill, 4.5); assert.equal(D.y.c.hits, 4); assert.equal(D.y.streak, run1); wait(D, 0.2); hit(D, other(last)); assert.equal(D.b.fill, 5.5); wait(D, TOGETHER / 2); hit(D, last); assert.equal(D.b.fill, 6, 'two thumbs at once are not two blows');
 });
 test('a quicker flurry is worth more, up to what a body can do', () => {
   const worth = (gap) => { const D = ball(); green(D); flurry(D, gap); return D.y.points; }, w = [0.4, 0.3, 0.2, 0.125, 0.092].map(worth); for (let i = 1; i < w.length; i++) assert.ok(w[i] > w[i - 1] * 1.05, w.join(' ')); assert.ok(worth(0.05) <= w[4] * 1.1, 'beyond eleven a second nothing more is paid');

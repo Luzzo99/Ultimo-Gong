@@ -89,7 +89,7 @@ export class Account {
   stop() { clearInterval(this.ticker); this.ticker = 0; }
   /** The time that is left, from the server's answer on: how long ago that was is told by a clock that starts with the page, not by the one of the phone, which can be set. */
   count() {
-    const S = this.state.sessions, M = this.marks, gone = performance.now() - this.at, next = Math.max(0, S.next - gone), fast = S.fast - gone, O = T.online, words = S.next ? time(next) : ''; if (M.was === words) return; M.was = words;
+    const S = this.state.sessions, M = this.marks, gone = performance.now() - this.at, next = Math.max(0, S.next - gone), fast = S.fast - gone, O = T.online, words = S.next ? time(next) : '', line = `${words} ${fast > 0 ? time(fast) : ''} ${S.next && next <= 0 ? Math.floor(gone / 5000) : ''}`; if (M.was === line) return; M.was = line; // when a session is due and the line is down, it asks again every five seconds
     M.n.textContent = S.next ? O.next(words) : O.full; M.all.textContent = S.next && S.full > S.next ? O.all(time(Math.max(0, S.full - gone))) : ''; M.quick.hidden = !(fast > 0); if (fast > 0) M.quick.textContent = O.faster(S.speed, time(fast));
     if (M.bar) M.bar.style.transform = `scaleX(${(S.got + (1 - S.got) * (1 - next / S.next)).toFixed(3)})`; if (S.next && next <= 0) this.refresh(); // it is back: how many there are now, only the server knows
   }
@@ -111,12 +111,13 @@ export class Account {
   // ---- an exercise --------------------------------------------------------------------------------
   /** Its page: levels, goals, how it works. */
   async intro(v) {
-    const { app } = this, [k, l] = v.split(':'), g = app.gym; if (!(await app.settle()) || !(await app.outside(k))) return; app.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.career.s.sessions = Math.max(1, this.state.sessions.left); // without sessions the button says no by itself: there is no training for nothing here
+    const { app } = this, [k, l] = v.split(':'), g = app.gym; if (!(await app.settle()) || !(await app.outside(k))) return; app.swap(app.career.player()); app.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.career.s.sessions = Math.max(1, this.state.sessions.left); // without sessions the button says no by itself: there is no training for nothing here
     this.pages.drillIntro(k, Math.min(l === undefined ? 9 : +l, this.career.top(k)), app.input.padded ? T.pads.drills[k]((...a) => app.key(...a) || '?') : app.desk ? T.drills[k].keys : '');
   }
   async play(v, el) {
-    const [kind, l] = v.split(':'), level = Math.min(+l || 0, LEVELS - 1), out = await this.talk('start', { kind, level, rules: RULES, ...this.me }, el); if (!out) return; if (out.error) return this.trouble(out.error);
-    if (!(await this.app.settle())) return; this.stop(); this.sent = null; this.app.startDrill(`${kind}:${level}`, out.ticket); // it puts the ticket in `playing`
+    const [kind, l] = v.split(':'), level = Math.min(+l || 0, LEVELS - 1), out = await this.talk('start', { kind, level, rules: RULES, ...this.me }, el); if (!out) return;
+    if (!el.isConnected || el.closest('.leave')) { if (out.ticket) this.ask('drop', { ticket: out.ticket.id }); return; } if (out.error) return this.trouble(out.error); // on a slow line he may have gone elsewhere: nothing starts under his hands
+    if (!(await this.app.settle()) || !(await this.app.outside(kind))) return; this.stop(); this.sent = null; this.app.swap(this.app.career.player()); this.app.startDrill(`${kind}:${level}`, out.ticket); // it puts the ticket in `playing`
   }
   /** The mate of a round of sparring has not come: nothing has been played, and nothing has to be paid for it if the server hears it at once. */
   give(ticket) { this.playing = null; this.ask('drop', { ticket: ticket.id }); }
@@ -132,7 +133,7 @@ export class Account {
   async send() {
     this.wait(T.online.counting); const out = await this.ask('finish', this.sent), here = this.waiting; if (!out.error) this.sent = null; if (!here) return; if (out.error) return this.trouble(out.error); const { app } = this, S = app.sound, r = out.result, g = r.gain;
     this.pages.drillEnd(r.kind, r.level, { points: r.points, score: r.score, stars: r.stars, value: (w) => r.values[w] }, g, r.why);
-    const n = this.state.sessions, p = document.createElement('p'); p.className = 'small'; p.textContent = `${r.same ? '' : `${T.online.other} `}${n.left ? T.online.left(n.left, n.size) : T.online.noneLeft(time(n.next))}`; app.ui.root.querySelector('.sum .row')?.before(p);
+    const n = this.state.sessions, p = document.createElement('p'); p.className = 'small'; p.textContent = `${r.same ? '' : `${T.online.other} `}${n.left ? T.online.left(n.left, n.size) : T.online.noneLeft(time(n.next))}`; (app.ui.root.querySelector('.sum .out') || app.ui.root.querySelector('.sum .row'))?.before(p);
     if (g.opened) S.play('stamp', { at: 0.5 }); if (r.stars) { S.play('win', { at: 0.35, v: 0.5 }); app.buzz('success'); }
   }
 }

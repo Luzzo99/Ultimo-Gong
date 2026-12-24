@@ -2,7 +2,7 @@
 // tests move; only the last ones go through a real port, and they need `npm install` in server/.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Api, digest } from '../server/api.js';
@@ -169,6 +169,19 @@ test('accounts on a disk are found again, and every movement of gems has its lin
     const two = new Api({ store: new Folder(dir), config, now: () => T0 + 5000 }), s = (await request(two, '/t/state', {}, token)).body.state; assert.deepEqual([s.sessions.left, s.gems, s.open.kind], [6, 30, 'bag']); await request(two, '/t/buy', { what: 'session', key: 'on-the-disk', price: C.shop.session.gems }, token);
     const lines = readFileSync(join(dir, 'ledger.jsonl'), 'utf8').trim().split('\n').map((x) => JSON.parse(x)); assert.deepEqual(lines.map((e) => [e.what, e.gems, e.left]), [['welcome', 30, 30], ['session', -C.shop.session.gems, 30 - C.shop.session.gems]]);
   } finally { rmSync(dir, { recursive: true }); }
+});
+
+test('what cannot be written has not happened: no gems taken, no line in the ledger', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'oath-')); try {
+    const store = new Folder(dir), a = open('b'.repeat(24), 'h', T0, C); store.put(a, []); rmSync(dir, { recursive: true }); mkdirSync(dir); mkdirSync(join(dir, `${a.id}.json.new`)); // a disk that refuses the account
+    assert.throws(() => store.put({ ...a, gems: 5 }, [{ n: 1, what: 'x', gems: 5, left: 5 }])); assert.equal(existsSync(join(dir, 'ledger.jsonl')), false);
+  } finally { rmSync(dir, { recursive: true }); }
+  const { AccountObject } = await import('../server/worker.js'), kept = new Map(); let full = false; const born = () => new AccountObject({ storage: { get: async (k) => structuredClone(kept.get(k)), put: async (all) => { if (full) throw new Error('disk'); for (const k in all) kept.set(k, structuredClone(all[k])); } } }); let o = born();
+  const id = 'c'.repeat(24), ask = async (op, body = {}) => (await o.fetch(new Request('https://account/', { method: 'POST', body: JSON.stringify({ op, id, hash: 'h', body }) }))).json(); await ask('hello'); assert.equal((await ask('start', { kind: 'bag', level: 0, rules: RULES })).state.sessions.left, 6);
+  const price = CONFIG.shop.session.gems, had = 100; kept.get('a').gems = had; o = born(); full = true; await assert.rejects(ask('buy', { what: 'session', key: 'never-written', price })); full = false; assert.equal((await ask('state')).state.gems, had); assert.equal((await ask('buy', { what: 'session', key: 'never-written', price })).state.gems, had - price, 'and asked again it is done, once'); assert.equal(kept.get('a').gems, had - price);
+});
+test('a request with something odd in it is refused, and breaks nothing', () => {
+  for (const what of [['session'], { toString: 'x' }, null, 7, '', 'constructor', '__proto__']) { const a = fresh(500), was = a.left; assert.equal(quote(a, T0, what, C).error, 'what'); assert.equal(buy(a, T0, { what, key: 'odd-request', price: 0 }, C).error, 'what'); assert.equal(a.gems, 500); assert.equal(a.left, was); }
 });
 
 test('the numbers of the shop make sense', () => {

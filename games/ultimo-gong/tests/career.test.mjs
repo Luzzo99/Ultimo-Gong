@@ -10,7 +10,7 @@ const born = (extra = {}) => new Career(memory({ v: 1, id: 'p_nino', name: 'Nino
 const KO = { winner: 'p', how: 'KO', round: 1, time: 20 }, POINTS = { winner: 'p', how: 'PUNTI', round: 3, time: 60 }, LOST = { winner: 'f', how: 'KO', round: 2, time: 20 };
 
 test('any garbage in storage becomes a usable save', () => {
-  for (const bad of [null, 1, 'x', [], {}, { stats: null, own: 7, gear: { gloves: 'nope' }, beaten: 'all', set: { music: 'loud', level: 99 } }, { stats: { power: NaN, speed: -4, wind: 1e9 }, purse: -5, name: 42, id: '__proto__' }]) {
+  for (const bad of [null, 1, 'x', [], {}, { stats: null, own: 7, gear: { gloves: 'nope' }, beaten: 'all', set: { music: 'loud', level: 99 } }, { stats: { power: NaN, speed: -4, wind: 1e9 }, purse: -5, name: 42, id: '__proto__' }, { id: ['p_nino'] }, { id: { toString: 1 } }, { id: 7 }]) {
     const s = repair(bad);
     assert.equal(s.gear.gloves, 'g_base'); assert.ok(s.purse >= 0); assert.ok(Object.values(s.stats).every((v) => v >= 0 && v <= 10)); assert.ok(s.set.level <= 2 && typeof s.set.music === 'number'); assert.equal(typeof s.name, 'string');
     const c = new Career(memory(bad)); assert.ok(c.player().look.gloves); assert.equal(c.next.id, FOES[0].id);

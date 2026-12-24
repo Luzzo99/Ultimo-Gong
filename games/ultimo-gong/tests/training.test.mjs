@@ -38,8 +38,8 @@ test('the ring stays the way to grow: over a whole career, two trainings for eac
 });
 
 test('the four old qualities grow exactly as they did before', () => { // these numbers come from the version without experience in the gym
-  const c = born({ sessions: 22 }); for (let i = 0; i < 22; i++) c.train({ kind: KINDS[i % 11], level: i % 5, points: 1000 * i, score: 40 + i * 2, stars: i % 8 });
-  assert.deepEqual(c.s.stats, { power: 5.05, speed: 6.15, wind: 6.34, chin: 5.12 }); assert.equal(c.s.purse, 548);
+  const had = ['bag', 'ball', 'dodge', 'rope', 'mitts', 'feet', 'block'], c = born({ sessions: 21 }); for (let i = 0; i < 21; i++) c.train({ kind: had[i % 7], level: i % 5, points: 1000 * i, score: 40 + i * 2, stars: i % 8 });
+  assert.deepEqual(c.s.stats, { power: 6.48, speed: 6.59, wind: 5.25, chin: 5.13 }); assert.equal(c.s.purse, 524, 'a star pays 0.8 of what it did (655), because the exercises are eleven and no longer seven');
 });
 
 test('the gym alone makes nobody a champion, however long he stays in it', () => {

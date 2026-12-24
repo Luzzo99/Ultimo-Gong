@@ -20,8 +20,8 @@ export const FORMAT = 1; // the number in front of the text. A change in what fo
 export const FACES = ['p_nino', 'p_malik', 'p_kenji', 'p_rocco'];
 export const KIT = {
   gloves: ['g_base', 'g_molo', 'g_banco', 'g_notte', 'g_oro', 'g_ada', 'g_maestro', 'g_petto', 'g_stelle', 'g_mondo'],
-  shorts: ['t_base', 't_mare', 't_fuoco', 't_scacco', 't_velluto', 't_gesso', 't_costole', 't_intatto', 't_marea', 't_cinque'],
-  boots: ['b_base', 'b_bianchi', 'b_radici', 'b_scena', 'b_corda', 'b_novanta', 'b_lanterne'],
+  shorts: ['t_base', 't_mare', 't_fuoco', 't_scacco', 't_velluto', 't_gesso', 't_costole', 't_intatto', 't_marea', 't_cinque', 't_catena'],
+  boots: ['b_base', 'b_bianchi', 'b_radici', 'b_scena', 'b_corda', 'b_novanta', 'b_lanterne', 'b_luci'],
 };
 export const TEN = ['power', 'speed', 'accuracy', 'technique', 'defense', 'evasion', 'stamina', 'recovery', 'balance', 'chin']; // the order in the text, whatever stats.js does with its own
 export const COMBO = ['', 'unodue', 'unoduegancio', 'bassoalto', 'altobasso', 'montagna', 'campana'];

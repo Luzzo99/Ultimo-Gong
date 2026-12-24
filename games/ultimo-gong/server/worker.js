@@ -40,7 +40,7 @@ export class AccountObject {
   async fetch(request) {
     const m = await request.json(); if (this.a === undefined) this.a = (await this.kv.get('a')) || null; // while it reads nobody else comes in
     const r = act(this.a, m, Date.now(), CONFIG, this.rates, CHANCE);
-    if (r.account) { this.a = r.account; await this.kv.put(Object.fromEntries([['a', r.account], ...r.lines.map((e) => [`l${String(e.n).padStart(9, '0')}`, e])])); } // all of it or nothing
+    if (r.account) try { this.a = r.account; await this.kv.put(Object.fromEntries([['a', r.account], ...r.lines.map((e) => [`l${String(e.n).padStart(9, '0')}`, e])])); } catch (e) { this.a = undefined; throw e; } // all of it or nothing: if it was not written, what is in the storage is what counts
     return new Response(JSON.stringify(r.body), { status: r.status });
   }
 }

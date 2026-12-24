@@ -108,7 +108,7 @@ export class FastScene extends Plain {
     const { A, a, scene } = this.G, r = A.rig, k = r.scale; this.things(); this.size = k; this.fists.rest(); this.leather.rest(); this.was = null; this.shownAt = -1;
     a.hold = this.fists.pose; a.holdD = 0.2; a.place(0, 0.46, PI);
     for (const s of 'LR') { const f = a.feet[s]; Object.assign(r.plant[s], { x: f.x, z: f.z, yaw: f.yaw }); } Object.assign(r.root, { x: 0, z: 0.46, yaw: PI }); r.solve(WAIT); // where his shoulders are in this stance: the ball hangs at the height of his fists, at the end of his arms
-    this.high = r.mid.y + UP * k; this.deep = r.mid.z - (FAR + FRONT) * k; const g = this.mesh; g.scale.setScalar(this.high / 1.5); g.position.set(0, 0, this.deep); scene.add(g); this.lights(null, 0);
+    this.high = r.mid.y + UP * k; this.deep = r.mid.z - (FAR + FRONT) * k; const g = this.mesh; g.scale.setScalar(this.high / 1.5); g.position.set(0, 0, this.deep); scene.add(g); this.draw(null, 0);
   }
   leave() { if (this.mesh) this.mesh.removeFromParent(); for (const s of 'LR') this.G.A.gloveMat[s].userData.u.uGlow.value = 0; }
 

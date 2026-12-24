@@ -245,7 +245,7 @@ export class App {
   }
   /** The controller in the pages: from one button to the nearest in that direction; ok chooses it, back is the arrow of the page. */
   walk(d) {
-    const root = this.ui.root, box = root.querySelector('.modal') || root, all = [...box.querySelectorAll('button:not([disabled]), input, select, [data-a][role="button"], .page[data-a]')].filter((e) => e.getClientRects().length), cur = all.includes(this.navEl) ? this.navEl : null;
+    const root = this.ui.root, box = [...root.querySelectorAll('.modal')].at(-1) || root, all = [...box.querySelectorAll('button:not([disabled]), input, select, [data-a][role="button"], .page[data-a]')].filter((e) => e.getClientRects().length), cur = all.includes(this.navEl) ? this.navEl : null;
     if (d === 'back') { const b = box.querySelector('.head .icon') || box.querySelector('[data-a="resume"]') || (box !== root && box.querySelector('.btn.ghost')); if (b) b.click(); return; }
     if (d === 'ok') { if (cur) cur.click(); else if (all.length === 1) all[0].click(); else this.walked(box.querySelector('.prime, .btn.red') || all[0]); return; }
     if (!cur) return this.walked(box.querySelector('.prime, .btn.red') || all[0]);
@@ -446,7 +446,7 @@ export class App {
   // ---- lesson and exercises -------------------------------------------------------------------------
   /** The page of the gym, with whoever trains in the picture. pick: the faces are open. */
   wall(pick = false) {
-    this.endDrill(); this.picking = pick; const g = this.gym, me = this.athlete;
+    this.endDrill(); this.mode = 'menu'; this.picking = pick; const g = this.gym, me = this.athlete;
     if (this.world === g) { this.swap(me); g.view('hub', { cut: true }); } else { this.lobby.player(me); this.hall('train'); }
     this.veil(false); this.ui.train(pick); this.sound.music('palestra', 0.35);
     if (me.key !== this.career.pupil) this.bodied().then(() => { if (this.mode === 'menu' && this.ui.root.querySelector('[data-page=train]')) this.wall(this.picking); }); // his body is on its way: the player's own meanwhile
@@ -760,9 +760,9 @@ export class App {
   pause() {
     if (this.friend.active) { // the ring does not stop: a page over it, and the hands rest
       if (this.sheet || !this.bout || this.over || !['fight', 'intro'].includes(this.mode)) return;
-      this.sheet = true; this.input.release(); this.hud.hush(); this.ui.pause('net'); if (this.input.typed) this.ui.root.querySelector('button').focus(); return;
+      this.input.release(); this.sheet = true; this.hud.hush(); this.ui.pause('net'); if (this.input.typed) this.ui.root.querySelector('button').focus(); return;
     }
-    if (this.paused || !['fight', 'intro', 'drill', 'lesson'].includes(this.mode) || (this.bout ? this.over : this.gym.game && this.gym.game.over)) return; this.paused = true; this.input.release(); this.hud.hush(); this.ui.pause(this.bout ? 'fight' : this.gym.ring ? 'spar' : 'drill'); if (this.input.typed) this.ui.root.querySelector('button').focus(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
+    if (this.paused || !['fight', 'intro', 'drill', 'lesson'].includes(this.mode) || (this.bout ? this.over : this.gym.game && this.gym.game.over)) return; this.input.release(); this.paused = true; this.hud.hush(); this.ui.pause(this.bout ? 'fight' : this.gym.ring ? 'spar' : 'drill'); if (this.input.typed) this.ui.root.querySelector('button').focus(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
   resume() { if (this.sheet) { this.sheet = false; this.ui.clear(); return; } if (!this.paused) return; this.paused = false; this.ui.clear(); this.last = performance.now(); this.sound.unlock(); if (this.mode === 'lesson' && this.gym.spar) { const L = this.gym.spar; if (L.s && !L.ok) this.lessonShow(L.s, L.open > 0); } }
   quit() {
     if (this.friend.active) return this.ui.confirm(this.bout && this.bout.match.phase === 'ready' ? T.net.leaveAsk : T.net.forfeitAsk, T.net.forfeitYes, 'netForfeit', T.net.stay, 'netStay'); // before the bell there is nothing to lose

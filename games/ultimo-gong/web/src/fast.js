@@ -56,7 +56,7 @@ export class Fast extends Beat {
   go() { this.bank(); this.count++; this.turnTo('green', Math.min(0.9 + this.b.n * this.L.gap[0], Math.max(2, this.len + 1.2 - this.t))); }
   /** The flurry is over: all its blows are in, or its time is up. */
   stop() {
-    const b = this.b, L = this.L, y = this.y, lost = Math.floor(b.n - b.fill); this.done = b; this.free = this.t + L.grace; this.clean = b.fill >= b.n * 0.5; if (b.whole > 4) y.c.pace = Math.max(y.c.pace, this.pace);
+    const b = this.b, L = this.L, y = this.y, lost = Math.floor(b.n - b.fill); this.done = b; this.free = this.t + L.grace; this.clean = b.fill >= b.n * 0.5 && b.whole >= b.n * 0.3; if (b.whole > 4) y.c.pace = Math.max(y.c.pace, this.pace);
     if (lost > 0) { y.n += lost; if (b.fill < b.n * 0.6) { y.n--; this.judge(0, 0, 'short', ''); } } // what is missing weighs on the quality; if it is a lot, the streak is gone too
     this.plan(b.more); this.turnTo('red', b.more ? L.short : mix(L.rest[0], L.rest[1], this.r())); this.bell = Math.max(this.len, this.t + 0.9);
   }
@@ -64,7 +64,7 @@ export class Fast extends Beat {
   bank() {
     if (!this.pot) return; const clean = this.clean, pts = this.y.pay(this.pot); this.pot = 0; this.paid = pts; this.clean = false; if (clean) this.y.c.stops++; this.emit('stop', { pts, clean });
   }
-  judge(q, worth, tag, side) { const pts = this.y.add(q, worth); this.emit('judge', { note: { side, type: 'straight' }, q, tag, streak: this.y.streak, pts }); }
+  judge(q, worth, tag, side, run = true) { const pts = this.y.add(q, worth, run); this.emit('judge', { note: { side, type: 'straight' }, q, tag, streak: this.y.streak, pts }); }
 
   command(c) {
     if (this.over || c.k !== 'punch' || this.t < 0) return false; const t = this.t, b = this.b;
@@ -73,7 +73,8 @@ export class Fast extends Beat {
     const first = !b.blows, gap = t - b.to, half = !first && (c.side === b.hand || gap < TOGETHER), [slow, quick] = this.L.gap;
     const q = half ? 0.5 : first ? 1 : mix(0.6, 1, clamp((slow - gap) / (slow - quick))), worth = half ? 20 : first ? 40 : 10 * Math.min(TOP, 1 / gap);
     if (first) b.from = t; b.blows++; b.hand = c.side; b.to = t; b.fill += half ? 0.5 : 1; if (!half) { b.whole++; this.y.c.hits++; } this.pot += worth * q;
-    this.judge(q, worth, half ? 'same' : q >= 1 ? 'perfect' : 'good', c.side); if (b.fill >= b.n) this.stop(); return true;
+    this.judge(q, worth, half ? 'same' : q >= 1 ? 'perfect' : 'good', c.side, !half); // half a blow leaves the streak where it is
+    if (b.fill >= b.n) this.stop(); return true;
   }
   /** A blow on the red, or on the amber: the pot and the streak are gone, and the light does not leave the red until the hands are still. */
   fault(side) {

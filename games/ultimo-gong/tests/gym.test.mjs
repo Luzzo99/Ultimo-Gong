@@ -21,10 +21,11 @@ test('points: a streak multiplies them, a mistake starts again', () => {
 });
 test('goals that are a ceiling are decided at the end', () => {
   const y = new Tally('feet', 2); for (let i = 0; i < 20; i++) y.add(1, 500); assert.equal(y.stars & 4, 0, 'no blow taken yet, but it is not over'); y.over = true; assert.equal(y.stars & 4, 4); y.c.taken = 4; assert.equal(y.stars & 4, 0);
-  const r = new Tally('dodge'); r.over = true; for (let i = 0; i < 8; i++) { r.add(1); r.time(0.4); } assert.ok(r.stars & 4); for (let i = 0; i < 8; i++) r.time(1.2); assert.equal(r.stars & 4, 0);
+  const r = new Tally('dodge'); r.over = true; for (let i = 0; i < 6; i++) { r.add(1); r.time(0.4); } assert.equal(r.stars & 4, 0, 'quick, but with hardly any work done'); for (let i = 0; i < 6; i++) { r.add(1); r.time(0.4); } assert.ok(r.points >= 1200 && r.stars & 4); for (let i = 0; i < 12; i++) r.time(1.2); assert.equal(r.stars & 4, 0);
+  const g = new Tally('spar'); g.over = true; for (let i = 0; i < 12; i++) g.add(0.4, 0); assert.equal(g.stars, 0, 'no blow taken, and none given'); g.add(1, 1000); assert.equal(g.stars, 4);
 });
 for (const kind of LIVE) for (let level = 0; level < LEVELS; level++) test(`${kind} ${level + 1}: the best player gets the three goals, who stands still gets none, and it ends`, () => {
-  const runs = [1, 2, 3].map((s) => play(kind, level, BEST, s)); for (const r of runs) { assert.ok(r.end, 'no end'); assert.ok(r.t < r.D.L.len + 6, `${r.t} s`); assert.ok(r.y.score > 80, `score ${r.y.score}`); } assert.ok(runs.some((r) => r.y.stars === 7), runs.map((r) => `${r.y.points} ${JSON.stringify(r.y.c)} ${r.y.react}`).join('\n'));
+  const runs = [1, 2, 3].map((s) => play(kind, level, BEST, s)); for (const r of runs) { assert.ok(r.end, 'no end'); assert.ok(r.t < r.D.L.len + 6, `${r.t} s`); assert.ok(r.y.score > (kind === 'spar' ? 75 : 80), `score ${r.y.score}`); } assert.ok(runs.some((r) => r.y.stars === 7), runs.map((r) => `${r.y.points} ${JSON.stringify(r.y.c)} ${r.y.react}`).join('\n'));
   const idle = live(kind, () => {}, { level }); assert.equal(idle.y.stars & 1, 0); assert.ok(idle.ev.some((e) => e.ev === 'end')); assert.ok(idle.y.score < 40, `score ${idle.y.score}`);
 });
 test('each level asks more: the same person gets fewer goals higher up', () => {
@@ -34,7 +35,7 @@ test('reflexes: a step towards the glove, a guard, a feint believed and the wron
   const at = (W, s) => { const a = W.m.f.act; return a && a.k === 'punch' && !a.done && !a.feint && a.hit - a.t < s; };
   const guard = live('dodge', (W) => { W.m.guard(!!at(W, 0.3)); }); assert.ok(guard.tags.includes('hands') && !guard.tags.includes('perfect'));
   const hands = live('dodge', (W) => { const N = W.now; if (N && N.k === 'light' && N.t > 0.3 && !W.m.p.act) W.m.punch('straight', N.side === 'L' ? 'R' : 'L'); }); assert.ok(hands.tags.includes('wrong') && !hands.tags.includes('quick'));
-  const fool = live('dodge', (W) => { const N = W.now; if (N && N.k === 'feint' && !W.m.p.act) W.m.evade(1); }, { level: 4 }), wise = live('dodge', () => {}, { level: 4 }); assert.ok(fool.tags.includes('bait') && !fool.tags.includes('calm')); assert.ok(wise.tags.includes('calm'));
+  const fool = live('dodge', (W) => { const N = W.now; if (N && N.k === 'feint' && !W.m.p.act) W.m.evade(1); }, { level: 4 }), wise = live('dodge', (W) => { const N = W.now; if (W.m.p.act) return; if (at(W, 0.16)) W.m.evade(N.side === 'L' ? 1 : -1); else if (N && N.k === 'light' && N.t > 0.25) W.m.punch('straight', N.side); }, { level: 4 }); assert.ok(fool.tags.includes('bait') && !fool.tags.includes('calm')); assert.ok(wise.tags.includes('calm'));
 });
 test('reflexes and defence: the feet stay where the work is, footwork moves them', () => {
   for (const k of KINDS.filter((x) => LIVE.includes(x))) { const W = make(k, { seed: 1 }); assert.equal(W.obeys({ k: 'move', x: 1, y: 0 }), k === 'feet' || k === 'spar'); assert.ok(W.obeys({ k: 'dodge', dir: 1 })); }

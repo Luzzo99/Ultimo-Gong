@@ -6,6 +6,10 @@ const { Career } = await import('../web/src/career.js'), { ALL, FOES } = await i
 const { playMatch } = await import('./bots.mjs'), { tallyOf } = await import('../web/src/stats.js');
 const born = (extra = {}) => new Career({ read: () => ({ v: 1, id: 'p_nino', name: 'Nino Ferraro', lesson: true, born: 77, ...extra }), write() {} }), KO = { winner: 'p', how: 'KO', round: 1, time: 20 }, LOST = { winner: 'f', how: 'KO', round: 2, time: 30 };
 
+test('every piece that can be worn has its number in the text for a friend, and no two the same', async () => {
+  const { GEAR } = await import('../web/src/career.js'); for (const g of GEAR) assert.ok(C.KIT[g.slot].includes(g.id), `${g.slot} ${g.id}`); for (const L of Object.values(C.KIT)) assert.equal(new Set(L).size, L.length);
+  assert.deepEqual([C.KIT.gloves[9], C.KIT.shorts[9], C.KIT.boots[6]], ['g_mondo', 't_cinque', 'b_lanterne'], 'the places of the texts already sent');
+});
 test('the ranking holds everybody once, in order, and a win never takes a place away', () => {
   const c = born(); let last = R.place(c.s).pos;
   const rows = R.table(c.s); assert.equal(rows.length, ALL.length + 1); assert.equal(new Set(rows.map((r) => r.id || 'me')).size, rows.length); rows.forEach((r, i) => { assert.equal(r.pos, i + 1); if (i) assert.ok(rows[i - 1].points >= r.points); });

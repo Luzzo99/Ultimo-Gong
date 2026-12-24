@@ -7,7 +7,7 @@ export const LEVELS = 5;
 /** What each exercise makes stronger of the four old qualities, and in what share: all of it, or half where the rest of the work goes into the
  *  finer stats (DRILL_SKILLS in stats.js). */
 export const TRAINS = {
-  bag: { power: 1 }, fast: { speed: 1 }, ball: { speed: 0.5 }, spar: { chin: 0.5 }, run: { wind: 1 }, circuit: { power: 0.25, speed: 0.25, wind: 0.25, chin: 0.25 }, dodge: { chin: 1 }, rope: { wind: 1 }, mitts: { speed: 0.5, power: 0.5 }, feet: { wind: 0.5, speed: 0.5 }, block: { chin: 0.5, power: 0.5 },
+  bag: { power: 1 }, fast: { speed: 1 }, ball: { speed: 1 }, spar: { chin: 0.5 }, run: { wind: 1 }, circuit: { power: 0.25, speed: 0.25, wind: 0.25, chin: 0.25 }, dodge: { chin: 1 }, rope: { wind: 1 }, mitts: { speed: 0.5, power: 0.5 }, feet: { wind: 0.5, speed: 0.5 }, block: { chin: 0.5, power: 0.5 },
 };
 /** The exercises that use the rules of the ring: three are a fight with a script (floor.js), sparring is a round with a mate (sparring.js). The others go by the clock. */
 export const LIVE = ['dodge', 'feet', 'block', 'spar'];
@@ -44,6 +44,8 @@ const CEILING = ['react', 'taken'];
 export const PAY = [8, 12, 16, 24, 32], STEP = 0.1;
 
 const STEPS = [6, 14, 26]; // how many in a row for ×2, ×3, ×4
+/** A ceiling is a merit only for whoever has worked: this much of the points of the first goal. Whoever stands still takes no blows, and whoever hammers is quick now and then. */
+const EARNED = { taken: 1 / 4, react: 1 / 2 };
 /** Points, streak and everything that goals look at. q: 1 perfect, 0 missed, in between what is only good. */
 export class Tally {
   constructor(kind, level = 0) { Object.assign(this, { kind, level, points: 0, streak: 0, best: 0, n: 0, sum: 0, perfects: 0, c: { series: 0, force: 0, heavy: 0, hits: 0, pace: 0, perfect: 0, doubles: 0, breath: 100, run: 0, slips: 0, quick: 0, strikes: 0, taken: 0, parries: 0, counters: 0, stops: 0, metres: 0, stations: 0 }, ms: [], over: false }); }
@@ -52,10 +54,10 @@ export class Tally {
   get rise() { const i = this.mult - 1; return i >= STEPS.length ? 1 : (this.streak - (STEPS[i - 1] || 0)) / (STEPS[i] - (STEPS[i - 1] || 0)); }
   /** Average quality of the work, 0..100: it decides how much the body learns. */
   get score() { return this.n ? Math.round((this.sum / this.n) * 100) : 0; }
-  /** One thing done, or not done. worth: points when it is perfect, before the multiplier. Returns the points it brought. */
-  add(q, worth = 100) {
+  /** One thing done, or not done. worth: points when it is perfect, before the multiplier. run: false leaves the streak as it is. Returns the points it brought. */
+  add(q, worth = 100, run = true) {
     this.n++; this.sum += q; if (q >= 1) this.perfects++;
-    this.streak = q > 0.3 ? this.streak + 1 : 0; this.best = Math.max(this.best, this.streak); return this.pay(worth * q);
+    if (run) this.streak = q > 0.3 ? this.streak + 1 : 0; this.best = Math.max(this.best, this.streak); return this.pay(worth * q);
   }
   pay(worth) { const v = Math.round((worth * this.mult) / 5) * 5; this.points += v; return v; }
   /** Reaction times, in seconds. */
@@ -65,7 +67,7 @@ export class Tally {
   /** Is this goal reached? Ceilings, and the breath that is left, are decided at the end. */
   met([what, n]) {
     const v = this.value(what); if (what === 'breath') return this.over && v >= n && !this.dropped;
-    if (CEILING.includes(what)) return this.over && this.n > 5 && v <= n && (what !== 'react' || this.ms.length > 3); return v >= n;
+    if (CEILING.includes(what)) return this.over && this.n > 5 && v <= n && (what !== 'react' || this.ms.length > 3) && this.points >= GOALS[this.kind][this.level][0][1] * EARNED[what]; return v >= n;
   }
   /** One bit for each goal reached. */
   get stars() { return GOALS[this.kind][this.level].reduce((m, g, i) => m | (this.met(g) ? 1 << i : 0), 0); }

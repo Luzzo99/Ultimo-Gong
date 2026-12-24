@@ -41,6 +41,7 @@ export const LF = {
   ],
 };
 const HAMMER = 0.30; // seconds: a guard raised again so soon is hammering, and what it stops is not a parry
+const STALL = 1.5; // seconds: so long Ada waits for whoever is punching the air or is out of her reach, and then his turn is gone
 const REACH = 0.27; // metres: whoever is this near to a mark is on it
 
 export class Work extends Floor {
@@ -67,6 +68,8 @@ export class Work extends Floor {
     this[this.kind](N);
   }
   throws(type, side, tell, o = {}) { this.m.throwPunch(this.m.f, type, side, { tell, commit: Math.min(this.L.commit || 0.34, tell * 0.62), ...o }); }
+  /** Ada waits for him to be ready, but not for ever: whoever goes on punching the air or keeps away has missed his turn. */
+  stall() { if (this.wait < -STALL) { this.mark1(0, 'late'); this.rest(0); } }
   get free() { const a = this.m.f.act; return !a; }
 
   // ---- reflexes: an orange glove is to be dodged, a green mitt to be hit, and what does not light up is a feint -----------------------
@@ -74,10 +77,10 @@ export class Work extends Floor {
     const L = this.L, { m } = this, tell = mix(...L.tell, this.p);
     if (N) {
       if (N.k === 'light' && N.t > L.light[0]) { this.mark1(0, 'late'); return this.rest(0.5); }
-      if (N.k === 'feint' && N.t > N.tell + 0.12) { this.mark1(1, 'calm', 60); this.rest(0.3); }
+      if (N.k === 'feint' && N.t > N.tell + 0.12) { if (this.y.streak > 0) this.mark1(1, 'calm', 60); this.rest(0.3); } // keeping still is worth something only to whoever is working
       return;
     }
-    if ((this.wait -= DT) > 0 || !this.free || m.p.act || m.gap > 1.72) return;
+    if ((this.wait -= DT) > 0) return; if (!this.free || m.p.act || m.gap > 1.72) return this.stall();
     const n = this.seq++, x = this.r(), k = n < 2 ? 'blow' : n < 4 ? 'light' : x < L.mix[0] ? 'blow' : x < L.mix[0] + L.mix[1] ? 'light' : 'feint', side = n < 2 ? 'RL'[n] : this.r() < 0.5 ? 'L' : 'R', type = n > 1 && this.r() < L.hook ? 'hook' : 'straight';
     if (k === 'blow') this.throws(type, side, tell); if (k === 'feint') this.throws(type, side, tell * 0.72, { feint: true, rec: 0.4 });
     this.now = { k, side, type, t: 0, tell: k === 'feint' ? tell * 0.72 : tell }; if (k === 'light') this.emit('light', { side });
@@ -110,7 +113,7 @@ export class Work extends Floor {
     if (N && N.k === 'open') { if (N.t > L.open) { this.mark1(0, 'slow'); this.rest(L.wait); } return; }
     if (N && N.k === 'blow') return; if (!this.free) return;
     if (!this.plan || !this.plan.length) {
-      if ((this.wait -= DT) > 0 || m.p.act || m.gap > 1.72) return;
+      if ((this.wait -= DT) > 0) return; if (m.p.act || m.gap > 1.72) return this.stall();
       const of = L.of[0] + Math.floor(this.r() * (L.of[1] - L.of[0] + 1)), first = this.seq < 3 ? ['straight', 'body', 'straight'][this.seq] : ''; this.seq++; let sd = this.r() < 0.5 ? 'L' : 'R'; this.plan = [...Array(of)].map((_, i) => { sd = other(sd); return { type: (i === 0 && first) || this.pick(L.kinds), side: sd, first: i === 0 }; });
       if (this.seq > 4 && this.r() < L.feint) this.plan.unshift({ type: 'straight', side: sd, feint: true, first: true });
     }

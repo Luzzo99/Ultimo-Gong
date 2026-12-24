@@ -156,7 +156,7 @@ export class Hud {
   /** game: { kind, level, goals, L }, or nothing for the lesson, which has no score. */
   drill(name, game = null) {
     this.clear(); this.root.hidden = false; this.game = game; const air = game && game.goals.find((g) => g[0] === 'breath'); // how much breath the third star wants at the end
-    this.root.append(node(`<div class="bars drillbar"><div class="bx p"><div class="nm">${esc(name)}</div><div class="hp"><i class="fill"></i></div>${air ? `<div class="st2"><i></i><u style="left:${air[1]}%"></u></div>` : ''}<div class="lv">${game ? `${T.level} ${game.level + 1}` : ''}</div></div><div class="clock"><b>0</b><span class="mult"></span></div><div class="bx f goals">${game ? game.goals.map(() => `<div>${star(false)}<span></span></div>`).join('') : ''}</div></div>`));
+    this.root.append(node(`<div class="bars drillbar"><div class="bx p"><div class="nm">${esc(name)}</div><div class="hp"><i class="fill"></i></div>${air || (game && game.kind === 'spar') ? `<div class="st2"><i></i>${air ? `<u style="left:${air[1]}%"></u>` : ''}</div>` : ''}<div class="lv">${game ? `${T.level} ${game.level + 1}` : ''}</div></div><div class="clock"><b>0</b><span class="mult"></span></div><div class="bx f goals">${game ? game.goals.map(() => `<div>${star(false)}<span></span></div>`).join('') : ''}</div></div>`));
     this.bar = this.root.querySelector('.drillbar .fill'); this.pct = this.root.querySelector('.drillbar .clock b'); this.combo = this.root.querySelector('.drillbar .mult'); this.goalEl = [...this.root.querySelectorAll('.goals > div')]; this.breath = this.root.querySelector('.drillbar .st2 i');
     this.clock(); this.glows(); this.buttons();
     this.cueEl = node('<div class="cue" hidden></div>'); this.root.append(this.cueEl);

@@ -26,12 +26,12 @@ export const GLOVES = { power: 0.55, stone: 1e6, air: 1.5, grit: 40 };
 const CLIMB = 0.5; // the career goes up twelve levels and so do the opponents; the mates only half of the way, because the five rows ask for the rest
 const LEAD = 1.7; // seconds face to face before the bell
 const HAMMER = 0.30; // seconds: a guard raised again so soon is hammering, and what it turns aside is luck (as in floor.js)
-const BLIND = 0.8; // seconds: a dodge that comes so soon after one that has dodged nothing is a dodge at random
+const BLIND = 0.8, WILD = 4; // seconds: a dodge that comes so soon after one that has dodged nothing is a dodge at random; and so is one with two like that not far behind it
 const RUSH = { n: 5, t: 1.3 }; // so many touches in the seconds before a defence, and it was not a defence: it was one touch among many
 const TRADE = 1.0; // seconds after a blow taken in which one's own is worth less: hitting while being hit is not what is learned here
 const HELD = 0.9; // seconds: gloves up for longer than this were not raised for this blow: it is stopped, and that is all
 /** What each thing is worth: [quality, points]. The quality makes the mark of the round, see score in games.js. */
-export const WORTH = { clean: [1, 70], again: [0.6, 30], same: [0.25, 5], graze: [0.4, 20], gloves: 0.5, dodged: 0.4, air: 0, counter: [1, 190], combo: 120, perfect: [1, 120], slip: [0.75, 80], parry: [1, 150], lucky: [0.5, 30], block: [0.62, 50], held: 0.4, leak: 0.2 };
+export const WORTH = { clean: [1, 70], again: [0.6, 30], same: [0.25, 5], graze: [0.4, 20], gloves: 0.5, dodged: 0.4, air: 0, counter: [1, 190], combo: 120, perfect: [1, 120], slip: [0.75, 80], parry: [1, 150], lucky: [0.5, 30], block: [0.62, 50], held: 0.15, leak: 0.2 };
 const fine = (v) => Math.round(clamp(v, -1, 1) * 20) / 20 || 0; // a thumb is not finer than this, and the tape stays short
 
 /** The mate for this seed: any of the four, but not the player himself. */
@@ -84,7 +84,7 @@ export class Round extends Match {
 export class Sparring {
   /** player: { id, spec } or { id, stats, perks }; size: { p }, how tall his body is; lv: where his career is, 0 to 11.5 (levelFor in mates.js); mate: whom to meet, if it is not left to the seed. */
   constructor(kind, { level = 0, seed = 1, south = false, player, size = {}, lv = 0, mate: id = '' }) {
-    const L = LS[level]; Object.assign(this, { kind, level, south, seed, lv, L, len: L.len, y: new Tally(kind, level), over: false, now: null, next: null, rem: 0, acc: 0, up: 9, calm: 9, blind: -9, dodged: -9, used: true, struck: -9, touches: [], lucky: false, countered: 0, thrown: [], combo: '' });
+    const L = LS[level]; Object.assign(this, { kind, level, south, seed, lv, L, len: L.len, y: new Tally(kind, level), over: false, now: null, next: null, rem: 0, acc: 0, up: 9, calm: 9, blind: -9, vain: -9, dodged: -9, used: true, struck: -9, touches: [], lucky: false, countered: 0, thrown: [], combo: '' });
     this.foe = opponent(id || partner(player.id, seed), lv, L); this.m = new Round(this, { player, foe: this.foe, seed, south, size: { p: size.p || 1 }, time: L.len });
   }
   /** Seconds since the bell; before it, how many are left, with a minus. */
@@ -93,6 +93,8 @@ export class Sparring {
   get score() { return this.y.score; }
   get streak() { return this.y.streak; }
   get tape() { return this.m.tape; }
+  /** What is left of his breath, for the bar. */
+  get breath() { return (100 * this.m.p.st) / this.m.p.stMax; }
   obeys() { return !this.over; }
 
   /** Seconds go by, in whatever pieces they come. Returns what has happened. Whoever shows the round steps the match by himself (bout.js). */
@@ -124,8 +126,8 @@ export class Sparring {
     if (ev === 'block' && !me) { this.told(e); return this.weigh(W.gloves); }
     if (ev === 'slip' && !me) { this.told(e); return this.weigh(W.dodged); }
     if (ev === 'whiff' && me) { this.told(e); return this.weigh(W.air); }
-    if (ev === 'dodge' && me) { if (!this.used) this.blind = this.dodged; this.dodged = m.clock; this.used = false; return; }
-    if (ev === 'slip') { this.used = true; if (this.lucky = this.dodged - this.blind < BLIND || this.hurry) return this.mark(W.lucky, 'good'); y.c.slips++; if (e.perfect) y.c.perfect++; return this.mark(e.perfect ? W.perfect : W.slip, e.perfect ? 'perfect' : 'good'); }
+    if (ev === 'dodge' && me) { if (!this.used) { this.vain = this.blind; this.blind = this.dodged; } this.dodged = m.clock; this.used = false; return; }
+    if (ev === 'slip') { this.used = true; if (this.lucky = this.dodged - this.blind < BLIND || this.dodged - this.vain < WILD || this.hurry) return this.mark(W.lucky, 'good'); y.c.slips++; if (e.perfect) y.c.perfect++; return this.mark(e.perfect ? W.perfect : W.slip, e.perfect ? 'perfect' : 'good'); }
     if (ev === 'parry') { if (this.lucky = this.calm < HAMMER || this.hurry) return this.mark(W.lucky, 'good'); y.c.parries++; return this.mark(W.parry, 'parry'); }
     if (ev === 'block') { if (m.p.guardT > HELD) return this.weigh(W.held); return this.mark(W.block, 'good'); }
     if (ev === 'guardbreak' && me) return this.mark([0, 0], 'hit');

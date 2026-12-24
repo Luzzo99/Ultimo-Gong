@@ -86,7 +86,7 @@ export class Run extends Beat {
     // The pace itself, to be heard and seen: whole numbers are the moments when a foot should land.
     { const b = Math.floor(this.pulse); this.pulse += (this.c / 60) * dt; if (Math.floor(this.pulse) > b) this.emit('pulse', { i: b + 1 }); }
     // Nothing for a while: the needle falls, and the strides that were not made are counted too.
-    const gone = t - this.last; if (this.pace > 60 / gone) this.pace = gone > STILL ? 0 : 60 / gone;
+    const gone = Math.max(dt, t - this.last); if (this.pace > 60 / gone) this.pace = gone > STILL ? 0 : 60 / gone;
     if (gone > STILL && this.foot.side !== 'A') { this.side = ''; this.foot.side = 'A'; } if (this.foot.side === 'A') this.foot.at = t;
     if (gone > STILL && (this.lost += dt) >= 90 / this.c) { this.lost -= 90 / this.c; this.judge('A', t, 0, 'still'); }
     // Metres: strides quicker than the band get shorter, and are hardly worth the breath.
