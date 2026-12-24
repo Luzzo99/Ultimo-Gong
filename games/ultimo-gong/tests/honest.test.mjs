@@ -49,6 +49,10 @@ test('run and rope: out of breath half way is half of the work, and hammering un
   D = exercise('rope', { level: 2, seed: 3 }); let k = 0; while (!D.over && k++ < 120 * 90) { D.advance ? D.advance(DT) : D.step(DT); D.drain(); if (k % 7 === 0) D.command(punch(k % 14 ? 'L' : 'R')); } assert.ok(D.y.score <= 12, `rope: ${D.y.score}`);
 });
 
+test('run: a few good strides and then a tap now and then are not a run', () => {
+  for (const level of ALL) for (const [n, every] of [[2, 1.6], [3, 1.6], [8, 1.6], [4, 2.4], [2, 1.45]]) { let side = 'L', at = 0.3, i = 0; const y = through('run', level, 5, (D) => { if (D.t >= at) { D.command(punch(side)); side = other(side); at = D.t + (i++ < n ? 60 / D.c : every); } }); assert.ok(y.score <= 20, `level ${level + 1}, ${n} strides then one every ${every} s: score ${y.score}`); assert.equal(y.stars, 0); }
+});
+
 const player = { id: 'p_nino', ...BODY };
 const round = (level, seed, act) => { const D = new Sparring('spar', { level, seed, player, size: SIZE }); let k = 0; while (!D.over && k++ < 120 * 90) { D.step(DT); if (!D.over && D.t > 0) act(D.m, D); } return D.y; };
 test('sparring: a rhythm of dodge, left, right, without ever looking at the mate, wins nothing from the second level on', () => {

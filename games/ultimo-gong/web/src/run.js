@@ -23,6 +23,7 @@ export const ROADS = [
   { len: 56, pace: { flat: 172, up: 142, down: 190, sprint: 210 }, wide: 0.072, even: 0.145, hold: [4.2, 5.2], see: 1.6, turn: 1.0, cost: 1, trip: 6, tick: 0.3, mix: ['up', 'sprint', 'down', 'up', 'down', 'sprint', 'flat'] },
 ];
 const NEAR = 0.9;   // beyond the band by less than this part of its half: still a good stride
+const FAR = 4;      // and by more than this many halves it is not running any more: worth nothing
 const STILL = 1.5;  // seconds without a stride: he has stopped, and starts again from nothing
 const SAY = 0.9;    // seconds before the same word is said again
 const SPARE = 72;   // breath that the road leaves to whoever is always in the band
@@ -63,13 +64,13 @@ export class Run extends Beat {
   /** One stride. The first after a stop only starts the clock: there is no pace yet to be judged. */
   command(c) {
     if (this.over || c.k !== 'punch' || this.t < -0.2 || this.t > this.len) return false; const at = Math.max(this.last + 0.02, this.t - (c.ago || 0)), d = at - this.last, F = this.foot, same = this.side === c.side, fresh = !this.side || d > STILL;
-    this.last = at; this.lost = 0; this.side = c.side; this.strides++; F.side = other(c.side); F.at = at + 60 / this.c;
+    this.last = at; this.lost = STILL; this.side = c.side; this.strides++; F.side = other(c.side); F.at = at + 60 / this.c;
     { const u = this.pulse - Math.floor(this.pulse); this.pulse -= (u > 0.5 ? u - 1 : u) * 0.4; } // the tick leans towards his feet: when the pace is right the two are one
     if (fresh) { this.pace = 0; this.emit('step', { side: c.side, first: true }); return true; }
     const now = 60 / d, was = this.pace || now;
     if (same) { this.speed *= 0.45; this.breath = Math.max(0, this.breath - this.L.trip); this.judge(c.side, at, 0, 'trip'); return true; }
     this.pace = was + (now - was) * 0.42; const x = this.gap(), far = Math.abs(x), odd = Math.abs(now / was - 1) > this.L.even;
-    if (!far) this.judge(c.side, at, odd ? 0.62 : 1, odd ? 'uneven' : 'perfect'); else this.judge(c.side, at, far < NEAR ? 0.62 : 0.2, far < NEAR ? 'good' : x > 0 ? 'rush' : 'drag');
+    if (!far) this.judge(c.side, at, odd ? 0.62 : 1, odd ? 'uneven' : 'perfect'); else this.judge(c.side, at, far < NEAR ? 0.62 : far < FAR ? 0.2 : 0, far < NEAR ? 'good' : x > 0 ? 'rush' : 'drag');
     return true;
   }
   judge(side, at, q, tag) {
@@ -85,7 +86,7 @@ export class Run extends Beat {
     this.aim();
     // The pace itself, to be heard and seen: whole numbers are the moments when a foot should land.
     { const b = Math.floor(this.pulse); this.pulse += (this.c / 60) * dt; if (Math.floor(this.pulse) > b) this.emit('pulse', { i: b + 1 }); }
-    // Nothing for a while: the needle falls, and the strides that were not made are counted too.
+    // Nothing for a while: the needle falls, and the strides that were not made are counted too, all of them, as soon as it is clear that he has stopped.
     const gone = Math.max(dt, t - this.last); if (this.pace > 60 / gone) this.pace = gone > STILL ? 0 : 60 / gone;
     if (gone > STILL && this.foot.side !== 'A') { this.side = ''; this.foot.side = 'A'; } if (this.foot.side === 'A') this.foot.at = t;
     if (gone > STILL && (this.lost += dt) >= 90 / this.c) { this.lost -= 90 / this.c; this.judge('A', t, 0, 'still'); }

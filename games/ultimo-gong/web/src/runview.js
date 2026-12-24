@@ -44,7 +44,7 @@ export class RunScene extends Plain {
     const G = this.G, S = G.sound, play = (n, o) => { if (S) S.play(n, o); };
     if (e.ev === 'step') { this.land(e.side); play('step', { v: 0.4, room: 0.05 }); }
     if (e.ev === 'judge' && e.tag !== 'still') {
-      if (e.q) { this.land(e.note.side); play('step', { v: 0.34 + 0.24 * e.q, r: e.note.side === 'L' ? 0.96 : 1.05, room: 0.05 }); }
+      if (e.tag !== 'trip') { this.land(e.note.side); play('step', { v: 0.34 + 0.24 * e.q, r: e.note.side === 'L' ? 0.96 : 1.05, room: 0.05 }); }
       else { G.a.sp.spn.kick(2.4, 0, (e.note.side === 'L' ? 1 : -1) * 0.8); G.a.sp.pel.kick(0, -0.5, 0.3); G.eye.shake(0.22); play('squeak', { v: 0.4 }); }
     }
     if (e.ev === 'pulse') { this.pulse = 1; if (D.t > 0) play('tick', { v: 0.20 * D.L.tick, r: e.i % 2 ? 0.92 : 1.0 }); }

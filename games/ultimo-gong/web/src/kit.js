@@ -26,7 +26,8 @@ export class Kit {
     this.count += P.count;
     return this;
   }
-  box(w, h, d, color, o = {}) { const k = o.seg || 0, f = (a) => Math.max(1, k ? Math.round(a / k) : 1); return this.add(new THREE.BoxGeometry(w, h, d, f(w), f(h), f(d)), color, { tile: [Math.max(w, d), h], ...o }); }
+  /** open: without its two faces across z, for a long thing that goes on in the next piece. */
+  box(w, h, d, color, o = {}) { const k = o.seg || 0, f = (a) => Math.max(1, k ? Math.round(a / k) : 1), g = new THREE.BoxGeometry(w, h, d, f(w), f(h), f(d)); if (o.open) g.setIndex([...g.index.array].slice(0, g.groups[4].start)); return this.add(g, color, { tile: [Math.max(w, d), h], ...o }); }
   cyl(r1, r2, h, color, o = {}) { return this.add(new THREE.CylinderGeometry(r1, r2, h, o.n || 12, o.hs || 1, !!o.open), color, { tile: [r1 * 6, h], ...o }); }
   ball(r, color, o = {}) { return this.add(new THREE.SphereGeometry(r, o.n || 10, o.m || 8), color, o); }
   /** Wall or floor made of a grid of cells of about `k` metres. */

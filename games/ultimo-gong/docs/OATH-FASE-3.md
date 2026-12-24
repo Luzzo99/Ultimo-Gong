@@ -70,9 +70,13 @@ ciascuno):
 - nello sparring, ripetere schivata, sinistro, destro senza guardare il compagno, o restare in guardia tutta la ripresa;
 - nel sacco veloce, usare un pollice solo;
 - nei riflessi e nella difesa, rispondere bene una volta e poi tirare pugni all'aria;
-- nella corsa, battere i due pollici insieme o più in fretta che si può: il fiato finisce in pochi secondi.
+- nella corsa, battere i due pollici insieme o più in fretta che si può, oppure fare due passi e poi un tocco ogni
+  tanto: i passi non fatti contano come sbagliati.
 
 Nella corsa e nella corda, chi resta senza fiato a metà ha fatto metà del lavoro, e cresce in proporzione.
+
+Una cosa resta com'è, per scelta: nella corsa un ritmo sempre uguale, senza guardare la strada, basta per tre stelle al
+livello 1 e per circa due al livello 2. Salite, discese e scatti contano davvero dal livello 3.
 
 Le stelle dei limiti («non più di N colpi presi», «riflessi sotto N millesimi») chiedono anche un minimo di punti: se
 manca quello, il risultato dice «Servono più punti».
@@ -98,7 +102,7 @@ nessun pagamento è collegato. Dettagli in [OATH-SEDUTE](OATH-SEDUTE.md).
 - **Negli incontri**: mettendo in pausa con la guardia alzata o camminando, dopo «Riprendi» il pugile restava in guardia o
   continuava a camminare da solo.
 - Sui telefoni piccoli o tenuti in orizzontale il risultato usciva dallo schermo in alto, senza poterlo scorrere.
-- Nella corsa la barra del passo era larga un quarto del previsto.
+- Nella corsa la barra del passo era larga un quarto del previsto, e una riga chiara correva sul muretto.
 - «Gambe»: la direzione del pollice è arrotondata a un ventesimo, perché il server possa rifare l'esercizio. Una singola
   prova può finire in modo un po' diverso da prima; la difficoltà media è la stessa.
 
