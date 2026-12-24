@@ -5,6 +5,21 @@
 /* ---- corsa ---- */
 
 /* ---- circuito ---- */
+/* The two halves of the glass (hud.js) share a name with the drawing of the page of the controls (style.css), which made them a small box in the corner. */
+#hud > .zones { position: absolute; inset: 0; width: auto; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0; background: none; }
+/* The stations, under the time that is left: gold the one in progress, a tick on the clean ones, a dash on the others that are over. */
+.stops { display: flex; gap: 4px; margin-top: 6px; } .stops i { position: relative; flex: 0 1 27px; min-width: 0; aspect-ratio: 1; display: grid; place-items: center; font-style: normal; background: #120d0bb8; color: #fff3d6ad; } .stops i > svg { width: 68%; height: 68%; stroke-width: 3.6; }
+.stops em { position: absolute; right: -3px; bottom: -4px; width: 52%; height: 52%; display: none; border-radius: 50%; background: #1f8a7a; color: #fff3d6; box-shadow: 0 0 0 1.5px #120d0b; } .stops em svg { width: 100%; height: 100%; padding: 12%; stroke-width: 5; display: none; }
+.stops .now { background: var(--gold); color: var(--ink); } .stops .ok { background: #1f8a7a80; color: #fff3d6; } .stops .ok em, .stops .ko em, .stops .neat em { display: block; } .stops .ok .yes, .stops .neat .yes, .stops .ko .no { display: block; }
+.stops .ko { color: #fff3d670; } .stops .ko em { background: #5a4a42; } .stops .neat em { background: var(--ink); color: var(--gold); box-shadow: none; }
+/* Between two stations: what comes next, and the time to get ready for it. */
+.nextup { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); width: 94%; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: #fff3d6; text-shadow: 0 3px 22px #000d, 0 1px 3px #000a; animation: nextin .22s cubic-bezier(.2, 1.3, .4, 1) both; } .nextup[hidden] { display: none; }
+.dial { position: relative; width: clamp(92px, 17vmin, 138px); aspect-ratio: 1; display: grid; place-items: center; } .dial > svg { position: relative; width: 52%; height: 52%; stroke-width: 3; } .dial > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; }
+.dial .b { fill: #120d0bb8; stroke: #fff3d62e; stroke-width: 6; } .dial .a { stroke: var(--gold); stroke-width: 7; stroke-dasharray: 100; transform: rotate(-90deg); transform-origin: 50px 50px; } .dial > b { position: absolute; right: -10px; bottom: -4px; min-width: 32px; padding: 3px 0 4px; font: 400 25px/1 var(--disp); text-align: center; text-shadow: none; background: var(--gold); color: var(--ink); }
+.nextup p { margin: 0; } .nextup p b { display: block; font: 400 clamp(46px, 15vmin, 96px)/.95 var(--disp); text-transform: uppercase; } .nextup small { display: block; margin-top: 7px; font: 700 clamp(18px, 4.8vmin, 27px)/1.2 var(--txt); }
+@keyframes nextin { from { opacity: 0; transform: translateX(-50%) scale(1.12); } }
+@media (min-width: 700px) { .stops i { flex-basis: 32px; } }
+@media (orientation: landscape) { .nextup { top: 27%; flex-direction: row; justify-content: center; gap: 24px; text-align: left; } #hud:has(.nextup:not([hidden])) .pop { top: 66%; } }
 
 /* ---- sparring ---- */
 

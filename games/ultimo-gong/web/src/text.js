@@ -55,7 +55,7 @@ export const T = {
 
     run: { name: 'Corsa', how: 'Un tocco per ogni passo, un pollice per gamba. Tieni l’ago nella fascia: si sposta in salita, in discesa e negli scatti. Fuori ritmo il fiato cala: finito quello, finita la corsa.', keys: 'J o A la sinistra, L o D la destra.' },
 
-    circuit: { name: 'Circuito completo', how: 'Una stazione dopo l’altra, senza riposo. Ogni stazione si comanda come il suo esercizio, e la fila di colpi riusciti continua da una all’altra: chi la porta fino in fondo raddoppia i punti.', keys: 'Gli stessi comandi di ogni esercizio.' },
+    circuit: { name: 'Circuito completo', how: 'Una stazione dopo l’altra, senza riposo. Ognuna si comanda come il suo esercizio, e la fila di colpi riusciti continua da una all’altra. Chi sbaglia poco prende la spunta: stazione pulita, e punti in più.', keys: 'Gli stessi comandi di ogni esercizio.' },
 
     bag: { name: 'Sacco pesante', how: 'Colpisci quando il sacco torna verso di te. In alto leggi i gesti della serie: finché resta pulita, ogni colpo pesa di più.', keys: 'J e L diretti, U e O ganci, K e I montanti, M e . al corpo.' },
     ball: { name: 'Pera veloce', how: 'Due pollici, metà schermo per mano: tocca il lato che si accende, a tempo. Se tieni il ritmo la pera accelera.', keys: 'J o A la sinistra, L o D la destra.' },
@@ -73,6 +73,7 @@ export const T = {
   },
   goal: { points: 'punti', series: 'serie', heavy: 'pesanti', hits: 'a segno', pace: 'al min', perfect: 'perfette', react: 'ms', streak: 'di fila', breath: 'fiato oltre', doubles: 'doppi', run: 'perfetti di fila', slips: 'schivate', quick: 'al volo', strikes: 'sui verdi', taken: 'presi', parries: 'deviazioni', counters: 'risposte', stops: 'fermate', metres: 'metri', stations: 'stazioni' },
   station: (i, of) => `Stazione ${i} di ${of}`,
+  tour: { clean: 'Stazione pulita', change: 'Cambio!', ask: { bag: 'Colpisci quando il sacco torna', ball: 'Una mano alla volta, a ritmo', fast: 'Raffiche sul verde, fermo sul rosso', rope: 'Un tocco a ogni giro di corda', mitts: 'Colpisci il guanto che si apre' } },
   steps: { alt: 'Passo alternato', both: 'Piedi uniti', twice: 'Doppi salti' }, both: 'Insieme', any: 'Dove vuoi',
   series: 'Serie pulita',
   prize: (n, name) => `${name}: ti mancano ${n === 1 ? 'una stella' : `${n} stelle`}`, prizeDone: 'Hai tutti i premi della palestra', prizeWon: (name) => `Premio: ${name}`, opened: (n) => `Aperto il livello ${n}`, star: (n) => (n === 1 ? '1 stella' : `${n} stelle`), starPay: (n) => `Ogni stella nuova vale ${n} €`, passed: 'Il primo obiettivo apre il livello dopo', bestWork: (n) => `Precisione migliore ${n}%`, work: 'Precisione', points: 'punti', nextLevel: 'Livello dopo', reaction: (n) => `${n} ms`, kilos: (n) => `${n} kg`, dropped: 'Senza fiato',

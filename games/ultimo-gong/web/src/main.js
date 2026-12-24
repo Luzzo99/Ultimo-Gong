@@ -463,7 +463,7 @@ export class App {
     const [kind, l] = String(v).split(':'); if (!DRILLS.includes(kind)) return; const level = Math.min(+l || 0, this.career.top(kind)), I = this.input;
     this.mode = 'drill'; this.veil(false); this.ui.clear(); this.kind = kind; this.level = level; this.mult = 1; this.hud.drill(T.drills[kind].name, { kind, level, goals: GOALS[kind][level] }); this.gym.start(kind, { level, seed: (Math.random() * 1e6) | 0, player: this.career.player() });
     this.hands(); I.enable(true); this.glass(this.doing);
-    this.sound.music('palestra', 0.6); this.hud.big(T.drills[kind].name, `${T.level} ${level + 1}`, 1300); this.sound.play('bell', { at: 1.45, v: 0.5, room: 0.3 });
+    this.sound.music('palestra', 0.6); this.hud.big(T.drills[kind].name, `${T.level} ${level + 1}`, 1300); this.sound.play('bell', { at: this.gym.drill ? -this.gym.drill.t - 0.25 : 1.45, v: 0.5, room: 0.3 });
   }
   /** What he is doing now: the exercise, or the station of a circuit. */
   get doing() { const W = this.gym.doing; return W ? W.kind : this.kind; }
@@ -499,7 +499,9 @@ export class App {
     if (e.ev === 'call' && e.name) h.pop(e.name, 'sm');
     if (e.ev === 'call' && e.step) h.pop(T.steps[e.step], 'sm');
     if (e.ev === 'judge') this.judged(e);
-    if (e.ev === 'station') { this.glass(e.kind); h.big(T.drills[e.kind].name, T.station(e.i + 1, e.of), 1100); S.play('bell', { v: 0.4, room: 0.3 }); }
+    if (e.ev === 'station') { this.input.release(); this.glass(e.kind); S.play('swish', { v: 0.4 }); } // a thumb still down belongs to the station before: it has to be lifted and put down again
+    if (e.ev === 'done') { S.play('bell', { v: 0.45, room: 0.3 }); h.pop(e.clean ? T.tour.clean : T.tour.change, e.clean ? 'hot sm' : 'cool sm', e.clean ? `+${dots(e.pts)}` : ''); if (e.clean) { S.play('ready', { at: 0.1, v: 0.4 }); this.buzz('success'); } }
+    if (e.ev === 'go') S.play('bell', { v: 0.45, room: 0.3 });
     if (e.ev === 'series' && e.of > 1) h.pop(e.name || T.series, 'hot sm', `+${dots(e.pts)}`);
     if (e.ev === 'dodged') h.pop(T.call.dodged.side, 'cool sm', `+${dots(e.pts)}`);
     if (e.ev === 'empty') h.pop(T.early, 'bad sm');

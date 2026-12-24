@@ -2,6 +2,8 @@
 // Run: node tests/gymbots.mjs [runs] [kinds]   prints how often each goal is reached.
 import { fileURLToPath } from 'node:url';
 import { Drill } from '../web/src/drills.js';
+import { Circuit } from '../web/src/circuit.js';
+import { CLOCK } from '../web/src/exercise.js';
 import { Work } from '../web/src/floor.js';
 import { count, GOALS, KINDS, LEVELS, LIVE } from '../web/src/games.js';
 import { rng } from '../web/src/sim.js';
@@ -15,10 +17,11 @@ export const PEOPLE = {
   campione: { beat: 0.031, slip: 0.010, rt: 0.35, aim: 0.030, bait: 0.05, legs: 0.16, fast: 6.0 },
 };
 export const BODY = { stats: { power: 0, speed: 0, wind: 0, chin: 0 }, perks: {} }, SIZE = { p: 1, f: 0.915 };
-export const make = (kind, o) => (LIVE.includes(kind) ? new Work(kind, { player: BODY, size: SIZE, ...o }) : new Drill(kind, o));
+export const make = (kind, o) => (LIVE.includes(kind) ? new Work(kind, { player: BODY, size: SIZE, ...o }) : new CLOCK[kind](kind, o));
 
 /** Somebody who plays: call it once a step. */
 export function human(D, q, seed = 1) {
+  if (D instanceof Circuit) { let S = null, act = null; return () => { if (D.station !== S) { S = D.station; act = human(Object.create(S, { command: { value: (c) => D.tell(c) } }), q, seed + D.i * 101); } act(); }; } // the same person at the station in progress, who speaks to the circuit
   const r = rng(seed * 7919 + 13), g = (sd) => { const u = Math.max(1e-6, r()), v = r(); return sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(6.2832 * v); }, seen = new Map(), once = (n, f) => { if (!seen.has(n)) seen.set(n, f()); return seen.get(n); }; let last = -9;
   if (D instanceof Drill) return () => {
     const n = D.next; if (!n) return;
@@ -43,9 +46,9 @@ export function human(D, q, seed = 1) {
 }
 export function play(kind, level, who, seed, o = {}) {
   const D = make(kind, { level, seed, ...o }), act = human(D, PEOPLE[who] || who, seed); let k = 0, end = null;
-  const read = D instanceof Drill ? () => { D.step(1 / 120); return D.drain(); } : () => D.step(1 / 120);
+  const read = CLOCK[kind] ? () => { D.step(1 / 120); return D.drain(); } : () => D.step(1 / 120);
   while (!D.over && k++ < 120 * 100) { for (const e of read()) if (e.ev === 'end') end = e; act(); if (D.kind === 'block' && !D.now) D.m.guard(false); }
-  if (!end) for (const e of D instanceof Drill ? D.drain() : D.step(1 / 60)) if (e.ev === 'end') end = e; return { D, y: D.y, t: D.t, end };
+  if (!end) for (const e of CLOCK[kind] ? D.drain() : D.step(1 / 60)) if (e.ev === 'end') end = e; return { D, y: D.y, t: D.t, end };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

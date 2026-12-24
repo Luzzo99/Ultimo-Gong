@@ -109,7 +109,7 @@ export class Gym {
     if (n === 'mitts' || LIVE.includes(n)) { b.place(0.11 * (this.fa.south ? -1 : 1), -0.60, 0); b.hold = POSES.restrest; this.scene.add(this.C.group); }
     if (n === 'camera') { a.place(0, 0.64, PI); b.place(0, -0.64, 0); b.hold = null; this.scene.add(this.C.group); }
     if (n === 'hub') { b.place(this.wide > 0.6 ? 0.95 : 0.62, -1.35, -0.32); this.scene.add(this.C.group); }
-    if (n === 'bag') { this.bag.position.set(0, 3.4, -0.62); this.scene.add(this.bag); this.bagX = this.bagV = 0; }
+    if (n === 'bag') { this.bag.position.set(0, 3.4, -0.62); this.scene.add(this.bag); this.bagX = this.bagV = this.bag.userData.twist = 0; }
     if (n === 'ball') { a.hold = this.quick; a.holdD = 0.2; this.fist.L = this.fist.R = 9; const k = this.A.rig.scale; this.ball.position.set(0, PEAR.y * k, PEAR.z); this.ball.userData.swing.rotation.x = 0; this.scene.add(this.ball); }
     if (n === 'rope') { a.hold = HANDS; a.holdD = 0.2; this.scene.add(this.rope.mesh); }
     if (this.extra) this.extra.pose();
@@ -128,7 +128,7 @@ export class Gym {
     this.drill = exercise(kind, { level, seed, south: this.fa.south }); this.station(this.doing.kind);
   }
   /** In front of what he has to do now: at the beginning, and at every station of a circuit. */
-  station(kind) { this.view(kind, { cut: true }); this.padNote = null; this.jumpT = 9; this.knock = 0; }
+  station(kind) { this.view(kind, { cut: true }); this.padNote = null; this.jumpT = 9; this.knock = this.lastTurn = 0; this.twice = false; }
   stop() { for (const w of [this.A, this.C]) for (const k of 'LR') w.gloveMat[k].userData.u.uGlow.value = 0; this.drill = this.spar = null; this.cue = null; this.mark.visible = this.arrow.visible = false; this.b.spot = null; for (let i = 0; i < 4; i++) this.fx.cue(i, t1, 0, 'n', 0); for (const s of 'LR') this.C.gloveMat[s].userData.u.uGlow.value = 0; }
 
   /** Where the glove has to land on Ada's mitt for this punch. */
@@ -223,20 +223,20 @@ export class Gym {
     for (const x of this.timers) x.t -= dt;
     for (const x of this.timers.filter((q) => q.t <= 0)) { const i = this.timers.indexOf(x); if (i >= 0) { this.timers.splice(i, 1); x.f(); } }
     for (const f of [this.fa, this.fb]) { const a = f.act; if (a) { a.t += dt; if (a.t >= a.hit) a.done = true; if (a.t >= a.end) f.act = null; } }
-    const n = this.name, D = this.drill;
+    let n = this.name; const D = this.drill;
     if (this.spar) this.sparStep(dt);
     if (n === 'mitts') { // the step to the side, and back to the middle
       this.stepT += dt; const g = DODGE.side.go, to = clamp(this.home + this.stepK * g.lat, -0.5, 0.5); this.off = this.stepT < g.t ? this.home + (to - this.home) * ss(this.stepT / g.t) : to * (1 - ss((this.stepT - g.t - 0.10) / 0.55)); this.a.base.x = this.off;
     }
     const M = this.spar && this.spar.m, fa = M ? M.p : this.fa, fb = M ? M.f : this.fb;
-    if (D) { D.advance(dt); for (const e of D.drain()) { if (e.ev === 'station') this.station(e.kind); this.drillEvent(e, this.doing || D); } if (this.drill) this.drillStep(this.doing, dt); }
+    if (D) { D.advance(dt); for (const e of D.drain()) { if (e.ev === 'station') this.station(e.kind); this.drillEvent(e, this.doing || D); } if (this.drill) this.drillStep(this.doing, dt); n = this.name; } // another station, or the end: this picture is already of the new place
     if (n === 'hub' && !this.fa.act) { this.nextMove -= dt; if (this.nextMove < 0) this.shadowBox(); }
 
     const partner = facesAda(n);
     const look = this.extra ? this.extra.look(t3) : partner ? this.C.rig.anchor.head : n === 'bag' ? t3.set(0, 1.45, -0.62) : n === 'ball' ? t3.set(0, PEAR.y * this.A.rig.scale - 0.2, PEAR.z) : t3.copy(this.eye.cam.position).setY(this.A.rig.anchor.head.y - 0.02);
     if (M) { const o = { rem: this.spar.rem }; this.a.update(dt, fa, this.b, o); this.b.update(dt, fb, this.a, o); for (const an of [this.a, this.b]) if (an.stepped) { an.stepped = null; const v = Math.hypot(an.vel.x, an.vel.z); if (v > 0.22 && this.sound) this.sound.play('step', { v: Math.min(0.13, 0.05 + v * 0.05) }); } } else this.a.update(dt, this.fa, n === 'mitts' && this.fb.act && !this.fa.act ? this.b : this.spot, { look: look.clone() });
     if (!M && this.C.group.parent) this.b.update(dt, this.fb, partner ? this.a : this.spot, { look: partner ? this.A.rig.anchor.head : this.A.rig.anchor.head });
-    if (n === 'rope') this.rope.set(this.A.rig.anchor.fistL, this.A.rig.anchor.fistR, D ? this.doing.turn() : 0.5, this.a.base.yaw);
+    if (n === 'rope') this.rope.set(this.A.rig.anchor.fistL, this.A.rig.anchor.fistR, this.doing ? this.doing.turn() : 0.5, this.a.base.yaw);
     for (const s of 'LR') { const on = (f, S) => f.act && f.act.k === 'punch' && f.act.side === S && f.act.t > f.act.hit - 0.14 && f.act.t < f.act.hit + 0.08; this.fx.trails['p' + s].step(dt, this.A.rig.anchor['fist' + s], this.eye.cam.position, on(fa, s), 0.6); this.fx.trails['f' + s].step(dt, this.C.rig.anchor['fist' + s], this.eye.cam.position, (partner || M) && on(fb, s), 0.6); }
     this.A.skinMat.userData.u.uSweat.value = lerp(0.18, 0.75, D ? D.p : 0);
     this.camera(real);
