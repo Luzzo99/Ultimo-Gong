@@ -34,7 +34,7 @@ const SKIN_SHADOW = new THREE.MeshDepthMaterial();
 const cutout = (m) => m.alphaToCoverage === true || (!!(m.map || m.alphaMap) && m.alphaTest > 0) || (!!m.displacementMap && m.displacementScale !== 0);
 
 export class Fighter {
-  constructor(id, look, { level = 1, hairLayers = 9, shadow = true } = {}) {
+  constructor(id, look, { level = 1, hairLayers = 9, shadow = true, far = false } = {}) {
     this.id = id;
     this.look = look;
     this.group = new THREE.Group();
@@ -65,7 +65,7 @@ export class Fighter {
       return s;
     };
     if (look.clothes) look = { ...look, clothes: { waist: J.pelvis.y + 0.06, shoulder: J.armL.x * 1.12, neck: J.neck.y + 0.022, ...look.clothes } };
-    this.skinMat = makeSkin(look);
+    this.skinMat = makeSkin(look, far);
     this.body = skinned(geometry, this.skinMat, shadow && !level);
     this.morph = this.body.morphTargetInfluences;
     this.owned = [geometry, this.skinMat];

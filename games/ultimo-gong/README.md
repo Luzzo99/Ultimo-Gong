@@ -29,7 +29,7 @@ Va bene anche qualunque altro spazio per siti statici con `https`: basta caricar
 
 L'app sulla schermata Home tiene una carriera sua, separata da quella giocata in Safari: conviene aggiungerla prima di cominciare.
 
-**Dopo ogni modifica in `web/`** lancia `node tools/make_sw.mjs`: aggiorna in `web/sw.js` l'elenco dei file con le loro impronte, e in `web/src/version.js` il numero di versione che si legge in **Opzioni**. Senza, chi ha già il gioco resta alla versione vecchia. Chi ce l'ha scarica solo i file cambiati e trova la versione nuova alla prima apertura; se la rete è lenta (oltre 20 secondi) gioca con quella che ha e la nuova arriva all'apertura dopo. Durante un incontro non cambia mai niente; in palestra compare **Versione nuova · Aggiorna**.
+**Dopo ogni modifica in `web/`** lancia `node tools/make_sw.mjs`: aggiorna in `web/sw.js` l'elenco dei file con le loro impronte, e in `web/src/version.js` il numero di versione che si legge in **Impostazioni**. Senza, chi ha già il gioco resta alla versione vecchia. Chi ce l'ha scarica solo i file cambiati e trova la versione nuova alla prima apertura; se la rete è lenta (oltre 20 secondi) gioca con quella che ha e la nuova arriva all'apertura dopo. Durante un incontro non cambia mai niente; nel menu principale compare **Versione nuova · Aggiorna**.
 
 ## Come app nativa, con un Mac
 
@@ -75,9 +75,9 @@ Durante l'incontro non ci sono pulsanti: conta il gesto, non il punto in cui lo 
 | Grinta piena: due dita insieme | F o Invio | Croce direzionale in su, o R1 + L2 | Colpo firma, poi un tocco a tempo |
 | Tocca il tempo, in alto al centro | Esc o P | Options / Menu | Pausa |
 
-Guardia alzata all'ultimo istante: il pugno viene deviato e l'avversario resta scoperto. I controller (DualShock 4, DualSense, Xbox e gli altri Bluetooth) si collegano dal dispositivo e funzionano appena premi un pulsante; in **Opzioni > Controlli** scegli fra Touch invisibile, Touch su misura, Controller e Ibrida, cambi sensibilità, zone, funzione di ogni gesto e di ogni pulsante.
+Guardia alzata all'ultimo istante: il pugno viene deviato e l'avversario resta scoperto. I controller (DualShock 4, DualSense, Xbox e gli altri Bluetooth) si collegano dal dispositivo e funzionano appena premi un pulsante; in **Impostazioni > Controlli** scegli fra Touch invisibile, Touch su misura, Controller e Ibrida, cambi sensibilità, zone, funzione di ogni gesto e di ogni pulsante.
 
-Se i diretti escono montanti, o il contrario, la lunghezza si regola in **Opzioni > Controlli > Montante**. La lezione di Ada la misura da sola. I menu si usano con il tocco.
+Se i diretti escono montanti, o il contrario, la lunghezza si regola in **Impostazioni > Controlli > Montante**. La lezione di Ada la misura da sola. I menu si usano con il tocco, la tastiera o il controller.
 
 **Telecamera**
 
@@ -86,14 +86,18 @@ Se i diretti escono montanti, o il contrario, la lunghezza si regola in **Opzion
 | Cambia vista: dietro, spalla, in alto, di lato | Due tocchi nella parte alta dello schermo | C | Levetta destra premuta |
 | Gira attorno ai pugili | Un dito nella parte alta dello schermo | Frecce, o tasto destro del mouse | Levetta destra |
 | Avvicina e allontana | Due dita | R e V, o rotella | Levetta destra su e giù |
-| Alza e abbassa | **Opzioni > Telecamera** | Pag su, Pag giù | |
-| Rimetti a posto | **Opzioni > Telecamera** | 0 | Levetta sinistra premuta |
+| Alza e abbassa | **Impostazioni > Telecamera** | Pag su, Pag giù | |
+| Rimetti a posto | **Impostazioni > Telecamera** | 0 | Levetta sinistra premuta |
 
-In **Opzioni > Telecamera** c'è anche il ring visto dall'alto, su cui trascinarla.
+In **Impostazioni > Telecamera** c'è anche il ring visto dall'alto, su cui trascinarla.
 
 Come leggere l'avversario: guantone arancio, schiva dal lato opposto o para; blu, colpo al corpo, guardia bassa o schiva; rosso, sfonda la guardia, schiva e basta. Quando la luce sbianca il pugno è partito e non ti segue più. I ganci prendono chi schiva verso il guantone che arriva. Le finte non si accendono.
 
 Dopo una bella schivata si accende il guantone giusto: quel contrattacco vale di più. Tutti i gesti, i controller e le misure sono in [docs/COMANDI-4.md](docs/COMANDI-4.md); la storia dei gesti in [docs/COMANDI-3.md](docs/COMANDI-3.md).
+
+## Il menu principale
+
+Un palazzetto in 3D con sei scene che si alternano e il tuo pugile in primo piano. Otto voci: Carriera, Combattimento rapido, Multiplayer (sfida un amico con un messaggio), Allenamento, Personalizzazione pugile, Classifiche, Negozio, Impostazioni. Scene, file e misure sono in [docs/MENU.md](docs/MENU.md).
 
 ## In palestra
 
@@ -103,13 +107,13 @@ Pera veloce e corda si giocano con due pollici, metà schermo ciascuno: da tasti
 
 ## Il giro del mondo
 
-Dalla palestra, **Giro del mondo** apre un mappamondo con sette zone: Italia, Europa, Messico, Stati Uniti, Medio Oriente, Asia, resto del mondo. Ognuna ha una palestra, un incontro, un torneo, una sfida speciale e un titolo, e si apre vincendo; in giro ci sono anche 25 sfide facoltative. Regole, avversari e premi sono in [docs/FASE-4.md](docs/FASE-4.md).
+Da **Carriera**, **Giro del mondo** apre un mappamondo con sette zone: Italia, Europa, Messico, Stati Uniti, Medio Oriente, Asia, resto del mondo. Ognuna ha una palestra, un incontro, un torneo, una sfida speciale e un titolo, e si apre vincendo; in giro ci sono anche 25 sfide facoltative. Regole, avversari e premi sono in [docs/FASE-4.md](docs/FASE-4.md).
 
 Il globo si gira con un dito e si avvicina con due; con il mouse si trascina e si usa la rotella. Esc torna indietro.
 
 ## Pugili e incontro libero
 
-Dalla palestra, **Pugili** mostra chi hai già incontrato: modello che gira, misure, stile, valori e il suo modo di ragionare. **Incontro libero** mette sul ring i pugili che hai battuto, senza toccare la carriera. Come sono fatti è scritto in [docs/FASE-5.md](docs/FASE-5.md). Ogni pugile che guidi ha dieci statistiche, una categoria e una combinazione sua, e cresce combattendo: [docs/OATH-FASE-2.md](docs/OATH-FASE-2.md).
+Da **Carriera**, **Pugili** mostra chi hai già incontrato: modello che gira, misure, stile, valori e il suo modo di ragionare. **Combattimento rapido** mette sul ring i pugili che hai battuto, senza toccare la carriera. Come sono fatti è scritto in [docs/FASE-5.md](docs/FASE-5.md). Ogni pugile che guidi ha dieci statistiche, una categoria e una combinazione sua, e cresce combattendo: [docs/OATH-FASE-2.md](docs/OATH-FASE-2.md).
 
 ## Cartelle
 
@@ -161,7 +165,7 @@ Provato nel motore di Safari (WebKit, su Linux) con lo stesso schema dell'app: c
 
 Provato come sito, in Chromium e in WebKit, su un server che imita GitHub Pages: copia completa, gioco riaperto a server spento con la sua carriera, un incontro avviato senza rete, passaggio a una versione nuova, rete caduta a metà copia, versione pubblicata solo in parte.
 
-Non ancora provato: la compilazione in Xcode, l'app o il sito su un iPhone o iPad vero, i controller veri (provati con controller simulati), l'ascolto di musica ed effetti (controllati solo con misure). Sulla velocità c'è una sola misura da un telefono vero: un video della versione precedente. Il gioco alleggerisce l'immagine solo se questo la fa arrivare in tempo: toglie poco, controlla che serva e, se non serve, la rimette piena; su un telefono non scende sotto la qualità Leggera. Se il dispositivo non tiene 60 immagini al secondo passa a un passo regolare più lento e riprova nei momenti tranquilli. Si sceglie anche a mano, in **Opzioni > Grafica** e **Immagini al secondo**. **Opzioni > Prova di fluidità** scrive che cosa ha fatto il dispositivo nell'ultimo incontro, da copiare e mandare. I dettagli sono in [docs/COMANDI-4.md](docs/COMANDI-4.md) e in [docs/GRAFICA.md](docs/GRAFICA.md).
+Non ancora provato: la compilazione in Xcode, l'app o il sito su un iPhone o iPad vero, i controller veri (provati con controller simulati), l'ascolto di musica ed effetti (controllati solo con misure). Sulla velocità c'è una sola misura da un telefono vero: un video della versione precedente. Il gioco alleggerisce l'immagine solo se questo la fa arrivare in tempo: toglie poco, controlla che serva e, se non serve, la rimette piena; su un telefono non scende sotto la qualità Leggera. Se il dispositivo non tiene 60 immagini al secondo passa a un passo regolare più lento e riprova nei momenti tranquilli. Si sceglie anche a mano, in **Impostazioni > Grafica** e **Immagini al secondo**. **Impostazioni > Prova di fluidità** scrive che cosa ha fatto il dispositivo nell'ultimo incontro, da copiare e mandare. I dettagli sono in [docs/COMANDI-4.md](docs/COMANDI-4.md) e in [docs/GRAFICA.md](docs/GRAFICA.md).
 
 ## Licenze
 

@@ -47,3 +47,9 @@ test('the broadcast runs only on the main page, stops for the entry in hand, and
   d.show('home'); d.run(1); d.log.length = 0; d.peek('train'); d.run(total); assert.deepEqual(landed(d), ['train']); d.peek('home'); d.run(1); assert.equal(d.shot, 'home');
   d.log.length = 0; d.run(total, true); assert.deepEqual(landed(d), []);
 });
+
+test('where no lens is wide enough the head stays in the picture, and the feet go', async () => {
+  const { lens } = await import('../web/src/shot.js'), S = { at: [0, 1.3, 2.6], to: [0, 1.2, 0], tall: 1.28, wide: 0.9, most: 74 };
+  const top = (free) => { const L = lens(S, free, 0.46), d = Math.hypot(2.6, 0.1), half = Math.tan((L.fov * Math.PI) / 360) * d; return 0.5 - L.y / 2 - (S.tall / 2) / (2 * half); }; // where the head comes, from the top of the screen
+  for (const free of [[0, 0.06, 1, 0.42], [0, 0.19, 1, 0.39], [0, 0.3, 1, 0.42]]) assert.ok(top(free) >= free[1] - 0.005, `${free}: ${top(free).toFixed(3)}`);
+});

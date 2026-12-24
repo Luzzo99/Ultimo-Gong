@@ -12,7 +12,9 @@ Aggiornato il 24 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO 
 - Uso senza rete e salvataggio automatico. [Indirizzo](https://luzzo99.github.io/Ultimo-Gong/).
 - Nuovo nome in titolo, caricamento, ring, palestra, manifesti, sacco e calzoncini. Indirizzo e salvataggi invariati.
 - Dieci statistiche 0–100, sei categorie, esperienza e livelli per ogni pugile, 48 combinazioni firma.
-- Stanchezza che toglie forza e non comandi; aggiornamento alla prima apertura; numero di versione nelle Opzioni.
+- Stanchezza che toglie forza e non comandi; aggiornamento alla prima apertura; numero di versione nelle Impostazioni.
+- Menu principale nuovo: palazzetto in 3D, sei scene con pugili, otto voci, classifiche, combattimento rapido, sfida a un
+  amico con un messaggio. Vedi [il menu](MENU.md).
 
 Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4](FASE-4.md), [FASE-5](FASE-5.md),
 [COMANDI-4](COMANDI-4.md), [analisi OATH](OATH-FASE-1.md), [OATH fase 2](OATH-FASE-2.md),
@@ -25,7 +27,7 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 
 ## Provato
 
-- 323 prove automatiche, 0 fallite.
+- 347 prove automatiche, 0 fallite.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
 - I pulsanti del gioco premuti da prove automatiche in Chrome: nessun errore.
@@ -62,6 +64,7 @@ Del progetto 2.0 restano: editor del pugile, equipaggiamento, carriera estesa, s
 
 ## Problemi aperti
 
+- L'apertura del gioco è più lunga di prima (circa 9 s contro 6 nelle misure al computer, senza scheda grafica): il menu prepara tutte le scene.
 - Sul tuo iPhone, dal video: circa 38–47 immagini al secondo durante l'incontro. La causa non è nota: serve il
   testo di **Opzioni › Prova di fluidità** dopo un incontro.
 - App nativa mai compilata; controller provati solo simulati.

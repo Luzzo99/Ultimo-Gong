@@ -63,20 +63,20 @@ const toTex = (px, n, srgb = true) => {
 // Coverage by single hairs: sparse dots at the edge, almost solid in the middle.
 const fol = (d, w) => { const t = Math.min(1, Math.max(0, (d * 1.35 - w) / 0.4 + 0.3)); return Math.min(1, d * 1.2) * (0.38 + 0.62 * t); };
 
-/** rgb = albedo, a = roughness. */
-function composeHead(L) {
+/** rgb = albedo, a = roughness. q = 2: one pixel in four, for who is never seen from near. */
+function composeHead(L, q = 1) {
   const { a, b, c, noise } = masks, { S, white, mid, big } = noise, tint = L.night ? masks.fd : masks.fl, soft = L.night ? 0.8 : 1;
-  const M = N * 2, out = new Uint8Array(N * M * 4), hairMap = new Uint8Array(N * N * 2);
+  const M = N * 2, H = N / q, out = new Uint8Array(H * H * 8), hairMap = new Uint8Array(H * H * 2);
   const sk = hex(L.skin), hc = hex(L.hair.col), bc = hex(L.browCol || L.hair.col), dk = L.dark;
   const lip = [sk[0] * 0.80, sk[1] * (0.64 + dk * 0.10), sk[2] * (0.68 + dk * 0.08)];
   // Warm zones of a real face: nose, cheeks, brow bone, chin. In texture space.
   const warm = [['nose', 0.020, 0.9], ['cheekL', 0.030, 0.75], ['cheekR', 0.030, 0.75], ['mouth', 0.036, 0.35], ['eyeL', 0.022, 0.30], ['eyeR', 0.022, 0.30]]
     .map(([k, rad, w]) => [((FACE_UV[k][0] - HEAD[0]) / HEAD[2]) * N, ((FACE_UV[k][1] - HEAD[1]) / HEAD[2] + 1) * N, (rad / HEAD[2]) * N, w * 0.6 * (1 - dk * 0.55)]);
   const be = L.beard, root = L.hair.root ?? 0.72, shade = (STYLES[L.hair.style] || STYLES.buzz).root;
-  for (let y = 0; y < M; y++)
-    for (let x = 0; x < N; x++) {
+  for (let y = 0; y < M; y += q)
+    for (let x = 0; x < N; x += q) {
       const half = y < N ? N - 1 - y : y - N; // rows away from the middle of the face
-      const m = ((N - 1 - half) * N + x) * 4, o = (y * N + x) * 4, i1 = (y % S) * S + (x % S);
+      const m = ((N - 1 - half) * N + x) * 4, o = ((y / q) * H + x / q) * 4, i1 = (y % S) * S + (x % S);
       const w = white[i1], w2 = white[((y * 3) % S) * S + ((x * 3 + 77) % S)], md = mid[((y >> 1) % S) * S + ((x >> 1) % S)], bg = big[((y >> 2) % S) * S + ((x >> 2) % S)];
       const mott = 1 + (md - 0.5) * 0.04 + (bg - 0.5) * 0.04 + (w - 0.5) * 0.03, tm = ((M - 1 - y) * N + x) * 4, tk = (k) => 1 + (tint[tm + k] / 178.5 - 1) * soft;
       let r = sk[0] * mott * tk(0), g = sk[1] * mott * tk(1), bl = sk[2] * mott * tk(2), ro = 0.50 + (md - 0.5) * 0.12;
@@ -98,31 +98,32 @@ function composeHead(L) {
       if (h > 0.01 && root > 0) { const k = fol(h, w) * root * (shade ? shade(c[m] / 127.5 - 1) * (0.75 + 0.5 * w2) : 1); r += (hc[0] - r) * k; g += (hc[1] - g) * k; bl += (hc[2] - bl) * k; ro += (0.66 - ro) * k; }
       out[o] = r; out[o + 1] = g; out[o + 2] = bl; out[o + 3] = ro * 255;
       if (y < N) continue;
-      hairMap[(half * N + x) * 2] = a[m] * (L.hair.len > 0 ? 1 : 0);
-      hairMap[(half * N + x) * 2 + 1] = be.len > 0 ? Math.min(255, Math.max(b[m] * be.must, b[m + 1] * be.chin, b[m + 2] * be.jaw)) : 0;
+      const i = (((half / q) | 0) * H + x / q) * 2;
+      hairMap[i] = a[m] * (L.hair.len > 0 ? 1 : 0);
+      hairMap[i + 1] = be.len > 0 ? Math.min(255, Math.max(b[m] * be.must, b[m + 1] * be.chin, b[m + 2] * be.jaw)) : 0;
     }
-  return { px: out, hairMap };
+  return { px: out, hairMap, H };
 }
 
 // headUv: x 0..1, y -1..1 around the middle of the face.
 const HEAD_GLSL = `vec2 headUv(vec2 u){ return (u - vec2(${HEAD[0].toFixed(4)}, ${HEAD[1].toFixed(4)})) / ${HEAD[2].toFixed(3)}; }
       vec2 faceUv(vec2 u){ return (u - vec2(${FACE[0].toFixed(3)}, ${FACE[1].toFixed(3)})) / ${FACE[2].toFixed(3)}; }`;
 
-/** All textures and uniforms of one boxer. */
-export function makeSkin(look) {
+/** All textures and uniforms of one boxer. far: he stays at the bottom of the hall. */
+export function makeSkin(look, far = false) {
   const L = { dark: 0, body: 0.2, ...look };
   const lum = hex(L.skin).reduce((a, b) => a + b) / 765;
   L.dark = Math.min(1, Math.max(0, (0.62 - lum) / 0.35));
   L.night = L.dark > 0.55; // which of the two photographed skins it borrows
   const sk = hex(L.skin), hc = hex(L.browCol || L.hair.col), v3 = (c, k = [1, 1, 1]) => new THREE.Vector3(c[0] / 255 * k[0], c[1] / 255 * k[1], c[2] / 255 * k[2]);
-  const h = composeHead(L);
+  const h = composeHead(L, far ? 2 : 1);
   // Damage map over the head: r = bruise, g = blood, b = swelling redness.
   const D = 128, dmgPx = new Uint8Array(D * D * 4);
   const dmg = new THREE.DataTexture(dmgPx, D, D);
   dmg.magFilter = dmg.minFilter = THREE.LinearFilter;
   dmg.needsUpdate = true;
   const u = {
-    uHead: { value: toTex(h.px, N) }, uTint: { value: L.night ? masks.dark : masks.light }, uRelief: { value: masks.relief }, uSkin: { value: v3(sk) }, uAreola: { value: v3(sk, [0.74, 0.58, 0.58]) }, uFuzz: { value: new THREE.Vector4(...v3(hc).toArray(), L.body) },
+    uHead: { value: toTex(h.px, h.H) }, uTint: { value: L.night ? masks.dark : masks.light }, uRelief: { value: masks.relief }, uSkin: { value: v3(sk) }, uAreola: { value: v3(sk, [0.74, 0.58, 0.58]) }, uFuzz: { value: new THREE.Vector4(...v3(hc).toArray(), L.body) },
     uCut: { value: L.clothes ? 0 : L.cut ?? 1 }, uFlex: { value: new THREE.Vector2(0, 0) }, uDmg: { value: dmg }, uGrain: { value: grain() },
     uSweat: { value: 0.35 }, uSss: { value: new THREE.Vector3(0.30, 0.10, 0.05).multiplyScalar(1 - L.dark * 0.45) },
     uFlush: { value: 0 }, uHit: { value: new THREE.Vector4(0, 0, 0, 0) }, uHitP: { value: 0 }, uRim: { value: new THREE.Color(0, 0, 0) },
@@ -135,7 +136,7 @@ export function makeSkin(look) {
     u.uCloth4 = { value: [c.top, c.bottom, c.stripe, c.collar || c.stripe].map((h) => new THREE.Color(h)) };
     u.uWaist = { value: new THREE.Vector4(c.waist || 1, c.shoulder || 0.17, c.puff ?? 0.012, c.neck || 1.45) };
   }
-  m.userData = { u, dmgPx, D, L, hairMap: h.hairMap };
+  m.userData = { u, dmgPx, D, L, hairMap: h.hairMap, H: h.H };
   m.onBeforeCompile = (s) => patchSkin(s, u);
   return m;
 }
@@ -268,7 +269,7 @@ const STYLES = {
 
 /** Stacked shells over the scalp and beard. Returns null for shaved heads. */
 export function makeHair(geo, mat, J, layers = 9) {
-  const { L, hairMap } = mat.userData, st = STYLES[L.hair.style] || STYLES.buzz, len = Math.max(L.hair.len || 0, L.beard.len || 0);
+  const { L, hairMap, H: N } = mat.userData, st = STYLES[L.hair.style] || STYLES.buzz, len = Math.max(L.hair.len || 0, L.beard.len || 0);
   if (len <= 0) return null;
   const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv, part = geo.attributes.part, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, idx = geo.index.array;
   const at = (i, k) => { const x = Math.floor(((uv.getX(i) - HEAD[0]) / HEAD[2]) * N), y = Math.floor((Math.abs(uv.getY(i) - HEAD[1]) / HEAD[2]) * N); return part.getX(i) < 0.5 || x < 0 || x >= N || y >= N ? 0 : hairMap[(y * N + x) * 2 + k]; };

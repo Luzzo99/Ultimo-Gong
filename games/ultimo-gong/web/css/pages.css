@@ -2,7 +2,7 @@
 .head .count, .head .purse, .head .badge { flex: none; margin-left: 1rem; } .count { font: 700 1.6rem/1 var(--txt); color: var(--dim); white-space: nowrap; } .count b { font: 400 3.2rem/.9 var(--disp); color: var(--hi); margin-right: .5rem; } .count.off b { color: var(--dim); }
 .why { margin: 0; padding: .8rem var(--r) .7rem var(--l); font: 500 1.65rem/1.22 var(--txt); color: var(--dim); } .why.bad { color: #ff9d8f; } .hintline { margin: .7rem var(--r) 0 var(--l); font-size: 1.5rem; color: var(--dim); opacity: 1; }
 .plus { font-style: normal; color: var(--hi); font-weight: 700; } .rw em.far { opacity: .55; } .rw em.row, .prize .row { display: inline-flex; gap: .35rem; align-items: center; } .rw em svg.star, .prize svg.star { width: 1.8rem; height: 1.8rem; }
-.home > :is(.sight, .note1) { grid-area: 2 / 1 / 3 / -1; } .home > .note1 { align-self: start; margin: 1rem var(--r) 0 var(--l); max-width: 46rem; z-index: 1; } .note1:empty { display: none; }
+.home > :is(.sight, .note1) { grid-area: 2 / 1 / 3 / -1; } .home > .note1 { align-self: start; margin: 1rem var(--r) 0 var(--l); max-width: 46rem; z-index: 1; } .note1:empty { display: none; } .home:has(.note1:not(:empty)) .sight { margin-top: 11rem; }
 
 /* where the live picture is seen, on the pages with two boxers */
 .tale > .sight { position: absolute; left: 0; top: 0; width: 50%; height: var(--h); } .tale.both > .sight, .tale.crown > .sight { width: 100%; } .tale.crown .names { grid-template-columns: 1fr; } button.him { padding: 0; }
@@ -92,3 +92,5 @@
   .versus .mid { writing-mode: horizontal-tb; width: 17rem; height: auto; margin: -1rem -4.4rem; border-width: 0 3px; transform: skewX(var(--cut)); } .versus .mid > div { flex-direction: column; gap: .4rem; transform: skewX(calc(-1 * var(--cut))); text-align: center; width: 13rem; } .versus .mid small { margin: 0; }
 }
 @media (orientation: landscape) and (max-height: 560px) { .home > :is(.sight, .note1) { grid-area: 2 / 2 / 3 / -1; } .poster .cut { height: 21rem; } }
+/* The narrowest of phones (an iPhone with the larger display zoom): what is said twice goes first. */
+@media (max-width: 340px) { .home .strap img, .train .count small { display: none; } .home .strap b { font-size: 17px; } .head h2 { font-size: min(3rem, 8.4vw); } .quick .prime { height: calc(7.4rem + var(--b)); } .quick .desk > * { margin-bottom: 0; } .lane i { height: 6.6rem; } }

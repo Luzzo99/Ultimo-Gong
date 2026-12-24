@@ -55,7 +55,7 @@ export class Lobby {
   /** The two who spar in the ring: never with the face of the player's own boxer. */
   pair() {
     const ids = MATES.filter((id) => id !== this.cast.A.id).slice(0, 2); if (ids.every((id, i) => this.mates[i]?.fighter.id === id)) return this.mates;
-    ids.forEach((id, i) => { const old = this.mates[i]; if (old?.fighter.id === id) return; if (old) { old.fighter.group.removeFromParent(); old.fighter.dispose(); } const f = new Fighter(id, { ...LOOKS[id], ...KIT[i] }, { level: 0, hairLayers: 3 }); this.mates[i] = { fighter: f, animator: new Animator(f, { seed: 5 + i }) }; });
+    ids.forEach((id, i) => { const old = this.mates[i]; if (old?.fighter.id === id) return; if (old) { old.fighter.group.removeFromParent(); old.fighter.dispose(); } const f = new Fighter(id, { ...LOOKS[id], ...KIT[i] }, { level: 0, hairLayers: 3, far: true }); this.mates[i] = { fighter: f, animator: new Animator(f, { seed: 5 + i }) }; });
     return this.mates;
   }
   /** Whoever is in the other corner. */

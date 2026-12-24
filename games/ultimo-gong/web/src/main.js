@@ -62,7 +62,7 @@ export class App {
     const bar = (k, i) => { $('bootbar').style.transform = `scaleX(${k})`; if (i !== undefined) $('bootline').textContent = T.loading[i]; };
     bar(0.05, 0); await this.home.open((k) => { bar(0.05 + 0.95 * k); $('bootline').textContent = T.home.fresh; }); bar(0.05, 0);
     this.searching = this.search().catch(() => {}).then(() => { this.searching = null; });
-    const fonts = Promise.all(['40px Anton', '40px "Bowlby One"', '40px Ultra', '500 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f).catch(() => 0)));
+    const fonts = Promise.all(['40px Anton', '40px "Bowlby One"', '40px Ultra', '40px Punch', '500 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f).catch(() => 0)));
     await Promise.all([fonts, loadMasks(undefined, Math.round(this.opt.quality) === 1)]); // the light picture has smaller skins
     bar(0.3, 1); await painted();
     const q = Math.round(this.opt.quality);

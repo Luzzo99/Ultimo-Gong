@@ -1,4 +1,5 @@
 // How an installed game takes a newer version: at the first opening after it has come out. Run: node --test tests/home.test.mjs
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -34,3 +35,8 @@ test('nothing new, no network, the very first visit: the game opens at once', as
 test('a network that does not answer holds the game for a moment, not for ever', async () => { phone({ slow: true }); const r = await open(4000); assert.equal(r.how, 'on'); assert.ok(r.ms > 2000 && r.ms < 3200, `${r.ms} ms`); assert.equal(S.reloads, 0); });
 test('a download that fails leaves the version he has', async () => { phone({ newer: true, broken: true }); const r = await open(); assert.equal(r.how, 'on'); assert.equal(S.reloads, 0); });
 test('servers that disagree for a minute do not make it start again and again', async () => { phone({ newer: true }); assert.equal((await open()).how, 'again'); S.reloads = 0; const r = await open(); assert.equal(r.how, 'on'); assert.equal(S.reloads, 0); assert.equal(S.looks, 1, 'it asked only the first time'); });
+
+test('a typeface that is only italic is not declared as such: Safari leaves it out when upright text asks for it, and every title of the menu goes with it', () => {
+  const dir = new URL('../web/css/', import.meta.url), css = fs.readdirSync(dir).map((f) => fs.readFileSync(new URL(f, dir), 'utf8')).join('\n'), faces = css.match(/@font-face\s*{[^}]*}/g);
+  assert.ok(faces.length >= 6); for (const f of faces) assert.doesNotMatch(f, /font-style:\s*(italic|oblique)/, f);
+});
