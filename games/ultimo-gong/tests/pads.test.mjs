@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ACTIONS, bind, DEFAULT, kindOf, label, LABELS, Pad, parseMap, printMap, rumble, same } from '../web/src/pads.js';
+import { T } from '../web/src/text.js';
 
 const gamepad = (id = 'DualSense Wireless Controller Extended Gamepad', o = {}) => ({ id, index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), ...o });
 const press = (g, i, v = 1) => { g.buttons[i] = { pressed: v >= 1, value: v }; return g; };
@@ -74,6 +75,10 @@ test('the signature punch: its own button, or the two that change a punch kept d
   press(g, 5); P.read(g); press(g, 6); assert.deepEqual(ask(P, g), ['special']); assert.deepEqual(ask(P, g), [], 'once'); press(g, 2); assert.deepEqual(ask(P, g), [], 'no punch while both are down');
 });
 
+test('the finishing move can have a button of its own, that asks for nothing else; the special moves keep theirs', () => {
+  const free = new Pad(), g0 = gamepad(); for (let i = 0; i < 17; i++) assert.ok(!tapped(free, g0, i).includes('finish'), 'nobody has it until he chooses it');
+  assert.ok(ACTIONS.includes('finish')); assert.ok(T.controls.acts.finish && T.controls.acts.special); const P = new Pad(), g = gamepad(); P.map = bind(P.map, 'finish', 3); assert.deepEqual(tapped(P, g, 3), ['finish']); assert.deepEqual(tapped(P, g, 12), ['special']); assert.deepEqual(parseMap(printMap(P.map)).finish, 3);
+});
 test('the left stick is the legs: nothing in the dead zone, all the way a little before its edge', () => {
   const P = new Pad(), g = gamepad(), move = (x, y) => { g.axes = [x, y, 0, 0]; return P.read(g).move; }, len = (m) => Math.hypot(m[0], m[1]);
   assert.deepEqual(move(0.1, 0.1), [0, 0]); assert.deepEqual(move(0.2, 0), [0, 0]);

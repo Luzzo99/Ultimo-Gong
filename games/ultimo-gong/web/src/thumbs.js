@@ -30,7 +30,7 @@ const PLANT = 14;           // px: the thumb that holds the guard may roll this 
 const TWICE = 170, SHORT = 170; // ms: the guard let go and taken again this soon, after a touch this short, is the low one
 const LEAVE = 12, BARRED = 320; // px: from here the thumb that has dodged is making a gesture; ms: for this long it cannot be another dodge
 const MEANT = 45;           // ms: a thumb still for this long on the button that comes and goes has touched it
-const SEEN = 120, BUSY = 420, LATER = 600; // ms: from its coming, before nobody can have seen it; the same for a thumb that was already tapping there, and how lately
+const SEEN = 120, BUSY = 420, DRAWN = 260, LATER = 600; // ms: from its coming, before nobody can have seen it; the same for a thumb that was already tapping there, or drawing there; and how lately
 const RISE = 1.1, DIP = 620;    // down and up: how much of a flick the way up has to be, and within how many ms
 /** Length in pixels from which a flick upwards is an uppercut: short, middle, long. */
 export const SWEEPS = [100, 130, 165];
@@ -92,7 +92,7 @@ export class Thumbs {
     // quick flick starts its punch at once.
     this.dead = DEAD; this.reach = FULL; this.gain = 1; this.hold = HOLD; this.split = 0.5; this.flip = false; this.map = {}; this.early = false;
     // The two buttons: where they are, and which ones are there now. Whoever is not shown a button cannot touch it by mistake.
-    this.knobs = null; this.shown = { guard: false, dodge: false, deed: '' }; this.came = { k: '', t: -1e9 }; this.hand = null; this.twin = true; this.let = { t: -1e9, kept: 1e9 }; // let: when the guard was let go, and how long it had been held; deed: what the third one would do now, came: since when; hand: where and when the last finger of the hands came down; twin: whether a finger on each side, together, asks for the special move too (not where there is a button for it: a jab beside a thumb that comes down to walk has to be a jab)
+    this.knobs = null; this.shown = { guard: false, dodge: false, deed: '' }; this.came = { k: '', t: -1e9 }; this.hand = null; this.twin = true; this.let = { t: -1e9, kept: 1e9 }; // let: when the guard was let go, and how long it had been held; deed: what the third one would do now, came: since when; hand: the last finger of the hands that came down, bx, by: where; twin: whether a finger on each side, together, asks for the special move too (not where there is a button for it: a jab beside a thumb that comes down to walk has to be a jab)
     this.lay(390, 844); this.fingers = new Map(); this.clear(true);
   }
   /** The button at a place of the glass, or ''. A thumb is larger than what is drawn. */
@@ -102,7 +102,10 @@ export class Thumbs {
   /** What it would do now, or ''. Another thing in its place is another button. */
   offer(k, t = this.now) { if (k === this.shown.deed) return; this.shown.deed = k; if (k) this.came = { k, t }; }
   /** Whether a touch on it at time t can have been meant for it. */
-  meant(x, y, t) { const h = this.hand, q = this.third; return t - this.came.t >= (h && t - h.t < LATER && Math.hypot(h.x - x, h.y - y) < q.r * 1.6 && Math.hypot(h.x - q.x, h.y - q.y) <= q.r * 1.22 ? BUSY : SEEN); }
+  meant(x, y, t) {
+    const h = this.hand, q = this.third, there = h && t - h.born < LATER && Math.hypot(h.bx - x, h.by - y) < q.r * 1.6 && Math.hypot(h.bx - q.x, h.by - q.y) <= q.r * 1.22;
+    return t - this.came.t >= (!there ? SEEN : h.far < STILL ? BUSY : DRAWN);
+  }
   /** Whether a finger is on that button. */
   held(k) { for (const q of this.fingers.values()) if (q.key === k) return true; return false; }
   /** The size of the glass. */
@@ -124,7 +127,7 @@ export class Thumbs {
     if (key === 'guard') q.low = t - this.let.t < TWICE && this.let.kept < SHORT;
     else if (key === 'dodge') { q.bar = t + BARRED; for (const o of all) if (o.k === 'stick') o.told = true; this.sync(); this.send({ k: 'dash', x: this.go[0], y: this.go[1] }); }
     else if (this.full) for (const o of all) if (!o.key && (this.twin || (o.k === 'hand' && q.k === 'hand')) && t - o.born < TOGETHER && o.far < STILL && o.at === 'new' && !o.mate) { o.mate = q; q.mate = o; break; }
-    if (q.k === 'hand' && !key) this.hand = { x, y, t }; this.fingers.set(id, q); this.sync();
+    if (q.k === 'hand' && !key) this.hand = Object.assign(q, { bx: x, by: y }); this.fingers.set(id, q); this.sync();
   }
   move(id, x, y, t) {
     const q = this.fingers.get(id); if (!q) return; this.now = t; if (Math.hypot(x - q.x, y - q.y) < 0.5) return; q.x = x; q.y = y; q.t = t; q.far = Math.max(q.far, Math.hypot(x - q.x0, y - q.y0));

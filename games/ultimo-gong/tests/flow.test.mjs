@@ -103,5 +103,5 @@ test('it is a dodge like the others: same cost, same times, and no more of them'
 });
 
 test('nothing else on the glass all the time: two buttons, and a third that is hidden until there is something to do with it', () => {
-  const hud = readFileSync(new URL('../web/src/hud.js', import.meta.url), 'utf8'), main = readFileSync(new URL('../web/src/main.js', import.meta.url), 'utf8'); assert.equal((hud.match(/\bknob\('/g) || []).length, 2); assert.deepEqual([...hud.matchAll(/<button/g)].length, 1, 'the clock, that pauses'); assert.match(main, /FULL = \['guard', 'dodge'\]/); assert.match(hud, /const DEED = `<div class="knob deed" hidden>/); assert.equal((hud.match(/node\(DEED\)/g) || []).length, 1);
+  const hud = readFileSync(new URL('../web/src/hud.js', import.meta.url), 'utf8'), main = readFileSync(new URL('../web/src/main.js', import.meta.url), 'utf8'); assert.equal((hud.match(/\bknob\('/g) || []).length, 2); assert.deepEqual([...hud.matchAll(/<button/g)].length, 1, 'the clock, that pauses'); assert.match(main, /FULL = \['guard', 'dodge'\]/); assert.match(hud, /const DEED = `<div class="knob once" hidden>/); assert.equal((hud.match(/node\(DEED\)/g) || []).length, 1);
 });

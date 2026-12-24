@@ -228,12 +228,12 @@ export class Ui {
   }
 
   combos() {
-    const s = this.c.s, k = punchSign(s.south), X = T.tech, has = this.c.techniques, top = this.root.querySelector('.tech .scroll')?.scrollTop || 0;
+    const s = this.c.s, k = punchSign(s.south), X = T.tech, has = this.c.techniques, top = this.listAt || this.root.querySelector('.tech .scroll')?.scrollTop || 0; this.listAt = 0;
     const from = (id) => { const f = FOES.find((x) => x.id === id); return f ? X.beat(esc(f.nick)) : X.win(esc(stop(id)?.name || '')); }, lock = (id) => `<span class="small lk">${icon('lock')}${from(id)}</span>`;
     const move = (id) => { const w = T.moves[id], on = has.moves.includes(id); return `<li class="tq${on ? '' : ' off'}"><b>${w.name}</b><span>${w.when}</span><p>${w.what}</p>${on ? '' : lock(MOVES[id].from)}</li>`; };
     const fin = (id) => { const w = T.finishers[id], on = has.finishers.includes(id), sel = has.finish === id; return on ? `<li><button class="tq${sel ? ' on' : ''}" data-a="finisher" data-v="${id}" aria-pressed="${sel}"><b>${w.name}</b><span>${sel ? X.chosen : X.choose}</span><p>${w.what}</p></button></li>` : `<li class="tq off"><b>${w.name}</b><p>${w.what}</p>${lock(FINISHERS[id].from)}</li>`; };
     const done = (n) => `<span class="small" style="display:block;margin-top:4px">${s.combos[n] ? `${T.combos.done}: ${s.combos[n]}` : T.combos.todo}</span>`;
-    const own3 = (wins, i) => { const q = s.mine[i]; return i >= places(s) ? `<li class="tq off"><b>${X.mine} ${i + 1}</b><span class="small lk">${icon('lock')}${X.places(wins)}</span></li>` : `<li><button class="tq${q ? ' on' : ''}" data-a="compose" data-v="${i}"><b>${q ? NAMES[q.n] : X.empty}</b>${q ? `<span>${X.edit}</span><p class="blows">${q.seq.map((x) => { const w = blow(x, s.south); return `<i>${w.sign}${w.name}</i>`; }).join('')}</p>${done(NAMES[q.n])}` : ''}</button></li>`; };
+    const own3 = (wins, i) => { const q = s.mine[i]; return i >= places(s) ? `<li class="tq off"><b>${X.place(i + 1)}</b><span class="small lk">${icon('lock')}${X.places(wins)}</span></li>` : `<li><button class="tq${q ? ' on' : ''}" data-a="compose" data-v="${i}"><b>${q ? NAMES[q.n] : X.empty}</b>${q ? `<span>${X.edit}</span><p class="blows">${q.seq.map((x) => { const w = blow(x, s.south); return `<i>${w.sign}${w.name}</i>`; }).join('')}</p>${done(NAMES[q.n])}` : ''}</button></li>`; };
     this.set(`<section class="screen solid tech">${head(X.title, 'train')}<div class="scroll"><p class="vee">${gesture(this.app.opt.tDeed ? 'deedB' : 'vee')}<span>${X.how}</span></p>
       <h3 class="lbl">${X.counters}</h3><p class="small">${X.countersSay(COST)}</p><ul class="tqs">${COUNTERS.map(move).join('')}</ul>
       <h3 class="lbl">${X.series}</h3><p class="small">${X.seriesSay(RUN.long, COST)}</p><ul class="tqs">${SERIES.map(move).join('')}</ul>
@@ -245,6 +245,7 @@ export class Ui {
 
   /** Writing a combination: q, what is written so far, { i: place, n: name, seq }. */
   compose(q) {
+    const list = this.root.querySelector('.tech:not([data-page]) .scroll'); if (list) this.keptAt = list.scrollTop; // where to come back to
     const s = this.c.s, X = T.tech, C = X.compose, why = fault(q.seq, s.mine.filter((_, j) => j !== q.i)), full = q.seq.length >= MOST;
     this.set(`<section class="screen solid tech" data-page="compose">${head(C.title, 'combos')}<div class="scroll"><p class="small">${C.how}</p>
       <div class="note seq"><b>${NAMES[q.n]}</b><ol>${Array.from({ length: MOST }, (_, j) => { const w = q.seq[j] && blow(q.seq[j], s.south); return `<li class="${w ? 'on' : ''}">${w ? `${w.sign}<span>${w.name}</span>` : j + 1}</li>`; }).join('')}</ol><p class="small" aria-live="polite">${why ? C.fault[why] : X.worth(worth(q.seq))}</p></div>

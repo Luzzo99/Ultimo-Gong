@@ -63,6 +63,13 @@ test('a finishing move between two people: the same one on both phones, blow by 
     near(me.match.p.grit, P.grit, 1e-3, 'grit'); near(him.match.p.hp, F.hp, 1e-3, 'health');
   }
 });
+test('a series between two people: one order, every blow seen once on both phones, in the same order', () => {
+  for (const delay of [20, 60, 110]) for (const [end, id, n] of [['hook', 'grandine', 4], ['upper', 'argano', 2]]) {
+    const { T, a, b } = seated({ delay, seed: 9 }), m = T.room.match; T.run(1); m.stand(1.12); m.p.grit = 60; m.p.run = 1.2; m.p.runEnd = end; T.run(0.3); const from = [a.events.length, b.events.length]; assert.equal(a.match.offers()?.id, id, `${id}, ${delay} ms: the phone knows that it can`); a.match.special(); T.run(1.9);
+    for (const [X, who, k] of [[a, 'p', 0], [b, 'f', 1]]) { const E = X.events.slice(from[k]).filter((e) => e.ev === 'punch' && e.who === who && e.move === id); assert.deepEqual(E.map((e) => e.i || 0), [...Array(n).keys()], `${id}, ${delay} ms, ${k ? 'the other' : 'his'} phone: ${E.map((e) => e.i || 0)}`); }
+    assert.ok(m.p.stat.landed >= 1); assert.equal(a.match.p.run, 0);
+  }
+});
 test('a special counter between two people is the same punch on both phones', () => {
   const { T, a, b } = seated({ delay: 60, seed: 9 }), m = T.room.match; T.run(1); m.stand(1.3); m.p.grit = 60; m.p.counter = 1.2; m.p.after = 'side'; m.p.loaded = 'R'; T.run(0.3); a.match.special(); T.run(1.2);
   for (const [X, who] of [[a, 'p'], [b, 'f']]) { const e = X.events.filter((q) => q.ev === 'punch' && q.who === who && q.move); assert.equal(e.length, 1); assert.equal(e[0].move, 'risacca'); const h = X.events.filter((q) => q.ev === 'hit' && q.who !== who && q.move); assert.equal(h.length, 1); } near(a.match.p.grit, m.p.grit, 1e-3, 'grit');

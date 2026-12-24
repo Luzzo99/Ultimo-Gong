@@ -9,7 +9,7 @@ const knob = (k, body) => `<div class="knob ${k}" data-w="R" aria-hidden="true">
 /** The two buttons as they are drawn, in the ring and on the page of the controls. */
 export const KNOBS = knob('guard', '<circle class="a" cx="50" cy="50" r="46" pathLength="100"/><g class="ic"><path d="M50 27l18 6.500v15c0 13-8 20.500-18 25.500-10-5-18-12.500-18-25.500v-15z"/></g>')
   + knob('dodge', '<g class="go"><path d="M34 32l18 18-18 18"/><path d="M53 32l18 18-18 18"/></g><path class="turn" d="M70 69C72 42 53 29 29 38M40 27 28 38l14 9"/>');
-const DEED = `<div class="knob deed" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="b" cx="50" cy="50" r="46"/><circle class="a" cx="50" cy="50" r="46" pathLength="100"/><g class="ic"></g></svg><p aria-live="polite"><b></b><small></small></p></div>`;
+const DEED = `<div class="knob once" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="b" cx="50" cy="50" r="46"/><circle class="a" cx="50" cy="50" r="46" pathLength="100"/><g class="ic"></g></svg><p aria-live="polite"><b></b><small></small></p></div>`;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const named = (w) => (w.k === 'finish' ? T.finishers[w.id].name : w.k === 'sign' ? T.special : T.moves[w.id].name);
 const place = (e, q, shade) => { const s = e.style; s.width = s.height = `${(q.r * 2).toFixed(1)}px`; s.left = `${(q.x - q.r).toFixed(1)}px`; s.top = `${(q.y - q.r).toFixed(1)}px`; s.setProperty('--shade', String(shade)); };
@@ -53,7 +53,7 @@ export class Hud {
     const e = this.thirdEl; if (!e) return; const k = w ? w.k + w.id : '';
     if (this.last.third !== k) {
       this.last.third = k; e.hidden = !w; if (!w) return; const q = this.at && this.at[w.k === 'finish' ? 'last' : 'deed']; if (q) place(e, q, this.shade);
-      e.className = `knob deed ${w.k}`; e.querySelector('.ic').innerHTML = deedSign(w); e.querySelector('b').textContent = named(w); e.querySelector('small').textContent = w.k === 'finish' ? T.hud.finishKey : w.k === 'sign' ? T.hud.grit : ''; if (w.k === 'finish') this.hush();
+      e.className = `knob once ${w.k}`; e.querySelector('.ic').innerHTML = deedSign(w); e.querySelector('b').textContent = named(w); e.querySelector('small').textContent = w.k === 'finish' ? T.hud.finishKey : w.k === 'sign' ? T.hud.sign : ''; if (w.k === 'finish') this.hush();
       e.style.animation = 'none'; void e.offsetWidth; e.style.animation = '';
     }
     if (w) { const n = Math.round(clamp(left) * 50) * 2; if (this.last.thirdQ !== n) { this.last.thirdQ = n; this.thirdA.style.strokeDashoffset = String(100 - n); } }
