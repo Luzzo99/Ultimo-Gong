@@ -8,7 +8,7 @@ import { item } from './career.js';
 import { icon, star } from './icons.js';
 import { T } from './text.js';
 import { esc } from './hud.js';
-import { ada, btn, face, ico, perks, picture } from './ui.js';
+import { ada, btn, face, ico, perks, picture } from './bits.js';
 
 const M = T.map, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Where the name of a zone is written on the whole world: apart from its neighbours. */

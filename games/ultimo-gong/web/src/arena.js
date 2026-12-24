@@ -6,6 +6,7 @@ import { Crowd } from './crowd.js';
 import { mulberry } from './gear.js';
 import { air, blot, canvasTex, card, F, fire, neon, poster } from './scenery.js';
 import { GYMS, HALLS } from './halls.js';
+import { PALACE } from './palace.js';
 import { FAR } from './stage.js';
 import { groundMaterial, groundTrack } from './ground.js';
 import { Beams, Boards, CLOTHS, prints, ringside, sheet, SPONSORS, tower, truss, TRUSS } from './venue.js';
@@ -33,9 +34,9 @@ function ring(A, px) {
     g.save(); g.translate(w / 2, w / 2); g.rotate(-PI / 4);
     g.globalAlpha = 0.9; g.fillStyle = R.line; g.beginPath(); g.arc(0, 0, 214, 0, 7); g.fill();
     g.fillStyle = R.mat; g.beginPath(); g.arc(0, 0, 204, 0, 7); g.fill();
-    g.fillStyle = R.line; g.beginPath(); g.arc(0, 0, 146, 0, 7); g.fill();
+    g.fillStyle = R.line; g.beginPath(); g.arc(0, 0, 146, 0, 7); g.fill(); if (R.open) { g.fillStyle = R.mat; g.beginPath(); g.arc(0, 0, 141, 0, 7); g.fill(); g.fillStyle = R.line; } // open: gold letters on the black mat
     g.font = `46px ${font}`; arcText(g, R.words[0], 0, 0, 175, -PI / 2, 0.165); arcText(g, R.words[1], 0, 0, 175, PI / 2, 0.165, true);
-    g.fillStyle = R.mat; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `118px ${font}`; g.fillText('OATH', 0, 8);
+    g.fillStyle = R.open ? R.line : R.mat; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `118px ${font}`; g.fillText('OATH', 0, 8);
     g.globalAlpha = 1; g.restore();
     // Scuffs, sweat and old stories.
     for (let i = 0; i < 520; i++) { const x = w * (0.16 + rnd() * 0.68), y = w * (0.16 + rnd() * 0.68), a = rnd() * PI, L = 6 + rnd() * 32; g.strokeStyle = `rgba(30,24,20,${0.04 + rnd() * 0.09})`; g.lineWidth = 0.6 + rnd() * 2.6; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * L * 0.5 + rnd() * 6 - 3, y + Math.sin(a) * L * 0.5 + rnd() * 6 - 3, x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
@@ -46,7 +47,7 @@ function ring(A, px) {
   const floorMat = groundMaterial(map), top = new THREE.Mesh(new THREE.PlaneGeometry(7.1, 7.1), floorMat);
   top.rotation.x = -PI / 2; top.receiveShadow = true;
   const sh = prints(R, R.side), P0 = HALF + 0.17, pad = (i, x, z) => ['pad' + i, 0.27, 1.22, x * (P0 - 0.0525), 0.88, z * (P0 - 0.0525), Math.atan2(-x, -z)];
-  const sheetGeo = sheet([['skirt0', 7.1, 1.05, 0, F / 2, 3.55, 0], ['skirt1', 7.1, 1.05, 3.55, F / 2, 0, PI / 2], ['skirt0', 7.1, 1.05, 0, F / 2, -3.55, PI], ['skirt1', 7.1, 1.05, -3.55, F / 2, 0, -PI / 2], pad(0, 1, 1), pad(1, -1, -1), pad(2, 1, -1), pad(3, -1, 1), ...(A.side ? CLOTHS : [])], sh.at);
+  const sheetGeo = sheet([['skirt0', 7.1, 1.05, 0, F / 2, 3.55, 0], ['skirt1', 7.1, 1.05, 3.55, F / 2, 0, PI / 2], ['skirt0', 7.1, 1.05, 0, F / 2, -3.55, PI], ['skirt1', 7.1, 1.05, -3.55, F / 2, 0, -PI / 2], pad(0, 1, 1), pad(1, -1, -1), pad(2, 1, -1), pad(3, -1, 1), ...(A.side ? A.cloths || CLOTHS : [])], sh.at);
   const sheetMat = new THREE.MeshStandardMaterial({ map: sh.t, roughness: 0.72 }), printed = new THREE.Mesh(sheetGeo, sheetMat); printed.receiveShadow = true;
   group.add(top, printed);
   owned.push(map, floorMat, top.geometry, sh.t, sheetMat, sheetGeo);
@@ -321,6 +322,7 @@ export const ARENAS = {
 };
 
 Object.assign(ARENAS, HALLS);
+Object.defineProperty(ARENAS, 'palace', { enumerable: true, get: () => PALACE }); // asked for when it is needed: palace.js itself needs this module
 
 export class Arena {
   /** gym: which gym of the tour, see GYMS. */
@@ -332,11 +334,11 @@ export class Arena {
     A.build(kit, add, look);
     const shine = A.beams.map((b) => ({ at: b.slice(0, 3), to: b.slice(3, 6), r: b[6], color: A.beam[0], k: b[9] ?? A.beam[1], sway: b[7] ?? 0, speed: b[8] ?? 0 }));
     if (A.side) {
-      truss(kit, { lamp: A.key[0], lamp2: A.wash[1] }); ringside(kit, { kit: A.ring.pads[0] });
+      truss(kit, { lamp: A.key[0], lamp2: A.wash[1] }); (A.tables || ringside)(kit, { kit: A.ring.pads[0] });
       const led = A.led.map(([x, y, z, ry, w]) => [x, y, z, ry ?? (x ? Math.atan2(-x, -z) : z < 0 ? 0 : PI), w ?? A.ledW]);
       if (id !== 'teatro') led.forEach(([x, y, z, ry, w], i) => { if (A.led[i].length < 4) tower(kit, x, z, ry, w, y, w / 2); }); // the others hang from something
       for (const [x, y, z] of led.filter((q, i) => A.led[i].length < 4)) kit.lamp(x * 0.9, y + A.ledW * 0.25, z * 0.9, A.wash[x > 0 ? 1 : 0], 5, { wrap: 0.6 });
-      this.boards = new Boards(led, { a: A.ring.pads[0], b: A.ring.pads[1], ink: A.ring.ink, title: A.ring.words[0], power: 0.62 });
+      this.boards = new Boards(led, { a: A.ring.pads[0], b: A.ring.pads[1], ink: A.ring.ink, title: A.title || A.ring.words[0], power: 0.62 });
       this.group.add(this.boards.mesh);
       // Beams that sweep the hall: from the corners of the truss to the crowd, and from the far ends up into the haze.
       const T = 3.7;

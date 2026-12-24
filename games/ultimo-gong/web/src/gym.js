@@ -2,17 +2,16 @@
 // Four exercises take their timing from drills.js; the others (floor.js) and the lesson (spar.js) are real fights led by a script.
 import * as THREE from 'three';
 import { Arena } from './arena.js';
-import { Fighter } from './fighter.js';
-import { Animator } from './anim.js';
 import { Eye } from './bout.js';
 import { Fx, shine, signal } from './fx.js';
 import { ADA } from './looks.js';
+import { nobody } from './cast.js';
 import { make, POSE } from './poses.js';
 import { CH } from './rig.js';
 import { Drill, FLICK, LAND } from './drills.js';
 import { Work } from './floor.js';
 import { LIVE } from './games.js';
-import { arrowMesh, bagMesh, ballMesh, gongMesh, markMesh, Rope, tapeMesh } from './props.js';
+import { arrowMesh, ballMesh, markMesh, tapeMesh } from './props.js';
 import { PUNCH } from './sim.js';
 import { Follow, frame, hand } from './camera.js';
 import { ahead } from './feet.js';
@@ -25,8 +24,6 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k;
 const ss = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 const t1 = V(), t2 = V(), t3 = V();
-/** Just enough of a boxer for the animator. */
-const doll = (who, south) => ({ who, act: null, guardOn: false, guardLow: false, stun: 0, open: 0, counter: 0, st: 100, stMax: 100, lead: south ? 'R' : 'L', south: !!south });
 
 // Ada's mitts, one pose per punch and side. s = +1: her left mitt (channel L).
 const UP = { pel: [0, -0.05, 0], pelR: [0.02, -0.18, 0], spn: [0.10, 0.02, 0], hed: [0.06, 0, 0], heeR: [0.1, 0] };
@@ -45,44 +42,37 @@ const HANDS = make(POSE.ready, { pel: [0, -0.03, 0], pelR: [0, 0, 0], spn: [0.05
 // Under the speed bag: both fists up, close to the leather; see rolls().
 const QUICK = make(POSE.ready, { pel: [0, -0.03, 0], pelR: [0.02, -0.16, 0], spn: [0.04, 0.02, 0], hed: [-0.02, 0, 0], claL: [0.10, 0.20], claR: [0.10, 0.20], hanL: [0.085, 0.17, 0.33], dirL: [-0.30, 0.62, 0.72], dorL: [0.35, 0.70, -0.45], polL: [0.8, -0.8, 0], hanR: [-0.085, 0.17, 0.33], dirR: [0.30, 0.62, 0.72], dorR: [-0.35, 0.70, -0.45], polR: [-0.8, -0.8, 0], heeR: [0.2, 0] });
 const PEAR = { y: 1.90, z: -0.25 }; // the board of the speed bag, on a body of 1.80 m
+const MIDDLE = { x: 0, z: 0 };
 const facesAda = (n) => n === 'mitts' || n === 'camera' || LIVE.includes(n);
 
 export class Gym {
   /** place: whose gym it is, '' for the one at home (see GYMS in halls.js). */
-  constructor(stage, { sound, set, on, place = '' }) {
-    Object.assign(this, { stage, sound, set, on: on || (() => {}) });
+  constructor(stage, cast, { sound, set, on, place = '' }) {
+    Object.assign(this, { stage, cast, sound, set, on: on || (() => {}) });
     this.scene = new THREE.Scene();
-    this.place = place; this.arena = new Arena('palestra', stage, place);
-    this.eye = new Eye(stage.aspect); this.box = [0, 0.08, 1, 0.5];
+    this.place = place; this.arena = null; // the walls are put up the first time somebody comes in: see move()
+    this.eye = new Eye(stage.aspect);
     this.fx = new Fx(this.scene, { blood: false, tier: stage.tier });
-    this.gong = gongMesh(); this.bag = bagMesh(); this.rope = new Rope(); this.ball = ballMesh();
-    this.arena.group.add(this.gong);
-    this.swing = 0; this.swingV = 0; this.hum = 0;
-    this.C = new Fighter('ada', ADA, { level: 1, hairLayers: stage.tier ? 8 : 6 });
-    this.b = new Animator(this.C, { seed: 3 }); this.b.style = { ...this.b.style, bounce: 0.25, sway: 0.7, rate: 1.1 };
-    this.fb = doll('f');
-    this.name = ''; this.t = 0; this.stopT = 0; this.timers = []; this.spot = { rig: { anchor: { head: V(), body: V() }, scale: 1 }, guardK: 0, lowK: 0, spot: V() };
+    this.ball = ballMesh();
+    this.name = ''; this.t = 0; this.stopT = 0; this.timers = []; this.spot = nobody();
     this.bagX = 0; this.bagV = 0; this.drill = null; this.spar = null; this.turnY = 0; this.stepT = 9; this.stepK = this.home = 0;
     this.pair = newPair(); this.dyn = new Follow(); this.lamp = 0; this.mark = markMesh(); this.tape = tapeMesh(); this.arrow = arrowMesh(); this.fist = { L: 9, R: 9 }; this.quick = QUICK.slice();
   }
   /** The exercise in progress, whichever kind it is: what the screen shows and the career counts. */
   get game() { return this.drill || (this.spar && this.spar.y ? this.spar : null); }
   later(t, f) { this.timers.push({ t, f }); }
+  // The two bodies, their things: lent by the cast, see cast.js.
+  get A() { return this.cast.A; } get a() { return this.cast.a; } get fa() { return this.cast.fa; } get C() { return this.cast.C; } get b() { return this.cast.b; } get fb() { return this.cast.fb; }
+  get gong() { return this.cast.gong; } get bag() { return this.cast.bag; } get rope() { return this.cast.rope; }
 
   /** Shows this boxer. Only gear changes keep the same body. */
-  player(p) {
-    const key = p.id + (p.south ? 'S' : '');
-    if (this.key === key) { this.A.dress(p.look); this.fx.setColors(p.look.gloves.main, ADA.gloves.palm); return; }
-    if (this.A) this.A.dispose();
-    this.key = key; this.A = new Fighter(p.id, p.look, { level: 1, hairLayers: this.stage.tier ? 9 : 6 }); this.a = new Animator(this.A, { south: p.south, style: p.style, seed: 1 }); this.fa = doll('p', p.south); // a boxer of the roster stands as he does in the ring
-    this.scene.add(this.A.group); this.fx.setColors(p.look.gloves.main, ADA.gloves.palm);
-    this.pose();
-  }
-  /** Moves everybody to another gym of the tour. The gong travels with them. */
+  player(p) { const other = this.cast.player(p); this.fx.setColors(p.look.gloves.main, ADA.gloves.palm); if (other && this.inside) this.pose(); }
+  /** These walls are up. */
+  ready(place) { return !!this.arena && this.place === place; }
+  /** Puts up the gym of another place of the tour, or the first one. */
   move(place) {
-    if (place === this.place) return;
-    const inside = !!this.arena.group.parent; this.gong.removeFromParent(); this.arena.dispose();
-    this.place = place; this.arena = new Arena('palestra', this.stage, place); this.arena.group.add(this.gong); if (inside) this.enter();
+    if (this.ready(place)) return; const inside = this.inside; if (this.arena) { this.gong.removeFromParent(); this.arena.dispose(); }
+    this.place = place; this.arena = new Arena('palestra', this.stage, place); if (inside) this.enter();
   }
   /** Under the poster: what the exercises show only later (the bag, the ball, the rope, the marks on the floor, the sparks) is drawn once,
    *  so that nothing has to be made in the first second of an exercise. Returns what puts everything back. */
@@ -90,12 +80,16 @@ export class Gym {
     const all = [this.C.group, this.bag, this.ball, this.rope.mesh, this.mark, this.tape, this.arrow], out = all.filter((o) => !o.parent); this.scene.add(...out); const back = reveal(this.scene);
     return () => { back(); this.scene.remove(...out); };
   }
-  enter() { this.arena.enter(this.scene); this.arena.lights(1); this.arena.dim = 1; Object.assign(this.stage.fx, { vignette: 0.72, zoom: 0, shift: 0, flash: 0, fade: 1 }); }
-  leave() { this.arena.leave(); this.drill = this.spar = null; }
+  /** Everybody comes in. */
+  enter() {
+    this.move(this.place); this.inside = true; this.arena.enter(this.scene); this.arena.lights(1); this.arena.dim = 1; Object.assign(this.stage.fx, { vignette: 0.72, zoom: 0, shift: 0, flash: 0, fade: 1, soft: 0 });
+    this.arena.group.add(this.gong); this.gong.position.set(0, 2.53, -9.3); if (this.A) this.scene.add(this.A.group); this.name = '';
+  }
+  leave() { this.arena.leave(); this.inside = false; this.drill = this.spar = null; this.scene.remove(this.C.group, this.bag, this.rope.mesh); }
 
-  /** name: title, hub, create, locker, card (somebody of the roster, turning on the spot), or an exercise. cut = jump instead of gliding. */
-  view(name, { cut = false, slot = '' } = {}) {
-    const was = this.name; this.name = name; this.slot = slot; this.vt = 0; this.cutNext = cut || !was || (was === 'title') !== (name === 'title');
+  /** name: hub (nobody trains), camera, or an exercise. cut = jump instead of gliding. */
+  view(name, { cut = false } = {}) {
+    const was = this.name; this.name = name; this.vt = 0; this.cutNext = cut || !was;
     if (was !== name) this.pose();
   }
   /** Puts everybody where the current view wants them. */
@@ -105,8 +99,7 @@ export class Gym {
     if (this.spar) return this.poseSpar();
     this.timers.length = 0; this.fa.act = this.fb.act = null; this.fa.guardOn = false; a.hold = null; a.hop = 0; b.hold = IDLE; b.holdD = 0.3; this.nextMove = 1.5;
     this.scene.remove(this.C.group, this.bag, this.ball, this.rope.mesh, this.mark, this.tape, this.arrow); this.off = 0; this.stepT = 9; this.stepK = 0; b.spot = null;
-    if (n === 'title') a.place(-0.46, -8.50, PI - 0.30);
-    else if (facing) a.place(0, n === 'bag' ? 0.28 : n === 'ball' ? 0.24 : 0.60, PI);
+    if (facing) a.place(0, n === 'bag' ? 0.28 : n === 'ball' ? 0.24 : 0.60, PI);
     else a.place(0, 0, n === 'rope' ? 0 : -0.12);
     if (n === 'mitts' || LIVE.includes(n)) { b.place(0.11 * (this.fa.south ? -1 : 1), -0.60, 0); b.hold = POSES.restrest; this.scene.add(this.C.group); }
     if (n === 'camera') { a.place(0, 0.64, PI); b.place(0, -0.64, 0); b.hold = null; this.scene.add(this.C.group); }
@@ -114,31 +107,15 @@ export class Gym {
     if (n === 'bag') { this.bag.position.set(0, 3.4, -0.62); this.scene.add(this.bag); this.bagX = this.bagV = 0; }
     if (n === 'ball') { a.hold = this.quick; a.holdD = 0.2; this.fist.L = this.fist.R = 9; const k = this.A.rig.scale; this.ball.position.set(0, PEAR.y * k, PEAR.z); this.ball.userData.swing.rotation.x = 0; this.scene.add(this.ball); }
     if (n === 'rope') { a.hold = HANDS; a.holdD = 0.2; this.scene.add(this.rope.mesh); }
-    if (n === 'create' || n === 'locker') a.hold = n === 'create' ? 'pose' : null;
-    if (n === 'card') { this.spin = 0.55; this.held = false; a.place(0, 0, this.spin); }
     a.update(1 / 60, this.fa, null); b.update(1 / 60, this.fb, null);
   }
   get wide() { return clamp((this.stage.aspect - 0.55) / 1.1); }
-  /** A finger turns him round; let go, and he goes on by himself. */
-  turn(d, held = true) { this.spin = (this.spin || 0) + d; this.held = held; }
-  /** Where on the screen the boxer of a card stands: the corners of a box, in fractions of the screen from its top left. */
-  frame(x0, y0, x1, y1) { this.box = [x0, y0, Math.max(x1, x0 + 0.05), Math.max(y1, y0 + 0.05)]; }
 
   // ---- things that happen ---------------------------------------------------------------
   throwAt(f, type, side, spot, hit = LAND, opt = {}) {
     f.act = { k: 'punch', type, side, rear: side !== f.lead, t: 0, hit, end: hit + PUNCH[type].lead.rec * (opt.rec || 0.9), done: false, opt, feint: false };
     if (spot) this.spot.spot.copy(spot);
     return f.act;
-  }
-  strikeGong(k = 1) { this.swingV -= 2.6 * k; this.hum = 1; this.eye.shake(0.55 * k); this.fx.impact(t1.set(-0.18, 1.46, -9.10), t2.set(0, 0.2, 1), 0.9, { special: true }); this.stage.fx.flash = 0; }
-  /** Title: the boxer hits the gong, then `done`. */
-  ring(done) {
-    if (this.name !== 'title' || this.ringing) return;
-    this.ringing = true;
-    const south = this.fa.south;
-    this.throwAt(this.fa, 'straight', south ? 'L' : 'R', t1.set(-0.20, 1.45, -9.11), 0.26, { rec: 1.6 });
-    this.later(0.255, () => { this.strikeGong(); this.stopT = 0.09; this.on({ ev: 'gong' }); });
-    this.later(1.55, () => { this.ringing = false; if (done) done(); });
   }
   start(kind, { level = 0, seed = 1, player } = {}) {
     if (LIVE.includes(kind)) { this.spar = new Work(kind, { level, seed, south: this.fa.south, player, size: { p: this.A.rig.scale, f: this.C.rig.scale } }); this.name = ''; return this.view('floor', { cut: true }); }
@@ -243,14 +220,10 @@ export class Gym {
     }
     const M = this.spar && this.spar.m, fa = M ? M.p : this.fa, fb = M ? M.f : this.fb;
     if (D) { D.step(dt); for (const e of D.drain()) this.drillEvent(e, D); if (this.drill) this.drillStep(D, dt); }
-    if (n === 'card') { if (!this.held) this.spin += dt * 0.42; this.a.place(0, 0, this.spin); } // a turntable: all of him can be seen, and what is written on his back
-    if ((n === 'hub' || n === 'locker' || n === 'card') && !this.fa.act) { this.nextMove -= dt; if (this.nextMove < 0) this.shadowBox(); }
+    if (n === 'hub' && !this.fa.act) { this.nextMove -= dt; if (this.nextMove < 0) this.shadowBox(); }
 
-    // Metal and leather keep moving.
-    this.swingV += (-this.swing * 16 - this.swingV * 0.55) * dt; this.swing += this.swingV * dt; this.hum *= Math.exp(-dt * 1.6);
-    this.gong.rotation.x = -this.swing * 0.09 + Math.sin(this.t * 71) * 0.006 * this.hum; this.gong.rotation.y = Math.sin(this.t * 2.1) * 0.03 * this.hum;
     const partner = facesAda(n);
-    const look = partner ? this.C.rig.anchor.head : n === 'title' ? t3.set(0, 1.5, -9.3) : n === 'bag' ? t3.set(0, 1.45, -0.62) : n === 'ball' ? t3.set(0, PEAR.y * this.A.rig.scale - 0.2, PEAR.z) : t3.copy(this.eye.cam.position).setY(this.A.rig.anchor.head.y - 0.02);
+    const look = partner ? this.C.rig.anchor.head : n === 'bag' ? t3.set(0, 1.45, -0.62) : n === 'ball' ? t3.set(0, PEAR.y * this.A.rig.scale - 0.2, PEAR.z) : t3.copy(this.eye.cam.position).setY(this.A.rig.anchor.head.y - 0.02);
     if (M) { const o = { rem: this.spar.rem }; this.a.update(dt, fa, this.b, o); this.b.update(dt, fb, this.a, o); for (const an of [this.a, this.b]) if (an.stepped) { an.stepped = null; const v = Math.hypot(an.vel.x, an.vel.z); if (v > 0.22 && this.sound) this.sound.play('step', { v: Math.min(0.13, 0.05 + v * 0.05) }); } } else this.a.update(dt, this.fa, n === 'mitts' && this.fb.act && !this.fa.act ? this.b : this.spot, { look: look.clone() });
     if (!M && this.C.group.parent) this.b.update(dt, this.fb, partner ? this.a : this.spot, { look: partner ? this.A.rig.anchor.head : this.A.rig.anchor.head });
     if (n === 'rope') this.rope.set(this.A.rig.anchor.fistL, this.A.rig.anchor.fistR, D ? D.turn() : 0.5, this.a.base.yaw);
@@ -259,7 +232,7 @@ export class Gym {
     this.camera(real);
     this.fx.step(dt, this.eye.cam, real);
     if (M) this.lamp = turnOf(this.lamp + turnOf(this.pair.yaw - this.lamp) * (1 - Math.exp(-dt * 1.8)));
-    this.arena.update(dt, M ? this.lamp : 0, M ? this.pair : n === 'title' ? { x: 0, z: -7.4 } : { x: 0, z: 0 });
+    this.arena.update(dt, M ? this.lamp : 0, M ? this.pair : MIDDLE);
   }
 
   /** Loose shadow boxing while menus are open. */
@@ -327,18 +300,7 @@ export class Gym {
     const e = this.eye, w = this.wide, n = this.name, q = this.vt; let sp = 4;
     if (this.spar) return this.sparCamera(real);
     const P = (x, y, z, a, b, c, f) => e.aim(t1.set(x, y, z), t2.set(a, b, c), f);
-    if (n === 'title') { const s = Math.sin(this.t * 0.22) * 0.12; P(lerp(1.35, 1.75, w) + s, lerp(1.50, 1.40, w), lerp(-5.15, -5.7, w), lerp(-0.08, -0.05, w), lerp(1.22, 1.30, w), -9.3, lerp(50, 38, w)); if (this.ringing) sp = 7; } else if (n === 'hub') P(Math.sin(this.t * 0.16) * 0.18 - 0.1, 1.42, lerp(3.15, 3.0, w), lerp(0.10, 0.80, w), lerp(0.72, 1.08, w), 0, lerp(50, 40, w));
-    else if (n === 'create') { const a = Math.sin(this.t * 0.25) * 0.22; P(Math.sin(a) * 2.2, 1.52, Math.cos(a) * lerp(2.25, 2.3, w), lerp(0, 0.62, w), lerp(1.16, 1.38, w), 0, lerp(40, 34, w)); } else if (n === 'locker') {
-      const S = { gloves: [1.36, 1.9, 1.02, 1.34], shorts: [0.98, 2.1, 0.55, 0.92], boots: [0.55, 2.0, -0.10, 0.28] }[this.slot] || [1.3, 2.6, 0.8, 1.1], a = Math.sin(this.t * 0.3) * 0.5; P(Math.sin(a) * S[1], S[0], Math.cos(a) * S[1], lerp(0, 0.55, w) * Math.cos(a), lerp(S[2], S[3], w), 0, lerp(46, 40, w)); sp = 5;
-    } else if (n === 'card') { // his whole figure inside the part of the screen that his card leaves free, wherever that is. The frame is cut for the tallest of all: a small one looks small
-      const [x0, y0, x1, y1] = this.box, asp = e.cam.aspect, yc = 1.2, far = 5.0, lo = -0.08, hi = 2.13, hy = (y1 - y0) * 0.97, cx = x0 + x1 - 1, cy = 1 - y0 - y1, across = 0.66 / ((x1 - x0) * asp);
-      const up = (y, d) => Math.atan2(y - yc, d), room = (d, t) => Math.atan(t * (cy + hy)) - Math.atan(t * (cy - hy)) - up(hi, d) + up(lo, d); // what is left above and under him: negative, he does not fit
-      const least = (f, a, b) => { for (let i = 0; i < 18; i++) { const m = (a + b) / 2; if (f(m) < 0) a = m; else b = m; } return b; };
-      let t = Math.tan(lerp(46, 32, w) * Math.PI / 360), d = far; if (room(far, t) >= 0) d = least((v) => room(v, t), 1.6, far); else t = least((v) => room(far, v), t, 0.75); // the practice ring is behind the camera: no further back than its ropes, a wider lens instead
-      if (d * t < across) { d = Math.min(far, across / t); t = Math.max(t, across / d); } // a narrow strip: his shoulders decide
-      const yaw = -Math.atan(cx * t * asp), pitch = (up(hi, d) - Math.atan(t * (cy + hy)) + up(lo, d) - Math.atan(t * (cy - hy))) / 2;
-      P(0, yc, d, d * Math.tan(yaw), yc + d * Math.tan(pitch) / Math.cos(yaw), 0, Math.atan(t) * 360 / Math.PI); sp = 6;
-    } // above his card when the phone is upright, beside it when it lies down
+    if (n === 'hub') P(Math.sin(this.t * 0.16) * 0.18 - 0.1, 1.42, lerp(3.15, 3.0, w), lerp(0.10, 0.80, w), lerp(0.72, 1.08, w), 0, lerp(50, 40, w));
     else if (n === 'bag') P(lerp(-1.25, -1.65, w), lerp(1.80, 1.62, w), lerp(2.35, 1.75, w), 0, lerp(1.12, 1.22, w), -0.30, lerp(50, 42, w));
     else if (n === 'ball') P(lerp(-1.02, -1.30, w), lerp(1.86, 1.72, w), lerp(2.05, 1.55, w), lerp(0.02, 0.30, w), lerp(1.36, 1.48, w), -0.25, lerp(47, 40, w)); else if (facesAda(n)) { // behind the shoulders, as in a fight
       const S = this.set, f = frame({ aspect: this.stage.aspect, view: S.cam, turn: S.camTurn, zoom: S.camZoom, rise: S.camRise, hand: hand(S.camSide, this.fa.south) }), az = this.b.base.z, turn = n === 'mitts' ? Math.atan2(this.off || 0, this.a.base.z - az) : 0; this.around = this.cutNext ? 0 : (this.around || 0) + (turn - (this.around || 0)) * (1 - Math.exp(-real * 9));

@@ -42,7 +42,7 @@ export class Friend {
   get theirName() { const t = this.s?.them; return t ? t.name || nickOf(t.boxer) : ''; }
 
   // ---- the page where one is chosen and the code is given or typed ----------------------------
-  open() { this.app.mode = 'menu'; this.app.veil(true); this.draw(); }
+  open() { this.app.mode = 'menu'; this.app.veil(false); this.app.hall('multi'); this.draw(); }
   draw() {
     const c = this.app.career.s, beaten = c.id ? ALL.filter((f) => beat(c, f.id)).sort((a, b) => own(a) - own(b)) : [];
     const mine = c.id ? [{ id: '', img: c.id, name: c.name.split(' ')[0] }] : OWN.map((id) => ({ id, img: id, name: T.names[id].split(' ')[0] }));

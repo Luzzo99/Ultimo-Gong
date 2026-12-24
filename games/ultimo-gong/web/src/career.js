@@ -5,6 +5,7 @@ import { T } from './text.js';
 import { FREE, RANGE } from './camera.js';
 import { count, KINDS, LEVELS, PAY, STEP, TRAINS } from './games.js';
 import { worth } from './profile.js';
+import { climb, table } from './ranking.js';
 import { BLANK, corner, CRAFT, current, DRILL_SKILLS, engine, fightXp, grow as addGrowth, GYM_CAP, levelOfXp, mine, overall, rankOf, recipe, START, STATS, tierOf, work, xpFor } from './stats.js';
 import { ahead, BOOST, purseOf, sane, stop, stopOpen, suits, zone, zoneOpen, ZONES } from './world.js';
 
@@ -110,16 +111,16 @@ export function farther(a, b) {
 }
 
 export class Career {
-  constructor(store) { this.store = store || browserStore(); const raw = this.store.read(); this.keep(raw); this.s = repair(raw); this.last = this.text(); }
+  constructor(store) { this.store = store || browserStore(); const raw = this.store.read(); this.keep(raw); this.s = repair(raw); this.last = this.text(); this.before = null; } // before: the ranking as it was before the last fight, while the game is open: it is not saved
   /** A save from before this version is set aside untouched, once, before anything is written over it. */
   keep(raw) { if (raw && typeof raw === 'object' && !((raw.v || 1) >= VERSION)) this.store.backup?.(raw); }
   text() { return JSON.stringify({ ...this.s, n: 0 }); }
   /** Writes only when something has changed. */
   save() { const t = this.text(); if (t === this.last) return; this.last = t; this.s.n++; this.store.write(this.s); }
   begin(d) { Object.assign(this.s, { id: d.id, name: d.name, south: d.south, born: this.s.born || Date.now() }); this.save(); }
-  reset() { const { set, born } = this.s; this.s = { ...fresh(), set, born: Date.now(), after: born }; this.save(); }
+  reset() { const { set, born } = this.s; this.s = { ...fresh(), set, born: Date.now(), after: born }; this.before = null; this.save(); }
   /** Takes the place of the present career with one kept elsewhere. */
-  adopt(raw) { this.keep(raw); this.s = repair(raw); this.last = this.text(); this.store.write(this.s, true); }
+  adopt(raw) { this.keep(raw); this.s = repair(raw); this.before = null; this.last = this.text(); this.store.write(this.s, true); }
   get started() { return !!this.s.id; }
 
   /** Index of the next career opponent; FOES.length once everybody is beaten. */
@@ -173,7 +174,11 @@ export class Career {
     this.save();
     return out;
   }
-  count(r) { const s = this.s; s.fights++; if (r.winner === 'p') { s.rec.w++; if (r.how !== 'PUNTI') s.rec.ko++; } else if (r.winner === 'f') s.rec.l++; else s.rec.d++; }
+  count(r) { const s = this.s; this.before = table(s); s.fights++; if (r.winner === 'p') { s.rec.w++; if (r.how !== 'PUNTI') s.rec.ko++; } else if (r.winner === 'f') s.rec.l++; else s.rec.d++; }
+  /** The ranking of his world (ranking.js); after a fight each row says how many places it has gained with it. */
+  get ranking() { return table(this.s, this.before); }
+  /** What the last fight has changed for him in it: { from, to, up, points }, or null if there has been none since the game was opened. */
+  get climb() { return this.before && climb(this.before, table(this.s)); }
   /** Zones that are still closed. */
   shut() { return ZONES.filter((z) => !zoneOpen(this.s, z)); }
   /**
@@ -221,6 +226,33 @@ export class Career {
     s.best[kind] = Math.max(s.best[kind] || 0, Math.round(score)); if (!s.best[kind]) delete s.best[kind]; s.purse += out.purse;
     if (this.top(kind) > top) out.opened = this.top(kind); for (const p of PRIZES) if (this.allStars >= p.stars && !s.own.includes(p.id)) { s.own.push(p.id); out.prizes.push(p); }
     this.save(); return out;
+  }
+  // ---- who he is, and what he has ----------------------------------------------------------
+  /**
+   * Name, face and guard, changed after the start. What he has trained, won and bought belongs to the career, not to the face: none of it moves. What does change with a face is the
+   * body (height, reach and weight: bodies.js), and with it his class in the ranking and which mates he finds in the gym. An empty name, or the usual one of the old face, becomes the
+   * usual one of the new. Says which of the three have changed, or null if it cannot be done.
+   */
+  identity({ name = this.s.name, id = this.s.id, south = this.s.south } = {}) {
+    const s = this.s; if (!this.started || typeof id !== 'string' || !id.startsWith('p_') || !LOOKS[id]) return null;
+    let typed = ''; for (const c of String(name).replace(/\s+/g, ' ').trim()) { if ((typed + c).length > 18) break; typed += c; } typed = typed.trim(); // never half a sign
+    const next = { name: !typed || (id !== s.id && typed === T.names[s.id]) ? T.names[id] : typed, id, south: !!south }, out = { name: next.name !== s.name, id: id !== s.id, south: next.south !== s.south };
+    Object.assign(s, next); this.save(); return out;
+  }
+  /** The pieces of a slot (or all of them) and how each one stands: 'worn'; 'owned'; 'sale', with can (the purse is enough) or short (how much is missing); 'stars', a prize of the gym, with left (stars still to
+   *  take); 'stop', a prize of the map, with at (the stop where it is won) and open (it can be fought now). won: he has it, and it was not bought. */
+  shelf(slot = '') {
+    const s = this.s, stars = this.allStars;
+    return GEAR.filter((g) => !slot || g.slot === slot).map((g) => {
+      if (s.own.includes(g.id)) return { ...g, how: s.gear[g.slot] === g.id ? 'worn' : 'owned', won: !!(g.stars || g.stop) };
+      if (g.stars) return { ...g, how: 'stars', left: g.stars - stars }; if (g.stop) { const p = stop(g.stop); return { ...g, how: 'stop', at: p, open: stopOpen(s, p) }; }
+      return { ...g, how: 'sale', can: s.purse >= g.price, short: Math.max(0, g.price - s.purse) };
+    });
+  }
+  /** The same in numbers: pieces he has, out of all; on sale, how many he could buy now (one at a time) and the cheapest that he cannot; still to win in the gym and on the map. */
+  get wardrobe() {
+    const l = this.shelf(), is = (h) => l.filter((g) => g.how === h), sale = is('sale').sort((a, b) => a.price - b.price);
+    return { own: is('worn').length + is('owned').length, of: l.length, sale: sale.length, can: sale.filter((g) => g.can).length, next: sale.find((g) => !g.can) || null, stars: is('stars').length, stops: is('stop').length };
   }
   buy(id) { const g = item(id), s = this.s; if (!g || g.stars || g.stop || s.own.includes(id) || s.purse < g.price) return false; s.purse -= g.price; s.own.push(id); this.wear(id); return true; }
   wear(id) { const g = item(id); if (!g || !this.s.own.includes(id)) return false; this.s.gear[g.slot] = id; this.save(); return true; }

@@ -53,12 +53,12 @@ export class Globe {
   // ---- what it is made of -------------------------------------------------------------------------------
   /** Behind everything: the rays of an old poster, in the colour of the zone. */
   sky() {
-    const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color('#2a5a4a') }, uAt: { value: new THREE.Vector2() }, uAsp: { value: 1 }, uCalm: { value: 0 } }, depthTest: false, depthWrite: false, toneMapped: false,
+    const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color('#3a2214') }, uAt: { value: new THREE.Vector2() }, uAsp: { value: 1 }, uCalm: { value: 0 } }, depthTest: false, depthWrite: false, toneMapped: false,
       vertexShader: 'varying vec2 vQ; void main(){ vQ = position.xy; gl_Position = vec4(position.xy, 1.0, 1.0); }',
       fragmentShader: `varying vec2 vQ; uniform float uT, uAsp; uniform vec3 uC; uniform vec2 uAt; ${NOISE} void main(){ vec2 d = (vQ - uAt) * vec2(uAsp, 1.0); float r = length(d), a = atan(d.y, d.x) + uT * 0.02, w = fwidth(a * 9.0); float s = sin(a * 18.0), k = smoothstep(-0.12, 0.12, s); vec3 c = uC * mix(0.16, 0.25, k) * (0.55 + 0.75 * smoothstep(2.2, 0.2, r)); c *= 0.93 + 0.14 * vnoise(vQ * vec2(uAsp, 1.0) * 160.0); gl_FragColor = vec4(c, 1.0); }` });
     this.back = this.mesh(new THREE.PlaneGeometry(2, 2), m, -10);
     // A rim of air round the ball.
-    const air = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color('#9fd8d0') } }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+    const air = new THREE.ShaderMaterial({ uniforms: { uC: { value: new THREE.Color('#e8b45c') } }, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
       vertexShader: 'varying vec3 vN, vP; void main(){ vN = normalize(position); vP = position * 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position * 1.09, 1.0); }',
       fragmentShader: 'varying vec3 vN, vP; uniform vec3 uC; void main(){ vec3 v = normalize(cameraPosition - vP * 1.09); float k = clamp(-dot(vN, v), 0.0, 1.0); gl_FragColor = vec4(uC * pow(smoothstep(0.0, 0.42, k), 2.0) * 0.20, 1.0); }' });
     this.air = this.mesh(new THREE.SphereGeometry(1, 48, 32), air, -5);
@@ -76,10 +76,10 @@ export class Globe {
         float line(float x, float every, float w){ float f = abs(fract(x / every - 0.5) - 0.5) * every, d = fwidth(x) ; return 1.0 - smoothstep(w * 0.5 * d, (w * 0.5 + 1.0) * d, f); }
         void main(){ vec3 n = normalize(vP); float lat = degrees(asin(clamp(n.y, -1.0, 1.0))), lon = degrees(atan(n.x, n.z)); vec2 uv = vec2(lon / 360.0 + 0.5, lat / 180.0 + 0.5);
           float k = textureGrad(tCoast, uv, vec2(dFdx(lat) / 180.0, 0.0), vec2(0.0, dFdy(lat) / 180.0)).r;
-          vec3 c = mix(vec3(0.010, 0.050, 0.066), vec3(0.020, 0.115, 0.130), k); c += vec3(0.022, 0.085, 0.085) * (smoothstep(0.10, 0.16, k) * 0.35 + smoothstep(0.30, 0.36, k) * 0.35 + smoothstep(0.52, 0.58, k) * 0.4); // steps of depth, like on a chart
-          float far = smoothstep(80.0, 60.0, abs(lat)); float g = max(line(lat, 15.0, 1.0), line(lon, 15.0, 1.0) * far); c += vec3(0.05, 0.11, 0.105) * g * 0.42; c += vec3(0.22, 0.13, 0.03) * (line(lat + 200.0, 400.0, 0.0) + (1.0 - smoothstep(0.5 * fwidth(lat), 1.5 * fwidth(lat), abs(lat))) * 0.5);
-          float w = sin(lat * 4.2 + sin(lon * 0.9 + uT * 0.25) * 1.3 + vnoise(vec2(lon, lat) * 0.35) * 7.0); c += vec3(0.03, 0.09, 0.09) * smoothstep(0.90, 0.99, w) * (1.0 - smoothstep(0.02, 0.25, k)) * smoothstep(1.1, 0.35, fwidth(lat) * 4.2) * 0.42;
-          float d = dot(n, uL); vec3 v = normalize(cameraPosition - vP); float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0); c *= 0.62 + 0.62 * clamp(d * 0.6 + 0.4, 0.0, 1.0); c += vec3(0.30, 0.42, 0.36) * pow(clamp(dot(n, normalize(uL + v)), 0.0, 1.0), 60.0) * 0.16; c += vec3(0.10, 0.28, 0.28) * rim * 0.55;
+          vec3 c = mix(vec3(0.014, 0.011, 0.012), vec3(0.046, 0.032, 0.024), k); c += vec3(0.052, 0.034, 0.018) * (smoothstep(0.10, 0.16, k) * 0.35 + smoothstep(0.30, 0.36, k) * 0.35 + smoothstep(0.52, 0.58, k) * 0.4); // steps of depth, like on a chart
+          float far = smoothstep(80.0, 60.0, abs(lat)); float g = max(line(lat, 15.0, 1.0), line(lon, 15.0, 1.0) * far); c += vec3(0.17, 0.11, 0.045) * g * 0.42; c += vec3(0.22, 0.13, 0.03) * (line(lat + 200.0, 400.0, 0.0) + (1.0 - smoothstep(0.5 * fwidth(lat), 1.5 * fwidth(lat), abs(lat))) * 0.5);
+          float w = sin(lat * 4.2 + sin(lon * 0.9 + uT * 0.25) * 1.3 + vnoise(vec2(lon, lat) * 0.35) * 7.0); c += vec3(0.085, 0.058, 0.026) * smoothstep(0.90, 0.99, w) * (1.0 - smoothstep(0.02, 0.25, k)) * smoothstep(1.1, 0.35, fwidth(lat) * 4.2) * 0.42;
+          float d = dot(n, uL); vec3 v = normalize(cameraPosition - vP); float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0); c *= 0.62 + 0.62 * clamp(d * 0.6 + 0.4, 0.0, 1.0); c += vec3(0.50, 0.38, 0.22) * pow(clamp(dot(n, normalize(uL + v)), 0.0, 1.0), 60.0) * 0.16; c += vec3(0.34, 0.21, 0.07) * rim * 0.55;
           c *= 0.94 + 0.12 * hash(floor(gl_FragCoord.xy)); gl_FragColor = vec4(c, 1.0); }` });
     this.water = this.mesh(new THREE.SphereGeometry(0.999, 96, 64), m);
   }
@@ -110,7 +110,7 @@ export class Globe {
 
   // ---- what it shows --------------------------------------------------------------------------------------
   /** states: { zone: { open, gold } }; on: the zone that is lifted, or ''. */
-  paint(states, on = '') { ORDER.forEach((z, i) => { const s = states[z] || { open: z === 'ghiaccio' }; Object.assign(this.want[i], { open: s.open ? 1 : 0, gold: s.gold ? 1 : 0, on: z === on ? 1 : 0 }); }); this.some = ORDER.includes(on) ? 1 : 0; this.tint = new THREE.Color(INK[on] || '#2f6a5a'); }
+  paint(states, on = '') { ORDER.forEach((z, i) => { const s = states[z] || { open: z === 'ghiaccio' }; Object.assign(this.want[i], { open: s.open ? 1 : 0, gold: s.gold ? 1 : 0, on: z === on ? 1 : 0 }); }); this.some = ORDER.includes(on) ? 1 : 0; this.tint = new THREE.Color(INK[on] || '#4a2a16'); }
   /** The part of the screen that is not covered, in CSS pixels. */
   window(x, y, w, h) { this.free = { x, y, w: Math.max(40, w), h: Math.max(40, h) }; }
   /** Goes to look at a place: degrees, and how many of them are to be seen. */

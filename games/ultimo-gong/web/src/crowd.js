@@ -157,13 +157,13 @@ export class Crowd {
     g.setAttribute('iShirt', new THREE.InstancedBufferAttribute(A, 3)); g.setAttribute('iSkin', new THREE.InstancedBufferAttribute(B, 3));
     g.instanceCount = n;
     this.u = {
-      tMap: { value: crowdAtlas(this.renderer).texture }, uT: { value: 0 }, uHype: { value: 0 }, uFlash: { value: L.flash ?? 1 }, uDim: { value: 1 },
+      tMap: { value: crowdAtlas(this.renderer).texture }, uT: { value: 0 }, uHype: { value: 0 }, uFlash: { value: L.flash ?? 1 }, uDim: { value: 1 }, uOn: { value: 1e3 }, uNear: { value: 0 }, // uOn: those who sit beyond z = -uOn are still in the dark; uNear: metres from the lens within which they are only black shapes
       uKey: { value: new THREE.Color(L.key || '#ffb469').multiplyScalar(L.keyK ?? 0.55) }, uAmb: { value: new THREE.Color(L.amb || '#1b2a3a') }, uRim: { value: new THREE.Color(L.rim || '#ff9a4a').multiplyScalar(L.rimK ?? 0.9) },
       uFog: { value: new THREE.Color(L.fog || '#000') }, uWashA: { value: new THREE.Color(L.wash ? L.wash[0] : '#000') }, uWashB: { value: new THREE.Color(L.wash ? L.wash[1] : '#000') }, uFade: { value: new THREE.Vector2(...(L.fade || [6, 18])) },
     };
     const m = new THREE.ShaderMaterial({
       uniforms: this.u, alphaToCoverage: true, toneMapped: false, ...FAR.solid,
-      vertexShader: `attribute vec4 iPos, iSeed; attribute vec3 iShirt, iSkin; uniform float uT, uHype, uFlash; varying vec2 vUv, vLoc; varying vec3 vShirt, vSkin, vW; varying float vD, vF, vK; uniform vec3 uWashA, uWashB;
+      vertexShader: `attribute vec4 iPos, iSeed; attribute vec3 iShirt, iSkin; uniform float uT, uHype, uFlash, uOn; varying vec2 vUv, vLoc; varying vec3 vShirt, vSkin, vW; varying float vD, vF, vK, vOn; uniform vec3 uWashA, uWashB;
         float h1(float n){ return fract(sin(n * 91.3458) * 47453.5453); }
         void main(){
           float e = step(iSeed.y, uHype), t = uT + iSeed.z * 20.0, rate = 3.2 + iSeed.w * 1.6;
@@ -176,18 +176,18 @@ export class Crowd {
           float lean = sin(t * 0.8) * 0.05 * (0.4 + e);
           vec3 p = iPos.xyz + rt * (q.x * ${W.toFixed(2)} + lean * q.y) * iPos.w + vec3(0.0, (q.y * ${H.toFixed(2)} - 0.12) * iPos.w + jump, 0.0);
           vLoc = uv; vUv = (vec2(iSeed.x, row) + vec2(0.01) + uv * 0.98) / vec2(${COLS}.0, ${ROWS}.0);
-          vShirt = iShirt; vSkin = iSkin; vK = 0.75 + 0.5 * iSeed.w;
+          vShirt = iShirt; vSkin = iSkin; vOn = clamp(uOn + iPos.z, 0.0, 1.0); vK = 0.75 + 0.5 * iSeed.w;
           float win = floor(uT * 9.0); vF = step(1.0 - 0.012 * uFlash * (0.5 + uHype) * (iSeed.y > 1.5 ? 2.2 : 1.0), h1(win * 0.137 + iSeed.y * 77.0 + iSeed.z)) * step(6.5, row);
           // Pools of coloured light that wander over the people, like the beams above them.
           float pa = sin(iPos.x * 0.55 + uT * 0.62) * sin(iPos.z * 0.50 - uT * 0.47), pb = sin(iPos.x * 0.43 - uT * 0.53 + 2.0) * sin(iPos.z * 0.61 + uT * 0.41); vW = (uWashA * smoothstep(0.25, 0.9, pa) + uWashB * smoothstep(0.25, 0.9, pb)) * (0.8 + uHype);
           vec4 mv = viewMatrix * vec4(p, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `uniform sampler2D tMap; uniform vec3 uKey, uAmb, uRim, uFog; uniform vec2 uFade; uniform float uDim; varying vec2 vUv, vLoc; varying vec3 vShirt, vSkin, vW; varying float vD, vF, vK;
+      fragmentShader: `uniform sampler2D tMap; uniform vec3 uKey, uAmb, uRim, uFog; uniform vec2 uFade; uniform float uDim, uNear; varying vec2 vUv, vLoc; varying vec3 vShirt, vSkin, vW; varying float vD, vF, vK, vOn;
         void main(){ vec4 t = texture2D(tMap, vUv, 0.4); float a = smoothstep(0.35, 0.65, t.a); if (a < 0.02) discard; t.rgb /= max(t.a, 0.35);
           float skin = smoothstep(0.62, 0.92, t.b);
           vec3 c = mix(mix(vec3(0.020, 0.019, 0.024), vShirt * 0.60, smoothstep(0.10, 0.40, t.b)), vSkin * 0.62, skin);
           float low = smoothstep(0.10, 0.62, vLoc.y);
           vec3 l = c * (uAmb + (uKey + vW) * t.r * t.r * 1.5 * low) * vK + (uRim + vW * 0.8) * t.g * (0.35 + c) * low;
-          l = mix(l, uFog, smoothstep(uFade.x, uFade.y, vD)) * uDim;
+          l = mix(l, uFog, smoothstep(uFade.x, uFade.y, vD)) * uDim * vOn * smoothstep(uNear * 0.4 - 0.001, uNear, vD);
           vec2 f = (vLoc - vec2(0.5, 0.665)) * vec2(1.0, 2.0); l += vec3(1.0, 0.97, 0.9) * vF * 26.0 * exp(-dot(f, f) * 260.0);
           gl_FragColor = vec4(l, a); }`,
     });

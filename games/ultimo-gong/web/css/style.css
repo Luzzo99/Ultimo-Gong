@@ -24,8 +24,11 @@ body { position: fixed; inset: 0; -webkit-user-select: none; user-select: none; 
 #stage { display: block; }
 #play { touch-action: none; }
 #hud, #top { pointer-events: none; }
-#ui { pointer-events: none; }
-#ui > * { pointer-events: auto; }
+#ui, .layer { pointer-events: none; }
+.layer { position: absolute; inset: 0; }
+.layer > * { pointer-events: auto; }
+.layer.gone > * { pointer-events: none; }
+.sight { display: block; pointer-events: none; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 [hidden] { display: none !important; }

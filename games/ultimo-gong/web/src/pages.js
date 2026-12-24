@@ -1,0 +1,176 @@
+// The main menu, and the pages behind its eight entries. Whatever they say comes from the career; whatever they offer does what it says.
+// An empty box in the markup, .sight, tells the camera which part of the page is left for the scene behind it: see aim() in ui.js.
+import { dots, T } from './text.js';
+import { ALL, CIRCUITS, FOES, foe as foeById } from './roster.js';
+import { BODIES } from './bodies.js';
+import { flag, profile } from './profile.js';
+import { DRILLS, GEAR, item } from './career.js';
+import { beat, card as billOf, extras, levelOf, own, purseOf, seen, stop, suits, titles, TOUR, zone, BOOST } from './world.js';
+import { belts, byWeight, place, records, table, weightOf, weights } from './ranking.js';
+import { MATES, matesOf } from './mates.js';
+import { esc } from './hud.js';
+import { icon, star } from './icons.js';
+import { LEVELS } from './games.js';
+import { ada, adaAsk, btn, edges, face, head, levelNote, perks, pick, picture, rankBadge, seg, teaches, tenBars } from './bits.js';
+
+const SLOTS = ['gloves', 'shorts', 'boots'];
+/** One line of a menu: what it is called, how things are there now, its picture. n: how many things wait there. */
+const line = (i, a, t, s, ic, n = '', v = '') => `<button class="mi" data-a="${a}"${v ? ` data-v="${v}"` : ''} style="--i:${i}"><b>${t}${n ? `<u>${n}</u>` : ''}</b><span>${s}</span>${icon(ic)}</button>`;
+const menu = (rows, cls = '') => `<nav class="menu ${cls}" style="--n:${rows.length}">${rows.map((r, i) => line(i, ...r)).join('')}</nav>`;
+/** 'Nino Ferraro' on a poster: the last name big, the first one under it. */
+const nameParts = (name) => { const w = String(name).trim().split(/\s+/); return w.length > 1 ? [w.slice(1).join(' '), w[0]] : [w[0] || '', '']; };
+/** The colours of a piece of gear, side by side. */
+const swatch = ({ look: k }) => `<span class="sw">${[k.main, k.side || k.palm || k.trim, k.trim, k.band || k.strap || k.accent].filter(Boolean).map((c) => `<i style="background:${c}"></i>`).join('')}</span>`;
+const record = (r) => `${r.w}-${r.l}${r.d ? `-${r.d}` : ''}`;
+/** What a boxer looks like on paper: whoever he is, one of the roster, a mate of the gym or somebody's own. */
+const sheetOf = (f) => (BODIES[f.id] ? { cm: BODIES[f.id][0], kg: BODIES[f.id][1], reach: BODIES[f.id][2] } : null);
+const num = (n) => String(n).replace('.', ',');
+
+/** The next fight of the career, in the words of a poster. null: nothing is left to win. */
+export function nextFight(c) {
+  const s = c.s, g = c.goal; if (!g) return null; const f = g.foe, p = g.stop, half = !!(p && s.cup?.id === p.id && s.cup.step > 0);
+  if (!p) { const h = CIRCUITS[f.circuit]; return { foe: f, stop: null, place: h.name, rounds: f.rounds, purse: f.purse, kind: '', half: false, away: false, id: f.id }; }
+  const b = billOf(p, half ? s.cup.step : 0, levelOf(s, p)), home = p.zone === 'mondo' ? 'italia' : p.zone;
+  return { foe: b.foe, stop: p, place: p.city, rounds: b.rounds, purse: purseOf(p), kind: p.kind, half, step: b.step, of: b.of, away: home !== s.at, id: p.id };
+}
+/** What each entry of the main menu says of itself today. */
+export function lines(c, { live = false, mail = null } = {}) {
+  const s = c.s, M = T.menu.say, n = nextFight(c), known = ALL.filter((f) => beat(s, f.id)).length, buy = GEAR.filter((g) => g.price && !s.own.includes(g.id)), can = buy.filter((g) => g.price <= s.purse).length, w = place(s);
+  return {
+    career: !n ? [M.champion, M.rematch] : [n.kind === 'cup' ? M.cup(n.stop.name) : M.next(n.foe.nick), n.half ? M.half(T.map.round(n.step, n.of)) : n.kind === 'title' ? M.title(n.place) : n.place],
+    quick: M.quick(matesOf(s).length + known), multi: mail ? T.menu.post.waits(mail.who?.name) : live ? M.live : M.friend, train: s.sessions ? M.train(s.sessions) : M.trainFree(DRILLS.length), custom: M.custom, rank: M.rank(w.pos), shop: can ? M.shop(can) : buy.length ? M.save(Math.min(...buy.map((g) => g.price)) - s.purse) : M.owned, options: M.options,
+  };
+}
+/** What there is to tell about this career, for the line that runs under the main menu. */
+export function news(c) {
+  const s = c.s, N = T.menu.news, r = s.rec, n = nextFight(c), w = place(s), won = belts(s).filter((b) => b.me).length, last = s.beaten.at(-1), p = c.prize, out = [];
+  if (!s.fights) out.push(N.debut(s.name)); else out.push(N.record(r.w, r.l, r.d, r.ko));
+  if (last && foeById(last)) out.push(N.beaten(foeById(last).nick)); if (n) out.push(N.waits(n.foe.nick, n.place));
+  out.push(w.next ? N.rank(w.pos, w.next.nick, w.next.gap) : N.first); if (won) out.push(N.belts(won)); if (p) out.push(N.prize(p.stars - c.allStars, p.name)); return out;
+}
+
+/** Added to Ui: `this` is the interface, see ui.js. */
+export const Pages = {
+  // ---- the main menu ------------------------------------------------------------------------------------
+  hub(words) {
+    const c = this.c, s = c.s, M = T.menu, mail = this.app.mail?.waiting ? this.app.mail : null, say = lines(c, { live: this.app.friend.offered, mail }), n = nextFight(c), b = c.boxer(), told = news(c), H = this.app.home;
+    const note = words ? ada(words) : s.lesson && !s.swipe ? adaAsk(T.lesson.ask, 'lesson', T.lesson.go, T.lesson.news) : '';
+    this.set(`<section class="screen home" data-page="home"><span class="logo" role="img" aria-label="Oath of the Ring"><b><i></i>ath</b><span>of the ring</span></span><span class="purse">${T.euro(s.purse)}</span><div class="sight" aria-hidden="true"></div><div class="note1">${note}</div>
+      <div class="strap"><img src="${face(s.id)}" alt=""><span><b>${esc(s.name)}</b><small>${T.menu.record(s.rec)}${rankBadge(b.rank.id)}</small></span></div>
+      <button class="prime" data-a="career"><i></i>${n ? `<img src="${picture(n.foe.id)}" alt="">` : icon('belt')}<b>${M.career}</b>${say.career.map((t) => `<span>${esc(t)}</span>`).join('')}</button>
+      ${menu([['quick', M.quick, say.quick, 'glove'], ['multi', M.multi, mail ? esc(say.multi) : say.multi, 'faces', mail ? 1 : ''], ['train', M.train, say.train, 'bag', s.sessions || ''], ['custom', M.custom, say.custom, 'trunks'], ['rank', M.rank, say.rank, 'cup'], ['shop', M.shop, say.shop, 'tag'], ['options', M.options, say.options, 'gear']])}
+      ${H.news ? this.stripOf('news') : `<div class="crawl"><b>${M.crawl}</b><p style="--d:${Math.round(told.join('').length * 0.17)}s">${['', ' aria-hidden="true"'].map((x) => `<span${x}>${told.map((t) => `${esc(t)}<i>/</i>`).join('')}</span>`).join('')}</p></div>`}</section>`);
+  },
+
+  // ---- the career ----------------------------------------------------------------------------------------
+  /** The next opponent, side by side with the player, and the three ways into the world of the career. */
+  career() {
+    const c = this.c, s = c.s, M = T.menu, C = M.car, n = nextFight(c), b = c.boxer(), z = zone(s.at), won = titles(s).length, fresh = TOUR.some((x) => this.app.atlas.fresh(x)), met = ALL.filter((f) => seen(s, f.id)).length;
+    const ways = menu([['map', T.map.title, `${z.name}. ${won ? C.titles(won) : C.noTitles}`, 'globe', fresh ? T.map.news : ''], ['board', T.board.title, s.beaten.length >= FOES.length ? C.boardDone : C.board(s.beaten.length, FOES.length), 'board'], ['roster', T.roster.title, T.roster.seen(met, ALL.length), 'faces']]);
+    const go = !n ? btn('map', C.rematch, 'red big wide') : n.away ? btn('mapAt', C.trip(n.place), 'red big wide', n.id) : btn('fight', n.half ? C.resume(T.map.round(n.step, n.of)) : n.kind === 'cup' ? T.map.enter : C.go, 'red big wide', n.id);
+    const words = s.lesson && !s.swipe ? T.lesson.ask : s.sessions > 0 && s.fights ? T.adaBefore : n ? n.foe.ada : pick(T.adaHub);
+    this.set(`<section class="screen pg career" data-page="career">${head(M.career, 'hub', rankBadge(b.rank.id))}${n ? this.tale({ foe: n.foe, tape: true, sheet: n.stop ? ['mapAt', n.id] : ['foe', n.foe.id], bill: [n.kind === 'cup' ? n.stop.name : n.kind === 'title' ? T.map.belt : '', n.place, T.menu.rounds(n.rounds), `<b>${T.euro(n.purse)}</b>`] }) : `<div class="tale crown"><div class="sight"></div><div class="names"><span><b>${esc(nameParts(s.name)[0])}</b><small>${M.say.champion}</small></span></div></div>`}
+      <div class="scroll">${go}${s.lesson && !s.swipe ? adaAsk(words, 'lesson', T.lesson.go, T.lesson.news) : ada(words)}${ways}</div></section>`);
+  },
+  /** Two names on a poster: the live picture of the player on one side, whoever is in the other corner on the other. foe: null while it is to be drawn by lot.
+   *  me: { id, name, sub, ... } when it is not the player's own boxer. tape: the numbers of both. bill: where, how long, for how much. both: the other one is in the live picture too.
+   *  worths: the value of the two, when it is not the one of the roster. sheet: [action, value] of the page that tells everything about him. */
+  tale({ foe, me = null, sub = '', tape = false, bill = null, both = false, sheet = null, worths = null }) {
+    const c = this.c, s = c.s, own1 = me || { name: s.name, id: s.id, rec: record(s.rec), worth: c.boxer().overall }, [big, small] = me ? [me.name, me.sub] : nameParts(s.name), M = T.menu.tape;
+    const a = sheetOf(own1), b = foe && sheetOf(foe), row = (l, x, y, u = '', up = 0) => `<div><dt>${l}</dt><dd${up < 0 ? ' class="up"' : ''}>${x}${u}</dd><dd${up > 0 ? ' class="up"' : ''}>${y}${u}</dd></div>`, unit = (u) => `<small>${u}</small>`, sign = (x, y) => Math.sign(y - x);
+    const w = worths ? worths[1] : foe && profile(foe).worth, pic = foe && !both ? `<img src="${picture(foe.id)}" alt="">` : icon('dice');
+    return `<div class="tale${both ? ' both' : ''}"><div class="sight" aria-hidden="true"></div>${both ? '' : sheet ? `<button class="him" data-a="${sheet[0]}" data-v="${sheet[1]}" aria-label="${esc(T.menu.car.sheet(foe.nick))}">${pic}</button>` : `<span class="him${foe ? '' : ' lot'}">${pic}</span>`}<div class="names"><span><b>${esc(big)}</b><small>${esc(small)}</small></span><span><b>${foe ? esc(foe.nick) : T.menu.quickly.lot}</b><small>${sub || (foe ? esc(`${foe.first} ${foe.last}`) : T.menu.quickly.lotSay)}</small></span></div>
+      ${tape && foe ? `<dl class="tape">${row(M.record, own1.rec, foe.record)}${row(M.worth, own1.worth, w, '', sign(own1.worth, w))}${row(M.reach, a.reach, b.reach, unit('cm'), sign(a.reach, b.reach))}${row(M.weight, num(a.kg), num(b.kg), unit('kg'))}</dl>` : ''}${bill ? `<p class="bill">${bill.filter(Boolean).map((t) => (t.startsWith('<') ? t : `<span>${esc(t)}</span>`)).join('<i>/</i>')}</p>` : ''}</div>`;
+  },
+
+  // ---- a fight now ------------------------------------------------------------------------------------------
+  /** sel: { me: '' for the player's own boxer, foe: '' to be drawn by lot, rounds }. live: the other one is there in the ring too. Choosing redraws the page where it was. */
+  free(sel, live = false) {
+    const c = this.c, s = c.s, Q = T.menu.quickly, R = T.roster, known = ALL.filter((f) => beat(s, f.id)).sort((a, b) => own(a) - own(b)), me = known.find((f) => f.id === sel.me), foe = sel.foe ? this.app.rival(sel.foe) : null;
+    const was = [...this.root.querySelectorAll('.quick .lane')].map((e) => e.scrollLeft);
+    const mug = (a, id, name, on, off = false, img = id) => `<button data-a="${a}" data-v="${id}" class="${on ? 'on' : ''}" ${off ? 'disabled' : ''} aria-pressed="${on}"><i>${img ? `<img src="${face(img)}" alt="" loading="lazy">` : icon('dice')}</i><b>${esc(name)}</b></button>`;
+    const mine = me && c.boxer(me.id), who = me ? { id: me.id, name: me.nick, sub: `${me.first} ${me.last}`, rec: me.record, worth: mine.overall } : null;
+    this.set(`<section class="screen pg quick" data-page="quick">${head(T.menu.quick)}${this.tale({ me: who, foe, both: live, sub: foe ? `${R.styles[foe.style]}, ${R.worth.toLowerCase()} ${profile(foe).worth}` : '' })}
+      <div class="desk"><div class="foes"><h3 class="lbl">${Q.foe}</h3><div class="lane">${mug('freeFoe', '', Q.lot, !foe, false, '')}${matesOf(s).map((id) => mug('freeFoe', id, MATES[id].nick, foe?.id === id)).join('')}${known.map((f) => mug('freeFoe', f.id, f.nick, foe?.id === f.id, f === me)).join('')}</div></div>
+      <div class="mine"><h3 class="lbl">${Q.me}</h3><div class="lane">${mug('freeMe', '', s.name.split(' ')[0], !me, false, s.id)}${known.map((f) => mug('freeMe', f.id, f.nick, f === me, f.id === foe?.id)).join('')}${known.length ? '' : `<p>${Q.more}</p>`}</div></div>
+      <div class="rounds">${seg('freeRounds', [1, 3, 5].map((k) => T.menu.rounds(k)), Math.max(0, [1, 3, 5].indexOf(sel.rounds)))}</div></div>
+      <button class="prime go" data-a="freeGo"><i></i><b>${Q.go}</b><span>${foe ? Q.against(foe.nick, this.app.ringOf(foe)) : Q.surprise}</span></button></section>`);
+    const lanes = this.root.querySelectorAll('.quick .lane'); if (was.length) lanes.forEach((e, i) => { e.scrollLeft = was[i] || 0; }); else for (const e of lanes) { const on = e.querySelector('.on'); if (on) e.scrollLeft = on.offsetLeft - e.offsetLeft - e.clientWidth / 2 + on.clientWidth / 2; }
+  },
+
+  // ---- the gym -------------------------------------------------------------------------------------------------
+  train() {
+    const c = this.c, s = c.s, n = s.sessions, all = c.allStars, p = c.prize, b = c.boxer(), G = T.growth, M = T.menu.gym;
+    this.set(`<section class="screen pg train" data-page="train">${head(T.menu.train, 'hub', `<span class="count${n ? '' : ' off'}"><b>${n}</b>${M.left(n)}</span>`)}<div class="air sight" aria-hidden="true"></div><div class="desk"><div class="scroll">
+      <p class="why">${n ? T.trainTitle : `${T.trainNone} ${T.trainFreeHint}`}</p>
+      <ol class="rows">${DRILLS.map((k) => { const top = c.top(k), st = c.stars(k); return `<li><button class="rw" data-a="drill" data-v="${k}">${icon(k)}<span class="grow"><b>${T.drills[k].name}</b><small>${teaches(k).map((x) => T.stats[x]).join(', ')}${suits(s, k) ? ` <i class="plus">+${Math.round((BOOST - 1) * 100)}%</i>` : ''}</small></span><span class="lv">${T.levels[top]}</span><em class="row">${st}${star(st > 0)}</em></button></li>`; }).join('')}</ol>
+      <div class="prize"><span class="row">${star(true)}<b>${all}</b>/${DRILLS.length * LEVELS * 3}</span><span class="grow">${p ? T.prize(p.stars - all, p.name) : T.prizeDone}<span class="ink"><i style="transform:scaleX(${p ? Math.min(1, all / p.stars) : 1})"></i></span></span></div>
+      ${menu([['lesson', T.lesson.title, M.lesson, 'mitts'], ['combos', T.combos.title, M.combos, 'combos']], 'two')}
+      <h3 class="lbl">${G.mine}</h3><div class="grown">${levelNote(b, `${T.ranks[b.rank.id]} · ${T.roster.worth} ${b.overall} · ${G.level(b.level)}`)}${tenBars(b.stats)}${edges(b.stats)}<p class="small">${G.how}</p></div></div></div></section>`);
+  },
+
+  // ---- his own boxer ----------------------------------------------------------------------------------------------
+  /** Name, face, guard, and what he wears of what he owns: everything is seen on him at once. */
+  custom() {
+    const c = this.c, s = c.s, M = T.menu.own, top = this.root.querySelector('.custom .scroll')?.scrollTop || 0, was = [...this.root.querySelectorAll('.custom .sws')].map((e) => e.scrollLeft), b = c.boxer(), B = sheetOf({ id: s.id });
+    const slot = (k) => { const have = GEAR.filter((g) => g.slot === k && s.own.includes(g.id)), on = item(s.gear[k]); return `<div class="rw"><span><small>${T.locker.one[k]}</small><b>${on.name}</b></span><div class="sws">${have.map((g) => `<button data-a="wear" data-v="${g.id}" class="${g === on ? 'on' : ''}" aria-pressed="${g === on}" aria-label="${esc(g.name)}, ${perks(g)}">${swatch(g)}</button>`).join('')}</div></div>`; };
+    this.set(`<section class="screen pg custom" data-page="custom">${head(T.menu.custom)}<div class="air sight" aria-hidden="true"></div><label class="strap"><input data-i="myname" value="${esc(s.name)}" maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="${T.create.name}">${icon('pen')}</label>
+      <div class="desk"><div class="scroll"><div class="faces">${Object.keys(T.looks).map((id) => `<button data-a="myface" data-v="${id}" class="${id === s.id ? 'on' : ''}" aria-pressed="${id === s.id}" aria-label="${T.looks[id]}"><i><img src="${face(id)}" alt=""></i></button>`).join('')}</div>
+      <p class="facts1">${T.roster.classes[weightOf(s)]}<i>/</i>${T.roster.cm(B.cm)}<i>/</i>${T.roster.kg(B.kg)}<i>/</i>${T.roster.worth} ${b.overall}</p>${seg('guard2', [T.create.right, T.create.left], s.south ? 1 : 0)}<p class="small hintline">${s.south ? T.create.leftHint : T.create.rightHint}</p>
+      ${SLOTS.map(slot).join('')}${btn('locker', M.shop, 'ghost wide')}</div></div></section>`);
+    const sws = this.root.querySelectorAll('.custom .sws'); if (was.length) { sws.forEach((e, i) => { e.scrollLeft = was[i] || 0; }); this.root.querySelector('.custom .scroll').scrollTop = top; } else for (const e of sws) { const on = e.querySelector('.on'); if (on) e.scrollLeft = on.offsetLeft - e.offsetLeft - e.clientWidth / 2 + on.clientWidth / 2; }
+  },
+
+  // ---- the shop ----------------------------------------------------------------------------------------------------
+  /** Gear for the money of the career. What is chosen is tried on at once; what cannot be bought says how it is won. */
+  locker(slot, sel) {
+    const s = this.c.s, L = T.locker, M = T.menu.shopping, g = item(sel), have = s.own.includes(sel), worn = s.gear[slot] === sel, same = this.root.querySelector(`.shop[data-slot="${slot}"] .scroll`), top = same ? same.scrollTop : -1;
+    const state = (x) => (s.gear[slot] === x.id ? `<em class="t">${L.worn}</em>` : s.own.includes(x.id) ? `<em class="t">${L.owned}</em>` : x.stars ? `<em class="row">${x.stars}${star(true)}</em>` : x.stop ? `<em class="t">${M.won}</em>` : `<em${x.price > s.purse ? ' class="far"' : ''}>${T.euro(x.price)}</em>`);
+    const no = (t) => `<button class="btn wide" disabled>${t}</button>`;
+    this.set(`<section class="screen pg shop" data-page="shop" data-slot="${slot}">${head(T.menu.shop, 'hub', `<span class="purse">${T.euro(s.purse)}</span>`)}<div class="air sight" aria-hidden="true"></div><div class="desk"><div class="seg">${SLOTS.map((k) => `<button data-a="slot" data-v="${k}" class="${k === slot ? 'on' : ''}" aria-pressed="${k === slot}">${L[k]}</button>`).join('')}</div>
+      <div class="scroll">${GEAR.filter((x) => x.slot === slot).map((x) => `<button class="rw${x.id === sel ? ' on' : ''}" data-a="try" data-v="${x.id}" aria-pressed="${x.id === sel}">${swatch(x)}<span class="grow"><b>${x.name}</b><small>${perks(x)}</small></span>${state(x)}</button>`).join('')}</div>
+      ${worn ? no(L.worn) : have ? btn('wear', L.wear, 'red wide', sel) : g.stars ? btn('train', M.stars(g.stars - this.c.allStars), 'ghost wide') : g.stop ? btn('mapAt', L.from(stop(g.stop).name, stop(g.stop).city), 'ghost wide slim', g.stop) : s.purse >= g.price ? btn('buy', `${L.buy}, ${T.euro(g.price)}`, 'red wide', sel) : no(M.short(g.price - s.purse))}</div></section>`);
+    const box = this.root.querySelector('.shop .scroll'), on = box.querySelector('.on'); if (top >= 0) box.scrollTop = top; else if (on) box.scrollTop = on.offsetTop - box.offsetTop - box.clientHeight / 2 + on.clientHeight / 2;
+  },
+
+  // ---- the rankings ----------------------------------------------------------------------------------------------------
+  /** tab: 0 the world, 1 the belts, 2 the records. weight: only those of one weight, or '' for all. */
+  rank(tab = 0, weight = '') {
+    const c = this.c, s = c.s, M = T.menu.table, all = table(s), who = (r) => (r.me ? { nick: s.name, img: s.id } : { nick: r.nick, img: r.id }), rec = (r) => r.rec.filter((x, i) => i < 2 || x).join('-'); // the ranking is in all the papers: names and faces are there also of those he has not met yet
+    const cls = (id) => T.roster.classes[id], tabs = seg('rankTab', M.tabs, tab), live = (n, t, more) => `<div class="first live"><p><i>${n}</i><b>${t}</b><small>${more}</small></p><div class="sight" aria-hidden="true"></div></div>`; let first = '', body = '';
+    if (tab === 0) {
+      const rows = weight ? byWeight(all, weight) : all, top = rows[0], t = who(top), W = weights(all);
+      first = `<div class="first${top.me ? ' me' : ''}"><span class="him"><img src="${picture(t.img)}" alt=""></span><p><i>1</i><b>${esc(t.nick)}</b><small>${flag(top.cc)} ${cls(top.weight)}, ${rec(top)}<br>${M.points(dots(top.points))}</small></p></div>`;
+      const chip = (id, l) => `<button data-a="rankIn" data-v="${id}" class="${id === weight ? 'on' : ''}" aria-pressed="${id === weight}">${l}</button>`;
+      body = `<div class="chips">${chip('', M.all)}${W.filter((w) => w.n).map((w) => chip(w.id, cls(w.id))).join('')}</div><div class="scroll"><ol class="rows">${rows.slice(1).map((r) => { const o = who(r); return `<li class="rw${r.me ? ' on' : ''}"${r.seen && !r.me ? ` data-a="rankBoxer" data-v="${r.id}" role="button" tabindex="0"` : ''}><b class="n">${r.pos}</b><img src="${face(o.img)}" alt="" loading="lazy"><span class="grow"><b>${esc(o.nick)}</b><small>${flag(r.cc)} ${cls(r.weight)}, ${rec(r)}</small></span><em>${dots(r.points)}</em></li>`; }).join('')}</ol></div>`;
+    } else if (tab === 1) {
+      const B = belts(s), mine = B.filter((b) => b.me).length;
+      const goal = B.find((b) => b.open); first = live(`${mine}<u>/${B.length}</u>`, M.tabs[1], goal ? M.goal(goal.name, foeById(goal.foe).nick) : mine === B.length ? M.allBelts : M.closed);
+      body = `<div class="scroll"><ol class="rows">${B.map((b) => { const f = foeById(b.foe), nick = b.me ? nameParts(s.name)[0] : f.nick; return `<li class="rw belt${b.me ? ' on' : ''}"${b.open ? ` data-a="mapAt" data-v="${b.id}" role="button" tabindex="0"` : ''}>${icon('belt')}<span class="grow"><b>${b.kind === 'weight' ? cls(b.weight) : esc(b.name)}</b><small>${b.kind === 'weight' ? M.ofWeight : b.kind === 'world' ? T.world.title : zone(b.zone).name}</small></span><img src="${face(b.me ? s.id : b.foe)}" alt="" loading="lazy"><span class="holder">${esc(nick)}<small>${b.me ? M.yours : b.open ? M.open : M.shut}</small></span></li>`; }).join('')}</ol></div>`;
+    } else {
+      const R = records(s), N = M.rec, b1 = c.boxer(); first = live(record(s.rec), esc(nameParts(s.name)[0]), `${N.kos(R.ko)}<br>${T.roster.worth} ${b1.overall}, ${T.ranks[b1.rank.id]}`);
+      const cell = (v, l, more = '') => `<div><b>${v}</b>${l}${more ? `<small>${more}</small>` : ''}</div>`, best = R.best && foeById(R.best);
+      body = `<div class="scroll"><div class="nums">${cell(R.fights, N.fights)}${cell(R.w, N.w)}${cell(R.l, N.l)}${cell(R.d, N.d)}${cell(R.ko, N.ko)}${cell(`${R.beaten}<i>/${R.of}</i>`, N.beaten)}${cell(`${R.belts}<i>/${R.beltsOf}</i>`, N.belts)}${cell(`${R.tour}<i>/${R.tourOf}</i>`, N.tour)}</div>
+        ${best ? `<div class="rw"><img src="${face(best.id)}" alt=""><span class="grow"><small>${N.best}</small><b>${esc(best.nick)}</b></span><em>${profile(best).worth}</em></div>` : ''}<h3 class="lbl">${N.gym}</h3><ol class="rows">${R.gym.map((g) => `<li class="rw">${icon(g.kind)}<span class="grow"><b>${T.drills[g.kind].name}</b><small>${g.level < 0 ? N.never : `${T.level} ${g.level + 1}, ${dots(g.points)} ${T.points}`}</small></span><em class="row">${g.stars}${star(g.stars > 0)}</em></li>`).join('')}</ol>${R.combo ? `<p class="why">${N.combo(R.combo, R.combosDone)}</p>` : ''}</div>`;
+    }
+    const was = this.root.querySelector(`.rank[data-tab="${tab}"]`), chips = was && this.root.querySelector('.rank .chips')?.scrollLeft;
+    this.set(`<section class="screen pg rank" data-page="rank" data-tab="${tab}">${head(T.menu.rank)}${tabs}${first}<div class="desk">${body}</div></section>`);
+    if (chips) this.root.querySelector('.rank .chips').scrollLeft = chips;
+  },
+
+  // ---- a friend --------------------------------------------------------------------------------------------------------
+  /** Two ways to meet a friend. Live, when there is a server to do it through. And through the post: the friend gets this boxer in a message and fights him led by the computer.
+   *  guest: the boxer that a friend has sent, as an opponent; sent: what judge() says of him; even: at the level of one's own; fought: how it has just ended.
+   *  code: what has been pasted; bad: what is wrong with it. */
+  multi({ guest = null, sent = null, even = false, fought = null, code = '', bad = '' } = {}) {
+    const M = T.menu.post, live = this.app.friend.offered, name = sent && esc(sent.c.name), m = sent && sent.m, field = `<h3 class="lbl">${M.got}</h3><div class="ask"><input class="field" data-i="postCode" value="${esc(code)}" placeholder="${M.ph}" maxlength="4000" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="${M.got}">${btn('postOpen', M.open, 'slim')}</div>${bad ? `<p class="why bad" role="alert">${M.bad[bad]}</p>` : ''}`;
+    const his = !guest ? '' : `${sent.answer && !fought ? `<p class="why"><b>${esc(M.answer(sent.c.name, sent.answer))}</b> ${M.yours}</p>` : ''}${fought ? `${btn('postReply', M.reply, 'red big wide')}<p class="why">${esc(M.replySay(sent.c.name))}</p>` : ''}${btn('postGo', fought ? T.free.again : M.fight, fought ? 'wide' : 'red big wide')}
+      ${m.side === 'even' ? '' : seg('postEven', [M.as, M.even], even ? 1 : 0)}<p class="why">${sent.k === 'own' ? M.own : `${M.side[m.side](...m.overall)} ${M.led(name)}`}</p>${btn('postDrop', M.drop, 'ghost wide')}`;
+    const send = `<h3 class="lbl">${M.send}</h3><p class="why">${M.sendSay}</p>${btn('postSend', M.sendGo, guest ? 'wide' : 'red wide')}`;
+    this.set(`<section class="screen pg multi" data-page="multi">${head(T.menu.multi)}${guest ? this.tale({ foe: guest, sub: esc(M.friend), tape: true, both: true, worths: [m.overall[0], even ? m.overall[0] : m.overall[1]] }) : '<div class="air sight" aria-hidden="true"></div>'}<div class="desk"><div class="scroll">
+      ${his}${bad ? field + send : send + field}
+      <h3 class="lbl">${M.live}</h3>${live ? `<p class="why">${T.net.say}</p>${btn('online', T.net.tile, 'wide')}` : `<p class="why">${M.soon}</p>`}</div></div></section>`);
+  },
+  /** Where nothing can be shared nor copied by itself: the code, to be copied by hand. */
+  postCode(code) { const e = document.createElement('div'); e.className = 'modal'; e.innerHTML = `<div class="paper-card"><h3>${T.menu.post.send}</h3><p class="small">${T.menu.post.byHand}</p><textarea readonly rows="5">${esc(code)}</textarea>${btn('homeShut', T.close || 'Chiudi', 'ghost wide')}</div>`; this.root.append(e); e.querySelector('textarea').select(); },
+};

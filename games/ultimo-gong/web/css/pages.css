@@ -1,0 +1,94 @@
+/* What the pages of the menus have besides the pieces of menu.css. */
+.head .count, .head .purse, .head .badge { flex: none; margin-left: 1rem; } .count { font: 700 1.6rem/1 var(--txt); color: var(--dim); white-space: nowrap; } .count b { font: 400 3.2rem/.9 var(--disp); color: var(--hi); margin-right: .5rem; } .count.off b { color: var(--dim); }
+.why { margin: 0; padding: .8rem var(--r) .7rem var(--l); font: 500 1.65rem/1.22 var(--txt); color: var(--dim); } .why.bad { color: #ff9d8f; } .hintline { margin: .7rem var(--r) 0 var(--l); font-size: 1.5rem; color: var(--dim); opacity: 1; }
+.plus { font-style: normal; color: var(--hi); font-weight: 700; } .rw em.far { opacity: .55; } .rw em.row, .prize .row { display: inline-flex; gap: .35rem; align-items: center; } .rw em svg.star, .prize svg.star { width: 1.8rem; height: 1.8rem; }
+.home > :is(.sight, .note1) { grid-area: 2 / 1 / 3 / -1; } .home > .note1 { align-self: start; margin: 1rem var(--r) 0 var(--l); max-width: 46rem; z-index: 1; } .note1:empty { display: none; }
+
+/* where the live picture is seen, on the pages with two boxers */
+.tale > .sight { position: absolute; left: 0; top: 0; width: 50%; height: var(--h); } .tale.both > .sight, .tale.crown > .sight { width: 100%; } .tale.crown .names { grid-template-columns: 1fr; } button.him { padding: 0; }
+.him > svg { position: absolute; left: 6rem; top: 50%; width: 9rem; height: 9rem; margin-top: -5rem; color: #ffffff80; transform: skewX(calc(-1 * var(--cut))); }
+.lane p { align-self: center; flex: none; width: 20rem; margin: 0 0 1.4rem 1rem; font: 500 1.5rem/1.15 var(--txt); color: var(--dim); }
+
+/* ---- the gym ---- */
+.train .desk, .multi .desk { flex: 0 1 62%; } .train .desk, .multi .desk, .rank .desk { padding-bottom: var(--b); } .train .rw svg:not(.star), .rank .rw svg:not(.star) { flex: none; width: 2.8rem; height: 2.8rem; color: var(--gold); } .train .rw small { white-space: normal; } .train .lv { flex: none; font: 700 1.45rem/1 var(--txt); color: var(--dim); }
+.prize { display: flex; align-items: center; gap: 1.2rem; padding: 1rem var(--r) 1rem var(--l); font: 700 1.6rem/1.15 var(--txt); } .prize b { font: 400 2.6rem/1 var(--disp); color: var(--hi); } .prize .ink { display: block; margin-top: .5rem; height: .4rem; }
+.grown { padding: 0 var(--r) 1.2rem var(--l); } .grown .small { font-size: 1.5rem; color: var(--dim); }
+.menu.two { --n: 2; --row: 4.6rem; --w: calc(var(--l) + 27rem); margin: .4rem 0; }
+
+/* ---- his own boxer ---- */
+.facts1 { display: flex; justify-content: center; margin: .6rem 0 .2rem; font: 700 1.6rem/1 var(--txt); white-space: nowrap; } .facts1 i { font-style: normal; color: var(--gold); margin: 0 .8rem; }
+
+/* ---- the rankings ---- */
+.rank .chips { margin: 0; padding: .4rem var(--r) .3rem var(--l); flex: none; } .rank .rw.lock img, .first.lock .him img { filter: brightness(0); } .rank .rw.lock { color: var(--dim); }
+.first.live { background: none; } .first.live::before { content: ''; position: absolute; inset: 0 40% 0 -99px; background: #0a0706; transform: skewX(var(--cut)); transform-origin: 100% 100%; box-shadow: .3rem 0 0 #0a0706, .6rem 0 0 var(--red); } .first.live .sight { position: absolute; left: 60%; right: 0; top: 0; bottom: 0; } .first.live p { width: 52%; } .first.live p i { font-size: 5.6rem; } .first.live p b { font-size: 3rem; } .first p u { text-decoration: none; font-size: .5em; color: var(--dim); }
+.rank .rw.belt { min-height: 5.4rem; } .rank .rw.belt b { font-size: 1.95rem; } .rank .rw.belt .grow { min-width: 0; } .holder { flex: none; width: 10rem; font: 400 1.9rem/1 var(--disp); text-transform: uppercase; white-space: nowrap; overflow: hidden; } .holder small { text-transform: none; }
+.nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: #ffffff14; } .nums div { background: #0a0706; padding: .9rem .4rem 1rem; text-align: center; font: 500 1.45rem/1.1 var(--txt); color: var(--dim); } .nums b { display: block; font: 400 3rem/1 var(--disp); color: var(--hi); } .nums b i { font-style: normal; font-size: 1.8rem; color: var(--dim); }
+
+/* ---- a friend ---- */
+.multi .ask { display: flex; align-items: center; gap: .4rem; padding: 0 var(--r) .6rem var(--l); } .multi .field { flex: 1; min-width: 0; height: 4.4rem; padding: 0 1rem; border: 0; border-radius: 0; background: #1d1511; color: var(--paper); font: 500 1.7rem/1 var(--txt); -webkit-user-select: text; user-select: text; } .multi .btn.wide { margin: .2rem 0 .6rem; }
+.modal textarea { width: 100%; font: 500 1.5rem/1.2 var(--txt); padding: .8rem; border: 0; -webkit-user-select: text; user-select: text; }
+
+/* ---- the first page of a career, and the last one ---- */
+.create .head { padding-left: 0; } .create .head h2::before { left: -99px; } .create .desk .btn.wide { margin-top: .8rem; } .create .strap input::placeholder { color: #f8f3ea73; }
+.crowned { flex: none; margin: var(--t) var(--r) 0 var(--l); text-align: center; } .crowned h1 { font: 400 min(9.6rem, 23vw)/.86 var(--disp); color: var(--gold); text-shadow: 0 .3rem 0 #0a0706; } .crowned h1.long { font-size: min(6.2rem, 15vw); } .crowned p { margin-top: .6rem; font: 400 2.8rem/1 var(--disp); text-transform: uppercase; }
+.ending .desk { padding: 1.4rem 0 calc(var(--b) - .2rem); } .ending .scroll { flex: 0 1 auto; padding: 0 var(--r) 0 var(--l); } .ending .scroll p { margin-bottom: .7rem; font-size: 1.75rem; } .ending .btn { margin-top: .8rem; }
+
+/* ---- one against the other, while the ring is made ready ---- */
+.versus { background: #060403; } .versus .half { color: var(--paper); } .versus .half::after { display: none; }
+.versus .half.a { background: linear-gradient(200deg, #e9c06a, #8a5f20 42%, #241704 88%); } .versus .half.b { background: linear-gradient(200deg, #d02833, #7a0f19 48%, #2b0508 92%); }
+.versus .half div { isolation: isolate; width: auto; top: auto; } .versus .half div::before { content: ''; position: absolute; z-index: -1; inset: 0; transform: skewX(var(--cut)); }
+.versus .a div { right: 0; bottom: 5.4rem; padding: .5rem var(--r) .9rem 2.4rem; text-align: right; color: var(--ink); animation: slideR .4s .3s cubic-bezier(.2, 1, .3, 1) both; } .versus .a div::before { right: -99px; background: linear-gradient(90deg, #ffe7a8, #dba643 60%, #b67f2c); box-shadow: -.3rem 0 0 #0a0706, -.6rem 0 0 var(--paper); }
+.versus .b div { left: 0; bottom: calc(var(--b) + 2.2rem); padding: .5rem 2.4rem .9rem var(--l); text-align: left; animation: slideL .4s .48s cubic-bezier(.2, 1, .3, 1) both; } .versus .b div::before { left: -99px; background: linear-gradient(90deg, #a8141f, #d02833); box-shadow: .3rem 0 0 #0a0706, .6rem 0 0 var(--gold); }
+.versus .half b { font: 400 calc(min(6.4rem, 15.5vmin) * var(--k, 1))/.92 var(--disp); } .versus .half span { display: block; font: 700 1.7rem/1.1 var(--txt); }
+.versus .mid { margin: -3.4rem -1rem; padding: 0; height: 8.4rem; display: grid; place-items: center; background: #0a0706; border: solid var(--gold); border-width: 3px 0; transform: skewY(-6deg); animation: none; }
+.versus .mid > div { display: flex; align-items: center; gap: 1.6rem; transform: skewY(6deg); text-align: left; } .versus .mid b { font: 400 7rem/.8 var(--disp); color: var(--gold); padding-bottom: .6rem; animation: slamM .36s .1s cubic-bezier(.2, 1.4, .3, 1) both; } .versus .mid small { margin: 0; font: 700 1.6rem/1.15 var(--txt); opacity: 1; }
+@keyframes slideL { from { transform: translateX(-110%); } } @keyframes slideR { from { transform: translateX(110%); } }
+
+/* ---- the pages that were there before, on darker colours ---- */
+.circuit header, .poster, .worth, .going { color: var(--paper); } .poster .nm { font-size: min(8rem, 19vw); } .poster::after, .going::after { display: none; } .poster .cut { height: min(36vh, 34rem); margin-top: -.4rem; }
+.foe.now, .lvs button.on { background: var(--gilt); } .foe.now { box-shadow: none; } .lvs button.on .star.on { fill: var(--red); }
+.duo .btn { font-size: 2.2rem; padding: .3rem 1rem .6rem; } .duo .btn svg { width: 2.2rem; height: 2.2rem; flex: none; }
+.corner .card { background: linear-gradient(#1c1411, #0c0908); color: var(--paper); border-top: 2px solid var(--gold); } .corner .card svg { color: var(--gold); } .corner .card:is(:active, .navon, :focus-visible) { background: var(--gilt); color: var(--ink); outline: 0 !important; } .corner .card:is(:active, .navon, :focus-visible) svg { color: var(--ink); }
+.gain span.alt { background: #0a0706f0; color: var(--gold); box-shadow: inset 0 0 0 1px #dba64380; } .result .ttl { letter-spacing: 0; } .result .ttl.w { color: var(--gold); } .tally, .judges span, .result .sum .aims { background: #0a0706e6; } .tally { border-top: 2px solid var(--gold); } .sheet, .work .sheet { background: #0c0908f5; border-top: 2px solid var(--gold); } .work .sheet > .row:last-child { background: #0c0908; }
+
+/* ---- one page gives way to the next (Ui.set) ---- */
+/* A page comes: titles and entries from the left, one after the other (--i), the red side from the right, plates from below. 420 ms in all, and it can be touched from the first one. */
+.enter, .leave { animation: none; } .enter > *, .enter .names span + span, .enter .tape div, .enter > .scroll > * { animation: up .24s .08s cubic-bezier(.2, .8, .2, 1) backwards; } .enter > .menu, .enter > .tale, .enter > .scroll, .enter .scroll > .menu { animation: none; }
+.enter > .head, .enter > .strap, .enter .names span:first-child, .enter .btn.wide { animation: left .26s cubic-bezier(.2, .8, .2, 1) backwards; } .enter .mi { animation: left .22s calc(.06s + var(--i) * .022s) cubic-bezier(.2, .8, .2, 1) backwards; } .enter .menu::before { animation: plate .28s cubic-bezier(.2, .8, .2, 1) backwards; }
+.enter > .prime { animation: right .3s .06s cubic-bezier(.2, .8, .2, 1) backwards; } .enter .him { animation: side .32s cubic-bezier(.2, .8, .2, 1) backwards; } .enter .names span + span { animation-name: right; } .enter .prime img, .enter .him img { animation: hero .3s .12s cubic-bezier(.2, .8, .2, 1) backwards; }
+.enter .tape div { animation-duration: .18s; } .enter .tape div:nth-child(2) { animation-delay: .11s; } .enter .tape div:nth-child(3) { animation-delay: .14s; } .enter .tape div:nth-child(4) { animation-delay: .17s; } .enter > .desk { animation: rise .32s cubic-bezier(.2, .8, .2, 1) backwards; } .enter.solid { animation: fade .2s backwards; }
+/* A page goes: what was touched shoots to the right, the rest gives way. 200 ms. */
+.leave { background: none !important; } .leave > *, .leave .names span, .leave > .scroll > *, .leave .mi { animation: goleft .2s cubic-bezier(.5, 0, .9, .5) forwards; } .leave > .menu, .leave > .tale, .leave > .scroll, .leave .scroll > .menu { animation: none; } .leave > .desk, .leave > .crawl, .leave > .strip, .leave .tape { animation-name: godown; }
+.leave > .prime, .leave .names span + span, .leave .hit { animation-name: goright; } .leave .menu::before { animation: goplate .2s cubic-bezier(.5, 0, .9, .5) forwards; } .leave .him { animation: goside .2s cubic-bezier(.5, 0, .9, .5) forwards; } .leave.solid { background: #060403e0 !important; animation: goaway .2s forwards; } .leave .menu::after, .leave .prime i::after { display: none; }
+@keyframes left { from { opacity: 0; transform: translateX(-10rem); } } @keyframes right { from { opacity: 0; transform: translateX(10rem); } } @keyframes up { from { opacity: 0; transform: translateY(2.4rem); } } @keyframes rise { from { transform: translateY(100%); } } @keyframes plate { from { transform: translateX(-100%) skewX(-12deg); } } @keyframes side { from { transform: translateX(110%) skewX(-12deg); } }
+@keyframes hero { from { opacity: 0; translate: 7rem 0; } } @keyframes goleft { to { opacity: 0; transform: translateX(-60%); } } @keyframes goright { to { opacity: 0; transform: translateX(60%); } } @keyframes godown { to { transform: translateY(100%); } } @keyframes goplate { to { transform: translateX(-110%) skewX(-12deg); } } @keyframes goside { to { transform: translateX(110%) skewX(-12deg); } } @keyframes goaway { to { opacity: 0; } }
+/* The stinger, for the great cuts: a plate of black between gold and red, with the gong in the middle. Nothing can be seen behind it from 200 to 300 ms. */
+.wipe { position: fixed; inset: 0 -28vmax; z-index: 8; pointer-events: none; background: linear-gradient(90deg, #cc2430 0 1.2%, #0a0706 1.2% 2%, #dba643 2% 3%, #0a0706 3% 97%, #dba643 97% 98%, #0a0706 98% 98.8%, #cc2430 98.8%); animation: wipe .54s both; }
+.wipe::after { content: ''; position: absolute; left: 50%; top: 50%; width: 17rem; height: 17rem; margin: -8.5rem; border-radius: 50%; background: var(--brass); transform: skewX(12deg); }
+@keyframes wipe { from { transform: translateX(-125%) skewX(-12deg); animation-timing-function: cubic-bezier(.3, .6, .4, 1); } 40%, 56% { transform: skewX(-12deg); animation-timing-function: cubic-bezier(.6, 0, .8, .5); } to { transform: translateX(125%) skewX(-12deg); } }
+.enter .first p, .enter .stand, .enter > .crawl { animation: rise .3s cubic-bezier(.2, .8, .2, 1) backwards; } .enter > .sight, .enter .sight, .enter > .air { animation: none; } .enter .rows li:nth-child(-n + 9) { animation: up .22s calc(.04s + var(--q, 0) * .02s) cubic-bezier(.2, .8, .2, 1) backwards; }
+.enter .rows li:nth-child(2) { --q: 2; } .enter .rows li:nth-child(3) { --q: 3; } .enter .rows li:nth-child(4) { --q: 4; } .enter .rows li:nth-child(5) { --q: 5; } .enter .rows li:nth-child(6) { --q: 6; } .enter .rows li:nth-child(7) { --q: 7; } .enter .rows li:nth-child(8) { --q: 8; } .enter .rows li:nth-child(9) { --q: 9; }
+.gone, .gone * { pointer-events: none !important; }
+/* Whoever asks for calm gets it. */
+.calm :is(.enter, .leave, .enter *, .leave *, .crawl p, .title *), .calm :is(.enter, .leave, .menu, .prime i, .title i, .enter *, .leave *)::before, .calm :is(.enter, .leave, .menu, .prime i, .title i, .enter *, .leave *)::after { animation: none !important; } .calm :is(.leave, .wipe) { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.enter, .leave, .enter *, .leave *, .crawl p, .title *), :is(.enter, .leave, .menu, .prime i, .title i, .enter *, .leave *)::before, :is(.enter, .leave, .menu, .prime i, .title i, .enter *, .leave *)::after { animation: none !important; } .leave, .wipe { display: none; }
+}
+
+@media (orientation: landscape) {
+  .home > :is(.sight, .note1) { grid-area: 2 / 2 / 5 / -1; } .home > .note1 { margin-left: 3rem; justify-self: end; }
+  .pg > .sight.air { display: block; } .shop > .air, .custom > .air { grid-area: 1 / 2 / -1 / 3; }
+  .train, .multi { grid-template: "head ." auto "desk ." minmax(0, 1fr) / 52% 1fr; background: linear-gradient(90deg, #060403d9 40%, #06040300 60%); } .train > .air, .multi > .air { grid-area: 1 / 2 / -1 / 3; } .train .rw { padding-right: 1.6rem; }
+  .career .sight { position: static; width: auto; height: auto; grid-area: 2 / 1 / 4 / 2; } .quick .sight { position: static; width: auto; height: auto; grid-area: 2 / 1 / 3 / 2; } .quick .both .sight { grid-area: 1 / 1 / 3 / -1; margin: calc(var(--t) + .6rem) 0 0 16%; }
+  /* the friend's boxer: the two of them on the right with their names underneath, the numbers and what can be done on the left */
+  .multi:has(.tale) { grid-template: "head pic pic" auto "tape pic pic" auto "desk pic pic" minmax(0, 1fr) "desk me you" auto / 48% 1fr 1fr; isolation: isolate; } .multi .tale > .sight { position: static; width: auto; height: auto; grid-area: pic; }
+  .multi .tape { padding: .2rem 1.6rem .2rem var(--l); background: #0a0706f5; } .multi .names span::before { left: .6rem; } .multi .names span + span::before { left: 0; } .multi .names span:first-child { padding-left: 2.2rem; z-index: 1; }
+  .first.live .sight { left: 0; right: 0; bottom: 9rem; } .first.live::before { display: none; } .first.live p { width: auto; }
+}
+@media (orientation: landscape) {
+  .ending { grid-template: "words ." auto "words ." minmax(0, 1fr) "desk ." auto / 48% 1fr; background: linear-gradient(90deg, #060403d9 40%, #06040300 60%); } .ending > .air { grid-area: 1 / 2 / -1 / 3; } .crowned { grid-area: words; align-self: center; text-align: left; } .crowned h1 { font-size: min(8.4rem, 22vh); } .crowned h1.long { font-size: min(3.9rem, 4.6vw); white-space: nowrap; }
+  .versus .half b { font-size: calc(min(5.6rem, 13vmin) * var(--k, 1)); } .versus .a div { left: 0; right: auto; bottom: calc(var(--b) + 1.6rem); padding: .5rem 2.4rem .9rem var(--l); text-align: left; animation-name: slideL; } .versus .a div::before { left: -99px; right: 0; background: var(--gilt); box-shadow: .3rem 0 0 #0a0706, .6rem 0 0 var(--paper); }
+  .versus .b div { left: auto; right: 0; bottom: calc(var(--b) + 1.6rem); padding: .5rem var(--r) .9rem 2.4rem; text-align: right; animation-name: slideR; } .versus .b div::before { left: 0; right: -99px; box-shadow: -.3rem 0 0 #0a0706, -.6rem 0 0 var(--gold); }
+  .versus .mid { writing-mode: horizontal-tb; width: 17rem; height: auto; margin: -1rem -4.4rem; border-width: 0 3px; transform: skewX(var(--cut)); } .versus .mid > div { flex-direction: column; gap: .4rem; transform: skewX(calc(-1 * var(--cut))); text-align: center; width: 13rem; } .versus .mid small { margin: 0; }
+}
+@media (orientation: landscape) and (max-height: 560px) { .home > :is(.sight, .note1) { grid-area: 2 / 2 / 3 / -1; } .poster .cut { height: 21rem; } }

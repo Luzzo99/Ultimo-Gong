@@ -66,14 +66,14 @@ export class Kit {
     geo.setIndex(this.I);
     geo.computeBoundingSphere();
     const mat = new THREE.ShaderMaterial({
-      uniforms: { tLay: { value: layers }, uFog: { value: new THREE.Color(fog) }, uRange: { value: new THREE.Vector3(near, far, fogMax) }, uDim: { value: 1 }, uGlow: { value: 1 } },
-      vertexShader: `attribute vec3 color, uvl; attribute float glow; varying vec3 vC, vU; varying float vG, vD;
-        void main(){ vC = color; vU = uvl; vG = glow; vec4 p = modelViewMatrix * vec4(position, 1.0); vD = -p.z; gl_Position = projectionMatrix * p; }`,
-      fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray tLay; uniform vec3 uFog, uRange; uniform float uDim, uGlow; varying vec3 vC, vU; varying float vG, vD;
+      uniforms: { tLay: { value: layers }, uFog: { value: new THREE.Color(fog) }, uRange: { value: new THREE.Vector3(near, far, fogMax) }, uDim: { value: 1 }, uGlow: { value: 1 }, uOn: { value: 1e3 }, uClear: { value: 0 } }, // uOn: what lies beyond z = -uOn is still dark; uClear: metres from the lens within which it stays sharp (see palace.js)
+      vertexShader: `attribute vec3 color, uvl; attribute float glow; uniform float uOn; varying vec3 vC, vU; varying float vG, vD, vOn;
+        void main(){ vOn = clamp(uOn + position.z, 0.0, 1.0); vC = color; vU = uvl; vG = glow; vec4 p = modelViewMatrix * vec4(position, 1.0); vD = -p.z; gl_Position = projectionMatrix * p; }`,
+      fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray tLay; uniform vec3 uFog, uRange; uniform float uDim, uGlow, uClear; varying vec3 vC, vU; varying float vG, vD, vOn;
         void main(){ vec3 t = texture(tLay, vU).rgb * 2.0; t *= t; float g = step(0.5, vG);
-          vec3 c = vC * mix(t * uDim, vec3(uGlow), g); c = mix(vec3(dot(c, vec3(0.3, 0.5, 0.2))), c, 0.84);
+          vec3 c = vC * mix(t * uDim, vec3(uGlow), g) * vOn; c = mix(vec3(dot(c, vec3(0.3, 0.5, 0.2))), c, 0.84);
           float f = smoothstep(uRange.x, uRange.y, vD) * uRange.z * (1.0 - g * 0.6);
-          gl_FragColor = vec4(mix(c, uFog * mix(0.15, 1.0, uDim), f), 0.0); }`, // alpha 0: far
+          gl_FragColor = vec4(mix(c, uFog * mix(0.15, 1.0, uDim), f), 1.0 - smoothstep(uClear * 0.6, uClear + 0.001, vD)); }`, // alpha 0: far
       side: THREE.DoubleSide, toneMapped: false,
     });
     const mesh = new THREE.Mesh(geo, mat);

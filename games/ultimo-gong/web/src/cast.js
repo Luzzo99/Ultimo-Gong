@@ -1,0 +1,33 @@
+// Who and what goes from one place to the other: the player's boxer, Ada, and the things they use. There is one of each, and it is
+// lent to whichever place is on the screen: the hall of the menus, the gym of the exercises, the corner of a fight.
+import * as THREE from 'three';
+import { Fighter } from './fighter.js';
+import { Animator } from './anim.js';
+import { ADA } from './looks.js';
+import { bagMesh, gongMesh, Rope } from './props.js';
+
+/** Just enough of a boxer for the animator. */
+export const doll = (who, south) => ({ who, act: null, guardOn: false, guardLow: false, stun: 0, open: 0, counter: 0, st: 100, stMax: 100, lead: south ? 'R' : 'L', south: !!south });
+/** Somebody who is not there: what a punch is thrown at, and what the eyes look for, when there is nobody in front. */
+export const nobody = () => ({ rig: { anchor: { head: new THREE.Vector3(), body: new THREE.Vector3() }, scale: 1 }, guardK: 0, lowK: 0, spot: new THREE.Vector3() });
+
+export class Cast {
+  constructor(stage) {
+    this.stage = stage; this.key = ''; this.A = this.a = this.fa = null; this.bodies = [];
+    this.C = new Fighter('ada', ADA, { level: 1, hairLayers: stage.tier ? 8 : 6 });
+    this.b = new Animator(this.C, { seed: 3 }); this.b.style = { ...this.b.style, bounce: 0.25, sway: 0.7, rate: 1.1 };
+    this.fb = doll('f');
+    this.gong = gongMesh(); this.bag = bagMesh(); this.rope = new Rope();
+  }
+  /** Dresses the boxer of the player. True when it is another body: only then does whoever is looking at him have to place him again.
+   *  The body before this one is kept: from somebody's card back to one's own boxer nothing has to be built. */
+  player(p) {
+    const key = p.id + (p.south ? 'S' : ''); if (this.key === key) { this.A.dress(p.look); return false; }
+    const home = this.A && this.A.group.parent, i = this.bodies.findIndex((o) => o.key === key); if (home) home.remove(this.A.group);
+    let one = this.bodies[i]; if (one) { this.bodies.splice(i, 1); one.A.dress(p.look); }
+    else { const A = new Fighter(p.id, p.look, { level: 1, hairLayers: this.stage.tier ? 9 : 6 }); one = { key, A, a: new Animator(A, { south: p.south, style: p.style, seed: 1 }), fa: doll('p', p.south) }; } // a boxer of the roster stands as he does in the ring
+    this.bodies.unshift(one); if (this.bodies.length > 2) this.bodies.pop().A.dispose();
+    this.key = key; this.A = one.A; this.a = one.a; this.fa = one.fa; if (home) home.add(this.A.group);
+    return true;
+  }
+}

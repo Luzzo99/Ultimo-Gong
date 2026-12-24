@@ -53,10 +53,11 @@ export class Rope {
     this.mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#e9dfc8', roughness: 0.6, emissive: '#5a4a30', emissiveIntensity: 0.5, side: THREE.DoubleSide })); this.mesh.frustumCulled = false; this.mesh.castShadow = true;
     this.c = [...Array(this.n + 1)].map(() => V());
   }
-  /** a, b: hands. turn 0..1, 0 = under the feet, moving backwards under and forwards over the head. */
-  set(a, b, turn, yaw) {
-    const th = turn * PI * 2, sy = -Math.cos(th), sz = -Math.sin(th), low = Math.min(a.y, b.y) - 0.012, R = sy < 0 ? low : lerp(low, 1.04, sy), fz = Math.cos(yaw), fx = Math.sin(yaw);
-    for (let i = 0; i <= this.n; i++) { const u = i / this.n, k = Math.sin(PI * u) ** 0.62; this.c[i].lerpVectors(a, b, u); this.c[i].y += sy * R * k; this.c[i].x += fx * sz * 0.92 * k; this.c[i].z += fz * sz * 0.92 * k; }
+  /** a, b: hands. turn 0..1, 0 = under the feet, moving backwards under and forwards over the head. more: metres of rope beyond those that reach
+   *  the floor: it brushes it for a while, in the shape of a U, and its middle comes a little after the hands. */
+  set(a, b, turn, yaw, more = 0) {
+    const low = Math.min(a.y, b.y) - 0.012 + more, fz = Math.cos(yaw), fx = Math.sin(yaw);
+    for (let i = 0; i <= this.n; i++) { const u = i / this.n, s = Math.sin(PI * u), k = more ? Math.tanh(3.2 - 3.2 * Math.abs(2 * u - 1)) : s ** 0.62, th = turn * PI * 2 - (more ? 0.22 * s : 0), sy = -Math.cos(th), sz = -Math.sin(th), R = sy < 0 ? low : lerp(low, 1.04, sy); this.c[i].lerpVectors(a, b, u); this.c[i].y = Math.max(0.0065, this.c[i].y + sy * R * k); this.c[i].x += fx * sz * 0.92 * k; this.c[i].z += fz * sz * 0.92 * k; }
     for (let i = 0; i <= this.n; i++) {
       t1.subVectors(this.c[Math.min(this.n, i + 1)], this.c[Math.max(0, i - 1)]).normalize(); t2.set(fx, 0.01, fz).cross(t1).normalize(); t3.crossVectors(t1, t2);
       for (let j = 0; j < this.m; j++) { const w = (j / this.m) * PI * 2, x = Math.cos(w), y = Math.sin(w), o = (i * this.m + j) * 3; for (let q = 0; q < 3; q++) { const nn = t2.getComponent(q) * x + t3.getComponent(q) * y; this.N[o + q] = nn; this.P[o + q] = this.c[i].getComponent(q) + nn * 0.0065; } }

@@ -1,76 +1,62 @@
-// Screens around the fight. Each method fills #ui; clicks come back through app.do(name, arg).
+// Screens around the fight. Each method fills #ui; clicks come back through app.do(name, arg). The main menu and its pages are in pages.js.
 import { dots, T } from './text.js';
 import { ALL, CIRCUITS, FOES } from './roster.js';
 import { flag, profile } from './profile.js';
-import { DRILL_SKILLS, recipe, tierOf } from './stats.js';
+import { recipe, tierOf } from './stats.js';
 import { CODE } from './net.js';
 import { COMBOS } from './sim.js';
-import { DRILLS, GEAR, item, LIMITS } from './career.js';
+import { LIMITS } from './career.js';
 import { DOES, parseSigns, SIGNS } from './thumbs.js';
 import { ACTIONS, label } from './pads.js';
 import { esc } from './hud.js';
 import { VERSION } from './version.js';
-import { drawn, gesture, icon, star } from './icons.js';
+import { gesture, icon, star } from './icons.js';
 import { LV } from './drills.js';
-import { count, GOALS, LEVELS, PAY, TRAINS } from './games.js';
+import { count, GOALS, LEVELS, PAY } from './games.js';
 import { frame, hand } from './camera.js';
-import { beat, BOOST, doneOf, own, seen, stop, suits, titles, TOUR, zone, zoneOpen } from './world.js';
+import { beat, own, seen, TOUR } from './world.js';
+import { ada, btn, clock, edges, face, G, glyph, grown, head, ico, levelNote, pick, picture, punchSign, rankBadge, risen, scores, seg, STEPS, tenBars } from './bits.js';
+import { Pages } from './pages.js';
 
-export const picture = (id) => `assets/cards/${id}.webp`, face = (id) => `assets/cards/${id}_f.webp`; const card = picture;
-const G = (f) => `--g:var(--${f.zone || CIRCUITS[f.circuit].id})`;
-const pick = (a) => a[Math.floor(Math.random() * a.length)];
-export const btn = (a, label, cls = '', arg = '') => `<button class="btn ${cls}" data-a="${a}"${arg !== '' ? ` data-v="${esc(arg)}"` : ''}>${label}</button>`;
-export const ico = (a, name, label, arg = '') => `<button class="icon" data-a="${a}"${arg !== '' ? ` data-v="${esc(arg)}"` : ''} aria-label="${esc(label)}">${icon(name)}</button>`;
-const head = (t, back = 'hub') => `<div class="head">${ico(back, 'back', T.back)}<h2>${t}</h2></div>`;
-const seg = (a, list, on) => `<div class="seg">${list.map((l, i) => `<button data-a="${a}" data-v="${i}" class="${i === on ? 'on' : ''}" aria-pressed="${i === on}">${l}</button>`).join('')}</div>`;
-export const ada = (text) => `<div class="say"><img src="${face('ada')}" alt="Ada"><p>${esc(text)}</p></div>`;
-/** Ada has something to propose: her words are a button. */
-const adaAsk = (text, a, go, badge) => `<button class="say ask" data-a="${a}"><img src="${face('ada')}" alt="Ada"><p>${esc(text)}<b>${go}</b></p><span class="badge">${badge}</span></button>`;
-/** What a piece of gear does, in words. */
-export const perks = (g) => Object.entries(g.perks).map(([k, v]) => `+${v < 1 ? Math.round(v * 100) + '%' : v} ${T.perks[k]}`).join(', ') || T.locker.noPerk;
-/** The ten stats two by two: the value, and behind it, fainter, how far it can get. */
-const tenBars = (st, cap = null) => `<div class="rates two">${Object.keys(T.stats).map((k) => `<div class="stat"><span>${T.stats[k]}</span><b>${Math.round(st[k])}</b><div class="ink">${cap ? `<s style="transform:scaleX(${cap[k] / 100})"></s>` : ''}<i style="transform:scaleX(${st[k] / 100})"></i></div></div>`).join('')}</div>`;
-/** The two best and the two worst of the ten, when they are not all alike. */
-const edges = (st) => { const l = Object.keys(T.stats).sort((a, b) => st[b] - st[a]), names = (x) => x.map((k) => T.stats[k].toLowerCase()).join(' e '); return st[l[0]] - st[l.at(-1)] < 1 ? '' : `<p class="edges"><b>${T.growth.strong}</b> ${names(l.slice(0, 2))}<br><b>${T.growth.weak}</b> ${names(l.slice(-2).reverse())}</p>`; };
-const rankBadge = (id) => `<span class="badge rank ${id}">${T.ranks[id]}</span>`;
-/** The level, the experience still missing and how far he can get. */
-const levelNote = (b, head) => `<div class="note level"><b>${head}</b><div class="ink"><i style="transform:scaleX(${Math.min(1, b.into / b.need)})"></i></div><span class="small">${T.growth.xp(b.into, b.need)}</span></div>`;
-/** One punch of a combination, written for the orthodox: the sign of the thumb that throws it, for this stance. */
-const punchSign = (south) => (x) => { const [t, sd] = x.split(' '), side = south ? (sd === 'L' ? 'R' : 'L') : sd; return `<span style="display:inline-flex;align-items:center;gap:3px;margin-right:12px"><span style="width:30px;color:var(--gold)">${gesture(...drawn(t, side, south ? 'R' : 'L'))}</span>${T.punch[t]} ${T.side[side]}</span>`; };
-/** The stats that an exercise raises, of the ten. */
-const OLD = { power: ['power'], speed: ['speed'], wind: ['stamina', 'recovery'], chin: ['chin'] };
-const teaches = (kind) => [...new Set([...Object.keys(TRAINS[kind]).flatMap((q) => OLD[q]), ...Object.keys(DRILL_SKILLS[kind])])];
-/** What an exercise has just raised, on the scale of the ten (the four old qualities go from 0 to 10, a step is five points). */
-const risen = (r) => { const out = { ...r.skills }; for (const [q, v] of Object.entries(r.gains)) for (const k of OLD[q]) out[k] = (out[k] || 0) + v * 5; return out; };
-/** The experience of a fight and what a level has brought. */
-const grown = (g) => (!g ? '' : `<span class="alt">${T.growth.gained(g.xp)}</span>${g.up > 0 ? `<span>${T.growth.up(g.level)}</span>` : ''}${Object.entries(g.gains).map(([k, v]) => `<span>${T.stats[k]} +${v}</span>`).join('')}`);
-const STEPS = { tMove: 0.05, tFlick: 0.05, tHold: 10, tSplit: 0.01, tStrip: 0.01, pSens: 0.05, pDead: 0.01, pTrig: 0.05, pCam: 0.1 };
-/** The drawing of a sign of the thumbs, for the list of what each one does. */
-const glyph = (s) => ({ tap: gesture('tap'), up: gesture('up'), upleft: gesture('slant', 'L'), upright: gesture('slant', 'R'), long: gesture('long'), longleft: gesture('longslant', 'L'), longright: gesture('longslant', 'R'), left: gesture('aside', 'L'), right: gesture('aside', 'R'),
-  down: gesture('down'), downleft: `<span class="tilt l">${gesture('down')}</span>`, downright: `<span class="tilt r">${gesture('down')}</span>`, fling: gesture('aside', 'R'), pull: gesture('pull') }[s] || '');
-/** The three judges' totals, each kept on one line. */
-const scores = (r) => (r.totals ? ` (${r.totals.map((t) => `<span class="nw">${t.join('-')}</span>`).join(', ')})` : '');
-const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const card = picture;
 
 export class Ui {
   constructor(root, app) {
-    this.root = root; this.app = app;
-    root.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) app.do(b.dataset.a, b.dataset.v, b); });
+    this.host = root; this.app = app; this.root = this.layer(); this.sight = null; // root: the page on the screen. The one before it stays in the host until it has gone out
+    if (window.ResizeObserver) this.sizes = new ResizeObserver(() => this.look());
+    root.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { this.by = b; app.do(b.dataset.a, b.dataset.v, b); this.by = null; } });
     root.addEventListener('input', (e) => { const b = e.target.closest('[data-i]'); if (b && b.tagName !== 'SELECT') app.input_(b.dataset.i, b.value); });
     root.addEventListener('change', (e) => { const b = e.target.closest('select[data-i]'); if (b) app.input_(b.dataset.i, b.value); }); // a list says it once, when the choice is made
     root.addEventListener('focusout', () => setTimeout(() => scrollTo(0, 0), 60)); // some iPhones leave the page shifted when the keyboard closes
     paper();
   }
-  set(html) { this.ctl = false; this.root.innerHTML = html; const s = this.root.querySelector('.scroll'); if (s) s.scrollTop = 0; }
+  layer() { const l = document.createElement('div'); l.className = 'layer'; this.host.append(l); return l; }
+  /** Puts a page on the screen. The same page drawn again changes in place; another one comes in while the old one goes out, and can be used at once. */
+  set(html) {
+    this.ctl = false; const t = document.createElement('template'); t.innerHTML = html; const name = (e) => (e ? e.dataset.page || e.classList[1] || e.classList[0] : ''), next = name(t.content.firstElementChild), was = name(this.root.firstElementChild), same = next === was;
+    for (const g of this.host.querySelectorAll(':scope > .gone')) g.remove();
+    this.host.classList.toggle('calm', !!this.app.set.calm); if (!same && was) { // pages.css says how the two of them move; what has been touched goes with the hand
+      if (this.by && this.root.contains(this.by)) this.by.classList.add('hit');
+      const old = this.root, rolls = [...old.querySelectorAll('.scroll, .lane')].map((e) => [e, e.scrollTop, e.scrollLeft]); old.inert = true; old.setAttribute('aria-hidden', 'true'); old.classList.add('gone'); this.root = this.layer();
+      if (this.app.set.calm) old.remove(); else { for (const e of old.children) { e.classList.remove('enter'); e.classList.add('leave'); } for (const [e, y, x] of rolls) { e.scrollTop = y; e.scrollLeft = x; } setTimeout(() => old.remove(), 430); }
+    }
+    const page = t.content.firstElementChild; if (page && !same) page.classList.add('enter'); this.root.replaceChildren(t.content); if (!same) this.host.dataset.page = next;
+    const s = this.root.querySelector('.scroll'); if (s) s.scrollTop = 0; this.aim();
+  }
+  /** The part of the page left free for the scene behind it: an empty box in the markup, .sight. The camera keeps its subject in there, whatever the shape of the screen. */
+  aim() { const e = this.root.querySelector('.sight'); if (e === this.sight) return this.look(); if (this.sizes) { this.sizes.disconnect(); if (e) this.sizes.observe(e); } this.sight = e; this.look(); }
+  look() { const e = this.sight, L = this.app.lobby; if (!e || !L || !e.isConnected) return; const r = e.getBoundingClientRect(), W = innerWidth, H = innerHeight; if (r.width) L.frame(r.left / W, r.top / H, r.right / W, r.bottom / H); }
   add(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); this.root.append(t.content.firstElementChild); return this.root.lastElementChild; }
-  clear() { this.ctl = false; this.root.innerHTML = ''; }
+  /** A plate of black and gold crosses the screen, as on television before the fight. The promise is kept when nothing can be seen behind it. */
+  wipe() { if (this.app.set.calm) return Promise.resolve(); const e = document.createElement('div'); e.className = 'wipe'; this.host.parentNode.append(e); setTimeout(() => e.remove(), 560); return new Promise((ok) => setTimeout(ok, 230)); }
+  clear() { this.ctl = false; this.host.replaceChildren(); this.root = this.layer(); this.host.dataset.page = ''; this.aim(); }
   get c() { return this.app.career; }
 
   title() { this.set(`<button class="screen title" data-a="gong" aria-label="${T.tapStart}"><span class="logo"><b><i></i>ath</b><span>of the ring</span></span><span class="tap">${T.tapStart}</span></button>`); this.strip(); }
 
   /** One line under the title: the way to the Home Screen, a newer version, or how far the copy for playing without a network has got. */
   strip() {
-    const hub = this.root.querySelector('.hub .cols'); if (hub) { if (this.app.home.news && !hub.querySelector('.strip')) { hub.firstElementChild.remove(); hub.insertAdjacentHTML('afterbegin', this.stripOf('news')); } return; } // in the gym, in place of what Ada says
+    const home = this.root.querySelector('.home'); if (home) { if (this.app.home.news && !home.querySelector('.strip')) { const t = document.createElement('template'); t.innerHTML = this.stripOf('news'); home.querySelector('.crawl').replaceWith(t.content); } return; } // on the main page, in place of the news of the ring
     const page = this.root.querySelector('.title'), say = page && this.app.home.say(); let s = this.root.querySelector('.strip');
     if (!say) { if (s) { s.remove(); page.classList.remove('low'); } return; }
     const [kind, k] = say; if (!s || s.dataset.kind !== kind) { if (s) s.remove(); s = this.add(this.stripOf(kind, k)); page.after(s); page.classList.add('low'); }
@@ -88,29 +74,19 @@ export class Ui {
 
   searching() { const b = this.root.querySelector('.title'); if (b) { b.disabled = true; b.querySelector('.tap').textContent = T.searching; } }
 
+  /** The first page of a career, laid out like the one where he can change his mind later. */
   create(d) {
-    this.set(`<section class="screen create"><div class="head"><h2>${T.create.title}</h2></div><div class="cols" style="margin-top:auto">
-      <div class="faces">${Object.keys(T.looks).map((id) => `<button data-a="look" data-v="${id}" class="${d.id === id ? 'on' : ''}" aria-pressed="${d.id === id}"><img src="${face(id)}" alt="">${T.looks[id]}</button>`).join('')}</div>
-      <label class="field"><input data-i="name" maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="${T.create.namePh}" value="${esc(d.name)}" aria-label="${T.create.name}"></label>
-      ${seg('guard', [T.create.right, T.create.left], d.south ? 1 : 0)}<p class="small">${d.south ? T.create.leftHint : T.create.rightHint}</p>
-      ${btn('born', T.create.go, 'red big wide')}</div></section>`);
-  }
-
-  hub(words) {
-    const s = this.c.s, aim = this.c.goal, p = aim && aim.stop, f = aim && aim.foe, n = s.sessions, fresh = TOUR.some((z) => this.app.atlas.fresh(z)), say = words || (n > 0 && f && s.fights ? T.adaBefore : f && Math.random() < 0.6 ? f.ada : pick(T.adaHub));
-    const next = p ? `<button class="next" data-a="mapAt" data-v="${p.id}" style="--g:var(--${p.zone})"><img src="${card(f.id)}" alt=""><span class="in"><span>${T.map.kind[p.kind]}<br><i>${esc(p.city)}</i></span><span class="nick ${p.kind === 'cup' && p.name.length > 15 ? 'long' : ''}">${esc(p.kind === 'cup' ? p.name : f.nick)}</span><span class="go">${s.cup?.id === p.id ? T.map.half : zone(p.zone).name}</span></span></button>`
-      : f ? `<button class="next" data-a="foe" data-v="${f.id}" style="${G(f)}"><img src="${card(f.id)}" alt=""><span class="in"><span>${T.hub.next}<br><i>${CIRCUITS[f.circuit].name}</i></span><span class="nick">${esc(f.nick)}</span><span class="go">${T.board.up}</span></span></button>`
-      : `<button class="next" data-a="map" style="--g:var(--mondo)"><img src="${card(s.id)}" alt=""><span class="in"><span>${T.hub.champion}</span><span class="nick">${esc(s.name)}</span><span class="go">${T.hub.rematch}</span></span></button>`;
-    const tile = (a, i, l, b = '') => `<button class="tile" data-a="${a}">${icon(i)}${l}${b}</button>`;
-    this.set(`<section class="screen hub"><div class="bar"><div class="who grow"><img src="${face(s.id)}" alt=""><div style="min-width:0"><b>${esc(s.name)}</b><span class="small">${s.rec.w}-${s.rec.l}${s.rec.d ? '-' + s.rec.d : ''}, ${s.rec.ko} KO</span></div></div><span class="purse">${T.euro(s.purse)}</span>${ico('options', 'gear', T.hub.options)}</div>
-      <div class="cols">${this.app.home.news ? this.stripOf('news') : s.lesson && !s.swipe && !words ? adaAsk(T.lesson.ask, 'lesson', T.lesson.go, T.lesson.news) : ada(say)}${next}<div class="tiles"><button class="tile map" data-a="map">${icon('globe')}${T.map.tile}<span class="belts" role="img" aria-label="${T.map.titles(titles(s).length)}">${TOUR.map((z) => `<i class="${titles(s).includes(z.id) ? 'on' : ''}"></i>`).join('')}</span>${fresh ? `<span class="badge">${T.map.news}</span>` : ''}</button>${tile('train', 'train', T.hub.train, n ? `<span class="badge">${T.hub.sessions(n)}</span>` : '')}${tile('locker', 'locker', T.hub.locker)}${tile('board', 'board', T.hub.board)}${tile('combos', 'combos', T.hub.combos)}${tile('roster', 'faces', T.hub.roster)}${tile('free', 'glove', T.hub.free)}${this.app.friend.offered ? `<button class="tile net" data-a="online">${icon('share')}${T.net.tile}</button>` : ''}</div></div></section>`);
+    this.set(`<section class="screen pg custom create" data-page="create"><div class="head"><h2>${T.create.title}</h2></div><div class="air sight" aria-hidden="true"></div>
+      <label class="strap"><input data-i="name" maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="${T.create.namePh}" value="${esc(d.name)}" aria-label="${T.create.name}">${icon('pen')}</label>
+      <div class="desk"><div class="scroll"><div class="faces">${Object.keys(T.looks).map((id) => `<button data-a="look" data-v="${id}" class="${d.id === id ? 'on' : ''}" aria-pressed="${d.id === id}" aria-label="${T.looks[id]}"><i><img src="${face(id)}" alt=""></i></button>`).join('')}</div>
+      ${seg('guard', [T.create.right, T.create.left], d.south ? 1 : 0)}<p class="small hintline">${d.south ? T.create.leftHint : T.create.rightHint}</p></div>${btn('born', T.create.go, 'red big wide')}</div></section>`);
   }
 
   /** Everybody there is to meet: a face and a name for those who have been seen, a shadow for the others. z: a zone, 'mondo' for the champions, '' for all. */
   roster(z = '') {
     const s = this.c.s, R = T.roster, all = ALL.map((f) => ({ f, at: f.zone || 'italia' })).sort((a, b) => own(a.f) - own(b.f)), n = all.filter((x) => seen(s, x.f.id)).length, list = all.filter((x) => !z || x.at === z);
     const chip = (id, l) => `<button data-a="roster" data-v="${id}" class="${id === z ? 'on' : ''}" aria-pressed="${id === z}">${l}</button>`;
-    this.set(`<section class="screen solid">${head(R.title)}<div class="chips">${chip('', R.all)}${TOUR.map((t) => chip(t.id, t.name)).join('')}${chip('mondo', R.champs)}</div><div class="scroll"><p class="small" style="margin-bottom:9px">${R.seen(n, all.length)}</p>
+    this.set(`<section class="screen solid">${head(R.title, 'career')}<div class="chips">${chip('', R.all)}${TOUR.map((t) => chip(t.id, t.name)).join('')}${chip('mondo', R.champs)}</div><div class="scroll"><p class="small" style="margin-bottom:9px">${R.seen(n, all.length)}</p>
       <div class="mugs">${list.map(({ f, at }) => { const k = seen(s, f.id); return `<button data-a="boxer" data-v="${f.id}" class="${k ? '' : 'lock'}" ${k ? '' : 'disabled'} style="--g:var(--${at})" aria-label="${k ? esc(f.nick) : R.unknown}"><i><img src="${face(f.id)}" alt="" loading="lazy"></i><b>${k ? esc(f.nick) : '?'}</b><span class="small">${k ? `${flag(f.cc)} ${beat(s, f.id) ? R.beaten : R.todo}` : '&nbsp;'}</span></button>`; }).join('')}</div></div></section>`);
     const on = this.root.querySelector('.chips .on'), box = this.root.querySelector('.chips'); box.scrollLeft = on.offsetLeft - box.offsetLeft - box.clientWidth / 2 + on.clientWidth / 2;
   }
@@ -120,8 +96,8 @@ export class Ui {
     const s = this.c.s, R = T.roster, p = profile(f), won = beat(s, f.id), known = ALL.filter((x) => seen(s, x.id)).sort((a, b) => own(a) - own(b)), i = known.findIndex((x) => x.id === f.id), n = known.length;
     const fact = (l, v) => `<div><b>${v}</b>${l}</div>`, G = T.growth, me = won ? this.c.boxer(f.id) : null, mineView = !!(me && view), st = mineView ? me.stats : p.bars, rank = tierOf(f).id, own2 = mineView ? recipe(f) : null;
     const from = f.from.endsWith(p.nation) ? esc(f.from) : `${p.nation} · ${esc(f.from)}`;
-    this.set(`<section class="screen boxer ${flat ? 'flat' : ''}" style="--g:var(--${f.zone || 'italia'})"><div class="head">${ico('roster', 'back', T.back, this.app.rosterZone || '')}<h2>${esc(f.nick)}</h2>${n > 1 ? `<span class="row">${ico('boxer', 'back', R.prev, known[(i + n - 1) % n].id)}<span class="flip">${ico('boxer', 'back', R.next, known[(i + 1) % n].id)}</span></span>` : ''}</div>
-      <div class="spin" aria-hidden="true">${flat ? `<img src="${picture(f.id)}" alt="">` : ''}</div>
+    this.set(`<section class="screen boxer ${flat ? 'flat' : ''}" style="--g:var(--${f.zone || 'italia'})"><div class="head">${this.app.cardFrom === 'rank' ? ico('rank', 'back', T.back) : ico('roster', 'back', T.back, this.app.rosterZone || '')}<h2>${esc(f.nick)}</h2>${n > 1 ? `<span class="row">${ico('boxer', 'back', R.prev, known[(i + n - 1) % n].id)}<span class="flip">${ico('boxer', 'back', R.next, known[(i + 1) % n].id)}</span></span>` : ''}</div>
+      <div class="spin sight" aria-hidden="true">${flat ? `<img src="${picture(f.id)}" alt="">` : ''}</div>
       <div class="card2"><div class="scroll"><div class="who2"><span class="worth"><b>${mineView ? me.overall : p.worth}</b>${R.worth}</span><span class="grow"><b>${esc(f.first)} ${esc(f.last)}</b><span class="small">${p.flag} ${from}</span></span><span class="tags">${rankBadge(rank)}<span class="badge ${won ? '' : 'off'}">${won ? R.beaten : R.todo}</span></span></div>
         <div class="facts">${fact(R.height, R.cm(p.cm))}${fact(R.weight, R.kg(p.kg))}${fact(R.reach, R.cm(p.reach))}${fact(R.class, R.classes[p.weight])}${fact(R.stance, R.stances[p.south ? 1 : 0])}${fact(R.record, f.record)}</div>
         <div class="note"><b>${R.styles[p.style]}</b>${R.styleSay[p.style]}</div>
@@ -131,33 +107,15 @@ export class Ui {
         <div class="note"><b>${R.think}</b><ul>${p.mind.map(([g, v]) => `<li>${R.mind[g][v]}</li>`).join('')}</ul></div><div class="note"><b>${R.sig}: ${esc(f.sig.name)}</b>${esc(f.sig.tip)}</div><div class="note">${esc(f.bio)}</div>
         ${flat === 'late' ? `<p class="small" style="margin-top:8px">${R.late}</p>` : ''}</div>
         ${won ? `<div class="row">${btn('freeFoe', R.dare, 'red grow', f.id)}${btn('freeMe', R.play, 'ghost grow', f.id)}</div>` : `<p class="small lockline">${icon('lock')}<span>${R.lock}</span></p>`}</div></section>`);
-    // The camera puts him in the part of the screen that the card leaves free, and a finger on him turns him round.
-    const pad = this.root.querySelector('.spin'), fit = () => { const r = pad.getBoundingClientRect(); if (r.width && pad.isConnected) this.app.gym.frame(r.left / innerWidth, r.top / innerHeight, r.right / innerWidth, r.bottom / innerHeight); }; let x = null;
-    fit(); this.watch?.disconnect(); if (window.ResizeObserver) (this.watch = new ResizeObserver(fit)).observe(pad);
+    const pad = this.root.querySelector('.spin'); let x = null; // a finger on him turns him round
     for (const b of this.root.querySelectorAll('[data-view]')) b.onclick = () => { const top = this.root.querySelector('.card2 .scroll').scrollTop; this.app.sound.play('tick'); this.boxer(f, flat, +b.dataset.view); this.root.querySelector('.card2 .scroll').scrollTop = top; };
-    pad.onpointerdown = (e) => { x = e.clientX; try { pad.setPointerCapture(e.pointerId); } catch { /* the finger has already gone */ } this.app.gym.turn(0); };
-    pad.onpointermove = (e) => { if (x !== null) { this.app.gym.turn((e.clientX - x) * 0.012); x = e.clientX; } };
-    pad.onpointerup = pad.onpointercancel = () => { x = null; this.app.gym.turn(0, false); };
+    pad.onpointerdown = (e) => { x = e.clientX; try { pad.setPointerCapture(e.pointerId); } catch { /* the finger has already gone */ } this.app.lobby.turn(0); };
+    pad.onpointermove = (e) => { if (x !== null) { this.app.lobby.turn((e.clientX - x) * 0.012); x = e.clientX; } };
+    pad.onpointerup = pad.onpointercancel = () => { x = null; this.app.lobby.turn(0, false); };
   }
-  /** A fight outside the career. sel: { me: '' for the player's own boxer, foe, rounds }. Choosing redraws the page where it was. */
-  free(sel) {
-    const s = this.c.s, F = T.free, R = T.roster, open = ALL.filter((f) => beat(s, f.id)).sort((a, b) => own(a) - own(b)), foe = open.find((f) => f.id === sel.foe), me = open.find((f) => f.id === sel.me);
-    const was = [...this.root.querySelectorAll('.free .lane')].map((e) => e.scrollLeft), top = this.root.querySelector('.free .scroll')?.scrollTop || 0;
-    const mug = (a, id, img, name, on, off) => `<button data-a="${a}" data-v="${id}" class="${on ? 'on' : ''}" ${off ? 'disabled' : ''} aria-pressed="${on}"><i><img src="${face(img)}" alt="" loading="lazy"></i><b>${esc(name)}</b></button>`;
-    const side = (img, name, small) => `<span><img src="${face(img)}" alt=""><b>${esc(name)}</b><span class="small">${small}</span></span>`, line = (f) => { const p = profile(f); return `${R.styles[p.style]} · ${R.worth.toLowerCase()} ${p.worth}`; };
-    const mineLine = (id) => { const b = this.c.boxer(id); return `${T.ranks[b.rank.id]} · ${R.worth.toLowerCase()} ${b.overall} · ${T.growth.level(b.level).toLowerCase()}`; };
-    this.set(`<section class="screen solid free">${head(F.title)}<div class="scroll"><p class="why">${F.say}</p>${open.length ? `
-      <h4 class="lbl">${F.me}</h4><div class="lane">${mug('freeMe', '', s.id, s.name.split(' ')[0], !me)}${open.map((f) => mug('freeMe', f.id, f.id, f.nick, f === me, f === foe)).join('')}</div>
-      <h4 class="lbl">${F.foe}</h4><div class="lane">${open.map((f) => mug('freeFoe', f.id, f.id, f.nick, f === foe, f === me)).join('')}</div>` : `<div class="note">${F.none}</div>`}</div>
-      <div class="set">${open.length ? `<div class="duel">${side(me ? me.id : s.id, me ? me.nick : s.name.split(' ')[0], mineLine(me ? me.id : 'me') + (me ? '' : ` · ${s.rec.w}-${s.rec.l}${s.rec.d ? '-' + s.rec.d : ''}`))}<i>${T.vs}</i>${foe ? side(foe.id, foe.nick, line(foe)) : `<span class="small">${F.pick}</span>`}</div>
-      ${seg('freeRounds', [F.rounds(3), F.rounds(5)], sel.rounds === 5 ? 1 : 0)}` : ''}<button class="btn red big wide" data-a="freeGo" ${foe ? '' : 'disabled'}>${F.go}</button></div></section>`);
-    this.root.querySelectorAll('.free .lane').forEach((e, i) => { if (was[i] !== undefined) e.scrollLeft = was[i]; else { const on = e.querySelector('.on'); if (on) e.scrollLeft = on.offsetLeft - e.offsetLeft - e.clientWidth / 2 + on.clientWidth / 2; } });
-    if (was.length) { this.root.querySelector('.free .scroll').scrollTop = top; this.root.firstElementChild.classList.add('still'); }
-  }
-
   board() {
     const s = this.c.s;
-    this.set(`<section class="screen solid">${head(T.board.title)}<div class="scroll">${CIRCUITS.map((c, ci) => `<div class="circuit" style="--g:var(--${c.id})"><header><b>${c.name}</b><span>${c.place}</span></header>${FOES.map((f, i) => ({ f, i })).filter((x) => x.f.circuit === ci).map(({ f, i }) => {
+    this.set(`<section class="screen solid">${head(T.board.title, 'career')}<div class="scroll">${CIRCUITS.map((c, ci) => `<div class="circuit" style="--g:var(--${c.id})"><header><b>${c.name}</b><span>${c.place}</span></header>${FOES.map((f, i) => ({ f, i })).filter((x) => x.f.circuit === ci).map(({ f, i }) => {
       const won = s.beaten.includes(f.id), now = i === this.c.index, open = this.c.open(i);
       return `<button class="foe ${open ? '' : 'lock'} ${now ? 'now' : ''}" ${open ? '' : 'disabled'} data-a="foe" data-v="${f.id}"><img src="${face(f.id)}" alt=""><span style="min-width:0"><b>${open ? esc(f.nick) : '?'}</b><span class="small">${open ? `${esc(f.first)} ${esc(f.last)}` : T.board.locked}</span></span><span class="st">${won ? T.board.beaten : now ? T.board.now : ''}${f.boss ? `<br>${f.final ? T.board.final : T.board.boss}` : ''}</span></button>`;
     }).join('')}</div>`).join('')}</div></section>`);
@@ -175,7 +133,7 @@ export class Ui {
   vs(me, f, c = null) {
     const h = CIRCUITS[f.circuit], p = c && c.stop, name = c && c.net ? T.net.title : c && c.free ? T.free.title : p ? p.name : h.name, where = c && c.free ? T.free.rounds(c.rounds) : p ? `${esc(p.city)}${c.of > 1 ? `, ${T.map.round(c.step, c.of)}` : ''}${p.rule && T.map.rules[p.rule.k] ? `. ${T.map.rules[p.rule.k][0]}` : ''}` : h.place.toLowerCase();
     const big = (t) => { t = t.replace(/\u00a0/g, ' '); const n = Math.max(...t.split(' ').map((x) => x.length)); return `<b${n > 9 ? ` style="--k:${(9 / n).toFixed(2)}"` : ''}>${esc(t)}</b>`; };
-    this.set(`<section class="screen versus" style="${p ? `--g:var(--${p.zone})` : G(f)}"><div class="half a"><img src="${card(me.id)}" alt=""><div>${big(me.name.split(' ')[0])}<span>${esc(me.name.split(' ').slice(1).join(' '))}</span></div></div><div class="mid">${T.vs}<small>${esc(name)}, ${where}</small></div><div class="half b"><img src="${card(f.id)}" alt=""><div>${big(f.nick)}<span>${c && c.net ? esc(f.sub) : `${esc(f.first)} ${esc(f.last)}`}</span></div></div><div class="ink"><i id="vsbar"></i></div></section>`);
+    this.set(`<section class="screen versus" style="${p ? `--g:var(--${p.zone})` : G(f)}"><div class="half a"><img src="${card(me.id)}" alt=""><div>${big(me.name.split(' ')[0])}<span>${esc(me.name.split(' ').slice(1).join(' '))}</span></div></div><div class="mid"><div><b>${T.vs}</b><small>${esc(name)}<br>${where}</small></div></div><div class="half b"><img src="${card(f.id)}" alt=""><div>${big(f.nick)}<span>${c && c.net ? esc(f.sub) : `${esc(f.first)} ${esc(f.last)}`}</span></div></div><div class="ink"><i id="vsbar"></i></div></section>`);
   }
   /** While another gym is being put together. */
   going(z) { const p = z.stops.find((x) => x.kind === 'gym'); this.set(`<section class="screen going" style="--g:var(--${z.id})"><div><small>${esc(p.city)}</small><h1>${esc(p.name)}</h1><p>${esc(p.text)}</p></div></section>`); }
@@ -195,7 +153,7 @@ export class Ui {
     this.set(`<section class="screen result"><div class="cols"><div class="said"><div class="ttl ${w ? 'w' : ''}">${title}</div><div class="how">${T.result[r.how]}${cards}. ${T.result.at(r.round, clock(r.time))}</div>${w ? `<p>«${esc(foe.lines.lose)}» ${esc(foe.first)}</p>` : ada(pick(T.adaLose))}</div><div class="sum">
       <div class="tally"><span></span><span class="hd">${esc(m.name.split(' ')[0])}</span><span class="hd">${esc(foe.nick)}</span>${row(T.result.landed, p.landed, f.landed)}${row(T.result.dodged, p.dodged + p.parried, f.dodged)}${row(T.result.best, p.best, f.best)}${row(T.result.downs, m.f.downs, m.p.downs)}</div>
       <div class="gain">${p0 && w && out.first && !out.more && (p0.kind === 'cup' || p0.kind === 'dare') ? `<span class="alt">${icon(T.map.icons[p0.kind])}${T.result[p0.kind]}</span>` : ''}${grown(out.growth)}${out.title ? `<span class="alt">${icon('belt')}${esc(out.title)}</span>` : ''}${out.purse ? `<span>+ ${T.euro(out.purse)}</span>` : ''}${out.sessions ? `<span class="alt">+ ${out.sessions === 1 ? T.result.one : T.result.sessions}</span>` : ''}${out.circuit ? `<span class="alt">${T.result.newCircuit}</span>` : ''}${out.prize ? `<span class="alt">${T.prizeWon(esc(out.prize.name))}</span>` : ''}${out.more ? `<span class="alt">${T.result.through(T.map.round(out.step + 1, out.of))}</span>` : ''}${out.zones.map((z) => `<span class="alt">${T.result.newZone(esc(z.name))}</span>`).join('')}</div>
-      <div class="row">${out.free ? btn('freeGo', T.free.again, 'ghost grow') + btn('after', T.free.out, 'red grow') : p0 ? (out.more || (w && out.first) ? '' : btn('fight', w ? T.result.again : T.result.retry, 'ghost grow', p0.id)) + btn('after', out.more ? T.result.on(T.map.round(out.step + 1, out.of)) : w && out.first ? T.result.next : T.result.map, 'red grow') : (w && out.first ? '' : btn('fight', T.result.again, 'ghost grow', foe.id)) + btn('after', w && (out.crown || out.zones.length) ? T.result.next : T.result.gym, 'red grow')}</div></div></div></section>`);
+      <div class="row">${out.free ? btn('again', T.free.again, 'ghost grow') + btn('after', T.free.out, 'red grow') : p0 ? (out.more || (w && out.first) ? '' : btn('fight', w ? T.result.again : T.result.retry, 'ghost grow', p0.id)) + btn('after', out.more ? T.result.on(T.map.round(out.step + 1, out.of)) : w && out.first ? T.result.next : T.result.map, 'red grow') : (w && out.first ? '' : btn('fight', T.result.again, 'ghost grow', foe.id)) + btn('after', w && (out.crown || out.zones.length) ? T.result.next : T.result.gym, 'red grow')}</div></div></div></section>`);
   }
   // ---- a friendly match with another phone ------------------------------------------------------
   /** choices: [{ id, img, name }] to go up with; sel: the one chosen; invite: the code of an invitation that opened the page. */
@@ -243,15 +201,10 @@ export class Ui {
     this.set(`<section class="screen solid net">${head(T.net.title, 'netHome')}<div class="scroll"><div class="note">${esc(text)}</div></div><div class="set">${btn('online', T.net.retry, 'red big wide')}${btn('netHome', T.net.leave, 'ghost wide')}</div></section>`);
   }
   /** world: the last ending of all, after the world title. */
-  ending(name, world = false) { const E = world ? T.world : T.end; this.set(`<section class="screen" style="background:var(--${world ? 'mondo' : 'teatro'});color:var(--ink);justify-content:space-between"><div style="text-align:center;padding-top:3vh"><h1 style="font-size:clamp(66px,23vmin,150px)">${E.title}</h1><p style="font:400 clamp(20px,6vmin,32px)/1.15 var(--slab)">${esc(name)}</p></div><img src="${card(this.c.s.id)}" alt="" style="height:min(44vh,420px);align-self:center"><div style="background:var(--ink);color:var(--paper);padding:16px var(--r) calc(16px + var(--b)) var(--l);margin:-12px calc(-1*var(--r)) calc(-1*var(--b)) calc(-1*var(--l))">${E.text.map((t) => `<p style="margin-bottom:8px">${t}</p>`).join('')}${btn('hubNew', E.cont, 'wide')}</div></section>`); }
-
-  train() {
-    const c = this.c, s = c.s, n = s.sessions, all = c.allStars, p = c.prize, b = c.boxer(), G = T.growth;
-    this.set(`<section class="screen solid">${head(T.hub.train)}<div class="scroll"><p style="margin-bottom:10px">${n ? `<b class="badge">${T.hub.sessions(n)}</b> ${T.trainTitle}` : `${T.trainNone} ${T.trainFreeHint}`}</p>
-      <div class="prize"><span class="row">${star(true)}<b>${all}</b>/${DRILLS.length * LEVELS * 3}</span><span class="grow">${p ? T.prize(p.stars - all, p.name) : T.prizeDone}<span class="ink"><i style="transform:scaleX(${p ? Math.min(1, all / p.stars) : 1})"></i></span></span></div>
-      ${DRILLS.map((k) => { const top = c.top(k); return `<button class="drill" data-a="drill" data-v="${k}">${icon(k)}<span class="grow"><b>${T.drills[k].name}</b><span class="small">${teaches(k).map((x) => T.stats[x]).join(' · ')}${suits(s, k) ? ` <i class="plus">+${Math.round((BOOST - 1) * 100)}%</i>` : ''}</span></span><span class="best"><b class="row">${star(c.stars(k) > 0)}${c.stars(k)}</b>${T.levels[top]}</span></button>`; }).join('')}
-      <h4 class="lbl">${T.growth.mine}</h4><div class="mine">${levelNote(b, `${T.ranks[b.rank.id]} · ${T.roster.worth} ${b.overall} · ${G.level(b.level)}`)}${tenBars(b.stats)}${edges(b.stats)}<p class="small">${G.how}</p></div></div></section>`);
+  ending(name, world = false) {
+    const E = world ? T.world : T.end; this.set(`<section class="screen pg ending" data-page="ending"><div class="crowned"><h1${E.title.length > 9 ? ' class="long"' : ''}>${E.title}</h1><p>${esc(name)}</p></div><div class="air sight" aria-hidden="true"></div><div class="desk"><div class="scroll">${E.text.map((t) => `<p>${t}</p>`).join('')}</div>${btn('hubNew', E.cont, 'red big wide')}</div></section>`);
   }
+
   /** One exercise: how it works, the levels, what the chosen one asks and pays. keys: is there a keyboard? */
   drillIntro(k, level, keys = '') {
     const d = T.drills[k], c = this.c, top = c.top(k), m = c.mark(k, level), L = k === 'bag' ? LV.bag[level] : null;
@@ -269,20 +222,9 @@ export class Ui {
       ${more ? `<div class="row">${btn('train', T.hub.train, 'ghost')}${btn('drillGo', T.again, 'ghost grow', `${k}:${level}`)}</div>${btn('drill', T.nextLevel, 'red wide', `${k}:${level + 1}`)}` : `<div class="row">${btn('train', T.hub.train, 'ghost')}${btn('drillGo', `${T.again}${n ? ` (${n})` : ''}`, 'red grow', `${k}:${level}`)}</div>`}</div></div></section>`);
   }
 
-  locker(slot, sel) {
-    const s = this.c.s, L = T.locker, perk = perks;
-    const sw = (g) => { const k = g.look; return [k.main, k.side || k.palm || k.trim, k.trim, k.band || k.strap || k.accent].filter(Boolean).map((c) => `<i style="background:${c}"></i>`).join(''); };
-    const g = item(sel), own = s.own.includes(sel), worn = s.gear[slot] === sel;
-    this.set(`<section class="screen locker"><div class="head">${ico('hub', 'back', T.back)}<h2>${T.hub.locker}</h2><span class="purse">${T.euro(s.purse)}</span></div><div class="cols" style="margin-top:auto"><div class="seg">${['gloves', 'shorts', 'boots'].map((k) => `<button data-a="slot" data-v="${k}" class="${k === slot ? 'on' : ''}" aria-pressed="${k === slot}">${L[k]}</button>`).join('')}</div>
-      <div class="shelf">${GEAR.filter((x) => x.slot === slot).map((x) => `<button class="gear ${x.id === sel ? 'on' : ''}" data-a="try" data-v="${x.id}" aria-pressed="${x.id === sel}"><span class="sw">${sw(x)}</span><b>${x.name}</b><span class="small">${perk(x)}</span><span class="pr">${s.gear[slot] === x.id ? L.worn : s.own.includes(x.id) ? L.owned : x.stars ? `<span class="row">${x.stars}${star(true)}</span>` : x.stop ? `<span class="row">${icon(stop(x.stop).kind === 'title' ? 'belt' : 'dare')}${stop(x.stop).kind === 'title' ? T.map.kind.title : L.dare}</span>` : T.euro(x.price)}</span></button>`).join('')}</div>
-      ${worn ? `<button class="btn wide" disabled>${L.worn}</button>` : own ? btn('wear', L.wear, 'wide', sel) : g.stars ? `<button class="btn wide" disabled>${T.star(this.c.allStars)}, ${L.need(g.stars)}</button>` : g.stop ? btn('mapAt', L.from(stop(g.stop).name, stop(g.stop).city), 'wide slim', g.stop) : s.purse >= g.price ? btn('buy', `${L.buy}, ${T.euro(g.price)}`, 'red wide', sel) : `<button class="btn wide" disabled>${L.poor}</button>`}
-      <div class="row"><span style="font-weight:700">${L.guard}</span><div class="grow">${seg('guard2', [T.create.right, T.create.left], s.south ? 1 : 0)}</div></div></div></section>`);
-    const on = this.root.querySelector('.gear.on'), sh = this.root.querySelector('.shelf'); if (on) sh.scrollLeft += on.getBoundingClientRect().left - sh.getBoundingClientRect().left - sh.clientWidth / 2 + on.clientWidth / 2;
-  }
-
   combos() {
     const s = this.c.s, k = punchSign(s.south);
-    this.set(`<section class="screen solid">${head(T.combos.title)}<div class="scroll"><p style="margin-bottom:8px">${T.combos.hint}</p>${COMBOS.map((c) => `<div class="note"><b>${c.name}</b>${c.seq.map(k).join('')}<span class="small" style="display:block;margin-top:4px">${s.combos[c.name] ? `${T.combos.done}: ${s.combos[c.name]}` : T.combos.todo}</span></div>`).join('')}</div></section>`);
+    this.set(`<section class="screen solid">${head(T.combos.title, 'train')}<div class="scroll"><p style="margin-bottom:8px">${T.combos.hint}</p>${COMBOS.map((c) => `<div class="note"><b>${c.name}</b>${c.seq.map(k).join('')}<span class="small" style="display:block;margin-top:4px">${s.combos[c.name] ? `${T.combos.done}: ${s.combos[c.name]}` : T.combos.todo}</span></div>`).join('')}</div></section>`);
   }
 
   options(from = 'hub') {
@@ -357,6 +299,8 @@ export class Ui {
   /** Ada's words. tap: this step goes on with a touch, anywhere: 'hello' or 'bye'; in the others her words are the way to stop. */
   lesson(text, tap) { this.set(tap ? `<div class="page" data-a="lessonTap"><div class="lesson">${ada(text)}</div><p class="tapon">${T.lesson.tap}</p>${tap === 'hello' ? `<button class="skip" data-a="lessonSkip">${T.lesson.skip}</button>` : ''}</div>` : `<div class="lesson" data-a="pause" role="button" aria-label="${T.hud.pause}">${ada(text)}</div>`); }
 }
+
+Object.assign(Ui.prototype, Pages);
 
 /** Ink and paper grain for the posters, made once. */
 function paper() {

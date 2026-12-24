@@ -125,10 +125,11 @@ export class Fx {
   setColors(p, f) { for (const s of 'LR') { this.trails['p' + s].u.uC.value.set(p).lerp(c.set('#ffffff'), 0.25).multiplyScalar(0.55); this.trails['f' + s].u.uC.value.set(f).lerp(c.set('#ffffff'), 0.25).multiplyScalar(0.55); } }
 
   /** pos: contact point, dir: direction the punch travels. */
+  /** plain: no ring in the air round a heavy punch (the scenes of the menu). */
   impact(pos, dir, power, { body, special, blood, wet = 0.5, col, through = true } = {}) { // through: seen even with a body in front
     const r = this.r, k = Math.min(1.4, power), n = Math.round((body ? 6 : 14) + k * 30 * (0.5 + wet));
     this.cards.put(0, pos, 0.10 + k * 0.20 + (special ? 0.16 : 0), col || (special ? [2.6, 1.5, 0.45] : [2.0, 1.45, 0.85]), 0.09 + k * 0.06, { through });
-    if (k > 0.55 || special) this.cards.put(1, pos, 0.10 + 0.08 * k, special ? [1.6, 0.85, 0.22] : [0.6, 0.42, 0.26], 0.24 + k * 0.08, { grow: special ? 5 : 2.4, through });
+    if ((k > 0.55 && !this.plain) || special) this.cards.put(1, pos, 0.10 + 0.08 * k, special ? [1.6, 0.85, 0.22] : [0.6, 0.42, 0.26], 0.24 + k * 0.08, { grow: special ? 5 : 2.4, through });
     for (let i = 0; i < n; i++) {
       const s = 1.2 + r() * (2.2 + k * 3.4), red = blood && this.blood && r() < 0.30 + (special ? 0.2 : 0);
       this.drops.put(pos.x + (r() - 0.5) * 0.06, pos.y + (r() - 0.5) * 0.06, pos.z + (r() - 0.5) * 0.06, dir.x * s + (r() - 0.5) * 2.6, dir.y * s + r() * 2.4 - 0.3, dir.z * s + (r() - 0.5) * 2.6, 0.35 + r() * 0.5, red ? 0.0040 + r() * 0.0050 : 0.0022 + r() * 0.0034, red ? [0.30, 0.012, 0.012] : [0.92, 0.95, 1.0]);

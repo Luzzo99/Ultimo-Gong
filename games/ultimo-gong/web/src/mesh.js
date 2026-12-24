@@ -13,7 +13,7 @@ export const u16 = (b) => new Uint16Array(bytes(b).buffer);
 export const i16 = (b) => new Int16Array(bytes(b).buffer);
 
 // ---- topology ----------------------------------------------------------------
-function edgesOf(quads, n) {
+export function edgesOf(quads, n) {
   const map = new Map(), nq = quads.length / 4;
   const qe = new Uint32Array(quads.length), ends = [], faces = [];
   for (let q = 0; q < nq; q++) {
@@ -35,7 +35,7 @@ function edgesOf(quads, n) {
 }
 
 // New corner list after one split. Order of new points: old vertices, edges, faces.
-function splitQuads(quads, n, E) {
+export function splitQuads(quads, n, E) {
   const nq = quads.length / 4, out = new Uint32Array(quads.length * 4);
   let o = 0;
   for (let q = 0; q < nq; q++) {
@@ -69,7 +69,7 @@ function linear(src, dim, n, quads, E) {
   return out;
 }
 
-function catmull(src, n, quads, E) {
+export function catmull(src, n, quads, E) {
   const nq = quads.length / 4, out = new Float32Array((n + E.ne + nq) * 3);
   const F = (n + E.ne) * 3, Eo = n * 3;
   for (let q = 0; q < nq; q++)

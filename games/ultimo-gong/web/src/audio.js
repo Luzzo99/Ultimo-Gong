@@ -1,6 +1,7 @@
 // All sound is made here from formulas: no samples, no recordings. Effects are rendered into
 // short buffers once; the music is a small sequencer that adds layers as the fight heats up.
 import { mulberry } from './gear.js';
+import { night } from './lobbysound.js';
 
 const SR = 44100, TAU = Math.PI * 2, rnd = mulberry(4242), noise = () => rnd() * 2 - 1;
 const lp = (fc, sr = SR) => { let y = 0; const k = 1 - Math.exp((-TAU * fc) / sr); return (x) => (y += (x - y) * k); };
@@ -16,7 +17,7 @@ const each = (sec, f, sr = SR) => make(sec, (a, n) => { for (let i = 0; i < n; i
 /** Long sounds are made a piece at a time, so a frame is never missed. */
 function* slices(sec, f, sr = SR) { const a = new Float32Array(Math.floor(sec * sr)); for (let i = 0; i < a.length; i++) { a[i] = f(i / sr, i); if ((i & 8191) === 8191) yield; } fade(a); return { a, sr }; }
 const fade = (a) => { const n = Math.min(300, a.length >> 2); for (let i = 0; i < n; i++) a[a.length - 1 - i] *= i / n; };
-const level = (o, peak = 0.9) => { let m = 1e-6; for (const x of o.a) m = Math.max(m, Math.abs(x)); for (let i = 0; i < o.a.length; i++) o.a[i] *= peak / m; return o; };
+const level = (o, peak = 0.9) => { const C = o.b ? [o.a, o.b] : [o.a]; let m = 1e-6; for (const a of C) for (const x of a) m = Math.max(m, Math.abs(x)); for (const a of C) for (let i = 0; i < a.length; i++) a[i] *= peak / m; return o; };
 
 /** Pitched-down thump: the heart of every punch. */
 function thump(lo, hi, sweep, decay) { let ph = 0; return (t) => { ph += (TAU * (lo + (hi - lo) * dec(t, sweep))) / SR; return Math.sin(ph) * dec(t, decay); }; }
@@ -136,9 +137,10 @@ const SONGS = {
 };
 const PERC = { taiko: 0.38, doum: 0.52, tek: 0.30, conga: 0.30, cow: 0.13 };
 const HOME = ['porto', 'mercato', 'teatro', 'palestra', 'menu'];
+const NIGHT = night({ SR, lp, hp, bp, dec, make, each, slices, thump, mulberry, num, line }); Object.assign(SONGS, NIGHT.SONGS); // the night of the great fight: the songs of the main menu
 
 export class Sound {
-  constructor() { this.vol = { music: 0.7, sfx: 0.9 }; this.buf = {}; this.raw = []; this.ready = false; this.want = null; this.song = null; this.heat = 0.3; this.target = 0.3; this.hype = 0; this.last = {}; this.crowdOn = 0; this.log = null; }
+  constructor() { this.vol = { music: 0.7, sfx: 0.9 }; this.buf = {}; this.raw = []; this.ready = false; this.want = null; this.song = null; this.heat = 0.3; this.target = 0.3; this.hype = 0; this.last = {}; this.crowdOn = 0; this.log = null; this.night = new NIGHT.Night(this); }
 
   /** Must be called from a tap the first time. */
   unlock() {
@@ -168,19 +170,22 @@ export class Sound {
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch), l = lp(3800, c.sampleRate); for (let i = 0; i < n; i++) d[i] = l(noise()) * Math.exp((-i / c.sampleRate) / 0.34) * (i < 600 ? i / 600 : 1); }
     this.room.buffer = ir; this.wet = g(0.42, this.sfx); this.room.connect(this.wet); this.send = g(1, this.room);
     this.musRoom = g(0.10, this.room);
-    this.mus.connect(this.musRoom);
+    this.mus.connect(this.musRoom); this.night.wire(c);
   }
   /** Sounds made before the first tap wait here until there is an audio context. */
-  put(name, o) { if (!this.ctx) { this.raw.push([name, o]); return; } const b = this.ctx.createBuffer(1, o.a.length, o.sr); b.getChannelData(0).set(o.a); (this.buf[name] = this.buf[name] || []).push(b); if (name === 'c_murmur') this.murmur(); }
+  put(name, o) { if (!this.ctx) { this.raw.push([name, o]); return; } const b = this.ctx.createBuffer(o.b ? 2 : 1, o.a.length, o.sr); b.getChannelData(0).set(o.a); if (o.b) b.getChannelData(1).set(o.b); b.from = o.from; (this.buf[name] = this.buf[name] || []).push(b); if (name === 'c_murmur') this.murmur(); }
 
   /** Makes everything in small slices, most urgent first. Needs no audio context. */
   prepare() {
     if (this.jobs) return;
     const jobs = [], add = (name, f, peak = 0.9) => jobs.push({ name, f, peak }), first = ['gong', 'press', 'stamp', 'bell', 'whoosh', 'block', 'ready'];
     const notes = (list) => new Set(list.flatMap((k) => SONGS[k].lead.flat()).filter(Boolean)), early = notes(['menu', 'palestra']), P = { murmur: 0.5, roar: 0.8, ooh: 0.7 };
+    for (const [k, f] of NIGHT.UI) add(k, f);
     for (const k of first) add(k, MAKE[k]);
+    for (const [k, f] of NIGHT.BAND) add(k, f, 0.85);
     for (const k of ['tamb', 'sub', 'reed', 'kick', 'snare', 'clap', 'shake', 'hat', 'ohat', 'stab']) add('i_' + k, INST[k], 0.85);
     for (const n of early) add('m' + n, () => pluck(midi(n), 0.9, 6000, 0.991), 0.8);
+    for (const [k, f] of NIGHT.HALL) add(k, f, 0.8);
     for (const k in MAKE) for (let i = first.includes(k) ? 1 : 0; i < (VARY[k] || 1); i++) add(k, MAKE[k]);
     for (const n of notes(HOME)) if (!early.has(n)) add('m' + n, () => pluck(midi(n), 0.9, 6000, 0.991), 0.8);
     for (const k in CROWD) add('c_' + k, CROWD[k], P[k]);
@@ -193,16 +198,16 @@ export class Sound {
       while (jobs.length && performance.now() - t < budget) {
         const j = jobs[0]; if (!j.it) { const r = j.f(); j.it = typeof r.next === 'function' ? r : { next: () => ({ done: true, value: r }) }; }
         const q = j.it.next(); if (!q.done) continue;
-        jobs.shift(); this.put(j.name, level(q.value, j.peak)); this.done++;
+        jobs.shift(); this.put(j.name, q.value.from === undefined ? level(q.value, j.peak) : q.value); this.done++; // loops come already levelled
       }
       end = performance.now();
       if (jobs.length) setTimeout(run, 4); else { this.ready = true; if (this.onready) this.onready(); }
     };
     run();
   }
-  murmur() { const s = this.ctx.createBufferSource(); s.buffer = this.buf.c_murmur[0]; s.loop = true; s.connect(this.crowd); s.start(); this.bed = s; const s2 = this.ctx.createBufferSource(); s2.buffer = this.buf.c_murmur[0]; s2.loop = true; s2.playbackRate.value = 0.83; s2.connect(this.crowd); s2.start(0, 2.1); }
+  murmur() { const s = this.ctx.createBufferSource(); s.buffer = this.buf.c_murmur[0]; s.loop = true; s.connect(this.crowd); s.start(); this.bed = s; const s2 = this.ctx.createBufferSource(); s2.buffer = this.buf.c_murmur[0]; s2.loop = true; s2.playbackRate.value = 0.83; s2.connect(this.crowd); s2.start(0, 2.1); for (const x of [s, s2]) x.connect(this.night.people); }
 
-  setVolume(k, v) { this.vol[k] = v; if (!this.ctx) return; const t = this.ctx.currentTime; if (k === 'music') this.mus.gain.setTargetAtTime(v * 0.5, t, 0.05); else this.sfx.gain.setTargetAtTime(v, t, 0.05); }
+  setVolume(k, v) { this.vol[k] = v; if (!this.ctx) return; const t = this.ctx.currentTime; if (k === 'music') { this.mus.gain.setTargetAtTime(v * 0.5, t, 0.05); this.night.volume(v); } else this.sfx.gain.setTargetAtTime(v, t, 0.05); }
 
   /** o: v volume, r rate, pan, at (delay), room (reverb send) */
   play(name, o = {}) {
@@ -224,9 +229,14 @@ export class Sound {
   cheer(k) { if (k > 0.75) this.play('c_roar', { v: 0.55 * k, room: 0.3, pan: Math.random() * 0.6 - 0.3 }); else if (k > 0.3) this.play('c_ooh', { v: 0.45 + k * 0.3, room: 0.3, pan: Math.random() * 0.8 - 0.4 }); }
   update(dt, hype = 0) {
     this.heat += (this.target - this.heat) * (1 - Math.exp(-dt * 1.2));
-    if (!this.ctx) return;
+    if (!this.ctx) return; this.night.update(dt);
     this.crowd.gain.setTargetAtTime(this.crowdOn * (0.10 + hype * 0.55), this.ctx.currentTime, 0.12);
   }
+  // The main menu (see lobbysound.js): the interface, the arena around it from 0 to 1, what happens in the scene, where the music is.
+  ui(kind, o) { return this.night.ui(kind, o); }
+  arena(level) { this.night.hall = level; }
+  far(kind, o) { return this.night.far(kind, o); }
+  beat() { return this.ctx ? this.night.beat() : null; }
   /** Music under water: knockdowns, last breath. */
   muffle(on, soft) { if (!this.ctx) return; this.tone.frequency.setTargetAtTime(on ? (soft ? 1400 : 420) : 18000, this.ctx.currentTime, on ? 0.12 : 0.35); this.duck.gain.setTargetAtTime(on ? 0.75 : 1, this.ctx.currentTime, 0.2); }
 
@@ -234,20 +244,21 @@ export class Sound {
   music(name, heat, dq) { if (heat !== undefined) this.target = heat; if (this.want === name && !dq) return; this.want = name; this.tempo = dq || 0; }
   tickSong() {
     const c = this.ctx; if (!c || c.state !== 'running') return;
+    const slow = SONGS[this.song] && SONGS[this.song].night, bar = slow ? 3 : 12; // the long bars of the night are left at the next step
     if (this.want !== this.song) { // change at the next bar, or right away from silence
-      if (!this.song || this.step % 12 === 0 || !this.want) { this.song = this.want; this.step = 0; this.next = c.currentTime + 0.08; }
+      if (!this.song || this.step % bar === 0 || !this.want) { const was = this.song; this.song = this.want; this.next = Math.max(slow ? this.next : 0, c.currentTime + 0.08); this.step = this.night.turn(was, this.song, this.next, this.step); }
     }
-    const S = SONGS[this.song]; if (!S || !this.buf.i_tamb) return;
+    const S = SONGS[this.song]; if (!S || !this.buf[S.night ? 'n_salita' : 'i_tamb']) return;
     const st = 60 / (this.tempo || S.dq) / 6;
     if (this.next < c.currentTime - 0.3) this.next = c.currentTime + 0.05; // the page was asleep
-    while (this.next < c.currentTime + 0.16) { this.note(S, this.step, this.next, st); this.step++; this.next += st; if (this.want !== this.song && this.step % 12 === 0) break; }
+    while (this.next < c.currentTime + (S.night ? 0.32 : 0.16)) { if (S.night) this.night.step(S, this.step, this.next, st, this.heat); else this.note(S, this.step, this.next, st); this.step++; this.next += st; if (this.want !== this.song && this.step % (S.night ? 3 : 12) === 0) break; } // written well ahead: the scene of the menu is still loading
   }
   /** A note of the mandolin. The songs of the tour borrow the nearest string that was made for the songs of home. */
-  string(m, t, v, r, pan) { for (const d of [0, 1, -1, 2, -2, 3]) if (this.buf['m' + (m + d)]) { this.hit('m' + (m + d), t, v, r * 2 ** (-d / 12), pan); return; } }
-  hit(name, t, v, r = 1, pan = 0, len = 0) {
+  string(m, t, v, r, pan, to) { for (const d of [0, 1, -1, 2, -2, 3]) if (this.buf['m' + (m + d)]) { this.hit('m' + (m + d), t, v, r * 2 ** (-d / 12), pan, 0, to); return; } }
+  hit(name, t, v, r = 1, pan = 0, len = 0, to = this.mus) {
     const B = this.buf[name]; if (!B || v <= 0.001) return;
     const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = B[0]; s.playbackRate.value = r; g.gain.setValueAtTime(v, t);
-    s.connect(g); if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(this.mus); } else g.connect(this.mus);
+    s.connect(g); if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(to); } else g.connect(to);
     s.start(t);
     if (len) { g.gain.setValueAtTime(v, t + len); g.gain.linearRampToValueAtTime(0, t + len + 0.05); s.stop(t + len + 0.08); }
   }

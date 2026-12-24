@@ -44,20 +44,22 @@ const PARTS = {
   chin: [[(f) => Math.log(f.chin), 0.45], [(f) => Math.log(f.hp), 0.35], [(f) => f.heart, 0.2]],
 };
 /** Everybody gets better as the road goes on. What tells one boxer from another is how far he is from what is normal where he is
- *  met: the distance from a straight line through all of them, in units of how much they differ from each other. */
+ *  met: the distance from a straight line through all of them, in units of how much they differ from each other. The line is drawn
+ *  through the roster; what comes back measures anybody with it, a mate of the gym or a friend's boxer too. */
 function apart(get) {
   const x = ALL.map(own), y = ALL.map(get), mx = mean(x), my = mean(y), b = x.reduce((a, v, i) => a + (v - mx) * (y[i] - my), 0) / x.reduce((a, v) => a + (v - mx) ** 2, 0);
   const r = y.map((v, i) => v - my - b * (x[i] - mx)), sd = Math.sqrt(mean(r.map((v) => v * v))) || 1;
-  return r.map((v) => Math.max(-2.2, Math.min(2.2, v / sd)));
+  return (f) => Math.max(-2.2, Math.min(2.2, (get(f) - my - b * (own(f) - mx)) / sd));
 }
-const SCORE = {};
-for (const k of BARS) { const parts = PARTS[k].map(([get, w]) => [apart(get), w]), raw = ALL.map((_, i) => parts.reduce((a, [z, w]) => a + z[i] * w, 0)), sd = Math.sqrt(mean(raw.map((v) => v * v))); SCORE[k] = raw.map((v) => v / sd); }
+const GAUGE = {};
+for (const k of BARS) { const parts = PARTS[k].map(([get, w]) => [apart(get), w]), raw = (f) => parts.reduce((a, [z, w]) => a + z(f) * w, 0), sd = Math.sqrt(mean(ALL.map((f) => raw(f) ** 2))); GAUGE[k] = (f) => raw(f) / sd; }
+const score = (f) => BARS.map((k) => GAUGE[k](f)), SCORE = new Map(ALL.map((f) => [f.id, score(f)]));
 /** How much a boxer is worth, 50 to 95: the place where he is met along the road. */
 export const worth = (f) => Math.round(50 + (45 * own(f)) / 11.5);
 /** His ten stats: what he does better or worse than those around him, around his worth, which is their average. */
 export function bars(f) {
-  const i = ALL.findIndex((x) => x.id === f.id), o = worth(f), mid = mean(BARS.map((k) => SCORE[k][i]));
-  return Object.fromEntries(BARS.map((k) => [k, Math.round(Math.max(1, Math.min(100, o + 7.5 * (SCORE[k][i] - mid))))]));
+  const z = SCORE.get(f.id) || score(f), o = worth(f), mid = mean(z);
+  return Object.fromEntries(BARS.map((k, i) => [k, Math.round(Math.max(1, Math.min(100, o + 7.5 * (z[i] - mid))))]));
 }
 
 /** The lines about his head, as keys of T.profile.mind: [group, value]. */

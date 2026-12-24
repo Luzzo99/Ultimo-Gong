@@ -1,6 +1,8 @@
 // Every word the interface says, in one place. Opponent texts live in roster.js.
 /** 12.480 */
 export const dots = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
+/** How a fight ended, inside a sentence: 'per KO alla 2ª ripresa'. */
+const ended = (r) => (r.how === 'PUNTI' ? 'ai punti' : `${r.how === 'TKO' ? 'per KO tecnico' : 'per KO'} alla ${r.round}ª ripresa`);
 export const T = {
   title: 'Oath of the Ring',
   tapStart: 'Tocca il gong', searching: 'Cerco la tua carriera…',
@@ -8,7 +10,7 @@ export const T = {
   noGl: 'Questo dispositivo non riesce a mostrare la grafica 3D (serve WebGL 2). Prova con un browser aggiornato.',
   crash: 'Qualcosa è andato storto. Tocca lo schermo per ripartire: i progressi sono salvati.',
   fetch: 'Questo pugile non è ancora arrivato sul tuo dispositivo. Controlla la rete e tocca lo schermo per riprovare: i progressi sono salvati.',
-  euro: (n) => '€ ' + n.toLocaleString('it-IT'),
+  euro: (n) => `${dots(n)}\u00a0€`,
 
   home: {
     strip: {
@@ -91,6 +93,44 @@ export const T = {
   },
 
   board: { title: 'Tabellone', locked: 'Prima batti gli altri', beaten: 'Battuto', now: 'Tocca a te', record: 'Record', from: 'Da', purse: 'Borsa', rounds: 'riprese', boss: 'Titolo di circuito', final: 'Titolo assoluto', south: 'Mancino', sig: 'Colpo firma', ada: 'Il consiglio di Ada', up: 'Sali sul ring', free: 'Incontro amichevole: borsa ridotta.' },
+  /** The main menu: its eight entries, what each says of itself today, and the words of the pages behind them. */
+  menu: {
+    career: 'Carriera', quick: 'Combattimento rapido', multi: 'Multiplayer', train: 'Allenamento', custom: 'Personalizzazione pugile', rank: 'Classifiche', shop: 'Negozio', options: 'Impostazioni', crawl: 'Dal ring',
+    rounds: (n) => (n === 1 ? '1 ripresa' : `${n} riprese`), record: (r) => `${r.w}V ${r.l}S${r.d ? ` ${r.d}P` : ''} · ${r.ko} KO`,
+    say: {
+      next: (n) => `Prossimo: ${n}`, cup: (n) => n, half: (w) => `Riprendi: ${w}`, title: (c) => `Titolo in palio, ${c}`, champion: 'Campione del mondo', rematch: 'Ogni rivincita è aperta',
+      quick: (n) => `${n} avversari, subito sul ring`, friend: 'Sfida un amico', live: 'Sfida un amico, anche dal vivo', train: (n) => (n === 1 ? '1 seduta pronta' : `${n} sedute pronte`), trainFree: (n) => `${n} esercizi, prova libera`, custom: 'Volto, guardia, attrezzatura',
+      rank: (n) => `Sei ${n}º al mondo`, shop: (n) => (n === 1 ? '1 pezzo alla tua portata' : `${n} pezzi alla tua portata`), save: (n) => `Ti mancano ${dots(n)}\u00a0€`, owned: 'Hai già tutto', options: 'Comandi, audio, grafica',
+    },
+    /** The line that runs under the main menu. */
+    news: {
+      debut: (n) => `Porto Cenere ha un pugile nuovo: ${n}`, record: (w, l, d, ko) => `${w === 1 ? '1 vittoria' : `${w} vittorie`}, ${l === 1 ? '1 sconfitta' : `${l} sconfitte`}${d ? `, ${d === 1 ? '1 pari' : `${d} pari`}` : ''}, ${ko} per KO`, beaten: (n) => `Battuto ${n}`, waits: (n, p) => `${n} ti aspetta: ${p}`,
+      rank: (n, who, gap) => `${n}º al mondo${who ? `, davanti c’è ${who} a ${gap === 1 ? 'un punto' : `${dots(gap)} punti`}` : ''}`, first: 'Numero uno del mondo', belts: (n) => (n === 1 ? 'Una cintura in bacheca' : `${n} cinture in bacheca`), prize: (n, g) => `${n === 1 ? 'Manca una stella' : `Mancano ${n} stelle`} al premio di Ada: ${g}`,
+    },
+    car: { sheet: (n) => `Tutto su ${n}`, go: 'Sul ring', rematch: 'Scegli la rivincita', resume: (w) => `Riprendi: ${w}`, trip: (c) => `Parti per ${c}`, titles: (n) => `Titoli: ${n} su 7`, noTitles: 'Sette titoli da vincere', board: (n, of) => `Battuti ${n} su ${of}`, boardDone: 'Battuti tutti e nove' },
+    tape: { record: 'Record', worth: 'Valore', reach: 'Allungo', weight: 'Peso' },
+    quickly: { foe: 'L’altro angolo', me: 'Il tuo angolo', lot: 'A sorte', lotSay: 'Lo scopri sul ring', go: 'Combatti subito', against: (n, p) => `Contro ${n}: ${p}`, surprise: 'Avversario e ring a sorpresa', terms: 'Fuori carriera: niente borsa, niente record', more: 'Chi batti in carriera lo ritrovi qui: da sfidare, o da portare tu sul ring.' },
+    /** A friend's boxer, led by the computer. r: { won, draw, how, round }, seen by who has written. */
+    post: {
+      friend: 'Il pugile del tuo amico', fight: 'Sul ring', led: (n) => `Sul ring ${n} lo guida il computer, con i numeri e le abitudini del tuo amico. Niente borsa e niente record.`, as: 'Così com’è', even: 'Alla pari', drop: 'Lascia perdere',
+      side: { up: (a, b) => `È più forte di te: ${b} contro ${a}.`, even: () => 'Siete alla pari.', down: (a, b) => `Sei più forte tu: ${a} contro ${b}.` },
+      send: 'Manda il tuo pugile', sendSay: 'Il tuo amico lo riceve in un messaggio: stesso volto, stessa attrezzatura, stessi numeri. E lo affronta sul suo telefono.', sendGo: 'Manda', copied: 'Copiato: incollalo in un messaggio',
+      got: 'Ti hanno mandato un pugile?', ph: 'Incolla qui il messaggio', open: 'Apri', byHand: 'Copia questo testo e mandalo al tuo amico.',
+      bad: { none: 'Qui dentro non c’è nessun pugile. Copia tutto il messaggio e riprova.', broken: 'Al messaggio manca un pezzo. Copialo intero, o fattelo rimandare.', newer: 'Viene da una versione più nuova del gioco. Chiudilo e riaprilo con la rete accesa, poi riprova.', live: 'È il codice di una sfida dal vivo, e per quelle manca ancora il server. Fatti mandare il suo pugile.' },
+      own: 'Questo sei tu: il messaggio va mandato a un amico. Intanto puoi affrontare il tuo doppio.', waits: (n) => (n ? `${n} ti ha sfidato` : 'Ti è arrivata una sfida'), busy: (n) => `${n ? `${n} ti ha sfidato` : 'Ti è arrivata una sfida'}: ti aspetta in Multiplayer`,
+      answer: (n, r) => (r.draw ? `${n} dice che è finita pari con il tuo pugile.` : r.won ? `${n} dice di aver battuto il tuo pugile ${ended(r)}.` : `${n} ha perso contro il tuo pugile ${ended(r)}.`), yours: 'Adesso tocca a te: ecco il suo.', reply: 'Rispondi alla sfida', replySay: (n) => `Fai sapere a ${n} com’è andata, e manda il tuo pugile.`,
+      live: 'Dal vivo', soon: 'Due telefoni, un ring, nello stesso momento: il combattimento è pronto, manca il server che collega i telefoni. Quando sarà acceso lo trovi qui.',
+      invite: (n) => `${n} ti sfida su Oath of the Ring: affronta il suo pugile, guidato dal computer.`, back: (n, r) => `${r.draw ? `${n} e il tuo pugile hanno fatto pari` : r.won ? `${n} ha battuto il tuo pugile` : `Il tuo pugile ha battuto ${n}`} ${ended(r)}. Adesso affronta il suo, su Oath of the Ring.`,
+      byLink: 'Se hai il gioco fra le tue app, copia il messaggio e incollalo in Multiplayer.', byCode: 'Copia questo codice e incollalo nel gioco, in Multiplayer:',
+    },
+    gym: { left: (n) => (n === 1 ? 'seduta' : 'sedute'), lesson: 'I gesti, uno per uno, con Ada', combos: 'Le serie che pesano di più' },
+    own: { shop: 'Altri pezzi in negozio' },
+    shopping: { won: 'Si vince', stars: (n) => (n === 1 ? 'Manca una stella: allenati' : `Mancano ${n} stelle: allenati`), short: (n) => `Ti mancano ${dots(n)}\u00a0€` },
+    table: {
+      tabs: ['Mondo', 'Cinture', 'Record'], all: 'Tutti i pesi', points: (n) => `${n} punti`, goal: (b, n) => `In palio adesso: ${b}${n ? `. La tiene ${n}` : ''}`, closed: 'Per la prima si comincia battendo gli sfidanti di casa', allBelts: 'Tutte tue. Non resta nessuno.', ofWeight: 'Cintura di categoria', yours: 'Tua', open: 'Puoi sfidarlo', shut: 'La tiene lui',
+      rec: { fights: 'Incontri', w: 'Vittorie', l: 'Sconfitte', d: 'Pareggi', ko: 'KO', kos: (n) => (n === 1 ? '1 vittoria per KO' : `${n} vittorie per KO`), beaten: 'Pugili battuti', belts: 'Cinture', tour: 'Giro del mondo', best: 'La vittoria più grande', gym: 'In palestra', never: 'Mai provato', combo: (n, k) => `La tua combinazione: ${n}. Combinazioni riuscite: ${dots(k)}.` },
+    },
+  },
   /** Everybody there is to meet, and the card of each. The ten stats and the lines about his head are made by profile.js. */
   roster: {
     tile: 'Pugili', title: 'Pugili', seen: (n, of) => `Incontrati ${n} su ${of}`, all: 'Tutti', champs: 'Campioni', unknown: 'Non l’hai ancora incontrato', beaten: 'Battuto', todo: 'Da battere', prev: 'Il pugile prima', next: 'Il pugile dopo',
@@ -128,7 +168,7 @@ export const T = {
     live: 'Il ring non si ferma', back: 'Torna sul ring', forfeit: 'Abbandona', forfeitAsk: 'Lasci la sfida? Conta come sconfitta.', leaveAsk: 'Lasci la sfida? L’incontro non è ancora cominciato.', forfeitYes: 'Lascio', stay: 'Resto',
     ping: (ms) => `rete ${ms} ms`,
   },
-  vs: 'contro', presents: 'La palestra popolare Oath of the Ring presenta', round: (n) => `Ripresa ${n}`, last: 'Ultima ripresa', fight: 'Combatti!', skip: 'Tocca per saltare',
+  vs: 'VS', presents: 'La palestra popolare Oath of the Ring presenta', round: (n) => `Ripresa ${n}`, last: 'Ultima ripresa', fight: 'Combatti!', skip: 'Tocca per saltare',
 
   hud: { grit: 'Grinta', ready: 'Due dita insieme', pause: 'Pausa', tapNow: 'Tocca quando si chiude!' },
   special: 'Dodicesimo Rintocco', specialQ: ['Di striscio', 'Pieno', 'Perfetto!'],
@@ -157,7 +197,7 @@ export const T = {
   combos: { title: 'Combinazioni', hint: 'L’ultimo colpo della serie fa molto più male.', done: 'Riuscita', todo: 'Da provare' },
   hand: { L: 'S', R: 'D' }, punch: { straight: 'Diretto', hook: 'Gancio', upper: 'Montante', body: 'Al corpo' }, side: { L: 'sinistro', R: 'destro' },
 
-  options: { title: 'Opzioni', controls: 'Controlli', fps: 'Contatore di fluidità', rate: 'Immagini al secondo', rates: ['Automatico', '60', 'Massime'], rateHint: 'Automatico: 60, e di più solo quando l’immagine è già al massimo; se il dispositivo non le tiene, meno immagini ma tutte uguali, finché non ce la fa di nuovo. 60: sempre 60, anche quando inciampano. Massime: tutte quelle che lo schermo mostra (fino a 120), anche con un’immagine più leggera; il telefono scalda e consuma di più.', qualityHint: 'Auto: l’immagine si alleggerisce solo se questo la fa arrivare in tempo, mai sotto la qualità Leggera, e torna piena appena può. Alta: sempre al massimo.', music: 'Musica', sfx: 'Effetti', level: 'Difficoltà', levels: ['Dura', 'Giusta', 'Morbida'], aid: 'Aiuti visivi', aids: ['Spenti', 'Lievi', 'Pieni'], shake: 'Scossoni', shakes: ['No', 'Lievi', 'Pieni'], flash: 'Lampi ridotti', calm: 'Movimento ridotto', blood: 'Sangue', haptics: 'Vibrazione', on: 'Sì', off: 'No', how: 'Come si gioca', sweep: 'Montante', sweeps: ['Corto', 'Medio', 'Lungo'], sweepHint: 'Quanto deve essere lungo lo scorrimento in su perché sia un montante e non un diretto. La lezione di Ada lo misura sul tuo pollice.', credits: 'Crediti', reset: 'Ricomincia da zero', resetAsk: 'Cancello carriera, borsa e allenamenti?', resetYes: 'Cancella tutto', resetNo: 'Tieni la carriera', quality: 'Grafica', qualities: ['Auto', 'Leggera', 'Alta'],
+  options: { title: 'Impostazioni', controls: 'Controlli', fps: 'Contatore di fluidità', rate: 'Immagini al secondo', rates: ['Automatico', '60', 'Massime'], rateHint: 'Automatico: 60, e di più solo quando l’immagine è già al massimo; se il dispositivo non le tiene, meno immagini ma tutte uguali, finché non ce la fa di nuovo. 60: sempre 60, anche quando inciampano. Massime: tutte quelle che lo schermo mostra (fino a 120), anche con un’immagine più leggera; il telefono scalda e consuma di più.', qualityHint: 'Auto: l’immagine si alleggerisce solo se questo la fa arrivare in tempo, mai sotto la qualità Leggera, e torna piena appena può. Alta: sempre al massimo.', music: 'Musica', sfx: 'Effetti', level: 'Difficoltà', levels: ['Dura', 'Giusta', 'Morbida'], aid: 'Aiuti visivi', aids: ['Spenti', 'Lievi', 'Pieni'], shake: 'Scossoni', shakes: ['No', 'Lievi', 'Pieni'], flash: 'Lampi ridotti', calm: 'Movimento ridotto', blood: 'Sangue', haptics: 'Vibrazione', on: 'Sì', off: 'No', how: 'Come si gioca', sweep: 'Montante', sweeps: ['Corto', 'Medio', 'Lungo'], sweepHint: 'Quanto deve essere lungo lo scorrimento in su perché sia un montante e non un diretto. La lezione di Ada lo misura sul tuo pollice.', credits: 'Crediti', reset: 'Ricomincia da zero', resetAsk: 'Cancello carriera, borsa e allenamenti?', resetYes: 'Cancella tutto', resetNo: 'Tieni la carriera', quality: 'Grafica', qualities: ['Auto', 'Leggera', 'Alta'],
     pulse: (p) => `Fluidità nell’ultimo incontro: ${p.fps} immagini al secondo, quasi mai sotto ${p.low} (lo schermo ne mostra ${p.hz}). Dettaglio ${p.tier + 1} su 4, scena di ${p.w} × ${p.h} punti su ${p.ow} × ${p.oh}.`, noPulse: 'Dopo un incontro qui leggi quanto è fluido il gioco su questo dispositivo.' },
   /** What the device does with the game, in words to read and to copy. p: stage.pulse, or null before the first fight; e: what main.env() says of the device. */
   diag: {

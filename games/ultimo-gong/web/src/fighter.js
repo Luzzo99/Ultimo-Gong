@@ -4,6 +4,7 @@ import { boxerGeometry, MORPHS } from './mesh.js';
 import { Rig } from './rig.js';
 import { bootGeometry, bootMaterial, gloveGeometry, gloveMaterial, gloveShadow, mittGeometry, mittMaterial, shortsGeometry, shortsMaterial, worn } from './gear.js';
 import { eyeGeometry, eyeMaterial, FACE_UV, makeHair, makeSkin } from './skin.js';
+import { HAND, handGeometry, windTo, wound, wrapMaterial, wrapShadow, wristOf } from './hands.js';
 
 const ident = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), e1 = new THREE.Euler();
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -112,15 +113,32 @@ export class Fighter {
     this.owned.push(bm, this.gloveMat.L, this.gloveMat.R, this.trunks.geometry, this.trunks.material, this.mouth.geometry, this.mouth.material);
     this.gaze = { x: 0, y: 0 };
     this.squash = { L: 0, R: 0 };
+    this.bare = false; this.wraps = null; // the bandaged hands are made the first time they are asked for
+  }
+
+  /** What he has on his hands: 'gloves', or 'wraps' (bare fists in a bandage, its colours in look.wraps: see hands.js). The rest of him stays as it
+   *  is, and this.gloves, this.gloveMat go on being what is on his hands. The first 'wraps' costs some milliseconds: ask for it while loading. */
+  hands(kind) {
+    const on = kind === 'wraps'; if (on === this.bare || this.look.mitts) return this;
+    if (on && !this.wraps) {
+      const { look, rig, J } = this, k = rig.len.handL / HAND, at = wristOf(boxerGeometry(this.id, 0, look.clothes ? 0 : look.cut ?? 1).geometry, J, rig.gloveL, k), W = (this.wraps = { k, wear: { L: wound(), R: wound() }, geo: {}, mat: {}, shadow: {} });
+      for (const s of 'LR') { W.geo[s] = handGeometry(s === 'L' ? 1 : -1, at); W.mat[s] = wrapMaterial(look.wraps, this.skinMat, W.wear[s]); W.shadow[s] = wrapShadow(W.wear[s]); this.owned.push(W.geo[s], W.mat[s], W.shadow[s]); }
+    }
+    if (on) { const g = this.gloves; this.leather = { k: this.gloveSize, wear: this.wear, geo: { L: g.L.geometry, R: g.R.geometry }, mat: this.gloveMat, shadow: { L: g.L.customDepthMaterial, R: g.R.customDepthMaterial } }; }
+    const H = on ? this.wraps : this.leather; this.bare = on; this.gloveSize = H.k; this.wear = H.wear; this.gloveMat = H.mat;
+    for (const s of 'LR') Object.assign(this.gloves[s], { geometry: H.geo[s], material: H.mat[s], customDepthMaterial: H.shadow[s] });
+    return this;
   }
 
   /** New gloves, trunks or boots on the same body. */
   dress(look) {
+    const bare = this.bare; this.hands('gloves');
     const was = this.look, swap = (old, now) => { const i = this.owned.indexOf(old); if (i >= 0) this.owned[i] = now; old.dispose(); return now; };
     if (look.gloves !== was.gloves) for (const s of 'LR') this.gloves[s].material = this.gloveMat[s] = swap(this.gloveMat[s], (look.mitts ? mittMaterial : gloveMaterial)(look.gloves, this.wear[s]));
     if (look.shorts !== was.shorts) { const old = this.trunks.material, t = old.userData.u.uCloth.value; this.trunks.material = swap(old, shortsMaterial(look.shorts)); t.dispose(); }
     if (look.boots !== was.boots) { const m = swap(this.boots[0].material, bootMaterial(look.boots)); for (const b of this.boots) b.material = m; }
-    this.look = look;
+    if (this.wraps && look.wraps !== was.wraps) for (const s of 'LR') this.wraps.mat[s] = swap(this.wraps.mat[s], wrapMaterial(look.wraps, this.skinMat, this.wraps.wear[s]));
+    this.look = look; if (bare) this.hands('wraps');
   }
 
   set(name, w) { this.morph[MORPHS.indexOf(name)] = w; }
@@ -144,7 +162,8 @@ export class Fighter {
       q1.copy(r.q['hand' + s]).multiply(r['glove' + s]);
       g.matrix.compose(r.p['hand' + s], q1, v2.set(k * (1 + sq * 0.5), k * (1 + sq * 0.5), k * (1 - sq)));
       g.matrixWorld.copy(g.matrix);
-      cuffBend(v1.subVectors(r.p['hand' + s], r.p['fore' + s]).normalize().applyQuaternion(q2.copy(q1).invert()), this.wear[s].uBend.value);
+      if (this.bare) windTo(this.wear[s], q1, r['glove' + s], r.q['twi' + s], r.q['fore' + s]);
+      else cuffBend(v1.subVectors(r.p['hand' + s], r.p['fore' + s]).normalize().applyQuaternion(q2.copy(q1).invert()), this.wear[s].uBend.value);
     }
   }
 

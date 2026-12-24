@@ -57,11 +57,11 @@ export class Bout {
     this.arena.enter(this.scene);
     const lvl = o.level ?? 1, hair = this.stage.tier ? 9 : 6;
     this.A = new Fighter(o.player.id, o.player.look, { level: lvl, hairLayers: hair });
-    const foeLook = o.foeLook || LOOKS[o.foe.id] || o.foe.look; // in a friendly match the other one wears what he has chosen
+    const foeLook = o.foeLook || o.foe.look || LOOKS[o.foe.id]; // in a friendly match the other one wears what he has chosen; a mate of the gym and a friend's boxer bring their own kit
     this.B = o.body || new Fighter(o.foe.id, foeLook, { level: lvl, hairLayers: hair });
     if (o.second) { this.C = o.second; this.lent = true; this.home = o.second.group.parent; }
     this.a = new Animator(this.A, { south: o.player.south, style: o.player.style, seed: 1 }); // style: somebody of the roster in the player's hands keeps his stance
-    this.b = new Animator(this.B, { south: !!o.foe.south, style: o.foe.id, seed: 2 });
+    this.b = new Animator(this.B, { south: !!o.foe.south, style: o.foe.stance || o.foe.id, seed: 2 }); // stance: somebody of the roster whose guard he borrows
     this.scene.add(this.A.group, this.B.group);
     /** Against another phone the match is given: it is its server that decides, and time never slows for one of the two. */
     this.net = !!o.match;
