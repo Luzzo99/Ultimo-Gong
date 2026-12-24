@@ -84,8 +84,8 @@ Il combattimento tra due telefoni (ancora spento) conosce le sequenze: protocoll
 
 - 403 prove automatiche, 0 fallite. Tra queste, oltre 4000 combinazioni di gesti dei due pollici su quattro forme di schermo e
   con i lati scambiati: ogni comando arriva una volta sola.
-- Incontri simulati: 146 tocchi su 150 sul pulsante fanno partire la mossa. Gli altri 4 sono stati sostituiti dal gesto
-  successivo dello stesso giocatore.
+- Incontri simulati con due pollici disordinati, sulla versione pubblicata: 76 tocchi su 78 sul pulsante fanno partire la mossa,
+  in 2 casi no.
 - Nel gioco vero, con dita simulate, telefono in verticale e in orizzontale, lati normali e scambiati: le quattro mosse mentre
   l'altro pollice cammina, le due sequenze, il colpo firma, la finale, la lezione, l'editor.
 - Schermo e densità di un telefono Android, in Chrome: pulsante e sequenze.
