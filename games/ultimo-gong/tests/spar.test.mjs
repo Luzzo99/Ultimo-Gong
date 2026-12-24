@@ -29,6 +29,7 @@ const good = (late = 0) => (S, s, n) => {
   if (s.guard && l !== null && l < 0.7) m.guard(true); if (s.low && l !== null && l < 0.7) m.guard(true, true);
   if (s.foe && s.dir && l !== null && l < 0.20) once('go', () => m.evade(s.dir));
   if (s.id === 'counter' && S.open > 0 && S.open < 1.4 - late) once('hit', () => m.punch('straight', 'R'));
+  if (s.id === 'special' && S.open > 0 && S.open < 2.4 - late) once('hit', () => m.special());
   if (s.id === 'pivot') { if (n.t < 0.3) m.move(0, 1); once('go', () => m.pivot(1)); if (n.t > 0.55 + late) once('hit', () => m.punch('straight', 'R')); }
 };
 
@@ -39,7 +40,7 @@ test('the lesson can be finished at the first attempt, whatever the body and the
 });
 test('and there is time to think: the answers after a pivot and a dodge may come late', () => { const r = play({ from: 'counter', to: 'bye', act: good(0.55) }); assert.deepEqual(r.bad, []); assert.equal(r.seen.at(-1), 'bye'); });
 test('whoever stands still learns why, and gets another go', () => {
-  for (const [id, why] of [['guard', ['late']], ['right', ['late']], ['left', ['late']], ['back', ['late']], ['low', ['late']], ['counter', ['late']]]) { const r = play({ from: id, max: 14, act: () => {} }); assert.equal(r.seen.at(-1), id); assert.ok(r.bad.length >= 3, id + r.bad); assert.ok(r.bad.every((x) => why.includes(x)), `${id}: ${r.bad}`); }
+  for (const [id, why] of [['guard', ['late']], ['right', ['late']], ['left', ['late']], ['back', ['late']], ['low', ['late']], ['counter', ['late']], ['special', ['late']]]) { const r = play({ from: id, max: 14, act: () => {} }); assert.equal(r.seen.at(-1), id); assert.ok(r.bad.length >= 3, id + r.bad); assert.ok(r.bad.every((x) => why.includes(x)), `${id}: ${r.bad}`); }
 });
 test('the wrong answer does not pass', () => {
   const at = (from, max, before, f) => play({ from, max, act: (S, s, n) => { const l = left(S.m); if (l !== null && l < before && !n.go) { n.go = 1; f(S.m); } } });
@@ -48,6 +49,8 @@ test('the wrong answer does not pass', () => {
   const wrong = at('right', 12, 0.2, (m) => m.evade(-1)); assert.equal(wrong.seen.at(-1), 'right'); assert.ok(wrong.bad.length && wrong.bad.every((x) => x === 'side'), String(wrong.bad));
   const block = play({ from: 'right', max: 12, act: (S) => S.m.guard(true) }); assert.equal(block.seen.at(-1), 'right'); assert.ok(block.bad.every((x) => x === 'guard'), String(block.bad));
   const mute = at('counter', 14, 0.2, (m) => m.evade(1)); assert.ok(mute.bad.length && mute.bad.every((x) => x === 'slow'), String(mute.bad));
+  const unanswered = at('special', 14, 0.2, (m) => m.evade(1)); assert.ok(unanswered.bad.length && unanswered.bad.every((x) => x === 'slow'), String(unanswered.bad));
+  const ordinary = play({ from: 'special', max: 9, act: (S, s, n) => { const l = left(S.m); if (l !== null && l < 0.2 && !n.go) { n.go = 1; S.m.evade(1); } if (S.open > 0 && S.open < 2.4 && !n.hit) { n.hit = 1; S.m.punch('straight', 'R'); } } }); assert.equal(ordinary.seen.at(-1), 'special', 'a plain counter is not the special one');
   const front = play({ from: 'pivot', max: 8, act: (S, s, n) => { if (!n.go && n.t > 0.3) { n.go = 1; S.m.punch('straight', 'R'); } } }); assert.equal(front.seen.at(-1), 'pivot');
   const hand = play({ from: 'hook', max: 6, act: (S, s, n) => { if (!n.go && n.t > 0.3) { n.go = 1; S.m.punch('hook', 'R'); } } }); assert.equal(hand.seen.at(-1), 'hook');
   // The step back: a dodge to the side is not it, nor is walking away; the gathered punch: a plain one is not it.
@@ -62,14 +65,15 @@ test('nobody gets hurt, nobody runs out of breath, nobody leaves the taped squar
 /** Somebody with two thumbs in front of the lesson, from step `from`. do(id): what Ada draws for that step, and nothing else. */
 function thumbs(from, south = false) {
   const S = new Spar({ player: plain, south, size: { p: 1, f: 0.915 } }), H = new Thumbs((c) => obey(S.m, c, -24)), A = { ...rest(390, 844, { bottom: 34 }), ...knobs(390, 844, { bottom: 34, top: 59 }) }, o = { S, H, now: 1000, id: 0, why: [], half: 0 }; H.south = south; H.lay(390, 844); H.knobs = { guard: A.guard, dodge: A.dodge }; H.shown = { guard: true, dodge: true }; S.i = STEPS.findIndex((x) => x.id === from) - 1; S.next();
-  o.run = (s) => { for (let k = 0; k < s * 120; k++) { o.now += 1000 / 120; H.tick(o.now); for (const e of S.step(1 / 120)) { if (e.ev === 'lessonWrong' || e.ev === 'lessonAgain') o.why.push(e.why); if (e.ev === 'lessonHalf') o.half++; } } };
+  o.run = (s) => { for (let k = 0; k < s * 120; k++) { o.now += 1000 / 120; H.full = !!S.s?.grit && S.m.ripe(); H.tick(o.now); for (const e of S.step(1 / 120)) { if (e.ev === 'lessonWrong' || e.ev === 'lessonAgain') o.why.push(e.why); if (e.ev === 'lessonHalf') o.half++; } } };
   o.flick = (dx = 0, dy = 0, stay = 0, b = 'right') => { const q = ++o.id, { x, y } = A[b]; H.down(q, x, y, o.now); for (let k = 1; k <= 8; k++) { o.run(1 / 120); H.move(q, x + (dx * k) / 8, y + (dy * k) / 8, o.now); } if (stay) o.run(stay); H.up(q, o.now); };
+  o.vee = () => { const q = ++o.id, { x, y } = A.right; H.down(q, x, y - 30, o.now); for (const [n, a, b] of [[10, -30, 38], [10, 38, -52]]) for (let k = 1; k <= n; k++) { o.run(1 / 120); H.move(q, x + 2, y + a + ((b - a) * k) / n, o.now); } H.up(q, o.now); };
   o.until = (l) => { for (let k = 0; k < 1200 && !(left(S.m) !== null && left(S.m) < l); k++) o.run(1 / 120); }; o.next = (want) => { for (let k = 0; k < 520 && S.s.id !== want; k++) o.run(1 / 120); assert.equal(S.s.id, want, String(o.why)); o.run(0.3); };
   const on = (b) => { const q = ++o.id; H.down(q, A[b].x, A[b].y, o.now); return q; };
   o.play = (list) => {
     let kept = null; for (const [b, g, s] of list) {
       if (g === 'lean' || g === 'push') { kept = on(b); const [dx, dy] = g === 'push' ? [0, -46] : LEAN[s]; H.move(kept, A[b].x + dx, A[b].y + dy, o.now); o.run(0.12); } else if (g === 'gather') { kept = on(b); o.run(1.05); } else if (g === 'hold') o.flick(0, 0, 0.9, b);
-      else if (g === 'twice') { o.flick(0, 0, 0, b); o.run(0.05); o.flick(0, 0, 0.95, b); } else if (g === 'press' || g === 'late') o.flick(0, 0, 0, b); else if (g === 'answer') o.flick(...(south ? MOVE.tap : MOVE.up)); else o.flick(...(s ? MOVE[g][s] : MOVE[g]), 0, b);
+      else if (g === 'twice') { o.flick(0, 0, 0, b); o.run(0.05); o.flick(0, 0, 0.95, b); } else if (g === 'press' || g === 'late') o.flick(0, 0, 0, b); else if (g === 'vee') o.vee(); else if (g === 'answer') o.flick(...(south ? MOVE.tap : MOVE.up)); else o.flick(...(s ? MOVE[g][s] : MOVE[g]), 0, b);
     }
     if (kept) H.up(kept, o.now);
   };
@@ -82,13 +86,13 @@ test('the gestures that Ada draws are the ones that work, for both stances', () 
     const o = thumbs('jab', south); o.run(0.3); for (const [id, then] of [['jab', 'cross'], ['cross', 'hook'], ['hook', 'hookR'], ['hookR', 'upper'], ['upper', 'body'], ['body', 'guard']]) { o.do(id); o.next(then); }
     o.until(0.8); o.do('guard'); o.next('load'); o.flick(); o.run(0.5); assert.deepEqual(o.why.splice(0), ['hold'], 'a tap is not a gathered punch'); o.do('load');
     o.next('right'); o.until(0.24); o.do('right'); o.next('left'); o.until(0.34); o.do('left'); o.next('back'); o.until(0.32); o.do('back'); o.next('counter');
-    o.until(0.24); o.do('counter'); for (let k = 0; k < 90 && !o.half; k++) o.run(1 / 120); o.answer('counter'); o.next('low'); o.until(0.9); o.do('low'); o.next('pivot'); o.do('pivot'); o.run(0.35); o.answer('pivot'); o.next('bye'); assert.deepEqual(o.why, [], `south ${south}`);
+    o.until(0.24); o.do('counter'); for (let k = 0; k < 90 && !o.half; k++) o.run(1 / 120); o.answer('counter'); o.next('low'); o.until(0.9); o.do('low'); o.next('pivot'); o.do('pivot'); o.run(0.35); o.answer('pivot'); o.next('special'); o.half = 0; o.until(0.24); o.do('special'); for (let k = 0; k < 90 && !o.half; k++) o.run(1 / 120); o.answer('special'); o.next('bye'); assert.deepEqual(o.why, [], `south ${south}`);
   }
 });
 test('whoever prefers the gestures without buttons passes the lesson all the same', () => {
   const o = thumbs('guard'), flick = (g, s, b) => o.flick(...(s ? MOVE[g][s] : MOVE[g]), 0, b); o.H.shown = { guard: false, dodge: false }; o.run(0.3); o.until(0.8); o.flick(0, 0, 0.9); o.next('load'); { const q = ++o.id, { x, y } = rest(390, 844).right; o.H.down(q, x, y, o.now); o.run(1.05); for (let k = 1; k <= 6; k++) { o.run(1 / 120); o.H.move(q, x, y - 10 * k, o.now); } o.H.up(q, o.now); }
   o.next('right'); o.until(0.24); flick('aside', 'R'); o.next('left'); o.until(0.24); flick('aside', 'L'); o.next('back'); o.until(0.22); flick('pull', '', 'left'); o.next('counter'); o.until(0.24); flick('aside', 'R'); for (let k = 0; k < 90 && !o.half; k++) o.run(1 / 120); o.flick(...MOVE.up); o.next('low');
-  o.until(0.9); { const q = ++o.id, { x, y } = rest(390, 844).right; o.H.down(q, x, y, o.now); o.run(0.22); o.H.move(q, x, y + 34, o.now); o.run(0.9); o.H.up(q, o.now); } o.next('pivot'); const w = ++o.id; o.H.down(w, 90, 600, o.now); o.H.move(w, 90, 554, o.now); o.run(0.12); flick('aside', 'R'); o.H.up(w, o.now); o.run(0.35); o.flick(); o.next('bye'); assert.deepEqual(o.why, []);
+  o.until(0.9); { const q = ++o.id, { x, y } = rest(390, 844).right; o.H.down(q, x, y, o.now); o.run(0.22); o.H.move(q, x, y + 34, o.now); o.run(0.9); o.H.up(q, o.now); } o.next('pivot'); const w = ++o.id; o.H.down(w, 90, 600, o.now); o.H.move(w, 90, 554, o.now); o.run(0.12); flick('aside', 'R'); o.H.up(w, o.now); o.run(0.35); o.flick(); o.next('special'); o.half = 0; o.until(0.24); flick('aside', 'R'); for (let k = 0; k < 90 && !o.half; k++) o.run(1 / 120); o.vee(); o.next('bye'); assert.deepEqual(o.why, []);
 });
 test('a gesture that is not the one asked for: Ada says what was different', () => {
   for (const [id, move, why] of [['jab', MOVE.up, 'still'], ['cross', MOVE.tap, 'flick'], ['cross', MOVE.long, 'short'], ['cross', MOVE.slant.L, 'upright'], ['hook', MOVE.up, 'slant'], ['hook', MOVE.aside.L, 'slant'], ['hook', MOVE.slant.R, 'side'], ['upper', MOVE.up, 'long'], ['upper', MOVE.slant.R, 'upright'], ['body', MOVE.aside.R, 'down']]) {
@@ -100,7 +104,7 @@ test('Ada has an answer to everything the rules ask of an opponent', () => {
   assert.ok(asked.size >= 8, String([...asked])); for (const k of asked) assert.equal(typeof ada[k], 'function', k);
 });
 test('every step has its words, its gesture and its key; nothing asks to duck, and the only buttons named are the two on the glass', () => {
-  const L = T.lesson, A = { ...rest(390, 844), ...knobs(390, 844) }, K = ['drag', 'tap', 'up', 'slant', 'long', 'down', 'hold', 'push', 'answer', 'lean', 'press', 'gather', 'late', 'twice'], CSS = readFileSync(new URL('../web/css/style.css', import.meta.url), 'utf8'); for (const g of K) if (g !== 'answer') assert.ok(CSS.includes(`.ask .${g}`), `${g} is drawn`); for (const s of STEPS) { assert.ok(L.steps[s.id], s.id); if (s.tap) continue; assert.ok(s.show.every(([b, g]) => A[b] && K.includes(g)) && L.keys[s.id], s.id); if (s.then) assert.ok(L.then[s.id] && s.after && L.keys[s.id + '2'], s.id); }
-  for (const w of ['late', 'early', 'slow', 'high', 'guard', 'other', 'side', 'far', 'hold', 'back']) assert.ok(L.why[w], w); const { keys, ...how } = T.how, touch = JSON.stringify({ how, lesson: { ...L, desk: 0, keys: 0 }, tips: T.tips, camera: T.camera, drills: Object.values(T.drills).map((d) => d.how) });
+  const L = T.lesson, A = { ...rest(390, 844), ...knobs(390, 844) }, K = ['drag', 'tap', 'up', 'slant', 'long', 'down', 'hold', 'push', 'answer', 'lean', 'press', 'gather', 'late', 'twice', 'vee'], CSS = readFileSync(new URL('../web/css/style.css', import.meta.url), 'utf8'); for (const g of K) if (g !== 'answer') assert.ok(CSS.includes(`.ask .${g}`), `${g} is drawn`); for (const s of STEPS) { assert.ok(L.steps[s.id], s.id); if (s.tap) continue; assert.ok(s.show.every(([b, g]) => A[b] && K.includes(g)) && L.keys[s.id], s.id); if (s.then) assert.ok(L.then[s.id] && s.after && L.keys[s.id + '2'], s.id); }
+  for (const w of ['late', 'early', 'slow', 'high', 'guard', 'other', 'side', 'far', 'hold', 'back', 'vee']) assert.ok(L.why[w], w); const { keys, ...how } = T.how, touch = JSON.stringify({ how, lesson: { ...L, desk: 0, keys: 0 }, tips: T.tips, camera: T.camera, drills: Object.values(T.drills).map((d) => d.how) });
   assert.ok(!/abbass/i.test(JSON.stringify(T)), 'nothing asks to duck'); assert.ok(!/\b(levetta|leva|freccia|frecce|scudo|joystick|medaglion\w*|tasto)\b/i.test(touch), touch.match(/.{30}\b(leva|freccia|frecce|scudo|joystick|medaglion\w*|tasto)\b/i)?.[0]); for (const k in T.tipKeys) assert.ok(T.tips[k], k);
 });

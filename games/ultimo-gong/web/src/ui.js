@@ -5,6 +5,7 @@ import { flag, profile } from './profile.js';
 import { recipe, tierOf } from './stats.js';
 import { CODE } from './net.js';
 import { COMBOS } from './sim.js';
+import { COST, FINISH, FINISHERS, MOVES } from './specials.js';
 import { LIMITS } from './career.js';
 import { DOES, parseSigns, SIGNS } from './thumbs.js';
 import { ACTIONS, label } from './pads.js';
@@ -14,7 +15,7 @@ import { gesture, icon, star } from './icons.js';
 import { LV } from './drills.js';
 import { count, GOALS, LEVELS, PAY } from './games.js';
 import { frame, hand } from './camera.js';
-import { beat, own, seen, TOUR } from './world.js';
+import { beat, own, seen, stop, TOUR } from './world.js';
 import { ada, btn, clock, edges, face, G, glyph, grown, head, ico, levelNote, pick, picture, punchSign, rankBadge, risen, scores, seg, STEPS, tenBars } from './bits.js';
 import { Pages } from './pages.js';
 
@@ -152,7 +153,7 @@ export class Ui {
     const row = (l, a, b) => `<span>${l}</span><span>${a}</span><span>${b}</span>`, cards = scores(r);
     this.set(`<section class="screen result"><div class="cols"><div class="said"><div class="ttl ${w ? 'w' : ''}">${title}</div><div class="how">${T.result[r.how]}${cards}. ${T.result.at(r.round, clock(r.time))}</div>${w ? `<p>«${esc(foe.lines.lose)}» ${esc(foe.first)}</p>` : ada(pick(T.adaLose))}</div><div class="sum">
       <div class="tally"><span></span><span class="hd">${esc(m.name.split(' ')[0])}</span><span class="hd">${esc(foe.nick)}</span>${row(T.result.landed, p.landed, f.landed)}${row(T.result.dodged, p.dodged + p.parried, f.dodged)}${row(T.result.best, p.best, f.best)}${row(T.result.downs, m.f.downs, m.p.downs)}</div>
-      <div class="gain">${p0 && w && out.first && !out.more && (p0.kind === 'cup' || p0.kind === 'dare') ? `<span class="alt">${icon(T.map.icons[p0.kind])}${T.result[p0.kind]}</span>` : ''}${grown(out.growth)}${out.title ? `<span class="alt">${icon('belt')}${esc(out.title)}</span>` : ''}${out.purse ? `<span>+ ${T.euro(out.purse)}</span>` : ''}${out.sessions ? `<span class="alt">+ ${out.sessions === 1 ? T.result.one : T.result.sessions}</span>` : ''}${out.circuit ? `<span class="alt">${T.result.newCircuit}</span>` : ''}${out.prize ? `<span class="alt">${T.prizeWon(esc(out.prize.name))}</span>` : ''}${out.more ? `<span class="alt">${T.result.through(T.map.round(out.step + 1, out.of))}</span>` : ''}${out.zones.map((z) => `<span class="alt">${T.result.newZone(esc(z.name))}</span>`).join('')}</div>
+      <div class="gain">${p0 && w && out.first && !out.more && (p0.kind === 'cup' || p0.kind === 'dare') ? `<span class="alt">${icon(T.map.icons[p0.kind])}${T.result[p0.kind]}</span>` : ''}${grown(out.growth)}${out.title ? `<span class="alt">${icon('belt')}${esc(out.title)}</span>` : ''}${out.purse ? `<span>+ ${T.euro(out.purse)}</span>` : ''}${out.sessions ? `<span class="alt">+ ${out.sessions === 1 ? T.result.one : T.result.sessions}</span>` : ''}${out.learned ? [...out.learned.moves.map((id) => T.moves[id]), ...out.learned.finishers.map((id) => T.finishers[id])].map((x) => `<span class="alt">${icon('glove')}${T.result.learned(x.name)}</span>`).join('') : ''}${out.circuit ? `<span class="alt">${T.result.newCircuit}</span>` : ''}${out.prize ? `<span class="alt">${T.prizeWon(esc(out.prize.name))}</span>` : ''}${out.more ? `<span class="alt">${T.result.through(T.map.round(out.step + 1, out.of))}</span>` : ''}${out.zones.map((z) => `<span class="alt">${T.result.newZone(esc(z.name))}</span>`).join('')}</div>
       <div class="row">${out.free ? btn('again', T.free.again, 'ghost grow') + btn('after', T.free.out, 'red grow') : p0 ? (out.more || (w && out.first) ? '' : btn('fight', w ? T.result.again : T.result.retry, 'ghost grow', p0.id)) + btn('after', out.more ? T.result.on(T.map.round(out.step + 1, out.of)) : w && out.first ? T.result.next : T.result.map, 'red grow') : (w && out.first ? '' : btn('fight', T.result.again, 'ghost grow', foe.id)) + btn('after', w && (out.crown || out.zones.length) ? T.result.next : T.result.gym, 'red grow')}</div></div></div></section>`);
   }
   // ---- a friendly match with another phone ------------------------------------------------------
@@ -223,8 +224,15 @@ export class Ui {
   }
 
   combos() {
-    const s = this.c.s, k = punchSign(s.south);
-    this.set(`<section class="screen solid">${head(T.combos.title, 'train')}<div class="scroll"><p style="margin-bottom:8px">${T.combos.hint}</p>${COMBOS.map((c) => `<div class="note"><b>${c.name}</b>${c.seq.map(k).join('')}<span class="small" style="display:block;margin-top:4px">${s.combos[c.name] ? `${T.combos.done}: ${s.combos[c.name]}` : T.combos.todo}</span></div>`).join('')}</div></section>`);
+    const s = this.c.s, k = punchSign(s.south), X = T.tech, has = this.c.techniques, top = this.root.querySelector('.tech .scroll')?.scrollTop || 0;
+    const from = (id) => { const f = FOES.find((x) => x.id === id); return f ? X.beat(esc(f.nick)) : X.win(esc(stop(id)?.name || '')); }, lock = (id) => `<span class="small lk">${icon('lock')}${from(id)}</span>`;
+    const move = (id) => { const w = T.moves[id], on = has.moves.includes(id); return `<li class="tq${on ? '' : ' off'}"><b>${w.name}</b><span>${w.when}</span><p>${w.what}</p>${on ? '' : lock(MOVES[id].from)}</li>`; };
+    const fin = (id) => { const w = T.finishers[id], on = has.finishers.includes(id), sel = has.finish === id; return on ? `<li><button class="tq${sel ? ' on' : ''}" data-a="finisher" data-v="${id}" aria-pressed="${sel}"><b>${w.name}</b><span>${sel ? X.chosen : X.choose}</span><p>${w.what}</p></button></li>` : `<li class="tq off"><b>${w.name}</b><p>${w.what}</p>${lock(FINISHERS[id].from)}</li>`; };
+    this.set(`<section class="screen solid tech">${head(X.title, 'train')}<div class="scroll"><p class="vee">${gesture('vee')}<span>${X.how}</span></p>
+      <h3 class="lbl">${X.counters}</h3><p class="small">${X.countersSay(COST)}</p><ul class="tqs">${Object.keys(MOVES).map(move).join('')}</ul>
+      <h3 class="lbl">${X.finals}</h3><p class="small">${X.finalsSay(Math.round(FINISH.hp * 100), FINISH.cost)}</p><ul class="tqs">${Object.keys(FINISHERS).map(fin).join('')}</ul>
+      <h3 class="lbl">${T.combos.title}</h3><p class="small" style="margin-bottom:8px">${T.combos.hint}</p>${COMBOS.map((c) => `<div class="note"><b>${c.name}</b>${c.seq.map(k).join('')}<span class="small" style="display:block;margin-top:4px">${s.combos[c.name] ? `${T.combos.done}: ${s.combos[c.name]}` : T.combos.todo}</span></div>`).join('')}</div></section>`);
+    if (top) this.root.querySelector('.tech .scroll').scrollTop = top;
   }
 
   options(from = 'hub') {
@@ -289,7 +297,7 @@ export class Ui {
     P.querySelector('.cam').setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((a * 180) / Math.PI - 90).toFixed(1)})`);
   }
   /** The gestures, one next to the other. few: only those that a fight cannot do without. */
-  signs(few) { return `<div class="howto">${T.how.rows.slice(0, few ? 8 : 99).map(([g, a, b, s]) => `<div>${s === 'LR' ? `<span class="two">${gesture(g, 'L')}${gesture(g, 'R')}</span>` : gesture(g, s || 'L')}<span><b>${b}</b>${a}</span></div>`).join('')}</div>`; }
+  signs(few) { return `<div class="howto">${T.how.rows.slice(0, few ? 9 : 99).map(([g, a, b, s]) => `<div>${s === 'LR' ? `<span class="two">${gesture(g, 'L')}${gesture(g, 'R')}</span>` : gesture(g, s || 'L')}<span><b>${b}</b>${a}</span></div>`).join('')}</div>`; }
   /** The buttons have gone: what takes their place, before the first bell without them. a, v: where he was going. */
   news(a, v) { this.set(`<section class="screen solid"><div class="head">${a === 'go' ? ico('mapAt', 'back', T.back, v) : ico('hub', 'back', T.back)}<h2>${T.how.newTitle}</h2></div><div class="scroll"><p style="margin-bottom:10px">${T.how.newText}</p>${this.signs(true)}</div><div class="row pair" style="padding-top:8px">${btn('lessonHere', T.how.newTry, 'ghost')}<button class="btn red grow" data-a="known" data-then="${esc(`${a}|${v ?? ''}`)}">${T.how.newGo}</button></div></section>`); }
   how(from) { this.set(`<section class="screen solid">${head(T.how.title, from === 'pause' ? 'optionsPause' : from === 'stop' ? 'pauseBack' : from === 'net' ? 'netBack' : 'options')}<div class="scroll"><p style="margin-bottom:10px">${T.how.intro}</p>${this.signs()}<div style="margin-top:14px;display:grid;gap:9px">${T.how.more.map((t) => `<p>${t}</p>`).join('')}${T.how.keys.map((t) => `<p class="small">${t}</p>`).join('')}</div></div></section>`); }

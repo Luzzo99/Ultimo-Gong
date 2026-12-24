@@ -14,6 +14,7 @@ export function obey(m, c, az = 0) {
   else if (c.k === 'back') m.back();
   else if (c.k === 'dash') { const g = steer(c.x || 0, c.y || 0, az); obey(m, dash(m, g.r, g.f), az); } // the button: which dodge it is depends on the fight
   else if (c.k === 'pivot') m.pivot(c.dir);
+  else if (c.k === 'special') m.special();
   else if (c.k === 'guard') m.guard(c.on, c.low);
   else if (c.k === 'move') { const g = steer(c.x, c.y, az); m.move(g.r, g.f); }
 }
@@ -36,7 +37,7 @@ class Coach {
 /**
  * The lesson. tap: goes on with a touch. marks: places to reach, [right, forwards] from where he is. want: a punch, on the
  * mitts, and its hand: L, R, the one in front (lead), the other (rear), or either (''). loaded: any punch, gathered behind the gloves first. foe: the punch she throws. guard: it has to be stopped, low: with the low guard. moves: the dodges that count, dir: to
- * which side. then: what has to follow (side: a blow from the side; counter: a blow after the dodge). show: which thumb, or which of the two
+ * which side. then: what has to follow (side: a blow from the side; counter: a blow after the dodge; special: a special counter, for which there is grit). show: which thumb, or which of the two
  * buttons, and which gesture, see ask() in hud.js; after: once the first part is done; answer: the straight of the hand that the dodge has loaded.
  */
 const DODGES = ['side', 'pivot'];
@@ -57,6 +58,7 @@ export const STEPS = [
   { id: 'counter', foe: ['straight', 'R'], moves: DODGES, dir: 1, then: 'counter', show: [['dodge', 'tap']], after: [['right', 'answer']] },
   { id: 'low', foe: ['body', 'R'], low: true, show: [['guard', 'twice']] },
   { id: 'pivot', moves: ['pivot'], then: 'side', show: [['left', 'push'], ['dodge', 'press']], after: [['right', 'tap']] },
+  { id: 'special', foe: ['straight', 'R'], moves: ['side'], dir: 1, then: 'special', grit: 60, show: [['dodge', 'tap']], after: [['right', 'vee']] },
   { id: 'bye', tap: true },
 ];
 
@@ -71,12 +73,14 @@ export class Floor {
   emit(ev, o) { this.out.push({ ...o, ev }); }
   /** The hand that is being waited for, where a gesture does not say which: L, R or ''. */
   get wish() { return ''; }
+  /** The grit he has: none, but where it is needed. */
+  get grit() { return 0; }
 
   /** Moves the two of them and the lesson; returns what happened. */
   step(dt) {
     const { m } = this, { p, f } = m; this.acc = Math.min(0.25, this.acc + dt);
     while (this.acc >= DT) {
-      this.acc -= DT; Object.assign(p, { hp: p.max, cap: p.max, daze: 0, grit: 0, stCap: p.stMax, st: Math.max(p.st, p.stMax * 0.45), guard: p.guardMax }); Object.assign(f, { hp: f.max, cap: f.max, st: f.stMax, stCap: f.stMax, guard: f.guardMax, open: 0 });
+      this.acc -= DT; Object.assign(p, { hp: p.max, cap: p.max, daze: 0, grit: this.grit, stCap: p.stMax, st: Math.max(p.st, p.stMax * 0.45), guard: p.guardMax }); Object.assign(f, { hp: f.max, cap: f.max, st: f.stMax, stCap: f.stMax, guard: f.guardMax, open: 0 });
       m.wish = this.wish; m.step(); for (const e of m.drain()) { this.out.push(e); this.judge(e); } this.lead();
     }
     this.rem = this.acc; const o = this.out; this.out = []; return o;
@@ -87,12 +91,13 @@ export class Floor {
 
 /** Ada's lesson. */
 export class Spar extends Floor {
-  constructor(o) { super(o); this.i = -1; this.s = null; }
+  constructor(o) { super(o); this.i = -1; this.s = null; const { p } = this.m; if (!p.moves.includes('risacca')) p.moves = ['risacca', ...p.moves]; } // the first one is hers to teach
 
   // ---- the lesson ---------------------------------------------------------------------------
   /** The hand of the punch that is wanted, L or R; '' when either will do. */
   get side() { const s = this.s && this.s.want && this.s.want[1], { lead } = this.m.p; return s === 'lead' ? lead : s === 'rear' ? (lead === 'L' ? 'R' : 'L') : s || ''; }
   get wish() { return this.side; }
+  get grit() { return (this.s && this.s.grit) || 0; }
   /** Whether somebody may look at how the thumb moves. */
   get gauge() { return !!this.s; }
   /** Another punch than the one that was asked for: what was different in the gesture. */
@@ -117,6 +122,7 @@ export class Spar extends Floor {
     if (this.ok) { if ((this.wait -= DT) <= 0) this.next(); return; }
     if (this.mark && Math.hypot(p.x - this.mark.x, p.z - this.mark.z) < 0.28) { if (++this.n < s.marks.length) { this.place(); this.emit('lessonMark'); } else this.done(); return; }
     if (this.open > 0 && (this.open -= DT) <= 0) return this.again('slow');
+    if (s.then === 'special' && this.open > 0 && p.after) p.counter = Math.max(p.counter, 0.4); // she waits for him, longer than anybody else will
     if (s.foe && this.at > 1e8 && !f.act && !this.open) return this.again('other'); // it went by, but not in the way the lesson wants
     if (s.foe && !f.act && !this.open && this.t > this.at && m.gap < 1.75) { this.t = 0; this.at = 1e9; m.throwPunch(f, s.foe[0], s.foe[1], { tell: this.tell, commit: 0.36 }); }
   }
@@ -128,8 +134,8 @@ export class Spar extends Floor {
       this.did = { move: e.move, t: m.clock }; if (s.foe || !s.moves || !s.moves.includes(e.move)) return;
       if (s.then) { this.open = 2.6; this.emit('lessonHalf', { step: s }); } else this.done();
     } else if (e.ev === 'slip' && me && s.foe && s.moves) {
-      if (!s.moves.includes(e.move)) this.again(s.moves[0] === 'back' ? 'back' : 'other'); else if (s.dir && e.dir !== s.dir) this.again('side'); else if (s.then) { this.open = 1.5; this.emit('lessonHalf', { step: s }); } else this.done();
+      if (!s.moves.includes(e.move)) this.again(s.moves[0] === 'back' ? 'back' : 'other'); else if (s.dir && e.dir !== s.dir) this.again('side'); else if (s.then) { this.open = s.then === 'special' ? 2.6 : 1.5; this.emit('lessonHalf', { step: s }); } else this.done();
     } else if ((e.ev === 'block' || e.ev === 'parry') && me && s.foe) { if (s.guard || (s.low && e.low)) this.done(); else this.again(s.low ? 'high' : 'guard'); } else if (e.ev === 'hit' && me) this.again(s.low ? (e.guarded ? 'high' : 'late') : this.did && m.clock - this.did.t > 0.34 && m.clock - this.did.t < 1.2 ? 'early' : 'late');
-    else if ((e.ev === 'hit' || e.ev === 'block') && !me && s.then && this.open > 0) { if (s.then === 'counter' ? e.tag === 'counter' : angleTo(m.f, m.p) > 0.3) this.done(); } else if (e.ev === 'whiff' && !me && s.foe) this.again('far');
+    else if ((e.ev === 'hit' || e.ev === 'block') && !me && s.then && this.open > 0) { if (s.then === 'special' ? e.move || this.emit('lessonWrong', { step: s, why: 'vee' }) : s.then === 'counter' ? e.tag === 'counter' : angleTo(m.f, m.p) > 0.3) this.done(); } else if (e.ev === 'whiff' && !me && s.foe) this.again('far');
   }
 }

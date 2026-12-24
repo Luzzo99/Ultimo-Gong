@@ -13,8 +13,8 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
 export class Hud {
   /** root: under the touch surface; nothing in there can be touched. top: above it, for the clock, that pauses. */
-  constructor(root, top, { pause }) { Object.assign(this, { root, top, last: {}, timers: new Set(), tipsLeft: {}, keys: false, at: null, lead: 'L', act: { pause } }); }
-  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.game = this.zones = this.queueEl = this.breath = this.bar = this.cueEl = this.riseEl = this.hintEl = this.gritEl = this.pauseB = this.glowEl = this.askEl = this.badge = this.knobEl = null; this.ruleMax = 0; }
+  constructor(root, top, { pause }) { Object.assign(this, { root, top, last: {}, timers: new Set(), tipsLeft: {}, keys: false, sign: '', at: null, lead: 'L', act: { pause } }); }
+  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.game = this.zones = this.queueEl = this.breath = this.bar = this.cueEl = this.riseEl = this.hintEl = this.gritEl = this.pauseB = this.glowEl = this.askEl = this.badge = this.knobEl = this.deedEl = null; this.ruleMax = 0; }
   soon(ms, f) { const t = setTimeout(() => { this.timers.delete(t); f(); }, ms); this.timers.add(t); }
   flash(el, ms) { this.root.append(el); this.soon(ms, () => el.remove()); return el; }
   put(k, el, css, v) { if (this.last[k] !== v) { this.last[k] = v; el.style.setProperty(css, v); } }
@@ -22,11 +22,11 @@ export class Hud {
   cls(k, el, c, on) { if (this.last[k] !== on) { this.last[k] = on; el.classList.toggle(c, on); } }
 
   // ---- fight ------------------------------------------------------------------------------
-  /** rule: { k, max } of tonight, or null; part: which fight of a tournament this is, in words. */
-  fight(me, foe, rounds, south = false, rule = null, part = '') {
+  /** marks: where on the line of the grit the special moves become possible, in hundredths. rule: { k, max } of tonight, or null; part: which fight of a tournament this is, in words. */
+  fight(me, foe, rounds, south = false, rule = null, part = '', marks = []) {
     this.clear(); this.root.hidden = false;
     this.root.classList.toggle('south', south); // left-handers see the ring mirrored: words swap sides too
-    const side = (c, n) => `<div class="bx ${c}"><div class="nm">${esc(n)}</div><div class="hp"><i class="cap"></i><i class="ghost"></i><i class="fill"></i></div><div class="st2"><i></i></div>${c === 'p' ? `<div class="gr" role="img" aria-label="${T.hud.grit}"><i></i></div><em>${T.hud.ready}</em>` : ''}<div class="pips"></div>${c === 'f' ? '<div class="mind" aria-live="polite"></div>' : ''}</div>`;
+    const side = (c, n) => `<div class="bx ${c}"><div class="nm">${esc(n)}</div><div class="hp"><i class="cap"></i><i class="ghost"></i><i class="fill"></i></div><div class="st2"><i></i></div>${c === 'p' ? `<div class="gr" role="img" aria-label="${T.hud.grit}"><i></i>${marks.map((x) => `<u style="left:${x}%"></u>`).join('')}</div><em>${T.hud.ready}</em>` : ''}<div class="pips"></div>${c === 'f' ? '<div class="mind" aria-live="polite"></div>' : ''}</div>`;
     const b = node(`<div class="bars">${side('p', me)}<div class="clock"><b>60</b><span></span></div>${side('f', foe)}</div>`);
     this.root.append(b); const R = rule && T.map.rules[rule.k]; this.badge = null; this.ruleMax = rule?.max;
     if (R || part) { this.badge = node(`<div class="tonight">${esc(part || (typeof R[2] === 'function' ? R[2](0, rule.max) : R[2]))}</div>`); this.root.append(this.badge); }
@@ -35,6 +35,13 @@ export class Hud {
     this.gritEl = b.querySelector('.gr i'); this.clock();
     this.ringEl = node('<svg class="ring" viewBox="0 0 120 120" hidden><circle class="t" cx="60" cy="60" r="26"/><circle class="o" cx="60" cy="60" r="54"/></svg>'); this.ringO = this.ringEl.querySelector('.o');
     this.top.append(this.ringEl); this.glows(); this.buttons();
+    this.deedEl = node(`<div class="deed" aria-live="polite" hidden><span></span><div><b></b><small></small><div class="ink"><i></i></div></div></div>`); this.root.append(this.deedEl); this.deedI = this.deedEl.querySelector('i');
+  }
+  /** What the gesture of the special moves would do now, by its name: it can only be read, and it goes away with the moment. w: see what() in sim.js; left: share of the time still there. */
+  deed(w, left = 1) {
+    const e = this.deedEl; if (!e) return; const k = w ? w.k + w.id : ''; if (this.last.deed !== k) { this.last.deed = k; e.hidden = !w; if (!w) return;
+      e.className = `deed ${w.k}`; e.querySelector('span').innerHTML = this.sign ? `<kbd>${esc(this.sign)}</kbd>` : gesture('vee'); e.querySelector('b').textContent = w.k === 'finish' ? T.finishers[w.id].name : T.moves[w.id].name; e.querySelector('small').textContent = w.k === 'finish' ? T.hud.finish : ''; if (w.k === 'finish') this.hush(); }
+    if (w) this.put('deedK', this.deedI, 'transform', `scaleX(${clamp(left).toFixed(2)})`);
   }
   /** What the opponent has made up his mind about, in a few words under his name: it stays a few seconds. hot: something he has understood of you. */
   mind(text, hot = false) { const e = this.f && this.f.f.e.querySelector('.mind'); if (!e || !text) return; const k = (this.mindK = (this.mindK || 0) + 1); e.textContent = text; e.classList.toggle('hot', hot); e.classList.add('on'); this.soon(4200, () => { if (this.mindK === k) e.classList.remove('on'); }); }
@@ -58,9 +65,9 @@ export class Hud {
     const full = m.p.grit >= 100 && m.phase === 'fight', a = m.p.act;
     this.put('grit', this.gritEl, 'transform', `scaleX(${clamp(m.p.grit / 100).toFixed(3)})`); this.cls('full', f.p.e, 'full', full); this.cls('typed', f.p.e, 'typed', this.keys); this.cls('over', this.top, 'over', m.phase === 'over');
     // Timing ring of the signature punch: closes on the sweet spot.
-    const on = !!(a && a.k === 'special' && !a.tapped && a.t < a.hit);
+    const on = !!(a && a.k === 'special' && !a.tapped && a.t < a.hit && (!a.beats || (a.sure && a.t > a.from))), from = a?.from || 0;
     if (this.last.ring !== on) { this.last.ring = on; this.ringEl.toggleAttribute('hidden', !on); }
-    if (on) { const k = clamp(a.t / a.sweet, 0, 1.25); this.ringEl.style.transform = `translate(${innerWidth / 2}px, ${innerHeight * (innerWidth > innerHeight ? 0.74 : 0.60)}px) scale(1.25)`; this.ringO.setAttribute('r', String(Math.max(8, 56 - 30 * k))); }
+    if (on) { const k = clamp((a.t - from) / (a.sweet - from), 0, 1.25); this.ringEl.style.transform = `translate(${innerWidth / 2}px, ${innerHeight * (innerWidth > innerHeight ? 0.74 : 0.60)}px) scale(1.25)`; this.ringO.setAttribute('r', String(Math.max(8, 56 - 30 * k))); }
   }
 
   pop(text, cls = '', small = '') { for (const e of this.root.querySelectorAll('.pop')) e.remove(); this.flash(node(`<div class="pop ${cls}">${esc(text)}${small ? `<small>${esc(small)}</small>` : ''}</div>`), 1050); }

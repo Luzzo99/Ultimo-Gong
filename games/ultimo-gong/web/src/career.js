@@ -7,6 +7,7 @@ import { count, KINDS, LEVELS, PAY, STEP, TRAINS } from './games.js';
 import { worth } from './profile.js';
 import { climb, table } from './ranking.js';
 import { BLANK, corner, CRAFT, current, DRILL_SKILLS, engine, fightXp, grow as addGrowth, GYM_CAP, levelOfXp, mine, overall, rankOf, recipe, START, STATS, tierOf, work, xpFor } from './stats.js';
+import { FINISHERS, finishersOf, movesOf, techniques } from './specials.js';
 import { ahead, BOOST, purseOf, sane, stop, stopOpen, suits, zone, zoneOpen, ZONES } from './world.js';
 
 const KEY = 'ultimo-gong';
@@ -67,6 +68,7 @@ const fresh = () => ({
   // best: the finest work on each exercise, 0-100, since the first careers; gym: for each exercise, one [points, goals] for each level tried
   // swipe: he knows the gestures, flow: and the two buttons with the special moves; a career from before them is told about it
   // won: stops of the world tour already won; cup: a tournament half way, { id, step, hp: share of health left }; at: the zone where he is
+  finish: '', // the finishing move he has chosen among those he knows; '' the first one. What he knows comes from what he has won: see specials.js
   won: [], cup: null, at: 'italia',
   boxers: {}, // the growth of whoever has been played: 'me' for the player's own, else the id in the roster; see stats.js
   born: 0, n: 0, after: 0, // when this career began, how many times it was saved, and which career it replaced
@@ -93,6 +95,7 @@ export function repair(raw) {
   for (const p of TROPHIES) if (s.won.includes(p.stop) && !s.own.includes(p.id)) s.own.push(p.id); else if (!s.won.includes(p.stop) && s.own.includes(p.id)) s.own.splice(s.own.indexOf(p.id), 1);
   { const c = raw.cup, p = c && stop(c.id); if (p && p.field?.length > 1 && stopOpen(s, p)) { const step = Math.round(num(c.step, 0, 0, p.field.length - 1)); if (step > 0) s.cup = { id: p.id, step, hp: num(c.hp, 1, 0.05, 1) }; } }
   { const z = zone(raw.at); if (z && z.id !== 'mondo' && zoneOpen(s, z)) s.at = z.id; }
+  if (typeof raw.finish === 'string' && finishersOf(s).includes(raw.finish)) s.finish = raw.finish;
   for (const k in s.gear) if (item(raw.gear?.[k])?.slot === k && s.own.includes(raw.gear[k])) s.gear[k] = raw.gear[k];
   if (raw.combos && typeof raw.combos === 'object') for (const k of Object.keys(raw.combos).slice(0, 80)) s.combos[k] = num(raw.combos[k], 0);
   if (raw.boxers && typeof raw.boxers === 'object') for (const id of ['me', ...ALL.map((f) => f.id)]) { const r = raw.boxers[id]; if (!r || typeof r !== 'object') continue; const xp = Math.round(num(r.xp, 0, 0, 1e7)), rec = { xp, lv: Math.min(levelOfXp(xp), Math.round(num(r.lv, 0))), pts: {}, use: {} }; for (const k of STATS) { const p = Math.round(num(r.pts?.[k], 0, 0, 100) * 100) / 100, u = num(r.use?.[k], 0); if (p) rec.pts[k] = p; if (u) rec.use[k] = u; } s.boxers[id] = rec; }
@@ -131,14 +134,20 @@ export class Career {
   circuitOf(f) { return CIRCUITS[f.circuit]; }
   /** What to do next, at home or around the world: see world.js. null when everything is won. */
   get goal() { return ahead(this.s); }
+  /** What he can do besides punches: { moves, finishers, finish }. */
+  get techniques() { return { moves: movesOf(this.s), finishers: finishersOf(this.s), finish: techniques(this.s).finish }; }
+  /** The finishing move he wants to use. */
+  finisher(id) { if (!finishersOf(this.s).includes(id)) return false; this.s.finish = id; this.save(); return true; }
+  /** What has been learned with a win: { moves, finishers }, from what he knew before. */
+  learned(was) { const now = this.techniques; return { moves: now.moves.filter((x) => !was.moves.includes(x)), finishers: now.finishers.filter((x) => !was.finishers.includes(x)) }; }
   /** Goes to train in another zone. The world title is fought at home. */
   travel(id) { const z = zone(id === 'mondo' ? 'italia' : id); if (!z || !zoneOpen(this.s, z) || this.s.at === z.id) return false; this.s.at = z.id; this.save(); return true; }
 
   perks() { const p = {}; for (const k in this.s.gear) for (const [n, v] of Object.entries(item(this.s.gear[k]).perks)) p[n] = (p[n] || 0) + v; return p; }
   look(gear = this.s.gear) { return { ...LOOKS[this.s.id || 'p_nino'], gloves: item(gear.gloves).look, shorts: { ...item(gear.shorts).look }, boots: item(gear.boots).look }; }
-  player() { const perks = this.perks(); return { id: this.s.id || 'p_nino', key: 'me', name: this.s.name || T.names[this.s.id || 'p_nino'], look: this.look(), stats: { ...this.s.stats }, perks, spec: engine(this.boxer().stats, perks), south: this.s.south }; }
+  player() { const perks = this.perks(); return { id: this.s.id || 'p_nino', key: 'me', name: this.s.name || T.names[this.s.id || 'p_nino'], look: this.look(), stats: { ...this.s.stats }, perks, spec: { ...engine(this.boxer().stats, perks), ...techniques(this.s) }, south: this.s.south }; }
   /** A boxer of the roster in the player's corner, as he has grown: his own stats and his own combination, none of the gear. */
-  playAs(id) { const f = foe(id); return { id: f.id, key: f.id, name: `${f.nick.replace(/ /g, '\u00a0')} ${f.first} ${f.last}`, look: LOOKS[f.id], stats: { ...this.s.stats }, perks: {}, spec: engine(this.boxer(id).stats, {}, [recipe(f)]), south: !!f.south, style: f.id }; }
+  playAs(id) { const f = foe(id); return { id: f.id, key: f.id, name: `${f.nick.replace(/ /g, '\u00a0')} ${f.first} ${f.last}`, look: LOOKS[f.id], stats: { ...this.s.stats }, perks: {}, spec: { ...engine(this.boxer(id).stats, {}, [recipe(f)]), ...techniques(this.s) }, south: !!f.south, style: f.id }; }
 
   // ---- growth ----------------------------------------------------------------------
   /** Everything about a boxer that can be played: 'me' for the player's own, else a boxer of the roster. */
@@ -157,7 +166,7 @@ export class Career {
 
   /** Applies a finished fight and says what changed. Throwing in the towel (r.forfeit) pays nothing. */
   settle(foe, r) {
-    const s = this.s, first = !s.beaten.includes(foe.id), win = r.winner === 'p', shut = this.shut(), out = { win, first, purse: 0, sessions: 0, circuit: false, crown: false, zones: [] };
+    const s = this.s, first = !s.beaten.includes(foe.id), win = r.winner === 'p', shut = this.shut(), knew = this.techniques, out = { win, first, purse: 0, sessions: 0, circuit: false, crown: false, zones: [] };
     this.count(r);
     if (r.forfeit) { this.save(); return out; }
     out.purse = Math.round((win ? foe.purse * (first ? 1 : 0.25) : foe.purse * (first ? 0.2 : 0.05)) / 10) * 10;
@@ -171,7 +180,7 @@ export class Career {
       if (foe.final) { out.crown = true; s.crowned = true; }
       out.zones = shut.filter((z) => zoneOpen(s, z));
     }
-    this.save();
+    out.learned = this.learned(knew); this.save();
     return out;
   }
   count(r) { const s = this.s; this.before = table(s); s.fights++; if (r.winner === 'p') { s.rec.w++; if (r.how !== 'PUNTI') s.rec.ko++; } else if (r.winner === 'f') s.rec.l++; else s.rec.d++; }
@@ -186,7 +195,7 @@ export class Career {
    * A tournament goes on until its last fight: what is won on the way is a part of its purse, and the rest comes at the end.
    */
   settleStop(c, r) {
-    const s = this.s, p = c.stop, first = !s.won.includes(p.id), win = r.winner === 'p', last = c.step >= c.of - 1, shut = this.shut(), out = { win, first, purse: 0, sessions: 0, stop: p, step: c.step, of: c.of, more: win && !last, zones: [], prize: null, title: '', world: false };
+    const s = this.s, p = c.stop, first = !s.won.includes(p.id), win = r.winner === 'p', last = c.step >= c.of - 1, shut = this.shut(), knew = this.techniques, out = { win, first, purse: 0, sessions: 0, stop: p, step: c.step, of: c.of, more: win && !last, zones: [], prize: null, title: '', world: false };
     this.count(r); s.cup = null; if (r.forfeit) { this.save(); return out; }
     out.growth = this.earn('me', r, r.tally, foe(p.field ? p.field[c.step][0] : p.foe));
     const all = purseOf(p) * (first ? 1 : 0.25), part = !win ? 0.15 / c.of : c.of === 1 ? 1 : last ? 0.6 : 0.4 / (c.of - 1); out.purse = Math.round((all * part) / 10) * 10;
@@ -198,7 +207,7 @@ export class Career {
       s.won.push(p.id); if (p.prize && !s.own.includes(p.prize)) { s.own.push(p.prize); out.prize = item(p.prize); }
       if (p.kind === 'title') { out.title = p.belt || zone(p.zone).champ; out.world = p.id === 'mo-title'; } out.zones = shut.filter((z) => zoneOpen(s, z));
     }
-    this.save(); return out;
+    out.learned = this.learned(knew); this.save(); return out;
   }
   combo(name) { this.s.combos[name] = (this.s.combos[name] || 0) + 1; }
 

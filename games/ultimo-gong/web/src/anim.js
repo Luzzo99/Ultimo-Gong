@@ -38,6 +38,10 @@ const headNow = (b, rem) => {
   const a = b.act, L = (b.low || 0) * (b.human === false ? 0.6 : 1), rest = [LOW.lat * L, LOW.up * L, LOW.fwd * L];
   return isDodge(a) && !(b.stun > 0) ? headPath(a.k, a.dir, (a.t + rem) * (a.quick || 1), a.from || [0, 0, 0], rest, b.slipK ?? 1) : b.head || rest;
 };
+/** A finishing move is a string of blows: which one is under way t seconds into it, and that one as if it were a punch by itself. */
+const turnTo = (B, i) => (i ? B[i - 1].t + Math.min(0.16, (B[i].t - B[i - 1].t) * 0.4) : 0);
+const beatOf = (a, rem = 0) => { let i = 0; while (i < a.beats.length - 1 && a.t + rem > turnTo(a.beats, i + 1)) i++; return i; };
+const partOf = (a, t, b) => { const B = a.beats, i = beatOf({ beats: B, t }), q = B[i], from = turnTo(B, i), rear = q.hand !== 'lead', last = i === B.length - 1; return { ...a, t: t - from, hit: q.t - from, end: last ? a.end - from : q.t - from + 0.6, type: q.type, rear, side: rear ? (b.lead === 'L' ? 'R' : 'L') : b.lead, pose: q.pose }; };
 const SHOW = new Set(['win', 'roar', 'pose']); // held for the public: feet closer, muscles hard
 export class Animator {
   constructor(fighter, { south = false, style = 'default', seed = 0 } = {}) {
@@ -161,7 +165,7 @@ export class Animator {
 
     // ---- which pose should the body be in?
     const key = this.hold || (a ? (isDodge(a) ? a.k : a.k === 'hit' ? 'hit' : 'act') : b && b.stun > 0 ? 'stun' : 'ready');
-    const fresh = a !== this.wasAct || key !== this.key;
+    const seg = act && act.beats ? beatOf(act, (opt.rem || 0)) : 0, fresh = a !== this.wasAct || key !== this.key || seg !== this.seg; this.seg = seg; // every blow of a finishing move is a punch of its own
     if (this.hold) T.set(typeof this.hold === 'string' ? G[this.hold] : this.hold);
     else if (!a && b && b.stun > 0) T.set(G.stun);
     else {
@@ -186,7 +190,7 @@ export class Animator {
     // Inertial blend: a new action starts from the pose and from the speed of the old one, and the difference melts away.
     const Q = this.pre, V = this.pv, O = this.off, W = this.ov, D = this.od;
     if (fresh) {
-      const d = act ? Math.min(0.14, act.hit * 0.5) : isDodge(a) ? 0.07 : this.hold ? (this.holdD ?? 0.45) : a && a.k === 'hit' ? 0.11 : 0.24;
+      const d = act ? (act.beats && seg ? 0.09 : Math.min(0.14, act.hit * 0.5)) : isDodge(a) ? 0.07 : this.hold ? (this.holdD ?? 0.45) : a && a.k === 'hit' ? 0.11 : 0.24;
       for (let i = 0; i < NCH; i++) { const x = (O[i] = Q[i] - T[i]), q0 = (W[i] = clamp(V[i], -9, 9)); D[i] = x * q0 < 0 ? Math.max(0.03, Math.min(d, (-5 * x) / q0)) : d; }
       this.offT = 0; this.offD = d;
     }
@@ -282,14 +286,14 @@ export class Animator {
   }
 
   punchPose(T, real, b, foe, fresh) {
-    const a = this.rem ? { ...real, t: real.t + this.rem } : real; // smooth between fixed steps
-    const c = a.side === b.lead ? 'L' : 'R', S = a.k === 'special' ? STRIKE.special : STRIKE[a.type + c], hit = a.hit;
-    const sd = a.k === 'special' ? 0.17 : Math.min(hit * 0.62, a.type === 'straight' ? 0.105 : 0.135); // the snap itself
+    const a = real.beats ? partOf(real, real.t + (this.rem || 0), b) : this.rem ? { ...real, t: real.t + this.rem } : real; // smooth between fixed steps
+    const c = a.side === b.lead ? 'L' : 'R', S = a.pose ? STRIKE[a.pose] : a.k === 'special' ? STRIKE.special : (a.move && STRIKE[a.move + c]) || STRIKE[a.type + c], hit = a.hit;
+    const sd = a.pose ? Math.min(0.17, hit * 0.5) : a.k === 'special' ? 0.17 : a.move ? Math.min(hit * 0.55, 0.14) : Math.min(hit * 0.62, a.type === 'straight' ? 0.105 : 0.135); // the snap itself
     const t0 = hit - sd;
-    const thru = !a.feint && (a.type === 'hook' || a.type === 'upper');
+    const thru = !a.feint && (a.type === 'hook' || a.type === 'upper' || !!S.thruK);
     // Aim: it follows the target until the punch is sent; then the glove goes where it was sent, and meets what it finds there.
     this.aimSide = c; if (fresh) this.gone = false;
-    if (foe && !a.feint && (fresh || a.t < hit + 0.05)) {
+    if (foe && !a.feint && (fresh || a.t < hit + 0.05)) { const over = a.move === 'mannaia';
       if (foe.spot) this.aimPos.copy(foe.spot); // a mitt, the bag, the gong
       else {
         const an = foe.rig.anchor, tgt = a.type === 'body' ? an.body : an.head, k = foe.rig.scale, n = a.aim ? a.dx : Math.sin(this.base.yaw), co = a.aim ? a.dz : Math.cos(this.base.yaw), at = v.copy(tgt);
@@ -301,7 +305,7 @@ export class Animator {
         const covered = a.type === 'body' ? foe.lowK > 0.5 : foe.guardK > 0.5;
         const near = (a.type === 'straight' ? 0.148 : a.type === 'body' ? 0.135 : a.type === 'hook' ? 0.02 : 0.045) + (covered ? (a.type === 'hook' ? 0.05 : 0.10) : 0);
         const sideways = a.type === 'hook' ? (a.side === 'L' ? 1 : -1) * (0.135 + (covered ? 0.05 : 0)) : 0;
-        const down = a.type === 'upper' ? -0.165 - (covered ? 0.03 : 0) : a.type === 'body' ? 0 : -0.005;
+        const down = a.type === 'upper' ? -0.165 - (covered ? 0.03 : 0) : a.type === 'body' ? 0 : over ? 0.05 : -0.005;
         // -n,-co points back to the attacker; his left is (co, -n)
         this.aimPos.set(at.x - n * near * k + co * sideways * k, at.y + down * k, at.z - co * near * k - n * sideways * k);
         const sh = this.rig.p['arm' + (this.g > 0 ? c : c === 'L' ? 'R' : 'L')], room = (this.aimPos.x - sh.x) * n + (this.aimPos.z - sh.z) * co - 0.34 * this.rig.scale; // too close to stretch the arm: hit from where the fist can be

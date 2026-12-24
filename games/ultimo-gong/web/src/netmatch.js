@@ -6,7 +6,7 @@ import { apply, carry, order, restore } from './net.js';
 import { clamp } from './moves.js';
 
 /** What of my own is seen and heard without waiting for the server: the beginnings of what I asked. */
-const FORETOLD = new Set(['punch', 'dodge', 'special', 'tapped']);
+const FORETOLD = new Set(['punch', 'dodge', 'special', 'finisher', 'tapped']);
 const fine = (v) => Math.round(clamp(v, -1, 1) * 20) / 20;
 const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -35,7 +35,7 @@ export class NetMatch extends Match {
   play(c, n) {
     switch (c.k) {
       case 'punch': case 'side': case 'pivot': case 'back': super.ask({ ...c, n }, this.p); break;
-      case 'special': if (this.p.grit >= 100) super.ask({ k: 'special', n }, this.p); break;
+      case 'special': if (this.able(this.p)) super.ask({ k: 'special', n }, this.p); break;
       case 'guard': super.guard(c.on, c.low, this.p); break;
       case 'move': super.move(c.r, c.f, this.p); break;
       case 'tap': super.tap(c.side, this.p); break;

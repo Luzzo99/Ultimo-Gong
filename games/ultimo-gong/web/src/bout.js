@@ -12,6 +12,7 @@ import { Fx, shine, signal } from './fx.js';
 import { damageAt, FACE_UV, healFace } from './skin.js';
 import { Follow, hand, within, aside, upright, sceneOver, cutBack } from './camera.js';
 import { reveal } from './stage.js';
+import { FINISHERS, SHOTS } from './specials.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -19,6 +20,8 @@ const ss = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 const lerp = (a, b, k) => a + (b - a) * k;
 const t1 = V(), t2 = V(), t3 = V(), GOLD = new THREE.Color('#ffb52e'), EMBER = new THREE.Color('#ff6a2a');
 
+/** Of an action, the blow that is being seen: a finishing move has more than one. */
+const blowOf = (x) => { const q = x && x.beats && x.beats.find((b) => x.t < b.t + 0.10); return q ? { t: x.t, hit: q.t } : x; };
 /** Camera with two springs (place and look) and one shake. */
 export class Eye {
   constructor(aspect) {
@@ -196,7 +199,7 @@ export class Bout {
     F.sat = this.arena.A.sat * (1 - low * 0.25 - (m.phase === 'count' && m.count?.who === 'p' ? 0.38 : 0));
     this.focus += ((this.slowT > 0 ? 1 : 0) - this.focus) * (1 - Math.exp(-real * 8));
     // The lens: the hall melts behind the two boxers, and comes back into focus when it is the hall that matters.
-    const lens = this.mode === 'intro' ? (this.t < 2.6 ? 0.15 : 1) : this.mode === 'corner' ? 0.8 : this.cine ? { down: 0.55, special: 0.7, finale: 0.8 }[this.cine.k] : 1;
+    const lens = this.mode === 'intro' ? (this.t < 2.6 ? 0.15 : 1) : this.mode === 'corner' ? 0.8 : this.cine ? { down: 0.55, special: 0.7, finish: 0.8, finale: 0.8 }[this.cine.k] : 1;
     F.soft += (lens - F.soft) * (1 - Math.exp(-real * 5));
   }
 
@@ -217,11 +220,15 @@ export class Bout {
       T.an.react(e); B.an.recoil(e);
       B.an.squash[side] = 0.30;
       this.fx.impact(at, dir, p, { body: e.body, special: e.special, blood: !e.body && (p > 0.55 || T.m.hp < T.m.max * 0.5), wet: this.sweat[e.who], through: e.who !== 'p' }); // seen from behind, a blow to the belly must not light up the back
-      this.stop(e.special ? 0.16 : 0.035 + p * 0.075 + (e.loaded ? 0.03 : 0));
+      this.stop(e.special ? (e.beat ? 0.22 : 0.16) : 0.035 + p * 0.075 + (e.loaded ? 0.03 : 0) + (e.move && !e.beat ? 0.05 : 0));
       eye.shake((mine ? 0.16 : 0.26) + p * (mine ? 0.42 : 0.6)); eye.punch = Math.max(eye.punch, p * 0.9); this.dyn.v += mine ? -0.25 - p * 0.35 : 0.45 + p * 0.55;
       this.centre(at); this.zoom = Math.max(this.zoom, p > 0.5 || e.special ? 0.03 + p * 0.07 : 0); this.shift = Math.max(this.shift, p > 0.45 ? p * 0.016 : 0);
       if (!mine) this.red = Math.max(this.red, 0.35 + p * 0.6);
       if (e.special) this.flash = 0.5;
+      if (e.beat) { // one blow of a finishing move: before the last one time stretches, and lets go just as it leaves
+        const F = FINISHERS[e.move].beats, left = F.length - e.beat; if (left === 1) this.slow(0.42, (F[e.beat].t - F[e.beat - 1].t - 0.22) / 0.42); else if (left) this.slow(0.7, 0.2); else { this.slowT = 0; this.arena.lights(1.25, 14); this.later(0.25, () => this.arena.lights(1, 4)); }
+        if (crowd) crowd.cheer(left ? 0.6 : 1);
+      } else if (e.move) { this.slow(0.38, 0.32); this.flash = Math.max(this.flash, 0.08); this.fx.cards.put(1, at, 0.10, [1.5, 0.9, 0.25], 0.26, { grow: 2.4 }); if (crowd) crowd.cheer(0.85); }
       this.wound(T, e, at);
       if (crowd && mine && (p > 0.55 || e.combo)) crowd.cheer(0.35 + p * 0.45);
     }
@@ -236,6 +243,9 @@ export class Bout {
     if (e.ev === 'ropes') { const T = this.who(e.who), y = T.an.base.yaw, x = e.axis === 'x' ? e.way : 0, z = e.axis === 'z' ? e.way : 0, k = Math.min(1.6, e.speed); this.arena.ropes(e.axis, e.way, e.axis === 'x' ? e.z : e.x, k); T.an.push.vx += x * k * 0.9; T.an.push.vz += z * k * 0.9; const back = -(x * Math.sin(y) + z * Math.cos(y)); T.an.sp.spn.kick(-1.6 * k * back, 0, 0); T.an.sp.hed.kick(-1.2 * k * back, 0, 0); }
     if (e.ev === 'stun') { this.slow(0.4, e.who === 'f' ? 0.5 : 0.35); eye.shake(0.4); if (crowd) crowd.cheer(0.85); }
     if (e.ev === 'special') { this.cine = { k: 'special', t: 0 }; this.slow(0.55, 0.85); this.arena.lights(0.74, 9); this.later(1.5, () => this.arena.lights(1, 5)); }
+    if (e.ev === 'finisher') { this.slowT = 0; this.arena.lights(0.60, 7); if (crowd) crowd.cheer(0.6); } // still his choice: the camera stays where it is, and so do the buttons
+    if (e.ev === 'sealed') { this.cine = { k: 'finish', t: 0, who: e.who, move: e.move, shot: -1 }; this.arena.lights(0.46, 6); this.slow(0.7, 0.3); }
+    if (e.ev === 'fizzle') { this.slowT = 0; this.arena.lights(1, 6); if (this.cine?.k === 'finish') this.cine = null; }
     if (e.ev === 'signature') { this.hot = 1; if (e.dowse) { this.arena.lights(0.02, 5); this.dowse = true; } if (crowd) crowd.cheer(0.6); }
     if (e.ev === 'knockdown') this.down(e);
     if (e.ev === 'getup') { const T = this.who(e.who); T.an.rise(1.5); if (crowd) crowd.cheer(0.7); this.later(0.2, () => { if (!T.an.fall) return; }); }
@@ -281,15 +291,15 @@ export class Bout {
     this.hot = Math.max(0, this.hot - dt * 0.4); this.charged = Math.max(0, (this.charged || 0) - dt * 3.2);
     for (const s of 'LR') {
       shine(this.B.gloveMat[s], q && q.side === s ? q : null, (lvl === 0 && !dim ? 0.12 : 1) * (dim ? 2.2 : lvl === 1 ? 0.55 : 1), dt);
-      const special = m.p.act && m.p.act.k === 'special' && m.p.act.side === s;
+      const special = m.p.act && (m.p.act.k === 'special' || m.p.act.move) && !m.p.act.done && m.p.act.side === s;
       const pg = this.A.gloveMat[s].userData.u;
       // Gold: the answer after a dodge. Ember: the punch gathered behind the gloves, brighter as it fills, with a flash when it is ready.
       const load = m.p.counter > 0 ? 0 : m.p.load, lit = special ? 0.95 : m.p.counter > 0 ? (m.p.loaded.includes(s) ? 0.55 : 0.12) : load > 0 ? 0.10 + 0.34 * load + 0.5 * this.charged : 0;
       if (lit > 0) pg.uGlowCol.value.copy(load > 0 && !special ? EMBER : GOLD);
       pg.uGlow.value += (lit - pg.uGlow.value) * (1 - Math.exp(-dt * 14));
       // trails
-      const on2 = (x, S2) => x && (x.k === 'punch' || x.k === 'special') && x.side === S2 && !x.feint && x.t > x.hit - 0.16 && x.t < x.hit + 0.10;
-      this.fx.trails['p' + s].step(dt, this.A.rig.anchor['fist' + s], this.eye.cam.position, on2(m.p.act, s), m.p.act?.k === 'special' ? 2.4 : 0.8);
+      const on2 = (x, S2) => { if (!x || (x.k !== 'punch' && x.k !== 'special') || x.side !== S2 || x.feint) return false; const q = blowOf(x); return q.t > q.hit - 0.16 && q.t < q.hit + 0.10; };
+      this.fx.trails['p' + s].step(dt, this.A.rig.anchor['fist' + s], this.eye.cam.position, on2(m.p.act, s), m.p.act?.k === 'special' ? 2.4 : m.p.act?.move ? 1.8 : 0.8);
       this.fx.trails['f' + s].step(dt, this.B.rig.anchor['fist' + s], this.eye.cam.position, on2(a, s), 0.8);
     }
     this.fx.cue(0, q ? this.B.rig.anchor['fist' + q.side] : t1, q ? q.k : 0, q ? q.kind : '', q && lvl === 2 ? (q.sent ? 1.4 : 1) : 0);
@@ -305,7 +315,7 @@ export class Bout {
     const h = T.F.rig.anchor.head.clone();
     T.an.drop(e, e.special ? 1.35 : 1);
     this.fx.impact(h, t2.set(Math.sin(W.an.base.yaw), 0.4, Math.cos(W.an.base.yaw)), 1.2, { blood: e.type !== 'body', special: e.special });
-    this.cine = { k: 'down', t: 0, who: e.who, side: Math.random() < 0.5 ? -1 : 1, yaw: this.c.yaw };
+    const scene = { k: 'down', t: 0, who: e.who, side: Math.random() < 0.5 ? -1 : 1, yaw: this.c.yaw }; if (this.cine?.k === 'finish') Object.assign(this.cine, { then: scene, tail: 0 }); else this.cine = scene; // the last blow is seen to its end before the cut
     this.later(1.35, () => { this.fx.thud(T.an.fall ? T.an.fall.rag.at('pelvis').x : 0, T.an.fall ? T.an.fall.rag.at('pelvis').z : 0); this.eye.shake(0.35); this.on({ ev: 'thud' }); });
     this.later(1.7, () => { this.back = 1; });
     if (crowd) crowd.cheer(1); this.arena.frenzy(1);
@@ -382,6 +392,15 @@ export class Bout {
         e.aim(t1, t2, lerp(60, 46, w) + Math.min(12, (r - at.d) * 9), -0.05 * sd); sp = 8; this.lightYaw = Math.atan2(t1.x - c.x, t1.z - c.z);
         if (!C.cut) { C.cut = true; e.cut(); }
         if (sceneOver(C, m.p.act && m.p.act.k === 'special' ? m.p.act : null, real)) this.cine = null;
+      } else if (C.k === 'finish') {
+        const W1 = this.who(C.who), F = FINISHERS[C.move].beats, x = W1.m.act && W1.m.act.beats ? W1.m.act : null, i = x ? F.findIndex((q) => x.t < q.t + 0.14) : -1, shot = SHOTS[C.move][i < 0 ? F.length - 1 : i];
+        const south = W1.m.lead === 'R', way = c.yaw + (C.who === 'p' ? 0 : Math.PI), sd = (F[F.length - 1].hand === 'lead') === south ? 1 : -1, h1 = W1.F.rig.anchor, T1 = this.who(C.who === 'p' ? 'f' : 'p').F.rig.anchor; // from the side of the hand that will end it
+        if (shot !== C.shot) { C.shot = shot; C.st = 0; C.at = stand(c.x, c.z, [lerp(2.45, 2.05, w), lerp(2.35, 1.95, w), lerp(2.75, 2.35, w)][shot], [0, 0.2, -0.2, 0.4, -0.4, 0.65].map((v) => [way + sd * ([lerp(0.62, 1.05, w), lerp(2.62, 2.40, w), lerp(2.22, 1.95, w)][shot] + v), Math.abs(v)])); e.cut(); }
+        C.st += real; const u = clamp(C.st / [1.1, 1.1, 2.2][shot]), a = C.at.a + sd * u * [0.14, -0.12, lerp(0.26, -0.42, w)][shot], room = stand(c.x, c.z, C.at.d, [[a, 0]]).d, d = Math.min(room, C.at.d * lerp(1, [0.95, 0.90, 0.80][shot], u));
+        t1.set(inside(c.x + Math.sin(a) * d), [lerp(0.86, 0.98, u), lerp(1.22, 1.10, u), lerp(0.62, 0.92, ss(u))][shot], inside(c.z + Math.cos(a) * d));
+        const eye1 = [T1.body, h1.head, T1.head][shot], q = [0.35, 0.45, 0.25][shot]; t2.set(lerp(c.x, eye1.x, q), [1.12, 1.36, lerp(1.24, 1.32, u)][shot], lerp(c.z, eye1.z, q));
+        const f0 = lerp([54, 52, 58][shot], [42, 38, 44][shot], w) + Math.min(12, (C.at.d - d) * 6), f = f0 + (shot === 2 ? abreast(t1, t2, f0, this.stage.aspect, h1.head, T1.head) : 0); e.aim(t1, t2, f + (shot ? upright(t1, t2, f, [h1.head, T1.head]) : 0), sd * [0.03, -0.04, 0.06][shot]); sp = 9; this.lightYaw = Math.atan2(t1.x - c.x, t1.z - c.z);
+        if (C.then) { if ((C.tail += real) > 0.62) { this.cine = C.then; this.cine.yaw = c.yaw; } } else if (!x) this.cine = null;
       } else if (C.k === 'down') {
         const T = this.who(C.who), W2 = this.who(C.who === 'p' ? 'f' : 'p').F.rig.anchor.head, down = T.an.fall && !T.an.fall.up, body = down ? t3.copy(T.an.fall.rag.at('chest')).lerp(T.an.fall.rag.at('top'), 0.5) : T.F.rig.anchor.body;
         if (C.t < 2.35) { // the fall: past the shoulder of the one who hit, more from the side on a wide screen
@@ -440,6 +459,12 @@ function hidden(c, way) {
     const ux = c.x + s * 0.5 - x, uz = c.z + k * 0.5 - z, vx = c.x - s * 1.1 - x, vz = c.z - k * 1.1 - z, U = Math.hypot(ux, uz) || 1, L = Math.hypot(vx, vz) || 1;
     return U < L ? Math.max(0, 0.38 / U + 0.32 / L - Math.acos(clamp((ux * vx + uz * vz) / (U * L), -1, 1))) * 3 : 0;
   };
+}
+/** Turns the camera so that two heads are the same way from the middle of the picture, and says how much wider it has to look for both, shoulders and all. */
+function abreast(p, l, fov, aspect, A, B) {
+  const way = (q) => Math.atan2(q.x - p.x, q.z - p.z), room = (q) => Math.asin(Math.min(0.9, 0.25 / Math.max(0.3, Math.hypot(q.x - p.x, q.z - p.z)))), a = way(A), b = a + Math.atan2(Math.sin(way(B) - a), Math.cos(way(B) - a)), s = Math.sign(b - a) || 1;
+  const from = a - s * room(A), to = b + s * room(B), mid = (from + to) / 2, d = Math.hypot(l.x - p.x, l.z - p.z); l.x = p.x + Math.sin(mid) * d; l.z = p.z + Math.cos(mid) * d;
+  return clamp((2 * Math.atan(Math.tan(Math.min(1.2, Math.abs(to - from) / 2)) / aspect) * 180) / Math.PI - fov, 0, 16);
 }
 const IN = 2.74, inside = (v) => clamp(v, -IN, IN); // cameras stay inside the ropes, or one of them fills the screen
 /** Where to stand r metres from (x, z): the bearing with the most room among [angle, penalty] pairs. */

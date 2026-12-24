@@ -3,9 +3,10 @@
 import { ALL } from './roster.js';
 import { corner, engine, recipe, START, STATS } from './stats.js';
 import { SCALE } from './scales.js';
+import { MOVES } from './specials.js';
 
 /** Raised when the messages change: a phone with an old page is told to reload it. */
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 export const TICK = 1 / 120;
 export const SNAP_EVERY = 6; // ticks between two pictures of the fight: 20 a second
 export const CODE = /^[A-HJ-NP-Z]{4}$/; // letters that are not mistaken for one another
@@ -28,7 +29,8 @@ export function level(id) {
 }
 export function fighter(id) {
   const f = byId.get(id);
-  return { id, spec: engine(level(id), {}, f ? [recipe(f)] : []), south: !!f?.south, size: SCALE[id] || 1 };
+  return { id, spec: { ...engine(level(id), {}, f ? [recipe(f)] : []), moves: Object.keys(MOVES), finish: 'gong' }, // the same techniques for both
+    south: !!f?.south, size: SCALE[id] || 1 };
 }
 
 // ---- what a phone asks ------------------------------------------------------------------------
@@ -52,7 +54,7 @@ export function order(c) {
 export function give(m, b, c, n) {
   switch (c.k) {
     case 'punch': case 'side': case 'pivot': case 'back': return m.ask({ ...c, n }, b);
-    case 'special': return b.grit >= 100 ? m.ask({ k: 'special', n }, b) : undefined;
+    case 'special': return m.able(b) ? m.ask({ k: 'special', n }, b) : undefined;
     case 'guard': return m.guard(c.on, c.low, b);
     case 'move': return m.move(c.r, c.f, b);
     case 'tap': return m.tap(c.side, b);
@@ -65,7 +67,7 @@ export const MOVING = ['hp', 'cap', 'st', 'stCap', 'guard', 'act', 'last', 'guar
   'downs', 'downsRound', 'getup', 'chain', 'chainT', 'armor', 'low', 'head', 'dodges', 'dodgeT', 'bal', 'coil', 'coilK', 'coilT', 'load', 'held', 'loadT', 'spent', 'stat', 'card', 'io',
   'x', 'z', 'yaw', 'vx', 'vz', 'px', 'pz', 'see', 'go', 'way', 'lunge', 'stride', 'stepped', 'pushT', 'pushRest', 'pushed', 'rope', 'tired', 'spin', 'fresh', 'after'];
 /** What is who he is. */
-export const FIXED = ['max', 'stMax', 'power', 'speed', 'chin', 'regen', 'gritRate', 'guardMax', 'lead', 'south', 'human', 'aim', 'costK', 'comboK', 'leakK', 'slipK', 'windowK', 'dodgeK', 'steady', 'recipes', 'size', 'mass', 'legs', 'turn', 'lag', 'who', 'foe'];
+export const FIXED = ['max', 'stMax', 'power', 'speed', 'chin', 'regen', 'gritRate', 'guardMax', 'lead', 'south', 'human', 'aim', 'costK', 'comboK', 'leakK', 'slipK', 'windowK', 'dodgeK', 'steady', 'recipes', 'moves', 'finish', 'size', 'mass', 'legs', 'turn', 'lag', 'who', 'foe'];
 const MATCH = ['ticks', 'clock', 'phase', 'round', 'time', 'count', 'cards', 'result', 'totals'];
 
 /** A copy with numbers short enough to travel. */

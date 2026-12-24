@@ -1,0 +1,39 @@
+// The techniques that are learned: special counters, thrown from a dodge or a parry that has worked, and finishing moves, that need a
+// beaten man in front. Numbers and conditions only: the rules are in sim.js, the poses in poses.js, the words in text.js.
+// All of them answer to one gesture. Nothing here happens by itself, and everything can go wrong: a counter can miss, a finish can be
+// refused, or lost if the other one wakes up.
+
+/** Grit for a special counter. The other half of the price is breath: st, in each of them. */
+export const COST = 35;
+/**
+ * after: the moves it comes from (see LOADS in moves.js). hand: the one that the dodge has loaded, the front one (lead), the other (rear).
+ * hit, rec, dmg, st: as in PUNCH; step, far: how much more ground and reach it has than that punch. fx: what it does besides the damage: daze
+ * (how much more it goes to the head), stun (seconds more of it, if he is dazed), shove (how far it sends him), guard (what it takes from his gloves), open (seconds in which he
+ * cannot cover up), breath (how much more it takes away). from: who has to be beaten, or which stop won, to learn it; nothing: known from the start.
+ */
+export const MOVES = {
+  risacca: { after: ['side', 'slip'], type: 'hook', hand: 'loaded', hit: 0.27, rec: 0.36, dmg: 8.2, st: 10, step: 0.16, far: 0.05, fx: { daze: 1.8, stun: 0.55 }, from: '' },
+  stoccata: { after: ['back', 'step'], type: 'straight', hand: 'rear', hit: 0.28, rec: 0.38, dmg: 7.4, st: 11, step: 0.42, far: 0.12, fx: { shove: 2.4 }, from: 'bullone' },
+  mannaia: { after: ['parry'], type: 'straight', hand: 'rear', hit: 0.30, rec: 0.40, dmg: 6.8, st: 11, step: 0.16, far: 0.02, fx: { guard: 45, open: 1.1 }, from: 'gru' },
+  cardine: { after: ['pivot'], type: 'body', hand: 'lead', hit: 0.25, rec: 0.34, dmg: 6.6, st: 10, step: 0.14, far: 0.04, fx: { breath: 2.2 }, from: 'cemento' },
+};
+/** When a finishing move can be asked for. hp: share of health he has left, at most; stun: seconds for which he will still be dazed, at least;
+ *  gap: metres between the feet, at most; cost: grit. seal: until this moment it can still be refused, or fail; back: the share of the grit
+ *  that comes back when he refuses it, and when it fails; stay: how much harder it is to get up after it, and how much more with a perfect touch at the end. */
+export const FINISH = { hp: 0.35, stun: 0.35, gap: 2.0, cost: 50, seal: 0.5, back: [0.7, 0.5], stay: [0.25, 0.35] };
+/** beats: when each blow lands, which punch it is, with which hand, in which pose. sweet: when to touch for a perfect last one; end: when he is free again. */
+export const FINISHERS = {
+  gong: { beats: [{ t: 0.78, type: 'body', hand: 'rear', pose: 'gong1R' }, { t: 1.16, type: 'upper', hand: 'lead', pose: 'gong2L' }, { t: 1.95, type: 'hook', hand: 'rear', pose: 'gong3R' }], end: 2.75, from: '' },
+  mareggiata: { beats: [{ t: 0.72, type: 'body', hand: 'lead', pose: 'bodyL' }, { t: 0.94, type: 'body', hand: 'rear', pose: 'bodyR' }, { t: 1.18, type: 'hook', hand: 'lead', pose: 'hookL' }, { t: 1.42, type: 'hook', hand: 'rear', pose: 'hookR' }, { t: 2.08, type: 'upper', hand: 'lead', pose: 'mare5L' }], end: 2.85, from: 'eu-title' },
+  sipario: { beats: [{ t: 0.80, type: 'straight', hand: 'lead', pose: 'sip1L' }, { t: 1.75, type: 'straight', hand: 'rear', pose: 'sip2R' }], end: 2.60, from: 'santoro' },
+};
+/** Where each blow of them is seen from. 0: low, behind the shoulder of the one who hits; 1: past the other one, on the face of the one who
+ *  hits; 2: from the side, low, going round them while the last blow is drawn back. */
+export const SHOTS = { gong: [0, 1, 2], mareggiata: [0, 0, 1, 1, 2], sipario: [0, 2] };
+export const SWEET = 0.25; // how long before the last blow the ring closes
+/** Whoever has it may use it: what has been won says it, nothing else is written in the save. s: { beaten, won }. */
+const has = (s, id) => !id || s.beaten.includes(id) || s.won.includes(id);
+export const movesOf = (s) => Object.keys(MOVES).filter((k) => has(s, MOVES[k].from));
+export const finishersOf = (s) => Object.keys(FINISHERS).filter((k) => has(s, FINISHERS[k].from));
+/** What a boxer of this career brings into the ring. */
+export const techniques = (s) => { const F = finishersOf(s); return { moves: movesOf(s), finish: F.includes(s.finish) ? s.finish : F[0] }; };
