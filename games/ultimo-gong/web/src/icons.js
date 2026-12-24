@@ -57,6 +57,9 @@ export const icon = (n) => svg({
   ice: '<path d="M10 16 24 8l14 8v16l-14 8-14-8zM10 16l14 8 14-8M24 24v16"/>', water: '<path d="M18 6h12v7c5 3 6 8 6 12v15a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V25c0-4 1-9 6-12zM12 28h24"/>', grit: '<path d="M26 4 10 27h12l-2 17 18-25H26z"/>',
   trunks: '<path d="M8 9h32l3 30H28l-4-15-4 15H5zM7 17h34"/>', tag: '<path d="M6 24V7h17l19 19-17 17z"/><circle cx="15" cy="16" r="3"/>', pen: '<path d="M8 40l3-11L32 8l8 8-21 21zM27 13l8 8"/>',
   book: '<path d="M12 6h26v36H12zM8 14h8M8 24h8M8 34h8M22 15h10M22 22h10M22 29h6"/>',
+  coin: '<circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="13.5" opacity=".55"/><path d="M24 15.500l2.600 5.400 5.900.800-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900-4.300-4.100 5.900-.800z"/>', kit: '<path d="M9 40V29h7v11zM20.500 40V20h7v20zM32 40V10h7v30zM8 20l9-9M10 11h7v7"/>',
+  comb: '<path d="M8 11h32v9H8zM12 20v17M18 20v14M24 20v17M30 20v14M36 20v17"/>', ropes: '<path d="M6 38V17l18-9 18 9v21M6 23l18 9 18-9M6 31l18 9 18-9M24 32v11"/>', gong: '<path d="M9 7h30M15 7l3 7M33 7l-3 7"/><circle cx="24" cy="27" r="14"/><circle cx="24" cy="27" r="5"/>',
+  key: '<circle cx="15" cy="24" r="8.500"/><path d="M23.500 24H43v8M34 24v6"/>', aim: '<circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="10"/><path d="M24 24h.1" stroke-width="6"/>', box: '<path d="M7 16 24 7l17 9v17l-17 9-17-9zM7 16l17 9 17-9M24 25v17M15.500 11.500l17 9"/>',
   gem: '<path d="M14 9h20l8 11-18 20L6 20zM6 20h36M18 20l6 20 6-20M14 9l4 11M34 9l-4 11"/>',
   lock: '<path d="M12 22h24v20H12zM17 22v-7a7 7 0 0 1 14 0v7"/>', dice: '<rect x="9" y="9" width="30" height="30" rx="4"/><path d="M18 18h.1M30 18h.1M24 24h.1M18 30h.1M30 30h.1" stroke-width="5"/>', check: '<path d="M9 25l10 11 20-24"/>',
 }[n] || '');

@@ -87,8 +87,11 @@ function page(x) {
   const got = {}; for (const k of STATS) { const v = Math.round((+up?.[k] || 0) * 10) / 10; if (v > 0 && v <= 100) got[k] = v; } const d = n(day, 1e8), m = Math.floor(d / 100) % 100; return [d > 20000000 && d < 21000000 && m > 0 && m < 13 && d % 100 > 0 && d % 100 < 32 ? d : 0, who, kind, n(level, LEVELS - 1), n(score, 100), n(stars, 3), n(xp, 999), got];
 }
 
+const NOBODY = new Set();
+/** Whether he can be used: beaten in this career, or hired. hired: a Set of ids that somebody else answers for (the account online: what it owns is on the server); they are never written in the save. */
+export const usableBy = (s, id, hired = NOBODY) => beat(s, id) || hired.has(id);
 /** Accepts anything found in storage and returns a complete, sane save. */
-export function repair(raw) {
+export function repair(raw, hired = NOBODY) {
   const s = fresh();
   if (!raw || typeof raw !== 'object') return s;
   const num = (x, d, lo = 0, hi = 1e9) => (typeof x === 'number' && isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d);
@@ -113,7 +116,7 @@ export function repair(raw) {
   for (const k in s.gear) if (item(raw.gear?.[k])?.slot === k && s.own.includes(raw.gear[k])) s.gear[k] = raw.gear[k];
   if (raw.combos && typeof raw.combos === 'object') for (const k of Object.keys(raw.combos).slice(0, 80)) s.combos[k] = num(raw.combos[k], 0);
   if (raw.boxers && typeof raw.boxers === 'object') for (const id of ['me', ...ALL.map((f) => f.id)]) { const r = raw.boxers[id]; if (!r || typeof r !== 'object') continue; const xp = Math.round(num(r.xp, 0, 0, 1e7)), rec = { xp, lv: Math.min(levelOfXp(xp), Math.round(num(r.lv, 0))), pts: {}, use: {} }; for (const k of STATS) { const p = Math.round(num(r.pts?.[k], 0, 0, 100) * 100) / 100, u = num(r.use?.[k], 0); if (p) rec.pts[k] = p; if (u) rec.use[k] = u; } const g = Math.min(xp, Math.round(num(r.gym, 0))); if (g) rec.gym = g; s.boxers[id] = rec; }
-  if (typeof raw.pupil === 'string' && ALL.some((f) => f.id === raw.pupil) && beat(s, raw.pupil)) s.pupil = raw.pupil;
+  if (typeof raw.pupil === 'string' && ALL.some((f) => f.id === raw.pupil) && usableBy(s, raw.pupil, hired)) s.pupil = raw.pupil;
   if (Array.isArray(raw.log)) s.log = raw.log.map(page).filter(Boolean).slice(-PAGES);
   if (raw.best && typeof raw.best === 'object') for (const d of DRILLS) if (raw.best[d]) s.best[d] = Math.round(num(raw.best[d], 0, 0, 100));
   const D = defaults(); for (const k in D) s.set[k] = typeof raw.set?.[k] === typeof D[k] ? (typeof D[k] === 'number' ? num(raw.set[k], D[k], ...(SPAN[k] || [0, 2])) : typeof D[k] === 'string' ? raw.set[k].slice(0, 400) : raw.set[k]) : D[k];
@@ -130,7 +133,8 @@ export function farther(a, b) {
 }
 
 export class Career {
-  constructor(store) { this.store = store || browserStore(); const raw = this.store.read(); this.keep(raw); this.s = repair(raw); this.last = this.text(); this.before = null; } // before: the ranking as it was before the last fight, while the game is open: it is not saved
+  /** hired: ids of the boxers he can use besides the ones he has beaten. */
+  constructor(store, { hired = [] } = {}) { this.store = store || browserStore(); this.hired = new Set(hired); const raw = this.store.read(); this.keep(raw); this.s = repair(raw, this.hired); this.last = this.text(); this.before = null; } // before: the ranking as it was before the last fight, while the game is open: it is not saved
   /** A save from before this version is set aside untouched, once, before anything is written over it. */
   keep(raw) { if (raw && typeof raw === 'object' && !((raw.v || 1) >= VERSION)) this.store.backup?.(raw); }
   text() { return JSON.stringify({ ...this.s, n: 0 }); }
@@ -139,7 +143,7 @@ export class Career {
   begin(d) { Object.assign(this.s, { id: d.id, name: d.name, south: d.south, born: this.s.born || Date.now() }); this.save(); }
   reset() { const { set, born } = this.s; this.s = { ...fresh(), set, born: Date.now(), after: born }; this.before = null; this.save(); }
   /** Takes the place of the present career with one kept elsewhere. */
-  adopt(raw) { this.keep(raw); this.s = repair(raw); this.before = null; this.last = this.text(); this.store.write(this.s, true); }
+  adopt(raw) { this.keep(raw); this.s = repair(raw, this.hired); this.before = null; this.last = this.text(); this.store.write(this.s, true); }
   get started() { return !!this.s.id; }
 
   /** Index of the next career opponent; FOES.length once everybody is beaten. */
@@ -180,9 +184,9 @@ export class Career {
     const now = this.boxer(id); return { ...out, id, before: was.overall, after: now.overall, rank: now.rank, into: now.into, need: now.need };
   }
   /** The boxers of the roster that he can use, the first he has beaten first. */
-  get usable() { return ALL.filter((f) => beat(this.s, f.id)).sort((a, b) => order(a) - order(b)); }
+  get usable() { return ALL.filter((f) => usableBy(this.s, f.id, this.hired)).sort((a, b) => order(a) - order(b)); }
   /** Who goes to the gym now: 'me', or a boxer he can use. Stars, records, prizes and money are the player's, whoever trains. */
-  get pupil() { const id = this.s.pupil; return id !== 'me' && beat(this.s, id) ? id : 'me'; }
+  get pupil() { const id = this.s.pupil; return id !== 'me' && usableBy(this.s, id, this.hired) ? id : 'me'; }
   coach(id) { if (id !== 'me' && !this.usable.some((f) => f.id === id)) return false; this.s.pupil = id; this.save(); return true; }
   nameOf(id) { return id === 'me' ? this.s.name || T.names[this.s.id || 'p_nino'] : foe(id).nick; }
   /** That boxer as the gym wants him, with his numbers and his stance. */

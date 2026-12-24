@@ -4,13 +4,14 @@
 import * as THREE from 'three';
 import { Fighter } from './fighter.js';
 import { Animator } from './anim.js';
-import { Eye } from './bout.js';
+import { CUES, Eye } from './bout.js';
+import { FINISHERS } from './specials.js';
 import { Fx } from './fx.js';
 import { ADA, LOOKS } from './looks.js';
 import { gongMesh } from './props.js';
 import { Palace, shotFor, SPOTS } from './palace.js';
 import { lens, shift } from './shot.js';
-import { Director, SCENES } from './director.js';
+import { behind, Director, SCENES } from './director.js';
 import { reveal } from './stage.js';
 import { ACTS } from './acts.js';
 import * as M from './moments.js';
@@ -20,6 +21,10 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), t1 = V(), t2 = V(
 export const away = (S, k, up = 0) => ({ ...S, at: [S.to[0] + (S.at[0] - S.to[0]) * k, S.at[1] + up, S.to[2] + (S.at[2] - S.to[2]) * k] });
 /** A place given from another one: x to its left, z in front of it. */
 const beside = (o, x, z, yaw = 0) => ({ x: o.x + Math.cos(o.yaw) * x + Math.sin(o.yaw) * z, z: o.z - Math.sin(o.yaw) * x + Math.cos(o.yaw) * z, yaw: o.yaw + yaw });
+/** Which way he is turned to show a drawing on his skin, from the shelf he has behind him: see INK in skin.js. */
+const INKED = { waves: -0.95, compass: 0.10 };
+/** What he does with his arms for a page and a slot: the trunks of the online shop have their drawing on the side, where hands on the belt would cover it. */
+const pose = (page, slot) => (page === 'market' && slot === 'shorts' ? 'trunks' : slot);
 const MATES = ['p_malik', 'p_rocco', 'p_kenji', 'p_nino'], RING = { x: 0.3, y: 1.4, z: 0.5 }, GONG = { stand: beside(SPOTS.gong, -0.46, 0.80, PI - 0.30), mark: beside(SPOTS.gong, -0.10, 0.06) };
 /** What the two in the ring wear: the colours of the house, one corner each. */
 const KIT = [
@@ -43,7 +48,8 @@ export class Lobby {
   }
   get arena() { return this.palace.arena; }
   later(t, f) { this.timers.push({ t, f }); }
-  view(name) { return shotFor(name, this.stage.aspect); }
+  /** The shot for this screen. on: its heights are counted from that joint of whoever is on show (from his head, for the pictures of a face): the shortest and the tallest are framed the same. */
+  view(name) { const S = shotFor(name, this.stage.aspect); if (!S.on) return S; const y = this.cast.A.J[S.on].y; return { ...S, at: [S.at[0], S.at[1] + y, S.at[2]], to: [S.to[0], S.to[1] + y, S.to[2]] }; }
   /** A sound of the scene, from where it happens to where the camera is. at: a point; nothing: here. */
   hear(name, v, r, at, room) {
     if (!this.sound) return; let pan = 0; if (at && at.isVector3) { const p = t2.copy(at).applyMatrix4(this.eye.cam.matrixWorldInverse), d = p.length() || 1; pan = Math.max(-0.7, Math.min(0.7, p.x / d)); v *= Math.min(1, 3.2 / d) ** 1.4; room += Math.min(0.3, d * 0.03); } if (v > 0.012) this.sound.play(name, { v: v * 0.6 * this.dir.fade, r, pan, room });
@@ -51,7 +57,7 @@ export class Lobby {
 
   // ---- who is here ------------------------------------------------------------------------------------
   /** Dresses the player's boxer. Another body starts again what the one before was doing. */
-  player(p) { const other = this.cast.player(p); this.fx.setColors(p.look.gloves.main, ADA.gloves.palm); if (other && this.inside && this.dir.scene) this.play(this.dir.scene); }
+  player(p) { const other = this.cast.player(p); this.fx.setColors(p.look.gloves.main, ADA.gloves.palm); if (other) this.name = ''; if (other && this.inside && this.dir.scene) this.play(this.dir.scene); }
   /** The two who spar in the ring: never with the face of the player's own boxer. */
   pair() {
     const ids = MATES.filter((id) => id !== this.cast.A.id).slice(0, 2); if (ids.every((id, i) => this.mates[i]?.fighter.id === id)) return this.mates;
@@ -69,18 +75,39 @@ export class Lobby {
   /** Under a card: all that this place will ever show is drawn once. Returns what puts everything back. */
   warm() {
     const C = this.cast, all = [C.C.group, C.bag, C.rope.mesh, ...this.pair().map((m) => m.fighter.group)], out = all.filter((o) => o.parent !== this.scene); this.scene.add(...out); C.A.hands('wraps'); const back = reveal(this.scene);
-    return () => { back(); C.A.hands(SCENES[this.what]?.bare ? 'wraps' : 'gloves'); this.scene.remove(...out); };
+    return () => { back(); C.A.hands(SCENES[this.what]?.bare || (this.bare && this.what === 'dress') ? 'wraps' : 'gloves'); this.scene.remove(...out); };
   }
 
   // ---- what is seen --------------------------------------------------------------------------------------
   get page() { return this.dir.page; } get what() { return this.dir.scene; }
   /** The scene of a page. cut: at once, under a card; else the camera glides there, or goes through the dark when the scene is another. slot: what to look at on him. */
-  show(page, { cut = false, slot = '', again = false } = {}) { this.slot = slot; this.slow = 0; if (this.lead && this.lead.show && page !== 'lot') { this.lead.show(slot); this.spin = this.dirSpin(); } this.dir.show(page, cut, again); }
+  show(page, { cut = false, slot = '', again = false } = {}) {
+    this.slot = slot; this.slow = 0; const L = this.lead, bare = page === 'market' && slot === 'wraps'; if (L && L.show && page !== 'lot') { L.show(pose(page, slot)); this.spin = this.dirSpin(page); if (this.what === 'dress' && behind(page, slot)[1] === 'dress') this.cast.A.hands(bare ? 'wraps' : 'gloves'); }
+    this.bare = bare; this.dir.show(page, cut, again, slot);
+  }
   end() { for (const a of this.playing) a.end(); this.playing.length = 0; this.lead = null; this.timers.length = 0; this.busy = false; }
-  dirSpin() { return SPOTS.turn.yaw + 0.34; }
+  /** How he stands on the turntable for what is being looked at: three quarters; for a drawing on his skin, the side it is on. */
+  dirSpin(page = this.dir.page) { const ink = this.slot === 'ink' && this.cast.A.look.ink; return SPOTS.turn.yaw + (ink ? INKED[ink] ?? 0.34 : this.slot === 'style' ? 0.12 : page === 'market' && this.slot === 'shorts' ? 0.80 : 0.34); }
+  /** On the shelf of the online shop: a finishing move of the player's boxer, thrown at nobody, before anybody pays for it. False: not now. */
+  finale(id) {
+    const F = FINISHERS[id], old = this.lead; if (!F || this.what !== 'dress' || !(old instanceof M.Dress || old instanceof M.Finale)) return false; this.timers.length = 0; // the sounds of one that is being watched again
+    const spot = { ...SPOTS.turn, yaw: SPOTS.turn.yaw + 0.55 }; this.takes(null); this.cast.A.hands('gloves'); this.spin = spot.yaw; // a little from the side: that is how far an arm goes
+    this.shot = away(this.view(this.name), 1.6); // and from farther, with room for both arms
+    this.lead = new M.Finale({ A: this.hero, spot, fx: this.fx, sound: this.ear, seed: this.seed, id, move: F, on: (n, i) => { if (n === 'beat') this.blow(id, F, i); } }); this.playing.push(this.lead); this.lead.start();
+    for (const [n, up, v, at = 0] of (CUES[id] || [])[0] || []) this.later(at, () => this.hear(n, v, 2 ** (up / 12))); this.hear('power', 0.4, 1); return true;
+  }
+  /** One blow of it lands on the air: its sound, and a flash where the glove is. */
+  blow(id, F, i) {
+    const q = F.beats[i - 1], last = i === F.beats.length, A = this.cast.A, south = !!this.lead?.r.south, side = (q.hand === 'lead') === south ? 'R' : 'L';
+    this.hear(last ? 'heavy' : q.type === 'body' ? 'body' : 'jab', last ? 1 : 0.7, 1); for (const [n, up, v, at = 0] of (CUES[id] || [])[i] || []) this.later(at, () => this.hear(n, v, 2 ** (up / 12)));
+    const at = A.rig.anchor['fist' + side]; this.fx.impact(t1.copy(at), t2.set(Math.sin(this.spin), 0.1, Math.cos(this.spin)), last ? 0.9 : 0.45, { special: last });
+  }
+  /** Whoever stands there stops; what: who takes the place, if anybody. */
+  takes(what) { const L = this.lead; if (L) { L.end(); const i = this.playing.indexOf(L); if (i >= 0) this.playing.splice(i, 1); } this.lead = what; if (what) { this.playing.push(what); what.start(); } }
+
   /** Sets the scene: whoever was doing something stops, and each one goes to his place. */
   play(what) {
-    this.end(); const S = SCENES[what], C = this.cast; this.clearStage(); C.A.group.visible = !!S.hero; C.A.hands(S.bare ? 'wraps' : 'gloves'); this.seed = (this.seed || 0) + 1;
+    this.end(); const S = SCENES[what], C = this.cast; this.clearStage(); C.A.group.visible = !!S.hero; C.A.hands(S.bare || (this.bare && what === 'dress') ? 'wraps' : 'gloves'); this.seed = (this.seed || 0) + 1;
     if (S.hero) { this.lead = this.act(S.hero, S.rival ? this.other() : S.ada ? this.coach : null); this.playing.push(this.lead); }
     if (S.hero === 'gong') this.palace.wake(0); else if (this.palace.front < 0 && this.palace.dawn < 0) this.palace.wake(1, true); // the hall is dark for the title only
     if (S.hero === 'bag') this.scene.add(C.bag); if (S.hero === 'rope') this.scene.add(C.rope.mesh); if (S.ada) this.scene.add(C.C.group); if (S.rival) this.scene.add(this.other().fighter.group);
@@ -94,7 +121,7 @@ export class Lobby {
     switch (name) {
       case 'gong': return new M.Strike(o(GONG.stand)); case 'idle': return new ACTS.idle(o(S.hero)); case 'road': return new M.Road(o(S.road)); case 'shadow': return new ACTS.shadow(o(S.shadow)); case 'corner': return new M.Corner(o(S.corner, { rise: 6.6 }));
       case 'bag': C.bag.position.set(S.bag.pivot.x, S.bag.pivot.y, S.bag.pivot.z); return new ACTS.bag(o({ x: S.bag.x, z: S.bag.z, yaw: S.bag.yaw })); case 'rope': return new ACTS.rope(o(S.rope));
-      case 'walk': return new ACTS.walk(o({ from: { x: 0, z: -14.2 }, to: { x: 0, z: -8.5 } }, { rolling: true, finish: 'roar' })); case 'face': return new M.Face(o(S.face)); case 'duel': return new M.Spar(o(S.duel)); case 'alone': return new M.Dress(o({ x: 0, z: -0.95, yaw: 0.22 }, { slot: 'gloves' })); case 'glory': return new M.Glory(o(S.hero)); default: return new M.Dress(o(S.turn, { slot: this.slot }));
+      case 'walk': return new ACTS.walk(o({ from: { x: 0, z: -14.2 }, to: { x: 0, z: -8.5 } }, { rolling: true, finish: 'roar' })); case 'face': return new M.Face(o(S.face)); case 'duel': return new M.Spar(o(S.duel)); case 'alone': return new M.Dress(o({ x: 0, z: -0.95, yaw: 0.22 }, { slot: 'gloves' })); case 'glory': return new M.Glory(o(S.hero)); default: return new M.Dress(o(S.turn, { slot: pose(this.dir.page, this.slot) }));
     }
   }
 
@@ -123,6 +150,7 @@ export class Lobby {
     const L = this.lead, eye = { look: this.what === 'gong' ? null : this.eye.cam.position };
     if (L && L.show) { if (this.what === 'turn' && !this.held) this.spin += dt * 0.42; L.yaw += (this.spin - L.yaw) * (1 - Math.exp(-dt * 12)); }
     for (const a of this.playing) a.step(dt, eye);
+    if (L?.done && this.what === 'dress') { this.takes(this.act('dress', null)); this.lead.show(pose(this.dir.page, this.slot)); this.spin = this.dirSpin(); this.shot = this.view(this.name); } // the finishing move that was being shown is over
     if (this.what === 'gong') { this.swingV += (-this.swing * 16 - this.swingV * 0.55) * dt; this.swing += this.swingV * dt; this.hum *= Math.exp(-dt * 1.6); const g = this.gong; g.rotation.x = -this.swing * 0.09 + Math.sin(this.t * 71) * 0.006 * this.hum; g.rotation.y = Math.sin(this.t * 2.1) * 0.03 * this.hum; }
     this.camera(real, calm); if (!this.shot) return;
     this.fx.step(dt, this.eye.cam, real); this.palace.update(dt, this.live, this.rigs);

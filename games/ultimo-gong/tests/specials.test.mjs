@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DT, Match, playerSpec } from '../web/src/sim.js';
 import { foe, FOES } from '../web/src/roster.js';
-import { blow, COST, FINISH, FINISHERS, finishersOf, MOVES, movesOf, NEXT, RUN, SHOTS, techniques } from '../web/src/specials.js';
+import { blow, COST, FINISH, FINISHERS, finishersOf, LEARNED, MOVES, movesOf, NEXT, RUN, SHOTS, techniques } from '../web/src/specials.js';
 import { own, sane, worth } from '../web/src/combos.js';
 import { Career, repair } from '../web/src/career.js';
 import './three.mjs';
@@ -100,8 +100,10 @@ test('against real opponents a finishing move is an ending that has been earned,
 
 test('what the career teaches, and to whom', () => {
   assert.deepEqual(movesOf({ beaten: [], won: [] }), ['risacca']); assert.deepEqual(finishersOf({ beaten: [], won: [] }), ['gong']);
-  const all = { beaten: FOES.map((f) => f.id), won: ['eu-title'] }; assert.deepEqual(movesOf(all), ALL); assert.deepEqual(finishersOf(all), Object.keys(FINISHERS)); assert.equal(techniques({ ...all, finish: 'sipario' }).finish, 'sipario'); assert.equal(techniques({ beaten: [], won: [], finish: 'sipario' }).finish, 'gong');
-  for (const x of [...Object.values(MOVES), ...Object.values(FINISHERS)]) assert.ok(!x.from || FOES.some((f) => f.id === x.from) || stop(x.from), x.from);
+  const all = { beaten: FOES.map((f) => f.id), won: ['eu-title'] }; assert.deepEqual(movesOf(all), ALL); assert.deepEqual(finishersOf(all), LEARNED); assert.equal(techniques({ ...all, finish: 'sipario' }).finish, 'sipario'); assert.equal(techniques({ beaten: [], won: [], finish: 'sipario' }).finish, 'gong');
+  for (const x of [...Object.values(MOVES), ...LEARNED.map((k) => FINISHERS[k])]) assert.ok(!x.from || FOES.some((f) => f.id === x.from) || stop(x.from), x.from);
+  // the two of the online shop are not the career's: nothing won there gives them, and a save that names one is put right
+  const sold = Object.keys(FINISHERS).filter((k) => !LEARNED.includes(k)); assert.deepEqual(sold, ['carillon', 'saracinesca']); for (const k of sold) { assert.equal(FINISHERS[k].from, 'shop'); assert.equal(repair({ v: 2, id: 'p_nino', name: 'Nino', beaten: all.beaten, won: all.won, finish: k }).finish, ''); assert.equal(techniques({ ...all, finish: k }).finish, 'gong'); }
 });
 test('the save: an old one is as good as before, a wrong choice is put right, and a win says what has been learned', () => {
   const store = () => { let v = null; return { read: () => v, write: (s) => { v = structuredClone(s); } }; }, win = { winner: 'p', how: 'KO', tally: null, round: 1, time: 20 };

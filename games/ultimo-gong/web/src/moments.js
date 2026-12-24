@@ -122,22 +122,41 @@ export class Face extends Act {
 }
 
 // ------------------------------------------------------------------------------------------------ the mirror
+/** The things for which he looks at whoever is looking at him. */
+const FACE = ['face', 'hair', 'beard', 'guard'];
 const TALL = { L: [0.150, 0.035, 0.10], R: [-0.150, -0.035, -0.16] };
 const SHOW = {
   '': WAIT.low, face: WAIT.low, shorts: WAIT.belt,
   gloves: make(UP, { claL: [0.02, 0.10], claR: [0.02, 0.10], hanL: [0.175, -0.020, 0.370], dirL: [-0.12, 0.93, 0.34], dorL: [0.45, -0.20, 0.88], polL: [0.75, -1, 0], hanR: [-0.175, -0.020, 0.370], dirR: [0.12, 0.93, 0.34], dorR: [-0.45, -0.20, 0.88], polR: [-0.75, -1, 0] }),
 };
 SHOW.boots = make(UP, { ...POSE.x }); for (let i = 0; i < SHOW.boots.length; i++) SHOW.boots[i] = WAIT.belt[i];
+Object.assign(SHOW, { hair: WAIT.low, beard: WAIT.low, guard: WAIT.low, ink: WAIT.low, style: WAIT.low, wraps: SHOW.gloves, trunks: SHOW.gloves }); // the shelf of the online shop: a face, a mouth, a drawing on the skin and a name on the belt want the arms out of the way
 /** Standing tall on the turntable, where he is dressed: he holds up what is being chosen. show(slot): 'gloves', 'shorts', 'boots', 'face'. yaw may be changed from outside, for whoever turns him round. */
 export class Dress extends Act {
   begin() { const r = this.r, { x, z, yaw } = this.spot; r.held = true; this.feet ||= new Feet(r); this.arms ||= new Arms(); r.take(x, z, yaw, WAIT.low); this.feet.put(TALL); this.what = this.opt.slot || ''; this.arms.put(SHOW[this.what] || WAIT.low); this.w = 0; this.k = 0; Object.assign(r.air, { rate: 1.5, deep: 0.34 }); Object.assign(r.mood, { effort: 0.30, open: 0, lid: 0.09, pain: 0 }); r.tense.L = r.tense.R = 0.30; this.yaw = yaw; this.sn = 2; this.see = true; }
   show(slot) { slot = SHOW[slot] ? slot : ''; if (this.live && slot !== this.what) { this.what = slot; this.arms.go(SHOW[slot], 0.75, 0.07, 0.05); this.r.blink(); this.see = true; this.sn = 2.5; } }
   play(dt) {
-    const { r, t, rnd } = this, P = put(r.P, UP), F = this.feet, g = this.what === 'gloves', b = this.what === 'boots', T = r.tense; r.a.base.yaw = this.yaw; this.k += ((b ? 1 : 0) - this.k) * (1 - Math.exp(-dt * 6)); this.w = 0.35 * drift(t * 0.45, 2) * (1 - this.k) + 0.75 * -this.k;
+    const { r, t, rnd } = this, P = put(r.P, UP), F = this.feet, g = this.what === 'gloves' || this.what === 'wraps', b = this.what === 'boots', bite = this.what === 'guard', near = FACE.includes(this.what), T = r.tense; r.a.base.yaw = this.yaw; this.k += ((b ? 1 : 0) - this.k) * (1 - Math.exp(-dt * 6)); this.w = 0.35 * drift(t * 0.45, 2) * (1 - this.k) + 0.75 * -this.k;
     this.arms.lay(P, dt); lean(P, this.w, F.L, F.R); P[CH.spn] += 0.010 * drift(t, 1) - 0.02; P[CH.spn + 1] += 0.03 * drift(t * 0.7, 3); P[CH.spn + 2] += 0.012 * drift(t * 0.8, 4); P[CH.hed + 2] += 0.03 * drift(t * 0.4, 5); for (const c of 'LR') { const i = c === 'L' ? 1 : -1, H = CH['han' + c]; P[H + 1] += 0.007 * drift(t * 1.2, 6 + i); if (g) { const a = Math.sin(t * 0.9 + (i > 0 ? 0 : 0.5)) * 0.55, D = CH['dor' + c]; P[D] += i * a; P[D + 2] -= Math.abs(a) * 0.4; } }
     { const x = P[CH.heeL] + 0.55 * this.k * (0.75 + 0.25 * Math.sin(t * 1.6)); P[CH.heeL] = x; P[CH.fooL + 2] += 0.35 * this.k * Math.sin(t * 0.8); } // the lead boot, on its toes, turned this way and that
     if ((this.sn -= dt) < 0) { this.see = !this.see; this.sn = this.see ? 3 + rnd() * 3 : 1 + rnd() * 1.4; r.blink(); } const away = this.look ? Math.abs(turn(Math.atan2(this.look.x - r.a.base.x, this.look.z - r.a.base.z) - this.yaw)) : 9;
-    if (b) r.front(0.75, 2.2, r.eye); else if (g && !this.see) r.eye.copy(r.rig.anchor.fistL).lerp(r.rig.anchor.fistR, 0.5); else if ((this.see || this.what === 'face') && this.look && away < 1.5) r.eye.copy(this.look); else r.front(1.6, 5, r.eye); T.L += ((g ? 0.6 : 0.3) - T.L) * 0.05; T.R = T.L; r.mood.effort = 0.30 + 0.10 * drift(t * 0.4, 7); r.step(dt);
+    if (b) r.front(0.75, 2.2, r.eye); else if (g && !this.see) r.eye.copy(r.rig.anchor.fistL).lerp(r.rig.anchor.fistR, 0.5); else if ((this.see || near) && this.look && away < 1.5) r.eye.copy(this.look); else r.front(1.6, 5, r.eye); T.L += ((g ? 0.6 : this.what === 'ink' ? 0.7 : 0.3) - T.L) * 0.05; T.R = T.L; r.mood.effort = 0.30 + 0.10 * drift(t * 0.4, 7);
+    { const s = bite ? 0.5 + 0.5 * Math.min(1, Math.max(-1, Math.sin(t * 0.9 + 0.6) * 2.2)) : 0; r.mood.open = 0.62 * s; r.mood.effort += 0.55 * s; } // he shows his teeth, and what is on them
+    r.step(dt);
+  }
+}
+
+/** A finishing move thrown at nobody and slowly, for whoever wants to see it before having it (the online shop). done: it is over. move: its beats (specials.js). */
+export class Finale extends Act {
+  begin() { const r = this.r, { x, z, yaw } = this.spot, F = this.opt.move; r.held = false; r.take(x, z, yaw); r.a.style = { ...r.a.style, bounce: 0.4, sway: 0.7 }; this.next = 0; this.done = false; r.b.act = { k: 'special', move: this.opt.id, beats: F.beats, next: 0, sure: true, t: 0, hit: F.beats.at(-1).t, end: F.end, done: false, dmg: 0, opt: {}, dx: 0, dz: 0 }; }
+  play(dt) {
+    const r = this.r, a = r.b.act; let f = r.foe; r.front(1.6, 4, r.eye);
+    if (a) {
+      a.t += dt * 0.7; while (this.next < a.beats.length && a.t >= a.beats[this.next].t) this.say('beat', ++this.next);
+      const q = a.beats[Math.min(this.next, a.beats.length - 1)]; a.type = q.type; a.rear = q.hand !== 'lead'; a.side = a.rear ? (r.b.lead === 'L' ? 'R' : 'L') : r.b.lead; f = r.thinAir(a.type); r.mood.effort = 0.8;
+      if (a.t >= a.end) { r.b.act = null; this.done = true; f.spot = null; }
+    } else f.spot = null;
+    r.step(dt, f);
   }
 }
 

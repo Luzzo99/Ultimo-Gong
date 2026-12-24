@@ -165,10 +165,10 @@ export function pool(s, lv = levelFor(s), here = () => true) {
 const OFTEN = { mate: 4, near: 3, far: 2, next: 1 };
 /**
  * "Fight now": somebody fair, near the level of the career, somewhere already open: a free card for main.js, less `me`. The same seed chooses the same fight.
- * last: who has just been met, one id or a list: not him again. how: easy, right or hard. here: see pool(). The card says from which of the four groups he comes (from).
+ * last: who has just been met, one id or a list: not him again. how: easy, right or hard; lv: the level, when it is not the one of the career. here: see pool(). The card says from which of the four groups he comes (from).
  */
-export function quick(s, seed, { last = [], here, how = 'right' } = {}) {
-  const r = rng(seed), lv = levelFor(s, how), not = [last].flat(), one = (l) => l[Math.floor(r() * l.length)], all = pool(s, lv, here), P = places(s), wobble = (r() - 0.5) * 0.8;
+export function quick(s, seed, { last = [], here, how = 'right', lv = levelFor(s, how) } = {}) {
+  const r = rng(seed), not = [last].flat(), one = (l) => l[Math.floor(r() * l.length)], all = pool(s, lv, here), P = places(s), wobble = (r() - 0.5) * 0.8;
   const groups = Object.entries(all).map(([k, l]) => [k, l.filter((f) => !not.includes(f.id || f))]).filter(([, l]) => l.length); if (!groups.length) groups.push(['mate', all.mate]);
   let x = r() * groups.reduce((a, [k]) => a + OFTEN[k], 0), g = groups[0]; for (const q of groups) { g = q; if ((x -= OFTEN[q[0]]) <= 0) break; }
   const pick = one(g[1]); if (g[0] === 'mate') return free(mate(pick, lv + wobble), one(P), 3, { quick: true, how, from: 'mate' });

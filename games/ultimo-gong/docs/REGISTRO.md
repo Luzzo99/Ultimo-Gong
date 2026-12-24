@@ -31,13 +31,15 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   (serve l'account di hosting): vedi [prova di rete](OATH-RETE.md).
 - **Allenamento online**: 7 sedute ogni 60 minuti, gemme per recuperarne una o fare più in fretta, risultati rifatti dal
   server. Compare insieme al server. Prezzi inventati, nessun pagamento collegato: vedi [le sedute](OATH-SEDUTE.md).
+- **Vetrina**: Coins, gemme, 99 oggetti (pugili, guantoni, completi, mosse finali, arene, kit). Compare insieme al
+  server; nessun soldo vero. Vedi [OATH fase 4](OATH-FASE-4.md).
 
 ## Provato
 
-- 540 prove automatiche, 0 fallite.
+- 576 prove automatiche, 0 fallite.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
-- I pulsanti del gioco premuti da prove automatiche in Chrome (622 pressioni, in verticale e in orizzontale): nessun errore.
+- I pulsanti del gioco premuti da prove automatiche in Chrome (653 pressioni, in verticale e in orizzontale): nessun errore.
 - Pagine nuove, percorso di carriera, schede, esperienza e i quattro allenamenti nuovi nel motore di Safari (non su un
   iPhone vero).
 - Android e PC: solo avvio e combattimento, con dispositivi simulati.
@@ -49,7 +51,7 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 | 1 | Analisi e architettura | Fatta |
 | 2 | Statistiche 0–100, stili, categorie, crescita | Fatta |
 | 3 | 7 allenamenti, sedute a tempo, gemme | Allenamenti e crescita fatti; sedute a tempo pronte, da accendere (hosting) |
-| 4 | Coins, gemme, shop | Da fare |
+| 4 | Coins, gemme, shop | Fatta e provata, da accendere (hosting); soldi veri in fase 8 |
 | 5 | Server e account | Server dell'incontro pronto, da accendere (hosting); account da fare |
 | 6 | Multiplayer in tempo reale, inviti | Prototipo pronto con invito; ricerca avversari da fare |
 | 7 | Gradi, classifiche, stagioni, tornei | Da fare |
@@ -80,4 +82,4 @@ Del progetto 2.0 restano: editor del pugile, equipaggiamento, carriera estesa, s
 ## Prossimi interventi
 
 1. Accendere il server: incontro tra due telefoni veri e sedute online.
-2. Fase 4: Coins, gemme e shop.
+2. Fase 5: account veri, con registrazione e recupero.

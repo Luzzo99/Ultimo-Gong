@@ -16,11 +16,11 @@ import { ada, adaAsk, btn, edges, face, head, lessonOf, levelNote, mug, n1, perk
 const SLOTS = ['gloves', 'shorts', 'boots'], FIRST = 7; // the first seven of the wall are the trainings, the others are there for a change
 /** One line of a menu: what it is called, how things are there now, its picture. n: how many things wait there. */
 const line = (i, a, t, s, ic, n = '', v = '') => `<button class="mi" data-a="${a}"${v ? ` data-v="${v}"` : ''} style="--i:${i}"><b>${t}${n ? `<u>${n}</u>` : ''}</b><span>${s}</span>${icon(ic)}</button>`;
-const menu = (rows, cls = '') => `<nav class="menu ${cls}" style="--n:${rows.length}">${rows.map((r, i) => line(i, ...r)).join('')}</nav>`;
+export const menu = (rows, cls = '') => `<nav class="menu ${cls}" style="--n:${rows.length}">${rows.map((r, i) => line(i, ...r)).join('')}</nav>`;
 /** 'Nino Ferraro' on a poster: the last name big, the first one under it. */
-const nameParts = (name) => { const w = String(name).trim().split(/\s+/); return w.length > 1 ? [w.slice(1).join(' '), w[0]] : [w[0] || '', '']; };
+export const nameParts = (name) => { const w = String(name).trim().split(/\s+/); return w.length > 1 ? [w.slice(1).join(' '), w[0]] : [w[0] || '', '']; };
 /** The colours of a piece of gear, side by side. */
-const swatch = ({ look: k }) => `<span class="sw">${[k.main, k.side || k.palm || k.trim, k.trim, k.band || k.strap || k.accent].filter(Boolean).map((c) => `<i style="background:${c}"></i>`).join('')}</span>`;
+export const swatch = ({ look: k }) => `<span class="sw">${[k.main, k.side || k.palm || k.trim, k.trim, k.band || k.strap || k.accent].filter(Boolean).map((c) => `<i style="background:${c}"></i>`).join('')}</span>`;
 const record = (r) => `${r.w}-${r.l}${r.d ? `-${r.d}` : ''}`;
 /** What a boxer looks like on paper: whoever he is, one of the roster, a mate of the gym or somebody's own. */
 const sheetOf = (f) => (BODIES[f.id] ? { cm: BODIES[f.id][0], kg: BODIES[f.id][1], reach: BODIES[f.id][2] } : null);
@@ -84,14 +84,15 @@ export const Pages = {
   },
 
   // ---- a fight now ------------------------------------------------------------------------------------------
-  /** sel: { me: '' for the player's own boxer, foe: '' to be drawn by lot, rounds }. live: the other one is there in the ring too. Choosing redraws the page where it was. */
-  free(sel, live = false) {
-    const c = this.c, s = c.s, Q = T.menu.quickly, R = T.roster, known = c.usable, me = known.find((f) => f.id === sel.me), foe = sel.foe ? this.app.rival(sel.foe) : null;
+  /** sel: { me: '' for the player's own boxer, foe: '' to be drawn by lot, rounds }. live: the other one is there in the ring too. Choosing redraws the page where it was.
+   *  on: the boxers of the account online go up from this corner, { id, known, who, foes }: see corner() in account.js. */
+  free(sel, live = false, on = null) {
+    const c = this.c, s = c.s, Q = T.menu.quickly, R = T.roster, known = on ? on.known : c.usable, foes = on ? on.foes : known, me = known.find((f) => f.id === (on ? on.id : sel.me)), foe = sel.foe ? this.app.rival(sel.foe) : null;
     const was = [...this.root.querySelectorAll('.quick .lane')].map((e) => e.scrollLeft);
-    const mine = me && c.boxer(me.id), who = me ? { id: me.id, name: me.nick, sub: `${me.first} ${me.last}`, rec: me.record, worth: mine.overall } : null;
+    const mine = me && !on && c.boxer(me.id), who = on ? on.who : me ? { id: me.id, name: me.nick, sub: `${me.first} ${me.last}`, rec: me.record, worth: mine.overall } : null;
     this.set(`<section class="screen pg quick" data-page="quick">${head(T.menu.quick)}${this.tale({ me: who, foe, both: live, sub: foe ? `${R.styles[foe.style]}, ${R.worth.toLowerCase()} ${profile(foe).worth}` : '' })}
-      <div class="desk"><div class="foes"><h3 class="lbl">${Q.foe}</h3><div class="lane">${mug('freeFoe', '', Q.lot, !foe, false, '')}${matesOf(s).map((id) => mug('freeFoe', id, MATES[id].nick, foe?.id === id)).join('')}${known.map((f) => mug('freeFoe', f.id, f.nick, foe?.id === f.id, f === me)).join('')}</div></div>
-      <div class="mine"><h3 class="lbl">${Q.me}</h3><div class="lane">${mug('freeMe', '', s.name.split(' ')[0], !me, false, s.id)}${known.map((f) => mug('freeMe', f.id, f.nick, f === me, f.id === foe?.id)).join('')}${known.length ? '' : `<p>${Q.more}</p>`}</div></div>
+      <div class="desk"><div class="foes"><h3 class="lbl">${Q.foe}</h3><div class="lane">${mug('freeFoe', '', Q.lot, !foe, false, '')}${matesOf(s).map((id) => mug('freeFoe', id, MATES[id].nick, foe?.id === id)).join('')}${foes.map((f) => mug('freeFoe', f.id, f.nick, foe?.id === f.id, f === me)).join('')}</div></div>
+      <div class="mine"><h3 class="lbl">${Q.me}</h3>${this.app.member ? `<div class="sway">${seg('freeSide', Q.sides, on ? 1 : 0)}${on ? `<p class="small">${Q.apart}</p>` : ''}</div>` : ''}<div class="lane">${mug('freeMe', '', s.name.split(' ')[0], !me, false, s.id)}${known.map((f) => mug('freeMe', f.id, f.nick, f === me, f.id === foe?.id)).join('')}${known.length ? '' : `<p>${on ? Q.moreOn : Q.more}</p>`}</div></div>
       <div class="rounds">${seg('freeRounds', [1, 3, 5].map((k) => T.menu.rounds(k)), Math.max(0, [1, 3, 5].indexOf(sel.rounds)))}</div></div>
       <button class="prime go" data-a="freeGo"><i></i><b>${Q.go}</b><span>${foe ? Q.against(foe.nick, this.app.ringOf(foe)) : Q.surprise}</span></button></section>`);
     const lanes = this.root.querySelectorAll('.quick .lane'); if (was.length) lanes.forEach((e, i) => { e.scrollLeft = was[i] || 0; }); else for (const e of lanes) { const on = e.querySelector('.on'); if (on) e.scrollLeft = on.offsetLeft - e.offsetLeft - e.clientWidth / 2 + on.clientWidth / 2; }
@@ -143,7 +144,7 @@ export const Pages = {
     const state = (x) => (s.gear[slot] === x.id ? `<em class="t">${L.worn}</em>` : s.own.includes(x.id) ? `<em class="t">${L.owned}</em>` : x.stars ? `<em class="row">${x.stars}${star(true)}</em>` : x.stop ? `<em class="t">${M.won}</em>` : `<em${x.price > s.purse ? ' class="far"' : ''}>${T.euro(x.price)}</em>`);
     const no = (t) => `<button class="btn wide" disabled>${t}</button>`;
     this.set(`<section class="screen pg shop" data-page="shop" data-slot="${slot}">${head(T.menu.shop, 'hub', `<span class="purse">${T.euro(s.purse)}</span>`)}<div class="air sight" aria-hidden="true"></div><div class="desk"><div class="seg">${SLOTS.map((k) => `<button data-a="slot" data-v="${k}" class="${k === slot ? 'on' : ''}" aria-pressed="${k === slot}">${L[k]}</button>`).join('')}</div>
-      <div class="scroll">${GEAR.filter((x) => x.slot === slot).map((x) => `<button class="rw${x.id === sel ? ' on' : ''}" data-a="try" data-v="${x.id}" aria-pressed="${x.id === sel}">${swatch(x)}<span class="grow"><b>${x.name}</b><small>${perks(x)}</small></span>${state(x)}</button>`).join('')}</div>
+      ${this.app.friend.offered ? `<button class="way" data-a="market">${icon('gem')}<span><b>${M.online[0]}</b><small>${M.online[1]}</small></span></button>` : ''}<div class="scroll">${GEAR.filter((x) => x.slot === slot).map((x) => `<button class="rw${x.id === sel ? ' on' : ''}" data-a="try" data-v="${x.id}" aria-pressed="${x.id === sel}">${swatch(x)}<span class="grow"><b>${x.name}</b><small>${perks(x)}</small></span>${state(x)}</button>`).join('')}</div>
       ${worn ? no(L.worn) : have ? btn('wear', L.wear, 'red wide', sel) : g.stars ? btn('train', M.stars(g.stars - this.c.allStars), 'ghost wide') : g.stop ? btn('mapAt', L.from(stop(g.stop).name, stop(g.stop).city), 'ghost wide slim', g.stop) : s.purse >= g.price ? btn('buy', `${L.buy}, ${T.euro(g.price)}`, 'red wide', sel) : no(M.short(g.price - s.purse))}</div></section>`);
     const box = this.root.querySelector('.shop .scroll'), on = box.querySelector('.on'); if (top >= 0) box.scrollTop = top; else if (on) box.scrollTop = on.offsetTop - box.offsetTop - box.clientHeight / 2 + on.clientHeight / 2;
   },

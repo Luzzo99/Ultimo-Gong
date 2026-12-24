@@ -2,6 +2,7 @@
 // so every boxer (and every haircut) costs only a few numbers.
 import * as THREE from 'three';
 import { grain, mulberry } from './gear.js';
+import { INK_GLSL } from './ink.js';
 import { image, loadHeight, pixels } from './relief.js';
 
 const N = 1024;
@@ -63,26 +64,27 @@ const toTex = (px, n, srgb = true) => {
 // Coverage by single hairs: sparse dots at the edge, almost solid in the middle.
 const fol = (d, w) => { const t = Math.min(1, Math.max(0, (d * 1.35 - w) / 0.4 + 0.3)); return Math.min(1, d * 1.2) * (0.38 + 0.62 * t); };
 
-/** rgb = albedo, a = roughness. q = 2: one pixel in four, for who is never seen from near. */
-function composeHead(L, q = 1) {
+/** rgb = albedo, a = roughness. q = 2: one pixel in four, for who is never seen from near. into: the pictures of the same head with another haircut: only the texels where something
+ *  can grow are painted again (hair, eyebrows, beard: under half of them). */
+function composeHead(L, q = 1, into = null) {
   const { a, b, c, noise } = masks, { S, white, mid, big } = noise, tint = L.night ? masks.fd : masks.fl, soft = L.night ? 0.8 : 1;
-  const M = N * 2, H = N / q, out = new Uint8Array(H * H * 8), hairMap = new Uint8Array(H * H * 2);
+  const M = N * 2, H = N / q, out = into ? into.px : new Uint8Array(H * H * 8), hairMap = into ? into.hairMap : new Uint8Array(H * H * 2);
   const sk = hex(L.skin), hc = hex(L.hair.col), bc = hex(L.browCol || L.hair.col), dk = L.dark;
   const lip = [sk[0] * 0.80, sk[1] * (0.64 + dk * 0.10), sk[2] * (0.68 + dk * 0.08)];
   // Warm zones of a real face: nose, cheeks, brow bone, chin. In texture space.
   const warm = [['nose', 0.020, 0.9], ['cheekL', 0.030, 0.75], ['cheekR', 0.030, 0.75], ['mouth', 0.036, 0.35], ['eyeL', 0.022, 0.30], ['eyeR', 0.022, 0.30]]
     .map(([k, rad, w]) => [((FACE_UV[k][0] - HEAD[0]) / HEAD[2]) * N, ((FACE_UV[k][1] - HEAD[1]) / HEAD[2] + 1) * N, (rad / HEAD[2]) * N, w * 0.6 * (1 - dk * 0.55)]);
   const be = L.beard, root = L.hair.root ?? 0.72, shade = (STYLES[L.hair.style] || STYLES.buzz).root;
-  for (let y = 0; y < M; y += q)
+  for (let y = 0; y < M; y += q) {
+    const half = y < N ? N - 1 - y : y - N, zones = warm.filter((z) => Math.abs(y - z[1]) < z[2] * 2); // half: rows away from the middle of the face
     for (let x = 0; x < N; x += q) {
-      const half = y < N ? N - 1 - y : y - N; // rows away from the middle of the face
-      const m = ((N - 1 - half) * N + x) * 4, o = ((y / q) * H + x / q) * 4, i1 = (y % S) * S + (x % S);
+      const m = ((N - 1 - half) * N + x) * 4, o = ((y / q) * H + x / q) * 4, i1 = (y % S) * S + (x % S); if (into && !(a[m] | a[m + 1] | b[m] | b[m + 1] | b[m + 2])) continue;
       const w = white[i1], w2 = white[((y * 3) % S) * S + ((x * 3 + 77) % S)], md = mid[((y >> 1) % S) * S + ((x >> 1) % S)], bg = big[((y >> 2) % S) * S + ((x >> 2) % S)];
-      const mott = 1 + (md - 0.5) * 0.04 + (bg - 0.5) * 0.04 + (w - 0.5) * 0.03, tm = ((M - 1 - y) * N + x) * 4, tk = (k) => 1 + (tint[tm + k] / 178.5 - 1) * soft;
-      let r = sk[0] * mott * tk(0), g = sk[1] * mott * tk(1), bl = sk[2] * mott * tk(2), ro = 0.50 + (md - 0.5) * 0.12;
+      const mott = 1 + (md - 0.5) * 0.04 + (bg - 0.5) * 0.04 + (w - 0.5) * 0.03, tm = ((M - 1 - y) * N + x) * 4;
+      let r = sk[0] * mott * (1 + (tint[tm] / 178.5 - 1) * soft), g = sk[1] * mott * (1 + (tint[tm + 1] / 178.5 - 1) * soft), bl = sk[2] * mott * (1 + (tint[tm + 2] / 178.5 - 1) * soft), ro = 0.50 + (md - 0.5) * 0.12;
       if (L.freckle && md > 0.72 && w > 0.25) { const f = L.freckle * (md - 0.72) * 2.4; r *= 1 - f * 0.35; g *= 1 - f * 0.55; bl *= 1 - f * 0.65; }
       let wm = 0;
-      for (const q of warm) { const dx = x - q[0], dy = y - q[1], d = (dx * dx + dy * dy) / (q[2] * q[2]); if (d < 4) wm += q[3] * Math.exp(-d); }
+      for (let i = 0; i < zones.length; i++) { const q = zones[i], dx = x - q[0], dy = y - q[1], d = (dx * dx + dy * dy) / (q[2] * q[2]); if (d < 4) wm += q[3] * Math.exp(-d); }
       if (wm > 0.01) { wm *= 0.75 + 0.5 * md; r *= 1 + wm * 0.02; g *= 1 - wm * 0.13; bl *= 1 - wm * 0.12; ro -= wm * 0.05; }
       const li = a[m + 2] / 255 * (0.85 + 0.3 * (md - 0.5));
       if (li > 0) { r += (lip[0] - r) * li * 0.40; g += (lip[1] - g) * li * 0.40; bl += (lip[2] - bl) * li * 0.40; ro += (0.40 - ro) * li; }
@@ -102,6 +104,7 @@ function composeHead(L, q = 1) {
       hairMap[i] = a[m] * (L.hair.len > 0 ? 1 : 0);
       hairMap[i + 1] = be.len > 0 ? Math.min(255, Math.max(b[m] * be.must, b[m + 1] * be.chin, b[m + 2] * be.jaw)) : 0;
     }
+  }
   return { px: out, hairMap, H };
 }
 
@@ -136,9 +139,15 @@ export function makeSkin(look, far = false) {
     u.uCloth4 = { value: [c.top, c.bottom, c.stripe, c.collar || c.stripe].map((h) => new THREE.Color(h)) };
     u.uWaist = { value: new THREE.Vector4(c.waist || 1, c.shoulder || 0.17, c.puff ?? 0.012, c.neck || 1.45) };
   }
-  m.userData = { u, dmgPx, D, L, hairMap: h.hairMap, H: h.H };
-  m.onBeforeCompile = (s) => patchSkin(s, u);
+  m.userData = { u, dmgPx, D, L, hairMap: h.hairMap, H: h.H, far };
+  m.onBeforeCompile = (s) => { patchSkin(s, u); if (m.defines?.INK) s.fragmentShader = s.fragmentShader.replace(HEAD_GLSL, HEAD_GLSL + INK_GLSL.head).replace('diffuseColor.rgb = alb;', INK_GLSL.color + '\n      diffuseColor.rgb = alb;'); };
   return m;
+}
+
+/** Another haircut, another beard on the same head: painted into the pictures he already has. The caller changes the hair that stands on it: see trim(). */
+export function groomSkin(m, look) {
+  const D = m.userData, L = D.L; Object.assign(L, { hair: look.hair, beard: look.beard, browCol: look.browCol });
+  composeHead(L, D.far ? 2 : 1, { px: D.u.uHead.value.image.data, hairMap: D.hairMap }); D.u.uHead.value.needsUpdate = true;
 }
 
 function patchSkin(s, u) {
@@ -267,10 +276,11 @@ const STYLES = {
   monk: { f: (h) => 1 - smooth(h, 0.42, 0.56), comb: [0, -0.4, -0.2], curl: 0.2, lock: [60, 90, 0.7] },
 };
 
-/** Stacked shells over the scalp and beard. Returns null for shaved heads. */
-export function makeHair(geo, mat, J, layers = 9) {
-  const { L, hairMap, H: N } = mat.userData, st = STYLES[L.hair.style] || STYLES.buzz, len = Math.max(L.hair.len || 0, L.beard.len || 0);
-  if (len <= 0) return null;
+/** How long the longest of his hair and beard is: the shells go up to there. */
+const longest = (L) => Math.max(L.hair.len || 0, L.beard.len || 0);
+/** Stacked shells over the scalp and beard. Null for shaved heads. */
+function shells(geo, mat, J, layers) {
+  const { L, hairMap, H: N } = mat.userData, st = STYLES[L.hair.style] || STYLES.buzz, len = longest(L); if (len <= 0) return null;
   const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv, part = geo.attributes.part, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, idx = geo.index.array;
   const at = (i, k) => { const x = Math.floor(((uv.getX(i) - HEAD[0]) / HEAD[2]) * N), y = Math.floor((Math.abs(uv.getY(i) - HEAD[1]) / HEAD[2]) * N); return part.getX(i) < 0.5 || x < 0 || x >= N || y >= N ? 0 : hairMap[(y * N + x) * 2 + k]; };
   const use = new Map(), tri = [];
@@ -278,7 +288,7 @@ export function makeHair(geo, mat, J, layers = 9) {
     const v = [idx[t], idx[t + 1], idx[t + 2]];
     if (v.some((i) => at(i, 0) > 8 || at(i, 1) > 8)) for (const i of v) { if (!use.has(i)) use.set(i, use.size); tri.push(use.get(i)); }
   }
-  const nv = use.size, eyeY = J.head.y + 0.04, top = J.headTop.y, half = (top - J.head.y) * 0.5;
+  const nv = use.size, eyeY = J.head.y + 0.04, top = J.headTop.y, half = (top - J.head.y) * 0.5; if (!nv) return null;
   const P = new Float32Array(nv * layers * 3), NN = new Float32Array(nv * layers * 3), U = new Float32Array(nv * layers * 2), H = new Float32Array(nv * layers * 2);
   const SI = new Uint8Array(nv * layers * 4), SW = new Float32Array(nv * layers * 4), I = new Uint32Array(tri.length * layers);
   const src = [...use.keys()];
@@ -306,16 +316,28 @@ export function makeHair(geo, mat, J, layers = 9) {
   g.morphAttributes.position = morph.map((m) => new THREE.BufferAttribute(m, 3));
   g.morphTargetsRelative = true;
   g.setIndex(new THREE.BufferAttribute(I, 1));
-  const tex = new THREE.DataTexture(hairMap, N, N, THREE.RGFormat);
+  return g;
+}
+/** What the shader of the hair has to know of a cut and of its colours. */
+function cutOf(L, J) {
+  const st = STYLES[L.hair.style] || STYLES.buzz, len = longest(L);
+  return { uLen: len, uBeard: (L.beard.len || 0) / len, uComb: new THREE.Vector3(...st.comb), uCurl: st.curl, uCells: st.streak ? new THREE.Vector2(70, 400) : new THREE.Vector2(400, 400), uHairCol: new THREE.Color(L.hair.col), uGrey: new THREE.Color(L.hair.grey || L.hair.col),
+    uBeardCol: new THREE.Color(L.beard.col || L.browCol || L.hair.col), uTop: new THREE.Vector2(J.head.y + 0.04, J.headTop.y), uDense: L.hair.dense ?? 1, uLock: new THREE.Vector3(...st.lock) };
+}
+/** The same hair, cut and coloured again after groomSkin(): the material stays, with its shader; the shells are made again only if their shape has changed (`cut`). Returns
+ *  the new shells, or null where nothing stands out any more. */
+export function trim(hair, geo, mat, J, layers, cut = true) {
+  const L = mat.userData.L, u = hair.material.userData.u; u.uHair.value.needsUpdate = true; if (longest(L) > 0) for (const [k, v] of Object.entries(cutOf(L, J))) u[k].value = v;
+  return cut ? shells(geo, mat, J, layers) : hair.geometry;
+}
+export function makeHair(geo, mat, J, layers = 9) {
+  const g = shells(geo, mat, J, layers); if (!g) return null;
+  const { L, hairMap, H: N } = mat.userData, tex = new THREE.DataTexture(hairMap, N, N, THREE.RGFormat);
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.generateMipmaps = true;
   tex.needsUpdate = true;
-  const u = {
-    uHair: { value: tex }, uLen: { value: len }, uBeard: { value: (L.beard.len || 0) / len }, uComb: { value: new THREE.Vector3(...st.comb) }, uCurl: { value: st.curl }, uCells: { value: st.streak ? new THREE.Vector2(70, 400) : new THREE.Vector2(400, 400) },
-    uHairCol: { value: new THREE.Color(L.hair.col) }, uGrey: { value: new THREE.Color(L.hair.grey || L.hair.col) }, uBeardCol: { value: new THREE.Color(L.beard.col || L.browCol || L.hair.col) },
-    uTop: { value: new THREE.Vector2(eyeY, top) }, uGhost: mat.userData.u.uGhost, uDense: { value: L.hair.dense ?? 1 }, uLock: { value: new THREE.Vector3(...st.lock) },
-  };
+  const u = { uHair: { value: tex }, uGhost: mat.userData.u.uGhost, ...Object.fromEntries(Object.entries(cutOf(L, J)).map(([k, v]) => [k, { value: v }])) };
   const hm = new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide, alphaToCoverage: true, envMapIntensity: 0.5 });
   hm.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);

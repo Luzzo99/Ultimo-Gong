@@ -41,14 +41,20 @@ export const FINISHERS = {
   gong: { beats: [{ t: 0.78, type: 'body', hand: 'rear', pose: 'gong1R' }, { t: 1.16, type: 'upper', hand: 'lead', pose: 'gong2L' }, { t: 1.95, type: 'hook', hand: 'rear', pose: 'gong3R' }], end: 2.75, from: '' },
   mareggiata: { beats: [{ t: 0.72, type: 'body', hand: 'lead', pose: 'bodyL' }, { t: 0.94, type: 'body', hand: 'rear', pose: 'bodyR' }, { t: 1.18, type: 'hook', hand: 'lead', pose: 'hookL' }, { t: 1.42, type: 'hook', hand: 'rear', pose: 'hookR' }, { t: 2.08, type: 'upper', hand: 'lead', pose: 'mare5L' }], end: 2.85, from: 'eu-title' },
   sipario: { beats: [{ t: 0.80, type: 'straight', hand: 'lead', pose: 'sip1L' }, { t: 1.75, type: 'straight', hand: 'rear', pose: 'sip2R' }], end: 2.60, from: 'santoro' },
+  // From the shop of the account: another ending for those who like it, worth the same as the others. The career does not know them (see LEARNED).
+  carillon: { beats: [{ t: 0.72, type: 'straight', hand: 'lead', pose: 'straightL' }, { t: 0.95, type: 'straight', hand: 'rear', pose: 'straightR' }, { t: 1.19, type: 'hook', hand: 'lead', pose: 'hookL' }, { t: 2.04, type: 'upper', hand: 'rear', pose: 'cari4R' }], end: 2.80, from: 'shop' },
+  saracinesca: { beats: [{ t: 0.76, type: 'hook', hand: 'rear', pose: 'hookR' }, { t: 1.08, type: 'hook', hand: 'lead', pose: 'gran3L' }, { t: 1.92, type: 'hook', hand: 'rear', pose: 'sara3R' }], end: 2.70, from: 'shop' },
 };
 /** Where each blow of them is seen from. 0: low, behind the shoulder of the one who hits; 1: past the other one, on the face of the one who
- *  hits; 2: from the side, low, going round them while the last blow is drawn back. */
-export const SHOTS = { gong: [0, 1, 2], mareggiata: [0, 0, 1, 1, 2], sipario: [0, 2] };
+ *  hits; 2: from the side, low, going round them while the last blow is drawn back; 3: the same from higher, a long way round, like somebody who
+ *  walks round a music box; 4: from above, and down together with the fist. */
+export const SHOTS = { gong: [0, 1, 2], mareggiata: [0, 0, 1, 1, 2], sipario: [0, 2], carillon: [0, 0, 0, 3], saracinesca: [0, 0, 4] };
 export const SWEET = 0.25; // how long before the last blow the ring closes
+/** The finishing moves that a career can teach: all but those of the shop. */
+export const LEARNED = Object.keys(FINISHERS).filter((k) => FINISHERS[k].from !== 'shop');
 /** Whoever has it may use it: what has been won says it, nothing else is written in the save. s: { beaten, won }. */
 const has = (s, id) => !id || s.beaten.includes(id) || s.won.includes(id);
 export const movesOf = (s) => Object.keys(MOVES).filter((k) => has(s, MOVES[k].from));
-export const finishersOf = (s) => Object.keys(FINISHERS).filter((k) => has(s, FINISHERS[k].from));
+export const finishersOf = (s) => LEARNED.filter((k) => has(s, FINISHERS[k].from));
 /** What a boxer of this career brings into the ring. */
 export const techniques = (s) => { const F = finishersOf(s); return { moves: movesOf(s), finish: F.includes(s.finish) ? s.finish : F[0] }; };

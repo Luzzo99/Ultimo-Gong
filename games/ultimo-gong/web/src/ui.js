@@ -6,7 +6,7 @@ import { recipe, tierOf } from './stats.js';
 import { CODE } from './net.js';
 import { COMBOS } from './sim.js';
 import { fault, MOST, NAMES, PLACES, PUNCHES, places, worth } from './combos.js';
-import { COST, FINISH, FINISHERS, MOVES, RUN } from './specials.js';
+import { COST, FINISH, FINISHERS, LEARNED, MOVES, RUN } from './specials.js';
 import { LIMITS } from './career.js';
 import { DOES, parseSigns, SIGNS } from './thumbs.js';
 import { ACTIONS, label } from './pads.js';
@@ -239,7 +239,7 @@ export class Ui {
     this.set(`<section class="screen solid tech">${head(X.title, 'train')}<div class="scroll"><p class="vee">${gesture(this.app.opt.tDeed ? 'deedB' : 'vee')}<span>${X.how}</span></p>
       <h3 class="lbl">${X.counters}</h3><p class="small">${X.countersSay(COST)}</p><ul class="tqs">${COUNTERS.map(move).join('')}</ul>
       <h3 class="lbl">${X.series}</h3><p class="small">${X.seriesSay(RUN.long, COST)}</p><ul class="tqs">${SERIES.map(move).join('')}</ul>
-      <h3 class="lbl">${X.finals}</h3><p class="small">${X.finalsSay(Math.round(FINISH.hp * 100), FINISH.cost)}</p><ul class="tqs">${Object.keys(FINISHERS).map(fin).join('')}</ul>
+      <h3 class="lbl">${X.finals}</h3><p class="small">${X.finalsSay(Math.round(FINISH.hp * 100), FINISH.cost)}</p><ul class="tqs">${LEARNED.map(fin).join('')}</ul>
       <h3 class="lbl">${X.mine}</h3><p class="small">${X.combosSay}</p><ul class="tqs">${PLACES.map(own3).join('')}</ul>
       <h3 class="lbl">${X.combos}</h3><p class="small" style="margin-bottom:8px">${T.combos.hint}</p>${COMBOS.map((c) => `<div class="note"><b>${c.name}</b>${c.seq.map(k).join('')}<span class="small" style="display:block;margin-top:4px">${s.combos[c.name] ? `${T.combos.done}: ${s.combos[c.name]}` : T.combos.todo}</span></div>`).join('')}</div></section>`);
     if (top) this.root.querySelector('.tech .scroll').scrollTop = top;

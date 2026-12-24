@@ -12,6 +12,7 @@ import { applyTraining, buy, drop, finish, grant, look, open, quote, start, tick
 import { exercise } from '../web/src/exercise.js';
 import { KINDS, LEVELS } from '../web/src/games.js';
 import { can, replay, ring, RULES } from '../web/src/replay.js';
+import { SCALE } from '../web/src/scales.js';
 import { rng } from '../web/src/sim.js';
 import { MOST, pack, unpack } from '../web/src/tape.js';
 import { human, PEOPLE } from './gymbots.mjs';
@@ -139,6 +140,30 @@ test('the boxer of the account grows with the functions of the career, and only 
   assert.ok(go(a, T0, 'bag', 1).ticket, 'the next level is open now');
 });
 
+/** An account with these things, as if they had been bought. */
+const owns = (a, ...ids) => { for (const id of ids) a.own[id] = { at: T0, by: 'coins', cost: 1, key: `bought-${id}` }; return a; };
+test('a boxer that was bought trains with his own numbers and his own guard, and the server plays it again', async () => {
+  const { ALL } = await import('../web/src/roster.js'), lefty = ALL.filter((f) => f.south && f.id in SCALE), wave2 = lefty.filter((f) => !['bullone', 'metronomo', 'gru', 'cemento'].includes(f.id)).slice(-2); assert.ok(wave2.length === 2, String(lefty.map((f) => f.id)));
+  for (const [f, kind] of [[wave2[0], 'spar'], [wave2[1], 'dodge'], [wave2[1], 'bag'], [ALL.find((x) => x.id === 'diamante'), 'spar']]) {
+    let now = T0; const store = new Memory(), api = new Api({ store, config: C, now: () => now }), { token } = (await request(api, '/t/hello', { boxer: 'p_malik', south: !f.south })).body, me = () => store.get(token.split('.')[0]); assert.equal((await request(api, '/t/wear', { slot: 'pupil', id: f.id }, token)).body.error, 'own'); owns(me(), f.id); assert.equal((await request(api, '/t/wear', { slot: 'pupil', id: f.id }, token)).body.state.pupil, f.id);
+    const t = (await request(api, '/t/start', { kind, level: 0, rules: RULES, boxer: 'p_malik', south: !f.south }, token)).body.ticket; assert.deepEqual([t.who, t.player.id, t.south, t.size.p], [f.id, f.id, !!f.south, SCALE[f.id]], 'his guard, not the one of the player'); assert.deepEqual(t.player.spec.moves, ['risacca']); assert.equal(t.player.spec.finish, 'gong'); assert.equal(t.player.spec.recipes.length, 1);
+    const D = perform(t, 'bravo', 3), m = sent(t, D); now += Math.ceil(secs(D)); assert.ok(!(await request(api, '/t/wear', { slot: 'pupil', id: 'me' }, token)).body.error); const r = (await request(api, '/t/finish', m, token)).body; assert.ok(r.result, r.error); assert.deepEqual([r.result.points, r.result.stars, r.result.same], [D.y.points, D.y.stars, true]); assert.equal(r.result.gain.who, f.id, 'it is he who has done it, whoever was chosen in the meantime');
+    assert.ok(r.result.gain.xp > 0); assert.ok(r.result.gain.now.overall >= r.result.gain.was.overall); assert.equal(r.state.career.boxers[f.id].xp, r.result.gain.xp); assert.equal(r.state.career.boxers.me, undefined, 'and nobody else has learned anything'); assert.equal((await request(api, '/t/state', {}, token)).body.state.career.boxers[f.id].xp, r.result.gain.xp, 'and it is not forgotten'); assert.ok(r.result.coins > 0); assert.equal(r.state.boxers[f.id].level, r.result.gain.now.level);
+  }
+});
+
+test('who trains is written in the ticket: another one is another exercise, and what was bought does not get in', () => {
+  const plain = (a) => { const { ticket } = start(a, T0, { kind: 'spar', level: 0, rules: RULES }, { id: 't', seed: 5 }, C); return JSON.stringify(ticket); }, a = owns(fresh(), 'volpe'), b = owns(fresh(), 'volpe', 'k_complete', 'k_power', 'wm_cardine', 'wm_grandine', 'wf_sipario', 'wf_carillon', 'wr_porto', 'wr_teatro', 'wg_brina', 'wa_alba'); a.pupil = b.pupil = 'volpe'; b.kit = { volpe: 'k_complete', me: 'k_power' }; b.wear = { finisher: 'wf_carillon', gloves: 'wg_brina', arena: 'wa_alba' }; assert.equal(plain(a), plain(b), 'no kit, no technique, no combination'); b.pupil = 'me'; b.ticket = null; const c = fresh(); assert.equal(plain(b), plain(c));
+  const d = owns(fresh(), 'volpe'), one = go(d, T0).ticket; assert.equal(one.who, 'me'); d.pupil = 'volpe'; const two = go(d, T0 + 1000).ticket; assert.notEqual(two.id, one.id); assert.equal(two.who, 'volpe'); assert.equal(d.left, 5); assert.equal(go(d, T0 + 2000).ticket.id, two.id); assert.equal(look(d, T0 + 2000, C).open.who, 'volpe'); d.pupil = 'nobody'; assert.equal(go(d, T0 + 3000, 'rope').ticket.who, 'me', 'whoever is not his does not go to the gym'); delete d.own.volpe; d.pupil = 'volpe'; assert.equal(go(d, T0 + 4000, 'mitts').ticket.who, 'me');
+  const e = owns(fresh(), 'volpe'), r = { kind: 'bag', level: 0, points: 9000, score: 60, stars: 7 }; applyTraining(e, r, 'volpe'); const xp = e.career.boxers.volpe.xp; assert.ok(xp > 0); applyTraining(e, r, 'me'); delete e.own.volpe; applyTraining(e, r, 'me'); assert.equal(e.career.boxers.volpe.xp, xp, 'taken away by a refund, he finds what he had learned if he comes back'); assert.ok(e.career.boxers.me.xp > 0);
+});
+
+test('hired boxers: only while somebody says so, and the save of the career is what it always was', async () => {
+  const { Career } = await import('../web/src/career.js'), raw = { v: 2, id: 'p_nino', name: 'Nino', beaten: ['bullone'], pupil: 'bullone', born: 5, n: 3, sessions: 4, boxers: { bullone: { xp: 300, lv: 1, pts: { power: 2 }, use: {} } } }, box = (v) => { const b = { v: structuredClone(v), read: () => b.v, write: (s) => { b.v = structuredClone(s); } }; return b; }, work = (c) => { c.train({ kind: 'bag', level: 0, points: 5000, score: 70, stars: 3, day: 20261224 }); c.coach('me'); c.train({ kind: 'rope', level: 0, points: 5000, score: 50, stars: 1, day: 20261224 }); };
+  const x = box(raw), y = box(raw), a = new Career(x), b = new Career(y, {}); work(a); work(b); assert.equal(JSON.stringify(x.v), JSON.stringify(y.v)); assert.ok(!('hired' in x.v)); assert.equal(a.coach('orologiaio'), false); assert.deepEqual(a.usable.map((f) => f.id), ['bullone']); const z = box({ ...raw, pupil: 'orologiaio' }), c = new Career(z, { hired: ['orologiaio', 'nobody', '__proto__'] }); assert.equal(c.pupil, 'orologiaio'); assert.equal(c.trainee.id, 'orologiaio'); assert.deepEqual(c.usable.map((f) => f.id).sort(), ['bullone', 'orologiaio']); assert.equal(c.coach('nobody'), false); assert.equal(c.coach('bullone'), true); assert.equal(c.coach('orologiaio'), true); c.save();
+  assert.ok(!JSON.stringify(z.v).includes('hired')); assert.equal(new Career(z).pupil, 'me', 'nobody is hired by a save'); assert.deepEqual(c.s.beaten, ['bullone'], 'and nobody has been beaten by hiring him');
+});
+
 // ---- the requests -------------------------------------------------------------------------------------------
 const PAGE = C.origins[0], request = (api, path, body, token, more = {}) => api.answer({ method: 'POST', path, origin: PAGE, auth: token ? `Bearer ${token}` : '', ip: '1.1.1.1', ...more }, async () => (body === undefined ? '' : typeof body === 'string' ? body : JSON.stringify(body))).then((r) => ({ ...r, body: r.text ? JSON.parse(r.text) : null }));
 
@@ -159,7 +184,7 @@ test('a whole session through the requests, and a purchase with the price that w
   const t = (await request(api, '/t/start', { kind: 'mitts', level: 0, rules: RULES, boxer: 'p_nino', south: false }, token)).body; assert.equal(t.state.sessions.left, 6); const D = perform(t.ticket), m = sent(t.ticket, D); let r = await request(api, '/t/finish', m, token); assert.equal(r.status, 409); assert.equal(r.body.error, 'soon'); assert.ok(r.body.state, 'a refusal says how things are');
   now += Math.ceil(secs(D)); r = await request(api, '/t/finish', m, token); assert.equal(r.status, 200); assert.equal(r.body.result.points, D.y.points); assert.equal(r.body.state.career.gym.mitts[0][0], D.y.points); r = await request(api, '/t/finish', m, token); assert.equal(r.body.result.points, D.y.points); assert.ok(r.body.again);
   const q = (await request(api, '/t/quote', { what: 'session' }, token)).body.quote, key = 'over-the-wire', both = await Promise.all([1, 2, 3].map(() => request(api, '/t/buy', { what: 'session', key, price: q.gems }, token))); assert.ok(both.every((x) => x.status === 200)); assert.equal(both[0].body.state.gems, 40 - q.gems); assert.equal(store.get(id).gems, 40 - q.gems, 'three at the same moment, paid once');
-  assert.equal((await request(api, '/t/buy', { what: 'session', key: 'another-key', price: q.gems }, token)).body.error, 'full'); assert.equal(store.lines.filter((e) => e.id === id).reduce((n, e) => n + e.gems, 0), store.get(id).gems);
+  assert.equal((await request(api, '/t/buy', { what: 'session', key: 'another-key', price: q.gems }, token)).body.error, 'full'); for (const cur of ['gems', 'coins']) assert.equal(store.lines.filter((e) => e.id === id && cur in e).reduce((n, e) => n + e[cur], 0), store.get(id)[cur], cur);
   for (const body of [{ gems: 500 }, { state: { gems: 500 } }, { what: 'session', gems: -500, price: -500, key: 'negative-1' }]) for (const op of ['state', 'start', 'buy', 'quote', 'drop', 'finish']) { await request(api, `/t/${op}`, body, token); assert.equal(store.get(id).gems, 40 - q.gems); }
 });
 

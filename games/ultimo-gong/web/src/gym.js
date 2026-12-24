@@ -125,10 +125,10 @@ export class Gym {
     if (spot) this.spot.spot.copy(spot);
     return f.act;
   }
-  /** size: the one that the server has written on the ticket of a session. lv, look: for sparring, how far the career is and how the mate is dressed. */
-  start(kind, { level = 0, seed = 1, player, size, lv = 0, look } = {}) {
-    if (LIVE.includes(kind)) { this.spar = exercise(kind, { level, seed, south: this.fa.south, player, lv, size: size || { p: this.A.rig.scale, f: this.C.rig.scale } }); if (this.spar.foe) this.square(player, look); this.name = ''; return this.view('floor', { cut: true }); }
-    this.drill = exercise(kind, { level, seed, south: this.fa.south }); this.station(this.doing.kind);
+  /** size, south: those that the server has written on the ticket of a session, for whoever is on it; else those of whoever is here. lv, look: for sparring, how far the career is and how the mate is dressed. */
+  start(kind, { level = 0, seed = 1, player, size, lv = 0, look, south = this.fa.south } = {}) {
+    if (LIVE.includes(kind)) { this.spar = exercise(kind, { level, seed, south, player, lv, size: size || { p: this.A.rig.scale, f: this.C.rig.scale } }); if (this.spar.foe) this.square(player, look); this.name = ''; return this.view('floor', { cut: true }); }
+    this.drill = exercise(kind, { level, seed, south }); this.station(this.doing.kind);
   }
   /** In front of what he has to do now: at the beginning, and at every station of a circuit. */
   station(kind) { this.view(kind, { cut: true }); this.padNote = null; this.jumpT = 9; this.knock = this.lastTurn = 0; this.twice = false; }

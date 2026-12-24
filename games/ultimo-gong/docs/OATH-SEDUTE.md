@@ -61,7 +61,8 @@ Poi il gioco su `localhost` con `?server=ws://127.0.0.1:8787`. Prove: `node --te
 - L'indirizzo pubblico: account Cloudflare, `wrangler deploy`, `SERVER` in `netcfg.js`, prova sui limiti veri del piano.
 - Il profilo è un ospite: la chiave sta sul dispositivo. Persa quella, il profilo è perso. Servono registrazione e
   recupero (Fase 5), informativa sulla privacy e cancellazione dei profili abbandonati.
-- Il modo di avere gemme: `grant()` è l'unica entrata e nessun indirizzo la raggiunge. Negozio e pagamenti sono le Fasi 4 e 8.
+- Coins, gemme e negozio ci sono (vedi [OATH fase 4](OATH-FASE-4.md)): nessun indirizzo permette di assegnarseli. I
+  pagamenti veri sono la Fase 8.
 - Prezzi e tetti al giorno: da decidere.
 - Velocità di crescita: la curva è quella della carriera, dove le sedute sono poche. Online, con sedute buone (lavoro 80),
   un pugile passa da 41 a 46 dopo 7 sedute, 68 dopo 40, 76 dopo 100, e **si ferma a 78**: il resto si impara sul ring.

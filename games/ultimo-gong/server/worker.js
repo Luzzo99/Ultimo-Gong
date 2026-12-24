@@ -2,6 +2,7 @@
 // it, and each account of the training sessions to another one, which keeps it for good. `npx wrangler deploy` in this folder publishes it; `npx wrangler dev` runs it here.
 import { CHANCE, digest, gate, parse, Rates, reply } from './api.js';
 import { CONFIG } from './config.js';
+import { PROVIDERS, way } from './pay.js';
 import { Room } from './room.js';
 import { act } from './turns.js';
 import { CODE } from '../web/src/net.js';
@@ -34,12 +35,12 @@ export class RoomObject {
   }
 }
 
-/** One account of the training sessions: the only copy, and one request at a time. In its storage: 'a', the account; 'l' and a number, one line of the ledger of the gems each. */
+/** One account of the training sessions: the only copy, and one request at a time. In its storage: 'a', the account; 'l' and a number, one line of the ledger each. */
 export class AccountObject {
   constructor(ctx) { this.kv = ctx.storage; this.a = undefined; this.rates = new Rates(); }
   async fetch(request) {
     const m = await request.json(); if (this.a === undefined) this.a = (await this.kv.get('a')) || null; // while it reads nobody else comes in
-    const r = act(this.a, m, Date.now(), CONFIG, this.rates, CHANCE);
+    const r = act(this.a, m, Date.now(), CONFIG, this.rates, CHANCE); // nothing is waited for between what it reads and what it writes: whoever takes money is heard outside, see way() in pay.js
     if (r.account) try { this.a = r.account; await this.kv.put(Object.fromEntries([['a', r.account], ...r.lines.map((e) => [`l${String(e.n).padStart(9, '0')}`, e])])); } catch (e) { this.a = undefined; throw e; } // all of it or nothing: if it was not written, what is in the storage is what counts
     return new Response(JSON.stringify(r.body), { status: r.status });
   }
@@ -53,8 +54,8 @@ async function sessions(request, env, path) {
     for (const B of [env.CALLS, op === 'hello' && env.HELLOS]) if (B && !(await B.limit({ key })).success) return no(429, 'busy');
     if (+H.get('Content-Length') > CONFIG.body) return no(413, 'size'); const text = await request.text(); if (text.length > CONFIG.body) return no(413, 'size'); const body = parse(text); if (!body) return no(400, 'json');
     const id = op === 'hello' ? CHANCE.id() : g.id, secret = op === 'hello' ? CHANCE.secret() : g.secret;
-    const r = await env.ACCOUNTS.get(env.ACCOUNTS.idFromName(id)).fetch('https://account/', { method: 'POST', body: JSON.stringify({ op, id, hash: await digest(secret), body }) }), out = await r.json(); if (op === 'hello' && r.status === 200) out.token = `${id}.${secret}`;
-    return to(reply(r.status, out, cors));
+    const o = env.ACCOUNTS.get(env.ACCOUNTS.idFromName(id)), tell = async (m) => { const r = await o.fetch('https://account/', { method: 'POST', body: JSON.stringify(m) }); return { status: r.status, body: await r.json() }; };
+    const out = await way({ op, id, hash: await digest(secret), body }, H.get('Origin'), PROVIDERS, CONFIG, tell); if (op === 'hello' && out.status === 200) out.body.token = `${id}.${secret}`; return to(reply(out.status, out.body, cors));
   } catch (e) { console.error(e); return no(500, 'server'); }
 }
 

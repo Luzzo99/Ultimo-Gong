@@ -12,6 +12,7 @@ import { Fx, shine, signal } from './fx.js';
 import { damageAt, FACE_UV, healFace } from './skin.js';
 import { Follow, hand, within, aside, upright, sceneOver, cutBack } from './camera.js';
 import { reveal } from './stage.js';
+import { cue } from './audio.js';
 import { FINISHERS, SHOTS } from './specials.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -20,6 +21,12 @@ const ss = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 const lerp = (a, b, k) => a + (b - a) * k;
 const t1 = V(), t2 = V(), t3 = V(), GOLD = new THREE.Color('#ffb52e'), EMBER = new THREE.Color('#ff6a2a');
 
+/** What a finishing move of the shop sounds like, over the blows: when it is asked for (0) and at each of them (1, 2...). [sound, semitones, volume, after how long]. */
+export const CUES = {
+  carillon: [[['key', 0, 0.55]], [['tine', 3, 0.5]], [['tine', 7, 0.5]], [['tine', 10, 0.5], ['key', -5, 0.45, 0.25], ['tine', 7, 0.34, 0.55], ['tine', 3, 0.28, 0.95], ['tine', 2, 0.22, 1.45]], [['tine', 15, 0.6], ['tine', 12, 0.5, 0.05], ['tine', 7, 0.45, 0.10], ['tine', 3, 0.4, 0.15]]],
+  saracinesca: [[], [['slam', 7, 0.35]], [['slam', 5, 0.35], ['shutter', -3, 0.6, 0.2]], [['slam', -3, 1], ['shutter', 5, 0.3, 0.12]]],
+};
+const sounds = (e, i) => { for (const [n, up, v, at = 0] of (CUES[e.move] || [])[i] || []) cue(n, { v, r: 2 ** (up / 12), at, exact: true, room: 0.45 }); };
 /** Of an action, the blow that is being seen: a finishing move has more than one. */
 const blowOf = (x) => { const q = x && x.beats && x.beats.find((b) => x.t < b.t + 0.10); return q ? { t: x.t, hit: q.t } : x; };
 /** Camera with two springs (place and look) and one shake. */
@@ -227,7 +234,7 @@ export class Bout {
       this.centre(at); this.zoom = Math.max(this.zoom, p > 0.5 || e.special ? 0.03 + p * 0.07 : 0); this.shift = Math.max(this.shift, p > 0.45 ? p * 0.016 : 0);
       if (!mine) this.red = Math.max(this.red, 0.35 + p * 0.6);
       if (e.special) this.flash = 0.5;
-      if (e.beat) { // one blow of a finishing move: before the last one time stretches, and lets go just as it leaves
+      if (e.beat) { sounds(e, e.beat); // one blow of a finishing move: before the last one time stretches, and lets go just as it leaves
         const F = FINISHERS[e.move].beats, left = F.length - e.beat; if (left === 1) this.slow(0.42, (F[e.beat].t - F[e.beat - 1].t - 0.22) / 0.42); else if (left) this.slow(0.7, 0.2); else { this.slowT = 0; this.arena.lights(1.25, 14); this.later(0.25, () => this.arena.lights(1, 4)); }
         if (crowd) crowd.cheer(left ? 0.6 : 1);
       } else if (e.move) { this.slow(0.38, 0.32); this.flash = Math.max(this.flash, 0.08); this.fx.cards.put(1, at, 0.10, [1.5, 0.9, 0.25], 0.26, { grow: 2.4 }); if (crowd) crowd.cheer(0.85); }
@@ -245,7 +252,7 @@ export class Bout {
     if (e.ev === 'ropes') { const T = this.who(e.who), y = T.an.base.yaw, x = e.axis === 'x' ? e.way : 0, z = e.axis === 'z' ? e.way : 0, k = Math.min(1.6, e.speed); this.arena.ropes(e.axis, e.way, e.axis === 'x' ? e.z : e.x, k); T.an.push.vx += x * k * 0.9; T.an.push.vz += z * k * 0.9; const back = -(x * Math.sin(y) + z * Math.cos(y)); T.an.sp.spn.kick(-1.6 * k * back, 0, 0); T.an.sp.hed.kick(-1.2 * k * back, 0, 0); }
     if (e.ev === 'stun') { this.slow(0.4, e.who === 'f' ? 0.5 : 0.35); eye.shake(0.4); if (crowd) crowd.cheer(0.85); }
     if (e.ev === 'special') { this.cine = { k: 'special', t: 0 }; this.slow(0.55, 0.85); this.arena.lights(0.74, 9); this.later(1.5, () => this.arena.lights(1, 5)); }
-    if (e.ev === 'finisher') { this.slowT = 0; this.arena.lights(0.60, 7); if (crowd) crowd.cheer(0.6); } // still his choice: the camera stays where it is, and so do the buttons
+    if (e.ev === 'finisher') { sounds(e, 0); this.slowT = 0; this.arena.lights(0.60, 7); if (crowd) crowd.cheer(0.6); } // still his choice: the camera stays where it is, and so do the buttons
     if (e.ev === 'sealed') { this.cine = { k: 'finish', t: 0, who: e.who, move: e.move, shot: -1 }; this.arena.lights(0.46, 6); this.slow(0.7, 0.3); }
     if (e.ev === 'fizzle') { this.slowT = 0; this.arena.lights(1, 6); if (this.cine?.k === 'finish') this.cine = null; }
     if (e.ev === 'signature') { this.hot = 1; if (e.dowse) { this.arena.lights(0.02, 5); this.dowse = true; } if (crowd) crowd.cheer(0.6); }
@@ -397,11 +404,11 @@ export class Bout {
       } else if (C.k === 'finish') {
         const W1 = this.who(C.who), F = FINISHERS[C.move].beats, x = W1.m.act && W1.m.act.beats ? W1.m.act : null, i = x ? F.findIndex((q) => x.t < q.t + 0.14) : -1, shot = SHOTS[C.move][i < 0 ? F.length - 1 : i];
         const south = W1.m.lead === 'R', way = c.yaw + (C.who === 'p' ? 0 : Math.PI), sd = (F[F.length - 1].hand === 'lead') === south ? 1 : -1, h1 = W1.F.rig.anchor, T1 = this.who(C.who === 'p' ? 'f' : 'p').F.rig.anchor; // from the side of the hand that will end it
-        if (shot !== C.shot) { C.shot = shot; C.st = 0; C.at = stand(c.x, c.z, [lerp(2.45, 2.05, w), lerp(2.35, 1.95, w), lerp(2.75, 2.35, w)][shot], [0, 0.2, -0.2, 0.4, -0.4, 0.65].map((v) => [way + sd * ([lerp(0.62, 1.05, w), lerp(2.62, 2.40, w), lerp(2.22, 1.95, w)][shot] + v), Math.abs(v)])); e.cut(); }
-        C.st += real; const u = clamp(C.st / [1.1, 1.1, 2.2][shot]), a = C.at.a + sd * u * [0.14, -0.12, lerp(0.26, -0.42, w)][shot], room = stand(c.x, c.z, C.at.d, [[a, 0]]).d, d = Math.min(room, C.at.d * lerp(1, [0.95, 0.90, 0.80][shot], u));
-        t1.set(inside(c.x + Math.sin(a) * d), [lerp(0.86, 0.98, u), lerp(1.22, 1.10, u), lerp(0.62, 0.92, ss(u))][shot], inside(c.z + Math.cos(a) * d));
-        const eye1 = [T1.body, h1.head, T1.head][shot], q = [0.35, 0.45, 0.25][shot]; t2.set(lerp(c.x, eye1.x, q), [1.12, 1.36, lerp(1.24, 1.32, u)][shot], lerp(c.z, eye1.z, q));
-        const f0 = lerp([54, 52, 58][shot], [42, 38, 44][shot], w) + Math.min(12, (C.at.d - d) * 6), f = f0 + (shot === 2 ? abreast(t1, t2, f0, this.stage.aspect, h1.head, T1.head) : 0); e.aim(t1, t2, f + (shot ? upright(t1, t2, f, [h1.head, T1.head]) : 0), sd * [0.03, -0.04, 0.06][shot]); sp = 9; this.lightYaw = Math.atan2(t1.x - c.x, t1.z - c.z);
+        if (shot !== C.shot) { C.shot = shot; C.st = 0; C.at = stand(c.x, c.z, [lerp(2.45, 2.05, w), lerp(2.35, 1.95, w), lerp(2.75, 2.35, w), lerp(2.75, 2.35, w), lerp(2.55, 2.20, w)][shot], [0, 0.2, -0.2, 0.4, -0.4, 0.65].map((v) => [way + sd * ([lerp(0.62, 1.05, w), lerp(2.62, 2.40, w), lerp(2.22, 1.95, w), lerp(2.62, 2.40, w), lerp(1.30, 1.45, w)][shot] + v), Math.abs(v)])); e.cut(); }
+        C.st += real; const u = clamp(C.st / [1.1, 1.1, 2.2, 2.4, 2.2][shot]), fall = x ? ss(clamp((x.t - x.hit + 0.16) / 0.26)) : 1, a = C.at.a + sd * u * [0.14, -0.12, lerp(0.26, -0.42, w), lerp(-0.62, -1.05, w), lerp(-0.22, -0.25, w)][shot], room = stand(c.x, c.z, C.at.d, [[a, 0]]).d, d = Math.min(room, C.at.d * lerp(1, [0.95, 0.90, 0.80, 0.86, 0.90][shot], u));
+        t1.set(inside(c.x + Math.sin(a) * d), [lerp(0.86, 0.98, u), lerp(1.22, 1.10, u), lerp(0.62, 0.92, ss(u)), lerp(1.55, 0.95, ss(u)), lerp(2.35, 0.95, fall)][shot], inside(c.z + Math.cos(a) * d));
+        const eye1 = [T1.body, h1.head, T1.head, h1.head, T1.head][shot], q = [0.35, 0.45, 0.25, 0.25, 0.25][shot]; t2.set(lerp(c.x, eye1.x, q), [1.12, 1.36, lerp(1.24, 1.32, u), lerp(1.12, 1.34, u), lerp(1.38, 1.20, fall)][shot], lerp(c.z, eye1.z, q));
+        const f0 = lerp([54, 52, 58, 65, 64][shot], [42, 38, 44, 46, 47][shot], w) + Math.min(12, (C.at.d - d) * 6), f = f0 + (shot > 1 ? abreast(t1, t2, f0, this.stage.aspect, h1.head, T1.head) : 0); e.aim(t1, t2, f + (shot ? upright(t1, t2, f, [h1.head, T1.head]) : 0), sd * [0.03, -0.04, 0.06, 0.02, -0.05][shot]); sp = 9; this.lightYaw = Math.atan2(t1.x - c.x, t1.z - c.z);
         if (C.then) { if ((C.tail += real) > 0.62) { this.cine = C.then; this.cine.yaw = c.yaw; } } else if (!x) this.cine = null;
       } else if (C.k === 'down') {
         const T = this.who(C.who), W2 = this.who(C.who === 'p' ? 'f' : 'p').F.rig.anchor.head, down = T.an.fall && !T.an.fall.up, body = down ? t3.copy(T.an.fall.rag.at('chest')).lerp(T.an.fall.rag.at('top'), 0.5) : T.F.rig.anchor.body;

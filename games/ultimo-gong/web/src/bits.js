@@ -54,4 +54,8 @@ export const glyph = (s) => ({ tap: gesture('tap'), up: gesture('up'), upleft: g
   down: gesture('down'), downleft: `<span class="tilt l">${gesture('down')}</span>`, downright: `<span class="tilt r">${gesture('down')}</span>`, fling: gesture('aside', 'R'), pull: gesture('pull') }[s] || '');
 /** The three judges' totals, each kept on one line. */
 export const scores = (r) => (r.totals ? ` (${r.totals.map((t) => `<span class="nw">${t.join('-')}</span>`).join(', ')})` : '');
+/** An amount of one of the two currencies of the account online, with its picture: the career has money of its own, and is never written like this. */
+export const coins = (n) => `${dots(n)}${icon('coin')}`, gems = (n) => `${dots(n)}${icon('gem')}`;
+/** Both together. o: { coins, gems }; sign: before each. */
+export const purses = (o, sign = '') => [o.coins ? sign + coins(o.coins) : '', o.gems ? sign + gems(o.gems) : ''].filter(Boolean).map((t) => `<span class="cur">${t}</span>`).join('');
 export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;

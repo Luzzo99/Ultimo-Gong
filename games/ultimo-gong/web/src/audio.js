@@ -52,6 +52,12 @@ const MAKE = {
   lose: () => { let l = lp(900); const N = [[0, 220], [0.32, 207.65], [0.64, 164.8]]; return each(2.2, (t) => l(N.reduce((s, [a, f]) => { const q = t - a; if (q < 0) return s; return s + (((f * q) % 1) * 2 - 1) * 0.4 * Math.min(1, q / 0.04) * dec(q - 0.2, a > 0.6 ? 0.7 : 0.18); }, 0))); },
   power: () => { let ph = 0, y = 0; return each(1.1, (t) => { const u = t / 1.05; ph += (TAU * (60 + 340 * u * u)) / SR; const k = 1 - Math.exp((-TAU * (200 + 5200 * u * u)) / SR); y += (noise() - y) * k; return (Math.sin(ph) * 0.5 + y * 0.9) * u * u * (t > 1.05 ? 0 : 1); }); },
 };
+Object.assign(MAKE, { // the finishing moves of the shop: a tine of a music box (an A), its key that is turned, a shutter that is pulled up, and one that comes down
+  tine: () => { const c = bp(5200, 1.5); return each(1.5, (t) => (Math.sin(TAU * 880 * t) * dec(t, 0.55) + 0.42 * Math.sin(TAU * 880 * 3.01 * t) * dec(t, 0.16) + 0.20 * Math.sin(TAU * 880 * 6.23 * t) * dec(t, 0.05) + c(noise()) * dec(t, 0.004) * 0.8) * Math.min(1, t / 0.0015)); },
+  key: () => { const c = bp(3300, 5), d = bp(1250, 4); return each(0.75, (t) => { const q = (t % 0.068), n = noise(); return (c(n) * dec(q, 0.006) * 5 + d(n) * dec(q, 0.013) * 2.5) * (0.5 + 0.5 * (t / 0.75)); }); },
+  shutter: () => slicesTo(0.95, () => { const A = bp(620, 5), B = bp(1480, 7), C = bp(2750, 6), l = lp(5200); return (t) => { const q = t % 0.052, n = noise(); return l((A(n) * 2.4 + B(n) * 2.6 + C(n) * 1.8) * dec(q, 0.017) * Math.min(1, t / 0.05) * (0.45 + 0.55 * (t / 0.95))); }; }),
+  slam: () => slicesTo(1.4, () => { const b = thump(46, 150, 0.030, 0.20), A = bp(410, 7), B = bp(930, 9), C = bp(1710, 9), D = bp(3100, 5); return (t) => { const n = noise(), r = t % 0.041; return Math.tanh(1.8 * (b(t) * 0.8 + (A(n) * 5 + B(n) * 4 + C(n) * 3) * dec(t, 0.16) + D(n) * dec(t, 0.03) * 3 + (B(n) + C(n)) * dec(r, 0.012) * dec(t - 0.05, 0.28) * 3)); }; }),
+});
 const VARY = { jab: 4, heavy: 4, body: 3, block: 3, whoosh: 3, grunt: 4, step: 3, squeak: 2, board: 3 };
 
 /** Many throats at once: buzzing voices through vowel filters. */
@@ -139,8 +145,11 @@ const PERC = { taiko: 0.38, doum: 0.52, tek: 0.30, conga: 0.30, cow: 0.13 };
 const HOME = ['porto', 'mercato', 'teatro', 'palestra', 'menu'];
 const NIGHT = night({ SR, lp, hp, bp, dec, make, each, slices, thump, mulberry, num, line }); Object.assign(SONGS, NIGHT.SONGS); // the night of the great fight: the songs of the main menu
 
+/** For a scene that has a sound of its own and does not know who plays it. */
+let ears = null;
+export const cue = (name, o) => ears && ears.play(name, o);
 export class Sound {
-  constructor() { this.vol = { music: 0.7, sfx: 0.9 }; this.buf = {}; this.raw = []; this.ready = false; this.want = null; this.song = null; this.heat = 0.3; this.target = 0.3; this.hype = 0; this.last = {}; this.crowdOn = 0; this.log = null; this.night = new NIGHT.Night(this); }
+  constructor() { ears = this; this.vol = { music: 0.7, sfx: 0.9 }; this.buf = {}; this.raw = []; this.ready = false; this.want = null; this.song = null; this.heat = 0.3; this.target = 0.3; this.hype = 0; this.last = {}; this.crowdOn = 0; this.log = null; this.night = new NIGHT.Night(this); }
 
   /** Must be called from a tap the first time. */
   unlock() {

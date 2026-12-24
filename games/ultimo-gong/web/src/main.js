@@ -21,7 +21,7 @@ import { CIRCUITS, foe as foeById } from './roster.js';
 import { Atlas } from './atlas.js';
 import { here, need } from './more.js';
 import { beat, card, homeOf, levelOf, seen, stop, zone } from './world.js';
-import { free, levelFor, mate, MATES, matesOf, places, quick } from './mates.js';
+import { free, levelFor, levelOfStats, mate, MATES, matesOf, places, quick } from './mates.js';
 import { LOOKS } from './looks.js';
 import { duel, find, letter, Mailbox, reply, rival } from './challenge.js';
 import { tallyOf } from './stats.js';
@@ -41,7 +41,7 @@ import { ACTIONS, bind, DEFAULT, label, parseMap, printMap, same } from './pads.
 
 const $ = (id) => document.getElementById(id);
 /** What a touch in the menus sounds like: a way in, a way back, a choice; everything else is a plain press. */
-const TOUCH = { hub: 'back', career: 'open', quick: 'open', multi: 'open', train: 'open', custom: 'open', book: 'open', rank: 'open', shop: 'open', locker: 'open', options: 'open', map: 'open', board: 'open', roster: 'open', ...Object.fromEntries('rankTab rankIn slot try myface guard guard2 pupil pupils freeMe freeFoe freeRounds postEven zone set'.split(' ').map((k) => [k, 'tab'])) };
+const TOUCH = { hub: 'back', career: 'open', quick: 'open', multi: 'open', train: 'open', custom: 'open', book: 'open', rank: 'open', shop: 'open', market: 'open', locker: 'open', options: 'open', map: 'open', board: 'open', roster: 'open', ...Object.fromEntries('rankTab rankIn slot try myface guard guard2 pupil pupils freeMe freeFoe freeSide freeRounds postEven zone set'.split(' ').map((k) => [k, 'tab'])) };
 const FULL = ['guard', 'dodge'], NONE = []; // the buttons of the glass
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const painted = () => new Promise((r) => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 120); });
@@ -294,11 +294,11 @@ export class App {
       career: () => this.road(), quick: () => this.freePage(), multi: () => this.post(), custom: () => this.mirror(), rank: () => this.ranking(), shop: () => this.locker(), // the entries of the main menu, with train and options
       train: () => this.wall(), pupils: () => { this.picking = !this.picking; this.ui.train(this.picking); }, pupil: () => { if (this.career.coach(v)) this.wall(true); }, book: () => { this.veil(false); this.ui.book(); },
       drill: async () => { const [k, l] = v.split(':'), page = () => this.ui.root.firstElementChild?.dataset.page, at = page(); await this.bodied(); if (page() !== at || !(await this.settle())) return; this.swap(this.athlete); if (!(await this.outside(k))) return; this.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.ui.drillIntro(k, Math.min(l === undefined ? 9 : +l, this.career.top(k)), this.input.padded ? T.pads.drills[k]((...a) => this.key(...a) || '?') : this.desk ? T.drills[k].keys : ''); }, drillGo: () => this.startDrill(v),
-      acc: () => this.sessions(), locker: () => this.locker(), slot: () => this.locker(v), try: () => this.locker(this.lock.slot, v),
+      acc: () => this.sessions(), market: () => this.sessions('shop'), locker: () => this.locker(), slot: () => this.locker(v), try: () => this.locker(this.lock.slot, v),
       wear: () => { this.career.wear(v); this.sound.play('stamp', { v: 0.6 }); if (el.closest('.custom')) this.mirror(item(v).slot); else this.locker(this.lock.slot, v); }, buy: () => { if (this.career.buy(v)) { this.sound.play('coins'); this.buzz('success'); } this.locker(this.lock.slot, v); },
       guard2: () => { this.career.identity({ south: v === '1' }); this.mirror(); }, myface: () => { this.keepName(); this.career.identity({ id: v }); this.mirror(); },
       rankTab: () => this.ranking(+v), rankIn: () => this.ranking(0, v), rankBoxer: () => this.boxer(v, 'rank'), post: () => this.post(v), postSend: () => this.postSend(), postOpen: () => this.postOpen(), postDrop: () => this.post(''), postEven: () => { this.even = v === '1'; this.post(); }, postReply: () => this.postSend(true), postGo: () => { if (this.guest) this.told('postGo', '', () => this.fight('', this.guestCard())); }, again: () => this.fight('', this.card),
-      roster: () => this.roster(v), boxer: () => this.boxer(v), free: () => this.freePage(), freeMe: () => this.freePage({ me: v || '' }), freeFoe: () => this.freePage({ foe: v }), freeRounds: () => this.freePage({ rounds: [1, 3, 5][+v] || 3 }),
+      roster: () => this.roster(v), boxer: () => this.boxer(v), free: () => this.freePage(), freeMe: () => this.freePage({ me: v || '', ...(el.closest('.boxer') ? { side: 'career' } : {}) }), freeFoe: () => this.freePage({ foe: v }), freeSide: () => this.freeSide(v === '1' ? 'online' : 'career'), freeRounds: () => this.freePage({ rounds: [1, 3, 5][+v] || 3 }),
       freeGo: () => this.told('freeGo', '', () => this.fight('', this.freeCard())),
       combos: () => { this.veil(true); if (this.series) this.ui.listAt = this.ui.keptAt; this.series = null; this.ui.combos(); },
       compose: () => { const i = +v, q = s.mine[i], used = s.mine.map((x) => x && x.n), n = q ? q.n : NAMES.findIndex((_, j) => !used.includes(j)); this.series = { i, n, seq: q ? q.seq.slice() : [] }; this.ui.compose(this.series); },
@@ -401,24 +401,37 @@ export class App {
     if (ok) show(); else this.ui.boxer(f, 'late');
   }
   /** Anybody who can be met outside the career: a mate of the gym, as strong as the career is by now, or a boxer of the roster. */
-  rival(id) { return MATES[id] ? mate(id, levelFor(this.career.s)) : foeById(id); }
+  rival(id) { return MATES[id] ? mate(id, this.fair) : foeById(id); }
   /** Where he is met: his own ring or, for whoever has none, the best hall of the city that has opened its doors. */
-  ringFor(f) { const P = places(this.career.s), own = MATES[f.id] ? null : homeOf(f), city = P.filter((p) => CIRCUITS.some((c) => c.id === p.song)).at(-1); return own ? { ...own, name: P.find((p) => p.arena === own.arena)?.name || zone(f.zone || 'italia').name } : city; }
+  ringFor(f) { const mine = this.freeSel?.side === 'online' && this.acc?.ring; if (mine) return mine; const P = places(this.career.s), own = MATES[f.id] ? null : homeOf(f), city = P.filter((p) => CIRCUITS.some((c) => c.id === p.song)).at(-1); return own ? { ...own, name: P.find((p) => p.arena === own.arena)?.name || zone(f.zone || 'italia').name } : city; }
   ringOf(f) { return this.ringFor(f).name; }
-  /** A fight outside the career: who stands in which corner. The mates of the gym are always there, the others once they have been beaten; never the same in both. */
+  /** A fight outside the career: who stands in which corner. The mates of the gym are always there, the others once they have been beaten; never the same in both.
+   *  side: whose boxers go up from the player's corner, those of the career or those of the account online (account.js); each side remembers its own (S.me, S.on: the id, '' for the player's own boxer). */
   freePage(ch = {}) {
-    const S = (this.freeSel ||= { me: '', foe: '', rounds: 3 }), s = this.career.s; Object.assign(S, ch);
-    if (S.me && !beat(s, S.me)) S.me = ''; if (S.foe && !matesOf(s).includes(S.foe) && !beat(s, S.foe)) S.foe = '';
-    if (S.me && S.me === S.foe) S['me' in ch ? 'foe' : 'me'] = '';
-    const me = S.me && here(S.me) ? this.career.playAs(S.me) : this.career.player(), f = S.foe ? this.rival(S.foe) : null, live = !!f && (!!MATES[f.id] || here(f.id)), was = this.face; // face: who is there in flesh and blood
-    if (f && !live) need(f.id).then(() => { if (this.mode === 'menu' && this.freeSel.foe === f.id && this.ui.root.querySelector('.quick')) this.freePage(); }, () => {}); // his body is still on its way: his poster meanwhile
+    const S = (this.freeSel ||= { me: '', foe: '', rounds: 3, side: 'career', on: '' }), s = this.career.s, A = this.acc; S.side = ch.side || S.side; if (S.side === 'online' && !A?.state) S.side = 'career'; const on = S.side === 'online', k = on ? 'on' : 'me', mine = 'me' in ch; if (mine) S[k] = ch.me; for (const x of ['foe', 'rounds']) if (x in ch) S[x] = ch[x];
+    if (S.me && !beat(s, S.me)) S.me = ''; if (S.on && !A?.has(S.on)) S.on = ''; if (S.foe && !this.known(S.foe)) S.foe = '';
+    if (S[k] && S[k] === S.foe) S[mine ? 'foe' : k] = '';
+    const me = this.mine, f = S.foe ? this.rival(S.foe) : null, live = !!f && (!!MATES[f.id] || here(f.id)), was = this.face, back = () => { if (this.mode === 'menu' && this.ui.root.querySelector('.quick')) this.freePage(); }; // face: who is there in flesh and blood
+    if (f && !live) need(f.id).then(() => { if (this.freeSel.foe === f.id) back(); }, () => {}); // his body is still on its way: his poster meanwhile
+    if (S[k] && me.key !== S[k]) need(S[k]).then(() => { if (this.freeSel[k] === S[k]) back(); }, () => {});
     this.face = live ? `${f.id} ${me.look.gloves.main} ${me.look.shorts.main}` : ''; if (this.face !== was || !this.lobby.rival) this.lobby.rival = live ? { id: f.id, look: apart(f.look || LOOKS[f.id], me.look), south: f.south } : null;
-    this.seat(live ? 'quick' : 'lot', me, { again: !!live && this.face !== was }); this.ui.free(S, live);
+    this.seat(live ? 'quick' : 'lot', me, { again: !!live && this.face !== was }); this.ui.free(S, live, on ? { ...A.corner(S.on), foes: this.foes } : null);
   }
+  /** Whoever goes up from the player's corner, with his body: the one chosen or, until it comes, the player's own boxer. */
+  get mine() { const S = this.freeSel, on = S.side === 'online', id = on ? S.on : S.me, ok = id && here(id); return on ? this.acc.fighter(ok ? id : 'me') : ok ? this.career.playAs(id) : this.career.player(); }
+  /** The boxers of the roster that can be met: those beaten in the career and, for whoever comes from the account online, also his own ones there. */
+  get foes() { const S = this.freeSel, l = this.career.usable; return S?.side === 'online' ? [...l, ...this.acc.hired.filter((f) => !l.includes(f))] : l; }
+  known(id) { return matesOf(this.career.s).includes(id) || this.foes.some((f) => f.id === id); }
+  /** From one side to the other. The account may not be open yet: whoever has one gets it now. */
+  async freeSide(side) {
+    if (side === 'online' && !(await this.account())) return; if (this.mode === 'menu' && this.ui.root.querySelector('.quick')) this.freePage({ side });
+  }
+  /** How strong the others are for whoever goes up: the level of the career, or the one that the numbers of the online boxer are worth. */
+  get fair() { return this.freeSel?.side === 'online' && this.acc?.state ? levelOfStats(this.mine.ten) : levelFor(this.career.s); }
   /** That fight as fight() wants it. Nothing of it reaches the career: see settled(). Nobody chosen: somebody fair, somewhere already open, and not the same as the last time. */
   freeCard() {
-    const S = this.freeSel, s = this.career.s, me = S.me ? this.career.playAs(S.me) : this.career.player(), f = S.foe && this.rival(S.foe);
-    const c = f ? free(f, this.ringFor(f)) : quick(s, (Math.random() * 1e9) | 0, { last: [this.lately, S.me], here }); this.lately = c.foe.id; return { ...c, me, rounds: S.rounds, back: 'quick' };
+    const S = this.freeSel, s = this.career.s, on = S.side === 'online', me = on ? this.acc.fighter(S.on || 'me') : S.me ? this.career.playAs(S.me) : this.career.player(), f = S.foe && this.rival(S.foe);
+    const c = f ? free(f, this.ringFor(f)) : { ...quick(s, (Math.random() * 1e9) | 0, { last: [this.lately, on ? S.on : S.me], here, ...(on ? { lv: this.fair } : {}) }), ...(on && this.acc.ring ? { arena: this.acc.ring.arena, song: this.acc.ring.song } : {}) }; this.lately = c.foe.id; return { ...c, me, rounds: S.rounds, back: 'quick' };
   }
   /** A friend's boxer that has come in the post, and what is needed to send one's own. text: what has been pasted; '': nothing any more; left out: whatever is waiting. */
   post(text) {
@@ -454,7 +467,9 @@ export class App {
   /** Whoever trains, if his body is here; the player's own boxer otherwise. */
   get athlete() { const p = this.career.trainee; return here(p.id) ? p : this.career.player(); }
   /** Another body in the gym, if it is another boxer: the same one is not dressed again. */
-  swap(p) { if (this.cast.key !== p.id + (p.south ? 'S' : '')) this.gym.player(p); }
+  swap(p) { if (!this.wears(p)) this.gym.player(p); }
+  /** This boxer is the one on the scene, dressed like this. What the account puts on him has a mark (wares.js), and the career has none: going from one to the other he is dressed again. */
+  wears(p) { return this.cast.is(p); }
   /** The bodies of the second wave are fetched the first time one of them trains; if they do not come, the player's own boxer trains. */
   async bodied() {
     const c = this.career, id = c.pupil; if (id === 'me' || here(id)) return; const slow = setTimeout(() => this.toast(T.pupil.wait(c.nameOf(id))), 500), ok = await need(id).then(() => true, () => false);
@@ -485,8 +500,13 @@ export class App {
     const L = T.lesson, desk = this.desk, h = this.hud, words = (half && L.then[w.id]) || (desk && L.desk[w.id]) || L.steps[w.id], show = (half && w.after) || w.show;
     this.ui.lesson(words, w.tap ? w.id : ''); h.ask(show && show.map((x) => (x[1] === 'answer' ? [x[0], ...drawn('straight', 'R', h.lead)] : x)), !desk ? '' : this.input.padded ? (half && this.padKey(w.id + '2')) || this.padKey(w.id) : (half && L.keys[w.id + '2']) || L.keys[w.id]);
   }
-  /** The training sessions online: only with a server, and what they need comes only now. */
-  async sessions() { if (!this.acc) { let M; try { M = await import('./account.js'); } catch { return this.toast(T.online.errors.unreachable); } this.acc ||= new M.Account(this); } this.acc.show(); }
+  /** The training sessions online, and the shop of that account: only with a server, and what they need comes only now. */
+  async sessions(to = '') { if (!(await this.online())) return; if (to === 'shop') this.acc.market('open', null, 'shop'); else this.acc.show(); }
+  async online() { if (!this.acc) { let M; try { M = await import('./account.js'); } catch { this.toast(T.online.errors.unreachable); return null; } this.acc ||= new M.Account(this); } return this.acc; }
+  /** Whether there is an account on this device: it may not have been opened yet. */
+  get member() { if (!this.friend.offered) return false; try { return !!this.acc?.state || !!localStorage.getItem('oath-online'); } catch { return !!this.acc?.state; } }
+  /** The account, open: null, and why, if the server does not answer. */
+  async account() { const A = await this.online(); if (!A || A.state) return A; const out = await A.hail(); if (out.error) { this.toast(T.online.errors[out.error] || T.online.errors.bad); return null; } return A; }
   /** An exercise at a level: 'bag:2'. ticket: it is one of the server's, with its seed and its boxer. */
   async startDrill(v, ticket = null) {
     const [kind, l] = String(v).split(':'); if (!DRILLS.includes(kind) || this.mode === 'loading') return; const level = ticket ? ticket.level : Math.min(+l || 0, this.career.top(kind)), I = this.input, spar = kind === 'spar'; if (this.acc) this.acc.playing = ticket; if (spar && !(await this.sparring(level, ticket))) { if (ticket) this.acc.give(ticket); return; }
@@ -497,10 +517,10 @@ export class App {
   }
   /** Sparring: whoever is there today gets ready behind a page with his face, and everything is drawn once before the page goes. False: it did not come to that. */
   async sparring(level, ticket = null) {
-    const S = this.sound, player = ticket ? { ...this.career.player(), ...ticket.player } : this.athlete, seed = ticket ? ticket.seed : (Math.random() * 1e6) | 0, id = partner(player.id, seed), f = mate(id);
+    const S = this.sound, player = ticket ? this.acc.athlete(ticket) : this.athlete, seed = ticket ? ticket.seed : (Math.random() * 1e6) | 0, id = partner(player.id, seed), f = mate(id);
     this.mode = 'loading'; S.ui('cut'); await this.ui.wipe(); if (this.mode !== 'loading') return false; this.ui.mate(id, f); S.play('stamp', { at: 0.12, v: 0.7 });
     const t0 = performance.now(), body = await need(id).then(() => true, () => false); if (!body) { this.dead(T.fetch); return false; } await painted();
-    try { this.gym.start('spar', { level, seed, player, size: ticket?.size, lv: ticket ? ticket.lv : levelFor(this.career.s), look: apart(f.look, player.look) }); this.ui.progress(0.5); await painted(); await this.compile(this.gym); this.ui.progress(1); } catch (e) { console.error(e); this.dead(T.crash); return false; }
+    try { this.gym.start('spar', { level, seed, player, south: player.south, size: ticket?.size, lv: ticket ? ticket.lv : levelFor(this.career.s), look: apart(f.look, player.look) }); this.ui.progress(0.5); await painted(); await this.compile(this.gym); this.ui.progress(1); } catch (e) { console.error(e); this.dead(T.crash); return false; }
     await wait(Math.max(250, 1500 - (performance.now() - t0))); this.last = performance.now(); return true;
   }
   /** What he is doing now: the exercise, or the station of a circuit. */
@@ -688,7 +708,7 @@ export class App {
         S.play(e.special ? 'crush' : e.body ? 'body' : p < 0.36 ? 'jab' : 'heavy', { v: Math.min(1.2, 0.55 + p * 0.55), r: 1.08 - p * 0.12, pan: e.side === 'L' ? -0.12 : 0.12, room: 0.12 + p * 0.2 });
         if (me) { this.buzz(p > 0.5 ? 'heavy' : 'medium'); if (e.tag === 'caught') h.pop(C.caught, 'bad sm'); } else {
           if (p > 0.45) this.buzz('medium');
-          if (e.combo) { h.pop(e.combo, 'hot', e.streak > 3 ? C.streak(e.streak) : ''); if (this.bout && !this.friend.active) this.career.combo(e.combo); } else if (e.tag === 'counter' && p > 0.4) h.pop(C.counter, 'hot'); else if (e.loaded && p > 0.3) h.pop(C.loaded, 'hot'); else if (e.angle && p > 0.3) h.pop(C.side, 'sm'); else if (e.streak > 0 && e.streak % 5 === 0) h.pop(C.streak(e.streak), 'sm');
+          if (e.combo) { h.pop(e.combo, 'hot', e.streak > 3 ? C.streak(e.streak) : ''); if (this.bout && !this.friend.active && !this.me?.online) this.career.combo(e.combo); } else if (e.tag === 'counter' && p > 0.4) h.pop(C.counter, 'hot'); else if (e.loaded && p > 0.3) h.pop(C.loaded, 'hot'); else if (e.angle && p > 0.3) h.pop(C.side, 'sm'); else if (e.streak > 0 && e.streak % 5 === 0) h.pop(C.streak(e.streak), 'sm');
         }
         if (p > 0.7 || e.combo) S.cheer(me ? 0.5 : 0.85);
         break;
@@ -743,6 +763,7 @@ export class App {
   /** What the career makes of a fight that is over. */
   settled(r) {
     const m = this.bout.match, tally = tallyOf(m);
+    if (this.card?.free && this.me.online) return { free: true, online: true, win: r.winner === 'p', first: false, purse: 0, sessions: 0, zones: [], growth: null }; // the boxer of the account: this phone played it alone, so it counts for nothing, here and there
     if (this.card?.free) { const growth = r.forfeit ? null : this.career.earn(this.me.key, r, tally, this.foe, true); if (growth) this.career.save(); if (this.card.guest) this.fought = r; return { free: true, win: r.winner === 'p', first: false, purse: 0, sessions: 0, zones: [], growth }; } // no purse and no record: experience all the same
     return this.card ? this.career.settleStop(this.card, { ...r, left: m.p.hp / m.p.max, tally }) : this.career.settle(this.foe, { ...r, tally });
   }

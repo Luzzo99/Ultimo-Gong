@@ -111,16 +111,16 @@ function elastic(m, shared) {
 }
 
 // ---- Porto Vecchio: a dock hangar at night --------------------------------------------------
-function porto(k, add) {
-  const r = mulberry(5), so = '#ff9540', teal = '#3fd6cf';
-  k.plane(46, 46, '#5d6466', { rx: -PI / 2, y: F, tex: TEX.concrete, tile: [14, 14], seg: 1.2 });
+function porto(k, add, P) {
+  const { so = '#ff9540', teal = '#3fd6cf', floor = '#5d6466', wall = '#55686b', top = '#4b5c5f', roof = '#20292c', lamps = 1, sky = ['#04141c', '#0c3b45', '#3f6d66', '#d98a45'], water = ['#3a4c46', '#0d2f35', '#03090c'], dawn = false, sign = 'PORTO VECCHIO', glow = '#ff7a2c' } = P || {}, r = mulberry(5);
+  k.plane(46, 46, floor, { rx: -PI / 2, y: F, tex: TEX.concrete, tile: [14, 14], seg: 1.2 });
   // Shell: corrugated walls, open gate towards the harbour (-z).
-  for (const s of [1, -1]) k.plane(34, 10, '#55686b', { x: 14 * s, y: F + 5, ry: -s * PI / 2, tex: TEX.metal, tile: [17, 3], seg: 1.5 });
-  k.plane(28, 10, '#55686b', { z: 16, y: F + 5, ry: PI, tex: TEX.metal, tile: [14, 3], seg: 1.5 });
-  for (const s of [1, -1]) k.plane(6, 10, '#55686b', { x: s * 11, z: -15, y: F + 5, tex: TEX.metal, tile: [3, 3] });
-  k.plane(16, 2.6, '#4b5c5f', { z: -15, y: F + 8.7, tex: TEX.metal, tile: [8, 1] });
+  for (const s of [1, -1]) k.plane(34, 10, wall, { x: 14 * s, y: F + 5, ry: -s * PI / 2, tex: TEX.metal, tile: [17, 3], seg: 1.5 });
+  k.plane(28, 10, wall, { z: 16, y: F + 5, ry: PI, tex: TEX.metal, tile: [14, 3], seg: 1.5 });
+  for (const s of [1, -1]) k.plane(6, 10, wall, { x: s * 11, z: -15, y: F + 5, tex: TEX.metal, tile: [3, 3] });
+  k.plane(16, 2.6, top, { z: -15, y: F + 8.7, tex: TEX.metal, tile: [8, 1] });
   k.box(17, 0.4, 0.4, '#c9952b', { z: -14.9, y: F + 7.4, tex: TEX.plain, seg: 1 });
-  k.plane(30, 34, '#20292c', { rx: PI / 2, y: F + 10, tex: TEX.metal, tile: [15, 6], seg: 2 });
+  k.plane(30, 34, roof, { rx: PI / 2, y: F + 10, tex: TEX.metal, tile: [15, 6], seg: 2 });
   // Roof trusses and high-bay lamps.
   for (let z = -13; z <= 14; z += 4.5) {
     k.box(28, 0.2, 0.2, '#39474a', { y: F + 8.0, z, seg: 1.5 }); k.box(28, 0.2, 0.2, '#39474a', { y: F + 9.3, z, seg: 1.5 });
@@ -129,7 +129,7 @@ function porto(k, add) {
   for (const x of [-9, -3.4, 3.4, 9]) for (const z of [-9.5, -3.2, 3.2, 9.5]) {
     k.cyl(0.02, 0.02, 1.4, '#22282a', { x, y: F + 7.4, z, n: 5 }); k.cyl(0.10, 0.42, 0.40, '#2c3436', { x, y: F + 6.6, z, open: true, n: 16 });
     k.ball(0.17, so, { x, y: F + 6.45, z, glow: 9 });
-    k.lamp(x, F + 6.2, z, so, Math.abs(x) + Math.abs(z) < 8 ? 7 : 13, { dir: [0, -1, 0], cone: 0.05, wrap: 0.35 });
+    k.lamp(x, F + 6.2, z, so, (Math.abs(x) + Math.abs(z) < 8 ? 7 : 13) * lamps, { dir: [0, -1, 0], cone: 0.05, wrap: 0.35 });
   }
   k.lamp(0, F + 5, -17, teal, 34, { wrap: 0.5 }); k.lamp(-10, F + 2.5, -13, teal, 9); k.lamp(10, F + 2.5, -13, teal, 9);
   // Containers.
@@ -153,18 +153,18 @@ function porto(k, add) {
   for (const [x, z, h] of [[-5.6, -5.8, 3.2], [6.2, 5.2, 2.4]]) { for (let i = 0; i < 22; i++) k.add(new THREE.TorusGeometry(0.075, 0.018, 5, 8), '#6d6a62', { x, y: F + 9 - i * 0.13 - (h - 3), z, ry: i % 2 ? PI / 2 : 0, sy: 1.25 }); k.tube([[x, F + 6.0 - h + 3, z], [x + 0.02, F + 5.8 - h + 3, z], [x + 0.2, F + 5.5 - h + 3, z], [x, F + 5.25 - h + 3, z], [x - 0.17, F + 5.45 - h + 3, z]], 0.045, '#c9952b', { n: 7 }); }
   // Harbour behind the gate.
   const sea = card(74, 30, 1536, (g, w, h) => {
-    const s = g.createLinearGradient(0, 0, 0, h * 0.66); s.addColorStop(0, '#04141c'); s.addColorStop(0.55, '#0c3b45'); s.addColorStop(0.86, '#3f6d66'); s.addColorStop(1, '#d98a45'); g.fillStyle = s; g.fillRect(0, 0, w, h * 0.66);
-    blot(g, w * 0.60, h * 0.23, 150, '190,230,220', 0.55); g.fillStyle = '#e6efe0'; g.beginPath(); g.arc(w * 0.60, h * 0.23, 21, 0, 7); g.fill();
-    for (let i = 0; i < 80; i++) { g.fillStyle = `rgba(210,240,235,${r() * 0.6})`; g.fillRect(r() * w, r() * h * 0.38, 1.6, 1.6); }
+    const s = g.createLinearGradient(0, 0, 0, h * 0.66); [0, 0.55, 0.86, 1].forEach((at, i) => s.addColorStop(at, sky[i])); g.fillStyle = s; g.fillRect(0, 0, w, h * 0.66);
+    if (dawn) { blot(g, w * 0.55, h * 0.60, 430, '255,196,130', 0.85); blot(g, w * 0.55, h * 0.60, 130, '255,236,200', 0.95); g.fillStyle = '#fff3d6'; g.beginPath(); g.arc(w * 0.55, h * 0.60, 42, 0, 7); g.fill(); for (let i = 0; i < 9; i++) blot(g, r() * w, h * (0.12 + r() * 0.3), 90 + r() * 120, '255,170,140', 0.16); } else { blot(g, w * 0.60, h * 0.23, 150, '190,230,220', 0.55); g.fillStyle = '#e6efe0'; g.beginPath(); g.arc(w * 0.60, h * 0.23, 21, 0, 7); g.fill(); }
+    for (let i = 0; i < (dawn ? 0 : 80); i++) { g.fillStyle = `rgba(210,240,235,${r() * 0.6})`; g.fillRect(r() * w, r() * h * 0.38, 1.6, 1.6); }
     g.fillStyle = '#06161b'; for (let x = 0; x < w; x += 18 + r() * 40) { const H = 12 + r() * 46; g.fillRect(x, h * 0.66 - H, 14 + r() * 50, H); }
     for (let i = 0; i < 240; i++) { g.fillStyle = r() > 0.35 ? 'rgba(255,176,84,.9)' : 'rgba(150,235,225,.8)'; g.fillRect(r() * w, h * (0.60 + r() * 0.055), 2, 2); }
     const crane = (x, y, S, f) => { g.save(); g.translate(x, y); g.scale(f * S, S); g.strokeStyle = '#041014'; g.lineWidth = 9; g.beginPath(); for (const [a, b, c, d] of [[-34, 0, -26, -210], [34, 0, 26, -210], [-32, -90, 32, -90], [-26, -210, 26, -210], [-90, -214, 250, -214], [0, -214, 0, -300], [0, -300, 246, -216], [0, -300, -88, -216], [-30, -90, 30, 0], [30, -90, -30, 0]]) { g.moveTo(a, b); g.lineTo(c, d); } g.stroke(); g.fillStyle = '#041014'; g.fillRect(-90, -236, 56, 30); g.lineWidth = 2; g.beginPath(); g.moveTo(170, -214); g.lineTo(170, -110); g.stroke(); g.fillRect(142, -112, 56, 24); g.fillStyle = '#ff3b28'; for (const [a, b] of [[0, -304], [248, -220]]) { g.beginPath(); g.arc(a, b, 5, 0, 7); g.fill(); } g.restore(); };
     crane(w * 0.40, h * 0.665, 1.02, 1); crane(w * 0.70, h * 0.665, 0.86, -1); crane(w * 0.18, h * 0.665, 0.62, 1); crane(w * 0.90, h * 0.665, 0.7, -1);
-    const q = g.createLinearGradient(0, h * 0.66, 0, h); q.addColorStop(0, '#3a4c46'); q.addColorStop(0.25, '#0d2f35'); q.addColorStop(1, '#03090c'); g.fillStyle = q; g.fillRect(0, h * 0.66, w, h * 0.34);
+    const q = g.createLinearGradient(0, h * 0.66, 0, h); q.addColorStop(0, water[0]); q.addColorStop(0.25, water[1]); q.addColorStop(1, water[2]); g.fillStyle = q; g.fillRect(0, h * 0.66, w, h * 0.34);
     for (let i = 0; i < 420; i++) { const y = h * (0.665 + r() ** 1.6 * 0.3), W = 8 + (y - h * 0.66) * 0.5; g.fillStyle = r() > 0.4 ? `rgba(255,160,80,${0.08 + r() * 0.28})` : `rgba(140,230,220,${0.06 + r() * 0.2})`; g.fillRect(r() * w, y, W * (0.4 + r()), 1.6); }
   }, { dim: 0.55 });
   sea.position.set(0, F + 7, -34); add(sea);
-  const n1 = neon('PORTO VECCHIO', '#ff7a2c', 1.7, { font: 'Bowlby One' }); n1.position.set(0, F + 7.4, 15.8); n1.rotation.y = PI; add(n1); k.lamp(0, F + 6.6, 14.5, '#ff7a2c', 9);
+  const n1 = neon(sign, glow, 1.7, { font: 'Bowlby One' }); n1.position.set(0, F + 7.4, 15.8); n1.rotation.y = PI; add(n1); k.lamp(0, F + 6.6, 14.5, glow, 9);
   for (const s of [1, -1]) { const b = card(1.7, 3.6, 384, (g, w, h) => poster(g, w, h, s > 0 ? '#e0762f' : '#2ba7a0', '#e8c77a', ['NOTTE', 'DI BOXE'], ['OATH OF THE RING PRESENTA', 'MOLO DI LEVANTE'], r), { dim: 0.35 }); b.position.set(s * 8.4, F + 5.6, -13.8); b.rotation.y = -s * 0.5; add(b); }
 }
 
@@ -209,20 +209,20 @@ function mercato(k, add) {
 }
 
 // ---- Teatro Imperiale: velvet, gold and four tiers of boxes ------------------------------------------
-function teatro(k, add) {
-  const gold = '#d9a441', red = '#7d1222', cream = '#d8c39a', warm = '#ffd9a0';
-  k.plane(46, 46, '#6a1420', { rx: -PI / 2, y: F, tex: TEX.plain, tile: [8, 8], seg: 1.2 });
+function teatro(k, add, P) {
+  const { gold = '#d9a441', red = '#7d1222', cream = '#d8c39a', warm = '#ffd9a0', floor = '#6a1420', box = '#4c0e18', under = '#7a5a36', wing = '#5a0f1c', rail = '#8e1a2a', drape = '#9c1a2c', sign = 'TEATRO IMPERIALE', dome: shade = 0.34 } = P || {};
+  k.plane(46, 46, floor, { rx: -PI / 2, y: F, tex: TEX.plain, tile: [8, 8], seg: 1.2 });
   const A0 = -PI * 0.5 + 0.62, A1 = PI * 1.5 - 0.62, n = 60; // open towards -z: the stage
   const ringWall = (r0, r1, y0, y1, color, o = {}) => { const g = new THREE.CylinderGeometry(r1, r0, y1 - y0, n, 1, true, PI / 2 - A1, A1 - A0); const N = g.attributes.normal; if (!o.out) for (let i = 0; i < N.count; i++) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i)); return k.add(g, color, { y: (y0 + y1) / 2, tile: [o.t || 40, o.v || 1], ...o }); };
   const slab = (r0, r1, y, color, down) => { const g = new THREE.RingGeometry(r0, r1, n, 1, A0, A1 - A0); k.add(g, color, { y, rx: down ? PI / 2 : -PI / 2, tex: TEX.plain, sy: down ? 1 : -1 }); };
   for (let t = 0; t < 4; t++) {
     const y = F + 2.5 + t * 2.75, R = 10.6 + t * 0.28;
-    ringWall(R, R, y - 0.05, y + 0.98, gold, { tex: TEX.gold, t: 30 }); ringWall(R - 0.06, R - 0.06, y + 0.96, y + 1.06, '#8e1a2a', {}); ringWall(R - 0.04, R - 0.04, y - 0.16, y - 0.02, cream, {});
-    slab(R, 13.6, y, '#4c0e18'); slab(R, 13.6, y - 0.14, '#7a5a36', true);
+    ringWall(R, R, y - 0.05, y + 0.98, gold, { tex: TEX.gold, t: 30 }); ringWall(R - 0.06, R - 0.06, y + 0.96, y + 1.06, rail, {}); ringWall(R - 0.04, R - 0.04, y - 0.16, y - 0.02, cream, {});
+    slab(R, 13.6, y, box); slab(R, 13.6, y - 0.14, under, true);
     ringWall(13.6, 13.6, y, y + 2.62, red, { tex: TEX.cloth, t: 26 });
     for (let i = 0; i <= 26; i++) {
       const a = A0 + ((A1 - A0) * i) / 26, c = Math.cos(a), s = Math.sin(a);
-      k.cyl(0.055, 0.07, 1.66, gold, { x: c * (R + 0.12), y: y + 1.85, z: s * (R + 0.12), n: 7 }); k.box(0.10, 2.6, 2.7, '#5a0f1c', { x: c * (R + 1.7), y: y + 1.3, z: s * (R + 1.7), ry: PI / 2 - a, tex: TEX.plain });
+      k.cyl(0.055, 0.07, 1.66, gold, { x: c * (R + 0.12), y: y + 1.85, z: s * (R + 0.12), n: 7 }); k.box(0.10, 2.6, 2.7, wing, { x: c * (R + 1.7), y: y + 1.3, z: s * (R + 1.7), ry: PI / 2 - a, tex: TEX.plain });
       for (const d of [-0.05, 0.05]) k.ball(0.055, warm, { x: Math.cos(a + d * 0.5) * (R - 0.16), y: y + 1.20, z: Math.sin(a + d * 0.5) * (R - 0.16), n: 6, m: 5, glow: 5 });
       if (i % 2 === 0) { k.lamp(c * (R - 0.7), y + 1.35, s * (R - 0.7), '#ffbf73', 1.15, { wrap: 0.4 }); k.lamp(c * (R + 1.3), y + 2.3, s * (R + 1.3), '#ff9c5a', 0.9, { wrap: 0.6 }); }
       // Swag of velvet over each box.
@@ -236,18 +236,18 @@ function teatro(k, add) {
     const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#e9c98a'); s.addColorStop(0.35, '#8fa6a8'); s.addColorStop(0.8, '#4c6a80'); s.addColorStop(1, '#a9762f'); g.fillStyle = s; g.fillRect(0, 0, w, h); const q = mulberry(4);
     for (let i = 0; i < 130; i++) blot(g, q() * w, h * (0.25 + q() * 0.6), 20 + q() * 60, q() > 0.4 ? '255,236,206' : '196,132,104', 0.20);
     g.strokeStyle = '#8b6426'; g.lineWidth = 9; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo((i * w) / 12, 0); g.lineTo((i * w) / 12, h); g.stroke(); } g.fillStyle = '#c99a3c'; g.fillRect(0, h - 34, w, 34); }) }));
-  dome.material.color.setScalar(0.34); dome.userData.power = 0.34; dome.position.y = top - 8.6; add(dome);
+  dome.material.color.setScalar(shade); dome.userData.power = shade; dome.position.y = top - 8.6; add(dome);
   for (const [R, y, m] of [[2.4, 0, 30], [1.7, 0.7, 22], [0.95, 1.35, 14]]) { k.add(new THREE.TorusGeometry(R, 0.05, 6, 40), gold, { y: F + 9.6 + y, rx: PI / 2 }); for (let i = 0; i < m; i++) { const a = (i / m) * PI * 2; k.ball(0.07, warm, { x: Math.cos(a) * R, y: F + 9.78 + y, z: Math.sin(a) * R, n: 6, m: 5, glow: 6 }); k.add(new THREE.OctahedronGeometry(0.06), '#ffe9c4', { x: Math.cos(a) * R, y: F + 9.42 + y, z: Math.sin(a) * R, sy: 2.2, glow: 1.6 }); k.bar([Math.cos(a) * R, F + 9.6 + y, Math.sin(a) * R], [Math.cos(a) * R * 0.45, F + 10.7 + y * 0.8, Math.sin(a) * R * 0.45], 0.018, '#f3d9a0', { glow: 0.7 }); } }
   k.cyl(0.05, 0.05, 3, gold, { y: F + 12.4 }); k.lamp(0, F + 9.2, 0, '#ffd08a', 13, { wrap: 0.4 });
   // The stage: arch and curtain.
   const curtain = new THREE.PlaneGeometry(13, 9.4, 130, 6), cp = curtain.attributes.position;
   for (let i = 0; i < cp.count; i++) { const x = cp.getX(i), y = cp.getY(i) / 9.4 + 0.5; cp.setZ(i, Math.sin(x * 5.2) * 0.16 * (0.5 + 0.5 * (1 - y)) + Math.sin(x * 11.7 + 2) * 0.05); }
-  curtain.computeVertexNormals(); k.add(curtain, '#9c1a2c', { z: -11.2, y: F + 5.1, tex: TEX.plain, tile: [1, 1] });
+  curtain.computeVertexNormals(); k.add(curtain, drape, { z: -11.2, y: F + 5.1, tex: TEX.plain, tile: [1, 1] });
   k.box(13, 0.32, 0.12, gold, { z: -10.95, y: F + 0.75, tex: TEX.gold, tile: [10, 1], seg: 1 });
   for (const s of [1, -1]) { k.box(1.5, 11.4, 0.9, cream, { x: s * 7.3, y: F + 5.7, z: -10.9, tex: TEX.gold, tile: [1, 5], seg: 1 }); k.cyl(0.32, 0.36, 9.6, gold, { x: s * 6.35, y: F + 5.1, z: -10.3, n: 14, hs: 8 }); k.cyl(0.55, 0.34, 0.7, gold, { x: s * 6.35, y: F + 10.1, z: -10.3, n: 14 }); k.lamp(s * 4.9, F + 1.6, -8.6, '#ffb35c', 5); k.lamp(s * 4.2, F + 7.5, -8.4, '#ffc98a', 5); }
   k.box(16, 1.7, 0.9, gold, { y: F + 11.1, z: -10.9, tex: TEX.gold, tile: [10, 1], seg: 1 }); k.lamp(0, F + 9.4, -8.4, '#ffcf90', 5);
   k.box(16, 0.95, 2.4, '#4a2a16', { y: F + 0.48, z: -11.6, tex: TEX.wood, seg: 1 }); for (let x = -5.5; x <= 5.6; x += 1.1) { k.ball(0.09, warm, { x, y: F + 1.0, z: -10.35, n: 8, glow: 9 }); k.lamp(x, F + 1.1, -10.0, '#ffb765', 0.9); }
-  const crest = neon('TEATRO IMPERIALE', '#ffb84a', 1.15, { font: 'Ultra', power: 1.8 }); crest.position.set(0, F + 11.1, -10.35); add(crest);
+  const crest = neon(sign, '#ffb84a', 1.15, { font: 'Ultra', power: 1.8 }); crest.position.set(0, F + 11.1, -10.35); add(crest);
 }
 
 // ---- The gym -------------------------------------------------------------------------------------------
@@ -306,7 +306,7 @@ export const ARENAS = {
     beams: [[-3.4, 5.6, -2.4, -0.8, 0, -0.4, 2.0], [3.4, 5.6, 2.4, 0.8, 0, 0.4, 2.0], [3.4, 5.6, -2.4, 0.6, 0, -0.4, 1.9], [-3.4, 5.6, 2.4, -0.6, 0, 0.4, 1.9]], beam: ['#ffd08a', 0.34], dust: ['#ffdca0', 0.8],
   },
   teatro: {
-    build: teatro, amb: ['#20100e', '#160706'], fog: '#1c0808', exposure: 0.92, lift: '#0b0305', gain: [1.01, 0.995, 0.98], sat: 0.98,
+    build: teatro, hung: true, amb: ['#20100e', '#160706'], fog: '#1c0808', exposure: 0.92, lift: '#0b0305', gain: [1.01, 0.995, 0.98], sat: 0.98,
     key: ['#fff2de', 122], rims: [['#ffbe5a', 3.2], ['#ff4a4a', 1.9]], hemi: ['#8a6a5a', '#6e4434', 0.6], env: ['#ffe0a6', '#ff7a5a', '#5a1a20'],
     ring: { mat: '#b7a98f', line: '#6d0f1e', skirt: '#6d0f1e', ink: '#e5bd57', side: 'TEATRO IMPERIALE', words: ['TEATRO IMPERIALE', 'NOTTE DEL TITOLO'], pads: ['#8e1628', '#d9a441', '#f0e6d2'], ropes: ['#8e1628', '#f0e6d2', '#d9a441', '#f0e6d2'], post: '#c79a3a' },
     crowd: { seed: 7, key: '#ffdcae', keyK: 1.25, amb: '#3c1e1a', rim: '#ffc070', rimK: 0.9, fog: '#1a0707', fade: [9, 24], round: 1.10, shirts: ['#17171b', '#efe8da', '#5a0f1c', '#1b2440', '#17171b', '#3a2a4a', '#b8924a', '#17171b', '#7a1a2a', '#dcd2c0'] },
@@ -321,6 +321,24 @@ export const ARENAS = {
   },
 };
 
+// Two halls of the online shop: the theatre and the harbour again, built as they are, in other colours and another light (their paint, their ring, their lamps).
+ARENAS.nottedoro = {
+  ...ARENAS.teatro, amb: ['#1c1710', '#0c0a07'], fog: '#15100a', exposure: 0.96, lift: '#070502', gain: [1.02, 1.0, 0.95], sat: 0.96,
+  key: ['#fff0cc', 122], rims: [['#ffcf5a', 3.6], ['#ffe9b0', 2.0]], hemi: ['#8a7650', '#54432a', 0.6], env: ['#ffd98a', '#fff0c8', '#2a2114'],
+  paint: { gold: '#e2b04a', red: '#17141a', cream: '#efe4c4', floor: '#1b1712', box: '#120f12', under: '#8a6a2c', wing: '#100d10', rail: '#c9962f', drape: '#80601c', sign: 'NOTTE D’ORO', dome: 0.20 },
+  ring: { mat: '#3a352c', line: '#d9a441', skirt: '#121012', ink: '#f0cc6a', side: 'NOTTE D’ORO', words: ['NOTTE D’ORO', 'TEATRO IMPERIALE'], pads: ['#161316', '#d9a441', '#efe4c4'], ropes: ['#d9a441', '#161316', '#d9a441', '#efe4c4'], post: '#e2b04a' },
+  crowd: { ...ARENAS.teatro.crowd, seed: 17, key: '#ffe2a4', amb: '#2c2414', rim: '#ffd060', rimK: 1.1, fog: '#100c07', shirts: ['#121114', '#121114', '#efe8da', '#1b1a20', '#b8924a', '#121114', '#d9c38a', '#1b1a20'] },
+  wash: ['#ffcf5a', '#fff0c8'], beam: ['#ffd774', 0.36], dust: ['#ffdc8a', 1.2],
+};
+ARENAS.alba = {
+  ...ARENAS.porto, amb: ['#8ea2b6', '#46382f'], fog: '#5c6778', exposure: 1.0, lift: '#0a0c14', gain: [1.03, 0.99, 0.98], sat: 1.02,
+  key: ['#ffe0bc', 112], rims: [['#ff9a62', 3.4], ['#9cc0ff', 2.8]], hemi: ['#b9cbe0', '#8a6c56', 0.95], env: ['#ffc49a', '#a8ccff', '#6a5e52'],
+  paint: { so: '#ffdcb0', teal: '#ffb48a', floor: '#8d8a84', wall: '#8fa0a6', top: '#7c8d94', roof: '#44545e', lamps: 0.45, sky: ['#36558a', '#8a86ae', '#f0a080', '#ffd9a0'], water: ['#b98a78', '#4a6276', '#1c2c3a'], dawn: true, sign: 'ALBA SUL MOLO', glow: '#ff8a5c' },
+  ring: { mat: '#cbcfc6', line: '#2c566b', skirt: '#2c566b', ink: '#ff9d6a', side: 'ALBA SUL MOLO', words: ['ALBA SUL MOLO', 'PORTO VECCHIO'], pads: ['#dd5e3c', '#2c566b', '#f2e8d4'], ropes: ['#2c566b', '#f2e8d4', '#dd5e3c', '#f2e8d4'], post: '#31444e' },
+  crowd: { ...ARENAS.porto.crowd, seed: 13, key: '#ffd2a8', keyK: 1.6, amb: '#4a6270', rim: '#ffa878', fog: '#3c4858', fade: [8, 22] },
+  wash: ['#ffa070', '#a8c8ff'], beam: ['#ffd2a8', 0.20], dust: ['#ffe2cc', 0.7],
+};
+
 Object.assign(ARENAS, HALLS);
 Object.defineProperty(ARENAS, 'palace', { enumerable: true, get: () => PALACE }); // asked for when it is needed: palace.js itself needs this module
 
@@ -331,12 +349,12 @@ export class Arena {
     this.id = id; this.stage = stage; this.group = new THREE.Group(); this.owned = []; this.glows = []; this.t = 0; this.dim = 1; this.dimTo = 1;
     const add = (m) => { this.group.add(m); this.owned.push(m.geometry, m.material); if (m.material.map) this.owned.push(m.material.map); if (m.userData.tex) this.owned.push(m.userData.tex); this.glows.push(m); return m; };
     const kit = new Kit(), low = stage.tier === 0;
-    A.build(kit, add, look);
+    A.build(kit, add, look || A.paint);
     const shine = A.beams.map((b) => ({ at: b.slice(0, 3), to: b.slice(3, 6), r: b[6], color: A.beam[0], k: b[9] ?? A.beam[1], sway: b[7] ?? 0, speed: b[8] ?? 0 }));
     if (A.side) {
       truss(kit, { lamp: A.key[0], lamp2: A.wash[1] }); (A.tables || ringside)(kit, { kit: A.ring.pads[0] });
       const led = A.led.map(([x, y, z, ry, w]) => [x, y, z, ry ?? (x ? Math.atan2(-x, -z) : z < 0 ? 0 : PI), w ?? A.ledW]);
-      if (id !== 'teatro') led.forEach(([x, y, z, ry, w], i) => { if (A.led[i].length < 4) tower(kit, x, z, ry, w, y, w / 2); }); // the others hang from something
+      if (!A.hung) led.forEach(([x, y, z, ry, w], i) => { if (A.led[i].length < 4) tower(kit, x, z, ry, w, y, w / 2); }); // the others hang from something
       for (const [x, y, z] of led.filter((q, i) => A.led[i].length < 4)) kit.lamp(x * 0.9, y + A.ledW * 0.25, z * 0.9, A.wash[x > 0 ? 1 : 0], 5, { wrap: 0.6 });
       this.boards = new Boards(led, { a: A.ring.pads[0], b: A.ring.pads[1], ink: A.ring.ink, title: A.title || A.ring.words[0], power: 0.62 });
       this.group.add(this.boards.mesh);

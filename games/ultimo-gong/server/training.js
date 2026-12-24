@@ -1,6 +1,6 @@
 // The rule of the training sessions, as the server keeps it: how many are left and when the next one comes back, what gems buy, the ticket of
 // an exercise and what it has brought. Pure: `now` comes from the server's clock, chance from whoever calls, and nothing is read or written here. An
-// account is a plain object that can be kept as JSON; every function changes it in place and returns what is to be answered, { error } when it is a no.
+// account is a plain object that can be kept as JSON; every function changes it in place and returns what is to be answered, { error } when it is a no. What moves Coins and gems is in ledger.js, the shop in shop.js.
 //
 // What a phone says is only what it wants to do. How many sessions there are, what they cost, how long an exercise has taken, how many points
 // it was worth and how much the boxer has grown is worked out here, with the rules of the game itself (web/src).
@@ -12,26 +12,16 @@ import { OWN } from '../web/src/net.js';
 import { can, lasts, replay, ring, RULES } from '../web/src/replay.js';
 import { SCALE } from '../web/src/scales.js';
 import { unpack } from '../web/src/tape.js';
+import { DAY, entry, fighters, keyed, no, pupilOf, reward, turn, upgrade, used } from './ledger.js';
 
-const DAY = 86400000, KEPT = 60, RESULTS = 5; // lines of the ledger and results that stay in the account; the whole ledger is in the store
-const KEY = /^[A-Za-z0-9_-]{8,40}$/;
-const no = (error, more) => ({ error, ...more });
+export { grant } from './ledger.js';
+const RESULTS = 5; // results that stay in the account
 
 // ---- the account --------------------------------------------------------------------------------
 /** hash: of its secret; the secret itself is never kept. */
 export function open(id, hash, now, C) {
-  const a = { v: 1, id, hash, born: now, clock: now, left: C.sessions.size, got: 0, at: now, fast: 0, gems: 0, n: 0, ledger: [], day: { d: Math.floor(now / DAY), n: {} }, ticket: null, back: {}, done: [], boxer: { id: OWN[0], south: false }, career: null };
-  if (C.welcome.gems > 0) entry(a, 'welcome', C.welcome.gems, 'welcome'); return a;
-}
-/** Every gem that comes or goes leaves a line here, with what was left after it. No line, no gems. */
-function entry(a, what, gems, key) {
-  if (!Number.isInteger(gems) || a.gems + gems < 0) throw new Error('ledger'); a.gems += gems;
-  const e = { n: ++a.n, at: a.clock, what, gems, left: a.gems, key }; a.ledger.push(e); if (a.ledger.length > KEPT) a.ledger.shift(); return e;
-}
-/** Gems given by whoever keeps the server: a trial, a refund, one day a payment that has been checked. NOT to be put behind an address that a phone can call.
- *  key: the same one gives once. Returns the line of the ledger. */
-export function grant(a, now, gems, key, what = 'grant') {
-  tick(a, now, null); if (!Number.isInteger(gems) || gems <= 0 || !KEY.test(key)) throw new Error('grant'); return a.ledger.find((e) => e.key === key) || entry(a, what, gems, key);
+  const a = upgrade({ v: 2, id, hash, born: now, clock: now, left: C.sessions.size, got: 0, at: now, fast: 0, gems: 0, coins: 0, n: 0, ledger: [], day: { d: Math.floor(now / DAY), n: {} }, ticket: null, back: {}, done: [], boxer: { id: OWN[0], south: false }, career: null });
+  if (C.welcome.gems > 0) entry(a, 'welcome', 'gems', C.welcome.gems, 'welcome'); if (C.welcome.coins > 0) entry(a, 'welcome', 'coins', C.welcome.coins, 'welcome-coins'); return a;
 }
 
 // ---- time ---------------------------------------------------------------------------------------
@@ -45,7 +35,7 @@ export function tick(a, now, C) {
     a.at = now;
   }
   if (a.left >= size) { a.left = size; a.got = 0; } // full: the clock stops, and starts again from nothing with the first one that is spent
-  const d = Math.floor(now / DAY); if (d > a.day.d) a.day = { d, n: {} };
+  const d = Math.floor(now / DAY); if (d > a.day.d) a.day = { d, n: {} }; turn(a, d);
   if (a.ticket && now > a.ticket.until) a.ticket = null; // nobody has finished it in time
   return a;
 }
@@ -65,30 +55,30 @@ export function quote(a, now, what, C) {
   if (what === 'fast') { const to = Math.max(a.clock, a.fast) + S.minutes * 60000; Object.assign(q, { speed: S.speed, minutes: S.minutes, full: [wait(a, m, C), wait(a, m, C, to)], next: [m && wait(a, 1, C), m && wait(a, 1, C, to)] }); if (to > a.clock + S.ahead * 60000) q.why = 'ahead'; }
   if (!m) q.why = 'full'; else if (!q.today) q.why = 'limit'; else if (!q.why && q.after < 0) q.why = 'gems'; return q;
 }
-/** key: made by the phone for this purchase: the same one sent twice, because an answer got lost, is paid once. price: what was on the screen. */
+/** key: made by the phone for this purchase: the same one sent twice, because an answer got lost, is paid once, whatever has become of the thing in the meantime. price: what was on the screen. */
 export function buy(a, now, { what, key, price }, C) {
-  if (typeof key !== 'string' || !KEY.test(key)) return no('key'); const q = quote(a, now, what, C); if (q.error) return q;
-  const was = a.ledger.find((e) => e.key === key); if (was) return was.what === what ? { bought: was, again: true } : no('key');
-  if (q.why) return no(q.why, { quote: q }); if (price !== q.gems) return no('price', { quote: q });
-  const e = entry(a, what, -q.gems, key); a.day.n[what] = (a.day.n[what] || 0) + 1;
+  if (!keyed(key)) return no('key'); const was = used(a, key); if (was) return was.what === what && was.with === 'gems' ? { bought: was.bought, again: true } : no('key');
+  const q = quote(a, now, what, C); if (q.error) return q; if (q.why) return no(q.why, { quote: q }); if (price !== q.gems) return no('price', { quote: q });
+  const e = entry(a, what, 'gems', -q.gems, key); a.keys.push(e); a.day.n[what] = (a.day.n[what] || 0) + 1;
   if (what === 'session') a.left++; if (what === 'fast') a.fast = Math.max(a.clock, a.fast) + C.shop.fast.minutes * 60000;
   tick(a, now, C); return { bought: e };
 }
 
 // ---- the boxer ------------------------------------------------------------------------------------
-// He grows with the functions of the career, over a small career of his own that has nothing but the gym in it: no fights, no euros, no gear.
-const career = (a) => new Career({ read: () => ({ ...a.career, id: a.boxer.id, south: a.boxer.south }), write() {} });
-/** What the server keeps of it. */
-const kept = (s) => ({ stats: s.stats, gym: s.gym, best: s.best, boxers: s.boxers.me ? { me: s.boxers.me } : {} });
-/** What a session that the server has counted does to the boxer: the work of train(), with one session to spend. Its answer is what the page shows: who he was, who he is, what he has learned. */
-export function applyTraining(a, r) {
-  const c = career(a); c.s.sessions = 1; const out = c.train({ ...r, day: 0 }); a.career = kept(c.s); return { ...out, purse: 0, prizes: [], local: false, xp: out.growth?.xp || 0 }; // euros and gear belong to the career that is played alone
+// He grows with the functions of the career, over a small career of his own that has nothing but the gym in it: no fights, no euros, no gear, no kit and no technique that was bought.
+/** who: 'me', or a boxer of the roster that the account has: he is hired in this career, and he is the one who goes to the gym. */
+export const career = (a, who = 'me') => new Career({ read: () => ({ ...a.career, id: a.boxer.id, south: a.boxer.south, pupil: who }), write() {} }, { hired: [...fighters(a), who] });
+/** What the server keeps of it: whoever has trained keeps what he has learned, even if a refund takes him away. */
+const kept = (s) => ({ stats: s.stats, gym: s.gym, best: s.best, boxers: s.boxers });
+/** What a session that the server has counted does to the boxer who did it: the work of train(), with one session to spend. Its answer is what the page shows: who he was, who he is, what he has learned. */
+export function applyTraining(a, r, who = 'me') {
+  const c = career(a, who); c.s.sessions = 1; const out = c.train({ ...r, day: 0 }); a.career = kept(c.s); return { ...out, purse: 0, prizes: [], local: false, xp: out.growth?.xp || 0 }; // euros and gear belong to the career that is played alone
 }
 
 // ---- the ticket of an exercise ----------------------------------------------------------------------
-/** What the phone needs to play it: the same things that replay() is given. */
-const shown = (t) => ({ id: t.id, kind: t.kind, level: t.level, seed: t.seed, south: t.south, player: t.player, size: t.size, lv: t.lv });
-/** Who trains: one of the player's own four faces, right or left handed. It is his choice and costs nothing, but it has to be one of them. */
+/** What the phone needs to play it: the same things that replay() is given. who: the one who trains, 'me' or a boxer of the roster; he and his guard are the ones of the moment it began, whatever is chosen afterwards. */
+const shown = (t) => ({ id: t.id, who: t.who, kind: t.kind, level: t.level, seed: t.seed, south: t.south, player: t.player, size: t.size, lv: t.lv });
+/** The player's own boxer: one of the four faces, right or left handed. It is his choice and costs nothing, but it has to be one of them. */
 export function dress(a, { boxer, south } = {}) { if (OWN.includes(boxer)) a.boxer.id = boxer; if (typeof south === 'boolean') a.boxer.south = south; }
 
 /**
@@ -97,10 +87,10 @@ export function dress(a, { boxer, south } = {}) { if (OWN.includes(boxer)) a.box
  */
 export function start(a, now, { kind, level = 0, rules }, { id, seed }, C) {
   tick(a, now, C); if (rules !== RULES) return no('version'); if (!KINDS.includes(kind) || !can(kind)) return no('kind');
-  const c = career(a); if (!Number.isInteger(level) || level < 0 || level >= LEVELS || level > c.top(kind)) return no('level');
-  const t = a.ticket, me = a.boxer; if (t && t.kind === kind && t.level === level && t.player.id === me.id && t.south === me.south && a.clock + t.lasts * 1000 < t.until) return { ticket: shown(t), again: true };
+  const who = pupilOf(a), c = career(a, who); if (!Number.isInteger(level) || level < 0 || level >= LEVELS || level > c.top(kind)) return no('level');
+  const t = a.ticket, p = c.trainee; if (t && t.kind === kind && t.level === level && t.who === who && t.player.id === p.id && t.south === p.south && a.clock + t.lasts * 1000 < t.until) return { ticket: shown(t), again: true };
   if (a.left <= 0) return no('none', { next: wait(a, 1, C) });
-  const k = `${kind}:${level}`, back = a.back[k], p = c.player(), o = { level, seed: back ?? seed >>> 0, south: me.south, player: { id: p.id, spec: p.spec }, size: { p: SCALE[p.id], f: SCALE.ada }, lv: levelOfStats(c.boxer().stats) }, len = lasts(exercise(kind, o));
+  const k = `${kind}:${level}`, back = a.back[k], o = { who, level, seed: back ?? seed >>> 0, south: p.south, player: { id: p.id, spec: p.spec }, size: { p: SCALE[p.id], f: SCALE.ada }, lv: levelOfStats(c.boxer(who).stats) }, len = lasts(exercise(kind, o));
   a.left--; delete a.back[k]; a.ticket = { id, kind, ...o, lasts: len, at: a.clock, until: a.clock + Math.ceil(len + C.ticket.spare) * 1000, again: back !== undefined, tries: 0 };
   return { ticket: shown(a.ticket) };
 }
@@ -120,7 +110,8 @@ export function finish(a, now, { ticket, tape, seen }, C) {
   const torn = (error) => { a.ticket = null; return no(error); }, gone = a.clock - t.at + C.ticket.slack, late = () => (++t.tries >= C.ticket.tries ? torn('ticket') : no('soon'));
   const u = unpack(tape, ring(t.kind)); if (u.why) return torn('tape'); if ((u.tape.length ? u.tape.at(-1)[0] : 0) * 1000 > gone * 120) return late(); // before playing anything
   const r = replay(t.kind, shown(t), u.tape); if (!r) return torn('tape'); if (r.ticks * 1000 > gone * 120) return late();
-  const same = !seen || (seen.points === r.points && seen.stars === r.stars), out = { ticket, at: a.clock, kind: r.kind, level: r.level, points: r.points, score: r.score, stars: r.stars, why: r.why, values: r.values, same, gain: applyTraining(a, r) };
+  const same = !seen || (seen.points === r.points && seen.stars === r.stars), out = { ticket, at: a.clock, kind: r.kind, level: r.level, points: r.points, score: r.score, stars: r.stars, why: r.why, values: r.values, same, gain: applyTraining(a, r, t.who) };
+  Object.assign(out, reward(a, r, out.gain.fresh, ticket, C)); // Coins, and the goals of the day and of the week that it has reached
   a.ticket = null; a.done.push(out); if (a.done.length > RESULTS) a.done.shift(); return { result: out };
 }
 
@@ -130,7 +121,7 @@ export function look(a, now, C) {
   tick(a, now, C); const m = missing(a, C), c = career(a), b = c.boxer(), t = a.ticket;
   return {
     rules: RULES, sessions: { left: a.left, size: C.sessions.size, every: Math.round(ONE(C) / C.sessions.size), next: m ? wait(a, 1, C) : 0, full: wait(a, m, C), got: a.got / ONE(C), fast: Math.max(0, a.fast - a.clock), speed: C.shop.fast.speed },
-    gems: a.gems, shop: Object.fromEntries(Object.keys(C.shop).map((k) => [k, quote(a, now, k, C)])), ledger: a.ledger.slice(-8).map(({ at, what, gems, left }) => ({ ago: a.clock - at, what, gems, left })),
-    kinds: KINDS.filter(can), career: { id: a.boxer.id, south: a.boxer.south, ...kept(c.s) }, boxer: { overall: b.overall, level: b.level }, open: t ? { kind: t.kind, level: t.level } : null,
+    gems: a.gems, shop: Object.fromEntries(Object.keys(C.shop).map((k) => [k, quote(a, now, k, C)])), ledger: a.ledger.filter((e) => 'gems' in e).slice(-8).map(({ at, what, gems, left }) => ({ ago: a.clock - at, what, gems, left })),
+    kinds: KINDS.filter(can), career: { id: a.boxer.id, south: a.boxer.south, ...kept(c.s) }, boxer: { overall: b.overall, level: b.level }, open: t ? { kind: t.kind, level: t.level, who: t.who } : null,
   };
 }

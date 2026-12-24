@@ -1,0 +1,93 @@
+# OATH OF THE RING – Fase 4: la Vetrina (Coins, gemme, negozio)
+
+Aggiornato il 24 dicembre 2026. Costruita e provata su un computer, **spenta**: come le sedute online, compare solo
+quando il server sarà su internet (`SERVER` in `web/src/netcfg.js`). **Nessun pagamento vero è collegato** e nessun
+soldo vero può entrare. Chi gioca oggi non vede nulla di nuovo.
+
+## Che cosa c'è
+
+Dalla palestra, «Allenamento online» → «Vetrina»: 99 oggetti, ognuno collegato al gioco.
+
+| Reparto | Cosa si trova |
+| --- | --- |
+| Pugili | i 48 pugili (i 4 esordienti sono di tutti) e tre gruppi da tre |
+| Potenziamenti | 5 kit (+20%, mai oltre 100), sedute |
+| Equipaggiamento | guantoni, calzoncini, stivaletti, fasce, paradenti, 3 completi |
+| Stile | capelli, barba, tatuaggi, nome sui calzoncini |
+| Tecniche | 4 mosse finali, 5 speciali, 2 raccolte di combinazioni |
+| Arene | «Notte d'oro» e «Alba sul molo» |
+
+Ogni scheda dice **dove vale e dove no**, prima del prezzo. Si vede l'oggetto sul pugile in 3D, si può «Guardare» una
+mossa finale, e per un kit si vedono le dieci statistiche prima e dopo. Ogni spesa chiede conferma e mostra il saldo
+che resta.
+
+## Due monete
+
+- **Coins**: si guadagnano giocando (allenamenti online e obiettivi di giorno e settimana). A pieno ritmo sono circa
+  37.000 a settimana: guantoni in 2–3 giorni, un pugile Elite (75.000) in circa due settimane, un Mythic (180.000) in
+  circa cinque.
+- **Gemme**: dagli obiettivi (poche) o, un domani, comprate. Servono anche per le sedute.
+
+Tutti i prezzi e i guadagni stanno in `server/config.js` (`market`): sono proposte, si cambiano senza toccare il gioco.
+
+## Regole scelte
+
+- La carriera resta gratuita e senza rete: nessun acquisto la tocca. Gli oggetti valgono con il «pugile online»,
+  nell'incontro libero (interruttore «Carriera | Online», che non dà premi) e, in parte, negli allenamenti online.
+- Nelle future classificate i pugili saranno alla pari: kit e pugili comprati non varranno.
+- Le tecniche che la carriera insegna gratis online costano solo Coins: mai gemme né euro.
+- Nessun premio a caso a pagamento.
+
+## Chi decide
+
+Tutto sul server: prezzi, saldi, che cosa è di chi, offerte, obiettivi. Il telefono chiede e mostra; non esiste un
+indirizzo con cui assegnarsi Coins o gemme. Ogni richiesta di acquisto ha una chiave: ripeterla non fa pagare due volte.
+Un rimborso toglie ciò che era stato pagato con quell'ordine; se le gemme erano già spese, il saldo va sotto zero e ciò
+che hanno comprato resta sospeso finché non torna in pari.
+
+## Pagamenti veri: che cosa serve
+
+Il gioco **non può incassare su un IBAN**. Serve un servizio che controlli ogni acquisto e poi vi versi i soldi:
+Apple (App Store), Google Play, Steam o, per un sito, Stripe o simili. L'account lo aprite voi, l'IBAN lo scrivete
+sul loro sito: non va scritto in chat né nel gioco.
+
+Il codice ha un posto pronto per quel servizio (`server/pay.js`) e una **banca finta** per le prove
+(`server/testbank.js`, solo sul server di casa con `PAY=prova`; non è nel server che si pubblica). Finché
+`CONFIG.sells` è vuoto il gioco non scrive mai un prezzo in euro.
+
+Prima di accendere i pagamenti servono ancora: recupero dell'account, un hosting che ammetta il commercio (GitHub
+Pages non è adatto), condizioni di vendita e privacy, rimborsi parziali e recesso, tetto di spesa e controllo dei
+genitori, gli indirizzi a cui i negozi mandano gli avvisi, la cancellazione dell'account. E due decisioni:
+
+- i premi in denaro della carriera hanno il segno € e vanno rinominati, per non confonderli con soldi veri;
+- il Kit Completo è a 19,99 € invece di 9,99 € come gli altri kit: da confermare.
+
+Non c'è pubblicità e non è prevista senza il vostro sì.
+
+## Dove sono le cose
+
+| File | Che cosa contiene |
+| --- | --- |
+| `web/src/wares.js` | il catalogo: che cosa è ogni oggetto. Mai togliere una voce: qualcuno può averla |
+| `server/config.js` → `market` | prezzi, pacchetti, offerte, guadagni, obiettivi |
+| `server/ledger.js`, `server/shop.js`, `server/pay.js` | conti e registro, acquisti e ordini, fornitore di pagamento |
+| `web/src/market.js`, `web/css/market.css` | le pagine, caricate solo quando si aprono |
+
+## Provarlo
+
+```sh
+cd server && PAY=prova COINS=200000 GEMS=2000 npm start
+```
+
+Poi il gioco su `localhost` con `?server=ws://127.0.0.1:8787`. `OFFER=1` aggiunge un'offerta di prova.
+
+## Provato
+
+- 576 prove automatiche, 0 fallite (acquisti, rimborsi, risposte perse, ricevute false, duemila operazioni a caso,
+  catalogo).
+- In Chrome: tutti i reparti a 390×844, 375×667 e 844×390; cinque acquisti con i bottoni veri; pugile comprato in
+  palestra e nell'incontro libero; mossa finale comprata eseguita in un incontro; dopo, la carriera salvata è la stessa.
+- Nel motore di Safari: pagine, un acquisto, anteprima della mossa, senza errori.
+- 486 incontri simulati: esito identico alla versione pubblicata.
+
+Mai provato: su un telefono vero, con un server su internet, con un pagamento vero.

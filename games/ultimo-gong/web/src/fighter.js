@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { boxerGeometry, MORPHS } from './mesh.js';
 import { Rig } from './rig.js';
 import { bootGeometry, bootMaterial, gloveGeometry, gloveMaterial, gloveShadow, mittGeometry, mittMaterial, shortsGeometry, shortsMaterial, worn } from './gear.js';
-import { eyeGeometry, eyeMaterial, FACE_UV, makeHair, makeSkin } from './skin.js';
+import { eyeGeometry, eyeMaterial, FACE_UV, groomSkin, makeHair, makeSkin, trim } from './skin.js';
+import { wearInk } from './ink.js';
 import { HAND, handGeometry, windTo, wound, wrapMaterial, wrapShadow, wristOf } from './hands.js';
 
 const ident = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), e1 = new THREE.Euler();
@@ -32,6 +33,10 @@ export function cuffBend(to, out) {
 const SKIN_SHADOW = new THREE.MeshDepthMaterial();
 /** A material whose shadow has holes: the renderer already keeps a shadow material apart for each of those. */
 const cutout = (m) => m.alphaToCoverage === true || (!!(m.map || m.alphaMap) && m.alphaTest > 0) || (!!m.displacementMap && m.displacementScale !== 0);
+
+const GUARD = '#e9e6e0'; // a gum shield like any other
+/** The same piece, even if somebody has written it down twice. */
+const alike = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 export class Fighter {
   constructor(id, look, { level = 1, hairLayers = 9, shadow = true, far = false } = {}) {
@@ -65,7 +70,7 @@ export class Fighter {
       return s;
     };
     if (look.clothes) look = { ...look, clothes: { waist: J.pelvis.y + 0.06, shoulder: J.armL.x * 1.12, neck: J.neck.y + 0.022, ...look.clothes } };
-    this.skinMat = makeSkin(look, far);
+    this.skinMat = makeSkin(look, far); if (look.ink) wearInk(this.skinMat, look.ink, J);
     this.body = skinned(geometry, this.skinMat, shadow && !level);
     this.morph = this.body.morphTargetInfluences;
     this.owned = [geometry, this.skinMat];
@@ -77,12 +82,14 @@ export class Fighter {
       skinned(g, sm).receiveShadow = false;
       this.owned.push(g, sm);
     }
-    const hair = makeHair(light, this.skinMat, J, hairLayers);
-    if (hair) {
+    /** Hair on his head: made now, or the first time that a bald and shaved one lets something grow. */
+    this.grow = (body) => {
+      const hair = makeHair(body, this.skinMat, J, hairLayers); if (!hair) return;
       this.hair = skinned(hair.geometry, hair.material, false);
       this.hair.morphTargetInfluences = this.morph;
       this.owned.push(hair.geometry, hair.material);
-    }
+    };
+    this.grow(light); this.layers = hairLayers;
     // Face anchors measured on this very face.
     const uv = geometry.attributes.uv, pos = geometry.attributes.position, part = geometry.attributes.part;
     this.face = {};
@@ -97,7 +104,7 @@ export class Fighter {
       m.userData.r = eye[3] * 0.985;
       return m;
     });
-    this.mouth = rigid(mouthguard(this.face.mouth), new THREE.MeshStandardMaterial({ color: look.guard || '#e9e6e0', roughness: 0.3, vertexColors: true }), false);
+    this.mouth = rigid(mouthguard(this.face.mouth), new THREE.MeshStandardMaterial({ color: look.guard || GUARD, roughness: 0.3, vertexColors: true }), false);
     const gm = look.mitts ? mittMaterial : gloveMaterial, gg = look.mitts ? mittGeometry : gloveGeometry;
     this.wear = { L: worn(), R: worn() }; // how each glove sits on its arm: see gear.js
     if (look.mitts) this.rig.wrist = null; // a coach holds the pads up with his wrists bent back
@@ -130,14 +137,32 @@ export class Fighter {
     return this;
   }
 
-  /** New gloves, trunks or boots on the same body. */
+  /**
+   * Another haircut, colour of hair or beard, on the same head and with the same material: see groomSkin. The same hair again costs nothing, a colour only the picture of the head;
+   * a cut makes the shells again too. It takes a good part of a tenth of a second on a phone: to be asked for something that has been chosen, not for every line that goes by.
+   */
+  groom(look) {
+    const was = this.look, cut = (l) => JSON.stringify([l.hair.style, l.hair.len, l.beard]), key = (l) => JSON.stringify([l.hair, l.beard, l.browCol]); if (key(look) === key(was)) return false;
+    groomSkin(this.skinMat, look); this.body0 ||= boxerGeometry(this.id, 0, look.clothes ? 0 : look.cut ?? 1).geometry;
+    if (!this.hair) this.grow(this.body0); else {
+      const old = this.hair.geometry, now = trim(this.hair, this.body0, this.skinMat, this.J, this.layers, cut(look) !== cut(was)); if (now !== old) this.hair.visible = !!now;
+      if (now && now !== old) { this.owned[this.owned.indexOf(old)] = now; this.hair.geometry = now; old.dispose(); }
+    }
+    return true;
+  }
+
+  /** New clothes on the same body, and what goes with them: gloves, trunks, boots, bandages, gum shield, hair and beard, a drawing on the skin. Only what is not the same is done again. */
   dress(look) {
+    if (look === this.look) return;
     const bare = this.bare; this.hands('gloves');
     const was = this.look, swap = (old, now) => { const i = this.owned.indexOf(old); if (i >= 0) this.owned[i] = now; old.dispose(); return now; };
-    if (look.gloves !== was.gloves) for (const s of 'LR') this.gloves[s].material = this.gloveMat[s] = swap(this.gloveMat[s], (look.mitts ? mittMaterial : gloveMaterial)(look.gloves, this.wear[s]));
-    if (look.shorts !== was.shorts) { const old = this.trunks.material, t = old.userData.u.uCloth.value; this.trunks.material = swap(old, shortsMaterial(look.shorts)); t.dispose(); }
-    if (look.boots !== was.boots) { const m = swap(this.boots[0].material, bootMaterial(look.boots)); for (const b of this.boots) b.material = m; }
-    if (this.wraps && look.wraps !== was.wraps) for (const s of 'LR') this.wraps.mat[s] = swap(this.wraps.mat[s], wrapMaterial(look.wraps, this.skinMat, this.wraps.wear[s]));
+    if (!alike(look.gloves, was.gloves)) for (const s of 'LR') this.gloves[s].material = this.gloveMat[s] = swap(this.gloveMat[s], (look.mitts ? mittMaterial : gloveMaterial)(look.gloves, this.wear[s]));
+    if (!alike(look.shorts, was.shorts)) { const old = this.trunks.material, t = old.userData.u.uCloth.value; this.trunks.material = swap(old, shortsMaterial(look.shorts)); t.dispose(); }
+    if (!alike(look.boots, was.boots)) { const m = swap(this.boots[0].material, bootMaterial(look.boots)); for (const b of this.boots) b.material = m; }
+    if (this.wraps && !alike(look.wraps, was.wraps)) for (const s of 'LR') this.wraps.mat[s] = swap(this.wraps.mat[s], wrapMaterial(look.wraps, this.skinMat, this.wraps.wear[s]));
+    if (look.guard !== was.guard) this.mouth.material.color.set(look.guard || GUARD);
+    if ((look.ink || '') !== (was.ink || '')) wearInk(this.skinMat, look.ink, this.J);
+    if (look.hair && !look.clothes) this.groom(look);
     this.look = look; if (bare) this.hands('wraps');
   }
 

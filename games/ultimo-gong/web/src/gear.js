@@ -84,6 +84,60 @@ const WEAR = {
   normal: 'if (lining > 0.5) objectNormal = normalize(mix(objectNormal, vec3(0.0, 0.0, -1.0), 0.6));\nobjectNormal = gTurn(objectNormal, gBend());',
   place: 'if (lining > 0.5) { float gr = length(transformed.xy), gf = mix(uFit.x, uFit.y, clamp(-transformed.z / 0.105, 0.0, 1.0)); transformed.xy *= min(1.0, gf / max(gr, 1e-4)); }\ntransformed = gTurn(transformed, gBend());',
 };
+/**
+ * What is stamped on the back of the gloves of the shop, in foil: one channel, drawn by code the first time that somebody puts them on, and kept for whoever wears them after.
+ * The sheet is laid on the middle of the back and smoothed down all round (see FOIL), so that nothing is stretched over the knuckles; a design is drawn with the strap at 0 and the
+ * knuckles at 512, its middle at 512. Plain gloves know nothing of it: their shader stays the one they have.
+ */
+const DW = 1024, DH = 512, foils = {};
+const DECO = {
+  frost(g, r) { // ferns of ice that climb from the strap, and the powder between them
+    const fern = (x, y, a, l, w, n) => { const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); if (n) for (let i = 1; i <= 5; i++) { const t = i / 5.5, q = l * 0.52 * (1.15 - t); for (const s of [-1, 1]) fern(x + (x2 - x) * t, y + (y2 - y) * t, a + s * 1.02, q, w * 0.55, n - 1); } };
+    for (const [x, a, l] of [[512, 1.57, 400], [372, 1.30, 300], [652, 1.84, 300], [262, 1.42, 200], [762, 1.72, 200]]) fern(x, 0, a, l, 7, 2);
+    for (let i = 0; i < 900; i++) { const y = r() ** 1.7 * DH; g.globalAlpha = 0.25 + r() * 0.6; g.fillRect(180 + r() * 664, y, 2 + r() * 2, 2 + r() * 2); }
+  },
+  ember(g, r) { // a crust that has cracked: wide over the knuckles, thin towards the strap
+    const P = []; for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) P.push([(i - 0.2 + r() * 1.4) * 114, (j - 0.2 + r() * 1.4) * 114]);
+    const px = g.getImageData(0, 0, DW, DW); for (let y = 0; y < DW; y++) for (let x = 0; x < DW; x++) { let a = 1e9, b = 1e9; for (const p of P) { const d = (p[0] - x) ** 2 + (p[1] - y) ** 2; if (d < a) { b = a; a = d; } else if (d < b) b = d; } const w = 3 + 9 * Math.max(0, (y - 230) / 700) ** 1.5, e = (Math.sqrt(b) - Math.sqrt(a)) / w; px.data[(y * DW + x) * 4] = 255 * Math.max(0, 1 - e * e * 0.5); }
+    g.putImageData(px, 0, 0);
+  },
+  scroll(g) { // gold leaf: a rose of leaves on the back, two branches that open towards the thumb and the little finger
+    const leaf = (x, y, a, l, w) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * 0.45, -w, l, 0); g.quadraticCurveTo(l * 0.45, w, 0, 0); g.fill(); g.restore(); };
+    for (const s of [-1, 1]) { g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i <= 40; i++) { const t = i / 40, x = 512 + s * (70 + t * 240), y = 246 + Math.sin(t * 5.2) * 74 + t * 40; g.lineTo(x, y); if (i % 4 === 2) for (const q of [-1, 1]) leaf(x, y, (s > 0 ? 0 : Math.PI) + q * s * 0.95 + Math.cos(t * 5.2) * 0.8 * s, 46 * (1.1 - t * 0.5), 11); } g.stroke(); }
+    for (let i = 0; i < 8; i++) leaf(512, 246, (i * Math.PI) / 4 + 0.39, 78, 20); for (let i = 0; i < 8; i++) leaf(512, 246, (i * Math.PI) / 4, 50, 11); g.lineWidth = 5; for (const R of [90, 101]) { g.beginPath(); g.arc(512, 246, R, 0, 7); g.stroke(); }
+    g.lineWidth = 4; for (const y of [18, 28]) { g.beginPath(); g.moveTo(150, y); g.lineTo(874, y); g.stroke(); }
+  },
+  facet(g) { // a cut stone seen from above: the table, and the edges that leave it
+    const K = 8, at = (R, i, o = 0) => { const a = ((i + o) / K) * Math.PI * 2 + 0.39; return [512 + Math.cos(a) * R, 250 + Math.sin(a) * R * 0.93]; }, line = (a, b) => { g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); };
+    for (let i = 0; i < K; i++) { g.globalAlpha = i % 2 ? 0.16 : 0.05; g.beginPath(); g.moveTo(...at(92, i)); g.lineTo(...at(92, i + 1)); g.lineTo(...at(180, i, 0.5)); g.fill(); g.globalAlpha = i % 2 ? 0.06 : 0.20; g.beginPath(); g.moveTo(...at(180, i, 0.5)); g.lineTo(...at(340, i + 1)); g.lineTo(...at(340, i)); g.fill(); g.globalAlpha = 1; }
+    g.lineWidth = 4.5; for (let i = 0; i < K; i++) { line(at(92, i), at(92, i + 1)); line(at(92, i), at(180, i, 0.5)); line(at(92, i + 1), at(180, i, 0.5)); line(at(180, i, 0.5), at(340, i)); line(at(180, i, 0.5), at(340, i + 1)); line(at(92, i), at(340, i)); }
+  },
+  storm(g, r) { // one stroke of lightning across the back, its branches, and rain
+    const bolt = (x, y, x2, y2, w, n) => { const P = [[x, y]]; for (let i = 1; i < 9; i++) { const t = i / 9, k = (i % 2 ? 1 : -1) * (14 + r() * 26) * Math.min(1, n + 0.35); P.push([x + (x2 - x) * t + k, y + (y2 - y) * t + k * 0.35]); } P.push([x2, y2]); for (let i = 0; i < P.length - 1; i++) { g.lineWidth = Math.max(1.6, w * (1 - i / 11)); g.beginPath(); g.moveTo(...P[i]); g.lineTo(...P[i + 1]); g.stroke(); } if (n) for (const i of [2, 4, 6]) bolt(...P[i], P[i][0] + (i % 4 ? 130 : -150) - r() * 40, P[i][1] + 120 + r() * 60, w * 0.5, n - 1); };
+    g.lineCap = 'round'; bolt(620, 0, 440, 512, 15, 1); bolt(330, 0, 280, 300, 6, 0); bolt(780, 0, 742, 330, 6, 0); g.lineWidth = 2; for (let i = 0; i < 130; i++) { const x = 170 + r() * 690, y = r() * DH; g.globalAlpha = 0.2 + r() * 0.35; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 9, y + 26); g.stroke(); }
+  },
+  reef(g, r) { // coral: it grows from the strap, always in two, round at the tips
+    g.lineCap = 'round'; const twig = (x, y, a, l, w, n) => { const x2 = x + Math.cos(a) * l, y2 = y + Math.sin(a) * l; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a + 0.3) * l * 0.5, y + Math.sin(a + 0.3) * l * 0.5, x2, y2); g.stroke(); if (n) { twig(x2, y2, a - 0.30 - r() * 0.30, l * 0.84, w * 0.74, n - 1); twig(x2, y2, a + 0.30 + r() * 0.30, l * 0.84, w * 0.74, n - 1); } else { g.beginPath(); g.arc(x2, y2, w * 0.95, 0, 7); g.fill(); } };
+    twig(512, -10, 1.57, 104, 25, 5); twig(330, -10, 1.40, 72, 17, 4); twig(694, -10, 1.74, 72, 17, 4); twig(212, -10, 1.50, 48, 11, 3); twig(812, -10, 1.64, 48, 11, 3);
+  },
+  hours(g) { // a sundial: the sun low on the strap, the hours round it
+    const cx = 512, cy = 40; g.beginPath(); g.arc(cx, cy, 74, 0, 7); g.fill(); g.lineWidth = 5; for (const R of [92, 330, 344]) { g.beginPath(); g.arc(cx, cy, R, 0, Math.PI); g.stroke(); }
+    for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI, c = Math.cos(a), s = Math.sin(a), big = i % 4 === 0, w = big ? 0.045 : 0.016, R0 = big ? 112 : 170, R1 = big ? 314 : 268; g.beginPath(); g.moveTo(cx + Math.cos(a - w) * R0, cy + Math.sin(a - w) * R0); g.lineTo(cx + c * R1, cy + s * R1); g.lineTo(cx + Math.cos(a + w) * R0, cy + Math.sin(a + w) * R0); g.fill(); g.beginPath(); g.arc(cx + c * 372, cy + s * 372, big ? 9 : 4, 0, 7); g.fill(); }
+  },
+};
+function foil(name) {
+  if (foils[name]) return foils[name]; const c = document.createElement('canvas'); c.width = c.height = DW; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#000'; g.fillRect(0, 0, DW, DW); g.setTransform(1.3, 0, 0, 1.3, -153.6, 230); g.fillStyle = g.strokeStyle = '#fff'; DECO[name](g, mulberry(31));
+  const p = g.getImageData(0, 0, DW, DW).data, o = new Uint8Array(DW * DW); for (let i = 0; i < o.length; i++) o[i] = p[i * 4];
+  const t = new THREE.DataTexture(o, DW, DW, THREE.RedFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return (foils[name] = t);
+}
+/** The foil in the shader of a glove: where it lies, its colour, and how it takes the light (uFoilK: roughness, metal, light of its own, how much its hue turns with the angle). */
+const FOIL = {
+  head: 'uniform sampler2D uDeco; uniform vec3 uFoil, uFoil2; uniform vec4 uFoilK; float gFoil;',
+  color: `{ float back = smoothstep(-0.030, -0.006, vObj.y) * step(vPanel.x, 0.5) * step(-0.0295, vObj.z);
+        vec3 fd = normalize(vec3(vObj.x, vObj.y, (vObj.z - 0.068) * 0.75)); float fr = acos(clamp(fd.y, -1.0, 1.0));
+        gFoil = texture2D(uDeco, 0.5 + fd.xz / max(length(fd.xz), 1e-4) * fr * 0.263).r * back * mix(0.35, 1.0, vAo);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(uFoil, uFoil2, uFoilK.w * pow(1.0 - abs(dot(normalize(vViewPosition), normalize(vNormal))), 1.5)), gFoil); }`,
+};
 export const worn = () => ({ uBend: { value: new THREE.Vector4(1, 0, 0, 0) }, uFit: { value: new THREE.Vector2(0.033, 0.0435) } });
 /** The shadow of a glove bends with it. u: the uniforms of its material. */
 export function gloveShadow(u) {
@@ -98,8 +152,9 @@ export function gloveMaterial(look, wear = worn()) {
     uCol: { value: [c(look.main), c(look.palm || look.main), c(look.thumb || look.main), c(look.strap || '#e9e4da'), c(look.trim || look.strap || '#e9e4da')] },
     uStitch: { value: c(look.stitch || '#efe6d2') }, uGrain: { value: grain() }, uGlow: { value: 0 }, uGlowCol: { value: c('#ffb347') },
   };
-  const m = new THREE.MeshPhysicalMaterial({ roughness: look.rough ?? 0.36, metalness: look.metal ?? 0, clearcoat: 0.35, clearcoatRoughness: 0.3 });
-  m.userData.u = u;
+  const d = look.deco; if (d) Object.assign(u, { uDeco: { value: foil(d) }, uFoil: { value: c(look.foil || look.trim) }, uFoil2: { value: c(look.foil2 || look.foil || look.trim) }, uFoilK: { value: new THREE.Vector4(look.foilRough ?? 0.24, look.foilMetal ?? 0.85, look.foilGlow ?? 0, look.foil2 ? 1 : 0) } });
+  const m = new THREE.MeshPhysicalMaterial({ roughness: look.rough ?? 0.36, metalness: look.metal ?? 0, clearcoat: look.coat ?? 0.35, clearcoatRoughness: look.coat ? 0.12 : 0.3 });
+  m.userData.u = u; if (d) m.defines = { ...m.defines, FOIL: 1 }; // another shader, only for these
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader
@@ -126,6 +181,9 @@ export function gloveMaterial(look, wear = worn()) {
         normal = normalize(normal + (viewMatrix * vec4(gn.x, 0.0, gn.y, 0.0)).xyz * 0.16);`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlowCol * uGlow * (0.25 + pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0));')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= vAo; reflectedLight.indirectSpecular *= vAo * vAo; reflectedLight.directSpecular *= mix(0.3, 1.0, vAo);');
+    if (d) s.fragmentShader = s.fragmentShader.replace('varying float vAo; varying vec2 vPanel;', FOIL.head + '\n        varying float vAo; varying vec2 vPanel;').replace('diffuseColor.rgb = pc * mix(0.25, 1.0, vAo);', 'diffuseColor.rgb = pc * mix(0.25, 1.0, vAo);\n        ' + FOIL.color)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, uFoilK.x, gFoil); metalnessFactor = mix(metalnessFactor, uFoilK.y, gFoil);')
+      .replace('totalEmissiveRadiance += uGlowCol', 'totalEmissiveRadiance += uFoil * uFoilK.z * gFoil;\ntotalEmissiveRadiance += uGlowCol');
   };
   return m;
 }
