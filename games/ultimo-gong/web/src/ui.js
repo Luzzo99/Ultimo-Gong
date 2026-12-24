@@ -291,7 +291,7 @@ export class Ui {
   }
   /** The camera: a plan of the ring to drag it on, the same things as sliders, and the real view behind the panel. */
   camera(from = 'hub') {
-    this.camFrom = from; const o = this.c.s.set, C = T.camera, h = hand(Math.round(o.camSide), this.c.s.south), on = Math.round(o.cam);
+    this.camFrom = from; const o = this.c.s.set, C = T.camera, h = hand(Math.round(o.camSide), this.app.south), on = Math.round(o.cam);
     const sl = (k, l, a, b, v) => `<label><span>${l}</span><input type="range" min="${a}" max="${b}" step="${(b - a) / 100}" data-i="${k}" value="${v}"></label>`;
     this.set(`<section class="screen campage"><div class="panel"><div class="head">${ico(from === 'pause' ? 'optionsPause' : 'options', 'back', T.back)}<h2>${C.title}</h2>${btn('camReset', C.reset, 'ghost slim')}</div><div class="scroll">
       ${seg('camView', C.views, on)}<div class="camgrid"><svg class="plan" viewBox="0 0 120 120" role="img" aria-label="${C.map}"><path class="rg" d="M18 18h84v84H18z"/><path class="rg in" d="M22 22h76v76H22z"/><path class="cone"/><g class="foe"><ellipse cx="60" cy="50" rx="8" ry="3.6"/><circle cx="60" cy="50" r="3.4"/></g><g class="me"><ellipse cx="60" cy="70" rx="8" ry="3.6"/><circle cx="60" cy="70" r="3.4"/></g><g class="cam"><circle r="9"/><path d="M-4 -3h6v6h-6zM2 -1l4 -2v6l-4 -2"/></g></svg>
@@ -301,7 +301,7 @@ export class Ui {
     const box = this.root.querySelector('.campage'), plan = box.querySelector('.plan');
     for (const e of box.querySelectorAll('input')) { e.addEventListener('pointerdown', () => box.classList.add('peek')); for (const k of ['pointerup', 'pointercancel', 'change']) e.addEventListener(k, () => box.classList.remove('peek')); }
     const drag = (e) => {
-      const r = plan.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * 120 - 60, y = ((e.clientY - r.top) / r.height) * 120 - 60, S = this.c.s.set, sd = hand(Math.round(S.camSide), this.c.s.south);
+      const r = plan.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * 120 - 60, y = ((e.clientY - r.top) / r.height) * 120 - 60, S = this.c.s.set, sd = hand(Math.round(S.camSide), this.app.south);
       const base = frame({ aspect: innerWidth / innerHeight, view: Math.round(S.cam), hand: sd }), az = Math.atan2(x, y) * 180 / Math.PI, d = Math.hypot(x, y) / 14 / Math.hypot(base.x, base.z);
       for (const [k, v] of [['camTurn', Math.abs(az) > 125 ? (az > 0 ? 60 : -60) : az - base.az], ['camZoom', Math.log2(Math.max(0.3, d)) / 0.42]]) { const i = box.querySelector(`[data-i=${k}]`); i.value = v; this.app.input_(k, i.value); }
     };
@@ -312,7 +312,7 @@ export class Ui {
   /** Moves the camera on the plan of the ring. */
   cameraDraw() {
     const P = this.root.querySelector('.plan'); if (!P) return;
-    const o = this.c.s.set, asp = innerWidth / innerHeight, f = frame({ aspect: asp, view: Math.round(o.cam), turn: o.camTurn, zoom: o.camZoom, rise: o.camRise, hand: hand(Math.round(o.camSide), this.c.s.south) });
+    const o = this.c.s.set, asp = innerWidth / innerHeight, f = frame({ aspect: asp, view: Math.round(o.cam), turn: o.camTurn, zoom: o.camZoom, rise: o.camRise, hand: hand(Math.round(o.camSide), this.app.south) });
     const x = 60 + f.x * 14, y = 60 + f.z * 14, a = Math.atan2(f.lx - f.x, f.z - f.lz), w = Math.min(0.75, Math.atan(Math.tan((f.fov * Math.PI) / 360) * asp)), end = (q) => `${(x + Math.sin(q) * 92).toFixed(1)} ${(y - Math.cos(q) * 92).toFixed(1)}`;
     P.querySelector('.cone').setAttribute('d', `M${x.toFixed(1)} ${y.toFixed(1)}L${end(a - w)}L${end(a + w)}z`);
     P.querySelector('.cam').setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((a * 180) / Math.PI - 90).toFixed(1)})`);
@@ -324,7 +324,7 @@ export class Ui {
   how(from) { this.set(`<section class="screen solid">${head(T.how.title, from === 'pause' ? 'optionsPause' : from === 'stop' ? 'pauseBack' : from === 'net' ? 'netBack' : 'options')}<div class="scroll"><p style="margin-bottom:10px">${T.how.intro}</p>${this.signs()}<div style="margin-top:14px;display:grid;gap:9px">${T.how.more.map((t) => `<p>${t}</p>`).join('')}${T.how.keys.map((t) => `<p class="small">${t}</p>`).join('')}</div></div></section>`); }
   credits() { this.set(`<section class="screen solid">${head(T.options.credits, 'options')}<div class="scroll" style="display:grid;gap:12px;align-content:start">${T.credits.map((t) => `<p>${t}</p>`).join('')}</div></section>`); }
   confirm(text, yes, yesA, no, noA) { this.add(`<div class="modal"><div class="sheet"><h2>${text}</h2>${btn(yesA, yes, 'red wide')}${btn(noA, no, 'ghost wide')}</div></div>`); }
-  pause(kind) { if (kind === 'net') return this.netPause(); this.set(`<div class="modal"><div class="sheet stop"><h2>${T.pause.title}</h2>${btn('resume', T.pause.resume, 'red wide big')}${btn('how', T.how.short, 'ghost wide', 'stop')}${kind === 'fight' ? btn('camPage', `${icon('cam')}${T.camera.title}`, 'ghost wide withico', 'pause') : ''}${btn('optionsPause', T.options.title, 'ghost wide')}${btn('quit', kind === 'fight' ? T.pause.leave : T.quit, 'ghost wide')}${kind === 'fight' ? `<p class="small">${T.pause.leaveHint}</p>` : ''}</div></div>`); }
+  pause(kind) { if (kind === 'net') return this.netPause(); this.set(`<div class="modal"><div class="sheet stop"><h2>${T.pause.title}</h2>${btn('resume', T.pause.resume, 'red wide big')}${btn('how', T.how.short, 'ghost wide', 'stop')}${kind !== 'drill' ? btn('camPage', `${icon('cam')}${T.camera.title}`, 'ghost wide withico', 'pause') : ''}${btn('optionsPause', T.options.title, 'ghost wide')}${btn('quit', kind === 'fight' ? T.pause.leave : T.quit, 'ghost wide')}${kind === 'fight' ? `<p class="small">${T.pause.leaveHint}</p>` : ''}</div></div>`); }
 
   /** Ada's words. tap: this step goes on with a touch, anywhere: 'hello' or 'bye'; in the others her words are the way to stop. */
   lesson(text, tap) { this.set(tap ? `<div class="page" data-a="lessonTap"><div class="lesson">${ada(text)}</div><p class="tapon">${T.lesson.tap}</p>${tap === 'hello' ? `<button class="skip" data-a="lessonSkip">${T.lesson.skip}</button>` : ''}</div>` : `<div class="lesson" data-a="pause" role="button" aria-label="${T.hud.pause}">${ada(text)}</div>`); }

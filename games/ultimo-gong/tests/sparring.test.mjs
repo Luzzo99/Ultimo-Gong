@@ -98,3 +98,9 @@ test('pictures that come late or in bunches change nothing: only the ticks count
 test('the rules know nothing of clocks, of chance and of pictures; the gym, the tests and the server build it the same way', () => {
   const src = readFileSync(new URL('../web/src/sparring.js', import.meta.url), 'utf8'); assert.ok(!/Math\.random|Date\.|performance\.|from 'three'|document\.|window\./.test(src)); assert.ok(exercise('spar', { level: 1, seed: 2, player: { id: 'p_nino', ...BODY }, size: SIZE }) instanceof Sparring); assert.ok(start().y instanceof Tally);
 });
+
+test('the round of sparring answers to everything that a fight answers to: the gesture of the special moves, the line that names them, the camera', () => {
+  const src = (f) => readFileSync(new URL(`../web/src/${f}.js`, import.meta.url), 'utf8'), main = src('main'), hud = src('hud'), ui = src('ui');
+  assert.match(main, /thumbs\.full = !!sp && !!\(this\.gym\.ring \|\| /, 'the gesture'); assert.match(main, /input\.roam = !!this\.round && /, 'the camera'); assert.match(main, /get round\(\) \{ return this\.bout \|\| this\.gym\.ring; \}/);
+  assert.match(hud, /game\.kind === 'spar'\) this\.moves\(\)/, 'the line'); assert.match(ui, /kind !== 'drill' \? btn\('camPage'/, 'the camera in the pause');
+});

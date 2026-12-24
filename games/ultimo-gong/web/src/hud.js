@@ -39,8 +39,10 @@ export class Hud {
     this.gritEl = b.querySelector('.gr i'); this.clock();
     this.ringEl = node('<svg class="ring" viewBox="0 0 120 120" hidden><circle class="t" cx="60" cy="60" r="26"/><circle class="o" cx="60" cy="60" r="54"/></svg>'); this.ringO = this.ringEl.querySelector('.o');
     this.top.append(this.ringEl); this.glows(); this.buttons();
-    this.deedEl = node(`<div class="deed" aria-live="polite" hidden><span></span><div><b></b><small></small><div class="ink"><i></i></div></div></div>`); this.root.append(this.deedEl); this.deedI = this.deedEl.querySelector('i');
+    this.moves();
   }
+  /** The line that names the move that is possible: for the keyboard, a controller, or whoever keeps the gesture alone. */
+  moves() { this.deedEl = node(`<div class="deed" aria-live="polite" hidden><span></span><div><b></b><small></small><div class="ink"><i></i></div></div></div>`); this.root.append(this.deedEl); this.deedI = this.deedEl.querySelector('i'); }
   /** What a special move would do now, by its name, as long as the moment lasts. w: see offers() in sim.js; left: share of the time still there. touch: it is a
    *  button, drawn where thumbs.js feels it; otherwise words to read, with the key that does it. */
   deed(w, left = 1, touch = false) {
@@ -159,6 +161,7 @@ export class Hud {
     this.clock(); this.glows(); this.buttons();
     this.cueEl = node('<div class="cue" hidden></div>'); this.root.append(this.cueEl);
     if (game && !LIVE.includes(game.kind)) { this.queueEl = node('<div class="queue" aria-hidden="true"></div>'); this.root.append(this.queueEl); }
+    if (game && game.kind === 'spar') this.moves();
     if (game) { this.glass(game.kind); this.gauge = GAUGES[game.kind] ? GAUGES[game.kind](this, game) : null; }
   }
   /** The glass for this exercise, or for this station of a circuit: two halves where each thumb has its own. */
