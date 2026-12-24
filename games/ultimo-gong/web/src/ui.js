@@ -140,6 +140,8 @@ export class Ui {
     const big = (t) => { t = t.replace(/\u00a0/g, ' '); const n = Math.max(...t.split(' ').map((x) => x.length)); return `<b${n > 9 ? ` style="--k:${(9 / n).toFixed(2)}"` : ''}>${esc(t)}</b>`; };
     this.set(`<section class="screen versus" style="${p ? `--g:var(--${p.zone})` : G(f)}"><div class="half a"><img src="${card(me.id)}" alt=""><div>${big(me.name.split(' ')[0])}<span>${esc(me.name.split(' ').slice(1).join(' '))}</span></div></div><div class="mid"><div><b>${T.vs}</b><small>${esc(name)}<br>${where}</small></div></div><div class="half b"><img src="${card(f.id)}" alt=""><div>${big(f.nick)}<span>${c && c.net ? esc(f.sub) : `${esc(f.first)} ${esc(f.last)}`}</span></div></div><div class="ink"><i id="vsbar"></i></div></section>`);
   }
+  /** Who is there for the sparring today, while he puts his gloves on. */
+  mate(id, f) { this.set(`<section class="screen ringmate"><img src="${card(id)}" alt=""><div><small>${T.sparring}</small><h1>${esc(f.nick)}</h1><p>${esc(f.first)} ${esc(f.last)}</p><q>${esc(f.line)}</q></div><div class="ink"><i id="vsbar"></i></div></section>`); }
   /** While another gym is being put together. */
   going(z) { const p = z.stops.find((x) => x.kind === 'gym'); this.set(`<section class="screen going" style="--g:var(--${z.id})"><div><small>${esc(p.city)}</small><h1>${esc(p.name)}</h1><p>${esc(p.text)}</p></div></section>`); }
   progress(k) { const b = document.getElementById('vsbar'); if (b) b.style.transform = `scaleX(${k})`; }

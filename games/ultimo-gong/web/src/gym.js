@@ -1,8 +1,8 @@
 // The gym between fights: title scene, menus with the boxer in view, the exercises and Ada's lesson. Some exercises go by the clock
-// (beat.js), others (floor.js) and the lesson (spar.js) are real fights led by a script. Those with a scene of their own are in scenes.js.
+// (beat.js), others (floor.js) and the lesson (spar.js) are real fights led by a script, and sparring (sparring.js) is a round of the ring held here. Those with a scene of their own are in scenes.js.
 import * as THREE from 'three';
 import { Arena } from './arena.js';
-import { Eye } from './bout.js';
+import { Bout, Eye } from './bout.js';
 import { Fx, shine, signal } from './fx.js';
 import { ADA } from './looks.js';
 import { nobody } from './cast.js';
@@ -44,6 +44,7 @@ const HANDS = make(POSE.ready, { pel: [0, -0.03, 0], pelR: [0, 0, 0], spn: [0.05
 const QUICK = make(POSE.ready, { pel: [0, -0.03, 0], pelR: [0.02, -0.16, 0], spn: [0.04, 0.02, 0], hed: [-0.02, 0, 0], claL: [0.10, 0.20], claR: [0.10, 0.20], hanL: [0.085, 0.17, 0.33], dirL: [-0.30, 0.62, 0.72], dorL: [0.35, 0.70, -0.45], polL: [0.8, -0.8, 0], hanR: [-0.085, 0.17, 0.33], dirR: [0.30, 0.62, 0.72], dorR: [-0.35, 0.70, -0.45], polR: [-0.8, -0.8, 0], heeR: [0.2, 0] });
 const PEAR = { y: 1.90, z: -0.25 }; // the board of the speed bag, on a body of 1.80 m
 const MIDDLE = { x: 0, z: 0 };
+const REST = 1.1; // seconds between the last bell of a sparring round and the page with the marks
 const facesAda = (n) => n === 'mitts' || n === 'camera' || LIVE.includes(n);
 
 export class Gym {
@@ -58,6 +59,7 @@ export class Gym {
     this.name = ''; this.t = 0; this.stopT = 0; this.timers = []; this.spot = nobody();
     this.bagX = 0; this.bagV = 0; this.drill = null; this.spar = null; this.turnY = 0; this.stepT = 9; this.stepK = this.home = 0;
     this.pair = newPair(); this.dyn = new Follow(); this.lamp = 0; this.mark = markMesh(); this.tape = tapeMesh(); this.arrow = arrowMesh(); this.fist = { L: 9, R: 9 }; this.quick = QUICK.slice();
+    this.ring = null; // the round of sparring that is going on: see square()
     this.own = {}; this.extra = null; // the scenes of scenes.js that have been made so far, and the one on the screen
   }
   /** The exercise in progress, whichever kind it is: what the screen shows and the career counts. */
@@ -82,7 +84,7 @@ export class Gym {
   /** Under the poster: what the exercises show only later (the bag, the ball, the rope, the marks on the floor, the sparks) is drawn once,
    *  so that nothing has to be made in the first second of an exercise. Returns what puts everything back. */
   warm() {
-    const all = [this.C.group, this.bag, this.ball, this.rope.mesh, this.mark, this.tape, this.arrow, ...Object.keys(SCENES).flatMap((n) => this.sceneOf(n).things())], out = all.filter((o) => !o.parent); this.scene.add(...out); const back = reveal(this.scene);
+    if (this.ring) return reveal(this.scene); const all = [this.C.group, this.bag, this.ball, this.rope.mesh, this.mark, this.tape, this.arrow, ...Object.keys(SCENES).flatMap((n) => this.sceneOf(n).things())], out = all.filter((o) => !o.parent); this.scene.add(...out); const back = reveal(this.scene);
     return () => { back(); this.scene.remove(...out); };
   }
   /** Everybody comes in. */
@@ -90,7 +92,7 @@ export class Gym {
     this.move(this.place); this.inside = true; this.arena.enter(this.scene); this.arena.lights(1); this.arena.dim = 1; Object.assign(this.stage.fx, { vignette: 0.72, zoom: 0, shift: 0, flash: 0, fade: 1, soft: 0 });
     this.arena.group.add(this.gong); this.gong.position.set(0, 2.53, -9.3); if (this.A) this.scene.add(this.A.group); this.name = '';
   }
-  leave() { if (this.extra) this.extra.leave(); this.extra = null; this.arena.leave(); this.inside = false; this.drill = this.spar = null; this.scene.remove(this.C.group, this.bag, this.rope.mesh); }
+  leave() { if (this.ring) this.stop(); if (this.extra) this.extra.leave(); this.extra = null; this.arena.leave(); this.inside = false; this.drill = this.spar = null; this.scene.remove(this.C.group, this.bag, this.rope.mesh); }
 
   /** name: hub (nobody trains), camera, or an exercise. cut = jump instead of gliding. */
   view(name, { cut = false } = {}) {
@@ -123,13 +125,14 @@ export class Gym {
     if (spot) this.spot.spot.copy(spot);
     return f.act;
   }
-  start(kind, { level = 0, seed = 1, player } = {}) {
-    if (LIVE.includes(kind)) { this.spar = exercise(kind, { level, seed, south: this.fa.south, player, size: { p: this.A.rig.scale, f: this.C.rig.scale } }); this.name = ''; return this.view('floor', { cut: true }); }
+  /** lv, look: for sparring, how far the career is and how the mate is dressed. */
+  start(kind, { level = 0, seed = 1, player, lv = 0, look } = {}) {
+    if (LIVE.includes(kind)) { this.spar = exercise(kind, { level, seed, south: this.fa.south, player, lv, size: { p: this.A.rig.scale, f: this.C.rig.scale } }); if (this.spar.foe) this.square(player, look); this.name = ''; return this.view('floor', { cut: true }); }
     this.drill = exercise(kind, { level, seed, south: this.fa.south }); this.station(this.doing.kind);
   }
   /** In front of what he has to do now: at the beginning, and at every station of a circuit. */
   station(kind) { this.view(kind, { cut: true }); this.padNote = null; this.jumpT = 9; this.knock = this.lastTurn = 0; this.twice = false; }
-  stop() { for (const w of [this.A, this.C]) for (const k of 'LR') w.gloveMat[k].userData.u.uGlow.value = 0; this.drill = this.spar = null; this.cue = null; this.mark.visible = this.arrow.visible = false; this.b.spot = null; for (let i = 0; i < 4; i++) this.fx.cue(i, t1, 0, 'n', 0); for (const s of 'LR') this.C.gloveMat[s].userData.u.uGlow.value = 0; }
+  stop() { if (this.ring) { this.ring.dispose(); this.ring = null; this.timers.length = 0; this.dyn = new Follow(); this.fx.setColors(this.A.look.gloves.main, ADA.gloves.palm); } for (const w of [this.A, this.C]) for (const k of 'LR') w.gloveMat[k].userData.u.uGlow.value = 0; this.drill = this.spar = null; this.cue = null; this.mark.visible = this.arrow.visible = false; this.b.spot = null; for (let i = 0; i < 4; i++) this.fx.cue(i, t1, 0, 'n', 0); for (const s of 'LR') this.C.gloveMat[s].userData.u.uGlow.value = 0; }
 
   /** Where the glove has to land on Ada's mitt for this punch. */
   mittSpot(type, side, out) {
@@ -172,7 +175,15 @@ export class Gym {
     this.view('lesson', { cut: true }); this.spar.next();
   }
   lessonTap() { if (this.spar) this.spar.tap(); }
+  /** Sparring is a round of the ring held in the gym: the same scene as a fight (bout.js) between these walls, on a square of tape, with the body the
+   *  player has here. Only the mate is made for it, and goes away with it. */
+  square(player, look) {
+    const { foe, m } = this.spar; this.ring = new Bout({ stage: this.stage, arena: this.arena, player, foe, foeLook: look, match: m, set: this.set, host: this, on: (e) => this.ringEvent(e) }); this.ring.mode = 'fight'; this.dyn = this.ring.dyn;
+  }
+  /** After the last bell the two of them lower their hands, and only then somebody counts. */
+  ringEvent(e) { if (e.ev !== 'end') return this.on(e); this.a.hold = this.ring.b.hold = 'rest'; this.a.holdD = this.ring.b.holdD = 0.4; this.later(REST, () => this.on(e)); }
   poseSpar() {
+    if (this.ring) { this.timers.length = 0; this.a.hold = null; this.a.hop = 0; this.scene.remove(this.C.group, this.bag, this.ball, this.rope.mesh, this.mark, this.arrow); this.scene.add(this.tape); this.ring.settle(); this.ring.gameCam(); this.cutNext = false; return this.eye.cut(); }
     const { m } = this.spar; this.timers.length = 0; this.a.hold = null; this.a.hop = 0; this.b.hold = IDLE; this.b.holdD = 0.3; this.b.spot = null; this.scene.remove(this.bag, this.ball, this.rope.mesh); this.scene.add(this.C.group, this.mark, this.arrow, this.tape);
     for (const [an, q] of [[this.a, m.p], [this.b, m.f]]) an.place(q.x, q.z, q.yaw);
     watch(this.pair, m.p, m.f); this.lamp = this.pair.yaw; this.dyn = new Follow(); this.a.update(1 / 60, m.p, this.b); this.b.update(1 / 60, m.f, this.a);
@@ -222,6 +233,7 @@ export class Gym {
     this.t += dt; this.vt += real;
     for (const x of this.timers) x.t -= dt;
     for (const x of this.timers.filter((q) => q.t <= 0)) { const i = this.timers.indexOf(x); if (i >= 0) { this.timers.splice(i, 1); x.f(); } }
+    if (this.ring) { this.ring.set = this.set; this.ring.update(real); return this.liveCue(this.spar, null, null, ''); }
     for (const f of [this.fa, this.fb]) { const a = f.act; if (a) { a.t += dt; if (a.t >= a.hit) a.done = true; if (a.t >= a.end) f.act = null; } }
     let n = this.name; const D = this.drill;
     if (this.spar) this.sparStep(dt);

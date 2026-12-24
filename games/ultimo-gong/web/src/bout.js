@@ -53,26 +53,28 @@ export class Eye {
 
 export class Bout {
   /** o: stage, arena, player{id,look,stats,perks,south,name}, foe (roster entry), set (settings), seed, on(event), ease; and, for a stop of the
-   *  world tour, rounds, roundTime, rule and carry: see Match. */
+   *  world tour, rounds, roundTime, rule and carry: see Match. match: a match that somebody else has made. host: whoever lends the place for a round
+   *  that is not a fight (the gym, for sparring): the scene, the walls, the sparks, the eye and the body of the player are his and stay with him. */
   constructor(o) {
     Object.assign(this, { stage: o.stage, arena: o.arena, spec: o.foe, set: o.set, on: o.on || (() => {}), pl: o.player });
-    this.scene = o.scene || new THREE.Scene();
-    this.arena.enter(this.scene);
+    const H = (this.host = o.host || null); this.given = !!o.match;
+    this.scene = H ? H.scene : o.scene || new THREE.Scene();
+    if (!H) this.arena.enter(this.scene);
     const lvl = o.level ?? 1, hair = this.stage.tier ? 9 : 6;
-    this.A = new Fighter(o.player.id, o.player.look, { level: lvl, hairLayers: hair });
+    this.A = H ? H.A : new Fighter(o.player.id, o.player.look, { level: lvl, hairLayers: hair });
     const foeLook = o.foeLook || o.foe.look || LOOKS[o.foe.id]; // in a friendly match the other one wears what he has chosen; a mate of the gym and a friend's boxer bring their own kit
     this.B = o.body || new Fighter(o.foe.id, foeLook, { level: lvl, hairLayers: hair });
     if (o.second) { this.C = o.second; this.lent = true; this.home = o.second.group.parent; }
-    this.a = new Animator(this.A, { south: o.player.south, style: o.player.style, seed: 1 }); // style: somebody of the roster in the player's hands keeps his stance
+    this.a = H ? H.a : new Animator(this.A, { south: o.player.south, style: o.player.style, seed: 1 }); // style: somebody of the roster in the player's hands keeps his stance
     this.b = new Animator(this.B, { south: !!o.foe.south, style: o.foe.stance || o.foe.id, seed: 2 }); // stance: somebody of the roster whose guard he borrows
     this.scene.add(this.A.group, this.B.group);
     /** Against another phone the match is given: it is its server that decides, and time never slows for one of the two. */
-    this.net = !!o.match;
+    this.net = this.given && !H;
     this.match = o.match || new Match({ player: o.player.spec || playerSpec(o.player.stats, o.player.perks), foe: o.foe, seed: o.seed || 1, rounds: o.rounds, roundTime: o.roundTime || 60, playerSouth: o.player.south, ease: o.ease || 0, carry: o.carry ?? 1, rule: o.rule || null, size: { p: this.A.rig.scale, f: this.B.rig.scale } });
     this.dark = this.match.rule === 'dark'; // a night without lamps: only the gloves can be seen
-    this.fx = new Fx(this.scene, { blood: this.set.blood, tier: this.stage.tier });
+    this.fx = H ? H.fx : new Fx(this.scene, { blood: this.set.blood, tier: this.stage.tier });
     this.fx.setColors(o.player.look.gloves.main, foeLook.gloves.main);
-    this.eye = new Eye(this.stage.aspect);
+    this.eye = H ? H.eye : new Eye(this.stage.aspect);
     this.scale = (this.A.rig.scale + this.B.rig.scale) / 2;
     this.mode = 'idle'; this.t = 0; this.real = 0; this.acc = 0; this.rem = 0;
     this.speed = 1; this.slowT = 0; this.slowTo = 1; this.stopT = 0;
@@ -115,7 +117,7 @@ export class Bout {
   skip() { if (this.mode === 'intro' && this.t > 0.4) { this.t = Math.max(this.t, 5.4); return true; } return false; }
   fight() {
     this.mode = 'fight'; this.t = 0; this.a.hold = this.b.hold = null; this.a.fall = this.b.fall = null;
-    if (!this.net && this.match.phase !== 'break') this.match.start(); // and they walk towards each other
+    if (!this.given && this.match.phase !== 'break') this.match.start(); // and they walk towards each other
   }
   /** Between rounds: the player sits, Ada talks. */
   corner() {
@@ -259,7 +261,7 @@ export class Bout {
   /** Blood, bruises and skin ripple where the punch landed. */
   wound(T, e, at) {
     const u = T.F.skinMat.userData.u, p = e.power;
-    if (e.body) { T.F.skinMat.userData.u.uFlush.value = Math.min(0.5, u.uFlush.value + 0.05); } else {
+    if (e.body) { T.F.skinMat.userData.u.uFlush.value = Math.min(0.5, u.uFlush.value + 0.05); } else if (!this.host) { // big gloves leave no mark
       const from = e.side === 'L' ? 'R' : 'L', near = Math.random() < 0.8 ? from : from === 'L' ? 'R' : 'L';
       const spot = { straight: ['nose', 'eye' + near, 'cheek' + near, 'mouth'], hook: ['cheek' + from, 'eye' + from, 'brow' + from, 'jaw' + from], upper: ['mouth', 'jaw' + near, 'nose'] }[e.type] || ['nose'];
       const [a, b] = FACE_UV[spot[Math.floor(Math.random() * spot.length)]], j = () => (Math.random() - 0.5) * 0.014, M = T.F.skinMat;
@@ -444,6 +446,7 @@ export class Bout {
   render() { this.eye.cam.aspect = this.stage.aspect; this.stage.render(this.scene, this.eye.cam, this.real); }
   dispose() {
     this.gone = true; this.stage.fx.soft = 0;
+    if (this.host) { const u = this.A.skinMat.userData.u; u.uFlush.value = u.uHit.value.w = 0; this.B.dispose(); Object.assign(this.stage.fx, { zoom: 0, shift: 0, flash: 0, vignette: 0.72 }); return; } // what was lent stays where it is, as it was
     this.A.dispose(); this.B.dispose(); this.fx.dispose();
     if (this.C) { if (!this.lent) this.C.dispose(); else if (this.home) this.home.add(this.C.group); else this.C.group.removeFromParent(); } // the gym gets its trainer back where she was
     if (this.stool) { this.stool.removeFromParent(); this.stool.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }

@@ -226,7 +226,7 @@ export class Sound {
 
   // ---- crowd ------------------------------------------------------------------------------
   audience(on) { this.crowdOn = on; }
-  cheer(k) { if (k > 0.75) this.play('c_roar', { v: 0.55 * k, room: 0.3, pan: Math.random() * 0.6 - 0.3 }); else if (k > 0.3) this.play('c_ooh', { v: 0.45 + k * 0.3, room: 0.3, pan: Math.random() * 0.8 - 0.4 }); }
+  cheer(k) { if (this.alone) return; if (k > 0.75) this.play('c_roar', { v: 0.55 * k, room: 0.3, pan: Math.random() * 0.6 - 0.3 }); else if (k > 0.3) this.play('c_ooh', { v: 0.45 + k * 0.3, room: 0.3, pan: Math.random() * 0.8 - 0.4 }); }
   update(dt, hype = 0) {
     this.heat += (this.target - this.heat) * (1 - Math.exp(-dt * 1.2));
     if (!this.ctx) return; this.night.update(dt);

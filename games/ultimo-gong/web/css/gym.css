@@ -32,6 +32,14 @@
 @media (orientation: landscape) { .nextup { top: 27%; flex-direction: row; justify-content: center; gap: 24px; text-align: left; } #hud:has(.nextup:not([hidden])) .pop { top: 66%; } }
 
 /* ---- sparring ---- */
+/* who is there today, while he puts his gloves on: his picture, and a plate with his name as before a fight */
+.ringmate { padding: 0; overflow: hidden; color: var(--paper); background: linear-gradient(200deg, #d02833, #7a0f19 38%, #2b0508 72%, #060403); }
+.ringmate img { position: absolute; left: calc(56% - .485 * min(98vh, 180vw)); bottom: 0; height: min(98vh, 180vw); animation: slideR .45s cubic-bezier(.2, 1, .3, 1) both; }
+.ringmate > div:not(.ink) { position: absolute; z-index: 2; isolation: isolate; left: 0; bottom: calc(var(--b) + 4rem); max-width: 86%; padding: .8rem 3rem 1.2rem var(--l); animation: slideL .4s .12s cubic-bezier(.2, 1, .3, 1) both; }
+.ringmate > div:not(.ink)::before { content: ''; position: absolute; z-index: -1; inset: 0 0 0 -99px; transform: skewX(var(--cut)); background: linear-gradient(90deg, #0a0706, #1c1411); box-shadow: .3rem 0 0 #0a0706, .6rem 0 0 var(--gold); }
+.ringmate small { font: 700 1.6rem/1.2 var(--txt); color: var(--gold); } .ringmate h1 { font: 400 min(7.4rem, 18vmin)/.95 var(--disp); } .ringmate p { margin: .2rem 0 .7rem; font: 700 1.7rem/1.1 var(--txt); } .ringmate q { display: block; font: 500 1.7rem/1.25 var(--txt); quotes: '«' '»'; }
+@media (orientation: landscape) { .ringmate img { left: auto; right: 7%; height: 112%; bottom: -12%; } }
+.ringmate .ink { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; height: calc(6px + env(safe-area-inset-bottom)); }
 
 /* ---- crescita e quaderno ---- */
 /* who trains, on the wall of the gym: gold is his corner. The notebook hangs beside him */
