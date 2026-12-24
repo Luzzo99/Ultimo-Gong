@@ -111,7 +111,7 @@ export class Account {
   // ---- an exercise --------------------------------------------------------------------------------
   /** Its page: levels, goals, how it works. */
   async intro(v) {
-    const { app } = this, [k, l] = v.split(':'), g = app.gym; if (!(await app.settle())) return; app.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.career.s.sessions = Math.max(1, this.state.sessions.left); // without sessions the button says no by itself: there is no training for nothing here
+    const { app } = this, [k, l] = v.split(':'), g = app.gym; if (!(await app.settle()) || !(await app.outside(k))) return; app.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.career.s.sessions = Math.max(1, this.state.sessions.left); // without sessions the button says no by itself: there is no training for nothing here
     this.pages.drillIntro(k, Math.min(l === undefined ? 9 : +l, this.career.top(k)), app.input.padded ? T.pads.drills[k]((...a) => app.key(...a) || '?') : app.desk ? T.drills[k].keys : '');
   }
   async play(v, el) {

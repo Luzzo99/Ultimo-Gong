@@ -67,6 +67,7 @@ export class Animator {
     this.beat = this.t * (this.style.rate || 1.6); this.breath = this.t * 2.2; this.calm = 1; this.idle = 1; this.reel = 0; // where the legs and the lungs are in their rhythm: added up picture by picture, see update()
     this.hold = null;     // forced pose: win, sit, pose, or an array of channels
     this.hop = 0;         // both feet off the floor (metres), for the rope
+    this.tread = null;    // running: how far above the floor each foot is { L, R }, lead and rear; the rest of the stride is in hold
     this.fall = null;     // knockdown in progress
     this.aimPos = new THREE.Vector3(); this.aimW = 0; this.aimSide = 'L'; this.sent = new THREE.Vector3(); this.gone = false; // where the glove goes, and where the punch was sent
     this.wasAct = null;
@@ -245,6 +246,7 @@ export class Animator {
     this.walk(dt, x, z, B.yaw, act);
     if (bo > 1.05 && !this.hop && up > 0.55) { const h = (up - 0.55) * 0.05 * (bo - 1.05); P[CH.heeL + 1] += h; P[CH.heeR + 1] += h; } // light feet leave the floor
     if (this.hop > 0) { P[CH.pel + 1] += this.hop; P[CH.heeL + 1] += this.hop * (this.hopL ?? 1); P[CH.heeR + 1] += this.hop * (this.hopR ?? 1); P[CH.heeL] = Math.max(P[CH.heeL], 0.5); P[CH.heeR] = Math.max(P[CH.heeR], 0.5); }
+    if (this.tread) { P[CH.heeL + 1] = this.tread.L; P[CH.heeR + 1] = this.tread.R; }
     rig.root.x = x + this.sup.x; rig.root.z = z + this.sup.z; rig.root.yaw = B.yaw; rig.puff = this.air;
 
     // ---- solve

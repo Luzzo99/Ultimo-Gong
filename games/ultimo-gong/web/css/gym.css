@@ -15,6 +15,17 @@
 @media (orientation: landscape) and (max-height: 560px) { .fastg { left: calc(var(--l) + 5vw + 106px); top: calc(var(--t) + 96px); width: 212px; } #hud:has(.fastg) .pop, #hud:has(.fastg) .pop.sm { left: 80%; top: 40%; } }
 
 /* ---- corsa ---- */
+#hud > .zones { position: absolute; inset: 0; width: auto; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0; background: none; } /* the two halves of the glass, not the little picture of the options page that has the same name (style.css): also for the rope and the speed bag */
+.pace { position: absolute; left: 50%; top: calc(var(--t) + 128px); width: min(92vw, 420px); padding: 8px 12px 7px; transform: translateX(-50%); display: grid; gap: 5px; background: #120d0b80; } /* the sun is behind it: words need something dark to stand on */
+.pace i { position: absolute; inset: 0; transform-origin: 0 50%; will-change: transform; } .pace .dial { position: relative; height: 22px; background: #120d0bb8; overflow: hidden; box-shadow: 0 0 0 1px #fff3d638; }
+.pace .band { background: #2f9c8acc; transition: background .12s; } .pace .beat .band { background: #46c4adde; } .pace .in .band { background: #37b98f; } .pace .in.beat .band { background: #6be0b4; }
+.pace .then { background: repeating-linear-gradient(90deg, #ffc23d00 0 6px, #ffc23d6b 6px 9px); box-shadow: inset 0 3px #ffc23d, inset 0 -3px #ffc23d; opacity: 0; transition: opacity .15s; } .pace .then.on { opacity: 1; }
+.pace .pin b { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; background: #fff3d6; box-shadow: 0 0 0 1px #120d0b, 0 0 8px #fff3d680; } .pace .fast .pin b { background: #ff5a35; } .pace .slow .pin b { background: #7fc4ff; }
+.pace .side { position: relative; height: 24px; } .pace svg { width: 100%; height: 100%; display: block; overflow: visible; } .pace path { fill: none; stroke: #fff3d6c4; stroke-width: 2.5; vector-effect: non-scaling-stroke; filter: drop-shadow(0 1px 2px #000); } .pace path.sprint { stroke: #ff7a4a; }
+.pace .dot b { position: absolute; left: 0; width: 10px; height: 10px; margin: -5px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px #120d0b; }
+.pace p { display: grid; grid-template-columns: 1fr auto 1fr; margin: 0; font: 700 16px/1.1 var(--txt); color: #fff3d6; text-shadow: 0 1px 4px #000, 0 0 3px #000; } .pace .m { font-variant-numeric: tabular-nums; } .pace .nx { text-align: right; color: #ffd27a; } .pace .nx.hot { color: #ff9a6a; }
+@media (orientation: landscape) and (max-height: 520px) { .pace { left: max(var(--l), 14px); top: calc(var(--t) + 80px); width: min(37vw, 330px); padding: 6px 9px; transform: none; gap: 3px; } .pace .dial { height: 18px; } .pace .side { height: 18px; } .pace p { font-size: 15px; } }
+@media (orientation: portrait) { #hud:has(.pace) .pop, #hud:has(.pace) .pop.sm { top: calc(var(--t) + 246px); } }
 
 /* ---- circuito ---- */
 /* The stations, under the time that is left: gold the one in progress, a tick on the clean ones, a dash on the others that are over. */

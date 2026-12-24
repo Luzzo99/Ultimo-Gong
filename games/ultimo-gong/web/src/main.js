@@ -293,7 +293,7 @@ export class App {
       netLeave: () => this.friend.leave(), netBack: () => this.friend.show(), netAgain: () => this.friend.again(), netOut: () => this.friend.leave(), netForfeit: () => this.friend.leave(), netStay: () => el.closest('.modal').remove(),
       career: () => this.road(), quick: () => this.freePage(), multi: () => this.post(), custom: () => this.mirror(), rank: () => this.ranking(), shop: () => this.locker(), // the entries of the main menu, with train and options
       train: () => this.wall(), pupils: () => { this.picking = !this.picking; this.ui.train(this.picking); }, pupil: () => { if (this.career.coach(v)) this.wall(true); }, book: () => { this.veil(false); this.ui.book(); },
-      drill: async () => { const [k, l] = v.split(':'), page = () => this.ui.root.firstElementChild?.dataset.page, at = page(); await this.bodied(); if (page() !== at || !(await this.settle())) return; this.swap(this.athlete); this.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.ui.drillIntro(k, Math.min(l === undefined ? 9 : +l, this.career.top(k)), this.input.padded ? T.pads.drills[k]((...a) => this.key(...a) || '?') : this.desk ? T.drills[k].keys : ''); }, drillGo: () => this.startDrill(v),
+      drill: async () => { const [k, l] = v.split(':'), page = () => this.ui.root.firstElementChild?.dataset.page, at = page(); await this.bodied(); if (page() !== at || !(await this.settle())) return; this.swap(this.athlete); if (!(await this.outside(k))) return; this.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.ui.drillIntro(k, Math.min(l === undefined ? 9 : +l, this.career.top(k)), this.input.padded ? T.pads.drills[k]((...a) => this.key(...a) || '?') : this.desk ? T.drills[k].keys : ''); }, drillGo: () => this.startDrill(v),
       acc: () => this.sessions(), locker: () => this.locker(), slot: () => this.locker(v), try: () => this.locker(this.lock.slot, v),
       wear: () => { this.career.wear(v); this.sound.play('stamp', { v: 0.6 }); if (el.closest('.custom')) this.mirror(item(v).slot); else this.locker(this.lock.slot, v); }, buy: () => { if (this.career.buy(v)) { this.sound.play('coins'); this.buzz('success'); } this.locker(this.lock.slot, v); },
       guard2: () => { this.career.identity({ south: v === '1' }); this.mirror(); }, myface: () => { this.keepName(); this.career.identity({ id: v }); this.mirror(); },
@@ -368,6 +368,13 @@ export class App {
       if (!ready) await this.compile(g);
     } catch (e) { console.error(e); this.dead(T.crash); return false; }
     if (!ready) await wait(Math.max(0, 1500 - (performance.now() - t0))); this.mode = 'menu'; this.last = performance.now(); return true;
+  }
+  /** An exercise that has a place of its own, outside the gym: it is put up the first time its page is opened, under a card. */
+  async outside(k) {
+    const g = this.gym, S = g.sceneOf(k), t0 = performance.now(); if (!S || !S.build || S.built) return true;
+    this.mode = 'loading'; this.hud.clear(); await this.ui.wipe(); if (this.mode !== 'loading') return false; this.veil(false); this.ui.going({ id: 'italia', stops: [{ kind: 'gym', ...T.road }] }); await painted();
+    try { S.build(); await painted(); g.view(k, { cut: true }); await this.compile(g); } catch (e) { console.error(e); this.dead(T.crash); return false; }
+    await wait(Math.max(0, 1500 - (performance.now() - t0))); if (this.mode !== 'loading') return false; this.mode = 'menu'; this.last = performance.now(); return true;
   }
   /** The main page. */
   async hub() {
@@ -506,7 +513,7 @@ export class App {
     const h = this.hud, k = this.doing, ring = !!this.gym.ring, // in a round of sparring the ring has already said, sounded and shaken everything but the marks
       bad = e.q < 0.5, fast = HALVES.includes(k), y = this.gym.game && this.gym.game.y, up = y && y.mult > this.mult; if (y) this.mult = y.mult;
     const word = k === 'rope' && !e.q ? T.trip : e.tag === 'hit' && !LIVE.includes(k) ? T.miss : T[e.tag] || '', small = e.ms ? T.reaction(e.ms) : k === 'bag' && e.kg && e.kg >= this.gym.doing.L.heavy ? T.kilos(e.kg) : '';
-    if (up) h.pop(`×${y.mult}`, 'hot', small); else if (bad || (!ring && !fast && (e.tag !== 'good' || small))) h.pop(word, bad ? 'bad sm' : 'hot sm', small);
+    if (up) h.pop(`×${y.mult}`, 'hot', small); else if (e.quiet) return this.buzz('light'); else if (bad || (!ring && !fast && (e.tag !== 'good' || small))) h.pop(word, bad ? 'bad sm' : 'hot sm', small);
     if (ring) { /* felt already */ } else if (bad) this.buzz('heavy'); else if (fast || LIVE.includes(k)) this.buzz('light'); this.sound.target = Math.min(0.95, 0.5 + e.streak * 0.02);
   }
   /** The bell at the end: the career learns, the page tells. */

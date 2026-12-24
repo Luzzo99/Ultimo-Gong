@@ -29,7 +29,7 @@ export const GOALS = {
 
   spar: [[['points', 2500], ['counters', 5], ['taken', 5]], [['points', 5000], ['counters', 9], ['taken', 5]], [['points', 8500], ['counters', 13], ['taken', 5]], [['points', 12000], ['counters', 17], ['taken', 5]], [['points', 16000], ['counters', 23], ['taken', 5]]],
 
-  run: [[['points', 4000], ['metres', 180], ['breath', 40]], [['points', 6000], ['metres', 210], ['breath', 35]], [['points', 8000], ['metres', 240], ['breath', 30]], [['points', 10000], ['metres', 270], ['breath', 25]], [['points', 13000], ['metres', 300], ['breath', 20]]],
+  run: [[['points', 9000], ['metres', 100], ['breath', 60]], [['points', 14500], ['metres', 136], ['breath', 55]], [['points', 18000], ['metres', 151], ['breath', 50]], [['points', 21000], ['metres', 178], ['breath', 42]], [['points', 27000], ['metres', 214], ['breath', 32]]],
 
   circuit: [[['points', 3600], ['stations', 2], ['streak', 15]], [['points', 8000], ['stations', 3], ['streak', 20]], [['points', 14000], ['stations', 3], ['streak', 26]], [['points', 17500], ['stations', 4], ['streak', 42]], [['points', 30000], ['stations', 5], ['streak', 50]]],
 

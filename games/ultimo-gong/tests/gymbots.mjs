@@ -1,12 +1,12 @@
-// People of different skill at the seven exercises, to see what the levels ask of them.
+// People of different skill at the exercises, to see what the levels ask of them.
 // Run: node tests/gymbots.mjs [runs] [kinds]   prints how often each goal is reached.
 import { fileURLToPath } from 'node:url';
 import { Beat } from '../web/src/beat.js';
 import { Circuit } from '../web/src/circuit.js';
-import { CLOCK } from '../web/src/exercise.js';
+import { exercise } from '../web/src/exercise.js';
 import { Fast } from '../web/src/fast.js';
-import { Work } from '../web/src/floor.js';
 import { count, GOALS, KINDS, LEVELS, LIVE } from '../web/src/games.js';
+import { Run } from '../web/src/run.js';
 import { rng } from '../web/src/sim.js';
 import { Sparring } from '../web/src/sparring.js';
 
@@ -19,13 +19,14 @@ export const PEOPLE = {
   campione: { beat: 0.031, slip: 0.010, rt: 0.35, aim: 0.030, bait: 0.05, legs: 0.16, fast: 6.0 },
 };
 export const BODY = { stats: { power: 0, speed: 0, wind: 0, chin: 0 }, perks: {} }, SIZE = { p: 1, f: 0.915 };
-export const make = (kind, o) => (kind === 'spar' ? new Sparring(kind, { player: BODY, size: SIZE, ...o }) : LIVE.includes(kind) ? new Work(kind, { player: BODY, size: SIZE, ...o }) : new CLOCK[kind](kind, o));
+export const make = (kind, o) => exercise(kind, LIVE.includes(kind) ? { player: BODY, size: SIZE, ...o } : o);
 
 /** Somebody who plays: call it once a step. */
 export function human(D, q, seed = 1) {
   if (D instanceof Circuit) { let S = null, act = null; return () => { if (D.station !== S) { S = D.station; act = human(Object.create(S, { command: { value: (c) => D.tell(c) } }), q, seed + D.i * 101); } act(); }; } // the same person at the station in progress, who speaks to the circuit
   const r = rng(seed * 7919 + 13), g = (sd) => { const u = Math.max(1e-6, r()), v = r(); return sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(6.2832 * v); }, seen = new Map(), once = (n, f) => { if (!seen.has(n)) seen.set(n, f()); return seen.get(n); }; let last = -9;
   if (D instanceof Fast) return flurries(D, q, r, g);
+  if (D instanceof Run) return runner(D, q, r, g);
   if (D instanceof Beat) return () => {
     const n = D.next; if (!n) return;
     const p = once(n, () => { const j = n.of && n.j > 0 ? 1 : 1.15, crowd = Math.max(0, q.fast * (D.t - last) < 1 ? 0.03 : 0); return { off: g(q.beat * j) + crowd, bad: r() < q.slip * (n.twice ? 2 : 1) * (1 + 0.5 * D.level * (n.type !== 'straight' ? 0.3 : 0.1)), idle: r() < 0.4, done: false }; }); if (p.done) return;
@@ -85,6 +86,17 @@ function boxer(D, q, r, g, once) {
     if (!row.length) row = Array(1 + Math.floor(r() * (1.5 + 1.6 * s))).fill(r() < 0.7 ? p.lead : other(p.lead)).map((h, i) => [r() < 0.25 + 0.55 * s ? KINDS[Math.floor(r() * 4)] : 'straight', i % 2 ? other(h) : h]);
     if (f.guardOn && r() < s) row[0][0] = f.guardLow ? 'straight' : 'body'; if (D.thrown.includes(row[0][0] + row[0][1]) && r() < s) row[0][0] = KINDS.find((x) => !D.thrown.includes(x + row[0][1]) && (x !== 'upper' || m.gap < 1.5)) || 'hook'; // where the gloves are not, and not always the same
     const [k, h] = row.shift(); m.punch(m.gap > 1.6 && k !== 'body' ? 'straight' : k, h); at = now + (row.length ? 1.15 / Math.min(q.fast, 5) + 0.06 : (1.5 - 0.7 * s) * (0.7 + 0.6 * r()));
+  };
+}
+/** On the road he has a rhythm of his own: he sees the band and the needle as they were a moment ago (rt, half of it when the change had been announced), sets his pace by them more or less well, and his
+ *  thumbs are never quite as regular as he would like (half of `beat`: nobody has to meet a beat that somebody else gives). Sometimes the same thumb twice. */
+function runner(D, q, r, g) {
+  const seen = [], lag = Math.round(q.rt * 120); let foot = r() < 0.5 ? 'L' : 'R', at = 0.1 + q.rt * 0.6, bias = 0; const other = (s) => (s === 'L' ? 'R' : 'L');
+  return () => {
+    if (D.t < 0) return; seen.push(D.c); if (D.t < at) return;
+    if (!(r() < q.slip * 0.35 && D.strides > 2)) foot = other(foot); D.command({ k: 'punch', type: 'straight', side: foot });
+    const c = seen[Math.max(0, seen.length - 1 - (D.t - D.now.from < D.L.turn ? lag >> 1 : lag))]; if (D.strides > 3) bias -= (D.pace / D.c - 1) * 0.3; bias = Math.max(-0.4, Math.min(0.4, bias + g(q.beat * 0.35)));
+    at = Math.max(D.t + 1 / q.fast, at + 60 / (c * (1 + bias)) + g(q.beat * 0.5));
   };
 }
 export function play(kind, level, who, seed, o = {}) {

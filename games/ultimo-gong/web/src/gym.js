@@ -344,5 +344,5 @@ export class Gym {
     e.aim(t1.copy(this.dyn.p), t2.copy(this.dyn.l), this.dyn.fov, this.dyn.roll); if (this.cutNext) { e.cut(); this.cutNext = false; }
     e.update(real, far || this.wasFar > 0 ? 3 : 6.5, S.shake, { foe: this.C.rig.anchor.head, me: A.p.chest }); this.wasFar = far ? 1.2 : Math.max(0, (this.wasFar || 0) - real);
   }
-  render() { this.eye.cam.aspect = this.stage.aspect; this.stage.render(this.scene, this.eye.cam, this.t); }
+  render() { const c = this.eye.cam; if (c.aspect !== this.stage.aspect) { c.aspect = this.stage.aspect; c.updateProjectionMatrix(); } this.stage.render(this.scene, c, this.t); } // the phone can be turned while everything is still
 }
