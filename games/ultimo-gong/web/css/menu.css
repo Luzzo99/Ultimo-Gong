@@ -154,7 +154,7 @@ html { font-size: 10px; }
 @media (orientation: landscape) {
   .home { grid-template: "logo . purse" calc(var(--t) + 4rem) ". . ." minmax(0, 1fr) "strap . ." auto "menu . ." minmax(0, auto) "menu prime prime" auto "crawl crawl crawl" auto / var(--w) 1fr auto; }
   .home .strap { min-width: calc(var(--w) + var(--tan) * (var(--row) * 7 + 3px)); margin-bottom: 3px; }
-  .home .menu { width: 100%; } .home .prime { margin: 0; align-self: end; } .home .prime i { transform-origin: 0 100%; left: .4rem; }
+  .home .menu { width: 100%; } .home .prime { margin: 0; align-self: end; padding-left: calc(var(--l) + 2.6rem); } .home .prime i { transform-origin: 0 100%; left: .4rem; }
   .pg { display: grid; } .air { display: none; }
   /* sheets on the left, the boxer on the right */
   .shop, .custom { grid-template: "head ." auto "desk ." minmax(0, 1fr) / 48% 1fr; background: linear-gradient(90deg, #060403d9 40%, #06040300 60%); } .custom { grid-template: "head ." auto "strap ." auto "desk ." minmax(0, 1fr) / 48% 1fr; } .shop > .head, .custom > .head { margin-right: 0; } .pg > .head { grid-area: head; } .pg > .desk { grid-area: desk; }
