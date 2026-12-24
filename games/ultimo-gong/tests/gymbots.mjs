@@ -1,9 +1,10 @@
 // People of different skill at the seven exercises, to see what the levels ask of them.
 // Run: node tests/gymbots.mjs [runs] [kinds]   prints how often each goal is reached.
 import { fileURLToPath } from 'node:url';
-import { Drill } from '../web/src/drills.js';
+import { Beat } from '../web/src/beat.js';
 import { Circuit } from '../web/src/circuit.js';
 import { CLOCK } from '../web/src/exercise.js';
+import { Fast } from '../web/src/fast.js';
 import { Work } from '../web/src/floor.js';
 import { count, GOALS, KINDS, LEVELS, LIVE } from '../web/src/games.js';
 import { rng } from '../web/src/sim.js';
@@ -23,7 +24,8 @@ export const make = (kind, o) => (LIVE.includes(kind) ? new Work(kind, { player:
 export function human(D, q, seed = 1) {
   if (D instanceof Circuit) { let S = null, act = null; return () => { if (D.station !== S) { S = D.station; act = human(Object.create(S, { command: { value: (c) => D.tell(c) } }), q, seed + D.i * 101); } act(); }; } // the same person at the station in progress, who speaks to the circuit
   const r = rng(seed * 7919 + 13), g = (sd) => { const u = Math.max(1e-6, r()), v = r(); return sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(6.2832 * v); }, seen = new Map(), once = (n, f) => { if (!seen.has(n)) seen.set(n, f()); return seen.get(n); }; let last = -9;
-  if (D instanceof Drill) return () => {
+  if (D instanceof Fast) return flurries(D, q, r, g);
+  if (D instanceof Beat) return () => {
     const n = D.next; if (!n) return;
     const p = once(n, () => { const j = n.of && n.j > 0 ? 1 : 1.15, crowd = Math.max(0, q.fast * (D.t - last) < 1 ? 0.03 : 0); return { off: g(q.beat * j) + crowd, bad: r() < q.slip * (n.twice ? 2 : 1) * (1 + 0.5 * D.level * (n.type !== 'straight' ? 0.3 : 0.1)), idle: r() < 0.4, done: false }; }); if (p.done) return;
     if (n.act === 'slip') { if (D.t >= n.at - 0.16 + p.off) { p.done = true; if (!p.bad) D.command({ k: 'dodge', dir: n.side === 'L' ? -1 : 1 }); } return; }
@@ -44,11 +46,28 @@ export function human(D, q, seed = 1) {
     if (!P.up && left < 0.11 + P.off * 1.3 && N.t > q.rt * 0.55) { P.up = true; m.guard(false); m.guard(true, (N.type === 'body') === !P.bad); }
   };
 }
+/** At the double-end ball: he starts a while after the green (later when he has to see which hand), goes on for a while after the red, and an amber may be enough to set him off. */
+function flurries(D, q, r, g) {
+  let turn = -1, from = 9e9, to = -9e9, next = 0, hand = 'R', stray = 9e9; const other = (s) => (s === 'L' ? 'R' : 'L'), late = (k) => Math.max(0.15, q.rt * k + g(q.rt * 0.13));
+  return () => {
+    const t = D.t; if (t < 0) return;
+    if (D.turn !== turn) {
+      turn = D.turn; stray = 9e9;
+      if (D.lamp === 'green') { const s = D.b.side; from = t + late(s === 'A' ? 0.8 : 1); to = 9e9; next = from; if (s !== 'A') hand = r() < q.slip ? s : other(s); }
+      if (D.lamp === 'red' && to > 9e8) to = t + late(0.7);
+      if (D.lamp === 'red' && r() < q.slip) stray = t + 0.3 + r() * 0.8; if (D.lamp === 'amber' && r() < q.bait * 0.35) stray = t + late(0.8);
+    }
+    const hit = (s) => D.command({ k: 'punch', type: 'straight', side: s });
+    if (t >= stray && t > to) { stray = 9e9; return hit(hand); }
+    if (t < from || t >= to || t < next) return;
+    if (r() >= q.slip) hand = other(hand); next = t + Math.max(0.05, 1 / q.fast + g(0.12 / q.fast) + Math.abs(g(q.beat * 0.2))); hit(hand);
+  };
+}
 export function play(kind, level, who, seed, o = {}) {
   const D = make(kind, { level, seed, ...o }), act = human(D, PEOPLE[who] || who, seed); let k = 0, end = null;
-  const read = CLOCK[kind] ? () => { D.step(1 / 120); return D.drain(); } : () => D.step(1 / 120);
+  const read = D instanceof Beat ? () => { D.step(1 / 120); return D.drain(); } : () => D.step(1 / 120);
   while (!D.over && k++ < 120 * 100) { for (const e of read()) if (e.ev === 'end') end = e; act(); if (D.kind === 'block' && !D.now) D.m.guard(false); }
-  if (!end) for (const e of CLOCK[kind] ? D.drain() : D.step(1 / 60)) if (e.ev === 'end') end = e; return { D, y: D.y, t: D.t, end };
+  if (!end) for (const e of D instanceof Beat ? D.drain() : D.step(1 / 60)) if (e.ev === 'end') end = e; return { D, y: D.y, t: D.t, end };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

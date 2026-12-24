@@ -23,7 +23,7 @@ export const BUTTONS = { mitts: ['dodge'], dodge: ['dodge'], feet: ['guard', 'do
 export const GOALS = {
   bag: [[['points', 7500], ['series', 19], ['heavy', 8]], [['points', 15000], ['series', 17], ['heavy', 10]], [['points', 24000], ['series', 14], ['heavy', 12]], [['points', 33000], ['series', 13], ['heavy', 14]], [['points', 48000], ['series', 14], ['heavy', 18]]],
 
-  fast: [[['points', 3000], ['hits', 60], ['stops', 4]], [['points', 5000], ['hits', 80], ['stops', 5]], [['points', 7500], ['hits', 100], ['stops', 6]], [['points', 10000], ['hits', 120], ['stops', 7]], [['points', 14000], ['hits', 140], ['stops', 8]]],
+  fast: [[['points', 3500], ['hits', 54], ['stops', 5]], [['points', 7000], ['hits', 66], ['stops', 6]], [['points', 10000], ['hits', 78], ['stops', 7]], [['points', 15000], ['hits', 98], ['stops', 8]], [['points', 24000], ['hits', 116], ['stops', 9]]],
 
   ball: [[['points', 2400], ['hits', 48], ['pace', 135]], [['points', 5000], ['hits', 62], ['pace', 160]], [['points', 7000], ['hits', 78], ['pace', 185]], [['points', 9000], ['hits', 95], ['pace', 210]], [['points', 14500], ['hits', 115], ['pace', 245]]],
 

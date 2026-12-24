@@ -502,6 +502,7 @@ export class App {
     if (e.ev === 'station') { this.input.release(); this.glass(e.kind); S.play('swish', { v: 0.4 }); } // a thumb still down belongs to the station before: it has to be lifted and put down again
     if (e.ev === 'done') { S.play('bell', { v: 0.45, room: 0.3 }); h.pop(e.clean ? T.tour.clean : T.tour.change, e.clean ? 'hot sm' : 'cool sm', e.clean ? `+${dots(e.pts)}` : ''); if (e.clean) { S.play('ready', { at: 0.1, v: 0.4 }); this.buzz('success'); } }
     if (e.ev === 'go') S.play('bell', { v: 0.45, room: 0.3 });
+    if (e.ev === 'lamp' && e.lamp !== 'amber') this.buzz(e.lamp === 'green' ? 'medium' : 'heavy');
     if (e.ev === 'series' && e.of > 1) h.pop(e.name || T.series, 'hot sm', `+${dots(e.pts)}`);
     if (e.ev === 'dodged') h.pop(T.call.dodged.side, 'cool sm', `+${dots(e.pts)}`);
     if (e.ev === 'empty') h.pop(T.early, 'bad sm');
