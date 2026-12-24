@@ -10,3 +10,15 @@
 
 /* ---- crescita e quaderno ---- */
 
+
+/* ---- allenamento online ---- */
+.seven { display: flex; gap: .5rem; padding: 1.4rem calc(var(--r) + .8rem) 0 calc(var(--l) + .8rem); } .seven i { flex: 1; height: 2.6rem; background: #ffffff1c; transform: skewX(var(--cut)); overflow: hidden; } .seven i.on { background: var(--gilt); } .seven s { display: block; height: 100%; background: #dba64366; transform: scaleX(0); transform-origin: 0 50%; }
+.nextin { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: 0; padding: .9rem var(--r) .5rem var(--l); font: 700 1.5rem/1 var(--txt); color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; } .nextin b { font: 400 2.5rem/1 var(--disp); text-transform: uppercase; color: var(--hi); }
+.online .why.quick { padding-top: 0; color: var(--gold); } .online .why.pulse { animation: blink 1.6s ease-in-out infinite; } .online .why { padding-top: 1.4rem; padding-bottom: 1.4rem; }
+.train .rw.deal em svg { width: 2.2rem; height: 2.2rem; } .deal.off { opacity: .5; } .online .say { padding-left: var(--l); } .online .say b { display: block; color: var(--gold); } .count.gems { display: flex; align-items: center; } .count.gems svg { width: 2.2rem; height: 2.2rem; color: var(--gold); } .online .sent { opacity: .55; pointer-events: none; }
+.bill7 { display: grid; gap: .2rem; } .bill7 div { display: flex; justify-content: space-between; align-items: center; padding: .7rem 0; border-bottom: 1px solid #ffffff1f; font-size: 1.6rem; } .bill7 b { display: flex; gap: .5rem; align-items: center; font: 400 2.4rem/1 var(--disp); color: var(--hi); } .bill7 svg { width: 2rem; height: 2rem; color: var(--gold); } .modal.online .bad { color: #ff9d8f; }
+.modal.online { z-index: 20; } .modal:has(~ .modal.online) { visibility: hidden; } .online .desk > .btn.wide { width: auto; margin: 0 calc(var(--r) + .6rem) 0 var(--l); }
+@media (orientation: landscape) and (max-height: 560px) { .seven { padding-right: 2.4rem; } .nextin { padding-right: 1.6rem; } .online .desk > .btn.wide { margin-right: 2.2rem; }
+  .modal.online .sheet { width: min(100%, 640px); display: grid; grid-template-columns: 1fr 1fr; gap: 6px 2.4rem; padding: 14px 18px; } .modal.online :is(h2, button:only-of-type) { grid-column: 1 / -1; } .modal.online p { grid-column: 1; } .bill7 { grid-area: 2 / 2 / 5 / 3; align-content: start; } .modal.online p:first-of-type:last-of-type:not(:has(~ .bill7)) { grid-column: 1 / -1; }
+  .modal.online :is([data-v="yes"], [data-v="leave"]) { grid-area: 5 / 2; } .modal.online [data-v="shut"]:not(:only-of-type) { grid-area: 5 / 1; } }
+.work.online .aims i { display: none; } /* no euros here: goals open levels, and that is all */

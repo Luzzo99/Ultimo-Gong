@@ -105,7 +105,7 @@ export const Pages = {
       <p class="why">${n ? T.trainTitle : `${T.trainNone} ${T.trainFreeHint}`}</p>
       <ol class="rows">${DRILLS.map((k) => { const top = c.top(k), st = c.stars(k); return `<li><button class="rw" data-a="drill" data-v="${k}">${icon(k)}<span class="grow"><b>${T.drills[k].name}</b><small>${teaches(k).map((x) => T.stats[x]).join(', ')}${suits(s, k) ? ` <i class="plus">+${Math.round((BOOST - 1) * 100)}%</i>` : ''}</small></span><span class="lv">${T.levels[top]}</span><em class="row">${st}${star(st > 0)}</em></button></li>`; }).join('')}</ol>
       <div class="prize"><span class="row">${star(true)}<b>${all}</b>/${DRILLS.length * LEVELS * 3}</span><span class="grow">${p ? T.prize(p.stars - all, p.name) : T.prizeDone}<span class="ink"><i style="transform:scaleX(${p ? Math.min(1, all / p.stars) : 1})"></i></span></span></div>
-      ${menu([['lesson', T.lesson.title, M.lesson, 'mitts'], ['combos', T.combos.title, M.combos, 'combos']], 'two')}
+      ${menu([...(this.app.friend.offered ? [['acc', T.online.title, T.online.tile, 'train']] : []), ['lesson', T.lesson.title, M.lesson, 'mitts'], ['combos', T.combos.title, M.combos, 'combos']], 'two')}
       <h3 class="lbl">${G.mine}</h3><div class="grown">${levelNote(b, `${T.ranks[b.rank.id]} · ${T.roster.worth} ${b.overall} · ${G.level(b.level)}`)}${tenBars(b.stats)}${edges(b.stats)}<p class="small">${G.how}</p></div></div></div></section>`);
   },
 

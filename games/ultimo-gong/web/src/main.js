@@ -53,6 +53,7 @@ export class App {
     this.atlas = new Atlas(this);
     this.friend = new Friend(this); this.sheet = false; this.loading = false; // sheet: the page over a fight that does not stop; loading: a fight is being put together
     this.home = new Home(() => { if (this.ui) this.ui.strip(); });
+    this.acc = null; // the training sessions online, once somebody has opened their page: see sessions()
   }
   get opt() { return this.career.s.set; }
   /** Settings in the form the fight wants them. */
@@ -273,6 +274,7 @@ export class App {
     const s = this.career.s, g = this.gym;
     if (this.binding && a !== 'bind') { this.binding = ''; this.input.capture = null; }
     if (a !== 'gong') { if (this.mode === 'menu' && this.world !== this.gym) this.sound.ui(TOUCH[a] || (el.closest('.head') ? 'back' : 'press')); else this.sound.play('press', { v: 0.45 }); }
+    if (this.acc && this.acc.take(a, v, el)) return;
     if (a.startsWith('set:')) { const k = a.slice(4), was = s.set[k]; s.set[k] = typeof was === 'boolean' ? v === '1' : +v; this.career.save(); this.newSet(); if (this.bout) Object.assign(this.bout.set, this.set); if (k.startsWith('cam')) { this.camera({ page: true }); this.ui.cameraDraw(); } if (k === 'quality') this.quality(); if (k === 'rate') this.stage.pacer.prefer(Math.round(s.set.rate)); if (k === 'haptics' && s.set.haptics) this.buzz('medium'); for (const b of el.parentNode.children) { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } if (k in CONTROLS || k === 'sweep') { this.controls(); if (k === 'ctrl' || k === 'tSwap') this.ui.controls(undefined, true); } if (k === 'fps') this.meter(); return; }
     const go = {
       gong: () => { this.sound.unlock(); if (this.lobby.busy) return; el.classList.add('go'); this.lobby.ring(() => this.enter()); },
@@ -290,7 +292,7 @@ export class App {
       career: () => this.road(), quick: () => this.freePage(), multi: () => this.post(), custom: () => this.mirror(), rank: () => this.ranking(), shop: () => this.locker(), // the entries of the main menu, with train and options
       train: () => { this.endDrill(); if (this.world === g) g.view('hub', { cut: true }); else { this.lobby.player(this.career.player()); this.hall('train'); } this.veil(false); this.ui.train(); this.sound.music('palestra', 0.35); },
       drill: async () => { const [k, l] = v.split(':'); if (!(await this.settle())) return; this.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.ui.drillIntro(k, Math.min(l === undefined ? 9 : +l, this.career.top(k)), this.input.padded ? T.pads.drills[k]((...a) => this.key(...a) || '?') : this.desk ? T.drills[k].keys : ''); }, drillGo: () => this.startDrill(v),
-      locker: () => this.locker(), slot: () => this.locker(v), try: () => this.locker(this.lock.slot, v),
+      acc: () => this.sessions(), locker: () => this.locker(), slot: () => this.locker(v), try: () => this.locker(this.lock.slot, v),
       wear: () => { this.career.wear(v); this.sound.play('stamp', { v: 0.6 }); if (el.closest('.custom')) this.mirror(item(v).slot); else this.locker(this.lock.slot, v); }, buy: () => { if (this.career.buy(v)) { this.sound.play('coins'); this.buzz('success'); } this.locker(this.lock.slot, v); },
       guard2: () => { this.career.identity({ south: v === '1' }); this.mirror(); }, myface: () => { this.keepName(); this.career.identity({ id: v }); this.mirror(); },
       rankTab: () => this.ranking(+v), rankIn: () => this.ranking(0, v), rankBoxer: () => this.boxer(v, 'rank'), post: () => this.post(v), postSend: () => this.postSend(), postOpen: () => this.postOpen(), postDrop: () => this.post(''), postEven: () => { this.even = v === '1'; this.post(); }, postReply: () => this.postSend(true), postGo: () => { if (this.guest) this.told('postGo', '', () => this.fight('', this.guestCard())); }, again: () => this.fight('', this.card),
@@ -458,10 +460,12 @@ export class App {
     const L = T.lesson, desk = this.desk, h = this.hud, words = (half && L.then[w.id]) || (desk && L.desk[w.id]) || L.steps[w.id], show = (half && w.after) || w.show;
     this.ui.lesson(words, w.tap ? w.id : ''); h.ask(show && show.map((x) => (x[1] === 'answer' ? [x[0], ...drawn('straight', 'R', h.lead)] : x)), !desk ? '' : this.input.padded ? (half && this.padKey(w.id + '2')) || this.padKey(w.id) : (half && L.keys[w.id + '2']) || L.keys[w.id]);
   }
-  /** An exercise at a level: 'bag:2'. */
-  startDrill(v) {
-    const [kind, l] = String(v).split(':'); if (!DRILLS.includes(kind)) return; const level = Math.min(+l || 0, this.career.top(kind)), I = this.input;
-    this.mode = 'drill'; this.veil(false); this.ui.clear(); this.kind = kind; this.level = level; this.mult = 1; this.hud.drill(T.drills[kind].name, { kind, level, goals: GOALS[kind][level] }); this.gym.start(kind, { level, seed: (Math.random() * 1e6) | 0, player: this.career.player() });
+  /** The training sessions online: only with a server, and what they need comes only now. */
+  async sessions() { if (!this.acc) { let M; try { M = await import('./account.js'); } catch { return this.toast(T.online.errors.unreachable); } this.acc ||= new M.Account(this); } this.acc.show(); }
+  /** An exercise at a level: 'bag:2'. ticket: it is one of the server's, with its seed and its boxer. */
+  startDrill(v, ticket = null) {
+    const [kind, l] = String(v).split(':'); if (!DRILLS.includes(kind)) return; const level = ticket ? ticket.level : Math.min(+l || 0, this.career.top(kind)), I = this.input; if (this.acc) this.acc.playing = ticket;
+    this.mode = 'drill'; this.veil(false); this.ui.clear(); this.kind = kind; this.level = level; this.mult = 1; this.hud.drill(T.drills[kind].name, { kind, level, goals: GOALS[kind][level] }); this.gym.start(kind, ticket || { level, seed: (Math.random() * 1e6) | 0, player: this.career.player() });
     this.hands(); I.enable(true); this.glass(this.doing);
     this.sound.music('palestra', 0.6); this.hud.big(T.drills[kind].name, `${T.level} ${level + 1}`, 1300); this.sound.play('bell', { at: 1.45, v: 0.5, room: 0.3 });
   }
@@ -479,6 +483,7 @@ export class App {
   }
   /** The bell at the end: the career learns, the page tells. */
   drillOver(e) {
+    if (this.acc && this.acc.playing) return this.acc.over(this.gym.game);
     const S = this.sound, k = this.kind, l = this.level, y = this.gym.game.y, r = this.career.train(e); this.mode = 'menu'; this.input.enable(false); this.input.raw = null; this.hud.clear(); this.gym.stop();
     S.play('bell', { v: 0.6, room: 0.3 }); S.target = 0.35; if (r.purse) S.play('coins', { at: 0.75, v: 0.6 }); if (r.prizes.length || r.opened) S.play('stamp', { at: 0.5 }); if (e.stars) { S.play('win', { at: 0.35, v: 0.5 }); this.buzz('success'); }
     if (r.prizes.length) this.gym.player(this.career.player()); this.gym.view('hub', { cut: true }); this.ui.drillEnd(k, l, y, r, e.why);

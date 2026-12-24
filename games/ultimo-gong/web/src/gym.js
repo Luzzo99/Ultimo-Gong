@@ -123,8 +123,8 @@ export class Gym {
     if (spot) this.spot.spot.copy(spot);
     return f.act;
   }
-  start(kind, { level = 0, seed = 1, player } = {}) {
-    if (LIVE.includes(kind)) { this.spar = exercise(kind, { level, seed, south: this.fa.south, player, size: { p: this.A.rig.scale, f: this.C.rig.scale } }); this.name = ''; return this.view('floor', { cut: true }); }
+  start(kind, { level = 0, seed = 1, player, size } = {}) {
+    if (LIVE.includes(kind)) { this.spar = exercise(kind, { level, seed, south: this.fa.south, player, size: size || { p: this.A.rig.scale, f: this.C.rig.scale } }); this.name = ''; return this.view('floor', { cut: true }); }
     this.drill = exercise(kind, { level, seed, south: this.fa.south }); this.station(this.doing.kind);
   }
   /** In front of what he has to do now: at the beginning, and at every station of a circuit. */
