@@ -69,7 +69,7 @@ export class Account {
   wait(text) { this.say(`<p class="why pulse">${text}</p>`); }
   /** What went wrong, and what can be done about it. */
   trouble(code) {
-    const E = T.online.errors, mine = code === 'auth'; if (code === 'none') return this.show(E.none); if (['auth', 'ticket', 'expired', 'soon', 'tape'].includes(code)) this.sent = null;
+    const E = T.online.errors, mine = code === 'auth'; if (code === 'none') return this.show(E.none); if (['auth', 'ticket', 'expired', 'tape'].includes(code)) this.sent = null;
     this.say(`<p class="why bad">${E[code] || E.bad}</p>`, this.sent ? `${btn('acc', T.net.retry, 'red wide', 'send')}` : mine ? btn('acc', T.online.renew, 'red wide', 'fresh') : btn('acc', T.net.retry, 'red wide', 'retry'));
   }
   draw() {

@@ -43,6 +43,12 @@ test('circuit: one thumb at the fast bag is not a streak for the whole tour', ()
   }
 });
 
+test('run and rope: out of breath half way is half of the work, and hammering until the breath is gone teaches next to nothing', () => {
+  for (const level of ALL) { let side = 'L', at = 0.3; const y = through('run', level, 3, (D) => { if (D.t >= at) { D.command(punch(side)); side = other(side); at += 1 / 9; } }); assert.ok(y.score <= 6, `level ${level + 1}: score ${y.score}`); assert.equal(y.stars, 0); }
+  let D = exercise('run', { level: 0, seed: 3 }), side = 'L', at = 0.3; while (!D.over) { if (D.t >= at) { D.command(punch(side)); side = other(side); at += 60 / D.c; } D.step(DT); D.drain(); if (D.t > D.len / 2) D.breath = -9; } assert.ok(D.t < D.len * 0.6 && D.y.score > 35 && D.y.score < 60, `half of a good run: ${D.y.score}`);
+  D = exercise('rope', { level: 2, seed: 3 }); let k = 0; while (!D.over && k++ < 120 * 90) { D.advance ? D.advance(DT) : D.step(DT); D.drain(); if (k % 7 === 0) D.command(punch(k % 14 ? 'L' : 'R')); } assert.ok(D.y.score <= 12, `rope: ${D.y.score}`);
+});
+
 const player = { id: 'p_nino', ...BODY };
 const round = (level, seed, act) => { const D = new Sparring('spar', { level, seed, player, size: SIZE }); let k = 0; while (!D.over && k++ < 120 * 90) { D.step(DT); if (!D.over && D.t > 0) act(D.m, D); } return D.y; };
 test('sparring: a rhythm of dodge, left, right, without ever looking at the mate, wins nothing from the second level on', () => {

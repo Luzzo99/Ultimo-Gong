@@ -63,10 +63,10 @@ getta la spugna non prende niente. Il primo livello chiede 200 punti, poi sempre
 
 **Ogni livello porta 3 punti**, divisi secondo quello che fai di più sul ring (chi schiva molto migliora in
 schivata). Al tuo pugile vanno solo sul mestiere: precisione, tecnica, difesa, schivata, equilibrio. Il fisico si
-costruisce in palestra, come prima. I pugili del roster, che non si allenano in palestra, li ricevono su tutte e
-dieci.
+costruisce in palestra, come prima. I pugili del roster li ricevono su tutte e dieci. Dalla
+[fase 3](OATH-FASE-3.md) si allenano anche loro.
 
-**In palestra** gli esercizi danno in più: sacco → tecnica, pera veloce → precisione, riflessi → schivata, corda →
+**In palestra** gli esercizi danno in più: sacco → tecnica, pera veloce → precisione e schivata, riflessi → schivata, corda →
 equilibrio, colpitori → tecnica e precisione, gambe → equilibrio e schivata, difesa → difesa. La palestra da sola
 porta queste statistiche al massimo a 65.
 

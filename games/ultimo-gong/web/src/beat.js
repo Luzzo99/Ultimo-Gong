@@ -36,5 +36,8 @@ export class Beat {
   }
   command() { return false; }
   step() {}
-  finish(why = '') { this.over = true; if (this.part) return; this.y.over = true; this.emit('end', { ...this.y.result, why }); }
+  finish(why = '') {
+    this.over = true; if (this.part) return; const y = this.y; if (why && this.t < this.len) y.n = Math.round((y.n * this.len) / Math.max(1, this.t)); // whoever stops half way has done half of the work
+    y.over = true; this.emit('end', { ...y.result, why });
+  }
 }

@@ -1,6 +1,7 @@
 // Roadwork: the road, the band, the stride, the breath, and the same taps that give the same run. node --test tests/run.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { exercise } from '../web/src/exercise.js';
 import { GOALS } from '../web/src/games.js';
 import { LAND, ROADS, Run } from '../web/src/run.js';
@@ -105,4 +106,9 @@ test('the same seed and the same taps are the same run, however the pictures fal
 
 test('as a station of a circuit: shorter, with the points of the whole, and it stops without a word', () => {
   const D = exercise('run', { level: 1, seed: 8, len: 14, part: true, y: undefined }); assert.equal(D.road.at(-1).to, 14); run(D, 40); assert.ok(D.over && D.metres > 25); assert.equal(D.next, null);
+});
+
+test('the gauges of the exercises keep to themselves: no style of one that reaches another by its name alone', () => {
+  const dir = new URL('../web/css/', import.meta.url), css = readdirSync(dir).filter((f) => f.endsWith('.css')).map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+  const alone = new Set([...css.matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1].split(',')).map((x) => /^\s*\.([\w-]+)/.exec(x)?.[1])); for (const name of ['dial', 'band', 'then', 'dot', 'side', 'fword', 'blows', 'pot']) assert.ok(!alone.has(name), `.${name} is styled for everybody`);
 });

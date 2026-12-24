@@ -101,9 +101,9 @@ Un palazzetto in 3D con sei scene che si alternano e il tuo pugile in primo pian
 
 ## In palestra
 
-Sette esercizi da cinque livelli: sacco, pera veloce, riflessi, corda, colpitori, gambe, difesa. Ogni livello ha tre obiettivi, cioè tre stelle; il primo, il punteggio, apre il livello dopo. Le stelle valgono denaro e attrezzatura che non è in vendita. Le regole complete sono in [docs/FASE-3.md](docs/FASE-3.md).
+Undici esercizi da cinque livelli. I sette principali: sacco pesante, sacco veloce, pera veloce, sparring, corsa, riflessi, circuito completo; in più corda, colpitori, gambe, difesa. Ogni livello ha tre obiettivi, cioè tre stelle; il primo, il punteggio, apre il livello dopo. Le stelle valgono denaro e attrezzatura che non è in vendita. Ogni seduta porta esperienza e qualità a chi si allena: tu o un pugile che hai battuto. Le regole sono in [docs/FASE-3.md](docs/FASE-3.md) e in [docs/OATH-FASE-3.md](docs/OATH-FASE-3.md).
 
-Pera veloce e corda si giocano con due pollici, metà schermo ciascuno: da tastiera J o A a sinistra, L o D a destra.
+Sacco veloce, pera veloce, corda e corsa si giocano con due pollici, metà schermo ciascuno: da tastiera J o A a sinistra, L o D a destra.
 
 ## Il giro del mondo
 

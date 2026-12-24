@@ -10,7 +10,9 @@ Aggiornato il 24 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO 
   comporre, vibrazione. Vedi [Dual Thumb](DUAL-THUMB.md).
 - Controller (PS4, PS5, Xbox, altri) e tastiera.
 - Carriera: 9 avversari di casa, giro del mondo in 7 zone, 62 tappe, titoli, 25 sfide facoltative.
-- 7 allenamenti con livelli, obiettivi e record.
+- 11 allenamenti con livelli, obiettivi e record. Quattro sono nuovi: sacco veloce, corsa, sparring, circuito.
+- Esperienza da ogni allenamento, allenamento di ogni pugile sbloccato, qualità prima e dopo, quaderno. Vedi
+  [OATH fase 3](OATH-FASE-3.md).
 - 48 pugili originali con scheda, modo di ragionare e incontro libero.
 - Uso senza rete e salvataggio automatico. [Indirizzo](https://luzzo99.github.io/Ultimo-Gong/).
 - Nuovo nome in titolo, caricamento, ring, palestra, manifesti, sacco e calzoncini. Indirizzo e salvataggi invariati.
@@ -21,20 +23,23 @@ Aggiornato il 24 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO 
 
 Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4](FASE-4.md), [FASE-5](FASE-5.md),
 [COMANDI-4](COMANDI-4.md), [FIGHTFLOW](FIGHTFLOW.md), [DUAL-THUMB](DUAL-THUMB.md), [analisi OATH](OATH-FASE-1.md), [OATH fase 2](OATH-FASE-2.md),
-[prova di rete](OATH-RETE.md), [segnalazioni e correzioni](CORREZIONI.md).
+[OATH fase 3](OATH-FASE-3.md), [prova di rete](OATH-RETE.md), [segnalazioni e correzioni](CORREZIONI.md).
 
 ## Pronto, ma spento
 
 - **Sfida un amico**: incontro tra due telefoni deciso da un server. Il pulsante compare quando il server sarà su internet
   (serve l'account di hosting): vedi [prova di rete](OATH-RETE.md).
+- **Allenamento online**: 7 sedute ogni 60 minuti, gemme per recuperarne una o fare più in fretta, risultati rifatti dal
+  server. Compare insieme al server. Prezzi inventati, nessun pagamento collegato: vedi [le sedute](OATH-SEDUTE.md).
 
 ## Provato
 
-- 403 prove automatiche, 0 fallite.
+- 538 prove automatiche, 0 fallite.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
-- I pulsanti del gioco premuti da prove automatiche in Chrome: nessun errore.
-- Pagine nuove, percorso di carriera, schede ed esperienza nel motore di Safari (non su un iPhone vero).
+- I pulsanti del gioco premuti da prove automatiche in Chrome (622 pressioni, in verticale e in orizzontale): nessun errore.
+- Pagine nuove, percorso di carriera, schede, esperienza e i quattro allenamenti nuovi nel motore di Safari (non su un
+  iPhone vero).
 - Android e PC: solo avvio e combattimento, con dispositivi simulati.
 
 ## Da sviluppare (documento «Oath of the Ring»)
@@ -43,7 +48,7 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 | --- | --- | --- |
 | 1 | Analisi e architettura | Fatta |
 | 2 | Statistiche 0–100, stili, categorie, crescita | Fatta |
-| 3 | 7 allenamenti, sedute a tempo, gemme | Progettata, codice da scrivere |
+| 3 | 7 allenamenti, sedute a tempo, gemme | Allenamenti e crescita fatti; sedute a tempo pronte, da accendere (hosting) |
 | 4 | Coins, gemme, shop | Da fare |
 | 5 | Server e account | Server dell'incontro pronto, da accendere (hosting); account da fare |
 | 6 | Multiplayer in tempo reale, inviti | Prototipo pronto con invito; ricerca avversari da fare |
@@ -74,5 +79,5 @@ Del progetto 2.0 restano: editor del pugile, equipaggiamento, carriera estesa, s
 
 ## Prossimi interventi
 
-1. Accendere il server e provare un incontro tra due telefoni veri.
-2. Fase 3.
+1. Accendere il server: incontro tra due telefoni veri e sedute online.
+2. Fase 4: Coins, gemme e shop.

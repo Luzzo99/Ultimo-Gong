@@ -62,10 +62,10 @@ Poi il gioco su `localhost` con `?server=ws://127.0.0.1:8787`. Prove: `node --te
 - Il profilo è un ospite: la chiave sta sul dispositivo. Persa quella, il profilo è perso. Servono registrazione e
   recupero (Fase 5), informativa sulla privacy e cancellazione dei profili abbandonati.
 - Il modo di avere gemme: `grant()` è l'unica entrata e nessun indirizzo la raggiunge. Negozio e pagamenti sono le Fasi 4 e 8.
-- Prezzi, tetti al giorno e velocità di crescita: la curva attuale è pensata per le sedute limitate della carriera. In
-  prova, 40 sedute buone portano un pugile da 41 a 69, cioè in meno di sei ore di gioco continuo.
-- Una seduta lasciata scorrere senza toccare niente fa comunque crescere un poco, come già nella carriera: da rivedere,
-  se online non deve valere.
+- Prezzi e tetti al giorno: da decidere.
+- Velocità di crescita: la curva è quella della carriera, dove le sedute sono poche. Online, con sedute buone (lavoro 80),
+  un pugile passa da 41 a 46 dopo 7 sedute, 68 dopo 40, 76 dopo 100, e **si ferma a 78**: il resto si impara sul ring.
+  Una seduta lasciata scorrere senza toccare niente non fa crescere.
 - Chi fa giocare un programma al suo posto non viene riconosciuto: può al massimo consumare le stesse sedute degli altri.
 - Dopo una pausa lunga si possono fare le 7 sedute piene più quelle che tornano intanto: fino a circa 14 nella prima ora,
   poi 7 all'ora.

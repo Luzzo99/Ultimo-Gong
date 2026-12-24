@@ -208,7 +208,7 @@ export const T = {
     errors: {
       unreachable: 'Il server non risponde. Controlla la connessione e riprova.', server: 'Il server ha avuto un problema. Riprova tra poco.', bad: 'Il server ha rifiutato la richiesta.', busy: 'Troppe richieste in poco tempo. Aspetta un minuto e riprova.', auth: 'Il server non riconosce più questo profilo. Puoi crearne uno nuovo: comincia da zero.', version: 'Il gioco è cambiato: chiudi e riapri la pagina, poi riprova.',
       none: 'Sedute finite: aspetta la prossima', level: 'Questo livello è ancora chiuso.', kind: 'Questo esercizio non c’è ancora sul server.', full: 'Hai già tutte le sedute', limit: 'Per oggi basta: riprova domani', ahead: 'Il recupero è già veloce per ore', gems: 'Non hai abbastanza gemme. Lo shop delle gemme non è ancora aperto.', price: 'Il prezzo è cambiato: guarda quello nuovo prima di confermare.',
-      ticket: 'Questo allenamento non è più aperto: il risultato non è stato contato.', expired: 'È passato troppo tempo da quando hai cominciato: il risultato non è stato contato.', soon: 'Il risultato è arrivato prima del tempo: non è stato contato.', tape: 'Il server non è riuscito a rifare l’allenamento: il risultato non è stato contato.',
+      ticket: 'Questo allenamento non è più aperto: il risultato non è stato contato.', expired: 'È passato troppo tempo da quando hai cominciato: il risultato non è stato contato.', soon: 'Il risultato è arrivato troppo presto. Aspetta qualche secondo e riprova.', tape: 'Il server non è riuscito a rifare l’allenamento: il risultato non è stato contato.',
     },
   },
   vs: 'VS', presents: 'La palestra popolare Oath of the Ring presenta', round: (n) => `Ripresa ${n}`, last: 'Ultima ripresa', fight: 'Combatti!', skip: 'Tocca per saltare',
