@@ -10,7 +10,7 @@ export const SETTLE = 0.45;  // the last blow lands, the bag swings away: second
 const ENTER = 2.9;           // before the first one: the name of the exercise, then what this station asks
 const MARK = 400, SURE = 4;  // points for a clean station; things done before it can be called clean or not
 /** What a point of each exercise is worth here, so that a perfect station brings about the same, whichever it is: a blow on the heavy bag pays three times a jump. */
-export const SHARE = { bag: 0.6, ball: 1.1, rope: 1.8, mitts: 1, fast: 1 };
+export const SHARE = { bag: 0.6, ball: 1.1, rope: 1.8, mitts: 1, fast: 0.62 };
 
 /**
  * One row for each level. stations: [exercise, which of its own rows it uses]; work: seconds of each; change: seconds from the end of one

@@ -31,7 +31,7 @@ export const GOALS = {
 
   run: [[['points', 4000], ['metres', 180], ['breath', 40]], [['points', 6000], ['metres', 210], ['breath', 35]], [['points', 8000], ['metres', 240], ['breath', 30]], [['points', 10000], ['metres', 270], ['breath', 25]], [['points', 13000], ['metres', 300], ['breath', 20]]],
 
-  circuit: [[['points', 3600], ['stations', 2], ['streak', 15]], [['points', 8000], ['stations', 3], ['streak', 20]], [['points', 14000], ['stations', 3], ['streak', 26]], [['points', 17500], ['stations', 4], ['streak', 34]], [['points', 30000], ['stations', 5], ['streak', 44]]],
+  circuit: [[['points', 3600], ['stations', 2], ['streak', 15]], [['points', 8000], ['stations', 3], ['streak', 20]], [['points', 14000], ['stations', 3], ['streak', 26]], [['points', 17500], ['stations', 4], ['streak', 42]], [['points', 30000], ['stations', 5], ['streak', 50]]],
 
   dodge: [[['points', 2400], ['perfect', 8], ['react', 620]], [['points', 3800], ['perfect', 10], ['react', 560]], [['points', 4600], ['perfect', 13], ['react', 510]], [['points', 5600], ['perfect', 15], ['react', 470]], [['points', 7000], ['perfect', 17], ['react', 430]]],
   rope: [[['points', 2000], ['streak', 20], ['breath', 60]], [['points', 4200], ['streak', 32], ['breath', 50]], [['points', 6000], ['doubles', 5], ['breath', 40]], [['points', 8500], ['doubles', 9], ['breath', 30]], [['points', 13000], ['doubles', 12], ['breath', 20]]],
