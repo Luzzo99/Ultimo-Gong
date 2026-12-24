@@ -1,9 +1,11 @@
-// People of different skill at the seven exercises, to see what the levels ask of them.
+// People of different skill at the exercises, to see what the levels ask of them.
 // Run: node tests/gymbots.mjs [runs] [kinds]   prints how often each goal is reached.
 import { fileURLToPath } from 'node:url';
-import { Drill } from '../web/src/drills.js';
+import { Beat } from '../web/src/beat.js';
+import { exercise } from '../web/src/exercise.js';
 import { Work } from '../web/src/floor.js';
 import { count, GOALS, KINDS, LEVELS, LIVE } from '../web/src/games.js';
+import { Run } from '../web/src/run.js';
 import { rng } from '../web/src/sim.js';
 
 /** beat: how far from the beat, seconds (sd). slip: wrong hand or nothing at all. rt: seconds to answer a light. aim: spread of a dodge or a guard at the last moment.
@@ -15,12 +17,13 @@ export const PEOPLE = {
   campione: { beat: 0.031, slip: 0.010, rt: 0.35, aim: 0.030, bait: 0.05, legs: 0.16, fast: 6.0 },
 };
 export const BODY = { stats: { power: 0, speed: 0, wind: 0, chin: 0 }, perks: {} }, SIZE = { p: 1, f: 0.915 };
-export const make = (kind, o) => (LIVE.includes(kind) ? new Work(kind, { player: BODY, size: SIZE, ...o }) : new Drill(kind, o));
+export const make = (kind, o) => (LIVE.includes(kind) ? new Work(kind, { player: BODY, size: SIZE, ...o }) : exercise(kind, o));
 
 /** Somebody who plays: call it once a step. */
 export function human(D, q, seed = 1) {
   const r = rng(seed * 7919 + 13), g = (sd) => { const u = Math.max(1e-6, r()), v = r(); return sd * Math.sqrt(-2 * Math.log(u)) * Math.cos(6.2832 * v); }, seen = new Map(), once = (n, f) => { if (!seen.has(n)) seen.set(n, f()); return seen.get(n); }; let last = -9;
-  if (D instanceof Drill) return () => {
+  if (D instanceof Run) return runner(D, q, r, g);
+  if (D instanceof Beat) return () => {
     const n = D.next; if (!n) return;
     const p = once(n, () => { const j = n.of && n.j > 0 ? 1 : 1.15, crowd = Math.max(0, q.fast * (D.t - last) < 1 ? 0.03 : 0); return { off: g(q.beat * j) + crowd, bad: r() < q.slip * (n.twice ? 2 : 1) * (1 + 0.5 * D.level * (n.type !== 'straight' ? 0.3 : 0.1)), idle: r() < 0.4, done: false }; }); if (p.done) return;
     if (n.act === 'slip') { if (D.t >= n.at - 0.16 + p.off) { p.done = true; if (!p.bad) D.command({ k: 'dodge', dir: n.side === 'L' ? -1 : 1 }); } return; }
@@ -41,11 +44,22 @@ export function human(D, q, seed = 1) {
     if (!P.up && left < 0.11 + P.off * 1.3 && N.t > q.rt * 0.55) { P.up = true; m.guard(false); m.guard(true, (N.type === 'body') === !P.bad); }
   };
 }
+/** On the road he has a rhythm of his own: he sees the band and the needle as they were a moment ago (rt, half of it when the change had been announced), sets his pace by them more or less well, and his
+ *  thumbs are never quite as regular as he would like (half of `beat`: nobody has to meet a beat that somebody else gives). Sometimes the same thumb twice. */
+function runner(D, q, r, g) {
+  const seen = [], lag = Math.round(q.rt * 120); let foot = r() < 0.5 ? 'L' : 'R', at = 0.1 + q.rt * 0.6, bias = 0; const other = (s) => (s === 'L' ? 'R' : 'L');
+  return () => {
+    if (D.t < 0) return; seen.push(D.c); if (D.t < at) return;
+    if (!(r() < q.slip * 0.35 && D.strides > 2)) foot = other(foot); D.command({ k: 'punch', type: 'straight', side: foot });
+    const c = seen[Math.max(0, seen.length - 1 - (D.t - D.now.from < D.L.turn ? lag >> 1 : lag))]; if (D.strides > 3) bias -= (D.pace / D.c - 1) * 0.3; bias = Math.max(-0.4, Math.min(0.4, bias + g(q.beat * 0.35)));
+    at = Math.max(D.t + 1 / q.fast, at + 60 / (c * (1 + bias)) + g(q.beat * 0.5));
+  };
+}
 export function play(kind, level, who, seed, o = {}) {
   const D = make(kind, { level, seed, ...o }), act = human(D, PEOPLE[who] || who, seed); let k = 0, end = null;
-  const read = D instanceof Drill ? () => { D.step(1 / 120); return D.drain(); } : () => D.step(1 / 120);
+  const read = D instanceof Beat ? () => { D.step(1 / 120); return D.drain(); } : () => D.step(1 / 120);
   while (!D.over && k++ < 120 * 100) { for (const e of read()) if (e.ev === 'end') end = e; act(); if (D.kind === 'block' && !D.now) D.m.guard(false); }
-  if (!end) for (const e of D instanceof Drill ? D.drain() : D.step(1 / 60)) if (e.ev === 'end') end = e; return { D, y: D.y, t: D.t, end };
+  if (!end) for (const e of D instanceof Beat ? D.drain() : D.step(1 / 60)) if (e.ev === 'end') end = e; return { D, y: D.y, t: D.t, end };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
