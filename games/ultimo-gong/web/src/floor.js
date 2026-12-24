@@ -42,11 +42,12 @@ export const LF = {
 };
 const HAMMER = 0.30; // seconds: a guard raised again so soon is hammering, and what it stops is not a parry
 const STALL = 1.5; // seconds: so long Ada waits for whoever is punching the air or is out of her reach, and then his turn is gone
+const ASLEEP = 5; // seconds: longer than any series. A guard kept up for so long with nothing else done is not defending: what lands on it is hardly worth anything
 const REACH = 0.27; // metres: whoever is this near to a mark is on it
 
 export class Work extends Floor {
   constructor(kind, { level = 0, seed = 1, south = false, player, size }) {
-    super({ player, south, size, seed, far: kind === 'feet' ? 1.9 : 1.44 }); Object.assign(this, { kind, level, south, L: LF[kind][level], y: new Tally(kind, level), t: -1.7, over: false, now: null, wait: 0.5, since: 9, jabT: 0, seq: 0, last: '', way: 1, up: 9, calm: 9 });
+    super({ player, south, size, seed, far: kind === 'feet' ? 1.9 : 1.44 }); Object.assign(this, { kind, level, south, L: LF[kind][level], y: new Tally(kind, level), t: -1.7, over: false, now: null, wait: 0.5, since: 9, jabT: 0, seq: 0, last: '', way: 1, up: 9, calm: 9, idle: 0, on: false });
     this.len = this.L.len; this.r = rng(seed ^ 0x51ab); this.ada.walks = kind !== 'feet'; this.s = {}; // no lesson step
     this.tape = record(this.m); // what the thumbs ask, for whoever has to check the result (replay.js)
   }
@@ -63,13 +64,14 @@ export class Work extends Floor {
   /** What was going on is over. */
   rest(s) { this.now = null; this.mark = null; this.wait = s; this.since = 0; }
   lead() {
-    if (this.over) return; const { m } = this, up = m.p.guardT; if (up < this.up) this.calm = this.up; this.up = up; this.t += DT; this.since += DT; if (this.t < 0) return; const N = this.now; if (N) N.t += DT;
+    if (this.over) return; const { m } = this, up = m.p.guardT; if (up < this.up) this.calm = this.up; this.up = up; this.idle = m.p.act || m.p.guardOn !== this.on ? 0 : this.idle + DT; this.on = m.p.guardOn; this.t += DT; this.since += DT; if (this.t < 0) return; const N = this.now; if (N) N.t += DT;
     if (this.t >= this.len && (!N || N.k !== 'blow') && !(m.f.act && !m.f.act.done)) { this.over = this.y.over = true; this.mark = null; this.now = null; return this.emit('end', { ...this.y.result, why: '' }); }
     this[this.kind](N);
   }
   throws(type, side, tell, o = {}) { this.m.throwPunch(this.m.f, type, side, { tell, commit: Math.min(this.L.commit || 0.34, tell * 0.62), ...o }); }
   /** Ada waits for him to be ready, but not for ever: whoever goes on punching the air or keeps away has missed his turn. */
   stall() { if (this.wait < -STALL) { this.mark1(0, 'late'); this.rest(0); } }
+  get asleep() { return this.idle > ASLEEP; }
   get free() { const a = this.m.f.act; return !a; }
 
   // ---- reflexes: an orange glove is to be dodged, a green mitt to be hit, and what does not light up is a feint -----------------------
@@ -139,13 +141,13 @@ export class Work extends Floor {
         if (N && N.k === 'feint') { this.mark1(0, 'bait'); return this.rest(0.5); } return;
       }
       if (!N || N.k !== 'blow') return; let q = -1, tag = '';
-      if (e.ev === 'slip' && me) { q = e.perfect ? 1 : 0.7; tag = e.perfect ? 'perfect' : 'good'; if (e.perfect) y.c.perfect++; } else if ((e.ev === 'block' || e.ev === 'parry') && me) { q = 0.3; tag = 'hands'; } else if (e.ev === 'hit' && me) { q = 0; tag = 'hit'; } else if (e.ev === 'whiff' && !me) { q = 0.3; tag = 'far'; }
+      if (e.ev === 'slip' && me) { q = e.perfect ? 1 : 0.7; tag = e.perfect ? 'perfect' : 'good'; if (e.perfect) y.c.perfect++; } else if ((e.ev === 'block' || e.ev === 'parry') && me) { q = this.asleep ? 0 : 0.3; tag = 'hands'; } else if (e.ev === 'hit' && me) { q = 0; tag = 'hit'; } else if (e.ev === 'whiff' && !me) { q = 0.3; tag = 'far'; }
       if (q >= 0) { this.mark1(q, tag, 120); this.rest(mix(...L.wait, this.p) * (0.6 + 0.8 * this.r())); } return;
     }
     // Defence.
     if (N && N.k === 'open') { if ((e.ev === 'hit' || e.ev === 'block') && !me) { const ok = e.side === N.side; if (ok) y.c.counters++; this.mark1(ok ? 1 : 0.4, ok ? 'counter' : 'wrong', e.tag === 'counter' ? 220 : 150); this.rest(L.wait); } return; }
     if (!N || N.k !== 'blow') return; let q = -1, tag = '', worth = 100;
-    if (e.ev === 'parry' && me && this.calm < HAMMER) { q = 0.62; tag = 'good'; worth = 90; } else if (e.ev === 'parry' && me) { q = 1; tag = 'parry'; worth = 160; y.c.parries++; } else if (e.ev === 'slip' && me) { q = e.perfect ? 1 : 0.7; tag = e.perfect ? 'perfect' : 'good'; worth = 110; } else if (e.ev === 'block' && me) { const right = (e.type === 'body') === !!e.low; q = right ? 0.62 : 0.3; tag = right ? 'good' : 'low'; worth = 90; } else if (e.ev === 'hit' && me) { q = e.guarded ? 0.2 : 0; tag = e.guarded ? (N.type === 'body' ? 'low' : 'high') : 'hit'; } else if (e.ev === 'whiff' && !me) { q = 0.3; tag = 'far'; }
-    if (q < 0) return; this.mark1(q, tag, worth); if (!N.last) { this.now = null; return; } if (q > 0.3) this.opens(); else this.rest(L.wait);
+    if (e.ev === 'parry' && me && this.calm < HAMMER) { q = 0.62; tag = 'good'; worth = 90; } else if (e.ev === 'parry' && me) { q = 1; tag = 'parry'; worth = 160; y.c.parries++; } else if (e.ev === 'slip' && me) { q = e.perfect ? 1 : 0.7; tag = e.perfect ? 'perfect' : 'good'; worth = 110; } else if (e.ev === 'block' && me) { const right = (e.type === 'body') === !!e.low; q = right ? 0.62 : 0.3; tag = right ? 'good' : 'low'; worth = 90; if (this.asleep) { q = 0.1; if (right) tag = 'slow'; } } else if (e.ev === 'hit' && me) { q = e.guarded ? 0.2 : 0; tag = e.guarded ? (N.type === 'body' ? 'low' : 'high') : 'hit'; } else if (e.ev === 'whiff' && !me) { q = 0.3; tag = 'far'; }
+    if (q < 0) return; this.mark1(q, tag, worth); if (!N.last) { this.now = null; return; } if (q > 0.3 || tag === 'slow') this.opens(); else this.rest(L.wait);
   }
 }

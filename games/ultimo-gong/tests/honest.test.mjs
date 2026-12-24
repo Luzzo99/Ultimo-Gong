@@ -28,6 +28,12 @@ test('reflexes and defence: one good answer and then the air is not a good exerc
     assert.ok(done > 8, `${kind} ${level}: ${done}`); assert.ok(y.score < 40, `${kind} ${level}: score ${y.score}`); assert.equal(y.stars, 0);
   }
 });
+test('reflexes and defence: a guard kept up from the first bell to the last teaches next to nothing, and one touch wakes it up', () => {
+  for (const kind of ['dodge', 'block']) for (const level of ALL) for (const seed of [1, 2, 3]) { const y = through(kind, level, seed, (D) => D.m.guard(true)); assert.equal(y.stars, 0); assert.ok(y.score <= 12, `${kind} ${level} ${seed}: score ${y.score}`); }
+  for (const level of ALL) { // guard always up, and the answer on every mitt that opens: that is work
+    const y = through('block', level, 2, (D) => { const N = D.now; if (N && N.k === 'open' && N.t > 0.3 && !D.m.p.act) D.m.punch('straight', N.side); D.m.guard(true); }); assert.ok(y.score > 45, `guard and answers, level ${level + 1}: score ${y.score}`);
+  }
+});
 test('fast bag: one thumb alone opens nothing, however quick it is', () => {
   for (const level of ALL) for (const rate of [5, 6, 8]) for (const seed of [1, 2, 3, 4]) {
     let at = 0, was = ''; const y = through('fast', level, seed, (D) => {

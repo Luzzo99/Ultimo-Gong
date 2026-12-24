@@ -96,14 +96,14 @@ export class Account {
 
   // ---- gems --------------------------------------------------------------------------------------
   /** What it costs and what it does, asked again now: only after this can anybody say yes. */
-  async offer(what, el) { const out = await this.talk('quote', { what }, el); if (!out) return; if (out.error) return out.error === 'auth' ? this.trouble('auth') : this.app.toast(T.online.errors[out.error] || T.online.errors.bad); this.deal = { q: out.quote, key: makeKey() }; this.bill(); }
+  async offer(what, el) { const out = await this.talk('quote', { what }, el); if (!out || !this.open) return; if (out.error) return out.error === 'auth' ? this.trouble('auth') : this.app.toast(T.online.errors[out.error] || T.online.errors.bad); this.deal = { q: out.quote, key: makeKey() }; this.bill(); }
   bill(note = '') {
     const O = T.online, { q } = this.deal, D = O.deals[q.what], row = (l, n) => `<div><span>${l}</span><b>${dots(n)}${icon('gem')}</b></div>`;
     this.modal(`<h2>${D.title}</h2>${note ? `<p class="bad">${note}</p>` : ''}<p>${q.why ? O.errors[q.why] : D.what(q, this.state.sessions.size, time, this.state.sessions.fast)}</p>${q.why && q.why !== 'gems' ? '' : `<div class="bill7">${row(O.price, q.gems)}${row(O.have, q.have)}${q.after >= 0 ? row(O.then, q.after) : ''}</div>`}${q.why ? '' : `<p class="small">${O.today(q.today)}</p>${btn('acc', O.pay(q.gems), 'red wide', 'yes')}`}${btn('acc', q.why ? T.close : O.notNow, 'ghost wide', 'shut')}`);
   }
   /** The price that was on the screen goes with the request: if it is not that one any more, nothing is taken. The same key every time: an answer that gets lost is not paid twice. */
   async pay(el) {
-    const { q, key } = this.deal, out = await this.talk('buy', { what: q.what, key, price: q.gems }, el), O = T.online; if (!out) return;
+    const { q, key } = this.deal, out = await this.talk('buy', { what: q.what, key, price: q.gems }, el), O = T.online; if (!out || !this.open) return;
     if (out.error === 'unreachable') return this.bill(O.payLost); if (out.error === 'auth') return this.trouble('auth'); if (out.quote) { this.deal.q = out.quote; return this.bill(out.error === 'price' ? O.errors.price : ''); } if (out.error) return this.bill(O.errors.bad);
     this.deal = null; this.app.sound.play('coins'); this.app.buzz('success'); this.modal('').remove(); this.draw(); this.app.toast(O.deals[q.what].done);
   }
@@ -115,15 +115,15 @@ export class Account {
     this.pages.drillIntro(k, Math.min(l === undefined ? 9 : +l, this.career.top(k)), app.input.padded ? T.pads.drills[k]((...a) => app.key(...a) || '?') : app.desk ? T.drills[k].keys : '');
   }
   async play(v, el) {
-    const [kind, l] = v.split(':'), level = Math.min(+l || 0, LEVELS - 1), out = await this.talk('start', { kind, level, rules: RULES, ...this.me }, el); if (!out) return;
-    if (!el.isConnected || el.closest('.leave')) { if (out.ticket) this.ask('drop', { ticket: out.ticket.id }); return; } if (out.error) return this.trouble(out.error); // on a slow line he may have gone elsewhere: nothing starts under his hands
+    const [kind, l] = v.split(':'), level = Math.min(+l || 0, LEVELS - 1), half = !!el.closest('[data-page="online"]'), out = await this.talk('start', { kind, level, rules: RULES, ...this.me }, el); if (!out) return;
+    if (half ? !this.open : !el.isConnected || el.closest('.leave')) { if (out.ticket && !out.again) this.ask('drop', { ticket: out.ticket.id }); return; } if (out.error) return this.trouble(out.error); // on a slow line he may have gone elsewhere: nothing starts under his hands, and one half done stays his. half: from the page of the sessions, which is drawn again whenever they change, so the button is another one
     if (!(await this.app.settle()) || !(await this.app.outside(kind))) return; this.stop(); this.sent = null; this.app.swap(this.app.career.player()); this.app.startDrill(`${kind}:${level}`, out.ticket); // it puts the ticket in `playing`
   }
   /** The mate of a round of sparring has not come: nothing has been played, and nothing has to be paid for it if the server hears it at once. */
   give(ticket) { this.playing = null; this.ask('drop', { ticket: ticket.id }); }
   /** Out of it before the end. */
   async leave() {
-    const { app } = this, t = this.playing; this.playing = null; app.paused = false; app.sound.unlock(); app.endDrill(); this.wait(T.online.connecting); const out = await this.ask('drop', { ticket: t.id }); this.show(out.kept ? T.online.kept : T.online.lost);
+    const { app } = this, t = this.playing; this.playing = null; app.paused = false; app.sound.unlock(); app.endDrill(); this.wait(T.online.connecting); const out = await this.ask('drop', { ticket: t.id }); if (this.waiting) this.show(out.kept ? T.online.kept : T.online.lost);
   }
   /** The bell at the end: what is on the screen is only what the phone has counted. */
   over(D) {

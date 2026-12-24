@@ -69,7 +69,8 @@ ciascuno):
 - non toccare lo schermo, o battere i pollici a caso;
 - nello sparring, ripetere schivata, sinistro, destro senza guardare il compagno, o restare in guardia tutta la ripresa;
 - nel sacco veloce, usare un pollice solo;
-- nei riflessi e nella difesa, rispondere bene una volta e poi tirare pugni all'aria;
+- nei riflessi e nella difesa, rispondere bene una volta e poi tirare pugni all'aria, o tenere la guardia alzata senza
+  mai rispondere;
 - nella corsa, battere i due pollici insieme o più in fretta che si può, oppure fare due passi e poi un tocco ogni
   tanto: i passi non fatti contano come sbagliati.
 
