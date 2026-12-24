@@ -14,7 +14,7 @@ export function obey(m, c, az = 0) {
   else if (c.k === 'back') m.back();
   else if (c.k === 'dash') { const g = steer(c.x || 0, c.y || 0, az); obey(m, dash(m, g.r, g.f), az); } // the button: which dodge it is depends on the fight
   else if (c.k === 'pivot') m.pivot(c.dir);
-  else if (c.k === 'special') m.special();
+  else if (c.k === 'special' || c.k === 'finish') m.special();
   else if (c.k === 'guard') m.guard(c.on, c.low);
   else if (c.k === 'move') { const g = steer(c.x, c.y, az); m.move(g.r, g.f); }
 }
@@ -37,8 +37,8 @@ class Coach {
 /**
  * The lesson. tap: goes on with a touch. marks: places to reach, [right, forwards] from where he is. want: a punch, on the
  * mitts, and its hand: L, R, the one in front (lead), the other (rear), or either (''). loaded: any punch, gathered behind the gloves first. foe: the punch she throws. guard: it has to be stopped, low: with the low guard. moves: the dodges that count, dir: to
- * which side. then: what has to follow (side: a blow from the side; counter: a blow after the dodge; special: a special counter, for which there is grit). show: which thumb, or which of the two
- * buttons, and which gesture, see ask() in hud.js; after: once the first part is done; answer: the straight of the hand that the dodge has loaded.
+ * which side. then: what has to follow (side: a blow from the side; counter: a blow after the dodge; special: a special counter, for which there is grit). show: which thumb, or which of the
+ * buttons (deed: the one that comes and goes), and which gesture, see ask() in hud.js; after: once the first part is done; answer: the straight of the hand that the dodge has loaded.
  */
 const DODGES = ['side', 'pivot'];
 export const STEPS = [
@@ -58,7 +58,7 @@ export const STEPS = [
   { id: 'counter', foe: ['straight', 'R'], moves: DODGES, dir: 1, then: 'counter', show: [['dodge', 'tap']], after: [['right', 'answer']] },
   { id: 'low', foe: ['body', 'R'], low: true, show: [['guard', 'twice']] },
   { id: 'pivot', moves: ['pivot'], then: 'side', show: [['left', 'push'], ['dodge', 'press']], after: [['right', 'tap']] },
-  { id: 'special', foe: ['straight', 'R'], moves: ['side'], dir: 1, then: 'special', grit: 60, show: [['dodge', 'tap']], after: [['right', 'vee']] },
+  { id: 'special', foe: ['straight', 'R'], moves: ['side'], dir: 1, then: 'special', grit: 60, show: [['dodge', 'tap']], after: [['deed', 'tap']] },
   { id: 'bye', tap: true },
 ];
 

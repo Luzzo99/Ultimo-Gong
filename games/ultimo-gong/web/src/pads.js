@@ -30,7 +30,7 @@ export const label = (kind, i) => (i === undefined || i < 0 ? '' : (LABELS[kind]
  *  jab, cross: the straight of the hand in front and of the other. upperMod, bodyMod: kept down, the punches become uppercuts or
  *  go to the body (bodyMod alone is the low guard). dash: the dodge to where the left stick points, the quick step back when it
  *  points nowhere or backwards. */
-export const ACTIONS = ['jab', 'cross', 'hookL', 'hookR', 'upperMod', 'bodyMod', 'guard', 'dash', 'dodgeL', 'dodgeR', 'back', 'special', 'upperL', 'upperR', 'bodyL', 'bodyR', 'low', 'pivotL', 'pivotR', 'view', 'camReset', 'pause'];
+export const ACTIONS = ['jab', 'cross', 'hookL', 'hookR', 'upperMod', 'bodyMod', 'guard', 'dash', 'dodgeL', 'dodgeR', 'back', 'special', 'finish', 'upperL', 'upperR', 'bodyL', 'bodyR', 'low', 'pivotL', 'pivotR', 'view', 'camReset', 'pause'];
 /** Until somebody changes it: the four in front are the two straights and the two hooks, the right shoulder turns them into
  *  uppercuts, the left trigger sends them to the body, the right trigger is the guard, the left shoulder the dodge. */
 export const DEFAULT = { jab: 2, cross: 3, hookL: 0, hookR: 1, upperMod: 5, bodyMod: 6, guard: 7, dash: 4, dodgeL: 14, dodgeR: 15, back: 13, special: 12, view: 11, camReset: 10, pause: 9 };
@@ -98,7 +98,7 @@ export class Pad {
     if (edge('camReset')) cmds.push({ k: 'cam', reset: true });
     // Punches: the hand is the one of the button; what is kept down says where it goes.
     const up = on('upperMod'), body = on('bodyMod'), both = up && body, lead = south ? 'R' : 'L', rear = south ? 'L' : 'R';
-    if ((both && !this.both) || edge('special')) cmds.push({ k: 'special' });
+    if ((both && !this.both) || edge('special')) cmds.push({ k: 'special' }); else if (edge('finish')) cmds.push({ k: 'finish' });
     this.both = both;
     if (!both) for (const a in PUNCH) if (edge(a)) { const h = HANDS[a], side = h === 'lead' ? lead : h === 'rear' ? rear : h; cmds.push({ k: 'punch', type: up && PUNCH[a] !== 'body' ? 'upper' : body ? 'body' : PUNCH[a], side }); }
     // Defence: the dodge goes where the left stick points; with the stick at rest, or pulled back, it is the quick step back.

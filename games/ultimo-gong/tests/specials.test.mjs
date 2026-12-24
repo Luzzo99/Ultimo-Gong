@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DT, Match, playerSpec } from '../web/src/sim.js';
 import { foe, FOES } from '../web/src/roster.js';
-import { COST, FINISH, FINISHERS, finishersOf, MOVES, movesOf, SHOTS, techniques } from '../web/src/specials.js';
+import { blow, COST, FINISH, FINISHERS, finishersOf, MOVES, movesOf, NEXT, RUN, SHOTS, techniques } from '../web/src/specials.js';
+import { own, sane, worth } from '../web/src/combos.js';
 import { Career, repair } from '../web/src/career.js';
 import './three.mjs';
 import { T } from '../web/src/text.js';
@@ -11,7 +12,7 @@ import { stop } from '../web/src/world.js';
 import { mirrorEvent } from '../web/src/net.js';
 const { STRIKE } = await import('../web/src/poses.js');
 
-const ALL = Object.keys(MOVES), quiet = (o = {}) => ({ ...structuredClone(foe('bullone')), gap: [1e6, 1e6], guard: { hi: 0.3, lo: 0, react: 0, slip: 0, adapt: 0, counter: 0 }, ...o });
+const ALL = Object.keys(MOVES), COUNTERS = ALL.filter((x) => !MOVES[x].blows), SERIES = ALL.filter((x) => MOVES[x].blows), quiet = (o = {}) => ({ ...structuredClone(foe('bullone')), gap: [1e6, 1e6], guard: { hi: 0.3, lo: 0, react: 0, slip: 0, adapt: 0, counter: 0 }, ...o });
 const mine = (o = {}) => ({ ...playerSpec({ power: 3, speed: 3, wind: 3, chin: 3 }), moves: ALL, finish: 'gong', ...o });
 /** A ring with a man who waits, and grit enough. */
 function ring({ spec = {}, foe: f = {}, grit = 60, ...o } = {}) { const m = new Match({ player: mine(spec), foe: quiet(f), seed: 4, size: { p: 1, f: 1 }, assist: false, ...o }); m.start(); m.stand(1.4); m.walkIn = 0; m.ai.wait = 1e6; m.ai.legs = () => {}; m.p.grit = grit; m.drain(); return m; }
@@ -26,13 +27,13 @@ function counter(id, then = (m) => m.special(), o) {
 const beaten = (o = {}, hp = 0.3, stun = 1.6) => { const m = ring(o); m.f.hp = m.f.max * hp; m.f.stun = stun; return m; };
 
 test('each defence has its own special counter, and the gesture is always the same', () => {
-  for (const id of ALL) for (const south of [false, true]) {
+  for (const id of COUNTERS) for (const south of [false, true]) {
     const r = counter(id, undefined, { playerSouth: south }); assert.ok(r.done, id); assert.equal(r.punch?.move, id); assert.equal(r.punch.type, MOVES[id].type); assert.equal(r.hit?.move, id, `${id} lands`); assert.equal(r.hit.tag, 'counter'); assert.equal(r.m.p.stat.tech, 1);
     const side = MOVES[id].hand === 'lead' ? r.m.p.lead : MOVES[id].hand === 'loaded' ? 'R' : r.m.p.lead === 'L' ? 'R' : 'L'; assert.equal(r.punch.side, side, `${id}, south ${south}`);
   }
 });
 test('it costs grit and breath, and brings none back', () => {
-  for (const id of ALL) { const r = counter(id), plain = counter(id, (m) => m.punch('straight', 'R')); assert.ok(r.m.p.grit < 60 - COST + 12, `${id}: ${r.m.p.grit}`); assert.ok(plain.m.p.grit > 60, 'a plain counter earns'); }
+  for (const id of COUNTERS) { const r = counter(id), plain = counter(id, (m) => m.punch('straight', 'R')); assert.ok(r.m.p.grit < 60 - COST + 12, `${id}: ${r.m.p.grit}`); assert.ok(plain.m.p.grit > 60, 'a plain counter earns'); }
   const m = ring(), was = m.p.st; m.p.counter = 1; m.p.after = 'side'; m.p.loaded = 'R'; m.special(); m.step(); assert.ok(was - m.p.st > MOVES.risacca.st * 0.5, `${was} → ${m.p.st}`);
 });
 test('what each one does besides the damage', () => {
@@ -107,11 +108,62 @@ test('the save: an old one is as good as before, a wrong choice is put right, an
   const c = new Career(store()); c.begin({ id: 'p_nino', name: 'Nino', south: false }); assert.deepEqual(c.player().spec.moves, ['risacca']); assert.equal(c.player().spec.finish, 'gong'); assert.equal(c.finisher('sipario'), false);
   const out = c.settle(foe('bullone'), win); assert.deepEqual(out.learned, { moves: ['stoccata'], finishers: [] }); assert.deepEqual(c.player().spec.moves, ['risacca', 'stoccata']); assert.deepEqual(c.settle(foe('bullone'), win).learned.moves, []);
   const old = { v: 2, id: 'p_nino', name: 'Nino', beaten: FOES.map((f) => f.id), won: [] }; assert.equal(repair({ ...old, finish: 'sipario' }).finish, 'sipario'); for (const bad of ['mareggiata', 'x', 3, null, undefined, {}]) assert.equal(repair({ ...old, finish: bad }).finish, '');
-  const d = new Career({ read: () => old, write() {} }); assert.equal(d.finisher('sipario'), true); assert.equal(d.player().spec.finish, 'sipario'); assert.equal(d.player().spec.moves.length, 4);
+  const d = new Career({ read: () => old, write() {} }); assert.equal(d.finisher('sipario'), true); assert.equal(d.player().spec.finish, 'sipario'); assert.equal(d.player().spec.moves.length, ALL.length);
 });
 test('every technique has its words, its poses and its place for the camera', () => {
-  for (const id of ALL) { const w = T.moves[id]; for (const k of ['name', 'when', 'what', 'did']) assert.ok(w[k], `${id}.${k}`); const hands = MOVES[id].hand === 'loaded' ? 'LR' : MOVES[id].hand === 'lead' ? 'L' : 'R'; for (const h of hands) { const S = STRIKE[id + h]; assert.ok(S && S.loadP && S.hitP, id + h); assert.notDeepEqual(S.hit, STRIKE[MOVES[id].type + h].hit); } }
+  for (const id of ALL) for (const k of ['name', 'when', 'what', 'did']) assert.ok(T.moves[id][k], `${id}.${k}`);
+  for (const id of SERIES) for (const [i, q] of MOVES[id].blows.entries()) { const S = STRIKE[q.pose]; assert.ok(S && S.loadP && S.hitP, q.pose); assert.equal(q.pose.at(-1), q.hand === 'lead' ? 'L' : 'R'); assert.equal(blow(id, i).more, MOVES[id].blows.length - 1 - i); }
+  for (const id of COUNTERS) { const hands = MOVES[id].hand === 'loaded' ? 'LR' : MOVES[id].hand === 'lead' ? 'L' : 'R'; for (const h of hands) { const S = STRIKE[id + h]; assert.ok(S && S.loadP && S.hitP, id + h); assert.notDeepEqual(S.hit, STRIKE[MOVES[id].type + h].hit); } }
   for (const [id, F] of Object.entries(FINISHERS)) { assert.ok(T.finishers[id].name && T.finishers[id].what); assert.equal(SHOTS[id].length, F.beats.length); let t = FINISH.seal; for (const q of F.beats) { assert.ok(STRIKE[q.pose]?.hitP, q.pose); assert.ok(q.t > t + 0.15, `${id}: ${q.t} after ${t}`); t = q.t; } assert.ok(F.end > t + 0.4); }
   for (const w of ['refused', 'up', 'far', 'bell']) assert.ok(T.fizzle[w]); for (const w of ['grit', 'when']) assert.ok(T.nospecial[w]);
 });
 test('for the other phone the same event has the other name', () => { for (const ev of ['finisher', 'sealed', 'fizzle', 'nospecial']) assert.equal(mirrorEvent({ ev, who: 'p' }).who, 'f'); });
+
+// ---- the series, and the combinations that open the way to them ------------------------------------------------------------
+/** Throws these punches one after the other as fast as they are taken, then does `then` at the first moment something is offered. */
+function chained(seq, then = (m) => m.special(), o = {}) {
+  const m = ring({ grit: 36, foe: { guard: { hi: 0, lo: 0, react: 0, slip: 0, adapt: 0, counter: 0 } }, ...o }), south = m.p.south, flip = (s) => (south ? (s === 'L' ? 'R' : 'L') : s); let i = 0, at = 0, did = null; const hp = m.f.hp, ev = [];
+  for (let t = 0; t < 5; t += DT) { if (i < seq.length && !m.p.act && !m.p.io.queue.length) { const [ty, s] = seq[i++].split(' '); m.punch(ty, flip(s)); } if (o.each) o.each(m, t); if (!did && i === seq.length) { const w = m.offers(); if (w) { did = w; at = t; then(m); } } m.step(); ev.push(...m.drain().map((e) => ({ ...e, t }))); }
+  return { m, ev, did, at, lost: hp - m.f.hp };
+}
+const L3 = ['straight L', 'straight R', 'hook L'], B3 = ['body L', 'body R', 'upper L'];
+test('after a combination of three punches or more a series can follow, the one that goes with its last blow', () => {
+  for (const south of [false, true]) for (const [seq, id] of [[L3, 'grandine'], [B3, 'argano']]) {
+    const r = chained(seq, undefined, { playerSouth: south }), n = MOVES[id].blows.length; assert.deepEqual(r.did, { k: 'move', id }, `${seq}, south ${south}`);
+    const mine = r.ev.filter((e) => e.t > r.at && e.ev === 'punch' && e.who === 'p'), hits = r.ev.filter((e) => e.t > r.at && e.ev === 'hit' && e.who === 'f'); assert.equal(mine.length, n); assert.deepEqual(mine.map((e) => e.type), MOVES[id].blows.map((q) => q.type)); assert.equal(hits.length, n, `${id}: all of them land on a man who stands there`);
+    assert.deepEqual(hits.map((e) => e.move), [...Array(n - 1).fill(undefined), id], 'only the last one is the big one'); assert.ok(hits.slice(1).every((e, i) => e.t - hits[i].t > 0.15 && e.t - hits[i].t < 0.35)); assert.equal(r.m.p.stat.tech, 1); assert.ok(r.m.p.grit < 36 + 40 - COST + 25);
+  }
+  assert.equal(chained(['straight L', 'straight R']).did, null, 'two are not enough'); assert.equal(chained(L3, undefined, { spec: { moves: ['risacca'] } }).did, null, 'who has not learned one is offered none'); assert.equal(chained(L3, undefined, { spec: { moves: ['argano'] } }).did.id, 'argano', 'who knows only one has that one');
+});
+test('the offer lasts a moment, and one more punch, a blow taken or the bell takes it away', () => {
+  const r = chained(L3, () => {}); assert.ok(r.did); assert.equal(r.m.offers(), null); assert.equal(r.m.p.run, 0);
+  const m = ring({ grit: 36 }); m.p.run = RUN.t; m.p.runEnd = 'hook'; assert.equal(m.offers().id, 'grandine'); assert.ok(m.left(m.offers()) === 1); m.p.grit = COST - 1; assert.equal(m.offers(), null); m.p.grit = 36; m.p.stun = 0.4; assert.equal(m.offers(), null, 'dazed'); m.p.stun = 0; m.f.x += 6 * (m.f.x > m.p.x ? 1 : -1); m.f.z += 6 * (m.f.z > m.p.z ? 1 : -1); assert.equal(m.offers(), null, 'too far');
+});
+test('a series stops when a blow finds nothing, when it is parried and when the player goes away', () => {
+  const slip = chained(L3, (m) => m.special(), { each: (m) => { const a = m.p.act; if (a && a.move && a.i === 1 && !a.done) { m.f.x += (m.f.x - m.p.x) * 0.1; m.f.z += (m.f.z - m.p.z) * 0.1; } } }), S = slip.ev.filter((e) => e.who === 'p' && e.t > slip.at); assert.equal(S.filter((e) => e.ev === 'punch').length, 2); assert.ok(S.some((e) => e.ev === 'whiff'));
+  const away = chained(L3, (m) => m.special(), { each: (m) => { const a = m.p.act; if (a && a.move && a.i === 1 && a.done && !m.gone) { m.gone = true; m.evade(1); } } }); assert.equal(away.ev.filter((e) => e.ev === 'punch' && e.who === 'p' && e.t > away.at).length, 2, 'a dodge asked in the middle of it is heard'); assert.ok(away.ev.some((e) => e.ev === 'dodge' && e.who === 'p'));
+});
+test('it is never better than the same time spent boxing: grit is what it costs', () => {
+  for (const id of SERIES) { const M = MOVES[id], sum = M.blows.reduce((a, q) => a + q.dmg, 0), time = M.blows.reduce((a, q) => a + q.hit + NEXT, 0); assert.ok(sum > 7 && sum < 11, `${id}: ${sum}`); assert.ok(M.blows.reduce((a, q) => a + q.st, 0) >= 10); assert.ok(time < 1.1); }
+});
+
+test('a special move that is possible takes the place of a punch that has not landed; its own blows it leaves alone', () => {
+  const m = ring({ grit: 60 }); m.p.counter = 0.9; m.p.counterK = 1.2; m.p.after = 'side'; m.p.loaded = 'R'; m.punch('hook', 'L'); const was = m.p.stat.thrown; run(m, 0.08); assert.equal(m.p.act.type, 'hook'); assert.ok(!m.p.act.move); m.special(); const ev = run(m, 0.5); assert.equal(ev.filter((e) => e.ev === 'hit').length, 1); assert.equal(ev.find((e) => e.ev === 'hit').move, 'risacca'); assert.equal(m.p.stat.thrown, was + 1, 'one punch, not two');
+  const g = m.p.grit; m.p.grit = 90; m.p.counter = 0.9; m.special(); run(m, 0.05); m.special(); run(m, 0.1); assert.ok(m.p.act.move === 'risacca' && m.p.act.t > 0.1, 'asked for twice, it is not begun again'); assert.ok(g >= 0);
+  const n = ring({ grit: 60 }); n.punch('straight', 'L'); n.step(); n.special(); assert.ok(run(n, 0.6).some((e) => e.ev === 'hit' && !e.move), 'without an opening the punch goes on');
+});
+
+// ---- combinations written by the player ------------------------------------------------------------------------------------
+test('a combination of his own: what is allowed, what is kept, what it does in the ring', () => {
+  const store = () => { let v = null; return { read: () => v, write: (s) => { v = structuredClone(s); } }; }, box = store(), c = new Career(box), win = { winner: 'p', how: 'KO', tally: null, round: 1, time: 20 }; c.begin({ id: 'p_nino', name: 'Nino', south: false });
+  const Q = ['hook R', 'body L', 'upper R']; assert.equal(c.compose(0, Q.slice(0, 2)), 'short'); assert.equal(c.compose(0, ['hook L', 'hook L', 'hook L']), 'same'); assert.equal(c.compose(0, L3), 'known'); assert.equal(c.compose(1, Q), 'locked'); assert.equal(c.compose(0, Q, 2), ''); assert.deepEqual(box.read().mine[0], { n: 2, seq: Q });
+  for (const f of FOES.slice(0, 3)) c.settle(f, win); assert.equal(c.compose(1, Q), 'twice'); assert.equal(c.compose(1, [...Q, 'hook L'], 2), ''); assert.notEqual(c.s.mine[1].n, 2, 'two combinations never have the same name');
+  assert.deepEqual(new Career(box).s.mine, c.s.mine, 'saved and read again'); assert.equal(c.player().spec.recipes.length, 2); assert.ok(c.playAs(FOES[0].id).spec.recipes.length === 3);
+  const r = chained(Q, () => {}, { spec: { recipes: own(c.s) } }), hit = r.ev.filter((e) => e.ev === 'hit' && e.who === 'f').pop(); assert.equal(hit.combo, own(c.s)[0].name); assert.equal(r.did?.id, 'argano'); assert.equal(c.compose(0, null), ''); assert.equal(c.s.mine[0], null);
+  assert.ok(worth(['straight L', 'hook R', 'upper L', 'body R']) <= 1.55); assert.ok(worth(Q) < worth([...Q, 'straight L']));
+});
+test('a spoiled save gives back what can be saved and nothing else', () => {
+  const s = { beaten: FOES.slice(0, 6).map((f) => f.id) }; for (const bad of [undefined, null, 3, 'x', {}, [1, 2], [{ seq: 'x' }], [{ seq: ['kick L', 'hook L', 'hook R'] }], [{ n: 0, seq: L3 }]]) assert.deepEqual(sane(bad, s), [null, null, null]);
+  const Q = ['hook R', 'body L', 'upper R']; assert.deepEqual(sane([{ n: 99, seq: [...Q, 'hook L', 'hook L', 'hook L'] }, { n: 0, seq: Q }, { n: 0, seq: Q }], s), [{ n: 0, seq: [...Q, 'hook L'] }, { n: 1, seq: Q }, null]); assert.deepEqual(sane([null, { n: 1, seq: Q }], { beaten: [] }), [null, null, null]);
+  assert.deepEqual(repair({ v: 2, id: 'p_nino', name: 'Nino', beaten: [], won: [] }).mine, [null, null, null]);
+});

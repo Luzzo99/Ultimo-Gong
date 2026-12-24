@@ -7,6 +7,7 @@ import { count, KINDS, LEVELS, PAY, STEP, TRAINS } from './games.js';
 import { worth } from './profile.js';
 import { climb, table } from './ranking.js';
 import { BLANK, corner, CRAFT, current, DRILL_SKILLS, engine, fightXp, grow as addGrowth, GYM_CAP, levelOfXp, mine, overall, rankOf, recipe, START, STATS, tierOf, work, xpFor } from './stats.js';
+import { fault, own, places, sane as series } from './combos.js';
 import { FINISHERS, finishersOf, movesOf, techniques } from './specials.js';
 import { ahead, BOOST, purseOf, sane, stop, stopOpen, suits, zone, zoneOpen, ZONES } from './world.js';
 
@@ -57,17 +58,18 @@ export const DRILLS = KINDS;
 const defaults = () => ({ music: 0.7, sfx: 0.9, level: 1, aid: 2, shake: 2, flash: false, calm: false, blood: true, haptics: true, quality: 0, rate: 0, sweep: 1, fps: false, ...FREE, ...CONTROLS }); // sweep: how long the thumb has to go for an uppercut
 /** How he plays. ctrl: 0 gestures as they come, 1 gestures as he has set them, 2 the controller alone, 3 both at once. t…: the glass (how far the left thumb goes for
  *  full speed and how short a flick may be, 1 = as made; ms of a still thumb for the guard; share of the width for the legs; share of the height for the camera;
- *  legs on the right; how large the two buttons are and how much they can be seen, 1 = as made; what the signs do, where it is not the usual). p…: the controller (stick, dead zone, triggers, camera, right stick up and down: 0 closer, 1 higher;
+ *  legs on the right; how large the two buttons are and how much they can be seen, 1 = as made; whether the special moves have a button when they are possible, or only the gesture; what the signs do, where it is not the usual). p…: the controller (stick, dead zone, triggers, camera, right stick up and down: 0 closer, 1 higher;
  *  what the buttons do, where it is not the usual). */
-export const CONTROLS = { ctrl: 0, tMove: 1, tFlick: 1, tHold: 130, tSplit: 0.5, tStrip: 0.25, tSwap: false, tKnob: 1, tShade: 0.8, tMap: '', pSens: 1, pDead: 0.22, pTrig: 0.35, pCam: 1, pCamY: 0, pMap: '' };
+export const CONTROLS = { ctrl: 0, tMove: 1, tFlick: 1, tHold: 130, tSplit: 0.5, tStrip: 0.25, tSwap: false, tKnob: 1, tShade: 0.8, tDeed: true, tMap: '', pSens: 1, pDead: 0.22, pTrig: 0.35, pCam: 1, pCamY: 0, pMap: '' };
 export const LIMITS = { ctrl: [0, 3], tMove: [0.6, 1.6], tFlick: [0.7, 1.4], tHold: [90, 260], tSplit: [0.35, 0.65], tStrip: [0.12, 0.38], tKnob: [0.8, 1.35], tShade: [0.3, 1], pSens: [0.6, 1.6], pDead: [0.08, 0.4], pTrig: [0.1, 0.9], pCam: [0.4, 2], pCamY: [0, 1] };
 const SPAN = { ...RANGE, ...LIMITS }, ADVICE = 3; // fights with somebody at the corner who reminds you of what the thumbs can do
 const fresh = () => ({
   v: VERSION, name: '', id: '', south: false, stats: { power: 0, speed: 0, wind: 0, chin: 0 }, purse: 0, own: ['g_base', 't_base', 'b_base'], gear: { gloves: 'g_base', shorts: 't_base', boots: 'b_base' },
-  beaten: [], rec: { w: 0, l: 0, d: 0, ko: 0 }, sessions: 0, combos: {}, best: {}, gym: {}, lesson: false, swipe: false, flow: false, advice: ADVICE, crowned: false, fights: 0, set: defaults(),
+  beaten: [], rec: { w: 0, l: 0, d: 0, ko: 0 }, sessions: 0, combos: {}, best: {}, gym: {}, lesson: false, swipe: false, flow: false, dual: false, advice: ADVICE, crowned: false, fights: 0, set: defaults(),
   // best: the finest work on each exercise, 0-100, since the first careers; gym: for each exercise, one [points, goals] for each level tried
-  // swipe: he knows the gestures, flow: and the two buttons with the special moves; a career from before them is told about it
+  // swipe: he knows the gestures, flow: and the two buttons with the special moves, dual: and the third one that comes and goes; a career from before them is told about it
   // won: stops of the world tour already won; cup: a tournament half way, { id, step, hp: share of health left }; at: the zone where he is
+  mine: [null, null, null], // the combinations he has written, see combos.js
   finish: '', // the finishing move he has chosen among those he knows; '' the first one. What he knows comes from what he has won: see specials.js
   won: [], cup: null, at: 'italia',
   boxers: {}, // the growth of whoever has been played: 'me' for the player's own, else the id in the roster; see stats.js
@@ -82,7 +84,7 @@ export function repair(raw) {
   s.name = typeof raw.name === 'string' ? raw.name.slice(0, 18) : '';
   s.id = LOOKS[raw.id] && raw.id.startsWith('p_') ? raw.id : '';
   s.born = num(raw.born, 0, 0, 1e15); s.n = Math.round(num(raw.n, 0)); s.after = num(raw.after, 0, 0, 1e15);
-  s.south = !!raw.south; s.lesson = !!raw.lesson; s.swipe = !!raw.swipe; s.flow = !!raw.flow; s.crowned = !!raw.crowned;
+  s.south = !!raw.south; s.lesson = !!raw.lesson; s.swipe = !!raw.swipe; s.flow = !!raw.flow; s.dual = !!raw.dual; s.crowned = !!raw.crowned;
   for (const k in s.stats) s.stats[k] = num(raw.stats?.[k], 0, 0, 10);
   s.purse = Math.round(num(raw.purse, 0)); s.sessions = Math.round(num(raw.sessions, 0, 0, 99)); s.fights = Math.round(num(raw.fights, 0)); s.advice = 'swipe' in raw ? Math.round(num(raw.advice, s.fights + ADVICE)) : s.fights + ADVICE;
   for (const k in s.rec) s.rec[k] = Math.round(num(raw.rec?.[k], 0));
@@ -95,6 +97,7 @@ export function repair(raw) {
   for (const p of TROPHIES) if (s.won.includes(p.stop) && !s.own.includes(p.id)) s.own.push(p.id); else if (!s.won.includes(p.stop) && s.own.includes(p.id)) s.own.splice(s.own.indexOf(p.id), 1);
   { const c = raw.cup, p = c && stop(c.id); if (p && p.field?.length > 1 && stopOpen(s, p)) { const step = Math.round(num(c.step, 0, 0, p.field.length - 1)); if (step > 0) s.cup = { id: p.id, step, hp: num(c.hp, 1, 0.05, 1) }; } }
   { const z = zone(raw.at); if (z && z.id !== 'mondo' && zoneOpen(s, z)) s.at = z.id; }
+  s.mine = series(raw.mine, s);
   if (typeof raw.finish === 'string' && finishersOf(s).includes(raw.finish)) s.finish = raw.finish;
   for (const k in s.gear) if (item(raw.gear?.[k])?.slot === k && s.own.includes(raw.gear[k])) s.gear[k] = raw.gear[k];
   if (raw.combos && typeof raw.combos === 'object') for (const k of Object.keys(raw.combos).slice(0, 80)) s.combos[k] = num(raw.combos[k], 0);
@@ -134,6 +137,8 @@ export class Career {
   circuitOf(f) { return CIRCUITS[f.circuit]; }
   /** What to do next, at home or around the world: see world.js. null when everything is won. */
   get goal() { return ahead(this.s); }
+  /** Writes a combination of his own in place i, or empties it (seq null). Returns why not, '' when it is done: see fault() in combos.js. */
+  compose(i, seq, n = 0) { const s = this.s; if (!(i >= 0 && i < places(s))) return 'locked'; if (seq) { const why = fault(seq, s.mine.filter((_, j) => j !== i)); if (why) return why; } const was = s.mine.slice(); was[i] = seq ? { n, seq: [...seq] } : null; s.mine = series(was, s); this.save(); return ''; }
   /** What he can do besides punches: { moves, finishers, finish }. */
   get techniques() { return { moves: movesOf(this.s), finishers: finishersOf(this.s), finish: techniques(this.s).finish }; }
   /** The finishing move he wants to use. */
@@ -145,9 +150,9 @@ export class Career {
 
   perks() { const p = {}; for (const k in this.s.gear) for (const [n, v] of Object.entries(item(this.s.gear[k]).perks)) p[n] = (p[n] || 0) + v; return p; }
   look(gear = this.s.gear) { return { ...LOOKS[this.s.id || 'p_nino'], gloves: item(gear.gloves).look, shorts: { ...item(gear.shorts).look }, boots: item(gear.boots).look }; }
-  player() { const perks = this.perks(); return { id: this.s.id || 'p_nino', key: 'me', name: this.s.name || T.names[this.s.id || 'p_nino'], look: this.look(), stats: { ...this.s.stats }, perks, spec: { ...engine(this.boxer().stats, perks), ...techniques(this.s) }, south: this.s.south }; }
+  player() { const perks = this.perks(); return { id: this.s.id || 'p_nino', key: 'me', name: this.s.name || T.names[this.s.id || 'p_nino'], look: this.look(), stats: { ...this.s.stats }, perks, spec: { ...engine(this.boxer().stats, perks, own(this.s)), ...techniques(this.s) }, south: this.s.south }; }
   /** A boxer of the roster in the player's corner, as he has grown: his own stats and his own combination, none of the gear. */
-  playAs(id) { const f = foe(id); return { id: f.id, key: f.id, name: `${f.nick.replace(/ /g, '\u00a0')} ${f.first} ${f.last}`, look: LOOKS[f.id], stats: { ...this.s.stats }, perks: {}, spec: { ...engine(this.boxer(id).stats, {}, [recipe(f)]), ...techniques(this.s) }, south: !!f.south, style: f.id }; }
+  playAs(id) { const f = foe(id); return { id: f.id, key: f.id, name: `${f.nick.replace(/ /g, '\u00a0')} ${f.first} ${f.last}`, look: LOOKS[f.id], stats: { ...this.s.stats }, perks: {}, spec: { ...engine(this.boxer(id).stats, {}, [recipe(f), ...own(this.s)]), ...techniques(this.s) }, south: !!f.south, style: f.id }; }
 
   // ---- growth ----------------------------------------------------------------------
   /** Everything about a boxer that can be played: 'me' for the player's own, else a boxer of the roster. */

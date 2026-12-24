@@ -5,13 +5,14 @@ import { flag, profile } from './profile.js';
 import { recipe, tierOf } from './stats.js';
 import { CODE } from './net.js';
 import { COMBOS } from './sim.js';
-import { COST, FINISH, FINISHERS, MOVES } from './specials.js';
+import { fault, MOST, NAMES, PLACES, PUNCHES, places, worth } from './combos.js';
+import { COST, FINISH, FINISHERS, MOVES, RUN } from './specials.js';
 import { LIMITS } from './career.js';
 import { DOES, parseSigns, SIGNS } from './thumbs.js';
 import { ACTIONS, label } from './pads.js';
 import { esc, KNOBS } from './hud.js';
 import { VERSION } from './version.js';
-import { gesture, icon, star } from './icons.js';
+import { drawn, gesture, icon, star } from './icons.js';
 import { LV } from './drills.js';
 import { count, GOALS, LEVELS, PAY } from './games.js';
 import { frame, hand } from './camera.js';
@@ -20,6 +21,9 @@ import { ada, btn, clock, edges, face, G, glyph, grown, head, ico, levelNote, pi
 import { Pages } from './pages.js';
 
 const card = picture;
+const SERIES = Object.keys(MOVES).filter((k) => MOVES[k].blows), COUNTERS = Object.keys(MOVES).filter((k) => !MOVES[k].blows);
+/** A punch as the glass wants it, and its name, for the hand he leads with. */
+const blow = (x, south) => { const [t, s] = x.split(' '), side = south ? (s === 'L' ? 'R' : 'L') : s; return { sign: gesture(...drawn(t, side, south ? 'R' : 'L')), name: T.tech.punches[t === 'straight' ? x : `${t} ${side}`] }; };
 
 export class Ui {
   constructor(root, app) {
@@ -228,11 +232,25 @@ export class Ui {
     const from = (id) => { const f = FOES.find((x) => x.id === id); return f ? X.beat(esc(f.nick)) : X.win(esc(stop(id)?.name || '')); }, lock = (id) => `<span class="small lk">${icon('lock')}${from(id)}</span>`;
     const move = (id) => { const w = T.moves[id], on = has.moves.includes(id); return `<li class="tq${on ? '' : ' off'}"><b>${w.name}</b><span>${w.when}</span><p>${w.what}</p>${on ? '' : lock(MOVES[id].from)}</li>`; };
     const fin = (id) => { const w = T.finishers[id], on = has.finishers.includes(id), sel = has.finish === id; return on ? `<li><button class="tq${sel ? ' on' : ''}" data-a="finisher" data-v="${id}" aria-pressed="${sel}"><b>${w.name}</b><span>${sel ? X.chosen : X.choose}</span><p>${w.what}</p></button></li>` : `<li class="tq off"><b>${w.name}</b><p>${w.what}</p>${lock(FINISHERS[id].from)}</li>`; };
-    this.set(`<section class="screen solid tech">${head(X.title, 'train')}<div class="scroll"><p class="vee">${gesture('vee')}<span>${X.how}</span></p>
-      <h3 class="lbl">${X.counters}</h3><p class="small">${X.countersSay(COST)}</p><ul class="tqs">${Object.keys(MOVES).map(move).join('')}</ul>
+    const done = (n) => `<span class="small" style="display:block;margin-top:4px">${s.combos[n] ? `${T.combos.done}: ${s.combos[n]}` : T.combos.todo}</span>`;
+    const own3 = (wins, i) => { const q = s.mine[i]; return i >= places(s) ? `<li class="tq off"><b>${X.mine} ${i + 1}</b><span class="small lk">${icon('lock')}${X.places(wins)}</span></li>` : `<li><button class="tq${q ? ' on' : ''}" data-a="compose" data-v="${i}"><b>${q ? NAMES[q.n] : X.empty}</b>${q ? `<span>${X.edit}</span><p class="blows">${q.seq.map((x) => { const w = blow(x, s.south); return `<i>${w.sign}${w.name}</i>`; }).join('')}</p>${done(NAMES[q.n])}` : ''}</button></li>`; };
+    this.set(`<section class="screen solid tech">${head(X.title, 'train')}<div class="scroll"><p class="vee">${gesture(this.app.opt.tDeed ? 'deedB' : 'vee')}<span>${X.how}</span></p>
+      <h3 class="lbl">${X.counters}</h3><p class="small">${X.countersSay(COST)}</p><ul class="tqs">${COUNTERS.map(move).join('')}</ul>
+      <h3 class="lbl">${X.series}</h3><p class="small">${X.seriesSay(RUN.long, COST)}</p><ul class="tqs">${SERIES.map(move).join('')}</ul>
       <h3 class="lbl">${X.finals}</h3><p class="small">${X.finalsSay(Math.round(FINISH.hp * 100), FINISH.cost)}</p><ul class="tqs">${Object.keys(FINISHERS).map(fin).join('')}</ul>
-      <h3 class="lbl">${T.combos.title}</h3><p class="small" style="margin-bottom:8px">${T.combos.hint}</p>${COMBOS.map((c) => `<div class="note"><b>${c.name}</b>${c.seq.map(k).join('')}<span class="small" style="display:block;margin-top:4px">${s.combos[c.name] ? `${T.combos.done}: ${s.combos[c.name]}` : T.combos.todo}</span></div>`).join('')}</div></section>`);
+      <h3 class="lbl">${X.mine}</h3><p class="small">${X.combosSay}</p><ul class="tqs">${PLACES.map(own3).join('')}</ul>
+      <h3 class="lbl">${X.combos}</h3><p class="small" style="margin-bottom:8px">${T.combos.hint}</p>${COMBOS.map((c) => `<div class="note"><b>${c.name}</b>${c.seq.map(k).join('')}<span class="small" style="display:block;margin-top:4px">${s.combos[c.name] ? `${T.combos.done}: ${s.combos[c.name]}` : T.combos.todo}</span></div>`).join('')}</div></section>`);
     if (top) this.root.querySelector('.tech .scroll').scrollTop = top;
+  }
+
+  /** Writing a combination: q, what is written so far, { i: place, n: name, seq }. */
+  compose(q) {
+    const s = this.c.s, X = T.tech, C = X.compose, why = fault(q.seq, s.mine.filter((_, j) => j !== q.i)), full = q.seq.length >= MOST;
+    this.set(`<section class="screen solid tech" data-page="compose">${head(C.title, 'combos')}<div class="scroll"><p class="small">${C.how}</p>
+      <div class="note seq"><b>${NAMES[q.n]}</b><ol>${Array.from({ length: MOST }, (_, j) => { const w = q.seq[j] && blow(q.seq[j], s.south); return `<li class="${w ? 'on' : ''}">${w ? `${w.sign}<span>${w.name}</span>` : j + 1}</li>`; }).join('')}</ol><p class="small" aria-live="polite">${why ? C.fault[why] : X.worth(worth(q.seq))}</p></div>
+      <div class="punches">${PUNCHES.map((x) => { const w = blow(x, s.south); return `<button data-a="cAdd" data-v="${x}"${full ? ' disabled' : ''}>${w.sign}<span>${w.name}</span></button>`; }).join('')}</div>
+      <div class="duo">${btn('cUndo', C.undo, 'ghost wide')}${btn('cName', C.name, 'ghost wide')}</div>
+      <div style="display:grid;gap:8px;margin-top:10px"><button class="btn wide" data-a="cSave"${why ? ' disabled' : ''}>${C.save}</button>${s.mine[q.i] ? btn('cDrop', C.drop, 'ghost wide') : ''}</div></div></section>`);
   }
 
   options(from = 'hub') {
@@ -252,7 +270,7 @@ export class Ui {
     const custom = mode === 1 || mode === 3, kind = I.kind || 'pad', M = I.device.map, signs = parseSigns(o.tMap), wait = this.app.binding || '';
     const sl = (k, l, show) => { const [a, b] = LIMITS[k]; return `<label class="opt"><span>${l}<b data-o="${k}">${show(o[k])}</b></span><input type="range" min="${a}" max="${b}" step="${STEPS[k]}" data-i="ctl:${k}" value="${o[k]}"></label>`; };
     const ch = (k, l, list) => `<div class="opt"><span>${l}</span>${seg('set:' + k, list, typeof o[k] === 'boolean' ? +o[k] : Math.round(o[k]))}</div>`;
-    const touch = `<h3>${C.touchTitle}</h3><div class="kprev" style="--k:${o.tKnob};--shade:${o.tShade}" aria-hidden="true">${KNOBS}</div>${sl('tKnob', C.knob, C.pct)}${sl('tShade', C.shade, C.pct)}${sl('tMove', C.move, C.pct)}${sl('tFlick', C.flick, C.pct)}${sl('tHold', C.hold, C.ms)}${ch('sweep', O.sweep, O.sweeps)}<p class="small pulse">${O.sweepHint}</p>${custom ? `
+    const touch = `<h3>${C.touchTitle}</h3><div class="kprev" style="--k:${o.tKnob};--shade:${o.tShade}" aria-hidden="true">${KNOBS}</div>${sl('tKnob', C.knob, C.pct)}${sl('tShade', C.shade, C.pct)}${ch('tDeed', C.deed, C.deeds)}${sl('tMove', C.move, C.pct)}${sl('tFlick', C.flick, C.pct)}${sl('tHold', C.hold, C.ms)}${ch('sweep', O.sweep, O.sweeps)}<p class="small pulse">${O.sweepHint}</p>${custom ? `
       <div class="zonebox"><div class="zones${o.tSwap ? ' swap' : ''}" style="--split:${o.tSplit};--strip:${o.tStrip}" aria-hidden="true"><i class="zc">${icon('cam')}</i><i class="zl">${gesture('drag')}</i><i class="zr">${gesture('up')}</i></div><div>${ch('tSwap', C.side, C.sides)}${sl('tSplit', C.split, C.pct)}${sl('tStrip', C.strip, C.pct)}</div></div>${o.tSwap ? `<p class="small pulse">${C.swapNote}</p>` : ''}
       <h3>${C.signs}</h3><p class="small">${C.signsHint}</p><div class="binds">${Object.keys(SIGNS).map((s) => `<label class="bind">${glyph(s)}<span>${C.signNames[s]}</span><select data-i="sign:${s}" aria-label="${esc(C.signNames[s])}">${Object.keys(DOES).filter((f) => f !== 'dodge' || s === 'fling').map((f) => `<option value="${f}"${f === (signs[s] || SIGNS[s]) ? ' selected' : ''}>${C.does[f]}</option>`).join('')}</select></label>`).join('')}</div><p class="small pulse">${C.fixed}</p>` : `<p class="small pulse">${C.onlyCustom}</p>`}`;
     const pad = `<h3>${C.padTitle}</h3><p class="padline${I.padOn ? ' on' : ''}">${!navigator.getGamepads ? C.noApi : I.padOn ? `${C.found(T.pads.names[kind])}${I.standard ? '' : ` ${C.odd}`}<small>${esc(I.name.slice(0, 90))}</small>` : C.none}</p>${I.padOn ? `<p class="small" data-o="padtest">${C.test}</p>` : ''}

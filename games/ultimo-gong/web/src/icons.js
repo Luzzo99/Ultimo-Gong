@@ -6,7 +6,7 @@ const dot = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="current
 const SHIELD = '<path d="M24 12l9 3v8c0 6-4 10-9 12.500-5-2.500-9-6.500-9-12.500v-8z"/>';
 
 /** kind: tap, up (a short flick), long (from the bottom to the top), longslant (the same, slanting: the uppercut of that hand), slant (a hook), down, aside (a dodge), hold, charge (kept, then a punch), sink (kept, and lower),
- *  drag, pull (the left thumb thrown back and lifted), two (both thumbs), vee (down and up without lifting), round (walk in, and dodge); guardB, lowB, dodgeB: the two buttons. side: L or R, which way it goes. */
+ *  drag, pull (the left thumb thrown back and lifted), two (both thumbs), vee (down and up without lifting), round (walk in, and dodge); guardB, lowB, dodgeB: the two buttons, deedB: the one that comes and goes. side: L or R, which way it goes. */
 export function gesture(kind, side = 'L') {
   const r = side === 'R';
   if (kind === 'tap') return svg(`${dot(24, 24, 6)}<circle cx="24" cy="24" r="14"/>`);
@@ -23,10 +23,17 @@ export function gesture(kind, side = 'L') {
   if (kind === 'two') return svg(`${dot(14, 24)}${dot(34, 24)}<circle cx="14" cy="24" r="10"/><circle cx="34" cy="24" r="10"/>`);
   if (kind === 'guardB' || kind === 'lowB') return svg(`<circle cx="24" cy="24" r="20"/>${SHIELD}${kind === 'lowB' ? '<path d="M17 38h14" stroke-width="3"/>' : ''}`);
   if (kind === 'dodgeB') return svg(`<circle cx="24" cy="24" r="20"/><path d="M15 16l8 8-8 8M25 16l8 8-8 8"/>`);
+  if (kind === 'deedB') return svg(`<circle cx="24" cy="24" r="20"/><path d="M24 12l3.600 8 8.800 1-6.600 6 1.900 8.800L24 31.300l-7.700 4.500 1.900-8.800-6.600-6 8.800-1z"/>`);
   if (kind === 'vee') return svg(`${dot(9, 9)}<path d="M12 16 21 38 38 9M27 13l11-5 4 11"/>`);
   if (kind === 'round') return svg(flip(`${dot(37, 39)}<path d="M37 30C38 15 27 7 10 12M17 4l-9 8 9 8"/>`, r));
   return svg(flip(`${dot(39, 24)}<path d="M31 24H8M18 14 7 24l11 10"/>`, r)); // aside
 }
+/** What the button that comes and goes would do, in a circle of 100: one drawing for each special move and series, one for the signature punch, one for the finishing moves. */
+const DEEDS = {
+  risacca: 'M27 63C24 38 46 24 62 36c10 8 7 24-5 25-9 1-13-9-6-14M36 66c12 9 29 8 38-3', stoccata: 'M22 50h50M57 34l17 16-17 16M22 38v24', mannaia: 'M28 38c10-14 31-16 38 2l2 24M54 52l14 17 11-19', cardine: 'M34 26v48M34 66c22 0 34-13 35-32M57 43l12-12 10 14',
+  grandine: 'M31 28l-6 16M47 25l-7 20M63 28l-6 16M40 56l-6 16M57 54l-8 23M73 47l-6 17', argano: 'M50 74V30M34 46l16-18 16 18M30 62c0 9 8 14 20 14s20-5 20-14', sign: 'M50 24l7.500 17 18.500 2-14 12.500 4 18.500-16-9.500L34 74l4-18.500L24 43l18.500-2z', finish: 'M50 27a22 22 0 1 0 .1 0M50 41a8 8 0 1 0 .1 0M20 30l-6-5M80 30l6-5M50 15V9',
+};
+export const deedSign = (w) => `<path d="${DEEDS[w.k === 'move' ? w.id : w.k] || DEEDS.sign}"/>`;
 /** The gesture of a punch: [kind, side]. lead: the hand in front. */
 export const drawn = (type, side, lead = 'L') => (type === 'straight' ? [side === lead ? 'tap' : 'up'] : type === 'hook' ? ['slant', side] : [type === 'upper' ? 'long' : 'down']);
 

@@ -6,7 +6,7 @@ import { SCALE } from './scales.js';
 import { MOVES } from './specials.js';
 
 /** Raised when the messages change: a phone with an old page is told to reload it. */
-export const PROTOCOL = 2;
+export const PROTOCOL = 3;
 export const TICK = 1 / 120;
 export const SNAP_EVERY = 6; // ticks between two pictures of the fight: 20 a second
 export const CODE = /^[A-HJ-NP-Z]{4}$/; // letters that are not mistaken for one another
@@ -63,7 +63,7 @@ export function give(m, b, c, n) {
 
 // ---- the state of a fight ----------------------------------------------------------------------
 /** What changes in a boxer while the fight goes on. The rest comes from who he is, and both ends build it for themselves. */
-export const MOVING = ['hp', 'cap', 'st', 'stCap', 'guard', 'act', 'last', 'guardOn', 'guardLow', 'guardT', 'stun', 'daze', 'counter', 'counterK', 'loaded', 'suits', 'open', 'grit', 'rest', 'invul', 'streak', 'streakT',
+export const MOVING = ['hp', 'cap', 'st', 'stCap', 'guard', 'act', 'last', 'guardOn', 'guardLow', 'guardT', 'stun', 'daze', 'counter', 'counterK', 'loaded', 'suits', 'run', 'runEnd', 'open', 'grit', 'rest', 'invul', 'streak', 'streakT',
   'downs', 'downsRound', 'getup', 'chain', 'chainT', 'armor', 'low', 'head', 'dodges', 'dodgeT', 'bal', 'coil', 'coilK', 'coilT', 'load', 'held', 'loadT', 'spent', 'stat', 'card', 'io',
   'x', 'z', 'yaw', 'vx', 'vz', 'px', 'pz', 'see', 'go', 'way', 'lunge', 'stride', 'stepped', 'pushT', 'pushRest', 'pushed', 'rope', 'tired', 'spin', 'fresh', 'after'];
 /** What is who he is. */
@@ -92,7 +92,7 @@ export const apply = (was, d) => ({ b: [changed(was?.b[0], d.b[0]), changed(was?
 
 /** An action that goes on keeps its object: whoever draws it sees one punch, not a new one at every picture. */
 export function carry(was, now) {
-  if (!was || !now || was.k !== now.k || !(now.n !== undefined ? was.n === now.n : was.id !== undefined && was.id === now.id)) return now;
+  if (!was || !now || was.k !== now.k || was.i !== now.i || !(now.n !== undefined ? was.n === now.n : was.id !== undefined && was.id === now.id)) return now;
   for (const k of Object.keys(was)) if (!(k in now)) delete was[k];
   return Object.assign(was, now);
 }

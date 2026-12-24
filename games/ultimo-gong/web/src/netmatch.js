@@ -7,6 +7,7 @@ import { clamp } from './moves.js';
 
 /** What of my own is seen and heard without waiting for the server: the beginnings of what I asked. */
 const FORETOLD = new Set(['punch', 'dodge', 'special', 'finisher', 'tapped']);
+const name = (ev, e) => `${ev}${e.n}/${e.i || 0}`; // a series is one order and several beginnings
 const fine = (v) => Math.round(clamp(v, -1, 1) * 20) / 20;
 const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -52,7 +53,7 @@ export class NetMatch extends Match {
   // ---- time -------------------------------------------------------------------------------
   emit(ev, data) {
     if (this.replay || !FORETOLD.has(ev) || data.who !== 'p') return;
-    if (data.n !== undefined) this.shown.add(ev + data.n);
+    if (data.n !== undefined) this.shown.add(name(ev, data));
     super.emit(ev, data);
   }
   drain() { const out = this.heard.concat(super.drain()); this.heard = []; return out; }
@@ -68,7 +69,7 @@ export class NetMatch extends Match {
    *  played, slack: how early my orders arrive, ev }. */
   receive(msg) {
     if (msg.s) { this.picture = apply(msg.full ? null : this.picture, msg.s); this.correct(this.picture, msg.ack || 0, msg.slack); }
-    for (const e of msg.ev || []) if (!(e.who === 'p' && e.n !== undefined && this.shown.has(e.ev + e.n))) this.heard.push(e);
+    for (const e of msg.ev || []) if (!(e.who === 'p' && e.n !== undefined && this.shown.has(name(e.ev, e)))) this.heard.push(e);
   }
   correct(state, ack, slack) {
     const now = this.ticks, was = [this.p, this.f].map((b) => ({ x: b.x + (b.ex || 0), z: b.z + (b.ez || 0), yaw: b.yaw + (b.eyaw || 0), act: b.act }));

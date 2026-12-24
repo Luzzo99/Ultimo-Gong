@@ -1,6 +1,6 @@
 // Everything drawn over the fight and the exercises. Plain DOM: transforms and text only.
 import { dots, T } from './text.js';
-import { drawn, gesture, icon, star } from './icons.js';
+import { deedSign, drawn, gesture, icon, star } from './icons.js';
 import { HALVES, LIVE } from './games.js';
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -9,12 +9,15 @@ const knob = (k, body) => `<div class="knob ${k}" data-w="R" aria-hidden="true">
 /** The two buttons as they are drawn, in the ring and on the page of the controls. */
 export const KNOBS = knob('guard', '<circle class="a" cx="50" cy="50" r="46" pathLength="100"/><g class="ic"><path d="M50 27l18 6.500v15c0 13-8 20.500-18 25.500-10-5-18-12.500-18-25.500v-15z"/></g>')
   + knob('dodge', '<g class="go"><path d="M34 32l18 18-18 18"/><path d="M53 32l18 18-18 18"/></g><path class="turn" d="M70 69C72 42 53 29 29 38M40 27 28 38l14 9"/>');
+const DEED = `<div class="knob deed" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="b" cx="50" cy="50" r="46"/><circle class="a" cx="50" cy="50" r="46" pathLength="100"/><g class="ic"></g></svg><p aria-live="polite"><b></b><small></small></p></div>`;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const named = (w) => (w.k === 'finish' ? T.finishers[w.id].name : w.k === 'sign' ? T.special : T.moves[w.id].name);
+const place = (e, q, shade) => { const s = e.style; s.width = s.height = `${(q.r * 2).toFixed(1)}px`; s.left = `${(q.x - q.r).toFixed(1)}px`; s.top = `${(q.y - q.r).toFixed(1)}px`; s.setProperty('--shade', String(shade)); };
 
 export class Hud {
   /** root: under the touch surface; nothing in there can be touched. top: above it, for the clock, that pauses. */
   constructor(root, top, { pause }) { Object.assign(this, { root, top, last: {}, timers: new Set(), tipsLeft: {}, keys: false, sign: '', at: null, lead: 'L', act: { pause } }); }
-  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.game = this.zones = this.queueEl = this.breath = this.bar = this.cueEl = this.riseEl = this.hintEl = this.gritEl = this.pauseB = this.glowEl = this.askEl = this.badge = this.knobEl = this.deedEl = null; this.ruleMax = 0; }
+  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.game = this.zones = this.queueEl = this.breath = this.bar = this.cueEl = this.riseEl = this.hintEl = this.gritEl = this.pauseB = this.glowEl = this.askEl = this.badge = this.knobEl = this.deedEl = this.thirdEl = null; this.ruleMax = 0; }
   soon(ms, f) { const t = setTimeout(() => { this.timers.delete(t); f(); }, ms); this.timers.add(t); }
   flash(el, ms) { this.root.append(el); this.soon(ms, () => el.remove()); return el; }
   put(k, el, css, v) { if (this.last[k] !== v) { this.last[k] = v; el.style.setProperty(css, v); } }
@@ -37,11 +40,23 @@ export class Hud {
     this.top.append(this.ringEl); this.glows(); this.buttons();
     this.deedEl = node(`<div class="deed" aria-live="polite" hidden><span></span><div><b></b><small></small><div class="ink"><i></i></div></div></div>`); this.root.append(this.deedEl); this.deedI = this.deedEl.querySelector('i');
   }
-  /** What the gesture of the special moves would do now, by its name: it can only be read, and it goes away with the moment. w: see what() in sim.js; left: share of the time still there. */
-  deed(w, left = 1) {
+  /** What a special move would do now, by its name, as long as the moment lasts. w: see offers() in sim.js; left: share of the time still there. touch: it is a
+   *  button, drawn where thumbs.js feels it; otherwise words to read, with the key that does it. */
+  deed(w, left = 1, touch = false) {
+    this.third(touch ? w : null, left); if (touch) w = null;
     const e = this.deedEl; if (!e) return; const k = w ? w.k + w.id : ''; if (this.last.deed !== k) { this.last.deed = k; e.hidden = !w; if (!w) return;
-      e.className = `deed ${w.k}`; e.querySelector('span').innerHTML = this.sign ? `<kbd>${esc(this.sign)}</kbd>` : gesture('vee'); e.querySelector('b').textContent = w.k === 'finish' ? T.finishers[w.id].name : T.moves[w.id].name; e.querySelector('small').textContent = w.k === 'finish' ? (this.sign ? T.hud.finishKey : T.hud.finish) : ''; if (w.k === 'finish') this.hush(); }
+      e.className = `deed ${w.k}`; e.querySelector('span').innerHTML = this.sign ? `<kbd>${esc(this.sign)}</kbd>` : gesture('vee'); e.querySelector('b').textContent = named(w); e.querySelector('small').textContent = w.k === 'finish' ? (this.sign ? T.hud.finishKey : T.hud.finish) : ''; if (w.k === 'finish') this.hush(); }
     if (w) this.put('deedK', this.deedI, 'transform', `scaleX(${clamp(left).toFixed(2)})`);
+  }
+  /** The third button: it comes with a small leap, its ring empties with the time that is left, and it goes when that is over. */
+  third(w, left) {
+    const e = this.thirdEl; if (!e) return; const k = w ? w.k + w.id : '';
+    if (this.last.third !== k) {
+      this.last.third = k; e.hidden = !w; if (!w) return; const q = this.at && this.at[w.k === 'finish' ? 'last' : 'deed']; if (q) place(e, q, this.shade);
+      e.className = `knob deed ${w.k}`; e.querySelector('.ic').innerHTML = deedSign(w); e.querySelector('b').textContent = named(w); e.querySelector('small').textContent = w.k === 'finish' ? T.hud.finishKey : w.k === 'sign' ? T.hud.grit : ''; if (w.k === 'finish') this.hush();
+      e.style.animation = 'none'; void e.offsetWidth; e.style.animation = '';
+    }
+    if (w) { const n = Math.round(clamp(left) * 50) * 2; if (this.last.thirdQ !== n) { this.last.thirdQ = n; this.thirdA.style.strokeDashoffset = String(100 - n); } }
   }
   /** What the opponent has made up his mind about, in a few words under his name: it stays a few seconds. hot: something he has understood of you. */
   mind(text, hot = false) { const e = this.f && this.f.f.e.querySelector('.mind'); if (!e || !text) return; const k = (this.mindK = (this.mindK || 0) + 1); e.textContent = text; e.classList.toggle('hot', hot); e.classList.add('on'); this.soon(4200, () => { if (this.mindK === k) e.classList.remove('on'); }); }
@@ -98,6 +113,7 @@ export class Hud {
   buttons() {
     const [guard, dodge] = node(`<div>${KNOBS}</div>`).children; guard.hidden = dodge.hidden = true; this.knobEl = { guard, dodge };
     this.knobA = this.knobEl.guard.querySelector('.a'); for (const k of ['guard', 'dodge']) this.root.append(this.knobEl[k]);
+    this.thirdEl = node(DEED); this.thirdA = this.thirdEl.querySelector('.a'); this.root.append(this.thirdEl); delete this.last.third; delete this.last.thirdQ;
     for (const k of Object.keys(this.last)) if (/^kn/.test(k)) delete this.last[k]; if (this.at) this.lay(this.at);
   }
   /** Which of the two are there. */
@@ -117,7 +133,7 @@ export class Hud {
   glow(now) { if (this.glowEl) for (const e of this.glowEl.children) this.cls('glow' + e.className.split(' ')[0], e, 'on', now === e.className.split(' ')[0]); }
   /** Where the thumbs rest, and the two buttons: see rest() and knobs() in thumbs.js. shade: how much of the buttons can be seen. */
   lay(at, shade = this.shade ?? 0.8) {
-    this.at = at; this.shade = shade; if (this.knobEl) for (const k of ['guard', 'dodge']) if (at[k]) { const s = this.knobEl[k].style, q = at[k]; s.width = s.height = `${(q.r * 2).toFixed(1)}px`; s.left = `${(q.x - q.r).toFixed(1)}px`; s.top = `${(q.y - q.r).toFixed(1)}px`; s.setProperty('--shade', String(shade)); }
+    this.at = at; this.shade = shade; if (this.knobEl) { for (const k of ['guard', 'dodge']) if (at[k]) place(this.knobEl[k], at[k], shade); if (this.thirdEl) { delete this.last.third; this.thirdEl.hidden = true; this.thirdEl.classList.toggle('flip', at.deed && at.deed.x < innerWidth / 2); } }
     if (this.askEl) for (const e of this.askEl.children) if (at[e.dataset.b]) Object.assign(e.style, { left: `${at[e.dataset.b].x}px`, top: `${at[e.dataset.b].y}px` });
   }
 

@@ -64,8 +64,8 @@ test('nobody gets hurt, nobody runs out of breath, nobody leaves the taped squar
 });
 /** Somebody with two thumbs in front of the lesson, from step `from`. do(id): what Ada draws for that step, and nothing else. */
 function thumbs(from, south = false) {
-  const S = new Spar({ player: plain, south, size: { p: 1, f: 0.915 } }), H = new Thumbs((c) => obey(S.m, c, -24)), A = { ...rest(390, 844, { bottom: 34 }), ...knobs(390, 844, { bottom: 34, top: 59 }) }, o = { S, H, now: 1000, id: 0, why: [], half: 0 }; H.south = south; H.lay(390, 844); H.knobs = { guard: A.guard, dodge: A.dodge }; H.shown = { guard: true, dodge: true }; S.i = STEPS.findIndex((x) => x.id === from) - 1; S.next();
-  o.run = (s) => { for (let k = 0; k < s * 120; k++) { o.now += 1000 / 120; H.full = !!S.s?.grit && S.m.ripe(); H.tick(o.now); for (const e of S.step(1 / 120)) { if (e.ev === 'lessonWrong' || e.ev === 'lessonAgain') o.why.push(e.why); if (e.ev === 'lessonHalf') o.half++; } } };
+  const S = new Spar({ player: plain, south, size: { p: 1, f: 0.915 } }), H = new Thumbs((c) => obey(S.m, c, -24)), A = { ...rest(390, 844, { bottom: 34 }), ...knobs(390, 844, { bottom: 34, top: 59 }) }, o = { S, H, now: 1000, id: 0, why: [], half: 0 }; H.south = south; H.lay(390, 844); H.knobs = { guard: A.guard, dodge: A.dodge, deed: A.deed, last: A.last }; H.shown = { guard: true, dodge: true, deed: '' }; H.twin = false; S.i = STEPS.findIndex((x) => x.id === from) - 1; S.next();
+  o.run = (s) => { for (let k = 0; k < s * 120; k++) { o.now += 1000 / 120; H.full = !!S.s?.grit && S.m.ripe(); { const w = H.shown.dodge ? S.m.offers() : null; H.offer(w ? w.k + w.id : '', o.now); } H.tick(o.now); for (const e of S.step(1 / 120)) { if (e.ev === 'lessonWrong' || e.ev === 'lessonAgain') o.why.push(e.why); if (e.ev === 'lessonHalf') o.half++; } } };
   o.flick = (dx = 0, dy = 0, stay = 0, b = 'right') => { const q = ++o.id, { x, y } = A[b]; H.down(q, x, y, o.now); for (let k = 1; k <= 8; k++) { o.run(1 / 120); H.move(q, x + (dx * k) / 8, y + (dy * k) / 8, o.now); } if (stay) o.run(stay); H.up(q, o.now); };
   o.vee = () => { const q = ++o.id, { x, y } = A.right; H.down(q, x, y - 30, o.now); for (const [n, a, b] of [[10, -30, 38], [10, 38, -52]]) for (let k = 1; k <= n; k++) { o.run(1 / 120); H.move(q, x + 2, y + a + ((b - a) * k) / n, o.now); } H.up(q, o.now); };
   o.until = (l) => { for (let k = 0; k < 1200 && !(left(S.m) !== null && left(S.m) < l); k++) o.run(1 / 120); }; o.next = (want) => { for (let k = 0; k < 520 && S.s.id !== want; k++) o.run(1 / 120); assert.equal(S.s.id, want, String(o.why)); o.run(0.3); };
@@ -80,13 +80,14 @@ function thumbs(from, south = false) {
   o.do = (id) => o.play(STEPS.find((x) => x.id === id).show); o.answer = (id) => o.play(STEPS.find((x) => x.id === id).after);
   return o;
 }
+const H3 = (o) => { o.run(1 / 60); return o.H.shown.deed === 'moverisacca'; };
 const MOVE = { tap: [0, 0], up: [0, -56], long: [4, -172], down: [2, 58], slant: { L: [-46, -44], R: [46, -44] }, aside: { L: [-62, 3], R: [62, -3] }, pull: [3, 46] }, LEAN = { L: [-44, 0], R: [44, 0], B: [0, 44] };
 test('the gestures that Ada draws are the ones that work, for both stances', () => {
   for (const south of [false, true]) {
     const o = thumbs('jab', south); o.run(0.3); for (const [id, then] of [['jab', 'cross'], ['cross', 'hook'], ['hook', 'hookR'], ['hookR', 'upper'], ['upper', 'body'], ['body', 'guard']]) { o.do(id); o.next(then); }
     o.until(0.8); o.do('guard'); o.next('load'); o.flick(); o.run(0.5); assert.deepEqual(o.why.splice(0), ['hold'], 'a tap is not a gathered punch'); o.do('load');
     o.next('right'); o.until(0.24); o.do('right'); o.next('left'); o.until(0.34); o.do('left'); o.next('back'); o.until(0.32); o.do('back'); o.next('counter');
-    o.until(0.24); o.do('counter'); for (let k = 0; k < 90 && !o.half; k++) o.run(1 / 120); o.answer('counter'); o.next('low'); o.until(0.9); o.do('low'); o.next('pivot'); o.do('pivot'); o.run(0.35); o.answer('pivot'); o.next('special'); o.half = 0; o.until(0.24); o.do('special'); for (let k = 0; k < 90 && !o.half; k++) o.run(1 / 120); o.answer('special'); o.next('bye'); assert.deepEqual(o.why, [], `south ${south}`);
+    o.until(0.24); o.do('counter'); for (let k = 0; k < 90 && !o.half; k++) o.run(1 / 120); o.answer('counter'); o.next('low'); o.until(0.9); o.do('low'); o.next('pivot'); o.do('pivot'); o.run(0.35); o.answer('pivot'); o.next('special'); o.half = 0; o.until(0.24); o.do('special'); for (let k = 0; k < 90 && !o.half; k++) o.run(1 / 120); assert.ok(H3(o), 'the button is there as soon as she asks for it'); o.run(0.4); assert.ok(H3(o), 'and stays while she waits'); o.answer('special'); o.next('bye'); assert.deepEqual(o.why, [], `south ${south}`);
   }
 });
 test('whoever prefers the gestures without buttons passes the lesson all the same', () => {
