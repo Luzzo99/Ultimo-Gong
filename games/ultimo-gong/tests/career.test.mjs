@@ -40,7 +40,7 @@ test('training uses sessions, never passes ten, better work and higher levels gi
   const one = (o) => sum(born({ sessions: 1 }).train(work('bag', 0, o)).gains), lo = one({}), hi = one({ score: 100 }); assert.ok(lo > 0 && hi > lo * 2); assert.ok(one({ score: 100, level: 4 }) > hi * 1.15 && one({ score: 100, level: 4 }) < hi * 1.25);
   const c = born({ sessions: 99 }); for (let i = 0; i < 60; i++) c.train(work('rope', 100)); assert.ok(c.s.stats.wind <= 10 && c.s.stats.wind > 9); assert.equal(c.s.sessions, 39);
   const none = born().train(work('dodge', 100)); assert.deepEqual(none.gains, {}); assert.ok(none.record && !none.session);
-  for (const k of DRILLS) { const g = born({ sessions: 1 }).train(work(k, 60)).gains; assert.deepEqual(Object.keys(g).sort(), Object.keys(TRAINS[k]).sort(), k); assert.ok(Math.abs(sum(g) - lo - 0.66) < 1e-9, `${k} is worth a session like the others`); }
+  for (const k of DRILLS) { const g = born({ sessions: 1 }).train(work(k, 60)).gains; assert.deepEqual(Object.keys(g).sort(), Object.keys(TRAINS[k]).sort(), k); assert.ok(Math.abs(sum(g) - (lo + 0.66) * sum(TRAINS[k])) < 1e-9, `${k} is worth a session like the others`); }
   assert.equal(new Set(DRILLS.flatMap((k) => Object.keys(TRAINS[k]))).size, 4);
 });
 test('two trainings per opponent are enough to be ready for the final, not to be maxed', () => {
@@ -53,7 +53,7 @@ test('the first goal opens the next level, one at a time, and the fifth is the l
   assert.equal(c.top('feet'), LEVELS - 1); assert.equal(c.top('rope'), 0, 'each exercise has its own road');
 });
 test('a goal pays the first time only, a passed level always leaves something', () => {
-  const c = born(), a = c.train(work('ball', 70, { level: 1, stars: 3 })); assert.equal(a.purse, PAY[1] * 2); assert.equal(a.gains.speed, STEP, 'even without a session'); assert.equal(c.s.purse, PAY[1] * 2);
+  const c = born(), a = c.train(work('ball', 70, { level: 1, stars: 3 })); assert.equal(a.purse, PAY[1] * 2); assert.equal(a.gains.speed, STEP * TRAINS.ball.speed, 'even without a session'); assert.equal(c.s.purse, PAY[1] * 2);
   const b = c.train(work('ball', 90, { level: 1, stars: 7 })); assert.equal(b.purse, PAY[1]); assert.deepEqual(b.gains, {}); assert.equal(b.fresh, 4); assert.ok(b.record && b.before === 7000);
   const d = c.train(work('ball', 60, { level: 1, stars: 1 })); assert.equal(d.purse, 0); assert.ok(!d.record); assert.deepEqual(c.mark('ball', 1), [9000, 7]); assert.equal(c.stars('ball'), 3); assert.equal(c.s.best.ball, 90);
 });

@@ -1,8 +1,8 @@
 // The exercises that go by the clock, as pure timing: heavy bag, speed bag, rope, mitts. No graphics here, so they can be tested alone.
 // A note is something to do at a given moment; every command is judged against the next one.
-import { COMBOS, rng } from './sim.js';
+import { COMBOS } from './sim.js';
 import { DODGE } from './moves.js';
-import { Tally } from './games.js';
+import { Beat } from './beat.js';
 
 export const LAND = 0.17, FLICK = 0.05; // from the tap to the glove touching, at the end of the arm and on the small bag
 const other = (s) => (s === 'L' ? 'R' : 'L');
@@ -54,22 +54,14 @@ export const LV = {
 /** Kilos of a blow on the heavy bag, front and back hand, thrown on the beat. */
 const FORCE = { straight: [170, 250], body: [210, 280], hook: [270, 310], upper: [280, 330] };
 
-export class Drill {
-  constructor(kind, { level = 0, seed = 1, south = false } = {}) {
-    Object.assign(this, { kind, level, south, L: LV[kind][level], y: new Tally(kind, level), t: -1.7, notes: [], over: false, side: south ? 'R' : 'L', seq: 0, slip: null, breath: 100, run: 0 });
-    this.len = this.L.len; this.r = rng(seed); this.out = []; this.last = 0.4; // when the newest note is due
+export class Drill extends Beat {
+  constructor(kind, o = {}) {
+    super(kind, LV[kind][o.level || 0], o); Object.assign(this, { side: this.south ? 'R' : 'L', seq: 0, slip: null, run: 0 });
+    this.last = 0.4; // when the newest note is due
     this.gap = this.L.gap ? this.L.gap[0] : 0; this.step1 = -1; this.fill();
   }
-  emit(ev, o) { this.out.push({ ...o, ev }); }
-  drain() { const e = this.out; this.out = []; return e; }
-  get p() { return Math.max(0, this.t) / this.len; }
-  get score() { return this.y.score; }
-  get streak() { return this.y.streak; }
-  /** First note still to be judged. */
-  get next() { return this.notes.find((x) => !x.done) || null; }
   /** Hits a minute on the small bag. */
   get pace() { return this.gap ? 60 / this.gap : 0; }
-  pick(list) { return list[Math.floor(this.r() * list.length)]; }
 
   /** Adds notes until the near future is covered. */
   fill() {
@@ -140,7 +132,6 @@ export class Drill {
     if (n) { if (n.act === 'slip') { if (this.t >= n.at) this.contact(n); } else if (this.t > n.at + this.L.ok) this.judge(n, n.half ? 0.4 : 0, n.half ? 'half' : 'miss'); }
     if (this.over) return; if (this.t >= this.len && !this.next) return this.finish(); this.fill();
   }
-  finish(why = '') { this.over = this.y.over = true; this.emit('end', { ...this.y.result, why }); }
 
   /** Same rules as the fight, see DODGE in moves.js: 1 for a dodge at the last moment, 0.7 for one in time, 0 if the punch arrives. */
   dodged(n) {
@@ -152,10 +143,10 @@ export class Drill {
   /** What comes next, for the strip on the screen: the series in progress, or the next few. */
   ahead(k = 5) {
     const n = this.next; if (!n) return []; if (n.of) return this.notes.filter((x) => x.seq === n.seq);
-    return this.notes.filter((x) => !x.done).slice(0, k);
+    return super.ahead(k);
   }
   /** Where the heavy bag is: 0 = at arm's length, + away from the boxer (metres). */
-  bag(t = this.t) {
+  bag(t = this.shown) {
     const i = this.notes.findIndex((x) => !x.done), n = this.notes[i], b = this.notes[i - 1]; if (!n) return b ? 0.3 * Math.sin((t - b.at) * 2.6) * Math.exp(-(t - b.at) * 0.8) : 0;
     if (!b) return 0.30 * Math.sin((n.at + LAND - t) * 2.4) * clamp(n.at + LAND - t);
     const a = b.at + LAND, w = n.at + LAND - a, u = clamp((t - a) / w), far = Math.min(1, w / 1.1);
@@ -163,14 +154,14 @@ export class Drill {
     return (u < 0.32 ? -0.15 * Math.sin((Math.PI * u) / 0.32) : 0.26 * Math.sin((Math.PI * (u - 0.32)) / 0.68)) * far;
   }
   /** Swing of the small bag, -1..1: it knocks the board three times between two blows. knock: how many so far. */
-  ball(t = this.t) {
+  ball(t = this.shown) {
     const i = this.notes.findIndex((x) => !x.done), n = this.notes[i], b = this.notes[i - 1]; if (!b) return { x: 0, knock: 0 };
     const a = b.at + FLICK, w = (n ? n.at + FLICK : a + 0.6) - a, u = (t - a) / w; if (u < 0) return { x: 0, knock: 0 };
     if (!(b.q > 0.3)) return { x: 0.30 * Math.sin(u * 9) * Math.exp(-u * 1.8), knock: 0 };
     const f = 1.5 * Math.min(u, n ? 1 : 3), v = f - Math.floor(f), x = v < 0.25 ? v * 4 : v < 0.75 ? 2 - v * 4 : v * 4 - 4; return { x: x * (n ? 1 : Math.exp(-u)), knock: Math.floor(f * 2 + 0.5) };
   }
   /** Turn of the rope, whole number = under the feet. */
-  turn(t = this.t) {
+  turn(t = this.shown) {
     const N = this.notes, i = N.findIndex((x) => x.at + 0.05 > t); if (i < 0) return 0;
     const b = N[i - 1], e = N[i].at + 0.05, per = N[i].per, a = b ? b.at + 0.05 : e - per;
     if (b && b.done && !b.q) return t < e - per ? 0.93 : (t - e + per) / per;

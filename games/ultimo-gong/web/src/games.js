@@ -1,17 +1,20 @@
-// The seven exercises on paper: levels, what each one asks, how points are counted and what they pay. No timing in here
-// (drills.js, floor.js) and no graphics: the same numbers serve the game, the pages and the tests.
+// The eleven exercises on paper: levels, what each one asks, how points are counted and what they pay. No timing in here (drills.js,
+// fast.js, run.js, circuit.js, floor.js, sparring.js) and no graphics: the same numbers serve the game, the pages, the tests and the server.
 
 /** In the order of the gym wall. dodge is the reflex trainer: the name it had in the first careers. */
-export const KINDS = ['bag', 'ball', 'dodge', 'rope', 'mitts', 'feet', 'block'];
+export const KINDS = ['bag', 'fast', 'ball', 'spar', 'run', 'dodge', 'circuit', 'rope', 'mitts', 'feet', 'block'];
 export const LEVELS = 5;
-/** What each exercise makes stronger, and in what share. */
-export const TRAINS = { bag: { power: 1 }, ball: { speed: 1 }, dodge: { chin: 1 }, rope: { wind: 1 }, mitts: { speed: 0.5, power: 0.5 }, feet: { wind: 0.5, speed: 0.5 }, block: { chin: 0.5, power: 0.5 } };
-/** The exercises that are a fight with a script (floor.js); the others go by the clock (drills.js). */
-export const LIVE = ['dodge', 'feet', 'block'];
+/** What each exercise makes stronger of the four old qualities, and in what share: all of it, or half where the rest of the work goes into the
+ *  finer stats (DRILL_SKILLS in stats.js). */
+export const TRAINS = {
+  bag: { power: 1 }, fast: { speed: 1 }, ball: { speed: 0.5 }, spar: { chin: 0.5 }, run: { wind: 1 }, circuit: { power: 0.25, speed: 0.25, wind: 0.25, chin: 0.25 }, dodge: { chin: 1 }, rope: { wind: 1 }, mitts: { speed: 0.5, power: 0.5 }, feet: { wind: 0.5, speed: 0.5 }, block: { chin: 0.5, power: 0.5 },
+};
+/** The exercises that use the rules of the ring: three are a fight with a script (floor.js), sparring is a round with a mate (sparring.js). The others go by the clock. */
+export const LIVE = ['dodge', 'feet', 'block', 'spar'];
 /** The ones played with a thumb on each half of the screen. */
-export const HALVES = ['ball', 'rope'];
+export const HALVES = ['fast', 'ball', 'rope', 'run'];
 /** The buttons that are of any use in each of the others: the bag does not hit back. */
-export const BUTTONS = { mitts: ['dodge'], dodge: ['dodge'], feet: ['guard', 'dodge'], block: ['guard', 'dodge'] };
+export const BUTTONS = { mitts: ['dodge'], dodge: ['dodge'], feet: ['guard', 'dodge'], block: ['guard', 'dodge'], spar: ['guard', 'dodge'] };
 
 /**
  * Three goals for each level: [what, how much]. The first is always the score, and opens the next level.
@@ -19,7 +22,17 @@ export const BUTTONS = { mitts: ['dodge'], dodge: ['dodge'], feet: ['guard', 'do
  */
 export const GOALS = {
   bag: [[['points', 7500], ['series', 19], ['heavy', 8]], [['points', 15000], ['series', 17], ['heavy', 10]], [['points', 24000], ['series', 14], ['heavy', 12]], [['points', 33000], ['series', 13], ['heavy', 14]], [['points', 48000], ['series', 14], ['heavy', 18]]],
+
+  fast: [[['points', 3000], ['hits', 60], ['stops', 4]], [['points', 5000], ['hits', 80], ['stops', 5]], [['points', 7500], ['hits', 100], ['stops', 6]], [['points', 10000], ['hits', 120], ['stops', 7]], [['points', 14000], ['hits', 140], ['stops', 8]]],
+
   ball: [[['points', 2400], ['hits', 48], ['pace', 135]], [['points', 5000], ['hits', 62], ['pace', 160]], [['points', 7000], ['hits', 78], ['pace', 185]], [['points', 9000], ['hits', 95], ['pace', 210]], [['points', 14500], ['hits', 115], ['pace', 245]]],
+
+  spar: [[['points', 2500], ['counters', 2], ['taken', 14]], [['points', 3500], ['counters', 3], ['taken', 13]], [['points', 4500], ['counters', 4], ['taken', 12]], [['points', 5500], ['counters', 5], ['taken', 11]], [['points', 6500], ['counters', 6], ['taken', 10]]],
+
+  run: [[['points', 4000], ['metres', 180], ['breath', 40]], [['points', 6000], ['metres', 210], ['breath', 35]], [['points', 8000], ['metres', 240], ['breath', 30]], [['points', 10000], ['metres', 270], ['breath', 25]], [['points', 13000], ['metres', 300], ['breath', 20]]],
+
+  circuit: [[['points', 6000], ['stations', 2], ['streak', 15]], [['points', 9000], ['stations', 3], ['streak', 22]], [['points', 12000], ['stations', 3], ['streak', 30]], [['points', 16000], ['stations', 4], ['streak', 38]], [['points', 21000], ['stations', 4], ['streak', 46]]],
+
   dodge: [[['points', 2400], ['perfect', 8], ['react', 620]], [['points', 3800], ['perfect', 10], ['react', 560]], [['points', 4600], ['perfect', 13], ['react', 510]], [['points', 5600], ['perfect', 15], ['react', 470]], [['points', 7000], ['perfect', 17], ['react', 430]]],
   rope: [[['points', 2000], ['streak', 20], ['breath', 60]], [['points', 4200], ['streak', 32], ['breath', 50]], [['points', 6000], ['doubles', 5], ['breath', 40]], [['points', 8500], ['doubles', 9], ['breath', 30]], [['points', 13000], ['doubles', 12], ['breath', 20]]],
   mitts: [[['points', 6000], ['series', 20], ['run', 9]], [['points', 10000], ['series', 17], ['run', 13]], [['points', 13500], ['series', 13], ['slips', 6]], [['points', 18000], ['series', 13], ['slips', 7]], [['points', 25000], ['series', 13], ['slips', 8]]],
@@ -28,12 +41,12 @@ export const GOALS = {
 };
 const CEILING = ['react', 'taken'];
 /** Euros for every star, the first time, by level; and what a level passed for the first time adds to a quality. */
-export const PAY = [10, 15, 20, 30, 40], STEP = 0.1;
+export const PAY = [8, 12, 16, 24, 32], STEP = 0.1;
 
 const STEPS = [6, 14, 26]; // how many in a row for ×2, ×3, ×4
 /** Points, streak and everything that goals look at. q: 1 perfect, 0 missed, in between what is only good. */
 export class Tally {
-  constructor(kind, level = 0) { Object.assign(this, { kind, level, points: 0, streak: 0, best: 0, n: 0, sum: 0, perfects: 0, c: { series: 0, force: 0, heavy: 0, hits: 0, pace: 0, perfect: 0, doubles: 0, breath: 100, run: 0, slips: 0, quick: 0, strikes: 0, taken: 0, parries: 0, counters: 0 }, ms: [], over: false }); }
+  constructor(kind, level = 0) { Object.assign(this, { kind, level, points: 0, streak: 0, best: 0, n: 0, sum: 0, perfects: 0, c: { series: 0, force: 0, heavy: 0, hits: 0, pace: 0, perfect: 0, doubles: 0, breath: 100, run: 0, slips: 0, quick: 0, strikes: 0, taken: 0, parries: 0, counters: 0, stops: 0, metres: 0, stations: 0 }, ms: [], over: false }); }
   get mult() { let k = 1; for (const s of STEPS) if (this.streak >= s) k++; return k; }
   /** How far the next multiplier is, 0..1. */
   get rise() { const i = this.mult - 1; return i >= STEPS.length ? 1 : (this.streak - (STEPS[i - 1] || 0)) / (STEPS[i] - (STEPS[i - 1] || 0)); }

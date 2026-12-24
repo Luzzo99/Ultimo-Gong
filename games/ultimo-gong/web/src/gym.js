@@ -1,5 +1,5 @@
-// The gym between fights: title scene, menus with the boxer in view, the seven exercises and Ada's lesson.
-// Four exercises take their timing from drills.js; the others (floor.js) and the lesson (spar.js) are real fights led by a script.
+// The gym between fights: title scene, menus with the boxer in view, the exercises and Ada's lesson. Some exercises go by the clock
+// (beat.js), others (floor.js) and the lesson (spar.js) are real fights led by a script. Those with a scene of their own are in scenes.js.
 import * as THREE from 'three';
 import { Arena } from './arena.js';
 import { Eye } from './bout.js';
@@ -8,8 +8,9 @@ import { ADA } from './looks.js';
 import { nobody } from './cast.js';
 import { make, POSE } from './poses.js';
 import { CH } from './rig.js';
-import { Drill, FLICK, LAND } from './drills.js';
-import { Work } from './floor.js';
+import { FLICK, LAND } from './drills.js';
+import { exercise } from './exercise.js';
+import { SCENES } from './scenes.js';
 import { LIVE } from './games.js';
 import { arrowMesh, ballMesh, markMesh, tapeMesh } from './props.js';
 import { PUNCH } from './sim.js';
@@ -57,10 +58,14 @@ export class Gym {
     this.name = ''; this.t = 0; this.stopT = 0; this.timers = []; this.spot = nobody();
     this.bagX = 0; this.bagV = 0; this.drill = null; this.spar = null; this.turnY = 0; this.stepT = 9; this.stepK = this.home = 0;
     this.pair = newPair(); this.dyn = new Follow(); this.lamp = 0; this.mark = markMesh(); this.tape = tapeMesh(); this.arrow = arrowMesh(); this.fist = { L: 9, R: 9 }; this.quick = QUICK.slice();
+    this.own = {}; this.extra = null; // the scenes of scenes.js that have been made so far, and the one on the screen
   }
   /** The exercise in progress, whichever kind it is: what the screen shows and the career counts. */
   get game() { return this.drill || (this.spar && this.spar.y ? this.spar : null); }
+  /** What is being done now: the exercise itself, or the station of a circuit. */
+  get doing() { const D = this.drill; return D && D.station ? D.station : D; }
   later(t, f) { this.timers.push({ t, f }); }
+  sceneOf(n) { return SCENES[n] ? (this.own[n] ||= new SCENES[n](this)) : null; }
   // The two bodies, their things: lent by the cast, see cast.js.
   get A() { return this.cast.A; } get a() { return this.cast.a; } get fa() { return this.cast.fa; } get C() { return this.cast.C; } get b() { return this.cast.b; } get fb() { return this.cast.fb; }
   get gong() { return this.cast.gong; } get bag() { return this.cast.bag; } get rope() { return this.cast.rope; }
@@ -77,7 +82,7 @@ export class Gym {
   /** Under the poster: what the exercises show only later (the bag, the ball, the rope, the marks on the floor, the sparks) is drawn once,
    *  so that nothing has to be made in the first second of an exercise. Returns what puts everything back. */
   warm() {
-    const all = [this.C.group, this.bag, this.ball, this.rope.mesh, this.mark, this.tape, this.arrow], out = all.filter((o) => !o.parent); this.scene.add(...out); const back = reveal(this.scene);
+    const all = [this.C.group, this.bag, this.ball, this.rope.mesh, this.mark, this.tape, this.arrow, ...Object.keys(SCENES).flatMap((n) => this.sceneOf(n).things())], out = all.filter((o) => !o.parent); this.scene.add(...out); const back = reveal(this.scene);
     return () => { back(); this.scene.remove(...out); };
   }
   /** Everybody comes in. */
@@ -85,12 +90,12 @@ export class Gym {
     this.move(this.place); this.inside = true; this.arena.enter(this.scene); this.arena.lights(1); this.arena.dim = 1; Object.assign(this.stage.fx, { vignette: 0.72, zoom: 0, shift: 0, flash: 0, fade: 1, soft: 0 });
     this.arena.group.add(this.gong); this.gong.position.set(0, 2.53, -9.3); if (this.A) this.scene.add(this.A.group); this.name = '';
   }
-  leave() { this.arena.leave(); this.inside = false; this.drill = this.spar = null; this.scene.remove(this.C.group, this.bag, this.rope.mesh); }
+  leave() { if (this.extra) this.extra.leave(); this.extra = null; this.arena.leave(); this.inside = false; this.drill = this.spar = null; this.scene.remove(this.C.group, this.bag, this.rope.mesh); }
 
   /** name: hub (nobody trains), camera, or an exercise. cut = jump instead of gliding. */
   view(name, { cut = false } = {}) {
     const was = this.name; this.name = name; this.vt = 0; this.cutNext = cut || !was;
-    if (was !== name) this.pose();
+    if (was === name) return; if (this.extra) this.extra.leave(); this.extra = this.sceneOf(name); this.pose();
   }
   /** Puts everybody where the current view wants them. */
   pose() {
@@ -107,6 +112,7 @@ export class Gym {
     if (n === 'bag') { this.bag.position.set(0, 3.4, -0.62); this.scene.add(this.bag); this.bagX = this.bagV = 0; }
     if (n === 'ball') { a.hold = this.quick; a.holdD = 0.2; this.fist.L = this.fist.R = 9; const k = this.A.rig.scale; this.ball.position.set(0, PEAR.y * k, PEAR.z); this.ball.userData.swing.rotation.x = 0; this.scene.add(this.ball); }
     if (n === 'rope') { a.hold = HANDS; a.holdD = 0.2; this.scene.add(this.rope.mesh); }
+    if (this.extra) this.extra.pose();
     a.update(1 / 60, this.fa, null); b.update(1 / 60, this.fb, null);
   }
   get wide() { return clamp((this.stage.aspect - 0.55) / 1.1); }
@@ -118,9 +124,11 @@ export class Gym {
     return f.act;
   }
   start(kind, { level = 0, seed = 1, player } = {}) {
-    if (LIVE.includes(kind)) { this.spar = new Work(kind, { level, seed, south: this.fa.south, player, size: { p: this.A.rig.scale, f: this.C.rig.scale } }); this.name = ''; return this.view('floor', { cut: true }); }
-    this.view(kind, { cut: true }); this.drill = new Drill(kind, { level, seed, south: this.fa.south }); this.padNote = null; this.jumpT = 9; this.knock = 0;
+    if (LIVE.includes(kind)) { this.spar = exercise(kind, { level, seed, south: this.fa.south, player, size: { p: this.A.rig.scale, f: this.C.rig.scale } }); this.name = ''; return this.view('floor', { cut: true }); }
+    this.drill = exercise(kind, { level, seed, south: this.fa.south }); this.station(this.doing.kind);
   }
+  /** In front of what he has to do now: at the beginning, and at every station of a circuit. */
+  station(kind) { this.view(kind, { cut: true }); this.padNote = null; this.jumpT = 9; this.knock = 0; }
   stop() { for (const w of [this.A, this.C]) for (const k of 'LR') w.gloveMat[k].userData.u.uGlow.value = 0; this.drill = this.spar = null; this.cue = null; this.mark.visible = this.arrow.visible = false; this.b.spot = null; for (let i = 0; i < 4; i++) this.fx.cue(i, t1, 0, 'n', 0); for (const s of 'LR') this.C.gloveMat[s].userData.u.uGlow.value = 0; }
 
   /** Where the glove has to land on Ada's mitt for this punch. */
@@ -136,10 +144,11 @@ export class Gym {
     if (!this.A) return;
     if (this.spar) { const S = this.spar; if (S.s && S.s.tap && (c.k === 'punch' || c.k === 'special')) S.tap(); else if (!S.obeys || S.obeys(c)) obey(S.m, c, this.dyn.az); return; }
     if (c.k === 'move') return; // here he comes back to his place by himself
-    const f = this.fa, n = this.name, D = this.drill;
-    if (c.k === 'dash') { const s = D && D.next; c = { k: 'dodge', dir: Math.abs(c.x) > 0.3 ? Math.sign(c.x) : s && s.act === 'slip' && s.side === 'L' ? -1 : 1 }; } // away from the glove that she is about to throw
+    const f = this.fa, n = this.name, D = this.drill, W = this.doing;
+    if (c.k === 'dash') { const s = W && W.next; c = { k: 'dodge', dir: Math.abs(c.x) > 0.3 ? Math.sign(c.x) : s && s.act === 'slip' && s.side === 'L' ? -1 : 1 }; } // away from the glove that she is about to throw
     if (c.k === 'dodge' && n === 'mitts' && this.stepT > DODGE.side.again) { f.act = { k: 'side', dir: c.dir, t: 0, end: 0.40 }; this.stepT = 0; this.stepK = c.dir; this.home = this.off || 0; if (this.sound) this.sound.play('swish', { v: 0.35 }); }
-    if (!D) return; const note = D.next; if (c.k === 'punch' && !c.side) c = { ...c, side: (note && note.type === c.type && note.side) || ((c.type === 'upper') !== !!f.south ? 'R' : 'L') }; const used = D.command(c); // a gesture that does not say which hand is the one that was asked for
+    if (!D) return; const note = W.next; if (c.k === 'punch' && !c.side) c = { ...c, side: (note && note.type === c.type && note.side) || ((c.type === 'upper') !== !!f.south ? 'R' : 'L') }; const used = D.tell(c); // a gesture that does not say which hand is the one that was asked for
+    if (this.extra) return this.extra.command(c, used, note);
     if (c.k !== 'punch' || n === 'rope') return;
     if (n === 'ball') { if (used) this.fist[c.side] = 0; return; }
     // The punch is always thrown; it lands on the target when it answers a note.
@@ -220,14 +229,14 @@ export class Gym {
       this.stepT += dt; const g = DODGE.side.go, to = clamp(this.home + this.stepK * g.lat, -0.5, 0.5); this.off = this.stepT < g.t ? this.home + (to - this.home) * ss(this.stepT / g.t) : to * (1 - ss((this.stepT - g.t - 0.10) / 0.55)); this.a.base.x = this.off;
     }
     const M = this.spar && this.spar.m, fa = M ? M.p : this.fa, fb = M ? M.f : this.fb;
-    if (D) { D.step(dt); for (const e of D.drain()) this.drillEvent(e, D); if (this.drill) this.drillStep(D, dt); }
+    if (D) { D.advance(dt); for (const e of D.drain()) { if (e.ev === 'station') this.station(e.kind); this.drillEvent(e, this.doing || D); } if (this.drill) this.drillStep(this.doing, dt); }
     if (n === 'hub' && !this.fa.act) { this.nextMove -= dt; if (this.nextMove < 0) this.shadowBox(); }
 
     const partner = facesAda(n);
-    const look = partner ? this.C.rig.anchor.head : n === 'bag' ? t3.set(0, 1.45, -0.62) : n === 'ball' ? t3.set(0, PEAR.y * this.A.rig.scale - 0.2, PEAR.z) : t3.copy(this.eye.cam.position).setY(this.A.rig.anchor.head.y - 0.02);
+    const look = this.extra ? this.extra.look(t3) : partner ? this.C.rig.anchor.head : n === 'bag' ? t3.set(0, 1.45, -0.62) : n === 'ball' ? t3.set(0, PEAR.y * this.A.rig.scale - 0.2, PEAR.z) : t3.copy(this.eye.cam.position).setY(this.A.rig.anchor.head.y - 0.02);
     if (M) { const o = { rem: this.spar.rem }; this.a.update(dt, fa, this.b, o); this.b.update(dt, fb, this.a, o); for (const an of [this.a, this.b]) if (an.stepped) { an.stepped = null; const v = Math.hypot(an.vel.x, an.vel.z); if (v > 0.22 && this.sound) this.sound.play('step', { v: Math.min(0.13, 0.05 + v * 0.05) }); } } else this.a.update(dt, this.fa, n === 'mitts' && this.fb.act && !this.fa.act ? this.b : this.spot, { look: look.clone() });
     if (!M && this.C.group.parent) this.b.update(dt, this.fb, partner ? this.a : this.spot, { look: partner ? this.A.rig.anchor.head : this.A.rig.anchor.head });
-    if (n === 'rope') this.rope.set(this.A.rig.anchor.fistL, this.A.rig.anchor.fistR, D ? D.turn() : 0.5, this.a.base.yaw);
+    if (n === 'rope') this.rope.set(this.A.rig.anchor.fistL, this.A.rig.anchor.fistR, D ? this.doing.turn() : 0.5, this.a.base.yaw);
     for (const s of 'LR') { const on = (f, S) => f.act && f.act.k === 'punch' && f.act.side === S && f.act.t > f.act.hit - 0.14 && f.act.t < f.act.hit + 0.08; this.fx.trails['p' + s].step(dt, this.A.rig.anchor['fist' + s], this.eye.cam.position, on(fa, s), 0.6); this.fx.trails['f' + s].step(dt, this.C.rig.anchor['fist' + s], this.eye.cam.position, (partner || M) && on(fb, s), 0.6); }
     this.A.skinMat.userData.u.uSweat.value = lerp(0.18, 0.75, D ? D.p : 0);
     this.camera(real);
@@ -254,26 +263,27 @@ export class Gym {
         if (e.q) { this.fx.perfect(this.A.rig.anchor.head); play('perfect', { v: e.q >= 1 ? 0.5 : 0.3 }); } else { this.a.react({ ev: 'hit', type: n.type, side: n.side, power: 0.25 }); this.eye.shake(0.4); this.fx.impact(t1.copy(this.C.rig.anchor['fist' + n.side]), t2.set(0, 0, 1), 0.3, { wet: 0.6 }); play('body', { v: 0.6 }); }
       }
     }
+    if (this.extra) this.extra.event(e, D);
     this.on(e);
   }
 
   /** Cues, rings, mitts and swinging things for the exercise in progress. */
   drillStep(D, dt) {
-    const n = D.next, K = D.kind, cue = { show: false, now: '' };
+    const n = D.next, K = D.kind, now = D.shown, cue = { show: false, now: '' };
     if (K === 'bag') {
       const x = D.bag(); this.bagX += (x - this.bagX) * (1 - Math.exp(-dt * 26)); this.bagV *= Math.exp(-dt * 6);
       this.bag.rotation.x = this.bagX / 2.12; const tw = this.bag.userData; tw.twist = (tw.twist || 0) * Math.exp(-dt * 2.2); tw.body.rotation.y = tw.twist * Math.sin(this.t * 5) * 2; tw.body.scale.set(1 + this.bagV * 0.02, 1, 1 - this.bagV * 0.03);
-      if (n) { const lead = 0.8, s = n.side === 'L' ? -1 : 1; Object.assign(cue, { show: D.t > n.at - lead, k: clamp(1 - (n.at - D.t) / lead), side: n.side, type: n.type, pos: t1.set(s * (n.type === 'hook' ? 0.21 : 0.10), n.type === 'body' ? 1.10 : n.type === 'upper' ? 1.24 : 1.38, -0.62 - this.bagX + (n.type === 'hook' ? 0.06 : 0.20)) }); }
+      if (n) { const lead = 0.8, s = n.side === 'L' ? -1 : 1; Object.assign(cue, { show: now > n.at - lead, k: clamp(1 - (n.at - now) / lead), side: n.side, type: n.type, pos: t1.set(s * (n.type === 'hook' ? 0.21 : 0.10), n.type === 'body' ? 1.10 : n.type === 'upper' ? 1.24 : 1.38, -0.62 - this.bagX + (n.type === 'hook' ? 0.06 : 0.20)) }); }
     }
     if (K === 'ball') {
       const B = D.ball(), u = this.ball.userData; u.swing.rotation.x = B.x * 1.08; if (B.knock > this.knock && this.sound) this.sound.play('board', { v: 0.34 - 0.07 * (B.knock % 3), r: 0.96 + 0.05 * (B.knock % 3) }); this.knock = B.knock; this.rolls(D, dt);
-      if (n) { const lead = Math.min(0.6, D.gap * 1.2); Object.assign(cue, { show: true, k: clamp(1 - (n.at - D.t) / lead), side: '', beat: n.side, pos: t1.set(0, this.ball.position.y - 0.20, PEAR.z + 0.04) }); }
+      if (n) { const lead = Math.min(0.6, D.gap * 1.2); Object.assign(cue, { show: true, k: clamp(1 - (n.at - now) / lead), side: '', beat: n.side, pos: t1.set(0, this.ball.position.y - 0.20, PEAR.z + 0.04) }); }
     }
     if (K === 'mitts') {
       const f = this.fb.act, on = f && !f.done && f.opt.tell, slip = n && n.act === 'slip'; if (!f && !n && this.b.hold !== POSES.restrest) this.b.hold = POSES.restrest;
       for (const s of 'LR') shine(this.C.gloveMat[s], on && f.side === s ? { side: s, k: f.t / f.hit, kind: 'n', sent: f.hit - f.t < 0.3 } : null, 1, dt);
       if (slip) { if (!f) this.b.hold = POSES.restrest; if (on) Object.assign(cue, { show: true, k: f.t / f.hit, side: '', now: f.side === 'L' ? 'left' : 'right', pos: t1.copy(this.C.rig.anchor['fist' + f.side]) }); } else if (n) {
-        const lead = D.L.show, sd = n.side === 'L' ? 'R' : 'L', near = n.at - D.t;
+        const lead = D.L.show, sd = n.side === 'L' ? 'R' : 'L', near = n.at - now;
         if (this.padNote !== n && !on) { this.padNote = n; this.b.holdD = Math.min(0.16, lead * 0.3); this.b.hold = POSES[sd === 'L' ? n.type + 'rest' : 'rest' + n.type]; }
         Object.assign(cue, { show: near < lead, k: clamp(1 - near / lead), side: n.side, type: n.type, pos: this.mittSpot(n.type, n.side, t1) });
       }
@@ -282,8 +292,9 @@ export class Gym {
       this.jumpT += dt; const tu = D.turn(), u = clamp(1 - Math.abs(((tu + 0.5) % 1) - 0.5) / 0.30), up = this.twice ? 0.15 * Math.sin(PI * clamp((this.jumpT + 0.05) / 0.36)) : 0, one = this.foot === 'L' || this.foot === 'R'; // in the air while the rope passes below
       this.a.hop = n ? Math.max(0.075 * ss(u), up) : 0; this.a.hopL = !one ? 1.3 : this.foot === 'L' ? 1.9 : 0.9; this.a.hopR = !one ? 1.3 : this.foot === 'L' ? 0.9 : 1.9;
       if (tu < (this.lastTurn ?? 0) && this.sound) this.sound.play('tick', { v: 0.28 }); this.lastTurn = tu;
-      if (n) Object.assign(cue, { show: true, k: clamp(1 - (n.at - D.t) / n.per), side: '', beat: n.side, pos: t1.copy(this.A.rig.p.footL).add(this.A.rig.p.footR).multiplyScalar(0.5).setY(0.05).add(t2.set(n.side === 'L' ? -0.18 : n.side === 'R' ? 0.18 : 0, 0, 0.1)) });
+      if (n) Object.assign(cue, { show: true, k: clamp(1 - (n.at - now) / n.per), side: '', beat: n.side, pos: t1.copy(this.A.rig.p.footL).add(this.A.rig.p.footR).multiplyScalar(0.5).setY(0.05).add(t2.set(n.side === 'L' ? -0.18 : n.side === 'R' ? 0.18 : 0, 0, 0.1)) });
     }
+    if (this.extra) this.extra.step(D, dt, cue);
     this.fx.cue(0, cue.show ? cue.pos : t1.set(0, 0, 0), cue.k || 0, cue.now ? 'n' : cue.beat === 'B' ? 'body' : 'n', cue.show ? 1 : 0);
     if (cue.show) { t2.copy(cue.pos).project(this.eye.cam); cue.x = (t2.x * 0.5 + 0.5) * this.stage.w; cue.y = (-t2.y * 0.5 + 0.5) * this.stage.h; }
     this.cue = cue;
@@ -307,6 +318,7 @@ export class Gym {
       const S = this.set, f = frame({ aspect: this.stage.aspect, view: S.cam, turn: S.camTurn, zoom: S.camZoom, rise: S.camRise, hand: hand(S.camSide, this.fa.south) }), az = this.b.base.z, turn = n === 'mitts' ? Math.atan2(this.off || 0, this.a.base.z - az) : 0; this.around = this.cutNext ? 0 : (this.around || 0) + (turn - (this.around || 0)) * (1 - Math.exp(-real * 9));
       const c = Math.cos(this.around), k = Math.sin(this.around), X = (x, z) => x * c + (z - az) * k, Z = (x, z) => az - x * k + (z - az) * c; P(X(f.x, f.z), f.y, Z(f.x, f.z), X(f.lx, f.lz), f.ly, Z(f.lx, f.lz), f.fov); sp = n === 'camera' ? 16 : 11; // it goes round Ada with him, so that he never hides her
     } else if (n === 'rope') P(lerp(0.15, -0.52, w), 1.25, lerp(3.55, 3.4, w), lerp(0, -0.66, w), lerp(0.86, 0.94, w), 0, lerp(50, 38, w)); // lying down: beside the score, not under it
+    else if (this.extra) sp = this.extra.camera(P, w, real) || sp;
     if (this.cutNext) { e.cut(); this.cutNext = false; }
     e.update(real, sp, this.set ? this.set.shake : 1);
   }

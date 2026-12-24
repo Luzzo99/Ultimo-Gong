@@ -131,6 +131,9 @@ export function grow(rec, xp, used, base, cap, open = STATS) {
 
 // ---- the gym ------------------------------------------------------------------------------
 /** What each exercise teaches of the stats that the four old qualities do not cover. */
-export const DRILL_SKILLS = { bag: { technique: 0.5 }, ball: { accuracy: 1 }, dodge: { evasion: 1 }, rope: { balance: 0.5 }, mitts: { technique: 0.5, accuracy: 0.5 }, feet: { balance: 1, evasion: 0.25 }, block: { defense: 1 } };
+export const DRILL_SKILLS = {
+  bag: { technique: 0.5 }, fast: { accuracy: 0.25 }, ball: { accuracy: 1, evasion: 0.5 }, spar: { technique: 0.75, defense: 0.75 }, run: { balance: 0.5 }, dodge: { evasion: 1, balance: 0.25 },
+  circuit: { accuracy: 0.25, technique: 0.25, defense: 0.25, evasion: 0.25, balance: 0.25 }, rope: { balance: 0.5 }, mitts: { technique: 0.5, accuracy: 0.5 }, feet: { balance: 1, evasion: 0.25 }, block: { defense: 1 },
+};
 /** The gym alone does not make a champion: past this only fights take those stats further. */
 export const GYM_CAP = 65;

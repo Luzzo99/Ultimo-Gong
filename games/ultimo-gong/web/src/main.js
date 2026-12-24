@@ -27,7 +27,6 @@ import { duel, find, letter, Mailbox, reply, rival } from './challenge.js';
 import { tallyOf } from './stats.js';
 import { obey, STEPS } from './spar.js';
 import { dots, T } from './text.js';
-import { LV } from './drills.js';
 import { BUTTONS, GOALS, HALVES, LIVE } from './games.js';
 import { MOST, NAMES } from './combos.js';
 import { Haptics } from './haptics.js';
@@ -463,14 +462,18 @@ export class App {
   startDrill(v) {
     const [kind, l] = String(v).split(':'); if (!DRILLS.includes(kind)) return; const level = Math.min(+l || 0, this.career.top(kind)), I = this.input;
     this.mode = 'drill'; this.veil(false); this.ui.clear(); this.kind = kind; this.level = level; this.mult = 1; this.hud.drill(T.drills[kind].name, { kind, level, goals: GOALS[kind][level] }); this.gym.start(kind, { level, seed: (Math.random() * 1e6) | 0, player: this.career.player() });
-    this.hands(); I.enable(true); I.raw = HALVES.includes(kind) ? (side) => { if (!this.paused) this.gym.command({ k: 'punch', type: 'straight', side }); } : null; // both halves of the screen: there is no stick here
+    this.hands(); I.enable(true); this.glass(this.doing);
     this.sound.music('palestra', 0.6); this.hud.big(T.drills[kind].name, `${T.level} ${level + 1}`, 1300); this.sound.play('bell', { at: 1.45, v: 0.5, room: 0.3 });
   }
+  /** What he is doing now: the exercise, or the station of a circuit. */
+  get doing() { const W = this.gym.doing; return W ? W.kind : this.kind; }
+  /** What the glass is for in it: both halves of the screen, where there is no stick, or the gestures of a fight. */
+  glass(kind) { this.hud.glass(kind); this.input.raw = HALVES.includes(kind) ? (side) => { if (!this.paused) this.gym.command({ k: 'punch', type: 'straight', side }); } : null; }
   endDrill() { if (this.gym.drill || this.gym.spar) this.gym.stop(); if (this.mode === 'drill') { this.mode = 'menu'; this.input.enable(false); this.input.raw = null; this.hud.clear(); } }
   /** One thing done in an exercise: a word when it is worth reading, and nothing where they come too fast to be read. */
   judged(e) {
-    const h = this.hud, k = this.kind, bad = e.q < 0.5, fast = HALVES.includes(k), y = this.gym.game && this.gym.game.y, up = y && y.mult > this.mult; if (y) this.mult = y.mult;
-    const word = k === 'rope' && !e.q ? T.trip : e.tag === 'hit' && !LIVE.includes(k) ? T.miss : T[e.tag] || '', small = e.ms ? T.reaction(e.ms) : k === 'bag' && e.kg && e.kg >= LV.bag[this.level].heavy ? T.kilos(e.kg) : '';
+    const h = this.hud, k = this.doing, bad = e.q < 0.5, fast = HALVES.includes(k), y = this.gym.game && this.gym.game.y, up = y && y.mult > this.mult; if (y) this.mult = y.mult;
+    const word = k === 'rope' && !e.q ? T.trip : e.tag === 'hit' && !LIVE.includes(k) ? T.miss : T[e.tag] || '', small = e.ms ? T.reaction(e.ms) : k === 'bag' && e.kg && e.kg >= this.gym.doing.L.heavy ? T.kilos(e.kg) : '';
     if (up) h.pop(`×${y.mult}`, 'hot', small); else if (bad || (!fast && (e.tag !== 'good' || small))) h.pop(word, bad ? 'bad sm' : 'hot sm', small);
     if (bad) this.buzz('heavy'); else if (fast || LIVE.includes(k)) this.buzz('light'); this.sound.target = Math.min(0.95, 0.5 + e.streak * 0.02);
   }
@@ -496,6 +499,7 @@ export class App {
     if (e.ev === 'call' && e.name) h.pop(e.name, 'sm');
     if (e.ev === 'call' && e.step) h.pop(T.steps[e.step], 'sm');
     if (e.ev === 'judge') this.judged(e);
+    if (e.ev === 'station') { this.glass(e.kind); h.big(T.drills[e.kind].name, T.station(e.i + 1, e.of), 1100); S.play('bell', { v: 0.4, room: 0.3 }); }
     if (e.ev === 'series' && e.of > 1) h.pop(e.name || T.series, 'hot sm', `+${dots(e.pts)}`);
     if (e.ev === 'dodged') h.pop(T.call.dodged.side, 'cool sm', `+${dots(e.pts)}`);
     if (e.ev === 'empty') h.pop(T.early, 'bad sm');
@@ -591,7 +595,7 @@ export class App {
   }
   /** The two buttons: there while a thumb can use them, gone in every scene, while somebody counts, and for whoever plays with keys or a controller. */
   knobs() {
-    const I = this.input, H = I.thumbs, S = this.gym.spar, D = this.gym.drill, m = this.bout ? this.bout.match : S && S.m, list = this.bout ? (this.mode === 'fight' && m.phase === 'fight' && !this.bout.cine && !(m.p.act && m.p.act.k === 'special' && !(m.p.act.beats && !m.p.act.sure)) ? FULL : NONE) : this.mode === 'lesson' && S ? FULL : this.mode === 'drill' ? (D && !D.L.slip ? NONE : BUTTONS[this.kind] || NONE) : NONE;
+    const I = this.input, H = I.thumbs, S = this.gym.spar, D = this.gym.doing, m = this.bout ? this.bout.match : S && S.m, list = this.bout ? (this.mode === 'fight' && m.phase === 'fight' && !this.bout.cine && !(m.p.act && m.p.act.k === 'special' && !(m.p.act.beats && !m.p.act.sure)) ? FULL : NONE) : this.mode === 'lesson' && S ? FULL : this.mode === 'drill' ? (D && !D.L.slip ? NONE : BUTTONS[this.doing] || NONE) : NONE;
     const on = list.length > 0 && !I.raw && (I.glass || (I.mode === BOTH && I.touchy)), guard = on && list.includes('guard'), dodge = on && list.includes('dodge'); H.shown.guard = guard; H.shown.dodge = dodge; this.hud.offer(guard, dodge); if (!on) return;
     if (!m) { const n = D.next, slip = n && n.act === 'slip'; return this.hud.press({ way: slip && n.side === 'L' ? 'L' : 'R', held: H.held('dodge'), ready: !!slip, now: slip && n.at - D.t < 0.34 && n.at - D.t > 0.06 }); }
     const p = m.p, a = p.act, g = steer(H.go[0], H.go[1], this.bout ? this.bout.dyn.az : this.gym.dyn.az), learn = this.bout ? this.novice && this.set.aid > 0 : true;

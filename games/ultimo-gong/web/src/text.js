@@ -49,9 +49,17 @@ export const T = {
     how: 'Il fisico si costruisce in palestra. Ogni livello, con gli incontri, porta tre punti di mestiere: a precisione, tecnica, difesa, schivata o equilibrio, secondo quello che fai di più sul ring.',
   },
   drills: {
-    bag: { name: 'Sacco', how: 'Colpisci quando il sacco torna verso di te. In alto leggi i gesti della serie: finché resta pulita, ogni colpo pesa di più.', keys: 'J e L diretti, U e O ganci, K e I montanti, M e . al corpo.' },
+    fast: { name: 'Sacco veloce', how: 'Luce verde: colpisci con un pollice e poi con l’altro, più in fretta che puoi. Luce rossa: fermati subito. Chi continua a picchiare sul rosso butta via la raffica.', keys: 'J o A la sinistra, L o D la destra.' },
+
+    spar: { name: 'Sparring', how: 'Un minuto vero con un compagno di palestra, guantoni grossi e nessun KO. Contano i colpi puliti, le schivate, le deviazioni, e più di tutto le risposte dopo aver difeso.', keys: 'Gli stessi comandi di un incontro.' },
+
+    run: { name: 'Corsa', how: 'Un tocco per ogni passo, un pollice per gamba. Tieni l’ago nella fascia: si sposta in salita, in discesa e negli scatti. Fuori ritmo il fiato cala: finito quello, finita la corsa.', keys: 'J o A la sinistra, L o D la destra.' },
+
+    circuit: { name: 'Circuito completo', how: 'Una stazione dopo l’altra, senza riposo. Ogni stazione si comanda come il suo esercizio, e la fila di colpi riusciti continua da una all’altra: chi la porta fino in fondo raddoppia i punti.', keys: 'Gli stessi comandi di ogni esercizio.' },
+
+    bag: { name: 'Sacco pesante', how: 'Colpisci quando il sacco torna verso di te. In alto leggi i gesti della serie: finché resta pulita, ogni colpo pesa di più.', keys: 'J e L diretti, U e O ganci, K e I montanti, M e . al corpo.' },
     ball: { name: 'Pera veloce', how: 'Due pollici, metà schermo per mano: tocca il lato che si accende, a tempo. Se tieni il ritmo la pera accelera.', keys: 'J o A la sinistra, L o D la destra.' },
-    dodge: { name: 'Riflessi', how: 'Guantone arancio: tocca la schivata. Luce verde: colpisci con quella mano, il gesto è disegnato lì. Se non si accende niente è una finta: resta fermo.', keys: 'Q ed E schivano, J e L colpiscono.' },
+    dodge: { name: 'Schivate', how: 'Guantone arancio: tocca la schivata. Luce verde: colpisci con quella mano, il gesto è disegnato lì. Se non si accende niente è una finta: resta fermo.', keys: 'Q ed E schivano, J e L colpiscono.' },
     rope: { name: 'Corda', how: 'Tocca il lato che si accende, a ogni giro. «Doppio» vuol dire due pollici insieme. Chi inciampa perde fiato: finito quello, finita la prova.', keys: 'J o A la sinistra, L o D la destra, insieme per il doppio salto.' },
     mitts: { name: 'Colpitori', how: 'Ada apre un guanto con sopra un gesto: fallo quando il cerchio si chiude. Se il suo guantone si accende d’arancio, prima tocca la schivata e poi rispondi.', keys: 'J e L diretti, U e O ganci, K e I montanti, M e . al corpo, Q ed E schivate.' },
     feet: { name: 'Gambe', how: 'Con il pollice sinistro arriva sul cerchio prima che si stringa. Cerchio verde: entra e colpisci dove si accende la luce. Non restare fermo davanti ad Ada.', keys: 'W A S D per camminare, Z e X per girarle intorno, J e L colpiscono.' },
@@ -61,9 +69,10 @@ export const T = {
   /** The three goals of a level: in full on the page, short while he works. */
   goals: {
     points: (n) => `${dots(n)} punti`, series: (n, k) => (k === 'bag' ? `${n} serie pulite` : `${n} combinazioni pulite`), heavy: (n, k, L) => `${n} colpi da ${L.heavy} kg in su`, hits: (n) => `${n} colpi a segno`, pace: (n) => `Ritmo di ${n} colpi al minuto`, perfect: (n) => `${n} schivate perfette`, react: (n) => `Reazione media entro ${n} millesimi`,
-    streak: (n) => `${n} di fila`, breath: (n) => `Arriva in fondo con ${n}% di fiato`, doubles: (n) => `${n} doppi salti`, run: (n) => `${n} colpi perfetti di fila`, slips: (n) => `${n} schivate`, quick: (n) => `${n} cerchi al volo`, strikes: (n) => `${n} colpi sui cerchi verdi`, taken: (n) => (n ? `Non più di ${n} colpi presi` : 'Nessun colpo preso'), parries: (n) => `${n} deviazioni`, counters: (n) => `${n} contrattacchi`,
+    streak: (n) => `${n} di fila`, breath: (n) => `Arriva in fondo con ${n}% di fiato`, doubles: (n) => `${n} doppi salti`, run: (n) => `${n} colpi perfetti di fila`, slips: (n) => `${n} schivate`, quick: (n) => `${n} cerchi al volo`, strikes: (n) => `${n} colpi sui cerchi verdi`, taken: (n) => (n ? `Non più di ${n} colpi presi` : 'Nessun colpo preso'), parries: (n) => `${n} deviazioni`, counters: (n) => `${n} contrattacchi`, stops: (n) => `${n} fermate pulite`, metres: (n) => `${n} metri`, stations: (n) => (n === 1 ? 'Una stazione pulita' : `${n} stazioni pulite`),
   },
-  goal: { points: 'punti', series: 'serie', heavy: 'pesanti', hits: 'a segno', pace: 'al min', perfect: 'perfette', react: 'ms', streak: 'di fila', breath: 'fiato oltre', doubles: 'doppi', run: 'perfetti di fila', slips: 'schivate', quick: 'al volo', strikes: 'sui verdi', taken: 'presi', parries: 'deviazioni', counters: 'risposte' },
+  goal: { points: 'punti', series: 'serie', heavy: 'pesanti', hits: 'a segno', pace: 'al min', perfect: 'perfette', react: 'ms', streak: 'di fila', breath: 'fiato oltre', doubles: 'doppi', run: 'perfetti di fila', slips: 'schivate', quick: 'al volo', strikes: 'sui verdi', taken: 'presi', parries: 'deviazioni', counters: 'risposte', stops: 'fermate', metres: 'metri', stations: 'stazioni' },
+  station: (i, of) => `Stazione ${i} di ${of}`,
   steps: { alt: 'Passo alternato', both: 'Piedi uniti', twice: 'Doppi salti' }, both: 'Insieme', any: 'Dove vuoi',
   series: 'Serie pulita',
   prize: (n, name) => `${name}: ti mancano ${n === 1 ? 'una stella' : `${n} stelle`}`, prizeDone: 'Hai tutti i premi della palestra', prizeWon: (name) => `Premio: ${name}`, opened: (n) => `Aperto il livello ${n}`, star: (n) => (n === 1 ? '1 stella' : `${n} stelle`), starPay: (n) => `Ogni stella nuova vale ${n} €`, passed: 'Il primo obiettivo apre il livello dopo', bestWork: (n) => `Precisione migliore ${n}%`, work: 'Precisione', points: 'punti', nextLevel: 'Livello dopo', reaction: (n) => `${n} ms`, kilos: (n) => `${n} kg`, dropped: 'Senza fiato',
@@ -294,6 +303,8 @@ export const T = {
     tips: { pause: (L) => `${L('pause')} per la pausa`, walk: () => 'Levetta sinistra: ti muovi', far: () => 'Sei lontano: levetta in avanti', ropes: (L) => `Sei alle corde: levetta in avanti e ${L('dash', 'pivotR', 'pivotL')}`, grit: (L) => `Grinta piena: premi ${L('special')}`, move: (L) => `Schivato, e hai grinta: ${L('special')}`, guard: (L) => `Colpo al corpo: tieni ${L('low', 'bodyMod')}`, back: (L) => `Troppo vicino? ${L('back', 'dash')}: un passo indietro`,
       slip: () => 'Schiva dal lato opposto al guantone acceso', covered: (L) => `Guardia alta? Tieni ${L('bodyMod', 'bodyL', 'bodyR')} e colpisci: al corpo`, load: () => 'Cerchio chiuso: il prossimo pugno pesa di più', counter: () => 'Schivato! Rispondi subito' },
     drills: {
+      fast: () => 'Un pulsante della metà sinistra del controller per la sinistra, uno della destra per la destra.', run: () => 'Un pulsante della metà sinistra del controller per la gamba sinistra, uno della destra per la destra.',
+      spar: () => 'Gli stessi pulsanti di un incontro.', circuit: () => 'Gli stessi pulsanti di ogni esercizio.',
       bag: (L) => `${L('jab')} e ${L('cross')} diretti, ${L('hookL')} e ${L('hookR')} ganci; con ${L('upperMod')} tenuto montanti, con ${L('bodyMod')} tenuto al corpo.`, ball: () => 'Un pulsante della metà sinistra del controller per la sinistra, uno della destra per la destra.',
       dodge: (L) => `${L('dodgeL')} e ${L('dodgeR')} schivano, ${L('jab')} e ${L('cross')} colpiscono.`, rope: () => 'Un pulsante della metà sinistra del controller per la sinistra, uno della destra per la destra, insieme per il doppio salto.',
       mitts: (L) => `${L('jab')} e ${L('cross')} diretti, ${L('hookL')} e ${L('hookR')} ganci; con ${L('upperMod')} tenuto montanti, con ${L('bodyMod')} tenuto al corpo. ${L('dodgeL')} e ${L('dodgeR')} schivano.`,

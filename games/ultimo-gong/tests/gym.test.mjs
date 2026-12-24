@@ -1,4 +1,4 @@
-// Points, levels and goals of the seven exercises, and the three that are a fight with a script. Run: node --test tests/gym.test.mjs
+// Points, levels and goals of the exercises, and the three that are a fight with a script. Run: node --test tests/gym.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { count, GOALS, HALVES, KINDS, LEVELS, LIVE, PAY, Tally, TRAINS } from '../web/src/games.js';
@@ -10,8 +10,8 @@ const BEST = { beat: 0, slip: 0, rt: 0.30, aim: 0, bait: 0, legs: 0.10, fast: 8 
 const live = (kind, act, { level = 0, seed = 2, south = false } = {}) => { const W = new Work(kind, { level, seed, south, player: BODY, size: SIZE }), ev = []; let k = 0; while (!W.over && k++ < 120 * 90) { ev.push(...W.step(1 / 120)); act(W); } ev.push(...W.step(1 / 60)); return { W, ev, y: W.y, tags: ev.filter((e) => e.ev === 'judge').map((e) => e.tag) }; };
 
 test('every exercise is complete: levels, three goals, words, something to train', () => {
-  assert.equal(KINDS.length, 7); for (const k of KINDS) {
-    assert.equal(GOALS[k].length, LEVELS); const d = T.drills[k]; assert.ok(d.name && d.how.length > 40 && d.keys, k); assert.ok(Math.abs(Object.values(TRAINS[k]).reduce((a, b) => a + b, 0) - 1) < 1e-9);
+  assert.equal(KINDS.length, 11); for (const k of KINDS) {
+    assert.equal(GOALS[k].length, LEVELS); const d = T.drills[k]; assert.ok(d.name && d.how.length > 40 && d.keys, k); { const share = Object.values(TRAINS[k]).reduce((a, b) => a + b, 0); assert.ok(share === 1 || share === 0.5, k); }
     GOALS[k].forEach((g, l) => { assert.equal(g.length, 3); assert.equal(g[0][0], 'points'); if (l) assert.ok(g[0][1] >= GOALS[k][l - 1][0][1]); for (const [what, n] of g) { assert.ok(n > 0); assert.ok(T.goal[what], what); assert.ok(!/undefined|NaN/.test(T.goals[what](n, k, { heavy: 250 }))); } });
   }
   assert.equal(PAY.length, LEVELS); assert.equal(T.levels.length, LEVELS); assert.ok(LIVE.concat(HALVES).every((k) => KINDS.includes(k)));

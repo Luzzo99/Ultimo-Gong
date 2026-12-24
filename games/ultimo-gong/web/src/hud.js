@@ -2,6 +2,7 @@
 import { dots, T } from './text.js';
 import { deedSign, drawn, gesture, icon, star } from './icons.js';
 import { HALVES, LIVE } from './games.js';
+import { GAUGES } from './scenes.js';
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const node = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -17,7 +18,7 @@ const place = (e, q, shade) => { const s = e.style; s.width = s.height = `${(q.r
 export class Hud {
   /** root: under the touch surface; nothing in there can be touched. top: above it, for the clock, that pauses. */
   constructor(root, top, { pause }) { Object.assign(this, { root, top, last: {}, timers: new Set(), tipsLeft: {}, keys: false, sign: '', at: null, lead: 'L', act: { pause } }); }
-  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.game = this.zones = this.queueEl = this.breath = this.bar = this.cueEl = this.riseEl = this.hintEl = this.gritEl = this.pauseB = this.glowEl = this.askEl = this.badge = this.knobEl = this.deedEl = this.thirdEl = null; this.ruleMax = 0; }
+  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.game = this.gauge = this.zones = this.queueEl = this.breath = this.bar = this.cueEl = this.riseEl = this.hintEl = this.gritEl = this.pauseB = this.glowEl = this.askEl = this.badge = this.knobEl = this.deedEl = this.thirdEl = null; this.ruleMax = 0; }
   soon(ms, f) { const t = setTimeout(() => { this.timers.delete(t); f(); }, ms); this.timers.add(t); }
   flash(el, ms) { this.root.append(el); this.soon(ms, () => el.remove()); return el; }
   put(k, el, css, v) { if (this.last[k] !== v) { this.last[k] = v; el.style.setProperty(css, v); } }
@@ -152,21 +153,23 @@ export class Hud {
   // ---- exercises ------------------------------------------------------------------------------
   /** game: { kind, level, goals, L }, or nothing for the lesson, which has no score. */
   drill(name, game = null) {
-    this.clear(); this.root.hidden = false; this.game = game;
-    this.root.append(node(`<div class="bars drillbar"><div class="bx p"><div class="nm">${esc(name)}</div><div class="hp"><i class="fill"></i></div>${game && game.kind === 'rope' ? `<div class="st2"><i></i><u style="left:${game.goals.find((g) => g[0] === 'breath')[1]}%"></u></div>` : ''}<div class="lv">${game ? `${T.level} ${game.level + 1}` : ''}</div></div><div class="clock"><b>0</b><span class="mult"></span></div><div class="bx f goals">${game ? game.goals.map(() => `<div>${star(false)}<span></span></div>`).join('') : ''}</div></div>`));
+    this.clear(); this.root.hidden = false; this.game = game; const air = game && game.goals.find((g) => g[0] === 'breath'); // how much breath the third star wants at the end
+    this.root.append(node(`<div class="bars drillbar"><div class="bx p"><div class="nm">${esc(name)}</div><div class="hp"><i class="fill"></i></div>${air ? `<div class="st2"><i></i><u style="left:${air[1]}%"></u></div>` : ''}<div class="lv">${game ? `${T.level} ${game.level + 1}` : ''}</div></div><div class="clock"><b>0</b><span class="mult"></span></div><div class="bx f goals">${game ? game.goals.map(() => `<div>${star(false)}<span></span></div>`).join('') : ''}</div></div>`));
     this.bar = this.root.querySelector('.drillbar .fill'); this.pct = this.root.querySelector('.drillbar .clock b'); this.combo = this.root.querySelector('.drillbar .mult'); this.goalEl = [...this.root.querySelectorAll('.goals > div')]; this.breath = this.root.querySelector('.drillbar .st2 i');
     this.clock(); this.glows(); this.buttons();
     this.cueEl = node('<div class="cue" hidden></div>'); this.root.append(this.cueEl);
-    if (game && HALVES.includes(game.kind)) this.halves();
     if (game && !LIVE.includes(game.kind)) { this.queueEl = node('<div class="queue" aria-hidden="true"></div>'); this.root.append(this.queueEl); }
+    if (game) { this.glass(game.kind); this.gauge = GAUGES[game.kind] ? GAUGES[game.kind](this, game) : null; }
   }
+  /** The glass for this exercise, or for this station of a circuit: two halves where each thumb has its own. */
+  glass(kind) { const on = HALVES.includes(kind); if (on === !!this.zones) return; if (on) return this.halves(); this.zones.remove(); this.zones = null; for (const k of ['zL', 'zR', 'zzL', 'zzR']) delete this.last[k]; }
   drillFrame(D, cue) {
-    if (!this.bar || !this.game) return; const y = D.y;
+    if (!this.bar || !this.game) return; const y = D.y, W = D.station || D;
     this.put('left', this.bar, 'transform', `scaleX(${clamp(1 - D.p).toFixed(3)})`); this.text('pct', this.pct, dots(y.points)); this.text('streak', this.combo, `×${y.mult}`); this.put('rise', this.combo, '--k', y.rise.toFixed(2)); this.cls('hotm', this.combo, 'hot', y.mult > 1);
     this.game.goals.forEach((g, i) => { const [what, n] = g, v = y.value(what), e = this.goalEl[i], cap = what === 'react' || what === 'taken'; this.text('g' + i, e.lastChild, what === 'points' ? dots(n) : what === 'breath' ? `${T.goal.breath} ${n}%` : cap ? `${v}/${n} ${T.goal[what]}` : `${Math.min(v, n)}/${n} ${T.goal[what]}`); this.cls('gm' + i, e, 'met', y.met(g)); this.cls('gx' + i, e, 'gone', what === 'taken' && v > n); });
     if (this.breath) { this.put('air', this.breath, 'transform', `scaleX(${(D.breath / 100).toFixed(3)})`); this.cls('gasp', this.breath.parentNode.parentNode, 'dry', D.breath < 30); }
-    if (this.queueEl) this.queue(D); if (this.zones) { const n = D.next, near = n && n.at - D.t < 0.62, s = near ? n.side : ''; for (const [i, k] of ['L', 'R'].entries()) { this.cls('z' + k, this.zones.children[i], 'on', s === k || s === 'A' || s === 'B'); this.cls('zz' + k, this.zones.children[i], 'two', s === 'B'); } }
-    this.showCue(cue);
+    if (this.queueEl) this.queue(W); if (this.zones) { const n = W.next, near = n && n.at - W.t < 0.62, s = near ? n.side : ''; for (const [i, k] of ['L', 'R'].entries()) { this.cls('z' + k, this.zones.children[i], 'on', s === k || s === 'A' || s === 'B'); this.cls('zz' + k, this.zones.children[i], 'two', s === 'B'); } }
+    if (this.gauge) this.gauge.frame(D, cue); this.showCue(cue);
   }
   /** What comes next, one after the other. Written again only when it changes. */
   queue(D) {

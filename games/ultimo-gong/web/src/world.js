@@ -35,7 +35,7 @@ export const ZONES = [
     id: 'europa', name: 'Europa', view: [48.5, 4, 23], need: ['gru'], champ: 'Campione d’Europa', arena: 'europa', song: 'europa', gym: 'europa',
     say: 'Mattoni rossi, treni in ritardo e gente che boxa in punta di piedi. Copia tutto quello che ti serve.',
     stops: [
-      { id: 'eu-gym', kind: 'gym', city: 'Marsiglia', at: [43.3, 5.37], name: 'Salle Tramontane', boost: ['mitts', 'block'], text: 'Un vecchio velificio sul porto. Qui si studia: colpitori e difesa, finché non viene bene.' },
+      { id: 'eu-gym', kind: 'gym', city: 'Marsiglia', at: [43.3, 5.37], name: 'Salle Tramontane', boost: ['mitts', 'block', 'spar'], text: 'Un vecchio velificio sul porto. Qui si studia: colpitori, difesa e sparring, finché non viene bene.' },
       { id: 'eu-bout', kind: 'bout', city: 'Marsiglia', at: [43.3, 5.37], name: 'Vento di porto', lv: 3.2, foe: 'mistral', text: 'Il primo che incontri appena passi il confine. Se riesci a trovarlo.' },
       { id: 'eu-dare', kind: 'dare', city: 'Lisbona', at: [38.72, -9.14], name: 'Solo al corpo', need: ['eu-bout'], lv: 3.7, field: [['gru', 3.7]], rounds: 3, purse: 1100, prize: 't_costole',
         rule: { k: 'body' }, text: 'Scommessa di marinai: contano soltanto i colpi al corpo. Alla testa puoi tirare, ma non fa niente.', ada: 'È altissimo: le sue costole sono all’altezza dei tuoi occhi. Entra sotto i ganci e lavora lì.' },
@@ -51,7 +51,7 @@ export const ZONES = [
     id: 'messico', name: 'Messico', view: [23.8, -103.6, 23], need: ['eu-title'], champ: 'Campione del Messico', arena: 'messico', song: 'messico', gym: 'messico',
     say: 'Qui il pubblico non fischia chi perde. Fischia chi scappa.',
     stops: [
-      { id: 'me-gym', kind: 'gym', city: 'Guadalajara', at: [20.67, -103.35], name: 'Gimnasio Nueve Vidas', boost: ['bag', 'rope'], text: 'Un cortile, sei sacchi, nessun tetto. L’aria è sottile: sacco e corda valgono il doppio della fatica.' },
+      { id: 'me-gym', kind: 'gym', city: 'Guadalajara', at: [20.67, -103.35], name: 'Gimnasio Nueve Vidas', boost: ['bag', 'rope', 'circuit'], text: 'Un cortile, sei sacchi, nessun tetto. L’aria è sottile: sacco, corda e circuito valgono il doppio della fatica.' },
       { id: 'me-bout', kind: 'bout', city: 'Guadalajara', at: [20.67, -103.35], name: 'Sabato in piazza', lv: 5, foe: 'fegato', text: 'Si combatte dopo la messa e prima di cena. Lui ha già acceso la griglia.' },
       { id: 'me-dare', kind: 'dare', city: 'Tijuana', at: [32.5, -117.0], name: 'Senza guardia', need: ['me-bout'], lv: 5.4, foe: 'fegato', rounds: 3, purse: 2200, prize: 'g_petto',
         rule: { k: 'bare' }, text: 'Usanza di frontiera: niente guardia, per nessuno dei due. Si schiva o si incassa.', ada: 'La guardia oggi non c’è. Hai le gambe e due schivate: ti bastano, se guardi i guantoni.' },
@@ -65,7 +65,7 @@ export const ZONES = [
     id: 'usa', name: 'Stati Uniti', view: [38.5, -96, 27.5], need: ['eu-title'], champ: 'Campione degli Stati Uniti', arena: 'usa', song: 'usa', gym: 'usa',
     say: 'Luci, coriandoli, schermi grandi come case. Non guardare in alto: guarda le sue mani.',
     stops: [
-      { id: 'us-gym', kind: 'gym', city: 'Detroit', at: [42.33, -83.05], name: 'Night Shift Gym', boost: ['ball', 'mitts'], text: 'Aperta solo di notte, quando staccano le fabbriche. Mani veloci: pera e colpitori.' },
+      { id: 'us-gym', kind: 'gym', city: 'Detroit', at: [42.33, -83.05], name: 'Night Shift Gym', boost: ['ball', 'mitts', 'fast'], text: 'Aperta solo di notte, quando staccano le fabbriche. Mani veloci: pera, sacco veloce e colpitori.' },
       { id: 'us-bout', kind: 'bout', city: 'Detroit', at: [42.33, -83.05], name: 'Ultimo turno', lv: 5.6, foe: 'catena', text: 'La fabbrica è chiusa, ma lui timbra lo stesso.' },
       { id: 'us-dare', kind: 'dare', city: 'New Orleans', at: [29.95, -90.07], name: 'Intoccabile', need: ['us-bout'], lv: 5.9, foe: 'catena', rounds: 2, purse: 2600, prize: 't_intatto',
         rule: { k: 'clean', max: 18 }, text: 'Il pubblico conta ad alta voce ogni colpo che prendi. Al diciannovesimo è finita.', ada: 'Non devi picchiare di più: devi esserci di meno. Schiva, uno-due, e via.' },
@@ -80,7 +80,7 @@ export const ZONES = [
     id: 'medio', name: 'Medio Oriente', view: [32.5, 45, 23.5], need: ['me-title'], champ: 'Campione del Medio Oriente', arena: 'medio', song: 'medio', gym: 'medio',
     say: 'Di giorno non si boxa: fa caldo. Di notte, invece, ti vedono fino all’altra riva.',
     stops: [
-      { id: 'md-gym', kind: 'gym', city: 'Amman', at: [31.95, 35.93], name: 'Sala delle Sette Colline', boost: ['feet', 'dodge'], text: 'Trecento gradini per arrivarci. Quando sei su, le gambe hanno già imparato metà della lezione.' },
+      { id: 'md-gym', kind: 'gym', city: 'Amman', at: [31.95, 35.93], name: 'Sala delle Sette Colline', boost: ['feet', 'dodge', 'run'], text: 'Trecento gradini per arrivarci. Quando sei su, le gambe hanno già fatto metà della corsa.' },
       { id: 'md-bout', kind: 'bout', city: 'Amman', at: [31.95, 35.93], name: 'Nessuna ombra', lv: 7, foe: 'miraggio', text: 'Dicono che non esista. Però ha ventisette vittorie.' },
       { id: 'md-dare', kind: 'dare', city: 'Wadi Rum', at: [28.4, 36.6], name: 'A luci spente', need: ['md-bout'], lv: 7.2, foe: 'miraggio', rounds: 3, purse: 3400, prize: 'g_stelle',
         rule: { k: 'dark' }, text: 'Il generatore si ferma, le stelle no. Del tuo avversario vedi solo i guantoni che si accendono.', ada: 'Non cercarlo con gli occhi. Aspetta la luce sul guantone: quella non mente.' },
