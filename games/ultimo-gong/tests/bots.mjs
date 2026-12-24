@@ -28,10 +28,11 @@ function answer(e, S, r, alone, gap, time) {
 }
 
 /** note(answer, punch): told about every decision, for whoever studies them. tech: { moves, finish }, the techniques he has learned (none if it is
- *  left out); he uses them as often as he knows how to use the rest. */
-export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = null, tech = null, ...more }) {
+ *  left out); he uses them as often as he knows how to use the rest.
+ *  chain: combinations, lists of punches; with them he throws nothing else when he is not answering. */
+export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = null, tech = null, chain = null, ...more }) {
   const S = typeof skill === 'string' ? SKILL[skill] : skill, r = rng(seed * 7919 + 13), m = new Match({ player: { ...playerSpec(stats, perks), ...tech }, foe, seed, ease, ...more }), p = m.p;
-  let next = 0.6, left = 2, todo = [], guardUntil = 0, wantTap = 0, down = 0, steps = 0, walkT = 0, lookT = 0, came = false;
+  let next = 0.6, left = 2, todo = [], guardUntil = 0, wantTap = 0, down = 0, steps = 0, walkT = 0, lookT = 0, came = false, row = [];
   const kinds = ['straight', 'hook', 'upper', 'body'], walk = (x, y, t) => { m.move(x, y); walkT = m.clock + t; }, edge = () => Math.max(Math.abs(p.x), Math.abs(p.z));
   m.start();
   while (m.phase !== 'over' && steps++ < 120 * 60 * 14) {
@@ -78,6 +79,7 @@ export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = nul
         else if (!hot && r() < S.smart * 0.6 && f.guardOn) k = f.guardLow ? 'hook' : r() < 0.5 ? 'body' : 'upper';
         if (S.legs && m.gap > 1.45 && k !== 'body') k = 'straight';
         if (m.rule === 'body' && r() < 0.35 + S.smart * 0.6) k = 'body'; // tonight nothing else counts
+        if (chain && !(p.counter > 0)) { if (!row.length) row = [...chain[Math.floor(r() * chain.length)]]; [k, side] = row.shift().split(' '); } // he has learned his combinations and throws nothing else
         if (walkT && p.go.f < 0) { walkT = 0; m.move(0, 0); } // on the way back a punch has no step in it
         m.punch(k, side);
       }
