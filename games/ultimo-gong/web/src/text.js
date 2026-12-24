@@ -189,7 +189,7 @@ export const T = {
     beat: (n) => `Si impara battendo ${n}`, win: (n) => `Si impara vincendo: ${n}`, chosen: 'Scelta', choose: 'Scegli',
   },
   fizzle: { refused: 'Rinunci', up: 'Si è ripreso!', far: 'Troppo lontano', bell: 'Lo salva il gong' }, nospecial: { grit: 'Serve più grinta', when: 'Prima schiva o devia' },
-  hud: { finish: 'Giù e su per finirlo', grit: 'Grinta', ready: 'Giù e su, senza staccare', pause: 'Pausa', tapNow: 'Tocca quando si chiude!' },
+  hud: { finish: 'Giù e su per finirlo', finishKey: 'Puoi finirlo', grit: 'Grinta', ready: 'Giù e su, senza staccare', pause: 'Pausa', tapNow: 'Tocca quando si chiude!' },
   special: 'Dodicesimo Rintocco', specialQ: ['Di striscio', 'Pieno', 'Perfetto!'],
   call: { counter: 'D’incontro!', caught: 'Preso d’incontro', parry: 'Deviato!', loaded: 'Caricato!', perfect: 'Schivata perfetta', dodged: { side: 'Schivata perfetta', pivot: 'Girato di fianco!', step: 'Fuori misura!', back: 'Fuori tiro!' }, side: 'Di fianco!', guardP: 'Guardia rotta', guardF: 'Guardia sfondata!', stunF: 'Barcolla! Finiscilo', stunP: 'Tieni duro!', gasp: 'Senza fiato', wall: 'Si chiude. Fermati!', wallbreak: 'Ti travolge!', shove: 'Si scrolla di dosso', grit: 'Grinta al massimo', down: 'Al tappeto!', up: 'Si rialza', streak: (n) => `${n} di fila` },
   count: { you: 'Rialzati!', how: 'Alterna i pollici: sinistra, destra', numbers: ['', 'Uno', 'Due', 'Tre', 'Quattro', 'Cinque', 'Sei', 'Sette', 'Otto', 'Nove', 'Dieci'] },

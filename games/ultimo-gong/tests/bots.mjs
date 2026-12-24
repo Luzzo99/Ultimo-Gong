@@ -27,9 +27,10 @@ function answer(e, S, r, alone, gap, time) {
   return ['side', S.side || (!knows || e.type === 'hook' ? off : any)];
 }
 
-/** note(answer, punch): told about every decision, for whoever studies them. */
-export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = null, ...more }) {
-  const S = typeof skill === 'string' ? SKILL[skill] : skill, r = rng(seed * 7919 + 13), m = new Match({ player: playerSpec(stats, perks), foe, seed, ease, ...more }), p = m.p;
+/** note(answer, punch): told about every decision, for whoever studies them. tech: { moves, finish }, the techniques he has learned (none if it is
+ *  left out); he uses them as often as he knows how to use the rest. */
+export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = null, tech = null, ...more }) {
+  const S = typeof skill === 'string' ? SKILL[skill] : skill, r = rng(seed * 7919 + 13), m = new Match({ player: { ...playerSpec(stats, perks), ...tech }, foe, seed, ease, ...more }), p = m.p;
   let next = 0.6, left = 2, todo = [], guardUntil = 0, wantTap = 0, down = 0, steps = 0, walkT = 0, lookT = 0, came = false;
   const kinds = ['straight', 'hook', 'upper', 'body'], walk = (x, y, t) => { m.move(x, y); walkT = m.clock + t; }, edge = () => Math.max(Math.abs(p.x), Math.abs(p.z));
   m.start();
@@ -68,7 +69,9 @@ export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = nul
     if (S.walk && !came && m.clock > next - 0.3 && !p.act && !danger) { came = true; m.guard(false); walk(0, 1, 0.5); } // straight in, every time
     if (far && m.clock > next && !p.guardOn && !danger && !wall && p.st > p.stMax * 0.35) { if (!walkT) walk(0, 1, 0.12); } // whoever uses the feet measures the distance first
     else if (m.clock > next && !p.guardOn && !wall && (!danger || r() < S.brave * 0.03 || hot) && (p.st > p.stMax * 0.3 * S.smart || hot) && !todo.length) {
-      if (p.grit >= 100 && r() < 0.5) m.special();
+      const way = tech && m.what();
+      if (way && way.k !== 'sign' && r() < (way.k === 'finish' ? 0.2 + S.know * 0.8 : S.know * 0.7)) m.special();
+      else if (p.grit >= 100 && r() < 0.5) m.special();
       else {
         const f = m.f, last = p.act ? p.act.side : r() < 0.5 ? 'L' : 'R'; let side = last === 'L' ? 'R' : 'L', k = hot && r() < S.smart ? (r() < 0.5 ? 'hook' : 'upper') : r() < S.vary ? kinds[Math.floor(r() * 4)] : 'straight';
         if (p.counter > 0 && r() < S.smart * Math.max(0.4, S.know)) { k = p.suits[Math.floor(r() * p.suits.length)]; if (!p.loaded.includes(side)) side = p.loaded[0]; } // the lit glove

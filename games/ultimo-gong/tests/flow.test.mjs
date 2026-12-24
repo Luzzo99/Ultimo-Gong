@@ -55,6 +55,9 @@ test('the thumb that has dodged answers without lifting, and what it draws is ne
   const o = hand(), f = o.down('dodge'); o.wait(30); o.go(f, -60, 0, 80); o.up(f); o.wait(200); assert.deepEqual(o.acts(), ['dash'], 'a thumb that slips off the button'); const s = hand(), q = s.down('dodge'); s.wait(500); s.go(q, -60, 0, 80); s.up(q); assert.deepEqual(s.acts(), ['dash', 'dodge -1'], 'later on it is a gesture like any other');
 });
 
+test('the left thumb that pulls, sees the button touched and lifts at once has given one order, not two', () => {
+  for (const [dx, dy] of [[0, 60], [-60, 0], [60, 0]]) { const o = hand(), w = o.down('left'); o.go(w, dx, dy, 30); o.touch('dodge', 20); o.up(w); o.wait(200); assert.deepEqual(o.acts(), ['dash'], `${dx},${dy}`); const w2 = o.down('left'); o.go(w2, dx, dy, 40); o.up(w2); assert.equal(o.acts().length, 2, 'the next one thrown on its own is a gesture as ever'); }
+});
 test('a button that is not shown is glass like the rest; legs on the right swap the two', () => {
   const o = hand(390, 844, {}, { shown: { guard: false, dodge: false } }); o.touch('dodge', 60); o.wait(100); assert.deepEqual(o.acts(), ['punch straight L']); o.touch('guard', 500); assert.equal(o.said('guard').length, 0);
   const f = hand(390, 844, {}, { flip: true }); assert.ok(f.T.knobs.guard.x > f.T.knobs.dodge.x); f.touch('guard', 60); assert.equal(f.said('guard').length, 2); f.touch('dodge'); assert.equal(f.said('dash').length, 1);

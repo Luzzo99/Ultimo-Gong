@@ -50,6 +50,23 @@ test('my punch is on my screen at once, and the server\'s word does not start it
   assert.equal(a.match.sent.length, 0, 'and it has been acknowledged');
 });
 
+test('a finishing move between two people: the same one on both phones, blow by blow, and each may use it, refuse it or be saved by the bell of his own legs', () => {
+  for (const seat of [0, 1]) for (const [what, delay] of [['end', 60], ['end', 150], ['refused', 60], ['up', 60]]) {
+    const { T, a, b } = seated({ delay, jitter: 20, seed: 6 + seat }), me = [a, b][seat], him = [b, a][seat], m = T.room.match, P = seat ? m.f : m.p, F = seat ? m.p : m.f; T.run(1);
+    m.stand(1.3); P.grit = 70; F.hp = F.max * 0.25; F.stun = 1.7; T.run(0.6, null, () => me.match.chance() !== ''); assert.equal(me.match.chance(), 'gong', 'offered on his glass'); assert.equal(him.match.chance(), '', 'and not on the other');
+    const from = [a.events.length, b.events.length]; me.match.special(); T.run(0.22); if (what === 'refused') me.match.evade(1); if (what === 'up') F.stun = 0.01; T.run(3);
+    const of = (X, ev, who) => X.events.slice(from[X.i]).filter((e) => e.ev === ev && e.who === who), end = what === 'end';
+    for (const [X, mine, his] of [[me, 'p', 'f'], [him, 'f', 'p']]) {
+      const tell = `${what}, seat ${seat}, ${delay} ms, ${X === me ? 'his' : 'the other'} phone`; assert.equal(of(X, 'finisher', mine).length, 1, tell); assert.equal(of(X, 'sealed', mine).length, end ? 1 : 0, tell); assert.equal(of(X, 'fizzle', mine).length, end ? 0 : 1, tell); if (!end) assert.equal(of(X, 'fizzle', mine)[0].why, what, tell);
+      assert.deepEqual(of(X, 'hit', his).filter((e) => e.beat).map((e) => e.beat), end ? [1, 2, 3] : [], tell); assert.equal(of(X, 'knockdown', his).length, end ? 1 : 0, tell); assert.equal(X.match.p.act?.beats, undefined);
+    }
+    near(me.match.p.grit, P.grit, 1e-3, 'grit'); near(him.match.p.hp, F.hp, 1e-3, 'health');
+  }
+});
+test('a special counter between two people is the same punch on both phones', () => {
+  const { T, a, b } = seated({ delay: 60, seed: 9 }), m = T.room.match; T.run(1); m.stand(1.3); m.p.grit = 60; m.p.counter = 1.2; m.p.after = 'side'; m.p.loaded = 'R'; T.run(0.3); a.match.special(); T.run(1.2);
+  for (const [X, who] of [[a, 'p'], [b, 'f']]) { const e = X.events.filter((q) => q.ev === 'punch' && q.who === who && q.move); assert.equal(e.length, 1); assert.equal(e[0].move, 'risacca'); const h = X.events.filter((q) => q.ev === 'hit' && q.who !== who && q.move); assert.equal(h.length, 1); } near(a.match.p.grit, m.p.grit, 1e-3, 'grit');
+});
 test('a phone never decides what a punch does', () => {
   const { T, a } = seated({ delay: 0, seed: 4 }); T.run(1);
   const m = a.match; let hit = false;

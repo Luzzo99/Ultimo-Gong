@@ -108,7 +108,7 @@ export class Thumbs {
     this.now = t; const all = [...this.fingers.values()], key = this.over(x, y), walks = !all.some((q) => q.k === 'stick'), legs = (key === 'guard' || (!key && this.legs(x))) && walks; // the legs have one thumb; any other finger is a hand
     const q = { k: legs ? 'stick' : key === 'guard' ? 'still' : 'hand', at: key === 'dodge' ? 'knob' : 'new', key, x, y, t, x0: x, y0: y, t0: t, born: t, ax: x, ay: y, far: 0, sent: 0, low: false, fresh: true, mate: null, trail: [[t, x, y]], g: ++this.n, pre: '', bar: 0 };
     if (key === 'guard') q.low = t - this.let.t < TWICE && this.let.kept < SHORT;
-    else if (key === 'dodge') { q.bar = t + BARRED; this.sync(); this.send({ k: 'dash', x: this.go[0], y: this.go[1] }); }
+    else if (key === 'dodge') { q.bar = t + BARRED; for (const o of all) if (o.k === 'stick') o.told = true; this.sync(); this.send({ k: 'dash', x: this.go[0], y: this.go[1] }); }
     else if (this.full) for (const o of all) if (!o.key && t - o.born < TOGETHER && o.far < STILL && o.at === 'new' && !o.mate) { o.mate = q; q.mate = o; break; }
     this.fingers.set(id, q); this.sync();
   }
@@ -127,7 +127,7 @@ export class Thumbs {
     const q = this.fingers.get(id); if (!q) return; this.now = t; this.fingers.delete(id); if (q.key === 'guard') this.let = { t, kept: t - q.born }; this.sync(); if (lost) return;
     if (q.mate) return this.both(q);
     if (q.k === 'hand') { const l = Math.hypot(q.x - q.x0, q.y - q.y0); if (q.at === 'early') this.settle(q); else if (q.at === 'dip') this.act(q); else if (q.at === 'up' || (q.at === 'new' && l >= (q.key ? this.step : TINY))) this.act(q); else if (q.key) return; else if ((q.at === 'new' && t - q.t0 < this.hold + DRIFT) || (q.at === 'guard' && q.fresh && q.far < STILL && t - q.born < Math.max(TAP, this.hold + 90))) this.fire('tap', q); }
-    if (q.k === 'stick' && !q.key && t - q.t0 <= FLING) { // thrown and let go: to one side the dodge, backwards the quick step back
+    if (q.k === 'stick' && !q.key && !q.told && t - q.t0 <= FLING) { // thrown and let go: to one side the dodge, backwards the quick step back. Not if it has just told the button of the dodge where to go
       const dx = q.x - q.x0, dy = q.y - q.y0, far = this.step * 1.1;
       if (Math.abs(dx) >= far && Math.abs(dx) > Math.abs(dy) * 1.3) this.fire('fling', q, false, dx < 0 ? -1 : 1); else if (dy >= far && dy > Math.abs(dx) * 1.3) this.fire('pull', q);
     }

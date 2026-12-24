@@ -40,7 +40,7 @@ export class Hud {
   /** What the gesture of the special moves would do now, by its name: it can only be read, and it goes away with the moment. w: see what() in sim.js; left: share of the time still there. */
   deed(w, left = 1) {
     const e = this.deedEl; if (!e) return; const k = w ? w.k + w.id : ''; if (this.last.deed !== k) { this.last.deed = k; e.hidden = !w; if (!w) return;
-      e.className = `deed ${w.k}`; e.querySelector('span').innerHTML = this.sign ? `<kbd>${esc(this.sign)}</kbd>` : gesture('vee'); e.querySelector('b').textContent = w.k === 'finish' ? T.finishers[w.id].name : T.moves[w.id].name; e.querySelector('small').textContent = w.k === 'finish' ? T.hud.finish : ''; if (w.k === 'finish') this.hush(); }
+      e.className = `deed ${w.k}`; e.querySelector('span').innerHTML = this.sign ? `<kbd>${esc(this.sign)}</kbd>` : gesture('vee'); e.querySelector('b').textContent = w.k === 'finish' ? T.finishers[w.id].name : T.moves[w.id].name; e.querySelector('small').textContent = w.k === 'finish' ? (this.sign ? T.hud.finishKey : T.hud.finish) : ''; if (w.k === 'finish') this.hush(); }
     if (w) this.put('deedK', this.deedI, 'transform', `scaleX(${clamp(left).toFixed(2)})`);
   }
   /** What the opponent has made up his mind about, in a few words under his name: it stays a few seconds. hot: something he has understood of you. */
