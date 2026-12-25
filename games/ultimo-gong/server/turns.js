@@ -1,6 +1,6 @@
 // One request on one account, from the account as it was to the account as it is: the same on a computer and on Cloudflare.
 import { trim, upgrade } from './ledger.js';
-import { buyWare, order, quoteWare, seen, settle, shelf, shopLook, wear } from './shop.js';
+import { buyWare, order, quoteWare, seen, settle, shelf, shopLook, video, watched, wear } from './shop.js';
 import { buy, dress, drop, finish, look, open, quote, start } from './training.js';
 
 const READS = ['state', 'quote', 'shop', 'auth']; // they change nothing: nothing is written
@@ -23,6 +23,8 @@ export function act(a, m, now, C, rates, chance) {
   if (op === 'buy') r = (own ? buy : buyWare)(a, now, body, C);
   if (op === 'shop') r = shelf(a, now, C, pay);
   if (op === 'wear') r = wear(a, now, body, C);
+  if (op === 'video') r = video(a, now, chance.id(), C);
+  if (op === 'watched') r = watched(a, now, body, C);
   if (op === 'order') { r = order(a, now, body, pay, { id: chance.id(), ref: chance.ref() }, C); if (r.order) r = { ...r, order: seen(a, r.order), inner: { order: r.order } }; }
   if (op === 'auth') r = { inner: { ref: a.ref, orders: a.orders } };
   if (op === 'settle') r = { results: m.proofs.map((p) => settle(a, now, p, C)) };

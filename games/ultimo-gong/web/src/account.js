@@ -77,7 +77,7 @@ export class Account {
       const r = await fetch(`${this.host}/t/${op}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(op !== 'hello' && this.token ? { authorization: `Bearer ${this.token}` } : {}) }, body: JSON.stringify(body), signal: AbortSignal.timeout(PATIENCE), cache: 'no-store' }); out = await r.json();
     } catch { return { error: 'unreachable' }; }
     if (out.token) this.hold(out.token);
-    if (out.state) { const s = (this.state = out.state); this.at = performance.now(); this.career = new Career({ read: () => ({ ...s.career, name: this.app.career.s.name, sessions: s.sessions.left }), write() {} }, { hired: Object.keys(s.own || {}) }); } return out;
+    if (out.state) { const s = (this.state = out.state); this.at = performance.now(); this.career = new Career({ read: () => ({ ...s.career, name: this.app.career.s.name, sessions: s.sessions.left }), write() {} }, { hired: Object.keys(s.own || {}) }); if ('noads' in s) this.app.ads?.note(s.noads); } return out;
   }
   /** One at a time: a second touch while the first one is on its way is not another request. */
   async talk(op, body, el) { if (this.busy) return null; this.busy = true; if (el) { el.classList.add('sent'); el.setAttribute('aria-busy', 'true'); } try { return await this.ask(op, body); } finally { this.busy = false; if (el) { el.classList.remove('sent'); el.removeAttribute('aria-busy'); } } }
@@ -97,7 +97,7 @@ export class Account {
     if (!sure && this.token && this.rich) return this.market('fresh'); this.token = ''; this.state = this.career = null; this.sent = null; this.show();
   }
   /** Something in this account would be missed: something bought, or any money. */
-  get rich() { const s = this.state; return !!s && (s.coins > 0 || s.gems > 0 || Object.values(s.own || {}).some((o) => o.by !== 'start') || !!s.orders?.length); }
+  get rich() { const s = this.state; return !!s && (!!s.noads || s.coins > 0 || s.gems > 0 || Object.values(s.own || {}).some((o) => o.by !== 'start') || !!s.orders?.length); }
   /** Enters the account of this code, if there is one: the one of before comes back if there is not. True: it is open. */
   async login(code, el) {
     const was = [this.token, this.state, this.career]; [this.token, this.state, this.career] = [code, null, null]; const out = await this.talk('state', this.me, el);
@@ -173,7 +173,7 @@ export class Account {
   get wallet() { if (!this.state) return ''; const { coins: c = 0, gems: g } = this.state, O = T.online; return `<button class="wallet${(dots(c) + dots(g)).length > 10 ? ' many' : ''}" data-a="mk" data-v="goals" aria-label="${O.coin(c)}, ${O.gem(g)}"><span${c < 0 ? ' class="low"' : ''}><b>${dots(c)}</b>${icon('coin')}</span><span${g < 0 ? ' class="low"' : ''}><b>${dots(g)}</b>${icon('gem')}</span></button>`; }
   /** The last movements of both, the latest first. */
   moves(most) {
-    const W = T.online.wallet, O = T.online, s = this.state, all = s.moves || s.ledger; return all.slice(-most).reverse().map((e) => { const w = ware(e.item), k = e.coins ? 'coins' : e.gems ? 'gems' : 'eur', n = e[k] || 0, what = w ? O.market.name(w) : W.goals[e.item]?.[0] || T.drills[e.item]?.name || '';
+    const W = T.online.wallet, O = T.online, s = this.state, all = s.moves || s.ledger; return all.slice(-most).reverse().map((e) => { const w = ware(e.item), k = e.coins ? 'coins' : e.gems ? 'gems' : 'eur', n = e[k] || 0, what = w ? O.market.name(w) : e.item === 'noads' ? T.ads.name : W.goals[e.item]?.[0] || T.drills[e.item]?.name || '';
       return `<li class="rw"><span class="grow"><b>${O.did[e.what] || what || W.other}</b><small>${[O.did[e.what] ? what : '', k === 'eur' ? '' : O.after(e.left)].filter(Boolean).join('. ')}</small></span><em class="row${n < 0 ? ' minus' : ''}">${n > 0 ? '+' : '−'}${k === 'eur' ? O.money(Math.abs(n)) : dots(Math.abs(n))}${k === 'eur' ? '' : icon(k === 'gems' ? 'gem' : 'coin')}</em></li>`; }).join('');
   }
   stop() { clearInterval(this.ticker); this.ticker = 0; }

@@ -9,6 +9,9 @@ export const CONFIG = {
     session: { gems: 10, day: 10 },
     fast: { gems: 25, day: 4, speed: 2, minutes: 60, ahead: 180 },
   },
+  /** Videos that whoever wants can watch for Coins (the pages show them only where an ad network is written in web/src/netcfg.js). coins: for each; day: how many a day, for each account (days of UTC); seconds: not paid sooner
+   *  than this after it was asked for; minutes: after these the request is no good any more. A network of the web does not tell the server whether a video was seen: the number a day is what holds the abuse. */
+  ads: { reward: { coins: 120, day: 5, seconds: 5, minutes: 10 } },
   /** The shop: what its things are is in web/src/wares.js, what they cost is here and nowhere else. Coins and gems are whole numbers; eur is in CENTS, always, and only the page writes it as money. */
   market: {
     /** By id, or by rank of a boxer, or by kind: the first that is found counts. { coins, gems, eur }: a way that is not there does not exist. In gems and in Coins a thing costs what the pack of
@@ -21,6 +24,8 @@ export const CONFIG = {
       recipes: { coins: 22000, gems: 500, eur: 399 }, finisher: { coins: 30000, gems: 650, eur: 499 }, arena: { coins: 40000, gems: 800, eur: 599 }, move: { coins: 10000 }, wf_mareggiata: { coins: 20000 }, wf_sipario: { coins: 20000 },
       pk_casa: { coins: 40000, gems: 800, eur: 599 }, pk_pro: { coins: 125000, gems: 2200, eur: 1499 }, pk_elite: { coins: 190000, gems: 3300, eur: 2499 },
     },
+    /** No advertising between fights, for ever, on this account: bought only with money, once. */
+    noads: { id: 'noads', eur: 499 },
     /** Ids that are not sold any more: whoever has them keeps them. Nothing is ever taken out of wares.js instead. */
     off: [],
     /** What real money buys, where there is somebody to take it (sells): shown nowhere else. */

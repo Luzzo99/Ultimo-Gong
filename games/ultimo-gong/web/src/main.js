@@ -13,6 +13,7 @@ import { BOTH, Input } from './input.js';
 import { Career, CONTROLS, DRILLS, farther, item } from './career.js';
 import { apart, Friend } from './friend.js';
 import { Sound } from './audio.js';
+import { Ads } from './ads.js';
 import { openCloud } from './cloud.js';
 import { Home } from './home.js';
 import { VERSION } from './version.js';
@@ -53,6 +54,7 @@ export class App {
     this.career = new Career(); this.mail = new Mailbox(() => this.mailed()); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.then = 0; this.beat = 0; this.bad = 0; this.kind = ''; this.sceneKind = ''; this.pageCh = null; this.pageAt = 0; this.page = 0;
     this.haptics = new Haptics(); this.canBuzz = !!native() || !!this.haptics.way;
     this.atlas = new Atlas(this);
+    this.ads = new Ads({ hush: (on) => (on ? this.sound.ctx?.suspend().catch(() => {}) : this.sound.unlock()) });
     this.friend = new Friend(this); this.sheet = false; this.loading = false; // sheet: the page over a fight that does not stop; loading: a fight is being put together
     this.home = new Home(() => { if (this.ui) this.ui.strip(); });
     this.acc = null; // the training sessions online, once somebody has opened their page: see sessions()
@@ -100,7 +102,7 @@ export class App {
     this.ui.title(); this.sound.music('lobby', 0.2); this.sound.prepare();
     this.tick = (t) => this.frame(t); requestAnimationFrame(this.tick);
     await painted(); $('veil').classList.add('off');
-    this.home.start();
+    this.home.start(); this.ads.warm();
   }
   keep() { this.career.save(); const c = this.career.store.cloud; if (c) c.flush(); const P = this.stage && this.stage.pacer; if (P && P.auto) try { localStorage.setItem(PACE, JSON.stringify(P.kept)); } catch { /* private mode */ } }
 
@@ -273,6 +275,8 @@ export class App {
 
   // ---- buttons ---------------------------------------------------------------------------------
   do(a, v, el) {
+    if (this.mode === 'advert') return; // nothing is pressed under an advertisement
+    if (this.mode === 'result' && (a === 'after' || a === 'again' || a === 'fight') && this.ads.due) return this.advert(a, v, el);
     const s = this.career.s, g = this.gym;
     if (this.binding && a !== 'bind') { this.binding = ''; this.input.capture = null; }
     if (a !== 'gong') { if (this.mode === 'menu' && this.world !== this.gym) this.sound.ui(TOUCH[a] || (el.closest('.head') ? 'back' : 'press')); else this.sound.play('press', { v: 0.45 }); }
@@ -758,8 +762,11 @@ export class App {
     S.muffle(false); S.play('gong', { v: 0.9, exact: true, room: 0.4 }); S.play(w ? 'win' : 'lose', { at: 0.9, v: 0.8 }); S.target = w ? 0.9 : 0.15; if (w) S.cheer(1); this.buzz(w ? 'success' : 'error');
     if (r.how !== 'PUNTI') this.hud.big({ KO: 'K.O.', TKO: 'K.O.T.', TEMPO: 'Tempo!', COLPI: 'Troppi colpi', ABBANDONO: 'Abbandono' }[r.how], '', 1900);
     const net = this.friend.active, out = net ? null : (this.out = this.settled(r)); this.sheet = false; // a friendly match leaves no mark on the career
+    if (!net) this.ads.fought();
     setTimeout(() => { if (this.bout !== b) return; this.mode = 'result'; this.hud.clear(); if (net) return this.friend.result(r); this.ui.result(r, out, b.match, this.foe); if (out.purse) S.play('coins', { at: 0.5, v: 0.6 }); }, r.how === 'PUNTI' ? 2300 : 2900);
   }
+  /** Between the result of a fight and what comes next, now and then, an advertisement (ads.js). */
+  async advert(a, v, el) { this.mode = 'advert'; await this.ads.show(); this.mode = 'result'; this.do(a, v, el); }
   /** What the career makes of a fight that is over. */
   settled(r) {
     const m = this.bout.match, tally = tallyOf(m);

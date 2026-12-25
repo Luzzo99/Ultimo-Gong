@@ -42,7 +42,7 @@ export class Market {
       '': () => this.back(), open: () => this.enter({ k: 'home' }, from || 'online'), home: () => this.go({ k: 'home' }), shelf: () => this.go({ k: 'shelf', id: a }, this.at.k === 'shelf'), card: () => this.go({ k: 'card', id: a }, this.at.k === 'card' && b === 'by'),
       bag: () => this.enter({ k: 'bag' }, from), goals: () => this.enter({ k: 'goals' }, from), bank: () => this.enter({ k: 'bank' }, from), code: () => this.enter({ k: 'code' }, from), who: () => { this.who = a; this.draw(); this.stand(); }, face: () => { this.at.face = a; this.draw(); this.stand(); },
       again: () => this.load(true), want: () => this.want(a, el), yes: () => this.buy(el), shut: () => this.shut(), wear: () => this.wear(a, b, el), kit: () => this.dressKit(a, b, el), pupil: () => this.pupil(a, el), train: () => this.train(a, el), ring: () => this.ring(a, el), watch: () => this.watch(a),
-      euro: () => this.euro(a || this.at.id, a), order: () => this.order(el), test: () => this.test(a, el), refund: () => this.refund(a, el), restore: () => this.restore(el), copy: () => this.copy(), peek: () => { this.bare = !this.bare; this.draw(); }, login: () => this.login(el), fresh: () => this.freshAsk(), freshYes: () => this.acc.renew(true), gym: () => { clearTimeout(this.soon); this.shut(); this.acc.show(); },
+      euro: () => this.euro(a || this.at.id, a), video: () => this.video(el), order: () => this.order(el), test: () => this.test(a, el), refund: () => this.refund(a, el), restore: () => this.restore(el), copy: () => this.copy(), peek: () => { this.bare = !this.bare; this.draw(); }, login: () => this.login(el), fresh: () => this.freshAsk(), freshYes: () => this.acc.renew(true), gym: () => { clearTimeout(this.soon); this.shut(); this.acc.show(); },
     }[k]; return go && go();
   }
   /** Into it from another page, or from one of its own to another. */
@@ -58,7 +58,7 @@ export class Market {
   /** What the server says now: who he is, if nobody has asked yet, and the prices. */
   async load(now = true) {
     if (!now || this.loading) return; this.loading = true; const { acc } = this; let out = {}; if (!acc.token || !this.s) out = await acc.hail(); if (!out.error) out = await acc.ask('shop'); this.loading = false;
-    if (!out.error) { const { wares = {}, gems = [], coins = [], pay = null } = out; this.list = { wares, gems, coins, pay }; this.when = performance.now(); this.bad = ''; } else this.bad = out.error;
+    if (!out.error) { const { wares = {}, gems = [], coins = [], pay = null, noads = null } = out; this.list = { wares, gems, coins, pay, noads }; this.when = performance.now(); this.bad = ''; } else this.bad = out.error;
     if (!this.open) return; if (this.at.k !== 'code' && (out.error === 'auth' || !this.s)) return this.trouble(out.error); this.draw(); this.stand();
   }
   say(html) { this.ui.set(`<section class="screen pg shop market online" data-page="market" data-view="wait">${head(T.online.market.title, 'mk')}<div class="air sight" aria-hidden="true"></div><div class="desk">${html}</div></section>`); this.seat(); }
@@ -99,8 +99,9 @@ export class Market {
     const { root } = this.ui, M = T.online.market, view = [this.at.k, this.at.id].join(':'), old = root.querySelector('.market'), same = old?.dataset.view === view, keep = same ? [...old.querySelectorAll('.scroll, .lane, .chips')].map((e) => [e.scrollTop, e.scrollLeft]) : null, sheet = root.querySelector('.modal.mk'), typed = same && root.querySelector('.market .field')?.value;
     const [title, body] = this[`_${this.at.k}`]() || this._home(); this.acc.stop();
     this.ui.set(`<section class="screen pg shop market online" data-page="market" data-view="${view}">${head(title, 'mk', this.acc.wallet, title.length > 9 ? 'long' : '')}<div class="air sight${this.flat ? ' flat' : ''}" aria-hidden="true">${this.still()}</div><div class="desk${same ? '' : ' turn'}">${this.bad ? `<p class="why bad" role="alert">${M.stale} <button data-a="mk" data-v="again">${T.net.retry}</button></p>` : ''}${body}</div></section>`);
-    const page = root.querySelector('.market'); if (keep) [...page.querySelectorAll('.scroll, .lane, .chips')].forEach((e, i) => { if (keep[i]) [e.scrollTop, e.scrollLeft] = keep[i]; }); else for (const e of page.querySelectorAll('.lane, .chips')) { const on = e.querySelector('.on'); if (on) e.scrollLeft = on.offsetLeft - e.offsetLeft - e.clientWidth / 2 + on.clientWidth / 2; }
-    if (sheet) root.append(sheet); if (typed) page.querySelector('.field').value = typed; this.acc.arm(page); this.spin(page.querySelector('.air'));
+    const now = this.ui.root, page = now.querySelector('.market'); // not the root of before: coming from another page, set() has made a new layer
+    if (keep) [...page.querySelectorAll('.scroll, .lane, .chips')].forEach((e, i) => { if (keep[i]) [e.scrollTop, e.scrollLeft] = keep[i]; }); else for (const e of page.querySelectorAll('.lane, .chips')) { const on = e.querySelector('.on'); if (on) e.scrollLeft = on.offsetLeft - e.offsetLeft - e.clientWidth / 2 + on.clientWidth / 2; }
+    if (sheet) now.append(sheet); if (typed) page.querySelector('.field').value = typed; this.acc.arm(page); this.spin(page.querySelector('.air'));
   }
   /** A finger on him turns him round. */
   spin(pad) {
@@ -108,9 +109,9 @@ export class Market {
     pad.onpointermove = (e) => { if (x !== null) { L.turn((e.clientX - x) * 0.012); x = e.clientX; } }; pad.onpointerup = pad.onpointercancel = () => { if (x === null) return; x = null; L.turn(0, false); };
   }
   _home() {
-    const M = T.online.market, W = T.online.wallet, s = this.s, sale = Object.entries(this.list?.wares || {}).find(([id, p]) => p.was && ware(id) && !this.mine(ware(id))), n = Object.keys(s.own || {}).filter((id) => ware(id)).length, tile = ([id, ic]) => `<button class="tl" data-a="mk" data-v="shelf:${id}">${icon(ic)}<b>${M.shelves[id][0]}</b><span>${M.shelves[id][1]}</span></button>`;
+    const M = T.online.market, W = T.online.wallet, s = this.s, sale = Object.entries(this.list?.wares || {}).find(([id, p]) => p.was && ware(id) && !this.mine(ware(id))), n = Object.keys(s.own || {}).filter((id) => ware(id)).length, tile = ([id, ic]) => `<button class="tl" data-a="mk" data-v="shelf:${id}">${icon(ic)}<b>${M.shelves[id][0]}</b><span>${M.shelves[id][1]}</span></button>`, quiet = this.app.ads.on && this.list?.noads;
     return [M.title, `<div class="scroll"><button class="lead7" data-a="mk" data-v="shelf:fighters"><i></i>${['fulmine', 'vespa'].map((id) => `<img src="${picture(id)}" alt="">`).join('')}<b>${M.shelves.fighters[0]}</b><span>${M.shelves.fighters[1]}</span></button>
-      <div class="tls">${Object.entries(TILES).map(tile).join('')}</div>${sale ? `<button class="say ask" data-a="mk" data-v="card:${sale[0]}"><p>${M.offer}: ${esc(this.name(ware(sale[0])))}<b>${M.until(this.day(sale[1].until))}</b></p></button>` : ''}
+      <div class="tls">${Object.entries(TILES).map(tile).join('')}</div>${sale ? `<button class="say ask" data-a="mk" data-v="card:${sale[0]}"><p>${M.offer}: ${esc(this.name(ware(sale[0])))}<b>${M.until(this.day(sale[1].until))}</b></p></button>` : ''}${quiet ? `<button class="say ask" data-a="mk" data-v="euro:noads"><p>${T.ads.remove}<b>${T.ads.once(T.online.money(quiet.eur))}</b></p></button>` : ''}
       ${menu([['mk', M.bag.title, M.bag.say(n), 'box', '', 'bag'], ['mk', W.title, W.say((s.goals || []).filter((g) => g.done).length, (s.goals || []).length), 'aim', '', 'goals'], ...(this.pay ? [['mk', M.bank.title, M.bank.say, 'gem', '', 'bank']] : []), ['mk', M.code.title, M.code.say, 'key', '', 'code']], 'two')}</div>`];
   }
   /** One shelf: the boxers as cards, everything else a line each. */
@@ -205,7 +206,7 @@ export class Market {
     const row = (g) => { const [name] = W.goals[g.id] || [W.goal]; return `<li class="goal${g.done ? ' done' : ''}">${icon(g.done ? 'check' : 'aim')}<span class="grow"><b>${name}</b><span class="ink"><i style="transform:scaleX(${Math.min(1, g.n / g.of)})"></i></span><small>${g.done ? W.done : W.far(g.n, g.of)}</small></span><em class="cost">${purses(g, '+')}</em></li>`; };
     const parts = ['day', 'week', 'event'].map((k) => [k, G.filter((g) => g.every === k)]).filter(([, l]) => l.length), debt = s.coins < 0 || s.gems < 0;
     return [W.title, `<div class="scroll"><div class="sums7">${big('coins', s.coins || 0)}${big('gems', s.gems)}</div>${debt ? `<p class="why bad">${W.debt}</p>` : ''}${parts.map(([k, l]) => `<h3 class="lbl">${W.every[k]}<small>${W.again[k](this.span(Math.min(...l.map((g) => g.left))))}</small></h3><ol class="rows">${l.map(row).join('')}</ol>`).join('')}
-      <h3 class="lbl">${W.earn}</h3><div class="how7"><p>${icon('coin')}<span><b>${W.coins[0]}</b>${W.coins[1]}</span></p><p>${icon('gem')}<span><b>${W.gems[0]}</b>${W.gems[1]}</span></p></div>${s.earn ? `<p class="why">${W.pace(s.earn.left, s.earn.rate)} ${W.least}</p>` : ''}${btn('mk', W.train, 'red wide', 'gym')}
+      <h3 class="lbl">${W.earn}</h3><div class="how7"><p>${icon('coin')}<span><b>${W.coins[0]}</b>${W.coins[1]}</span></p><p>${icon('gem')}<span><b>${W.gems[0]}</b>${W.gems[1]}</span></p></div>${s.earn ? `<p class="why">${W.pace(s.earn.left, s.earn.rate)} ${W.least}</p>` : ''}${btn('mk', W.train, 'red wide', 'gym')}${this.clipButton()}
       <h3 class="lbl">${W.moves}</h3>${(s.moves || s.ledger).length ? `<ol class="rows">${this.acc.moves(12)}</ol>` : `<p class="why">${W.never}</p>`}</div>`];
   }
   span(ms) { const W = T.online.wallet, h = Math.floor(ms / HOUR); return h >= 24 ? W.days(Math.floor(h / 24), h % 24) : W.hours(h, Math.floor((ms % HOUR) / 60000)); }
@@ -258,13 +259,31 @@ export class Market {
   _bank() {
     const M = T.online.market, B = M.bank, O = T.online, s = this.s; if (!this.pay) return null; const L = this.list || { gems: [], coins: [] }, pack = (p, k) => `<button class="pk" data-a="mk" data-v="euro:${p.id}"><b>${cur[k](p[k])}</b>${p.name ? `<small>${esc(p.name)}</small>` : ''}<span>${O.money(p.eur)}</span></button>`;
     const order = (o) => `<li class="rw"><span class="grow"><b>${esc(o.name)}</b><small>${B.states[o.state] || o.state}${o.left > 0 ? `, ${B.left(dots(o.left))}` : ''}</small></span><em>${O.money(o.eur)}</em>${this.pay.kind === 'prova' && o.state === 'paid' ? btn('mk', B.refund, 'slim', `refund:${o.id}`) : ''}</li>`;
-    return [B.title, `${this.trial()}<div class="scroll"><h3 class="lbl">${B.gems}</h3><div class="pks">${L.gems.map((p) => pack(p, 'gems')).join('')}</div><h3 class="lbl">${B.coins}</h3><div class="pks">${L.coins.map((p) => pack(p, 'coins')).join('')}</div><h3 class="lbl">${B.orders}</h3>${s.orders?.length ? `<ol class="rows own7">${[...s.orders].reverse().map(order).join('')}</ol>` : `<p class="why">${B.none}</p>`}${btn('mk', B.restore, 'ghost wide', 'restore')}</div>`];
+    return [B.title, `${this.trial()}<div class="scroll"><h3 class="lbl">${B.gems}</h3><div class="pks">${L.gems.map((p) => pack(p, 'gems')).join('')}</div><h3 class="lbl">${B.coins}</h3><div class="pks">${L.coins.map((p) => pack(p, 'coins')).join('')}</div>${this.app.ads.on && (s.noads || L.noads) ? `<h3 class="lbl">${T.ads.section}</h3>${s.noads ? `<p class="why">${T.ads.removed}</p>` : btn('mk', `${T.ads.remove}, ${O.money(L.noads.eur)}`, 'red wide', 'euro:noads')}` : ''}<h3 class="lbl">${B.orders}</h3>${s.orders?.length ? `<ol class="rows own7 orders7">${[...s.orders].reverse().map(order).join('')}</ol>` : `<p class="why">${B.none}</p>`}${btn('mk', B.restore, 'ghost wide', 'restore')}</div>`];
+  }
+  /** A video for Coins, for whoever wants one: the button is there only when the network has one ready and there are some left today. */
+  clipButton() {
+    const A = T.ads, v = this.s.videos, ads = this.app.ads; if (this.owed) this.claim(); if (!ads.on || !v?.left) return '';
+    if (this.clip === undefined) { this.clip = null; ads.offer().then((play) => { this.clip = play || false; if (play && this.open && this.at.k === 'goals') this.draw(); }); }
+    return this.clip ? `${btn('mk', A.video(v.coins), 'ghost wide', 'video')}<p class="why">${A.videoSay(v.left)}</p>` : '';
+  }
+  async video(el) {
+    const play = this.clip; if (!play || this.acc.busy) return; this.clip = undefined;
+    const asked = this.talk('video', {}, el), seen = await play(), out = await asked; // the video starts at once, from the tap; the server has been asked before it
+    if (!this.no(out)) { if (seen) { this.owed = out.video.id; await this.claim(); } else this.app.toast(T.ads.skipped); }
+    if (this.open) this.draw();
+  }
+  /** What a video that was watched is worth, asked until the server has answered: the same one is paid once. */
+  async claim() {
+    const id = this.owed; if (!id || this.claiming) return; this.claiming = true; const out = await this.talk('watched', { video: id }); this.claiming = false;
+    if (!out) return; if (out.error === 'unreachable') return this.app.toast(T.ads.later); if (out.error === 'early') { setTimeout(() => this.claim(), 3000); return; }
+    this.owed = ''; if (this.no(out)) return; if (!out.again) { this.app.toast(T.ads.thanks(out.coins)); this.app.sound.play('coins'); } if (this.open) this.draw();
   }
   trial() { return this.pay?.kind === 'prova' ? `<p class="trial">${T.online.market.bank.trial}</p>` : ''; }
   /** What it is, how much, and the box to be ticked: before any money. */
   euro(id) {
-    const M = T.online.market, B = M.bank, O = T.online, L = this.list, w = ware(id), g = L?.gems.find((p) => p.id === id), c = L?.coins.find((p) => p.id === id), eur = w ? this.price(w)?.eur : (g || c)?.eur; if (!this.pay || !eur) return; const name = w ? this.name(w) : g ? O.gem(g.gems) : O.coin(c.coins);
-    this.bill8 = { id, w, name, eur, key: makeKey() }; const e = this.sheet(`<h2>${B.ask(esc(name))}</h2>${this.trial()}<div class="bill7"><div><span>${M.price}</span><b>${O.money(eur)}</b></div></div>${this.pay.kind === 'prova' ? '' : `<p>${B.real}</p>`}${w ? this.place(w, true) : ''}<label class="ok7"><input type="checkbox"><span>${w ? B.ok : B.okCur}</span></label><div class="ways">${btn('mk', M.notNow, 'ghost', 'shut')}<button class="btn red" data-a="mk" data-v="order" disabled>${B.pay(O.money(eur))}</button></div>`, name);
+    const M = T.online.market, B = M.bank, O = T.online, L = this.list, w = ware(id), g = L?.gems.find((p) => p.id === id), c = L?.coins.find((p) => p.id === id), quiet = id === 'noads' ? L?.noads : null, eur = w ? this.price(w)?.eur : (g || c || quiet)?.eur; if (!this.pay || !eur) return; const name = w ? this.name(w) : quiet ? T.ads.name : g ? O.gem(g.gems) : O.coin(c.coins);
+    this.bill8 = { id, w, name, eur, key: makeKey() }; const e = this.sheet(`<h2>${B.ask(esc(name))}</h2>${this.trial()}<div class="bill7"><div><span>${M.price}</span><b>${O.money(eur)}</b></div></div>${this.pay.kind === 'prova' ? '' : `<p>${B.real}</p>`}${w ? this.place(w, true) : ''}<label class="ok7"><input type="checkbox"><span>${w || quiet ? B.ok : B.okCur}</span></label><div class="ways">${btn('mk', M.notNow, 'ghost', 'shut')}<button class="btn red" data-a="mk" data-v="order" disabled>${B.pay(O.money(eur))}</button></div>`, name);
     const box = e.querySelector('input'), pay = e.querySelector('[data-v="order"]'); box.onchange = () => { pay.disabled = !box.checked; };
   }
   async order(el) {

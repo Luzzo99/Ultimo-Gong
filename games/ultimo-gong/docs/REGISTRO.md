@@ -33,13 +33,15 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   server. Compare insieme al server. Prezzi inventati, nessun pagamento collegato: vedi [le sedute](OATH-SEDUTE.md).
 - **Vetrina**: Coins, gemme, 99 oggetti (pugili, guantoni, completi, mosse finali, arene, kit). Compare insieme al
   server; nessun soldo vero. Vedi [OATH fase 4](OATH-FASE-4.md).
+- **Pubblicità**: un annuncio dopo gli incontri, video facoltativi per avere Coins, «Senza pubblicità» a 4,99 €. Si
+  accende con un account pubblicitario: vedi [pubblicità](PUBBLICITA.md).
 
 ## Provato
 
-- 576 prove automatiche, 0 fallite.
+- 586 prove automatiche, 0 fallite.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
-- I pulsanti del gioco premuti da prove automatiche in Chrome (653 pressioni, in verticale e in orizzontale): nessun errore.
+- I pulsanti del gioco premuti da prove automatiche in Chrome (641 pressioni, in verticale e in orizzontale): nessun errore.
 - Pagine nuove, percorso di carriera, schede, esperienza e i quattro allenamenti nuovi nel motore di Safari (non su un
   iPhone vero).
 - Android e PC: solo avvio e combattimento, con dispositivi simulati.
@@ -67,10 +69,11 @@ Del progetto 2.0 restano: editor del pugile, equipaggiamento, carriera estesa, s
 - Carriera offline libera e gratuita; Coins, gemme e classificate in un account online separato.
 - Nelle classificate i pugili sono alla pari; pugili premium e kit valgono solo fuori dalle classificate.
 - Nome: OATH OF THE RING.
+- Pubblicità sì, mai durante un incontro; un pacchetto da 4,99 € la toglie.
 
 ## Mancano, e dipendono da te
 
-- Hosting; Apple Developer e un Mac; Google Play; Steam; fornitore di pagamenti.
+- Hosting; Apple Developer e un Mac; Google Play; Steam; fornitore di pagamenti; account AdSense.
 
 ## Problemi aperti
 

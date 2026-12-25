@@ -36,7 +36,8 @@ export function price(a, id, C, now) {
 export function shelf(a, now, C, pay) {
   tick(a, now, C); const wares = {}, packs = (cur) => (pay ? C.market[cur].filter((p) => !C.market.off.includes(p.id)).map((p) => ({ ...p })) : []);
   for (const { id } of WARES) { const p = price(a, id, C, a.clock); if (!p || (p.off && p.lack.length)) continue; const { coins, gems, eur, was, until, lack, of, cents } = p; wares[id] = { ...(coins && { coins }), ...(gems && { gems }), ...(pay && eur && { eur }), ...(was && { was, until }), ...(lack.length < of && { left: lack }), ...(pay && !eur && cents && { worth: cents }) }; }
-  return { wares, gems: packs('gems'), coins: packs('coins'), pay };
+  const ads = C.market.noads, noads = pay && !has(a, ads.id) && !C.market.off.includes(ads.id) ? { eur: ads.eur } : null;
+  return { wares, gems: packs('gems'), coins: packs('coins'), ...(noads && { noads }), pay };
 }
 
 // ---- buying with Coins and gems ----------------------------------------------------------------------
@@ -68,11 +69,24 @@ function strip(a, id) {
   delete a.own[id]; for (const k in a.wear) if (a.wear[k] === id) delete a.wear[k]; for (const k in a.kit) if (a.kit[k] === id || k === id) delete a.kit[k]; if (a.pupil === id) a.pupil = 'me'; if (a.ticket?.who === id) a.ticket = null;
 }
 
+// ---- videos that whoever wants can watch ------------------------------------------------------------------------
+/** What a video is worth, and how many are left today. The day is the one of the sessions (UTC). */
+export const videos = (a, C) => { const R = C.ads.reward; return { coins: R.coins, left: Math.max(0, R.day - (a.day.n.video || 0)), day: R.day }; };
+/** Asked before the video starts. id: from the server's own chance. One at a time: a new one takes the place of the one before. */
+export function video(a, now, id, C) { tick(a, now, C); if (!videos(a, C).left) return no('limit'); a.video = { id, at: a.clock }; return { video: { id } }; }
+/** The phone says that it has been watched. The same one said twice is paid once. */
+export function watched(a, now, { video: id }, C) {
+  tick(a, now, C); const R = C.ads.reward, v = a.video; if (!v || v.id !== id) return no('video'); if (v.paid) return { coins: v.paid, again: true };
+  if (a.clock - v.at < R.seconds * 1000) return no('early'); if (a.clock - v.at > R.minutes * 60000) return no('video'); if (!videos(a, C).left) return no('limit');
+  entry(a, 'video', 'coins', R.coins, `video-${id}`); a.day.n.video = (a.day.n.video || 0) + 1; v.paid = R.coins; return { coins: R.coins };
+}
+
 // ---- orders in real money ----------------------------------------------------------------------------------
 const waiting = (x) => x.state === 'open' || x.state === 'old', fine = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
 /** What an order would give today, or null: { name, cents, gives, worth: the gems that stand for each thing, should it be his already when the money arrives }. */
 function goods(a, what, C, now) {
-  const M = C.market, g = M.gems.find((p) => p.id === what), c = M.coins.find((p) => p.id === what); if (g || c) return M.off.includes(what) ? null : { name: g ? `${g.name}, ${fine(g.gems)} gemme` : `${fine(c.coins)} Coins`, cents: (g || c).eur, gives: g ? { gems: g.gems } : { coins: c.coins } };
+  const M = C.market; if (what === M.noads.id) return M.off.includes(what) ? null : { name: T.ads.name, cents: M.noads.eur, gives: { ids: [what] }, worth: { [what]: Math.ceil((M.noads.eur * 100) / 99) }, lack: has(a, what) ? 0 : 1 };
+  const g = M.gems.find((p) => p.id === what), c = M.coins.find((p) => p.id === what); if (g || c) return M.off.includes(what) ? null : { name: g ? `${g.name}, ${fine(g.gems)} gemme` : `${fine(c.coins)} Coins`, cents: (g || c).eur, gives: g ? { gems: g.gems } : { coins: c.coins } };
   const w = ware(what), p = price(a, what, C, now), eur = line(w, C)?.eur; if (!p || p.off || !eur) return null; const ids = leaves(what), worth = share(line(w, C).gems || Math.ceil((eur * 100) / 99), ids, 'gems', C); for (const id of ids) worth[id] ||= 1;
   return { name: w.name || T.finishers[w.ref]?.name || what, cents: eur, gives: { ids }, worth, lack: p.lack.length };
 }
@@ -123,7 +137,7 @@ export function shopLook(a, C, pay) {
   const c = career(a), on = (id) => ware(id) && usable(a, id), team = ['me', ...fighters(a)], kits = Object.fromEntries(Object.entries(a.kit).filter(([x, id]) => on(id) && (x === 'me' || on(x)))), { left, rate } = pace(a, C);
   const boxers = Object.fromEntries(team.map((id) => { const b = c.boxer(id); return [id, { overall: b.overall, level: b.level, max: b.max, ...(kits[id] && { kit: overall(kitted(b.stats, kits[id])) }) }]; }));
   return {
-    coins: a.coins, own: Object.fromEntries(Object.keys(a.own).filter(ware).map((id) => [id, { by: a.own[id].by, ...(held(a, id) && { held: true }) }])), wear: Object.fromEntries(Object.entries(a.wear).filter(([, id]) => on(id))), kit: kits, pupil: pupilOf(a), boxers, goals: goals(a, C), earn: { left, rate }, pay,
+    coins: a.coins, noads: usable(a, C.market.noads.id), videos: videos(a, C), own: Object.fromEntries(Object.keys(a.own).filter(ware).map((id) => [id, { by: a.own[id].by, ...(held(a, id) && { held: true }) }])), wear: Object.fromEntries(Object.entries(a.wear).filter(([, id]) => on(id))), kit: kits, pupil: pupilOf(a), boxers, goals: goals(a, C), earn: { left, rate }, pay,
     orders: a.orders.filter((x) => x.state !== 'old').slice(-ORDERS).map((x) => seen(a, x)), moves: a.ledger.slice(-MOVES).map((e) => ({ ago: a.clock - e.at, what: e.what, ...(e.item && { item: e.item }), ...Object.fromEntries([...CUR, 'eur'].filter((k) => k in e).map((k) => [k, e[k]])), ...('left' in e && { left: e.left }) })),
   };
 }
