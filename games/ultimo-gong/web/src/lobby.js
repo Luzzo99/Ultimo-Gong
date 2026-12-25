@@ -25,7 +25,8 @@ const beside = (o, x, z, yaw = 0) => ({ x: o.x + Math.cos(o.yaw) * x + Math.sin(
 /** Which way he is turned to show a drawing on his skin, from the shelf he has behind him: see INK in skin.js. */
 const INKED = { waves: -0.95, compass: 0.10 };
 /** What he does with his arms for a page and a slot: the trunks of the online shop have their drawing on the side, where hands on the belt would cover it. */
-const pose = (page, slot) => (page === 'market' && slot === 'shorts' ? 'trunks' : slot);
+const AS = { socks: 'boots', band: 'ink' }; // shown like a boot, or like a drawing on the skin
+const pose = (page, slot) => (page === 'market' && slot === 'shorts' ? 'trunks' : AS[slot] || slot);
 const MATES = ['p_malik', 'p_rocco', 'p_kenji', 'p_nino'], RING = { x: 0.3, y: 1.4, z: 0.5 }, GONG = { stand: beside(SPOTS.gong, -0.46, 0.80, PI - 0.30), mark: beside(SPOTS.gong, -0.10, 0.06) };
 /** What the two in the ring wear: the colours of the house, one corner each. */
 const KIT = [
@@ -85,7 +86,7 @@ export class Lobby {
   get page() { return this.dir.page; } get what() { return this.dir.scene; }
   /** The scene of a page. cut: at once, under a card; else the camera glides there, or goes through the dark when the scene is another. slot: what to look at on him. */
   show(page, { cut = false, slot = '', again = false } = {}) {
-    this.slot = slot; this.slow = 0; const L = this.lead, bare = page === 'market' && slot === 'wraps'; if (L && L.show && page !== 'lot') { L.show(pose(page, slot)); this.spin = this.dirSpin(page); if (this.what === 'dress' && behind(page, slot)[1] === 'dress') this.cast.A.hands(bare ? 'wraps' : 'gloves'); }
+    this.slot = slot; this.slow = 0; const L = this.lead, bare = (page === 'market' || page === 'shop' || page === 'custom') && slot === 'wraps'; if (L && L.show && page !== 'lot') { L.show(pose(page, slot)); this.spin = this.dirSpin(page); if (this.what === 'dress' && behind(page, slot)[1] === 'dress') this.cast.A.hands(bare ? 'wraps' : 'gloves'); }
     this.bare = bare; this.dir.show(page, cut, again, slot);
   }
   end() { for (const a of this.playing) a.end(); this.playing.length = 0; this.lead = null; this.timers.length = 0; this.busy = false; }

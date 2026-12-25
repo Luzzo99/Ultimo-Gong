@@ -17,7 +17,7 @@ const SILENT = 3000;
 const CHOICES = ['ice', 'water', 'grit'];
 const SEATS = ['p', 'f'], other = (s) => (s === 'p' ? 'f' : 'p');
 const clean = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
-const gearOf = (g) => (Array.isArray(g) ? g.filter((x) => typeof x === 'string' && /^[gtb]_[a-z]{1,20}$/.test(x)).slice(0, 3) : []);
+const gearOf = (g) => (Array.isArray(g) ? g.filter((x) => typeof x === 'string' && /^[gtbkwma]_[a-z]{1,20}$/.test(x)).slice(0, 7) : []);
 
 export class Room {
   /** token(): a secret for one seat; seed(): a number for one fight; rounds, roundTime: how long a fight is (the tests

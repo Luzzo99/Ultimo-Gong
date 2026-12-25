@@ -11,15 +11,15 @@ import { STATS, tierOf } from './stats.js';
 
 /** The parts of the shop, in the order in which they are shown, and the kinds that each one holds. */
 export const SHELVES = [
-  { id: 'fighters', kinds: ['fighter', 'pack'] }, { id: 'upgrades', kinds: ['kit'] }, { id: 'gear', kinds: ['outfit', 'gloves', 'shorts', 'boots', 'wraps', 'guard'] },
+  { id: 'fighters', kinds: ['fighter', 'pack'] }, { id: 'upgrades', kinds: ['kit'] }, { id: 'gear', kinds: ['outfit', 'gloves', 'shorts', 'boots', 'socks', 'wraps', 'guard', 'band'] },
   { id: 'custom', kinds: ['hair', 'beard', 'ink', 'style'] }, { id: 'moves', kinds: ['finisher', 'move', 'recipes'] }, { id: 'arenas', kinds: ['arena'] },
 ];
 /** Where a thing is worn, one for each place: these kinds, by their own name. */
-export const WORN = ['gloves', 'shorts', 'boots', 'wraps', 'guard', 'hair', 'beard', 'ink', 'style', 'arena', 'finisher'];
+export const WORN = ['gloves', 'shorts', 'boots', 'socks', 'wraps', 'guard', 'band', 'hair', 'beard', 'ink', 'style', 'arena', 'finisher'];
 /** Where a kind is good for something, and where it is not: written on its card before the price. ring: the quick fight with the online boxer; gym: the training sessions online. */
-export const WHERE = Object.fromEntries([...['gloves', 'shorts', 'boots', 'wraps', 'guard', 'hair', 'beard', 'ink', 'style', 'outfit', 'fighter', 'pack'].map((k) => [k, ['ring', 'gym']]), ...['kit', 'move', 'finisher', 'recipes', 'arena'].map((k) => [k, ['ring']])]);
+export const WHERE = Object.fromEntries([...['gloves', 'shorts', 'boots', 'socks', 'wraps', 'guard', 'band', 'hair', 'beard', 'ink', 'style', 'outfit', 'fighter', 'pack'].map((k) => [k, ['ring', 'gym']]), ...['kit', 'move', 'finisher', 'recipes', 'arena'].map((k) => [k, ['ring']])]);
 /** Kinds that dress the player's own boxer and nobody else: the face and the colours of a boxer of the roster are his. */
-export const MINE = ['outfit', 'gloves', 'shorts', 'boots', 'wraps', 'guard', 'hair', 'beard', 'ink', 'style'];
+export const MINE = ['outfit', 'gloves', 'shorts', 'boots', 'socks', 'wraps', 'guard', 'band', 'hair', 'beard', 'ink', 'style'];
 
 const GEAR = [
   { id: 'wg_brina', kind: 'gloves', name: 'Brina', say: 'Bianco ghiaccio, cuciture d’acciaio', look: { main: '#e4edf1', palm: '#8fa6b4', thumb: '#cddbe3', strap: '#2b3a46', trim: '#9fc6da', stitch: '#5f7f92', rough: 0.22, coat: 0.8, deco: 'frost', foil: '#3b7fa6', foilMetal: 0.35 } },
@@ -38,6 +38,10 @@ const GEAR = [
   { id: 'wo_meridiana_b', kind: 'boots', name: 'Stivaletti Meridiana', part: 'wo_meridiana', look: { main: '#f4ecd8', trim: '#d9a441', accent: '#d9a441', lace: '#d9a441', sole: '#b88a34' } },
   { id: 'ww_sabbia', kind: 'wraps', name: 'Fasce Sabbia', say: 'Cotone greggio, linguetta color mattone', look: { cloth: '#c2a26c', tab: '#7c2f1f', mark: '#f0dcb4' } },
   { id: 'ww_notte', kind: 'wraps', name: 'Fasce Notte', say: 'Blu quasi nero, linguetta d’argento', look: { cloth: '#1c2238', tab: '#aeb7c6', mark: '#141a2c' } },
+  { id: 'wk_aurora', kind: 'socks', name: 'Calzettoni Aurora', say: 'Rosa dell’alba, due righe d’oro', look: { main: '#b8466a', stripe: '#f0c66a' } },
+  { id: 'wk_ossidiana', kind: 'socks', name: 'Calzettoni Ossidiana', say: 'Neri, con due righe verde menta', look: { main: '#111016', stripe: '#68d8b0' } },
+  { id: 'wl_aurora', kind: 'band', name: 'Laccio Aurora', say: 'Intrecciato rosa e oro, sopra il gomito', look: { main: '#b8466a', knot: '#f0c66a' } },
+  { id: 'wl_ossidiana', kind: 'band', name: 'Laccio Ossidiana', say: 'Nero con il nodo verde menta', look: { main: '#111016', knot: '#68d8b0' } },
   { id: 'wp_oro', kind: 'guard', name: 'Paradenti d’oro', say: 'Si vede quando ringhi', look: '#d9a441' },
   { id: 'wp_nero', kind: 'guard', name: 'Paradenti nero', say: 'Un sorriso che non promette niente', look: '#17161b' },
   { id: 'wo_tempesta', kind: 'outfit', name: 'Tempesta', say: 'Blu di mare grosso e un lampo sul fianco', gives: ['wo_tempesta_g', 'wo_tempesta_t', 'wo_tempesta_b'] },
@@ -104,7 +108,7 @@ let last = null;
 export function dressed(look, wear = {}, name = '') {
   const w = (k) => { const x = ware(wear[k]); return x?.kind === k ? x.look : undefined; }, tag = w('style') === 'name' ? name.toUpperCase().slice(0, 12) : '', mark = [...WORN.filter((k) => MINE.includes(k)).map((k) => (w(k) === undefined ? '' : wear[k])), tag].join('|');
   if (!mark.replaceAll('|', '')) return look; if (last && last.look === look && last.out.mark === mark) return last.out; const out = { ...look, mark };
-  for (const k of ['gloves', 'shorts', 'boots', 'wraps', 'guard', 'ink']) if (w(k) !== undefined) out[k] = w(k); if (tag) out.shorts = { ...out.shorts, name: tag };
+  for (const k of ['gloves', 'shorts', 'boots', 'socks', 'wraps', 'guard', 'band', 'ink']) if (w(k) !== undefined) out[k] = w(k); if (tag) out.shorts = { ...out.shorts, name: tag };
   if (w('hair')) { out.browCol = look.browCol || look.hair.col; out.hair = { ...look.hair, ...w('hair') }; out.beard = { col: look.hair.col, ...look.beard }; } if (w('beard')) out.beard = { col: look.beard.col || look.hair.col, ...w('beard') };
   last = { look, out }; return out;
 }

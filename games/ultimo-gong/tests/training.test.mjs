@@ -2,7 +2,7 @@
 // Run: node --test tests/training.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Career, DRILLS, item, PAGES, PRIZES, repair, VERSION } from '../web/src/career.js';
+import { BASE, Career, DRILLS, isFree, item, PAGES, PRIZES, repair, VERSION } from '../web/src/career.js';
 import { KINDS, LEVELS, TRAINS } from '../web/src/games.js';
 import { ALL, foe, FOES } from '../web/src/roster.js';
 import { corner, CRAFT, DRILL_SKILLS, GYM_CAP, GYM_FREE, gymXp, roofOf, shares, START, STATS } from '../web/src/stats.js';
@@ -97,10 +97,16 @@ test('rubbish in the save: the pupil, the notebook and the experience of the gym
   const r = repair({ v: 2, boxers: { me: { xp: 100, gym: 1e9 }, bullone: { xp: 50, gym: -4 } } }).boxers; assert.equal(r.me.gym, 100, 'never more than all of it'); assert.ok(!('gym' in r.bullone));
 });
 
+/** What he had he still has and still wears; all that has come since is what nobody pays for or what the fights already won have earned, and in the new places the plain thing. */
+function kept(now, old) {
+  for (const id of old.own) assert.ok(now.own.includes(id), id); for (const id of now.own) assert.ok(old.own.includes(id) || isFree(item(id)) || item(id).wins <= old.rec.w, `${id} was given away`);
+  for (const k in now.gear) assert.equal(now.gear[k], old.gear[k] || BASE[k], k);
+}
+
 test('a save from before opens unchanged: nothing is lost, nothing moves, and it is not set aside', () => {
   const old = { v: 2, name: 'Nino Ferraro', id: 'p_nino', south: true, stats: { power: 4.31, speed: 2.9, wind: 3.07, chin: 1.55 }, purse: 2310, own: ['g_base', 't_base', 'b_base', 'g_molo', 'g_ada'], gear: { gloves: 'g_molo', shorts: 't_base', boots: 'b_base' }, beaten: ['bullone', 'metronomo', 'gru', 'volpe'], rec: { w: 9, l: 2, d: 1, ko: 5 }, sessions: 3, combos: { 'Uno-Due': 14 }, best: { bag: 88, dodge: 61 }, gym: { bag: [[14200, 7], [15100, 1]], dodge: [[2500, 3]], rope: [[4000, 7]], feet: [[9000, 6], [0, 0]] },
     lesson: true, swipe: true, flow: true, dual: true, advice: 4, crowned: false, fights: 12, set: { ...repair({}).set, level: 2, music: 0.3 }, mine: [{ n: 1, seq: ['straight L', 'hook R', 'body L'] }, null, null], finish: '', won: ['it-roma'], cup: null, at: 'italia', boxers: { me: { xp: 1180, lv: 4, pts: { technique: 5.57, evasion: 4, accuracy: 3, chin: 0.02 }, use: { evasion: 12.5 } }, bullone: { xp: 260, lv: 1, pts: { power: 2, chin: 1 }, use: { speed: 3 } } }, born: 1700000000000, n: 91, after: 0 };
-  const store = memory(old), c = new Career(store); for (const k in old) assert.deepEqual(c.s[k], old[k], k); assert.equal(VERSION, 2); assert.deepEqual(store.kept, []); assert.deepEqual([c.s.pupil, c.s.log], ['me', []]);
+  const store = memory(old), c = new Career(store); for (const k in old) if (k !== 'own' && k !== 'gear') assert.deepEqual(c.s[k], old[k], k); kept(c.s, old); assert.equal(VERSION, 2); assert.deepEqual(store.kept, []); assert.deepEqual([c.s.pupil, c.s.log], ['me', []]);
   assert.deepEqual(Object.keys(c.s).filter((k) => !(k in old)), ['pupil', 'log']); assert.deepEqual(repair(c.s), c.s); assert.equal(c.boxer().level, 4); const r = c.train(work('bag', { score: 90 })); assert.ok(r.growth.xp > 10 && c.s.boxers.me.gym === r.growth.xp && c.s.boxers.me.xp === 1180 + r.growth.xp); assert.deepEqual(repair(c.s), c.s, 'and what is written now is read back as it is');
 });
 

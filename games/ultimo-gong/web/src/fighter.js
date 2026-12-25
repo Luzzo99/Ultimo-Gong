@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { boxerGeometry, MORPHS } from './mesh.js';
 import { Rig } from './rig.js';
 import { bootGeometry, bootMaterial, gloveGeometry, gloveMaterial, gloveShadow, mittGeometry, mittMaterial, shortsGeometry, shortsMaterial, worn } from './gear.js';
-import { eyeGeometry, eyeMaterial, FACE_UV, groomSkin, makeHair, makeSkin, trim } from './skin.js';
+import { eyeGeometry, eyeMaterial, FACE_UV, groomSkin, makeHair, makeSkin, trim, wearKit } from './skin.js';
 import { wearInk } from './ink.js';
 import { HAND, handGeometry, windTo, wound, wrapMaterial, wrapShadow, wristOf } from './hands.js';
 
@@ -70,7 +70,7 @@ export class Fighter {
       return s;
     };
     if (look.clothes) look = { ...look, clothes: { waist: J.pelvis.y + 0.06, shoulder: J.armL.x * 1.12, neck: J.neck.y + 0.022, ...look.clothes } };
-    this.skinMat = skin || makeSkin(look, far); if (look.ink) wearInk(this.skinMat, look.ink, J);
+    this.skinMat = skin || makeSkin(look, far); if (look.ink) wearInk(this.skinMat, look.ink, J); wearKit(this.skinMat, look, J);
     if (skin) skin.userData.u.uCut.value = skin.userData.L.cut = look.clothes ? 0 : look.cut ?? 1; // a skin handed on from another body: how far the muscles stand out is this one's
     this.body = skinned(geometry, this.skinMat, shadow && !level);
     this.morph = this.body.morphTargetInfluences;
@@ -163,6 +163,7 @@ export class Fighter {
     if (this.wraps && !alike(look.wraps, was.wraps)) for (const s of 'LR') this.wraps.mat[s] = swap(this.wraps.mat[s], wrapMaterial(look.wraps, this.skinMat, this.wraps.wear[s]));
     if (look.guard !== was.guard) this.mouth.material.color.set(look.guard || GUARD);
     if ((look.ink || '') !== (was.ink || '')) wearInk(this.skinMat, look.ink, this.J);
+    if (!alike(look.socks, was.socks) || !alike(look.band, was.band)) wearKit(this.skinMat, look, this.J);
     if (look.hair && !look.clothes) this.groom(look);
     this.look = look; if (bare) this.hands('wraps');
   }

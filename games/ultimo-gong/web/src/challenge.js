@@ -15,17 +15,23 @@ import { BELTS, place, records } from './ranking.js';
 import { ALL } from './roster.js';
 import { T } from './text.js';
 
-export const FORMAT = 1; // the number in front of the text. A change in what follows needs a new one, and the old ones must still be read
+// The number in front of the text. A change in what follows needs a new one, and the old ones must still be read. 2 says also what he wears of the smaller things; 1 is still
+// written when he wears none of them, so that a friend whose game has not been updated yet can read it.
+export const FORMAT = 2;
 /** Ids by number. New things go at the end, always, and nothing ever leaves: the texts already sent count on these places. */
 export const FACES = ['p_nino', 'p_malik', 'p_kenji', 'p_rocco'];
 export const KIT = {
-  gloves: ['g_base', 'g_molo', 'g_banco', 'g_notte', 'g_oro', 'g_ada', 'g_maestro', 'g_petto', 'g_stelle', 'g_mondo'],
-  shorts: ['t_base', 't_mare', 't_fuoco', 't_scacco', 't_velluto', 't_gesso', 't_costole', 't_intatto', 't_marea', 't_cinque', 't_catena'],
-  boots: ['b_base', 'b_bianchi', 'b_radici', 'b_scena', 'b_corda', 'b_novanta', 'b_lanterne', 'b_luci'],
+  gloves: ['g_base', 'g_molo', 'g_banco', 'g_notte', 'g_oro', 'g_ada', 'g_maestro', 'g_petto', 'g_stelle', 'g_mondo', 'g_gesso'],
+  shorts: ['t_base', 't_mare', 't_fuoco', 't_scacco', 't_velluto', 't_gesso', 't_costole', 't_intatto', 't_marea', 't_cinque', 't_catena', 't_carbone'],
+  boots: ['b_base', 'b_bianchi', 'b_radici', 'b_scena', 'b_corda', 'b_novanta', 'b_lanterne', 'b_luci', 'b_gesso'],
+  socks: ['k_none', 'k_gesso', 'k_carbone', 'k_molo', 'k_faro', 'k_tre', 'k_dodici'],
+  wraps: ['w_base', 'w_nere', 'w_rosse', 'w_mare', 'w_oro'],
+  guard: ['m_base', 'm_rosso', 'm_blu', 'm_verde', 'm_cinque'],
+  band: ['a_none', 'a_corda', 'a_canapa', 'a_notte', 'a_campana'],
 };
 export const TEN = ['power', 'speed', 'accuracy', 'technique', 'defense', 'evasion', 'stamina', 'recovery', 'balance', 'chin']; // the order in the text, whatever stats.js does with its own
 export const COMBO = ['', 'unodue', 'unoduegancio', 'bassoalto', 'altobasso', 'montagna', 'campana'];
-const SLOTS = ['gloves', 'shorts', 'boots'], ENDS = ['PUNTI', 'KO', 'TKO'];
+const SLOTS = ['gloves', 'shorts', 'boots'], MORE = ['socks', 'wraps', 'guard', 'band'], ENDS = ['PUNTI', 'KO', 'TKO']; // the main pieces; the smaller things, only from the second format on
 const MOST = 9999, LONG = 18, OFTEN = 5; // fights that a record can show; letters of a name; how many times makes a favourite combination
 
 // ---- small tools -------------------------------------------------------------------------------
@@ -34,7 +40,7 @@ const ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 function write(bytes) { let out = '', acc = 0, n = 0; for (const b of bytes) { acc = (acc << 8) | b; n += 8; while (n >= 5) { n -= 5; out += ABC[(acc >> n) & 31]; } acc &= 255; } return n ? out + ABC[(acc << (5 - n)) & 31] : out; }
 function spell(text) { const out = []; let acc = 0, n = 0; for (const c of text) { const v = ABC.indexOf(c); if (v < 0) return null; acc = (acc << 5) | v; n += 5; if (n >= 8) { n -= 8; out.push((acc >> n) & 255); } acc &= 255; } return n < 5 && !(acc & ((1 << n) - 1)) ? out : null; }
 /** The checksum: a letter changed or lost on the way is found out. It is not a seal: whoever wants to write a boxer by hand can, within the limits of the game. */
-function sum(bytes) { let c = 0xffff ^ FORMAT; for (const b of bytes) { c ^= b << 8; for (let i = 0; i < 8; i++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xffff; } return c; }
+function sum(bytes, format) { let c = 0xffff ^ format; for (const b of bytes) { c ^= b << 8; for (let i = 0; i < 8; i++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xffff; } return c; }
 /** A name as it may be shown: letters of any alphabet, digits, spaces and a few signs; one space at a time, eighteen signs at most. */
 export function cleanName(x) { return [...String(x ?? '').slice(0, 200).normalize('NFC').replace(/[^\p{L}\p{M}\p{N} .'’-]/gu, ' ').replace(/\p{M}{3,}/gu, '').replace(/ +/g, ' ').trim()].slice(0, LONG).join('').trim(); }
 /**
@@ -53,23 +59,25 @@ const three = (n) => [(n >> 16) & 255, (n >> 8) & 255, n & 255], within = (n, lo
 export function pack(career, answer = null) {
   const s = career.s, t = career.boxer('me').stats, id = Math.max(0, FACES.indexOf(s.id)), name = new TextEncoder().encode(cleanName(s.name) || T.names[FACES[id]]), b = [];
   const far = (n) => { n = within(n, 0, MOST); if (n > 127) b.push(128 | (n & 127), n >> 7); else b.push(n); }; // small numbers in one byte, the others in two
-  b.push((s.south ? 1 : 0) | (answer ? 2 : 0) | (Math.max(0, COMBO.indexOf(favourite(s))) << 2), id, ...SLOTS.map((k) => Math.max(0, KIT[k].indexOf(s.gear[k]))));
+  const worn = (k) => Math.max(0, KIT[k].indexOf(s.gear[k])), more = MORE.map(worn), format = more.some(Boolean) ? 2 : 1;
+  b.push((s.south ? 1 : 0) | (answer ? 2 : 0) | (Math.max(0, COMBO.indexOf(favourite(s))) << 2), id, ...SLOTS.map(worn), ...(format === 2 ? more : []));
   for (const k of TEN) b.push(within(t[k], START, 100));
   for (const n of [s.rec.w, s.rec.l, s.rec.d, Math.min(s.rec.w, s.rec.ko)]) far(n);
   b.push(records(s).belts, place(s).pos, ...three(markOf(s)), name.length, ...name);
   if (answer) { const { winner, how, round } = answer.r; b.push((winner === 'p' ? 1 : winner === 'f' ? 2 : 0) | (Math.max(0, ENDS.indexOf(how)) << 2), within(round, 1, 15), ...three(answer.to || 0)); }
-  const c = sum(b); return `S${FORMAT}-${write([...b, c >> 8, c & 255])}`;
+  const c = sum(b, format); return `S${format}-${write([...b, c >> 8, c & 255])}`;
 }
 /**
- * What the text says, or null if anything in it is not as it should be. { name, id, south, gear: { gloves, shorts, boots }, stats: ten, rec: [w, l, d], ko, belts, pos (in the ranking of his own world),
+ * What the text says, or null if anything in it is not as it should be. { name, id, south, gear: one for each of SLOTS and MORE, stats: ten, rec: [w, l, d], ko, belts, pos (in the ranking of his own world),
  * favourite (id of a combination, or ''), mark, answer: null or { to, won, draw, how, round } } - won: by whoever has written.
  */
 export function unpack(text) {
-  const m = /^S(\d{1,2})-([0-9A-Z]{30,190})$/.exec(typeof text === 'string' ? text.trim().toUpperCase() : ''); if (!m || m[1] !== `${FORMAT}`) return null;
+  const m = /^S(\d{1,2})-([0-9A-Z]{30,190})$/.exec(typeof text === 'string' ? text.trim().toUpperCase() : ''); if (!m || (m[1] !== '1' && m[1] !== `${FORMAT}`)) return null; const format = +m[1];
   const all = spell(m[2]); if (!all || all.length < 26) return null;
-  const b = all.slice(0, -2); if (sum(b) !== all.at(-2) * 256 + all.at(-1)) return null;
+  const b = all.slice(0, -2); if (sum(b, format) !== all.at(-2) * 256 + all.at(-1)) return null;
   let i = 0, bad = false; const one = () => { if (i >= b.length) { bad = true; return 0; } return b[i++]; }, far = () => { const a = one(); return a < 128 ? a : (a & 127) | (one() << 7); }, mark = () => (one() << 16) | (one() << 8) | one();
   const flags = one(), id = FACES[one()], gear = {}; for (const k of SLOTS) gear[k] = KIT[k][one()] || KIT[k][0]; // gear of a newer game: the plain one in its place
+  for (const k of MORE) gear[k] = (format === 2 && KIT[k][one()]) || KIT[k][0];
   const stats = {}; for (const k of TEN) { const v = one(); if (v < START || v > 100) bad = true; stats[k] = v; }
   const [w, l, d, ko] = [far(), far(), far(), far()], belts = one(), pos = one(), by = mark(), n = one(); if (bad || !id || n < 1 || i + n > b.length || flags > 63 || Math.max(w, l, d) > MOST || ko > w || pos < 1) return null;
   let name; try { name = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(b.slice(i, i + n))); } catch { return null; } i += n;
@@ -109,7 +117,7 @@ export function letter(career, { answer = null, here } = {}) {
 
 // ---- the fight ---------------------------------------------------------------------------------------
 /** His boxer dressed as he sent him; other gloves or trunks if they were the same as the ones in this corner: who is who must be seen at once. */
-export const looks = (c, mine = null) => { const l = lookOf(c.id, SLOTS.map((k) => c.gear[k])); return mine ? apart(l, mine) : l; };
+export const looks = (c, mine = null) => { const l = lookOf(c.id, Object.values(c.gear)); return mine ? apart(l, mine) : l; };
 const script = (id) => { const q = COMBOS.find((x) => x.id === id); return q ? q.seq.map((x) => { const [type, side] = x.split(' '); return { straight: '', hook: 'H', upper: 'U', body: 'B' }[type] + side; }).join(' ') : ''; };
 /** That boxer as an opponent, led by the computer. level: left out, as strong as his ten stats say. */
 export const rival = (c, { level = null, mine = null } = {}) => asFoe({ name: c.name, id: c.id, look: looks(c, mine), stats: c.stats, south: c.south, level, record: `${c.rec[0]}-${c.rec[1]}${c.rec[2] ? `-${c.rec[2]}` : ''}`, favourite: script(c.favourite) });

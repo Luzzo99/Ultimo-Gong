@@ -131,6 +131,9 @@ export function makeSkin(look, far = false) {
     uSweat: { value: 0.35 }, uSss: { value: new THREE.Vector3(0.30, 0.10, 0.05).multiplyScalar(1 - L.dark * 0.45) },
     uFlush: { value: 0 }, uHit: { value: new THREE.Vector4(0, 0, 0, 0) }, uHitP: { value: 0 }, uRim: { value: new THREE.Color(0, 0, 0) },
     uGhost: { value: 0 }, uTrunks: { value: new THREE.Vector2(9, 9) },
+    // socks and armband (wearKit): nothing on until they are said
+    uSock: { value: new THREE.Vector4() }, uLeg: { value: new THREE.Vector4() }, uBand: { value: new THREE.Vector2() }, uArm0: { value: new THREE.Vector3() }, uArm1: { value: new THREE.Vector3(1, 0, 0) },
+    uKit: { value: [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()] },
   };
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 1, specularIntensity: 0.9 });
   if (L.clothes) { // tracksuit instead of bare skin below the neck
@@ -142,6 +145,19 @@ export function makeSkin(look, far = false) {
   m.userData = { u, dmgPx, D, L, hairMap: h.hairMap, H: h.H, far };
   m.onBeforeCompile = (s) => { patchSkin(s, u); if (m.defines?.INK) s.fragmentShader = s.fragmentShader.replace(HEAD_GLSL, HEAD_GLSL + INK_GLSL.head).replace('diffuseColor.rgb = alb;', INK_GLSL.color + '\n      diffuseColor.rgb = alb;'); };
   return m;
+}
+
+/**
+ * Socks and armband: they are cloth that follows the skin exactly, so they are painted on it (and stand out from it by two or three millimetres) instead of being more
+ * meshes to move and draw. look.socks { main, stripe }, look.band { main, knot }; either may be missing. J: the joints of this body, as it stands at rest.
+ */
+export function wearKit(m, look, J) {
+  const u = m.userData.u, s = look.clothes ? null : look.socks, b = look.clothes ? null : look.band, [s1, s2, b1, b2] = u.uKit.value;
+  const ankle = J.footL, knee = J.shinL; // x: how high the sock goes (0: none); y, z: ankle and knee; w: where the boot ends, under which nothing stands out
+  u.uSock.value.set(s ? ankle.y + (knee.y - ankle.y) * 0.58 : 0, ankle.y, knee.y, ankle.y + 0.145);
+  u.uLeg.value.set(ankle.x, ankle.z, knee.x, knee.z);
+  u.uBand.value.set(b ? 0.55 : 0, b ? 0.67 : 0); u.uArm0.value.copy(J.armL); u.uArm1.value.copy(J.foreL); // along the upper arm, from the shoulder to the elbow
+  if (s) { s1.set(s.main); s2.set(s.stripe); } if (b) { b1.set(b.main); b2.set(b.knot); }
 }
 
 /** Another haircut, another beard on the same head: painted into the pictures he already has. The caller changes the hair that stands on it: see trim(). */
@@ -156,12 +172,15 @@ function patchSkin(s, u) {
     .replace('#include <common>', `#include <common>
       attribute float ao, part; varying float vAo, vPart; varying vec2 vUv2; varying vec3 vObj; varying vec3 vObjN;
       uniform vec4 uHit; uniform float uHitP; uniform vec2 uTrunks;
+      uniform vec4 uSock; uniform vec2 uBand; uniform vec3 uArm0, uArm1;
       #ifdef CLOTHED
         uniform vec4 uWaist;
       #endif`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>
       vAo = ao; vPart = part; vUv2 = uv; vObj = position; vObjN = normal;
       transformed -= normal * 0.020 * smoothstep(uTrunks.x + 0.015, uTrunks.x + 0.075, position.y) * smoothstep(uTrunks.y, uTrunks.y - 0.03, position.y) * step(abs(position.x), 0.30);
+      if (position.y < uSock.x && abs(position.x) < 0.45) transformed += normal * 0.0028 * smoothstep(uSock.w - 0.012, uSock.w + 0.006, position.y);
+      if (uBand.y > 0.0) { vec3 bp = vec3(abs(position.x), position.yz), ba = uArm1 - uArm0; float bt = dot(bp - uArm0, ba) / dot(ba, ba); if (bt > uBand.x && bt < uBand.y && length(bp - uArm0 - bt * ba) < 0.095) transformed += normal * 0.0035; }
       #ifdef CLOTHED
         if (part < 0.5) transformed += normal * uWaist.z * (1.0 - smoothstep(uWaist.w - 0.012, uWaist.w, position.y)) * (1.0 + 0.55 * sin(position.y * 71.0 + position.x * 23.0) * sin(position.x * 47.0 - position.y * 19.0 + position.z * 31.0));
       #endif`)
@@ -171,6 +190,7 @@ function patchSkin(s, u) {
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', `#include <common>
       uniform sampler2D uHead, uTint, uRelief, uDmg, uGrain; uniform float uSweat, uFlush, uGhost, uCut; uniform vec2 uFlex; uniform vec3 uSss, uRim, uSkin, uAreola; uniform vec4 uFuzz; vec4 gRel; float gCave;
+      uniform vec4 uSock, uLeg; uniform vec2 uBand; uniform vec3 uArm0, uArm1, uKit[4]; float gKit;
       varying float vAo, vPart; varying vec2 vUv2; varying vec3 vObj; varying vec3 vObjN; float gWet; float gBlood;
       ${HEAD_GLSL}
       #ifdef CLOTHED
@@ -208,7 +228,27 @@ function patchSkin(s, u) {
           if (vObj.y > uWaist.x && vObj.z > 0.0 && ax < 0.0045) c = uCloth4[2] * 0.6;
           alb = mix(alb, c * (0.86 + 0.28 * texture2D(uGrain, vObj.xy * 30.0).a), gCloth); }
       #endif
-      diffuseColor.rgb = alb;`)
+      diffuseColor.rgb = alb;
+      gKit = 0.0;
+      if (isHead < 0.5) {
+        float ax = abs(vObj.x), weave = 0.88 + 0.24 * texture2D(uGrain, vObj.xy * 37.0).a;
+        if (vObj.y < uSock.x && ax < 0.45) { // a sock: ribbed cloth, two stripes under its hem
+          float h = clamp((vObj.y - uSock.y) / (uSock.z - uSock.y), 0.0, 1.0), d = uSock.x - vObj.y;
+          float a = atan(vObj.z - mix(uLeg.y, uLeg.w, h), ax - mix(uLeg.x, uLeg.z, h)), rib = sin(a * 40.0) * clamp(1.0 - fwidth(a) * 16.0, 0.0, 1.0); // the ribs fade out when they would be finer than the picture
+          float stripe = max(step(0.017, d) * step(d, 0.028), step(0.036, d) * step(d, 0.047));
+          diffuseColor.rgb = mix(uKit[0], uKit[1], stripe) * weave * (1.0 + 0.14 * rib * (d < 0.012 ? 2.0 : 1.0)) * (d < 0.003 ? 0.6 : 1.0);
+          gKit = 1.0;
+        }
+        if (uBand.y > 0.0) { // an armband: a cord braided round the arm, with the knot in the middle of its width
+          vec3 p = vec3(ax, vObj.yz), e = uArm1 - uArm0; float t = dot(p - uArm0, e) / dot(e, e); vec3 r = p - uArm0 - t * e;
+          if (t > uBand.x && t < uBand.y && length(r) < 0.095) {
+            float a = atan(r.z, dot(r, normalize(vec3(e.y, -e.x, 0.0)))), w = (t - uBand.x) / (uBand.y - uBand.x);
+            float ply = sin(a * 44.0 + (abs(fract(w * 3.0) - 0.5) - 0.25) * 14.0) * clamp(1.0 - fwidth(a) * 18.0, 0.0, 1.0), seam = smoothstep(0.0, 0.07, abs(fract(w * 3.0 + 0.5) - 0.5));
+            diffuseColor.rgb = mix(uKit[2], uKit[3], step(0.37, w) * step(w, 0.63)) * weave * (0.9 + 0.3 * ply) * (0.55 + 0.45 * seam);
+            gKit = 1.0;
+          }
+        }
+      }`)
     .replace('#include <roughnessmap_fragment>', `
       float patchy = texture2D(uGrain, guv * 0.13).a;
       float drops = smoothstep(0.62, 0.92, texture2D(uGrain, guv * 0.55 + 0.37).a) * smoothstep(0.35, 0.9, uSweat);
@@ -217,7 +257,8 @@ function patchSkin(s, u) {
       roughnessFactor = mix(roughnessFactor, 0.18, gBlood) + (1.0 - vAo) * 0.18 + max(gCave, 0.0) * 0.10;
       #ifdef CLOTHED
         roughnessFactor = mix(roughnessFactor, 0.82, gCloth);
-      #endif`)
+      #endif
+      roughnessFactor = mix(roughnessFactor, 0.86, gKit);`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (isHead < 0.5 && uCut > 0.0) { // muscles: tilt the smooth normal by the slope of the relief
         vec2 w = vec2(bv.x, bv.y * 2.0), w0 = dFdx(w), w1 = dFdy(w); vec3 p0 = dFdx(-vViewPosition), p1 = dFdy(-vViewPosition);
@@ -226,7 +267,7 @@ function patchSkin(s, u) {
         normal = normalize(abs(det) * normal - sign(det) * (dot(s, w0) * r0 + dot(s, w1) * r1) + 1e-12); }
       { vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 st0 = dFdx(guv), st1 = dFdy(guv);
         vec3 T = normalize(q0 * st1.t - q1 * st0.t + 1e-9), B = normalize(-q0 * st1.s + q1 * st0.s + 1e-9);
-        vec2 gn = (gr.xy * 2.0 - 1.0) * 0.10 + (texture2D(uGrain, guv * 0.55 + 0.37).xy * 2.0 - 1.0) * drops * 0.35;
+        vec2 gn = (gr.xy * 2.0 - 1.0) * 0.10 + (texture2D(uGrain, guv * 0.55 + 0.37).xy * 2.0 - 1.0) * drops * 0.35 * (1.0 - gKit);
         float fade = clamp(1.6 - length(fwidth(guv)) * 3.0, 0.0, 1.0);
         normal = normalize(normal + (T * gn.x + B * gn.y) * fade); }`)
     // Light bleeds past the terminator, red first.

@@ -21,6 +21,7 @@ export const GEAR = [
   { id: 'g_banco', slot: 'gloves', name: 'Banco del pesce', price: 850, perks: { speed: 0.02 }, look: { main: '#1f8a7a', palm: '#12564c', thumb: '#f2efe6', strap: '#f2efe6', trim: '#e4602b' } },
   { id: 'g_notte', slot: 'gloves', name: 'Notte fonda', price: 1600, perks: { power: 0.05 }, look: { main: '#141418', palm: '#2a2a31', strap: '#c2243a', trim: '#c2243a', stitch: '#c2243a', rough: 0.3 } },
   { id: 'g_oro', slot: 'gloves', name: 'Dodici rintocchi', price: 3400, perks: { power: 0.04, grit: 0.15 }, look: { main: '#c9922b', palm: '#7a1522', strap: '#141418', trim: '#141418', metal: 0.4, rough: 0.32 } },
+  { id: 'g_gesso', slot: 'gloves', name: 'Bianchi di palestra', price: 0, perks: {}, look: { main: '#ece7da', palm: '#cfc8b8', strap: '#17141a', trim: '#17141a', stitch: '#17141a' } },
 
   { id: 't_base', slot: 'shorts', name: 'Oath of the Ring', price: 0, perks: {}, look: PLAYER_GEAR.shorts },
   { id: 't_mare', slot: 'shorts', name: 'Mare lungo', price: 300, perks: { stamina: 6 }, look: { art: 'zigzag', main: '#16405c', side: '#58b6b0', trim: '#f2efe6', band: '#0f2c40', text: '#58b6b0', name: 'OATH' } },
@@ -28,10 +29,40 @@ export const GEAR = [
   { id: 't_scacco', slot: 'shorts', name: 'Arlecchino', price: 1400, perks: { hp: 8 }, look: { art: 'harlequin', main: '#f1eee4', side: '#c2243a', trim: '#1f6b5e', band: '#1f6b5e', text: '#f1eee4', name: 'OATH' } },
   { id: 't_velluto', slot: 'shorts', name: 'Velluto rosso', price: 3000, perks: { hp: 14 }, look: { art: 'royal', main: '#7a1022', side: '#d9a441', trim: '#d9a441', band: '#141418', text: '#d9a441', name: 'OATH', rough: 0.4 } },
 
+  { id: 't_carbone', slot: 'shorts', name: 'Carbone', price: 0, perks: {}, look: { art: 'stripe', main: '#1a1719', side: '#57515c', trim: '#efe9db', band: '#efe9db', text: '#1a1719', name: 'OATH' } },
+
   { id: 'b_base', slot: 'boots', name: 'Da lavoro', price: 0, perks: {}, look: PLAYER_GEAR.boots },
   { id: 'b_bianchi', slot: 'boots', name: 'Passo leggero', price: 300, perks: { speed: 0.015 }, look: { main: '#f1eee4', trim: '#1d3f66', accent: '#e4602b', sole: '#d8c7a4' } },
   { id: 'b_radici', slot: 'boots', name: 'Radici', price: 950, perks: { chin: 0.05 }, look: { main: '#5a3220', trim: '#d8a24a', accent: '#d8a24a', sole: '#c9a36a' } },
   { id: 'b_scena', slot: 'boots', name: 'Proscenio', price: 2500, perks: { speed: 0.02, stamina: 10 }, look: { main: '#141418', trim: '#d9a441', accent: '#d9a441', lace: '#d9a441', sole: '#7a1022' } },
+  { id: 'b_gesso', slot: 'boots', name: 'Gesso', price: 0, perks: {}, look: { main: '#ece7da', trim: '#17141a', accent: '#b5141f', sole: '#d8c7a4' } },
+
+  // The smaller things: for the eye only, no one of them changes a fight. look: { none: true } is nothing worn (or what the boxer has of his own); sw: the colours that are seen then, if any.
+  { id: 'k_none', slot: 'socks', name: 'Senza calzettoni', price: 0, perks: {}, look: { none: true } },
+  { id: 'k_gesso', slot: 'socks', name: 'Riga rossa', price: 0, perks: {}, look: { main: '#e9e4d6', stripe: '#b5141f' } },
+  { id: 'k_carbone', slot: 'socks', name: 'Carbone', price: 0, perks: {}, look: { main: '#1a181c', stripe: '#e9e4d6' } },
+  { id: 'k_molo', slot: 'socks', name: 'Banchina', price: 200, perks: {}, look: { main: '#1d3f66', stripe: '#e8a04a' } },
+  { id: 'k_faro', slot: 'socks', name: 'Faro', price: 500, perks: {}, look: { main: '#d9521f', stripe: '#f2efe6' } },
+  { id: 'k_tre', slot: 'socks', name: 'Tre gradini', price: 0, wins: 3, perks: {}, look: { main: '#1f6b5e', stripe: '#d9a441' } },
+  { id: 'k_dodici', slot: 'socks', name: 'Dodicesimo piano', price: 0, wins: 12, perks: {}, look: { main: '#6e0f20', stripe: '#d9a441' } },
+
+  { id: 'w_base', slot: 'wraps', name: 'Cotone di palestra', price: 0, perks: {}, look: { none: true, sw: ['#cdc3ae', '#16141a'] } },
+  { id: 'w_nere', slot: 'wraps', name: 'Nere', price: 0, perks: {}, look: { cloth: '#1d1b20', tab: '#c9973a', mark: '#17151a' } },
+  { id: 'w_rosse', slot: 'wraps', name: 'Rosso mattone', price: 150, perks: {}, look: { cloth: '#7a101c', tab: '#16141a', mark: '#c9973a' } },
+  { id: 'w_mare', slot: 'wraps', name: 'Mare lungo', price: 400, perks: {}, look: { cloth: '#1b4d6b', tab: '#f2efe6', mark: '#58b6b0' } },
+  { id: 'w_oro', slot: 'wraps', name: 'Filo d’oro', price: 0, wins: 8, perks: {}, look: { cloth: '#b48432', tab: '#16141a', mark: '#e9d6a6' } },
+
+  { id: 'm_base', slot: 'guard', name: 'Bianco', price: 0, perks: {}, look: { none: true, sw: ['#e9e6e0'] } },
+  { id: 'm_rosso', slot: 'guard', name: 'Rosso', price: 0, perks: {}, look: '#b5141f' },
+  { id: 'm_blu', slot: 'guard', name: 'Blu notte', price: 100, perks: {}, look: '#24508a' },
+  { id: 'm_verde', slot: 'guard', name: 'Verde bottiglia', price: 150, perks: {}, look: '#1f8a5a' },
+  { id: 'm_cinque', slot: 'guard', name: 'Arancio', price: 0, wins: 5, perks: {}, look: '#e4702b' },
+
+  { id: 'a_none', slot: 'band', name: 'Senza bracciale', price: 0, perks: {}, look: { none: true } },
+  { id: 'a_corda', slot: 'band', name: 'Corda rossa', price: 0, perks: {}, look: { main: '#9a1b22', knot: '#efe3c6' } },
+  { id: 'a_canapa', slot: 'band', name: 'Canapa', price: 250, perks: {}, look: { main: '#b0915c', knot: '#3b2415' } },
+  { id: 'a_notte', slot: 'band', name: 'Tre giri', price: 600, perks: {}, look: { main: '#1d3f66', knot: '#e8a04a' } },
+  { id: 'a_campana', slot: 'band', name: 'Campana d’oro', price: 0, wins: 10, perks: {}, look: { main: '#c9973a', knot: '#17141a' } },
 ];
 // Not for sale: they are earned with the stars of the gym.
 export const PRIZES = [
@@ -56,6 +87,13 @@ export const TROPHIES = [
 ];
 GEAR.push(...PRIZES, ...TROPHIES);
 export const item = (id) => GEAR.find((g) => g.id === id);
+/** Something is worn in each of these places; the plain thing of each. The locker room has a tab for each, and one for the two little things together. */
+export const BASE = { gloves: 'g_base', shorts: 't_base', boots: 'b_base', socks: 'k_none', wraps: 'w_base', guard: 'm_base', band: 'a_none' };
+export const SLOTS = Object.keys(BASE);
+export const TABS = { gloves: ['gloves'], shorts: ['shorts'], boots: ['boots'], socks: ['socks'], wraps: ['wraps'], acc: ['guard', 'band'] };
+export const tabOf = (slot) => Object.keys(TABS).find((t) => TABS[t].includes(slot)) || slot;
+/** Nobody pays for these and nothing has to be done for them: every career has them. */
+export const isFree = (g) => !g.price && !g.stars && !g.stop && !g.wins;
 export const DRILLS = KINDS;
 
 const defaults = () => ({ music: 0.7, sfx: 0.9, level: 1, aid: 2, shake: 2, flash: false, calm: false, blood: true, haptics: true, quality: 0, rate: 0, sweep: 1, fps: false, ...FREE, ...CONTROLS }); // sweep: how long the thumb has to go for an uppercut
@@ -67,7 +105,7 @@ export const CONTROLS = { ctrl: 0, tMove: 1, tFlick: 1, tHold: 130, tSplit: 0.5,
 export const LIMITS = { ctrl: [0, 3], tMove: [0.6, 1.6], tFlick: [0.7, 1.4], tHold: [90, 260], tSplit: [0.35, 0.65], tStrip: [0.12, 0.38], tKnob: [0.8, 1.35], tShade: [0.3, 1], pSens: [0.6, 1.6], pDead: [0.08, 0.4], pTrig: [0.1, 0.9], pCam: [0.4, 2], pCamY: [0, 1] };
 const SPAN = { ...RANGE, ...LIMITS }, ADVICE = 3; // fights with somebody at the corner who reminds you of what the thumbs can do
 const fresh = () => ({
-  v: VERSION, name: '', id: '', south: false, stats: { power: 0, speed: 0, wind: 0, chin: 0 }, purse: 0, own: ['g_base', 't_base', 'b_base'], gear: { gloves: 'g_base', shorts: 't_base', boots: 'b_base' },
+  v: VERSION, name: '', id: '', south: false, stats: { power: 0, speed: 0, wind: 0, chin: 0 }, purse: 0, own: GEAR.filter(isFree).map((g) => g.id), gear: { ...BASE },
   beaten: [], rec: { w: 0, l: 0, d: 0, ko: 0 }, sessions: 0, combos: {}, best: {}, gym: {}, lesson: false, swipe: false, flow: false, dual: false, advice: ADVICE, crowned: false, fights: 0, set: defaults(),
   // best: the finest work on each exercise, 0-100, since the first careers; gym: for each exercise, one [points, goals] for each level tried
   // swipe: he knows the gestures, flow: and the two buttons with the special moves, dual: and the third one that comes and goes; a career from before them is told about it
@@ -105,6 +143,7 @@ export function repair(raw, hired = NOBODY) {
   s.purse = Math.round(num(raw.purse, 0)); s.sessions = Math.round(num(raw.sessions, 0, 0, 99)); s.fights = Math.round(num(raw.fights, 0)); s.advice = 'swipe' in raw ? Math.round(num(raw.advice, s.fights + ADVICE)) : s.fights + ADVICE;
   for (const k in s.rec) s.rec[k] = Math.round(num(raw.rec?.[k], 0));
   if (Array.isArray(raw.own)) s.own = [...new Set([...s.own, ...raw.own.filter((id) => item(id))])];
+  for (const g of GEAR) if (g.wins && s.rec.w >= g.wins && !s.own.includes(g.id)) s.own.push(g.id); // won fights are won, also before these existed
   if (raw.gym && typeof raw.gym === 'object') for (const d of DRILLS) if (Array.isArray(raw.gym[d])) { const l = raw.gym[d].slice(0, LEVELS).map((x) => (Array.isArray(x) ? [Math.round(num(x[0], 0, 0, 1e6)), Math.round(num(x[1], 0, 0, 7))] : [0, 0])); if (l.length) s.gym[d] = l; }
   const stars = Object.values(s.gym).flat().reduce((n, x) => n + count(x[1]), 0); for (const p of PRIZES) if (stars >= p.stars && !s.own.includes(p.id)) s.own.push(p.id); // earned is earned
   // Opponents must have been beaten in order, and the stops of the world opened by something.
@@ -170,7 +209,11 @@ export class Career {
   travel(id) { const z = zone(id === 'mondo' ? 'italia' : id); if (!z || !zoneOpen(this.s, z) || this.s.at === z.id) return false; this.s.at = z.id; this.save(); return true; }
 
   perks() { const p = {}; for (const k in this.s.gear) for (const [n, v] of Object.entries(item(this.s.gear[k]).perks)) p[n] = (p[n] || 0) + v; return p; }
-  look(gear = this.s.gear) { const face = LOOKS[this.s.id || 'p_nino']; return { ...face, ...appearance(this.s.made, face), gloves: item(gear.gloves).look, shorts: { ...item(gear.shorts).look }, boots: item(gear.boots).look }; }
+  look(gear = this.s.gear) {
+    const face = LOOKS[this.s.id || 'p_nino'], out = { ...face, ...appearance(this.s.made, face), gloves: item(gear.gloves).look, shorts: { ...item(gear.shorts).look }, boots: item(gear.boots).look };
+    for (const k of ['socks', 'wraps', 'guard', 'band']) { const l = item(gear[k] || BASE[k]).look; if (!l.none) out[k] = l; } // nothing worn: what the boxer has of his own
+    return out;
+  }
   player() { const perks = this.perks(); return { id: this.mesh(this.s.id || 'p_nino', this.s.made), key: 'me', name: this.s.name || T.names[this.s.id || 'p_nino'], look: this.look(), stats: { ...this.s.stats }, perks, spec: { ...engine(this.boxer().stats, perks, own(this.s)), ...techniques(this.s) }, south: this.s.south }; }
   /** A boxer of the roster in the player's corner, as he has grown: his own stats and his own combination, none of the gear. */
   playAs(id) { const f = foe(id); return { id: f.id, key: f.id, name: `${f.nick.replace(/ /g, '\u00a0')} ${f.first} ${f.last}`, look: LOOKS[f.id], stats: { ...this.s.stats }, perks: {}, spec: { ...engine(this.boxer(id).stats, {}, [recipe(f), ...own(this.s)]), ...techniques(this.s) }, south: !!f.south, style: f.id }; }
@@ -201,7 +244,7 @@ export class Career {
   /** Applies a finished fight and says what changed. Throwing in the towel (r.forfeit) pays nothing. */
   settle(foe, r) {
     const s = this.s, first = !s.beaten.includes(foe.id), win = r.winner === 'p', shut = this.shut(), knew = this.techniques, out = { win, first, purse: 0, sessions: 0, circuit: false, crown: false, zones: [] };
-    this.count(r);
+    this.count(r); out.unlocked = this.unlock();
     if (r.forfeit) { this.save(); return out; }
     out.purse = Math.round((win ? foe.purse * (first ? 1 : 0.25) : foe.purse * (first ? 0.2 : 0.05)) / 10) * 10;
     if (win && first && r.how !== 'PUNTI') { out.bonus = Math.round((foe.purse * 0.15) / 10) * 10; out.purse += out.bonus; }
@@ -218,6 +261,8 @@ export class Career {
     return out;
   }
   count(r) { const s = this.s; this.before = table(s); s.fights++; if (r.winner === 'p') { s.rec.w++; if (r.how !== 'PUNTI') s.rec.ko++; } else if (r.winner === 'f') s.rec.l++; else s.rec.d++; }
+  /** The pieces that the number of fights won has just made his. */
+  unlock() { const s = this.s, now = GEAR.filter((g) => g.wins && s.rec.w >= g.wins && !s.own.includes(g.id)); for (const g of now) s.own.push(g.id); return now; }
   /** The ranking of his world (ranking.js); after a fight each row says how many places it has gained with it. */
   get ranking() { return table(this.s, this.before); }
   /** What the last fight has changed for him in it: { from, to, up, points }, or null if there has been none since the game was opened. */
@@ -230,7 +275,7 @@ export class Career {
    */
   settleStop(c, r) {
     const s = this.s, p = c.stop, first = !s.won.includes(p.id), win = r.winner === 'p', last = c.step >= c.of - 1, shut = this.shut(), knew = this.techniques, out = { win, first, purse: 0, sessions: 0, stop: p, step: c.step, of: c.of, more: win && !last, zones: [], prize: null, title: '', world: false };
-    this.count(r); s.cup = null; if (r.forfeit) { this.save(); return out; }
+    this.count(r); out.unlocked = this.unlock(); s.cup = null; if (r.forfeit) { this.save(); return out; }
     out.growth = this.earn('me', r, r.tally, foe(p.field ? p.field[c.step][0] : p.foe));
     const all = purseOf(p) * (first ? 1 : 0.25), part = !win ? 0.15 / c.of : c.of === 1 ? 1 : last ? 0.6 : 0.4 / (c.of - 1); out.purse = Math.round((all * part) / 10) * 10;
     if (win && first && r.how !== 'PUNTI' && !p.rule) { out.bonus = Math.round((all * part * 0.15) / 10) * 10; out.purse += out.bonus; }
@@ -305,11 +350,12 @@ export class Career {
     Object.assign(s, next); this.save(); return out;
   }
   /** The pieces of a slot (or all of them) and how each one stands: 'worn'; 'owned'; 'sale', with can (the purse is enough) or short (how much is missing); 'stars', a prize of the gym, with left (stars still to
-   *  take); 'stop', a prize of the map, with at (the stop where it is won) and open (it can be fought now). won: he has it, and it was not bought. */
+   *  take); 'stop', a prize of the map, with at (the stop where it is won) and open (it can be fought now); 'wins', for fights won, with left. won: he has it, and it was not bought. */
   shelf(slot = '') {
     const s = this.s, stars = this.allStars;
     return GEAR.filter((g) => !slot || g.slot === slot).map((g) => {
-      if (s.own.includes(g.id)) return { ...g, how: s.gear[g.slot] === g.id ? 'worn' : 'owned', won: !!(g.stars || g.stop) };
+      if (s.own.includes(g.id)) return { ...g, how: s.gear[g.slot] === g.id ? 'worn' : 'owned', won: !!(g.stars || g.stop || g.wins) };
+      if (g.wins) return { ...g, how: 'wins', left: g.wins - s.rec.w };
       if (g.stars) return { ...g, how: 'stars', left: g.stars - stars }; if (g.stop) { const p = stop(g.stop); return { ...g, how: 'stop', at: p, open: stopOpen(s, p) }; }
       return { ...g, how: 'sale', can: s.purse >= g.price, short: Math.max(0, g.price - s.purse) };
     });
@@ -317,9 +363,9 @@ export class Career {
   /** The same in numbers: pieces he has, out of all; on sale, how many he could buy now (one at a time) and the cheapest that he cannot; still to win in the gym and on the map. */
   get wardrobe() {
     const l = this.shelf(), is = (h) => l.filter((g) => g.how === h), sale = is('sale').sort((a, b) => a.price - b.price);
-    return { own: is('worn').length + is('owned').length, of: l.length, sale: sale.length, can: sale.filter((g) => g.can).length, next: sale.find((g) => !g.can) || null, stars: is('stars').length, stops: is('stop').length };
+    return { own: is('worn').length + is('owned').length, of: l.length, sale: sale.length, can: sale.filter((g) => g.can).length, next: sale.find((g) => !g.can) || null, stars: is('stars').length, stops: is('stop').length, wins: is('wins').length };
   }
-  buy(id) { const g = item(id), s = this.s; if (!g || g.stars || g.stop || s.own.includes(id) || s.purse < g.price) return false; s.purse -= g.price; s.own.push(id); this.wear(id); return true; }
+  buy(id) { const g = item(id), s = this.s; if (!g || g.stars || g.stop || g.wins || s.own.includes(id) || s.purse < g.price) return false; s.purse -= g.price; s.own.push(id); this.wear(id); return true; }
   wear(id) { const g = item(id); if (!g || !this.s.own.includes(id)) return false; this.s.gear[g.slot] = id; this.save(); return true; }
 }
 

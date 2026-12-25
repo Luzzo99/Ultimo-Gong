@@ -6,7 +6,7 @@ soldo vero può entrare. Chi gioca oggi non vede nulla di nuovo.
 
 ## Che cosa c'è
 
-Dalla palestra, «Allenamento online» → «Vetrina»: 99 oggetti, ognuno collegato al gioco.
+Dalla palestra, «Allenamento online» → «Vetrina»: 99 oggetti, ognuno collegato al gioco (103 con l'[equipaggiamento](EQUIPAGGIAMENTO.md)).
 
 | Reparto | Cosa si trova |
 | --- | --- |

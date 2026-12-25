@@ -103,6 +103,10 @@ Un palazzetto in 3D con sei scene che si alternano e il tuo pugile in primo pian
 
 Da **Personalizzazione pugile**, **Crea il tuo pugile** cambia altezza, peso, muscoli, proporzioni, volto, capelli, barba e carnagione, con il pugile in 3D davanti. Altezza e peso cambiano la categoria, non le statistiche. I dettagli sono in [docs/PUGILE.md](docs/PUGILE.md).
 
+## L'equipaggiamento
+
+Guantoni, calzoncini, stivaletti, calzettoni, fasce e accessori, con nomi e disegni originali: alcuni gratuiti, altri da guadagnare in carriera, altri premium solo estetici (spenti insieme alla Vetrina). I dettagli sono in [docs/EQUIPAGGIAMENTO.md](docs/EQUIPAGGIAMENTO.md).
+
 ## In palestra
 
 Undici esercizi da cinque livelli. I sette principali: sacco pesante, sacco veloce, pera veloce, sparring, corsa, riflessi, circuito completo; in più corda, colpitori, gambe, difesa. Ogni livello ha tre obiettivi, cioè tre stelle; il primo, il punteggio, apre il livello dopo. Le stelle valgono denaro e attrezzatura che non è in vendita. Ogni seduta porta esperienza e qualità a chi si allena: tu o un pugile che hai battuto. Le regole sono in [docs/FASE-3.md](docs/FASE-3.md) e in [docs/OATH-FASE-3.md](docs/OATH-FASE-3.md).

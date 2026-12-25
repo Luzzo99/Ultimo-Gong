@@ -226,7 +226,7 @@ test('goals: counted by the server, paid once, new at midnight and on Monday', a
 
 // ---- anything at all, in any order --------------------------------------------------------------------------------------
 test('two thousand things in any order: the lines add up to the balances, nothing is counted twice, everything has an origin', async () => {
-  const r = rng(20261224), pick = (l) => l[Math.floor(r() * l.length)], w = await shop({ gems: 300, coins: 30000 }).enter(), old = [], seen = { status: {}, below: 0 }, ids = WARES.map((x) => x.id), money = [...M.gems.slice(0, 5), ...M.coins.slice(0, 5)].map((p) => p.id), keys = [KEYS()]; let trainings = 0;
+  const r = rng(20261225), pick = (l) => l[Math.floor(r() * l.length)], w = await shop({ gems: 300, coins: 30000 }).enter(), old = [], seen = { status: {}, below: 0 }, ids = WARES.map((x) => x.id), money = [...M.gems.slice(0, 5), ...M.coins.slice(0, 5)].map((p) => p.id), keys = [KEYS()]; let trainings = 0;
   const key = () => { if (r() < 0.12) return pick(keys); const k = KEYS(); keys.push(k); return k; }, does = {
     train: async () => { if (trainings++ > 260) return w.ask('state'); const x = await train(w); w.now += Math.floor(r() * 12 * MIN); return x; },
     buy: async () => { const what = pick(ids), by = pick(['coins', 'gems']), q = (await w.ask('quote', { what, with: by })).quote; return w.ask('buy', { what, with: by, key: key(), price: r() < 0.05 ? 1 : q?.price }); }, used: () => w.ask('buy', { what: pick(['session', 'fast']), key: key(), price: pick([10, 25]) }),

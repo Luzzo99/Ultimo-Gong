@@ -9,11 +9,13 @@ export const PAGES = {
 };
 /** The page of the online shop is filmed by what is being looked at: the kind of the ware (see wares.js), given as the slot. A kind that is not here: the whole boxer, as PAGES says. */
 export const SHELF = {
-  gloves: ['mkHands', 'dress'], wraps: ['mkHands', 'dress'], shorts: ['mkWaist', 'dress'], style: ['mkName', 'dress'], boots: ['mkFeet', 'dress'], guard: ['mkMouth', 'dress'], hair: ['mkHead', 'dress'], beard: ['mkMouth', 'dress'], ink: ['mkInk', 'dress'],
+  gloves: ['mkHands', 'dress'], wraps: ['mkHands', 'dress'], socks: ['mkFeet', 'dress'], band: ['mkInk', 'dress'], shorts: ['mkWaist', 'dress'], style: ['mkName', 'dress'], boots: ['mkFeet', 'dress'], guard: ['mkMouth', 'dress'], hair: ['mkHead', 'dress'], beard: ['mkMouth', 'dress'], ink: ['mkInk', 'dress'],
   fighter: ['custom', 'turn'], pack: ['custom', 'turn'],
 };
+/** The locker room comes closer to see the small things. */
+export const DRAWER = { socks: SHELF.socks, wraps: SHELF.wraps, guard: SHELF.guard, band: SHELF.band };
 /** The shot and the scene of a page. */
-export const behind = (page, slot = '') => (page === 'market' && SHELF[slot]) || (page === 'maker' && slot === 'head' && ['mkHead', 'dress']) || PAGES[page] || PAGES.home;
+export const behind = (page, slot = '') => (page === 'market' && SHELF[slot]) || (page === 'shop' && DRAWER[slot]) || (page === 'maker' && slot === 'head' && ['mkHead', 'dress']) || PAGES[page] || PAGES.home;
 /** Who is there and what he does. hero: the player's boxer; bare: his hands are only bandaged. ring: two gym mates spar in the ring. rival: a mate, or the boxer of
  *  a friend, is with him. ada: the coach. party: the lamps, the sparks and the crowd of an entrance. */
 export const SCENES = {

@@ -132,7 +132,7 @@ export class Market {
   /** What stands for a thing in a list: the face, the colours, a drawing. */
   thumb(w) {
     if (w.kind === 'fighter') return `<img src="${face(w.id)}" alt="" loading="lazy">`; if (w.kind === 'pack') return `<span class="trio">${w.gives.map((id) => `<img src="${face(id)}" alt="" loading="lazy">`).join('')}</span>`; if (w.kind === 'outfit') { const [g, t, b] = w.gives.map((id) => ware(id).look); return colours([t.main, t.side, g.main, b.trim]); }
-    if (['gloves', 'shorts', 'boots'].includes(w.kind)) return swatch(w); if (w.kind === 'wraps' || w.kind === 'guard') return colours(typeof w.look === 'string' ? [w.look] : [w.look.cloth, w.look.tab]); if (w.kind === 'hair' && w.look.col) return colours([w.look.col]); if (w.kind === 'move') return `<svg viewBox="0 0 100 100" class="sign7" aria-hidden="true">${deedSign({ k: 'move', id: w.ref })}</svg>`;
+    if (['gloves', 'shorts', 'boots'].includes(w.kind)) return swatch(w); if (w.kind === 'wraps' || w.kind === 'guard') return colours(typeof w.look === 'string' ? [w.look] : [w.look.cloth, w.look.tab]); if (w.kind === 'socks' || w.kind === 'band') return colours([w.look.main, w.look.stripe || w.look.knot]); if (w.kind === 'hair' && w.look.col) return colours([w.look.col]); if (w.kind === 'move') return `<svg viewBox="0 0 100 100" class="sign7" aria-hidden="true">${deedSign({ k: 'move', id: w.ref })}</svg>`;
     if (w.kind === 'arena') return `<img src="assets/halls/${w.ref}.webp" alt="" class="hall" loading="lazy">`; return icon(SIGN[w.kind] || 'tag');
   }
   price(w) { return this.list?.wares[w.id] || null; }

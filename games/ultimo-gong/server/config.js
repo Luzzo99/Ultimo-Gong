@@ -19,7 +19,7 @@ export const CONFIG = {
     prices: {
       amateur: { coins: 15000, gems: 350, eur: 299 }, pro: { coins: 50000, gems: 950, eur: 699 }, elite: { coins: 75000, gems: 1400, eur: 999 }, legend: { coins: 125000, gems: 2200, eur: 1499 }, mythic: { coins: 180000, gems: 3000, eur: 1999 },
       kit: { coins: 75000, gems: 1400, eur: 999 }, k_complete: { coins: 180000, gems: 3000, eur: 1999 },
-      gloves: { coins: 15000, gems: 350, eur: 299 }, wraps: { coins: 5000, gems: 100, eur: 99 }, guard: { coins: 5000, gems: 100, eur: 99 }, hair: { coins: 5000, gems: 100, eur: 99 }, beard: { coins: 5000, gems: 100, eur: 99 }, style: { coins: 5000, gems: 100, eur: 99 }, ink: { coins: 10000, gems: 220, eur: 199 },
+      gloves: { coins: 15000, gems: 350, eur: 299 }, socks: { coins: 5000, gems: 100, eur: 99 }, band: { coins: 5000, gems: 100, eur: 99 }, wraps: { coins: 5000, gems: 100, eur: 99 }, guard: { coins: 5000, gems: 100, eur: 99 }, hair: { coins: 5000, gems: 100, eur: 99 }, beard: { coins: 5000, gems: 100, eur: 99 }, style: { coins: 5000, gems: 100, eur: 99 }, ink: { coins: 10000, gems: 220, eur: 199 },
       wo_tempesta: { coins: 30000, gems: 650, eur: 499 }, wo_corallo: { coins: 40000, gems: 800, eur: 599 }, wo_meridiana: { coins: 58000, gems: 1100, eur: 799 },
       recipes: { coins: 22000, gems: 500, eur: 399 }, finisher: { coins: 30000, gems: 650, eur: 499 }, arena: { coins: 40000, gems: 800, eur: 599 }, move: { coins: 10000 }, wf_mareggiata: { coins: 20000 }, wf_sipario: { coins: 20000 },
       pk_casa: { coins: 40000, gems: 800, eur: 599 }, pk_pro: { coins: 125000, gems: 2200, eur: 1499 }, pk_elite: { coins: 190000, gems: 3300, eur: 2499 },

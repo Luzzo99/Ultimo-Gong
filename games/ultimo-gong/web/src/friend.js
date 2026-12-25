@@ -17,8 +17,10 @@ const nickOf = (id) => (OWN.includes(id) ? T.names[id] : foeById(id).nick);
 /** What a boxer wears: the player's own four faces carry the gear he has put on, the boxers of the roster their own. */
 export function lookOf(id, gear = []) {
   if (!OWN.includes(id)) return LOOKS[id] || foeById(id).look;
-  const worn = (slot, i) => (GEAR.find((g) => g.slot === slot && g.id === gear[i]) || GEAR.find((g) => g.slot === slot)).look;
-  return { ...LOOKS[id], gloves: worn('gloves', 0), shorts: { ...worn('shorts', 1) }, boots: worn('boots', 2) };
+  const worn = (slot) => (GEAR.find((g) => g.slot === slot && gear.includes(g.id)) || GEAR.find((g) => g.slot === slot)).look; // by name: the first of a slot is the plain one
+  const out = { ...LOOKS[id], gloves: worn('gloves'), shorts: { ...worn('shorts') }, boots: worn('boots') };
+  for (const k of ['socks', 'wraps', 'guard', 'band']) { const l = worn(k); if (!l.none) out[k] = l; }
+  return out;
 }
 /** If the two would wear the same gloves or trunks, the other one gets another pair: who is who must be seen at once. */
 export function apart(theirs, mine) {
@@ -59,7 +61,7 @@ export class Friend {
   me() {
     const c = this.app.career.s, face = c.id || 'p_nino', boxer = this.sel.boxer || face, typed = this.sel.name.trim();
     try { if (typed) localStorage.setItem(NAME, typed); } catch { /* private mode */ }
-    return { boxer, name: (typed || c.name || nickOf(boxer)).slice(0, 16), gear: c.id && boxer === face ? [c.gear.gloves, c.gear.shorts, c.gear.boots] : [] };
+    return { boxer, name: (typed || c.name || nickOf(boxer)).slice(0, 16), gear: c.id && boxer === face ? Object.values(c.gear) : [] };
   }
 
   // ---- the line -------------------------------------------------------------------------------

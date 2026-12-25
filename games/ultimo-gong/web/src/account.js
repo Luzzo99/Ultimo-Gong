@@ -40,7 +40,7 @@ export class Account {
   /** Who trains: 'me', or one of them. */
   get pupil() { const id = this.state?.pupil; return id && id !== 'me' && this.has(id) ? id : 'me'; }
   /** What his own boxer wears in the career, under the things of the account. The same object while it is the same gear: nobody is dressed again for nothing. */
-  get plain() { const c = this.app.career, g = c.s.gear, k = [c.s.id, g.gloves, g.shorts, g.boots].join(); if (this.under?.k !== k) this.under = { k, look: c.look() }; return this.under.look; }
+  get plain() { const c = this.app.career, g = c.s.gear, k = [c.s.id, ...Object.values(g)].join(); if (this.under?.k !== k) this.under = { k, look: c.look() }; return this.under.look; }
   /**
    * A boxer of the account as the ring, the gym and the hall want him: his numbers from the server, his looks, his stance; for the ring also his kit, and the techniques, the combinations and the finishing
    * move that have been bought. Nothing of the career is in him but face, name and guard. seen: what is only being looked at on him, { wear, kit }.

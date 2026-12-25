@@ -5,7 +5,7 @@ import { ALL, CIRCUITS, FOES, foe as foeById } from './roster.js';
 import { BODIES } from './bodies.js';
 import { measure } from './maker.js';
 import { flag, profile } from './profile.js';
-import { DRILLS, GEAR, item } from './career.js';
+import { DRILLS, GEAR, SLOTS, TABS, isFree, item } from './career.js';
 import { beat, card as billOf, extras, levelOf, own, purseOf, seen, stop, suits, titles, TOUR, zone, BOOST } from './world.js';
 import { belts, byWeight, place, records, table, weightOf, weights } from './ranking.js';
 import { MATES, matesOf } from './mates.js';
@@ -14,14 +14,17 @@ import { icon, star } from './icons.js';
 import { LEVELS } from './games.js';
 import { ada, adaAsk, btn, edges, face, head, lessonOf, levelNote, mug, myFace, n1, perks, pick, picture, rankBadge, seg, tenBars, today } from './bits.js';
 
-const SLOTS = ['gloves', 'shorts', 'boots'], FIRST = 7; // the first seven of the wall are the trainings, the others are there for a change
+const FIRST = 7; // the first seven of the wall are the trainings, the others are there for a change
 /** One line of a menu: what it is called, how things are there now, its picture. n: how many things wait there. */
 const line = (i, a, t, s, ic, n = '', v = '') => `<button class="mi" data-a="${a}"${v ? ` data-v="${v}"` : ''} style="--i:${i}"><b>${t}${n ? `<u>${n}</u>` : ''}</b><span>${s}</span>${icon(ic)}</button>`;
 export const menu = (rows, cls = '') => `<nav class="menu ${cls}" style="--n:${rows.length}">${rows.map((r, i) => line(i, ...r)).join('')}</nav>`;
 /** 'Nino Ferraro' on a poster: the last name big, the first one under it. */
 export const nameParts = (name) => { const w = String(name).trim().split(/\s+/); return w.length > 1 ? [w.slice(1).join(' '), w[0]] : [w[0] || '', '']; };
 /** The colours of a piece of gear, side by side. */
-export const swatch = ({ look: k }) => `<span class="sw">${[k.main, k.side || k.palm || k.trim, k.trim, k.band || k.strap || k.accent].filter(Boolean).map((c) => `<i style="background:${c}"></i>`).join('')}</span>`;
+export const swatch = ({ look: k }) => { // a piece with no colours of its own (nothing worn) is crossed out
+  const all = typeof k === 'string' ? [k] : k.none ? k.sw || [] : [k.main || k.cloth, k.side || k.palm || k.stripe || k.tab || k.knot || k.trim, k.trim, k.band || k.strap || k.accent].filter(Boolean);
+  return `<span class="sw${all.length ? '' : ' none'}">${all.map((c) => `<i style="background:${c}"></i>`).join('')}</span>`;
+};
 const record = (r) => `${r.w}-${r.l}${r.d ? `-${r.d}` : ''}`;
 /** What a boxer looks like on paper: whoever he is, one of the roster, a mate of the gym or somebody's own. */
 const sheetOf = (f) => (BODIES[f.id] ? { cm: BODIES[f.id][0], kg: BODIES[f.id][1], reach: BODIES[f.id][2] } : null);
@@ -140,14 +143,18 @@ export const Pages = {
   },
 
   // ---- the shop ----------------------------------------------------------------------------------------------------
-  /** Gear for the money of the career. What is chosen is tried on at once; what cannot be bought says how it is won. */
-  locker(slot, sel) {
-    const s = this.c.s, L = T.locker, M = T.menu.shopping, g = item(sel), have = s.own.includes(sel), worn = s.gear[slot] === sel, same = this.root.querySelector(`.shop[data-slot="${slot}"] .scroll`), top = same ? same.scrollTop : -1;
-    const state = (x) => (s.gear[slot] === x.id ? `<em class="t">${L.worn}</em>` : s.own.includes(x.id) ? `<em class="t">${L.owned}</em>` : x.stars ? `<em class="row">${x.stars}${star(true)}</em>` : x.stop ? `<em class="t">${M.won}</em>` : `<em${x.price > s.purse ? ' class="far"' : ''}>${T.euro(x.price)}</em>`);
+  /** Gear for the money of the career. What is chosen is tried on at once; what cannot be bought says how it is won. tab: one of TABS; sel: the piece looked at. */
+  locker(tab, sel) {
+    const s = this.c.s, L = T.locker, M = T.menu.shopping, g = item(sel), have = s.own.includes(sel), worn = s.gear[g.slot] === sel, same = this.root.querySelector(`.shop[data-slot="${tab}"] .scroll`), top = same ? same.scrollTop : -1;
+    const state = (x) => (s.gear[x.slot] === x.id ? `<em class="t">${L.worn}</em>` : s.own.includes(x.id) ? `<em class="t">${L.owned}</em>` : x.stars ? `<em class="row">${x.stars}${star(true)}</em>` : x.stop ? `<em class="t">${M.won}</em>` : x.wins ? `<em class="t">${L.wins(x.wins)}</em>` : `<em${x.price > s.purse ? ' class="far"' : ''}>${T.euro(x.price)}</em>`);
     const no = (t) => `<button class="btn wide" disabled>${t}</button>`;
-    this.set(`<section class="screen pg shop" data-page="shop" data-slot="${slot}">${head(T.menu.shop, 'hub', `<span class="purse">${T.euro(s.purse)}</span>`)}<div class="air sight" aria-hidden="true"></div><div class="desk"><div class="seg">${SLOTS.map((k) => `<button data-a="slot" data-v="${k}" class="${k === slot ? 'on' : ''}" aria-pressed="${k === slot}">${L[k]}</button>`).join('')}</div>
-      ${this.app.friend.offered ? `<button class="way" data-a="market">${icon('gem')}<span><b>${M.online[0]}</b><small>${M.online[1]}</small></span></button>` : ''}<div class="scroll">${GEAR.filter((x) => x.slot === slot).map((x) => `<button class="rw${x.id === sel ? ' on' : ''}" data-a="try" data-v="${x.id}" aria-pressed="${x.id === sel}">${swatch(x)}<span class="grow"><b>${x.name}</b><small>${perks(x)}</small></span>${state(x)}</button>`).join('')}</div>
-      ${worn ? no(L.worn) : have ? btn('wear', L.wear, 'red wide', sel) : g.stars ? btn('train', M.stars(g.stars - this.c.allStars), 'ghost wide') : g.stop ? btn('mapAt', L.from(stop(g.stop).name, stop(g.stop).city), 'ghost wide slim', g.stop) : s.purse >= g.price ? btn('buy', `${L.buy}, ${T.euro(g.price)}`, 'red wide', sel) : no(M.short(g.price - s.purse))}</div></section>`);
+    const row = (x) => `<button class="rw${x.id === sel ? ' on' : ''}" data-a="try" data-v="${x.id}" aria-pressed="${x.id === sel}">${swatch(x)}<span class="grow"><b>${x.name}</b><small>${perks(x)}</small></span>${state(x)}</button>`;
+    const group = (title, list) => (list.length ? `<h3 class="lbl">${title}</h3>${list.map(row).join('')}` : ''), of = (k) => GEAR.filter((x) => x.slot === k);
+    // What is free and what the career gives, in this order; the two little things that share a tab are told apart first of all.
+    const list = TABS[tab].length > 1 ? TABS[tab].map((k) => group(L.one[k], of(k))).join('') : group(L.free, of(tab).filter(isFree)) + group(L.earned, of(tab).filter((x) => !isFree(x)));
+    this.set(`<section class="screen pg shop" data-page="shop" data-slot="${tab}">${head(T.menu.shop, 'hub', `<span class="purse">${T.euro(s.purse)}</span>`)}<div class="air sight" aria-hidden="true"></div><div class="desk"><div class="seg six">${Object.keys(TABS).map((k) => `<button data-a="slot" data-v="${k}" class="${k === tab ? 'on' : ''}" aria-pressed="${k === tab}">${L[k]}</button>`).join('')}</div>
+      ${this.app.friend.offered ? `<button class="way" data-a="market">${icon('gem')}<span><b>${M.online[0]}</b><small>${M.online[1]}</small></span></button>` : ''}<div class="scroll">${list}</div>
+      ${worn ? no(L.worn) : have ? btn('wear', L.wear, 'red wide', sel) : g.stars ? btn('train', M.stars(g.stars - this.c.allStars), 'ghost wide') : g.stop ? btn('mapAt', L.from(stop(g.stop).name, stop(g.stop).city), 'ghost wide slim', g.stop) : g.wins ? no(L.needWins(g.wins - s.rec.w)) : s.purse >= g.price ? btn('buy', `${L.buy}, ${T.euro(g.price)}`, 'red wide', sel) : no(M.short(g.price - s.purse))}</div></section>`);
     const box = this.root.querySelector('.shop .scroll'), on = box.querySelector('.on'); if (top >= 0) box.scrollTop = top; else if (on) box.scrollTop = on.offsetTop - box.offsetTop - box.clientHeight / 2 + on.clientHeight / 2;
   },
 

@@ -10,7 +10,7 @@ import { Hud } from './hud.js';
 import { drawn } from './icons.js';
 import { Ui } from './ui.js';
 import { BOTH, Input } from './input.js';
-import { Career, CONTROLS, DRILLS, farther, item } from './career.js';
+import { Career, CONTROLS, DRILLS, farther, item, TABS } from './career.js';
 import { apart, Friend } from './friend.js';
 import { Sound } from './audio.js';
 import { Ads } from './ads.js';
@@ -468,9 +468,9 @@ export class App {
   /** The fight against him, led by the computer. */
   guestCard() { return { ...duel(this.career, this.sent.c, { even: !!this.even }), back: 'multi' }; }
   /** Gear, for the money of the career. */
-  locker(slot = 'gloves', sel) {
-    const s = this.career.s; sel = sel || s.gear[slot]; this.lock = { slot, sel };
-    this.seat('shop', { ...this.career.player(), look: this.career.look({ ...s.gear, [slot]: sel }) }, { slot }); this.ui.locker(slot, sel);
+  locker(tab = 'gloves', sel) {
+    const s = this.career.s; sel = sel || s.gear[TABS[tab][0]]; const at = item(sel).slot; this.lock = { slot: tab, sel };
+    this.seat('shop', { ...this.career.player(), look: this.career.look({ ...s.gear, [at]: sel }) }, { slot: at }); this.ui.locker(tab, sel);
   }
 
   // ---- lesson and exercises -------------------------------------------------------------------------

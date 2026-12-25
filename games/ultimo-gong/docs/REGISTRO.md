@@ -21,6 +21,8 @@ Aggiornato il 25 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO 
 - Menu principale nuovo: palazzetto in 3D, sei scene con pugili, otto voci, classifiche, combattimento rapido, sfida a un
   amico con un messaggio. Vedi [il menu](MENU.md).
 - **Crea il tuo pugile**: corpo, volto, capelli, barba e carnagione, con anteprima 3D. Vedi [il pugile](PUGILE.md).
+- **Equipaggiamento**: guantoni, calzoncini, stivaletti, calzettoni, fasce e accessori; gratuiti o dalla carriera. Vedi
+  [equipaggiamento](EQUIPAGGIAMENTO.md).
 
 Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4](FASE-4.md), [FASE-5](FASE-5.md),
 [COMANDI-4](COMANDI-4.md), [FIGHTFLOW](FIGHTFLOW.md), [DUAL-THUMB](DUAL-THUMB.md), [analisi OATH](OATH-FASE-1.md), [OATH fase 2](OATH-FASE-2.md),
@@ -32,19 +34,20 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   (serve l'account di hosting): vedi [prova di rete](OATH-RETE.md).
 - **Allenamento online**: 7 sedute ogni 60 minuti, gemme per recuperarne una o fare più in fretta, risultati rifatti dal
   server. Compare insieme al server. Prezzi inventati, nessun pagamento collegato: vedi [le sedute](OATH-SEDUTE.md).
-- **Vetrina**: Coins, gemme, 99 oggetti (pugili, guantoni, completi, mosse finali, arene, kit). Compare insieme al
-  server; nessun soldo vero. Vedi [OATH fase 4](OATH-FASE-4.md).
+- **Vetrina**: Coins, gemme, 103 oggetti (pugili, guantoni, completi, mosse finali, arene, kit), compresi i pezzi premium
+  dell'equipaggiamento. Compare insieme al server; nessun soldo vero. Vedi [OATH fase 4](OATH-FASE-4.md).
 - **Pubblicità**: un annuncio dopo gli incontri, video facoltativi per avere Coins, «Senza pubblicità» a 4,99 €. Si
   accende con un account pubblicitario: vedi [pubblicità](PUBBLICITA.md).
 
 ## Provato
 
-- 598 prove automatiche, 0 fallite.
+- 609 prove automatiche, 0 fallite.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
-- I pulsanti del gioco premuti da prove automatiche in Chrome (641 pressioni, in verticale e in orizzontale): nessun errore.
-- Pagine nuove, percorso di carriera, schede, esperienza e i quattro allenamenti nuovi nel motore di Safari (non su un
-  iPhone vero).
+- I pulsanti del gioco premuti da prove automatiche in Chrome (711 pressioni, in verticale e in orizzontale): nessun errore.
+- Passaggio dalla versione precedente a questa e uso senza rete dell'equipaggiamento: carriera conservata.
+- Pagine nuove, percorso di carriera, schede, esperienza, i quattro allenamenti nuovi e l'equipaggiamento nel motore di
+  Safari (non su un iPhone vero).
 - Android e PC: solo avvio e combattimento, con dispositivi simulati.
 
 ## Da sviluppare (documento «Oath of the Ring»)
@@ -61,7 +64,7 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 | 8 | Pagamenti veri | Aspetta gli account dei negozi |
 | 9 | Prove e rifinitura multipiattaforma | Da fare |
 
-Del progetto 2.0 restano: equipaggiamento, carriera estesa, salvataggi, qualità finale.
+Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualità finale (fase 10).
 
 ## Decisioni prese
 
