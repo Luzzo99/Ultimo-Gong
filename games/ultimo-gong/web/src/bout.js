@@ -1,6 +1,8 @@
 // One fight on stage: owns the simulation, the two bodies, the camera and the drama
 // (hit-stop, slow motion, knockdowns, the corner between rounds).
 import * as THREE from 'three';
+import { faceOf } from './maker-rules.js';
+import { OWN_FACE } from './own-face.js';
 import { DT, Match, playerSpec } from './sim.js';
 import { Fighter } from './fighter.js';
 import { Animator } from './anim.js';
@@ -98,7 +100,7 @@ export class Bout {
     const w = this.arena.boards; if (!w) return;
     const p = { name: this.pl.name.split(' ').pop().toUpperCase(), color: this.A.look.gloves.main, img: null }, f = { name: (this.spec.last || this.spec.nick).toUpperCase(), color: this.B.look.gloves.main, img: null };
     w.pair(p, f); w.say('ROUND 1', this.arena.A.ring.words[1]);
-    let n = 2; for (const [d, id] of [[p, this.pl.id], [f, this.spec.id]]) { const im = new Image(), end = () => { if (!--n && !this.gone) w.pair(p, f); }; im.onload = () => { d.img = im; end(); }; im.onerror = end; im.src = `assets/cards/${id}.webp`; }
+    let n = 2; for (const [d, id] of [[p, this.pl.id], [f, this.spec.id]]) { const im = new Image(), end = () => { if (!--n && !this.gone) w.pair(p, f); }; im.onload = () => { d.img = im; end(); }; im.onerror = end; im.src = (d === p && OWN_FACE.url) || `assets/cards/${faceOf(id)}.webp`; }
   }
 
   who(w) { return w === 'p' ? { an: this.a, F: this.A, m: this.match.p } : { an: this.b, F: this.B, m: this.match.f }; }

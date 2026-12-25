@@ -99,6 +99,10 @@ Dopo una bella schivata si accende il guantone giusto: quel contrattacco vale di
 
 Un palazzetto in 3D con sei scene che si alternano e il tuo pugile in primo piano. Otto voci: Carriera, Combattimento rapido, Multiplayer (sfida un amico con un messaggio), Allenamento, Personalizzazione pugile, Classifiche, Negozio, Impostazioni. Scene, file e misure sono in [docs/MENU.md](docs/MENU.md).
 
+## Il tuo pugile
+
+Da **Personalizzazione pugile**, **Crea il tuo pugile** cambia altezza, peso, muscoli, proporzioni, volto, capelli, barba e carnagione, con il pugile in 3D davanti. Altezza e peso cambiano la categoria, non le statistiche. I dettagli sono in [docs/PUGILE.md](docs/PUGILE.md).
+
 ## In palestra
 
 Undici esercizi da cinque livelli. I sette principali: sacco pesante, sacco veloce, pera veloce, sparring, corsa, riflessi, circuito completo; in più corda, colpitori, gambe, difesa. Ogni livello ha tre obiettivi, cioè tre stelle; il primo, il punteggio, apre il livello dopo. Le stelle valgono denaro e attrezzatura che non è in vendita. Ogni seduta porta esperienza e qualità a chi si allena: tu o un pugile che hai battuto. Le regole sono in [docs/FASE-3.md](docs/FASE-3.md) e in [docs/OATH-FASE-3.md](docs/OATH-FASE-3.md).

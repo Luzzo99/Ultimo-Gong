@@ -71,7 +71,7 @@ export function table(s, then = null) {
   });
 }
 /** The weight of the player's own boxer: the one of the body he has chosen. */
-export const weightOf = (s) => classOf((BODIES[s.id] || BODIES.p_nino)[1]);
+export const weightOf = (s) => classOf((s.made?.m || BODIES[s.id] || BODIES.p_nino)[1]); // m: the body he has shaped
 
 /** The rows around the player: n above and n below, or as many more on one side as are missing on the other. */
 export function around(rows, n = 2) { const i = Math.max(0, rows.findIndex((r) => r.me)), size = Math.min(rows.length, 2 * n + 1), a = Math.max(0, Math.min(rows.length - size, i - n)); return rows.slice(a, a + size); }

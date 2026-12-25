@@ -226,7 +226,7 @@ function softBack(nor, pos, S, base, J) {
 export function boxerGeometry(id, level = 1, cut = 0) {
   const P = PEOPLE[id];
   if (!P) throw new Error('unknown boxer ' + id);
-  const S = shared(level), q = i16(P.v), base = new Float32Array(S.np * 3);
+  const S = shared(level), q = typeof P.v === 'string' ? i16(P.v) : P.v, base = new Float32Array(S.np * 3);
   for (let i = 0; i < base.length; i += 3) {
     base[i] = q[i] / 24000; base[i + 1] = q[i + 1] / 24000 + 1; base[i + 2] = q[i + 2] / 24000;
   }

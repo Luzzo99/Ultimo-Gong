@@ -224,7 +224,8 @@ export function bootGeometry(id, side = 1) {
     // Below the ankle the sole must stay flat, so the fit fades out towards the floor.
     const X = F[0] * x + F[1] * y + F[2] * z + F[3], Y = F[4] * x + F[5] * y + F[6] * z + F[7], Z = F[8] * x + F[9] * y + F[10] * z + F[11];
     const k = Math.min(1, Math.max(0, (y - 0.012) / 0.05));
-    pos[i * 3] = X * side; pos[i * 3 + 1] = y + (Y - y) * k; pos[i * 3 + 2] = Z;
+    const wide = F[12] ? F[12] * Math.min(1, Math.max(0, (y - 0.05) / 0.05)) : 0; // the shaft let out for a heavy shin (maker.js)
+    pos[i * 3] = (X + a * wide) * side; pos[i * 3 + 1] = y + (Y - y) * k; pos[i * 3 + 2] = Z + c * wide;
     nor[i * 3] = a * side; nor[i * 3 + 1] = b; nor[i * 3 + 2] = c;
     bt[i * 4] = la[i * 2] / 60000; bt[i * 4 + 1] = la[i * 2 + 1] / 60000; bt[i * 4 + 2] = y; bt[i * 4 + 3] = z;
     aoF[i] = ao[i] / 255;
@@ -290,7 +291,7 @@ export function shortsGeometry(id) {
     A.base = i16(SHORTS.p); A.ci = bytes(SHORTS.ci); A.cw = bytes(SHORTS.cw);
     return A;
   })());
-  const N = SHORTS.n, fit = i16(SHORTS.fit[id]), P = new Float32Array(N * 3);
+  const N = SHORTS.n, was = SHORTS.fit[id], fit = typeof was === 'string' ? i16(was) : was, P = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) {
     for (let k = 0; k < 3; k++) P[i * 3 + k] = S.base[i * 3 + k] / 60000 + (k === 1 ? 0.8 : 0);
     let t = 0;

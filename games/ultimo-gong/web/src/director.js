@@ -5,7 +5,7 @@ import { SHOTS } from './palace.js';
 /** Behind each page: the shot, and the scene. */
 export const PAGES = {
   title: ['title', 'gong'], home: ['home', 'camp'], career: ['career', 'road'], quick: ['quick', 'face'], lot: ['quick', 'alone'], multi: ['multi', 'duel'], train: ['train', 'bag'],
-  create: ['custom', 'dress'], custom: ['custom', 'dress'], shop: ['shop', 'dress'], card: ['custom', 'turn'], rank: ['rank', 'belt'], ending: ['crown', 'glory'], options: ['options', 'empty'], market: ['market', 'dress'],
+  create: ['custom', 'dress'], custom: ['custom', 'dress'], maker: ['custom', 'dress'], shop: ['shop', 'dress'], card: ['custom', 'turn'], rank: ['rank', 'belt'], ending: ['crown', 'glory'], options: ['options', 'empty'], market: ['market', 'dress'],
 };
 /** The page of the online shop is filmed by what is being looked at: the kind of the ware (see wares.js), given as the slot. A kind that is not here: the whole boxer, as PAGES says. */
 export const SHELF = {
@@ -13,7 +13,7 @@ export const SHELF = {
   fighter: ['custom', 'turn'], pack: ['custom', 'turn'],
 };
 /** The shot and the scene of a page. */
-export const behind = (page, slot = '') => (page === 'market' && SHELF[slot]) || PAGES[page] || PAGES.home;
+export const behind = (page, slot = '') => (page === 'market' && SHELF[slot]) || (page === 'maker' && slot === 'head' && ['mkHead', 'dress']) || PAGES[page] || PAGES.home;
 /** Who is there and what he does. hero: the player's boxer; bare: his hands are only bandaged. ring: two gym mates spar in the ring. rival: a mate, or the boxer of
  *  a friend, is with him. ada: the coach. party: the lamps, the sparks and the crowd of an entrance. */
 export const SCENES = {

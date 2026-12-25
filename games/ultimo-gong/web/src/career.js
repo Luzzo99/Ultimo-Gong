@@ -1,6 +1,7 @@
 // The career: what is saved, what a win brings, what training and gear change, and how the boxers you play grow.
 import { ALL, FOES, CIRCUITS, foe } from './roster.js';
 import { LOOKS, PLAYER_GEAR } from './looks.js';
+import { appearance, clean } from './maker-rules.js';
 import { T } from './text.js';
 import { FREE, RANGE } from './camera.js';
 import { count, KINDS, LEVELS, PAY, STEP, TRAINS } from './games.js';
@@ -98,6 +99,7 @@ export function repair(raw, hired = NOBODY) {
   s.name = typeof raw.name === 'string' ? raw.name.slice(0, 18) : '';
   s.id = typeof raw.id === 'string' && LOOKS[raw.id] && raw.id.startsWith('p_') ? raw.id : '';
   s.born = num(raw.born, 0, 0, 1e15); s.n = Math.round(num(raw.n, 0)); s.after = num(raw.after, 0, 0, 1e15);
+  { const made = s.id && clean(raw.made); if (made) s.made = made; }
   s.south = !!raw.south; s.lesson = !!raw.lesson; s.swipe = !!raw.swipe; s.flow = !!raw.flow; s.dual = !!raw.dual; s.crowned = !!raw.crowned;
   for (const k in s.stats) s.stats[k] = num(raw.stats?.[k], 0, 0, 10);
   s.purse = Math.round(num(raw.purse, 0)); s.sessions = Math.round(num(raw.sessions, 0, 0, 99)); s.fights = Math.round(num(raw.fights, 0)); s.advice = 'swipe' in raw ? Math.round(num(raw.advice, s.fights + ADVICE)) : s.fights + ADVICE;
@@ -135,6 +137,8 @@ export function farther(a, b) {
 export class Career {
   /** hired: ids of the boxers he can use besides the ones he has beaten. */
   constructor(store, { hired = [] } = {}) { this.store = store || browserStore(); this.hired = new Set(hired); const raw = this.store.read(); this.keep(raw); this.s = repair(raw, this.hired); this.last = this.text(); this.before = null; } // before: the ranking as it was before the last fight, while the game is open: it is not saved
+  /** The name under which the game has the body of his own boxer: the face's own, until somebody who can make bodies says otherwise (maker.js). */
+  mesh(face) { return face; }
   /** A save from before this version is set aside untouched, once, before anything is written over it. */
   keep(raw) { if (raw && typeof raw === 'object' && !((raw.v || 1) >= VERSION)) this.store.backup?.(raw); }
   text() { return JSON.stringify({ ...this.s, n: 0 }); }
@@ -166,8 +170,8 @@ export class Career {
   travel(id) { const z = zone(id === 'mondo' ? 'italia' : id); if (!z || !zoneOpen(this.s, z) || this.s.at === z.id) return false; this.s.at = z.id; this.save(); return true; }
 
   perks() { const p = {}; for (const k in this.s.gear) for (const [n, v] of Object.entries(item(this.s.gear[k]).perks)) p[n] = (p[n] || 0) + v; return p; }
-  look(gear = this.s.gear) { return { ...LOOKS[this.s.id || 'p_nino'], gloves: item(gear.gloves).look, shorts: { ...item(gear.shorts).look }, boots: item(gear.boots).look }; }
-  player() { const perks = this.perks(); return { id: this.s.id || 'p_nino', key: 'me', name: this.s.name || T.names[this.s.id || 'p_nino'], look: this.look(), stats: { ...this.s.stats }, perks, spec: { ...engine(this.boxer().stats, perks, own(this.s)), ...techniques(this.s) }, south: this.s.south }; }
+  look(gear = this.s.gear) { const face = LOOKS[this.s.id || 'p_nino']; return { ...face, ...appearance(this.s.made, face), gloves: item(gear.gloves).look, shorts: { ...item(gear.shorts).look }, boots: item(gear.boots).look }; }
+  player() { const perks = this.perks(); return { id: this.mesh(this.s.id || 'p_nino', this.s.made), key: 'me', name: this.s.name || T.names[this.s.id || 'p_nino'], look: this.look(), stats: { ...this.s.stats }, perks, spec: { ...engine(this.boxer().stats, perks, own(this.s)), ...techniques(this.s) }, south: this.s.south }; }
   /** A boxer of the roster in the player's corner, as he has grown: his own stats and his own combination, none of the gear. */
   playAs(id) { const f = foe(id); return { id: f.id, key: f.id, name: `${f.nick.replace(/ /g, '\u00a0')} ${f.first} ${f.last}`, look: LOOKS[f.id], stats: { ...this.s.stats }, perks: {}, spec: { ...engine(this.boxer(id).stats, {}, [recipe(f), ...own(this.s)]), ...techniques(this.s) }, south: !!f.south, style: f.id }; }
 
@@ -285,6 +289,10 @@ export class Career {
     return { rows, n: his.length, sum, xp: his.reduce((a, x) => a + x.xp, 0), score: his.length ? Math.round(his.reduce((a, x) => a + x.score, 0) / his.length) : 0 };
   }
   // ---- who he is, and what he has ----------------------------------------------------------
+  /** His own boxer as he would be with these choices: what studio.js shows while he is shaped. */
+  tryOn(made) { const kept = this.s.made; if (made) this.s.made = made; else delete this.s.made; try { return this.player(); } finally { if (kept) this.s.made = kept; else delete this.s.made; } }
+  /** His own boxer as he has shaped him (maker-rules.js), written down. Nothing chosen: he is the face he started from. */
+  make(raw) { if (!this.started) return false; const made = clean(raw); if (made) this.s.made = made; else delete this.s.made; this.save(); return true; }
   /**
    * Name, face and guard, changed after the start. What he has trained, won and bought belongs to the career, not to the face: none of it moves. What does change with a face is the
    * body (height, reach and weight: bodies.js), and with it his class in the ranking and which mates he finds in the gym. An empty name, or the usual one of the old face, becomes the

@@ -8,6 +8,7 @@ import { Tally } from './games.js';
 import { mate, MATES } from './mates.js';
 import { clamp } from './moves.js';
 import { order } from './net.js';
+import { faceOf } from './maker-rules.js';
 
 /**
  * One row for each level. len: seconds of work. lv: how much stronger or weaker than the career the mate is, in levels of the career. tell: how much longer
@@ -35,7 +36,7 @@ export const WORTH = { clean: [1, 70], again: [0.6, 30], same: [0.25, 5], graze:
 const fine = (v) => Math.round(clamp(v, -1, 1) * 20) / 20 || 0; // a thumb is not finer than this, and the tape stays short
 
 /** The mate for this seed: any of the four, but not the player himself. */
-export function partner(me, seed) { const L = Object.keys(MATES).filter((id) => id !== me); return L[Math.floor(rng(seed ^ 0x3a7e)() * L.length)]; }
+export function partner(me, seed) { const L = Object.keys(MATES).filter((id) => id !== faceOf(me)); /* never against one's own face, however shaped */ return L[Math.floor(rng(seed ^ 0x3a7e)() * L.length)]; }
 /** That mate, at the level of the career `lv`, as the row of the exercise wants him. */
 export function opponent(id, lv, L) {
   const f = mate(id, lv * CLIMB + L.lv);

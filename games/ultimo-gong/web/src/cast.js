@@ -11,8 +11,9 @@ export const doll = (who, south) => ({ who, act: null, guardOn: false, guardLow:
 /** Somebody who is not there: what a punch is thrown at, and what the eyes look for, when there is nobody in front. */
 export const nobody = () => ({ rig: { anchor: { head: new THREE.Vector3(), body: new THREE.Vector3() }, scale: 1 }, guardK: 0, lowK: 0, spot: new THREE.Vector3() });
 
-/** Whose body it is. What he wears is not in it: a haircut must not make a second body (see Fighter.dress). */
-const bodyOf = (p) => p.id + (p.south ? 'S' : '');
+/** Whose body it is. What he wears is not in it: a haircut must not make a second body (see Fighter.dress). The colour of his
+ *  skin and of his eyes are: only his own boxer can change them, and dress() does not paint them again. */
+const bodyOf = (p) => [p.id, p.south ? 'S' : '', p.look.skin, p.look.eyes].join();
 
 export class Cast {
   constructor(stage) {
@@ -33,6 +34,20 @@ export class Cast {
     else { const A = new Fighter(p.id, p.look, { level: 1, hairLayers: this.stage.tier ? 9 : 6 }); one = { key, A, a: new Animator(A, { south: p.south, style: p.style, seed: 1 }), fa: doll('p', p.south) }; } // a boxer of the roster stands as he does in the ring
     this.bodies.unshift(one); if (this.bodies.length > 2) this.bodies.pop().A.dispose();
     this.key = key; this.A = one.A; this.a = one.a; this.fa = one.fa; if (home) home.add(this.A.group);
+    return true;
+  }
+  /** The boxer of the player while he is being shaped (studio.js): another body in the place of the one that is there, which is
+   *  not kept. His painted skin goes over to the new one while its colour is the same. True when it was built again. */
+  reshape(p) {
+    const key = bodyOf(p); if (this.key === key) { this.A.dress(p.look); return false; }
+    const old = this.bodies.shift(), home = old.A.group.parent, i = this.bodies.findIndex((o) => o.key === key); if (home) home.remove(old.A.group);
+    if (i >= 0) this.bodies.splice(i, 1)[0].A.dispose(); // one of the same kept from before may be dressed or haired otherwise
+    const paint = old.A.look.skin === p.look.skin && !old.A.bare ? old.A.handOver() : null, was = paint?.look;
+    const A = new Fighter(p.id, paint ? { ...p.look, hair: was.hair, beard: was.beard, browCol: was.browCol } : p.look, { level: 1, hairLayers: this.stage.tier ? 9 : 6, skin: paint?.mat });
+    if (paint) A.dress(p.look); // hair and beard as they are wanted now
+    old.A.dispose();
+    const one = { key, A, a: new Animator(A, { south: p.south, style: p.style, seed: 1 }), fa: doll('p', p.south) };
+    this.bodies.unshift(one); this.key = key; this.A = one.A; this.a = one.a; this.fa = one.fa; if (home) home.add(A.group);
     return true;
   }
 }

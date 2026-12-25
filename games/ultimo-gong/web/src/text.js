@@ -25,6 +25,14 @@ export const T = {
 
   create: { title: 'Chi sale sul ring?', name: 'Nome', namePh: 'Il tuo nome', nick: 'Come ti chiama il pubblico', guard: 'Guardia', right: 'Destro', left: 'Mancino', rightHint: 'Diretto forte con la destra', leftHint: 'Diretto forte con la sinistra', go: 'Entra in palestra', random: 'Dado' },
   looks: { p_nino: 'Nino', p_malik: 'Malik', p_kenji: 'Kenji', p_rocco: 'Rocco' },
+  maker: {
+    open: 'Crea il tuo pugile', title: 'Il tuo pugile', tabs: { body: 'Corpo', head: 'Volto', hair: 'Capelli', beard: 'Barba', skin: 'Pelle' }, height: 'Altezza', reach: (cm) => `allungo ${cm}`,
+    sliders: { weight: 'Peso', muscle: 'Muscolatura', frame: 'Corporatura', waist: 'Vita', neck: 'Collo', arms: 'Lunghezza braccia', legs: 'Lunghezza gambe', face: 'Larghezza testa', jaw: 'Mascella', chin: 'Mento', cheeks: 'Zigomi', nose: 'Larghezza naso', noselen: 'Lunghezza naso', hump: 'Gobba del naso', brow: 'Sopracciglia', mouth: 'Bocca', lips: 'Labbra', ears: 'Orecchie a sventola' },
+    cut: 'Taglio', cuts: { bald: 'Calvo', buzz: 'Rasato', crop: 'Corto', fade: 'Sfumato', slick: 'Indietro', curly: 'Ricci', mohawk: 'Cresta', monk: 'Chierica' }, tint: 'Colore di capelli e barba',
+    beard: 'Barba', beards: ['Nessuna', 'Ombra', 'Baffi', 'Pizzetto', 'Corta', 'Folta'], skin: 'Carnagione', eyes: 'Occhi', own: 'Com’era',
+    fair: 'Altezza e peso cambiano la categoria e l’aspetto sul ring. Le statistiche restano quelle che ti sei allenato.',
+    reset: 'Torna com’era', save: 'Salva', unsaved: 'Vuoi tenere le modifiche?', drop: 'Lascia perdere', stay: 'Continua a modificare', failed: 'Non riesco a caricare l’editor. Riprova con la connessione.',
+  },
   names: { p_nino: 'Nino Ferraro', p_malik: 'Malik Diallo', p_kenji: 'Kenji Mori', p_rocco: 'Rocco Greco' },
 
   hub: { next: 'Prossimo incontro', rematch: 'Rivincita', train: 'Allenamento', locker: 'Spogliatoio', board: 'Tabellone', combos: 'Tecniche', roster: 'Pugili', free: 'Incontro libero', options: 'Impostazioni', champion: 'Campione in carica', sessions: (n) => (n === 1 ? '1 seduta' : `${n} sedute`), none: 'Nessuna seduta', purse: 'Borsa' },

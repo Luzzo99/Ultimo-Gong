@@ -29,6 +29,9 @@ import { tallyOf } from './stats.js';
 import { today } from './bits.js';
 import { obey, STEPS } from './spar.js';
 import { partner } from './sparring.js';
+import { Studio } from './studio.js';
+import { bodyId, bring as shapes, measure, ready as shapesReady } from './maker.js';
+import { shaped } from './maker-rules.js';
 import { dots, T } from './text.js';
 import { BUTTONS, GOALS, HALVES, LIVE } from './games.js';
 import { MOST, NAMES } from './combos.js';
@@ -51,7 +54,7 @@ const PACE = 'ultimo-gong-pace2', PACE_OLD = 'ultimo-gong-pace'; // how much pic
 
 export class App {
   constructor() {
-    this.career = new Career(); this.mail = new Mailbox(() => this.mailed()); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.then = 0; this.beat = 0; this.bad = 0; this.kind = ''; this.sceneKind = ''; this.pageCh = null; this.pageAt = 0; this.page = 0;
+    this.career = new Career(); this.career.mesh = bodyId; this.studio = new Studio(this); this.mail = new Mailbox(() => this.mailed()); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.then = 0; this.beat = 0; this.bad = 0; this.kind = ''; this.sceneKind = ''; this.pageCh = null; this.pageAt = 0; this.page = 0;
     this.haptics = new Haptics(); this.canBuzz = !!native() || !!this.haptics.way;
     this.atlas = new Atlas(this);
     this.ads = new Ads({ hush: (on) => (on ? this.sound.ctx?.suspend().catch(() => {}) : this.sound.unlock()) });
@@ -85,6 +88,7 @@ export class App {
     this.ui = new Ui($('ui'), this); $('ui').addEventListener('pointerdown', () => this.walked(null));
     this.hud = new Hud($('hud'), $('top'), { pause: () => this.pause() }); this.controls(); this.meter();
     bar(0.45, 2); await painted();
+    if (shaped(this.career.s.made)) await shapes().catch(() => {}); // his own boxer, as he was shaped
     this.cast = new Cast(this.stage); this.cast.player(this.career.player()); const opts = { sound: this.sound, set: this.set, on: (e) => this.gymEvent(e), place: this.place };
     this.gym = new Gym(this.stage, this.cast, opts); // its walls are put up the first time somebody trains
     bar(0.6, 3); await painted();
@@ -102,7 +106,7 @@ export class App {
     this.ui.title(); this.sound.music('lobby', 0.2); this.sound.prepare();
     this.tick = (t) => this.frame(t); requestAnimationFrame(this.tick);
     await painted(); $('veil').classList.add('off');
-    this.home.start(); this.ads.warm();
+    this.home.start(); this.ads.warm(); if (shaped(this.career.s.made)) setTimeout(() => this.studio.portrait(), 400);
   }
   keep() { this.career.save(); const c = this.career.store.cloud; if (c) c.flush(); const P = this.stage && this.stage.pacer; if (P && P.auto) try { localStorage.setItem(PACE, JSON.stringify(P.kept)); } catch { /* private mode */ } }
 
@@ -124,9 +128,16 @@ export class App {
     if (!save || farther(this.career.s, save) === this.career.s) return false;
     const q = this.opt.quality; this.career.adopt(save); if (this.opt.quality !== q) this.quality(); this.stage.pacer.prefer(Math.round(this.opt.rate)); this.meter();
     for (const k of ['music', 'sfx']) this.sound.setVolume(k, this.opt[k]);
-    this.newSet(); this.lobby.player(this.career.player()); this.controls();
+    this.newSet(); this.lobby.player(this.career.player()); this.controls(); this.reshaped();
     return true;
   }
+  /** The career has come from somewhere else, and with it perhaps another body: its shapes and its portrait. */
+  reshaped() {
+    if (!shaped(this.career.s.made) || shapesReady()) return this.studio.portrait();
+    shapes().then(() => { if (this.mode === 'menu' || this.mode === 'title') { this.lobby.player(this.career.player()); this.studio.portrait(); } }, () => {});
+  }
+  /** How the body he has shaped measures on the face he has now. */
+  refit() { const s = this.career.s; if (shaped(s.made) && shapesReady()) this.career.make({ ...s.made, m: measure(s.id, s.made) }); }
   quality() { const q = Math.round(this.opt.quality); this.stage.choose([2, 0, 3][q], q === 0); if (this.world) this.world.arena.shadowSize(); this.dirty = true; }
   /** The kind of scene about to be shown (gym, fight, map): the picture begins as this device held it in the last one like it. */
   scene(kind) { this.sceneKind = kind; if (this.stage.pacer.scene(kind)) this.stage.resize(true); } // not `kind`: that one is the exercise in the gym
@@ -286,7 +297,7 @@ export class App {
       gong: () => { this.sound.unlock(); if (this.lobby.busy) return; el.classList.add('go'); this.lobby.ring(() => this.enter()); },
       look: () => { this.keepName(); const d = this.draft, plain = !d.name || Object.values(T.names).includes(d.name); d.id = v; if (plain) d.name = T.names[v]; this.showDraft(); },
       guard: () => { this.keepName(); this.draft.south = v === '1'; this.showDraft(); },
-      born: () => { this.keepName(); const d = this.draft; this.career.begin({ ...d, name: d.name.trim() || T.names[d.id] }); this.sound.play('stamp'); this.lesson(); },
+      born: () => { this.keepName(); const d = this.draft; this.career.begin({ ...d, name: d.name.trim() || T.names[d.id] }); this.studio.portrait(); this.sound.play('stamp'); this.lesson(); },
       hub: () => this.hub(), hubNew: () => { const news = this.news || []; this.news = null; if (news.length) return this.map({ zone: 'mondo', news }); this.hub(); },
       board: () => { this.onMap = this.world === this.atlas.globe; this.from = 'board'; this.veil(true); this.ui.board(); }, boardOrHub: () => (this.from === 'board' ? this.do('board') : this.from === 'map' ? this.do('mapAt', 'it-bout') : this.road()),
       foe: () => { if (!el.closest('.solid')) this.from = this.world === this.atlas.globe ? 'map' : 'career'; this.veil(true); this.ui.sheet(foeById(v)); },
@@ -300,7 +311,8 @@ export class App {
       drill: async () => { const [k, l] = v.split(':'), page = () => this.ui.root.firstElementChild?.dataset.page, at = page(); await this.bodied(); if (page() !== at || !(await this.settle())) return; this.swap(this.athlete); if (!(await this.outside(k))) return; this.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.ui.drillIntro(k, Math.min(l === undefined ? 9 : +l, this.career.top(k)), this.input.padded ? T.pads.drills[k]((...a) => this.key(...a) || '?') : this.desk ? T.drills[k].keys : ''); }, drillGo: () => this.startDrill(v),
       acc: () => this.sessions(), market: () => this.sessions('shop'), locker: () => this.locker(), slot: () => this.locker(v), try: () => this.locker(this.lock.slot, v),
       wear: () => { this.career.wear(v); this.sound.play('stamp', { v: 0.6 }); if (el.closest('.custom')) this.mirror(item(v).slot); else this.locker(this.lock.slot, v); }, buy: () => { if (this.career.buy(v)) { this.sound.play('coins'); this.buzz('success'); } this.locker(this.lock.slot, v); },
-      guard2: () => { this.career.identity({ south: v === '1' }); this.mirror(); }, myface: () => { this.keepName(); this.career.identity({ id: v }); this.mirror(); },
+      guard2: () => { this.career.identity({ south: v === '1' }); this.mirror(); }, myface: () => { this.keepName(); this.career.identity({ id: v }); this.refit(); this.mirror(); setTimeout(() => this.studio.portrait(), 60); },
+      maker: () => { this.keepName(); this.studio.open(); }, makeBack: () => this.studio.back(), makeTab: () => this.studio.show(+v), makePick: () => this.studio.pick(v), makeReset: () => this.studio.reset(), makeSave: () => this.studio.save(), makeDrop: () => this.studio.close(), makeStay: () => el.closest('.modal').remove(),
       rankTab: () => this.ranking(+v), rankIn: () => this.ranking(0, v), rankBoxer: () => this.boxer(v, 'rank'), post: () => this.post(v), postSend: () => this.postSend(), postOpen: () => this.postOpen(), postDrop: () => this.post(''), postEven: () => { this.even = v === '1'; this.post(); }, postReply: () => this.postSend(true), postGo: () => { if (this.guest) this.told('postGo', '', () => this.fight('', this.guestCard())); }, again: () => this.fight('', this.card),
       roster: () => this.roster(v), boxer: () => this.boxer(v), free: () => this.freePage(), freeMe: () => this.freePage({ me: v || '', ...(el.closest('.boxer') ? { side: 'career' } : {}) }), freeFoe: () => this.freePage({ foe: v }), freeSide: () => this.freeSide(v === '1' ? 'online' : 'career'), freeRounds: () => this.freePage({ rounds: [1, 3, 5][+v] || 3 }),
       freeGo: () => this.told('freeGo', '', () => this.fight('', this.freeCard())),
@@ -324,6 +336,7 @@ export class App {
     if (k === 'name') this.draft.name = v;
     if (k === 'myname') { this.career.identity({ name: v }); this.lobby.player(this.career.player()); }
     if (k === 'postCode') this.postCode = v;
+    if (k.startsWith('mk:')) this.studio.slide(k.slice(3), v);
     if (k === 'netName') this.friend.typed('name', v);
     if (k === 'netCode') this.ui.friendCode(this.friend.typed('code', v), this.friend.invite);
     if (k.startsWith('cam')) { const o = this.opt, h = hand(Math.round(o.camSide), this.south); o[k] = k === 'camTurn' ? +v * h : k === 'camZoom' ? -v : +v; this.camera({ page: true }); this.ui.cameraDraw(); }

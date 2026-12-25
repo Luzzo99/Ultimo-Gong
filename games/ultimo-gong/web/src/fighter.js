@@ -39,7 +39,7 @@ const GUARD = '#e9e6e0'; // a gum shield like any other
 const alike = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 export class Fighter {
-  constructor(id, look, { level = 1, hairLayers = 9, shadow = true, far = false } = {}) {
+  constructor(id, look, { level = 1, hairLayers = 9, shadow = true, far = false, skin = null } = {}) {
     this.id = id;
     this.look = look;
     this.group = new THREE.Group();
@@ -70,7 +70,8 @@ export class Fighter {
       return s;
     };
     if (look.clothes) look = { ...look, clothes: { waist: J.pelvis.y + 0.06, shoulder: J.armL.x * 1.12, neck: J.neck.y + 0.022, ...look.clothes } };
-    this.skinMat = makeSkin(look, far); if (look.ink) wearInk(this.skinMat, look.ink, J);
+    this.skinMat = skin || makeSkin(look, far); if (look.ink) wearInk(this.skinMat, look.ink, J);
+    if (skin) skin.userData.u.uCut.value = skin.userData.L.cut = look.clothes ? 0 : look.cut ?? 1; // a skin handed on from another body: how far the muscles stand out is this one's
     this.body = skinned(geometry, this.skinMat, shadow && !level);
     this.morph = this.body.morphTargetInfluences;
     this.owned = [geometry, this.skinMat];
@@ -192,9 +193,12 @@ export class Fighter {
     }
   }
 
+  /** Gives its painted skin to the body that takes its place (see Cast.reshape): painting it is most of what a boxer costs to make. */
+  handOver() { this.given = true; this.owned.splice(this.owned.indexOf(this.skinMat), 1); return { mat: this.skinMat, look: this.look }; }
+
   dispose() {
     for (const o of this.owned) o.dispose();
-    for (const k of ['uHead', 'uDmg']) this.skinMat.userData.u[k].value.dispose();
+    if (!this.given) for (const k of ['uHead', 'uDmg']) this.skinMat.userData.u[k].value.dispose();
     this.trunks.material.userData.u.uCloth.value.dispose();
     if (this.hair) this.hair.material.userData.u.uHair.value.dispose();
     this.rig.skeleton.dispose();

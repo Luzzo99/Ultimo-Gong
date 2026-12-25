@@ -9,6 +9,7 @@ import { FINISHERS } from './specials.js';
 import { Fx } from './fx.js';
 import { ADA, LOOKS } from './looks.js';
 import { gongMesh } from './props.js';
+import { faceOf } from './maker-rules.js';
 import { Palace, shotFor, SPOTS } from './palace.js';
 import { lens, shift } from './shot.js';
 import { behind, Director, SCENES } from './director.js';
@@ -57,10 +58,12 @@ export class Lobby {
 
   // ---- who is here ------------------------------------------------------------------------------------
   /** Dresses the player's boxer. Another body starts again what the one before was doing. */
+  /** His own boxer, taking shape: the new body goes to the place of the old one, and stays turned the way he was. */
+  reshape(p) { const spin = this.spin; if (!this.cast.reshape(p)) return; this.name = ''; if (this.inside && this.dir.scene) { this.play(this.dir.scene); this.spin = spin; } }
   player(p) { const other = this.cast.player(p); this.fx.setColors(p.look.gloves.main, ADA.gloves.palm); if (other) this.name = ''; if (other && this.inside && this.dir.scene) this.play(this.dir.scene); }
   /** The two who spar in the ring: never with the face of the player's own boxer. */
   pair() {
-    const ids = MATES.filter((id) => id !== this.cast.A.id).slice(0, 2); if (ids.every((id, i) => this.mates[i]?.fighter.id === id)) return this.mates;
+    const ids = MATES.filter((id) => id !== faceOf(this.cast.A.id)).slice(0, 2); if (ids.every((id, i) => this.mates[i]?.fighter.id === id)) return this.mates;
     ids.forEach((id, i) => { const old = this.mates[i]; if (old?.fighter.id === id) return; if (old) { old.fighter.group.removeFromParent(); old.fighter.dispose(); } const f = new Fighter(id, { ...LOOKS[id], ...KIT[i] }, { level: 0, hairLayers: 3, far: true }); this.mates[i] = { fighter: f, animator: new Animator(f, { seed: 5 + i }) }; });
     return this.mates;
   }
@@ -87,7 +90,7 @@ export class Lobby {
   }
   end() { for (const a of this.playing) a.end(); this.playing.length = 0; this.lead = null; this.timers.length = 0; this.busy = false; }
   /** How he stands on the turntable for what is being looked at: three quarters; for a drawing on his skin, the side it is on. */
-  dirSpin(page = this.dir.page) { const ink = this.slot === 'ink' && this.cast.A.look.ink; return SPOTS.turn.yaw + (ink ? INKED[ink] ?? 0.34 : this.slot === 'style' ? 0.12 : page === 'market' && this.slot === 'shorts' ? 0.80 : 0.34); }
+  dirSpin(page = this.dir.page) { const ink = this.slot === 'ink' && this.cast.A.look.ink; return SPOTS.turn.yaw + (ink ? INKED[ink] ?? 0.34 : this.slot === 'style' || this.slot === 'head' ? 0.12 : page === 'market' && this.slot === 'shorts' ? 0.80 : 0.34); }
   /** On the shelf of the online shop: a finishing move of the player's boxer, thrown at nobody, before anybody pays for it. False: not now. */
   finale(id) {
     const F = FINISHERS[id], old = this.lead; if (!F || this.what !== 'dress' || !(old instanceof M.Dress || old instanceof M.Finale)) return false; this.timers.length = 0; // the sounds of one that is being watched again

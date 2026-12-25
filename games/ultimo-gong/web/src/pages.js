@@ -3,6 +3,7 @@
 import { dots, T } from './text.js';
 import { ALL, CIRCUITS, FOES, foe as foeById } from './roster.js';
 import { BODIES } from './bodies.js';
+import { measure } from './maker.js';
 import { flag, profile } from './profile.js';
 import { DRILLS, GEAR, item } from './career.js';
 import { beat, card as billOf, extras, levelOf, own, purseOf, seen, stop, suits, titles, TOUR, zone, BOOST } from './world.js';
@@ -11,7 +12,7 @@ import { MATES, matesOf } from './mates.js';
 import { esc } from './hud.js';
 import { icon, star } from './icons.js';
 import { LEVELS } from './games.js';
-import { ada, adaAsk, btn, edges, face, head, lessonOf, levelNote, mug, n1, perks, pick, picture, rankBadge, seg, tenBars, today } from './bits.js';
+import { ada, adaAsk, btn, edges, face, head, lessonOf, levelNote, mug, myFace, n1, perks, pick, picture, rankBadge, seg, tenBars, today } from './bits.js';
 
 const SLOTS = ['gloves', 'shorts', 'boots'], FIRST = 7; // the first seven of the wall are the trainings, the others are there for a change
 /** One line of a menu: what it is called, how things are there now, its picture. n: how many things wait there. */
@@ -24,6 +25,7 @@ export const swatch = ({ look: k }) => `<span class="sw">${[k.main, k.side || k.
 const record = (r) => `${r.w}-${r.l}${r.d ? `-${r.d}` : ''}`;
 /** What a boxer looks like on paper: whoever he is, one of the roster, a mate of the gym or somebody's own. */
 const sheetOf = (f) => (BODIES[f.id] ? { cm: BODIES[f.id][0], kg: BODIES[f.id][1], reach: BODIES[f.id][2] } : null);
+const ownSheet = (s) => { const [cm, kg, reach] = measure(s.id || 'p_nino', s.made); return { cm, kg, reach }; }; // the body he has, shaped or not
 const num = (n) => String(n).replace('.', ',');
 
 /** The next fight of the career, in the words of a poster. null: nothing is left to win. */
@@ -56,7 +58,7 @@ export const Pages = {
     const c = this.c, s = c.s, M = T.menu, mail = this.app.mail?.waiting ? this.app.mail : null, say = lines(c, { live: this.app.friend.offered, mail }), n = nextFight(c), b = c.boxer(), told = news(c), H = this.app.home;
     const note = words ? ada(words) : s.lesson && !s.swipe ? adaAsk(T.lesson.ask, 'lesson', T.lesson.go, T.lesson.news) : '';
     this.set(`<section class="screen home" data-page="home"><span class="logo" role="img" aria-label="Oath of the Ring"><b><i></i>ath</b><span>of the ring</span></span><span class="purse">${T.euro(s.purse)}</span><div class="sight" aria-hidden="true"></div><div class="note1">${note}</div>
-      <div class="strap"><img src="${face(s.id)}" alt=""><span><b>${esc(s.name)}</b><small>${T.menu.record(s.rec)}${rankBadge(b.rank.id)}</small></span></div>
+      <div class="strap"><img src="${myFace(s.id)}" alt=""><span><b>${esc(s.name)}</b><small>${T.menu.record(s.rec)}${rankBadge(b.rank.id)}</small></span></div>
       <button class="prime" data-a="career"><i></i>${n ? `<img src="${picture(n.foe.id)}" alt="">` : icon('belt')}<b>${M.career}</b>${say.career.map((t) => `<span>${esc(t)}</span>`).join('')}</button>
       ${menu([['quick', M.quick, say.quick, 'glove'], ['multi', M.multi, mail ? esc(say.multi) : say.multi, 'faces', mail ? 1 : ''], ['train', M.train, say.train, 'bag', s.sessions || ''], ['custom', M.custom, say.custom, 'trunks'], ['rank', M.rank, say.rank, 'cup'], ['shop', M.shop, say.shop, 'tag'], ['options', M.options, say.options, 'gear']])}
       ${H.news ? this.stripOf('news') : `<div class="crawl"><b>${M.crawl}</b><p style="--d:${Math.round(told.join('').length * 0.17)}s">${['', ' aria-hidden="true"'].map((x) => `<span${x}>${told.map((t) => `${esc(t)}<i>/</i>`).join('')}</span>`).join('')}</p></div>`}</section>`);
@@ -77,7 +79,7 @@ export const Pages = {
    *  worths: the value of the two, when it is not the one of the roster. sheet: [action, value] of the page that tells everything about him. */
   tale({ foe, me = null, sub = '', tape = false, bill = null, both = false, sheet = null, worths = null }) {
     const c = this.c, s = c.s, own1 = me || { name: s.name, id: s.id, rec: record(s.rec), worth: c.boxer().overall }, [big, small] = me ? [me.name, me.sub] : nameParts(s.name), M = T.menu.tape;
-    const a = sheetOf(own1), b = foe && sheetOf(foe), row = (l, x, y, u = '', up = 0) => `<div><dt>${l}</dt><dd${up < 0 ? ' class="up"' : ''}>${x}${u}</dd><dd${up > 0 ? ' class="up"' : ''}>${y}${u}</dd></div>`, unit = (u) => `<small>${u}</small>`, sign = (x, y) => Math.sign(y - x);
+    const a = me ? sheetOf(own1) : ownSheet(s), b = foe && sheetOf(foe), row = (l, x, y, u = '', up = 0) => `<div><dt>${l}</dt><dd${up < 0 ? ' class="up"' : ''}>${x}${u}</dd><dd${up > 0 ? ' class="up"' : ''}>${y}${u}</dd></div>`, unit = (u) => `<small>${u}</small>`, sign = (x, y) => Math.sign(y - x);
     const w = worths ? worths[1] : foe && profile(foe).worth, pic = foe && !both ? `<img src="${picture(foe.id)}" alt="">` : icon('dice');
     return `<div class="tale${both ? ' both' : ''}"><div class="sight" aria-hidden="true"></div>${both ? '' : sheet ? `<button class="him" data-a="${sheet[0]}" data-v="${sheet[1]}" aria-label="${esc(T.menu.car.sheet(foe.nick))}">${pic}</button>` : `<span class="him${foe ? '' : ' lot'}">${pic}</span>`}<div class="names"><span><b>${esc(big)}</b><small>${esc(small)}</small></span><span><b>${foe ? esc(foe.nick) : T.menu.quickly.lot}</b><small>${sub || (foe ? esc(`${foe.first} ${foe.last}`) : T.menu.quickly.lotSay)}</small></span></div>
       ${tape && foe ? `<dl class="tape">${row(M.record, own1.rec, foe.record)}${row(M.worth, own1.worth, w, '', sign(own1.worth, w))}${row(M.reach, a.reach, b.reach, unit('cm'), sign(a.reach, b.reach))}${row(M.weight, num(a.kg), num(b.kg), unit('kg'))}</dl>` : ''}${bill ? `<p class="bill">${bill.filter(Boolean).map((t) => (t.startsWith('<') ? t : `<span>${esc(t)}</span>`)).join('<i>/</i>')}</p>` : ''}</div>`;
@@ -104,8 +106,8 @@ export const Pages = {
     const c = this.c, s = c.s, n = s.sessions, all = c.allStars, p = c.prize, id = c.pupil, me = id === 'me', b = c.boxer(id), known = c.usable, G = T.growth, M = T.menu.gym, W = T.pupil, at = this.root.querySelector('.train .lane')?.scrollLeft;
     const row = (k) => { const top = c.top(k), st = c.stars(k); return `<li><button class="rw" data-a="drill" data-v="${k}">${icon(k)}<span class="grow"><b>${T.drills[k].name}</b><small>${lessonOf(k)}${suits(s, k) ? ` <i class="plus">+${Math.round((BOOST - 1) * 100)}%</i>` : ''}</small></span><span class="lv">${T.levels[top]}</span><em class="row">${st}${star(st > 0)}</em></button></li>`; };
     this.set(`<section class="screen pg train" data-page="train">${head(T.menu.train, 'hub', `<span class="count${n ? '' : ' off'}"><b>${n}</b>${M.left(n)}</span>`)}<div class="air sight" aria-hidden="true"></div><div class="desk"><div class="scroll">
-      <div class="who"><button class="pupil" data-a="pupils" aria-expanded="${pick}" aria-label="${W.who}: ${esc(c.nameOf(id))}. ${W.change}"><img src="${face(me ? s.id : id)}" alt=""><span class="grow"><small>${W.who}, ${G.level(b.level).toLowerCase()}</small><b>${esc(c.nameOf(id))}</b><span class="ink"><i style="transform:scaleX(${Math.min(1, b.into / b.need)})"></i></span></span><em>${b.overall}</em><u></u></button><button class="bk" data-a="book">${icon('book')}<b>${T.book.title}</b></button></div>
-      ${pick ? `<div class="lane">${mug('pupil', 'me', s.name.split(' ')[0], me, false, s.id)}${known.map((f) => mug('pupil', f.id, f.nick, f.id === id)).join('')}${known.length ? '' : `<p>${W.lone}</p>`}</div>` : ''}
+      <div class="who"><button class="pupil" data-a="pupils" aria-expanded="${pick}" aria-label="${W.who}: ${esc(c.nameOf(id))}. ${W.change}"><img src="${me ? myFace(s.id) : face(id)}" alt=""><span class="grow"><small>${W.who}, ${G.level(b.level).toLowerCase()}</small><b>${esc(c.nameOf(id))}</b><span class="ink"><i style="transform:scaleX(${Math.min(1, b.into / b.need)})"></i></span></span><em>${b.overall}</em><u></u></button><button class="bk" data-a="book">${icon('book')}<b>${T.book.title}</b></button></div>
+      ${pick ? `<div class="lane">${mug('pupil', 'me', s.name.split(' ')[0], me, false, s.id, myFace(s.id))}${known.map((f) => mug('pupil', f.id, f.nick, f.id === id)).join('')}${known.length ? '' : `<p>${W.lone}</p>`}</div>` : ''}
       <p class="why">${n ? T.trainTitle : `${T.trainNone} ${T.trainFreeHint}`}</p>
       <ol class="rows">${DRILLS.slice(0, FIRST).map(row).join('')}</ol><h3 class="lbl">${W.more}</h3><ol class="rows">${DRILLS.slice(FIRST).map(row).join('')}</ol>
       <div class="prize"><span class="row">${star(true)}<b>${all}</b>/${DRILLS.length * LEVELS * 3}</span><span class="grow">${p ? T.prize(p.stars - all, p.name) : T.prizeDone}<span class="ink"><i style="transform:scaleX(${p ? Math.min(1, all / p.stars) : 1})"></i></span></span></div>
@@ -128,11 +130,11 @@ export const Pages = {
   // ---- his own boxer ----------------------------------------------------------------------------------------------
   /** Name, face, guard, and what he wears of what he owns: everything is seen on him at once. */
   custom() {
-    const c = this.c, s = c.s, M = T.menu.own, top = this.root.querySelector('.custom .scroll')?.scrollTop || 0, was = [...this.root.querySelectorAll('.custom .sws')].map((e) => e.scrollLeft), b = c.boxer(), B = sheetOf({ id: s.id });
+    const c = this.c, s = c.s, M = T.menu.own, top = this.root.querySelector('.custom .scroll')?.scrollTop || 0, was = [...this.root.querySelectorAll('.custom .sws')].map((e) => e.scrollLeft), b = c.boxer(), [cm, kg] = measure(s.id || 'p_nino', s.made); // the body he has, shaped or not
     const slot = (k) => { const have = GEAR.filter((g) => g.slot === k && s.own.includes(g.id)), on = item(s.gear[k]); return `<div class="rw"><span><small>${T.locker.one[k]}</small><b>${on.name}</b></span><div class="sws">${have.map((g) => `<button data-a="wear" data-v="${g.id}" class="${g === on ? 'on' : ''}" aria-pressed="${g === on}" aria-label="${esc(g.name)}, ${perks(g)}">${swatch(g)}</button>`).join('')}</div></div>`; };
     this.set(`<section class="screen pg custom" data-page="custom">${head(T.menu.custom)}<div class="air sight" aria-hidden="true"></div><label class="strap"><input data-i="myname" value="${esc(s.name)}" maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="${T.create.name}">${icon('pen')}</label>
       <div class="desk"><div class="scroll"><div class="faces">${Object.keys(T.looks).map((id) => `<button data-a="myface" data-v="${id}" class="${id === s.id ? 'on' : ''}" aria-pressed="${id === s.id}" aria-label="${T.looks[id]}"><i><img src="${face(id)}" alt=""></i></button>`).join('')}</div>
-      <p class="facts1">${T.roster.classes[weightOf(s)]}<i>/</i>${T.roster.cm(B.cm)}<i>/</i>${T.roster.kg(B.kg)}<i>/</i>${T.roster.worth} ${b.overall}</p>${seg('guard2', [T.create.right, T.create.left], s.south ? 1 : 0)}<p class="small hintline">${s.south ? T.create.leftHint : T.create.rightHint}</p>
+      <p class="facts1">${T.roster.classes[weightOf(s)]}<i>/</i>${T.roster.cm(cm)}<i>/</i>${T.roster.kg(kg)}<i>/</i>${T.roster.worth} ${b.overall}</p>${btn('maker', T.maker.open, 'red wide')}${seg('guard2', [T.create.right, T.create.left], s.south ? 1 : 0)}<p class="small hintline">${s.south ? T.create.leftHint : T.create.rightHint}</p>
       ${SLOTS.map(slot).join('')}${btn('locker', M.shop, 'ghost wide')}</div></div></section>`);
     const sws = this.root.querySelectorAll('.custom .sws'); if (was.length) { sws.forEach((e, i) => { e.scrollLeft = was[i] || 0; }); this.root.querySelector('.custom .scroll').scrollTop = top; } else for (const e of sws) { const on = e.querySelector('.on'); if (on) e.scrollLeft = on.offsetLeft - e.offsetLeft - e.clientWidth / 2 + on.clientWidth / 2; }
   },

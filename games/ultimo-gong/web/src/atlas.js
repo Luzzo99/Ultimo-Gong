@@ -8,7 +8,7 @@ import { item } from './career.js';
 import { icon, star } from './icons.js';
 import { T } from './text.js';
 import { esc } from './hud.js';
-import { ada, btn, face, ico, perks, picture } from './bits.js';
+import { ada, btn, face, ico, myFace, perks, picture } from './bits.js';
 
 const M = T.map, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Where the name of a zone is written on the whole world: apart from its neighbours. */
@@ -115,7 +115,7 @@ export class Atlas {
   }
   /** The board of a knock-out: two semi-finals and a final. */
   bracket(p) {
-    const s = this.s, n = this.step(p), won = this.over === p.id, [a, b] = rivals(p), c = foe(p.side), me = { id: s.id, nick: s.name.split(' ')[0] }, one = (f, k = '') => `<span class="${k}">${f ? `<img src="${face(f.id)}" alt="">` : '<i>?</i>'}<b>${f ? esc(f.nick) : ''}</b></span>`, known = n > 0 || won;
+    const s = this.s, n = this.step(p), won = this.over === p.id, [a, b] = rivals(p), c = foe(p.side), me = { id: s.id, nick: s.name.split(' ')[0] }, one = (f, k = '') => `<span class="${k}">${f ? `<img src="${f === me ? myFace(f.id) : face(f.id)}" alt="">` : '<i>?</i>'}<b>${f ? esc(f.nick) : ''}</b></span>`, known = n > 0 || won;
     return `<div class="bracket"><div class="semi"><small>${M.semi}</small>${one(me, 'me')}${one(a, known ? 'out' : '')}</div><div class="semi"><small>${M.semi}</small>${one(b)}${one(c, known ? 'out' : '')}</div><div class="final"><small>${M.final}</small>${one(known ? me : null, known ? 'me' : '')}${one(known ? b : null, won ? 'out' : '')}</div></div>`;
   }
 

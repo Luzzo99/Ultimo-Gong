@@ -4,8 +4,12 @@ import { CIRCUITS } from './roster.js';
 import { CRAFT, shares, STATS } from './stats.js';
 import { esc } from './hud.js';
 import { drawn, gesture, icon } from './icons.js';
+import { faceOf } from './maker-rules.js';
+import { OWN_FACE } from './own-face.js';
 
-export const picture = (id) => `assets/cards/${id}.webp`, face = (id) => `assets/cards/${id}_f.webp`;
+export const picture = (id) => `assets/cards/${faceOf(id)}.webp`, face = (id) => `assets/cards/${faceOf(id)}_f.webp`;
+/** His own boxer: his portrait once he has been shaped, the card of the face he started from until then. */
+export const myFace = (id) => OWN_FACE.url || face(id);
 export const G = (f) => `--g:var(--${f.zone || CIRCUITS[f.circuit].id})`;
 export const pick = (a) => a[Math.floor(Math.random() * a.length)];
 export const btn = (a, label, cls = '', arg = '') => `<button class="btn ${cls}" data-a="${a}"${arg !== '' ? ` data-v="${esc(arg)}"` : ''}>${label}</button>`;
@@ -31,7 +35,7 @@ export const punchSign = (south) => (x) => { const [t, sd] = x.split(' '), side 
 export const teaches = (kind) => { const w = shares(kind), craft = (k) => +CRAFT.includes(k); return Object.keys(w).sort((a, b) => w[b] - w[a] || craft(b) - craft(a)); };
 export const lessonOf = (kind) => { const l = teaches(kind); return l.length > 7 ? T.pupil.all : l.map((k) => T.stats[k]).join(', '); };
 /** One face of a lane. img: whose portrait it is, '' for the dice. */
-export const mug = (a, id, name, on, off = false, img = id) => `<button data-a="${a}" data-v="${id}" class="${on ? 'on' : ''}" ${off ? 'disabled' : ''} aria-pressed="${on}"><i>${img ? `<img src="${face(img)}" alt="" loading="lazy">` : icon('dice')}</i><b>${esc(name)}</b></button>`;
+export const mug = (a, id, name, on, off = false, img = id, src = img && face(img)) => `<button data-a="${a}" data-v="${id}" class="${on ? 'on' : ''}" ${off ? 'disabled' : ''} aria-pressed="${on}"><i>${img ? `<img src="${src}" alt="" loading="lazy">` : icon('dice')}</i><b>${esc(name)}</b></button>`;
 /** The day of today, on this device, as the notebook writes it: 20261224. */
 export const today = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 export const n1 = (x) => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');
