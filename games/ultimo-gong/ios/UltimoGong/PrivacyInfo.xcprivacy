@@ -7,7 +7,7 @@
 	<key>NSPrivacyTrackingDomains</key>
 	<array/>
 	<key>NSPrivacyCollectedDataTypes</key>
-	<!-- What the app itself sends: the online account, its purchases and its career to the server of the game; the statistics, only after a yes. Google's libraries bring a manifest of their own. -->
+	<!-- What the app itself sends: the online account, its purchases and its career to the server of the game; the statistics, purchases included, only after a yes. Google's libraries bring a manifest of their own. -->
 	<array>
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
@@ -31,6 +31,7 @@
 			<key>NSPrivacyCollectedDataTypePurposes</key>
 			<array>
 				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+				<string>NSPrivacyCollectedDataTypePurposeAnalytics</string>
 			</array>
 		</dict>
 		<dict>

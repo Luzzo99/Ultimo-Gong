@@ -64,6 +64,9 @@ final class Ads: NSObject {
 
     #if canImport(GoogleMobileAds)
     private var started = false
+    private var age: Age?
+    /// Goes up when the choices change: what was asked for before is not shown any more.
+    private var round = 0
     private var inter: InterstitialAd?
     private var reward: RewardedAd?
     private var since: [AdKind: Date] = [:]
@@ -89,9 +92,26 @@ final class Ads: NSObject {
         #if canImport(GoogleMobileAds)
         MobileAds.shared.requestConfiguration.maxAdContentRating = .teen
         MobileAds.shared.requestConfiguration.ageRestrictedTreatment = age == .teen ? .teen : .unspecified
+        if age != self.age { forget() }
+        self.age = age
         guard !started else { return }
         started = true
         MobileAds.shared.start()
+        #endif
+    }
+
+    /// He has chosen again: the adverts and the strip fetched under the choice of before are thrown away, also the ones still on their way, and the page knows.
+    func forget() {
+        #if canImport(GoogleMobileAds)
+        guard started else { return }
+        round += 1
+        for kind in [AdKind.inter, .reward] where since[kind] != nil {
+            drop(kind)
+            tell("ads.state", ["kind": kind.rawValue, "ready": false])
+        }
+        let up = banner != nil
+        unhang()
+        if up, (try? ready()) != nil { hang() }
         #endif
     }
 
@@ -222,14 +242,17 @@ final class Ads: NSObject {
     }
 
     private func fetch(_ kind: AdKind) async -> Bool {
+        let round = round
         do {
             switch kind {
             case .inter:
                 let ad = try await InterstitialAd.load(with: units.inter, request: Request())
+                try still(round)
                 ad.fullScreenContentDelegate = self
                 inter = ad
             case .reward:
                 let ad = try await RewardedAd.load(with: units.reward, request: Request())
+                try still(round)
                 ad.fullScreenContentDelegate = self
                 reward = ad
             }
@@ -240,6 +263,10 @@ final class Ads: NSObject {
         let got = since[kind] != nil
         tell("ads.state", ["kind": kind.rawValue, "ready": got])
         return got
+    }
+
+    private func still(_ round: Int) throws {
+        guard round == self.round else { throw Refusal(.consent, "asked for before he chose again") }
     }
 
     /// Should the library ever forget to say that it is over, the page must not wait for ever.

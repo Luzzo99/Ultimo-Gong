@@ -48,6 +48,7 @@ A chi lavora sul codice puoi dare tutti i valori pubblici. Dei segreti basta dir
 | **Persona o società** | Apple e Google mostrano il nome di chi vende. In Europa chi vende e fa pubblicità è di solito un «professionista» (trader): nome, indirizzo o casella postale, telefono ed email diventano pubblici. Una società deve avere un numero D-U-N-S, che può richiedere fino a 30 giorni, e un sito |
 | **Il nome dell'app nei sistemi** (bundle id su iPhone, pacchetto su Android), per esempio `it.tuostudio.oath` | Dopo il primo invio **non si cambia più**. Conviene lo stesso per tutti e due |
 | **Un dominio tuo** | Serve per privacy, assistenza, `app-ads.txt` e server. La pagina di GitHub non va bene: non ammette la vendita e non può avere `app-ads.txt` nel posto giusto |
+| **In quali Paesi vendere** | Dai 14 anni in su il gioco lascia scegliere da soli su annunci e statistiche: è la regola dell'Italia. Altri Paesi chiedono 15 o 16 anni. Finché l'avvocato non ha risposto, conviene scegliere solo l'Italia nella pagina dei Paesi di tutti e due i negozi |
 | **I prezzi** | Quelli di oggi sono proposte. La tabella è al passo 9 |
 | **Chi legge i testi** | Un avvocato per privacy e condizioni, compresi i giocatori tra 14 e 17 anni e il diritto di recesso; un commercialista per partita IVA, fatture e anni di conservazione |
 

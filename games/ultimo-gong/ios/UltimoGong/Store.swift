@@ -102,6 +102,13 @@ final class Store {
         }
     }
 
+    /// How a purchase ended, for a page that never asked for it: the one that did was stopped by the system while he was paying. The same news as of one that arrives by
+    /// itself. nil: there is nothing to say.
+    static func late(_ sku: String, _ end: [String: Any]) -> [String: Any]? {
+        guard let state = end["state"] as? String, state != "cancelled" else { return nil }
+        return end.merging(["id": sku]) { $1 }
+    }
+
     /// Everything that is paid and not over yet.
     func owed() async -> [String: Any] {
         var items: [[String: Any]] = []

@@ -103,7 +103,7 @@ Da controllare con chi ti segue la parte legale, e da rifare se cambia una libre
 
 | Dato | Perché | Quando |
 | --- | --- | --- |
-| Acquisti | Consegnare e ripristinare | Se c'è il negozio |
+| Acquisti | Consegnare e ripristinare; statistiche | Se c'è il negozio; per le statistiche solo se chi gioca dice sì |
 | ID del dispositivo o altri ID | Annunci, statistiche | Dopo il consenso |
 | Interazioni con l'app | Statistiche | Solo se chi gioca dice sì, e c'è `google-services.json` |
 | ID utente e soprannome | Parti online | Se si usano |

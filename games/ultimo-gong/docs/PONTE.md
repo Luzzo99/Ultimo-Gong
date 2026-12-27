@@ -55,9 +55,9 @@ Codici d'errore: `offline` `nofill` `busy` `cancelled` `consent` `unavailable` `
 | Operazione | Argomenti | Risposta |
 | --- | --- | --- |
 | `app.hello` | — | `{insets: {t,r,b,l}, keyboard: bool}` |
-| `app.save` | `{data: testo}`, al massimo 200.000 caratteri | `{}`; errore `bad` se non è una carriera, o se su iPhone è più vecchia di quella già salvata |
+| `app.save` | `{data: testo}`, al massimo 200.000 caratteri | `{}`; errore `bad` se non è una carriera, o se è la stessa carriera (`born`) più vecchia (`n`) di quella già salvata |
 | `app.haptic` | `{v: 'light'\|'medium'\|'heavy'\|'success'\|'error'}` | `{}` |
-| `app.keep` | `{k: 'token'\|'receipts'\|'owed', v: testo\|null}` | `{}`; in Keychain su iPhone, in Block Store su Android |
+| `app.keep` | `{k: 'token'\|'receipts'\|'owed', v: testo\|null}` | `{}`; in Keychain su iPhone, in Block Store su Android. Se su un telefono nuovo Block Store risponde quando il gioco è già partito, l'app ricarica la pagina appena si torna al menu |
 | `app.url` | `{url}` solo https, si apre fuori dal gioco | `{}` |
 | `app.share` | `{title, text, url?}` | `{done}` |
 | `app.copy` | `{text}` | `{}` |
@@ -73,9 +73,9 @@ torna com'era.
 
 | Operazione | Argomenti | Risposta |
 | --- | --- | --- |
-| `consent.gather` | `{age: 'teen'\|'adult', form?: bool}` | `{can: bool, options: 'required'\|'notRequired'\|'unknown', att: 'authorized'\|'denied'\|'restricted'\|'notDetermined'\|'none', form?: true}`. Con `form: false` l'app guarda soltanto: se c'è un modulo da mostrare non lo apre e lo dice con `form: true`; la pagina lo chiede di nuovo, senza `form`, quando il menu è sullo schermo |
+| `consent.gather` | `{age: 'teen'\|'adult', form?: bool}` | `{can: bool, form: bool, options: 'required'\|'notRequired'\|'unknown', att: 'authorized'\|'denied'\|'restricted'\|'notDetermined'\|'none'}`. Con `form: false` l'app guarda soltanto: se c'è un modulo da mostrare non lo apre e lo dice con `form: true`; la pagina lo chiede di nuovo, senza `form`, quando il menu è sullo schermo |
 | `consent.options` | — | come sopra, dopo aver riaperto le scelte; se non c'è niente da scegliere, subito |
-| `ads.start` | `{age, fresh?: true}` | `{ready: true}`; errore `consent` se `can` è falso. `fresh`: le scelte sono cambiate, e quello che è stato preparato prima si butta, striscia compresa, anche se sta ancora arrivando |
+| `ads.start` | `{age, fresh?: true}` | `{ready: true}`; errore `consent` se `can` è falso. `fresh`: le scelte sono cambiate, e la pagina non conta più su quello che era pronto prima; l'app lo ha già buttato da sola quando il modulo si è chiuso (qui sotto) |
 | `ads.load` | `{kind: 'inter'\|'reward'}` | `{ready: bool}`; errore `offline` se l'app sa che manca la rete. Per la pagina è lo stesso: riprova più tardi |
 | `ads.show` | `{kind, user?, data?}` | `{shown: bool, earned: bool}`, **quando l'annuncio si è chiuso**; errore `nofill` se non ce n'è uno pronto, `busy` se ce n'è già uno aperto |
 | `ads.banner` | `{on: bool}` | `{h: pixel}`: quanto è alta la striscia sopra il margine sicuro in basso; 0 se non si vede niente |
@@ -86,7 +86,9 @@ Eventi: `ads.state {kind, ready}`, `ads.open {kind}`, `ads.close {kind}`, `ads.b
 - `user` e `data` vanno all'annuncio premiato **prima** di mostrarlo: tornano al server nella conferma firmata da Google (`user_id` e `custom_data`). `data` è `<id account>.<id video>`,
   24+1+24 cifre esadecimali: la parte pubblica della chiave, mai quella segreta. `user` è lo stesso `<id account>`, **non** `ref`: il server rifiuta una conferma in cui i due non sono d'accordo.
 - Gli identificativi delle unità stanno nella configurazione dell'app. In sviluppo sono quelli **di prova** di Google. Una versione da negozio con un identificativo vuoto o di prova non si compila.
-- Il modulo del consenso si apre solo sopra il menu: per questo prima si guarda (`form: false`) e poi si apre. Se in dieci secondi non si è aperto, l'app ci rinuncia e risponde.
+- Il modulo del consenso si apre solo sopra il menu. Chiedere a Google come stanno le cose può durare molti secondi, e nel frattempo può cominciare un incontro: con `form: false` l'app chiede soltanto,
+  e nella risposta `form` dice se c'è un modulo da mostrare. La pagina ripete `consent.gather` senza `form` quando il menu è sullo schermo. Senza `form` l'app chiede e mostra, come prima.
+- Dopo un modulo del consenso, o quando cambia l'età, gli annunci già caricati con la scelta di prima si buttano, anche quelli ancora in arrivo: `ads.state` con `ready: false`, e la striscia si rifà.
 
 ### acquisti
 
@@ -98,7 +100,8 @@ Eventi: `ads.state {kind, ready}`, `ads.open {kind}`, `ads.close {kind}`, `ads.b
 | `store.finish` | `{tx}` | `{}`: **solo dopo** che il server ha registrato l'acquisto |
 | `store.restore` | — | `{receipts: [testo]}`; solo dal pulsante |
 
-Evento: `store.update {state: 'paid'\|'pending'\|'refunded', tx, id, receipt}`: acquisti approvati in ritardo, fatti fuori dal gioco, rimborsi.
+Evento: `store.update {state: 'paid'\|'pending'\|'refunded', tx, id, receipt}`: acquisti approvati in ritardo, fatti fuori dal gioco, rimborsi. Anche la fine di `store.buy` quando la
+pagina che l'aveva chiesto non c'è più, perché il telefono l'ha chiusa sotto la finestra del pagamento.
 
 - `sku` è sempre l'identificativo del nostro catalogo (`gems_starter`). Su Apple il prodotto si chiama `<bundle id>.<sku>`, su Google `<sku>`: il prefisso lo mette e lo toglie l'app.
 - `account` è `ref`, un UUID che il server dà a ogni account; diventa `appAccountToken` e `obfuscatedAccountId`.

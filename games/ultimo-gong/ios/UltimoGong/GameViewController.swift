@@ -1,3 +1,4 @@
+import GameController
 import UIKit
 import WebKit
 
@@ -42,6 +43,9 @@ final class GameViewController: UIViewController {
         center.addObserver(self, selector: #selector(keyboardWillHide), name: UIResponder.keyboardWillHideNotification, object: nil)
         center.addObserver(self, selector: #selector(pause), name: UIApplication.willResignActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
+        center.addObserver(self, selector: #selector(controllerCame), name: .GCControllerDidConnect, object: nil)
+        center.addObserver(self, selector: #selector(controllerWent), name: .GCControllerDidDisconnect, object: nil)
+        if !GCController.controllers().isEmpty { controllerCame() }
     }
 
     /// Here for the first time the edges of the window are known, and the page finds them right.
@@ -79,6 +83,15 @@ final class GameViewController: UIViewController {
         shell.ads.wake()
         if begun, webView.url == nil { startGame() } // stopped while nobody was looking
         shell.bridge.tell("app.resume")
+    }
+
+    /// Who fights with a controller never touches the screen, and the phone would think that nobody is there: as long as one is connected it does not go to sleep.
+    @objc private func controllerCame() {
+        UIApplication.shared.isIdleTimerDisabled = true
+    }
+
+    @objc private func controllerWent(_ note: Notification) {
+        UIApplication.shared.isIdleTimerDisabled = GCController.controllers().contains { $0 !== note.object as? GCController }
     }
 
     private func tellInsets() {

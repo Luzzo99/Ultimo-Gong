@@ -31,10 +31,10 @@
         android:usesCleartextTraffic="false"
         tools:targetApi="36">
 
-        <!-- Turning, folding or changing the size of the window never starts the game again. -->
+        <!-- Turning, folding, changing the size of the window or of the letters never starts the game again. -->
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|locale|layoutDirection|fontScale|touchscreen|colorMode"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|keyboard|keyboardHidden|navigation|uiMode|locale|layoutDirection|fontScale|fontWeightAdjustment|grammaticalGender|touchscreen|colorMode"
             android:exported="true"
             android:windowSoftInputMode="adjustResize|stateHidden">
             <intent-filter>

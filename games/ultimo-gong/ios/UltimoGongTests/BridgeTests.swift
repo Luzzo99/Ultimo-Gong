@@ -144,4 +144,31 @@ final class BridgeTests: XCTestCase {
         await until { said.count == 5 }
         XCTAssertNotNil(said[4]["r"])
     }
+
+    /// Somebody pays, and the system stops the page under the payment: the end is not lost.
+    func testAnEndThatNobodyWaitsFor() async {
+        let bridge = bridge()
+        var gates = [Once<Bool>(), Once<Bool>()], lost: [String] = []
+        let first = gates[0]
+        bridge.later("store.buy") { _ in
+            _ = await gates.removeFirst().get()
+            return ["state": "paid"]
+        }
+        bridge.orphaned("store.buy") { asked, end in lost.append("\(asked.all["id"] ?? "") \(end["state"] ?? "")") }
+        bridge.hear(#"{"v":1,"id":1,"op":"app.hello"}"#)
+        bridge.hear(#"{"v":1,"id":2,"op":"store.buy","a":{"id":"gems_starter"}}"#)
+        await until { gates.count == 1 }
+        bridge.turn()
+        bridge.hear(#"{"v":1,"id":1,"op":"app.hello"}"#)
+        first.give(true)
+        await until { !lost.isEmpty }
+        XCTAssertEqual(lost, ["gems_starter paid"])
+        XCTAssertEqual(said.count, 2)
+        // The page that asked is still there: it has its answer, and nobody else is told.
+        gates[0].give(true)
+        bridge.hear(#"{"v":1,"id":2,"op":"store.buy","a":{"id":"noads"}}"#)
+        await until { said.count == 3 }
+        XCTAssertEqual(said[2]["id"] as? Int, 2)
+        XCTAssertEqual(lost.count, 1)
+    }
 }

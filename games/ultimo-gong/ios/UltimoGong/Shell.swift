@@ -25,6 +25,7 @@ final class Shell {
         ads.screen = { [weak self] in self?.screen }
         ads.allowed = { [weak self] in self?.consent.can ?? false }
         consent.screen = { [weak self] in self?.screen }
+        consent.changed = { [weak self] in self?.ads.forget() }
         app()
         adverts()
         till()
@@ -146,7 +147,9 @@ final class Shell {
     // MARK: - Consent and adverts
 
     private func adverts() {
-        bridge.later("consent.gather") { [unowned self] in try await consent.gather(try $0.choice("age", Age.self)) }
+        bridge.later("consent.gather") { [unowned self] in
+            try await consent.gather(try $0.choice("age", Age.self), form: $0.all["form"] == nil || (try $0.flag("form")))
+        }
         bridge.later("consent.options") { [unowned self] _ in try await consent.options() }
         bridge.now("ads.start") { [unowned self] in
             try ads.start(try $0.choice("age", Age.self))
@@ -169,6 +172,9 @@ final class Shell {
         bridge.later("store.products") { [unowned self] in try await store.products(try $0.list("ids")) }
         bridge.later("store.buy") { [unowned self] in
             try await store.buy(try $0.text("id"), account: try $0.text("account"), order: try $0.maybe("order"))
+        }
+        bridge.orphaned("store.buy") { [unowned self] in
+            if let sku = try? $0.text("id"), let news = Store.late(sku, $1) { bridge.tell("store.update", news) }
         }
         bridge.later("store.owed") { [unowned self] _ in await store.owed() }
         bridge.later("store.finish") { [unowned self] in

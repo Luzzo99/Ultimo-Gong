@@ -16,6 +16,13 @@ final class ShellTests: XCTestCase {
         }
     }
 
+    func testTheNewsOfAPurchaseThatEndedLate() {
+        let news = Store.late("gems_starter", ["state": "paid", "tx": "7", "receipt": "x"])
+        XCTAssertEqual(news as? [String: String], ["id": "gems_starter", "state": "paid", "tx": "7", "receipt": "x"])
+        XCTAssertEqual(Store.late("noads", ["state": "pending"]) as? [String: String], ["id": "noads", "state": "pending"])
+        XCTAssertNil(Store.late("noads", ["state": "cancelled"]))
+    }
+
     func testAdUnits() {
         let none = AdUnits([:]), some = AdUnits(["GADApplicationIdentifier": "a", "OathAdInter": "b", "OathAdReward": " c "])
         XCTAssertFalse(none.full)
@@ -118,5 +125,8 @@ final class ShellTests: XCTestCase {
         XCTAssertEqual(codes[102], "bad")
         shell.bridge.hear(#"{"v":1,"id":103,"op":"app.depth","a":{"back":true}}"#)
         XCTAssertEqual(codes[103], "ok")
+        shell.bridge.hear(#"{"v":1,"id":104,"op":"consent.gather","a":{"age":"adult","form":"no"}}"#)
+        for _ in 0..<200 where codes[104] == nil { try? await Task.sleep(nanoseconds: 5_000_000) }
+        XCTAssertEqual(codes[104], "bad")
     }
 }
