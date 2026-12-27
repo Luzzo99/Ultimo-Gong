@@ -12,3 +12,21 @@ ios/UltimoGong/GoogleService-Info.plist
 # The server (its packages are installed where it runs)
 server/node_modules/
 server/.wrangler/
+
+# Android: what is built, what belongs to one computer, and what belongs to the owner alone (the key that signs, the file of Firebase)
+android/.gradle/
+android/.kotlin/
+android/.idea/
+android/build/
+android/app/build/
+android/buildSrc/.gradle/
+android/buildSrc/.kotlin/
+android/buildSrc/build/
+android/local.properties
+android/keystore.properties
+android/app/google-services.json
+*.jks
+*.keystore
+
+# The pictures and the logs of the emulator (ci/emulator.sh)
+android/out/

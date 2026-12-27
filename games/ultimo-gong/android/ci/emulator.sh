@@ -1,0 +1,16 @@
+#!/bin/bash
+# emulator.sh game|notice: puts the app and its test on the emulator that is running, runs the test, and brings out pictures and logs in out/. From the android folder.
+set -uo pipefail
+expect=${1:?game or notice}; out=out; rm -rf "$out"; mkdir -p "$out/pictures"
+apk=$(find app/build -name '*-debug.apk' | head -1); test=$(find app/build -name '*-debug-androidTest.apk' | head -1)
+[ -n "$apk" ] && [ -n "$test" ] || { echo "The two packages are not there: ./gradlew assembleDebug assembleDebugAndroidTest"; exit 1; }
+aapt=$(find "${ANDROID_HOME:?}/build-tools" -name aapt2 | sort -V | tail -1); pack=$("$aapt" dump packagename "$apk")
+
+adb install -r -t "$apk" && adb install -r -t "$test" || exit 1
+adb shell dumpsys webviewupdate 2>/dev/null | grep -iE 'current webview|\(.*webview.*,' | head -3 | tee "$out/webview.txt"
+adb logcat -c; timeout 1500 adb shell am instrument -w -r -e expect "$expect" "$pack.test/androidx.test.runner.AndroidJUnitRunner" > "$out/raw.txt" 2>&1
+# The same without the lines for machines: what a person wants to read.
+grep -vE '^INSTRUMENTATION_STATUS(_CODE)?: (class|current|id|numtests|test|-?[0-9])' "$out/raw.txt" | sed 's/^INSTRUMENTATION_\(STATUS\|RESULT\): \(stack\|stream\)=//' > "$out/instrument.txt"
+adb logcat -d -v time > "$out/logcat.txt"; adb exec-out run-as "$pack" tar cf - files/pictures 2>/dev/null | tar xf - -C "$out" --strip-components=1 || echo "no pictures"
+cat "$out/instrument.txt"
+grep -qE '^OK \([1-9][0-9]* tests?\)' "$out/instrument.txt"

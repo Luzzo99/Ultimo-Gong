@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Up to Android 11. Only the career: see backup.xml. -->
+<full-backup-content>
+    <include domain="file" path="career.json" />
+</full-backup-content>

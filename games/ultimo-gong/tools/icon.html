@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- The app icon: poster ground, brass gong, glove. icon(fit) returns a PNG; fit < 1 leaves room for round masks. Driven by icons.mjs. -->
+<!-- The app icon: poster ground, brass gong, glove. icon(fit, layer) returns a PNG; fit < 1 leaves room for round masks. layer, for Android, which moves them apart: 'ground' alone, 'mark' (gong and glove) alone, 'mono' the mark in one colour. Driven by icons.mjs. -->
 <meta charset="utf-8">
 <script type="importmap">{"imports":{"three":"../web/vendor/three.module.js"}}</script>
 <script type="module">
@@ -18,17 +18,24 @@ cam.position.set(0, 0, 0.70); cam.lookAt(0, 0, 0); r.render(s, cam);
 const t = sheet(), h = t.getContext('2d'); h.drawImage(r.domElement, 0, 0);
 const o = sheet(), k = o.getContext('2d'); for (let a = 0; a < 48; a++) k.drawImage(t, Math.cos(a * Math.PI / 24) * 15, Math.sin(a * Math.PI / 24) * 15); k.globalCompositeOperation = 'source-in'; k.fillStyle = '#17110e'; k.fillRect(0, 0, N, N);
 
-window.icon = (fit = 1) => {
-  const c = sheet(), g = c.getContext('2d');
+window.icon = (fit = 1, layer = '') => {
+  const c = sheet(), g = c.getContext('2d'); if (layer === 'mono') return mono(g, fit);
   // Poster ground: split-fountain gradient, rays, brass gong.
-  const bg = g.createLinearGradient(0, 0, 0, N); bg.addColorStop(0, '#0f6f72'); bg.addColorStop(0.42, '#1f8f86'); bg.addColorStop(0.74, '#e9a13a'); bg.addColorStop(1, '#df5a2a'); g.fillStyle = bg; g.fillRect(0, 0, N, N);
-  g.save(); g.translate(N / 2, N / 2); g.globalAlpha = 0.16; g.fillStyle = '#fff1cf'; for (let i = 0; i < 20; i++) { g.rotate(Math.PI / 10); g.beginPath(); g.moveTo(0, 0); g.lineTo(-62, -900); g.lineTo(62, -900); g.fill(); } g.restore();
+  if (layer !== 'mark') { const bg = g.createLinearGradient(0, 0, 0, N); bg.addColorStop(0, '#0f6f72'); bg.addColorStop(0.42, '#1f8f86'); bg.addColorStop(0.74, '#e9a13a'); bg.addColorStop(1, '#df5a2a'); g.fillStyle = bg; g.fillRect(0, 0, N, N);
+  g.save(); g.translate(N / 2, N / 2); g.globalAlpha = 0.16; g.fillStyle = '#fff1cf'; for (let i = 0; i < 20; i++) { g.rotate(Math.PI / 10); g.beginPath(); g.moveTo(0, 0); g.lineTo(-62, -900); g.lineTo(62, -900); g.fill(); } g.restore(); }
+  if (layer === 'ground') return c.toDataURL('image/png');
   g.translate(N / 2, N / 2); g.scale(fit, fit); g.translate(-N / 2, -N / 2);
   const disc = (r, c0, c1) => { const k = g.createRadialGradient(N * 0.40, N * 0.34, r * 0.1, N / 2, N / 2, r * 1.05); k.addColorStop(0, c0); k.addColorStop(1, c1); g.fillStyle = k; g.beginPath(); g.arc(N / 2, N / 2, r, 0, 7); g.fill(); };
   g.shadowColor = '#0008'; g.shadowBlur = 50 * fit; g.shadowOffsetY = 16 * fit; disc(424, '#ffe08a', '#c17a1b'); g.shadowColor = 'transparent';
   g.lineWidth = 14; for (const [r, c] of [[402, '#8a4d10'], [322, '#a3601a'], [236, '#a3601a']]) { g.strokeStyle = c; g.beginPath(); g.arc(N / 2, N / 2, r, 0, 7); g.stroke(); g.strokeStyle = '#ffeaa8aa'; g.lineWidth = 5; g.beginPath(); g.arc(N / 2, N / 2 + 8, r, 0, 7); g.stroke(); g.lineWidth = 14; }
   g.shadowColor = '#0009'; g.shadowBlur = 40 * fit; g.shadowOffsetY = 22 * fit; g.drawImage(o, 0, 0); g.shadowColor = 'transparent'; g.drawImage(t, 0, 0);
   return c.toDataURL('image/png');
+};
+// One colour, for the icons that take the colour of the phone: the ring of the gong, the outline cut out of it, the glove lighter where the light falls.
+const mono = (g, fit) => {
+  const c = g.canvas, d = sheet(), q = d.getContext('2d'); q.drawImage(t, 0, 0); const px = q.getImageData(0, 0, N, N), a = px.data; for (let i = 0; i < a.length; i += 4) { const l = (a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11) / 255; a[i + 3] *= 0.45 + 0.55 * Math.min(1, l * 2.2); a[i] = a[i + 1] = a[i + 2] = 255; } q.putImageData(px, 0, 0);
+  g.translate(N / 2, N / 2); g.scale(fit, fit); g.translate(-N / 2, -N / 2); g.strokeStyle = '#fff'; for (const [r, w] of [[402, 40], [300, 16]]) { g.lineWidth = w; g.beginPath(); g.arc(N / 2, N / 2, r, 0, 7); g.stroke(); }
+  g.globalCompositeOperation = 'destination-out'; g.drawImage(o, 0, 0); g.globalCompositeOperation = 'source-over'; g.drawImage(d, 0, 0); return c.toDataURL('image/png');
 };
 window.done = true;
 </script>
