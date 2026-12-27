@@ -1,9 +1,10 @@
 name: Oath for Android
 
-# Builds the Android shell of games/ultimo-gong and plays it on two emulators. It holds no secret, signs nothing and sends nothing to a shop.
+# Builds the Android shell of games/ultimo-gong and plays it on two emulators. It holds no secret, signs nothing for a shop and sends nothing to one.
+# When everything has gone well the app to try goes into a DRAFT release, that only whoever can write in this repository sees: it is never published from here.
 on:
   push:
-    branches: [claude/ultimo-gong-2.0]
+    branches: [claude/ultimo-gong-2.0, claude/oath-commerciale]
     paths:
       - games/ultimo-gong/android/**
       - games/ultimo-gong/web/**
@@ -35,6 +36,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+
+      # The key of the apps to try: made here by the Android tools the first time and kept, so that a newer one can be installed over the older one without losing the career. It is never the key of the shop.
+      - uses: actions/cache@v4
+        with:
+          key: oath-android-try-key-1
+          path: ~/.android/debug.keystore
 
       - name: Check the Gradle wrapper
         run: echo "7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
@@ -159,3 +166,34 @@ jobs:
           path: |
             games/ultimo-gong/android/out/**
             games/ultimo-gong/android/log/**
+
+  # For the owner's own phone. A draft: no public page, no tag, no link that works for somebody else.
+  private:
+    name: The app to try, for the owner only
+    needs: [build, phone]
+    if: ${{ needs.build.result == 'success' && needs.phone.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          key: oath-android-${{ github.run_id }}-${{ github.run_attempt }}
+          path: games/ultimo-gong/android/app/build/outputs/apk
+          fail-on-cache-miss: true
+
+      - name: Put it in the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          name="OATH-prova-${GITHUB_SHA::7}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/$name"
+          sha256sum "$RUNNER_TEMP/$name" | tee -a "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "Copia di prova per il telefono del proprietario, dal commit $GITHUB_SHA." "" "Annunci: solo quelli di prova di Google. Acquisti: spenti. Non è la versione da negozio e non va pubblicata." > "$RUNNER_TEMP/words.md"
+          # The older draft goes away only when it is really a draft of ours.
+          gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == "oath-android-prova") | .id' | while read -r id; do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
+          gh release create oath-android-prova --draft --prerelease --target "$GITHUB_SHA" --title "OATH per Android, copia di prova" --notes-file "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/$name"
+          test "$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[] | select(.tag_name == "oath-android-prova")] | all(.draft)')" = true

@@ -77,7 +77,9 @@ bash ci/emulator.sh game       # con un emulatore acceso: immagini e registri in
 bash ci/phone.sh 36 game       # su Linux: scarica Android 16, accende da solo un emulatore e poi fa la stessa cosa
 ```
 
-Le stesse cose le fa GitHub da solo, a ogni modifica sul ramo di lavoro (`.github/workflows/oath-android.yml`): non usa segreti, non firma e non pubblica. I resoconti e le immagini restano per sette giorni nella pagina del lavoro; l'app di prova no, perché il repository è pubblico.
+Le stesse cose le fa GitHub da solo, a ogni modifica sul ramo di lavoro (`.github/workflows/oath-android.yml`): non usa segreti, non firma per il negozio e non pubblica. I resoconti e le immagini restano per sette giorni nella pagina del lavoro; l'app di prova no, perché il repository è pubblico.
+
+Quando tutto è andato bene, la copia di prova (`OATH-prova-….apk`) finisce in una **bozza** nella pagina *Releases* del repository. La vede soltanto chi può scrivere nel repository, dopo essere entrato con il suo account: non è una pubblicazione. Ha gli annunci di prova di Google e gli acquisti spenti. Le copie successive si installano sopra la precedente senza perdere la carriera, finché GitHub conserva la chiave di prova; se un giorno il telefono dice che l'app non si può aggiornare, bisogna togliere la vecchia copia, e la carriera di prova si perde.
 
 ## Play Console, in quest'ordine
 

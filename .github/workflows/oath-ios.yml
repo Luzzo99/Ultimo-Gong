@@ -3,7 +3,7 @@ name: OATH for iPhone
 # Compiles the app on a Mac and opens it in the simulator. There is no certificate and no key here: nothing is signed for a phone, and nothing is sent to any shop.
 on:
   push:
-    branches: [claude/ultimo-gong-2.0]
+    branches: [claude/ultimo-gong-2.0, claude/oath-commerciale]
     paths:
       - 'games/ultimo-gong/ios/**'
       - 'games/ultimo-gong/web/**'
