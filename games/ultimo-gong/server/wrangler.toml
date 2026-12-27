@@ -9,6 +9,9 @@ main = "worker.js"
 # From this date a pending timer keeps a room in memory: the once-a-second tick that waits for a phone gone quiet (the host
 # who is sending the invitation) must not be lost.
 compatibility_date = "2026-10-01"
+# The address is the one of workers.dev, and only that: no second address for every version that is loaded.
+workers_dev = true
+preview_urls = false
 
 # The pages that the law and the stores want, as they are in the folder: /privacy, /termini, /supporto, /cancella-account, the same in English under /en, and /app-ads.txt.
 [assets]
