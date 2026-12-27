@@ -70,15 +70,17 @@ function strip(a, id) {
 }
 
 // ---- videos that whoever wants can watch ------------------------------------------------------------------------
-/** What a video is worth, and how many are left today. The day is the one of the sessions (UTC). */
-export const videos = (a, C) => { const R = C.ads.reward; return { coins: R.coins, left: Math.max(0, R.day - (a.day.n.video || 0)), day: R.day }; };
-/** Asked before the video starts. id: from the server's own chance. One at a time: a new one takes the place of the one before. */
-export function video(a, now, id, C) { tick(a, now, C); if (!videos(a, C).left) return no('limit'); a.video = { id, at: a.clock }; return { video: { id } }; }
+/** Where one can be asked for: with the goals and after an online exercise it brings Coins; when the sessions are all finished it brings one back. They all count together, towards the same number a day. */
+const PLACES = ['goals', 'train', 'session'];
+/** What a video is worth, how many are left today, and where. The day is the one of the sessions (UTC). */
+export const videos = (a, C) => { const R = C.ads.reward; return { coins: R.coins, left: Math.max(0, R.day - (a.day.n.video || 0)), day: R.day, places: PLACES.filter((p) => p !== 'session' || !a.left) }; };
+/** Asked before the video starts. id: from the server's own chance; place: one of PLACES. One at a time: a new one takes the place of the one before. */
+export function video(a, now, id, C, place = 'goals') { tick(a, now, C); const V = videos(a, C); if (!PLACES.includes(place)) return no('what'); if (!V.left) return no('limit'); if (!V.places.includes(place)) return no('full'); a.video = { id, at: a.clock, for: place }; return { video: { id } }; }
 /** The phone says that it has been watched. The same one said twice is paid once. */
-export function watched(a, now, { video: id }, C) {
-  tick(a, now, C); const R = C.ads.reward, v = a.video; if (!v || v.id !== id) return no('video'); if (v.paid) return { coins: v.paid, again: true };
+export function watched(a, now, { video: old, id = old }, C) {
+  tick(a, now, C); const R = C.ads.reward, v = a.video; if (!v || v.id !== id) return no('video'); if (v.paid) return { ...v.paid, again: true };
   if (a.clock - v.at < R.seconds * 1000) return no('early'); if (a.clock - v.at > R.minutes * 60000) return no('video'); if (!videos(a, C).left) return no('limit');
-  entry(a, 'video', 'coins', R.coins, `video-${id}`); a.day.n.video = (a.day.n.video || 0) + 1; v.paid = R.coins; return { coins: R.coins };
+  a.day.n.video = (a.day.n.video || 0) + 1; if (v.for === 'session') { a.left = Math.min(C.sessions.size, a.left + 1); v.paid = { session: 1 }; } else { entry(a, 'video', 'coins', R.coins, `video-${id}`); v.paid = { coins: R.coins }; } return { ...v.paid };
 }
 
 // ---- orders in real money ----------------------------------------------------------------------------------
@@ -134,10 +136,10 @@ export function settle(a, now, p, C) {
 // ---- what a phone may see of it --------------------------------------------------------------------------------
 /** What look() of training.js does not say: Coins, things, who wears what, goals, orders. What is held is seen among the things, and is neither worn nor used: it comes back by itself. Ids that the list of wares does not know are left out. */
 export function shopLook(a, C, pay) {
-  const c = career(a), on = (id) => ware(id) && usable(a, id), team = ['me', ...fighters(a)], kits = Object.fromEntries(Object.entries(a.kit).filter(([x, id]) => on(id) && (x === 'me' || on(x)))), { left, rate } = pace(a, C);
+  const c = career(a), on = (id) => ware(id) && usable(a, id), team = ['me', ...fighters(a)], kits = Object.fromEntries(Object.entries(a.kit).filter(([x, id]) => on(id) && (x === 'me' || on(x)))), { left, rate } = pace(a, C), small = C.market.gems.filter((p) => !C.market.off.includes(p.id)).sort((x, y) => x.gems - y.gems)[0];
   const boxers = Object.fromEntries(team.map((id) => { const b = c.boxer(id); return [id, { overall: b.overall, level: b.level, max: b.max, ...(kits[id] && { kit: overall(kitted(b.stats, kits[id])) }) }]; }));
   return {
-    coins: a.coins, noads: usable(a, C.market.noads.id), videos: videos(a, C), own: Object.fromEntries(Object.keys(a.own).filter(ware).map((id) => [id, { by: a.own[id].by, ...(held(a, id) && { held: true }) }])), wear: Object.fromEntries(Object.entries(a.wear).filter(([, id]) => on(id))), kit: kits, pupil: pupilOf(a), boxers, goals: goals(a, C), earn: { left, rate }, pay,
+    coins: a.coins, noads: usable(a, C.market.noads.id), videos: videos(a, C), own: Object.fromEntries(Object.keys(a.own).filter(ware).map((id) => [id, { by: a.own[id].by, ...(held(a, id) && { held: true }) }])), wear: Object.fromEntries(Object.entries(a.wear).filter(([, id]) => on(id))), kit: kits, pupil: pupilOf(a), boxers, goals: goals(a, C), earn: { left, rate }, pay, ...(pay && small && { gem: { id: small.id, gems: small.gems, eur: small.eur } }), // gem: the smallest pack, by which the pages say what a price in gems is worth in money
     orders: a.orders.filter((x) => x.state !== 'old').slice(-ORDERS).map((x) => seen(a, x)), moves: a.ledger.slice(-MOVES).map((e) => ({ ago: a.clock - e.at, what: e.what, ...(e.item && { item: e.item }), ...Object.fromEntries([...CUR, 'eur'].filter((k) => k in e).map((k) => [k, e[k]])), ...('left' in e && { left: e.left }) })),
   };
 }

@@ -13,7 +13,10 @@ import { BOTH, Input } from './input.js';
 import { Career, CONTROLS, DRILLS, farther, item, TABS } from './career.js';
 import { apart, Friend } from './friend.js';
 import { Sound } from './audio.js';
-import { Ads } from './ads.js';
+import { Ads, plain } from './ads.js';
+import { shell } from './bridge.js';
+import { metrics } from './metrics.js';
+import { Outside } from './outside.js';
 import { openCloud } from './cloud.js';
 import { Home } from './home.js';
 import { VERSION } from './version.js';
@@ -33,7 +36,7 @@ import { Studio } from './studio.js';
 import { bodyId, bring as shapes, measure, ready as shapesReady } from './maker.js';
 import { shaped } from './maker-rules.js';
 import { dots, T } from './text.js';
-import { BUTTONS, GOALS, HALVES, LIVE } from './games.js';
+import { BUTTONS, count, GOALS, HALVES, LIVE } from './games.js';
 import { MOST, NAMES } from './combos.js';
 import { Haptics } from './haptics.js';
 import { adjust, hand, steer } from './camera.js';
@@ -55,10 +58,11 @@ const PACE = 'ultimo-gong-pace2', PACE_OLD = 'ultimo-gong-pace'; // how much pic
 export class App {
   constructor() {
     this.career = new Career(); this.career.mesh = bodyId; this.studio = new Studio(this); this.mail = new Mailbox(() => this.mailed()); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.then = 0; this.beat = 0; this.bad = 0; this.kind = ''; this.sceneKind = ''; this.pageCh = null; this.pageAt = 0; this.page = 0;
-    this.haptics = new Haptics(); this.canBuzz = !!native() || !!this.haptics.way;
+    this.haptics = new Haptics(); this.canBuzz = !!native() || shell.has('haptic') || !!this.haptics.way;
     this.atlas = new Atlas(this);
     this.ads = new Ads({ hush: (on) => (on ? this.sound.ctx?.suspend().catch(() => {}) : this.sound.unlock()) });
     this.friend = new Friend(this); this.sheet = false; this.loading = false; // sheet: the page over a fight that does not stop; loading: a fight is being put together
+    this.host = new Outside(this); // the app around the game, the server's news, consent: outside.js
     this.home = new Home(() => { if (this.ui) this.ui.strip(); });
     this.acc = null; // the training sessions online, once somebody has opened their page: see sessions()
   }
@@ -80,9 +84,9 @@ export class App {
     bar(0.3, 1); await painted();
     const q = Math.round(this.opt.quality);
     let memo = null; try { memo = JSON.parse(localStorage.getItem(PACE)); localStorage.removeItem(PACE_OLD); } catch { /* no memory: it finds out again */ }
-    try { this.stage = new Stage($('stage'), { tier: [2, 0, 3][q], auto: q === 0, memo, rate: Math.round(this.opt.rate) }); } catch (e) { console.error(e); return this.dead(T.noGl); }
+    try { this.stage = new Stage($('stage'), { tier: [2, 0, 3][q], auto: q === 0, memo, rate: Math.round(this.opt.rate) }); } catch (e) { console.error(e); return this.dead(shell.inside ? T.noGlApp : T.noGl); }
     this.scene('menu');
-    this.stage.canvas.addEventListener('webglcontextrestored', () => location.reload());
+    this.stage.canvas.addEventListener('webglcontextrestored', () => { this.keep(); shell.reload(); });
     addEventListener('resize', () => this.resize()); if (window.visualViewport) visualViewport.addEventListener('resize', () => this.resize());
     this.input = new Input($('play'), (c) => this.command(c), (n) => this.heard(n));
     this.ui = new Ui($('ui'), this); $('ui').addEventListener('pointerdown', () => this.walked(null));
@@ -98,7 +102,7 @@ export class App {
     this.sound.vol.music = this.opt.music; this.sound.vol.sfx = this.opt.sfx;
     // Sound starts with the first touch, and again after a phone call or a trip to another app.
     addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat && this.mode === 'menu' && this.world && this.world === this.atlas.globe && this.atlas.root) { e.preventDefault(); this.atlas.back(); } }); // the game's own keys are off in the menus
-    const wake = () => { if (!this.paused && (!this.sound.ctx || this.sound.ctx.state !== 'running')) this.sound.unlock(); };
+    const wake = () => { if (!this.paused && !this.ads.hushed && !this.host.asleep && (!this.sound.ctx || this.sound.ctx.state !== 'running')) this.sound.unlock(); };
     for (const k of ['pointerup', 'touchend', 'keydown']) addEventListener(k, wake, true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.away(); else this.back(); });
     addEventListener('pagehide', () => this.keep());
@@ -106,7 +110,7 @@ export class App {
     this.ui.title(); this.sound.music('lobby', 0.2); this.sound.prepare();
     this.tick = (t) => this.frame(t); requestAnimationFrame(this.tick);
     await painted(); $('veil').classList.add('off');
-    this.home.start(); this.ads.warm(); if (shaped(this.career.s.made)) setTimeout(() => this.studio.portrait(), 400);
+    this.home.start(); this.host.start(); this.ads.warm(); if (shaped(this.career.s.made)) setTimeout(() => this.studio.portrait(), 400);
   }
   keep() { this.career.save(); const c = this.career.store.cloud; if (c) c.flush(); const P = this.stage && this.stage.pacer; if (P && P.auto) try { localStorage.setItem(PACE, JSON.stringify(P.kept)); } catch { /* private mode */ } }
 
@@ -147,7 +151,7 @@ export class App {
   /** Nothing is missed if a picture comes late: the device may try a richer one. */
   get quiet() { return !(this.mode === 'drill' || this.mode === 'lesson' || (this.mode === 'fight' && this.bout && this.bout.match.phase === 'fight')); }
 
-  dead(text) { $('veil').classList.remove('off'); $('veil').innerHTML = `<div class="boot"><p>${text}</p></div>`; $('veil').onclick = () => location.reload(); this.mode = 'dead'; }
+  dead(text) { $('veil').classList.remove('off'); $('veil').innerHTML = `<div class="boot"><p>${text}</p></div>`; $('veil').onclick = () => shell.reload(); this.mode = 'dead'; }
 
   /** Shaders and textures are prepared while a poster covers the screen. */
   async compile(world) {
@@ -169,7 +173,7 @@ export class App {
     const beat = now - this.then; this.then = now;
     const w = this.world, P = this.stage.pacer; if (document.hidden || beat <= 0 || !w) { this.last = now; return; }
     this.input.roam = !!this.round && this.mode === (this.bout ? 'fight' : 'drill') && !this.sheet; this.input.nav = (this.paused || this.sheet || !this.input.on) && !this.ui.ctl; this.input.poll(Math.min(0.1, beat / 1000));
-    const still = this.paused || this.mode === 'loading', half = !still && this.veiled && (this.odd = !this.odd); // menus over a dark sheet: half the pictures are enough
+    const still = this.paused || this.mode === 'loading' || this.ads.hushed, half = !still && this.veiled && (this.odd = !this.odd); // menus over a dark sheet: half the pictures are enough
     if (P.tick(now, !still && !half)) { if (still) { this.last = now; if (this.dirty && this.paused) { this.dirty = false; w.render(); } } return; } // no picture on this beat: the pace stays even on a fast screen
     const ms = now - this.last; this.last = now;
     const dt = Math.min(0.1, P.smooth(ms) / 1000), began = performance.now();
@@ -189,7 +193,7 @@ export class App {
   /** Where the thumbs rest and the two buttons are, whichever way the screen is held. */
   layout() {
     const el = $('play'), w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight, p = document.createElement('i'); p.style.cssText = 'position:fixed;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(p);
-    const s = getComputedStyle(p), px = (k) => parseFloat(s[k]) || 0, H = this.input.thumbs, o = this.opt, edge = { right: px('paddingRight'), bottom: px('paddingBottom'), left: px('paddingLeft'), top: px('paddingTop') }, at = rest(w, h, edge); p.remove(); H.lay(w, h);
+    const s = getComputedStyle(p), px = (k) => parseFloat(s[k]) || 0, H = this.input.thumbs, o = this.opt, E = this.host.edges, edge = { right: Math.max(px('paddingRight'), E.r || 0), bottom: Math.max(px('paddingBottom'), E.b || 0), left: Math.max(px('paddingLeft'), E.l || 0), top: Math.max(px('paddingTop'), E.t || 0) }, at = rest(w, h, edge); p.remove(); H.lay(w, h);
     H.knobs = knobs(w, h, edge, { size: o.tKnob, flip: H.flip }); this.hud.lay({ ...(H.flip ? { left: at.right, right: at.left } : at), ...H.knobs }, o.tShade);
   }
   /** The way he plays, from the options to the fingers and to the controller. The glass is as he has set it only where he asked for that. */
@@ -236,7 +240,7 @@ export class App {
     const ua = navigator.userAgent, I = this.input, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), v = ua.match(/OS (\d+)[_.](\d+)/) || (ios && ua.match(/Version\/(\d+)\.(\d+)/)) || [];
     const device = /iPhone/.test(ua) ? 'iPhone' : ios ? 'iPad' : /Android/.test(ua) ? 'Android' : /Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : '';
     let gpu = ''; try { const gl = this.stage.r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String((x && gl.getParameter(x.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || ''); } catch { /* not told */ }
-    return { version: VERSION, device, ios, os: v[1] ? `${v[1]}.${v[2]}` : '', where: native() ? 'app' : navigator.standalone || matchMedia('(display-mode: standalone)').matches ? 'home' : 'browser', gpu: gpu.slice(0, 90), screen: [screen.width, screen.height], dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100,
+    return { version: VERSION, device, ios, os: v[1] ? `${v[1]}.${v[2]}` : '', where: native() || shell.inside ? 'app' : navigator.standalone || matchMedia('(display-mode: standalone)').matches ? 'home' : 'browser', gpu: gpu.slice(0, 90), screen: [screen.width, screen.height], dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100,
       hz: Math.round(1000 / this.stage.pacer.sync), aim: Math.round(1000 / this.stage.pacer.gap), rate: Math.round(this.opt.rate), quality: Math.round(this.opt.quality), ctrl: Math.round(this.opt.ctrl), pad: I.padOn ? T.pads.names[I.kind] || T.pads.names.pad : '', by: I.by };
   }
   /** How long the browser stays busy after the game has done its part of a picture (styles, layout and painting of what lies over the 3D picture, and handing
@@ -275,19 +279,19 @@ export class App {
     if (this.friend.active) { this.friend.away(true); this.input.release(); } else if (['fight', 'intro', 'drill', 'lesson'].includes(this.mode) && !this.paused) this.pause(); // against another phone nothing stops: the server is told, and waits a little
     this.keep(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {});
   }
-  back() { this.last = performance.now(); if (!this.paused) this.sound.unlock(); this.friend.away(false); }
+  back() { this.last = performance.now(); if (!this.paused && !this.ads.hushed) this.sound.unlock(); this.friend.away(false); }
 
   buzz(k) {
     if (!this.opt.haptics) return;
     if (this.input.padded && this.input.rumble(k)) return; // the hands are on the controller: it is the one that shakes
-    const n = native(); if (n) { try { n.postMessage({ k: 'haptic', v: k }); } catch { /* not listening */ } return; }
+    if (shell.has('haptic')) return shell.tell('app.haptic', { v: k }); const n = native(); if (n) { try { n.postMessage({ k: 'haptic', v: k }); } catch { /* not listening */ } return; }
     this.haptics.play(k);
   }
 
   // ---- buttons ---------------------------------------------------------------------------------
   do(a, v, el) {
-    if (this.mode === 'advert') return; // nothing is pressed under an advertisement
-    if (this.mode === 'result' && (a === 'after' || a === 'again' || a === 'fight') && this.ads.due) return this.advert(a, v, el);
+    if (this.mode === 'advert' || this.ads.hushed) return; // nothing is pressed under an advertisement
+    if (this.mode === 'result' && a === 'after' && plain(this.out) && this.ads.due) return this.advert(a, v, el); // only on the way back, never before another fight
     const s = this.career.s, g = this.gym;
     if (this.binding && a !== 'bind') { this.binding = ''; this.input.capture = null; }
     if (a !== 'gong') { if (this.mode === 'menu' && this.world !== this.gym) this.sound.ui(TOUCH[a] || (el.closest('.head') ? 'back' : 'press')); else this.sound.play('press', { v: 0.45 }); }
@@ -325,7 +329,8 @@ export class App {
       how: () => this.ui.how(v), credits: () => this.ui.credits(), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(), lessonHere: () => this.lesson(), known: () => { s.swipe = s.flow = s.dual = true; s.advice = Math.max(s.advice, s.fights + 2); this.career.save(); this.do(...el.dataset.then.split('|'), el); },
       controls: () => { if (v !== 'pause') this.veil(true); this.ui.controls(v || 'hub'); }, bind: () => this.bindAsk(v),
       diag: () => { if (v !== 'pause') this.veil(true); this.ui.diag(v || 'hub'); },
-      diagCopy: () => { const text = this.report(), no = () => { const e = this.ui.root.querySelector('.diag'); if (e) { const r = document.createRange(); r.selectNodeContents(e); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } this.toast(T.diag.noCopy); }; try { navigator.clipboard.writeText(text).then(() => this.toast(T.diag.copied), no); } catch { no(); } },
+      privacy: () => { this.veil(false); this.host.privacy.page(); }, prv: () => this.host.privacy.take(v, el), notice: () => shell.url(v),
+      diagCopy: async () => { const no = () => { const e = this.ui.root.querySelector('.diag'); if (e) { const r = document.createRange(); r.selectNodeContents(e); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } this.toast(T.diag.noCopy); }; if (await shell.copy(this.report())) this.toast(T.diag.copied); else no(); },
       ctlReset: () => { Object.assign(s.set, CONTROLS, { sweep: 1 }); this.career.save(); this.controls(); this.ui.controls(undefined, true); this.toast(T.controls.resetDone); },
       resetAsk: () => this.ui.confirm(T.options.resetAsk, T.options.resetYes, 'resetYes', T.options.resetNo, 'options'), resetYes: () => { this.career.reset(); this.create(); },
       pause: () => this.pause(), resume: () => this.resume(), quit: () => this.quit(),
@@ -462,8 +467,8 @@ export class App {
   /** back: with the news of how it went against the boxer that had come. */
   async postSend(back = false) {
     const l = back && this.fought && this.sent ? reply(this.career, this.sent.c, this.fought) : letter(this.career);
-    try { if (navigator.share) { await navigator.share(l.share); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(l.copy); this.toast(T.menu.post.copied); } catch { this.ui.postCode(l.copy); }
+    if ((await shell.share(l.share)) !== 'no') return;
+    if (await shell.copy(l.copy)) this.toast(T.menu.post.copied); else this.ui.postCode(l.copy);
   }
   /** The fight against him, led by the computer. */
   guestCard() { return { ...duel(this.career, this.sent.c, { even: !!this.even }), back: 'multi' }; }
@@ -493,11 +498,11 @@ export class App {
     clearTimeout(slow); if (!ok && c.pupil === id) { c.coach('me'); this.toast(T.pupil.late(c.nameOf(id))); }
   }
   async lesson() {
-    if (!(await this.settle())) return; this.mode = 'lesson'; this.veil(false); this.ui.clear(); this.hud.drill(T.lesson.title); this.hud.root.querySelector('.drillbar').hidden = true;
+    if (!(await this.settle())) return; this.mode = 'lesson'; metrics.log('tutorial_begin'); this.veil(false); this.ui.clear(); this.hud.drill(T.lesson.title); this.hud.root.querySelector('.drillbar').hidden = true;
     const me = this.career.player(); this.gym.player(me); this.hands(); this.gym.startLesson(me); this.input.enable(true); this.sound.music('palestra', 0.45);
   }
   /** all: she got to the end of it. Whoever leaves before keeps getting advice in the ring. */
-  lessonDone(all) { const s = this.career.s; this.gym.stop(); s.lesson = true; if (all) { s.swipe = s.flow = s.dual = true; s.advice = Math.min(s.advice, s.fights + 1); } this.career.save(); this.hub(); }
+  lessonDone(all) { const s = this.career.s; this.gym.stop(); s.lesson = true; if (all) { metrics.log('tutorial_complete'); s.swipe = s.flow = s.dual = true; s.advice = Math.min(s.advice, s.fights + 1); } this.career.save(); this.hub(); }
   /** What the gestures need to know: which hand is in front, and how long an uppercut is for him. */
   hands(south = this.career.s.south) {
     const T = this.input.thumbs; T.south = south; T.sweep = Math.round(this.opt.sweep); T.free = T.full = false; this.hud.lead = south ? 'R' : 'L';
@@ -521,7 +526,7 @@ export class App {
   async sessions(to = '') { if (!(await this.online())) return; if (to === 'shop') this.acc.market('open', null, 'shop'); else this.acc.show(); }
   async online() { if (!this.acc) { let M; try { M = await import('./account.js'); } catch { this.toast(T.online.errors.unreachable); return null; } this.acc ||= new M.Account(this); } return this.acc; }
   /** Whether there is an account on this device: it may not have been opened yet. */
-  get member() { if (!this.friend.offered) return false; try { return !!this.acc?.state || !!localStorage.getItem('oath-online'); } catch { return !!this.acc?.state; } }
+  get member() { if (!this.friend.offered) return false; try { return !!this.acc?.state || !!localStorage.getItem('oath-online') || !!shell.kept('token'); } catch { return !!this.acc?.state || !!shell.kept('token'); } }
   /** The account, open: null, and why, if the server does not answer. */
   async account() { const A = await this.online(); if (!A || A.state) return A; const out = await A.hail(); if (out.error) { this.toast(T.online.errors[out.error] || T.online.errors.bad); return null; } return A; }
   /** An exercise at a level: 'bag:2'. ticket: it is one of the server's, with its seed and its boxer. */
@@ -556,7 +561,7 @@ export class App {
   /** The bell at the end: the career learns, the page tells. */
   drillOver(e) {
     if (this.acc && this.acc.playing) return this.acc.over(this.gym.game);
-    const S = this.sound, k = this.kind, l = this.level, rung = !!this.gym.ring, y = this.gym.game.y, r = this.career.train({ ...e, day: today() }); this.mode = 'menu'; this.input.enable(false); this.input.raw = null; this.hud.clear(); this.gym.stop();
+    const S = this.sound, k = this.kind, l = this.level, rung = !!this.gym.ring, y = this.gym.game.y, r = this.career.train({ ...e, day: today() }); this.host.trained(k, count(y.stars), r); this.mode = 'menu'; this.input.enable(false); this.input.raw = null; this.hud.clear(); this.gym.stop();
     if (!rung) S.play('bell', { v: 0.6, room: 0.3 }); S.target = 0.35; if (r.purse) S.play('coins', { at: 0.75, v: 0.6 }); if (r.prizes.length || r.opened) S.play('stamp', { at: 0.5 }); if (e.stars) { S.play('win', { at: 0.35, v: 0.5 }); this.buzz('success'); }
     if (r.growth?.up > 0) S.play('ready', { at: 0.9, v: 0.5 }); if (r.prizes.length) this.gym.player(this.career.trainee); this.gym.view('hub', { cut: true }); this.ui.drillEnd(k, l, y, r, e.why);
   }
@@ -590,7 +595,7 @@ export class App {
   /** id: a stop of the map or an opponent at home. free: a fight outside the career instead, see freeCard(). */
   async fight(id, free = null) {
     const p = free ? null : stop(id === 'it-title' ? '' : id), s = this.career.s, c = free || (p ? card(p, s.cup?.id === p.id ? s.cup.step : 0, levelOf(s, p)) : null), f = c ? c.foe : foeById(id === 'it-title' ? 'santoro' : id), me = free ? free.me : this.career.player(), S = this.sound; if (!f || this.mode === 'loading') return;
-    if (!free) this.career.travel(p ? p.zone : 'italia'); this.card = c; const carry = c && c.step ? s.cup.hp : 1, H = CIRCUITS[f.circuit], net = c && c.net;
+    if (!free) this.career.travel(p ? p.zone : 'italia'); this.card = c; this.host.began(c, f); this.ads.warm(); const carry = c && c.step ? s.cup.hp : 1, H = CIRCUITS[f.circuit], net = c && c.net;
     this.mode = 'loading'; this.loading = true; this.veil(false); this.hud.clear(); this.input.enable(false); this.sound.ui('cut'); await this.ui.wipe(); if (this.mode !== 'loading') return; this.ui.vs(me, f, c);
     // Against another phone the fight may stop being wanted while it is put together: the other one has gone.
     const unwanted = () => { if (!net || !net.dead) return false; this.loading = false; if (this.bout) this.dropBout(); this.toHall('multi'); return true; };
@@ -775,7 +780,7 @@ export class App {
     S.muffle(false); S.play('gong', { v: 0.9, exact: true, room: 0.4 }); S.play(w ? 'win' : 'lose', { at: 0.9, v: 0.8 }); S.target = w ? 0.9 : 0.15; if (w) S.cheer(1); this.buzz(w ? 'success' : 'error');
     if (r.how !== 'PUNTI') this.hud.big({ KO: 'K.O.', TKO: 'K.O.T.', TEMPO: 'Tempo!', COLPI: 'Troppi colpi', ABBANDONO: 'Abbandono' }[r.how], '', 1900);
     const net = this.friend.active, out = net ? null : (this.out = this.settled(r)); this.sheet = false; // a friendly match leaves no mark on the career
-    if (!net) this.ads.fought();
+    this.host.ended(r, out, this.card, this.foe, this.me?.key); if (!net) this.ads.fought();
     setTimeout(() => { if (this.bout !== b) return; this.mode = 'result'; this.hud.clear(); if (net) return this.friend.result(r); this.ui.result(r, out, b.match, this.foe); if (out.purse) S.play('coins', { at: 0.5, v: 0.6 }); }, r.how === 'PUNTI' ? 2300 : 2900);
   }
   /** Between the result of a fight and what comes next, now and then, an advertisement (ads.js). */

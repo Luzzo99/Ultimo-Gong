@@ -94,3 +94,9 @@
 @media (orientation: landscape) and (max-height: 560px) { .home > :is(.sight, .note1) { grid-area: 2 / 2 / 3 / -1; } .poster .cut { height: 21rem; } }
 /* The narrowest of phones (an iPhone with the larger display zoom): what is said twice goes first. */
 @media (max-width: 340px) { .home .strap img, .train .count small { display: none; } .home .strap b { font-size: 17px; } .head h2 { font-size: min(3rem, 8.4vw); } .quick .prime { height: calc(7.4rem + var(--b)); } .quick .desk > * { margin-bottom: 0; } .lane i { height: 6.6rem; } }
+
+/* ---- consent, data, the texts of the law, videos for whoever wants one, what a price is worth ---- */
+.modal.prv .sheet { outline: 0; } .prv .sheet .ways { padding: 0; margin: 0 -.6rem; } .prv .ways .btn { padding-left: 1rem; padding-right: 1rem; } .prv .ok7 { min-height: 4.8rem; } .prv pre.diag { max-height: 46vh; overflow: auto; }
+.priv .why { padding: .5rem 0 .7rem; } .priv .lbl { margin: 1.5rem 0 .7rem; } .priv .stack { display: grid; gap: .8rem; } .law { user-select: text; -webkit-user-select: text; } .law h3 { margin: 1.8rem 0 .5rem; font: 400 2rem/1.1 var(--disp); text-transform: uppercase; color: var(--gold); } .law p { margin: 0 0 .7rem; font: 500 1.65rem/1.32 var(--txt); overflow-wrap: anywhere; } .law .li { padding-left: 1.4rem; position: relative; } .law .li::before { content: ''; position: absolute; left: 0; top: .75em; width: .6rem; height: 2px; background: var(--gold); }
+.clip7 .why { padding-top: .3rem; } .sum .clip7 .btn { margin: 0; } .sum .clip7 .why { padding: .4rem 0 0; }
+.cost small, .rw em.two small, .pay7 .abt { display: block; font: 500 1.35rem/1.1 var(--txt); color: var(--dim); white-space: nowrap; } .rw em.two { display: grid; justify-items: end; gap: .2rem; } .bill7 .soft { padding: 0 0 .6rem; margin-top: -.5rem; border-bottom: 1px solid #ffffff1f; } .bill7 div:has(+ .soft) { border-bottom: 0; } .soft small { font: 500 1.5rem/1 var(--txt); color: var(--dim); }

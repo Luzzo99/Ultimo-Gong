@@ -9,6 +9,7 @@ import { item } from './career.js';
 import { apart, lookOf } from './friend.js';
 import { asFoe, free, levelOfStats, places } from './mates.js';
 import { CODE } from './net.js';
+import { pageUrl } from './netcfg.js';
 import { overall, START } from './stats.js';
 import { COMBOS, rng } from './sim.js';
 import { BELTS, place, records } from './ranking.js';
@@ -100,8 +101,8 @@ export function find(text) {
   if (k !== 'none') return { k };
   const live = (/[?&]sfida=([A-Z]{4})(?![A-Z0-9])/i.exec(t) || /^\s*([A-Z]{4})\s*$/i.exec(t) || [])[1]?.toUpperCase(); return live && CODE.test(live) ? { k: 'live', code: live } : { k: /[#?&]sfida=./i.test(t) ? 'broken' : 'none' };
 }
-const mine = () => (globalThis.top === globalThis.self ? globalThis.location?.href : ''); // a page inside another one has an address that is not good for a friend
-/** The address that opens the game with this challenge, or '' where there is none that another device could open: the native app, a computer of one's own. */
+const mine = () => (globalThis.top === globalThis.self ? pageUrl() : ''); // a page inside another one has an address that is not good for a friend
+/** The address that opens the game with this challenge, or '' where there is none that another device could open: an app when the game has no public address, a computer of one's own. */
 export function link(text, here = mine()) { try { const u = new URL(here); if (!/^https?:$/.test(u.protocol) || /^(localhost|127\.|\[::1\])|\.localhost$/.test(u.hostname)) return ''; u.search = ''; u.hash = `sfida=${text}`; return u.href; } catch { return ''; } }
 /** The same address without the challenge: for history.replaceState, once it has been dealt with, so that a reload does not bring it back. */
 export function without(here) { try { const u = new URL(here); if (/[#&]sfida=/.test(u.hash)) u.hash = ''; return u.href.replace(/#$/, ''); } catch { return here; } }

@@ -2,7 +2,9 @@
 // documentation says, and the money is pretended.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { adsense, Ads, EVERY, FIRST } from '../web/src/ads.js';
+import { page as phoneApp } from './host.mjs';
+import { adsense, Ads, Banner, DAY, EVERY, FIRST, inApp, plain, QUIET } from '../web/src/ads.js';
+import { Bridge } from '../web/src/bridge.js';
 import { ADS, adsId } from '../web/src/netcfg.js';
 import { Api, CHANCE } from '../server/api.js';
 import { CONFIG } from '../server/config.js';
@@ -73,6 +75,38 @@ test('AdSense: a video is offered only when there is one, and counts only if it 
     assert.equal(typeof play, 'function'); assert.deepEqual(h.said, [], 'nothing starts by itself'); assert.equal(await play(), seen, end); assert.deepEqual(h.said, ['start', 'end']);
   }
   const win = page(); google(win, (o) => o.adBreakDone({})); assert.equal(await adsense('ca-pub-1', win, 200).offer(hooks()), null);
+});
+
+// ---- the same rule everywhere, and the network of the apps -----------------------------------------------------
+test('only on the way back from a fight that has just ended there: not in a cup, not after a belt, a cup, a crown or a new zone', () => {
+  assert.equal(plain({ win: true, stop: { kind: 'bout' } }), true); assert.equal(plain({ win: false, stop: { kind: 'title' } }), true); assert.equal(plain({ free: true }), true); assert.equal(plain({ win: true, zones: [] }), true);
+  for (const o of [null, undefined, { more: true }, { title: true }, { crown: true }, { world: true }, { circuit: {} }, { zones: ['x'] }, { win: true, stop: { kind: 'cup' } }, { win: true, stop: { kind: 'title' } }]) assert.equal(plain(o), false, JSON.stringify(o));
+});
+
+test('never more than so many a day, and what the server asks for is taken only if it is less', async () => {
+  const w = phone(); for (let i = 0; i < FIRST; i++) await w.fight(); let n = 0; for (let i = 0; i < DAY + 5; i++) { w.now += EVERY; if ((await w.fight()) === 'shown') n++; } assert.equal(n, DAY); w.now += 86400000; assert.equal(await w.fight(), 'shown', 'the day after');
+  w.ads.limit({ first: 0, every: 0, day: 999 }); assert.deepEqual([w.ads.most.first, w.ads.most.every, w.ads.most.day], [FIRST, EVERY, DAY]); w.ads.limit({ every: EVERY * 3 }); w.now += EVERY; assert.equal(await w.fight(), 'none'); w.now += EVERY * 2; assert.equal(await w.fight(), 'shown'); w.ads.limit({ on: false }); assert.equal(w.ads.on, false); w.ads.limit({ reward: false }); assert.equal(await w.ads.offer(), null); w.ads.limit(); w.ads.barred = true; assert.equal(w.ads.on, false, 'whoever is under fourteen');
+});
+
+const app = async (o = {}, start = true) => { const win = phoneApp(o), B = new Bridge(win), A = win.__app; B.hello(); const w = { win, B, A, now: 1e12, hushed: [] }; w.net = inApp(B, { now: () => w.now, wait: 50 }); if (start) await w.net.start('adult'); w.ads = new Ads({ id: 'app', net: w.net, store: shelfStore(), now: () => w.now, online: () => true, hush: (on) => w.hushed.push(on) }); w.fight = () => { w.ads.fought(); return w.ads.due ? w.ads.show() : Promise.resolve('none'); }; return w; };
+test('in the app: nothing is asked for before the consent, everything is ready beforehand, and nobody waits for one that is not', async () => {
+  const w = await app({}, false); w.ads.s.n = 5; w.ads.warm(); await nap(10); assert.equal(w.A.count('ads.load'), 0, 'not started'); assert.equal(await w.fight(), 'none'); w.A.o.consent = { can: false }; assert.equal(await w.net.start('adult'), false); w.A.o.consent = { can: true }; assert.equal(await w.net.start('teen'), true); assert.equal(w.A.last('ads.start').age, 'teen');
+  w.ads.warm(); w.ads.warm(); await nap(10); assert.deepEqual(w.A.log.filter((x) => x.op === 'ads.load').map((x) => x.a.kind), ['inter', 'reward'], 'one of each, once'); assert.equal(await w.fight(), 'shown'); assert.deepEqual(w.hushed, [true, false], 'silence, and the sound again'); await nap(10); assert.equal(w.A.count('ads.load'), 3, 'the next one is got ready'); assert.deepEqual(w.A.faults, []);
+});
+
+test('in the app: with nothing to show the game goes straight on, and the network is asked later and later', async () => {
+  const w = await app({ nofill: true }); w.ads.s.n = 5; w.ads.warm(); await nap(10); const n = () => w.A.log.filter((x) => x.op === 'ads.load' && x.a.kind === 'inter').length; assert.equal(n(), 1); w.ads.fought(); assert.equal(w.ads.due, false, 'none ready: none due'); w.ads.warm(); await nap(5); assert.equal(n(), 1, 'not at once'); w.now += 20000; w.ads.warm(); await nap(5); assert.equal(n(), 2); w.now += 20000; w.ads.warm(); await nap(5); assert.equal(n(), 2); w.now += 20000; w.ads.warm(); await nap(5); assert.equal(n(), 3);
+  w.A.emit('ads.state', { kind: 'inter', ready: true }); assert.equal(w.ads.due, true, 'one has come by itself'); assert.equal(await w.ads.show(), 'none', 'and it was not true: the game goes on'); assert.deepEqual(w.hushed, [true, false]);
+});
+
+test('in the app: a video is watched to its end or not, one at a time; one that could not be shown is another thing', async () => {
+  const w = await app(); const play = await w.ads.offer(), ids = { user: 'u', data: `${'a'.repeat(24)}.${'b'.repeat(24)}` }; assert.equal(await play(ids), true); w.A.o.unseen = true; const two = await w.ads.offer(), going = two(ids); assert.equal(w.ads.hushed, true); assert.equal(await two(ids), null, 'one is on the screen'); assert.equal(w.ads.due, false); assert.equal(await going, false); assert.equal(w.ads.hushed, false); w.A.o.nofill = true; await nap(10); const last = await w.ads.offer(); if (last) await last(ids); await nap(10); assert.equal(await w.ads.offer(), null); assert.deepEqual(w.A.faults, []);
+});
+
+test('the strip: only on the pages that stand still, upright, with nothing over them and no keyboard; it goes away at once and comes after a moment', async () => {
+  const ok = { ok: true, mode: 'menu', page: 'roster', modal: false, keyboard: false, w: 390, h: 844 }; for (const p of QUIET) assert.equal(Banner.may({ ...ok, page: p }), true); for (const no of [{ ok: false }, { mode: 'fight' }, { mode: 'result' }, { mode: 'title' }, { page: 'home' }, { page: 'career' }, { page: 'market' }, { page: 'market_goals' }, { page: 'gym' }, { page: 'options' }, { page: 'privacy' }, { page: 'versus' }, { modal: true }, { keyboard: true }, { w: 844, h: 390 }]) assert.equal(Banner.may({ ...ok, ...no }), false, JSON.stringify(no));
+  const win = phoneApp(), B = new Bridge(win), A = win.__app, laid = []; B.hello(); const S = new Banner(B, { lay: (px) => laid.push(px), soon: 10 }); S.look(ok); S.look({ ...ok, page: 'home' }); await nap(20); assert.equal(A.count('ads.banner'), 0, 'only passing by'); S.look(ok); await nap(30); assert.equal(A.banner, 60); assert.deepEqual(laid, [72]); S.look({ ...ok, page: 'book' }); await nap(20); assert.equal(A.count('ads.banner'), 1, 'from one quiet page to another it stays'); A.emit('ads.banner', { h: 90 }); assert.deepEqual(laid, [72, 102]);
+  S.look({ ...ok, modal: true }); assert.deepEqual(laid, [72, 102, 0], 'the room is given back at once'); await nap(10); assert.equal(A.banner, 0); A.emit('ads.banner', { h: 90 }); assert.equal(laid.length, 3); A.o.nofill = true; S.look(ok); await nap(30); assert.equal(laid.length, 3, 'nothing to show: no room taken'); assert.deepEqual(A.faults, []); new Banner(new Bridge({})).look(ok);
 });
 
 // ---- what the server decides -----------------------------------------------------------------------------------

@@ -7,8 +7,8 @@
 <link rel="icon" href="assets/icon.png">
 <link rel="apple-touch-icon" href="assets/icon.png">
 <link rel="manifest" href="manifest.json">
-<meta name="description" content="Boxe 3D per iPhone e iPad: un pollice per le gambe, uno per i pugni, nove avversari fino al titolo.">
-<meta name="claude:search" content="Oath of the Ring (first released as Ultimo Gong) is an original 3D boxing game in Italian that runs in the browser on iPhone, iPad and desktop. Touch controls turn the two thumbs into the two fists. It has a nine-fight career in three arenas, training mini-games, gear and original synthesised music.">
+<meta name="description" content="Boxe 3D per telefono, tablet e computer: un pollice per le gambe, uno per i pugni, nove avversari fino al titolo.">
+<meta name="claude:search" content="Oath of the Ring (first released as Ultimo Gong) is an original 3D boxing game in Italian that runs in the browser on iPhone, iPad, Android and desktop. Touch controls turn the two thumbs into the two fists. It has a nine-fight career in three arenas, training mini-games, gear and original synthesised music.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -29,7 +29,7 @@
 <script>
 // What must be said before the game itself can speak: a system too old for it, a network that dropped half way.
 function stuck(text) { document.getElementById('bootline').textContent = text; document.getElementById('veil').onclick = function () { location.reload(); }; }
-if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) stuck('Questo sistema è troppo vecchio per il gioco: serve iOS 16.4 o successivo.');
+if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) stuck('Questo sistema è troppo vecchio per il gioco: serve ' + (/Android/.test(navigator.userAgent) ? 'una versione più recente di Chrome.' : 'iOS 16.4 o successivo.'));
 </script>
 <script type="module" src="src/main.js" onerror="stuck('La rete si è interrotta. Tocca lo schermo per riprovare.')"></script>
 </body>

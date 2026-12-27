@@ -2,6 +2,7 @@
 import { ALL, FOES, CIRCUITS, foe } from './roster.js';
 import { LOOKS, PLAYER_GEAR } from './looks.js';
 import { appearance, clean } from './maker-rules.js';
+import { shell } from './bridge.js';
 import { T } from './text.js';
 import { FREE, RANGE } from './camera.js';
 import { count, KINDS, LEVELS, PAY, STEP, TRAINS } from './games.js';
@@ -376,14 +377,15 @@ export function browserStore() {
     cloud: null, // set by main.js where the page has a place of its own to keep the career
     /** Sets a copy of an older save aside, once: it is never read back by the game, and never overwritten. */
     backup(raw) { try { if (!localStorage.getItem(`${KEY}-v${raw.v || 1}`)) localStorage.setItem(`${KEY}-v${raw.v || 1}`, JSON.stringify(raw)); } catch { /* no room, or private mode */ } },
+    /** The app puts its copy in the page once, when it opens it: after a reload that one is old, and the one of the page is not. The other way round where the system has emptied the page's memory. So both are looked at, and the farther one wins. */
     read() {
-      try { if (window.__gongSave) return typeof window.__gongSave === 'string' ? JSON.parse(window.__gongSave) : window.__gongSave; } catch { /* fall through */ }
-      try { return JSON.parse(localStorage.getItem(KEY)) || mem; } catch { return mem; }
+      const open = (t) => { try { const s = typeof t === 'string' ? JSON.parse(t) : t; return s && typeof s === 'object' ? s : null; } catch { return null; } }; let here = null; try { here = open(localStorage.getItem(KEY)); } catch { /* private mode */ }
+      const all = [here || mem, open(globalThis.window?.__oathHost?.save), open(globalThis.window?.__gongSave)].filter(Boolean); return all.length ? all.reduce(farther) : null;
     },
     write(s, there = false) {
       mem = s; const t = JSON.stringify(s);
       try { localStorage.setItem(KEY, t); } catch { /* private mode: keep it in memory */ }
-      try { window.webkit?.messageHandlers?.gong?.postMessage({ k: 'save', data: t }); } catch { /* not in the app */ }
+      if (shell.has('save')) shell.tell('app.save', { data: t }); else try { window.webkit?.messageHandlers?.gong?.postMessage({ k: 'save', data: t }); } catch { /* not in the app */ }
       if (this.cloud && !there) this.cloud.write(t);
     },
   };

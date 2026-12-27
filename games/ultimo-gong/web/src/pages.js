@@ -64,7 +64,7 @@ export const Pages = {
       <div class="strap"><img src="${myFace(s.id)}" alt=""><span><b>${esc(s.name)}</b><small>${T.menu.record(s.rec)}${rankBadge(b.rank.id)}</small></span></div>
       <button class="prime" data-a="career"><i></i>${n ? `<img src="${picture(n.foe.id)}" alt="">` : icon('belt')}<b>${M.career}</b>${say.career.map((t) => `<span>${esc(t)}</span>`).join('')}</button>
       ${menu([['quick', M.quick, say.quick, 'glove'], ['multi', M.multi, mail ? esc(say.multi) : say.multi, 'faces', mail ? 1 : ''], ['train', M.train, say.train, 'bag', s.sessions || ''], ['custom', M.custom, say.custom, 'trunks'], ['rank', M.rank, say.rank, 'cup'], ['shop', M.shop, say.shop, 'tag'], ['options', M.options, say.options, 'gear']])}
-      ${H.news ? this.stripOf('news') : `<div class="crawl"><b>${M.crawl}</b><p style="--d:${Math.round(told.join('').length * 0.17)}s">${['', ' aria-hidden="true"'].map((x) => `<span${x}>${told.map((t) => `${esc(t)}<i>/</i>`).join('')}</span>`).join('')}</p></div>`}</section>`);
+      ${H.news ? this.stripOf('news') : this.app.host.strip() || `<div class="crawl"><b>${M.crawl}</b><p style="--d:${Math.round(told.join('').length * 0.17)}s">${['', ' aria-hidden="true"'].map((x) => `<span${x}>${told.map((t) => `${esc(t)}<i>/</i>`).join('')}</span>`).join('')}</p></div>`}</section>`);
   },
 
   // ---- the career ----------------------------------------------------------------------------------------

@@ -3,7 +3,8 @@
 import { Line } from './online.js';
 import { NetMatch } from './netmatch.js';
 import { CODE, fighter, newCode, OWN } from './net.js';
-import { serverUrl } from './netcfg.js';
+import { shell } from './bridge.js';
+import { pageUrl, serverUrl } from './netcfg.js';
 import { ALL, CIRCUITS, foe as foeById } from './roster.js';
 import { GEAR } from './career.js';
 import { LOOKS } from './looks.js';
@@ -38,7 +39,7 @@ export class Friend {
     let name = ''; try { name = localStorage.getItem(NAME) || ''; } catch { /* private mode */ }
     this.sel = { boxer: '', name, code: this.invite };
   }
-  get offered() { return !!serverUrl(); }
+  get offered() { return !!serverUrl() && !this.app.host?.shut; }
   /** A friendly match is under way, from the moment the line is opened until it is left. */
   get active() { return !!this.s; }
   get theirName() { const t = this.s?.them; return t ? t.name || nickOf(t.boxer) : ''; }
@@ -218,9 +219,8 @@ export class Friend {
   }
   async share() {
     const S = this.s; if (!S) return;
-    const u = new URL(location.href); u.hash = ''; u.search = ''; u.searchParams.set('sfida', S.code);
-    const text = T.net.invite(S.code);
-    try { if (navigator.share) { await navigator.share({ title: 'Oath of the Ring', text, url: u.href }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(`${text} ${u.href}`); this.app.toast(T.net.copied); } catch { this.app.toast(u.href); }
+    const text = T.net.invite(S.code); let url = ''; try { const u = new URL(pageUrl()); u.hash = ''; u.search = ''; u.searchParams.set('sfida', S.code); url = u.href; } catch { /* an app, and no public address: the four letters are enough */ }
+    if ((await shell.share({ title: 'Oath of the Ring', text, ...(url && { url }) })) !== 'no') return;
+    this.app.toast((await shell.copy(`${text} ${url}`.trim())) ? T.net.copied : url || S.code);
   }
 }

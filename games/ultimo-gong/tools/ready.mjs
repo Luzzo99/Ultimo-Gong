@@ -1,0 +1,47 @@
+// What is still missing before the game can go in the shops of the apps: one line for each thing, and where it goes. It reads only the files of the project; what is secret is not in there, and is told apart.
+// Usage: node tools/ready.mjs. It ends with 1 while something is missing.
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = new URL('../', import.meta.url), TRIAL = '3940256099942544', APP = /^ca-app-pub-\d{16}~\d{10}$/, UNIT = /^ca-app-pub-\d{16}\/\d{10}$/, NAME = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/i, HTTPS = /^https:\/\/[^\s/]+\.[^\s/]+/;
+/** The text of a file of the project, or null if it is not there. */
+const disk = (f) => { try { return fs.readFileSync(new URL(f, ROOT), 'utf8'); } catch { return null; } };
+/** `KEY = value` or `key=value`, one to a line; of a page of JavaScript, `key: 'value'` or `const KEY = 'value'`. */
+const line = (t, k) => (t || '').match(new RegExp(`^[ \\t]*${k.replace(/\./g, '\\.')}[ \\t]*=[ \\t]*(.*)$`, 'm'))?.[1].replace(/^"(.*?)".*$/, '$1').replace(/\s+(#|\/\/).*$/, '').trim() || '', word = (t, k) => (t || '').match(new RegExp(`(?:^|[\\s{,])(?:const )?${k}(?: = |: )'([^']*)'`, 'm'))?.[1] || '';
+
+/** [what is missing, where it goes], for each thing. read(path): the text of a file, or null. */
+export function missing(read = disk) {
+  const out = [], say = (ok, what, where) => { if (!ok) out.push([what, where]); return ok; }, owner = read('web/src/owner.js'), net = read('web/src/netcfg.js'), O = (k) => word(owner, k), W = 'web/src/owner.js';
+  say(O('name'), 'Il nome di chi pubblica il gioco, persona o società', `${W}, name`); say(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(O('email')), 'L’email per le domande su dati e acquisti', `${W}, email`); say(O('address'), 'L’indirizzo postale di chi vende', `${W}, address`);
+  say(HTTPS.test(O('site')), 'L’indirizzo pubblico del gioco, per i link delle sfide', `${W}, site`); say(HTTPS.test(O('policy')), 'L’indirizzo dell’informativa sulla privacy, dopo aver messo online legale/privacy.html', `${W}, policy`); say(HTTPS.test(O('terms')), 'L’indirizzo delle condizioni, dopo aver messo online legale/termini.html', `${W}, terms`); say(HTTPS.test(O('support')), 'L’indirizzo della pagina di aiuto', `${W}, support`);
+  for (const [f, k] of [['legale/privacy.html', 'name'], ['legale/termini.html', 'email']]) say(read(f)?.includes('Oath of the Ring') && (!O(k) || read(f).includes(O(k).replace(/&/g, '&amp;'))), `La pagina ${f} con i dati di adesso`, 'node tools/make_legal.mjs');
+  say(/^wss:\/\/[^\s/]+\.[^\s/]+/.test(word(net, 'SERVER')), 'L’indirizzo del server', 'web/src/netcfg.js, SERVER');
+
+  // the numbers of AdMob: those that Google gives to everybody for trying must never go in a shop
+  const id = (v, form, what, where) => say(form.test(v) && !v.includes(TRIAL), v.includes(TRIAL) ? `${what}: adesso c’è quello di prova di Google` : v ? `${what}: «${v}» non è scritto bene` : what, where), bundle = (v, what, where) => say(NAME.test(v) && !/^com\.example\b/.test(v), v ? `${what}: adesso c’è «${v}»` : what, where), rewards = [];
+  const A = 'ios/Config/App.xcconfig', R = 'ios/Config/Release.xcconfig', a = read(A), r = read(R), G = 'android/gradle.properties', g = read(G); if (say(a !== null && r !== null, 'L’app per iPhone', 'ios/')) {
+    bundle(line(a, 'OATH_BUNDLE_ID'), 'Il nome definitivo dell’app per iPhone (bundle id)', `${A}, OATH_BUNDLE_ID`); say(/^[A-Z0-9]{10}$/.test(line(a, 'DEVELOPMENT_TEAM')), 'Il Team ID di Apple', `${A}, DEVELOPMENT_TEAM`); id(line(r, 'OATH_ADMOB_APP'), APP, 'AdMob per iPhone, l’app', `${R}, OATH_ADMOB_APP`); id(line(r, 'OATH_AD_INTER'), UNIT, 'AdMob per iPhone, l’annuncio dopo gli incontri', `${R}, OATH_AD_INTER`); if (id(line(r, 'OATH_AD_REWARD'), UNIT, 'AdMob per iPhone, il video con premio', `${R}, OATH_AD_REWARD`)) rewards.push(line(r, 'OATH_AD_REWARD')); if (line(r, 'OATH_AD_BANNER')) id(line(r, 'OATH_AD_BANNER'), UNIT, 'AdMob per iPhone, la striscia', `${R}, OATH_AD_BANNER (si può anche lasciare vuoto)`);
+    say(read('ios/UltimoGong/GoogleService-Info.plist') !== null, 'Il file di Firebase per iPhone', 'ios/UltimoGong/GoogleService-Info.plist');
+  }
+  if (say(g !== null, 'L’app per Android', 'android/')) {
+    bundle(line(g, 'oath.applicationId'), 'Il nome definitivo dell’app per Android (pacchetto)', `${G}, oath.applicationId`); id(line(g, 'oath.admob.app'), APP, 'AdMob per Android, l’app', `${G}, oath.admob.app`); id(line(g, 'oath.admob.inter'), UNIT, 'AdMob per Android, l’annuncio dopo gli incontri', `${G}, oath.admob.inter`); if (id(line(g, 'oath.admob.reward'), UNIT, 'AdMob per Android, il video con premio', `${G}, oath.admob.reward`)) rewards.push(line(g, 'oath.admob.reward')); if (line(g, 'oath.admob.banner') !== 'no') id(line(g, 'oath.admob.banner'), UNIT, 'AdMob per Android, la striscia', `${G}, oath.admob.banner (oppure no)`);
+    say(read('android/app/google-services.json') !== null, 'Il file di Firebase per Android', 'android/app/google-services.json'); const k = read('android/keystore.properties'); say(k !== null && ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].every((x) => line(k, x)), 'La chiave con cui si firma l’app per Android', 'android/keystore.properties, partendo da keystore.properties.example');
+  }
+
+  const S = 'server/wrangler.toml', s = read(S), V = (k) => line(s, k), same = (k, is, what) => say(V(k) && (!is || V(k) === is), V(k) ? `${what}: «${V(k)}» non è quello dell’app` : what, `${S}, [vars], ${k}`); if (say(s !== null, 'Il server', 'server/')) {
+    same('APPLE_BUNDLE', line(a, 'OATH_BUNDLE_ID'), 'Il nome dell’app per iPhone, per controllare gli acquisti'); say(/^\d{6,}$/.test(V('APPLE_APP_ID')), 'Il numero dell’app in App Store Connect (Apple ID)', `${S}, [vars], APPLE_APP_ID`); same('APPLE_ISSUER', '', 'L’Issuer ID di App Store Connect'); same('APPLE_KEY_ID', '', 'Il Key ID della chiave per gli acquisti'); same('GOOGLE_PACKAGE', line(g, 'oath.applicationId'), 'Il nome dell’app per Android, per controllare gli acquisti');
+    same('GOOGLE_PUSH_AUDIENCE', '', 'L’indirizzo a cui Google avvisa dei rimborsi (audience)'); same('GOOGLE_PUSH_EMAIL', '', 'L’email dell’account di servizio che manda gli avvisi di Google'); const units = V('ADMOB_UNITS'); say(units && !units.includes(TRIAL) && rewards.every((u) => units.includes(u.split('/')[1])), units.includes(TRIAL) ? 'I video con premio che il server riconosce: adesso ci sono quelli di prova di Google' : 'I video con premio che il server riconosce, quello di iPhone e quello di Android', `${S}, [vars], ADMOB_UNITS`); say(V('SANDBOX') !== '1', 'Gli acquisti di prova sono ancora accettati: togli SANDBOX', `${S}, [vars], SANDBOX`);
+  }
+  return out;
+}
+/** What cannot be seen from here: it is secret, or it is on the site of somebody else. */
+export const UNSEEN = [
+  ['APPLE_KEY, il file .p8 di App Store Connect', 'cd server && npx wrangler secret put APPLE_KEY'], ['GOOGLE_KEY, la chiave JSON dell’account di servizio', 'cd server && npx wrangler secret put GOOGLE_KEY'], ['I prodotti da vendere, con i prezzi di server/config.js', 'App Store Connect e Play Console'], ['Il messaggio per il consenso in Europa', 'AdMob, Privacy e messaggi'],
+  ['Le schede «Privacy dell’app» e «Sicurezza dei dati», la fascia di età, i dati di chi vende', 'App Store Connect e Play Console'], ['Una rilettura di informativa e condizioni da parte di un legale', 'web/src/legal.js'],
+];
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const l = missing(), show = ([what, where]) => console.log(`- ${what} → ${where}`);
+  if (l.length) { console.log(l.length === 1 ? 'Manca ancora una cosa:' : `Mancano ancora ${l.length} cose:`); l.forEach(show); } else console.log('Nei file del progetto c’è tutto.');
+  console.log('\nDa qui non si vede, controlla tu:'); UNSEEN.forEach(show); process.exitCode = l.length ? 1 : 0;
+}

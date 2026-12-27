@@ -50,7 +50,7 @@
 .ringmate > div:not(.ink)::before { content: ''; position: absolute; z-index: -1; inset: 0 0 0 -99px; transform: skewX(var(--cut)); background: linear-gradient(90deg, #0a0706, #1c1411); box-shadow: .3rem 0 0 #0a0706, .6rem 0 0 var(--gold); }
 .ringmate small { font: 700 1.6rem/1.2 var(--txt); color: var(--gold); } .ringmate h1 { font: 400 min(7.4rem, 18vmin)/.95 var(--disp); } .ringmate p { margin: .2rem 0 .7rem; font: 700 1.7rem/1.1 var(--txt); } .ringmate q { display: block; font: 500 1.7rem/1.25 var(--txt); quotes: '«' '»'; }
 @media (orientation: landscape) { .ringmate img { left: auto; right: 7%; height: 112%; bottom: -12%; } }
-.ringmate .ink { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; height: calc(6px + env(safe-area-inset-bottom)); }
+.ringmate .ink { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; height: calc(6px + var(--eb)); }
 
 /* ---- crescita e quaderno ---- */
 /* who trains, on the wall of the gym: gold is his corner. The notebook hangs beside him */

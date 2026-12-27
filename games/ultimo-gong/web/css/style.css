@@ -13,7 +13,9 @@
   --italia: linear-gradient(178deg, #4a9f66 0%, #b4cc8c 34%, #f2e0ae 64%, #d9633f 100%); --europa: linear-gradient(178deg, #5a8fca 0%, #a6c3d6 36%, #ecdfbf 66%, #c98a4b 100%); --messico: linear-gradient(178deg, #df5586 0%, #f29160 34%, #f6c95a 64%, #2aa197 100%); --usa: linear-gradient(178deg, #d24a46 0%, #f08d69 32%, #f3deb4 64%, #4c74b6 100%);
   --medio: linear-gradient(178deg, #3f86a4 0%, #dcae62 40%, #f2d592 68%, #bb6a35 100%); --asia: linear-gradient(178deg, #e87440 0%, #f4b06a 36%, #f6e0b2 66%, #3b8d92 100%); --resto: linear-gradient(178deg, #30a694 0%, #93ceb3 34%, #f5e2a5 66%, #ef8c50 100%); --mondo: linear-gradient(178deg, #c4952f 0%, #ecc765 36%, #f8ecc4 68%, #a8402f 100%);
   --c-italia: #2f7a49; --c-europa: #345f94; --c-messico: #a93c62; --c-usa: #982b2d; --c-medio: #9c6c1f; --c-asia: #b04c20; --c-resto: #1f7466;
-  --t: max(12px, env(safe-area-inset-top)); --b: max(14px, env(safe-area-inset-bottom)); --l: max(16px, env(safe-area-inset-left)); --r: max(16px, env(safe-area-inset-right));
+  --st: 0px; --sr: 0px; --sb: 0px; --sl: 0px; --ad: 0px; /* the edges of the screen as an app measures them, and its strip with an advertisement: outside.js */
+  --et: max(env(safe-area-inset-top), var(--st)); --eb: max(env(safe-area-inset-bottom), var(--sb));
+  --t: max(12px, var(--et)); --b: max(14px, var(--eb)); --l: max(16px, env(safe-area-inset-left), var(--sl)); --r: max(16px, env(safe-area-inset-right), var(--sr));
   --disp: Anton, Impact, 'Arial Narrow', sans-serif; --fat: 'Bowlby One', Impact, sans-serif; --slab: Ultra, Georgia, serif; --txt: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   color-scheme: dark;
 }
@@ -26,6 +28,8 @@ body { position: fixed; inset: 0; -webkit-user-select: none; user-select: none; 
 #hud, #top { pointer-events: none; }
 #ui, .layer { pointer-events: none; }
 .layer { position: absolute; inset: 0; }
+/* with a strip of advertising under it a page ends above it, and nothing of it is hidden or within reach of a thumb that slips */
+.ad .layer { bottom: calc(var(--ad) + var(--eb)); } .ad .layer > * { --b: 14px; } .ad #ui::after { content: ''; position: absolute; inset: auto 0 0; height: calc(var(--ad) + var(--eb)); background: #060403; }
 .layer > * { pointer-events: auto; }
 .layer.gone > * { pointer-events: none; }
 .sight { display: block; pointer-events: none; }
@@ -152,7 +156,7 @@ claude-share { justify-self: center; margin-top: 6px; --claude-color: var(--pape
 .versus .half span { font: 400 clamp(14px, 4vmin, 21px)/1.15 var(--slab); }
 .versus .mid { position: relative; z-index: 3; background: var(--ink); color: var(--paper); text-align: center; padding: 9px 10px 11px; font: 400 clamp(20px, 6vmin, 34px)/1 var(--disp); text-transform: uppercase; animation: slamM .4s .34s cubic-bezier(.2, 1.4, .3, 1) both; }
 .versus .mid small { display: block; font: 500 16px/1.2 var(--txt); text-transform: none; margin-top: 4px; opacity: .85; }
-.versus .ink { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; height: calc(6px + env(safe-area-inset-bottom)); }
+.versus .ink { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; height: calc(6px + var(--eb)); }
 @keyframes slamL { from { transform: translateX(-110%); } } @keyframes slamR { from { transform: translateX(110%) scaleX(-1); } } @keyframes slamM { from { transform: scale(2.2); opacity: 0; } }
 
 /* ---- fight display ---- */

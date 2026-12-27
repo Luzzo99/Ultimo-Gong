@@ -6,7 +6,7 @@
 //   hello, state {boxer, south} → {} · start {kind, level, rules} → { ticket, again? } · finish {ticket, tape, seen} → { result: { …, coins, goals: [{ id, coins, gems }] }, again? } · drop {ticket} → { kept }
 //   shop → { wares: { id: { coins?, gems?, eur?, was?: { coins, gems }, until?, left?: [pieces he has not got, [] when it is all his], worth?: cents, of what is not sold for money } }, gems: [packs], coins: [packs], pay: null or { kind } }
 //   quote {what, with, who?: for a kit} → { quote: { what, with, price, was?, until?, have, after, why, left?, who?, before?, now? } }, or for 'session' and 'fast' the one of training.js · buy {what, with, key, price} → { bought: { what, with, coins or gems, got: [ids] }, again? }
-//   video → { video: { id } }, before one is watched · watched {video: id} → { coins, again? }
+//   video {for?: 'goals', 'train' or 'session'} → { video: { id } }, before one is watched · watched {id} → { coins, or session: 1; again? }
 //   wear {slot, id} · {slot: 'kit', who, id} · {slot: 'pupil', id} → {}
 //   order {what, key, price, ok: true} → { order, go: what the phone has to do to pay, again? } · receipt {receipt} → { order, got: { ids?, gems?, coins? }, again? } · restore {receipts?} → { got: [orders], known } · testpay {order, how} → { receipt: or null }, only where PAY=prova
 // `what` of a movement (state.moves): welcome, grant, train, goal, video, session, fast, buy, paid, pack, swap (gems instead of something he had already), refund, unrefund.

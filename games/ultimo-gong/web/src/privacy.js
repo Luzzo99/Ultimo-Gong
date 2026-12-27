@@ -1,0 +1,81 @@
+// What has to be asked before anything leaves the phone, and the page where the answers can be changed. The questions exist only inside an app, that can show advertisements, count and sell; they come in this order, once, and
+// only over the menu: how old he is, the consent to the advertisements (the window of Google, that the app opens), the statistics. Under fourteen there is nothing else to ask: no advertisements, no statistics, no real money.
+// The page is in the settings, inside an app or where there is a server; elsewhere nothing leaves the phone, and there is nothing to say.
+import { shell } from './bridge.js';
+import { btn, head, seg } from './bits.js';
+import { esc } from './hud.js';
+import { DATED, legal } from './legal.js';
+import { metrics } from './metrics.js';
+import { OWNER } from './owner.js';
+import { T } from './text.js';
+
+const KEPT = 'oath-privacy', AGES = ['child', 'teen', 'adult'], HOLD = 12000; // ms that the menu waits, the first time, for the window of the consent
+const device = () => { try { return globalThis.localStorage; } catch { return null; } };
+
+export class Privacy {
+  constructor(app, { bridge = shell, store = device(), stats = metrics } = {}) { Object.assign(this, { app, bridge, store, stats, busy: false, done: false, sheet: null, answer: null }); this.s = this.read(); this.apply(); }
+  read() { try { const s = JSON.parse(this.store.getItem(KEPT)); return { age: AGES.includes(s.age) ? s.age : '', stats: typeof s.stats === 'boolean' ? s.stats : null, can: s.can === true, options: typeof s.options === 'string' ? s.options : '' }; } catch { return { age: '', stats: null, can: false, options: '' }; } }
+  put(o) { Object.assign(this.s, o); try { this.store.setItem(KEPT, JSON.stringify(this.s)); } catch { /* private mode: asked again the next time */ } }
+  /** There is a reason to ask: this app can do one of the things that depend on the answers. */
+  get asks() { const B = this.bridge; return B.inside && ['ads', 'stats', 'store'].some((c) => B.has(c)); }
+  get child() { return this.bridge.inside && this.s.age === 'child'; }
+  /** Real money may be spoken of: in an app, only after he has said that he is fourteen or more. */
+  get money() { return !this.bridge.inside || this.s.age === 'teen' || this.s.age === 'adult'; }
+  /** The page has something to say. */
+  get shown() { return this.bridge.inside || !!this.app.friend?.offered; }
+  apply() { const A = this.app.ads; if (A) A.barred = this.child; if (this.asks) this.stats.allow(this.s.stats === true && !this.child && !!this.s.age); }
+
+  /** Once each time that the game is opened, over the menu. first: this is a good moment for whoever has never been asked. True when it has gone through all of it now. */
+  async open(first = false) {
+    if (!this.asks || this.busy || this.done || (!this.s.age && !first)) return false; this.busy = true; const B = this.bridge, P = T.privacy, fresh = !this.s.age;
+    try {
+      if (fresh) { const L = P.age; this.put({ age: await this.choose(`<h2>${L.title}</h2><p>${L.say}</p>${AGES.map((k) => btn('prv', L.bands[k], 'wide', `say:${k}`)).join('')}`, L.title) }); this.apply(); this.app.host?.fresh(); }
+      this.done = true; if (this.child) return true;
+      if (B.has('consent')) { const hold = fresh && this.up(`<p class="pulse">${T.online.market.wait}</p>`), t = hold && setTimeout(() => hold.remove(), HOLD); try { this.heard(await B.ask('consent.gather', { age: this.s.age })); } catch { /* no network: what he had said the last time still holds */ } clearTimeout(t); if (hold) hold.remove(); }
+      if (B.has('stats') && this.s.stats === null) { const L = P.stats; this.put({ stats: (await this.choose(`<h2>${L.ask}</h2><p>${L.say}</p><div class="ways">${btn('prv', L.no, '', 'say:no')}${btn('prv', L.yes, '', 'say:yes')}</div>`, L.ask)) === 'yes' }); this.apply(); }
+      await this.advertise(); return true;
+    } finally { this.busy = false; }
+  }
+  heard(r) { this.put({ can: r.can === true, options: ['required', 'notRequired', 'unknown'].includes(r.options) ? r.options : 'unknown' }); }
+  /** The advertisements may be got ready, or must stop. */
+  async advertise() { const A = this.app.ads, N = A?.net; if (!N?.start) return; if (!this.s.can || this.child) N.stop(); else if (await N.start(this.s.age)) A.warm(); this.app.host?.look(); }
+  up(html, name = '') { const e = this.app.ui.add(`<div class="modal prv" role="dialog" aria-modal="true"${name ? ` aria-label="${esc(name)}"` : ''}><div class="sheet" tabindex="-1">${html}</div></div>`); this.app.navEl = null; return e; }
+  /** A question that has to be answered: it stays, also when the page under it is drawn again. */
+  choose(html, name) { return new Promise((ok) => { this.answer = (v) => { this.answer = null; this.sheet.remove(); this.sheet = null; ok(v); }; this.sheet = this.up(html, name); }); }
+  again() { if (this.sheet && !this.sheet.isConnected) this.app.ui.root.append(this.sheet); }
+
+  // ---- the page -------------------------------------------------------------------------------------
+  take(v = '', el = null) {
+    const [k, a] = v.split(':'), U = this.app.ui; return ({
+      '': () => this.page(), say: () => this.answer?.(a), stats: () => { this.put({ stats: a === '1' }); this.apply(); this.page(); }, ads: () => this.options(el), policy: () => this.text('policy'), terms: () => this.text('terms'), site: () => this.bridge.url(OWNER[a]), shut: () => el.closest('.modal').remove(),
+      restore: () => this.restore(el), export: () => this.export(el), erase: () => this.eraseAsk(), eraseGo: () => this.eraseSure(el), eraseYes: () => this.erase(el), copy: () => this.copy(U.root.querySelector('.diag')?.textContent || ''),
+    })[k]?.();
+  }
+  page() {
+    const P = T.privacy, B = this.bridge, s = this.s, S = s.age && !this.child, lbl = (t) => `<h3 class="lbl">${t}</h3>`, say = (t) => `<p class="why">${t}</p>`, top = this.app.ui.root.querySelector('[data-at="privacy"] .scroll')?.scrollTop || 0, sells = B.has('store') || (!B.inside && this.app.acc?.state?.pay), link = OWNER.support || OWNER.policy;
+    this.app.ui.set(`<section class="screen solid priv" data-at="privacy">${head(P.title, 'options')}<div class="scroll">${this.asks && s.age ? say(P.band[s.age]) : ''}
+      ${S && B.has('stats') ? `<div class="opt"><span>${P.stats.title}</span>${seg('prv', [T.options.off, T.options.on], s.stats ? 1 : 0).replace(/data-v="/g, 'data-v="stats:')}</div>${say(P.stats.what)}` : ''}${S && B.has('consent') && s.options === 'required' ? `${btn('prv', P.ads, 'ghost wide', 'ads')}${say(P.adsSay)}` : ''}
+      ${lbl(P.read)}<div class="stack">${btn('prv', P.policy, 'ghost wide', 'policy')}${btn('prv', P.terms, 'ghost wide', 'terms')}${link ? btn('prv', P.help, 'ghost wide', `site:${OWNER.support ? 'support' : 'policy'}`) : ''}</div>
+      ${sells && this.money && this.app.friend.offered ? `${lbl(P.buys)}${btn('prv', T.online.market.bank.restore, 'ghost wide', 'restore')}` : ''}${this.app.member ? `${lbl(P.data)}${say(P.dataSay)}<div class="stack">${btn('prv', P.export, 'ghost wide', 'export')}${btn('prv', P.erase, 'ghost wide', 'erase')}</div>` : ''}</div></section>`);
+    const e = this.app.ui.root.querySelector('.scroll'); if (e) e.scrollTop = top;
+  }
+  /** The policy or the terms: the same words as on the pages for the site (legal.js). */
+  text(k) { const D = legal()[k]; this.app.ui.set(`<section class="screen solid" data-at="${k}">${head(D.title, 'privacy')}<div class="scroll law">${D.parts.map(([t, l]) => `<h3>${t}</h3>${l.map((p) => (p.startsWith('- ') ? `<p class="li">${esc(p.slice(2))}</p>` : `<p>${esc(p)}</p>`)).join('')}`).join('')}<p class="small">${T.privacy.dated(DATED)}</p></div></section>`); this.app.ui.root.querySelector('.scroll').scrollTop = 0; }
+  /** The choices about the advertisements again, where the law wants a way back to them. */
+  async options(el) { if (this.busy) return; this.busy = true; el?.classList.add('sent'); try { this.heard(await this.bridge.ask('consent.options')); await this.advertise(); } catch { this.app.toast(T.privacy.adsLate); } finally { this.busy = false; el?.classList.remove('sent'); } }
+  /** The account online, open, or null: the reason has already been said. */
+  async account() { const A = await this.app.account(); return A?.state ? A : null; }
+  async restore(el) { el.classList.add('sent'); const A = await this.account(), M = A && (await A.store()); el.classList.remove('sent'); if (M) await M.restore(el); }
+  async export(el) {
+    const A = await this.account(); if (!A) return; const out = await A.talk('export', {}, el); if (!out) return; if (out.error) return this.app.toast(T.online.errors[out.error] || T.online.errors.bad);
+    const { state, token, ...rest } = out, data = JSON.stringify(rest.data ?? rest.export ?? rest, null, 1), P = T.privacy; this.up(`<h2>${P.exported}</h2><pre class="diag">${esc(data)}</pre><div class="ways">${btn('prv', T.close, 'ghost', 'shut')}${btn('prv', T.online.market.code.copy, 'red', 'copy')}</div>`, P.exported);
+  }
+  async copy(text) { this.app.toast((await this.bridge.copy(text)) ? T.privacy.copied : T.diag.noCopy); }
+  /** Twice, and the second time with a box to be ticked: nothing comes back from this. */
+  eraseAsk() { const P = T.privacy; this.up(`<h2>${P.eraseAsk}</h2><p>${P.eraseSay}</p><div class="ways">${btn('prv', P.eraseNo, 'red', 'shut')}${btn('prv', P.eraseGo, 'ghost', 'eraseGo')}</div>`, P.eraseAsk); }
+  eraseSure(el) {
+    const P = T.privacy; el.closest('.modal').remove(); const e = this.up(`<h2>${P.eraseSure}</h2><p>${P.eraseSay}</p><label class="ok7"><input type="checkbox"><span>${P.eraseTick}</span></label><div class="ways">${btn('prv', P.eraseNo, '', 'shut')}<button class="btn red" data-a="prv" data-v="eraseYes" disabled>${P.eraseYes}</button></div>`, P.eraseSure);
+    const box = e.querySelector('input'); box.onchange = () => { e.querySelector('[data-v="eraseYes"]').disabled = !box.checked; };
+  }
+  async erase(el) { const A = await this.account(); if (!A) return; const out = await A.talk('erase', { sure: true }, el); if (!out) return; if (out.error && out.error !== 'auth') return this.app.toast(T.online.errors[out.error] || T.online.errors.bad); A.forget(); this.page(); this.app.toast(T.privacy.erased); }
+}

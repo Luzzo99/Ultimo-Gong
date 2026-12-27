@@ -23,7 +23,7 @@ export function act(a, m, now, C, rates, chance) {
   if (op === 'buy') r = (own ? buy : buyWare)(a, now, body, C);
   if (op === 'shop') r = shelf(a, now, C, pay);
   if (op === 'wear') r = wear(a, now, body, C);
-  if (op === 'video') r = video(a, now, chance.id(), C);
+  if (op === 'video') r = video(a, now, chance.id(), C, body.for);
   if (op === 'watched') r = watched(a, now, body, C);
   if (op === 'order') { r = order(a, now, body, pay, { id: chance.id(), ref: chance.ref() }, C); if (r.order) r = { ...r, order: seen(a, r.order), inner: { order: r.order } }; }
   if (op === 'auth') r = { inner: { ref: a.ref, orders: a.orders } };

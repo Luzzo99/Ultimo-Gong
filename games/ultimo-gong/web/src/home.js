@@ -1,9 +1,11 @@
 // On a site of its own the game keeps a complete copy on the device, so that it opens without a network, takes a
 // newer version between one visit and the next, and shows the way to the Home Screen.
-// Inside claude.ai (a frame) and inside the iOS app there is nothing to do, and this file does nothing.
+// Inside claude.ai (a frame) and inside the apps for iPhone and Android there is nothing to do, and this file does nothing: there the files are already on the device, and the store brings the new ones.
 // To try it on a computer open http://gong.localhost:PORT/ : plain localhost keeps no copy, so that every change shows at once.
+import { shell } from './bridge.js';
+
 const sw = navigator.serviceWorker;
-const own = !!sw && isSecureContext && window.top === window && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const own = !!sw && !shell.inside && isSecureContext && window.top === window && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 const later = (ms) => new Promise((r) => setTimeout(r, ms));
 const LOOK = 2500, FETCH = 20000, TURN = 'gong-turned'; // how long the start of the game waits for word of a newer version, and for the version itself; when this page last started again for one
 const installed = () => navigator.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;

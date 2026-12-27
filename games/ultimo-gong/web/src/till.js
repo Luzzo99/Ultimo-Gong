@@ -1,0 +1,60 @@
+// The till of the apps: real purchases, through the store of the phone. The store says what a thing costs there and takes the money; the server, shown the receipt, says whether it is good, and gives what was bought; only after its yes the
+// store is told that it is done. Until then the receipt stays on this device and in the store, and is shown again every time that the game is opened: a purchase that has been paid is never lost, whatever goes down in between.
+// In a browser there is no store: there the prices are those of the server, and only the receipts are kept here.
+import { shell } from './bridge.js';
+import { metrics } from './metrics.js';
+import { T } from './text.js';
+
+const PAPERS = 'oath-receipts', MOST = 10, TRIES = 5; // receipts kept at most; how many times one that the server refuses is shown again
+const device = () => { try { return globalThis.localStorage; } catch { return null; } };
+const parse = (t) => { try { const l = JSON.parse(t || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
+/** The receipts that the server has not had yet: { r: the receipt, tx, id: what the store calls it and what was bought, no: how many times it was refused }. Those of before are only texts. */
+export function papers(bridge = shell, store = device()) { let t = ''; try { t = store.getItem(PAPERS) || ''; } catch { /* nothing is kept here */ } return parse(t || bridge.kept('receipts')).map((x) => (typeof x === 'string' ? { r: x } : x)).filter((x) => x && typeof x.r === 'string'); }
+
+export class Till {
+  constructor(acc, { bridge = shell, store = device() } = {}) { Object.assign(this, { acc, app: acc.app, bridge, store, goods: new Map(), asked: '', buying: false, busy: false }); }
+  /** The money goes through the store of the phone. */
+  get native() { return this.bridge.has('store'); }
+
+  // ---- what things cost --------------------------------------------------------------------------------
+  /** Asks the store about these things. True: something is different. A thing that it does not know has no button. */
+  async load(ids) {
+    const k = ids.join(); if (!this.native || !ids.length || (k === this.asked && this.goods.size)) return false; let r; try { r = await this.bridge.ask('store.products', { ids }); } catch { return false; } const was = this.goods.size; this.asked = k;
+    this.goods = new Map((Array.isArray(r.items) ? r.items : []).filter((p) => p && ids.includes(p.id) && typeof p.price === 'string' && p.price).map((p) => [p.id, { price: p.price.slice(0, 30), micros: +p.micros || 0, currency: /^[A-Z]{3}$/.test(p.currency) ? p.currency : '' }])); return this.goods.size > 0 || was > 0;
+  }
+  /** How the price of a thing is written: as the store writes it in an app, from the cents of the server elsewhere. '': it cannot be bought with money here. */
+  cash(id, cents) { return !cents ? '' : this.native ? this.goods.get(id)?.price || '' : T.online.money(cents); }
+  /** What this many gems are worth in money, at the price of the smallest pack, which is the dearest: never less than what they would cost. unit: { id, gems, eur }, that pack. '' where nobody speaks of money. */
+  worth(gems, unit) {
+    if (!unit?.gems || !unit.eur || !(gems > 0)) return ''; const p = this.native ? this.goods.get(unit.id) : { micros: unit.eur * 10000, currency: 'EUR' }; if (!p?.micros || !p.currency) return '';
+    try { const f = new Intl.NumberFormat('it-IT', { style: 'currency', currency: p.currency }), small = f.resolvedOptions().maximumFractionDigits ? 10 : 1; return T.online.market.bank.about(f.format(Math.ceil((p.micros * gems * small) / unit.gems / 1e6 - 1e-9) / small)); } catch { return ''; }
+  }
+
+  // ---- buying --------------------------------------------------------------------------------------------
+  /** An order that the server has written, at the till of the store. D: { id, order, go }. 'paid' and delivered: { got }; or { state: 'pending', 'cancelled', 'kept', 'busy', 'offline', 'failed' }. */
+  async buy(D) {
+    if (this.buying) return { state: 'busy' }; this.buying = true; const go = D.go && typeof D.go === 'object' ? D.go : {}, end = (state, more = {}) => { const how = { paid: 'paid', kept: 'paid', pending: 'pending', cancelled: 'cancelled' }[state] || 'failed'; metrics.log('checkout_end', { item_id: D.id, state: how }); return { state, ...more }; };
+    try {
+      const r = await this.bridge.ask('store.buy', { id: go.product || D.id, account: go.account || this.acc.state?.ref || '', order: D.order.id });
+      if (r.state === 'pending') return end('pending'); if (r.state !== 'paid') return end('cancelled'); const p = { r: String(r.receipt || ''), tx: r.tx, id: D.id }; this.keep(p); const got = await this.hand(p); return got.pending ? end('pending') : got.error ? end('kept', { why: got.error }) : end('paid', { got });
+    } catch (e) { return end({ cancelled: 'cancelled', busy: 'busy', offline: 'offline' }[e.code] || 'failed'); } finally { this.buying = false; }
+  }
+  file(l) { const t = l.length ? JSON.stringify(l.slice(-MOST).map((p) => (p.tx || p.no ? p : p.r))) : null; try { if (t) this.store.setItem(PAPERS, t); else this.store.removeItem(PAPERS); } catch { /* private mode: the store of the phone has it, and «Ripristina» finds it */ } this.bridge.keep('receipts', t); }
+  get papers() { return papers(this.bridge, this.store); }
+  keep(p) { if (p.r) this.file([...this.papers.filter((x) => x.r !== p.r), p]); }
+  drop(p) { this.file(this.papers.filter((x) => x.r !== p.r)); }
+  /** Shows a receipt to the server. A payment that is still to come is not a yes: nothing changes. Its yes, also when it had it already, is what the store waits for. One of another profile is left to that profile; one that is refused is shown again a few times, and then only the store has it. */
+  async hand(p, el = null) {
+    const out = await this.acc.ask('receipt', { receipt: p.r }); if (out.pending) return out; if (!out.error) { this.drop(p); if (p.tx && this.native) this.bridge.tell('store.finish', { tx: p.tx }); return out; }
+    if (out.error === 'receipt') { const no = (p.no || 0) + 1; if (!this.native || no >= TRIES) this.drop(p); else this.file(this.papers.map((x) => (x.r === p.r ? { ...x, no } : x))); } else if (out.error === 'other') this.drop(p); return out;
+  }
+  /** Everything that has been paid and not delivered yet: what is kept here, and what the store says. told(name, out): one has arrived. It stops where there is no network. */
+  async sweep(told = () => {}) {
+    if (this.busy || this.buying) return 0; this.busy = true; let n = 0; try {
+      if (this.native) try { const r = await this.bridge.ask('store.owed'); for (const x of Array.isArray(r.items) ? r.items : []) if (x?.receipt && !this.papers.some((p) => p.r === x.receipt)) this.keep({ r: String(x.receipt), tx: x.tx, id: x.id }); } catch { /* the store does not answer: the next time */ }
+      for (const p of this.papers) { const out = await this.hand(p); if (out.error === 'unreachable') break; if (out.error || out.again || out.pending) continue; n++; told(out.order?.name || '', out); }
+    } finally { this.busy = false; } return n;
+  }
+  /** «Ripristina»: the store looks for everything that this customer has bought. Null: he has thought better of it, or it did not answer. */
+  async look() { if (!this.native) return []; try { const r = await this.bridge.ask('store.restore'); return (Array.isArray(r.receipts) ? r.receipts : []).filter((x) => typeof x === 'string'); } catch (e) { return e.code === 'cancelled' ? null : e.code === 'offline' ? null : []; } }
+}
