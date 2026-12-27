@@ -177,7 +177,7 @@ export class Hud {
   /** What comes next, one after the other. Written again only when it changes. */
   queue(D) {
     const L = D.ahead(6), key = L.map((n) => (n.act || n.type) + n.side + (n.done ? (n.q > 0.3 ? 1 : 0) : '')).join() + (D.next ? L.indexOf(D.next) : ''); if (this.last.queue === key) return; this.last.queue = key;
-    this.queueEl.innerHTML = L.map((n) => `<i class="${n.done ? (n.q > 0.3 ? 'ok' : 'ko') : n === D.next ? 'now' : ''} ${n.act === 'slip' ? 'slip' : ''}">${n.act === 'slip' ? gesture('aside', n.side === 'L' ? 'L' : 'R') : n.of ? gesture(...drawn(n.type, n.side, this.lead)) : `<b>${n.side === 'B' ? '2' : n.side === 'A' ? '=' : T.hand[n.side]}</b>`}</i>`).join('');
+    this.queueEl.innerHTML = L.map((n) => `<i class="${n.done ? (n.q > 0.3 ? 'ok' : 'ko') : n === D.next ? 'now' : ''} ${n.act === 'slip' ? 'slip' : ''}">${n.act === 'slip' ? gesture('slipB', n.side === 'L' ? 'L' : 'R') : n.of ? gesture(...drawn(n.type, n.side, this.lead)) : `<b>${n.side === 'B' ? '2' : n.side === 'A' ? '=' : T.hand[n.side]}</b>`}</i>`).join('');
   }
   showCue(cue) {
     const on = !!(cue && cue.show && cue.side), e = this.cueEl; if (!e) return;

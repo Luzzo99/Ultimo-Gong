@@ -17,7 +17,7 @@ function hand(w = 390, h = 844, inset = { bottom: 34, top: 59 }, more = {}) {
   const log = [], T = Object.assign(new Thumbs((c) => log.push(c)), more); T.lay(w, h); T.knobs = knobs(w, h, inset, { flip: T.flip }); if (!more.shown) T.shown = both(); const at = { ...rest(w, h, inset), ...T.knobs };
   const o = { T, log, at, t: 1000, id: 0, down(b, dx = 0, dy = 0) { const id = ++o.id, f = { id, x: at[b].x + dx, y: at[b].y + dy }; T.down(id, f.x, f.y, o.t); return f; },
     go(f, dx, dy, ms) { const n = Math.max(1, Math.round(ms / 8)), { x, y } = f; for (let i = 1; i <= n; i++) { o.t += ms / n; f.x = x + (dx * i) / n; f.y = y + (dy * i) / n; T.move(f.id, f.x, f.y, o.t); T.tick(o.t); } }, wait(ms) { for (let i = 0; i < ms / 8; i++) { o.t += 8; T.tick(o.t); } }, up(f) { T.up(f.id, o.t); }, touch(b, ms = 60) { const f = o.down(b); o.wait(ms); o.up(f); },
-    acts: () => log.filter((c) => !['guard', 'move'].includes(c.k)).map((c) => [c.k, c.type, c.side, c.dir].filter((v) => v !== undefined && v !== '').join(' ')), said: (k) => log.filter((c) => c.k === k), last: (k) => log.filter((c) => c.k === k).pop() };
+    acts: () => log.filter((c) => !['guard', 'move', 'empty'].includes(c.k)).map((c) => [c.k, c.type, c.side, c.dir].filter((v) => v !== undefined && v !== '').join(' ')), said: (k) => log.filter((c) => c.k === k), last: (k) => log.filter((c) => c.k === k).pop() };
   return o;
 }
 
@@ -50,13 +50,17 @@ test('the dodge: one order at the touch, none while it is kept down, and it tell
   for (const [dx, dy, x, y] of [[-60, 0, -1, 0], [60, 0, 1, 0], [0, 60, 0, -1], [0, -60, 0, 1]]) { const s = hand(), w = s.down('left'); s.go(w, dx, dy, 100); s.touch('dodge'); const c = s.last('dash'); assert.ok(Math.abs(c.x - x) < 0.05 && Math.abs(c.y - y) < 0.05, JSON.stringify(c)); assert.equal(s.said('dash').length, 1); }
   const g = hand(), k = g.down('guard'); g.go(k, -60, 0, 100); g.touch('dodge'); assert.ok(g.last('dash').x < -0.9, 'the thumb of the guard says it too'); for (let i = 0; i < 6; i++) { g.touch('dodge', 40); g.wait(40); } assert.equal(g.said('dash').length, 7, 'as many as the touches: how often he may dodge is for the rules');
 });
-test('the thumb that has dodged answers without lifting, and what it draws is never a second dodge by mistake', () => {
+test('the thumb that has dodged answers without lifting, and what it draws is never a second dodge', () => {
   for (const [dx, dy, want] of [[0, -58, 'punch straight R'], [-44, -46, 'punch hook L'], [40, -46, 'punch hook R'], [0, -175, 'punch upper'], [0, 52, 'punch body']]) { const o = hand(), f = o.down('dodge'); o.wait(60); o.go(f, dx, dy, 90); o.up(f); o.wait(300); assert.deepEqual(o.acts(), ['dash', want]); }
-  const o = hand(), f = o.down('dodge'); o.wait(30); o.go(f, -60, 0, 80); o.up(f); o.wait(200); assert.deepEqual(o.acts(), ['dash'], 'a thumb that slips off the button'); const s = hand(), q = s.down('dodge'); s.wait(500); s.go(q, -60, 0, 80); s.up(q); assert.deepEqual(s.acts(), ['dash', 'dodge -1'], 'later on it is a gesture like any other');
+  const o = hand(), f = o.down('dodge'); o.wait(30); o.go(f, -60, 0, 80); o.up(f); o.wait(200); assert.deepEqual(o.acts(), ['dash'], 'a thumb that slips off the button'); const s = hand(), q = s.down('dodge'); s.wait(500); s.go(q, -60, 0, 80); s.up(q); assert.deepEqual(s.acts(), ['dash'], 'nor later on');
+  for (const wait of [30, 500]) { const w = hand(390, 844, {}, { map: { left: 'hookL' } }), k = w.down('dodge'); w.wait(wait); w.go(k, -60, 0, 80); w.up(k); assert.deepEqual(w.acts(), wait < 100 ? ['dash'] : ['dash', 'punch hook L'], 'slipping off the button is not the punch that a player has put to the side'); }
 });
 
-test('the left thumb that pulls, sees the button touched and lifts at once has given one order, not two', () => {
-  for (const [dx, dy] of [[0, 60], [-60, 0], [60, 0]]) { const o = hand(), w = o.down('left'); o.go(w, dx, dy, 30); o.touch('dodge', 20); o.up(w); o.wait(200); assert.deepEqual(o.acts(), ['dash'], `${dx},${dy}`); const w2 = o.down('left'); o.go(w2, dx, dy, 40); o.up(w2); assert.equal(o.acts().length, 2, 'the next one thrown on its own is a gesture as ever'); }
+test('the left thumb says where to and never dodges by itself: one order for a touch of the button, and none without it', () => {
+  for (const [dx, dy] of [[0, 60], [-60, 0], [60, 0]]) { const o = hand(), w = o.down('left'); o.go(w, dx, dy, 30); o.touch('dodge', 20); o.up(w); o.wait(200); assert.deepEqual(o.acts(), ['dash'], `${dx},${dy}`); const w2 = o.down('left'); o.go(w2, dx, dy, 40); o.up(w2); o.wait(200); assert.equal(o.acts().length, 1, 'thrown on its own it is a step'); }
+  // All over the glass, with the buttons there: whatever a thumb does, a dodge has begun on the button.
+  let on = 0; for (const [w, h] of [[390, 844], [844, 390]]) for (let x = 8; x < w; x += 24) for (let y = h * 0.26; y < h; y += 24) for (const [dx, dy] of [[0, 0], [-60, 0], [60, 0], [0, 60], [-40, 30]]) { const o = hand(w, h), k = o.T.over(x, y) === 'dodge', f = 900; o.T.down(f, x, y, o.t); for (let i = 1; i <= 8; i++) { o.t += 8; o.T.move(f, x + (dx * i) / 8, y + (dy * i) / 8, o.t); o.T.tick(o.t); } o.T.up(f, o.t); o.wait(200); on += k; assert.deepEqual(o.log.filter((c) => ['dash', 'dodge', 'back'].includes(c.k)).map((c) => c.k), k ? ['dash'] : [], `${Math.round(x)} ${Math.round(y)} towards ${dx} ${dy} on ${w}`); }
+  assert.ok(on > 40, String(on));
 });
 test('a button that is not shown is glass like the rest; legs on the right swap the two', () => {
   const o = hand(390, 844, {}, { shown: { guard: false, dodge: false } }); o.touch('dodge', 60); o.wait(100); assert.deepEqual(o.acts(), ['punch straight L']); o.touch('guard', 500); assert.equal(o.said('guard').length, 0);

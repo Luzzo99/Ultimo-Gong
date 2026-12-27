@@ -56,7 +56,7 @@ Su `localhost` la copia per giocare senza rete è spenta, così ogni modifica si
 
 ## Comandi
 
-Durante l'incontro ci sono due soli pulsanti: **Guardia** a sinistra, da tenere premuta, e **Schivata** a destra, un tocco. Tutto il resto è gesto e conta il movimento, non il punto in cui lo fai. Metà sinistra dello schermo: le gambe. Metà destra: i pugni.
+Durante l'incontro ci sono due soli pulsanti: **Guardia** a sinistra, da tenere premuta, e **Schivata** a destra, un tocco. La schivata parte solo da lì. Tutto il resto è gesto e conta il movimento, non il punto in cui lo fai. Metà sinistra dello schermo: le gambe. Metà destra: i pugni.
 
 | Tocco | Tastiera | Controller | Effetto |
 | --- | --- | --- | --- |
@@ -66,12 +66,12 @@ Durante l'incontro ci sono due soli pulsanti: **Guardia** a sinistra, da tenere 
 | Scorri in diagonale, corto | U / O | Croce / A, Cerchio / B | Gancio sinistro o destro |
 | Scorri in avanti, lungo | K / I | R1 / RB tenuto + un pugno | Montante |
 | Scorri in diagonale, lungo | K / I | R1 / RB tenuto + un gancio | Montante sinistro o destro |
-| Pulsante Schivata; oppure scorri a sinistra o a destra | Q / E | Croce direzionale di lato, o L1 / LB con la levetta di lato | Schivata laterale |
-| Pollice sinistro indietro, e stacca | B | Croce direzionale in giù, o L1 / LB a levetta ferma | Arretramento rapido |
+| Pulsante Schivata; il lato lo dice il pollice sinistro, o il guantone che arriva | Q / E | Croce direzionale di lato, o L1 / LB con la levetta di lato | Schivata laterale |
+| Pollice sinistro indietro, e pulsante Schivata | B | Croce direzionale in giù, o L1 / LB a levetta ferma | Arretramento rapido |
 | Pulsante Guardia; oppure tieni premuto | Spazio | R2 / RT | Guardia; tenuta, carica il prossimo pugno |
 | Scorri in giù | M / . | L2 / LT tenuto + un pugno | Colpo al corpo |
 | Tieni premuto e scendi | Maiusc | L2 / LT | Guardia bassa |
-| Sinistro in avanti, e schivi | Z / X, o W + Q / E | Levetta in avanti + L1 / LB | Perno |
+| Sinistro in avanti, e pulsante Schivata | Z / X, o W + Q / E | Levetta in avanti + L1 / LB | Perno |
 | Il pulsante che compare sopra la Schivata, oppure giù e su senza staccare | F o Invio | Croce direzionale in su, o R1 + L2 | Contrattacco speciale, mossa finale o, a grinta piena, colpo firma |
 | Tocca il tempo, in alto al centro | Esc o P | Options / Menu | Pausa |
 

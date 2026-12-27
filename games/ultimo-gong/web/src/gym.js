@@ -145,7 +145,7 @@ export class Gym {
   /** Player commands, already filtered by main. */
   command(c) {
     if (!this.A) return;
-    if (this.spar) { const S = this.spar; if (S.s && S.s.tap && (c.k === 'punch' || c.k === 'special')) S.tap(); else if (!S.obeys || S.obeys(c)) obey(S.m, c, this.dyn.az); return; }
+    if (c.k === 'empty') return this.spar?.empty?.(); if (this.spar) { const S = this.spar; if (S.s && S.s.tap && (c.k === 'punch' || c.k === 'special')) S.tap(); else if (!S.obeys || S.obeys(c)) obey(S.m, c, this.dyn.az); return; }
     if (c.k === 'move') return; // here he comes back to his place by himself
     const f = this.fa, n = this.name, D = this.drill, W = this.doing;
     if (c.k === 'dash') { const s = W && W.next; c = { k: 'dodge', dir: Math.abs(c.x) > 0.3 ? Math.sign(c.x) : s && s.act === 'slip' && s.side === 'L' ? -1 : 1 }; } // away from the glove that she is about to throw

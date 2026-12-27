@@ -6,6 +6,9 @@ Questa fase risponde a due richieste: il documento «Aggiornamento completo del 
 prestazioni» e la segnalazione, con un video dello schermo, di tre difetti: il pugile che vibra, il guantone non
 infilato bene, la risoluzione che cala da sola. Il gioco non è stato rifatto: ogni cosa è entrata nel motore che c'era.
 
+> **Aggiornamento, 27 dicembre 2026.** Le schivate a gesto descritte qui sotto (scorrere di lato, lanciare il pollice sinistro di lato o
+> indietro) non ci sono più: sullo schermo si schiva solo con il suo pulsante. Vedi [FIGHTFLOW.md](FIGHTFLOW.md).
+
 ## Com'è fatto il gioco
 
 | Parte | Dove | Che cosa fa |
