@@ -96,19 +96,19 @@ export const tabOf = (slot) => Object.keys(TABS).find((t) => TABS[t].includes(sl
 export const isFree = (g) => !g.price && !g.stars && !g.stop && !g.wins;
 export const DRILLS = KINDS;
 
-const defaults = () => ({ music: 0.7, sfx: 0.9, level: 1, aid: 2, shake: 2, flash: false, calm: false, blood: true, haptics: true, quality: 0, rate: 0, sweep: 1, fps: false, ...FREE, ...CONTROLS }); // sweep: how long the thumb has to go for an uppercut
-/** How he plays. ctrl: 0 gestures as they come, 1 gestures as he has set them, 2 the controller alone, 3 both at once. t…: the glass (how far the left thumb goes for
- *  full speed and how short a flick may be, 1 = as made; ms of a still thumb for the guard; share of the width for the legs; share of the height for the camera;
- *  legs on the right; how large the two buttons are and how much they can be seen, 1 = as made; whether the special moves have a button when they are possible, or only the gesture; what the signs do, where it is not the usual). p…: the controller (stick, dead zone, triggers, camera, right stick up and down: 0 closer, 1 higher;
+const defaults = () => ({ music: 0.7, sfx: 0.9, level: 1, aid: 2, shake: 2, flash: false, calm: false, blood: true, haptics: true, quality: 0, rate: 0, fps: false, ...FREE, ...CONTROLS });
+/** How he plays. ctrl: 0 gestures as they come, 1 gestures as he has set them, 2 the controller alone, 3 both at once. t…: the glass (how far the thumb that walks goes for
+ *  full speed and how short a swipe may be, 1 = as made; ms of a still thumb before it walks; share of the width for the left hand; share of the height for the camera;
+ *  the two buttons change places, and one walks with the right thumb; how large the two buttons are and how much they can be seen, 1 = as made; whether the special moves have a button when they are possible, or only the gesture; what the signs do, where it is not the usual). p…: the controller (stick, dead zone, triggers, camera, right stick up and down: 0 closer, 1 higher;
  *  what the buttons do, where it is not the usual). */
 export const CONTROLS = { ctrl: 0, tMove: 1, tFlick: 1, tHold: 130, tSplit: 0.5, tStrip: 0.25, tSwap: false, tKnob: 1, tShade: 0.8, tDeed: true, tMap: '', pSens: 1, pDead: 0.22, pTrig: 0.35, pCam: 1, pCamY: 0, pMap: '' };
 export const LIMITS = { ctrl: [0, 3], tMove: [0.6, 1.6], tFlick: [0.7, 1.4], tHold: [90, 260], tSplit: [0.35, 0.65], tStrip: [0.12, 0.38], tKnob: [0.8, 1.35], tShade: [0.3, 1], pSens: [0.6, 1.6], pDead: [0.08, 0.4], pTrig: [0.1, 0.9], pCam: [0.4, 2], pCamY: [0, 1] };
 const SPAN = { ...RANGE, ...LIMITS }, ADVICE = 3; // fights with somebody at the corner who reminds you of what the thumbs can do
 const fresh = () => ({
   v: VERSION, name: '', id: '', south: false, stats: { power: 0, speed: 0, wind: 0, chin: 0 }, purse: 0, own: GEAR.filter(isFree).map((g) => g.id), gear: { ...BASE },
-  beaten: [], rec: { w: 0, l: 0, d: 0, ko: 0 }, sessions: 0, combos: {}, best: {}, gym: {}, lesson: false, swipe: false, flow: false, dual: false, advice: ADVICE, crowned: false, fights: 0, set: defaults(),
+  beaten: [], rec: { w: 0, l: 0, d: 0, ko: 0 }, sessions: 0, combos: {}, best: {}, gym: {}, lesson: false, swipe: false, flow: false, dual: false, halves: false, advice: ADVICE, crowned: false, fights: 0, set: defaults(),
   // best: the finest work on each exercise, 0-100, since the first careers; gym: for each exercise, one [points, goals] for each level tried
-  // swipe: he knows the gestures, flow: and the two buttons with the special moves, dual: and the third one that comes and goes; a career from before them is told about it
+  // swipe: he knows the gestures, flow: and the two buttons with the special moves, dual: and the third one that comes and goes, halves: and that each half of the glass is a hand; a career from before them is told about it
   // won: stops of the world tour already won; cup: a tournament half way, { id, step, hp: share of health left }; at: the zone where he is
   mine: [null, null, null], // the combinations he has written, see combos.js
   finish: '', // the finishing move he has chosen among those he knows; '' the first one. What he knows comes from what he has won: see specials.js
@@ -138,7 +138,7 @@ export function repair(raw, hired = NOBODY) {
   s.id = typeof raw.id === 'string' && LOOKS[raw.id] && raw.id.startsWith('p_') ? raw.id : '';
   s.born = num(raw.born, 0, 0, 1e15); s.n = Math.round(num(raw.n, 0)); s.after = num(raw.after, 0, 0, 1e15);
   { const made = s.id && clean(raw.made); if (made) s.made = made; }
-  s.south = !!raw.south; s.lesson = !!raw.lesson; s.swipe = !!raw.swipe; s.flow = !!raw.flow; s.dual = !!raw.dual; s.crowned = !!raw.crowned;
+  s.south = !!raw.south; s.lesson = !!raw.lesson; s.swipe = !!raw.swipe; s.flow = !!raw.flow; s.dual = !!raw.dual; s.halves = !!raw.halves; s.crowned = !!raw.crowned;
   for (const k in s.stats) s.stats[k] = num(raw.stats?.[k], 0, 0, 10);
   s.purse = Math.round(num(raw.purse, 0)); s.sessions = Math.round(num(raw.sessions, 0, 0, 99)); s.fights = Math.round(num(raw.fights, 0)); s.advice = 'swipe' in raw ? Math.round(num(raw.advice, s.fights + ADVICE)) : s.fights + ADVICE;
   for (const k in s.rec) s.rec[k] = Math.round(num(raw.rec?.[k], 0));

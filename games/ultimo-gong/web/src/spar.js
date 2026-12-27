@@ -19,6 +19,13 @@ export function obey(m, c, az = 0) {
   else if (c.k === 'move') { const g = steer(c.x, c.y, az); m.move(g.r, g.f); }
 }
 
+/** Whether a punch of that hand can be asked for now without taking the place of another or being forgotten: the rules keep one order, and not for long
+ *  (sim.js, KEPT). Until then it waits in the line of thumbs.js. While he cannot move his arms, or a special move goes on, it is said at once, as ever. */
+export function room(m, side) {
+  const p = m.p, a = p.act; if (m.phase !== 'fight' || p.stun > 0 || (a && a.k === 'special')) return true; if (p.io.queue.some((c) => c.k === 'punch')) return false;
+  return !a || a.k !== 'punch' || a.hit + (a.end - a.hit + (a.done ? 0 : 0.17)) * (side === a.side ? 0.72 : 0.34) - a.t < 0.3; // one that has not landed yet may still miss, and takes longer to come back
+}
+
 /** Ada's numbers: she weighs a lot, and her punches weigh nothing. */
 const COACH = {
   hp: 9999, power: 0.2, speed: 1, chin: 99, stamina: 999, tell: 1300, gap: [1e9, 1e9], heart: 1, poise: 999, nerve: 999, rounds: 1, guard: { hi: 1, lo: 0, react: 1, slip: 0, adapt: 0, counter: 0 },

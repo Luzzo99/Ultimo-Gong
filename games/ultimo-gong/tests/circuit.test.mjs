@@ -69,6 +69,6 @@ test('levels: the first is for everybody, the last can still be won', () => {
   assert.ok(rate(0, 'nuovo', 1) > 0.5); assert.ok(rate(0, 'medio', 1) > 0.9); assert.ok(rate(0, 'medio', 2) > 0.7); assert.ok(rate(4, 'campione', 1) > 0.9 && rate(4, 'campione', 2) > 0.8 && rate(4, 'campione', 4) > 0.6); assert.ok(rate(4, 'medio', 1) < 0.35);
 });
 test('a thumb that is still down when the glass changes throws nothing when it lifts', () => {
-  const out = [], H = new Thumbs((c) => out.push(c)); H.lay(390, 844); H.down(1, 280, 600, 1000); H.down(2, 80, 600, 1010); H.move(2, 120, 580, 1040); H.tick(1050); assert.ok(H.busy && H.go[0] > 0); H.clear(); assert.ok(!H.busy); assert.deepEqual(out.at(-1), { k: 'move', x: 0, y: 0 }); const n = out.length; // what input.release() does at every station
-  H.move(1, 240, 560, 1070); H.up(1, 1080); H.move(2, 160, 580, 1075); H.up(2, 1090); H.tick(1400); assert.equal(out.length, n); H.down(3, 280, 600, 1500); H.up(3, 1550); assert.equal(out.at(-1).k, 'punch', 'and the next touch counts at once');
+  const out = [], H = new Thumbs((c) => out.push(c)); H.lay(390, 844); H.down(1, 280, 600, 1000); H.down(2, 80, 600, 1010); H.tick(1150); H.move(2, 120, 580, 1170); H.tick(1180); assert.ok(H.busy && H.go[0] > 0); H.clear(); assert.ok(!H.busy); assert.deepEqual(out.at(-1), { k: 'move', x: 0, y: 0 }); const n = out.length; // what input.release() does at every station
+  H.move(1, 240, 560, 1200); H.up(1, 1210); H.move(2, 160, 580, 1205); H.up(2, 1220); H.tick(1400); assert.equal(out.length, n); H.down(3, 280, 600, 1500); H.up(3, 1550); assert.equal(out.at(-1).k, 'punch', 'and the next touch counts at once');
 });

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Career, GEAR, DRILLS, PRIZES, farther, item, repair } from '../web/src/career.js';
 import { GOALS, LEVELS, PAY, STEP, TRAINS } from '../web/src/games.js';
 import { FOES, CIRCUITS } from '../web/src/roster.js';
+import { parseSigns } from '../web/src/thumbs.js';
 
 const memory = (first = null) => { const m = { v: first, n: 0, read: () => m.v, write: (s) => { m.v = JSON.parse(JSON.stringify(s)); m.n++; } }; return m; };
 const born = (extra = {}) => new Career(memory({ v: 1, id: 'p_nino', name: 'Nino', ...extra }));
@@ -101,8 +102,8 @@ test('starting over wins over the career it deletes, on every device', () => {
 });
 
 test('a career from before the gestures hears about them, and loses nothing', () => {
-  const old = repair({ v: 1, id: 'p_nino', name: 'Nino', lesson: true, legs: true, pad: true, fights: 7, advice: 4, beaten: ['bullone', 'metronomo'], rec: { w: 2, l: 5, d: 0, ko: 1 }, set: { music: 0.4, grip: 1 } });
-  assert.deepEqual([old.swipe, old.advice, old.set.music, old.set.sweep, old.lesson, old.fights, old.beaten.length], [false, 10, 0.4, 1, true, 7, 2]); assert.ok(!('grip' in old.set) && !('legs' in old) && !('pad' in old), 'what is gone leaves no trace');
+  const old = repair({ v: 1, id: 'p_nino', name: 'Nino', lesson: true, legs: true, pad: true, fights: 7, advice: 4, beaten: ['bullone', 'metronomo'], rec: { w: 2, l: 5, d: 0, ko: 1 }, set: { music: 0.4, grip: 1, sweep: 2, tMap: 'down:bodyR,long:upperL,up:cross', tSwap: true, tHold: 180 } });
+  assert.deepEqual([old.swipe, old.halves, old.advice, old.set.music, old.set.tSwap, old.set.tHold, old.lesson, old.fights, old.beaten.length], [false, false, 10, 0.4, true, 180, true, 7, 2]); assert.deepEqual(parseSigns(old.set.tMap), {}, 'signs that are no more'); assert.ok(!('grip' in old.set) && !('sweep' in old.set) && !('legs' in old) && !('pad' in old), 'what is gone leaves no trace');
   const done = repair({ ...old, swipe: true, advice: 8 }); assert.deepEqual([done.swipe, done.advice], [true, 8]); assert.ok(repair({ swipe: false, advice: -4 }).advice >= 0); assert.equal(repair(null).advice, 3);
-  const m = memory(done), c = new Career(m); c.s.set.sweep = 2; c.save(); const r = repair(m.v); assert.deepEqual([r.swipe, r.advice, r.set.sweep], [true, 8, 2]); assert.equal(repair({ ...done, set: { sweep: 9 } }).set.sweep, 2); assert.equal(repair({ ...done, swipe: false }).advice, 8, 'told once');
+  const m = memory(done), c = new Career(m); c.s.set.tFlick = 1.2; c.s.set.tMap = 'outL:bodyL'; c.s.halves = true; c.save(); const r = repair(m.v); assert.deepEqual([r.swipe, r.halves, r.advice, r.set.tFlick, r.set.tMap], [true, true, 8, 1.2, 'outL:bodyL']); assert.equal(repair({ ...done, set: { tFlick: 9 } }).set.tFlick, 1.4); assert.equal(repair({ ...done, swipe: false }).advice, 8, 'told once');
 });

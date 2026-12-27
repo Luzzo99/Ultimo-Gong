@@ -172,28 +172,28 @@ test('a controller is found by itself, named, and its going away is told', () =>
 });
 
 test('from the glass to the controller and back, without stopping: the last one used has the boxer, the other lets go', () => {
-  const o = game(AUTO), g = o.plug(gamepad()); o.frame(2); o.clear();
+  const o = game(AUTO), g = o.plug(gamepad()); o.I.thumbs.map = { stillR: 'guard' }; o.frame(2); o.clear(); // a still thumb is a guard only for whoever has asked for it
   o.touch(1, 300, 600); o.t += 200; o.frame(); assert.deepEqual(o.last('guard'), { k: 'guard', on: true, low: false }, 'a thumb kept on the glass: guard');
   press(g, 3); o.frame(); assert.equal(o.I.by, 'pad'); assert.deepEqual(o.notes, [{ by: 'pad' }]); assert.equal(o.last('guard').on, false, 'the thumb on the glass is let go'); assert.deepEqual(o.asked(), ['punch straight R']);
   lift(g, 3); press(g, 7); g.axes = [0, -1, 0, 0]; o.frame(); assert.equal(o.last('guard').on, true); assert.ok(o.last('move').y > 0.9);
   o.clear(); o.touch(2, 300, 600); assert.equal(o.I.by, 'touch'); assert.deepEqual(o.notes, [{ by: 'touch' }]); assert.equal(o.last('guard').on, false, 'the trigger kept down is let go'); assert.deepEqual([o.last('move').x, o.last('move').y], [0, 0]);
   o.frame(3); assert.equal(o.I.by, 'touch', 'a trigger and a stick that are only kept there take nothing back'); assert.equal(o.last('guard').on, false);
-  o.clear(); o.drag(2, 300, 520); o.lift(2, 300, 520); o.frame(); assert.deepEqual(o.asked(), ['punch straight R'], 'and the glass works as ever');
+  o.clear(); o.drag(2, 300, 520); o.lift(2, 300, 520); o.frame(); assert.deepEqual(o.asked(), ['punch upper R'], 'and the glass works as ever');
   o.clear(); press(g, 2); o.frame(); assert.equal(o.I.by, 'pad'); assert.deepEqual(o.asked(), ['punch straight L']); assert.equal(o.last('guard').on, true, 'the trigger is still down: guard again');
 });
 
 test('controller only: while one is there the glass is not listened to, and it comes back when it goes', () => {
-  const o = game(PAD); o.touch(1, 300, 600); o.drag(1, 300, 520); o.lift(1, 300, 520); assert.deepEqual(o.asked(), ['punch straight R'], 'no controller: gestures');
+  const o = game(PAD); o.touch(1, 300, 600); o.drag(1, 300, 520); o.lift(1, 300, 520); assert.deepEqual(o.asked(), ['punch upper R'], 'no controller: gestures');
   const g = o.plug(gamepad()); o.frame(2); assert.equal(o.I.by, 'pad', 'it is his at once'); o.clear();
   o.touch(1, 300, 600); o.drag(1, 300, 520); o.lift(1, 300, 520); o.touch(2, 80, 600); o.drag(2, 80, 540); o.frame(); assert.deepEqual(o.out.filter((c) => c.k === 'punch'), []); assert.equal(o.I.by, 'pad'); assert.equal(o.I.thumbs.busy, false);
   press(g, 0); o.frame(); assert.deepEqual(o.asked(), ['punch hook L']);
-  page.pads[0] = null; o.frame(); o.clear(); o.touch(3, 300, 600); o.drag(3, 300, 520); o.lift(3, 300, 520); assert.deepEqual(o.asked(), ['punch straight R']);
+  page.pads[0] = null; o.frame(); o.clear(); o.touch(3, 300, 600); o.drag(3, 300, 520); o.lift(3, 300, 520); assert.deepEqual(o.asked(), ['punch upper R']);
 });
 
 test('both at once: the legs on the stick, the punches on the glass', () => {
-  const o = game(BOTH), g = o.plug(gamepad()); o.frame(2); o.clear();
+  const o = game(BOTH), g = o.plug(gamepad()); o.I.thumbs.map = { stillR: 'guard' }; o.frame(2); o.clear();
   g.axes = [0, -1, 0, 0]; o.frame(); assert.ok(o.last('move').y > 0.9);
-  o.touch(1, 300, 600); o.drag(1, 300, 520); o.lift(1, 300, 520); assert.deepEqual(o.asked(), ['punch straight R']); o.frame(); assert.ok(o.last('move').y > 0.9, 'he keeps walking');
+  o.touch(1, 300, 600); o.drag(1, 300, 520); o.lift(1, 300, 520); assert.deepEqual(o.asked(), ['punch upper R']); o.frame(); assert.ok(o.last('move').y > 0.9, 'he keeps walking');
   o.touch(2, 300, 600); o.t += 200; o.frame(); assert.equal(o.last('guard').on, true); press(g, 2); o.frame(); assert.equal(o.last('guard').on, true, 'the thumb on the glass keeps its guard'); assert.ok(o.asked().includes('punch straight L'));
 });
 
