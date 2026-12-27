@@ -32,12 +32,12 @@ export class Till {
   }
 
   // ---- buying --------------------------------------------------------------------------------------------
-  /** An order that the server has written, at the till of the store. D: { id, order, go }. 'paid' and delivered: { got }; or { state: 'pending', 'cancelled', 'kept', 'busy', 'offline', 'failed' }. */
+  /** An order that the server has written, at the till of the store. D: { id, order, go }. 'paid' and delivered: { got }; or { state: 'pending', 'cancelled', 'kept', 'busy', 'offline', 'failed' }. Of what somebody else has still to pay the server is told, where the store says what it is called: it looks at it again by itself. */
   async buy(D) {
     if (this.buying) return { state: 'busy' }; this.buying = true; const go = D.go && typeof D.go === 'object' ? D.go : {}, end = (state, more = {}) => { const how = { paid: 'paid', kept: 'paid', pending: 'pending', cancelled: 'cancelled' }[state] || 'failed'; metrics.log('checkout_end', { item_id: D.id, state: how }); return { state, ...more }; };
     try {
       const r = await this.bridge.ask('store.buy', { id: go.product || D.id, account: go.account || this.acc.state?.ref || '', order: D.order.id });
-      if (r.state === 'pending') return end('pending'); if (r.state !== 'paid') return end('cancelled'); const p = { r: String(r.receipt || ''), tx: r.tx, id: D.id }; this.keep(p); const got = await this.hand(p); return got.pending ? end('pending') : got.error ? end('kept', { why: got.error }) : end('paid', { got });
+      if (r.state === 'pending') { if (r.receipt) this.acc.ask('receipt', { receipt: String(r.receipt) }); return end('pending'); } if (r.state !== 'paid') return end('cancelled'); const p = { r: String(r.receipt || ''), tx: r.tx, id: D.id }; this.keep(p); const got = await this.hand(p); return got.pending ? end('pending') : got.error ? end('kept', { why: got.error }) : end('paid', { got });
     } catch (e) { return end({ cancelled: 'cancelled', busy: 'busy', offline: 'offline' }[e.code] || 'failed'); } finally { this.buying = false; }
   }
   file(l) { const t = l.length ? JSON.stringify(l.slice(-MOST).map((p) => (p.tx || p.no ? p : p.r))) : null; try { if (t) this.store.setItem(PAPERS, t); else this.store.removeItem(PAPERS); } catch { /* private mode: the store of the phone has it, and «Ripristina» finds it */ } this.bridge.keep('receipts', t); }
