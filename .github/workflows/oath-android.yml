@@ -1,0 +1,162 @@
+name: Oath for Android
+
+# Builds the Android shell of games/ultimo-gong and plays it on two emulators. It holds no secret, signs nothing and sends nothing to a shop.
+on:
+  push:
+    branches: [claude/ultimo-gong-2.0]
+    paths:
+      - games/ultimo-gong/android/**
+      - games/ultimo-gong/web/**
+      - .github/workflows/oath-android.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oath-android-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: games/ultimo-gong/android
+
+jobs:
+  build:
+    name: Build, unit tests, lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      built: ${{ steps.apk.outcome }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Check the Gradle wrapper
+        run: echo "7d3a4ac4de1c32b59bc6a4eb8ecb8e612ccd0cf1ae1e99f66902da64df296172  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+
+      - name: Make sure that the Android platform is there
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.0.0" | grep -v '%' || echo "::warning::sdkmanager did not find it: the Android plugin will try by itself"
+
+      - name: The rules about the ids
+        run: ./gradlew --no-daemon -p buildSrc test 2>&1 | tee "$RUNNER_TEMP/ids.log"
+
+      - name: Build the app and its test
+        id: apk
+        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest 2>&1 | tee "$RUNNER_TEMP/unit.log"
+
+      - name: A build for the shop must stop while the ids are missing
+        run: |
+          if ./gradlew --no-daemon checkIds > "$RUNNER_TEMP/release.log" 2>&1; then
+            echo "The ids of the owner are there: nothing to stop." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            grep -q "La versione da negozio non si compila ancora" "$RUNNER_TEMP/release.log" || { cat "$RUNNER_TEMP/release.log"; exit 1; }
+          fi
+
+      - name: Shrink and pack it as for the shop, with made-up ids and no signature
+        run: >-
+          ./gradlew --no-daemon bundleRelease -x lintVitalRelease -Poath.applicationId=it.prova.oath
+          -Poath.admob.app=ca-app-pub-1111111111111111~1111111111 -Poath.admob.inter=ca-app-pub-1111111111111111/2222222222
+          -Poath.admob.reward=ca-app-pub-1111111111111111/3333333333 -Poath.admob.banner=no
+          2>&1 | tee "$RUNNER_TEMP/bundle.log"
+
+      - name: Lint
+        run: ./gradlew --no-daemon lintDebug 2>&1 | tee "$RUNNER_TEMP/lint.log"
+
+      - name: Say what went wrong, and how big it is
+        if: always()
+        run: |
+          set +e
+          # e: file:///…/Page.kt:12:5 message   and   …/AdsFacts.java:12: error: message
+          grep -hE '^e: |: error: ' "$RUNNER_TEMP"/*.log | sort -u | head -40 | while IFS= read -r l; do
+            f=$(echo "$l" | grep -oE 'games/ultimo-gong/android/[^: ]+' | head -1); n=$(echo "$l" | grep -oE '\.(kt|kts|java|xml):[0-9]+' | head -1 | cut -d: -f2)
+            echo "::error file=${f:-games/ultimo-gong/android/app/build.gradle.kts},line=${n:-1}::$(echo "$l" | cut -c1-400)"
+          done
+          for f in app/build/reports/lint-results-*.txt; do [ -f "$f" ] && grep -E ': (Error|Warning): ' "$f" | grep -E ': Error: ' | head -20 | while IFS= read -r l; do echo "::error::$(echo "$l" | sed "s#$GITHUB_WORKSPACE/##" | cut -c1-400)"; done; done
+          {
+            echo "### Oath per Android"; echo; echo "| Che cosa | Quanto |"; echo "| --- | --- |"
+            for f in app/build/outputs/apk/debug/*.apk app/build/outputs/bundle/release/*.aab; do [ -f "$f" ] && echo "| \`$(basename "$f")\` | $(du -h "$f" | cut -f1) |"; done
+            for d in buildSrc/build/test-results/test app/build/test-results/testDebugUnitTest; do [ -d "$d" ] && echo "| prove in \`${d%%/build*}\` | $(cat "$d"/*.xml | grep -o '<testcase ' | wc -l), fallite $(cat "$d"/*.xml | grep -o '<failure ' | wc -l) |"; done
+            for f in app/build/reports/lint-results-*.txt; do [ -f "$f" ] && echo "| lint | $(tail -1 "$f") |"; done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: oath-android
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            games/ultimo-gong/android/app/build/outputs/apk/**/*.apk
+            games/ultimo-gong/android/app/build/reports/**
+
+  phone:
+    name: On an emulator (Android API ${{ matrix.api }})
+    needs: build
+    # A fault of lint does not stop it: it needs the two packages, nothing else.
+    if: ${{ !cancelled() && needs.build.outputs.built == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The web view of this image is older than the game can use: the app has to say so, and stay up.
+          - { api: 24, target: google_apis, expect: notice }
+          # The whole way: hello, WebGL 2, ten seconds of a fight, back, turned over, the page killed.
+          - { api: 36, target: google_apis, expect: game }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: oath-android
+          path: games/ultimo-gong/android/app/build
+
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Play it
+        uses: ReactiveCircus/android-emulator-runner@e93c997dcab69054e999e3924af3d21c4a736e13 # v2.9.0
+        with:
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disk-size: 6G
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -camera-back none -camera-front none -gpu swiftshader_indirect
+          disable-animations: true
+          working-directory: games/ultimo-gong/android
+          script: bash ci/emulator.sh ${{ matrix.expect }}
+
+      - name: Say how it went
+        if: always()
+        run: |
+          set +e
+          grep -hE "^There (was|were) [0-9]+ failure|^java.lang.AssertionError|^[0-9]+\) |Process crashed|^FAILURES" out/instrument.txt | head -12 | while IFS= read -r l; do echo "::error::API ${{ matrix.api }}: $(echo "$l" | cut -c1-400)"; done
+          { echo "### API ${{ matrix.api }}"; echo; echo '```'; grep -E "^OK|^Tests run|^[0-9]+\) |AssertionError" out/instrument.txt | cut -c1-300 | head -12; cat out/webview.txt; ls out/pictures; echo '```'; } >> "$GITHUB_STEP_SUMMARY" 2>&1
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: oath-android-api-${{ matrix.api }}
+          retention-days: 7
+          if-no-files-found: ignore
+          path: games/ultimo-gong/android/out/**

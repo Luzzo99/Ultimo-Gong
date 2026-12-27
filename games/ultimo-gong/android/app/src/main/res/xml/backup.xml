@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and later. Only the career goes into the copy of the phone: the key of the account travels by itself, through Block Store. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="career.json" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="career.json" />
+    </device-transfer>
+</data-extraction-rules>

@@ -1,0 +1,128 @@
+# OATH OF THE RING per Android
+
+L'app che mostra il gioco a schermo intero e gli presta quello che ha il telefono: il salvataggio, la vibrazione, il tasto Indietro, la pubblicità, gli acquisti. Il gioco resta in `web/`, uguale per tutti: qui dentro non ce n'è una copia, la prende da sola ogni compilazione. Che cosa si dicono la pagina e l'app è scritto in [docs/PONTE.md](../docs/PONTE.md).
+
+Funziona da Android 7 (API 24). Serve anche un componente web recente (Android System WebView o Chrome, dalla versione 105): se manca, l'app lo dice e porta alla pagina per aggiornarlo.
+
+## Aprirlo e provarlo
+
+1. Installa [Android Studio](https://developer.android.com/studio). Serve una versione che conosca il plugin Android 9.5: se è vecchia, te lo dice lei e si aggiorna.
+2. **Open**, e scegli la cartella `android` (questa, non quella del gioco intero).
+3. La prima volta aspetta qualche minuto: scarica da sola Gradle, le librerie e Android 17.
+4. Collega il telefono con il cavo. Sul telefono: **Impostazioni > Informazioni sul telefono**, sette tocchi su **Numero build**, poi **Opzioni sviluppatore > Debug USB**.
+5. Scegli il telefono in alto e premi **Run**.
+
+Dal terminale è lo stesso:
+
+```sh
+./gradlew assembleDebug        # l'app di prova: app/build/outputs/apk/debug/app-debug.apk
+./gradlew installDebug         # la mette sul telefono collegato
+```
+
+L'app di prova mostra **sempre** annunci finti di Google, qualunque cosa tu abbia scritto nelle impostazioni. È giusto così: toccare gli annunci veri della propria app è vietato da AdMob, e può costare la chiusura dell'account.
+
+## Dove va ogni cosa tua
+
+Tre file, tutti in questa cartella.
+
+### 1. `gradle.properties`
+
+Non contiene segreti: questi valori si leggono dentro ogni app pubblicata.
+
+| Riga | Che cosa scriverci | Dove si trova |
+| --- | --- | --- |
+| `oath.applicationId` | Il nome del pacchetto, per esempio `it.tuostudio.oath`. Dopo il primo caricamento **non si cambia più** | Lo scegli tu |
+| `oath.versionCode` | Un numero intero, uno in più a ogni versione caricata | |
+| `oath.versionName` | La versione che si legge nel negozio, per esempio `1.0.0` | |
+| `oath.admob.app` | L'ID app di AdMob, quello con la tilde: `ca-app-pub-…~…` | AdMob > App > Impostazioni app |
+| `oath.admob.inter` | L'unità **Interstitial**: `ca-app-pub-…/…` | AdMob > App > Unità pubblicitarie |
+| `oath.admob.reward` | L'unità **Con premio** (Rewarded) | Come sopra |
+| `oath.admob.banner` | L'unità **Banner**, oppure `no` se non lo vuoi | Come sopra |
+
+Su AdMob l'app per Android è diversa da quella per iPhone: ha un ID e tre unità sue. Nell'unità con premio va attivata la **verifica lato server**, con l'indirizzo scritto nel [README del server](../server/README.md).
+
+### 2. `app/google-services.json`
+
+Serve solo per le statistiche. Lo scarichi dalla console di Firebase, dopo aver aggiunto un'app Android con lo stesso nome di pacchetto. Se il file non c'è, l'app si compila lo stesso e non raccoglie niente.
+
+### 3. `keystore.properties`
+
+La firma, cioè la prova che l'app è tua. In Android Studio: **Build > Generate Signed App Bundle > Create new**. Poi copia `keystore.properties.example` con il nome `keystore.properties` e riempi le quattro righe.
+
+Questo file e la chiave non vanno mai in git né in una chat (sono già in `.gitignore`). Tienine una copia in un posto sicuro. Con la **firma dell'app di Google Play**, che è già attiva sulle app nuove, una chiave di caricamento persa si può sostituire chiedendolo a Google.
+
+## Fare il pacchetto per il negozio
+
+```sh
+./gradlew bundleRelease        # app/build/outputs/bundle/release/app-release.aab
+```
+
+Se manca un identificativo, se ce n'è uno di prova o se il pacchetto si chiama ancora `com.example`, la compilazione si ferma e dice in italiano che cosa correggere. Solo per controllare: `./gradlew checkIds`.
+
+Senza `keystore.properties` il pacchetto esce senza firma, e il negozio non lo accetta.
+
+## Prove
+
+```sh
+./gradlew -p buildSrc test     # le regole sugli identificativi
+./gradlew testDebugUnitTest    # messaggi tra pagina e app, scelta del salvataggio, ricevute
+./gradlew lintDebug            # il controllo di Android
+```
+
+La prova sul telefono apre l'app, aspetta il gioco, controlla WebGL 2, combatte dieci secondi, preme Indietro, gira lo schermo e fa cadere la pagina per vedere se riparte con la carriera giusta. **Usala su un emulatore o su un telefono di prova: scrive una carriera finta al posto di quella che c'è.**
+
+```sh
+./gradlew assembleDebug assembleDebugAndroidTest
+bash ci/emulator.sh game       # con un emulatore acceso: immagini e registri in out/
+```
+
+Le stesse cose le fa GitHub da solo, a ogni modifica sul ramo di lavoro (`.github/workflows/oath-android.yml`): non usa segreti, non firma e non pubblica. L'app di prova e le immagini restano scaricabili per sette giorni.
+
+## Play Console, in quest'ordine
+
+L'ordine conta: ogni passo ha bisogno di quello prima. Il primo costa 25 dollari, una volta sola. Prima di pubblicare rileggi le regole nella console, perché cambiano spesso.
+
+1. **Account.** Personale o di un'azienda (per l'azienda servono un numero D-U-N-S e un sito). Google chiede subito se vendi come commerciante: in quel caso nome, indirizzo, telefono ed email si vedono nel negozio. Decidilo prima, con chi ti segue le tasse.
+2. **Profilo pagamenti**, collegato all'account. Senza, niente acquisti.
+3. **Crea app.** Nome, lingua italiana, tipo Gioco, gratis. Il nome del pacchetto è quello di `oath.applicationId`.
+4. **Primo pacchetto nel test interno.** `./gradlew bundleRelease`, poi **Test > Test interno > Crea release**. Va fatto prima dei prodotti: la console li lascia creare solo dopo aver visto un pacchetto che sa vendere.
+5. **Prodotti.** **Monetizza > Prodotti una tantum**. L'ID è identico a quello del catalogo del gioco (`server/config.js`), senza niente davanti: `noads`, i pacchetti `gems_…` e `coins_…`. Un ID usato una volta non si può più riusare. Ognuno ha bisogno di un'opzione **Acquista** compatibile con le versioni precedenti. Il prezzo lo decide la console: il gioco mostra sempre quello.
+6. **Tester delle licenze.** **Impostazioni > Test delle licenze**, con il Gmail di chi prova. Loro pagano con carte finte. Chi è in un test ma non in questo elenco paga davvero.
+7. **Il server.** Account di servizio con i permessi per i dati finanziari e per gli ordini, e l'argomento Pub/Sub per gli avvisi in tempo reale: tutto spiegato nel [README del server](../server/README.md). Finché il server non è acceso il gioco non mostra niente in vendita. Un acquisto che il server non conferma entro tre giorni viene rimborsato da Google.
+8. **Prova gli acquisti** dal test interno: compra, annulla, carta rifiutata, carta lenta, rimborso, disinstalla e reinstalla, rete staccata dopo il pagamento.
+9. **Contenuti dell'app.** Informativa sulla privacy; annunci: sì; accesso all'app: tutto è raggiungibile senza account; pubblico: nessuna fascia sotto i 13 anni; classificazione: sport di combattimento, acquisti nel gioco, nessun oggetto a sorpresa a pagamento; sicurezza dei dati (qui sotto); indirizzo per cancellare l'account.
+10. **Scheda del negozio.** Icona: `web/assets/icon-512.png`. Schermate del telefono, e da aprile 2027 anche tre di un pieghevole. Immagine in evidenza 1024 × 500.
+11. **AdMob.** Collega l'app alla scheda del negozio, prepara il messaggio per il consenso in **Privacy e messaggi** (Europa e Regno Unito) e pubblica `app-ads.txt` sul sito indicato nella scheda.
+12. **Test chiuso.** Con un account personale nuovo servono almeno 12 persone iscritte per 14 giorni di fila: invitane qualcuna in più.
+13. **Produzione.** Chiedi l'accesso, poi pubblica un po' alla volta: 10%, 50%, tutti.
+
+### Sicurezza dei dati: una traccia
+
+Da controllare con chi ti segue la parte legale, e da rifare se cambia una libreria.
+
+| Dato | Perché | Quando |
+| --- | --- | --- |
+| Acquisti | Consegnare e ripristinare | Se c'è il negozio |
+| ID del dispositivo o altri ID | Annunci, statistiche | Dopo il consenso |
+| Interazioni con l'app | Statistiche | Solo se chi gioca dice sì, e c'è `google-services.json` |
+| ID utente e soprannome | Parti online | Se si usano |
+| Posizione approssimativa | Gli annunci la ricavano dall'indirizzo di rete | Dopo il consenso |
+
+I dati viaggiano cifrati e chi gioca può chiederne la cancellazione. La carriera resta sul telefono e nella copia di sicurezza di Google di chi gioca, non arriva a te.
+
+## Com'è fatto
+
+| File | Che cosa fa |
+| --- | --- |
+| `MainActivity.kt` | L'unica schermata: vita dell'app, tasto Indietro, chi risponde a ogni messaggio |
+| `Page.kt`, `Host.kt` | La pagina del gioco, i suoi file, quello che trova quando parte |
+| `Envelope.kt`, `Router.kt` | I messaggi di PONTE.md |
+| `SaveStore.kt`, `Keep.kt` | La carriera, e la chiave del profilo online che resta dopo una reinstallazione |
+| `Consent.kt`, `Ads.kt` | Il consenso, poi la pubblicità |
+| `Store.kt` | Gli acquisti: qui si paga e basta, a consegnare è il server |
+| `Edges.kt`, `Notice.kt`, `Sound.kt`, `Haptics.kt`, `Outside.kt`, `Stats.kt` | Bordi dello schermo, avvisi, musica delle altre app, vibrazione, condivisione, statistiche |
+| `buildSrc/` | Le regole che fermano una versione da negozio con gli identificativi sbagliati |
+
+Il sangue parte spento, come nell'app per iPhone: si accende dalle impostazioni del gioco.
+
+Le icone si rifanno con `tools/icons.mjs` e `tools/build_icons.py`, da `tools/icon.html`.

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Oath.Base" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">@color/gold</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <!-- Before Android 12 the first picture is the ground of the window. -->
+    <style name="Oath" parent="Oath.Base">
+        <item name="android:windowBackground">@drawable/splash</item>
+    </style>
+</resources>

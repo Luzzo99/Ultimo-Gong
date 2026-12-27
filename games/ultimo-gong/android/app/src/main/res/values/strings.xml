@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="it">
+    <string name="app_name" translatable="false">Oath</string>
+    <string name="old_title">Manca un aggiornamento</string>
+    <string name="old_text">Il gioco si appoggia al componente di Android che mostra le pagine web, e su questo telefono manca o è troppo vecchio. Aggiornalo, poi torna qui.</string>
+    <string name="old_update">Aggiorna</string>
+    <string name="again">Riprova</string>
+    <string name="fallen_title">Il gioco si è fermato</string>
+    <string name="fallen_text">La tua carriera è al sicuro. Chiudi qualche altra app e riprova.</string>
+    <string name="nobody">Su questo telefono non c’è niente che possa aprirlo.</string>
+</resources>

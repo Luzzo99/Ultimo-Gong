@@ -1,0 +1,45 @@
+package oath.ring
+
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RulesTest {
+    @Test fun theReceipt() {
+        val r = Rules.receipt("abc.AO-J1\"x", "gems_starter")!!; val g = JSONObject(r).getJSONObject("google")
+        assertEquals(1, JSONObject(r).length()); assertEquals(2, g.length()); assertEquals("abc.AO-J1\"x", g.getString("token")); assertEquals("gems_starter", g.getString("sku"))
+        assertNull("longer than the server takes", Rules.receipt("x".repeat(20_000), "gems_starter")); val most = 20_000 - Rules.receipt("", "a")!!.length; assertEquals(20_000, Rules.receipt("x".repeat(most), "a")!!.length); assertNull(Rules.receipt("x".repeat(most + 1), "a"))
+    }
+
+    @Test fun names() {
+        for (s in listOf("gems_starter", "noads", "pk_casa", "k2")) assertTrue(s, Rules.sku(s)); for (s in listOf("", "Gems", "gems starter", "com.example.gems", "a".repeat(41), "gems\n", "è")) assertFalse(s, Rules.sku(s))
+        assertTrue(Rules.uuid("3f2504e0-4f89-41d3-9a0c-0305e82c3301")); for (s in listOf("", "3f2504e0", "3f2504e0-4f89-41d3-9a0c-0305e82c330", "3f2504e0-4f89-41d3-9a0c-0305e82c3301 ", "nino@example.org")) assertFalse(s, Rules.uuid(s))
+        val id = "0123456789abcdef01234567"; assertTrue(Rules.proof("$id.$id")); for (s in listOf(id, "$id.$id.$id", "$id.${id}0", "$id:$id", "$id.$id&x=1")) assertFalse(s, Rules.proof(s))
+    }
+
+    @Test fun addresses() {
+        for (u in listOf("https://example.org", "https://example.org/", "https://example.org/a/b?c=d&e=%20#f", "https://a.example.org:8443/x")) assertTrue(u, Rules.url(u))
+        for (u in listOf("", "http://example.org", "javascript:alert(1)", "https://", "https:///x", "https://user@example.org", "https://user:pw@example.org/", "https://example.org/a b", "https://example.org\\@evil.org", "intent://x#Intent;end", "market://details?id=x", "https://example.org/\"x", "https://example.org/<x>", " https://example.org", "HTTPS://example.org", "https://example.org/" + "a".repeat(2000))) assertFalse(u.take(60), Rules.url(u))
+    }
+
+    @Test fun theAgeOfTheWebView() {
+        assertEquals(113, Rules.chromium("Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/UQ1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36"))
+        assertEquals(52, Rules.chromium("Mozilla/5.0 (Linux; Android 7.0; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/52.0.2743.100 Mobile Safari/537.36")); assertEquals(0, Rules.chromium("")); assertEquals(0, Rules.chromium("Chrome/"))
+    }
+
+    @Test fun anAdGetsOld() { assertTrue(Rules.fresh(1000, 1000)); assertTrue(Rules.fresh(0, 55 * 60_000L - 1)); assertFalse(Rules.fresh(0, 55 * 60_000L)); assertFalse("the clock went back", Rules.fresh(1000, 999)) }
+
+    @Test fun whatTheStatisticsTake() {
+        for (s in listOf("fight_end", "a", "a1")) assertTrue(s, Rules.word(s)); for (s in listOf("", "1a", "_a", "Fight", "fight end", "firebase_x", "google_x", "ga_x", "a".repeat(41))) assertFalse(s, Rules.word(s)); assertFalse(Rules.word("a".repeat(25), 24))
+        val v = Rules.values(JSONObject("""{"round":3,"time":2.5,"how":"ko","won":true,"list":[1],"none":null,"Bad":1,"google_x":1}""")); assertEquals(mapOf("round" to 3L, "time" to 2.5, "how" to "ko", "won" to 1L), v)
+        assertEquals(100, (Rules.values(JSONObject().put("t", "x".repeat(500)))["t"] as String).length); assertEquals(25, Rules.values(JSONObject().apply { repeat(60) { put("k$it", it) } }).size)
+    }
+
+    @Test fun afterThreeFallsItStops() {
+        val f = Falls(); assertTrue(f.again(0)); assertTrue(f.again(10_000)); assertFalse(f.again(20_000)); f.forget(); assertTrue(f.again(21_000))
+        val g = Falls(); for (t in 0L..600_000L step 40_000L) assertTrue("now and then is not a fault", g.again(t))
+    }
+}

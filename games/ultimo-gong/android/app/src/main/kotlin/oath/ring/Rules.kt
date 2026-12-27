@@ -1,0 +1,48 @@
+package oath.ring
+
+import org.json.JSONObject
+
+/** The small rules that need no phone: each is a question with one answer, and has its test. */
+internal object Rules {
+    /** The oldest Chromium that knows everything the pages of the game use (:has() in the style sheet). */
+    const val CHROMIUM = 105
+    fun chromium(agent: String): Int = Regex("Chrome/(\\d{1,5})\\.").find(agent)?.groupValues?.get(1)?.toInt() ?: 0
+
+    /** Our name of a thing in the shop. On Google it is the product id as it is. */
+    fun sku(s: String): Boolean = SKU.matches(s)
+    private val SKU = Regex("[a-z0-9_]{1,40}")
+    fun uuid(s: String): Boolean = UUID.matches(s)
+    private val UUID = Regex("[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
+    /** The public half of an account and the number of a video. */
+    fun proof(s: String): Boolean = PROOF.matches(s)
+    private val PROOF = Regex("[A-Za-z0-9_-]{24}\\.[A-Za-z0-9_-]{24}")
+
+    /** The receipt as the server wants it, or null if it would be too long for it. */
+    fun receipt(token: String, sku: String): String? = JSONObject().put("google", JSONObject().put("token", token).put("sku", sku)).toString().takeIf { it.length <= 20_000 }
+
+    /** An address that may be opened outside the game: https, a real host, nobody's name in it. */
+    fun url(s: String): Boolean = s.length <= 2000 && URL.matches(s)
+    private val URL = Regex("https://[A-Za-z0-9][A-Za-z0-9.-]*[A-Za-z0-9](:\\d{1,5})?([/?#][\\x21\\x23-\\x3b\\x3d\\x3f-\\x5b\\x5d\\x5f\\x61-\\x7e]*)?")
+
+    /** Google keeps an ad for an hour. After 55 minutes it is thrown away and asked again. */
+    fun fresh(loadedAt: Long, now: Long): Boolean = now - loadedAt in 0 until 55 * 60_000L
+
+    /** The name of an event or of one of its values, as Analytics takes it. */
+    fun word(s: String, max: Int = 40): Boolean = s.length in 1..max && WORD.matches(s) && RESERVED.none { s.startsWith(it) }
+    private val WORD = Regex("[a-z][a-z0-9_]*")
+    private val RESERVED = listOf("firebase_", "google_", "ga_")
+
+    /** What goes with an event: at most 25 values, short words and numbers. Whatever is not one of these is left out. */
+    fun values(p: JSONObject): Map<String, Any> {
+        val out = LinkedHashMap<String, Any>()
+        for (k in p.keys()) { if (out.size == 25) break; if (!word(k)) continue; when (val v = p.opt(k)) { is String -> out[k] = v.take(100); is Boolean -> out[k] = if (v) 1L else 0L; is Number -> { val d = v.toDouble(); if (d.isFinite()) out[k] = if (d % 1.0 == 0.0 && d in -9e15..9e15) d.toLong() else d } } }
+        return out
+    }
+}
+
+/** How often the page has died lately. Three times in a minute and it is not started again by itself. */
+internal class Falls(private val most: Int = 3, private val within: Long = 60_000) {
+    private val at = ArrayDeque<Long>()
+    fun again(now: Long): Boolean { at.addLast(now); while (at.first() < now - within) at.removeFirst(); return at.size < most }
+    fun forget() = at.clear()
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same as in web/css/style.css: ink is the ground of the page before its first frame. -->
+<resources>
+    <color name="ink">#120d0b</color>
+    <color name="paper">#efe3c6</color>
+    <color name="red">#c2243a</color>
+    <color name="dim">#3a302a</color>
+    <color name="gold">#e0a437</color>
+</resources>
