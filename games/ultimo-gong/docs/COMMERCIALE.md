@@ -9,7 +9,40 @@ nemmeno sul sito che è già online.
 
 ---
 
-## 1. Che cosa c'è già
+## 0. A che punto siamo
+
+I capitoli da 1 a 5 raccontano com'era il progetto **prima** di cominciare. Questo dice com'è adesso, nel ramo `claude/ultimo-gong-2.0`. Sul sito non c'è ancora niente di questo.
+
+| Parte | Adesso |
+| --- | --- |
+| Carriera | 81 incontri invece di 62, 62 pugili di 42 paesi invece di 48, 10 sfidanti facoltativi, un ultimo atto di nove incontri, il libro della carriera, le stagioni. Vedi [fase 8](FASE-8.md) |
+| Mosse | 17 speciali e 9 finali invece di 6 e 5. Quelle nuove si imparano in carriera; 5 speciali e 2 finali «maestro» si comprano oppure si vincono in un incontro preciso. Vedi [FightFlow](FIGHTFLOW.md) |
+| Negozio | 132 articoli, prezzi configurabili a distanza, 24 prodotti in euro pronti da creare nei due negozi. Spento |
+| Server | Verifica le ricevute di Apple e Google, riceve i rimborsi, conferma i video premiati, cancella e copia i dati. Non è ospitato da nessuna parte |
+| App iPhone | Annunci, consenso, acquisti e statistiche scritti e compilati con le librerie vere di Google, in una macchina di GitHub |
+| App Android | Come sopra. Nel telefono simulato (Android 16) si apre, si gioca, si gira, e riparte da sola con la carriera se il sistema la chiude; su Android 7 dice di aggiornare il componente che manca |
+| Pagine legali | Informativa, condizioni, aiuto e cancellazione in italiano e inglese. **Bozze**: le deve leggere un avvocato |
+
+**Mai provati, perché servono gli account del proprietario:** annunci veri, consenso vero di Google, acquisti veri o di prova dei negozi, Firebase, il server su internet.
+**Mai provati, perché serve un telefono:** velocità, calore, suono, dita vere, tagli dello schermo.
+
+Tutti gli otto problemi del capitolo 3 sono corretti. La revisione di pagamenti e app ne ha poi trovati altri, corretti anche quelli; i più seri:
+
+- su iPhone un acquisto ripristinato ha un numero nuovo, e il server lo prendeva per un pagamento nuovo: gemme gratis a ogni «Ripristina»;
+- un pagamento approvato da un genitore dopo la cancellazione del profilo era perso;
+- chi aveva pagato «Senza pubblicità» la rivedeva dopo aver reinstallato il gioco;
+- una risposta strana del server contava come «consegnato», e la ricevuta veniva buttata.
+
+### Decisioni che restano al proprietario
+
+1. **A che età si può dare il consenso da soli.** In Italia a 14 anni, in altri paesi a 15 o 16. O si pubblica all'inizio solo in Italia, o si alza l'età a 16 nel gioco.
+2. **Correggere l'età.** Oggi si chiede una volta sola: chi tocca «Meno di 14» per sbaglio non può più comprare. Proposta: poterla correggere da «Privacy e dati».
+3. **Con che base legale si mostrano annunci non personalizzati a chi ha detto no.** Lo dice un avvocato.
+4. **Quando mostrare l'annuncio dopo un incontro.** Oggi compare tornando alla palestra, dopo il tocco sul pulsante.
+
+---
+
+## 1. Che cosa c'era già
 
 | Parte | Stato |
 | --- | --- |
@@ -23,7 +56,7 @@ nemmeno sul sito che è già online.
 | Server | Scritto e provato (account, conti, ordini, contratto con i pagamenti). **Non ospitato da nessuna parte** |
 | «Togli la pubblicità» | 4,99 €, pronto e spento |
 
-## 2. Che cosa manca
+## 2. Che cosa mancava
 
 | Richiesta | Manca |
 | --- | --- |
@@ -100,15 +133,15 @@ un annuncio e 0,6 video a testa, il conto prudente è circa 230 € al mese. Con
 
 ## 7. Il piano
 
-| Fase | Contenuto | Serve il proprietario? |
-| --- | --- | --- |
-| C1 | Carriera più lunga: 14 pugili nuovi, difese del titolo, le Leggende, stagioni senza fine | No |
-| C2 | Mosse: 6 speciali e 2 finali insegnate dalla carriera, 5 mosse «maestro» e 2 finali che si comprano o si vincono | No |
-| C3 | Ponte tra gioco e app, pubblicità AdMob, consenso, acquisti, statistiche | Solo per gli identificativi veri |
-| C4 | Server: Apple, Google, conferma dei video, avvisi di rimborso, configurazione a distanza, cancellazione dell'account | Solo per le chiavi |
-| C5 | App iPhone e app Android compilate e provate nei simulatori | No |
-| C6 | Prove con account di prova dei negozi, poi test chiuso | **Sì** |
-| C7 | Pubblicazione | **Sì, con un permesso esplicito** |
+| Fase | Contenuto | Serve il proprietario? | Stato |
+| --- | --- | --- | --- |
+| C1 | Carriera più lunga: 14 pugili nuovi, difese del titolo, le Leggende, stagioni senza fine | No | Fatta |
+| C2 | Mosse: 6 speciali e 2 finali insegnate dalla carriera, 5 mosse «maestro» e 2 finali che si comprano o si vincono | No | Fatta |
+| C3 | Ponte tra gioco e app, pubblicità AdMob, consenso, acquisti, statistiche | Solo per gli identificativi veri | Fatta, senza identificativi veri |
+| C4 | Server: Apple, Google, conferma dei video, avvisi di rimborso, configurazione a distanza, cancellazione dell'account | Solo per le chiavi | Fatta, da accendere |
+| C5 | App iPhone e app Android compilate e provate nei simulatori | No | Android fatta; iPhone: si compila, manca l'ultima prova verde |
+| C6 | Prove con account di prova dei negozi, poi test chiuso | **Sì** | Aspetta gli account |
+| C7 | Pubblicazione | **Sì, con un permesso esplicito** | Aspetta il permesso |
 
 ### Le regole che non si toccano
 
