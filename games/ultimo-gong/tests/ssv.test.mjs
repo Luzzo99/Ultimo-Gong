@@ -1,18 +1,11 @@
-// The videos that Google says have been watched. The key is the one that Google publishes for the tests of its own library (github.com/tink-crypto/tink-java-apps, RewardedAdsVerifierTest.java): it opens nothing.
+// The videos that Google says have been watched. The key, and how Google writes, are in shops.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPrivateKey, sign as signs } from 'node:crypto';
 import { CONFIG } from '../server/config.js';
 import { ssv } from '../server/ssv.js';
-import { both, DAY, DROID, IOS, T0 } from './shops.mjs';
+import { admob, both, call, DAY, DROID, IOS, KOBLITZ, OTHER, PUBLIC, reader, signed, T0, UNIT } from './shops.mjs';
 
-const PUBLIC = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEPYnHwS8uegWAewQtlxizmLFynwHcxRT1PK07cDA6/C4sXrVI1SzZCUx8U8S0LjMrT6ird/VW7be3Mz6t/srtRQ==', PRIVATE = createPrivateKey({ format: 'der', type: 'pkcs8', key: Buffer.from('MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgZj/Dldxz8fvKVF5OTeAtK6tY3G1McmvhMppe6ayW6GahRANCAAQ9icfBLy56BYB7BC2XGLOYsXKfAdzFFPU8rTtwMDr8LixetUjVLNkJTHxTxLQuMytPqKt39Vbtt7czPq3+yu1F', 'base64') });
-const OTHER = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEU8E6JppGKFG40r5dDU1idHRN52NuwsemFzXZh1oUqh3bGUPgPioH+RoWnmVSUQz1WfM2426w9f0GADuXzpUkcw==', KOBLITZ = 'MFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAEtxg2BsK/fllIeADtLspezS6YfHFWXZ8tiJncm8LDBa/NxEC84akdWbWDCUrMMGIV27/3/e7UuKSEonjGvaDUsw=='; // the two others of the same page: a second key, and one of a curve that is not of here
-const UNIT = '2747237135', KEYS = [{ keyId: 3901585526, base64: KOBLITZ }, { keyId: 1234, base64: PUBLIC }, { keyId: 5678, base64: OTHER }], R = CONFIG.ads.reward;
-/** As Google writes it: what is signed is the text before the signature, decoded. */
-const signed = (q, { id = 1234, pad = false } = {}) => { const s = signs('sha256', Buffer.from(decodeURIComponent(q)), PRIVATE), t = s.toString('base64url'); return `${q}&signature=${t}${pad ? '='.repeat((4 - (t.length % 4)) % 4) : ''}&key_id=${id}`; };
-const call = (acc, clip, more = {}) => { const q = { ad_network: '5450213213286189855', ad_unit: UNIT, custom_data: `${acc}.${clip}`, reward_amount: '1', reward_item: 'Reward', timestamp: String(T0), transaction_id: '18fa792de1bca816048293fc71035638', user_id: acc, ...more }; return Object.entries(q).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&'); };
-const reader = (more = {}) => { const s = { asked: 0, keys: KEYS, now: T0, logs: [], down: false }; s.v = ssv({ units: [`ca-app-pub-3940256099942544/${UNIT}`], now: () => s.now, log: (...x) => s.logs.push(x), fetch: async (url) => { assert.equal(url, 'https://www.gstatic.com/admob/reward/verifier-keys.json'); s.asked++; if (s.down) throw new Error('network'); return new Response(JSON.stringify({ keys: s.keys })); }, ...more }); return s; };
+const R = CONFIG.ads.reward;
 const A = 'a'.repeat(24), V = 'b'.repeat(24), GOOD = { id: A, clip: { id: V, tx: '18fa792de1bca816048293fc71035638' } };
 
 test('the vectors of Google: signed, with letters that travel coded, changed, and with the parameters in the wrong place', async () => {
@@ -37,10 +30,7 @@ test('the keys: kept for half a day, asked for again when one is not there, and 
 });
 
 /** A server with the videos of an app. */
-async function hall(more = {}) {
-  const s = reader(), w = both(more); w.api.ssv = s.v; s.v.read = ((read) => (q) => { s.now = w.now; return read(q); })(s.v.read); const p = await w.phone(IOS); let n = 0; const google = async (id, acc = p.id, extra = {}) => (await w.api.other({ method: 'GET', path: '/ads/ssv', query: signed(call(acc, id, { transaction_id: (++n).toString(16).padStart(32, '0'), ...extra })) }, async () => '')).status;
-  return { w, p, s, google, ask: async () => (await p.ask('video')).video, seen: (id) => p.ask('watched', { id }) };
-}
+async function hall(more = {}) { const w = both(more), { s, google: says } = admob(w), p = await w.phone(IOS); return { w, p, s, google: (id, acc = p.id, extra = {}) => says(id, acc, extra), ask: async () => (await p.ask('video')).video, seen: (id) => p.ask('watched', { id }) }; }
 test('in the app a video is paid when Google says so, and not before', async () => {
   const { w, p, google, ask, seen } = await hall(), v = await ask(); assert.equal(v.data, `${p.id}.${v.id}`); assert.ok(!v.data.includes(p.token.split('.')[1])); assert.equal((await seen(v.id)).error, 'wait'); w.now += 30000; assert.equal((await seen(v.id)).error, 'wait'); assert.equal(await google(v.id), 200); assert.equal(p.me().coins, R.coins); let r = await seen(v.id); assert.deepEqual([r.coins, r.again, r.state.coins, r.state.videos.left], [R.coins, undefined, R.coins, R.day - 1], 'told once as something new'); r = await seen(v.id); assert.deepEqual([r.coins, r.again, r.state.coins], [R.coins, true, R.coins]);
   assert.equal(await google(v.id), 200); assert.equal(await google(v.id, p.id, { reward_amount: '999999' }), 200); assert.equal(p.me().coins, R.coins, 'how much is said there is not even read'); assert.equal((await p.ask('watched', { video: v.id })).again, true, 'the old name of the field is good too'); assert.equal(p.me().ledger.filter((e) => e.what === 'video').length, 1);

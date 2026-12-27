@@ -5,7 +5,7 @@ indirizzo del sito conservano quel nome, così le carriere già iniziate non si 
 
 Gioco di boxe 3D per iPhone e iPad. Due pollici, due guantoni: la metà sinistra dello schermo è il sinistro, la destra è il destro. Si parte da una palestra di quartiere, nove avversari dopo c'è il titolo italiano, e poi il giro del mondo: sette zone, sette titoli e il mondiale. I pugili sono 48, tutti inventati, ognuno con la sua scheda e il suo modo di combattere.
 
-È un gioco originale: nomi, personaggi, arene, musica e grafica sono stati fatti per questo progetto e non vengono da altri giochi. Niente pubblicità, attese o acquisti con soldi veri. I progressi restano sul dispositivo; se il gioco è pubblicato come pagina su claude.ai, anche nello spazio privato di chi gioca, e si ritrovano su ogni suo dispositivo.
+È un gioco originale: nomi, personaggi, arene, musica e grafica sono stati fatti per questo progetto e non vengono da altri giochi. Nella versione pubblicata oggi non ci sono pubblicità, attese o acquisti con soldi veri: sono pronti per le app, e spenti ([docs/NEGOZI.md](docs/NEGOZI.md)). La carriera non chiederà mai di comprare qualcosa per finirla. I progressi restano sul dispositivo; se il gioco è pubblicato come pagina su claude.ai, anche nello spazio privato di chi gioca, e si ritrovano su ogni suo dispositivo.
 
 ## Sull'iPhone senza Mac: un sito che diventa app
 
@@ -153,8 +153,8 @@ Da **Carriera**, **Pugili** mostra chi hai già incontrato: modello che gira, mi
 | `web/` | Il gioco intero. Il combattimento è in `src/sim.js`, `src/moves.js` (portata, tempi e forma di pugni e schivate), `src/feet.js` (passi, corde, corpi) e `src/brain.js` (come pensa un avversario); `src/games.js` contiene livelli e obiettivi degli esercizi, `src/roster.js` descrive gli avversari di casa, `src/rivals.js` quelli del mondo e `src/challengers.js` gli sfidanti; `src/profile.js` calcola le schede, `src/stats.js` statistiche, categorie ed esperienza, e `src/traits.js` il carattere di ognuno; `src/world.js` contiene zone, tappe e sblocchi, `src/text.js` tutti i testi |
 | `ios/` | L'app Swift: mostra `web/` a schermo intero e le presta quello che una pagina non può fare: salvataggio, portachiavi, vibrazione, annunci, consenso, acquisti, statistiche (`docs/PONTE.md`). `Config/` ha gli identificativi, `OathOfTheRing.storekit` la cassa finta, `UltimoGongTests/` e `UltimoGongUITests/` le prove |
 | `android/` | L'app Kotlin: lo stesso gioco su Android, con pubblicità e acquisti. Come si apre e come si pubblica è in [android/README.md](android/README.md) |
-| `server/` | Il server degli incontri tra due telefoni e delle sette sedute online, non ancora acceso: vedi [docs/OATH-RETE.md](docs/OATH-RETE.md) e [docs/OATH-SEDUTE.md](docs/OATH-SEDUTE.md) |
-| `docs/` | Rapporto tecnico, comandi, un rapporto per ogni fase e il registro del progetto (`REGISTRO.md`) |
+| `server/` | Il server degli incontri tra due telefoni, del profilo online, degli acquisti e dei video premiati, non ancora acceso: come si accende è in [server/README.md](server/README.md), com'è fatto in [docs/OATH-RETE.md](docs/OATH-RETE.md) e [docs/OATH-SEDUTE.md](docs/OATH-SEDUTE.md) |
+| `docs/` | Rapporto tecnico, comandi, un rapporto per ogni fase e il registro del progetto (`REGISTRO.md`). [NEGOZI.md](docs/NEGOZI.md): che cosa deve creare il proprietario per vendere, passo per passo. [PONTE.md](docs/PONTE.md): che cosa si dicono pagina, app e server. [PUBBLICITA.md](docs/PUBBLICITA.md): gli annunci e le loro regole |
 | `tests/` | Prove automatiche e simulatore per il bilanciamento |
 | `tools/` | Programmi che generano modelli, mappamondo, maschere della pelle, manifesti, icone, elenco dei file per giocare senza rete e progetto Xcode |
 
@@ -164,6 +164,9 @@ Da **Carriera**, **Pugili** mostra chi hai già incontrato: modello che gira, mi
 node --test tests/*.test.mjs   # combattimento, esercizi, carriera, statistiche, mappa, movimento, telecamera, ritmo e qualità grafica, ombre, copia senza rete
 node tests/balance.mjs 60      # percentuali di vittoria per avversario di casa e abilità (TECH=1: con mosse speciali e finali)
 node tests/ladder.mjs 40       # lo stesso per le tappe del giro del mondo e le sfide facoltative
+node tests/stage.mjs ios 8788  # il gioco come dentro un'app, con negozi e annunci finti, da guardare nel browser (anche android)
+node tests/tour.mjs ios        # lo stesso, da solo: acquisti, rimborsi, video, profilo, testi (serve Playwright, dura qualche minuto)
+node tools/ready.mjs           # che cosa manca ancora per i negozi, e in quale file va
 ```
 
 Le regole del combattimento non dipendono dalla grafica: `balance.mjs` fa giocare migliaia di incontri a pugili simulati, che usano tutte le mosse, e stampa una tabella. Vita, potenza, ritmo, gambe e abitudini di ogni avversario sono in `src/roster.js`; le schivate, con tempi e distanze, in `src/moves.js`.

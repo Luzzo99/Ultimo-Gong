@@ -2,16 +2,24 @@
 
 Pronta e **spenta**: nel gioco pubblicato non si vede niente e non viene caricato niente da fuori.
 
-## Cosa fa quando sarà accesa
+| Dove | Chi porta gli annunci | Che cosa la accende |
+| --- | --- | --- |
+| App per iPhone e per Android | **AdMob**, con il consenso di Google (UMP) | i codici AdMob dentro le due app: [NEGOZI.md](NEGOZI.md), passo 5 |
+| Sito | **AdSense**, programma H5 Games Ads | `ADS` in `web/src/netcfg.js`: più sotto |
 
-Le stesse regole valgono sul sito e nelle app.
+Sono due conti e due approvazioni diverse. Dentro le app la pagina non carica mai AdSense, e sul sito non c'è AdMob.
+
+## Le regole, uguali dappertutto
+
+Stanno nella pagina del gioco (`web/src/ads.js`), non nelle app: valgono allo stesso modo sul sito, su iPhone e su Android.
 
 - **Un annuncio breve dopo un incontro**, solo quando dal risultato si torna indietro. Mai prima di un incontro o di
   una rivincita, mai dopo una cintura, il titolo di campione, una zona nuova o la vittoria di una coppa, mai a metà di
   una coppa, mai durante un incontro, nella lezione o negli allenamenti, mai se si getta la spugna, mai dopo una sfida
   tra due telefoni.
 - Non dopo i primi 2 incontri su quel dispositivo, non più di uno ogni 3 minuti, non più di 20 al giorno
-  (`web/src/ads.js`: `FIRST`, `EVERY`, `DAY`). Il server può solo renderli più rari (`web/src/remote.js`).
+  (`FIRST`, `EVERY`, `DAY`). Il server può solo renderli più rari, o spegnerli (`web/src/remote.js`): oggi chiede non
+  più di 12 al giorno (`server/config.js`: `ads`).
 - L'annuncio si prepara prima. Se non è pronto il gioco va avanti subito: nessuno aspetta davanti a uno schermo fermo.
   Mentre c'è, il gioco tace e non disegna; poi il suono torna.
 - **Video facoltativi**, in tre posti: 120 Coins nella pagina Obiettivi, una seduta quando le sette sono finite, 120
@@ -46,8 +54,16 @@ una bozza: va riletta da un legale.
 
 ## Per accenderla nelle app
 
-Gli identificativi di AdMob non stanno nel gioco ma nelle due app. `node tools/ready.mjs` dice che cosa manca e dove
-va messo, una riga per cosa.
+Gli identificativi di AdMob non stanno nel gioco ma nelle due app. Che cosa creare, in quale ordine e dove scriverlo è in
+[NEGOZI.md](NEGOZI.md); `node tools/ready.mjs` dice che cosa manca ancora. Nelle versioni di prova ci sono i codici pubblici
+di prova di Google; una versione da negozio con quei codici non si compila.
+
+Il premio di un video, nelle app, arriva quando **Google lo conferma al server** con la sua firma (`/ads/ssv`):
+
+- confermato subito: i Coins arrivano mentre la pagina aspetta, di solito in pochi secondi;
+- confermato tardi: la pagina se lo ricorda, e lo richiede quando si riapre il gioco. Vale fino a un'ora dopo;
+- mai confermato: dopo un minuto il server si fida del telefono, ma una volta al giorno sola, e lo scrive nei registri
+  (`server/config.js`: `ads.reward.trust`).
 
 ## Per accenderla sul sito
 
@@ -70,8 +86,9 @@ accende niente.
 
 `tests/ads.test.mjs` (quando compare, che il gioco va sempre avanti, gli adattatori contro un sostituto, il premio dei
 video, l'acquisto con rimborso e ripristino, dove non si può comprare), `tests/privacy.test.mjs`, `tests/till.test.mjs`,
-`tests/remote.test.mjs` e un percorso nel browser con l'app finta a 390×844, 844×390 e 320×568. Non provata su un
-telefono vero.
+`tests/remote.test.mjs`, `tests/ssv.test.mjs` (la firma di Google, con la chiave pubblica di prova di una sua libreria),
+`tests/ends.test.mjs` (dal bottone al server e ritorno, su tutti e due i telefoni). Nel browser, con l'app finta:
+`node tests/tour.mjs ios` oppure `android`. Non provata su un telefono vero.
 
 ## Fonti
 

@@ -1,11 +1,12 @@
 // What the tests of the shops need: an Apple of our own, with its chain of certificates and its signature, a Google that answers what it is told to, and a server with both of them in the place of the true ones. Nothing here speaks to anybody.
-import { createSign, generateKeyPairSync, randomUUID, sign as signs } from 'node:crypto';
+import { createPrivateKey, createSign, generateKeyPairSync, randomUUID, sign as signs } from 'node:crypto';
 import { apple } from '../server/apple.js';
 import { Api, CHANCE } from '../server/api.js';
 import { CONFIG } from '../server/config.js';
 import { google } from '../server/google.js';
 import { Memory } from '../server/store.js';
 import { quoteWare } from '../server/shop.js';
+import { ssv } from '../server/ssv.js';
 
 export const DAY = 86400000, T0 = Date.UTC(2027, 0, 11, 10), IOS = 'gong://localhost', DROID = 'https://appassets.androidplatform.net', BUNDLE = 'it.prova.oath', APP = '1234567890', PKG = 'it.prova.oath';
 export const b64u = (x) => Buffer.from(typeof x === 'string' ? x : JSON.stringify(x)).toString('base64url');
@@ -23,8 +24,8 @@ function made({ cn, keys, by, from, to, marks = [], ca = null, hash = 'sha384' }
   const tbs = seq(tlv(0xa0, tlv(2, [2])), tlv(2, [++serial]), alg, name(by.cn), seq(time(from), time(to)), name(cn), keys.publicKey.export({ type: 'spki', format: 'der' }), ...(ext.length ? [tlv(0xa3, seq(...ext))] : [])); return seq(tbs, alg, tlv(3, [0], signs(hash, tbs, by.keys.privateKey)));
 }
 /** An Apple of our own. leaf, mid: what is different in them, for what has to be refused. */
-export function authority({ leaf = {}, mid = {} } = {}) {
-  const from = T0 - 900 * DAY, to = T0 + 900 * DAY, R = { cn: 'Prova Root', keys: pair('secp384r1') }, I = { cn: 'Prova Intermedia', keys: pair('secp384r1') }, L = { cn: 'Prova Firma', keys: pair('prime256v1') };
+export function authority({ leaf = {}, mid = {}, at = T0 } = {}) {
+  const from = at - 900 * DAY, to = at + 900 * DAY, R = { cn: 'Prova Root', keys: pair('secp384r1') }, I = { cn: 'Prova Intermedia', keys: pair('secp384r1') }, L = { cn: 'Prova Firma', keys: pair('prime256v1') };
   const root = made({ ...R, by: R, from, to, ca: true }), inter = made({ ...I, by: R, from, to, marks: [INTER], ca: true, ...mid }), end = made({ ...L, by: I, from, to, marks: [LEAF], ca: false, ...leaf }), x5c = [end, inter, root].map((c) => c.toString('base64'));
   const sign = (payload, { alg = 'ES256', chain = x5c, key = L.keys.privateKey, head = {} } = {}) => { const s = `${b64u({ alg, x5c: chain, ...head })}.${b64u(payload)}`; return `${s}.${signs('sha256', Buffer.from(s), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`; };
   let n = 0; return { root: new Uint8Array(root), x5c, sign, keys: { R, I, L },
@@ -54,6 +55,15 @@ export function play() {
   }; return P;
 }
 
+// ---- the videos of AdMob ----------------------------------------------------------------------------------------
+// The key is the one that Google publishes for the tests of its own library (github.com/tink-crypto/tink-java-apps, RewardedAdsVerifierTest.java): it opens nothing.
+export const PUBLIC = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEPYnHwS8uegWAewQtlxizmLFynwHcxRT1PK07cDA6/C4sXrVI1SzZCUx8U8S0LjMrT6ird/VW7be3Mz6t/srtRQ==', PRIVATE = createPrivateKey({ format: 'der', type: 'pkcs8', key: Buffer.from('MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgZj/Dldxz8fvKVF5OTeAtK6tY3G1McmvhMppe6ayW6GahRANCAAQ9icfBLy56BYB7BC2XGLOYsXKfAdzFFPU8rTtwMDr8LixetUjVLNkJTHxTxLQuMytPqKt39Vbtt7czPq3+yu1F', 'base64') });
+export const OTHER = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEU8E6JppGKFG40r5dDU1idHRN52NuwsemFzXZh1oUqh3bGUPgPioH+RoWnmVSUQz1WfM2426w9f0GADuXzpUkcw=='; export const KOBLITZ = 'MFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAEtxg2BsK/fllIeADtLspezS6YfHFWXZ8tiJncm8LDBa/NxEC84akdWbWDCUrMMGIV27/3/e7UuKSEonjGvaDUsw=='; // the two others of the same page: a second key, and one of a curve that is not of here
+export const UNIT = '2747237135', KEYS = [{ keyId: 3901585526, base64: KOBLITZ }, { keyId: 1234, base64: PUBLIC }, { keyId: 5678, base64: OTHER }];
+/** As Google writes it: what is signed is the text before the signature, decoded. */
+export const signed = (q, { id = 1234, pad = false } = {}) => { const s = signs('sha256', Buffer.from(decodeURIComponent(q)), PRIVATE), t = s.toString('base64url'); return `${q}&signature=${t}${pad ? '='.repeat((4 - (t.length % 4)) % 4) : ''}&key_id=${id}`; };
+export const call = (acc, clip, more = {}) => { const q = { ad_network: '5450213213286189855', ad_unit: UNIT, custom_data: `${acc}.${clip}`, reward_amount: '1', reward_item: 'Reward', timestamp: String(T0), transaction_id: '18fa792de1bca816048293fc71035638', user_id: acc, ...more }; return Object.entries(q).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&'); };
+export const reader = (more = {}) => { const s = { asked: 0, keys: KEYS, now: T0, logs: [], down: false }; s.v = ssv({ units: [`ca-app-pub-3940256099942544/${UNIT}`], now: () => s.now, log: (...x) => s.logs.push(x), fetch: async (url) => { if (url !== 'https://www.gstatic.com/admob/reward/verifier-keys.json') throw new Error(url); s.asked++; if (s.down) throw new Error('network'); return new Response(JSON.stringify({ keys: s.keys })); }, ...more }); return s; };
 // ---- a server that sells in both --------------------------------------------------------------------------------------
 /** Both shops, on one clock. A phone is phone(origin): it has an account of its own, and asks as an app does. */
 export function both({ config = {}, A = authority(), P = play(), key = null, fetch = P.fetch, store = new Memory() } = {}) {
@@ -69,3 +79,25 @@ export function both({ config = {}, A = authority(), P = play(), key = null, fet
   w.post = async (path, body, auth = '') => (await w.api.other({ method: 'POST', path, headers: { authorization: auth } }, async (most) => (Buffer.byteLength(body) > most ? null : body))).status; return w;
 }
 export const droid = (token, sku = 'x') => JSON.stringify({ google: { token, sku } });
+/** AdMob for this server: google(id, acc, extra) says that a video has been watched to its end, as Google does, and returns how it was answered. s: what it is asked. */
+export function admob(w) {
+  const s = reader(), read = s.v.read; let n = 0; s.v.read = (q) => { s.now = w.now; return read(q); }; w.api.ssv = s.v;
+  return { s, google: async (id, acc, extra = {}) => (await w.api.other({ method: 'GET', path: '/ads/ssv', query: signed(call(acc, id, { transaction_id: (++n).toString(16).padStart(32, '0'), ...extra })) }, async () => '')).status };
+}
+
+// ---- the two shops, asked the same way ------------------------------------------------------------------------------
+const paper = (r) => JSON.parse(Buffer.from(r.split('.')[1], 'base64url')), slip = (r) => JSON.parse(r).google.token, push = (w, what) => w.post('/n/google', pushed(what), oidc({ iat: Math.floor(w.now / 1000), exp: Math.floor(w.now / 1000) + 3600 }));
+/** What each shop does with money, against the server w. pay: the receipt that the phone has in its hands (order: of our order; more: written in another way); wait: somebody else has to pay it first, '' if the phone has nothing to show meanwhile; good: he has paid,
+ *  → the receipt, and the shop says so to the server; back: the money is given back, and the shop says so; done: what the shop knows of the delivery; down: the shop does not answer the server. */
+export const SHOP = {
+  ios: {
+    origin: IOS, bank: 'apple', pay: (w, id, ref, order, more = {}) => w.A.sign(w.A.tx(id, ref, { purchaseDate: w.now, originalPurchaseDate: w.now, signedDate: w.now, ...more })), wait: () => '', good: async (w, r, { id, ref, tell = true }) => { const t = SHOP.ios.pay(w, id, ref); if (tell) await w.post('/n/apple', w.A.note('ONE_TIME_CHARGE', paper(t))); return t; },
+    back: (w, r) => w.post('/n/apple', w.A.note('REFUND', { ...paper(r), signedDate: w.now, revocationDate: w.now, revocationReason: 0 })), done: () => null, down: () => {},
+  },
+  android: {
+    origin: DROID, bank: 'google', pay: (w, id, ref, order, more = {}) => droid(w.P.buy(id, ref, { ...(order && { obfuscatedExternalProfileId: order }), ...more }), id), wait: (w, id, ref, order) => SHOP.android.pay(w, id, ref, order, { purchaseStateContext: { purchaseState: 'PENDING' } }),
+    good: async (w, r, { id, tell = true }) => { w.P.all.get(slip(r)).purchaseStateContext.purchaseState = 'PURCHASED'; if (tell) await push(w, { oneTimeProductNotification: { version: '1.0', notificationType: 1, purchaseToken: slip(r), sku: id } }); return r; },
+    back: (w, r) => { const x = w.P.all.get(slip(r)); x.purchaseStateContext.purchaseState = 'CANCELLED'; return push(w, { voidedPurchaseNotification: { purchaseToken: slip(r), orderId: x.orderId, productType: 2, refundType: 1 } }); },
+    done: (w, r) => { const x = w.P.all.get(slip(r)); return x.acknowledgementState === 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED' && (x.productLineItem[0].productOfferDetails.consumptionState ?? 'CONSUMPTION_STATE_CONSUMED') === 'CONSUMPTION_STATE_CONSUMED'; }, down: (w, on) => { w.P.down = on; },
+  },
+};

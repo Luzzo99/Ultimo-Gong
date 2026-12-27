@@ -1,8 +1,9 @@
 # OATH OF THE RING – Fase 4: la Vetrina (Coins, gemme, negozio)
 
-Aggiornato il 24 dicembre 2026. Costruita e provata su un computer, **spenta**: come le sedute online, compare solo
-quando il server sarà su internet (`SERVER` in `web/src/netcfg.js`). **Nessun pagamento vero è collegato** e nessun
-soldo vero può entrare. Chi gioca oggi non vede nulla di nuovo.
+Aggiornato il 27 dicembre 2026. Costruita e provata su un computer, **spenta**: come le sedute online, compare solo
+quando il server sarà su internet (`SERVER` in `web/src/netcfg.js`). Il codice per i pagamenti veri di App Store e
+Google Play adesso c'è, nelle app e nel server, ma **nessun conto è collegato** e nessun soldo vero può entrare. Chi
+gioca oggi non vede nulla di nuovo.
 
 ## Che cosa c'è
 
@@ -26,7 +27,7 @@ che resta.
 - **Coins**: si guadagnano giocando (allenamenti online e obiettivi di giorno e settimana). A pieno ritmo sono circa
   37.000 a settimana: guantoni in 2–3 giorni, un pugile Elite (75.000) in circa due settimane, un Mythic (180.000) in
   circa cinque.
-- **Gemme**: dagli obiettivi (poche) o, un domani, comprate. Servono anche per le sedute.
+- **Gemme**: dagli obiettivi (poche) o, quando i negozi saranno accesi, comprate. Servono anche per le sedute.
 
 Tutti i prezzi e i guadagni stanno in `server/config.js` (`market`): sono proposte, si cambiano senza toccare il gioco.
 
@@ -52,19 +53,34 @@ Apple (App Store), Google Play, Steam o, per un sito, Stripe o simili. L'account
 sul loro sito: non va scritto in chat né nel gioco.
 
 Il server sa controllare gli acquisti di Apple e di Google (`server/apple.js`, `server/google.js`), ma finché non ha i
-dati dei due conti non vende niente: come darglieli è scritto in [server/README.md](../server/README.md). Per le prove
+dati dei due conti non vende niente. Che cosa creare e dove scriverlo, dall'inizio alla fine, è in
+[NEGOZI.md](NEGOZI.md). Per le prove
 c'è una **banca finta** (`server/testbank.js`, solo sul server di casa con `PAY=prova`; non è nel server che si
 pubblica). Sul web `CONFIG.sells` è vuoto, e lì il gioco non scrive mai un prezzo in euro.
 
-Ci sono anche: gli avvisi dei negozi, i rimborsi, il tetto di spesa al mese, la copia e la cancellazione del profilo,
-le bozze di privacy e condizioni (`server/legale/`, da far leggere a un avvocato). Mancano ancora: il recupero di un
-profilo di cui si è persa la chiave (gli acquisti permanenti però si ritrovano con «Ripristina gli acquisti») e i
-rimborsi parziali, che finiscono nei registri e si guardano a mano. E due decisioni:
+**Fatto**, e provato con negozi finti:
+
+- nelle app, la cassa vera: prezzi del negozio, pagamento, ricevuta al server, consegna una volta sola;
+- pagamenti in attesa, pagina ricaricata a metà, server spento: quello che è pagato arriva sempre;
+- avvisi dei negozi, rimborsi, tetto di spesa al mese, «Ripristina gli acquisti» anche su un profilo nuovo;
+- copia e cancellazione del profilo, dal gioco e scrivendo all'assistenza;
+- bozze di privacy e condizioni (`web/src/legal.js`, pubblicate da `server/legale/`), da far leggere a un avvocato;
+- prezzi, eventi, avvisi e interruttori che si cambiano senza ripubblicare.
+
+**Manca** ancora:
+
+- tutto quello che può creare solo il proprietario ([NEGOZI.md](NEGOZI.md)), e una prova con i negozi veri;
+- la compilazione delle due app e la prova su un telefono;
+- il recupero di un profilo di cui si è persa la chiave: gli acquisti permanenti si ritrovano con «Ripristina gli
+  acquisti», Coins e gemme no;
+- i rimborsi parziali, che finiscono nei registri e si guardano a mano.
+
+E due decisioni:
 
 - i premi in denaro della carriera hanno il segno € e vanno rinominati, per non confonderli con soldi veri;
 - il Kit Completo è a 19,99 € invece di 9,99 € come gli altri kit: da confermare.
 
-Non c'è pubblicità e non è prevista senza il vostro sì.
+La pubblicità è pronta e spenta, con le sue regole: [PUBBLICITA.md](PUBBLICITA.md).
 
 ## Dove sono le cose
 
@@ -73,6 +89,8 @@ Non c'è pubblicità e non è prevista senza il vostro sì.
 | `web/src/wares.js` | il catalogo: che cosa è ogni oggetto. Mai togliere una voce: qualcuno può averla |
 | `server/config.js` → `market` | prezzi, pacchetti, offerte, guadagni, obiettivi |
 | `server/ledger.js`, `server/shop.js`, `server/pay.js` | conti e registro, acquisti e ordini, fornitore di pagamento |
+| `server/apple.js`, `server/google.js`, `server/ssv.js`, `server/links.js` | i due negozi, i video confermati da Google, di chi è un pagamento |
+| `web/src/till.js`, `web/src/bridge.js` | la cassa delle app, e come la pagina parla con l'app ([PONTE.md](PONTE.md)) |
 | `web/src/market.js`, `web/css/market.css` | le pagine, caricate solo quando si aprono |
 
 ## Provarlo
@@ -91,5 +109,8 @@ Poi il gioco su `localhost` con `?server=ws://127.0.0.1:8787`. `OFFER=1` aggiung
   palestra e nell'incontro libero; mossa finale comprata eseguita in un incontro; dopo, la carriera salvata è la stessa.
 - Nel motore di Safari: pagine, un acquisto, anteprima della mossa, senza errori.
 - 486 incontri simulati: esito identico alla versione pubblicata.
+
+- Con negozi finti e il codice vero del server, su iPhone e su Android finti: `tests/ends.test.mjs`, e nel browser
+  `node tests/tour.mjs ios` oppure `android`.
 
 Mai provato: su un telefono vero, con un server su internet, con un pagamento vero.

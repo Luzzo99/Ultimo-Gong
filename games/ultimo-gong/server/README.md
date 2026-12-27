@@ -163,7 +163,7 @@ cercarli in un altro posto e non trovarli.
 
 ## Cambiare i numeri senza pubblicare
 
-Prezzi, offerte, eventi, premi dei video, pubblicità e interruttori si cambiano con un testo, e in circa un minuto valgono per tutti. Si scrive in un
+Prezzi, offerte, eventi, avvisi, premi dei video, pubblicità e interruttori si cambiano con un testo, e in circa un minuto valgono per tutti. Si scrive in un
 file, per esempio `live.json`:
 
 ```json
@@ -184,7 +184,8 @@ npx wrangler kv key put live --path live.json --namespace-id IL-CODICE-DELLA-LIS
 ```
 
 - Quello che non scrivi resta com'è in `config.js`. Per tornare indietro: `npx wrangler kv key delete live --namespace-id ... --remote`.
-- **Un solo valore sbagliato e il testo intero non vale**: il server va avanti con i numeri di prima e lo scrive nei registri.
+- **Un solo valore sbagliato e il testo intero non vale**, interruttori compresi: il server va avanti con i numeri di `config.js` e lo scrive nei registri. Per
+  questo si controlla prima.
 - `stop.shop` ferma ordini e acquisti nuovi con soldi veri, `stop.ads` pubblicità e video, `stop.online` chiude tutte le parti online del gioco: sfide, sedute,
   negozio. Quello che è già stato pagato arriva sempre, e chi vuole può sempre copiare o cancellare i suoi dati.
 - Un prezzo in euro (`eur`, in centesimi) va cambiato **anche** nei due negozi: chi paga vede il prezzo del negozio.
