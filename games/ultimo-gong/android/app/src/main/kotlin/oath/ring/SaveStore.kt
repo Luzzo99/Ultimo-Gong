@@ -25,8 +25,8 @@ internal class SaveStore(private val dir: File) {
         return if (a == null) b else if (b == null) a else farther(a, b)
     }
 
-    /** False: it was not a career, or it could not be written. What was there stays. */
-    fun store(text: String): Boolean = fits(text) && file.replaceWith(text)
+    /** False: it was not a career, or an older copy of the one that is here, or it could not be written. What was there stays. */
+    fun store(text: String): Boolean = fits(text) && goesOn(load(), text) && file.replaceWith(text)
 
     private fun read(f: File): String? = try { if (f.length() in 1 until LIMIT) f.readText().takeIf(::fits) else null } catch (_: IOException) { null }
 
@@ -35,6 +35,9 @@ internal class SaveStore(private val dir: File) {
         const val LIMIT = 200_000L // bytes: the same as in SaveStore.swift
 
         fun fits(text: String): Boolean = text.length < LIMIT && text.toByteArray().size < LIMIT && Strict.isObject(text)
+
+        /** The same career never goes back: a page that began from an older copy must not write over a newer one. The same rule as in SaveStore.swift. */
+        fun goesOn(old: String?, new: String): Boolean { if (old == null) return true; val x = JSONObject(old); val y = JSONObject(new); val born = x.num("born"); return born <= 0 || y.num("born") != born || y.num("n") >= x.num("n") }
 
         /** Which of two saves goes farther, by the rule of farther() in web/src/career.js. The same career: the one saved more often. Two careers: the one that replaced the other, or the one with more behind it. */
         fun farther(a: String, b: String): String {

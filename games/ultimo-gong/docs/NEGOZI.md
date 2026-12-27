@@ -48,6 +48,7 @@ A chi lavora sul codice puoi dare tutti i valori pubblici. Dei segreti basta dir
 | **Persona o società** | Apple e Google mostrano il nome di chi vende. In Europa chi vende e fa pubblicità è di solito un «professionista» (trader): nome, indirizzo o casella postale, telefono ed email diventano pubblici. Una società deve avere un numero D-U-N-S, che può richiedere fino a 30 giorni, e un sito |
 | **Il nome dell'app nei sistemi** (bundle id su iPhone, pacchetto su Android), per esempio `it.tuostudio.oath` | Dopo il primo invio **non si cambia più**. Conviene lo stesso per tutti e due |
 | **Un dominio tuo** | Serve per privacy, assistenza, `app-ads.txt` e server. La pagina di GitHub non va bene: non ammette la vendita e non può avere `app-ads.txt` nel posto giusto |
+| **In quali Paesi vendere** | Dai 14 anni in su il gioco lascia scegliere da soli su annunci e statistiche: è la regola dell'Italia. Altri Paesi chiedono 15 o 16 anni. Finché l'avvocato non ha risposto, conviene scegliere solo l'Italia nella pagina dei Paesi di tutti e due i negozi |
 | **I prezzi** | Quelli di oggi sono proposte. La tabella è al passo 9 |
 | **Chi legge i testi** | Un avvocato per privacy e condizioni, compresi i giocatori tra 14 e 17 anni e il diritto di recesso; un commercialista per partita IVA, fatture e anni di conservazione |
 
@@ -271,7 +272,7 @@ Prima di rispondere, in Xcode: **Product > Archive**, poi **Generate Privacy Rep
 | Dato | A che serve | Collegato a chi gioca | Tracciamento |
 | --- | --- | --- | --- |
 | ID utente (il codice del profilo online; arriva anche a Google insieme a un video premiato, per confermarlo) | far funzionare l'app | sì | no |
-| Cronologia degli acquisti | far funzionare l'app | sì | no |
+| Cronologia degli acquisti (che cosa e a quanto; arriva anche a Google Analytics, solo dopo il sì) | far funzionare l'app, statistiche | sì | no |
 | Contenuti di gioco (Coins, gemme, oggetti, allenamenti) | far funzionare l'app | sì | no |
 | Interazione con il prodotto | statistiche, solo dopo il sì; pubblicità | no | no |
 | ID del dispositivo | pubblicità di altri, statistiche | sì | **sì**, se pubblichi il messaggio IDFA |
@@ -287,7 +288,7 @@ di Xcode se quel file va aggiornato.
 | Dato | Raccolto | Condiviso | Scopo | Obbligatorio |
 | --- | --- | --- | --- | --- |
 | ID utente | sì | con Google, solo insieme a un video premiato, per confermarlo | funzioni dell'app | solo se si usano le parti online |
-| Cronologia acquisti | sì | no | funzioni dell'app | come sopra |
+| Cronologia acquisti | sì | sì, con Google, solo dopo il sì alle statistiche | funzioni dell'app, statistiche | solo se si compra; le statistiche no |
 | Altre azioni nel gioco (allenamenti, oggetti) | sì | no | funzioni dell'app | come sopra |
 | Interazioni con l'app | sì | sì, con Google | statistiche, pubblicità | no, chiede il consenso |
 | ID dispositivo o altri ID | sì | sì, con Google e i suoi partner | pubblicità, statistiche | no, chiede il consenso |

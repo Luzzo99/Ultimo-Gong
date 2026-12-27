@@ -52,6 +52,7 @@ test('Info.plist and the privacy manifest say what the app does', () => {
   const kinds = [...read('UltimoGong/PrivacyInfo.xcprivacy').matchAll(/<string>NSPrivacyCollectedDataType(?!Purpose)(\w+)<\/string>/g)].map((m) => m[1]);
   assert.deepEqual(kinds, ['UserID', 'PurchaseHistory', 'GameplayContent', 'ProductInteraction']);
   assert.ok(!code.includes('UserDefaults'), 'it would have to be declared in the manifest');
+  const why = read('UltimoGong/PrivacyInfo.xcprivacy').split('PurchaseHistory')[1].split('</array>')[0]; assert.equal(why.includes('PurposeAnalytics'), code.includes('Analytics.logTransaction('), 'the purchases go to the statistics too');
 });
 
 test('every operation and every event of the contract is in the app', () => {
@@ -59,6 +60,12 @@ test('every operation and every event of the contract is in the app', () => {
   const ops = [...doc.matchAll(/^\| `(\w+\.\w+)` \|/gm)].map((m) => m[1]); assert.ok(ops.length >= 24, String(ops.length));
   for (const op of ops) if (op !== 'app.hello') assert.match(code, new RegExp(`bridge\\.(now|later)\\("${op.replace('.', '\\.')}"\\)`), op);
   for (const ev of ['app.pause', 'app.resume', 'app.insets', 'ads.state', 'ads.open', 'ads.close', 'ads.banner', 'store.update']) assert.ok(code.includes(`tell("${ev}"`), ev);
+});
+
+test('what happens while the page is not the one that asked: a payment that ends, a consent taken back, a phone that nobody touches', () => {
+  assert.match(code, /bridge\.orphaned\("store\.buy"\) \{[\s\S]{0,120}Store\.late\(sku, \$1\) \{ bridge\.tell\("store\.update", news\) \}/);
+  assert.match(code, /consent\.changed = \{ \[weak self\] in self\?\.ads\.forget\(\) \}/); assert.match(code, /"form": waits/); assert.match(code, /if up, \(try\? ready\(\)\) != nil \{ hang\(\) \}/);
+  assert.match(code, /\.GCControllerDidConnect/); assert.match(code, /isIdleTimerDisabled = true/); assert.match(code, /isIdleTimerDisabled = GCController\.controllers\(\)\.contains/);
 });
 
 test('the till of the tests is the one of the server', () => {

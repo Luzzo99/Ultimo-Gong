@@ -1,6 +1,7 @@
 package oath.ring
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.Build
@@ -47,6 +48,7 @@ class MainActivity : ComponentActivity() {
     private var career: String? = null // the newest one, even if the disk is full
     private var ready = false          // what was kept has been read: the page may start
     private var asleep = false
+    private var late = false           // the key of the account came after the page: it does not know it
 
     /** The back button belongs to the page only while it says so (app.depth): on its first page the phone does what it always does. */
     private val back = object : OnBackPressedCallback(false) { override fun handleOnBackPressed() = router.tell("app.back") }
@@ -57,18 +59,22 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!isTaskRoot && intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) return finish() // until Android 10, whoever had opened the game from the installer and then touches the icon gets a second one on top: the first is still there
         volumeControlStream = AudioManager.STREAM_MUSIC; WebViewDebug.set()
         if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= 30) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         root = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.ink)) }; setContentView(root)
         val here = noBackupFilesDir; saves = SaveStore(filesDir); career = saves.load()
-        keep = Keep(this, Notes(File(here, "keep.json"))); haptics = Haptics(this); outside = Outside(this); consent = Consent(this); stats = Stats(this)
+        keep = Keep(this, Notes(File(here, "keep.json"))); haptics = Haptics(this); outside = Outside(this); consent = Consent(this) { ads.forget() }; stats = Stats(this)
         page = Page(this); notice = Notice(this); ads = Ads(this, consent); if (hasPlay()) store = Store(this, Notes(File(here, "store.json")))
         sound = Sound(this) { quiet -> if (!ads.showing) router.tell(if (quiet) "app.pause" else "app.resume") }
         edges = Edges(this) { router.tell("app.insets", it); page.renew(); ads.lay() }
         root.addOnLayoutChangeListener { _, l, _, r, _, ol, _, or, _ -> if (r - l != or - ol) soon { if (!isDestroyed) ads.lay() } } // turned, folded, or sharing the screen
         onBackPressedDispatcher.addCallback(this, back); wire()
-        keep.ready { ready = true; if (!isDestroyed) begin() }
+        keep.ready({ late = true; if (!isDestroyed) meet() }) { ready = true; if (!isDestroyed) begin() }
     }
+
+    /** The page starts again to find the key that came late: on its first pages at once, elsewhere as soon as he comes back to them. */
+    private fun meet() { if (late && !back.isEnabled) page.again() }
 
     /** Opens the game, or says why it cannot be opened. */
     internal fun begin() {
@@ -84,7 +90,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() { asleep = true; router.tell("app.pause"); page.view?.onPause(); sound.drop(); super.onPause() }
     /** From here on the system may close the app without a word: what was being written has to be written. */
     override fun onStop() { try { disk.submit {}.get(2, TimeUnit.SECONDS) } catch (_: Exception) { /* a slow disk: it goes on by itself */ }; super.onStop() }
-    override fun onDestroy() { page.close(); ads.close(); store?.close(); disk.shutdown(); super.onDestroy() }
+    override fun onDestroy() { if (::page.isInitialized) { page.close(); ads.close(); store?.close() }; disk.shutdown(); super.onDestroy() }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) edges.hide() }
 
     /** A button of a controller that nobody wanted comes back as «back»: it is not the back button. */
@@ -95,7 +101,7 @@ class MainActivity : ComponentActivity() {
     internal fun fallen() { leaving(); if (!falls.again(SystemClock.elapsedRealtime())) notice.fallen() else if (awake && !page.open()) notice.old() }
 
     /** The page is starting again, or has gone: nothing of it is on the screen any more. */
-    internal fun leaving() { router.leave(); back.isEnabled = false; ads.hide() }
+    internal fun leaving() { router.leave(); back.isEnabled = false; late = false; ads.hide() }
 
     private fun hasPlay() = try { packageManager.getPackageInfo("com.android.vending", 0); true } catch (_: PackageManager.NameNotFoundException) { false }
 
@@ -114,7 +120,7 @@ class MainActivity : ComponentActivity() {
         fun JSONObject.yes(k: String): Boolean = opt(k) as? Boolean ?: throw Refusal(Code.BAD, k)
         router.on("app.hello") { _, r -> r.ok(JSONObject().put("insets", edges.insets()).put("keyboard", edges.keyboard)) }
         router.on("app.save") { a, r ->
-            val t = a.text("data", SaveStore.LIMIT.toInt()); if (!SaveStore.fits(t)) throw Refusal(Code.BAD, "not a career, or too long")
+            val t = a.text("data", SaveStore.LIMIT.toInt()); if (!SaveStore.fits(t) || !SaveStore.goesOn(career, t)) throw Refusal(Code.BAD, "not a career, or too long, or older")
             career = t; page.renew(); disk.execute { val ok = saves.store(t); soon { if (ok) r.ok() else r.no(Code.INTERNAL, "not written") } }
         }
         router.on("app.haptic") { a, r -> if (haptics.play(a.text("v"))) r.ok() else r.no(Code.BAD, "v") }
@@ -124,8 +130,8 @@ class MainActivity : ComponentActivity() {
         router.on("app.copy") { a, r -> outside.copy(a.text("text", 60_000)); r.ok() }
         router.on("app.review") { _, r -> outside.review(r) }
         router.on("app.reload") { _, r -> r.ok(); soon { page.again() } }
-        router.on("app.depth") { a, r -> back.isEnabled = a.yes("back"); r.ok() }
-        router.on("consent.gather") { a, r -> consent.gather(a.text("age"), r) }
+        router.on("app.depth") { a, r -> back.isEnabled = a.yes("back"); r.ok(); soon(::meet) }
+        router.on("consent.gather") { a, r -> consent.gather(a.text("age"), !a.has("form") || a.yes("form"), r) }
         router.on("consent.options") { _, r -> consent.options(r) }
         router.on("ads.start") { a, r -> ads.start(a.text("age"), r) }
         router.on("ads.load") { a, r -> ads.load(a.text("kind"), r) }

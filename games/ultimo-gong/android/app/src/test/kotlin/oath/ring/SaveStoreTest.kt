@@ -37,6 +37,13 @@ class SaveStoreTest {
         file.delete(); assertEquals(save(n = 3), saves.load()); assertTrue(saves.store(save(n = 6))); assertEquals(save(n = 6), saves.load())
     }
 
+    /** The same as testCareerNeverGoesBack on the iPhone. */
+    @Test fun theSameCareerNeverGoesBack() {
+        assertTrue(saves.store(save(n = 8, fights = 6))); assertFalse("a page that began from an older copy", SaveStore(dir).store(save(n = 3))); assertEquals(save(n = 8, fights = 6), saves.load())
+        assertTrue(saves.store(save(n = 8, fights = 7))); assertTrue(saves.store(save(n = 9))); assertTrue("begun again", saves.store(save(born = 6, n = 1))); assertEquals(save(born = 6, n = 1), saves.load())
+        assertTrue("nothing was here", SaveStore.goesOn(null, save())); assertTrue("the first versions do not say when", SaveStore.goesOn(save(born = 0, n = 8), save(born = 0, n = 1))); assertTrue(SaveStore.goesOn("{}", "{}"))
+    }
+
     /** The same answers as farther() in web/src/career.js. */
     @Test fun theOneThatGoesFarther() {
         fun best(a: String, b: String) = if (SaveStore.farther(a, b) === a) "a" else "b"

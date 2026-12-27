@@ -109,6 +109,7 @@ enum Envelope {
 final class Bridge {
     typealias Prompt = @MainActor (Arguments) throws -> [String: Any]
     typealias Patient = @MainActor (Arguments) async throws -> [String: Any]
+    typealias Orphan = @MainActor (Arguments, [String: Any]) -> Void
 
     /// The first thing a page says.
     static let hello = "app.hello"
@@ -119,6 +120,7 @@ final class Bridge {
 
     private var prompt: [String: Prompt] = [:]
     private var patient: [String: Patient] = [:]
+    private var orphan: [String: Orphan] = [:]
     private var asked = Set<Int>()
     private var waiting: [String] = []
     private var page = 0
@@ -131,6 +133,11 @@ final class Bridge {
     /// Done when it is done: an advert, a purchase, a form.
     func later(_ op: String, _ work: @escaping Patient) {
         patient[op] = work
+    }
+
+    /// For an end that has to be heard of also when the page that asked has gone meanwhile: the question, and how it ended.
+    func orphaned(_ op: String, _ work: @escaping Orphan) {
+        orphan[op] = work
     }
 
     /// Another page is about to load. What the old one was waiting for has nobody to go to any more, and the numbers start again.
@@ -156,7 +163,7 @@ final class Bridge {
             Task {
                 do {
                     let result = try await work(question.arguments)
-                    if from == page { answer(id, result) }
+                    if from == page { answer(id, result) } else { orphan[question.op]?(question.arguments, result) }
                 } catch {
                     if from == page { refuse(id, Self.refusal(error)) }
                 }

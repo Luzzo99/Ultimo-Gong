@@ -31,10 +31,11 @@ import org.json.JSONObject
 internal class Ads(private val activity: MainActivity, private val consent: Consent) {
     /** One kind of ad that fills the screen, and the one that is ready. */
     private inner class Slot(val kind: String, val fetch: (Slot) -> Unit) {
-        var ad: Any? = null; var at = 0L; val waiting = ArrayList<Answer>()
+        var ad: Any? = null; var at = 0L; val waiting = ArrayList<Answer>(); private var stale = false // what is on its way was asked for before he chose again
         val good get() = ad != null && Rules.fresh(at, SystemClock.elapsedRealtime())
-        fun came(a: Any) = soon { ad = a; at = SystemClock.elapsedRealtime(); drain { it.ok(ready(true)) }; state(true) }
-        fun failed(e: LoadAdError) = soon { Log.i(TAG, "$kind: $e"); ad = null; val off = AdsFacts.offline(e); drain { if (off) it.no(Code.OFFLINE) else it.ok(ready(false)) }; state(false) }
+        fun came(a: Any) = soon { val ok = !stale; stale = false; ad = a.takeIf { ok }; at = SystemClock.elapsedRealtime(); drain { it.ok(ready(ok)) }; state(ok) }
+        fun forget() { stale = waiting.isNotEmpty(); if (ad != null) { ad = null; state(false) } }
+        fun failed(e: LoadAdError) = soon { Log.i(TAG, "$kind: $e"); ad = null; stale = false; val off = AdsFacts.offline(e); drain { if (off) it.no(Code.OFFLINE) else it.ok(ready(false)) }; state(false) }
         fun state(ready: Boolean) = activity.router.tell("ads.state", JSONObject().put("kind", kind).put("ready", ready))
         private fun drain(f: (Answer) -> Unit) { val l = waiting.toList(); waiting.clear(); l.forEach(f) }
     }
@@ -53,13 +54,15 @@ internal class Ads(private val activity: MainActivity, private val consent: Cons
     // ---- the start -------------------------------------------------------------------------------------
     fun start(age: String, r: Answer) {
         if (age != "teen" && age != "adult") throw Refusal(Code.BAD, "age"); if (!consent.can) throw Refusal(Code.CONSENT)
-        if (on) { if (age != this.age) { this.age = age; MobileAds.setRequestConfiguration(treat(age)); for (s in slots.values) s.ad = null; drop() }; return r.ok(ready(true)) }
+        if (on) { if (age != this.age) { this.age = age; MobileAds.setRequestConfiguration(treat(age)); forget() }; return r.ok(ready(true)) }
         starting += r; if (starting.size > 1) return; this.age = age
         thread(name = "ads") { // the library asks not to be started on the main thread
             val ok = try { MobileAds.initialize(activity.applicationContext, InitializationConfig.Builder(BuildConfig.AD_APP).setRequestConfiguration(treat(age)).build()) {}; true } catch (e: Exception) { Log.w(TAG, "ads", e); false }
             soon { on = ok; val l = starting.toList(); starting.clear(); l.forEach { if (ok) it.ok(ready(true)) else it.no(Code.INTERNAL) } }
         }
     }
+    /** He has chosen again: the ads and the strip fetched under the choice of before are thrown away, also the ones still on their way, and the page knows. */
+    fun forget() { for (s in slots.values) s.forget(); if (!consent.can) wanted = false; drop(); lay() }
     /** From 14 to 17: no ads chosen for the person. For everybody: nothing that is not for teenagers. */
     private fun treat(age: String) = RequestConfiguration.Builder().setAgeRestrictedTreatment(if (age == "teen") AgeRestrictedTreatment.TEEN else AgeRestrictedTreatment.UNSPECIFIED).setMaxAdContentRating(RequestConfiguration.MaxAdContentRating.MAX_AD_CONTENT_RATING_T).build()
     private fun may() { if (!consent.can) throw Refusal(Code.CONSENT); if (!on) throw Refusal(Code.UNAVAILABLE, "ads.start comes first") }
