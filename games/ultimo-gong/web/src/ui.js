@@ -170,7 +170,7 @@ export class Ui {
     this.set(`<section class="screen solid net">${head(N.title, 'netHome')}<div class="scroll"><p class="why">${o.invite ? N.invited(o.invite) : N.say}</p>
       <h4 class="lbl">${N.me}</h4><div class="lane">${o.choices.map((x) => `<button data-a="netMe" data-v="${x.id}" class="${x.id === o.sel ? 'on' : ''}" aria-pressed="${x.id === o.sel}"><i><img src="${face(x.img)}" alt="" loading="lazy"></i><b>${esc(x.name)}</b></button>`).join('')}</div>
       <div class="fields"><div><h4 class="lbl">${N.name}</h4>${field('netName', o.name, `maxlength="16" autocapitalize="words" placeholder="${N.namePh}" aria-label="${N.name}"`)}</div>
-      ${o.invite ? '' : `<div><h4 class="lbl">${N.code}</h4><div class="row">${field('netCode', o.code, `maxlength="4" autocapitalize="characters" placeholder="${N.codePh}" aria-label="${N.code}"`)}${btn('netJoin', N.join)}</div></div>`}</div></div>
+      ${o.invite ? '' : `<div><h4 class="lbl">${N.code}</h4><div class="row">${field('netCode', o.code, `maxlength="6" autocapitalize="characters" placeholder="${N.codePh}" aria-label="${N.code}"`)}${btn('netJoin', N.join)}</div></div>`}</div></div>
       <div class="set">${o.invite ? `${btn('netJoin', N.joinCode(o.invite), 'red big wide')}${btn('netCreate', N.create, 'ghost wide')}` : btn('netCreate', N.create, 'red big wide')}</div></section>`);
     const lane = this.root.querySelector('.net .lane');
     if (was !== undefined) { lane.scrollLeft = was; this.root.querySelector('.net .scroll').scrollTop = top; this.root.firstElementChild.classList.add('still'); }

@@ -191,7 +191,7 @@ export const T = {
   },
   net: {
     tile: 'Sfida un amico', title: 'Sfida un amico', say: 'Due telefoni, un ring. Pugili alla pari: conta come combatti. Niente borsa e niente record.',
-    invited: (c) => `Ti hanno invitato alla sfida ${c}. Scegli il pugile, scrivi il tuo nome ed entra.`, me: 'Il tuo pugile', name: 'Il tuo nome', namePh: 'Come ti chiami', code: 'Hai un codice?', codePh: 'ABCD', join: 'Entra', joinCode: (c) => `Entra nella sfida ${c}`, create: 'Crea la sfida',
+    invited: (c) => `Ti hanno invitato alla sfida ${c}. Scegli il pugile, scrivi il tuo nome ed entra.`, me: 'Il tuo pugile', name: 'Il tuo nome', namePh: 'Come ti chiami', code: 'Hai un codice?', codePh: 'ABCDEF', join: 'Entra', joinCode: (c) => `Entra nella sfida ${c}`, create: 'Crea la sfida',
     connecting: 'Mi collego…', give: 'Questo è il codice della sfida. Mandalo al tuo amico:', share: 'Invia l’invito', invite: (c) => `Ti sfido su Oath of the Ring. Codice della sfida: ${c}.`, copied: 'Invito copiato', waiting: 'In attesa dell’altro pugile…', open: 'Puoi uscire dal gioco per mandarlo: la sfida resta aperta per tre minuti.',
     howTitle: 'Come si combatte', howText: 'Due pulsanti: la guardia a sinistra, la schivata a destra. Il resto è gesto: metà sinistra dello schermo per le gambe, metà destra per i pugni. Qui sotto li vedi tutti.',
     ready: (n) => `In attesa di ${n}…`, waitOther: (n) => `Aspetto ${n}…`, chose: (n) => `${n} ha scelto. Tocca a te.`,

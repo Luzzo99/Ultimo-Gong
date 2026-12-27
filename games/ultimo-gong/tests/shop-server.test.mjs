@@ -257,7 +257,7 @@ test('an account from before the shop: completed the same way however many times
   const old = { ...structuredClone(v1), ticket: { ...x.account.ticket, who: undefined }, done: [{ ticket: 't', points: 1 }] }; delete old.ticket.who; const z = act(old, m('drop', { ticket: 'none' }), T0 + 7, D, rates, chance).account; assert.equal(z.ticket.who, 'me'); assert.deepEqual([z.done[0].coins, z.done[0].goals], [0, []]);
 });
 
-const plain = (s) => JSON.parse(JSON.stringify(s, function (k, v) { return k === 'left' && this.every ? 0 : (['ago', 'left', 'at', 'until'].includes(k) && typeof v === 'number' && v > 1e7 ? 0 : k === 'ago' ? 0 : typeof v === 'string' ? v.replace(/[0-9a-f]{24}/g, 'ID') : v); }));
+const plain = (s) => JSON.parse(JSON.stringify(s, function (k, v) { return k === 'left' && this.every ? 0 : (['ago', 'left', 'at', 'until'].includes(k) && typeof v === 'number' && v > 1e7 ? 0 : k === 'ago' ? 0 : typeof v === 'string' ? v.replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, 'REF').replace(/[0-9a-f]{24}/g, 'ID') : v); }));
 /** The same story for whoever keeps the accounts: orders, receipts, a refund, purchases. What each step answers, without names and times. */
 async function story(ask, bank, ref) {
   const out = [], step = async (op, body) => { const r = await ask(op, body), { state, ...x } = r; out.push([op, plain(x), plain(state || {})]); return r; }; await step('state', {}); const o = await step('order', { what: 'gems_legend', key: 'story-key-1', price: 1999, ok: true }), w = (o_, what, cents, kind, tx) => bank.write({ tx, kind, sku: what, order: o_.order.id, ref: ref(), cents, currency: 'EUR' }), r1 = w(o, 'gems_legend', 1999, 'paid', 'S-1'); await step('receipt', { receipt: r1 }); await step('receipt', { receipt: r1 });

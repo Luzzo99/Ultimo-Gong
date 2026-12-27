@@ -9,8 +9,8 @@ import { MOVES } from './specials.js';
 export const PROTOCOL = 3;
 export const TICK = 1 / 120;
 export const SNAP_EVERY = 6; // ticks between two pictures of the fight: 20 a second
-export const CODE = /^[A-HJ-NP-Z]{4}$/; // letters that are not mistaken for one another
-export const newCode = (random = Math.random) => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(random() * 24)]).join('');
+export const CODE = /^[A-HJ-NP-Z]{6}$/; // letters that are not mistaken for one another; six, so that nobody finds a room by trying
+export const newCode = (random = Math.random) => Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(random() * 24)]).join('');
 /** The player's own four faces: in a friendly match they are all the same boxer. */
 export const OWN = ['p_nino', 'p_malik', 'p_kenji', 'p_rocco'];
 

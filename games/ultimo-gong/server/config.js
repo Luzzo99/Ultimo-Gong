@@ -9,9 +9,12 @@ export const CONFIG = {
     session: { gems: 10, day: 10 },
     fast: { gems: 25, day: 4, speed: 2, minutes: 60, ahead: 180 },
   },
-  /** Videos that whoever wants can watch for Coins (the pages show them only where an ad network is written in web/src/netcfg.js). coins: for each; day: how many a day, for each account (days of UTC); seconds: not paid sooner
-   *  than this after it was asked for; minutes: after these the request is no good any more. A network of the web does not tell the server whether a video was seen: the number a day is what holds the abuse. */
-  ads: { reward: { coins: 120, day: 5, seconds: 5, minutes: 10 } },
+  /** Advertising. on: at all; first: fights that are never followed by one; every: ms from one to the next, at least; day: how many a day; banner: also on the pages of the apps where there is room for one. The page reads these from /config, and
+   *  the rule that comes before them all is its own: never in a fight.
+   *  reward: videos that whoever wants can watch for Coins (the pages show them only where there is somebody to show them). coins: for each; day: how many a day, for each account (days of UTC); seconds: not paid sooner than this after it was
+   *  asked for; minutes: after these the request is no good any more; open: how many can be waiting. A network of the web does not tell the server whether a video was seen: the number a day is what holds the abuse. In the apps Google itself says so
+   *  (ssv.js), and has `late` minutes for it; trust: when it says nothing, how many times a day the word of the phone is good after how many seconds. */
+  ads: { on: true, first: 2, every: 180000, day: 12, banner: true, reward: { coins: 120, day: 5, seconds: 5, minutes: 10, open: 10, late: 60, trust: { day: 1, seconds: 60 } } },
   /** The shop: what its things are is in web/src/wares.js, what they cost is here and nowhere else. Coins and gems are whole numbers; eur is in CENTS, always, and only the page writes it as money. */
   market: {
     /** By id, or by rank of a boxer, or by kind: the first that is found counts. { coins, gems, eur }: a way that is not there does not exist. In gems and in Coins a thing costs what the pack of
@@ -28,22 +31,37 @@ export const CONFIG = {
     noads: { id: 'noads', eur: 499 },
     /** Ids that are not sold any more: whoever has them keeps them. Nothing is ever taken out of wares.js instead. */
     off: [],
+    /** What the shops of the apps have in their lists, by its id here: each of these has to be made in App Store Connect and in Play Console too, with the price written in this file, and nothing else is ever sold for money there. The rest is
+     *  for gems and Coins. The boxers are ones that no pack has inside: who already has a piece of a pack cannot buy it for money. An id that has been used once is never used again for something else: the shops remember it for ever. */
+    till: ['gems_starter', 'gems_fighter', 'gems_pro', 'gems_champion', 'gems_legend', 'gems_ultimate', 'coins_5', 'coins_15', 'coins_30', 'coins_75', 'coins_180', 'coins_500', 'noads', 'pk_casa', 'pk_pro', 'pk_elite', 'k_complete',
+      'wo_tempesta', 'wo_corallo', 'wo_meridiana', 'vulcano', 'falco', 'nessuno', 'diamante'],
     /** What real money buys, where there is somebody to take it (sells): shown nowhere else. */
     gems: [{ id: 'gems_starter', name: 'Starter', gems: 100, eur: 99 }, { id: 'gems_fighter', name: 'Fighter', gems: 350, eur: 299 }, { id: 'gems_pro', name: 'Pro', gems: 650, eur: 499 }, { id: 'gems_champion', name: 'Champion', gems: 1400, eur: 999 }, { id: 'gems_legend', name: 'Legend', gems: 3000, eur: 1999 }, { id: 'gems_ultimate', name: 'Ultimate', gems: 8500, eur: 4999 }],
     coins: [{ id: 'coins_5', coins: 5000, eur: 99 }, { id: 'coins_15', coins: 15000, eur: 299 }, { id: 'coins_30', coins: 30000, eur: 499 }, { id: 'coins_75', coins: 75000, eur: 999 }, { id: 'coins_180', coins: 180000, eur: 1999 }, { id: 'coins_500', coins: 500000, eur: 4999 }],
-    /** { id, what: a ware, a rank or a kind, as in prices; off: per cent, 5 to 80; from, to: ms of UTC }. On Coins and gems. Of two that fit the better one counts, never both. */
+    /** { id, title?, what: a ware, a rank or a kind, as in prices; off: per cent, 5 to 80; from, to: ms of UTC }. On Coins and gems. Of two that fit the better one counts, never both. */
     offers: [],
     /** Coins of a training that the server has counted: worked × (base + star for each goal + level for each level above the first), and fresh for each goal reached for the first time ever. The first `full` of a day
      *  (UTC) are paid whole, then `part` of it up to `stop`, then nothing but what is fresh. A good session is worth about 260. */
     earn: { base: 120, star: 40, level: 30, fresh: 150, full: 14, part: 0.25, stop: 28 },
-    /** Counted by the server and paid by themselves. every: 'day', 'week' (from Monday, UTC) or 'event', that also has from and to (ms of UTC). count: 'train' (trainings done with a mark of `least` or more), 'stars', 'kinds' (different exercises). Nothing is lost by whoever misses one. */
+    /** Counted by the server and paid by themselves. every: 'day', 'week' (from Monday, UTC) or 'event', that also has from and to (ms of UTC), a title and some words. count: 'train' (trainings done with a mark of `least` or more), 'stars', 'kinds' (different exercises). Nothing is lost by whoever misses one. */
     least: 20,
     goals: [{ id: 'day3', every: 'day', count: 'train', n: 3, coins: 300, gems: 5 }, { id: 'stars', every: 'day', count: 'stars', n: 6, coins: 300, gems: 5 }, { id: 'week20', every: 'week', count: 'train', n: 20, coins: 1000, gems: 30 }, { id: 'kinds', every: 'week', count: 'kinds', n: 5, gems: 10 }],
-    /** Orders in real money. open: how many can be waiting at once; keep: days in which a payment that comes late is still honoured; terms: which conditions of sale they were made under. */
-    orders: { open: 5, keep: 90, terms: '2026-12' },
+    /** Orders in real money. open: how many can be waiting at once; keep: days in which a payment that comes late is still honoured; terms: which conditions of sale they were made under; cap: cents that one account can spend in a month (UTC), 0
+     *  for no limit; moves: how many times a year a thing that has been paid may follow its customer to another account. */
+    orders: { open: 5, keep: 90, terms: '2026-12', cap: 10000, moves: 3 },
   },
   /** Who takes the money, for the pages of each origin: { 'https://…': id of a provider in pay.js }. Empty: nobody, and the game never speaks of euros. GitHub Pages does not allow it: there it is nobody whatever is written here. */
   sells: {},
+  /** The apps, by the origin that their page has, and whose shop they sell in: it takes money only where its keys are (banks.js). */
+  apps: { 'gong://localhost': 'apple', 'https://appassets.androidplatform.net': 'google' },
+  /** Whether what was bought by somebody who only tries (the sandbox of Apple, the testers of Google) is delivered, marked as a test. Never here: only with SANDBOX=1 in wrangler.toml. */
+  sandbox: false,
+  /** Switches for a bad day: shop, nothing new is bought or ordered; ads, no advertising and no videos; online, no rooms for the friendly matches. What has been paid or begun always goes through. */
+  stop: { shop: false, ads: false, online: false },
+  /** The oldest version of each app that still goes: an older one asks to be updated. */
+  min: { ios: '1.0.0', android: '1.0.0' },
+  /** { id, title, text, from?, to? }: a few words for the home page. */
+  news: [],
   /** What a new account finds. Gems and Coins come only from entry() and grant() in ledger.js, which no address of the server reaches. */
   welcome: { gems: 0, coins: 0 },
   ticket: {
@@ -52,10 +70,10 @@ export const CONFIG = {
     grace: 10000, // ms: whoever gives a ticket back this soon has not trained: the session is not lost. Only once, and the next one is the same exercise again
     tries: 5,     // results that arrive too soon, before the ticket is torn up
   },
-  /** Requests a minute, for each account and for each address on the network; new accounts an hour from the same address. */
-  rate: { account: 90, address: 240, hello: 10 },
+  /** Requests a minute, for each account and for each address on the network; new accounts an hour from the same address; and rooms of the friendly matches that it knocks at in a minute. */
+  rate: { account: 90, address: 240, hello: 10, room: 60 },
   /** Characters in a request: the longest tape measured is 45 thousand. */
   body: 200000,
   /** The pages that may call this server from a browser. On a computer of one's own node.mjs adds localhost by itself. */
-  origins: ['https://luzzo99.github.io', 'gong://localhost'], // the second one is the app for iPhone (ios/)
+  origins: ['https://luzzo99.github.io', 'gong://localhost', 'https://appassets.androidplatform.net'], // the last two are the apps, for iPhone (ios/) and for Android (android/)
 };

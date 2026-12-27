@@ -8,7 +8,7 @@ server su internet, nel gioco online il pulsante non compare.
 
 ## Che cosa si può fare
 
-- In palestra, **Sfida un amico**: si sceglie il pugile, si crea la sfida, si manda il codice di quattro lettere o il
+- In palestra, **Sfida un amico**: si sceglie il pugile, si crea la sfida, si manda il codice di sei lettere o il
   link. L'altro entra con il codice o toccando il link, anche se non ha mai giocato.
 - Tre riprese da un minuto, angolo tra una ripresa e l'altra, conteggi, punti, KO, rivincita.
 - Pugili alla pari: tutti portati a 60 di media. Restano forma, stile e combinazione firma di ognuno.
