@@ -41,15 +41,17 @@ class GameTest {
     private val pictures = File(app.filesDir, "pictures").apply { mkdirs() }
     private val career = File(app.filesDir, SaveStore.NAME)
     private lateinit var scenario: ActivityScenario<MainActivity>
+    private lateinit var screen: MainActivity
 
     /** Somebody who has already had a few fights: the game does not begin with the lesson. With the light picture: here it is drawn by the processor. */
     private val save = """{"v":2,"name":"Prova","id":"p_nino","lesson":true,"swipe":true,"flow":true,"born":5,"n":9,"fights":8,"advice":0,"sessions":6,"beaten":["bullone","metronomo"],"won":[],"at":"italia","set":{"quality":1}}"""
 
-    @Before fun begin() { career.writeText(save); shell("settings put secure immersive_mode_confirmations confirmed"); scenario = ActivityScenario.launch(MainActivity::class.java) }
+    @Before fun begin() { career.writeText(save); shell("settings put secure immersive_mode_confirmations confirmed"); scenario = ActivityScenario.launch(MainActivity::class.java); scenario.onActivity { screen = it } }
     @After fun end() { try { picture("99-fine") } finally { scenario.close() } }
 
     // ---- small tools -----------------------------------------------------------------------------------
-    private fun <T> on(f: (MainActivity) -> T): T { var r: Result<T>? = null; scenario.onActivity { r = runCatching { f(it) } }; return r!!.getOrThrow() }
+    /** On the main thread, in its turn. Not scenario.onActivity, nor scenario.state: they wait first for an app that has nothing to do, and with a page that draws all the time every question took most of a minute. */
+    private fun <T> on(f: (MainActivity) -> T): T { var r: Result<T>? = null; inst.runOnMainSync { r = runCatching { f(screen) } }; return r!!.getOrThrow() }
     private fun view(): WebView? = on { it.page.view }
     /** What the page answers. null: there is no page, or it says nothing. */
     private fun js(code: String): Any? {
@@ -102,7 +104,7 @@ class GameTest {
         until("the time of the fight goes on", 60) { clock() > from + 1 }; picture("05-dopo-dieci-secondi")
 
         // The back button is of the page, which stops the fight and does not close the app.
-        until("the page wants the back button", 20) { on { it.backIsOfThePage } }; shell("input keyevent 4"); until("the pause", 60) { js("gong.paused===true||!!document.querySelector('.modal')") == true }; assertFalse(on { it.isFinishing }); assertTrue(scenario.state.isAtLeast(Lifecycle.State.STARTED)); picture("06-pausa")
+        until("the page wants the back button", 20) { on { it.backIsOfThePage } }; shell("input keyevent 4"); until("the pause", 60) { js("gong.paused===true||!!document.querySelector('.modal')") == true }; assertFalse(on { it.isFinishing }); assertTrue(on { it.lifecycle.currentState }.isAtLeast(Lifecycle.State.STARTED)); picture("06-pausa")
 
         // Turned over: the same page goes on.
         js("window.__mark=7;0"); on { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }; until("lying down", 60) { js("innerWidth>innerHeight") == true }; SystemClock.sleep(2000); assertEquals("it did not start again", 7, js("window.__mark")); picture("07-sdraiato")

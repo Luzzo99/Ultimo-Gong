@@ -8,23 +8,36 @@ say() { echo "::error::Emulator, API $api: $*"; exit 1; }
 mkdir -p "$ANDROID_AVD_HOME" log
 
 yes | "$tools/sdkmanager" --licenses > /dev/null 2>&1 || true
-# The plain system first: without the services of Google, that keep four processors busy for minutes, it is a much lighter phone. Not every version has it.
-for kind in default google_apis none; do
-  image="system-images;android-$api;$kind;x86_64"; [ $kind = none ] && say "the system image did not arrive: $(grep -viE '%|^$' log/sdk.txt | tail -1)"
-  timeout 900 "$tools/sdkmanager" "platform-tools" "emulator" "$image" > log/sdk.txt 2>&1 && [ -d "$ANDROID_HOME/system-images/android-$api/$kind/x86_64" ] && break
-done
-echo no | "$tools/avdmanager" create avd --force --name oath --package "$image" --device pixel_6 > log/avd.txt 2>&1 || say "avdmanager: $(tail -1 log/avd.txt)"
-printf 'hw.ramSize=4096\nhw.cpu.ncore=4\ndisk.dataPartition.size=6G\nhw.keyboard=yes\n' >> "$ANDROID_AVD_HOME/oath.avd/config.ini"
+phone=; trap '[ -n "$phone" ] && kill $phone 2> /dev/null' EXIT
 
-"$ANDROID_HOME/emulator/emulator" -avd oath -no-window -no-audio -no-boot-anim -no-snapshot -camera-back none -camera-front none -gpu swiftshader_indirect > log/emulator.txt 2>&1 &
-phone=$!; trap 'kill $phone 2> /dev/null' EXIT
-for ((i = 0; i < 300; i++)); do
-  kill -0 $phone 2> /dev/null || say "it closed by itself: $(grep -iE 'error|fatal|panic' log/emulator.txt | tail -1)"
-  [ "$(timeout 10 "$adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && break; sleep 2
+# Closes the phone, with the hard way if it does not want to.
+put_out() { kill $phone 2> /dev/null; for ((k = 0; k < 15; k++)); do kill -0 $phone 2> /dev/null || break; sleep 1; done; kill -9 $phone 2> /dev/null; phone=; }
+
+# wake <kind of image> <screen> <who draws> <seconds>: 0 if it is awake. why: what went wrong, for who reads. The clock decides, not the number of questions: a phone that does not answer makes every question last ten seconds.
+wake() {
+  local image="system-images;android-$api;$1;x86_64"
+  timeout 600 "$tools/sdkmanager" "platform-tools" "emulator" "$image" > log/sdk.txt 2>&1 && [ -d "$ANDROID_HOME/system-images/android-$api/$1/x86_64" ] || { why="the system image did not arrive: $(grep -viE '%|^$' log/sdk.txt | tail -1)"; return 1; }
+  echo no | "$tools/avdmanager" create avd --force --name oath --package "$image" --device "$2" > log/avd.txt 2>&1 || { why="avdmanager: $(tail -1 log/avd.txt)"; return 1; }
+  printf 'hw.ramSize=%s\nhw.cpu.ncore=4\ndisk.dataPartition.size=6G\nhw.keyboard=yes\n' "$([ "$api" -lt 28 ] && echo 2048 || echo 4096)" >> "$ANDROID_AVD_HOME/oath.avd/config.ini"
+  "$ANDROID_HOME/emulator/emulator" -avd oath -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -camera-back none -camera-front none -gpu "$3" > "log/emulator-$1-$2-$3.txt" 2>&1 &
+  phone=$!; local start=$SECONDS state
+  while [ $((SECONDS - start)) -lt "$4" ]; do
+    kill -0 $phone 2> /dev/null || { why="it closed by itself: $(grep -iE 'error|fatal|panic' "log/emulator-$1-$2-$3.txt" | tail -1)"; phone=; return 1; }
+    [ "$(timeout 10 "$adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && { echo "::notice::Emulator, API $api ($1, $2, $3): awake after about $((SECONDS - start)) seconds"; return 0; }; sleep 2
+  done
+  state=$(timeout 10 "$adb" devices | sed -n 2p | tr '\t' ' ')
+  why="after $4 s it was not awake; adb: ${state:-nobody}; boot animation: $(timeout 10 "$adb" shell getprop init.svc.bootanim 2>&1 | tr -d '\r' | tail -1); it says: $(grep -iE 'error|warn|fatal|fail' "log/emulator-$1-$2-$3.txt" | tail -2 | tr '\n' ' ' | cut -c1-400)"
+  timeout 20 "$adb" logcat -d -t 400 > "log/logcat-$1-$2-$3.txt" 2>&1; put_out; timeout 10 "$adb" kill-server; return 1
+}
+
+# The plain system first: without the services of Google, that keep four processors busy for minutes, it is a much lighter phone. Not every version has it. Then the same with a small old screen and the other way to draw, then with the services.
+ok=
+for way in "default pixel_6 swiftshader_indirect 360" "default Nexus_5 swiftshader 360" "google_apis Nexus_5 swiftshader_indirect 480"; do
+  set -- $way; wake "$1" "${2/Nexus_5/Nexus 5}" "$3" "$4" && { ok=1; break; }; echo "::warning::Emulator, API $api ($way): $why"
 done
-[ $i -lt 300 ] || say "after ten minutes it was not awake yet"
-echo "::notice::Emulator, API $api ($kind): awake after about $((i * 2)) seconds"; "$adb" shell input keyevent 82
+[ -n "$ok" ] || say "it never woke up; the last time: $why"
+timeout 60 "$adb" shell input keyevent 82
 # Here there is no graphics card: one point in sixteen of a real screen, and the page keeps the width of a phone (411).
-"$adb" shell wm size 288x640; "$adb" shell wm density 112
-for s in window_animation_scale transition_animation_scale animator_duration_scale; do "$adb" shell settings put global $s 0; done
+timeout 60 "$adb" shell wm size 288x640; timeout 60 "$adb" shell wm density 112
+for s in window_animation_scale transition_animation_scale animator_duration_scale; do timeout 60 "$adb" shell settings put global $s 0; done
 bash ci/emulator.sh "$expect"

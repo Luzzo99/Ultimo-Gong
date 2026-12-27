@@ -6,7 +6,7 @@ apk=$(find app/build -name '*-debug.apk' | head -1); test=$(find app/build -name
 [ -n "$apk" ] && [ -n "$test" ] || { echo "The two packages are not there: ./gradlew assembleDebug assembleDebugAndroidTest"; exit 1; }
 aapt=$(find "${ANDROID_HOME:?}/build-tools" -name aapt2 | sort -V | tail -1); pack=$("$aapt" dump packagename "$apk")
 
-adb install -r -t "$apk" && adb install -r -t "$test" || exit 1
+timeout 300 adb install -r -t "$apk" && timeout 300 adb install -r -t "$test" || { echo "::error::the two packages could not be put on the phone"; exit 1; }
 adb shell dumpsys webviewupdate 2>/dev/null | grep -iE 'current webview|\(.*webview.*,' | head -3 | tee "$out/webview.txt"
 adb logcat -c; timeout $([ "$expect" = game ] && echo 1800 || echo 420) adb shell am instrument -w -r -e expect "$expect" "$pack.test/androidx.test.runner.AndroidJUnitRunner" > "$out/raw.txt" 2>&1
 # The same without the lines for machines: what a person wants to read.
