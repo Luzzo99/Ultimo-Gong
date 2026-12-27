@@ -34,9 +34,9 @@ export function act(a, m, now, C, rates, chance) {
   if (op === 'video' && !shut) r = video(a, now, chance.id(), C, body.for);
   if (op === 'watched') r = watched(a, now, body, C, m.app === true);
   if (op === 'order' && !shut) { r = order(a, now, body, pay, { id: chance.id(), ref: chance.ref() }, C); if (r.order) r = { ...r, order: seen(a, r.order), inner: { order: r.order } }; }
-  if (op === 'auth') r = { inner: { ref: a.ref, orders: a.orders, own: Object.keys(a.own) } };
+  if (op === 'auth') { let asks = 0; while (asks < (m.asks || 0) && rates.ok(`q ${m.id}`, C.rate.asks, now)) asks++; r = { inner: { ref: a.ref, orders: a.orders, own: Object.keys(a.own), ...(m.asks && { asks }) } }; } // asks: how many questions to the shops he can have now
   if (op === 'clip') r = clip(a, now, m.clip, C);
-  if (op === 'release') r = release(a, now, m.k, m.look === true, C);
-  if (op === 'settle') r = { results: m.proofs.map((p) => settle(a, now, p, C)) };
+  if (op === 'release') r = release(a, now, m.k, m.look === true, C, m.turn);
+  if (op === 'settle') r = { results: m.proofs.map((p) => { const x = settle(a, now, p, C); return x.error ? x : { ...x, is: a.txs[p.k]?.state }; }) }; // is: how the payment is now
   const { note, ...said } = r, state = { ...look(a, now, C), ...shopLook(a, C, pay) }, lines = a.ledger.filter((e) => e.n > had); return { status: r.error ? 409 : 200, body: { ...said, state }, account: READS.includes(op) || m.look === true ? null : trim(a), lines, ...(note && { note }) };
 }

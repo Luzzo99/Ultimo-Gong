@@ -226,9 +226,16 @@ Senza `OWNER_KEY` questi due indirizzi non esistono.
 | `partial refund` | il negozio ha restituito solo una parte dei soldi: decidi tu che cosa fare |
 | `unknown product` | qualcuno ha pagato un prodotto che qui non esiste: il codice nel negozio è diverso da quello della tabella |
 | `not told` | un acquisto è stato consegnato ma Google non lo sa ancora: si riprova da solo ogni sei ore |
-| `sweep` | il controllo ogni sei ore. `failed` maggiore di zero più volte di seguito: una chiave è scaduta o sbagliata |
+| `sweep` | il controllo ogni sei ore. `failed` maggiore di zero più volte di seguito: una chiave è scaduta o sbagliata. `there is more`: gli avvisi arretrati sono tanti, il resto si legge al giro dopo |
 | `trust` | un video è stato pagato sulla parola del telefono, perché Google non ha confermato. Se sono tanti, l'indirizzo in AdMob è sbagliato |
 | `quantity` | qualcuno ha comprato più pezzi in una volta sola: non è previsto, si rimborsa dal negozio |
+
+## I limiti
+
+Google risponde a circa 3.000 domande al minuto per tutta l'app. Perché uno sconosciuto non le consumi tutte, ogni profilo può far controllare 60
+ricevute al minuto (`rate.asks` in `config.js`) e da ogni indirizzo di rete arrivano al massimo 30 richieste con ricevute al minuto (`PAPERS` in
+`wrangler.toml`). Chi va oltre legge di riprovare tra poco, e non perde niente. Con IPv6 conta la prima metà dell'indirizzo, uguale per tutta la casa.
+Se il gioco cresce, nella console di Google Cloud si chiede una quota più alta.
 
 ## I prodotti da creare nei due negozi
 

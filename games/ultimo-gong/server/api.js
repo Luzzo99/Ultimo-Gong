@@ -19,6 +19,8 @@ import { act } from './turns.js';
 
 export { digest };
 export const OPS = ['hello', 'state', 'start', 'finish', 'drop', 'quote', 'buy', 'shop', 'wear', 'order', 'receipt', 'restore', 'video', 'watched', 'export', 'erase'];
+/** Those that bring receipts: they have a limit of their own, because to read some of them a shop has to be asked, and a shop answers only so many times a minute, to everybody. */
+export const PAPERS = ['receipt', 'restore'];
 const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|gong\.localhost)(:\d+)?$/, TOKEN = /^Bearer ([a-f0-9]{24})\.([a-f0-9]{48})$/;
 
 const hex = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -28,11 +30,17 @@ export const CHANCE = { id: () => hex(12), secret: () => hex(24), seed: () => cr
 /** How many times in a while: kept in memory, a window at a time. */
 export class Rates {
   constructor() { this.m = new Map(); }
-  /** One more from this key. false: too many. */
-  ok(key, most, now, ms = 60000) {
+  /** One more from this key. false: too many. most: undefined, there is no limit. */
+  ok(key, most = Infinity, now, ms = 60000) {
     if (this.m.size > 5000) for (const [k, w] of this.m) if (now >= w.to) this.m.delete(k);
     let w = this.m.get(key); if (!w || now >= w.to || now < w.to - ms) this.m.set(key, (w = { n: 0, to: now + ms })); return ++w.n <= most;
   }
+}
+
+/** Whose an address is. A line at home has as many as it wants with IPv6, 2^64: what they have in common is the first half, and it is that one that is counted. */
+export function house(ip) {
+  if (!ip?.includes(':')) return ip || ''; const old = /^::ffff:([\d.]+)$/i.exec(ip); if (old) return old[1]; const [a, b] = ip.toLowerCase().split('::').map((x) => x.split(':').filter(Boolean));
+  return [...a, ...(b ? Array(Math.max(0, 8 - a.length - b.length)).fill('0') : []), ...(b || [])].slice(0, 4).map((x) => parseInt(x, 16).toString(16)).join(':');
 }
 
 /** An answer, ready for whoever has to send it. */
@@ -72,9 +80,9 @@ export class Api {
   async other(r, read) { if (this.live) this.C = (await this.live.get()).C; return open(r, read, { ...this.way, ssv: this.ssv, boss: this.boss }); }
   /** r: { method, path, origin, auth, ip }, read: gives the body as text, or null if it is too long. */
   async answer(r, read) {
-    const g = gate(r, this.C, this.local, this.extra); if (g.answer) return g.answer; if (this.live) this.C = (await this.live.get()).C; const { op, cors } = g, R = this.C.rate, now = this.now(), no = (status, error) => reply(status, { error }, cors);
+    const g = gate(r, this.C, this.local, this.extra); if (g.answer) return g.answer; if (this.live) this.C = (await this.live.get()).C; const { op, cors } = g, R = this.C.rate, now = this.now(), ip = house(r.ip), no = (status, error) => reply(status, { error }, cors);
     try {
-      if (!this.rates.ok(`a ${r.ip}`, R.address, now) || (op === 'hello' && !this.rates.ok(`h ${r.ip}`, R.hello, now, 3600000))) return no(429, 'busy');
+      if (!this.rates.ok(`a ${ip}`, R.address, now) || (op === 'hello' && !this.rates.ok(`h ${ip}`, R.hello, now, 3600000)) || (PAPERS.includes(op) && !this.rates.ok(`p ${ip}`, R.papers, now))) return no(429, 'busy');
       const text = await read(); if (text === null) return no(413, 'size'); const body = parse(text); if (!body) return no(400, 'json');
       const id = op === 'hello' ? this.chance.id() : g.id, secret = op === 'hello' ? this.chance.secret() : g.secret, hash = await digest(secret);
       const out = await way({ op, id, hash, body }, r.origin, this.way); if (op === 'hello' && out.status === 200) out.body.token = `${id}.${secret}`; return reply(out.status, out.body, cors);

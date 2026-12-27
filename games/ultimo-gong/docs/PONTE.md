@@ -126,7 +126,7 @@ Spente finché il giocatore non dice di sì. I nomi ammessi sono in `web/src/met
 | Account | `POST /t/<operazione>` come oggi; `state.ref` c'è sempre |
 | Copia dei dati, cancellazione | `POST /t/export` → `{data}`, `POST /t/erase {sure: true}` → `{erased: true}` |
 | Ricevuta | `POST /t/receipt {receipt}` → `{order, got, again?}`; `202 {pending: true, order}` se il denaro deve ancora arrivare: si tiene la ricevuta e non si chiude niente |
-| Ripristino | `POST /t/restore {receipts?}` → `{got: [ordini], known, down?: [negozi che non hanno risposto], rest?: quante ricevute sono rimaste fuori}`. La pagina ne manda al massimo 20 per volta |
+| Ripristino | `POST /t/restore {receipts?}` → `{got: [ordini], known, down?: [negozi che non hanno risposto], rest?: quante ricevute sono rimaste fuori}`. La pagina ne manda al massimo 20 per volta. `429 {error: 'busy'}`, qui e per una ricevuta: troppe in un minuto, si riprova più tardi e la ricevuta si tiene |
 | Video premiato | `POST /t/video {for: 'goals'\|'train'\|'session'}` → `{video: {id, data}}`; `POST /t/watched {id}` → `{coins}` o `{session: 1}`, con `again` se era già pagato; `409 {error: 'wait'}` finché Google non ha confermato (nel browser `early`): si chiede di nuovo, sempre più di rado |
 | Conferma di AdMob | `GET /ads/ssv` |
 | Avvisi dei negozi | `POST /n/apple`, `POST /n/google` |

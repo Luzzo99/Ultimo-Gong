@@ -5,6 +5,7 @@ import { generateKeyPairSync } from 'node:crypto';
 import { apple, ROOT, rooted, SEAL } from '../server/apple.js';
 import { CONFIG } from '../server/config.js';
 import { bytes, cert, openJws } from '../server/jws.js';
+import { blend } from '../server/live.js';
 import { APP, authority, b64u, both, BUNDLE, DAY, DROID, INTER, IOS, LEAF, T0 } from './shops.mjs';
 
 const A = authority(), good = (more) => A.tx('gems_starter', null, more), open = (text, root = A.root, now = T0) => openJws(text, root, now);
@@ -99,6 +100,34 @@ test('what is for ever follows its customer to a new account, one owner at a tim
   for (const x of [old, young]) { const y = await x.ask('restore', { receipts: [text] }); assert.equal(y.got.length, 1); } const third = await w.phone(); assert.equal((await third.ask('restore', { receipts: [text] })).error, 'moves'); assert.ok(young.me().own.vespa); assert.ok(!old.me().own.vespa); w.now += 366 * DAY; assert.equal((await third.ask('restore', { receipts: [text] })).got.length, 1); assert.ok(third.me().own.vespa && !young.me().own.vespa);
 });
 
+test('a purchase that is restored has a number of its own, and is the same payment', async () => {
+  const w = both({ A }), p = await w.phone(), t = A.tx('falco', p.ref), again = (more = {}) => A.sign({ ...t, transactionId: `30000000${++w.now}`, signedDate: w.now, ...more }); await p.bring(A.sign(t)); for (let i = 0; i < 3; i++) { const r = await p.ask('restore', { receipts: [again()] }); assert.deepEqual([r.status, r.got, r.known, r.state.gems], [200, [], 1, 0]); } assert.equal((await p.bring(again())).again, true);
+  const l = [p]; for (let i = 0; i < 3; i++) { const q = await w.phone(); assert.equal((await q.ask('restore', { receipts: [again(i ? { appAccountToken: undefined } : {})] })).got.length, 1); l.push(q); assert.equal(l.filter((x) => x.me().own.falco).length, 1, 'one payment, one owner'); } assert.equal((await (await w.phone()).ask('restore', { receipts: [again()] })).error, 'moves');
+  w.now += 1000; assert.equal(await w.post('/n/apple', A.note('REFUND', { ...t, signedDate: w.now, revocationDate: w.now })), 200); assert.ok(l.every((x) => !x.me().own.falco && x.me().gems === 0), 'and when its money goes back nobody has it');
+});
+
+test('approved after the profile was erased: of the first who brings it, and only what has not been delivered', async () => {
+  const w = both({ A }), p = await w.phone(); await p.order('gems_ultimate'); const had = A.sign(A.tx('gems_pro', p.ref)); await p.bring(had); await p.ask('erase', { sure: true }); w.now += DAY; const t = A.tx('gems_ultimate', p.ref, { signedDate: w.now }), text = A.sign(t), u = A.sign(A.tx('coins_5', p.ref)); assert.equal(await w.post('/n/apple', A.note('ONE_TIME_CHARGE', t)), 200);
+  const q = await w.phone(), r = await q.bring(text); assert.deepEqual([r.status, r.got, r.state.gems], [200, { gems: 8500 }, 8500]); const s = await q.ask('restore', { receipts: [text, u, had] }); assert.deepEqual([s.got.map((x) => x.what), s.known, s.state.gems], [['coins_5'], 1, 8500], 'what the other profile had already spent is nobody\u2019s'); assert.equal((await q.bring(had)).error, 'other');
+  const x = await w.phone(); assert.equal((await x.bring(text)).error, 'other', 'and then it is his'); w.now += 9; assert.equal(await w.post('/n/apple', A.note('REFUND', { ...t, signedDate: w.now, revocationDate: w.now })), 200); assert.equal(q.me().gems, 0); const y = await w.phone(); assert.equal((await x.bring(A.sign(A.tx('gems_pro', y.ref)))).error, 'other', 'of somebody who is there: to him'); assert.equal(y.me().gems, 650);
+});
+
+test('a thing that has no price in money any more follows its customer all the same, and nobody lets go before the other can have it', async () => {
+  const w = both({ A }), M = w.C.market, p = await w.phone(), q = await w.phone(), text = A.sign(A.tx('k_complete', p.ref)), line = M.prices.k_complete || M.prices.kit; await p.bring(text); w.api.C = blend(w.C, JSON.stringify({ prices: { k_complete: { coins: 180000, gems: 3000 } }, till: M.till.filter((x) => x !== 'k_complete') })); assert.ok(line.eur);
+  const r = await q.ask('restore', { receipts: [text] }); assert.deepEqual([r.status, r.got?.[0].what, !!q.me().own.k_complete, !!p.me().own.k_complete], [200, 'k_complete', true, false]); assert.equal((await p.bring(A.sign(A.tx('k_complete', p.ref)))).status, 200, 'and a payment of a moment before, with no order here'); assert.ok(p.me().own.k_complete);
+  const v = both({ A }), a = await v.phone(), b = await v.phone(), t = A.sign(A.tx('noads', a.ref)), tell = v.api.tell.bind(v.api); await a.bring(t); v.api.tell = (m) => (m.op === 'settle' && m.id === b.id ? { status: 200, body: { results: [{ error: 'what' }] } } : tell(m)); assert.equal((await b.ask('restore', { receipts: [t] })).error, 'what'); assert.equal((await a.ask('state')).state.noads, true, 'it cannot be given there: it stays here'); v.api.tell = tell; assert.equal((await b.ask('restore', { receipts: [t] })).got.length, 1);
+});
+
+test('given back before it was delivered: nobody can ask for it back, until the money comes again', async () => {
+  for (const what of ['falco', 'noads']) { const w = both({ A }), p = await w.phone(), q = await w.phone(), t = A.tx(what, p.ref), say = (type, more) => { w.now += 1000; return w.post('/n/apple', A.note(type, { ...t, signedDate: w.now, ...more })); }, has = async (x) => { const s = (await x.ask('state')).state; return what === 'noads' ? s.noads : !!s.own[what]; }; assert.equal(await say('REFUND', { revocationDate: w.now }), 200); assert.equal((await p.bring(A.sign(t))).error, 'receipt');
+    assert.equal((await q.ask('restore', { receipts: [A.sign(t)] })).error, 'receipt'); assert.equal(await has(q), false); assert.equal(await say('REFUND_REVERSED'), 200); assert.equal(await has(p), true); assert.equal((await q.ask('restore', { receipts: [A.sign(t)] })).got.length, 1); assert.deepEqual([await has(p), await has(q)], [false, true]); assert.equal(await say('REFUND', { revocationDate: w.now }), 200); assert.equal(await has(q), false); assert.equal((await p.ask('restore', { receipts: [A.sign(t)] })).error, 'receipt'); }
+});
+
+test('paid twice, the first money given back: what the gems of the second had bought is held', async () => {
+  const w = both({ A }), p = await w.phone(), t = A.tx('falco', p.ref); await p.bring(A.sign(t)); await p.bring(A.sign(A.tx('falco', p.ref))); assert.equal(p.me().gems, 1400); await p.spend('fulmine'); assert.equal(p.me().gems, 0); w.now += 1000; await w.post('/n/apple', A.note('REFUND', { ...t, signedDate: w.now, revocationDate: w.now })); let s = (await p.ask('state')).state; assert.deepEqual([s.gems, s.own.falco.held, s.own.fulmine.held], [-1400, undefined, true]); assert.equal((await p.ask('wear', { slot: 'pupil', id: 'fulmine' })).error, 'held');
+  await p.bring(A.sign(A.tx('gems_champion', p.ref))); s = (await p.ask('state')).state; assert.ok(s.gems >= 0); assert.equal(s.own.fulmine.held, undefined, 'and with the gems it comes back');
+});
+
 test('what has become gems stays gems, and what he has already is not taken from anybody', async () => {
   const w = both({ A }), p = await w.phone(), q = await w.phone(), a = A.sign(A.tx('noads', p.ref)), b = A.sign(A.tx('noads', p.ref)); await p.bring(a); const swap = await p.bring(b); assert.ok(swap.got.gems > 0); assert.equal((await q.ask('restore', { receipts: [b] })).error, 'other'); const c = A.sign(A.tx('noads', q.ref)); await q.bring(c); const r = await q.ask('restore', { receipts: [a] }); assert.deepEqual([r.known, r.got], [1, []]); assert.equal((await p.ask('state')).state.noads, true, 'he keeps his'); assert.equal(q.me().gems, 0);
 });
@@ -128,4 +157,10 @@ test('the notices that never arrived are looked for', async () => {
 });
 test('in the app for iPhone nobody speaks of Google, and the other way round; on the page of the web nobody sells', async () => {
   const w = both({ A }); assert.deepEqual((await (await w.phone(DROID)).ask('state')).state.pay, { kind: 'google' }); assert.deepEqual((await (await w.phone(IOS)).ask('state')).state.pay, { kind: 'apple' }); const web = await w.phone('https://luzzo99.github.io'), s = await web.ask('shop'); assert.deepEqual([s.pay, s.gems, s.wares.k_complete.eur], [null, [], undefined]); assert.equal((await web.ask('order', { what: 'gems_starter', key: 'prova-web-1', price: 99, ok: true })).error, 'pay');
+});
+test('more notices than there is time for: the rest is heard the next times, and only then it is written that all has been heard', async () => {
+  const lost = [], page = 20, w = both({ A, key: KEY, fetch: async (url, how) => { const u = new URL(url), { startDate, endDate } = JSON.parse(how.body), at = u.searchParams.get('paginationToken') || ''; if (u.host.includes('sandbox')) return Response.json({ notificationHistory: [], hasMore: false }); if (w.stale) return new Response('{}', { status: 400 }); asked.push([startDate, endDate]); const l = lost.filter((n) => n.at >= startDate && n.at <= endDate), i = +at; return Response.json({ notificationHistory: l.slice(i, i + page).map((n) => ({ signedPayload: n.text })), hasMore: l.length > i + page, ...(l.length > i + page && { paginationToken: String(i + page) }) }); } }), asked = [], p = await w.phone(); await w.api.sweep(); const first = (await w.api.links.todo('apple')).at;
+  const buy = async (n) => { for (let i = 0; i < n; i++) { const t = A.tx('gems_starter', p.ref); await p.bring(A.sign(t)); lost.push({ at: w.now + DAY, text: JSON.parse(A.note('REFUND', { ...t, signedDate: w.now + DAY, revocationDate: w.now + DAY })).signedPayload }); } }; await buy(900); assert.equal(p.me().gems, 90000); w.now += 2 * DAY; const from = asked.length; await w.api.sweep(); assert.equal(p.me().gems, 50000); assert.equal((await w.api.links.todo('apple')).at, first, 'it is not over'); w.now += DAY / 4; await w.api.sweep(); assert.equal(p.me().gems, 10000); w.now += DAY / 4; await w.api.sweep(); assert.equal(p.me().gems, 0);
+  assert.equal(new Set(asked.slice(from).map(String)).size, 1, 'the same question, or Apple does not know the page'); const T = await w.api.links.todo('apple'); assert.deepEqual([T.at, T.rest, T.begun], [w.now - DAY / 2, undefined, undefined]);
+  w.now += 3 * DAY; for (let i = 0; i < 3; i++) await w.api.sweep(); await buy(500); w.now += 2 * DAY; await w.api.sweep(); assert.equal(p.me().gems, 10000); w.stale = true; assert.equal((await w.api.sweep()).apple.failed, 1); w.stale = false; await w.api.sweep(); await w.api.sweep(); assert.equal(p.me().gems, 0, 'the page is not good any more: from the beginning');
 });

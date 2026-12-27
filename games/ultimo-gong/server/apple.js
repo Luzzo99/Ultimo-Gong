@@ -22,12 +22,13 @@ export function apple({ bundle, appId, key = null, sandbox = false, root = null,
     sign ||= await privateKey('ES256', key.pem); const t = Math.floor(now() / 1000), token = await signJwt({ alg: 'ES256', kid: key.kid, key: sign, claims: { iss: key.issuer, iat: t, exp: t + 600, aud: 'appstoreconnect-v1', bid: bundle } });
     const r = await fetch(`${HOST[env]}${path}`, { method: body ? 'POST' : 'GET', headers: { authorization: `Bearer ${token}`, ...(body && { 'content-type': 'application/json' }) }, ...(body && { body: JSON.stringify(body) }) }); if (r.status === 404) return null; if (!r.ok) throw new Error(`apple ${r.status}`); return r.json();
   }
-  /** What a transaction says, in the words of pay.js, or null if it is none of ours. say: what the notice that brought it says of it, if there is one. */
+  /** What a transaction says, in the words of pay.js, or null if it is none of ours. say: what the notice that brought it says of it, if there is one. A purchase that is restored has a new number, and keeps the one that it was paid with in
+   *  originalTransactionId: that is the payment, or the same money would be good every time that somebody asks for his purchases back. */
   function proof(x, say = '') {
     if (!x || x.bundleId !== bundle || !HOST[x.environment] || typeof x.transactionId !== 'string' || !['Consumable', 'Non-Consumable'].includes(x.type) || typeof x.productId !== 'string') return null; if ((x.inAppOwnershipType || 'PURCHASED') !== 'PURCHASED') return null; // shared by somebody of the family: it is of who has paid
     const what = { tx: x.transactionId, sku: x.productId }; if ((x.quantity ?? 1) !== 1) { log('quantity', what); return null; } // the app never asks for more than one
     let kind = say || (x.revocationDate ? 'refund' : 'paid'); if (kind === 'paid' && x.revocationDate) kind = 'refund'; if (kind === 'refund' && (x.revocationPercentage > 0 ? x.revocationPercentage < 100000 : x.revocationType === 'REFUND_PRORATED')) { log('partial refund', { ...what, percent: x.revocationPercentage / 1000 }); return null; } // a part of the money: somebody has to look at it
-    return { live: x.environment === 'Production', tx: x.transactionId, kind, sku: x.productId.startsWith(front) ? x.productId.slice(front.length) : x.productId, order: null, ref: typeof x.appAccountToken === 'string' ? x.appAccountToken.toLowerCase() : null, seq: x.signedDate };
+    return { live: x.environment === 'Production', tx: typeof x.originalTransactionId === 'string' && x.originalTransactionId ? x.originalTransactionId : x.transactionId, kind, sku: x.productId.startsWith(front) ? x.productId.slice(front.length) : x.productId, order: null, ref: typeof x.appAccountToken === 'string' ? x.appAccountToken.toLowerCase() : null, seq: x.signedDate };
   }
   /** A notice, once it is open. */
   async function told(n) {
@@ -43,10 +44,11 @@ export function apple({ bundle, appId, key = null, sandbox = false, root = null,
       const p = proof(x); return p ? [p] : [];
     },
     list: () => [], // Apple gives nobody the payments of a customer by his name: the phone brings them
-    /** The notices that could not be delivered since then: so a night without the server loses nothing. */
-    async *sweep(since) {
-      if (!key) return; for (const env of ['Production', ...(sandbox ? ['Sandbox'] : [])]) { const body = { startDate: Math.max(since, now() - (env === 'Sandbox' ? 29 : 179) * DAY), endDate: now(), onlyFailures: true }; let page = '';
-        for (let i = 0; i < PAGES; i++) { const r = await ask(env, `/inApps/v1/notifications/history${page && `?paginationToken=${encodeURIComponent(page)}`}`, body); for (const h of r?.notificationHistory || []) { const n = await open(h.signedPayload), l = n && (await told(n)); if (l?.length) yield l; } page = r?.hasMore ? r.paginationToken : ''; if (!page) break; } }
+    /** The notices that could not be delivered since then: so a night without the server loses nothing. rest: where it had got to, when there are too many for one time: the next page, and the question that Apple wants the same. */
+    async *sweep(since, rest = {}) {
+      if (!key) return; for (const env of ['Production', ...(sandbox ? ['Sandbox'] : [])]) { const { body, page: from = '' } = rest[env] || { body: { startDate: Math.max(since, now() - (env === 'Sandbox' ? 29 : 179) * DAY), endDate: now(), onlyFailures: true } }; let page = from;
+        for (let i = 0; i < PAGES; i++) { const r = await ask(env, `/inApps/v1/notifications/history${page && `?paginationToken=${encodeURIComponent(page)}`}`, body).catch((e) => { if (page && e.message === 'apple 400') delete rest[env]; throw e; }); // a page that is not good any more: from the beginning, the next time
+          for (const h of r?.notificationHistory || []) { const n = await open(h.signedPayload), l = n && (await told(n)); if (l?.length) yield l; } page = r?.hasMore ? r.paginationToken : ''; if (!page) { delete rest[env]; break; } rest[env] = { body, page }; } }
     },
   };
 }

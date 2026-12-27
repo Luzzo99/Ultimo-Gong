@@ -54,9 +54,9 @@ export function used(a, key) {
 
 // ---- things ---------------------------------------------------------------------------------------------
 export const has = (a, id) => typeof id === 'string' && Object.hasOwn(a.own, id);
-/** Bought with a currency that a refund has then taken below zero: it is seen but not used, until there are enough again. Only what came after the order that was refunded, and only if some of that order had been spent. */
+/** Bought with a currency that a refund has then taken below zero: it is seen but not used, until there are enough again. Only what came after the order that was refunded, and only if some of that order had been spent; or after one whose gems, given for a thing he had already, have gone back spent (short, leave() in shop.js). */
 export function held(a, id) {
-  const o = has(a, id) && a.own[id]; if (!o || !CUR.includes(o.by) || a[o.by] >= 0) return false; return a.orders.some((x) => x.state === 'refunded' && unit(x) === o.by && x.back < units(x) && x.paid <= o.at);
+  const o = has(a, id) && a.own[id]; if (!o || !CUR.includes(o.by) || a[o.by] >= 0) return false; return a.orders.some((x) => ((x.state === 'refunded' && unit(x) === o.by && x.back < units(x)) || (x.short && o.by === 'gems')) && x.paid <= o.at);
 }
 export const usable = (a, id) => has(a, id) && !held(a, id);
 /** The boxers of the roster that are his. What the list of wares does not know is passed over. */
