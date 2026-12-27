@@ -1,7 +1,7 @@
 // The fight camera: the opponent is never hidden and never off screen. Run: node --test tests/camera.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { adjust, aside, cutBack, FREE, frame, hand, RANGE, sceneOver, steer, upright, VIEWS, within } from '../web/src/camera.js';
+import { adjust, aside, cutBack, FREE, frame, hand, IN, RANGE, ride, sceneOver, seat, steer, upright, VIEWS, within } from '../web/src/camera.js';
 
 const SCREENS = { 'iPhone in piedi': 393 / 852, 'iPhone SE in piedi': 375 / 667, 'iPad in piedi': 834 / 1194, 'iPad di lato': 1194 / 834, monitor: 16 / 9, 'iPhone di lato': 852 / 393, ultrawide: 21 / 9 };
 /** Where a point falls on the screen: u, v from -1 to 1. */
@@ -90,4 +90,14 @@ test('the scene of the signature punch ends a moment after the blow, and the cam
   const cut = play(0.5, 0.6); assert.ok(cut.over >= 1.2 && cut.over < 1.3, `a punch cut short still gets its scene: ${cut.over.toFixed(2)} s`);
   assert.equal(sceneOver({ t: 0.4 }, null, 1 / 60), false); assert.equal(sceneOver({ t: 1.3 }, null, 1 / 60), true);
   assert.equal(cutBack(true, null), true); assert.equal(cutBack(true, { k: 'down' }), false); assert.equal(cutBack(false, null), false); // one scene after another: no cut home in between
+});
+test('a finishing move is never seen from inside somebody’s arm: anywhere in the ring, from the cut to the end of the shot', () => {
+  const far = (p, q) => Math.hypot(p.x - q.x, p.z - q.z), PI = Math.PI; let usual = 0, n = 0;
+  for (const w of [0, 0.3, 1]) for (let shot = 0; shot < 5; shot++) for (const sd of [1, -1]) for (let x = -2.4; x < 2.5; x += 0.4) for (let z = -2.4; z < 2.5; z += 0.4) for (let k = 0; k < 8; k++) {
+    const way = (k * PI) / 4, foe = { x, z }, me = { x: x + Math.sin(way) * 1.15, z: z + Math.cos(way) * 1.15 }; if (Math.max(Math.abs(me.x), Math.abs(me.z)) > 2.45) continue;
+    const c = { x: (x + me.x) / 2, z: (z + me.z) / 2 }, at = seat(shot, c, way, sd, w, [me, foe]), why = JSON.stringify({ w, shot, sd, x, z, k }); n++; usual += !at.off;
+    for (let t = 0; t < 2.6; t += 0.13) { const q = ride(shot, at, c, w, t), d = Math.min(far(q, me), far(q, foe)); assert.ok(d > 1.05, `${why} ${d.toFixed(2)} m at ${t.toFixed(1)} s`); assert.ok(Math.max(Math.abs(q.x), Math.abs(q.z)) <= IN + 1e-9, why); }
+    if (Math.hypot(c.x, c.z) < 0.3) assert.ok(!at.off, `in the middle of the ring it stands where it is asked to: ${why}`);
+  }
+  assert.ok(usual / n > 0.4, `${usual} of ${n} from the usual place`);
 });

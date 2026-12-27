@@ -46,6 +46,8 @@ test('what each one does besides the damage', () => {
 test('without grit, without an opening or without having learned it, nothing happens but a word', () => {
   { const r = counter('risacca', undefined, { grit: COST - 25 }); assert.ok(!r.punch); assert.equal(r.ev.find((e) => e.ev === 'nospecial')?.why, 'grit'); }
   { const m = ring(); m.special(); const ev = run(m, 0.6); assert.ok(!m.p.act && m.p.grit === 60); assert.equal(ev.filter((e) => e.ev === 'nospecial').length, 1); assert.equal(ev.find((e) => e.ev === 'nospecial').why, 'when'); }
+  { const why = (grit, ...moves) => { const r = counter('portone', (m) => { m.p.grit = grit; m.special(); }, { spec: { moves } }); return r.punch?.move || r.ev.find((e) => e.ev === 'nospecial')?.why; }; // he did defend: what he has not got is what the masters' costs
+    assert.equal(why(costOf('portone') - 3, 'risacca', 'portone'), 'grit'); assert.equal(why(costOf('portone') + 1, 'risacca', 'portone'), 'portone'); assert.equal(why(costOf('portone') - 3, 'cardine', 'portone'), 'cardine'); assert.equal(why(costOf('portone') + 1, 'risacca'), 'when', 'and none for this moment is something else'); }
   { const r = counter('stoccata', undefined, { spec: { moves: ['risacca'] } }); assert.ok(!r.punch, 'not learned yet'); assert.ok(r.m.p.grit >= 60, 'and nothing has been paid'); }
   { const m = new Match({ player: playerSpec({ power: 3, speed: 3, wind: 3, chin: 3 }), foe: quiet(), seed: 1, size: { p: 1, f: 1 } }); m.start(); run(m, 2); m.p.grit = 60; m.special(); assert.deepEqual(run(m, 0.5).filter((e) => /special|finisher/.test(e.ev)), [], 'whoever has no techniques never hears of them'); }
 });

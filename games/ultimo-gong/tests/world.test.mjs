@@ -157,3 +157,7 @@ test('sudden: the first knockdown decides', () => {
 test('the health left from the fight before is where the next one starts', () => {
   const a = fight(null, { carry: 0.5 }), b = fight(null); assert.ok(Math.abs(a.p.hp - a.p.max * 0.5) < 1e-9); assert.ok(a.p.cap < a.p.max && a.p.cap >= a.p.hp); assert.equal(b.p.hp, b.p.max); assert.equal(a.f.hp, a.f.max);
 });
+test('nobody has the name of a boxer who was there for real, and no two are the same on a poster', () => {
+  const all = [...FOES, ...RIVALS, ...CHALLENGERS], seen = new Map(); assert.equal(all.length, 62);
+  for (const f of all) { const k = `${f.first[0]}. ${f.last}`; assert.ok(!['Amadeo Sosa', 'Emre Karaca'].includes(`${f.first} ${f.last}`), f.id); assert.ok(!seen.has(k), `${k}: ${f.id} and ${seen.get(k)}`); seen.set(k, f.id); }
+});

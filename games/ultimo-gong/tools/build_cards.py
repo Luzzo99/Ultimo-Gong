@@ -48,9 +48,10 @@ for f in sorted(os.listdir(SRC)):
         im.save(os.path.join(OUT, f[:-4] + '.webp'), quality=58, method=6, alpha_quality=70)
     else:
         im.resize((600, 600), Image.LANCZOS).save(os.path.join(OUT, f[:-4] + '.webp'), quality=74, method=6)
-    # Face for the HUD and the speech bubbles.
+    # Face for the HUD and the speech bubbles: it hangs from the head, not from a lock of hair that stands up.
+    head = np.where((a[..., 3] > 0.5).sum(1) >= 24)[0][0]
     cols = np.where(np.asarray(Image.open(os.path.join(SRC, f)))[rows[0] + 60, :, 3] > 128)[0]
     cx = int(cols.mean())
-    face = Image.open(os.path.join(SRC, f)).convert('RGBA').crop((cx - 175, rows[0] - 40, cx + 175, rows[0] + 310)).resize((192, 192), Image.LANCZOS)
+    face = Image.open(os.path.join(SRC, f)).convert('RGBA').crop((cx - 175, head - 40, cx + 175, head + 310)).resize((192, 192), Image.LANCZOS)
     face.save(os.path.join(OUT, f[:-4] + '_f.webp'), quality=80, method=6)
 print({f[:-4] + x: os.path.getsize(os.path.join(OUT, f[:-4] + x + '.webp')) // 1024 for f in sorted(os.listdir(SRC)) if f.endswith('.png') for x in ('', '_f')})

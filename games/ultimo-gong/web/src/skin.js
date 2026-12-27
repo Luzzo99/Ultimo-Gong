@@ -182,7 +182,7 @@ function patchSkin(s, u) {
       if (position.y < uSock.x && abs(position.x) < 0.45) transformed += normal * 0.0028 * smoothstep(uSock.w - 0.012, uSock.w + 0.006, position.y);
       if (uBand.y > 0.0) { vec3 bp = vec3(abs(position.x), position.yz), ba = uArm1 - uArm0; float bt = dot(bp - uArm0, ba) / dot(ba, ba); if (bt > uBand.x && bt < uBand.y && length(bp - uArm0 - bt * ba) < 0.095) transformed += normal * 0.0035; }
       #ifdef CLOTHED
-        if (part < 0.5) transformed += normal * uWaist.z * (1.0 - smoothstep(uWaist.w - 0.012, uWaist.w, position.y)) * (1.0 + 0.55 * sin(position.y * 71.0 + position.x * 23.0) * sin(position.x * 47.0 - position.y * 19.0 + position.z * 31.0));
+        if (part < 0.5) transformed += normal * uWaist.z * (1.0 - smoothstep(uWaist.w - 0.012, uWaist.w, position.y)) * (1.0 - smoothstep(uTrunks.x + 0.015, uTrunks.x + 0.075, position.y) * smoothstep(uTrunks.y + 0.075, uTrunks.y + 0.04, position.y) * step(abs(position.x), 0.30)) * (1.0 + 0.55 * sin(position.y * 71.0 + position.x * 23.0) * sin(position.x * 47.0 - position.y * 19.0 + position.z * 31.0));
       #endif`)
     // Impact ripple: skin and fat travel away from the glove for a few frames.
     .replace('#include <skinning_vertex>', `#include <skinning_vertex>

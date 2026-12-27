@@ -12,7 +12,7 @@ import { hasteOf, newPair, watch } from './pair.js';
 import { ADA, LOOKS } from './looks.js';
 import { Fx, shine, signal } from './fx.js';
 import { damageAt, FACE_UV, healFace } from './skin.js';
-import { Follow, hand, within, aside, upright, sceneOver, cutBack } from './camera.js';
+import { aside, cutBack, Follow, hand, inside, ride, room, sceneOver, seat, upright, within } from './camera.js';
 import { reveal } from './stage.js';
 import { cue } from './audio.js';
 import { FINISHERS, SHOTS } from './specials.js';
@@ -406,11 +406,11 @@ export class Bout {
       } else if (C.k === 'finish') {
         const W1 = this.who(C.who), F = FINISHERS[C.move].beats, x = W1.m.act && W1.m.act.beats ? W1.m.act : null, i = x ? F.findIndex((q) => x.t < q.t + 0.14) : -1, shot = SHOTS[C.move][i < 0 ? F.length - 1 : i];
         const south = W1.m.lead === 'R', way = c.yaw + (C.who === 'p' ? 0 : Math.PI), sd = (F[F.length - 1].hand === 'lead') === south ? 1 : -1, h1 = W1.F.rig.anchor, T1 = this.who(C.who === 'p' ? 'f' : 'p').F.rig.anchor; // from the side of the hand that will end it
-        if (shot !== C.shot) { C.shot = shot; C.st = 0; C.at = stand(c.x, c.z, [lerp(2.45, 2.05, w), lerp(2.35, 1.95, w), lerp(2.75, 2.35, w), lerp(2.75, 2.35, w), lerp(2.55, 2.20, w)][shot], [0, 0.2, -0.2, 0.4, -0.4, 0.65].map((v) => [way + sd * ([lerp(0.62, 1.05, w), lerp(2.62, 2.40, w), lerp(2.22, 1.95, w), lerp(2.62, 2.40, w), lerp(1.30, 1.45, w)][shot] + v), Math.abs(v)])); e.cut(); }
-        C.st += real; const u = clamp(C.st / [1.1, 1.1, 2.2, 2.4, 2.2][shot]), fall = x ? ss(clamp((x.t - x.hit + 0.16) / 0.26)) : 1, a = C.at.a + sd * u * [0.14, -0.12, lerp(0.26, -0.42, w), lerp(-0.62, -1.05, w), lerp(-0.22, -0.25, w)][shot], room = stand(c.x, c.z, C.at.d, [[a, 0]]).d, d = Math.min(room, C.at.d * lerp(1, [0.95, 0.90, 0.80, 0.86, 0.90][shot], u));
-        t1.set(inside(c.x + Math.sin(a) * d), [lerp(0.86, 0.98, u), lerp(1.22, 1.10, u), lerp(0.62, 0.92, ss(u)), lerp(1.55, 0.95, ss(u)), lerp(2.35, 0.95, fall)][shot], inside(c.z + Math.cos(a) * d));
+        const cut = shot !== C.shot; if (cut) { C.shot = shot; C.st = 0; C.at = seat(shot, c, way, sd, w, [this.a.base, this.b.base]); }
+        C.st += real; const q0 = ride(shot, C.at, c, w, C.st), { u, d } = q0, fall = x ? ss(clamp((x.t - x.hit + 0.16) / 0.26)) : 1;
+        t1.set(q0.x, [lerp(0.86, 0.98, u), lerp(1.22, 1.10, u), lerp(0.62, 0.92, ss(u)), lerp(1.55, 0.95, ss(u)), lerp(2.35, 0.95, fall)][shot], q0.z);
         const eye1 = [T1.body, h1.head, T1.head, h1.head, T1.head][shot], q = [0.35, 0.45, 0.25, 0.25, 0.25][shot]; t2.set(lerp(c.x, eye1.x, q), [1.12, 1.36, lerp(1.24, 1.32, u), lerp(1.12, 1.34, u), lerp(1.38, 1.20, fall)][shot], lerp(c.z, eye1.z, q));
-        const f0 = lerp([54, 52, 58, 65, 64][shot], [42, 38, 44, 46, 47][shot], w) + Math.min(12, (C.at.d - d) * 6), f = f0 + (shot > 1 ? abreast(t1, t2, f0, this.stage.aspect, h1.head, T1.head) : 0); e.aim(t1, t2, f + (shot ? upright(t1, t2, f, [h1.head, T1.head]) : 0), sd * [0.03, -0.04, 0.06, 0.02, -0.05][shot]); sp = 9; this.lightYaw = Math.atan2(t1.x - c.x, t1.z - c.z);
+        const f0 = lerp([54, 52, 58, 65, 64][shot], [42, 38, 44, 46, 47][shot], w) + Math.min(12, (C.at.d - d) * 6), f = f0 + (shot > 1 || C.at.off ? abreast(t1, t2, f0, this.stage.aspect, h1.head, T1.head) : 0); e.aim(t1, t2, f + (shot ? upright(t1, t2, f, [h1.head, T1.head]) : 0), C.at.sd * [0.03, -0.04, 0.06, 0.02, -0.05][shot]); if (cut) e.cut(); /* a cut, not a flight through the two of them */ sp = 9; this.lightYaw = Math.atan2(t1.x - c.x, t1.z - c.z);
         if (C.then) { if ((C.tail += real) > 0.62) { this.cine = C.then; this.cine.yaw = c.yaw; } } else if (!x) this.cine = null;
       } else if (C.k === 'down') {
         const T = this.who(C.who), W2 = this.who(C.who === 'p' ? 'f' : 'p').F.rig.anchor.head, down = T.an.fall && !T.an.fall.up, body = down ? t3.copy(T.an.fall.rag.at('chest')).lerp(T.an.fall.rag.at('top'), 0.5) : T.F.rig.anchor.body;
@@ -478,12 +478,11 @@ function abreast(p, l, fov, aspect, A, B) {
   const from = a - s * room(A), to = b + s * room(B), mid = (from + to) / 2, d = Math.hypot(l.x - p.x, l.z - p.z); l.x = p.x + Math.sin(mid) * d; l.z = p.z + Math.cos(mid) * d;
   return clamp((2 * Math.atan(Math.tan(Math.min(1.2, Math.abs(to - from) / 2)) / aspect) * 180) / Math.PI - fov, 0, 16);
 }
-const IN = 2.74, inside = (v) => clamp(v, -IN, IN); // cameras stay inside the ropes, or one of them fills the screen
 /** Where to stand r metres from (x, z): the bearing with the most room among [angle, penalty] pairs. */
 function stand(x, z, r, list, strict = 0.45, extra = null) {
   let best = null;
   for (const [a, k] of list) {
-    const s = Math.sin(a), c = Math.cos(a), d = Math.max(0.3, Math.min(r, s ? (Math.sign(s) * IN - x) / s : r, c ? (Math.sign(c) * IN - z) / c : r)), cost = k * strict + (r - d) + (extra ? extra(x + s * d, z + c * d) : 0);
+    const s = Math.sin(a), c = Math.cos(a), d = room(x, z, a, r), cost = k * strict + (r - d) + (extra ? extra(x + s * d, z + c * d) : 0);
     if (!best || cost < best.cost) best = { a, d, cost };
   }
   return best;

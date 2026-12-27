@@ -47,7 +47,7 @@ Con la seconda lezione (dicembre 2026) ogni occasione ha una seconda risposta, c
 
 | Mossa | Quando | Che cosa fa | Si impara |
 | --- | --- | --- | --- |
-| Forbice | Dopo una schivata di lato | Diretto corto e rapido in mezzo ai guantoni: lo scuote, e per 0,8 secondi non può coprirsi | Battendo Volpe |
+| Forbice | Dopo una schivata di lato | Diretto corto e rapido in mezzo ai guantoni: lo ferma, lo scuote, e per 0,8 secondi non può coprirsi | Battendo Volpe |
 | Rimbalzo | Dopo un arretramento | Torna avanti con il gancio della mano davanti: stordisce | Vincendo «Vento di porto», in Europa |
 | Chiavistello | Dopo un pugno deviato | Montante dove il suo braccio ha lasciato il vuoto: stordisce | Battendo Specchio |
 | Banderuola | Dopo il perno | Gancio alla testa: lo sposta e gli annebbia la vista | Battendo Fulmine |
@@ -73,7 +73,7 @@ insegna una tappa precisa, che nessuno è obbligato a vincere; chi non vuole asp
 
 | Mossa | Quando | Danno, contro la prima della stessa occasione | Si impara vincendo | Oppure |
 | --- | --- | --- | --- | --- |
-| Maroso | Schivata di lato | 10,5 contro 8,2 | High Roller, Las Vegas | 30.000 Coins o 650 gemme |
+| Maroso | Schivata di lato | 10,5 contro 8,2 | Tutto sul Rosso, Las Vegas | 30.000 Coins o 650 gemme |
 | Baionetta | Arretramento | 9,6 contro 7,4 | Senza Mura, Almaty | 30.000 Coins o 650 gemme |
 | Maglio | Pugno deviato | 9,0 contro 6,8 | Il Suq, Mascate | 30.000 Coins o 650 gemme |
 | Portone | Perno | 8,7 contro 6,6 | Via della Giada, Shanghai | 30.000 Coins o 650 gemme |
@@ -90,7 +90,7 @@ e torna a rispondere la più vecchia. Il gioco ricorda sul telefono quello che s
 | Mareggiata | Quattro colpi a onde e il montante | Vincendo il titolo europeo |
 | Sipario | Una mano lunga che lo tiene fermo, poi il diretto | Battendo L'Ultimo Re |
 | Altalena | Un gancio di qua, uno di là, e il montante | Vincendo il titolo del Golfo |
-| Ancora | Due al corpo, un montante, e il gancio dall'alto | Vincendo il titolo dei Due Oceani |
+| Fondale | Due al corpo, un montante, e il gancio dall'alto | Vincendo il titolo dei Due Oceani |
 | Faro (da maestro) | Due jab, un diretto, un gancio, e il diretto lungo | Vincendo Duemilaquattrocento, Nairobi. Oppure 40.000 Coins o 800 gemme |
 | Uragano (da maestro) | Un gancio per parte e due montanti | Vincendo Il primo che cade, Rio de Janeiro. Oppure 40.000 Coins o 800 gemme |
 
@@ -136,18 +136,27 @@ versione 2 e tutti hanno le stesse tecniche.
 | L'Ultimo Re | 14% → 11% | 68% → 66% |
 
 - Seconda lezione e mosse da maestro (dicembre 2026), i 28 incontri che servivano per arrivare in fondo alla carriera prima
-  dell'[ultimo atto](FASE-8.md#comprare-non-serve), 600 volte ognuno. «Oggi» sono le sei mosse di
+  dell'[ultimo atto](FASE-8.md#comprare-non-serve), 400 volte ognuno. «Oggi» sono le sei mosse di
   prima, «Carriera» le nuove insegnate dalla carriera, «Comprate» tutte quelle da maestro dal primo giorno:
 
 | Giocatore | Oggi | Carriera | Comprate |
 | --- | --- | --- | --- |
-| Alle prime armi | 51,2% | 51,5% | 51,4% |
-| Medio | 96,2% | 96,3% | 95,9% |
-| Alle prime armi, usa ogni occasione (200 volte) | 63,5% | 63,6% | 63,7% |
-| Medio, usa ogni occasione (200 volte) | 91,6% | 92,6% | 91,9% |
+| Alle prime armi | 51,8% | 51,8% | 52,1% |
+| Medio | 96,4% | 97,0% | 96,1% |
+| Alle prime armi, usa ogni occasione | 62,6% | 65,2% | 63,9% |
+| Medio, usa ogni occasione | 91,9% | 93,8% | 90,8% |
 
-  Chi non compra niente non trova la carriera più difficile, e chi compra non vince di più: colpisce più forte, spende di più e resta
-  scoperto più a lungo. Le due cose si pareggiano. Sono giocatori simulati, non persone.
+  Nel totale chi non compra niente non trova la carriera più difficile, e chi compra non vince di più: colpisce più forte, spende di
+  più e resta scoperto più a lungo. Il giocatore medio che usa una mossa da maestro a ogni occasione vince anzi un po' di meno di chi
+  ha imparato le sue, soprattutto contro i campioni: l'Ultimo Re 57% contro 75%. La Vetrina lo dice prima dell'acquisto.
+  Sono giocatori simulati, non persone.
+- Avversario per avversario non è sempre pari. All'inizio la Forbice rendeva meno della Risacca, che si conosce già: contro Cemento
+  un principiante che usava ogni occasione scendeva da 76 a 64 vittorie su 100. Ora toglie 7,8 invece di 7,2 e ferma l'avversario
+  per 0,4 secondi. Mille incontri per casella, sei mosse di prima, insegnate, comprate: Cemento 75,5%, 73,6%, 73,1%; Tamburo 44,9%,
+  44,3%, 45,9%. Il margine è di circa 2,5 punti.
+- Chi colpiva solo al corpo toglieva all'avversario tutto il fiato: quello si copriva e basta, e un principiante batteva l'ultimo
+  campione 78 volte su 100. Adesso i colpi al corpo non portano il fiato di un avversario guidato dal gioco sotto il 15%: quel
+  modo di giocare non basta più, «corpo, corpo, montante» vince 7 volte su 100. Chi gioca normalmente vince come prima.
 - Nel gioco vero, con dita simulate: le quattro mosse, le tre finali, il rifiuto con schivata e con guardia, la lezione, la
   scelta della finale; telefono in verticale e in orizzontale, tablet, tastiera.
 - Tutti i pulsanti dei menu premuti da una prova automatica su due forme di schermo: 0 errori.

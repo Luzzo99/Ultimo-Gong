@@ -1,6 +1,7 @@
 // The halls and their songs: whatever a stop, a zone, a circuit or a quick fight names is really there and is complete, and the halls that belong to one stop open when that stop has been won.
 import './three.mjs';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
 import { Career } from '../web/src/career.js';
 import { places } from '../web/src/mates.js';
@@ -53,4 +54,8 @@ test('a quick fight goes to these halls once their stop has been won, and not be
   for (const [id, hall] of Object.entries(OWN)) { const p = places({ ...s, won: [id] }).filter((x) => x.arena === hall); assert.deepEqual(p, [{ arena: hall, song: hall, name: stop(id).name }], id); for (const other of Object.values(OWN)) if (other !== hall) assert.ok(!at([id]).includes(other)); }
   assert.equal(at(['le-ultimo']).includes('arsenale'), !!stop('le-ultimo')?.arena, 'the last hall opens as soon as its stop exists');
   for (const p of places({ ...s, won: STOPS.map((x) => x.id), beaten: Array(99).fill('x') })) assert.ok(ARENAS[p.arena] && SONGS[p.song] && p.name, JSON.stringify(p));
+});
+test('nothing on the walls and on the ring that belongs to somebody: no names of games, shows or fan clubs', () => {
+  const read = (f) => fs.readFileSync(new URL(`../web/src/${f}`, import.meta.url), 'utf8');
+  for (const f of ['halls.js', 'arena.js', 'gym.js']) for (const w of ['FIGHT NIGHT', 'HIGH ROLLER', 'TRANVIERI']) assert.ok(!read(f).includes(w), `${f}: ${w}`);
 });
