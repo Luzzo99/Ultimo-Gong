@@ -42,7 +42,7 @@ test('the rivals abroad are complete: body, face, card, words, and an attack scr
 });
 test('the challengers and the champions of the weights: one boxer, one town, and nothing that depends on them', () => {
   const rivals = STOPS.filter((p) => p.kind === 'rival'), crown = stop('mo-massimi'), TOK = /^(~?(H|U|B)?[LR]\*?|w\d+|W\d+)$/, read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8'), box = read('../web/assets/boxers.js'), more = read('../web/assets/boxers2.js'), gear = read('../web/src/gear.js');
-  assert.equal(CHALLENGERS.length, 26); assert.equal(rivals.length, 25); assert.equal(new Set([...FOES, ...RIVALS, ...CHALLENGERS].map((f) => f.id)).size, 48);
+  assert.equal(CHALLENGERS.length, 40); assert.equal(rivals.length, 35); assert.equal(new Set([...FOES, ...RIVALS, ...CHALLENGERS].map((f) => f.id)).size, 62);
   assert.deepEqual([...rivals, crown].map((p) => p.foe).sort(), CHALLENGERS.map((f) => f.id).sort(), 'each of them waits at a stop of his own');
   for (const p of [...rivals, crown]) {
     const f = foe(p.foe); assert.equal(f.zone, p.zone, p.id); assert.equal(f.lv, p.lv, p.id); assert.equal(own(f), p.lv); assert.ok(f.from.startsWith(p.city + ','), `${p.id}: ${f.from}`); assert.ok(p.need.length, p.id);
@@ -55,8 +55,8 @@ test('the challengers and the champions of the weights: one boxer, one town, and
     assert.ok(gear.includes(`    ${L.shorts.art}() {`), `${f.id}: the motif ${L.shorts.art} is drawn`); for (const x of ['', '_f']) assert.ok(fs.existsSync(new URL(`../web/assets/cards/${f.id}${x}.webp`, import.meta.url)), `${f.id}${x}`);
   }
   // Nobody dresses like somebody else: a motif for each, but for the one who wears nothing at all on purpose.
-  const arts = CHALLENGERS.map((f) => LOOKS[f.id].shorts.art); assert.equal(new Set(arts).size, 26); assert.equal(LOOKS.silenzio.shorts.art, 'plain'); assert.equal(new Set(CHALLENGERS.map((f) => JSON.stringify(STYLE[f.id].P))).size, 26, 'and nobody stands like somebody else');
-  assert.equal(new Set([...FOES, ...RIVALS, ...CHALLENGERS].map((f) => LOOKS[f.id].gloves.main + LOOKS[f.id].shorts.main)).size, 48);
+  const arts = CHALLENGERS.map((f) => LOOKS[f.id].shorts.art); assert.equal(new Set(arts).size, 40); assert.equal(LOOKS.silenzio.shorts.art, 'plain'); assert.equal(new Set(CHALLENGERS.map((f) => JSON.stringify(STYLE[f.id].P))).size, 40, 'and nobody stands like somebody else');
+  assert.equal(new Set([...FOES, ...RIVALS, ...CHALLENGERS].map((f) => LOOKS[f.id].gloves.main + LOOKS[f.id].shorts.main)).size, 62);
   for (const p of STOPS) for (const n of p.need || []) assert.notEqual(stop(n)?.kind === 'rival' && p.zone !== 'mondo', true, `${p.id} must not wait for a challenger`);
   for (const z of ZONES) for (const n of z.need) assert.ok(!stop(n) || stop(n).kind !== 'rival', z.id);
   // In every zone they come after something has been won there, and none is easier than the first fight of the zone.
@@ -71,14 +71,14 @@ test('at the beginning only home is open, and the world opens one zone after the
   let steps = 0; const levels = [];
   while (steps++ < 80) { const was = c.shut().map((z) => z.id), g = go(c); if (!g) break; levels.push(g.lv); const now = c.shut().map((z) => z.id); for (const z of was) if (!now.includes(z)) { seen.push(z); assert.ok(g.stop ? g.out.zones.some((x) => x.id === z) : true); } if (c.s.at !== g.zone) c.travel(g.zone); }
   assert.deepEqual(seen, ['europa', 'messico', 'usa', 'medio', 'asia', 'resto', 'mondo']); assert.equal(c.goal, null); assert.equal(titles(c.s).length, 7); assert.ok(c.s.won.includes('mo-title')); assert.equal(c.s.beaten.length, 9);
-  assert.equal(c.s.won.length, 2 + 6 * 3 + 21 + 5, 'everything but the dares'); assert.equal(levels[levels.length - 1], TOP); assert.equal(stage(c.s), TOP, 'nobody prepares for more than the hardest fight there is');
+  assert.equal(c.s.won.length, 2 + 6 * 3 + 31 + 5, 'everything but the dares'); assert.equal(levels[levels.length - 1], TOP); assert.equal(stage(c.s), TOP, 'nobody prepares for more than the hardest fight there is');
   for (const z of TOUR) { const [n, of] = extras(c.s, z); assert.ok(n === of && of >= 2, z.id); assert.equal(doneOf(c.s, z), 3, 'the challengers do not count among the four things of a zone'); } assert.deepEqual(extras(c.s, zone('mondo')), [5, 5]);
 });
 test('whatever is closed says what opens it, and that can really be won', () => {
   for (const beaten of [[], upTo('gru'), upTo('cemento'), ALL]) { const s = { beaten, won: [] }; for (const x of [...ZONES, ...STOPS]) { const open = x.stops ? zoneOpen(s, x) : stopOpen(s, x), m = missing(s, x); assert.equal(!m, open, x.id); if (m) assert.ok(!met(s, m) && (stop(m) || foe(m)), x.id); } }
 });
 test('the next thing to do is in the zone where he is, otherwise the easiest that is open; a dare is never proposed', () => {
-  const s = repair({ beaten: upTo('gru') }), t = repair({ beaten: ALL }), home = ['it-roma', 'it-palermo', 'it-venezia', 'it-milano'], eu = ['eu-dublino', 'eu-siviglia', 'eu-katowice', 'eu-stoccolma'];
+  const s = repair({ beaten: upTo('gru') }), t = repair({ beaten: ALL }), home = ['it-roma', 'it-palermo', 'it-venezia', 'it-milano'], eu = ['eu-praga', 'eu-dublino', 'eu-siviglia', 'eu-katowice', 'eu-stoccolma'];
   assert.equal(ahead(s).stop.id, 'it-roma', 'the challenger of Rome is the easiest thing left at home'); s.won = ['it-roma']; assert.equal(ahead(s).foe.id, 'volpe'); s.at = 'europa'; assert.equal(ahead(s).stop.id, 'eu-bout');
   s.won = ['it-roma', 'eu-bout']; assert.equal(ahead(s).stop.id, 'eu-dublino'); s.won.push('eu-dublino'); assert.equal(ahead(s).stop.id, 'eu-cup'); s.cup = { id: 'eu-cup', step: 1, hp: 1 }; assert.equal(ahead(s).foe.id, 'mistral');
   s.cup = null; s.won = ['it-roma', 'eu-bout', 'eu-cup', 'eu-title']; assert.equal(ahead(s).stop.id, 'eu-dublino', 'a challenger is proposed like any other fight'); s.won.push(...eu); assert.equal(ahead(s).foe.id, 'volpe', 'back home');

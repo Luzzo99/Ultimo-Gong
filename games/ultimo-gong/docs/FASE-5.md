@@ -80,3 +80,36 @@ la voce gira e gli avversari successivi si preparano di più.
 
 - Il primo scaricamento del gioco cresce da circa 9,8 a 14,1 MB (corpi e ritratti dei nuovi).
 - Non ancora provato su un iPhone vero né compilato con Xcode (serve un Mac).
+
+## I quattordici arrivati dopo
+
+I pugili sono diventati **62**, di 42 paesi. Dieci sono sfidanti facoltativi, ognuno con la sua città sulla mappa: non servono
+per andare avanti, e chi ha già vinto tutto li trova come incontri nuovi.
+
+| Zona | Pugile | Città | Categoria | Come combatte |
+| --- | --- | --- | --- | --- |
+| Europa | Marionetta | Praga | leggeri | illusionista: più di tre colpi su dieci non partono |
+| Messico | Talpa | Puebla | piuma | demolitore basso e fitto, sempre sotto |
+| Messico | Ancora | Veracruz | supermedi | incassatore: fermo, e la corda si tira piano |
+| Stati Uniti | Murale | Atlanta | welter | completo: sopra, sotto, sopra |
+| Stati Uniti | Spazzaneve | Minneapolis | mediomassimi | incalzatore: avanti piano, senza fermarsi mai |
+| Medio Oriente | Gambetto | Erevan | leggeri | illusionista a mani basse, ti regala un pezzo |
+| Medio Oriente | Nodo | Isfahan | piuma | incalzatore mancino, tanti colpi leggeri |
+| Asia | Arciere | Ulan Bator | welter | stilista da lontano, un destro che aspetta |
+| Resto del mondo | Sarto | Dakar | supermedi | completo: ti prende le misure, poi taglia |
+| Resto del mondo | Domino | San Juan | welter | demolitore che ricorda che cosa hai già tirato |
+
+Gli altri quattro sono le **leggende**: Campana (Buenos Aires), Baleniere (Nuuk), Aquilone (Calcutta) e Il Ritratto
+(Montevideo), l'uomo della fotografia appesa nella palestra di Ada. Hanno già corpo, storia, stile e difficoltà; le loro
+tappe arrivano con l'ultimo atto. Fino ad allora nell'elenco restano ombre.
+
+| Contro una leggenda, con tutto allenato (200 incontri) | Giocatore medio | Esperto |
+| --- | --- | --- |
+| Campana | 66% | 100% |
+| Baleniere | 67% | 100% |
+| Aquilone | 62% | 100% |
+| Il Ritratto | 50% | 100% |
+
+- I 48 di prima non sono cambiati: stessi dati, stesse schede, stessi incontri (318 rifatti uguali colpo per colpo). La linea con
+  cui si calcolano le schede resta quella dei primi 48, così nessun numero si muove quando arriva qualcun altro.
+- Il file dei corpi che si scarica al primo incontro con uno di loro passa da 1,66 a 2,56 MB; i ritratti da 2,2 a 2,8 MB. Tutto il gioco: da 12,9 a 14,5 MB.

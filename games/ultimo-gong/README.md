@@ -3,7 +3,7 @@
 Fino al 23 dicembre 2026 il gioco si chiamava *Ultimo Gong*. Cartelle, chiavi dei salvataggi, progetto Xcode e
 indirizzo del sito conservano quel nome, così le carriere già iniziate non si perdono.
 
-Gioco di boxe 3D per iPhone e iPad. Due pollici, due guantoni: la metà sinistra dello schermo è il sinistro, la destra è il destro. Si parte da una palestra di quartiere, nove avversari dopo c'è il titolo italiano, e poi il giro del mondo: sette zone, sette titoli e il mondiale. I pugili sono 48, tutti inventati, ognuno con la sua scheda e il suo modo di combattere.
+Gioco di boxe 3D per iPhone e iPad. Due pollici, due guantoni: la metà sinistra dello schermo è il sinistro, la destra è il destro. Si parte da una palestra di quartiere, nove avversari dopo c'è il titolo italiano, e poi il giro del mondo: sette zone, sette titoli e il mondiale. I pugili sono 62, tutti inventati, ognuno con la sua scheda e il suo modo di combattere.
 
 È un gioco originale: nomi, personaggi, arene, musica e grafica sono stati fatti per questo progetto e non vengono da altri giochi. Niente pubblicità, attese o acquisti con soldi veri. I progressi restano sul dispositivo; se il gioco è pubblicato come pagina su claude.ai, anche nello spazio privato di chi gioca, e si ritrovano su ogni suo dispositivo.
 
@@ -161,7 +161,7 @@ python tools/build_shorts.py
 python tools/build_boots.py
 ```
 
-I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa, `tools/build_cards.py` li trasforma in retino da stampa. L'icona nasce allo stesso modo: `tools/icons.mjs`, poi `tools/build_icons.py`. Le terre del mappamondo vengono da `tools/build_map.mjs`; i pacchetti che gli servono sono indicati in cima al file. Se aggiungi o togli file Swift, rilancia `ruby tools/make_xcodeproj.rb`.
+I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa con la luce dei manifesti, `tools/build_cards.py` li ritaglia a colori e ne ricava anche il volto piccolo (solo per i ritratti che trova nella cartella). Con `?studio` in fondo all'indirizzo della pagina e `halftone` in fondo al secondo comando tornano i primi manifesti, in retino da stampa. Un pugile nuovo passa da `tools/roster.py`, `tools/build_more.py`, `tools/weigh.py` e `tools/make_scales.mjs`; `tests/autotune.mjs` e `tools/retune.py` ne trovano salute e potenza. L'icona nasce allo stesso modo: `tools/icons.mjs`, poi `tools/build_icons.py`. Le terre del mappamondo vengono da `tools/build_map.mjs`; i pacchetti che gli servono sono indicati in cima al file. Se aggiungi o togli file Swift, rilancia `ruby tools/make_xcodeproj.rb`.
 
 ## Cosa è stato verificato
 

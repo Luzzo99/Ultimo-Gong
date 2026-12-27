@@ -13,7 +13,7 @@ const R = T.roster, cards = ALL.map((f) => ({ f, p: profile(f), lv: own(f) }));
 const share = (f, re) => { const t = f.seqs.flatMap(([w, s]) => s.split(' ').filter((x) => !/^[wW]\d/.test(x)).map((x) => [w, x])); return t.reduce((a, [w, x]) => a + (re.test(x) ? w : 0), 0) / t.reduce((a, [w]) => a + w, 0); };
 
 test('everybody has a card, and every line of it has its words', () => {
-  assert.equal(cards.length, 48); assert.equal(new Set(cards.map((c) => c.p.id)).size, 48);
+  assert.equal(cards.length, 62); assert.equal(new Set(cards.map((c) => c.p.id)).size, 62);
   for (const { f, p } of cards) {
     assert.match(p.cc, /^[A-Z]{2}$/, f.id); assert.equal([...p.flag].length, 2, `${f.id}: a flag is two signs`); assert.ok([...p.flag].every((c) => c.codePointAt(0) >= 0x1f1e6 && c.codePointAt(0) <= 0x1f1ff), f.id); assert.ok(p.nation.length > 2, f.id);
     assert.deepEqual([p.cm, p.kg, p.reach], BODIES[f.id], `${f.id}: the body that was measured`); assert.ok(p.cm > 155 && p.cm < 210 && p.kg > 50 && p.kg < 125 && p.reach > p.cm * 0.93 && p.reach < p.cm * 1.1, `${f.id}: ${p.cm} cm, ${p.kg} kg, ${p.reach} cm`);
@@ -38,8 +38,8 @@ test('weights: eight classes, and the champions of five of them weigh what their
   for (const a of cards) for (const b of cards) if (a.f.size > b.f.size + 0.02) assert.ok(a.p.cm > b.p.cm, `${a.f.id} fights taller than ${b.f.id}`);
 });
 
-test('worth follows the road: from the first of the harbour to the champion of champions', () => {
-  const road = [...cards].sort((a, b) => a.lv - b.lv); assert.equal(road[0].f.id, 'bullone'); assert.equal(road.at(-1).f.id, 'baobab'); assert.equal(road[0].p.worth, 50); assert.equal(road.at(-1).p.worth, 95); assert.equal(road.at(-1).lv, TOP);
+test('worth follows the road: from the first of the harbour to the champion of champions, and the legend who is as good', () => {
+  const road = [...cards].sort((a, b) => a.lv - b.lv); assert.equal(road[0].f.id, 'bullone'); assert.deepEqual(road.slice(-2).map((c) => c.f.id), ['baobab', 'ritratto']); assert.equal(road[0].p.worth, 50); assert.equal(road.at(-1).p.worth, 95); assert.equal(road.at(-1).lv, TOP);
   for (let i = 1; i < road.length; i++) assert.ok(road[i].p.worth >= road[i - 1].p.worth);
   for (const { f, p } of cards) { assert.equal(p.worth, worth(f)); const mid = BARS.reduce((a, k) => a + p.bars[k], 0) / BARS.length; assert.ok(Math.abs(mid - p.worth) < 3, `${f.id}: bars around ${mid.toFixed(1)}, worth ${p.worth}`); }
 });

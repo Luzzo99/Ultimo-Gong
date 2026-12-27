@@ -242,6 +242,23 @@ export const STYLE = {
   diamante: { bounce: 0.8, rate: 1.5, sway: 1.2, P: { hanL: [0.11, 0.07, 0.40], hanR: [-0.10, 0.12, 0.26], spn: [0.20, 0.04, 0.01], pel: [0, -0.08, 0], hed: [0.12, 0, 0] } },
   silenzio: { bounce: 0.5, rate: 1.0, sway: 1.8, P: { hanL: [0.18, -0.26, 0.30], hanR: [-0.17, -0.20, 0.27], spn: [0.06, 0.0, -0.04], pel: [0, -0.03, -0.03] } },
   baobab: { bounce: 0.3, rate: 0.85, sway: 1.0, P: { pel: [0, -0.07, 0], spn: [0.22, 0.04, 0], hanL: [0.16, 0.04, 0.40], hanR: [-0.14, 0.10, 0.26], hed: [0.20, 0, 0] } },
+  // Ten more rivals: hands that hang from strings; low, and digging; planted; arms up at the wall; head down, both hands in front; bare chin
+  // and low gloves; small, close and quick; the right hand drawn back as on a bow; upright, taking measures; coiled over the lead leg.
+  marionetta: { bounce: 1.3, rate: 1.5, sway: 2.4, P: { hanL: [0.24, 0.02, 0.38], dirL: [-0.2, -0.15, 0.95], hanR: [-0.22, -0.06, 0.30], dirR: [0.2, -0.10, 0.95], spn: [0.04, 0.02, 0.07], pel: [0.01, -0.03, -0.03], hed: [0.04, 0, -0.10] } },
+  talpa: { bounce: 0.7, rate: 1.8, sway: 1.8, P: { pel: [0, -0.18, 0.03], spn: [0.46, 0.02, 0], hanL: [0.13, 0.04, 0.29], hanR: [-0.13, 0.05, 0.27], hed: [0.10, 0, 0] } },
+  ancora: { bounce: 0.2, rate: 0.8, P: { pel: [0, -0.12, 0], spn: [0.26, 0, 0], hanL: [0.11, -0.04, 0.30], hanR: [-0.11, -0.02, 0.27], hed: [0.26, 0, 0] } },
+  murale: { bounce: 1.0, rate: 1.7, sway: 1.5, P: { hanL: [0.15, 0.10, 0.42], hanR: [-0.14, 0.14, 0.28], spn: [0.14, 0.07, -0.02], pel: [0, -0.06, 0], hed: [0.08, 0, 0.04] } },
+  spazzaneve: { bounce: 0.4, rate: 1.4, sway: 0.7, P: { pel: [0, -0.10, 0.03], spn: [0.36, 0, 0], hanL: [0.11, 0.10, 0.42], hanR: [-0.11, 0.10, 0.34], hed: [0.30, 0, 0] } },
+  gambetto: { bounce: 0.6, rate: 1.1, sway: 1.5, P: { hanL: [0.15, -0.24, 0.32], hanR: [-0.12, -0.12, 0.26], spn: [0.10, 0.10, -0.03], pel: [0, -0.04, -0.03], hed: [-0.02, 0, 0.06] } },
+  nodo: { bounce: 1.5, rate: 2.8, sway: 1.0, P: { pel: [0, -0.13, 0.02], spn: [0.30, 0.01, 0], hanL: [0.08, 0.10, 0.38], hanR: [-0.08, 0.10, 0.34], hed: [0.14, 0, 0] } },
+  arciere: { bounce: 0.4, rate: 0.95, sway: 0.7, P: { pelR: [0, -0.62, 0], hanL: [0.10, 0.06, 0.54], dirL: [-0.05, 0.25, 0.97], hanR: [-0.24, 0.10, 0.12], spn: [0.02, 0.06, 0], pel: [0, -0.02, -0.03], hed: [0.04, 0, 0] } },
+  sarto: { bounce: 0.7, rate: 1.35, sway: 1.0, P: { hanL: [0.13, 0.00, 0.48], dirL: [-0.15, 0.35, 0.92], hanR: [-0.10, 0.09, 0.27], spn: [0.06, 0.05, 0.02], pel: [0, -0.03, -0.02], hed: [0.06, 0, 0.03] } },
+  domino: { bounce: 1.1, rate: 2.1, sway: 1.7, P: { pel: [0.01, -0.15, 0.03], spn: [0.38, 0.09, 0.04], hanL: [0.12, 0.03, 0.31], hanR: [-0.14, 0.09, 0.24], hed: [0.16, 0, 0] } },
+  // The legends. Square and still, the bell; wide, one hand in front like a harpoon; on tiptoe, arms open; and the pose of the photograph.
+  campana: { bounce: 0.35, rate: 1.25, P: { pel: [0, -0.08, 0.01], spn: [0.20, 0.06, 0], hanL: [0.17, 0.08, 0.36], hanR: [-0.18, 0.10, 0.23], hed: [0.18, 0, 0] } },
+  baleniere: { bounce: 0.15, rate: 0.7, sway: 1.2, P: { pelR: [0, -0.50, 0], pel: [0, -0.10, -0.02], spn: [0.18, 0.03, 0], hanL: [0.13, -0.08, 0.44], dirL: [-0.2, 0.2, 0.95], hanR: [-0.19, 0.09, 0.18], hed: [0.20, 0, 0] } },
+  aquilone: { bounce: 1.7, rate: 1.9, sway: 2.3, P: { hanL: [0.25, 0.00, 0.40], dirL: [-0.05, 0.3, 0.95], hanR: [-0.20, 0.03, 0.27], spn: [0.05, 0.08, 0.05], pel: [0, -0.02, -0.03], hed: [0.02, 0, -0.04] } },
+  ritratto: { bounce: 0.6, rate: 1.15, sway: 1.1, P: { pelR: [0, -0.46, 0], hanL: [0.11, -0.02, 0.46], dirL: [-0.35, 0.5, 0.75], hanR: [-0.09, 0.05, 0.26], spn: [0.02, 0.07, 0], pel: [0, -0.02, -0.02], hed: [0.02, 0, 0] } },
 };
 for (const k in STYLE) STYLE[k].pose = raw(READY, STYLE[k].P || {});
 // Everything above is written with elbows as they look in each pose: turn them into what the solver wants.

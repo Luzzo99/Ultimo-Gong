@@ -45,6 +45,7 @@ export const ZONES = [
       { id: 'eu-siviglia', kind: 'rival', city: 'Siviglia', at: [37.39, -5.98], name: 'Patio de Triana', need: ['eu-bout'], lv: 4.2, foe: 'duende', text: 'Un cortile di Triana, chitarre al posto del gong. Si comincia tardi, e nessuno guarda l’orologio.' },
       { id: 'eu-katowice', kind: 'rival', city: 'Katowice', at: [50.26, 19.02], name: 'Pozzo Sette', need: ['eu-cup'], lv: 4.5, foe: 'carbone', text: 'La sala macchine di una miniera chiusa. Il ring è dove una volta scendeva l’ascensore.' },
       { id: 'eu-stoccolma', kind: 'rival', city: 'Stoccolma', at: [59.33, 18.07], name: 'Notte Bianca', need: ['eu-title'], lv: 5.0, foe: 'boreale', text: 'A giugno qui non fa mai buio, e lui ti vede arrivare da lontanissimo.' },
+      { id: 'eu-praga', kind: 'rival', city: 'Praga', at: [50.09, 14.42], name: 'Teatro dei Burattini', need: ['eu-title'], lv: 4.8, foe: 'marionetta', text: 'Un teatrino di legno con duecento posti per bambini. Stasera ci stanno seduti gli adulti, con le ginocchia in bocca.' },
     ],
   },
   {
@@ -59,6 +60,8 @@ export const ZONES = [
       { id: 'me-title', kind: 'title', city: 'Città del Messico', at: [19.43, -99.13], name: 'Titolo messicano', need: ['me-cup'], lv: 6.2, foe: 'vulcano', text: 'Tra le bancarelle e la chiesa, con mezza città alle finestre.' },
       { id: 'me-merida', kind: 'rival', city: 'Mérida', at: [20.97, -89.62], name: 'Feria de Mérida', need: ['me-bout'], lv: 5.3, foe: 'colibri', text: 'Una fiera, le giostre accese, quaranta gradi. Lui pesa la metà di te e si muove il doppio.' },
       { id: 'me-monterrey', kind: 'rival', city: 'Monterrey', at: [25.67, -100.31], name: 'La Vieja Guardia', need: ['me-cup'], lv: 6.0, foe: 'abuelo', text: 'La palestra più vecchia del nord. Alle pareti ci sono le sue foto: in bianco e nero, poi a colori.' },
+      { id: 'me-puebla', kind: 'rival', city: 'Puebla', at: [19.04, -98.21], name: 'Sotto la Collina', need: ['me-cup'], lv: 5.7, foe: 'talpa', text: 'Nelle gallerie sotto la città, a venti metri dal sole. Il soffitto è basso, e lui ci sta in piedi comodo.' },
+      { id: 'me-veracruz', kind: 'rival', city: 'Veracruz', at: [19.17, -96.13], name: 'Molo Quattro', need: ['me-title'], lv: 6.4, foe: 'ancora', text: 'Un bacino di carenaggio svuotato per una notte. Domattina ci torna una nave, che abbiate finito o no.' },
     ],
   },
   {
@@ -74,6 +77,8 @@ export const ZONES = [
       { id: 'us-losangeles', kind: 'rival', city: 'Los Angeles', at: [34.05, -118.24], name: 'Prime Time', need: ['us-bout'], lv: 5.9, foe: 'replay', text: 'Uno studio televisivo, sei telecamere e un pubblico pagato per applaudire. Lui conosce tutte le inquadrature.' },
       { id: 'us-houston', kind: 'rival', city: 'Houston', at: [29.76, -95.37], name: 'Rodeo Night', need: ['us-bout'], lv: 6.4, foe: 'rodeo', text: 'Dopo i tori tocca a voi, nella stessa arena. La segatura c’è ancora.' },
       { id: 'us-lasvegas', kind: 'rival', city: 'Las Vegas', at: [36.17, -115.14], name: 'High Roller', need: ['us-title'], lv: 7.0, foe: 'jackpot', text: 'Un ring in mezzo a un casinò. Le slot non smettono di suonare nemmeno al conteggio.' },
+      { id: 'us-atlanta', kind: 'rival', city: 'Atlanta', at: [33.75, -84.39], name: 'Pittura Fresca', need: ['us-cup'], lv: 6.2, foe: 'murale', text: 'Un cortile tra quattro facciate dipinte, tutte sue. In un angolo c’è un muro ancora bianco: dice che è il tuo.' },
+      { id: 'us-minneapolis', kind: 'rival', city: 'Minneapolis', at: [44.98, -93.27], name: 'Allerta Meteo', need: ['us-cup'], lv: 6.6, foe: 'spazzaneve', text: 'Il deposito dei mezzi comunali, un metro e mezzo di neve fuori. Chi è entrato non esce fino a domattina.' },
     ],
   },
   {
@@ -88,6 +93,8 @@ export const ZONES = [
       { id: 'md-title', kind: 'title', city: 'Dubai', at: [25.2, 55.27], name: 'Titolo del Golfo', need: ['md-cup'], lv: 7.8, foe: 'falco', text: 'Un ring fra le dune, le torri all’orizzonte, e uno che aspetta in alto.' },
       { id: 'md-istanbul', kind: 'rival', city: 'Istanbul', at: [41.01, 28.98], name: 'Tra due rive', need: ['md-bout'], lv: 7.3, foe: 'bosforo', text: 'Sul ponte di un traghetto fermo in mezzo allo stretto. Da una parte l’Europa, dall’altra l’Asia, sotto la corrente.' },
       { id: 'md-mascate', kind: 'rival', city: 'Mascate', at: [23.59, 58.41], name: 'Il Suq', need: ['md-cup'], lv: 7.6, foe: 'incenso', text: 'Nel cortile del mercato, tra i sacchi di resina. Nessuno alza la voce, nemmeno per tifare.' },
+      { id: 'md-erevan', kind: 'rival', city: 'Erevan', at: [40.18, 44.51], name: 'Casa degli Scacchi', need: ['md-cup'], lv: 7.5, foe: 'gambetto', text: 'La sala dei tornei, con i tavoli spinti contro il muro. Il pubblico commenta ogni mossa a bassa voce, e ha sempre ragione.' },
+      { id: 'md-isfahan', kind: 'rival', city: 'Isfahan', at: [32.65, 51.67], name: 'Settanta al Minuto', need: ['md-title'], lv: 7.9, foe: 'nodo', text: 'Un cortile del bazar, con i telai lungo le pareti e un tappeto sul ring. Toglietevi le scarpe, dice sua nonna.' },
     ],
   },
   {
@@ -104,6 +111,7 @@ export const ZONES = [
       { id: 'as-mumbai', kind: 'rival', city: 'Mumbai', at: [19.08, 72.88], name: 'La Stagione', need: ['as-bout'], lv: 7.7, foe: 'monsone', text: 'Un cortile coperto da un telone. Quando comincia a piovere non si sente più niente: nemmeno il gong.' },
       { id: 'as-almaty', kind: 'rival', city: 'Almaty', at: [43.24, 76.89], name: 'Senza Mura', need: ['as-cup'], lv: 8.0, foe: 'steppa', text: 'Un ring montato in mezzo al niente, con le montagne in fondo. L’unico recinto per mille chilometri.' },
       { id: 'as-shanghai', kind: 'rival', city: 'Shanghai', at: [31.23, 121.47], name: 'Via della Giada', need: ['as-title'], lv: 8.5, foe: 'giada', text: 'Un laboratorio di intagliatori, sgombrato per una sera. Silenzio da chirurghi.' },
+      { id: 'as-ulanbator', kind: 'rival', city: 'Ulan Bator', at: [47.92, 106.92], name: 'Settantacinque Metri', need: ['as-cup'], lv: 8.1, foe: 'arciere', text: 'Un ring sull’erba, il giorno dopo la festa. Hanno lasciato i bersagli in fondo al prato, e lui ogni tanto li guarda.' },
     ],
   },
   {
@@ -119,6 +127,8 @@ export const ZONES = [
       { id: 're-nairobi', kind: 'rival', city: 'Nairobi', at: [-1.29, 36.82], name: 'Duemilaquattrocento', need: ['re-bout'], lv: 8.8, foe: 'altopiano', text: 'In quota l’aria è poca, e lui ci è nato. Tu respiri a bocca aperta già durante l’inno.' },
       // far: on the other side of the globe, where the zone seen as a whole cannot show it
       { id: 're-auckland', kind: 'rival', city: 'Auckland', at: [-36.85, 174.76], name: 'Agli antipodi', need: ['re-cup'], lv: 9.2, foe: 'scogliera', far: true, text: 'Più lontano di così si comincia a tornare indietro. Ti aspetta sul molo, e non si è mai spostato per nessuno.' },
+      { id: 're-dakar', kind: 'rival', city: 'Dakar', at: [14.69, -17.45], name: 'Prova d’Abito', need: ['re-bout'], lv: 9.0, foe: 'sarto', text: 'Una sartoria con le macchine da cucire coperte da un lenzuolo. Il pubblico è vestito meglio di te, e lo sa.' },
+      { id: 're-sanjuan', kind: 'rival', city: 'San Juan', at: [18.47, -66.11], name: 'Sotto il Mandorlo', need: ['re-title'], lv: 9.7, foe: 'domino', text: 'Una piazzetta, un albero, otto tavoli spostati di malavoglia. Dopo l’ultimo gong si riprende la partita da dove era.' },
     ],
   },
   {
@@ -211,7 +221,7 @@ export function card(p, step = 0, lv = p.lv) {
   const z = zone(p.zone), base = foe(p.field ? p.field[step][0] : p.foe), f = leveled(base, (p.field ? p.field[step][1] : p.lv) + lv - p.lv);
   return { foe: f, stop: p, step, of: p.field ? p.field.length : 1, rule: p.rule || null, rounds: p.rounds || base.rounds, time: p.time || 60, arena: p.arena || z.arena, song: p.song || z.song, heal: p.heal ?? 0.5 };
 }
-/** Where a boxer is at home: the ring and the music of the place where the career meets him. */
-export function homeOf(f) { const c = CIRCUITS[f.circuit]; if (c) return { arena: c.arena, song: c.id }; const k = card(STOPS.find((p) => p.foe === f.id && p.kind !== 'dare')); return { arena: k.arena, song: k.song }; }
+/** Where a boxer is at home: the ring and the music of the place where the career meets him, or those of the belt of his zone when no stop is his. */
+export function homeOf(f) { const c = CIRCUITS[f.circuit]; if (c) return { arena: c.arena, song: c.id }; const z = zone(f.zone), k = card(STOPS.find((p) => p.foe === f.id && p.kind !== 'dare') || z.stops.find((p) => p.kind === 'title')); return { arena: k.arena, song: k.song }; }
 /** Money for a stop: a tournament has its own, elsewhere it is the opponent's. */
 export const purseOf = (p) => p.purse || foe(p.foe).purse;
