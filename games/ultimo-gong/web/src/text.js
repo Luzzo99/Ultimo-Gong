@@ -116,7 +116,7 @@ export const T = {
     act: 'La leggenda', actSay: 'Hai qualcosa che vogliono tutti, e adesso viaggiano loro. Intanto i giornali cercano la tua storia, e ne trovano un’altra.', actNew: 'Novità', actAsk: 'Non è finita. In cinque vogliono la tua cintura, e stavolta vengono loro.', actGo: 'Vediamo chi sono',
     done: (n, of) => `${n} su ${of}`, titles: (n) => `Titoli vinti: ${n} su 7`, needFoe: (n) => `Si apre battendo ${n} nei circuiti di casa`, needStop: (n, c) => `Si apre vincendo: ${n}, ${c}`, needAll: 'Prima batti gli altri otto', needTitles: (n) => (n === 1 ? 'Manca un titolo' : `Mancano ${n} titoli`),
     boost: 'Qui rendono di più', homeGym: 'Tutti gli esercizi, e il caffè di Ada.', train: 'Allenati', trainGo: (c) => `Parti per ${c}`, local: 'Palestra giusta: +30%',
-    enter: 'Entra nel torneo', dare: 'Accetta la sfida', resume: (w) => `Riprendi: ${w}`, left: (n) => `Sali sul ring con il ${n}% di vita.`, prize: 'In palio', prizeWon: 'Vinto', belt: 'Titolo in palio', hard: 'livello', lv: ['Tosto', 'Duro', 'Durissimo', 'Leggenda'],
+    enter: 'Entra nel torneo', dare: 'Accetta la sfida', left: (n) => `Sali sul ring con il ${n}% di vita.`, prize: 'In palio', prizeWon: 'Vinto', belt: 'Titolo in palio', hard: 'livello', lv: ['Tosto', 'Duro', 'Durissimo', 'Leggenda'],
     semi: 'Semifinale', final: 'Finale', round: (i, of) => (of === 2 ? ['semifinale', 'finale'][i] : `avversario ${i + 1} di ${of}`), opens: 'Si apre', trip: 'In viaggio', adaCup: 'Due incontri nella stessa sera. Quello che perdi nel primo lo riporti solo a metà nel secondo: amministra.',
     /** name, what it means, what the badge in the ring says */
     rules: {
@@ -143,7 +143,7 @@ export const T = {
       act: { 'le-difesa1': 'Prima difesa riuscita: i giornali scoprono Porto Cenere', 'le-difesa2': 'Sul muro della palestra il segno di una cornice più vecchia', 'le-difesa3': 'Il marinaio: «Un campione, a Porto Cenere, c’è già stato»', 'le-difesa4': 'Negli archivi spunta l’uomo del primo gong', 'le-difesa5': 'Cinque difese su cinque. Ada non risponde alle domande', 'le-ultimo': 'Due foto sullo stesso muro: Porto Cenere ha la sua leggenda' },
       rank: (n, who, gap) => `${n}º al mondo${who ? `, davanti c’è ${who} a ${gap === 1 ? 'un punto' : `${dots(gap)} punti`}` : ''}`, first: 'Numero uno del mondo', belts: (n) => (n === 1 ? 'Una cintura in bacheca' : `${n} cinture in bacheca`), prize: (n, g) => `${n === 1 ? 'Manca una stella' : `Mancano ${n} stelle`} al premio di Ada: ${g}`,
     },
-    car: { book: (r, ko) => `${r}, ${ko} per KO`, sheet: (n) => `Tutto su ${n}`, go: 'Sul ring', rematch: 'Scegli la rivincita', resume: (w) => `Riprendi: ${w}`, trip: (c) => `Parti per ${c}`, titles: (n) => `Titoli: ${n} su 7`, noTitles: 'Sette titoli da vincere', board: (n, of) => `Battuti ${n} su ${of}`, boardDone: 'Battuti tutti e nove' },
+    car: { book: (r, ko) => `${r}, ${ko} per KO`, sheet: (n) => `Tutto su ${n}`, go: 'Sul ring', rematch: 'Scegli la rivincita', trip: (c) => `Parti per ${c}`, titles: (n) => `Titoli: ${n} su 7`, noTitles: 'Sette titoli da vincere', board: (n, of) => `Battuti ${n} su ${of}`, boardDone: 'Battuti tutti e nove' },
     tape: { record: 'Record', worth: 'Valore', reach: 'Allungo', weight: 'Peso' },
     quickly: { foe: 'L’altro angolo', me: 'Il tuo angolo', sides: ['Carriera', 'Online'], apart: 'Non conta per la carriera e non dà premi.', moreOn: 'I pugili che prendi in Vetrina li ritrovi qui.', lot: 'A sorte', lotSay: 'Lo scopri sul ring', go: 'Combatti subito', against: (n, p) => `Contro ${n}: ${p}`, surprise: 'Avversario e ring a sorpresa', terms: 'Fuori carriera: niente borsa, niente record', more: 'Chi batti in carriera lo ritrovi qui: da sfidare, o da portare tu sul ring.' },
     /** A friend's boxer, led by the computer. r: { won, draw, how, round }, seen by who has written. */
@@ -344,7 +344,7 @@ export const T = {
   season: {
     title: 'Stagioni', name: (n) => `Stagione ${n}`, tile: { none: 'Sei incontri e una finale', on: (n, i, of) => `La numero ${n}, incontro ${i} di ${of}` }, fight: (i, of) => (i === of ? 'Finale' : `Incontro ${i} di ${of}`), final: 'Finale',
     say: 'Sei pugili che hai già battuto, tirati a sorte, e in finale uno che ha portato una cintura. Tornano forti quanto te. Uno dei sei incontri ha una regola speciale. Nessuna fretta: la stagione aspetta, e chi perde riprova.',
-    one: 'Stagione', start: 'Comincia', go: 'Sul ring', resume: (w) => `Riprendi: ${w}`, back: 'Alla stagione', won: (n) => `Stagione ${n} vinta`, clean: 'Senza sconfitte', lost: (n) => (n === 1 ? 'Persa una volta: si riprova' : `Persa ${n} volte: si riprova`), badge: 'Distintivo nel tuo libro', wonAll: (n) => (n === 1 ? 'Una vinta finora' : `${n} vinte finora`), pay: (n, last) => `${n} a incontro, ${last} la finale`,
+    one: 'Stagione', start: 'Comincia', go: 'Sul ring', won: (n) => `Stagione ${n} vinta`, clean: 'Senza sconfitte', lost: (n) => (n === 1 ? 'Persa una volta: si riprova' : `Persa ${n} volte: si riprova`), badge: 'Distintivo nel tuo libro', wonAll: (n) => (n === 1 ? 'Una vinta finora' : `${n} vinte finora`), pay: (n, last) => `${n} a incontro, ${last} la finale`,
   },
 
   combos: { title: 'Combinazioni', hint: 'L’ultimo colpo della serie fa molto più male.', done: 'Riuscita', todo: 'Da provare' },

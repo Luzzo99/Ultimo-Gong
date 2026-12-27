@@ -22,7 +22,7 @@ La palestra aveva quattro esercizi, sempre uguali. Adesso sono sette, ognuno con
 | Punteggio | Punti per precisione, con un moltiplicatore da ×1 a ×4 dopo 6, 14 e 26 gesti riusciti di fila |
 | Record | Uno per ogni livello di ogni esercizio, salvato con la carriera |
 | Difficoltà crescente | Cinque livelli: Novizio, Dilettante, Professionista, Sfidante, Campione |
-| Ricompense | Euro per ogni stella nuova, quattro capi di attrezzatura che si ottengono solo con le stelle |
+| Ricompense | Punti borsa per ogni stella nuova, quattro capi di attrezzatura che si ottengono solo con le stelle |
 | Miglioramento delle statistiche | Ogni seduta fa crescere le qualità dell'esercizio, di più se il lavoro è preciso e il livello alto |
 
 ## Livelli e stelle
@@ -42,7 +42,7 @@ Le stelle restano: si possono prendere una per volta, in prove diverse.
 
 ## Ricompense
 
-- **Denaro**, solo la prima volta che si prende una stella: 10, 15, 20, 30 e 40 € secondo il livello.
+- **Punti borsa** (`pt`), solo la prima volta che si prende una stella: 10, 15, 20, 30 e 40 secondo il livello.
 - **Qualità**: +0,1 la prima volta che si supera un livello, anche senza sedute a disposizione.
 - **Attrezzatura**, non in vendita:
 

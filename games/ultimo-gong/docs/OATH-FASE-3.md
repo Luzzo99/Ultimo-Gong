@@ -43,7 +43,7 @@ continua da una stazione alla successiva.
   suoi numeri.
 - **Dopo la prova** si vede ogni qualità che è salita, da quanto a quanto, l'esperienza e il livello.
 - **Quaderno**: gli ultimi 30 allenamenti, con chi li ha fatti e che cosa è cresciuto.
-- **Denaro**: gli esercizi sono undici e non più sette, quindi ogni stella paga un po' meno (da 8 a 32 €, prima da 10 a
+- **Punti borsa**: gli esercizi sono undici e non più sette, quindi ogni stella paga un po' meno (da 8 a 32 pt, prima da 10 a
   40). Quello che la palestra può dare in tutto è rimasto circa uguale.
 - **Due premi nuovi**: calzoncini «Catena del sacco» a 110 stelle, scarpette «Luci spente» a 145.
 

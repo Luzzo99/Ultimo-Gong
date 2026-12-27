@@ -214,13 +214,13 @@ export const Pages = {
       first = `<div class="first"><span class="him"><img src="${picture(f.id)}" alt=""></span><p><i>${N.i + 1}<u>/${ALL_OF}</u></i><b${f.nick.length > 9 ? ' class="long"' : ''}>${esc(f.nick)}</b><small>${S.fight(N.i + 1, ALL_OF)}, ${T.menu.rounds(d.rounds)}<br>${N.lost ? S.lost(N.lost) : S.clean}</small></p></div>`;
       const row = (id, i) => { const x = foeById(id), done = i < N.i, now = i === N.i; return `<li class="rw${now ? ' on' : ''}"${now ? ' aria-current="step"' : ''}><b class="n">${i + 1}</b><img src="${face(id)}" alt="" loading="lazy"><span class="grow"><b>${esc(x.nick)}</b><small>${i === ALL_OF - 1 ? S.final : i === N.at ? R[0] : `${esc(x.first)} ${esc(x.last)}`}</small></span>${done ? star(true) : ''}</li>`; };
       body = `${d.rule ? `<div class="note rule"><b>${R[0]}</b>${typeof R[1] === 'function' ? R[1](d.rule.max) : R[1]}${mine ? `<br>${mine.map((id, i) => `${i < N.leg ? '✓ ' : ''}${esc(foeById(id).nick)}`).join(', ')}` : ''}</div>` : ''}<ol class="rows">${N.foes.map(row).join('')}</ol>`;
-      go = btn('seasonGo', d.step ? S.resume(T.map.round(d.step, d.of)) : S.go, 'red big wide');
+      go = btn('seasonGo', d.step ? T.map.round(d.step, d.of) : S.go, 'red big wide');
     } else {
       first = `<div class="first live"><p><i>6+1</i><b>${S.name(n)}</b><small>${W.won ? S.wonAll(W.won) : S.tile.none}</small></p><div class="sight" aria-hidden="true"></div></div>`;
       body = `<p class="why">${S.say}</p><p class="why">${S.pay(T.pt(PURSE.fight), T.pt(PURSE.final))}. ${T.life.goldNo}</p>`; go = btn('seasonNew', S.start, 'red big wide');
     }
     this.set(`<section class="screen pg rank season" data-page="season">${head(N ? S.name(n) : S.title, 'career')}${first}<div class="desk"><div class="scroll">${body}</div>${go}</div></section>`);
-    const on = this.root.querySelector('.season .rw.on'), box = this.root.querySelector('.season .scroll'); if (on) box.scrollTop = Math.max(0, on.offsetTop - box.offsetTop - box.clientHeight * 0.5);
+    const on = this.root.querySelector('.season .rw.on'), box = this.root.querySelector('.season .scroll'); if (on && !d.rule) box.scrollTop = Math.max(0, on.offsetTop - box.offsetTop - box.clientHeight * 0.5);
   },
 
   // ---- a friend --------------------------------------------------------------------------------------------------------

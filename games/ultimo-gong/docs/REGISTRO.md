@@ -25,7 +25,7 @@ Aggiornato il 25 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO 
   [equipaggiamento](EQUIPAGGIAMENTO.md).
 
 Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4](FASE-4.md), [FASE-5](FASE-5.md),
-[COMANDI-4](COMANDI-4.md), [FIGHTFLOW](FIGHTFLOW.md), [DUAL-THUMB](DUAL-THUMB.md), [analisi OATH](OATH-FASE-1.md), [OATH fase 2](OATH-FASE-2.md),
+[FASE-8](FASE-8.md), [COMANDI-4](COMANDI-4.md), [FIGHTFLOW](FIGHTFLOW.md), [DUAL-THUMB](DUAL-THUMB.md), [analisi OATH](OATH-FASE-1.md), [OATH fase 2](OATH-FASE-2.md),
 [OATH fase 3](OATH-FASE-3.md), [prova di rete](OATH-RETE.md), [segnalazioni e correzioni](CORREZIONI.md).
 
 ## Pronto, ma spento

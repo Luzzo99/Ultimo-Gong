@@ -59,7 +59,7 @@ Prima di accendere i pagamenti servono ancora: recupero dell'account, un hosting
 Pages non è adatto), condizioni di vendita e privacy, rimborsi parziali e recesso, tetto di spesa e controllo dei
 genitori, gli indirizzi a cui i negozi mandano gli avvisi, la cancellazione dell'account. E due decisioni:
 
-- i premi in denaro della carriera hanno il segno € e vanno rinominati, per non confonderli con soldi veri;
+- i premi della carriera avevano il segno €: dalla [fase 8](FASE-8.md) sono «punti borsa» (`pt`), per non confonderli con soldi veri;
 - il Kit Completo è a 19,99 € invece di 9,99 € come gli altri kit: da confermare.
 
 Non c'è pubblicità e non è prevista senza il vostro sì.
