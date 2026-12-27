@@ -26,10 +26,12 @@ const at = (lv) => BASE + STEP * lv;
 /** Every belt there is, in the order in which they are won. id: the stop where it is fought for. kind: zone, world or weight. */
 export const BELTS = [
   ...TOUR.map((z) => { const p = z.stops.find((x) => x.kind === 'title'); return { id: p.id, kind: 'zone', zone: z.id, weight: '', name: p.name, champ: z.champ, foe: p.foe }; }),
-  ...STOPS.filter((p) => p.zone === 'mondo').map((p) => { const w = ALL.find((f) => f.id === p.foe).champ, world = p.id === 'mo-title'; return { id: p.id, kind: world ? 'world' : 'weight', zone: 'mondo', weight: world ? '' : w, name: p.name, champ: world ? zone('mondo').champ : p.belt || '', foe: p.foe }; }),
+  ...STOPS.filter((p) => p.zone === 'mondo' && !p.act).map((p) => { const w = ALL.find((f) => f.id === p.foe).champ, world = p.id === 'mo-title'; return { id: p.id, kind: world ? 'world' : 'weight', zone: 'mondo', weight: world ? '' : w, name: p.name, champ: world ? zone('mondo').champ : p.belt || '', foe: p.foe }; }),
 ];
+/** The last belt there is, at the end of the act of the legend. It is seen once the career has come that far, and it is worth no points: it moves nobody in the ranking. */
+const LAST = STOPS.filter((p) => p.act && p.belt).map((p) => ({ id: p.id, kind: 'legend', zone: p.zone, weight: '', name: p.name, champ: p.belt, foe: p.foe || p.field[0][0] }));
 /** Who holds each of them now: the player, or the boxer who waits with it. seen: whether that boxer has a name yet. open: it can be fought for now. */
-export const belts = (s) => BELTS.map((b) => { const p = STOPS.find((x) => x.id === b.id), me = stopWon(s, p); return { ...b, me, holder: me ? 'me' : b.foe, seen: me || seen(s, b.foe), open: !me && stopOpen(s, p) }; });
+export const belts = (s) => [...BELTS, ...(has(s, 'mo-massimi') ? LAST : [])].map((b) => { const p = STOPS.find((x) => x.id === b.id), me = stopWon(s, p); return { ...b, me, holder: me ? 'me' : b.foe, seen: me || seen(s, b.foe), open: !me && stopOpen(s, p) }; });
 
 // ---- the points ------------------------------------------------------------------------------
 /** Everybody as he is before the player has touched anything. The record weighs little: it tells apart two who are met at the same point of the road. */
@@ -46,7 +48,7 @@ function deeds(s) {
 function mine(s, D = deeds(s)) {
   const { w, l, ko } = s.rec, best = D.lv[0]; if (best === undefined) return 0; // he is in the list from the first day, with nothing against his name
   let mean = NOBODY, k = 1 - KEEP; for (const v of D.lv) { mean += (v - NOBODY) * k; k *= KEEP; }
-  const n = D.belts.filter((b) => b.kind !== 'world').length, near = 1 - 0.95 ** n * 0.98 ** D.cups * (1 - (0.2 * ko) / (ko + 12)) * (1 - (0.25 * w) / (w + 2 * l + 4)); // how much of the way from his usual win to his best one
+  const n = D.belts.filter((b) => b.kind === 'zone' || b.kind === 'weight').length, near = 1 - 0.95 ** n * 0.98 ** D.cups * (1 - (0.2 * ko) / (ko + 12)) * (1 - (0.25 * w) / (w + 2 * l + 4)); // how much of the way from his usual win to his best one
   const p = Math.min(at(best) - 1, at(mean + (best - mean) * near) + w - l); return Math.max(1, Math.round(p + (D.world ? WORTH.world : 0)));
 }
 

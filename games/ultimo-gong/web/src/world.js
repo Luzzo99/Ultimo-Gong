@@ -3,13 +3,15 @@
 // circuits), cup (a knock-out tournament, two fights in a row), title (its champion) and dare (a fight with a rule of its own).
 // Besides them there are the challengers ('rival'): one boxer in one town, who waits for whoever has won something nearby. Nothing
 // depends on them, and each is a fight like the others: money, a session of training, and one more name beaten.
-// After the world title come the champions of the weights: four challengers and, when they are beaten, the last title there is.
+// After the world title come the champions of the weights: four challengers and, when they are beaten, the title of all of them together.
+// Then it is the others who come to him: the act of the legend (`act`), one stop after the other. Five times he defends the title ('defence')
+// against somebody he has beaten already, now and then there is one of the Legends ('legend'), and at the end the last belt there is.
 // `need` lists what must have been won before: ids of boxers of the home circuits, or of stops.
 // `lv` is how hard a stop is, on the scale of the nine opponents at home: 0 the first, 8 the last.
 // Cities are real; gyms, halls, tournaments and people are invented.
 import { CIRCUITS, FOES, foe } from './roster.js';
 
-export const KIND = ['gym', 'bout', 'cup', 'title', 'dare', 'rival'];
+export const KIND = ['gym', 'bout', 'cup', 'title', 'dare', 'rival', 'defence', 'legend'];
 export const TOP = 11.5; // the level of the hardest fight there is: nobody prepares for more than that
 export const BOOST = 1.3; // how much more a session gives in the exercises a gym is known for
 const PORTO = [44.05, 9.75];
@@ -142,13 +144,29 @@ export const ZONES = [
       { id: 'mo-medi', kind: 'rival', city: 'Johannesburg', at: [-26.2, 28.05], name: 'Il campione dei medi', need: ['mo-title'], lv: 11, foe: 'diamante', arena: 'resto', song: 'resto', text: 'Uno stadio costruito sopra una miniera. Trentamila persone, e lui che sorride quando lo colpisci.' },
       { id: 'mo-mediomassimi', kind: 'rival', city: 'Coimbra', at: [40.21, -8.43], name: 'Il campione dei mediomassimi', need: ['mo-title'], lv: 11.2, foe: 'silenzio', arena: 'europa', song: 'europa', text: 'Una cantina di fado a Coimbra, dove non si applaude: si tossisce piano. Anche stasera.' },
       { id: 'mo-massimi', kind: 'title', city: 'Kinshasa', at: [-4.32, 15.31], name: 'Il campione dei campioni', need: ['mo-leggeri', 'mo-welter', 'mo-medi', 'mo-mediomassimi'], lv: 11.5, foe: 'baobab', prize: 't_cinque', belt: 'Campione dei campioni',
-        text: 'Lo stadio di Kinshasa all’alba, perché di giorno fa troppo caldo. È l’ultimo che resta: dopo di lui non c’è nessuno, stavolta davvero.' },
+        text: 'Lo stadio di Kinshasa all’alba, perché di giorno fa troppo caldo. Dopo di lui non resta nessuno da andare a cercare: verranno loro da te.' },
+      // The legend. Each stop opens the one written after it (see below), so another one is one line more: a Legend has `kind: 'legend'` and `foe`, because that is where he is met the first time;
+      // whoever comes back has `field` with himself alone, because his home is elsewhere. Their order is the one measured with tests/ladder.mjs, the easiest first.
+      { id: 'le-difesa1', act: 'leggenda', kind: 'defence', city: 'Parigi', at: [48.86, 2.35], name: 'Il cigno di carta', lv: 11, field: [['origami', 11]], rounds: 5, purse: 12000, arena: 'teatro', song: 'teatro', text: 'Origami ti spedisce un cigno di carta, con una data sotto l’ala. È il primo che viene a prendersi la cintura. I giornali chiedono: ma tu, chi sei?',
+        ada: 'Lo sai già: fai partire lui. Se tiri a vuoto ti punisce. A chi chiede da dove vieni, rispondi con il jab.' },
+      { id: 'le-difesa2', act: 'leggenda', kind: 'defence', city: 'Marrakech', at: [31.63, -8.0], name: 'Una notte in affitto', lv: 11.1, field: [['falco', 11.1]], rounds: 5, purse: 13000, arena: 'medio', song: 'medio', text: 'Il Falco ha affittato la notte, stelle comprese. In prima pagina c’è la palestra di Ada: sotto la tua foto, il segno di una cornice più vecchia.',
+        ada: 'Aspetta un errore solo, e tu non glielo dare. Quel segno sul muro? Umidità. E niente domande mentre ti fascio le mani.' },
+      { id: 'le-difesa3', act: 'leggenda', kind: 'defence', city: 'Genova', at: [44.41, 8.93], name: 'Fuori misura', lv: 11.2, field: [['vulcano', 11.2]], rounds: 5, purse: 14000, arena: 'porto', song: 'porto', text: 'Vulcano è venuto in nave: in aereo non ci stava. Al porto un vecchio marinaio guarda il manifesto e dice che un campione, da voi, c’è già stato.',
+        ada: 'Due colpi e fuori, che se no si scalda. I marinai raccontano un sacco di storie. Qualcuna è vera.' },
+      { id: 'le-difesa4', act: 'leggenda', kind: 'defence', city: 'Zurigo', at: [47.37, 8.54], name: 'Ricorso in tre copie', lv: 11.3, field: [['notaio', 11.3]], rounds: 5, purse: 15000, arena: 'europa', song: 'europa', text: 'Il Notaio contesta la vecchia sconfitta, in tre copie. Tra le carte ha trovato un nome: l’uomo che appese il primo gong di Porto Cenere.',
+        ada: 'Non fare mai la stessa cosa tre volte, che lui se la scrive. E quel nome lascialo dov’è. Te ne parlo io, quando è ora.' },
+      { id: 'le-difesa5', act: 'leggenda', kind: 'defence', city: 'Dakar', at: [14.69, -17.45], name: 'Mezzogiorno', lv: 11.4, field: [['eclissi', 11.4]], rounds: 5, purse: 16000, arena: 'resto', song: 'resto', text: 'Eclissi ha guardato cadere gli altri quattro, e si è messo in fila con calma. In sala stampa chiedono ad Ada della foto. Lei si alza ed esce.',
+        ada: 'Cambia distanza, spesso, e non fermarti mai davanti a lui. Dopo questo incontro ti devo una storia.' },
+      { id: 'le-ultimo', act: 'leggenda', kind: 'title', city: 'Porto Cenere', at: PORTO, name: 'L’ultimo gong', lv: TOP, field: [['nessuno', TOP]], rounds: 7, purse: 30000, prize: 't_leggenda', belt: 'Leggenda', text: 'Ada ha riappeso la vecchia foto, accanto alla tua. L’uomo che sorride lì dentro appese il primo gong della palestra. Stasera suona per te.',
+        ada: 'Adesso sai perché non te ne parlavo: volevo che arrivassi fin qui con le tue gambe, non con le sue. Vai. Io sto all’angolo, come allora.' },
     ],
   },
 ];
 /** The seven zones of the tour; the world title comes after them. */
 export const TOUR = ZONES.filter((z) => z.id !== 'mondo');
 export const STOPS = ZONES.flatMap((z) => z.stops.map((s) => Object.assign(s, { zone: z.id })));
+/** The act of the legend, in the order in which it is fought: the first stop comes after the champion of champions, every other one after the one before it. */
+export const ACT = STOPS.filter((p) => p.act); ACT.forEach((p, i) => { p.need ||= [i ? ACT[i - 1].id : 'mo-massimi']; });
 export const zone = (id) => ZONES.find((z) => z.id === id);
 export const stop = (id) => STOPS.find((s) => s.id === id);
 
@@ -174,7 +192,9 @@ export const titles = (s) => TOUR.filter((z) => stopWon(s, z.stops.find((p) => p
 /** How much of a zone is done, out of the four things that every zone has to win: the first fight, the tournament, the title, the dare. */
 export const doneOf = (s, z) => z.stops.filter((p) => p.kind !== 'gym' && p.kind !== 'rival' && stopWon(s, p)).length;
 /** The challengers of a zone: [beaten, all]. In the last zone: the champions of the weights, all five. */
-export const extras = (s, z) => { const l = z.stops.filter((p) => (z.id === 'mondo' ? p.id !== 'mo-title' : p.kind === 'rival')); return [l.filter((p) => stopWon(s, p)).length, l.length]; };
+export const extras = (s, z) => { const l = z.stops.filter((p) => (z.id === 'mondo' ? p.id !== 'mo-title' && !p.act : p.kind === 'rival')); return [l.filter((p) => stopWon(s, p)).length, l.length]; };
+/** The act of the legend: [won, all]. With a kind, only those stops: how many times the title has been defended. */
+export const actOf = (s, kind = '') => { const l = ACT.filter((p) => !kind || p.kind === kind); return [l.filter((p) => stopWon(s, p)).length, l.length]; };
 
 /** The next thing worth doing: in the zone where he is, or else the easiest one that is open. Dares are nobody's duty; challengers are
  *  nobody's duty either, but they are fights like the others, and whoever follows the road meets them all.

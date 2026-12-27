@@ -109,13 +109,15 @@ Guantoni, calzoncini, stivaletti, calzettoni, fasce e accessori, con nomi e dise
 
 ## In palestra
 
-Undici esercizi da cinque livelli. I sette principali: sacco pesante, sacco veloce, pera veloce, sparring, corsa, riflessi, circuito completo; in più corda, colpitori, gambe, difesa. Ogni livello ha tre obiettivi, cioè tre stelle; il primo, il punteggio, apre il livello dopo. Le stelle valgono denaro e attrezzatura che non è in vendita. Ogni seduta porta esperienza e qualità a chi si allena: tu o un pugile che hai battuto. Le regole sono in [docs/FASE-3.md](docs/FASE-3.md) e in [docs/OATH-FASE-3.md](docs/OATH-FASE-3.md).
+Undici esercizi da cinque livelli. I sette principali: sacco pesante, sacco veloce, pera veloce, sparring, corsa, riflessi, circuito completo; in più corda, colpitori, gambe, difesa. Ogni livello ha tre obiettivi, cioè tre stelle; il primo, il punteggio, apre il livello dopo. Le stelle valgono punti borsa e attrezzatura che non è in vendita. Ogni seduta porta esperienza e qualità a chi si allena: tu o un pugile che hai battuto. Le regole sono in [docs/FASE-3.md](docs/FASE-3.md) e in [docs/OATH-FASE-3.md](docs/OATH-FASE-3.md).
 
 Sacco veloce, pera veloce, corda e corsa si giocano con due pollici, metà schermo ciascuno: da tastiera J o A a sinistra, L o D a destra.
 
 ## Il giro del mondo
 
 Da **Carriera**, **Giro del mondo** apre un mappamondo con sette zone: Italia, Europa, Messico, Stati Uniti, Medio Oriente, Asia, resto del mondo. Ognuna ha una palestra, un incontro, un torneo, una sfida speciale e un titolo, e si apre vincendo; in giro ci sono anche 25 sfide facoltative. Regole, avversari e premi sono in [docs/FASE-4.md](docs/FASE-4.md).
+
+Dopo il campione dei campioni comincia l'atto della leggenda: cinque difese del titolo e l'ultimo gong. **Il tuo libro** tiene i numeri, gli ultimi dieci incontri e i capitoli della carriera; **Stagioni** si apre con il titolo mondiale e non finisce mai. Tutto è in [docs/FASE-8.md](docs/FASE-8.md).
 
 Il globo si gira con un dito e si avvicina con due; con il mouse si trascina e si usa la rotella. Esc torna indietro.
 
