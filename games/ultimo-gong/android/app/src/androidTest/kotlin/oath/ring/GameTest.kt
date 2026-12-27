@@ -46,7 +46,7 @@ class GameTest {
     /** Somebody who has already had a few fights: the game does not begin with the lesson. With the light picture: here it is drawn by the processor. */
     private val save = """{"v":2,"name":"Prova","id":"p_nino","lesson":true,"swipe":true,"flow":true,"born":5,"n":9,"fights":8,"advice":0,"sessions":6,"beaten":["bullone","metronomo"],"won":[],"at":"italia","set":{"quality":1}}"""
 
-    @Before fun begin() { career.writeText(save); shell("settings put secure immersive_mode_confirmations confirmed"); scenario = ActivityScenario.launch(MainActivity::class.java); scenario.onActivity { screen = it } }
+    @Before fun begin() { career.writeText(save); shell("settings put secure immersive_mode_confirmations confirmed"); shell("settings put global hide_error_dialogs 1"); scenario = ActivityScenario.launch(MainActivity::class.java); scenario.onActivity { screen = it } }
     @After fun end() { try { picture("99-fine") } finally { scenario.close() } }
 
     // ---- small tools -----------------------------------------------------------------------------------
@@ -62,12 +62,14 @@ class GameTest {
         val from = SystemClock.elapsedRealtime(); var said = from
         while (!f()) {
             val now = SystemClock.elapsedRealtime()
-            if (now - from > seconds * 1000L) { picture("98-mai"); throw AssertionError("after $seconds s, still not: $what; the page: ${js(STATE)}") }
-            if (now - said > 20_000) { said = now; Log.i(TAG, "${(now - from) / 1000} s, not yet: $what; ${js(STATE)}") }
+            if (now - from > seconds * 1000L) { picture("98-mai"); throw AssertionError("after $seconds s, still not: $what; the page: ${js(STATE)}; in front: ${front()}") }
+            if (now - said > 20_000) { said = now; Log.i(TAG, "${(now - from) / 1000} s, not yet: $what; ${js(STATE)}; in front: ${front()}") }
             SystemClock.sleep(400)
         }
     }
     private fun picture(name: String) { val b = inst.uiAutomation.takeScreenshot() ?: return; File(pictures, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }; b.recycle() }
+    /** The window that gets the keys: over the game there can be one of the system, «the app is not answering», that takes the back button for itself. */
+    private fun front() = shell("dumpsys window").lineSequence().filter { "mCurrentFocus" in it }.joinToString { it.trim().take(120) }
     private fun shell(c: String) = ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand(c)).use { it.readBytes().decodeToString() }
 
     /** A finger, from one point to another of the window (0 to 1). */
@@ -104,7 +106,8 @@ class GameTest {
         until("the time of the fight goes on", 60) { clock() > from + 1 }; picture("05-dopo-dieci-secondi")
 
         // The back button is of the page, which stops the fight and does not close the app.
-        until("the page wants the back button", 20) { on { it.backIsOfThePage } }; shell("input keyevent 4"); until("the pause", 60) { js("gong.paused===true||!!document.querySelector('.modal')") == true }; assertFalse(on { it.isFinishing }); assertTrue(on { it.lifecycle.currentState }.isAtLeast(Lifecycle.State.STARTED)); picture("06-pausa")
+        until("the page wants the back button", 20) { on { it.backIsOfThePage } }; 
+        until("the keys go to the game", 90) { app.packageName in front() }; shell("input keyevent 4"); until("the pause", 60) { js("gong.paused===true||!!document.querySelector('.modal')") == true }; assertFalse(on { it.isFinishing }); assertTrue(on { it.lifecycle.currentState }.isAtLeast(Lifecycle.State.STARTED)); picture("06-pausa")
 
         // Turned over: the same page goes on.
         js("window.__mark=7;0"); on { it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }; until("lying down", 60) { js("innerWidth>innerHeight") == true }; SystemClock.sleep(2000); assertEquals("it did not start again", 7, js("window.__mark")); picture("07-sdraiato")
