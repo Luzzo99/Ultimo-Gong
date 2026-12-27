@@ -352,16 +352,16 @@ export class Arena {
     A.build(kit, add, look || A.paint);
     const shine = A.beams.map((b) => ({ at: b.slice(0, 3), to: b.slice(3, 6), r: b[6], color: A.beam[0], k: b[9] ?? A.beam[1], sway: b[7] ?? 0, speed: b[8] ?? 0 }));
     if (A.side) {
-      truss(kit, { lamp: A.key[0], lamp2: A.wash[1] }); (A.tables || ringside)(kit, { kit: A.ring.pads[0] });
+      (A.lamps || truss)(kit, { lamp: A.key[0], lamp2: A.wash[1], steel: A.steel }); (A.tables || ringside)(kit, { kit: A.ring.pads[0], old: A.old });
       const led = A.led.map(([x, y, z, ry, w]) => [x, y, z, ry ?? (x ? Math.atan2(-x, -z) : z < 0 ? 0 : PI), w ?? A.ledW]);
-      if (!A.hung) led.forEach(([x, y, z, ry, w], i) => { if (A.led[i].length < 4) tower(kit, x, z, ry, w, y, w / 2); }); // the others hang from something
+      if (!A.hung) led.forEach(([x, y, z, ry, w], i) => { if (A.led[i].length < 4) tower(kit, x, z, ry, w, y, w / 2, A.steel); }); // the others hang from something
       for (const [x, y, z] of led.filter((q, i) => A.led[i].length < 4)) kit.lamp(x * 0.9, y + A.ledW * 0.25, z * 0.9, A.wash[x > 0 ? 1 : 0], 5, { wrap: 0.6 });
-      this.boards = new Boards(led, { a: A.ring.pads[0], b: A.ring.pads[1], ink: A.ring.ink, title: A.title || A.ring.words[0], power: 0.62 });
+      this.boards = new Boards(led, { a: A.ring.pads[0], b: A.ring.pads[1], ink: A.ring.ink, title: A.title || A.ring.words[0], power: A.screen ?? 0.62 });
       this.group.add(this.boards.mesh);
       // Beams that sweep the hall: from the corners of the truss to the crowd, and from the far ends up into the haze.
       const T = 3.7;
-      for (let i = 0; i < (low ? 4 : 8); i++) { const a = (i / (low ? 4 : 8)) * PI * 2 + 0.39, x = Math.sin(a), z = Math.cos(a), m = T / Math.max(Math.abs(x), Math.abs(z)); shine.push({ at: [x * m, TRUSS - 0.3, z * m], to: [x * 9.4, F, z * 9.4], r: 0.62, color: A.wash[i % 2], k: 0.55, sway: 2.2, speed: 0.45 + (i % 3) * 0.13 }); }
-      for (const z of [-1, 1]) for (const x of low ? [-1, 1] : [-1, -0.45, 0.45, 1]) shine.push({ at: [x * 8.4, 4.6, z * 11.5], to: [x * 2.6, 9.5, z * 1.5], r: 1.0, color: A.wash[x * z > 0 ? 1 : 0], k: 0.50, sway: 3.2, speed: 0.36 + Math.abs(x) * 0.12 });
+      if (!A.still) for (let i = 0; i < (low ? 4 : 8); i++) { const a = (i / (low ? 4 : 8)) * PI * 2 + 0.39, x = Math.sin(a), z = Math.cos(a), m = T / Math.max(Math.abs(x), Math.abs(z)); shine.push({ at: [x * m, TRUSS - 0.3, z * m], to: [x * 9.4, F, z * 9.4], r: 0.62, color: A.wash[i % 2], k: 0.55, sway: 2.2, speed: 0.45 + (i % 3) * 0.13 }); }
+      if (!A.still) for (const z of [-1, 1]) for (const x of low ? [-1, 1] : [-1, -0.45, 0.45, 1]) shine.push({ at: [x * 8.4, 4.6, z * 11.5], to: [x * 2.6, 9.5, z * 1.5], r: 1.0, color: A.wash[x * z > 0 ? 1 : 0], k: 0.50, sway: 3.2, speed: 0.36 + Math.abs(x) * 0.12 });
     }
     this.set = kit.build(A.amb, detailLayers(), { fog: A.fog, near: A.gym ? 9 : 9, far: A.gym ? 30 : 34, fogMax: A.gym ? 0.35 : 0.72 });
     this.group.add(this.set); this.owned.push(this.set.geometry, this.set.material);

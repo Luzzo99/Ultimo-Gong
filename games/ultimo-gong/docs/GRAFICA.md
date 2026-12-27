@@ -56,6 +56,21 @@ Fatte su un computer senza scheda grafica: valgono i conteggi, non i tempi.
 Della memoria usa e getta che resta, la gran parte sono numeri che il motore di Chrome mette da parte uno a uno e
 quello di Safari no: su iPhone è meno.
 
+### Le tre sale di una tappa sola
+
+Miniera, casinò e Arsenale confrontati con l'Europa e l'America: stesso incontro fermo, stessa telecamera, livello 3,
+390 × 844. Cambia solo la sala, quindi i conteggi si possono confrontare.
+
+| | Europa | America | Media | Miniera | Casinò | Arsenale |
+| --- | --- | --- | --- | --- | --- | --- |
+| Disegni per ogni immagine | 55,2 | 56,0 | 55,6 | 54,2 | 55,2 | 54,0 |
+| Triangoli della sala | 35.028 | 25.980 | 30.504 | 30.426 | 30.434 | 23.691 |
+| Memoria delle texture, MB | 63,2 | 57,4 | 60,3 | 54,1 | 57,5 | 54,9 |
+| Tempo di un'immagine senza scheda grafica, ms | 410 | 430 | 420 | 419 | 416 | 413 |
+
+I tempi sono di un computer condiviso e oscillano: le cinque sale sono alla pari. Su un telefono vero non sono stati
+misurati. Ai livelli 1 e 4 i conteggi stanno nello stesso ordine.
+
 ## Prove
 
 - **214 test automatici**, tutti superati; 20 in più.
