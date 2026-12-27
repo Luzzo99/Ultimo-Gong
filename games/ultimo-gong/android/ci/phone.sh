@@ -20,5 +20,7 @@ for ((i = 0; i < 300; i++)); do
 done
 [ $i -lt 300 ] || say "after ten minutes it was not awake yet"
 echo "Awake after about $((i * 2)) seconds"; "$adb" shell input keyevent 82
+# Here there is no graphics card: a quarter of the points of a real screen, and the page keeps the width of a phone (411).
+"$adb" shell wm size 540x1200; "$adb" shell wm density 210
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do "$adb" shell settings put global $s 0; done
 bash ci/emulator.sh "$expect"

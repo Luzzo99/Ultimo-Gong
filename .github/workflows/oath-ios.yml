@@ -86,8 +86,8 @@ jobs:
         id: bare
         if: ${{ !cancelled() }}
         run: |
-          gem install xcodeproj --version 1.28.1 --no-document --install-dir "$RUNNER_TEMP/gems"
-          PACKAGES=no GEM_PATH="$RUNNER_TEMP/gems" ruby tools/make_xcodeproj.rb
+          { ruby --version && gem install xcodeproj --version 1.28.1 --no-document --install-dir "$RUNNER_TEMP/gems" && PACKAGES=no GEM_PATH="$RUNNER_TEMP/gems" ruby tools/make_xcodeproj.rb; } > "$RUNNER_TEMP/out/ruby.log" 2>&1 \
+            || { echo "::error title=Ruby::$(tail -15 "$RUNNER_TEMP/out/ruby.log" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; exit 1; }
           xcodebuild build $PROJECT -configuration Debug -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/bare" $LOCAL 2>&1 | tee "$RUNNER_TEMP/out/bare.log" | xcbeautify --quiet
 
       # With the ids of the owner still to be written, a build for the shop must not come out.
@@ -103,6 +103,15 @@ jobs:
       - name: What went wrong
         if: ${{ failure() }}
         run: for log in packages build unit ui bare; do if [ -f "$RUNNER_TEMP/out/$log.log" ]; then bash "$RUNNER_TEMP/notes.sh" "$RUNNER_TEMP/out/$log.log"; fi; done
+
+      - name: What the app wrote
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          {
+            grep -hE "Test skipped|: hello after|XCTSkip" "$RUNNER_TEMP"/out/{unit,ui}.log | sort -u | head -12
+            xcrun simctl spawn "$PHONE" log show --last 20m --style compact --predicate 'process == "UltimoGong" AND (messageType == error OR messageType == fault OR subsystem BEGINSWITH "com.apple.WebKit")' 2> /dev/null | grep -viE 'nw_|CFNetwork|boringssl' | tail -30
+          } | cut -c1-330 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' > "$RUNNER_TEMP/out/said.txt"
+          echo "::notice title=What the app wrote::$(cat "$RUNNER_TEMP/out/said.txt")"
 
       - name: Pictures and summary
         if: ${{ always() }}

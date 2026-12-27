@@ -12,8 +12,13 @@ final class OpeningTests: XCTestCase {
     }
 
     /// The identifier that GameViewController gives to the window when `app.hello` arrives.
-    private func hello(_ seconds: TimeInterval = 90) {
-        XCTAssertTrue(app.descendants(matching: .any)["oath.hello"].firstMatch.waitForExistence(timeout: seconds), "the page has not said hello")
+    /// A simulator without a graphics card may take minutes to put the first scene together: the time is written, not judged.
+    private func hello(_ when: String, _ seconds: TimeInterval = 300) {
+        let start = Date()
+        let there = app.descendants(matching: .any)["oath.hello"].firstMatch.waitForExistence(timeout: seconds)
+        if !there { picture("0-mai") }
+        print("\(when): hello after \(Int(Date().timeIntervalSince(start))) s")
+        XCTAssertTrue(there, "\(when): the page has not said hello after \(Int(seconds)) s")
     }
 
     private func picture(_ name: String, after seconds: TimeInterval = 0) {
@@ -25,7 +30,7 @@ final class OpeningTests: XCTestCase {
     }
 
     func testOpens() {
-        hello()
+        hello("opened")
         picture("1-aperto")
         picture("2-dopo-10-secondi", after: 10)
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -36,15 +41,15 @@ final class OpeningTests: XCTestCase {
     }
 
     func testComesBack() {
-        hello()
+        hello("opened for the first time")
         XCUIDevice.shared.press(.home)
         _ = XCTWaiter.wait(for: [XCTestExpectation()], timeout: 3)
         app.activate()
-        hello(30)
+        hello("back from the home screen", 60)
         picture("5-tornato", after: 2)
         app.terminate()
         app.launch()
-        hello()
+        hello("opened again")
         picture("6-riaperto", after: 5)
     }
 }

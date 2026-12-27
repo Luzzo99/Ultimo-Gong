@@ -4,6 +4,7 @@ import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import android.util.Log
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.webkit.WebView
@@ -55,7 +56,7 @@ class GameTest {
         val said = CountDownLatch(1); var out: String? = null; if (!on { a -> a.page.view?.evaluateJavascript(code) { out = it; said.countDown() } != null }) return null
         return if (said.await(60, TimeUnit.SECONDS)) out?.let { JSONTokener(it).nextValue() }.takeIf { it != JSONObject.NULL } else null
     }
-    private fun until(what: String, seconds: Int, f: () -> Boolean) { val end = SystemClock.elapsedRealtime() + seconds * 1000L; while (!f()) { if (SystemClock.elapsedRealtime() > end) { picture("98-mai"); throw AssertionError("after $seconds s, still not: $what (mode ${js("window.gong?.mode")})") }; SystemClock.sleep(400) } }
+    private fun until(what: String, seconds: Int, f: () -> Boolean) { val end = SystemClock.elapsedRealtime() + seconds * 1000L; while (!f()) { if (SystemClock.elapsedRealtime() > end) { picture("98-mai"); throw AssertionError("after $seconds s, still not: $what; the page: ${js(STATE)}") }; SystemClock.sleep(400) } }
     private fun picture(name: String) { val b = inst.uiAutomation.takeScreenshot() ?: return; File(pictures, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }; b.recycle() }
     private fun shell(c: String) = ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand(c)).use { it.readBytes().decodeToString() }
 
@@ -66,7 +67,7 @@ class GameTest {
             on { a -> val e = MotionEvent.obtain(t, SystemClock.uptimeMillis(), act, (x + (toX - x) * k) * a.root.width, (y + (toY - y) * k) * a.root.height, 0); e.source = InputDevice.SOURCE_TOUCHSCREEN; a.dispatchTouchEvent(e); e.recycle() }; SystemClock.sleep(16) }
     }
 
-    private fun hello(name: String) { until("the page says hello", 180) { on { it.router.open } }; until("the title", 120) { js("!!window.gong?.ready") == true }; SystemClock.sleep(1500); picture(name) }
+    private fun hello(name: String) { val t = SystemClock.elapsedRealtime(); until("the page says hello", 420) { on { it.router.open } }; Log.i(TAG, "$name: hello after ${(SystemClock.elapsedRealtime() - t) / 1000} s"); until("the title", 120) { js("!!window.gong?.ready") == true }; SystemClock.sleep(1500); picture(name) }
 
     // ---- the two tests ---------------------------------------------------------------------------------
     @Test fun anOldPhoneIsToldWhatToDo() {
@@ -109,5 +110,9 @@ class GameTest {
     private fun clock(): Double = (js("(()=>{const m=window.gong?.bout?.match;return m?m.round*m.roundTime-m.time:0})()") as? Number)?.toDouble() ?: 0.0
     private fun statusOf(path: String): Any? { js("window.__st=0;fetch('/$path').then(r=>{__st=r.status},()=>{__st=-1});0"); until("an answer for $path", 20) { js("window.__st") != 0 }; return js("window.__st") }
 
-    private companion object { const val ANSWER = "(()=>{const q=document.querySelector('.modal.prv');if(!q)return true;q.querySelector('[data-v=\"say:child\"]')?.click();return false})()" }
+    private companion object {
+        /** How far the page has come, when it does not go on. */
+        const val STATE = "JSON.stringify({seconds:Math.round(performance.now()/1000),state:document.readyState,files:performance.getEntriesByType('resource').length,mode:window.gong?.mode,line:document.getElementById('bootline')?.textContent,bar:document.getElementById('bootbar')?.style.transform})"
+        const val ANSWER = "(()=>{const q=document.querySelector('.modal.prv');if(!q)return true;q.querySelector('[data-v=\"say:child\"]')?.click();return false})()"
+    }
 }
