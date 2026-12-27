@@ -1,0 +1,127 @@
+name: OATH for iPhone
+
+# Compiles the app on a Mac and opens it in the simulator. There is no certificate and no key here: nothing is signed for a phone, and nothing is sent to any shop.
+on:
+  push:
+    branches: [claude/ultimo-gong-2.0]
+    paths:
+      - 'games/ultimo-gong/ios/**'
+      - 'games/ultimo-gong/web/**'
+      - '.github/workflows/oath-ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oath-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: games/ultimo-gong
+
+env:
+  PROJECT: -project ios/UltimoGong.xcodeproj -scheme UltimoGong
+  # "-" is the signature that a Mac gives to its own programs: the keychain of the simulator wants one, and it needs no account.
+  LOCAL: CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
+
+jobs:
+  app:
+    name: Build and test
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Look for a simulator
+        run: |
+          xcodebuild -version
+          mkdir -p "$RUNNER_TEMP/out"
+          # The newest system that this machine has, and on it the first iPhone.
+          phone=$(xcrun simctl list devices available -j | jq -r '
+            [.devices | to_entries[] | select(.key | test("SimRuntime.iOS-")) | . as $r | .value[] | select(.name | startswith("iPhone"))
+             | {id: .udid, name, os: ($r.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber))}]
+            | sort_by(.os) | (last.os) as $new | map(select(.os == $new)) | first | "\(.id) \(.name) \(.os | map(tostring) | join("."))"')
+          echo "$phone"
+          test -n "$phone"
+          echo "PHONE=${phone%% *}" >> "$GITHUB_ENV"
+          echo "PHONE_NAME=${phone#* }" >> "$GITHUB_ENV"
+          # What the compiler, the scripts and the tests have to say, put beside the line it is about.
+          cat > "$RUNNER_TEMP/notes.sh" <<'END'
+          sed -nE -e "s#^$GITHUB_WORKSPACE/([^:]+):([0-9]+):([0-9]+): (fatal )?error: (.*)#::error file=\1,line=\2,col=\3::\5#p" \
+            -e "s#^$GITHUB_WORKSPACE/([^:]+):([0-9]+): error: (.*)#::error file=\1,line=\2::\3#p" \
+            -e "s#^(xcodebuild: )?error: (.*)#::error::\2#p" "$1" | sort -u | head -40
+          END
+
+      - name: Get the packages
+        run: xcodebuild -resolvePackageDependencies $PROJECT -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" 2>&1 | tee "$RUNNER_TEMP/out/packages.log"
+
+      - name: Build
+        id: build
+        run: |
+          xcodebuild build-for-testing $PROJECT -configuration Debug -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/build" \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" $LOCAL 2>&1 | tee "$RUNNER_TEMP/out/build.log" | xcbeautify --quiet
+
+      - name: Unit tests, with a pretended App Store
+        run: |
+          xcodebuild test-without-building $PROJECT -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/build" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
+            -parallel-testing-enabled NO -only-testing:UltimoGongTests -resultBundlePath "$RUNNER_TEMP/out/unit.xcresult" 2>&1 | tee "$RUNNER_TEMP/out/unit.log" | xcbeautify
+
+      - name: Open the app and take its picture
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          xcodebuild test-without-building $PROJECT -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/build" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
+            -parallel-testing-enabled NO -only-testing:UltimoGongUITests -resultBundlePath "$RUNNER_TEMP/out/ui.xcresult" 2>&1 | tee "$RUNNER_TEMP/out/ui.log" | xcbeautify
+
+      # Whoever has none of the accounts must be able to compile it too: the app then says that it has no adverts, and the game goes on.
+      - name: Build without the libraries of Google
+        id: bare
+        if: ${{ !cancelled() }}
+        run: |
+          gem install xcodeproj --version 1.28.1 --no-document --install-dir "$RUNNER_TEMP/gems"
+          PACKAGES=no GEM_PATH="$RUNNER_TEMP/gems" ruby tools/make_xcodeproj.rb
+          xcodebuild build $PROJECT -configuration Debug -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/bare" $LOCAL 2>&1 | tee "$RUNNER_TEMP/out/bare.log" | xcbeautify --quiet
+
+      # With the ids of the owner still to be written, a build for the shop must not come out.
+      - name: A build for the shop stops
+        if: ${{ !cancelled() && steps.bare.outcome == 'success' }}
+        run: |
+          if grep -qE '^OATH_ADMOB_APP *= *ca-app-pub-' ios/Config/Release.xcconfig; then echo "The owner has written his ids: nothing to try."; exit 0; fi
+          if xcodebuild build $PROJECT -configuration Release -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/bare" $LOCAL > "$RUNNER_TEMP/out/release.log" 2>&1; then
+            echo "::error::A Release build has come out without the ids of the owner"; exit 1
+          fi
+          grep -E "^error: .*OATH_ADMOB_APP" "$RUNNER_TEMP/out/release.log" | head -1 | sed 's/^error: /It stops, and says: /'
+
+      - name: What went wrong
+        if: ${{ failure() }}
+        run: for log in packages build unit ui bare; do if [ -f "$RUNNER_TEMP/out/$log.log" ]; then bash "$RUNNER_TEMP/notes.sh" "$RUNNER_TEMP/out/$log.log"; fi; done
+
+      - name: Pictures and summary
+        if: ${{ always() }}
+        run: |
+          out="$RUNNER_TEMP/out"
+          { echo "### OATH for iPhone"; echo; xcodebuild -version | tr '\n' ' '; echo "· ${PHONE_NAME:-no simulator}"; echo; echo "| Tests | Passed | Failed | Skipped |"; echo "| --- | --- | --- | --- |"; } >> "$GITHUB_STEP_SUMMARY"
+          for part in unit ui; do
+            if [ -d "$out/$part.xcresult" ]; then
+              xcrun xcresulttool get test-results summary --path "$out/$part.xcresult" | jq -r --arg part "$part" '"| \($part) | \(.passedTests) | \(.failedTests) | \(.skippedTests) |"' >> "$GITHUB_STEP_SUMMARY" || true
+              xcrun xcresulttool export attachments --path "$out/$part.xcresult" --output-path "$out/pictures/$part" || true
+            else
+              echo "| $part | not run | | |" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          if [ -d "$RUNNER_TEMP/build" ]; then
+            app=$(find "$RUNNER_TEMP/build/Build/Products" -maxdepth 2 -name UltimoGong.app | head -1)
+            if [ -n "$app" ]; then { echo; echo "The app for the simulator weighs $(du -sh "$app" | cut -f1)."; } >> "$GITHUB_STEP_SUMMARY"; fi
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: oath-ios
+          path: |
+            ${{ runner.temp }}/out/pictures
+            ${{ runner.temp }}/out/*.log
+          if-no-files-found: ignore
+          retention-days: 7

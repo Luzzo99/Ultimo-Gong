@@ -1,12 +1,15 @@
 import UIKit
 import WebKit
 
-/// Full-screen web view running the game that ships inside the app.
+/// Full-screen web view running the game that ships inside the app, and the strip of the banner over it.
 /// Nothing is loaded from the network.
 final class GameViewController: UIViewController {
-    private let saves = SaveStore()
-    private let haptics = Haptics()
+    private let shell: Shell
     private lazy var webView = makeWebView()
+    private var begun = false
+    /// When the system has stopped the page lately, see webViewWebContentProcessDidTerminate.
+    private var falls: [Date] = []
+    private(set) var keyboard = false
 
     // Thumbs swipe right up to the edges: ask the system to wait for a second swipe.
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
@@ -15,20 +18,76 @@ final class GameViewController: UIViewController {
         UIDevice.current.userInterfaceIdiom == .pad ? .all : .allButUpsideDown
     }
 
-    override func loadView() {
-        view = webView
+    init(shell: Shell) {
+        self.shell = shell
+        super.init(nibName: nil, bundle: nil)
+        shell.screen = self
+        shell.bridge.send = { [weak self] in self?.pass($0) }
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("not from a storyboard")
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        // After typing the boxer's name the page must come back to where it was.
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(keyboardWillHide), name: UIResponder.keyboardWillHideNotification, object: nil)
-        startGame()
+        view.backgroundColor = UIColor(named: "Ink")
+        view.accessibilityIdentifier = "oath.wait" // for the test that opens the app: see greeted()
+        webView.frame = view.bounds
+        webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(webView)
+        view.addSubview(shell.ads.strip)
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(keyboardWillShow), name: UIResponder.keyboardWillShowNotification, object: nil)
+        center.addObserver(self, selector: #selector(keyboardWillHide), name: UIResponder.keyboardWillHideNotification, object: nil)
+        center.addObserver(self, selector: #selector(pause), name: UIApplication.willResignActiveNotification, object: nil)
+        center.addObserver(self, selector: #selector(resume), name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    /// Here for the first time the edges of the window are known, and the page finds them right.
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        shell.ads.lay(in: view)
+        if !begun, view.window != nil {
+            begun = true
+            startGame()
+        }
+    }
+
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        tellInsets()
+    }
+
+    @objc private func keyboardWillShow() {
+        keyboard = true
+        tellInsets()
     }
 
     @objc private func keyboardWillHide() {
+        keyboard = false
+        // After typing the boxer's name the page must come back to where it was.
         webView.scrollView.setContentOffset(.zero, animated: true)
+        tellInsets()
+    }
+
+    @objc private func pause() {
+        shell.bridge.tell("app.pause")
+    }
+
+    @objc private func resume() {
+        shell.ads.wake()
+        if begun, webView.url == nil { startGame() } // stopped while nobody was looking
+        shell.bridge.tell("app.resume")
+    }
+
+    private func tellInsets() {
+        if begun { shell.bridge.tell("app.insets", shell.insets.merging(["keyboard": keyboard]) { $1 }) }
+    }
+
+    /// The page has said hello: from now on it listens.
+    func greeted() {
+        view.accessibilityIdentifier = "oath.hello"
     }
 
     private func makeWebView() -> WKWebView {
@@ -36,6 +95,7 @@ final class GameViewController: UIViewController {
         configuration.setURLSchemeHandler(BundledWeb(), forURLScheme: BundledWeb.scheme)
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.userContentController.add(MessageRelay(self), name: "gong")
+        configuration.userContentController.add(MessageRelay(self), name: "oath")
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = self
@@ -50,24 +110,32 @@ final class GameViewController: UIViewController {
         return webView
     }
 
-    /// Loads the page with the latest save already in place.
-    private func startGame() {
+    /// Loads the page with the latest save already in place: at the start, when the page asks for it, and when the system has stopped it.
+    func startGame() {
+        shell.bridge.turn()
+        _ = try? shell.ads.banner(false)
+        view.accessibilityIdentifier = "oath.wait"
         let content = webView.configuration.userContentController
         content.removeAllUserScripts()
-        if let save = saves.load() {
-            content.addUserScript(WKUserScript(
-                source: "window.__gongSave = \(save);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        }
+        content.addUserScript(WKUserScript(source: shell.script(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
         webView.load(URLRequest(url: BundledWeb.start))
     }
 
-    /// Messages from the page: { k: "save", data: String } and { k: "haptic", v: String }.
-    fileprivate func receive(_ body: Any) {
-        guard let message = body as? [String: Any], let kind = message["k"] as? String else { return }
-        switch kind {
-        case "save": if let data = message["data"] as? String { saves.store(data) }
-        case "haptic": if let name = message["v"] as? String { haptics.play(name) }
-        default: break
+    /// Text for the page. It travels as an argument: it is never glued to code.
+    private func pass(_ text: String) {
+        webView.callAsyncJavaScript(
+            "window.__oathIn && window.__oathIn(m)", arguments: ["m": text], in: nil, in: .page, completionHandler: nil)
+    }
+
+    /// Only the page of the game speaks here, and only from its main frame.
+    fileprivate func receive(_ message: WKScriptMessage) {
+        let from = message.frameInfo
+        guard from.isMainFrame, from.securityOrigin.protocol == BundledWeb.scheme, from.securityOrigin.host == BundledWeb.host
+        else { return }
+        if message.name == "oath" {
+            if let text = message.body as? String { shell.bridge.hear(text) }
+        } else {
+            shell.old(message.body)
         }
     }
 }
@@ -78,12 +146,31 @@ extension GameViewController: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
-        action.request.url?.scheme == BundledWeb.scheme ? .allow : .cancel
+        guard let url = action.request.url else { return .cancel }
+        if url.scheme == BundledWeb.scheme {
+            // A page that reloads by itself would find the career of when it was opened: it gets the one of now.
+            guard action.navigationType == .reload else { return .allow }
+            Task { startGame() }
+            return .cancel
+        }
+        // Whoever taps a link wants to go there, but not inside the game.
+        if action.navigationType == .linkActivated, let link = try? Shell.link(url.absoluteString) {
+            _ = await UIApplication.shared.open(link)
+        }
+        return .cancel
     }
 
-    /// The system may stop the page while the app is in the background: start again from the save.
+    /// The system may stop the page, in the background or for want of memory: start again from the save. What was bought meanwhile is with Apple, what was earned is
+    /// in the vault, the adverts already loaded are still here: nothing is lost but the fight. If it goes on falling, wait for somebody to touch the screen.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        startGame()
+        falls = falls.filter { $0.timeIntervalSinceNow > -60 } + [Date()]
+        if falls.count < 4 { return startGame() }
+        falls = []
+        let sorry = UIAlertController(
+            title: "Il gioco si è fermato", message: "La carriera è salva. Chiudi le altre app aperte, se ce ne sono, e riparti.",
+            preferredStyle: .alert)
+        sorry.addAction(UIAlertAction(title: "Riparti", style: .default) { [weak self] _ in self?.startGame() })
+        (presentedViewController ?? self).present(sorry, animated: true)
     }
 }
 
@@ -97,6 +184,6 @@ private final class MessageRelay: NSObject, WKScriptMessageHandler {
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        target?.receive(message.body)
+        target?.receive(message)
     }
 }

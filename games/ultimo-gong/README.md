@@ -33,16 +33,39 @@ L'app sulla schermata Home tiene una carriera sua, separata da quella giocata in
 
 ## Come app nativa, con un Mac
 
-Serve Xcode 15 o successivo.
+Serve Xcode 26.2 o successivo: le librerie di Google non si compilano con uno più vecchio. L'app richiede iOS 17.
 
-1. Apri `ios/UltimoGong.xcodeproj`.
-2. Seleziona il progetto **UltimoGong**, poi **Signing & Capabilities**. In **Team** scegli il tuo Apple ID; in **Bundle Identifier** sostituisci `com.example.ultimogong` con un nome tuo, per esempio `it.tuonome.ultimogong`.
-3. Collega l'iPhone, sceglilo in alto come destinazione e premi **Run**.
+1. Apri `ios/UltimoGong.xcodeproj`. La prima volta Xcode scarica da solo le librerie degli annunci e delle statistiche: ci mette qualche minuto.
+2. Scegli in alto un simulatore e premi **Run**. Non serve nessun account: gli annunci sono quelli di prova di Google, la cassa è finta (`ios/OathOfTheRing.storekit`) e non si paga niente.
+3. Per provarla sul tuo iPhone scrivi il tuo nome dell'app e il tuo team in `ios/Config/App.xcconfig` (la tabella è qui sotto), collega il telefono, sceglilo in alto e premi **Run**.
 4. La prima volta, sull'iPhone attiva **Impostazioni > Privacy e sicurezza > Modalità sviluppatore**, poi autorizza il tuo Apple ID in **Impostazioni > Generali > VPN e gestione dispositivi**.
 
-Con un Apple ID gratuito l'app dura sette giorni, poi va reinstallata da Xcode. Per TestFlight e App Store serve l'iscrizione all'Apple Developer Program.
+Con un Apple ID gratuito l'app dura sette giorni, poi va reinstallata da Xcode. Per TestFlight, acquisti veri e App Store serve l'iscrizione all'Apple Developer Program.
 
-L'app richiede iOS 17. Il progetto Xcode copia da solo tutta la cartella `web/`: se cambi il gioco, basta un nuovo **Run**.
+Il progetto Xcode copia da solo tutta la cartella `web/`: se cambi il gioco, basta un nuovo **Run**. Dentro l'app una carriera nuova parte con il sangue spento, per l'età da dichiarare nello store: si accende dalle impostazioni.
+
+### Dove va ogni cosa
+
+Tutto quello che è solo tuo sta in `ios/Config`. Sono nomi, non password: possono stare nel repository. Finché manca qualcosa la versione **Release**, quella da negozio, non si compila e dice in italiano che cosa manca.
+
+| Che cosa | Dove lo trovi | Dove va |
+| --- | --- | --- |
+| Nome dell'app (bundle id) | Lo scegli tu, per esempio `it.tuonome.oath`, e lo registri in App Store Connect | `ios/Config/App.xcconfig`, `OATH_BUNDLE_ID`. Dopo: `node tools/make_storekit.mjs` |
+| Team Apple | developer.apple.com, **Membership details** | `ios/Config/App.xcconfig`, `DEVELOPMENT_TEAM` |
+| Versione e numero di build | Li decidi tu; il numero di build cresce a ogni invio | `ios/Config/App.xcconfig`, `MARKETING_VERSION` e `CURRENT_PROJECT_VERSION` |
+| L'app su AdMob (`ca-app-pub-…~…`) | AdMob, **Impostazioni app** | `ios/Config/Release.xcconfig`, `OATH_ADMOB_APP` |
+| Annuncio tra due incontri: unità «interstitial» (`ca-app-pub-…/…`) | AdMob, **Unità pubblicitarie** | `ios/Config/Release.xcconfig`, `OATH_AD_INTER` |
+| Video premiato: unità «con premio» | AdMob, **Unità pubblicitarie** | `ios/Config/Release.xcconfig`, `OATH_AD_REWARD` |
+| Banner del menu: unità «banner». Può restare vuoto: niente banner | AdMob, **Unità pubblicitarie** | `ios/Config/Release.xcconfig`, `OATH_AD_BANNER` |
+| Statistiche: `GoogleService-Info.plist` | Console di Firebase, app iOS con lo stesso bundle id | `ios/UltimoGong/GoogleService-Info.plist`. Non finisce nel repository; senza, l'app non ha statistiche |
+| Prodotti in vendita | `node tools/make_storekit.mjs --list` li elenca con nome, tipo e prezzo | App Store Connect, **Acquisti in-app** |
+| Messaggi del consenso | AdMob, **Privacy e messaggi**: quello europeo (GDPR) e quello «IDFA» per iOS | Solo sul sito di AdMob: l'app li mostra da sola. Senza quello IDFA iOS non chiede mai il permesso di tracciamento |
+
+In `ios/Config/Debug.xcconfig` ci sono gli identificativi di prova pubblici di Google: lasciali lì. Toccare i propri annunci veri fa chiudere l'account.
+
+Per provare gli acquisti con un account Sandbox invece che con la cassa finta: **Product > Scheme > Edit Scheme > Run > Options > StoreKit Configuration > None**.
+
+`.github/workflows/oath-ios.yml` compila l'app su un Mac di GitHub, fa girare le prove e ne tiene le fotografie per sette giorni. Non firma e non spedisce niente.
 
 ## Provarlo nel browser
 
@@ -128,7 +151,7 @@ Da **Carriera**, **Pugili** mostra chi hai già incontrato: modello che gira, mi
 | Cartella | Contenuto |
 | --- | --- |
 | `web/` | Il gioco intero. Il combattimento è in `src/sim.js`, `src/moves.js` (portata, tempi e forma di pugni e schivate), `src/feet.js` (passi, corde, corpi) e `src/brain.js` (come pensa un avversario); `src/games.js` contiene livelli e obiettivi degli esercizi, `src/roster.js` descrive gli avversari di casa, `src/rivals.js` quelli del mondo e `src/challengers.js` gli sfidanti; `src/profile.js` calcola le schede, `src/stats.js` statistiche, categorie ed esperienza, e `src/traits.js` il carattere di ognuno; `src/world.js` contiene zone, tappe e sblocchi, `src/text.js` tutti i testi |
-| `ios/` | L'app Swift: mostra `web/` a schermo intero, salva la carriera, fa vibrare il telefono |
+| `ios/` | L'app Swift: mostra `web/` a schermo intero e le presta quello che una pagina non può fare: salvataggio, portachiavi, vibrazione, annunci, consenso, acquisti, statistiche (`docs/PONTE.md`). `Config/` ha gli identificativi, `OathOfTheRing.storekit` la cassa finta, `UltimoGongTests/` e `UltimoGongUITests/` le prove |
 | `server/` | Il server degli incontri tra due telefoni e delle sette sedute online, non ancora acceso: vedi [docs/OATH-RETE.md](docs/OATH-RETE.md) e [docs/OATH-SEDUTE.md](docs/OATH-SEDUTE.md) |
 | `docs/` | Rapporto tecnico, comandi, un rapporto per ogni fase e il registro del progetto (`REGISTRO.md`) |
 | `tests/` | Prove automatiche e simulatore per il bilanciamento |
@@ -161,7 +184,7 @@ python tools/build_shorts.py
 python tools/build_boots.py
 ```
 
-I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa, `tools/build_cards.py` li trasforma in retino da stampa. L'icona nasce allo stesso modo: `tools/icons.mjs`, poi `tools/build_icons.py`. Le terre del mappamondo vengono da `tools/build_map.mjs`; i pacchetti che gli servono sono indicati in cima al file. Se aggiungi o togli file Swift, rilancia `ruby tools/make_xcodeproj.rb`.
+I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa, `tools/build_cards.py` li trasforma in retino da stampa. L'icona nasce allo stesso modo: `tools/icons.mjs`, poi `tools/build_icons.py`. Le terre del mappamondo vengono da `tools/build_map.mjs`; i pacchetti che gli servono sono indicati in cima al file. Se aggiungi o togli file Swift, rilancia `ruby tools/make_xcodeproj.rb`; con `PACKAGES=no` davanti fa un progetto senza le librerie di Google: niente annunci, consenso e statistiche, tutto il resto uguale. Se cambi i prezzi in `server/config.js`, rilancia `node tools/make_storekit.mjs`.
 
 ## Cosa è stato verificato
 
@@ -169,11 +192,11 @@ Provato in Chromium: la carriera intera, dalla creazione del pugile al titolo, g
 
 Provato anche nel visualizzatore delle pagine di claude.ai, con il suo archivio simulato: a memoria del browser svuotata la carriera torna.
 
-Provato nel motore di Safari (WebKit, su Linux) con lo stesso schema dell'app: creazione del pugile, lezione, un incontro, salvataggio e riapertura. Il codice Swift è passato dal compilatore ufficiale, contro dichiarazioni dei framework Apple scritte a mano.
+Provato nel motore di Safari (WebKit, su Linux) con lo stesso schema dell'app: creazione del pugile, lezione, un incontro, salvataggio e riapertura. Il codice Swift è passato dal compilatore ufficiale (6.1, su Linux) contro dichiarazioni scritte a mano dei framework di Apple e di Google, con e senza le librerie di Google; lì girano anche le prove che non hanno bisogno di un telefono: busta e messaggi, portachiavi, scelta del salvataggio, prefisso dei prodotti.
 
 Provato come sito, in Chromium e in WebKit, su un server che imita GitHub Pages: copia completa, gioco riaperto a server spento con la sua carriera, un incontro avviato senza rete, passaggio a una versione nuova, rete caduta a metà copia, versione pubblicata solo in parte.
 
-Non ancora provato: la compilazione in Xcode, l'app o il sito su un iPhone o iPad vero, i controller veri (provati con controller simulati), l'ascolto di musica ed effetti (controllati solo con misure). Sulla velocità c'è una sola misura da un telefono vero: un video della versione precedente. Il gioco alleggerisce l'immagine solo se questo la fa arrivare in tempo: toglie poco, controlla che serva e, se non serve, la rimette piena; su un telefono non scende sotto la qualità Leggera. Se il dispositivo non tiene 60 immagini al secondo passa a un passo regolare più lento e riprova nei momenti tranquilli. Si sceglie anche a mano, in **Impostazioni > Grafica** e **Immagini al secondo**. **Impostazioni > Prova di fluidità** scrive che cosa ha fatto il dispositivo nell'ultimo incontro, da copiare e mandare. I dettagli sono in [docs/COMANDI-4.md](docs/COMANDI-4.md) e in [docs/GRAFICA.md](docs/GRAFICA.md).
+Non ancora provato: la compilazione in Xcode, annunci, consenso e acquisti dentro l'app, l'app o il sito su un iPhone o iPad vero, i controller veri (provati con controller simulati), l'ascolto di musica ed effetti (controllati solo con misure). Sulla velocità c'è una sola misura da un telefono vero: un video della versione precedente. Il gioco alleggerisce l'immagine solo se questo la fa arrivare in tempo: toglie poco, controlla che serva e, se non serve, la rimette piena; su un telefono non scende sotto la qualità Leggera. Se il dispositivo non tiene 60 immagini al secondo passa a un passo regolare più lento e riprova nei momenti tranquilli. Si sceglie anche a mano, in **Impostazioni > Grafica** e **Immagini al secondo**. **Impostazioni > Prova di fluidità** scrive che cosa ha fatto il dispositivo nell'ultimo incontro, da copiare e mandare. I dettagli sono in [docs/COMANDI-4.md](docs/COMANDI-4.md) e in [docs/GRAFICA.md](docs/GRAFICA.md).
 
 ## Licenze
 

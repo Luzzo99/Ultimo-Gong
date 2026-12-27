@@ -1,0 +1,10 @@
+// Who the app is, whatever way it is built. The owner writes here, once.
+
+// As it is written in App Store Connect. The products of the till begin with it: after changing it, node tools/make_storekit.mjs
+OATH_BUNDLE_ID = com.example.ultimogong
+
+// The ten letters and digits of developer.apple.com, under Membership details. Choosing the team in Xcode is the same thing.
+DEVELOPMENT_TEAM =
+
+MARKETING_VERSION = 1.0.0
+CURRENT_PROJECT_VERSION = 1

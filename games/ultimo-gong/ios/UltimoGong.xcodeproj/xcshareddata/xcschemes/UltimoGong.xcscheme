@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "C2F764BA1F22B7FDBC13FD41"
+               BlueprintIdentifier = "C8B2A0848C58045577D1231A5F12D5ED"
                BuildableName = "UltimoGong.app"
                BlueprintName = "UltimoGong"
                ReferencedContainer = "container:UltimoGong.xcodeproj">
@@ -30,13 +30,33 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "C2F764BA1F22B7FDBC13FD41"
+            BlueprintIdentifier = "C8B2A0848C58045577D1231A5F12D5ED"
             BuildableName = "UltimoGong.app"
             BlueprintName = "UltimoGong"
             ReferencedContainer = "container:UltimoGong.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "6CDD24B21D77755EBB5AF3EC6E7C1A2A"
+               BuildableName = "UltimoGongTests.xctest"
+               BlueprintName = "UltimoGongTests"
+               ReferencedContainer = "container:UltimoGong.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "14100AF9EFC4CFDCEB5E0524E5715793"
+               BuildableName = "UltimoGongUITests.xctest"
+               BlueprintName = "UltimoGongUITests"
+               ReferencedContainer = "container:UltimoGong.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction
@@ -53,12 +73,15 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "C2F764BA1F22B7FDBC13FD41"
+            BlueprintIdentifier = "C8B2A0848C58045577D1231A5F12D5ED"
             BuildableName = "UltimoGong.app"
             BlueprintName = "UltimoGong"
             ReferencedContainer = "container:UltimoGong.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
+      <StoreKitConfigurationFileReference
+         identifier = "../../OathOfTheRing.storekit">
+      </StoreKitConfigurationFileReference>
    </LaunchAction>
    <ProfileAction
       buildConfiguration = "Release"
@@ -70,7 +93,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "C2F764BA1F22B7FDBC13FD41"
+            BlueprintIdentifier = "C8B2A0848C58045577D1231A5F12D5ED"
             BuildableName = "UltimoGong.app"
             BlueprintName = "UltimoGong"
             ReferencedContainer = "container:UltimoGong.xcodeproj">

@@ -6,6 +6,7 @@ __pycache__/
 # Xcode
 ios/**/xcuserdata/
 ios/build/
+ios/UltimoGong/GoogleService-Info.plist
 .DS_Store
 
 # The server (its packages are installed where it runs)
