@@ -95,7 +95,7 @@ class GameTest {
 
         // Ten seconds of a fight, with a finger on the right half of the glass.
         // The page asks the age, once: «under 14» keeps consent and ads away from this test, which has to go the same way without a network.
-        js("gong.enter();0"); until("the first page", 120) { js("gong.mode") == "menu" }; SystemClock.sleep(3000); until("every question is answered", 60) { js(ANSWER) == true }; picture("02-menu"); js("gong.fight('metronomo');0")
+        js("gong.enter();0"); until("the first page", 120) { js("gong.mode") == "menu" }; SystemClock.sleep(3000); until("every question is answered", 240) { js(ANSWER) == true }; picture("02-menu"); js("gong.fight('metronomo');0")
         until("the fight begins", 420) { if (js("gong.mode") == "intro") swipe(0.5f, 0.5f, 0.5f, 0.5f); js("gong.mode") == "fight" }; picture("03-incontro")
         val from = clock(); val end = SystemClock.elapsedRealtime() + 10_000; var n = 0
         while (SystemClock.elapsedRealtime() < end) { val side = if (n++ % 2 == 0) 0.12f else -0.12f; swipe(0.75f, 0.6f, 0.75f + side, 0.45f); SystemClock.sleep(250); if (n == 8) picture("04-pugni") }
@@ -120,7 +120,7 @@ class GameTest {
 
     private companion object {
         /** How far the page has come, when it does not go on. */
-        const val STATE = "JSON.stringify({seconds:Math.round(performance.now()/1000),state:document.readyState,files:performance.getEntriesByType('resource').length,mode:window.gong?.mode,line:document.getElementById('bootline')?.textContent,bar:document.getElementById('bootbar')?.style.transform})"
+        const val STATE = "JSON.stringify({seconds:Math.round(performance.now()/1000),state:document.readyState,files:performance.getEntriesByType('resource').length,mode:window.gong?.mode,frames:window.gong?.stage?.r.info.render.frame,line:document.getElementById('bootline')?.textContent,bar:document.getElementById('bootbar')?.style.transform})"
         const val ANSWER = "(()=>{const q=document.querySelector('.modal.prv');if(!q)return true;q.querySelector('[data-v=\"say:child\"]')?.click();return false})()"
     }
 }

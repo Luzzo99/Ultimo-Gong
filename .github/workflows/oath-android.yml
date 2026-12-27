@@ -146,7 +146,7 @@ jobs:
           set +e
           grep -hE "^There (was|were) [0-9]+ failure|^java.lang.AssertionError|^[0-9]+\) |Process crashed|^FAILURES" out/instrument.txt | head -12 | while IFS= read -r l; do echo "::error::API ${{ matrix.api }}: $(echo "$l" | cut -c1-900)"; done
           # What the page, the app and the test have written, in one note.
-          l=$(grep -avE '^-----' out/own.txt | tail -70 | cut -c7-420 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          l=$(grep -avE '^-----|TestRunner\([ 0-9]*\):[[:space:]]*(at |-----)' out/own.txt | tail -90 | cut -c7-420 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
           echo "::notice title=API ${{ matrix.api }}, what the app wrote::$l"
           { echo "### API ${{ matrix.api }}"; echo; echo '```'; grep -E "^OK|^Tests run|^[0-9]+\) |AssertionError" out/instrument.txt | cut -c1-300 | head -12; cat out/webview.txt; ls out/pictures; echo '```'; } >> "$GITHUB_STEP_SUMMARY" 2>&1
 
