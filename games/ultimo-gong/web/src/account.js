@@ -1,7 +1,7 @@
 // Training online: seven sessions that the server counts, gives back a little at a time and lets go for gems, and the account that they make stronger: its boxers, its
 // Coins, its gems and what has been bought with them. Loaded only when somebody opens one of its pages, and only where there is a server (netcfg.js). Nothing is decided
 // here: the page shows the server's last answer, an exercise is played with the seed of its ticket, and at the end the tape is sent and the server says how it went. The
-// career that is played alone is never touched. The shop is in market.js.
+// career that is played alone is never touched, but for one thing: the techniques bought here that are good there too, that the career is told of (gifts) and never writes down. The shop is in market.js.
 import { shell } from './bridge.js';
 import { Career } from './career.js';
 import { Clips } from './clips.js';
@@ -9,16 +9,17 @@ import { count as lit, LEVELS } from './games.js';
 import { LOOKS } from './looks.js';
 import { here, need } from './more.js';
 import { serverUrl } from './netcfg.js';
+import { deckOf, keepDeck, keepOwned } from './owned.js';
 import { menu } from './pages.js';
 import { RULES } from './replay.js';
 import { ALL } from './roster.js';
 import { metrics } from './metrics.js';
-import { MOVES } from './specials.js';
+import { arrange, MOVES, slotOf } from './specials.js';
 import { engine, overall, recipe } from './stats.js';
 import { pack } from './tape.js';
 import { dots, T } from './text.js';
 import { Till } from './till.js';
-import { dressed, kitted, recipesOf, ware } from './wares.js';
+import { dressed, giftsOf, kitted, recipesOf, ware } from './wares.js';
 import { esc } from './hud.js';
 import { btn, clock, coins, face, head, levelNote, mug, purses, teaches, tenBars } from './bits.js';
 import { icon, star } from './icons.js';
@@ -51,11 +52,22 @@ export class Account {
    */
   fighter(who = this.pupil, seen = {}) {
     const f = who === 'me' ? null : ALL.find((x) => x.id === who), s = this.app.career.s, own = Object.keys(this.state.own || {}).filter((id) => this.has(id)), name = f ? `${f.nick.replace(/ /g, '\u00a0')} ${f.first} ${f.last}` : s.name || T.names[this.me.boxer], wear = seen.wear || this.worn, kit = 'kit' in seen ? seen.kit : this.kitOf(who);
-    const ten = kitted(this.career.boxer(who).stats, kit), refs = own.map(ware).filter((w) => w?.kind === 'move').map((w) => w.ref), spec = { ...engine(ten, {}, [...(f ? [recipe(f)] : []), ...recipesOf(own)]), moves: Object.keys(MOVES).filter((k) => !MOVES[k].from || refs.includes(k)), finish: ware(wear.finisher)?.ref || 'gong' };
+    const ten = kitted(this.career.boxer(who).stats, kit), refs = own.map(ware).filter((w) => w?.kind === 'move').map((w) => w.ref), spec = { ...engine(ten, {}, [...(f ? [recipe(f)] : []), ...recipesOf(own)]), moves: arrange(Object.keys(MOVES).filter((k) => !MOVES[k].from || refs.includes(k)), deckOf()), finish: ware(wear.finisher)?.ref || 'gong' };
     return { online: true, id: f ? f.id : this.me.boxer, key: who, name, look: f ? LOOKS[f.id] : dressed(this.plain, wear, name), stats: {}, ten, perks: {}, spec, south: f ? !!f.south : this.me.south, ...(f ? { style: f.id } : {}) };
   }
   /** What he has on, less what is suspended. */
   get worn() { return Object.fromEntries(Object.entries(this.state.wear || {}).filter(([, id]) => this.has(id))); }
+  /** What he owns that is good in the career too, for the career and for the days without a network. What waits, after a refund, is not there. */
+  gifts() { const l = giftsOf(Object.keys(this.state?.own || {}).filter((id) => this.has(id))); keepOwned(l); this.app.career.teach(l); }
+  /** Every move that he knows for the way in of this one, in the two places where it is good: the online boxer and, for what is good there too, the career. */
+  sides(w) { const c = this.app.career, way = slotOf(w.ref); return [this.fighter('me').spec.moves, ...(giftsOf([w.id]).length && c.started ? [c.techniques.moves] : [])].map((l) => l.filter((id) => slotOf(id) === way)); }
+  /** Whether it is the one that answers, in both. */
+  uses(w) { return this.sides(w).every((l) => l[0] === w.ref); }
+  /** Chooses it, or with off goes back to the older one. What is good in the career too is chosen there as well. */
+  use(w, off = false) {
+    const id = w.ref, c = this.app.career, gift = giftsOf([w.id]).length > 0 && c.started; if (w.kind === 'finisher') { if (gift && (!off || c.s.finish === id)) c.finisher(off ? 'gong' : id); return; }
+    const way = slotOf(id), d = deckOf(); if (!off) d[way] = id; else if (d[way] === id) delete d[way]; keepDeck(d); if (gift && (!off || c.s.deck[way] === id)) c.equip(way, off ? '' : id);
+  }
   /** The kit of a boxer, '' for none. */
   kitOf(who) { const k = this.state.kit?.[who]; return this.has(k) ? k : ''; }
   /** The hall he has chosen for the fights of his online boxer, as main.js calls a place; null: wherever the other one is at home. */
@@ -81,7 +93,7 @@ export class Account {
       const r = await fetch(`${this.host}/t/${op}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(op !== 'hello' && this.token ? { authorization: `Bearer ${this.token}` } : {}) }, body: JSON.stringify(body), signal: AbortSignal.timeout(PATIENCE), cache: 'no-store' }); out = await r.json();
     } catch { return { error: 'unreachable' }; }
     if (out.token) this.hold(out.token);
-    if (out.state) { const s = (this.state = out.state); this.at = performance.now(); this.career = new Career({ read: () => ({ ...s.career, name: this.app.career.s.name, sessions: s.sessions.left }), write() {} }, { hired: Object.keys(s.own || {}) }); if ('noads' in s) this.app.ads?.note(s.noads); } return out;
+    if (out.state) { const s = (this.state = out.state); this.at = performance.now(); this.career = new Career({ read: () => ({ ...s.career, name: this.app.career.s.name, sessions: s.sessions.left }), write() {} }, { hired: Object.keys(s.own || {}) }); this.gifts(); if ('noads' in s) this.app.ads?.note(s.noads); } return out;
   }
   /** One at a time: a second touch while the first one is on its way is not another request. */
   async talk(op, body, el) { if (this.busy) return null; this.busy = true; if (el) { el.classList.add('sent'); el.setAttribute('aria-busy', 'true'); } try { return await this.ask(op, body); } finally { this.busy = false; if (el) { el.classList.remove('sent'); el.removeAttribute('aria-busy'); } } }
@@ -98,7 +110,7 @@ export class Account {
   }
   /** Another profile, from nothing. It is asked twice: whoever has not kept the code of this one does not get back to it. */
   renew(sure = false) {
-    if (!sure && this.token && this.rich) return this.market('fresh'); this.token = ''; this.state = this.career = null; this.sent = null; this.show();
+    if (!sure && this.token && this.rich) return this.market('fresh'); this.token = ''; this.state = this.career = null; this.sent = null; this.gifts(); keepDeck({}); this.show();
   }
   /** Something in this account would be missed: something bought, or any money. */
   get rich() { const s = this.state; return !!s && (!!s.noads || s.coins > 0 || s.gems > 0 || Object.values(s.own || {}).some((o) => o.by !== 'start') || !!s.orders?.length); }

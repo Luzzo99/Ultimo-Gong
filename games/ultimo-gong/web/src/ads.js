@@ -16,8 +16,8 @@ const device = () => { try { return globalThis.localStorage; } catch { return nu
 /** The answer of p, or `or` if it has not come in ms. */
 const within = (p, ms, or) => new Promise((ok) => { const t = setTimeout(() => ok(or), ms), done = (v) => { clearTimeout(t); ok(v); }; p.then(done, () => done(or)); });
 
-/** Whether the way back from this result is a place for one: not in the middle of a cup, not when a belt, a cup, a crown or a new zone has just been won. o: what the career has made of the fight. */
-export const plain = (o) => !!o && !(o.more || o.title || o.crown || o.world || o.circuit || o.zones?.length || (o.win && ['cup', 'title'].includes(o.stop?.kind)));
+/** Whether the way back from this result is a place for one: not in the middle of a cup, not when a belt, a cup, a crown, a new zone or a season has just been won, or a new chapter begins. o: what the career has made of the fight. */
+export const plain = (o) => !!o && !(o.more || o.title || o.crown || o.world || o.legend || o.badge || o.chapter || o.circuit || o.zones?.length || (o.win && ['cup', 'title', 'defence', 'legend'].includes(o.stop?.kind)));
 /** The network of this device: the app's own, if it has one; inside an app never the one of the web, that is not for apps. */
 const network = (id) => (shell.inside ? (shell.has('ads') ? inApp(shell) : null) : !id ? null : id === 'prova' ? pretend() : adsense(id));
 

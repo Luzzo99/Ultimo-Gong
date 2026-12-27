@@ -39,6 +39,13 @@ export function card(w, h, px, draw, { dim = 0.5, double = true } = {}) {
   mesh.userData.power = dim;
   return mesh;
 }
+/** Many flat pictures cut from one painted sheet: one texture and one order to draw for all of them. at: the middle of each; from: [x, y, w, h] on the sheet, in its own points; k: how bright. */
+export function cuts(W, H, draw, list) {
+  const t = canvasTex(W, H, draw), P = [], U = [], C = [], I = [];
+  for (const { at: [x, y, z], w, h, ry = 0, from: [a, b, c, d], k = 0.5 } of list) { const o = P.length / 3, X = Math.cos(ry) * w, Z = -Math.sin(ry) * w; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { P.push(x + X * (u - 0.5), y + (v - 0.5) * h, z + Z * (u - 0.5)); U.push((a + u * c) / W, 1 - (b + (1 - v) * d) / H); C.push(k, k, k); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, vertexColors: true, side: THREE.DoubleSide, toneMapped: false, alphaTest: 0.4, ...FAR.solid })); m.userData.power = 1; return m;
+}
 export function poster(g, w, h, a, b, big, small, rnd = Math.random) {
   const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, w, h);
   g.fillStyle = '#171310'; g.textAlign = 'center'; g.textBaseline = 'middle';

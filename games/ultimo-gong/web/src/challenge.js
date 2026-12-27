@@ -23,7 +23,7 @@ export const FORMAT = 2;
 export const FACES = ['p_nino', 'p_malik', 'p_kenji', 'p_rocco'];
 export const KIT = {
   gloves: ['g_base', 'g_molo', 'g_banco', 'g_notte', 'g_oro', 'g_ada', 'g_maestro', 'g_petto', 'g_stelle', 'g_mondo', 'g_gesso'],
-  shorts: ['t_base', 't_mare', 't_fuoco', 't_scacco', 't_velluto', 't_gesso', 't_costole', 't_intatto', 't_marea', 't_cinque', 't_catena', 't_carbone'],
+  shorts: ['t_base', 't_mare', 't_fuoco', 't_scacco', 't_velluto', 't_gesso', 't_costole', 't_intatto', 't_marea', 't_cinque', 't_catena', 't_carbone', 't_leggenda'],
   boots: ['b_base', 'b_bianchi', 'b_radici', 'b_scena', 'b_corda', 'b_novanta', 'b_lanterne', 'b_luci', 'b_gesso'],
   socks: ['k_none', 'k_gesso', 'k_carbone', 'k_molo', 'k_faro', 'k_tre', 'k_dodici'],
   wraps: ['w_base', 'w_nere', 'w_rosse', 'w_mare', 'w_oro'],
@@ -83,7 +83,7 @@ export function unpack(text) {
   const [w, l, d, ko] = [far(), far(), far(), far()], belts = one(), pos = one(), by = mark(), n = one(); if (bad || !id || n < 1 || i + n > b.length || flags > 63 || Math.max(w, l, d) > MOST || ko > w || pos < 1) return null;
   let name; try { name = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(b.slice(i, i + n))); } catch { return null; } i += n;
   let answer = null; if (flags & 2) { const x = one(), round = one(), to = mark(), who = x & 3, how = ENDS[x >> 2]; if (who > 2 || !how || round < 1 || round > 15 || (who === 0 && how !== 'PUNTI')) return null; answer = { to, won: who === 1, draw: who === 0, how, round }; }
-  return bad || i !== b.length ? null : { name: cleanName(name) || T.names[id], id, south: !!(flags & 1), gear, stats, rec: [w, l, d], ko, belts: Math.min(belts, BELTS.length), pos: Math.min(pos, ALL.length + 1), favourite: COMBO[(flags >> 2) & 15] || '', mark: by, answer };
+  return bad || i !== b.length ? null : { name: cleanName(name) || T.names[id], id, south: !!(flags & 1), gear, stats, rec: [w, l, d], ko, belts: Math.min(belts, BELTS.length + 1), pos: Math.min(pos, ALL.length + 1), favourite: COMBO[(flags >> 2) & 15] || '', mark: by, answer };
 }
 
 // ---- from the address, or from a message ------------------------------------------------------------------
@@ -126,10 +126,10 @@ export const rival = (c, { level = null, mine = null } = {}) => asFoe({ name: c.
 export function measure(career, c) { const t = career.boxer('me').stats, his = levelOfStats(c.stats), my = levelOfStats(t), gap = his - my; return { his, my, side: gap > 0.8 ? 'up' : gap < -0.8 ? 'down' : 'even', overall: [overall(t), overall(c.stats)] }; }
 /**
  * The free fight against him, as main.js wants it. even: false, he comes as he is; true, he comes with his shape and his ways but at the level of the boxer in this corner.
- * The same challenge is fought in the same place, as long as the career has not opened new ones.
+ * The same challenge is fought in the same place, as long as the career has not opened new ones. How it goes is told to a friend: he comes with what he has won, not with what he has bought.
  */
 export function duel(career, c, { even = false, rounds = 3 } = {}) {
-  const me = career.player(), P = places(career.s), at = P[Math.floor(rng(c.mark + 7)() * P.length)], foe = rival(c, { level: even ? measure(career, c).my : null, mine: me.look });
+  const me = career.player({ bought: false }), P = places(career.s), at = P[Math.floor(rng(c.mark + 7)() * P.length)], foe = rival(c, { level: even ? measure(career, c).my : null, mine: me.look });
   return free(foe, at, rounds, { guest: true, even, me, tag: foe.nick.toLowerCase() === me.name.split(' ')[0].toLowerCase() ? T.net.you : '' });
 }
 

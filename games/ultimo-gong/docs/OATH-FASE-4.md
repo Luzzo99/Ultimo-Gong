@@ -7,15 +7,15 @@ gioca oggi non vede nulla di nuovo.
 
 ## Che cosa c'è
 
-Dalla palestra, «Allenamento online» → «Vetrina»: 99 oggetti, ognuno collegato al gioco (103 con l'[equipaggiamento](EQUIPAGGIAMENTO.md)).
+Dalla palestra, «Allenamento online» → «Vetrina»: 128 oggetti, ognuno collegato al gioco (132 con l'[equipaggiamento](EQUIPAGGIAMENTO.md)).
 
 | Reparto | Cosa si trova |
 | --- | --- |
-| Pugili | i 48 pugili (i 4 esordienti sono di tutti) e tre gruppi da tre |
+| Pugili | i 62 pugili (i 4 esordienti sono di tutti) e tre gruppi da tre |
 | Potenziamenti | 5 kit (+20%, mai oltre 100), sedute |
 | Equipaggiamento | guantoni, calzoncini, stivaletti, fasce, paradenti, 3 completi |
 | Stile | capelli, barba, tatuaggi, nome sui calzoncini |
-| Tecniche | 4 mosse finali, 5 speciali, 2 raccolte di combinazioni |
+| Tecniche | 8 mosse finali, 16 speciali, 2 raccolte di combinazioni |
 | Arene | «Notte d'oro» e «Alba sul molo» |
 
 Ogni scheda dice **dove vale e dove no**, prima del prezzo. Si vede l'oggetto sul pugile in 3D, si può «Guardare» una
@@ -33,10 +33,14 @@ Tutti i prezzi e i guadagni stanno in `server/config.js` (`market`): sono propos
 
 ## Regole scelte
 
-- La carriera resta gratuita e senza rete: nessun acquisto la tocca. Gli oggetti valgono con il «pugile online»,
+- La carriera resta gratuita e senza rete, e si finisce senza comprare niente. Gli oggetti valgono con il «pugile online»,
   nell'incontro libero (interruttore «Carriera | Online», che non dà premi) e, in parte, negli allenamenti online.
+- **Un'eccezione, decisa a dicembre 2026**: le mosse da maestro e le finali comprate valgono anche in carriera e negli incontri
+  liberi di chi le ha. Mai contro altre persone: sfida di un amico, incontro tra due telefoni, esercizi del server. La carriera
+  insegna le stesse mosse a chi vince una tappa precisa, sempre facoltativa. Vedi [FightFlow](FIGHTFLOW.md#mosse-da-maestro).
 - Nelle future classificate i pugili saranno alla pari: kit e pugili comprati non varranno.
-- Le tecniche che la carriera insegna gratis online costano solo Coins: mai gemme né euro.
+- Le tecniche di scuola, che la carriera insegna gratis, online costano solo Coins: mai gemme né euro. Quelle da maestro costano
+  Coins o gemme, mai euro.
 - Nessun premio a caso a pagamento.
 
 ## Chi decide
@@ -77,7 +81,7 @@ pubblica). Sul web `CONFIG.sells` è vuoto, e lì il gioco non scrive mai un pre
 
 E due decisioni:
 
-- i premi in denaro della carriera hanno il segno € e vanno rinominati, per non confonderli con soldi veri;
+- i premi della carriera avevano il segno €: dalla [fase 8](FASE-8.md) sono «punti borsa» (`pt`), per non confonderli con soldi veri;
 - il Kit Completo è a 19,99 € invece di 9,99 € come gli altri kit: da confermare.
 
 La pubblicità è pronta e spenta, con le sue regole: [PUBBLICITA.md](PUBBLICITA.md).

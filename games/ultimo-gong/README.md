@@ -3,7 +3,7 @@
 Fino al 23 dicembre 2026 il gioco si chiamava *Ultimo Gong*. Cartelle, chiavi dei salvataggi, progetto Xcode e
 indirizzo del sito conservano quel nome, così le carriere già iniziate non si perdono.
 
-Gioco di boxe 3D per iPhone e iPad. Due pollici, due guantoni: la metà sinistra dello schermo è il sinistro, la destra è il destro. Si parte da una palestra di quartiere, nove avversari dopo c'è il titolo italiano, e poi il giro del mondo: sette zone, sette titoli e il mondiale. I pugili sono 48, tutti inventati, ognuno con la sua scheda e il suo modo di combattere.
+Gioco di boxe 3D per iPhone e iPad. Due pollici, due guantoni: la metà sinistra dello schermo è il sinistro, la destra è il destro. Si parte da una palestra di quartiere, nove avversari dopo c'è il titolo italiano, e poi il giro del mondo: sette zone, sette titoli e il mondiale. I pugili sono 62, tutti inventati, ognuno con la sua scheda e il suo modo di combattere.
 
 È un gioco originale: nomi, personaggi, arene, musica e grafica sono stati fatti per questo progetto e non vengono da altri giochi. Nella versione pubblicata oggi non ci sono pubblicità, attese o acquisti con soldi veri: sono pronti per le app, e spenti ([docs/NEGOZI.md](docs/NEGOZI.md)). La carriera non chiederà mai di comprare qualcosa per finirla. I progressi restano sul dispositivo; se il gioco è pubblicato come pagina su claude.ai, anche nello spazio privato di chi gioca, e si ritrovano su ogni suo dispositivo.
 
@@ -132,13 +132,15 @@ Guantoni, calzoncini, stivaletti, calzettoni, fasce e accessori, con nomi e dise
 
 ## In palestra
 
-Undici esercizi da cinque livelli. I sette principali: sacco pesante, sacco veloce, pera veloce, sparring, corsa, riflessi, circuito completo; in più corda, colpitori, gambe, difesa. Ogni livello ha tre obiettivi, cioè tre stelle; il primo, il punteggio, apre il livello dopo. Le stelle valgono denaro e attrezzatura che non è in vendita. Ogni seduta porta esperienza e qualità a chi si allena: tu o un pugile che hai battuto. Le regole sono in [docs/FASE-3.md](docs/FASE-3.md) e in [docs/OATH-FASE-3.md](docs/OATH-FASE-3.md).
+Undici esercizi da cinque livelli. I sette principali: sacco pesante, sacco veloce, pera veloce, sparring, corsa, riflessi, circuito completo; in più corda, colpitori, gambe, difesa. Ogni livello ha tre obiettivi, cioè tre stelle; il primo, il punteggio, apre il livello dopo. Le stelle valgono punti borsa e attrezzatura che non è in vendita. Ogni seduta porta esperienza e qualità a chi si allena: tu o un pugile che hai battuto. Le regole sono in [docs/FASE-3.md](docs/FASE-3.md) e in [docs/OATH-FASE-3.md](docs/OATH-FASE-3.md).
 
 Sacco veloce, pera veloce, corda e corsa si giocano con due pollici, metà schermo ciascuno: da tastiera J o A a sinistra, L o D a destra.
 
 ## Il giro del mondo
 
-Da **Carriera**, **Giro del mondo** apre un mappamondo con sette zone: Italia, Europa, Messico, Stati Uniti, Medio Oriente, Asia, resto del mondo. Ognuna ha una palestra, un incontro, un torneo, una sfida speciale e un titolo, e si apre vincendo; in giro ci sono anche 25 sfide facoltative. Regole, avversari e premi sono in [docs/FASE-4.md](docs/FASE-4.md).
+Da **Carriera**, **Giro del mondo** apre un mappamondo con sette zone: Italia, Europa, Messico, Stati Uniti, Medio Oriente, Asia, resto del mondo. Ognuna ha una palestra, un incontro, un torneo, una sfida speciale e un titolo, e si apre vincendo; in giro ci sono anche 35 sfide facoltative. Regole, avversari e premi sono in [docs/FASE-4.md](docs/FASE-4.md).
+
+Dopo il campione dei campioni comincia l'atto della leggenda: cinque difese del titolo, tre Leggende da battere a casa loro e l'ultimo gong. **Il tuo libro** tiene i numeri, gli ultimi dieci incontri e i capitoli della carriera; **Stagioni** si apre con il titolo mondiale e non finisce mai. Tutto è in [docs/FASE-8.md](docs/FASE-8.md).
 
 Il globo si gira con un dito e si avvicina con due; con il mouse si trascina e si usa la rotella. Esc torna indietro.
 
@@ -162,7 +164,7 @@ Da **Carriera**, **Pugili** mostra chi hai già incontrato: modello che gira, mi
 
 ```sh
 node --test tests/*.test.mjs   # combattimento, esercizi, carriera, statistiche, mappa, movimento, telecamera, ritmo e qualità grafica, ombre, copia senza rete
-node tests/balance.mjs 60      # percentuali di vittoria per avversario di casa e abilità (TECH=1: con mosse speciali e finali)
+node tests/balance.mjs 60      # percentuali di vittoria per avversario di casa e abilità (TECH=career: con le mosse che insegna la carriera; TECH=bought: anche con quelle da maestro)
 node tests/ladder.mjs 40       # lo stesso per le tappe del giro del mondo e le sfide facoltative
 node tests/stage.mjs ios 8788  # il gioco come dentro un'app, con negozi e annunci finti, da guardare nel browser (anche android)
 node tests/tour.mjs ios        # lo stesso, da solo: acquisti, rimborsi, video, profilo, testi (serve Playwright, dura qualche minuto)
@@ -188,7 +190,7 @@ python tools/build_shorts.py
 python tools/build_boots.py
 ```
 
-I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa, `tools/build_cards.py` li trasforma in retino da stampa. L'icona nasce allo stesso modo: `tools/icons.mjs`, poi `tools/build_icons.py`. Le terre del mappamondo vengono da `tools/build_map.mjs`; i pacchetti che gli servono sono indicati in cima al file. Se aggiungi o togli file Swift, rilancia `ruby tools/make_xcodeproj.rb`; con `PACKAGES=no` davanti fa un progetto senza le librerie di Google: niente annunci, consenso e statistiche, tutto il resto uguale. Se cambi i prezzi in `server/config.js`, rilancia `node tools/make_storekit.mjs`.
+I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa con la luce dei manifesti, `tools/build_cards.py` li ritaglia a colori e ne ricava anche il volto piccolo (solo per i ritratti che trova nella cartella). Con `?studio` in fondo all'indirizzo della pagina e `halftone` in fondo al secondo comando tornano i primi manifesti, in retino da stampa. Un pugile nuovo passa da `tools/roster.py`, `tools/build_more.py`, `tools/weigh.py` e `tools/make_scales.mjs`; `tests/autotune.mjs` e `tools/retune.py` ne trovano salute e potenza. L'icona nasce allo stesso modo: `tools/icons.mjs`, poi `tools/build_icons.py`. Le terre del mappamondo vengono da `tools/build_map.mjs`; i pacchetti che gli servono sono indicati in cima al file. Se aggiungi o togli file Swift, rilancia `ruby tools/make_xcodeproj.rb`; con `PACKAGES=no` davanti fa un progetto senza le librerie di Google: niente annunci, consenso e statistiche, tutto il resto uguale. Se cambi i prezzi in `server/config.js`, rilancia `node tools/make_storekit.mjs`.
 
 ## Cosa è stato verificato
 

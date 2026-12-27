@@ -45,14 +45,16 @@ const PARTS = {
 };
 /** Everybody gets better as the road goes on. What tells one boxer from another is how far he is from what is normal where he is
  *  met: the distance from a straight line through all of them, in units of how much they differ from each other. The line is drawn
- *  through the roster; what comes back measures anybody with it, a mate of the gym or a friend's boxer too. */
+ *  through the forty-eight who were there when the cards were first given out, so that nobody's card moves when somebody else arrives;
+ *  what comes back measures anybody with it, whoever came later, a mate of the gym or a friend's boxer too. */
+const LINE = ALL.slice(0, 48);
 function apart(get) {
-  const x = ALL.map(own), y = ALL.map(get), mx = mean(x), my = mean(y), b = x.reduce((a, v, i) => a + (v - mx) * (y[i] - my), 0) / x.reduce((a, v) => a + (v - mx) ** 2, 0);
+  const x = LINE.map(own), y = LINE.map(get), mx = mean(x), my = mean(y), b = x.reduce((a, v, i) => a + (v - mx) * (y[i] - my), 0) / x.reduce((a, v) => a + (v - mx) ** 2, 0);
   const r = y.map((v, i) => v - my - b * (x[i] - mx)), sd = Math.sqrt(mean(r.map((v) => v * v))) || 1;
   return (f) => Math.max(-2.2, Math.min(2.2, (get(f) - my - b * (own(f) - mx)) / sd));
 }
 const GAUGE = {};
-for (const k of BARS) { const parts = PARTS[k].map(([get, w]) => [apart(get), w]), raw = (f) => parts.reduce((a, [z, w]) => a + z(f) * w, 0), sd = Math.sqrt(mean(ALL.map((f) => raw(f) ** 2))); GAUGE[k] = (f) => raw(f) / sd; }
+for (const k of BARS) { const parts = PARTS[k].map(([get, w]) => [apart(get), w]), raw = (f) => parts.reduce((a, [z, w]) => a + z(f) * w, 0), sd = Math.sqrt(mean(LINE.map((f) => raw(f) ** 2))); GAUGE[k] = (f) => raw(f) / sd; }
 const score = (f) => BARS.map((k) => GAUGE[k](f)), SCORE = new Map(ALL.map((f) => [f.id, score(f)]));
 /** How much a boxer is worth, 50 to 95: the place where he is met along the road. */
 export const worth = (f) => Math.round(50 + (45 * own(f)) / 11.5);

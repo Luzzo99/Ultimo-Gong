@@ -80,7 +80,7 @@ test('AdSense: a video is offered only when there is one, and counts only if it 
 // ---- the same rule everywhere, and the network of the apps -----------------------------------------------------
 test('only on the way back from a fight that has just ended there: not in a cup, not after a belt, a cup, a crown or a new zone', () => {
   assert.equal(plain({ win: true, stop: { kind: 'bout' } }), true); assert.equal(plain({ win: false, stop: { kind: 'title' } }), true); assert.equal(plain({ free: true }), true); assert.equal(plain({ win: true, zones: [] }), true);
-  for (const o of [null, undefined, { more: true }, { title: true }, { crown: true }, { world: true }, { circuit: {} }, { zones: ['x'] }, { win: true, stop: { kind: 'cup' } }, { win: true, stop: { kind: 'title' } }]) assert.equal(plain(o), false, JSON.stringify(o));
+  for (const o of [null, undefined, { more: true }, { title: true }, { crown: true }, { world: true }, { circuit: {} }, { zones: ['x'] }, { win: true, stop: { kind: 'cup' } }, { win: true, stop: { kind: 'title' } }, { legend: true }, { win: true, chapter: 'promessa' }, { win: true, season: 1, badge: [1, 'notaio', 0] }, { win: true, stop: { kind: 'defence' } }, { win: true, stop: { kind: 'legend' } }]) assert.equal(plain(o), false, JSON.stringify(o));
 });
 
 test('never more than so many a day, and what the server asks for is taken only if it is less', async () => {

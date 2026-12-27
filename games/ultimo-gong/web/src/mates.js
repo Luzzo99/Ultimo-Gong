@@ -12,7 +12,7 @@ import { hurt, BARS } from './profile.js';
 import { ALL, CIRCUITS } from './roster.js';
 import { SCALE } from './scales.js';
 import { rng } from './sim.js';
-import { beat, homeOf, leveled, own, seen, stage, TOP, TOUR, zone, zoneOpen } from './world.js';
+import { beat, homeOf, leveled, own, seen, stage, stop, TOP, TOUR, zone, zoneOpen } from './world.js';
 
 /** [at level 0, each level more, how much two boxers of the same level differ, 1 where it is a logarithm because the fight multiplies]. hurt: what
  *  an ordinary punch of his takes away (profile.js), from which his power is found: a jab and a hook of the same power are not the same thing. */
@@ -143,12 +143,15 @@ export function asFoe({ name, id, look, stats, south = false, level = null, reco
 }
 
 // ---- fight now --------------------------------------------------------------------------------------------
-/** The rings where this career has already been let in, nearest first: { arena, song, name }. The hall of the world title only for who has won it. */
+/** Stops with a hall of their own: it opens for a quick fight once the stop has been won. */
+const OWN = ['eu-katowice', 'us-lasvegas', 'le-ultimo'];
+/** The rings where this career has already been let in, nearest first: { arena, song, name }. The hall of the world title only for who has won it, and so the halls of a single stop (OWN). */
 export function places(s) {
   return [
     ...CIRCUITS.filter((c) => s.beaten.length >= c.need).map((c) => ({ arena: c.arena, song: c.id, name: c.name })),
     ...TOUR.filter((z) => z.id !== 'italia' && zoneOpen(s, z)).map((z) => ({ arena: z.arena, song: z.song, name: z.name })),
     ...(s.won.includes('mo-title') ? [zone('mondo')] : []).map((z) => ({ arena: z.arena, song: z.song, name: z.name })),
+    ...OWN.filter((id) => s.won.includes(id)).map(stop).filter((p) => p && p.arena).map((p) => ({ arena: p.arena, song: p.song || p.arena, name: p.name })),
   ];
 }
 /** A free fight as main.js wants it, less `me`, who goes up from the player's corner. */

@@ -28,7 +28,7 @@ function answer(e, S, r, alone, gap, time) {
 }
 
 /** note(answer, punch): told about every decision, for whoever studies them. tech: { moves, finish }, the techniques he has learned (none if it is
- *  left out); he uses them as often as he knows how to use the rest.
+ *  left out); he uses them as often as he knows how to use the rest, or as often as tech.use says (1: every time that they are possible).
  *  chain: combinations, lists of punches; with them he throws nothing else when he is not answering. */
 export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = null, tech = null, chain = null, ...more }) {
   const S = typeof skill === 'string' ? SKILL[skill] : skill, r = rng(seed * 7919 + 13), m = new Match({ player: { ...playerSpec(stats, perks), ...tech }, foe, seed, ease, ...more }), p = m.p;
@@ -71,7 +71,7 @@ export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = nul
     if (far && m.clock > next && !p.guardOn && !danger && !wall && p.st > p.stMax * 0.35) { if (!walkT) walk(0, 1, 0.12); } // whoever uses the feet measures the distance first
     else if (m.clock > next && !p.guardOn && !wall && (!danger || r() < S.brave * 0.03 || hot) && (p.st > p.stMax * 0.3 * S.smart || hot) && !todo.length) {
       const way = tech && m.what();
-      if (way && way.k !== 'sign' && r() < (way.k === 'finish' ? 0.2 + S.know * 0.8 : S.know * 0.7)) m.special();
+      if (way && way.k !== 'sign' && r() < (tech.use ?? (way.k === 'finish' ? 0.2 + S.know * 0.8 : S.know * 0.7))) m.special();
       else if (p.grit >= 100 && r() < 0.5) m.special();
       else {
         const f = m.f, last = p.act ? p.act.side : r() < 0.5 ? 'L' : 'R'; let side = last === 'L' ? 'R' : 'L', k = hot && r() < S.smart ? (r() < 0.5 ? 'hook' : 'upper') : r() < S.vary ? kinds[Math.floor(r() * 4)] : 'straight';

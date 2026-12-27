@@ -54,7 +54,7 @@ function fights(f, skill, n = 20, lv = f.lv ?? 6) {
 const reads = (id, list) => with_(id, { ...foe(id).mind, reads: list });
 
 test('every boxer has a country, a style and a head of his own', () => {
-  assert.equal(ALL.length, 48); assert.deepEqual(Object.keys(TRAITS).sort(), ALL.map((f) => f.id).sort());
+  assert.equal(ALL.length, 62); assert.deepEqual(Object.keys(TRAITS).sort(), ALL.map((f) => f.id).sort());
   const tokens = /^(~?(L|R|HL|HR|UL|UR|BL|BR)\*?|w\d+|W\d+)$/;
   for (const f of ALL) {
     const M = f.mind; assert.ok(M && typeof M === 'object', f.id); assert.match(f.cc, /^[A-Z]{2}$/, f.id); assert.ok(f.nation && f.from.includes(f.nation === 'Inghilterra' ? 'Inghilterra' : f.nation) || f.from, f.id);
@@ -64,7 +64,7 @@ test('every boxer has a country, a style and a head of his own', () => {
     for (const k of ['ropes', 'kill']) if (M[k]) for (const t of M[k].split(' ')) assert.match(t, tokens, `${f.id}.${k}: ${t}`);
     for (const k in M) assert.ok(['start', 'hurt', 'lead', 'trail', 'reads', 'ropes', 'kill'].includes(k), `${f.id}.${k}`);
   }
-  assert.equal(new Set(ALL.map((f) => JSON.stringify(f.mind))).size, 48, 'no two heads are the same');
+  assert.equal(new Set(ALL.map((f) => JSON.stringify(f.mind))).size, 62, 'no two heads are the same');
   for (const s of STYLES) assert.ok(ALL.filter((f) => f.style === s).length >= 3, s);
   for (const r of READS) assert.ok(ALL.filter((f) => f.mind.reads?.includes(r)).length >= 8, r);
   for (const k of [...STARTS, ...HURTS, ...LEADS]) assert.ok(ALL.some((f) => [f.mind.start, f.mind.hurt, f.mind.lead].includes(k)), k);

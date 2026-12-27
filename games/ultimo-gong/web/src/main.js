@@ -36,6 +36,7 @@ import { partner } from './sparring.js';
 import { Studio } from './studio.js';
 import { bodyId, bring as shapes, measure, ready as shapesReady } from './maker.js';
 import { shaped } from './maker-rules.js';
+import { deal } from './season.js';
 import { dots, T } from './text.js';
 import { BUTTONS, count, GOALS, HALVES, LIVE } from './games.js';
 import { MOST, NAMES } from './combos.js';
@@ -43,6 +44,7 @@ import { Haptics } from './haptics.js';
 import { adjust, hand, steer } from './camera.js';
 import { sight } from './flow.js';
 import { isDodge, DODGE } from './moves.js';
+import { owned } from './owned.js';
 import { COST, FINISH, FINISHERS } from './specials.js';
 import { knobs, parseSigns, printSigns, REACH, rest } from './thumbs.js';
 import { ACTIONS, bind, DEFAULT, label, parseMap, printMap, same } from './pads.js';
@@ -58,7 +60,7 @@ const PACE = 'ultimo-gong-pace2', PACE_OLD = 'ultimo-gong-pace'; // how much pic
 
 export class App {
   constructor() {
-    this.career = new Career(); this.career.mesh = bodyId; this.studio = new Studio(this); this.mail = new Mailbox(() => this.mailed()); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.then = 0; this.beat = 0; this.bad = 0; this.kind = ''; this.sceneKind = ''; this.pageCh = null; this.pageAt = 0; this.page = 0;
+    this.career = new Career(undefined, { taught: owned() }); this.career.mesh = bodyId; this.studio = new Studio(this); this.mail = new Mailbox(() => this.mailed()); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.then = 0; this.beat = 0; this.bad = 0; this.kind = ''; this.sceneKind = ''; this.pageCh = null; this.pageAt = 0; this.page = 0;
     this.haptics = new Haptics(); this.canBuzz = !!native() || shell.has('haptic') || !!this.haptics.way;
     this.atlas = new Atlas(this);
     this.ads = new Ads({ hush: (on) => (on ? this.sound.ctx?.suspend().catch(() => {}) : this.sound.unlock()) });
@@ -303,7 +305,8 @@ export class App {
       look: () => { this.keepName(); const d = this.draft, plain = !d.name || Object.values(T.names).includes(d.name); d.id = v; if (plain) d.name = T.names[v]; this.showDraft(); },
       guard: () => { this.keepName(); this.draft.south = v === '1'; this.showDraft(); },
       born: () => { this.keepName(); const d = this.draft; this.career.begin({ ...d, name: d.name.trim() || T.names[d.id] }); this.studio.portrait(); this.sound.play('stamp'); this.lesson(); },
-      hub: () => this.hub(), hubNew: () => { const news = this.news || []; this.news = null; if (news.length) return this.map({ zone: 'mondo', news }); this.hub(); },
+      hub: () => this.hub(), life: () => this.story(+v || 0), season: () => this.season(), seasonNew: () => { if (this.career.newSeason((Math.random() * 1e9) | 0)) { this.sound.play('stamp', { v: 0.6 }); this.buzz('success'); } this.season(); }, seasonGo: () => this.told('seasonGo', '', () => this.fight('', this.seasonCard())),
+      hubNew: () => { const news = this.news || []; this.news = null; if (news.length) return this.map({ zone: 'mondo', news }); this.hub(); },
       board: () => { this.onMap = this.world === this.atlas.globe; this.from = 'board'; this.veil(true); this.ui.board(); }, boardOrHub: () => (this.from === 'board' ? this.do('board') : this.from === 'map' ? this.do('mapAt', 'it-bout') : this.road()),
       foe: () => { if (!el.closest('.solid')) this.from = this.world === this.atlas.globe ? 'map' : 'career'; this.veil(true); this.ui.sheet(foeById(v)); },
       map: () => this.map({}), mapAt: () => this.map({ stop: v }), mapBack: () => this.atlas.back(), zone: () => { if (this.atlas.busy) return; this.atlas.town = ''; this.atlas.go(v); this.tune(); }, stop: () => { if (!this.atlas.busy) this.atlas.go('', v); }, town: () => { if (!this.atlas.busy) this.atlas.town_(v); },
@@ -318,16 +321,16 @@ export class App {
       wear: () => { this.career.wear(v); this.sound.play('stamp', { v: 0.6 }); if (el.closest('.custom')) this.mirror(item(v).slot); else this.locker(this.lock.slot, v); }, buy: () => { if (this.career.buy(v)) { this.sound.play('coins'); this.buzz('success'); } this.locker(this.lock.slot, v); },
       guard2: () => { this.career.identity({ south: v === '1' }); this.mirror(); }, myface: () => { this.keepName(); this.career.identity({ id: v }); this.refit(); this.mirror(); setTimeout(() => this.studio.portrait(), 60); },
       maker: () => { this.keepName(); this.studio.open(); }, makeBack: () => this.studio.back(), makeTab: () => this.studio.show(+v), makePick: () => this.studio.pick(v), makeReset: () => this.studio.reset(), makeSave: () => this.studio.save(), makeDrop: () => this.studio.close(), makeStay: () => el.closest('.modal').remove(),
-      rankTab: () => this.ranking(+v), rankIn: () => this.ranking(0, v), rankBoxer: () => this.boxer(v, 'rank'), post: () => this.post(v), postSend: () => this.postSend(), postOpen: () => this.postOpen(), postDrop: () => this.post(''), postEven: () => { this.even = v === '1'; this.post(); }, postReply: () => this.postSend(true), postGo: () => { if (this.guest) this.told('postGo', '', () => this.fight('', this.guestCard())); }, again: () => this.fight('', this.card),
+      rankTab: () => this.ranking(+v), rankIn: () => this.ranking(0, v), rankBoxer: () => this.boxer(v, 'rank'), post: () => this.post(v), postSend: () => this.postSend(), postOpen: () => this.postOpen(), postDrop: () => this.post(''), postEven: () => { this.even = v === '1'; this.post(); }, postReply: () => this.postSend(true), postGo: () => { if (this.guest) this.told('postGo', '', () => this.fight('', this.guestCard())); }, again: () => this.fight('', this.card.season ? this.seasonCard() : this.card),
       roster: () => this.roster(v), boxer: () => this.boxer(v), free: () => this.freePage(), freeMe: () => this.freePage({ me: v || '', ...(el.closest('.boxer') ? { side: 'career' } : {}) }), freeFoe: () => this.freePage({ foe: v }), freeSide: () => this.freeSide(v === '1' ? 'online' : 'career'), freeRounds: () => this.freePage({ rounds: [1, 3, 5][+v] || 3 }),
       freeGo: () => this.told('freeGo', '', () => this.fight('', this.freeCard())),
-      combos: () => { this.veil(true); if (this.series) this.ui.listAt = this.ui.keptAt; this.series = null; this.ui.combos(); },
+      combos: () => { this.veil(true); if (this.series) this.ui.listAt = this.ui.keptAt; this.series = null; if (!s.told) { s.told = true; this.career.save(); } this.ui.combos(); },
       compose: () => { const i = +v, q = s.mine[i], used = s.mine.map((x) => x && x.n), n = q ? q.n : NAMES.findIndex((_, j) => !used.includes(j)); this.series = { i, n, seq: q ? q.seq.slice() : [] }; this.ui.compose(this.series); },
       cAdd: () => { const q = this.series; if (q.seq.length < MOST) q.seq.push(v); this.ui.compose(q); }, cUndo: () => { this.series.seq.pop(); this.ui.compose(this.series); },
       cName: () => { const q = this.series, used = s.mine.filter((x, j) => x && j !== q.i).map((x) => x.n); do q.n = (q.n + 1) % NAMES.length; while (used.includes(q.n)); this.ui.compose(q); },
-      cSave: () => { const q = this.series, why = this.career.compose(q.i, q.seq, q.n); if (why) return this.toast(T.tech.compose.fault[why]); this.sound.play('stamp', { v: 0.5 }); this.toast(T.tech.compose.saved); this.do('combos', '', el); }, cDrop: () => { this.career.compose(this.series.i, null); this.do('combos', '', el); }, finisher: () => { if (this.career.finisher(v)) this.sound.play('stamp', { v: 0.5 }); this.ui.combos(); }, options: () => { this.hall('options'); this.veil(false); this.ui.options(); }, camPage: async () => { if (v !== 'pause') { if (!(await this.settle())) return; this.veil(false); g.view('camera', { cut: true }); } this.ui.camera(v); }, camView: () => { this.camera({ page: true, view: +v }); this.ui.camera(this.ui.camFrom); }, camReset: () => { this.camera({ page: true, reset: true }); this.ui.camera(this.ui.camFrom); }, optionsPause: () => this.ui.options('pause'), pauseBack: () => this.ui.pause(this.bout ? (this.friend.active ? 'net' : 'fight') : this.gym.ring ? 'spar' : 'drill'),
+      cSave: () => { const q = this.series, why = this.career.compose(q.i, q.seq, q.n); if (why) return this.toast(T.tech.compose.fault[why]); this.sound.play('stamp', { v: 0.5 }); this.toast(T.tech.compose.saved); this.do('combos', '', el); }, cDrop: () => { this.career.compose(this.series.i, null); this.do('combos', '', el); }, finisher: () => { if (this.career.finisher(v)) this.sound.play('stamp', { v: 0.5 }); this.ui.combos(); }, equip: () => { if (this.career.equip(...v.split(':'))) this.sound.play('stamp', { v: 0.5 }); this.ui.combos(); }, options: () => { this.hall('options'); this.veil(false); this.ui.options(); }, camPage: async () => { if (v !== 'pause') { if (!(await this.settle())) return; this.veil(false); g.view('camera', { cut: true }); } this.ui.camera(v); }, camView: () => { this.camera({ page: true, view: +v }); this.ui.camera(this.ui.camFrom); }, camReset: () => { this.camera({ page: true, reset: true }); this.ui.camera(this.ui.camFrom); }, optionsPause: () => this.ui.options('pause'), pauseBack: () => this.ui.pause(this.bout ? (this.friend.active ? 'net' : 'fight') : this.gym.ring ? 'spar' : 'drill'),
       home: () => { const h = this.home; if (h.news) h.renew(); else if (h.way === 'ask') h.ask(); else this.ui.homeSteps(); }, homeShut: () => el.closest('.modal').remove(),
-      how: () => this.ui.how(v), credits: () => this.ui.credits(), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(), lessonHere: () => this.lesson(), known: () => { s.swipe = s.flow = s.dual = true; s.advice = Math.max(s.advice, s.fights + 2); this.career.save(); this.do(...el.dataset.then.split('|'), el); },
+      how: () => this.ui.how(v), credits: () => this.ui.credits(), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(), lessonHere: () => this.lesson(), known: () => { s.swipe = s.flow = s.dual = true; s.advice = Math.max(s.advice, s.fights + 2); this.career.save(); this.do(...el.dataset.then.split('|'), el); }, heard: () => { s.told = true; this.career.save(); this.do(...el.dataset.then.split('|'), el); },
       controls: () => { if (v !== 'pause') this.veil(true); this.ui.controls(v || 'hub'); }, bind: () => this.bindAsk(v),
       diag: () => { if (v !== 'pause') this.veil(true); this.ui.diag(v || 'hub'); },
       privacy: () => { this.veil(false); this.host.privacy.page(); }, prv: () => this.host.privacy.take(v, el), notice: () => shell.url(v),
@@ -380,7 +383,7 @@ export class App {
   part() { const w = this.world; this.sound.arena(0); if (w && !this.bout) w.leave(); this.world = null; }
   /** The hall of the menus, behind a page (see PAGES in lobby.js). Whoever comes from another place walks in out of the dark. */
   hall(page, o = {}) {
-    const L = this.lobby, away = this.world !== L; if (away) { this.part(); L.enter(); this.world = L; this.last = performance.now(); } this.sound.arena(page === 'title' ? 0.12 : page === 'home' || page === 'ending' ? 0.6 : 0.35); L.show(page, { cut: away, ...o });
+    const L = this.lobby, away = this.world !== L; if (away) { this.part(); L.enter(); this.world = L; this.last = performance.now(); } this.sound.arena(page === 'title' ? 0.12 : page === 'home' || page === 'ending' || page === 'legend' ? 0.6 : 0.35); L.show(page, { cut: away, ...o });
   }
   /** Into the gym of the zone where he is, to train. Its walls are put up the first time: a card covers it. */
   async settle() {
@@ -403,12 +406,18 @@ export class App {
   async hub() {
     this.endDrill(); this.mode = 'menu'; const back = this.take(this.waiting);
     this.veil(false); this.input.enable(false); this.hud.clear(); this.lobby.player(this.career.player()); this.hall('home');
-    this.ui.hub(back ? T.adaFound : ''); this.sound.audience(0); this.sound.muffle(false); this.sound.music('lobby', 0.4);
+    const s = this.career.s, tell = !back && this.career.unsaid && !(s.lesson && !s.swipe); if (tell) { s.act = true; this.career.save(); } // once
+    this.ui.hub(back ? T.adaFound : '', tell); this.sound.audience(0); this.sound.muffle(false); this.sound.music('lobby', 0.4);
   }
   /** A page of the hall: who is there, and what is seen behind it. */
   seat(page, who = this.career.player(), o) { this.mode = 'menu'; this.veil(false); this.lobby.player(who); this.hall(page, o); }
   /** The career: the next fight, and the ways into its world. */
   road() { this.endDrill(); this.seat('career'); this.ui.career(); this.sound.music('lobby', 0.55); }
+  /** His book, and the seasons after the world title. */
+  story(tab = 0) { this.seat('life'); this.ui.life(tab); }
+  season() { this.endDrill(); this.seat('season'); this.ui.season(); this.sound.music('lobby', 0.55); }
+  /** The next fight of the season, as fight() wants it. */
+  seasonCard() { return { ...deal(this.career.s), me: this.career.player() }; }
   /** His own boxer, before a mirror. slot: what has just been put on. */
   mirror(slot = '') { this.seat('custom', this.career.player(), { slot }); this.ui.custom(); }
   ranking(tab = 0, weight = '') { this.rankAt = [tab, weight]; this.seat('rank'); this.ui.rank(tab, weight); }
@@ -517,7 +526,10 @@ export class App {
     const l = T.last.l; this.opt.sweep = T.sweep = l < 72 ? 0 : l < 112 ? 1 : 2;
   }
   /** Whoever has a career from before the gestures, or from before the two buttons, sees them once, on paper, before the next bell. */
-  told(a, v, go) { if ((this.career.s.swipe && this.career.s.flow && this.career.s.dual) || this.desk || (this.world === this.atlas.globe && this.atlas.busy)) return go(); this.ui.news(a, v); }
+  told(a, v, go) {
+    if (this.world === this.atlas.globe && this.atlas.busy) return go(); const s = this.career.s, new_ = this.career.news; if (!(s.swipe && s.flow && s.dual) && !this.desk) return this.ui.news(a, v);
+    if (new_.length) return this.ui.taught(a, v, new_); go(); // and the techniques that came into the game after he had won them
+  }
   /** What the lesson is asking for: words, and a finger that shows it. half: its second part. */
   lessonShow(w, half) {
     const L = T.lesson, desk = this.desk, h = this.hud, words = (half && L.then[w.id]) || (desk && L.desk[w.id]) || L.steps[w.id], show = (half && w.after) || w.show;
@@ -593,10 +605,10 @@ export class App {
   }
 
   // ---- the fight ---------------------------------------------------------------------------------------
-  /** id: a stop of the map or an opponent at home. free: a fight outside the career instead, see freeCard(). */
+  /** id: a stop of the map or an opponent at home. free: a fight that somebody else has dealt instead: outside the career, see freeCard(), or of a season, see seasonCard(). */
   async fight(id, free = null) {
     const p = free ? null : stop(id === 'it-title' ? '' : id), s = this.career.s, c = free || (p ? card(p, s.cup?.id === p.id ? s.cup.step : 0, levelOf(s, p)) : null), f = c ? c.foe : foeById(id === 'it-title' ? 'santoro' : id), me = free ? free.me : this.career.player(), S = this.sound; if (!f || this.mode === 'loading') return;
-    if (!free) this.career.travel(p ? p.zone : 'italia'); this.card = c; this.host.began(c, f); this.ads.warm(); const carry = c && c.step ? s.cup.hp : 1, H = CIRCUITS[f.circuit], net = c && c.net;
+    if (!free) this.career.travel(p ? p.zone : 'italia'); this.card = c; this.host.began(c, f); this.ads.warm(); const carry = c && c.season ? c.carry : c && c.step ? s.cup.hp : 1, H = CIRCUITS[f.circuit], net = c && c.net;
     this.mode = 'loading'; this.loading = true; this.veil(false); this.hud.clear(); this.input.enable(false); this.sound.ui('cut'); await this.ui.wipe(); if (this.mode !== 'loading') return; this.ui.vs(me, f, c);
     // Against another phone the fight may stop being wanted while it is put together: the other one has gone.
     const unwanted = () => { if (!net || !net.dead) return false; this.loading = false; if (this.bout) this.dropBout(); this.toHall('multi'); return true; };
@@ -791,16 +803,18 @@ export class App {
     const m = this.bout.match, tally = tallyOf(m);
     if (this.card?.free && this.me.online) return { free: true, online: true, win: r.winner === 'p', first: false, purse: 0, sessions: 0, zones: [], growth: null }; // the boxer of the account: this phone played it alone, so it counts for nothing, here and there
     if (this.card?.free) { const growth = r.forfeit ? null : this.career.earn(this.me.key, r, tally, this.foe, true); if (growth) this.career.save(); if (this.card.guest) this.fought = r; return { free: true, win: r.winner === 'p', first: false, purse: 0, sessions: 0, zones: [], growth }; } // no purse and no record: experience all the same
+    if (this.card?.season) return this.career.settleSeason(this.card, { ...r, left: m.p.hp / m.p.max, tally });
     return this.card ? this.career.settleStop(this.card, { ...r, left: m.p.hp / m.p.max, tally }) : this.career.settle(this.foe, { ...r, tally });
   }
   after() {
-    const o = this.out || {}, crown = o.crown || o.world, news = o.zones || [];
+    const o = this.out || {}, crown = o.crown || o.world || o.legend, news = o.zones || [];
+    if (o.season) { this.dropBout(); this.toHall('season'); return this.season(); }
     if (o.free) { const back = this.card?.back === 'multi' ? 'multi' : 'quick'; this.dropBout(); this.toHall(back); this.mode = 'menu'; this.sound.music('lobby', 0.5); return back === 'multi' ? this.post() : this.freePage(); } // back where the corners are chosen
     if (!crown && (o.stop || news.length)) { // back on the map, where there is something to see
       this.dropBout(); this.atlas.over = o.stop && o.win && !o.more ? o.stop.id : ''; this.world = null; $('top').hidden = false; this.mode = 'menu'; this.lobby.player(this.career.player()); return this.map(news.length ? { zone: 'mondo', news } : o.win && o.first && !o.more ? { zone: o.stop.zone } : { stop: o.stop.id });
     }
-    this.news = news; this.dropBout(); this.toHall(crown ? 'ending' : 'career');
-    if (crown) { this.mode = 'menu'; this.ui.ending(this.career.s.name, !!o.world); this.sound.music('entrance', 0.9); this.sound.play('gong', { v: 0.8, exact: true, room: 0.5 }); } else if (this.waiting) this.hub(); else this.road();
+    this.news = news; this.dropBout(); this.toHall(o.legend ? 'legend' : crown ? 'ending' : 'career');
+    if (crown) { this.mode = 'menu'; this.ui.ending(this.career.s.name, o.legend ? 'legend' : o.world ? 'world' : 'end'); this.sound.music('entrance', 0.9); this.sound.play('gong', { v: 0.8, exact: true, room: 0.5 }); } else if (this.waiting) this.hub(); else this.road();
   }
 
   // ---- pause ----------------------------------------------------------------------------------------------

@@ -3,7 +3,7 @@
 import { ALL } from './roster.js';
 import { corner, engine, recipe, START, STATS } from './stats.js';
 import { SCALE } from './scales.js';
-import { MOVES } from './specials.js';
+import { DUEL } from './specials.js';
 
 /** Raised when the messages change: a phone with an old page is told to reload it. */
 export const PROTOCOL = 3;
@@ -29,7 +29,7 @@ export function level(id) {
 }
 export function fighter(id) {
   const f = byId.get(id);
-  return { id, spec: { ...engine(level(id), {}, f ? [recipe(f)] : []), moves: Object.keys(MOVES), finish: 'gong' }, // the same techniques for both
+  return { id, spec: { ...engine(level(id), {}, f ? [recipe(f)] : []), moves: [...DUEL], finish: 'gong' }, // the same techniques for both, and none that can be bought
     south: !!f?.south, size: SCALE[id] || 1 };
 }
 

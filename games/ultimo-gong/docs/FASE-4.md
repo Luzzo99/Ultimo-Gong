@@ -78,6 +78,9 @@ Un mappamondo in rilievo, disegnato dal motore del gioco: terre vere, un colore 
 
 Quando si parte, una freccia vola lungo la rotta fino alla città dell'incontro. Quando si apre una zona, il globo gira e la mostra.
 Ci sono sette arene nuove, una per ogni zona estera più lo Stadio della Lanterna per il mondiale, ognuna con luci e musica proprie.
+Dopo se ne sono aggiunte tre che appartengono a una tappa sola: la miniera di Katowice, il casinò di Las Vegas e la vecchia
+sala dell'Arsenale, tenuta per l'ultimo incontro. Si scelgono negli incontri rapidi dopo aver vinto la loro tappa. Misure in
+[GRAFICA](GRAFICA.md).
 
 ## Che cosa è cambiato per chi stava già giocando
 

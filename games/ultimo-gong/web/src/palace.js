@@ -509,6 +509,7 @@ export const SHOTS = {
   spar: { at: [1.50, 1.16, 2.86], to: [0.36, 1.12, 0.55], tall: 1.62, wide: 1.85, light: { x: 0.32, z: 0.55, yaw: 0.41, side: -1 }, soft: 0.8, focus: 4.6, pool: [0.6, 0.6], drift: { turn: 0.12, push: 0.10, time: 12 } },
   shadow: { at: [8.35, 1.30, 6.20], to: [6.6, 1.10, 3.4], tall: 1.9, wide: 1.4, light: { x: 6.6, z: 3.4, yaw: 0.56, side: 1 }, soft: 0.8, focus: 4.7, drift: { turn: 0.06, push: 0.15, time: 14 } },
   corner: { at: [2.62, 1.30, 0.75], to: [2.10, 0.98, -2.35], tall: 1.50, wide: 1.55, light: { x: 2.1, z: -2.3, yaw: 0.16, side: 1 }, soft: 0.8, focus: 4.6, pool: [0.4, 0.6], seat: SPOTS.corner.stool, drift: { turn: 0.04, push: 0.10, time: 14 } },
+  legacy: { at: [2.70, 1.24, 0.85], to: [2.08, 1.02, -2.35], tall: 1.62, wide: 1.6, light: { x: 2.1, z: -2.3, yaw: 0.16, side: 1, k: 1.3 }, soft: 0.7, focus: 4.8, pool: [0.6, 0.7], gate: 0.16, smoke: 0.24, bloom: 0.26, seat: SPOTS.corner.stool, drift: { turn: 0.05, push: 0.16, time: 20 } }, // the corner on the night of the last gong
   entrance: { at: [0.35, 1.05, -5.75], to: [0, 1.02, -10], tall: 2.25, wide: 1.6, light: { x: 0, z: -10, yaw: 0.08, side: 1, k: 1.3 }, soft: 0.6, focus: 6.4, gate: 0.20, smoke: 0.24, bloom: 0.28, drift: { turn: 0.02, time: 10 } },
 };
 /** The shot for this shape of screen. */

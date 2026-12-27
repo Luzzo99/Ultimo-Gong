@@ -6,7 +6,7 @@ import { recipe, tierOf } from './stats.js';
 import { CODE } from './net.js';
 import { COMBOS } from './sim.js';
 import { fault, MOST, NAMES, PLACES, PUNCHES, places, worth } from './combos.js';
-import { COST, FINISH, FINISHERS, LEARNED, MOVES, RUN } from './specials.js';
+import { COST, costOf, FINISH, FINISHERS, LEARNED, MOVES, RUN, slotOf, SLOTS } from './specials.js';
 import { LIMITS } from './career.js';
 import { DOES, parseSigns, SIGNS } from './thumbs.js';
 import { ACTIONS, label } from './pads.js';
@@ -17,11 +17,14 @@ import { LV } from './drills.js';
 import { count, GOALS, LEVELS, PAY } from './games.js';
 import { frame, hand } from './camera.js';
 import { beat, own, seen, stop, TOUR } from './world.js';
+import { read } from './life.js';
+import { ALL_OF } from './season.js';
 import { ada, btn, clock, edges, face, G, glyph, grown, head, ico, levelNote, pick, picture, progress, punchSign, rankBadge, scores, seg, STEPS, tenBars } from './bits.js';
 import { Pages } from './pages.js';
 
 const card = picture;
-const SERIES = Object.keys(MOVES).filter((k) => MOVES[k].blows), COUNTERS = Object.keys(MOVES).filter((k) => !MOVES[k].blows);
+/** The moves that answer to each way in, the older one first; which ways are a defence and which a combination; what a master's move costs. */
+const ANSWERS = Object.fromEntries(SLOTS.map((k) => [k, Object.keys(MOVES).filter((id) => slotOf(id) === k)])), DEFENCES = SLOTS.filter((k) => !MOVES[ANSWERS[k][0]].blows), CHAINS = SLOTS.filter((k) => !DEFENCES.includes(k)), DEAR = Math.max(...Object.keys(MOVES).map(costOf));
 /** A punch as the glass wants it, and its name, for the hand he leads with. */
 const blow = (x, south) => { const [t, s] = x.split(' '), side = south ? (s === 'L' ? 'R' : 'L') : s; return { sign: gesture(...drawn(t, side, south ? 'R' : 'L')), name: T.tech.punches[t === 'straight' ? x : `${t} ${side}`] }; };
 
@@ -130,13 +133,13 @@ export class Ui {
   sheet(f) {
     const won = this.c.s.beaten.includes(f.id);
     this.set(`<section class="screen solid" data-at="sheet">${head(CIRCUITS[f.circuit].name, 'boardOrHub')}<div class="scroll"><div class="poster" style="${G(f)}"><div class="top">${T.presents}</div><div class="nm">${esc(f.nick)}</div><div class="fl">${esc(f.first)} ${esc(f.last)}</div><img class="cut" src="${card(f.id)}" alt="">
-      <div class="facts"><div><b>${f.record}</b>${T.board.record}</div><div><b>${f.rounds}</b>${T.board.rounds}</div><div><b>${T.euro(won ? Math.round(f.purse * 0.25 / 10) * 10 : f.purse)}</b>${T.board.purse}</div></div></div>
+      <div class="facts"><div><b>${f.record}</b>${T.board.record}</div><div><b>${f.rounds}</b>${T.board.rounds}</div><div><b>${T.pt(won ? Math.round(f.purse * 0.25 / 10) * 10 : f.purse)}</b>${T.board.purse}</div></div></div>
       <div class="note">${esc(f.bio)}${f.south ? ` <b style="display:inline;font-size:17px">${T.board.south}.</b>` : ''}</div><div class="note"><b>${T.board.sig}: ${esc(f.sig.name)}</b>${esc(f.sig.tip)}</div><div style="margin-top:6px">${ada(f.ada)}</div>${won ? `<p class="small" style="margin-top:10px">${T.board.free}</p>` : ''}</div>${btn('fight', T.board.up, 'red big wide', f.id)}</section>`);
   }
 
-  /** c: the fight as the map dealt it, or null for the circuits at home. */
+  /** c: the fight as the map or the season dealt it, or null for the circuits at home. */
   vs(me, f, c = null) {
-    const h = CIRCUITS[f.circuit], p = c && c.stop, name = c && c.net ? T.net.title : c && c.free ? T.free.title : p ? p.name : h.name, where = c && c.free ? T.free.rounds(c.rounds) : p ? `${esc(p.city)}${c.of > 1 ? `, ${T.map.round(c.step, c.of)}` : ''}${p.rule && T.map.rules[p.rule.k] ? `. ${T.map.rules[p.rule.k][0]}` : ''}` : h.place.toLowerCase();
+    const h = CIRCUITS[f.circuit], p = c && c.stop, rule = c && c.rule && T.map.rules[c.rule.k] ? `. ${T.map.rules[c.rule.k][0]}` : '', name = c && c.net ? T.net.title : c && c.free ? T.free.title : c && c.season ? T.season.name(c.season) : p ? p.name : h.name, where = c && c.free ? T.free.rounds(c.rounds) : c && c.season ? `${T.season.fight(c.i + 1, ALL_OF)}${c.of > 1 ? `, ${T.map.round(c.step, c.of)}` : ''}${rule}` : p ? `${esc(p.city)}${c.of > 1 ? `, ${T.map.round(c.step, c.of)}` : ''}${rule}` : h.place.toLowerCase();
     const big = (t) => { t = t.replace(/\u00a0/g, ' '); const n = Math.max(...t.split(' ').map((x) => x.length)); return `<b${n > 9 ? ` style="--k:${(9 / n).toFixed(2)}"` : ''}>${esc(t)}</b>`; };
     this.set(`<section class="screen versus" style="${p ? `--g:var(--${p.zone})` : G(f)}"><div class="half a"><img src="${card(me.id)}" alt=""><div>${big(me.name.split(' ')[0])}<span>${esc(me.name.split(' ').slice(1).join(' '))}</span></div></div><div class="mid"><div><b>${T.vs}</b><small>${esc(name)}<br>${where}</small></div></div><div class="half b"><img src="${card(f.id)}" alt=""><div>${big(f.nick)}<span>${c && c.net ? esc(f.sub) : `${esc(f.first)} ${esc(f.last)}`}</span></div></div><div class="ink"><i id="vsbar"></i></div></section>`);
   }
@@ -159,9 +162,11 @@ export class Ui {
     const row = (l, a, b) => `<span>${l}</span><span>${a}</span><span>${b}</span>`, cards = scores(r);
     this.set(`<section class="screen result"><div class="cols"><div class="said"><div class="ttl ${w ? 'w' : ''}">${title}</div><div class="how">${T.result[r.how]}${cards}. ${T.result.at(r.round, clock(r.time))}</div>${w ? `<p>«${esc(foe.lines.lose)}» ${esc(foe.first)}</p>` : ada(pick(T.adaLose))}</div><div class="sum">
       <div class="tally"><span></span><span class="hd">${esc(m.name.split(' ')[0])}</span><span class="hd">${esc(foe.nick)}</span>${row(T.result.landed, p.landed, f.landed)}${row(T.result.dodged, p.dodged + p.parried, f.dodged)}${row(T.result.best, p.best, f.best)}${row(T.result.downs, m.f.downs, m.p.downs)}</div>
-      <div class="gain">${p0 && w && out.first && !out.more && (p0.kind === 'cup' || p0.kind === 'dare') ? `<span class="alt">${icon(T.map.icons[p0.kind])}${T.result[p0.kind]}</span>` : ''}${grown(out.growth)}${out.title ? `<span class="alt">${icon('belt')}${esc(out.title)}</span>` : ''}${out.purse ? `<span>+ ${T.euro(out.purse)}</span>` : ''}${out.sessions ? `<span class="alt">+ ${out.sessions === 1 ? T.result.one : T.result.sessions}</span>` : ''}${out.learned ? [...out.learned.moves.map((id) => T.moves[id]), ...out.learned.finishers.map((id) => T.finishers[id])].map((x) => `<span class="alt">${icon('glove')}${T.result.learned(x.name)}</span>`).join('') : ''}${out.circuit ? `<span class="alt">${T.result.newCircuit}</span>` : ''}${out.prize ? `<span class="alt">${T.prizeWon(esc(out.prize.name))}</span>` : ''}${(out.unlocked || []).map((g) => `<span class="alt">${T.locker.unlocked(T.locker.one[g.slot], esc(g.name))}</span>`).join('')}${out.more ? `<span class="alt">${T.result.through(T.map.round(out.step + 1, out.of))}</span>` : ''}${out.zones.map((z) => `<span class="alt">${T.result.newZone(esc(z.name))}</span>`).join('')}</div>
-      <div class="row">${out.free ? btn('again', T.free.again, 'ghost grow') + btn('after', T.free.out, 'red grow') : p0 ? (out.more || (w && out.first) ? '' : btn('fight', w ? T.result.again : T.result.retry, 'ghost grow', p0.id)) + btn('after', out.more ? T.result.on(T.map.round(out.step + 1, out.of)) : w && out.first ? T.result.next : T.result.map, 'red grow') : (w && out.first ? '' : btn('fight', T.result.again, 'ghost grow', foe.id)) + btn('after', w && (out.crown || out.zones.length) ? T.result.next : T.result.gym, 'red grow')}</div></div></div></section>`);
+      <div class="gain">${p0 && w && out.first && !out.more && ['cup', 'dare', 'defence', 'legend'].includes(p0.kind) ? `<span class="alt">${icon(T.map.icons[p0.kind])}${T.result[p0.kind]}</span>` : ''}${grown(out.growth)}${out.title ? `<span class="alt">${icon('belt')}${esc(out.title)}</span>` : ''}${out.purse ? `<span>+ ${T.pt(out.purse)}</span>` : ''}${out.sessions ? `<span class="alt">+ ${out.sessions === 1 ? T.result.one : T.result.sessions}</span>` : ''}${out.learned ? [...out.learned.moves.map((id) => T.moves[id]), ...out.learned.finishers.map((id) => T.finishers[id])].map((x) => `<span class="alt">${icon('glove')}${T.result.learned(x.name)}</span>`).join('') : ''}${out.badge ? `<span class="alt">${icon('cup')}${T.season.won(out.badge[0])}</span><span class="alt">${icon('book')}${T.season.badge}</span>` : ''}${out.circuit ? `<span class="alt">${T.result.newCircuit}</span>` : ''}${out.prize ? `<span class="alt">${T.prizeWon(esc(out.prize.name))}</span>` : ''}${(out.unlocked || []).map((g) => `<span class="alt">${T.locker.unlocked(T.locker.one[g.slot], esc(g.name))}</span>`).join('')}${out.more ? `<span class="alt">${T.result.through(T.map.round(out.step + 1, out.of))}</span>` : ''}${out.zones.map((z) => `<span class="alt">${T.result.newZone(esc(z.name))}</span>`).join('')}</div>${this.rivals(out.learned) ? `<p class="small pick">${T.result.choose}</p>` : ''}${out.chapter ? `<p class="turned">${icon('book')}${T.life.begins(T.life.chapters[out.chapter][0])}</p>` : ''}
+      <div class="row">${out.free ? btn('again', T.free.again, 'ghost grow') + btn('after', T.free.out, 'red grow') : out.season ? (w ? '' : btn('again', T.result.retry, 'ghost grow')) + btn('after', out.more ? T.result.on(T.map.round(out.step + 1, out.of)) : w ? T.result.next : T.season.one, 'red grow') : p0 ? (out.more || (w && out.first) ? '' : btn('fight', w ? T.result.again : T.result.retry, 'ghost grow', p0.id)) + btn('after', out.more ? T.result.on(T.map.round(out.step + 1, out.of)) : w && out.first ? T.result.next : T.result.map, 'red grow') : (w && out.first ? '' : btn('fight', T.result.again, 'ghost grow', foe.id)) + btn('after', w && (out.crown || out.zones.length) ? T.result.next : T.result.gym, 'red grow')}</div></div></div></section>`);
   }
+  /** Of what he has just learned, something that answers where he had an answer already. */
+  rivals(l) { const M = l?.moves.length ? this.c.techniques.moves : []; return !!l && (l.finishers.length > 0 || l.moves.some((id) => M.some((x) => x !== id && slotOf(x) === slotOf(id)))); }
   // ---- a friendly match with another phone ------------------------------------------------------
   /** choices: [{ id, img, name }] to go up with; sel: the one chosen; invite: the code of an invitation that opened the page. */
   friend(o) {
@@ -207,9 +212,9 @@ export class Ui {
   netFail(text) {
     this.set(`<section class="screen solid net">${head(T.net.title, 'netHome')}<div class="scroll"><div class="note">${esc(text)}</div></div><div class="set">${btn('online', T.net.retry, 'red big wide')}${btn('netHome', T.net.leave, 'ghost wide')}</div></section>`);
   }
-  /** world: the last ending of all, after the world title. */
-  ending(name, world = false) {
-    const E = world ? T.world : T.end; this.set(`<section class="screen pg ending" data-page="ending"><div class="crowned"><h1${E.title.length > 9 ? ' class="long"' : ''}>${E.title}</h1><p>${esc(name)}</p></div><div class="air sight" aria-hidden="true"></div><div class="desk"><div class="scroll">${E.text.map((t) => `<p>${t}</p>`).join('')}</div>${btn('hubNew', E.cont, 'red big wide')}</div></section>`);
+  /** The end of a road. which: 'end' the national title, 'world' the title of the world, 'legend' the last of all, which looks back at the whole of it: the numbers of his book. */
+  ending(name, which = 'end') {
+    const E = T[which], N = T.life.cells, L = which === 'legend' && read(this.c.s), sum = L ? `<div class="nums">${[[L.fights, N.fights], [L.w, N.w], [L.ko, N.ko], [L.belts, N.belts]].map(([n, l]) => `<div><b>${n}</b>${l}</div>`).join('')}</div>` : ''; this.set(`<section class="screen pg ending ${which}" data-page="ending"><div class="crowned"><h1${E.title.length > 9 ? ' class="long"' : ''}>${E.title}</h1><p>${esc(name)}</p>${sum}</div><div class="air sight" aria-hidden="true"></div><div class="desk"><div class="scroll">${E.text.map((t) => `<p>${t}</p>`).join('')}</div>${btn('hubNew', E.cont, 'red big wide')}</div></section>`);
   }
 
   /** One exercise: how it works, the levels, what the chosen one asks and pays. keys: is there a keyboard? */
@@ -217,29 +222,31 @@ export class Ui {
     const d = T.drills[k], c = this.c, top = c.top(k), m = c.mark(k, level), L = k === 'bag' ? LV.bag[level] : null;
     this.set(`<section class="screen work"><div class="sheet"><div class="row"><span class="ic">${icon(k)}</span><h2 class="grow">${d.name}</h2>${m[0] ? `<span class="small" style="text-align:right">${T.record}<b class="d" style="display:block;font-size:24px">${dots(m[0])}</b></span>` : ''}</div><p>${d.how}${keys ? ` <span class="small">${esc(keys)}</span>` : ''}</p>
       <div class="lvs">${T.levels.map((name, i) => { const q = c.mark(k, i)[1]; return `<button data-a="drill" data-v="${k}:${i}" class="${i === level ? 'on' : ''}" aria-pressed="${i === level}" aria-label="${T.level} ${i + 1}, ${name}" ${i > top ? 'disabled' : ''}>${i > top ? icon('lock') : `<b>${i + 1}</b><span>${[0, 1, 2].map((j) => star(q >> j & 1)).join('')}</span>`}</button>`; }).join('')}</div>
-      <div class="aims"><b class="d">${T.levels[level]}</b>${GOALS[k][level].map((g, i) => `<div>${star(m[1] >> i & 1)}<span class="grow">${T.goals[g[0]](g[1], k, L)}</span>${m[1] >> i & 1 ? '' : `<i>${PAY[level]} €</i>`}</div>`).join('')}</div>
+      <div class="aims"><b class="d">${T.levels[level]}</b>${GOALS[k][level].map((g, i) => `<div>${star(m[1] >> i & 1)}<span class="grow">${T.goals[g[0]](g[1], k, L)}</span>${m[1] >> i & 1 ? '' : `<i>${T.pt(PAY[level])}</i>`}</div>`).join('')}</div>
       ${level === top && top < LEVELS - 1 ? `<p class="small">${T.passed}.</p>` : ''}<div class="row">${btn('train', T.back, 'ghost')}${btn('drillGo', c.s.sessions ? T.go : T.trainFree, 'red grow', `${k}:${level}`)}</div></div></section>`);
   }
   /** r: what the career made of it; y: the tally, for the goals. */
   drillEnd(k, level, y, r, why) {
     const c = this.c, n = c.s.sessions, bits = y.stars, more = !!(bits & 1) && level < LEVELS - 1, L = k === 'bag' ? LV.bag[level] : null, ceil = (w) => w === 'react' || w === 'taken' || w === 'breath';
-    const chips = [r.local ? `<span class="alt">${T.map.local}</span>` : '', r.purse ? `<span>+${r.purse} €</span>` : '', r.record ? `<span class="alt">${T.newRecord}</span>` : '', r.opened ? `<span class="alt">${T.opened(r.opened + 1)}</span>` : '', ...r.prizes.map((p) => `<span class="alt">${T.prizeWon(p.name)}</span>`)].join('');
+    const chips = [r.local ? `<span class="alt">${T.map.local}</span>` : '', r.purse ? `<span>+${T.pt(r.purse)}</span>` : '', r.record ? `<span class="alt">${T.newRecord}</span>` : '', r.opened ? `<span class="alt">${T.opened(r.opened + 1)}</span>` : '', ...r.prizes.map((p) => `<span class="alt">${T.prizeWon(p.name)}</span>`)].join('');
     this.set(`<section class="screen result worked"><div class="cols"><div class="said"><div class="stars3" role="img" aria-label="${T.star(count(bits))}">${[0, 1, 2].map((i) => star(i < count(bits))).join('')}</div><h1>${why ? T.dropped : T.drillEnd[bits & 1 ? count(bits) : 0]}</h1><p class="how">${dots(y.points)} ${T.points}<br><span class="small">${T.drills[k].name}, ${T.level.toLowerCase()} ${level + 1}. ${T.work} ${y.score}%</span></p></div>
       <div class="sum"><div class="aims">${GOALS[k][level].map((g, i) => { const v = y.value(g[0]); return `<div class="${r.fresh >> i & 1 ? 'new' : ''}">${star(bits >> i & 1)}<span class="grow">${T.goals[g[0]](g[1], k, L)}</span><i>${ceil(g[0]) && g[0] !== 'breath' && !(bits >> i & 1) && v <= g[1] ? T.idleGoal : ceil(g[0]) ? dots(v) : `${dots(Math.min(v, g[1]))}/${dots(g[1])}`}</i></div>`; }).join('')}</div>${progress(r, this.c.nameOf(r.who))}${chips ? `<div class="gain">${chips}</div>` : ''}${r.session ? '' : `<p class="small">${T.trainFreeHint}</p>`}
       ${more ? `<div class="out"><div class="row">${btn('train', T.hub.train, 'ghost')}${btn('drillGo', T.again, 'ghost grow', `${k}:${level}`)}</div>${btn('drill', T.nextLevel, 'red wide', `${k}:${level + 1}`)}</div>` : `<div class="row">${btn('train', T.hub.train, 'ghost')}${btn('drillGo', `${T.again}${n ? ` (${n})` : ''}`, 'red grow', `${k}:${level}`)}</div>`}</div></div></section>`);
   }
 
   combos() {
-    const s = this.c.s, k = punchSign(s.south), X = T.tech, has = this.c.techniques, top = this.listAt || this.root.querySelector('.tech .scroll')?.scrollTop || 0; this.listAt = 0;
-    const from = (id) => { const f = FOES.find((x) => x.id === id); return f ? X.beat(esc(f.nick)) : X.win(esc(stop(id)?.name || '')); }, lock = (id) => `<span class="small lk">${icon('lock')}${from(id)}</span>`;
-    const move = (id) => { const w = T.moves[id], on = has.moves.includes(id); return `<li class="tq${on ? '' : ' off'}"><b>${w.name}</b><span>${w.when}</span><p>${w.what}</p>${on ? '' : lock(MOVES[id].from)}</li>`; };
-    const fin = (id) => { const w = T.finishers[id], on = has.finishers.includes(id), sel = has.finish === id; return on ? `<li><button class="tq${sel ? ' on' : ''}" data-a="finisher" data-v="${id}" aria-pressed="${sel}"><b>${w.name}</b><span>${sel ? X.chosen : X.choose}</span><p>${w.what}</p></button></li>` : `<li class="tq off"><b>${w.name}</b><p>${w.what}</p>${lock(FINISHERS[id].from)}</li>`; };
+    const s = this.c.s, k = punchSign(s.south), X = T.tech, has = this.c.techniques, top = this.listAt || this.root.querySelector('.tech:not([data-page]) .scroll')?.scrollTop || 0; this.listAt = 0;
+    const from = (id) => { const f = FOES.find((x) => x.id === id); return f ? X.beat(esc(f.nick)) : ((p) => X.win(esc(p ? `${p.name}, ${p.city}` : '')))(stop(id)); }, lock = (w) => `<span class="small lk">${icon('lock')}<span>${from(w.from)}${w.maestro && this.app.friend.offered ? `. ${X.buy}` : ''}</span></span>`;
+    const line = (on, sel, act, id, name, what, more, w) => (on && act ? `<li><button class="tq${sel ? ' on' : ''}" data-a="${act}" data-v="${id}" aria-pressed="${sel}"><b>${name}</b><span>${sel ? X.chosen : X.choose}</span>${more}<p>${what}</p></button></li>` : `<li class="tq${on ? '' : ' off'}"><b>${name}</b>${more}<p>${what}</p>${on ? '' : lock(w)}</li>`);
+    // Of the moves with the same way in one answers, and he says which: there is something to press only where he knows more than one.
+    const ways = (l) => l.map((k) => { const L = ANSWERS[k], n = L.filter((id) => has.moves.includes(id)).length, now = this.c.answers(k); return `<h4 class="when">${T.moves[L[0]].when}</h4><ul class="tqs">${L.map((id) => line(has.moves.includes(id), id === now, n > 1 ? 'equip' : '', `${k}:${id}`, T.moves[id].name, T.moves[id].what, costOf(id) === COST ? '' : `<small>${X.master(costOf(id))}</small>`, MOVES[id])).join('')}</ul>`; }).join('');
+    const fin = (id) => line(has.finishers.includes(id), has.finish === id, 'finisher', id, T.finishers[id].name, T.finishers[id].what, '', FINISHERS[id]);
     const done = (n) => `<span class="small" style="display:block;margin-top:4px">${s.combos[n] ? `${T.combos.done}: ${s.combos[n]}` : T.combos.todo}</span>`;
     const own3 = (wins, i) => { const q = s.mine[i]; return i >= places(s) ? `<li class="tq off"><b>${X.place(i + 1)}</b><span class="small lk">${icon('lock')}${X.places(wins)}</span></li>` : `<li><button class="tq${q ? ' on' : ''}" data-a="compose" data-v="${i}"><b>${q ? NAMES[q.n] : X.empty}</b>${q ? `<span>${X.edit}</span><p class="blows">${q.seq.map((x) => { const w = blow(x, s.south); return `<i>${w.sign}${w.name}</i>`; }).join('')}</p>${done(NAMES[q.n])}` : ''}</button></li>`; };
     this.set(`<section class="screen solid tech">${head(X.title, 'train')}<div class="scroll"><p class="vee">${gesture(this.app.opt.tDeed ? 'deedB' : 'vee')}<span>${X.how}</span></p>
-      <h3 class="lbl">${X.counters}</h3><p class="small">${X.countersSay(COST)}</p><ul class="tqs">${COUNTERS.map(move).join('')}</ul>
-      <h3 class="lbl">${X.series}</h3><p class="small">${X.seriesSay(RUN.long, COST)}</p><ul class="tqs">${SERIES.map(move).join('')}</ul>
-      <h3 class="lbl">${X.finals}</h3><p class="small">${X.finalsSay(Math.round(FINISH.hp * 100), FINISH.cost)}</p><ul class="tqs">${LEARNED.map(fin).join('')}</ul>
+      <h3 class="lbl">${X.counters}</h3><p class="small">${X.countersSay(COST, DEAR)}</p>${SLOTS.some((k) => ANSWERS[k].filter((id) => has.moves.includes(id)).length > 1) ? `<p class="small">${X.pick}</p>` : ''}${ways(DEFENCES)}
+      <h3 class="lbl">${X.series}</h3><p class="small">${X.seriesSay(RUN.long, COST, DEAR)}</p>${ways(CHAINS)}
+      <h3 class="lbl">${X.finals}</h3><p class="small">${X.finalsSay(Math.round(FINISH.hp * 100), FINISH.cost)}</p><ul class="tqs">${[...LEARNED, ...has.finishers.filter((id) => !LEARNED.includes(id))].map(fin).join('')}</ul>
       <h3 class="lbl">${X.mine}</h3><p class="small">${X.combosSay}</p><ul class="tqs">${PLACES.map(own3).join('')}</ul>
       <h3 class="lbl">${X.combos}</h3><p class="small" style="margin-bottom:8px">${T.combos.hint}</p>${COMBOS.map((c) => `<div class="note"><b>${c.name}</b>${c.seq.map(k).join('')}<span class="small" style="display:block;margin-top:4px">${s.combos[c.name] ? `${T.combos.done}: ${s.combos[c.name]}` : T.combos.todo}</span></div>`).join('')}</div></section>`);
     if (top) this.root.querySelector('.tech .scroll').scrollTop = top;
@@ -321,6 +328,10 @@ export class Ui {
   signs(few) { return `<div class="howto">${T.how.rows.slice(0, few ? 9 : 99).map(([g, a, b, s]) => `<div>${s === 'LR' ? `<span class="two">${gesture(g, 'L')}${gesture(g, 'R')}</span>` : gesture(g, s || 'L')}<span><b>${b}</b>${a}</span></div>`).join('')}</div>`; }
   /** The buttons have gone: what takes their place, before the first bell without them. a, v: where he was going. */
   news(a, v) { this.set(`<section class="screen solid" data-at="signs"><div class="head">${a === 'go' ? ico('mapAt', 'back', T.back, v) : ico('hub', 'back', T.back)}<h2>${T.how.newTitle}</h2></div><div class="scroll"><p style="margin-bottom:10px">${T.how.newText}</p>${this.signs(true)}</div><div class="row pair" style="padding-top:8px">${btn('lessonHere', T.how.newTry, 'ghost')}<button class="btn red grow" data-a="known" data-then="${esc(`${a}|${v ?? ''}`)}">${T.how.newGo}</button></div></section>`); }
+  /** Once, before the next bell: the techniques that the wins of before had taught already when they came into the game. */
+  taught(a, v, ids) {
+    const N = T.tech.news; this.set(`<section class="screen solid tech" data-page="taught" data-at="taught"><div class="head">${a === 'go' ? ico('mapAt', 'back', T.back, v) : ico('hub', 'back', T.back)}<h2>${N.title}</h2></div><div class="scroll"><p>${N.say}</p><ul class="tqs">${ids.map((id) => { const m = T.moves[id], w = m || T.finishers[id]; return `<li class="tq"><b>${w.name}</b>${m ? `<small>${m.when}</small>` : ''}<p>${w.what}</p></li>`; }).join('')}</ul></div><div class="row pair" style="padding-top:8px">${btn('combos', N.go, 'ghost')}<button class="btn red grow" data-a="heard" data-then="${esc(`${a}|${v ?? ''}`)}">${N.ok}</button></div></section>`);
+  }
   how(from) { this.set(`<section class="screen solid" data-at="how">${head(T.how.title, from === 'pause' ? 'optionsPause' : from === 'stop' ? 'pauseBack' : from === 'net' ? 'netBack' : 'options')}<div class="scroll"><p style="margin-bottom:10px">${T.how.intro}</p>${this.signs()}<div style="margin-top:14px;display:grid;gap:9px">${T.how.more.map((t) => `<p>${t}</p>`).join('')}${T.how.keys.map((t) => `<p class="small">${t}</p>`).join('')}</div></div></section>`); }
   credits() { this.set(`<section class="screen solid" data-at="credits">${head(T.options.credits, 'options')}<div class="scroll" style="display:grid;gap:12px;align-content:start">${T.credits.map((t) => `<p>${t}</p>`).join('')}</div></section>`); }
   confirm(text, yes, yesA, no, noA) { this.add(`<div class="modal"><div class="sheet"><h2>${text}</h2>${btn(yesA, yes, 'red wide')}${btn(noA, no, 'ghost wide')}</div></div>`); }

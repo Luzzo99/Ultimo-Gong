@@ -5,7 +5,7 @@ import { SHOTS } from './palace.js';
 /** Behind each page: the shot, and the scene. */
 export const PAGES = {
   title: ['title', 'gong'], home: ['home', 'camp'], career: ['career', 'road'], quick: ['quick', 'face'], lot: ['quick', 'alone'], multi: ['multi', 'duel'], train: ['train', 'bag'],
-  create: ['custom', 'dress'], custom: ['custom', 'dress'], maker: ['custom', 'dress'], shop: ['shop', 'dress'], card: ['custom', 'turn'], rank: ['rank', 'belt'], ending: ['crown', 'glory'], options: ['options', 'empty'], market: ['market', 'dress'],
+  create: ['custom', 'dress'], custom: ['custom', 'dress'], maker: ['custom', 'dress'], shop: ['shop', 'dress'], card: ['custom', 'turn'], rank: ['rank', 'belt'], ending: ['crown', 'glory'], legend: ['legacy', 'legacy'], life: ['rank', 'belt'], season: ['rank', 'belt'], options: ['options', 'empty'], market: ['market', 'dress'],
 };
 /** The page of the online shop is filmed by what is being looked at: the kind of the ware (see wares.js), given as the slot. A kind that is not here: the whole boxer, as PAGES says. */
 export const SHELF = {
@@ -20,7 +20,7 @@ export const behind = (page, slot = '') => (page === 'market' && SHELF[slot]) ||
  *  a friend, is with him. ada: the coach. party: the lamps, the sparks and the crowd of an entrance. */
 export const SCENES = {
   gong: { hero: 'gong' }, camp: { hero: 'idle', ring: true }, road: { hero: 'road', ring: true }, bag: { hero: 'bag', ring: true }, rope: { hero: 'rope', ring: true, bare: true }, shadow: { hero: 'shadow', ring: true, bare: true }, corner: { hero: 'corner', ada: true }, entrance: { hero: 'walk', party: 1 },
-  face: { hero: 'face', rival: true }, alone: { hero: 'alone' }, duel: { hero: 'duel', rival: true }, dress: { hero: 'dress' }, turn: { hero: 'turn' }, belt: { ring: true }, glory: { hero: 'glory', party: 1 }, empty: {},
+  face: { hero: 'face', rival: true }, alone: { hero: 'alone' }, duel: { hero: 'duel', rival: true }, dress: { hero: 'dress' }, turn: { hero: 'turn' }, belt: { ring: true }, glory: { hero: 'glory', party: 1 }, legacy: { hero: 'corner', ada: true, party: 1 }, empty: {},
 };
 /** The main page left alone: shot, scene, seconds. The boxer of the player is what one always comes back to. */
 export const REEL = [

@@ -18,13 +18,14 @@ export const CONFIG = {
   /** The shop: what its things are is in web/src/wares.js, what they cost is here and nowhere else. Coins and gems are whole numbers; eur is in CENTS, always, and only the page writes it as money. */
   market: {
     /** By id, or by rank of a boxer, or by kind: the first that is found counts. { coins, gems, eur }: a way that is not there does not exist. In gems and in Coins a thing costs what the pack of
-     *  the same price gives (an Elite: 9,99 €, 1.400 gems, 75.000 Coins), so that no way is a trap; a technique that the career teaches for nothing has only Coins, whatever is written here. */
+     *  the same price gives (an Elite: 9,99 €, 1.400 gems, 75.000 Coins), so that no way is a trap; a technique that the career teaches for nothing has only Coins, whatever is written here. The masters' moves are never sold for money: Coins or gems, or the stop that teaches them. */
     prices: {
       amateur: { coins: 15000, gems: 350, eur: 299 }, pro: { coins: 50000, gems: 950, eur: 699 }, elite: { coins: 75000, gems: 1400, eur: 999 }, legend: { coins: 125000, gems: 2200, eur: 1499 }, mythic: { coins: 180000, gems: 3000, eur: 1999 },
       kit: { coins: 75000, gems: 1400, eur: 999 }, k_complete: { coins: 180000, gems: 3000, eur: 1999 },
       gloves: { coins: 15000, gems: 350, eur: 299 }, socks: { coins: 5000, gems: 100, eur: 99 }, band: { coins: 5000, gems: 100, eur: 99 }, wraps: { coins: 5000, gems: 100, eur: 99 }, guard: { coins: 5000, gems: 100, eur: 99 }, hair: { coins: 5000, gems: 100, eur: 99 }, beard: { coins: 5000, gems: 100, eur: 99 }, style: { coins: 5000, gems: 100, eur: 99 }, ink: { coins: 10000, gems: 220, eur: 199 },
       wo_tempesta: { coins: 30000, gems: 650, eur: 499 }, wo_corallo: { coins: 40000, gems: 800, eur: 599 }, wo_meridiana: { coins: 58000, gems: 1100, eur: 799 },
-      recipes: { coins: 22000, gems: 500, eur: 399 }, finisher: { coins: 30000, gems: 650, eur: 499 }, arena: { coins: 40000, gems: 800, eur: 599 }, move: { coins: 10000 }, wf_mareggiata: { coins: 20000 }, wf_sipario: { coins: 20000 },
+      recipes: { coins: 22000, gems: 500, eur: 399 }, finisher: { coins: 30000, gems: 650, eur: 499 }, arena: { coins: 40000, gems: 800, eur: 599 }, move: { coins: 10000 }, wf_mareggiata: { coins: 20000 }, wf_sipario: { coins: 20000 }, wf_altalena: { coins: 20000 }, wf_ancora: { coins: 20000 },
+      wm_maroso: { coins: 30000, gems: 650 }, wm_baionetta: { coins: 30000, gems: 650 }, wm_maglio: { coins: 30000, gems: 650 }, wm_portone: { coins: 30000, gems: 650 }, wm_girandola: { coins: 40000, gems: 800 }, wf_faro: { coins: 40000, gems: 800 }, wf_uragano: { coins: 40000, gems: 800 },
       pk_casa: { coins: 40000, gems: 800, eur: 599 }, pk_pro: { coins: 125000, gems: 2200, eur: 1499 }, pk_elite: { coins: 190000, gems: 3300, eur: 2499 },
     },
     /** No advertising between fights, for ever, on this account: bought only with money, once. */

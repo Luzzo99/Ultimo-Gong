@@ -18,7 +18,7 @@ Le fasce si vedono sulle mani nude nel negozio e in personalizzazione; sul ring 
 ## Tre modi per averli
 
 - **Gratuiti**: sono già tuoi, anche nelle carriere iniziate prima. Nessuno si indossa da solo.
-- **Dalla carriera**: si comprano con i soldi della carriera (i «€» del gioco, non veri) oppure si vincono con stelle,
+- **Dalla carriera**: si comprano con i punti borsa della carriera (`pt`, non sono soldi veri) oppure si vincono con stelle,
   sfide e, per i pezzi nuovi, con 3, 5, 8, 10 e 12 vittorie. Le vittorie già fatte contano.
 - **Premium**: stanno nella Vetrina, che si accende con il server. Solo estetica. Calzettoni e bracciale premium sono
   nuovi (0,99 €, 5.000 Coins o 100 gemme; prezzi inventati, nessun pagamento collegato).
