@@ -131,8 +131,9 @@ versione 2 e tutti hanno le stesse tecniche.
 | Fulmine | 46% → 71% | 98% → 100% |
 | L'Ultimo Re | 14% → 11% | 68% → 66% |
 
-- Seconda lezione e mosse da maestro (dicembre 2026), i 28 incontri che servono per finire la carriera, 600 volte ognuno. «Oggi» sono
-  le sei mosse di prima, «Carriera» le nuove insegnate dalla carriera, «Comprate» tutte quelle da maestro dal primo giorno:
+- Seconda lezione e mosse da maestro (dicembre 2026), i 28 incontri che servivano per arrivare in fondo alla carriera prima
+  dell'[ultimo atto](FASE-8.md#comprare-non-serve), 600 volte ognuno. «Oggi» sono le sei mosse di
+  prima, «Carriera» le nuove insegnate dalla carriera, «Comprate» tutte quelle da maestro dal primo giorno:
 
 | Giocatore | Oggi | Carriera | Comprate |
 | --- | --- | --- | --- |

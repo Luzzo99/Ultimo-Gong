@@ -115,9 +115,9 @@ Sacco veloce, pera veloce, corda e corsa si giocano con due pollici, metà scher
 
 ## Il giro del mondo
 
-Da **Carriera**, **Giro del mondo** apre un mappamondo con sette zone: Italia, Europa, Messico, Stati Uniti, Medio Oriente, Asia, resto del mondo. Ognuna ha una palestra, un incontro, un torneo, una sfida speciale e un titolo, e si apre vincendo; in giro ci sono anche 25 sfide facoltative. Regole, avversari e premi sono in [docs/FASE-4.md](docs/FASE-4.md).
+Da **Carriera**, **Giro del mondo** apre un mappamondo con sette zone: Italia, Europa, Messico, Stati Uniti, Medio Oriente, Asia, resto del mondo. Ognuna ha una palestra, un incontro, un torneo, una sfida speciale e un titolo, e si apre vincendo; in giro ci sono anche 35 sfide facoltative. Regole, avversari e premi sono in [docs/FASE-4.md](docs/FASE-4.md).
 
-Dopo il campione dei campioni comincia l'atto della leggenda: cinque difese del titolo e l'ultimo gong. **Il tuo libro** tiene i numeri, gli ultimi dieci incontri e i capitoli della carriera; **Stagioni** si apre con il titolo mondiale e non finisce mai. Tutto è in [docs/FASE-8.md](docs/FASE-8.md).
+Dopo il campione dei campioni comincia l'atto della leggenda: cinque difese del titolo, tre Leggende da battere a casa loro e l'ultimo gong. **Il tuo libro** tiene i numeri, gli ultimi dieci incontri e i capitoli della carriera; **Stagioni** si apre con il titolo mondiale e non finisce mai. Tutto è in [docs/FASE-8.md](docs/FASE-8.md).
 
 Il globo si gira con un dito e si avvicina con due; con il mouse si trascina e si usa la rotella. Esc torna indietro.
 

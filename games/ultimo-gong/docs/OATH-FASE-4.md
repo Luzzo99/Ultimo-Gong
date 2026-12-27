@@ -6,11 +6,11 @@ soldo vero può entrare. Chi gioca oggi non vede nulla di nuovo.
 
 ## Che cosa c'è
 
-Dalla palestra, «Allenamento online» → «Vetrina»: 99 oggetti, ognuno collegato al gioco (103 con l'[equipaggiamento](EQUIPAGGIAMENTO.md)).
+Dalla palestra, «Allenamento online» → «Vetrina»: 128 oggetti, ognuno collegato al gioco (132 con l'[equipaggiamento](EQUIPAGGIAMENTO.md)).
 
 | Reparto | Cosa si trova |
 | --- | --- |
-| Pugili | i 48 pugili (i 4 esordienti sono di tutti) e tre gruppi da tre |
+| Pugili | i 62 pugili (i 4 esordienti sono di tutti) e tre gruppi da tre |
 | Potenziamenti | 5 kit (+20%, mai oltre 100), sedute |
 | Equipaggiamento | guantoni, calzoncini, stivaletti, fasce, paradenti, 3 completi |
 | Stile | capelli, barba, tatuaggi, nome sui calzoncini |

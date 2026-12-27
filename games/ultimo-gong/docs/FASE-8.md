@@ -1,55 +1,131 @@
 # OATH OF THE RING 2.0 – Fase 8: da sconosciuto a leggenda
 
-La carriera non finisce più con il campione dei campioni. Le carriere già iniziate restano valide: chi aveva finito trova
-il nuovo atto aperto, non perde niente, e Ada glielo dice una volta sola.
+![Il menu di chi aveva già finito, l'ultimo incontro, la pagina finale, i capitoli, una stagione](img/fase8-leggenda.jpg)
 
-## Che cosa c'è di nuovo
+La carriera non finisce più con il campione dei campioni. Dopo ci sono nove incontri, quattordici pugili nuovi, mosse nuove da
+scegliere, un libro con tutti i numeri e le stagioni. Le carriere già iniziate restano valide: chi aveva finito trova l'ultimo
+atto aperto, non perde niente, e Ada glielo dice una volta sola.
+
+## Che cosa era stato chiesto e che cosa c'è adesso
 
 | Richiesta | Risultato |
 | --- | --- |
-| Carriera più lunga | L'atto della leggenda: cinque difese del titolo e l'ultimo gong, sei incontri uno dopo l'altro |
-| Da sconosciuto a leggenda | Nove capitoli, ognuno con la sua condizione |
+| Carriera più lunga | Da 62 a 81 incontri, senza contare le sfide speciali: 9 nell'ultimo atto e 10 sfidanti facoltativi |
+| Da sconosciuto a leggenda | Nove capitoli, ognuno con la sua condizione, e una storia con un finale |
+| Più lottatori | 62 pugili invece di 48, di 42 paesi. Quattro sono Leggende |
 | Statistiche, record, vittorie, sconfitte e KO | «Il tuo libro»: sedici numeri, il KO più veloce, la vittoria più grande, gli ultimi dieci incontri |
 | Posto in classifica | Quello di adesso e il migliore di sempre |
 | Qualcosa da fare dopo la fine | Le stagioni: sei incontri e una finale, senza scadenza |
+| Mosse nuove | 11 mosse speciali e 4 finali in più, e la scelta di quale risponde a ogni occasione |
 
 ## L'atto della leggenda
 
-Si apre dopo il campione dei campioni, nella pagina **Mondo** del giro del mondo. Ogni incontro apre quello dopo.
+Si apre dopo il campione dei campioni, nella pagina **Mondo** del giro del mondo. Ogni incontro apre quello dopo: cinque campioni
+che rivogliono la cintura, e tra una difesa e l'altra le Leggende, a casa loro.
 
-| Tappa | Dove | Contro | Riprese | Borsa |
-| --- | --- | --- | --- | --- |
-| Il cigno di carta | Parigi | Origami | 5 | 12.000 pt |
-| Una notte in affitto | Marrakech | Falco | 5 | 13.000 pt |
-| Fuori misura | Genova | Vulcano | 5 | 14.000 pt |
-| Ricorso in tre copie | Zurigo | Il Notaio | 5 | 15.000 pt |
-| Mezzogiorno | Dakar | Eclissi | 5 | 16.000 pt |
-| L'ultimo gong | Porto Cenere | Nessuno (per ora) | 7 | 30.000 pt |
+| Tappa | Dove | Contro | Che incontro è | Riprese | Borsa |
+| --- | --- | --- | --- | --- | --- |
+| Il cigno di carta | Parigi | Origami | Difesa | 5 | 12.000 pt |
+| Il primo rintocco | Buenos Aires | Campana | Leggenda | 5 | 13.000 pt |
+| Una notte in affitto | Marrakech | Falco | Difesa | 5 | 14.000 pt |
+| Quattro ore di sole | Nuuk | Baleniere | Leggenda | 5 | 15.000 pt |
+| Fuori misura | Genova | Vulcano | Difesa | 5 | 16.000 pt |
+| Filo di vetro | Calcutta | Aquilone | Leggenda | 5 | 17.000 pt |
+| Ricorso in tre copie | Zurigo | Il Notaio | Difesa | 5 | 18.000 pt |
+| Mezzogiorno | Dakar | Eclissi | Difesa | 5 | 19.000 pt |
+| L'ultimo gong | Porto Cenere, il vecchio Arsenale | Il Ritratto | La cintura «Leggenda» | 7 | 30.000 pt |
 
-La storia va avanti con i testi delle tappe, le frasi di Ada e i titoli dei giornali nella striscia del menu: sul muro
-della palestra c'è una foto di cui Ada non parla. L'ultima vittoria dà la cintura «Leggenda», i calzoncini «Vecchia foto»
-e una pagina finale sua, con Ada e il pugile all'angolo in 3D. La cintura si vede in Classifiche ma non dà punti.
+La storia va avanti con i testi delle tappe, le frasi di Ada e i titoli dei giornali nella striscia del menu. Sul muro della
+palestra c'è una foto di cui Ada non parla: ogni Leggenda ne racconta un pezzo, e l'ultimo avversario è l'uomo della foto. La
+vittoria dà la cintura «Leggenda», i calzoncini «Vecchia foto» e una pagina finale sua, con Ada e il pugile all'angolo in 3D. La
+cintura si vede in Classifiche ma non dà punti.
 
-**Per aggiungere le Leggende** basta una riga per ognuna in `web/src/world.js`, tra una difesa e l'altra: `act: 'leggenda'`,
-`kind: 'legend'`, `foe`. L'ordine della lista è l'ordine degli incontri; icone, testi e mappa sono già pronti. Va fatto
-prima di pubblicare: dopo, chi fosse già oltre quella riga tornerebbe indietro.
+### Quanto è difficile
 
-### Quanto sono difficili
-
-`AT=11.5 node tests/ladder.mjs 200`: incontri vinti su 200 da quattro giocatori simulati, a carriera piena.
+`AT=11.5 node tests/ladder.mjs 200`: incontri vinti su 200 da quattro giocatori simulati, a carriera piena, **senza niente di
+comprato**.
 
 | Tappa | Chi pesta a caso | Principiante | Medio | Esperto |
 | --- | --- | --- | --- | --- |
-| Titolo mondiale | 1% | 1% | 78% | 100% |
-| Campione dei campioni | 0% | 0% | 48% | 100% |
-| Difesa 1, Origami | 12% | 22% | 87% | 100% |
-| Difesa 2, Falco | 11% | 19% | 86% | 100% |
-| Difesa 3, Vulcano | 6% | 3% | 78% | 100% |
-| Difesa 4, Il Notaio | 6% | 7% | 76% | 100% |
-| Difesa 5, Eclissi | 3% | 2% | 73% | 100% |
-| L'ultimo gong, Nessuno | 1% | 1% | 78% | 100% |
+| *Campione dei campioni, per confronto* | 0% | 0% | 48% | 100% |
+| Origami | 12% | 22% | 87% | 100% |
+| Campana | 0% | 1% | 71% | 100% |
+| Falco | 11% | 19% | 86% | 100% |
+| Baleniere | 0% | 1% | 70% | 100% |
+| Vulcano | 6% | 3% | 78% | 100% |
+| Aquilone | 0% | 7% | 66% | 100% |
+| Il Notaio | 6% | 7% | 76% | 100% |
+| Eclissi | 3% | 2% | 73% | 100% |
+| Il Ritratto | 1% | 1% | 56% | 100% |
 
-Nessuno è più difficile del campione dei campioni. Le percentuali hanno un margine di circa 3 punti in più o in meno.
+Il margine è di circa 3 punti in più o in meno. Nessuno dei nove è più difficile del campione dei campioni, che c'era già: chi è
+arrivato fin lì può finire.
+
+### Comprare non serve
+
+Gli stessi incontri, il giocatore medio, con le mosse che ha a quel punto: nessuna, tutte quelle che insegna la carriera, tutte
+quelle da maestro comprate dal primo giorno.
+
+| Tappa | Senza mosse | Insegnate dalla carriera | Comprate |
+| --- | --- | --- | --- |
+| Campana | 71% | 97% | 96% |
+| Baleniere | 70% | 94% | 92% |
+| Aquilone | 66% | 90% | 86% |
+| Eclissi | 73% | 95% | 93% |
+| Il Ritratto | 56% | 89% | 89% |
+
+Le mosse aiutano molto, quelle comprate non aiutano di più. Chi non spende arriva alla fine con le stesse possibilità.
+
+### Le tappe di prima
+
+Sono rimaste com'erano. Le 21 tappe obbligatorie del giro del mondo sono state giocate 60 volte ciascuna con gli stessi semi
+dalla versione di prima e da questa: le percentuali sono identiche in ogni casella. Anche i 486 incontri di controllo finiscono allo stesso modo, colpo per
+colpo.
+
+## I pugili nuovi
+
+Dieci sfidanti, ognuno con la sua città. Non servono per andare avanti, e chi ha già vinto tutto li trova come incontri nuovi. Le
+schede e le storie sono in [FASE-5](FASE-5.md).
+
+| Zona | Pugile | Città | Principiante | Medio |
+| --- | --- | --- | --- | --- |
+| Europa | Marionetta | Praga | 54% | 96% |
+| Messico | Talpa | Puebla | 63% | 100% |
+| Messico | Ancora | Veracruz | 38% | 100% |
+| Stati Uniti | Murale | Atlanta | 51% | 100% |
+| Stati Uniti | Spazzaneve | Minneapolis | 43% | 100% |
+| Medio Oriente | Gambetto | Erevan | 46% | 98% |
+| Medio Oriente | Nodo | Isfahan | 59% | 98% |
+| Asia | Arciere | Ulan Bator | 50% | 98% |
+| Resto del mondo | Sarto | Dakar | 46% | 99% |
+| Resto del mondo | Domino | San Juan | 43% | 99% |
+
+Incontri vinti su 100, al livello della tappa. L'esperto li vince tutti.
+
+Le quattro Leggende si incontrano solo nell'ultimo atto. Dopo averle battute tornano nelle finali delle stagioni e nel combattimento
+rapido.
+
+| Leggenda | Da dove viene | Categoria | Come combatte | Record |
+| --- | --- | --- | --- | --- |
+| Campana | Buenos Aires | massimi leggeri | picchiatore: parte con il gong, sempre con la stessa pausa | 63-3 |
+| Baleniere | Nuuk | massimi | incassatore: li prende tutti e resta in piedi | 55-4 |
+| Aquilone | Calcutta | leggeri | velocista | 58-2 |
+| Il Ritratto | Montevideo | mediomassimi | completo: l'uomo della foto | 71-0 |
+
+Tre tappe hanno una sala tutta loro: la miniera di Katowice, il casinò di Las Vegas e l'Arsenale dell'ultimo incontro. Le misure
+sono in [GRAFICA](GRAFICA.md).
+
+## Le mosse nuove
+
+| Mosse | Quante | Come si imparano |
+| --- | --- | --- |
+| Seconda risposta per ogni occasione | 6: Forbice, Rimbalzo, Chiavistello, Banderuola, Chiodi, Zavorra | Lungo la carriera |
+| Mosse speciali da maestro | 5: Maroso, Baionetta, Maglio, Portone, Girandola | Vincendo una tappa precisa e facoltativa, oppure nella Vetrina |
+| Mosse finali | 4: Altalena, Ancora e, da maestro, Faro e Uragano | Due con un titolo, due con una sfida, oppure nella Vetrina |
+
+In **Allenamento > Tecniche** si sceglie quale mossa risponde a ogni occasione; l'altra resta di riserva. Quelle da maestro
+colpiscono più forte ma costano più grinta e lasciano scoperti più a lungo. Numeri e misure sono in
+[FIGHTFLOW](FIGHTFLOW.md#mosse-da-maestro).
 
 ## I capitoli
 
@@ -69,15 +145,15 @@ abbandono è una sconfitta, non un KO subito.
 
 Da **Carriera**, **Stagioni**, dopo il titolo mondiale.
 
-- Sei pugili già battuti, tirati a sorte, e in finale uno che ha portato una cintura. Nessuno due volte, e nessuno della
-  stagione prima.
+- Sei pugili già battuti, tirati a sorte, e in finale uno che ha portato una cintura o una Leggenda. Nessuno due volte, e nessuno
+  della stagione prima.
 - Tornano al livello della carriera: un po' sotto nel primo incontro, alla pari in finale.
 - Uno dei sei ha una delle sette regole speciali.
 - 500 pt a incontro, 2.000 la finale, 100 a chi perde. Niente iscrizione e niente calendario. Chi perde riprova.
 - Ogni stagione vinta lascia un distintivo nel libro, con il bordo d'oro se è senza sconfitte.
 
-Il giocatore medio vince quasi sempre i primi sei (98-100%), 76% la finale, 78% i tre di fila e 53% la regola dei colpi
-contati, che è la più dura.
+In 150 stagioni simulate il giocatore medio vince quasi sempre i primi sei incontri (98-100%) e 73 finali su 100. Le regole più dure
+sono i colpi contati (77%) e i tre di fila (86%); queste due sono uscite solo 22 e 29 volte, quindi il numero è indicativo.
 
 ## La borsa
 
@@ -86,18 +162,49 @@ sui prezzi veri della Vetrina. Le quantità sono le stesse.
 
 ## Salvataggi
 
-Tre campi nuovi, `book`, `season` e `act`, ripuliti all'apertura come gli altri. La versione del salvataggio è sempre la 2:
-nessuna conversione. Un gioco vecchio apre ancora un salvataggio nuovo, ma perde quello che non conosce: le vittorie
-del nuovo atto, il libro e le stagioni.
+Cinque campi nuovi, ripuliti all'apertura come gli altri: `book`, `season` e `act` per libro, stagioni e ultimo atto; `deck` e `told`
+per la mossa scelta e per l'avviso «Tecniche nuove», che si vede una volta. La versione del salvataggio è sempre la 2: nessuna
+conversione. Un gioco vecchio apre ancora un salvataggio nuovo, ma perde quello che non conosce: le vittorie del nuovo atto, il
+libro e le stagioni.
+
+L'ordine della lista `ACT` è l'ordine degli incontri. Dopo la pubblicazione non va più inserito niente in mezzo: chi fosse già
+oltre quella riga tornerebbe indietro.
 
 ## Dove sta il codice
 
 | File | Che cosa contiene |
 | --- | --- |
-| `web/src/world.js` | Le sei tappe (`ACT`), la catena, `actOf()` |
+| `web/src/world.js` | Le nove tappe (`ACT`), la catena, `actOf()`, che cosa viene dopo (`ahead()`) |
+| `web/src/challengers.js` | I quattordici pugili nuovi |
+| `web/src/halls.js` | Le tre sale di una tappa sola |
+| `web/src/specials.js` | Le mosse, quando si imparano, quale risponde |
 | `web/src/life.js` | I capitoli e il libro |
 | `web/src/season.js` | Le stagioni: estrazione, livelli, pulizia |
 | `web/src/career.js` | `settleSeason()`, `newSeason()`, i campi salvati |
 | `web/src/pages.js` | Le pagine `life()` e `season()` |
 | `web/src/text.js` | `T.life`, `T.season`, `T.legend`, `T.pt()` |
-| `tests/life.test.mjs` | Le prove |
+| `tests/life.test.mjs`, `tests/world.test.mjs` | Le prove |
+
+## Prove
+
+| Prova | Esito |
+| --- | --- |
+| `node --test tests/*.test.mjs` (43 file) | 644 prove, 0 fallite |
+| Carriera finita con la versione pubblicata, riaperta con questa | Avviso, mappa, una difesa vinta: niente perso |
+| Le tre Leggende e l'ultimo incontro | Vinti nel browser, il Ritratto fino alla pagina finale e ritorno nel menu |
+| Carriera nuova, dal titolo al primo incontro vinto | Verticale e orizzontale, nessun errore |
+| Tecniche, libro, stagione con il primo incontro, pagina Pugili, tre sfidanti sul ring | 390 × 844, 844 × 390 e 320 × 568, nessun errore |
+| Pagina Carriera per ogni tappa della mappa | In orizzontale usciva dallo schermo con le scritte lunghe: corretta |
+
+Tutto in Chromium, con dita simulate e un giocatore automatico che schiva meglio di una persona.
+
+## Da sapere
+
+- Il gioco intero passa da 12,9 a 14,6 MB. I corpi nuovi si scaricano al primo incontro con uno di loro.
+- Se la mossa finale parte con l'avversario alle corde, la seconda inquadratura può finire molto vicina al suo busto (mezzo metro
+  nella misura peggiore). Succedeva già prima di questa fase, il codice della telecamera non è cambiato.
+- Su uno schermo di 320 × 568 con la tacca, che nessun telefono in commercio ha, l'avviso di Ada copre ancora una parte di «Carriera».
+  Sui telefoni piccoli veri adesso resta libera.
+- I giocatori simulati servono a confrontare, non dicono quanto si diverte una persona: nessuno ha ancora giocato l'atto dall'inizio
+  alla fine con le sue dita.
+- Non ancora provato su un iPhone o un telefono Android vero, né nel motore di Safari.

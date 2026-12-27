@@ -100,15 +100,15 @@ per andare avanti, e chi ha già vinto tutto li trova come incontri nuovi.
 | Resto del mondo | Domino | San Juan | welter | demolitore che ricorda che cosa hai già tirato |
 
 Gli altri quattro sono le **leggende**: Campana (Buenos Aires), Baleniere (Nuuk), Aquilone (Calcutta) e Il Ritratto
-(Montevideo), l'uomo della fotografia appesa nella palestra di Ada. Hanno già corpo, storia, stile e difficoltà; le loro
-tappe arrivano con l'ultimo atto. Fino ad allora nell'elenco restano ombre.
+(Montevideo), l'uomo della fotografia appesa nella palestra di Ada. Si incontrano nell'ultimo atto della carriera, raccontato in
+[FASE-8](FASE-8.md); prima di allora nell'elenco restano ombre.
 
-| Contro una leggenda, con tutto allenato (200 incontri) | Giocatore medio | Esperto |
+| Contro una leggenda, alla sua tappa, con tutto allenato (200 incontri) | Giocatore medio | Esperto |
 | --- | --- | --- |
-| Campana | 66% | 100% |
-| Baleniere | 67% | 100% |
-| Aquilone | 62% | 100% |
-| Il Ritratto | 50% | 100% |
+| Campana | 71% | 100% |
+| Baleniere | 70% | 100% |
+| Aquilone | 66% | 100% |
+| Il Ritratto | 56% | 100% |
 
 - I 48 di prima non sono cambiati: stessi dati, stesse schede, stessi incontri (318 rifatti uguali colpo per colpo). La linea con
   cui si calcolano le schede resta quella dei primi 48, così nessun numero si muove quando arriva qualcun altro.
