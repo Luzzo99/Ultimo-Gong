@@ -19,11 +19,14 @@ window.__oathHost = {
   keep: { token: '…' , receipts: '…', owed: '…' },   // solo le chiavi che esistono
   save: '<il salvataggio della carriera, come testo>' | null,
   insets: { t: 0, r: 0, b: 0, l: 0 },                // in pixel della pagina
+  defaults: { blood: false },                        // valori di partenza delle opzioni, solo dove il salvataggio non ne ha
 }
 ```
 
 `caps` dice che cosa l'app sa fare **in questa versione e con questa configurazione**: senza un identificativo AdMob non c'è `ads`, senza il file
 di Firebase non c'è `stats`. La pagina non mostra mai un pulsante per una cosa che non c'è.
+`defaults` vale per una carriera nuova o per un'opzione che il salvataggio non ha mai avuto: quello che ha scelto il giocatore vince sempre. Nelle app
+il sangue parte spento.
 Su iPhone resta anche `window.__gongSave`, come prima.
 
 ## 2. La busta
