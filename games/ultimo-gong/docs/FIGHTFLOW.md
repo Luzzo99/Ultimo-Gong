@@ -131,6 +131,18 @@ versione 2 e tutti hanno le stesse tecniche.
 | Fulmine | 46% → 71% | 98% → 100% |
 | L'Ultimo Re | 14% → 11% | 68% → 66% |
 
+- Seconda lezione e mosse da maestro (dicembre 2026), i 28 incontri che servono per finire la carriera, 600 volte ognuno. «Oggi» sono
+  le sei mosse di prima, «Carriera» le nuove insegnate dalla carriera, «Comprate» tutte quelle da maestro dal primo giorno:
+
+| Giocatore | Oggi | Carriera | Comprate |
+| --- | --- | --- | --- |
+| Alle prime armi | 51,2% | 51,5% | 51,4% |
+| Medio | 96,2% | 96,3% | 95,9% |
+| Alle prime armi, usa ogni occasione (200 volte) | 63,5% | 63,6% | 63,7% |
+| Medio, usa ogni occasione (200 volte) | 91,6% | 92,6% | 91,9% |
+
+  Chi non compra niente non trova la carriera più difficile, e chi compra non vince di più: colpisce più forte, spende di più e resta
+  scoperto più a lungo. Le due cose si pareggiano. Sono giocatori simulati, non persone.
 - Nel gioco vero, con dita simulate: le quattro mosse, le tre finali, il rifiuto con schivata e con guardia, la lezione, la
   scelta della finale; telefono in verticale e in orizzontale, tablet, tastiera.
 - Tutti i pulsanti dei menu premuti da una prova automatica su due forme di schermo: 0 errori.
