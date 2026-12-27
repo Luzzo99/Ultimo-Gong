@@ -26,10 +26,10 @@ export class Clips {
     if (this.play === undefined) { this.play = null; this.app.ads.offer().then((play) => { this.play = play || false; if (play) again(); }); } if (!this.play) return ''; if (this.told !== place) { this.told = place; metrics.log('video_offer', { placement: place }); }
     return `<div class="clip7">${btn(a, place === 'session' ? A.videoSession : A.video(v.coins), 'ghost wide', `video:${place}`)}<p class="why">${A.videoSay(v.left)}</p></div>`;
   }
-  /** From the button. Where the network wants to know what the server calls this video, the server is heard first; elsewhere the video starts at once, from the tap, and the server is heard meanwhile. True: it has been watched. */
+  /** From the button. Where the network wants to know what the server calls this video, the server is heard first; elsewhere the video starts at once, from the tap, and the server is heard meanwhile. Whoever has gone elsewhere while the server was thinking, to a fight or to another page, does not find a video over it. True: it has been watched. */
   async watch(place, el) {
-    const play = this.play, { acc, app } = this, A = T.ads, ask = () => acc.talk('video', { for: place }, el), no = (out) => { if (!out) return true; if (out.error) app.toast(T.online.errors[out.error] || T.online.errors.bad); return !!out.error; }; if (!play || acc.busy) return false; this.play = undefined; let seen = null, out;
-    if (app.ads.asks) { out = await ask(); if (no(out)) return false; seen = await play({ user: this.who, data: out.video.data || `${this.who}.${out.video.id}` }).catch(() => null); }
+    const play = this.play, { acc, app } = this, A = T.ads, ask = () => acc.talk('video', { for: place }, el), no = (out) => { if (!out) return true; if (out.error) app.toast(T.online.errors[out.error] || T.online.errors.bad); return !!out.error; }; const spot = () => `${app.mode} ${app.host?.page}`, at = spot(); if (!play || acc.busy) return false; this.play = undefined; let seen = null, out;
+    if (app.ads.asks) { out = await ask(); if (no(out) || spot() !== at || app.host?.modal) return false; seen = await play({ user: this.who, data: out.video.data || `${this.who}.${out.video.id}` }).catch(() => null); }
     else { const asked = ask(); seen = await play().catch(() => null); out = await asked; if (no(out)) return false; }
     this.told = ''; if (!seen) { metrics.log('video_skipped', { placement: place }); app.toast(seen === null ? A.gone : A.skipped); return false; }
     this.keep({ id: out.video.id, who: this.who }); this.place = place; await this.claim(); return true;

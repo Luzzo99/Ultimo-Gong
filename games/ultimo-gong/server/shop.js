@@ -106,8 +106,8 @@ function goods(a, what, C, now, paid = false) {
   return { name: w.name || T.finishers[w.ref]?.name || what, cents: eur, gives: { ids }, worth, lack: p.lack.length };
 }
 const same = (x, o) => x.what === o.what && x.cents === o.cents && x.provider === o.provider && x.terms === o.terms && JSON.stringify([x.gives, x.worth]) === JSON.stringify([o.gives, o.worth]);
-/** An order as its owner sees it. eur: cents. left: how much of what it gave is not spent yet. */
-export const seen = (a, x) => ({ id: x.id, what: x.what, name: x.name, eur: x.cents, state: x.state, ago: a.clock - x.at, ...(x.state === 'paid' && unit(x) && { left: x.left }), ...(x.test && { test: true }) });
+/** An order as its owner sees it. eur: cents. left: how much of what it gave is not spent yet. wait: whoever sells has said that somebody else has still to pay it. */
+export const seen = (a, x) => ({ id: x.id, what: x.what, name: x.name, eur: x.cents, state: x.state, ago: a.clock - x.at, ...(x.wait && x.state === 'open' && { wait: true }), ...(x.state === 'paid' && unit(x) && { left: x.left }), ...(x.test && { test: true }) });
 /** Cents spent this month (UTC): of what is still paid, and not for a trial. */
 export const spent = (a) => { const m = (t) => new Date(t).toISOString().slice(0, 7), now = m(a.clock); return a.orders.reduce((n, x) => n + (x.state === 'paid' && !x.moved && !x.test && m(x.paid) === now ? x.cents : 0), 0); };
 /**
@@ -149,7 +149,7 @@ export function release(a, now, k, look, C, turn = 0) {
 export function settle(a, now, p, C) {
   tick(a, now, C); if (!p.mine && (!a.ref || p.ref !== a.ref)) return no('other'); if (p.live !== true && !C.trial && !C.sandbox && p.kind !== 'refund') return no('receipt'); let t = Object.hasOwn(a.txs, p.k) ? a.txs[p.k] : null; if (t?.state === 'moved') { if (!((p.turn || 0) >= t.turn)) return no('other', { late: true }); t = null; } const mine = (x) => x.provider === p.provider && x.what === p.sku, apps = p.cents === null;
   const id = t?.order || p.order, last = () => [...a.orders].reverse().find((y) => waiting(y) && mine(y)); let x = id ? a.orders.find((y) => y.id === id) : p.kind === 'refund' ? null : last(); // a payment that does not know its order is of the last one that waits for it
-  if (p.kind === 'pending') { const o = last() || null; return { order: o && seen(a, o), got: {}, pending: true }; }
+  if (p.kind === 'pending') { const o = last() || null; if (o) o.wait = true; return { order: o && seen(a, o), got: {}, pending: true }; }
   if (p.kind === 'refund' && !t?.order && (apps || !id)) { if (!t) a.txs[p.k] = { order: null, state: 'refunded', ...(p.seq !== null && { seq: p.seq }) }; return { order: null, got: {}, again: true }; } // of a payment never heard of: it is only remembered, and no order that waits has anything to do with it
   if (apps && !t?.order && (!x || !mine(x))) x = last(); if (apps && (t ? !t.order : p.void) && p.kind === 'paid') return no('receipt'); // its money has gone back already
   if (apps && !x) { const g = goods(a, p.sku, C, a.clock, true), new_ = p.k.slice(0, 24); if (!g) return no('what'); const { lack, ...what_ } = g; a.orders = a.orders.filter((y) => y.id !== new_); x = { id: new_, key: '', what: p.sku, ...what_, currency: 'EUR', provider: p.provider, ref: a.ref, terms: C.market.orders.terms, ok: 0, at: a.clock, state: 'open' }; a.orders.push(x); }
@@ -162,10 +162,10 @@ export function settle(a, now, p, C) {
 // ---- what a phone may see of it --------------------------------------------------------------------------------
 /** What look() of training.js does not say: Coins, things, who wears what, goals, orders. What is held is seen among the things, and is neither worn nor used: it comes back by itself. Ids that the list of wares does not know are left out. */
 export function shopLook(a, C, pay) {
-  const c = career(a), on = (id) => ware(id) && usable(a, id), team = ['me', ...fighters(a)], kits = Object.fromEntries(Object.entries(a.kit).filter(([x, id]) => on(id) && (x === 'me' || on(x)))), { left, rate } = pace(a, C), small = C.market.gems.filter((p) => !C.market.off.includes(p.id) && tilled(p.id, C)).sort((x, y) => x.gems - y.gems)[0];
+  const c = career(a), on = (id) => ware(id) && usable(a, id), team = ['me', ...fighters(a)], kits = Object.fromEntries(Object.entries(a.kit).filter(([x, id]) => on(id) && (x === 'me' || on(x)))), { left, rate } = pace(a, C), least = (k) => C.market[k].filter((p) => !C.market.off.includes(p.id) && tilled(p.id, C)).sort((x, y) => x[k] - y[k])[0], small = least('gems'), few = least('coins');
   const boxers = Object.fromEntries(team.map((id) => { const b = c.boxer(id); return [id, { overall: b.overall, level: b.level, max: b.max, ...(kits[id] && { kit: overall(kitted(b.stats, kits[id])) }) }]; }));
   return {
-    coins: a.coins, noads: usable(a, C.market.noads.id), videos: videos(a, C), own: Object.fromEntries(Object.keys(a.own).filter(ware).map((id) => [id, { by: a.own[id].by, ...(held(a, id) && { held: true }) }])), wear: Object.fromEntries(Object.entries(a.wear).filter(([, id]) => on(id))), kit: kits, pupil: pupilOf(a), boxers, goals: goals(a, C), earn: { left, rate }, pay, ref: a.ref, ...(pay && small && { gem: { id: small.id, gems: small.gems, eur: small.eur } }), // gem: the smallest pack, by which the pages say what a price in gems is worth in money
+    coins: a.coins, noads: usable(a, C.market.noads.id), videos: videos(a, C), own: Object.fromEntries(Object.keys(a.own).filter(ware).map((id) => [id, { by: a.own[id].by, ...(held(a, id) && { held: true }) }])), wear: Object.fromEntries(Object.entries(a.wear).filter(([, id]) => on(id))), kit: kits, pupil: pupilOf(a), boxers, goals: goals(a, C), earn: { left, rate }, pay, ref: a.ref, ...(pay && small && { gem: { id: small.id, gems: small.gems, eur: small.eur } }), ...(pay && few && { coin: { id: few.id, coins: few.coins, eur: few.eur } }), // gem, coin: the smallest pack of each, by which the pages say what a price is worth in money
     ...(pay && !C.trial && C.market.orders.cap && { month: { spent: spent(a), cap: C.market.orders.cap } }),
     orders: a.orders.filter((x) => x.state !== 'old' && x.state !== 'moved').slice(-ORDERS).map((x) => seen(a, x)), moves: a.ledger.slice(-MOVES).map((e) => ({ ago: a.clock - e.at, what: e.what, ...(e.item && { item: e.item }), ...Object.fromEntries([...CUR, 'eur'].filter((k) => k in e).map((k) => [k, e[k]])), ...('left' in e && { left: e.left }) })),
   };

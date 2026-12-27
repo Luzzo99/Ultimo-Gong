@@ -61,7 +61,7 @@ export class App {
     this.career = new Career(); this.career.mesh = bodyId; this.studio = new Studio(this); this.mail = new Mailbox(() => this.mailed()); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.then = 0; this.beat = 0; this.bad = 0; this.kind = ''; this.sceneKind = ''; this.pageCh = null; this.pageAt = 0; this.page = 0;
     this.haptics = new Haptics(); this.canBuzz = !!native() || shell.has('haptic') || !!this.haptics.way;
     this.atlas = new Atlas(this);
-    this.ads = new Ads({ hush: (on) => (on ? this.sound.ctx?.suspend().catch(() => {}) : this.sound.unlock()) });
+    this.ads = new Ads({ member: () => shell.inside && this.member, hush: (on) => (on ? this.sound.ctx?.suspend().catch(() => {}) : this.sound.unlock()) });
     this.friend = new Friend(this); this.sheet = false; this.loading = false; // sheet: the page over a fight that does not stop; loading: a fight is being put together
     this.host = new Outside(this); // the app around the game, the server's news, consent: outside.js
     this.home = new Home(() => { if (this.ui) this.ui.strip(); });

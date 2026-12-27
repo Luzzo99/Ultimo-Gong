@@ -1,0 +1,60 @@
+// The pages where money is spoken of, without a browser: what is written of a price, of a purchase and of an order, and what is said when something between the page, the store and the server goes wrong. The till itself is in till.test.mjs, the
+// whole way with the two stores in ends.test.mjs.
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import './three.mjs';
+import { page } from './host.mjs';
+import { Api, CHANCE } from '../server/api.js';
+import { CONFIG } from '../server/config.js';
+import { Memory } from '../server/store.js';
+import { testbank } from '../server/testbank.js';
+
+globalThis.document ||= { addEventListener() {} }; globalThis.location ||= { search: '', href: 'http://localhost/', hostname: 'localhost' };
+const { Account } = await import('../web/src/account.js'), { Bridge } = await import('../web/src/bridge.js'), { Market } = await import('../web/src/market.js'), { T } = await import('../web/src/text.js'), { papers, Till } = await import('../web/src/till.js'), { ware } = await import('../web/src/wares.js');
+const hold = setInterval(() => {}, 1000), line = globalThis.fetch; after(() => { clearInterval(hold); globalThis.fetch = line; }); const B = T.online.market.bank, plain = (t) => String(t).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
+
+/** The real account and the real shop, on a page that keeps only what is written on it: w.sheets, w.toasts. app: what the pretend app does (host.mjs), null: a browser. w.net(op): what is answered instead of the server. */
+async function counter(app = {}) {
+  const w = { toasts: [], sheets: [], later: 0, now: 20822 * 86400000, local: memory(), net: null }, api = new Api({ store: new Memory(), config: { ...CONFIG, trial: 'prova', rate: { account: 1e9, address: 1e9, hello: 1e9 } }, now: () => w.now, banks: { prova: testbank({ wait: -1 }) }, extra: ['testpay'], chance: { ...CHANCE, seed: () => 7 } });
+  globalThis.fetch = async (url, o) => { const op = String(url).split('/t/')[1], own = await w.net?.(op); if (own) return own; const r = await api.answer({ method: 'POST', path: `/t/${op}`, origin: 'http://localhost:9000', auth: o.headers.authorization || '', ip: '1' }, async () => o.body); return new Response(r.text, { status: r.status }); };
+  w.win = page({ local: w.local, receipt: async (id, order) => (await w.acc.ask('testpay', { order, how: 'pay' })).receipt, ...app }); w.app = w.win.__app; w.bridge = new Bridge(app ? w.win : {}); w.bridge.hello();
+  const game = { mode: 'menu', ads: { on: true, note() {} }, host: { money: true, later: () => w.later++, fresh() {} }, career: { s: { id: 'p_nino', name: 'Nino', gear: {} } }, toast: (t) => w.toasts.push(t), sound: { play() {} }, buzz() {}, ui: { root: { querySelector: () => null, querySelectorAll: () => [] } } };
+  w.acc = new Account(game); w.acc.till = new Till(w.acc, { bridge: w.bridge, store: w.local }); await w.acc.hail(); w.M = w.acc.shop = new Market(w.acc); Object.defineProperty(w.M, 'open', { value: true }); w.M.draw = w.M.stand = w.M.shut = () => {};
+  w.M.sheet = (h) => { const parts = {}, e = { h, isConnected: true, remove() { e.isConnected = false; }, querySelector: (q) => (parts[q] ||= {}) }; w.sheets.push(e); return e; }; await w.M.load(); await w.acc.till.load(['gems_starter', 'coins_5', 'noads']);
+  /** From the button of a thing to the end of it. */
+  w.buy = async (id) => { w.M.euro(id); const el = { isConnected: true, classList: { contains: () => false, add() {}, remove() {} }, setAttribute() {}, removeAttribute() {} }, done = w.M.order(el); w.el = el; await done; await w.sold; return w.toasts.at(-1); }; const store = w.M.store.bind(w.M); w.M.store = (D) => (w.sold = store(D)); w.bank = () => w.M._bank()[1]; return w;
+}
+const odd = (body, status = 200) => async () => new Response(body, { status });
+
+test('what is not an answer of our server is nobody answering, and nothing stays shut because of it', async () => {
+  const w = await counter(); for (const [body, status] of [['null', 200], ['[]', 200], ['"ok"', 200], ['7', 200], ['{}', 502], ['{"message":"too many"}', 429], ['{"error":{"code":1}}', 500], ['<html>', 200]]) { w.net = odd(body, status); assert.deepEqual(await w.acc.ask('state'), { error: 'unreachable' }, `${status} ${body}`); }
+  w.net = odd('{"error":"busy"}', 429); assert.deepEqual(await w.acc.ask('state'), { error: 'busy' }, 'a no of ours is told as it is'); w.net = odd('null'); await w.M.load(); assert.equal(w.M.bad, 'unreachable'); await w.acc.refresh(); w.net = null; await w.M.load(); assert.equal(w.M.bad, '', 'the shop opens again without loading the page'); let n = 0; w.acc.hail = async () => { n++; throw new Error('x'); }; await w.acc.refresh().catch(() => {}); await w.acc.refresh().catch(() => {}); assert.equal(n, 2);
+});
+
+test('paid, and the server does not say so: that he has paid is what he reads first, whatever has gone wrong', async () => {
+  const says = async (body, status) => { const w = await counter(); w.net = async (op) => (op === 'receipt' ? new Response(body, { status }) : null); const t = await w.buy('gems_starter'); assert.match(t, /^Pagato/, body); assert.equal(w.later, 1, 'and it is asked again'); assert.equal(papers(w.bridge, w.local).length, /other/.test(body) ? 0 : 1); assert.deepEqual(w.app.done, []); return t; };
+  for (const [body, status] of [['{"error":"server"}', 500], ['{"error":"busy"}', 429], ['null', 200], ['{"ok":true}', 200]]) assert.equal(await says(body, status), B.kept); assert.equal(await says('{"error":"receipt"}', 409), B.wrong); assert.equal(await says('{"error":"other"}', 409), B.whose);
+});
+
+test('«Non ora» while the order is on its way: the store of the phone is not opened any more', async () => {
+  const w = await counter(); let go; const wait = new Promise((r) => { go = r; }); w.net = async (op) => { if (op === 'order') await wait; return null; }; const done = w.buy('gems_starter'); await new Promise((r) => setTimeout(r, 5)); w.el.isConnected = false; go(); await done; assert.equal(w.app.count('store.buy'), 0); assert.deepEqual(w.toasts, []); w.net = null; await w.buy('gems_starter'); assert.equal(w.app.count('store.buy'), 1);
+});
+
+test('the orders in an app: without the one that nobody has paid, with the one that somebody else has to pay, and without a price that is not the one of the store', async () => {
+  const w = await counter({ buy: 'cancelled' }); await w.buy('gems_starter'); assert.equal(w.acc.state.orders.length, 1); assert.ok(w.bank().includes(B.none), 'he has thought better of it: there is no payment to wait for'); w.app.o.buy = 'pending'; await w.buy('gems_starter'); assert.ok(w.bank().includes(B.states.open)); w.app.o.buy = 'paid'; await w.buy('coins_5');
+  await w.acc.hail(); assert.ok(w.bank().includes(B.states.paid)); assert.doesNotMatch(plain(w.bank().split(B.orders)[1]), /€/); assert.doesNotMatch(plain(w.acc.moves(20)), /€/); assert.match(plain(w.acc.moves(20)), new RegExp(T.online.did.paid));
+  const web = await counter(null); await web.acc.ask('order', { what: 'gems_starter', key: 'bank-test-key-1', price: 99, ok: true }); assert.ok(web.bank().includes(B.states.open), 'in a browser the page of the bank may still be open'); assert.match(plain(web.bank().split(B.orders)[1]), /0,99 €/);
+});
+
+test('«Ripristina»: nothing is said to be in its place when nobody has looked', async () => {
+  const w = await counter(), say = async (code) => { w.app.o.old = []; const ask = w.bridge.ask; w.bridge.ask = (op, ...a) => (op === 'store.restore' ? Promise.reject(Object.assign(new Error(code), { code })) : ask.call(w.bridge, op, ...a)); w.toasts.length = 0; await w.M.restore(null); w.bridge.ask = ask; return w.toasts.join(); };
+  for (const code of ['internal', 'unavailable', 'timeout', 'busy', 'offline']) assert.equal(await say(code), B.shutStore, code); assert.equal(await say('cancelled'), '', 'he has closed it himself'); w.toasts.length = 0; await w.M.restore(null); assert.equal(w.toasts.join(), B.restored(0), 'looked at, and it is so');
+  const D = await w.acc.ask('order', { what: 'noads', key: 'bank-test-key-2', price: CONFIG.market.noads.eur, ok: true }), { receipt } = await w.acc.ask('testpay', { order: D.order.id, how: 'pay' }); w.acc.till.keep({ r: receipt }); assert.equal(await say('internal'), B.part(1), 'what is kept here goes to the server all the same'); assert.equal(w.acc.state.noads, true);
+});
+
+test('what is worth money says how much of it: a price in Coins like one in gems, and «Senza pubblicità» what it takes away', async () => {
+  const w = await counter(), W = Object.keys(w.M.list.wares).map(ware).find((x) => x && w.M.price(x)?.coins && w.M.price(x)?.gems && !w.M.mine(x)), p = w.M.price(W), { coin, gem } = w.acc.state; assert.deepEqual(coin, { id: 'coins_5', coins: CONFIG.market.coins.find((x) => x.id === 'coins_5').coins, eur: CONFIG.market.coins.find((x) => x.id === 'coins_5').eur });
+  const c = w.acc.till.worth(p.coins, coin), g = w.acc.till.worth(p.gems, gem); assert.match(c, /^circa .*€$/); for (const h of [w.M.tag(W), w.M.costs(W)]) assert.ok(h.includes(c) && h.includes(g), h); w.M.deal = { w: W, by: 'coins', q: { price: p.coins, have: 0, after: 0 }, key: 'k' }; w.M.bill(); assert.ok(w.sheets.at(-1).h.includes(c));
+  w.M.euro('noads'); assert.ok(w.sheets.at(-1).h.includes(T.ads.sale)); w.acc.app.host.money = false; assert.ok(!w.M.tag(W).includes('circa'), 'nobody speaks of money to whoever is under fourteen');
+});

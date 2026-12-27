@@ -73,9 +73,9 @@ torna com'era.
 
 | Operazione | Argomenti | Risposta |
 | --- | --- | --- |
-| `consent.gather` | `{age: 'teen'\|'adult'}` | `{can: bool, options: 'required'\|'notRequired'\|'unknown', att: 'authorized'\|'denied'\|'restricted'\|'notDetermined'\|'none'}` |
+| `consent.gather` | `{age: 'teen'\|'adult', form?: bool}` | `{can: bool, options: 'required'\|'notRequired'\|'unknown', att: 'authorized'\|'denied'\|'restricted'\|'notDetermined'\|'none', form?: true}`. Con `form: false` l'app guarda soltanto: se c'è un modulo da mostrare non lo apre e lo dice con `form: true`; la pagina lo chiede di nuovo, senza `form`, quando il menu è sullo schermo |
 | `consent.options` | — | come sopra, dopo aver riaperto le scelte; se non c'è niente da scegliere, subito |
-| `ads.start` | `{age}` | `{ready: true}`; errore `consent` se `can` è falso |
+| `ads.start` | `{age, fresh?: true}` | `{ready: true}`; errore `consent` se `can` è falso. `fresh`: le scelte sono cambiate, e quello che è stato preparato prima si butta, striscia compresa, anche se sta ancora arrivando |
 | `ads.load` | `{kind: 'inter'\|'reward'}` | `{ready: bool}`; errore `offline` se l'app sa che manca la rete. Per la pagina è lo stesso: riprova più tardi |
 | `ads.show` | `{kind, user?, data?}` | `{shown: bool, earned: bool}`, **quando l'annuncio si è chiuso**; errore `nofill` se non ce n'è uno pronto, `busy` se ce n'è già uno aperto |
 | `ads.banner` | `{on: bool}` | `{h: pixel}`: quanto è alta la striscia sopra il margine sicuro in basso; 0 se non si vede niente |
@@ -86,7 +86,7 @@ Eventi: `ads.state {kind, ready}`, `ads.open {kind}`, `ads.close {kind}`, `ads.b
 - `user` e `data` vanno all'annuncio premiato **prima** di mostrarlo: tornano al server nella conferma firmata da Google (`user_id` e `custom_data`). `data` è `<id account>.<id video>`,
   24+1+24 cifre esadecimali: la parte pubblica della chiave, mai quella segreta. `user` è lo stesso `<id account>`, **non** `ref`: il server rifiuta una conferma in cui i due non sono d'accordo.
 - Gli identificativi delle unità stanno nella configurazione dell'app. In sviluppo sono quelli **di prova** di Google. Una versione da negozio con un identificativo vuoto o di prova non si compila.
-- Il modulo del consenso si apre solo sopra il menu.
+- Il modulo del consenso si apre solo sopra il menu: per questo prima si guarda (`form: false`) e poi si apre. Se in dieci secondi non si è aperto, l'app ci rinuncia e risponde.
 
 ### acquisti
 
@@ -125,15 +125,15 @@ Spente finché il giocatore non dice di sì. I nomi ammessi sono in `web/src/met
 | Configurazione a distanza | `GET /config`, senza chiave: vedi sotto |
 | Account | `POST /t/<operazione>` come oggi; `state.ref` c'è sempre |
 | Copia dei dati, cancellazione | `POST /t/export` → `{data}`, `POST /t/erase {sure: true}` → `{erased: true}` |
-| Ricevuta | `POST /t/receipt {receipt}` → `{order, got, again?}`; `202 {pending: true, order}` se il denaro deve ancora arrivare: si tiene la ricevuta e non si chiude niente |
+| Ricevuta | `POST /t/receipt {receipt}` → `{order, got, again?}`: solo con `got` è un sì, e solo allora si chiude con il negozio; `202 {pending: true, order}` se il denaro deve ancora arrivare: si tiene la ricevuta e non si chiude niente |
 | Ripristino | `POST /t/restore {receipts?}` → `{got: [ordini], known, down?: [negozi che non hanno risposto], rest?: quante ricevute sono rimaste fuori}`. La pagina ne manda al massimo 20 per volta. `429 {error: 'busy'}`, qui e per una ricevuta: troppe in un minuto, si riprova più tardi e la ricevuta si tiene |
 | Video premiato | `POST /t/video {for: 'goals'\|'train'\|'session'}` → `{video: {id, data}}`; `POST /t/watched {id}` → `{coins}` o `{session: 1}`, con `again` se era già pagato; `409 {error: 'wait'}` finché Google non ha confermato (nel browser `early`): si chiede di nuovo, sempre più di rado |
 | Conferma di AdMob | `GET /ads/ssv` |
 | Avvisi dei negozi | `POST /n/apple`, `POST /n/google` |
 
 In `state`, oltre a quello di sempre: `ref`; `pay: null | {kind: 'apple'|'google'|'prova'}`; `videos: {coins, left, day, places}`, cioè dove se ne può guardare uno adesso;
-`gem: {id, gems, eur}`, il pacchetto più piccolo, che serve a scrivere quanto valgono circa le gemme; `month: {spent, cap}` in centesimi; negli ordini `test: true` se è un
-acquisto di prova di Apple o di Google.
+`gem: {id, gems, eur}` e `coin: {id, coins, eur}`, i pacchetti più piccoli, che servono a scrivere quanto valgono circa gemme e Coins; `month: {spent, cap}` in centesimi; negli ordini `test: true` se è un
+acquisto di prova di Apple o di Google, `wait: true` se il negozio ha detto che qualcun altro lo deve ancora pagare (gli ordini `open` senza `wait` nelle app non si mostrano).
 
 ```js
 // GET /config. I tempi sono in millisecondi, now è l'orologio del server

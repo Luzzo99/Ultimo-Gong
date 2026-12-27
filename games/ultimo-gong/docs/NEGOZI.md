@@ -264,6 +264,15 @@ Sono **proposte**, scritte guardando che cosa fa il codice. Le confermi tu: una 
 | Posizione condivisa, incontri | No |
 | Categoria per bambini | No |
 
+### A quanti anni si può dire di sì da soli
+
+Il gioco lascia rispondere da solo, su annunci e statistiche, a chi dice di avere 14 anni o più: è l'età dell'Italia (Codice privacy, art. 2-quinquies). Il regolamento europeo
+(GDPR, art. 8) parte da 16 anni e lascia che ogni paese scenda fino a 13: dove l'età è più alta della nostra, il sì di chi ha 14 o 15 anni non basta. **Da decidere tu, con chi ti segue per la
+legge, prima di vendere fuori dall'Italia.** Le strade sono due:
+
+- pubblicare solo in Italia, scegliendo i paesi in App Store Connect e in Play Console. Non c'è niente da cambiare nel gioco;
+- alzare a 16 anni l'età sotto la quale non si chiede niente. È una modifica al gioco (la domanda dell'età, i testi, l'informativa) e va chiesta.
+
 ### Privacy dell'app (App Store Connect)
 
 Prima di rispondere, in Xcode: **Product > Archive**, poi **Generate Privacy Report**, che somma anche le librerie di Google.
@@ -271,13 +280,15 @@ Prima di rispondere, in Xcode: **Product > Archive**, poi **Generate Privacy Rep
 | Dato | A che serve | Collegato a chi gioca | Tracciamento |
 | --- | --- | --- | --- |
 | ID utente (il codice del profilo online; arriva anche a Google insieme a un video premiato, per confermarlo) | far funzionare l'app | sì | no |
-| Cronologia degli acquisti | far funzionare l'app | sì | no |
+| Cronologia degli acquisti | far funzionare l'app; statistiche, solo dopo il sì (che cosa è stato comprato e a che prezzo) | sì | no |
 | Contenuti di gioco (Coins, gemme, oggetti, allenamenti) | far funzionare l'app | sì | no |
-| Interazione con il prodotto | statistiche, solo dopo il sì; pubblicità | no | no |
+| Interazione con il prodotto (pagine aperte, incontri e allenamenti finiti, Coins e gemme usati, video guardati) | statistiche, solo dopo il sì; pubblicità | no | no |
 | ID del dispositivo | pubblicità di altri, statistiche | sì | **sì**, se pubblichi il messaggio IDFA |
 | Dati pubblicitari | pubblicità di altri | sì | **sì**, come sopra |
 | Posizione approssimativa | la ricava Google dall'indirizzo di rete, per gli annunci | sì | come sopra |
 | Diagnostica | la raccoglie la libreria degli annunci | no | no |
+
+Il file `ios/UltimoGong/PrivacyInfo.xcprivacy` deve dire le stesse cose di questa tabella: se cambia una, cambia l'altro.
 
 Se scegli di **non** pubblicare il messaggio IDFA, il tracciamento è «no» in tutte le righe, e in `ios/UltimoGong/PrivacyInfo.xcprivacy` non cambia niente. Se lo pubblichi, controlla con il rapporto
 di Xcode se quel file va aggiornato.
@@ -287,7 +298,7 @@ di Xcode se quel file va aggiornato.
 | Dato | Raccolto | Condiviso | Scopo | Obbligatorio |
 | --- | --- | --- | --- | --- |
 | ID utente | sì | con Google, solo insieme a un video premiato, per confermarlo | funzioni dell'app | solo se si usano le parti online |
-| Cronologia acquisti | sì | no | funzioni dell'app | come sopra |
+| Cronologia acquisti | sì | con Google, solo dopo il sì alle statistiche | funzioni dell'app, statistiche | le funzioni come sopra; le statistiche no, chiedono il consenso |
 | Altre azioni nel gioco (allenamenti, oggetti) | sì | no | funzioni dell'app | come sopra |
 | Interazioni con l'app | sì | sì, con Google | statistiche, pubblicità | no, chiede il consenso |
 | ID dispositivo o altri ID | sì | sì, con Google e i suoi partner | pubblicità, statistiche | no, chiede il consenso |

@@ -25,6 +25,11 @@ test('a payment that takes days: an answer of its own, nothing given, and it arr
   const q = await w.phone(DROID), u = P.buy('noads', q.ref, { purchaseStateContext: { purchaseState: 'PENDING' } }); assert.equal((await q.bring(droid(u))).status, 202); P.all.get(u).purchaseStateContext.purchaseState = 'PURCHASED'; await w.api.sweep(); assert.equal((await q.ask('state')).state.noads, true, 'even if the notice is lost'); const no = P.buy('noads', q.ref, { purchaseStateContext: { purchaseState: 'PENDING' } }); await q.bring(droid(no)); P.all.get(no).purchaseStateContext.purchaseState = 'CANCELLED'; await w.api.sweep(); assert.deepEqual((await w.api.links.todo('google')).list, {});
 });
 
+test('an order that somebody else has still to pay says so, one that was only begun does not: the page of an app shows the first alone', async () => {
+  const w = both(), { P } = w, p = await w.phone(DROID); let s = (await p.order('gems_starter')).state; assert.deepEqual(s.orders.map((o) => [o.state, 'wait' in o]), [['open', false]]); await p.order('gems_pro'); const t = P.buy('gems_pro', p.ref, { purchaseStateContext: { purchaseState: 'PENDING' } }), r = await p.bring(droid(t)); assert.equal(r.order.wait, true); assert.deepEqual(r.state.orders.map((o) => [o.what, o.wait]), [['gems_starter', undefined], ['gems_pro', true]]);
+  P.all.get(t).purchaseStateContext.purchaseState = 'PURCHASED'; s = (await p.bring(droid(t))).state; assert.deepEqual(s.orders.map((o) => [o.what, o.state, 'wait' in o]), [['gems_starter', 'open', false], ['gems_pro', 'paid', false]]);
+});
+
 test('what could not be confirmed is confirmed later, long before the three days', async () => {
   const w = both(), { P } = w, p = await w.phone(DROID), t = P.buy('gems_starter', p.ref); P.deaf = true; assert.equal((await p.bring(droid(t))).status, 200); assert.equal(p.me().gems, 100); assert.equal(Object.keys((await w.api.links.todo('google')).list).length, 1); w.now += DAY / 4; await w.api.sweep(); assert.equal(Object.keys((await w.api.links.todo('google')).list).length, 1); P.deaf = false; w.now += DAY / 4; await w.api.sweep(); assert.equal(P.all.get(t).acknowledgementState, 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED'); assert.deepEqual((await w.api.links.todo('google')).list, {}); assert.equal(p.me().gems, 100);
 });

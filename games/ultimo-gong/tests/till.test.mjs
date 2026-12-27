@@ -98,6 +98,15 @@ async function cinema(app = {}) {
   w.button = async (place, a = 'mk') => { w.clips.button(place, a, () => {}); await nap(20); return w.clips.button(place, a, () => {}); }; w.coins = async () => (await w.me()).coins; return w;
 }
 
+test('only a yes of the server closes a purchase: anything else that comes back leaves the receipt where it is, and it is shown again', async () => {
+  for (const odd of [{}, null, { ok: true }, { order: { id: 'x' } }, { state: { gems: 100 } }]) { const w = await world(), D = await w.order('gems_starter'), ask = w.ask; w.acc.ask = async (op, b) => (op === 'receipt' ? odd : ask(op, b)); const out = await w.till.buy(D); await nap(20); assert.deepEqual([out.state, out.why], ['kept', 'unreachable'], JSON.stringify(odd)); assert.deepEqual([w.app.done.length, papers(w.bridge, w.local).length], [0, 1]); assert.equal(await w.till.sweep(), 0); assert.equal(w.till.due, true); w.acc.ask = ask; assert.equal(await w.till.sweep(), 1); assert.equal(w.till.due, false); await nap(20); assert.deepEqual(w.app.done, ['tx1']); assert.equal((await w.me()).gems, 100); }
+});
+
+test('many receipts that are not of this profile, or that are refused, do not stand in the way of a good one', async () => {
+  for (const no of ['other', 'receipt']) { const w = await world(), D = await w.order('gems_starter'), ask = w.ask, receipt = (await ask('testpay', { order: D.order.id, how: 'pay' })).receipt; for (let i = 0; i < 13; i++) w.app.owed.push({ tx: `old${i}`, id: 'noads', receipt: `of-another-${i}` }); w.app.owed.splice(1, 0, { tx: 'mine', id: 'gems_starter', receipt });
+    w.acc.ask = async (op, b) => (b?.receipt?.startsWith?.('of-another') ? { error: no } : ask(op, b)); assert.equal(await w.till.sweep(), 1, no); await nap(20); assert.equal((await w.me()).gems, 100); assert.deepEqual(w.app.done, ['mine'], 'and the store is told nothing of the others'); assert.ok(papers(w.bridge, w.local).length <= 10); }
+});
+
 test('a video: the button says the amount and the condition, the server names it, and it is paid once', async () => {
   const w = await cinema(), h = await w.button('goals'), v = w.state.videos; assert.ok(h.includes(`${v.coins} Coins`)); assert.ok(h.includes(T.ads.videoSay(v.left))); assert.match(h, /data-a="mk" data-v="video:goals"/); assert.equal(w.said.includes('video'), false, 'a button costs nothing'); const had = await w.coins();
   assert.equal(await w.clips.watch('goals', null), true); assert.equal(await w.coins(), had + v.coins); assert.match(w.app.last('ads.show').data, /^[0-9a-f]{24}\.[0-9a-f]{24}$/); assert.ok(!JSON.stringify(w.app.log).includes(w.token.split('.')[1]), 'the secret half of the key never leaves'); assert.equal(owed(w.bridge, w.local), null); assert.equal(w.toasts.at(-1), T.ads.thanks(v.coins)); assert.deepEqual(w.app.faults, []);
@@ -110,6 +119,10 @@ test('no button without a video ready, without the server, for whoever is under 
 
 test('closed before its end: nothing is given, it is said, and the server still has it to give', async () => {
   const w = await cinema({ unseen: true }); await w.button('train'); const had = await w.coins(), left = w.state.videos.left; assert.equal(await w.clips.watch('train', null), false); assert.equal(await w.coins(), had); assert.equal(w.toasts.at(-1), T.ads.skipped); assert.equal(owed(w.bridge, w.local), null); await w.ask('state'); assert.equal(w.state.videos.left, left);
+});
+
+test('the server names the video late, and he is in a fight, on another page or in front of a question by then: no video opens over it', async () => {
+  for (const goes of [(a) => { a.mode = 'fight'; }, (a) => { a.host.page = 'home'; }, (a) => { a.host.modal = {}; }]) { const w = await cinema(), { app } = w.acc; app.mode = 'menu'; app.host.page = 'market_goals'; await w.button('goals'); const ask = w.ask; w.acc.talk = async (op, b) => { const out = await ask(op, b); goes(app); return out; }; const n = w.toasts.length; assert.equal(await w.clips.watch('goals', null), false); await nap(20); assert.equal(w.app.count('ads.show'), 0); assert.equal(w.toasts.length, n); assert.equal(owed(w.bridge, w.local), null); w.acc.talk = ask; Object.assign(app, { mode: 'menu' }); Object.assign(app.host, { page: 'market_goals', modal: null }); await w.button('goals'); assert.equal(await w.clips.watch('goals', null), true, 'the next time it opens'); }
 });
 
 test('watched and the network is not there: it is kept, and paid when the game is opened again, once', async () => {
