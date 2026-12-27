@@ -41,6 +41,7 @@ import { sight } from './flow.js';
 import { isDodge, DODGE } from './moves.js';
 import { COST, FINISH, FINISHERS } from './specials.js';
 import { knobs, parseSigns, printSigns, REACH, rest } from './thumbs.js';
+import { Steps } from './steps.js';
 import { ACTIONS, bind, DEFAULT, label, parseMap, printMap, same } from './pads.js';
 
 const $ = (id) => document.getElementById(id);
@@ -58,6 +59,7 @@ export class App {
     this.haptics = new Haptics(); this.canBuzz = !!native() || !!this.haptics.way;
     this.atlas = new Atlas(this);
     this.ads = new Ads({ hush: (on) => (on ? this.sound.ctx?.suspend().catch(() => {}) : this.sound.unlock()) });
+    this.steps = new Steps(); // his legs on the glass, see walkAlone()
     this.friend = new Friend(this); this.sheet = false; this.loading = false; // sheet: the page over a fight that does not stop; loading: a fight is being put together
     this.home = new Home(() => { if (this.ui) this.ui.strip(); });
     this.acc = null; // the training sessions online, once somebody has opened their page: see sessions()
@@ -175,6 +177,7 @@ export class App {
     const dt = Math.min(0.1, P.smooth(ms) / 1000), began = performance.now();
     if (this.pageAt) { this.page = Math.max(0, began - this.pageAt); this.pageAt = 0; } // the browser never came back to the page between two pictures: it was busy all that time
     try {
+      this.walkAlone(dt);
       const kind = this.bout ? 'fight' : this.kindOf(w); if (kind !== this.sceneKind) { this.scene(kind); w.arena.shadowSize(); }
       if (this.bout) this.fightFrame(dt); else if (w === this.lobby) w.update(dt); else if (w === this.atlas.globe) { w.update(dt); this.atlas.place(); } else { this.gym.update(dt); const G = this.gym.game, sp = this.gym.spar; if (G) this.hud.drillFrame(G, this.gym.cue); this.hud.glow(G && this.gym.cue ? this.gym.cue.now : ''); this.knobs(); if (sp && sp.gauge) this.measure(sp); if (sp && (this.mode === 'lesson' || this.gym.ring)) this.deeds(sp.m); else this.input.thumbs.offer(''); this.input.thumbs.full = !!sp && !!(this.gym.ring || (sp.s && sp.s.grit)) && sp.m.ripe(); this.hud.charge(sp && !this.paused ? this.loadOf(sp.m) : 0, this.input.thumbs.keep); }
       this.sound.update(dt, this.bout && this.bout.arena.crowd ? this.bout.arena.crowd.hype || 0 : 0);
@@ -185,6 +188,11 @@ export class App {
       if (!this.veiled && P.step(ms, this.quiet, work) === 'tier') { this.stage.resize(true); w.arena.shadowSize(); } // a change of scale needs nothing: the next picture is drawn with it
       this.bad = 0;
     } catch (e) { console.error(e); if (++this.bad > 4) this.dead(T.crash); }
+  }
+  /** Automatic steps (steps.js): in a fight and in sparring, for whoever plays on the glass, while no finger walks. Keys and controllers have legs of their own, and the other exercises say themselves what the feet do. */
+  walkAlone(dt) {
+    const R = this.round, H = this.input.thumbs, still = !H.go[0] && !H.go[1], on = R && this.opt.tAuto && this.input.glass && !H.stick && still && !this.paused && !this.sheet && !R.cine && this.mode === (this.bout ? 'fight' : 'drill');
+    const g = on ? this.steps.step(dt, R.match) : this.steps.rest(); if (g && R && still) R.match.move(g.r, g.f);
   }
   /** Where the thumbs rest and the two buttons are, whichever way the screen is held. */
   layout() {

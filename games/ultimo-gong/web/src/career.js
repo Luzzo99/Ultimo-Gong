@@ -99,9 +99,9 @@ export const DRILLS = KINDS;
 const defaults = () => ({ music: 0.7, sfx: 0.9, level: 1, aid: 2, shake: 2, flash: false, calm: false, blood: true, haptics: true, quality: 0, rate: 0, sweep: 1, fps: false, ...FREE, ...CONTROLS }); // sweep: how long the thumb has to go for an uppercut
 /** How he plays. ctrl: 0 gestures as they come, 1 gestures as he has set them, 2 the controller alone, 3 both at once. t…: the glass (how far the left thumb goes for
  *  full speed and how short a flick may be, 1 = as made; ms of a still thumb for the guard; share of the width for the legs; share of the height for the camera;
- *  legs on the right; how large the two buttons are and how much they can be seen, 1 = as made; whether the special moves have a button when they are possible, or only the gesture; what the signs do, where it is not the usual). p…: the controller (stick, dead zone, triggers, camera, right stick up and down: 0 closer, 1 higher;
+ *  legs on the right; how large the two buttons are and how much they can be seen, 1 = as made; whether the special moves have a button when they are possible, or only the gesture; tAuto: whether the legs look after themselves while no finger walks, see steps.js; what the signs do, where it is not the usual). p…: the controller (stick, dead zone, triggers, camera, right stick up and down: 0 closer, 1 higher;
  *  what the buttons do, where it is not the usual). */
-export const CONTROLS = { ctrl: 0, tMove: 1, tFlick: 1, tHold: 130, tSplit: 0.5, tStrip: 0.25, tSwap: false, tKnob: 1, tShade: 0.8, tDeed: true, tMap: '', pSens: 1, pDead: 0.22, pTrig: 0.35, pCam: 1, pCamY: 0, pMap: '' };
+export const CONTROLS = { ctrl: 0, tMove: 1, tFlick: 1, tHold: 130, tSplit: 0.5, tStrip: 0.25, tSwap: false, tKnob: 1, tShade: 0.8, tDeed: true, tAuto: true, tMap: '', pSens: 1, pDead: 0.22, pTrig: 0.35, pCam: 1, pCamY: 0, pMap: '' };
 export const LIMITS = { ctrl: [0, 3], tMove: [0.6, 1.6], tFlick: [0.7, 1.4], tHold: [90, 260], tSplit: [0.35, 0.65], tStrip: [0.12, 0.38], tKnob: [0.8, 1.35], tShade: [0.3, 1], pSens: [0.6, 1.6], pDead: [0.08, 0.4], pTrig: [0.1, 0.9], pCam: [0.4, 2], pCamY: [0, 1] };
 const SPAN = { ...RANGE, ...LIMITS }, ADVICE = 3; // fights with somebody at the corner who reminds you of what the thumbs can do
 const fresh = () => ({
