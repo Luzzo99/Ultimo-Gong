@@ -33,7 +33,7 @@ export const MOVES = {
   argano: { after: ['combo'], ends: ['upper', 'body'], step: 0.20, far: 0.06, from: 'tamburo', blows: [
     { type: 'body', hand: 'rear', pose: 'arga1R', hit: 0.22, rec: 0.28, dmg: 3.4, st: 5, fx: { breath: 1.8 } }, { type: 'upper', hand: 'lead', pose: 'arga2L', hit: 0.27, rec: 0.40, dmg: 5.6, st: 6, fx: { daze: 1.5, open: 0.7 } }] },
   // The second lesson: another answer to each defence, neither better nor worse than the first one.
-  forbice: { after: ['side', 'slip'], type: 'straight', hand: 'loaded', hit: 0.21, rec: 0.32, dmg: 6.6, st: 9, step: 0.20, far: 0.08, fx: { open: 0.8, daze: 1.2 }, from: 'volpe' },
+  forbice: { after: ['side', 'slip'], type: 'straight', hand: 'loaded', hit: 0.21, rec: 0.32, dmg: 7.2, st: 9, step: 0.20, far: 0.08, fx: { open: 0.8, daze: 2.4 }, from: 'volpe' },
   rimbalzo: { after: ['back', 'step'], type: 'hook', hand: 'lead', hit: 0.30, rec: 0.40, dmg: 7.6, st: 11, step: 0.46, far: 0.06, fx: { daze: 1.5 }, from: 'eu-bout' },
   chiavistello: { after: ['parry'], type: 'upper', hand: 'rear', hit: 0.28, rec: 0.40, dmg: 7.2, st: 11, step: 0.16, far: 0.02, fx: { daze: 1.5, stun: 0.4 }, from: 'specchio' },
   banderuola: { after: ['pivot'], type: 'hook', hand: 'lead', hit: 0.26, rec: 0.36, dmg: 7.2, st: 10, step: 0.14, far: 0.04, fx: { daze: 1.4, shove: 1.8 }, from: 'fulmine' },

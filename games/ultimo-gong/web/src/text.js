@@ -277,7 +277,7 @@ export const T = {
     cardine: { name: 'Cardine', when: 'Dopo il perno', what: 'Il gancio al corpo dal fianco, sotto il gomito. Gli toglie il fiato.', did: 'Senza fiato' },
     grandine: { name: 'Grandine', when: 'Dopo una combinazione chiusa da un diretto o da un gancio', what: 'Quattro colpi dall’alto, uno sull’altro. L’ultimo, largo, gli annebbia la vista.', did: 'Travolto' },
     argano: { name: 'Argano', when: 'Dopo una combinazione chiusa da un montante o al corpo', what: 'Il gancio al fegato che lo piega, il montante che lo tira su. Resta scoperto.', did: 'Scoperto: colpisci!' },
-    forbice: { name: 'Forbice', when: 'Dopo una schivata di lato', what: 'Il diretto della mano caricata, corto, che taglia in mezzo ai guantoni mentre rientri. È rapido, e per un attimo lui resta scoperto.', did: 'Scoperto: colpisci!' },
+    forbice: { name: 'Forbice', when: 'Dopo una schivata di lato', what: 'Il diretto della mano caricata, corto, che taglia in mezzo ai guantoni mentre rientri. È rapido, gli scuote la testa e per un attimo lo lascia scoperto.', did: 'Scoperto: colpisci!' },
     rimbalzo: { name: 'Rimbalzo', when: 'Dopo un arretramento', what: 'Torni avanti come da una corda tesa, con il gancio della mano che sta davanti. Stordisce.', did: 'Lo ha scosso' },
     chiavistello: { name: 'Chiavistello', when: 'Dopo un pugno deviato', what: 'Il montante che entra dove il suo braccio ha lasciato il vuoto. Stordisce.', did: 'Lo ha scosso' },
     banderuola: { name: 'Banderuola', when: 'Dopo il perno', what: 'Tu giri, e il gancio gira con te. Lo sposta di lato e gli annebbia la vista.', did: 'Spostato' },

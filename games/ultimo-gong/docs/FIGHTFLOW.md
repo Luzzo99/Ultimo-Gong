@@ -43,7 +43,7 @@ Con la seconda lezione (dicembre 2026) ogni occasione ha una seconda risposta, c
 
 | Mossa | Quando | Che cosa fa | Si impara |
 | --- | --- | --- | --- |
-| Forbice | Dopo una schivata di lato | Diretto corto e rapido in mezzo ai guantoni: per 0,8 secondi non può coprirsi | Battendo Volpe |
+| Forbice | Dopo una schivata di lato | Diretto corto e rapido in mezzo ai guantoni: lo scuote, e per 0,8 secondi non può coprirsi | Battendo Volpe |
 | Rimbalzo | Dopo un arretramento | Torna avanti con il gancio della mano davanti: stordisce | Vincendo «Vento di porto», in Europa |
 | Chiavistello | Dopo un pugno deviato | Montante dove il suo braccio ha lasciato il vuoto: stordisce | Battendo Specchio |
 | Banderuola | Dopo il perno | Gancio alla testa: lo sposta e gli annebbia la vista | Battendo Fulmine |
