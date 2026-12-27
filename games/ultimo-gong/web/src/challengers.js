@@ -417,8 +417,8 @@ export const CHALLENGERS = [
   },
   // ---- the four legends: older, complete, waiting where the road ends ------------------------------------------------
   {
-    id: 'campana', first: 'Anselmo', nick: 'Campana', last: 'Traverso', zone: 'mondo', lv: 11.0, boss: true, from: 'Buenos Aires, Argentina', record: '63-3', purse: 12000,
-    hp: 1006, power: 3.555, speed: 1.02, chin: 1.45, stamina: 170, tell: 430, gap: [650, 1350], beat: 0.8, heart: 1, poise: 18, nerve: 4, rounds: 5,
+    id: 'campana', first: 'Anselmo', nick: 'Campana', last: 'Traverso', zone: 'mondo', lv: 11.0, boss: true, from: 'Buenos Aires, Argentina', record: '63-3', purse: 13000,
+    hp: 948, power: 3.1, speed: 1.02, chin: 1.45, stamina: 170, tell: 430, gap: [650, 1350], beat: 0.8, heart: 1, poise: 18, nerve: 4, rounds: 5,
     size: 1.018, feet: { pace: 1.02, mass: 1.36, turn: 210, lag: 0.11, commit: 0.26, range: 1.50, press: 0.85, circ: 0.20, out: 0, moves: { slip: 3, side: 1 } },
     guard: { hi: 0.56, lo: 0.26, react: 0.40, slip: 0.10, adapt: 0.09, counter: 0.36 },
     seqs: [[4, 'R w400 HL'], [3, 'HR'], [3, 'HL w400 HR'], [2, 'L R'], [2, 'BR w400 UL'], [1, 'R w400 R*']],
@@ -428,8 +428,8 @@ export const CHALLENGERS = [
     ada: 'Parte appena suona il gong, e tra un colpo e l’altro lascia sempre la stessa pausa. È lì dentro che devi vivere.',
   },
   {
-    id: 'baleniere', first: 'Aputsiaq', nick: 'Baleniere', last: 'Nordlund', zone: 'mondo', lv: 11.1, boss: true, from: 'Nuuk, Groenlandia', record: '55-4', purse: 13000,
-    hp: 1015, power: 2.705, speed: 0.98, chin: 1.70, stamina: 185, tell: 440, gap: [1000, 2100], heart: 1, poise: 21, nerve: 4, rounds: 5,
+    id: 'baleniere', first: 'Aputsiaq', nick: 'Baleniere', last: 'Nordlund', zone: 'mondo', lv: 11.1, boss: true, from: 'Nuuk, Groenlandia', record: '55-4', purse: 15000,
+    hp: 970, power: 2.43, speed: 0.98, chin: 1.70, stamina: 185, tell: 440, gap: [1000, 2100], heart: 1, poise: 21, nerve: 4, rounds: 5,
     size: 1.030, feet: { pace: 0.94, mass: 1.60, turn: 185, lag: 0.12, commit: 0.26, range: 1.62, press: 0.50, circ: 0.15, out: 0.05, moves: { sway: 2, slip: 1 } },
     guard: { hi: 0.58, lo: 0.28, react: 0.42, slip: 0.06, adapt: 0.09, counter: 0.42 },
     seqs: [[4, 'R'], [3, 'R BL HR'], [3, 'L w380 R'], [2, 'BL BR'], [2, 'L'], [1, 'R* w320 UL']],
@@ -440,8 +440,8 @@ export const CHALLENGERS = [
   },
   // Another man than Monsone of Mumbai, who has been in the game since the second wave.
   {
-    id: 'aquilone', first: 'Subrata', nick: 'Aquilone', last: 'Sanyal', zone: 'mondo', lv: 11.2, boss: true, from: 'Calcutta, India', record: '58-2', purse: 14000,
-    hp: 931, power: 1.937, speed: 1.46, chin: 1.04, stamina: 215, tell: 350, gap: [560, 1180], heart: 0.95, poise: 12, nerve: 4, rounds: 5,
+    id: 'aquilone', first: 'Subrata', nick: 'Aquilone', last: 'Sanyal', zone: 'mondo', lv: 11.2, boss: true, from: 'Calcutta, India', record: '58-2', purse: 17000,
+    hp: 940, power: 2.058, speed: 1.46, chin: 1.04, stamina: 215, tell: 350, gap: [560, 1180], heart: 0.95, poise: 12, nerve: 4, rounds: 5,
     size: 0.957, feet: { pace: 1.42, mass: 0.80, turn: 285, lag: 0.08, commit: 0.25, range: 1.72, press: 0.30, circ: 0.90, out: 0.85, moves: { sway: 4, side: 4, pivot: 3, slip: 2 } },
     guard: { hi: 0.46, lo: 0.26, react: 0.50, slip: 0.42, adapt: 0.10, counter: 0.40 },
     seqs: [[4, 'L R'], [3, 'L'], [3, 'R L R'], [2, 'L R BL'], [2, 'R HL'], [1, 'L R L HR']],
@@ -452,8 +452,8 @@ export const CHALLENGERS = [
   },
   // The man of the photograph on the wall of the gym.
   {
-    id: 'ritratto', first: 'Amadeo', nick: 'Il Ritratto', last: 'Sosa', zone: 'mondo', lv: 11.5, boss: true, from: 'Montevideo, Uruguay', record: '71-0', purse: 25000,
-    hp: 1006, power: 1.889, speed: 1.18, chin: 1.30, stamina: 185, tell: 390, gap: [600, 1250], heart: 1, poise: 16, nerve: 4, rounds: 7,
+    id: 'ritratto', first: 'Amadeo', nick: 'Il Ritratto', last: 'Sosa', zone: 'mondo', lv: 11.5, boss: true, from: 'Montevideo, Uruguay', record: '71-0', purse: 30000,
+    hp: 1000, power: 1.82, speed: 1.18, chin: 1.30, stamina: 185, tell: 390, gap: [600, 1250], heart: 1, poise: 16, nerve: 4, rounds: 7,
     size: 1.023, feet: { pace: 1.10, mass: 1.08, turn: 245, lag: 0.08, commit: 0.24, range: 1.60, press: 0.50, circ: 0.45, out: 0.25, moves: { slip: 4, sway: 3, side: 2, pivot: 3 } },
     guard: { hi: 0.58, lo: 0.30, react: 0.50, slip: 0.24, adapt: 0.11, counter: 0.44 },
     seqs: [[4, 'L'], [3, 'L R'], [3, 'L BR'], [2, 'L R HL'], [2, 'R HL'], [2, '~L w160 R'], [1, 'BL UL'], [1, 'L w220 BR HL R']],

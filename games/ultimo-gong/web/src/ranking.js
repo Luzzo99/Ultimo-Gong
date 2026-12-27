@@ -1,4 +1,4 @@
-// The ranking of the game's own world: the forty-eight boxers there are to meet, and whoever holds the phone. Nothing of it is saved:
+// The ranking of the game's own world: the sixty-two boxers there are to meet, and whoever holds the phone. Nothing of it is saved:
 // it is worked out from the career every time (who has been beaten, which stops have been won, the record), so an old save has a ranking
 // as good as a new one. It is not a ranking of people: that one needs a server.
 //

@@ -4,7 +4,7 @@
 import { ALL, CHALLENGERS, FOES, foe } from '../web/src/roster.js';
 import { STOPS, TOP } from '../web/src/world.js';
 import { playMatch } from './bots.mjs';
-import { body, play } from './ladder.mjs';
+import { play } from './ladder.mjs';
 import { expected } from './balance.mjs';
 
 // Who measures whom: [player, share of fights won, seconds a fight lasts (0: leave his health alone)].
@@ -26,18 +26,16 @@ export const GOALS = {
   // Ten more rivals, between the neighbours each has in his zone.
   marionetta: ['novice', 0.50, 96], talpa: ['novice', 0.52, 104], ancora: ['novice', 0.46, 112], murale: ['novice', 0.54, 97], spazzaneve: ['novice', 0.50, 100],
   gambetto: ['novice', 0.50, 102], nodo: ['novice', 0.45, 106], arciere: ['novice', 0.47, 104], sarto: ['novice', 0.48, 110], domino: ['novice', 0.42, 114],
-  // The legends come last of all: their player has nothing left to train. The man of the photograph wins every other time.
-  campana: ['average', 0.68, 150], baleniere: ['average', 0.64, 175], aquilone: ['average', 0.60, 160], ritratto: ['average', 0.50, 175],
+  // The legends come last of all, when every opponent is at the highest level there is: harder than the ones who come back, and never as hard as the champion of champions. The man of the photograph wins almost every other time.
+  campana: ['average', 0.72, 150], baleniere: ['average', 0.68, 175], aquilone: ['average', 0.64, 160], ritratto: ['average', 0.54, 175],
 };
 /** The four legends: of the world, and of no weight. */
 export const legend = (f) => f.zone === 'mondo' && !!f.boss && !f.champ && !!f.lv;
-const FULL = { stats: { power: 10, speed: 10, wind: 10, chin: 10 }, perks: body(TOP).perks };
-const ONE = ['bout', 'title', 'rival'];
-/** One fight against him as the career has it: at home with the training of whoever has got that far, abroad at his stop, with all there is against a legend. Returns [won, seconds]. */
+const ONE = ['bout', 'title', 'rival', 'legend'];
+/** One fight against him as the career has it: at home with the training of whoever has got that far, abroad at his stop, a legend at the level of a career that gets there. Returns [won, seconds]. */
 export function meet(f, skill, seed) {
   const i = FOES.indexOf(f); if (i >= 0) { const r = playMatch({ stats: expected(i), foe: f, seed, skill }); return [r.winner === 'p', r.secs]; }
-  if (legend(f)) { const r = playMatch({ ...FULL, foe: f, seed, skill }); return [r.winner === 'p', r.secs]; }
-  const p = STOPS.find((x) => x.foe === f.id && ONE.includes(x.kind)), r = play(p, skill, seed); return [r.won, r.secs];
+  const p = STOPS.find((x) => x.foe === f.id && ONE.includes(x.kind)), r = play(p, skill, seed, legend(f) ? TOP : p.lv); return [r.won, r.secs];
 }
 export function rate(f, skill, n, seed0) { let w = 0, s = 0; for (let k = 0; k < n; k++) { const [won, secs] = meet(f, skill, seed0 + k * 101); w += won; s += secs; } return [w / n, s / n]; }
 /** Moves his health and his power until the goal is met; changes f, which is the boxer of the roster itself. */

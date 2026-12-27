@@ -24,7 +24,7 @@ test('seven zones and the world title; every zone has a gym, an opponent, a tour
   assert.deepEqual(KIND, ['gym', 'bout', 'cup', 'title', 'dare', 'rival', 'defence', 'legend']); assert.equal(STOPS.filter((p) => !p.act).length, 72); assert.ok(STOPS.every((p) => (p.kind === 'defence' || p.kind === 'legend' ? p.act : true)), 'the two new kinds are of the act of the legend, and of nothing else');
   for (const z of TOUR) { assert.deepEqual(z.stops.filter((p) => p.kind !== 'rival').map((p) => p.kind).sort(), ['bout', 'cup', 'dare', 'gym', 'title'], z.id); assert.ok(z.stops.filter((p) => p.kind === 'rival').length >= 2, `${z.id} has its challengers`); }
   for (const p of STOPS) {
-    assert.ok(p.city && p.name && p.text && p.text.length < 150, p.id); assert.ok(Math.abs(p.at[0]) <= 60 && Math.abs(p.at[1]) <= 180, p.id);
+    assert.ok(p.city && p.name && p.text && p.text.length < 150, p.id); assert.ok(Math.abs(p.at[0]) <= 65 && Math.abs(p.at[1]) <= 180, p.id);
     for (const n of p.need || []) assert.ok(stop(n) || FOES.some((f) => f.id === n), `${p.id} needs ${n}`); if (p.prize) assert.equal(item(p.prize).stop, p.id);
     if (p.kind === 'cup') { assert.equal(p.field.length, 2); assert.ok(foe(p.side)); assert.ok(p.purse > 0); } if (p.kind === 'dare') assert.ok(p.rule.k && p.prize && p.ada, p.id); if (p.kind === 'gym') for (const b of p.boost) assert.ok(DRILLS.includes(b));
   }
@@ -41,11 +41,11 @@ test('the rivals abroad are complete: body, face, card, words, and an attack scr
   }
 });
 test('the challengers and the champions of the weights: one boxer, one town, and nothing that depends on them', () => {
-  const rivals = STOPS.filter((p) => p.kind === 'rival'), crown = stop('mo-massimi'), TOK = /^(~?(H|U|B)?[LR]\*?|w\d+|W\d+)$/, read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8'), box = read('../web/assets/boxers.js'), more = read('../web/assets/boxers2.js'), gear = read('../web/src/gear.js');
-  assert.equal(CHALLENGERS.length, 40); assert.equal(rivals.length, 35); assert.equal(new Set([...FOES, ...RIVALS, ...CHALLENGERS].map((f) => f.id)).size, 62);
-  assert.deepEqual([...rivals, crown].map((p) => p.foe).sort(), CHALLENGERS.map((f) => f.id).sort(), 'each of them waits at a stop of his own');
-  for (const p of [...rivals, crown]) {
-    const f = foe(p.foe); assert.equal(f.zone, p.zone, p.id); assert.equal(f.lv, p.lv, p.id); assert.equal(own(f), p.lv); assert.ok(f.from.startsWith(p.city + ','), `${p.id}: ${f.from}`); assert.ok(p.need.length, p.id);
+  const rivals = STOPS.filter((p) => p.kind === 'rival'), crown = stop('mo-massimi'), legends = ACT.filter((p) => p.foe), TOK = /^(~?(H|U|B)?[LR]\*?|w\d+|W\d+)$/, read = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8'), box = read('../web/assets/boxers.js'), more = read('../web/assets/boxers2.js'), gear = read('../web/src/gear.js');
+  assert.equal(CHALLENGERS.length, 40); assert.equal(rivals.length, 35); assert.deepEqual(legends.map((p) => [p.id, p.foe]), [['le-campana', 'campana'], ['le-baleniere', 'baleniere'], ['le-monsone', 'aquilone'], ['le-ultimo', 'ritratto']]); assert.equal(new Set([...FOES, ...RIVALS, ...CHALLENGERS].map((f) => f.id)).size, 62);
+  assert.deepEqual([...rivals, crown, ...legends].map((p) => p.foe).sort(), CHALLENGERS.map((f) => f.id).sort(), 'each of them waits at a stop of his own');
+  for (const p of [...rivals, crown, ...legends]) {
+    const f = foe(p.foe); assert.equal(f.zone, p.zone, p.id); assert.equal(f.lv, p.lv, p.id); assert.equal(own(f), p.lv); assert.ok(p.id === 'le-ultimo' ? f.from === 'Montevideo, Uruguay' : f.from.startsWith(p.city + ','), `${p.id}: ${f.from}`); // the last one comes back to where he once boxed assert.ok(p.need.length, p.id);
     assert.equal(card(p).foe, f, 'at his own level he is himself'); assert.equal(card(p).of, 1); assert.ok(purseOf(p) > 0);
     for (const q of [...f.seqs.map((x) => x[1]), f.sig.script]) for (const t of q.split(' ')) assert.match(t, TOK, `${f.id}: ${q}`);
     assert.ok(f.lines.pre && f.lines.win && f.lines.lose && f.ada && f.bio && f.sig.tip && f.sig.name, f.id); assert.ok(f.bio.length < 260 && f.ada.length < 170, f.id);

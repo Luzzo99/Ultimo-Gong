@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import './three.mjs';
 import { Career, GEAR, item, repair, VERSION } from '../web/src/career.js';
 import { ALL as EVERY, FOES, foe } from '../web/src/roster.js';
-import { ACT, actOf, ahead, card, extras, missing, own, purseOf, sane, stage, stop, stopOpen, STOPS, titles, TOP, zone } from '../web/src/world.js';
+import { ACT, actOf, ahead, card, extras, homeOf, missing, own, purseOf, sane, stage, stop, stopOpen, STOPS, titles, TOP, zone } from '../web/src/world.js';
 import { belts, BELTS, place, table } from '../web/src/ranking.js';
 import { blank, chapter, CHAPTERS, HOME, mend, opened, read, SEASON, TEN, write } from '../web/src/life.js';
 import { ALL_OF, BADGES, cast, champions, deal, draw, levelAt, open, PURSE, RULES, SIX } from '../web/src/season.js';
@@ -22,29 +22,37 @@ const career = (extra = {}) => new Career(memory({ ...OLD, ...extra })), champio
 const fight = (c, r = WON) => c.settleSeason(deal(c.s), r);
 
 // ---- the act of the legend ---------------------------------------------------------------------------------------------
-test('the act of the legend: five defences, one after the other, in five towns and five halls, and the last gong at home', () => {
-  assert.deepEqual(ACT.map((p) => p.id), ['le-difesa1', 'le-difesa2', 'le-difesa3', 'le-difesa4', 'le-difesa5', 'le-ultimo']); const five = ACT.filter((p) => p.kind === 'defence'), last = ACT.at(-1);
+test('the act of the legend: five defences and three Legends, one after the other, and the last gong at home with the man of the photograph', () => {
+  assert.deepEqual(ACT.map((p) => p.id), ['le-difesa1', 'le-campana', 'le-difesa2', 'le-baleniere', 'le-difesa3', 'le-monsone', 'le-difesa4', 'le-difesa5', 'le-ultimo']); assert.deepEqual(ACT.filter((p) => p.kind === 'legend').map((p) => p.foe), ['campana', 'baleniere', 'aquilone']); const five = ACT.filter((p) => p.kind === 'defence'), last = ACT.at(-1);
   assert.deepEqual(five.map((p) => p.field[0][0]), ['origami', 'falco', 'vulcano', 'notaio', 'eclissi']); assert.equal(new Set(ACT.map((p) => p.city)).size, ACT.length); assert.equal(new Set(five.map((p) => card(p).arena)).size, 5);
   ACT.forEach((p, i) => {
-    assert.equal(p.zone, 'mondo'); assert.equal(p.act, 'leggenda'); assert.deepEqual(p.need, [i ? ACT[i - 1].id : 'mo-massimi'], 'one waits for the other'); assert.ok(p.text.length < 150 && p.ada.length > 20 && p.ada.length < 170, p.id); if (i) assert.ok(p.lv >= ACT[i - 1].lv && p.purse > ACT[i - 1].purse, p.id); assert.ok(p.lv <= TOP);
+    assert.equal(p.zone, 'mondo'); assert.equal(p.act, 'leggenda'); assert.deepEqual(p.need, [i ? ACT[i - 1].id : 'mo-massimi'], 'one waits for the other'); assert.ok(p.text.length < 150 && p.ada.length > 20 && p.ada.length < 170, p.id); if (i) assert.ok(p.lv >= ACT[i - 1].lv && purseOf(p) > purseOf(ACT[i - 1]), p.id); assert.ok(p.lv <= TOP);
     const k = card(p); assert.equal(k.of, 1); assert.equal(k.foe.id, (p.foe || p.field[0][0])); assert.ok(own(k.foe) <= p.lv + 0.001 || own(foe(k.foe.id)) >= p.lv, p.id);
     assert.ok(T.menu.news.act[p.id], `${p.id} has a headline`); assert.ok(T.map.kind[p.kind] && T.map.icons[p.kind], p.kind);
   });
-  assert.equal(last.kind, 'title'); assert.equal(last.belt, 'Leggenda'); assert.equal(last.prize, 't_leggenda'); assert.equal(last.city, 'Porto Cenere'); assert.equal(card(last).rounds, 7); assert.equal(item('t_leggenda').price, 0); assert.equal(item('t_leggenda').stop, 'le-ultimo');
-  for (const k of ['defence', 'legend']) assert.ok(T.map.kind[k] && T.map.icons[k] && T.map.short[k] && T.result[k], `${k} is ready to be used`); // the Legends will come between the defences, a line each: see world.js
+  assert.equal(last.kind, 'title'); assert.equal(last.belt, 'Leggenda'); assert.equal(last.prize, 't_leggenda'); assert.equal(last.city, 'Porto Cenere'); assert.equal(card(last).rounds, 7); assert.equal(last.foe, 'ritratto'); assert.equal(card(last).arena, 'arsenale'); assert.deepEqual(homeOf(foe('ritratto')), { arena: 'arsenale', song: 'arsenale' }); assert.equal(item('t_leggenda').price, 0); assert.equal(item('t_leggenda').stop, 'le-ultimo');
+  for (const k of ['defence', 'legend']) assert.ok(T.map.kind[k] && T.map.icons[k] && T.map.short[k] && T.result[k], `${k} has its words`);
+  // One story, a piece at a time: the photograph is named again and again, and the man in it only at the end.
+  assert.ok(ACT.slice(0, -1).every((p) => !/Amadeo|Sosa|Ritratto/.test(p.text + p.ada + T.menu.news.act[p.id]))); assert.match(last.ada, /Amadeo Sosa/); assert.ok(ACT.filter((p) => /foto|cornice|sorride/.test(p.text + p.ada)).length >= 5);
 });
 test('a finished career finds it open, loses nothing, and is told once', () => {
   const m = memory(OLD), c = new Career(m), s = c.s; for (const k in OLD) if (k !== 'own' && k !== 'gear') assert.deepEqual(s[k], OLD[k], k); for (const id of OLD.own) assert.ok(s.own.includes(id), id); for (const k in OLD.gear) assert.equal(s.gear[k], OLD.gear[k], k); assert.equal(VERSION, 2); assert.deepEqual(m.kept, [], 'and it is not set aside: nothing has changed its shape');
-  assert.equal(c.goal.stop.id, 'le-difesa1'); assert.deepEqual(extras(s, zone('mondo')), [5, 5], 'the five of the weights are still five'); assert.deepEqual(actOf(s), [0, 6]); assert.deepEqual(actOf(s, 'defence'), [0, 5]); assert.equal(titles(s).length, 7); assert.equal(place(s).pos, 1);
+  assert.equal(c.goal.stop.id, 'le-difesa1'); assert.deepEqual(extras(s, zone('mondo')), [5, 5], 'the five of the weights are still five'); assert.deepEqual(actOf(s), [0, 9]); assert.deepEqual(actOf(s, 'defence'), [0, 5]); assert.deepEqual(actOf(s, 'legend'), [0, 3]); assert.equal(titles(s).length, 7); assert.equal(place(s).pos, 1);
   assert.ok(c.unsaid); c.s.act = true; c.save(); assert.ok(!new Career(m).unsaid, 'once'); assert.ok(!champion().unsaid, 'nobody hears of it before the champion of champions'); assert.ok(!career({ won: [...before, ...ACT.map((p) => p.id)] }).unsaid);
-  for (const p of ACT) { const g = c.goal; assert.equal(g.stop.id, p.id); assert.equal(g.zone, 'mondo'); if (p !== ACT.at(-1)) assert.equal(missing(c.s, ACT[ACT.indexOf(p) + 1]), p.id); const o = c.settleStop(card(p), p.kind === 'title' ? KO : WON); assert.ok(o.win && o.first && o.sessions === 1 && o.purse >= p.purse); assert.equal(o.legend, p.id === 'le-ultimo'); assert.equal(!!o.title, p.id === 'le-ultimo'); assert.ok(!o.world && !o.zones.length); assert.equal(o.chapter, p.id === 'le-ultimo' ? 'leggenda' : undefined); assert.deepEqual(repair(m.v), c.s, 'and it is read back as it was written'); }
-  assert.equal(c.goal, null); assert.deepEqual(c.s.rec, { w: 77, l: 7, d: 1, ko: 49 }); assert.ok(c.s.own.includes('t_leggenda')); assert.ok(c.wear('t_leggenda')); assert.equal(c.settleStop(card(stop('le-ultimo')), WON).chapter, undefined, 'a rematch turns no page'); assert.equal(c.settleStop(card(stop('le-ultimo')), WON).prize, null);
+  for (const p of ACT) { const g = c.goal; assert.equal(g.stop.id, p.id); assert.equal(g.zone, 'mondo'); if (p !== ACT.at(-1)) assert.equal(missing(c.s, ACT[ACT.indexOf(p) + 1]), p.id); const o = c.settleStop(card(p), p.kind === 'title' ? KO : WON); assert.ok(o.win && o.first && o.sessions === 1 && o.purse >= purseOf(p)); assert.equal(o.legend, p.id === 'le-ultimo'); assert.equal(!!o.title, p.id === 'le-ultimo'); assert.ok(!o.world && !o.zones.length); assert.equal(o.chapter, p.id === 'le-ultimo' ? 'leggenda' : undefined); assert.deepEqual(repair(m.v), c.s, 'and it is read back as it was written'); }
+  assert.equal(c.goal, null); assert.deepEqual(c.s.rec, { w: 80, l: 7, d: 1, ko: 49 }); assert.ok(c.s.own.includes('t_leggenda')); assert.ok(c.wear('t_leggenda')); assert.equal(c.settleStop(card(stop('le-ultimo')), WON).chapter, undefined, 'a rematch turns no page'); assert.equal(c.settleStop(card(stop('le-ultimo')), WON).prize, null);
 });
 test('it cannot be reached by leaving out what comes before, and it does not touch the ranking of who has not been there', () => {
   const none = before.filter((id) => id !== 'mo-massimi'); assert.ok(!sane([...none, ...ACT.map((p) => p.id)], home).some((id) => id.startsWith('le-'))); assert.deepEqual(sane([...before, 'le-difesa1', 'le-difesa3'], home).filter((id) => id.startsWith('le-')), ['le-difesa1']);
   assert.ok(!stopOpen({ beaten: home, won: none }, stop('le-difesa1'))); assert.equal(missing({ beaten: home, won: none }, stop('le-difesa1')), 'mo-massimi'); assert.ok(!repair({ v: 2, ...LOOK, won: ['le-ultimo'], own: ['t_leggenda'] }).own.includes('t_leggenda'));
   // The belt of the legend is on the wall only once it can be won, and it is worth no points: with it or without it he is where he was.
-  assert.equal(BELTS.length, 13); assert.equal(belts(champion().s).length, 13); const c = career(), w = career({ won: [...before, ...ACT.map((p) => p.id)] }); assert.equal(belts(c.s).length, 14); assert.deepEqual([belts(c.s).at(-1).me, belts(c.s).at(-1).open], [false, false]); assert.ok(belts(w.s).at(-1).me); assert.equal(table(career({ won: [...before] }).s).length, 49);
+  assert.equal(BELTS.length, 13); assert.equal(belts(champion().s).length, 13); const c = career(), w = career({ won: [...before, ...ACT.map((p) => p.id)] }); assert.equal(belts(c.s).length, 14); assert.deepEqual([belts(c.s).at(-1).me, belts(c.s).at(-1).open], [false, false]); assert.ok(belts(w.s).at(-1).me); assert.equal(table(career({ won: [...before] }).s).length, 63);
+});
+test('a career finished when the boxers were forty-eight: the act first, then the ten who have come since, and nobody is left out', () => {
+  const NEW = ['eu-praga', 'me-puebla', 'me-veracruz', 'us-atlanta', 'us-minneapolis', 'md-erevan', 'md-isfahan', 'as-ulanbator', 're-dakar', 're-sanjuan'], then = before.filter((id) => !NEW.includes(id)); assert.equal(then.length, before.length - 10); assert.ok(then.length === 53);
+  const c = career({ won: then }), met = []; assert.deepEqual([...c.s.won].sort(), [...then].sort(), 'nothing is lost'); assert.ok(c.unsaid); assert.equal(place(c.s).pos, 1); assert.equal(CHAPTERS[chapter(c.s)].id, 'campioni'); assert.equal(c.goal.stop.id, 'le-difesa1', 'wherever he is staying: the story comes before a challenger');
+  for (let i = 0; i < 40 && c.goal; i++) { const g = c.goal; met.push(g.stop.id); assert.ok(c.settleStop(card(g.stop), WON).first); if (c.s.at !== g.zone) c.travel(g.zone); }
+  assert.deepEqual(met.slice(0, ACT.length), ACT.map((p) => p.id)); assert.deepEqual(met.slice(ACT.length).sort(), [...NEW].sort()); assert.ok(EVERY.every((f) => c.s.beaten.includes(f.id) || STOPS.some((p) => c.s.won.includes(p.id) && (p.foe === f.id || p.field?.some((x) => x[0] === f.id)))), 'all the sixty-two');
 });
 test('a challenge written by who has everything is still read by the game', () => {
   const c = career({ won: [...before, ...ACT.map((p) => p.id)] }); c.wear('t_leggenda'); assert.equal(KIT.shorts.at(-1), 't_leggenda', 'always at the end: the letters already written count the pieces from the beginning'); const f = find(letter(c).text); assert.equal(f.k, 'boxer'); assert.equal(f.c.belts, 14); assert.equal(f.c.gear.shorts, 't_leggenda');
@@ -89,6 +97,8 @@ test('a season: six already beaten and a champion, nobody twice, drawn by a seed
   assert.deepEqual(draw(c.s, 5), draw(c.s, 5)); assert.notDeepEqual(draw(c.s, 5).foes, draw(c.s, 6).foes);
   for (let seed = 0; seed < 300; seed++) { const N = draw(c.s, seed), all = cast(N); rules.add(N.rule); assert.equal(N.foes.length, ALL_OF); assert.equal(new Set(all).size, all.length, 'nobody twice'); assert.ok(N.foes.slice(0, SIX).every((id) => !C.includes(id))); assert.ok(C.includes(N.foes[SIX])); assert.ok(all.every((id) => c.s.beaten.includes(id) || STOPS.some((p) => c.s.won.includes(p.id) && (p.foe === id || p.field?.some((x) => x[0] === id))))); assert.ok(N.at >= 1 && N.at < SIX); assert.equal(N.more.length, N.rule === 'chain' ? 2 : 0); }
   assert.deepEqual([...rules].sort(), [...RULES].sort()); assert.equal(RULES.length, 7, 'all the seven rules come out');
+  // The Legends come back too, but only for a final: among the six they would be a wall.
+  const w = career({ won: [...before, ...ACT.map((p) => p.id)] }), ends = new Set(), LEG = ['campana', 'baleniere', 'aquilone', 'ritratto']; assert.ok(LEG.every((id) => champions(w.s).includes(id) && !C.includes(id))); for (let seed = 0; seed < 300; seed++) { const N = draw(w.s, seed); ends.add(N.foes[SIX]); assert.ok(![...N.foes.slice(0, SIX), ...N.more].some((id) => LEG.includes(id))); } assert.ok(LEG.every((id) => ends.has(id)));
   let last = []; for (let k = 0; k < 4; k++) { assert.ok(c.newSeason(40 + k)); assert.equal(c.newSeason(9), false, 'one at a time'); const all = cast(c.s.season.now); for (const id of all) assert.ok(!last.includes(id), `${id} again`); last = all; while (c.s.season.now) fight(c); }
 });
 test('a season is fought to the end: the purse is small, a defeat is fought again, the badge stays', () => {

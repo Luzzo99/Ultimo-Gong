@@ -1,11 +1,11 @@
 // Seasons without end, for whoever is champion of the world: six fights and a final, drawn by lot among the boxers he has already beaten, who come
-// back as strong as he is now. The final is against one who has held a belt, and one of the six is fought with one of the seven special rules. No calendar and nothing to
+// back as strong as he is now. The final is against one who has held a belt or is a Legend, and one of the six is fought with one of the seven special rules. No calendar and nothing to
 // pay: a season waits for as long as he likes, and a fight that is lost can be fought again. Pure rules: career.js settles the fights (settleSeason).
 import { clamp } from './moves.js';
 import { ALL, foe } from './roster.js';
 import { BELTS } from './ranking.js';
 import { rng } from './sim.js';
-import { beat, homeOf, leveled, own, stage, STOPS, TOP } from './world.js';
+import { ACT, beat, homeOf, leveled, own, stage, STOPS, TOP } from './world.js';
 
 export const SIX = 6, ALL_OF = SIX + 1, BADGES = 40; // the fights before the final, all of them, and how many badges are kept
 export const PURSE = { fight: 500, final: 2000, lost: 100 }; // small: a champion does not do it for the money
@@ -17,8 +17,8 @@ const RAMP = 0.8; // how many levels under his own the first fight is
 /** won: how many he has won; badges: one for each, the latest at the end, [number, who was in the final, how many fights he lost on the way]; last: everybody he met in the last one; now: the one going on. */
 export const none = () => ({ won: 0, badges: [], last: [], now: null });
 export const open = (s) => s.won.includes('mo-title');
-/** Whoever has held a belt and has lost it to him. */
-export const champions = (s) => [...new Set(BELTS.map((b) => b.foe))].filter((id) => beat(s, id));
+/** Whoever has held a belt and has lost it to him, and the Legends that he has beaten: too much for a fight like the others, just right for a final. */
+export const champions = (s) => [...new Set([...BELTS, ...ACT].map((b) => b.foe))].filter((id) => id && beat(s, id));
 const others = (s, C = champions(s)) => ALL.map((f) => f.id).filter((id) => beat(s, id) && !C.includes(id));
 
 /** A new season. The same seed draws the same one, for the same career. Nobody comes twice, and nobody comes back from the season before as long as there are enough others.

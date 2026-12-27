@@ -145,20 +145,27 @@ export const ZONES = [
       { id: 'mo-mediomassimi', kind: 'rival', city: 'Coimbra', at: [40.21, -8.43], name: 'Il campione dei mediomassimi', need: ['mo-title'], lv: 11.2, foe: 'silenzio', arena: 'europa', song: 'europa', text: 'Una cantina di fado a Coimbra, dove non si applaude: si tossisce piano. Anche stasera.' },
       { id: 'mo-massimi', kind: 'title', city: 'Kinshasa', at: [-4.32, 15.31], name: 'Il campione dei campioni', need: ['mo-leggeri', 'mo-welter', 'mo-medi', 'mo-mediomassimi'], lv: 11.5, foe: 'baobab', prize: 't_cinque', belt: 'Campione dei campioni',
         text: 'Lo stadio di Kinshasa all’alba, perché di giorno fa troppo caldo. Dopo di lui non resta nessuno da andare a cercare: verranno loro da te.' },
-      // The legend. Each stop opens the one written after it (see below), so another one is one line more: a Legend has `kind: 'legend'` and `foe`, because that is where he is met the first time;
-      // whoever comes back has `field` with himself alone, because his home is elsewhere. Their order is the one measured with tests/ladder.mjs, the easiest first.
+      // The legend. Each stop opens the one written after it (see below). Two sorts of men, in turns: whoever has lost the belt and wants it back has `field` with himself alone, because his home
+      // is elsewhere; a Legend has `foe`, because this is where he is met the first time. Within each sort the order is the one measured with tests/ladder.mjs, the easiest first.
+      // Among them goes one story, a piece at a time: whose the photograph was on the wall of the gym. The last of them all is the man who smiles in it.
       { id: 'le-difesa1', act: 'leggenda', kind: 'defence', city: 'Parigi', at: [48.86, 2.35], name: 'Il cigno di carta', lv: 11, field: [['origami', 11]], rounds: 5, purse: 12000, arena: 'teatro', song: 'teatro', text: 'Origami ti spedisce un cigno di carta, con una data sotto l’ala. È il primo che viene a prendersi la cintura. I giornali chiedono: ma tu, chi sei?',
         ada: 'Lo sai già: fai partire lui. Se tiri a vuoto ti punisce. A chi chiede da dove vieni, rispondi con il jab.' },
-      { id: 'le-difesa2', act: 'leggenda', kind: 'defence', city: 'Marrakech', at: [31.63, -8.0], name: 'Una notte in affitto', lv: 11.1, field: [['falco', 11.1]], rounds: 5, purse: 13000, arena: 'medio', song: 'medio', text: 'Il Falco ha affittato la notte, stelle comprese. In prima pagina c’è la palestra di Ada: sotto la tua foto, il segno di una cornice più vecchia.',
+      { id: 'le-campana', act: 'leggenda', kind: 'legend', city: 'Buenos Aires', at: [-34.6, -58.38], name: 'Il primo rintocco', lv: 11, foe: 'campana', arena: 'resto', song: 'resto', text: 'Traverso ha sentito il gong della tua palestra al telefono, e l’ha riconosciuto: lo fuse lui, da ragazzo, per un pugile che si imbarcava.',
+        ada: 'Parte appena suona, e tra un colpo e l’altro lascia sempre la stessa pausa: devi vivere lì dentro. Il gong? Quello c’è sempre stato. Chi si ricorda.' },
+      { id: 'le-difesa2', act: 'leggenda', kind: 'defence', city: 'Marrakech', at: [31.63, -8.0], name: 'Una notte in affitto', lv: 11.1, field: [['falco', 11.1]], rounds: 5, purse: 14000, arena: 'medio', song: 'medio', text: 'Il Falco ha affittato la notte, stelle comprese. In prima pagina c’è la palestra di Ada: sotto la tua foto, il segno di una cornice più vecchia.',
         ada: 'Aspetta un errore solo, e tu non glielo dare. Quel segno sul muro? Umidità. E niente domande mentre ti fascio le mani.' },
-      { id: 'le-difesa3', act: 'leggenda', kind: 'defence', city: 'Genova', at: [44.41, 8.93], name: 'Fuori misura', lv: 11.2, field: [['vulcano', 11.2]], rounds: 5, purse: 14000, arena: 'porto', song: 'porto', text: 'Vulcano è venuto in nave: in aereo non ci stava. Al porto un vecchio marinaio guarda il manifesto e dice che un campione, da voi, c’è già stato.',
+      { id: 'le-baleniere', act: 'leggenda', kind: 'legend', city: 'Nuuk', at: [64.18, -51.72], name: 'Quattro ore di sole', lv: 11.1, foe: 'baleniere', arena: 'europa', song: 'europa', text: 'A Nuuk è già notte. Nordlund saluta Ada prima di te: trent’anni fa, dice, era in questa sala, all’angolo di uno che sorrideva sempre.',
+        ada: 'Non farti addormentare: muoviti sempre, e mai due volte uguale. Mi avrà presa per un’altra. Però sì, anche quella volta faceva un gran freddo.' },
+      { id: 'le-difesa3', act: 'leggenda', kind: 'defence', city: 'Genova', at: [44.41, 8.93], name: 'Fuori misura', lv: 11.2, field: [['vulcano', 11.2]], rounds: 5, purse: 16000, arena: 'porto', song: 'porto', text: 'Vulcano è venuto in nave: in aereo non ci stava. Al porto un vecchio marinaio guarda il manifesto e dice che un campione, da voi, c’è già stato.',
         ada: 'Due colpi e fuori, che se no si scalda. I marinai raccontano un sacco di storie. Qualcuna è vera.' },
-      { id: 'le-difesa4', act: 'leggenda', kind: 'defence', city: 'Zurigo', at: [47.37, 8.54], name: 'Ricorso in tre copie', lv: 11.3, field: [['notaio', 11.3]], rounds: 5, purse: 15000, arena: 'europa', song: 'europa', text: 'Il Notaio contesta la vecchia sconfitta, in tre copie. Tra le carte ha trovato un nome: l’uomo che appese il primo gong di Porto Cenere.',
+      { id: 'le-monsone', act: 'leggenda', kind: 'legend', city: 'Calcutta', at: [22.57, 88.36], name: 'Filo di vetro', lv: 11.2, foe: 'aquilone', arena: 'asia', song: 'asia', text: 'Sanyal fa volare un aquilone con una fotografia incollata sopra: un pugile che sorride, e dietro il mare di Porto Cenere. Il nome non lo sa.',
+        ada: 'Da lontano non è pericoloso: lo è quando scende. Aspettalo a terra e colpiscilo mentre risale. E quella foto, se vinci, portala a me.' },
+      { id: 'le-difesa4', act: 'leggenda', kind: 'defence', city: 'Zurigo', at: [47.37, 8.54], name: 'Ricorso in tre copie', lv: 11.3, field: [['notaio', 11.3]], rounds: 5, purse: 18000, arena: 'europa', song: 'europa', text: 'Il Notaio contesta la vecchia sconfitta, in tre copie. Tra le carte ha trovato un nome: l’uomo che appese il primo gong di Porto Cenere.',
         ada: 'Non fare mai la stessa cosa tre volte, che lui se la scrive. E quel nome lascialo dov’è. Te ne parlo io, quando è ora.' },
-      { id: 'le-difesa5', act: 'leggenda', kind: 'defence', city: 'Dakar', at: [14.69, -17.45], name: 'Mezzogiorno', lv: 11.4, field: [['eclissi', 11.4]], rounds: 5, purse: 16000, arena: 'resto', song: 'resto', text: 'Eclissi ha guardato cadere gli altri quattro, e si è messo in fila con calma. In sala stampa chiedono ad Ada della foto. Lei si alza ed esce.',
+      { id: 'le-difesa5', act: 'leggenda', kind: 'defence', city: 'Dakar', at: [14.69, -17.45], name: 'Mezzogiorno', lv: 11.4, field: [['eclissi', 11.4]], rounds: 5, purse: 19000, arena: 'resto', song: 'resto', text: 'Eclissi ha guardato cadere tutti gli altri, e si è messo in fila con calma. In sala stampa chiedono ad Ada della foto. Lei si alza ed esce.',
         ada: 'Cambia distanza, spesso, e non fermarti mai davanti a lui. Dopo questo incontro ti devo una storia.' },
-      { id: 'le-ultimo', act: 'leggenda', kind: 'title', city: 'Porto Cenere', at: PORTO, name: 'L’ultimo gong', lv: TOP, field: [['nessuno', TOP]], rounds: 7, purse: 30000, prize: 't_leggenda', belt: 'Leggenda', text: 'Ada ha riappeso la vecchia foto, accanto alla tua. L’uomo che sorride lì dentro appese il primo gong della palestra. Stasera suona per te.',
-        ada: 'Adesso sai perché non te ne parlavo: volevo che arrivassi fin qui con le tue gambe, non con le sue. Vai. Io sto all’angolo, come allora.' },
+      { id: 'le-ultimo', act: 'leggenda', kind: 'title', city: 'Porto Cenere', at: PORTO, name: 'L’ultimo gong', lv: TOP, foe: 'ritratto', arena: 'arsenale', song: 'arsenale', prize: 't_leggenda', belt: 'Leggenda', text: 'Ada ha riappeso la vecchia foto, accanto alla tua. L’uomo che ci sorride dentro è tornato, e per una notte hanno riaperto il vecchio Arsenale.',
+        ada: 'Amadeo Sosa. Settantuno incontri, e all’angolo c’ero io. Smise da imbattuto, e non gliel’ho mai perdonata. Stasera sto con te. Fagli vedere.' },
     ],
   },
 ];
@@ -197,12 +204,12 @@ export const extras = (s, z) => { const l = z.stops.filter((p) => (z.id === 'mon
 export const actOf = (s, kind = '') => { const l = ACT.filter((p) => !kind || p.kind === kind); return [l.filter((p) => stopWon(s, p)).length, l.length]; };
 
 /** The next thing worth doing: in the zone where he is, or else the easiest one that is open. Dares are nobody's duty; challengers are
- *  nobody's duty either, but they are fights like the others, and whoever follows the road meets them all.
+ *  nobody's duty either, but they are fights like the others, and whoever follows the road meets them all. The act of the legend, once it is open, comes before everything: it is one story, and nobody's fight goes in between.
  *  { foe, stop }: stop is null for the opponents of the home circuits. */
 export function ahead(s, at = s.at) {
   const list = []; if (s.beaten.length < FOES.length) list.push({ foe: FOES[s.beaten.length], stop: null, lv: s.beaten.length, zone: 'italia' });
   for (const p of STOPS) if (p.lv !== undefined && p.kind !== 'dare' && !s.won.includes(p.id) && stopOpen(s, p)) list.push({ foe: foe(p.field ? p.field[s.cup?.id === p.id ? s.cup.step : 0][0] : p.foe), stop: p, lv: p.lv, zone: p.zone });
-  list.sort((a, b) => (b.zone === at) - (a.zone === at) || a.lv - b.lv); return list[0] || null;
+  list.sort((a, b) => !!b.stop?.act - !!a.stop?.act || (b.zone === at) - (a.zone === at) || a.lv - b.lv); return list[0] || null;
 }
 
 /** Keeps from an unknown list only what could really have been won, in an order that makes sense. */
