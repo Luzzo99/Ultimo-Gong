@@ -491,7 +491,7 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
 
 /* ---- a friendly match with another phone ---- */
 .net .set { flex: none; display: flex; flex-direction: column; gap: 9px; } .net .row { min-width: 0; } .net .why { margin-bottom: 10px; } .net .row { align-items: stretch; } .net .row .btn { flex: none; } .net .field input { font-size: 22px; } .net [data-i="netCode"] { letter-spacing: .22em; }
-.code { display: flex; justify-content: center; gap: 10px; margin: 4px 0 14px; } .code b { width: 58px; height: 70px; display: grid; place-items: center; background: var(--paper); color: var(--ink); font: 400 46px/1 var(--disp); }
+.code { display: flex; justify-content: center; gap: clamp(5px, 1.8vw, 10px); margin: 4px 0 14px; } .code b { flex: 0 1 58px; min-width: 0; height: 70px; display: grid; place-items: center; background: var(--paper); color: var(--ink); font: 400 clamp(32px, 11vw, 46px)/1 var(--disp); }
 .net .small { text-align: center; margin-top: 8px; } .net .pulse { animation: blink 1.6s ease-in-out infinite; } .net .note { margin-top: 16px; line-height: 1.25; }
 .nw { white-space: nowrap; } .card.on { background: var(--gold); } .netsay { text-align: center; font-weight: 700; text-shadow: 0 1px 8px #000; } .netsay b { display: inline-block; min-width: 1.6em; color: var(--gold); font: 400 24px/1 var(--disp); }
 .netnote { position: fixed; left: 50%; top: 42%; z-index: 20; transform: translate(-50%, -50%); width: max-content; max-width: min(88vw, 460px); padding: 12px 18px 13px; background: #120d0bf2; border: 1px solid var(--gold); color: var(--paper); font: 700 17px/1.25 var(--txt); text-align: center; pointer-events: none; }

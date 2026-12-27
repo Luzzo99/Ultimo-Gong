@@ -2,11 +2,12 @@
   "name": "oath-of-the-ring-server",
   "private": true,
   "type": "module",
-  "description": "The room of a friendly match, for two phones",
+  "description": "The room of a friendly match for two phones, the online account and the shops",
   "scripts": {
     "start": "node node.mjs",
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "dev": "wrangler dev --env staging --var JURISDICTION:",
+    "deploy": "wrangler deploy --env=",
+    "deploy:staging": "wrangler deploy --env staging"
   },
   "dependencies": {
     "ws": "^8.23.4"

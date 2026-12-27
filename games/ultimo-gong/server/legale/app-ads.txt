@@ -1,0 +1,3 @@
+# Who may sell the advertising of Oath of the Ring. AdMob gives the whole line: AdMob, Apps, View all apps, app-ads.txt, How to set up app-ads.txt. The number is the one of the AdMob account; the last word is of Google and is the same for everybody.
+# This file is read at the address of the developer's site written in the pages of the two stores.
+google.com, pub-[DA COMPLETARE: il numero del conto AdMob, 16 cifre], DIRECT, f08c47fec0942fa0

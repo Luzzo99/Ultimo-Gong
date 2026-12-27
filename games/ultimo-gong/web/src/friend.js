@@ -56,7 +56,7 @@ export class Friend {
   /** What has been typed: the name as it is, the code in the letters that a code has. */
   typed(k, v) {
     if (k === 'name') { this.sel.name = v; return v; }
-    return (this.sel.code = v.toUpperCase().replace(/[^A-HJ-NP-Z]/g, '').slice(0, 4));
+    return (this.sel.code = v.toUpperCase().replace(/[^A-HJ-NP-Z]/g, '').slice(0, 6));
   }
   /** Who goes up from this phone. */
   me() {

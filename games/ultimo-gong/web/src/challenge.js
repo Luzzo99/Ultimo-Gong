@@ -1,6 +1,6 @@
 // "Challenge a friend" without a server: a short text that carries the player's boxer. Sent as a link, or as a code to paste (the game on
 // the Home Screen cannot be opened by a link), it puts that boxer in the friend's other corner, led by the computer; and the friend can send
-// back how it went, with a boxer of his own. The live match between two phones is something else (friend.js, `?sfida=ABCD`) and needs the
+// back how it went, with a boxer of his own. The live match between two phones is something else (friend.js, `?sfida=ABCDEF`) and needs the
 // server: this one travels in the fragment (`#sfida=S1-…`), which a browser never sends to anybody, so the two can stand on the same page.
 //
 // What comes from outside is never trusted. unpack() gives back either a complete, clean boxer or null: every number has its range, every id is one of
@@ -88,7 +88,7 @@ export function unpack(text) {
 
 // ---- from the address, or from a message ------------------------------------------------------------------
 /**
- * Looks for a challenge in anything that has been pasted, or in the address of the page. { k: 'boxer', c, text } a boxer; { k: 'live', code } the four letters of a live match;
+ * Looks for a challenge in anything that has been pasted, or in the address of the page. { k: 'boxer', c, text } a boxer; { k: 'live', code } the six letters of a live match;
  * { k: 'newer' } from a game more recent than this one; { k: 'broken' } a challenge with something missing; { k: 'none' } nothing of the kind.
  */
 export function find(text) {
@@ -99,7 +99,7 @@ export function find(text) {
     if (k !== 'newer') k = 'broken';
   }
   if (k !== 'none') return { k };
-  const live = (/[?&]sfida=([A-Z]{4})(?![A-Z0-9])/i.exec(t) || /^\s*([A-Z]{4})\s*$/i.exec(t) || [])[1]?.toUpperCase(); return live && CODE.test(live) ? { k: 'live', code: live } : { k: /[#?&]sfida=./i.test(t) ? 'broken' : 'none' };
+  const live = (/[?&]sfida=([A-Z]{6})(?![A-Z0-9])/i.exec(t) || /^\s*([A-Z]{6})\s*$/i.exec(t) || [])[1]?.toUpperCase(); return live && CODE.test(live) ? { k: 'live', code: live } : { k: /[#?&]sfida=./i.test(t) ? 'broken' : 'none' };
 }
 const mine = () => (globalThis.top === globalThis.self ? pageUrl() : ''); // a page inside another one has an address that is not good for a friend
 /** The address that opens the game with this challenge, or '' where there is none that another device could open: an app when the game has no public address, a computer of one's own. */
@@ -158,7 +158,7 @@ export const wears = (c) => SLOTS.map((k) => item(c.gear[k]).name);
  */
 export class Mailbox {
   constructor(on = () => {}, page = globalThis) { this.page = page; this.text = ''; this.k = 'none'; this.look(); page.addEventListener?.('hashchange', () => { if (this.look()) on(this); }); }
-  /** Is there something in the address? A live invitation (`?sfida=ABCD`) is not for this box. */
+  /** Is there something in the address? A live invitation (`?sfida=ABCDEF`) is not for this box. */
   look() { const h = this.page.location?.hash || ''; return h.length > 1 && this.take(h); }
   /** Anything pasted, or found in the address. True if it is a challenge, whole or not. */
   take(text) { const f = find(text); if (f.k === 'none' || f.k === 'live') return false; this.k = f.k; this.text = f.text || ''; return true; }

@@ -58,9 +58,9 @@ Poi il gioco su `localhost` con `?server=ws://127.0.0.1:8787`. Prove: `node --te
 
 ## Che cosa manca per accenderlo davvero
 
-- L'indirizzo pubblico: account Cloudflare, `wrangler deploy`, `SERVER` in `netcfg.js`, prova sui limiti veri del piano.
+- L'indirizzo pubblico: i passi sono in [server/README.md](../server/README.md).
 - Il profilo è un ospite: la chiave sta sul dispositivo. Persa quella, il profilo è perso. Servono registrazione e
-  recupero (Fase 5), informativa sulla privacy e cancellazione dei profili abbandonati.
+  recupero (Fase 5) e la cancellazione dei profili abbandonati. Copia e cancellazione a richiesta ci sono.
 - Coins, gemme e negozio ci sono (vedi [OATH fase 4](OATH-FASE-4.md)): nessun indirizzo permette di assegnarseli. I
   pagamenti veri sono la Fase 8.
 - Prezzi e tetti al giorno: da decidere.

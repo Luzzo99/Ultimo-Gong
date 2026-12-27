@@ -8,7 +8,7 @@ server su internet, nel gioco online il pulsante non compare.
 
 ## Che cosa si può fare
 
-- In palestra, **Sfida un amico**: si sceglie il pugile, si crea la sfida, si manda il codice di quattro lettere o il
+- In palestra, **Sfida un amico**: si sceglie il pugile, si crea la sfida, si manda il codice di sei lettere o il
   link. L'altro entra con il codice o toccando il link, anche se non ha mai giocato.
 - Tre riprese da un minuto, angolo tra una ripresa e l'altra, conteggi, punti, KO, rivincita.
 - Pugili alla pari: tutti portati a 60 di media. Restano forma, stile e combinazione firma di ognuno.
@@ -84,9 +84,11 @@ Per chi programma, dalla cartella `server/`:
 ```sh
 npm install
 npm start            # il server su questo computer, porta 8787
-npx wrangler dev     # lo stesso sul motore di Cloudflare
-npx wrangler deploy  # lo pubblica
+npm run dev          # lo stesso sul motore di Cloudflare
+npm run deploy:staging   # lo pubblica per provarlo; `npm run deploy` per i giocatori
 ```
+
+Tutti i passi, con i negozi e le chiavi, sono in [server/README.md](../server/README.md).
 
 In locale il gioco lo usa con `?server=ws://127.0.0.1:8787`; quell'indirizzo vale solo su `localhost`.
 Quando cambiano le regole del combattimento va ripubblicato anche il server.

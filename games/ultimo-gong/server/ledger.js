@@ -16,11 +16,11 @@ export const weekOf = (d) => Math.floor((d + 3) / 7);
 const box = () => ({ n: { train: 0, stars: 0, kinds: [] }, done: [] });
 /**
  * An account of any age with everything that today's rules want. Only what is missing, always with the same values and without a line: it is done again at every reading until something is saved.
- * own: { id: { at, by: 'start', 'coins', 'gems' or an order, cost, key, of: the pack it came in } }, of single things, never of packs. txs: every payment ever heard of, never shortened. keys: the last purchases of what gets used up.
+ * own: { id: { at, by: 'start', 'coins', 'gems' or an order, cost, key, of: the pack it came in } }, of single things, never of packs. txs: every payment ever heard of, never shortened. keys: the last purchases of what gets used up. clips: the last videos asked for, { id, at, for: where, tx: said by Google, paid: { coins } or { session }, told }.
  */
 export function upgrade(a) {
   a.v = 2; a.coins ??= 0; a.own ??= {}; for (const id of FREE) a.own[id] ??= { at: a.born, by: 'start' }; a.wear ??= {}; a.kit ??= {}; a.pupil ??= 'me'; a.goals ??= { day: { d: a.day.d, ...box() }, week: { w: weekOf(a.day.d), ...box() }, event: {} };
-  a.orders ??= []; a.txs ??= {}; a.ref ??= ''; a.keys ??= a.ledger.filter((e) => e.what === 'session' || e.what === 'fast'); if (a.ticket) a.ticket.who ??= 'me'; for (const r of a.done) { r.coins ??= 0; r.goals ??= []; } return a;
+  a.orders ??= []; a.txs ??= {}; a.ref ??= ''; a.keys ??= a.ledger.filter((e) => e.what === 'session' || e.what === 'fast'); if (!a.clips) { a.clips = a.video ? [{ ...a.video, ...(a.video.paid && { paid: { coins: a.video.paid }, told: true }) }] : []; delete a.video; } if (a.ticket) a.ticket.who ??= 'me'; for (const r of a.done) { r.coins ??= 0; r.goals ??= []; } return a;
 }
 /** Once the new lines have gone to the store: the account does not grow with every training. */
 export function trim(a) { const l = a.ledger, gems = new Set(l.filter((e) => 'gems' in e).slice(-SHOWN)); if (l.length > KEPT) a.ledger = l.filter((e, i) => i >= l.length - KEPT || gems.has(e)); if (a.keys.length > KEYS) a.keys = a.keys.slice(-KEYS); return a; }
@@ -82,5 +82,5 @@ export function reward(a, r, fresh, key, C) {
 /** The goals as the page shows them. left: ms until they start again, or until the event is over. */
 export function goals(a, C) {
   const now = a.clock, { d } = a.goals.day, { w } = a.goals.week, end = { day: (d + 1) * DAY, week: ((w + 1) * 7 - 3) * DAY };
-  return C.market.goals.filter((g) => liveAt(g, now)).map((g) => { const b = boxOf(a, g); return { id: g.id, every: g.every, n: Math.min(g.n, reached(b, g)), of: g.n, done: b.done.includes(g.id), coins: g.coins || 0, gems: g.gems || 0, left: Math.max(0, (end[g.every] || g.to) - now) }; });
+  return C.market.goals.filter((g) => liveAt(g, now)).map((g) => { const b = boxOf(a, g); return { id: g.id, every: g.every, ...(g.title && { title: g.title, ...(g.words && { words: g.words }) }), n: Math.min(g.n, reached(b, g)), of: g.n, done: b.done.includes(g.id), coins: g.coins || 0, gems: g.gems || 0, left: Math.max(0, (end[g.every] || g.to) - now) }; });
 }

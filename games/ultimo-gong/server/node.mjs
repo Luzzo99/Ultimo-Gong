@@ -1,11 +1,14 @@
 // The server on a computer: `npm start` in this folder, or `node node.mjs [port]`. The rooms of the friendly matches, and the training sessions online
 // (api.js). The tests use it, and whoever wants to try on a network of their own. DATA=folder keeps the accounts there, otherwise they go when it stops;
 // GEMS=200 and COINS=50000 give them to every new account, to try the purchases; OFFER=1 puts something on offer for a week. PAY=prova sells for euros too, but only pretends: no money
-// moves, and nothing leaves this computer (testbank.js). A folder where somebody has bought things that way is not opened without it: they were never paid.
+// moves, and nothing leaves this computer (testbank.js); TILL=1 sells for them only what the shops of the apps will have. A folder where somebody has bought things that way is not opened without it: they were never paid.
+// LIVE=file puts its numbers over the configuration, as the text in KV does on Cloudflare (live.js).
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { WebSocketServer } from 'ws';
 import { Api } from './api.js';
 import { CONFIG } from './config.js';
+import { Live } from './live.js';
 import { Room } from './room.js';
 import { Folder, Memory } from './store.js';
 import { CODE } from '../web/src/net.js';
@@ -20,11 +23,12 @@ export function serve(port = 8787, { log = () => {}, delay = 0, room = () => new
     const a = await api.answer({ method: req.method, path: req.url.split('?')[0], origin: req.headers.origin || '', auth: req.headers.authorization || '', ip: req.socket.remoteAddress || '' }, () => read(req, api.C.body));
     const send = () => { res.writeHead(a.status, a.headers); res.end(a.text); }; if (delay) setTimeout(send, delay * 2); else send();
   };
-  const http = createServer((req, res) => { if (req.url.startsWith('/t/')) return sessions(req, res).catch(() => res.destroy()); res.writeHead(req.url === '/' ? 200 : 404, { 'content-type': 'text/plain; charset=utf-8' }); res.end('OATH OF THE RING'); });
+  const other = async (req, res) => { const [path, ...q] = req.url.split('?'), a = await api.other({ method: req.method, path, query: q.join('?'), headers: { authorization: req.headers.authorization || '' } }, (most) => read(req, most)); if (!a) return false; res.writeHead(a.status, a.headers); res.end(a.text); return true; };
+  const http = createServer(async (req, res) => { try { if (req.url.startsWith('/t/')) return await sessions(req, res); if (await other(req, res)) return; } catch { return res.destroy(); } res.writeHead(req.url === '/' ? 200 : 404, { 'content-type': 'text/plain; charset=utf-8' }); res.end('OATH OF THE RING'); });
   const wss = new WebSocketServer({ server: http, maxPayload: 1024 });
   wss.on('connection', (ws, req) => {
-    const code = req.url.split('?')[0].match(/^\/r\/([A-Z]{4})$/)?.[1];
-    if (!code || !CODE.test(code) || rooms.size >= 500) return ws.close(1008);
+    const code = req.url.split('?')[0].match(/^\/r\/([A-Z]{6})$/)?.[1];
+    if (!code || !CODE.test(code) || rooms.size >= 500 || !api.rates.ok(`r ${req.socket.remoteAddress}`, api.C.rate.room, Date.now())) return ws.close(1008); if (api.C.stop.online) return ws.close(1013);
     let R = rooms.get(code); if (!R) { rooms.set(code, (R = room())); log('room', code); }
     // delay: milliseconds added each way, to try a slow line at one's desk.
     const later = (f) => (delay ? setTimeout(f, delay) : f());
@@ -39,10 +43,11 @@ export function serve(port = 8787, { log = () => {}, delay = 0, room = () => new
 }
 
 if (process.argv[1]?.endsWith('node.mjs')) {
-  const { DATA, GEMS, COINS, ORIGINS, PAY, OFFER } = process.env, n = (s, or) => Math.max(0, parseInt(s, 10) || 0) || or, now = Date.now(), store = DATA ? new Folder(DATA) : new Memory(), stop = (why) => { console.error(why); process.exit(1); };
+  const { DATA, GEMS, COINS, ORIGINS, PAY, OFFER, TILL, LIVE } = process.env, n = (s, or) => Math.max(0, parseInt(s, 10) || 0) || or, now = Date.now(), store = DATA ? new Folder(DATA) : new Memory(), stop = (why) => { console.error(why); process.exit(1); };
   const config = { ...CONFIG, welcome: { gems: n(GEMS, CONFIG.welcome.gems), coins: n(COINS, CONFIG.welcome.coins) }, origins: [...CONFIG.origins, ...(ORIGINS ? ORIGINS.split(',') : [])], market: { ...CONFIG.market, offers: [...CONFIG.market.offers, ...(OFFER === '1' ? [{ id: 'prova', what: 'gloves', off: 30, from: now, to: now + 7 * 86400000 }] : [])] } };
   if (PAY && PAY !== 'prova') stop(`PAY=${PAY}: the only provider there is only pretends, and is called prova.`); const banks = {}, training = { config, store, banks }; let tell = null;
-  if (PAY) { const { testbank } = await import('./testbank.js'); banks.prova = testbank({ tell: (text) => tell(text) }); config.trial = 'prova'; training.extra = ['testpay']; console.log('PAY=prova: the payments are a pretence, nobody is charged.'); }
+  if (PAY) { const { testbank } = await import('./testbank.js'); banks.prova = testbank({ tell: (text) => tell(text) }); config.trial = 'prova'; if (TILL === '1') config.strict = true; training.extra = ['testpay']; console.log('PAY=prova: the payments are a pretence, nobody is charged.'); }
   else if (DATA) for (const a of store.each()) if (a.orders?.some((x) => x.provider === 'prova')) stop(`${DATA} has orders that were only pretended (${a.id}): start it with PAY=prova, or with another folder.`);
+  if (LIVE) { const over = new Live(config, null, { log: console.log }).put(readFileSync(LIVE, 'utf8')); if (over.bad) stop(`${LIVE} is not good.`); training.config = over.C; }
   const { api } = await serve(+process.argv[2] || 8787, { log: console.log, delay: +process.env.DELAY || 0, training }); tell = (text) => api.notice('prova', text).catch((e) => console.error('notice', e));
 }

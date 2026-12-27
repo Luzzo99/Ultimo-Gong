@@ -1,0 +1,13 @@
+/* The pages for the law and for the stores: black, ivory and gold, letters of the phone, nothing loaded from elsewhere. */
+:root { color-scheme: dark; --bg: #0d0a08; --hi: #efe3c6; --lo: #c5b795; --gold: #dba643; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--lo); font: 400 1.0625rem/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; overflow-wrap: break-word; }
+header, main, footer { max-width: 44rem; margin: 0 auto; padding: 1.25rem 1.25rem; }
+header { border-bottom: 1px solid #dba64340; } header > a { display: block; color: var(--hi); font-weight: 700; letter-spacing: .12em; text-decoration: none; }
+nav { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: .5rem; } nav a { padding: .5rem 0; }
+a { color: var(--gold); } a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+h1 { margin: 1rem 0; color: var(--hi); font-size: 1.9rem; line-height: 1.2; } h2 { margin: 2rem 0 .5rem; color: var(--hi); font-size: 1.2rem; line-height: 1.3; }
+p { margin: .5rem 0; } ul { margin: .5rem 0; padding-left: 1.25rem; } li { margin: .35rem 0; } b { color: var(--hi); }
+.draft { padding: .75rem 1rem; border: 1px solid var(--gold); color: var(--hi); } .date { font-size: .95rem; }
+footer { border-top: 1px solid #dba64340; font-size: .95rem; }
+@media print { :root { --bg: #fff; --hi: #000; --lo: #222; --gold: #000; } nav { display: none; } }
