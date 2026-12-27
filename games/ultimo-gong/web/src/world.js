@@ -43,7 +43,7 @@ export const ZONES = [
       { id: 'eu-title', kind: 'title', city: 'Londra', at: [51.5, -0.12], name: 'Titolo europeo', need: ['eu-cup'], lv: 4.7, foe: 'notaio', text: 'Il campione legge il regolamento ad alta voce prima di ogni incontro. Tutto.' },
       { id: 'eu-dublino', kind: 'rival', city: 'Dublino', at: [53.35, -6.26], name: 'Banchina Nord', need: ['eu-bout'], lv: 3.6, foe: 'trifoglio', text: 'Un magazzino del porto, pieno fino al soffitto. Qui applaudono chi cade, purché si rialzi.' },
       { id: 'eu-siviglia', kind: 'rival', city: 'Siviglia', at: [37.39, -5.98], name: 'Patio de Triana', need: ['eu-bout'], lv: 4.2, foe: 'duende', text: 'Un cortile di Triana, chitarre al posto del gong. Si comincia tardi, e nessuno guarda l’orologio.' },
-      { id: 'eu-katowice', kind: 'rival', city: 'Katowice', at: [50.26, 19.02], name: 'Pozzo Sette', need: ['eu-cup'], lv: 4.5, foe: 'carbone', text: 'La sala macchine di una miniera chiusa. Il ring è dove una volta scendeva l’ascensore.' },
+      { id: 'eu-katowice', kind: 'rival', city: 'Katowice', at: [50.26, 19.02], name: 'Pozzo Sette', need: ['eu-cup'], lv: 4.5, foe: 'carbone', arena: 'miniera', song: 'miniera', text: 'La sala macchine di una miniera chiusa. Il ring è dove una volta scendeva l’ascensore.' },
       { id: 'eu-stoccolma', kind: 'rival', city: 'Stoccolma', at: [59.33, 18.07], name: 'Notte Bianca', need: ['eu-title'], lv: 5.0, foe: 'boreale', text: 'A giugno qui non fa mai buio, e lui ti vede arrivare da lontanissimo.' },
     ],
   },
@@ -73,7 +73,7 @@ export const ZONES = [
       { id: 'us-title', kind: 'title', city: 'New York', at: [40.71, -74.0], name: 'Titolo americano', need: ['us-cup'], lv: 6.8, foe: 'grattacielo', text: 'Ventimila posti, un cubo di schermi sul ring. Lui quasi ci batte la testa.' },
       { id: 'us-losangeles', kind: 'rival', city: 'Los Angeles', at: [34.05, -118.24], name: 'Prime Time', need: ['us-bout'], lv: 5.9, foe: 'replay', text: 'Uno studio televisivo, sei telecamere e un pubblico pagato per applaudire. Lui conosce tutte le inquadrature.' },
       { id: 'us-houston', kind: 'rival', city: 'Houston', at: [29.76, -95.37], name: 'Rodeo Night', need: ['us-bout'], lv: 6.4, foe: 'rodeo', text: 'Dopo i tori tocca a voi, nella stessa arena. La segatura c’è ancora.' },
-      { id: 'us-lasvegas', kind: 'rival', city: 'Las Vegas', at: [36.17, -115.14], name: 'High Roller', need: ['us-title'], lv: 7.0, foe: 'jackpot', text: 'Un ring in mezzo a un casinò. Le slot non smettono di suonare nemmeno al conteggio.' },
+      { id: 'us-lasvegas', kind: 'rival', city: 'Las Vegas', at: [36.17, -115.14], name: 'High Roller', need: ['us-title'], lv: 7.0, foe: 'jackpot', arena: 'casino', song: 'casino', text: 'Un ring in mezzo a un casinò. Le slot non smettono di suonare nemmeno al conteggio.' },
     ],
   },
   {
