@@ -41,7 +41,7 @@ final class OpeningTests: XCTestCase {
     }
 
     func testComesBack() {
-        hello("opened for the first time")
+        hello("opened for the first time", 900) // nothing is ready yet in a simulator that has just been made: every drawing has to be compiled, by the processor
         XCUIDevice.shared.press(.home)
         _ = XCTWaiter.wait(for: [XCTestExpectation()], timeout: 3)
         app.activate()

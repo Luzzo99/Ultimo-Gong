@@ -54,6 +54,14 @@ jobs:
           test -n "$phone"
           echo "PHONE=${phone%% *}" >> "$GITHUB_ENV"
           echo "PHONE_NAME=${phone#* }" >> "$GITHUB_ENV"
+          # Another one, on the oldest system of this machine that the app accepts: from iOS 26.2 on, some simulators do not read the file of the pretended App Store when the tests start from here.
+          old=$(xcrun simctl list devices available -j | jq -r '
+            [.devices | to_entries[] | select(.key | test("SimRuntime.iOS-")) | . as $r | .value[] | select(.name | startswith("iPhone"))
+             | {id: .udid, name, os: ($r.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber))}] | map(select(.os >= [17]))
+            | sort_by(.os) | first | "\(.id) \(.name) \(.os | map(tostring) | join("."))"')
+          echo "OLD=${old%% *}" >> "$GITHUB_ENV"
+          echo "OLD_NAME=${old#* }" >> "$GITHUB_ENV"
+          echo "::notice title=Simulators::the newest: ${phone#* }; the oldest: ${old#* }; systems: $(xcrun simctl list runtimes available | grep -oE 'iOS [0-9.]+' | sort -uV | tr '\n' ' ')"
           # What the compiler, the scripts and the tests have to say, put beside the line it is about.
           cat > "$RUNNER_TEMP/notes.sh" <<'END'
           sed -nE -e "s#^$GITHUB_WORKSPACE/([^:]+):([0-9]+):([0-9]+): (fatal )?error: (.*)#::error file=\1,line=\2,col=\3::\5#p" \
@@ -74,6 +82,16 @@ jobs:
         run: |
           xcodebuild test-without-building $PROJECT -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/build" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
             -parallel-testing-enabled NO -only-testing:UltimoGongTests -resultBundlePath "$RUNNER_TEMP/out/unit.xcresult" 2>&1 | tee "$RUNNER_TEMP/out/unit.log" | xcbeautify
+
+      - name: The pretended App Store again, where it was skipped
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          if ! grep -qE "StoreTests.*skipped" "$RUNNER_TEMP/out/unit.log"; then echo "Nothing was skipped."; exit 0; fi
+          if [ "$OLD" = "$PHONE" ]; then echo "::warning::The purchases have not been tried: this machine has one system only"; exit 0; fi
+          xcodebuild test-without-building $PROJECT -destination "id=$OLD" -derivedDataPath "$RUNNER_TEMP/build" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
+            -parallel-testing-enabled NO -only-testing:UltimoGongTests/StoreTests -resultBundlePath "$RUNNER_TEMP/out/shop.xcresult" 2>&1 | tee "$RUNNER_TEMP/out/shop.log" | xcbeautify
+          echo "::notice title=The pretended App Store on $OLD_NAME::$(grep -cE "StoreTests.*passed \(" "$RUNNER_TEMP/out/shop.log") passed, $(grep -cE "StoreTests.*skipped \(" "$RUNNER_TEMP/out/shop.log") skipped"
+          xcrun simctl shutdown "$OLD" || true
 
       - name: Open the app and take its picture
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -102,11 +120,12 @@ jobs:
 
       - name: What went wrong
         if: ${{ failure() }}
-        run: for log in packages build unit ui bare; do if [ -f "$RUNNER_TEMP/out/$log.log" ]; then bash "$RUNNER_TEMP/notes.sh" "$RUNNER_TEMP/out/$log.log"; fi; done
+        run: for log in packages build unit shop ui bare; do if [ -f "$RUNNER_TEMP/out/$log.log" ]; then bash "$RUNNER_TEMP/notes.sh" "$RUNNER_TEMP/out/$log.log"; fi; done
 
       - name: What the app wrote
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
+          set +e +o pipefail
           {
             grep -hE "Test skipped|: hello after|XCTSkip" "$RUNNER_TEMP"/out/{unit,ui}.log | sort -u | head -12
             xcrun simctl spawn "$PHONE" log show --last 20m --style compact --predicate 'process == "UltimoGong" AND (messageType == error OR messageType == fault OR subsystem BEGINSWITH "com.apple.WebKit")' 2> /dev/null | grep -viE 'nw_|CFNetwork|boringssl' | tail -30
@@ -118,7 +137,7 @@ jobs:
         run: |
           out="$RUNNER_TEMP/out"
           { echo "### OATH for iPhone"; echo; xcodebuild -version | tr '\n' ' '; echo "· ${PHONE_NAME:-no simulator}"; echo; echo "| Tests | Passed | Failed | Skipped |"; echo "| --- | --- | --- | --- |"; } >> "$GITHUB_STEP_SUMMARY"
-          for part in unit ui; do
+          for part in unit shop ui; do
             if [ -d "$out/$part.xcresult" ]; then
               xcrun xcresulttool get test-results summary --path "$out/$part.xcresult" | jq -r --arg part "$part" '"| \($part) | \(.passedTests) | \(.failedTests) | \(.skippedTests) |"' >> "$GITHUB_STEP_SUMMARY" || true
               xcrun xcresulttool export attachments --path "$out/$part.xcresult" --output-path "$out/pictures/$part" || true

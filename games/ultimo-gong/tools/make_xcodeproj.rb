@@ -1,6 +1,7 @@
 # Writes ios/UltimoGong.xcodeproj from scratch. Only needed after adding or removing Swift files.
 #   gem install xcodeproj && ruby tools/make_xcodeproj.rb
 # PACKAGES=no leaves Google's libraries out: the app is the same without adverts, consent and statistics, and says so to the page. Good for trying it, not for the shop.
+require 'fileutils'
 require 'xcodeproj'
 
 root = File.expand_path('../ios', __dir__)
