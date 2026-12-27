@@ -7,7 +7,7 @@ import { AIR, bodyOf, clamp, DODGE, DT, fit, headPath, isDodge, LOAD, LOADS, LOW
 import { ahead, angleTo, collide, glide, legs, shove, span, walk } from './feet.js';
 import { Brain } from './brain.js';
 import { coming } from './flow.js';
-import { blow, COST, FINISH, FINISHERS, MOVES, NEXT, RUN, SWEET } from './specials.js';
+import { blow, COST, costOf, FINISH, FINISHERS, MOVES, NEXT, RUN, SWEET } from './specials.js';
 
 export { DT, PUNCH, TUNE };
 
@@ -176,10 +176,10 @@ export class Match {
   /** What the gesture would do right now: { k: 'finish' | 'sign' | 'move', id }, or null. */
   what(b = this.p) {
     const id = this.chance(b); if (id) return { k: 'finish', id }; if (b.grit >= 100) return { k: 'sign', id: '' }; if (b.grit < COST) return null; if (b.counter <= 0) return this.series(b);
-    const m = b.moves.find((x) => MOVES[x].after.includes(b.after) && (this.rule !== 'body' || MOVES[x].type === 'body')); return m ? { k: 'move', id: m } : this.series(b);
+    const m = b.moves.find((x) => b.grit >= costOf(x) && MOVES[x].after.includes(b.after) && (this.rule !== 'body' || MOVES[x].type === 'body')); return m ? { k: 'move', id: m } : this.series(b);
   }
-  /** The series that can follow the combination just landed: the one that goes with its last punch, or else any that he knows. */
-  series(b) { if (b.run <= 0 || this.rule === 'body') return null; const K = b.moves.filter((x) => MOVES[x].blows), m = K.find((x) => MOVES[x].ends.includes(b.runEnd)) || K[0]; return m ? { k: 'move', id: m } : null; }
+  /** The series that can follow the combination just landed: the first that goes with its last punch, or else any that he knows and can pay for. */
+  series(b) { if (b.run <= 0 || this.rule === 'body') return null; const K = b.moves.filter((x) => MOVES[x].blows && b.grit >= costOf(x)), m = K.find((x) => MOVES[x].ends.includes(b.runEnd)) || K[0]; return m ? { k: 'move', id: m } : null; }
   /** What may be promised to somebody who only has to touch it: what the order would do now, if he can move and is near enough for it to arrive. slack: metres, for whoever has been shown it already. */
   offers(b = this.p, slack = 0) {
     const w = this.what(b), a = b.act; if (!w || b.stun > 0 || (a && a.k === 'special')) return null; if (w.k === 'finish') return w; if (w.k === 'sign') return this.gap <= 2.2 + slack ? w : null;
@@ -634,7 +634,7 @@ export class Match {
     }
     if (move) this.dodge(p, c.k === 'side' && p.go.f > 0.55 && this.gap < 1.8 ? 'pivot' : c.k, c.dir, c.n);
     if (w?.k === 'move') {
-      const M = blow(w.id), side = M.hand === 'lead' ? p.lead : M.hand === 'loaded' && p.loaded.length === 1 ? p.loaded : other(p.lead); p.grit -= COST; p.io.flow.length = 0; p.chain.length = 0; p.run = 0; if (isDodge(a)) glide(p);
+      const M = blow(w.id), side = M.hand === 'lead' ? p.lead : M.hand === 'loaded' && p.loaded.length === 1 ? p.loaded : other(p.lead); p.grit -= costOf(w.id); p.io.flow.length = 0; p.chain.length = 0; p.run = 0; if (isDodge(a)) glide(p);
       const q = this.throwPunch(p, M.type, side, { move: w.id, n: c.n }); if (!M.blows) p.counter = Math.max(p.counter, q.hit + 0.06); // the opening lasts until it lands
     } else if (w?.k === 'finish') {
       const F = FINISHERS[w.id], B = F.beats, n = B.length, hit = B[n - 1].t, from = n > 1 ? B[n - 2].t + 0.05 : 0; p.grit -= FINISH.cost; if (isDodge(a)) glide(p); p.guardOn = p.guardLow = false;

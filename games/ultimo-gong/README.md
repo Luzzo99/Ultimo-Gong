@@ -138,7 +138,7 @@ Da **Carriera**, **Pugili** mostra chi hai già incontrato: modello che gira, mi
 
 ```sh
 node --test tests/*.test.mjs   # combattimento, esercizi, carriera, statistiche, mappa, movimento, telecamera, ritmo e qualità grafica, ombre, copia senza rete
-node tests/balance.mjs 60      # percentuali di vittoria per avversario di casa e abilità (TECH=1: con mosse speciali e finali)
+node tests/balance.mjs 60      # percentuali di vittoria per avversario di casa e abilità (TECH=career: con le mosse che insegna la carriera; TECH=bought: anche con quelle da maestro)
 node tests/ladder.mjs 40       # lo stesso per le tappe del giro del mondo e le sfide facoltative
 ```
 

@@ -91,7 +91,7 @@ export class Floor {
 
 /** Ada's lesson. */
 export class Spar extends Floor {
-  constructor(o) { super(o); this.i = -1; this.s = null; const { p } = this.m; if (!p.moves.includes('risacca')) p.moves = ['risacca', ...p.moves]; } // the first one is hers to teach
+  constructor(o) { super(o); this.i = -1; this.s = null; const { p } = this.m; p.moves = ['risacca', ...p.moves.filter((x) => x !== 'risacca')]; } // the first one is hers to teach, whatever he has chosen since
 
   // ---- the lesson ---------------------------------------------------------------------------
   /** The hand of the punch that is wanted, L or R; '' when either will do. */

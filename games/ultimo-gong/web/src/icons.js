@@ -31,6 +31,9 @@ export function gesture(kind, side = 'L') {
 /** What the button that comes and goes would do, in a circle of 100: one drawing for each special move and series, one for the signature punch, one for the finishing moves. */
 const DEEDS = {
   risacca: 'M27 63C24 38 46 24 62 36c10 8 7 24-5 25-9 1-13-9-6-14M36 66c12 9 29 8 38-3', stoccata: 'M22 50h50M57 34l17 16-17 16M22 38v24', mannaia: 'M28 38c10-14 31-16 38 2l2 24M54 52l14 17 11-19', cardine: 'M34 26v48M34 66c22 0 34-13 35-32M57 43l12-12 10 14',
+  forbice: 'M26 30l46 36M26 68l46-36M22 24a7 7 0 1 0 8 10M22 74a7 7 0 1 1 8-10', rimbalzo: 'M70 30v40M66 50C46 50 34 44 26 32M26 32v16M26 32l15 3M58 62c-8 6-18 9-30 8', chiavistello: 'M30 34h16v12h12V34h12M50 78V54M38 64l12-12 12 12', banderuola: 'M50 20v58M36 78h28M50 30h22l-8 9 8 9H50M50 39H28',
+  chiodi: 'M26 32h30M56 25v14M56 32l18 0M26 50h22M48 43v14M48 50h26M26 68h30M56 61v14M56 68h18', zavorra: 'M36 26v18M28 44h16l5 18H23zM64 26v24M56 50h16l5 20H51z', maroso: 'M20 66c2-26 20-42 40-36 14 4 20 18 12 28-6 8-18 6-20-2-1-6 3-10 8-9M20 78c10-7 18 5 30 0s18-5 30 0',
+  baionetta: 'M18 50h48M66 40l18 10-18 10zM30 40v20M22 36v28', maglio: 'M32 24h36v20H32zM50 44v22M34 78h32M40 66h20', portone: 'M30 24v54M30 24l34 10v36L30 78M54 52h.1M72 36c6 8 6 20 0 28', girandola: 'M50 50c-2-16 8-26 20-24 2 12-6 22-20 24c16-2 26 8 24 20-12 2-22-6-24-20c2 16-8 26-20 24-2-12 6-22 20-24c-16 2-26-8-24-20 12-2 22 6 24 20',
   grandine: 'M31 28l-6 16M47 25l-7 20M63 28l-6 16M40 56l-6 16M57 54l-8 23M73 47l-6 17', argano: 'M50 74V30M34 46l16-18 16 18M30 62c0 9 8 14 20 14s20-5 20-14', sign: 'M50 24l7.500 17 18.500 2-14 12.500 4 18.500-16-9.500L34 74l4-18.500L24 43l18.500-2z', finish: 'M50 27a22 22 0 1 0 .1 0M50 41a8 8 0 1 0 .1 0M20 30l-6-5M80 30l6-5M50 15V9',
 };
 export const deedSign = (w) => `<path d="${DEEDS[w.k === 'move' ? w.id : w.k] || DEEDS.sign}"/>`;

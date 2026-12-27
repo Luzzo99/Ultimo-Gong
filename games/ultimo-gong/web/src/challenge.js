@@ -125,10 +125,10 @@ export const rival = (c, { level = null, mine = null } = {}) => asFoe({ name: c.
 export function measure(career, c) { const t = career.boxer('me').stats, his = levelOfStats(c.stats), my = levelOfStats(t), gap = his - my; return { his, my, side: gap > 0.8 ? 'up' : gap < -0.8 ? 'down' : 'even', overall: [overall(t), overall(c.stats)] }; }
 /**
  * The free fight against him, as main.js wants it. even: false, he comes as he is; true, he comes with his shape and his ways but at the level of the boxer in this corner.
- * The same challenge is fought in the same place, as long as the career has not opened new ones.
+ * The same challenge is fought in the same place, as long as the career has not opened new ones. How it goes is told to a friend: he comes with what he has won, not with what he has bought.
  */
 export function duel(career, c, { even = false, rounds = 3 } = {}) {
-  const me = career.player(), P = places(career.s), at = P[Math.floor(rng(c.mark + 7)() * P.length)], foe = rival(c, { level: even ? measure(career, c).my : null, mine: me.look });
+  const me = career.player({ bought: false }), P = places(career.s), at = P[Math.floor(rng(c.mark + 7)() * P.length)], foe = rival(c, { level: even ? measure(career, c).my : null, mine: me.look });
   return free(foe, at, rounds, { guest: true, even, me, tag: foe.nick.toLowerCase() === me.name.split(' ')[0].toLowerCase() ? T.net.you : '' });
 }
 

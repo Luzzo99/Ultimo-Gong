@@ -5,6 +5,7 @@ import { CH, NCH, newPose } from './rig.js';
 import { make, POSE, STRIKE, STYLE } from './poses.js';
 import { Ragdoll } from './ragdoll.js';
 import { AIR, headPath, isDodge, LOW, turnOf } from './moves.js';
+import { MOVES } from './specials.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ss = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -295,7 +296,7 @@ export class Animator {
     const thru = !a.feint && (a.type === 'hook' || a.type === 'upper' || !!S.thruK);
     // Aim: it follows the target until the punch is sent; then the glove goes where it was sent, and meets what it finds there.
     this.aimSide = c; if (fresh) this.gone = false;
-    if (foe && !a.feint && (fresh || a.t < hit + 0.05)) { const over = a.move === 'mannaia';
+    if (foe && !a.feint && (fresh || a.t < hit + 0.05)) { const over = !!MOVES[a.move]?.over;
       if (foe.spot) this.aimPos.copy(foe.spot); // a mitt, the bag, the gong
       else {
         const an = foe.rig.anchor, tgt = a.type === 'body' ? an.body : an.head, k = foe.rig.scale, n = a.aim ? a.dx : Math.sin(this.base.yaw), co = a.aim ? a.dz : Math.cos(this.base.yaw), at = v.copy(tgt);

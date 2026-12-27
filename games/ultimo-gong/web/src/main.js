@@ -39,6 +39,7 @@ import { Haptics } from './haptics.js';
 import { adjust, hand, steer } from './camera.js';
 import { sight } from './flow.js';
 import { isDodge, DODGE } from './moves.js';
+import { owned } from './owned.js';
 import { COST, FINISH, FINISHERS } from './specials.js';
 import { knobs, parseSigns, printSigns, REACH, rest } from './thumbs.js';
 import { ACTIONS, bind, DEFAULT, label, parseMap, printMap, same } from './pads.js';
@@ -54,7 +55,7 @@ const PACE = 'ultimo-gong-pace2', PACE_OLD = 'ultimo-gong-pace'; // how much pic
 
 export class App {
   constructor() {
-    this.career = new Career(); this.career.mesh = bodyId; this.studio = new Studio(this); this.mail = new Mailbox(() => this.mailed()); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.then = 0; this.beat = 0; this.bad = 0; this.kind = ''; this.sceneKind = ''; this.pageCh = null; this.pageAt = 0; this.page = 0;
+    this.career = new Career(undefined, { taught: owned() }); this.career.mesh = bodyId; this.studio = new Studio(this); this.mail = new Mailbox(() => this.mailed()); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.then = 0; this.beat = 0; this.bad = 0; this.kind = ''; this.sceneKind = ''; this.pageCh = null; this.pageAt = 0; this.page = 0;
     this.haptics = new Haptics(); this.canBuzz = !!native() || !!this.haptics.way;
     this.atlas = new Atlas(this);
     this.ads = new Ads({ hush: (on) => (on ? this.sound.ctx?.suspend().catch(() => {}) : this.sound.unlock()) });
@@ -316,13 +317,13 @@ export class App {
       rankTab: () => this.ranking(+v), rankIn: () => this.ranking(0, v), rankBoxer: () => this.boxer(v, 'rank'), post: () => this.post(v), postSend: () => this.postSend(), postOpen: () => this.postOpen(), postDrop: () => this.post(''), postEven: () => { this.even = v === '1'; this.post(); }, postReply: () => this.postSend(true), postGo: () => { if (this.guest) this.told('postGo', '', () => this.fight('', this.guestCard())); }, again: () => this.fight('', this.card),
       roster: () => this.roster(v), boxer: () => this.boxer(v), free: () => this.freePage(), freeMe: () => this.freePage({ me: v || '', ...(el.closest('.boxer') ? { side: 'career' } : {}) }), freeFoe: () => this.freePage({ foe: v }), freeSide: () => this.freeSide(v === '1' ? 'online' : 'career'), freeRounds: () => this.freePage({ rounds: [1, 3, 5][+v] || 3 }),
       freeGo: () => this.told('freeGo', '', () => this.fight('', this.freeCard())),
-      combos: () => { this.veil(true); if (this.series) this.ui.listAt = this.ui.keptAt; this.series = null; this.ui.combos(); },
+      combos: () => { this.veil(true); if (this.series) this.ui.listAt = this.ui.keptAt; this.series = null; if (!s.told) { s.told = true; this.career.save(); } this.ui.combos(); },
       compose: () => { const i = +v, q = s.mine[i], used = s.mine.map((x) => x && x.n), n = q ? q.n : NAMES.findIndex((_, j) => !used.includes(j)); this.series = { i, n, seq: q ? q.seq.slice() : [] }; this.ui.compose(this.series); },
       cAdd: () => { const q = this.series; if (q.seq.length < MOST) q.seq.push(v); this.ui.compose(q); }, cUndo: () => { this.series.seq.pop(); this.ui.compose(this.series); },
       cName: () => { const q = this.series, used = s.mine.filter((x, j) => x && j !== q.i).map((x) => x.n); do q.n = (q.n + 1) % NAMES.length; while (used.includes(q.n)); this.ui.compose(q); },
-      cSave: () => { const q = this.series, why = this.career.compose(q.i, q.seq, q.n); if (why) return this.toast(T.tech.compose.fault[why]); this.sound.play('stamp', { v: 0.5 }); this.toast(T.tech.compose.saved); this.do('combos', '', el); }, cDrop: () => { this.career.compose(this.series.i, null); this.do('combos', '', el); }, finisher: () => { if (this.career.finisher(v)) this.sound.play('stamp', { v: 0.5 }); this.ui.combos(); }, options: () => { this.hall('options'); this.veil(false); this.ui.options(); }, camPage: async () => { if (v !== 'pause') { if (!(await this.settle())) return; this.veil(false); g.view('camera', { cut: true }); } this.ui.camera(v); }, camView: () => { this.camera({ page: true, view: +v }); this.ui.camera(this.ui.camFrom); }, camReset: () => { this.camera({ page: true, reset: true }); this.ui.camera(this.ui.camFrom); }, optionsPause: () => this.ui.options('pause'), pauseBack: () => this.ui.pause(this.bout ? (this.friend.active ? 'net' : 'fight') : this.gym.ring ? 'spar' : 'drill'),
+      cSave: () => { const q = this.series, why = this.career.compose(q.i, q.seq, q.n); if (why) return this.toast(T.tech.compose.fault[why]); this.sound.play('stamp', { v: 0.5 }); this.toast(T.tech.compose.saved); this.do('combos', '', el); }, cDrop: () => { this.career.compose(this.series.i, null); this.do('combos', '', el); }, finisher: () => { if (this.career.finisher(v)) this.sound.play('stamp', { v: 0.5 }); this.ui.combos(); }, equip: () => { if (this.career.equip(...v.split(':'))) this.sound.play('stamp', { v: 0.5 }); this.ui.combos(); }, options: () => { this.hall('options'); this.veil(false); this.ui.options(); }, camPage: async () => { if (v !== 'pause') { if (!(await this.settle())) return; this.veil(false); g.view('camera', { cut: true }); } this.ui.camera(v); }, camView: () => { this.camera({ page: true, view: +v }); this.ui.camera(this.ui.camFrom); }, camReset: () => { this.camera({ page: true, reset: true }); this.ui.camera(this.ui.camFrom); }, optionsPause: () => this.ui.options('pause'), pauseBack: () => this.ui.pause(this.bout ? (this.friend.active ? 'net' : 'fight') : this.gym.ring ? 'spar' : 'drill'),
       home: () => { const h = this.home; if (h.news) h.renew(); else if (h.way === 'ask') h.ask(); else this.ui.homeSteps(); }, homeShut: () => el.closest('.modal').remove(),
-      how: () => this.ui.how(v), credits: () => this.ui.credits(), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(), lessonHere: () => this.lesson(), known: () => { s.swipe = s.flow = s.dual = true; s.advice = Math.max(s.advice, s.fights + 2); this.career.save(); this.do(...el.dataset.then.split('|'), el); },
+      how: () => this.ui.how(v), credits: () => this.ui.credits(), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(), lessonHere: () => this.lesson(), known: () => { s.swipe = s.flow = s.dual = true; s.advice = Math.max(s.advice, s.fights + 2); this.career.save(); this.do(...el.dataset.then.split('|'), el); }, heard: () => { s.told = true; this.career.save(); this.do(...el.dataset.then.split('|'), el); },
       controls: () => { if (v !== 'pause') this.veil(true); this.ui.controls(v || 'hub'); }, bind: () => this.bindAsk(v),
       diag: () => { if (v !== 'pause') this.veil(true); this.ui.diag(v || 'hub'); },
       diagCopy: () => { const text = this.report(), no = () => { const e = this.ui.root.querySelector('.diag'); if (e) { const r = document.createRange(); r.selectNodeContents(e); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } this.toast(T.diag.noCopy); }; try { navigator.clipboard.writeText(text).then(() => this.toast(T.diag.copied), no); } catch { no(); } },
@@ -511,7 +512,10 @@ export class App {
     const l = T.last.l; this.opt.sweep = T.sweep = l < 72 ? 0 : l < 112 ? 1 : 2;
   }
   /** Whoever has a career from before the gestures, or from before the two buttons, sees them once, on paper, before the next bell. */
-  told(a, v, go) { if ((this.career.s.swipe && this.career.s.flow && this.career.s.dual) || this.desk || (this.world === this.atlas.globe && this.atlas.busy)) return go(); this.ui.news(a, v); }
+  told(a, v, go) {
+    if (this.world === this.atlas.globe && this.atlas.busy) return go(); const s = this.career.s, new_ = this.career.news; if (!(s.swipe && s.flow && s.dual) && !this.desk) return this.ui.news(a, v);
+    if (new_.length) return this.ui.taught(a, v, new_); go(); // and the techniques that came into the game after he had won them
+  }
   /** What the lesson is asking for: words, and a finger that shows it. half: its second part. */
   lessonShow(w, half) {
     const L = T.lesson, desk = this.desk, h = this.hud, words = (half && L.then[w.id]) || (desk && L.desk[w.id]) || L.steps[w.id], show = (half && w.after) || w.show;

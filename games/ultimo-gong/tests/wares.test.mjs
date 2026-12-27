@@ -38,7 +38,7 @@ test('moves, finishing moves and arenas are in the game, with a name, and every 
   for (const w of WARES.filter((x) => x.kind === 'move')) assert.ok(MOVES[w.ref] && T.moves[w.ref]?.name, w.id);
   for (const w of WARES.filter((x) => x.kind === 'finisher')) {
     assert.ok(FINISHERS[w.ref] && T.finishers[w.ref]?.name && T.finishers[w.ref]?.what, w.id);
-    assert.equal(FINISHERS[w.ref].from === 'shop', !w.school, `${w.id}: what the career teaches is not sold for gems, what it does not teach is not learned in it`);
+    assert.equal(FINISHERS[w.ref].from === 'shop', !w.school && !w.maestro, `${w.id}: what the career teaches on its way is not sold for gems, what it does not teach is not learned in it`);
   }
   for (const w of WARES.filter((x) => x.kind === 'arena')) {
     assert.ok(ARENAS[w.ref], `${w.id}: arena ${w.ref}`); assert.ok(ARENAS[w.song], `${w.id}: music of ${w.song}`);

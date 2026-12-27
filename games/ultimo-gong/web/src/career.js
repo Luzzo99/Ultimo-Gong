@@ -9,7 +9,7 @@ import { worth } from './profile.js';
 import { climb, table } from './ranking.js';
 import { BLANK, corner, CRAFT, current, DRILL_SKILLS, engine, fightXp, grow as addGrowth, GYM_CAP, gymXp, lesson, levelOfXp, mine, overall, rankOf, recipe, roofOf, shares, START, STATS, tierOf, work, xpFor, worked } from './stats.js';
 import { fault, own, places, sane as series } from './combos.js';
-import { FINISHERS, finishersOf, movesOf, techniques } from './specials.js';
+import { DUEL, finishersOf, movesOf, slotOf, SLOTS as WAYS, techniques } from './specials.js';
 import { ahead, beat, BOOST, own as order, purseOf, sane, stop, stopOpen, suits, zone, zoneOpen, ZONES } from './world.js';
 
 const KEY = 'ultimo-gong';
@@ -106,12 +106,14 @@ export const LIMITS = { ctrl: [0, 3], tMove: [0.6, 1.6], tFlick: [0.7, 1.4], tHo
 const SPAN = { ...RANGE, ...LIMITS }, ADVICE = 3; // fights with somebody at the corner who reminds you of what the thumbs can do
 const fresh = () => ({
   v: VERSION, name: '', id: '', south: false, stats: { power: 0, speed: 0, wind: 0, chin: 0 }, purse: 0, own: GEAR.filter(isFree).map((g) => g.id), gear: { ...BASE },
-  beaten: [], rec: { w: 0, l: 0, d: 0, ko: 0 }, sessions: 0, combos: {}, best: {}, gym: {}, lesson: false, swipe: false, flow: false, dual: false, advice: ADVICE, crowned: false, fights: 0, set: defaults(),
+  beaten: [], rec: { w: 0, l: 0, d: 0, ko: 0 }, sessions: 0, combos: {}, best: {}, gym: {}, lesson: false, swipe: false, flow: false, dual: false, told: true, advice: ADVICE, crowned: false, fights: 0, set: defaults(),
   // best: the finest work on each exercise, 0-100, since the first careers; gym: for each exercise, one [points, goals] for each level tried
   // swipe: he knows the gestures, flow: and the two buttons with the special moves, dual: and the third one that comes and goes; a career from before them is told about it
+  // told: he has heard of the techniques of the second lesson; a career that had already won them before they existed is told, once
   // won: stops of the world tour already won; cup: a tournament half way, { id, step, hp: share of health left }; at: the zone where he is
   mine: [null, null, null], // the combinations he has written, see combos.js
   finish: '', // the finishing move he has chosen among those he knows; '' the first one. What he knows comes from what he has won: see specials.js
+  deck: {}, // the special move that he wants for each way in, among those he knows: { side: 'forbice' }; nothing written: the older one, see arrange()
   won: [], cup: null, at: 'italia',
   boxers: {}, // the growth of whoever has been played: 'me' for the player's own, else the id in the roster; see stats.js
   pupil: 'me', // who goes to the gym: 'me', or the id of a boxer he can use
@@ -129,8 +131,8 @@ function page(x) {
 const NOBODY = new Set();
 /** Whether he can be used: beaten in this career, or hired. hired: a Set of ids that somebody else answers for (the account online: what it owns is on the server); they are never written in the save. */
 export const usableBy = (s, id, hired = NOBODY) => beat(s, id) || hired.has(id);
-/** Accepts anything found in storage and returns a complete, sane save. */
-export function repair(raw, hired = NOBODY) {
+/** Accepts anything found in storage and returns a complete, sane save. taught: the techniques that he has bought, for whom hired is the boxers: they are never written in the save either, only the choice of using one. */
+export function repair(raw, hired = NOBODY, taught = NOBODY) {
   const s = fresh();
   if (!raw || typeof raw !== 'object') return s;
   const num = (x, d, lo = 0, hi = 1e9) => (typeof x === 'number' && isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d);
@@ -153,7 +155,9 @@ export function repair(raw, hired = NOBODY) {
   { const c = raw.cup, p = c && stop(c.id); if (p && p.field?.length > 1 && stopOpen(s, p)) { const step = Math.round(num(c.step, 0, 0, p.field.length - 1)); if (step > 0) s.cup = { id: p.id, step, hp: num(c.hp, 1, 0.05, 1) }; } }
   { const z = zone(raw.at); if (z && z.id !== 'mondo' && zoneOpen(s, z)) s.at = z.id; }
   s.mine = series(raw.mine, s);
-  if (typeof raw.finish === 'string' && finishersOf(s).includes(raw.finish)) s.finish = raw.finish;
+  if (typeof raw.finish === 'string' && finishersOf(s, taught).includes(raw.finish)) s.finish = raw.finish;
+  { const M = movesOf(s, taught); for (const k of WAYS) { const id = raw.deck?.[k]; if (typeof id === 'string' && M.includes(id) && slotOf(id) === k) s.deck[k] = id; } }
+  s.told = 'told' in raw ? !!raw.told : !fresher(s).length;
   for (const k in s.gear) if (item(raw.gear?.[k])?.slot === k && s.own.includes(raw.gear[k])) s.gear[k] = raw.gear[k];
   if (raw.combos && typeof raw.combos === 'object') for (const k of Object.keys(raw.combos).slice(0, 80)) s.combos[k] = num(raw.combos[k], 0);
   if (raw.boxers && typeof raw.boxers === 'object') for (const id of ['me', ...ALL.map((f) => f.id)]) { const r = raw.boxers[id]; if (!r || typeof r !== 'object') continue; const xp = Math.round(num(r.xp, 0, 0, 1e7)), rec = { xp, lv: Math.min(levelOfXp(xp), Math.round(num(r.lv, 0))), pts: {}, use: {} }; for (const k of STATS) { const p = Math.round(num(r.pts?.[k], 0, 0, 100) * 100) / 100, u = num(r.use?.[k], 0); if (p) rec.pts[k] = p; if (u) rec.use[k] = u; } const g = Math.min(xp, Math.round(num(r.gym, 0))); if (g) rec.gym = g; s.boxers[id] = rec; }
@@ -163,6 +167,10 @@ export function repair(raw, hired = NOBODY) {
   const D = defaults(); for (const k in D) s.set[k] = typeof raw.set?.[k] === typeof D[k] ? (typeof D[k] === 'number' ? num(raw.set[k], D[k], ...(SPAN[k] || [0, 2])) : typeof D[k] === 'string' ? raw.set[k].slice(0, 400) : raw.set[k]) : D[k];
   return s;
 }
+
+const FIRST = [...DUEL, 'gong', 'mareggiata', 'sipario']; // the techniques there were before told
+/** Those of the second lesson that these wins have taught: moves first, then finishing moves. */
+export const fresher = (s) => [...movesOf(s), ...finishersOf(s)].filter((id) => !FIRST.includes(id));
 
 /** Which of two saves goes farther. The same career: the one saved more often. Two careers: the one that replaced the other, or the one with more behind it. */
 export function farther(a, b) {
@@ -174,8 +182,8 @@ export function farther(a, b) {
 }
 
 export class Career {
-  /** hired: ids of the boxers he can use besides the ones he has beaten. */
-  constructor(store, { hired = [] } = {}) { this.store = store || browserStore(); this.hired = new Set(hired); const raw = this.store.read(); this.keep(raw); this.s = repair(raw, this.hired); this.last = this.text(); this.before = null; } // before: the ranking as it was before the last fight, while the game is open: it is not saved
+  /** hired: ids of the boxers he can use besides the ones he has beaten; taught: of the techniques he can use besides the ones he has won. */
+  constructor(store, { hired = [], taught = [] } = {}) { this.store = store || browserStore(); this.hired = new Set(hired); this.taught = new Set(taught); const raw = this.store.read(); this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.last = this.text(); this.before = null; } // before: the ranking as it was before the last fight, while the game is open: it is not saved
   /** The name under which the game has the body of his own boxer: the face's own, until somebody who can make bodies says otherwise (maker.js). */
   mesh(face) { return face; }
   /** A save from before this version is set aside untouched, once, before anything is written over it. */
@@ -186,7 +194,7 @@ export class Career {
   begin(d) { Object.assign(this.s, { id: d.id, name: d.name, south: d.south, born: this.s.born || Date.now() }); this.save(); }
   reset() { const { set, born } = this.s; this.s = { ...fresh(), set, born: Date.now(), after: born }; this.before = null; this.save(); }
   /** Takes the place of the present career with one kept elsewhere. */
-  adopt(raw) { this.keep(raw); this.s = repair(raw, this.hired); this.before = null; this.last = this.text(); this.store.write(this.s, true); }
+  adopt(raw) { this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.before = null; this.last = this.text(); this.store.write(this.s, true); }
   get started() { return !!this.s.id; }
 
   /** Index of the next career opponent; FOES.length once everybody is beaten. */
@@ -200,9 +208,17 @@ export class Career {
   /** Writes a combination of his own in place i, or empties it (seq null). Returns why not, '' when it is done: see fault() in combos.js. */
   compose(i, seq, n = 0) { const s = this.s; if (!(i >= 0 && i < places(s))) return 'locked'; if (seq) { const why = fault(seq, s.mine.filter((_, j) => j !== i)); if (why) return why; } const was = s.mine.slice(); was[i] = seq ? { n, seq: [...seq] } : null; s.mine = series(was, s); this.save(); return ''; }
   /** What he can do besides punches: { moves, finishers, finish }. */
-  get techniques() { return { moves: movesOf(this.s), finishers: finishersOf(this.s), finish: techniques(this.s).finish }; }
+  get techniques() { const { s, taught } = this; return { ...techniques(s, taught), finishers: finishersOf(s, taught) }; }
   /** The finishing move he wants to use. */
-  finisher(id) { if (!finishersOf(this.s).includes(id)) return false; this.s.finish = id; this.save(); return true; }
+  finisher(id) { if (!finishersOf(this.s, this.taught).includes(id)) return false; this.s.finish = id; this.save(); return true; }
+  /** The move that answers to this way in (a key of SLOTS in specials.js); '' the older one again. False: he does not know it, or it answers to another. */
+  equip(way, id) { const { deck } = this.s; if (!WAYS.includes(way) || (id && !(movesOf(this.s, this.taught).includes(id) && slotOf(id) === way))) return false; if (id) deck[way] = id; else delete deck[way]; this.save(); return true; }
+  /** The one that answers to it now, '' while he knows none. */
+  answers(way) { return this.techniques.moves.find((id) => slotOf(id) === way) || ''; }
+  /** What he has bought, from whoever knows: the account online. A choice of something that is his no more stays without effect. */
+  teach(list) { this.taught = new Set(list); }
+  /** What to tell once to whoever had already won it: see told. */
+  get news() { return this.s.told ? [] : fresher(this.s); }
   /** What has been learned with a win: { moves, finishers }, from what he knew before. */
   learned(was) { const now = this.techniques; return { moves: now.moves.filter((x) => !was.moves.includes(x)), finishers: now.finishers.filter((x) => !was.finishers.includes(x)) }; }
   /** Goes to train in another zone. The world title is fought at home. */
@@ -214,9 +230,10 @@ export class Career {
     for (const k of ['socks', 'wraps', 'guard', 'band']) { const l = item(gear[k] || BASE[k]).look; if (!l.none) out[k] = l; } // nothing worn: what the boxer has of his own
     return out;
   }
-  player() { const perks = this.perks(); return { id: this.mesh(this.s.id || 'p_nino', this.s.made), key: 'me', name: this.s.name || T.names[this.s.id || 'p_nino'], look: this.look(), stats: { ...this.s.stats }, perks, spec: { ...engine(this.boxer().stats, perks, own(this.s)), ...techniques(this.s) }, south: this.s.south }; }
+  /** bought: false, with nothing but what he has won, for a fight that counts for somebody else too. */
+  player({ bought = true } = {}) { const perks = this.perks(); return { id: this.mesh(this.s.id || 'p_nino', this.s.made), key: 'me', name: this.s.name || T.names[this.s.id || 'p_nino'], look: this.look(), stats: { ...this.s.stats }, perks, spec: { ...engine(this.boxer().stats, perks, own(this.s)), ...techniques(this.s, bought ? this.taught : null) }, south: this.s.south }; }
   /** A boxer of the roster in the player's corner, as he has grown: his own stats and his own combination, none of the gear. */
-  playAs(id) { const f = foe(id); return { id: f.id, key: f.id, name: `${f.nick.replace(/ /g, '\u00a0')} ${f.first} ${f.last}`, look: LOOKS[f.id], stats: { ...this.s.stats }, perks: {}, spec: { ...engine(this.boxer(id).stats, {}, [recipe(f), ...own(this.s)]), ...techniques(this.s) }, south: !!f.south, style: f.id }; }
+  playAs(id) { const f = foe(id); return { id: f.id, key: f.id, name: `${f.nick.replace(/ /g, '\u00a0')} ${f.first} ${f.last}`, look: LOOKS[f.id], stats: { ...this.s.stats }, perks: {}, spec: { ...engine(this.boxer(id).stats, {}, [recipe(f), ...own(this.s)]), ...techniques(this.s, this.taught) }, south: !!f.south, style: f.id }; }
 
   // ---- growth ----------------------------------------------------------------------
   /** Everything about a boxer that can be played: 'me' for the player's own, else a boxer of the roster. */

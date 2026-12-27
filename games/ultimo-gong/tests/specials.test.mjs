@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DT, Match, playerSpec } from '../web/src/sim.js';
 import { foe, FOES } from '../web/src/roster.js';
-import { blow, COST, FINISH, FINISHERS, finishersOf, LEARNED, MOVES, movesOf, NEXT, RUN, SHOTS, techniques } from '../web/src/specials.js';
+import { arrange, blow, COST, costOf, DUEL, FINISH, FINISHERS, finishersOf, LEARNED, MOVES, movesOf, NEXT, RUN, SHOTS, slotOf, SLOTS, techniques } from '../web/src/specials.js';
 import { own, sane, worth } from '../web/src/combos.js';
 import { Career, repair } from '../web/src/career.js';
 import './three.mjs';
 import { T } from '../web/src/text.js';
-import { stop } from '../web/src/world.js';
+import { stop, STOPS } from '../web/src/world.js';
 import { mirrorEvent } from '../web/src/net.js';
 const { STRIKE } = await import('../web/src/poses.js');
 
@@ -17,10 +17,10 @@ const mine = (o = {}) => ({ ...playerSpec({ power: 3, speed: 3, wind: 3, chin: 3
 /** A ring with a man who waits, and grit enough. */
 function ring({ spec = {}, foe: f = {}, grit = 60, ...o } = {}) { const m = new Match({ player: mine(spec), foe: quiet(f), seed: 4, size: { p: 1, f: 1 }, assist: false, ...o }); m.start(); m.stand(1.4); m.walkIn = 0; m.ai.wait = 1e6; m.ai.legs = () => {}; m.p.grit = grit; m.drain(); return m; }
 const run = (m, s, f) => { const out = []; for (let i = 0; i < s / DT; i++) { if (f) f(m); m.step(); out.push(...m.drain()); } return out; };
-const DEFEND = { risacca: (m) => m.evade(1), stoccata: (m) => m.back(), mannaia: (m) => m.guard(true), cardine: (m) => m.pivot(1) };
-/** He throws, the player answers with a defence, and as soon as there is an opening with `then`. */
-function counter(id, then = (m) => m.special(), o) {
-  const m = ring(o); m.throwPunch(m.f, 'straight', 'R', { tell: 0.9 }); while (m.f.act.hit - m.f.act.t > (id === 'mannaia' ? 0.08 : 0.2)) m.step(); m.drain(); DEFEND[id](m); let done = false, stun = 0; const hp = m.f.hp;
+const DEFEND = { side: (m) => m.evade(1), back: (m) => m.back(), parry: (m) => m.guard(true), pivot: (m) => m.pivot(1) };
+/** He throws, the player answers with the defence that opens the way to `id`, the only move he knows, and as soon as there is an opening with `then`. */
+function counter(id, then = (m) => m.special(), o = {}) {
+  const m = ring({ ...o, spec: { moves: [id], ...o.spec } }), way = slotOf(id); m.throwPunch(m.f, 'straight', 'R', { tell: 0.9 }); while (m.f.act.hit - m.f.act.t > (way === 'parry' ? 0.08 : 0.2)) m.step(); m.drain(); DEFEND[way](m); let done = false, stun = 0; const hp = m.f.hp;
   const ev = run(m, 1.3, () => { stun = Math.max(stun, m.f.stun); if (!done && m.p.counter > 0) { m.guard(false); done = true; then(m); } }); return { m, ev, done, stun, lost: hp - m.f.hp, hit: ev.find((e) => e.ev === 'hit' && e.who === 'f'), punch: ev.find((e) => e.ev === 'punch' && e.who === 'p') };
 }
 /** A beaten man, dazed, close. */
@@ -33,7 +33,7 @@ test('each defence has its own special counter, and the gesture is always the sa
   }
 });
 test('it costs grit and breath, and brings none back', () => {
-  for (const id of COUNTERS) { const r = counter(id), plain = counter(id, (m) => m.punch('straight', 'R')); assert.ok(r.m.p.grit < 60 - COST + 12, `${id}: ${r.m.p.grit}`); assert.ok(plain.m.p.grit > 60, 'a plain counter earns'); }
+  for (const id of COUNTERS) { const r = counter(id), plain = counter(id, (m) => m.punch('straight', 'R')); assert.ok(r.m.p.grit < 60 - costOf(id) + 12, `${id}: ${r.m.p.grit}`); assert.ok(plain.m.p.grit > 60, 'a plain counter earns'); }
   const m = ring(), was = m.p.st; m.p.counter = 1; m.p.after = 'side'; m.p.loaded = 'R'; m.special(); m.step(); assert.ok(was - m.p.st > MOVES.risacca.st * 0.5, `${was} → ${m.p.st}`);
 });
 test('what each one does besides the damage', () => {
@@ -100,7 +100,7 @@ test('against real opponents a finishing move is an ending that has been earned,
 
 test('what the career teaches, and to whom', () => {
   assert.deepEqual(movesOf({ beaten: [], won: [] }), ['risacca']); assert.deepEqual(finishersOf({ beaten: [], won: [] }), ['gong']);
-  const all = { beaten: FOES.map((f) => f.id), won: ['eu-title'] }; assert.deepEqual(movesOf(all), ALL); assert.deepEqual(finishersOf(all), LEARNED); assert.equal(techniques({ ...all, finish: 'sipario' }).finish, 'sipario'); assert.equal(techniques({ beaten: [], won: [], finish: 'sipario' }).finish, 'gong');
+  const all = { beaten: FOES.map((f) => f.id), won: STOPS.map((p) => p.id) }; assert.deepEqual(movesOf(all), ALL); assert.deepEqual(movesOf({ ...all, won: ['eu-title'] }), [...DUEL, 'forbice', 'chiavistello', 'banderuola'], 'at home: one more answer to each of three defences'); assert.deepEqual(finishersOf(all), LEARNED); assert.equal(techniques({ ...all, finish: 'sipario' }).finish, 'sipario'); assert.equal(techniques({ beaten: [], won: [], finish: 'sipario' }).finish, 'gong');
   for (const x of [...Object.values(MOVES), ...LEARNED.map((k) => FINISHERS[k])]) assert.ok(!x.from || FOES.some((f) => f.id === x.from) || stop(x.from), x.from);
   // the two of the online shop are not the career's: nothing won there gives them, and a save that names one is put right
   const sold = Object.keys(FINISHERS).filter((k) => !LEARNED.includes(k)); assert.deepEqual(sold, ['carillon', 'saracinesca']); for (const k of sold) { assert.equal(FINISHERS[k].from, 'shop'); assert.equal(repair({ v: 2, id: 'p_nino', name: 'Nino', beaten: all.beaten, won: all.won, finish: k }).finish, ''); assert.equal(techniques({ ...all, finish: k }).finish, 'gong'); }
@@ -110,7 +110,7 @@ test('the save: an old one is as good as before, a wrong choice is put right, an
   const c = new Career(store()); c.begin({ id: 'p_nino', name: 'Nino', south: false }); assert.deepEqual(c.player().spec.moves, ['risacca']); assert.equal(c.player().spec.finish, 'gong'); assert.equal(c.finisher('sipario'), false);
   const out = c.settle(foe('bullone'), win); assert.deepEqual(out.learned, { moves: ['stoccata'], finishers: [] }); assert.deepEqual(c.player().spec.moves, ['risacca', 'stoccata']); assert.deepEqual(c.settle(foe('bullone'), win).learned.moves, []);
   const old = { v: 2, id: 'p_nino', name: 'Nino', beaten: FOES.map((f) => f.id), won: [] }; assert.equal(repair({ ...old, finish: 'sipario' }).finish, 'sipario'); for (const bad of ['mareggiata', 'x', 3, null, undefined, {}]) assert.equal(repair({ ...old, finish: bad }).finish, '');
-  const d = new Career({ read: () => old, write() {} }); assert.equal(d.finisher('sipario'), true); assert.equal(d.player().spec.finish, 'sipario'); assert.equal(d.player().spec.moves.length, ALL.length);
+  const d = new Career({ read: () => old, write() {} }); assert.equal(d.finisher('sipario'), true); assert.equal(d.player().spec.finish, 'sipario'); assert.deepEqual(d.player().spec.moves, ALL.filter((id) => !MOVES[id].from || FOES.some((f) => f.id === MOVES[id].from)));
 });
 test('every technique has its words, its poses and its place for the camera', () => {
   for (const id of ALL) for (const k of ['name', 'when', 'what', 'did']) assert.ok(T.moves[id][k], `${id}.${k}`);
@@ -146,7 +146,7 @@ test('a series stops when a blow finds nothing, when it is parried and when the 
   const away = chained(L3, (m) => m.special(), { each: (m) => { const a = m.p.act; if (a && a.move && a.i === 1 && a.done && !m.gone) { m.gone = true; m.evade(1); } } }); assert.equal(away.ev.filter((e) => e.ev === 'punch' && e.who === 'p' && e.t > away.at).length, 2, 'a dodge asked in the middle of it is heard'); assert.ok(away.ev.some((e) => e.ev === 'dodge' && e.who === 'p'));
 });
 test('it is never better than the same time spent boxing: grit is what it costs', () => {
-  for (const id of SERIES) { const M = MOVES[id], sum = M.blows.reduce((a, q) => a + q.dmg, 0), time = M.blows.reduce((a, q) => a + q.hit + NEXT, 0); assert.ok(sum > 7 && sum < 11, `${id}: ${sum}`); assert.ok(M.blows.reduce((a, q) => a + q.st, 0) >= 10); assert.ok(time < 1.1); }
+  for (const id of SERIES) { const M = MOVES[id], sum = M.blows.reduce((a, q) => a + q.dmg, 0), time = M.blows.reduce((a, q) => a + q.hit + NEXT, 0); assert.ok(sum > 7 && sum < 11 * costOf(id) / COST, `${id}: ${sum}`); assert.ok(sum / costOf(id) <= 0.32, `${id}: more for each point of grit than the others`); assert.ok(M.blows.reduce((a, q) => a + q.st, 0) >= 10); assert.ok(time < 1.1); }
 });
 
 test('a special move that is possible takes the place of a punch that has not landed; its own blows it leaves alone', () => {

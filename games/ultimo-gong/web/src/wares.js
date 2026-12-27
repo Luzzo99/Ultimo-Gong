@@ -3,7 +3,8 @@
 //
 // kind: fighter (a boxer of the roster, his id is the ware's); pack, outfit (gives: the wares inside); gloves, shorts, boots, wraps, guard, hair, beard, ink, style: only for the eye;
 // arena; recipes (combinations that pay more); move, finisher (techniques: ref is their id in specials.js); kit (+20% for a boxer, see kitted).
-// school: a technique that the career teaches for nothing; here it is learned with Coins, and never sold for gems or money. part: it comes only inside another one.
+// school: a technique that the career teaches for nothing; here it is learned with Coins, for the online boxer alone, and never sold for gems or money. maestro: a stronger one, that the career
+// teaches too, for one precise stop; whoever buys it has it at once, in the career as well. part: it comes only inside another one.
 // Nothing is ever taken out of this list, not even when it is not sold any more: somebody may own it. What the list does not know is to be passed over.
 import { worth } from './combos.js';
 import { ALL } from './roster.js';
@@ -18,6 +19,11 @@ export const SHELVES = [
 export const WORN = ['gloves', 'shorts', 'boots', 'socks', 'wraps', 'guard', 'band', 'hair', 'beard', 'ink', 'style', 'arena', 'finisher'];
 /** Where a kind is good for something, and where it is not: written on its card before the price. ring: the quick fight with the online boxer; gym: the training sessions online. */
 export const WHERE = Object.fromEntries([...['gloves', 'shorts', 'boots', 'socks', 'wraps', 'guard', 'band', 'hair', 'beard', 'ink', 'style', 'outfit', 'fighter', 'pack'].map((k) => [k, ['ring', 'gym']]), ...['kit', 'move', 'finisher', 'recipes', 'arena'].map((k) => [k, ['ring']])]);
+/** The same for one thing: a technique that is bought, and not learned with Coins as at school, is good in the career too, never against other people. */
+const apart = (w) => (w.kind === 'move' || w.kind === 'finisher') && !w.school;
+export const where = (w) => [...(WHERE[w.kind] || []), ...(apart(w) ? ['career'] : [])];
+/** Of what somebody owns, by its ids, the techniques that he has in the career too: their ids in specials.js. */
+export const giftsOf = (own) => own.map(ware).filter((w) => w && apart(w)).map((w) => w.ref);
 /** Kinds that dress the player's own boxer and nobody else: the face and the colours of a boxer of the roster are his. */
 export const MINE = ['outfit', 'gloves', 'shorts', 'boots', 'socks', 'wraps', 'guard', 'band', 'hair', 'beard', 'ink', 'style'];
 
@@ -62,9 +68,11 @@ const CUSTOM = [
 ];
 const taught = (id, name, seq) => ({ id, name, seq, bonus: worth(seq) }); // as the rules of the fight want them: see combos.js
 const MOVES = [
-  ...['stoccata', 'mannaia', 'cardine', 'grandine', 'argano'].map((ref) => ({ id: `wm_${ref}`, kind: 'move', ref, school: true })),
-  ...['mareggiata', 'sipario'].map((ref) => ({ id: `wf_${ref}`, kind: 'finisher', ref, school: true })),
+  ...['stoccata', 'mannaia', 'cardine', 'grandine', 'argano', 'forbice', 'rimbalzo', 'chiavistello', 'banderuola', 'chiodi', 'zavorra'].map((ref) => ({ id: `wm_${ref}`, kind: 'move', ref, school: true })),
+  ...['maroso', 'baionetta', 'maglio', 'portone', 'girandola'].map((ref) => ({ id: `wm_${ref}`, kind: 'move', ref, maestro: true })),
+  ...['mareggiata', 'sipario', 'altalena', 'ancora'].map((ref) => ({ id: `wf_${ref}`, kind: 'finisher', ref, school: true })),
   { id: 'wf_carillon', kind: 'finisher', ref: 'carillon' }, { id: 'wf_saracinesca', kind: 'finisher', ref: 'saracinesca' },
+  ...['faro', 'uragano'].map((ref) => ({ id: `wf_${ref}`, kind: 'finisher', ref, maestro: true })),
   { id: 'wr_porto', kind: 'recipes', name: 'Scuola del Porto', say: 'Tre combinazioni che partono dal corpo', recipes: [taught('porto1', 'Bitta', ['body L', 'body R', 'hook L']), taught('porto2', 'Cima doppia', ['body R', 'upper L', 'straight R']), taught('porto3', 'Mare in faccia', ['straight L', 'body L', 'upper L', 'hook R'])] },
   { id: 'wr_teatro', kind: 'recipes', name: 'Scuola del Teatro', say: 'Tre combinazioni di mano lunga', recipes: [taught('teatro1', 'Quinta', ['straight L', 'straight L', 'upper R']), taught('teatro2', 'Applauso', ['straight R', 'hook L', 'hook R']), taught('teatro3', 'Bis', ['straight L', 'straight R', 'straight L', 'hook R'])] },
 ];
