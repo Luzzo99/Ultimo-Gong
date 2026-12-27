@@ -18,6 +18,7 @@ android/.gradle/
 android/.kotlin/
 android/.idea/
 android/build/
+android/log/
 android/app/build/
 android/buildSrc/.gradle/
 android/buildSrc/.kotlin/

@@ -74,6 +74,7 @@ La prova sul telefono apre l'app, aspetta il gioco, controlla WebGL 2, combatte 
 ```sh
 ./gradlew assembleDebug assembleDebugAndroidTest
 bash ci/emulator.sh game       # con un emulatore acceso: immagini e registri in out/
+bash ci/phone.sh 36 game       # su Linux: scarica Android 16, accende da solo un emulatore e poi fa la stessa cosa
 ```
 
 Le stesse cose le fa GitHub da solo, a ogni modifica sul ramo di lavoro (`.github/workflows/oath-android.yml`): non usa segreti, non firma e non pubblica. I resoconti e le immagini restano per sette giorni nella pagina del lavoro; l'app di prova no, perché il repository è pubblico.

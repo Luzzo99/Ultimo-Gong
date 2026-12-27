@@ -46,6 +46,8 @@ android {
 configurations.configureEach { exclude(group = "com.google.android.gms", module = "play-services-ads"); exclude(group = "com.google.android.gms", module = "play-services-ads-lite") }
 
 dependencies {
+    // The app has no fragments: Google's libraries bring in a very old one, with which the answers of other apps get lost (lint: InvalidFragmentVersionForActivityResult).
+    constraints { implementation(libs.fragment) }
     implementation(libs.core)
     implementation(libs.activity)
     implementation(libs.webkit)

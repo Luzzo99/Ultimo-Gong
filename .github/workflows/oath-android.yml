@@ -116,9 +116,9 @@ jobs:
       matrix:
         include:
           # The web view of this image is older than the game can use: the app has to say so, and stay up.
-          - { api: 24, target: google_apis, expect: notice }
+          - { api: 24, expect: notice }
           # The whole way: hello, WebGL 2, ten seconds of a fight, back, turned over, the page killed.
-          - { api: 36, target: google_apis, expect: game }
+          - { api: 36, expect: game }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -138,19 +138,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Play it
-        uses: ReactiveCircus/android-emulator-runner@e93c997dcab69054e999e3924af3d21c4a736e13 # v2.9.0
-        with:
-          api-level: ${{ matrix.api }}
-          target: ${{ matrix.target }}
-          arch: x86_64
-          profile: pixel_6
-          cores: 4
-          ram-size: 4096M
-          disk-size: 6G
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -camera-back none -camera-front none -gpu swiftshader_indirect
-          disable-animations: true
-          working-directory: games/ultimo-gong/android
-          script: bash ci/emulator.sh ${{ matrix.expect }}
+        run: bash ci/phone.sh ${{ matrix.api }} ${{ matrix.expect }}
 
       - name: Say how it went
         if: always()
@@ -165,4 +153,6 @@ jobs:
           name: oath-android-api-${{ matrix.api }}
           retention-days: 7
           if-no-files-found: ignore
-          path: games/ultimo-gong/android/out/**
+          path: |
+            games/ultimo-gong/android/out/**
+            games/ultimo-gong/android/log/**
