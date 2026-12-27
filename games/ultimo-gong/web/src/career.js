@@ -97,7 +97,7 @@ export const tabOf = (slot) => Object.keys(TABS).find((t) => TABS[t].includes(sl
 export const isFree = (g) => !g.price && !g.stars && !g.stop && !g.wins;
 export const DRILLS = KINDS;
 
-const defaults = () => ({ music: 0.7, sfx: 0.9, level: 1, aid: 2, shake: 2, flash: false, calm: false, blood: true, haptics: true, quality: 0, rate: 0, sweep: 1, fps: false, ...FREE, ...CONTROLS }); // sweep: how long the thumb has to go for an uppercut
+const defaults = () => ({ music: 0.7, sfx: 0.9, level: 1, aid: 2, shake: 2, flash: false, calm: false, blood: !globalThis.__oathHost, haptics: true, quality: 0, rate: 0, sweep: 1, fps: false, ...FREE, ...CONTROLS }); // sweep: how long the thumb has to go for an uppercut; blood: in the apps it is off until somebody turns it on, for the age that the shops write on them
 /** How he plays. ctrl: 0 gestures as they come, 1 gestures as he has set them, 2 the controller alone, 3 both at once. t…: the glass (how far the left thumb goes for
  *  full speed and how short a flick may be, 1 = as made; ms of a still thumb for the guard; share of the width for the legs; share of the height for the camera;
  *  legs on the right; how large the two buttons are and how much they can be seen, 1 = as made; whether the special moves have a button when they are possible, or only the gesture; what the signs do, where it is not the usual). p…: the controller (stick, dead zone, triggers, camera, right stick up and down: 0 closer, 1 higher;

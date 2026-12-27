@@ -6,11 +6,13 @@ import WebKit
 @MainActor
 final class BundledWeb: NSObject, WKURLSchemeHandler {
     static let scheme = "gong"
+    static let host = "localhost"
     static let start = URL(string: "gong://localhost/index.html")!
 
     private let root = Bundle.main.bundleURL.appendingPathComponent("web", isDirectory: true).standardizedFileURL
     private let types = [
         "html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8",
+        "json": "application/json",
         "png": "image/png", "webp": "image/webp", "woff2": "font/woff2", "txt": "text/plain; charset=utf-8",
     ]
 

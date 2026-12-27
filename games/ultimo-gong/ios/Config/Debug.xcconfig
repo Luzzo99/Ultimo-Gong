@@ -1,0 +1,7 @@
+#include "App.xcconfig"
+
+// Google's PUBLIC TEST ids, for everybody and for ever: the adverts say so themselves. Never put the real ones here: tapping one's own adverts closes the account.
+OATH_ADMOB_APP = ca-app-pub-3940256099942544~1458002511
+OATH_AD_INTER = ca-app-pub-3940256099942544/4411468910
+OATH_AD_REWARD = ca-app-pub-3940256099942544/1712485313
+OATH_AD_BANNER = ca-app-pub-3940256099942544/2435281174

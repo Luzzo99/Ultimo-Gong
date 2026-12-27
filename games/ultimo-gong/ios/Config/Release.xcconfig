@@ -1,0 +1,8 @@
+#include "App.xcconfig"
+
+// What goes to the shop. The owner copies them from the AdMob site: ca-app-pub-…~… for the app, ca-app-pub-…/… for its three places.
+// As long as one is missing release-check.sh stops the build. Only the banner may stay empty: then there is no banner.
+OATH_ADMOB_APP =
+OATH_AD_INTER =
+OATH_AD_REWARD =
+OATH_AD_BANNER =

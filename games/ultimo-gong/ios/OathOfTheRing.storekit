@@ -1,0 +1,388 @@
+{
+  "appPolicies": {
+    "eula": "",
+    "policies": [
+      {
+        "locale": "it",
+        "policyText": "",
+        "policyURL": ""
+      }
+    ]
+  },
+  "identifier": "19BFF33B",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "0.99",
+      "familyShareable": false,
+      "internalID": "78C9BD65",
+      "localizations": [
+        {
+          "description": "Pacchetto Starter",
+          "displayName": "100 gemme",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.gems_starter",
+      "referenceName": "gems_starter",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "6F2D7EA9",
+      "localizations": [
+        {
+          "description": "Pacchetto Fighter",
+          "displayName": "350 gemme",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.gems_fighter",
+      "referenceName": "gems_fighter",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "62C89C93",
+      "localizations": [
+        {
+          "description": "Pacchetto Pro",
+          "displayName": "650 gemme",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.gems_pro",
+      "referenceName": "gems_pro",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "9.99",
+      "familyShareable": false,
+      "internalID": "B5DDECC2",
+      "localizations": [
+        {
+          "description": "Pacchetto Champion",
+          "displayName": "1.400 gemme",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.gems_champion",
+      "referenceName": "gems_champion",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "19.99",
+      "familyShareable": false,
+      "internalID": "77B92FFC",
+      "localizations": [
+        {
+          "description": "Pacchetto Legend",
+          "displayName": "3.000 gemme",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.gems_legend",
+      "referenceName": "gems_legend",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "49.99",
+      "familyShareable": false,
+      "internalID": "0045EF83",
+      "localizations": [
+        {
+          "description": "Pacchetto Ultimate",
+          "displayName": "8.500 gemme",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.gems_ultimate",
+      "referenceName": "gems_ultimate",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "0.99",
+      "familyShareable": false,
+      "internalID": "F245CC54",
+      "localizations": [
+        {
+          "description": "Per comprare nel negozio del gioco",
+          "displayName": "5.000 Coins",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.coins_5",
+      "referenceName": "coins_5",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "C539219B",
+      "localizations": [
+        {
+          "description": "Per comprare nel negozio del gioco",
+          "displayName": "15.000 Coins",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.coins_15",
+      "referenceName": "coins_15",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "6D6814ED",
+      "localizations": [
+        {
+          "description": "Per comprare nel negozio del gioco",
+          "displayName": "30.000 Coins",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.coins_30",
+      "referenceName": "coins_30",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "9.99",
+      "familyShareable": false,
+      "internalID": "281B0756",
+      "localizations": [
+        {
+          "description": "Per comprare nel negozio del gioco",
+          "displayName": "75.000 Coins",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.coins_75",
+      "referenceName": "coins_75",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "19.99",
+      "familyShareable": false,
+      "internalID": "7DE47A9A",
+      "localizations": [
+        {
+          "description": "Per comprare nel negozio del gioco",
+          "displayName": "180.000 Coins",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.coins_180",
+      "referenceName": "coins_180",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "49.99",
+      "familyShareable": false,
+      "internalID": "1B9CB224",
+      "localizations": [
+        {
+          "description": "Per comprare nel negozio del gioco",
+          "displayName": "500.000 Coins",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.coins_500",
+      "referenceName": "coins_500",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "34AF3805",
+      "localizations": [
+        {
+          "description": "Niente annunci tra un incontro e l’altro",
+          "displayName": "Senza pubblicità",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.noads",
+      "referenceName": "noads",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "5.99",
+      "familyShareable": false,
+      "internalID": "5BB9DF7D",
+      "localizations": [
+        {
+          "description": "Uno svelto, uno duro, uno che non molla",
+          "displayName": "Gente di casa",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.pk_casa",
+      "referenceName": "pk_casa",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "14.99",
+      "familyShareable": false,
+      "internalID": "DD68B3FC",
+      "localizations": [
+        {
+          "description": "Un muro, un’ombra e un treno",
+          "displayName": "Tre modi di vincere",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.pk_pro",
+      "referenceName": "pk_pro",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "24.99",
+      "familyShareable": false,
+      "internalID": "9000C41F",
+      "localizations": [
+        {
+          "description": "Tre Elite da titolo",
+          "displayName": "Prima serata",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.pk_elite",
+      "referenceName": "pk_elite",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "19.99",
+      "familyShareable": false,
+      "internalID": "E8FF5D92",
+      "localizations": [
+        {
+          "description": "Tutte le qualità del 20% più alte",
+          "displayName": "Kit Completo",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.k_complete",
+      "referenceName": "k_complete",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "C6D22E77",
+      "localizations": [
+        {
+          "description": "Blu di mare grosso e un lampo sul fianco",
+          "displayName": "Completo Tempesta",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.wo_tempesta",
+      "referenceName": "wo_tempesta",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "5.99",
+      "familyShareable": false,
+      "internalID": "166EACC2",
+      "localizations": [
+        {
+          "description": "Il nero del fondale, il rosso che ci cresce",
+          "displayName": "Completo Corallo nero",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.wo_corallo",
+      "referenceName": "wo_corallo",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "7.99",
+      "familyShareable": false,
+      "internalID": "02F7AAB8",
+      "localizations": [
+        {
+          "description": "Avorio e oro: il completo di mezzogiorno",
+          "displayName": "Completo Meridiana",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.wo_meridiana",
+      "referenceName": "wo_meridiana",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "6.99",
+      "familyShareable": false,
+      "internalID": "CDE7B9F4",
+      "localizations": [
+        {
+          "description": "Un pugile nuovo, tuo per sempre",
+          "displayName": "Vulcano",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.vulcano",
+      "referenceName": "vulcano",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "9.99",
+      "familyShareable": false,
+      "internalID": "F5BED22B",
+      "localizations": [
+        {
+          "description": "Un pugile nuovo, tuo per sempre",
+          "displayName": "Falco",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.falco",
+      "referenceName": "falco",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "14.99",
+      "familyShareable": false,
+      "internalID": "B8CE01F9",
+      "localizations": [
+        {
+          "description": "Un pugile nuovo, tuo per sempre",
+          "displayName": "Nessuno",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.nessuno",
+      "referenceName": "nessuno",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "19.99",
+      "familyShareable": false,
+      "internalID": "EA7B3F0C",
+      "localizations": [
+        {
+          "description": "Un pugile nuovo, tuo per sempre",
+          "displayName": "Diamante",
+          "locale": "it"
+        }
+      ],
+      "productID": "com.example.ultimogong.diamante",
+      "referenceName": "diamante",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "it",
+    "_storefront": "ITA",
+    "_storeKitErrors": [],
+    "_timeRate": 0
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}
