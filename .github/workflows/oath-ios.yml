@@ -127,7 +127,7 @@ jobs:
         run: |
           set +e +o pipefail
           {
-            grep -hE "Test skipped|: hello after|XCTSkip" "$RUNNER_TEMP"/out/{unit,ui}.log | sort -u | head -12
+            grep -hE "Test skipped|: (hello|here) after|XCTSkip" "$RUNNER_TEMP"/out/{unit,ui}.log | sort -u | head -12
             xcrun simctl spawn "$PHONE" log show --last 20m --style compact --predicate 'process == "UltimoGong" AND (messageType == error OR messageType == fault OR subsystem BEGINSWITH "com.apple.WebKit")' 2> /dev/null | grep -viE 'nw_|CFNetwork|boringssl' | tail -30
           } | cut -c1-330 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' > "$RUNNER_TEMP/out/said.txt"
           echo "::notice title=What the app wrote::$(cat "$RUNNER_TEMP/out/said.txt")"

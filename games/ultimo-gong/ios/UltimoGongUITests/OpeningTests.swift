@@ -8,17 +8,18 @@ final class OpeningTests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launch()
     }
 
-    /// The identifier that GameViewController gives to the window when `app.hello` arrives.
+    /// Does something, and waits for the word that the app says to the whole phone when it has worked: GameViewController.call. Nothing is looked for inside the window: a page that draws all the time does not let itself be read.
     /// A simulator without a graphics card may take minutes to put the first scene together: the time is written, not judged.
-    private func hello(_ when: String, _ seconds: TimeInterval = 300) {
+    private func hear(_ word: String, _ when: String, within seconds: TimeInterval = 300, after act: () -> Void) {
+        let heard = XCTDarwinNotificationExpectation(notificationName: "oath.\(word)")
         let start = Date()
-        let there = app.descendants(matching: .any)["oath.hello"].firstMatch.waitForExistence(timeout: seconds)
+        act()
+        let there = XCTWaiter.wait(for: [heard], timeout: seconds) == .completed
         if !there { picture("0-mai") }
-        print("\(when): hello after \(Int(Date().timeIntervalSince(start))) s")
-        XCTAssertTrue(there, "\(when): the page has not said hello after \(Int(seconds)) s")
+        print("\(when): \(word) after \(Int(Date().timeIntervalSince(start))) s")
+        XCTAssertTrue(there, "\(when): the page has not said \(word) after \(Int(seconds)) s")
     }
 
     private func picture(_ name: String, after seconds: TimeInterval = 0) {
@@ -30,7 +31,7 @@ final class OpeningTests: XCTestCase {
     }
 
     func testOpens() {
-        hello("opened")
+        hear("hello", "opened") { app.launch() }
         picture("1-aperto")
         picture("2-dopo-10-secondi", after: 10)
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -41,15 +42,13 @@ final class OpeningTests: XCTestCase {
     }
 
     func testComesBack() {
-        hello("opened for the first time", 900) // nothing is ready yet in a simulator that has just been made: every drawing has to be compiled, by the processor
+        hear("hello", "opened for the first time", within: 900) { app.launch() } // nothing is ready yet in a simulator that has just been made: every drawing has to be compiled, by the processor
         XCUIDevice.shared.press(.home)
         _ = XCTWaiter.wait(for: [XCTestExpectation()], timeout: 3)
-        app.activate()
-        hello("back from the home screen", 60)
+        hear("here", "back from the home screen", within: 120) { app.activate() }
         picture("5-tornato", after: 2)
         app.terminate()
-        app.launch()
-        hello("opened again")
+        hear("hello", "opened again") { app.launch() }
         picture("6-riaperto", after: 5)
     }
 }

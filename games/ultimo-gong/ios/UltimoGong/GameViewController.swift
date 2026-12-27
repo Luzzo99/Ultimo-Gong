@@ -33,7 +33,6 @@ final class GameViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = UIColor(named: "Ink")
-        view.accessibilityIdentifier = "oath.wait" // for the test that opens the app: see greeted()
         webView.frame = view.bounds
         webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(webView)
@@ -83,6 +82,9 @@ final class GameViewController: UIViewController {
         shell.ads.wake()
         if begun, webView.url == nil { startGame() } // stopped while nobody was looking
         shell.bridge.tell("app.resume")
+        #if DEBUG
+        rollCall()
+        #endif
     }
 
     /// Who fights with a controller never touches the screen, and the phone would think that nobody is there: as long as one is connected it does not go to sleep.
@@ -100,8 +102,25 @@ final class GameViewController: UIViewController {
 
     /// The page has said hello: from now on it listens.
     func greeted() {
-        view.accessibilityIdentifier = "oath.hello"
+        #if DEBUG
+        call("hello")
+        #endif
     }
+
+    #if DEBUG
+    /// A word to the whole phone, for the test that opens the app from outside. A mark inside the window would not do: to look for it XCTest reads the page too, and a page that draws all the time does not answer.
+    private func call(_ word: String) {
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName("oath.\(word)" as CFString), nil, nil, true)
+    }
+
+    /// In front again: the page is asked whether it is still there.
+    private func rollCall() {
+        guard begun else { return }
+        webView.callAsyncJavaScript("return !!window.gong", arguments: [:], in: nil, in: .page) { [weak self] answer in
+            if case .success(let there) = answer, there as? Bool == true { self?.call("here") }
+        }
+    }
+    #endif
 
     private func makeWebView() -> WKWebView {
         let configuration = WKWebViewConfiguration()
@@ -127,7 +146,6 @@ final class GameViewController: UIViewController {
     func startGame() {
         shell.bridge.turn()
         _ = try? shell.ads.banner(false)
-        view.accessibilityIdentifier = "oath.wait"
         let content = webView.configuration.userContentController
         content.removeAllUserScripts()
         content.addUserScript(WKUserScript(source: shell.script(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
