@@ -1,7 +1,6 @@
-# Rebuilt by the asset generators in tools/
+# Rebuilt by the asset generators in tools/ (_uv.npz is not: the skins are painted on it, and a new one comes out a little different)
 tools/_cache.npz
 tools/_shorts.npz
-tools/_uv.npz
 __pycache__/
 
 # Xcode
