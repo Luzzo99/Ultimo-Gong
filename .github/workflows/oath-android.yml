@@ -89,15 +89,20 @@ jobs:
             for f in app/build/reports/lint-results-*.txt; do [ -f "$f" ] && echo "| lint | $(tail -1 "$f") |"; done
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # The two packages go to the next job through the cache, which only a workflow can read: the repository is public, and whoever passes must not find an app to download.
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
+        with:
+          key: oath-android-${{ github.run_id }}-${{ github.run_attempt }}
+          path: games/ultimo-gong/android/app/build/outputs/apk
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: oath-android
           retention-days: 7
           if-no-files-found: ignore
-          path: |
-            games/ultimo-gong/android/app/build/outputs/apk/**/*.apk
-            games/ultimo-gong/android/app/build/reports/**
+          path: games/ultimo-gong/android/app/build/reports/**
 
   phone:
     name: On an emulator (Android API ${{ matrix.api }})
@@ -120,10 +125,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: actions/download-artifact@v4
+      - uses: actions/cache/restore@v4
         with:
-          name: oath-android
-          path: games/ultimo-gong/android/app/build
+          key: oath-android-${{ github.run_id }}-${{ github.run_attempt }}
+          path: games/ultimo-gong/android/app/build/outputs/apk
+          fail-on-cache-miss: true
 
       - name: Let the emulator use KVM
         run: |

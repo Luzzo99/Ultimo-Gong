@@ -76,7 +76,7 @@ La prova sul telefono apre l'app, aspetta il gioco, controlla WebGL 2, combatte 
 bash ci/emulator.sh game       # con un emulatore acceso: immagini e registri in out/
 ```
 
-Le stesse cose le fa GitHub da solo, a ogni modifica sul ramo di lavoro (`.github/workflows/oath-android.yml`): non usa segreti, non firma e non pubblica. L'app di prova e le immagini restano scaricabili per sette giorni.
+Le stesse cose le fa GitHub da solo, a ogni modifica sul ramo di lavoro (`.github/workflows/oath-android.yml`): non usa segreti, non firma e non pubblica. I resoconti e le immagini restano per sette giorni nella pagina del lavoro; l'app di prova no, perché il repository è pubblico.
 
 ## Play Console, in quest'ordine
 
