@@ -5,8 +5,8 @@ const dot = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="current
 
 const SHIELD = '<path d="M24 12l9 3v8c0 6-4 10-9 12.500-5-2.500-9-6.500-9-12.500v-8z"/>';
 
-/** kind: tap, up (a short flick), long (from the bottom to the top), longslant (the same, slanting: the uppercut of that hand), slant (a hook), down, aside (a dodge), hold, charge (kept, then a punch), sink (kept, and lower),
- *  drag, pull (the left thumb thrown back and lifted), two (both thumbs), vee (down and up without lifting), round (walk in, and dodge); guardB, lowB, dodgeB: the two buttons, deedB: the one that comes and goes. side: L or R, which way it goes. */
+/** kind: tap, up (a short flick), long (from the bottom to the top), longslant (the same, slanting: the uppercut of that hand), slant (a hook), down, aside, hold, charge (kept, then a punch), sink (kept, and lower),
+ *  drag, pull (the left thumb drawn back), two (both thumbs), vee (down and up without lifting), round (walk in, and dodge); guardB, lowB, dodgeB: the two buttons, slipB: the dodge and its side, deedB: the one that comes and goes. side: L or R, which way it goes. */
 export function gesture(kind, side = 'L') {
   const r = side === 'R';
   if (kind === 'tap') return svg(`${dot(24, 24, 6)}<circle cx="24" cy="24" r="14"/>`);
@@ -22,7 +22,7 @@ export function gesture(kind, side = 'L') {
   if (kind === 'drag') return svg(`${dot(24, 24, 7)}<circle cx="24" cy="24" r="12" opacity=".55"/><path d="M24 9V3M20 6.500l4-4 4 4M24 39v6M20 41.500l4 4 4-4M9 24H3M6.500 20l-4 4 4 4M39 24h6M41.500 20l4 4-4 4"/>`);
   if (kind === 'two') return svg(`${dot(14, 24)}${dot(34, 24)}<circle cx="14" cy="24" r="10"/><circle cx="34" cy="24" r="10"/>`);
   if (kind === 'guardB' || kind === 'lowB') return svg(`<circle cx="24" cy="24" r="20"/>${SHIELD}${kind === 'lowB' ? '<path d="M17 38h14" stroke-width="3"/>' : ''}`);
-  if (kind === 'dodgeB') return svg(`<circle cx="24" cy="24" r="20"/><path d="M15 16l8 8-8 8M25 16l8 8-8 8"/>`);
+  if (kind === 'dodgeB' || kind === 'slipB') return svg(`<circle cx="24" cy="24" r="20"/>${flip('<path d="M15 16l8 8-8 8M25 16l8 8-8 8"/>', kind === 'slipB' && !r)}`);
   if (kind === 'deedB') return svg(`<circle cx="24" cy="24" r="20"/><path d="M24 12l3.600 8 8.800 1-6.600 6 1.900 8.800L24 31.300l-7.700 4.500 1.900-8.800-6.600-6 8.800-1z"/>`);
   if (kind === 'vee') return svg(`${dot(9, 9)}<path d="M12 16 21 38 38 9M27 13l11-5 4 11"/>`);
   if (kind === 'round') return svg(flip(`${dot(37, 39)}<path d="M37 30C38 15 27 7 10 12M17 4l-9 8 9 8"/>`, r));

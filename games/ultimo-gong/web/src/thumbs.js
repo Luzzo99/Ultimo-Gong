@@ -3,20 +3,19 @@
 // Two buttons, and nothing else to aim at. The guard, on the side of the legs: kept down it keeps the gloves up, and the thumb that
 // holds it still walks; touched twice, the second time kept down, it is the low guard. The dodge, on the side of the hands: one touch, at
 // once, and where to is for the rules to say (flow.js): where the left thumb is going, or away from the glove that comes.
+// On the glass nothing else dodges: whoever plays has asked for it, because a thumb that walks or punches in a hurry was dodging by mistake.
 // Everything else is a gesture, and counts for its shape, wherever it is made.
 // A third button comes and goes with the moment: it is there only while a special move, a series or a finishing move can really be done, and
 // touched it does that. It never takes a touch that was not meant for it: a flick that begins on it is still a flick, and a thumb that was
 // tapping there before it came goes on throwing jabs for a moment.
-// Left thumb: drag, and the feet go that way, as fast as the drag is long. Thrown to one side and lifted, it is the dodge; thrown
-// back and lifted, the quick step back.
+// Left thumb: drag, and the feet go that way, as fast as the drag is long, and nothing more.
 // Right thumb, six punches: a tap is the jab; a short flick upwards the straight of the other hand; a short slanting one the hook
 // of the hand on that side; a long one the uppercut, of the hand on the side it slants to, or of the one that comes by itself when
-// it goes straight up. Downwards a blow to the body; to one side the dodge. A thumb that stays where it is holds the guard, and
+// it goes straight up. Downwards a blow to the body; to one side nothing, until the player gives it a punch. A thumb that stays where it is holds the guard, and
 // the gloves gather the next punch while they are up; drawn lower it covers the body, and from there it may flick again without lifting.
 // Down and up without lifting, or two fingers together, when there is a special move to throw: that move.
 // Keys and gamepad speak through brace, sit and feet; what they throw goes straight to whoever listens.
 const DEAD = 7, FULL = 42;  // px: from where the feet begin to move, and full speed
-const FLING = 230;          // ms: the left thumb thrown aside or back and lifted within this time is a dodge too
 const STILL = 10, TINY = 13; // px: a thumb that has not moved; a flick shorter than this is only a shaky tap
 const HOLD = 130, DRIFT = 70; // ms: a still thumb becomes the guard; one that drifts slowly, a little later
 const TAP = 220;            // ms: a thumb lifted before this was a slow tap, even if the gloves had begun to go up
@@ -28,7 +27,7 @@ const TOGETHER = 140;       // ms: two fingers that come down this close are one
 const QUICK = 0.6;          // px a ms: a thumb this fast starts its punch before the flick is over, and the end may still change it
 const PLANT = 14;           // px: the thumb that holds the guard may roll this much before the feet begin to move
 const TWICE = 170, SHORT = 170; // ms: the guard let go and taken again this soon, after a touch this short, is the low one
-const LEAVE = 12, BARRED = 320; // px: from here the thumb that has dodged is making a gesture; ms: for this long it cannot be another dodge
+const LEAVE = 12, BARRED = 320; // px: from here the thumb that has dodged is making a gesture; ms: for this long to one side it is only slipping off the button
 const MEANT = 45;           // ms: a thumb still for this long on the button that comes and goes has touched it
 const SEEN = 120, BUSY = 420, DRAWN = 260, LATER = 600; // ms: from its coming, before nobody can have seen it; the same for a thumb that was already tapping there, or drawing there; and how lately
 const RISE = 1.1, DIP = 620;    // down and up: how much of a flick the way up has to be, and within how many ms
@@ -55,21 +54,21 @@ export function knobs(w, h, { right = 0, bottom = 0, left = 0, top = 0 } = {}, {
   return { ...(flip ? { guard: b, dodge: a } : { guard: a, dodge: b }), deed: at(s), last: at(S) };
 }
 
-// Where one gesture ends and the next begins, in degrees: 0 to the right, 90 up. Dodges have the most room, and a thumb that
+// Where one gesture ends and the next begins, in degrees: 0 to the right, 90 up. A thumb that
 // goes away from the palm leans to the left, so upwards does too.
 const WAYS = [['right', -38, 27], ['upright', 27, 62], ['up', 62, 120], ['upleft', 120, 153], ['left', 153, 218], ['downleft', 218, 255], ['down', 255, 285], ['downright', 285, 322]];
 const UPS = ['up', 'upleft', 'upright'], LONG = { up: 'long', upleft: 'longleft', upright: 'longright' }; // upwards a flick may be short or long
-/** What each sign of the thumbs does until somebody changes it. tap…downright: the right thumb; fling, pull: the left one, thrown aside or back. */
-export const SIGNS = { tap: 'jab', up: 'cross', upleft: 'hookL', upright: 'hookR', long: 'upper', longleft: 'upperL', longright: 'upperR', left: 'dodgeL', right: 'dodgeR', down: 'body', downleft: 'bodyL', downright: 'bodyR', fling: 'dodge', pull: 'back' };
-/** Everything a sign may be asked to do. lead, rear: the hand in front and the other; '': the hand that comes by itself; dodge 0: to the side of the gesture. */
+/** What each sign of the right thumb does until somebody changes it. */
+export const SIGNS = { tap: 'jab', up: 'cross', upleft: 'hookL', upright: 'hookR', long: 'upper', longleft: 'upperL', longright: 'upperR', left: 'none', right: 'none', down: 'body', downleft: 'bodyL', downright: 'bodyR' };
+/** Everything a sign may be asked to do: no dodge among them, that has its button. lead, rear: the hand in front and the other; '': the hand that comes by itself. */
 export const DOES = {
   jab: ['punch', 'straight', 'lead'], cross: ['punch', 'straight', 'rear'], hookL: ['punch', 'hook', 'L'], hookR: ['punch', 'hook', 'R'], upper: ['punch', 'upper', ''], upperL: ['punch', 'upper', 'L'], upperR: ['punch', 'upper', 'R'],
-  body: ['punch', 'body', ''], bodyL: ['punch', 'body', 'L'], bodyR: ['punch', 'body', 'R'], special: ['special'], dodgeL: ['dodge', -1], dodgeR: ['dodge', 1], dodge: ['dodge', 0], back: ['back'], none: [],
+  body: ['punch', 'body', ''], bodyL: ['punch', 'body', 'L'], bodyR: ['punch', 'body', 'R'], special: ['special'], none: [],
 };
-/** What a player has changed, as it is saved: "down:back,long:upperR". What is not understood, or is the usual, is left out. */
+/** What a player has changed, as it is saved: "down:bodyR,long:upperR". What is not understood, is the usual, or was a dodge (once a gesture could be one) is left out. */
 export function parseSigns(text) {
   const m = {}; if (typeof text !== 'string') return m;
-  for (const part of text.slice(0, 400).split(',')) { const [s, f] = part.split(':'); if (SIGNS[s] && DOES[f] && f !== SIGNS[s] && (f !== 'dodge' || s === 'fling')) m[s] = f; } // "to the side of the gesture" means something only for the thumb thrown aside
+  for (const part of text.slice(0, 400).split(',')) { const [s, f] = part.split(':'); if (SIGNS[s] && DOES[f] && f !== SIGNS[s]) m[s] = f; }
   return m;
 }
 export const printSigns = (m) => Object.keys(SIGNS).filter((s) => m[s] && DOES[m[s]] && m[s] !== SIGNS[s]).map((s) => `${s}:${m[s]}`).join(',');
@@ -81,8 +80,8 @@ export function way(dx, dy) {
 }
 
 export class Thumbs {
-  /** send(command): { k: 'punch', type, side, ago, g, swap }, { k: 'dodge', dir }, { k: 'back' }, { k: 'dash', x, y } (the button of the dodge, and where the
-   *  legs are going), { k: 'guard', on, low }, { k: 'move', x, y } (right and up on the screen, -1 to 1), { k: 'special' }.
+  /** send(command): { k: 'punch', type, side, ago, g, swap }, { k: 'dash', x, y } (the button of the dodge, and where the
+   *  legs are going), { k: 'guard', on, low }, { k: 'move', x, y } (right and up on the screen, -1 to 1), { k: 'special' }, { k: 'empty' } (a gesture that does nothing: only the lesson has something to say about it).
    *  side is '' where the gesture does not say which hand: the rules choose the one that comes naturally. ago: seconds since the finger had come down.
    *  g: the number of the gesture; swap: the same gesture, which has turned out to be this and not what it had begun as. */
   constructor(send) {
@@ -125,7 +124,7 @@ export class Thumbs {
     this.now = t; const all = [...this.fingers.values()], on = this.over(x, y), key = on === 'deed' && !this.meant(x, y, t) ? '' : on, walks = !all.some((q) => q.k === 'stick'), legs = (key === 'guard' || (!key && this.legs(x))) && walks; // the legs have one thumb; any other finger is a hand
     const q = { k: legs ? 'stick' : key === 'guard' ? 'still' : 'hand', at: key === 'dodge' ? 'knob' : key === 'deed' ? 'deed' : 'new', key, x, y, t, x0: x, y0: y, t0: t, born: t, ax: x, ay: y, far: 0, sent: 0, low: false, fresh: true, mate: null, trail: [[t, x, y]], g: ++this.n, pre: '', bar: 0 };
     if (key === 'guard') q.low = t - this.let.t < TWICE && this.let.kept < SHORT;
-    else if (key === 'dodge') { q.bar = t + BARRED; for (const o of all) if (o.k === 'stick') o.told = true; this.sync(); this.send({ k: 'dash', x: this.go[0], y: this.go[1] }); }
+    else if (key === 'dodge') { q.bar = t + BARRED; this.sync(); this.send({ k: 'dash', x: this.go[0], y: this.go[1] }); }
     else if (this.full) for (const o of all) if (!o.key && (this.twin || (o.k === 'hand' && q.k === 'hand')) && t - o.born < TOGETHER && o.far < STILL && o.at === 'new' && !o.mate) { o.mate = q; q.mate = o; break; }
     if (q.k === 'hand' && !key) this.hand = Object.assign(q, { bx: x, by: y }); this.fingers.set(id, q); this.sync();
   }
@@ -144,14 +143,10 @@ export class Thumbs {
   up(id, t, lost = false) {
     const q = this.fingers.get(id); if (!q) return; this.now = t; this.fingers.delete(id); if (q.key === 'guard') this.let = { t, kept: t - q.born }; this.sync(); if (lost) return;
     if (q.mate) return this.both(q);
-    if (q.k === 'hand') { const l = Math.hypot(q.x - q.x0, q.y - q.y0); if (q.at === 'deed') this.deed(q); else if (q.at === 'early') this.settle(q); else if (q.at === 'dip') this.act(q); else if (q.at === 'up' || (q.at === 'new' && l >= (q.key ? this.step : TINY))) this.act(q); else if (q.key) return; else if ((q.at === 'new' && t - q.t0 < this.hold + DRIFT) || (q.at === 'guard' && q.fresh && q.far < STILL && t - q.born < Math.max(TAP, this.hold + 90))) this.fire('tap', q); }
-    if (q.k === 'stick' && !q.key && !q.told && t - q.t0 <= FLING) { // thrown and let go: to one side the dodge, backwards the quick step back. Not if it has just told the button of the dodge where to go
-      const dx = q.x - q.x0, dy = q.y - q.y0, far = this.step * 1.1;
-      if (Math.abs(dx) >= far && Math.abs(dx) > Math.abs(dy) * 1.3) this.fire('fling', q, false, dx < 0 ? -1 : 1); else if (dy >= far && dy > Math.abs(dx) * 1.3) this.fire('pull', q);
-    }
+    if (q.k === 'hand') { const l = Math.hypot(q.x - q.x0, q.y - q.y0); if (q.at === 'deed') this.deed(q); else if (q.at === 'early') this.settle(q); else if (q.at === 'dip') this.act(q); else if (q.at === 'up' || (q.at === 'new' && l >= (q.key || (l < this.step && this.mute(q)) ? this.step : TINY))) this.act(q); else if (q.key) return; else if ((q.at === 'new' && t - q.t0 < this.hold + DRIFT) || (q.at === 'guard' && q.fresh && q.far < STILL && t - q.born < Math.max(TAP, this.hold + 90))) this.fire('tap', q); }
   }
 
-  /** A flick on its way. A dodge leaves as soon as it is clear, a blow to the body a moment later. Upwards everything depends on how far
+  /** A flick on its way. One to the side is read as soon as it is clear, a blow to the body a moment later. Upwards everything depends on how far
    *  the thumb goes, so it is read at its end; but a quick thumb starts its punch at once (early), and the end may still change it. */
   read(q, t) {
     const dx = q.x - q.x0, dy = q.y - q.y0, l = Math.hypot(dx, dy); if (l < this.step) return; const w = way(dx, dy), aside = w.k === 'left' || w.k === 'right', up = UPS.includes(w.k);
@@ -183,13 +178,15 @@ export class Thumbs {
     const l = Math.hypot(q.x - q.x0, q.y - q.y0); Object.assign(q, { at: 'spent', sent: this.now }); if (l < this.step * 1.6) return;
     const s = this.sign(q), f = this.does(s); if (f !== q.pre) this.fire(s, q, true);
   }
+  /** Whether a movement goes where no gesture is: a tap that slides a little that way is still a tap. */
+  mute(q) { return this.does(way(q.x - q.x0, q.y - q.y0).k) === 'none'; }
   /** What a sign does: the player's own choice, or the usual one. */
   does(sign) { const f = this.map[sign]; return DOES[f] ? f : SIGNS[sign]; }
-  /** Sends what a sign does. swap: in the place of what the same gesture had begun as. dir: the side of a gesture that has one. Returns what it was. */
-  fire(sign, q, swap = false, dir = 0) {
+  /** Sends what a sign does. swap: in the place of what the same gesture had begun as. Returns what it was. */
+  fire(sign, q, swap = false) {
     const f = this.does(sign), D = DOES[f];
     if (D[0] === 'punch') { const side = D[2] === 'lead' ? (this.south ? 'R' : 'L') : D[2] === 'rear' ? (this.south ? 'L' : 'R') : D[2]; this.send({ k: 'punch', type: D[1], side, ago: clamp((this.now - q.t0) / 1000, 0, 0.3), g: q.g, ...(swap ? { swap: true } : {}) }); }
-    else if (D[0] === 'dodge') this.send({ k: 'dodge', dir: D[1] || dir || 1 }); else if (D[0] === 'back') this.send({ k: 'back' }); else if (D[0] === 'special') this.send({ k: 'special' });
+    else this.send({ k: D[0] || 'empty' });
     return f;
   }
   /** A thumb that rests on the glass, or holds the guard: a quick movement is a new gesture. From the guard, downwards is the low guard and nothing else. */

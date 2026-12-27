@@ -20,9 +20,13 @@ La direzione della schivata si decide in quest'ordine:
 2. il pugno che sta arrivando: via dal guantone;
 3. la posizione: verso il lato con più spazio, o indietro se siete petto contro petto.
 
-Senza tocco non parte nessuna schivata. Tempi, fiato e recuperi sono quelli di prima. In **Impostazioni > Controlli** si
-regolano grandezza e trasparenza; chi mette le gambe a destra trova i due pulsanti scambiati. I gesti di difesa di prima
-funzionano ancora.
+Senza tocco non parte nessuna schivata: dal 27 dicembre 2026 il pulsante è **l'unico modo** di schivare sullo schermo. I gesti che
+lo facevano (scorrere di lato con il destro, lanciare il sinistro di lato o indietro) non schivano più, e non si possono più
+scegliere nelle impostazioni; chi li aveva scelti torna al gesto di sempre. Tastiera e controller non cambiano.
+
+Tempi, fiato e recuperi sono quelli di prima. In **Impostazioni > Controlli** si
+regolano grandezza e trasparenza; chi mette le gambe a destra trova i due pulsanti scambiati. La guardia a
+gesto, con il pollice destro fermo, funziona ancora.
 
 ![Pulsanti, mosse speciali e una mossa finale](img/fightflow.jpg)
 

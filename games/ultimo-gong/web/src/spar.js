@@ -126,10 +126,12 @@ export class Spar extends Floor {
     if (s.foe && this.at > 1e8 && !f.act && !this.open) return this.again('other'); // it went by, but not in the way the lesson wants
     if (s.foe && !f.act && !this.open && this.t > this.at && m.gap < 1.75) { this.t = 0; this.at = 1e9; m.throwPunch(f, s.foe[0], s.foe[1], { tell: this.tell, commit: 0.36 }); }
   }
+  /** A gesture to one side, or the dodge, where a punch was asked for. */
+  empty() { const s = this.s; if (s && s.want && !this.ok) this.emit('lessonWrong', { step: s, why: s.loaded ? 'hold' : s.want[0] === 'hook' ? 'slant' : s.want[0] === 'body' ? 'down' : 'upright' }); }
   /** Was this what the lesson had asked for? */
   judge(e) {
     const s = this.s, { m } = this; if (!s || this.ok) return; const me = e.who === 'p';
-    if (s.want) { if ((e.ev === 'hit' || e.ev === 'block') && !me) { if (s.loaded ? e.loaded : e.type === s.want[0] && (!this.side || e.side === this.side)) this.done(); else this.emit('lessonWrong', { step: s, why: s.loaded ? 'hold' : this.astray(e) }); } else if (e.ev === 'whiff' && me) this.emit('lessonWrong', { step: s, why: 'far' }); else if (e.ev === 'dodge' && me) this.emit('lessonWrong', { step: s, why: s.loaded ? 'hold' : s.want[0] === 'hook' ? 'slant' : s.want[0] === 'body' ? 'down' : 'upright' }); return; }
+    if (s.want) { if ((e.ev === 'hit' || e.ev === 'block') && !me) { if (s.loaded ? e.loaded : e.type === s.want[0] && (!this.side || e.side === this.side)) this.done(); else this.emit('lessonWrong', { step: s, why: s.loaded ? 'hold' : this.astray(e) }); } else if (e.ev === 'whiff' && me) this.emit('lessonWrong', { step: s, why: 'far' }); else if (e.ev === 'dodge' && me) this.empty(); return; }
     if (e.ev === 'dodge' && me) {
       this.did = { move: e.move, t: m.clock }; if (s.foe || !s.moves || !s.moves.includes(e.move)) return;
       if (s.then) { this.open = 2.6; this.emit('lessonHalf', { step: s }); } else this.done();

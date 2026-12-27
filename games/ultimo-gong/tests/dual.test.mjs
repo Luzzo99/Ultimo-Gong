@@ -24,7 +24,7 @@ function play(g, fingers, { each, tail = 400, start = 1000 } = {}) {
   return g;
 }
 /** What was asked for, one line for each gesture: a punch that turned into another one while the thumb was going counts for what it became. */
-function said(log) { const out = [], by = new Map(); for (const c of log) { if (c.k === 'move' || c.k === 'guard') continue; const w = [c.k, c.type, c.side, c.dir, c.power].filter((v) => v !== undefined && v !== '').join(' '), key = c.k === 'punch' && c.g !== undefined ? 'g' + c.g : ''; if (key && by.has(key)) out[by.get(key)] = w; else { if (key) by.set(key, out.length); out.push(w); } } return out.sort(); }
+function said(log) { const out = [], by = new Map(); for (const c of log) { if (c.k === 'move' || c.k === 'guard' || c.k === 'empty') continue; const w = [c.k, c.type, c.side, c.dir, c.power].filter((v) => v !== undefined && v !== '').join(' '), key = c.k === 'punch' && c.g !== undefined ? 'g' + c.g : ''; if (key && by.has(key)) out[by.get(key)] = w; else { if (key) by.set(key, out.length); out.push(w); } } return out.sort(); }
 
 const p = (q) => [q.x, q.y];
 /** What the left thumb can be doing for the time that a right one needs. */
@@ -33,14 +33,14 @@ const LEFT = {
 };
 /** What the right one can ask for: where, how it goes, and what has to be said. */
 const RIGHT = {
-  jab: [[60, 0, 0]], straight: [[70, 0, -46]], 'left hook': [[80, -44, -44]], 'right hook': [[80, 44, -44]], uppercut: [[120, 3, -150]], 'body blow': [[80, 2, 56]], 'dodge left': [[70, -62, 3]], 'dodge right': [[70, 62, -3]], 'right upper': [[150, 110, -112]], 'left body': [[90, -46, 48]],
+  jab: [[60, 0, 0]], straight: [[70, 0, -46]], 'left hook': [[80, -44, -44]], 'right hook': [[80, 44, -44]], uppercut: [[120, 3, -150]], 'body blow': [[80, 2, 56]], 'right upper': [[150, 110, -112]], 'left body': [[90, -46, 48]],
 };
 const alone = (scr, path, on, more) => said(play(glass(scr, more), [finger(2, p(glass(scr, more).at[on || 'right']), path)]).log);
 
-test('every punch and every dodge of the right thumb is the same whatever the left one is doing, and whichever of the two came first', () => {
+test('every punch of the right thumb is the same whatever the left one is doing, and whichever of the two came first', () => {
   let n = 0; const bad = [];
   for (const [i, scr] of SCREENS.entries()) for (const flip of [false, true]) { // full: a special move is possible, and the glass listens for its gesture too
-    const more = { flip, full: (i + flip) % 2 === 1 }, want = Object.fromEntries(Object.entries(RIGHT).map(([k, path]) => [k, alone(scr, path, 'right', more)])); for (const k in want) assert.equal(want[k].length, 1, `${scr[0]}: ${k} is one order (${want[k]})`); assert.equal(new Set(Object.values(want).map(String)).size, Object.keys(want).length, 'ten gestures, ten orders');
+    const more = { flip, full: (i + flip) % 2 === 1 }, want = Object.fromEntries(Object.entries(RIGHT).map(([k, path]) => [k, alone(scr, path, 'right', more)])); for (const k in want) assert.equal(want[k].length, 1, `${scr[0]}: ${k} is one order (${want[k]})`); assert.equal(new Set(Object.values(want).map(String)).size, Object.keys(want).length, 'eight gestures, eight orders');
     for (const [l, L] of Object.entries(LEFT)) for (const [r, path] of Object.entries(RIGHT)) for (const t0 of L ? [-60, 0, 30, 130, 300, 780] : [0]) { // the right one before, together, after, and while the left one leaves
       const g = glass(scr, more), left = L ? [finger(1, p(g.at[L.on || 'left']), L.path, 100)] : []; play(g, [...left, finger(2, p(g.at.right), path, 100 + t0)]); n++;
       if (String(said(g.log)) !== String(want[r])) bad.push(`${scr[0]}${flip ? ' flipped' : ''}: left ${l}, right ${r}, ${t0} ms: ${said(g.log)}`);
@@ -55,8 +55,8 @@ test('the dodge button, alone and with an answer drawn from it, while the left t
     const g = glass(scr), left = L ? [finger(1, p(g.at[L.on || 'left']), L.path, 100)] : []; play(g, [...left, finger(2, p(g.at.dodge), path, 100 + t0)]); const s = said(g.log); assert.equal(s.filter((x) => x.startsWith('dash')).length, 1, `${scr[0]}, ${l}, ${r} at ${t0}: ${s}`); assert.equal(s.length, 1 + extra.length, `${l}, ${r} at ${t0}: ${s}`); if (extra.length) assert.ok(s.some((x) => x.startsWith(extra[0])), `${l}: ${s}`);
   }
 });
-test('a left thumb thrown aside is one dodge, and the punch drawn at the same time is still there', () => {
-  for (const scr of SCREENS) for (const [d, dx, dy] of [['left', -62, 4], ['right', 62, -4]]) for (const [r, path] of Object.entries(RIGHT)) { if (r.startsWith('dodge')) continue; for (const t0 of [-50, 0, 40, 90]) { const g = glass(scr), s = said(play(g, [finger(1, p(g.at.left), [[70, dx, dy]], 100), finger(2, p(g.at.right), path, 100 + t0)]).log); assert.equal(s.length, 2, `${scr[0]} ${d} with ${r} at ${t0}: ${s}`); assert.equal(s.filter((x) => x.startsWith('punch')).length, 1); } }
+test('a left thumb thrown aside is a step, and the punch drawn at the same time is still there', () => {
+  for (const scr of SCREENS) for (const [d, dx, dy] of [['left', -62, 4], ['right', 62, -4]]) for (const [r, path] of Object.entries(RIGHT)) for (const t0 of [-50, 0, 40, 90]) { const g = glass(scr), s = said(play(g, [finger(1, p(g.at.left), [[70, dx, dy]], 100), finger(2, p(g.at.right), path, 100 + t0)]).log); assert.equal(s.length, 1, `${scr[0]} ${d} with ${r} at ${t0}: ${s}`); assert.ok(s[0].startsWith('punch')); }
 });
 
 // ---- the button that comes and goes ----------------------------------------------------------------------------------------
@@ -98,7 +98,7 @@ function brawl(seed, id = 'metronomo') {
     now += DT * 1000; if (m.phase === 'break') { if (m.nextRound) m.nextRound(); } if (m.phase !== 'fight' && m.phase !== 'count') { m.step(); m.drain(); if (m.phase === 'fight') continue; if (m.phase === 'break' || m.phase === 'over') break; continue; }
     if (now > leftFree && rnd() < 0.05) { const w = one(['walk', 'guard', 'fling', 'near']), ms = 150 + rnd() * 700, a = rnd() * 6.28; ev.push(...finger(++n * 10 + 1, p(w === 'guard' ? g.at.guard : g.at.left), w === 'walk' ? [[80, 40 * Math.cos(a), 40 * Math.sin(a)], [ms, 40 * Math.cos(a), 40 * Math.sin(a)]] : w === 'near' ? [[80, 0, -44], [ms, 0, -44]] : w === 'guard' ? [[ms, 3, 0]] : [[70, rnd() < 0.5 ? 62 : -62, 2]], now)); leftFree = now + (w === 'fling' ? 80 : ms) + 30; }
     const w = m.phase === 'fight' ? m.offers(m.p, offered ? 0.15 : 0) : null, k = w ? w.k + w.id : ''; if (k !== offered) { offered = k; if (k) out.offers[k] = (out.offers[k] || 0) + 1; } g.T.offer(k, now); g.T.full = m.ripe();
-    if (now > rightFree && rnd() < 0.09) { const seen = k && now - g.T.came.t > 250; const c = seen ? 'deed' : one(['jab', 'jab', 'straight', 'left hook', 'right hook', 'uppercut', 'body blow', 'dodge']); const at = c === 'deed' ? g.T.third : c === 'dodge' ? g.at.dodge : g.at.right, path = c === 'deed' || c === 'dodge' ? [[50, 1, 1]] : RIGHT[c]; ev.push(...finger(++n * 10 + 2, p(at), path, now)); rightFree = now + path.at(-1)[0] + 60 + rnd() * 160; }
+    if (now > rightFree && rnd() < 0.09) { const seen = k && now - g.T.came.t > 250; const c = seen ? 'deed' : one(['jab', 'jab', 'straight', 'left hook', 'right hook', 'uppercut', 'body blow', 'dodge', 'dodge']); const at = c === 'deed' ? g.T.third : c === 'dodge' ? g.at.dodge : g.at.right, path = c === 'deed' || c === 'dodge' ? [[50, 1, 1]] : RIGHT[c]; ev.push(...finger(++n * 10 + 2, p(at), path, now)); rightFree = now + path.at(-1)[0] + 60 + rnd() * 160; }
     ev.sort((a, b) => a[0] - b[0]); while (ev.length && ev[0][0] <= now) { const [t, kind, x, y, f] = ev.shift(); g.T[kind](f, ...(kind === 'up' ? [t] : [x, y, t])); } g.T.tick(now);
     while (told < g.log.length) { const c = g.log[told++]; if (c.k === 'special') { if (m.p.act?.k === 'special') { m.tap('R'); continue; } out.touched++; wait = { t: now, k: offered }; } obey(m, c); }
     m.step(); for (const e of m.drain()) { if (wait && e.who === 'p' && ((e.ev === 'punch' && e.move) || e.ev === 'finisher' || e.ev === 'special')) { out.done++; wait = null; } else if (wait && e.ev === 'nospecial') { out.lost.push(`${wait.k} ${e.why}`); wait = null; } }
