@@ -11,7 +11,7 @@ export function turn(v, m, now) {
   if (m.do === 'claim') return v ? { out: v } : keep(m.v);
   if (m.do === 'void') return keep({ id: '', ...(m.sku && { sku: m.sku }), ...v, void: true });
   if (m.do === 'back') { const { void: _, ...x } = v || { id: '' }; return keep(x); }
-  if (m.do === 'gone') return v && v.id !== m.id ? { out: v } : keep({ id: '', ...(m.sku && { sku: m.sku }), ...(v?.moves && { moves: v.moves }), ...((m.void || v?.void) && { void: true }), gone: true });
+  if (m.do === 'gone') return v && v.id !== m.id ? { out: v } : keep({ id: '', ...((m.sku || v?.sku) && { sku: m.sku || v.sku }), ...(v?.moves && { moves: v.moves }), ...((m.void || v?.void) && { void: true }), gone: true });
   if (m.do === 'move') { const late = (v?.moves || []).filter((t) => t > now - YEAR); if ((v?.id || '') !== m.from) return { out: v }; if (late.length >= m.most) return { out: { ...v, error: 'moves' } }; const { gone: _, ...x } = v || { sku: m.sku }; return keep({ ...x, id: m.to, ...(m.from && { from: m.from }), moves: [...late, now] }); }
   if (m.do === 'left') { if (!v?.from) return { out: v }; const { from, ...x } = v; return keep(x); }
   if (m.do === 'add') return keep({ at: 0, ...v, list: { ...v?.list, [m.k]: v?.list?.[m.k] || { text: m.text, at: now } } });

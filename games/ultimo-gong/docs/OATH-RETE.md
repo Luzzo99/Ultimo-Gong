@@ -84,9 +84,11 @@ Per chi programma, dalla cartella `server/`:
 ```sh
 npm install
 npm start            # il server su questo computer, porta 8787
-npx wrangler dev     # lo stesso sul motore di Cloudflare
-npx wrangler deploy  # lo pubblica
+npm run dev          # lo stesso sul motore di Cloudflare
+npm run deploy:staging   # lo pubblica per provarlo; `npm run deploy` per i giocatori
 ```
+
+Tutti i passi, con i negozi e le chiavi, sono in [server/README.md](../server/README.md).
 
 In locale il gioco lo usa con `?server=ws://127.0.0.1:8787`; quell'indirizzo vale solo su `localhost`.
 Quando cambiano le regole del combattimento va ripubblicato anche il server.

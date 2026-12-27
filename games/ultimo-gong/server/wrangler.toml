@@ -1,9 +1,39 @@
-# The server of the friendly matches and of the training sessions online, for Cloudflare Workers.
+# The server of the friendly matches, of the online account and of the shops, for Cloudflare Workers. README.md says how to put it on line, step by step.
+#
+# There are two of them, with nothing in common: production (what is written first) and staging, for trying (--env staging, at the bottom). NO KEY IS EVER WRITTEN HERE: this file is public. Keys go in with `npx wrangler secret put NAME`:
+#   APPLE_KEY   the text of the .p8 file of App Store Connect        GOOGLE_KEY   the text of the .json file of the Google service account
+#   OWNER_KEY   a long one of his own, at least 32 letters, with which the owner copies or erases the account of a customer who writes to him
+# What is empty is not there yet: a shop with half of its values does not sell, and the log says what is missing.
 name = "oath-of-the-ring"
 main = "worker.js"
 # From this date a pending timer keeps a room in memory: the once-a-second tick that waits for a phone gone quiet (the host
 # who is sending the invitation) must not be lost.
 compatibility_date = "2026-10-01"
+
+# The pages that the law and the stores want, as they are in the folder: /privacy, /termini, /supporto, /cancella-account, the same in English under /en, and /app-ads.txt.
+[assets]
+directory = "./legale"
+
+# Every six hours: what could not be confirmed to the shops, what they had to say and nobody has heard (pay.js, sweep).
+[triggers]
+crons = ["17 */6 * * *"]
+
+[observability]
+enabled = true
+
+[vars]
+# Where the accounts are kept. It must not be changed once there are players: the same accounts would be looked for somewhere else, and they would be lost.
+JURISDICTION = "eu"
+# "1": purchases made in the test shops are good too, and marked. It is needed while Apple examines the app; see README.md.
+SANDBOX = "0"
+APPLE_BUNDLE = ""         # the name of the app in Xcode
+APPLE_APP_ID = ""         # App Store Connect, the app, App Information, Apple ID: only digits
+APPLE_ISSUER = ""         # App Store Connect, Users and Access, Integrations, In-App Purchase: Issuer ID
+APPLE_KEY_ID = ""         # the same page: Key ID
+GOOGLE_PACKAGE = ""       # the name of the app in Play Console
+GOOGLE_PUSH_AUDIENCE = "" # the address given to Pub/Sub, letter by letter: https://…/n/google
+GOOGLE_PUSH_EMAIL = ""    # the service account that Pub/Sub signs with
+ADMOB_UNITS = ""          # the units of the videos that are rewarded, with a comma between one and the next
 
 [[durable_objects.bindings]]
 name = "ROOMS"
@@ -12,6 +42,10 @@ class_name = "RoomObject"
 [[durable_objects.bindings]]
 name = "ACCOUNTS"
 class_name = "AccountObject"
+
+[[durable_objects.bindings]]
+name = "LINKS"
+class_name = "LinkObject"
 
 [[migrations]]
 tag = "v1"
@@ -22,7 +56,16 @@ new_sqlite_classes = ["RoomObject"]
 tag = "v2"
 new_sqlite_classes = ["AccountObject"]
 
-# How many requests from the same address: all of them, and new accounts. The first number is only a name.
+# The index: whose a payment is (links.js).
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["LinkObject"]
+
+# The numbers that change without publishing (live.js). It has no id here: wrangler makes it the first time that it publishes, and finds it again after.
+[[kv_namespaces]]
+binding = "LIVE"
+
+# How many requests from the same address: all of them, new accounts, rooms, notices of the shops. The numbers of the namespaces are only names.
 [[ratelimits]]
 name = "CALLS"
 namespace_id = "1001"
@@ -32,3 +75,61 @@ simple = { limit = 240, period = 60 }
 name = "HELLOS"
 namespace_id = "1002"
 simple = { limit = 5, period = 60 }
+
+[[ratelimits]]
+name = "KNOCKS"
+namespace_id = "1003"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "NOTES"
+namespace_id = "1004"
+simple = { limit = 600, period = 60 }
+
+# ---- staging: the same, with accounts of its own and the test shops ----------------------------------------------------
+[env.staging.vars]
+JURISDICTION = "eu"
+SANDBOX = "1"
+APPLE_BUNDLE = ""
+APPLE_APP_ID = ""
+APPLE_ISSUER = ""
+APPLE_KEY_ID = ""
+GOOGLE_PACKAGE = ""
+GOOGLE_PUSH_AUDIENCE = ""
+GOOGLE_PUSH_EMAIL = ""
+ADMOB_UNITS = ""
+
+[[env.staging.durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RoomObject"
+
+[[env.staging.durable_objects.bindings]]
+name = "ACCOUNTS"
+class_name = "AccountObject"
+
+[[env.staging.durable_objects.bindings]]
+name = "LINKS"
+class_name = "LinkObject"
+
+[[env.staging.kv_namespaces]]
+binding = "LIVE"
+
+[[env.staging.ratelimits]]
+name = "CALLS"
+namespace_id = "2001"
+simple = { limit = 240, period = 60 }
+
+[[env.staging.ratelimits]]
+name = "HELLOS"
+namespace_id = "2002"
+simple = { limit = 5, period = 60 }
+
+[[env.staging.ratelimits]]
+name = "KNOCKS"
+namespace_id = "2003"
+simple = { limit = 60, period = 60 }
+
+[[env.staging.ratelimits]]
+name = "NOTES"
+namespace_id = "2004"
+simple = { limit = 600, period = 60 }

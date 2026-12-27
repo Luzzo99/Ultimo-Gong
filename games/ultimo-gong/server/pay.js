@@ -117,6 +117,10 @@ const WAYS = {
 export async function way(m, origin, { links = NONE, log = () => {}, ...X }) {
   const bank = sells(X.C, X.banks, origin), msg = { ...m, ref: await refOf(m.id), app: inApp(X.C, origin), pay: bank ? { kind: bank.id } : null }, out = await (Object.hasOwn(WAYS, m.op) ? WAYS[m.op](msg, bank, { ...X, links, log }) : X.tell(msg)); const { inner, ...body } = out.body; return { ...out, body };
 }
+/** What the owner does for a customer who writes to him: a copy of an account, or its end. who: its id, the half of its code that is not secret, or its ref. null: there is no such account. */
+export async function office(op, who, { links = NONE, log = () => {}, ...X }) {
+  const id = /^[0-9a-f]{24}$/.test(who) ? who : /^[0-9a-f-]{36}$/.test(who) ? await links.who(who) : null; if (!id) return null; const m = { op, id, hash: '', body: { sure: true }, ref: await refOf(id), pay: null, office: true }, out = await (op === 'erase' ? WAYS.erase(m, null, { ...X, links, log }) : X.tell(m)); if (out.status === 401) return null; log('office', op, id); const { inner, state, ...body } = out.body; return body;
+}
 /** Proofs that no phone has brought: each goes to whom it is of. */
 async function deliver(bank, l, X) {
   if (!bank.priced) return (await enter(null, bank, l, X)).results; const out = []; for (const p of l) { const id = await X.links.who(p.ref); if (!id) { out.push(no('other')); continue; } out.push(...(await enter({ id }, bank, [p], X)).results); } return out;

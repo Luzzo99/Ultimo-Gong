@@ -56,9 +56,9 @@ export async function take(request, most) {
 /** The body of a request, or null if it is not an object. */
 export function parse(text) { if (!text) return {}; let b; try { b = JSON.parse(text); } catch { return null; } return b && typeof b === 'object' && !Array.isArray(b) ? b : null; }
 
-/** The whole way of a request where the accounts are at hand: on a computer, and in the tests. store: { get(id), put(account, lines), ledger(id), drop(id), who(ref), link(name, message, now) }; banks: who takes money, by id (pay.js); ssv: who reads the videos that Google has signed, or null; live: numbers put over the configuration, or null; extra: operations of this server only. */
+/** The whole way of a request where the accounts are at hand: on a computer, and in the tests. store: { get(id), put(account, lines), ledger(id), drop(id), who(ref), link(name, message, now) }; banks: who takes money, by id (pay.js); ssv: who reads the videos that Google has signed, or null; live: numbers put over the configuration, or null; boss: the key of the owner (doors.js); extra: operations of this server only. */
 export class Api {
-  constructor({ store, config, now = Date.now, chance = CHANCE, local = true, log = () => {}, banks = {}, ssv = null, live = null, extra = [] }) { Object.assign(this, { store, C: config, now, chance, local, log, banks, ssv, live, extra, rates: new Rates(), links: linked(async (name, m) => store.link(name, m, this.now())) }); }
+  constructor({ store, config, now = Date.now, chance = CHANCE, local = true, log = () => {}, banks = {}, ssv = null, live = null, boss = '', extra = [] }) { Object.assign(this, { store, C: config, now, chance, local, log, banks, ssv, live, boss, extra, rates: new Rates(), links: linked(async (name, m) => store.link(name, m, this.now())) }); }
   /** One message to one account. From get() to put() nothing waits: two requests for the same account cannot get in each other's way. */
   tell(m) {
     const out = act(m.op === 'hello' ? null : this.store.get(m.id), m, this.now(), this.C, this.rates, this.chance); if (out.note) this.log(out.note, m.id); if (out.erase) this.store.drop(m.id);
@@ -69,7 +69,7 @@ export class Api {
   async notice(bank, text, headers = {}) { return Object.hasOwn(this.banks, bank) ? notice(this.banks[bank], text, headers, this.way) : []; }
   sweep() { return sweep(this.way); }
   /** The addresses that are not of an account (doors.js), or null if it is none of them. */
-  async other(r, read) { if (this.live) this.C = (await this.live.get()).C; return open(r, read, { ...this.way, ssv: this.ssv }); }
+  async other(r, read) { if (this.live) this.C = (await this.live.get()).C; return open(r, read, { ...this.way, ssv: this.ssv, boss: this.boss }); }
   /** r: { method, path, origin, auth, ip }, read: gives the body as text, or null if it is too long. */
   async answer(r, read) {
     const g = gate(r, this.C, this.local, this.extra); if (g.answer) return g.answer; if (this.live) this.C = (await this.live.get()).C; const { op, cors } = g, R = this.C.rate, now = this.now(), no = (status, error) => reply(status, { error }, cors);

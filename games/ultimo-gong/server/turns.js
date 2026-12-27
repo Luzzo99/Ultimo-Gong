@@ -17,7 +17,7 @@ const same = (a, b) => { let d = a.length ^ b.length; for (let i = 0; i < a.leng
  */
 export function act(a, m, now, C, rates, chance) {
   const { op, body, pay = null } = m, no = (status, error) => ({ status, body: { error } }); let r = {};
-  if (op === 'hello') { a = open(m.id, m.hash, now, C); dress(a, body); } else { const ours = OURS.includes(op); if (!a || (!ours && !same(a.hash, m.hash))) return no(401, 'auth'); if (!ours && !rates.ok(`c ${m.id}`, C.rate.account, now)) return no(429, 'busy'); a = upgrade(structuredClone(a)); }
+  if (op === 'hello') { a = open(m.id, m.hash, now, C); dress(a, body); } else { const ours = OURS.includes(op) || m.office === true; if (!a || (!ours && !same(a.hash, m.hash))) return no(401, 'auth'); if (!ours && !rates.ok(`c ${m.id}`, C.rate.account, now)) return no(429, 'busy'); a = upgrade(structuredClone(a)); }
   a.ref ||= m.ref || '';
   const had = op === 'hello' ? 0 : a.n, own = typeof body.what === 'string' && Object.hasOwn(C.shop, body.what); // a session, or faster ones: the rest is on the shelves
   if (op === 'erase' && body.sure === true) return { status: 200, body: { erased: true, inner: { ref: a.ref, paid: Object.entries(a.txs).filter(([k]) => !k.startsWith('grant:')).map(([k, t]) => ({ k, sku: a.orders.find((x) => x.id === t.order)?.what, void: t.state === 'refunded' })) } }, account: null, lines: [], erase: true };

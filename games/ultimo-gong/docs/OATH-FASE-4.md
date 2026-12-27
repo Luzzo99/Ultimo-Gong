@@ -51,13 +51,15 @@ Il gioco **non può incassare su un IBAN**. Serve un servizio che controlli ogni
 Apple (App Store), Google Play, Steam o, per un sito, Stripe o simili. L'account lo aprite voi, l'IBAN lo scrivete
 sul loro sito: non va scritto in chat né nel gioco.
 
-Il codice ha un posto pronto per quel servizio (`server/pay.js`) e una **banca finta** per le prove
-(`server/testbank.js`, solo sul server di casa con `PAY=prova`; non è nel server che si pubblica). Finché
-`CONFIG.sells` è vuoto il gioco non scrive mai un prezzo in euro.
+Il server sa controllare gli acquisti di Apple e di Google (`server/apple.js`, `server/google.js`), ma finché non ha i
+dati dei due conti non vende niente: come darglieli è scritto in [server/README.md](../server/README.md). Per le prove
+c'è una **banca finta** (`server/testbank.js`, solo sul server di casa con `PAY=prova`; non è nel server che si
+pubblica). Sul web `CONFIG.sells` è vuoto, e lì il gioco non scrive mai un prezzo in euro.
 
-Prima di accendere i pagamenti servono ancora: recupero dell'account, un hosting che ammetta il commercio (GitHub
-Pages non è adatto), condizioni di vendita e privacy, rimborsi parziali e recesso, tetto di spesa e controllo dei
-genitori, gli indirizzi a cui i negozi mandano gli avvisi, la cancellazione dell'account. E due decisioni:
+Ci sono anche: gli avvisi dei negozi, i rimborsi, il tetto di spesa al mese, la copia e la cancellazione del profilo,
+le bozze di privacy e condizioni (`server/legale/`, da far leggere a un avvocato). Mancano ancora: il recupero di un
+profilo di cui si è persa la chiave (gli acquisti permanenti però si ritrovano con «Ripristina gli acquisti») e i
+rimborsi parziali, che finiscono nei registri e si guardano a mano. E due decisioni:
 
 - i premi in denaro della carriera hanno il segno € e vanno rinominati, per non confonderli con soldi veri;
 - il Kit Completo è a 19,99 € invece di 9,99 € come gli altri kit: da confermare.

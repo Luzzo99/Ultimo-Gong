@@ -71,7 +71,7 @@ const made = new WeakMap();
 function kit(env) { let k = made.get(env); if (!k) { const { banks, ssv } = shops(env, { log }); made.set(env, (k = { banks: env.LINKS ? banks : {}, ssv, live: new Live(base(env), env.LIVE, { log }), links: env.LINKS ? linked(async (name, m) => (await post(named(env.LINKS, env, name), m)).json()) : NONE })); } return k; }
 /** What way() in pay.js wants to know. */
 async function desk(env) {
-  const { banks, ssv, live, links } = kit(env), { C, text } = await live.get(); return { C, banks: { ...PROVIDERS, ...banks }, ssv, links, log, now: Date.now, tell: async (m) => { const r = await post(named(env.ACCOUNTS, env, m.id), { ...m, ...(text && { live: text }) }); return { status: r.status, body: await r.json() }; } };
+  const { banks, ssv, live, links } = kit(env), { C, text } = await live.get(); return { C, banks: { ...PROVIDERS, ...banks }, ssv, boss: env.OWNER_KEY || '', links, log, now: Date.now, tell: async (m) => { const r = await post(named(env.ACCOUNTS, env, m.id), { ...m, ...(text && { live: text }) }); return { status: r.status, body: await r.json() }; } };
 }
 const to = (a) => new Response(a.text || null, { status: a.status, headers: a.headers }), from = (request) => request.headers.get('CF-Connecting-IP') || '';
 
@@ -93,7 +93,7 @@ export default {
       if (request.headers.get('Upgrade') !== 'websocket') return new Response('expected a websocket', { status: 426 }); // no room is woken for this
       if (env.KNOCKS && !(await env.KNOCKS.limit({ key: from(request) })).success) return new Response('too many', { status: 429 }); if ((await kit(env).live.get()).C.stop.online) return new Response('closed', { status: 503 }); return named(env.ROOMS, env, code).fetch(request);
     }
-    if (/^\/(n|ads|config)(\/|$)/.test(path)) {
+    if (/^\/(n|o|ads|config)(\/|$)/.test(path)) {
       if (env.NOTES && path !== '/config' && !(await env.NOTES.limit({ key: from(request) })).success) return new Response('too many', { status: 429 });
       const a = await open({ method: request.method, path, query: url.search.slice(1), headers: { authorization: request.headers.get('Authorization') || '' } }, (most) => take(request, most), await desk(env)); if (a) return to(a);
     }
