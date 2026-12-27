@@ -127,7 +127,7 @@ export class Rig {
     this.reach = this.len.armL + this.len.foreL;
     // World anchors other systems read: centre of the head, solar plexus, knuckles.
     this.anchor = { head: V(), body: V(), fistL: V(), fistR: V() };
-    this.aim = { L: { p: V(), w: 0 }, R: { p: V(), w: 0 } };
+    this.aim = { L: { p: V(), w: 0 }, R: { p: V(), w: 0 } }; this.half = { L: 1, R: 1 };
     this.plant = { L: { x: 0, z: 0, yaw: 0 }, R: { x: 0, z: 0, yaw: 0 } };
     this.root = { x: 0, z: 0, yaw: 0, mirror: 1 };
     this.spring = { hed: V(), spn: V(), pel: V() }; // additive reactions, set by the animator
@@ -213,7 +213,8 @@ export class Rig {
       const dir = rot(CH['dir' + c], V()).normalize(), dor = rot(CH['dor' + c], V());
       const fist = rot(CH['han' + c], V()).multiplyScalar(k).add(mid);
       const aim = this.aim[c];
-      if (aim.w > 0) fist.lerp(aim.p, aim.w);
+      const rise = Math.max(aim.w, aim.h || 0) * (aim.p.y - fist.y) + fist.y; // a hook is at the height of its target before it is on its way
+      if (aim.w > 0 || aim.h > 0) fist.lerp(aim.p, aim.w).setY(rise);
       const wrist = V().copy(fist).addScaledVector(dir, -this.len['hand' + s]);
       // an arm folds only so far: a hand too near its shoulder moves forward
       const folds = () => { t1.subVectors(wrist, p['arm' + s]); const near = 0.235 * k, d2 = t1.lengthSq(); if (d2 < near * near) { const f = t1.x * sn + t1.z * cs, m = Math.sqrt(f * f + near * near - d2) - f; wrist.x += sn * m; wrist.z += cs * m; } };
@@ -231,10 +232,15 @@ export class Rig {
       }
       const px = P[CH['pol' + c]] * g, py = P[CH['pol' + c] + 1], pl = Math.hypot(px, py) || 1, pole = V(), hinge = V();
       const W = this.wrist, hl = this.len['hand' + s], knuckles = t4.copy(wrist).addScaledVector(dir, hl);
-      for (let it = 0, want = 0; ; it++) {
+      const elbow = (to, len) => {
         pole.set((px * cs) / pl, py / pl, (-px * sn) / pl);
-        { const d = t1.subVectors(wrist, p['arm' + s]).normalize(), h = pole.dot(d) / Math.max(0.05, 1 + d.x * sn + d.z * cs); pole.set(pole.x - h * (d.x + sn), pole.y - h * d.y, pole.z - h * (d.z + cs)); }
-        twoBone(p['arm' + s], wrist, this.len['arm' + s], this.len['fore' + s], pole, p['fore' + s], hinge);
+        { const d = t1.subVectors(to, p['arm' + s]).normalize(), h = pole.dot(d) / Math.max(0.05, 1 + d.x * sn + d.z * cs); pole.set(pole.x - h * (d.x + sn), pole.y - h * d.y, pole.z - h * (d.z + cs)); }
+        twoBone(p['arm' + s], to, this.len['arm' + s], len, pole, p['fore' + s], hinge);
+      };
+      // The fist of a hook is in line with its forearm, wherever the target is: as if they were one bone, from the elbow to the knuckles.
+      if (aim.h > 0) { elbow(knuckles, this.len['fore' + s] + hl); dir.lerp(t1.subVectors(knuckles, p['fore' + s]).normalize(), aim.h).normalize(); wrist.copy(knuckles).addScaledVector(dir, -hl); folds(); }
+      for (let it = 0, want = 0; ; it++) {
+        elbow(wrist, this.len['fore' + s]);
         if (!W || it === W.turns) break;
         // A wrist bends only so far. A pose can ask for more (a hook pulled onto its target, a fist turned in by the chin): the hand then turns
         // back towards its forearm about the knuckles, which stay where the pose put them, and the arm is solved again behind them.
@@ -283,7 +289,9 @@ export class Rig {
   commit() {
     const { p, q } = this;
     for (const s of ['L', 'R']) {
-      q['sho' + s].copy(q['clav' + s]).slerp(q['arm' + s], 0.5);
+      // Half way between collar bone and arm. Near half a turn both ways round are as short: it keeps the one it was on, or the shoulder would flip.
+      const up = q['arm' + s], b = q['clav' + s]; if (up.dot(b) * this.half[s] < -0.3) this.half[s] *= -1;
+      const h = this.half[s]; q['sho' + s].set(b.x + h * up.x, b.y + h * up.y, b.z + h * up.z, b.w + h * up.w).normalize();
       p['sho' + s].copy(p['arm' + s]);
       q['elb' + s].copy(q['arm' + s]).slerp(q['fore' + s], 0.5);
       p['elb' + s].copy(p['fore' + s]);

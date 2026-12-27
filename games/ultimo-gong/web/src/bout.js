@@ -32,16 +32,20 @@ const sounds = (e, i) => { for (const [n, up, v, at = 0] of (CUES[e.move] || [])
 /** Of an action, the blow that is being seen: a finishing move has more than one. */
 const blowOf = (x) => { const q = x && x.beats && x.beats.find((b) => x.t < b.t + 0.10); return q ? { t: x.t, hit: q.t } : x; };
 /** Camera with two springs (place and look) and one shake. */
+/** The way of a hook: level, across the face, from the side of the glove to the other. */
+const flat = (d, yaw, side) => { const s = side === 'L' ? -1 : 1, n = Math.sin(yaw), c = Math.cos(yaw); return d.set(n * 0.15 + c * s, 0, c * 0.15 - n * s); };
 export class Eye {
   constructor(aspect) {
     this.cam = new THREE.PerspectiveCamera(45, aspect, 0.06, 90);
     this.p = V(2, 2, 3); this.l = V(0, 1.2, 0); this.fov = 45; this.roll = 0;
     this.tp = V(); this.tl = V(); this.tfov = 45; this.troll = 0;
-    this.trauma = 0; this.t = 0; this.punch = 0; this.more = 0; // degrees wider than asked, for a moment
+    this.trauma = 0; this.t = 0; this.punch = 0; this.side = this.sideV = 0; this.more = 0; // degrees wider than asked, for a moment
   }
   aim(p, l, fov, roll = 0) { this.tp.copy(p); this.tl.copy(l); this.tfov = fov; this.troll = roll; }
   cut() { this.more = 0; this.p.copy(this.tp); this.l.copy(this.tl); this.fov = this.tfov; this.roll = this.troll; }
   shake(k) { this.trauma = Math.min(1, this.trauma + k); }
+  /** A blow from the side takes the picture with it for a tenth of a second: d, which way it goes in the world; v in m/s. */
+  sway(d, v) { this.sideV = Math.sign(d.dot(t3.set(1, 0, 0).applyQuaternion(this.cam.quaternion))) * v; }
   /** both: { foe, me }, two spots that must not leave the picture. */
   update(dt, speed = 7, shakeK = 1, both = null) {
     this.t += dt;
@@ -50,11 +54,12 @@ export class Eye {
     const more = both ? within(this.p, this.l, this.fov, this.cam.aspect, both.foe, both.me, dt) : 0; this.more += (more - this.more) * (1 - Math.exp(-dt * (more > this.more ? 10 : 2.5)));
     this.trauma = Math.max(0, this.trauma - dt * 1.9);
     this.punch *= Math.exp(-dt * 11);
+    { const q = 17, E = Math.exp(-q * dt), u = (this.sideV + q * this.side) * dt; this.sideV = (this.sideV - q * u) * E; this.side = (this.side + u) * E; }
     const s = this.trauma * this.trauma * shakeK, n = (a, b) => Math.sin(this.t * a + b) * 0.6 + Math.sin(this.t * a * 1.7 + b * 2.3) * 0.4;
     const c = this.cam;
     c.position.copy(this.p).add(t1.set(n(43, 1) * 0.055 * s, n(39, 4) * 0.045 * s, n(47, 7) * 0.04 * s));
     c.up.set(0, 1, 0); c.lookAt(t2.copy(this.l).add(t3.set(n(33, 2) * 0.04 * s, n(37, 5) * 0.04 * s, 0)));
-    c.rotateZ(this.roll + n(29, 9) * 0.030 * s);
+    c.rotateZ(this.roll + n(29, 9) * 0.030 * s); if (Math.abs(this.side) > 1e-5) c.translateX(this.side * Math.min(1, shakeK));
     c.fov = (this.fov + this.more) * (1 - this.punch * 0.06);
     c.updateProjectionMatrix(); c.updateMatrixWorld();
   }
@@ -226,12 +231,12 @@ export class Bout {
       const f = B.F.rig.anchor['fist' + side];
       t1.copy(f).lerp(aim, 0.55); const at = t1.clone();
       const dir = t2.set(Math.sin(B.an.base.yaw), 0, Math.cos(B.an.base.yaw)).clone();
-      if (e.type === 'hook') { const s = side === 'L' ? -1 : 1; dir.multiplyScalar(0.25).add(t3.set(Math.cos(B.an.base.yaw) * s, 0.05, -Math.sin(B.an.base.yaw) * s)); }
+      if (e.type === 'hook') { flat(dir, B.an.base.yaw, side); eye.sway(dir, 0.8 + p * 1.5); }
       if (e.type === 'upper') dir.multiplyScalar(0.3).setY(1);
       T.an.react(e); B.an.recoil(e);
       B.an.squash[side] = 0.30;
       this.fx.impact(at, dir, p, { body: e.body, special: e.special, blood: !e.body && (p > 0.55 || T.m.hp < T.m.max * 0.5), wet: this.sweat[e.who], through: e.who !== 'p' }); // seen from behind, a blow to the belly must not light up the back
-      this.stop(e.special ? (e.beat ? 0.22 : 0.16) : 0.035 + p * 0.075 + (e.loaded ? 0.03 : 0) + (e.move && !e.beat ? 0.05 : 0));
+      this.stop(e.special ? (e.beat ? 0.22 : 0.16) : 0.035 + p * 0.075 + (e.type === 'hook' ? 0.010 : 0) + (e.loaded ? 0.03 : 0) + (e.move && !e.beat ? 0.05 : 0));
       eye.shake((mine ? 0.16 : 0.26) + p * (mine ? 0.42 : 0.6)); eye.punch = Math.max(eye.punch, p * 0.9); this.dyn.v += mine ? -0.25 - p * 0.35 : 0.45 + p * 0.55;
       this.centre(at); this.zoom = Math.max(this.zoom, p > 0.5 || e.special ? 0.03 + p * 0.07 : 0); this.shift = Math.max(this.shift, p > 0.45 ? p * 0.016 : 0);
       if (!mine) this.red = Math.max(this.red, 0.35 + p * 0.6);
@@ -243,7 +248,7 @@ export class Bout {
       this.wound(T, e, at);
       if (crowd && mine && (p > 0.55 || e.combo)) crowd.cheer(0.35 + p * 0.45);
     }
-    if (e.ev === 'block') { const T = this.who(e.who), B = this.who(e.who === 'p' ? 'f' : 'p'); T.an.react({ ...e, power: clamp(e.power / 12) }); B.an.recoil({ ...e, power: clamp(e.power / 12) + 0.3 }); B.an.squash[e.side] = 0.18; this.fx.block(t1.copy(B.F.rig.anchor['fist' + e.side]), e.power); eye.shake(0.10 + e.power * 0.012); this.stop(0.02); }
+    if (e.ev === 'block') { const T = this.who(e.who), B = this.who(e.who === 'p' ? 'f' : 'p'); T.an.react({ ...e, power: clamp(e.power / 12) }); B.an.recoil({ ...e, power: clamp(e.power / 12) + 0.3 }); B.an.squash[e.side] = 0.18; this.fx.block(t1.copy(B.F.rig.anchor['fist' + e.side]), e.power); eye.shake(0.10 + e.power * 0.012); if (e.type === 'hook') eye.sway(flat(t2, B.an.base.yaw, e.side), 0.6); this.stop(0.02); }
     if (e.ev === 'punch' && e.who === 'p' && this.savour) { this.savour = false; this.slowT = 0; this.speed = Math.max(this.speed, 0.9); }
     if (e.ev === 'parry') { const T = this.who(e.who), B = this.who(e.who === 'p' ? 'f' : 'p'); B.an.react(e); T.an.swat(e); this.fx.parry(t1.copy(B.F.rig.anchor['fist' + e.side])); this.stop(0.07); this.slow(0.45, 0.28); eye.shake(0.15); }
     if (e.ev === 'loaded' && e.who === 'p') this.charged = 1;
@@ -325,7 +330,8 @@ export class Bout {
     this.dowse = false; this.arena.lights(1, 4);
     const h = T.F.rig.anchor.head.clone();
     T.an.drop(e, e.special ? 1.35 : 1);
-    this.fx.impact(h, t2.set(Math.sin(W.an.base.yaw), 0.4, Math.cos(W.an.base.yaw)), 1.2, { blood: e.type !== 'body', special: e.special });
+    t2.set(Math.sin(W.an.base.yaw), 0.4, Math.cos(W.an.base.yaw)); if (e.type === 'hook') flat(t2, W.an.base.yaw, e.side);
+    this.fx.impact(h, t2, 1.2, { blood: e.type !== 'body', special: e.special });
     const scene = { k: 'down', t: 0, who: e.who, side: Math.random() < 0.5 ? -1 : 1, yaw: this.c.yaw }; if (this.cine?.k === 'finish') Object.assign(this.cine, { then: scene, tail: 0 }); else this.cine = scene; // the last blow is seen to its end before the cut
     this.later(1.35, () => { this.fx.thud(T.an.fall ? T.an.fall.rag.at('pelvis').x : 0, T.an.fall ? T.an.fall.rag.at('pelvis').z : 0); this.eye.shake(0.35); this.on({ ev: 'thud' }); });
     this.later(1.7, () => { this.back = 1; });

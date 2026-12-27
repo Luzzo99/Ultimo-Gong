@@ -618,8 +618,8 @@ export class Bag extends Boxing {
   }
   /** The blow lands: speed and spin for the bag, a shock for the arm, sweat, and a sound with the weight of the punch. */
   land(a) {
-    const { r, bag } = this, B = r.a.base, n = Math.sin(B.yaw), c = Math.cos(B.yaw), W = BLOW[a.type], s = a.side === 'L' ? 1 : -1, v = W.v[a.rear ? 1 : 0] * (0.9 + 0.2 * this.rnd()) * lerp(1, r.k, 1.6), hook = a.type === 'hook', dx = hook ? n * 0.45 - s * c * 0.75 : n, dz = hook ? c * 0.45 + s * n * 0.75 : c, j = a.type === 'body' ? -2.4 : 2.0; // a hook sends it to the other side
-    bag.vx += dx * v; bag.vz += dz * v; bag.tv += (hook ? -s * 1.5 : s * 0.4) * (a.rear ? 1.15 : 1); bag.jvx += dx * v * j; bag.jvz += dz * v * j; r.a.squash[a.side] = 0.26; r.a.recoil({ side: a.side, type: a.type, power: 0.2 + v * 1.6 }); const p = this.touchAt(t2); this.say('hit', a);
+    const { r, bag } = this, B = r.a.base, n = Math.sin(B.yaw), c = Math.cos(B.yaw), W = BLOW[a.type], s = a.side === 'L' ? 1 : -1, v = W.v[a.rear ? 1 : 0] * (0.9 + 0.2 * this.rnd()) * lerp(1, r.k, 1.6), hook = a.type === 'hook', dx = hook ? n * 0.25 - s * c * 0.85 : n, dz = hook ? c * 0.25 + s * n * 0.85 : c, j = a.type === 'body' ? -2.4 : 2.0; // a hook sends it to the other side, and turns the leather with the glove
+    bag.vx += dx * v; bag.vz += dz * v; bag.tv += (hook ? s * 1.5 : s * 0.4) * (a.rear ? 1.15 : 1); bag.jvx += dx * v * j; bag.jvz += dz * v * j; r.a.squash[a.side] = 0.26; r.a.recoil({ side: a.side, type: a.type, power: 0.2 + v * 1.6 }); const p = this.touchAt(t2); this.say('hit', a);
     if (this.fx) this.fx.impact(p, t3.set(-dx, 0.35, -dz), 0.22 + v * 1.7, { wet: 0.8 }); this.hear(a.type === 'body' ? 'body' : v > 0.20 ? 'heavy' : 'jab', 0.32 + v * 1.5, 0.95 + 0.1 * this.rnd(), p);
   }
   points() { const p = super.points(); p.middle.lerp(t1.set(this.spot.x + this.bag.x, 1.28, this.spot.z + this.bag.z), 0.45); return p; }
