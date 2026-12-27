@@ -6,7 +6,9 @@ import { T } from './text.js';
 import { FREE, RANGE } from './camera.js';
 import { count, KINDS, LEVELS, PAY, STEP, TRAINS } from './games.js';
 import { worth } from './profile.js';
-import { climb, table } from './ranking.js';
+import { climb, place, table } from './ranking.js';
+import { blank, chapter, CHAPTERS, HOME, mend as mendBook, placed, SEASON, write } from './life.js';
+import { ALL_OF, BADGES, cast, draw, mend as mendSeason, none, open as seasons, PURSE } from './season.js';
 import { BLANK, corner, CRAFT, current, DRILL_SKILLS, engine, fightXp, grow as addGrowth, GYM_CAP, gymXp, lesson, levelOfXp, mine, overall, rankOf, recipe, roofOf, shares, START, STATS, tierOf, work, xpFor, worked } from './stats.js';
 import { fault, own, places, sane as series } from './combos.js';
 import { FINISHERS, finishersOf, movesOf, techniques } from './specials.js';
@@ -73,7 +75,7 @@ export const PRIZES = [
   { id: 't_catena', slot: 'shorts', name: 'Catena del sacco', price: 0, stars: 110, perks: { hp: 10, stamina: 7 }, look: { art: 'chain', main: '#1b1a1f', side: '#b5141f', trim: '#d9a441', band: '#d9a441', text: '#1b1a1f', name: 'OATH', rough: 0.4 } },
   { id: 'b_luci', slot: 'boots', name: 'Luci spente', price: 0, stars: 145, perks: { speed: 0.025, stamina: 8 }, look: { main: '#1b1a1f', trim: '#b5141f', accent: '#d9a441', lace: '#d9a441', sole: '#d9a441' } },
 ];
-// Not for sale either: each one is won with a dare of the world tour, or with the world title.
+// Not for sale either: each one is won with a dare of the world tour, or with one of the titles that come after it.
 export const TROPHIES = [
   { id: 'b_novanta', slot: 'boots', name: 'Novanta secondi', price: 0, stop: 'it-dare', perks: { speed: 0.015, stamina: 4 }, look: { main: '#e8a04a', trim: '#1a1614', accent: '#1a1614', lace: '#1a1614', sole: '#f1eee4' } },
   { id: 't_costole', slot: 'shorts', name: 'Costole', price: 0, stop: 'eu-dare', perks: { stamina: 8, hp: 3 }, look: { art: 'pinstripe', main: '#22303f', side: '#c98a4b', trim: '#f1eee4', band: '#c98a4b', text: '#22303f', name: 'OATH' } },
@@ -84,6 +86,7 @@ export const TROPHIES = [
   { id: 't_marea', slot: 'shorts', name: 'Marea', price: 0, stop: 're-dare', perks: { hp: 14, stamina: 6 }, look: { art: 'waves', main: '#0f6f78', side: '#f2c14e', trim: '#f7efe0', band: '#0b4a52', text: '#f2c14e', name: 'OATH' } },
   { id: 'g_mondo', slot: 'gloves', name: 'Campione del mondo', price: 0, stop: 'mo-title', perks: { power: 0.06, speed: 0.02, grit: 0.10 }, look: { main: '#e7c56a', palm: '#1c1a17', strap: '#1c1a17', trim: '#f7efe0', stitch: '#1c1a17', metal: 0.55, rough: 0.26 } },
   { id: 't_cinque', slot: 'shorts', name: 'Cinque cinture', price: 0, stop: 'mo-massimi', perks: { hp: 16, stamina: 8 }, look: { art: 'royal', main: '#15131a', side: '#e7c56a', trim: '#e7c56a', band: '#e7c56a', text: '#15131a', name: 'OATH', rough: 0.4 } },
+  { id: 't_leggenda', slot: 'shorts', name: 'Vecchia foto', price: 0, stop: 'le-ultimo', perks: { hp: 16, stamina: 8 }, look: { art: 'film', main: '#2b2019', side: '#e9dcc0', trim: '#c99a4a', band: '#c99a4a', text: '#2b2019', name: 'OATH' } },
 ];
 GEAR.push(...PRIZES, ...TROPHIES);
 export const item = (id) => GEAR.find((g) => g.id === id);
@@ -113,6 +116,9 @@ const fresh = () => ({
   mine: [null, null, null], // the combinations he has written, see combos.js
   finish: '', // the finishing move he has chosen among those he knows; '' the first one. What he knows comes from what he has won: see specials.js
   won: [], cup: null, at: 'italia',
+  book: blank(), // what cannot be worked out afterwards about the fights he has had: see life.js
+  season: none(), // the seasons after the world title: see season.js
+  act: false, // he has been told that the career goes on after the champion of champions; one that had finished before then is told once
   boxers: {}, // the growth of whoever has been played: 'me' for the player's own, else the id in the roster; see stats.js
   pupil: 'me', // who goes to the gym: 'me', or the id of a boxer he can use
   log: [], // the notebook: the last trainings, the latest at the end; see note()
@@ -138,7 +144,7 @@ export function repair(raw, hired = NOBODY) {
   s.id = typeof raw.id === 'string' && LOOKS[raw.id] && raw.id.startsWith('p_') ? raw.id : '';
   s.born = num(raw.born, 0, 0, 1e15); s.n = Math.round(num(raw.n, 0)); s.after = num(raw.after, 0, 0, 1e15);
   { const made = s.id && clean(raw.made); if (made) s.made = made; }
-  s.south = !!raw.south; s.lesson = !!raw.lesson; s.swipe = !!raw.swipe; s.flow = !!raw.flow; s.dual = !!raw.dual; s.crowned = !!raw.crowned;
+  s.south = !!raw.south; s.lesson = !!raw.lesson; s.swipe = !!raw.swipe; s.flow = !!raw.flow; s.dual = !!raw.dual; s.crowned = !!raw.crowned; s.act = !!raw.act;
   for (const k in s.stats) s.stats[k] = num(raw.stats?.[k], 0, 0, 10);
   s.purse = Math.round(num(raw.purse, 0)); s.sessions = Math.round(num(raw.sessions, 0, 0, 99)); s.fights = Math.round(num(raw.fights, 0)); s.advice = 'swipe' in raw ? Math.round(num(raw.advice, s.fights + ADVICE)) : s.fights + ADVICE;
   for (const k in s.rec) s.rec[k] = Math.round(num(raw.rec?.[k], 0));
@@ -152,6 +158,7 @@ export function repair(raw, hired = NOBODY) {
   for (const p of TROPHIES) if (s.won.includes(p.stop) && !s.own.includes(p.id)) s.own.push(p.id); else if (!s.won.includes(p.stop) && s.own.includes(p.id)) s.own.splice(s.own.indexOf(p.id), 1);
   { const c = raw.cup, p = c && stop(c.id); if (p && p.field?.length > 1 && stopOpen(s, p)) { const step = Math.round(num(c.step, 0, 0, p.field.length - 1)); if (step > 0) s.cup = { id: p.id, step, hp: num(c.hp, 1, 0.05, 1) }; } }
   { const z = zone(raw.at); if (z && z.id !== 'mondo' && zoneOpen(s, z)) s.at = z.id; }
+  s.book = mendBook(raw.book, s.rec); s.season = mendSeason(raw.season, s);
   s.mine = series(raw.mine, s);
   if (typeof raw.finish === 'string' && finishersOf(s).includes(raw.finish)) s.finish = raw.finish;
   for (const k in s.gear) if (item(raw.gear?.[k])?.slot === k && s.own.includes(raw.gear[k])) s.gear[k] = raw.gear[k];
@@ -197,6 +204,8 @@ export class Career {
   circuitOf(f) { return CIRCUITS[f.circuit]; }
   /** What to do next, at home or around the world: see world.js. null when everything is won. */
   get goal() { return ahead(this.s); }
+  /** The act of the legend is open and he has not been told: see main.js, hub(). */
+  get unsaid() { const s = this.s; return !s.act && s.won.includes('mo-massimi') && !s.won.includes('le-ultimo'); }
   /** Writes a combination of his own in place i, or empties it (seq null). Returns why not, '' when it is done: see fault() in combos.js. */
   compose(i, seq, n = 0) { const s = this.s; if (!(i >= 0 && i < places(s))) return 'locked'; if (seq) { const why = fault(seq, s.mine.filter((_, j) => j !== i)); if (why) return why; } const was = s.mine.slice(); was[i] = seq ? { n, seq: [...seq] } : null; s.mine = series(was, s); this.save(); return ''; }
   /** What he can do besides punches: { moves, finishers, finish }. */
@@ -244,7 +253,7 @@ export class Career {
   /** Applies a finished fight and says what changed. Throwing in the towel (r.forfeit) pays nothing. */
   settle(foe, r) {
     const s = this.s, first = !s.beaten.includes(foe.id), win = r.winner === 'p', shut = this.shut(), knew = this.techniques, out = { win, first, purse: 0, sessions: 0, circuit: false, crown: false, zones: [] };
-    this.count(r); out.unlocked = this.unlock();
+    this.count(r, foe.id); out.unlocked = this.unlock();
     if (r.forfeit) { this.save(); return out; }
     out.purse = Math.round((win ? foe.purse * (first ? 1 : 0.25) : foe.purse * (first ? 0.2 : 0.05)) / 10) * 10;
     if (win && first && r.how !== 'PUNTI') { out.bonus = Math.round((foe.purse * 0.15) / 10) * 10; out.purse += out.bonus; }
@@ -257,10 +266,12 @@ export class Career {
       if (foe.final) { out.crown = true; s.crowned = true; }
       out.zones = shut.filter((z) => zoneOpen(s, z));
     }
-    out.learned = this.learned(knew); this.save();
-    return out;
+    out.learned = this.learned(knew); return this.seal(out);
   }
-  count(r) { const s = this.s; this.before = table(s); s.fights++; if (r.winner === 'p') { s.rec.w++; if (r.how !== 'PUNTI') s.rec.ko++; } else if (r.winner === 'f') s.rec.l++; else s.rec.d++; }
+  /** Counts a fight and writes it in the book. foe: an id; at: where it was, len: seconds of a round, see write() in life.js. */
+  count(r, foe, at = HOME, len = 60) { const s = this.s; this.before = table(s); this.was = chapter(s); s.book.place = placed(s.book, place(s, this.before).pos); write(s.book, r, foe, at, len); s.fights++; if (r.winner === 'p') { s.rec.w++; if (r.how !== 'PUNTI') s.rec.ko++; } else if (r.winner === 'f') s.rec.l++; else s.rec.d++; }
+  /** The end of a fight that has been fought: whether a new chapter of the career begins with it, and the best place he has had. */
+  seal(out) { const s = this.s, now = chapter(s); if (now > this.was) out.chapter = CHAPTERS[now].id; s.book.place = placed(s.book, place(s).pos); this.save(); return out; }
   /** The pieces that the number of fights won has just made his. */
   unlock() { const s = this.s, now = GEAR.filter((g) => g.wins && s.rec.w >= g.wins && !s.own.includes(g.id)); for (const g of now) s.own.push(g.id); return now; }
   /** The ranking of his world (ranking.js); after a fight each row says how many places it has gained with it. */
@@ -274,19 +285,31 @@ export class Career {
    * A tournament goes on until its last fight: what is won on the way is a part of its purse, and the rest comes at the end.
    */
   settleStop(c, r) {
-    const s = this.s, p = c.stop, first = !s.won.includes(p.id), win = r.winner === 'p', last = c.step >= c.of - 1, shut = this.shut(), knew = this.techniques, out = { win, first, purse: 0, sessions: 0, stop: p, step: c.step, of: c.of, more: win && !last, zones: [], prize: null, title: '', world: false };
-    this.count(r); out.unlocked = this.unlock(); s.cup = null; if (r.forfeit) { this.save(); return out; }
+    const s = this.s, p = c.stop, first = !s.won.includes(p.id), win = r.winner === 'p', last = c.step >= c.of - 1, shut = this.shut(), knew = this.techniques, out = { win, first, purse: 0, sessions: 0, stop: p, step: c.step, of: c.of, more: win && !last, zones: [], prize: null, title: '', world: false, legend: false };
+    this.count(r, p.field ? p.field[c.step][0] : p.foe, p.id, c.time); out.unlocked = this.unlock(); s.cup = null; if (r.forfeit) { this.save(); return out; }
     out.growth = this.earn('me', r, r.tally, foe(p.field ? p.field[c.step][0] : p.foe));
     const all = purseOf(p) * (first ? 1 : 0.25), part = !win ? 0.15 / c.of : c.of === 1 ? 1 : last ? 0.6 : 0.4 / (c.of - 1); out.purse = Math.round((all * part) / 10) * 10;
     if (win && first && r.how !== 'PUNTI' && !p.rule) { out.bonus = Math.round((all * part * 0.15) / 10) * 10; out.purse += out.bonus; }
     s.purse += out.purse;
-    if (out.more) { const left = Math.min(1, Math.max(0.05, r.left ?? 1)); s.cup = { id: p.id, step: c.step + 1, hp: Math.round((left + (1 - left) * c.heal) * 1000) / 1000 }; this.save(); return out; }
+    if (out.more) { const left = Math.min(1, Math.max(0.05, r.left ?? 1)); s.cup = { id: p.id, step: c.step + 1, hp: Math.round((left + (1 - left) * c.heal) * 1000) / 1000 }; return this.seal(out); }
     if (first && p.kind !== 'dare') { out.sessions = 1; s.sessions = Math.min(12, s.sessions + 1); }
     if (win && first) {
       s.won.push(p.id); if (p.prize && !s.own.includes(p.prize)) { s.own.push(p.prize); out.prize = item(p.prize); }
-      if (p.kind === 'title') { out.title = p.belt || zone(p.zone).champ; out.world = p.id === 'mo-title'; } out.zones = shut.filter((z) => zoneOpen(s, z));
+      if (p.kind === 'title') { out.title = p.belt || zone(p.zone).champ; out.world = p.id === 'mo-title'; out.legend = p.id === 'le-ultimo'; } out.zones = shut.filter((z) => zoneOpen(s, z));
     }
-    out.learned = this.learned(knew); this.save(); return out;
+    out.learned = this.learned(knew); return this.seal(out);
+  }
+  /** Begins a season: seven names out of a hat. seed: the hat. Nothing if one is going on, or if he is not champion of the world yet. */
+  newSeason(seed) { const s = this.s; if (s.season.now || !seasons(s)) return false; s.season.now = draw(s, seed); this.save(); return true; }
+  /** The same for a fight of a season. c: the card that season.js dealt. A fight that is lost is fought again; three in a row begin again from the first. */
+  settleSeason(c, r) {
+    const s = this.s, S = s.season, N = S.now, win = r.winner === 'p', more = win && c.step < c.of - 1, out = { win, first: win, purse: 0, sessions: 0, zones: [], season: c.season, i: c.i, step: c.step, of: c.of, more, badge: null };
+    this.count(r, c.foe.id, SEASON, c.time); out.unlocked = this.unlock(); if (!win) { if (r.winner === 'f') N.lost++; N.leg = 0; N.hp = 1; } if (r.forfeit) { this.save(); return out; }
+    out.growth = this.earn('me', r, r.tally, foe(c.foe.id)); out.purse = more ? 0 : !win ? PURSE.lost : c.last ? PURSE.final : PURSE.fight; s.purse += out.purse;
+    if (more) { const left = Math.min(1, Math.max(0.05, r.left ?? 1)); N.leg++; N.hp = Math.round((left + (1 - left) * c.heal) * 1000) / 1000; return this.seal(out); }
+    out.sessions = 1; s.sessions = Math.min(12, s.sessions + 1);
+    if (win) { N.leg = 0; N.hp = 1; if (++N.i >= ALL_OF) { S.won++; out.badge = [S.won, N.foes.at(-1), N.lost]; S.badges = [...S.badges, out.badge].slice(-BADGES); S.last = cast(N); S.now = null; } }
+    return this.seal(out);
   }
   combo(name) { this.s.combos[name] = (this.s.combos[name] || 0) + 1; }
 

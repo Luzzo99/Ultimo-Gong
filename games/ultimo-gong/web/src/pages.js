@@ -7,12 +7,14 @@ import { measure } from './maker.js';
 import { flag, profile } from './profile.js';
 import { DRILLS, GEAR, SLOTS, TABS, isFree, item } from './career.js';
 import { beat, card as billOf, extras, levelOf, own, purseOf, seen, stop, suits, titles, TOUR, zone, BOOST } from './world.js';
+import { CHAPTERS, chapter, HOME, read, SEASON } from './life.js';
+import { ALL_OF, deal, open as seasons, PURSE } from './season.js';
 import { belts, byWeight, place, records, table, weightOf, weights } from './ranking.js';
 import { MATES, matesOf } from './mates.js';
 import { esc } from './hud.js';
 import { icon, star } from './icons.js';
 import { LEVELS } from './games.js';
-import { ada, adaAsk, btn, edges, face, head, lessonOf, levelNote, mug, myFace, n1, perks, pick, picture, rankBadge, seg, tenBars, today } from './bits.js';
+import { ada, adaAsk, btn, clock, edges, face, head, lessonOf, levelNote, mug, myFace, n1, perks, pick, picture, rankBadge, seg, tenBars, today } from './bits.js';
 
 const FIRST = 7; // the first seven of the wall are the trainings, the others are there for a change
 /** One line of a menu: what it is called, how things are there now, its picture. n: how many things wait there. */
@@ -38,29 +40,34 @@ export function nextFight(c) {
   const b = billOf(p, half ? s.cup.step : 0, levelOf(s, p)), home = p.zone === 'mondo' ? 'italia' : p.zone;
   return { foe: b.foe, stop: p, place: p.city, rounds: b.rounds, purse: purseOf(p), kind: p.kind, half, step: b.step, of: b.of, away: home !== s.at, id: p.id };
 }
+/** The chapter where the career is, in a word. */
+const called = (s) => T.life.chapters[CHAPTERS[chapter(s)].id][0];
+/** What the seasons say of themselves on the page of the career. */
+const seasonTile = (s) => { const N = s.season.now; return N ? T.season.tile.on(s.season.won + 1, N.i + 1, ALL_OF) : s.season.won ? T.season.wonAll(s.season.won) : T.season.tile.none; };
 /** What each entry of the main menu says of itself today. */
 export function lines(c, { live = false, mail = null } = {}) {
   const s = c.s, M = T.menu.say, n = nextFight(c), known = ALL.filter((f) => beat(s, f.id)).length, buy = GEAR.filter((g) => g.price && !s.own.includes(g.id)), can = buy.filter((g) => g.price <= s.purse).length, w = place(s);
   return {
-    career: !n ? [M.champion, M.rematch] : [n.kind === 'cup' ? M.cup(n.stop.name) : M.next(n.foe.nick), n.half ? M.half(T.map.round(n.step, n.of)) : n.kind === 'title' ? M.title(n.place) : n.place],
+    career: !n ? [called(s), s.season.now ? seasonTile(s) : M.rematch] : [n.kind === 'cup' ? M.cup(n.stop.name) : M.next(n.foe.nick), n.half ? M.half(T.map.round(n.step, n.of)) : n.kind === 'title' ? M.title(n.place) : n.place],
     quick: M.quick(matesOf(s).length + known), multi: mail ? T.menu.post.waits(mail.who?.name) : live ? M.live : M.friend, train: s.sessions ? M.train(s.sessions) : M.trainFree(DRILLS.length), custom: M.custom, rank: M.rank(w.pos), shop: can ? M.shop(can) : buy.length ? M.save(Math.min(...buy.map((g) => g.price)) - s.purse) : M.owned, options: M.options,
   };
 }
 /** What there is to tell about this career, for the line that runs under the main menu. */
 export function news(c) {
-  const s = c.s, N = T.menu.news, r = s.rec, n = nextFight(c), w = place(s), won = belts(s).filter((b) => b.me).length, last = s.beaten.at(-1), p = c.prize, out = [];
+  const s = c.s, N = T.menu.news, r = s.rec, n = nextFight(c), w = place(s), won = belts(s).filter((b) => b.me).length, last = s.beaten.at(-1), paper = N.act[s.won.filter((id) => N.act[id]).at(-1)], p = c.prize, out = [];
   if (!s.fights) out.push(N.debut(s.name)); else out.push(N.record(r.w, r.l, r.d, r.ko));
-  if (last && foeById(last)) out.push(N.beaten(foeById(last).nick)); if (n) out.push(N.waits(n.foe.nick, n.place));
+  if (paper) out.push(paper); else if (last && foeById(last)) out.push(N.beaten(foeById(last).nick)); if (s.season.won) out.push(N.seasons(s.season.won)); if (n) out.push(N.waits(n.foe.nick, n.place));
   out.push(w.next ? N.rank(w.pos, w.next.nick, w.next.gap) : N.first); if (won) out.push(N.belts(won)); if (p) out.push(N.prize(p.stars - c.allStars, p.name)); return out;
 }
 
 /** Added to Ui: `this` is the interface, see ui.js. */
 export const Pages = {
   // ---- the main menu ------------------------------------------------------------------------------------
-  hub(words) {
+  /** words: what Ada has to say; tell: that the career goes on, to whoever thought it was over. */
+  hub(words, tell = false) {
     const c = this.c, s = c.s, M = T.menu, mail = this.app.mail?.waiting ? this.app.mail : null, say = lines(c, { live: this.app.friend.offered, mail }), n = nextFight(c), b = c.boxer(), told = news(c), H = this.app.home;
-    const note = words ? ada(words) : s.lesson && !s.swipe ? adaAsk(T.lesson.ask, 'lesson', T.lesson.go, T.lesson.news) : '';
-    this.set(`<section class="screen home" data-page="home"><span class="logo" role="img" aria-label="Oath of the Ring"><b><i></i>ath</b><span>of the ring</span></span><span class="purse">${T.euro(s.purse)}</span><div class="sight" aria-hidden="true"></div><div class="note1">${note}</div>
+    const note = words ? ada(words) : s.lesson && !s.swipe ? adaAsk(T.lesson.ask, 'lesson', T.lesson.go, T.lesson.news) : tell ? adaAsk(T.map.actAsk, 'map', T.map.actGo, T.map.actNew) : '';
+    this.set(`<section class="screen home" data-page="home"><span class="logo" role="img" aria-label="Oath of the Ring"><b><i></i>ath</b><span>of the ring</span></span><span class="purse">${T.pt(s.purse)}</span><div class="sight" aria-hidden="true"></div><div class="note1">${note}</div>
       <div class="strap"><img src="${myFace(s.id)}" alt=""><span><b>${esc(s.name)}</b><small>${T.menu.record(s.rec)}${rankBadge(b.rank.id)}</small></span></div>
       <button class="prime" data-a="career"><i></i>${n ? `<img src="${picture(n.foe.id)}" alt="">` : icon('belt')}<b>${M.career}</b>${say.career.map((t) => `<span>${esc(t)}</span>`).join('')}</button>
       ${menu([['quick', M.quick, say.quick, 'glove'], ['multi', M.multi, mail ? esc(say.multi) : say.multi, 'faces', mail ? 1 : ''], ['train', M.train, say.train, 'bag', s.sessions || ''], ['custom', M.custom, say.custom, 'trunks'], ['rank', M.rank, say.rank, 'cup'], ['shop', M.shop, say.shop, 'tag'], ['options', M.options, say.options, 'gear']])}
@@ -68,14 +75,15 @@ export const Pages = {
   },
 
   // ---- the career ----------------------------------------------------------------------------------------
-  /** The next opponent, side by side with the player, and the three ways into the world of the career. */
+  /** The next opponent, side by side with the player, the chapter where the career is, and the ways into its world. The seasons are one of them for whoever is champion of the world. */
   career() {
     const c = this.c, s = c.s, M = T.menu, C = M.car, n = nextFight(c), b = c.boxer(), z = zone(s.at), won = titles(s).length, fresh = TOUR.some((x) => this.app.atlas.fresh(x)), met = ALL.filter((f) => seen(s, f.id)).length;
-    const ways = menu([['map', T.map.title, `${z.name}. ${won ? C.titles(won) : C.noTitles}`, 'globe', fresh ? T.map.news : ''], ['board', T.board.title, s.beaten.length >= FOES.length ? C.boardDone : C.board(s.beaten.length, FOES.length), 'board'], ['roster', T.roster.title, T.roster.seen(met, ALL.length), 'faces']]);
-    const go = !n ? btn('map', C.rematch, 'red big wide') : n.away ? btn('mapAt', C.trip(n.place), 'red big wide', n.id) : btn('fight', n.half ? C.resume(T.map.round(n.step, n.of)) : n.kind === 'cup' ? T.map.enter : C.go, 'red big wide', n.id);
-    const words = s.lesson && !s.swipe ? T.lesson.ask : s.sessions > 0 && s.fights ? T.adaBefore : n ? n.foe.ada : pick(T.adaHub);
-    this.set(`<section class="screen pg career" data-page="career">${head(M.career, 'hub', rankBadge(b.rank.id))}${n ? this.tale({ foe: n.foe, tape: true, sheet: n.stop ? ['mapAt', n.id] : ['foe', n.foe.id], bill: [n.kind === 'cup' ? n.stop.name : n.kind === 'title' ? T.map.belt : '', n.place, T.menu.rounds(n.rounds), `<b>${T.euro(n.purse)}</b>`] }) : `<div class="tale crown"><div class="sight"></div><div class="names"><span><b>${esc(nameParts(s.name)[0])}</b><small>${M.say.champion}</small></span></div></div>`}
-      <div class="scroll">${go}${s.lesson && !s.swipe ? adaAsk(words, 'lesson', T.lesson.go, T.lesson.news) : ada(words)}${ways}</div></section>`);
+    const ways = menu([['map', T.map.title, `${z.name}. ${won ? C.titles(won) : C.noTitles}`, 'globe', fresh ? T.map.news : ''], ['board', T.board.title, s.beaten.length >= FOES.length ? C.boardDone : C.board(s.beaten.length, FOES.length), 'board'], ['roster', T.roster.title, T.roster.seen(met, ALL.length), 'faces'], ['life', T.life.title, C.book(record(s.rec), s.rec.ko), 'book'], ...(seasons(s) ? [['season', T.season.title, seasonTile(s), 'cup', s.season.won || '']] : [])]), at = chapter(s);
+    const chap = `<button class="chap" data-a="life" data-v="2"><b>${called(s)}</b><span>${T.life.at(at + 1, CHAPTERS.length)}</span><i class="bars9" aria-hidden="true">${CHAPTERS.map((_, i) => `<u${i <= at ? ' class="on"' : ''}></u>`).join('')}</i></button>`;
+    const go = !n ? btn('season', T.season.name(s.season.won + 1), 'red big wide') : n.away ? btn('mapAt', C.trip(n.place), 'red big wide', n.id) : btn('fight', n.half ? C.resume(T.map.round(n.step, n.of)) : n.kind === 'cup' ? T.map.enter : C.go, 'red big wide', n.id);
+    const words = s.lesson && !s.swipe ? T.lesson.ask : s.sessions > 0 && s.fights ? T.adaBefore : n ? n.stop?.ada || n.foe.ada : pick(T.adaHub);
+    this.set(`<section class="screen pg career" data-page="career">${head(M.career, 'hub', rankBadge(b.rank.id))}${n ? this.tale({ foe: n.foe, tape: true, sheet: n.stop ? ['mapAt', n.id] : ['foe', n.foe.id], bill: [n.kind === 'cup' ? n.stop.name : n.kind === 'title' ? T.map.belt : T.map.short[n.kind] || '', n.place, T.menu.rounds(n.rounds), `<b>${T.pt(n.purse)}</b>`] }) : `<div class="tale crown"><div class="sight"></div><div class="names"><span><b>${esc(nameParts(s.name)[0])}</b><small>${record(s.rec)}</small></span></div></div>`}
+      ${chap}<div class="scroll">${go}${s.lesson && !s.swipe ? adaAsk(words, 'lesson', T.lesson.go, T.lesson.news) : ada(words)}${ways}</div></section>`);
   },
   /** Two names on a poster: the live picture of the player on one side, whoever is in the other corner on the other. foe: null while it is to be drawn by lot.
    *  me: { id, name, sub, ... } when it is not the player's own boxer. tape: the numbers of both. bill: where, how long, for how much. both: the other one is in the live picture too.
@@ -146,15 +154,15 @@ export const Pages = {
   /** Gear for the money of the career. What is chosen is tried on at once; what cannot be bought says how it is won. tab: one of TABS; sel: the piece looked at. */
   locker(tab, sel) {
     const s = this.c.s, L = T.locker, M = T.menu.shopping, g = item(sel), have = s.own.includes(sel), worn = s.gear[g.slot] === sel, same = this.root.querySelector(`.shop[data-slot="${tab}"] .scroll`), top = same ? same.scrollTop : -1;
-    const state = (x) => (s.gear[x.slot] === x.id ? `<em class="t">${L.worn}</em>` : s.own.includes(x.id) ? `<em class="t">${L.owned}</em>` : x.stars ? `<em class="row">${x.stars}${star(true)}</em>` : x.stop ? `<em class="t">${M.won}</em>` : x.wins ? `<em class="t">${L.wins(x.wins)}</em>` : `<em${x.price > s.purse ? ' class="far"' : ''}>${T.euro(x.price)}</em>`);
+    const state = (x) => (s.gear[x.slot] === x.id ? `<em class="t">${L.worn}</em>` : s.own.includes(x.id) ? `<em class="t">${L.owned}</em>` : x.stars ? `<em class="row">${x.stars}${star(true)}</em>` : x.stop ? `<em class="t">${M.won}</em>` : x.wins ? `<em class="t">${L.wins(x.wins)}</em>` : `<em${x.price > s.purse ? ' class="far"' : ''}>${T.pt(x.price)}</em>`);
     const no = (t) => `<button class="btn wide" disabled>${t}</button>`;
     const row = (x) => `<button class="rw${x.id === sel ? ' on' : ''}" data-a="try" data-v="${x.id}" aria-pressed="${x.id === sel}">${swatch(x)}<span class="grow"><b>${x.name}</b><small>${perks(x)}</small></span>${state(x)}</button>`;
     const group = (title, list) => (list.length ? `<h3 class="lbl">${title}</h3>${list.map(row).join('')}` : ''), of = (k) => GEAR.filter((x) => x.slot === k);
     // What is free and what the career gives, in this order; the two little things that share a tab are told apart first of all.
     const list = TABS[tab].length > 1 ? TABS[tab].map((k) => group(L.one[k], of(k))).join('') : group(L.free, of(tab).filter(isFree)) + group(L.earned, of(tab).filter((x) => !isFree(x)));
-    this.set(`<section class="screen pg shop" data-page="shop" data-slot="${tab}">${head(T.menu.shop, 'hub', `<span class="purse">${T.euro(s.purse)}</span>`)}<div class="air sight" aria-hidden="true"></div><div class="desk"><div class="seg six">${Object.keys(TABS).map((k) => `<button data-a="slot" data-v="${k}" class="${k === tab ? 'on' : ''}" aria-pressed="${k === tab}">${L[k]}</button>`).join('')}</div>
+    this.set(`<section class="screen pg shop" data-page="shop" data-slot="${tab}">${head(T.menu.shop, 'hub', `<span class="purse">${T.pt(s.purse)}</span>`)}<div class="air sight" aria-hidden="true"></div><div class="desk"><div class="seg six">${Object.keys(TABS).map((k) => `<button data-a="slot" data-v="${k}" class="${k === tab ? 'on' : ''}" aria-pressed="${k === tab}">${L[k]}</button>`).join('')}</div>
       ${this.app.friend.offered ? `<button class="way" data-a="market">${icon('gem')}<span><b>${M.online[0]}</b><small>${M.online[1]}</small></span></button>` : ''}<div class="scroll">${list}</div>
-      ${worn ? no(L.worn) : have ? btn('wear', L.wear, 'red wide', sel) : g.stars ? btn('train', M.stars(g.stars - this.c.allStars), 'ghost wide') : g.stop ? btn('mapAt', L.from(stop(g.stop).name, stop(g.stop).city), 'ghost wide slim', g.stop) : g.wins ? no(L.needWins(g.wins - s.rec.w)) : s.purse >= g.price ? btn('buy', `${L.buy}, ${T.euro(g.price)}`, 'red wide', sel) : no(M.short(g.price - s.purse))}</div></section>`);
+      ${worn ? no(L.worn) : have ? btn('wear', L.wear, 'red wide', sel) : g.stars ? btn('train', M.stars(g.stars - this.c.allStars), 'ghost wide') : g.stop ? btn('mapAt', L.from(stop(g.stop).name, stop(g.stop).city), 'ghost wide slim', g.stop) : g.wins ? no(L.needWins(g.wins - s.rec.w)) : s.purse >= g.price ? btn('buy', `${L.buy}, ${T.pt(g.price)}`, 'red wide', sel) : no(M.short(g.price - s.purse))}</div></section>`);
     const box = this.root.querySelector('.shop .scroll'), on = box.querySelector('.on'); if (top >= 0) box.scrollTop = top; else if (on) box.scrollTop = on.offsetTop - box.offsetTop - box.clientHeight / 2 + on.clientHeight / 2;
   },
 
@@ -171,7 +179,7 @@ export const Pages = {
     } else if (tab === 1) {
       const B = belts(s), mine = B.filter((b) => b.me).length;
       const goal = B.find((b) => b.open); first = live(`${mine}<u>/${B.length}</u>`, M.tabs[1], goal ? M.goal(goal.name, foeById(goal.foe).nick) : mine === B.length ? M.allBelts : M.closed);
-      body = `<div class="scroll"><ol class="rows">${B.map((b) => { const f = foeById(b.foe), nick = b.me ? nameParts(s.name)[0] : f.nick; return `<li class="rw belt${b.me ? ' on' : ''}"${b.open ? ` data-a="mapAt" data-v="${b.id}" role="button" tabindex="0"` : ''}>${icon('belt')}<span class="grow"><b>${b.kind === 'weight' ? cls(b.weight) : esc(b.name)}</b><small>${b.kind === 'weight' ? M.ofWeight : b.kind === 'world' ? T.world.title : zone(b.zone).name}</small></span><img src="${face(b.me ? s.id : b.foe)}" alt="" loading="lazy"><span class="holder">${esc(nick)}<small>${b.me ? M.yours : b.open ? M.open : M.shut}</small></span></li>`; }).join('')}</ol></div>`;
+      body = `<div class="scroll"><ol class="rows">${B.map((b) => { const f = foeById(b.foe), nick = b.me ? nameParts(s.name)[0] : f.nick; return `<li class="rw belt${b.me ? ' on' : ''}"${b.open ? ` data-a="mapAt" data-v="${b.id}" role="button" tabindex="0"` : ''}>${icon('belt')}<span class="grow"><b>${b.kind === 'weight' ? cls(b.weight) : esc(b.name)}</b><small>${b.kind === 'weight' ? M.ofWeight : b.kind === 'world' ? T.world.title : b.kind === 'legend' ? b.champ : zone(b.zone).name}</small></span><img src="${face(b.me ? s.id : b.foe)}" alt="" loading="lazy"><span class="holder">${esc(nick)}<small>${b.me ? M.yours : b.open ? M.open : M.shut}</small></span></li>`; }).join('')}</ol></div>`;
     } else {
       const R = records(s), N = M.rec, b1 = c.boxer(); first = live(record(s.rec), esc(nameParts(s.name)[0]), `${N.kos(R.ko)}<br>${T.roster.worth} ${b1.overall}, ${T.ranks[b1.rank.id]}`);
       const cell = (v, l, more = '') => `<div><b>${v}</b>${l}${more ? `<small>${more}</small>` : ''}</div>`, best = R.best && foeById(R.best);
@@ -181,6 +189,38 @@ export const Pages = {
     const was = this.root.querySelector(`.rank[data-tab="${tab}"]`), chips = was && this.root.querySelector('.rank .chips')?.scrollLeft;
     this.set(`<section class="screen pg rank" data-page="rank" data-tab="${tab}">${head(T.menu.rank)}${tabs}${first}<div class="desk">${body}</div></section>`);
     if (chips) this.root.querySelector('.rank .chips').scrollLeft = chips;
+  },
+
+  // ---- his book --------------------------------------------------------------------------------------------------------
+  /** What the career is made of. tab: 0 the numbers, 1 the last ten fights, 2 the chapters. What was not being counted yet has a line in its place, and the page says since when it is. */
+  life(tab = 0) {
+    const c = this.c, s = c.s, L = T.life, N = L.cells, B = read(s), dash = (v) => (v === null ? '–' : dots(v)), cell = (v, l) => `<div><b>${v}</b>${l}</div>`, of = (a, b) => `${a}<i>/${b}</i>`; let body = '';
+    const who = (id, l, v) => `<div class="rw"><img src="${face(id)}" alt=""><span class="grow"><small>${l}</small><b>${esc(foeById(id).nick)}</b></span><em>${v}</em></div>`, where = (at, f) => (at === SEASON ? T.season.one : at === HOME ? CIRCUITS[f.circuit]?.name || zone('italia').name : stop(at).city);
+    if (tab === 0) body = `<div class="nums">${cell(dots(B.fights), N.fights)}${cell(dots(B.w), N.w)}${cell(dots(B.l), N.l)}${cell(dots(B.d), N.d)}${cell(dots(B.ko), N.ko)}${cell(dash(B.koed), N.koed)}${cell(B.w ? `${Math.round(B.koShare * 100)}%` : '–', N.share)}${cell(dash(B.rounds), N.rounds)}
+        ${cell(dash(B.run), N.run)}${cell(dash(B.streak), N.streak)}${cell(of(B.belts, B.beltsOf), N.belts)}${cell(B.defences, N.defences)}${cell(`${B.place}º`, N.place)}${cell(`${B.placeBest}º`, N.placeBest)}${cell(dots(B.seasons), N.seasons)}${cell(of(B.tour, B.tourOf), N.tour)}</div>
+        ${B.best ? who(B.best, L.best, profile(foeById(B.best)).worth) : ''}${B.fast ? who(B.fast[1], L.fast, clock(B.fast[0])) : ''}${B.late ? `<p class="why">${L.late(B.from)}</p>` : ''}
+        ${B.badges.length ? `<h3 class="lbl">${L.badges}</h3><div class="medals">${[...B.badges].reverse().map(([n, id, lost]) => `<span class="${lost ? '' : 'clean'}" role="img" aria-label="${esc(L.badge(n, foeById(id).nick, lost))}" title="${esc(L.badge(n, foeById(id).nick, lost))}"><img src="${face(id)}" alt=""><b>${n}</b></span>`).join('')}</div><p class="why">${B.badges.some((b) => !b[2]) ? L.gold : L.goldNo}</p>` : ''}`;
+    else if (tab === 1) body = B.ten.length ? `<h3 class="lbl">${L.ten}</h3><ol class="rows">${B.ten.map(([id, won, how, round, secs, at]) => { const f = foeById(id); return `<li class="rw"><img src="${face(id)}" alt="" loading="lazy"><span class="grow"><b>${esc(f.nick)}</b><small>${L.line(T.result[how], round, how === 'PUNTI' || how === 'ABBANDONO' ? '' : clock(secs))}. ${esc(where(at, f))}</small></span><em class="${won > 0 ? '' : 'far'}">${L.res[won]}</em></li>`; }).join('')}</ol>` : `<p class="why blank">${L.empty}</p>`;
+    else body = `<ol class="rows">${CHAPTERS.map(({ id }, i) => { const [name, say, how] = L.chapters[id], now = i === B.chapter; return `<li class="rw${now ? ' on' : i > B.chapter ? ' shut' : ''}"${now ? ' aria-current="step"' : ''}><b class="n">${i + 1}</b><span class="grow"><b>${name}</b><small>${i > B.chapter ? how : say}</small></span>${i < B.chapter ? star(true) : i > B.chapter ? icon('lock') : ''}</li>`; }).join('')}</ol>`;
+    this.set(`<section class="screen pg rank life" data-page="life" data-tab="${tab}">${head(L.title, 'career')}${seg('life', L.tabs, tab)}<div class="first live"><p><i>${record(s.rec)}</i><b>${esc(nameParts(s.name)[0])}</b><small>${called(s)}<br>${L.at(B.chapter + 1, CHAPTERS.length)}</small></p><div class="sight" aria-hidden="true"></div></div><div class="desk"><div class="scroll">${body}</div></div></section>`);
+    const on = this.root.querySelector('.life .rw.on'), box = this.root.querySelector('.life .scroll'); if (on) box.scrollTop = Math.max(0, on.offsetTop - box.offsetTop - box.clientHeight * 0.4);
+  },
+  // ---- the seasons ------------------------------------------------------------------------------------------------------
+  /** The season going on, with everybody in it, and the next fight; or what a season is, and the way into a new one. */
+  season() {
+    const s = this.c.s, S = T.season, W = s.season, N = W.now, R = N && T.map.rules[N.rule], d = deal(s), n = W.won + 1; let first = '', body = '', go = '';
+    if (N) {
+      const f = d.foe, mine = N.i === N.at && N.rule === 'chain' ? [N.foes[N.i], ...N.more] : null;
+      first = `<div class="first"><span class="him"><img src="${picture(f.id)}" alt=""></span><p><i>${N.i + 1}<u>/${ALL_OF}</u></i><b${f.nick.length > 9 ? ' class="long"' : ''}>${esc(f.nick)}</b><small>${S.fight(N.i + 1, ALL_OF)}, ${T.menu.rounds(d.rounds)}<br>${N.lost ? S.lost(N.lost) : S.clean}</small></p></div>`;
+      const row = (id, i) => { const x = foeById(id), done = i < N.i, now = i === N.i; return `<li class="rw${now ? ' on' : ''}"${now ? ' aria-current="step"' : ''}><b class="n">${i + 1}</b><img src="${face(id)}" alt="" loading="lazy"><span class="grow"><b>${esc(x.nick)}</b><small>${i === ALL_OF - 1 ? S.final : i === N.at ? R[0] : `${esc(x.first)} ${esc(x.last)}`}</small></span>${done ? star(true) : ''}</li>`; };
+      body = `${d.rule ? `<div class="note rule"><b>${R[0]}</b>${typeof R[1] === 'function' ? R[1](d.rule.max) : R[1]}${mine ? `<br>${mine.map((id, i) => `${i < N.leg ? '✓ ' : ''}${esc(foeById(id).nick)}`).join(', ')}` : ''}</div>` : ''}<ol class="rows">${N.foes.map(row).join('')}</ol>`;
+      go = btn('seasonGo', d.step ? S.resume(T.map.round(d.step, d.of)) : S.go, 'red big wide');
+    } else {
+      first = `<div class="first live"><p><i>6+1</i><b>${S.name(n)}</b><small>${W.won ? S.wonAll(W.won) : S.tile.none}</small></p><div class="sight" aria-hidden="true"></div></div>`;
+      body = `<p class="why">${S.say}</p><p class="why">${S.pay(T.pt(PURSE.fight), T.pt(PURSE.final))}. ${T.life.goldNo}</p>`; go = btn('seasonNew', S.start, 'red big wide');
+    }
+    this.set(`<section class="screen pg rank season" data-page="season">${head(N ? S.name(n) : S.title, 'career')}${first}<div class="desk"><div class="scroll">${body}</div>${go}</div></section>`);
+    const on = this.root.querySelector('.season .rw.on'), box = this.root.querySelector('.season .scroll'); if (on) box.scrollTop = Math.max(0, on.offsetTop - box.offsetTop - box.clientHeight * 0.5);
   },
 
   // ---- a friend --------------------------------------------------------------------------------------------------------

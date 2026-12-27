@@ -2,7 +2,7 @@
 // in globe.js. Three pages: the whole world ('mondo'), a zone, a stop. Clicks come back through app.do, like in ui.js.
 import { Globe, ORDER } from './globe.js';
 import { gap } from './atlasmath.js';
-import { ahead, BOOST, card, doneOf, extras, levelOf, met, missing, purseOf, stop, STOPS, stopOpen, stopWon, titles, TOUR, zone, zoneOpen, ZONES } from './world.js';
+import { ACT, actOf, ahead, BOOST, card, doneOf, extras, levelOf, met, missing, purseOf, stop, STOPS, stopOpen, stopWon, titles, TOUR, zone, zoneOpen, ZONES } from './world.js';
 import { FOES, foe } from './roster.js';
 import { item } from './career.js';
 import { icon, star } from './icons.js';
@@ -20,7 +20,7 @@ const pips = (n, of) => `<span class="pips4" role="img" aria-label="${M.done(n, 
 const rivals = (p) => (p.field ? p.field.map(([id]) => foe(id)) : p.foe ? [foe(p.foe)] : []);
 const names = (p) => rivals(p).map((f) => f.nick);
 /** The champions of the weights are challengers by the rules, but nobody would call them that. */
-const kindOf = (p) => (p.zone === 'mondo' && p.kind === 'rival' ? M.champ5 : M.kind[p.kind]);
+const kindOf = (p) => (p.zone === 'mondo' && p.kind === 'rival' && !p.act ? M.champ5 : M.kind[p.kind]);
 /** A stop of the last zone that is somewhere else in the world: looked at like a town of its own. */
 const away = (p) => p.zone === 'mondo' && p.id !== 'mo-title';
 
@@ -73,10 +73,10 @@ export class Atlas {
   need(p) { const t = missing(this.s, p); if (!t) return ''; const q = stop(t); return q ? M.needStop(q.name, q.city) : t === 'fulmine' ? M.needAll : M.needFoe(foe(t).nick); }
 
   world() {
-    const s = this.s, w = zone('mondo'), n = titles(s).length, last = stop('mo-title'), won = s.won.includes('mo-title'), five = w.stops.filter(away), [got, of] = extras(s, w), next = ahead(s, 'mondo');
-    // The champions of the weights come out when there is a champion of the world, and not before.
-    const more = won ? `<div class="zn sub"><h4>${M.champs}</h4><span class="small">${M.done(got, of)}</span></div><p class="lead">${M.champsSay}</p>${five.map((p) => this.row(p, next && next.stop && next.stop.id === p.id)).join('')}` : '';
-    return `<p class="lead">${got === of ? M.wonAll : won ? M.wonWorld : M.intro}</p>${TOUR.map((z) => { const open = zoneOpen(s, z), here = z.id === s.at; return `<button class="spot zone ${open ? '' : 'lock'}" style="--g:var(--${z.id})" data-a="zone" data-v="${z.id}"><span class="ic">${icon(open ? 'pin' : 'lock')}</span><span class="grow"><b>${esc(z.name)}</b><span class="small">${open ? (here ? M.here : this.fresh(z) ? M.fresh : titles(s).includes(z.id) ? esc(z.champ) : esc(this.towns(z))) : esc(this.need(z))}</span></span>${pips(doneOf(s, z), 4)}</button>`; }).join('')}
+    const s = this.s, w = zone('mondo'), n = titles(s).length, last = stop('mo-title'), won = s.won.includes('mo-title'), five = w.stops.filter((p) => away(p) && !p.act), [got, of] = extras(s, w), [done, all] = actOf(s), next = ahead(s, 'mondo'), on = (p) => next && next.stop && next.stop.id === p.id;
+    // The champions of the weights come out when there is a champion of the world, and not before; the act of the legend when he has beaten all five.
+    const more = [won && [M.champs, got, of, M.champsSay, five], won && got === of && [M.act, done, all, M.actSay, ACT]].filter(Boolean).map(([name, n, m, say, l]) => `<div class="zn sub"><h4>${name}</h4><span class="small">${M.done(n, m)}</span></div><p class="lead">${say}</p>${l.map((p) => this.row(p, on(p))).join('')}`).join('');
+    return `<p class="lead">${done === all ? M.wonAll : got === of ? M.wonFive : won ? M.wonWorld : M.intro}</p>${TOUR.map((z) => { const open = zoneOpen(s, z), here = z.id === s.at; return `<button class="spot zone ${open ? '' : 'lock'}" style="--g:var(--${z.id})" data-a="zone" data-v="${z.id}"><span class="ic">${icon(open ? 'pin' : 'lock')}</span><span class="grow"><b>${esc(z.name)}</b><span class="small">${open ? (here ? M.here : this.fresh(z) ? M.fresh : titles(s).includes(z.id) ? esc(z.champ) : esc(this.towns(z))) : esc(this.need(z))}</span></span>${pips(doneOf(s, z), 4)}</button>`; }).join('')}
       <button class="spot zone last ${zoneOpen(s, w) ? '' : 'lock'}" style="--g:var(--mondo)" data-a="stop" data-v="mo-title"><span class="ic">${icon('belt')}</span><span class="grow"><b>${esc(last.name)}</b><span class="small">${won ? esc(w.champ) : zoneOpen(s, w) ? M.yours : M.needTitles(7 - n)}</span></span>${pips(n, 7)}</button>${more}`;
   }
   towns(z) { return [...new Set(z.stops.map((p) => p.city))].join(', '); }
@@ -104,7 +104,7 @@ export class Atlas {
     const home = p.id === 'it-title', c = home ? null : card(p, this.step(p), levelOf(s, p)), f = home ? foe('santoro') : c.foe, all = rivals(p), pay = home ? f.purse : purseOf(p);
     const show = all.length > 1 ? (p.kind === 'cup' ? this.bracket(p) : `<div class="chain">${all.map((x, i) => `<span class="${i < this.step(p) ? 'won' : ''}"><img src="${face(x.id)}" alt=""><b>${esc(x.nick)}</b></span>`).join('')}</div>`) : `<div class="hero" style="--g:var(--${p.zone})"><img src="${picture(f.id)}" alt=""><span><b>${esc(f.nick)}</b>${esc(f.first)} ${esc(f.last)}<br>${esc(f.from.split(',').pop().trim())}, ${f.record}</span></div>`;
     const prize = p.prize && item(p.prize), rule = p.rule && M.rules[p.rule.k];
-    const facts = `<div class="facts"><div><b>${home ? f.rounds : c.rounds} × ${clockOf(home ? 60 : c.time)}</b>${T.board.rounds}</div><div><b>${T.euro(Math.round((pay * (won ? 0.25 : 1)) / 10) * 10)}</b>${T.board.purse}</div><div><b>${home ? f.record : M.lv[p.lv < 4.5 ? 0 : p.lv < 6.5 ? 1 : p.lv < 8.4 ? 2 : 3]}</b>${home ? T.board.record : M.hard}</div></div>`;
+    const facts = `<div class="facts"><div><b>${home ? f.rounds : c.rounds} × ${clockOf(home ? 60 : c.time)}</b>${T.board.rounds}</div><div><b>${T.pt(Math.round((pay * (won ? 0.25 : 1)) / 10) * 10)}</b>${T.board.purse}</div><div><b>${home ? f.record : M.lv[p.lv < 4.5 ? 0 : p.lv < 6.5 ? 1 : p.lv < 8.4 ? 2 : 3]}</b>${home ? T.board.record : M.hard}</div></div>`;
     const says = p.ada || (p.kind === 'cup' ? M.adaCup : f.ada);
     return [`${top}${show}${facts}${rule ? `<div class="note rule"><b>${rule[0]}</b>${typeof rule[1] === 'function' ? rule[1](p.rule.max) : rule[1]}</div>` : ''}${text}${prize ? `<div class="note"><b>${won ? M.prizeWon : M.prize}: ${esc(prize.name)}</b>${T.locker.one[prize.slot]}, ${perks(prize)}</div>` : ''}${p.kind === 'title' ? `<div class="note"><b>${M.belt}</b>${esc(p.belt || z.champ)}</div>` : ''}${ada(says)}${won ? `<p class="small">${T.board.free}</p>` : ''}`, open ? this.actions(p) : shut];
   }

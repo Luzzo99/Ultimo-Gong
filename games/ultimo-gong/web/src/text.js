@@ -10,7 +10,7 @@ export const T = {
   noGl: 'Questo dispositivo non riesce a mostrare la grafica 3D (serve WebGL 2). Prova con un browser aggiornato.',
   crash: 'Qualcosa è andato storto. Tocca lo schermo per ripartire: i progressi sono salvati.',
   fetch: 'Questo pugile non è ancora arrivato sul tuo dispositivo. Controlla la rete e tocca lo schermo per riprovare: i progressi sono salvati.',
-  euro: (n) => `${dots(n)}\u00a0€`,
+  pt: (n) => `${dots(n)}\u00a0pt`, // the purse of the career: points of the game, never money (that is written T.online.money)
 
   home: {
     strip: {
@@ -98,7 +98,7 @@ export const T = {
   steps: { alt: 'Passo alternato', both: 'Piedi uniti', twice: 'Doppi salti', flat: 'In piano', up: 'Salita', down: 'Discesa', sprint: 'Scatto' }, both: 'Insieme', any: 'Dove vuoi',
   series: 'Serie pulita',
   road: { city: 'Porto Cenere', name: 'Lungomare, le sei', text: 'La corsa si fa sempre qui, a casa, prima che il paese si svegli.', clean: 'Tratto pulito', then: (w) => `Poi ${w.toLowerCase()}`, metres: (n) => `${n} m` },
-  prize: (n, name) => `${name}: ti mancano ${n === 1 ? 'una stella' : `${n} stelle`}`, prizeDone: 'Hai tutti i premi della palestra', prizeWon: (name) => `Premio: ${name}`, opened: (n) => `Aperto il livello ${n}`, star: (n) => (n === 1 ? '1 stella' : `${n} stelle`), starPay: (n) => `Ogni stella nuova vale ${n} €`, passed: 'Il primo obiettivo apre il livello dopo', bestWork: (n) => `Precisione migliore ${n}%`, work: 'Precisione', points: 'punti', nextLevel: 'Livello dopo', reaction: (n) => `${n} ms`, kilos: (n) => `${n} kg`, dropped: 'Senza fiato',
+  prize: (n, name) => `${name}: ti mancano ${n === 1 ? 'una stella' : `${n} stelle`}`, prizeDone: 'Hai tutti i premi della palestra', prizeWon: (name) => `Premio: ${name}`, opened: (n) => `Aperto il livello ${n}`, star: (n) => (n === 1 ? '1 stella' : `${n} stelle`), starPay: (n) => `Ogni stella nuova vale ${n} punti borsa`, passed: 'Il primo obiettivo apre il livello dopo', bestWork: (n) => `Precisione migliore ${n}%`, work: 'Precisione', points: 'punti', nextLevel: 'Livello dopo', reaction: (n) => `${n} ms`, kilos: (n) => `${n} kg`, dropped: 'Senza fiato',
   trainTitle: 'Una seduta fa crescere le qualità.', trainNone: 'Per oggi basta. Le sedute tornano dopo ogni incontro.', trainFree: 'Prova libera', trainFreeHint: 'Senza sedute le qualità non salgono, ma stelle, record e premi sì.',
   sparring: 'Oggi sul ring con te',
   drillEnd: ['Ci sei quasi.', 'Livello superato', 'Bene così!', 'Magnifico!'], go: 'Via', record: 'record', newRecord: 'Nuovo record', idleGoal: 'Servono più punti', again: 'Ancora', back: 'Indietro', next: 'Avanti', quit: 'Esci', close: 'Chiudi',
@@ -110,9 +110,10 @@ export const T = {
   /** The map of the world tour. */
   map: {
     title: 'Giro del mondo', all: 'Mondo', tile: 'Giro del mondo', here: 'Sei qui', fresh: 'Appena aperta', news: 'Zona nuova', half: 'A metà', yours: 'Ti aspettano a casa',
-    kind: { gym: 'Palestra', bout: 'Incontro', cup: 'Torneo', title: 'Campionato', dare: 'Sfida speciale', rival: 'Sfidante' }, icons: { gym: 'train', bout: 'glove', cup: 'cup', title: 'belt', dare: 'dare', rival: 'glove' },
+    kind: { gym: 'Palestra', bout: 'Incontro', cup: 'Torneo', title: 'Campionato', dare: 'Sfida speciale', rival: 'Sfidante', defence: 'Difesa del titolo', legend: 'Leggenda' }, short: { defence: 'Difesa', legend: 'Leggenda' }, icons: { gym: 'train', bout: 'glove', cup: 'cup', title: 'belt', dare: 'dare', rival: 'glove', defence: 'belt', legend: 'gong' },
     rivals: 'Sfidanti', rivalsSay: 'Un pugile, una città. Nessuno ti obbliga: ma ognuno è una borsa, una seduta in palestra e un nome in più.', champs: 'I campioni di categoria', champ5: 'Campione di categoria', champsSay: 'Ognuno ha la sua cintura, e nessuno vuole dividerla con te.',
-    intro: 'Sette titoli in sette zone. Poi si torna a casa, per quello che conta.', wonWorld: 'Sette titoli e il mondiale. Ma i campioni delle categorie dicono che una cintura sola non basta.', wonAll: 'Il mondiale e le cinque cinture. Non resta nessuno, ma le palestre sono sempre aperte.',
+    intro: 'Sette titoli in sette zone. Poi si torna a casa, per quello che conta.', wonWorld: 'Sette titoli e il mondiale. Ma i campioni delle categorie dicono che una cintura sola non basta.', wonFive: 'Il mondiale e le cinque cinture. Da oggi sono gli altri a bussare alla tua porta.', wonAll: 'Da sconosciuto a leggenda. Non resta nessuno, ma le stagioni ricominciano sempre.',
+    act: 'La leggenda', actSay: 'Hai qualcosa che vogliono tutti, e adesso viaggiano loro. Intanto i giornali cercano la tua storia, e ne trovano un’altra.', actNew: 'Novità', actAsk: 'Non è finita. In cinque vogliono la tua cintura, e stavolta vengono loro.', actGo: 'Vediamo chi sono',
     done: (n, of) => `${n} su ${of}`, titles: (n) => `Titoli vinti: ${n} su 7`, needFoe: (n) => `Si apre battendo ${n} nei circuiti di casa`, needStop: (n, c) => `Si apre vincendo: ${n}, ${c}`, needAll: 'Prima batti gli altri otto', needTitles: (n) => (n === 1 ? 'Manca un titolo' : `Mancano ${n} titoli`),
     boost: 'Qui rendono di più', homeGym: 'Tutti gli esercizi, e il caffè di Ada.', train: 'Allenati', trainGo: (c) => `Parti per ${c}`, local: 'Palestra giusta: +30%',
     enter: 'Entra nel torneo', dare: 'Accetta la sfida', resume: (w) => `Riprendi: ${w}`, left: (n) => `Sali sul ring con il ${n}% di vita.`, prize: 'In palio', prizeWon: 'Vinto', belt: 'Titolo in palio', hard: 'livello', lv: ['Tosto', 'Duro', 'Durissimo', 'Leggenda'],
@@ -131,16 +132,18 @@ export const T = {
     career: 'Carriera', quick: 'Combattimento rapido', multi: 'Multiplayer', train: 'Allenamento', custom: 'Personalizzazione pugile', rank: 'Classifiche', shop: 'Negozio', options: 'Impostazioni', crawl: 'Dal ring',
     rounds: (n) => (n === 1 ? '1 ripresa' : `${n} riprese`), record: (r) => `${r.w}V ${r.l}S${r.d ? ` ${r.d}P` : ''} · ${r.ko} KO`,
     say: {
-      next: (n) => `Prossimo: ${n}`, cup: (n) => n, half: (w) => `Riprendi: ${w}`, title: (c) => `Titolo in palio, ${c}`, champion: 'Campione del mondo', rematch: 'Ogni rivincita è aperta',
+      next: (n) => `Prossimo: ${n}`, cup: (n) => n, half: (w) => `Riprendi: ${w}`, title: (c) => `Titolo in palio, ${c}`, rematch: 'Ogni rivincita è aperta',
       quick: (n) => `${n} avversari, subito sul ring`, friend: 'Sfida un amico', live: 'Sfida un amico, anche dal vivo', train: (n) => (n === 1 ? '1 seduta pronta' : `${n} sedute pronte`), trainFree: (n) => `${n} esercizi, prova libera`, custom: 'Volto, guardia, attrezzatura',
-      rank: (n) => `Sei ${n}º al mondo`, shop: (n) => (n === 1 ? '1 pezzo alla tua portata' : `${n} pezzi alla tua portata`), save: (n) => `Ti mancano ${dots(n)}\u00a0€`, owned: 'Hai già tutto', options: 'Comandi, audio, grafica',
+      rank: (n) => `Sei ${n}º al mondo`, shop: (n) => (n === 1 ? '1 pezzo alla tua portata' : `${n} pezzi alla tua portata`), save: (n) => `Ti mancano ${dots(n)}\u00a0pt`, owned: 'Hai già tutto', options: 'Comandi, audio, grafica',
     },
     /** The line that runs under the main menu. */
     news: {
-      debut: (n) => `Porto Cenere ha un pugile nuovo: ${n}`, record: (w, l, d, ko) => `${w === 1 ? '1 vittoria' : `${w} vittorie`}, ${l === 1 ? '1 sconfitta' : `${l} sconfitte`}${d ? `, ${d === 1 ? '1 pari' : `${d} pari`}` : ''}, ${ko} per KO`, beaten: (n) => `Battuto ${n}`, waits: (n, p) => `${n} ti aspetta: ${p}`,
+      debut: (n) => `Porto Cenere ha un pugile nuovo: ${n}`, record: (w, l, d, ko) => `${w === 1 ? '1 vittoria' : `${w} vittorie`}, ${l === 1 ? '1 sconfitta' : `${l} sconfitte`}${d ? `, ${d === 1 ? '1 pari' : `${d} pari`}` : ''}, ${ko} per KO`, beaten: (n) => `Battuto ${n}`, seasons: (n) => (n === 1 ? 'Una stagione vinta' : `${n} stagioni vinte`), waits: (n, p) => `${n} ti aspetta: ${p}`,
+      /** What the papers wrote after each stop of the act of the legend. */
+      act: { 'le-difesa1': 'Prima difesa riuscita: i giornali scoprono Porto Cenere', 'le-difesa2': 'Sul muro della palestra il segno di una cornice più vecchia', 'le-difesa3': 'Il marinaio: «Un campione, a Porto Cenere, c’è già stato»', 'le-difesa4': 'Negli archivi spunta l’uomo del primo gong', 'le-difesa5': 'Cinque difese su cinque. Ada non risponde alle domande', 'le-ultimo': 'Due foto sullo stesso muro: Porto Cenere ha la sua leggenda' },
       rank: (n, who, gap) => `${n}º al mondo${who ? `, davanti c’è ${who} a ${gap === 1 ? 'un punto' : `${dots(gap)} punti`}` : ''}`, first: 'Numero uno del mondo', belts: (n) => (n === 1 ? 'Una cintura in bacheca' : `${n} cinture in bacheca`), prize: (n, g) => `${n === 1 ? 'Manca una stella' : `Mancano ${n} stelle`} al premio di Ada: ${g}`,
     },
-    car: { sheet: (n) => `Tutto su ${n}`, go: 'Sul ring', rematch: 'Scegli la rivincita', resume: (w) => `Riprendi: ${w}`, trip: (c) => `Parti per ${c}`, titles: (n) => `Titoli: ${n} su 7`, noTitles: 'Sette titoli da vincere', board: (n, of) => `Battuti ${n} su ${of}`, boardDone: 'Battuti tutti e nove' },
+    car: { book: (r, ko) => `${r}, ${ko} per KO`, sheet: (n) => `Tutto su ${n}`, go: 'Sul ring', rematch: 'Scegli la rivincita', resume: (w) => `Riprendi: ${w}`, trip: (c) => `Parti per ${c}`, titles: (n) => `Titoli: ${n} su 7`, noTitles: 'Sette titoli da vincere', board: (n, of) => `Battuti ${n} su ${of}`, boardDone: 'Battuti tutti e nove' },
     tape: { record: 'Record', worth: 'Valore', reach: 'Allungo', weight: 'Peso' },
     quickly: { foe: 'L’altro angolo', me: 'Il tuo angolo', sides: ['Carriera', 'Online'], apart: 'Non conta per la carriera e non dà premi.', moreOn: 'I pugili che prendi in Vetrina li ritrovi qui.', lot: 'A sorte', lotSay: 'Lo scopri sul ring', go: 'Combatti subito', against: (n, p) => `Contro ${n}: ${p}`, surprise: 'Avversario e ring a sorpresa', terms: 'Fuori carriera: niente borsa, niente record', more: 'Chi batti in carriera lo ritrovi qui: da sfidare, o da portare tu sul ring.' },
     /** A friend's boxer, led by the computer. r: { won, draw, how, round }, seen by who has written. */
@@ -158,7 +161,7 @@ export const T = {
     },
     gym: { left: (n) => (n === 1 ? 'seduta' : 'sedute'), lesson: 'I gesti, uno per uno, con Ada', combos: 'Contrattacchi speciali, mosse finali, serie' },
     own: { shop: 'Altri pezzi in negozio' },
-    shopping: { online: ['Vetrina online', 'Per il tuo pugile online: con Coins e gemme, non con le borse vinte sul ring'], won: 'Si vince', stars: (n) => (n === 1 ? 'Manca una stella: allenati' : `Mancano ${n} stelle: allenati`), short: (n) => `Ti mancano ${dots(n)}\u00a0€` },
+    shopping: { online: ['Vetrina online', 'Per il tuo pugile online: con Coins e gemme, non con le borse vinte sul ring'], won: 'Si vince', stars: (n) => (n === 1 ? 'Manca una stella: allenati' : `Mancano ${n} stelle: allenati`), short: (n) => `Ti mancano ${dots(n)}\u00a0punti borsa` },
     table: {
       tabs: ['Mondo', 'Cinture', 'Record'], all: 'Tutti i pesi', points: (n) => `${n} punti`, goal: (b, n) => `In palio adesso: ${b}${n ? `. La tiene ${n}` : ''}`, closed: 'Per la prima si comincia battendo gli sfidanti di casa', allBelts: 'Tutte tue. Non resta nessuno.', ofWeight: 'Cintura di categoria', yours: 'Tua', open: 'Puoi sfidarlo', shut: 'La tiene lui',
       rec: { fights: 'Incontri', w: 'Vittorie', l: 'Sconfitte', d: 'Pareggi', ko: 'KO', kos: (n) => (n === 1 ? '1 vittoria per KO' : `${n} vittorie per KO`), beaten: 'Pugili battuti', belts: 'Cinture', tour: 'Giro del mondo', best: 'La vittoria più grande', gym: 'In palestra', never: 'Mai provato', combo: (n, k) => `La tua combinazione: ${n}. Combinazioni riuscite: ${dots(k)}.` },
@@ -314,11 +317,35 @@ export const T = {
   },
   cards: 'Cartellini',
 
-  result: { win: 'Vittoria', lose: 'Sconfitta', draw: 'Pari', KO: 'per KO', TKO: 'per KO tecnico', PUNTI: 'ai punti', TEMPO: 'tempo scaduto', COLPI: 'troppi colpi presi', ABBANDONO: 'per abbandono', at: (r, t) => `Ripresa ${r} · ${t}`, landed: 'Colpi a segno', dodged: 'Schivate', best: 'Serie più lunga', downs: 'Atterramenti', purse: 'Borsa', sessions: '2 sedute di allenamento', again: 'Rivincita', gym: 'In palestra', next: 'Continua', newCircuit: 'Si apre un nuovo circuito', one: '1 seduta di allenamento', newZone: (n) => `Si apre: ${n}`, on: (w) => `Avanti: ${w}`, retry: 'Riprova', map: 'Alla mappa', through: (w) => (w === 'finale' ? 'In finale!' : 'Uno di meno!'), cup: 'Torneo vinto', dare: 'Sfida vinta', learned: (n) => `Nuova tecnica: ${n}` },
+  result: { win: 'Vittoria', lose: 'Sconfitta', draw: 'Pari', KO: 'per KO', TKO: 'per KO tecnico', PUNTI: 'ai punti', TEMPO: 'tempo scaduto', COLPI: 'troppi colpi presi', ABBANDONO: 'per abbandono', at: (r, t) => `Ripresa ${r} · ${t}`, landed: 'Colpi a segno', dodged: 'Schivate', best: 'Serie più lunga', downs: 'Atterramenti', purse: 'Borsa', sessions: '2 sedute di allenamento', again: 'Rivincita', gym: 'In palestra', next: 'Continua', newCircuit: 'Si apre un nuovo circuito', one: '1 seduta di allenamento', newZone: (n) => `Si apre: ${n}`, on: (w) => `Avanti: ${w}`, retry: 'Riprova', map: 'Alla mappa', through: (w) => (w === 'finale' ? 'In finale!' : 'Uno di meno!'), cup: 'Torneo vinto', dare: 'Sfida vinta', defence: 'Titolo difeso', legend: 'Leggenda battuta', learned: (n) => `Nuova tecnica: ${n}` },
   adaLose: ['Hai perso un incontro, non le gambe. Alleniamoci.', 'Adesso sai cosa tira. È già qualcosa.', 'Capita. A me è capitato tre volte, e sono qui.'],
   end: { title: 'Campione', text: ['Il gong suona dodici volte sopra Porto Cenere.', 'Ada non dice niente. Stacca la vecchia foto dal muro e ci appende la tua.', 'Domattina alle sette, in palestra. Si ricomincia dal jab.'], cont: 'Torna in palestra' },
 
   world: { title: 'Campione del mondo', text: ['Lo Stadio della Lanterna si spegne, un riflettore alla volta. Il gong lo suona Ada, dodici volte, con le mani nude.', 'Sette zone, sette cinture, e il pugile che nessuno ricordava adesso ha un nome accanto al suo: il tuo.', 'Domattina alle sette, in palestra. C’è una fila di ragazzi fuori dalla porta.'], cont: 'Torna in palestra' },
+
+  /** The end of the act of the legend, and of the road. */
+  legend: { title: 'Leggenda', text: ['Le luci dello Stadio della Lanterna restano accese, per una volta. Nessuno ha voglia di andare a casa.', 'In palestra Ada raddrizza la tua foto, e poi, piano, anche quella accanto. «Adesso siete in due», dice. E spegne la luce.', 'Domattina alle sette c’è un ragazzo che non conosce nessuno. Vuole sapere come si comincia.'], cont: 'Torna in palestra' },
+
+  /** The book of the career. chapters: what it is called, what is said of him in it, and how one gets there. */
+  life: {
+    title: 'Il tuo libro', tabs: ['Numeri', 'Incontri', 'Capitoli'], at: (i, of) => `Capitolo ${i} di ${of}`, begins: (n) => `Nuovo capitolo: ${n}`, now: 'Sei qui',
+    chapters: {
+      ignoto: ['Sconosciuto', 'A Porto Cenere ti chiamano «quello nuovo». Quando ti chiamano.', ''], esordiente: ['Esordiente', 'Hai vinto una volta. Il barista adesso sa come ti chiami.', 'Vinci il primo incontro'], promessa: ['Promessa', 'Il porto è tuo. Qualcuno comincia a scommettere su di te.', 'Vinci il circuito di Porto Vecchio'],
+      campione: ['Campione', 'Hai una cintura. Adesso sono gli altri che vengono a vedere te.', 'Vinci un titolo, a casa o all’estero'], pluri: ['Pluricampione', 'Quattro cinture, quattro valigie. All’aeroporto ti salutano per nome.', 'Vinci quattro titoli su sette'], pretendente: ['Pretendente', 'Sette titoli su sette. Manca solo quello che conta.', 'Vinci tutti e sette i titoli'],
+      mondo: ['Campione del mondo', 'Il mondo intero ha dovuto cercare Porto Cenere sulla carta.', 'Vinci il titolo mondiale'], campioni: ['Campione dei campioni', 'Nessun peso ti ha fermato. Adesso bussano loro.', 'Vinci le cinque cinture di categoria'], leggenda: ['Leggenda', 'Due foto sullo stesso muro. Una è la tua.', 'Difendi il titolo, fino all’ultimo gong'],
+    },
+    cells: { fights: 'Incontri', w: 'Vittorie', l: 'Sconfitte', d: 'Pareggi', ko: 'KO dati', koed: 'KO subiti', share: 'Vinti per KO', rounds: 'Riprese', run: 'Di fila adesso', streak: 'Di fila, record', belts: 'Cinture', defences: 'Difese', place: 'Posto adesso', placeBest: 'Posto migliore', seasons: 'Stagioni vinte', tour: 'Giro del mondo' },
+    best: 'La vittoria più grande', fast: 'Il KO più veloce', late: (n) => `Questo libro è cominciato con l’incontro ${dots(n)}. KO subiti, vittorie di fila, riprese e KO più veloce si contano da lì: di prima non c’è scritto niente.`,
+    ten: 'Gli ultimi dieci', empty: 'Pagina bianca. Si comincia dal prossimo incontro.', res: { 1: 'Vinto', 0: 'Pari', '-1': 'Perso' }, line: (how, r, t) => `${how}, ${r}ª ripresa${t ? `, ${t}` : ''}`, left: 'per abbandono',
+    badges: 'Stagioni vinte', gold: 'Bordo d’oro: una stagione senza sconfitte.', goldNo: 'Chi vince una stagione senza sconfitte ha il distintivo con il bordo d’oro.',
+    badge: (n, f, lost) => `Stagione ${n}, in finale contro ${f}. ${lost ? (lost === 1 ? '1 sconfitta' : `${lost} sconfitte`) : 'Senza sconfitte'}`,
+  },
+  /** The seasons after the world title. */
+  season: {
+    title: 'Stagioni', name: (n) => `Stagione ${n}`, tile: { none: 'Sei incontri e una finale', on: (n, i, of) => `La numero ${n}, incontro ${i} di ${of}` }, fight: (i, of) => (i === of ? 'Finale' : `Incontro ${i} di ${of}`), final: 'Finale',
+    say: 'Sei pugili che hai già battuto, tirati a sorte, e in finale uno che ha portato una cintura. Tornano forti quanto te. Uno dei sei incontri ha una regola speciale. Nessuna fretta: la stagione aspetta, e chi perde riprova.',
+    one: 'Stagione', start: 'Comincia', go: 'Sul ring', resume: (w) => `Riprendi: ${w}`, back: 'Alla stagione', won: (n) => `Stagione ${n} vinta`, clean: 'Senza sconfitte', lost: (n) => (n === 1 ? 'Persa una volta: si riprova' : `Persa ${n} volte: si riprova`), badge: 'Distintivo nel tuo libro', wonAll: (n) => (n === 1 ? 'Una vinta finora' : `${n} vinte finora`), pay: (n, last) => `${n} a incontro, ${last} la finale`,
+  },
 
   combos: { title: 'Combinazioni', hint: 'L’ultimo colpo della serie fa molto più male.', done: 'Riuscita', todo: 'Da provare' },
   hand: { L: 'S', R: 'D' }, punch: { straight: 'Diretto', hook: 'Gancio', upper: 'Montante', body: 'Al corpo' }, side: { L: 'sinistro', R: 'destro' },
