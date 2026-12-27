@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import './three.mjs';
-import { Career, GEAR, item, repair, VERSION } from '../web/src/career.js';
+import { browserStore, Career, GEAR, item, repair, VERSION, whole } from '../web/src/career.js';
 import { ALL as EVERY, FOES, foe } from '../web/src/roster.js';
 import { ACT, actOf, ahead, card, extras, homeOf, missing, own, purseOf, sane, stage, stop, stopOpen, STOPS, titles, TOP, zone } from '../web/src/world.js';
 import { belts, BELTS, place, table } from '../web/src/ranking.js';
@@ -33,7 +33,7 @@ test('the act of the legend: five defences and three Legends, one after the othe
   assert.equal(last.kind, 'title'); assert.equal(last.belt, 'Leggenda'); assert.equal(last.prize, 't_leggenda'); assert.equal(last.city, 'Porto Cenere'); assert.equal(card(last).rounds, 7); assert.equal(last.foe, 'ritratto'); assert.equal(card(last).arena, 'arsenale'); assert.deepEqual(homeOf(foe('ritratto')), { arena: 'arsenale', song: 'arsenale' }); assert.equal(item('t_leggenda').price, 0); assert.equal(item('t_leggenda').stop, 'le-ultimo');
   for (const k of ['defence', 'legend']) assert.ok(T.map.kind[k] && T.map.icons[k] && T.map.short[k] && T.result[k], `${k} has its words`);
   // One story, a piece at a time: the photograph is named again and again, and the man in it only at the end.
-  assert.ok(ACT.slice(0, -1).every((p) => !/Amadeo|Sosa|Ritratto/.test(p.text + p.ada + T.menu.news.act[p.id]))); assert.match(last.ada, /Amadeo Sosa/); assert.ok(ACT.filter((p) => /foto|cornice|sorride/.test(p.text + p.ada)).length >= 5);
+  assert.ok(ACT.slice(0, -1).every((p) => !/Telmo|Irigaray|Ritratto/.test(p.text + p.ada + T.menu.news.act[p.id]))); assert.match(last.ada, /Telmo Irigaray/); assert.ok(ACT.filter((p) => /foto|cornice|sorride/.test(p.text + p.ada)).length >= 5);
 });
 test('a finished career finds it open, loses nothing, and is told once', () => {
   const m = memory(OLD), c = new Career(m), s = c.s; for (const k in OLD) if (k !== 'own' && k !== 'gear') assert.deepEqual(s[k], OLD[k], k); for (const id of OLD.own) assert.ok(s.own.includes(id), id); for (const k in OLD.gear) assert.equal(s.gear[k], OLD.gear[k], k); assert.equal(VERSION, 2); assert.deepEqual(m.kept, [], 'and it is not set aside: nothing has changed its shape');
@@ -88,7 +88,21 @@ test('the book: whatever is in the save, what comes out makes sense', () => {
   const rec = { w: 5, l: 2, d: 0, ko: 3 }; for (const bad of [null, 7, 'x', [], undefined]) assert.deepEqual(mend(bad, rec), opened(rec));
   const m = mend({ from: 999, koed: 50, run: 40, best: 30, fast: [12, 'nobody'], rounds: -4, place: 400, ten: [['bullone', 1, 'KO', 2, 9, 'it-roma'], ['nobody', 1, 'KO', 1, 1, HOME], ['gru', 5, 'KO', 1, 1, HOME], ['gru', 0, 'PUNTI', 99, 9999, 'nowhere'], ['volpe', -1, 'TKO', 1, 3, SEASON], 'x'] }, rec);
   assert.deepEqual(m, { from: 7, koed: 2, run: 5, best: 5, fast: null, rounds: 0, place: EVERY.length + 1, ten: [['bullone', 1, 'KO', 2, 9, 'it-roma'], ['gru', 0, 'PUNTI', 12, 600, HOME], ['volpe', -1, 'TKO', 1, 3, SEASON]] }); assert.deepEqual(mend(m, rec), m);
-  const b = blank(); write(b, { winner: 'p', how: 'KO', round: 3, time: 10 }, 'gru', HOME, 90); assert.deepEqual(b.fast, [190, 'gru'], 'the time of the whole fight, not of the last round'); write(b, { winner: 'p', how: 'TKO', round: 1, time: 44.4 }, 'volpe'); assert.deepEqual(b.fast, [44, 'volpe']); write(b, { winner: 'p', how: 'PUNTI', round: 1, time: 2 }, 'gru'); assert.equal(b.fast[1], 'volpe', 'only a knock-out');
+  const b = blank(); write(b, { winner: 'p', how: 'KO', round: 3, time: 10 }, 'gru', HOME, 90); assert.deepEqual(b.fast, [190, 'gru'], 'the time of the whole fight, not of the last round'); write(b, { winner: 'p', how: 'TKO', round: 1, time: 44.4 }, 'volpe'); assert.deepEqual(b.fast, [44, 'volpe']); write(b, { winner: 'p', how: 'PUNTI', round: 1, time: 2 }, 'gru'); assert.equal(b.fast[1], 'volpe', 'only a knock-out'); write(b, { winner: 'p', how: 'KO', round: 1, time: 21.8 }, 'bullone'); assert.deepEqual([b.fast, b.ten.at(-1)[4]], [[21, 'bullone'], 21], 'the seconds of the page of the result, not one more');
+});
+test('the game of before opens this save too: what it throws away comes back, and what it adds stays', () => {
+  const box = new Map(), real = globalThis.localStorage; globalThis.localStorage = { getItem: (k) => box.get(k) ?? null, setItem: (k, v) => box.set(k, v) }; const put = (s) => box.set('ultimo-gong', JSON.stringify(s)), at = () => JSON.parse(box.get('ultimo-gong'));
+  try {
+    put({ ...OLD, won: [...STOPS.filter((p) => p.lv !== undefined && p.id !== 'le-ultimo').map((p) => p.id)], act: true }); let c = new Career(browserStore()); assert.ok(c.s.born && c.settleStop(card(stop('le-ultimo')), KO).ok !== false);
+    c.newSeason(3); fight(c); c.equip('side', 'forbice'); c.finisher('altalena'); c.wear('t_leggenda'); c.save(); const was = at(), mine = STOPS.filter((p) => p.act).map((p) => p.id), known = (id) => !mine.includes(id) && id !== 'eu-praga';
+    // What a page left open from before writes: only what it knows, one more win, and more times.
+    const less = (more = {}) => { const s = { ...at(), n: at().n + 3, ...more }; for (const k of ['book', 'season', 'act', 'told', 'deck']) delete s[k]; s.won = s.won.filter(known); s.own = [...s.own.filter((id) => id !== 't_leggenda'), 'k_righe'].filter((id) => item(id)); s.gear = { ...s.gear, shorts: 't_base' }; s.finish = ''; s.purse += 500; s.rec = { ...s.rec, w: s.rec.w + 1 }; return s; };
+    put(less()); c = new Career(browserStore()); const s = c.s; assert.deepEqual(new Set(s.won), new Set(was.won)); assert.deepEqual(actOf(s), [9, 9]); for (const k of ['book', 'season', 'act', 'told', 'deck', 'finish', 'gear']) assert.deepEqual(s[k], was[k], k);
+    assert.equal(s.purse, was.purse + 500); assert.equal(s.rec.w, was.rec.w + 1); assert.equal(s.n, was.n + 3); for (const id of was.own) assert.ok(s.own.includes(id), id); fight(c); assert.ok(at().book && at().won.includes('le-ultimo') && at().n === was.n + 4);
+    // Another career, or one begun again over there, takes nothing from this one; and one that this game has written needs nothing.
+    put({ ...less(), born: 77 }); assert.deepEqual(actOf(new Career(browserStore()).s), [0, 9]); assert.equal(whole(was, was), was); assert.equal(whole(null, was), null); assert.equal(whole(OLD, null), OLD); assert.equal(whole({ ...OLD, born: 0, id: 'p_malik' }, { ...was, born: 0 }).book, undefined);
+    c.reset(); assert.ok(!/le-ultimo/.test([...box.values()].join('')), 'begun again: nothing is left of the one before');
+  } finally { if (real) globalThis.localStorage = real; else delete globalThis.localStorage; }
 });
 
 // ---- the seasons -----------------------------------------------------------------------------------------------------------

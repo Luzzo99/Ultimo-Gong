@@ -31,7 +31,7 @@ export function mend(raw, rec) {
 }
 /** Writes a fight down. r: how it ended, as sim.js says it (forfeit: he left it half way); foe: an id; at: a stop, HOME or SEASON; len: seconds of a round. */
 export function write(b, r, foe, at = HOME, len = 60) {
-  const won = r.winner === 'p', lost = r.winner === 'f', how = r.forfeit ? 'ABBANDONO' : r.how, round = r.round || 1, secs = Math.round(r.time || 0), all = Math.max(1, (round - 1) * len + secs);
+  const won = r.winner === 'p', lost = r.winner === 'f', how = r.forfeit ? 'ABBANDONO' : r.how, round = r.round || 1, secs = Math.floor(r.time || 0), all = Math.max(1, (round - 1) * len + secs);
   b.rounds += round; b.run = won ? b.run + 1 : 0; b.best = Math.max(b.best, b.run); if (lost && out(how)) b.koed++; if (won && out(how) && (!b.fast || all < b.fast[0])) b.fast = [all, foe];
   b.ten = [...b.ten, [foe, won ? 1 : lost ? -1 : 0, how, round, secs, at]].slice(-TEN);
 }

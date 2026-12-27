@@ -15,6 +15,7 @@ export { DT, PUNCH, TUNE };
 const BLOCK = { straight: { leak: [0.08, 0.55], wear: 1.0 }, hook: { leak: [0.32, 0.62], wear: 1.5 }, upper: { leak: [0.45, 1.1], wear: 3.0 }, body: { leak: [0.42, 0.10], wear: 1.1 } };
 const LAST = 0.07; // seconds before the end of an opening: it is not promised to anybody any more
 const KEPT = 0.32; // seconds an order waits for its turn
+const WIND = 0.15; // the share of an opponent's breath that blows to the body leave him: with less he only covers up, and whoever hit him there and nowhere else won with nothing else
 const PARRY = 0.15, SNAP = 0.11, SIDE = 0.30; // a guard raised this late turns the blow away; the last stretch of a punch, when it cannot change direction any more; from this angle (radians) a blow comes from the side
 
 export const COMBOS = [
@@ -180,6 +181,8 @@ export class Match {
   }
   /** The series that can follow the combination just landed: the first that goes with its last punch, or else any that he knows and can pay for. */
   series(b) { if (b.run <= 0 || this.rule === 'body') return null; const K = b.moves.filter((x) => MOVES[x].blows && b.grit >= costOf(x)), m = K.find((x) => MOVES[x].ends.includes(b.runEnd)) || K[0]; return m ? { k: 'move', id: m } : null; }
+  /** There is an opening, and he knows what to do with it: all that is missing is the grit. Asked when what() has found nothing. */
+  dear(b) { const M = b.moves.filter((x) => this.rule !== 'body' || MOVES[x].type === 'body'); return (b.counter > 0 && M.some((x) => MOVES[x].after.includes(b.after))) || (b.run > 0 && this.rule !== 'body' && M.some((x) => MOVES[x].blows)); }
   /** What may be promised to somebody who only has to touch it: what the order would do now, if he can move and is near enough for it to arrive. slack: metres, for whoever has been shown it already. */
   offers(b = this.p, slack = 0) {
     const w = this.what(b), a = b.act; if (!w || b.stun > 0 || (a && a.k === 'special')) return null; if (w.k === 'finish') return w; if (w.k === 'sign') return this.gap <= 2.2 + slack ? w : null;
@@ -487,7 +490,7 @@ export class Match {
     b.stat.landed++; b.card.landed++;
     b.stat.dmg += dmg; b.card.dmg += dmg;
     if (a.type !== 'straight') b.stat.power++;
-    if (body) { const x = M?.breath || 1; d.st = Math.max(0, d.st - dmg * 2.6 * x); d.stCap = Math.max(d.stMax * 0.4, d.stCap - dmg * 1.1 * x); d.st = Math.min(d.st, d.stCap); }
+    if (body) { const x = M?.breath || 1; d.st = Math.max(d.human ? 0 : Math.min(d.st, d.stMax * WIND), d.st - dmg * 2.6 * x); d.stCap = Math.max(d.stMax * 0.4, d.stCap - dmg * 1.1 * x); d.st = Math.min(d.st, d.stCap); }
     this.hurt(d, dmg * (body ? 0.85 : 1), b, body ? 0.6 : 0.36);
     if (!body) d.daze += ((dmg * (a.type === 'straight' ? 0.8 : 1.15)) / d.chin) * (1 + 0.25 * reel) * (1 + b.aim) * (M?.daze || 1); // and finds the point of the chin
     // Grit follows the share of health taken, so long fights do not hand out more of it.
@@ -606,7 +609,7 @@ export class Match {
   stepInput(p) {
     const Q = p.io.queue, c = Q[0];
     if (!c || p.stun > 0) return;
-    if (this.clock - c.t > KEPT) { Q.shift(); if (c.k === 'special') this.emit('nospecial', { who: p.who, why: 'when', n: c.n }); return; }
+    if (this.clock - c.t > KEPT) { Q.shift(); if (c.k === 'special') this.emit('nospecial', { who: p.who, why: c.dear ? 'grit' : 'when', n: c.n }); return; }
     const a = p.act, move = c.k === 'side' || c.k === 'pivot' || c.k === 'back';
     // The same gesture, going on: what it has turned out to be takes the place of what it had started as, as long as that has not
     // landed. If it has, the gesture has had its punch.
@@ -626,7 +629,7 @@ export class Match {
       if (p.act && isDodge(a) && a.t * a.quick < DODGE[a.k][move ? 'again' : 'free']) return;
       if (a.k === 'hit' && a.t < a.end * (move ? 0.5 : 0.8)) return;
     }
-    const w = c.k === 'special' ? this.what(p) : null; if (c.k === 'special' && !w) return; // the opening may be about to come: the order waits as long as any other
+    const w = c.k === 'special' ? this.what(p) : null; if (c.k === 'special' && !w) { c.dear ||= this.dear(p); return; } // the opening may be about to come: the order waits as long as any other
     Q.shift();
     if (c.k === 'punch') {
       if (isDodge(a)) glide(p); this.throwPunch(p, c.type, side, { again: swap || undefined, n: c.n }).g = c.g || 0; p.io.sentG = c.g || 0;

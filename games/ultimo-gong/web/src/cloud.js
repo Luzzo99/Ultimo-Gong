@@ -1,6 +1,6 @@
 // On claude.ai the game runs in a frame, and a phone may empty a frame's storage when the browser closes.
 // There the career is also kept in the player's own private document. Anywhere else this file does nothing.
-import { farther, repair } from './career.js';
+import { farther, repair, spare, whole } from './career.js';
 
 const PAUSE = 500; // ms: a slider dragged across the screen is one write
 const later = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -20,7 +20,7 @@ export async function openCloud(found) {
   // A copy from an earlier visit, or silence, does not mean that nothing is kept: only a confirmed answer counts.
   await new Promise((ok, no) => ref.onSnapshot((snap) => {
     if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
-    kept = snap.exists ? repair(snap.data()) : null;
+    kept = snap.exists ? repair(whole(snap.data(), spare())) : null;
     if (open && kept) found(kept);
     open = true; ok();
   }, (e) => { off = true; no(e); }));

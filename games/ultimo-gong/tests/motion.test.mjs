@@ -154,3 +154,10 @@ test('the cuff of a glove follows the forearm and closes on it, on every body', 
     for (let i = 0; i < L.length; i++) if (L[i]) { n++; assert.ok(p[i * 3 + 2] < 0.012 && Math.hypot(p[i * 3], p[i * 3 + 1]) < 0.047, 'inside the cuff'); }
     assert.ok(n > 300 && n < L.length / 4, `${n} points of padding`); }
 });
+test('the picture of the skin is in a few large pieces: a crumb of three squares under the jaw was drawn from the piece of what is hidden', async () => {
+  const { boxerGeometry } = await import('../web/src/mesh.js'), g = boxerGeometry('p_nino', 0).geometry, I = g.index.array, up = Array.from({ length: g.attributes.uv.count }, (_, i) => i), top = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, size = {}, seen = new Map();
+  for (let i = 0; i < up.length; i++) { const k = [...'XYZ'].map((c) => g.attributes.position[`get${c}`](i)).concat(g.attributes.uv.getX(i), g.attributes.uv.getY(i)).map((v) => v.toFixed(4)).join(); if (seen.has(k)) up[top(i)] = top(seen.get(k)); else seen.set(k, i); }
+  for (let i = 0; i < I.length; i += 3) { up[top(I[i + 1])] = top(I[i]); up[top(I[i + 2])] = top(I[i]); }
+  for (let i = 0; i < I.length; i += 6) { const k = top(I[i]); size[k] = (size[k] || 0) + 1; }
+  assert.ok(Math.min(...Object.values(size)) > 100, Object.values(size).join(' '));
+});

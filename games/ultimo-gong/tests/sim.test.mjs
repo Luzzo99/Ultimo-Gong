@@ -119,6 +119,11 @@ test('the opponent sees it when the air has gone, and comes in', () => {
   const m = ring({ nerve: 99 }); m.p.st = 0; m.ai.wait = 5; m.punch('straight', 'L'); const ev = run(m, 0.05); assert.ok(find(ev, 'gasp', 'p')); assert.ok(ev.some((e) => e.ev === 'mind' && e.k === 'tired')); assert.ok(m.ai.wait < 0.5, 'he does not wait any longer');
 });
 
+test('blows to the body wear an opponent down, but they do not switch him off: whoever throws nothing else does not win with them', () => {
+  const m = ring({ nerve: 99 }); m.f.hp = m.f.max = m.f.cap = 99999; m.ai.reacts = () => {}; let low = 1; for (let k = 0; k < 60; k++) { m.time = 60; m.p.st = m.p.stMax; m.punch('body', k % 2 ? 'R' : 'L'); for (let t = 0; t < 0.45; t += DT) { m.step(); m.f.rest = 0; low = Math.min(low, m.f.st / m.f.stMax); } }
+  assert.ok(low > 0.14 && low < 0.3, `down to ${(low * 100).toFixed(0)}% of his breath`); m.f.st = 1; m.punch('body', 'L'); run(m, 0.3); assert.ok(m.f.st < m.f.stMax * 0.15, 'and none is given back');
+  const rate = (chain) => { let w = 0; for (let k = 0; k < 20; k++) w += playMatch({ stats: { power: 5.2, speed: 4.4, wind: 4.4, chin: 4.4 }, foe: foe('santoro'), seed: 4000 + k * 71, skill: 'novice', chain }).winner === 'p'; return w / 20; }; assert.ok(rate([['body L', 'body R']]) <= 0.3, 'against the last of the home circuit');
+});
 test('knockdown: alternate taps beat the count, no taps lose the fight', () => {
   for (const tap of [true, false]) {
     const m = ring(); m.p.hp = 1; attack(m, 'hook', 'R', 0.3);

@@ -27,7 +27,7 @@ export const swatch = ({ look: k }) => { // a piece with no colours of its own (
   const all = typeof k === 'string' ? [k] : k.none ? k.sw || [] : [k.main || k.cloth, k.side || k.palm || k.stripe || k.tab || k.knot || k.trim, k.trim, k.band || k.strap || k.accent].filter(Boolean);
   return `<span class="sw${all.length ? '' : ' none'}">${all.map((c) => `<i style="background:${c}"></i>`).join('')}</span>`;
 };
-const record = (r) => `${r.w}-${r.l}${r.d ? `-${r.d}` : ''}`;
+const record = (r) => `${r.w}-${r.l}${r.d ? `-${r.d}` : ''}`, big = (n) => `<i${/^[\d-]{8,}$/.test(n) ? ' class="long"' : ''}>${n}</i>`; // (a long career: a hundred wins, and some draws)
 /** What a boxer looks like on paper: whoever he is, one of the roster, a mate of the gym or somebody's own. */
 const sheetOf = (f) => (BODIES[f.id] ? { cm: BODIES[f.id][0], kg: BODIES[f.id][1], reach: BODIES[f.id][2] } : null);
 const ownSheet = (s) => { const [cm, kg, reach] = measure(s.id || 'p_nino', s.made); return { cm, kg, reach }; }; // the body he has, shaped or not
@@ -170,7 +170,7 @@ export const Pages = {
   /** tab: 0 the world, 1 the belts, 2 the records. weight: only those of one weight, or '' for all. */
   rank(tab = 0, weight = '') {
     const c = this.c, s = c.s, M = T.menu.table, all = table(s), who = (r) => (r.me ? { nick: s.name, img: s.id } : { nick: r.nick, img: r.id }), rec = (r) => r.rec.filter((x, i) => i < 2 || x).join('-'); // the ranking is in all the papers: names and faces are there also of those he has not met yet
-    const cls = (id) => T.roster.classes[id], tabs = seg('rankTab', M.tabs, tab), live = (n, t, more) => `<div class="first live"><p><i>${n}</i><b>${t}</b><small>${more}</small></p><div class="sight" aria-hidden="true"></div></div>`; let first = '', body = '';
+    const cls = (id) => T.roster.classes[id], tabs = seg('rankTab', M.tabs, tab), live = (n, t, more) => `<div class="first live"><p>${big(n)}<b>${t}</b><small>${more}</small></p><div class="sight" aria-hidden="true"></div></div>`; let first = '', body = '';
     if (tab === 0) {
       const rows = weight ? byWeight(all, weight) : all, top = rows[0], t = who(top), W = weights(all);
       first = `<div class="first${top.me ? ' me' : ''}"><span class="him"><img src="${picture(t.img)}" alt=""></span><p><i>1</i><b>${esc(t.nick)}</b><small>${flag(top.cc)} ${cls(top.weight)}, ${rec(top)}<br>${M.points(dots(top.points))}</small></p></div>`;
@@ -202,7 +202,7 @@ export const Pages = {
         ${B.badges.length ? `<h3 class="lbl">${L.badges}</h3><div class="medals">${[...B.badges].reverse().map(([n, id, lost]) => `<span class="${lost ? '' : 'clean'}" role="img" aria-label="${esc(L.badge(n, foeById(id).nick, lost))}" title="${esc(L.badge(n, foeById(id).nick, lost))}"><img src="${face(id)}" alt=""><b>${n}</b></span>`).join('')}</div><p class="why">${B.badges.some((b) => !b[2]) ? L.gold : L.goldNo}</p>` : ''}`;
     else if (tab === 1) body = B.ten.length ? `<h3 class="lbl">${L.ten}</h3><ol class="rows">${B.ten.map(([id, won, how, round, secs, at]) => { const f = foeById(id); return `<li class="rw"><img src="${face(id)}" alt="" loading="lazy"><span class="grow"><b>${esc(f.nick)}</b><small>${L.line(T.result[how], round, how === 'PUNTI' || how === 'ABBANDONO' ? '' : clock(secs))}. ${esc(where(at, f))}</small></span><em class="${won > 0 ? '' : 'far'}">${L.res[won]}</em></li>`; }).join('')}</ol>` : `<p class="why blank">${L.empty}</p>`;
     else body = `<ol class="rows">${CHAPTERS.map(({ id }, i) => { const [name, say, how] = L.chapters[id], now = i === B.chapter; return `<li class="rw${now ? ' on' : i > B.chapter ? ' shut' : ''}"${now ? ' aria-current="step"' : ''}><b class="n">${i + 1}</b><span class="grow"><b>${name}</b><small>${i > B.chapter ? how : say}</small></span>${i < B.chapter ? star(true) : i > B.chapter ? icon('lock') : ''}</li>`; }).join('')}</ol>`;
-    this.set(`<section class="screen pg rank life" data-page="life" data-tab="${tab}">${head(L.title, 'career')}${seg('life', L.tabs, tab)}<div class="first live"><p><i>${record(s.rec)}</i><b>${esc(nameParts(s.name)[0])}</b><small>${called(s)}<br>${L.at(B.chapter + 1, CHAPTERS.length)}</small></p><div class="sight" aria-hidden="true"></div></div><div class="desk"><div class="scroll">${body}</div></div></section>`);
+    this.set(`<section class="screen pg rank life" data-page="life" data-tab="${tab}">${head(L.title, 'career')}${seg('life', L.tabs, tab)}<div class="first live"><p>${big(record(s.rec))}<b>${esc(nameParts(s.name)[0])}</b><small>${called(s)}<br>${L.at(B.chapter + 1, CHAPTERS.length)}</small></p><div class="sight" aria-hidden="true"></div></div><div class="desk"><div class="scroll">${body}</div></div></section>`);
     const on = this.root.querySelector('.life .rw.on'), box = this.root.querySelector('.life .scroll'); if (on) box.scrollTop = Math.max(0, on.offsetTop - box.offsetTop - box.clientHeight * 0.4);
   },
   // ---- the seasons ------------------------------------------------------------------------------------------------------

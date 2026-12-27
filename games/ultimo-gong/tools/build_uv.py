@@ -132,7 +132,7 @@ def main():
             break
         lab = new
 
-    # One piece per island: crumbs (all hidden under the trunks) join the hidden patch.
+    # One piece per island: crumbs join the hidden patch, being under the trunks; those under the jaw are in sight and go to their neighbours.
     for i in range(4):
         left = {q for q in half if lab[q] == i}
         best = []
@@ -148,7 +148,8 @@ def main():
             if len(piece) > len(best):
                 lab[best], best = 4, piece
             else:
-                lab[piece] = 4
+                by = [lab[x] for q in piece for x in near[q] if lab[x] not in (i, 4)]
+                lab[piece] = np.bincount(by).argmax() if by and c[piece, 1].min() > j["armL"][1] else 4
     out = {}
     for i, name in enumerate(ISLANDS):
         qs = half[lab[half] == i]

@@ -151,6 +151,35 @@ export function aside(p, u, b) {
   const lack = U < B ? 0.34 / U + 0.38 / B - Math.abs(d) : 0; return lack > 0 ? (d > 0 ? -lack : lack) : 0;
 }
 
+export const IN = 2.74, inside = (v) => clamp(v, -IN, IN); // cameras stay inside the ropes, or one of them fills the screen
+/** How far one can go from (x, z) along a bearing before the ropes, r at the most. */
+export const room = (x, z, a, r) => { const s = Math.sin(a), c = Math.cos(a); return Math.max(0.3, Math.min(r, s ? (Math.sign(s) * IN - x) / s : r, c ? (Math.sign(c) * IN - z) / c : r)); };
+/** The five places that a finishing move is seen from (SHOTS, specials.js), [tall, wide]. r: how far from the middle of the two; a: how far round from the back of the one who hits;
+ *  go: how much farther round it goes while it lasts; k: how much nearer it comes; t: how long that takes. */
+const SEATS = [
+  { r: [2.45, 2.05], a: [0.62, 1.05], go: [0.14, 0.14], k: 0.95, t: 1.1 }, { r: [2.35, 1.95], a: [2.62, 2.40], go: [-0.12, -0.12], k: 0.90, t: 1.1 }, { r: [2.75, 2.35], a: [2.22, 1.95], go: [0.26, -0.42], k: 0.80, t: 2.2 },
+  { r: [2.75, 2.35], a: [2.62, 2.40], go: [-0.62, -1.05], k: 0.86, t: 2.4 }, { r: [2.55, 2.20], a: [1.30, 1.45], go: [-0.22, -0.25], k: 0.90, t: 2.2 },
+];
+const CLEAR = 1.15, WAYS = [0, 0.2, -0.2, 0.4, -0.4, 0.65, -0.65, 0.95, -0.95, 1.3, -1.3, -1.6, -1.9]; // metres from the middle of a boxer: his arms are in between
+/** Where that camera is t seconds after the cut: { x, z, d, u }. at: the place that seat() has chosen; c: the middle of the two; w: 0 tall screen, 1 wide. */
+export function ride(shot, at, c, w, t) {
+  const S = SEATS[shot], u = clamp(t / S.t), a = at.a + at.sd * u * lerp(...S.go, w), d = Math.min(room(c.x, c.z, a, at.d), at.d * lerp(1, S.k, u)); return { x: inside(c.x + Math.sin(a) * d), z: inside(c.z + Math.cos(a) * d), d, u };
+}
+/** Chooses that place, once, at the cut: { a, d, sd, off }, off when it is not the one asked for. The one that is asked for where there is room; near the ropes more to the side, or from the other one, or from behind the one who hits: never
+ *  through somebody's arm on the way, nor so near that the two of them do not fit, nor with one behind the other. way: the bearing of the back of the one who hits; sd: the side of the hand that ends it; both: where the two are. */
+export function seat(shot, c, way, sd, w, both) {
+  const S = SEATS[shot], r = lerp(...S.r, w); let best = null;
+  for (const side of [sd, -sd]) for (const v of WAYS) {
+    const at = { a: way + side * (lerp(...S.a, w) + v), sd: side, off: v !== 0 || side !== sd }; at.d = room(c.x, c.z, at.a, r); let near = 9, bad = 0;
+    for (let i = 0; i < 7; i++) {
+      const q = ride(shot, at, c, w, (S.t * i) / 6), [m, n] = both.map((b) => Math.hypot(b.x - q.x, b.z - q.z)), t = Math.atan2(both[0].x - q.x, both[0].z - q.z) - Math.atan2(both[1].x - q.x, both[1].z - q.z), gap = Math.abs(Math.atan2(Math.sin(t), Math.cos(t)));
+      near = Math.min(near, m, n); bad += Math.max(0, gap / 2 + 0.25 / Math.min(m, n) - lerp(0.38, 0.85, w)) + Math.max(0, 0.38 / Math.min(m, n) + 0.32 / Math.max(m, n) - gap - 0.08);
+    }
+    at.cost = Math.abs(v) * 0.45 + (r - at.d) + (side === sd ? 0 : 0.35) + bad * 0.8 + Math.max(0, CLEAR - near) * 12; if (!best || at.cost < best.cost) best = at;
+  }
+  return best;
+}
+
 /**
  * What right and up on the screen are for the feet: { r, f }, to his right and towards the opponent. From behind the player,
  * up is forwards; the more the camera goes to one side, the more the feet follow the picture. az: degrees, see frame().

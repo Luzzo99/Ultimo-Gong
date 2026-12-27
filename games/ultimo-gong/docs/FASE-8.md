@@ -47,16 +47,16 @@ comprato**.
 
 | Tappa | Chi pesta a caso | Principiante | Medio | Esperto |
 | --- | --- | --- | --- | --- |
-| *Campione dei campioni, per confronto* | 0% | 0% | 48% | 100% |
-| Origami | 12% | 22% | 87% | 100% |
-| Campana | 0% | 1% | 71% | 100% |
-| Falco | 11% | 19% | 86% | 100% |
-| Baleniere | 0% | 1% | 70% | 100% |
-| Vulcano | 6% | 3% | 78% | 100% |
+| *Campione dei campioni, per confronto* | 0% | 0% | 51% | 100% |
+| Origami | 14% | 22% | 87% | 100% |
+| Campana | 0% | 1% | 74% | 100% |
+| Falco | 13% | 20% | 86% | 100% |
+| Baleniere | 0% | 1% | 69% | 100% |
+| Vulcano | 5% | 3% | 79% | 100% |
 | Aquilone | 0% | 7% | 66% | 100% |
-| Il Notaio | 6% | 7% | 76% | 100% |
-| Eclissi | 3% | 2% | 73% | 100% |
-| Il Ritratto | 1% | 1% | 56% | 100% |
+| Il Notaio | 5% | 7% | 76% | 100% |
+| Eclissi | 1% | 2% | 71% | 100% |
+| Il Ritratto | 0% | 1% | 54% | 100% |
 
 Il margine è di circa 3 punti in più o in meno. Nessuno dei nove è più difficile del campione dei campioni, che c'era già: chi è
 arrivato fin lì può finire.
@@ -68,19 +68,23 @@ quelle da maestro comprate dal primo giorno.
 
 | Tappa | Senza mosse | Insegnate dalla carriera | Comprate |
 | --- | --- | --- | --- |
-| Campana | 71% | 97% | 96% |
-| Baleniere | 70% | 94% | 92% |
-| Aquilone | 66% | 90% | 86% |
-| Eclissi | 73% | 95% | 93% |
-| Il Ritratto | 56% | 89% | 89% |
+| Campana | 74% | 94% | 96% |
+| Baleniere | 69% | 92% | 92% |
+| Aquilone | 66% | 91% | 87% |
+| Eclissi | 71% | 95% | 91% |
+| Il Ritratto | 54% | 91% | 86% |
 
 Le mosse aiutano molto, quelle comprate non aiutano di più. Chi non spende arriva alla fine con le stesse possibilità.
 
 ### Le tappe di prima
 
-Sono rimaste com'erano. Le 21 tappe obbligatorie del giro del mondo sono state giocate 60 volte ciascuna con gli stessi semi
-dalla versione di prima e da questa: le percentuali sono identiche in ogni casella. Anche i 486 incontri di controllo finiscono allo stesso modo, colpo per
-colpo.
+L'atto nuovo non le ha toccate: giocate 60 volte ciascuna con gli stessi semi dalla versione di prima e da questa, le 21 tappe
+obbligatorie del giro del mondo davano le stesse percentuali in ogni casella.
+
+Dopo è cambiata una regola, per tutti gli avversari guidati dal gioco: i colpi al corpo non gli tolgono più l'ultimo 15% del fiato.
+Senza fiato si copriva e basta, e chi colpiva solo lì vinceva anche l'ultimo incontro (vedi [FIGHTFLOW](FIGHTFLOW.md#provato)).
+Per questo i 486 incontri di controllo non sono più identici colpo per colpo a quelli di prima: ne vince 293 invece di 292.
+Le tabelle di questa pagina sono rifatte con la regola nuova; le 150 stagioni simulate più sotto sono di prima.
 
 ## I pugili nuovi
 
@@ -91,13 +95,13 @@ schede e le storie sono in [FASE-5](FASE-5.md).
 | --- | --- | --- | --- | --- |
 | Europa | Marionetta | Praga | 54% | 96% |
 | Messico | Talpa | Puebla | 63% | 100% |
-| Messico | Ancora | Veracruz | 38% | 100% |
+| Messico | L'Ancora | Veracruz | 38% | 100% |
 | Stati Uniti | Murale | Atlanta | 51% | 100% |
 | Stati Uniti | Spazzaneve | Minneapolis | 43% | 100% |
 | Medio Oriente | Gambetto | Erevan | 46% | 98% |
-| Medio Oriente | Nodo | Isfahan | 59% | 98% |
+| Medio Oriente | Nodo | Isfahan | 58% | 98% |
 | Asia | Arciere | Ulan Bator | 50% | 98% |
-| Resto del mondo | Sarto | Dakar | 46% | 99% |
+| Resto del mondo | Sarto | Dakar | 45% | 99% |
 | Resto del mondo | Domino | San Juan | 43% | 99% |
 
 Incontri vinti su 100, al livello della tappa. L'esperto li vince tutti.
@@ -121,7 +125,7 @@ sono in [GRAFICA](GRAFICA.md).
 | --- | --- | --- |
 | Seconda risposta per ogni occasione | 6: Forbice, Rimbalzo, Chiavistello, Banderuola, Chiodi, Zavorra | Lungo la carriera |
 | Mosse speciali da maestro | 5: Maroso, Baionetta, Maglio, Portone, Girandola | Vincendo una tappa precisa e facoltativa, oppure nella Vetrina |
-| Mosse finali | 4: Altalena, Ancora e, da maestro, Faro e Uragano | Due con un titolo, due con una sfida, oppure nella Vetrina |
+| Mosse finali | 4: Altalena, Fondale e, da maestro, Faro e Uragano | Due con un titolo, due con una sfida, oppure nella Vetrina |
 
 In **Allenamento > Tecniche** si sceglie quale mossa risponde a ogni occasione; l'altra resta di riserva. Quelle da maestro
 colpiscono più forte ma costano più grinta e lasciano scoperti più a lungo. Numeri e misure sono in
@@ -164,8 +168,14 @@ sui prezzi veri della Vetrina. Le quantità sono le stesse.
 
 Cinque campi nuovi, ripuliti all'apertura come gli altri: `book`, `season` e `act` per libro, stagioni e ultimo atto; `deck` e `told`
 per la mossa scelta e per l'avviso «Tecniche nuove», che si vede una volta. La versione del salvataggio è sempre la 2: nessuna
-conversione. Un gioco vecchio apre ancora un salvataggio nuovo, ma perde quello che non conosce: le vittorie del nuovo atto, il
-libro e le stagioni.
+conversione.
+
+Un gioco vecchio (una pagina rimasta aperta, un telefono non ancora aggiornato) apre ancora un salvataggio nuovo, ma al primo
+salvataggio butta via quello che non conosce: le vittorie del nuovo atto e contro i pugili nuovi, i loro premi e la crescita,
+la mossa finale scelta se è nuova, le risposte scelte, il libro, le stagioni. Restano borsa, record, allenamento e tutto il resto.
+Per questo il gioco nuovo tiene accanto una seconda copia, `ultimo-gong-more`, che il vecchio non tocca. Quando la stessa carriera
+torna senza libro, quello che manca rientra da lì e quello che il vecchio ha aggiunto resta (`whole()` in `web/src/career.js`),
+anche se il salvataggio arriva dalla copia in rete. La copia è sul telefono dove si è giocato con la versione nuova.
 
 L'ordine della lista `ACT` è l'ordine degli incontri. Dopo la pubblicazione non va più inserito niente in mezzo: chi fosse già
 oltre quella riga tornerebbe indietro.
@@ -189,7 +199,7 @@ oltre quella riga tornerebbe indietro.
 
 | Prova | Esito |
 | --- | --- |
-| `node --test tests/*.test.mjs` (43 file) | 644 prove, 0 fallite |
+| `node --test tests/*.test.mjs` (59 file) | 807 prove, 0 fallite |
 | Carriera finita con la versione pubblicata, riaperta con questa | Avviso, mappa, una difesa vinta: niente perso |
 | Le tre Leggende e l'ultimo incontro | Vinti nel browser, il Ritratto fino alla pagina finale e ritorno nel menu |
 | Carriera nuova, dal titolo al primo incontro vinto | Verticale e orizzontale, nessun errore |
@@ -201,10 +211,10 @@ Tutto in Chromium, con dita simulate e un giocatore automatico che schiva meglio
 ## Da sapere
 
 - Il gioco intero passa da 12,9 a 14,6 MB. I corpi nuovi si scaricano al primo incontro con uno di loro.
-- Se la mossa finale parte con l'avversario alle corde, la seconda inquadratura può finire molto vicina al suo busto (mezzo metro
-  nella misura peggiore). Succedeva già prima di questa fase, il codice della telecamera non è cambiato.
+- Con l'avversario alle corde o nell'angolo la mossa finale si guarda da dove c'è posto: più di lato, dall'altra parte, o da dietro
+  chi colpisce. Prima la telecamera poteva finire dentro un braccio; adesso resta sempre a più di un metro dal centro dei due.
 - Su uno schermo di 320 × 568 con la tacca, che nessun telefono in commercio ha, l'avviso di Ada copre ancora una parte di «Carriera».
   Sui telefoni piccoli veri adesso resta libera.
 - I giocatori simulati servono a confrontare, non dicono quanto si diverte una persona: nessuno ha ancora giocato l'atto dall'inizio
   alla fine con le sue dita.
-- Non ancora provato su un iPhone o un telefono Android vero, né nel motore di Safari.
+- Non ancora provato su un iPhone o un telefono Android vero. Nel motore di Safari, su Linux, solo una parte: titolo, menu e Stagioni.

@@ -90,7 +90,7 @@ per andare avanti, e chi ha già vinto tutto li trova come incontri nuovi.
 | --- | --- | --- | --- | --- |
 | Europa | Marionetta | Praga | leggeri | illusionista: più di tre colpi su dieci non partono |
 | Messico | Talpa | Puebla | piuma | demolitore basso e fitto, sempre sotto |
-| Messico | Ancora | Veracruz | supermedi | incassatore: fermo, e la corda si tira piano |
+| Messico | L'Ancora | Veracruz | supermedi | incassatore: fermo, e la corda si tira piano |
 | Stati Uniti | Murale | Atlanta | welter | completo: sopra, sotto, sopra |
 | Stati Uniti | Spazzaneve | Minneapolis | mediomassimi | incalzatore: avanti piano, senza fermarsi mai |
 | Medio Oriente | Gambetto | Erevan | leggeri | illusionista a mani basse, ti regala un pezzo |

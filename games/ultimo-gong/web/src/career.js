@@ -15,7 +15,7 @@ import { fault, own, places, sane as series } from './combos.js';
 import { DUEL, finishersOf, movesOf, slotOf, SLOTS as WAYS, techniques } from './specials.js';
 import { ahead, beat, BOOST, own as order, purseOf, sane, stop, stopOpen, suits, zone, zoneOpen, ZONES } from './world.js';
 
-const KEY = 'ultimo-gong';
+const KEY = 'ultimo-gong', MORE = `${KEY}-more`;
 export const VERSION = 2; // 2: the record of growth of each boxer. An older save is kept aside, as it was, the first time it is read.
 
 export const GEAR = [
@@ -193,9 +193,18 @@ export function farther(a, b) {
   return way(b) > way(a) ? b : a;
 }
 
+/** A game from before the book opens this save too (a page left open, a phone that has not updated), throws away what it does not know and, saved more often, wins everywhere.
+ *  spare: the same career as this game wrote it last, kept beside the other. What has gone comes back from there; what the old game has added stays. */
+export function whole(raw, spare) {
+  if (!raw || !spare?.book || raw.book || !(raw.born ? raw.born === spare.born : !spare.born && raw.id && raw.id === spare.id)) return raw;
+  const list = (x) => (Array.isArray(x) ? x : []), both = (k) => [...new Set([...list(raw[k]), ...list(spare[k])])], s = { ...raw, won: both('won'), own: both('own'), boxers: { ...spare.boxers, ...raw.boxers }, finish: raw.finish || spare.finish };
+  for (const k of ['book', 'season', 'act', 'told', 'deck']) s[k] = spare[k]; if (raw.rec?.l > spare.rec?.l) s.book = { ...s.book, run: 0 };
+  s.gear = { ...raw.gear }; for (const k in BASE) if (s.gear[k] === BASE[k] && stop(item(spare.gear?.[k])?.stop)?.act) s.gear[k] = spare.gear[k]; return s; // (the trophy of the last gong: for the old game it is nothing, and he is back in the plain ones)
+}
+
 export class Career {
   /** hired: ids of the boxers he can use besides the ones he has beaten; taught: of the techniques he can use besides the ones he has won. */
-  constructor(store, { hired = [], taught = [] } = {}) { this.store = store || browserStore(); this.hired = new Set(hired); this.taught = new Set(taught); const raw = this.store.read(); this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.last = this.text(); this.before = null; } // before: the ranking as it was before the last fight, while the game is open: it is not saved
+  constructor(store, { hired = [], taught = [] } = {}) { this.store = store || browserStore(); this.hired = new Set(hired); this.taught = new Set(taught); const raw = whole(this.store.read(), this.store.spare?.()); this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.last = this.text(); this.before = null; } // before: the ranking as it was before the last fight, while the game is open: it is not saved
   /** The name under which the game has the body of his own boxer: the face's own, until somebody who can make bodies says otherwise (maker.js). */
   mesh(face) { return face; }
   /** A save from before this version is set aside untouched, once, before anything is written over it. */
@@ -414,10 +423,13 @@ export class Career {
   wear(id) { const g = item(id); if (!g || !this.s.own.includes(id)) return false; this.s.gear[g.slot] = id; this.save(); return true; }
 }
 
+/** The copy that only this game writes: see whole(). */
+export const spare = () => { try { return JSON.parse(localStorage.getItem(MORE)); } catch { return null; } };
 /** localStorage, or the native app when the page runs inside it. */
 export function browserStore() {
   let mem = null;
   return {
+    spare,
     cloud: null, // set by main.js where the page has a place of its own to keep the career
     /** Sets a copy of an older save aside, once: it is never read back by the game, and never overwritten. */
     backup(raw) { try { if (!localStorage.getItem(`${KEY}-v${raw.v || 1}`)) localStorage.setItem(`${KEY}-v${raw.v || 1}`, JSON.stringify(raw)); } catch { /* no room, or private mode */ } },
@@ -428,7 +440,7 @@ export function browserStore() {
     },
     write(s, there = false) {
       mem = s; const t = JSON.stringify(s);
-      try { localStorage.setItem(KEY, t); } catch { /* private mode: keep it in memory */ }
+      for (const k of [KEY, MORE]) try { localStorage.setItem(k, t); } catch { /* private mode: keep it in memory */ }
       if (shell.has('save')) shell.tell('app.save', { data: t }); else try { window.webkit?.messageHandlers?.gong?.postMessage({ k: 'save', data: t }); } catch { /* not in the app */ }
       if (this.cloud && !there) this.cloud.write(t);
     },

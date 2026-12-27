@@ -156,7 +156,7 @@ export const CHALLENGERS = [
 
   // ---- Medio Oriente ------------------------------------------------------------------------------------------
   {
-    id: 'bosforo', first: 'Emre', nick: 'Bosforo', last: 'Karaca', zone: 'medio', lv: 7.3, from: 'Istanbul, Turchia', record: '32-4', purse: 3000,
+    id: 'bosforo', first: 'Orkun', nick: 'Bosforo', last: 'Denizel', zone: 'medio', lv: 7.3, from: 'Istanbul, Turchia', record: '32-4', purse: 3000,
     hp: 344, power: 1.656, speed: 1.12, chin: 1.25, stamina: 165, tell: 450, gap: [550, 1150], heart: 0.85, poise: 14, nerve: 4, rounds: 3,
     size: 1.019, feet: { pace: 1.06, mass: 1.25, turn: 215, lag: 0.12, commit: 0.28, range: 1.48, press: 0.80, circ: 0.35, out: 0.05, moves: { slip: 3, side: 2 } },
     guard: { hi: 0.52, lo: 0.30, react: 0.40, slip: 0.14, adapt: 0.08, counter: 0.34 },
@@ -191,7 +191,7 @@ export const CHALLENGERS = [
     ada: 'Parte a razzo a ogni ripresa, poi cala. I primi dieci secondi coprili e basta: il tuo momento arriva dopo.',
   },
   {
-    id: 'monsone', first: 'Arjun', nick: 'Monsone', last: 'Deshpande', zone: 'asia', lv: 7.7, from: 'Mumbai, India', record: '31-3', purse: 3000,
+    id: 'monsone', first: 'Arjun', nick: 'Monsone', last: 'Kolwankar', zone: 'asia', lv: 7.7, from: 'Mumbai, India', record: '31-3', purse: 3000,
     hp: 425, power: 1.518, speed: 1.18, chin: 1.10, stamina: 200, tell: 440, gap: [500, 1300], heart: 0.85, poise: 12, nerve: 5, rounds: 3,
     size: 1.016, feet: { pace: 1.10, mass: 1.05, turn: 225, lag: 0.12, commit: 0.28, range: 1.50, press: 0.75, circ: 0.35, out: 0.05, moves: { slip: 3, side: 2 } },
     guard: { hi: 0.48, lo: 0.26, react: 0.38, slip: 0.16, adapt: 0.08, counter: 0.28 },
@@ -328,7 +328,7 @@ export const CHALLENGERS = [
     ada: 'Ti lavora solo sotto. Tieni i gomiti stretti, e quando si piega per entrare il montante è lì che lo aspetta.',
   },
   {
-    id: 'ancora', first: 'Nazario', nick: 'Ancora', last: 'Utrera', zone: 'messico', lv: 6.4, from: 'Veracruz, Messico', record: '33-7', purse: 2700,
+    id: 'ancora', first: 'Nazario', nick: 'L’Ancora', last: 'Utrera', zone: 'messico', lv: 6.4, from: 'Veracruz, Messico', record: '33-7', purse: 2700,
     hp: 437, power: 2.323, speed: 0.94, chin: 1.45, stamina: 130, tell: 520, gap: [900, 1750], heart: 0.95, poise: 18, nerve: 5, rounds: 3,
     size: 0.953, feet: { pace: 0.86, mass: 1.42, turn: 170, lag: 0.16, commit: 0.31, range: 1.30, press: 0.70, circ: 0.10, out: 0, moves: { slip: 1, sway: 1 } },
     guard: { hi: 0.62, lo: 0.24, react: 0.34, slip: 0.04, adapt: 0.06, counter: 0.34 },
@@ -339,7 +339,7 @@ export const CHALLENGERS = [
     ada: 'Non si sposta e non va giù. Però i suoi colpi vengono tutti da sotto: stai a un passo e mezzo e non ti trova.',
   },
   {
-    id: 'murale', first: 'Desmond', nick: 'Murale', last: 'Whitlock', zone: 'usa', lv: 6.2, from: 'Atlanta, Stati Uniti', record: '27-4', purse: 2400,
+    id: 'murale', first: 'Desmond', nick: 'Murale', last: 'Quarles', zone: 'usa', lv: 6.2, from: 'Atlanta, Stati Uniti', record: '27-4', purse: 2400,
     hp: 383, power: 1.474, speed: 1.14, chin: 1.05, stamina: 170, tell: 470, gap: [650, 1300], heart: 0.8, poise: 12, nerve: 4, rounds: 3,
     size: 0.978, feet: { pace: 1.10, mass: 0.96, turn: 230, lag: 0.12, commit: 0.29, range: 1.52, press: 0.60, circ: 0.45, out: 0.15, moves: { slip: 3, side: 2, sway: 1 } },
     guard: { hi: 0.46, lo: 0.24, react: 0.38, slip: 0.20, adapt: 0.08, counter: 0.28 },
@@ -378,8 +378,8 @@ export const CHALLENGERS = [
     guard: { hi: 0.44, lo: 0.26, react: 0.38, slip: 0.28, adapt: 0.08, counter: 0.26 },
     seqs: [[4, 'R L R'], [3, 'R L R L'], [3, 'BR BL R'], [2, 'L R BL'], [2, 'R BL R L'], [1, 'R L R L HR']],
     sig: { name: 'Mille Nodi', tip: 'Otto colpi piccoli, uno accanto all’altro. Guardia chiusa e pazienza: solo l’ultimo tira davvero il filo, e va schivato.', script: 'R L R L BR BL R w220 HL*', tell: 400, flow: 0.44, dmg: 1.15, open: 1350 },
-    bio: 'Restaura tappeti da quando aveva sei anni: settanta nodi al minuto, a occhi chiusi. Ne ha diciannove, e nessuno gli ha ancora spiegato che ci si può anche stancare.',
-    lines: { pre: 'Quanti ne vuoi? Io ne faccio settemila al giorno.', win: 'Stretto bene. Non si scioglie più.', lose: 'Ne ho saltato uno. Dove?' },
+    bio: 'La pazienza gliel’ha insegnata la nonna, davanti al telaio: settanta nodi al minuto, a occhi chiusi. Ha diciannove anni, e nessuno gli ha ancora spiegato che ci si può anche stancare.',
+    lines: { pre: 'Non li contare. Io stringo e basta.', win: 'Stretto bene. Non si scioglie più.', lose: 'Ne ho saltato uno. Dove?' },
     ada: 'Colpi da poco, ma non finiscono. Non contarli: fermalo con uno grosso quando entra, e ricomincia da capo.',
   },
   {
@@ -452,7 +452,7 @@ export const CHALLENGERS = [
   },
   // The man of the photograph on the wall of the gym.
   {
-    id: 'ritratto', first: 'Amadeo', nick: 'Il Ritratto', last: 'Sosa', zone: 'mondo', lv: 11.5, boss: true, from: 'Montevideo, Uruguay', record: '71-0', purse: 30000,
+    id: 'ritratto', first: 'Telmo', nick: 'Il Ritratto', last: 'Irigaray', zone: 'mondo', lv: 11.5, boss: true, from: 'Montevideo, Uruguay', record: '71-0', purse: 30000,
     hp: 1000, power: 1.82, speed: 1.18, chin: 1.30, stamina: 185, tell: 390, gap: [600, 1250], heart: 1, poise: 16, nerve: 4, rounds: 7,
     size: 1.023, feet: { pace: 1.10, mass: 1.08, turn: 245, lag: 0.08, commit: 0.24, range: 1.60, press: 0.50, circ: 0.45, out: 0.25, moves: { slip: 4, sway: 3, side: 2, pivot: 3 } },
     guard: { hi: 0.58, lo: 0.30, react: 0.50, slip: 0.24, adapt: 0.11, counter: 0.44 },

@@ -7,7 +7,7 @@ import { GOALS } from './games.js';
 import { give, order } from './net.js';
 
 /** Raised when the rules or the numbers of an exercise change: a phone with an old page and the server would not count the same points. */
-export const RULES = 1;
+export const RULES = 2;
 /** Whether there are rules to play it with. */
 export const can = (kind) => Object.hasOwn(CLOCK, kind) || Object.hasOwn(FLOOR, kind);
 /** It is played on the rules of the ring: its tape is made of orders. */
