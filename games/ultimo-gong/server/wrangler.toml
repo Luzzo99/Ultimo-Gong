@@ -65,7 +65,7 @@ new_sqlite_classes = ["LinkObject"]
 [[kv_namespaces]]
 binding = "LIVE"
 
-# How many requests from the same address: all of them, new accounts, rooms, notices of the shops. The numbers of the namespaces are only names.
+# How many requests from the same address: all of them, new accounts, rooms, notices of the shops, receipts. With IPv6 what counts is the first half of the address, the same for a whole home. The numbers of the namespaces are only names.
 [[ratelimits]]
 name = "CALLS"
 namespace_id = "1001"
@@ -85,6 +85,11 @@ simple = { limit = 60, period = 60 }
 name = "NOTES"
 namespace_id = "1004"
 simple = { limit = 600, period = 60 }
+
+[[ratelimits]]
+name = "PAPERS"
+namespace_id = "1005"
+simple = { limit = 30, period = 60 }
 
 # ---- staging: the same, with accounts of its own and the test shops ----------------------------------------------------
 [env.staging.vars]
@@ -133,3 +138,8 @@ simple = { limit = 60, period = 60 }
 name = "NOTES"
 namespace_id = "2004"
 simple = { limit = 600, period = 60 }
+
+[[env.staging.ratelimits]]
+name = "PAPERS"
+namespace_id = "2005"
+simple = { limit = 30, period = 60 }

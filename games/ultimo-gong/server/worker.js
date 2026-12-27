@@ -1,6 +1,6 @@
 // The server on Cloudflare: a Worker sends each code to its own Durable Object, which keeps the room while somebody is in
 // it, and each account of the training sessions to another one, which keeps it for good. `npx wrangler deploy` in this folder publishes it; `npx wrangler dev` runs it here (README.md says all of it, step by step).
-import { CHANCE, digest, gate, parse, Rates, reply, take } from './api.js';
+import { CHANCE, digest, gate, house, PAPERS, parse, Rates, reply, take } from './api.js';
 import { shops } from './banks.js';
 import { CONFIG } from './config.js';
 import { open } from './doors.js';
@@ -73,14 +73,14 @@ function kit(env) { let k = made.get(env); if (!k) { const { banks, ssv } = shop
 async function desk(env) {
   const { banks, ssv, live, links } = kit(env), { C, text } = await live.get(); return { C, banks: { ...PROVIDERS, ...banks }, ssv, boss: env.OWNER_KEY || '', links, log, now: Date.now, tell: async (m) => { const r = await post(named(env.ACCOUNTS, env, m.id), { ...m, ...(text && { live: text }) }); return { status: r.status, body: await r.json() }; } };
 }
-const to = (a) => new Response(a.text || null, { status: a.status, headers: a.headers }), from = (request) => request.headers.get('CF-Connecting-IP') || '';
+const to = (a) => new Response(a.text || null, { status: a.status, headers: a.headers }), from = (request) => house(request.headers.get('CF-Connecting-IP'));
 
 /** The training sessions: what can be refused without waking anybody is refused here. The limits on the addresses are Cloudflare's own (wrangler.toml). */
 async function sessions(request, env, path) {
   const H = request.headers, g = gate({ method: request.method, path, origin: H.get('Origin') || '', auth: H.get('Authorization') || '' }, CONFIG); if (g.answer) return to(g.answer);
   const { op, cors } = g, no = (status, error) => to(reply(status, { error }, cors)), key = from(request);
   try {
-    for (const B of [env.CALLS, op === 'hello' && env.HELLOS]) if (B && !(await B.limit({ key })).success) return no(429, 'busy');
+    for (const B of [env.CALLS, op === 'hello' && env.HELLOS, PAPERS.includes(op) && env.PAPERS]) if (B && !(await B.limit({ key })).success) return no(429, 'busy');
     const text = await take(request, CONFIG.body); if (text === null) return no(413, 'size'); const body = parse(text); if (!body) return no(400, 'json');
     const id = op === 'hello' ? CHANCE.id() : g.id, secret = op === 'hello' ? CHANCE.secret() : g.secret, out = await way({ op, id, hash: await digest(secret), body }, H.get('Origin'), await desk(env)); if (op === 'hello' && out.status === 200) out.body.token = `${id}.${secret}`; return to(reply(out.status, out.body, cors));
   } catch (e) { console.error(e); return no(500, 'server'); }

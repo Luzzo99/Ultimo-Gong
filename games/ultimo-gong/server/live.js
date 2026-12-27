@@ -38,12 +38,13 @@ export function shown(C, now) {
     offers: C.market.offers.filter(ahead).map((o) => pick(o, ['id', 'title', 'what', 'off', 'from', 'to'])), news: C.news.filter((n) => ahead(n) && (n.from ?? 0) <= now) };
 }
 
-/** The configuration as it is now, asked for again after half a minute. kv: { get(key, how) }, or nothing. If it cannot be read what there was before stays. Returns { C, text: '' if nothing is put over it }. */
+/** The configuration as it is now, asked for again after half a minute, once for everybody who is waiting. kv: { get(key, how) }, or nothing. If it cannot be read what there was before stays, and if there was nothing it is tried again at once by the next one. Returns { C, text: '' if nothing is put over it }. */
 export class Live {
-  constructor(C, kv, { now = Date.now, log = () => {} } = {}) { Object.assign(this, { base: C, kv, now, log, C, text: '', bad: '', at: -Infinity }); }
-  async get() {
-    if (!this.kv || this.now() - this.at < FRESH) return this; this.at = this.now(); let text = ''; try { text = (await this.kv.get(KEY, { type: 'text', cacheTtl: 60 })) || ''; } catch (e) { this.log('live', String(e)); return this; }
-    if (text !== this.text && text !== this.bad) this.put(text); return this;
+  constructor(C, kv, { now = Date.now, log = () => {} } = {}) { Object.assign(this, { base: C, kv, now, log, C, text: '', bad: '', at: -Infinity, reading: null }); }
+  async get() { if (this.kv && this.now() - this.at >= FRESH) await (this.reading ||= this.read().finally(() => { this.reading = null; })); return this; }
+  async read() {
+    const was = this.at; let text = ''; try { text = (await this.kv.get(KEY, { type: 'text', cacheTtl: 60 })) || ''; } catch (e) { this.log('live', String(e)); if (was > -Infinity) this.at = this.now(); return; } this.at = this.now();
+    if (text !== this.text && text !== this.bad) this.put(text);
   }
   /** Puts a text over the configuration, or nothing of it. */
   put(text) { try { this.C = text ? blend(this.base, text) : this.base; this.text = text; this.bad = ''; } catch (e) { this.log('live: all of it is ignored', e.message); this.C = this.base; this.text = ''; this.bad = text; } return this; }

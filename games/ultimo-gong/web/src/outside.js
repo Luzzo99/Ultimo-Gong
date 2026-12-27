@@ -6,7 +6,7 @@ import { owed } from './clips.js';
 import { metrics } from './metrics.js';
 import { Privacy } from './privacy.js';
 import { Remote } from './remote.js';
-import { papers } from './till.js';
+import { LATER, papers } from './till.js';
 import { esc } from './hud.js';
 import { T } from './text.js';
 
@@ -15,7 +15,7 @@ const root = () => document.documentElement.style;
 
 export class Outside {
   constructor(app) {
-    Object.assign(this, { app, bridge: shell, keyboard: false, edges: {}, at: '', last: '', deep: null, asleep: false, late: false }); this.remote = new Remote({ told: () => this.heard() }); this.privacy = new Privacy(app); this.banner = new Banner(shell, { lay: (px) => { root().setProperty('--ad', `${px}px`); document.documentElement.classList.toggle('ad', px > 0); } });
+    Object.assign(this, { app, bridge: shell, keyboard: false, edges: {}, at: '', last: '', deep: null, asleep: false, late: false, wait: 0, tries: 0 }); this.remote = new Remote({ told: () => this.heard() }); this.privacy = new Privacy(app); this.banner = new Banner(shell, { lay: (px) => { root().setProperty('--ad', `${px}px`); document.documentElement.classList.toggle('ad', px > 0); } });
     if (shell.inside) this.insets(shell.host.insets || {}); app.ads.limit(this.remote.ads);
   }
   /** Real money may be spoken of. */
@@ -28,8 +28,8 @@ export class Outside {
   /** Once the title is on the screen. */
   start() {
     const B = shell, A = this.app; this.remote.ask(); if (!B.inside) return; new MutationObserver(() => { if (this.late) return; this.late = true; queueMicrotask(() => { this.late = false; this.seen(); }); }).observe(A.ui.host, { childList: true, subtree: true });
-    B.hear('app.insets', (d) => { this.insets(d); A.layout(); this.look(); }); B.hear('app.back', () => this.back()); B.hear('app.pause', () => { this.asleep = true; A.away(); }); B.hear('app.resume', () => { this.asleep = false; A.back(); this.remote.ask(); }); B.hear('store.update', (d) => this.sold(d));
-    B.hello().then((r) => { if (r.insets || r.keyboard !== undefined) { this.insets({ ...r.insets, keyboard: r.keyboard }); A.layout(); } this.seen(); }); addEventListener('resize', () => this.look()); for (const k of ['focusin', 'focusout']) addEventListener(k, () => setTimeout(() => this.look(), 0)); this.sweep();
+    B.hear('app.insets', (d) => { this.insets(d); A.layout(); this.look(); }); B.hear('app.back', () => this.back()); B.hear('app.pause', () => { this.asleep = true; A.away(); }); B.hear('app.resume', () => { this.asleep = false; A.back(); this.remote.ask(); this.soon(); }); B.hear('store.update', (d) => this.sold(d));
+    B.hello().then((r) => { if (r.insets || r.keyboard !== undefined) { this.insets({ ...r.insets, keyboard: r.keyboard }); A.layout(); } this.seen(); }); addEventListener('resize', () => this.look()); addEventListener('online', () => this.soon()); for (const k of ['focusin', 'focusout']) addEventListener(k, () => setTimeout(() => this.look(), 0)); this.sweep();
   }
   insets(d) { for (const k in SIDES) if (Number.isFinite(d[k])) { this.edges[k] = Math.max(0, Math.min(200, d[k])); root().setProperty(SIDES[k], `${this.edges[k]}px`); } if (typeof d.keyboard === 'boolean') this.keyboard = d.keyboard; }
   /** The server has said something new. */
@@ -47,7 +47,7 @@ export class Outside {
   }
   look() {
     const A = this.app, P = this.privacy, typing = this.keyboard || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'range' && document.activeElement.type !== 'checkbox', p = this.page, modal = !!this.modal;
-    this.banner.look({ mode: A.mode, page: p, modal, keyboard: typing, w: innerWidth, h: innerHeight, ok: A.ads.on && !A.ads.removed && P.s.can && !!P.s.age && !P.child && this.remote.ads.banner && A.ads.net?.started });
+    this.banner.look({ mode: A.mode, page: p, modal, keyboard: typing, w: innerWidth, h: innerHeight, ok: A.ads.on && !A.ads.spared && P.s.can && !!P.s.age && !P.child && this.remote.ads.banner && A.ads.net?.started });
     const deep = !CALM.includes(A.mode) || modal || !!this.root.querySelector('.head .icon'); if (deep !== this.deep && shell.platform === 'android') { this.deep = deep; shell.tell('app.depth', { back: deep }); }
   }
   /** What has to be asked once (privacy.js), if this is the moment. */
@@ -76,11 +76,16 @@ export class Outside {
   }
 
   // ---- purchases and videos of another moment ------------------------------------------------------------
-  /** What was paid and has not arrived, and a video that was watched and not paid: looked for when the game is opened, without anybody having to ask. Only between fights, and only where there is a profile; also while the parts online are shut, that stops nothing of what is paid. */
+  /** What was paid and has not arrived, first, and a video that was watched and not paid: looked for when the game is opened, without anybody having to ask, and then again, later and later, until the server has answered. Only between fights, and only where there is a profile; also
+   *  while the parts online are shut, that stops nothing of what is paid. The profile is asked also when it has not said yet whether it has paid for no advertisements. */
   async sweep() {
-    const A = this.app; this.swept = false; if (!CALM.includes(A.mode)) return; this.swept = true; if (!A.member) return; let some = papers().length > 0 || !!owed(); if (!some && shell.has('store')) try { some = !!(await shell.ask('store.owed')).items?.length; } catch { /* the store does not answer: the next time */ }
-    if (!some) return; const acc = await A.online(); if (!acc || (!acc.state && (await acc.hail()).error)) return; await acc.clips.claim(); await acc.till.sweep((name) => A.toast(T.online.market.got(name))); if (A.mode === 'menu') this.fresh();
+    const A = this.app; clearTimeout(this.wait); this.wait = 0; this.swept = false; if (!CALM.includes(A.mode)) return; this.swept = true; if (!A.member) return; let some = papers().length > 0 || !!owed() || (A.ads.on && A.ads.unsure); if (!some && shell.has('store')) try { some = !!(await shell.ask('store.owed')).items?.length; } catch { /* the store does not answer: the next time */ }
+    if (!some) return; const acc = await A.online(), no = acc && !acc.state && (await acc.hail()).error; if (LATER.includes(no)) return this.later(); if (!acc || no) return;
+    await acc.till.sweep((name) => A.toast(T.online.market.got(name))); if (acc.till.due) this.later(); else { this.tries = 0; acc.clips.claim(); } if (A.mode === 'menu') this.fresh();
   }
+  /** The server did not answer: it is asked again after a while, or as soon as there is a sign that it could (soon). */
+  later() { clearTimeout(this.wait); this.wait = setTimeout(() => this.sweep(), Math.min(600000, 15000 * 2 ** this.tries++)); }
+  soon() { if (this.wait) { this.tries = 0; this.sweep(); } }
   /** The store has something to say by itself: a purchase that a parent has approved, one made outside the game, a refund. A receipt goes to the server in any case. */
   async sold(d) {
     if (d.state === 'pending') return this.app.toast(T.online.market.bank.late); if (!d.receipt) return; const A = this.app; if (d.state === 'refunded') { if (!A.member) return; const acc = A.acc || (await A.online()); if (!acc) return; if (!acc.state) await acc.hail(); await acc.ask('receipt', { receipt: String(d.receipt) }); return this.fresh(); }

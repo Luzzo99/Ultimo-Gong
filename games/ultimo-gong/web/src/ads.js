@@ -27,27 +27,31 @@ const network = (id) => (shell.inside ? (shell.has('ads') ? inApp(shell) : null)
  * to know first what the server calls that video, { user, data }; null from it: nothing was shown.
  */
 export class Ads {
-  constructor({ id = adsId(), store = device(), now = Date.now, online = () => globalThis.navigator?.onLine !== false, net = null, hush = () => {} } = {}) {
-    Object.assign(this, { store, now, online, hush, net: net && id ? net : network(id), pending: false, busy: false, hushed: false, barred: false, most: { on: true, first: FIRST, every: EVERY, day: DAY, reward: true } }); this.s = this.read();
+  constructor({ id = adsId(), store = device(), now = Date.now, online = () => globalThis.navigator?.onLine !== false, net = null, hush = () => {}, member = () => false } = {}) {
+    Object.assign(this, { store, now, online, hush, member, net: net && id ? net : network(id), pending: false, busy: false, hushed: false, barred: false, most: { on: true, first: FIRST, every: EVERY, day: DAY, reward: true } }); this.s = this.read();
   }
   /** barred: nobody is to see any here, whatever the network: whoever is under fourteen. */
   get on() { return !!this.net && !this.barred && this.most.on; }
   get asks() { return !!this.net?.asks; }
   /** What the server would like: taken only where it is stricter than the numbers above. */
   limit({ on = true, first = 0, every = 0, day = DAY, reward = true } = {}) { this.most = { on: on !== false, first: Math.max(FIRST, first), every: Math.max(EVERY, every), day: Math.min(DAY, day), reward: reward !== false }; }
-  read() { try { const s = JSON.parse(this.store.getItem(KEPT)), d = Array.isArray(s.day) ? s.day.map(Number) : []; return { n: s.n | 0, at: +s.at || 0, off: !!s.off, ...(d.length === 2 && d.every(Number.isFinite) && { day: d }) }; } catch { return { n: 0, at: 0, off: false }; } }
+  read() { try { const s = JSON.parse(this.store.getItem(KEPT)), d = Array.isArray(s.day) ? s.day.map(Number) : []; return { n: s.n | 0, at: +s.at || 0, off: !!s.off, told: !!s.told, ...(d.length === 2 && d.every(Number.isFinite) && { day: d }) }; } catch { return { n: 0, at: 0, off: false, told: false }; } }
   /** How many have been shown today. */
   get today() { const d = this.s.day; return d && d[0] === Math.floor(this.now() / 86400000) ? d[1] : 0; }
   keep() { try { this.store.setItem(KEPT, JSON.stringify(this.s)); } catch { /* private mode: remembered until the game is closed */ } }
   get removed() { return this.s.off; }
+  /** He has an account, and it has not said yet on this device whether he has paid for none: the app has kept his key, and what this page remembered is gone. */
+  get unsure() { return !this.s.told && this.member(); }
+  /** None that comes by itself. */
+  get spared() { return this.s.off || this.unsure; }
   /** What the online account says. */
-  note(removed) { if (!!removed !== this.s.off) { this.s.off = !!removed; this.keep(); } }
+  note(removed) { if (!!removed !== this.s.off || !this.s.told) { this.s.off = !!removed; this.s.told = true; this.keep(); } }
   /** Gets ready what may be shown soon, and nothing else. */
-  warm() { if (!this.on || !this.online()) return; const inter = !this.s.off && this.s.n >= this.most.first - 1; if (inter || this.asks) this.net.warm?.({ inter, reward: this.most.reward }); }
+  warm() { if (!this.on || !this.online()) return; const inter = !this.spared && this.s.n >= this.most.first - 1; if (inter || this.asks) this.net.warm?.({ inter, reward: this.most.reward }); }
   /** A fight of one's own is over. */
   fought() { if (!this.on) return; this.s.n++; this.pending = true; this.keep(); }
   /** Whether one is to be shown now, before going on from the result. */
-  get due() { const since = this.now() - this.s.at, M = this.most; return this.on && this.pending && !this.busy && !this.s.off && this.s.n > M.first && (since >= M.every || since < 0) && this.today < M.day && this.online() && (this.net.has?.() ?? true); }
+  get due() { const since = this.now() - this.s.at, M = this.most; return this.on && this.pending && !this.busy && !this.spared && this.s.n > M.first && (since >= M.every || since < 0) && this.today < M.day && this.online() && (this.net.has?.() ?? true); }
   /** Silent while the network is on the screen, and again as before however it ends. */
   async quiet(f) { let on = false; const start = () => { on = this.hushed = true; this.hush(true); }, end = () => { if (on) { on = this.hushed = false; this.hush(false); } }; try { return await f({ start, end }); } finally { end(); } }
   /** Shows it, if it is due. It always comes back: a network that does not answer does not stop the game. */
@@ -116,7 +120,7 @@ export function adsense(id, win = globalThis.window, wait = WAIT) {
 }
 
 /**
- * The advertisements of the app (AdMob), through the bridge. start(age): only after the consent, and only then anything is asked for. Everything is made ready beforehand: a tap never waits for the network. ready(kind) is
+ * The advertisements of the app (AdMob), through the bridge. start(age): only after the consent, and only then anything is asked for. fresh: the choices have changed, and what was got ready before them is thrown away, here and in the app. Everything is made ready beforehand: a tap never waits for the network. ready(kind) is
  * called when one has come. After a no it asks again later and later, never by itself: only when somebody passes by.
  */
 export function inApp(bridge, { now = Date.now, wait = WAIT } = {}) {
@@ -127,7 +131,7 @@ export function inApp(bridge, { now = Date.now, wait = WAIT } = {}) {
   bridge.hear('ads.state', (d) => { if (d.kind in has) set(d.kind, d.ready === true); });
   return Object.assign(net, {
     has: () => net.started && has.inter,
-    async start(age) { try { net.started = (await bridge.ask('ads.start', { age })).ready === true; } catch { /* no consent, or no network: the next time that the game is opened */ } return net.started; },
+    async start(age, fresh = false) { if (fresh) for (const k in has) { has[k] = false; next[k] = no[k] = 0; } try { net.started = (await bridge.ask('ads.start', { age, ...(fresh && { fresh }) })).ready === true; } catch { /* no consent, or no network: the next time that the game is opened */ } return net.started; },
     stop() { net.started = false; },
     warm({ inter = true, reward = true } = {}) { if (inter) load('inter'); if (reward) load('reward'); },
     async between(h) { if (!net.started || !has.inter) { load('inter'); return 'none'; } return (await show('inter', h)).shown === true ? 'shown' : 'none'; },

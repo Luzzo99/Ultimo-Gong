@@ -43,11 +43,12 @@ export function google({ pkg, key, push = null, eats = (sku) => /^(gems|coins)_/
     /** text: { google: { token, sku } } from the phone, or the body of a notice. null: it is neither. */
     async verify(text, headers = {}) { let b; try { b = JSON.parse(text); } catch { return null; } if (b?.message) return notice(b, headers.authorization); return typeof b?.google?.token === 'string' ? look(b.google.token) : null; },
     list: () => [],
+    asks: (text) => /^\s*\{\s*"google"/.test(text), // it costs a question to Google, and those are counted
     again: (p) => JSON.stringify({ google: { token: p.tx, sku: p.sku } }),
     async done(p) { if (p.kind !== 'paid' || !p.due) return; if (!SKU.test(p.sku)) throw new Error('google sku'); await ask(`/purchases/products/${encodeURIComponent(p.sku)}/tokens/${encodeURIComponent(p.tx)}:${eats(p.sku) ? 'consume' : 'acknowledge'}`, true); },
-    /** Everything whose money has gone back since then, whoever has asked for it: a notice may get lost, this does not. Google remembers thirty days. */
-    async *sweep(since) {
-      let page = ''; for (let i = 0; i < PAGES; i++) { const r = await ask(`/purchases/voidedpurchases?type=0&startTime=${Math.floor(Math.max(since, now() - 29 * DAY))}${page && `&token=${encodeURIComponent(page)}`}`), l = (r?.voidedPurchases || []).filter((v) => TOKEN.test(v.purchaseToken || '')); if (l.length) yield l.map((v) => gone(v.purchaseToken)); page = r?.tokenPagination?.nextPageToken || ''; if (!page) break; }
+    /** Everything whose money has gone back since then, whoever has asked for it: a notice may get lost, this does not. Google remembers thirty days. rest: as in apple.js. */
+    async *sweep(since, rest = {}) {
+      let { from, page } = rest.voided || { from: Math.floor(Math.max(since, now() - 29 * DAY)), page: '' }; for (let i = 0; i < PAGES; i++) { const r = await ask(`/purchases/voidedpurchases?type=0&startTime=${from}${page && `&token=${encodeURIComponent(page)}`}`), l = (r?.voidedPurchases || []).filter((v) => TOKEN.test(v.purchaseToken || '')); if (l.length) yield l.map((v) => gone(v.purchaseToken)); page = r?.tokenPagination?.nextPageToken || ''; if (!page) { delete rest.voided; break; } rest.voided = { from, page }; }
     },
   };
 }

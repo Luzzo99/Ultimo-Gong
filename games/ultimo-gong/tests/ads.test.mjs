@@ -89,9 +89,18 @@ test('never more than so many a day, and what the server asks for is taken only 
 });
 
 const app = async (o = {}, start = true) => { const win = phoneApp(o), B = new Bridge(win), A = win.__app; B.hello(); const w = { win, B, A, now: 1e12, hushed: [] }; w.net = inApp(B, { now: () => w.now, wait: 50 }); if (start) await w.net.start('adult'); w.ads = new Ads({ id: 'app', net: w.net, store: shelfStore(), now: () => w.now, online: () => true, hush: (on) => w.hushed.push(on) }); w.fight = () => { w.ads.fought(); return w.ads.due ? w.ads.show() : Promise.resolve('none'); }; return w; };
+test('the key of an account is here and what the account has said is not, as after putting the app back: nothing comes by itself until it has said it', async () => {
+  const w = phone(); let member = true; w.ads.member = () => member; w.now += EVERY; for (let i = 0; i < 5; i++) { w.now += EVERY; assert.equal(await w.fight(), 'none'); } assert.equal(w.ads.unsure, true); assert.ok(await w.ads.offer(), 'whoever wants a video has it'); w.ads.note(false); assert.equal(w.ads.unsure, false); w.now += EVERY; assert.equal(await w.fight(), 'shown');
+  const again = new Ads({ id: 'x', store: w.store, net: w.net, now: () => w.now, online: () => true, member: () => true }); assert.equal(again.unsure, false, 'it is remembered'); again.note(true); assert.equal(again.spared, true); member = false; const alone = phone({ store: shelfStore() }); alone.ads.member = () => member; for (let i = 0; i < FIRST; i++) await alone.fight(); assert.equal(await alone.fight(), 'shown', 'with no account there is nobody to wait for');
+});
+
 test('in the app: nothing is asked for before the consent, everything is ready beforehand, and nobody waits for one that is not', async () => {
   const w = await app({}, false); w.ads.s.n = 5; w.ads.warm(); await nap(10); assert.equal(w.A.count('ads.load'), 0, 'not started'); assert.equal(await w.fight(), 'none'); w.A.o.consent = { can: false }; assert.equal(await w.net.start('adult'), false); w.A.o.consent = { can: true }; assert.equal(await w.net.start('teen'), true); assert.equal(w.A.last('ads.start').age, 'teen');
   w.ads.warm(); w.ads.warm(); await nap(10); assert.deepEqual(w.A.log.filter((x) => x.op === 'ads.load').map((x) => x.a.kind), ['inter', 'reward'], 'one of each, once'); assert.equal(await w.fight(), 'shown'); assert.deepEqual(w.hushed, [true, false], 'silence, and the sound again'); await nap(10); assert.equal(w.A.count('ads.load'), 3, 'the next one is got ready'); assert.deepEqual(w.A.faults, []);
+});
+
+test('in the app: other choices about the advertisements throw away what was got ready before them', async () => {
+  const w = await app(); w.ads.s.n = 5; w.ads.warm(); await nap(10); assert.equal(w.net.has(), true); assert.equal('fresh' in w.A.last('ads.start'), false); w.A.o.nofill = true; assert.equal(await w.net.start('adult', true), true); assert.equal(w.A.last('ads.start').fresh, true); assert.equal(w.net.has(), false); assert.equal(await w.fight(), 'none'); w.A.o.nofill = false; w.ads.warm(); await nap(10); assert.equal(w.net.has(), true, 'another one is asked for at once'); assert.equal(await w.fight(), 'shown'); assert.deepEqual(w.A.faults, []);
 });
 
 test('in the app: with nothing to show the game goes straight on, and the network is asked later and later', async () => {

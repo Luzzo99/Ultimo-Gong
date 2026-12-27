@@ -32,7 +32,8 @@ Stanno nella pagina del gioco (`web/src/ads.js`), non nelle app: valgono allo st
   gemme. Toglie annunci e striscia. Si rimborsa e si ritrova con «Ripristina gli acquisti» come gli altri ordini. I
   video facoltativi restano.
 - Senza rete non compare nessun annuncio e il gioco va avanti come sempre; chi ha comprato non ne vede nemmeno prima
-  che il profilo online sia caricato (il dispositivo se lo ricorda).
+  che il profilo online sia caricato (il dispositivo se lo ricorda). Se l'app è stata tolta e rimessa e ha ancora la
+  chiave del profilo, gli annunci aspettano che il server dica se li ha tolti.
 
 ## Età e consenso, nelle app
 

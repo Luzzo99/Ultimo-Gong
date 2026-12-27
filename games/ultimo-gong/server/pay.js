@@ -3,7 +3,8 @@
 //
 // A provider: { id, live: false for one that only pretends, priced: its proofs say how much was paid (a shop of apps sells at its own prices, in its own currencies, and only the thing counts),
 //   open(order) → what the phone needs to pay it, verify(text, headers) → [proofs], [] if there is nothing to do, null if it is not something of his, list(ref) → [texts of the payments of that customer], done(proof): it has been delivered,
-//   again(proof) → a text that verify() will read, where done() has to be tried until it is heard; sweep(since): [proofs] at a time, of what it had to say and nobody has heard }.
+//   again(proof) → a text that verify() will read, where done() has to be tried until it is heard; asks(text) → whether to read it he has to be asked, and only so many times a minute; sweep(since, rest): [proofs] at a time, of what it had to
+//   say and nobody has heard: what there was no time for he writes in rest, and finds it there the next time }.
 // A proof: { provider, live, tx, kind: 'paid', 'refund', 'unrefund' or 'pending', sku: what was sold, order: or null if it does not know, ref: the customer, or null when it was bought outside the game, cents, currency: or null,
 //   seq: a number, or null, that grows with every change of the same payment (the time of the notice, for the real ones): an old notice shown again, of a refund that was then undone or the other way round, changes nothing,
 //   due: done() is still waited for }.
@@ -13,7 +14,7 @@
 // request and never in it; it is written; and only after that the provider is told that it is delivered. Every step can be done twice.
 //
 // The shops of the apps sell also when nobody here is waiting, and to whoever then changes phone: for them there is the index (links.js), that says whose a payment is. One of a customer that is known goes to him, whoever brings it; one
-// without a name to the first who brings it; and what is for ever, not Coins and not gems, follows whoever asks for his purchases back to a new account, that takes it from the old one, a few times a year.
+// without a name, or in the name of an account that is not there any more, to the first who brings it; and what is for ever, not Coins and not gems, follows whoever asks for his purchases back to a new account, that takes it from the old one, a few times a year.
 import { NONE } from './links.js';
 import { no } from './ledger.js';
 import { lasting, pieces } from './shop.js';
@@ -40,29 +41,31 @@ async function sift(bank, said) {
 async function each(l, n, f) { const out = []; for (let i = 0; i < l.length; i += n) out.push(...(await Promise.all(l.slice(i, i + n).map(f)))); return out; }
 
 /** The account that has had it until now lets go: only then the index forgets that it was there. An account that is not there any more has nothing to let go of. */
-async function part(k, L, X) { const r = await X.tell({ op: 'release', id: L.from, body: {}, k }); if (r.body.error && r.status !== 401) throw new Error(`release ${r.body.error}`); return X.links.of(k, { do: 'left' }); }
-/** What is for ever follows its customer to the account that he has now. */
+async function part(k, L, X) { const r = await X.tell({ op: 'release', id: L.from, body: {}, k, turn: L.turn }), { error } = r.body; if (error && r.status !== 401 && error !== 'receipt') throw new Error(`release ${error}`); if (error === 'receipt') await X.links.of(k, { do: 'void' }); return X.links.of(k, { do: 'left' }); } // receipt: its money has gone back a moment ago
+/** What is for ever follows its customer to the account that he has now: only when that one can really have it the other lets go. */
 async function move(p, L, me, X) {
   if (!lasting(p.sku, X.C)) return no('other'); if (pieces(p.sku).every((id) => me.own.includes(id))) return { known: true }; // he has it already: it is not turned into gems
   if (L.id) { const r = await X.tell({ op: 'release', id: L.id, body: {}, k: p.k, look: true }); if (r.body.error && r.status !== 401) return no(r.body.error); }
-  const N = await X.links.of(p.k, { do: 'move', from: L.id, to: me.id, sku: p.sku, most: X.C.market.orders.moves }); if (N.error || N.id !== me.id) return no(N.error || 'other'); if (N.from) await part(p.k, N, X); X.log('moved', { sku: p.sku, k: p.k }); p.moved = true; return { id: me.id };
+  const t = await X.tell({ op: 'settle', id: me.id, body: {}, look: true, proofs: [{ ...p, mine: true, moved: true, turn: (L.turn || 0) + 1 }] }), why = t.body.error || t.body.results[0].error; if (why) return no(why);
+  const N = await X.links.of(p.k, { do: 'move', from: L.id, to: me.id, sku: p.sku, most: X.C.market.orders.moves }); if (N.error || N.id !== me.id) return no(N.error || 'other'); if (N.from) await part(p.k, N, X); X.log('moved', { sku: p.sku, k: p.k }); p.moved = true; p.turn = N.turn; return { id: me.id };
 }
 /** Whose a payment of a shop of apps is. me: { id, ref, own } of who has brought it, or null if nobody has; take: he is asking for his purchases back. Returns { id: the account that it goes into }, { known: there is nothing left to do } or an error. */
 async function place(p, me, X, take) {
   const mine = me && (!p.ref || p.ref === me.ref); if (p.kind === 'pending') return mine ? { id: me.id } : no('other'); let L = await X.links.of(p.k);
   if (!L) {
-    const id = mine ? me.id : p.ref ? await X.links.who(p.ref) : null; if (id) L = await X.links.of(p.k, { do: 'claim', v: { id, sku: p.sku } }); // the first who writes: somebody else may have been quicker
+    const id = mine ? me.id : (p.ref ? await X.links.who(p.ref) : null) || (me && p.kind === 'paid' ? me.id : null); if (id) L = await X.links.of(p.k, { do: 'claim', v: { id, sku: p.sku } }); // the first who writes: somebody else may have been quicker
     else if (p.kind === 'refund') { await X.links.of(p.k, { do: 'void', sku: p.sku }); return { known: true }; } else if (!take || !me) return no('other'); else L = { id: '' };
   }
-  p.sku ||= L.sku || null; if (L.from) L = await part(p.k, L, X); if (L.moves?.length) p.moved = true;
+  p.sku ||= L.sku || null; if (L.from) L = await part(p.k, L, X); if (L.moves?.length) p.moved = true; p.turn = L.turn || 0; if (L.void) p.void = true;
   if (!L.id) { if (p.kind !== 'paid') { await X.links.of(p.k, { do: p.kind === 'refund' ? 'void' : 'back' }); return { known: true }; } if (L.void) return no('receipt'); if (!take || !me) return no('other'); return move(p, L, me, X); }
-  return me && take && p.kind === 'paid' && L.id !== me.id ? move(p, L, me, X) : { id: L.id };
+  return !me || !take || p.kind !== 'paid' || L.id === me.id ? { id: L.id } : L.void ? no('receipt') : move(p, L, me, X);
 }
 /**
  * What has been said goes into the account, a few at a time, and is written; then the provider is told that it is delivered, and if it does not hear it will be told again. me: { id, ref, own } of who has brought it, or { id } of whom it is of.
+ * late: how many times more, when a payment has changed hands just while it was on its way to the account that had it before.
  * Returns { out: the last answer of the account, results: one for each proof }.
  */
-async function enter(me, bank, proofs, X, take = false) {
+async function enter(me, bank, proofs, X, take = false, late = 2) {
   const results = Array(proofs.length), groups = new Map(); let out = null;
   for (const [i, p] of proofs.entries()) {
     let to = bank.priced ? { id: me.id } : null; if (!to) { if (p.kind !== 'refund' && !p.live && !X.C.sandbox && !X.C.trial) { results[i] = no('receipt'); continue; } to = await place(p, me, X, take); p.mine = true; } // mine: the index has answered for it, whatever name it was paid under
@@ -72,10 +75,11 @@ async function enter(me, bank, proofs, X, take = false) {
     const part_ = l.slice(i, i + MANY).map((j) => [j, proofs[j]]), own = !me || id === me.id, r = await X.tell({ op: 'settle', id, body: {}, pay: (own && me?.pay) || null, proofs: part_.map(([, p]) => p) }); if (own) out = r;
     for (const [n, [j, p]] of part_.entries()) {
       const x = r.body.results?.[n] || no(r.body.error); if (x.error === 'what') X.log('unknown product', { sku: p.sku, provider: bank.id }); results[j] = own || x.error ? x : no('other'); // it has gone to whom it is of, and who has brought it has nothing to do with it
-      if (x.error) continue; const late = bank.again && (p.due || p.kind === 'pending'); if (late) await X.links.todo(bank.id, { do: 'add', k: p.k, text: bank.again(p) }); if (p.kind === 'pending') continue;
-      try { await bank.done?.(p); if (late) await X.links.todo(bank.id, { do: 'del', k: p.k }); } catch (e) { X.log('not told', { provider: bank.id, sku: p.sku, why: String(e) }); } // next time
+      if (x.error) continue; if (!bank.priced && ['refund', 'unrefund'].includes(p.kind)) await X.links.of(p.k, { do: x.is === 'refunded' ? 'void' : 'back' }); const tell = bank.again && (p.due || p.kind === 'pending'); if (tell) await X.links.todo(bank.id, { do: 'add', k: p.k, text: bank.again(p) }); if (p.kind === 'pending') continue;
+      try { await bank.done?.(p); if (tell) await X.links.todo(bank.id, { do: 'del', k: p.k }); } catch (e) { X.log('not told', { provider: bank.id, sku: p.sku, why: String(e) }); } // next time
     }
-  } return { out, results };
+  }
+  const l = results.flatMap((r, i) => (r.late && late ? [i] : [])); if (l.length) { const r = await enter(me, bank, l.map((i) => proofs[i]), X, take, late - 1); if (r.out) out = r.out; for (const [n, i] of l.entries()) results[i] = r.results[n]; } return { out, results };
 }
 const refuse = (out, error, status = 409) => ({ status, body: { error, state: out.body.state } });
 /** The answer to who is asking, with the account as it is after what has gone in. */
@@ -89,15 +93,15 @@ const WAYS = {
   },
   /** One payment, of now. What is of another account goes to that one, and the answer is 'other': there is nothing left for this phone to do. */
   async receipt(m, bank, X) {
-    const who = await X.tell({ ...m, op: 'auth' }); if (who.body.error) return who; if (!bank) return refuse(who, 'pay'); let l; try { l = await hear(bank, m.body.receipt); } catch (e) { X.log('receipt', String(e)); return refuse(who, 'unreachable', 503); } if (!l?.length) return refuse(who, 'receipt');
+    const who = await X.tell({ ...m, op: 'auth', asks: bank?.asks?.(m.body.receipt) ? 1 : 0 }); if (who.body.error) return who; if (!bank) return refuse(who, 'pay'); if (who.body.inner.asks === 0) return refuse(who, 'busy', 429); let l; try { l = await hear(bank, m.body.receipt); } catch (e) { X.log('receipt', String(e)); return refuse(who, 'unreachable', 503); } if (!l?.length) return refuse(who, 'receipt');
     const { out, results } = await enter(bearer(m, who), bank, l, X), r = results.find((x) => !x.error); if (r?.pending) return { status: 202, body: { pending: true, order: r.order, state: after(who, out) } };
     return { status: r ? 200 : 409, body: { ...(r ? { order: r.order, got: r.got, ...(r.again && { again: true }) } : { error: results[0].error }), state: after(who, out) } };
   },
-  /** Everything that this customer has paid, wherever he did, and the receipts that he brings: only what is missing is given. A shop that does not answer (down) does not stop the others; rest: receipts that there was no time to look at. */
+  /** Everything that this customer has paid, wherever he did, and the receipts that he brings: only what is missing is given. A shop that does not answer (down) does not stop the others; rest: receipts that there was no time to look at, or that there have been too many of. */
   async restore(m, bank, X) {
-    const who = await X.tell({ ...m, op: 'auth' }); if (who.body.error) return who; const all = Object.values(X.banks), { ref } = who.body.inner, own = Array.isArray(m.body.receipts) ? [...new Set(m.body.receipts)] : [], now = own.slice(0, MOST); if (!all.length) return refuse(who, 'pay'); const results = [], down = []; let last = null;
+    const all = Object.values(X.banks), own = Array.isArray(m.body.receipts) ? [...new Set(m.body.receipts)] : [], first = own.slice(0, MOST), dear = first.filter((t) => all.some((b) => b.asks?.(t))), who = await X.tell({ ...m, op: 'auth', asks: dear.length }); if (who.body.error) return who; const { ref, asks = dear.length } = who.body.inner, over = new Set(dear.slice(asks)), now = first.filter((t) => !over.has(t)), rest = own.length - now.length; if (own.length && !now.length) return refuse(who, 'busy', 429); if (!all.length) return refuse(who, 'pay'); const results = [], down = []; let last = null;
     for (const b of all) try { const l = (await each([...(ref ? await b.list(ref) : []), ...now], ATONCE, (text) => hear(b, text))).flatMap((x) => x || []), { out, results: r } = await enter(bearer(m, who), b, l, X, true); if (out) last = out; results.push(...r); } catch (e) { X.log('restore', b.id, String(e)); down.push(b.id); }
-    const good = results.filter((r) => !r.error), state = after(who, last), more = { ...(down.length && { down }), ...(own.length > MOST && { rest: own.length - MOST }) }; if (down.length && !good.length) return { status: 503, body: { error: 'unreachable', state } }; if (own.length && !good.length) return { status: 409, body: { error: results[0]?.error || 'receipt', state } };
+    const good = results.filter((r) => !r.error), state = after(who, last), more = { ...(down.length && { down }), ...(rest && { rest }) }; if (down.length && !good.length) return { status: 503, body: { error: 'unreachable', state } }; if (own.length && !good.length) return { status: 409, body: { error: results[0]?.error || 'receipt', state } };
     return { status: 200, body: { got: good.filter((r) => !r.again && r.order?.state === 'paid').map((r) => r.order), known: good.filter((r) => r.again).length, ...more, state } };
   },
   /** Only where there is a provider that pretends: what somebody would do on its page. A refund goes the way that a real one goes, from the provider to the server, without waiting for the phone. */
@@ -134,6 +138,10 @@ export async function sweep({ links = NONE, log = () => {}, now = Date.now, ...X
   const done = {}; for (const bank of Object.values(X.banks)) if (bank.sweep) {
     const n = (done[bank.id] = { again: 0, news: 0, failed: 0 }), start = now(), T = await links.todo(bank.id), go = async (f) => { try { await f(); } catch (e) { n.failed++; log('sweep', bank.id, String(e)); } };
     for (const [k, { text }] of Object.entries(T?.list || {})) await go(async () => { const l = (await hear(bank, text)) || []; await deliver(bank, l, { ...X, links, log }); n.again++; if (!l.some((p) => p.due || p.kind === 'pending')) await links.todo(bank.id, { do: 'del', k }); });
-    await go(async () => { const OVER = 86400000; for await (const said of bank.sweep(Math.max(0, (T?.at || 0) - OVER))) { const l = await sift(bank, said); n.news += (await deliver(bank, l, { ...X, links, log })).filter((r) => !r.error && !r.again).length; } await links.todo(bank.id, { do: 'swept', at: start }); });
+    await go(async () => {
+      const OVER = 86400000, rest = { ...T?.rest }, begun = T?.begun || start, more = () => links.todo(bank.id, { do: 'more', rest, begun }); // at: only when everything has been heard
+      try { for await (const said of bank.sweep(Math.max(0, (T?.at || 0) - OVER), rest)) { const l = await sift(bank, said); n.news += (await deliver(bank, l, { ...X, links, log })).filter((r) => !r.error && !r.again).length; } } catch (e) { await more(); throw e; }
+      if (Object.keys(rest).length) { await more(); log('sweep', bank.id, 'there is more: the next time'); } else await links.todo(bank.id, { do: 'swept', at: begun });
+    });
   } return done;
 }

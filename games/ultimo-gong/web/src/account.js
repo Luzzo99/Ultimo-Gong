@@ -87,11 +87,11 @@ export class Account {
   get pages() { const { app: { ui }, career } = this; return { __proto__: ui, get c() { return career; }, set: (html) => ui.set(html.replace(/class="screen ([^"]*)"/, 'class="screen $1 online"')) }; }
 
   // ---- the line to the server ---------------------------------------------------------------------
-  /** One question. Returns the answer, with { error } when it is a no or when nobody has answered. */
+  /** One question. Returns the answer, with { error } when it is a no or when nobody has answered: also when what has come is not from our server, but from something on the way to it. */
   async ask(op, body = {}) {
-    let out; try {
-      const r = await fetch(`${this.host}/t/${op}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(op !== 'hello' && this.token ? { authorization: `Bearer ${this.token}` } : {}) }, body: JSON.stringify(body), signal: AbortSignal.timeout(PATIENCE), cache: 'no-store' }); out = await r.json();
-    } catch { return { error: 'unreachable' }; }
+    let out, fine; try {
+      const r = await fetch(`${this.host}/t/${op}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(op !== 'hello' && this.token ? { authorization: `Bearer ${this.token}` } : {}) }, body: JSON.stringify(body), signal: AbortSignal.timeout(PATIENCE), cache: 'no-store' }); fine = r.ok; out = await r.json();
+    } catch { return { error: 'unreachable' }; } if (!out || typeof out !== 'object' || (typeof out.error !== 'string' && (out.error || !fine || Array.isArray(out)))) return { error: 'unreachable' };
     if (out.token) this.hold(out.token);
     if (out.state) { const s = (this.state = out.state); this.at = performance.now(); this.career = new Career({ read: () => ({ ...s.career, name: this.app.career.s.name, sessions: s.sessions.left }), write() {} }, { hired: Object.keys(s.own || {}) }); this.gifts(); if ('noads' in s) this.app.ads?.note(s.noads); } return out;
   }
@@ -147,7 +147,7 @@ export class Account {
   }
   /** Who he is and how things are: the first time ever the server makes him an account. */
   hail() { return this.ask(this.token ? 'state' : 'hello', this.me); }
-  async refresh() { if (this.asking) return; this.asking = true; const out = await this.hail(); this.asking = false; if (!out.error) this.again(); }
+  async refresh() { if (this.asking) return; this.asking = true; try { if (!(await this.hail()).error) this.again(); } finally { this.asking = false; } }
   get waiting() { return !!this.app.ui.root.querySelector('[data-page="onwait"]'); }
   /** A page with one thing to say. */
   say(text, more = '') { this.stop(); this.app.ui.set(`<section class="screen pg train online" data-page="onwait">${head(T.online.title, 'acc')}<div class="air sight" aria-hidden="true"></div><div class="desk">${text}${more}</div></section>`); }
@@ -181,8 +181,8 @@ export class Account {
   }
   /** Who takes real money here, or null: then there is none on any page. Nobody does for whoever is under fourteen, and while the server says that it is not the moment. */
   get sells() { const p = (this.shop?.list || this.state)?.pay || null; return p && this.app.host.money ? p : null; }
-  /** What this many gems are worth in money, or '' where nobody takes any. */
-  worth(gems) { return this.sells ? this.till.worth(gems, this.state?.gem) : ''; }
+  /** What this many gems, or Coins, are worth in money, or '' where nobody takes any. */
+  worth(n, k = 'gems') { return this.sells ? this.till.worth(n, this.state?.[k === 'coins' ? 'coin' : 'gem']) : ''; }
   /** A video for a session, or after an exercise: from the button. */
   async clip(place, el) { const page = el.closest('.clip7'); if ((await this.clips.watch(place, el)) && page?.isConnected && place === 'train') page.remove(); }
   /** Lets the time go by on a page that shows it. */
@@ -194,10 +194,10 @@ export class Account {
   corner(id) { const f = ALL.find((x) => x.id === id); return { id, known: this.hired, who: f ? { id, name: f.nick, sub: `${f.first} ${f.last}`, rec: f.record, worth: overall(this.fighter(id).ten) } : null }; }
   /** The two balances, in the header of every page of the account: a touch tells how they are earned and where they have gone. */
   get wallet() { if (!this.state) return ''; const { coins: c = 0, gems: g } = this.state, O = T.online; return `<button class="wallet${(dots(c) + dots(g)).length > 10 ? ' many' : ''}" data-a="mk" data-v="goals" aria-label="${O.coin(c)}, ${O.gem(g)}"><span${c < 0 ? ' class="low"' : ''}><b>${dots(c)}</b>${icon('coin')}</span><span${g < 0 ? ' class="low"' : ''}><b>${dots(g)}</b>${icon('gem')}</span></button>`; }
-  /** The last movements of both, the latest first. */
+  /** The last movements of both, the latest first. Money without how much in an app: only its store knows it. */
   moves(most) {
     const W = T.online.wallet, O = T.online, s = this.state, all = s.moves || s.ledger; return all.slice(-most).reverse().map((e) => { const w = ware(e.item), k = e.coins ? 'coins' : e.gems ? 'gems' : 'eur', n = e[k] || 0, what = w ? O.market.name(w) : e.item === 'noads' ? T.ads.name : W.goals[e.item]?.[0] || T.drills[e.item]?.name || '';
-      return `<li class="rw"><span class="grow"><b>${O.did[e.what] || what || W.other}</b><small>${[O.did[e.what] ? what : '', k === 'eur' ? '' : O.after(e.left)].filter(Boolean).join('. ')}</small></span><em class="row${n < 0 ? ' minus' : ''}">${n > 0 ? '+' : '−'}${k === 'eur' ? O.money(Math.abs(n)) : dots(Math.abs(n))}${k === 'eur' ? '' : icon(k === 'gems' ? 'gem' : 'coin')}</em></li>`; }).join('');
+      return `<li class="rw"><span class="grow"><b>${O.did[e.what] || what || W.other}</b><small>${[O.did[e.what] ? what : '', k === 'eur' ? '' : O.after(e.left)].filter(Boolean).join('. ')}</small></span>${k === 'eur' && this.till.native ? '' : `<em class="row${n < 0 ? ' minus' : ''}">${n > 0 ? '+' : '−'}${k === 'eur' ? O.money(Math.abs(n)) : dots(Math.abs(n))}${k === 'eur' ? '' : icon(k === 'gems' ? 'gem' : 'coin')}</em>`}</li>`; }).join('');
   }
   stop() { clearInterval(this.ticker); this.ticker = 0; }
   /** The time that is left, from the server's answer on: how long ago that was is told by a clock that starts with the page, not by the one of the phone, which can be set. */
