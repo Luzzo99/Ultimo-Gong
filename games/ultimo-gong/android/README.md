@@ -23,7 +23,7 @@ L'app di prova mostra **sempre** annunci finti di Google, qualunque cosa tu abbi
 
 ## Dove va ogni cosa tua
 
-Tre file, tutti in questa cartella.
+Tre file, tutti in questa cartella. Che cosa creare prima, e in quale ordine, è in [docs/NEGOZI.md](../docs/NEGOZI.md).
 
 ### 1. `gradle.properties`
 

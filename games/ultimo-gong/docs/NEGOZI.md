@@ -33,7 +33,7 @@ npx wrangler secret put NOME --env staging      # per il server di prova
 npx wrangler secret put NOME --env=             # per quello vero
 ```
 
-Il comando chiede il valore e non lo mostra. Se è un file, si passa con `<` (gli esempi sono più sotto). Poi il file va in un gestore di password, non
+Il comando chiede il valore e non lo mostra. Se dice che quel server non c'è ancora e propone di crearlo, rispondi di sì. Se è un file, si passa con `<` (gli esempi sono più sotto). Poi il file va in un gestore di password, non
 nella cartella dei download.
 
 **Se una chiave finisce per sbaglio in una chat o nel progetto**, non basta cancellarla: va revocata sul sito dov'è nata e rifatta. Con la chiave di

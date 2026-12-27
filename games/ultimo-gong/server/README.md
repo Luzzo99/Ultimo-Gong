@@ -4,7 +4,8 @@ Fa quattro cose: le stanze delle sfide tra due telefoni, il profilo online (sedu
 i video premiati. In più mostra le pagine che la legge e i negozi chiedono: privacy, condizioni, assistenza, cancellazione.
 
 Oggi è **spento**: non è mai stato pubblicato. Questa pagina dice come accenderlo, un passo alla volta. Dove c'è scritto `IL-TUO-INDIRIZZO` va
-messo l'indirizzo vero del tuo server.
+messo l'indirizzo vero del tuo server. L'elenco di tutto quello che serve, non solo per il server, è in
+[docs/NEGOZI.md](../docs/NEGOZI.md): si comincia da lì.
 
 > **Le chiavi non si scrivono mai in un file di questa cartella, e non si mandano in chat.** Il progetto è pubblico: chi le legge può rimborsare
 > ordini o spendere a nome tuo. Entrano solo con `npx wrangler secret put`, dal tuo computer.
