@@ -145,8 +145,8 @@ jobs:
         run: |
           set +e
           grep -hE "^There (was|were) [0-9]+ failure|^java.lang.AssertionError|^[0-9]+\) |Process crashed|^FAILURES" out/instrument.txt | head -12 | while IFS= read -r l; do echo "::error::API ${{ matrix.api }}: $(echo "$l" | cut -c1-900)"; done
-          # What the page and the app have written, in one note: the errors first, then the end.
-          l=$({ grep -aE ' [EF]/(Oath|chromium|AndroidRuntime|DEBUG|libc) *\(' out/logcat.txt | head -20; echo ...; grep -aE ' [VDIWEF]/(Oath|chromium|cr_[A-Za-z]*) *\(' out/logcat.txt | tail -40; } | cut -c7-330 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          # What the page, the app and the test have written, in one note.
+          l=$(grep -avE '^-----' out/own.txt | tail -70 | cut -c7-420 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
           echo "::notice title=API ${{ matrix.api }}, what the app wrote::$l"
           { echo "### API ${{ matrix.api }}"; echo; echo '```'; grep -E "^OK|^Tests run|^[0-9]+\) |AssertionError" out/instrument.txt | cut -c1-300 | head -12; cat out/webview.txt; ls out/pictures; echo '```'; } >> "$GITHUB_STEP_SUMMARY" 2>&1
 

@@ -8,9 +8,9 @@ aapt=$(find "${ANDROID_HOME:?}/build-tools" -name aapt2 | sort -V | tail -1); pa
 
 adb install -r -t "$apk" && adb install -r -t "$test" || exit 1
 adb shell dumpsys webviewupdate 2>/dev/null | grep -iE 'current webview|\(.*webview.*,' | head -3 | tee "$out/webview.txt"
-adb logcat -c; timeout 1500 adb shell am instrument -w -r -e expect "$expect" "$pack.test/androidx.test.runner.AndroidJUnitRunner" > "$out/raw.txt" 2>&1
+adb logcat -c; timeout $([ "$expect" = game ] && echo 1800 || echo 420) adb shell am instrument -w -r -e expect "$expect" "$pack.test/androidx.test.runner.AndroidJUnitRunner" > "$out/raw.txt" 2>&1
 # The same without the lines for machines: what a person wants to read.
 grep -vE '^INSTRUMENTATION_STATUS(_CODE)?: (class|current|id|numtests|test|-?[0-9])' "$out/raw.txt" | sed 's/^INSTRUMENTATION_\(STATUS\|RESULT\): \(stack\|stream\)=//' > "$out/instrument.txt"
-adb logcat -d -v time > "$out/logcat.txt"; adb exec-out run-as "$pack" tar cf - files/pictures 2>/dev/null | tar xf - -C "$out" --strip-components=1 || echo "no pictures"
+adb logcat -d -v time > "$out/logcat.txt"; adb logcat -d -v time -s Oath:V AndroidRuntime:E TestRunner:I > "$out/own.txt"; adb exec-out run-as "$pack" tar cf - files/pictures 2>/dev/null | tar xf - -C "$out" --strip-components=1 || echo "no pictures"
 cat "$out/instrument.txt"
 grep -qE '^OK \([1-9][0-9]* tests?\)' "$out/instrument.txt"

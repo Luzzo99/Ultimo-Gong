@@ -42,8 +42,8 @@ class GameTest {
     private val career = File(app.filesDir, SaveStore.NAME)
     private lateinit var scenario: ActivityScenario<MainActivity>
 
-    /** Somebody who has already had a few fights: the game does not begin with the lesson. */
-    private val save = """{"v":2,"name":"Prova","id":"p_nino","lesson":true,"swipe":true,"flow":true,"born":5,"n":9,"fights":8,"advice":0,"sessions":6,"beaten":["bullone","metronomo"],"won":[],"at":"italia"}"""
+    /** Somebody who has already had a few fights: the game does not begin with the lesson. With the light picture: here it is drawn by the processor. */
+    private val save = """{"v":2,"name":"Prova","id":"p_nino","lesson":true,"swipe":true,"flow":true,"born":5,"n":9,"fights":8,"advice":0,"sessions":6,"beaten":["bullone","metronomo"],"won":[],"at":"italia","set":{"quality":1}}"""
 
     @Before fun begin() { career.writeText(save); shell("settings put secure immersive_mode_confirmations confirmed"); scenario = ActivityScenario.launch(MainActivity::class.java) }
     @After fun end() { try { picture("99-fine") } finally { scenario.close() } }
@@ -56,7 +56,7 @@ class GameTest {
         val said = CountDownLatch(1); var out: String? = null; if (!on { a -> a.page.view?.evaluateJavascript(code) { out = it; said.countDown() } != null }) return null
         return if (said.await(60, TimeUnit.SECONDS)) out?.let { JSONTokener(it).nextValue() }.takeIf { it != JSONObject.NULL } else null
     }
-    private fun until(what: String, seconds: Int, f: () -> Boolean) { val end = SystemClock.elapsedRealtime() + seconds * 1000L; while (!f()) { if (SystemClock.elapsedRealtime() > end) { picture("98-mai"); throw AssertionError("after $seconds s, still not: $what; the page: ${js(STATE)}") }; SystemClock.sleep(400) } }
+    private fun until(what: String, seconds: Int, f: () -> Boolean) { val from = SystemClock.elapsedRealtime(); val end = from + seconds * 1000L; var said = from; while (!f()) { val now = SystemClock.elapsedRealtime(); if (now - said > 20_000) { said = now; Log.i(TAG, "${(now - from) / 1000} s, not yet: $what; ${js(STATE)}") } if (SystemClock.elapsedRealtime() > end) { picture("98-mai"); throw AssertionError("after $seconds s, still not: $what; the page: ${js(STATE)}") }; SystemClock.sleep(400) } }
     private fun picture(name: String) { val b = inst.uiAutomation.takeScreenshot() ?: return; File(pictures, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }; b.recycle() }
     private fun shell(c: String) = ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand(c)).use { it.readBytes().decodeToString() }
 
