@@ -6,7 +6,11 @@ Questa fase risponde a due richieste: il documento «Aggiornamento completo del 
 prestazioni» e la segnalazione, con un video dello schermo, di tre difetti: il pugile che vibra, il guantone non
 infilato bene, la risoluzione che cala da sola. Il gioco non è stato rifatto: ogni cosa è entrata nel motore che c'era.
 
-> **Aggiornamento, 27 dicembre 2026.** Le schivate a gesto descritte qui sotto (scorrere di lato, lanciare il pollice sinistro di lato o
+> **I gesti sono cambiati, 27 dicembre 2026.** Adesso ogni lato dello schermo è una mano: vale [COMANDI-5.md](COMANDI-5.md). Qui restano
+> validi il pugno caricato, la deviazione, i controller, la telecamera e le prestazioni; i sei pugni in diagonale, corti e lunghi, non
+> ci sono più.
+>
+> **Aggiornamento dello stesso giorno.** Le schivate a gesto descritte qui sotto (scorrere di lato, lanciare il pollice sinistro di lato o
 > indietro) non ci sono più: sullo schermo si schiva solo con il suo pulsante. Vedi [FIGHTFLOW.md](FIGHTFLOW.md).
 
 ## Com'è fatto il gioco

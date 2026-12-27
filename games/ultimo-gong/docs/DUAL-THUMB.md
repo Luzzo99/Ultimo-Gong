@@ -4,6 +4,9 @@ Richiesta del 24 dicembre 2026: due pollici, due comandi sempre presenti, pulsan
 Parte da [FightFlow](FIGHTFLOW.md): motore, regole, telecamera e gesti restano quelli. Una regola cambia: le mosse speciali non
 sono più soltanto un gesto.
 
+> **Aggiornamento, 27 dicembre 2026.** I pugni si tirano con tutti e due i pollici, uno per mano: vedi [COMANDI-5.md](COMANDI-5.md).
+> Con il pulsante attivo nessun gesto chiede più una mossa speciale, e due dita insieme sono due pugni.
+
 ![Risacca, Grandine, mossa finale ed editor delle combinazioni](img/dual-thumb.jpg)
 
 ## Che cosa c'era già

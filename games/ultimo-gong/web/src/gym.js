@@ -171,8 +171,8 @@ export class Gym {
   }
 
   // ---- Ada's lesson: a fight with a script, see spar.js ---------------------------------------------
-  startLesson(player) {
-    this.spar = new Spar({ player, south: this.fa.south, size: { p: this.A.rig.scale, f: this.C.rig.scale } }); this.name = '';
+  startLesson(player, auto) {
+    this.spar = new Spar({ player, auto, south: this.fa.south, size: { p: this.A.rig.scale, f: this.C.rig.scale } }); this.name = '';
     this.view('lesson', { cut: true }); this.spar.next();
   }
   lessonTap() { if (this.spar) this.spar.tap(); }

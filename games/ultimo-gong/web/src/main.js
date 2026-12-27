@@ -7,7 +7,6 @@ import { PAGES } from './director.js';
 import { Lobby } from './lobby.js';
 import { Gym } from './gym.js';
 import { Hud } from './hud.js';
-import { drawn } from './icons.js';
 import { Ui } from './ui.js';
 import { BOTH, Input } from './input.js';
 import { Career, CONTROLS, DRILLS, farther, item, TABS } from './career.js';
@@ -32,7 +31,7 @@ import { partner } from './sparring.js';
 import { Studio } from './studio.js';
 import { bodyId, bring as shapes, measure, ready as shapesReady } from './maker.js';
 import { shaped } from './maker-rules.js';
-import { dots, T } from './text.js';
+import { dots, sided, T } from './text.js';
 import { BUTTONS, GOALS, HALVES, LIVE } from './games.js';
 import { MOST, NAMES } from './combos.js';
 import { Haptics } from './haptics.js';
@@ -198,7 +197,7 @@ export class App {
   layout() {
     const el = $('play'), w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight, p = document.createElement('i'); p.style.cssText = 'position:fixed;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(p);
     const s = getComputedStyle(p), px = (k) => parseFloat(s[k]) || 0, H = this.input.thumbs, o = this.opt, edge = { right: px('paddingRight'), bottom: px('paddingBottom'), left: px('paddingLeft'), top: px('paddingTop') }, at = rest(w, h, edge); p.remove(); H.lay(w, h);
-    H.knobs = knobs(w, h, edge, { size: o.tKnob, flip: H.flip }); this.hud.lay({ ...at, ...H.knobs }, o.tShade);
+    H.knobs = knobs(w, h, edge, { size: o.tKnob, flip: H.flip }); this.hud.lay({ ...at, ...H.knobs, leg: H.leg === 'R' ? at.right : at.left, split: H.split, flip: H.flip }, o.tShade);
   }
   /** The way he plays, from the options to the fingers and to the controller. The glass is as he has set it only where he asked for that. */
   controls() {
@@ -220,7 +219,7 @@ export class App {
   spoken() {
     const I = this.input, none = '\u0000', L = (...a) => this.key(...a) || none;
     if (this.hud) { this.hud.sign = I.padded ? L('special') : this.desk ? 'F' : ''; if (this.hud.sign === none) this.hud.sign = ''; this.hud.says = I.padded ? (id) => { const f = T.pads.tips[id], t = f ? f(L) : T.tips[id]; return t.includes(none) ? '' : t; } : this.desk ? (id) => T.tipKeys[id] || T.tips[id] : null; }
-    if (this.mode === 'lesson' && this.gym && this.gym.spar && !this.paused) { const S = this.gym.spar; if (S.s && !S.ok) this.lessonShow(S.s, S.open > 0); }
+    if (this.mode === 'lesson' && this.gym && this.gym.spar && !this.paused) { const S = this.gym.spar; if (S.s && !S.ok) this.lessonShow(S.s); }
   }
   /** What the input has to say: a controller that comes or goes, a player who passes from the glass to the controller, a button that was felt. */
   heard(n) {
@@ -502,22 +501,23 @@ export class App {
   }
   async lesson() {
     if (!(await this.settle())) return; this.mode = 'lesson'; this.veil(false); this.ui.clear(); this.hud.drill(T.lesson.title); this.hud.root.querySelector('.drillbar').hidden = true;
-    const me = this.career.player(); this.gym.player(me); this.hands(); this.gym.startLesson(me); this.input.enable(true); this.sound.music('palestra', 0.45);
+    const me = this.career.player(); this.gym.player(me); this.hands(); this.gym.startLesson(me, this.opt.tAuto && this.input.glass); this.input.enable(true); this.sound.music('palestra', 0.45);
   }
   /** all: she got to the end of it. Whoever leaves before keeps getting advice in the ring. */
   lessonDone(all) { const s = this.career.s; this.gym.stop(); s.lesson = true; if (all) { s.swipe = s.flow = s.dual = s.halves = true; s.advice = Math.min(s.advice, s.fights + 1); } this.career.save(); this.hub(); }
   /** What the gestures need to know: which hand is in front, and that one walks here, see glass(). */
   hands(south = this.career.s.south) {
-    const T = this.input.thumbs; T.south = south; T.full = false; T.walk = 1; this.hud.lead = south ? 'R' : 'L';
+    const T = this.input.thumbs; T.south = south; T.full = false; T.walk = 1;
   }
   /** How much of a punch is gathered behind the gloves, to show: nothing while a dodge has an answer ready, which is another thing. */
   loadOf(m) { return m.phase === 'fight' && !(m.p.counter > 0) && !(m.p.act && m.p.act.k !== 'hit') ? m.p.load : 0; }
   /** Whoever has a career from before the gestures, from before the two buttons, or from before each half of the glass was a hand, sees them once, on paper, before the next bell. */
   told(a, v, go) { const s = this.career.s; if ((s.swipe && s.flow && s.dual && s.halves) || this.desk || (this.world === this.atlas.globe && this.atlas.busy)) return go(); this.ui.news(a, v); }
-  /** What the lesson is asking for: words, and a finger that shows it. half: its second part. */
-  lessonShow(w, half) {
-    const L = T.lesson, desk = this.desk, h = this.hud, words = (half && L.then[w.id]) || (desk && L.desk[w.id]) || L.steps[w.id], show = (half && w.after) || w.show;
-    this.ui.lesson(words, w.tap ? w.id : ''); h.ask(show && show.map((x) => (x[1] === 'answer' ? [x[0], ...drawn('straight', 'R', h.lead)] : x)), !desk ? '' : this.input.padded ? (half && this.padKey(w.id + '2')) || this.padKey(w.id) : (half && L.keys[w.id + '2']) || L.keys[w.id]);
+  /** What the lesson is asking for: words, and a finger that shows it. A word for each hand: the one of the hand that is wanted. */
+  lessonShow(w) {
+    const L = T.lesson, S = this.gym.spar, half = S.half, desk = this.desk, bare = half && w.then === 'special' && !desk && !this.opt.tDeed; // bare: the special move without its button
+    const words = (bare && L.bare) || (half && !(desk && w.alone) && L.then[w.id]) || (desk && L.desk[w.id]) || L.steps[w.id], key = !desk ? '' : this.input.padded ? (half && this.padKey(w.id + '2')) || this.padKey(w.id) : (half && L.keys[w.id + '2']) || L.keys[w.id];
+    this.ui.lesson(sided(words[S.side] || words, this.input.thumbs.flip), w.tap ? w.id : ''); this.hud.ask(desk && !key ? null : bare ? [['right', 'vee']] : S.show, key);
   }
   /** The training sessions online, and the shop of that account: only with a server, and what they need comes only now. */
   async sessions(to = '') { if (!(await this.online())) return; if (to === 'shop') this.acc.market('open', null, 'shop'); else this.acc.show(); }
@@ -569,9 +569,9 @@ export class App {
     if (e.ev === 'bank') S.ui('light', { i: e.i, n: 6 }); if (e.ev === 'bank' && e.i === 4) S.cheer(0.8);
     if (e.ev === 'contact') this.buzz(e.strong ? 'medium' : 'light');
     if (e.ev === 'lesson') this.lessonShow(e.step);
-    if (e.ev === 'lessonHalf') this.lessonShow(e.step, true);
+    if (e.ev === 'lessonHalf') this.lessonShow(e.step);
     if (e.ev === 'lessonOk') { h.pop(T.good, 'cool sm low'); h.ask(null); S.play('ready', { v: 0.4 }); this.buzz('success'); }
-    if (e.ev === 'lessonWrong') h.pop((!this.desk || e.why === 'far' || e.why === 'side') && T.lesson.why[e.why] ? T.lesson.why[e.why] : T.wrong, 'bad sm low');
+    if (e.ev === 'lessonWrong') { const W = T.lesson.why, y = e.why === 'half' && this.desk ? 'side' : e.why === 'vee' && !this.opt.tDeed && !this.desk ? 'bare' : e.why; h.pop((!this.desk || y === 'far' || y === 'side') && W[y] ? W[y] : T.wrong, 'bad sm low'); }
     if (e.ev === 'lessonAgain') { h.pop(T.lesson.why[e.why] || T.late, 'bad sm low'); this.lessonShow(e.step); this.buzz('medium'); }
     if (e.ev === 'lessonEnd') this.lessonDone(true);
     if (e.ev === 'slip' && e.who === 'p') this.buzz('success');
@@ -637,7 +637,7 @@ export class App {
     if (this.mode === 'lesson' || this.mode === 'drill') return this.gym.command(c);
     if (!this.bout) return;
     if (this.mode === 'intro') { if (c.k === 'punch') this.bout.skip(); return; }
-    if (this.mode !== 'fight') return;
+    if (this.mode !== 'fight') return; if (c.k === 'empty') { if (this.novice) this.hud.tip('out', 2); return; } // a swipe that does nothing: why
     const m = this.bout.match;
     if (c.k !== 'special' && c.k !== 'finish') return obey(m, c, this.bout.dyn.az);
     const a = m.p.act; if (c.k === 'finish' && !m.chance() && !(a && a.k === 'special')) return m.phase === 'fight' ? this.hud.pop(T.nospecial.finish, 'sm') : undefined; // a button for the finishing move alone never spends the grit on anything else
@@ -806,7 +806,7 @@ export class App {
       this.input.release(); this.sheet = true; this.hud.hush(); this.ui.pause('net'); if (this.input.typed) this.ui.root.querySelector('button').focus(); return;
     }
     if (this.paused || !['fight', 'intro', 'drill', 'lesson'].includes(this.mode) || (this.bout ? this.over : this.gym.game && this.gym.game.over)) return; this.input.release(); this.paused = true; this.hud.hush(); this.ui.pause(this.bout ? 'fight' : this.gym.ring ? 'spar' : 'drill'); if (this.input.typed) this.ui.root.querySelector('button').focus(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); }
-  resume() { if (this.sheet) { this.sheet = false; this.ui.clear(); return; } if (!this.paused) return; this.paused = false; this.ui.clear(); this.last = performance.now(); this.sound.unlock(); if (this.mode === 'lesson' && this.gym.spar) { const L = this.gym.spar; if (L.s && !L.ok) this.lessonShow(L.s, L.open > 0); } }
+  resume() { if (this.sheet) { this.sheet = false; this.ui.clear(); return; } if (!this.paused) return; this.paused = false; this.ui.clear(); this.last = performance.now(); this.sound.unlock(); if (this.mode === 'lesson' && this.gym.spar) { const L = this.gym.spar; if (L.s && !L.ok) this.lessonShow(L.s); } }
   quit() {
     if (this.friend.active) return this.ui.confirm(this.bout && this.bout.match.phase === 'ready' ? T.net.leaveAsk : T.net.forfeitAsk, T.net.forfeitYes, 'netForfeit', T.net.stay, 'netStay'); // before the bell there is nothing to lose
     this.paused = false; this.sound.unlock();

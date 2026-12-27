@@ -15,7 +15,6 @@
 @media (orientation: landscape) and (max-height: 560px) { .fastg { left: calc(var(--l) + 5vw + 106px); top: calc(var(--t) + 96px); width: 212px; } #hud:has(.fastg) .pop, #hud:has(.fastg) .pop.sm { left: 80%; top: 40%; } }
 
 /* ---- corsa ---- */
-#hud > .zones { position: absolute; inset: 0; width: auto; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0; background: none; } /* the two halves of the glass, not the little picture of the options page that has the same name (style.css): also for the rope and the speed bag */
 .pace { position: absolute; left: 50%; top: calc(var(--t) + 128px); width: min(92vw, 420px); padding: 8px 12px 7px; transform: translateX(-50%); display: grid; gap: 5px; background: #120d0b80; } /* the sun is behind it: words need something dark to stand on */
 .pace i { position: absolute; inset: 0; transform-origin: 0 50%; will-change: transform; } .pace .dial { position: relative; height: 22px; background: #120d0bb8; overflow: hidden; box-shadow: 0 0 0 1px #fff3d638; }
 .pace .band { background: #2f9c8acc; transition: background .12s; } .pace .beat .band { background: #46c4adde; } .pace .in .band { background: #37b98f; } .pace .in.beat .band { background: #6be0b4; }

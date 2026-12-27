@@ -2,6 +2,7 @@
 
 > Questo è il rapporto com'era alla consegna. Dopo si sono aggiunti il montante con la mano scelta, il pugno caricato,
 > la deviazione, l'arretramento rapido e i controller, e i pugni partono prima: vale [COMANDI-4.md](COMANDI-4.md).
+> Dal 27 dicembre 2026 ogni lato dello schermo è una mano: [COMANDI-5.md](COMANDI-5.md).
 
 ![Lezione, incontro e colpo firma senza un solo pulsante](img/gesti.jpg)
 
