@@ -12,14 +12,16 @@ import { testbank } from '../server/testbank.js';
 
 const { inApp, Ads } = await import('../web/src/ads.js'), { Bridge } = await import('../web/src/bridge.js'), { Clips, owed } = await import('../web/src/clips.js'), { T } = await import('../web/src/text.js'), { papers, Till } = await import('../web/src/till.js');
 
-const hold = setInterval(() => {}, 1000); after(() => clearInterval(hold)); const nap = (ms) => new Promise((r) => setTimeout(r, ms)), T0 = 20822 * 86400000 + 36000000, IDS = ['gems_starter', 'gems_fighter', 'coins_5', 'noads'];
+const hold = setInterval(() => {}, 1000); after(() => clearInterval(hold)); const T0 = 20822 * 86400000 + 36000000, IDS = ['gems_starter', 'gems_fighter', 'coins_5', 'noads'];
+/** A moment, and then until the server has nothing in its hands: on a busy machine a signature takes longer than a moment. */
+let busy = 0; const rest = (ms) => new Promise((r) => setTimeout(r, ms)), at = async (p) => { busy++; try { return await p; } finally { busy--; } }, nap = async (ms = 5) => { await rest(ms); for (let i = 0, calm = 0; i < 2000 && calm < 3; i++) { calm = busy ? 0 : calm + 1; await rest(1); } };
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 
 /** A server, a phone with an app, and the account of the game as far as the till and the videos need it. */
 async function world({ app = {}, sessions = null, bridge = true } = {}) {
   const w = { now: T0, store: new Memory(), local: memory(), session: memory(), down: false, said: [], toasts: [], n: 0 }, bank = testbank({ wait: -1 });
   w.api = new Api({ store: w.store, config: { ...CONFIG, trial: 'prova', rate: { account: 1e9, address: 1e9, hello: 1e9 } }, now: () => w.now, banks: { prova: bank }, extra: ['testpay'], chance: { ...CHANCE, seed: () => 7 }, log: (...e) => { w.broken = e; } });
-  w.ask = async (op, body = {}) => { w.said.push(op); if (w.down) return { error: 'unreachable' }; const r = await w.api.answer({ method: 'POST', path: `/t/${op}`, origin: 'http://localhost:9000', auth: w.token ? `Bearer ${w.token}` : '', ip: '1' }, async () => JSON.stringify(body)); if (w.deaf) { w.deaf = false; return { error: 'unreachable' }; } const out = JSON.parse(r.text); if (out.state) w.state = out.state; return out; };
+  w.ask = async (op, body = {}) => { w.said.push(op); if (w.down) return { error: 'unreachable' }; const r = await at(w.api.answer({ method: 'POST', path: `/t/${op}`, origin: 'http://localhost:9000', auth: w.token ? `Bearer ${w.token}` : '', ip: '1' }, async () => JSON.stringify(body))); if (w.deaf) { w.deaf = false; return { error: 'unreachable' }; } const out = JSON.parse(r.text); if (out.state) w.state = out.state; return out; };
   w.token = (await w.ask('hello')).token; await w.ask('state'); w.me = () => w.store.get(w.token.split('.')[0]);
   w.open = () => { // the game is opened, or the page has been loaded again: everything in memory is gone
     w.win = page({ local: w.local, session: w.session, receipt: async (id, order) => (await w.ask('testpay', { order, how: 'pay' })).receipt, ...app }); w.app = w.win.__app; w.bridge = new Bridge(bridge ? w.win : {}); w.bridge.hello();

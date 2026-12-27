@@ -9,15 +9,17 @@ import { CONFIG } from '../server/config.js';
 import { Live } from '../server/live.js';
 
 const { inApp, Ads, DAY: MOST, EVERY, FIRST } = await import('../web/src/ads.js'), { Bridge } = await import('../web/src/bridge.js'), { Clips, owed } = await import('../web/src/clips.js'), { Remote } = await import('../web/src/remote.js'), { T } = await import('../web/src/text.js'), { papers, Till } = await import('../web/src/till.js');
-const hold = setInterval(() => {}, 1000); after(() => clearInterval(hold)); const nap = (ms = 5) => new Promise((r) => setTimeout(r, ms)), R = CONFIG.ads.reward, GEMS = Object.fromEntries(CONFIG.market.gems.map((p) => [p.id, p.gems]));
+const hold = setInterval(() => {}, 1000); after(() => clearInterval(hold)); const R = CONFIG.ads.reward, GEMS = Object.fromEntries(CONFIG.market.gems.map((p) => [p.id, p.gems]));
 const memory = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
 
+/** A moment, and then until the server has nothing in its hands: on a busy machine a signature takes longer than a moment. */
+let busy = 0; const rest = (ms) => new Promise((r) => setTimeout(r, ms)), at = async (p) => { busy++; try { return await p; } finally { busy--; } }, nap = async (ms = 5) => { await rest(ms); for (let i = 0, calm = 0; i < 2000 && calm < 3; i++) { calm = busy ? 0 : calm + 1; await rest(1); } };
 /** A server that sells in the two shops, with the videos of AdMob and a text that can change its numbers. */
 function house() { const w = both(), M = admob(w); w.google = M.google; w.kv = { text: '' }; w.api.live = new Live(w.C, { get: async () => w.kv.text }, { now: () => w.now, log: (...e) => w.logs.push(e) }); w.down = false; return w; }
 /** A phone with the app on it, and the page inside. kind: 'ios' or 'android'; app: what the pretend app does, as in host.mjs. */
 async function phone(w, kind, app = {}) {
   const S = SHOP[kind], p = { w, kind, S, local: memory(), session: memory(), toasts: [], said: [], token: '', state: null, n: 0, slips: [] };
-  const talk = async (r, body) => (await w.api.answer({ method: 'POST', origin: S.origin, ip: '1', ...r }, async () => body)).text;
+  const talk = async (r, body) => (await at(w.api.answer({ method: 'POST', origin: S.origin, ip: '1', ...r }, async () => body))).text;
   p.ask = async (op, body = {}) => { p.said.push(op); if (w.down) return { error: 'unreachable' }; const out = JSON.parse(await talk({ path: `/t/${op}`, auth: p.token ? `Bearer ${p.token}` : '' }, JSON.stringify(body))); if (out.token) p.token = out.token; if (out.state) { p.state = out.state; if ('noads' in out.state) p.ads?.note(out.state.noads); } return out; };
   p.me = () => w.store.get(p.token.split('.')[0]); p.hello = async () => { p.token = ''; await p.ask('hello'); await p.ask('state'); return p; }; await p.hello();
   /** The game is opened, or its page is loaded again: what was in memory is gone, what the phone keeps is there. */
