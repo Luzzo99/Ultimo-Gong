@@ -12,13 +12,14 @@ test('no server, no question; an address of the server becomes the one of its se
 });
 
 test('whatever comes, the game goes on: nothing, an error, a page, half an answer, one that is too long', async () => {
-  for (const load of [async () => { throw new Error(); }, says({}, false), says('<html>'), says('[]'), says('null'), says({ v: 'x' }), says('{"v":1'), says(`{"v":1,"a":"${'x'.repeat(30000)}"}`)]) { const R = remote({ load }); assert.equal(await R.ask(), false); assert.deepEqual(R.c, sane({ v: 0 })); assert.equal(R.store.m.size, 0); }
+  for (const load of [async () => { throw new Error(); }, says({}, false), says('<html>'), says('[]'), says('null'), says({ v: 'x' }), says('{"v":1'), says(`{"v":1,"a":"${'x'.repeat(50000)}"}`)]) { const R = remote({ load }); assert.equal(await R.ask(), false); assert.deepEqual(R.c, sane({ v: 0 })); assert.equal(R.store.m.size, 0); }
   const no = { getItem() { throw new Error(); }, setItem() { throw new Error(); } }, R = remote({ store: no, load: says({ v: 2, stop: { ads: true } }) }); assert.equal(await R.ask(), true); assert.equal(R.ads.on, false);
 });
 
 test('the last good answer is kept and holds until there is another; a bad one does not take its place; not asked twice in a while', async () => {
   let n = 0, now = T0; const store = memory(), told = [], A = remote({ store, now: () => now, told: (c) => told.push(c.v), load: async () => { n++; return says({ v: 3, stop: { online: true } })(); } }); assert.equal(await A.ask(), true); assert.equal(await A.ask(), false); assert.equal(n, 1); assert.deepEqual(told, [3]); now += 3600000; assert.equal(await A.ask(), false, 'the same'); assert.equal(n, 2); assert.deepEqual(told, [3]);
   const B = remote({ store, load: says('rotto') }); assert.equal(B.stop.online, true, 'before asking'); await B.ask(); assert.equal(B.stop.online, true); store.setItem('oath-config', '{rotto'); assert.equal(remote({ store }).stop.online, false); let let_ = 0; const C = remote({ load: async () => { let_++; await 0; return says({ v: 1 })(); } }); C.ask(); C.ask(); await C.ask(); assert.equal(let_, 1);
+  let k = 0, at = T0; const D = remote({ now: () => at, load: async () => { k++; throw new Error(); } }); await D.ask(); await D.ask(); assert.equal(k, 1, 'after a no, not at once'); at += 60000; await D.ask(); assert.equal(k, 2);
 });
 
 test('only what has its form: texts are cut, addresses are https, an id is an id, dates are dates, and there are never more than three', async () => {

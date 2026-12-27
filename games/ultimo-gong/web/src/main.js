@@ -523,7 +523,7 @@ export class App {
     this.ui.lesson(words, w.tap ? w.id : ''); h.ask(show && show.map((x) => (x[1] === 'answer' ? [x[0], ...drawn('straight', 'R', h.lead)] : x)), !desk ? '' : this.input.padded ? (half && this.padKey(w.id + '2')) || this.padKey(w.id) : (half && L.keys[w.id + '2']) || L.keys[w.id]);
   }
   /** The training sessions online, and the shop of that account: only with a server, and what they need comes only now. */
-  async sessions(to = '') { if (!(await this.online())) return; if (to === 'shop') this.acc.market('open', null, 'shop'); else this.acc.show(); }
+  async sessions(to = '') { if (this.host.shut) return this.toast(this.host.why); if (!(await this.online())) return; if (to === 'shop') this.acc.market('open', null, 'shop'); else this.acc.show(); }
   async online() { if (!this.acc) { let M; try { M = await import('./account.js'); } catch { this.toast(T.online.errors.unreachable); return null; } this.acc ||= new M.Account(this); } return this.acc; }
   /** Whether there is an account on this device: it may not have been opened yet. */
   get member() { if (!this.friend.offered) return false; try { return !!this.acc?.state || !!localStorage.getItem('oath-online') || !!shell.kept('token'); } catch { return !!this.acc?.state || !!shell.kept('token'); } }

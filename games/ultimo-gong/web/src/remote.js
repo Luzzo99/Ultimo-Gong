@@ -3,7 +3,7 @@
 // server says one by one, when they are asked for.
 import { serverUrl } from './netcfg.js';
 
-const KEPT = 'oath-config', PATIENCE = 3000, MOST = 20000, AGAIN = 1800000; // ms for an answer; letters it may have; ms before asking again
+const KEPT = 'oath-config', PATIENCE = 10000, MOST = 40000, AGAIN = 1800000, RETRY = 60000; // ms for an answer, that nobody is waiting for; letters it may have; ms before asking again, and after a time when there was none
 const device = () => { try { return globalThis.localStorage; } catch { return null; } };
 const is = (o) => !!o && typeof o === 'object' && !Array.isArray(o), text = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : ''), num = (v, a, b, or) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : or);
 /** A moment: in ms, or written as a date. NaN: nothing that can be read. */
@@ -25,11 +25,11 @@ const NONE = sane({ v: 0 });
 
 export class Remote {
   constructor({ url = serverUrl(), store = device(), now = Date.now, load = (...a) => globalThis.fetch(...a), told = () => {} } = {}) {
-    Object.assign(this, { url: url ? `${url.replace(/^ws/, 'http').replace(/\/+$/, '')}/config` : '', store, now, load, told, at: -1e15, asking: null }); let old = null; if (this.url) try { old = sane(JSON.parse(store.getItem(KEPT))); } catch { /* the first time, or nothing is kept here */ } this.c = old || NONE;
+    Object.assign(this, { url: url ? `${url.replace(/^ws/, 'http').replace(/\/+$/, '')}/config` : '', store, now, load, told, at: -1e15, tried: -1e15, asking: null }); let old = null; if (this.url) try { old = sane(JSON.parse(store.getItem(KEPT))); } catch { /* the first time, or nothing is kept here */ } this.c = old || NONE;
   }
   /** Asks, if it has not just done so. It never fails, and nobody has to wait for it. True: something is different. */
   ask() {
-    if (!this.url || this.now() - this.at < AGAIN) return Promise.resolve(false); return (this.asking ||= this.fetch().finally(() => { this.asking = null; }));
+    if (!this.url) return Promise.resolve(false); if (this.asking) return this.asking; const t = this.now(); if (Math.abs(t - this.at) < AGAIN || Math.abs(t - this.tried) < RETRY) return Promise.resolve(false); this.tried = t; return (this.asking ||= this.fetch().finally(() => { this.asking = null; }));
   }
   async fetch() {
     try {

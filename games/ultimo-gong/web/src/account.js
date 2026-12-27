@@ -126,7 +126,7 @@ export class Account {
     const { app } = this; app.mode = 'menu'; this.stand(); app.veil(false); app.sound.music('palestra', 0.35);
     if (this.sent) return this.send(); // an exercise that the server has not heard of yet comes first
     if (this.state) this.draw(); else this.wait(T.online.connecting); const out = await this.hail(); if (!out || !(this.open || this.waiting)) return;
-    if (out.error) return this.trouble(out.error); this.stand(true); this.draw(); if (note) app.toast(note);
+    if (out.error) return this.trouble(out.error); this.stand(true); this.draw(); if (note) app.toast(note); if (this.sells && this.state.gem && (await this.till.load([this.state.gem.id])) && this.open) this.draw();
   }
   /** Whoever trains in the picture behind the page. If his body is still on its way, his own boxer meanwhile. */
   stand(again = false) {

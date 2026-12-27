@@ -12,15 +12,16 @@ const parse = (t) => { try { const l = JSON.parse(t || '[]'); return Array.isArr
 export function papers(bridge = shell, store = device()) { let t = ''; try { t = store.getItem(PAPERS) || ''; } catch { /* nothing is kept here */ } return parse(t || bridge.kept('receipts')).map((x) => (typeof x === 'string' ? { r: x } : x)).filter((x) => x && typeof x.r === 'string'); }
 
 export class Till {
-  constructor(acc, { bridge = shell, store = device() } = {}) { Object.assign(this, { acc, app: acc.app, bridge, store, goods: new Map(), asked: '', buying: false, busy: false }); }
+  constructor(acc, { bridge = shell, store = device() } = {}) { Object.assign(this, { acc, app: acc.app, bridge, store, goods: new Map(), asked: new Set(), buying: false, busy: false }); }
   /** The money goes through the store of the phone. */
   get native() { return this.bridge.has('store'); }
 
   // ---- what things cost --------------------------------------------------------------------------------
-  /** Asks the store about these things. True: something is different. A thing that it does not know has no button. */
+  /** Asks the store about these things, those that it has not been asked about yet. True: something is different. A thing that it does not know has no button. */
   async load(ids) {
-    const k = ids.join(); if (!this.native || !ids.length || (k === this.asked && this.goods.size)) return false; let r; try { r = await this.bridge.ask('store.products', { ids }); } catch { return false; } const was = this.goods.size; this.asked = k;
-    this.goods = new Map((Array.isArray(r.items) ? r.items : []).filter((p) => p && ids.includes(p.id) && typeof p.price === 'string' && p.price).map((p) => [p.id, { price: p.price.slice(0, 30), micros: +p.micros || 0, currency: /^[A-Z]{3}$/.test(p.currency) ? p.currency : '' }])); return this.goods.size > 0 || was > 0;
+    ids = ids.filter((id) => !this.asked.has(id)); if (!this.native || !ids.length) return false; let r; try { r = await this.bridge.ask('store.products', { ids }); } catch { return false; }
+    const here = (Array.isArray(r.items) ? r.items : []).filter((p) => p && ids.includes(p.id) && typeof p.price === 'string' && p.price); if (!here.length) return false; // a store that knows none of them is one that is not ready yet: asked again the next time
+    for (const id of ids) this.asked.add(id); for (const p of here) this.goods.set(p.id, { price: p.price.slice(0, 30), micros: +p.micros || 0, currency: /^[A-Z]{3}$/.test(p.currency) ? p.currency : '' }); return true;
   }
   /** How the price of a thing is written: as the store writes it in an app, from the cents of the server elsewhere. '': it cannot be bought with money here. */
   cash(id, cents) { return !cents ? '' : this.native ? this.goods.get(id)?.price || '' : T.online.money(cents); }

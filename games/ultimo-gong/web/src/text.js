@@ -218,7 +218,7 @@ export const T = {
     erase: 'Cancella il profilo online', eraseAsk: 'Cancelli il profilo online?', eraseSay: 'Sparisce tutto quello che c’è sul server: sedute, Coins, gemme, pugili e oggetti, anche quelli comprati. La carriera resta qui.', eraseGo: 'Vai avanti', eraseNo: 'Tieni il profilo', eraseSure: 'Ultima conferma', eraseTick: 'Ho capito: non si può tornare indietro.', eraseYes: 'Cancella per sempre', erased: 'Profilo cancellato',
   },
   /** News from the server (remote.js), on the main page. */
-  notice: { offer: 'Offerta nel negozio', off: (n) => `Il ${n}% in meno, finché dura.`, old: ['C’è una versione nuova', 'Aggiorna il gioco dal negozio: questa è troppo vecchia per le parti online.'], open: 'Leggi', go: 'Guarda' },
+  notice: { offer: 'Offerta nel negozio', off: (n) => `Il ${n}% in meno, finché dura.`, old: ['C’è una versione nuova', 'Aggiorna il gioco dal negozio: questa è troppo vecchia per le parti online.'], shut: 'Le parti online sono ferme per un po’. La carriera va avanti.', open: 'Leggi', go: 'Guarda' },
   /** The training sessions online (account.js): only where there is a server. */
   online: {
     title: 'Allenamento online', tile: 'Sette sedute, contate dal server', connecting: 'Mi collego…', counting: 'Il server conta i punti…', gem: (n) => (n === 1 ? '1 gemma' : `${dots(n)} gemme`), coin: (n) => (n === 1 ? '1 Coin' : `${dots(n)} Coins`), money: (c) => `${dots(Math.floor(c / 100))},${String(c % 100).padStart(2, '0')}\u00a0€`, him: 'Il pugile', noBody: 'Il suo modello non è arrivato: riprova con la rete accesa.', left: (n, of) => (n === 1 ? `Ti resta 1 seduta su ${of}.` : `Ti restano ${n} sedute su ${of}.`), noneLeft: (t) => `Sedute finite: la prossima torna tra ${t}.`,

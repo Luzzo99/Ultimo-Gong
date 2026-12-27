@@ -22,6 +22,8 @@ export class Outside {
   get money() { return this.privacy.money && !this.remote.stop.shop; }
   /** The parts online are shut for now, or this version of the app is too old for them. */
   get shut() { return this.remote.stop.online || this.remote.old(shell.host); }
+  /** Why, for whoever knocks at a door that was drawn before. */
+  get why() { return this.remote.old(shell.host) ? T.notice.old[1] : T.notice.shut; }
 
   /** Once the title is on the screen. */
   start() {
@@ -31,7 +33,7 @@ export class Outside {
   }
   insets(d) { for (const k in SIDES) if (Number.isFinite(d[k])) { this.edges[k] = Math.max(0, Math.min(200, d[k])); root().setProperty(SIDES[k], `${this.edges[k]}px`); } if (Number.isFinite(d.keyboard)) this.keyboard = d.keyboard; }
   /** The server has said something new. */
-  heard() { this.app.ads.limit(this.remote.ads); this.look(); if (this.app.mode === 'menu' && this.page === 'home' && !this.modal) this.app.ui.strip(); }
+  heard() { this.app.ads.limit(this.remote.ads); this.look(); if (this.app.mode === 'menu' && this.page === 'home') this.app.ui.strip(); } // under a question too: it is the only time that it is drawn
 
   // ---- the page on the screen -----------------------------------------------------------------------
   get root() { return this.app.ui.root; }
@@ -41,7 +43,7 @@ export class Outside {
   /** Something has changed on the screen. */
   seen() {
     const p = this.page, A = this.app; this.privacy.again(); if (p !== this.at) { this.at = p; if (p && p !== 'title') { metrics.log('screen_view', { screen_name: p, screen_class: 'web' }); metrics.user('career_stage', A.career.s.at); metrics.user('no_ads', A.ads.removed); } }
-    if (A.mode === 'menu' && (p === 'home' || p === 'career')) { this.ask(A.career.s.fights > 0); A.ads.warm(); if (this.swept === false) this.sweep(); } this.look();
+    if (A.mode === 'menu' && (p === 'home' || p === 'career')) { this.remote.ask(); this.ask(A.career.s.fights > 0); A.ads.warm(); if (this.swept === false) this.sweep(); } this.look();
   }
   look() {
     const A = this.app, P = this.privacy, typing = this.keyboard > 0 || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'range' && document.activeElement.type !== 'checkbox', p = this.page, modal = !!this.modal;
