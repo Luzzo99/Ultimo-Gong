@@ -56,7 +56,15 @@ class GameTest {
         val said = CountDownLatch(1); var out: String? = null; if (!on { a -> a.page.view?.evaluateJavascript(code) { out = it; said.countDown() } != null }) return null
         return if (said.await(60, TimeUnit.SECONDS)) out?.let { JSONTokener(it).nextValue() }.takeIf { it != JSONObject.NULL } else null
     }
-    private fun until(what: String, seconds: Int, f: () -> Boolean) { val from = SystemClock.elapsedRealtime(); val end = from + seconds * 1000L; var said = from; while (!f()) { val now = SystemClock.elapsedRealtime(); if (now - said > 20_000) { said = now; Log.i(TAG, "${(now - from) / 1000} s, not yet: $what; ${js(STATE)}") } if (SystemClock.elapsedRealtime() > end) { picture("98-mai"); throw AssertionError("after $seconds s, still not: $what; the page: ${js(STATE)}") }; SystemClock.sleep(400) } }
+    private fun until(what: String, seconds: Int, f: () -> Boolean) {
+        val from = SystemClock.elapsedRealtime(); var said = from
+        while (!f()) {
+            val now = SystemClock.elapsedRealtime()
+            if (now - from > seconds * 1000L) { picture("98-mai"); throw AssertionError("after $seconds s, still not: $what; the page: ${js(STATE)}") }
+            if (now - said > 20_000) { said = now; Log.i(TAG, "${(now - from) / 1000} s, not yet: $what; ${js(STATE)}") }
+            SystemClock.sleep(400)
+        }
+    }
     private fun picture(name: String) { val b = inst.uiAutomation.takeScreenshot() ?: return; File(pictures, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }; b.recycle() }
     private fun shell(c: String) = ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand(c)).use { it.readBytes().decodeToString() }
 
