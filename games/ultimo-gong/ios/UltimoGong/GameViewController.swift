@@ -148,9 +148,19 @@ final class GameViewController: UIViewController {
         _ = try? shell.ads.banner(false)
         let content = webView.configuration.userContentController
         content.removeAllUserScripts()
-        content.addUserScript(WKUserScript(source: shell.script(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        content.addUserScript(WKUserScript(source: shell.script() + Self.light, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         webView.load(URLRequest(url: BundledWeb.start))
     }
+
+    /// Only in a copy made to be tried, and only when the test that opens the app asks for it: a simulator draws with the processor, and with the picture of a real phone it has no time left for its own buttons.
+    private static let light: String = {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["OATH_LIGHT"] != nil {
+            return "\nObject.assign(window.__oathHost.defaults, { quality: 1 });"
+        }
+        #endif
+        return ""
+    }()
 
     /// Text for the page. It travels as an argument: it is never glued to code.
     private func pass(_ text: String) {

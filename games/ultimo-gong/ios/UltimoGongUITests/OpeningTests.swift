@@ -8,6 +8,7 @@ final class OpeningTests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
+        app.launchEnvironment["OATH_LIGHT"] = "1" // GameViewController.light
     }
 
     /// Does something, and waits for the word that the app says to the whole phone when it has worked: GameViewController.call. Nothing is looked for inside the window: a page that draws all the time does not let itself be read.
@@ -43,9 +44,11 @@ final class OpeningTests: XCTestCase {
 
     func testComesBack() {
         hear("hello", "opened for the first time", within: 900) { app.launch() } // nothing is ready yet in a simulator that has just been made: every drawing has to be compiled, by the processor
-        XCUIDevice.shared.press(.home)
+        // Another app in front, and then back. Not with the Home button: a simulator that is busy drawing may never take the touch.
+        XCUIApplication(bundleIdentifier: "com.apple.Preferences").activate()
         _ = XCTWaiter.wait(for: [XCTestExpectation()], timeout: 3)
-        hear("here", "back from the home screen", within: 120) { app.activate() }
+        XCTAssertNotEqual(app.state, .runningForeground, "the game has left the screen")
+        hear("here", "back from another app", within: 120) { app.activate() }
         picture("5-tornato", after: 2)
         app.terminate()
         hear("hello", "opened again") { app.launch() }
