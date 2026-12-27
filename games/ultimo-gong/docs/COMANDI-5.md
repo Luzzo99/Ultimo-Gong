@@ -36,7 +36,8 @@ pugno caricato tenendo la Parata.
 - La mano è quella del lato anche per i mancini.
 - Verso il bordo non c'è nessun pugno: Ada lo dice, e nei primi incontri anche un suggerimento. Verso il bordo e ritorno, in un gesto
   solo, è il gancio.
-- Un pollice fermo non fa niente. Dalla Parata un colpo parte senza staccare: conta il lato, quindi è il sinistro.
+- Un pollice fermo non fa niente. Dalla Parata un colpo parte senza staccare, con uno scatto appena la si tocca: conta il lato, quindi
+  è il sinistro. Se la Parata è tenuta, quel pollice cammina e la guardia resta alta.
 - Per la schivata il lato lo dice il pollice che cammina; se è fermo, la schivata porta via dal guantone che arriva.
 - **Impostazioni > Controlli** mostra lo schermo con i due lati e i pulsanti veri, nella grandezza e nel posto scelti. **Cammini con
   il pollice** destro scambia di posto Parata e Schivata, non le mani. In **Touch su misura** ogni gesto può fare altro.

@@ -24,7 +24,7 @@ export function obey(m, c, az = 0) {
  *  (sim.js, KEPT). Until then it waits in the line of thumbs.js. While he cannot move his arms, or a special move goes on, it is said at once, as ever. */
 export function room(m, side) {
   const p = m.p, a = p.act; if (m.phase !== 'fight' || p.stun > 0 || (a && a.k === 'special')) return true; if (p.io.queue.some((c) => c.k === 'punch')) return false;
-  return !a || a.k !== 'punch' || a.hit + (a.end - a.hit + (a.done ? 0 : 0.17)) * (side === a.side ? 0.72 : 0.34) - a.t < 0.3; // one that has not landed yet may still miss, and takes longer to come back
+  return !a || a.k !== 'punch' || a.hit + (a.end - a.hit + (a.done ? 0 : 0.42)) * (side === a.side ? 0.72 : 0.34) - a.t < 0.3; // one that has not landed yet may still be slipped, and takes that much longer to come back
 }
 
 /** Ada's numbers: she weighs a lot, and her punches weigh nothing. */

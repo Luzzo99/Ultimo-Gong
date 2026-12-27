@@ -185,6 +185,13 @@ test('a combination drawn faster than arms can go: every punch comes, in its ord
     if (list[0] === list[1] && gap < 128) continue; const o = arms(); for (const k of list) { const [, s, dx, dy] = EIGHT.find((e) => e[0] === k), f = o.on(s === 'L' ? 'left' : 'right'); for (let i = 1; i <= 7; i++) { o.T.move(f.id, f.x + (dx * i) / 7, f.y + (dy * i) / 7, o.t); o.live(8); } o.up(f); o.live(gap - 56); } o.live(1500); assert.deepEqual(o.thrown(), list.map((k) => EIGHT.find((e) => e[0] === k)[4].slice(6)), `${list} every ${gap} ms`);
   }
 });
+test('nor is one lost behind a punch that has been slipped, which takes much longer to come back', () => {
+  let slips = 0; for (const to of [-1, 1]) for (const at of [0.10, 0.16, 0.22, 0.30]) for (const list of [['inR', 'upL'], ['tapR', 'inL'], ['tapL', 'tapR'], ['inL', 'inL'], ['downL', 'inR', 'upL']]) for (const gap of [96, 128, 160]) {
+    if (list[0] === list[1] && gap < 128) continue; const o = arms(); let was = null; const step = o.m.step.bind(o.m); o.m.step = () => { const a = o.m.p.act; if (a?.k === 'punch' && a !== was && a.type !== 'body' && !a.done && a.hit - a.t < at) { was = a; o.m.dodge(o.m.f, 'slip', to); } step(); if (was?.missed) { slips++; was = {}; } };
+    for (const k of list) { const [, s, dx, dy] = EIGHT.find((e) => e[0] === k), f = o.on(s === 'L' ? 'left' : 'right'); for (let i = 1; i <= 7; i++) { o.T.move(f.id, f.x + (dx * i) / 7, f.y + (dy * i) / 7, o.t); o.live(8); } o.up(f); o.live(gap - 56); } o.live(1800); assert.deepEqual(o.thrown(), list.map((k) => EIGHT.find((e) => e[0] === k)[4].slice(6)), `${list} every ${gap} ms, slipped ${at} s before`);
+  }
+  assert.ok(slips > 20, String(slips));
+});
 test('drumming on the glass does not go on by itself: a moment after the last touch he has stopped, and guard or dodge stop him at once', () => {
   const drum = (o, both, n = 14) => { for (let i = 0; i < n; i++) { const f = o.on(both && i % 2 ? 'right' : 'left'); o.live(48); o.up(f); o.live(56); } };
   for (const both of [false, true]) { const o = arms(); drum(o, both); const n = o.thrown().length; assert.ok(n >= 3, String(n)); o.live(1000); const all = o.thrown().length; assert.ok(all - n <= 3, `${all - n} more`); o.live(1500); assert.equal(o.thrown().length, all); }
