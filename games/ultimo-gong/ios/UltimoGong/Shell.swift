@@ -40,12 +40,15 @@ final class Shell {
         return caps
     }
 
+    /// How the options start where nobody has chosen yet: no blood, for the age that the App Store writes on the game. The same on Android (Host.kt).
+    static let defaults = ["blood": false]
+
     /// What the page finds before its first line runs. It is written again for every page, so that it always brings the latest career.
     func script() -> String {
         let info = Bundle.main.infoDictionary ?? [:], save = saves.load()
         let host: [String: Any] = [
             "v": Envelope.version, "platform": "ios", "caps": caps, "keep": vault.all,
-            "save": save as Any? ?? NSNull(), "insets": insets,
+            "save": save as Any? ?? NSNull(), "insets": insets, "defaults": Self.defaults,
             "app": [
                 "version": info["CFBundleShortVersionString"] as? String ?? "",
                 "build": info["CFBundleVersion"] as? String ?? "",

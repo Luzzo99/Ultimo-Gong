@@ -73,6 +73,7 @@ final class ShellTests: XCTestCase {
         XCTAssertEqual(first["platform"] as? String, "ios")
         XCTAssertTrue(first["save"] is NSNull)
         XCTAssertEqual(first["keep"] as? [String: String], [:])
+        XCTAssertEqual(first["defaults"] as? [String: Bool], ["blood": false]) // until somebody asks for it
         XCTAssertFalse(shell.script().contains("__gongSave"))
         let caps = try XCTUnwrap(first["caps"] as? [String])
         XCTAssertTrue(Set(["save", "haptic", "keep", "url", "share", "copy", "review"]).isSubset(of: caps))

@@ -19,7 +19,7 @@ export function ssv({ units, fetch, now = Date.now, log = () => {} }) {
       const m = query.length <= LONG && /^(.+)&signature=([A-Za-z0-9_-]+={0,2})&key_id=(\d{1,20})$/.exec(query); if (!m) return null; let said, sig; try { said = decodeURIComponent(m[1]); sig = flat(bytes(m[2]), 32); } catch { return null; }
       const k = await key(m[3]); if (!k || !(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, sig, new TextEncoder().encode(said)))) return null;
       const q = {}; for (const pair of said.split('&')) { const at = pair.indexOf('='), name = pair.slice(0, at); if (at < 1 || Object.hasOwn(q, name)) return {}; q[name] = pair.slice(at + 1); }
-      const who = WHO.exec(q.custom_data || ''); if (!who || !ours.has(q.ad_unit) || !/^[a-f0-9]{8,64}$/i.test(q.transaction_id || '') || (q.user_id !== undefined && q.user_id !== who[1])) return {};
+      const who = WHO.exec(q.custom_data || ''); if (!who || !ours.has(q.ad_unit) || !/^[a-f0-9]{8,64}$/i.test(q.transaction_id || '') || (q.user_id && q.user_id !== who[1])) return {};
       return { id: who[1], clip: { id: who[2], tx: q.transaction_id.toLowerCase() } };
     },
   };

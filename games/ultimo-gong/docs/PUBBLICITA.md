@@ -32,7 +32,7 @@ Una volta sola, dopo il primo incontro o aprendo il negozio: l'età, poi la fine
 statistiche. Solo dopo parte la rete degli annunci. Sotto i 14 anni: niente pubblicità, niente statistiche, niente
 acquisti con soldi veri. In Impostazioni la pagina **Privacy e dati** permette di cambiare idea, leggere l'informativa e
 le condizioni, ripristinare gli acquisti, copiare i propri dati e cancellare il profilo online. Le parole di informativa
-e condizioni stanno in `web/src/legal.js`; `node tools/make_legal.mjs` ne fa le pagine per il sito in `legale/`. Sono
+e condizioni stanno in `web/src/legal.js`; `node tools/make_legal.mjs` ne fa le pagine per il sito in `server/legale/`. Sono
 una bozza: va riletta da un legale.
 
 ## Limiti da sapere

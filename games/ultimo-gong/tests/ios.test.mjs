@@ -72,7 +72,8 @@ test('in the apps there is no blood until somebody asks for it, and whoever has 
   const at = (raw) => { let kept = raw; return new Career({ read: () => kept, write: (s) => { kept = s; } }); }, was = globalThis.__oathHost;
   try {
     delete globalThis.__oathHost; assert.equal(at(null).s.set.blood, true);
-    globalThis.__oathHost = { v: 1, platform: 'ios' }; assert.equal(at(null).s.set.blood, false);
-    const old = structuredClone(at(null).s); old.set.blood = true; assert.equal(at(old).s.set.blood, true);
+    const plain = at(null).s.set; assert.match(code, /static let defaults = \["blood": false\]/); assert.ok(code.includes('"defaults": Self.defaults')); globalThis.__oathHost = { v: 1, platform: 'ios', defaults: { blood: false } }; assert.deepEqual(at(null).s.set, { ...plain, blood: false });
+    const old = structuredClone(at(null).s); old.set.blood = true; assert.equal(at(old).s.set.blood, true); delete old.set.blood; assert.equal(at(old).s.set.blood, false, 'a save from before that option');
+    for (const defaults of [undefined, null, 'x', { blood: 'no', music: 99, nothing: 1, aid: NaN }]) { globalThis.__oathHost = { v: 1, platform: 'ios', ...(defaults !== undefined && { defaults }) }; const s = at(null).s.set; assert.equal(s.blood, true); assert.ok(s.music <= 2 && s.aid === plain.aid); assert.deepEqual(Object.keys(s), Object.keys(plain), 'only what is there already, and in the same form'); }
   } finally { if (was === undefined) delete globalThis.__oathHost; else globalThis.__oathHost = was; }
 });

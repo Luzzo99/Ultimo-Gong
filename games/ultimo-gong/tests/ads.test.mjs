@@ -100,7 +100,7 @@ test('in the app: with nothing to show the game goes straight on, and the networ
 });
 
 test('in the app: a video is watched to its end or not, one at a time; one that could not be shown is another thing', async () => {
-  const w = await app(); const play = await w.ads.offer(), ids = { user: 'u', data: `${'a'.repeat(24)}.${'b'.repeat(24)}` }; assert.equal(await play(ids), true); w.A.o.unseen = true; const two = await w.ads.offer(), going = two(ids); assert.equal(w.ads.hushed, true); assert.equal(await two(ids), null, 'one is on the screen'); assert.equal(w.ads.due, false); assert.equal(await going, false); assert.equal(w.ads.hushed, false); w.A.o.nofill = true; await nap(10); const last = await w.ads.offer(); if (last) await last(ids); await nap(10); assert.equal(await w.ads.offer(), null); assert.deepEqual(w.A.faults, []);
+  const w = await app(); const play = await w.ads.offer(), ids = { user: 'a'.repeat(24), data: `${'a'.repeat(24)}.${'b'.repeat(24)}` }; assert.equal(await play(ids), true); w.A.o.unseen = true; const two = await w.ads.offer(), going = two(ids); assert.equal(w.ads.hushed, true); assert.equal(await two(ids), null, 'one is on the screen'); assert.equal(w.ads.due, false); assert.equal(await going, false); assert.equal(w.ads.hushed, false); w.A.o.nofill = true; await nap(10); const last = await w.ads.offer(); if (last) await last(ids); await nap(10); assert.equal(await w.ads.offer(), null); assert.deepEqual(w.A.faults, []);
 });
 
 test('the strip: only on the pages that stand still, upright, with nothing over them and no keyboard; it goes away at once and comes after a moment', async () => {

@@ -296,9 +296,9 @@ export class Market {
   async refund(id, el) { const out = await this.talk('testpay', { order: id, how: 'refund' }, el); if (this.no(out)) return; if (out.receipt) { const got = await this.acc.till.hand({ r: out.receipt }); if (this.no(got)) return; } this.when = -1e9; if (this.open) { this.draw(); this.stand(); this.load(); this.app.toast(T.online.market.bank.undone); } }
   /** Everything that has been paid, wherever it was: what the store of the phone knows, what is kept here, and what the server finds by itself. */
   async restore(el) {
-    const till = this.acc.till, B = T.online.market.bank; el?.classList.add('sent'); const found = await till.look(); el?.classList.remove('sent'); if (!found) return this.app.toast(B.shutStore); const mine = till.papers, out = await this.talk('restore', { receipts: [...mine.map((p) => p.r), ...found].filter((r, i, l) => l.indexOf(r) === i).slice(-20) }, el);
-    for (let i = 0, got = out?.got || []; i < 5 && out?.rest?.length; i++) { const more = await this.talk('restore', { receipts: out.rest }, el); if (!more || more.error) break; got = [...got, ...(more.got || [])]; Object.assign(out, more, { got, rest: more.rest }); } // the server looks at so many at a time
-    if (out?.error === 'receipt' && till.native && !mine.length) return this.app.toast(B.restored(0)); if (this.no(out)) return; if (!till.native) till.file([]); else this.sweep(); this.when = -1e9; if (this.open) { this.draw(); this.stand(); this.load(); } this.app.toast(B.restored((out.got || []).length));
+    const till = this.acc.till, B = T.online.market.bank; el?.classList.add('sent'); const found = await till.look(); el?.classList.remove('sent'); if (!found) return this.app.toast(B.shutStore);
+    const mine = till.papers.length, out = await till.bring(found, (receipts) => this.talk('restore', { receipts }, el)); if (out?.error === 'receipt' && till.native && !mine) return this.app.toast(B.restored(0)); if (this.no(out)) return;
+    if (till.native) this.sweep(); else if (!out.down) till.file([]); this.when = -1e9; if (this.open) { this.draw(); this.stand(); this.load(); } this.app.toast(out.down ? B.part(out.n) : B.restored(out.n));
   }
 
   // ---- the profile -----------------------------------------------------------------------------------------------------------------------------------------

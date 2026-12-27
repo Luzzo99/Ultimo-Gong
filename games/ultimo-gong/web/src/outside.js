@@ -15,7 +15,7 @@ const root = () => document.documentElement.style;
 
 export class Outside {
   constructor(app) {
-    Object.assign(this, { app, bridge: shell, keyboard: 0, edges: {}, at: '', last: '', deep: null, asleep: false, late: false }); this.remote = new Remote({ told: () => this.heard() }); this.privacy = new Privacy(app); this.banner = new Banner(shell, { lay: (px) => { root().setProperty('--ad', `${px}px`); document.documentElement.classList.toggle('ad', px > 0); } });
+    Object.assign(this, { app, bridge: shell, keyboard: false, edges: {}, at: '', last: '', deep: null, asleep: false, late: false }); this.remote = new Remote({ told: () => this.heard() }); this.privacy = new Privacy(app); this.banner = new Banner(shell, { lay: (px) => { root().setProperty('--ad', `${px}px`); document.documentElement.classList.toggle('ad', px > 0); } });
     if (shell.inside) this.insets(shell.host.insets || {}); app.ads.limit(this.remote.ads);
   }
   /** Real money may be spoken of. */
@@ -31,7 +31,7 @@ export class Outside {
     B.hear('app.insets', (d) => { this.insets(d); A.layout(); this.look(); }); B.hear('app.back', () => this.back()); B.hear('app.pause', () => { this.asleep = true; A.away(); }); B.hear('app.resume', () => { this.asleep = false; A.back(); this.remote.ask(); }); B.hear('store.update', (d) => this.sold(d));
     B.hello().then((r) => { if (r.insets || r.keyboard !== undefined) { this.insets({ ...r.insets, keyboard: r.keyboard }); A.layout(); } this.seen(); }); addEventListener('resize', () => this.look()); for (const k of ['focusin', 'focusout']) addEventListener(k, () => setTimeout(() => this.look(), 0)); this.sweep();
   }
-  insets(d) { for (const k in SIDES) if (Number.isFinite(d[k])) { this.edges[k] = Math.max(0, Math.min(200, d[k])); root().setProperty(SIDES[k], `${this.edges[k]}px`); } if (Number.isFinite(d.keyboard)) this.keyboard = d.keyboard; }
+  insets(d) { for (const k in SIDES) if (Number.isFinite(d[k])) { this.edges[k] = Math.max(0, Math.min(200, d[k])); root().setProperty(SIDES[k], `${this.edges[k]}px`); } if (typeof d.keyboard === 'boolean') this.keyboard = d.keyboard; }
   /** The server has said something new. */
   heard() { this.app.ads.limit(this.remote.ads); this.look(); if (this.app.mode === 'menu' && this.page === 'home') this.app.ui.strip(); } // under a question too: it is the only time that it is drawn
 
@@ -46,7 +46,7 @@ export class Outside {
     if (A.mode === 'menu' && (p === 'home' || p === 'career')) { this.remote.ask(); this.ask(A.career.s.fights > 0); A.ads.warm(); if (this.swept === false) this.sweep(); } this.look();
   }
   look() {
-    const A = this.app, P = this.privacy, typing = this.keyboard > 0 || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'range' && document.activeElement.type !== 'checkbox', p = this.page, modal = !!this.modal;
+    const A = this.app, P = this.privacy, typing = this.keyboard || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'range' && document.activeElement.type !== 'checkbox', p = this.page, modal = !!this.modal;
     this.banner.look({ mode: A.mode, page: p, modal, keyboard: typing, w: innerWidth, h: innerHeight, ok: A.ads.on && !A.ads.removed && P.s.can && !!P.s.age && !P.child && this.remote.ads.banner && A.ads.net?.started });
     const deep = !CALM.includes(A.mode) || modal || !!this.root.querySelector('.head .icon'); if (deep !== this.deep && shell.platform === 'android') { this.deep = deep; shell.tell('app.depth', { back: deep }); }
   }
@@ -76,9 +76,9 @@ export class Outside {
   }
 
   // ---- purchases and videos of another moment ------------------------------------------------------------
-  /** What was paid and has not arrived, and a video that was watched and not paid: looked for when the game is opened, without anybody having to ask. Only between fights, and only where there is a profile. */
+  /** What was paid and has not arrived, and a video that was watched and not paid: looked for when the game is opened, without anybody having to ask. Only between fights, and only where there is a profile; also while the parts online are shut, that stops nothing of what is paid. */
   async sweep() {
-    const A = this.app; this.swept = false; if (!CALM.includes(A.mode)) return; this.swept = true; if (!A.member || this.shut) return; let some = papers().length > 0 || !!owed(); if (!some && shell.has('store')) try { some = !!(await shell.ask('store.owed')).items?.length; } catch { /* the store does not answer: the next time */ }
+    const A = this.app; this.swept = false; if (!CALM.includes(A.mode)) return; this.swept = true; if (!A.member) return; let some = papers().length > 0 || !!owed(); if (!some && shell.has('store')) try { some = !!(await shell.ask('store.owed')).items?.length; } catch { /* the store does not answer: the next time */ }
     if (!some) return; const acc = await A.online(); if (!acc || (!acc.state && (await acc.hail()).error)) return; await acc.clips.claim(); await acc.till.sweep((name) => A.toast(T.online.market.got(name))); if (A.mode === 'menu') this.fresh();
   }
   /** The store has something to say by itself: a purchase that a parent has approved, one made outside the game, a refund. A receipt goes to the server in any case. */

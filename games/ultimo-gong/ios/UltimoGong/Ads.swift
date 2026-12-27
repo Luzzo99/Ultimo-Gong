@@ -127,7 +127,7 @@ final class Ads: NSObject {
         guard fresh(kind) else {
             drop(kind)
             again(kind)
-            return (false, false)
+            throw Refusal(.nofill)
         }
         let end = Once<Bool>()
         showing = end

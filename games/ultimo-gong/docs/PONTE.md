@@ -54,8 +54,8 @@ Codici d'errore: `offline` `nofill` `busy` `cancelled` `consent` `unavailable` `
 
 | Operazione | Argomenti | Risposta |
 | --- | --- | --- |
-| `app.hello` | — | `{insets, keyboard}` |
-| `app.save` | `{data: testo}` | `{}` |
+| `app.hello` | — | `{insets: {t,r,b,l}, keyboard: bool}` |
+| `app.save` | `{data: testo}`, al massimo 200.000 caratteri | `{}`; errore `bad` se non è una carriera, o se su iPhone è più vecchia di quella già salvata |
 | `app.haptic` | `{v: 'light'\|'medium'\|'heavy'\|'success'\|'error'}` | `{}` |
 | `app.keep` | `{k: 'token'\|'receipts'\|'owed', v: testo\|null}` | `{}`; in Keychain su iPhone, in Block Store su Android |
 | `app.url` | `{url}` solo https, si apre fuori dal gioco | `{}` |
@@ -65,23 +65,26 @@ Codici d'errore: `offline` `nofill` `busy` `cancelled` `consent` `unavailable` `
 | `app.reload` | — | l'app ricarica la pagina con il salvataggio **più recente** |
 | `app.depth` | `{back: bool}` | `{}`; Android: il tasto indietro è del gioco |
 
-Eventi: `app.back`, `app.pause`, `app.resume`, `app.insets {t,r,b,l,keyboard}`.
+Eventi: `app.back`, `app.pause`, `app.resume`, `app.insets {t,r,b,l,keyboard}`. `keyboard` è vero mentre la tastiera del telefono è aperta: la striscia
+pubblicitaria sparisce. `app.pause` può arrivare anche quando si apre un annuncio o la finestra del negozio: la pagina tace e ferma l'incontro, e con `app.resume`
+torna com'era.
 
 ### consenso e annunci
 
 | Operazione | Argomenti | Risposta |
 | --- | --- | --- |
 | `consent.gather` | `{age: 'teen'\|'adult'}` | `{can: bool, options: 'required'\|'notRequired'\|'unknown', att: 'authorized'\|'denied'\|'restricted'\|'notDetermined'\|'none'}` |
-| `consent.options` | — | come sopra, dopo aver riaperto le scelte |
+| `consent.options` | — | come sopra, dopo aver riaperto le scelte; se non c'è niente da scegliere, subito |
 | `ads.start` | `{age}` | `{ready: true}`; errore `consent` se `can` è falso |
-| `ads.load` | `{kind: 'inter'\|'reward'}` | `{ready: bool}` |
-| `ads.show` | `{kind, user?, data?}` | `{shown: bool, earned: bool}`, **quando l'annuncio si è chiuso** |
-| `ads.banner` | `{on: bool}` | `{h: pixel}`; 0 se non si vede niente |
+| `ads.load` | `{kind: 'inter'\|'reward'}` | `{ready: bool}`; errore `offline` se l'app sa che manca la rete. Per la pagina è lo stesso: riprova più tardi |
+| `ads.show` | `{kind, user?, data?}` | `{shown: bool, earned: bool}`, **quando l'annuncio si è chiuso**; errore `nofill` se non ce n'è uno pronto, `busy` se ce n'è già uno aperto |
+| `ads.banner` | `{on: bool}` | `{h: pixel}`: quanto è alta la striscia sopra il margine sicuro in basso; 0 se non si vede niente |
 
 Eventi: `ads.state {kind, ready}`, `ads.open {kind}`, `ads.close {kind}`, `ads.banner {h}`.
 
 - Con meno di 14 anni la pagina non chiede né il consenso né un annuncio: il ponte degli annunci non parte.
-- `user` e `data` vanno all'annuncio premiato **prima** di mostrarlo: tornano al server nella conferma firmata da Google. `data` è `<id account>.<id video>`, 24+1+24 caratteri: la parte pubblica della chiave, mai quella segreta.
+- `user` e `data` vanno all'annuncio premiato **prima** di mostrarlo: tornano al server nella conferma firmata da Google (`user_id` e `custom_data`). `data` è `<id account>.<id video>`,
+  24+1+24 cifre esadecimali: la parte pubblica della chiave, mai quella segreta. `user` è lo stesso `<id account>`, **non** `ref`: il server rifiuta una conferma in cui i due non sono d'accordo.
 - Gli identificativi delle unità stanno nella configurazione dell'app. In sviluppo sono quelli **di prova** di Google. Una versione da negozio con un identificativo vuoto o di prova non si compila.
 - Il modulo del consenso si apre solo sopra il menu.
 
@@ -90,7 +93,7 @@ Eventi: `ads.state {kind, ready}`, `ads.open {kind}`, `ads.close {kind}`, `ads.b
 | Operazione | Argomenti | Risposta |
 | --- | --- | --- |
 | `store.products` | `{ids: [sku]}` | `{items: [{id, price: '4,99 €', micros: 4990000, currency: 'EUR', title}], missing: [sku]}` |
-| `store.buy` | `{id: sku, account: uuid, order: testo}` | `{state: 'paid'\|'pending'\|'cancelled', tx?, receipt?}` |
+| `store.buy` | `{id: sku, account: uuid, order: testo}` | `{state: 'paid'\|'pending'\|'cancelled', tx?, receipt?}`; `paid` li ha tutti e due. Errori `busy`, `offline`, `unavailable` |
 | `store.owed` | — | `{items: [{tx, id, receipt}]}`: tutto ciò che è pagato e non ancora chiuso |
 | `store.finish` | `{tx}` | `{}`: **solo dopo** che il server ha registrato l'acquisto |
 | `store.restore` | — | `{receipts: [testo]}`; solo dal pulsante |
@@ -101,6 +104,8 @@ Evento: `store.update {state: 'paid'\|'pending'\|'refunded', tx, id, receipt}`: 
 - `account` è `ref`, un UUID che il server dà a ogni account; diventa `appAccountToken` e `obfuscatedAccountId`.
 - `receipt` è un testo. Apple: la transazione firmata (JWS). Google: `{"google":{"token":"…","sku":"…"}}`. Al massimo 20.000 caratteri.
 - iPhone: `store.finish` chiama `finish()`. Android: è il server che conferma e consuma; `store.finish` toglie solo l'acquisto dalla lista dell'app.
+- `receipt` va anche con `pending` e `refunded`, dove l'app ce l'ha: il server la guarda lo stesso e decide lui.
+- Una ricevuta che il server dice di un altro profilo (`other`) non si chiude con `store.finish`: resta nel negozio, e la trova «Ripristina gli acquisti».
 - L'app non dà mai niente da sola: decide il server.
 
 ### statistiche
@@ -117,14 +122,45 @@ Spente finché il giocatore non dice di sì. I nomi ammessi sono in `web/src/met
 
 | Che cosa | Dove |
 | --- | --- |
-| Configurazione a distanza | `GET /config` → `{v, ads: {on, first, every, day, banner, reward}, min: {ios, android}, stop: {shop, ads, online}, events: [], offers: [], news: []}` |
+| Configurazione a distanza | `GET /config`, senza chiave: vedi sotto |
 | Account | `POST /t/<operazione>` come oggi; `state.ref` c'è sempre |
-| Copia dei dati, cancellazione | `POST /t/export`, `POST /t/erase {sure: true}` |
-| Video premiato | `POST /t/video` → `{video: {id, data}}`; `POST /t/watched {id}` → `wait` finché Google non ha confermato |
+| Copia dei dati, cancellazione | `POST /t/export` → `{data}`, `POST /t/erase {sure: true}` → `{erased: true}` |
+| Ricevuta | `POST /t/receipt {receipt}` → `{order, got, again?}`; `202 {pending: true, order}` se il denaro deve ancora arrivare: si tiene la ricevuta e non si chiude niente |
+| Ripristino | `POST /t/restore {receipts?}` → `{got: [ordini], known, down?: [negozi che non hanno risposto], rest?: quante ricevute sono rimaste fuori}`. La pagina ne manda al massimo 20 per volta |
+| Video premiato | `POST /t/video {for: 'goals'\|'train'\|'session'}` → `{video: {id, data}}`; `POST /t/watched {id}` → `{coins}` o `{session: 1}`, con `again` se era già pagato; `409 {error: 'wait'}` finché Google non ha confermato (nel browser `early`): si chiede di nuovo, sempre più di rado |
 | Conferma di AdMob | `GET /ads/ssv` |
 | Avvisi dei negozi | `POST /n/apple`, `POST /n/google` |
+
+In `state`, oltre a quello di sempre: `ref`; `pay: null | {kind: 'apple'|'google'|'prova'}`; `videos: {coins, left, day, places}`, cioè dove se ne può guardare uno adesso;
+`gem: {id, gems, eur}`, il pacchetto più piccolo, che serve a scrivere quanto valgono circa le gemme; `month: {spent, cap}` in centesimi; negli ordini `test: true` se è un
+acquisto di prova di Apple o di Google.
+
+```js
+// GET /config. I tempi sono in millisecondi, now è l'orologio del server
+{ v: 1, now, ads: { on, first, every, day, banner, reward: { coins, day } }, min: { ios: '1.0.0', android: '1.0.0' }, stop: { shop, ads, online },
+  events: [{ id, title, text?, count, n, coins?, gems?, from, to }], offers: [{ id, title?, what, off, from, to }], news: [{ id, title, text, url?, from?, to? }] }
+```
+
+- La pagina prende solo quello che ha la forma giusta. Sulla pubblicità può solo essere più severa dei numeri scritti nel gioco.
+- `stop.shop`: niente soldi veri. `stop.ads`: niente annunci e niente video. `stop.online`: chiuse sfide, sedute e negozio online. Nessuno dei tre ferma quello che è già pagato,
+  né la copia e la cancellazione dei dati.
 
 Un ordine aperto da un'app risponde con `go: {store: 'apple'|'google', product: sku, account: ref}`.
 
 Origini: `gong://localhost` (iPhone), `https://appassets.androidplatform.net` (Android). L'origine sceglie il negozio e **non prova niente**: il denaro
 poggia solo sulle ricevute verificate.
+
+## 5. Che cosa è cambiato quando le quattro parti sono state messe insieme
+
+Il contratto reggeva. Queste cose erano scritte a metà, e ognuno le aveva lette a modo suo:
+
+| Che cosa | Come era | Come è |
+| --- | --- | --- |
+| `user` dell'annuncio premiato | non detto: la pagina mandava `ref`, il server aspettava l'id dell'account, e **nessun video sarebbe mai stato confermato** | l'id dell'account; corretta la pagina |
+| `keyboard` | senza tipo: le app mandavano sì o no, la pagina aspettava un numero e lo perdeva | sì o no; corretta la pagina |
+| `defaults` | Android lo mandava, iPhone no, la pagina lo ignorava e spegneva il sangue da sola | lo mandano tutte e due le app e la pagina lo legge |
+| `ads.show` senza un annuncio pronto | iPhone `{shown: false}`, Android `nofill` | `nofill` |
+| `consent.options` quando non c'è niente da scegliere | iPhone `unavailable`, Android la risposta normale | la risposta normale |
+| `rest` del ripristino | per il server un numero, per la pagina un elenco: oltre le 20 ricevute si perdevano | un numero; la pagina le manda tutte, a gruppi |
+| `stop.online` | per il server solo le sfide, per la pagina tutto, anche la consegna di ciò che era pagato | tutto tranne quello che è già pagato e i propri dati |
+| `news` | il server lasciava 400 lettere e nessun indirizzo, la pagina ne mostrava 160 e sapeva aprirne uno | 160 lettere, `url` se serve |

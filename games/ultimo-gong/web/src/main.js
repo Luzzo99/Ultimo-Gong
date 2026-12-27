@@ -14,6 +14,7 @@ import { Career, CONTROLS, DRILLS, farther, item, TABS } from './career.js';
 import { apart, Friend } from './friend.js';
 import { Sound } from './audio.js';
 import { Ads, plain } from './ads.js';
+import { serverUrl } from './netcfg.js';
 import { shell } from './bridge.js';
 import { metrics } from './metrics.js';
 import { Outside } from './outside.js';
@@ -525,8 +526,8 @@ export class App {
   /** The training sessions online, and the shop of that account: only with a server, and what they need comes only now. */
   async sessions(to = '') { if (this.host.shut) return this.toast(this.host.why); if (!(await this.online())) return; if (to === 'shop') this.acc.market('open', null, 'shop'); else this.acc.show(); }
   async online() { if (!this.acc) { let M; try { M = await import('./account.js'); } catch { this.toast(T.online.errors.unreachable); return null; } this.acc ||= new M.Account(this); } return this.acc; }
-  /** Whether there is an account on this device: it may not have been opened yet. */
-  get member() { if (!this.friend.offered) return false; try { return !!this.acc?.state || !!localStorage.getItem('oath-online') || !!shell.kept('token'); } catch { return !!this.acc?.state || !!shell.kept('token'); } }
+  /** Whether there is an account on this device: it may not have been opened yet. Also while the parts online are shut: what is paid arrives all the same, and what is his can be copied or deleted. */
+  get member() { if (!serverUrl()) return false; try { return !!this.acc?.state || !!localStorage.getItem('oath-online') || !!shell.kept('token'); } catch { return !!this.acc?.state || !!shell.kept('token'); } }
   /** The account, open: null, and why, if the server does not answer. */
   async account() { const A = await this.online(); if (!A || A.state) return A; const out = await A.hail(); if (out.error) { this.toast(T.online.errors[out.error] || T.online.errors.bad); return null; } return A; }
   /** An exercise at a level: 'bag:2'. ticket: it is one of the server's, with its seed and its boxer. */

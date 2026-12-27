@@ -9,8 +9,8 @@ import { ware } from '../web/src/wares.js';
 
 export const FILE = new URL('../ios/OathOfTheRing.storekit', import.meta.url);
 const M = CONFIG.market, BASE = new URL('../ios/Config/App.xcconfig', import.meta.url);
-/** What costs real money in the shops. The server says it (market.till); as long as it does not, it is this. */
-const TILL = M.till || [...M.gems, ...M.coins].map((p) => p.id).concat('noads', 'pk_casa', 'pk_pro', 'pk_elite', 'k_complete', 'wo_tempesta', 'wo_corallo', 'wo_meridiana', 'vulcano', 'falco', 'nessuno', 'diamante');
+/** What costs real money in the shops: the server says it. */
+const TILL = M.till;
 const many = (n) => n.toLocaleString('it-IT', { useGrouping: 'always' });
 
 /** The words of a product, and whether it is used up: Apple leaves 30 letters for the name and 45 for the rest. */

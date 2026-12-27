@@ -22,7 +22,7 @@ test('the vectors of Google: signed, with letters that travel coded, changed, an
 });
 
 test('a video of ours is read, and nothing else is', async () => {
-  const { v, logs } = reader(); assert.deepEqual(await v.read(signed(call(A, V))), GOOD); assert.deepEqual(await v.read(signed(call(A, V), { pad: true })), GOOD); assert.deepEqual(await v.read(signed(call(A, V, { reward_item: 'Monete d’oro & altro%' }).replace('%26', 'e'))), GOOD); assert.deepEqual(await v.read(signed(call(A, V, { user_id: undefined }))), GOOD); assert.ok(logs.some(([, x]) => /3901585526/.test(x)), 'the key of another curve is left out');
+  const { v, logs } = reader(); assert.deepEqual(await v.read(signed(call(A, V))), GOOD); assert.deepEqual(await v.read(signed(call(A, V), { pad: true })), GOOD); assert.deepEqual(await v.read(signed(call(A, V, { reward_item: 'Monete d’oro & altro%' }).replace('%26', 'e'))), GOOD); for (const user_id of [undefined, '']) assert.deepEqual(await v.read(signed(call(A, V, { user_id }))), GOOD); assert.ok(logs.some(([, x]) => /3901585526/.test(x)), 'the key of another curve is left out');
   for (const [say, more] of Object.entries({ 'the unit of somebody else': { ad_unit: '999' }, 'no unit': { ad_unit: undefined }, 'another user': { user_id: 'c'.repeat(24) }, 'no data': { custom_data: undefined }, 'data of another shape': { custom_data: `${A}.${V}x` }, 'capitals': { custom_data: `${A}.${V}`.toUpperCase() }, 'only the account': { custom_data: A }, 'no transaction': { transaction_id: undefined }, 'an odd transaction': { transaction_id: '../x' } })) assert.deepEqual(await v.read(signed(call(A, V, more))), {}, say);
 });
 

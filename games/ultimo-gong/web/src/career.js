@@ -97,7 +97,12 @@ export const tabOf = (slot) => Object.keys(TABS).find((t) => TABS[t].includes(sl
 export const isFree = (g) => !g.price && !g.stars && !g.stop && !g.wins;
 export const DRILLS = KINDS;
 
-const defaults = () => ({ music: 0.7, sfx: 0.9, level: 1, aid: 2, shake: 2, flash: false, calm: false, blood: !globalThis.__oathHost, haptics: true, quality: 0, rate: 0, sweep: 1, fps: false, ...FREE, ...CONTROLS }); // sweep: how long the thumb has to go for an uppercut; blood: in the apps it is off until somebody turns it on, for the age that the shops write on them
+const num = (x, d, lo = 0, hi = 1e9) => (typeof x === 'number' && isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d);
+/** What nobody has chosen yet. An app may want some of it otherwise (docs/PONTE.md, defaults: there the blood is off until somebody turns it on, for the age that the shops write on them): only what is here already, in the same form. */
+const defaults = () => {
+  const D = { music: 0.7, sfx: 0.9, level: 1, aid: 2, shake: 2, flash: false, calm: false, blood: true, haptics: true, quality: 0, rate: 0, sweep: 1, fps: false, ...FREE, ...CONTROLS }, W = globalThis.__oathHost?.defaults; // sweep: how long the thumb has to go for an uppercut
+  if (W && typeof W === 'object') for (const k in D) if (typeof W[k] === typeof D[k]) D[k] = typeof D[k] === 'number' ? num(W[k], D[k], ...(SPAN[k] || [0, 2])) : W[k]; return D;
+};
 /** How he plays. ctrl: 0 gestures as they come, 1 gestures as he has set them, 2 the controller alone, 3 both at once. t…: the glass (how far the left thumb goes for
  *  full speed and how short a flick may be, 1 = as made; ms of a still thumb for the guard; share of the width for the legs; share of the height for the camera;
  *  legs on the right; how large the two buttons are and how much they can be seen, 1 = as made; whether the special moves have a button when they are possible, or only the gesture; what the signs do, where it is not the usual). p…: the controller (stick, dead zone, triggers, camera, right stick up and down: 0 closer, 1 higher;
@@ -134,7 +139,6 @@ export const usableBy = (s, id, hired = NOBODY) => beat(s, id) || hired.has(id);
 export function repair(raw, hired = NOBODY) {
   const s = fresh();
   if (!raw || typeof raw !== 'object') return s;
-  const num = (x, d, lo = 0, hi = 1e9) => (typeof x === 'number' && isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d);
   s.name = typeof raw.name === 'string' ? raw.name.slice(0, 18) : '';
   s.id = typeof raw.id === 'string' && LOOKS[raw.id] && raw.id.startsWith('p_') ? raw.id : '';
   s.born = num(raw.born, 0, 0, 1e15); s.n = Math.round(num(raw.n, 0)); s.after = num(raw.after, 0, 0, 1e15);

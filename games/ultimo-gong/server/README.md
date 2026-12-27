@@ -66,14 +66,16 @@ Sono in `legale/`, in italiano e in inglese:
 | `/cancella-account`, `/en/delete-account` | la pagina per cancellare il profilo, chiesta da Google Play |
 | `/app-ads.txt` | chi può vendere la pubblicità del gioco, letto da AdMob |
 
-**Sono bozze.** Ogni cosa che riguarda te è un segnaposto `[DA COMPLETARE: ...]`. Per vedere quali mancano:
+**Sono bozze.** Ogni cosa che riguarda te è un segnaposto `[DA COMPLETARE: ...]`. I dati si scrivono **una volta sola**, in `web/src/owner.js`, e poi
+dalla cartella del gioco si lancia:
 
 ```
-grep -rn "DA COMPLETARE" legale
+node tools/make_legal.mjs
 ```
 
-Lo stesso segnaposto torna in più pagine: si cambia ovunque con «trova e sostituisci». Poi le legge un avvocato, e solo allora si toglie la riga
-della bozza. Prima di pubblicare per i giocatori quel comando non deve trovare più niente.
+Il comando li mette in tutte le pagine, in italiano e in inglese, e dice che cosa manca ancora in ognuna. Si può ripetere quante volte serve. Il testo
+italiano di informativa e condizioni sta in `web/src/legal.js`, lo stesso che si legge nel gioco; quello inglese è una traduzione e si cambia a mano.
+Quando un avvocato le ha lette, `checked: 'yes'` in `owner.js` toglie la riga della bozza. A mano resta solo `app-ads.txt`.
 
 ## Passo 4. Apple
 
@@ -183,9 +185,10 @@ npx wrangler kv key put live --path live.json --namespace-id IL-CODICE-DELLA-LIS
 
 - Quello che non scrivi resta com'è in `config.js`. Per tornare indietro: `npx wrangler kv key delete live --namespace-id ... --remote`.
 - **Un solo valore sbagliato e il testo intero non vale**: il server va avanti con i numeri di prima e lo scrive nei registri.
-- `stop.shop` ferma ordini e acquisti nuovi, `stop.ads` pubblicità e video, `stop.online` le sfide. Quello che è già stato pagato arriva sempre.
+- `stop.shop` ferma ordini e acquisti nuovi con soldi veri, `stop.ads` pubblicità e video, `stop.online` chiude tutte le parti online del gioco: sfide, sedute,
+  negozio. Quello che è già stato pagato arriva sempre, e chi vuole può sempre copiare o cancellare i suoi dati.
 - Un prezzo in euro (`eur`, in centesimi) va cambiato **anche** nei due negozi: chi paga vede il prezzo del negozio.
-- `min` dice la versione più vecchia dell'app che va ancora bene; `news` sono avvisi con `id`, `title`, `text`; `cap` è il limite di spesa al mese
+- `min` dice la versione più vecchia dell'app che va ancora bene; `news` sono avvisi con `id`, `title`, `text` (al massimo 160 lettere) e, se serve, un `url` https; `cap` è il limite di spesa al mese
   in centesimi; `off` toglie dalla vendita; `till` è l'elenco di ciò che si vende in euro. L'elenco completo è in cima a `live.js`.
 
 ## Un giocatore ti scrive

@@ -4,7 +4,7 @@
 import { shell } from './bridge.js';
 import { btn, head, seg } from './bits.js';
 import { esc } from './hud.js';
-import { DATED, legal } from './legal.js';
+import { dated, legal, rich } from './legal.js';
 import { metrics } from './metrics.js';
 import { OWNER } from './owner.js';
 import { T } from './text.js';
@@ -22,7 +22,7 @@ export class Privacy {
   /** Real money may be spoken of: in an app, only after he has said that he is fourteen or more. */
   get money() { return !this.bridge.inside || this.s.age === 'teen' || this.s.age === 'adult'; }
   /** The page has something to say. */
-  get shown() { return this.bridge.inside || !!this.app.friend?.offered; }
+  get shown() { return this.bridge.inside || !!this.app.friend?.offered || !!this.app.member; }
   apply() { const A = this.app.ads; if (A) A.barred = this.child; if (this.asks) this.stats.allow(this.s.stats === true && !this.child && !!this.s.age); }
 
   /** Once each time that the game is opened, over the menu. first: this is a good moment for whoever has never been asked. True when it has gone through all of it now. */
@@ -39,6 +39,10 @@ export class Privacy {
   heard(r) { this.put({ can: r.can === true, options: ['required', 'notRequired', 'unknown'].includes(r.options) ? r.options : 'unknown' }); }
   /** The advertisements may be got ready, or must stop. */
   async advertise() { const A = this.app.ads, N = A?.net; if (!N?.start) return; if (!this.s.can || this.child) N.stop(); else if (await N.start(this.s.age)) A.warm(); this.app.host?.look(); }
+  /** What an account is called when somebody writes for help: the half of its code that opens nothing. */
+  get customer() { let t = this.app.acc?.token || ''; try { t ||= this.store.getItem('oath-online') || ''; } catch { /* only the app knows it */ } return /^[a-f0-9]{24}(?=\.)/.exec(t || this.bridge.kept('token'))?.[0] || ''; }
+  /** The till of this phone, or of the server: something may have been paid with money here. */
+  get sells() { return this.bridge.has('store') || (!this.bridge.inside && !!this.app.acc?.state?.pay); }
   up(html, name = '') { const e = this.app.ui.add(`<div class="modal prv" role="dialog" aria-modal="true"${name ? ` aria-label="${esc(name)}"` : ''}><div class="sheet" tabindex="-1">${html}</div></div>`); this.app.navEl = null; return e; }
   /** A question that has to be answered: it stays, also when the page under it is drawn again. */
   choose(html, name) { return new Promise((ok) => { this.answer = (v) => { this.answer = null; this.sheet.remove(); this.sheet = null; ok(v); }; this.sheet = this.up(html, name); }); }
@@ -46,21 +50,21 @@ export class Privacy {
 
   // ---- the page -------------------------------------------------------------------------------------
   take(v = '', el = null) {
-    const [k, a] = v.split(':'), U = this.app.ui; return ({
+    const [k, a] = v.split(':'), U = this.app.ui, P = T.privacy; return ({
       '': () => this.page(), say: () => this.answer?.(a), stats: () => { this.put({ stats: a === '1' }); this.apply(); this.page(); }, ads: () => this.options(el), policy: () => this.text('policy'), terms: () => this.text('terms'), site: () => this.bridge.url(OWNER[a]), shut: () => el.closest('.modal').remove(),
-      restore: () => this.restore(el), export: () => this.export(el), erase: () => this.eraseAsk(), eraseGo: () => this.eraseSure(el), eraseYes: () => this.erase(el), copy: () => this.copy(U.root.querySelector('.diag')?.textContent || ''),
+      restore: () => this.restore(el), who: () => this.copy(this.customer, P.customerCopied), export: () => this.export(el), erase: () => this.eraseAsk(), eraseGo: () => this.eraseSure(el), eraseYes: () => this.erase(el), copy: () => this.copy(U.root.querySelector('.diag')?.textContent || ''),
     })[k]?.();
   }
   page() {
-    const P = T.privacy, B = this.bridge, s = this.s, S = s.age && !this.child, lbl = (t) => `<h3 class="lbl">${t}</h3>`, say = (t) => `<p class="why">${t}</p>`, top = this.app.ui.root.querySelector('[data-at="privacy"] .scroll')?.scrollTop || 0, sells = B.has('store') || (!B.inside && this.app.acc?.state?.pay), link = OWNER.support || OWNER.policy;
+    const P = T.privacy, B = this.bridge, s = this.s, S = s.age && !this.child, lbl = (t) => `<h3 class="lbl">${t}</h3>`, say = (t) => `<p class="why">${t}</p>`, top = this.app.ui.root.querySelector('[data-at="privacy"] .scroll')?.scrollTop || 0, sells = this.sells, link = OWNER.support || OWNER.policy;
     this.app.ui.set(`<section class="screen solid priv" data-at="privacy">${head(P.title, 'options')}<div class="scroll">${this.asks && s.age ? say(P.band[s.age]) : ''}
       ${S && B.has('stats') ? `<div class="opt"><span>${P.stats.title}</span>${seg('prv', [T.options.off, T.options.on], s.stats ? 1 : 0).replace(/data-v="/g, 'data-v="stats:')}</div>${say(P.stats.what)}` : ''}${S && B.has('consent') && s.options === 'required' ? `${btn('prv', P.ads, 'ghost wide', 'ads')}${say(P.adsSay)}` : ''}
       ${lbl(P.read)}<div class="stack">${btn('prv', P.policy, 'ghost wide', 'policy')}${btn('prv', P.terms, 'ghost wide', 'terms')}${link ? btn('prv', P.help, 'ghost wide', `site:${OWNER.support ? 'support' : 'policy'}`) : ''}</div>
-      ${sells && this.money && this.app.friend.offered ? `${lbl(P.buys)}${btn('prv', T.online.market.bank.restore, 'ghost wide', 'restore')}` : ''}${this.app.member ? `${lbl(P.data)}${say(P.dataSay)}<div class="stack">${btn('prv', P.export, 'ghost wide', 'export')}${btn('prv', P.erase, 'ghost wide', 'erase')}</div>` : ''}</div></section>`);
+      ${sells && this.money && (this.app.friend.offered || this.app.member) ? `${lbl(P.buys)}${btn('prv', T.online.market.bank.restore, 'ghost wide', 'restore')}` : ''}${this.app.member ? `${lbl(P.data)}${say(P.dataSay)}${this.customer ? say(P.customer(this.customer)) : ''}<div class="stack">${this.customer ? btn('prv', P.customerCopy, 'ghost wide', 'who') : ''}${btn('prv', P.export, 'ghost wide', 'export')}${btn('prv', P.erase, 'ghost wide', 'erase')}</div>` : ''}</div></section>`);
     const e = this.app.ui.root.querySelector('.scroll'); if (e) e.scrollTop = top;
   }
-  /** The policy or the terms: the same words as on the pages for the site (legal.js). */
-  text(k) { const D = legal()[k]; this.app.ui.set(`<section class="screen solid" data-at="${k}">${head(D.title, 'privacy')}<div class="scroll law">${D.parts.map(([t, l]) => `<h3>${t}</h3>${l.map((p) => (p.startsWith('- ') ? `<p class="li">${esc(p.slice(2))}</p>` : `<p>${esc(p)}</p>`)).join('')}`).join('')}<p class="small">${T.privacy.dated(DATED)}</p></div></section>`); this.app.ui.root.querySelector('.scroll').scrollTop = 0; }
+  /** The policy or the terms: the same words as on the pages of the server (legal.js). */
+  text(k) { const D = legal()[k]; this.app.ui.set(`<section class="screen solid" data-at="${k}">${head(D.title, 'privacy')}<div class="scroll law">${D.parts.map(([t, l]) => `<h3>${t}</h3>${l.map((p) => (p.startsWith('- ') ? `<p class="li">${rich(esc(p.slice(2)))}</p>` : `<p>${rich(esc(p))}</p>`)).join('')}`).join('')}<p class="small">${T.privacy.dated(dated())}</p></div></section>`); this.app.ui.root.querySelector('.scroll').scrollTop = 0; }
   /** The choices about the advertisements again, where the law wants a way back to them. */
   async options(el) { if (this.busy) return; this.busy = true; el?.classList.add('sent'); try { this.heard(await this.bridge.ask('consent.options')); await this.advertise(); } catch { this.app.toast(T.privacy.adsLate); } finally { this.busy = false; el?.classList.remove('sent'); } }
   /** The account online, open, or null: the reason has already been said. */
@@ -70,11 +74,11 @@ export class Privacy {
     const A = await this.account(); if (!A) return; const out = await A.talk('export', {}, el); if (!out) return; if (out.error) return this.app.toast(T.online.errors[out.error] || T.online.errors.bad);
     const { state, token, ...rest } = out, data = JSON.stringify(rest.data ?? rest.export ?? rest, null, 1), P = T.privacy; this.up(`<h2>${P.exported}</h2><pre class="diag">${esc(data)}</pre><div class="ways">${btn('prv', T.close, 'ghost', 'shut')}${btn('prv', T.online.market.code.copy, 'red', 'copy')}</div>`, P.exported);
   }
-  async copy(text) { this.app.toast((await this.bridge.copy(text)) ? T.privacy.copied : T.diag.noCopy); }
+  async copy(text, said = T.privacy.copied) { this.app.toast((await this.bridge.copy(text)) ? said : T.diag.noCopy); }
   /** Twice, and the second time with a box to be ticked: nothing comes back from this. */
-  eraseAsk() { const P = T.privacy; this.up(`<h2>${P.eraseAsk}</h2><p>${P.eraseSay}</p><div class="ways">${btn('prv', P.eraseNo, 'red', 'shut')}${btn('prv', P.eraseGo, 'ghost', 'eraseGo')}</div>`, P.eraseAsk); }
+  eraseAsk() { const P = T.privacy; this.up(`<h2>${P.eraseAsk}</h2><p>${P.eraseSay(this.sells)}</p><div class="ways">${btn('prv', P.eraseNo, 'red', 'shut')}${btn('prv', P.eraseGo, 'ghost', 'eraseGo')}</div>`, P.eraseAsk); }
   eraseSure(el) {
-    const P = T.privacy; el.closest('.modal').remove(); const e = this.up(`<h2>${P.eraseSure}</h2><p>${P.eraseSay}</p><label class="ok7"><input type="checkbox"><span>${P.eraseTick}</span></label><div class="ways">${btn('prv', P.eraseNo, '', 'shut')}<button class="btn red" data-a="prv" data-v="eraseYes" disabled>${P.eraseYes}</button></div>`, P.eraseSure);
+    const P = T.privacy; el.closest('.modal').remove(); const e = this.up(`<h2>${P.eraseSure}</h2><p>${P.eraseSay(this.sells)}</p><label class="ok7"><input type="checkbox"><span>${P.eraseTick}</span></label><div class="ways">${btn('prv', P.eraseNo, '', 'shut')}<button class="btn red" data-a="prv" data-v="eraseYes" disabled>${P.eraseYes}</button></div>`, P.eraseSure);
     const box = e.querySelector('input'); box.onchange = () => { e.querySelector('[data-v="eraseYes"]').disabled = !box.checked; };
   }
   async erase(el) { const A = await this.account(); if (!A) return; const out = await A.talk('erase', { sure: true }, el); if (!out) return; if (out.error && out.error !== 'auth') return this.app.toast(T.online.errors[out.error] || T.online.errors.bad); A.forget(); this.page(); this.app.toast(T.privacy.erased); }

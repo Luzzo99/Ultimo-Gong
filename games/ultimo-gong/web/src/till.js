@@ -5,7 +5,7 @@ import { shell } from './bridge.js';
 import { metrics } from './metrics.js';
 import { T } from './text.js';
 
-const PAPERS = 'oath-receipts', MOST = 10, TRIES = 5; // receipts kept at most; how many times one that the server refuses is shown again
+const PAPERS = 'oath-receipts', MOST = 10, TRIES = 5, LOOK = 20, HEAVY = 150000; // receipts kept at most; how many times one that the server refuses is shown again; receipts, and letters, in one request
 const device = () => { try { return globalThis.localStorage; } catch { return null; } };
 const parse = (t) => { try { const l = JSON.parse(t || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
 /** The receipts that the server has not had yet: { r: the receipt, tx, id: what the store calls it and what was bought, no: how many times it was refused }. Those of before are only texts. */
@@ -58,4 +58,9 @@ export class Till {
   }
   /** «Ripristina»: the store looks for everything that this customer has bought. Null: he has thought better of it, or it did not answer. */
   async look() { if (!this.native) return []; try { const r = await this.bridge.ask('store.restore'); return (Array.isArray(r.receipts) ? r.receipts : []).filter((x) => typeof x === 'string'); } catch (e) { return e.code === 'cancelled' ? null : e.code === 'offline' ? null : []; } }
+  /** Those, and the ones that are kept here, to the server, so many at a time. ask(receipts): one request. n: how many purchases have come back; down: something has not been looked at, because a store or the server did not answer. Or the no of the server; null when nobody was heard. */
+  async bring(found, ask) {
+    const parts = [[]], out = { n: 0, down: false }; let long = 0, good = false, bad = null; for (const r of new Set([...this.papers.map((p) => p.r), ...found])) { if (parts.at(-1).length >= LOOK || long + r.length > HEAVY) { parts.push([]); long = 0; } parts.at(-1).push(r); long += r.length; }
+    for (const p of parts) { const a = await ask(p); if (a && !a.error) { good = true; out.n += a.got?.length || 0; out.down ||= !!(a.down?.length || a.rest); continue; } bad ||= a; if (a?.error !== 'receipt') { out.down = true; break; } } return good ? out : bad;
+  }
 }

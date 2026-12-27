@@ -61,9 +61,8 @@ final class Consent {
         guard !open, let screen = screen(), screen.presentedViewController == nil else {
             throw Refusal(.busy, "a form is open")
         }
-        guard ConsentInformation.shared.privacyOptionsRequirementStatus == .required else {
-            throw Refusal(.unavailable, "nothing to choose here")
-        }
+        // Nothing to choose here: the answer is how things stand, as on Android.
+        guard ConsentInformation.shared.privacyOptionsRequirementStatus == .required else { return state }
         open = true
         defer { open = false }
         do { try await ConsentForm.presentPrivacyOptionsForm(from: screen) } catch {

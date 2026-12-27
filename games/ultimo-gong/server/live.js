@@ -2,7 +2,7 @@
 // or one word that is not known, and the whole text is as if it were not there, and the log says why. What a phone may see of it is at /config.
 //
 // { prices: { ware, rank or kind: { coins?, gems?, eur? } }, off: [ids], till: [ids], offers: [{ id, what, off, from, to, title? }], goals: [those of the day and of the week, in the place of the ones there were], events: [{ id, title, words?,
-//   count, n, coins?, gems?, from, to }], reward: { coins?, day? }, ads: { on?, first?, every?, day?, banner? }, stop: { shop?, ads?, online? }, min: { ios?, android? }, news: [{ id, title, text, from?, to? }], cap: cents a month }
+//   count, n, coins?, gems?, from, to }], reward: { coins?, day? }, ads: { on?, first?, every?, day?, banner? }, stop: { shop?, ads?, online? }, min: { ios?, android? }, news: [{ id, title, text, url?: https, from?, to? }], cap: cents a month }
 // from and to can be a date too, '2027-03-01T18:00:00Z'. What is not there stays as it is in config.js.
 import { WARES, ware } from '../web/src/wares.js';
 
@@ -28,7 +28,7 @@ export function blend(C, text) {
   if (x.goals) m.goals = [...list(x.goals, 'goals', goal({ every: (k) => k === 'day' || k === 'week' }, ['id', 'every', 'count', 'n']), 12), ...M.goals.filter((g) => g.every === 'event')]; if (x.events) m.goals = [...m.goals, ...list(x.events, 'events', goal({ from: moment, to: moment }, ['id', 'title', 'count', 'n', 'from', 'to']), 20).map((g) => ({ ...g, every: 'event' }))]; if (new Set(m.goals.map((g) => g.id)).size !== m.goals.length) fail('goals: twice the same');
   if (x.reward) out.ads = { ...C.ads, reward: { ...C.ads.reward, ...only(x.reward, { coins: (n) => whole(n, 1, 10000), day: (n) => whole(n, 0, 50) }, 'reward') } }; if (x.ads) out.ads = { ...out.ads, ...only(x.ads, { on: bool, first: (n) => whole(n, 0, 100), every: (n) => whole(n, 60000, 86400000), day: (n) => whole(n, 0, 100), banner: bool }, 'ads') };
   if (x.stop) out.stop = { ...C.stop, ...only(x.stop, { shop: bool, ads: bool, online: bool }, 'stop') }; if (x.min) out.min = { ...C.min, ...only(x.min, { ios: version, android: version }, 'min') }; if ('cap' in x) m.orders = { ...M.orders, cap: x.cap };
-  if (x.news) out.news = list(x.news, 'news', (n, at) => span(needs(only(n, { id, title: words(60), text: words(400), from: moment, to: moment }, at), ['id', 'title', 'text'], at), at), 10); return out;
+  if (x.news) out.news = list(x.news, 'news', (n, at) => span(needs(only(n, { id, title: words(60), text: words(160), url: (u) => words(300)(u) && /^https:\/\/[^\s"'\\]+$/.test(u), from: moment, to: moment }, at), ['id', 'title', 'text'], at), at), 10); return out;
 }
 
 /** What a phone may see of it: no price and no secret, only what it cannot ask an account for. Times are in ms of UTC, now is the clock of the server. */

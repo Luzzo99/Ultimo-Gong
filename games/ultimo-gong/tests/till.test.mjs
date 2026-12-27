@@ -2,6 +2,7 @@
 // lost, nothing may be given twice, and the store hears that it is done only after the server has said yes.
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import './three.mjs';
 import { page } from './host.mjs';
 import { Api, CHANCE } from '../server/api.js';
@@ -69,6 +70,18 @@ test('the page is loaded again half way: the store still owes it, and it arrives
 
 test('«Ripristina» asks the store; whoever thinks better of it, or has no network, is not told that there is nothing', async () => {
   const w = await world(); await w.till.buy(await w.order('gems_starter')); await nap(20); const l = await w.till.look(); assert.equal(l.length, 1); assert.ok((await w.ask('restore', { receipts: l })).got); w.app.o.offline = true; assert.equal(await w.till.look(), null); assert.deepEqual(await (await world({ bridge: false })).till.look(), []);
+});
+
+test('«Ripristina» with more receipts than the server looks at in one request: none is left behind, and what did not answer is said', async () => {
+  const w = await world(), asked = []; w.till.keep({ r: 'kept' }); const l = Array.from({ length: 47 }, (_, i) => `r${i}`), ok = async (part) => { asked.push(part); return { got: part.filter((r) => r.endsWith('7')), known: 0 }; };
+  assert.deepEqual(await w.till.bring([...l, 'kept', 'r3'], ok), { n: 4, down: false }); assert.deepEqual(asked.map((p) => p.length), [20, 20, 8]); assert.deepEqual(asked.flat(), ['kept', ...l], 'each once'); asked.length = 0; await w.till.bring(['a'.repeat(19999), ...Array.from({ length: 9 }, (_, i) => `${i}`.repeat(19000))], ok); assert.ok(asked.length > 1 && asked.every((p) => p.join('').length <= 150000), 'the server does not read more than so many letters'); asked.length = 0; w.till.file([]); await w.till.bring([], ok); assert.deepEqual(asked, [[]], 'the server looks for them by itself');
+  let n = 0; assert.deepEqual(await w.till.bring(l, async (p) => (n++ === 0 ? { error: 'receipt' } : { got: [1], down: n === 2 ? ['google'] : undefined })), { n: 2, down: true }); n = 0; assert.deepEqual(await w.till.bring(l, async () => (n++ ? { error: 'unreachable' } : { got: [1] })), { n: 1, down: true }); assert.equal((await w.till.bring(l, async () => ({ error: 'moves' }))).error, 'moves'); assert.equal(await w.till.bring(l, async () => null), null);
+});
+
+test('every no of the server that a player may meet has its words', () => {
+  const files = ['api', 'pay', 'turns', 'shop', 'training', 'links'].map((f) => fs.readFileSync(new URL(`../server/${f}.js`, import.meta.url), 'utf8').replace(/^ *(\/\/|\*|\/\*).*$/gm, '')).join('\n'), codes = new Set([...files.matchAll(/\b(?:no|refuse)\((?:\d+, |\w+, )?'([a-z]+)'/g), ...files.matchAll(/error: '([a-z]+)'/g)].map((m) => m[1])); assert.ok(codes.size > 30, String(codes.size));
+  const NEVER = ['path', 'origin', 'method', 'json', 'size', 'sure', 'wait']; // the page never asks in that way; and 'wait' is not a no: clips.js asks again
+  for (const c of codes) if (!NEVER.includes(c)) assert.ok(T.online.errors[c], c); for (const c of ['stop', 'moves']) assert.ok(T.online.errors[c], c);
 });
 
 test('a receipt that is refused is shown a few times and then left to the store; one of before is still read', async () => {
