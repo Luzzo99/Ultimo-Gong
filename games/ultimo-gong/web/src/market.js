@@ -12,7 +12,9 @@ import { menu, swatch } from './pages.js';
 import { profile } from './profile.js';
 import { overall, recipe, STATS, TIERS } from './stats.js';
 import { dots, T } from './text.js';
-import { kitted, leaves, MINE, SHELVES, ware, WARES, WHERE } from './wares.js';
+import { FINISHERS, finishersOf, MOVES, movesOf } from './specials.js';
+import { kitted, leaves, MINE, SHELVES, ware, WARES, where } from './wares.js';
+import { stop } from './world.js';
 
 const RECEIPTS = 'oath-receipts', FRESH = 60000, LINGER = 250, CODE = /[a-f0-9]{24}\.[a-f0-9]{48}/; // how long a list of prices is good for on the screen, how long something is looked at before it is put on him, what a code looks like
 const TILES = { upgrades: 'kit', gear: 'trunks', custom: 'comb', moves: 'gong', arenas: 'ropes' }, SIGN = { kit: 'kit', outfit: 'trunks', gloves: 'glove', hair: 'comb', beard: 'comb', ink: 'pen', style: 'pen', finisher: 'gong', move: 'combos', recipes: 'combos', arena: 'ropes', guard: 'faces', wraps: 'mitts' };
@@ -33,7 +35,7 @@ export class Market {
   mine(w) { return leaves(w.id).every((id) => this.own(id)); }
   held(w) { return leaves(w.id).some((id) => this.own(id)?.held); }
   /** What is chosen now, of the things that are worn or used one at a time. */
-  on(w) { const s = this.s; return w.kind === 'kit' ? Object.values(s.kit || {}).includes(w.id) : w.gives ? w.kind === 'outfit' && w.gives.every((id) => s.wear?.[ware(id).kind] === id) : s.wear?.[w.kind] === w.id; }
+  on(w) { const s = this.s; return w.kind === 'move' ? this.acc.uses(w) : w.kind === 'kit' ? Object.values(s.kit || {}).includes(w.id) : w.gives ? w.kind === 'outfit' && w.gives.every((id) => s.wear?.[ware(id).kind] === id) : s.wear?.[w.kind] === w.id; }
   nick(id) { return id === 'me' ? this.acc.fighter('me').name.split(' ')[0] : ware(id).name; }
 
   // ---- buttons -----------------------------------------------------------------------------------------
@@ -41,7 +43,7 @@ export class Market {
     const [k, a = '', b = ''] = v.split(':'), go = {
       '': () => this.back(), open: () => this.enter({ k: 'home' }, from || 'online'), home: () => this.go({ k: 'home' }), shelf: () => this.go({ k: 'shelf', id: a }, this.at.k === 'shelf'), card: () => this.go({ k: 'card', id: a }, this.at.k === 'card' && b === 'by'),
       bag: () => this.enter({ k: 'bag' }, from), goals: () => this.enter({ k: 'goals' }, from), bank: () => this.enter({ k: 'bank' }, from), code: () => this.enter({ k: 'code' }, from), who: () => { this.who = a; this.draw(); this.stand(); }, face: () => { this.at.face = a; this.draw(); this.stand(); },
-      again: () => this.load(true), want: () => this.want(a, el), yes: () => this.buy(el), shut: () => this.shut(), wear: () => this.wear(a, b, el), kit: () => this.dressKit(a, b, el), pupil: () => this.pupil(a, el), train: () => this.train(a, el), ring: () => this.ring(a, el), watch: () => this.watch(a),
+      again: () => this.load(true), want: () => this.want(a, el), yes: () => this.buy(el), shut: () => this.shut(), wear: () => this.wear(a, b, el), use: () => this.use(a, b), kit: () => this.dressKit(a, b, el), pupil: () => this.pupil(a, el), train: () => this.train(a, el), ring: () => this.ring(a, el), watch: () => this.watch(a),
       euro: () => this.euro(a || this.at.id, a), video: () => this.video(el), order: () => this.order(el), test: () => this.test(a, el), refund: () => this.refund(a, el), restore: () => this.restore(el), copy: () => this.copy(), peek: () => { this.bare = !this.bare; this.draw(); }, login: () => this.login(el), fresh: () => this.freshAsk(), freshYes: () => this.acc.renew(true), gym: () => { clearTimeout(this.soon); this.shut(); this.acc.show(); },
     }[k]; return go && go();
   }
@@ -127,7 +129,7 @@ export class Market {
   /** The line under a name: what it does, in a few words. */
   sub(w) {
     const M = T.online.market, left = this.price(w)?.left; if (left) return M.of(leaves(w.id).length - left.length, leaves(w.id).length); if (w.kind === 'pack') return w.gives.map((id) => ware(id).name).join(', '); if (w.kind === 'kit') return w.stats.length === STATS.length ? T.pupil.all : w.stats.map((k) => T.stats[k]).join(', ');
-    return w.say || T.finishers[w.ref]?.what || T.moves[w.ref]?.when || '';
+    return w.say || T.finishers[w.ref]?.what || (w.kind === 'move' ? `${w.maestro ? `${T.tech.masters}. ` : ''}${T.moves[w.ref].when}` : '');
   }
   /** What stands for a thing in a list: the face, the colours, a drawing. */
   thumb(w) {
@@ -149,7 +151,7 @@ export class Market {
       <div class="scroll">${this.held(w) ? `<p class="why bad">${T.online.wallet.debt}</p>` : ''}${this.about(w)}</div><div class="foot">${this.place(w)}${this.mine(w) ? this.acts(w) : this.costs(w)}</div>`];
   }
   /** Where it is good for something and where it is not: the only place that says so, on the card and before the yes. */
-  place(w, words = false) { const W = T.online.market.where, l = WHERE[w.kind] || [], ring = l.includes('ring'), gym = l.includes('gym'); return words ? `<p class="small">${W.say(ring, gym)}</p>` : `<ul class="place" aria-label="${W.title}">${[[ring, W.ring], [gym, W.gym], [false, W.career]].map(([yes, t]) => `<li class="${yes ? 'yes' : 'no'}">${icon(yes ? 'check' : 'close')}<span>${t}</span></li>`).join('')}</ul>`; }
+  place(w, words = false) { const W = T.online.market.where, l = where(w), ring = l.includes('ring'), gym = l.includes('gym'), career = l.includes('career'); return words ? `<p class="small">${W.say(ring, gym, career)}</p>` : `<ul class="place" aria-label="${W.title}">${[[ring, W.ring], [gym, W.gym], [career, W.career], [false, W.multi]].map(([yes, t]) => `<li class="${yes ? 'yes' : 'no'}">${icon(yes ? 'check' : 'close')}<span>${t}</span></li>`).join('')}</ul>`; }
   /** What it does, with its numbers. */
   about(w) {
     const M = T.online.market, R = T.roster, c = this.acc.career, note = (t) => `<p class="why">${t}</p>`;
@@ -164,9 +166,14 @@ export class Market {
       return `${note(w.stats.length === STATS.length ? M.kit.all : M.kit.say(w.stats.map((k) => T.stats[k]).join(', ')))}<h3 class="lbl">${M.kit.who}</h3><div class="lane">${['me', ...this.acc.hired.map((f) => f.id)].map((id) => mug('mk', `who:${id}`, this.nick(id), id === who, false, id === 'me' ? this.acc.me.boxer : id)).join('')}</div>${this.rise(was, now)}${note(this.full(w) ? M.kit.none : `${M.kit.worth(a, b)}. ${M.kit.one}`)}`;
     }
     if (w.kind === 'recipes') return `${note(`${w.say}. ${M.recipes}`)}${w.recipes.map((r) => `<div class="note"><b>${esc(r.name)}</b>${r.seq.map(punchSign(this.acc.me.south)).join('')}</div>`).join('')}`;
-    if (w.kind === 'move') { const m = T.moves[w.ref]; return `<div class="deed7"><svg viewBox="0 0 100 100" aria-hidden="true">${deedSign({ k: 'move', id: w.ref })}</svg><p><b>${m.when}</b>${m.what}</p></div>${note(M.school)}`; }
-    if (w.kind === 'finisher') return `${note(T.finishers[w.ref]?.what || '')}${this.app.lobby.finale ? btn('mk', M.watch, 'slim', `watch:${w.ref}`) : ''}${w.school ? note(M.school) : ''}`;
+    if (w.kind === 'move') { const m = T.moves[w.ref]; return `<div class="deed7"><svg viewBox="0 0 100 100" aria-hidden="true">${deedSign({ k: 'move', id: w.ref })}</svg><p><b>${m.when}</b>${m.what}</p></div>${this.lore(w)}`; }
+    if (w.kind === 'finisher') return `${note(T.finishers[w.ref]?.what || '')}${this.app.lobby.finale ? btn('mk', M.watch, 'slim', `watch:${w.ref}`) : ''}${this.lore(w)}`;
     if (w.kind === 'arena') return `${note(`${w.say}.`)}${note(M.arena)}`; return `${note(w.part ? M.partOf(this.name(ware(w.part))) : `${w.say}.`)}${w.kind === 'outfit' ? `<div class="pcs">${w.gives.map((id) => { const x = ware(id); return `<button data-a="mk" data-v="face:${this.at.face === id ? '' : id}" class="${this.at.face === id ? 'on' : ''}" aria-pressed="${this.at.face === id}">${swatch(x)}<small>${M.kinds[x.kind]}</small></button>`; }).join('')}</div>` : ''}`;
+  }
+  /** What there is to know about a technique before paying for it: who else teaches it, what it is really worth, and that he knows it already. */
+  lore(w) {
+    const M = T.online.market, s = this.app.career.s, note = (t) => `<p class="why">${t}</p>`, p = w.maestro && stop((w.kind === 'move' ? MOVES : FINISHERS)[w.ref].from), at = p && [esc(p.name), esc(p.city)], k = [...movesOf(s), ...finishersOf(s)].includes(w.ref);
+    return `${w.school ? note(M.school) : note(!p ? M.last : w.kind === 'move' ? M.master(...at) : M.lastFrom(...at))}${k && !w.school && !this.mine(w) ? note(M.known) : ''}`;
   }
   /** The ten stats before and after. */
   rise(was, now) { const M = T.online.market.kit; return `<div class="pad7"><div class="rates two up7">${STATS.map((k) => { const a = Math.round(was[k]), b = Math.round(now[k]), full = a >= 100; return `<div class="stat${b > a ? ' up' : ''}"><span>${T.stats[k]}</span><b class="mv"${b > a ? ` aria-label="${M.before} ${a}, ${M.after} ${b}"` : ''}>${b > a ? `${a}<u></u><i>${b}</i>` : full ? `${a}<small>${M.full}</small>` : a}</b><div class="ink"><s style="transform:scaleX(${b / 100})"></s><i style="transform:scaleX(${a / 100})"></i></div></div>`; }).join('')}</div></div>`; }
@@ -184,7 +191,7 @@ export class Market {
   /** What can be done with what is his. */
   acts(w) {
     const M = T.online.market.act, held = this.held(w), on = this.on(w), row = (...l) => `<div class="ways">${l.join('')}</div>`, one = (l, v, c = 'red') => `<button class="btn ${c}" data-a="mk" data-v="${v}"${held ? ' disabled' : ''}>${l}</button>`;
-    if (w.kind === 'fighter') return row(one(M.train, `train:${w.id}`, ''), one(M.ring, `ring:${w.id}`)); if (w.kind === 'pack') return row(one(M.bag, 'bag')); if (w.kind === 'move' || w.kind === 'recipes') return row(one(M.ringMe, 'ring:me'));
+    if (w.kind === 'fighter') return row(one(M.train, `train:${w.id}`, ''), one(M.ring, `ring:${w.id}`)); if (w.kind === 'pack') return row(one(M.bag, 'bag')); if (w.kind === 'move') { const has = this.acc.sides(w).some((l) => l.length > 1); return row(on ? (has ? one(M.before, `use:${w.id}:off`, '') : '') : one(M.use, `use:${w.id}`), one(M.ringMe, 'ring:me', on && !has ? 'red' : 'ghost')); } if (w.kind === 'recipes') return row(one(M.ringMe, 'ring:me'));
     if (w.kind === 'kit') { const who = this.whom, has = this.s.kit?.[who] === w.id; return row(has ? one(M.unkit(esc(this.nick(who))), `kit:${who}:`, '') : `<button class="btn red" data-a="mk" data-v="kit:${who}:${w.id}"${held || this.full(w) ? ' disabled' : ''}>${M.kit(esc(this.nick(who)))}</button>`); }
     const [yes, no] = w.kind === 'finisher' ? [M.use, M.unuse] : w.kind === 'arena' ? [M.here, M.away] : [M.wear, M.off]; return row(on ? one(no, `wear:${w.id}:off`, '') : one(yes, `wear:${w.id}`), one(M.ringMe, 'ring:me', 'ghost'));
   }
@@ -195,7 +202,7 @@ export class Market {
     const line = (th, name, small, act, v = '') => `<li class="rw">${v ? `<button class="open7" data-a="mk" data-v="${v}">` : '<div class="open7">'}${th}<span class="grow"><b>${esc(name)}</b><small>${small}</small></span>${v ? '</button>' : '</div>'}${act}</li>`, em = (t) => `<em class="t have">${t}</em>`, act = (l, v, off = false) => `<button class="btn slim" data-a="mk" data-v="${v}"${off ? ' disabled' : ''}>${l}</button>`;
     const team = ['me', ...of('fighter').map((w) => w.id)].map((id) => { const b = c.boxer(id), kit = this.acc.kitOf(id), w = ware(id), h = w && this.held(w); return line(`<img src="${face(id === 'me' ? this.acc.me.boxer : id)}" alt="" loading="lazy">`, this.nick(id), h ? M.held : [`${T.roster.worth} ${b.overall}`, M.level(b.level), kit && B.with(ware(kit).name)].filter(Boolean).join(', '), id === pupil ? em(B.gym) : act(A.train, `pupil:${id}`, h), id === 'me' ? '' : `card:${id}`); });
     const thing = (w) => { const h = this.held(w), on = this.on(w), who = w.kind === 'kit' && Object.keys(s.kit || {}).find((x) => s.kit[x] === w.id), small = h ? M.held : w.kind === 'kit' ? (who ? B.on(this.nick(who)) : B.free) : on ? (MINE.includes(w.kind) ? M.on : M.used) : this.sub(w);
-      return line(this.thumb(w), this.name(w), small, w.kind === 'kit' || w.kind === 'move' || w.kind === 'recipes' ? '' : on ? act(w.kind === 'finisher' || w.kind === 'arena' ? A.off : A.off, `wear:${w.id}:off`, h) : act(w.kind === 'finisher' ? A.use : w.kind === 'arena' ? A.here : A.wear, `wear:${w.id}`, h), `card:${w.id}`); };
+      return line(this.thumb(w), this.name(w), small, w.kind === 'move' ? (on ? '' : act(A.use, `use:${w.id}`, h)) : w.kind === 'kit' || w.kind === 'recipes' ? '' : on ? act(w.kind === 'finisher' || w.kind === 'arena' ? A.off : A.off, `wear:${w.id}:off`, h) : act(w.kind === 'finisher' ? A.use : w.kind === 'arena' ? A.here : A.wear, `wear:${w.id}`, h), `card:${w.id}`); };
     const rest = SHELVES.flatMap((x) => x.kinds).filter((k) => k !== 'fighter' && k !== 'pack' && k !== 'outfit' && of(k).length).map((k) => `<h3 class="lbl">${M.groups[k]}</h3><ol class="rows own7">${of(k).map(thing).join('')}</ol>`).join('');
     return [B.title, `<div class="scroll">${held ? `<p class="why bad">${B.held}</p>` : ''}<h3 class="lbl">${M.groups.fighter}</h3><ol class="rows own7">${team.join('')}</ol>${rest || `<p class="why">${B.empty}</p>`}</div>`];
   }
@@ -232,7 +239,7 @@ export class Market {
   }
   /** It is his: what can be done with it now, at once. */
   done(w) {
-    const M = T.online.market, G = M.gotSay, A = M.act, first = !this.kept, k = w.kind, say = G[k] || G.wear, go = (l, v, c = 'red') => btn('mk', l, c, v), two = k === 'fighter' ? [go(A.train, `train:${w.id}`, ''), go(A.ring, `ring:${w.id}`)] : k === 'pack' ? [go(A.bag, 'bag')] : k === 'kit' ? [`<button class="btn red" data-a="mk" data-v="kit:${this.whom}:${w.id}"${this.full(w) ? ' disabled' : ''}>${A.kit(esc(this.nick(this.whom)))}</button>`] : k === 'move' || k === 'recipes' ? [go(A.ringMe, 'ring:me')] : [go(k === 'finisher' ? A.use : k === 'arena' ? A.here : A.wear, `wear:${w.id}`)];
+    const M = T.online.market, G = M.gotSay, A = M.act, first = !this.kept, k = w.kind, say = k === 'move' && !w.school ? G.both : G[k] || G.wear, go = (l, v, c = 'red') => btn('mk', l, c, v), two = k === 'fighter' ? [go(A.train, `train:${w.id}`, ''), go(A.ring, `ring:${w.id}`)] : k === 'pack' ? [go(A.bag, 'bag')] : k === 'kit' ? [`<button class="btn red" data-a="mk" data-v="kit:${this.whom}:${w.id}"${this.full(w) ? ' disabled' : ''}>${A.kit(esc(this.nick(this.whom)))}</button>`] : k === 'move' && !this.on(w) ? [go(A.use, `use:${w.id}`)] : k === 'move' || k === 'recipes' ? [go(A.ringMe, 'ring:me')] : [go(k === 'finisher' ? A.use : k === 'arena' ? A.here : A.wear, `wear:${w.id}`)];
     this.app.sound.play('coins'); this.app.sound.play('stamp', { at: 0.25 }); this.app.buzz('success'); this.when = -1e9; this.draw(); this.stand(); this.load();
     this.sheet(`<h2 class="got7">${icon('check')}<span>${M.got(esc(this.name(w)))}</span></h2><p>${say}</p><div class="ways">${two.join('')}</div>${first ? `<p class="small">${M.keepSay}</p>` : ''}<div class="ways">${btn('mk', M.shut, 'ghost', 'shut')}${first ? btn('mk', M.keep, 'ghost', 'code') : ''}</div>`, this.name(w));
   }
@@ -243,8 +250,10 @@ export class Market {
   /** Puts it on, or takes it off. An outfit is three pieces, one after the other. */
   async wear(id, off, el) {
     const w = ware(id), M = T.online.market, list = leaves(id).map(ware); for (const x of list) { const out = await this.talk('wear', { slot: x.kind, id: off ? '' : x.id }, el?.isConnected ? el : null); if (this.no(out)) { if (this.open) this.draw(); return; } }
-    if (!this.open) return; this.shut(); this.app.sound.play('stamp', { v: 0.5 }); this.draw(); this.stand(); this.app.toast(`${off ? M.did.off : M.did.wear}: ${this.name(w)}`);
+    if (w.kind === 'finisher') this.acc.use(w, !!off); if (!this.open) return; this.shut(); this.app.sound.play('stamp', { v: 0.5 }); this.draw(); this.stand(); this.app.toast(`${off ? M.did.off : M.did.wear}: ${this.name(w)}`);
   }
+  /** The move that answers from now on: a choice of this device, the server has no part in it. */
+  use(id, off) { const w = ware(id), M = T.online.market; if (!w || !this.acc.has(id)) return; this.acc.use(w, !!off); this.shut(); this.app.sound.play('stamp', { v: 0.5 }); this.draw(); this.app.toast(`${off ? M.did.off : M.did.wear}: ${this.name(w)}`); }
   async dressKit(who, id, el) { const out = await this.talk('wear', { slot: 'kit', who, id }, el), M = T.online.market; if (this.no(out) || !this.open) return; this.shut(); this.app.sound.play('stamp', { v: 0.5 }); this.draw(); this.app.toast(id ? M.did.wear : M.did.off); }
   /** Who trains from now on. True: it is him. */
   async pupil(id, el) { if (id !== this.acc.pupil) { const out = await this.talk('wear', { slot: 'pupil', id }, el); if (this.no(out)) return false; } if (this.open) { this.shut(); this.draw(); this.app.toast(T.online.market.did.pupil(this.nick(id))); } return true; }

@@ -6,6 +6,7 @@ Aggiornato il 25 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO 
 
 - Combattimento 3D in terza persona, sei pugni a gesti, schivate, parata, due soli pulsanti: guardia e schivata.
 - Quattro contrattacchi speciali e tre mosse finali, da imparare in carriera. Vedi [FightFlow](FIGHTFLOW.md).
+- Da pubblicare: altre 11 mosse speciali e 4 finali, e la scelta di quale mossa risponde a ogni occasione.
 - Un terzo pulsante che compare solo quando una mossa è possibile, due sequenze dopo una combinazione, tre combinazioni da
   comporre, vibrazione. Vedi [Dual Thumb](DUAL-THUMB.md).
 - Controller (PS4, PS5, Xbox, altri) e tastiera.
@@ -41,7 +42,7 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 
 ## Provato
 
-- 609 prove automatiche, 0 fallite.
+- 623 prove automatiche, 0 fallite.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
 - I pulsanti del gioco premuti da prove automatiche in Chrome (711 pressioni, in verticale e in orizzontale): nessun errore.
@@ -71,6 +72,8 @@ Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualit�
 - Approvati: combattimento per due persone, server con account e database, nuovo formato di salvataggio con copia del
   vecchio.
 - Carriera offline libera e gratuita; Coins, gemme e classificate in un account online separato.
+- Mosse da maestro e finali comprate valgono anche in carriera, mai contro altre persone; la carriera le insegna tutte e si finisce
+  senza comprare niente.
 - Nelle classificate i pugili sono alla pari; pugili premium e kit valgono solo fuori dalle classificate.
 - Nome: OATH OF THE RING.
 - Pubblicità sì, mai durante un incontro; un pacchetto da 4,99 € la toglie.

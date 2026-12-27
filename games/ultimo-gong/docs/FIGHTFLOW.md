@@ -39,10 +39,44 @@ possibile, poi sparisce.
 | Mannaia | Dopo un pugno deviato | Dall'alto: gli consuma la guardia e per 1,1 secondi non può coprirsi | Battendo La Gru |
 | Cardine | Dopo il perno | Gancio al corpo: toglie il fiato | Battendo Cemento |
 
+Con la seconda lezione (dicembre 2026) ogni occasione ha una seconda risposta, che vale quanto la prima:
+
+| Mossa | Quando | Che cosa fa | Si impara |
+| --- | --- | --- | --- |
+| Forbice | Dopo una schivata di lato | Diretto corto e rapido in mezzo ai guantoni: lo scuote, e per 0,8 secondi non può coprirsi | Battendo Volpe |
+| Rimbalzo | Dopo un arretramento | Torna avanti con il gancio della mano davanti: stordisce | Vincendo «Vento di porto», in Europa |
+| Chiavistello | Dopo un pugno deviato | Montante dove il suo braccio ha lasciato il vuoto: stordisce | Battendo Specchio |
+| Banderuola | Dopo il perno | Gancio alla testa: lo sposta e gli annebbia la vista | Battendo Fulmine |
+| Chiodi | Dopo una combinazione chiusa da un diretto o da un gancio | Tre diretti: consumano la guardia e lo lasciano scoperto | Vincendo il titolo messicano |
+| Zavorra | Dopo una combinazione chiusa da un montante o al corpo | Due al corpo e il gancio sopra i gomiti | Vincendo il titolo americano |
+
 Costano 35 di grinta su 100, più il fiato. Non ridanno grinta e possono andare a vuoto. Chi non ha abbastanza grinta sente
 «Serve più grinta» e non perde niente. Il gesto può arrivare un attimo prima: aspetta l'apertura per un terzo di secondo.
 
 Con la grinta piena lo stesso gesto resta il colpo firma, come prima.
+
+### Scegliere quale usare
+
+Le occasioni sono sei: schivata di lato, arretramento, pugno deviato, perno, combinazione alta e combinazione bassa. In
+**Allenamento > Tecniche** si sceglie quale mossa risponde a ognuna. Chi non sceglie niente gioca come prima: risponde la più
+vecchia. L'altra resta di riserva, per quando la prima costa troppo o quella sera non vale (per esempio dove conta solo il corpo).
+La scelta è nel salvataggio (`deck`); quello che si conosce no, si ricava sempre dagli incontri vinti.
+
+### Mosse da maestro
+
+Colpiscono più forte delle altre della stessa occasione, costano 40 di grinta invece di 35 e lasciano scoperti più a lungo. Le
+insegna una tappa precisa, che nessuno è obbligato a vincere; chi non vuole aspettare le compra online.
+
+| Mossa | Quando | Danno, contro la prima della stessa occasione | Si impara vincendo | Oppure |
+| --- | --- | --- | --- | --- |
+| Maroso | Schivata di lato | 10,5 contro 8,2 | High Roller, Las Vegas | 30.000 Coins o 650 gemme |
+| Baionetta | Arretramento | 9,6 contro 7,4 | Senza Mura, Almaty | 30.000 Coins o 650 gemme |
+| Maglio | Pugno deviato | 9,0 contro 6,8 | Il Suq, Mascate | 30.000 Coins o 650 gemme |
+| Portone | Perno | 8,7 contro 6,6 | Via della Giada, Shanghai | 30.000 Coins o 650 gemme |
+| Girandola | Combinazione alta | 12,2 contro 10,4 | Agli antipodi, Auckland | 40.000 Coins o 800 gemme |
+
+Comprate valgono in carriera e negli incontri liberi di chi le ha, mai contro altre persone. Dopo un rimborso spariscono da sole
+e torna a rispondere la più vecchia. Il gioco ricorda sul telefono quello che si è comprato (`owned.js`), così vale anche senza rete.
 
 ## Mosse finali
 
@@ -51,6 +85,12 @@ Con la grinta piena lo stesso gesto resta il colpo firma, come prima.
 | Ultimo Gong | Corpo, montante, gancio del martello | Da subito |
 | Mareggiata | Quattro colpi a onde e il montante | Vincendo il titolo europeo |
 | Sipario | Una mano lunga che lo tiene fermo, poi il diretto | Battendo L'Ultimo Re |
+| Altalena | Un gancio di qua, uno di là, e il montante | Vincendo il titolo del Golfo |
+| Ancora | Due al corpo, un montante, e il gancio dall'alto | Vincendo il titolo dei Due Oceani |
+| Faro (da maestro) | Due jab, un diretto, un gancio, e il diretto lungo | Vincendo Duemilaquattrocento, Nairobi. Oppure 40.000 Coins o 800 gemme |
+| Uragano (da maestro) | Un gancio per parte e due montanti | Vincendo Il primo che cade, Rio de Janeiro. Oppure 40.000 Coins o 800 gemme |
+
+Valgono tutte lo stesso, comprese quelle della Vetrina: stesse condizioni, stesso costo, stessi numeri. Cambia come va a finire.
 
 Si può chiedere solo se l'avversario ha meno del 35% di vita **e** barcolla **e** è vicino, con almeno 50 di grinta.
 
@@ -69,7 +109,8 @@ avviata le trova subito.
 | --- | --- |
 | `web/src/thumbs.js` | Pulsanti e gesti, compreso «giù e su» |
 | `web/src/flow.js` | Quale schivata esce da un tocco |
-| `web/src/specials.js` | Numeri, condizioni e sblocchi di mosse e finali |
+| `web/src/specials.js` | Numeri, condizioni e sblocchi di mosse e finali; quale mossa risponde (`SLOTS`, `arrange`) |
+| `web/src/owned.js` | Che cosa si è comprato online, ricordato sul telefono |
 | `web/src/sim.js` | Le regole: quando si può, quanto costa, come fallisce |
 | `web/src/poses.js`, `anim.js` | Animazioni proprie di ogni mossa |
 | `web/src/bout.js` | Inquadrature, luci, rallentatore |
@@ -90,6 +131,18 @@ versione 2 e tutti hanno le stesse tecniche.
 | Fulmine | 46% → 71% | 98% → 100% |
 | L'Ultimo Re | 14% → 11% | 68% → 66% |
 
+- Seconda lezione e mosse da maestro (dicembre 2026), i 28 incontri che servono per finire la carriera, 600 volte ognuno. «Oggi» sono
+  le sei mosse di prima, «Carriera» le nuove insegnate dalla carriera, «Comprate» tutte quelle da maestro dal primo giorno:
+
+| Giocatore | Oggi | Carriera | Comprate |
+| --- | --- | --- | --- |
+| Alle prime armi | 51,2% | 51,5% | 51,4% |
+| Medio | 96,2% | 96,3% | 95,9% |
+| Alle prime armi, usa ogni occasione (200 volte) | 63,5% | 63,6% | 63,7% |
+| Medio, usa ogni occasione (200 volte) | 91,6% | 92,6% | 91,9% |
+
+  Chi non compra niente non trova la carriera più difficile, e chi compra non vince di più: colpisce più forte, spende di più e resta
+  scoperto più a lungo. Le due cose si pareggiano. Sono giocatori simulati, non persone.
 - Nel gioco vero, con dita simulate: le quattro mosse, le tre finali, il rifiuto con schivata e con guardia, la lezione, la
   scelta della finale; telefono in verticale e in orizzontale, tablet, tastiera.
 - Tutti i pulsanti dei menu premuti da una prova automatica su due forme di schermo: 0 errori.
