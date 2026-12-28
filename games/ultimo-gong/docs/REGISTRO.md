@@ -70,6 +70,18 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   Safari (non su un iPhone vero).
 - Android e PC: solo avvio e combattimento, con dispositivi simulati.
 
+## Ultimi ritocchi alla grafica, 28 dicembre 2026 (fatti, non ancora online)
+
+- Trenta cose brutte da vedere, scritte da due persone che hanno giocato: 28 corrette, una a metà, una lasciata.
+- **Incontro**: il manifesto mostra il tuo pugile; nome del colpo firma, numero del conto e «Si rialza» non si coprono più; colpo speciale visto
+  di lato; il montante arriva al mento; tagli sottili al posto delle macchie rosse; chi si rialza poggia i piedi; nel conto chi aspetta non copre
+  chi è a terra.
+- **Palestra e pagine**: la corda non resta per aria, il pavimento dello sparring è nitido, gli stivaletti hanno l'ombra, e mentre scegli un pezzo
+  o un esercizio il pugile si vede.
+- Tempo per immagine dal 18% al 26% sotto la versione di partenza, come prima dei ritocchi. 1034 prove automatiche, 0 fallite, undici delle quali nuove.
+  Regole e risultati degli incontri invariati. Aperto anche nel motore di Safari, in verticale e in orizzontale: nessun errore.
+- Restano, solo in primissimo piano, un bordo a righe nei capelli e nella barba. **Mai visto su un telefono.** Vedi [grafica](GRAFICA.md).
+
 ## Corpi e telecamere, 28 dicembre 2026 (fatta, non ancora online)
 
 - **Il braccio che non colpisce** non sembra più un moncone visto da dietro: gomito vicino alle costole, guantone alla guancia, in ogni guardia e

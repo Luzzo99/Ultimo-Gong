@@ -81,6 +81,39 @@ Quando un gancio colpisce chi gioca dal lato del braccio arretrato, il busto gli
 45 gradi (prima 60). Chi cade a faccia in giù si vede ancora da dietro la nuca, ma più dall'alto: la faccia è contro il tappeto.
 Prove in `tests/arms.test.mjs` (braccia, conta, sconfitto) e `tests/body.test.mjs` (mento): con le pose e le telecamere di prima falliscono tutte.
 
+### Ultimi ritocchi, stesso giorno
+
+![Prima a sinistra, dopo a destra: manifesto, colpo firma, colpo speciale, chi si rialza, vittoria, personalizzazione](img/ritocchi.jpg)
+
+Due persone hanno giocato e scritto trenta cose brutte da vedere. Ognuna è stata rifatta e guardata: 28 corrette, una a metà, una lasciata.
+
+| | Prima | Adesso |
+| --- | --- | --- |
+| **Manifesto dell'incontro** | Mostrava un pugile di serie coi guantoni rossi | Mostra il pugile che hai creato, con quello che indossa |
+| **Colpo firma** | Una fascia nera copriva la faccia dell'avversario | Il nome sta in alto, piccolo; la spiegazione sta sotto le mani e compare solo la prima volta |
+| **Colpo speciale** | Il pugile davanti copriva quello che colpiva | L'inquadratura è di lato: si vedono tutti e due |
+| **Conto e rialzata** | Il numero stava accanto alla testa di chi aspetta e si sovrapponeva a «Si rialza». I piedi affondavano nel telo. A volte chi aspetta copriva chi era a terra | Il numero sta tra le barre e sparisce quando lui si alza. Piedi e ginocchia poggiano sul telo. Chi aspetta va dove non copre nessuno, anche col telefono in orizzontale |
+| **Montante** | Il guantone si fermava sotto il mento | Arriva al mento |
+| **Segni sul viso** | Macchie rosse rotonde | Lividi leggeri e tagli sottili; se il sangue è spento, nessun taglio |
+| **Vittoria** | Polsi girati di 150 gradi | Al massimo 51 |
+| **Pelle molto scura, capelli biondi, paradenti** | Pelle quasi nera, biondo giallo, denti piatti e bianchi | La pelle prende luce, il biondo è più spento, i denti hanno i solchi |
+| **Palestra** | La corda restava per aria più di un secondo e mezzo; nello sparring il pavimento era sfocato; sotto gli stivaletti mancava l'ombra | La corda si ferma dietro i talloni, il pavimento è nitido, l'ombra c'è |
+| **Pagine** | In Personalizzazione, stivaletti e circuito il pugile era coperto o fuori vista; col telefono in orizzontale stava dietro la pagina degli esercizi; sugli schermi piccoli un avviso copriva la Carriera | Si vede sempre il pugile o il pezzo che scegli, e la Carriera è libera |
+
+Costo: il tempo per immagine resta tra il 18% e il 26% sotto la versione di partenza, ai quattro livelli e in due sale (15 coppie alternate per
+ogni misura). Nel primo incontro, dal gong in poi non viene preparato niente di nuovo; dal secondo c'è ancora un tabellone, come prima. Gli incontri
+giocati dal computer finiscono uguali, colpo per colpo.
+
+Lasciati così, con il motivo:
+
+- **Primissimo piano della testa** (solo nella pagina in cui crei il pugile): un bordo a righe nei capelli, le righe della barba e un punto scuro sotto il
+  mento. È il materiale che costa di più vicino alla telecamera e correggerlo rischia di farlo formicolare durante l'incontro.
+- **Conto col telefono in orizzontale**: circa sei volte su cento la testa di chi è a terra resta vicina al bordo basso. Quando dietro ci sono le corde
+  la telecamera guarda ancora da sopra la spalla di chi aspetta, che quindi sembra molto più grande.
+- **Corsa sugli schermi più piccoli**: la scritta «CORRI!» passa per un momento sulla testa del pugile.
+
+Prove in `tests/touches.test.mjs`.
+
 ### Che cosa non va ancora, o non si sa
 
 - **Su un telefono vero non l'ha vista nessuno.** Un computer senza scheda grafica fa pesare di più ciò che è coperto e ciò che riempie
