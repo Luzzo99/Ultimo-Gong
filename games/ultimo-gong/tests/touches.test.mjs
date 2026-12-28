@@ -72,3 +72,15 @@ test('hair: no beard on an ear, and no blond that is yellow paint', async () => 
   const { HAIR_COLOURS } = await import('../web/src/maker-rules.js'), h = {}; for (const c of HAIR_COLOURS) { new THREE.Color(c).getHSL(h, THREE.SRGBColorSpace); assert.ok(h.l < 0.4 || h.s < 0.6, `${c}: ${h.s.toFixed(2)}`); }
   const u = await import('../web/src/fighter.js').then(() => body('p_rocco')).catch(() => null); assert.ok(u);
 });
+test('the count: the one who waits does not stand between the camera and the one on the canvas, on his way there neither', async () => {
+  const { bedside } = await import('../web/src/camera.js'), { Bout } = await import('../web/src/bout.js'); const V = (x, y, z) => new THREE.Vector3(x, y, z), seen = { 0: [0, 0], 1: [0, 0] };
+  for (const foe of ['cemento', 'volpe']) for (const [x0, z0, y0] of [[0, 0, 0], [1.6, 1.2, 0.7], [-1.9, 0.3, 1.9]]) for (const type of ['straight', 'hook', 'upper', 'body']) for (const hand of 'LR') for (const who of 'pf') {
+    const a = new Animator(body('p_nino'), { seed: 1 }), b = new Animator(body(foe), { seed: 2 }), s = Math.sin(y0) * 0.58, c = Math.cos(y0) * 0.58, p = { who: 'p', st: 9, stMax: 9, lead: 'L', act: null }, f = { ...p, who: 'f' }; a.place(x0 - s, z0 - c, y0); b.place(x0 + s, z0 + c, y0 + Math.PI);
+    const step = (dt) => { a.update(dt, p, b); b.update(dt, f, a); }; for (let i = 0; i < 40; i++) step(1 / 60); const [T, W] = who === 'p' ? [a, b] : [b, a], C = { who }, at = {}; T.drop({ type, side: hand }); let was = null, v = 0;
+    for (let t = 0.13; t < 5; t += 1 / 60) { step(t < 1.13 ? 0.3 / 60 : 1 / 60); const h = T.fall.rag.at('top').clone(), u = W.rig.anchor.head; v = Math.max(was ? was.distanceTo(h) * 60 : 9, v * Math.exp(-0.2)); was = h; if (t < 1.7) continue;
+      const q = Bout.prototype.spot.call({ who: (k) => ({ an: k === who ? T : W }) }, C), x = q.x - W.base.x, z = q.z - W.base.z, d = Math.hypot(x, z), go = Math.min(d, 0.95 / 60 * Math.max(0.15, Math.min(1, d * 4))); if (d > 0.01) { W.base.x += (x / d) * go; W.base.z += (z / d) * go; } // as Bout.see walks him there
+      if (!at[0] && (t < 2.35 || (v > 0.4 && t < 2.95))) continue;
+      for (const [w, aspect] of [[0, 390 / 844], [1, 844 / 390]]) { const Q = T.rig.q.head; at[w] ||= bedside(h, V(0, 0, 1).applyQuaternion(Q), V(0, 1, 0).applyQuaternion(Q), { x: q.x, y: u.y, z: q.z }, w, 1, aspect, who === 'p', null, u).at;
+        const { p: e } = bedside(h, null, null, u, w, 1, aspect, who === 'p', at[w]), U = Math.hypot(u.x - e.x, u.z - e.z), B = Math.hypot(h.x - e.x, h.z - e.z), k = Math.atan2(h.x - e.x, h.z - e.z) - Math.atan2(u.x - e.x, u.z - e.z); seen[w][0]++; seen[w][1] += U < B && Math.abs(Math.atan2(Math.sin(k), Math.cos(k))) < 0.30 / U + 0.05; } } }
+  for (const w of [0, 1]) assert.ok(seen[w][1] / seen[w][0] < 0.012, `hidden for ${(100 * seen[w][1] / seen[w][0]).toFixed(1)}% of the time, w ${w}`);
+});

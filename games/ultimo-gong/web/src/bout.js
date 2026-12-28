@@ -12,7 +12,7 @@ import { hasteOf, newPair, watch } from './pair.js';
 import { ADA, LOOKS } from './looks.js';
 import { Fx, shine, signal } from './fx.js';
 import { cutAt, damageAt, FACE_UV, healFace } from './skin.js';
-import { aside, bedside, cutBack, Follow, hand, inside, ride, room, sceneOver, seat, upright, within } from './camera.js';
+import { aside, bedside, cutBack, Follow, hand, inside, ride, room, sceneOver, seat, upright, veil, within } from './camera.js';
 import { reveal } from './stage.js';
 import { cue } from './audio.js';
 import { FINISHERS, SHOTS } from './specials.js';
@@ -348,8 +348,8 @@ export class Bout {
   spot(C) {
     if (this.net) { const o = this.who(C.who === 'p' ? 'f' : 'p').m; return { x: o.x, z: o.z }; } // the server walks him there
     if (C.spot) return C.spot;
-    const T = this.who(C.who).an, W = this.who(C.who === 'p' ? 'f' : 'p').an.base, h = T.fall ? T.fall.rag.at('pelvis') : T.base, a = Math.atan2(W.x - h.x, W.z - h.z); let best = -9;
-    for (const v of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) { const x = clamp(h.x + Math.sin(a + v) * 2.1, -2.2, 2.2), z = clamp(h.z + Math.cos(a + v) * 2.1, -2.2, 2.2), k = Math.hypot(x - h.x, z - h.z) - Math.abs(v) * 0.3; if (k > best) { best = k; C.spot = { x, z }; } }
+    const T = this.who(C.who).an, W = this.who(C.who === 'p' ? 'f' : 'p').an.base, h = T.fall ? T.fall.rag.at('pelvis') : T.base, H = T.fall ? T.fall.rag.at('top') : h, a = Math.atan2(W.x - h.x, W.z - h.z); let best = -9; // away from his head too, or he hides it
+    for (const v of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.7, -1.7]) { const x = clamp((h.x + H.x) / 2 + Math.sin(a + v) * 2.2, -2.2, 2.2), z = clamp((h.z + H.z) / 2 + Math.cos(a + v) * 2.2, -2.2, 2.2), k = Math.min(Math.hypot(x - h.x, z - h.z), Math.hypot(x - H.x, z - H.z)) - Math.abs(v) * 0.3; if (k > best) { best = k; C.spot = { x, z }; } }
     return C.spot;
   }
   finale(e) {
@@ -432,13 +432,13 @@ export class Bout {
           t2.set(lerp(at.x, body.x, q), Math.max(0.55, body.y * 0.8 + 0.12), lerp(at.z, body.z, q));
           const f = lerp(56, 40, w) + Math.min(12, (r - at.d) * 9), W3 = T.F.rig.anchor.head; C.go += clamp(aside(t1, W2, body) * 3, -0.9, 0.9) * real; // round the one who is up, so that he does not hide the other
           e.aim(t1, t2, f + upright(t1, t2, f, [W2, W3], lerp(0.74, 0.60, w))); if (!C.cut) { C.cut = true; e.cut(); } sp = 5;
-        } else if (!down) { // getting up: the camera backs away and rises with him
-          const h = T.F.rig.anchor.head, r = lerp(2.75, 2.5, w), B = T.an.fall || T.an.base, at = (C.at3 ||= { x: B.x, z: B.z, ...stand(B.x, B.z, r, [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3].map((v) => [(C.at2 ? C.at2.a : C.yaw) + v, Math.abs(v)]), 0.7) }), f = lerp(56, 42, w) + Math.min(12, (r - at.d) * 9);
+        } else if (!down) { // getting up: the camera backs away and rises with him, where the other one is not in the way
+          const h = T.F.rig.anchor.head, r = lerp(2.75, 2.5, w), B = T.an.fall || T.an.base, at = (C.at3 ||= { x: B.x, z: B.z, ...stand(B.x, B.z, r, [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3, 1.7, -1.7].map((v) => [(C.at2 ? C.at2.a : C.yaw) + v, Math.abs(v)]), 0.7, (x, z) => veil({ x, z }, W2, B, lerp(0.26, 0.73, w)) * 5) }), f = lerp(56, 42, w) + Math.min(12, (r - at.d) * 9);
           t1.set(inside(at.x + Math.sin(at.a) * at.d), 0.95 + (r - at.d) * 0.5, inside(at.z + Math.cos(at.a) * at.d)); t2.set(h.x, Math.max(0.45, h.y * 0.56) - (C.who === 'p' ? lerp(0.12, 0, w) : 0), h.z);
           const top = Math.max(h.y, lerp(h.y, 1.66 * T.F.rig.scale, T.an.fall ? clamp((T.an.fall.up - 0.1) / 0.7) : 1)); // it goes up a little before him
-          e.aim(t1, t2, f + upright(t1, t2, f, [{ x: h.x, y: top, z: h.z }, W2], lerp(0.74, 0.60, w))); sp = 4.6;
+          C.far ??= Math.hypot(W2.x - t1.x, W2.z - t1.z) > at.d; const H = { x: h.x, y: top, z: h.z }; e.aim(t1, t2, f + upright(t1, t2, f, C.far ? [H, W2] : [H], lerp(0.74, 0.60, w))); sp = 4.6; // the other one, when he is in the picture
         } else { // the count: beside the face of the one on the canvas, or above it, the other one waiting in the distance (the player lies higher, above the thumb pads)
-          const h = T.an.fall.rag.at('top'), q = this.spot(C), Q = T.F.rig.q.head, A = this.stage.aspect, low = C.who === 'p', at = (C.at2 ||= bedside(h, t1.set(0, 0, 1).applyQuaternion(Q), t2.set(0, 1, 0).applyQuaternion(Q), { x: q.x, y: W2.y, z: q.z }, w, C.side, A, low).at), S = bedside(h, null, null, W2, w, C.side, A, low, at);
+          const h = T.an.fall.rag.at('top'), q = this.spot(C), Q = T.F.rig.q.head, A = this.stage.aspect, low = C.who === 'p', at = (C.at2 ||= bedside(h, t1.set(0, 0, 1).applyQuaternion(Q), t2.set(0, 1, 0).applyQuaternion(Q), { x: q.x, y: W2.y, z: q.z }, w, C.side, A, low, null, W2).at), S = bedside(h, null, null, W2, w, C.side, A, low, at);
           t1.copy(S.p); t1.y += (C.t - 2.35) * 0.012; t2.copy(S.l); e.aim(t1, t2, S.fov, C.side * 0.03); if (!C.cut2) { C.cut2 = C.t; e.cut(); } sp = lerp(6, 2.5, clamp(C.t - C.cut2));
         }
         this.lightYaw = Math.atan2(t1.x - t2.x, t1.z - t2.z);
