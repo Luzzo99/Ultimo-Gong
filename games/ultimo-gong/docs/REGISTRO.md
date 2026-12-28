@@ -155,6 +155,12 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   fondo a [CREDITS.md](../CREDITS.md).
 - **Rapporto finale, in bozza**: [RAPPORTO-FINALE.md](RAPPORTO-FINALE.md), capitolo per capitolo del tuo documento. Le percentuali le
   ricalcola una prova dalle tabelle: in alto quella di ciò che c'è ed è provato, poi quella che conta mezzo quello che è a metà.
+- **Telefoni Android veri, prestati da Google**: la copia di prova per Android sa giocare da sola quando glielo chiede Firebase Test Lab, per avere finalmente immagini al
+  secondo, memoria, tempi di apertura e temperatura su telefoni di forza diversa (capitolo 18 del tuo documento). Tre prove: un incontro, la sala
+  più pesante, dieci minuti di fila. Scrive una pagina in italiano da mandarci e rimette a posto la carriera di chi gioca su quel telefono. Nella copia per il negozio non
+  c'è niente di tutto questo. Il conto è gratuito, senza carta, e lo apri tu: i passi sono in [TELEFONI-VERI.md](TELEFONI-VERI.md).
+  **Nessun telefono l'ha ancora fatta, né vero né simulato**: i pollici sono stati provati nel gioco vero dentro Chromium, il resto con un Android finto. Google
+  ha scritto che Test Lab chiude il 30 settembre 2027. Prove: `tests/loop.test.mjs`, `tests/android.test.mjs` e quelle dell'app.
 - **Senza comprare niente**: i 42 incontri che servono per arrivare all'ultimo li vince tutti, entro sei tentativi, un giocatore automatico di
   bravura normale senza niente addosso (`tests/deck.test.mjs`). Prima la prova si fermava al titolo mondiale e gli lasciava l'attrezzatura.
 

@@ -63,3 +63,13 @@ test('its few words are Italian, all used, and without long dashes', () => {
   const x = read(`${MAIN}res/values/strings.xml`), l = [...x.matchAll(/<string name="(\w+)"[^>]*>([^<]*)</g)]; assert.ok(l.length >= 8); assert.ok(!x.includes('\u2014')); assert.ok(!read('README.md').includes('\u2014'));
   for (const [, k] of l) assert.ok(code.includes(`R.string.${k}`) || manifest.includes(`@string/${k}`), k);
 });
+
+test('what plays by itself on the phones of Firebase Test Lab is only in the copy to try, and nothing of it goes to a shop', () => {
+  const D = 'app/src/debug/', debug = read(`${D}AndroidManifest.xml`), loop = tree(D).filter((f) => f.endsWith('.kt')).map(read).join('\n'), CALL = 'com.google.intent.action.TEST_LOOP';
+  assert.match(debug, /<application android:name="oath\.ring\.LoopApp">/); assert.ok(debug.includes(`<action android:name="${CALL}" />`) && debug.includes('<category android:name="android.intent.category.DEFAULT" />') && debug.includes('<data android:mimeType="application/javascript" />')); assert.ok(loop.includes(`const val ACTION = "${CALL}"`));
+  const others = fs.readdirSync(new URL('app/src/', APP)).filter((d) => d !== 'debug' && d !== 'testDebug'); assert.ok(others.includes('main')); for (const f of others.flatMap((d) => tree(`app/src/${d}/`))) assert.ok(!/TEST_LOOP|LoopApp|loop\.js/.test(f + read(f)), f);
+  assert.ok(!/src\/debug|"debug"\)\s*\.\s*(java|kotlin|assets|manifest)|TEST_LOOP|LoopApp/.test(read('app/build.gradle.kts')), 'nobody lends that folder to another build'); assert.match(fs.readFileSync(new URL('../../../.github/workflows/oath-android.yml', APP), 'utf8'), /bash ci\/loop\.sh packages/, 'the build looks into the packages too');
+  const main = read(`${MAIN}kotlin/oath/ring/MainActivity.kt`), start = main.slice(main.indexOf('override fun onCreate(')); assert.match(start, /^override fun onCreate\(savedInstanceState: Bundle\?\) \{\s*super\.onCreate\(savedInstanceState\)/, 'the career of who plays is put aside inside super.onCreate(): nothing may be read before'); assert.ok(start.indexOf('saves.load()') > 0);
+  const scenes = [...loop.matchAll(/^    (ONE|HEAVY|LONG)\("([^"]+)"/gm)].map((m) => m[2]); assert.deepEqual(scenes, ['Un incontro', 'La sala più pesante', 'Dieci minuti di fila']); assert.equal(+debug.match(/android:name="com\.google\.test\.loops" android:value="(\d+)"/)[1], scenes.length);
+  const guide = fs.readFileSync(new URL('../docs/TELEFONI-VERI.md', import.meta.url), 'utf8'); for (const n of scenes) assert.ok(guide.includes(`«${n}»`), n); assert.ok(!(loop + guide).includes('\u2014'));
+});

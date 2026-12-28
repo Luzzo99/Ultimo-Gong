@@ -82,6 +82,10 @@ jobs:
           ./gradlew --no-daemon assembleProof -x lintVitalProof 2>&1 | tee "$RUNNER_TEMP/proof.log"
           cp app/build/outputs/mapping/proof/mapping.txt app/build/outputs/apk/proof/
 
+      # What plays by itself on the phones of Firebase Test Lab (docs/TELEFONI-VERI.md) is in the copy to try, and must not be in what goes to a shop.
+      - name: The test for the true phones is only in the copy to try
+        run: bash ci/loop.sh packages
+
       - name: Lint
         run: ./gradlew --no-daemon lintDebug 2>&1 | tee "$RUNNER_TEMP/lint.log"
 
@@ -212,7 +216,7 @@ jobs:
   # The photographs of the pretended phones and what the app wrote there. A draft too, and made also when a phone has failed: it is then that somebody has to look.
   pictures:
     name: The photographs, for the owner only
-    needs: [build, phone]
+    needs: [build, phone, loop]
     if: ${{ !cancelled() && needs.build.outputs.built == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -240,3 +244,51 @@ jobs:
           gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == "oath-android-fotografie") | .id' | while read -r id; do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
           gh release create oath-android-fotografie --draft --prerelease --target "$GITHUB_SHA" --title "OATH per Android, fotografie dei telefoni finti" --notes-file "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/$name"
           test "$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[] | select(.tag_name == "oath-android-fotografie")] | all(.draft)')" = true
+
+  # The test that the owner can have done by Google on true phones (docs/TELEFONI-VERI.md), here on one that is not there: it is called as Test Lab does, and has to play, write, close and leave the career as it was. It says that the test works, not how the game goes.
+  loop:
+    name: The test for the true phones, on an emulator
+    needs: build
+    if: ${{ !cancelled() && needs.build.outputs.built == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/cache/restore@v4
+        with:
+          key: oath-android-${{ github.run_id }}-${{ github.run_attempt }}
+          path: games/ultimo-gong/android/app/build/outputs/apk
+          fail-on-cache-miss: true
+
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Call it as Test Lab does
+        run: bash ci/phone.sh 36 loop
+
+      - name: Say how it went
+        if: always()
+        run: |
+          {
+            echo "### La prova per i telefoni veri, su un telefono finto (API 36)"; echo
+            echo "È la prova che il proprietario può far fare a Google su telefoni veri (\`docs/TELEFONI-VERI.md\`), qui accorciata e su un emulatore senza scheda grafica. Dice se la prova parte, scrive, si chiude e lascia la carriera com'era. **I suoi numeri non dicono come va il gioco su un telefono.**"; echo
+            if [ -s out/numbers.txt ]; then echo "| Che cosa | Come è andata |"; echo "| --- | --- |"; sed 's/^/| /; s/$/ |/' out/numbers.txt; echo; fi
+            if [ -s out/prova-1.txt ]; then echo "Quello che la prova ha scritto nel suo file:"; echo; echo '```text'; cat out/prova-1.txt; echo; echo '```'; else echo "La prova non ha scritto niente: che cosa è successo si legge nel registro di questo passo e nel file \`oath-android-api-36-loop\`."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: oath-android-api-36-loop
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            games/ultimo-gong/android/out/**
+            games/ultimo-gong/android/log/**

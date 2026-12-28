@@ -42,6 +42,7 @@ timeout 60 "$adb" shell settings put global hide_error_dialogs 1
 # Here there is no graphics card: one point in sixteen of a real screen, and the page keeps the width of a phone (411).
 timeout 60 "$adb" shell wm size 288x640; timeout 60 "$adb" shell wm density 112
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do timeout 60 "$adb" shell settings put global $s 0; done
+if [ "$expect" = loop ]; then bash ci/loop.sh $((2400 - SECONDS)); exit; fi # the test for the phones of Firebase Test Lab, in a job of its own: GitHub stops it after 45 minutes
 bash ci/emulator.sh "$expect"; whole=$?; shrunk=0
 # On the same phone, the app as R8 leaves it. The job of GitHub ends after 45 minutes: whoever has taken too long until here has already failed, and leaves no room for it.
 if [ "$expect" = game ]; then if [ $SECONDS -lt 1500 ]; then timeout 1000 bash ci/proof.sh; shrunk=$?; [ $shrunk != 124 ] || echo "::error::The shrunk app was stopped after 1000 s"; else echo "::error::No time was left to open the shrunk app"; shrunk=1; fi; fi
