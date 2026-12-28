@@ -18,6 +18,8 @@ import java.security.MessageDigest
 internal object Ask {
     /** From here on the page keeps what the app tells it about the adverts, every no, and every line that it shows for a moment. */
     const val EARS = "(()=>{if(window.__heard)return;const f=oathNative.onmessage,t=document.getElementById('toast');window.__heard=[];window.__said=[];oathNative.onmessage=(e)=>{try{const m=JSON.parse(e.data),d=m.d||{};if((m.ev||'').startsWith('ads.'))__heard.push([m.ev.slice(4),d.kind,d.ready,d.h].filter((x)=>x!==undefined).join(' '));else if(m.ok===false)__heard.push('no '+m.e.code+(m.e.msg?', '+m.e.msg:''))}catch{}f.call(oathNative,e)};new MutationObserver(()=>{if(t.textContent)__said.push(t.textContent)}).observe(t,{childList:true})})()"
+    /** This page is not listened to: it is another one, that has taken the place of the one that was. */
+    const val DEAF = "!window.__heard"
     /** Where a finger finds a button: the middle of it, from 0 to 1, if it can be seen and nothing lies over it. */
     const val SPOT = "(s)=>{const l=[...document.querySelectorAll('#ui .layer:not(.gone) '+s)].filter((e)=>e.getClientRects().length&&!e.disabled),e=l[l.length-1];if(!e)return null;let r=e.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight){e.scrollIntoView({block:'center'});r=e.getBoundingClientRect()}const x=r.left+r.width/2,y=r.top+r.height/2,t=document.elementFromPoint(x,y);return t&&e.contains(t)?(x/innerWidth).toFixed(4)+' '+(y/innerHeight).toFixed(4):null}"
     /** The gems, the videos of today, what one of them pays and how many are left. */

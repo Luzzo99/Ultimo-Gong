@@ -186,28 +186,34 @@ class GameTest {
     private fun left() = (over - SystemClock.elapsedRealtime()) / 1000
     private fun since(t: Long) = (SystemClock.elapsedRealtime() - t) / 1000
 
-    /** One thing to be seen. If it is not, what was there instead is written down, the game goes back to its first page and the next thing is tried all the same: the test fails at the end, and says everything together. blocked: why there is no point in trying. */
+    /** One thing to be seen. If it is not, what was there instead is written down, the game goes back to its first page and the next thing is tried all the same: the test fails at the end, and says everything together. If the page itself has gone away in the middle, that says nothing of the adverts: once it is back, the same thing is tried a second time. blocked: why there is no point in trying. */
     private fun see(g: Google, k: String, what: String, blocked: String? = null, f: () -> String) {
-        val t = SystemClock.elapsedRealtime(); Log.i(TAG, "$k begins, $what; ${left()} s left")
-        val out = if (left() < 90) "${Ask.NO} non c'era più tempo" else if (blocked != null) "${Ask.NO} $blocked" else runCatching { listen(); f() }.getOrElse { e ->
-            val said = runCatching { picture("$k-mai"); "l'app ha scritto ${g.wrote("$k begins").ifEmpty { g.wrote("a begins") }}; la pagina ha sentito ${heard().takeLast(8)}, ha detto ${told().takeLast(2)}; conti ${js(Ask.WHY)}" }.getOrElse { "$it" }
-            tidy(g); "${Ask.NO} ${if (e is AssertionError) e.message else "$e"}; $said"
+        val t = SystemClock.elapsedRealtime(); Log.i(TAG, "$k begins, $what; ${left()} s left"); var lost = false
+        fun once() = runCatching { listen(); f() }.getOrElse { e ->
+            lost = deaf(); val said = if (lost) "la pagina si è chiusa a metà" else runCatching { picture("$k-mai"); "l'app ha scritto ${g.wrote("$k begins").ifEmpty { g.wrote("a begins") }}; la pagina ha sentito ${heard().takeLast(8)}, ha detto ${told().takeLast(2)}; conti ${js(Ask.WHY)}" }.getOrElse { "$it" }
+            tidy(g, lost); "${Ask.NO} ${if (e is AssertionError) e.message else "$e"}; $said"
         }
+        var out = if (left() < 90) "${Ask.NO} non c'era più tempo" else if (blocked != null) "${Ask.NO} $blocked" else once()
+        if (lost && left() > 500) { Log.i(TAG, "$k once more: $out"); lost = false; out = "${once()}; è il secondo tentativo: la prima volta la pagina si è chiusa a metà" }
         if (out.startsWith(Ask.NO)) unseen.add("$k. $what"); note("$k. $what", "${out.replace('|', '/').replace(Regex("\\s+"), " ")} (${since(t)} s)")
     }
     /** After something that did not go as it should: nothing of Google over the game, the game in front, and on its first page. */
-    private fun tidy(g: Google) = runCatching {
+    private fun tidy(g: Google, lost: Boolean = false) = runCatching {
         if (g.screen().isNotEmpty()) { if (g.leave(40) { g.screen().isEmpty() } == null) g.end(); within(20) { on { it.awake } } }
         if (!on { it.awake }) { shell("am start -n ${app.packageName}/oath.ring.MainActivity -a android.intent.action.MAIN -c android.intent.category.LAUNCHER"); within(30) { on { it.awake } } }
-        js(Ask.HOME); within(60) { js(Ask.PAGES) == true }
+        if (!lost) { js(Ask.HOME); within(60) { js(Ask.PAGES) == true } }
     }
     private fun greeted(seconds: Int) { until("the page says hello", seconds) { on { it.router.open } }; until("the title", 180) { js("!!window.gong?.ready") == true }; js("${Ask.EARS};${Ask.TWO};0") }
     /** The system may take the page away while an advert lies over it, and the app opens it again from the save: then it has to be listened to again, and that is worth a line. */
-    private fun listen() { if (js("!!window.__heard") == true) return; note("la pagina", "si è chiusa, e l'app l'ha riaperta dal salvataggio"); greeted(600); js("gong.enter();0"); until("the first page", 180) { js("gong.mode") == "menu" } }
+    private fun listen() { if (js(Ask.DEAF) == false) return; note("la pagina", "si è chiusa, e l'app l'ha riaperta dal salvataggio"); greeted(600); js("gong.enter();0"); until("the first page", 180) { js("gong.mode") == "menu" } }
 
-    private fun lines(code: String): List<String> { val a = JSONArray(js("JSON.stringify($code)") as? String ?: "[]"); return List(a.length()) { a.getString(it) } }
-    private fun heard(from: Int = 0) = lines("(window.__heard||[]).slice($from)")
-    private fun told(from: Int = 0) = lines("(window.__said||[]).slice($from)")
+    /** The page that was listened to is not there any more: the system has taken it away, or it has fallen, and the app is opening it again. */
+    private fun deaf() = !on { it.router.open } || js(Ask.DEAF) == true
+    /** An answer that only the page that is listened to can give. Another one answers 0: whoever waits for something of the first must not wait any longer. */
+    private fun mine(code: String): Any? { val s = js("window.__heard?$code:0"); if (s == 0) throw AssertionError("the page has gone away in the middle"); return s }
+    private fun lines(name: String, from: Int): List<String> { val a = JSONArray(mine("JSON.stringify($name.slice($from))") as? String ?: "[]"); return List(a.length()) { a.getString(it) } }
+    private fun heard(from: Int = 0) = lines("__heard", from)
+    private fun told(from: Int = 0) = lines("__said", from)
     private fun ready(kind: String) = heard().lastOrNull { it.startsWith("state $kind ") } == "state $kind true"
     private fun purse() = JSONObject(js(Ask.PURSE) as? String ?: throw AssertionError("the page does not say what is in the purse"))
     private fun saved() = runCatching { JSONObject(career.readText()).optInt("gems") }.getOrDefault(-1)
@@ -215,7 +221,7 @@ class GameTest {
     private fun drawn() = (js("gong.stage.r.info.render.frame") as? Number)?.toInt() ?: 0
     private fun consent() = JSONObject(js(Ask.CONSENT) as? String ?: throw AssertionError("the page does not say what was answered"))
 
-    private fun spot(button: String) = js("(${Ask.SPOT})('$button')") as? String ?: ""
+    private fun spot(button: String) = mine("(${Ask.SPOT})('$button')") as? String ?: ""
     /** A finger on a button of the page, where it really is: when it has stopped moving, and nothing lies over it. On a phone that is so slow a touch can be lost: whoever plays would try again. felt: what shows that it was not. */
     private fun finger(button: String, what: String, seconds: Int = 60, felt: () -> Boolean = { spot(button).isEmpty() }) {
         for (i in 1..3) {
@@ -272,7 +278,7 @@ class GameTest {
         if (left() < 600) return note("annuncio in grande", "non fotografato: non c'era più tempo"); val p = Pretended(::shell); phone = p
         val how = runCatching {
             listen(); js(Ask.HOME); g.home(); js("${Ask.AGAIN};0"); asked("Google has answered as at the beginning"); if (!consent().getBoolean("can")) { g.allow(); js("${Ask.AGAIN};0"); asked("the page asks again, as if Google had said yes") }
-            prizes(60); val n = heard().size; p.screen(411, 914, 224); until("the screen has more points", 60) { js("devicePixelRatio>1") == true }; SystemClock.sleep(2000); opens(g, "reward", Ask.VIDEO, "«Guarda»", n); val label = shown(g, "h-annuncio-grande"); watched(n); closes(g, "reward", "h", n); "fotografato, vedi h-annuncio-grande; $label"
+            prizes(60); val n = heard().size; p.screen(411, 914, 224); within(20) { js("devicePixelRatio>1") == true }; SystemClock.sleep(3000); opens(g, "reward", Ask.VIDEO, "«Guarda»", n); val label = shown(g, "h-annuncio-grande"); watched(n); closes(g, "reward", "h", n); "fotografato, vedi h-annuncio-grande; $label"
         }.getOrElse { Log.i(TAG, "large", it); tidy(g); "non fotografato: ${it.message.orEmpty().take(300)}" }
         p.screen(); note("annuncio in grande", how.replace('|', '/').replace(Regex("\\s+"), " "))
     }
@@ -283,7 +289,7 @@ class GameTest {
         note("telefono finto", "Android API ${Build.VERSION.SDK_INT}, ${g.about()}; la pagina saluta dopo ${since(t)} s"); picture("01-titolo"); var no: String? = "senza il consenso non si chiede nessun annuncio (vedi a)"
 
         see(g, "a", "consenso, come fuori dall'Europa") {
-            js("gong.enter();0"); until("the first page", 180) { js("gong.mode") == "menu" }; finger(".modal.prv [data-v$=adult]", "«Ho 18 anni o più»", 120); val form = asked("Google has answered about the consent"); if (form) { agreed(g, "a-modulo"); until("the page knows the answer", 90) { js(Ask.ASKED) == true } }
+            js("gong.enter();0"); until("the first page", 180) { js("gong.mode") == "menu" }; if (consent().getString("age").isEmpty()) finger(".modal.prv [data-v$=adult]", "«Ho 18 anni o più»", 120); val form = asked("Google has answered about the consent"); if (form) { agreed(g, "a-modulo"); until("the page knows the answer", 90) { js(Ask.ASKED) == true } }
             if (!consent().getBoolean("can")) { SystemClock.sleep(8000); js("${Ask.AGAIN};0"); asked("Google has answered again") } // the line may have been missing for a moment
             SystemClock.sleep(1500); picture("a-consenso"); val c = consent(); val can = c.getBoolean("can"); val why = g.wrote("a begins"); if (!can) { g.allow(); js("${Ask.AGAIN};0"); asked("the page asks again, as if Google had said yes") }
             var tries = 1; while (!within(20) { js("!!gong.ads.net?.started") == true } && tries < 4) { tries++; js("gong.host.privacy.advertise();0") }; if (js("!!gong.ads.net?.started") != true) { no = "la libreria degli annunci non è partita (vedi a)"; throw AssertionError("the library of the adverts has not started after $tries tries") }
@@ -293,7 +299,7 @@ class GameTest {
         }
         see(g, "b", "video del giorno, visto fino alla fine", no) {
             prizes(240); val was = purse(); val disk = saved(); val n = heard().size; val q = told().size; val due = was.getInt("gems") + was.getInt("prize"); picture("b1-prima"); opens(g, "reward", Ask.VIDEO, "«Guarda»", n); val label = shown(g, "b2-annuncio"); val long = watched(n); picture("b3-premio-dato"); val how = closes(g, "reward", "b", n)
-            until("the prize is in the purse", 60) { purse().getInt("gems") >= due }; picture("b4-dopo"); SystemClock.sleep(4000); val now = purse(); assertEquals("paid once, and no more", due, now.getInt("gems")); assertEquals("one video less for today", was.getInt("left") - 1, now.getInt("left")); until("the save has it", 30) { saved() == due }; assertEquals("it is said once: ${told(q)}", 1, told(q).count { it.startsWith("Preso") })
+            within(20) { told(q).isNotEmpty() }; picture("b4-preso"); until("the prize is in the purse", 60) { purse().getInt("gems") >= due }; SystemClock.sleep(4000); picture("b5-dopo"); val now = purse(); assertEquals("paid once, and no more", due, now.getInt("gems")); assertEquals("one video less for today", was.getInt("left") - 1, now.getInt("left")); until("the save has it", 30) { saved() == due }; assertEquals("it is said once: ${told(q)}", 1, told(q).count { it.startsWith("Preso") })
             "gemme ${was.getInt("gems")} → $due, nel salvataggio $disk → ${saved()}, video rimasti oggi ${was.getInt("left")} → ${now.getInt("left")}; la pagina ha detto «${told(q).joinToString()}» una volta sola; premio di Google dopo $long s, chiuso con: $how; $label"
         }
         see(g, "c", "video chiuso prima della fine", no) {

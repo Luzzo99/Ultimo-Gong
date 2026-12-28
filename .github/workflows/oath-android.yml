@@ -196,6 +196,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           key: oath-android-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: oath-android-${{ github.run_id }}- # run again by itself, because an advert did not come: the app is the one of the first time
           path: games/ultimo-gong/android/app/build/outputs/apk
           fail-on-cache-miss: true
 
@@ -222,7 +223,8 @@ jobs:
         if: always()
         run: |
           set +e; t="Google's TEST adverts%2C on a pretended phone"; mkdir -p out/pictures; for f in numbers google own instrument webview logcat; do touch "out/$f.txt"; done
-          whole() { iconv -c -f utf-8 -t utf-8; }; note() { whole | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'; } # no half letters; GitHub keeps 4096 of them for each note, and ten errors for each step
+          # No half letters, and no half line at the beginning. GitHub keeps 4096 letters of each note, and ten errors for each step.
+          whole() { iconv -c -f utf-8 -t utf-8; }; note() { whole | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'; }; last() { tail -c 3600 | sed '1{/^[0-9][0-9]:/!d}'; }
           # Each thing that was not seen, with the words of Google when there are any. Whoever reads from far away has only this.
           grep 'NON VISTO' out/numbers.txt | head -7 | sed 's/ | /: /' | cut -c1-1500 | whole | sed 's/%/%25/g' | while IFS= read -r l; do echo "::error title=$t::$l"; done
           own=$(grep -hE '^[a-z.]+\.[A-Za-z]+(Error|Exception)\b|shortMsg|longMsg' out/instrument.txt | head -2 | cut -c1-1500)
@@ -231,11 +233,11 @@ jobs:
           # The app has gone down in the middle: Java says why in the first lines, the system in the others.
           if grep -q 'Process crashed' out/instrument.txt; then
             pid=$(sed -nE 's/^[^/]*[A-Z]\/Oath *\( *([0-9]+)\).*/\1/p' out/own.txt | tail -1)
-            echo "::error title=$t%2C how the app went down::$({ grep -a -A6 'FATAL EXCEPTION' out/own.txt | head -14; grep -aE "[EF]/(libc|DEBUG) *\(|(Killing |pid |process )${pid:-none}\b" out/logcat.txt | tail -20; } | cut -c7-260 | tail -c 3600 | note)"
+            echo "::error title=$t%2C how the app went down::$({ grep -a -A6 'FATAL EXCEPTION' out/own.txt | head -14; grep -aE "[EF]/(libc|DEBUG) *\(|(Killing |pid |process )${pid:-none}\b" out/logcat.txt | tail -20; } | cut -c7-260 | head -c 3600 | note)"
           fi
           echo "::notice title=$t (Android API 36%2C an emulator without a graphics card)::$(cut -c1-440 out/numbers.txt | sed 's/ | /: /' | note)"
-          [ -s out/google.txt ] && echo "::notice title=$t%2C what the libraries of Google wrote::$(cut -c7-300 out/google.txt | tail -40 | tail -c 3600 | note)"
-          echo "::notice title=$t%2C what the app wrote::$(grep -avE '^-----|TestRunner\([ 0-9]*\):[[:space:]]*(at |-----)' out/own.txt | tail -70 | cut -c7-400 | tail -c 3600 | note)"
+          [ -s out/google.txt ] && echo "::notice title=$t%2C what the libraries of Google wrote::$(cut -c7-300 out/google.txt | tail -40 | last | note)"
+          echo "::notice title=$t%2C what the app wrote::$(grep -avE '^-----|TestRunner\([ 0-9]*\):[[:space:]]*(at |-----)' out/own.txt | tail -70 | cut -c7-400 | last | note)"
           {
             echo "### Annunci DI PROVA di Google, su un telefono finto (API 36)"; echo
             echo "Sono quelli che Google tiene per chi fa le app: portano la scritta «Test Ad» e nessuno ci guadagna. Il telefono è un emulatore con i servizi di Google e senza scheda grafica, su una macchina presa in prestito in America."; echo

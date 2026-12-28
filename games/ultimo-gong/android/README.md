@@ -114,7 +114,7 @@ Quando tutto è andato bene, la copia di prova (`OATH-prova-….apk`) finisce in
 
 ### Gli annunci di prova di Google
 
-Google tiene degli annunci per chi costruisce le app: portano la scritta «Test Ad» e nessuno ci guadagna. Una prova a parte li va a cercare su un emulatore che ha i servizi di Google e la rete, come li ha un telefono vero:
+Google tiene degli [annunci per chi costruisce le app](https://developers.google.com/admob/android/next-gen/test-ads): portano la scritta «Test Ad» e nessuno ci guadagna. Una prova a parte li va a cercare su un emulatore che ha i servizi di Google e la rete, come li ha un telefono vero:
 
 ```sh
 bash ci/phone.sh 36 ads        # su Linux: accende da solo quell'emulatore e guarda gli annunci
@@ -130,9 +130,9 @@ Alla domanda sull'età risponde da adulto. Poi, con un dito finto sui pulsanti v
 6. la striscia sotto una pagina ferma, che in un incontro non c'è;
 7. il modulo europeo del consenso, e **Scelte sulla pubblicità** che lo riapre.
 
-Di ognuna restano le immagini e una riga nella tabella; alla fine c'è anche un annuncio fotografato in grande, con la scritta che si legge bene. Se una non si vede, la sua riga comincia con **NON VISTO** e riporta la risposta di Google parola per parola; le altre si provano lo stesso. Un annuncio non viene mai toccato: per chiuderlo la prova usa il tasto Indietro del telefono e i pulsanti che si chiamano «Chiudi».
+Di ognuna restano le immagini e una riga nella tabella; alla fine c'è anche un annuncio fotografato in grande, con la scritta che si legge bene. Se una non si vede, la sua riga comincia con **NON VISTO** e riporta la risposta di Google parola per parola; le altre si provano lo stesso. Se invece è il telefono a chiudere la pagina del gioco nel mezzo, perché gli manca memoria, la tabella lo dice e quella cosa si prova una seconda volta. Un annuncio non viene mai toccato: per chiuderlo la prova usa il tasto Indietro del telefono e i pulsanti che si chiamano «Chiudi».
 
-Per vedere il modulo europeo da una macchina che sta in America, la prova dice alla libreria di Google di fingersi in Europa. Se poi Google non avesse un modulo per il suo identificativo di prova, la prova fa come se il permesso ci fosse, e lo scrive. Tutte e due le cose si possono fare soltanto nella copia di prova: in quella del negozio non ne resta niente, e la prova controlla anche questo.
+Per vedere il modulo europeo da una macchina che sta in America, la prova dice alla libreria di Google di [fingersi in Europa](https://developers.google.com/admob/ump/android/quick-start). Se poi Google non avesse un modulo per il suo identificativo di prova, la prova fa come se il permesso ci fosse, e lo scrive. Tutte e due le cose si possono fare soltanto nella copia di prova: in quella del negozio non ne resta niente, e la prova controlla anche questo.
 
 Su GitHub è un lavoro a parte: un annuncio può mancare solo per colpa della rete, e in quel caso la copia per il tuo telefono esce lo stesso. Che cosa cambia con gli annunci veri lo dice soltanto il test interno, con il tuo account AdMob.
 
