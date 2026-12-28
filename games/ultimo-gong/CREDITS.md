@@ -41,15 +41,19 @@ I file dell'app dicono solo nome e versione: le librerie le scarica il programma
 | Android | `com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk 1.7.0`, `com.google.android.ump:user-messaging-platform 4.0.0`, `com.android.billingclient:billing 9.2.1`, `com.google.android.gms:play-services-auth-blockstore 16.4.0`, `com.google.android.play:review 2.0.2`, `com.google.firebase:firebase-analytics (firebase-bom 35.3.0)` | lo stesso file |
 | iPhone | `firebase-ios-sdk 13.3.0`, `swift-package-manager-google-mobile-ads 13.13.0`, o più recenti | `ios/UltimoGong.xcodeproj/project.pbxproj` |
 
-Ognuna può portarne con sé altre, come la libreria di base di Kotlin.
+Ognuna può portarne con sé altre, come la libreria di base di Kotlin: l'elenco intero lo hanno solo le macchine di GitHub, quando costruiscono le app. D'ora in poi, ogni volta che le costruiscono, leggono anche che cosa dice di sé ogni libreria finita dentro: la licenza che dichiara, i testi e le note che
+porta con sé e, su iPhone, che cosa dichiara sulla privacy. Lo scrivono negli avvisi della prova, che chiunque può leggere, e da lì `tools/app_licences.mjs` lo porta nella pagina del gioco: come si fa è nel [README](README.md#licenze). Una libreria che non dice niente resta «Licenza non dichiarata»:
+nessuno la indovina.
 
 ## Da confermare prima di pubblicare
 
 Quello che i file da soli non provano. Finché una riga resta qui, non dire che le licenze sono a posto.
 
-1. **Le licenze delle librerie delle app.** Da questo computer i pacchetti non si aprono, quindi nella pagina del gioco c'è il nome di ognuna ma non la sua licenza. **CONTROLLA** sul pacchetto vero: per Android la riga `licenses` di ogni libreria su `maven.google.com`; per iPhone il file `LICENSE` di ogni pacchetto scaricato da Xcode (cartella
-   `SourcePackages/checkouts`). A memoria, quelle AndroidX e Firebase sono Apache 2.0, che chiede di portare con sé il testo, e quelle di Google per annunci, consenso, acquisti e servizi hanno condizioni di Google: non è una prova. Per Android esiste un'aggiunta di Google (`oss-licenses`) che scrive la pagina da sola: è una libreria in più e serve il tuo sì. In
-   `android/app/build.gradle.kts` la riga `packaging` toglie dall'app i file `META-INF/LICENSE*` e `NOTICE*`: i testi che servono vanno quindi rimessi nella pagina.
+1. **Le licenze delle librerie delle app.** Nessuno le ha ancora lette sui pacchetti che finiscono davvero nelle app: nella pagina del gioco oggi c'è solo il nome di quelle scritte nel progetto. Le leggeranno le macchine di GitHub la prossima volta che costruiscono le due app: il programma che lo fa è pronto e provato qui, con pacchetti finti e con librerie libere vere, non
+   ancora con quelle di Google per Android.
+   Il punto si chiude quando le macchine hanno risposto, la pagina è scritta e a nessuna libreria manca la licenza o il testo che quella licenza chiede di portare con sé: `tests/licences.test.mjs` diventa rosso se si chiude prima, e anche se resta aperto dopo. Il testo va nella pagina perché in `android/app/build.gradle.kts` la riga `packaging` lo toglie dall'app.
+   A memoria, e non è una prova, quelle di Google per annunci, consenso, acquisti e servizi non sono licenze libere ma accordi tra Google e chi pubblica l'app, cioè tu: quando la pagina ne avrà l'indirizzo, **LEGGILE**. Un pacchetto per iPhone può anche dichiarare una licenza libera e avere dentro
+   una libreria di Google già compilata, con altre condizioni: il programma dice quali.
 2. **Le fotografie della pelle.** Sono di persone vere. Che siano CC0 lo dicono il pacchetto usato e il programma MakeHuman; la pagina originale da qui non si apre: **CONTROLLA** su `www.makehumancommunity.org`, alla voce sulla licenza. CC0 riguarda il diritto d'autore: del consenso di chi è stato fotografato non abbiamo trovato niente di scritto. Neanche la copia esatta
    dei dati del corpo è annotata: `tools/mh.py` dice solo da dove prenderli.
 3. **Il nome Oath of the Ring.** Nessuno ha ancora cercato nei registri dei marchi (EUIPO, UIBM).

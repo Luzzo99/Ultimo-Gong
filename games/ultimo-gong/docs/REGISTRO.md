@@ -151,7 +151,9 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   `tools/store_shots.mjs` fa da solo le immagini con una carriera preparata e ne controlla le misure: quelle vere si fanno sulla versione
   finale, e nel progetto oggi non ce n'è nessuna. Accanto scrive da quale versione del gioco vengono, e `tools/ready.mjs` avvisa se non è più quella. L'icona da 512 punti a 32 bit esce da `tools/build_icons.py`.
 - **Crediti e licenze**: pagina nuova nelle Impostazioni, con il testo intero delle licenze che lo chiedono; dentro un'app ci sono anche
-  le sue librerie, ma solo il nome. Il mappamondo non portava la nota del suo autore: ora sì. Quello che da qui non si può provare è in
+  le sue librerie, per ora solo il nome: dalla prossima volta che costruiscono un'app, le macchine di GitHub leggono la licenza di ognuna e la
+  dicono, e `tools/app_licences.mjs` la porta nella pagina. Provato con pacchetti finti e con librerie libere vere, non ancora con quelle di
+  Google per Android. Il mappamondo non portava la nota del suo autore: ora sì. Quello che da qui non si può provare è in
   fondo a [CREDITS.md](../CREDITS.md). Due punti di quell'elenco sono chiusi. Le due immagini delle sale della Vetrina sono fotografie del gioco,
   confrontate con quelle di partenza: mostrano i pugili di prima e si rifanno quando si accende la Vetrina. Il carattere Bowlby One, che ha solo
   le lettere latine e quindi per la sua licenza non può chiamarsi così, si chiama Oath Block: il disegno non cambia di un punto.
@@ -177,7 +179,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 
 ## Provato
 
-- 1257 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- 1268 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
 - Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
   nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
   chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel

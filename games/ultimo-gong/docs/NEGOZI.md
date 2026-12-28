@@ -281,7 +281,8 @@ legge, prima di vendere fuori dall'Italia.** Le strade sono due:
 
 ### Privacy dell'app (App Store Connect)
 
-Prima di rispondere, in Xcode: **Product > Archive**, poi **Generate Privacy Report**, che somma anche le librerie di Google.
+Prima di rispondere, in Xcode: **Product > Archive**, poi **Generate Privacy Report**, che somma anche le librerie di Google. Un primo elenco lo daranno le macchine di GitHub: dalla prossima volta
+che costruiscono l'app scrivono negli avvisi della prova che cosa dichiara sulla privacy ogni pacchetto finito dentro. Viene dalla versione di prova dell'app: non sostituisce il rapporto di Xcode.
 
 | Dato | A che serve | Collegato a chi gioca | Tracciamento |
 | --- | --- | --- | --- |

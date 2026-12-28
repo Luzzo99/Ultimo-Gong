@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const WEB = new URL('../web/', import.meta.url), SW = new URL('sw.js', WEB);
 const LIST = /const FILES = (\{[^}]*\});/;
-const SKIP = ['sw.js', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-mask.png']; // the worker itself, and icons that only installing needs
+const SKIP = ['sw.js', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-mask.png', 'assets/LICENSES-android.txt', 'assets/LICENSES-ios.txt']; // the worker itself, icons that only installing needs, and the words of the authors of the libraries of the two apps, that only the apps show and have with them
 
 const MARK = 'src/version.js'; // the name of the version: made here, and left out of its own fingerprint
 
