@@ -2,7 +2,7 @@
 import { ECO } from './economy.js';
 import { VERSION } from './version.js';
 
-const FIRST = 20000, LAST = 29000, LOG = 24, KEYS = 60, FAR = 60; // days between 2024 and 2049: outside them the clock of this phone is simply wrong; lines of the movements; keys of what has come from the account; days in one jump that nobody believes without asking
+const FIRST = 20000, LAST = 29000, LOG = 24, FAR = 60; // days between 2024 and 2049: outside them the clock of this phone is simply wrong; lines of the movements; days in one jump that nobody believes without asking
 const whole = (x, hi = 1e9) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(0, Math.round(x))) : 0), is = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 /** The day on the calendar of whoever plays, counted from the first of 1970; 0: this clock cannot be believed. skew: how wrong it is, in ms, when the server has said so. */
 export const dayOf = (ms, skew = 0) => { const d = new Date(ms + skew), n = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); return n >= FIRST && n <= LAST ? n : 0; };
@@ -12,7 +12,7 @@ export const weekOf = (d) => Math.floor((d + 3) / 7);
 const MADE = (() => { const [d, m, y] = VERSION.split(' ')[0].split('.').map(Number); return Math.floor(Date.UTC(y, m - 1, d) / 864e5); })(), YEAR = 366;
 const box = () => ({ n: {}, done: [] });
 /** day, week: the latest ever seen; did: something has been done since that day began; in: accesses taken, for ever; last: the day of the last one; d, w: what has been counted today and this week, and what has been taken of it; feats: goals taken; clips: videos of today; sold: sessions bought today; offer: what costs less this week, '' when it is taken;
- *  learnt: moves bought here; gem: things and moves bought with gems, that are his also if he starts again; owed: a prize that a video can still double; sore: fights lost against somebody never beaten; tag: the name of this career for the account, keys: what has come from there already, bank: how many coins; log: [day, why, coins, gems]. */
+ *  learnt: moves bought here; gem: things and moves bought with gems, that are his also if he starts again; owed: a prize that a video can still double; sore: fights lost against somebody never beaten; tag: the name of this career for the account, keys: what has come from there already, all of it for ever: one that is forgotten is one that is paid again; bank: how many coins; log: [day, why, coins, gems]. */
 export const blank = () => ({ day: 0, week: 0, did: 0, in: 0, last: 0, d: box(), w: box(), feats: [], clips: 0, sold: 0, offer: '', learnt: [], gem: [], owed: null, sore: {}, tag: '', keys: [], bank: 0, log: [] });
 const text = (l, ok, most = 200) => [...new Set((Array.isArray(l) ? l : []).filter((x) => typeof x === 'string' && ok(x)))].slice(-most), counts = (b) => ({ n: Object.fromEntries(Object.entries(is(b?.n) ? b.n : {}).filter(([k]) => /^[a-z]{2,10}$/.test(k)).slice(0, 20).map(([k, v]) => [k, whole(v, 1e6)]).filter(([, v]) => v)), done: text(b?.done, (x) => /^[a-z]{2,10}$/.test(x), 10) });
 /** Accepts anything. known(id): it is a thing of the career; move(id): a technique; stop(id): somebody or somewhere to fight. */
@@ -20,7 +20,7 @@ export function mend(raw, { known, move, stop }) {
   const e = blank(); if (!is(raw)) return e;
   for (const k of ['day', 'last']) e[k] = whole(raw[k], LAST); e.last = Math.min(e.last, e.day); e.week = e.day ? weekOf(e.day) : 0; e.did = raw.did ? 1 : 0; e.in = whole(raw.in, 1e6); e.d = counts(raw.d); e.w = counts(raw.w); e.feats = text(raw.feats, (x) => Object.hasOwn(ECO.feats, x)); e.clips = whole(raw.clips, 99); e.sold = whole(raw.sold, 99); e.offer = typeof raw.offer === 'string' && (known(raw.offer) || move(raw.offer)) ? raw.offer : '';
   e.learnt = text(raw.learnt, move); e.gem = text(raw.gem, (x) => known(x) || move(x)); if (is(raw.owed) && whole(raw.owed.n)) e.owed = { n: whole(raw.owed.n) }; for (const [k, v] of Object.entries(is(raw.sore) ? raw.sore : {})) if (stop(k) && whole(v)) e.sore[k] = whole(v, 99);
-  e.tag = /^[a-f0-9]{8}$/.test(raw.tag) ? raw.tag : ''; e.keys = text(raw.keys, (x) => /^[a-f0-9]{8}-[A-Za-z0-9_-]{8,31}$/.test(x), KEYS); e.bank = whole(raw.bank);
+  e.tag = /^[a-f0-9]{8}$/.test(raw.tag) ? raw.tag : ''; e.keys = text(raw.keys, (x) => /^[a-f0-9]{8}-[A-Za-z0-9_-]{8,31}$/.test(x), Infinity); e.bank = whole(raw.bank);
   e.log = (Array.isArray(raw.log) ? raw.log : []).filter((l) => Array.isArray(l) && l.length === 4 && typeof l[1] === 'string' && /^[a-z]{2,10}$/.test(l[1]) && l.every((x, i) => i === 1 || Number.isSafeInteger(x))).slice(-LOG).map((l) => [...l]); return e;
 }
 
@@ -67,5 +67,10 @@ export function claim(s, day, id, o) {
 /** What has come from the account: list: [[key, cur, n]], as the server tells it. Every key once, for ever, and only those of this career. Returns what has come in now. */
 export function arrive(s, list) {
   const e = s.eco, sum = { coins: 0, gems: 0 }; for (const [key, cur, n] of Array.isArray(list) ? list : []) { if (!e.tag || typeof key !== 'string' || !key.startsWith(`${e.tag}-`) || e.keys.includes(key) || !(cur in sum) || !(Number.isSafeInteger(n) && n > 0)) continue; const got = put(s, { [cur]: n }, 'account'); sum[cur] += got[cur]; if (cur === 'coins') e.bank += got.coins; e.keys.push(key); }
-  if (e.keys.length > KEYS) e.keys.splice(0, e.keys.length - KEYS); return sum;
+  return sum;
+}
+/** Another career, s, takes the place of this one, was. A copy of the same one keeps its name, and the account says again what that copy has not had. One that is really another gets what would stay if he had started again: the gems, and the coins that came from the account and are not spent;
+ *  only from a career that has had something from there, and once: the keys go with them. True: something has gone. */
+export function inherit(s, was) {
+  const e = s.eco, o = was.eco; if (s.born && s.born === was.born) e.tag ||= o.tag; const more = o.keys.length > 0 && e.tag !== o.tag && !o.keys.some((k) => e.keys.includes(k)); if (more) { const got = put(s, { coins: Math.min(o.bank, was.purse), gems: was.gems }, 'account'); e.bank += got.coins; e.keys.push(...o.keys); } e.tag ||= o.tag; return more;
 }

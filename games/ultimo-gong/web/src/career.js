@@ -14,7 +14,7 @@ import { BLANK, corner, CRAFT, current, DRILL_SKILLS, engine, fightXp, grow as a
 import { division, DIVISIONS, due, isPrize } from './divisions.js';
 import { ECO } from './economy.js';
 import { mendKept } from './kept.js';
-import { arrive, blank as noPurse, claim, claims, mend as mendPurse, pay, put, roll, tally } from './wallet.js';
+import { arrive, blank as noPurse, claim, claims, inherit, mend as mendPurse, pay, put, roll, tally } from './wallet.js';
 import { fault, own, places, sane as series } from './combos.js';
 import { DUEL, FINISHERS, finishersOf, MOVES, movesOf, slotOf, SLOTS as WAYS, techniques } from './specials.js';
 import { ahead, beat, BOOST, own as order, purseOf, sane, stop, stopOpen, STOPS, suits, zone, zoneOpen, ZONES } from './world.js';
@@ -219,6 +219,9 @@ const FIRST = [...DUEL, 'gong', 'mareggiata', 'sipario']; // the techniques ther
 /** Those of the second lesson that these wins have taught: moves first, then finishing moves. */
 export const fresher = (s) => [...movesOf(s), ...finishersOf(s)].filter((id) => !FIRST.includes(id));
 
+/** Eight letters from the moment a career was begun. */
+const named = (born) => { let h = 0x811c9dc5; for (const c of String(born)) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0; return h.toString(16).padStart(8, '0'); };
+
 /** Which of two saves goes farther. The same career: the one saved more often. Two careers: the one that replaced the other, or the one with more behind it. */
 export function farther(a, b) {
   if (a.born === b.born && a.born) return b.n > a.n ? b : a;
@@ -270,7 +273,7 @@ export class Career {
   begin(d) { Object.assign(this.s, { id: d.id, name: d.name, south: d.south, born: this.s.born || Date.now() }); this.save(); }
   reset() { const { set, born } = this.s; this.s = { ...fresh(), ...rest(this.s), set, born: Date.now(), after: born }; this.at = 0; this.before = null; this.save(); }
   /** Takes the place of the present career with one kept elsewhere. */
-  adopt(raw) { this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.dated(); this.before = null; this.last = this.text(); this.at = division(this.s); this.store.write(this.s, true); }
+  adopt(raw) { const was = this.s; this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.dated(); const more = inherit(this.s, was); if (more) this.s.n++; this.before = null; this.last = this.text(); this.at = division(this.s); this.store.write(this.s, !more); } // what it did not have there goes back there too
   get started() { return !!this.s.id; }
 
   /** Index of the next career opponent; FOES.length once everybody is beaten. */
@@ -397,8 +400,8 @@ export class Career {
   collect() { const s = this.s, k = due(s); if (!k.length) return null; const list = k.map((x) => { const [d, goal] = x.split(':'), [coins = 0, gems = 0] = ECO.divisions[d]?.[goal] || []; return { division: d, goal, coins, gems }; }), sum = this.gain({ coins: list.reduce((n, x) => n + x.coins, 0), gems: list.reduce((n, x) => n + x.gems, 0) }, 'division'); s.paid.push(...k); return { list, ...sum }; }
   /** What a career had already earned when the divisions came, or in a game of before: paid once, and saved. moves: those that a cup won before now teaches too. Null: nothing. The home page says it. */
   arrears() { const got = this.collect(), moves = this.lately; this.lately = []; if (!got) return null; this.save(); return { ...got, moves }; }
-  /** The name of this career for the account, made the first time that something is to come from there. */
-  get tag() { const e = this.s.eco; if (!e.tag) { e.tag = [...crypto.getRandomValues(new Uint8Array(4))].map((b) => b.toString(16).padStart(2, '0')).join(''); this.save(); } return e.tag; }
+  /** The name of this career for the account, made the first time that something is to come from there, and kept, also when he starts again. It comes from the moment it was begun: a copy on another phone finds the same one by itself. One that has not begun yet gets one by chance. */
+  get tag() { const e = this.s.eco; if (!e.tag) { e.tag = this.s.born ? named(this.s.born) : [...crypto.getRandomValues(new Uint8Array(4))].map((b) => b.toString(16).padStart(2, '0')).join(''); this.save(); } return e.tag; }
   arrive(list) { const got = arrive(this.s, list); if (got.coins || got.gems) this.save(); return got; }
   /** What is written here is found again: that name can be read back from where the career is kept. In a private page it cannot, and nothing that was paid for may come. */
   get safe() { const { tag } = this; try { return this.store.spare?.()?.eco?.tag === tag; } catch { return false; } }

@@ -37,10 +37,10 @@ export class Outside {
     B.hello().then((r) => { if (r.insets || r.keyboard !== undefined) { this.insets({ ...r.insets, keyboard: r.keyboard }); A.layout(); } this.seen(); }); addEventListener('resize', () => this.look()); addEventListener('online', () => this.soon()); for (const k of ['focusin', 'focusout']) addEventListener(k, () => setTimeout(() => this.look(), 0)); this.sweep();
   }
   insets(d) { for (const k in SIDES) if (Number.isFinite(d[k])) { this.edges[k] = Math.max(0, Math.min(200, d[k])); root().setProperty(SIDES[k], `${this.edges[k]}px`); } if (typeof d.keyboard === 'boolean') this.keyboard = d.keyboard; }
-  /** What the server says of the numbers of the career (economy.js). Never in the middle of a fight or of an exercise: then they wait for the next page of the menu, hub() in main.js. */
+  /** What the server says of the numbers of the career (economy.js). Never in the middle of a fight or of an exercise: then they wait for the next page of the menu, hub() in main.js; and never under a page that is open, see heard(). */
   numbers() { this.unheard = !CALM.includes(this.app.mode); if (!this.unheard) tune(this.remote.c.career); }
-  /** The server has said something new. */
-  heard() { this.numbers(); this.app.ads.limit(this.remote.ads); this.look(); if (this.app.mode === 'menu' && this.page === 'home') this.app.ui.strip(); this.app.heardLive(); } // under a question too: it is the only time that it is drawn
+  /** The server has said something new. A page of the career that is open says what things cost, or what they pay, and what is on the button is what has to happen: the numbers are taken at once only where none is written, the title and the main page with nothing over it. */
+  heard() { if (this.page === 'title' || (this.page === 'home' && !this.modal)) this.numbers(); else this.unheard = true; this.app.ads.limit(this.remote.ads); this.look(); if (this.app.mode === 'menu' && this.page === 'home') this.app.ui.strip(); this.app.heardLive(); } // under a question too: it is the only time that it is drawn
 
   // ---- the page on the screen -----------------------------------------------------------------------
   get root() { return this.app.ui.root; }
