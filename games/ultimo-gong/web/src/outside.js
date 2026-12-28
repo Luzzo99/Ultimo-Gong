@@ -27,13 +27,14 @@ export class Outside {
 
   /** Once the title is on the screen. */
   start() {
-    const B = shell, A = this.app; this.remote.ask(); if (!B.inside) return; new MutationObserver(() => { if (this.late) return; this.late = true; queueMicrotask(() => { this.late = false; this.seen(); }); }).observe(A.ui.host, { childList: true, subtree: true });
+    const B = shell, A = this.app; if (B.inside || A.accounts) this.remote.ask(); if (!B.inside) return; // with the live fights alone, in a browser, only whoever opens the page of Multiplayer calls the server: App.post()
+    new MutationObserver(() => { if (this.late) return; this.late = true; queueMicrotask(() => { this.late = false; this.seen(); }); }).observe(A.ui.host, { childList: true, subtree: true });
     B.hear('app.insets', (d) => { this.insets(d); A.layout(); this.look(); }); B.hear('app.back', () => this.back()); B.hear('app.pause', () => { this.asleep = true; A.away(); }); B.hear('app.resume', () => { this.asleep = false; A.back(); this.remote.ask(); this.soon(); }); B.hear('store.update', (d) => this.sold(d));
     B.hello().then((r) => { if (r.insets || r.keyboard !== undefined) { this.insets({ ...r.insets, keyboard: r.keyboard }); A.layout(); } this.seen(); }); addEventListener('resize', () => this.look()); addEventListener('online', () => this.soon()); for (const k of ['focusin', 'focusout']) addEventListener(k, () => setTimeout(() => this.look(), 0)); this.sweep();
   }
   insets(d) { for (const k in SIDES) if (Number.isFinite(d[k])) { this.edges[k] = Math.max(0, Math.min(200, d[k])); root().setProperty(SIDES[k], `${this.edges[k]}px`); } if (typeof d.keyboard === 'boolean') this.keyboard = d.keyboard; }
   /** The server has said something new. */
-  heard() { this.app.ads.limit(this.remote.ads); this.look(); if (this.app.mode === 'menu' && this.page === 'home') this.app.ui.strip(); } // under a question too: it is the only time that it is drawn
+  heard() { this.app.ads.limit(this.remote.ads); this.look(); if (this.app.mode === 'menu' && this.page === 'home') this.app.ui.strip(); this.app.heardLive(); } // under a question too: it is the only time that it is drawn
 
   // ---- the page on the screen -----------------------------------------------------------------------
   get root() { return this.app.ui.root; }
@@ -93,9 +94,9 @@ export class Outside {
   }
 
   // ---- what the server has to tell, on the main page ---------------------------------------------------------
-  /** The one line that there is room for: a version that is too old first, then what is going on, what is on offer, the news. Null: nothing, as nearly always. */
+  /** The one line that there is room for: a version that is too old first, then what is going on, what is on offer, the news. Null: nothing, as nearly always. What is going on pays in Coins, and what is on offer is in the shop of the account: only where there is one. */
   get notice() {
-    const N = T.notice, R = this.remote; if (R.old(shell.host)) return { k: 'old', title: N.old[0], text: N.old[1] }; const e = R.live('events')[0]; if (e) return { k: 'event', ...e }; const o = !this.shut && this.app.friend.offered && R.live('offers')[0]; if (o) return { k: 'offer', ...o, title: o.title || N.offer, text: o.text || (o.off ? N.off(o.off) : ''), go: true }; const n = R.live('news')[0]; return n ? { k: 'news', ...n } : null;
+    const N = T.notice, R = this.remote; if (R.old(shell.host)) return { k: 'old', title: N.old[0], text: N.old[1] }; const e = this.app.accounts && R.live('events')[0]; if (e) return { k: 'event', ...e }; const o = this.app.accounts && R.live('offers')[0]; if (o) return { k: 'offer', ...o, title: o.title || N.offer, text: o.text || (o.off ? N.off(o.off) : ''), go: true }; const n = R.live('news')[0]; return n ? { k: 'news', ...n } : null;
   }
   /** That line, or ''. */
   strip() { const n = this.notice; if (!n) return ''; if (n.k === 'offer' && this.last !== n.id) { this.last = n.id; metrics.log('offer_view', { offer_id: n.id }); } const does = n.go ? 'market' : n.url ? 'notice' : ''; return `<${does ? `button data-a="${does}"${n.url && !n.go ? ` data-v="${esc(n.url)}"` : ''}` : 'div role="status"'} class="strip" data-kind="${n.k}"><img src="assets/icon.png" alt=""><span class="grow"><b>${esc(n.title)}</b><span>${esc(n.text)}</span></span>${does ? `<span class="cta">${n.go ? T.notice.go : T.notice.open}</span>` : ''}</${does ? 'button' : 'div'}>`; }

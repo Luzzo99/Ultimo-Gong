@@ -14,7 +14,7 @@ import { Career, CONTROLS, DRILLS, farther, item, TABS } from './career.js';
 import { apart, Friend } from './friend.js';
 import { Sound } from './audio.js';
 import { Ads, plain } from './ads.js';
-import { serverUrl } from './netcfg.js';
+import { accountsUrl } from './netcfg.js';
 import { shell } from './bridge.js';
 import { metrics } from './metrics.js';
 import { Outside } from './outside.js';
@@ -312,7 +312,7 @@ export class App {
       map: () => this.map({}), mapAt: () => this.map({ stop: v }), mapBack: () => this.atlas.back(), zone: () => { if (this.atlas.busy) return; this.atlas.town = ''; this.atlas.go(v); this.tune(); }, stop: () => { if (!this.atlas.busy) this.atlas.go('', v); }, town: () => { if (!this.atlas.busy) this.atlas.town_(v); },
       go: () => this.told('go', v, () => this.depart(v)), camp: () => this.camp(v),
       fight: () => this.told('fight', v, () => this.fight(v)), corner: () => (this.friend.active ? this.friend.choose(v) : this.leaveCorner(v)), after: () => this.after(),
-      online: () => this.friend.open(), netHome: () => { this.friend.drop(); this.netHome(); }, netMe: () => this.friend.select(v), netCreate: () => this.friend.create(), netJoin: () => this.friend.join(), netShare: () => this.friend.share(),
+      online: () => this.live(), netHome: () => { this.friend.drop(); this.netHome(); }, netMe: () => this.friend.select(v), netCreate: () => this.friend.create(), netJoin: () => this.friend.join(), netShare: () => this.friend.share(),
       netLeave: () => this.friend.leave(), netBack: () => this.friend.show(), netAgain: () => this.friend.again(), netOut: () => this.friend.leave(), netForfeit: () => this.friend.leave(), netStay: () => el.closest('.modal').remove(),
       career: () => this.road(), quick: () => this.freePage(), multi: () => this.post(), custom: () => this.mirror(), rank: () => this.ranking(), shop: () => this.locker(), // the entries of the main menu, with train and options
       train: () => this.wall(), pupils: () => { this.picking = !this.picking; this.ui.train(this.picking); }, pupil: () => { if (this.career.coach(v)) this.wall(true); }, book: () => { this.veil(false); this.ui.book(); },
@@ -359,8 +359,10 @@ export class App {
   /** After the first gong. A phone that has forgotten the career gets a few seconds to hear about it. */
   async enter() {
     if (!this.career.started && this.searching) { this.ui.searching(); await Promise.race([this.searching, wait(6000)]); if (this.mode !== 'title') return; }
-    if (this.friend.invite && this.friend.offered) { this.sound.music('lobby', 0.4); return this.friend.open(); }
-    if (!this.career.started) this.create(); else if (this.mail.waiting) this.post(); else this.hub(); // whoever comes in with a friend's challenge finds it in front of him
+    const F = this.friend; if (F.invite && F.closed) { await Promise.race([this.host.remote.ask(), wait(2500)]); if (this.mode !== 'title') return; } // stopped, the last time that it was asked: perhaps no longer
+    if (F.invite && F.offered) { this.sound.music('lobby', 0.4); return this.live(); }
+    const code = F.invite, why = F.closed; F.drop(); // an invitation to a ring that is not there: it is said, once
+    if (!this.career.started) { this.create(); if (code) this.toast(why || T.menu.post.bad.live); } else if (this.mail.waiting) this.post(); else if (code) this.post(code); else this.hub(); // whoever comes in with a friend's challenge finds it in front of him
   }
   create() { this.mode = 'menu'; this.veil(false); this.draft = { id: 'p_nino', name: T.names.p_nino, south: false }; this.showDraft(); this.sound.music('palestra', 0.3); }
   keepName() { const i = document.querySelector('[data-i=name]'), j = document.querySelector('[data-i=myname]'); if (i) this.draft.name = i.value; if (j) this.career.identity({ name: j.value }); }
@@ -465,13 +467,24 @@ export class App {
     const S = this.freeSel, s = this.career.s, on = S.side === 'online', me = on ? this.acc.fighter(S.on || 'me') : S.me ? this.career.playAs(S.me) : this.career.player(), f = S.foe && this.rival(S.foe);
     const c = f ? free(f, this.ringFor(f)) : { ...quick(s, (Math.random() * 1e9) | 0, { last: [this.lately, on ? S.on : S.me], here, ...(on ? { lv: this.fair } : {}) }), ...(on && this.acc.ring ? { arena: this.acc.ring.arena, song: this.acc.ring.song } : {}) }; this.lately = c.foe.id; return { ...c, me, rounds: S.rounds, back: 'quick' };
   }
-  /** A friend's boxer that has come in the post, and what is needed to send one's own. text: what has been pasted; '': nothing any more; left out: whatever is waiting. */
+  /** «Gioca con un amico»: the two ways, and a friend's boxer that has come in the post. text: what has been pasted, a boxer or the code of a live fight, that opens its page; '': nothing any more; left out: whatever is waiting. */
   post(text) {
+    const l = text && this.friend.offered ? find(text) : null; if (l?.k === 'live') return this.live(l.code);
     const M = this.mail, me = this.career.player(); if (text !== undefined) { this.postCode = text; this.odd = ''; if (!text) M.done(); else if (!M.take(text)) { M.done(); this.odd = find(text).k; } }
     this.face = ''; const j = M.waiting ? M.open(this.career) : null, ok = !!j && !!j.c, other = ok && this.sent?.text !== j.text; if (other) { this.guest = rival(j.c, { mine: me.look }); this.fought = null; } this.sent = ok ? j : null; if (!ok) this.guest = null;
     const again = this.lobby.rival !== this.guest; this.lobby.rival = this.guest; this.seat('multi', me, { again }); this.ui.multi({ guest: this.guest, sent: this.sent, even: !!this.even, fought: this.fought, code: ok ? '' : this.postCode || '', bad: ok ? '' : j ? j.k : this.odd || '' });
+    this.lit = this.friend.offered; this.host.remote.ask(); // the owner may have stopped the live fights: heardLive()
   }
-  postOpen() { const i = this.ui.root.querySelector('[data-i=postCode]'); this.post(i ? i.value : this.postCode || ''); this.sound.ui(this.guest ? 'open' : 'no'); }
+  postOpen() { const i = this.ui.root.querySelector('[data-i=postCode]'); this.post(i ? i.value : this.postCode || ''); this.sound.ui(this.guest || !this.ui.root.querySelector('.multi') ? 'open' : 'no'); }
+  /** The page of the live fight. code: the one that a friend has sent. */
+  live(code = '') { if (!this.friend.offered) return this.noRing(); this.postCode = this.odd = ''; this.friend.open(code); this.host.remote.ask(); }
+  /** A door that was drawn before, and now is shut: why, and back to the page of the two ways. */
+  noRing() { this.toast(this.host.why); this.friend.drop(); this.netHome(); }
+  /** The server has said whether the live fights are open: the two pages where one could go to them follow, unless he is already in one. */
+  heardLive() {
+    const F = this.friend, on = F.offered, R = this.ui.root; if (this.mode !== 'menu' || F.active) return;
+    if (R.querySelector('.multi')) { if (on !== this.lit) { if (this.odd === 'live') this.odd = ''; this.post(); } } else if (!on && R.querySelector('.net')) this.noRing();
+  }
   /** A challenge has come in while the game was open. */
   mailed() { if (this.mode === 'menu' && this.world === this.lobby && this.career.started && !this.draft) this.post(); else this.toast(T.menu.post.busy(this.mail.who?.name || '')); }
   /** back: with the news of how it went against the boxer that had come. */
@@ -536,10 +549,12 @@ export class App {
     this.ui.lesson(words, w.tap ? w.id : ''); h.ask(show && show.map((x) => (x[1] === 'answer' ? [x[0], ...drawn('straight', 'R', h.lead)] : x)), !desk ? '' : this.input.padded ? (half && this.padKey(w.id + '2')) || this.padKey(w.id) : (half && L.keys[w.id + '2']) || L.keys[w.id]);
   }
   /** The training sessions online, and the shop of that account: only with a server, and what they need comes only now. */
-  async sessions(to = '') { if (this.host.shut) return this.toast(this.host.why); if (!(await this.online())) return; if (to === 'shop') this.acc.market('open', null, 'shop'); else this.acc.show(); }
-  async online() { if (!this.acc) { let M; try { M = await import('./account.js'); } catch { this.toast(T.online.errors.unreachable); return null; } this.acc ||= new M.Account(this); } return this.acc; }
+  async sessions(to = '') { if (!accountsUrl()) return; if (this.host.shut) return this.toast(this.host.why); if (!(await this.online())) return; if (to === 'shop') this.acc.market('open', null, 'shop'); else this.acc.show(); }
+  async online() { if (!accountsUrl()) return null; if (!this.acc) { let M; try { M = await import('./account.js'); } catch { this.toast(T.online.errors.unreachable); return null; } this.acc ||= new M.Account(this); } return this.acc; }
+  /** Whether the accounts and what goes with them, the training online and its shop, may be shown now: another switch than the one of the live fights (netcfg.js). */
+  get accounts() { return !!accountsUrl() && !this.host?.shut; }
   /** Whether there is an account on this device: it may not have been opened yet. Also while the parts online are shut: what is paid arrives all the same, and what is his can be copied or deleted. */
-  get member() { if (!serverUrl()) return false; try { return !!this.acc?.state || !!localStorage.getItem('oath-online') || !!shell.kept('token'); } catch { return !!this.acc?.state || !!shell.kept('token'); } }
+  get member() { if (!accountsUrl()) return false; try { return !!this.acc?.state || !!localStorage.getItem('oath-online') || !!shell.kept('token'); } catch { return !!this.acc?.state || !!shell.kept('token'); } }
   /** The account, open: null, and why, if the server does not answer. */
   async account() { const A = await this.online(); if (!A || A.state) return A; const out = await A.hail(); if (out.error) { this.toast(T.online.errors[out.error] || T.online.errors.bad); return null; } return A; }
   /** An exercise at a level: 'bag:2'. ticket: it is one of the server's, with its seed and its boxer. */
@@ -643,7 +658,8 @@ export class App {
   toHall(page = 'home') { this.world = null; $('top').hidden = false; this.sound.audience(0); this.sound.muffle(false); this.input.enable(false); this.hud.clear(); this.lobby.player(this.career.player()); this.hall(page); }
   /** A friendly match is over, or has been broken off: whatever was built for it is put away. */
   netDrop() { this.sheet = false; this.over = true; this.mode = 'menu'; if (!this.loading && this.bout) { this.dropBout(); this.toHall('multi'); } }
-  netHome() { if (this.career.started) this.hub(); else this.create(); }
+  /** Back from the live fight: to the page of the two ways, where he came from. */
+  netHome() { if (!this.career.started) return this.create(); this.sound.music('lobby', 0.5); this.post(); }
 
   command(c) {
     if (c.k === 'nav') return this.walk(c.d);

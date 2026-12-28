@@ -99,7 +99,8 @@ export function find(text) {
     if (k !== 'newer') k = 'broken';
   }
   if (k !== 'none') return { k };
-  const live = (/[?&]sfida=([A-Z]{6})(?![A-Z0-9])/i.exec(t) || /^\s*([A-Z]{6})\s*$/i.exec(t) || [])[1]?.toUpperCase(); return live && CODE.test(live) ? { k: 'live', code: live } : { k: /[#?&]sfida=./i.test(t) ? 'broken' : 'none' };
+  const live = (/[?&]sfida=([A-Z]{6})(?![A-Z0-9])/i.exec(t) || /codice della sfida:?\s*([A-Z]{6})(?![A-Z0-9])/i.exec(t) || /^[^A-Z0-9]*([A-Z]{6})[^A-Z0-9]*$/i.exec(t) || [])[1]?.toUpperCase(); // in the link, in the words of the invitation (T.net.invite), or by itself, also between quotes
+  return live && CODE.test(live) ? { k: 'live', code: live } : { k: /[#?&]sfida=./i.test(t) ? 'broken' : 'none' };
 }
 const mine = () => (globalThis.top === globalThis.self ? pageUrl() : ''); // a page inside another one has an address that is not good for a friend
 /** The address that opens the game with this challenge, or '' where there is none that another device could open: an app when the game has no public address, a computer of one's own. */

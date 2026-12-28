@@ -40,12 +40,15 @@ export class Friend {
     this.sel = { boxer: '', name, code: this.invite };
   }
   get offered() { return !!serverUrl() && !this.app.host?.shut; }
+  /** Why there is no live fight for now where there would be one: the owner has stopped them, or this version is too old. '' when they are open, and where there is no server at all. */
+  get closed() { return serverUrl() && this.app.host?.shut ? this.app.host.why : ''; }
   /** A friendly match is under way, from the moment the line is opened until it is left. */
   get active() { return !!this.s; }
   get theirName() { const t = this.s?.them; return t ? t.name || nickOf(t.boxer) : ''; }
 
   // ---- the page where one is chosen and the code is given or typed ----------------------------
-  open() { this.app.mode = 'menu'; this.app.veil(false); this.app.hall('multi'); this.draw(); }
+  /** code: the one that has been pasted, taken like an invitation. */
+  open(code = '') { if (code) this.invite = this.sel.code = code; this.app.mode = 'menu'; this.app.veil(false); this.app.hall('multi'); this.draw(); }
   draw() {
     const c = this.app.career.s, beaten = c.id ? ALL.filter((f) => beat(c, f.id)).sort((a, b) => own(a) - own(b)) : [];
     const mine = c.id ? [{ id: '', img: c.id, name: c.name.split(' ')[0] }] : OWN.map((id) => ({ id, img: id, name: T.names[id].split(' ')[0] }));

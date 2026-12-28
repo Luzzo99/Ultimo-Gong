@@ -3,7 +3,8 @@
 Fa quattro cose: le stanze delle sfide tra due telefoni, il profilo online (sedute, Coins, gemme, oggetti), i negozi (App Store e Google Play) e
 i video premiati. In più mostra le pagine che la legge e i negozi chiedono: privacy, condizioni, assistenza, cancellazione.
 
-Oggi è **spento**: non è mai stato pubblicato. Questa pagina dice come accenderlo, un passo alla volta. Dove c'è scritto `IL-TUO-INDIRIZZO` va
+Quello di prova (staging) è già su internet; quello dei giocatori si accende con il Passo 7, e le sfide dal vivo si possono accendere da sole, senza
+account e senza negozio. Questa pagina dice come, un passo alla volta. Dove c'è scritto `IL-TUO-INDIRIZZO` va
 messo l'indirizzo vero del tuo server. L'elenco di tutto quello che serve, non solo per il server, è in
 [docs/NEGOZI.md](../docs/NEGOZI.md): si comincia da lì.
 
@@ -40,7 +41,8 @@ PAY=prova TILL=1 npm start      # in più una banca finta: si compra per finta, 
 npm run dev                     # sul motore di Cloudflare, sempre su questo computer
 ```
 
-Nel gioco, aperto da questo computer, si aggiunge `?server=ws://localhost:8787` all'indirizzo. `npm run dev` usa i valori di prova e toglie
+Nel gioco, aperto da questo computer, si aggiunge `?server=ws://localhost:8787` all'indirizzo, e si accende tutto; con `&accounts=no` in fondo restano
+solo le sfide dal vivo. `npm run dev` usa i valori di prova e toglie
 `JURISDICTION`, che sul computer non funziona.
 
 ## Passo 2. Metterlo online per provare (staging)
@@ -54,6 +56,11 @@ npm run deploy:staging
 Alla fine wrangler scrive l'indirizzo, che somiglia a `https://oath-of-the-ring-staging.QUALCOSA.workers.dev`. Aprilo nel browser: si deve
 vedere la pagina con i collegamenti. `/config` deve rispondere con un testo tra parentesi graffe. Se wrangler aggiunge da solo una riga `id` in
 `wrangler.toml`, sotto `LIVE`, lasciala: non è un segreto.
+
+**Se si ferma con «Asset upload failed» e un errore 401**, sono le pagine della legge in `legale/` che non passano. Succede dove un programma in mezzo
+riscrive la chiave a ogni richiesta, come nella sessione cloud del proprietario. Da lì il server va su senza la parte `[assets]` di `wrangler.toml`:
+si toglie solo per quel caricamento e non si salva. Sfide e `/config` funzionano lo stesso, ma `/privacy`, `/termini`, `/supporto`,
+`/cancella-account` e la prima pagina non ci sono. Da un computer normale va su intero, e per i negozi serve intero.
 
 ## Passo 3. Le pagine della legge
 
@@ -149,13 +156,38 @@ Poi cancella il file dal computer, o mettilo in un gestore di password.
 
 Senza `ADMOB_UNITS` l'indirizzo dei video non esiste. In quel caso le app danno il premio una sola volta al giorno, sulla parola del telefono.
 
+## Accendere solo le sfide dal vivo
+
+Non servono negozi, AdMob e testi di account e acquisti: nel gioco non se ne parla.
+
+1. `npm run deploy`: va su il server dei giocatori.
+2. In `web/src/netcfg.js` si scrive una riga sola: `export const SERVER = 'wss://IL-TUO-INDIRIZZO';`. `ACCOUNTS` resta `false`.
+3. `node tools/make_sw.mjs`, e si pubblica il gioco.
+
+Che cosa accende ognuna delle due righe:
+
+| In `web/src/netcfg.js` | Nel gioco |
+| --- | --- |
+| `SERVER` vuoto | in Multiplayer si gioca con un amico solo con un messaggio |
+| `SERVER` con l'indirizzo, `ACCOUNTS = false` | in più «Dal vivo». Il gioco chiama `/r/CODICE` per le sfide e `/config`, che legge aprendo Multiplayer |
+| `SERVER` con l'indirizzo, `ACCOUNTS = true` | in più allenamento online, Coins, gemme, «Vetrina online», acquisti |
+
+L'interruttore è nel gioco: gli indirizzi degli account (`/t/…`) sul server rispondono comunque a chi li chiama a mano.
+
+**Il server e il gioco devono essere della stessa versione.** Le regole dell'incontro sono in tutti e due: se cambiano, prima si ricarica il server e
+subito dopo si pubblica il gioco. Quando è cambiato anche il numero `PROTOCOL` in `web/src/net.js`, chi ha il gioco vecchio legge «Il gioco è cambiato:
+chiudilo e riaprilo»; se quel numero è lo stesso ma le regole no, i due telefoni vedono i colpi corretti di continuo.
+
+Per fermare le sfide senza pubblicare niente: `stop.online`, più sotto. Chi apre Multiplayer dopo lo trova scritto.
+
 ## Passo 7. Aprire ai giocatori (production)
 
 1. `grep -rn "DA COMPLETARE" legale` non trova niente, e i testi li ha letti un avvocato.
 2. In `config.js` i prezzi sono quelli decisi. **Quelli di oggi sono inventati**, e devono essere gli stessi dei negozi.
 3. `npm run deploy`
 4. Nel pannello di Cloudflare: *Workers & Pages*, `oath-of-the-ring`, *Settings*, *Domains & Routes*, aggiungi il tuo dominio.
-5. L'indirizzo del server va scritto nel gioco, in `web/src/netcfg.js`, `SERVER`, nella forma `wss://IL-TUO-INDIRIZZO`. Poi `node tools/make_sw.mjs`.
+5. Nel gioco, in `web/src/netcfg.js`: `SERVER` con l'indirizzo, nella forma `wss://IL-TUO-INDIRIZZO`, e `ACCOUNTS = true`, che accende account e
+   negozio. Poi `node tools/make_sw.mjs`. Server e gioco della stessa versione, come spiegato sopra.
 6. Una prova vera, con un telefono e pochi euro: compra, chiudi il gioco, riaprilo, ripristina, chiedi il rimborso al negozio, guarda che torni
    indietro. Finché non è stata fatta nessuno può dire che i pagamenti funzionano davvero.
 

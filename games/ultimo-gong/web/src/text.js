@@ -133,7 +133,7 @@ export const T = {
     rounds: (n) => (n === 1 ? '1 ripresa' : `${n} riprese`), record: (r) => `${r.w}V ${r.l}S${r.d ? ` ${r.d}P` : ''} · ${r.ko} KO`,
     say: {
       next: (n) => `Prossimo: ${n}`, cup: (n) => n, half: (w) => `Riprendi: ${w}`, title: (c) => `Titolo in palio, ${c}`, rematch: 'Ogni rivincita è aperta',
-      quick: (n) => `${n} avversari, subito sul ring`, friend: 'Sfida un amico', live: 'Sfida un amico, anche dal vivo', train: (n) => (n === 1 ? '1 seduta pronta' : `${n} sedute pronte`), trainFree: (n) => `${n} esercizi, prova libera`, custom: 'Volto, guardia, attrezzatura',
+      quick: (n) => `${n} avversari, subito sul ring`, train: (n) => (n === 1 ? '1 seduta pronta' : `${n} sedute pronte`), trainFree: (n) => `${n} esercizi, prova libera`, custom: 'Volto, guardia, attrezzatura',
       rank: (n) => `Sei ${n}º al mondo`, shop: (n) => (n === 1 ? '1 pezzo alla tua portata' : `${n} pezzi alla tua portata`), save: (n) => `Ti mancano ${dots(n)}\u00a0pt`, owned: 'Hai già tutto', options: 'Comandi, audio, grafica',
     },
     /** The line that runs under the main menu. */
@@ -150,12 +150,12 @@ export const T = {
     post: {
       friend: 'Il pugile del tuo amico', fight: 'Sul ring', led: (n) => `Sul ring ${n} lo guida il computer, con i numeri e le abitudini del tuo amico. Niente borsa e niente record.`, as: 'Così com’è', even: 'Alla pari', drop: 'Lascia perdere',
       side: { up: (a, b) => `È più forte di te: ${b} contro ${a}.`, even: () => 'Siete alla pari.', down: (a, b) => `Sei più forte tu: ${a} contro ${b}.` },
-      send: 'Manda il tuo pugile', sendSay: 'Il tuo amico lo riceve in un messaggio: stesso volto, stessa attrezzatura, stessi numeri. E lo affronta sul suo telefono.', sendGo: 'Manda', copied: 'Copiato: incollalo in un messaggio',
-      got: 'Ti hanno mandato un pugile?', ph: 'Incolla qui il messaggio', open: 'Apri', byHand: 'Copia questo testo e mandalo al tuo amico.',
-      bad: { none: 'Qui dentro non c’è nessun pugile. Copia tutto il messaggio e riprova.', broken: 'Al messaggio manca un pezzo. Copialo intero, o fattelo rimandare.', newer: 'Viene da una versione più nuova del gioco. Chiudilo e riaprilo con la rete accesa, poi riprova.', live: 'È il codice di una sfida dal vivo, e per quelle manca ancora il server. Fatti mandare il suo pugile.' },
+      title: 'Gioca con un amico', liveWay: ['Dal vivo', 'Due telefoni, un ring, nello stesso momento. Serve la rete.'], mailWay: ['Con un messaggio', 'Il tuo amico riceve il tuo pugile e lo affronta quando vuole: lo guida il computer.'],
+      send: 'Manda il tuo pugile', copied: 'Copiato: incollalo in un messaggio',
+      got: 'Ti è arrivato qualcosa?', ph: 'Incolla qui il messaggio', phLive: 'Incolla il messaggio o il codice', open: 'Apri', byHand: 'Copia questo testo e mandalo al tuo amico.',
+      bad: { none: 'Qui dentro non c’è nessun pugile. Copia tutto il messaggio e riprova.', neither: 'Qui dentro non c’è un pugile, e nemmeno un codice di sei lettere. Copia tutto il messaggio e riprova.', broken: 'Al messaggio manca un pezzo. Copialo intero, o fattelo rimandare.', newer: 'Viene da una versione più nuova del gioco. Chiudilo e riaprilo con la rete accesa, poi riprova.', live: 'È il codice di una sfida dal vivo, ma adesso il ring dal vivo è spento. Fatti mandare il suo pugile con un messaggio.' },
       own: 'Questo sei tu: il messaggio va mandato a un amico. Intanto puoi affrontare il tuo doppio.', waits: (n) => (n ? `${n} ti ha sfidato` : 'Ti è arrivata una sfida'), busy: (n) => `${n ? `${n} ti ha sfidato` : 'Ti è arrivata una sfida'}: ti aspetta in Multiplayer`,
       answer: (n, r) => (r.draw ? `${n} dice che è finita pari con il tuo pugile.` : r.won ? `${n} dice di aver battuto il tuo pugile ${ended(r)}.` : `${n} ha perso contro il tuo pugile ${ended(r)}.`), yours: 'Adesso tocca a te: ecco il suo.', reply: 'Rispondi alla sfida', replySay: (n) => `Fai sapere a ${n} com’è andata, e manda il tuo pugile.`,
-      live: 'Dal vivo', soon: 'Due telefoni, un ring, nello stesso momento: il combattimento è pronto, manca il server che collega i telefoni. Quando sarà acceso lo trovi qui.',
       invite: (n) => `${n} ti sfida su Oath of the Ring: affronta il suo pugile, guidato dal computer.`, back: (n, r) => `${r.draw ? `${n} e il tuo pugile hanno fatto pari` : r.won ? `${n} ha battuto il tuo pugile` : `Il tuo pugile ha battuto ${n}`} ${ended(r)}. Adesso affronta il suo, su Oath of the Ring.`,
       byLink: 'Se hai il gioco fra le tue app, copia il messaggio e incollalo in Multiplayer.', byCode: 'Copia questo codice e incollalo nel gioco, in Multiplayer:',
     },
@@ -193,9 +193,9 @@ export const T = {
     none: 'Batti un pugile in carriera e lo ritrovi qui: da sfidare quando vuoi, o da portare tu sul ring.', rounds: (n) => `${n} riprese`, go: 'Combatti', again: 'Rivincita', out: 'Esci', pick: 'Scegli chi sta nell’altro angolo',
   },
   net: {
-    tile: 'Sfida un amico', title: 'Sfida un amico', say: 'Due telefoni, un ring. Pugili alla pari: conta come combatti. Niente borsa e niente record.',
+    title: 'Dal vivo', about: 'Le sfide dal vivo', say: 'Due telefoni, un ring. Pugili alla pari: conta come combatti. Niente borsa e niente record.',
     invited: (c) => `Ti hanno invitato alla sfida ${c}. Scegli il pugile, scrivi il tuo nome ed entra.`, me: 'Il tuo pugile', name: 'Il tuo nome', namePh: 'Come ti chiami', code: 'Hai un codice?', codePh: 'ABCDEF', join: 'Entra', joinCode: (c) => `Entra nella sfida ${c}`, create: 'Crea la sfida',
-    connecting: 'Mi collego…', give: 'Questo è il codice della sfida. Mandalo al tuo amico:', share: 'Invia l’invito', invite: (c) => `Ti sfido su Oath of the Ring. Codice della sfida: ${c}.`, copied: 'Invito copiato', waiting: 'In attesa dell’altro pugile…', open: 'Puoi uscire dal gioco per mandarlo: la sfida resta aperta per tre minuti.',
+    connecting: 'Mi collego…', give: 'Questo è il codice della sfida. Mandalo al tuo amico:', share: 'Invia l’invito', invite: (c) => `Ti sfido su Oath of the Ring. Codice della sfida: ${c}. Se hai il gioco fra le tue app, incolla questo messaggio in Multiplayer.`, copied: 'Invito copiato', waiting: 'In attesa dell’altro pugile…', open: 'Puoi uscire dal gioco per mandarlo: la sfida resta aperta per tre minuti.',
     howTitle: 'Come si combatte', howText: 'Due pulsanti: la guardia a sinistra, la schivata a destra. Il resto è gesto: metà sinistra dello schermo per le gambe, metà destra per i pugni. Qui sotto li vedi tutti.',
     ready: (n) => `In attesa di ${n}…`, waitOther: (n) => `Aspetto ${n}…`, chose: (n) => `${n} ha scelto. Tocca a te.`,
     cut: 'Collegamento perso. Provo a rientrare…', waitFor: (n, s) => `${n} ha perso il collegamento. Aspettiamo ${s} s.`, left: (n) => `${n} ha lasciato la sfida.`,
@@ -203,6 +203,8 @@ export const T = {
     friendly: 'Incontro amichevole: niente entra nella carriera.', you: 'Tu', gone: 'Sei rimasto fuori dal ring per più di dieci secondi: l’incontro è perso.', again: 'Rivincita', asked: 'Richiesta fatta', accept: 'Accetta la rivincita', wants: (n) => `${n} vuole la rivincita.`, leave: 'Esci', retry: 'Riprova',
     live: 'Il ring non si ferma', back: 'Torna sul ring', forfeit: 'Abbandona', forfeitAsk: 'Lasci la sfida? Conta come sconfitta.', leaveAsk: 'Lasci la sfida? L’incontro non è ancora cominciato.', forfeitYes: 'Lascio', stay: 'Resto',
     ping: (ms) => `rete ${ms} ms`,
+    /** What leaves the phone in a live fight, and where it goes: server/room.js keeps it only in memory, until the room is empty. */
+    sent: 'In una sfida dal vivo partono dal telefono il nome che scrivi (va bene un soprannome), il pugile con la sua attrezzatura e i comandi dell’incontro. Il tuo amico vede il nome e il pugile. Quando la sfida si chiude, il server li dimentica. Come ogni sito, il server vede anche l’indirizzo internet da cui ti colleghi.',
   },
   /** Advertising (ads.js): only where there is a network for it. */
   ads: {

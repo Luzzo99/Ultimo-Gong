@@ -35,6 +35,7 @@ export class Ui {
     root.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { this.by = b; app.do(b.dataset.a, b.dataset.v, b); this.by = null; } });
     root.addEventListener('input', (e) => { const b = e.target.closest('[data-i]'); if (b && b.tagName !== 'SELECT') app.input_(b.dataset.i, b.value); });
     root.addEventListener('change', (e) => { const b = e.target.closest('select[data-i]'); if (b) app.input_(b.dataset.i, b.value); }); // a list says it once, when the choice is made
+    root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset?.i === 'postCode') { e.preventDefault(); this.root.querySelector('[data-a="postOpen"]')?.click(); } }); // the keyboard of a phone has a key that says «Vai»
     root.addEventListener('focusout', () => setTimeout(() => scrollTo(0, 0), 60)); // some iPhones leave the page shifted when the keyboard closes
     paper();
   }
@@ -175,7 +176,7 @@ export class Ui {
     this.set(`<section class="screen solid net">${head(N.title, 'netHome')}<div class="scroll"><p class="why">${o.invite ? N.invited(o.invite) : N.say}</p>
       <h4 class="lbl">${N.me}</h4><div class="lane">${o.choices.map((x) => `<button data-a="netMe" data-v="${x.id}" class="${x.id === o.sel ? 'on' : ''}" aria-pressed="${x.id === o.sel}"><i><img src="${face(x.img)}" alt="" loading="lazy"></i><b>${esc(x.name)}</b></button>`).join('')}</div>
       <div class="fields"><div><h4 class="lbl">${N.name}</h4>${field('netName', o.name, `maxlength="16" autocapitalize="words" placeholder="${N.namePh}" aria-label="${N.name}"`)}</div>
-      ${o.invite ? '' : `<div><h4 class="lbl">${N.code}</h4><div class="row">${field('netCode', o.code, `maxlength="6" autocapitalize="characters" placeholder="${N.codePh}" aria-label="${N.code}"`)}${btn('netJoin', N.join)}</div></div>`}</div></div>
+      ${o.invite ? '' : `<div><h4 class="lbl">${N.code}</h4><div class="row">${field('netCode', o.code, `maxlength="6" autocapitalize="characters" placeholder="${N.codePh}" aria-label="${N.code}"`)}${btn('netJoin', N.join)}</div></div>`}</div><p class="small sent">${N.sent}</p></div>
       <div class="set">${o.invite ? `${btn('netJoin', N.joinCode(o.invite), 'red big wide')}${btn('netCreate', N.create, 'ghost wide')}` : btn('netCreate', N.create, 'red big wide')}</div></section>`);
     const lane = this.root.querySelector('.net .lane');
     if (was !== undefined) { lane.scrollLeft = was; this.root.querySelector('.net .scroll').scrollTop = top; this.root.firstElementChild.classList.add('still'); }
@@ -236,7 +237,7 @@ export class Ui {
 
   combos() {
     const s = this.c.s, k = punchSign(s.south), X = T.tech, has = this.c.techniques, top = this.listAt || this.root.querySelector('.tech:not([data-page]) .scroll')?.scrollTop || 0; this.listAt = 0;
-    const from = (id) => { const f = FOES.find((x) => x.id === id); return f ? X.beat(esc(f.nick)) : ((p) => X.win(esc(p ? `${p.name}, ${p.city}` : '')))(stop(id)); }, lock = (w) => `<span class="small lk">${icon('lock')}<span>${from(w.from)}${w.maestro && this.app.friend.offered ? `. ${X.buy}` : ''}</span></span>`;
+    const from = (id) => { const f = FOES.find((x) => x.id === id); return f ? X.beat(esc(f.nick)) : ((p) => X.win(esc(p ? `${p.name}, ${p.city}` : '')))(stop(id)); }, lock = (w) => `<span class="small lk">${icon('lock')}<span>${from(w.from)}${w.maestro && this.app.accounts ? `. ${X.buy}` : ''}</span></span>`;
     const line = (on, sel, act, id, name, what, more, w) => (on && act ? `<li><button class="tq${sel ? ' on' : ''}" data-a="${act}" data-v="${id}" aria-pressed="${sel}"><b>${name}</b><span>${sel ? X.chosen : X.choose}</span>${more}<p>${what}</p></button></li>` : `<li class="tq${on ? '' : ' off'}"><b>${name}</b>${more}<p>${what}</p>${on ? '' : lock(w)}</li>`);
     // Of the moves with the same way in one answers, and he says which: there is something to press only where he knows more than one.
     const ways = (l) => l.map((k) => { const L = ANSWERS[k], n = L.filter((id) => has.moves.includes(id)).length, now = this.c.answers(k); return `<h4 class="when">${T.moves[L[0]].when}</h4><ul class="tqs">${L.map((id) => line(has.moves.includes(id), id === now, n > 1 ? 'equip' : '', `${k}:${id}`, T.moves[id].name, T.moves[id].what, costOf(id) === COST ? '' : `<small>${X.master(costOf(id))}</small>`, MOVES[id])).join('')}</ul>`; }).join('');

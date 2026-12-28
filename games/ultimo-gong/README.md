@@ -120,7 +120,7 @@ Dopo una bella schivata si accende il guantone giusto: quel contrattacco vale di
 
 ## Il menu principale
 
-Un palazzetto in 3D con sei scene che si alternano e il tuo pugile in primo piano. Otto voci: Carriera, Combattimento rapido, Multiplayer (sfida un amico con un messaggio), Allenamento, Personalizzazione pugile, Classifiche, Negozio, Impostazioni. Scene, file e misure sono in [docs/MENU.md](docs/MENU.md).
+Un palazzetto in 3D con sei scene che si alternano e il tuo pugile in primo piano. Otto voci: Carriera, Combattimento rapido, Multiplayer (gioca con un amico, dal vivo o con un messaggio), Allenamento, Personalizzazione pugile, Classifiche, Negozio, Impostazioni. Scene, file e misure sono in [docs/MENU.md](docs/MENU.md).
 
 ## Il tuo pugile
 

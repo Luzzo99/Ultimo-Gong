@@ -26,15 +26,15 @@ Nella schermata principale si alternano sei scene:
 | --- | --- |
 | Carriera | Prossimo incontro, giro del mondo, tabellone, pugili |
 | Combattimento rapido | Avversario, pugile e riprese a scelta, oppure a sorte |
-| Multiplayer | Sfida un amico con un messaggio: lui affronta il tuo pugile guidato dal gioco |
+| Multiplayer | Gioca con un amico: dal vivo, se c'è un server, oppure con un messaggio, e lui affronta il tuo pugile guidato dal gioco |
 | Allenamento | I sette esercizi, la lezione, le combinazioni |
 | Personalizzazione pugile | Volto, nome, guardia, attrezzatura addosso |
 | Classifiche | Mondo per categoria di peso, cinture, record |
 | Negozio | Guantoni, calzoncini, stivaletti, con i soldi della carriera |
 | Impostazioni | Comandi, telecamera, audio, grafica, accessibilità |
 
-In **Multiplayer** l'incontro dal vivo tra due telefoni è scritto come non ancora attivo, e non ha un pulsante: manca
-il server su internet ([prova di rete](OATH-RETE.md)). Le classifiche sono quelle della carriera, non mondiali online.
+In **Multiplayer** l'incontro dal vivo tra due telefoni compare solo quando il gioco conosce l'indirizzo di un server
+([prova di rete](OATH-RETE.md)); senza, resta il messaggio. Le classifiche sono quelle della carriera, non mondiali online.
 
 ## Come è fatto
 

@@ -1,7 +1,7 @@
 # OATH OF THE RING – Fase 4: la Vetrina (Coins, gemme, negozio)
 
 Aggiornato il 27 dicembre 2026. Costruita e provata su un computer, **spenta**: come le sedute online, compare solo
-quando il server sarà su internet (`SERVER` in `web/src/netcfg.js`). Il codice per i pagamenti veri di App Store e
+quando in `web/src/netcfg.js` ci sono l'indirizzo del server (`SERVER`) e `ACCOUNTS = true`. Il codice per i pagamenti veri di App Store e
 Google Play adesso c'è, nelle app e nel server, ma **nessun conto è collegato** e nessun soldo vero può entrare. Chi
 gioca oggi non vede nulla di nuovo.
 
