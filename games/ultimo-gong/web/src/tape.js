@@ -1,7 +1,7 @@
 // The tape of an exercise on the rules of the ring: every order of whoever plays, with the tick it came in, exactly as the rules have
 // played it. And the short form in which a tape of any exercise travels to the server, checked line by line when it arrives.
 // Nothing of a browser or of a server in here.
-import { order } from './net.js';
+import { give, order } from './net.js';
 import { clamp } from './moves.js';
 
 const fine = (v) => Math.round(clamp(v, -1, 1) * 20) / 20 + 0; // a thumb is not finer than this, and the tape stays short (as in netmatch.js). + 0: no minus zero
@@ -16,10 +16,22 @@ export function record(m) {
   m.guard = (on, low = false, b = p) => { if (b !== p) return guard.call(m, on, low, b); on = !!on; low = on && !!low; if (on === p.guardOn && low === p.guardLow) return; note({ k: 'guard', on, low }); guard.call(m, on, low, p); };
   m.move = (r, f, b = p) => {
     if (b !== p) return move.call(m, r, f, b); r = fine(r || 0); f = fine(f || 0); if (r === p.go.r && f === p.go.f) return;
-    const w = tape[tape.length - 1]; if (w && w[0] === m.ticks && w[1].k === 'move') w[1] = { k: 'move', r, f }; else note({ k: 'move', r, f }); move.call(m, r, f, p); // two in the same tick: the last one counts
+    const w = tape[tape.length - 1]; if (w && w[0] === m.ticks && w[1].k === 'move' && (r || f || !(w[1].r || w[1].f))) w[1] = { k: 'move', r, f }; else note({ k: 'move', r, f }); move.call(m, r, f, p); // two in the same tick: the last one counts. But a thumb that has walked and lets go stays written as both: having walked is felt in the rules (io.idle)
   };
   m.tap = (side, b = p) => { if (b === p) { if (side !== 'L' && side !== 'R') return; note({ k: 'tap', side }); } tap.call(m, side, b); };
+  // What only a fight against the computer has: said between two steps, never sent to anybody (order() in net.js does not know them).
+  for (const [k, args] of Object.entries(DEEDS)) { const f = m[k]; m[k] = (...v) => { const at = tape.length, out = f.apply(m, v); if (out !== false) tape.splice(at, 0, [m.ticks, { k, ...Object.fromEntries(args.map((a, i) => [a, v[i]])) }]); return out; }; }
   return tape;
+}
+export const DEEDS = { corner: ['choice'], boost: ['id'], standUp: [], giveUp: [], set: ['who', 'x', 'z', 'yaw'] };
+/** A fight again from its tape. m: a new match, made with the same numbers and seed, or one that has been taken up again; from: the first row that is still to be heard. */
+export function rerun(m, tape, from = 0, most = 120 * 60 * 14) {
+  let i = from;
+  for (let n = 0; n < most && m.phase !== 'over'; n++) {
+    for (; i < tape.length && tape[i][0] <= m.ticks; i++) { const c = tape[i][1]; if (c.k in DEEDS) m[c.k](...DEEDS[c.k].map((a) => c[a])); else give(m, m.p, c); }
+    if (m.phase !== 'over') m.step(); m.drain(); // the last order may have ended it
+  }
+  return m;
 }
 
 // ---- on its way to the server ----------------------------------------------------------------------

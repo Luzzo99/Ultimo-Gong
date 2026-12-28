@@ -27,6 +27,8 @@ export const COMBOS = [
   { id: 'campana', name: 'Suona la Campana', seq: ['hook L', 'hook R', 'upper L', 'upper R'], bonus: 1.7 },
 ];
 
+import { ADREN, BOOSTS, RESCUE } from './boosts.js';
+
 export function rng(seed) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -60,7 +62,7 @@ function makeBoxer(s, south, body) {
     max: s.hp, hp: s.hp, cap: s.hp, st: s.stamina, stMax: s.stamina, stCap: s.stamina, power: s.power, speed: s.speed, chin: s.chin, regen: s.regen || 1, gritRate: s.grit || 1,
     guard: s.guardMax || 60, guardMax: s.guardMax || 60, lead: south ? 'R' : 'L', south: !!south,
     act: null, last: null, guardOn: false, guardLow: false, guardT: 9, stun: 0, daze: 0, counter: 0, counterK: 1, loaded: '', suits: [], run: 0, runEnd: '', open: 0, grit: 0, rest: 0, invul: 0, streak: 0, streakT: 0,
-    downs: 0, downsRound: 0, getup: 0, chain: [], chainT: 0, armor: 0, low: 0, head: [0, 0, 0], dodges: 0, dodgeT: 0,
+    downs: 0, downsRound: 0, getup: 0, chain: [], chainT: 0, armor: 0, low: 0, head: [0, 0, 0], dodges: 0, dodgeT: 0, adren: 0,
     bal: 1, coil: '', coilK: 0, coilT: 0, load: 0, held: 0, loadT: 0, spent: 0, // balance; the hand that the last punch has wound up; the punch gathered behind the gloves
     stat: { thrown: 0, landed: 0, dmg: 0, power: 0, dodged: 0, parried: 0, best: 0, countered: 0, blocked: 0, combos: 0, moves: {} }, card: { dmg: 0, landed: 0, downs: 0 },
     // Somebody plays him: his orders waiting, the punches he has just thrown, the gesture that sent the last one, his legs left alone.
@@ -79,8 +81,9 @@ export class Match {
    *  sudden (the first knockdown decides). Other names (dark, chain) change nothing here.
    *  rival: { spec, south }, a person in the other corner instead of foe (a duel): no rule, no help to either, the same for both.
    *  remote: this is one phone's picture of a fight that a server decides: what is thrown is shown, what it does is not worked out. */
-  constructor({ player, foe, rival = null, seed = 1, rounds, roundTime = 60, playerSouth = false, ease = 0, size = {}, assist = true, carry = 1, rule = null, remote = false }) {
-    this.rnd = rng(seed); this.duel = !!rival; this.remote = remote; this.ticks = 0;
+  constructor({ player, foe, rival = null, seed = 1, rounds, roundTime = 60, playerSouth = false, ease = 0, size = {}, assist = true, carry = 1, rule = null, remote = false, boosts = 0, rescue = false }) {
+    this.seed = seed; this.deal(0);
+    this.boosts = rival ? 0 : boosts; this.rescue = !rival && !!rescue; this.duel = !!rival; this.remote = remote; this.ticks = 0;
     const F = (rival ? DUEL : foe).feet || {}, quick = (v) => 1.1 * (1 + (v - 1) * 0.8);
     this.p = makeBoxer(player, playerSouth, { size: size.p || 1, legs: quick(player.speed) });
     this.f = rival ? makeBoxer(rival.spec, rival.south, { size: size.f || 1, legs: quick(rival.spec.speed) })
@@ -107,6 +110,9 @@ export class Match {
     this.stand(2.5);
   }
 
+  /** The dice of this fight, from the throw number n on: the same seed and the same number of throws give the same rest of the fight. */
+  deal(n) { const r = rng((this.seed + Math.imul(n, 0x6d2b79f5)) >>> 0); this.dice = n; this.rnd = () => { this.dice++; return r(); }; }
+
   // The player of the near corner, as a career, a lesson and an exercise know him.
   get queue() { return this.p.io.queue; }
   get flow() { return this.p.io.flow; }
@@ -130,6 +136,8 @@ export class Match {
   /** Puts the two face to face at a distance, around a point of the ring. yaw: from the opponent to the player. */
   stand(d, x = 0, z = 0, yaw = 0) { const s = (Math.sin(yaw) * d) / 2, c = (Math.cos(yaw) * d) / 2; this.put('p', x + s, z + c); this.put('f', x - s, z - c); this.face(); }
   put(who, x, z) { Object.assign(this[who], { x, z, vx: 0, vz: 0, px: 0, pz: 0, lunge: null, pushed: null, stride: false }); }
+  /** One of them put down by whoever draws the fight, looking that way: where the picture had him after a count. */
+  set(who, x, z, yaw) { this.put(who, x, z); this[who].yaw = this[who].see = yaw; }
   face() { for (const b of [this.p, this.f]) b.yaw = b.see = span(b, b.foe).yaw; }
   get gap() { const x = this.p.x - this.f.x, z = this.p.z - this.f.z; return Math.sqrt(x * x + z * z); }
 
@@ -214,8 +222,18 @@ export class Match {
     if (choice === 'grit') b.grit = Math.min(100, b.grit + 40);
   }
 
+  /** Why the player cannot have this boost now: '' he can; 'never' not in this fight, 'used', 'most' no more in this fight, 'now' not in this moment, 'full' part of it would be lost. */
+  why(id) {
+    const b = this.p, B = Object.hasOwn(BOOSTS, id) && BOOSTS[id]; if (!B || !this.boosts || this.remote) return 'never'; if (b.boosted?.includes(id)) return 'used'; if ((b.boosted?.length || 0) >= this.boosts) return 'most';
+    if (this.phase !== 'break' && (this.phase !== 'fight' || b.act?.k === 'special' || b.foe.act?.sure)) return 'now';
+    if (B.full(b)) return 'full'; return '';
+  }
+  /** The player takes a boost. True only if it has been given: then, and not before, it is paid. */
+  boost(id) { if (this.why(id)) return false; const b = this.p; (b.boosted ||= []).push(id); BOOSTS[id].does(b, this); this.emit('boost', { who: b.who, id }); return true; }
+
   // ---- main step -------------------------------------------------------------------
   step() {
+    if (this.phase === 'lost') return; // the count is over and somebody is making up his mind: the clock of the fight stands still
     this.clock += DT; this.ticks++;
     if (this.phase === 'count') return this.remote ? this.watchCount() : this.stepCount(); // the count is the server's: a picture only follows it
     if (this.phase !== 'fight') return;
@@ -231,7 +249,7 @@ export class Match {
 
   stepBoxer(b) {
     b.guardT += DT;
-    for (const k of ['stun', 'counter', 'run', 'open', 'invul', 'streakT', 'chainT', 'armor', 'dodgeT', 'spent']) if (b[k] > 0) b[k] = Math.max(0, b[k] - DT);
+    for (const k of ['stun', 'counter', 'run', 'open', 'invul', 'streakT', 'chainT', 'armor', 'dodgeT', 'spent', 'adren']) if (b[k] > 0) b[k] = Math.max(0, b[k] - DT);
     if (b.streakT === 0) b.streak = 0;
     if (b.chainT === 0) b.chain.length = 0;
     if (b.dodgeT === 0) b.dodges = 0;
@@ -457,7 +475,7 @@ export class Match {
   land(b, d, a, { special, m = null, angle = 0, through = 1 }) {
     if (this.rule === 'body' && b.human && !special && a.type !== 'body') { b.streak = 0; return this.emit('void', { who: d.who, type: a.type, side: a.side }); }
     const M = a.move && !special ? blow(a.move, a.i).fx : null, more = M ? a.more || 0 : 0;
-    let k = b.power * (a.opt?.dmg || 1) * (1 - (1 - TUNE.tiredDmg) * (a.tired || 0)) * through * (special ? 1 : a.w), tag = '';
+    let k = (b.adren > 0 ? b.power * ADREN.power : b.power) * (a.opt?.dmg || 1) * (1 - (1 - TUNE.tiredDmg) * (a.tired || 0)) * through * (special ? 1 : a.w), tag = '';
     const winding = d.act && d.act.k === 'punch' && !d.act.done && !d.act.feint, dodging = isDodge(d.act), s = span(b, d), load = special ? 0 : a.load, reel = 1 - d.bal;
     if (b.counter > 0) { k *= b.counterK * (special ? 1 : this.natural(b, a.type, a.side)) * (1 + LOAD.pay * 0.5 * load); b.counter = 0; tag = 'counter'; b.stat.countered++; } else { k *= 1 + LOAD.pay * load; if (winding) { k *= b.human ? 1.3 : 1.2; tag = b.human ? 'counter' : 'caught'; } }
     let graze = false;
@@ -542,13 +560,25 @@ export class Match {
     c.t += DT;
     if (this.duel) this.wait_(d);
     if (c.up) { if (c.t > c.back) this.resume(d); return; }
-    if (c.tko && c.t > 2.6) return this.finish(d.foe.who, 'TKO');
+    if (c.tko && c.t > 2.6) return this.out(d, 'TKO');
     if (d.human) { c.fill = Math.max(0, c.fill - (0.05 + d.downs * 0.03) * DT); if (c.fill >= 1 && c.t > c.delay) return this.rise(c, d); }
     const n = Math.floor((c.t - c.delay) / 0.95) + 1;
     if (n > c.n && c.t > c.delay) { c.n = n; if (n <= 10) this.emit('count', { n, who: c.who }); }
     if (!d.human && !c.tko && c.t > c.delay + c.at * 0.95) return this.rise(c, d);
-    if (c.n >= 10 && c.t > c.delay + 9.8 * 0.95) this.finish(d.foe.who, 'KO');
+    if (c.n >= 10 && c.t > c.delay + 9.8 * 0.95) this.out(d, 'KO');
   }
+  /** d has not beaten the count, or cannot be let go on. The player may still have a way to stand up: then the fight waits for standUp() or giveUp(). */
+  out(d, how) {
+    if (d !== this.p || !this.rescue || this.rule === 'sudden') return this.finish(d.foe.who, how);
+    this.rescue = false; this.phase = 'lost'; this.how = how; this.emit('lost', { who: 'p', how });
+  }
+  /** Once in a fight, after a count that was lost: he gets up as from any other count, with little health, and the three falls of the round start again. */
+  standUp() {
+    if (this.phase !== 'lost') return false; const c = this.count, d = this.p;
+    this.phase = 'count'; c.tko = false; c.share = RESCUE.hp; d.downsRound = 0; d.rose = true; d.stCap = Math.max(d.stCap, d.stMax * RESCUE.st); this.rise(c, d); return true;
+  }
+  /** He stays down: the same defeat as if there had been no choice. */
+  giveUp() { if (this.phase !== 'lost') return false; this.finish('f', this.how); return true; }
   rise(c, d) { c.up = true; c.back = c.t + 1.7; this.emit('getup', { who: c.who, n: c.n }); d.hp = 1; }
   watchCount() { const c = this.count; if (!c) return; const d = this[c.who]; c.t += DT; if (d.human && !c.up) c.fill = Math.max(0, c.fill - (0.05 + d.downs * 0.03) * DT); }
   /** Between two people: the one who is still up walks two metres away, where there is room, and waits there. */
@@ -564,8 +594,8 @@ export class Match {
     o.vx = o.vz = o.px = o.pz = 0; o.yaw = o.see = span(o, d).yaw;
   }
   resume(d) {
-    const k = [0.52, 0.40, 0.30, 0.24][Math.min(3, d.downs - 1)], s = span(d, d.foe), far = 1.9 - s.d;
-    d.cap = Math.max(d.cap, d.max * 0.34);
+    const k = this.count.share ?? [0.52, 0.40, 0.30, 0.24][Math.min(3, d.downs - 1)], s = span(d, d.foe), far = 1.9 - s.d;
+    d.cap = Math.max(d.cap, d.max * Math.max(0.34, this.count.share || 0));
     d.hp = Math.min(d.cap, d.max * k);
     d.st = Math.min(d.stCap, d.stMax * 0.75); d.invul = 0.8;
     d.foe.act = null;

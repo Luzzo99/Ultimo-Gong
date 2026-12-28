@@ -3,6 +3,7 @@
 import { shell } from './bridge.js';
 import { Banner } from './ads.js';
 import { owed } from './clips.js';
+import { tune } from './economy.js';
 import { metrics } from './metrics.js';
 import { Privacy } from './privacy.js';
 import { Remote } from './remote.js';
@@ -15,7 +16,7 @@ const root = () => document.documentElement.style;
 
 export class Outside {
   constructor(app) {
-    Object.assign(this, { app, bridge: shell, keyboard: false, edges: {}, at: '', last: '', deep: null, asleep: false, late: false, wait: 0, tries: 0 }); this.remote = new Remote({ told: () => this.heard() }); this.privacy = new Privacy(app); this.banner = new Banner(shell, { lay: (px) => { root().setProperty('--ad', `${px}px`); document.documentElement.classList.toggle('ad', px > 0); } });
+    Object.assign(this, { app, bridge: shell, keyboard: false, edges: {}, at: '', last: '', deep: null, asleep: false, late: false, wait: 0, tries: 0 }); this.remote = new Remote({ told: () => this.heard() }); tune(this.remote.c.career); this.privacy = new Privacy(app); this.banner = new Banner(shell, { lay: (px) => { root().setProperty('--ad', `${px}px`); document.documentElement.classList.toggle('ad', px > 0); } });
     if (shell.inside) this.insets(shell.host.insets || {}); app.ads.limit(this.remote.ads);
   }
   /** Real money may be spoken of. */
@@ -33,8 +34,10 @@ export class Outside {
     B.hello().then((r) => { if (r.insets || r.keyboard !== undefined) { this.insets({ ...r.insets, keyboard: r.keyboard }); A.layout(); } this.seen(); }); addEventListener('resize', () => this.look()); addEventListener('online', () => this.soon()); for (const k of ['focusin', 'focusout']) addEventListener(k, () => setTimeout(() => this.look(), 0)); this.sweep();
   }
   insets(d) { for (const k in SIDES) if (Number.isFinite(d[k])) { this.edges[k] = Math.max(0, Math.min(200, d[k])); root().setProperty(SIDES[k], `${this.edges[k]}px`); } if (typeof d.keyboard === 'boolean') this.keyboard = d.keyboard; }
+  /** What the server says of the numbers of the career (economy.js). Never in the middle of a fight or of an exercise: then they wait for the next page of the menu, hub() in main.js. */
+  numbers() { this.unheard = !CALM.includes(this.app.mode); if (!this.unheard) tune(this.remote.c.career); }
   /** The server has said something new. */
-  heard() { this.app.ads.limit(this.remote.ads); this.look(); if (this.app.mode === 'menu' && this.page === 'home') this.app.ui.strip(); this.app.heardLive(); } // under a question too: it is the only time that it is drawn
+  heard() { this.numbers(); this.app.ads.limit(this.remote.ads); this.look(); if (this.app.mode === 'menu' && this.page === 'home') this.app.ui.strip(); this.app.heardLive(); } // under a question too: it is the only time that it is drawn
 
   // ---- the page on the screen -----------------------------------------------------------------------
   get root() { return this.app.ui.root; }

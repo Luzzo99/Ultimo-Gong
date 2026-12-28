@@ -14,7 +14,7 @@ import { menu, swatch } from './pages.js';
 import { profile } from './profile.js';
 import { overall, recipe, STATS, TIERS } from './stats.js';
 import { dots, T } from './text.js';
-import { FINISHERS, finishersOf, MOVES, movesOf } from './specials.js';
+import { FINISHERS, finishersOf, MOVES, movesOf, waysTo } from './specials.js';
 import { kitted, leaves, MINE, SHELVES, ware, WARES, where } from './wares.js';
 import { stop } from './world.js';
 
@@ -180,7 +180,7 @@ export class Market {
   }
   /** What there is to know about a technique before paying for it: who else teaches it, what it is really worth, and that he knows it already. */
   lore(w) {
-    const M = T.online.market, s = this.app.career.s, note = (t) => `<p class="why">${t}</p>`, p = w.maestro && stop((w.kind === 'move' ? MOVES : FINISHERS)[w.ref].from), at = p && [esc(p.name), esc(p.city)], k = [...movesOf(s), ...finishersOf(s)].includes(w.ref);
+    const M = T.online.market, s = this.app.career.s, note = (t) => `<p class="why">${t}</p>`, W = w.maestro ? waysTo((w.kind === 'move' ? MOVES : FINISHERS)[w.ref]).map(stop) : [], p = W.at(-1), at = p && [W.map((q) => esc(q.name) + (q === p ? '' : `», ${esc(q.city)}, oppure «`)).join(''), esc(p.city)], k = [...movesOf(s), ...finishersOf(s)].includes(w.ref);
     return `${w.school ? note(M.school) : note(!p ? M.last : w.kind === 'move' ? M.master(...at) : M.lastFrom(...at))}${k && !w.school && !this.mine(w) ? note(M.known) : ''}`;
   }
   /** The ten stats before and after. */

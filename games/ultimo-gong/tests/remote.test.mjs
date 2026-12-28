@@ -42,3 +42,10 @@ test('the oldest version that is still good, for each of the two apps', async ()
   assert.deepEqual([['1.2', '1.10'], ['1.10', '1.2'], ['2', '2.0.0'], ['1.9.9', '2'], ['1.0.0.1', '1.0.0.2']].map(([a, b]) => before(a, b)), [true, false, false, true, true]); const R = remote({ load: says({ v: 1, min: { ios: '1.3', android: '' } }) }); await R.ask();
   assert.equal(R.old({ platform: 'ios', app: { version: '1.2.9' } }), true); assert.equal(R.old({ platform: 'ios', app: { version: '1.3' } }), false); assert.equal(R.old({ platform: 'android', app: { version: '0.1' } }), false); assert.equal(R.old(null), false); assert.equal(R.old({ platform: 'ios', app: { version: 'prova' } }), false);
 });
+
+test('the numbers of the career come with the rest, and only as far as they may go; without them everything is as it is written in the game', async () => {
+  const { ECO, tune, blend } = await import('../web/src/economy.js'), E = async () => (await import('../web/src/economy.js')).ECO; const plain = structuredClone(ECO);
+  for (const x of [undefined, null, 7, 'x', [], [1]]) assert.equal(sane({ v: 1, career: x }).career, null, JSON.stringify(x)); const R = remote({ load: says({ v: 1, career: { gear: { g_incudine: [8000, 160, 2], g_bora: [1, 1, 3], boh: [1, 1, 1] }, video: { gems: 3 }, caps: { power: 0.2 }, off: ['offer', 'boh'], boosts: { most: 5 } } }) });
+  assert.equal(await R.ask(), true); tune(R.c.career); const now = await E(); assert.deepEqual(now.gear.g_incudine, [8000, 160, 2]); assert.equal(now.video.gems, 3); assert.deepEqual(now.gear.g_bora, plain.gear.g_bora, 'a price that is a present is not believed'); assert.equal(now.gear.boh, undefined); assert.deepEqual(now.caps, plain.caps); assert.deepEqual(now.off, ['offer']); assert.equal(now.boosts.most, plain.boosts.most, 'fewer, never more');
+  assert.throws(() => blend(R.c.career, true), /^Error: career\./, 'the server says no before anybody sees it'); tune(remote().c.career); assert.deepEqual(await E(), plain);
+});
