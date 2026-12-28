@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 
 const APP = new URL('../android/', import.meta.url), read = (f) => fs.readFileSync(new URL(f, APP), 'utf8'), raw = (f) => fs.readFileSync(new URL(f, APP));
 const tree = (d) => fs.readdirSync(new URL(d, APP), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? tree(`${d}${e.name}/`) : [`${d}${e.name}`]);
@@ -46,6 +47,46 @@ test('the game is on the screen once, and a page that began from an older copy d
 test('the ads fetched under a choice are thrown away with it, and the form of the consent can wait for the menu', () => {
   assert.match(code, /consent = Consent\(this\) \{ ads\.forget\(\) \}/); const c = code.slice(code.indexOf('class Consent(')); assert.match(c, /showPrivacyOptionsForm\(activity\) \{ e -> if \(e == null\) \{ changed\(\);/); assert.match(c, /if \(form && activity\.awake\)[^\n]*if \(due\) changed\(\)/); assert.match(c, /put\("form", waits\)/);
   assert.match(code, /if \(age != this\.age\) \{[^}]*forget\(\) \}/);
+});
+
+// The test of Google's test adverts (GameTest.theAdverts) runs only on a machine of GitHub, half an hour at a time. What can be wrong in it without a phone is looked for here.
+const PROVE = 'app/src/androidTest/kotlin/oath/ring/', adverts = read(`${PROVE}Adverts.kt`), way = read(`${PROVE}GameTest.kt`), spoken = (s) => s.replace(/\\(.)/g, '$1');
+
+test('what that test does to the consent is looked at only by a copy to try, and nobody else does it', () => {
+  for (const n of ['asIfInEurope', 'asIfAllowed']) {
+    const l = code.split('\n').filter((x) => x.includes(n)), kept = l.filter((x) => new RegExp(`^\\s*var ${n}\\b`).test(x)), read = l.filter((x) => !kept.includes(x)); assert.equal(kept.length, 1, n); assert.equal(read.length, 1, `${n}: looked at in one place`);
+    assert.match(read[0], new RegExp(`BuildConfig\\.DEBUG( &&|\\)) ${n}\\b`)); assert.ok(!new RegExp(`${n}\\s*=(?!=)`).test(read[0]), `${n}: written by the app`); assert.ok(adverts.includes(`Consent.${n} = `), n);
+  }
+  const g = read('app/build.gradle.kts'); assert.ok(!/testBuildType|isDebuggable/.test(g), 'the test opens the copy to try, and only that one has BuildConfig.DEBUG'); assert.match(g, /debug \{ ads\(AdIds\.TEST\) \}/); assert.match(code, /MobileAds\.initialize\([^\n]*BuildConfig\.AD_APP/);
+});
+
+test('that test goes by itself, and the other two without it', () => {
+  assert.match(way, /@Test fun theAdverts\(\) \{\s*assumeTrue\("[^"]+", expect == "ads"\)/); assert.match(way, /@Test fun theWholeWay\(\) \{\s*assumeTrue\("[^"]+", expect != "ads"\)/);
+  const sh = read('ci/emulator.sh'); assert.ok(sh.includes('which=(-e notClass oath.ring.GameTest#theAdverts)')); assert.match(sh, /"\$expect" != ads \] \|\| \{[^\n]*which=\(-e class oath\.ring\.GameTest#theAdverts /);
+});
+
+test('what it asks of the page is JavaScript, and what it touches is in the pages', () => {
+  const src = new URL('../web/src/', import.meta.url), web = fs.readdirSync(src).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(new URL(f, src), 'utf8')).join('\n'), both = `${adverts}\n${way.slice(way.indexOf('// ---- the test adverts of Google'))}`;
+  const said = Object.fromEntries([...adverts.matchAll(/const val (\w+) = "((?:[^"\\]|\\.)*)"/g)].map((m) => [m[1], spoken(m[2])])), { VIDEO, NO, ...js } = said; assert.ok(Object.keys(js).length >= 13); for (const k in js) assert.doesNotThrow(() => new vm.Script(`(${js[k]})`), k);
+  const buttons = new Set([...both.matchAll(/\[data-a=(\w+)\]/g)].map((m) => m[1])); assert.deepEqual([...buttons].sort(), ['after', 'koVideo', 'options', 'privacy', 'prizes', 'prv', 'rank', 'resume', 'watch']); for (const a of buttons) assert.match(web, new RegExp(`data-a="${a}"|(btn|go)\\('${a}'|\\['${a}', [A-Z]`), a);
+  assert.equal(VIDEO, '[data-a=watch][data-v=video]'); assert.ok(web.includes('data-a="watch" data-v="${x.kind}"')); assert.ok(web.includes("btn('prv', L.bands[k], 'wide', `say:${k}`)")); assert.ok(web.includes("btn('prv', P.ads, 'ghost wide', 'ads')")); for (const c of ['class="purse"', 'class="head', "'prv'"]) assert.ok(web.includes(c), c);
+  const names = new Set([...both.matchAll(/\bgong((?:\??\.\w+)+)/g)].flatMap((m) => m[1].match(/\w+/g))); assert.ok(names.size > 25, String(names.size)); for (const n of [...names, 'claims', 'knockdown', 'downsRound', 'toPages', 'hub']) assert.ok(new RegExp(`\\b${n}\\b`).test(web), n);
+  for (const w of ['Preso', 'non è arrivato alla fine']) assert.ok(both.includes(w) && web.includes(w), w);
+});
+
+test('it can only press what says of itself that it closes, or that it consents', () => {
+  const all = Object.fromEntries([...adverts.matchAll(/val (\w+) = Regex\("\(\?i\)((?:[^"\\]|\\.)*)"\)/g)].map((m) => [m[1], new RegExp(spoken(m[2]), 'i')])), { CLOSE, LABEL, FORMLESS, CONSENT } = all;
+  for (const w of ['Close', 'Chiudi', 'CLOSE VIDEO', 'Close Ad', 'Interstitial close button', 'close_button', 'Skip', 'Salta', 'X', '×']) assert.ok(CLOSE.test(w), w); for (const w of ['Install', 'Installa', 'Learn more', 'Open', 'Apri', 'Resume video', 'Test Ad', 'Closer than ever', 'Enclosed', 'XL', 'Max', 'Report this ad']) assert.ok(!CLOSE.test(w), w);
+  for (const w of ['Consent', 'I agree', 'Accetta tutto']) assert.ok(CONSENT.test(w), w); for (const w of ['Do not consent', 'Manage options', 'Non acconsento', 'Consent preferences']) assert.ok(!CONSENT.test(w), w);
+  assert.ok(LABEL.test('Test Ad') && LABEL.test('This is a test ad.') && !LABEL.test('Latest address')); assert.ok(FORMLESS.test("Publisher misconfiguration: Failed to read publisher's account configuration; no form(s) configured for the input app ID.") && !FORMLESS.test('The server timed out.'));
+  assert.equal([...`${adverts}\n${way}`.matchAll(/input tap/g)].length, 1, 'a finger of the system falls in one place only, on a small button'); assert.match(adverts, /firstOrNull \{ it\.isClickable && small\(it\) \}/);
+});
+
+const YML = new URL('../../../.github/workflows/oath-android.yml', import.meta.url);
+test('the adverts have a free machine for themselves, and the app goes to the owner without waiting for them', { skip: !fs.existsSync(YML) }, () => {
+  const jobs = Object.fromEntries(fs.readFileSync(YML, 'utf8').split(/^jobs:\n/m)[1].split(/^(?=  \w+:\n)/m).map((j) => [/^ {2}(\w+):/.exec(j)?.[1], j])); assert.ok(jobs.ads && jobs.private && jobs.pictures);
+  assert.match(jobs.ads, /^ {4}runs-on: ubuntu-latest$/m); assert.ok(+/timeout-minutes: (\d+)/.exec(jobs.ads)[1] <= 45); assert.match(jobs.ads, /run: bash ci\/phone\.sh \d+ ads$/m); assert.match(jobs.ads, /^ {4}needs: build$/m); assert.ok(!/secrets\.|: write/.test(jobs.ads)); assert.match(jobs.ads, /grep -nE 'asIfInEurope\|asIfAllowed' "\$map"/);
+  assert.match(jobs.private, /^ {4}needs: \[build, phone\]$/m); assert.match(jobs.pictures, /^ {4}needs: \[build, phone, ads\]$/m); assert.match(jobs.pictures, /if: \$\{\{ !cancelled\(\)/, 'a red job does not keep back its own pictures');
 });
 
 test('an account that Block Store gives back late is not lost, and its copy follows the lock of the phone', () => {

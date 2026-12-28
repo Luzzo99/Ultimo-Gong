@@ -106,11 +106,35 @@ Finiscono in `out/numbers.txt` e, su GitHub, nel riassunto del lavoro:
 | Telefono piccolo, tablet | Se la pagina riempie lo schermo |
 | Tacca | Quanto spazio chiede il telefono, quanto ne lascia libero la pagina, che cosa resta scritto sotto |
 
-Sono i numeri di un **telefono finto**: un emulatore senza scheda grafica, che disegna con il processore su uno schermo rimpicciolito. Servono solo a confrontare una prova con un'altra. Quanto il gioco scalda, quanta batteria consuma e quanto è fluido lo dice soltanto un telefono vero. Su quell'emulatore mancano anche i servizi di Google: gli annunci, gli acquisti e la chiave che torna dopo una reinstallazione vanno provati a mano, dal test interno.
+Sono i numeri di un **telefono finto**: un emulatore senza scheda grafica, che disegna con il processore su uno schermo rimpicciolito. Servono solo a confrontare una prova con un'altra. Quanto il gioco scalda, quanta batteria consuma e quanto è fluido lo dice soltanto un telefono vero. Su quell'emulatore mancano anche i servizi di Google: gli acquisti e la chiave che torna dopo una reinstallazione vanno provati a mano, dal test interno. Per gli annunci c'è una prova a parte, [più sotto](#gli-annunci-di-prova-di-google).
 
 Le stesse cose le fa GitHub da solo, a ogni modifica sul ramo di lavoro (`.github/workflows/oath-android.yml`): non usa segreti, non firma per il negozio e non pubblica. I resoconti, le immagini e i registri restano per sette giorni nella pagina del lavoro; le app no, perché il repository è pubblico.
 
 Quando tutto è andato bene, la copia di prova (`OATH-prova-….apk`) finisce in una **bozza** nella pagina *Releases* del repository. La vede soltanto chi può scrivere nel repository, dopo essere entrato con il suo account: non è una pubblicazione. Ha gli annunci di prova di Google e gli acquisti spenti. Le copie successive si installano sopra la precedente senza perdere la carriera, finché GitHub conserva la chiave di prova; se un giorno il telefono dice che l'app non si può aggiornare, bisogna togliere la vecchia copia, e la carriera di prova si perde.
+
+### Gli annunci di prova di Google
+
+Google tiene degli annunci per chi costruisce le app: portano la scritta «Test Ad» e nessuno ci guadagna. Una prova a parte li va a cercare su un emulatore che ha i servizi di Google e la rete, come li ha un telefono vero:
+
+```sh
+bash ci/phone.sh 36 ads        # su Linux: accende da solo quell'emulatore e guarda gli annunci
+```
+
+Alla domanda sull'età risponde da adulto. Poi, con un dito finto sui pulsanti veri del gioco, cerca queste cose, una dopo l'altra:
+
+1. il consenso com'è fuori dall'Europa: annunci permessi, nessun modulo;
+2. il video del giorno in **Ricompense**, guardato fino alla fine: il premio arriva una volta sola ed è nel salvataggio;
+3. lo stesso video chiuso prima: niente premio, e la pagina lo dice;
+4. **Rialzati con un video** dopo un KO: il pugile è in piedi e l'incontro va avanti;
+5. l'annuncio fra due pagine, tornando da un incontro;
+6. la striscia sotto una pagina ferma, che in un incontro non c'è;
+7. il modulo europeo del consenso, e **Scelte sulla pubblicità** che lo riapre.
+
+Di ognuna restano le immagini e una riga nella tabella; alla fine c'è anche un annuncio fotografato in grande, con la scritta che si legge bene. Se una non si vede, la sua riga comincia con **NON VISTO** e riporta la risposta di Google parola per parola; le altre si provano lo stesso. Un annuncio non viene mai toccato: per chiuderlo la prova usa il tasto Indietro del telefono e i pulsanti che si chiamano «Chiudi».
+
+Per vedere il modulo europeo da una macchina che sta in America, la prova dice alla libreria di Google di fingersi in Europa. Se poi Google non avesse un modulo per il suo identificativo di prova, la prova fa come se il permesso ci fosse, e lo scrive. Tutte e due le cose si possono fare soltanto nella copia di prova: in quella del negozio non ne resta niente, e la prova controlla anche questo.
+
+Su GitHub è un lavoro a parte: un annuncio può mancare solo per colpa della rete, e in quel caso la copia per il tuo telefono esce lo stesso. Che cosa cambia con gli annunci veri lo dice soltanto il test interno, con il tuo account AdMob.
 
 ## Play Console, in quest'ordine
 

@@ -13,4 +13,7 @@ final class AdsFacts {
 
     /** There was no line, which is not the same as there being no ad. */
     static boolean offline(LoadAdError e) { return String.valueOf(e.getCode()).contains("NETWORK"); }
+
+    /** Why none has come: the name that Google gives to it, and its own words. */
+    static String why(LoadAdError e) { return e.getCode() + ", " + e.getMessage(); }
 }
