@@ -1,0 +1,45 @@
+// What a run on the machines of GitHub says when something goes wrong (tests/annotate.mjs); and that it runs everything, on a machine that costs nothing, without secrets (.github/workflows/oath-tests.yml).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SAYS = fileURLToPath(new URL('annotate.mjs', import.meta.url)), YML = new URL('../../../.github/workflows/oath-tests.yml', import.meta.url), TEST = "import test from 'node:test'; import assert from 'node:assert/strict';\n";
+/** Runs these files, that are nobody's: how it ends, what it says, what goes in the summary of the page. */
+function run(files) {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(tmpdir(), 'oath-'))), sum = path.join(dir, 'sum.md'), cwd = path.join(dir, 'game'); try {
+    fs.mkdirSync(cwd); for (const [f, t] of Object.entries(files)) fs.writeFileSync(path.join(cwd, `${f}.test.mjs`), t);
+    const r = spawnSync(process.execPath, ['--test', `--test-reporter=${SAYS}`, '--test-reporter-destination=stdout', ...Object.keys(files).map((f) => `${f}.test.mjs`)], { cwd, env: { PATH: process.env.PATH, GITHUB_WORKSPACE: dir, GITHUB_STEP_SUMMARY: sum }, encoding: 'utf8' });
+    return { code: r.status, says: r.stdout.trim().split('\n'), sum: fs.readFileSync(sum, 'utf8') };
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+const FINE = `${TEST}test('fine', () => {}); test('in two', async (t) => { await t.test('first', () => {}); await t.test('second', () => {}); });`;
+
+test('all well: how many files, how many tests, and not one error', () => {
+  const r = run({ fine: FINE, too: `${TEST}test('fine too', () => { console.log('::error::said by a test'); });` }); assert.equal(r.code, 0); assert.deepEqual(r.says, ['file: 2, prove passate: 5, prove fallite: 0']);
+  assert.match(r.sum, /\| file \| 2 \|\n\| prove passate \| 5 \|\n\| prove fallite \| 0 \|\n$/);
+});
+
+test('one error for each test that fails, on its line of its file, with why; the one that only holds it is not said again', () => {
+  const r = run({ fine: FINE, bad: `${TEST}test('100% of it, here: and there', () => {\n  assert.equal(7, 4, 'seven\\nis not four');\n});\ntest('in two', async (t) => { await t.test('inside', () => { throw new Error('broken'); }); });` }); assert.equal(r.code, 1);
+  assert.deepEqual(r.says, ['::error file=game/bad.test.mjs,line=2::100%25 of it, here: and there%0Aseven%0Ais not four%0A7 !== 4', '::error file=game/bad.test.mjs,line=5::inside%0Abroken', 'file: 2, prove passate: 4, prove fallite: 3']);
+  assert.match(r.sum, /\| prove fallite \| 3 \|\n\nQueste non vanno:\n\n- `bad\.test\.mjs:2` 100% of it, here: and there\n- `bad\.test\.mjs:5` inside\n$/);
+});
+
+test('a test that is skipped, a file without tests and one that does not get to its end are never a green', () => {
+  for (const [name, text, says, count] of [['skipped', `${FINE} test('not today', { skip: 'no wind' }, () => {});`, 'not today%0Asaltata: no wind', 'prove passate: 4, prove fallite: 0, prove saltate: 1'], ['todo', `${FINE} test('one day', { todo: true }, () => {});`, 'one day%0Asaltata', 'prove passate: 4, prove fallite: 0, prove saltate: 1'],
+    ['empty', 'export {};', 'empty.test.mjs%0Ain questo file non è girata nessuna prova', 'prove passate: 0, prove fallite: 0, file senza nessuna prova: 1'], ['gone', `${TEST}test('it leaves', () => process.exit(0));`, 'gone.test.mjs%0Ain questo file non è girata nessuna prova', 'prove passate: 0, prove fallite: 0, file senza nessuna prova: 1'],
+    ['lost', "import './nobody.mjs';", 'lost.test.mjs%0Atest failed%0Ail file non è arrivato in fondo: il perché è nel testo delle prove', 'prove passate: 0, prove fallite: 1']]) {
+    const r = run({ [name]: text }); assert.equal(r.code, 1, name); assert.equal(r.says.length, 2, name); assert.match(r.says[0], new RegExp(`^::error file=game/${name}\\.test\\.mjs,line=\\d+::`)); assert.equal(r.says[0].split('::').slice(2).join('::'), says); assert.equal(r.says[1], `file: 1, ${count}`); assert.ok(r.sum.includes(`\`${name}.test.mjs`), name);
+  }
+});
+
+test('at every push all of them run, on the free machine, with no secret and no program of strangers', { skip: !fs.existsSync(YML) }, () => {
+  const y = fs.readFileSync(YML, 'utf8').replace(/(^|\s)#.*$/gm, ''), all = (re) => [...y.matchAll(re)].map((m) => m[1].trim());
+  assert.deepEqual(all(/runs-on:(.+)/g), ['ubuntu-latest']); assert.deepEqual(all(/uses: *([^@\s]+)@v\d+\s/g), ['actions/checkout', 'actions/setup-node']); assert.equal(all(/(uses:)/g).length, 2); assert.deepEqual(all(/permissions:\n((?: +.+\n)+)/g), ['contents: read']); assert.equal(all(/(permissions:)/g).length, 1);
+  assert.match(y, /branches: \[claude\/oath-commerciale\]\n/); assert.match(y, /- games\/ultimo-gong\/\*\*\n\s+- \.github\/workflows\/oath-\*\.yml\s/); assert.match(y, /node-version: 22\n/); assert.match(y, /node --test [^|&;]*\.\/tests\/annotate\.mjs [^|&;]*tests\/\*\.test\.mjs\s*$/);
+  assert.ok(!/secret|token|continue-on-error|\bif:|\|\||set \+e|skip-pattern|name-pattern|test-only|large/i.test(y));
+});

@@ -175,6 +175,8 @@ node tools/ready.mjs           # che cosa manca ancora per i negozi, e in quale 
 node tools/store_shots.mjs     # le immagini per la pagina di Google Play, con le misure già controllate (serve Playwright)
 ```
 
+`.github/workflows/oath-tests.yml` fa girare tutte le `*.test.mjs` su una macchina pulita di GitHub, a ogni push sul ramo di lavoro che tocca il gioco. Nel riepilogo dice quanti file, quante prove passate e quante fallite, e mette un segno accanto alla riga di ognuna che fallisce. Non pubblica e non spedisce niente.
+
 Le regole del combattimento non dipendono dalla grafica: `balance.mjs` fa giocare migliaia di incontri a pugili simulati, che usano tutte le mosse, e stampa una tabella. Vita, potenza, ritmo, gambe e abitudini di ogni avversario sono in `src/roster.js`; le schivate, con tempi e distanze, in `src/moves.js`.
 
 ## Rigenerare i modelli
