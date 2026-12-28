@@ -47,6 +47,15 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   apertura non regala giorni; le impostazioni nuove restano dopo una visita al gioco di prima. Il suggerimento non copre più il terzo
   pulsante, la scritta in orizzontale non copre più le barre, i bersagli piccoli sono a 44 punti, e la domanda prima di cancellare la
   carriera dice che cosa resta.
+- **Suono: colpi, pubblico, luoghi**. Il gancio e il montante hanno un suono loro: per ora si sentono al sacco, negli incontri
+  arrivano con la parte che li chiama. In palestra si sentono l'aria della stanza e, ogni tanto, qualcuno che si allena in fondo; nella
+  corsa il mare, un gabbiano, e il fiato di chi corre, più forte e più svelto quando ne resta poco; alla corda il fischio della
+  fune. Dopo un bel colpo il pubblico batte anche le mani, e qualcuno fischia. Tutto quello che è luogo o pubblico segue il volume
+  «Ambiente», anche le voci del palazzetto da vicino, che prima seguivano «Effetti»: a zero tacciono e i colpi restano. Chi muove
+  «Effetti» o «Ambiente» sente subito un esempio, tranne quando l'incontro è in pausa, perché lì il suono è fermo. I suoni di prima sono
+  identici. Provato con prove automatiche, in Chromium e nel motore di Safari su Linux: pagina nascosta, pubblicità, telefonata finta,
+  primo tocco. **Nessuno li ha ancora ascoltati**, e su un iPhone vero non sono stati provati: volumi e timbri vanno giudicati a
+  orecchio.
 
 ## Pronto, ma spento
 
