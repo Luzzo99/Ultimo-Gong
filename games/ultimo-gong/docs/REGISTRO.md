@@ -64,7 +64,8 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   sempre conferma; se nel frattempo il prezzo è cambiato non paghi niente e lo rivedi. L'offerta della settimana dice «Fino a domenica», senza un
   tempo che scorre. La **pagina delle ricompense** si apre dalle Monete in alto nella pagina principale: accesso del giorno, missioni di
   oggi e della settimana, traguardi (prima i più vicini), prossimi premi, movimenti. Un punto rosso dice che c'è qualcosa da prendere, e
-  dopo un incontro la pagina del risultato dice che cosa è diventato pronto. Due tocchi veloci pagano una volta sola. Con una rete di pubblicità
+  dopo un incontro la pagina del risultato dice che cosa è diventato pronto. Due tocchi veloci pagano una volta sola, anche su un telefono lento:
+  il premio preso resta al suo posto, senza pulsante, finché non riapri la pagina. Con una rete di pubblicità
   si può raddoppiare la borsa di un incontro vinto o prendere qualche gemma guardando un video fino in fondo: **oggi la rete non c'è,
   e quei pulsanti non esistono**. Le Monete e le gemme della carriera non si comprano con
   soldi veri, e nessuna pagina lo lascia credere.
