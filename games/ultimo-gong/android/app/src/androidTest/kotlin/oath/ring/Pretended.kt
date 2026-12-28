@@ -23,6 +23,8 @@ internal class Pretended(private val shell: (String) -> String) {
     /** A screen of w by h pixels of a page, drawn with few points. */
     fun screen(w: Int, h: Int, dpi: Int) { shell("wm size ${w * dpi / 160}x${h * dpi / 160}"); shell("wm density $dpi") }
     fun screen() { shell("wm size $size"); shell("wm density $density") }
+    /** The same screen, with everything on it larger or smaller. */
+    fun dense(dpi: Int) { shell("wm density $dpi") }
 
     /** The notch that the system keeps for whoever makes apps: the tall one, or the first that there is. False: this system has none. */
     fun notch(): Boolean {

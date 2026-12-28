@@ -14,13 +14,14 @@ export const SHADE = 1;
 /** Takes the extras of level 4 away before the pacer takes points away (it waits 600 ms of late pictures, this 300), and tells the pacer to
  *  count again from there. They do not come back while the scene lasts, and after two losses in scenes of a kind never again in that kind. */
 export class Extras {
-  constructor(out = EXTRA) { this.out = out; this.lost = {}; this.off = false; this.kind = null; this.at = 0; }
+  constructor(out = EXTRA) { this.out = out; this.lost = {}; this.firm = {}; this.off = false; this.kind = null; this.at = 0; this.full = 0; }
   /** Once a picture, after pacer.tick() and before the picture is drawn. */
   step(P) {
-    const ms = Math.min(100, Math.max(0, P.at - this.at)), top = P.tier === 3 && P.scale > 0.999; this.at = P.at;
-    if (P.kind !== this.kind) { this.kind = P.kind; this.off = (this.lost[P.kind] || 0) >= 2; }
-    const asks = P.twice >= 6 && P.at - P.sureAt > 20000 && P.t - P.upT > 5000; // the pacer is about to ask whether it is the screen that is slow (power saving): the answer first
-    if (!this.off && this.out.value > 0 && P.slowT > 300 && !asks && (P.gap > 15 || P.rate === 2)) { this.off = true; this.lost[P.kind] = (this.lost[P.kind] || 0) + 1; P.again(); }
+    const ms = Math.min(100, Math.max(0, P.at - this.at)), top = P.tier === 3 && P.scale > 0.999 && !P.held; this.at = P.at; // held: the phone is hot, and a hot phone has no extras
+    const who = P.low ? `${P.kind}, spared` : P.kind; if (P.kind !== this.kind) { this.kind = P.kind; this.off = (this.lost[who] || 0) >= 2; } // a phone that spares its battery is another phone: what it loses is not lost for the days without
+    this.full = this.out.value < 1 ? 0 : this.full + ms; if (P.sure && this.full > 60000) this.firm[P.kind] = true; // they have held for as long as the picture had to
+    const asks = P.twice >= 6 && !P.told && P.at - P.sureAt > 20000 && P.t - P.upT > 5000; // the pacer is about to ask whether it is the screen that is slow (power saving): the answer first
+    if (!this.off && this.out.value > 0 && P.slowT > 300 && !asks && !(P.will && this.firm[P.kind]) && (P.gap > 15 || P.rate === 2)) { this.off = true; this.lost[who] = (this.lost[who] || 0) + 1; P.again(); } // will: he spares the battery, and what had held is not to blame. Without that proof they go first as ever
     const to = top && !this.off ? 1 : 0, by = ms / (to ? 1500 : 120); return (this.out.value += Math.max(-by, Math.min(by, to - this.out.value)));
   }
 }

@@ -40,7 +40,7 @@ function blend(L, G, k) { for (const n in L) if (!(n in G)) delete L[n]; for (co
 export class Lobby {
   constructor(stage, cast, { sound, set, on } = {}) {
     Object.assign(this, { stage, cast, sound, set, on: on || (() => {}) });
-    this.scene = new THREE.Scene(); this.palace = new Palace(stage); this.eye = new Eye(stage.aspect); this.fx = new Fx(this.scene, { blood: false, tier: stage.tier }); this.fx.plain = true;
+    this.scene = new THREE.Scene(); this.palace = new Palace(stage); this.eye = new Eye(stage.aspect); this.fx = new Fx(this.scene, { blood: false, tier: stage.own }); this.fx.plain = true;
     this.gong = gongMesh(); this.gong.position.set(0, SPOTS.gong.y, 0); this.palace.hang.add(this.gong); this.palace.onbank = (i) => this.on({ ev: 'bank', i });
     this.free = [0, 0, 1, 1]; this.slot = ''; this.shot = null; this.t = 0; this.stopT = 0; this.timers = []; this.busy = false; this.shape = 0;
     this.dir = new Director({ play: (scene) => this.play(scene), land: (name, far) => { if (this.t > 0.3) this.on({ ev: 'cut', by: this.dir.page === 'home' && this.dir.reel > 0 }); this.shot = this.view(name); this.from = far ? away(this.shot, 1.75, 0.95) : away(this.shot, 1.07, 0.02); this.shotT = 0; } });

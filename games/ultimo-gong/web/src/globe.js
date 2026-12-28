@@ -65,7 +65,7 @@ export class Globe {
   }
   sea() {
     // How far the coast is, painted flat once: it makes the shallow water round every land, and the shadow it throws.
-    const low = this.stage.tier === 0, w = low ? 1024 : 2048, h = w / 2, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const low = this.stage.own === 0, w = low ? 1024 : 2048, h = w / 2, c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d'), k = w / 360; g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.lineJoin = 'round';
     const all = new Path2D(); for (const z in this.shapes) for (const rings of this.shapes[z]) for (const s of [-360, 0, 360]) { const b = rings[0]; if (s && !b.some((p) => Math.abs(p[0]) > 150)) continue; b.forEach((p, i) => (i ? all.lineTo((p[0] + 180 + s) * k, (90 - p[1]) * k) : all.moveTo((p[0] + 180 + s) * k, (90 - p[1]) * k))); all.closePath(); }
     for (const [r, v] of [[4.6, 40], [3.1, 84], [1.8, 140], [0.8, 255]]) { g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = r * 2 * k * 0.55; g.stroke(all); }

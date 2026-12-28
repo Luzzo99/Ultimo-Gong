@@ -80,7 +80,7 @@ Non è quella da mandare al negozio. Come quella del negozio, però, non si lasc
 ./gradlew lintDebug            # il controllo di Android
 ```
 
-La prova sul telefono apre l'app, aspetta il gioco, controlla WebGL 2, combatte dieci secondi, preme Indietro, gira lo schermo e fa cadere la pagina per vedere se riparte con la carriera giusta. Poi finge altri telefoni, senza che il gioco riparta: uno che scalda e risparmia energia, uno piccolo, un tablet, uno con la tacca, dritto e girato. Di ognuno resta un'immagine, e alla fine lo schermo torna com'era. **Usala su un emulatore o su un telefono di prova: scrive una carriera finta al posto di quella che c'è.**
+La prova sul telefono apre l'app, aspetta il gioco, controlla WebGL 2, combatte dieci secondi, preme Indietro, gira lo schermo e fa cadere la pagina per vedere se riparte con la carriera giusta. Poi finge altri telefoni, senza che il gioco riparta: uno che scalda e risparmia energia, uno piccolo, un tablet, uno con la tacca, dritto e girato. Di ognuno resta un'immagine, e alla fine lo schermo torna com'era. Sul tablet cambia anche la sola «dimensione dello schermo», prima con il gioco davanti e poi dalle impostazioni: lo schermo ha gli stessi pixel ma altri punti, il componente web da solo non se ne accorge, e l'app deve rimettere la pagina alla misura giusta. **Usala su un emulatore o su un telefono di prova: scrive una carriera finta al posto di quella che c'è.**
 
 ```sh
 ./gradlew assembleDebug assembleDebugAndroidTest
@@ -90,7 +90,11 @@ bash ci/proof.sh               # subito dopo, sullo stesso emulatore: la copia a
 bash ci/phone.sh 36 game       # su Linux: scarica Android 16, accende da solo un emulatore e poi fa le due prove
 ```
 
-`ci/proof.sh` apre la copia accorciata da spenta, aspetta che il titolo sia sullo schermo, la manda in sottofondo e la richiama, poi le rovescia addosso una tempesta di tocchi a caso: dita che premono, strisciano e si allargano, tremila eventi in tutto, sempre gli stessi. Se cade, resta vuota, non risponde o non dice mai la sua versione, si ferma e dice quale delle quattro.
+`ci/proof.sh` apre la copia accorciata da spenta, aspetta che il titolo sia sullo schermo, la manda in sottofondo e la richiama, poi le rovescia addosso una tempesta di tocchi a caso: dita che premono, strisciano e si allargano, tremila eventi in tutto, sempre gli stessi. Se cade, resta vuota, non risponde, non torna davanti o non dice mai la sua versione, si ferma e dice quale delle cinque. Lo guarda fino all'ultima immagine, anche dopo la tempesta.
+
+Se nella tempesta l'app non risponde, prima di darle la colpa la prova guarda che cosa facevano gli altri (`ci/whose.awk`). La scheda grafica dell'emulatore è finta, e a volte si ferma per tutti: se nello stesso momento erano fermi anche i programmi del telefono, dell'app non si può dire né bene né male, e la stessa tempesta si rifà da capo. Se succede ancora, o se manca il tempo, la tabella dice «non giudicata»: non vuol dire superata. Se era ferma solo l'app, o se si è fermata insieme agli altri ma poi non ha più risposto, il difetto è suo. Che cosa stava aspettando in quel momento resta scritto in `out/proof-anr-1.txt`.
+
+Su GitHub il lavoro del telefono si ferma dopo 45 minuti. Se alla fine della prima prova ne sono già passati 25, la copia accorciata resta chiusa: su una macchina così lenta il resto potrebbe non bastare. Lo dicono un avviso e una riga nella tabella dei numeri. È tempo che manca, non un difetto: l'altra copia è stata provata lo stesso.
 
 ### I numeri, e quanto valgono
 
@@ -101,7 +105,8 @@ Finiscono in `out/numbers.txt` e, su GitHub, nel riassunto del lavoro:
 | Dal tocco al saluto della pagina | Quanto passa dal tocco sull'icona al titolo sullo schermo, con l'app spenta (copia accorciata) |
 | Memoria | Quella dell'app e quella della pagina, che è un processo a parte: sul titolo, dopo dieci secondi d'incontro, alla fine e dopo la tempesta di tocchi |
 | Calore e risparmio energetico | Che cosa ha sentito la pagina mentre il telefono fingeva di scaldarsi |
-| Telefono piccolo, tablet | Se la pagina riempie lo schermo |
+| Tempesta di tocchi | Quanti eventi, in quanti secondi, senza cadute. «Non giudicata»: si era fermata la scheda grafica finta, e quella volta la prova non vale |
+| Telefono piccolo, tablet, «dimensione dello schermo» | Se la pagina riempie lo schermo |
 | Tacca | Quanto spazio chiede il telefono, quanto ne lascia libero la pagina, che cosa resta scritto sotto |
 
 Sono i numeri di un **telefono finto**: un emulatore senza scheda grafica, che disegna con il processore su uno schermo rimpicciolito. Servono solo a confrontare una prova con un'altra. Quanto il gioco scalda, quanta batteria consuma e quanto è fluido lo dice soltanto un telefono vero. Su quell'emulatore mancano anche i servizi di Google: gli annunci, gli acquisti e la chiave che torna dopo una reinstallazione vanno provati a mano, dal test interno.
@@ -133,7 +138,7 @@ L'ordine conta: ogni passo ha bisogno di quello prima. Il primo costa 25 dollari
 | File | Che cosa fa |
 | --- | --- |
 | `MainActivity.kt` | L'unica schermata: vita dell'app, tasto Indietro, chi risponde a ogni messaggio |
-| `Page.kt`, `Host.kt` | La pagina del gioco, i suoi file, quello che trova quando parte |
+| `Page.kt`, `Host.kt` | La pagina del gioco, i suoi file, quello che trova quando parte, la sua misura quando cambia la densità dello schermo |
 | `Envelope.kt`, `Router.kt` | I messaggi di PONTE.md |
 | `SaveStore.kt`, `Keep.kt` | La carriera, e la chiave del profilo online che resta dopo una reinstallazione |
 | `Consent.kt`, `Ads.kt` | Il consenso, poi la pubblicità |
@@ -141,7 +146,7 @@ L'ordine conta: ogni passo ha bisogno di quello prima. Il primo costa 25 dollari
 | `Heat.kt` | Quanto scalda il telefono e se risparmia energia (da Android 10): lo dice alla pagina, che così può alleggerire la grafica prima che il telefono rallenti. Non lo sa nessun altro |
 | `Edges.kt`, `Notice.kt`, `Sound.kt`, `Haptics.kt`, `Outside.kt`, `Stats.kt` | Bordi dello schermo, avvisi, musica delle altre app, vibrazione, condivisione, statistiche |
 | `buildSrc/` | Le regole che fermano una versione da negozio con gli identificativi sbagliati |
-| `ci/` | Le prove su un telefono: `emulator.sh` l'app di prova, `proof.sh` la copia accorciata, `phone.sh` accende un emulatore e le fa tutte e due |
+| `ci/` | Le prove su un telefono: `emulator.sh` l'app di prova, `proof.sh` la copia accorciata (con `whose.awk`, che dice di chi è la colpa se nella tempesta non risponde), `phone.sh` accende un emulatore e le fa tutte e due |
 
 Il sangue parte spento, come nell'app per iPhone: si accende dalle impostazioni del gioco.
 
