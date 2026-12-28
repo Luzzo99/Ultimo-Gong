@@ -208,3 +208,35 @@ jobs:
           gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == "oath-android-prova") | .id' | while read -r id; do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
           gh release create oath-android-prova --draft --prerelease --target "$GITHUB_SHA" --title "OATH per Android, copia di prova" --notes-file "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/$name"
           test "$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[] | select(.tag_name == "oath-android-prova")] | all(.draft)')" = true
+
+  # The photographs of the pretended phones and what the app wrote there. A draft too, and made also when a phone has failed: it is then that somebody has to look.
+  pictures:
+    name: The photographs, for the owner only
+    needs: [build, phone]
+    if: ${{ !cancelled() && needs.build.outputs.built == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: oath-android-api-*
+          path: shots
+
+      - name: Put them in a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          name="OATH-fotografie-${GITHUB_SHA::7}.zip"
+          (cd shots && zip -q -r "$RUNNER_TEMP/$name" .)
+          printf '%s\n' "Fotografie e appunti dei telefoni finti, dal commit $GITHUB_SHA." "" "Sono emulatori senza scheda grafica: colori e velocità non sono quelli di un telefono vero." > "$RUNNER_TEMP/words.md"
+          # The older draft goes away only when it is really a draft of ours.
+          gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == "oath-android-fotografie") | .id' | while read -r id; do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
+          gh release create oath-android-fotografie --draft --prerelease --target "$GITHUB_SHA" --title "OATH per Android, fotografie dei telefoni finti" --notes-file "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/$name"
+          test "$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[] | select(.tag_name == "oath-android-fotografie")] | all(.draft)')" = true
