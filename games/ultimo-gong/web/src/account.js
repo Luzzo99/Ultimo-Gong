@@ -96,7 +96,7 @@ export class Account {
     if (out.state) { const s = (this.state = out.state); this.at = performance.now(); this.career = new Career({ read: () => ({ ...s.career, name: this.app.career.s.name, sessions: s.sessions.left }), write() {} }, { hired: Object.keys(s.own || {}) }); this.gifts(); if ('noads' in s) this.app.ads?.note(s.noads); if (s.carried?.length) this.land(s.carried); } return out;
   }
   /** What has left this account for the career: with whatever answer it is heard of, and once, because the career knows the keys of what it has had. */
-  land(list) { const got = this.app.career.arrive(list); if (got.coins || got.gems) this.app.toast(T.money.carry.did(got)); }
+  land(list) { const got = this.app.career.arrive(list); if (got.coins || got.gems) { this.app.toast(T.money.carry.did(got)); this.app.told5?.(got, 'account'); } } // and for the statistics the purse of the career has had them, as the other one has let them go
   /** One at a time: a second touch while the first one is on its way is not another request. */
   async talk(op, body, el) { if (this.busy) return null; this.busy = true; if (el) { el.classList.add('sent'); el.setAttribute('aria-busy', 'true'); } try { return await this.ask(op, body); } finally { this.busy = false; if (el) { el.classList.remove('sent'); el.removeAttribute('aria-busy'); } } }
 

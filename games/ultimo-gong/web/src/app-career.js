@@ -22,7 +22,7 @@ export const CareerApp = {
       buyYes: () => { const D = this.deal; this.deal = null; if (!D) return; if (this.career.price(D.id)?.[D.by] !== D.n) { this.toast(T.store.moved); return this.shelf(shelfOf(D.id), D.id); } this.pays(D.id, D.by); }, // the price that he has read, or nothing
       buyNo: () => { const D = this.deal; this.deal = null; if (D) this.shelf(shelfOf(D.id), D.id); },
       prizes: () => { this.onway = this.mode === 'result'; if (this.onway) { this.dropBout(); this.toHall('prizes'); this.mode = 'menu'; } this.rewards(); }, onward: () => { this.onway = false; this.part(); this.after(); },
-      claim: () => this.takes(v), trust: () => { const got = this.career.trust(); if (got?.coins || got?.gems) this.toast(T.money.page.kept(got)); this.rewards(); }, watch: () => this.watches(v, from()),
+      bring: () => this.bring5(v, el), claim: () => this.takes(v), trust: () => { const got = this.career.trust(); if (got?.coins || got?.gems) this.toast(T.money.page.kept(got)); this.rewards(); }, watch: () => this.watches(v, from()),
     };
   },
   /** His own page. */
@@ -46,7 +46,18 @@ export const CareerApp = {
   shelf(k, sel = '', just = false) {
     if (!SHELVES.includes(k)) k = 'gear'; if (k === 'gear') return item(sel) ? this.locker(tabOf(item(sel).slot), sel, just) : this.locker(); const c = this.career, s = c.s, kept = this.lock?.shelf === k ? this.lock : null, l = k === 'bank' ? [] : Object.keys(ECO[k]); sel ||= kept?.sel || l.find((id) => c.price(id)) || l[0] || '';
     this.lock = { shelf: k, slot: this.lock?.slot, sel }; const set = k === 'packs' ? ECO.packs[sel].of.filter((x) => item(x)) : []; this.seat('shop', set.length ? { ...c.player(), look: c.look({ ...s.gear, ...Object.fromEntries(set.map((x) => [item(x).slot, x])) }) } : c.player(), set.length ? { slot: 'pack' } : undefined);
-    if (k === 'moves') this.ui.movesShelf(sel, just); else if (k === 'packs') this.ui.packsShelf(sel); else { this.ui.bankShelf(!!this.film); this.filmed5(() => this.lock?.shelf === 'bank' && !!this.ui.root.querySelector('[data-shelf="bank"]') && (this.ui.bankShelf(true), true)); }
+    if (k === 'moves') this.ui.movesShelf(sel, just); else if (k === 'packs') this.ui.packsShelf(sel); else this.bank5();
+  },
+  /** The shelf of the money, and what may come to it while it is there: a video, and what was bought online and waits to be brought here, that the server is asked about only when nobody has done it yet, and only for a profile that this phone has. */
+  bank5() {
+    this.ui.bankShelf(!!this.film); this.filmed5(() => this.again5());
+    if (this.accounts && this.member && !this.acc?.state) this.online().then(async (A) => { if (!A?.token || (await A.hail()).error) return; const b = A.state?.bought; if ((b?.coins > 0 || b?.gems > 0) && !this.ui.root.querySelector('.modal')) this.again5(); });
+  },
+  /** That shelf once more, if he is still in front of it. */
+  again5() { return this.lock?.shelf === 'bank' && !!this.ui.root.querySelector('[data-shelf="bank"]') && (this.ui.bankShelf(!!this.film), true); },
+  /** Brings here the Monete, or the gems, that wait in the profile online: the question and the journey are those of the shop there (market.js), over this page. */
+  async bring5(k, el) {
+    el.classList.add('sent'); const A = await this.account(), M = A && (await A.store()), n = A?.state?.bought?.[k]; el.classList.remove('sent'); if (!M || !this.ui.root.querySelector('[data-shelf="bank"]')) return; if (n > 0) M.carry(k, n, '', () => this.again5()); else this.again5();
   },
   /** Two quick touches are one. */
   quick() { return Date.now() - (this.paidAt || 0) < TWICE; },

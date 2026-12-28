@@ -36,8 +36,8 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 
 ## Fatto, non ancora online
 
-Tutto quello che segue è nella versione di lavoro (`wip/all`), dove dal 28 dicembre 2026 c'è anche la grafica nuova. Sul sito c'è la grafica
-nuova sulla carriera di prima.
+Tutto quello che segue è nella versione di lavoro (`wip/full`), dove dal 28 dicembre 2026 ci sono anche la grafica nuova, la cassa e l'incontro
+dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»). Sul sito c'è la grafica nuova sulla carriera di prima.
 
 - **Mosse**: altre 11 mosse speciali e 4 finali, e la scelta di quale mossa risponde a ogni occasione.
 - **Base di economia, divisioni, potenziamenti e ripresa di un incontro**: le regole, il salvataggio versione 3 e i punti dove le parti
@@ -98,8 +98,8 @@ nuova sulla carriera di prima.
   avrebbe lasciato. Se la data del telefono è molto avanti il gioco chiede se è giusta, e lo dice anche la pagina principale. Due tocchi veloci pagano una volta sola, anche su un telefono lento:
   il premio preso resta al suo posto, senza pulsante, finché non riapri la pagina. Con una rete di pubblicità
   si può raddoppiare la borsa di un incontro vinto o prendere qualche gemma guardando un video fino in fondo: **oggi la rete non c'è,
-  e quei pulsanti non esistono**. Le Monete e le gemme della carriera non si comprano con
-  soldi veri, e nessuna pagina lo lascia credere.
+  e quei pulsanti non esistono**. Finché la parte online è spenta le Monete e le gemme della
+  carriera non si comprano con soldi veri, e nessuna pagina lo lascia credere.
 - **Le tre parti insieme** (suono, incontro, pagine). Quello che si è visto solo unendole, e che ora è a posto: un incontro lasciato a
   metà si vede nella pagina principale («Riprendi: ripresa 2», «Contro Bullone») e in «Carriera», dove il manifesto, la riga di Ada e il
   pulsante rosso sono i suoi; prima si scopriva solo cominciandone un altro. Il suono torna solo se c'è qualcuno ad ascoltarlo: non dietro
@@ -114,6 +114,16 @@ nuova sulla carriera di prima.
   della caduta. Guardati nel browser a 390x844: titolo, pagina principale, Carriera, manifesto, entrata, KO e rialzata, sconfitta ai
   punti e per KO, vittoria, ricompense, negozio; lo sparring a 844x390.
 
+- **Carriera, cassa e dal vivo insieme**. Tre versioni confrontate riga per riga. A posto quello che si vedeva solo unendole:
+  - lo scaffale «Monete» del negozio della carriera dice quando ci sono Monete o gemme comprate che aspettano, e le porta da lì con la stessa
+    domanda della Vetrina. Chiede al server solo se c'è già un profilo su questo telefono; con la parte online spenta o ferma non dice niente;
+  - nella Vetrina l'invito a salvare il codice del profilo compariva dopo ogni acquisto, anche a chi l'aveva già salvato: due parti del
+    programma avevano preso lo stesso nome. Corretto, e una prova ora controlla che non succeda altrove;
+  - le statistiche contano le Monete e le gemme portate in carriera anche dove arrivano, e non solo da dove partono;
+  - dal vivo gancio e montante hanno il loro suono in tutti e due gli angoli; niente potenziamenti, rialzata, pagina del KO, video o film della
+    sconfitta, e un incontro della carriera lasciato a metà resta com'era.
+  Prove: `tests/joined.test.mjs`, `tests/carry.test.mjs`, `tests/seams.test.mjs`.
+
 ## Pronto, ma spento
 
 - **Gioca con un amico, dal vivo**: incontro tra due telefoni deciso da un server. La voce compare quando in
@@ -124,18 +134,23 @@ nuova sulla carriera di prima.
   server viene spento per un'emergenza, resta spento anche con un errore nel testo dei numeri.
 - **Allenamento online**: 7 sedute ogni 60 minuti, gemme per recuperarne una o fare più in fretta, risultati rifatti dal
   server. Compare insieme al server. Prezzi inventati, nessun pagamento collegato: vedi [le sedute](OATH-SEDUTE.md).
-- **Vetrina**: Coins, gemme, 103 oggetti (pugili, guantoni, completi, mosse finali, arene, kit), compresi i pezzi premium
+- **Vetrina**: Coins, gemme, 132 oggetti (pugili, guantoni, completi, mosse finali, arene, kit), compresi i pezzi premium
   dell'equipaggiamento. Compare insieme al server; nessun soldo vero. Vedi [OATH fase 4](OATH-FASE-4.md).
 - **Pubblicità**: un annuncio dopo gli incontri, video facoltativi per avere Coins, «Senza pubblicità» a 4,99 €. Si
   accende con un account pubblicitario: vedi [pubblicità](PUBBLICITA.md).
 
 ## Provato
 
-- 1137 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- 1223 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
 - Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
   nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
   chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel
   motore di Safari su Linux, con tocchi simulati. Le gemme della rialzata erano state messe in borsa dalla prova. Mai su un telefono vero.
+- Dopo aver unito tutto, in Chromium a 390x844 e con i negozi finti: acquisti, viaggi delle Monete, rimborsi, video e profilo da cima a fondo, come in
+  un'app Android (20 prove su 20) e come in una per iPhone (19 su 20: l'ultima chiedeva ancora la regola di prima sugli errori nel testo dei
+  numeri; aggiornata, poi passata su Android, non ripetuta come iPhone). In un giro precedente, con il computer carico, un tocco sulla casella
+  «Voglio averle subito» non è stato preso e l'acquisto non è partito: in circa 115 tocchi di prova non è più successo e la causa non è nota.
+  Un incontro dal vivo contro un secondo telefono finto, fino al KO: della carriera non compare e non cambia niente.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
 - I pulsanti del gioco premuti da prove automatiche in Chrome (711 pressioni, in verticale e in orizzontale): nessun errore.
@@ -217,7 +232,8 @@ Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualit�
 
 - I pacchetti `coins_…` in euro sono **Monete per la carriera**: non entrano mai nei Coins del profilo online, lì non si spendono, e si
   possono solo portare in carriera o farsi rimborsare. Le gemme comprate si usano online o si portano in carriera.
-- «Porta in carriera» compare dopo l'acquisto, in «Gemme e Monete» e, se ci sono Monete che aspettano, nella prima pagina della Vetrina.
+- «Porta in carriera» compare dopo l'acquisto, in «Gemme e Monete» e, se ci sono Monete che aspettano, nella prima pagina della Vetrina. Le Monete e le gemme
+  che aspettano stanno anche in cima allo scaffale «Monete» del negozio della carriera.
   Ogni viaggio ha una chiave: risposta persa, due tocchi, gioco chiuso a metà, due carriere sullo stesso profilo, tutto arriva una volta sola.
 - Rimborso prima: sparisce e basta. Rimborso dopo: il debito va sui Coins e si recupera allenandosi online; intanto non si comprano altre Monete, e di quelle
   già pagate resta ferma solo la parte che manca.

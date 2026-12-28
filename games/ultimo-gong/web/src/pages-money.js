@@ -20,6 +20,11 @@ export const wareName = (id) => (id === 'session' ? T.money.shop.session : isPac
 /** A day of the wallet as it is written: 28 dicembre, or 28 dic. */
 const dayName = (d, month = 'long') => new Date(d * 864e5).toLocaleDateString('it-IT', { day: 'numeric', month, timeZone: 'UTC' });
 const off = (t) => `<button class="btn grow" disabled>${t}</button>`;
+/** What was bought for the career and waits in the profile online, { coins, gems }, with a button for each: here, and in the shop online (market.js). '': nothing does. go(k, words): that button; more: what else there is to say. */
+export const waiting = (b, career, go, more = '') => {
+  const W = T.money.carry, on = ['coins', 'gems'].filter((k) => b?.[k] > 0); if (!on.length) return more && `<h3 class="lbl">${W.title}</h3>${more}`;
+  return `<h3 class="lbl">${W.title}</h3><p class="why">${W.say(b)}</p>${more}${career.safe ? `<div class="ways">${on.map((k) => go(k, W.take(T.money.both({ [k]: b[k] })))).join('')}</div>` : `<p class="why">${W.no}</p>`}`;
+};
 /** What moves between one technique and another. Only more damage is better: the breath is what the blows cost to him, like the grit, and the last figure is how long he is left open. */
 const against = (a, b) => ['dmg', 'st', 'cost', 'rec'].filter((k) => a[k] !== b[k]).map((k) => { const good = b[k] > a[k] === (k === 'dmg'), w = T.tech.nums[k], n = (v) => (k === 'rec' ? T.tech.sec(comma(v)) : comma(v)); return `<span class="${good ? 'more' : 'less'}" role="img" aria-label="${T.bag.trade(w, n(a[k]), n(b[k]))}"><small>${w}</small>${n(a[k])}<u></u><b>${n(b[k])}</b></span>`; }).join('');
 
@@ -81,13 +86,15 @@ export const MoneyPages = {
     const l = sel ? ECO.packs[sel].of : [], gear = l.filter((x) => item(x)), then = gear.length ? trade(c.perks(), c.perks({ ...s.gear, ...Object.fromEntries(gear.map((x) => [item(x).slot, x])) })) || `<i>${T.bag.same}</i>` : `<i>${P.ways}</i>`;
     this.store('packs', { list: `<p class="why">${P.packsSay}</p>${all.map(row).join('')}`, foot: sel ? `<p><b>${wareName(sel)}</b><small>${gear.length ? P.set : ''}</small></p><div class="trade">${then}</div><div class="row">${c.price(sel) ? this.till(sel) : off(P.all)}</div>` : '' });
   },
-  /** Where Monete and gems come from, and what else they are for. video: one is ready to be shown. Nothing here is paid with money, and it does not say that something bought elsewhere arrives. */
+  /** Where Monete and gems come from, and what else they are for. video: one is ready to be shown. Nothing here is paid with money; what has been paid online and waits there is on top, where there is an account to wait in. */
   bankShelf(video = false) {
     const c = this.c, W = T.money.what, P = T.store, S = T.money.shop, p = c.price('session'), no = this.whySession(), left = Math.max(0, ECO.session.day - c.s.eco.sold), n = c.claims().filter((x) => x.ok).length;
-    this.store('bank', { list: `<h3 class="lbl">${P.earn}</h3><div class="how7"><p>${icon('coin')}<span><b>${T.money.coins}</b>${W.coins}</span></p><p>${icon('gem')}<span><b>${T.money.gems}</b>${video ? W.gems : P.gems}</span></p></div>${btn('prizes', n ? `${T.prizes.title}: ${T.prizes.some(n)}` : T.prizes.title, 'red wide')}${this.films(video)}
+    this.store('bank', { list: `${this.due5()}<h3 class="lbl">${P.earn}</h3><div class="how7"><p>${icon('coin')}<span><b>${T.money.coins}</b>${W.coins}</span></p><p>${icon('gem')}<span><b>${T.money.gems}</b>${video ? W.gems : P.gems}</span></p></div>${btn('prizes', n ? `${T.prizes.title}: ${T.prizes.some(n)}` : T.prizes.title, 'red wide')}${this.films(video)}
       ${p ? `<h3 class="lbl">${S.session}</h3><div class="goal ses5">${icon('train')}<span class="grow"><b>${S.session}</b><small>${no || S.sessionSay(left)}</small></span>${sale(p)}</div>${no ? '' : `<div class="row one5">${this.till('session')}</div>`}` : ''}
       ${this.online5()}` });
   },
+  /** What he has bought and not brought here yet, as far as this phone knows: see bank5() in app-career.js. Not a word of it while the accounts are off, or shut. */
+  due5() { return this.app.accounts ? waiting(this.app.acc?.state?.bought, this.c, (k, t) => btn('bring', t, 'red', k)) : ''; },
   /** The way to the online shop, where there is one. */
   online5() { const [name, say] = T.menu.shopping.online; return this.app.accounts ? `<button class="way" data-a="market">${icon('gem')}<span><b>${name}</b><small>${say}</small></span></button>` : ''; },
   /** Why a session is not to be had now, or ''; not having the money is said by the button. */
