@@ -356,7 +356,7 @@ Object.defineProperty(ARENAS, 'palace', { enumerable: true, get: () => PALACE })
 export function thrown(floor, key, hemi, out = new THREE.Color()) { return out.setRGB(...['r', 'g', 'b'].map((c) => Math.min(0.35, floor[c] * (key[c] * 0.10 + hemi[c])))); }
 let here = null; // the place that is on the screen
 
-const WIDER = 1.5, HAZE = 0.055, light = (c) => { const q = new THREE.Color(c); return 0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b; }; // a beam is wider and as much weaker than its lamp would have it; how bright the haze is over the crowd
+const WIDER = 1.25, HAZE = 0.055, light = (c) => { const q = new THREE.Color(c); return 0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b; }; // a beam is wider and as much weaker than its lamp would have it; how bright the haze is over the crowd
 /** What the boxers reflect: this hall as it is seen from the middle of the ring. The lamps of the truss one by one, the screens where they stand with a strip
  *  of coloured light on either side, a dim band of people, and darkness above. It gives on the whole the light that the skin of the boxers was chosen
  *  under (see picture.test.mjs), and costs nothing in a fight: it is photographed once. Rows: place, size, colour times power; flat: it looks down, else at the ring. */
