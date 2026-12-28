@@ -8,9 +8,10 @@ import { air, blot, canvasTex, card, F, fire, neon, poster } from './scenery.js'
 import { GYMS, HALLS } from './halls.js';
 import { PALACE } from './palace.js';
 import { FAR } from './stage.js';
-import { groundMaterial, groundTrack } from './ground.js';
-import { SHADE } from './quality.js';
-import { Beams, Boards, CLOTHS, prints, ringside, sheet, SPONSORS, tower, truss, TRUSS } from './venue.js';
+import { groundMaterial, groundTrack, Shade } from './ground.js';
+import { BOUNCE, ORDER, SHADE } from './quality.js';
+import { shadowMap } from './shade.js';
+import { Beams, Boards, chairs, CLOTHS, prints, ringside, riser, sheet, SPONSORS, tower, truss, TRUSS } from './venue.js';
 
 const PI = Math.PI;
 export const HALF = 3.05;      // ropes
@@ -28,29 +29,37 @@ function ring(A, px) {
     g.fillStyle = 'rgba(30,24,20,.20)'; for (const x of [w * 0.335, w * 0.665]) g.fillRect(x, 0, 1.5, w);
     g.fillStyle = R.skirt; g.fillRect(0, 0, w, 60); g.fillRect(0, w - 60, w, 60); g.fillRect(0, 0, 60, w); g.fillRect(w - 60, 0, 60, w);
     g.strokeStyle = R.line; g.lineWidth = 7; g.strokeRect(82, 82, w - 164, w - 164); g.lineWidth = 2; g.strokeRect(95, 95, w - 190, w - 190);
-    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowBlur = 1.6 * k0; // paint that has sunk into cloth has no sharp edge
     // The corners in the colours of the two boxers, the sponsors along the sides.
-    for (const [x, y, c] of [[w, w, R.pads[0]], [0, 0, R.pads[1]]]) { g.save(); g.translate(x, y); g.rotate(x ? 0 : PI); g.globalAlpha = 0.85; g.fillStyle = c; g.beginPath(); g.moveTo(-98, -98); g.lineTo(-250, -98); g.lineTo(-98, -250); g.fill(); g.restore(); }
-    for (let i = 0; i < 4; i++) { g.save(); g.translate(w / 2, w / 2); g.rotate((i * PI) / 2); g.globalAlpha = 0.80; g.fillStyle = R.line; g.font = `42px ${font}`; g.fillText(SPONSORS[(i * 2 + (i > 2 ? 1 : 0)) % 6], i % 2 ? 60 : -60, 366, 330); g.restore(); }
+    for (const [x, y, c] of [[w, w, R.pads[0]], [0, 0, R.pads[1]]]) { g.save(); g.translate(x, y); g.rotate(x ? 0 : PI); g.globalAlpha = 0.85; g.fillStyle = g.shadowColor = c; g.beginPath(); g.moveTo(-98, -98); g.lineTo(-250, -98); g.lineTo(-98, -250); g.fill(); g.restore(); }
+    for (let i = 0; i < 4; i++) { g.save(); g.translate(w / 2, w / 2); g.rotate((i * PI) / 2); g.globalAlpha = 0.80; g.fillStyle = g.shadowColor = R.line; g.font = `42px ${font}`; g.fillText(SPONSORS[(i * 2 + (i > 2 ? 1 : 0)) % 6], i % 2 ? 60 : -60, 366, 330); g.restore(); }
     g.save(); g.translate(w / 2, w / 2); g.rotate(-PI / 4);
-    g.globalAlpha = 0.9; g.fillStyle = R.line; g.beginPath(); g.arc(0, 0, 214, 0, 7); g.fill();
-    g.fillStyle = R.mat; g.beginPath(); g.arc(0, 0, 204, 0, 7); g.fill();
-    g.fillStyle = R.line; g.beginPath(); g.arc(0, 0, 146, 0, 7); g.fill(); if (R.open) { g.fillStyle = R.mat; g.beginPath(); g.arc(0, 0, 141, 0, 7); g.fill(); g.fillStyle = R.line; } // open: gold letters on the black mat
+    g.globalAlpha = 0.9; g.fillStyle = g.shadowColor = R.line; g.beginPath(); g.arc(0, 0, 214, 0, 7); g.fill();
+    g.fillStyle = g.shadowColor = R.mat; g.beginPath(); g.arc(0, 0, 204, 0, 7); g.fill();
+    g.fillStyle = g.shadowColor = R.line; g.beginPath(); g.arc(0, 0, 146, 0, 7); g.fill(); if (R.open) { g.fillStyle = R.mat; g.beginPath(); g.arc(0, 0, 141, 0, 7); g.fill(); g.fillStyle = R.line; } // open: gold letters on the black mat
     g.font = `46px ${font}`; arcText(g, R.words[0], 0, 0, 175, -PI / 2, 0.165); arcText(g, R.words[1], 0, 0, 175, PI / 2, 0.165, true);
-    g.fillStyle = R.open ? R.line : R.mat; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `118px ${font}`; g.fillText('OATH', 0, 8);
+    g.fillStyle = g.shadowColor = R.open ? R.line : R.mat; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `118px ${font}`; g.fillText('OATH', 0, 8);
     g.globalAlpha = 1; g.restore();
-    // Scuffs, sweat and old stories.
-    for (let i = 0; i < 520; i++) { const x = w * (0.16 + rnd() * 0.68), y = w * (0.16 + rnd() * 0.68), a = rnd() * PI, L = 6 + rnd() * 32; g.strokeStyle = `rgba(30,24,20,${0.04 + rnd() * 0.09})`; g.lineWidth = 0.6 + rnd() * 2.6; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * L * 0.5 + rnd() * 6 - 3, y + Math.sin(a) * L * 0.5 + rnd() * 6 - 3, x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
+    g.shadowBlur = 0;
+    // Where people step the paint has gone thin; soles that turned have left short arcs of rubber, more of them towards the middle; then sweat and old stories.
+    const bare = new THREE.Color(R.mat).getStyle().replace('rgb(', 'rgba(').replace(')', ''), spot = () => { const a = rnd() * PI * 2, d = w * 0.36 * Math.sqrt(rnd()) * (0.55 + 0.45 * rnd()); return [w / 2 + Math.cos(a) * d, w / 2 + Math.sin(a) * d]; };
+    const skid = (c, k, n, wide) => { const [x, y] = spot(), r = 9 + rnd() * 24, a = rnd() * 6.28, q = 0.15 + rnd() * 0.45; for (let i = 0; i < n; i++) { const p = r + (i - n / 2) * wide * 1.5 + rnd() * wide, t = a + (rnd() - 0.5) * 0.3, e = q * (0.4 + rnd() * 0.6); g.strokeStyle = `${c},${k * (0.4 + rnd() * 0.6)})`; g.lineWidth = wide * (0.5 + rnd() * 0.7); g.beginPath(); g.arc(x, y, p, t - e, t + e); g.stroke(); } }; // the threads of a sole, side by side
+    g.lineCap = 'round'; for (let i = 0; i < 70; i++) blot(g, ...spot(), 10 + rnd() * 34, bare.slice(5), 0.05 + rnd() * 0.06);
+    for (let i = 0; i < 130; i++) skid(bare, 0.05 + rnd() * 0.11, 3 + Math.floor(rnd() * 4), 0.7 + rnd() * 0.7);
+    for (let i = 0; i < 170; i++) skid('rgba(30,24,20', 0.05 + rnd() * 0.12, 1 + Math.floor(rnd() * 4), 0.7 + rnd() * 0.9);
+    g.lineCap = 'butt';
+    // The weave itself is told by the shader, and is gone a few steps away. From there on a cloth is told by its thick threads, some paler and some darker than the others, through the paint as well.
+    for (let i = 0; i < 9000; i++) { const l = 5 + rnd() * rnd() * 62, t = 0.5 + rnd() * 0.6, x = 60 + rnd() * (w - 120), y = 60 + rnd() * (w - 120), k = 0.016 + rnd() * 0.034; g.fillStyle = rnd() < 0.5 ? `rgba(255,250,240,${k.toFixed(3)})` : `rgba(24,18,14,${(k * 1.5).toFixed(3)})`; if (i % 2) g.fillRect(x, y, Math.min(l, w - 60 - x), t); else g.fillRect(x, y, t, Math.min(l, w - 60 - y)); }
     for (let i = 0; i < 60; i++) blot(g, w * (0.2 + rnd() * 0.6), w * (0.2 + rnd() * 0.6), 8 + rnd() * 26, '46,36,30', 0.10);
     for (let i = 0; i < 26; i++) { const x = w * (0.15 + rnd() * 0.7), y = w * (0.15 + rnd() * 0.7), r = 1.5 + rnd() * 5; blot(g, x, y, r * 2, '96,30,22', 0.34); for (let j = 0; j < 4; j++) blot(g, x + (rnd() - 0.5) * r * 7, y + (rnd() - 0.5) * r * 7, r * (0.3 + rnd() * 0.5), '96,30,22', 0.34); }
   });
   map.anisotropy = 8;
   const floorMat = groundMaterial(map), top = new THREE.Mesh(new THREE.PlaneGeometry(7.1, 7.1), floorMat);
-  top.rotation.x = -PI / 2; top.receiveShadow = true;
+  top.rotation.x = -PI / 2; top.receiveShadow = true; const wu = floorMat.userData.u; wu.uWeave.value = 1; [[2.15, 2.2, 0.62, 1], [-2.25, -2.05, 0.55, 1], [-0.9, 1.35, 0.42, 0.7]].forEach((q, i) => wu.uDamp.value[i].set(...q)); // water: in the two corners where they sit, and where somebody has been down
   const sh = prints(R, R.side), P0 = HALF + 0.17, pad = (i, x, z) => ['pad' + i, 0.27, 1.22, x * (P0 - 0.0525), 0.88, z * (P0 - 0.0525), Math.atan2(-x, -z)];
   const sheetGeo = sheet([['skirt0', 7.1, 1.05, 0, F / 2, 3.55, 0], ['skirt1', 7.1, 1.05, 3.55, F / 2, 0, PI / 2], ['skirt0', 7.1, 1.05, 0, F / 2, -3.55, PI], ['skirt1', 7.1, 1.05, -3.55, F / 2, 0, -PI / 2], pad(0, 1, 1), pad(1, -1, -1), pad(2, 1, -1), pad(3, -1, 1), ...(A.side ? A.cloths || CLOTHS : [])], sh.at);
   const sheetMat = new THREE.MeshStandardMaterial({ map: sh.t, roughness: 0.72 }), printed = new THREE.Mesh(sheetGeo, sheetMat); printed.receiveShadow = true;
-  group.add(top, printed);
+  group.add(top, printed); top.renderOrder = ORDER.floor;
   owned.push(map, floorMat, top.geometry, sh.t, sheetMat, sheetGeo);
 
   // Posts, pads and ropes share one mesh with vertex colours.
@@ -74,7 +83,7 @@ function ring(A, px) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(k.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(k.N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(k.C, 3)); g.setIndex(k.I);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }), frame = new THREE.Mesh(g, m), ropes = elastic(m), near = veil(group, [[frame, elastic], [printed]]);
-  frame.receiveShadow = true;
+  frame.receiveShadow = true; frame.renderOrder = printed.renderOrder = ORDER.ring;
   group.add(frame);
   owned.push(g, m, ...near.owned);
   return { group, owned, floor: floorMat, ropes: ropes.sides, near };
@@ -318,7 +327,7 @@ export const ARENAS = {
   palestra: {
     build: palestra, gym: true, amb: ['#2b2a2c', '#241a14'], fog: '#2a1c14', exposure: 1.05, lift: '#040608', gain: [1.0, 1.0, 0.99], sat: 0.98,
     key: ['#ffeed6', 96], rims: [['#ffa860', 3.0], ['#7fc4d8', 2.0]], hemi: ['#8a8078', '#5a3c26', 0.85], env: ['#ffb768', '#8fb4d8', '#6a4a34'],
-    beams: [[-7.8, 4.4, -2.2, 1.5, 0, 0.6, 2.4], [-7.8, 4.4, 2.2, 1.5, 0, 4.4, 2.4], [-7.8, 4.4, -6.4, 1.5, 0, -3.6, 2.4]], beam: ['#ffae5e', 0.50], dust: ['#ffcf94', 1.0],
+    beams: [[-7.8, 3.9, -2.2, 1.5, 0, 0.6, -1.7], [-7.8, 3.9, 2.2, 1.5, 0, 4.4, -1.7], [-7.8, 3.9, -6.4, 1.5, 0, -3.6, -1.7]], beam: ['#ffae5e', 0.50], dust: ['#ffcf94', 1.0],
   },
 };
 
@@ -343,6 +352,34 @@ ARENAS.alba = {
 Object.assign(ARENAS, HALLS);
 Object.defineProperty(ARENAS, 'palace', { enumerable: true, get: () => PALACE }); // asked for when it is needed: palace.js itself needs this module
 
+/** The light that the floor throws up: its colour times what falls on it, a tenth of the main lamp and all of the light of the room, never so much that it looks like a lamp. */
+export function thrown(floor, key, hemi, out = new THREE.Color()) { return out.setRGB(...['r', 'g', 'b'].map((c) => Math.min(0.35, floor[c] * (key[c] * 0.10 + hemi[c])))); }
+let here = null; // the place that is on the screen
+
+const WIDER = 1.25, HAZE = 0.055, light = (c) => { const q = new THREE.Color(c); return 0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b; }; // a beam is wider and as much weaker than its lamp would have it; how bright the haze is over the crowd
+/** What the boxers reflect: this hall as it is seen from the middle of the ring. The lamps of the truss one by one, the screens where they stand with a strip
+ *  of coloured light on either side, a dim band of people, and darkness above. It gives on the whole the light that the skin of the boxers was chosen
+ *  under (see picture.test.mjs), and costs nothing in a fight: it is photographed once. Rows: place, size, colour times power; flat: it looks down, else at the ring. */
+export function mirror(A, led = []) {
+  const list = [], [e0, e1, e2] = A.env, put = (p, w, h, c, k, flat = false) => list.push({ p, w, h, flat, c: new THREE.Color(c).multiplyScalar(k) }), back = new THREE.Color(e2).multiplyScalar(A.side || A.gym ? 0.04 : 0.10);
+  put([0, -5, 0], 20, 20, e2, 0.5);
+  const panes = (x, y, z, w, h, c, k, nx, ny) => { const n = nx * ny, d = Math.hypot(x, z), a = w / nx, b = h / ny; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const u = (i + 0.5) * a - w / 2; put([x + (u * z) / d, y + (j + 0.5) * b - h / 2, z - (u * x) / d], a * 0.72, b * 0.8, c, k / 0.576); } }; // a window in its frame, or a row of lamps: as much light as from an open one
+  const people = () => { for (let i = 0; i < 16; i++) { const a = (i / 16) * PI * 2; put([Math.cos(a) * 9, 0.6, Math.sin(a) * 9], 3.5, 2.6, e2, 0.40 * (i % 3 ? 1.12 : 0.76)); } };
+  if (A.side) {
+    for (const [ax, az] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) for (let j = 0; j < 7; j++) { const t = ((j + 0.5) / 7 - 0.5) * 7.4; put([ax * 4 + (ax ? 0 : t), 5.4, az * 4 + (az ? 0 : t)], 0.52, 0.52, A.key[0], (8 * 7) / (7 * 0.52 * 0.52), true); }
+    for (const [x, y, z, w, h, c, k] of [[6, 2.2, -3.4, 2.0, 4, e0, 5], [-6, 2.2, -3.4, 2.0, 4, e1, 5], [6.4, 2.6, 3.6, 1.6, 3.4, e1, 3.2], [-6.4, 2.6, 3.6, 1.6, 3.4, e0, 3.2]]) {
+      const b = led.find((q) => q[0] * x > 0 && q[2] * z > 0), all = (w * h * k) / (x * x + y * y + z * z);
+      if (b) { const Y = b[1] + b[4] / 4, d2 = b[0] * b[0] + Y * Y + b[2] * b[2]; put([b[0], Y, b[2]], b[4], b[4] / 2, c, (0.28 * all * d2) / (b[4] * b[4] / 2)); }
+      panes(x, y, z, w, h, c, b ? k * 0.72 : k, 2, 1);
+    }
+    people();
+  } else if (A.gym) {
+    for (const x of [-1.7, 0, 1.7]) put([x, 6, 1.5], 1.05, 1.05, A.key[0], (9 * 17) / (3 * 1.05 * 1.05), true);
+    panes(6, 2.4, -2.6, 1.6, 4, e0, 5, 2, 3); panes(-6, 2.4, -2.6, 1.6, 4, e1, 4, 2, 3); panes(5, 4, 5, 1.4, 1.4, e0, 3, 2, 2); panes(-5, 4, 4, 1.4, 1.4, e0, 2, 2, 2); people();
+  } else { put([0, 6, 1.5], 5, 3.4, A.key[0], 9); put([6, 2.4, -2.6], 1.6, 4, e0, 5); put([-6, 2.4, -2.6], 1.6, 4, e1, 4); put([5, 4, 5], 1.4, 1.4, e0, 3); put([-5, 4, 4], 1.4, 1.4, e0, 2); }
+  return { back, list };
+}
+
 export class Arena {
   /** gym: which gym of the tour, see GYMS. */
   constructor(id, stage, gym = '') {
@@ -351,25 +388,33 @@ export class Arena {
     const add = (m) => { this.group.add(m); this.owned.push(m.geometry, m.material); if (m.material.map) this.owned.push(m.material.map); if (m.userData.tex) this.owned.push(m.userData.tex); this.glows.push(m); return m; };
     const kit = new Kit(), low = stage.tier === 0;
     A.build(kit, add, look || A.paint);
-    const shine = A.beams.map((b) => ({ at: b.slice(0, 3), to: b.slice(3, 6), r: b[6], color: A.beam[0], k: b[9] ?? A.beam[1], sway: b[7] ?? 0, speed: b[8] ?? 0 }));
+    const shine = A.beams.map((b) => ({ at: b.slice(0, 3), to: b.slice(3, 6), r: b[6] * WIDER, color: A.beam[0], k: (b[9] ?? A.beam[1]) / WIDER, sway: b[7] ?? 0, speed: b[8] ?? 0 })); let led = [];
     if (A.side) {
       (A.lamps || truss)(kit, { lamp: A.key[0], lamp2: A.wash[1], steel: A.steel }); (A.tables || ringside)(kit, { kit: A.ring.pads[0], old: A.old });
-      const led = A.led.map(([x, y, z, ry, w]) => [x, y, z, ry ?? (x ? Math.atan2(-x, -z) : z < 0 ? 0 : PI), w ?? A.ledW]);
+      led = A.led.map(([x, y, z, ry, w]) => [x, y, z, ry ?? (x ? Math.atan2(-x, -z) : z < 0 ? 0 : PI), w ?? A.ledW]);
       if (!A.hung) led.forEach(([x, y, z, ry, w], i) => { if (A.led[i].length < 4) tower(kit, x, z, ry, w, y, w / 2, A.steel); }); // the others hang from something
       for (const [x, y, z] of led.filter((q, i) => A.led[i].length < 4)) kit.lamp(x * 0.9, y + A.ledW * 0.25, z * 0.9, A.wash[x > 0 ? 1 : 0], 5, { wrap: 0.6 });
       this.boards = new Boards(led, { a: A.ring.pads[0], b: A.ring.pads[1], ink: A.ring.ink, title: A.title || A.ring.words[0], power: A.screen ?? 0.62 });
       this.group.add(this.boards.mesh);
-      // Beams that sweep the hall: from the corners of the truss to the crowd, and from the far ends up into the haze.
-      const T = 3.7;
-      if (!A.still) for (let i = 0; i < (low ? 4 : 8); i++) { const a = (i / (low ? 4 : 8)) * PI * 2 + 0.39, x = Math.sin(a), z = Math.cos(a), m = T / Math.max(Math.abs(x), Math.abs(z)); shine.push({ at: [x * m, TRUSS - 0.3, z * m], to: [x * 9.4, F, z * 9.4], r: 0.62, color: A.wash[i % 2], k: 0.55, sway: 2.2, speed: 0.45 + (i % 3) * 0.13 }); }
-      if (!A.still) for (const z of [-1, 1]) for (const x of low ? [-1, 1] : [-1, -0.45, 0.45, 1]) shine.push({ at: [x * 8.4, 4.6, z * 11.5], to: [x * 2.6, 9.5, z * 1.5], r: 1.0, color: A.wash[x * z > 0 ? 1 : 0], k: 0.50, sway: 3.2, speed: 0.36 + Math.abs(x) * 0.12 });
+      // Beams that sweep the crowd from the lamps of the truss, and others that go up from the top of it into the haze. Each has its lamp.
+      const T = 3.7, S = (T * 2) / 7, down = [[2 * S, -T], [-2 * S, T], [T, 2 * S], [-T, -2 * S], [-2 * S, -T], [2 * S, T]], up = [[-S, -T], [S, T], [T, -2 * S], [-T, 2 * S]];
+      if (!A.still) down.slice(0, low ? 4 : 6).forEach(([x, z], i) => { const q = 9.4 / Math.hypot(x, z); shine.push({ at: [x, TRUSS - 0.42, z], to: [x * q, F, z * q], r: 0.62 * WIDER, color: A.wash[i % 2], k: 0.55 / WIDER, sway: 2.2, speed: 0.45 + (i % 3) * 0.13 }); });
+      if (!A.still) up.slice(0, low ? 2 : 4).forEach(([x, z], i) => { const at = [x, TRUSS + 0.42, z], to = [x * 1.9, 12.5, z * 1.9]; riser(kit, at, to, A.wash[(i + 1) % 2]); shine.push({ at, to, r: 0.9 * WIDER, color: A.wash[(i + 1) % 2], k: 0.50 / WIDER, sway: 1.8, speed: 0.36 + i * 0.05 }); });
+      // Above the people the air is lit from below, and grows dark towards the roof.
+      if (!low) for (const [x, z] of [[0, -12.5], [0, 12.5], [-12.5, 0], [12.5, 0]]) shine.push({ at: [x, F + 0.6, z], to: [x, 11.5, z], r: -11, color: A.fog, k: HAZE / Math.max(0.02, light(A.fog)), sway: 0, speed: 0 });
     }
+    if (A.crowd) { this.crowd = new Crowd(stage.r, { ...A.crowd, wash: A.wash }); A.fill(this.crowd); chairs(kit, this.crowd.seats, A.ring.skirt); }
     this.set = kit.build(A.amb, detailLayers(), { fog: A.fog, near: A.gym ? 9 : 9, far: A.gym ? 30 : 34, fogMax: A.gym ? 0.35 : 0.72 });
     this.group.add(this.set); this.owned.push(this.set.geometry, this.set.material);
     if (A.ring) { const r = ring(A, low ? 1024 : 2048); this.group.add(r.group); this.owned.push(...r.owned); this.floor = r.floor; this.strings = r.ropes; this.near = r.near; }
-    if (A.crowd) { this.crowd = new Crowd(stage.r, { ...A.crowd, wash: A.wash }); A.fill(this.crowd); this.group.add(this.crowd.build()); }
+    if (A.gym) { this.shade = new Shade(); this.group.add(this.shade.mesh); }
+    if (this.crowd) this.group.add(this.crowd.build());
     this.beam = new Beams(shine); this.air = air(A.dust[0], A.dust[1]);
     this.group.add(this.beam.mesh, this.air); this.owned.push(this.beam.g, this.beam.m, this.air.geometry, this.air.material);
+    // What is solid is drawn from near to far: ring, canvas, people, walls, screens, and what hangs beyond them. A sky keeps its place: after everything.
+    if (A.ring || A.gym) { // not the road by the sea, whose sky is painted first and looks at no depth
+      this.set.renderOrder = ORDER.hall; if (this.crowd) this.crowd.mesh.renderOrder = ORDER.crowd; if (this.boards) this.boards.mesh.renderOrder = ORDER.boards;
+      for (const g of this.glows) if (!g.renderOrder && !g.material.transparent) g.renderOrder = ORDER.far; }
 
     // Real lights for the ring. They follow the camera, so the picture is lit well from every side: the main lamp
     // hangs across the shoulder the camera looks over, rakes the player's back and opens the opponent's face.
@@ -383,34 +428,40 @@ export class Arena {
     key.target.position.set(0, 0.9, -0.1);
     this.group.add(this.rig); this.place();
     this.base = { key: A.key[1], a: A.rims[0][1], b: A.rims[1][1], h: A.hemi[2] };
+    { // the floor seen from below: the canvas with a fifth of what is printed on it, the planks of the gym, or the road
+      const p = key.position, far = p.lengthSq(), floor = A.ring ? new THREE.Color(A.ring.mat).lerp(new THREE.Color(A.ring.line), 0.2) : new THREE.Color(A.gym ? (look || HOME).floor : '#8d8a84');
+      this.up = thrown(floor, new THREE.Color(A.key[0]).multiplyScalar((A.key[1] * p.y) / (far * Math.sqrt(far))), new THREE.Color(A.hemi[0]).multiplyScalar(A.hemi[2])); }
     this.shadowSize();
 
-    // Reflections: a few glowing panels in the colours of the place.
-    const env = new THREE.Scene(), pan = (x, y, z, w, h, c, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
-    env.background = new THREE.Color(A.env[2]).multiplyScalar(0.10);
-    pan(0, -5, 0, 20, 20, A.env[2], 0.5);
-    if (A.side) { // the four sides of the truss, and the coloured walls of the hall
-      for (const [x, z, w, h] of [[0, -4, 7, 1.0], [0, 4, 7, 1.0], [-4, 0, 1.0, 7], [4, 0, 1.0, 7]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(A.key[0]).multiplyScalar(8), side: THREE.DoubleSide })); m.position.set(x, 5.4, z); m.rotation.x = PI / 2; env.add(m); }
-      pan(6, 2.2, -3.4, 2.0, 4, A.env[0], 5); pan(-6, 2.2, -3.4, 2.0, 4, A.env[1], 5); pan(6.4, 2.6, 3.6, 1.6, 3.4, A.env[1], 3.2); pan(-6.4, 2.6, 3.6, 1.6, 3.4, A.env[0], 3.2);
-    } else { pan(0, 6, 1.5, 5, 3.4, A.key[0], 9); pan(6, 2.4, -2.6, 1.6, 4, A.env[0], 5); pan(-6, 2.4, -2.6, 1.6, 4, A.env[1], 4); pan(5, 4, 5, 1.4, 1.4, A.env[0], 3); pan(-5, 4, 4, 1.4, 1.4, A.env[0], 2); }
+    // Reflections: what shiny leather, satin and wet skin show of this place.
+    const env = new THREE.Scene(), M = mirror(A, led); env.background = M.back;
+    for (const q of M.list) { const m = new THREE.Mesh(new THREE.PlaneGeometry(q.w, q.h), new THREE.MeshBasicMaterial({ color: q.c, side: THREE.DoubleSide })); m.position.set(...q.p); if (q.flat) m.rotation.x = PI / 2; else m.lookAt(0, 0, 0); env.add(m); }
     const pm = new THREE.PMREMGenerator(stage.r);
     this.envRT = pm.fromScene(env, 0.03);
     pm.dispose();
     env.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
   }
 
-  shadowSize() { const s = [1024, 1536, 2048, 2048][this.stage.tier]; this.key.shadow.radius = [1, 1, 2, 2][this.stage.tier]; /* the width of the soft edge: see shade.js */ if (this.key.shadow.mapSize.x !== s) { this.key.shadow.mapSize.set(s, s); if (this.key.shadow.map) { this.key.shadow.map.dispose(); this.key.shadow.map = null; } } }
+  /** The map of the shadows has the size that this level asks for. Only the place on the screen has one: see leave(). */
+  shadowSize() {
+    const s = [1024, 1536, 2048, 2048][this.stage.tier], S = this.key.shadow; S.radius = [1, 1, 2, 2][this.stage.tier]; // the width of the soft edge: see shade.js
+    if (S.mapSize.x !== s) { S.mapSize.set(s, s); this.unmap(); }
+    if (!S.map && here === this) { S.map = shadowMap(s); S.camera.updateProjectionMatrix(); }
+  }
+  unmap() { const S = this.key.shadow; if (S.map) { S.map.dispose(); S.map = null; } }
 
   enter(scene) {
     const A = this.A, fx = this.stage.fx;
     scene.add(this.group);
+    for (const o of this.group.children) if (o.material && !o.material.depthTest && !o.material.transparent) o.renderOrder = ORDER.boxer - 1; // a sky that looks at no depth comes before everybody
     scene.background = null; // black, and far
     scene.environment = this.envRT.texture; scene.environmentIntensity = 0.5; scene.environmentRotation.set(0, 0, 0);
     this.scene = scene;
     fx.exposure = A.exposure; fx.sat = A.sat; fx.lift.set(A.lift); fx.gain.setRGB(...A.gain);
-    this.key.shadow.needsUpdate = true;
+    here = this; this.shadowSize(); this.key.shadow.needsUpdate = true; BOUNCE.value.copy(this.up).multiplyScalar(this.dim);
   }
-  leave() { this.group.removeFromParent(); }
+  /** The heaviest thing a place has is the map of its shadows (20 MB): it goes when the place leaves the screen, and is made again when it comes back. */
+  leave() { this.group.removeFromParent(); if (here !== this) return; here = null; this.unmap(); BOUNCE.value.setRGB(0, 0, 0); }
 
   /** Hangs the lamps for a camera on the player's left (side 1) or right (-1) shoulder. */
   place() {
@@ -430,16 +481,18 @@ export class Arena {
     u.uDim.value = d; u.uGlow.value = 0.06 + 0.94 * d;
     this.key.intensity = this.base.key * d; this.rimA.intensity = this.base.a * (0.10 + 0.9 * d); this.rimB.intensity = this.base.b * (0.22 + 0.78 * d); this.hemi.intensity = this.base.h * (0.04 + 0.96 * d);
     if (this.scene) this.scene.environmentIntensity = 0.5 * (0.05 + 0.95 * d);
+    if (here === this) BOUNCE.value.copy(this.up).multiplyScalar(d);
     for (const g of this.glows) { const m = g.material; if (m.uniforms) { if (m.uniforms.uT) m.uniforms.uT.value = this.t; if (m.uniforms.uDim) m.uniforms.uDim.value = d; if (m.uniforms.uPx) m.uniforms.uPx.value = this.stage.sh; } else if (m.color && g.userData.power) m.color.setScalar(g.userData.power * (0.08 + 0.92 * d)); }
     this.wild = Math.max(0, (this.wild || 0) - dt * 0.35);
     this.beam.u.uT.value += dt * (1 + this.wild * 1.2); this.beam.u.uWild.value = this.wild; this.air.material.uniforms.uT.value = this.t;
     this.beam.u.uDim.value = this.air.material.uniforms.uDim.value = d;
     if (this.boards) this.boards.update(dt, d);
     this.air.material.uniforms.uPx.value = this.stage.sh;
-    if (this.crowd) { this.crowd.u.uDim.value = 0.06 + 0.94 * d; this.crowd.update(dt); }
+    if (this.crowd) { this.crowd.u.uDim.value = 0.06 + 0.94 * d; this.crowd.faces(rigs); this.crowd.update(dt); }
     if (Math.abs(side - this.side) > 1e-3) { this.side += Math.max(-dt * 2.4, Math.min(dt * 2.4, side - this.side)); this.place(); }
     this.rig.rotation.y = yaw; if (this.scene && !this.A.gym) this.scene.environmentRotation.y = yaw;
     if (focus) this.rig.position.set(focus.x, 0, focus.z);
+    if (this.shade && this.scene) this.shade.step(this.scene);
     if (this.strings) this.swing(dt, rigs);
     if (this.floor) {
       const u2 = this.floor.userData.u, c = Math.cos(yaw), q = Math.sin(yaw), to = (v, x, y, z) => v.set(x * c + z * q, y, z * c - x * q).normalize();
@@ -462,5 +515,5 @@ export class Arena {
   }
   /** The beams run and the crowd rises: knockdowns, the bell, the winner. */
   frenzy(k = 1) { this.wild = Math.max(this.wild || 0, k); }
-  dispose() { this.leave(); for (const o of this.owned) o.dispose(); if (this.crowd) this.crowd.dispose(); if (this.boards) this.boards.dispose(); this.envRT.dispose(); if (this.key.shadow.map) this.key.shadow.map.dispose(); }
+  dispose() { this.leave(); for (const o of this.owned) o.dispose(); if (this.crowd) this.crowd.dispose(); if (this.boards) this.boards.dispose(); if (this.shade) this.shade.dispose(); this.envRT.dispose(); this.unmap(); }
 }

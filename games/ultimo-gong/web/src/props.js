@@ -40,7 +40,7 @@ export function bagMesh() {
   const link = new THREE.TorusGeometry(0.030, 0.008, 5, 10); const chain = new THREE.InstancedMesh(link, steel, 40), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = V(1, 1.35, 1);
   for (let i = 0; i < 40; i++) chain.setMatrixAt(i, m.compose(t1.set(0, -1.30 + i * 0.062, 0), q.setFromEuler(e.set(0, i % 2 ? PI / 2 : 0, 0)), one));
   for (let i = 0; i < 4; i++) { const a = i * PI / 2 + 0.4, s = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.25, 5), steel); s.position.set(Math.cos(a) * 0.07, -1.37, Math.sin(a) * 0.07); s.rotation.set(Math.sin(a) * -0.6, 0, Math.cos(a) * 0.6); pivot.add(s); }
-  pivot.add(chain); pivot.userData = { body, skin: b };
+  pivot.add(chain); pivot.userData = { body, skin: b, hangs: { y: -2.52, r: 0.24 } }; // hangs: how far under the hook its end is, and how wide: see Shade in ground.js
   return pivot;
 }
 /** Jump rope: a tube whose points are recomputed every frame. */
