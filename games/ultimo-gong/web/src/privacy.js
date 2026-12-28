@@ -85,7 +85,7 @@ export class Privacy {
   get stuck() { const b = this.waits; return !!this.app.member && !this.app.accounts && (!b || b.coins > 0 || b.gems > 0); }
   /** Off to the career, with the question of the shop (market.js): the Monete first, and then this again for the gems. */
   async carry(el) {
-    el?.closest?.('.modal')?.remove(); const A = await this.account(); if (!A) return; const b = this.waits || {}, cur = ['coins', 'gems'].find((k) => b[k] > 0), again = () => { if (this.app.ui.root.querySelector('[data-at="privacy"]')) this.page(); }; if (!cur) { again(); return this.app.toast(T.privacy.carryNone); } (await A.store())?.carry(cur, b[cur], '', again);
+    if (this.app.quick?.()) return; el?.closest?.('.modal')?.remove(); const c = this.app.career, has = () => `${c?.s?.purse} ${c?.s?.gems}`, had = has(), A = await this.account(); if (!A) return; const b = this.waits || {}, cur = ['coins', 'gems'].find((k) => b[k] > 0), again = () => { if (this.app.ui.root.querySelector('[data-at="privacy"]')) this.page(); }; if (!cur) { again(); if (has() === had) this.app.toast(T.privacy.carryNone); return; } (await A.store())?.carry(cur, b[cur], '', again);
   }
   /** What goes with the profile. Until the server has said what is there, everything that could be. */
   losing() { const s = this.app.acc?.state, l = s?.orders || []; return T.privacy.eraseSay(s ? { wait: T.money.both(this.waits), some: l.some((o) => o.left > 0), paid: l.length > 0 || !!s.noads } : {}); }
@@ -98,5 +98,5 @@ export class Privacy {
     const P = T.privacy; el.closest('.modal').remove(); const e = this.up(`<h2>${P.eraseSure}</h2><p>${this.losing()}</p><label class="ok7"><input type="checkbox"><span>${P.eraseTick}</span></label><div class="ways">${btn('prv', P.eraseNo, '', 'shut')}<button class="btn red" data-a="prv" data-v="eraseYes" disabled>${P.eraseYes}</button></div>`, P.eraseSure);
     const box = e.querySelector('input'); box.onchange = () => { e.querySelector('[data-v="eraseYes"]').disabled = !box.checked; };
   }
-  async erase(el) { const A = await this.account(); if (!A) return; const out = await A.talk('erase', { sure: true }, el); if (!out) return; if (out.error && out.error !== 'auth') return this.app.toast(T.online.errors[out.error] || T.online.errors.bad); A.forget(); this.page(); this.app.toast(T.privacy.erased); }
+  async erase(el) { const A = await this.account(); if (!A) return; const no = await A.leaving(el); if (no !== '') return no && this.app.toast(T.online.errors[no]); if (el?.isConnected === false) return; const out = await A.talk('erase', { sure: true }, el); if (!out) return; if (out.error && out.error !== 'auth') return this.app.toast(T.online.errors[out.error] || T.online.errors.bad); A.forget(); this.page(); this.app.toast(T.privacy.erased); }
 }

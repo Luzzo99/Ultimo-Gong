@@ -111,9 +111,9 @@ export class Friend {
   heard(m) {
     const S = this.s; if (!S) return;
     switch (m.t) {
-      case 'hi': this.keep(); if (S.phase === 'joining') { S.phase = 'lobby'; this.line.pace(false); this.show(); } break;
+      case 'hi': this.keep(); if (S.phase === 'joining') { S.phase = 'lobby'; this.line.pace(false); this.show(); } else this.repeat(); break;
       case 'go': if (!(m.resume && S.match && S.n === m.n)) { if (m.over) this.missed(m); else this.go(m); } break;
-      case 's': if (S.match) { S.match.receive(m); if (m.ev?.some((e) => e.ev === 'over' && e.how === 'ABBANDONO')) this.over(); } break;
+      case 's': if (S.match) { S.match.receive(m); if (m.full && S.on) { S.have = m.left; this.level(); } if (m.ev?.some((e) => e.ev === 'over' && e.how === 'ABBANDONO')) this.over(); } break;
       case 'pong': if (S.match && this.line.rtt !== null) S.match.rtt = this.line.rtt; break;
       case 'wait': Object.assign(S, { away: m.on ? performance.now() + (m.ms || 0) : 0, why: m.why || '', all: m.all ?? null }); this.freeze(); break;
       case 'back': S.rest = m.all; if (S.phase === 'fight') this.app.hud.hint(T.net.backIn(Math.round(m.all / 1000)), 4500); break;
@@ -165,17 +165,30 @@ export class Friend {
     const S = this.s; if (!S) return;
     S.phase = 'fight'; this.line?.measure(); if (this.line) this.line.load = false; if (S.back) { S.back = false; this.line?.send({ t: 'away', on: false }); } this.line?.send({ t: 'ready' });
     if (S.match.phase === 'break') return this.app.corner(); // he has come back between two rounds
-    if (S.match.phase === 'ready') this.app.hud.hint(T.net.ready(this.theirName), 20000);
+    if (S.match.phase === 'count') return this.level(); // or while somebody is on the canvas
+    this.waits();
+  }
+  /** Before the bell: who it is that is waited for, and the way out. Until it rings, because a slow phone can take longer than anybody thinks. */
+  waits() { const S = this.s; if (S?.phase !== 'fight' || S.match.phase !== 'ready') return; S.quiet = true; this.app.hud.hint(`${T.net.ready(this.theirName)} ${T.net.way}`, 900000); }
+  /** What he said while the line was down has reached nobody: it is said again. */
+  repeat() { const S = this.s; if (S.phase === 'result') { if (S.again) this.line?.send({ t: 'again' }); } else if (S.phase === 'corner') { if (S.choice) S.match.corner(S.choice); } else if (S.phase === 'fight' && S.match.phase === 'ready') this.line?.send({ t: 'ready' }); }
+  /** Back on the line: what happened meanwhile was told to nobody. The ring on this glass, its sounds and its words are put as the rules have it: who lies, who stands, whether the bell has rung, and whether there is a corner. */
+  level() {
+    const S = this.s, a = this.app, B = a.bout, m = S.match, c = m.count; if (!B || (S.phase !== 'fight' && S.phase !== 'corner')) return;
+    if (m.phase !== 'break' && (S.phase === 'corner' || (S.quiet && m.phase !== 'ready'))) this.bell();
+    if (m.phase === 'break') { if (S.phase === 'fight') a.corner(); else if (S.have !== undefined) S.ends = performance.now() + S.have; return; }
+    const lies = B.a.fall ? 'p' : B.b.fall ? 'f' : '', who = m.phase === 'count' && !c.up ? c.who : ''; if (lies === who || !['fight', 'count'].includes(m.phase)) return;
+    B.again(); a.hud.number(0); a.hud.rise(who === 'p' && !c.tko); a.sound.muffle(!!who, who === 'f'); if (!who) return; a.sound.target = 0.25; a.input.release(); if (who === 'p' && a.sheet) a.resume();
   }
   bell() {
     const S = this.s; if (!S) return;
-    S.chose = false; this.app.hud.hush();
+    S.chose = S.quiet = false; S.have = undefined; this.app.hud.hush();
     if (S.phase === 'corner') { S.phase = 'fight'; this.app.leaveCorner(S.choice || 'water'); }
   }
   /** Between rounds. redraw: the same corner, with something new to say. */
   corner(redraw = false) {
     const S = this.s; if (!S) return;
-    if (!redraw) { S.phase = 'corner'; S.choice = ''; S.ends = performance.now() + (CORNER - LATE) * 1000; }
+    if (!redraw) { S.phase = 'corner'; S.choice = ''; S.ends = performance.now() + (S.have ?? (CORNER - LATE) * 1000); }
     this.app.ui.netCorner(S.match, { name: this.theirName, choice: S.choice, chose: S.chose, left: this.seconds(S.ends) });
   }
   choose(v) {
@@ -205,7 +218,7 @@ export class Friend {
     const text = !S ? '' : S.cut ? (on && S.match.phase !== 'ready' && left ? N.cutIn(left) : N.cut) : S.away && on ? (S.why === 'load' ? N.waitLoad(name, left) : N.waitFor(name, left)) + (S.all !== null ? ` ${N.thenWon}` : bell) : '';
     if (!text) { if (this.el) this.el.hidden = true; return; }
     if (!this.el) { this.el = document.createElement('div'); this.el.className = 'netnote'; this.el.setAttribute('role', 'status'); document.body.append(this.el); }
-    this.el.hidden = false; if (this.el.textContent !== text) this.el.textContent = text;
+    this.el.hidden = false; this.el.className = this.app.ui.root.querySelector('.modal') ? 'netnote low' : 'netnote'; if (this.el.textContent !== text) this.el.textContent = text;
   }
   /** Four times a second: the seconds that run, and how long an order takes to come back. */
   tick() {

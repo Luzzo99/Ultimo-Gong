@@ -193,12 +193,12 @@ test('no page writes over a method of the interface: what one page leaves behind
   }
 });
 test('on a slow phone the second touch comes after the page has been drawn again: it takes nothing that has come under the finger since', () => {
-  const real = Date.now, frames = [], raf = globalThis.requestAnimationFrame; let t = real(); Date.now = () => t; globalThis.requestAnimationFrame = (f) => frames.push(f); const paint = (ms) => { t += ms; for (const f of frames.splice(0)) f(t); };
+  const real = Date.now, frames = [], raf = globalThis.requestAnimationFrame; let t = real(); Date.now = performance.now = () => t; globalThis.requestAnimationFrame = (f) => frames.push(f); const paint = (ms) => { t += ms; for (const f of frames.splice(0)) f(t); };
   try {
     let c = today({ wins: 1, kos: 5 }, { rec: { w: 6, l: 0, d: 0, ko: 5 } }), A = game(c); const ready = () => c.claims().filter((x) => x.ok).map((x) => x.id), l = ready(); assert.ok(l.length > 1, l.join());
     A.press('claim', l[0], 'prizes'); paint(700); paint(700); t += 100; A.press('claim', l[1], 'prizes'); assert.deepEqual(ready(), l.slice(1), 'only the one that he touched'); t += 500; A.press('claim', l[1], 'prizes'); assert.deepEqual(ready(), l.slice(2), 'and the next one when he wants it');
     c = today({}, { purse: 5000, sessions: 3 }); A = game(c); A.press('buy', 'session'); paint(700); paint(700); t += 100; A.press('buy', 'session'); assert.equal(c.s.sessions, 4, 'one purchase');
-  } finally { Date.now = real; globalThis.requestAnimationFrame = raf; }
+  } finally { Date.now = real; delete performance.now; globalThis.requestAnimationFrame = raf; }
 });
 test('two quick touches pay once, on every button that pays; a moment later the second one is another purchase', () => {
   const c = today({}, { purse: 5000, sessions: 3 }), A = game(c); A.press('buy', 'g_molo'); A.press('buy', 'g_molo'); A.press('bare', 'gloves'); assert.equal(c.s.purse, 5000 - ECO.gear.g_molo[0]); assert.equal(c.s.gear.gloves, 'g_molo', 'and it is still on him'); assert.equal(A.log.filter((x) => x === 'coins').length, 1); assert.ok(A.log.some((x) => x[1] === T.money.shop.got('Banchina')));
@@ -206,8 +206,8 @@ test('two quick touches pay once, on every button that pays; a moment later the 
 });
 test('gems and packs are asked about first, with the price; no takes nothing, and a price that has moved meanwhile is not paid', () => {
   const c = today({}, { purse: 90000, gems: 500 }), A = game(c), last = () => A.log.at(-1); A.press('buy', 'k_sale:gems'); assert.deepEqual([last()[0], last()[3], last()[5]], ['ask', 'buyYes', 'buyNo']); assert.ok(last()[1].includes(T.gm(ECO.gear.k_sale[1])) && last()[1].includes('sale') === c.s.own.includes('x') || last()[1].includes(wareName('k_sale'))); assert.equal(c.s.gems, 500);
-  A.press('buyNo'); assert.equal(last()[0], 'locker'); A.press('buyYes'); assert.equal(c.s.gems, 500, 'no was no'); A.press('buy', 'k_sale:gems'); A.press('buyYes'); A.press('buyYes'); assert.equal(c.s.gems, 500 - ECO.gear.k_sale[1]); assert.ok(c.s.own.includes('k_sale')); A.later();
-  A.press('buy', 'p_ottone'); assert.equal(last()[0], 'ask'); assert.ok(last()[1].includes(T.pt(c.price('p_ottone').coins))); assert.ok(last()[6].includes('Banda d’ottone')); c.s.own.push('g_ottone'); const p = c.s.purse; A.press('buyYes'); assert.equal(c.s.purse, p, 'the sum is another one now'); assert.ok(A.log.some((x) => x[1] === T.store.moved)); A.press('buy', 'p_ottone'); const n = c.price('p_ottone').coins; A.press('buyYes'); assert.equal(c.s.purse, p - n); assert.ok(c.s.own.includes('b_ottone'));
+  A.press('buyNo'); assert.equal(last()[0], 'locker'); A.press('buyYes'); assert.equal(c.s.gems, 500, 'no was no'); A.press('buy', 'k_sale:gems'); A.press('buyYes'); assert.equal(c.s.gems, 500, 'a yes that comes with the question is the second of two quick touches: nobody has read it'); A.askAt = 0; A.press('buyYes'); A.press('buyYes'); assert.equal(c.s.gems, 500 - ECO.gear.k_sale[1]); assert.ok(c.s.own.includes('k_sale')); A.later();
+  A.press('buy', 'p_ottone'); assert.equal(last()[0], 'ask'); assert.ok(last()[1].includes(T.pt(c.price('p_ottone').coins))); assert.ok(last()[6].includes('Banda d’ottone')); c.s.own.push('g_ottone'); const p = c.s.purse; A.askAt = 0; A.press('buyYes'); assert.equal(c.s.purse, p, 'the sum is another one now'); assert.ok(A.log.some((x) => x[1] === T.store.moved)); A.press('buy', 'p_ottone'); const n = c.price('p_ottone').coins; A.askAt = 0; A.press('buyYes'); assert.equal(c.s.purse, p - n); assert.ok(c.s.own.includes('b_ottone'));
   A.later(); c.s.gems = 0; A.press('buy', 'k_brace:gems'); assert.equal(last()[0], 'locker', 'what cannot be paid is not asked about');
 });
 test('back from the page of the moves to the shelf he was on; and a page that he has left is not drawn again by a video that comes late', async () => {

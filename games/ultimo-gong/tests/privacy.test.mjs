@@ -49,7 +49,7 @@ test('the page of the settings: only what this phone can do, and the statistics 
 });
 
 test('to delete the account it takes two yeses and a tick, and then nothing of it stays', async () => {
-  const w = world(), said = []; let gone = 0; w.app.member = true; w.app.account = async () => ({ state: {}, talk: async (op, b) => { said.push([op, b]); return op === 'erase' ? { ok: true } : { data: { gems: 3 } }; }, forget: () => { gone++; w.app.member = false; } }); w.P.take('erase'); assert.match(w.up[0].html, /data-v="eraseGo"/); assert.deepEqual(said, []);
+  const w = world(), said = []; let gone = 0; w.app.member = true; w.app.account = async () => ({ state: {}, leaving: async () => '', talk: async (op, b) => { said.push([op, b]); return op === 'erase' ? { ok: true } : { data: { gems: 3 } }; }, forget: () => { gone++; w.app.member = false; } }); w.P.take('erase'); assert.match(w.up[0].html, /data-v="eraseGo"/); assert.deepEqual(said, []);
   const box = {}, btn = {}; w.app.ui.add = (h) => { const e = { html: h, isConnected: true, remove() {}, querySelector: (q) => (q === 'input' ? box : btn) }; w.up.push(e); return e; }; w.P.take('eraseGo', { closest: () => w.up[0] }); assert.match(w.up.at(-1).html, /eraseYes" disabled/); assert.deepEqual(said, []); box.checked = true; box.onchange(); assert.equal(btn.disabled, false); await w.P.erase(null); assert.deepEqual(said, [['erase', { sure: true }]]); assert.equal(gone, 1); assert.equal(w.toasts.at(-1), T.privacy.erased);
 });
 

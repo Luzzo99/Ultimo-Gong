@@ -36,7 +36,7 @@ parte; quando non è più possibile, sparisce.
 - Il gesto «giù e su» funziona ancora. In **Controlli > Mosse speciali** si può tenere solo quello.
 - Con il pulsante attivo, le due dita insieme valgono come gesto speciale solo se sono entrambe a destra: prima, un jab dato
   mentre si appoggiava il pollice sinistro poteva essere preso per una mossa speciale.
-- Con tastiera e controller al suo posto c'è un'etichetta con il tasto.
+- Con tastiera e controller al suo posto c'è un'etichetta con il tasto. Il colpo firma vale da vicino anche lì: da lontano si legge «Troppo lontano» e la grinta resta.
 
 ## Sequenze
 

@@ -291,7 +291,7 @@ export class App {
     if (best) { this.walked(best); this.sound.ui('move'); }
   }
   walked(e) { if (this.navEl) this.navEl.classList.remove('navon'); this.navEl = e || null; if (e) { e.classList.add('navon'); try { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); } catch { /* gone */ } } const L = this.lobby; if (L && L.inside && this.world === L) L.dir.peek(e && e.closest('.home') && e.dataset.a in PAGES ? e.dataset.a : ''); }
-  resize() { this.stage.resize(); this.layout(); this.dirty = true; if (this.world === this.atlas.globe) this.atlas.look(true); if (this.gym && this.world === this.gym && this.gym.name === 'hub') this.gym.pose(); }
+  resize() { this.stage.resize(); this.layout(); this.dirty = true; if (this.world && this.world === this.atlas.globe) this.atlas.look(true); if (this.gym && this.world === this.gym && this.gym.name === 'hub') this.gym.pose(); }
   away() {
     if (this.friend.active) { this.friend.away(true); this.input.release(); } else if (['fight', 'intro', 'drill', 'lesson'].includes(this.mode) && !this.paused) this.pause(); // against another phone nothing stops: the server is told, and waits a little
     this.keep(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {});
@@ -329,7 +329,7 @@ export class App {
       go: () => this.told('go', v, () => this.depart(v)), camp: () => this.camp(v),
       fight: () => this.told('fight', v, () => this.fight(v)), corner: () => (this.friend.active ? this.friend.choose(v) : this.leaveCorner(v)), after: () => this.after(),
       online: () => this.live(), netHome: () => { this.friend.drop(); this.netHome(); }, netMe: () => this.friend.select(v), netCreate: () => this.friend.create(), netJoin: () => this.friend.join(), netShare: () => this.friend.share(),
-      netLeave: () => this.friend.leave(), netBack: () => this.friend.show(), netAgain: () => this.friend.again(), netOut: () => this.friend.leave(), netForfeit: () => this.friend.leave(), netStay: () => el.closest('.modal').remove(),
+      netLeave: () => this.friend.leave(), netBack: () => this.friend.show(), netAgain: () => this.friend.again(), netOut: () => this.friend.leave(), netForfeit: () => { if (!this.hasty()) this.friend.leave(); }, netStay: () => el.closest('.modal').remove(),
       career: () => this.road(), quick: () => this.freePage(), multi: () => this.post(), custom: () => { const at = el.closest('[data-page]')?.dataset.page; if (at === 'me' || at === 'home') this.ownFrom = at === 'me' ? 'me' : 'hub'; this.mirror(); }, rank: () => this.ranking(), // the entries of the main menu, with train and options
       train: () => this.wall(), pupils: () => { this.picking = !this.picking; this.ui.train(this.picking); }, pupil: () => { if (this.career.coach(v)) this.wall(true); }, book: () => { this.veil(false); this.ui.book(); },
       drill: async () => { const [k, l] = v.split(':'), page = () => this.ui.root.firstElementChild?.dataset.page, at = page(); await this.bodied(); if (page() !== at || !(await this.settle())) return; this.swap(this.athlete); if (!(await this.outside(k))) return; this.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.ui.drillIntro(k, Math.min(l === undefined ? 9 : +l, this.career.top(k)), this.input.padded ? T.pads.drills[k]((...a) => this.key(...a) || '?') : this.desk ? T.drills[k].keys : ''); }, drillGo: () => this.startDrill(v),
@@ -352,7 +352,7 @@ export class App {
       privacy: () => { this.veil(false); this.host.privacy.page(); }, prv: () => this.host.privacy.take(v, el), notice: () => shell.url(v),
       diagCopy: async () => { const no = () => { const e = this.ui.root.querySelector('.diag'); if (e) { const r = document.createRange(); r.selectNodeContents(e); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } this.toast(T.diag.noCopy); }; if (await shell.copy(this.report())) this.toast(T.diag.copied); else no(); },
       ctlReset: () => { Object.assign(s.set, CONTROLS); this.career.save(); this.controls(); this.ui.controls(undefined, true); this.toast(T.controls.resetDone); },
-      resetAsk: () => this.ui.confirm(T.options.resetAsk, T.options.resetYes, 'resetYes', T.options.resetNo, 'options', T.money.again.say(this.career.s.eco.bank > 0)), resetYes: () => { this.career.reset(); this.create(); },
+      resetAsk: () => { this.asks5(); this.ui.confirm(T.options.resetAsk, T.options.resetYes, 'resetYes', T.options.resetNo, 'options', T.money.again.say(this.career.s.eco.bank > 0)); }, resetYes: () => { if (this.hasty()) return; this.career.reset(); this.create(); }, // nor is a whole career lost for the second of two quick touches
       pause: () => this.pause(), resume: () => this.resume(), quit: () => this.quit(),
     }[a] || this.doRing(v, el)[a] || this.doCareer(v, el)[a];
     if (go) go();
@@ -490,7 +490,7 @@ export class App {
     const M = this.mail, me = this.career.player(); if (text !== undefined) { this.postCode = text; this.wrong = ''; if (!text) M.done(); else if (!M.take(text)) { M.done(); this.wrong = find(text).k; } }
     if (this.wrong === 'live' && this.friend.offered) this.wrong = ''; // the ring has opened again since then
     this.face = ''; const j = M.waiting ? M.open(this.career) : null, ok = !!j && !!j.c, other = ok && this.sent?.text !== j.text; if (other) { this.guest = rival(j.c, { mine: me.look }); this.fought = null; } this.sent = ok ? j : null; if (!ok) this.guest = null;
-    const again = this.lobby.rival !== this.guest; this.lobby.rival = this.guest; this.seat('multi', me, { again }); this.ui.multi({ guest: this.guest, sent: this.sent, even: !!this.even, fought: this.fought, code: ok ? '' : this.postCode || '', bad: ok ? '' : j ? j.k : this.wrong || '' });
+    const again = this.lobby.rival !== this.guest; this.lobby.rival = this.guest; this.seat('multi', me, { again }); this.ui.multi({ guest: this.guest, sent: this.sent, even: this.even ?? true, fought: this.fought, code: ok ? '' : this.postCode || '', bad: ok ? '' : j ? j.k : this.wrong || '' });
     this.lit = this.friend.offered; this.host.remote.ask(); // the owner may have stopped the live fights: heardLive()
   }
   postOpen() { const i = this.ui.root.querySelector('[data-i=postCode]'); this.post(i ? i.value : this.postCode || ''); this.sound.ui(this.guest || !this.ui.root.querySelector('.multi') ? 'open' : 'no'); }
@@ -511,8 +511,8 @@ export class App {
     if ((await shell.share(l.share)) !== 'no') return;
     if (await shell.copy(l.copy)) this.toast(T.menu.post.copied); else this.ui.postCode(l.copy);
   }
-  /** The fight against him, led by the computer. */
-  guestCard() { return { ...duel(this.career, this.sent.c, { even: !!this.even }), back: 'multi' }; }
+  /** The fight against him, led by the computer: on even terms, until somebody chooses otherwise. The sessions that a career may have paid for count only if he wants them to. */
+  guestCard() { return { ...duel(this.career, this.sent.c, { even: this.even ?? true }), back: 'multi' }; }
 
   // ---- lesson and exercises -------------------------------------------------------------------------
   /** The page of the gym, with whoever trains in the picture. pick: the faces are open. */
@@ -768,11 +768,11 @@ export class App {
       case 'foot': S.play('step', { v: Math.min(0.18, 0.05 + e.v * 0.07) * (me ? 1 : 0.8), room: 0.08 }); break;
       case 'ropes': S.play('swish', { v: 0.25 + Math.min(0.3, e.speed * 0.18), r: 0.6 }); S.play('body', { v: 0.12 + Math.min(0.2, e.speed * 0.1), r: 0.7 }); if (me && e.speed > 0.9) this.buzz('light'); break;
       case 'whiff': if (me && novice && e.why === 'short' && (this.shorts = (this.shorts || 0) + 1) > 1 && h.tip('far', 3)) this.shorts = 0; break;
-      case 'parry': S.play('parry', { v: 0.6, room: 0.2 }); S.play('block', { v: 0.7 }); h.pop(C.parry, 'cool'); this.buzz('success'); break;
+      case 'parry': S.play('parry', { v: 0.6, room: 0.2 }); S.play('block', { v: 0.7 }); h.pop(C.parry, me ? 'cool' : 'bad sm'); this.buzz(me ? 'success' : 'light'); break;
       case 'block': S.play('block', { v: 0.45 + Math.min(0.4, e.power * 0.03), pan: e.side === 'L' ? -0.12 : 0.12 }); if (me) this.buzz('light'); else if (learn && (this.blocked = (this.blocked || 0) + 1) > 4) { this.blocked = 0; h.tip(m.f.guardLow ? 'low' : 'covered'); } break;
       case 'guardbreak': S.play('crush', { v: 0.7 }); h.pop(me ? C.guardP : C.guardF, me ? 'bad' : 'hot'); this.buzz('heavy'); break;
       case 'hit': {
-        const p = e.power; if (e.beat) { this.blow(e); break; } if (e.move) { S.play('crush', { v: 0.6, r: 1.15 }); this.thumped(e); S.cheer(me ? 0.5 : 0.95); this.buzz('heavy'); h.pop(T.moves[e.move].name, me ? 'bad' : 'hot', T.moves[e.move].did); this.landed = e.move; break; }
+        const p = e.power; if (e.beat) { this.blow(e); break; } if (e.move) { S.play('crush', { v: 0.6, r: 1.15 }); this.thumped(e); S.cheer(me ? 0.5 : 0.95); this.buzz('heavy'); h.pop(T.moves[e.move].name, me ? 'bad' : 'hot', me ? '' : T.moves[e.move].did); this.landed = e.move; break; }
         this.landed = '';
         this.thumped(e);
         if (me) { this.buzz(p > 0.5 ? 'heavy' : 'medium'); if (e.tag === 'caught') h.pop(C.caught, 'bad sm'); } else {
@@ -796,7 +796,7 @@ export class App {
       case 'wall': h.pop(C.wall, 'bad'); break;
       case 'wallbreak': h.pop(C.wallbreak, 'bad'); break;
       case 'shove': S.play('swish', { v: 0.5, r: 0.7 }); h.pop(C.shove, 'sm'); break;
-      case 'knockdown': h.hush(); S.play('crush', { v: 1.2, room: 0.5 }); S.cheer(1); S.muffle(true, !me); S.target = 0.25; this.buzz('heavy'); this.input.release(); this.hold(); if (me && m.rescue && m.rule !== 'sudden') this.reel().catch(() => {}); /* a video, in case he needs one: ready before it is asked for */ if (me) h.soon(1500, () => { if (m.phase === 'count' && !m.count.up && !m.count.tko) h.rise(true); }); break;
+      case 'knockdown': h.hush(); S.play('crush', { v: 1.2, room: 0.5 }); S.cheer(1); S.muffle(true, !me); S.target = 0.25; this.buzz('heavy'); this.input.release(); this.hold(); if (me && this.sheet) this.resume(); /* live, with a page over the ring: he has to see that he is down */ if (me && m.rescue && m.rule !== 'sudden') this.reel().catch(() => {}); /* a video, in case he needs one: ready before it is asked for */ if (me) h.soon(1500, () => { if (m.phase === 'count' && !m.count.up && !m.count.tko) h.rise(true); }); break;
       case 'thud': S.play('thud', { v: 1 }); this.buzz('heavy'); h.big(C.down, '', 1000, 'high'); break; // the word lands with the body, and is gone before the count
       case 'count': S.play('tock', { v: 0.8, room: 0.4 }); h.number(e.n); break;
       case 'getup': h.rise(false); h.number(0); h.pop(C.up, 'sm'); S.cheer(0.8); break;
@@ -817,7 +817,7 @@ export class App {
   }
 
   corner() {
-    if (!this.bout || this.bout.match.phase !== 'break') return;
+    if (!this.bout || this.bout.match.phase !== 'break' || this.mode === 'corner') return; // he is there already: his line came back before the bell had been heard to the end
     this.sheet = false; this.mode = 'corner'; this.input.enable(false); this.bout.corner(); this.hud.root.hidden = true; $('top').hidden = true; this.sound.target = 0.22;
     if (this.friend.active) this.friend.corner(); else { this.ui.corner(this.bout.match, this.foe, this.kept ? this.career.boosts(this.kept.stake) : null); this.hold(); }
   }
@@ -864,9 +864,9 @@ export class App {
       this.input.release(); this.sheet = true; this.hud.hush(); this.ui.pause('net'); if (this.input.typed) this.ui.root.querySelector('button').focus(); return;
     }
     if (this.paused || !['fight', 'intro', 'drill', 'lesson'].includes(this.mode) || (this.bout ? this.over : this.gym.game && this.gym.game.over)) return; this.input.release(); this.paused = true; this.hud.hush(); this.ui.pause(this.bout ? 'fight' : this.gym.ring ? 'spar' : 'drill'); if (this.input.typed) this.ui.root.querySelector('button').focus(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {}); this.hold(); }
-  resume() { if (this.sheet) { this.sheet = false; this.ui.clear(); return; } if (!this.paused) return; this.paused = false; this.ui.clear(); this.last = performance.now(); this.sound.unlock(); if (this.mode === 'lesson' && this.gym.spar) { const L = this.gym.spar; if (L.s && !L.ok) this.lessonShow(L.s); } }
+  resume() { if (this.sheet) { this.sheet = false; this.ui.clear(); this.friend.waits(); return; } if (!this.paused) return; this.paused = false; this.ui.clear(); this.last = performance.now(); this.sound.unlock(); if (this.mode === 'lesson' && this.gym.spar) { const L = this.gym.spar; if (L.s && !L.ok) this.lessonShow(L.s); } }
   quit() {
-    if (this.friend.active) return this.ui.confirm(this.bout && this.bout.match.phase === 'ready' ? T.net.leaveAsk : T.net.forfeitAsk, T.net.forfeitYes, 'netForfeit', T.net.stay, 'netStay'); // before the bell there is nothing to lose
+    if (this.friend.active) { this.asks5(); return this.ui.confirm(this.bout && this.bout.match.phase === 'ready' ? T.net.leaveAsk : T.net.forfeitAsk, T.net.forfeitYes, 'netForfeit', T.net.stay, 'netStay'); } // before the bell there is nothing to lose
     this.paused = false; this.sound.unlock();
     if (!this.bout) { if (this.mode === 'lesson') return this.lessonDone(); this.endDrill(); return this.hub(); }
     if (!this.over) { this.over = true; this.out = this.settled({ winner: 'f', how: 'TKO', round: this.bout.match.round, time: 0, forfeit: true }); }

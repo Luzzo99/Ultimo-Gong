@@ -29,7 +29,7 @@ export const MONEY = {
     carry: {
       title: 'Da portare in carriera', name: 'Monete per la carriera', say: (o) => `Hai comprato ${both(o)} e non le hai ancora usate.`, take: (t) => `Porta ${t}`, ask: (t) => `Porti ${t} in carriera?`, go: 'Porta in carriera', later: 'Più tardi', leave: 'Lascia nel profilo online', there: 'Da portare', here: 'In carriera adesso', then: 'In carriera dopo',
       warn: 'Passano alla carriera di questo telefono. Non tornano indietro e contano come usate: dopo non si possono più restituire.', did: (o) => `In carriera: +${both(o)}`, lost: 'Il server non ha risposto. Riprova: se erano già partite arrivano lo stesso, una volta sola.', much: 'Quello che c’era da portare è cambiato: guarda di nuovo.', no: 'Qui i progressi non si possono salvare: per questo quello che hai comprato resta nel profilo online.',
-      stay: 'Ferme per un rimborso', kept: (n) => `Un rimborso ha lasciato i Coins sotto zero di ${dots(n)}. Altrettante Monete restano nel profilo online finché non li recuperi.`,
+      stay: 'Ferme per un rimborso', fill: 'Andate a coprire un rimborso', kept: (n) => `Un rimborso ha lasciato i Coins sotto zero di ${dots(n)}. Altrettante Monete restano nel profilo online finché non li recuperi.`,
     },
     again: { ask: 'Ricominci da capo?', say: (online) => `Ripartono da zero incontri, palestra, divisioni, Monete e pezzi comprati con le Monete. Restano le gemme${online ? ', quello che hai comprato con le gemme e le Monete arrivate dal profilo online che non hai ancora speso' : ' e quello che hai comprato con le gemme'}.` },
   },

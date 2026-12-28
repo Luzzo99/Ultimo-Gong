@@ -99,3 +99,25 @@ test('a live fight with a friend, with the career round it: every blow sounds th
   for (const [r, word] of [[{ winner: 'f', how: 'KO' }, 'K.O.'], [{ winner: 'p', how: 'KO' }, 'K.O.'], [{ winner: null, how: 'NULLO' }, 'Annullato']]) { Object.assign(A, { over: false, mode: 'fight' }); log.length = 0; A.finish({ round: 1, time: 20, totals: null, ...r }); await new Promise((ok) => setTimeout(ok, 5)); assert.deepEqual(log.map((x) => x[0]), ['big', 'ended', 'late', 'friend result'], `${r.how} ${r.winner}`); assert.deepEqual([log[0][1], log[1][2], log[2][1]], [word, null, 0]); }
   assert.equal(JSON.stringify(c.s), was, 'not a line of the career has moved');
 });
+/** The app in a live fight, with nothing under it but what it says: words, vibrations, pages closed. */
+const corner = (e, extra = {}) => {
+  const out = { pop: [], buzz: [], did: [] }, say = (k) => () => { out.did.push(k); }, A = Object.create(App.prototype), m = { phase: 'count', count: { up: false, tko: false }, round: 1, rounds: 3, p: { x: 0, z: 0, moves: [], grit: 0 }, f: { x: 0, z: 1 } };
+  Object.assign(A, { career: career(), bout: { match: m }, friend: { active: true, waits: say('waits') }, sheet: false, hud: { pop: (t, c = '', small = '') => out.pop.push([t, c, small]), hush() {}, rise() {}, soon() {}, big() {}, number() {}, tip: () => false }, ui: { clear: say('page closed') }, sound: { play: () => null, cheer() {}, muffle() {} }, buzz: (k) => out.buzz.push(k), input: { release() {} }, thumped() {}, hold() {} }, extra); A.fightEvent(e); return { ...out, sheet: A.sheet };
+};
+test('one blow, two corners: whoever has thrown it reads what it opens, whoever has taken it only its name; and a punch turned aside is good news for one of them alone', () => {
+  for (const [id, M] of Object.entries(T.moves)) { if (!M.name) continue; assert.deepEqual(corner({ ev: 'hit', who: 'f', move: id, power: 0.5 }).pop, [[M.name, 'hot', M.did]], id); assert.deepEqual(corner({ ev: 'hit', who: 'p', move: id, power: 0.5 }).pop, [[M.name, 'bad', '']], `${id}: «${M.did}» is what the other one has to do`); }
+  const mine = corner({ ev: 'parry', who: 'p' }), his = corner({ ev: 'parry', who: 'f' }); assert.deepEqual([mine.pop[0].slice(0, 2), mine.buzz], [[T.call.parry, 'cool'], ['success']]); assert.deepEqual([his.pop[0].slice(0, 2), his.buzz], [[T.call.parry, 'bad sm'], ['light']], 'his own punch has been turned aside');
+});
+test('live, a page is open over the ring, that does not stop: whoever goes down finds the canvas and not «Impostazioni»; if it is the other one who goes down, the page stays', () => {
+  const down = corner({ ev: 'knockdown', who: 'p' }, { sheet: true }); assert.deepEqual([down.sheet, down.did], [false, ['page closed', 'waits']]); assert.deepEqual([corner({ ev: 'knockdown', who: 'f' }, { sheet: true }).sheet, corner({ ev: 'knockdown', who: 'p' }).did.length], [true, 0]);
+});
+test('the phone is turned: before the map has ever been opened nothing breaks, and a ring that stands still behind a page is not stretched', async () => {
+  const log = [], A = Object.create(App.prototype); Object.assign(A, { stage: { resize: () => log.push('stage') }, layout: () => log.push('layout'), atlas: { globe: null, look: () => log.push('map') }, world: null, gym: null }); A.resize(); assert.deepEqual(log, ['stage', 'layout'], 'while the ring is put together there is no world, and the map there has never been is not it'); A.world = A.atlas.globe = {}; A.resize(); assert.equal(log.at(-1), 'map');
+  const { Bout } = await import('../web/src/bout.js'), THREE = await import('three'), cam = new THREE.PerspectiveCamera(50, 0.46, 0.1, 60), as = new THREE.PerspectiveCamera(50, 2.16, 0.1, 60); let drawn = null; const B = Object.assign(Object.create(Bout.prototype), { eye: { cam }, stage: { aspect: 2.16, render: (s, c) => { drawn = c.projectionMatrix.toArray(); } } }); B.render(); assert.deepEqual(drawn, as.projectionMatrix.toArray());
+});
+test('«Cancella tutto» and «Lascia»: a yes that comes with the question is the second of two quick touches, and neither a career nor a fight goes for it', () => {
+  const A = Object.create(App.prototype), el = { closest: () => null, classList: { add() {} }, dataset: {} }, n = { careers: 0, fights: 0 }; let t = 5000, up = '';
+  Object.assign(A, { mode: 'menu', ads: { hushed: false }, career: { s: { eco: { bank: 0 }, set: {} }, reset: () => n.careers++ }, create() {}, sound: { ui() {}, play() {} }, friend: { active: true, leave: () => n.fights++ }, bout: { match: { phase: 'fight' } }, ui: Object.assign(Object.create(Ui.prototype), { app: A, add: (h) => { up = h; } }) }); performance.now = () => t; try {
+    for (const [ask, yes, k] of [[() => A.do('resetAsk', '', el), 'resetYes', 'careers'], [() => A.quit(), 'netForfeit', 'fights']]) { up = ''; ask(); assert.ok(up.includes(`data-a="${yes}"`), yes); t += 150; A.do(yes, '', el); assert.equal(n[k], 0, `${yes}: nobody has read the question yet`); t += 300; A.do(yes, '', el); assert.equal(n[k], 1, yes); t += 5000; }
+  } finally { delete performance.now; }
+});

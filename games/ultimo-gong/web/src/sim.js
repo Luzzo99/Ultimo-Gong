@@ -15,6 +15,7 @@ export { DT, PUNCH, TUNE };
 const BLOCK = { straight: { leak: [0.08, 0.55], wear: 1.0 }, hook: { leak: [0.32, 0.62], wear: 1.5 }, upper: { leak: [0.45, 1.1], wear: 3.0 }, body: { leak: [0.42, 0.10], wear: 1.1 } };
 const LAST = 0.07; // seconds before the end of an opening: it is not promised to anybody any more
 const KEPT = 0.32; // seconds an order waits for its turn
+const NEAR = 2.6; // m: from farther away the signature punch does not begin, and the grit stays
 const WIND = 0.15; // the share of an opponent's breath that blows to the body leave him: with less he only covers up, and whoever hit him there and nowhere else won with nothing else
 const PARRY = 0.15, SNAP = 0.11, SIDE = 0.30; // a guard raised this late turns the blow away; the last stretch of a punch, when it cannot change direction any more; from this angle (radians) a blow comes from the side
 
@@ -184,7 +185,7 @@ export class Match {
   }
   /** What the gesture would do right now: { k: 'finish' | 'sign' | 'move', id }, or null. */
   what(b = this.p) {
-    const id = this.chance(b); if (id) return { k: 'finish', id }; if (b.grit >= 100) return { k: 'sign', id: '' }; if (b.grit < COST) return null; if (b.counter <= 0) return this.series(b);
+    const id = this.chance(b); if (id) return { k: 'finish', id }; if (b.grit >= 100 && this.gap <= NEAR) return { k: 'sign', id: '' }; if (b.grit < COST) return null; if (b.counter <= 0) return this.series(b);
     const m = b.moves.find((x) => b.grit >= costOf(x) && MOVES[x].after.includes(b.after) && (this.rule !== 'body' || MOVES[x].type === 'body')); return m ? { k: 'move', id: m } : this.series(b);
   }
   /** The series that can follow the combination just landed: the first that goes with its last punch, or else any that he knows and can pay for. */
@@ -200,7 +201,7 @@ export class Match {
   /** How much of that moment is left, 1 to 0. */
   left(w, b = this.p) { return clamp(!w || w.k === 'sign' ? 1 : w.k === 'finish' ? (b.foe.stun - FINISH.stun) / 1.1 : MOVES[w.id].blows ? b.run / RUN.t : b.counter / 0.6); }
   /** Whether it is worth listening for that gesture: there is something to do with it now, or a dodge or a guard may be about to open the way. */
-  ripe(b = this.p) { return this.phase === 'fight' && b.act?.k !== 'special' && (!!this.what(b) || (b.moves.length > 0 && b.grit >= COST && (isDodge(b.act) || (b.guardOn && !!coming(b))))); }
+  ripe(b = this.p) { return this.phase === 'fight' && b.act?.k !== 'special' && (b.grit >= 100 || !!this.what(b) || (b.moves.length > 0 && b.grit >= COST && (isDodge(b.act) || (b.guardOn && !!coming(b))))); }
   /** Alternate taps while down; also the timing tap of the signature punch. */
   tap(side, b = this.p) {
     const c = this.count;
@@ -639,7 +640,7 @@ export class Match {
   stepInput(p) {
     const Q = p.io.queue, c = Q[0];
     if (!c || p.stun > 0) return;
-    if (this.clock - c.t > KEPT) { Q.shift(); if (c.k === 'special') this.emit('nospecial', { who: p.who, why: c.dear ? 'grit' : 'when', n: c.n }); return; }
+    if (this.clock - c.t > KEPT) { Q.shift(); if (c.k === 'special') this.emit('nospecial', { who: p.who, why: c.dear ? 'grit' : p.grit >= 100 && this.gap > NEAR ? 'far' : 'when', n: c.n }); return; }
     const a = p.act, move = c.k === 'side' || c.k === 'pivot' || c.k === 'back';
     // The same gesture, going on: what it has turned out to be takes the place of what it had started as, as long as that has not
     // landed. If it has, the gesture has had its punch.

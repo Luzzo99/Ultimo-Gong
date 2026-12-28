@@ -505,7 +505,7 @@ export class Bout {
   }
 
   resize() { this.eye.cam.aspect = this.stage.aspect; this.eye.cam.updateProjectionMatrix(); }
-  render() { this.eye.cam.aspect = this.stage.aspect; this.stage.render(this.scene, this.eye.cam, this.real); }
+  render() { if (this.eye.cam.aspect !== this.stage.aspect) this.resize(); this.stage.render(this.scene, this.eye.cam, this.real); }
   dispose() {
     this.gone = true; this.stage.fx.soft = 0;
     if (this.host) { const u = this.A.skinMat.userData.u; u.uFlush.value = u.uHit.value.w = 0; this.B.dispose(); Object.assign(this.stage.fx, { zoom: 0, shift: 0, flash: 0, vignette: 0.72 }); return; } // what was lent stays where it is, as it was

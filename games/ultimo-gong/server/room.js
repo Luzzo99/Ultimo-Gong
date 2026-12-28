@@ -71,8 +71,8 @@ export class Room {
       case 'p': return this.send(seat, { t: 'q' }); // the short knock of whoever waits: where the server sleeps, its answer comes without waking it (worker.js)
       case 'c': return this.command(seat, msg);
       case 'ready': s.ready = true; return this.begin(now);
-      case 'corner': if (this.match?.phase === 'break' && CHOICES.includes(msg.choice)) { s.choice = msg.choice; this.send(other(seat), { t: 'chose' }); this.corner(now); } return;
-      case 'again': if (this.state === 'over') { s.again = true; this.send(other(seat), { t: 'again' }); if (SEATS.every((x) => this.seats[x]?.again)) { if (this.spent) this.close('spent'); else this.load(now); } } return;
+      case 'corner': if (this.match?.phase === 'break' && CHOICES.includes(msg.choice)) { const first = !s.choice; s.choice = msg.choice; if (first) this.send(other(seat), { t: 'chose' }); this.corner(now); } return; // whoever has loaded the page again may choose again; it is told once
+      case 'again': if (this.state === 'over' && !s.again) { s.again = true; this.send(other(seat), { t: 'again' }); if (SEATS.every((x) => this.seats[x]?.again)) { if (this.spent) this.close('spent'); else this.load(now); } } return;
       case 'away': return msg.on ? this.state === 'playing' && this.lose(seat, now, msg.why === 'load' ? 'load' : 'away') : s.lost || this.state !== 'playing' ? this.back(seat, now) : undefined; // whoever has never been away has nothing to come back from
       case 'bye': return this.quit(seat, now);
     }
@@ -87,7 +87,7 @@ export class Room {
       if (!seat) return no('none');
       const s = this.seats[seat], was = s.conn; this.door.delete(conn); s.conn = conn; s.seen = null; if (was) this.refuse(was, 'moved'); // the same place from another page: the last one that asks has it
       if (m.load) Object.assign(s, { last: 0, ack: 0, slack: null, inbox: [] }); // a page that has been loaded again counts its orders from one
-      this.send(seat, { t: 'hi', seat, token: s.token }); if (this.state !== 'waiting') this.send(seat, this.setup(seat, true)); if (this.state === 'over') this.send(seat, { ...this.told(seat), late: true });
+      this.send(seat, { t: 'hi', seat, token: s.token }); if (this.state !== 'waiting') this.send(seat, this.setup(seat, true)); if (this.state === 'over') this.send(seat, { ...this.told(seat), late: true }); const o = this.seats[other(seat)]; if (o?.again) this.send(seat, { t: 'again' }); if (o?.choice && this.match?.phase === 'break') this.send(seat, { t: 'chose' }); // what the other one has said meanwhile
       if (m.load && this.state === 'playing') { s.heard = now; s.silent = false; this.lose(seat, now, 'load'); this.flush(); return this.tell(seat); } // he is here, and he has to put the fight together again: it goes on when he says that he sees it
       return this.back(seat, now);
     }
@@ -107,7 +107,7 @@ export class Room {
   /** Both are here: a new fight is prepared, and it starts when both phones have it on their screens. */
   load(now) {
     this.state = 'loading'; this.nth++; this.match = this.end = null; this.events = []; this.since = this.at = now; this.acc = this.both = 0; this.arena = Math.floor(dice() * 1000);
-    for (const seat of SEATS) { const s = this.seats[seat]; Object.assign(s, { ready: false, again: false, choice: '', inbox: [], last: 0, ack: 0, slack: null, lost: s.conn ? 0 : now || 1, why: 'line', over: 0, out: 0, used: 0, words: 0, silent: false, seen: null }); this.send(seat, this.setup(seat)); } // whoever is away gets the whole time again, from the moment there is a fight to come back to
+    for (const seat of SEATS) { const s = this.seats[seat]; Object.assign(s, { ready: false, again: false, choice: '', inbox: [], last: 0, ack: 0, slack: null, up: -99, taps: 6, tapAt: 0, lost: s.conn ? 0 : now || 1, why: 'line', over: 0, out: 0, used: 0, words: 0, silent: false, seen: null }); this.send(seat, this.setup(seat)); } // whoever is away gets the whole time again, from the moment there is a fight to come back to
     for (const seat of SEATS) if (this.seats[seat].lost) this.tell(other(seat));
   }
   /** The two boxers in the ring. It is built at the bell: until then there is nothing that a server which falls asleep could forget. */
@@ -159,13 +159,15 @@ export class Room {
   left(seat) { const s = this.seats[seat], all = IN_ALL - s.used; return s.why === 'load' ? all : Math.min(all, AT_ONCE - s.out); }
   advance(now) {
     const m = this.match;
-    for (const seat of SEATS) { const s = this.seats[seat]; while (s.inbox.length && s.inbox[0].at <= m.ticks) { const o = s.inbox.shift(); give(m, m[seat], o.c, o.n); s.ack = o.n; } }
+    for (const seat of SEATS) { const s = this.seats[seat]; while (s.inbox.length && s.inbox[0].at <= m.ticks) { const o = s.inbox.shift(), b = m[seat], was = b.guardT; s.ack = o.n; if (o.c.k === 'tap' && !this.thumb(s, m.ticks)) continue; give(m, b, o.c, o.n); if (o.c.k === 'guard' && b.guardOn && b.guardT < was && b.guardT === 0) { if (m.ticks - (s.up ?? -99) < 42) b.guardT = 9; else s.up = m.ticks; } } }
     m.step();
     const ev = m.drain(); this.events.push(...ev);
     if (m.phase === 'break') { this.until = now + CORNER; for (const seat of SEATS) { const s = this.seats[seat]; s.choice = ''; for (const o of s.inbox.splice(0)) s.ack = o.n; } }
     if (m.phase === 'over') this.over('', now);
     if (ev.length || (m.phase !== 'fight' && m.phase !== 'count') || m.ticks % SNAP_EVERY === 0) this.flush();
   }
+  /** Two thumbs, fifteen taps a second, with room for a handful that a bad line has kept back: more than that is not a person. */
+  thumb(s, now) { s.taps = Math.min(6, (s.taps ?? 6) + (now - (s.tapAt ?? now)) * 0.125); s.tapAt = now; if (s.taps < 1) return false; s.taps--; return true; }
   corner(now, late = false) {
     const m = this.match; if (m.phase !== 'break') return;
     if (!late && !SEATS.every((s) => this.seats[s]?.choice)) return;
@@ -173,13 +175,13 @@ export class Room {
     m.corner(this.seats.p.choice || 'water', this.seats.f.choice || 'water');
     this.events.push(...m.drain()); this.at = now; this.acc = 0; this.flush();
   }
-  /** The picture of the fight, to each from his own corner and with no more of the other than he can see, and what has happened since the last one. */
+  /** The picture of the fight, to each from his own corner and with no more of the other than he can see, and what has happened since the last one. left: to whoever is back, the ms that remain in the corner. */
   flush() {
     const m = this.match, snap = snapshot(m), ev = this.events.splice(0);
     for (const seat of SEATS) {
       const s = this.seats[seat]; if (!s?.conn) continue;
       const own = seat === 'p', now = view(own ? snap : mirror(snap), feet(m, m[other(seat)]), ajar(m[seat])), full = !s.seen;
-      this.send(seat, { t: 's', s: delta(s.seen, now), ...(full ? { full } : {}), ack: s.ack, slack: s.slack, ev: (own ? ev : ev.map(mirrorEvent)).map(hearsay).filter(Boolean) }); s.slack = null; s.seen = now;
+      this.send(seat, { t: 's', s: delta(s.seen, now), ...(full ? { full, ...(m.phase === 'break' && { left: Math.max(0, this.until - this.at) }) } : {}), ack: s.ack, slack: s.slack, ev: (own ? ev : ev.map(mirrorEvent)).map(hearsay).filter(Boolean) }); s.slack = null; s.seen = now;
     }
   }
 

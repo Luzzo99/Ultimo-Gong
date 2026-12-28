@@ -41,7 +41,7 @@ const way = (d) => (d < 0 ? -1 : 1);
 /** An order as it arrives, checked and made again from scratch: whatever else it carried is gone. null: not an order. */
 export function order(c) {
   switch (c && c.k) {
-    case 'punch': return TYPES.includes(c.type) ? { k: 'punch', type: c.type, side: SIDES.includes(c.side) ? c.side : '', swap: !!c.swap, g: num(c.g, 0, 1e9) | 0 } : null;
+    case 'punch': return TYPES.includes(c.type) ? { k: 'punch', type: c.type, side: SIDES.includes(c.side) ? c.side : '', swap: false, g: num(c.g, 0, 1e9) | 0 } : null; // swap: no hand of today changes a punch after it has begun, and whoever says so could begin one after another for nothing
     case 'side': case 'pivot': return { k: c.k, dir: way(c.dir) };
     case 'back': return { k: 'back', dir: 0 };
     case 'special': return { k: 'special' };

@@ -141,7 +141,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 
 ## Provato
 
-- 1223 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- 1265 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
 - Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
   nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
   chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel
@@ -149,7 +149,8 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 - Dopo aver unito tutto, in Chromium a 390x844 e con i negozi finti: acquisti, viaggi delle Monete, rimborsi, video e profilo da cima a fondo, come in
   un'app Android (20 prove su 20) e come in una per iPhone (19 su 20: l'ultima chiedeva ancora la regola di prima sugli errori nel testo dei
   numeri; aggiornata, poi passata su Android, non ripetuta come iPhone). In un giro precedente, con il computer carico, un tocco sulla casella
-  «Voglio averle subito» non è stato preso e l'acquisto non è partito: in circa 115 tocchi di prova non è più successo e la causa non è nota.
+  «Voglio averle subito» non è stato preso e l'acquisto non è partito. La causa si è trovata dopo: se i prezzi arrivavano a domanda aperta, la finestra
+  rientrava dal basso e il dito cadeva sulla riga di sopra. Adesso resta dov'è.
   Un incontro dal vivo contro un secondo telefono finto, fino al KO: della carriera non compare e non cambia niente.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
@@ -251,6 +252,31 @@ Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualit�
   - prima di cancellare il profilo si legge quanto si perde, e lo si può portare via;
   - dal server non si possono più scrivere divisioni che non esistono, né traguardi con un numero diverso da quello scritto nel nome;
   - la stessa carriera su due dispositivi ha lo stesso nome per il server: le Monete arrivate non spariscono quando vince l'altra copia.
+- Un secondo controllo, dal pagamento fino alla carriera, ne ha trovati altri dodici, e correggendoli ne è uscito uno in più. Le correzioni, con le loro prove:
+  - due tocchi svelti su «Porta in carriera» non aprono più l'acquisto di un'altra cosa: per quattro decimi di secondo quello che sta sotto non risponde;
+  - e due tocchi svelti su un prezzo non rispondono più da soli alla domanda appena comparsa: un kit da 1.400 gemme si comprava senza averla letta. Vale per
+    ogni domanda che costa o che non torna indietro: gemme in carriera, sedute, profilo nuovo, «Cancella tutto», «Lasci la sfida?»;
+  - chi compra gemme con il saldo sotto zero legge prima quante vanno a coprirlo e quante gliene restano;
+  - le pagine della carriera si aggiornano da sole quando arrivano le Monete, anche se il gioco era stato chiuso;
+  - con delle Monete in viaggio il profilo non si cambia e non si cancella finché il server non ha detto se sono arrivate;
+  - l'orologio del telefono spostato indietro non blocca più negozio e ricompense;
+  - «Senza pubblicità» dice che cosa è cambiato, dieci ordini si chiamano «ultimi», e un arrivo riuscito non è più annunciato come errore.
+
+## Due telefoni, prima di accendere il server
+
+Un controllo fatto con due pagine vere e con un telefono modificato ha trovato diciassette guasti. Che cosa è cambiato, con prove che prima fallivano
+(`tests/caught.test.mjs` è nuova):
+
+- quello che si dice mentre la linea è giù (rivincita, scelta all'angolo, ring pronto) non va più perso, e chi torna vede lo stesso momento dell'amico;
+- la nota sull'amico che manca non copre più la pausa e la domanda; chi viene messo giù con una pagina aperta la vede chiudersi;
+- le parole di un colpo vanno all'angolo giusto;
+- quattro modi di barare chiusi: guardia alzata e abbassata senza sosta, rialzata a raffica, pugni cambiati a metà, messaggi ripetuti. Vedi [prova di rete](OATH-RETE.md);
+- il colpo firma, anche con tastiera e controller, parte solo da vicino, come c'era scritto;
+- nella sfida **con un messaggio** si parte alla pari. «Così com'è» resta a scelta, e lì contano anche le sedute prese con le Monete.
+
+Restano due cose. Il server prende il pugile come lo dice il telefono, anche se non è stato battuto: ha la stessa media di tutti, ma i suoi punti forti. Andrà
+controllato quando dal vivo si vincerà qualcosa. E chi ha ancora la versione vecchia non capisce un invito: il messaggio adesso dice che cosa fare, ma il server
+va acceso qualche giorno dopo la versione nuova.
 
 ## Problemi aperti
 

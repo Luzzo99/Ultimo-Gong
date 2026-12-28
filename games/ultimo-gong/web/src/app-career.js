@@ -18,8 +18,8 @@ export const CareerApp = {
       bare: () => { if (this.quick()) return; const was = this.career.s.gear[v], shop = from() === 'shop'; if (this.career.bare(v)) this.sound.play('stamp', { v: 0.4, r: 1.2 }); if (shop) this.locker(tabOf(v), was); else this.ownBag(this.bagAt?.tab, was); }, // the piece just taken off is the one looked at, so that it can be put back
       // The shop: a shelf, a place of the gear, something looked at; then what is paid. v: the thing, or the thing and gems (g_bora:gems).
       shop: () => (from() === 'combos' && this.lock ? this.shelf(this.lock.shelf, this.lock.sel) : this.locker()), locker: () => this.locker(), shelf: () => this.shelf(v), slot: () => this.locker(v), try: () => this.shelf(shelfOf(v), v),
-      buy: () => { const [id, by = 'coins'] = v.split(':'); if (this.quick()) return; if (by === 'gems' || Object.hasOwn(ECO.packs, id)) this.askBuy(id, by); else this.pays(id, by); },
-      buyYes: () => { const D = this.deal; this.deal = null; if (!D) return; if (this.career.price(D.id)?.[D.by] !== D.n) { this.toast(T.store.moved); return this.shelf(shelfOf(D.id), D.id); } this.pays(D.id, D.by); }, // the price that he has read, or nothing
+      buy: () => { const [id, by = 'coins'] = v.split(':'); if (this.quick()) return; if (by === 'gems' || Object.hasOwn(ECO.packs, id)) { this.asks5(); this.askBuy(id, by); } else this.pays(id, by); },
+      buyYes: () => { if (this.hasty()) return; const D = this.deal; this.deal = null; if (!D) return; if (this.career.price(D.id)?.[D.by] !== D.n) { this.toast(T.store.moved); return this.shelf(shelfOf(D.id), D.id); } this.pays(D.id, D.by); }, // the price that he has read, or nothing
       buyNo: () => { const D = this.deal; this.deal = null; if (D) this.shelf(shelfOf(D.id), D.id); },
       prizes: () => { this.onway = this.mode === 'result'; if (this.onway) { this.dropBout(); this.toHall('prizes'); this.mode = 'menu'; } this.rewards(); }, onward: () => { this.onway = false; this.part(); this.after(); },
       bring: () => this.bring5(v, el), claim: () => this.takes(v), trust: () => { const got = this.career.trust(); if (got?.coins || got?.gems) this.toast(T.money.page.kept(got)); this.rewards(); }, watch: () => this.watches(v, from()),
@@ -55,14 +55,22 @@ export const CareerApp = {
   },
   /** That shelf once more, if he is still in front of it. */
   again5() { return this.lock?.shelf === 'bank' && !!this.ui.root.querySelector('[data-shelf="bank"]') && (this.ui.bankShelf(!!this.film), true); },
+  /** Something has come to the purse, or waits to be brought here, and nobody touched anything on this page: the one that is open and says how much there is of it is drawn again, where it was. Under a question it stays as it is: whoever answers draws it. */
+  anew5() {
+    const U = this.ui, R = U.root, at = this.mode === 'menu' && !R.querySelector('.modal') && R.querySelector('[data-page]')?.dataset.page, { shelf, slot, sel } = this.lock || {}, said = R.querySelector('.note1')?.innerHTML;
+    if (at === 'home') { U.hub(); if (said) U.root.querySelector('.note1').innerHTML = said; } else if (at === 'me') U.me(); else if (at === 'prizes') U.prizes(!!this.film, this.onway ? 'onward' : 'hub'); else if (at === 'shop' && shelf) ({ gear: () => U.locker(slot, sel), moves: () => U.movesShelf(sel), packs: () => U.packsShelf(sel), bank: () => U.bankShelf(!!this.film) })[shelf]();
+  },
   /** Brings here the Monete, or the gems, that wait in the profile online: the question and the journey are those of the shop there (market.js), over this page. */
   async bring5(k, el) {
-    el.classList.add('sent'); const A = await this.account(), M = A && (await A.store()), n = A?.state?.bought?.[k]; el.classList.remove('sent'); if (!M || !this.ui.root.querySelector('[data-shelf="bank"]')) return; if (n > 0) M.carry(k, n, '', () => this.again5()); else this.again5();
+    if (this.quick()) return; el.classList.add('sent'); const A = await this.account(), M = A && (await A.store()), n = A?.state?.bought?.[k]; el.classList.remove('sent'); if (!M || !this.ui.root.querySelector('[data-shelf="bank"]')) return; if (n > 0) M.carry(k, n, '', () => this.again5()); else this.again5();
   },
-  /** Two quick touches are one. */
-  quick() { return Date.now() - (this.paidAt || 0) < TWICE; },
+  /** Two quick touches are one. By the clock that only goes forward: the one of the phone may be put back while the game is open. */
+  quick() { return !!this.paidAt && performance.now() - this.paidAt < TWICE; },
+  /** A question about something that is paid, or that does not come back, has just come up. hasty: nobody can have read it yet: a yes so soon is the second of two quick touches on the button that has brought it. */
+  asks5() { this.askAt = performance.now(); },
+  hasty() { return !!this.askAt && performance.now() - this.askAt < TWICE; },
   /** Something has been paid. The wait begins again once the new page can be seen: on a slow phone that comes later than the wait would last, and the second touch would fall on what has moved under the finger. */
-  paid5() { const now = () => { this.paidAt = Date.now(); }, next = globalThis.requestAnimationFrame; now(); next?.(() => next(now)); },
+  paid5() { const now = () => { this.paidAt = performance.now(); }, next = globalThis.requestAnimationFrame; now(); next?.(() => next(now)); },
   /** Gems, and several things at once, are asked about before they are paid. */
   askBuy(id, by) {
     const c = this.career, p = c.price(id), S = T.money.shop; if (c.hinder(id, by)) return this.shelf(shelfOf(id), id); this.deal = { id, by, n: p[by] };

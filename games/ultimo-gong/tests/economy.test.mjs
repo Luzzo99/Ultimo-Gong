@@ -3,7 +3,7 @@ import './three.mjs';
 import fs from 'node:fs';
 import test from 'node:test'; import assert from 'node:assert/strict';
 const { BASE, Career, GEAR, isFree, item, RARITIES, repair, SETS, SLOTS, whole } = await import('../web/src/career.js'), { blend, ECO, RATE, tune } = await import('../web/src/economy.js'), W = await import('../web/src/wallet.js');
-const { FOES } = await import('../web/src/roster.js'), { card, purseOf, stop, STOPS } = await import('../web/src/world.js'), { FINISHERS, MOVES } = await import('../web/src/specials.js'), { MONEY } = await import('../web/src/text-money.js'), { KIT } = await import('../web/src/challenge.js'), { VERSION } = await import('../web/src/version.js');
+const { FOES } = await import('../web/src/roster.js'), { card, purseOf, stop, STOPS } = await import('../web/src/world.js'), { FINISHERS, MOVES } = await import('../web/src/specials.js'), { MONEY } = await import('../web/src/text-money.js'), { KIT } = await import('../web/src/challenge.js'), { VERSION } = await import('../web/src/version.js'), { DIVISIONS, goals } = await import('../web/src/divisions.js');
 
 const D0 = 20700, copy = (x) => JSON.parse(JSON.stringify(x));
 const mem = (v) => { const m = { v, n: 0, read: () => m.v, write(x) { m.v = copy(x); m.n++; }, backup(x) { m.b = x; } }; return m; };
@@ -148,6 +148,11 @@ test('a word for every mission, goal and pack, none empty, no dash of a printer 
 });
 test('the career pays for everything: the purses of the road, each fight won once, against all that playing does not teach', () => {
   const road = FOES.reduce((n, f) => n + f.purse, 0) + STOPS.filter(real).reduce((n, p) => n + purseOf(p), 0), need = Object.values(ECO.gear).reduce((n, x) => n + x[0], 0) + Object.entries(ECO.moves).filter(([id]) => (MOVES[id] || FINISHERS[id]).from === 'shop').reduce((n, [, x]) => n + x[0], 0); assert.deepEqual([road, need], [424800, 309550]); assert.ok(road >= need);
+});
+test('and for the whole shop, with the moves that can be won too: purses, goals and prizes of the divisions, each taken once', () => {
+  const sum = (l) => l.reduce((n, x) => n + x, 0), road = sum(FOES.map((f) => f.purse)) + sum(STOPS.filter(real).map(purseOf)), won = Object.keys(ECO.moves).filter((id) => (MOVES[id] || FINISHERS[id]).from !== 'shop'), all = sum(Object.values(ECO.gear).map((x) => x[0])) + sum(Object.values(ECO.moves).map((x) => x[0])), prizes = sum(Object.values(ECO.feats).map((x) => x[2])) + sum(DIVISIONS.flatMap((d) => goals(born().s, d).map((g) => ECO.divisions[d.id][g.id][0])));
+  assert.deepEqual([won.length, all], [22, 496250]); for (const id of won) { const { from } = MOVES[id] || FINISHERS[id]; assert.ok(FOES.some((f) => f.id === from) || stop(from), `${id}: ${from} is somebody to beat`); } assert.ok(road < all, 'the purses alone would not be enough'); assert.ok(road + prizes >= all);
+  const say = fs.readFileSync(new URL('../docs/ECONOMIA.md', import.meta.url), 'utf8').replace(/\s+/g, ' '); assert.ok(say.includes('**309.550**') && say.includes('Le altre 22 mosse in vendita si vincono anche sul ring') && say.includes(`**${all.toLocaleString('it-IT')}**`) && !say.includes('Tutto quello che si vende in Monete ne costa'));
 });
 test('nobody but wallet.js touches Monete and gems', () => {
   const dir = new URL('../web/src/', import.meta.url); for (const f of fs.readdirSync(dir)) if (f.endsWith('.js') && f !== 'wallet.js') { const t = fs.readFileSync(new URL(f, dir), 'utf8'); for (const bad of [/\bs\.(purse|gems)\s*(\+=|-=|\+\+|--)/, /\bpurse\s*[+-]=/, /career\.s\.(purse|gems)\s*=[^=]/]) assert.ok(!bad.test(t), `${f}: ${bad.exec(t)?.[0]}`); }

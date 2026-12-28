@@ -60,7 +60,7 @@ export class Outside {
   /** What has to be asked once (privacy.js), if this is the moment. */
   ask(first = true) { return this.privacy.open(first); }
   /** Something about what may be shown or sold has changed. */
-  fresh() { const S = this.app.acc?.shop; if (S?.open) { S.draw(); S.stock(); } else this.app.acc?.again(); this.look(); }
+  fresh() { const S = this.app.acc?.shop; if (S?.open) { S.draw(); S.stock(); } else { this.app.acc?.again(); this.app.anew5?.(); } this.look(); }
 
   // ---- what has happened, for the statistics ------------------------------------------------------------
   /** A fight begins. c: how it was dealt, f: who is in the other corner. */

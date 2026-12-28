@@ -45,8 +45,8 @@ export class Ui {
     paper();
   }
   layer() { const l = document.createElement('div'); l.className = 'layer'; this.host.append(l); return l; }
-  /** Puts a page on the screen. The same page drawn again changes in place; another one comes in while the old one goes out, and can be used at once. */
-  set(html) {
+  /** Puts a page on the screen. The same page drawn again changes in place; another one comes in while the old one goes out, and can be used at once. keep: a window that is open over the same page and is not touched: taken out and put back it would come up again from below, under the finger. */
+  set(html, keep = null) {
     this.ctl = false; const t = document.createElement('template'); t.innerHTML = html; const name = (e) => (e ? e.dataset.page || e.classList[1] || e.classList[0] : ''), next = name(t.content.firstElementChild), was = name(this.root.firstElementChild), same = next === was;
     for (const g of this.host.querySelectorAll(':scope > .gone')) g.remove();
     this.host.classList.toggle('calm', !!this.app.set.calm); if (!same && was) { // pages.css says how the two of them move; what has been touched goes with the hand
@@ -54,7 +54,7 @@ export class Ui {
       const old = this.root, rolls = [...old.querySelectorAll('.scroll, .lane')].map((e) => [e, e.scrollTop, e.scrollLeft]); old.inert = true; old.setAttribute('aria-hidden', 'true'); old.classList.add('gone'); this.root = this.layer();
       if (this.app.set.calm) old.remove(); else { for (const e of old.children) { e.classList.remove('enter'); e.classList.add('leave'); } for (const [e, y, x] of rolls) { e.scrollTop = y; e.scrollLeft = x; } setTimeout(() => old.remove(), 430); }
     }
-    const page = t.content.firstElementChild; if (page && !same) page.classList.add('enter'); this.root.replaceChildren(t.content); if (!same) this.host.dataset.page = next;
+    const page = t.content.firstElementChild; if (page && !same) page.classList.add('enter'); if (same && keep?.parentNode === this.root) { for (const e of [...this.root.children]) if (e !== keep) e.remove(); this.root.prepend(t.content); } else this.root.replaceChildren(t.content); if (!same) this.host.dataset.page = next;
     const s = this.root.querySelector('.scroll'); if (s) s.scrollTop = 0; this.aim();
   }
   /** The part of the page left free for the scene behind it: an empty box in the markup, .sight. The camera keeps its subject in there, whatever the shape of the screen. */
