@@ -160,12 +160,18 @@ export class Drill extends Beat {
     if (!(b.q > 0.3)) return { x: 0.30 * Math.sin(u * 9) * Math.exp(-u * 1.8), knock: 0 };
     const f = 1.5 * Math.min(u, n ? 1 : 3), v = f - Math.floor(f), x = v < 0.25 ? v * 4 : v < 0.75 ? 2 - v * 4 : v * 4 - 4; return { x: x * (n ? 1 : Math.exp(-u)), knock: Math.floor(f * 2 + 0.5) };
   }
-  /** Turn of the rope, whole number = under the feet. */
+  /** Turn of the rope, whole number = under the feet. Before the first turn it rests behind his heels, after a mistake in front of his toes. */
   turn(t = this.shown) {
     const N = this.notes, i = N.findIndex((x) => x.at + 0.05 > t); if (i < 0) return 0;
     const b = N[i - 1], e = N[i].at + 0.05, per = N[i].per, a = b ? b.at + 0.05 : e - per;
-    if (b && b.done && !b.q) return t < e - per ? 0.93 : (t - e + per) / per;
-    if (b && b.twice) { const q = 0.17; if (t < a + q) return (t - a) / q; return clamp((t - a - q) / (e - a - q)); } // it passes again while he is still in the air
+    if (!b) return Math.max(0.07, clamp((t - a) / (e - a)));
+    if (b.done && !b.q) return t < e - per ? 0.93 : (t - e + per) / per;
+    if (b.twice) { const q = 0.17; if (t < a + q) return (t - a) / q; return clamp((t - a - q) / (e - a - q)); } // it passes again while he is still in the air
     return clamp((t - a) / (e - a));
+  }
+  /** 0 to 1: how near his feet the rope is as it turns. A rope that stands still, or that has only just begun to turn, is nothing to jump over. */
+  near(t = this.shown) {
+    const N = this.notes, i = N.findIndex((x) => x.at + 0.05 > t), b = N[i - 1], u = this.turn(t), fresh = !b || (b.done && !b.q); if (i < 0 || (fresh && (u < 0.5 || t < N[i].at + 0.05 - N[i].per))) return 0;
+    return clamp(1 - Math.min(u, 1 - u) / 0.30);
   }
 }

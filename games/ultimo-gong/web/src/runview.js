@@ -99,7 +99,7 @@ export class RunScene extends Plain {
     const G = this.G, D = G.drill, back = D ? 8 : 80; if (!D) this.live(Math.min(real, 0.05), null); if (this.place.back !== back) { this.place.back = back; this.place.lay(); G.cutNext = true; } // the street that is seen has to be there
     const up = this.slope, sp = this.push; this.place.look(G.eye.cam.position.y, this.t);
     if (!D) { P(lerp(-0.95, -1.9, w), lerp(1.30, 1.25, w), lerp(-3.1, -3.3, w), lerp(0.12, -1.5, w), lerp(0.62, 1.0, w), 0, lerp(46, 40, w)); return 4; }
-    P(lerp(0.62, 1.60, w), lerp(1.72, 1.55, w) - up * 2.2, lerp(3.7, 3.9, w) + 0.25 * sp, lerp(-0.12, -1.32, w), lerp(1.02, 0.98, w) + up * 2.6, -3, lerp(47, 39, w) + 4 * sp); return D && D.t > -1.2 ? 5 : 9;
+    P(lerp(0.62, 1.60, w), lerp(1.72, 1.55, w) - up * 2.2, lerp(3.7, 3.9, w) + 0.25 * sp, lerp(-0.12, -1.32, w), lerp(1.02, 0.98, w) + up * 2.6, -3, lerp(G.squat ? 57 : 47, 39, w) + 4 * sp); return D && D.t > -1.2 ? 5 : 9;
   }
 }
 

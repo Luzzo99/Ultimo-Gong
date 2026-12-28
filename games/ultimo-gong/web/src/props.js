@@ -71,6 +71,10 @@ export function markMesh() {
   const c = document.createElement('canvas'); c.width = 4; c.height = 64; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, '#000'); q.addColorStop(0.6, '#3a2408'); q.addColorStop(1, '#c98a2a'); g.fillStyle = q; g.fillRect(0, 0, 4, 64);
   const lit = (o) => new THREE.MeshBasicMaterial({ color: '#ffb52e', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, ...o }), m = new THREE.Group();
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.235, 0.29, 44), lit({ opacity: 0.95 })), disc = new THREE.Mesh(new THREE.CircleGeometry(0.235, 44), lit({ opacity: 0.22 })), glow = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.265, 0.85, 40, 1, true), lit({ map: new THREE.CanvasTexture(c), opacity: 0.75 })), time = new THREE.Mesh(new THREE.RingGeometry(0.285, 0.315, 52), lit({ opacity: 0.8 }));
+  glow.material.onBeforeCompile = (s) => { // light in the air has no edge: it thins out where one looks along it
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vE;').replace('#include <project_vertex>', '#include <project_vertex>\nvE = abs(dot(normalize(normalMatrix * normal).xz, normalize(mvPosition.xz)));');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vE;').replace('#include <opaque_fragment>', 'diffuseColor.a *= vE * vE;\n#include <opaque_fragment>');
+  }; glow.material.customProgramCacheKey = () => 'mark';
   ring.rotation.x = disc.rotation.x = time.rotation.x = -PI / 2; ring.position.y = time.position.y = 0.014; disc.position.y = 0.012; glow.position.y = 0.43; time.visible = false; m.add(ring, disc, glow, time); m.userData = { ring, glow, time, tint: (col) => { for (const x of [ring, disc, glow, time]) x.material.color.set(col); } }; m.visible = false; return m;
 }
 /** At the feet: which way the next mark is, for when it is out of sight. */

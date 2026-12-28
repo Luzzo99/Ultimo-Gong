@@ -54,16 +54,16 @@ export class Shade {
         varying vec3 vW; uniform vec4 uTouch[${NEAR}], uBody[${WIDE}], uHang;
         float dims(vec4 q, float k){ vec3 d = q.xyz - vW; float l = dot(d, d); return max(0.0, d.y + 0.005) * q.w * q.w / (l * sqrt(l) + 1e-4) * k; }
         float close(vec3 q){ vec2 d = q.xz - vW.xz; return q.y < -9.0 ? 0.0 : 1.0 - smoothstep(${(REACH - 0.5).toFixed(2)}, ${REACH.toFixed(2)}, length(d)); }`)
-        .replace('gl_FragColor = vec4( color, opacity * ( 1.0 - getShadowMask() ) );', `float ao = 1.0, near = 0.0;
+        .replace('gl_FragColor = vec4( color, opacity * ( 1.0 - getShadowMask() ) );', `float ao = 1.0, sole = 1.0, near = 0.0;
         for (int k = 0; k < 2; k++) { // one boxer after the other, and only near him
-          float f = close(uBody[k * ${WIDE / 2}].xyz), m = 1.0; if (f <= 0.0) continue;
-          for (int i = k * ${NEAR / 2}; i < (k + 1) * ${NEAR / 2}; i++) m *= 1.0 - min(0.80, dims(uTouch[i], 2.4));
+          float f = close(uBody[k * ${WIDE / 2}].xyz), m = 1.0, t = 1.0; if (f <= 0.0) continue;
+          for (int i = k * ${NEAR / 2}; i < (k + 1) * ${NEAR / 2}; i++) t *= 1.0 - min(0.84, dims(uTouch[i], 3.6));
           for (int i = k * ${WIDE / 2}; i < (k + 1) * ${WIDE / 2}; i++) m *= 1.0 - min(0.80, dims(uBody[i], 4.0));
-          ao *= mix(1.0, m, f); near = max(near, f); }
+          ao *= mix(1.0, m, f); sole *= mix(1.0, t, f); near = max(near, f); }
         { float f = close(uHang.xyz); if (f > 0.0) { ao *= 1.0 - min(0.6, dims(uHang, 3.0)) * f; near = max(near, f); } }
         float lamp = near > 0.0 ? (1.0 - getShadowMask()) * near : 0.0, dark = 1.0 - (1.0 - 0.45 * lamp) * mix(1.0, ao, 0.9);
         dark = dark < ${(DARK / 2).toFixed(3)} ? dark : ${DARK.toFixed(2)} - ${(DARK * DARK / 4).toFixed(5)} / dark; // never darker than this, and it gets there without a step
-        gl_FragColor = vec4(vec3(1.0 - dark), 1.0);`);
+        gl_FragColor = vec4(vec3((1.0 - dark) * mix(1.0, sole, 0.86)), 1.0); // and the boots stand on it: their own touch comes on top of the dim place under the bodies, or it is lost in it`);
     };
     m.customProgramCacheKey = () => 'shade';
     this.rigs = [null, null]; this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m); this.mesh.receiveShadow = true; this.mesh.renderOrder = -1; this.mesh.position.y = 0.003; this.mesh.visible = false;

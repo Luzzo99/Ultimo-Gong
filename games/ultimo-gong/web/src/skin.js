@@ -104,7 +104,7 @@ function composeHead(L, q = 1, into = null) {
       const li = a[m + 2] / 255 * (0.85 + 0.3 * (md - 0.5));
       if (li > 0) { r += (lip[0] - r) * li * 0.40; g += (lip[1] - g) * li * 0.40; bl += (lip[2] - bl) * li * 0.40; ro += (0.40 - ro) * li; }
       // Beard: shadow first, single hairs on top.
-      const bd = Math.max(b[m] * be.must, b[m + 1] * be.chin, b[m + 2] * be.jaw) / 255;
+      const lobe = ear > 0.03 && x > ear0 && x < ear1 ? 1 - step3(ear * bell(x / N - EAR[0] - 0.04, 0.055), 0.16, 0.42) : 1, bd = Math.max(b[m] * be.must, b[m + 1] * be.chin, b[m + 2] * be.jaw) / 255 * lobe; // no beard on an ear
       if (bd > 0.01) {
         const k = fol(bd, w) * (0.5 + 0.5 * be.dens);
         const q = 0.45 + 0.7 * md; r += (bc[0] * q - r) * k; g += (bc[1] * q - g) * k; bl += (bc[2] * (q + 0.03) - bl) * k; ro += (0.68 - ro) * k;
@@ -120,7 +120,7 @@ function composeHead(L, q = 1, into = null) {
       if (y < N) continue;
       const i = (((half / q) | 0) * H + x / q) * 2;
       hairMap[i] = ha * (L.hair.len > 0 ? 1 : 0);
-      hairMap[i + 1] = be.len > 0 ? Math.min(255, Math.max(b[m] * be.must, b[m + 1] * be.chin, b[m + 2] * be.jaw)) : 0;
+      hairMap[i + 1] = be.len > 0 ? Math.min(255, bd * 255) : 0;
     }
   }
   return { px: out, hairMap, H };
