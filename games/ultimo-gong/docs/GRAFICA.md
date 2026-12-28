@@ -147,6 +147,48 @@ nessun errore.
 le persone del pubblico o le loro pose va rifatto `node tools/crowd_boxes.mjs`: una prova lo chiede. Prove in `tests/body.test.mjs`,
 `picture.test.mjs`, `quality.test.mjs` e `road.test.mjs`.
 
+## Telefono caldo e risparmio energetico, 28 dicembre 2026
+
+Un telefono che scalda rallenta da solo, e il gioco se ne accorgeva quando le immagini erano già in ritardo. Adesso le due app dicono alla pagina
+quanto è caldo il telefono e se il risparmio energetico è acceso ([PONTE.md](PONTE.md)), e la grafica si alleggerisce prima. Nel browser, e dove
+l'app non lo sa leggere, non cambia niente: le stesse immagini di prima, una per una. Questa parte non è ancora online.
+
+| Il telefono | Che cosa fa il gioco, con Grafica su Auto |
+| --- | --- |
+| Fresco o tiepido | Niente |
+| Caldo | Mai più di 60 immagini al secondo, niente effetti del livello 4, un livello in meno di quello che teneva |
+| Molto caldo | 30 immagini al secondo, tutte uguali, e il livello più leggero |
+| Risparmio energetico acceso | Se le immagini rallentano lo ha voluto il telefono: 30 al secondo tutte uguali, e l'immagine resta definita. Su Android mai più di 60 |
+
+- **Durante un round non si prepara niente di nuovo.** Il ritmo e il numero di punti cambiano subito, perché non costano. Il livello vuole memoria
+  nuova e aspetta: l'angolo, la pausa, un menu, l'entrata sul ring.
+- **Si torna su con calma.** Un passo alla volta, ognuno dopo un minuto intero senza calore e in un momento tranquillo: da «caldo» uno, da «molto
+  caldo» quattro. Se il calore torna entro venti minuti da un passo, il prossimo aspetta il doppio, fino a sedici minuti: la grafica non va su e giù.
+- **Quello che hai scelto tu resta.** Con Grafica su Leggera o Alta vale solo il limite di 60, e un ritmo scelto a mano non diventa 30.
+- **Dove si legge.** In Opzioni, sotto la qualità della grafica, una riga dorata finché è vero; e nel rapporto di «Prova di fluidità». Durante l'incontro niente.
+
+Nel browser con un'app finta, 390 × 844 a tre punti per lato, un incontro di cinque round:
+
+| Momento | Livello | Punti disegnati | Immagini al secondo | Programmi grafici |
+| --- | --- | --- | --- | --- |
+| Gong del primo round, fresco | 4 | 706 × 1528 | 60 | 49 |
+| Caldo a metà del round | 4 | 601 × 1300 | 60 | 49 |
+| All'angolo, e nel secondo round | 3 | 545 × 1181 | 60 | 49 |
+| Molto caldo a metà del secondo round | 3 | 464 × 1004 | 30 | 49 |
+| All'angolo, e nel terzo round | 1 | 390 × 844 | 30 | 49 |
+| Di nuovo fresco: dopo uno, due, tre, quattro minuti | 1, 2, 3, 4 | fino a 858 × 1857 | 60 | 49 |
+
+Tra un gong e la fine del suo round non è stato creato nessun programma, nessuna immagine e nessuna superficie per disegnare. Se il gioco viene aperto
+su un telefono già molto caldo, i due programmi della sfocatura si preparano all'angolo in cui il livello risale (da 47 a 49), non dopo il gong.
+
+Che cosa non si sa: **su un telefono vero non è stato provato**, il calore di queste prove è un numero detto da un'app finta. Che su iPhone il risparmio
+energetico porti le pagine a 30 immagini al secondo lo scrivono gli sviluppatori di WebKit, il motore delle pagine su iPhone; qui non è stato misurato, e il
+gioco si comporta bene in tutti e due i casi. Su uno schermo a 90 Hz «mai più di 60» vuol dire 45, un'immagine ogni due.
+
+A regolare resta uno solo: `web/src/heat.js` ascolta l'app e dà un tetto a `limit()` in `web/src/pacer.js`. Quello che il telefono teneva da fresco viene messo
+da parte e torna com'era; arene e pugili si costruiscono sempre per quel livello, perché restano. Prove in `tests/heat.test.mjs`. `tests/pacer-before.mjs` è il
+regolatore di prima, tenuto per il confronto: si toglie il giorno in cui il regolatore cambia apposta.
+
 ---
 
 ## La consegna di prima: definizione e ritmo

@@ -444,7 +444,7 @@ export class Arena {
 
   /** The map of the shadows has the size that this level asks for. Only the place on the screen has one: see leave(). */
   shadowSize() {
-    const s = [1024, 1536, 2048, 2048][this.stage.tier], S = this.key.shadow; S.radius = [1, 1, 2, 2][this.stage.tier]; // the width of the soft edge: see shade.js
+    const n = this.stage.now ?? this.stage.tier, s = [1024, 1536, 2048, 2048][n], S = this.key.shadow; S.radius = [1, 1, 2, 2][n]; // the width of the soft edge: see shade.js
     if (S.mapSize.x !== s) { S.mapSize.set(s, s); this.unmap(); }
     if (!S.map && here === this) { S.map = shadowMap(s); S.camera.updateProjectionMatrix(); }
   }

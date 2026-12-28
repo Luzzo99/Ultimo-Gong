@@ -10,6 +10,8 @@
 // - the bottom is reached and nothing came sooner: back to the whole picture as well.
 // Late with nothing left to give up, where the pace was left to the game: an even pace under sixty (thirty on most screens) instead of one
 // that stumbles. Sixty are tried again when nobody is fighting, and the first seconds of action after that say whether they hold.
+// An app may tell that the phone is hot, or that he has asked it to spare the battery (heat.js). That is a ceiling over all this and not a second judge: what costs nothing (the pace, the points drawn) comes under it at once,
+// a tier at a quiet moment, and below it everything goes on as above. What was held without it is put by, and comes back as it was. Where no app tells, limit() is never called and there is no ceiling.
 const RATES = [240, 165, 144, 120, 100, 90, 75, 60, 50, 30];
 /** A measured gap between two pictures, as the screen's own: 16.9 ms is a sixtieth of a second. */
 export const snap = (ms) => { for (const r of RATES) if (Math.abs((ms * r) / 1000 - 1) < 0.06) return 1000 / r; return ms; };
@@ -30,7 +32,7 @@ export class Pacer {
   /** ratio[tier]: points of the drawing for each point of the page, at full scale. memo: what `kept` gave the last time. */
   constructor(ratio, { tier = 2, scale = 1, top = ratio.length - 1, auto = true, sync = 1000 / 60, min = 0.7, memo = null, rate = 0 } = {}) {
     Object.assign(this, { ratio, tier, top, auto, min, rate, div: 1, gave: false, fail: null, failT: 0, wait: WAIT, err: 0, quick: 0, quickSum: 0, twice: 0, rest: [], probe: 0, sureAt: -1e9, noDiv: 0, divWait: 120000, mute: 0, long: 0, t: 0, upT: -1e9, at: 0, shown: -1e9, rested: false, kind: '', memo: {}, best: null, stable: 0, first: tier,
-      floor: 0, trial: null, matters: false, holdT: 0, holdWait: HOLD, verdict: '', tried: 0, undone: 0, even: false, evenWait: EVEN, lateN: 0, tryT: 0, evens: 0, work: 0, ring: new Float32Array(128), seen: 0 });
+      floor: 0, trial: null, matters: false, holdT: 0, holdWait: HOLD, verdict: '', tried: 0, undone: 0, even: false, evenWait: EVEN, lateN: 0, tryT: 0, evens: 0, work: 0, ring: new Float32Array(128), seen: 0, drop: 0, cap: false, low: false, still: false, held: null, far: 0 });
     for (const [k, m] of Object.entries(memo || {})) if (Array.isArray(m)) this.memo[k] = { tier: m[0], scale: m[1], fresh: true, matters: m[0] < tier || m[1] < 1 }; // less than the whole picture was kept: it was the picture, that day
     this.scale = clamp(scale, min, 1); this.sync = sync; this.fit(); this.again();
   }
@@ -41,7 +43,7 @@ export class Pacer {
   /** The smallest scale of this tier: `min` of it, and never fewer points than `floor` for each point of the page. */
   lowestOf(tier) { return Math.min(1, Math.max(this.min, this.floor / this.ratio[tier])); }
   get lowest() { return this.lowestOf(this.tier); }
-  again() { this.ema = this.gap; this.slowT = 0; this.fastT = 0; this.twice = 0; this.seen = 0; }
+  again() { this.ema = this.gap; this.slowT = 0; this.fastT = 0; this.twice = 0; this.seen = 0; this.far = 0; }
   /** How late the last `n` pictures came: 0 on time, 1 when each took twice the gap aimed for. The slowest in twenty is left out: one stumble is not a pace. */
   late(n = 36) {
     const R = this.ring, k = Math.min(n, this.seen, R.length); if (!k) return this.ema / this.gap - 1;
@@ -51,18 +53,20 @@ export class Pacer {
   }
   /** A new scene: its first pictures say nothing about the ones that follow. */
   calm(ms = 500) { this.mute = ms; this.again(); }
+  /** How many beats of this screen make thirty pictures a second, or as near as it gets. */
+  get thirty() { return Math.max(1, Math.round(1000 / 30 / this.sync - 0.1)); }
   /** On a screen much faster than sixty pictures a second, one picture every two or more of its own, to begin with; all of them at once for whoever asked for that; thirty on any screen for whoever wants to spare the battery. */
-  fit() { this.div = this.rate === 2 ? 1 : this.rate === 0.5 ? Math.max(1, Math.round(1000 / 30 / this.sync - 0.1)) : Math.max(1, Math.round(1000 / 60 / this.sync - 0.3)); this.even = false; this.lateN = 0; this.tryT = 0; }
+  fit() { this.div = Math.max(this.beats, this.rate === 2 ? 1 : this.rate === 0.5 ? this.thirty : Math.max(1, Math.round(1000 / 60 / this.sync - 0.3))); this.even = false; this.lateN = 0; this.tryT = 0; }
   /** How many pictures a second he wants, in sixties. 0: sixty, and all of them only once the picture is at its best (nothing is made lighter for it).
    *  1: sixty, always. 2: all the screen shows, and the picture gets lighter if that is what it takes. 0.5: thirty, on every screen, and only because he said so: the phone works half as much. */
   prefer(rate) { if (rate === this.rate) return; this.rate = rate; this.gave = false; this.fit(); this.noDiv = 0; this.again(); }
   /** The screen has another pace than the one believed. */
   retime(sync) { this.sync = sync; this.gave = false; this.fit(); this.fail = null; this.wait = WAIT; this.err = 0; this.trial = null; this.again(); }
   /** A setting chosen by hand. */
-  set(tier, auto) { Object.assign(this, { tier, auto, scale: 1, gave: false, fail: null, wait: WAIT, memo: {}, best: null, stable: 0, first: tier, trial: null, matters: false, holdT: 0, holdWait: HOLD, verdict: '' }); this.again(); }
+  set(tier, auto) { const beats = this.beats; Object.assign(this, { tier, auto, scale: 1, gave: false, fail: null, wait: WAIT, memo: {}, best: null, stable: 0, first: tier, trial: null, matters: false, holdT: 0, holdWait: HOLD, verdict: '', held: null }); if (this.beats !== beats) this.fit(); if (this.drop) this.hold(true); this.again(); }
   /** Another kind of scene (a fight, the gym, the map): it begins from what this device held in the last one like it. True when the tier is another. */
   scene(kind) {
-    const was = this.tier, num = (x, d) => (Number.isFinite(+x) ? +x : d);
+    const was = this.tier, num = (x, d) => (Number.isFinite(+x) ? +x : d); this.free(); // what is kept, and what is looked for, is what this device holds without a ceiling
     if (this.trial) { this.tier = this.trial.tier; this.scale = this.trial.scale; this.trial = null; } // a lighter picture that had not earned its place yet is not what this device held
     if (this.kind) this.memo[this.kind] = { tier: this.tier, scale: this.scale, fail: this.fail, failT: this.failT, wait: this.wait, best: this.best, holdT: this.holdT, holdWait: this.holdWait, matters: this.matters, even: this.even || this.tryT > 0 };
     // An even pace under sixty belongs to the scene that needed it: another one begins at sixty, and the same one too, but its first seconds of action decide.
@@ -73,10 +77,48 @@ export class Pacer {
       this.scale = clamp(num(m.scale, 1), this.lowest, 1);
       if (m.fresh) { m.fresh = false; this.fail = { tier: this.tier, load: this.load + 0.04 }; this.failT = WAIT; } // kept from another day: it was the most this device held, so nothing heavier is tried at once
     } else if (this.auto) { if (this.tier > this.first) { this.tier = this.first; this.scale = 1; } Object.assign(this, { fail: null, failT: 0, wait: WAIT, best: null }); } // a kind of scene never seen begins in the middle
-    this.stable = 0; this.calm(); return this.tier !== was;
+    this.stable = 0; this.calm(); if (this.drop) this.hold(true); return this.tier !== was;
   }
   /** What to keep for the next time the game is opened on this device: the most it held for ten seconds of action, or else where it is now. */
-  get kept() { const T = this.trial && !this.trial.sure && !this.matters ? this.trial : this, o = {}; for (const [k, m] of Object.entries({ ...this.memo, ...(this.kind ? { [this.kind]: { best: this.best, tier: T.tier, scale: T.scale } } : {}) })) { const b = m.best || [m.tier, m.scale]; o[k] = [b[0], Math.round(b[1] * 100) / 100]; } return o; }
+  get kept() { const H = this.held || this, T = !this.held && this.trial && !this.trial.sure && !this.matters ? this.trial : H, o = {}; for (const [k, m] of Object.entries({ ...this.memo, ...(this.kind ? { [this.kind]: { best: H.best, tier: T.tier, scale: T.scale } } : {}) })) { const b = m.best || [m.tier, m.scale]; o[k] = [b[0], Math.round(b[1] * 100) / 100]; } return o; }
+
+  // ---- the ceiling, when an app tells how the phone is ----
+  /** The fewest beats for a picture: thirty pictures a second when it is very hot, where tier and pace were left to the game; never more than sixty when it is hot, or when the app asks for it. */
+  get beats() { return this.drop > 3 && this.auto && this.rate === 0 ? this.thirty : this.drop || this.cap ? Math.max(1, Math.ceil(1000 / 60 / this.sync - 0.1)) : 1; }
+  /** The richest tier, and the largest scale in the one it is in: no more points than that tier would draw. */
+  get most() { return this.held ? Math.max(0, this.held.tier - this.drop) : this.top; }
+  get peak() { return this.held ? clamp((this.ratio[this.most] * this.held.scale) / this.ratio[this.tier], this.lowest, 1) : 1; }
+  /** The ceiling takes something away from what this device was showing. */
+  get eased() { return !!this.held && (this.most < this.held.tier || this.beats > 1); }
+  /** drop: how many tiers under the one this device was holding, where the tier was left to the game (4: the lightest of all, and thirty pictures a second); cap: never more than sixty; low: he has asked the phone to spare
+   *  the battery. The pace and the points follow at once, the tier waits for settle(); when the ceiling rises it is a quiet moment already. True when the tier is another. */
+  limit(drop, cap, low) {
+    const was = this.tier, T = this.trial, { beats, even } = this, slow = this.gap > 1000 / 59, by = drop - this.drop, over = this.low && !low;
+    if (low && !this.low && T && !T.sure && !this.matters && T.tier === was) { this.scale = T.scale; this.trial = null; } // it was the phone, then, and not the picture
+    Object.assign(this, { drop, cap, low }); if (by > 0) this.hold(false); // before the pace changes: an even one under sixty is part of what it held
+    if (this.beats > beats) { if (this.div <= this.beats) { this.div = this.beats; this.even = false; } this.again(); }
+    else if (this.beats < beats || (over && even)) { this.fit(); this.tryT = slow ? TRY : 0; this.again(); } // sixty again, and the first seconds of action say whether they hold
+    if (by < 0) { this.free(); if (drop) this.hold(true); }
+    return this.tier !== was;
+  }
+  /** What this device holds is put by, the whole picture if a lighter one was only being tried. now: the tier too. */
+  hold(now) {
+    if (!this.auto) return; const T = this.trial && !this.trial.sure && !this.matters ? this.trial : this;
+    if (!this.held) this.held = { tier: T.tier, scale: T.scale, fail: this.fail, failT: this.failT, wait: this.wait, best: this.best, holdT: this.holdT, holdWait: this.holdWait, matters: this.matters, even: this.even || this.tryT > 0 };
+    this.trial = null; if (now) this.settle(); this.scale = Math.min(this.scale, this.peak); this.again();
+  }
+  /** ...and it comes back. */
+  free() {
+    if (!this.held) return; const { even, ...was } = this.held; Object.assign(this, was, { held: null, trial: null, stable: 0 }); this.scale = clamp(this.scale, this.lowest, 1);
+    if (even && !this.even) this.tryT = TRY; this.calm();
+  }
+  /** At a quiet moment, before a picture: the tier, if it is above the ceiling. True: the stage has to be made for it. */
+  settle() { const m = this.most, load = this.load; if (this.tier <= m) return false; this.tier = m; this.scale = clamp(load / this.ratio[m], this.lowest, this.peak); this.trial = null; this.stable = 0; this.calm(); return true; }
+  /** He has asked the phone to spare the battery: down to thirty pictures a second, a late one is meant and no weakness of the picture. */
+  get will() { return this.low && this.div < this.thirty; }
+  /** ...so thirty it is, all alike, and nothing is taken from the picture. The screen is not asked either (eight beats without a picture): the next loading or pause shows its pace by itself. Sixty are tried again as after any even pace.
+   *  Where the pace was chosen by hand nothing is evened: what the phone gives is taken for the pace of its screen. */
+  spare() { if (this.rate) this.retime(snap(this.sync * this.thirty)); else { Object.assign(this, { div: this.thirty, even: true, lateN: 0, tryT: 0, noDiv: EVEN }); this.again(); } return 'pace'; }
 
   /** Every beat of the screen passes here, at `now` ms. busy: a picture is wanted. True when this beat is to be left without one. */
   tick(now, busy = true) {
@@ -122,6 +164,7 @@ export class Pacer {
     this.twice = Math.abs(ms / (2 * g) - 1) < 0.1 ? this.twice + 1 : 0;
     this.slowT = this.ema > g * 1.17 ? this.slowT + ms : Math.max(0, this.slowT - ms); // a pace that stumbles now and then is late too: the time adds up, it does not start again
     this.fastT = this.ema < g * 1.045 ? this.fastT + ms : 0;
+    if (this.will && (this.far = ms > g * 1.9 ? this.far + 1 : 0) > 4) return this.down(false); // five in a row that take two turns or more: he spares the battery, and there is nothing to wait for
     const heavy = this.ema > g * 2.6;
     if (this.slowT > ((this.scale > this.lowest + 1e-3 && this.holdT <= 0) || heavy || !this.auto ? 600 : 1500)) return this.down(heavy);
     if (this.fastT > 2500) return this.up(quiet);
@@ -129,7 +172,7 @@ export class Pacer {
   }
   down(heavy) {
     // Every picture at exactly half the pace: it may be the screen (power saving) and not the device. A few beats left empty tell which.
-    if (this.twice >= 10 && this.at - this.sureAt > 20000 && this.t - this.upT > 5000) { this.probe = 8; this.rest = []; this.slowT = 0; return ''; }
+    if (this.twice >= 10 && !this.low && this.at - this.sureAt > 20000 && this.t - this.upT > 5000) { this.probe = 8; this.rest = []; this.slowT = 0; return ''; }
     // A fast screen first: one picture every two of its own, even, is better than a lighter picture.
     // Whoever asked for all the pictures gives up points first, and the pace only when there is nothing lighter left: then sixty, even, and the picture is free to grow again.
     const can = this.scale > this.lowest + 1e-3 || this.tier > 0, lighter = this.rate === 2 && this.auto && !this.gave && can;
@@ -137,6 +180,7 @@ export class Pacer {
       if (this.rate === 2 && this.auto) { this.gave = true; this.fail = null; this.wait = WAIT; }
       this.div++; this.noDiv = this.divWait; this.divWait = Math.min(this.divWait * 2, 1800000); this.again(); return '';
     }
+    if (this.will) return this.spare();
     // Sixty had just been tried again after an even pace under them: not yet. Back at once, and the next try comes twice as late.
     if (this.tryT > 0 && this.rate === 0 && this.sync * (this.div + 1) <= 1000 / 29) return this.slower(this.div + 1);
     if (!this.auto) return this.steady(); // a picture chosen by hand stays as chosen
@@ -184,15 +228,15 @@ export class Pacer {
       else if (less && !T.sure && !this.matters) { T.ok = [this.tier, this.scale]; return this.jump(T.tier, T.scale); } // with a lighter one. Was it the picture? The whole one, for a moment
       else { this.trial = null; this.verdict = less ? 'helped' : 'passing'; }
     }
-    if (!quiet) return '';
+    if (!quiet || this.still) return '';
     if (this.even) { if (this.noDiv > 0) return ''; this.div--; this.even = this.sync * this.div > 1000 / 59; this.tryT = TRY; this.again(); return 'pace'; } // an even pace under sixty: sixty again before anything else, and no richer picture until then
     if (this.auto) {
       const free = (tier, load) => !this.fail || tier < this.fail.tier || load < this.fail.load - 1e-3;
-      if (this.scale < 1 - 1e-3) { const s = Math.min(1, this.scale + 0.05); if (!free(this.tier, this.ratio[this.tier] * s)) return ''; this.scale = s; this.slowT = 0; this.upT = this.t; this.stable = 0; return 'scale'; }
-      if (this.tier < this.top) { if (!free(this.tier + 1, this.load + 0.01)) return ''; const was = this.load; this.tier++; this.scale = clamp(was / this.ratio[this.tier], this.lowest, 1); this.upT = this.t; this.stable = 0; this.again(); return 'tier'; }
+      const peak = this.peak; if (this.scale < peak - 1e-3) { const s = Math.min(peak, this.scale + 0.05); if (!free(this.tier, this.ratio[this.tier] * s)) return ''; this.scale = s; this.slowT = 0; this.upT = this.t; this.stable = 0; return 'scale'; }
+      if (this.tier < this.most) { if (!free(this.tier + 1, this.load + 0.01)) return ''; const was = this.load; this.tier++; this.scale = clamp(was / this.ratio[this.tier], this.lowest, this.peak); this.upT = this.t; this.stable = 0; this.again(); return 'tier'; }
     }
     // Everything is at its best: a fast screen may have all its pictures.
-    if ((this.rate === 0 || (this.rate === 2 && !this.gave)) && this.div > 1 && this.noDiv <= 0) { this.div--; this.upT = this.t; this.again(); }
+    if ((this.rate === 0 || (this.rate === 2 && !this.gave)) && this.div > this.beats && this.noDiv <= 0) { this.div--; this.upT = this.t; this.again(); }
     return '';
   }
 }

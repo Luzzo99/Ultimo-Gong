@@ -556,7 +556,7 @@ export class Palace {
     this.haze.material.uniforms.uMore.value = (shot.smoke ?? 1) * (1 + this.open * 1.5); this.gloss.material.uniforms.uPool.value.set(...(shot.pool || [1, 1])); this.tools.material.userData.u.uLit.value = d * clamp(this.front + 3) * (shot.lit ?? 1);
     const e = this.embers; e.visible = this.fire > 0.01; if (e.visible) { const u = e.material.uniforms; u.uT.value = this.t; u.uK.value = this.fire; u.uPx.value = this.stage.sh; dim(e); }
     this.hang.visible = !!shot.gong; this.belt.material.userData.u.uT.value = this.t; const seat = shot.seat; this.seat.visible = !!seat; if (seat) { this.seat.position.set(seat.x, 0, seat.z); this.seat.rotation.y = seat.yaw; this.seat.userData.gloves.visible = !!seat.gloves; }
-    this.curtain.visible = this.stage.tier > 0 && (shot.soft ?? 0) > 0; this.curtain.material.uniforms.uAt.value = shot.focus ?? 5;
+    this.curtain.visible = (this.stage.now ?? this.stage.tier) > 0 && (shot.soft ?? 0) > 0; this.curtain.material.uniforms.uAt.value = shot.focus ?? 5;
     // Shadows under those who stand on the floors of the gym and of the walkway, and under the first four in the pools of light.
     const f = this.floors.material, u2 = f.userData.u, u1 = A.floor.userData.u; u2.uLampA.value.copy(u1.uLampA.value); u2.uLampB.value.copy(u1.uLampB.value); if (rigs) groundTrack(f, gym);
     this.gloss.material.uniforms.uMen.value.forEach((v, i) => { const r = rigs && rigs[i]; if (r) v.set(r.p.pelvis.x, r.p.pelvis.z, 0.16, 0.72); else v.w = 0; });
