@@ -7,33 +7,36 @@ stessi.
 Aggiornamento dello stesso giorno: le mosse speciali hanno anche un pulsante che compare solo quando servono, e ci sono sequenze e
 combinazioni personali. Vedi [Dual Thumb](DUAL-THUMB.md).
 
+Aggiornamento del 27 dicembre 2026: ogni lato dello schermo è una mano, e la Guardia sul pulsante si chiama **Parata**. I pugni e i
+passi sono descritti in [COMANDI-5.md](COMANDI-5.md); i due pulsanti, le mosse speciali e quelle finali sono ancora questi.
+
 ## I due pulsanti
 
 | Pulsante | Dove | Come si usa |
 | --- | --- | --- |
-| Guardia | In basso a sinistra | Tenuto premuto: guardia alta. Rilasciato: posizione normale. Trascinando il pollice si cammina con la guardia alta. Due tocchi, il secondo tenuto: guardia bassa |
+| Parata | In basso a sinistra | Tenuto premuto: guardia alta. Rilasciato: posizione normale. Trascinando il pollice si cammina con la guardia alta; con uno scatto parte il pugno di quel lato. Due tocchi, il secondo tenuto: guardia bassa |
 | Schivata | In basso a destra | Un tocco: una schivata. Tenuto premuto non fa altro |
 
 La direzione della schivata si decide in quest'ordine:
 
-1. il pollice sinistro, se sta andando da qualche parte (indietro: arretramento; avanti e vicino: perno);
+1. il pollice che cammina, se sta andando da qualche parte (indietro: arretramento; avanti e vicino: perno);
 2. il pugno che sta arrivando: via dal guantone;
 3. la posizione: verso il lato con più spazio, o indietro se siete petto contro petto.
 
 Senza tocco non parte nessuna schivata: dal 27 dicembre 2026 il pulsante è **l'unico modo** di schivare sullo schermo. I gesti che
 lo facevano (scorrere di lato con il destro, lanciare il sinistro di lato o indietro) non schivano più, e non si possono più
-scegliere nelle impostazioni; chi li aveva scelti torna al gesto di sempre. Tastiera e controller non cambiano.
+scegliere nelle impostazioni. Tastiera e controller non cambiano.
 
 Tempi, fiato e recuperi sono quelli di prima. In **Impostazioni > Controlli** si
-regolano grandezza e trasparenza; chi mette le gambe a destra trova i due pulsanti scambiati. La guardia a
-gesto, con il pollice destro fermo, funziona ancora.
+regolano grandezza e trasparenza; chi cammina con il pollice destro trova i due pulsanti scambiati. La guardia a
+gesto, con il pollice fermo dall'altro lato, si può ancora scegliere in **Touch su misura**.
 
 ![Pulsanti, mosse speciali e una mossa finale](img/fightflow.jpg)
 
 ## Mosse speciali
 
-Un gesto solo: **giù e su con il pollice destro, senza staccare** (oppure due dita insieme; F sulla tastiera; croce direzionale in
-su o R1 + L2 sul controller). Quale mossa esce lo decide il momento. Il nome compare in un riquadro finché la mossa è
+Si chiedono con il pulsante che compare sopra la Schivata. Chi lo spegne in **Controlli > Mosse speciali** ha un gesto solo: **giù e
+su con un pollice, senza staccare**. F sulla tastiera; croce direzionale in su o R1 + L2 sul controller. Quale mossa esce lo decide il momento. Il nome compare in un riquadro finché la mossa è
 possibile, poi sparisce.
 
 | Mossa | Quando | Che cosa fa | Si impara |
@@ -55,9 +58,9 @@ Con la seconda lezione (dicembre 2026) ogni occasione ha una seconda risposta, c
 | Zavorra | Dopo una combinazione chiusa da un montante o al corpo | Due al corpo e il gancio sopra i gomiti | Vincendo il titolo americano |
 
 Costano 35 di grinta su 100, più il fiato. Non ridanno grinta e possono andare a vuoto. Chi non ha abbastanza grinta sente
-«Serve più grinta» e non perde niente. Il gesto può arrivare un attimo prima: aspetta l'apertura per un terzo di secondo.
+«Serve più grinta» e non perde niente. La richiesta può arrivare un attimo prima: aspetta l'apertura per un terzo di secondo.
 
-Con la grinta piena lo stesso gesto resta il colpo firma, come prima.
+Con la grinta piena la stessa richiesta resta il colpo firma, come prima.
 
 ### Scegliere quale usare
 
@@ -98,7 +101,7 @@ Valgono tutte lo stesso, comprese quelle della Vetrina: stesse condizioni, stess
 
 Si può chiedere solo se l'avversario ha meno del 35% di vita **e** barcolla **e** è vicino, con almeno 50 di grinta.
 
-- **Mai da sola**: senza il gesto l'incontro continua.
+- **Mai da sola**: se non la chiedi, l'incontro continua.
 - **Si può rifiutare**: nel primo mezzo secondo una schivata o la guardia la fermano, e torna il 70% della grinta.
 - **Può fallire**: se lui si riprende, se è fuori tiro o se suona la campana prima del primo colpo; torna metà della grinta.
 - Dal mezzo secondo in poi è decisa: luci basse, tre inquadrature, rallentatore prima dell'ultimo colpo.

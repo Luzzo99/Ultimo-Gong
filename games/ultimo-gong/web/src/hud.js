@@ -1,5 +1,5 @@
 // Everything drawn over the fight and the exercises. Plain DOM: transforms and text only.
-import { dots, T } from './text.js';
+import { dots, sided, T } from './text.js';
 import { deedSign, drawn, gesture, icon, star } from './icons.js';
 import { HALVES, LIVE } from './games.js';
 import { GAUGES } from './scenes.js';
@@ -17,7 +17,7 @@ const place = (e, q, shade) => { const s = e.style; s.width = s.height = `${(q.r
 
 export class Hud {
   /** root: under the touch surface; nothing in there can be touched. top: above it, for the clock, that pauses. */
-  constructor(root, top, { pause }) { Object.assign(this, { root, top, last: {}, timers: new Set(), tipsLeft: {}, keys: false, sign: '', at: null, lead: 'L', act: { pause } }); }
+  constructor(root, top, { pause }) { Object.assign(this, { root, top, last: {}, timers: new Set(), tipsLeft: {}, keys: false, sign: '', at: null, act: { pause } }); }
   clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.game = this.gauge = this.zones = this.queueEl = this.breath = this.bar = this.cueEl = this.riseEl = this.hintEl = this.gritEl = this.pauseB = this.glowEl = this.askEl = this.badge = this.knobEl = this.deedEl = this.thirdEl = null; this.ruleMax = 0; }
   soon(ms, f) { const t = setTimeout(() => { this.timers.delete(t); f(); }, ms); this.timers.add(t); }
   flash(el, ms) { this.root.append(el); this.soon(ms, () => el.remove()); return el; }
@@ -98,7 +98,7 @@ export class Hud {
   /** Takes the hint away at once: something bigger is happening. */
   hush() { if (this.hintEl) this.hintEl.remove(); this.hintEl = null; }
   /** Contextual advice, each one shown only a few times. keys: whether the player has a keyboard, where some things have another name. */
-  tip(id, times = 2) { const n = this.tipsLeft[id] ?? times; if (n <= 0 || (this.hintEl && this.hintEl.isConnected)) return false; const text = this.says ? this.says(id) : T.tips[id]; if (!text) return false; this.tipsLeft[id] = n - 1; this.hint(text); return true; } // says: the same advice for keys or for a controller
+  tip(id, times = 2) { const n = this.tipsLeft[id] ?? times; if (n <= 0 || (this.hintEl && this.hintEl.isConnected)) return false; const text = this.says ? this.says(id) : sided(T.tips[id], this.at?.flip); if (!text) return false; this.tipsLeft[id] = n - 1; this.hint(text); return true; } // says: the same advice for keys or for a controller
 
   /** The punch gathered behind the gloves: a ring that closes around the thumb that keeps the guard up. Seen from behind, the gloves
    *  are hidden by the head. load: 0…1; at: where that thumb is, or nothing for keys and gamepad. */
@@ -134,9 +134,9 @@ export class Hud {
   glows() { for (const k of Object.keys(this.last)) if (/^glow/.test(k)) delete this.last[k]; this.glowEl = node('<div class="glow" aria-hidden="true"><i class="left"></i><i class="right"></i><i class="guard"></i></div>'); this.root.prepend(this.glowEl); }
   /** now: 'left', 'right', 'guard' or ''. */
   glow(now) { if (this.glowEl) for (const e of this.glowEl.children) this.cls('glow' + e.className.split(' ')[0], e, 'on', now === e.className.split(' ')[0]); }
-  /** Where the thumbs rest, and the two buttons: see rest() and knobs() in thumbs.js. shade: how much of the buttons can be seen. */
+  /** Where the thumbs rest (leg: the one that walks), and the two buttons: see rest() and knobs() in thumbs.js; split: where one half of the glass ends; flip: the buttons have changed places. shade: how much of the buttons can be seen. */
   lay(at, shade = this.shade ?? 0.8) {
-    this.at = at; this.shade = shade; if (this.knobEl) { for (const k of ['guard', 'dodge']) if (at[k]) place(this.knobEl[k], at[k], shade); if (this.thirdEl) { delete this.last.third; this.thirdEl.hidden = true; this.thirdEl.classList.toggle('flip', at.deed && at.deed.x < innerWidth / 2); } }
+    this.at = at; this.shade = shade; this.root.style.setProperty('--split', at.split ?? 0.5); if (this.knobEl) { for (const k of ['guard', 'dodge']) if (at[k]) place(this.knobEl[k], at[k], shade); if (this.thirdEl) { delete this.last.third; this.thirdEl.hidden = true; this.thirdEl.classList.toggle('flip', at.deed && at.deed.x < innerWidth / 2); } }
     if (this.askEl) for (const e of this.askEl.children) if (at[e.dataset.b]) Object.assign(e.style, { left: `${at[e.dataset.b].x}px`, top: `${at[e.dataset.b].y}px` });
   }
 
@@ -177,19 +177,20 @@ export class Hud {
   /** What comes next, one after the other. Written again only when it changes. */
   queue(D) {
     const L = D.ahead(6), key = L.map((n) => (n.act || n.type) + n.side + (n.done ? (n.q > 0.3 ? 1 : 0) : '')).join() + (D.next ? L.indexOf(D.next) : ''); if (this.last.queue === key) return; this.last.queue = key;
-    this.queueEl.innerHTML = L.map((n) => `<i class="${n.done ? (n.q > 0.3 ? 'ok' : 'ko') : n === D.next ? 'now' : ''} ${n.act === 'slip' ? 'slip' : ''}">${n.act === 'slip' ? gesture('slipB', n.side === 'L' ? 'L' : 'R') : n.of ? gesture(...drawn(n.type, n.side, this.lead)) : `<b>${n.side === 'B' ? '2' : n.side === 'A' ? '=' : T.hand[n.side]}</b>`}</i>`).join('');
+    this.queueEl.innerHTML = L.map((n) => `<i class="${n.done ? (n.q > 0.3 ? 'ok' : 'ko') : n === D.next ? 'now' : ''} ${n.act === 'slip' ? 'slip' : ''}">${n.act === 'slip' ? gesture('slipB', n.side === 'L' ? 'L' : 'R') : n.of ? gesture(...drawn(n.type, n.side)) : `<b>${n.side === 'B' ? '2' : n.side === 'A' ? '=' : T.hand[n.side]}</b>`}</i>`).join('');
   }
   showCue(cue) {
     const on = !!(cue && cue.show && cue.side), e = this.cueEl; if (!e) return;
     if (this.last.cue !== on) { this.last.cue = on; e.toggleAttribute('hidden', !on); }
     if (!on) return; this.cls('cueg', e, 'go', !!cue.go);
-    const k = cue.type + cue.side; if (this.last.cueK !== k) { this.last.cueK = k; e.innerHTML = gesture(...drawn(cue.type, cue.side, this.lead)); }
+    const k = cue.type + cue.side; if (this.last.cueK !== k) { this.last.cueK = k; e.innerHTML = gesture(...drawn(cue.type, cue.side)); }
     e.style.transform = `translate(${cue.x.toFixed(1)}px, ${cue.y.toFixed(1)}px)`; e.style.opacity = String(0.35 + 0.65 * cue.k);
   }
 
-  /** What to do, shown by a finger that does it, where the thumb is. list: [thumb, gesture, side] or null; thumb: left or right. key: what does it on a keyboard. */
+  /** What to do, shown by a finger that does it, where the thumb is. list: [thumb, gesture, side] or null; thumb: left or right, which are hands, and then that half of the glass is lit (name: and says whose it is); leg, guard, dodge, deed: a place, see lay().
+   *  key: what does it on a keyboard. */
   ask(list, key = '') {
-    if (this.askEl) this.askEl.remove(); this.askEl = null; if (!list) return;
-    this.askEl = node(`<div class="ask" aria-hidden="true">${key ? `<kbd>${esc(key)}</kbd>` : list.map(([b, g, s]) => `<div data-b="${b}" class="${g} ${s || ''}"><s></s><i></i></div>`).join('')}</div>`); this.root.append(this.askEl); if (this.at) this.lay(this.at);
+    if (this.askEl) this.askEl.remove(); this.askEl = null; if (!list) return; const lit = key ? [] : ['left', 'right'].filter((k) => list.some(([b]) => b === k));
+    this.askEl = node(`<div class="ask" aria-hidden="true">${key ? `<kbd>${esc(key)}</kbd>` : lit.map((k) => `<u class="${k}"></u>`).join('') + list.map(([b, g, s]) => `<div data-b="${b}" class="${g} ${s || ''}">${g === 'name' ? `<b>${T.controls.hands[+(b === 'right')]}</b>` : '<s></s><i></i>'}</div>`).join('')}</div>`); this.root.append(this.askEl); if (this.at) this.lay(this.at);
   }
 }

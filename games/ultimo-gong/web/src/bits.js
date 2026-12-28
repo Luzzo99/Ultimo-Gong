@@ -30,7 +30,7 @@ export const rankBadge = (id) => `<span class="badge rank ${id}">${T.ranks[id]}<
 /** The level, the experience still missing and how far he can get. */
 export const levelNote = (b, head) => `<div class="note level"><b>${head}</b><div class="ink"><i style="transform:scaleX(${Math.min(1, b.into / b.need)})"></i></div><span class="small">${T.growth.xp(b.into, b.need)}</span></div>`;
 /** One punch of a combination, written for the orthodox: the sign of the thumb that throws it, for this stance. */
-export const punchSign = (south) => (x) => { const [t, sd] = x.split(' '), side = south ? (sd === 'L' ? 'R' : 'L') : sd; return `<span style="display:inline-flex;align-items:center;gap:3px;margin-right:12px"><span style="width:30px;color:var(--gold)">${gesture(...drawn(t, side, south ? 'R' : 'L'))}</span>${T.punch[t]} ${T.side[side]}</span>`; };
+export const punchSign = (south) => (x) => { const [t, sd] = x.split(' '), side = south ? (sd === 'L' ? 'R' : 'L') : sd; return `<span style="display:inline-flex;align-items:center;gap:3px;margin-right:12px"><span style="width:30px;color:var(--gold)">${gesture(...drawn(t, side))}</span>${T.punch[t]} ${T.side[side]}</span>`; };
 /** The stats that an exercise raises, of the ten, the one it works on most first; and in words, for the wall of the gym. */
 export const teaches = (kind) => { const w = shares(kind), craft = (k) => +CRAFT.includes(k); return Object.keys(w).sort((a, b) => w[b] - w[a] || craft(b) - craft(a)); };
 export const lessonOf = (kind) => { const l = teaches(kind); return l.length > 7 ? T.pupil.all : l.map((k) => T.stats[k]).join(', '); };
@@ -53,9 +53,8 @@ export function progress(r, name) {
 /** The experience of a fight and what a level has brought. */
 export const grown = (g) => (!g ? '' : `<span class="alt">${T.growth.gained(g.xp)}</span>${g.up > 0 ? `<span>${T.growth.up(g.level)}</span>` : ''}${Object.entries(g.gains).map(([k, v]) => `<span>${T.stats[k]} +${v}</span>`).join('')}`);
 export const STEPS = { tMove: 0.05, tFlick: 0.05, tHold: 10, tSplit: 0.01, tStrip: 0.01, tKnob: 0.05, tShade: 0.05, pSens: 0.05, pDead: 0.01, pTrig: 0.05, pCam: 0.1 };
-/** The drawing of a sign of the thumbs, for the list of what each one does. */
-export const glyph = (s) => ({ tap: gesture('tap'), up: gesture('up'), upleft: gesture('slant', 'L'), upright: gesture('slant', 'R'), long: gesture('long'), longleft: gesture('longslant', 'L'), longright: gesture('longslant', 'R'), left: gesture('aside', 'L'), right: gesture('aside', 'R'),
-  down: gesture('down'), downleft: `<span class="tilt l">${gesture('down')}</span>`, downright: `<span class="tilt r">${gesture('down')}</span>` }[s] || '');
+/** The drawing of a sign of the thumbs, for the list of what each one does. flip: the thumb that stays is the left one. */
+export const glyph = (s, flip) => gesture(`${s.slice(0, -1)}H`, s === 'stillR' && flip ? 'L' : s.at(-1));
 /** The three judges' totals, each kept on one line. */
 export const scores = (r) => (r.totals ? ` (${r.totals.map((t) => `<span class="nw">${t.join('-')}</span>`).join(', ')})` : '');
 /** An amount of one of the two currencies of the account online, with its picture: the career has money of its own, and is never written like this. */

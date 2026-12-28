@@ -1,5 +1,5 @@
 // Screens around the fight. Each method fills #ui; clicks come back through app.do(name, arg). The main menu and its pages are in pages.js.
-import { dots, T } from './text.js';
+import { dots, sided, T } from './text.js';
 import { ALL, CIRCUITS, FOES } from './roster.js';
 import { flag, profile } from './profile.js';
 import { recipe, tierOf } from './stats.js';
@@ -8,7 +8,7 @@ import { COMBOS } from './sim.js';
 import { fault, MOST, NAMES, PLACES, PUNCHES, places, worth } from './combos.js';
 import { COST, costOf, FINISH, FINISHERS, LEARNED, MOVES, RUN, slotOf, SLOTS } from './specials.js';
 import { LIMITS } from './career.js';
-import { DOES, parseSigns, SIGNS } from './thumbs.js';
+import { choices, parseSigns, SIGNS } from './thumbs.js';
 import { ACTIONS, label } from './pads.js';
 import { esc, KNOBS } from './hud.js';
 import { VERSION } from './version.js';
@@ -26,7 +26,7 @@ const card = picture;
 /** The moves that answer to each way in, the older one first; which ways are a defence and which a combination; what a master's move costs. */
 const ANSWERS = Object.fromEntries(SLOTS.map((k) => [k, Object.keys(MOVES).filter((id) => slotOf(id) === k)])), DEFENCES = SLOTS.filter((k) => !MOVES[ANSWERS[k][0]].blows), CHAINS = SLOTS.filter((k) => !DEFENCES.includes(k)), DEAR = Math.max(...Object.keys(MOVES).map(costOf));
 /** A punch as the glass wants it, and its name, for the hand he leads with. */
-const blow = (x, south) => { const [t, s] = x.split(' '), side = south ? (s === 'L' ? 'R' : 'L') : s; return { sign: gesture(...drawn(t, side, south ? 'R' : 'L')), name: T.tech.punches[t === 'straight' ? x : `${t} ${side}`] }; };
+const blow = (x, south) => { const [t, s] = x.split(' '), side = south ? (s === 'L' ? 'R' : 'L') : s; return { sign: gesture(...drawn(t, side)), name: T.tech.punches[`${t} ${side}`] }; };
 
 export class Ui {
   constructor(root, app) {
@@ -192,7 +192,7 @@ export class Ui {
   lobby(o) {
     const N = T.net;
     this.set(`<section class="screen solid net">${head(N.title, 'netLeave')}<div class="scroll">${o.connecting ? `<p class="why">${N.connecting}</p>` : o.create ? `<p class="why">${N.give}</p><div class="code" aria-label="${o.code.split('').join(' ')}">${o.code.split('').map((c) => `<b>${c}</b>`).join('')}</div>${btn('netShare', `${icon('share')}${N.share}`, 'red big wide withico')}<p class="small pulse">${N.waiting}</p><p class="small">${N.open}</p>` : `<p class="why">${N.waiting}</p>`}
-      <div class="note how"><b>${N.howTitle}</b>${N.howText}</div></div><div class="set">${btn('how', T.how.short, 'ghost wide', 'net')}</div></section>`);
+      <div class="note how"><b>${N.howTitle}</b>${sided(N.howText, this.app.input.thumbs.flip)}</div></div><div class="set">${btn('how', T.how.short, 'ghost wide', 'net')}</div></section>`);
   }
   netCorner(m, o) {
     const last = m.cards[m.cards.length - 1] || [], N = T.net;
@@ -221,7 +221,7 @@ export class Ui {
   /** One exercise: how it works, the levels, what the chosen one asks and pays. keys: is there a keyboard? */
   drillIntro(k, level, keys = '') {
     const d = T.drills[k], c = this.c, top = c.top(k), m = c.mark(k, level), L = k === 'bag' ? LV.bag[level] : null;
-    this.set(`<section class="screen work"><div class="sheet"><div class="row"><span class="ic">${icon(k)}</span><h2 class="grow">${d.name}</h2>${m[0] ? `<span class="small" style="text-align:right">${T.record}<b class="d" style="display:block;font-size:24px">${dots(m[0])}</b></span>` : ''}</div><p>${d.how}${keys ? ` <span class="small">${esc(keys)}</span>` : ''}</p>
+    this.set(`<section class="screen work"><div class="sheet"><div class="row"><span class="ic">${icon(k)}</span><h2 class="grow">${d.name}</h2>${m[0] ? `<span class="small" style="text-align:right">${T.record}<b class="d" style="display:block;font-size:24px">${dots(m[0])}</b></span>` : ''}</div><p>${sided(d.how, this.app.input.thumbs.flip)}${keys ? ` <span class="small">${esc(keys)}</span>` : ''}</p>
       <div class="lvs">${T.levels.map((name, i) => { const q = c.mark(k, i)[1]; return `<button data-a="drill" data-v="${k}:${i}" class="${i === level ? 'on' : ''}" aria-pressed="${i === level}" aria-label="${T.level} ${i + 1}, ${name}" ${i > top ? 'disabled' : ''}>${i > top ? icon('lock') : `<b>${i + 1}</b><span>${[0, 1, 2].map((j) => star(q >> j & 1)).join('')}</span>`}</button>`; }).join('')}</div>
       <div class="aims"><b class="d">${T.levels[level]}</b>${GOALS[k][level].map((g, i) => `<div>${star(m[1] >> i & 1)}<span class="grow">${T.goals[g[0]](g[1], k, L)}</span>${m[1] >> i & 1 ? '' : `<i>${T.pt(PAY[level])}</i>`}</div>`).join('')}</div>
       ${level === top && top < LEVELS - 1 ? `<p class="small">${T.passed}.</p>` : ''}<div class="row">${btn('train', T.back, 'ghost')}${btn('drillGo', c.s.sessions ? T.go : T.trainFree, 'red grow', `${k}:${level}`)}</div></div></section>`);
@@ -244,7 +244,7 @@ export class Ui {
     const fin = (id) => line(has.finishers.includes(id), has.finish === id, 'finisher', id, T.finishers[id].name, T.finishers[id].what, '', FINISHERS[id]);
     const done = (n) => `<span class="small" style="display:block;margin-top:4px">${s.combos[n] ? `${T.combos.done}: ${s.combos[n]}` : T.combos.todo}</span>`;
     const own3 = (wins, i) => { const q = s.mine[i]; return i >= places(s) ? `<li class="tq off"><b>${X.place(i + 1)}</b><span class="small lk">${icon('lock')}${X.places(wins)}</span></li>` : `<li><button class="tq${q ? ' on' : ''}" data-a="compose" data-v="${i}"><b>${q ? NAMES[q.n] : X.empty}</b>${q ? `<span>${X.edit}</span><p class="blows">${q.seq.map((x) => { const w = blow(x, s.south); return `<i>${w.sign}${w.name}</i>`; }).join('')}</p>${done(NAMES[q.n])}` : ''}</button></li>`; };
-    this.set(`<section class="screen solid tech">${head(X.title, 'train')}<div class="scroll"><p class="vee">${gesture(this.app.opt.tDeed ? 'deedB' : 'vee')}<span>${X.how}</span></p>
+    this.set(`<section class="screen solid tech">${head(X.title, 'train')}<div class="scroll"><p class="vee">${gesture(this.app.opt.tDeed ? 'deedB' : 'vee')}<span>${this.app.opt.tDeed ? X.how : X.bare}</span></p>
       <h3 class="lbl">${X.counters}</h3><p class="small">${X.countersSay(COST, DEAR)}</p>${SLOTS.some((k) => ANSWERS[k].filter((id) => has.moves.includes(id)).length > 1) ? `<p class="small">${X.pick}</p>` : ''}${ways(DEFENCES)}
       <h3 class="lbl">${X.series}</h3><p class="small">${X.seriesSay(RUN.long, COST, DEAR)}</p>${ways(CHAINS)}
       <h3 class="lbl">${X.finals}</h3><p class="small">${X.finalsSay(Math.round(FINISH.hp * 100), FINISH.cost)}</p><ul class="tqs">${[...LEARNED, ...has.finishers.filter((id) => !LEARNED.includes(id))].map(fin).join('')}</ul>
@@ -281,9 +281,9 @@ export class Ui {
     const custom = mode === 1 || mode === 3, kind = I.kind || 'pad', M = I.device.map, signs = parseSigns(o.tMap), wait = this.app.binding || '';
     const sl = (k, l, show) => { const [a, b] = LIMITS[k]; return `<label class="opt"><span>${l}<b data-o="${k}">${show(o[k])}</b></span><input type="range" min="${a}" max="${b}" step="${STEPS[k]}" data-i="ctl:${k}" value="${o[k]}"></label>`; };
     const ch = (k, l, list) => `<div class="opt"><span>${l}</span>${seg('set:' + k, list, typeof o[k] === 'boolean' ? +o[k] : Math.round(o[k]))}</div>`;
-    const touch = `<h3>${C.touchTitle}</h3><div class="kprev" style="--k:${o.tKnob};--shade:${o.tShade}" aria-hidden="true">${KNOBS}</div>${sl('tKnob', C.knob, C.pct)}${sl('tShade', C.shade, C.pct)}${ch('tDeed', C.deed, C.deeds)}${sl('tMove', C.move, C.pct)}${sl('tFlick', C.flick, C.pct)}${sl('tHold', C.hold, C.ms)}${ch('sweep', O.sweep, O.sweeps)}<p class="small pulse">${O.sweepHint}</p>${custom ? `
-      <div class="zonebox"><div class="zones${o.tSwap ? ' swap' : ''}" style="--split:${o.tSplit};--strip:${o.tStrip}" aria-hidden="true"><i class="zc">${icon('cam')}</i><i class="zl">${gesture('drag')}</i><i class="zr">${gesture('up')}</i></div><div>${ch('tSwap', C.side, C.sides)}${sl('tSplit', C.split, C.pct)}${sl('tStrip', C.strip, C.pct)}</div></div>${o.tSwap ? `<p class="small pulse">${C.swapNote}</p>` : ''}
-      <h3>${C.signs}</h3><p class="small">${C.signsHint}</p><div class="binds">${Object.keys(SIGNS).map((s) => `<label class="bind">${glyph(s)}<span>${C.signNames[s]}</span><select data-i="sign:${s}" aria-label="${esc(C.signNames[s])}">${Object.keys(DOES).map((f) => `<option value="${f}"${f === (signs[s] || SIGNS[s]) ? ' selected' : ''}>${C.does[f]}</option>`).join('')}</select></label>`).join('')}</div><p class="small pulse">${C.fixed}</p>` : `<p class="small pulse">${C.onlyCustom}</p>`}`;
+    const touch = `<h3>${C.touchTitle}</h3><div class="kprev${custom && o.tSwap ? ' swap' : ''}" style="--k:${o.tKnob};--shade:${o.tShade};--split:${custom ? o.tSplit : 0.5};--strip:${custom ? o.tStrip : 0.25}" aria-hidden="true"><i class="zc">${icon('cam')}</i>${['L', 'R'].map((h, i) => `<i class="z${h}"><b>${C.hands[i]}</b>${gesture('hand', h)}</i>`).join('')}${KNOBS}</div>${sl('tKnob', C.knob, C.pct)}${sl('tShade', C.shade, C.pct)}${ch('tDeed', C.deed, C.deeds)}${ch('tAuto', C.auto, [O.off, O.on])}<p class="small">${C.autoNote}</p>${sl('tMove', C.move, C.pct)}${sl('tFlick', C.flick, C.pct)}${sl('tHold', C.hold, C.ms)}${custom ? `
+      ${ch('tSwap', C.side, C.sides)}${sl('tSplit', C.split, C.pct)}${sl('tStrip', C.strip, C.pct)}${o.tSwap ? `<p class="small pulse">${C.swapNote}</p>` : ''}
+      <h3>${C.signs}</h3><p class="small">${C.signsHint}</p><div class="binds">${Object.keys(SIGNS).map((s) => `<label class="bind">${glyph(s, o.tSwap)}<span>${sided(C.signNames[s], o.tSwap)}</span><select data-i="sign:${s}" aria-label="${esc(sided(C.signNames[s], o.tSwap))}">${choices(s).map((f) => `<option value="${f}"${f === (signs[s] || SIGNS[s]) ? ' selected' : ''}>${C.does[f]}</option>`).join('')}</select></label>`).join('')}</div><p class="small pulse">${C.fixed}</p>` : `<p class="small pulse">${C.onlyCustom}</p>`}`;
     const pad = `<h3>${C.padTitle}</h3><p class="padline${I.padOn ? ' on' : ''}">${!navigator.getGamepads ? C.noApi : I.padOn ? `${C.found(T.pads.names[kind])}${I.standard ? '' : ` ${C.odd}`}<small>${esc(I.name.slice(0, 90))}</small>` : C.none}</p>${I.padOn ? `<p class="small" data-o="padtest">${C.test}</p>` : ''}
       <p class="small">${C.sticks}</p>${sl('pSens', C.stick, C.pct)}${sl('pDead', C.dead, C.pct)}${sl('pTrig', C.trig, C.pct)}${sl('pCam', C.cam, C.pct)}${ch('pCamY', C.camY, C.camYs)}
       <h3>${C.buttons}</h3><p class="small">${I.padOn ? C.buttonsHint : C.needPad}</p><div class="binds">${ACTIONS.map((a) => `<button class="bind${wait === a ? ' wait' : ''}" data-a="bind" data-v="${a}"><span>${C.acts[a]}</span><kbd>${wait === a ? C.press : M[a] === undefined ? C.free : esc(label(kind, M[a]))}</kbd></button>`).join('')}</div>`;
@@ -291,11 +291,10 @@ export class Ui {
       ${mode === 2 ? '' : touch}${mode >= 2 || I.padOn ? pad : ''}<div style="display:grid;gap:8px;margin-top:18px">${btn('ctlReset', C.reset, 'ghost wide')}</div></div></section>`);
     this.ctl = true; if (top) this.root.querySelector('.scroll').scrollTop = top;
   }
-  /** A value next to its slider, the plan of the zones, the last button seen: what changes on the page of the controls without drawing it again. */
+  /** A value next to its slider, the picture of the glass, the last button seen: what changes on the page of the controls without drawing it again. */
   controlShow(k, v) {
     const C = T.controls, e = this.root.querySelector(`.ctl [data-o="${k}"]`); if (e) e.textContent = k === 'tHold' ? C.ms(v) : k === 'padtest' ? v : C.pct(v);
-    const n = this.root.querySelector('.kprev'); if (n && (k === 'tKnob' || k === 'tShade')) n.style.setProperty(k === 'tKnob' ? '--k' : '--shade', v);
-    const z = this.root.querySelector('.zones'); if (z && (k === 'tSplit' || k === 'tStrip')) z.style.setProperty(k === 'tSplit' ? '--split' : '--strip', v);
+    const n = this.root.querySelector('.kprev'), q = { tKnob: '--k', tShade: '--shade', tSplit: '--split', tStrip: '--strip' }[k]; if (n && q) n.style.setProperty(q, v);
   }
   /** The camera: a plan of the ring to drag it on, the same things as sliders, and the real view behind the panel. */
   camera(from = 'hub') {
@@ -325,15 +324,18 @@ export class Ui {
     P.querySelector('.cone').setAttribute('d', `M${x.toFixed(1)} ${y.toFixed(1)}L${end(a - w)}L${end(a + w)}z`);
     P.querySelector('.cam').setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((a * 180) / Math.PI - 90).toFixed(1)})`);
   }
-  /** The gestures, one next to the other. few: only those that a fight cannot do without. */
-  signs(few) { return `<div class="howto">${T.how.rows.slice(0, few ? 9 : 99).map(([g, a, b, s]) => `<div>${s === 'LR' ? `<span class="two">${gesture(g, 'L')}${gesture(g, 'R')}</span>` : gesture(g, s || 'L')}<span><b>${b}</b>${a}</span></div>`).join('')}</div>`; }
-  /** The buttons have gone: what takes their place, before the first bell without them. a, v: where he was going. */
-  news(a, v) { this.set(`<section class="screen solid" data-at="signs"><div class="head">${a === 'go' ? ico('mapAt', 'back', T.back, v) : ico('hub', 'back', T.back)}<h2>${T.how.newTitle}</h2></div><div class="scroll"><p style="margin-bottom:10px">${T.how.newText}</p>${this.signs(true)}</div><div class="row pair" style="padding-top:8px">${btn('lessonHere', T.how.newTry, 'ghost')}<button class="btn red grow" data-a="known" data-then="${esc(`${a}|${v ?? ''}`)}">${T.how.newGo}</button></div></section>`); }
+  /** The gestures, one next to the other, in the order in which one needs them: punches, defence, legs, special moves. few: only those that a fight cannot do without. */
+  signs(few) {
+    const H = T.how, o = this.app.opt, flip = this.app.input.thumbs.flip, row = ([g, a, b, s]) => `<div>${gesture(g, g === 'walkH' && flip ? 'R' : s)}<span><b>${b}</b>${sided(a, flip)}</span></div>`;
+    return [H.attack, H.defence, H.legs, H.more1].map(([name, rows, n]) => `<h3 class="lbl">${name}</h3>${rows === H.legs[1] && o.tAuto ? `<p class="small">${H.alone}</p>` : ''}<div class="howto${rows === H.attack[1] ? ' eight' : ''}">${rows.slice(0, few ? n : 99).map((r) => row(r[0] === 'deedB' && !o.tDeed ? H.vee : r)).join('')}</div>`).join('');
+  }
+  /** The glass has changed: what each half of it does now, before the first bell with it. a, v: where he was going. */
+  news(a, v) { this.set(`<section class="screen solid" data-at="signs"><div class="head">${a === 'go' ? ico('mapAt', 'back', T.back, v) : ico('hub', 'back', T.back)}<h2>${T.how.newTitle}</h2></div><div class="scroll"><p>${T.how.newText}</p>${this.signs(true)}</div><div class="row pair" style="padding-top:8px">${btn('lessonHere', T.how.newTry, 'ghost')}<button class="btn red grow" data-a="known" data-then="${esc(`${a}|${v ?? ''}`)}">${T.how.newGo}</button></div></section>`); }
   /** Once, before the next bell: the techniques that the wins of before had taught already when they came into the game. */
   taught(a, v, ids) {
     const N = T.tech.news; this.set(`<section class="screen solid tech" data-page="taught" data-at="taught"><div class="head">${a === 'go' ? ico('mapAt', 'back', T.back, v) : ico('hub', 'back', T.back)}<h2>${N.title}</h2></div><div class="scroll"><p>${N.say}</p><ul class="tqs">${ids.map((id) => { const m = T.moves[id], w = m || T.finishers[id]; return `<li class="tq"><b>${w.name}</b><small>${m ? m.when : N.final}</small><p>${w.what}</p></li>`; }).join('')}</ul></div><div class="row pair" style="padding-top:8px">${btn('combos', N.go, 'ghost')}<button class="btn red grow" data-a="heard" data-then="${esc(`${a}|${v ?? ''}`)}">${N.ok}</button></div></section>`);
   }
-  how(from) { this.set(`<section class="screen solid" data-at="how">${head(T.how.title, from === 'pause' ? 'optionsPause' : from === 'stop' ? 'pauseBack' : from === 'net' ? 'netBack' : 'options')}<div class="scroll"><p style="margin-bottom:10px">${T.how.intro}</p>${this.signs()}<div style="margin-top:14px;display:grid;gap:9px">${T.how.more.map((t) => `<p>${t}</p>`).join('')}${T.how.keys.map((t) => `<p class="small">${t}</p>`).join('')}</div></div></section>`); }
+  how(from) { this.set(`<section class="screen solid" data-at="how">${head(T.how.title, from === 'pause' ? 'optionsPause' : from === 'stop' ? 'pauseBack' : from === 'net' ? 'netBack' : 'options')}<div class="scroll"><p>${T.how.intro}</p>${this.signs()}<div style="margin-top:14px;display:grid;gap:9px">${T.how.more.map((t) => `<p>${t}</p>`).join('')}${T.how.keys.map((t) => `<p class="small">${t}</p>`).join('')}</div></div></section>`); }
   credits() { this.set(`<section class="screen solid" data-at="credits">${head(T.options.credits, 'options')}<div class="scroll" style="display:grid;gap:12px;align-content:start">${T.credits.map((t) => `<p>${t}</p>`).join('')}</div></section>`); }
   confirm(text, yes, yesA, no, noA) { this.add(`<div class="modal"><div class="sheet"><h2>${text}</h2>${btn(yesA, yes, 'red wide')}${btn(noA, no, 'ghost wide')}</div></div>`); }
   pause(kind) { if (kind === 'net') return this.netPause(); this.set(`<div class="modal"><div class="sheet stop"><h2>${T.pause.title}</h2>${btn('resume', T.pause.resume, 'red wide big')}${btn('how', T.how.short, 'ghost wide', 'stop')}${kind !== 'drill' ? btn('camPage', `${icon('cam')}${T.camera.title}`, 'ghost wide withico', 'pause') : ''}${btn('optionsPause', T.options.title, 'ghost wide')}${btn('quit', kind === 'fight' ? T.pause.leave : T.quit, 'ghost wide')}${kind === 'fight' ? `<p class="small">${T.pause.leaveHint}</p>` : ''}</div></div>`); }

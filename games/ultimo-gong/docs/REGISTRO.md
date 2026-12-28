@@ -1,6 +1,6 @@
 # Registro del progetto
 
-Aggiornato il 25 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO GONG).
+Aggiornato il 27 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO GONG).
 
 ## Fatto e online
 
@@ -26,8 +26,15 @@ Aggiornato il 25 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO 
   [equipaggiamento](EQUIPAGGIAMENTO.md).
 
 Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4](FASE-4.md), [FASE-5](FASE-5.md),
-[FASE-8](FASE-8.md), [COMANDI-4](COMANDI-4.md), [FIGHTFLOW](FIGHTFLOW.md), [DUAL-THUMB](DUAL-THUMB.md), [analisi OATH](OATH-FASE-1.md), [OATH fase 2](OATH-FASE-2.md),
+[FASE-8](FASE-8.md), [COMANDI-4](COMANDI-4.md), [COMANDI-5](COMANDI-5.md), [FIGHTFLOW](FIGHTFLOW.md), [DUAL-THUMB](DUAL-THUMB.md), [analisi OATH](OATH-FASE-1.md), [OATH fase 2](OATH-FASE-2.md),
 [OATH fase 3](OATH-FASE-3.md), [prova di rete](OATH-RETE.md), [segnalazioni e correzioni](CORREZIONI.md).
+
+## Fatto, non ancora online
+
+- **Comandi nuovi sullo schermo**: lato sinistro la mano sinistra, lato destro la destra; un tocco e tre direzioni per otto pugni;
+  Parata e Schivata fisse in basso. Passi automatici, che si possono spegnere. Lezione, esercizi, pagine e suggerimenti rifatti sui
+  gesti nuovi; chi ha già una carriera li vede una volta. Vedi [COMANDI-5](COMANDI-5.md).
+- **Gancio orizzontale**: il guantone gira in piano, con anca e busto; la testa di chi lo prende va dalla parte giusta.
 
 ## Pronto, ma spento
 

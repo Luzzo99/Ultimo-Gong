@@ -3,7 +3,7 @@ import { Match, playerSpec, rng } from '../web/src/sim.js';
 
 // see = chance to read an attack, lag = reaction time (s), tap = seconds between punches, burst/pause = how people really
 // play: a few punches, then watch. smart = picks the right punch. know = has learnt the low guard, the pivot and the counter;
-// legs = how much the stick is used.
+// legs = how much the stick is used; eyes = he sees when he is too far to land, even if somebody else moves his feet (whoever has legs sees it anyway).
 // Habits, for whoever studies what an opponent learns of them: side (+1 or -1: every dodge goes that way; with dodger: and he dodges everything), turtle (the gloves stay up
 // between one series and the next; 'hi': and never go down for a punch to the body), series (always that many punches), walk (true: he
 // walks straight in before every series).
@@ -29,14 +29,15 @@ function answer(e, S, r, alone, gap, time) {
 
 /** note(answer, punch): told about every decision, for whoever studies them. tech: { moves, finish }, the techniques he has learned (none if it is
  *  left out); he uses them as often as he knows how to use the rest, or as often as tech.use says (1: every time that they are possible).
- *  chain: combinations, lists of punches; with them he throws nothing else when he is not answering. */
-export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = null, tech = null, chain = null, ...more }) {
+ *  chain: combinations, lists of punches; with them he throws nothing else when he is not answering.
+ *  each(m): called at every step, for whoever walks in his place (steps.js) or measures him. */
+export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = null, tech = null, chain = null, each = null, ...more }) {
   const S = typeof skill === 'string' ? SKILL[skill] : skill, r = rng(seed * 7919 + 13), m = new Match({ player: { ...playerSpec(stats, perks), ...tech }, foe, seed, ease, ...more }), p = m.p;
   let next = 0.6, left = 2, todo = [], guardUntil = 0, wantTap = 0, down = 0, steps = 0, walkT = 0, lookT = 0, came = false, row = [];
   const kinds = ['straight', 'hook', 'upper', 'body'], walk = (x, y, t) => { m.move(x, y); walkT = m.clock + t; }, edge = () => Math.max(Math.abs(p.x), Math.abs(p.z));
   m.start();
   while (m.phase !== 'over' && steps++ < 120 * 60 * 14) {
-    m.step();
+    m.step(); if (each) each(m);
     for (const e of m.drain()) {
       if (e.ev === 'punch' && e.who === 'f' && !e.feint && r() < S.see) {
         const act = m.clock + S.lag * (0.85 + r() * 0.3), at = m.clock + e.hit, [k, dir] = answer(e, S, r, !m.ai.plan.length, m.gap, at - act); if (note) note(k, m.f.act, m);
@@ -66,9 +67,9 @@ export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = nul
       if (edge() > 2.1 && r() < S.legs * 0.5) { const s = { x: m.f.x - p.x, z: m.f.z - p.z }; m.pivot(p.x * -s.z + p.z * s.x > 0 ? -1 : 1); } else if (p.st < p.stMax * 0.35 && m.gap < 1.9 && edge() < 1.8 && r() < S.legs) walk(0, -1, 0.5);
     }
     if (p.act && p.act.k === 'special' && !p.act.tapped && p.act.t > p.act.sweet + (r() - 0.5) * 0.3 * (1.2 - S.smart)) m.tap('R');
-    const hot = p.counter > 0 || m.f.open > 0 || m.f.stun > 0, far = S.legs && m.gap > 1.58 && !p.act;
+    const hot = p.counter > 0 || m.f.open > 0 || m.f.stun > 0, sees = S.legs || S.eyes, far = sees && m.gap > 1.58 && !p.act;
     if (S.walk && !came && m.clock > next - 0.3 && !p.act && !danger) { came = true; m.guard(false); walk(0, 1, 0.5); } // straight in, every time
-    if (far && m.clock > next && !p.guardOn && !danger && !wall && p.st > p.stMax * 0.35) { if (!walkT) walk(0, 1, 0.12); } // whoever uses the feet measures the distance first
+    if (far && m.clock > next && !p.guardOn && !danger && !wall && p.st > p.stMax * 0.35) { if (!walkT && S.legs) walk(0, 1, 0.12); } // whoever uses the feet measures the distance first
     else if (m.clock > next && !p.guardOn && !wall && (!danger || r() < S.brave * 0.03 || hot) && (p.st > p.stMax * 0.3 * S.smart || hot) && !todo.length) {
       const way = tech && m.what();
       if (way && way.k !== 'sign' && r() < (tech.use ?? (way.k === 'finish' ? 0.2 + S.know * 0.8 : S.know * 0.7))) m.special();
@@ -77,7 +78,7 @@ export function playMatch({ stats, foe, seed, skill, ease = 0, perks, note = nul
         const f = m.f, last = p.act ? p.act.side : r() < 0.5 ? 'L' : 'R'; let side = last === 'L' ? 'R' : 'L', k = hot && r() < S.smart ? (r() < 0.5 ? 'hook' : 'upper') : r() < S.vary ? kinds[Math.floor(r() * 4)] : 'straight';
         if (p.counter > 0 && r() < S.smart * Math.max(0.4, S.know)) { k = p.suits[Math.floor(r() * p.suits.length)]; if (!p.loaded.includes(side)) side = p.loaded[0]; } // the lit glove
         else if (!hot && r() < S.smart * 0.6 && f.guardOn) k = f.guardLow ? 'hook' : r() < 0.5 ? 'body' : 'upper';
-        if (S.legs && m.gap > 1.45 && k !== 'body') k = 'straight';
+        if (sees && m.gap > 1.45 && k !== 'body') k = 'straight';
         if (m.rule === 'body' && r() < 0.35 + S.smart * 0.6) k = 'body'; // tonight nothing else counts
         if (chain && !(p.counter > 0)) { if (!row.length) row = [...chain[Math.floor(r() * chain.length)]]; [k, side] = row.shift().split(' '); } // he has learned his combinations and throws nothing else
         if (walkT && p.go.f < 0) { walkT = 0; m.move(0, 0); } // on the way back a punch has no step in it
