@@ -139,10 +139,11 @@ jobs:
           picture() { xcrun simctl io "$PHONE" screenshot "$out/pictures/made-up/$1.png" > /dev/null 2>&1 || true; }
           stops() {
             picture 0-mai; sleep 10 # the report of a crash comes a moment later
-            why=$(find ~/Library/Logs/DiagnosticReports -name 'UltimoGong*.ips' -newer "$out/numbers.txt" 2> /dev/null | tail -1) || true
+            why=$(find ~/Library/Logs/DiagnosticReports -name 'UltimoGong*.ips' -newer "$RUNNER_TEMP/launched" 2> /dev/null | tail -1) || true
             if [ -n "$why" ]; then cp "$why" "$out/made-up-crash.log"; why=$(tail -n +2 "$why" | jq -rc '[.exception.type, .exception.signal, .termination.indicator, .asi] | map(select(. != null) | tostring) | join(", ")' | cut -c1-600) || true; fi
             echo "::error title=The build for the shop with made-up ids (${{ matrix.mac }})::It $1. ${why:-The phone has written no report of a crash.}"; exit 1
           }
+          touch "$RUNNER_TEMP/launched" # a report of a crash is newer than this; the file of the numbers is written again at the hello
           pid=; for _ in 1 2 3; do pid=$(xcrun simctl launch "$PHONE" "$id" | sed 's/.*: *//') && [ -n "$pid" ] && break; sleep 10; done; [ -n "$pid" ] || stops "cannot be opened"
           alive() { kill -0 "$pid" 2> /dev/null || stops "has closed by itself, $(($(date +%s) - start)) s after it was opened"; }
           for ((k = 1; ; k++)); do

@@ -6,7 +6,9 @@ out=out; log=$out/proof-logcat.txt; events=3000; seed=20; mkdir -p "$out/picture
 on() { timeout 60 adb shell "$@" 2> /dev/null | tr -d '\r'; }
 note() { echo "$1: $2"; echo "versione accorciata, $1 | $2" >> "$out/numbers.txt"; }
 app() { on pidof "$pack"; }; page() { on ps -A -o PID,NAME | awk '/sandboxed_process/ { print $1 }' | tail -1; }
-hellos() { grep -acE ' Oath *: hello, version' "$log"; }; gone() { grep -acE ' Oath *: the page has gone' "$log"; } # how many times it has said hello, and how many times the phone has taken its page away
+gone() { grep -acE ' Oath *: the page has gone' "$log"; } # how many times the phone has taken its page away
+# Whether the page that is there now has said hello: the last of the two lines that speak of it says so. To count them is not enough: a page can go before its hello.
+greeted() { [[ $(grep -aE ' Oath *: (hello, version|the page has gone)' "$log" | tail -1) = *': hello, version'* ]]; }
 front() { [ -n "$(on dumpsys activity activities | grep -E "ResumedActivity.* $pack/")" ]; } # not grep -q: it leaves at the first line, and with pipefail whoever was still writing makes it a no
 shot() { timeout 60 adb exec-out 'screencap -p 2> /dev/null' > "$out/pictures/$1.png" 2> /dev/null; }
 # How many colours are on the screen: a page that is there has thousands, an empty one a handful.
@@ -27,9 +29,11 @@ alive() {
   [ -n "$now" ] && { [ -z "$first" ] || [ "$now" = "$first" ]; } || { why="is no longer running (process ${first:-none} then, ${now:-none} now):%0A$(said " (Oath|ActivityManager|DEBUG) *: .*($pack|the page)" tail)"; return 1; }
 }
 # hello SECONDS: waits until the page that is there now has said hello.
-hello() { local from=$SECONDS; until [ "$(hellos)" -gt "$(gone)" ]; do alive || fail "$why"; [ $((SECONDS - from)) -lt "$1" ] || fail "is open, but after $1 s its page has not said hello. What it wrote:%0A$(said ' Oath *: ' tail)"; sleep 2; done; }
-drawn() { local k n; for ((k = 0; k < 10; k++)); do n=$(colours); [ "$n" -gt 2000 ] && return; alive || fail "$why"; sleep 3; done; fail "is open and $1, but the screen is empty: $n colours in all"; }
+hello() { local from=$SECONDS; until greeted; do alive || fail "$why"; [ $((SECONDS - from)) -lt "$1" ] || fail "is open, but after $1 s its page has not said hello. What it wrote:%0A$(said ' Oath *: ' tail)"; sleep 2; done; }
+# The home of the phone has thousands of colours too: they count only while the app is alive and in front.
+drawn() { local k n; for ((k = 0; k < 10; k++)); do n=$(colours); alive || fail "$why"; [ "$n" -gt 2000 ] && front && return; sleep 3; done; front || fail "is alive and $1, but it is no longer in front"; fail "is open and $1, but the screen is empty: $n colours in all"; }
 touched() { timeout 120 adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$pack/oath.ring.MainActivity" 2>&1 | tr -d '\r'; }
+back() { local k; touched > /dev/null; for ((k = 0; k < 30; k++)); do front && return; alive || fail "on the way back $why"; sleep 1; done; fail "does not come back in front${1:-}"; }
 memory() { local p l=(); for p in "$(app)" "$(page)"; do l+=("$(on dumpsys meminfo "${p:-0}" | sed -n 's/.*TOTAL PSS: *\([0-9]*\).*/\1/p' | head -1 | awk '{ print int($1 / 1024) }')"); done; note "memoria $1" "app ${l[0]:-?} MB, pagina ${l[1]:-?} MB"; }
 size() { on wm "$1" | sed -n 's/^Override [a-z]*: //p'; }
 finish() { [ -n "$tail" ] && kill "$tail" 2> /dev/null; on cmd statusbar disable-for-setup false; on wm size "${wide:-reset}"; on wm density "${dense:-reset}"; }
@@ -51,17 +55,17 @@ sow() {
 patience=600; if sow; then patience=420; else echo "The career could not be put in: the game begins as new"; fi; timeout 30 adb unroot > /dev/null 2>&1; answers 2000 || echo "adb goes on as root"
 
 # ---- from cold ------------------------------------------------------------------------------------------
-adb logcat -c; adb logcat -v epoch > "$log" 2> /dev/null & tail=$!; sleep 1
+timeout 60 adb logcat -c; adb logcat -v epoch > "$log" 2> /dev/null & tail=$!; sleep 1
 touched | tee "$out/proof-start.txt"; for ((k = 0; k < 10; k++)); do first=$(app); [ -n "$first" ] && break; sleep 1; done; [ -n "$first" ] || { alive; fail "does not start: $why"; }
 hello $patience; sleep 5; alive || fail "$why"; drawn "its page has said hello"; shot 21-accorciata-titolo
 note "dal tocco al saluto della pagina, da spenta" "$(awk -v p="$pack/" '/ START u0 / && index($0, p) && !a { a = $1 } / Oath *: hello, version/ && !b { b = $1 } END { if (a && b) printf "%.0f s", b - a; else printf "?" }' "$log") (la finestra dopo $(sed -n 's/^TotalTime: //p' "$out/proof-start.txt" | head -1) ms)"
 sleep 15; alive || fail "$why"; memory "sul titolo"
 
 # ---- away and back --------------------------------------------------------------------------------------
-on input keyevent 3; for ((k = 0; k < 15; k++)); do sleep 1; front || break; done; front && fail "stays in front even after the HOME key"; sleep 5; alive || fail "in the background $why"
-touched > /dev/null; for ((k = 0; k < 30; k++)); do front && break; sleep 1; done; front || fail "does not come back in front"; sleep 4; alive || fail "on the way back $why"
-if [ "$(gone)" != 0 ]; then echo "::warning::The shrunk app: in the background the phone has taken its page away, and it had to be opened again"; hello $patience; sleep 5; fi
-drawn "back from the background"; shot 22-accorciata-di-nuovo; note "in sottofondo e ritorno" "stessa app, $([ "$(gone)" = 0 ] && echo 'stessa pagina' || echo 'pagina riaperta')"
+was=$(gone); on input keyevent 3; for ((k = 0; k < 15; k++)); do sleep 1; front || break; done; front && fail "stays in front even after the HOME key"; sleep 5; alive || fail "in the background $why"
+back; sleep 4; alive || fail "on the way back $why"
+if [ "$(gone)" != "$was" ]; then echo "::warning::The shrunk app: in the background the phone has taken its page away, and it had to be opened again"; hello $patience; sleep 5; fi
+drawn "back from the background"; shot 22-accorciata-di-nuovo; note "in sottofondo e ritorno" "stessa app, $([ "$(gone)" = "$was" ] && echo 'stessa pagina' || echo 'pagina riaperta')"
 
 # ---- a storm of touches ---------------------------------------------------------------------------------
 # Always the same, and only for the game (the number is of events: a finger that comes, moves and goes is some of them): the bar of the system, the home and the list of the apps are shut, and whoever has gone out of it is brought back (appswitch). A smaller screen still, the smallest that Android can pretend to have: a picture that takes seconds would pass for «not responding».
@@ -70,9 +74,9 @@ timeout 240 adb shell "timeout 200 monkey -p $pack -s $seed --throttle 120 --pct
 took=$((SECONDS - from)); fell=$(sed -n 's/^Events injected: //p' "$out/proof-storm.txt"); [ -n "$fell" ] || fell=$(grep -oE '// Sending event #[0-9]+' "$out/proof-storm.txt" | tail -1 | tr -dc 0-9)
 [ "${fell:-0}" -ge 500 ] || fail "has had no storm of touches: $(grep -vE '^:Sending|^$' "$out/proof-storm.txt" | tail -3 | tr '\n' ' ' | cut -c1-400)"; [ "$fell" -ge $events ] || echo "::warning::The storm of touches stopped after $took s, at $fell events of $events"
 bad=$(grep -cE "^// (CRASH|NOT RESPONDING): $pack " "$out/proof-storm.txt"); alive || fail "after $fell touch events at random (seed $seed) $why"; [ "$bad" = 0 ] || fail "has fallen under the storm of touches: $(grep -A6 -E "^// (CRASH|NOT RESPONDING): $pack " "$out/proof-storm.txt" | plain | head -8 | awk '{ printf "%s%%0A", $0 }')"
-front || echo "::warning::The storm of touches has ended outside the game: part of it did not fall there"
+front || { echo "::warning::The storm of touches has ended outside the game: part of it did not fall there"; back " after the storm of touches"; }
+on wm size "${wide:-reset}"; on wm density "${dense:-reset}"; sleep 5; hello $patience; drawn "it has gone through the storm"; shot 23-accorciata-dopo-la-tempesta; note "tempesta di tocchi a caso" "$fell eventi in $took s, nessuna caduta e nessun «non risponde»"; memory "dopo la tempesta"
 [ "$(gone)" = 0 ] || echo "::warning::The shrunk app: until now the phone has taken its page away $(gone) times, and it has come back by itself"
-on wm size "${wide:-reset}"; on wm density "${dense:-reset}"; sleep 5; drawn "it has gone through the storm"; shot 23-accorciata-dopo-la-tempesta; note "tempesta di tocchi a caso" "$fell eventi in $took s, nessuna caduta e nessun «non risponde»"; memory "dopo la tempesta"
 
 # ---- what R8 may have taken away without anybody falling ---------------------------------------------------
 # The whole app has just been on this phone (out/logcat.txt): what that one too looked for in vain is not a fault of R8.
