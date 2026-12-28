@@ -36,6 +36,8 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (signer == null) null else signingConfigs.getByName("store") // without keystore.properties the bundle comes out unsigned
         }
+        // What the shrinking leaves, to be opened for real (ci/proof.sh): the same as the one of the shop, with Google's public TEST ids and the key of the copies to try, beside the other app and not in its place.
+        create("proof") { initWith(getByName("release")); ads(AdIds.TEST); signingConfig = signingConfigs.getByName("debug"); applicationIdSuffix = ".proof"; matchingFallbacks += "release" }
     }
     lint { abortOnError = true; checkDependencies = false; textReport = true; xmlReport = true; htmlReport = true; disable += setOf("OldTargetApi", "GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion") } // the versions are chosen on purpose, all together
     packaging { resources.excludes += setOf("META-INF/LICENSE*", "META-INF/NOTICE*", "META-INF/*.version") }
@@ -67,7 +69,7 @@ dependencies {
 }
 
 // The statistics exist only when the owner has put his google-services.json here: without it the app is built all the same, without them.
-if (file("google-services.json").isFile) apply(plugin = libs.plugins.google.services.get().pluginId)
+if (file("google-services.json").isFile) { apply(plugin = libs.plugins.google.services.get().pluginId); tasks.configureEach { if (name == "processProofGoogleServices") enabled = false } } // the name of the proof is not in that file, and nobody has to count its fights
 
 val checkIds = tasks.register<CheckIds>("checkIds") {
     group = "verification"; description = "Controlla gli identificativi di una versione da negozio."

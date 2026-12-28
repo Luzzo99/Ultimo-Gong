@@ -1,4 +1,5 @@
 import GameController
+import os
 import UIKit
 import WebKit
 
@@ -45,6 +46,9 @@ final class GameViewController: UIViewController {
         center.addObserver(self, selector: #selector(controllerCame), name: .GCControllerDidConnect, object: nil)
         center.addObserver(self, selector: #selector(controllerWent), name: .GCControllerDidDisconnect, object: nil)
         if !GCController.controllers().isEmpty { controllerCame() }
+        _ = shell.heat.read() // the phone tells these two only to whoever has asked once
+        center.addObserver(self, selector: #selector(warmer), name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
+        center.addObserver(self, selector: #selector(warmer), name: .NSProcessInfoPowerStateDidChange, object: nil)
     }
 
     /// Here for the first time the edges of the window are known, and the page finds them right.
@@ -82,9 +86,15 @@ final class GameViewController: UIViewController {
         shell.ads.wake()
         if begun, webView.url == nil { startGame() } // stopped while nobody was looking
         shell.bridge.tell("app.resume")
+        shell.heat.look()
         #if DEBUG
         rollCall()
         #endif
+    }
+
+    /// Warmer, or cooler, or the battery is to be saved from now on. They say it on any thread.
+    @objc private nonisolated func warmer() {
+        Task { @MainActor in shell.heat.look() }
     }
 
     /// Who fights with a controller never touches the screen, and the phone would think that nobody is there: as long as one is connected it does not go to sleep.
@@ -100,8 +110,11 @@ final class GameViewController: UIViewController {
         if begun { shell.bridge.tell("app.insets", shell.insets.merging(["keyboard": keyboard]) { $1 }) }
     }
 
-    /// The page has said hello: from now on it listens.
+    /// The page has said hello: from now on it listens. The line with the version is the only sign of life of a build for the shop, that nobody can look into: .github/workflows/oath-ios.yml waits for it.
     func greeted() {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let version = info["CFBundleShortVersionString"] as? String ?? "", build = info["CFBundleVersion"] as? String ?? ""
+        Logger(subsystem: "oath", category: "page").notice("hello, version \(version, privacy: .public) (\(build, privacy: .public))")
         #if DEBUG
         if !Self.light.isEmpty { webView.evaluateJavaScript("window.__oathCalm = true") }
         call("hello")

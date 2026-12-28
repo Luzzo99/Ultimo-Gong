@@ -32,6 +32,14 @@ class RulesTest {
 
     @Test fun anAdGetsOld() { assertTrue(Rules.fresh(1000, 1000)); assertTrue(Rules.fresh(0, 55 * 60_000L - 1)); assertFalse(Rules.fresh(0, 55 * 60_000L)); assertFalse("the clock went back", Rules.fresh(1000, 999)) }
 
+    @Test fun howHot() { assertEquals(listOf(0, 1, 2, 3, 3, 3, 3), (0..6).map(Rules::heat)); assertEquals("a number that nobody has written about", 0, Rules.heat(-1)) }
+
+    @Test fun onlyWhatChangesAndNotTooOften() {
+        val c = Calm<Int>(); c.knows(0); assertEquals("the page has found it by itself", -1L, c.ask(0, 5000)); assertEquals("the first change goes out at once", 0L, c.ask(2, 5000)); assertEquals(-1L, c.ask(2, 5001))
+        assertEquals("the next one has to wait", 700L, c.ask(3, 5300)); assertEquals("gone up and come back: nothing to say", -1L, c.ask(2, 5600)); assertEquals("only the last one", 0L, c.ask(1, 6000)); assertEquals(1000L, c.ask(0, 6000)); assertEquals(0L, c.ask(0, 60_000))
+        val d = Calm<Int>(); assertEquals("nobody has said anything yet", 0L, d.ask(0, 0)); d.knows(3); assertEquals(-1L, d.ask(3, 1)); assertEquals("a page that has started again does not bring forward the next one", 990L, d.ask(1, 10))
+    }
+
     @Test fun whatTheStatisticsTake() {
         for (s in listOf("fight_end", "a", "a1")) assertTrue(s, Rules.word(s)); for (s in listOf("", "1a", "_a", "Fight", "fight end", "firebase_x", "google_x", "ga_x", "a".repeat(41))) assertFalse(s, Rules.word(s)); assertFalse(Rules.word("a".repeat(25), 24))
         val v = Rules.values(JSONObject("""{"round":3,"time":2.5,"how":"ko","won":true,"list":[1],"none":null,"Bad":1,"google_x":1}""")); assertEquals(mapOf("round" to 3L, "time" to 2.5, "how" to "ko", "won" to 1L), v)

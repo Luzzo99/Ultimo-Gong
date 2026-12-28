@@ -8,9 +8,11 @@ internal object Host {
     /** The app does not start with blood: whoever wants it turns it on. It counts only for careers that have never said anything about it. */
     val DEFAULTS: Map<String, Any> = mapOf("blood" to false)
 
-    fun about(app: JSONObject, caps: Collection<String>, keep: Map<String, String>, save: String?, insets: JSONObject): JSONObject = JSONObject()
+    /** heat: null on a phone that cannot say it, and then there is no such name. */
+    fun about(app: JSONObject, caps: Collection<String>, keep: Map<String, String>, save: String?, insets: JSONObject, heat: JSONObject? = null): JSONObject = JSONObject()
         .put("v", Envelope.V).put("platform", "android").put("app", app).put("caps", JSONArray(caps)).put("keep", JSONObject(keep))
-        .put("save", save ?: JSONObject.NULL).put("insets", insets).put("defaults", JSONObject(DEFAULTS))
+        .put("save", save ?: JSONObject.NULL).put("insets", insets).put("defaults", JSONObject(DEFAULTS)).put("heat", heat)
+    fun heat(k: Int, low: Boolean): JSONObject = JSONObject().put("k", k).put("low", low)
 
     /** The script that says it. Everything in it is data: a text of the save can neither end the script nor add anything to it. */
     fun script(about: JSONObject): String = "if(window.top===window)window.__oathHost=" + about.toString().replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029") + ";"

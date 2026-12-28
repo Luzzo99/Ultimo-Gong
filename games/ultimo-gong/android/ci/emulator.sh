@@ -12,5 +12,6 @@ adb logcat -c; timeout $([ "$expect" = game ] && echo 1800 || echo 420) adb shel
 # The same without the lines for machines: what a person wants to read.
 grep -vE '^INSTRUMENTATION_STATUS(_CODE)?: (class|current|id|numtests|test|-?[0-9])' "$out/raw.txt" | sed 's/^INSTRUMENTATION_\(STATUS\|RESULT\): \(stack\|stream\)=//' > "$out/instrument.txt"
 adb logcat -d -v time > "$out/logcat.txt"; adb logcat -d -v time -s Oath:V AndroidRuntime:E TestRunner:I > "$out/own.txt"; adb exec-out run-as "$pack" tar cf - files/pictures 2>/dev/null | tar xf - -C "$out" --strip-components=1 || echo "no pictures"
+[ -f "$out/pictures/numbers.txt" ] && mv "$out/pictures/numbers.txt" "$out/numbers.txt" # what goes into the table of the run
 cat "$out/instrument.txt"
 grep -qE '^OK \([1-9][0-9]* tests?\)' "$out/instrument.txt"
