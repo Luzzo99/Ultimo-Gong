@@ -11,7 +11,7 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ss = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 const outCubic = (x) => 1 - (1 - clamp(x)) ** 3;
 const inQuad = (x) => clamp(x) ** 2;
-const v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), goal = new THREE.Vector3();
+const v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), goal = new THREE.Vector3(), mid = new THREE.Vector3(), cheek = new THREE.Vector3();
 const HANDS = [], ARMS = ['cla', 'han', 'dir', 'dor', 'pol']; // channels of the arms
 for (const s of 'LR') for (const k of ARMS) for (let i = 0; i < (k === 'cla' ? 2 : 3); i++) HANDS.push(CH[k + s] + i);
 
@@ -293,9 +293,9 @@ export class Animator {
    *  the height, the hips part of the way, the back all the rest. What you see is what counts. */
   leanTo(T, o, a) {
     const x = -o[0] * this.g, down = Math.max(0, -o[1]), far = Math.hypot(o[0], o[1], o[2]); if (far < 0.004) return;
-    const rig = this.rig; rig.headOf(T, goal); goal.x += x; goal.y += o[1]; goal.z += o[2];
+    const rig = this.rig; rig.headOf(T, goal, mid); cheek.subVectors(goal, mid); goal.x += x; goal.y += o[1]; goal.z += o[2];
     // Gloves by the cheeks, eyes on the other one, the shoulder of that side drawn back: the weight is ready to come up from there.
-    const tight = clamp(far / 0.22) * (a && (a.k === 'punch' || a.k === 'special') ? 0 : 1); if (tight > 0.01) this.mix(T, POSE.cover, tight * (1 - this.lowK * 0.7) * 0.8, HANDS);
+    const tight = clamp(far / 0.22) * (a && (a.k === 'punch' || a.k === 'special') ? 0 : 1); if (tight > 0.01) { const w = tight * (1 - this.lowK * 0.7) * 0.8; this.mix(T, POSE.cover, w, HANDS); cheek.lerp(rig.headOf(POSE.cover, v, mid).sub(mid), w); }
     // In a step to the side the trunk leads: it leans into it more than the hips do, and winds up for the answer.
     // The stance already leans towards the front hand: on the other side the hips have to stay behind longer for the same bend.
     const step = a && (a.k === 'side' || a.k === 'pivot') ? 1 : 0, back = step * (x < 0 ? 1 : 0.35), away = a && a.k === 'back' ? 1 : 0;
@@ -309,6 +309,8 @@ export class Animator {
       T[CH.spn] += (ex * s + ez * c) * 1.55; T[CH.spn + 2] -= (ex * c - ez * s) * 1.55; T[CH.pel + 1] += ey;
       if (Math.abs(ex) + Math.abs(ey) + Math.abs(ez) < 0.004) break;
     }
+    // The trunk has bent under the head: the gloves stay by the cheeks they were at.
+    if (tight > 0.01) { rig.headOf(T, v, mid).sub(mid).sub(cheek).multiplyScalar(tight); for (const c of 'LR') { const H = CH['han' + c]; T[H] += v.x; T[H + 1] += v.y; T[H + 2] += v.z; } }
   }
 
   punchPose(T, real, b, foe, fresh, dt) {

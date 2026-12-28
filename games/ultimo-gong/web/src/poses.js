@@ -3,6 +3,7 @@
 //   pel offset, pelR pitch/yaw/roll, spn pitch/yaw/roll, hed pitch/yaw/roll,
 //   cla shoulder up/forward, han knuckles, dir knuckle direction, dor back of the hand,
 //   pol elbow direction, foo foot x/z/yaw, hee heel raise/lift
+import * as THREE from 'three';
 import { bend, CH, newPose } from './rig.js';
 
 const raw = (base, changes) => {
@@ -16,7 +17,7 @@ export const make = (base, changes) => bend(raw(base, changes), 'LR'.replace(cha
 const READY = raw(null, {
   pel: [0, -0.075, 0], pelR: [0.06, -0.62, 0], spn: [0.20, 0.06, 0], hed: [0.13, 0, 0],
   claL: [-0.02, 0.20], hanL: [0.115, 0.115, 0.40], dirL: [-0.18, 0.80, 0.60], dorL: [0.80, -0.05, 0.50], polL: [0.40, -1, 0.05],
-  claR: [-0.05, 0.10], hanR: [-0.105, 0.125, 0.25], dirR: [0.16, 0.93, 0.34], dorR: [-1, 0.05, 0.25], polR: [-0.35, -1, -0.05],
+  claR: [0.06, 0.08], hanR: [-0.105, 0.125, 0.25], dirR: [0.16, 0.93, 0.34], dorR: [-1, 0.05, 0.25], polR: [-0.35, -1, -0.05],
   heeR: [0.42, 0], heeL: [0.05, 0],
 });
 
@@ -351,5 +352,35 @@ export const STYLE = {
   ritratto: { bounce: 0.6, rate: 1.15, sway: 1.1, P: { pelR: [0, -0.46, 0], hanL: [0.11, -0.02, 0.46], dirL: [-0.35, 0.5, 0.75], hanR: [-0.09, 0.05, 0.26], spn: [0.02, 0.07, 0], pel: [0, -0.02, -0.02], hed: [0.02, 0, 0] } },
 };
 for (const k in STYLE) STYLE[k].pose = raw(READY, STYLE[k].P || {});
+
+// ---- the hand that stays at home: glove by the cheek, elbow down along the ribs, whatever the trunk does. Seen from behind, an upper arm that points
+// forwards is a stump: it hides its own forearm. So it hangs, and leans forwards no more than HANG; the glove gives way, a few centimetres, not the elbow.
+const HANG = 0.42, ARM = [0.266, 0.270, 0.116], FOLD = 0.238; // radians; m: upper arm, forearm, wrist to knuckles; how near to its shoulder a wrist goes (rig.js)
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), chest = new THREE.Quaternion(), neck = new THREE.Quaternion(), part = new THREE.Quaternion(), look = new THREE.Quaternion(), eu = new THREE.Euler(), ang = (P, i, k, q) => q.setFromEuler(eu.set(P[i] * k, P[i + 1] * k, P[i + 2] * k, 'YXZ'));
+/** Changes the arm c of a pose. near: the glove belongs by the cheek, this far to the side of the middle of the head (m); without it it stays as close as it can to where the pose has it. */
+export function home(P, c, near = 0) {
+  const g = c === 'L' ? 1 : -1, H = CH['han' + c], D = CH['dir' + c], O = CH['pol' + c], C = CH['cla' + c];
+  ang(P, CH.pelR, 1, chest); ang(P, CH.spn, 1 / 3, part); for (let i = 0; i < 3; i++) chest.multiply(part); ang(P, CH.hed, 1, look); neck.copy(chest).slerp(look, 0.45);
+  const S = V(g * 0.193, -0.029, -0.006).applyQuaternion(part.setFromEuler(eu.set(0, -g * P[C + 1], g * P[C], 'YXZ'))).add(V(g * 0.024, 0.029, 0.006)).applyQuaternion(chest); // from the middle of the shoulders, like the hands
+  const nape = V(0, 0.106, -0.007).applyQuaternion(chest), head = V(0, 0.099, 0.032).applyQuaternion(neck).add(nape).add(V(0, 0.055, 0.03).applyQuaternion(look));
+  const dir = near ? V(-g * 0.10, 0.97, 0.18).normalize() : V(P[D], P[D + 1], P[D + 2]).normalize(), fist = near ? V(head.x + g * near, head.y - 0.10, head.z + 0.035) : V(P[H], P[H + 1], P[H + 2]);
+  const wrist = fist.clone().addScaledVector(dir, -ARM[2]), to = wrist.clone().sub(S); { const f = FOLD * FOLD - to.x * to.x - to.y * to.y; if (f > 0 && to.z < Math.sqrt(f)) to.z = Math.sqrt(f); } // too near its shoulder it goes forwards, as in the solver
+  const flat = Math.hypot(to.x, to.z) || 1e-4, out = V(g, 0, 0).applyQuaternion(chest).setY(0).normalize(); let best = 9, reach = 0, high = 0;
+  // Of all the places that let the arm hang, the one nearest to where the wrist should be.
+  for (let n = 0, D = to.length(); n < 16; n++) { const d = n ? FOLD + n * 0.012 : D; const e = Math.min(Math.atan2(to.y, flat), HANG - Math.PI / 2 + Math.acos((ARM[0] ** 2 + d * d - ARM[1] ** 2) / (2 * ARM[0] * d))), far = Math.hypot(d * Math.cos(e) - flat, d * Math.sin(e) - to.y); if (far < best) { best = far; reach = d; high = e; } }
+  if (!near && best < 1e-3) return P; // it hangs already
+  wrist.set(to.x / flat * Math.cos(high), Math.sin(high), to.z / flat * Math.cos(high)).multiplyScalar(reach).add(S);
+  { const y = wrist.y + ARM[2] * 0.9, k = Math.min(1, Math.max(0, y / head.y)), x = head.x * k, z = head.z * k + 0.02, free = near || 0.135; const w = (wrist.x - x) * g, lack = Math.sqrt(Math.max(0, free * free - (wrist.z - z) ** 2)) - w; if (lack > 0) wrist.x += g * lack; } // beside the neck and the jaw, not in them
+  const pole = V(0, -1, 0).addScaledVector(out, 0.24), sw = wrist.clone().sub(S), d = sw.length(); sw.divideScalar(d); const b = Math.acos(Math.min(1, (ARM[0] ** 2 + d * d - ARM[1] ** 2) / (2 * ARM[0] * d)));
+  const elbow = S.clone().addScaledVector(sw, ARM[0] * Math.cos(b)).addScaledVector(pole.clone().addScaledVector(sw, -pole.dot(sw)).normalize(), ARM[0] * Math.sin(b)), fore = wrist.clone().sub(elbow).normalize(), off = fore.angleTo(dir);
+  if (off > 0.28) dir.lerpVectors(fore, dir, 0.28 / off).normalize();
+  fist.copy(wrist).addScaledVector(dir, ARM[2]); P[H] = fist.x; P[H + 1] = fist.y; P[H + 2] = fist.z; P[D] = dir.x; P[D + 1] = dir.y; P[D + 2] = dir.z; P[O] = pole.x; P[O + 1] = pole.y; P[O + 2] = pole.z;
+  return P;
+}
+for (const k of ['ready']) home(POSE[k], 'R', 0.135);
+for (const k of ['high', 'cover']) for (const c of 'LR') home(POSE[k], c, 0.135);
+for (const k in STYLE) home(STYLE[k].pose, 'R', STYLE[k].P?.hanR ? 0 : 0.135);
+for (const k in STRIKE) { const S = STRIKE[k], c = k.at(-1) === 'L' ? 'R' : 'L'; for (const P of [S.loadP, S.hitP, S.thruP]) { const H = CH['han' + c]; if (P[H + 1] > 0.05 && P[H + 2] < 0.30) { P[CH['cla' + c]] = Math.max(P[CH['cla' + c]], 0.12); home(P, c, k === 'bodyR' ? 0.09 : 0.135); } } } // the shoulder comes up to the chin
+
 // Everything above is written with elbows as they look in each pose: turn them into what the solver wants.
 for (const P of new Set([...Object.values(POSE), ...Object.values(STRIKE).flatMap((k) => [k.loadP, k.hitP, k.thruP]), ...Object.values(STYLE).map((k) => k.pose)])) bend(P);
