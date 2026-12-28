@@ -79,3 +79,8 @@ test('the red button of a result says where it leads: after a fight at home that
   for (const win of [true, false]) for (const first of [true, false]) { const h = draw('result', c, { winner: win ? 'p' : 'f', how: 'KO', round: 1, time: 40, totals: null }, { win, first, purse: 60, sessions: 1, zones: [], growth: null }, m, foe(home[2])), b = red(h, 'red'); assert.equal(b.a, 'after'); assert.equal(b.t, T.result.next); }
   const A = Object.create(App.prototype); Object.assign(A, { out: { win: true, zones: [] }, dropBout() {}, toHall() {}, road: () => went.push('career'), wall: () => went.push('gym'), hub: () => went.push('home') }); A.after(); assert.deepEqual(went, ['career']); assert.equal(T.result.gym, undefined, 'no word is left for a place where it does not go');
 });
+test('what a fight has paid comes before how he has grown: on a wide and low screen the list is short, and the rest of it is under the finger', () => {
+  const c = career({ beaten: home.slice(0, 2) }), m = { name: 'Nino Ferraro', p: { stat: {}, downs: 0, rose: true }, f: { stat: {}, downs: 0 } };
+  const h = plain(draw('result', c, { winner: 'p', how: 'KO', round: 3, time: 23, totals: null }, { win: true, first: true, purse: 350, sessions: 2, zones: [], growth: { xp: 195, up: 1, level: 1, gains: Object.fromEntries(Object.keys(T.stats).slice(0, 3).map((k) => [k, 1])) }, learned: null }, m, foe(home[2])));
+  const paid = h.indexOf(plain(`+ ${T.pt(350)}`)), grown = h.indexOf(plain(T.growth.gained(195))); assert.ok(paid > 0 && grown > paid, h);
+});
