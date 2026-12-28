@@ -238,9 +238,9 @@ export class Bout {
       this.fx.impact(at, dir, p, { body: e.body, special: e.special, blood: !e.body && (p > 0.55 || T.m.hp < T.m.max * 0.5), wet: this.sweat[e.who], through: e.who !== 'p' }); // seen from behind, a blow to the belly must not light up the back
       this.stop(e.special ? (e.beat ? 0.22 : 0.16) : 0.035 + p * 0.075 + (e.type === 'hook' ? 0.010 : 0) + (e.loaded ? 0.03 : 0) + (e.move && !e.beat ? 0.05 : 0));
       eye.shake((mine ? 0.16 : 0.26) + p * (mine ? 0.42 : 0.6)); eye.punch = Math.max(eye.punch, p * 0.9); this.dyn.v += mine ? -0.25 - p * 0.35 : 0.45 + p * 0.55;
-      this.centre(at); this.zoom = Math.max(this.zoom, p > 0.5 || e.special ? 0.03 + p * 0.07 : 0); this.shift = Math.max(this.shift, p > 0.45 ? p * 0.016 : 0);
+      this.centre(at); this.zoom = Math.max(this.zoom, p > 0.5 || e.special ? 0.02 + p * 0.04 : 0); this.shift = Math.max(this.shift, p > 0.45 ? p * 0.016 : 0);
       if (!mine) this.red = Math.max(this.red, 0.35 + p * 0.6);
-      if (e.special) this.flash = 0.5;
+      if (e.special) this.flash = 0.3;
       if (e.beat) { sounds(e, e.beat); // one blow of a finishing move: before the last one time stretches, and lets go just as it leaves
         const F = FINISHERS[e.move].beats, left = F.length - e.beat; if (left === 1) this.slow(0.42, (F[e.beat].t - F[e.beat - 1].t - 0.22) / 0.42); else if (left) this.slow(0.7, 0.2); else { this.slowT = 0; this.arena.lights(1.25, 14); this.later(0.25, () => this.arena.lights(1, 4)); }
         if (crowd) crowd.cheer(left ? 0.6 : 1);
