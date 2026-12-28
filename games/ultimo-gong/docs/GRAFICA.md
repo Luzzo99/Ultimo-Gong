@@ -151,21 +151,29 @@ le persone del pubblico o le loro pose va rifatto `node tools/crowd_boxes.mjs`: 
 
 Un telefono che scalda rallenta da solo, e il gioco se ne accorgeva quando le immagini erano già in ritardo. Adesso le due app dicono alla pagina
 quanto è caldo il telefono e se il risparmio energetico è acceso ([PONTE.md](PONTE.md)), e la grafica si alleggerisce prima. Nel browser, e dove
-l'app non lo sa leggere, non cambia niente: le stesse immagini di prima, una per una. Questa parte non è ancora online.
+l'app non lo sa leggere, non cambia niente: le stesse scelte di prima, immagine per immagine. Questa parte non è ancora online.
 
 | Il telefono | Che cosa fa il gioco, con Grafica su Auto |
 | --- | --- |
 | Fresco o tiepido | Niente |
 | Caldo | Mai più di 60 immagini al secondo, niente effetti del livello 4, un livello in meno di quello che teneva |
 | Molto caldo | 30 immagini al secondo, tutte uguali, e il livello più leggero |
-| Risparmio energetico acceso | Se le immagini rallentano lo ha voluto il telefono: 30 al secondo tutte uguali, e l'immagine resta definita. Su Android mai più di 60 |
+| Risparmio energetico acceso | Se rallenta un'immagine che aveva già tenuto i 60, lo ha voluto il telefono: 30 al secondo tutte uguali, e resta definita com'era. Su Android mai più di 60 |
 
 - **Durante un round non si prepara niente di nuovo.** Il ritmo e il numero di punti cambiano subito, perché non costano. Il livello vuole memoria
-  nuova e aspetta: l'angolo, la pausa, un menu, l'entrata sul ring.
+  nuova e aspetta: l'angolo, la pausa, un menu, l'entrata sul ring. Se le immagini arrivano tardi anche così, il round finisce con meno immagini ma tutte
+  uguali, e all'angolo il livello scende di uno.
 - **Si torna su con calma.** Un passo alla volta, ognuno dopo un minuto intero senza calore e in un momento tranquillo: da «caldo» uno, da «molto
   caldo» quattro. Se il calore torna entro venti minuti da un passo, il prossimo aspetta il doppio, fino a sedici minuti: la grafica non va su e giù.
+  Caldo e poi molto caldo sono un calore solo. Dopo venti minuti senza un'immagine, il gioco chiuso in tasca, si riparte da un minuto.
+- **Risparmio energetico: quando vuol dire 30.** Solo quando arriva tardi, per tre secondi, un'immagine che aveva già tenuto i 60 per un minuto intero, anche in
+  più volte o in un altro giorno. Una più ricca appena provata si giudica come sempre: se non regge torna quella di prima, a 60. Un inciampo di due secondi non
+  conta. Il minuto si misura mentre si combatte o ci si allena, e per ogni tipo di scena da solo: quello dei menu non dice niente di un incontro.
 - **Quello che hai scelto tu resta.** Con Grafica su Leggera o Alta vale solo il limite di 60, e un ritmo scelto a mano non diventa 30.
-- **Dove si legge.** In Opzioni, sotto la qualità della grafica, una riga dorata finché è vero; e nel rapporto di «Prova di fluidità». Durante l'incontro niente.
+- **Dove si legge.** In Opzioni, sotto la qualità della grafica, una riga dorata finché è vero: caldo, raffreddato da poco (la grafica sta tornando piena),
+  risparmio energetico acceso. Lo stesso nel rapporto di «Prova di fluidità». Durante l'incontro niente.
+- **Un difetto che c'era per tutti, anche nel browser.** Quando il livello cambiava lo schermo restava vuoto per un'immagine. Adesso il posto dove si disegna
+  viene rifatto subito prima dell'immagine che lo usa.
 
 Nel browser con un'app finta, 390 × 844 a tre punti per lato, un incontro di cinque round:
 

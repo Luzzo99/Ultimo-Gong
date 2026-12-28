@@ -187,12 +187,12 @@ export class App {
     const w = this.world, P = this.stage.pacer; if (document.hidden || beat <= 0 || !w) { this.last = now; return; }
     this.input.roam = !!this.round && this.mode === (this.bout ? 'fight' : 'drill') && !this.sheet; this.input.nav = (this.paused || this.sheet || !this.input.on) && !this.ui.ctl; this.input.poll(Math.min(0.1, beat / 1000));
     const still = this.paused || this.mode === 'loading' || this.ads.hushed, half = !still && this.veiled && (this.odd = !this.odd); // menus over a dark sheet: half the pictures are enough
-    if (P.tick(now, !still && !half)) { if (still) { this.last = now; if (this.heat.step(now)) this.dirty = true; if (this.dirty && this.paused) { this.dirty = false; w.render(); } } return; } // no picture on this beat: the pace stays even on a fast screen
+    if (P.tick(now, !still && !half)) { if (still) { this.last = now; if (this.heat.step(now)) { this.anew = false; this.dirty = true; } if (this.dirty && this.paused) { this.dirty = false; w.render(); } } return; } // no picture on this beat: the pace stays even on a fast screen
     const ms = now - this.last; this.last = now;
     const dt = Math.min(0.1, P.smooth(ms) / 1000), began = performance.now();
     if (this.pageAt) { this.page = Math.max(0, began - this.pageAt); this.pageAt = 0; } // the browser never came back to the page between two pictures: it was busy all that time
     try {
-      this.heat.step(now); this.walkAlone(dt);
+      if (this.heat.step(now)) this.anew = false; if (this.anew && !P.still) { this.anew = false; this.stage.resize(true); w.arena.shadowSize(); } this.walkAlone(dt);
       const kind = this.bout ? 'fight' : this.kindOf(w); if (kind !== this.sceneKind) { this.scene(kind); w.arena.shadowSize(); }
       if (this.bout) this.fightFrame(dt); else if (w === this.lobby) w.update(dt); else if (w === this.atlas.globe) { w.update(dt); this.atlas.place(); } else { this.gym.update(dt); const G = this.gym.game, sp = this.gym.spar; if (G) this.hud.drillFrame(G, this.gym.cue); { const n = (G && this.gym.cue && this.gym.cue.now) || ''; this.hud.glow(n === 'guard' || this.desk ? n : ''); } this.knobs(); if (sp && (this.mode === 'lesson' || this.gym.ring)) this.deeds(sp.m); else this.input.thumbs.offer(''); this.input.thumbs.full = !!sp && !!(this.gym.ring || (sp.s && sp.s.grit)) && sp.m.ripe(); this.hud.charge(sp && !this.paused ? this.loadOf(sp.m) : 0, this.input.thumbs.keep); }
       this.sound.update(dt, this.bout && this.bout.arena.crowd ? this.bout.arena.crowd.hype || 0 : 0);
@@ -200,7 +200,7 @@ export class App {
       const work = Math.max(0, performance.now() - began), I = this.input; // what the game itself took for this picture: its sums and the orders to draw, not the time the graphics chip takes after
       if (this.bout && this.mode === 'fight') { this.stage.note(ms, { work, held: I.thumbs.fingers.size + I.eye.size > 0, scene: !!this.bout.cine || this.bout.match.phase !== 'fight', events: I.meter.n, input: I.meter.ms, page: this.page }); this.timePage(); }
       I.meter.n = 0; I.meter.ms = 0;
-      if (!this.veiled && P.step(ms, this.quiet, work) === 'tier') { this.stage.resize(true); w.arena.shadowSize(); } // a change of scale needs nothing: the next picture is drawn with it
+      if (!this.veiled && P.step(ms, this.quiet, work) === 'tier') this.anew = true; // made anew just before the next picture, because it leaves the glass empty; if the phone is hot and the gong has rung meanwhile, in the next corner. A change of scale needs nothing
       this.bad = 0;
     } catch (e) { console.error(e); if (++this.bad > 4) this.dead(T.crash); }
   }
