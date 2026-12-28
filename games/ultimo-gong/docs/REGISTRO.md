@@ -112,3 +112,18 @@ Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualit�
 
 1. Accendere il server: incontro tra due telefoni veri e sedute online.
 2. Fase 5: account veri, con registrazione e recupero.
+
+## L’incontro: potenziamenti, rialzata, ripresa
+
+- Potenziamenti in carriera: due al massimo in un incontro, all’angolo oppure dal segno in alto a sinistra (due tocchi, il primo dice che
+  cosa dà e quanto costa). Il segno è fuori dalla zona dei pugni: provato a dieci misure di schermo.
+- Al KO il ring si ferma e si può scegliere: rialzarsi con un video, con 10 gemme, oppure finire lì. Una volta sola in un incontro. Il video
+  c’è solo se c’è una rete pubblicitaria: oggi non ce n’è una, e resta la scelta delle gemme.
+- Quindi «pubblicità mai durante un incontro» ora vuol dire: mai durante la ripresa. Dopo un KO c’è un video solo per chi lo sceglie, e dopo
+  averlo visto non ne arriva un altro all’uscita. Privacy, termini e `docs/PUBBLICITA.md` lo dicono; le pagine in inglese sono tradotte a mano.
+- Chiudere il gioco non fa più perdere: l’incontro resta da parte com’era (vita, conto, potenziamenti usati) e si riprende. Finché aspetta,
+  un altro incontro della carriera chiede prima: Riprendi, Rinuncia, Non ora. Solo Rinuncia scrive la sconfitta.
+- Se dopo un aggiornamento l’incontro non si può più leggere, non conta e le Monete e le gemme spese tornano.
+- Niente di tutto questo con un amico, negli incontri liberi e nella lezione.
+- Prove: `tests/kill.test.mjs`, `tests/ringside.test.mjs`; nel browser `node tests/closed.mjs [close|door|mark|turn|none|friend]`;
+  quanto valgono i potenziamenti `node tests/worth.mjs 80 home`. Mai provato su un telefono vero né con un video pubblicitario vero.
