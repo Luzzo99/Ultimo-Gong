@@ -100,6 +100,8 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   pulsante rosso sono i suoi; prima si scopriva solo cominciandone un altro. Il suono torna solo se c'è qualcuno ad ascoltarlo: non dietro
   un'altra app alla fine di un video, né sulla pagina di errore. La striscia della pubblicità, quando ci sarà, resta fuori dall'Inventario
   della carriera. La domanda delle statistiche, l'informativa e le condizioni dicono anche delle Monete e dei video della carriera.
+  Nella pagina del risultato la borsa viene prima della crescita (in orizzontale restava nascosta) e il pulsante rosso dice «Continua»:
+  diceva «In palestra», ma porta in Carriera.
   Prove: `tests/joined.test.mjs`.
 
 ## Pronto, ma spento
@@ -115,7 +117,11 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 
 ## Provato
 
-- 1024 prove automatiche, 0 fallite.
+- 1086 prove automatiche, 0 fallite.
+- Carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
+  nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
+  chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel
+  motore di Safari su Linux, con tocchi simulati. Le gemme della rialzata erano state messe in borsa dalla prova. Mai su un telefono vero.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
 - I pulsanti del gioco premuti da prove automatiche in Chrome (711 pressioni, in verticale e in orizzontale): nessun errore.
