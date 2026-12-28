@@ -160,7 +160,8 @@ Senza `ADMOB_UNITS` l'indirizzo dei video non esiste. In quel caso le app danno 
 
 Non servono negozi, AdMob e testi di account e acquisti: nel gioco non se ne parla.
 
-1. `npm run deploy`: va su il server dei giocatori.
+1. `npm run deploy`: va su il server dei giocatori. La prima volta crea anche i «portieri» delle stanze (`PORTERS`, migrazione `v4` in `wrangler.toml`): non c'è niente da
+   fare a mano, ma da quel momento la parte `[[migrations]]` non si cambia e non si toglie più.
 2. In `web/src/netcfg.js` si scrive una riga sola: `export const SERVER = 'wss://IL-TUO-INDIRIZZO';`. `ACCOUNTS` resta `false`.
 3. `node tools/make_sw.mjs`, e si pubblica il gioco.
 
@@ -178,7 +179,18 @@ L'interruttore è nel gioco: gli indirizzi degli account (`/t/…`) sul server r
 subito dopo si pubblica il gioco. Quando è cambiato anche il numero `PROTOCOL` in `web/src/net.js`, chi ha il gioco vecchio legge «Il gioco è cambiato:
 chiudilo e riaprilo»; se quel numero è lo stesso ma le regole no, i due telefoni vedono i colpi corretti di continuo.
 
-Per fermare le sfide senza pubblicare niente: `stop.online`, più sotto. Chi apre Multiplayer dopo lo trova scritto.
+Per fermare le sfide senza pubblicare niente: `stop.online`, più sotto. Chi apre Multiplayer dopo lo trova scritto. Ferma anche chi vuole **rientrare** in un incontro
+in corso: gli incontri con la linea buona finiscono, gli altri si perdono. È un interruttore per le emergenze.
+
+### Quando si carica una versione nuova del server
+
+1. Se è cambiato `PROTOCOL`, si carica il server e **subito dopo** si pubblica il gioco. In mezzo, chi crea o entra in una sfida legge di aggiornare il gioco.
+2. Gli incontri in corso continuano con la versione di prima fino alla fine, per un quarto d'ora al massimo (`code_update_strategy` in `wrangler.toml`).
+3. Quelli che dopo un quarto d'ora non sono finiti vengono annullati. Nessuno perde, i due lo leggono sullo schermo e possono ricominciare.
+4. Dopo: una sfida vera tra due telefoni, `/config` che risponde, e nei registri (`npx wrangler tail`) nessuna riga `porter` o rossa.
+
+`code_update_strategy` è una voce recente di wrangler: qui è stata controllata solo a vuoto (`npx wrangler deploy --dry-run`). Se il caricamento la rifiuta, si tolgono le due parti che la
+nominano: gli incontri in corso vengono annullati subito, sempre senza che nessuno perda. Il momento migliore resta la notte.
 
 ## Passo 7. Aprire ai giocatori (production)
 
@@ -217,8 +229,9 @@ npx wrangler kv key put live --path live.json --namespace-id IL-CODICE-DELLA-LIS
 ```
 
 - Quello che non scrivi resta com'è in `config.js`. Per tornare indietro: `npx wrangler kv key delete live --namespace-id ... --remote`.
-- **Un solo valore sbagliato e il testo intero non vale**, interruttori compresi: il server va avanti con i numeri di `config.js` e lo scrive nei registri. Per
-  questo si controlla prima.
+- **Un solo valore sbagliato e il testo intero non vale**: il server va avanti con i numeri di `config.js` e lo scrive nei registri. Per questo si controlla prima.
+  **Gli interruttori di `stop` fanno eccezione.** Da un testo sbagliato il server legge solo quelli scritti bene (`true` o `false`) e lascia gli altri com'erano: un errore
+  in un prezzo non riaccende quello che avevi spento. Per riaccendere si scrive `false`, oppure un testo giusto senza `stop`.
 - `stop.shop` ferma ordini e acquisti nuovi con soldi veri, `stop.ads` pubblicità e video, `stop.online` chiude tutte le parti online del gioco: sfide, sedute,
   negozio. Quello che è già stato pagato arriva sempre, e chi vuole può sempre copiare o cancellare i suoi dati.
 - Un prezzo in euro (`eur`, in centesimi) va cambiato **anche** nei due negozi: chi paga vede il prezzo del negozio.
@@ -269,6 +282,24 @@ ricevute al minuto (`rate.asks` in `config.js`) e da ogni indirizzo di rete arri
 `wrangler.toml`). Chi va oltre legge di riprovare tra poco, e non perde niente. Con IPv6 conta la prima metà dell'indirizzo, uguale per tutta la casa.
 Se il gioco cresce, nella console di Google Cloud si chiede una quota più alta.
 
+### Le stanze delle sfide
+
+Il server si paga a secondi di veglia. Una stanza dove non si combatte dorme con le linee aperte. Ogni indirizzo di rete ha un «portiere» (`porter.js`) che conta le sue stanze:
+
+| In `config.js`, `rate` | Che cosa vuol dire | Adesso |
+| --- | --- | --- |
+| `rooms.once` | stanze aperte insieme | 6 |
+| `rooms.minute` | stanze create in un minuto | 6 |
+| `rooms.day` | secondi al giorno (UTC) in cui possono tenere sveglio il server | 10.800, circa 35 incontri |
+| `wrong` | codici inesistenti che si possono provare in un'ora | 60 |
+
+Chi va oltre finisce l'incontro che sta facendo. Attenzione: molti telefoni sulla rete mobile, una scuola o un ufficio possono uscire dallo stesso indirizzo. Se qualcuno scrive che non
+riesce a creare sfide e legge «troppe sfide insieme», si alzano questi numeri e si ricarica il server.
+
+**Quello che questi limiti non fermano.** Ogni bussata conta come una richiesta: il piano gratuito ne ha 100.000 al giorno, e un computer solo, con il limite di 60 al minuto (`KNOCKS`),
+può usarne 86.000. Finite quelle, il server si ferma fino al giorno dopo senza far pagare niente. Per i giocatori veri conviene il piano a pagamento, con un avviso di spesa nel pannello di Cloudflare
+(*Notifications*, *Billing*). I codici sbagliati si contano nella memoria di ogni copia del server, quindi il limite vero può essere più alto di 60. Chi ha molti indirizzi moltiplica tutto.
+
 ## I prodotti da creare nei due negozi
 
 L'elenco è quello di `config.js`, `market.till`. «Consumabile» vuol dire che si può comprare più volte.
@@ -314,5 +345,5 @@ Le altre cose del gioco si prendono con Coins o gemme, e nei negozi non ci sono.
 | `apple.js`, `google.js`, `jws.js`, `banks.js` | i due negozi e le firme |
 | `ssv.js` | i video confermati da Google |
 | `doors.js` | gli indirizzi per i negozi, per AdMob e per te |
-| `room.js` | le sfide tra due telefoni |
+| `room.js`, `porter.js` | le sfide tra due telefoni, e quante ne può avere ogni indirizzo di rete |
 | `legale/` | le pagine della legge |

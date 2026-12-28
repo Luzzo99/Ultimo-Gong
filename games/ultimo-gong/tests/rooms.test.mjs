@@ -49,6 +49,10 @@ test('when the day of an address is over it ends the fight it is in, makes no ot
   const n = P.awake; assert.equal((await w.call('ABCDEG', { make: true, from: '1.2.3.4' })).last('no').why, 'spent'); await w.run(30, 1); const m = P.awake; for (let i = 0; i < 5; i++) assert.equal((await w.call('ABCDEG', { make: true })).last('no').why, 'spent'); assert.equal(P.awake, m); assert.ok(m >= n); await w.run(DAY / 1000, 600); assert.equal((await w.call('ABCDEH', { make: true, hello: {} })).last('hi').seat, 'p', 'tomorrow is another day');
 });
 
+test('fights that end at the same moment are all counted', async (t) => {
+  const w = await cloud(t), l = codes(4), all = []; for (const c of l) all.push(await ring(w, c)); await w.run(12, 0.5); const P = [...w.all.values()].find((x) => x.id.startsWith('porter')); assert.equal(P.it, null, 'he sleeps'); await Promise.all(all.map(({ a }) => a.say({ t: 'bye' }))); await w.settle(); const v = P.store.get('v'); assert.deepEqual(v.open, {}); assert.ok(v.used > 4 * 12, String(v.used));
+});
+
 test('a new version is put on line in the middle of a fight: whoever comes back is told that nobody has lost, and they can begin again', async (t) => {
   const w = await cloud(t), { a, b, o } = await ring(w), [ta, tb] = [a, b].map((c) => c.last('hi').token); await w.run(3); w.restart('ABCDEF'); const A = await w.call('ABCDEF', { hello: { token: ta } }), B = await w.call('ABCDEF', { hello: { token: tb } }); for (const c of [A, B]) { const e = c.last('end'); assert.deepEqual([c.last('go').over, e.why, e.r.how, e.r.winner, e.late], [true, 'server', 'NULLO', null, true]); }
   await A.say({ t: 'again' }); await B.say({ t: 'again' }); assert.equal(o.it.room.state, 'loading'); await A.say({ t: 'ready' }); await B.say({ t: 'ready' }); assert.equal(o.it.room.state, 'playing'); w.restart('ABCDEF'); await w.run(1300, 5); assert.equal(o.store.size, 0, 'and if nobody comes back it is put away all the same');

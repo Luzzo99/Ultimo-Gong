@@ -55,12 +55,12 @@ export class RoomObject {
 
 /** The porter of one address (porter.js). In its storage: 'v'. */
 export class PorterObject {
-  constructor(ctx, env) { Object.assign(this, { kv: ctx.storage, env, v: undefined }); }
-  async turn(m) {
-    if (this.v === undefined) this.v = (await this.kv.get('v')) || null; const { v, out } = porter(this.v, m, Date.now(), base(this.env).rate.rooms); this.v = v; if (v) { this.kv.put('v', v); this.kv.setAlarm(forgets(v)); } else { this.kv.deleteAlarm(); this.kv.deleteAll(); } return out;
+  constructor(ctx, env) { Object.assign(this, { kv: ctx.storage, env, v: null }); ctx.blockConcurrencyWhile(async () => { this.v = (await this.kv.get('v')) || null; }); } // many rooms may have something to tell him at once: nobody comes in before he has remembered
+  turn(m) {
+    const { v, out } = porter(this.v, m, Date.now(), base(this.env).rate.rooms); this.v = v; if (v) { this.kv.put('v', v); this.kv.setAlarm(forgets(v)); } else { this.kv.deleteAlarm(); this.kv.deleteAll(); } return out;
   }
-  async fetch(request) { return new Response(JSON.stringify(await this.turn(await request.json()))); }
-  async alarm() { await this.turn({ op: 'look' }); }
+  async fetch(request) { return new Response(JSON.stringify(this.turn(await request.json()))); }
+  alarm() { this.turn({ op: 'look' }); }
 }
 
 const log = (what, ...more) => console.log(JSON.stringify({ what, more })); // one line each, for `npx wrangler tail` and the page of the logs

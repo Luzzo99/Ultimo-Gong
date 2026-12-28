@@ -34,13 +34,28 @@ sinistro», «schivata a destra») e riceve ciò che è successo. Colpi a segno,
 dal telefono: chi lo modifica non può assegnarsi niente. Ogni comando viene controllato e riscritto dal server; più di
 60 messaggi al secondo vengono scartati.
 
+**Dell'avversario un telefono riceve solo quello che si vede.** Posizione, pugno in volo, guardia, vita, fiato, conteggio, come sta in piedi. Non
+riceve i comandi che aspettano, la grinta, l'equilibrio, quanto dura uno sbilanciamento, la serie in corso, quanto pesa un colpo, né se i piedi li muove
+lui o l'istinto. Al posto di quei valori il telefono mette un valore neutro (`CALM` e `view` in `web/src/net.js`). Chi legge la linea con un programma non
+trova niente di più di quello che c'è sullo schermo. Resta possibile far giocare un programma al proprio posto: è un'amichevole, e non c'è niente da vincere.
+
+**Il caso lo tira il server, un numero alla volta.** Prima mandava ai telefoni il seme con cui si potevano calcolare tutti i tiri dell'incontro; adesso
+non c'è più nessun seme.
+
 Le proprie mosse partono subito sullo schermo; il server le conferma poco dopo.
 
 ## Che cosa parte dal telefono
 
 Nelle sfide dal vivo: il nome che si scrive (chi svuota il campo manda quello del pugile, non il suo), il pugile, la sua
-attrezzatura, i comandi dell'incontro. L'amico vede nome e pugile. Il server li tiene solo in memoria e li perde quando la stanza si chiude (`server/room.js`; una prova in
-`tests/multiplayer.test.mjs` lo controlla). Come ogni server, vede l'indirizzo internet di chi si collega: Cloudflare può
+attrezzatura, i comandi dell'incontro. L'amico vede nome e pugile. Il server li tiene finché la stanza è aperta, anche scritti, perché così può dormire
+mentre si aspetta un amico; quando la stanza si chiude cancella tutto (`server/room.js`, `server/worker.js`; lo controllano `tests/multiplayer.test.mjs` e
+`tests/rooms.test.mjs`). Per un giorno resta, per ogni indirizzo di rete, il conto delle sfide aperte e dei secondi in cui hanno tenuto sveglio il server
+(`server/porter.js`): solo codici e numeri, nessun nome.
+
+Sul telefono resta il **posto** nella sfida: codice, un segreto dato dal server, l'ora. Serve a rientrare. L'altro telefono non lo riceve mai, senza il segreto
+il posto non si può prendere, e quando la sfida finisce viene cancellato.
+
+Come ogni server, vede l'indirizzo internet di chi si collega: Cloudflare può
 tenerlo per qualche giorno nei suoi registri, perché in `server/wrangler.toml` sono accesi (`observability`). Il gioco dice
 queste cose sulla pagina «Dal vivo» e in **Impostazioni › Privacy e dati**.
 
@@ -52,40 +67,67 @@ dati** lo dice.
 
 ## Misure
 
-Con ritardo di rete aggiunto apposta. «Andata e ritorno» è quello che si legge in alto durante l'incontro.
+Con ritardo di rete aggiunto apposta, sugli stessi incontri: ogni telefono tiene due copie, una con tutti i numeri dell'avversario (com'era prima) e una
+con solo ciò che si vede (com'è adesso). «Correzione» è di quanto il pugile viene spostato quando arriva l'immagine del server.
 
-| Andata e ritorno | Mosse mostrate e poi annullate dal server | Immagini con una correzione oltre 3 cm |
-| --- | --- | --- |
-| circa 45 ms | 1% | 4% |
-| circa 130 ms | 2% | 5% |
-| circa 260 ms | 4% | 11% |
-| circa 500 ms | 7% | 27% |
+| Andata e ritorno | Il mio pugile, oltre 3 cm: prima → adesso | L'avversario, oltre 3 cm: prima → adesso | L'avversario, in media |
+| --- | --- | --- | --- |
+| circa 38 ms | 1,6% → 1,5% | 5,1% → 5,3% | 0,6 → 0,6 cm |
+| circa 126 ms | 2,1% → 2,8% | 6,8% → 8,6% | 1,0 → 1,2 cm |
+| circa 260 ms | 4,5% → 4,6% | 10,3% → 10,9% | 1,4 → 1,6 cm |
+| circa 360 ms, che balla di 60 | 8,4% → 6,5% | 11,9% → 12,3% | 2,0 → 2,1 cm |
+| circa 500 ms | 10,0% → 9,3% | 13,7% → 13,6% | 2,7 → 2,8 cm |
+
+Togliere i numeri nascosti costa quindi qualche millimetro sull'avversario e niente sul proprio pugile. Le mosse mostrate e poi annullate dal server restano
+dall'1% (38 ms) al 6% (500 ms), come prima.
 
 Le correzioni vengono sfumate in circa due decimi di secondo. Fino a circa 150 ms i numeri sono buoni; oltre 250 ms si
 dovrebbe notare. Quanto si senta davvero lo può dire solo una partita tra due telefoni.
 
 | Consumo | Misura |
 | --- | --- |
-| Dati ricevuti da ogni telefono | circa 25 KB al secondo: 5 MB per un incontro completo |
+| Dati ricevuti da ogni telefono | circa 20 KB al secondo (prima 25): 4 MB per un incontro completo |
 | Lavoro del server | 3–4 millisecondi di processore per ogni secondo di incontro |
-| Programma del server | 131 KB |
+| Programma del server | 752 KB, 232 compressi, con account e negozi |
+
+### Quanto può consumare un computer solo
+
+Il server si paga a secondi di veglia. Il piano gratuito ne dà 104.000 al giorno a tutti insieme (13.000 GB-s, 128 MB a stanza). Misurato con il server vero su
+un Cloudflare finto (`tests/cloud.mjs`), contando dieci secondi per ogni risveglio, che è il massimo:
+
+| Un computer solo, per un giorno intero | Prima | Adesso |
+| --- | --- | --- |
+| Apre 60 stanze al minuto e non dice niente | il giorno gratuito di tutti finito in **7,6 minuti**, 122 $ al giorno sul piano a pagamento | 11% del giorno gratuito, 0,02 $ |
+| Le apre e ci parla ogni secondo | lo stesso | 13% |
+| Prova 60 codici al minuto che nessuno ha creato | lo stesso | 14% |
+| Tiene sei incontri insieme, con rivincite, per sempre | senza limite | 12% |
+
+Una stanza dove si aspetta un amico **dorme**: dieci minuti di attesa costano al massimo venti secondi di veglia. Sul motore di Cloudflare, su questo computer, si è
+visto il server addormentarsi con la linea aperta e svegliarsi all'arrivo dell'amico.
+
+Ogni indirizzo di rete può avere 6 stanze aperte insieme, crearne 6 al minuto e tenere sveglio il server per 3 ore al giorno, circa 35 incontri interi (`rate.rooms` in
+`server/config.js`). Chi va oltre finisce l'incontro che sta facendo e legge di riprovare domani.
 
 ## Quando qualcosa va storto
 
 | Caso | Che cosa succede |
 | --- | --- |
-| Cade la linea o si apre un'altra app | L'incontro si ferma; 10 secondi per tornare, poi è sconfitta per abbandono |
+| Cade la linea o si apre un'altra app | L'incontro si ferma. Si può mancare **10 secondi alla volta e 20 in tutto l'incontro**; ogni volta conta almeno un secondo. Poi è sconfitta per abbandono. L'altro legge quanti secondi restano e che poi ha vinto; chi torna legge quanti secondi ha ancora |
 | Linea muta senza che nessuno se ne accorga | Dopo 3 secondi il server ferma l'incontro |
-| Vanno via tutti e due nello stesso momento | Chi torna per ultimo riparte da solo: il telefono si fida dell'orologio del server, che si muove. Chi torna per primo legge che si aspetta l'altro |
-| La pagina si ricarica, o il telefono la chiude mentre si manda l'invito | Riaprendola si legge «Eri nella sfida…» e si torna al proprio posto: entro 3 minuti prima del gong, entro 10 secondi in un incontro. Vale nella stessa finestra |
-| Chi ha creato la sfida esce per mandare l'invito | La sfida resta aperta 3 minuti |
+| Mancano tutti e due insieme | Il tempo di nessuno dei due corre. Dopo 10 secondi l'incontro è annullato: nessuno ha vinto e nessuno ha perso. Chi torna entro un minuto lo legge e può chiedere la rivincita |
+| La pagina si ricarica, o l'app si chiude e si riapre, durante un incontro | Il gioco torna **da solo** al suo angolo. L'incontro aspetta che l'abbia di nuovo sullo schermo, dentro i 20 secondi |
+| Lo stesso, prima del gong o mentre si manda l'invito | Si legge «Eri nella sfida…» e si torna al proprio posto. Chi aspetta un amico ha 10 minuti, chi ha già l'amico lì 3 |
+| Lo stesso posto aperto da due finestre | Vale l'ultima che lo chiede; l'altra lo legge. Una seconda finestra non prende il posto di una che è in uso |
+| Si pubblica una versione nuova del server | Gli incontri in corso hanno un quarto d'ora per finire. Quelli che restano sono annullati: nessuno ha perso, è scritto sullo schermo, e si può ricominciare subito |
 | Sfida dimenticata aperta | Si chiude dopo un quarto d'ora |
-| Codice sbagliato, sfida piena, server spento, gioco vecchio | Un messaggio dice quale dei quattro, con la via d'uscita |
+| Codice sbagliato, sfida piena, server spento, gioco vecchio, troppe sfide da questa rete | Un messaggio dice quale, con la via d'uscita |
 
 ## Provato
 
-- 19 prove automatiche nuove: incontro intero su linea lenta, colpi decisi solo dal server, rientro, abbandono, rivincita,
-  messaggi falsi o a raffica, sfide dimenticate. In tutto 323, nessuna fallita.
+- Prove automatiche in `tests/net.test.mjs` (la stanza), `tests/duo.test.mjs` (i due telefoni, con linee che cadono e pagine ricaricate),
+  `tests/rooms.test.mjs` (il server su Cloudflare, con il sonno e i limiti) e `tests/server.test.mjs` (il server su un computer).
+- Il nastro di un incontro, rigiocato, è lo stesso incontro: 800 su 800 (`web/src/tape.js`, prova in `tests/ring.test.mjs`). I nastri degli allenamenti
+  controllati dal server danno lo stesso punteggio del telefono (`tests/training-server.test.mjs`).
 - Due finestre di Chrome e un server vero: dall'invito alla rivincita, più tutti i casi della tabella qui sopra.
 - Un incontro nel motore di Safari.
 - Il server sul motore di Cloudflare, in locale.
@@ -98,7 +140,7 @@ dovrebbe notare. Quanto si senta davvero lo può dire solo una partita tra due t
 ## Come si accende
 
 Consiglio **Cloudflare**, piano gratuito: il server sta vicino a chi crea la sfida, e finito il limite del giorno si
-ferma senza far pagare niente. Dai limiti pubblicati e dai consumi misurati bastano per circa 350 incontri completi al
+ferma senza far pagare niente. Dai limiti pubblicati e dai consumi misurati bastano per circa 330 incontri completi al
 giorno.
 
 1. Crea un account gratuito su `dash.cloudflare.com` (e-mail e password, poi conferma l'e-mail).
@@ -134,12 +176,13 @@ In locale il gioco lo usa con `?server=ws://127.0.0.1:8787`, e si accende tutto;
 solo le sfide dal vivo; con `?server=no` niente. Vale solo su `localhost`.
 
 **Server e gioco devono essere della stessa versione**: le regole del combattimento sono in tutti e due. Quando cambiano,
-prima si ricarica il server e subito dopo si pubblica il gioco.
+prima si ricarica il server e subito dopo si pubblica il gioco. Il numero `PROTOCOL` in `web/src/net.js` (adesso 4) dice la lingua che parlano: il telefono lo
+dice già alla porta, e chi ha un gioco vecchio legge «Il gioco è cambiato: chiudilo e riaprilo».
 
 ## Che cosa manca per il multiplayer completo
 
 Account e profilo, ricerca avversari, gradi, classifiche, stagioni, tornei, storico, ricompense; controllo di chi usa
-programmi per giocare al posto suo; limite alle interruzioni ripetute; informativa sulla privacy. Sono le Fasi 5–7.
+programmi per giocare al posto suo; informativa sulla privacy letta da un avvocato. Sono le Fasi 5–7.
 
 Il link d'invito apre il browser, non l'app nella schermata Home: chi gioca dall'app copia il messaggio e lo incolla in
 Multiplayer. L'invito lo dice.
