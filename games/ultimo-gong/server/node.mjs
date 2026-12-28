@@ -29,13 +29,13 @@ export function serve(port = 8787, { log = () => {}, delay = 0, room = () => new
   const wss = new WebSocketServer({ server: http, maxPayload: 1024 });
   const doors = new Map(), ask = (ip, m) => { const { v, out } = porter(doors.get(ip), m, Date.now(), api.C.rate.rooms); if (v) doors.set(ip, v); else doors.delete(ip); return out; }; // as on Cloudflare (worker.js): a room wakes up for its first word, and its porter hears how long the fights have been
   wss.on('connection', (ws, req) => {
-    const [path, q] = req.url.split('?'), code = path.match(/^\/r\/([A-Z]{6})$/)?.[1], say = (why) => { ws.send(JSON.stringify({ t: 'no', why })); ws.close(1000); }, url = new URLSearchParams(q), make = url.get('new') === '1', ip = house(req.socket.remoteAddress);
-    if (!code || !CODE.test(code) || !api.rates.ok(`r ${ip}`, api.C.rate.room, Date.now())) return ws.close(1008); if (url.get('v') !== String(PROTOCOL)) return say('version'); if (api.C.stop.online) return ws.close(1013);
-    let R = rooms.get(code); const why = R ? R.shut(make) : make ? (rooms.size >= 500 ? 'busy' : ask(ip, { op: 'open', code }).why) : 'none'; if (why) return say(why); if (!R) { rooms.set(code, (R = room())); Object.assign(R, { by: ip, bell: 0 }); log('room', code); }
+    const [path, q] = req.url.split('?'), code = path.match(/^\/r\/([A-Z]{6})$/)?.[1], say = (why) => { ws.send(JSON.stringify({ t: 'no', why })); ws.close(1000); }, url = new URLSearchParams(q), make = url.get('new') === '1', seat = !make && url.get('seat') === '1', ip = house(req.socket.remoteAddress);
+    if (!code || !CODE.test(code) || !api.rates.ok(`r ${ip}`, api.C.rate.room, Date.now())) return ws.close(1008); if (url.get('v') !== String(PROTOCOL) && !seat) return say('version'); if (api.C.stop.online) return ws.close(1013);
+    let R = rooms.get(code); const why = R ? R.shut(make, seat) : make ? (rooms.size >= 500 ? 'busy' : ask(ip, { op: 'open', code }).why) : 'none'; if (why) return say(why); if (!R) { rooms.set(code, (R = room())); Object.assign(R, { by: ip, bell: 0 }); log('room', code); }
     // delay: milliseconds added each way, to try a slow line at one's desk.
     const later = (f) => (delay ? setTimeout(f, delay) : f());
     const conn = { send: (m) => { const text = JSON.stringify(m); later(() => { if (ws.readyState === 1) ws.send(text); }); }, close: () => later(() => ws.close()) };
-    ws.on('message', (data) => { let m; try { m = JSON.parse(data); } catch { return; } later(() => R.message(conn, m, Date.now())); });
+    ws.on('message', (data) => { let m = null; try { m = JSON.parse(data); } catch { /* counted with the others */ } later(() => R.message(conn, m, Date.now())); });
     ws.on('close', () => later(() => R.leave(conn, Date.now())));
     ws.on('error', () => {});
     R.knock(conn, Date.now(), make);

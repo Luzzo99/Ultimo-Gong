@@ -232,6 +232,7 @@ npx wrangler kv key put live --path live.json --namespace-id IL-CODICE-DELLA-LIS
 - **Un solo valore sbagliato e il testo intero non vale**: il server va avanti con i numeri di `config.js` e lo scrive nei registri. Per questo si controlla prima.
   **Gli interruttori di `stop` fanno eccezione.** Da un testo sbagliato il server legge solo quelli scritti bene (`true` o `false`) e lascia gli altri com'erano: un errore
   in un prezzo non riaccende quello che avevi spento. Per riaccendere si scrive `false`, oppure un testo giusto senza `stop`.
+  Il server si annota gli interruttori da solo in KV, alla chiave `live-stop`: così se li ricorda anche una copia che parte dopo. Quella chiave non si tocca a mano.
 - `stop.shop` ferma ordini e acquisti nuovi con soldi veri, `stop.ads` pubblicità e video, `stop.online` chiude tutte le parti online del gioco: sfide, sedute,
   negozio. Quello che è già stato pagato arriva sempre, e chi vuole può sempre copiare o cancellare i suoi dati.
 - Un prezzo in euro (`eur`, in centesimi) va cambiato **anche** nei due negozi: chi paga vede il prezzo del negozio.
@@ -291,14 +292,16 @@ Il server si paga a secondi di veglia. Una stanza dove non si combatte dorme con
 | `rooms.once` | stanze aperte insieme | 6 |
 | `rooms.minute` | stanze create in un minuto | 6 |
 | `rooms.day` | secondi al giorno (UTC) in cui possono tenere sveglio il server | 10.800, circa 35 incontri |
-| `wrong` | codici inesistenti che si possono provare in un'ora | 60 |
+| `wrong` | codici inesistenti che si possono provare in un'ora | 45 |
+| `gone` | lo stesso, per chi dice di avere già un posto in quella sfida: contati a parte, così gli errori degli altri non lo chiudono fuori | 15 |
 
 Chi va oltre finisce l'incontro che sta facendo. Attenzione: molti telefoni sulla rete mobile, una scuola o un ufficio possono uscire dallo stesso indirizzo. Se qualcuno scrive che non
-riesce a creare sfide e legge «troppe sfide insieme», si alzano questi numeri e si ricarica il server.
+riesce a giocare, conta che cosa legge: «troppe sfide aperte» è `rooms.once`, «troppe richieste insieme» è `rooms.minute`, «abbastanza per oggi» è `rooms.day`, «troppi codici
+sbagliati» è `wrong`. Si alza quel numero e si ricarica il server.
 
-**Quello che questi limiti non fermano.** Ogni bussata conta come una richiesta: il piano gratuito ne ha 100.000 al giorno, e un computer solo, con il limite di 60 al minuto (`KNOCKS`),
-può usarne 86.000. Finite quelle, il server si ferma fino al giorno dopo senza far pagare niente. Per i giocatori veri conviene il piano a pagamento, con un avviso di spesa nel pannello di Cloudflare
-(*Notifications*, *Billing*). I codici sbagliati si contano nella memoria di ogni copia del server, quindi il limite vero può essere più alto di 60. Chi ha molti indirizzi moltiplica tutto.
+**Quello che questi limiti non fermano.** Ogni bussata conta come una richiesta, **anche quelle respinte**: succede prima che il server possa dire di no. Il piano gratuito ne ha 100.000 al giorno, e un computer solo, con il limite di 60 al minuto (`KNOCKS`),
+può usarne 86.000 senza essere mai fermato, e oltre quel limite le respinte contano lo stesso. Contano anche i messaggi dentro una stanza, a quanto ci risulta venti per una richiesta: è un numero da ricontrollare nella pagina dei prezzi di Cloudflare. Finite quelle, il server si ferma fino al giorno dopo senza far pagare niente. Per i giocatori veri conviene il piano a pagamento, con un avviso di spesa nel pannello di Cloudflare
+(*Notifications*, *Billing*). I codici sbagliati si contano nella memoria di ogni copia del server, quindi il limite vero può essere più alto. Chi ha molti indirizzi moltiplica tutto.
 
 ## I prodotti da creare nei due negozi
 

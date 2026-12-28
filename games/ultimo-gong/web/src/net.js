@@ -3,7 +3,7 @@
 import { ALL } from './roster.js';
 import { corner, engine, recipe, START, STATS } from './stats.js';
 import { SCALE } from './scales.js';
-import { DUEL } from './specials.js';
+import { DUEL, FINISH } from './specials.js';
 import { AIR, LOAD } from './moves.js';
 
 /** Raised when the messages change: a phone with an old page is told to reload it. */
@@ -124,21 +124,24 @@ const TALLY = ['landed', 'dodged', 'parried', 'best']; // the page of the result
 /** Where his feet are going, whether he says it himself or it is their instinct (stepLegs in sim.js): nobody who looks at him can tell the two apart. */
 export function feet(m, b) { const g = b.go, io = b.io, was = [g.r, g.f, io.walkIn]; if (m.assist && io.idle > 0.5) m.legsAlone(b); const out = copy({ r: g.r, f: g.f }); [g.r, g.f, io.walkIn] = was; return out; }
 const some = (o, keys) => { const out = {}; for (const k of keys) if (o[k] !== undefined) out[k] = o[k]; return out; };
-/** The picture for one phone: its own boxer first, with all that he knows of himself, and of the other what is seen. going: feet() of the other. */
-export function view(snap, going) {
+/** A finishing move is at hand for him: only then does his glass show how long the other one will still be dazed (sim.js, left). */
+export const ajar = (b) => !!b.finish && b.grit >= FINISH.cost && b.foe.hp <= b.foe.max * FINISH.hp;
+/** The picture for one phone: its own boxer first, with all that he knows of himself, and of the other what is seen. going: feet() of the other; near: ajar() of its own. */
+export function view(snap, going, near = false) {
   const v = snap.b[1].slice(), m = snap.m.slice(), a = v[at('act')], c = m[MATCH.indexOf('count')], over = m[MATCH.indexOf('phase')] === 'over', stat = v[at('stat')];
   for (const k in CALM) v[at(k)] = null;
   if (a) v[at('act')] = { ...some(a, DEED), opt: {} }; v[at('go')] = going;
-  v[at('open')] = v[at('open')] > 0 ? 9 : 0; v[at('spent')] = v[at('spent')] > AIR.again - AIR.spent ? AIR.again : 0; // how he stands, not for how long
+  v[at('open')] = v[at('open')] > 0 ? 9 : 0; if (!near) v[at('stun')] = v[at('stun')] > 0 ? 9 : 0; v[at('spent')] = v[at('spent')] > AIR.again - AIR.spent ? AIR.again : 0; // how he stands, not for how long
   if (over) v[at('stat')] = some(stat, TALLY);
   if (c?.who === 'f') m[MATCH.indexOf('count')] = { ...some(c, ['who', 't', 'n', 'up', 'back', 'tko', 'spot']), fill: 0 }; // how near he is to standing up, only he feels it
   return { b: [snap.b[0], v], m };
 }
 const HIS = new Set(['loaded', 'grit', 'nospecial', 'gasp', 'ready', 'feint']), DONE = new Set(['punch', 'dodge', 'special', 'finisher', 'tapped']);
+const WEIGHT = [[2.5, 2], [6, 4], [Infinity, 9]]; // a punch on the gloves is light, middling or heavy: as much as is heard
 /** What has happened, as that phone hears it (told already from its own corner); null: only the other one can know. */
 export function hearsay(e) {
   if (e.who === 'f' && HIS.has(e.ev)) return null; const { dmg, leak, ...out } = e;
-  if (e.who === 'f') { if (DONE.has(e.ev)) { delete out.n; delete out.load; delete out.commit; } if (e.ev === 'whiff' || e.ev === 'slip') delete out.why; } if (e.ev === 'hit' && e.quality !== undefined) delete out.quality; return out;
+  if (e.who === 'f') { if (DONE.has(e.ev)) { delete out.n; delete out.load; delete out.commit; } if (e.ev === 'whiff' || e.ev === 'slip') delete out.why; } if (e.ev === 'hit' && e.quality !== undefined) delete out.quality; if (e.ev === 'block') out.power = WEIGHT.find(([most]) => e.power < most)[1]; return out;
 }
 
 // ---- the same fight from the other corner -------------------------------------------------------

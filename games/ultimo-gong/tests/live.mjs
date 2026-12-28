@@ -8,7 +8,7 @@ import { scrapper } from './duel.mjs';
 export async function live({ url = 'ws://127.0.0.1:8787', seconds = 20, drop = true, log = console.log } = {}) {
   const code = newCode(), t0 = Date.now(), R = { rtts: [], snaps: 0, hits: 0, errors: [], over: null, ticks: [], dropped: false, returned: false };
   const phone = (i, hello = {}) => new Promise((ready, fail) => {
-    const ws = new WebSocket(`${url}/r/${code}?v=${PROTOCOL}${i === 0 && !hello.token ? '&new=1' : ''}`), P = { i, ws, match: hello.match || null, token: '', tapped: false };
+    const ws = new WebSocket(`${url}/r/${code}?v=${PROTOCOL}${hello.token ? '&seat=1' : i === 0 ? '&new=1' : ''}`), P = { i, ws, match: hello.match || null, token: '', tapped: false };
     P.send = (m) => ws.readyState === 1 && ws.send(JSON.stringify(m));
     ws.onopen = () => P.send({ t: 'hello', v: PROTOCOL, create: i === 0 && !hello.token, boxer: ['gru', 'p_nino'][i], name: `Prova ${i + 1}`, ...(hello.token ? { token: hello.token } : {}) });
     ws.onerror = () => fail(new Error('no connection to ' + url));

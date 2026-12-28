@@ -5,6 +5,7 @@ import { PROTOCOL } from './net.js';
 const EVERY = 250, KNOCK = 1000, SILENCE = 4000, AGAIN = 1000, TRIES = 30, KEPT = 5; // ms, ms, ms, ms, times, times
 // While somebody waits for a friend, or reads how it has ended, nothing has to be measured: a short knock now and then, always the same, that the server answers in its sleep; and a line that has fallen is looked for with patience.
 const CALM = { knock: 5000, silence: 12500, again: 5000, tries: 140 }, PATIENCE = 20000;
+const CROWD = new Set(['full', 'busy', 'tries']); // said to whoever has a place already, it only means that there are too many at the door: he knocks again
 /** The time there and back that is typical of the last knocks: one that arrived late because this phone was busy (a fight
  *  being put together) does not count. */
 export const typical = (samples) => [...samples].sort((a, b) => a - b)[(samples.length - 1) >> 1];
@@ -22,7 +23,7 @@ export class Line {
   open() {
     this.tried = this.now();
     let ws;
-    try { ws = this.socket(`${this.url.replace(/\/$/, '')}/r/${this.code}?v=${PROTOCOL}${this.hello.create && !this.token ? '&new=1' : ''}`); } catch { return this.drop(); }
+    try { ws = this.socket(`${this.url.replace(/\/$/, '')}/r/${this.code}?v=${PROTOCOL}${this.token ? '&seat=1' : this.hello.create ? '&new=1' : ''}`); } catch { return this.drop(); }
     this.ws = ws; this.heard = this.now();
     ws.onopen = () => { if (ws === this.ws) this.send({ t: 'hello', v: PROTOCOL, ...(this.token ? { token: this.token, ...(this.load && { load: true }) } : this.hello) }); };
     ws.onmessage = (e) => { if (ws !== this.ws) return; let m; try { m = JSON.parse(e.data); } catch { return; } this.hear(m); };
@@ -31,7 +32,7 @@ export class Line {
   send(msg) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(msg)); }
   hear(m) {
     this.heard = this.now();
-    if (m.t === 'no') return this.finish(m.why === 'none' && this.token ? 'lost' : m.why);
+    if (m.t === 'no') return this.token && CROWD.has(m.why) ? this.drop() : this.finish(m.why === 'none' && this.token ? 'lost' : m.why);
     if (m.t === 'hi') { this.token = m.token; this.seated = true; this.tries = 0; if (this.broken) { this.broken = false; this.cut(false); } this.knock(); }
     if (m.t === 'pong') { this.samples = [...this.samples.slice(1 - KEPT), Math.max(0, (this.now() - m.c) / 1000)]; this.rtt = typical(this.samples); }
     this.on(m);
