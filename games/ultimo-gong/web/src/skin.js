@@ -251,7 +251,7 @@ function patchSkin(s, u) {
       }`)
     .replace('#include <roughnessmap_fragment>', `
       float patchy = texture2D(uGrain, guv * 0.13).a;
-      float drops = smoothstep(0.62, 0.92, texture2D(uGrain, guv * 0.55 + 0.37).a) * smoothstep(0.35, 0.9, uSweat);
+      vec4 gd = texture2D(uGrain, guv * 0.55 + 0.37); float drops = smoothstep(0.62, 0.92, gd.a) * smoothstep(0.35, 0.9, uSweat);
       gWet = clamp(uSweat * (0.55 + 0.6 * patchy), 0.0, 1.0);
       float roughnessFactor = mix(tx.a, 0.27, gWet * 0.72) - drops * 0.10;
       roughnessFactor = mix(roughnessFactor, 0.18, gBlood) + (1.0 - vAo) * 0.18 + max(gCave, 0.0) * 0.10;
@@ -267,7 +267,7 @@ function patchSkin(s, u) {
         normal = normalize(abs(det) * normal - sign(det) * (dot(s, w0) * r0 + dot(s, w1) * r1) + 1e-12); }
       { vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 st0 = dFdx(guv), st1 = dFdy(guv);
         vec3 T = normalize(q0 * st1.t - q1 * st0.t + 1e-9), B = normalize(-q0 * st1.s + q1 * st0.s + 1e-9);
-        vec2 gn = (gr.xy * 2.0 - 1.0) * 0.10 + (texture2D(uGrain, guv * 0.55 + 0.37).xy * 2.0 - 1.0) * drops * 0.35 * (1.0 - gKit);
+        vec2 gn = (gr.xy * 2.0 - 1.0) * 0.10 + (gd.xy * 2.0 - 1.0) * drops * 0.35 * (1.0 - gKit);
         float fade = clamp(1.6 - length(fwidth(guv)) * 3.0, 0.0, 1.0);
         normal = normalize(normal + (T * gn.x + B * gn.y) * fade); }`)
     // Light bleeds past the terminator, red first.

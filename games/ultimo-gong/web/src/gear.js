@@ -243,6 +243,14 @@ export function bootGeometry(id, side = 1) {
   return g;
 }
 
+/** Both boots of a boxer in one geometry: they already share his bones and one material, so they are one draw. */
+export function bootsGeometry(id) {
+  const two = [1, -1].map((s) => bootGeometry(id, s)), [a, b] = two, n = a.attributes.position.count, g = new THREE.BufferGeometry();
+  for (const k in a.attributes) { const x = a.attributes[k].array, y = b.attributes[k].array, o = new x.constructor(x.length * 2); o.set(x); o.set(y, x.length); g.setAttribute(k, new THREE.BufferAttribute(o, a.attributes[k].itemSize)); }
+  const i = a.index.array, o = new Uint16Array(i.length * 2); o.set(i); o.set(b.index.array.map((v) => v + n), i.length); g.setIndex(new THREE.BufferAttribute(o, 1));
+  return g;
+}
+
 export function bootMaterial(look) {
   const c = (h) => new THREE.Color(h);
   const u = { uB: { value: [c(look.main), c(look.sole || '#e8e2d4'), c(look.lace || '#f4f1ea'), c(look.trim || look.main), c(look.accent || look.trim || look.main)] }, uGrain: { value: grain() } };
