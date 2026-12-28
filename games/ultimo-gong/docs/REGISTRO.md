@@ -35,6 +35,11 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   Parata e Schivata fisse in basso. Passi automatici, che si possono spegnere. Lezione, esercizi, pagine e suggerimenti rifatti sui
   gesti nuovi; chi ha già una carriera li vede una volta. Vedi [COMANDI-5](COMANDI-5.md).
 - **Gancio orizzontale**: il guantone gira in piano, con anca e busto; la testa di chi lo prende va dalla parte giusta.
+- **Base di economia, divisioni, potenziamenti e ripresa di un incontro**: le regole, il salvataggio versione 3 e i punti dove le parti
+  nuove si attaccano. Dal gioco si vedono solo tre cose: le borse si contano in Monete, le Impostazioni hanno un terzo volume
+  («Ambiente») e alcuni pezzi già in vendita dicono anche Precisione, Recupero o Equilibrio. Missioni, premi, gemme, completi nuovi e
+  divisioni sono già contati nel salvataggio ma non hanno ancora una pagina: non va pubblicata da sola. Un salvataggio di prima si apre
+  uguale, e la sua copia resta da parte.
 
 ## Pronto, ma spento
 
@@ -49,7 +54,7 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 
 ## Provato
 
-- 623 prove automatiche, 0 fallite.
+- 955 prove automatiche, 0 fallite.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
 - I pulsanti del gioco premuti da prove automatiche in Chrome (711 pressioni, in verticale e in orizzontale): nessun errore.
