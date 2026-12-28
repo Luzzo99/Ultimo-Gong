@@ -21,6 +21,8 @@ import { read } from './life.js';
 import { ALL_OF } from './season.js';
 import { ada, btn, clock, edges, face, G, glyph, grown, head, ico, levelNote, pick, picture, progress, punchSign, rankBadge, scores, seg, STEPS, tenBars } from './bits.js';
 import { Pages } from './pages.js';
+import { CareerPages } from './pages-career.js';
+import { RingPages } from './pages-ring.js';
 
 const card = picture;
 /** The moves that answer to each way in, the older one first; which ways are a defence and which a combination; what a master's move costs. */
@@ -150,12 +152,13 @@ export class Ui {
   going(z) { const p = z.stops.find((x) => x.kind === 'gym'); this.set(`<section class="screen going" style="--g:var(--${z.id})"><div><small>${esc(p.city)}</small><h1>${esc(p.name)}</h1><p>${esc(p.text)}</p></div></section>`); }
   progress(k) { const b = document.getElementById('vsbar'); if (b) b.style.transform = `scaleX(${k})`; }
 
-  corner(m, foe) {
+  /** Between two rounds. list: what can be bought there (career.boosts()), drawn by lifts() where there is one. */
+  corner(m, foe, list) {
     // What he has understood of you comes before everything else: it is the one thing that can be changed in a minute.
     const R = m.ai.read, known = R.side !== undefined ? 'side' : R.guard || (R.series ? 'series' : R.step ? 'step' : '');
     const last = m.cards[m.cards.length - 1], d = m.p.hp / m.p.max - m.f.hp / m.f.max, line = known ? T.mind.ada[known] : m.round === 1 && Math.random() < 0.6 ? foe.ada : pick(d > 0.12 ? T.corner.good : d < -0.12 ? T.corner.bad : T.corner.even);
     const c = (k, t, h) => `<button class="card" data-a="corner" data-v="${k}">${icon(k)}<b>${t}</b>${h}</button>`;
-    this.set(`<section class="screen corner"><div class="judges">${T.cards} ${last.map((j) => `<span>${j[0]}-${j[1]}</span>`).join('')}</div><div class="cols">${ada(line)}<div class="picks">${c('ice', T.corner.ice, T.corner.iceHint)}${c('water', T.corner.water, T.corner.waterHint)}${c('grit', T.corner.grit, T.corner.gritHint)}</div></div></section>`);
+    this.set(`<section class="screen corner"><div class="judges">${T.cards} ${last.map((j) => `<span>${j[0]}-${j[1]}</span>`).join('')}</div><div class="cols">${ada(line)}<div class="picks">${c('ice', T.corner.ice, T.corner.iceHint)}${c('water', T.corner.water, T.corner.waterHint)}${c('grit', T.corner.grit, T.corner.gritHint)}</div>${list?.length ? this.lifts?.(m, list) || '' : ''}</div></section>`);
   }
 
   result(r, out, m, foe) {
@@ -266,7 +269,7 @@ export class Ui {
 
   options(from = 'hub') {
     const o = this.c.s.set, O = T.options, tog = (k, l) => `<div class="opt"><span>${l}</span>${seg('set:' + k, [O.off, O.on], o[k] ? 1 : 0)}</div>`, sl = (k, l) => `<label class="opt"><span>${l}</span><input type="range" min="0" max="1" step="0.05" data-i="vol:${k}" value="${o[k]}"></label>`, ch = (k, l, list) => `<div class="opt"><span>${l}</span>${seg('set:' + k, list, Math.round(o[k]))}</div>`;
-    this.set(`<section class="screen solid" data-at="options">${head(O.title, from === 'pause' ? 'pauseBack' : 'hub')}<div class="scroll"><div class="duo">${btn('controls', `${icon('pad')}${O.controls}`, 'wide withico', from)}${btn('camPage', `${icon('cam')}${T.camera.title}`, 'wide withico', from)}</div>${sl('music', O.music)}${sl('sfx', O.sfx)}${from === 'pause' ? '' : ch('level', O.level, O.levels)}${ch('aid', O.aid, O.aids)}${ch('shake', O.shake, O.shakes)}${tog('flash', O.flash)}${tog('calm', O.calm)}${tog('blood', O.blood)}${this.app.canBuzz || this.app.input.padOn ? tog('haptics', O.haptics) : ''}${ch('quality', O.quality, O.qualities)}<p class="small pulse">${O.qualityHint}</p>${ch('rate', O.rate, O.rates)}<p class="small pulse">${O.rateHint}</p><p class="small pulse">${this.app.stage?.pulse ? O.pulse(this.app.stage.pulse) : O.noPulse}</p>
+    this.set(`<section class="screen solid" data-at="options">${head(O.title, from === 'pause' ? 'pauseBack' : 'hub')}<div class="scroll"><div class="duo">${btn('controls', `${icon('pad')}${O.controls}`, 'wide withico', from)}${btn('camPage', `${icon('cam')}${T.camera.title}`, 'wide withico', from)}</div>${sl('music', O.music)}${sl('sfx', O.sfx)}${sl('amb', O.amb)}<p class="small pulse">${O.ambHint}</p>${from === 'pause' ? '' : ch('level', O.level, O.levels)}${ch('aid', O.aid, O.aids)}${ch('shake', O.shake, O.shakes)}${tog('flash', O.flash)}${tog('calm', O.calm)}${tog('blood', O.blood)}${this.app.canBuzz || this.app.input.padOn ? tog('haptics', O.haptics) : ''}${ch('quality', O.quality, O.qualities)}<p class="small pulse">${O.qualityHint}</p>${ch('rate', O.rate, O.rates)}<p class="small pulse">${O.rateHint}</p><p class="small pulse">${this.app.stage?.pulse ? O.pulse(this.app.stage.pulse) : O.noPulse}</p>
       <div style="display:grid;gap:8px;margin-top:16px">${btn('diag', T.diag.title, 'ghost wide', from)}${btn('how', O.how, 'ghost wide', from)}${from === 'pause' ? '' : `${this.app.home.way ? btn('home', T.home.title, 'ghost wide') : ''}${btn('lesson', T.lesson.title, 'ghost wide')}${btn('credits', O.credits, 'ghost wide')}${this.app.host.privacy.shown ? btn('privacy', T.privacy.title, 'ghost wide') : ''}<claude-share></claude-share>${btn('resetAsk', O.reset, 'ghost wide')}${this.app.home.kept ? `<p class="small" style="text-align:center">${T.home.kept}</p>` : ''}`}<p class="small" style="text-align:center">${T.home.version(VERSION)}</p></div></div></section>`);
   }
   /** What this device does with the game: figures of the last fight, the device, and what may be done about it. */
@@ -344,7 +347,7 @@ export class Ui {
   lesson(text, tap) { this.set(tap ? `<div class="page" data-a="lessonTap"><div class="lesson">${ada(text)}</div><p class="tapon">${T.lesson.tap}</p>${tap === 'hello' ? `<button class="skip" data-a="lessonSkip">${T.lesson.skip}</button>` : ''}</div>` : `<div class="lesson" data-a="pause" role="button" aria-label="${T.hud.pause}">${ada(text)}</div>`); }
 }
 
-Object.assign(Ui.prototype, Pages);
+Object.assign(Ui.prototype, Pages, RingPages, CareerPages);
 
 /** Ink and paper grain for the posters, made once. */
 function paper() {

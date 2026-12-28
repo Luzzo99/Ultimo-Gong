@@ -48,6 +48,9 @@ import { COST, FINISH, FINISHERS } from './specials.js';
 import { knobs, parseSigns, printSigns, REACH, rest } from './thumbs.js';
 import { Steps } from './steps.js';
 import { ACTIONS, bind, DEFAULT, label, parseMap, printMap, same } from './pads.js';
+import { dayOf } from './wallet.js';
+import { RingApp } from './app-ring.js';
+import { CareerApp } from './app-career.js';
 
 const $ = (id) => document.getElementById(id);
 /** What a touch in the menus sounds like: a way in, a way back, a choice; everything else is a plain press. */
@@ -61,6 +64,7 @@ const PACE = 'ultimo-gong-pace2', PACE_OLD = 'ultimo-gong-pace'; // how much pic
 export class App {
   constructor() {
     this.career = new Career(undefined, { taught: owned() }); this.career.mesh = bodyId; this.studio = new Studio(this); this.mail = new Mailbox(() => this.mailed()); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.then = 0; this.beat = 0; this.bad = 0; this.kind = ''; this.sceneKind = ''; this.pageCh = null; this.pageAt = 0; this.page = 0;
+    this.career.today = () => dayOf(Date.now(), this.host?.remote?.c.skew || 0); this.career.full = () => { if (this.fullSaid) return; this.fullSaid = true; setTimeout(() => this.toast(T.money.full), 1200); }; // the day of whoever plays; no room to save, said once
     this.haptics = new Haptics(); this.canBuzz = !!native() || shell.has('haptic') || !!this.haptics.way;
     this.atlas = new Atlas(this);
     this.ads = new Ads({ member: () => shell.inside && this.member, hush: (on) => (on ? this.sound.ctx?.suspend().catch(() => {}) : this.sound.unlock()) });
@@ -103,7 +107,7 @@ export class App {
     this.lobby = new Lobby(this.stage, this.cast, opts); this.lobby.enter(); this.lobby.show('title', { cut: true }); this.world = this.lobby;
     bar(0.8); await painted();
     await this.compile(this.lobby); bar(1);
-    this.sound.vol.music = this.opt.music; this.sound.vol.sfx = this.opt.sfx;
+    this.sound.vol.music = this.opt.music; this.sound.vol.sfx = this.opt.sfx; this.sound.vol.amb = this.opt.amb;
     // Sound starts with the first touch, and again after a phone call or a trip to another app.
     addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat && this.mode === 'menu' && this.world && this.world === this.atlas.globe && this.atlas.root) { e.preventDefault(); this.atlas.back(); } }); // the game's own keys are off in the menus
     const wake = () => { if (!this.paused && !this.ads.hushed && !this.host.asleep && (!this.sound.ctx || this.sound.ctx.state !== 'running')) this.sound.unlock(); };
@@ -135,7 +139,7 @@ export class App {
     this.waiting = null;
     if (!save || farther(this.career.s, save) === this.career.s) return false;
     const q = this.opt.quality; this.career.adopt(save); if (this.opt.quality !== q) this.quality(); this.stage.pacer.prefer(Math.round(this.opt.rate)); this.meter();
-    for (const k of ['music', 'sfx']) this.sound.setVolume(k, this.opt[k]);
+    for (const k of ['music', 'sfx', 'amb']) this.sound.setVolume(k, this.opt[k]);
     this.newSet(); this.lobby.player(this.career.player()); this.controls(); this.reshaped();
     return true;
   }
@@ -345,7 +349,7 @@ export class App {
       ctlReset: () => { Object.assign(s.set, CONTROLS); this.career.save(); this.controls(); this.ui.controls(undefined, true); this.toast(T.controls.resetDone); },
       resetAsk: () => this.ui.confirm(T.options.resetAsk, T.options.resetYes, 'resetYes', T.options.resetNo, 'options'), resetYes: () => { this.career.reset(); this.create(); },
       pause: () => this.pause(), resume: () => this.resume(), quit: () => this.quit(),
-    }[a];
+    }[a] || this.doRing(v, el)[a] || this.doCareer(v, el)[a];
     if (go) go();
   }
   input_(k, v) {
@@ -411,9 +415,9 @@ export class App {
     try { S.build(); await painted(); g.view(k, { cut: true }); await this.compile(g); } catch (e) { console.error(e); this.dead(T.crash); return false; }
     await wait(Math.max(0, 1500 - (performance.now() - t0))); if (this.mode !== 'loading') return false; this.mode = 'menu'; this.last = performance.now(); return true;
   }
-  /** The main page. */
+  /** The main page. A new day of the career begins here: what had been earned the day before and not taken is paid, and said. */
   async hub() {
-    this.endDrill(); this.mode = 'menu'; const back = this.take(this.waiting);
+    this.endDrill(); this.mode = 'menu'; const back = this.take(this.waiting); if (this.host.unheard) this.host.numbers(); const late = this.career.tick(); if (late) this.career.save(); if (late?.coins || late?.gems) this.toast(T.money.page.kept(late));
     this.veil(false); this.input.enable(false); this.hud.clear(); this.lobby.player(this.career.player()); this.hall('home');
     const s = this.career.s, tell = !back && this.career.unsaid && !(s.lesson && !s.swipe); if (tell) { s.act = true; this.career.save(); } // once
     this.ui.hub(back ? T.adaFound : '', tell); this.sound.audience(0); this.sound.muffle(false); this.sound.music('lobby', 0.4);
@@ -821,7 +825,7 @@ export class App {
   settled(r) {
     const m = this.bout.match, tally = tallyOf(m);
     if (this.card?.free && this.me.online) return { free: true, online: true, win: r.winner === 'p', first: false, purse: 0, sessions: 0, zones: [], growth: null }; // the boxer of the account: this phone played it alone, so it counts for nothing, here and there
-    if (this.card?.free) { const growth = r.forfeit ? null : this.career.earn(this.me.key, r, tally, this.foe, true); if (growth) this.career.save(); if (this.card.guest) this.fought = r; return { free: true, win: r.winner === 'p', first: false, purse: 0, sessions: 0, zones: [], growth }; } // no purse and no record: experience all the same
+    if (this.card?.free) { const growth = r.forfeit ? null : this.career.earn(this.me.key, r, tally, this.foe, true); if (!r.forfeit) { if (!this.card.guest) this.career.seen({ ...r, tally }); this.career.save(); } if (this.card.guest) this.fought = r; return { free: true, win: r.winner === 'p', first: false, purse: 0, sessions: 0, zones: [], growth }; } // no purse and no record: experience all the same
     if (this.card?.season) return this.career.settleSeason(this.card, { ...r, left: m.p.hp / m.p.max, tally });
     return this.card ? this.career.settleStop(this.card, { ...r, left: m.p.hp / m.p.max, tally }) : this.career.settle(this.foe, { ...r, tally });
   }
@@ -853,5 +857,6 @@ export class App {
   }
 }
 
+Object.assign(App.prototype, RingApp, CareerApp);
 const app = (window.gong = new App());
 app.boot().catch((e) => { console.error(e); app.dead(T.crash); });

@@ -118,5 +118,5 @@ test('the career pays for everything: the purses of the road, each fight won onc
   const road = FOES.reduce((n, f) => n + f.purse, 0) + STOPS.filter(real).reduce((n, p) => n + purseOf(p), 0), need = Object.values(ECO.gear).reduce((n, x) => n + x[0], 0) + Object.entries(ECO.moves).filter(([id]) => (MOVES[id] || FINISHERS[id]).from === 'shop').reduce((n, [, x]) => n + x[0], 0); assert.deepEqual([road, need], [424800, 309550]); assert.ok(road >= need);
 });
 test('nobody but wallet.js touches Monete and gems', () => {
-  const dir = new URL('../web/src/', import.meta.url); for (const f of fs.readdirSync(dir)) if (f.endsWith('.js') && f !== 'wallet.js') { const t = fs.readFileSync(new URL(f, dir), 'utf8'); for (const bad of [/\bs\.(purse|gems)\s*(\+=|-=|\+\+|--)/, /\bpurse\s*-=/, /career\.s\.(purse|gems)\s*=[^=]/]) assert.ok(!bad.test(t), `${f}: ${bad.exec(t)?.[0]}`); }
+  const dir = new URL('../web/src/', import.meta.url); for (const f of fs.readdirSync(dir)) if (f.endsWith('.js') && f !== 'wallet.js') { const t = fs.readFileSync(new URL(f, dir), 'utf8'); for (const bad of [/\bs\.(purse|gems)\s*(\+=|-=|\+\+|--)/, /\bpurse\s*[+-]=/, /career\.s\.(purse|gems)\s*=[^=]/]) assert.ok(!bad.test(t), `${f}: ${bad.exec(t)?.[0]}`); }
 });

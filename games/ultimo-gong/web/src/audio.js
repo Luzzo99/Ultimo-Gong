@@ -153,7 +153,7 @@ const NIGHT = night({ SR, lp, hp, bp, dec, make, each, slices, thump, mulberry, 
 let ears = null;
 export const cue = (name, o) => ears && ears.play(name, o);
 export class Sound {
-  constructor() { ears = this; this.vol = { music: 0.7, sfx: 0.9 }; this.buf = {}; this.raw = []; this.ready = false; this.want = null; this.song = null; this.heat = 0.3; this.target = 0.3; this.hype = 0; this.last = {}; this.crowdOn = 0; this.log = null; this.night = new NIGHT.Night(this); }
+  constructor() { ears = this; this.vol = { music: 0.7, sfx: 0.9, amb: 0.9 }; this.buf = {}; this.raw = []; this.ready = false; this.want = null; this.song = null; this.heat = 0.3; this.target = 0.3; this.hype = 0; this.last = {}; this.crowdOn = 0; this.log = null; this.night = new NIGHT.Night(this); }
 
   /** Must be called from a tap the first time. */
   unlock() {
@@ -175,13 +175,13 @@ export class Sound {
     this.duck = g(1, this.master);
     this.tone = c.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.frequency.value = 18000; this.tone.Q.value = 0.4; this.tone.connect(this.duck);
     this.mus = g(this.vol.music * 0.5, this.tone);
-    this.sfx = g(this.vol.sfx, this.master);
-    this.crowd = g(0, this.sfx);
-    // Room: a second and a half of decaying noise.
+    this.sfx = g(this.vol.sfx, this.master); this.amb = g(this.vol.amb, this.master); // amb: the place around the ring, the crowd first of all
+    this.crowd = g(0, this.amb);
+    // Room: a second and a half of decaying noise. One for all; what goes into it has the volume of its own kind already, so a hall that is silent leaves no echo.
     this.room = c.createConvolver(); this.room.normalize = true;
     const n = Math.floor(c.sampleRate * 1.5), ir = c.createBuffer(2, n, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch), l = lp(3800, c.sampleRate); for (let i = 0; i < n; i++) d[i] = l(noise()) * Math.exp((-i / c.sampleRate) / 0.34) * (i < 600 ? i / 600 : 1); }
-    this.room.buffer = ir; this.wet = g(0.42, this.sfx); this.room.connect(this.wet); this.send = g(1, this.room);
+    this.room.buffer = ir; this.wet = g(0.378, this.master); this.room.connect(this.wet); this.send = g(this.vol.sfx / 0.9, this.room); this.sendAmb = g(this.vol.amb / 0.9, this.room);
     this.musRoom = g(0.10, this.room);
     this.mus.connect(this.musRoom); this.night.wire(c);
   }
@@ -220,7 +220,11 @@ export class Sound {
   }
   murmur() { const s = this.ctx.createBufferSource(); s.buffer = this.buf.c_murmur[0]; s.loop = true; s.connect(this.crowd); s.start(); this.bed = s; const s2 = this.ctx.createBufferSource(); s2.buffer = this.buf.c_murmur[0]; s2.loop = true; s2.playbackRate.value = 0.83; s2.connect(this.crowd); s2.start(0, 2.1); for (const x of [s, s2]) x.connect(this.night.people); }
 
-  setVolume(k, v) { this.vol[k] = v; if (!this.ctx) return; const t = this.ctx.currentTime; if (k === 'music') { this.mus.gain.setTargetAtTime(v * 0.5, t, 0.05); this.night.volume(v); } else this.sfx.gain.setTargetAtTime(v, t, 0.05); }
+  /** k: music, sfx (blows, bell, buttons) or amb (the crowd, the hall, what is far). The echo goes with its own kind. */
+  setVolume(k, v) {
+    if (!(k in this.vol)) return; this.vol[k] = v; if (!this.ctx) return; const to = (n, x) => n.gain.setTargetAtTime(x, this.ctx.currentTime, 0.05);
+    if (k === 'music') { to(this.mus, v * 0.5); this.night.volume(v); } else if (k === 'sfx') { to(this.sfx, v); to(this.send, v / 0.9); } else { to(this.amb, v); to(this.sendAmb, v / 0.9); }
+  }
 
   /** o: v volume, r rate, pan, at (delay), room (reverb send) */
   play(name, o = {}) {
@@ -232,14 +236,14 @@ export class Sound {
     s.buffer = B[i]; s.playbackRate.value = (o.r || 1) * (o.exact ? 1 : 0.96 + Math.random() * 0.08); g.gain.value = o.v ?? 1;
     s.connect(g); let tail = g;
     if (o.pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = o.pan; g.connect(p); tail = p; }
-    tail.connect(o.bus || this.sfx); if (o.room) { const w = c.createGain(); w.gain.value = o.room; tail.connect(w); w.connect(this.send); }
+    tail.connect(o.bus || this.sfx); if (o.room) { const w = c.createGain(); w.gain.value = o.room; tail.connect(w); w.connect(o.bus === this.amb || o.far ? this.sendAmb : this.send); }
     s.start(t);
     return s;
   }
 
   // ---- crowd ------------------------------------------------------------------------------
   audience(on) { this.crowdOn = on; }
-  cheer(k) { if (this.alone) return; if (k > 0.75) this.play('c_roar', { v: 0.55 * k, room: 0.3, pan: Math.random() * 0.6 - 0.3 }); else if (k > 0.3) this.play('c_ooh', { v: 0.45 + k * 0.3, room: 0.3, pan: Math.random() * 0.8 - 0.4 }); }
+  cheer(k) { if (this.alone) return; if (k > 0.75) this.play('c_roar', { bus: this.amb, v: 0.55 * k, room: 0.3, pan: Math.random() * 0.6 - 0.3 }); else if (k > 0.3) this.play('c_ooh', { bus: this.amb, v: 0.45 + k * 0.3, room: 0.3, pan: Math.random() * 0.8 - 0.4 }); }
   update(dt, hype = 0) {
     this.heat += (this.target - this.heat) * (1 - Math.exp(-dt * 1.2));
     if (!this.ctx) return; this.night.update(dt);

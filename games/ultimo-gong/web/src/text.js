@@ -1,5 +1,7 @@
 // Every word the interface says, in one place. Opponent texts live in roster.js; the economy of the career, the ring and the pages of the career bring theirs from text-money.js, text-ring.js and text-career.js, joined at the end.
+import { CAREER, MORE } from './text-career.js';
 import { MONEY } from './text-money.js';
+import { RING } from './text-ring.js';
 /** 12.480 */
 export const dots = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
 const OTHER = { sinistra: 'destra', destra: 'sinistra', sinistro: 'destro', destro: 'sinistro' };
@@ -513,3 +515,5 @@ export const T = {
 };
 // Monete of the career (T.pt) and gems (T.gm): won by playing, or brought from the account. Real money is written by T.online.money.
 Object.assign(T.perks, MONEY.perks); Object.assign(T, { pt: MONEY.pt, gm: MONEY.gm, rarity: MONEY.rarity, money: MONEY.money });
+// The ring, and the pages of the career: new blocks, and new words inside the blocks above.
+Object.assign(T, RING, CAREER); for (const k in MORE) Object.assign(T[k], MORE[k]);

@@ -1,0 +1,21 @@
+// The words of what can happen in a fight of the career. Joined to T at the end of text.js: Object.assign(T, RING); no key of today has these names.
+import { ADREN, GIVES } from './boosts.js';
+const pc = (x) => Math.round(x * 100), extra = pc(ADREN.power - 1);
+export const RING = {
+  aid: {
+    names: { vita: 'Vita', fiato: 'Fiato', grinta: 'Grinta', adrenalina: 'Adrenalina' }, icons: { vita: 'heart', fiato: 'lungs', grinta: 'grit', adrenalina: 'pulse' },
+    does: { vita: `+${pc(GIVES.vita)}%`, fiato: `+${pc(GIVES.fiato)}%`, grinta: `+${GIVES.grinta}`, adrenalina: `+${extra}%, ${ADREN.t} s` },
+    long: { vita: `Riprendi il ${pc(GIVES.vita)}% della vita`, fiato: `Riprendi il ${pc(GIVES.fiato)}% del fiato`, grinta: `${GIVES.grinta} punti di Grinta`, adrenalina: `Colpi più forti del ${extra}% per ${ADREN.t} secondi` },
+    got: { vita: 'Vita ripresa', fiato: 'Fiato ripreso', grinta: 'Grinta su', adrenalina: 'Adrenalina!' },
+    why: { used: 'Già usata', most: 'Bastano così', full: 'Non serve ora', coins: 'Poche Monete', now: 'Non adesso', never: 'Non qui' },
+  },
+  kept: {
+    line: (phase, round, nick) => (phase === 'lost' ? `Riprendi: sei al tappeto con ${nick}` : phase === 'break' ? `Riprendi: angolo dopo la ripresa ${round}, ${nick}` : `Riprendi: ripresa ${round} con ${nick}`),
+    ask: (nick) => `Hai un incontro a metà con ${nick}. Se rinunci conta come sconfitta.`, go: 'Riprendi', drop: 'Rinuncia', later: 'Non ora',
+    gone: (back = '') => `Il gioco è cambiato e quell’incontro non si può riprendere. Non conta.${back ? ` Hai di nuovo ${back}.` : ''}`,
+  },
+  ko: {
+    title: 'Sei al tappeto', how: (nick, round) => `${nick} ti ha messo giù alla ripresa ${round}`, say: (left, have) => `Puoi rialzarti una volta sola in questo incontro, con il ${left}% di vita.${have ? ` Hai ${have === 1 ? 'una gemma' : `${have} gemme`}.` : ''}`,
+    video: 'Guarda un video e rialzati', gems: (n) => `Rialzati con ${n === 1 ? 'una gemma' : `${n} gemme`}`, end: 'Finisce qui',
+  },
+};

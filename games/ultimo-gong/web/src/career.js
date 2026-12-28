@@ -333,8 +333,8 @@ export class Career {
     const s = this.s, first = !s.beaten.includes(foe.id), win = r.winner === 'p', shut = this.shut(), knew = this.techniques, out = { win, first, purse: 0, sessions: 0, circuit: false, crown: false, zones: [] };
     this.count(r, foe.id); out.unlocked = this.unlock();
     if (r.forfeit) { this.save(); return out; }
-    out.purse = Math.round((win ? foe.purse * (first ? 1 : 0.25) : foe.purse * (first ? 0.2 : 0.05)) / 10) * 10;
-    if (win && first && r.how !== 'PUNTI') { out.bonus = Math.round((foe.purse * 0.15) / 10) * 10; out.purse += out.bonus; }
+    if (win && first && r.how !== 'PUNTI') out.bonus = Math.round((foe.purse * 0.15) / 10) * 10;
+    out.purse = Math.round((win ? foe.purse * (first ? 1 : 0.25) : foe.purse * (first ? 0.2 : 0.05)) / 10) * 10 + (out.bonus || 0);
     this.won(out, foe.id, first, foe.id === 'santoro' ? 'title' : ''); this.seen(r, 'fight');
     if (first) { out.sessions = 2; s.sessions = Math.min(12, s.sessions + 2); }
     out.growth = this.earn('me', r, r.tally, foe);
@@ -428,8 +428,8 @@ export class Career {
     const s = this.s, p = c.stop, first = !s.won.includes(p.id), win = r.winner === 'p', last = c.step >= c.of - 1, shut = this.shut(), knew = this.techniques, out = { win, first, purse: 0, sessions: 0, stop: p, step: c.step, of: c.of, more: win && !last, zones: [], prize: null, title: '', world: false, legend: false };
     this.count(r, p.field ? p.field[c.step][0] : p.foe, p.id, c.time); out.unlocked = this.unlock(); s.cup = null; if (r.forfeit) { this.save(); return out; }
     out.growth = this.earn('me', r, r.tally, foe(p.field ? p.field[c.step][0] : p.foe));
-    const all = purseOf(p) * (first ? 1 : 0.25), part = !win ? 0.15 / c.of : c.of === 1 ? 1 : last ? 0.6 : 0.4 / (c.of - 1); out.purse = Math.round((all * part) / 10) * 10;
-    if (win && first && r.how !== 'PUNTI' && !p.rule) { out.bonus = Math.round((all * part * 0.15) / 10) * 10; out.purse += out.bonus; }
+    const all = purseOf(p) * (first ? 1 : 0.25), part = !win ? 0.15 / c.of : c.of === 1 ? 1 : last ? 0.6 : 0.4 / (c.of - 1); if (win && first && r.how !== 'PUNTI' && !p.rule) out.bonus = Math.round((all * part * 0.15) / 10) * 10;
+    out.purse = Math.round((all * part) / 10) * 10 + (out.bonus || 0);
     this.won(out, p.id, first, out.more ? '' : p.kind); this.seen(r, 'fight');
     if (out.more) { const left = Math.min(1, Math.max(0.05, r.left ?? 1)); s.cup = { id: p.id, step: c.step + 1, hp: Math.round((left + (1 - left) * c.heal) * 1000) / 1000 }; return this.seal(out); }
     if (first && p.kind !== 'dare') { out.sessions = 1; s.sessions = Math.min(12, s.sessions + 1); }

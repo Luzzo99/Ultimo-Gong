@@ -135,7 +135,7 @@ export function inApp(bridge, { now = Date.now, wait = WAIT } = {}) {
     stop() { net.started = false; },
     warm({ inter = true, reward = true } = {}) { if (inter) load('inter'); if (reward) load('reward'); },
     async between(h) { if (!net.started || !has.inter) { load('inter'); return 'none'; } return (await show('inter', h)).shown === true ? 'shown' : 'none'; },
-    async offer(h) { if (!net.started || !(has.reward || (await within(load('reward'), wait, false)))) return null; return async ({ user = '', data = '' } = {}) => { if (!has.reward) return null; let r; try { r = await show('reward', h, { user, data }); } catch { return null; } return r.shown === true ? r.earned === true : null; }; },
+    async offer(h) { if (!net.started || !(has.reward || (await within(load('reward'), wait, false)))) return null; return async ({ user = '', data = '' } = {}) => { if (!has.reward) return null; let r; try { r = await show('reward', h, { ...(user && { user }), ...(data && { data }) }); } catch { return null; } return r.shown === true ? r.earned === true : null; }; },
   });
 }
 
