@@ -418,14 +418,14 @@ export const HALLS = {
     build: messico, amb: ['#38243c', '#241510'], fog: '#3a1c34', exposure: 1.02, lift: '#0a0410', gain: [1.02, 0.995, 0.985], sat: 1.06, key: ['#ffe9cc', 118], rims: [['#ff5a8f', 2.7], ['#35d8c8', 2.4]], hemi: ['#9a6f86', '#8a5a3a', 0.62], env: ['#ffb45e', '#ff5a8a', '#6a3a34'],
     ring: { mat: '#c2ab84', line: '#8a1f4a', skirt: '#8a1f4a', ink: '#ffd05a', side: 'PLAZA DE LOS GUANTES', words: ['PLAZA DE LOS GUANTES', 'SABATO NOTTE'], pads: ['#d92f6a', '#1f9a90', '#f6e3b8'], ropes: ['#1f9a90', '#f6e3b8', '#d92f6a', '#ffd05a'], post: '#6a1f3a' },
     crowd: { seed: 12, key: '#ffcf96', keyK: 1.45, amb: '#4a2c48', rim: '#ff9a50', rimK: 0.95, fog: '#2a1428', fade: [9, 22], round: 1.12, shirts: PEOPLE.sun }, side: true, led: [[-8.6, 1.6, -9.6], [8.6, 1.6, -9.6], [-8.2, 1.6, 10.4], [8.2, 1.6, 10.4]], ledW: 4.2, wash: ['#ff4f8b', '#35d8c8'],
-    fill(c) { c.ringside(); c.arc(5.95, 9.2, 0.62, F, 0.07, 0, PI * 2, 0.50); for (const s of [1, -1]) c.row(s * 11.9, -9, s * 11.9, 10, F, 0.7); c.row(-9, 13.4, 9, 13.4, F + 0.3, 0.62); for (const s of [1, -1]) c.row(s * 12.6, -9.5, s * 12.6, 9.5, F + 3.02, 1.9); },
+    fill(c) { c.ringside(); c.arc(5.95, 9.2, 0.62, F, 0.07, 0, PI * 2, 0.50); for (const s of [1, -1]) c.row(s * 11.9, -9, s * 11.9, 10, F, 0.7); c.row(-9, 13.4, 9, 13.4, F + 0.3, 0.62); for (const s of [1, -1]) for (let i = 0; i < 10; i++) if (c.r() < 0.7) c.person(s * 12.73, F + 3.05, -11 + (i >> 1) * 5.5 + (i % 2 ? 1.45 : -1.45) + (c.r() - 0.5) * 0.5); }, // on the balconies of the houses above, and only there
     beams: [[-3.4, 5.6, -2.6, -0.8, 0, -0.4, 2.0], [3.4, 5.6, 2.6, 0.8, 0, 0.4, 2.0], [3.4, 5.6, -2.6, 0.6, 0, -0.4, 1.9], [-3.4, 5.6, 2.6, -0.6, 0, 0.4, 1.9]], beam: ['#ffc98a', 0.32], dust: ['#ffd7a0', 0.8],
   },
   usa: {
     build: usa, amb: ['#141a2c', '#0c0e16'], fog: '#0c1226', exposure: 1.02, lift: '#030512', gain: [1.0, 1.0, 1.01], sat: 1.02, key: ['#fff6ea', 126], rims: [['#ff5a5a', 2.6], ['#5f8cff', 3.2]], hemi: ['#6a7698', '#4a4a5a', 0.55], env: ['#ff6a5a', '#5f8cff', '#2a3048'],
     ring: { mat: '#c4c8d0', line: '#14296e', skirt: '#14296e', ink: '#ffd23a', side: 'MAIN EVENT', words: ['MAIN EVENT', 'NEW YORK'], pads: ['#b5202c', '#1c3f9c', '#f2f2f2'], ropes: ['#b5202c', '#f2f2f2', '#1c3f9c', '#f2f2f2'], post: '#1a1f2e' },
     crowd: { seed: 13, key: '#ffe6d0', keyK: 1.2, amb: '#28304e', rim: '#8fb0ff', rimK: 0.9, fog: '#0a0f20', fade: [12, 30], round: 1.06, shirts: PEOPLE.night }, side: true, led: [[0, 7.32, 2.38, 0, 4.2], [0, 7.32, -2.38, PI, 4.2], [2.38, 7.32, 0, PI / 2, 4.2], [-2.38, 7.32, 0, -PI / 2, 4.2], [-8.6, 1.7, -9.0], [8.6, 1.7, -9.0], [-8.6, 1.7, 9.0], [8.6, 1.7, 9.0]], ledW: 4.6, wash: ['#ff4a4a', '#4f7dff'],
-    fill(c) { c.ringside(); c.arc(5.95, 9.2, 0.62, F, 0.07, 0, PI * 2, 0.50); c.look.round = 1; c.look.empty = 0.12; for (let i = 0; i < 8; i++) c.arc(11.65 + i * 0.95, 11.65 + i * 0.95, 1, F + 0.9 + i * 0.52, 0, 0, PI * 2, 0.74); },
+    fill(c) { c.ringside(); c.arc(5.95, 9.2, 0.62, F, 0.07, 0, PI * 2, 0.50); c.look.round = 1; c.look.empty = 0.12; for (let i = 0; i < 8; i++) { c.sit = i ? 2 : 1; c.arc(11.65 + i * 0.95, 11.65 + i * 0.95, 1, F + 0.9 + i * 0.52, 0, 0, PI * 2, 0.74); } },
     beams: [[-3.4, 6.4, -3.0, -0.8, 0, -0.5, 2.2], [3.4, 6.4, 3.0, 0.8, 0, 0.5, 2.2], [3.4, 6.4, -3.0, 0.7, 0, -0.5, 2.1], [-3.4, 6.4, 3.0, -0.7, 0, 0.5, 2.1]], beam: ['#cfdcff', 0.30], dust: ['#dfe8ff', 0.8],
   },
   medio: {
@@ -453,7 +453,7 @@ export const HALLS = {
     build: mondo, amb: ['#1c2844', '#10141c'], fog: '#0e1a30', exposure: 1.02, lift: '#030612', gain: [1.01, 1.0, 1.0], sat: 1.02, key: ['#fff6e4', 128], rims: [['#ffc85a', 3.2], ['#7fc0ff', 2.9]], hemi: ['#7a8aac', '#5a5248', 0.58], env: ['#ffd27a', '#8fc0ff', '#3a4050'],
     ring: { mat: '#d2cdbf', line: '#0f1826', skirt: '#0f1826', ink: '#ffcf5a', side: 'TITOLO MONDIALE', words: ['TITOLO MONDIALE', 'STADIO DELLA LANTERNA'], pads: ['#c79a34', '#16325a', '#f7f1e0'], ropes: ['#ffcf5a', '#f7f1e0', '#ffcf5a', '#f7f1e0'], post: '#c79a34' },
     crowd: { seed: 17, key: '#ffecc8', keyK: 1.3, amb: '#2c3a58', rim: '#ffd890', rimK: 1.0, fog: '#0b1424', fade: [12, 30], round: 1.06, shirts: PEOPLE.night }, side: true, led: [[-8.4, 1.8, -10.2], [8.4, 1.8, -10.2], [-8.8, 1.8, 9.0], [8.8, 1.8, 9.0]], ledW: 5.0, wash: ['#ffd05a', '#6fb4ff'],
-    fill(c) { c.ringside(); c.arc(5.95, 9.2, 0.62, F, 0.07, 0, PI * 2, 0.50); c.look.round = 1; c.look.empty = 0.08; for (let i = 0; i < 8; i++) c.arc(11.85 + i * 0.95, 11.85 + i * 0.95, 1, F + 1.0 + i * 0.5, 0, -PI / 2 + 0.56, PI * 1.5 - 0.56, 0.74); },
+    fill(c) { c.ringside(); c.arc(5.95, 9.2, 0.62, F, 0.07, 0, PI * 2, 0.50); c.look.round = 1; c.look.empty = 0.08; for (let i = 0; i < 8; i++) { c.sit = i ? 2 : 1; c.arc(11.85 + i * 0.95, 11.85 + i * 0.95, 1, F + 1.0 + i * 0.5, 0, -PI / 2 + 0.56, PI * 1.5 - 0.56, 0.74); } },
     beams: [[-3.4, 6.2, -3.0, -0.8, 0, -0.5, 2.2], [3.4, 6.2, 3.0, 0.8, 0, 0.5, 2.2], [3.4, 6.2, -3.0, 0.7, 0, -0.5, 2.1], [-3.4, 6.2, 3.0, -0.7, 0, 0.5, 2.1], [-9.5, 18, -33, -9.5, 15, -33, 4.5, 44, 0.55, 1.5]], beam: ['#ffe8b8', 0.32], dust: ['#ffe2a0', 1.2],
   },
   miniera: {

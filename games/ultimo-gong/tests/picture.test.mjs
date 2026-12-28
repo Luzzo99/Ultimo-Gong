@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import './three.mjs';
 const THREE = await import('three'), { FAR } = await import('../web/src/stage.js'), { shadowMap } = await import('../web/src/shade.js'), { ORDER } = await import('../web/src/quality.js');
-const { boxes, Crowd } = await import('../web/src/crowd.js'), { ARENAS, mirror, thrown } = await import('../web/src/arena.js'), { groundMaterial, Shade } = await import('../web/src/ground.js'), { Fx } = await import('../web/src/fx.js');
+const { boxes, cloth, Crowd } = await import('../web/src/crowd.js'), { ARENAS, mirror, thrown } = await import('../web/src/arena.js'), { groundMaterial, Shade } = await import('../web/src/ground.js'), { chairs } = await import('../web/src/venue.js'), { mulberry } = await import('../web/src/gear.js'), { Fx } = await import('../web/src/fx.js');
 
 const finite = (a, at) => { for (const v of a) if (!Number.isFinite(v)) assert.fail(`${at}: ${v}`); };
 const HALLS = Object.entries(ARENAS).filter(([, A]) => A.crowd);
@@ -94,4 +94,13 @@ test('the canvas is woven only in a ring, its threads are gone before they are t
   assert.equal(u.uWeave.value, 0, 'a floor of rubber has no threads'); for (const q of u.uDamp.value) { finite([q.x, q.y, q.z, q.w], 'dry'); assert.equal(q.w, 0); assert.ok(q.z > 0, 'a shader divides by it'); }
   assert.ok(!/sampler2D/.test(s.fragmentShader), 'no picture more than the painted one'); assert.match(s.fragmentShader, /1\.0 - smoothstep\(0\.7, 1\.4, max\(cf\.x, cf\.y\)\)/); // 1.4 of a half turn from one point to the next: a thread of just over two points
   assert.match(s.fragmentShader, /clamp\(roughnessFactor[^;]*0\.42, 1\.0\)/, 'a wet canvas is no mirror');
+});
+
+test('the chairs of a hall: behind the rows and never where a television platform or the steps of a corner stand, one piece with the hall, and a crowd that is dressed', () => {
+  const r = mulberry(5), c = new THREE.Color(), hsl = {};
+  for (const [id, A] of HALLS) { const q = new Crowd(null, { ...A.crowd, wash: A.wash }); A.fill(q); if (id === 'palace') { assert.equal(q.seats.length, 0); continue; }
+    assert.ok(q.seats.length > 300 && q.seats.length < 1700, `${id}: ${q.seats.length}`); for (const s of q.seats) { finite(s, id); assert.ok(!q.away(s[0], s[2]) && Math.hypot(s[0], s[2]) > 5.5, id); }
+    const sit = q.at.filter((a) => a[4] === 3).length / q.at.length; assert.ok(sit > 0.1 && sit < 0.42, `${id}: ${sit}`); const P = q.people(); for (let i = 0; i < P.n; i++) assert.ok(P.S[i * 4 + 1] !== 1 || P.S[i * 4 + 3] < 0.62, 'who sits holds no camera');
+    const parts = [], k = { add: (g, color, o) => parts.push([g, color, o]) }; chairs(k, q.seats, A.ring.skirt); assert.equal(parts.length, q.seats.length * 2); for (const [g, , o] of parts) { finite([o.x, o.y, o.z, o.ry], id); assert.equal(g.index.count, 6, 'two triangles each'); g.dispose(); } }
+  for (const [id, A] of HALLS) for (const shirt of A.crowd.shirts || ['#7a2f2a', '#8f4a20', '#7d6a22']) for (let i = 0; i < 60; i++) { cloth(c.set(shirt), r); c.getHSL(hsl, THREE.SRGBColorSpace); finite([c.r, c.g, c.b], id); assert.ok(!(hsl.h > 0.02 && hsl.h < 0.12 && hsl.s > 0.24 && hsl.s < 0.84 && hsl.l > 0.16), `${id} ${shirt}: a shirt of the colour of skin, ${c.getHexString()}`); }
 });

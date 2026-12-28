@@ -125,17 +125,24 @@ export function crowdAtlas(renderer) {
 const SHIRTS = ['#7a2f2a', '#2f4f6b', '#2b2e36', '#38523c', '#6c7480', '#4b3a63', '#8f4a20', '#1c1e24', '#9aa3ad', '#6d1f33', '#1f5a5c', '#33415c', '#2a2320', '#7d6a22'];
 const SKINS = ['#d2a184', '#8a5a40', '#c48d6b', '#5e3d2b', '#e0b498', '#a87150'];
 
+const hsl = {};
+/** One shirt among those of a hall: washed more or less, a little darker or lighter, and never of the colour of skin, for nobody comes bare-chested. */
+export function cloth(c, r) {
+  c.getHSL(hsl, THREE.SRGBColorSpace); let h = hsl.h + (r() - 0.5) * 0.05, s = hsl.s * (0.55 + r() * 0.55); const l = Math.min(0.92, hsl.l * (0.72 + r() * 0.46)); h -= Math.floor(h);
+  if (h > 0.01 && h < 0.13 && l > 0.14) s = s > 0.5 ? Math.max(0.86, s) : s * 0.22; return c.setHSL(h, s, l, THREE.SRGBColorSpace);
+}
+
 /** look: colours and seed (see arena.js); heads: [colour, share of the people] a lamp on the forehead; old: the colour of the hair of those who have it no longer dark; most: how far they let themselves go, 1 = all on their feet. */
 export class Crowd {
   constructor(renderer, look = {}) {
-    this.at = [];
+    this.at = []; this.seats = []; this.sit = 0; // seats: x, y, z and width of each
     this.r = mulberry(look.seed || 9);
     this.look = look;
     this.renderer = renderer;
     this.hype = 0.12; this.level = 0.12; this.t = 0; this.lens = []; this.wait = 1; this.luck = mulberry((look.seed || 9) + 70); // the flashes: see flash()
   }
-  /** role: 1 = photographer, 2 = sits at a table; they never jump. */
-  person(x, y, z, k = 1, role = 0) { if (!role && this.away(x, z)) return; this.at.push([x, y, z, k * (0.93 + this.r() * 0.13), role]); }
+  /** role: 1 = photographer, 2 = sits at a table, 3 = sits in the hall; they never jump. */
+  person(x, y, z, k = 1, role = 0) { if ((!role || role === 3) && this.away(x, z)) return; this.at.push([x, y, z, k * (0.92 + this.r() * 0.15), role]); }
   /** Places taken by the television platforms and the steps of the two corners. */
   away(x, z) { const R = Math.hypot(x, z), a = Math.atan2(x, z), near = (b, w) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) * R < w; return !!this.look.wash && ((R < 9.2 && R > 6.2 && (near(Math.PI * 0.62, 1.15) || near(-Math.PI * 0.42, 1.15))) || (R < 6.9 && (near(Math.PI / 4, 0.9) || near(-Math.PI * 0.75, 0.9)))); }
   /** Judges and press at the tables, photographers with their elbows on the apron. */
@@ -143,16 +150,18 @@ export class Crowd {
     const F = -1.05, turn = (ry, x, z, y, role) => { const c = Math.cos(ry), s = Math.sin(ry); this.person(x * c + z * s, y, z * c - x * s, 1, role); };
     for (const [ry, x, w] of [[0, -1.3, 3.0], [Math.PI, 0.6, 3.4], [Math.PI / 2, 0.9, 2.6], [-Math.PI / 2, -0.7, 2.6]]) for (let i = 0, n = Math.round(w / 0.85); i < n; i++) turn(ry, x + ((i + 0.5) / n - 0.5) * w, -5.08, F - 0.42, 2);
     for (let q = 0; q < 4; q++) for (const x of [-2.6, 1.9, 2.55, q % 2 ? -1.9 : 0.9]) turn((q * Math.PI) / 2, x + (this.r() - 0.5) * 0.2, -3.92 - this.r() * 0.1, F - 0.10 * this.r(), 1);
+    this.sit = 1;
   }
-  /** Rows of people on an arc around the ring. */
+  /** Rows of people on an arc around the ring. After ringside(), or where `sit` is set (2: there is a row in front of the first one too), there are chairs behind them, each row a part of a chair farther on than the one before; some of those who have a row in front stay in theirs. */
   arc(r0, r1, step, y, rise, from = 0, to = Math.PI * 2, gap = 0.62) {
-    let row = 0;
-    for (let r = r0; r <= r1 + 1e-6; r += step, row++) for (let a = from + this.r() * 0.05; a < to; a += gap / r) {
+    let row = 0; const sit = this.sit; this.sit = 0;
+    for (let r = r0; r <= r1 + 1e-6; r += step, row++) for (let a = from + this.r() * 0.05 + (((row * 0.27) % 1) * gap) / r; a < to; a += gap / r) {
+      if (sit) { const sq = this.look.round ?? 1.10, m = (r + step * 0.52) * (1 + (sq - 1) * Math.abs(Math.sin(2 * a))), x = Math.cos(a) * m, z = Math.sin(a) * m; if (!this.away(x, z)) this.seats.push([x, y + row * rise, z, gap]); }
       if (this.r() < (this.look.empty ?? 0.06)) continue;
       const q = r + (this.r() - 0.5) * step * 0.5, b = a + (this.r() - 0.5) * 0.12 / r;
       // Rounded square, so nobody stands on the apron.
       const c = Math.cos(b), s = Math.sin(b), sq = this.look.round ?? 1.10, m = 1 + (sq - 1) * Math.abs(Math.sin(2 * b));
-      this.person(c * q * m, y + row * rise, s * q * m);
+      const down = sit && (row > 0 || sit > 1) && this.r() < 0.38; this.person(c * q * m, y + row * rise - (down ? 0.42 : 0), s * q * m, 1, down ? 3 : 0);
     }
   }
   /** A straight line of people. */
@@ -164,8 +173,9 @@ export class Crowd {
     const n = this.at.length, r = this.r, shirts = this.look.shirts || SHIRTS, P = new Float32Array(n * 4), S = new Float32Array(n * 4), A = new Float32Array(n * 3), B = new Float32Array(n * 3), c = new THREE.Color();
     this.at.sort((a, b) => Math.hypot(b[0], b[2]) - Math.hypot(a[0], a[2]));
     this.at.forEach((a, k) => { const i = n - 1 - k;
-      P.set(a.slice(0, 4), i * 4); S.set(a[4] ? [Math.floor(r() * COLS), 2, r(), a[4] === 1 ? 0.7 : r() * 0.45] : [Math.floor(r() * COLS), r(), r(), r()], i * 4);
-      c.set(a[4] === 1 ? '#1b1c20' : a[4] ? (k % 2 ? '#20242e' : '#e4ded0') : shirts[Math.floor(r() * shirts.length)]); A.set([c.r, c.g, c.b], i * 3);
+      P.set(a.slice(0, 4), i * 4); S.set(a[4] === 3 ? [Math.floor(r() * COLS), 1, r(), r() * 0.61] : a[4] ? [Math.floor(r() * COLS), 2, r(), a[4] === 1 ? 0.7 : r() * 0.45] : [Math.floor(r() * COLS), r(), r(), r()], i * 4);
+      c.set(a[4] === 1 ? '#1b1c20' : a[4] === 2 ? (k % 2 ? '#20242e' : '#e4ded0') : shirts[Math.floor(r() * shirts.length)]); if (a[4] !== 1 && a[4] !== 2) cloth(c, r); // no two shirts are from the same shop
+       A.set([c.r, c.g, c.b], i * 3);
       c.set(SKINS[Math.floor(r() * SKINS.length)]); B.set([c.r, c.g, c.b], i * 3);
     });
     this.lens = []; for (let i = 0; i < n; i++) if (S[i * 4 + 3] >= 0.62 && S[i * 4 + 3] < 0.84) this.lens.push(i); // those who hold a camera before their eyes
@@ -199,13 +209,13 @@ export class Crowd {
         float h1(float n){ return fract(sin(n * 91.3458) * 47453.5453); }
         void main(){
           float e = step(iSeed.y, uHype), t = uT + iSeed.z * 20.0, rate = 3.2 + iSeed.w * 1.6;
-          float calm = iSeed.w < 0.30 ? 0.0 : iSeed.w < 0.62 ? 1.0 + step(0.5, fract(t * rate * 0.5)) : iSeed.w < 0.84 ? 7.0 : 6.0;
+          float calm = iSeed.w < 0.30 ? (fract(iSeed.w * 61.0) < 0.22 ? 5.0 : 0.0) : iSeed.w < 0.62 ? (fract(iSeed.w * 43.0) < 0.35 ? 0.0 : 1.0 + step(0.5, fract(t * rate * 0.5))) : iSeed.w < 0.84 ? 7.0 : 6.0;
           float wild = iSeed.z < 0.36 ? 3.0 : iSeed.z < 0.72 ? 4.0 + step(0.5, fract(t * rate * 0.55)) : 1.0 + step(0.5, fract(t * rate));
           float row = mix(calm, wild, e);
           float jump = abs(sin(t * rate * 1.55)) * 0.16 * e * smoothstep(0.35, 0.95, uHype) + sin(t * 1.7) * 0.012;
-          vec4 bx = uBox[int(row + 0.5) * ${COLS} + int(iSeed.x + 0.5)]; vec2 at = mix(bx.xy, bx.zw, uv), q = vec2(at.x - 0.5, at.y); q.x *= iSeed.z > 0.5 ? 1.0 : -1.0; // the card is as large as the figure on it
+          vec4 bx = uBox[int(row + 0.5) * ${COLS} + int(iSeed.x + 0.5)]; float turn = iSeed.z > 0.5 ? 1.0 : -1.0; vec2 at = mix(bx.xy, bx.zw, vec2(0.5 + (uv.x - 0.5) * turn, uv.y)), q = vec2((at.x - 0.5) * turn, at.y); // the card is as large as the figure on it; half of them are seen in a mirror, and still face us
           vec3 to = cameraPosition - iPos.xyz; to.y = 0.0; to = normalize(to); vec3 rt = vec3(to.z, 0.0, -to.x);
-          float lean = sin(t * 0.8) * 0.05 * (0.4 + e);
+          float own = fract(iSeed.z * 37.0 + iSeed.w * 11.0), lean = sin(t * 0.8) * 0.05 * (0.4 + e) + (own - 0.5) * 0.11;
           vec3 p = iPos.xyz + rt * (q.x * ${W.toFixed(2)} + lean * q.y) * iPos.w + vec3(0.0, (q.y * ${H.toFixed(2)} - 0.12) * iPos.w + jump, 0.0);
           vLoc = at; vUv = (vec2(iSeed.x, row) + vec2(0.01) + at * 0.98) / vec2(${COLS}.0, ${ROWS}.0);
           vShirt = iShirt; vSkin = iSkin; vOn = clamp(uOn + iPos.z, 0.0, 1.0); vK = 0.75 + 0.5 * iSeed.w;

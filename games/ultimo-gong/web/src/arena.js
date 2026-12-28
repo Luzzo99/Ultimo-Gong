@@ -11,7 +11,7 @@ import { FAR } from './stage.js';
 import { groundMaterial, groundTrack, Shade } from './ground.js';
 import { BOUNCE, ORDER, SHADE } from './quality.js';
 import { shadowMap } from './shade.js';
-import { Beams, Boards, CLOTHS, prints, ringside, riser, sheet, SPONSORS, tower, truss, TRUSS } from './venue.js';
+import { Beams, Boards, chairs, CLOTHS, prints, ringside, riser, sheet, SPONSORS, tower, truss, TRUSS } from './venue.js';
 
 const PI = Math.PI;
 export const HALF = 3.05;      // ropes
@@ -401,11 +401,12 @@ export class Arena {
       // Above the people the air is lit from below, and grows dark towards the roof.
       if (!low) for (const [x, z] of [[0, -12.5], [0, 12.5], [-12.5, 0], [12.5, 0]]) shine.push({ at: [x, F + 0.6, z], to: [x, 11.5, z], r: -11, color: A.fog, k: HAZE / Math.max(0.02, light(A.fog)), sway: 0, speed: 0 });
     }
+    if (A.crowd) { this.crowd = new Crowd(stage.r, { ...A.crowd, wash: A.wash }); A.fill(this.crowd); chairs(kit, this.crowd.seats, A.ring.skirt); }
     this.set = kit.build(A.amb, detailLayers(), { fog: A.fog, near: A.gym ? 9 : 9, far: A.gym ? 30 : 34, fogMax: A.gym ? 0.35 : 0.72 });
     this.group.add(this.set); this.owned.push(this.set.geometry, this.set.material);
     if (A.ring) { const r = ring(A, low ? 1024 : 2048); this.group.add(r.group); this.owned.push(...r.owned); this.floor = r.floor; this.strings = r.ropes; this.near = r.near; }
     if (A.gym) { this.shade = new Shade(); this.group.add(this.shade.mesh); }
-    if (A.crowd) { this.crowd = new Crowd(stage.r, { ...A.crowd, wash: A.wash }); A.fill(this.crowd); this.group.add(this.crowd.build()); }
+    if (this.crowd) this.group.add(this.crowd.build());
     this.beam = new Beams(shine); this.air = air(A.dust[0], A.dust[1]);
     this.group.add(this.beam.mesh, this.air); this.owned.push(this.beam.g, this.beam.m, this.air.geometry, this.air.material);
     // What is solid is drawn from near to far: ring, canvas, people, walls, screens, and what hangs beyond them. A sky keeps its place: after everything.

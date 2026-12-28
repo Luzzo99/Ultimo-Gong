@@ -165,6 +165,12 @@ export function sheet(list, at) {
 }
 
 /** Tables, screens, buckets and television around the ring. old: a hall where all this has not arrived: papers and brass lamps on the tables, plate cameras, two old arc lamps. */
+/** The chairs of the hall: a back, and the dark under the row. list: see Crowd.seats. */
+export function chairs(k, list, color) {
+  const c = new THREE.Color(color), r = mulberry(41), one = new THREE.Color(), hsl = {}; c.getHSL(hsl); c.setHSL(hsl.h, Math.min(0.5, hsl.s), Math.max(0.11, Math.min(0.22, hsl.l)));
+  for (const [x, y, z, w] of list) { const ry = Math.atan2(-x, -z), o = { x, z, ry }; k.add(new THREE.PlaneGeometry(w * 0.86, 0.46), one.copy(c).multiplyScalar(0.8 + r() * 0.45), { ...o, y: y + 0.64, rx: -0.10 }); k.add(new THREE.PlaneGeometry(w * 1.06, 0.42), '#0b0c0f', { ...o, y: y + 0.21 }); }
+}
+
 export function ringside(k, o = {}) {
   const wood = '#1a1b1f', put = (ry, f) => { k.base.makeRotationY(ry); f(); k.base.identity(); }, light = (x, y, z, c, p) => k.lamp(x, y, z, c, p, { wrap: 0.6 });
   put(0, () => table(k, -1.3, -4.75, 3.0, o.old)); put(PI, () => table(k, 0.6, -4.75, 3.4, o.old)); put(PI / 2, () => table(k, 0.9, -4.75, 2.6, o.old)); put(-PI / 2, () => table(k, -0.7, -4.75, 2.6, o.old));
@@ -173,7 +179,7 @@ export function ringside(k, o = {}) {
   if (o.old) return oldies(k, put, light);
   // Television: cameras on tripods, and one on a small platform.
   for (const [a, r, h] of [[PI * 0.25 + PI / 2, 5.25, 1.45], [-PI * 0.25, 5.25, 1.45], [PI * 0.62, 7.9, 2.5], [-PI * 0.42, 7.9, 2.5]]) put(a, () => {
-    if (h > 2) { k.box(1.7, 0.95, 1.4, wood, { y: F + 0.47, z: r }); k.bar([-0.8, F + 1.75, r - 0.65], [0.8, F + 1.75, r - 0.65], 0.04, '#8b9097'); }
+    if (h > 2) { k.box(1.7, 1.05, 1.4, wood, { y: F + 0.525, z: r }); k.bar([-0.8, F + 1.75, r - 0.65], [0.8, F + 1.75, r - 0.65], 0.04, '#8b9097'); for (const x of [-0.8, 0.8]) k.bar([x, F + 1.05, r - 0.65], [x, F + 1.77, r - 0.65], 0.04, '#8b9097'); } // the feet of the tripod stand on it, and its rail has posts
     const y = F + h; for (let i = 0; i < 3; i++) { const b = i * 2.1; k.bar([Math.sin(b) * 0.42, y - 1.45, r + Math.cos(b) * 0.42], [0, y - 0.1, r], 0.035, '#2a2c30'); }
     k.box(0.22, 0.30, 0.52, '#24262a', { y: y + 0.12, z: r }); k.cyl(0.10, 0.12, 0.26, '#0e0f11', { y: y + 0.12, z: r - 0.38, rx: PI / 2, n: 14 }); k.box(0.16, 0.12, 0.10, '#101114', { x: -0.17, y: y + 0.24, z: r + 0.12 }); k.ball(0.022, '#ff2418', { y: y + 0.31, z: r - 0.20, n: 6, m: 5, glow: 9 });
   });
