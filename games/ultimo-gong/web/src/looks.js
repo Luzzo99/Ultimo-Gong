@@ -45,7 +45,7 @@ export const LOOKS = {
     shorts: { art: 'harlequin', main: '#15161b', side: '#b9bec6', trim: '#b9bec6', band: '#15161b', text: '#d9dee6', name: 'SPECCHIO', back: 'OIHCCEPS', rough: 0.3 }, boots: { main: '#15161b', trim: '#b9bec6', accent: '#b9bec6' },
   },
   fulmine: {
-    cut: 1.25, skin: '#ac7b5a', eyes: '#2d1b10', body: 0.05, hair: { style: 'mohawk', col: '#e8c93a', len: 0.030, root: 0.16 }, beard: { must: 0.3, chin: 0.9, jaw: 0.1, dens: 0.8, len: 0.003, col: '#1b120d' }, browCol: '#1b120d',
+    cut: 1.25, skin: '#ac7b5a', eyes: '#2d1b10', body: 0.05, hair: { style: 'mohawk', col: '#dcb444', len: 0.030, root: 0.16 }, beard: { must: 0.3, chin: 0.9, jaw: 0.1, dens: 0.8, len: 0.003, col: '#1b120d' }, browCol: '#1b120d',
     gloves: { main: '#5a22a8', palm: '#3a1475', thumb: '#ffd91f', strap: '#ffd91f', trim: '#5a22a8', stitch: '#ffd91f' },
     shorts: { art: 'bolt', main: '#4b1c92', side: '#ffd91f', trim: '#fff6c8', band: '#ffd91f', text: '#3a1475', bandLine: '#3a1475', name: 'FULMINE' }, boots: { main: '#ffd91f', trim: '#4b1c92', accent: '#4b1c92', sole: '#f5f0dc' },
   },
@@ -339,3 +339,25 @@ export const PLAYER_GEAR = {
   shorts: { art: 'stripe', main: '#b5141f', side: '#f3eee2', trim: '#141417', hem: '#f3eee2', band: '#141417', text: '#f3eee2', name: 'OATH' },
   boots: { main: '#141417', trim: '#b5141f', accent: '#f3eee2' },
 };
+
+/** What each head has of its own, in millimetres (see PUSH in mesh.js): brow, bridge of the nose, its wings, cheekbones, jaw, chin, ears, a nose that was broken. Invented faces: none is the face of somebody.
+ *  The player's own looks and whoever is made in the game have none, so nobody's saved boxer changes. */
+const FACES = {
+  bullone: [1, -1, 3, -1, 1.5, -1, 2.5, 2.5], metronomo: [-1, 2, -1, 1.5, -2, 1, 0, 0], gru: [2.5, 1, 1, 0, 3, 2, -1, 1.5], volpe: [-1.5, 2.5, -2, 2.5, -3, 1.5, 1, 0], tamburo: [1, -1, 1.5, 2, 1, -1, 0, 0],
+  cemento: [3.5, -1.5, 2.5, 0, 3.5, 2.5, 2, -2.5], specchio: [-1, 2.5, -1.5, 2, 0, 0, -1, 0], fulmine: [0, 1, -1, 2.5, -2.5, 2, 1.5, 0], santoro: [2, 3, 0.5, 1, 1.5, 2.5, 0, 1.5], mistral: [0, 2.5, 0, -1, -1, 1, 1, -1.5],
+  notaio: [-1, 3.5, -1.5, -1.5, -3, -1, 2, 0], fegato: [1.5, -1, 2.5, 1, 2.5, -1.5, 1, 2], vulcano: [3, 0, 1, 1.5, 2, 1, 0, -2], catena: [2, -1, 2, 0.5, 3, 1, -1, 1.5], grattacielo: [-1, 1, 0, 2.5, -3, 2.5, 0, 0],
+  miraggio: [1, 3, -1, 2, -1, -1, 0, 1], falco: [2, 4, -1, 1, 0, 1.5, -1, 0], vespa: [-2, -1, -1, 3, -2, -1, 2, 0], origami: [-1.5, 0, -1.5, 1, -1, 0, 0, 0], bolero: [0.5, 1, 0, 3, 0.5, 2.5, -1, 0],
+  eclissi: [2.5, -1, 1, 2.5, 1, 1, -1, 0], nessuno: [1, 1.5, 1, -1, 1, 0, 0.5, 2], sampietrino: [3, -1, 2.5, -1, 3.5, 1, 2.5, 2.5], scirocco: [1, 2.5, -0.5, 2, -1, 1, 1, -1], gondola: [-1, 3.5, 0, -1, 0.5, -1.5, 1.5, 1.5],
+  nebbia: [0, 1, -1, -1.5, -1, -1, 0, 0], trifoglio: [1, -1, 1.5, 1, 2, 1, 3, -2], duende: [1, 3, -1, 1.5, -2, 2, 0, 0], carbone: [3.5, 0, 2, 0, 3.5, 2, 1, 2], boreale: [1.5, 2, -1.5, 2, 2.5, 3, -1, 0],
+  colibri: [-2, -1, 0.5, 2.5, -3, -1.5, 2, 0], abuelo: [2, 2.5, 3, -1, -1, 1.5, 3.5, 2], replay: [0, 0, 0.5, 1, -0.5, 2, 0, -1.5], rodeo: [2, 1, 0, 0.5, 2.5, 3, 1.5, 2], jackpot: [-1, 2, -1, 1, 0, 2.5, -1, 0],
+  bosforo: [2.5, 3.5, 1, 1, 1, 0, 0, 1], incenso: [0.5, 1, 0.5, -0.5, -1.5, 0, 1, 0], neon: [-2, 0, -2, 2, -2, -1, 1.5, 0], monsone: [1, 1.5, 1, 2, 0.5, -1, 1, 1], steppa: [-1, -2, 1.5, 3.5, 2.5, 0, 0, 1.5],
+  giada: [-1.5, -1, -0.5, 2, 0, 1, 0, 0], altopiano: [0, 1, -1, 3, -2.5, 1, 1, 0], scogliera: [2, -1.5, 3, 1.5, 3, -1, 0, 2], respiro: [-1, -1, 0, 1.5, -1, -0.5, -1, 0], orologiaio: [1, 3, -1, -1, -1.5, 0.5, 1, -1.5],
+  diamante: [1, 0, 0.5, 3.5, 1, 2, -1, 0], silenzio: [0, 2, -1, 0, 1.5, -1, -1.5, 0], baobab: [3, -1, 2, 1, 3, 1.5, 0, 0], marionetta: [-2, 2, -1.5, 3, -3, 2.5, 3, 0], talpa: [2, 0, 2.5, -1.5, -0.5, -2, 2, 1],
+  ancora: [3, -0.5, 2, 0.5, 3.5, 2, 1, -2.5], murale: [0, 0.5, 1, 2.5, 0, 1.5, 1, 0], spazzaneve: [2.5, 1, 2, 0, 3, 2, 0.5, 1.5], gambetto: [-0.5, 3, -1, 0.5, -2, -1, 2, 0], nodo: [0.5, 1.5, 0, 1.5, -1, 1, 0, 2.5],
+  arciere: [-1, -0.5, -1, 2.5, -1.5, -1, 0, 0], sarto: [1.5, 1, 0.5, 2, -1.5, 1.5, 1, 1], domino: [-1, 0.5, 1, 2.5, 1, 2, 0.5, 0], campana: [1.5, 2.5, 2, 0.5, 2, -1, 2, -1.5], baleniere: [2, 1, 2.5, 0.5, 2.5, 0, 1, 2],
+  aquilone: [-1, -0.5, 0.5, 2, -2.5, 0.5, 2.5, 0], ritratto: [0.5, 3, -0.5, 1.5, -1, 1.5, 0, 1],
+};
+/** Where the hair begins (see LINES in skin.js). */
+const LINES = { high: 'gru nessuno nebbia boreale jackpot spazzaneve sarto ritratto', peak: 'volpe vulcano miraggio scirocco duende bosforo silenzio marionetta nodo', deep: 'santoro notaio falco gondola rodeo orologiaio gambetto', round: 'mistral catena grattacielo bolero trifoglio colibri replay steppa altopiano respiro diamante baobab murale domino aquilone', low: 'fegato sampietrino carbone monsone giada scogliera talpa arciere baleniere' };
+for (const id in FACES) if (LOOKS[id]) LOOKS[id].face = FACES[id];
+for (const line in LINES) for (const id of LINES[line].split(' ')) if (LOOKS[id]) LOOKS[id].hair = { ...LOOKS[id].hair, line };

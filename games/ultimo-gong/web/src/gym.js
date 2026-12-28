@@ -11,7 +11,7 @@ import { CH } from './rig.js';
 import { FLICK, LAND } from './drills.js';
 import { exercise } from './exercise.js';
 import { SCENES } from './scenes.js';
-import { LIVE } from './games.js';
+import { KINDS, LIVE } from './games.js';
 import { arrowMesh, ballMesh, markMesh, tapeMesh } from './props.js';
 import { PUNCH } from './sim.js';
 import { Follow, frame, hand } from './camera.js';
@@ -19,6 +19,7 @@ import { ahead } from './feet.js';
 import { DODGE, isDodge, turnOf } from './moves.js';
 import { hasteOf, newPair, watch } from './pair.js';
 import { obey, Spar } from './spar.js';
+import { shift } from './shot.js';
 import { reveal } from './stage.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI;
@@ -45,6 +46,7 @@ const QUICK = make(POSE.ready, { pel: [0, -0.03, 0], pelR: [0.02, -0.16, 0], spn
 const PEAR = { y: 1.90, z: -0.25 }; // the board of the speed bag, on a body of 1.80 m
 const MIDDLE = { x: 0, z: 0 };
 const REST = 1.1; // seconds between the last bell of a sparring round and the page with the marks
+const ASIDE = { rope: -0.80, fast: -0.64, bag: -0.54, ball: -0.54 }; // how far the picture moves over on a screen that lies down, while the page is there
 const facesAda = (n) => n === 'mitts' || n === 'camera' || LIVE.includes(n);
 
 export class Gym {
@@ -60,7 +62,7 @@ export class Gym {
     this.bagX = 0; this.bagV = 0; this.bagS = this.bagW = 0; this.drill = null; this.spar = null; this.turnY = 0; this.stepT = 9; this.stepK = this.home = 0;
     this.pair = newPair(); this.dyn = new Follow(); this.lamp = 0; this.mark = markMesh(); this.tape = tapeMesh(); this.arrow = arrowMesh(); this.fist = { L: 9, R: 9 }; this.quick = QUICK.slice();
     this.ring = null; // the round of sparring that is going on: see square()
-    this.own = {}; this.extra = null; // the scenes of scenes.js that have been made so far, and the one on the screen
+    this.own = {}; this.beside = [0, 0]; this.extra = null; // the scenes of scenes.js that have been made so far, and the one on the screen
   }
   /** The exercise in progress, whichever kind it is: what the screen shows and the career counts. */
   get game() { return this.drill || (this.spar && this.spar.y ? this.spar : null); }
@@ -134,7 +136,8 @@ export class Gym {
   }
   /** In front of what he has to do now: at the beginning, and at every station of a circuit. */
   station(kind) { this.view(kind, { cut: true }); this.padNote = null; this.jumpT = 9; this.knock = this.lastTurn = 0; this.twice = false; }
-  stop() { if (this.ring) { this.ring.dispose(); this.ring = null; this.timers.length = 0; this.dyn = new Follow(); this.fx.setColors(this.A.look.gloves.main, ADA.gloves.palm); } for (const w of [this.A, this.C]) for (const k of 'LR') w.gloveMat[k].userData.u.uGlow.value = 0; this.drill = this.spar = null; this.cue = null; this.mark.visible = this.arrow.visible = false; this.b.spot = null; for (let i = 0; i < 4; i++) this.fx.cue(i, t1, 0, 'n', 0); for (const s of 'LR') this.C.gloveMat[s].userData.u.uGlow.value = 0; }
+  clear(d) { const u = this.arena?.set?.material?.uniforms.uClear; if (u) u.value = d; }
+  stop() { if (this.ring) { this.ring.dispose(); this.ring = null; this.clear(0); this.timers.length = 0; this.dyn = new Follow(); this.fx.setColors(this.A.look.gloves.main, ADA.gloves.palm); } for (const w of [this.A, this.C]) for (const k of 'LR') w.gloveMat[k].userData.u.uGlow.value = 0; this.drill = this.spar = null; this.cue = null; this.mark.visible = this.arrow.visible = false; this.b.spot = null; for (let i = 0; i < 4; i++) this.fx.cue(i, t1, 0, 'n', 0); for (const s of 'LR') this.C.gloveMat[s].userData.u.uGlow.value = 0; }
 
   /** Where the glove has to land on Ada's mitt for this punch. */
   mittSpot(type, side, out) {
@@ -181,7 +184,7 @@ export class Gym {
   /** Sparring is a round of the ring held in the gym: the same scene as a fight (bout.js) between these walls, on a square of tape, with the body the
    *  player has here. Only the mate is made for it, and goes away with it. */
   square(player, look) {
-    const { foe, m } = this.spar; this.ring = new Bout({ stage: this.stage, arena: this.arena, player, foe, foeLook: look, match: m, set: this.set, host: this, on: (e) => this.ringEvent(e) }); this.ring.mode = 'fight'; this.dyn = this.ring.dyn;
+    const { foe, m } = this.spar; this.ring = new Bout({ stage: this.stage, arena: this.arena, player, foe, foeLook: look, match: m, set: this.set, host: this, on: (e) => this.ringEvent(e) }); this.aside(0, 0); this.ring.mode = 'fight'; this.dyn = this.ring.dyn; this.clear(7); // the floor that they fight on is in focus, the walls are not; the page is gone, and camera() does not run while the ring has the eye
   }
   /** After the last bell the two of them lower their hands, and only then somebody counts. */
   ringEvent(e) { if (e.ev !== 'end') return this.on(e); this.a.hold = this.ring.b.hold = 'rest'; this.a.holdD = this.ring.b.holdD = 0.4; this.later(REST, () => this.on(e)); }
@@ -305,8 +308,8 @@ export class Gym {
       }
     }
     if (K === 'rope') {
-      this.jumpT += dt; const tu = D.turn(), u = clamp(1 - Math.abs(((tu + 0.5) % 1) - 0.5) / 0.30), up = this.twice ? 0.15 * Math.sin(PI * clamp((this.jumpT + 0.05) / 0.36)) : 0, one = this.foot === 'L' || this.foot === 'R'; // in the air while the rope passes below
-      this.a.hop = n ? Math.max(0.075 * ss(u), up) : 0; this.a.hopL = !one ? 1.3 : this.foot === 'L' ? 1.9 : 0.9; this.a.hopR = !one ? 1.3 : this.foot === 'L' ? 0.9 : 1.9;
+      this.jumpT += dt; const tu = D.turn(), u = D.near(), up = this.twice ? 0.15 * Math.sin(PI * clamp((this.jumpT + 0.05) / 0.36)) : 0, one = this.foot === 'L' || this.foot === 'R'; // in the air while the rope passes below
+      this.a.hop = Math.max(n ? Math.max(0.075 * ss(u), up) : 0, (this.a.hop || 0) - dt); this.a.hopL = !one ? 1.3 : this.foot === 'L' ? 1.9 : 0.9; this.a.hopR = !one ? 1.3 : this.foot === 'L' ? 0.9 : 1.9;
       if (tu < (this.lastTurn ?? 0) && this.sound) { this.sound.play('swish', { v: 0.22, r: 1.7 }); this.sound.play('tick', { v: 0.16 }); } this.lastTurn = tu; // the whip of the rope, and where it touches the floor
       if (n) Object.assign(cue, { show: true, k: clamp(1 - (n.at - now) / n.per), side: '', beat: n.side, pos: t1.copy(this.A.rig.p.footL).add(this.A.rig.p.footR).multiplyScalar(0.5).setY(0.05).add(t2.set(n.side === 'L' ? -0.18 : n.side === 'R' ? 0.18 : 0, 0, 0.1)) });
     }
@@ -325,19 +328,23 @@ export class Gym {
   }
 
   camera(real) {
-    const e = this.eye, w = this.wide, n = this.name, q = this.vt; let sp = 4;
+    const e = this.eye, w = this.wide, n = this.name; let sp = 4; const page = !this.doing && !this.spar && w > 0.5 && n !== 'run' && n !== 'circuit' && KINDS.includes(n); this.aside(page ? ASIDE[n] ?? -0.58 : 0, n === 'run' && this.doing && this.squat ? -0.22 : 0);
     if (this.spar) return this.sparCamera(real);
     const P = (x, y, z, a, b, c, f) => e.aim(t1.set(x, y, z), t2.set(a, b, c), f);
-    if (n === 'hub') P(Math.sin(this.t * 0.16) * 0.18 - 0.1, 1.42, lerp(3.15, 3.0, w), lerp(0.10, 0.80, w), lerp(0.72, 1.08, w), 0, lerp(50, 40, w));
+    if (n === 'hub' || n === 'circuit') P(Math.sin(this.t * 0.16) * 0.18 - 0.1, 1.42, lerp(3.15, 3.0, w), lerp(0.10, 0.80, w), lerp(0.72, 1.08, w), 0, lerp(50, 40, w));
     else if (n === 'bag') P(lerp(-1.25, -1.65, w), lerp(1.80, 1.62, w), lerp(2.35, 1.75, w), 0, lerp(1.12, 1.22, w), -0.30, lerp(50, 42, w));
     else if (n === 'ball') P(lerp(-1.02, -1.30, w), lerp(1.86, 1.72, w), lerp(2.05, 1.55, w), lerp(0.02, 0.30, w), lerp(1.36, 1.48, w), -0.25, lerp(47, 40, w)); else if (facesAda(n)) { // behind the shoulders, as in a fight
       const S = this.set, f = frame({ aspect: this.stage.aspect, view: S.cam, turn: S.camTurn, zoom: S.camZoom, rise: S.camRise, hand: hand(S.camSide, this.fa.south) }), az = this.b.base.z, turn = n === 'mitts' ? Math.atan2(this.off || 0, this.a.base.z - az) : 0; this.around = this.cutNext ? 0 : (this.around || 0) + (turn - (this.around || 0)) * (1 - Math.exp(-real * 9));
       const c = Math.cos(this.around), k = Math.sin(this.around), X = (x, z) => x * c + (z - az) * k, Z = (x, z) => az - x * k + (z - az) * c; P(X(f.x, f.z), f.y, Z(f.x, f.z), X(f.lx, f.lz), f.ly, Z(f.lx, f.lz), f.fov); sp = n === 'camera' ? 16 : 11; // it goes round Ada with him, so that he never hides her
-    } else if (n === 'rope') P(lerp(0.15, -0.52, w), 1.25, lerp(3.55, 3.4, w), lerp(0, -0.66, w), lerp(0.86, 0.94, w), 0, lerp(50, 38, w)); // lying down: beside the score, not under it
+    } else if (n === 'rope') P(lerp(0.15, -0.52, w), 1.25, lerp(3.55, 3.4, w), lerp(0, -0.66, w), lerp(1.10, 0.94, w), 0, lerp(50, 38, w)); // lying down: beside the score, not under it
     else if (this.extra) sp = this.extra.camera(P, w, real) || sp;
     if (this.cutNext) { e.cut(); this.cutNext = false; }
     e.update(real, sp, this.set ? this.set.shake : 1);
   }
+  /** The page of an exercise lies over the right half of a screen that lies down: the lens is shifted, so that he stands beside it and not behind it. */
+  aside(x, y) { const c = this.eye.cam, S = this.beside; if (x === S[0] && y === S[1]) return; S[0] = x; S[1] = y; if (x || y) shift(c, x, y); else c.clearViewOffset(); }
+  /** A small upright screen: the gauges take a third of it. */
+  get squat() { return this.stage.h < 640 && this.wide < 0.3; }
   /** The camera of the fights, as the player has set it; it steps back while there are places to reach. */
   sparCamera(real) {
     const e = this.eye, S = this.set, { m, rem, s } = this.spar, far = !!(s && s.marks) || this.spar.kind === 'feet', A = this.A.rig, o = m.lean(m.p, rem), act = m.p.act;

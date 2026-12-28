@@ -786,8 +786,8 @@ export class App {
       case 'stun': if (!me && this.landed) h.pop(T.moves[this.landed].name, 'hot', C.stunF); else h.pop(me ? C.stunP : C.stunF, me ? 'bad' : 'hot'); S.cheer(0.9); this.buzz('heavy'); break;
       case 'gasp': if (me) { S.play('gasp', { v: 0.6 }); h.pop(C.gasp, 'bad sm'); if (learn) h.tip('tired'); } break;
       case 'grit': if (me) { S.play('ready', { v: 0.6 }); this.buzz('success'); h.tip('grit', 3); } break;
-      case 'special': h.hush(); S.play('power', { v: 0.8, exact: true }); h.pop(T.special, 'hot', me ? T.hud.tapNow : ''); this.buzz('medium'); break;
-      case 'finisher': h.hush(); S.play('power', { v: 0.8, exact: true }); h.pop(T.finishers[e.move].name, me ? 'hot' : 'bad'); this.buzz('medium'); break;
+      case 'special': h.hush(true); S.play('power', { v: 0.8, exact: true }); h.pop(T.special, 'hot', me ? T.hud.tapNow : ''); this.buzz('medium'); break;
+      case 'finisher': h.hush(true); S.play('power', { v: 0.8, exact: true }); h.pop(T.finishers[e.move].name, me ? 'hot' : 'bad'); this.buzz('medium'); break;
       case 'sealed': S.play('gong', { v: 0.35, r: 0.7, room: 0.5 }); S.muffle(true, true); S.target = 0.95; this.buzz('heavy'); break;
       case 'fizzle': S.play('swish', { v: 0.5, r: 0.7 }); if (me) h.pop(T.fizzle[e.why], 'bad sm'); break;
       case 'nospecial': if (me && (!this.shyT || performance.now() - this.shyT > 2500)) { this.shyT = performance.now(); h.pop(T.nospecial[e.why], 'bad sm'); } break;
@@ -797,9 +797,9 @@ export class App {
       case 'wallbreak': h.pop(C.wallbreak, 'bad'); break;
       case 'shove': S.play('swish', { v: 0.5, r: 0.7 }); h.pop(C.shove, 'sm'); break;
       case 'knockdown': h.hush(); S.play('crush', { v: 1.2, room: 0.5 }); S.cheer(1); S.muffle(true, !me); S.target = 0.25; this.buzz('heavy'); this.input.release(); this.hold(); if (me && m.rescue && m.rule !== 'sudden') this.reel().catch(() => {}); /* a video, in case he needs one: ready before it is asked for */ if (me) h.soon(1500, () => { if (m.phase === 'count' && !m.count.up && !m.count.tko) h.rise(true); }); break;
-      case 'thud': S.play('thud', { v: 1 }); this.buzz('heavy'); h.big(C.down, '', 1300, 'high'); break; // the word lands with the body
+      case 'thud': S.play('thud', { v: 1 }); this.buzz('heavy'); h.big(C.down, '', 1000, 'high'); break; // the word lands with the body, and is gone before the count
       case 'count': S.play('tock', { v: 0.8, room: 0.4 }); h.number(e.n); break;
-      case 'getup': h.rise(false); h.pop(C.up, 'sm'); S.cheer(0.8); break;
+      case 'getup': h.rise(false); h.number(0); h.pop(C.up, 'sm'); S.cheer(0.8); break;
       case 'resume': S.muffle(false); this.hold(); break;
       case 'lost': h.hush(); this.lost(); break;
       case 'boost': S.play('swish', { v: 0.4, r: 1.4 }); S.play('ready', { v: 0.4 }); this.buzz('success'); if (this.mode === 'fight') h.pop(T.aid.got[e.id], 'cool sm'); break;

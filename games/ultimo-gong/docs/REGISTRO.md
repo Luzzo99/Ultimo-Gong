@@ -130,6 +130,41 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   Safari (non su un iPhone vero).
 - Android e PC: solo avvio e combattimento, con dispositivi simulati.
 
+## Ultimi ritocchi alla grafica, 28 dicembre 2026 (fatti, non ancora online)
+
+- Trenta cose brutte da vedere, scritte da due persone che hanno giocato: 28 corrette, una a metà, una lasciata.
+- **Incontro**: il manifesto mostra il tuo pugile; nome del colpo firma, numero del conto e «Si rialza» non si coprono più; colpo speciale visto
+  di lato; il montante arriva al mento; tagli sottili al posto delle macchie rosse; chi si rialza poggia i piedi; nel conto chi aspetta non copre
+  chi è a terra.
+- **Palestra e pagine**: la corda non resta per aria, il pavimento dello sparring è nitido, gli stivaletti hanno l'ombra, e mentre scegli un pezzo
+  o un esercizio il pugile si vede.
+- Tempo per immagine dal 18% al 26% sotto la versione di partenza, come prima dei ritocchi. 1034 prove automatiche, 0 fallite, undici delle quali nuove.
+  Regole e risultati degli incontri invariati. Aperto anche nel motore di Safari, in verticale e in orizzontale: nessun errore.
+- Restano, solo in primissimo piano, un bordo a righe nei capelli e nella barba. **Mai visto su un telefono.** Vedi [grafica](GRAFICA.md).
+
+## Corpi e telecamere, 28 dicembre 2026 (fatta, non ancora online)
+
+- **Il braccio che non colpisce** non sembra più un moncone visto da dietro: gomito vicino alle costole, guantone alla guancia, in ogni guardia e
+  per i mancini. Il gancio è identico a prima.
+- **Vittoria**: posa meno rigida, e chi ha perso non copre più l'immagine. **Conta**: la telecamera sta di lato alla faccia di chi è a terra.
+- Colpo forte e colpo speciale: meno sfocatura e meno bianco. Tolta la linguetta scura sotto il mento, anche da dieci figurine.
+- Regole e risultati degli incontri invariati; sei prove nuove. **Mai visto su un telefono.** Vedi [grafica](GRAFICA.md).
+
+## Grafica al massimo, 28 dicembre 2026 (fatta, non ancora online)
+
+- **Pugili**: luce della pelle, sudore a isole, 59 facce diverse, capelli e barbe col contorno intero, guantoni con cuciture vere che
+  riflettono la sala, pantaloncini chiusi. **Sale**: fasci di luce morbidi che partono da una lampada, buio più profondo, tela tessuta,
+  pubblico al completo e con i piedi per terra (metà non era mai stata disegnata), ombre in palestra. **Colpi**: un lampo piccolo e caldo al
+  posto della stella bianca, niente bordi colorati su ring e pugili. Tutte e 67 le figurine ridisegnate.
+- Ogni immagine costa meno di prima a tutti e quattro i livelli: circa un quarto di tempo in meno in tre sale, 6 disegni in meno, fino a
+  12 MB di memoria in meno, 0,4 MB in meno da scaricare. Misurato al computer senza scheda grafica, **mai su un telefono**.
+- La revisione ha trovato una quindicina di difetti prima della pubblicazione. Il più grave fermava la corsa sul lungomare: corretto, con una
+  prova che lo tiene fermo. Corretti anche gli altri, tranne quelli scritti in fondo alla pagina della grafica.
+- Provato in Chrome e nel motore di Safari; 34 prove automatiche nuove. Gli incontri giocati dal computer finiscono
+  come prima.
+- Resta: il titolo arriva dal 3% al 14% più tardi; sapere sul tuo iPhone se le immagini al secondo salgono (**Opzioni › Prova di
+  fluidità**). Vedi [grafica](GRAFICA.md), con il prima e il dopo.
+
 ## Da sviluppare (documento «Oath of the Ring»)
 
 | Fase | Contenuto | Stato |

@@ -1,13 +1,14 @@
 // One complete boxer: body, hair, eyes, mouthguard, gloves, boots and trunks on a rig.
 import * as THREE from 'three';
-import { boxerGeometry, MORPHS } from './mesh.js';
+import { boxerGeometry, carve, MORPHS, pushes } from './mesh.js';
 import { Rig } from './rig.js';
-import { bootGeometry, bootMaterial, gloveGeometry, gloveMaterial, gloveShadow, mittGeometry, mittMaterial, shortsGeometry, shortsMaterial, worn } from './gear.js';
+import { bootMaterial, bootsGeometry, gloveGeometry, gloveMaterial, gloveShadow, mittGeometry, mittMaterial, shortsGeometry, shortsMaterial, trousers, trousersGeometry, worn } from './gear.js';
 import { eyeGeometry, eyeMaterial, FACE_UV, groomSkin, makeHair, makeSkin, trim, wearKit } from './skin.js';
 import { wearInk } from './ink.js';
 import { HAND, handGeometry, windTo, wound, wrapMaterial, wrapShadow, wristOf } from './hands.js';
+import { ORDER, SHADE } from './quality.js';
 
-const ident = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), e1 = new THREE.Euler();
+const ident = new THREE.Matrix4(), m1 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), e1 = new THREE.Euler();
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 /** How thick a forearm is where the cuff of the glove sits, round its own axis: at the wrist and at the cuff's opening, in the glove's own metres
  *  (k: the size of the glove). The padding inside the cuff closes on that. */
@@ -35,6 +36,8 @@ const SKIN_SHADOW = new THREE.MeshDepthMaterial();
 const cutout = (m) => m.alphaToCoverage === true || (!!(m.map || m.alphaMap) && m.alphaTest > 0) || (!!m.displacementMap && m.displacementScale !== 0);
 
 const GUARD = '#e9e6e0'; // a gum shield like any other
+/** When something of this part of a scene is drawn over whatever is already there (a sky without depth), its place in the order of drawing. */
+const paintedOver = (part) => { let k = -Infinity; part.traverse((o) => { if (o.isMesh && o.material.depthTest === false && !o.material.transparent && o.material.colorWrite) k = Math.max(k, o.renderOrder); }); return k; };
 /** The same piece, even if somebody has written it down twice. */
 const alike = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
@@ -45,10 +48,13 @@ export class Fighter {
     this.group = new THREE.Group();
     this.group.matrixAutoUpdate = false;
     const cut = look.clothes ? 0 : look.cut ?? 1;
-    const { geometry, J, eye, height } = boxerGeometry(id, level, cut);
+    const { geometry, J, eye, height } = boxerGeometry(id, level, cut), own = look.face ? { by: look.face, at: pushes(geometry) } : null; this.own = own; if (own) carve(geometry, own.by, own.at); // his face, before anything is measured on it
     this.J = J;
     this.height = height;
     this.rig = new Rig(J);
+    this.group.userData.rig = this.rig; // whoever has the scene finds the boxers that stand in it
+    /** Near things are drawn before what they hide: first what he wears, then his skin, then what lies on or in it. Against the rest of the scene: see order(). */
+    const layer = (o, k) => { o.userData.layer = k; o.renderOrder = ORDER.boxer + k; return o; };
     const skinned = (g, m, cast = shadow) => {
       const s = new THREE.SkinnedMesh(g, m);
       s.bindMode = THREE.DetachedBindMode;
@@ -60,8 +66,8 @@ export class Fighter {
       this.group.add(s);
       return s;
     };
-    const rigid = (g, m, cast = shadow) => {
-      const s = new THREE.Mesh(g, m);
+    const rigid = (g, m, cast = shadow, n = 0) => {
+      const s = n ? new THREE.InstancedMesh(g, m, n) : new THREE.Mesh(g, m);
       s.matrixAutoUpdate = false;
       s.castShadow = cast;
       s.receiveShadow = true;
@@ -72,23 +78,23 @@ export class Fighter {
     if (look.clothes) look = { ...look, clothes: { waist: J.pelvis.y + 0.06, shoulder: J.armL.x * 1.12, neck: J.neck.y + 0.022, ...look.clothes } };
     this.skinMat = skin || makeSkin(look, far); if (look.ink) wearInk(this.skinMat, look.ink, J); wearKit(this.skinMat, look, J);
     if (skin) skin.userData.u.uCut.value = skin.userData.L.cut = look.clothes ? 0 : look.cut ?? 1; // a skin handed on from another body: how far the muscles stand out is this one's
-    this.body = skinned(geometry, this.skinMat, shadow && !level);
+    this.body = layer(skinned(geometry, this.skinMat, shadow && !level), 0);
     this.morph = this.body.morphTargetInfluences;
     this.owned = [geometry, this.skinMat];
-    const light = level ? boxerGeometry(id, 0, cut).geometry : geometry;
-    if (level && shadow) { // the light mesh casts the shadow, the refined one is drawn
+    const light = level ? boxerGeometry(id, 0, cut).geometry : geometry; if (own && light !== geometry) carve(light, own.by, own.at);
+    if (level && shadow) { // the light mesh casts the shadow and nobody but the lamp sees it, the refined one is drawn
       const g = light.clone();
       g.morphAttributes = {};
       const sm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false });
-      skinned(g, sm).receiveShadow = false;
+      this.shade = skinned(g, sm); this.shade.receiveShadow = false; this.shade.layers.set(SHADE);
       this.owned.push(g, sm);
     }
     /** Hair on his head: made now, or the first time that a bald and shaved one lets something grow. */
     this.grow = (body) => {
       const hair = makeHair(body, this.skinMat, J, hairLayers); if (!hair) return;
-      this.hair = skinned(hair.geometry, hair.material, false);
+      this.hair = layer(skinned(hair.geometry, hair.material, false), 0.1);
       this.hair.morphTargetInfluences = this.morph;
-      this.owned.push(hair.geometry, hair.material);
+      this.owned.push(hair.geometry, hair.material); this.at = null; // its place in the drawing: see order()
     };
     this.grow(light); this.layers = hairLayers;
     // Face anchors measured on this very face.
@@ -99,23 +105,19 @@ export class Fighter {
       for (let i = 0; i < uv.count; i++) { if (part.getX(i) < 0.5) continue; const d = (uv.getX(i) - FACE_UV[k][0]) ** 2 + (uv.getY(i) - FACE_UV[k][1]) ** 2; if (d < best) { best = d; at = i; } }
       this.face[k] = new THREE.Vector3().fromBufferAttribute(pos, at).sub(J.head);
     }
-    this.eyes = [1, -1].map((s) => {
-      const m = rigid(eyeGeometry(), eyeMaterial(look.eyes), false);
-      m.userData.at = new THREE.Vector3(eye[0] * s, eye[1], eye[2]).sub(J.head);
-      m.userData.r = eye[3] * 0.985;
-      return m;
-    });
-    this.mouth = rigid(mouthguard(this.face.mouth), new THREE.MeshStandardMaterial({ color: look.guard || GUARD, roughness: 0.3, vertexColors: true }), false);
+    this.eyes = layer(rigid(eyeGeometry(), eyeMaterial(look.eyes), false, 2), 0.2); this.eyes.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.owned.push(this.eyes); // both in one draw
+    this.sockets = [1, -1].map((s) => new THREE.Vector3(eye[0] * s, eye[1], eye[2]).sub(J.head)); this.ball = eye[3] * 0.985;
+    this.mouth = rigid(mouthguard(this.face.mouth), hollow(new THREE.MeshStandardMaterial({ color: look.guard || GUARD, roughness: 0.3, vertexColors: true })), false); layer(this.mouth, 0.2);
     const gm = look.mitts ? mittMaterial : gloveMaterial, gg = look.mitts ? mittGeometry : gloveGeometry;
     this.wear = { L: worn(), R: worn() }; // how each glove sits on its arm: see gear.js
     if (look.mitts) this.rig.wrist = null; // a coach holds the pads up with his wrists bent back
     this.gloveMat = { L: gm(look.gloves, this.wear.L), R: gm(look.gloves, this.wear.R) }; // one each: they glow separately
-    this.gloves = { L: rigid(gg(1), this.gloveMat.L), R: rigid(gg(-1), this.gloveMat.R) };
+    this.gloves = { L: layer(rigid(gg(1), this.gloveMat.L), -0.2), R: layer(rigid(gg(-1), this.gloveMat.R), -0.2) };
     this.gloveSize = 0.5 + 0.5 * (this.rig.len.handL / 0.1158);
     if (!look.mitts) { const c = (this.cuff = forearm(light, J, this.gloveSize)); for (const s of 'LR') { this.wear[s].uFit.value.set(c.wrist, c.mouth); const d = (this.gloves[s].customDepthMaterial = gloveShadow(this.wear[s])); this.owned.push(d); } }
     const bm = bootMaterial(look.boots);
-    this.boots = [1, -1].map((s) => { const g = bootGeometry(id, s); this.owned.push(g); return skinned(g, bm); });
-    this.trunks = skinned(shortsGeometry(id), shortsMaterial(look.shorts));
+    { const g = bootsGeometry(id); this.owned.push(g); this.boots = [layer(skinned(g, bm), -0.2)]; } // both in one draw
+    this.trunks = layer(skinned(look.clothes ? trousersGeometry(id, light) : shortsGeometry(id), shortsMaterial(look.clothes ? trousers(look.clothes) : look.shorts)), -0.2);
     this.trunks.geometry.computeBoundingBox();
     { const b = this.trunks.geometry.boundingBox; this.skinMat.userData.u.uTrunks.value.set(b.min.y, b.max.y - 0.035); } // hidden thighs shrink a little under the cloth
     this.owned.push(bm, this.gloveMat.L, this.gloveMat.R, this.trunks.geometry, this.trunks.material, this.mouth.geometry, this.mouth.material);
@@ -144,7 +146,7 @@ export class Fighter {
    */
   groom(look) {
     const was = this.look, cut = (l) => JSON.stringify([l.hair.style, l.hair.len, l.beard]), key = (l) => JSON.stringify([l.hair, l.beard, l.browCol]); if (key(look) === key(was)) return false;
-    groomSkin(this.skinMat, look); this.body0 ||= boxerGeometry(this.id, 0, look.clothes ? 0 : look.cut ?? 1).geometry;
+    groomSkin(this.skinMat, look); if (!this.body0) { this.body0 = boxerGeometry(this.id, 0, look.clothes ? 0 : look.cut ?? 1).geometry; if (this.own) carve(this.body0, this.own.by, this.own.at); }
     if (!this.hair) this.grow(this.body0); else {
       const old = this.hair.geometry, now = trim(this.hair, this.body0, this.skinMat, this.J, this.layers, cut(look) !== cut(was)); if (now !== old) this.hair.visible = !!now;
       if (now && now !== old) { this.owned[this.owned.indexOf(old)] = now; this.hair.geometry = now; old.dispose(); }
@@ -158,7 +160,7 @@ export class Fighter {
     const bare = this.bare; this.hands('gloves');
     const was = this.look, swap = (old, now) => { const i = this.owned.indexOf(old); if (i >= 0) this.owned[i] = now; old.dispose(); return now; };
     if (!alike(look.gloves, was.gloves)) for (const s of 'LR') this.gloves[s].material = this.gloveMat[s] = swap(this.gloveMat[s], (look.mitts ? mittMaterial : gloveMaterial)(look.gloves, this.wear[s]));
-    if (!alike(look.shorts, was.shorts)) { const old = this.trunks.material, t = old.userData.u.uCloth.value; this.trunks.material = swap(old, shortsMaterial(look.shorts)); t.dispose(); }
+    if (!alike(look.shorts, was.shorts) && !look.clothes) { const old = this.trunks.material, t = old.userData.u.uCloth.value; this.trunks.material = swap(old, shortsMaterial(look.shorts)); t.dispose(); }
     if (!alike(look.boots, was.boots)) { const m = swap(this.boots[0].material, bootMaterial(look.boots)); for (const b of this.boots) b.material = m; }
     if (this.wraps && !alike(look.wraps, was.wraps)) for (const s of 'LR') this.wraps.mat[s] = swap(this.wraps.mat[s], wrapMaterial(look.wraps, this.skinMat, this.wraps.wear[s]));
     if (look.guard !== was.guard) this.mouth.material.color.set(look.guard || GUARD);
@@ -174,14 +176,27 @@ export class Fighter {
   /** The cloth of the trunks left behind by the hips, in metres. */
   swing(v) { this.trunks.material.userData.u.uSway.value.set(v.x, v.y, v.z, Math.min(0.012, Math.hypot(v.x, v.y, v.z) * 0.3)); }
 
+  /** What stands close to his skin and takes light from it: his fists, forearms and head, and the nearest fist of whoever is in front of him. x, y, z in the world, w how thick. */
+  near() {
+    const N = this.skinMat.userData.u.uNear.value, r = this.rig, k = r.scale, P = this.group.parent, bare = this.bare ? 0.05 : 0.088 * this.gloveSize; let n = 0, best = 1, next = 1; N[5].w = 0;
+    for (const s of 'LR') { v1.copy(r.p['hand' + s]).lerp(r.anchor['fist' + s], 0.62); N[n++].set(v1.x, v1.y, v1.z, bare); v1.copy(r.p['fore' + s]).lerp(r.p['hand' + s], 0.45); N[n++].set(v1.x, v1.y, v1.z, 0.052 * k); }
+    v1.copy(r.anchor.head); N[4].set(v1.x, v1.y, v1.z, 0.098 * k);
+    if (P) for (const o of P.children) { const q = o.userData.rig; if (!q || q === r) continue; for (const s of 'LR') { v1.copy(q.p['hand' + s]).lerp(q.anchor['fist' + s], 0.62); const d = v1.distanceTo(r.anchor.head); if (d < best) { next = best; best = d; N[5].set(v1.x, v1.y, v1.z, 0); } else if (d < next) next = d; } }
+    N[5].w = 0.085 * Math.min(1, (next - best) * 8); // it fades out before the other fist becomes the nearest one: nothing jumps from one to the other
+  }
+
+  /** Boxers are drawn before the hall that they hide, unless the place has a sky that is painted over whatever is there: then after that. */
+  order() {
+    const P = this.group.parent; let at = ORDER.boxer; if (P) for (const o of P.children) { const k = (o.userData.sky ??= paintedOver(o)); if (k >= at && o.visible) at = k + 1; }
+    if (at === this.at) return; this.at = at; for (const o of this.group.children) if (o.userData.layer !== undefined) o.renderOrder = at + o.userData.layer;
+  }
+
   /** Pushes the solved rig into every mesh. */
   sync() {
     const r = this.rig.commit(), hp = r.p.head, hq = r.q.head;
-    for (const e of this.eyes) {
-      q1.setFromEuler(e1.set(this.gaze.x, this.gaze.y, 0)).premultiply(hq);
-      e.matrix.compose(v1.copy(e.userData.at).applyQuaternion(hq).add(hp), q1, v2.setScalar(e.userData.r));
-      e.matrixWorld.copy(e.matrix);
-    }
+    q1.setFromEuler(e1.set(this.gaze.x, this.gaze.y, 0)).premultiply(hq); v2.setScalar(this.ball);
+    for (let i = 0; i < 2; i++) this.eyes.setMatrixAt(i, m1.compose(v1.copy(this.sockets[i]).applyQuaternion(hq).add(hp), q1, v2));
+    this.eyes.instanceMatrix.needsUpdate = true; this.order(); this.near();
     this.mouth.matrix.compose(hp, hq, v2.setScalar(1));
     this.mouth.matrixWorld.copy(this.mouth.matrix);
     for (const s of ['L', 'R']) {
@@ -207,16 +222,18 @@ export class Fighter {
   }
 }
 
+/** Nothing shines in the dark behind a gum shield: there it is a metal as black as it is, which gives back no lamp. */
+const hollow = (m) => { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 1.0 - step(0.2, vColor.r);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vColor.r < 0.2 ? 1.0 : roughness;'); }; m.customProgramCacheKey = () => 'mouth'; return m; };
 /** Curved gum shield just behind the lips and the dark hollow behind it, in head space. */
 function mouthguard(at) {
   const g = new THREE.BufferGeometry(), P = [], C = [], I = [], n = 14;
   const strip = (rows, w, col) => {
     const o = P.length / 3;
-    for (const [dy, dz] of rows) for (let i = 0; i <= n; i++) { const x = (i / n - 0.5) * w; P.push(x, at.y + dy, at.z - 0.0085 + dz - x * x * 20); C.push(...col); }
+    for (const [dy, dz, wide = w, lit = 1] of rows) for (let i = 0; i <= n; i++) { const x = (i / n - 0.5) * wide, k = lit < 1 ? lit * (i % 2 ? 0.68 : 1) * (1 - 0.35 * (2 * i / n - 1) ** 2) : 1; P.push(x, at.y + dy, at.z - 0.0085 + dz - x * x * 20); C.push(...col.map((c) => c * k)); }
     for (let r = 0; r < rows.length - 1; r++) for (let i = 0; i < n; i++) { const a = o + r * (n + 1) + i, b = a + n + 1; I.push(a, a + 1, b + 1, a, b + 1, b); }
   };
-  strip([[-0.0085, 0.0], [-0.007, 0.0022], [0.007, 0.0022], [0.0085, 0.0]], 0.05, [1, 1, 1]);
-  strip([[-0.045, -0.006], [-0.020, -0.004], [0.012, -0.004]], 0.056, [0.05, 0.008, 0.01]);
+  strip([[-0.0085, 0.0, 0.05, 0.50], [-0.0060, 0.0022, 0.05, 0.74], [-0.0005, 0.0022, 0.05, 0.66], [0.0085, 0.0, 0.05, 0.46]], 0.05, [1, 1, 1]); // the prints of the teeth, and the shadow of the lip on it: never under the 0.2 of hollow()
+  strip([[-0.032, -0.020, 0.024], [-0.022, -0.012, 0.044], [-0.012, -0.008, 0.054], [0.012, -0.006]], 0.054, [0.05, 0.008, 0.01]); // as deep as a mouth opens and no more: it draws back and narrows as it goes down, or it comes out under a small chin
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   g.setIndex(I);

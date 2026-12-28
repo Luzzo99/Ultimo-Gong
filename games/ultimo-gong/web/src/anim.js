@@ -11,7 +11,7 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ss = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 const outCubic = (x) => 1 - (1 - clamp(x)) ** 3;
 const inQuad = (x) => clamp(x) ** 2;
-const v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), goal = new THREE.Vector3();
+const v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Quaternion(), goal = new THREE.Vector3(), mid = new THREE.Vector3(), cheek = new THREE.Vector3();
 const HANDS = [], ARMS = ['cla', 'han', 'dir', 'dor', 'pol']; // channels of the arms
 for (const s of 'LR') for (const k of ARMS) for (let i = 0; i < (k === 'cla' ? 2 : 3); i++) HANDS.push(CH[k + s] + i);
 
@@ -293,9 +293,9 @@ export class Animator {
    *  the height, the hips part of the way, the back all the rest. What you see is what counts. */
   leanTo(T, o, a) {
     const x = -o[0] * this.g, down = Math.max(0, -o[1]), far = Math.hypot(o[0], o[1], o[2]); if (far < 0.004) return;
-    const rig = this.rig; rig.headOf(T, goal); goal.x += x; goal.y += o[1]; goal.z += o[2];
+    const rig = this.rig; rig.headOf(T, goal, mid); cheek.subVectors(goal, mid); goal.x += x; goal.y += o[1]; goal.z += o[2];
     // Gloves by the cheeks, eyes on the other one, the shoulder of that side drawn back: the weight is ready to come up from there.
-    const tight = clamp(far / 0.22) * (a && (a.k === 'punch' || a.k === 'special') ? 0 : 1); if (tight > 0.01) this.mix(T, POSE.cover, tight * (1 - this.lowK * 0.7) * 0.8, HANDS);
+    const tight = clamp(far / 0.22) * (a && (a.k === 'punch' || a.k === 'special') ? 0 : 1); if (tight > 0.01) { const w = tight * (1 - this.lowK * 0.7) * 0.8; this.mix(T, POSE.cover, w, HANDS); cheek.lerp(rig.headOf(POSE.cover, v, mid).sub(mid), w); }
     // In a step to the side the trunk leads: it leans into it more than the hips do, and winds up for the answer.
     // The stance already leans towards the front hand: on the other side the hips have to stay behind longer for the same bend.
     const step = a && (a.k === 'side' || a.k === 'pivot') ? 1 : 0, back = step * (x < 0 ? 1 : 0.35), away = a && a.k === 'back' ? 1 : 0;
@@ -309,6 +309,8 @@ export class Animator {
       T[CH.spn] += (ex * s + ez * c) * 1.55; T[CH.spn + 2] -= (ex * c - ez * s) * 1.55; T[CH.pel + 1] += ey;
       if (Math.abs(ex) + Math.abs(ey) + Math.abs(ez) < 0.004) break;
     }
+    // The trunk has bent under the head: the gloves stay by the cheeks they were at.
+    if (tight > 0.01) { rig.headOf(T, v, mid).sub(mid).sub(cheek).multiplyScalar(tight); for (const c of 'LR') { const H = CH['han' + c]; T[H] += v.x; T[H + 1] += v.y; T[H + 2] += v.z; } }
   }
 
   punchPose(T, real, b, foe, fresh, dt) {
@@ -332,9 +334,10 @@ export class Animator {
         }
         if (S.turn) at.y = clamp(at.y, this.sent.y - 0.05 * k, this.sent.y + 0.05 * k); // and then it goes round level
         const covered = (this.onGlove = a.type === 'body' ? foe.lowK > 0.5 : foe.guardK > 0.5);
-        const near = (a.type === 'straight' ? 0.148 : a.type === 'body' ? 0.135 : a.type === 'hook' ? 0.02 : 0.045) + (covered ? (a.type === 'hook' ? 0.05 : 0.10) : 0);
+        const up = a.type === 'upper' && !covered && !a.missed ? ss((a.t - hit) / 0.12) : 0; // under the chin, and up in front of the face that it has lifted: there the fist ends its way
+        const near = (a.type === 'straight' ? 0.148 : a.type === 'body' ? 0.135 : a.type === 'hook' ? 0.02 : 0.055 + 0.13 * up) + (covered ? (a.type === 'hook' ? 0.05 : 0.10) : 0);
         const sideways = a.type === 'hook' ? (a.side === 'L' ? 1 : -1) * (0.135 + (covered ? 0.05 : 0)) : 0;
-        const down = a.type === 'upper' ? -0.165 - (covered ? 0.03 : 0) : a.type === 'body' ? 0 : over ? 0.05 : S.turn ? -0.01 - clamp((at.y / this.rig.scale - 1.60) * 0.3, 0, 0.065) : -0.005; // a hook at a taller man goes to the jaw
+        const down = a.type === 'upper' ? (covered ? -0.195 : -0.125 + 0.22 * up) : a.type === 'body' ? 0 : over ? 0.05 : S.turn ? -0.01 - clamp((at.y / this.rig.scale - 1.60) * 0.3, 0, 0.065) : -0.005; // a hook at a taller man goes to the jaw
         // -n,-co points back to the attacker; his left is (co, -n)
         this.aimPos.set(at.x - n * near * k + co * sideways * k, at.y + down * k, at.z - co * near * k - n * sideways * k);
         const sh = this.rig.p['arm' + (this.g > 0 ? c : c === 'L' ? 'R' : 'L')], room = (this.aimPos.x - sh.x) * n + (this.aimPos.z - sh.z) * co - 0.34 * this.rig.scale; // too close to stretch the arm: hit from where the fist can be
@@ -363,7 +366,7 @@ export class Animator {
     if (!a.feint && strike > 0) {
       const k = clamp(strike), bow = Math.sin(Math.PI * k) * (a.t < hit ? 1 : 0), H = CH['han' + c];
       for (let i = 0; i < 3; i++) T[H + i] += S.arc[i] * bow;
-      this.aimW = a.t < hit ? k * k * (3 - 2 * k) : (1 - ss((a.t - hit) / (thru ? 0.10 : 0.12)));
+      this.aimW = a.t < hit ? k * k * (3 - 2 * k) : (1 - ss((a.t - hit - (a.type === 'upper' ? 0.05 : 0)) / (thru ? 0.10 : 0.12)));
       if (a.missed) this.aimW *= a.t < hit ? 1 : 0.6;
     }
     }
@@ -484,6 +487,7 @@ export class Animator {
     rig.root.x = B.x; rig.root.z = B.z;
     rig.solve(P);
     rig.mix(F.snap, 1 - ss(u / 0.42));
+    F.sink ??= Math.max(0, -rig.sole('L'), -rig.sole('R'), 0.055 * rig.scale - Math.min(rig.p.shinL.y, rig.p.shinR.y)); rig.ashore(F.sink * (1 - ss(u / 0.12))); // as deep as he lay, for a moment; then on the canvas
     if (u >= 1) { this.fall = null; this.key = ''; }
   }
 

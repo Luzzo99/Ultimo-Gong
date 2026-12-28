@@ -78,7 +78,7 @@ function anchor(geo) {
   geo.setAttribute('foot', new THREE.BufferAttribute(a, 1)); geo.computeBoundingSphere(); geo.boundingSphere.radius += 7; return geo;
 }
 const LUNGOMARE = {
-  build: (k) => stretch(k, 0), gym: true, amb: ['#8e93b8', '#6f5a5c'], fog: HAZE, exposure: 1.0, lift: '#0a0812', gain: [1.02, 1.0, 0.98], sat: 1.04,
+  build: (k) => stretch(k, 0), gym: true, planks: false, amb: ['#8e93b8', '#6f5a5c'], fog: HAZE, exposure: 1.0, lift: '#0a0812', gain: [1.02, 1.0, 0.98], sat: 1.04,
   key: ['#ffb47a', 215], rims: [['#ffd0a8', 1.15], ['#8fb0e8', 1.5]], hemi: ['#a9b4dc', '#8a6a5c', 1.35], env: ['#ffae6e', '#93a8e0', '#5a4a52'], beams: [], beam: ['#ffffff', 0], dust: ['#ffffff', 0],
 };
 ARENAS.lungomare = LUNGOMARE;
