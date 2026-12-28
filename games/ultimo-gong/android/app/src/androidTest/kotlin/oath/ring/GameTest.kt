@@ -51,7 +51,8 @@ class GameTest {
     private val save = """{"v":2,"name":"Prova","id":"p_nino","lesson":true,"swipe":true,"flow":true,"born":5,"n":9,"fights":8,"advice":0,"sessions":6,"beaten":["bullone","metronomo"],"won":[],"at":"italia","set":{"quality":1}}"""
 
     @Before fun begin() { career.writeText(save); shell("settings put secure immersive_mode_confirmations confirmed"); scenario = ActivityScenario.launch(MainActivity::class.java); scenario.onActivity { screen = it } }
-    @After fun end() { try { picture("99-fine") } finally { phone?.back(); scenario.close() } }
+    /** The page goes first: closing the scenario waits too for an app that has nothing to do, and with the page still drawing it has taken up to five minutes. */
+    @After fun end() { try { picture("99-fine") } finally { phone?.back(); runCatching { on { it.page.close() } }; scenario.close() } }
 
     // ---- small tools -----------------------------------------------------------------------------------
     /** On the main thread, in its turn. Not scenario.onActivity, nor scenario.state: they wait first for an app that has nothing to do, and with a page that draws all the time every question took most of a minute. */
