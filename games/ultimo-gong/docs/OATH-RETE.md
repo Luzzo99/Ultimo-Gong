@@ -32,11 +32,13 @@ Dell'incontro dal vivo:
 L'incontro vero si svolge sul server, con le stesse regole del gioco. Il telefono manda solo i comandi («gancio
 sinistro», «schivata a destra») e riceve ciò che è successo. Colpi a segno, danni, cadute e vincitore non passano mai
 dal telefono: chi lo modifica non può assegnarsi niente. Ogni comando viene controllato e riscritto dal server; più di
-60 messaggi al secondo vengono scartati.
+60 messaggi al secondo vengono scartati. Chi continua (300 di troppo, o 600 fuori dall’incontro) si trova la linea chiusa: può rientrare, e gli costa come una
+linea caduta.
 
-**Dell'avversario un telefono riceve solo quello che si vede.** Posizione, pugno in volo, guardia, vita, fiato, conteggio, come sta in piedi. Non
-riceve i comandi che aspettano, la grinta, l'equilibrio, quanto dura uno sbilanciamento, la serie in corso, quanto pesa un colpo, né se i piedi li muove
-lui o l'istinto. Al posto di quei valori il telefono mette un valore neutro (`CALM` e `view` in `web/src/net.js`). Chi legge la linea con un programma non
+**Dell'avversario un telefono riceve solo quello che si vede.** Posizione, pugno in volo, guardia, vita, fiato, conteggio, come sta in piedi, se è stordito. Non
+riceve i comandi che aspettano, la grinta, l'equilibrio, quanto dura uno sbilanciamento, tra quanto finisce uno stordimento, la serie in corso, né se i piedi li muove
+lui o l'istinto. Di un colpo sulla guardia sa solo se era leggero, medio o pesante, quanto basta per il suono. La durata dello stordimento arriva in un caso solo: quando
+si ha una mossa finale pronta, perché lì il pulsante sullo schermo mostra il tempo che resta. Al posto di quei valori il telefono mette un valore neutro (`CALM` e `view` in `web/src/net.js`). Chi legge la linea con un programma non
 trova niente di più di quello che c'è sullo schermo. Resta possibile far giocare un programma al proprio posto: è un'amichevole, e non c'è niente da vincere.
 
 **Il caso lo tira il server, un numero alla volta.** Prima mandava ai telefoni il seme con cui si potevano calcolare tutti i tiri dell'incontro; adesso
@@ -95,18 +97,22 @@ dovrebbe notare. Quanto si senta davvero lo può dire solo una partita tra due t
 Il server si paga a secondi di veglia. Il piano gratuito ne dà 104.000 al giorno a tutti insieme (13.000 GB-s, 128 MB a stanza). Misurato con il server vero su
 un Cloudflare finto (`tests/cloud.mjs`), contando dieci secondi per ogni risveglio, che è il massimo:
 
-| Un computer solo, per un giorno intero | Prima | Adesso |
+| Un computer solo, per un giorno intero | All’inizio | Adesso |
 | --- | --- | --- |
-| Apre 60 stanze al minuto e non dice niente | il giorno gratuito di tutti finito in **7,6 minuti**, 122 $ al giorno sul piano a pagamento | 11% del giorno gratuito, 0,02 $ |
-| Le apre e ci parla ogni secondo | lo stesso | 13% |
+| Apre 60 stanze al minuto e non dice niente | il giorno gratuito di tutti finito in **7,6 minuti**, 122 $ al giorno sul piano a pagamento | 13% del giorno gratuito, 0,02 $ |
+| Le apre, ci parla e bussa due volte alla stessa porta | lo stesso | 11% |
 | Prova 60 codici al minuto che nessuno ha creato | lo stesso | 14% |
-| Tiene sei incontri insieme, con rivincite, per sempre | senza limite | 12% |
+| Tiene sei incontri insieme, con rivincite, per sempre | senza limite | 11% |
 
 Una stanza dove si aspetta un amico **dorme**: dieci minuti di attesa costano al massimo venti secondi di veglia. Sul motore di Cloudflare, su questo computer, si è
 visto il server addormentarsi con la linea aperta e svegliarsi all'arrivo dell'amico.
 
 Ogni indirizzo di rete può avere 6 stanze aperte insieme, crearne 6 al minuto e tenere sveglio il server per 3 ore al giorno, circa 35 incontri interi (`rate.rooms` in
-`server/config.js`). Chi va oltre finisce l'incontro che sta facendo e legge di riprovare domani.
+`server/config.js`). Una stanza dice quanto ha consumato ogni due minuti, non solo alla fine. Chi va oltre finisce l'incontro che sta facendo e legge di riprovare domani;
+una stanza dove nessuno combatte viene chiusa.
+
+Questi numeri contano i secondi di veglia. Le **richieste** sono un'altra cosa: anche una bussata respinta è una richiesta, e nessuna riga scritta nel server può
+evitarlo. Vedi «Quello che questi limiti non fermano» in [server/README.md](../server/README.md).
 
 ## Quando qualcosa va storto
 
@@ -115,12 +121,14 @@ Ogni indirizzo di rete può avere 6 stanze aperte insieme, crearne 6 al minuto e
 | Cade la linea o si apre un'altra app | L'incontro si ferma. Si può mancare **10 secondi alla volta e 20 in tutto l'incontro**; ogni volta conta almeno un secondo. Poi è sconfitta per abbandono. L'altro legge quanti secondi restano e che poi ha vinto; chi torna legge quanti secondi ha ancora |
 | Linea muta senza che nessuno se ne accorga | Dopo 3 secondi il server ferma l'incontro |
 | Mancano tutti e due insieme | Il tempo di nessuno dei due corre. Dopo 10 secondi l'incontro è annullato: nessuno ha vinto e nessuno ha perso. Chi torna entro un minuto lo legge e può chiedere la rivincita |
-| La pagina si ricarica, o l'app si chiude e si riapre, durante un incontro | Il gioco torna **da solo** al suo angolo. L'incontro aspetta che l'abbia di nuovo sullo schermo, dentro i 20 secondi |
+| La pagina si ricarica, o l'app si chiude e si riapre, durante un incontro | Il gioco torna **da solo** al suo angolo. L'incontro aspetta che l'abbia di nuovo sullo schermo, dentro i 20 secondi. I pugni, la guardia e la rialzata valgono da subito |
 | Lo stesso, prima del gong o mentre si manda l'invito | Si legge «Eri nella sfida…» e si torna al proprio posto. Chi aspetta un amico ha 10 minuti, chi ha già l'amico lì 3 |
 | Lo stesso posto aperto da due finestre | Vale l'ultima che lo chiede; l'altra lo legge. Una seconda finestra non prende il posto di una che è in uso |
 | Si pubblica una versione nuova del server | Gli incontri in corso hanno un quarto d'ora per finire. Quelli che restano sono annullati: nessuno ha perso, è scritto sullo schermo, e si può ricominciare subito |
 | Sfida dimenticata aperta | Si chiude dopo un quarto d'ora |
-| Codice sbagliato, sfida piena, server spento, gioco vecchio, troppe sfide da questa rete | Un messaggio dice quale, con la via d'uscita |
+| Codice sbagliato, sfida piena, server spento, gioco vecchio, troppe sfide aperte, troppi codici sbagliati, troppe richieste | Un messaggio dice quale, con la via d'uscita |
+| Qualcuno con il codice occupa la porta mentre a uno dei due cade la linea | Chi ha un posto rientra lo stesso: se trova folla riprova da solo, e non perde il posto |
+| Tante assenze brevissime, una dopo l'altra | Ognuna conta un secondo: dopo venti è abbandono, anche se in tutto è mancato pochissimo |
 
 ## Provato
 
@@ -129,11 +137,13 @@ Ogni indirizzo di rete può avere 6 stanze aperte insieme, crearne 6 al minuto e
 - Il nastro di un incontro, rigiocato, è lo stesso incontro: 800 su 800 (`web/src/tape.js`, prova in `tests/ring.test.mjs`). I nastri degli allenamenti
   controllati dal server danno lo stesso punteggio del telefono (`tests/training-server.test.mjs`).
 - Due pagine vere in Chrome e il server sul motore di Cloudflare, su questo computer: invito, incontro, uno sconosciuto con il codice (legge che la sfida è
-  al completo e l'incontro non se ne accorge), pagina ricaricata a metà ripresa (di nuovo sul ring da sola dopo 5,5 secondi), linea tagliata dieci volte
-  (l'incontro va avanti, gli restano 4 dei 20 secondi), via tutti e due (nessuno ha vinto), rivincita con 150 ms per direzione e due pacchetti su cento
+  al completo e l'incontro non se ne accorge), pagina ricaricata a metà ripresa (di nuovo sul ring da sola dopo 5,7 secondi), linea tagliata dieci volte
+  (l'incontro va avanti, gli restano 3 dei 20 secondi), via tutti e due (nessuno ha vinto), rivincita con 150 ms per direzione e due pacchetti su cento
   persi (nessuna interruzione, correzione media dell'avversario 2 cm), versione nuova del server a metà incontro (annullato, si ricomincia). Il ring
   non veniva disegnato, perché quel computer non ha una scheda grafica: si guardavano scritte e comportamento.
-- Pagina ricaricata a metà ripresa nel motore di Safari: di nuovo sul ring da sola dopo 7 secondi.
+- Le stesse due pagine e il server su questo computer: dopo 109 tocchi e la pagina ricaricata, il primo pugno conta dopo 0,6 secondi e poi contano tutti (24 su 24).
+  Con otto sconosciuti fermi alla porta, chi ha perso la linea rientra lo stesso. L'avviso di attesa non copre la mossa pronta su 844×390, 667×375, 568×320 e 320×568.
+- Pagina ricaricata a metà ripresa nel motore di Safari: di nuovo sul ring da sola dopo 6 secondi, e i pugni contano.
 - Una carriera avviata resta identica dopo gli incontri in rete.
 - Prima di queste modifiche, due giocatori simulati sul server di prova (staging) di Cloudflare, 40 secondi: colpi, due conteggi, andata e ritorno di
   circa 140 ms. Con il server di adesso su internet non è ancora stato fatto.
