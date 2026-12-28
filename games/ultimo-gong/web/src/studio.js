@@ -105,13 +105,13 @@ export class Studio {
   close() { clearTimeout(this.timer); this.timer = 0; this.app.lobby.reshape(this.career.player()); this.app.mirror(); }
 
   // ---- his portrait --------------------------------------------------------------------------------------------
-  /** The picture of his face, wherever the game shows it: taken again only when he has changed. */
+  /** The pictures of him, wherever the game shows them: taken again only when he, or what he wears on them, has changed. */
   portrait() {
-    const made = this.career.s.made;
-    if (!made) { OWN_FACE.url = ''; keep('', ''); return; }
+    const made = this.career.s.made, put = (q) => { OWN_FACE.url = q.url; OWN_FACE.poster = q.poster; };
+    if (!made) { put({ url: '', poster: '' }); keep('', null); return; }
     if (shaped(made) && !ready()) return; // not before his shapes are here
-    const mark = JSON.stringify([this.from, made]); let url = kept(mark);
-    if (!url && this.app.stage) { const p = this.career.player(); url = shoot(this.app.stage.r, p.id, p.look, p.south); keep(mark, url); }
-    OWN_FACE.url = url;
+    const p = this.career.player(), g = this.career.s.gear, mark = JSON.stringify([this.from, made, g.gloves, g.shorts, p.south]); let pics = kept(mark);
+    if (!pics && this.app.stage) { pics = shoot(this.app.stage.r, p.id, p.look, p.south); keep(mark, pics); }
+    if (pics) put(pics);
   }
 }

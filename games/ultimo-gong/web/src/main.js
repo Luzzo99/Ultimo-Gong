@@ -593,7 +593,7 @@ export class App {
   async fight(id, free = null) {
     const p = free ? null : stop(id === 'it-title' ? '' : id), s = this.career.s, c = free || (p ? card(p, s.cup?.id === p.id ? s.cup.step : 0, levelOf(s, p)) : null), f = c ? c.foe : foeById(id === 'it-title' ? 'santoro' : id), me = free ? free.me : this.career.player(), S = this.sound; if (!f || this.mode === 'loading') return;
     if (!free) this.career.travel(p ? p.zone : 'italia'); this.card = c; const carry = c && c.step ? s.cup.hp : 1, H = CIRCUITS[f.circuit], net = c && c.net;
-    this.mode = 'loading'; this.loading = true; this.veil(false); this.hud.clear(); this.input.enable(false); this.sound.ui('cut'); await this.ui.wipe(); if (this.mode !== 'loading') return; this.ui.vs(me, f, c);
+    this.mode = 'loading'; this.loading = true; this.veil(false); this.hud.clear(); this.input.enable(false); this.sound.ui('cut'); await this.ui.wipe(); if (this.mode !== 'loading') return; if (me.key === 'me') this.studio.portrait(); this.ui.vs(me, f, c);
     // Against another phone the fight may stop being wanted while it is put together: the other one has gone.
     const unwanted = () => { if (!net || !net.dead) return false; this.loading = false; if (this.bout) this.dropBout(); this.toHall('multi'); return true; };
     S.play('stamp', { at: 0.02 }); S.play('stamp', { at: 0.22, r: 0.9 }); S.play('stamp', { at: 0.42, r: 0.75, v: 1.2 }); S.music(c ? c.song : H.id, 0.25); S.muffle(false);
@@ -748,9 +748,9 @@ export class App {
       case 'wallbreak': h.pop(C.wallbreak, 'bad'); break;
       case 'shove': S.play('swish', { v: 0.5, r: 0.7 }); h.pop(C.shove, 'sm'); break;
       case 'knockdown': h.hush(); S.play('crush', { v: 1.2, room: 0.5 }); S.cheer(1); S.muffle(true, !me); S.target = 0.25; this.buzz('heavy'); this.input.release(); if (me) h.soon(1500, () => { if (m.phase === 'count' && !m.count.up && !m.count.tko) h.rise(true); }); break;
-      case 'thud': S.play('thud', { v: 1 }); this.buzz('heavy'); h.big(C.down, '', 1300, 'high'); break; // the word lands with the body
+      case 'thud': S.play('thud', { v: 1 }); this.buzz('heavy'); h.big(C.down, '', 1000, 'high'); break; // the word lands with the body, and is gone before the count
       case 'count': S.play('tock', { v: 0.8, room: 0.4 }); h.number(e.n); break;
-      case 'getup': h.rise(false); h.pop(C.up, 'sm'); S.cheer(0.8); break;
+      case 'getup': h.rise(false); h.number(0); h.pop(C.up, 'sm'); S.cheer(0.8); break;
       case 'resume': S.muffle(false); break;
       case 'over': h.hush(); this.finish(e); break;
       case 'mind': { const M = T.mind; if (e.k === 'state') h.mind(M.state[e.v]); else if (e.k === 'read') { h.mind(M.read[e.what === 'guard' ? e.v : e.what], true); S.play('tick', { v: 0.3, r: 0.8 }); } else if (e.k === 'lost') h.mind(M.lost, true); else if (e.k === 'tired') h.mind(M.tired, true); break; }

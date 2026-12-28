@@ -40,7 +40,7 @@ export function bagMesh() {
   const link = new THREE.TorusGeometry(0.030, 0.008, 5, 10); const chain = new THREE.InstancedMesh(link, steel, 40), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = V(1, 1.35, 1);
   for (let i = 0; i < 40; i++) chain.setMatrixAt(i, m.compose(t1.set(0, -1.30 + i * 0.062, 0), q.setFromEuler(e.set(0, i % 2 ? PI / 2 : 0, 0)), one));
   for (let i = 0; i < 4; i++) { const a = i * PI / 2 + 0.4, s = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.25, 5), steel); s.position.set(Math.cos(a) * 0.07, -1.37, Math.sin(a) * 0.07); s.rotation.set(Math.sin(a) * -0.6, 0, Math.cos(a) * 0.6); pivot.add(s); }
-  pivot.add(chain); pivot.userData = { body, skin: b };
+  pivot.add(chain); pivot.userData = { body, skin: b, hangs: { y: -2.52, r: 0.24 } }; // hangs: how far under the hook its end is, and how wide: see Shade in ground.js
   return pivot;
 }
 /** Jump rope: a tube whose points are recomputed every frame. */
@@ -71,6 +71,10 @@ export function markMesh() {
   const c = document.createElement('canvas'); c.width = 4; c.height = 64; const g = c.getContext('2d'), q = g.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, '#000'); q.addColorStop(0.6, '#3a2408'); q.addColorStop(1, '#c98a2a'); g.fillStyle = q; g.fillRect(0, 0, 4, 64);
   const lit = (o) => new THREE.MeshBasicMaterial({ color: '#ffb52e', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, ...o }), m = new THREE.Group();
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.235, 0.29, 44), lit({ opacity: 0.95 })), disc = new THREE.Mesh(new THREE.CircleGeometry(0.235, 44), lit({ opacity: 0.22 })), glow = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.265, 0.85, 40, 1, true), lit({ map: new THREE.CanvasTexture(c), opacity: 0.75 })), time = new THREE.Mesh(new THREE.RingGeometry(0.285, 0.315, 52), lit({ opacity: 0.8 }));
+  glow.material.onBeforeCompile = (s) => { // light in the air has no edge: it thins out where one looks along it
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vE;').replace('#include <project_vertex>', '#include <project_vertex>\nvE = abs(dot(normalize(normalMatrix * normal).xz, normalize(mvPosition.xz)));');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vE;').replace('#include <opaque_fragment>', 'diffuseColor.a *= vE * vE;\n#include <opaque_fragment>');
+  }; glow.material.customProgramCacheKey = () => 'mark';
   ring.rotation.x = disc.rotation.x = time.rotation.x = -PI / 2; ring.position.y = time.position.y = 0.014; disc.position.y = 0.012; glow.position.y = 0.43; time.visible = false; m.add(ring, disc, glow, time); m.userData = { ring, glow, time, tint: (col) => { for (const x of [ring, disc, glow, time]) x.material.color.set(col); } }; m.visible = false; return m;
 }
 /** At the feet: which way the next mark is, for when it is out of sight. */

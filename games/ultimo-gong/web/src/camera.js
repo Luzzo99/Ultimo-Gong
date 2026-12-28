@@ -136,7 +136,7 @@ export function within(p, l, fov, aspect, foe, me, dt) {
 
 /**
  * A standing boxer keeps his head: tilts the aim l of a camera in p and opens its lens until these heads ({ x, y, z }) are
- * under the bars at the top of the screen. Changes l.y; returns how many degrees wider the lens has to be.
+ * under the bars at the top of the screen (on one that lies down the bars are a larger part of it). Changes l.y; returns how many degrees wider the lens has to be.
  */
 export function upright(p, l, fov, heads, top = 0.74) {
   const dx = l.x - p.x, dz = l.z - p.z, D = Math.hypot(dx, dz) || 1, tilt = Math.atan2(l.y - p.y, D), edge = Math.atan(Math.tan((fov * RAD) / 2) * top); let lack = 0;
@@ -149,6 +149,64 @@ export function upright(p, l, fov, heads, top = 0.74) {
 export function aside(p, u, b) {
   const ux = u.x - p.x, uz = u.z - p.z, bx = b.x - p.x, bz = b.z - p.z, U = Math.hypot(ux, uz) || 1, B = Math.hypot(bx, bz) || 1, d = Math.atan2(bx * uz - bz * ux, bx * ux + bz * uz);
   const lack = U < B ? 0.34 / U + 0.38 / B - Math.abs(d) : 0; return lack > 0 ? (d > 0 ? -lack : lack) : 0;
+}
+
+/** How much a boxer who stands in u is in the way of a camera in p that looks at b: he hides him, or he is too near. 0: not at all. half: half the width of the picture in
+ *  radians; with it, he is not to be cut by its edge either, with an arm that hangs into it. */
+export function veil(p, u, b, half = 0) {
+  const x = u.x - p.x, z = u.z - p.z, X = b.x - p.x, Z = b.z - p.z, U = Math.hypot(x, z) || 0.01, B = Math.hypot(X, Z) || 0.01; const d = Math.abs(Math.atan2(X * z - Z * x, X * x + Z * z)); return Math.max(0, U < B ? 0.42 / U + 0.2 / B - d : 0, (1.1 - U) * 1.2) + (half && U < B && d < half + 0.4 / U ? 0.2 : 0);
+}
+
+export const IN = 2.74, inside = (v) => clamp(v, -IN, IN); // cameras stay inside the ropes, or one of them fills the screen
+/** How far one can go from (x, z) along a bearing before the ropes, r at the most. */
+export const room = (x, z, a, r) => { const s = Math.sin(a), c = Math.cos(a); return Math.max(0.3, Math.min(r, s ? (Math.sign(s) * IN - x) / s : r, c ? (Math.sign(c) * IN - z) / c : r)); };
+/** The count, seen from beside the face of the one on the canvas or from above, not from behind his skull, with the one who waits always in the picture. h: his head; face, crown: where it looks, where its top points
+ *  (unit); u: the head of the other one; w: how wide the screen is; side: +-1, the side it would rather be on; low: he has to lie above the thumb pads. Over the head of the other one there is room for the bars and for the count. at: the place chosen when the count began; without it, it is chosen now; from: where the other one stands when it is chosen, on his way to u.
+ *  Returns the place, the eye, the target and the field: { at: { a, d, y }, p, l, fov }. */
+export function bedside(h, face, crown, u, w, side, aspect, low = false, at = null, from = u) {
+  const base = lerp(60, 46, w), most = lerp(14, 20, w), top = lerp(0.76, 0.58, w), way = Math.atan2(h.x - u.x, h.z - u.z), gap = Math.hypot(h.x - u.x, h.z - u.z);
+  const see = (s) => {
+    const p = { x: inside(h.x + Math.sin(s.a) * s.d), y: h.y + s.y, z: inside(h.z + Math.cos(s.a) * s.d) }, A = Math.atan2(h.x - p.x, h.z - p.z), B = Math.atan2(u.x - p.x, u.z - p.z) - A, by = at ? (1 - w) * clamp(Math.hypot(h.x - p.x, h.z - p.z) - Math.hypot(u.x - p.x, u.z - p.z)) : 0, m = A + Math.atan2(Math.sin(B), Math.cos(B)) / 2 * lerp(1, 0.7, by), sn = Math.sin(m), cs = Math.cos(m); let t = -0.3, need = 0;
+    for (let i = 0; i < 3; i++) { // the two of them, and some air round them, fill the picture
+      const S = Math.sin(t), C = Math.cos(t), eye = (q, y, air) => { const x = q.x - p.x, z = q.z - p.z, f = x * sn + z * cs, e = q.y + y - p.y, Z = Math.max(0.05, f * C + e * S); return [(e * C - f * S) / Z, (Math.abs(x * cs - z * sn) + air) / Z]; };
+      const [y1, x1] = eye(h, low ? -lerp(0.54, 0.22, w) : -0.16, 0.18), [y3, x2] = eye(u, lerp(0.2, 0.1, w), lerp(0.26, 0.05, by)), y2 = y3 > 0 ? y3 / top : y3; need = Math.atan(Math.max(Math.abs(y1), Math.abs(y2), Math.max(x1, x2) / aspect)) * 2 / RAD; if (i < 2) t += (Math.atan(y1) + Math.atan(y2)) / 2;
+    }
+    return { at: s, p, l: { x: p.x + sn * 2, y: p.y + Math.tan(t) * 2, z: p.z + cs * 2 }, fov: clamp(need, base, base + most), over: need - base };
+  };
+  if (at) return see(at);
+  const walk = [0, 0.35, 0.7, 1].map((k) => ({ x: lerp(from.x, u.x, k), z: lerp(from.z, u.z, k) })); // on his way to where he waits he is not to hide the one on the canvas, nor to pass through the camera
+  let best = null, least = 1e9; const r = lerp(1.55, 1.6, w);
+  for (const g of [side, -side]) for (const [v, y, R] of [0.3, 0.6, 0.9, 1.2, 1.5, 1.9, 2.3].flatMap((v) => [0.32, 0.6, 0.9, 1.15].map((y) => [v, y, r])).concat([[2.9, 1.35, gap + 1.5], [2.7, 1.35, gap + 1.2], [2.5, 1.35, gap + 1], [2.2, 1.35, gap + 0.6]])) { // the last four: past the shoulder of the one who waits, when there are ropes behind the head
+    const a = way + g * v, want = Math.sqrt(R * R - y * y), d = room(h.x, h.z, a, want), s = see({ a, d, y }), x = s.p.x - h.x, z = s.p.z - h.z, L = Math.hypot(x, y, z), f = (x * face.x + y * face.y + z * face.z) / L, c = (x * crown.x + y * crown.y + z * crown.z) / L;
+    const cost = Math.max(0, 0.42 - f) * 3 + Math.max(0, c - 0.5) * 3 + Math.max(0, -0.35 - c) * 2 + Math.max(0, s.over) * 0.03 + (s.over > most ? 3 + (s.over - most) * 0.2 : 0) + (want - d) * 0.9 + v * 0.08 + y * 0.12 + (R > r ? 0.6 : 0) + (g === side ? 0 : 0.06) + Math.max(...walk.map((q) => veil(s.p, q, h))) * 4;
+    if (cost < least) { least = cost; best = s; }
+  }
+  return best;
+}
+/** The five places that a finishing move is seen from (SHOTS, specials.js), [tall, wide]. r: how far from the middle of the two; a: how far round from the back of the one who hits;
+ *  go: how much farther round it goes while it lasts; k: how much nearer it comes; t: how long that takes. */
+const SEATS = [
+  { r: [2.45, 2.05], a: [0.62, 1.05], go: [0.14, 0.14], k: 0.95, t: 1.1 }, { r: [2.35, 1.95], a: [2.62, 2.40], go: [-0.12, -0.12], k: 0.90, t: 1.1 }, { r: [2.75, 2.35], a: [2.22, 1.95], go: [0.26, -0.42], k: 0.80, t: 2.2 },
+  { r: [2.75, 2.35], a: [2.62, 2.40], go: [-0.62, -1.05], k: 0.86, t: 2.4 }, { r: [2.55, 2.20], a: [1.30, 1.45], go: [-0.22, -0.25], k: 0.90, t: 2.2 },
+];
+const CLEAR = 1.15, WAYS = [0, 0.2, -0.2, 0.4, -0.4, 0.65, -0.65, 0.95, -0.95, 1.3, -1.3, -1.6, -1.9]; // metres from the middle of a boxer: his arms are in between
+/** Where that camera is t seconds after the cut: { x, z, d, u }. at: the place that seat() has chosen; c: the middle of the two; w: 0 tall screen, 1 wide. */
+export function ride(shot, at, c, w, t) {
+  const S = SEATS[shot], u = clamp(t / S.t), a = at.a + at.sd * u * lerp(...S.go, w), d = Math.min(room(c.x, c.z, a, at.d), at.d * lerp(1, S.k, u)); return { x: inside(c.x + Math.sin(a) * d), z: inside(c.z + Math.cos(a) * d), d, u };
+}
+/** Chooses that place, once, at the cut: { a, d, sd, off }, off when it is not the one asked for. The one that is asked for where there is room; near the ropes more to the side, or from the other one, or from behind the one who hits: never
+ *  through somebody's arm on the way, nor so near that the two of them do not fit, nor with one behind the other. way: the bearing of the back of the one who hits; sd: the side of the hand that ends it; both: where the two are. */
+export function seat(shot, c, way, sd, w, both) {
+  const S = SEATS[shot], r = lerp(...S.r, w); let best = null;
+  for (const side of [sd, -sd]) for (const v of WAYS) {
+    const at = { a: way + side * (lerp(...S.a, w) + v), sd: side, off: v !== 0 || side !== sd }; at.d = room(c.x, c.z, at.a, r); let near = 9, bad = 0;
+    for (let i = 0; i < 7; i++) {
+      const q = ride(shot, at, c, w, (S.t * i) / 6), [m, n] = both.map((b) => Math.hypot(b.x - q.x, b.z - q.z)), t = Math.atan2(both[0].x - q.x, both[0].z - q.z) - Math.atan2(both[1].x - q.x, both[1].z - q.z), gap = Math.abs(Math.atan2(Math.sin(t), Math.cos(t)));
+      near = Math.min(near, m, n); bad += Math.max(0, gap / 2 + 0.25 / Math.min(m, n) - lerp(0.38, 0.85, w)) + Math.max(0, 0.38 / Math.min(m, n) + 0.32 / Math.max(m, n) - gap - 0.08);
+    }
+    at.cost = Math.abs(v) * 0.45 + (r - at.d) + (side === sd ? 0 : 0.35) + bad * 0.8 + Math.max(0, CLEAR - near) * 12; if (!best || at.cost < best.cost) best = at;
+  }
+  return best;
 }
 
 /**

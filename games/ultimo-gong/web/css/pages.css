@@ -93,4 +93,5 @@
 }
 @media (orientation: landscape) and (max-height: 560px) { .home > :is(.sight, .note1) { grid-area: 2 / 2 / 3 / -1; } .poster .cut { height: 21rem; } }
 /* The narrowest of phones (an iPhone with the larger display zoom): what is said twice goes first. */
+@media (orientation: portrait) and (max-height: 600px) { .home:has(.note1:not(:empty)) .prime span + span { display: none; } .home:has(.note1:not(:empty)) { grid-template-rows: calc(var(--t) + 40px) minmax(min-content, 1fr) auto auto auto; } .home:has(.note1:not(:empty)) .sight { margin-top: 0; min-height: 0; } .home:has(.note1:not(:empty)) .crawl { display: none; } .home:has(.note1:not(:empty)) .prime { height: 64px; padding-top: 5px; } .home:has(.note1:not(:empty)) .prime b { font-size: 36px; } .home > .note1 { margin-top: .8rem; } } /* a small screen: the news waits, and she has a line of her own */
 @media (max-width: 340px) { .home .strap img, .train .count small { display: none; } .home .strap b { font-size: 17px; } .head h2 { font-size: min(3rem, 8.4vw); } .quick .prime { height: calc(7.4rem + var(--b)); } .quick .desk > * { margin-bottom: 0; } .lane i { height: 6.6rem; } }

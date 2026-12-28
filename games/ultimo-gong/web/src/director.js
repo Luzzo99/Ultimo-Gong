@@ -13,7 +13,7 @@ export const SHELF = {
   fighter: ['custom', 'turn'], pack: ['custom', 'turn'],
 };
 /** The locker room comes closer to see the small things. */
-export const DRAWER = { socks: SHELF.socks, wraps: SHELF.wraps, guard: SHELF.guard, band: SHELF.band };
+export const DRAWER = { socks: SHELF.socks, wraps: SHELF.wraps, guard: SHELF.guard, band: SHELF.band, boots: SHELF.boots };
 /** The shot and the scene of a page. */
 export const behind = (page, slot = '') => (page === 'market' && SHELF[slot]) || (page === 'shop' && DRAWER[slot]) || (page === 'maker' && slot === 'head' && ['mkHead', 'dress']) || PAGES[page] || PAGES.home;
 /** Who is there and what he does. hero: the player's boxer; bare: his hands are only bandaged. ring: two gym mates spar in the ring. rival: a mate, or the boxer of

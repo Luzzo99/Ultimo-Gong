@@ -1,6 +1,7 @@
 // Renderer, HDR post effects (bloom, impact blur, grade, grain) and the picture that follows the pace of the device.
 import * as THREE from 'three';
 import { Pacer } from './pacer.js';
+import { Extras } from './quality.js';
 import { tent } from './shade.js';
 
 THREE.ShaderChunk.shadowmap_pars_fragment = tent(THREE.ShaderChunk.shadowmap_pars_fragment); // before the first material is made
@@ -30,7 +31,7 @@ const LENS = `varying vec2 vUv; uniform sampler2D tSrc; uniform vec2 uTexel; uni
   void main(){ vec4 s = texture2D(tSrc, vUv); for (int i = 1; i < 19; i++) { float f = float(i), r = sqrt(f / 18.0) * uK, a = f * 2.39996; s += texture2D(tSrc, vUv + vec2(cos(a), sin(a)) * r * uTexel); } gl_FragColor = s / 19.0; }`;
 // The finished picture has more points than the scene: it is enlarged here, and what the enlargement blurs is drawn sharp again
 // (the difference from the four neighbours, never beyond the lightest and the darkest of them: no halo).
-const FINAL = `varying vec2 vUv; uniform sampler2D tSrc, tBloom, tSoft; uniform float uSoft; uniform float uBloom, uExp, uVig, uGrain, uShift, uZoom, uTime, uSat, uFade, uAspect, uFlash, uSharp; uniform vec2 uCenter, uScale, uMax, uTexel; uniform vec3 uLift, uGain;
+export const FINAL = `varying vec2 vUv; uniform sampler2D tSrc, tBloom, tSoft; uniform float uSoft; uniform float uBloom, uExp, uVig, uGrain, uShift, uZoom, uTime, uSat, uFade, uAspect, uFlash, uSharp, uEdge; uniform vec2 uCenter, uScale, uMax, uTexel; uniform vec3 uLift, uGain;
   vec4 src(vec2 u){ return texture2D(tSrc, min(u * uScale, uMax)); }
   vec3 soften(vec3 c){ return c / (1.0 + max(c.r, max(c.g, c.b))); }
   vec3 rrt(vec3 v){ return (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.4329510) + 0.238081); }
@@ -40,17 +41,29 @@ const FINAL = `varying vec2 vUv; uniform sampler2D tSrc, tBloom, tSoft; uniform 
   float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   void main(){
     vec2 d = vUv - uCenter; vec4 here = src(vUv); vec3 c = here.rgb;
-    if (uZoom > 0.001) { // radial smear away from the point of impact
-      c = vec3(0.0); float j = hash(gl_FragCoord.xy + uTime) * 0.8;
-      for (int i = 0; i < 7; i++) c += src(uCenter + d * (1.0 - uZoom * (float(i) + j) / 7.0)).rgb;
-      c /= 7.0;
-    } else if (uShift > 0.0005) {
-      vec2 o = d * uShift * dot(d, d) * 4.0;
-      c = vec3(src(vUv - o).r, here.g, src(vUv + o).b);
-    } else if (uSharp > 0.0) {
-      vec3 m = soften(c), n = soften(src(vUv + vec2(0.0, uTexel.y)).rgb), s = soften(src(vUv - vec2(0.0, uTexel.y)).rgb), e = soften(src(vUv + vec2(uTexel.x, 0.0)).rgb), w = soften(src(vUv - vec2(uTexel.x, 0.0)).rgb);
-      m = clamp(m + (4.0 * m - n - s - e - w) * uSharp, min(m, min(min(n, s), min(e, w))), max(m, max(max(n, s), max(e, w))));
-      c = m / max(1.0 - max(m.r, max(m.g, m.b)), 0.002);
+    float far = length(d * vec2(min(1.0, uAspect), min(1.0, 1.0 / uAspect))), smear = uZoom * (1.0 - smoothstep(0.35, 0.60, far)) * smoothstep(-0.26, -0.10, d.y); // from the point of impact outwards, and never over the canvas and the shoes
+    if (smear < 0.012) {
+      float split = uShift * dot(d, d) * 4.0 * smoothstep(-0.26, -0.10, d.y) * (1.0 - clamp(here.a, 0.0, 1.0)); // the coloured fringe of a hit: only on what is far behind, or shoes, ropes and letters would fall apart into bands of colour
+      if (split > 0.0005) {
+        vec2 o = d * split;
+        c = vec3(src(vUv - o).r, here.g, src(vUv + o).b);
+      } else if (uSharp > 0.0) {
+        vec3 m = soften(c), n = soften(src(vUv + vec2(0.0, uTexel.y)).rgb), s = soften(src(vUv - vec2(0.0, uTexel.y)).rgb), e = soften(src(vUv + vec2(uTexel.x, 0.0)).rgb), w = soften(src(vUv - vec2(uTexel.x, 0.0)).rgb);
+        const vec3 LU = vec3(0.3, 0.6, 0.1); float ln = dot(n, LU), ls = dot(s, LU), le = dot(e, LU), lw = dot(w, LU), lm = dot(m, LU);
+        float edge = uEdge * clamp(here.a, 0.0, 1.0) * smoothstep(0.12, 0.28, max(max(max(ln, ls), max(le, lw)), lm) - min(min(min(ln, ls), min(le, lw)), lm));
+        vec3 k = clamp(m + (4.0 * m - n - s - e - w) * uSharp, min(m, min(min(n, s), min(e, w))), max(m, max(max(n, s), max(e, w))));
+        if (edge > 0.0) { // a rope against a lamp, a shoulder against the canvas: its steps are smoothed along the edge, never across it
+          vec2 t = normalize(vec2(ls - ln, le - lw) + 1e-5) * uTexel; vec3 q = soften(src(vUv + t * 1.1).rgb) + soften(src(vUv - t * 1.1).rgb), z = soften(src(vUv + t * 2.3).rgb) + soften(src(vUv - t * 2.3).rgb);
+          k = mix(k, m * 0.28 + q * 0.22 + z * 0.14, edge);
+        }
+        m = k;
+        c = m / max(1.0 - max(m.r, max(m.g, m.b)), 0.002);
+      }
+    }
+    if (smear > 0.001) {
+      vec3 z = vec3(0.0); float j = hash(gl_FragCoord.xy + uTime);
+      for (int i = 0; i < 8; i++) z += min(src(uCenter + d * (1.0 - smear * (float(i) + j) / 8.0)).rgb, vec3(6.0)); // a lamp is not dragged across the picture
+      c = mix(c, z / 8.0, smoothstep(0.001, 0.012, smear));
     }
     if (uSoft > 0.0) { vec4 f = texture2D(tSoft, vUv); float a = clamp(here.a, 0.0, 1.0); c = mix(c, f.rgb / max(f.a, 0.002), (1.0 - a) * uSoft * smoothstep(0.0, 0.06, f.a)); }
     c += texture2D(tBloom, vUv).rgb * uBloom;
@@ -71,10 +84,11 @@ export const TIERS = [ // points of the scene and of the finished picture for ea
   { dpr: 1.0, out: 1.0, aa: 2, shadow: 1024, soft: 0, sharp: 0 }, { dpr: 1.3, out: 1.8, aa: 4, shadow: 1536, soft: 1, sharp: 1 }, { dpr: 1.7, out: 2.4, aa: 4, shadow: 2048, soft: 1, sharp: 1 }, { dpr: 2.2, out: 3.0, aa: 4, shadow: 2048, soft: 1, sharp: 1 },
 ];
 const ratios = () => TIERS.map((T) => Math.min(window.devicePixelRatio || 1, T.dpr));
-// Blending for the scenery: the colour as usual, the alpha of the picture untouched (0 = far, to be blurred).
+// Blending for the scenery: the colour as usual; the alpha of the picture says what is far (0, to be blurred). What is solid is drawn from near to far
+// and writes that 0 where it stands (see ORDER in quality.js); what is laid over it leaves the alpha that is there.
 const keep = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 export const FAR = {
-  solid: { ...keep, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor },
+  solid: { ...keep, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor },
   card: { ...keep, transparent: true, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor },
   light: { ...keep, transparent: true, depthWrite: false, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor },
 };
@@ -99,13 +113,13 @@ export class Stage {
     r.setClearColor(0, 0); // empty = far
     // Every iPhone that runs the game can draw in HDR. Elsewhere, better flat highlights than a black screen.
     this.hdr = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
-    this.pacer = new Pacer(ratios(), { tier, auto, memo, rate });
-    this.fx = { exposure: 1, bloom: 0.40, vignette: 0.75, grain: 0.012, shift: 0, zoom: 0, sat: 1, fade: 1, flash: 0, soft: 0, center: new THREE.Vector2(0.5, 0.5), lift: new THREE.Color(0, 0, 0), gain: new THREE.Color(1, 1, 1) };
+    this.pacer = new Pacer(ratios(), { tier, auto, memo, rate }); this.extras = new Extras();
+    this.fx = { edge: 1, exposure: 1, bloom: 0.40, vignette: 0.75, grain: 0.012, shift: 0, zoom: 0, sat: 1, fade: 1, flash: 0, soft: 0, center: new THREE.Vector2(0.5, 0.5), lift: new THREE.Color(0, 0, 0), gain: new THREE.Color(1, 1, 1) };
     const tex = () => ({ value: null }), v2 = () => ({ value: new THREE.Vector2() }), part = () => ({ uScale: { value: new THREE.Vector2(1, 1) }, uMax: { value: new THREE.Vector2(1, 1) } });
     this.m = {
       bright: pass({ tSrc: tex(), uTexel: v2(), ...part() }, BRIGHT), down: pass({ tSrc: tex(), uTexel: v2() }, DOWN), up: pass({ tSrc: tex(), tAdd: tex(), uTexel: v2(), uK: { value: 0.9 } }, UP),
       gather: pass({ tSrc: tex(), uTexel: v2(), ...part() }, GATHER), lens: pass({ tSrc: tex(), uTexel: v2(), uK: { value: 3 } }, LENS),
-      final: pass({ tSrc: tex(), tBloom: tex(), tSoft: tex(), uSoft: { value: 0 }, uBloom: { value: 0 }, uExp: { value: 1 }, uVig: { value: 0 }, uGrain: { value: 0 }, uShift: { value: 0 }, uZoom: { value: 0 }, uTime: { value: 0 }, uSat: { value: 1 }, uFade: { value: 1 }, uFlash: { value: 0 }, uAspect: { value: 1 }, uCenter: v2(), uLift: { value: new THREE.Color() }, uGain: { value: new THREE.Color(1, 1, 1) }, uSharp: { value: 0 }, uTexel: v2(), ...part() }, FINAL),
+      final: pass({ tSrc: tex(), tBloom: tex(), tSoft: tex(), uSoft: { value: 0 }, uBloom: { value: 0 }, uExp: { value: 1 }, uVig: { value: 0 }, uGrain: { value: 0 }, uShift: { value: 0 }, uZoom: { value: 0 }, uEdge: { value: 0 }, uTime: { value: 0 }, uSat: { value: 1 }, uFade: { value: 1 }, uFlash: { value: 0 }, uAspect: { value: 1 }, uCenter: v2(), uLift: { value: new THREE.Color() }, uGain: { value: new THREE.Color(1, 1, 1) }, uSharp: { value: 0 }, uTexel: v2(), ...part() }, FINAL),
     };
     this.lost = false;
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
@@ -153,7 +167,7 @@ export class Stage {
   render(scene, camera, t = 0) {
     if (this.lost) return;
     const { r, m, fx } = this;
-    r.info.reset(); this.zoom();
+    r.info.reset(); this.extras.step(this.pacer); this.zoom();
     r.setRenderTarget(this.main);
     r.render(scene, camera);
     let src = this.main;
@@ -178,7 +192,7 @@ export class Stage {
       u.tSoft.value = b.texture;
     }
     u.uSoft.value = soft > 0.01 ? Math.min(1, soft * 3) : 0;
-    const grow = this.OW / this.sw; u.uSharp.value = TIERS[this.tier].sharp * (0.16 + 0.26 * Math.min(1, Math.max(0, (grow - 1) / 0.8))); u.uTexel.value.set(1 / this.sw, 1 / this.sh);
+    const grow = this.OW / this.sw; u.uSharp.value = TIERS[this.tier].sharp * (0.16 + 0.26 * Math.min(1, Math.max(0, (grow - 1) / 0.8))); u.uEdge.value = TIERS[this.tier].sharp * this.fx.edge; u.uTexel.value.set(1 / this.sw, 1 / this.sh);
     u.tSrc.value = this.main.texture; u.tBloom.value = src.texture;
     u.uBloom.value = fx.bloom; u.uExp.value = fx.exposure; u.uVig.value = fx.vignette; u.uGrain.value = fx.grain; u.uShift.value = fx.shift; u.uZoom.value = fx.zoom; u.uTime.value = t % 100;
     u.uSat.value = fx.sat; u.uFade.value = fx.fade; u.uFlash.value = fx.flash; u.uAspect.value = this.aspect; u.uCenter.value.copy(fx.center); u.uLift.value.copy(fx.lift); u.uGain.value.copy(fx.gain);

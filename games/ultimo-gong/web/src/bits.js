@@ -10,6 +10,7 @@ import { OWN_FACE } from './own-face.js';
 export const picture = (id) => `assets/cards/${faceOf(id)}.webp`, face = (id) => `assets/cards/${faceOf(id)}_f.webp`;
 /** His own boxer: his portrait once he has been shaped, the card of the face he started from until then. */
 export const myFace = (id) => OWN_FACE.url || face(id);
+export const myPoster = (id) => OWN_FACE.poster || picture(id);
 export const G = (f) => `--g:var(--${f.zone || CIRCUITS[f.circuit].id})`;
 export const pick = (a) => a[Math.floor(Math.random() * a.length)];
 export const btn = (a, label, cls = '', arg = '') => `<button class="btn ${cls}" data-a="${a}"${arg !== '' ? ` data-v="${esc(arg)}"` : ''}>${label}</button>`;

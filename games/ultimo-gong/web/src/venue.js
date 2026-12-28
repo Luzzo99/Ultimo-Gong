@@ -12,9 +12,9 @@ const FONT = 'Anton, Impact, sans-serif';
 export const SPONSORS = ['CAFFÈ TRE MINUTI', 'RADIO SECONDI FUORI', 'SPUGNA & SECCHIO', 'TRATTORIA AL CONTE', 'GANCIO TRASLOCHI', 'ACQUA ANGOLO ROSSO'];
 
 // ---- lamps and steel -------------------------------------------------------------------------
-/** One box girder between two points, `s` wide. */
-function girder(k, a, b, s = 0.34, color = '#8d9299') {
-  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), L = A.distanceTo(B), d = B.clone().sub(A).normalize(), n = Math.max(2, Math.round(L / 0.62)), up = Math.abs(d.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), u = new THREE.Vector3().crossVectors(d, up).normalize().multiplyScalar(s / 2), v = new THREE.Vector3().crossVectors(u, d).normalize().multiplyScalar(s / 2);
+/** One box girder between two points, `s` wide, with a diagonal every `step` metres. */
+export function girder(k, a, b, s = 0.34, color = '#8d9299', step = 0.62) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), L = A.distanceTo(B), d = B.clone().sub(A).normalize(), n = Math.max(2, Math.round(L / step)), up = Math.abs(d.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), u = new THREE.Vector3().crossVectors(d, up).normalize().multiplyScalar(s / 2), v = new THREE.Vector3().crossVectors(u, d).normalize().multiplyScalar(s / 2);
   const at = (t, i, j) => A.clone().addScaledVector(d, t * L).addScaledVector(u, i).addScaledVector(v, j).toArray();
   for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) k.bar(at(0, i, j), at(1, i, j), 0.042, color);
   for (let q = 0; q < n; q++) { const a0 = q / n, a1 = (q + 1) / n, f = q % 2 ? 1 : -1; for (const i of [1, -1]) { k.bar(at(a0, i, f), at(a1, i, -f), 0.02, color); k.bar(at(a0, f, i), at(a1, -f, i), 0.02, color); } }
@@ -23,7 +23,7 @@ function girder(k, a, b, s = 0.34, color = '#8d9299') {
 export function truss(k, o = {}) {
   const R = o.r || 3.7, y = o.y || TRUSS, warm = o.lamp || '#fff1d8', cool = o.lamp2 || '#9fd0ff', c = [[-R, -R], [R, -R], [R, R], [-R, R]];
   for (let i = 0; i < 4; i++) {
-    const [x0, z0] = c[i], [x1, z1] = c[(i + 1) % 4]; girder(k, [x0, y, z0], [x1, y, z1]);
+    const [x0, z0] = c[i], [x1, z1] = c[(i + 1) % 4]; girder(k, [x0, y, z0], [x1, y, z1], 0.34, o.steel);
     k.box(0.42, 0.42, 0.42, '#5f646b', { x: x0, y, z: z0 });
     for (let q = 0; q < 3; q++) k.bar([x0, y + 0.2 + q * 1.6, z0], [x0, y + 1.6 + q * 1.6, z0], 0.025, '#3c4046'); // chains to the roof
     for (let j = 0; j < 7; j++) {
@@ -35,11 +35,16 @@ export function truss(k, o = {}) {
     }
   }
 }
+/** A lamp that stands on the steel over the ring and looks up into the haze: at = where, to = where it points. */
+export function riser(k, [x, y, z], to, color) {
+  const a = Math.atan2(to[0] - x, to[2] - z), t = Math.atan2(Math.hypot(to[0] - x, to[2] - z), to[1] - y), s = Math.sin(t), o = { ry: a, rx: t, n: 12 }, q = (d) => ({ x: x + Math.sin(a) * s * d, y: y + Math.cos(t) * d, z: z + Math.cos(a) * s * d, ...o });
+  k.cyl(0.15, 0.12, 0.34, '#17191c', { ...q(-0.05), open: true }); k.cyl(0.13, 0.13, 0.02, color, { ...q(0.10), glow: 5 }); k.box(0.10, 0.22, 0.10, '#2a2d31', { x, y: y - 0.22, z });
+}
 /** Steel tower that carries an LED wall. */
-export function tower(k, x, z, ry, w, y0, h) {
+export function tower(k, x, z, ry, w, y0, h, steel = '#7c8188') {
   const c = Math.cos(ry), s = Math.sin(ry), at = (u, y, d) => [x + c * u + s * d, y, z - s * u + c * d];
-  for (const u of [-w / 2 - 0.22, w / 2 + 0.22]) girder(k, at(u, F, -0.25), at(u, y0 + h + 0.35, -0.25), 0.30, '#7c8188');
-  girder(k, at(-w / 2 - 0.2, y0 + h + 0.25, -0.25), at(w / 2 + 0.2, y0 + h + 0.25, -0.25), 0.30, '#7c8188');
+  for (const u of [-w / 2 - 0.22, w / 2 + 0.22]) girder(k, at(u, F, -0.25), at(u, y0 + h + 0.35, -0.25), 0.30, steel);
+  girder(k, at(-w / 2 - 0.2, y0 + h + 0.25, -0.25), at(w / 2 + 0.2, y0 + h + 0.25, -0.25), 0.30, steel);
   k.box(w + 0.12, h + 0.12, 0.10, '#0b0c0e', { x: x - s * 0.08, y: y0 + h / 2, z: z - c * 0.08, ry });
   for (let i = 0; i < 4; i++) { const p = at((i / 3 - 0.5) * w, y0 + h + 0.52, 0.02); k.ball(0.085, i % 2 ? '#fff1d8' : '#ffd9a0', { x: p[0], y: p[1], z: p[2], n: 8, m: 6, glow: 8 }); }
 }
@@ -56,14 +61,15 @@ export class Beams {
     g.instanceCount = n;
     this.u = { uT: { value: 0 }, uDim: { value: 1 }, uWild: { value: 0 } };
     this.m = new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false, ...FAR.light,
-      vertexShader: `attribute vec4 iA, iB, iC; uniform float uT, uWild; varying vec2 vQ; varying vec3 vC, vP;
+      vertexShader: `attribute vec4 iA, iB, iC; uniform float uT, uWild; varying vec3 vQ, vC, vP;
         void main(){ float s = iC.w, id = float(gl_InstanceID), t = uT * abs(s) + id * 2.1; vec3 b = iB.xyz + vec3(sin(t), 0.0, cos(t * 0.83) * sign(s)) * iB.w * (1.0 + uWild * 1.5), d = b - iA.xyz; float L = length(d); d /= L;
-          vec3 p = iA.xyz + d * L * position.y, w = normalize(cross(d, cameraPosition - p)); float r = mix(0.10, iA.w, position.y);
-          vQ = vec2(position.x, position.y); vP = p; float side = abs(dot(d, normalize(cameraPosition - iA.xyz)));
+          vec3 p = iA.xyz + d * L * position.y, w = normalize(cross(d, cameraPosition - p)); float r = mix(iA.w < 0.0 ? -iA.w * 0.6 : 0.10, abs(iA.w), position.y); // a negative width: light that comes in through a window, or haze that has no lamp
+          vQ = vec3(position.x * r, position.y, r); vP = p * min(1.0, 8.0 / L); float side = abs(dot(d, normalize(cameraPosition - iA.xyz)));
           vC = iC.rgb * (1.0 + uWild) * (1.0 - 0.75 * smoothstep(0.80, 1.0, side)); gl_Position = projectionMatrix * viewMatrix * vec4(p + w * position.x * r, 1.0); }`,
-      fragmentShader: `uniform float uT, uDim; varying vec2 vQ; varying vec3 vC, vP;
-        void main(){ float e = 1.0 - vQ.x * vQ.x, core = exp(-vQ.x * vQ.x * 9.0), s = 0.74 + 0.26 * sin(vP.x * 1.9 + vP.y * 1.3 - uT * 0.35) * sin(vP.z * 2.3 + vP.y * 0.7 + uT * 0.22), f = 1.0 - vQ.y;
-          gl_FragColor = vec4(vC * (e * e * 0.55 + core * 0.45) * f * (0.35 + 0.65 * f) * s * uDim, 1.0); }` });
+      fragmentShader: `uniform float uT, uDim; varying vec3 vQ, vC, vP;
+        void main(){ float x = vQ.x / vQ.z, e = max(0.0, 1.0 - x * x), core = exp(-x * x * 7.0), // divided here, not at the corners: a card that is narrow at one end would be soft on one side and cut on the other
+           s = 0.74 + 0.26 * sin(vP.x * 1.9 + vP.y * 1.3 - uT * 0.35) * sin(vP.z * 2.3 + vP.y * 0.7 + uT * 0.22), f = 1.0 - vQ.y;
+          gl_FragColor = vec4(vC * (e * e * 0.55 + core * 0.45) * f * (0.35 + 0.65 * f) * smoothstep(0.0, 0.12, vQ.y) * s * uDim, 1.0); }` });
     this.mesh = new THREE.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
   }
 }
@@ -103,7 +109,7 @@ export class Boards {
   pair(p, f) {
     this.draw(0, (q) => {
       this.back(q, p.color, f.color, 0.7);
-      for (const [x, d] of [[0, p], [1, f]]) if (d.img) { const w = PW * 0.40, h = Math.min(PH * 1.15, (w * d.img.height) / d.img.width), W = (h * d.img.width) / d.img.height; q.save(); if (x) { q.translate(PW, 0); q.scale(-1, 1); } q.globalAlpha = 0.96; q.drawImage(d.img, 0, 0, d.img.width, d.img.height, -W * 0.04, PH - h * 0.92, W, h); q.restore(); }
+      for (const [x, d] of [[0, p], [1, f]]) if (d.img) { const w = PW * 0.40, h = Math.min(PH * 1.15, (w * d.img.height) / d.img.width), W = (h * d.img.width) / d.img.height; q.save(); if (x) { q.translate(PW, 0); q.scale(-1, 1); } q.globalAlpha = 0.96; q.drawImage(d.img, 0, 0, d.img.width, d.img.height, -W * 0.04, PH - h * 0.86, W, h); q.restore(); }
       const gr = q.createLinearGradient(0, PH * 0.62, 0, PH); gr.addColorStop(0, 'rgba(4,4,8,0)'); gr.addColorStop(0.55, 'rgba(4,4,8,.86)'); q.fillStyle = gr; q.fillRect(0, PH * 0.6, PW, PH * 0.4);
       this.line(q, 'VS', PW / 2, PH * 0.40, 170, this.look.ink || '#ffc85a', 200);
       this.line(q, p.name, PW * 0.24, PH * 0.85, 92, '#ffffff', PW * 0.44); this.line(q, f.name, PW * 0.76, PH * 0.85, 92, '#ffffff', PW * 0.44);
@@ -159,22 +165,41 @@ export function sheet(list, at) {
   return g;
 }
 
-/** Tables, screens, buckets and television around the ring. */
+/** Tables, screens, buckets and television around the ring. old: a hall where all this has not arrived: papers and brass lamps on the tables, plate cameras, two old arc lamps. */
+/** The chairs of the hall: a back, and the dark under the row. list: see Crowd.seats. */
+export function chairs(k, list, color) {
+  const c = new THREE.Color(color), r = mulberry(41), one = new THREE.Color(), hsl = {}; c.getHSL(hsl); c.setHSL(hsl.h, Math.min(0.5, hsl.s), Math.max(0.11, Math.min(0.22, hsl.l)));
+  for (const [x, y, z, w] of list) { const ry = Math.atan2(-x, -z), o = { x, z, ry }; k.add(new THREE.PlaneGeometry(w * 0.86, 0.46), one.copy(c).multiplyScalar(0.8 + r() * 0.45), { ...o, y: y + 0.64, rx: -0.10 }); k.add(new THREE.PlaneGeometry(w * 1.06, 0.42), '#0b0c0f', { ...o, y: y + 0.21 }); }
+}
+
 export function ringside(k, o = {}) {
   const wood = '#1a1b1f', put = (ry, f) => { k.base.makeRotationY(ry); f(); k.base.identity(); }, light = (x, y, z, c, p) => k.lamp(x, y, z, c, p, { wrap: 0.6 });
-  put(0, () => table(k, -1.3, -4.75, 3.0)); put(PI, () => table(k, 0.6, -4.75, 3.4)); put(PI / 2, () => table(k, 0.9, -4.75, 2.6)); put(-PI / 2, () => table(k, -0.7, -4.75, 2.6));
+  put(0, () => table(k, -1.3, -4.75, 3.0, o.old)); put(PI, () => table(k, 0.6, -4.75, 3.4, o.old)); put(PI / 2, () => table(k, 0.9, -4.75, 2.6, o.old)); put(-PI / 2, () => table(k, -0.7, -4.75, 2.6, o.old));
   // Steps at the two corners of the boxers.
   for (const a of [PI / 4, -PI * 0.75]) put(a, () => { for (let i = 0; i < 3; i++) k.box(1.0, 0.30 + i * 0.32, 0.30, '#25262b', { y: F + (0.30 + i * 0.32) / 2, z: 5.86 - i * 0.30 }); for (const s of [1, -1]) { k.bar([s * 0.52, F, 5.95], [s * 0.52, 0.2, 5.1], 0.035, '#9aa0a6'); k.bar([s * 0.52, F + 0.9, 5.95], [s * 0.52, 0.95, 5.1], 0.035, '#9aa0a6'); } k.cyl(0.15, 0.12, 0.26, '#c8ccd0', { x: 0.75, y: 0.13 + F, z: 5.2, n: 14, open: true }); k.box(0.42, 0.24, 0.26, o.kit || '#a01d22', { x: -0.85, y: F + 0.12, z: 5.3 }); });
+  if (o.old) return oldies(k, put, light);
   // Television: cameras on tripods, and one on a small platform.
   for (const [a, r, h] of [[PI * 0.25 + PI / 2, 5.25, 1.45], [-PI * 0.25, 5.25, 1.45], [PI * 0.62, 7.9, 2.5], [-PI * 0.42, 7.9, 2.5]]) put(a, () => {
-    if (h > 2) { k.box(1.7, 0.95, 1.4, wood, { y: F + 0.47, z: r }); k.bar([-0.8, F + 1.75, r - 0.65], [0.8, F + 1.75, r - 0.65], 0.04, '#8b9097'); }
+    if (h > 2) { k.box(1.7, 1.05, 1.4, wood, { y: F + 0.525, z: r }); k.bar([-0.8, F + 1.75, r - 0.65], [0.8, F + 1.75, r - 0.65], 0.04, '#8b9097'); for (const x of [-0.8, 0.8]) k.bar([x, F + 1.05, r - 0.65], [x, F + 1.77, r - 0.65], 0.04, '#8b9097'); } // the feet of the tripod stand on it, and its rail has posts
     const y = F + h; for (let i = 0; i < 3; i++) { const b = i * 2.1; k.bar([Math.sin(b) * 0.42, y - 1.45, r + Math.cos(b) * 0.42], [0, y - 0.1, r], 0.035, '#2a2c30'); }
     k.box(0.22, 0.30, 0.52, '#24262a', { y: y + 0.12, z: r }); k.cyl(0.10, 0.12, 0.26, '#0e0f11', { y: y + 0.12, z: r - 0.38, rx: PI / 2, n: 14 }); k.box(0.16, 0.12, 0.10, '#101114', { x: -0.17, y: y + 0.24, z: r + 0.12 }); k.ball(0.022, '#ff2418', { y: y + 0.31, z: r - 0.20, n: 6, m: 5, glow: 9 });
   });
   light(0, F + 1.3, -5.3, '#8fb8ff', 0.5); light(0, F + 1.3, 5.3, '#8fb8ff', 0.5);
 }
-function table(k, x, z, w) {
-  k.box(w, 0.05, 0.62, '#23242a', { x, y: F + 0.76, z }); k.box(w, 0.74, 0.03, '#0d0e12', { x, y: F + 0.38, z: z + 0.27 });
+function oldies(k, put, light) {
+  const wood = '#6a4426', brass = '#b58a3c', black = '#17150f';
+  for (const [a, r] of [[PI * 0.25 + PI / 2, 5.25], [-PI * 0.25, 5.25]]) put(a, () => { // a plate camera: box, bellows, brass lens
+    const y = F + 1.5; for (let i = 0; i < 3; i++) { const b = i * 2.1; k.bar([Math.sin(b) * 0.46, F, r + Math.cos(b) * 0.46], [0, y - 0.1, r], 0.045, wood); }
+    k.box(0.34, 0.34, 0.12, wood, { y: y + 0.10, z: r + 0.16 }); k.box(0.27, 0.27, 0.12, black, { y: y + 0.10, z: r + 0.04 }); k.box(0.22, 0.22, 0.12, black, { y: y + 0.10, z: r - 0.08 }); k.box(0.26, 0.26, 0.04, wood, { y: y + 0.10, z: r - 0.16 }); k.cyl(0.06, 0.055, 0.14, brass, { y: y + 0.10, z: r - 0.25, rx: PI / 2, n: 12 });
+  });
+  for (const a of [PI * 0.62, -PI * 0.42]) put(a, () => { // an arc lamp on its stand, turned to the ring
+    k.box(1.5, 0.5, 1.2, wood, { y: F + 0.25, z: 7.9, tex: 3 }); k.cyl(0.05, 0.05, 1.7, black, { y: F + 1.3, z: 7.9, n: 8 }); k.cyl(0.25, 0.22, 0.62, '#2f332f', { y: F + 2.3, z: 7.9, rx: PI / 2 + 0.12, n: 14 }); k.cyl(0.20, 0.20, 0.03, '#ffe2b0', { y: F + 2.34, z: 7.57, rx: PI / 2 + 0.12, n: 14, glow: 0.9 }); k.cyl(0.09, 0.09, 0.2, '#2f332f', { y: F + 2.6, z: 7.95, n: 8 });
+  });
+  light(0, F + 1.3, -5.3, '#ffc98a', 0.8); light(0, F + 1.3, 5.3, '#ffc98a', 0.8);
+}
+function table(k, x, z, w, old) {
+  k.box(w, 0.05, 0.62, old ? '#5a3a22' : '#23242a', { x, y: F + 0.76, z }); k.box(w, 0.74, 0.03, '#0d0e12', { x, y: F + 0.38, z: z + 0.27 });
+  if (old) { for (let i = 0, n = Math.round(w / 0.85); i < n; i++) { const X = x + ((i + 0.5) / n - 0.5) * w; k.box(0.21, 0.012, 0.30, '#e9dfc4', { x: X, y: F + 0.79, z, ry: 0.2 - (i % 3) * 0.2 }); if (i % 2) { k.cyl(0.07, 0.09, 0.03, '#b58a3c', { x: X + 0.3, y: F + 0.80, z: z + 0.1, n: 10 }); k.cyl(0.012, 0.012, 0.26, '#b58a3c', { x: X + 0.3, y: F + 0.93, z: z + 0.1, n: 5 }); k.cyl(0.05, 0.13, 0.10, '#2f5a44', { x: X + 0.3, y: F + 1.08, z: z + 0.1, n: 12, open: true }); k.ball(0.035, '#ffdca0', { x: X + 0.3, y: F + 1.05, z: z + 0.1, n: 6, m: 5, glow: 7 }); } } return; }
   const n = Math.round(w / 0.85);
   for (let i = 0; i < n; i++) { const X = x + ((i + 0.5) / n - 0.5) * w; k.box(0.34, 0.012, 0.24, '#8f959c', { x: X, y: F + 0.79, z: z + 0.02 }); k.box(0.34, 0.22, 0.012, '#15171b', { x: X, y: F + 0.90, z: z + 0.15, rx: -0.25 }); k.plane(0.31, 0.19, '#86b6ff', { x: X, y: F + 0.90, z: z + 0.142, rx: -0.25, ry: PI, glow: 1.4, seg: 1 }); if (i % 2) { k.bar([X + 0.26, F + 0.78, z + 0.05], [X + 0.24, F + 1.04, z - 0.10], 0.012, '#1a1a1a'); k.ball(0.028, '#1a1a1a', { x: X + 0.24, y: F + 1.05, z: z - 0.11, n: 6, m: 5 }); } }
 }

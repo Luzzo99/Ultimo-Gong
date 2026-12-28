@@ -56,7 +56,7 @@ export class Hud {
     const e = this.thirdEl; if (!e) return; const k = w ? w.k + w.id : '';
     if (this.last.third !== k) {
       this.last.third = k; e.hidden = !w; if (!w) return; const q = this.at && this.at[w.k === 'finish' ? 'last' : 'deed']; if (q) place(e, q, this.shade);
-      e.className = `knob once ${w.k}`; e.querySelector('.ic').innerHTML = deedSign(w); e.querySelector('b').textContent = named(w); e.querySelector('small').textContent = w.k === 'finish' ? T.hud.finishKey : w.k === 'sign' ? T.hud.sign : ''; if (w.k === 'finish') this.hush();
+      e.className = `knob once ${w.k}${this.told.has(k) && w.k !== 'finish' ? ' told' : ''}`; this.told.add(k); /* its name the first time in a fight, then the sign is enough: the words lie on his legs */ e.querySelector('.ic').innerHTML = deedSign(w); e.querySelector('b').textContent = named(w); e.querySelector('small').textContent = w.k === 'finish' ? T.hud.finishKey : w.k === 'sign' ? T.hud.sign : ''; if (w.k === 'finish') this.hush();
       e.style.animation = 'none'; void e.offsetWidth; e.style.animation = '';
     }
     if (w) { const n = Math.round(clamp(left) * 50) * 2; if (this.last.thirdQ !== n) { this.last.thirdQ = n; this.thirdA.style.strokeDashoffset = String(100 - n); } }
@@ -85,13 +85,15 @@ export class Hud {
     // Timing ring of the signature punch: closes on the sweet spot.
     const on = !!(a && a.k === 'special' && !a.tapped && a.t < a.hit && (!a.beats || (a.sure && a.t > a.from))), from = a?.from || 0;
     if (this.last.ring !== on) { this.last.ring = on; this.ringEl.toggleAttribute('hidden', !on); }
-    if (on) { const k = clamp((a.t - from) / (a.sweet - from), 0, 1.25); this.ringEl.style.transform = `translate(${innerWidth / 2}px, ${innerHeight * (innerWidth > innerHeight ? 0.74 : 0.60)}px) scale(1.25)`; this.ringO.setAttribute('r', String(Math.max(8, 56 - 30 * k))); }
+    if (on) { const k = clamp((a.t - from) / (a.sweet - from), 0, 1.25); this.ringEl.style.transform = `translate(${innerWidth / 2}px, ${innerHeight * (innerWidth > innerHeight ? 0.74 : 0.66)}px) scale(1.25)`; this.ringO.setAttribute('r', String(Math.max(8, 56 - 30 * k))); }
   }
 
   pop(text, cls = '', small = '') { for (const e of this.root.querySelectorAll('.pop')) e.remove(); this.flash(node(`<div class="pop ${cls}">${esc(text)}${small ? `<small>${esc(small)}</small>` : ''}</div>`), 1050); }
   big(text, small = '', ms = 1500, where = '') { for (const e of this.root.querySelectorAll('.shout')) e.remove(); this.flash(node(`<div class="shout ${where}" style="animation-duration:${ms}ms">${esc(text)}${small ? `<small>${esc(small)}</small>` : ''}</div>`), ms); }
-  sig(name, tip) { this.flash(node(`<div class="sig"><b>${esc(name)}</b>${esc(tip)}</div>`), 2500); }
-  number(n) { for (const e of this.root.querySelectorAll('.num')) e.remove(); this.flash(node(`<div class="num">${n}<small>${T.count.numbers[n] || ''}</small></div>`), 950); }
+  /** What the other one is about to do. Standing up there is room for its name alone above the two heads: what it is goes where the advice goes. */
+  sig(name, tip) { this.flash(node(`<div class="sig"><b>${esc(name)}</b><span>${esc(tip)}</span></div>`), 2500); if (innerHeight > innerWidth) this.hint(tip, 2500); }
+  /** The count has the top of the screen for itself; 0: it is over. */
+  number(n) { for (const e of this.root.querySelectorAll('.num, .shout, .pop')) e.remove(); if (n) this.flash(node(`<div class="num">${n}<small>${T.count.numbers[n] || ''}</small></div>`), 950); }
   /** Name of the view just chosen. */
   view(name) { for (const e of this.root.querySelectorAll('.viewn')) e.remove(); this.flash(node(`<div class="viewn">${icon('cam')}${esc(name)}</div>`), 1400); }
   hint(text, ms = 3200) { if (this.hintEl) this.hintEl.remove(); this.hintEl = this.flash(node(`<div class="hint">${esc(text)}</div>`), ms); }
@@ -116,7 +118,7 @@ export class Hud {
   buttons() {
     const [guard, dodge] = node(`<div>${KNOBS}</div>`).children; guard.hidden = dodge.hidden = true; this.knobEl = { guard, dodge };
     this.knobA = this.knobEl.guard.querySelector('.a'); for (const k of ['guard', 'dodge']) this.root.append(this.knobEl[k]);
-    this.thirdEl = node(DEED); this.thirdA = this.thirdEl.querySelector('.a'); this.root.append(this.thirdEl); delete this.last.third; delete this.last.thirdQ;
+    this.thirdEl = node(DEED); this.thirdA = this.thirdEl.querySelector('.a'); this.root.append(this.thirdEl); this.told = new Set(); delete this.last.third; delete this.last.thirdQ;
     for (const k of Object.keys(this.last)) if (/^kn/.test(k)) delete this.last[k]; if (this.at) this.lay(this.at);
   }
   /** Which of the two are there. */

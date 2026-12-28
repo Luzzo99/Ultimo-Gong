@@ -4,6 +4,7 @@ import { bytes, i16, u16, quadNormals } from './mesh.js';
 import { GLOVE } from '../assets/gloves.js';
 import { BOOT } from '../assets/boots.js';
 import { SHORTS } from '../assets/shorts.js';
+import { BOUNCE } from './quality.js';
 
 export const SOLE = BOOT.sole;
 
@@ -24,6 +25,7 @@ export function gloveGeometry(side = 1) {
     const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], r = Math.hypot(x, y), inward = r > 1e-4 ? (x * nor[i * 3] + y * nor[i * 3 + 1]) / r : 0;
     if (z < 0.012 && r < 0.047 && (inward < -0.3 || (nor[i * 3 + 2] < -0.5 && r < 0.036 && z > -0.005))) lining[i] = 1;
   }
+  const run = alongSeams(pos, idx, data); smoothNormals(pos, nor, idx);
   const index = Uint16Array.from(idx);
   if (side < 0) for (let i = 0; i < index.length; i += 3) { const t = index[i]; index[i] = index[i + 1]; index[i + 1] = t; }
   const g = new THREE.BufferGeometry();
@@ -32,8 +34,29 @@ export function gloveGeometry(side = 1) {
   g.setAttribute('ao', new THREE.BufferAttribute(ao, 1));
   g.setAttribute('panel', new THREE.BufferAttribute(data, 2));
   g.setAttribute('lining', new THREE.BufferAttribute(lining, 1));
+  g.setAttribute('run', new THREE.BufferAttribute(run, 1));
   g.setIndex(new THREE.BufferAttribute(index, 1));
   return (gloveCache[side] = g);
+}
+
+/** The normals of the leather come in 127 steps, which a glossy coat shows as facets: each takes half of what those around it say. Points that share their place count as one. */
+function smoothNormals(pos, nor, idx) {
+  const n = pos.length / 3, twin = new Int32Array(n), at = new Map(), sum = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const k = ((Math.round(pos[i * 3] * 1e5) + 65536) * 131072 + Math.round(pos[i * 3 + 1] * 1e5) + 65536) * 131072 + Math.round(pos[i * 3 + 2] * 1e5) + 65536, o = at.get(k); if (o === undefined) at.set(k, twin[i] = i); else twin[i] = o; }
+  for (let t = 0; t < idx.length; t += 3) for (let e = 0; e < 3; e++) { const a = idx[t + e], b = idx[t + ((e + 1) % 3)]; for (const [p, q] of [[a, b], [b, a]]) { const d = nor[p * 3] * nor[q * 3] + nor[p * 3 + 1] * nor[q * 3 + 1] + nor[p * 3 + 2] * nor[q * 3 + 2]; if (d > 0.8) for (let k = 0; k < 3; k++) sum[twin[p] * 3 + k] += nor[q * 3 + k]; } } // a real edge stays an edge
+  for (let i = 0; i < n; i++) { const o = twin[i] * 3, l = Math.hypot(sum[o], sum[o + 1], sum[o + 2]); if (l < 1e-6) continue; const x = nor[i * 3] + sum[o] / l, y = nor[i * 3 + 1] + sum[o + 1] / l, z = nor[i * 3 + 2] + sum[o + 2] / l, m = Math.hypot(x, y, z) || 1; if (x * nor[i * 3] + y * nor[i * 3 + 1] + z * nor[i * 3 + 2] < 1.5) continue; nor[i * 3] = x / m; nor[i * 3 + 1] = y / m; nor[i * 3 + 2] = z / m; }
+}
+/** How far along its seam each point lies, in metres: the thread is cut into stitches by this, so that they are all as long and lie across nothing. data: panel, how close to a seam. */
+function alongSeams(pos, idx, data) {
+  const n = data.length / 2, m = idx.length, out = new Float32Array(n).fill(-1), d3 = (a, b) => { const x = pos[a * 3] - pos[b * 3], y = pos[a * 3 + 1] - pos[b * 3 + 1], z = pos[a * 3 + 2] - pos[b * 3 + 2]; return Math.sqrt(x * x + y * y + z * z); };
+  const from = new Int32Array(n + 1), near = new Int32Array(m * 2), put = new Int32Array(n), edges = (f) => { for (let t = 0; t < m; t += 3) for (let e = 0; e < 3; e++) f(idx[t + e], idx[t + ((e + 1) % 3)]); }; // the neighbours of point i: near[from[i]] up to near[from[i + 1]]
+  edges((a, b) => { from[a + 1]++; from[b + 1]++; }); for (let i = 0; i < n; i++) from[i + 1] += from[i]; put.set(from.subarray(0, n)); edges((a, b) => { near[put[a]++] = b; near[put[b]++] = a; });
+  const on = (i) => data[i * 2 + 1] > 0.45, D = new Float64Array(n), walk = (a) => { // the shortest way from there to every point of the same seam
+    const seen = [a]; let round = seen, end = a; D.fill(Infinity); D[a] = 0;
+    while (round.length) { const next = []; for (const p of round) for (let k = from[p]; k < from[p + 1]; k++) { const q = near[k]; if (!on(q)) continue; const v = D[p] + d3(p, q); if (v < D[q]) { if (D[q] === Infinity) seen.push(q); D[q] = v; next.push(q); } } round = next; }
+    for (const p of seen) if (D[p] > D[end]) end = p; return [end, seen]; };
+  for (let i = 0; i < n; i++) if (on(i) && out[i] < 0) { const [end] = walk(i), [, all] = walk(end); for (const p of all) out[p] = D[p]; } // from one end of it
+  for (let r = 0; r < 4; r++) { const was = out.slice(); for (let i = 0; i < n; i++) if (was[i] < 0) { let s = 0, c = 0; for (let k = from[i]; k < from[i + 1]; k++) if (was[near[k]] >= 0) { s += was[near[k]]; c++; } if (c) out[i] = s / c; } } // and a little to both sides
+  return out;
 }
 
 /** Tileable leather/skin grain as a normal map, drawn once. */
@@ -75,6 +98,17 @@ export function mulberry(a) {
   return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
+/** The floor throws its light back up: on what looks down, near the ground (see BOUNCE in quality.js). For every material of a boxer; only skin does it by itself, together with what touches it. */
+export function bounced(s, ao) {
+  s.uniforms.uBounce = BOUNCE;
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp;').replace('#include <project_vertex>', '#include <project_vertex>\nvUp = (0.5 - 0.5 * normalize((modelMatrix * vec4(objectNormal, 0.0)).xyz).y) * exp(-1.6 * max((modelMatrix * vec4(transformed, 1.0)).y, 0.0));');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uBounce; varying float vUp;').replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb * uBounce * (vUp * ${ao});\n#include <opaque_fragment>`);
+}
+/** Borders painted by the shader: as wide as one point of the picture, wherever it is seen from. A hard "if" there is what makes a still picture tremble. */
+export const CUT = 'float cut(float v, float e) { return clamp((v - e) / max(fwidth(v), 1e-6) + 0.5, 0.0, 1.0); }';
+/** The grain of leather in the surface's own directions (uv: where in the grain, how: how deep), gone where it would be finer than the picture. */
+const GRAIN = (uv, how) => `{ vec2 guv = ${uv}; vec3 gn = texture2D(uGrain, guv).xyz * 2.0 - 1.0, q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(guv), s1 = dFdy(guv);
+        vec3 gT = normalize(q0 * s1.t - q1 * s0.t + 1e-9), gB = normalize(-q0 * s1.s + q1 * s0.s + 1e-9); normal = normalize(normal + (gT * gn.x + gB * gn.y) * ${how} * clamp(1.6 - length(vec4(s0, s1)) * 4.0, 0.0, 1.0)); }`;
 /** Leather with five coloured panels, grain from two projections and baked occlusion. */
 /** A glove is worn, not held: the fist follows the hand and the cuff follows the forearm, so the glove bends at the wrist (uBend: the axis and
  *  the angle, in the glove's own space), and the padding inside the cuff closes on the arm (uFit: its radius at the wrist and at the opening).
@@ -158,32 +192,31 @@ export function gloveMaterial(look, wear = worn()) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float ao; attribute vec2 panel; varying float vAo; varying vec2 vPanel; varying vec3 vObj; varying vec3 vObjN;\n' + WEAR.head)
+      .replace('#include <common>', '#include <common>\nattribute float ao, run; attribute vec2 panel; varying float vAo, vRun; varying vec2 vPanel; varying vec3 vObj; varying vec3 vObjN;\n' + WEAR.head)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + WEAR.normal)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo=ao; vPanel=panel; vObj=position; vObjN=normal;\n' + WEAR.place);
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo=ao; vRun=run; vPanel=panel; vObj=position; vObjN=normal;\n' + WEAR.place);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform vec3 uCol[5]; uniform vec3 uStitch; uniform sampler2D uGrain; uniform float uGlow; uniform vec3 uGlowCol;
-        varying float vAo; varying vec2 vPanel; varying vec3 vObj; varying vec3 vObjN; float gHeight;`)
+        varying float vAo; varying vec2 vPanel; varying vec3 vObj; varying vec3 vObjN; varying float vRun; float gStrap; ${CUT}`)
       .replace('#include <color_fragment>', `
-        vec3 gp = vObj * 100.0; vec3 pc = uCol[0]; float soft = 1.0;
-        if (gp.z > 1.2 && gp.z < 11.6 && gp.y < -1.7) pc = uCol[1];
-        if (vPanel.x > 0.5) pc = uCol[2];
-        if (abs(gp.z + 5.6) < 2.62) { pc = uCol[3]; soft = 0.0; }
-        if (gp.z < -10.42) { pc = uCol[4]; soft = 0.0; }
-        float dash = smoothstep(0.75, 0.9, vPanel.y) * step(0.35, fract((vObj.z + vObj.y * 0.6) * 190.0));
+        vec3 gp = vObj * 100.0; float zy = fwidth(gp.z);
+        vec3 pc = mix(uCol[0], uCol[1], cut(gp.z, 1.2) * cut(-gp.z, -11.6) * cut(-gp.y, 1.7)); pc = mix(pc, uCol[2], cut(vPanel.x, 0.5));
+        gStrap = cut(-abs(gp.z + 5.6), -2.62); pc = mix(mix(pc, uCol[3], gStrap), uCol[4], cut(-gp.z, 10.42));
+        // The thread: a stitch every 5 mm, 1.6 mm of nothing between them. Where a stitch is finer than the picture only its mean is left.
+        float tu = vRun * 200.0, tw = fwidth(tu), dash = mix(clamp((0.34 - abs(fract(tu) - 0.5)) / max(tw, 1e-5) + 0.5, 0.0, 1.0), 0.68, smoothstep(0.30, 0.75, tw)), sw = fwidth(vPanel.y);
+        dash *= smoothstep(0.75 - sw * 0.5, 0.90 + sw * 0.5, vPanel.y) * clamp(0.22 / max(sw, 1e-5), 0.0, 1.0);
         pc = mix(pc, uStitch, dash * 0.75);
         diffuseColor.rgb = pc * mix(0.25, 1.0, vAo);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (1.0 - vAo) * 0.4 + step(vObj.z, -0.03) * step(-0.0822, vObj.z) * 0.18, 0.05, 1.0);')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (1.0 - vAo) * 0.4 + gStrap * 0.18, 0.05, 1.0);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        vec3 bw = abs(vObjN); vec2 guv = (bw.y > bw.x ? vObj.xz : vObj.yz) * 15.0;
-        vec3 gn = texture2D(uGrain, guv).xyz * 2.0 - 1.0;
-        normal = normalize(normal + (viewMatrix * vec4(gn.x, 0.0, gn.y, 0.0)).xyz * 0.16);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlowCol * uGlow * (0.25 + pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0));')
+        ${GRAIN('(abs(vObjN.y) > abs(vObjN.x) ? vObj.xz : vObj.yz) * 15.0', '0.16')}`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlowCol * min(uGlow, 1.5) * (0.04 + 0.12 * pc + 0.85 * pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.4));')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= vAo; reflectedLight.indirectSpecular *= vAo * vAo; reflectedLight.directSpecular *= mix(0.3, 1.0, vAo);');
     if (d) s.fragmentShader = s.fragmentShader.replace('varying float vAo; varying vec2 vPanel;', FOIL.head + '\n        varying float vAo; varying vec2 vPanel;').replace('diffuseColor.rgb = pc * mix(0.25, 1.0, vAo);', 'diffuseColor.rgb = pc * mix(0.25, 1.0, vAo);\n        ' + FOIL.color)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, uFoilK.x, gFoil); metalnessFactor = mix(metalnessFactor, uFoilK.y, gFoil);')
       .replace('totalEmissiveRadiance += uGlowCol', 'totalEmissiveRadiance += uFoil * uFoilK.z * gFoil;\ntotalEmissiveRadiance += uGlowCol');
+    bounced(s, 'vAo');
   };
   return m;
 }
@@ -206,9 +239,9 @@ export function mittMaterial(look) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 zone; varying vec3 vZone;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvZone = zone;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uA, uB, uC, uGlowCol; uniform float uGlow; varying vec3 vZone;')
-      .replace('#include <color_fragment>', 'diffuseColor.rgb = mix(mix(uA, uB, step(0.5, vZone.y)), uC, step(0.5, vZone.z));')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlowCol * uGlow * (0.35 + 1.1 * (vZone.y + vZone.z));');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uA, uB, uC, uGlowCol; uniform float uGlow; varying vec3 vZone;\n' + CUT)
+      .replace('#include <color_fragment>', 'diffuseColor.rgb = mix(mix(uA, uB, cut(vZone.y, 0.5)), uC, cut(vZone.z, 0.5));')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlowCol * min(uGlow, 1.1) * (0.06 + 0.42 * (vZone.y + vZone.z) + 0.8 * pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0));');
   };
   return m;
 }
@@ -243,6 +276,14 @@ export function bootGeometry(id, side = 1) {
   return g;
 }
 
+/** Both boots of a boxer in one geometry: they already share his bones and one material, so they are one draw. */
+export function bootsGeometry(id) {
+  const two = [1, -1].map((s) => bootGeometry(id, s)), [a, b] = two, n = a.attributes.position.count, g = new THREE.BufferGeometry();
+  for (const k in a.attributes) { const x = a.attributes[k].array, y = b.attributes[k].array, o = new x.constructor(x.length * 2); o.set(x); o.set(y, x.length); g.setAttribute(k, new THREE.BufferAttribute(o, a.attributes[k].itemSize)); }
+  const i = a.index.array, o = new Uint16Array(i.length * 2); o.set(i); o.set(b.index.array.map((v) => v + n), i.length); g.setIndex(new THREE.BufferAttribute(o, 1));
+  return g;
+}
+
 export function bootMaterial(look) {
   const c = (h) => new THREE.Color(h);
   const u = { uB: { value: [c(look.main), c(look.sole || '#e8e2d4'), c(look.lace || '#f4f1ea'), c(look.trim || look.main), c(look.accent || look.trim || look.main)] }, uGrain: { value: grain() } };
@@ -254,26 +295,57 @@ export function bootMaterial(look) {
       .replace('#include <common>', '#include <common>\nattribute float ao; attribute vec4 bt; varying float vAo; varying vec4 vBt; varying vec3 vObj; varying vec3 vObjN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAo=ao; vBt=bt; vObj=position; vObjN=normal;');
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uB[5]; uniform sampler2D uGrain; varying float vAo; varying vec4 vBt; varying vec3 vObj; varying vec3 vObjN;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uB[5]; uniform sampler2D uGrain; varying float vAo; varying vec4 vBt; varying vec3 vObj; varying vec3 vObjN; float gSole;\n' + CUT)
       .replace('#include <color_fragment>', `
-        vec3 bc = uB[0]; float lat = abs(vBt.y), row = abs(fract((vBt.x + lat * lat * 14.0) / ${BOOT.pitch.toFixed(4)}) - 0.5);
-        if (abs(vBt.w + 0.012 + (vBt.z - 0.10) * 0.8) < 0.0105 && lat > 0.024 && vBt.z > 0.03) bc = uB[4];
-        if (lat < ${(BOOT.half + 0.002).toFixed(4)}) bc = row < 0.25 ? uB[2] : uB[0] * 0.45;
-        if (vBt.z > ${(BOOT.top - 0.017).toFixed(4)}) bc = uB[3];
-        if (vBt.z < 0.0145) bc = uB[1];
+        float lat = abs(vBt.y), ru = (vBt.x + lat * lat * 14.0) / ${BOOT.pitch.toFixed(4)}, rw = fwidth(ru), row = abs(fract(ru) - 0.5);
+        vec3 bc = mix(uB[0], uB[4], cut(-abs(vBt.w + 0.012 + (vBt.z - 0.10) * 0.8), -0.0105) * cut(lat, 0.024) * cut(vBt.z, 0.03));
+        float lace = mix(clamp((0.25 - row) / max(rw, 1e-5) + 0.5, 0.0, 1.0), 0.5, smoothstep(0.30, 0.75, rw)); // laces finer than the picture are the mean of lace and tongue
+        bc = mix(bc, mix(uB[0] * 0.45, uB[2], lace), cut(-lat, -${(BOOT.half + 0.002).toFixed(4)}));
+        bc = mix(bc, uB[3], cut(vBt.z, ${(BOOT.top - 0.017).toFixed(4)}));
+        gSole = cut(-vBt.z, -0.0145); float gw = fwidth(vBt.z); bc = mix(bc, uB[1] * (1.0 - 0.45 * clamp((0.0010 - abs(vBt.z - 0.0085)) / max(gw, 1e-6) + 0.5, 0.0, 1.0) * clamp(0.0020 / max(gw, 1e-6), 0.0, 1.0)), gSole);
         if (!gl_FrontFacing) bc *= 0.2;
         diffuseColor.rgb = bc * mix(0.3, 1.0, vAo);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        vec3 gn = texture2D(uGrain, (abs(vObjN.x) > 0.6 ? vObj.zy : vObj.xy) * 14.0).xyz * 2.0 - 1.0;
-        normal = normalize(normal + vec3(gn.xy, 0.0) * 0.10);`)
+        ${GRAIN('(abs(vObjN.x) > 0.6 ? vObj.zy : vObj.xy) * 14.0', '0.10 * (1.0 - gSole)')}`)
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= vAo; reflectedLight.indirectSpecular *= vAo * vAo;');
+    bounced(s, 'vAo');
   };
   return m;
 }
 
 // ---- trunks -----------------------------------------------------------------------
 let trunksShared;
-export function shortsGeometry(id) {
+export function shortsGeometry(id) { return cloth(id); }
+
+/**
+ * Long trousers, for whoever is dressed (look.clothes): the hips of the trunks, and their two legs drawn down to the boot around the legs of this very body, straight, with a cuff.
+ * The same rows of points as the trunks, so it is as light as they are. body: his light mesh.
+ */
+export function trousersGeometry(id, body) {
+  const g = cloth(id, (P, S, W) => {
+    const ROW = 104, SEAM = 11 * ROW, FIRST = SEAM + 15, M = 68, ROWS = 21, HEM_Y = 0.150, B = body.attributes, N = B.position.count, bones = 64;
+    let top = 0; for (let i = 0; i < ROW; i++) top += P[(10 * ROW + i) * 3 + 1] / ROW; const down = (top - HEM_Y) / ROWS, had = (top - P[(FIRST + (ROWS - 1) * M) * 3 + 1]) / ROWS;
+    for (let i = 0; i < 15; i++) { const t = (i + 1) / 16, b = (10 * ROW + 52) * 3, f = 10 * ROW * 3, o = (SEAM + i) * 3; P[o] = 0; P[o + 1] = P[b + 1] + (P[f + 1] - P[b + 1]) * t - 0.006 * Math.sin(Math.PI * t); P[o + 2] = P[b + 2] + (P[f + 2] - P[b + 2]) * t; } // a plain seam from the back to the front
+    const was = P.slice();
+    for (let leg = 0; leg < 2; leg++) { const sg = leg ? -1 : 1; for (let r = 1; r <= ROWS; r++) {
+      const y = top - down * r, o = [9, -9, 9, -9], w = new Float32Array(bones); let all = 0; // where the leg of the body is at this height, how thick, and which bones move it
+      for (let i = 0; i < N; i++) { const x = B.position.getX(i) * sg; if (x < 0.005 || x > 0.3 || Math.abs(B.position.getY(i) - y) > 0.022) continue; const z = B.position.getZ(i); o[0] = Math.min(o[0], x); o[1] = Math.max(o[1], x); o[2] = Math.min(o[2], z); o[3] = Math.max(o[3], z); for (let k = 0; k < 4; k++) { const q = B.skinWeight.getComponent(i, k); w[B.skinIndex.getComponent(i, k)] += q; all += q; } }
+      const cx = (o[0] + o[1]) / 2 + 0.004, cz = (o[2] + o[3]) / 2, cuff = Math.min(1, Math.max(0, (r - 17) / 4)), R = Math.max((o[1] - o[0]) / 2, (o[3] - o[2]) / 2, 0.052) + 0.020 - cuff * 0.010, k = Math.min(1, r / 5), mix = k * k * (3 - 2 * k), list = [...w.keys()].sort((a, b) => w[b] - w[a]).slice(0, 4), sum = list.reduce((a, b) => a + w[b], 0) || 1;
+      for (let i = 0; i < M; i++) {
+        const v = FIRST + (leg * ROWS + r - 1) * M + i, a = sg * (-0.733 + (Math.PI * 2 * i) / M), at = Math.min(ROWS, (r * down) / had), r0 = Math.floor(at), f = at - r0; // the draped cloth at this height, and the round leg that it becomes
+        const old = (q) => (q > 0 ? FIRST + (leg * ROWS + q - 1) * M + i : i <= 52 ? 10 * ROW + (sg > 0 ? i : (ROW - i) % ROW) : SEAM + i - 53) * 3, A = old(r0), C = old(Math.min(ROWS, r0 + 1)), fold = (0.0035 * Math.sin(y * 74 + a * 2 + leg * 2) + 0.0025 * Math.sin(y * 131 - a * 3)) * mix * (1 - cuff);
+        const X = was[A] + (was[C] - was[A]) * f, Z = was[A + 2] + (was[C + 2] - was[A + 2]) * f, tx = sg * cx + (R + fold) * Math.sin(a), tz = cz + (R + fold) * Math.cos(a);
+        P[v * 3] = sg * Math.max(0.005, sg * (X + (tx - X) * mix)); P[v * 3 + 1] = y; P[v * 3 + 2] = Z + (tz - Z) * mix;
+        if (all) list.forEach((b, n) => { W.si[v * 4 + n] = b; W.sw[v * 4 + n] = w[b] / sum; });
+      }
+    } }
+  });
+  const uv = (g.attributes.uv = g.attributes.uv.clone()), inner = (g.attributes.inner = g.attributes.inner.clone()); for (let i = 0; i < uv.count; i++) { if (uv.getY(i) > 0.33) uv.setY(i, 0.33 + (uv.getY(i) - 0.33) * 0.15); inner.setX(i, 0); if (uv.getY(i) > 0.33) inner.setY(i, 0.55 + 0.45 * inner.getY(i)); } // no hem, no lining, and at the ankle they do not swing
+  return g;
+}
+
+/** The cloth from the hips down on this body. shape(P, S, W): what else is done to its points (P) and to the bones that hold them (W). */
+function cloth(id, shape = null) {
   const S = trunksShared || (trunksShared = (() => {
     const quads = Uint32Array.from(u16(SHORTS.f)), uv = i16(SHORTS.uv), inner = bytes(SHORTS.inner), ao = bytes(SHORTS.ao), si = bytes(SHORTS.si), sw = bytes(SHORTS.sw);
     // Split the back seam: quads that span it use u + 1.
@@ -286,8 +358,16 @@ export function shortsGeometry(id) {
     }
     const n = rp.length, A = { n, rp, quads, idx: new THREE.BufferAttribute(Uint16Array.from(idx), 1), uv: new THREE.BufferAttribute(Float32Array.from(ru), 2) };
     const inA = new Float32Array(n * 2), siA = new Uint8Array(n * 4), swA = new Float32Array(n * 4);
-    for (let r = 0; r < n; r++) { const v = rp[r]; inA[r * 2] = inner[v] / 255; inA[r * 2 + 1] = ao[v] / 255; for (let k = 0; k < 4; k++) { siA[r * 4 + k] = si[v * 4 + k]; swA[r * 4 + k] = sw[v * 4 + k] / 255; } }
+    // How deep between the legs: 0 on what is seen, 0.3 where the inside begins, 1 from five rows of points inwards. The shade grows with it, so that no line is drawn where the two meet.
+    const deep = new Float32Array(SHORTS.n).fill(-1), beside = Array.from({ length: SHORTS.n }, () => []); for (let q = 0; q < quads.length; q += 4) for (let k = 0; k < 4; k++) { const a = quads[q + k], b = quads[q + ((k + 1) % 4)]; beside[a].push(b); beside[b].push(a); }
+    let row = []; for (let v = 0; v < SHORTS.n; v++) if (inner[v] <= 127) { deep[v] = 0; row.push(v); }
+    for (let d = 1; row.length; d++) { const t = Math.min(1, (d - 1) / 5), next = []; for (const v of row) for (const o of beside[v]) if (deep[o] < 0) { deep[o] = 0.3 + 0.7 * t * t * (3 - 2 * t); next.push(o); } row = next; }
+    for (let r = 0; r < n; r++) { const v = rp[r]; inA[r * 2] = Math.max(0, deep[v]); inA[r * 2 + 1] = ao[v] / 255; for (let k = 0; k < 4; k++) { siA[r * 4 + k] = si[v * 4 + k]; swA[r * 4 + k] = sw[v * 4 + k] / 255; } }
     A.inner = new THREE.BufferAttribute(inA, 2); A.si = new THREE.BufferAttribute(siA, 4); A.sw = new THREE.BufferAttribute(swA, 4);
+    // What lies between the legs, without its hem: the points that are smoothed on every body (see below), each with those around it.
+    const uvY = (v) => uv[v * 2 + 1] / 30000, near = new Map(); for (let v = 0; v < SHORTS.n; v++) if (inner[v] > 127 && uvY(v) < 0.99) near.set(v, new Set());
+    for (let q = 0; q < quads.length; q += 4) for (let k = 0; k < 4; k++) { const a = quads[q + k], b = quads[q + ((k + 1) % 4)]; near.get(a)?.add(b); near.get(b)?.add(a); }
+    A.seam = [...near].map(([v, l]) => [v, ...l]);
     A.base = i16(SHORTS.p); A.ci = bytes(SHORTS.ci); A.cw = bytes(SHORTS.cw);
     return A;
   })());
@@ -298,6 +378,12 @@ export function shortsGeometry(id) {
     for (let c = 0; c < 6; c++) t += S.cw[i * 6 + c];
     for (let c = 0; c < 6; c++) { const w = S.cw[i * 6 + c] / t, j = S.ci[i * 6 + c] * 3; for (let k = 0; k < 3; k++) P[i * 3 + k] += (w * fit[j + k]) / 100000; }
   }
+  const W = shape && { si: Uint8Array.from(bytes(SHORTS.si)), sw: Float32Array.from(bytes(SHORTS.sw), (v) => v / 255) }; if (shape) shape(P, S, W);
+  // The cloth solver crumples the strip between the legs, where no light ever explains the creases: it is pulled smooth.
+  const Q = new Float32Array(S.seam.length * 3); for (let pass = 0; pass < (shape ? 0 : 10); pass++) {
+    S.seam.forEach(([v, ...l], n) => { for (let k = 0; k < 3; k++) { let m = 0; for (const o of l) m += P[o * 3 + k]; Q[n * 3 + k] = P[v * 3 + k] * 0.4 + (m / l.length) * 0.6; } });
+    S.seam.forEach(([v], n) => { for (let k = 0; k < 3; k++) P[v * 3 + k] = Q[n * 3 + k]; });
+  }
   const nn = quadNormals(P, S.quads), pos = new Float32Array(S.n * 3), nor = new Float32Array(S.n * 3);
   for (let r = 0; r < S.n; r++) for (let k = 0; k < 3; k++) { pos[r * 3 + k] = P[S.rp[r] * 3 + k]; nor[r * 3 + k] = nn[S.rp[r] * 3 + k]; }
   const g = new THREE.BufferGeometry();
@@ -305,13 +391,13 @@ export function shortsGeometry(id) {
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   g.setAttribute('uv', S.uv);
   g.setAttribute('inner', S.inner);
-  g.setAttribute('skinIndex', S.si);
-  g.setAttribute('skinWeight', S.sw);
+  if (W) { const si = new Uint8Array(S.n * 4), sw = new Float32Array(S.n * 4); for (let r = 0; r < S.n; r++) for (let k = 0; k < 4; k++) { si[r * 4 + k] = W.si[S.rp[r] * 4 + k]; sw[r * 4 + k] = W.sw[S.rp[r] * 4 + k]; } g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); }
+  else { g.setAttribute('skinIndex', S.si); g.setAttribute('skinWeight', S.sw); }
   g.setIndex(S.idx);
   return g;
 }
 
-const BAND = 0.17;
+const BAND = 0.17, HEM = 1 - 17 / 512; // where the waistband ends and where the hem begins, in the picture of the cloth
 /** Paints the trunks: waistband with name, side panels and a motif. */
 export function trunksCanvas(L) {
   const W = 1024, H = 512, c = document.createElement('canvas'), r = mulberry(21);
@@ -464,13 +550,17 @@ export function trunksCanvas(L) {
   return c;
 }
 
-export function shortsMaterial(look) {
-  const t = new THREE.CanvasTexture(trunksCanvas(look));
+/** The trunks of whoever is dressed are the trousers of the tracksuit: one dull colour, a plain belt. */
+export const trousers = (clothes) => ({ art: 'plain', main: clothes.bottom, side: clothes.bottom, trim: clothes.bottom, band: clothes.bottom, bandLine: clothes.bottom, text: clothes.bottom, name: '', rough: 0.88, matt: true });
+/** White cloth would lose its folds in the light, so no dye is lighter than 0.8. It is done to the colours and not to the finished cloth, or a light waistband and its ribs, a tenth darker, would end up the same. */
+export const dyed = (look) => Object.fromEntries(Object.entries(look).map(([k, v]) => { if (typeof v !== 'string' || !/^#([0-9a-f]{3}){1,2}$/i.test(v)) return [k, v]; const c = new THREE.Color(v), m = Math.max(c.r, c.g, c.b); return [k, m > 0.8 ? '#' + c.multiplyScalar(0.8 / m).getHexString() : v]; }));
+export function shortsMaterial(kit) {
+  const look = dyed(kit), t = new THREE.CanvasTexture(trunksCanvas(look));
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = THREE.RepeatWrapping;
   t.anisotropy = 4;
   t.flipY = false;
-  const u = { uCloth: { value: t }, uInner: { value: new THREE.Color(look.main) }, uGrain: { value: grain() }, uSway: { value: new THREE.Vector4() } };
+  const u = { uCloth: { value: t }, uInner: { value: new THREE.Color(look.main) }, uGrain: { value: grain() }, uSway: { value: new THREE.Vector4() }, uSatin: { value: look.matt ? 0.15 : 1.4 } };
   const m = new THREE.MeshStandardMaterial({ roughness: look.rough ?? 0.40, side: THREE.DoubleSide });
   m.userData.u = u;
   m.onBeforeCompile = (s) => {
@@ -482,17 +572,20 @@ export function shortsMaterial(look) {
         { float hem = clamp(uv.y, 0.0, 1.0); hem *= hem * (1.6 - 0.6 * hem); transformed += uSway.xyz * hem + normalize(vec3(skinMatrix * vec4(normal, 0.0))) * uSway.w * hem * sin(uv.x * 44.0 + uv.y * 5.0 + dot(uSway.xyz, vec3(60.0))); }`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvIn = inner; vPat = vec2(uv.x + 0.5, uv.y < 0.0 ? (1.0 + uv.y) * ${BAND} : ${BAND} + uv.y * ${(1 - BAND).toFixed(2)});`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uCloth; uniform vec3 uInner; varying vec2 vIn; varying vec2 vPat;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uCloth; uniform vec3 uInner; uniform float uSatin; varying vec2 vIn; varying vec2 vPat;')
       .replace('#include <map_fragment>', `
-        vec3 cl = mix(texture2D(uCloth, vPat).rgb, uInner, smoothstep(0.0, 0.25, vIn.x));
-        float isBand = step(vPat.y, ${BAND});
-        if (!gl_FrontFacing) cl *= 0.22;
+        float seam = smoothstep(0.0, 0.25, vIn.x), isBand = clamp((${BAND} - vPat.y) / max(fwidth(vPat.y), 1e-6) + 0.5, 0.0, 1.0), ins = gl_FrontFacing ? clamp(vIn.x / 0.7 - 0.43, 0.0, 1.0) * 0.8 : 1.0; // ins: the side of the cloth that nobody irons
+        vec3 cl = mix(texture2D(uCloth, vPat).rgb, uInner, seam * (1.0 - smoothstep(${HEM - 0.004}, ${HEM + 0.004}, vPat.y))); // the hem goes all the way round the leg
+        cl *= 0.80 / max(0.80, max(cl.r, max(cl.g, cl.b))); // what is painted white whatever the kit
+        if (!gl_FrontFacing) cl *= 0.42;
         diffuseColor.rgb = cl * mix(0.32, 1.0, vIn.y);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.78, isBand) + (1.0 - vIn.y) * 0.25;')
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
-        reflectedLight.indirectDiffuse *= vIn.y; reflectedLight.indirectSpecular *= vIn.y * vIn.y;
+        float air = vIn.y * (1.0 - 0.65 * ins); reflectedLight.directDiffuse *= 1.0 - 0.75 * ins; reflectedLight.directSpecular *= 1.0 - ins; // what is inside gets little light and no gloss
+        reflectedLight.indirectDiffuse *= air; reflectedLight.indirectSpecular *= vIn.y * air * (1.0 - ins);
         // Satin: a soft edge glow in the colour of the cloth.
-        totalEmissiveRadiance += cl * pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 2.5) * (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * 1.4 * (1.0 - isBand);`);
+        totalEmissiveRadiance += cl * pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 2.5) * (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * uSatin * (1.0 - isBand) * (1.0 - ins);`);
+    bounced(s, 'vIn.y * (1.0 - 0.8 * ins)');
   };
   return m;
 }

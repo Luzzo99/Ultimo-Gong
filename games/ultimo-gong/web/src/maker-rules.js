@@ -11,7 +11,7 @@ export const SHAPE = [...BODY, ...HEADS];
 export const SKINS = ['#e8c4a8', '#d9ad8b', '#c39474', '#b98660', '#a37454', '#8d5f40', '#7a4f36', '#6b4330', '#573424', '#42271a'];
 /** A haircut and how long it is. */
 export const HAIRS = [['bald', 0], ['buzz', 0.004], ['crop', 0.020], ['fade', 0.013], ['slick', 0.016], ['curly', 0.015], ['mohawk', 0.030], ['monk', 0.009]];
-export const HAIR_COLOURS = ['#0e0c0f', '#1f140e', '#3a271a', '#6f5c42', '#8f3b12', '#c49a4e', '#e8c93a', '#8c8882', '#d8d4cc'];
+export const HAIR_COLOURS = ['#0e0c0f', '#1f140e', '#3a271a', '#6f5c42', '#8f3b12', '#b8925e', '#dcbd8a', '#8c8882', '#d8d4cc'];
 const beard = (must, chin, jaw, dens, len) => ({ must, chin, jaw, dens, len });
 export const BEARDS = [beard(0, 0, 0, 0, 0), beard(0.5, 0.55, 0.45, 0.2, 0), beard(1, 0, 0, 1, 0.006), beard(0.9, 1, 0.1, 0.9, 0.005), beard(0.8, 0.9, 0.85, 0.8, 0.003), beard(1, 1, 1, 1, 0.010)];
 export const EYE_COLOURS = ['#2a1a12', '#5a3b22', '#7a5a2a', '#5e7a3e', '#5b7f8c', '#6f8795'];
