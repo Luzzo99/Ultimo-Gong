@@ -162,7 +162,7 @@ export class Drill extends Beat {
   }
   /** Turn of the rope, whole number = under the feet. Before the first turn it rests behind his heels, after a mistake in front of his toes. */
   turn(t = this.shown) {
-    const N = this.notes, i = N.findIndex((x) => x.at + 0.05 > t); if (i < 0) return 0;
+    const N = this.notes, i = N.findIndex((x) => x.at + 0.05 > t), z = N[N.length - 1]; if (i < 0) return z ? Math.min(0.07, (t - z.at - 0.05) / z.per) : 0.07;
     const b = N[i - 1], e = N[i].at + 0.05, per = N[i].per, a = b ? b.at + 0.05 : e - per;
     if (!b) return Math.max(0.07, clamp((t - a) / (e - a)));
     if (b.done && !b.q) return t < e - per ? 0.93 : (t - e + per) / per;
