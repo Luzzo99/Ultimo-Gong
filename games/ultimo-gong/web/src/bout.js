@@ -441,9 +441,9 @@ export class Bout {
   /** Shows a new framing while the fight stands still. */
   preview() { if (this.cine || this.mode !== 'fight') return false; this.gameCam(); this.eye.cut(); this.eye.update(1e-4, 1, 0); return true; }
   cornerCam() {
-    const w = this.wide, h = this.A.rig.anchor.head;
+    const w = this.wide, h = this.A.rig.anchor.head, H = (this.seats ||= [V(), V(), V()]); if (this.t < 0.3) { H[0].copy(h); H[1].copy(this.C.rig.anchor.head); H[2].copy(h).y -= 0.02; } // the picture is made once, for how they are when it begins, and for him a little lower, on his knees: it does not open with his back, nor turn with her words
     t1.set(lerp(0.75, 0.95, w), 1.30, lerp(0.30, 0.75, w)); t2.set(lerp(2.15, 1.74, w), lerp(0.98, 1.08, w), lerp(2.42, 2.63, w)); // on a wide screen the two of them are on the left, beside the page
-    const f = lerp(52, 36, w), H = [h, this.C.rig.anchor.head]; beside(t1, t2, f, this.stage.aspect, H[1], this.edge); this.eye.aim(t1, t2, f + between(t1, t2, f, H, ...this.page)); this.lightYaw = Math.PI * 0.25; if (this.t < 0.3) this.eye.cut(); // until he is seated and she is at his side
+    const f = lerp(52, 36, w); beside(t1, t2, f, this.stage.aspect, H[1], this.edge); this.eye.aim(t1, t2, f + between(t1, t2, f, H, ...this.page)); this.lightYaw = Math.PI * 0.25; if (this.t < 0.3) this.eye.cut(); // until he is seated and she is at his side
   }
   direct(real, dt) {
     const e = this.eye, c = this.c, w = this.wide, m = this.match, K = this.set.shake ?? 1;

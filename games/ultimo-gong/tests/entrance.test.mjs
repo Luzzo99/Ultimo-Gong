@@ -8,7 +8,7 @@ const THREE = await import('three'), { Animator } = await import('../web/src/ani
 const { bigFight, metBefore, RingApp } = await import('../web/src/app-ring.js'), { foe, FOES } = await import('../web/src/roster.js'), { card, STOPS } = await import('../web/src/world.js'), { DIVISIONS } = await import('../web/src/divisions.js'), { CH } = await import('../web/src/rig.js'), { POSE } = await import('../web/src/poses.js');
 await (await import('../web/src/more.js')).bring(); // the smallest and the biggest are in the second half of the list
 
-const SOUTH = new Set(['specchio', 'nodo']), LOOK = { gloves: { main: '#cc2211' } }, nothing = new Proxy({}, { get: () => () => {} }), wrap = (a) => (Math.atan2(Math.sin(a), Math.cos(a)) * 180) / Math.PI, turned = (a, b) => (2 * Math.acos(Math.min(1, Math.abs(a.dot(b)))) * 180) / Math.PI;
+const SOUTH = new Set(['specchio', 'nodo']), LOOK = { gloves: { main: '#cc2211' } }, nothing = new Proxy({}, { get: () => () => {} }), wrap = (a) => (Math.atan2(Math.sin(a), Math.cos(a)) * 180) / Math.PI, turned = (a, b) => (2 * Math.acos(Math.min(1, Math.abs(a.dot(b)))) * 180) / Math.PI, turnedBy = (a, b) => (2 * Math.asin(Math.min(1, a.distanceTo(b) / 2)) * 180) / Math.PI;
 const frozen = (o) => { for (const k of Object.keys(o)) if (o[k] && typeof o[k] === 'object') frozen(o[k]); return Object.freeze(o); };
 /** The skin is made of ice: whoever wrote on it would be heard. */
 const man = (id) => Object.assign(body(id), { group: new THREE.Group(), look: LOOK, skinMat: frozen({ map: { image: [3, 1, 4] }, userData: { u: { uSweat: { value: 0.7 }, uFlush: { value: 0.2 } } } }) });
@@ -159,6 +159,17 @@ test('into the corner and out of it the picture changes: on the stool at once, o
     const r = b.a.rig, sat = r.p.pelvis.y; for (const an of [b.a, b.b]) { assert.ok(an.rig.p.pelvis.y < 0.66 * an.rig.scale, `${why}: sitting in the first picture`); for (const s of ['L', 'R']) assert.ok(an.rig.sole(s) > -0.01 && an.rig.sole(s) < 0.02, `${why}: his feet on the canvas`); } assert.ok(Math.abs(b.stool.scale.x - r.scale) < 1e-9, 'the stool is his size'); assert.ok(b.a.still.worn > b.b.still.worn && b.a.still.worn > 0.5, `${why}: he looks as tired as he is`);
     run(b, 6); assert.ok(Math.abs(r.p.pelvis.y - sat) < 0.03, `${why}: he stays on it`); assert.equal(b.a.still.heed, b.C.rig.anchor.head); assert.ok(b.a.tired > 0.3, `${why}: and he breathes like it`);
     b.leaveCorner('water'); b.match.move(0, 0); b.update(DT); [b.a, b.b].forEach((an, i) => { assert.equal(an.hold, null); assert.equal(an.still.kind, ''); assert.ok(Math.abs(an.rig.p.pelvis.y - up[i]) < 0.12, `${why}: on his feet in the first picture: ${an.rig.p.pelvis.y.toFixed(2)}, and before ${up[i].toFixed(2)}`); }); assert.equal(b.a.still.heed, null); assert.equal(b.a.still.mate, null);
+  }
+});
+
+test('the picture of the corner is made once: it does not open and close with his back nor turn with her words, and both faces stay in the room that the page leaves them', () => {
+  for (const [w, h, page, edge] of [[390, 844, [0.06, 0.58], 1], [320, 568, [0.09, 0.29], 1], [844, 390, [0.13, 1], 0.44]]) for (const p of ['p_nino', 'gru']) { // what room7() in ui.js measures on these screens
+    const b = bout(p, 'notaio', { w, h }), why = `${p}, ${w}x${h}`, q = new THREE.Vector3(), d = new THREE.Vector3(), cam = b.eye.cam, lens = [180, 0]; for (const X of [b.A, b.B]) X.skinMat = { userData: { dmgPx: new Uint8Array(4), u: { uDmg: { value: {} } } } }; b.intro(() => {}); b.arrive(); b.fight(); b.match.ai.wait = 99; run(b, 0.5); b.match.phase = 'break'; b.match.p.st = b.match.p.stMax * 0.3; b.corner(); b.page = page; b.edge = edge; run(b, 1);
+    let was = null, fast = 0, low = 0, high = 0, right = 0; run(b, 40, () => {
+      lens[0] = Math.min(lens[0], cam.fov); lens[1] = Math.max(lens[1], cam.fov); cam.getWorldDirection(d); if (was) fast = Math.max(fast, turnedBy(d, was) / DT); was = d.clone();
+      for (const F of [b.A, b.C]) { const H = F.rig.anchor.head; high = Math.max(high, page[0] - (1 - q.set(H.x, H.y + 0.13, H.z).project(cam).y) / 2); low = Math.max(low, (1 - q.set(H.x, H.y - 0.13, H.z).project(cam).y) / 2 - page[1]); if (F === b.C) right = Math.max(right, (1 + q.set(0.1, 0, 0).applyQuaternion(cam.quaternion).add(H).project(cam).x) / 2 - edge); }
+    });
+    assert.ok(lens[1] - lens[0] < 0.05, `${why}: the lens goes from ${lens[0].toFixed(1)}° to ${lens[1].toFixed(1)}°`); assert.ok(fast < 1.4, `${why}: the eye turns at ${fast.toFixed(1)}° a second`); assert.ok(high < 0.025 && low < 0.025 && right < 0.03, `${why}: a face goes ${[high, low, right].map((x) => (x * 100).toFixed(1)).join(', ')} hundredths over: above, below, beside`);
   }
 });
 

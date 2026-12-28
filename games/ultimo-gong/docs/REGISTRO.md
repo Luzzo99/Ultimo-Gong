@@ -145,6 +145,13 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   - dal vivo gancio e montante hanno il loro suono in tutti e due gli angoli; niente potenziamenti, rialzata, pagina del KO, video o film della
     sconfitta, e un incontro della carriera lasciato a metà resta com'era.
   Prove: `tests/joined.test.mjs`, `tests/carry.test.mjs`, `tests/seams.test.mjs`.
+- **Ingresso sul ring, segni delle mosse speciali e chi sta fermo, insieme al resto**. I due pugili escono dai loro angoli e arrivano camminando; nelle
+  grandi serate la sala è al buio e una lampada segue chi entra; chi aspetta non è più una statua: [GRAFICA.md](GRAFICA.md). Ogni famiglia di mosse
+  speciali lascia un segno suo, nel colore di quello che fa all'avversario: [FIGHTFLOW.md](FIGHTFLOW.md). A posto quello che si vedeva solo unendoli:
+  all'angolo l'inquadratura seguiva il respiro del pugile e la testa di Ada, e a 320x568 si allargava e si stringeva di 8 gradi mentre leggevi. Ora si
+  sceglie una volta sola, quando comincia la pausa. Regole e risultati degli incontri invariati (486 incontri del computer finiscono uguali). Guardati in
+  Chromium a 390x844: una grande serata dal manifesto al gong, due mosse speciali, una finale fino alla pagina del risultato; l'angolo anche a
+  320x568 e 844x390. **Mai visto su un telefono.** Prove: `tests/entrance.test.mjs`, `tests/signs.test.mjs`.
 - **Materiale per Google Play**: in `store/play` ci sono titolo, descrizioni e novità, in italiano e in inglese. Ogni numero che dicono, in cifre o in lettere, lo
   conta una prova dal codice, e quello che dipende da un interruttore sta tra parentesi quadre. [risposte.md](../store/play/risposte.md) ha
   le bozze delle risposte su età, dati, annunci e pubblico, ognuna con il posto del codice che la rende vera: le confermi tu.
@@ -175,7 +182,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 
 ## Provato
 
-- 1257 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- 1284 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
 - Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
   nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
   chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel
@@ -291,8 +298,6 @@ Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualit�
 - L'apertura del gioco è più lunga di prima (circa 9 s contro 6 nelle misure al computer, senza scheda grafica): il menu prepara tutte le scene.
 - Sul tuo iPhone, dal video: circa 38–47 immagini al secondo durante l'incontro. La causa non è nota: serve il
   testo di **Opzioni › Prova di fluidità** dopo un incontro.
-- All'entrata sul ring, in verticale, la scritta «In quest'angolo» col tuo nome compare mentre l'immagine mostra già l'altro pugile. Era così
-  anche prima di unire la grafica.
 - App mai provate su un telefono vero. Sul simulatore quella per iPhone ha passato tutte le prove il 27 dicembre (`e64ddbb`). Il 28, sulla `93bb5a8`, è
   fallita due volte la stessa, quella che chiude e riapre l'app; il resto è passato. Causa probabile: il simulatore, che disegna senza scheda grafica. La
   correzione è scritta (`a1704a6`) ma mai provata: in sedici tentativi GitHub non ha dato un Mac. Quella per Android le ha passate

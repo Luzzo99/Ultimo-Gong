@@ -133,7 +133,7 @@ Non è ancora online: è nella versione di lavoro. Le regole dell'incontro non s
 | **Le grandi serate** | Cambiava solo la musica | La sala si spegne e una lampada segue chi entra: prima l'avversario, poi tu, che alzi i guantoni verso il pubblico. Poi le due facce e il gong: 12,8 secondi in tutto |
 | **Un tocco per saltare** | Portava subito a poco prima del gong | Uguale, dopo i primi quattro decimi di secondo: tutti e due sono ai loro posti e le luci tornano. Vale anche un pugno |
 | **Chi aspetta**: all'angolo, dopo l'ultimo gong, chi vince e chi perde | Solo il respiro | Il peso passa da un piede all'altro, la testa si gira verso Ada quando parla, o verso il pubblico. Ogni tanto ruota una spalla o si asciuga la fronte. Più è stanco, più respira a fondo |
-| **Dentro e fuori dall'angolo** | Per tre decimi di secondo lo si vedeva in piedi attraverso lo sgabello, e tornando sul ring era ancora seduto a mezz'aria | È già seduto nella prima immagine, e già in piedi nella prima dopo |
+| **Dentro e fuori dall'angolo** | Per tre decimi di secondo lo si vedeva in piedi attraverso lo sgabello, e tornando sul ring era ancora seduto a mezz'aria | È già seduto nella prima immagine, e già in piedi nella prima dopo. L'inquadratura si sceglie una volta, per com'è messo quando si siede: non si allarga col suo respiro e non gira con la testa di Ada |
 
 Le grandi serate sono le sfide per una cintura, le difese, gli incontri con una leggenda, la finale di un torneo, l'ultimo incontro di una stagione e il
 campione di una divisione. Il buio c'è solo la prima volta: se hai già combattuto lì contro di lui, resta la musica e l'ingresso è quello di ogni sera. Mai
