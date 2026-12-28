@@ -16,7 +16,8 @@ In **Multiplayer › Gioca con un amico** ci sono due modi, sulla stessa pagina:
 - **Con un messaggio**: l'amico riceve il tuo pugile e lo affronta quando vuole, guidato dal computer. Non usa il
   server, e c'è sempre.
 
-Il campo è uno solo e capisce da sé che cosa gli si dà: un pugile, o il codice di una sfida dal vivo. Uscendo dal vivo si
+Il campo è uno solo e capisce da sé che cosa gli si dà: un pugile, o il codice di una sfida dal vivo, anche dentro una frase
+(«Il codice è KRTNBA»). Lo stesso vale per il campo «Hai un codice?» della pagina «Dal vivo». Uscendo dal vivo si
 torna su questa pagina.
 
 Dell'incontro dal vivo:
@@ -37,15 +38,17 @@ Le proprie mosse partono subito sullo schermo; il server le conferma poco dopo.
 
 ## Che cosa parte dal telefono
 
-Nelle sfide dal vivo: il nome che si scrive, il pugile, la sua attrezzatura, i comandi dell'incontro. L'amico vede nome e
-pugile. Il server li tiene solo in memoria e li perde quando la stanza si chiude (`server/room.js`; una prova in
+Nelle sfide dal vivo: il nome che si scrive (chi svuota il campo manda quello del pugile, non il suo), il pugile, la sua
+attrezzatura, i comandi dell'incontro. L'amico vede nome e pugile. Il server li tiene solo in memoria e li perde quando la stanza si chiude (`server/room.js`; una prova in
 `tests/multiplayer.test.mjs` lo controlla). Come ogni server, vede l'indirizzo internet di chi si collega: Cloudflare può
 tenerlo per qualche giorno nei suoi registri, perché in `server/wrangler.toml` sono accesi (`observability`). Il gioco dice
 queste cose sulla pagina «Dal vivo» e in **Impostazioni › Privacy e dati**.
 
-Chi non apre mai Multiplayer non chiama il server. Aprendo quella pagina il gioco legge `/config`, senza mandare niente di
-suo: è così che `stop.online` ferma le sfide per tutti (la voce lascia il posto a una riga che lo spiega, il messaggio
-resta) e che un'app troppo vecchia lo viene a sapere.
+Con le sole sfide dal vivo, nel browser, chi non apre mai Multiplayer non chiama il server. Aprendo quella pagina il gioco
+legge `/config`, senza mandare niente di suo: è così che `stop.online` ferma le sfide per tutti (la voce lascia il posto a una
+riga che lo spiega, il messaggio resta) e che un'app troppo vecchia lo viene a sapere. Le app, e il browser quando ci sono
+account o pubblicità, lo leggono già all'apertura del gioco. Anche allora il server vede l'indirizzo internet: **Privacy e
+dati** lo dice.
 
 ## Misure
 
@@ -73,6 +76,8 @@ dovrebbe notare. Quanto si senta davvero lo può dire solo una partita tra due t
 | --- | --- |
 | Cade la linea o si apre un'altra app | L'incontro si ferma; 10 secondi per tornare, poi è sconfitta per abbandono |
 | Linea muta senza che nessuno se ne accorga | Dopo 3 secondi il server ferma l'incontro |
+| Vanno via tutti e due nello stesso momento | Chi torna per ultimo riparte da solo: il telefono si fida dell'orologio del server, che si muove. Chi torna per primo legge che si aspetta l'altro |
+| La pagina si ricarica, o il telefono la chiude mentre si manda l'invito | Riaprendola si legge «Eri nella sfida…» e si torna al proprio posto: entro 3 minuti prima del gong, entro 10 secondi in un incontro. Vale nella stessa finestra |
 | Chi ha creato la sfida esce per mandare l'invito | La sfida resta aperta 3 minuti |
 | Sfida dimenticata aperta | Si chiude dopo un quarto d'ora |
 | Codice sbagliato, sfida piena, server spento, gioco vecchio | Un messaggio dice quale dei quattro, con la via d'uscita |

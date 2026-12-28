@@ -8,11 +8,11 @@ const EVERY = 250, KNOCK = 1000, SILENCE = 4000, AGAIN = 1000, TRIES = 30, KEPT 
 export const typical = (samples) => [...samples].sort((a, b) => a - b)[(samples.length - 1) >> 1];
 
 export class Line {
-  /** url: the server; code: the room; hello: { create, boxer, name, gear }. on(message): all that the server says;
+  /** url: the server; code: the room; hello: { create, boxer, name, gear }; token: of the place he already has in there. on(message): all that the server says;
    *  end(why): the line is gone and will not come back; cut(on): gone for a moment (true), or back (false). */
-  constructor({ url, code, hello, on, end, cut = () => {}, socket = (u) => new WebSocket(u), now = () => performance.now() }) {
+  constructor({ url, code, hello, token = '', on, end, cut = () => {}, socket = (u) => new WebSocket(u), now = () => performance.now() }) {
     Object.assign(this, { url, code, hello, on, end, cut, socket, now });
-    this.ws = null; this.token = ''; this.rtt = null; this.samples = []; this.done = false; this.tries = 0; this.broken = false;
+    this.ws = null; this.token = token; this.seated = false; this.rtt = null; this.samples = []; this.done = false; this.tries = 0; this.broken = false;
     this.heard = this.knocked = this.tried = this.beaten = now();
     this.open();
     this.timer = setInterval(() => this.beat(), EVERY);
@@ -30,7 +30,7 @@ export class Line {
   hear(m) {
     this.heard = this.now();
     if (m.t === 'no') return this.finish(m.why === 'none' && this.token ? 'lost' : m.why);
-    if (m.t === 'hi') { this.token = m.token; this.tries = 0; if (this.broken) { this.broken = false; this.cut(false); } this.knock(); }
+    if (m.t === 'hi') { this.token = m.token; this.seated = true; this.tries = 0; if (this.broken) { this.broken = false; this.cut(false); } this.knock(); }
     if (m.t === 'pong') { this.samples = [...this.samples.slice(1 - KEPT), Math.max(0, (this.now() - m.c) / 1000)]; this.rtt = typical(this.samples); }
     this.on(m);
   }
@@ -43,7 +43,7 @@ export class Line {
     const ws = this.ws; this.ws = null;
     if (ws) { ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null; try { ws.close(); } catch { /* closed already */ } }
     if (this.done) return;
-    if (!this.token) return this.finish('unreachable'); // never got in
+    if (!this.seated) return this.finish('unreachable'); // never got in
     if (!this.broken) { this.broken = true; this.cut(true); }
   }
   beat() {

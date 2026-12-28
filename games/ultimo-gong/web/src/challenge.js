@@ -99,7 +99,8 @@ export function find(text) {
     if (k !== 'newer') k = 'broken';
   }
   if (k !== 'none') return { k };
-  const live = (/[?&]sfida=([A-Z]{6})(?![A-Z0-9])/i.exec(t) || /codice della sfida:?\s*([A-Z]{6})(?![A-Z0-9])/i.exec(t) || /^[^A-Z0-9]*([A-Z]{6})[^A-Z0-9]*$/i.exec(t) || [])[1]?.toUpperCase(); // in the link, in the words of the invitation (T.net.invite), or by itself, also between quotes
+  const alone = [...t.matchAll(/(?:^|[^\p{L}\p{N}])([A-HJ-NP-Z]{6})(?![\p{L}\p{N}])/gu)]; // six capitals standing by themselves in a sentence of his own («il codice è …»), if nothing else in it could be one
+  const live = (/[?&]sfida=([A-Z]{6})(?![A-Z0-9])/i.exec(t) || /codice della sfida:?\s*([A-Z]{6})(?![A-Z0-9])/i.exec(t) || /^[^A-Z0-9]*([A-Z]{6})[^A-Z0-9]*$/i.exec(t) || [])[1]?.toUpperCase() || (alone.length === 1 ? alone[0][1] : ''); // in the link, in the words of the invitation (T.net.invite), or by itself, also between quotes
   return live && CODE.test(live) ? { k: 'live', code: live } : { k: /[#?&]sfida=./i.test(t) ? 'broken' : 'none' };
 }
 const mine = () => (globalThis.top === globalThis.self ? pageUrl() : ''); // a page inside another one has an address that is not good for a friend
