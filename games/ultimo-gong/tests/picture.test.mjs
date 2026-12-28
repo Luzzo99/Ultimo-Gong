@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import './three.mjs';
 const THREE = await import('three'), { FAR } = await import('../web/src/stage.js'), { shadowMap } = await import('../web/src/shade.js'), { ORDER } = await import('../web/src/quality.js');
-const { boxes, Crowd } = await import('../web/src/crowd.js'), { ARENAS, thrown } = await import('../web/src/arena.js'), { groundMaterial, groundTrack } = await import('../web/src/ground.js');
+const { boxes, Crowd } = await import('../web/src/crowd.js'), { ARENAS, thrown } = await import('../web/src/arena.js'), { Shade } = await import('../web/src/ground.js');
 
 const finite = (a, at) => { for (const v of a) if (!Number.isFinite(v)) assert.fail(`${at}: ${v}`); };
 const HALLS = Object.entries(ARENAS).filter(([, A]) => A.crowd);
@@ -40,4 +40,15 @@ test('the light that the floor throws up: a colour of the floor, never a lamp', 
   const c = (h, k = 1) => new THREE.Color(h).multiplyScalar(k);
   for (const [id, A] of Object.entries(ARENAS)) { const up = thrown(c(A.ring ? A.ring.mat : '#a57c50'), c(A.key[0], 2.5), c(A.hemi[0], A.hemi[2])); finite([up.r, up.g, up.b], id); for (const k of 'rgb') assert.ok(up[k] > 0 && up[k] <= 0.35, `${id} ${k}: ${up[k]}`); }
   assert.equal(thrown(c('#ffffff'), c('#ffffff', 9), c('#ffffff', 9)).r, 0.35);
+});
+
+test('the planks of a gym lose light only while somebody is there, all round him and no farther; what hangs from the ceiling shades them too', () => {
+  const rig = (x, z) => ({ scale: 1, p: new Proxy({}, { get: () => new THREE.Vector3(x, 0.5, z) }), q: new Proxy({}, { get: () => new THREE.Quaternion() }) }), S = new Shade(), sc = new THREE.Scene(), M = S.mesh, m = M.material;
+  assert.deepEqual([m.blendSrc, m.blendDst, m.blendSrcAlpha, m.blendDstAlpha, m.depthWrite, m.transparent], [THREE.ZeroFactor, THREE.SrcColorFactor, THREE.ZeroFactor, THREE.OneFactor, false, true]);
+  S.step(sc); assert.equal(M.visible, false);
+  const a = new THREE.Group(); a.userData.rig = rig(1, 0.5); sc.add(a); S.step(sc); assert.equal(M.visible, true); assert.deepEqual([M.position.x, M.position.y, M.position.z, M.scale.x, M.scale.z], [1, 0.003, 0.5, 3.6, 3.6]);
+  const b = new THREE.Group(); b.userData.rig = rig(-1, 2.5); sc.add(b); const bag = new THREE.Group(); bag.position.set(0, 3.4, -0.6); bag.userData.hangs = { y: -2.5, r: 0.24 }; sc.add(bag); S.step(sc);
+  assert.ok(M.position.x - M.scale.x / 2 <= -1 - 1.8 + 1e-9 && M.position.x + M.scale.x / 2 >= 1 + 1.8 - 1e-9 && M.position.z - M.scale.z / 2 <= -0.6 - 1.8 + 1e-9 && M.position.z + M.scale.z / 2 >= 2.5 + 1.8 - 1e-9);
+  for (const k of ['uTouch', 'uBody']) for (const q of S.u[k].value) finite(q.toArray(), k); assert.ok(Math.abs(S.u.uHang.value.y - 0.9) < 1e-6);
+  bag.visible = b.visible = false; S.step(sc); assert.equal(S.u.uHang.value.y, -50); assert.equal(S.u.uTouch.value[6].y, -50, 'who has left leaves no shadow'); sc.remove(a, b); S.step(sc); assert.equal(M.visible, false); S.dispose();
 });

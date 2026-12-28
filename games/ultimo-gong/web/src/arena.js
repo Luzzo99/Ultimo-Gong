@@ -8,7 +8,7 @@ import { air, blot, canvasTex, card, F, fire, neon, poster } from './scenery.js'
 import { GYMS, HALLS } from './halls.js';
 import { PALACE } from './palace.js';
 import { FAR } from './stage.js';
-import { groundMaterial, groundTrack } from './ground.js';
+import { groundMaterial, groundTrack, Shade } from './ground.js';
 import { BOUNCE, ORDER, SHADE } from './quality.js';
 import { shadowMap } from './shade.js';
 import { Beams, Boards, CLOTHS, prints, ringside, sheet, SPONSORS, tower, truss, TRUSS } from './venue.js';
@@ -372,6 +372,7 @@ export class Arena {
     this.set = kit.build(A.amb, detailLayers(), { fog: A.fog, near: A.gym ? 9 : 9, far: A.gym ? 30 : 34, fogMax: A.gym ? 0.35 : 0.72 });
     this.group.add(this.set); this.owned.push(this.set.geometry, this.set.material);
     if (A.ring) { const r = ring(A, low ? 1024 : 2048); this.group.add(r.group); this.owned.push(...r.owned); this.floor = r.floor; this.strings = r.ropes; this.near = r.near; }
+    if (A.gym) { this.shade = new Shade(); this.group.add(this.shade.mesh); }
     if (A.crowd) { this.crowd = new Crowd(stage.r, { ...A.crowd, wash: A.wash }); A.fill(this.crowd); this.group.add(this.crowd.build()); }
     this.beam = new Beams(shine); this.air = air(A.dust[0], A.dust[1]);
     this.group.add(this.beam.mesh, this.air); this.owned.push(this.beam.g, this.beam.m, this.air.geometry, this.air.material);
@@ -461,6 +462,7 @@ export class Arena {
     if (Math.abs(side - this.side) > 1e-3) { this.side += Math.max(-dt * 2.4, Math.min(dt * 2.4, side - this.side)); this.place(); }
     this.rig.rotation.y = yaw; if (this.scene && !this.A.gym) this.scene.environmentRotation.y = yaw;
     if (focus) this.rig.position.set(focus.x, 0, focus.z);
+    if (this.shade && this.scene) this.shade.step(this.scene);
     if (this.strings) this.swing(dt, rigs);
     if (this.floor) {
       const u2 = this.floor.userData.u, c = Math.cos(yaw), q = Math.sin(yaw), to = (v, x, y, z) => v.set(x * c + z * q, y, z * c - x * q).normalize();
@@ -483,5 +485,5 @@ export class Arena {
   }
   /** The beams run and the crowd rises: knockdowns, the bell, the winner. */
   frenzy(k = 1) { this.wild = Math.max(this.wild || 0, k); }
-  dispose() { this.leave(); for (const o of this.owned) o.dispose(); if (this.crowd) this.crowd.dispose(); if (this.boards) this.boards.dispose(); this.envRT.dispose(); this.unmap(); }
+  dispose() { this.leave(); for (const o of this.owned) o.dispose(); if (this.crowd) this.crowd.dispose(); if (this.boards) this.boards.dispose(); if (this.shade) this.shade.dispose(); this.envRT.dispose(); this.unmap(); }
 }

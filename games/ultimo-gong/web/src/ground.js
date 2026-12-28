@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { grain } from './gear.js';
 
-const NEAR = 12, WIDE = 8, REACH = 1.8, v = new THREE.Vector3(); // REACH: metres from the hips beyond which a body changes nothing on the canvas
+const NEAR = 12, WIDE = 8, REACH = 1.8, DARK = 0.55, v = new THREE.Vector3(); // REACH: metres from the hips beyond which a body changes nothing on the canvas; DARK: what the planks of a gym lose at most
 // Balls that touch the canvas: [bone, x, y, z in the bone, radius]
 const TOUCH = [['footL', 0, -0.035, -0.015, 0.052], ['footL', 0, -0.045, 0.115, 0.050], ['footR', 0, -0.035, -0.015, 0.052], ['footR', 0, -0.045, 0.115, 0.050], ['shinL', 0, 0, 0, 0.062], ['shinR', 0, 0, 0, 0.062]];
 // Balls that only stand in the light.
@@ -40,12 +40,49 @@ export function groundMaterial(map) {
   return m;
 }
 
-/** Tells the canvas where the bodies are. rigs: the ones in the ring, two at most. */
-export function groundTrack(m, rigs) {
-  const u = m.userData.u;
-  for (let k = 0; k < 2; k++) {
-    const r = rigs[k];
-    const put = (arr, list, n) => list.forEach(([bone, x, y, z, rad], i) => { const q = arr[k * n + i]; if (!r) { q.y = -50; return; } v.set(x, y, z).multiplyScalar(r.scale).applyQuaternion(r.q[bone]).add(r.p[bone]); q.set(v.x, v.y, v.z, rad * r.scale); });
-    put(u.uTouch.value, TOUCH, NEAR / 2); put(u.uBody.value, BODY, WIDE / 2);
+/** Where there is no canvas (the planks of a gym): a sheet over the floor that shows nothing of its own and only takes light away, under whoever is
+ *  there. The shadow of the main lamp, the dark touch under the boots, the dim place under the bodies, and under what hangs near the floor. */
+export class Shade {
+  constructor() {
+    const far = () => new THREE.Vector4(0, -50, 0, 0.01), u = (this.u = { uTouch: { value: [...Array(NEAR)].map(far) }, uBody: { value: [...Array(WIDE)].map(far) }, uHang: { value: far() } });
+    const m = new THREE.ShadowMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }); // what is there, times this; what is far stays far
+    m.userData.u = u; m.onBeforeCompile = (s) => {
+      Object.assign(s.uniforms, u);
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.0)).xyz;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+        varying vec3 vW; uniform vec4 uTouch[${NEAR}], uBody[${WIDE}], uHang;
+        float dims(vec4 q, float k){ vec3 d = q.xyz - vW; float l = dot(d, d); return max(0.0, d.y + 0.005) * q.w * q.w / (l * sqrt(l) + 1e-4) * k; }
+        float close(vec3 q){ vec2 d = q.xz - vW.xz; return q.y < -9.0 ? 0.0 : 1.0 - smoothstep(${(REACH - 0.5).toFixed(2)}, ${REACH.toFixed(2)}, length(d)); }`)
+        .replace('gl_FragColor = vec4( color, opacity * ( 1.0 - getShadowMask() ) );', `float ao = 1.0, near = 0.0;
+        for (int k = 0; k < 2; k++) { // one boxer after the other, and only near him
+          float f = close(uBody[k * ${WIDE / 2}].xyz), m = 1.0; if (f <= 0.0) continue;
+          for (int i = k * ${NEAR / 2}; i < (k + 1) * ${NEAR / 2}; i++) m *= 1.0 - min(0.80, dims(uTouch[i], 2.4));
+          for (int i = k * ${WIDE / 2}; i < (k + 1) * ${WIDE / 2}; i++) m *= 1.0 - min(0.80, dims(uBody[i], 4.0));
+          ao *= mix(1.0, m, f); near = max(near, f); }
+        { float f = close(uHang.xyz); if (f > 0.0) { ao *= 1.0 - min(0.6, dims(uHang, 3.0)) * f; near = max(near, f); } }
+        float lamp = near > 0.0 ? (1.0 - getShadowMask()) * near : 0.0, dark = 1.0 - (1.0 - 0.45 * lamp) * mix(1.0, ao, 0.9);
+        dark = dark < ${(DARK / 2).toFixed(3)} ? dark : ${DARK.toFixed(2)} - ${(DARK * DARK / 4).toFixed(5)} / dark; // never darker than this, and it gets there without a step
+        gl_FragColor = vec4(vec3(1.0 - dark), 1.0);`);
+    };
+    m.customProgramCacheKey = () => 'shade';
+    this.rigs = [null, null]; this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m); this.mesh.receiveShadow = true; this.mesh.renderOrder = -1; this.mesh.position.y = 0.003; this.mesh.visible = false;
   }
+  /** Looks for who is in this scene, and lies under them: as large as they need it, and no larger. */
+  step(scene) {
+    const R = this.rigs, h = this.u.uHang.value, M = this.mesh; let n = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; R[0] = R[1] = null; h.y = -50;
+    const at = (x, z) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); };
+    for (const o of scene.children) { const d = o.userData; if (!o.visible) continue;
+      if (d.rig && n < 2) { R[n++] = d.rig; const p = d.rig.p.pelvis; at(p.x, p.z); }
+      else if (d.hangs) { v.set(0, d.hangs.y, 0).applyQuaternion(o.quaternion).add(o.position); h.set(v.x, v.y, v.z, d.hangs.r); at(v.x, v.z); } }
+    M.visible = n > 0; if (!n) return; put(this.u, R);
+    M.position.x = (x0 + x1) / 2; M.position.z = (z0 + z1) / 2; M.scale.set(x1 - x0 + 2 * REACH, 1, z1 - z0 + 2 * REACH);
+  }
+  dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
+}
+
+/** Tells the canvas where the bodies are. rigs: the ones in the ring, two at most. */
+export function groundTrack(m, rigs) { put(m.userData.u, rigs); }
+function put(u, rigs) { for (let k = 0; k < 2; k++) { balls(u.uTouch.value, TOUCH, NEAR / 2, k, rigs[k]); balls(u.uBody.value, BODY, WIDE / 2, k, rigs[k]); } }
+function balls(arr, list, n, k, r) {
+  for (let i = 0; i < list.length; i++) { const q = arr[k * n + i], b = list[i]; if (!r) { q.y = -50; continue; } v.set(b[1], b[2], b[3]).multiplyScalar(r.scale).applyQuaternion(r.q[b[0]]).add(r.p[b[0]]); q.set(v.x, v.y, v.z, b[4] * r.scale); }
 }
