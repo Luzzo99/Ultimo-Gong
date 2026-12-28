@@ -3,7 +3,7 @@ import './three.mjs';
 import fs from 'node:fs';
 import test from 'node:test'; import assert from 'node:assert/strict';
 const { BASE, Career, GEAR, isFree, item, RARITIES, repair, SETS, SLOTS, whole } = await import('../web/src/career.js'), { blend, ECO, RATE, tune } = await import('../web/src/economy.js'), W = await import('../web/src/wallet.js');
-const { FOES } = await import('../web/src/roster.js'), { card, purseOf, stop, STOPS } = await import('../web/src/world.js'), { FINISHERS, MOVES } = await import('../web/src/specials.js'), { MONEY } = await import('../web/src/text-money.js'), { KIT } = await import('../web/src/challenge.js');
+const { FOES } = await import('../web/src/roster.js'), { card, purseOf, stop, STOPS } = await import('../web/src/world.js'), { FINISHERS, MOVES } = await import('../web/src/specials.js'), { MONEY } = await import('../web/src/text-money.js'), { KIT } = await import('../web/src/challenge.js'), { VERSION } = await import('../web/src/version.js');
 
 const D0 = 20700, copy = (x) => JSON.parse(JSON.stringify(x));
 const mem = (v) => { const m = { v, n: 0, read: () => m.v, write(x) { m.v = copy(x); m.n++; }, backup(x) { m.b = x; } }; return m; };
@@ -26,6 +26,25 @@ test('the game of before saves over it: what it does not know comes back from th
   const c = born({ purse: 900, gems: 9 }); c.tick(); c.claim('in'); c.buy('g_ottone'); const spare = copy(c.s), old = { ...spare, v: 2, n: spare.n + 5, purse: 777, gear: { ...spare.gear, gloves: 'g_base' }, own: spare.own.filter((x) => x !== 'g_ottone') }; for (const k of ['gems', 'eco', 'paid', 'fight']) delete old[k];
   const s = repair(whole(old, spare)); assert.deepEqual([s.purse, s.gems, s.eco.in], [777, 9, 1]); assert.ok(s.own.includes('g_ottone')); assert.equal(s.gear.gloves, 'g_ottone'); const other = repair(whole({ ...old, born: 78 }, spare)); assert.equal(other.gems, 0, 'another career takes nothing from this one');
 });
+/** What the game of before writes of this save, opened there and saved again: it throws away what it does not know. begun: another career, begun over there at that hour. */
+const before = (s, more = {}, begun = 0) => { const o = copy({ ...(begun ? { ...repair({}), set: s.set, born: begun, after: s.born, id: 'p_malik', name: 'Malik', lesson: true } : s), v: 2, n: begun ? 3 : s.n + 5, ...more }); for (const k of ['gems', 'eco', 'paid', 'fight', 'halves']) delete o[k]; o.set = { ...o.set }; for (const k of ['amb', 'tAuto']) delete o.set[k]; return o; };
+test('begun again in the game of before: what stays when one begins again here stays there too, and nothing is given twice', () => {
+  const c = born({ gems: 300, purse: 900 }); c.tick(); const t = c.tag; c.arrive([[`${t}-abcdefgh12`, 'coins', 5000]]); c.settle(FOES[0], KO); const got = c.claims().filter((x) => x.ok).map((x) => x.id); for (const id of got) assert.ok(c.claim(id), id); assert.ok(got.includes('in') && got.some((x) => x.startsWith('feat:'))); assert.ok(c.buy('k_sale', 'gems') && c.buy('cardine', 'gems') && c.buy('g_ottone')); const spare = copy(c.s), here = born(copy(c.s)); here.reset(); here.begin({ id: 'p_malik', name: 'Malik', south: false });
+  for (const old of [before(spare, { purse: 350 }, 200), before(spare, { purse: 350, after: 150 }, 200)]) { // the second: begun again twice, so the one it replaces is a career that this game has never seen
+    const s = repair(whole(old, spare)); assert.deepEqual([s.gems, s.purse, s.eco.bank, s.eco.tag, s.eco.last, s.paid.length], [spare.gems, 5350, 5000, t, D0, 0]); assert.deepEqual(s.eco, { ...here.s.eco, log: [] }); assert.ok(s.own.includes('k_sale') && !s.own.includes('g_ottone')); assert.deepEqual(s.eco.learnt, ['cardine']); assert.equal(s.set.amb, spare.set.amb);
+    const d = new Career(mem(s)); d.today = () => D0; assert.deepEqual(d.arrive([[`${t}-abcdefgh12`, 'coins', 5000]]), { coins: 0, gems: 0 }); d.settle(FOES[0], KO); for (const id of got) assert.equal(d.claim(id), null, id);
+  }
+  assert.equal(repair(whole(before(spare, { after: 0 }, 200), spare)).gems, 0, 'one that did not take its place gets nothing'); assert.equal(repair(whole(before(spare, { after: 60 }, 200), spare)).gems, 0, 'nor one that took the place of an older one');
+});
+test('a visit of the game of before leaves the settings that it does not know, and the line of the glass, as he had put them', () => {
+  const c = born({ halves: true }); Object.assign(c.s.set, { tSwap: true, tSplit: 0.4, amb: 0.2, tAuto: false }); let s = copy(c.s); for (let i = 0; i < 3; i++) { s = copy(repair(whole(before(s), s))); assert.deepEqual([s.set.tSplit, s.set.amb, s.set.tAuto, s.halves], [0.4, 0.2, false, true]); }
+  const line = (was, set) => { const x = copy(s); x.set.tSwap = was; const o = before(x); Object.assign(o.set, set); return repair(whole(o, x)).set.tSplit; }; // over there it is the share of the legs, whichever side they are on
+  assert.deepEqual([line(true, { tSplit: 0.45 }), line(false, { tSplit: 0.45 }), line(false, { tSwap: true }), line(true, { tSwap: false }), line(true, { music: 0 })].map((x) => Math.round(x * 100)), [55, 45, 60, 40, 40]);
+});
+test('a career from before the careers had a date of birth: it gets one and keeps it, and another face over there does not make it another career', () => {
+  const m = mem({ v: 2, id: 'p_nino', name: 'Nino', fights: 9, rec: { w: 8, l: 1, d: 0, ko: 3 }, beaten: FOES.slice(0, 6).map((f) => f.id), n: 40 }), c = new Career(m); assert.ok(c.s.born > 1e12); const { born: at } = c.s; c.gain({ gems: 60 }, 'other'); c.settle(FOES[0], KO); assert.equal(m.v.born, at); assert.equal(new Career(m).s.born, at); assert.equal(new Career(mem({ v: 3 })).s.born, 0, 'nobody is there yet');
+  const spare = copy(c.s), paid = spare.paid.length; assert.ok(paid); const same = (x) => repair(whole(before(spare, { id: 'p_malik', name: 'Malik', ...x }), spare)); assert.deepEqual([same().gems, same().paid.length], [spare.gems, paid]); assert.equal(same({ born: 0 }).gems, spare.gems, 'the page had been left open since before the date'); assert.equal(same({ born: 0, fights: 2, rec: { w: 2, l: 0, d: 0, ko: 0 } }).gems, 0, 'one with less behind it is somebody else');
+});
 
 // ---- the days ------------------------------------------------------------------------------------------------------------
 test('the first day, the next, a clock put back and one put forward', () => {
@@ -36,6 +55,10 @@ test('the first day, the next, a clock put back and one put forward', () => {
 test('days of the calendar, the change of the hour too, and clocks that nobody can believe', () => {
   for (const [y, m, d] of [[2027, 2, 28], [2027, 2, 27], [2027, 9, 31]]) { const a = W.dayOf(new Date(y, m, d, 0, 0, 1).getTime()), b = W.dayOf(new Date(y, m, d, 23, 59, 59).getTime()); assert.equal(a, b); assert.equal(W.dayOf(new Date(y, m, d + 1, 0, 30).getTime()), a + 1); }
   assert.equal(W.dayOf(0), 0); assert.equal(W.dayOf(new Date(2300, 1, 1).getTime()), 0); assert.equal(W.dayOf(NaN), 0); assert.equal(W.weekOf(W.dayOf(new Date(2026, 11, 28, 12).getTime())), W.weekOf(W.dayOf(new Date(2026, 11, 27, 12).getTime())) + 1, 'a week begins on Monday');
+});
+test('the very first day is asked about too, when it is years after this version was made: a wrong date for one evening burns nothing', () => {
+  const [d, m, y] = VERSION.split(' ')[0].split('.').map(Number), made = W.dayOf(new Date(y, m - 1, d, 12).getTime()); let day = made + 1600; const c = born(); c.today = () => day; assert.equal(c.tick(), null); c.settle(FOES[0], KO); assert.equal(c.s.eco.day, 0); assert.deepEqual(c.claims().filter((x) => x.kind === 'in').map((x) => [x.ok, x.shut]), [[false, 'date']]); assert.equal(c.claim('in'), null);
+  let n = 0; for (day = made; day < made + 100; day++) { c.tick(); if (c.s.eco.day === day) n++; c.settle(FOES[0], KO); } assert.equal(n, 100); const e = born(); e.today = () => made + 1600; assert.ok(e.trust(), 'and whoever says that it is right plays on'); assert.equal(e.s.eco.day, made + 1600); const f = born(); f.today = () => made + 300; assert.ok(f.tick(), 'a game taken from its box months later');
 });
 
 // ---- missions, goals, videos ---------------------------------------------------------------------------------------------
@@ -103,6 +126,9 @@ test('what comes from the account comes once, only to its own career, and is spe
 });
 test('starting again gives nothing twice: gems and what they bought stay, the prizes of the day are not taken again', () => {
   const c = born({ gems: 60, purse: 800 }); c.tick(); c.claim('in'); c.buy('k_sale', 'gems'); c.buy('g_ottone'); c.reset(); assert.equal(c.s.gems, 40); assert.equal(c.s.purse, 0); assert.ok(c.s.own.includes('k_sale') && !c.s.own.includes('g_ottone')); assert.equal(c.claim('in'), null); assert.deepEqual(repair(c.s), c.s);
+  // The missions of the day and of the week are of the day and of the week, not of the career: what was taken is taken, what was done stays done.
+  const win = () => { for (let i = 0; i < 12; i++) d.settle(FOES[0], KO); for (let i = 0; i < 4; i++) d.train({ kind: 'bag', level: 0, points: 60, score: 90, stars: 7 }); }, d = born(); d.tick(); win(); const l = d.claims().filter((x) => x.ok && ['day', 'week'].includes(x.kind)); assert.ok(l.some((x) => x.kind === 'day') && l.some((x) => x.kind === 'week')); const last = l.pop(); for (const x of l) assert.ok(d.claim(x.id), x.id);
+  for (let i = 0; i < 3; i++) { d.reset(); win(); for (const x of l) assert.equal(d.claim(x.id), null, x.id); assert.equal(d.claims().find((x) => x.id === last.id).ok, true, 'one that was ready can still be taken'); } assert.ok(d.claim(last.id)); assert.equal(d.claim(last.id), null); assert.deepEqual(repair(d.s), d.s);
 });
 
 // ---- the numbers from outside, the words, the sums ------------------------------------------------------------------------

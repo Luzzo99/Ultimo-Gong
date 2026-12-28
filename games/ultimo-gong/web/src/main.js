@@ -347,7 +347,7 @@ export class App {
       privacy: () => { this.veil(false); this.host.privacy.page(); }, prv: () => this.host.privacy.take(v, el), notice: () => shell.url(v),
       diagCopy: async () => { const no = () => { const e = this.ui.root.querySelector('.diag'); if (e) { const r = document.createRange(); r.selectNodeContents(e); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } this.toast(T.diag.noCopy); }; if (await shell.copy(this.report())) this.toast(T.diag.copied); else no(); },
       ctlReset: () => { Object.assign(s.set, CONTROLS); this.career.save(); this.controls(); this.ui.controls(undefined, true); this.toast(T.controls.resetDone); },
-      resetAsk: () => this.ui.confirm(T.options.resetAsk, T.options.resetYes, 'resetYes', T.options.resetNo, 'options'), resetYes: () => { this.career.reset(); this.create(); },
+      resetAsk: () => this.ui.confirm(T.options.resetAsk, T.options.resetYes, 'resetYes', T.options.resetNo, 'options', T.money.again.say(this.career.s.eco.bank > 0)), resetYes: () => { this.career.reset(); this.create(); },
       pause: () => this.pause(), resume: () => this.resume(), quit: () => this.quit(),
     }[a] || this.doRing(v, el)[a] || this.doCareer(v, el)[a];
     if (go) go();
@@ -420,7 +420,8 @@ export class App {
     this.endDrill(); this.mode = 'menu'; const back = this.take(this.waiting); if (this.host.unheard) this.host.numbers(); const late = this.career.tick(); if (late) this.career.save(); if (late?.coins || late?.gems) this.toast(T.money.page.kept(late));
     this.veil(false); this.input.enable(false); this.hud.clear(); this.lobby.player(this.career.player()); this.hall('home');
     const s = this.career.s, tell = !back && this.career.unsaid && !(s.lesson && !s.swipe); if (tell) { s.act = true; this.career.save(); } // once
-    this.ui.hub(back ? T.adaFound : '', tell); this.sound.audience(0); this.sound.muffle(false); this.sound.music('lobby', 0.4);
+    const got = back || tell || (s.lesson && !s.swipe) ? null : this.career.arrears(); // she says one thing at a time: what waits is said the next time, or on the result of a fight
+    this.ui.hub(back ? T.adaFound : got ? T.division.found(T.pt(got.coins), got.gems ? T.gm(got.gems) : '', got.moves.map((id) => T.moves[id].name)) : '', tell); this.sound.audience(0); this.sound.muffle(false); this.sound.music('lobby', 0.4);
   }
   /** A page of the hall: who is there, and what is seen behind it. */
   seat(page, who = this.career.player(), o) { this.mode = 'menu'; this.veil(false); this.lobby.player(who); this.hall(page, o); }

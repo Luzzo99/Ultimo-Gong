@@ -48,10 +48,10 @@ const seasonTile = (s) => { const N = s.season.now; return N ? T.season.tile.on(
 const onSale = (g) => !NEW.includes(g);
 /** What each entry of the main menu says of itself today. */
 export function lines(c, { mail = null } = {}) {
-  const s = c.s, M = T.menu.say, n = nextFight(c), known = ALL.filter((f) => beat(s, f.id)).length, buy = GEAR.filter((g) => g.price && onSale(g) && !s.own.includes(g.id)), can = buy.filter((g) => g.price <= s.purse).length, w = place(s);
+  const s = c.s, M = T.menu.say, n = nextFight(c), known = ALL.filter((f) => beat(s, f.id)).length, buy = c.shelf().filter((g) => g.how === 'sale' && onSale(item(g.id)) && !g.now.off), can = buy.filter((g) => !c.hinder(g.id)).length, w = place(s);
   return {
     career: !n ? [called(s), s.season.now ? seasonTile(s) : M.rematch] : [n.kind === 'cup' ? M.cup(n.stop.name) : M.next(n.foe.nick), n.half ? M.half(T.map.round(n.step, n.of)) : n.kind === 'title' ? M.title(n.place) : n.place],
-    quick: M.quick(matesOf(s).length + known), multi: mail ? T.menu.post.waits(mail.who?.name) : T.menu.post.title, train: s.sessions ? M.train(s.sessions) : M.trainFree(DRILLS.length), custom: M.custom, rank: M.rank(w.pos), shop: can ? M.shop(can) : buy.length ? M.save(Math.min(...buy.map((g) => g.price)) - s.purse) : M.owned, options: M.options,
+    quick: M.quick(matesOf(s).length + known), multi: mail ? T.menu.post.waits(mail.who?.name) : T.menu.post.title, train: s.sessions ? M.train(s.sessions) : M.trainFree(DRILLS.length), custom: M.custom, rank: M.rank(w.pos), shop: can ? M.shop(can) : buy.length ? M.save(Math.min(...buy.map((g) => g.short))) : M.owned, options: M.options,
   };
 }
 /** What there is to tell about this career, for the line that runs under the main menu. */
@@ -155,16 +155,17 @@ export const Pages = {
   // ---- the shop ----------------------------------------------------------------------------------------------------
   /** Gear for the money of the career. What is chosen is tried on at once; what cannot be bought says how it is won. tab: one of TABS; sel: the piece looked at. */
   locker(tab, sel) {
-    const s = this.c.s, L = T.locker, M = T.menu.shopping, g = item(sel), have = s.own.includes(sel), worn = s.gear[g.slot] === sel, same = this.root.querySelector(`.shop[data-slot="${tab}"] .scroll`), top = same ? same.scrollTop : -1;
-    const state = (x) => (s.gear[x.slot] === x.id ? `<em class="t">${L.worn}</em>` : s.own.includes(x.id) ? `<em class="t">${L.owned}</em>` : x.stars ? `<em class="row">${x.stars}${star(true)}</em>` : x.stop ? `<em class="t">${M.won}</em>` : x.wins ? `<em class="t">${L.wins(x.wins)}</em>` : `<em${x.price > s.purse ? ' class="far"' : ''}>${T.pt(x.price)}</em>`);
+    const s = this.c.s, L = T.locker, M = T.menu.shopping, g = item(sel), P = this.c.price(sel), S = T.money.shop, have = s.own.includes(sel), worn = s.gear[g.slot] === sel, same = this.root.querySelector(`.shop[data-slot="${tab}"] .scroll`), top = same ? same.scrollTop : -1;
+    const cost = (p, by = T.pt) => `${p.full ? `<s>${dots(p.full.coins)}</s> ` : ''}${by(p.coins)}`; // what is paid today, and what it was: never one number on the page and another at the till
+    const state = (x, p = this.c.price(x.id)) => (s.gear[x.slot] === x.id ? `<em class="t">${L.worn}</em>` : s.own.includes(x.id) ? `<em class="t">${L.owned}</em>` : x.stars ? `<em class="row">${x.stars}${star(true)}</em>` : x.stop ? `<em class="t">${M.won}</em>` : x.wins ? `<em class="t">${L.wins(x.wins)}</em>` : p.off ? `<em class="t">${S.off}</em>` : `<em${p.coins > s.purse ? ' class="far"' : ''}>${cost(p)}</em>`);
     const no = (t) => `<button class="btn wide" disabled>${t}</button>`;
-    const row = (x) => `<button class="rw${x.id === sel ? ' on' : ''}" data-a="try" data-v="${x.id}" aria-pressed="${x.id === sel}">${swatch(x)}<span class="grow"><b>${x.name}</b><small>${perks(x)}</small></span>${state(x)}</button>`;
+    const row = (x) => `<button class="rw${x.id === sel ? ' on' : ''}" data-a="try" data-v="${x.id}" aria-pressed="${x.id === sel}">${swatch(x)}<span class="grow"><b>${x.name}</b>${x.id === s.eco.offer && this.c.price(x.id)?.full ? `<small class="deal">${S.offer}</small>` : ''}<small>${perks(x)}</small></span>${state(x)}</button>`;
     const group = (title, list) => (list.length ? `<h3 class="lbl">${title}</h3>${list.map(row).join('')}` : ''), of = (k) => GEAR.filter((x) => x.slot === k && (onSale(x) || s.own.includes(x.id)));
     // What is free and what the career gives, in this order; the two little things that share a tab are told apart first of all.
     const list = TABS[tab].length > 1 ? TABS[tab].map((k) => group(L.one[k], of(k))).join('') : group(L.free, of(tab).filter(isFree)) + group(L.earned, of(tab).filter((x) => !isFree(x)));
-    this.set(`<section class="screen pg shop" data-page="shop" data-slot="${tab}">${head(T.menu.shop, 'hub', `<span class="purse">${T.pt(s.purse)}</span>`)}<div class="air sight" aria-hidden="true"></div><div class="desk"><div class="seg six">${Object.keys(TABS).map((k) => `<button data-a="slot" data-v="${k}" class="${k === tab ? 'on' : ''}" aria-pressed="${k === tab}">${L[k]}</button>`).join('')}</div>
+    this.set(`<section class="screen pg shop" data-page="shop" data-slot="${tab}">${head(T.menu.shop, 'hub', `<span class="purse" style="--n:${T.pt(s.purse).length}">${T.pt(s.purse)}</span>`)}<div class="air sight" aria-hidden="true"></div><div class="desk"><div class="seg six">${Object.keys(TABS).map((k) => `<button data-a="slot" data-v="${k}" class="${k === tab ? 'on' : ''}" aria-pressed="${k === tab}">${L[k]}</button>`).join('')}</div>
       ${this.app.accounts ? `<button class="way" data-a="market">${icon('gem')}<span><b>${M.online[0]}</b><small>${M.online[1]}</small></span></button>` : ''}<div class="scroll">${list}</div>
-      ${worn ? no(L.worn) : have ? btn('wear', L.wear, 'red wide', sel) : g.stars ? btn('train', M.stars(g.stars - this.c.allStars), 'ghost wide') : g.stop ? btn('mapAt', L.from(stop(g.stop).name, stop(g.stop).city), 'ghost wide slim', g.stop) : g.wins ? no(L.needWins(g.wins - s.rec.w)) : s.purse >= g.price ? btn('buy', `${L.buy}, ${T.pt(g.price)}`, 'red wide', sel) : no(T.money.shop.short(g.price - s.purse))}</div></section>`);
+      ${worn ? no(L.worn) : have ? btn('wear', L.wear, 'red wide', sel) : g.stars ? btn('train', M.stars(g.stars - this.c.allStars), 'ghost wide') : g.stop ? btn('mapAt', L.from(stop(g.stop).name, stop(g.stop).city), 'ghost wide slim', g.stop) : g.wins ? no(L.needWins(g.wins - s.rec.w)) : P.off ? no(S.off) : this.c.hinder(sel) ? no(S.short(P.coins - s.purse)) : btn('buy', `${L.buy}, ${cost(P)}`, 'red wide', sel)}</div></section>`);
     const box = this.root.querySelector('.shop .scroll'), on = box.querySelector('.on'); if (top >= 0) box.scrollTop = top; else if (on) box.scrollTop = on.offsetTop - box.offsetTop - box.clientHeight / 2 + on.clientHeight / 2;
   },
 

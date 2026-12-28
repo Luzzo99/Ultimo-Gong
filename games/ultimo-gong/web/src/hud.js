@@ -136,7 +136,7 @@ export class Hud {
   glow(now) { if (this.glowEl) for (const e of this.glowEl.children) this.cls('glow' + e.className.split(' ')[0], e, 'on', now === e.className.split(' ')[0]); }
   /** Where the thumbs rest (leg: the one that walks), and the two buttons: see rest() and knobs() in thumbs.js; split: where one half of the glass ends; flip: the buttons have changed places. shade: how much of the buttons can be seen. */
   lay(at, shade = this.shade ?? 0.8) {
-    this.at = at; this.shade = shade; this.root.style.setProperty('--split', at.split ?? 0.5); if (this.knobEl) { for (const k of ['guard', 'dodge']) if (at[k]) place(this.knobEl[k], at[k], shade); if (this.thirdEl) { delete this.last.third; this.thirdEl.hidden = true; this.thirdEl.classList.toggle('flip', at.deed && at.deed.x < innerWidth / 2); } }
+    this.at = at; this.shade = shade; this.root.style.setProperty('--split', at.split ?? 0.5); if (at.last) this.root.style.setProperty('--third', `${Math.round(innerHeight - at.last.y + at.last.r + 12)}px`); if (this.knobEl) { for (const k of ['guard', 'dodge']) if (at[k]) place(this.knobEl[k], at[k], shade); if (this.thirdEl) { delete this.last.third; this.thirdEl.hidden = true; this.thirdEl.classList.toggle('flip', at.deed && at.deed.x < innerWidth / 2); } }
     if (this.askEl) for (const e of this.askEl.children) if (at[e.dataset.b]) Object.assign(e.style, { left: `${at[e.dataset.b].x}px`, top: `${at[e.dataset.b].y}px` });
   }
 

@@ -85,7 +85,7 @@ test('the notebook: the last thirty, small, and what they add up to', () => {
   const N = c.notebook(), last = N.rows[0]; assert.equal(N.rows.length, PAGES); assert.equal(N.n, 5); assert.deepEqual([last.who, last.kind, last.level, last.score, last.stars, last.day], ['bullone', DRILLS[39 % 11], 4, 99, 2, 20261110]);
   assert.equal(N.xp, N.rows.slice(0, 5).reduce((a, x) => a + x.xp, 0)); for (const k of STATS) assert.ok(Math.abs(N.sum[k] - N.rows.slice(0, 5).reduce((a, x) => a + (x.up[k] || 0), 0)) < 0.051, k); assert.equal(c.notebook('me').n, PAGES - 5); assert.equal(born().notebook().n, 0);
   // the day is a note: nothing depends on it
-  const run = (day) => { const x = born({ sessions: 9 }); for (let i = 0; i < 12; i++) x.train(work(DRILLS[i % 11], { stars: i % 8, day })); const { log, ...s } = x.s; return [JSON.stringify(s), log.map((l) => l.slice(1))]; }; assert.deepEqual(run(20261224), run(0));
+  const run = (day) => { const x = born({ sessions: 9, born: 5 }); for (let i = 0; i < 12; i++) x.train(work(DRILLS[i % 11], { stars: i % 8, day })); const { log, ...s } = x.s; return [JSON.stringify(s), log.map((l) => l.slice(1))]; }; assert.deepEqual(run(20261224), run(0));
 });
 
 test('rubbish in the save: the pupil, the notebook and the experience of the gym', () => {

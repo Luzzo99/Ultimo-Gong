@@ -231,14 +231,25 @@ export function farther(a, b) {
 /** A game from before the book opens this save too (a page left open, a phone that has not updated), throws away what it does not know and, saved more often, wins everywhere.
  *  spare: the same career as this game wrote it last, kept beside the other. What has gone comes back from there; what the old game has added stays. */
 export function whole(raw, spare) { const s = older(raw, spare); return s; }
-/** The same career, when a game from before the wallet (v < 3) has saved it last: what that one does not know comes back from the copy. */
-const same = (raw, spare) => (raw.born ? raw.born === spare.born : !spare.born && !!raw.id && raw.id === spare.id);
+/** The same career. One from before the careers had a date of birth is known by its face, or because it has all that the copy has: over there the face can be changed. */
+const same = (raw, spare) => (raw.born ? raw.born === spare.born : !!raw.id && ((!spare.born && raw.id === spare.id) || ['n', 'fights', 'rec.w', 'beaten.length'].every((k) => { const at = (s) => k.split('.').reduce((o, x) => o?.[x], s) || 0; return at(raw) >= at(spare); })));
+/** a took the place of b, or of one that had taken it: he has begun again on this phone, once or more. */
+const instead = (a, b) => a.born !== b.born && !!a.after && a.after >= (b.born || 0);
+/** What stays when he starts again: the gems, what was bought with them, the coins that came from the account as far as there are any left, what makes sure that nothing is paid twice, and the day and the week as they are, with all that was done and taken in them. s: a sane save. */
+function rest({ eco: e, purse, gems, own }) {
+  const bank = Math.min(e.bank, purse), of = (id) => e.gem.includes(id), eco = { ...noPurse(), day: e.day, week: e.week, did: e.did, d: e.d, w: e.w, in: e.in, last: e.last, clips: e.clips, sold: e.sold, feats: e.feats, gem: e.gem, learnt: e.learnt.filter(of), tag: e.tag, keys: e.keys, bank };
+  return { purse: bank, gems, eco, own: [...new Set([...fresh().own, ...own.filter(of)])] };
+}
+/** The settings that a game of before does not know, as he had put them. With the sides exchanged the line of the glass was the share of the legs over there: only one that was moved there has to be turned round, see repair(). */
+const settings = (raw, spare) => { const was = spare.set || {}, set = { ...was, ...raw.set }; if (set.tSwap && typeof set.tSplit === 'number' && (set.tSplit !== was.tSplit || !was.tSwap)) set.tSplit = 1 - set.tSplit; return { set, halves: !!spare.halves }; };
+/** A game from before the wallet (v < 3) has saved it last: what that one does not know comes back from the copy; and if he has begun again over there, what would have stayed here. */
 function older(raw, spare) {
+  if (raw && spare && (raw.v || 1) < 3 && spare.v >= 3 && !same(raw, spare) && spare.born && instead(raw, spare)) { const R = rest(repair(spare)); return { ...raw, ...settings(raw, spare), ...R, purse: num(raw.purse, 0) + R.purse, own: [...R.own, ...(Array.isArray(raw.own) ? raw.own : [])] }; }
   if (raw && spare && (raw.v || 1) < 3 && spare.v >= 3 && same(raw, spare)) {
-    const list = (x) => (Array.isArray(x) ? x : []), both = (k) => [...new Set([...list(raw[k]), ...list(spare[k])])]; raw = { ...raw, gems: spare.gems, eco: spare.eco, paid: both('paid'), own: both('own'), gear: { ...raw.gear } }; if (spare.fight) raw.fight = null;
+    const list = (x) => (Array.isArray(x) ? x : []), both = (k) => [...new Set([...list(raw[k]), ...list(spare[k])])]; raw = { ...raw, ...settings(raw, spare), gems: spare.gems, eco: spare.eco, paid: both('paid'), own: both('own'), gear: { ...raw.gear } }; if (spare.fight) raw.fight = null;
     for (const k in BASE) if (raw.gear[k] === BASE[k] && spare.gear?.[k]) raw.gear[k] = spare.gear[k]; for (const k of ['finish', 'deck']) if (spare.eco?.learnt?.length && !raw[k]?.length && !Object.keys(raw[k] || {}).length) raw[k] = spare[k];
   }
-  if (!raw || !spare?.book || raw.book || !(raw.born ? raw.born === spare.born : !spare.born && raw.id && raw.id === spare.id)) return raw;
+  if (!raw || !spare?.book || raw.book || !same(raw, spare)) return raw;
   const list = (x) => (Array.isArray(x) ? x : []), both = (k) => [...new Set([...list(raw[k]), ...list(spare[k])])], s = { ...raw, won: both('won'), own: both('own'), boxers: { ...spare.boxers, ...raw.boxers }, finish: raw.finish || spare.finish };
   for (const k of ['book', 'season', 'act', 'told', 'deck']) s[k] = spare[k]; if (raw.rec?.l > spare.rec?.l) s.book = { ...s.book, run: 0 };
   s.gear = { ...raw.gear }; for (const k in BASE) if (s.gear[k] === BASE[k] && stop(item(spare.gear?.[k])?.stop)?.act) s.gear[k] = spare.gear[k]; return s; // (the trophy of the last gong: for the old game it is nothing, and he is back in the plain ones)
@@ -246,20 +257,20 @@ function older(raw, spare) {
 
 export class Career {
   /** hired: ids of the boxers he can use besides the ones he has beaten; taught: of the techniques he can use besides the ones he has won. */
-  constructor(store, { hired = [], taught = [] } = {}) { this.store = store || browserStore(); this.hired = new Set(hired); this.taught = new Set(taught); const raw = whole(this.store.read(), this.store.spare?.()); this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.last = this.text(); this.before = null; this.at = division(this.s); this.today = () => 0; this.sure = 0; } // before: the ranking as it was before the last fight, while the game is open: it is not saved
+  constructor(store, { hired = [], taught = [] } = {}) { this.store = store || browserStore(); this.hired = new Set(hired); this.taught = new Set(taught); const raw = whole(this.store.read(), this.store.spare?.()); this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.last = this.text(); this.dated(); this.before = null; this.at = division(this.s); this.lately = raw && typeof raw === 'object' && !('paid' in raw) ? Object.keys(MOVES).filter((id) => { const m = MOVES[id], has = (x) => this.s.won.includes(x) || this.s.beaten.includes(x); return m.also && has(m.also) && !has(m.from); }) : []; this.today = () => 0; this.sure = 0; } // before: the ranking as it was before the last fight, while the game is open: it is not saved
   /** The name under which the game has the body of his own boxer: the face's own, until somebody who can make bodies says otherwise (maker.js). */
   mesh(face) { return face; }
   /** A save from before this version is set aside untouched, once, before anything is written over it. */
   keep(raw) { if (raw && typeof raw === 'object' && (raw.v || 1) !== VERSION) this.store.backup?.(raw); }
+  /** A career begun before the careers had a date of birth gets one, and with the first thing that is saved it is his: from then on nobody can take it for another, see same(). */
+  dated() { const { s } = this; if (s.id && !s.born) s.born = Date.now(); }
   text() { return JSON.stringify({ ...this.s, n: 0 }); }
   /** Writes only when something has changed. */
   save() { const t = this.text(); if (t === this.last) return; this.last = t; this.s.n++; if (this.store.write(this.s) === false) { this.last = ''; this.full?.(); } }
   begin(d) { Object.assign(this.s, { id: d.id, name: d.name, south: d.south, born: this.s.born || Date.now() }); this.save(); }
-  reset() { const { set, born } = this.s; this.s = { ...fresh(), ...this.rest(), set, born: Date.now(), after: born }; this.at = 0; this.before = null; this.save(); }
-  /** What stays when he starts again: the gems, what was bought with them, the coins that came from the account as far as there are any left, and what makes sure that nothing is paid twice. */
-  rest() { const { eco: e, purse, gems, own } = this.s, n = { ...noPurse(), day: e.day, week: e.week, did: e.did, in: e.in, last: e.last, clips: e.clips, sold: e.sold, feats: e.feats, gem: e.gem, learnt: e.learnt.filter((id) => e.gem.includes(id)), tag: e.tag, keys: e.keys, bank: Math.min(e.bank, purse) }; return { purse: n.bank, gems, eco: n, own: [...new Set([...fresh().own, ...own.filter((id) => e.gem.includes(id))])] }; }
+  reset() { const { set, born } = this.s; this.s = { ...fresh(), ...rest(this.s), set, born: Date.now(), after: born }; this.at = 0; this.before = null; this.save(); }
   /** Takes the place of the present career with one kept elsewhere. */
-  adopt(raw) { this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.before = null; this.last = this.text(); this.at = division(this.s); this.store.write(this.s, true); }
+  adopt(raw) { this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.dated(); this.before = null; this.last = this.text(); this.at = division(this.s); this.store.write(this.s, true); }
   get started() { return !!this.s.id; }
 
   /** Index of the next career opponent; FOES.length once everybody is beaten. */
@@ -384,6 +395,8 @@ export class Career {
   payRescue() { const gems = this.rescue; return gems > 0 && this.spend({ gems }, 'rescue'); }
   /** The goals of the divisions that are done and not paid yet. */
   collect() { const s = this.s, k = due(s); if (!k.length) return null; const list = k.map((x) => { const [d, goal] = x.split(':'), [coins = 0, gems = 0] = ECO.divisions[d]?.[goal] || []; return { division: d, goal, coins, gems }; }), sum = this.gain({ coins: list.reduce((n, x) => n + x.coins, 0), gems: list.reduce((n, x) => n + x.gems, 0) }, 'division'); s.paid.push(...k); return { list, ...sum }; }
+  /** What a career had already earned when the divisions came, or in a game of before: paid once, and saved. moves: those that a cup won before now teaches too. Null: nothing. The home page says it. */
+  arrears() { const got = this.collect(), moves = this.lately; this.lately = []; if (!got) return null; this.save(); return { ...got, moves }; }
   /** The name of this career for the account, made the first time that something is to come from there. */
   get tag() { const e = this.s.eco; if (!e.tag) { e.tag = [...crypto.getRandomValues(new Uint8Array(4))].map((b) => b.toString(16).padStart(2, '0')).join(''); this.save(); } return e.tag; }
   arrive(list) { const got = arrive(this.s, list); this.save(); return got; }
@@ -531,8 +544,10 @@ export class Career {
   wear(id) { const g = item(id); if (!g || !this.s.own.includes(id)) return false; this.s.gear[g.slot] = id; this.save(); return true; }
 }
 
-/** The copy that only this game writes: see whole(). */
-export const spare = () => { try { return JSON.parse(localStorage.getItem(MORE) || localStorage.getItem(OLD)); } catch { return null; } };
+/** What is kept under one name, or null: a copy that is damaged does not hide the others. */
+const opened = (x) => { try { const s = typeof x === 'string' ? JSON.parse(x) : x; return s && typeof s === 'object' ? s : null; } catch { return null; } }, at = (k) => { try { return opened(localStorage.getItem(k)); } catch { return null; } }; // private mode
+/** The copy that only this game writes, see whole(); where there is none, that of a game of before. */
+export const spare = () => at(MORE) || at(OLD);
 /** localStorage, or the native app when the page runs inside it. */
 export function browserStore() {
   let mem = null;
@@ -541,10 +556,10 @@ export function browserStore() {
     cloud: null, // set by main.js where the page has a place of its own to keep the career
     /** Sets a copy of an older save aside, once: it is never read back by the game, and never overwritten. */
     backup(raw) { try { if (!localStorage.getItem(`${KEY}-v${raw.v || 1}`)) localStorage.setItem(`${KEY}-v${raw.v || 1}`, JSON.stringify(raw)); } catch { /* no room, or private mode */ } },
-    /** The app puts its copy in the page once, when it opens it: after a reload that one is old, and the one of the page is not. The other way round where the system has emptied the page's memory. So both are looked at, and the farther one wins. */
+    /** The app puts its copy in the page once, when it opens it: after a reload that one is old, and the one of the page is not. The other way round where the system has emptied the page's memory. And one of those of the page may be damaged, or behind the others: a game of before
+     *  writes only some of them, and begins from nothing when its own cannot be read. So all are looked at, and the farther one wins; but never one that he has replaced by beginning again. */
     read() {
-      const open = (t) => { try { const s = typeof t === 'string' ? JSON.parse(t) : t; return s && typeof s === 'object' ? s : null; } catch { return null; } }; let here = null; try { here = open(localStorage.getItem(KEY)); if (here && !here.v && !here.stats && !here.own) here = null; } catch { /* private mode */ }
-      const all = [here || mem || spare(), open(globalThis.window?.__oathHost?.save), open(globalThis.window?.__gongSave)].filter(Boolean); return all.length ? all.reduce(farther) : null;
+      const W = globalThis.window, all = [at(KEY), mem, at(MORE), at(OLD), opened(W?.__oathHost?.save), opened(W?.__gongSave)].filter((s) => s && (s.v || s.stats || s.own)); return all.length ? all.reduce((a, b) => (instead(a, b) ? a : instead(b, a) ? b : farther(a, b))) : null;
     },
     write(s, there = false) {
       mem = s; const t = JSON.stringify(s); let ok = shell.has('save') || !!globalThis.window?.webkit?.messageHandlers?.gong;

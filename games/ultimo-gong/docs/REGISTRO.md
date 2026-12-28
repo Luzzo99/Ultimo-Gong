@@ -36,10 +36,17 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   gesti nuovi; chi ha già una carriera li vede una volta. Vedi [COMANDI-5](COMANDI-5.md).
 - **Gancio orizzontale**: il guantone gira in piano, con anca e busto; la testa di chi lo prende va dalla parte giusta.
 - **Base di economia, divisioni, potenziamenti e ripresa di un incontro**: le regole, il salvataggio versione 3 e i punti dove le parti
-  nuove si attaccano. Dal gioco si vedono solo tre cose: le borse si contano in Monete, le Impostazioni hanno un terzo volume
-  («Ambiente») e alcuni pezzi già in vendita dicono anche Precisione, Recupero o Equilibrio. Missioni, premi, gemme, completi nuovi e
-  divisioni sono già contati nel salvataggio ma non hanno ancora una pagina: non va pubblicata da sola. Un salvataggio di prima si apre
-  uguale, e la sua copia resta da parte.
+  nuove si attaccano. Dal gioco si vedono poche cose: le borse si contano in Monete, le Impostazioni hanno un terzo volume
+  («Ambiente»), alcuni pezzi già in vendita dicono anche Precisione, Recupero o Equilibrio, e il pezzo in offerta della settimana costa
+  il 20% in meno, col prezzo di prima barrato. I premi delle divisioni si vedono arrivare: quelli già guadagnati li dice Ada nella pagina
+  principale, una volta; quelli nuovi stanno sulla pagina del risultato. Missioni, gemme, completi nuovi e divisioni sono già contati nel
+  salvataggio ma non hanno ancora una pagina: non va pubblicata da sola. Un salvataggio di prima si apre uguale, e la sua copia resta da
+  parte.
+- **Base, dopo due revisioni**: ricominciare da capo non fa più pagare due volte le missioni del giorno e della settimana, né qui né dal
+  gioco di prima; una carriera rovinata si riprende dalla più avanti delle sue copie; un telefono con la data molto avanti alla prima
+  apertura non regala giorni; le impostazioni nuove restano dopo una visita al gioco di prima. Il suggerimento non copre più il terzo
+  pulsante, la scritta in orizzontale non copre più le barre, i bersagli piccoli sono a 44 punti, e la domanda prima di cancellare la
+  carriera dice che cosa resta.
 
 ## Pronto, ma spento
 
@@ -54,7 +61,7 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 
 ## Provato
 
-- 975 prove automatiche, 0 fallite.
+- 983 prove automatiche, 0 fallite.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
 - I pulsanti del gioco premuti da prove automatiche in Chrome (711 pressioni, in verticale e in orizzontale): nessun errore.

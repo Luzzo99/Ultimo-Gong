@@ -1,13 +1,13 @@
 // The words of the economy of the career. Joined to T at the end of text.js: Object.assign(T.perks, MONEY.perks); Object.assign(T, { pt: MONEY.pt, gm: MONEY.gm, rarity: MONEY.rarity, money: MONEY.money }).
 const dots = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.'), many = (n, one, more) => (n === 1 ? one : more);
-const pt = (n) => `${dots(n)}\u00a0${many(n, 'Moneta', 'Monete')}`, gm = (n) => `${dots(n)}\u00a0${many(n, 'gemma', 'gemme')}`, both = (o) => [o.coins ? pt(o.coins) : '', o.gems ? gm(o.gems) : ''].filter(Boolean).join(' e ');
+const lack = (n) => many(n, 'Ti manca', 'Ti mancano'), pt = (n) => `${dots(n)}\u00a0${many(n, 'Moneta', 'Monete')}`, gm = (n) => `${dots(n)}\u00a0${many(n, 'gemma', 'gemme')}`, both = (o) => [o.coins ? pt(o.coins) : '', o.gems ? gm(o.gems) : ''].filter(Boolean).join(' e ');
 export const MONEY = {
   pt, gm, rarity: { comune: 'Comune', raro: 'Raro', epico: 'Epico', leggendario: 'Leggendario' }, perks: { precision: 'Precisione', recovery: 'Recupero', dodge: 'Schivata', balance: 'Equilibrio' },
   money: {
     both, coins: 'Monete', gems: 'Gemme', what: { coins: 'Si guadagnano giocando: incontri, tornei, missioni, palestra.', gems: 'Arrivano con titoli, missioni, traguardi e video facoltativi.' }, less: (d) => `−${d}%`,
     full: 'Qui i progressi non si possono salvare: restano finché il gioco è aperto.',
     tasks: {
-      in: () => 'Accesso di oggi', shut: { play: 'Si apre con un incontro o un allenamento', date: 'È passato molto tempo dall’ultima volta: la data di questo telefono è giusta?' }, yes: 'Sì, è giusta', step: (i) => `${i + 1} di 7. Quando torni, il giro riprende da dove eri.`,
+      in: () => 'Accesso di oggi', shut: { play: 'Si apre con un incontro o un allenamento', date: 'La data di questo telefono è molto più avanti di quanto ci aspettavamo: è giusta?' }, yes: 'Sì, è giusta', step: (i) => `${i + 1} di 7. Quando torni, il giro riprende da dove eri.`,
       fights: (n) => `Combatti ${n} incontri`, wins: (n) => many(n, 'Vinci un incontro', `Vinci ${n} incontri`), ko: (n) => many(n, 'Vinci prima del limite', `Vinci ${n} volte prima del limite`), dodged: (n) => `Schiva ${n} colpi`, parried: (n) => `Devia ${n} colpi`, combos: (n) => `Chiudi ${n} combinazioni`, landed: (n) => `Metti a segno ${n} colpi`,
       train: (n) => `Completa ${n} allenamenti`, stars: (n) => `Prendi ${n} stelle in palestra`, days: (n) => `Gioca in ${n} giorni diversi`, double: () => 'Il premio dell’ultimo incontro, un’altra volta', video: () => 'Guarda un video facoltativo',
     },
@@ -21,11 +21,11 @@ export const MONEY = {
     shelves: { gear: 'Attrezzatura', moves: 'Mosse', packs: 'Pacchetti', bank: 'Monete e gemme' },
     shop: {
       offer: 'Offerta della settimana', until: 'Fino a domenica', was: (t) => `invece di ${t}`, bare: 'Togli', take: (t) => `Compra, ${t}`, or: 'oppure', ask: (n, t) => `Prendi ${n} per ${t}?`, yes: 'Sì', no: 'Non ora', got: (n) => `Hai preso ${n}`, inside: 'Dentro ci sono', rest: 'Paghi solo quello che ti manca.', sum: 'Tutto insieme', most: 'al massimo', now: 'Adesso', then: 'Con questo',
-      div: (n) => `Si compra dalla divisione ${n}`, off: 'Per ora non si vende', short: (n) => `Ti mancano ${pt(n)}`, shortGems: (n) => `Ti mancano ${gm(n)}`, free: (how) => `Si impara anche gratis: ${how}`, only: 'Non si impara in carriera: solo qui.', known: 'La sai già', gift: 'Si vince, non si compra',
+      div: (n) => `Si compra dalla divisione ${n}`, off: 'Per ora non si vende', short: (n) => `${lack(n)} ${pt(n)}`, shortGems: (n) => `${lack(n)} ${gm(n)}`, free: (how) => `Si impara anche gratis: ${how}`, only: 'Non si impara in carriera: solo qui.', known: 'La sai già', gift: 'Si vince, non si compra',
       session: 'Una seduta in più', sessionSay: (n) => `Oggi ancora ${n}. Mai oltre 12.`, full: 'Per oggi basta così', bank: ['Pacchetti con soldi veri', 'Gemme e Coins del profilo online, da portare qui'], none: 'Qui per ora non c’è niente da comprare.',
     },
     packs: { p_ottone: 'Completo Ottone', p_maestrale: 'Completo Maestrale', p_incudine: 'Completo Incudine', p_bora: 'Completo Bora', p_rintocco: 'Completo Ultimo rintocco', p_scuola: 'Tre mosse di mestiere', p_maestri: 'Le cinque da maestro' },
     carry: { title: 'Da portare in carriera', say: (o) => `Hai comprato ${[o.coins ? `${dots(o.coins)} Coins` : '', o.gems ? gm(o.gems) : ''].filter(Boolean).join(' e ')} e non li hai ancora usati.`, go: 'Porta in carriera', ask: (t) => `Porti ${t} in carriera?`, warn: 'Diventano Monete e gemme della carriera, su questo telefono. Non tornano indietro e contano come usati.', did: (o) => `In carriera: +${both(o)}`, later: 'Il server non ha risposto. Se erano già partiti, arrivano da soli alla prossima apertura.', much: 'Il saldo è cambiato: guarda di nuovo.' },
-    again: { ask: 'Ricominci da capo?', say: 'Ripartono da zero incontri, palestra, divisioni, Monete e pezzi comprati con le Monete. Restano le gemme, quello che hai comprato con le gemme e le Monete arrivate dal profilo online che non hai ancora speso.' },
+    again: { ask: 'Ricominci da capo?', say: (online) => `Ripartono da zero incontri, palestra, divisioni, Monete e pezzi comprati con le Monete. Restano le gemme${online ? ', quello che hai comprato con le gemme e le Monete arrivate dal profilo online che non hai ancora speso' : ' e quello che hai comprato con le gemme'}.` },
   },
 };

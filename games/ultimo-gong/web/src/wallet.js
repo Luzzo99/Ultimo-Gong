@@ -1,5 +1,6 @@
 // The wallet of the career: what comes in, what goes out, the days, what is counted for the missions. Pure: s is a save, day a number of dayOf(), and nothing here looks at a clock, at the page or at the server.
 import { ECO } from './economy.js';
+import { VERSION } from './version.js';
 
 const FIRST = 20000, LAST = 29000, LOG = 24, KEYS = 60, FAR = 60; // days between 2024 and 2049: outside them the clock of this phone is simply wrong; lines of the movements; keys of what has come from the account; days in one jump that nobody believes without asking
 const whole = (x, hi = 1e9) => (typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(0, Math.round(x))) : 0), is = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
@@ -7,6 +8,8 @@ const whole = (x, hi = 1e9) => (typeof x === 'number' && Number.isFinite(x) ? Ma
 export const dayOf = (ms, skew = 0) => { const d = new Date(ms + skew), n = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); return n >= FIRST && n <= LAST ? n : 0; };
 /** The week of a day: from Monday. The same rule as on the server (ledger.js). */
 export const weekOf = (d) => Math.floor((d + 3) / 7);
+/** The day this version was made. For whoever has no day yet it is the only thing to go by: a first day more than a year later is asked about, like a jump. */
+const MADE = (() => { const [d, m, y] = VERSION.split(' ')[0].split('.').map(Number); return Math.floor(Date.UTC(y, m - 1, d) / 864e5); })(), YEAR = 366;
 const box = () => ({ n: {}, done: [] });
 /** day, week: the latest ever seen; did: something has been done since that day began; in: accesses taken, for ever; last: the day of the last one; d, w: what has been counted today and this week, and what has been taken of it; feats: goals taken; clips: videos of today; sold: sessions bought today; offer: what costs less this week, '' when it is taken;
  *  learnt: moves bought here; gem: things and moves bought with gems, that are his also if he starts again; owed: a prize that a video can still double; sore: fights lost against somebody never beaten; tag: the name of this career for the account, keys: what has come from there already, bank: how many coins; log: [day, why, coins, gems]. */
@@ -31,9 +34,9 @@ export function pay(s, { coins = 0, gems = 0 } = {}, why = 'other') { const c = 
 // ---- the days ---------------------------------------------------------------------------------------------------
 /** The missions of a day, or of a week: one of each group, the same for everybody. */
 export const tasks = (E, n) => E.groups.map((g, i) => g[(i === 2 ? n >> 1 : n) % g.length]);
-/** Why this day does not begin. 'old': it is not later than the latest seen. 'date': it is so far from that one that whoever plays is asked first whether it is right (sure: he has said yes); a phone with a wrong date for one evening would burn years. 'play': since the latest day began he has done nothing: a day is opened by
+/** Why this day does not begin. 'old': it is not later than the latest seen. 'date': it is so far from that one, or from the day this version was made if it is the first, that whoever plays is asked first whether it is right (sure: he has said yes); a phone with a wrong date for one evening would burn years. 'play': since the latest day began he has done nothing: a day is opened by
  *  a fight or by a training, of the day before or of now (doing), or somebody who moves the clock by one day at a time would take one present after the other without ever playing. '': it begins. */
-export const shut = (e, day, { doing = false, sure = false } = {}) => (!(day > e.day) ? 'old' : !e.day ? '' : day - e.day > FAR && !sure ? 'date' : e.did || doing ? '' : 'play');
+export const shut = (e, day, { doing = false, sure = false } = {}) => (!(day > e.day) ? 'old' : !sure && (e.day ? day - e.day > FAR : day - MADE > YEAR) ? 'date' : !e.day ? '' : e.did || doing ? '' : 'play');
 /** A new day begins: what was done and not taken yet is paid, and everything is counted again from nothing. scale: what ECO.scale says for his division. free(id): it can cost less this week. how: see shut(). Returns what has been paid, or null: no day has begun. */
 export function roll(s, day, scale, free = () => false, how = {}) {
   const e = s.eco; if (shut(e, day, how)) return null; const got = { coins: 0, gems: 0 }, close = (E, b, n) => { for (const t of tasks(E, n)) if ((b.n[t[0]] || 0) >= t[1] && !b.done.includes(t[0])) { got.coins += t[2] * scale; got.gems += E.gems; } };
