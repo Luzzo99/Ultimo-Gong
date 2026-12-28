@@ -22,13 +22,13 @@ export const FORMAT = 2;
 /** Ids by number. New things go at the end, always, and nothing ever leaves: the texts already sent count on these places. */
 export const FACES = ['p_nino', 'p_malik', 'p_kenji', 'p_rocco'];
 export const KIT = {
-  gloves: ['g_base', 'g_molo', 'g_banco', 'g_notte', 'g_oro', 'g_ada', 'g_maestro', 'g_petto', 'g_stelle', 'g_mondo', 'g_gesso'],
-  shorts: ['t_base', 't_mare', 't_fuoco', 't_scacco', 't_velluto', 't_gesso', 't_costole', 't_intatto', 't_marea', 't_cinque', 't_catena', 't_carbone', 't_leggenda'],
-  boots: ['b_base', 'b_bianchi', 'b_radici', 'b_scena', 'b_corda', 'b_novanta', 'b_lanterne', 'b_luci', 'b_gesso'],
-  socks: ['k_none', 'k_gesso', 'k_carbone', 'k_molo', 'k_faro', 'k_tre', 'k_dodici'],
-  wraps: ['w_base', 'w_nere', 'w_rosse', 'w_mare', 'w_oro'],
-  guard: ['m_base', 'm_rosso', 'm_blu', 'm_verde', 'm_cinque'],
-  band: ['a_none', 'a_corda', 'a_canapa', 'a_notte', 'a_campana'],
+  gloves: ['g_base', 'g_molo', 'g_banco', 'g_notte', 'g_oro', 'g_ada', 'g_maestro', 'g_petto', 'g_stelle', 'g_mondo', 'g_gesso', 'g_ottone', 'g_maestrale', 'g_incudine', 'g_bora', 'g_rintocco'],
+  shorts: ['t_base', 't_mare', 't_fuoco', 't_scacco', 't_velluto', 't_gesso', 't_costole', 't_intatto', 't_marea', 't_cinque', 't_catena', 't_carbone', 't_leggenda', 't_ottone', 't_maestrale', 't_incudine', 't_bora', 't_rintocco'],
+  boots: ['b_base', 'b_bianchi', 'b_radici', 'b_scena', 'b_corda', 'b_novanta', 'b_lanterne', 'b_luci', 'b_gesso', 'b_ottone', 'b_maestrale', 'b_incudine', 'b_bora', 'b_rintocco'],
+  socks: ['k_none', 'k_gesso', 'k_carbone', 'k_molo', 'k_faro', 'k_tre', 'k_dodici', 'k_sale', 'k_brace'],
+  wraps: ['w_base', 'w_nere', 'w_rosse', 'w_mare', 'w_oro', 'w_lino', 'w_brace'],
+  guard: ['m_base', 'm_rosso', 'm_blu', 'm_verde', 'm_cinque', 'm_viola', 'm_fumo'],
+  band: ['a_none', 'a_corda', 'a_canapa', 'a_notte', 'a_campana', 'a_sale', 'a_brace'],
 };
 export const TEN = ['power', 'speed', 'accuracy', 'technique', 'defense', 'evasion', 'stamina', 'recovery', 'balance', 'chin']; // the order in the text, whatever stats.js does with its own
 export const COMBO = ['', 'unodue', 'unoduegancio', 'bassoalto', 'altobasso', 'montagna', 'campana'];

@@ -79,9 +79,9 @@ test('a career survives being closed and opened again', () => {
   const m = memory({ v: 1, id: 'p_malik', name: 'Malik' }), a = new Career(m); a.settle(FOES[0], KO); a.train(work('mitts', 77, { level: 2, stars: 5 })); a.buy('t_mare'); a.combo('Uno-Due'); a.s.set.shake = 0; a.save();
   assert.deepEqual(new Career(m).s, a.s); a.reset(); const b = new Career(m); assert.equal(b.started, false); assert.equal(b.s.set.shake, 0); assert.equal(b.s.purse, 0);
 });
-test('every gear item is complete and has a price that the career can pay', () => {
+test('every gear item is complete, and the prizes of the gym change something', () => { // that the career can pay for all of it: economy.test.mjs
   const ids = new Set(); for (const g of GEAR) { assert.ok(!ids.has(g.id)); ids.add(g.id); assert.ok(g.name && g.look && g.slot); assert.equal(item(g.id), g); }
-  assert.ok(PRIZES.every((g) => GEAR.includes(g) && Object.keys(g.perks).length)); assert.ok(FOES.reduce((a, f) => a + f.purse, 0) > GEAR.reduce((a, g) => a + g.price, 0) * 0.6);
+  assert.ok(PRIZES.every((g) => GEAR.includes(g) && Object.keys(g.perks).length));
 });
 test('a save is written only when something has changed', () => {
   const m = memory(), c = new Career(m); c.save(); assert.equal(m.n, 0);

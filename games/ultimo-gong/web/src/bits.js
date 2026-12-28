@@ -57,7 +57,7 @@ export const STEPS = { tMove: 0.05, tFlick: 0.05, tHold: 10, tSplit: 0.01, tStri
 export const glyph = (s, flip) => gesture(`${s.slice(0, -1)}H`, s === 'stillR' && flip ? 'L' : s.at(-1));
 /** The three judges' totals, each kept on one line. */
 export const scores = (r) => (r.totals ? ` (${r.totals.map((t) => `<span class="nw">${t.join('-')}</span>`).join(', ')})` : '');
-/** An amount of one of the two currencies of the account online, with its picture: the career has money of its own, and is never written like this. */
+/** An amount of one of two currencies, with its picture: Coins and gems of the account online; the career writes its Monete and gems in words (T.pt, T.gm), and like this only where there is no room. */
 export const coins = (n) => `${dots(n)}${icon('coin')}`, gems = (n) => `${dots(n)}${icon('gem')}`;
 /** Both together. o: { coins, gems }; sign: before each. */
 export const purses = (o, sign = '') => [o.coins ? sign + coins(o.coins) : '', o.gems ? sign + gems(o.gems) : ''].filter(Boolean).map((t) => `<span class="cur">${t}</span>`).join('');

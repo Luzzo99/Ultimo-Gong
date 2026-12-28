@@ -1,4 +1,5 @@
-// Every word the interface says, in one place. Opponent texts live in roster.js.
+// Every word the interface says, in one place. Opponent texts live in roster.js; the economy of the career, the ring and the pages of the career bring theirs from text-money.js, text-ring.js and text-career.js, joined at the end.
+import { MONEY } from './text-money.js';
 /** 12.480 */
 export const dots = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
 const OTHER = { sinistra: 'destra', destra: 'sinistra', sinistro: 'destro', destro: 'sinistro' };
@@ -13,7 +14,6 @@ export const T = {
   noGl: 'Questo dispositivo non riesce a mostrare la grafica 3D (serve WebGL 2). Prova con un browser aggiornato.', noGlApp: 'Questo dispositivo non riesce a mostrare la grafica 3D (serve WebGL 2). Aggiorna il sistema e riprova.',
   crash: 'Qualcosa è andato storto. Tocca lo schermo per ripartire: i progressi sono salvati.',
   fetch: 'Questo pugile non è ancora arrivato sul tuo dispositivo. Controlla la rete e tocca lo schermo per riprovare: i progressi sono salvati.',
-  pt: (n) => `${dots(n)}\u00a0pt`, // the purse of the career: points of the game, never money (that is written T.online.money)
 
   home: {
     strip: {
@@ -101,13 +101,13 @@ export const T = {
   steps: { alt: 'Passo alternato', both: 'Piedi uniti', twice: 'Doppi salti', flat: 'In piano', up: 'Salita', down: 'Discesa', sprint: 'Scatto' }, both: 'Insieme', any: 'Dove vuoi',
   series: 'Serie pulita',
   road: { city: 'Porto Cenere', name: 'Lungomare, le sei', text: 'La corsa si fa sempre qui, a casa, prima che il paese si svegli.', clean: 'Tratto pulito', then: (w) => `Poi ${w.toLowerCase()}`, metres: (n) => `${n} m` },
-  prize: (n, name) => `${name}: ti mancano ${n === 1 ? 'una stella' : `${n} stelle`}`, prizeDone: 'Hai tutti i premi della palestra', prizeWon: (name) => `Premio: ${name}`, opened: (n) => `Aperto il livello ${n}`, star: (n) => (n === 1 ? '1 stella' : `${n} stelle`), starPay: (n) => `Ogni stella nuova vale ${n} punti borsa`, passed: 'Il primo obiettivo apre il livello dopo', bestWork: (n) => `Precisione migliore ${n}%`, work: 'Precisione', points: 'punti', nextLevel: 'Livello dopo', reaction: (n) => `${n} ms`, kilos: (n) => `${n} kg`, dropped: 'Senza fiato',
+  prize: (n, name) => `${name}: ti mancano ${n === 1 ? 'una stella' : `${n} stelle`}`, prizeDone: 'Hai tutti i premi della palestra', prizeWon: (name) => `Premio: ${name}`, opened: (n) => `Aperto il livello ${n}`, star: (n) => (n === 1 ? '1 stella' : `${n} stelle`), starPay: (n) => `Ogni stella nuova vale ${MONEY.pt(n)}`, passed: 'Il primo obiettivo apre il livello dopo', bestWork: (n) => `Precisione migliore ${n}%`, work: 'Precisione', points: 'punti', nextLevel: 'Livello dopo', reaction: (n) => `${n} ms`, kilos: (n) => `${n} kg`, dropped: 'Senza fiato',
   trainTitle: 'Una seduta fa crescere le qualità.', trainNone: 'Per oggi basta. Le sedute tornano dopo ogni incontro.', trainFree: 'Prova libera', trainFreeHint: 'Senza sedute le qualità non salgono, ma stelle, record e premi sì.',
   sparring: 'Oggi sul ring con te',
   drillEnd: ['Ci sei quasi.', 'Livello superato', 'Bene così!', 'Magnifico!'], go: 'Via', record: 'record', newRecord: 'Nuovo record', idleGoal: 'Servono più punti', again: 'Ancora', back: 'Indietro', next: 'Avanti', quit: 'Esci', close: 'Chiudi',
   perfect: 'Perfetto', good: 'Bene', late: 'Tardi', early: 'Presto', wrong: 'Altro colpo', miss: 'Perso', trip: 'Inciampato', rush: 'Rallenta', drag: 'Più svelto', uneven: 'Passo irregolare', still: 'Corri!', half: 'Insieme!', hit: 'Preso', quick: 'Al volo', calm: 'Finta vista', bait: 'Era una finta', hands: 'Schiva, non parare', far: 'Resta vicino', parry: 'Deviato', counter: 'Contrattacco', strike: 'A segno', slow: 'Rispondi!', high: 'Guardia alta', low: 'Guardia bassa',
 
-  locker: { gloves: 'Guantoni', shorts: 'Calzoncini', boots: 'Stivaletti', socks: 'Calzettoni', wraps: 'Fasce', acc: 'Accessori', free: 'Gratuiti', earned: 'Dalla carriera', wins: (n) => (n === 1 ? '1 vittoria' : `${n} vittorie`), needWins: (n) => (n === 1 ? 'Ancora una vittoria' : `Ancora ${n} vittorie`), unlocked: (where, name) => `${where}: hai sbloccato «${name}»`, buy: 'Compra', wear: 'Indossa', worn: 'Addosso', owned: 'Tuo', guard: 'Guardia', poor: 'La borsa non basta', need: (n) => `ne servono ${n}`, noPerk: 'Solo estetica', one: { gloves: 'Guantoni', shorts: 'Calzoncini', boots: 'Stivaletti', socks: 'Calzettoni', wraps: 'Fasce', guard: 'Paradenti', band: 'Bracciale' }, dare: 'Sfida', from: (n, c) => `Si vince: ${n}, ${c}` },
+  locker: { gloves: 'Guantoni', shorts: 'Calzoncini', boots: 'Stivaletti', socks: 'Calzettoni', wraps: 'Fasce', acc: 'Accessori', free: 'Gratuiti', earned: 'Dalla carriera', wins: (n) => (n === 1 ? '1 vittoria' : `${n} vittorie`), needWins: (n) => (n === 1 ? 'Ancora una vittoria' : `Ancora ${n} vittorie`), unlocked: (where, name) => `${where}: hai sbloccato «${name}»`, buy: 'Compra', wear: 'Indossa', worn: 'Addosso', owned: 'Tuo', guard: 'Guardia', poor: 'Le Monete non bastano', need: (n) => `ne servono ${n}`, noPerk: 'Solo estetica', one: { gloves: 'Guantoni', shorts: 'Calzoncini', boots: 'Stivaletti', socks: 'Calzettoni', wraps: 'Fasce', guard: 'Paradenti', band: 'Bracciale' }, dare: 'Sfida', from: (n, c) => `Si vince: ${n}, ${c}` },
   perks: { power: 'Potenza', speed: 'Velocità', grit: 'Grinta', guard: 'Guardia', hp: 'Vita', stamina: 'Fiato', chin: 'Mascella' },
 
   /** The map of the world tour. */
@@ -164,7 +164,7 @@ export const T = {
     },
     gym: { left: (n) => (n === 1 ? 'seduta' : 'sedute'), lesson: 'I gesti, uno per uno, con Ada', combos: 'Contrattacchi speciali, mosse finali, serie' },
     own: { shop: 'Altri pezzi in negozio' },
-    shopping: { online: ['Vetrina online', 'Per il tuo pugile online: con Coins e gemme, non con le borse vinte sul ring'], won: 'Si vince', stars: (n) => (n === 1 ? 'Manca una stella: allenati' : `Mancano ${n} stelle: allenati`), short: (n) => `Ti mancano ${dots(n)}\u00a0punti borsa` },
+    shopping: { online: ['Vetrina online', 'Per il tuo pugile online: con Coins e gemme del profilo'], won: 'Si vince', stars: (n) => (n === 1 ? 'Manca una stella: allenati' : `Mancano ${n} stelle: allenati`) },
     table: {
       tabs: ['Mondo', 'Cinture', 'Record'], all: 'Tutti i pesi', points: (n) => `${n} punti`, goal: (b, n) => `In palio adesso: ${b}${n ? `. La tiene ${n}` : ''}`, closed: 'Per la prima si comincia battendo gli sfidanti di casa', allBelts: 'Tutte tue. Non resta nessuno.', ofWeight: 'Cintura di categoria', yours: 'Tua', open: 'Puoi sfidarlo', shut: 'La tiene lui',
       rec: { fights: 'Incontri', w: 'Vittorie', l: 'Sconfitte', d: 'Pareggi', ko: 'KO', kos: (n) => (n === 1 ? '1 vittoria per KO' : `${n} vittorie per KO`), beaten: 'Pugili battuti', belts: 'Cinture', tour: 'Giro del mondo', best: 'La vittoria più grande', gym: 'In palestra', never: 'Mai provato', combo: (n, k) => `La tua combinazione: ${n}. Combinazioni riuscite: ${dots(k)}.` },
@@ -231,7 +231,7 @@ export const T = {
   online: {
     title: 'Allenamento online', tile: 'Sette sedute, contate dal server', connecting: 'Mi collego…', counting: 'Il server conta i punti…', gem: (n) => (n === 1 ? '1 gemma' : `${dots(n)} gemme`), coin: (n) => (n === 1 ? '1 Coin' : `${dots(n)} Coins`), money: (c) => `${dots(Math.floor(c / 100))},${String(c % 100).padStart(2, '0')}\u00a0€`, him: 'Il pugile', noBody: 'Il suo modello non è arrivato: riprova con la rete accesa.', left: (n, of) => (n === 1 ? `Ti resta 1 seduta su ${of}.` : `Ti restano ${n} sedute su ${of}.`), noneLeft: (t) => `Sedute finite: la prossima torna tra ${t}.`,
     next: (t) => `Prossima tra ${t}`, all: (t) => `Tutte tra ${t}`, full: 'Sedute al completo', faster: (k, t) => `Recupero ${k === 2 ? 'doppio' : `×${k}`} ancora per ${t}`, span: (m, s) => `${m} min${s ? ` ${s} s` : ''}`, free: (t) => `Senza gemme basta aspettare: ne torna una ogni ${t}.`,
-    pick: 'Scegli l’esercizio', boxer: 'Il tuo pugile online', apart: 'Cresce solo con queste sedute. La carriera non cambia.', moves: 'Le tue gemme', after: (n) => `Restano ${dots(n)}`, did: { welcome: 'Benvenuto', grant: 'Ricevuti', session: 'Seduta recuperata', fast: 'Recupero veloce', train: 'Allenamento', goal: 'Obiettivo', video: 'Video guardato', buy: 'Preso in Vetrina', pack: 'Pacchetto', paid: 'Pagamento', refund: 'Rimborso', unrefund: 'Rimborso annullato', swap: 'Avevi già tutto: in gemme' },
+    pick: 'Scegli l’esercizio', boxer: 'Il tuo pugile online', apart: 'Cresce solo con queste sedute. La carriera non cambia.', moves: 'Le tue gemme', after: (n) => `Restano ${dots(n)}`, did: { welcome: 'Benvenuto', grant: 'Ricevuti', session: 'Seduta recuperata', fast: 'Recupero veloce', train: 'Allenamento', goal: 'Obiettivo', video: 'Video guardato', buy: 'Preso in Vetrina', pack: 'Pacchetto', paid: 'Pagamento', refund: 'Rimborso', unrefund: 'Rimborso annullato', swap: 'Avevi già tutto: in gemme', carry: 'Portati in carriera' },
     half: (k, n) => `Hai un allenamento a metà: ${k}, livello ${n}. La seduta è già contata.`, resume: 'Ricomincialo',
     deals: {
       session: { name: 'Recupera una seduta', say: () => 'Subito, senza aspettare', title: 'Recupera una seduta', what: (q, of) => `Torna subito: ne avrai ${q.left} su ${of}.`, done: 'Seduta recuperata' },
@@ -511,3 +511,5 @@ export const T = {
   /** The same advice for a keyboard, where it has other names. */
   tipKeys: { slip: 'Schiva dal lato opposto al guantone acceso', pause: 'Esc per la pausa', covered: 'Guardia alta? Colpisci al corpo', guard: 'Colpo al corpo: tieni Maiusc, guardia bassa', counter: 'Schivato! Rispondi subito', walk: 'WASD: ti muovi', far: 'Sei lontano: W per avvicinarti', ropes: 'Sei alle corde: Z o X, e giri', grit: 'Premi F', move: 'Schivato, e hai grinta: premi F', back: 'Troppo vicino? B: un passo indietro' },
 };
+// Monete of the career (T.pt) and gems (T.gm): won by playing, or brought from the account. Real money is written by T.online.money.
+Object.assign(T.perks, MONEY.perks); Object.assign(T, { pt: MONEY.pt, gm: MONEY.gm, rarity: MONEY.rarity, money: MONEY.money });

@@ -13,7 +13,7 @@ import { Match } from '../web/src/sim.js';
 import { KIT, letter, find } from '../web/src/challenge.js';
 import { T } from '../web/src/text.js';
 
-const memory = (first = null) => { const m = { v: first, n: 0, kept: [], read: () => m.v, write: (s) => { m.v = JSON.parse(JSON.stringify(s)); m.n++; }, keep: (k) => m.kept.push(k) }; return m; };
+const memory = (first = null) => { const m = { v: first, n: 0, kept: [], read: () => m.v, write: (s) => { m.v = JSON.parse(JSON.stringify(s)); m.n++; }, backup: (k) => m.kept.push(JSON.parse(JSON.stringify(k))) }; return m; };
 const WON = { winner: 'p', how: 'PUNTI', round: 3, time: 60, left: 0.6 }, KO = { ...WON, how: 'KO', round: 1, time: 21 }, LOST = { winner: 'f', how: 'KO', round: 2, time: 20, left: 0 }, DRAW = { winner: null, how: 'PUNTI', round: 3, time: 60, left: 0.4 };
 const home = FOES.map((f) => f.id), before = STOPS.filter((p) => p.lv !== undefined && !p.act).map((p) => p.id), LOOK = { id: 'p_nino', name: 'Nino Ferraro' };
 /** A career as the game wrote it before there was an act of the legend: finished, dares and all. */
@@ -36,9 +36,9 @@ test('the act of the legend: five defences and three Legends, one after the othe
   assert.ok(ACT.slice(0, -1).every((p) => !/Telmo|Irigaray|Ritratto/.test(p.text + p.ada + T.menu.news.act[p.id]))); assert.match(last.ada, /Telmo Irigaray/); assert.ok(ACT.filter((p) => /foto|cornice|sorride/.test(p.text + p.ada)).length >= 5);
 });
 test('a finished career finds it open, loses nothing, and is told once', () => {
-  const m = memory(OLD), c = new Career(m), s = c.s; for (const k in OLD) if (k !== 'own' && k !== 'gear') assert.deepEqual(s[k], OLD[k], k); for (const id of OLD.own) assert.ok(s.own.includes(id), id); for (const k in OLD.gear) assert.equal(s.gear[k], OLD.gear[k], k); assert.equal(VERSION, 2); assert.deepEqual(m.kept, [], 'and it is not set aside: nothing has changed its shape');
+  const m = memory(OLD), c = new Career(m), s = c.s; for (const k in OLD) if (!['v', 'own', 'gear'].includes(k)) assert.deepEqual(s[k], OLD[k], k); for (const id of OLD.own) assert.ok(s.own.includes(id), id); for (const k in OLD.gear) assert.equal(s.gear[k], OLD.gear[k], k); assert.equal(VERSION, 3); assert.deepEqual(m.kept, [OLD], 'and it is set aside, as it was');
   assert.equal(c.goal.stop.id, 'le-difesa1'); assert.deepEqual(extras(s, zone('mondo')), [5, 5], 'the five of the weights are still five'); assert.deepEqual(actOf(s), [0, 9]); assert.deepEqual(actOf(s, 'defence'), [0, 5]); assert.deepEqual(actOf(s, 'legend'), [0, 3]); assert.equal(titles(s).length, 7); assert.equal(place(s).pos, 1);
-  assert.ok(c.unsaid); c.s.act = true; c.save(); assert.ok(!new Career(m).unsaid, 'once'); assert.ok(!champion().unsaid, 'nobody hears of it before the champion of champions'); assert.ok(!career({ won: [...before, ...ACT.map((p) => p.id)] }).unsaid);
+  assert.ok(c.unsaid); c.s.act = true; c.save(); assert.ok(!new Career(m).unsaid, 'once'); assert.equal(m.kept.length, 1, 'and only the first time'); assert.ok(!champion().unsaid, 'nobody hears of it before the champion of champions'); assert.ok(!career({ won: [...before, ...ACT.map((p) => p.id)] }).unsaid);
   for (const p of ACT) { const g = c.goal; assert.equal(g.stop.id, p.id); assert.equal(g.zone, 'mondo'); if (p !== ACT.at(-1)) assert.equal(missing(c.s, ACT[ACT.indexOf(p) + 1]), p.id); const o = c.settleStop(card(p), p.kind === 'title' ? KO : WON); assert.ok(o.win && o.first && o.sessions === 1 && o.purse >= purseOf(p)); assert.equal(o.legend, p.id === 'le-ultimo'); assert.equal(!!o.title, p.id === 'le-ultimo'); assert.ok(!o.world && !o.zones.length); assert.equal(o.chapter, p.id === 'le-ultimo' ? 'leggenda' : undefined); assert.deepEqual(repair(m.v), c.s, 'and it is read back as it was written'); }
   assert.equal(c.goal, null); assert.deepEqual(c.s.rec, { w: 80, l: 7, d: 1, ko: 49 }); assert.ok(c.s.own.includes('t_leggenda')); assert.ok(c.wear('t_leggenda')); assert.equal(c.settleStop(card(stop('le-ultimo')), WON).chapter, undefined, 'a rematch turns no page'); assert.equal(c.settleStop(card(stop('le-ultimo')), WON).prize, null);
 });
@@ -55,7 +55,7 @@ test('a career finished when the boxers were forty-eight: the act first, then th
   assert.deepEqual(met.slice(0, ACT.length), ACT.map((p) => p.id)); assert.deepEqual(met.slice(ACT.length).sort(), [...NEW].sort()); assert.ok(EVERY.every((f) => c.s.beaten.includes(f.id) || STOPS.some((p) => c.s.won.includes(p.id) && (p.foe === f.id || p.field?.some((x) => x[0] === f.id)))), 'all the sixty-two');
 });
 test('a challenge written by who has everything is still read by the game', () => {
-  const c = career({ won: [...before, ...ACT.map((p) => p.id)] }); c.wear('t_leggenda'); assert.equal(KIT.shorts.at(-1), 't_leggenda', 'always at the end: the letters already written count the pieces from the beginning'); const f = find(letter(c).text); assert.equal(f.k, 'boxer'); assert.equal(f.c.belts, 14); assert.equal(f.c.gear.shorts, 't_leggenda');
+  const c = career({ won: [...before, ...ACT.map((p) => p.id)] }); c.wear('t_leggenda'); assert.equal(KIT.shorts[12], 't_leggenda', 'what has come since is after it: the letters already written count the pieces from the beginning'); const f = find(letter(c).text); assert.equal(f.k, 'boxer'); assert.equal(f.c.belts, 14); assert.equal(f.c.gear.shorts, 't_leggenda');
 });
 
 // ---- the chapters -------------------------------------------------------------------------------------------------------
@@ -116,9 +116,9 @@ test('a season: six already beaten and a champion, nobody twice, drawn by a seed
   let last = []; for (let k = 0; k < 4; k++) { assert.ok(c.newSeason(40 + k)); assert.equal(c.newSeason(9), false, 'one at a time'); const all = cast(c.s.season.now); for (const id of all) assert.ok(!last.includes(id), `${id} again`); last = all; while (c.s.season.now) fight(c); }
 });
 test('a season is fought to the end: the purse is small, a defeat is fought again, the badge stays', () => {
-  const m = memory(champion().s), c = new Career(m); c.newSeason(3); const p0 = c.s.purse, L0 = c.s.rec.l; let d = deal(c.s), o = fight(c, LOST); assert.ok(!o.win && !o.badge && o.purse === PURSE.lost); assert.equal(deal(c.s).foe.id, d.foe.id, 'the same one again'); assert.equal(c.s.season.now.lost, 1); fight(c, DRAW); assert.equal(c.s.season.now.lost, 1, 'a draw is not a defeat, and it is not a win either'); assert.equal(c.s.season.now.i, 0);
-  const seen = []; let wins = 0; while (c.s.season.now) { d = deal(c.s); assert.ok(d.foe && d.rounds > 0 && d.time >= 45 && d.arena && d.song && d.stop === null, d.foe.id); assert.equal(d.season, 1); seen.push(d.foe.id); o = fight(c); wins++; assert.deepEqual(repair(m.v), c.s, 'the game may be closed at any moment'); }
-  assert.deepEqual(o.badge, [1, seen.at(-1), 1]); assert.equal(c.s.season.won, 1); assert.equal(o.purse, PURSE.final); assert.equal(c.s.purse - p0, 2 * PURSE.lost + SIX * PURSE.fight + PURSE.final); assert.equal(c.s.rec.l, L0 + 1); assert.ok(PURSE.final < purseOf(stop('mo-title')) / 5);
+  const m = memory(champion().s), c = new Career(m); c.newSeason(3); const L0 = c.s.rec.l; let paid = 0, d = deal(c.s), o = fight(c, LOST); assert.ok(!o.win && !o.badge && o.purse === PURSE.lost); paid += o.purse; assert.equal(deal(c.s).foe.id, d.foe.id, 'the same one again'); assert.equal(c.s.season.now.lost, 1); paid += fight(c, DRAW).purse; assert.equal(c.s.season.now.lost, 1, 'a draw is not a defeat, and it is not a win either'); assert.equal(c.s.season.now.i, 0);
+  const seen = []; let wins = 0; while (c.s.season.now) { d = deal(c.s); assert.ok(d.foe && d.rounds > 0 && d.time >= 45 && d.arena && d.song && d.stop === null, d.foe.id); assert.equal(d.season, 1); seen.push(d.foe.id); o = fight(c); paid += o.purse; wins++; assert.deepEqual(repair(m.v), c.s, 'the game may be closed at any moment'); }
+  assert.deepEqual(o.badge, [1, seen.at(-1), 1]); assert.equal(c.s.season.won, 1); assert.equal(o.purse, PURSE.final); assert.equal(paid, 2 * PURSE.lost + SIX * PURSE.fight + PURSE.final); assert.equal(c.s.rec.l, L0 + 1); assert.ok(PURSE.final < purseOf(stop('mo-title')) / 5);
   assert.equal(read(c.s).seasons, 1); assert.deepEqual(read(c.s).badges, [[1, seen.at(-1), 1]]); assert.ok(c.s.book.ten.every((x) => x[5] === SEASON)); assert.equal(c.goal.stop.id, 'mo-leggeri', 'the road waits where it was'); assert.ok(wins >= ALL_OF);
 });
 test('three in a row in a season: with the health that is left, and from the first one again after a defeat', () => {
@@ -139,10 +139,10 @@ test('a season in the save is believed only if this career can be fighting it', 
 function born0() { return repair({ v: 2, ...LOOK }); } function born0Career() { return new Career(memory({ v: 2, ...LOOK })); }
 
 // ---- the purse ---------------------------------------------------------------------------------------------------------------
-test('the purse of the career is counted in points: the euro is only for what is really paid for', () => {
-  assert.equal(T.pt(1200), '1.200\u00a0pt'); assert.equal(T.euro, undefined); const read1 = (f) => fs.readFileSync(new URL(`../web/src/${f}`, import.meta.url), 'utf8');
-  for (const f of ['ui.js', 'pages.js', 'atlas.js', 'main.js', 'career.js', 'world.js', 'season.js', 'life.js']) assert.ok(!read1(f).includes('€'), `${f} has a euro`); assert.ok(!/purse[^\n]{0,40}€/.test(read1('text.js')));
-  const euros = read1('text.js').split('\n').filter((l) => l.includes('€')); assert.ok(euros.length >= 1 && euros.every((l) => l.includes('money')), 'and the shop still says its prices as they are'); assert.match(T.online.money(4.99), /€/); assert.ok(T.menu.shopping.short(300).endsWith('punti borsa')); assert.ok(GEAR.some((g) => g.price > 0));
+test('the purse of the career is counted in Monete: the euro is only for what is really paid for', () => {
+  assert.equal(T.pt(1200), '1.200\u00a0Monete'); assert.equal(T.euro, undefined); const read1 = (f) => fs.readFileSync(new URL(`../web/src/${f}`, import.meta.url), 'utf8');
+  for (const f of ['ui.js', 'pages.js', 'atlas.js', 'main.js', 'career.js', 'world.js', 'season.js', 'life.js', 'economy.js', 'wallet.js', 'divisions.js', 'boosts.js', 'kept.js', 'text-money.js']) assert.ok(!read1(f).includes('€'), `${f} has a euro`); assert.ok(!/purse[^\n]{0,40}€/.test(read1('text.js')));
+  const euros = read1('text.js').split('\n').filter((l) => l.includes('€')); assert.ok(euros.length >= 1 && euros.every((l) => l.includes('money')), 'and the shop still says its prices as they are'); assert.match(T.online.money(4.99), /€/); assert.equal(T.money.shop.short(300), 'Ti mancano 300\u00a0Monete'); assert.ok(!/punti borsa|\bpt\b/.test(read1('text.js').replace(/\bpt: /g, '').replace(/\.pt\b/g, '')), 'the points of before are gone'); assert.ok(GEAR.some((g) => g.price > 0));
 });
 test('the words of the new pages: no dash of a printer, nothing empty', () => {
   const flat = (o) => (typeof o === 'string' ? [o] : typeof o === 'function' ? [] : Object.values(o || {}).flatMap(flat)); for (const t of [...flat(T.life), ...flat(T.season), ...flat(T.legend), ...flat(T.menu.news.act), ...ACT.flatMap((p) => [p.name, p.text, p.ada])]) assert.ok(!t.includes('\u2014') && t === t.trim(), t);
