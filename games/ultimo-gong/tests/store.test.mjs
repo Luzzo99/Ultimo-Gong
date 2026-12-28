@@ -9,6 +9,7 @@ import { DIVISIONS } from '../web/src/divisions.js';
 import { STOPS } from '../web/src/world.js';
 import { DRILLS, GEAR, Career, repair, VERSION } from '../web/src/career.js';
 import { MOVES, FINISHERS } from '../web/src/specials.js';
+import { PUNCH } from '../web/src/moves.js';
 import { ECO } from '../web/src/economy.js';
 import { ACCOUNTS, SERVER } from '../web/src/netcfg.js';
 import { CODE, newCode } from '../web/src/net.js';
@@ -104,7 +105,7 @@ test('the film: every cut falls on a step of the music, no shot is too short or 
   assert.equal(FPS, 30); assert.equal(BEAT, 60 / +/lobby: \{ dq: (\d+)/.exec(read('web/src/lobbysound.js'))[1] / 2, 'the step of the hall'); assert.deepEqual(Object.keys(CUTS), ['wide', 'tall']); assert.deepEqual(CUTS.wide.size, [1920, 1080]); assert.deepEqual(CUTS.tall.size, [1080, 1920]); assert.deepEqual(CUTS.tall.trim, [886, 1920]);
   for (const [cut, C] of Object.entries(CUTS)) {
     const P = plan(cut), sec = at(END) / FPS; assert.deepEqual(C.view.map((x) => x * C.scale), C.size, 'a dot of the film is a dot of the screen'); assert.ok(sec >= 25 && sec <= 30, `${cut}: ${sec} s`); assert.equal(P[0].from, 0); assert.equal(new Set(P.map((S) => S.id)).size, P.length);
-    for (const [i, S] of P.entries()) { assert.equal(S.from + S.n, P[i + 1]?.from ?? at(END), `${S.id}: the next one begins where it ends`); assert.equal(S.beat % 0.5, 0, S.id); assert.ok(S.n / FPS >= 0.8 && S.n / FPS <= 3, `${S.id}: ${(S.n / FPS).toFixed(2)} s`); for (const b of S.lands || []) assert.ok(b >= 0 && b <= S.to - S.beat, `${S.id}: a blow outside of it`); for (const [t, what] of S.acts || []) { assert.ok(t >= -(S.lead ?? 0.6) && t < S.n / FPS, `${S.id}: ${what}`); new Function('g', 'm', 't', what); } }
+    for (const [i, S] of P.entries()) { assert.equal(S.from + S.n, P[i + 1]?.from ?? at(END), `${S.id}: the next one begins where it ends`); assert.equal(S.beat % 1, 0, S.id); assert.ok(S.n / FPS >= 0.8 && S.n / FPS <= 3, `${S.id}: ${(S.n / FPS).toFixed(2)} s`); for (const b of S.lands || []) assert.ok(b >= 0 && b <= S.to - S.beat, `${S.id}: a blow outside of it`); for (const [t, what] of S.acts || []) { assert.ok(t >= -(S.lead ?? 0.6) && t < S.n / FPS, `${S.id}: ${what}`); new Function('g', 'm', 't', what); for (const [, type] of what.matchAll(/unch\((?:m\.f, )?'(\w+)', '[LR]'/g)) assert.ok(PUNCH[type], `${S.id}: there is no punch called ${type}`); } }
     assert.ok((P[0].lands || [])[0] * BEAT < 2 && P[0].fight, 'it begins with a blow, not with a logo'); assert.equal(P.at(-1).id, 'logo'); assert.ok(P.at(-1).n / FPS > 2);
   }
   const where = SHOTS.map((S) => S.fight || S.night).filter(Boolean); for (const id of where) assert.ok(STOPS.some((p) => p.id === id) || FOES.some((f) => f.id === id), `${id}: nobody fights there`); assert.ok(new Set(where).size >= 4, 'different boxers and halls');

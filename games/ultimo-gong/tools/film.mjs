@@ -68,7 +68,7 @@ export const print = (i) => `${String(i + 1).padStart(4, '0')}.jpg`;
 /** To where a shot begins, as its line in the table says. */
 async function reach(G, S) {
   if (S.night) await G.enter(S.night); if (S.fight) { await G.fight(S.fight); await G.ring(S.ring); }
-  if (S.drill) { await G.page('drill', S.drill); await G.until('the page of the exercise', () => !!document.querySelector('#ui [data-a="drillGo"]'), 40); await G.ev((v) => window.gong.do('drillGo', v, window.gong.ui.host), S.drill); await G.until('the exercise', () => window.gong.mode === 'drill' && window.gong.gym.game?.t > 0.1, 40); }
+  if (S.drill) { await G.page('drill', S.drill); await G.until('the page of the exercise', () => !!document.querySelector('#ui [data-a="drillGo"]'), 40); await G.ev((v) => window.gong.do('drillGo', v, window.gong.ui.host), S.drill); await G.until('the exercise', () => window.gong.mode === 'drill' && window.gong.gym.game?.t > 0.1, 40); if (S.every) await G.ev((f) => { const E = (0, eval)(`(${f})`); window.__each = () => E(window.gong); }, src(S.every)); }
   if (S.page) await G.page(...S.page); if (S.hall) { await G.run(1); await G.ev(([shot, scene]) => { const D = window.gong.lobby.dir; D.reel = 0; D.left = 99; D.go(shot, scene, true); }, S.hall); }
   if (S.then) await G.ev((s) => (0, eval)(`(async (g, m) => { ${s} })`)(window.gong, window.gong.bout?.match), S.then); if (S.until) await G.until(S.id, S.until, 60); if (S.run) await G.run(S.run);
 }
@@ -80,7 +80,7 @@ export async function shoot(browser, address, S, K, dir, { key = '', stop = () =
   if (!fs.existsSync(dir) || read(path.join(dir, 'key')) !== key) clean();
   const was = read(prints).split('\n').filter(Boolean); let broken = ''; const t0 = Date.now(), v = await visit(browser, address, { ...K, ...S, own: [reel], exact: true, fail: (m) => { broken ||= m; } }), { G, p, c } = v;
   try {
-    await v.open(); await (S.go ? S.go(G) : reach(G, S)); if (S.css) await p.addStyleTag({ content: S.css }); const cdp = await c.newCDPSession(p), load = (Date.now() - t0) / 1000; let made = 0, spent = 0;
+    await v.open(); await reach(G, S); if (S.css) await p.addStyleTag({ content: S.css }); const cdp = await c.newCDPSession(p), load = (Date.now() - t0) / 1000; let made = 0, spent = 0;
     await G.ev((o) => window.__reel.begin(o), { lead, n, tail, seed: S.seed ?? 7, acts: (S.acts || []).map(([t, f]) => [t, src(f)]), every: S.every ? src(S.every) : '' });
     for (let i = -lead; i < n; i++) {
       const want = draw && i >= 0 && i % every === 0 && !fs.existsSync(file(i)), t = Date.now(); if (want && stop()) return { done: false, made, load, each: spent / Math.max(1, made) };
@@ -111,14 +111,14 @@ export async function music(browser, address, M, sec) {
 /** The words, on nothing: a picture for each of the film, made by the browser with the type and the colours of the menus (css/). Those that are the same are the same file. */
 export async function words(browser, address, K, cards, text, total, dir) {
   const c = await browser.newContext({ viewport: { width: K.view[0], height: K.view[1] }, deviceScaleFactor: K.scale, serviceWorkers: 'block' }), p = await c.newPage(), up = K.view[1] > K.view[0], line = (x) => x.replaceAll('|', up ? '<br>' : ' '); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
-  const card = (q) => { const w = text[q.id]; return `<p class="card ${q.look || ''}" data-id="${q.id}">${w.length > 1 ? `<b>${w[0]}</b>` : ''}<span>${line(w.at(-1))}</span></p>`; };
+  const card = (q) => { const w = text[q.id]; return `<p class="saying" data-look="${q.look || ''}" data-id="${q.id}">${w.length > 1 ? `<b>${w[0]}</b>` : ''}<span>${line(w.at(-1))}</span></p>`; };
   try {
-    await p.goto(`${address}film`); await p.setContent(`<!DOCTYPE html><html><head><link rel="stylesheet" href="${address}css/style.css"><link rel="stylesheet" href="${address}css/menu.css"><style>${CARD}</style></head><body class="${up ? 'up' : ''}"><main id="ui">${cards.map(card).join('')}</main></body></html>`, { waitUntil: 'load' });
+    await p.goto(`${address}film`); await p.setContent(`<!DOCTYPE html><html><head><link rel="stylesheet" href="${address}css/style.css"><link rel="stylesheet" href="${address}css/menu.css"><style>${CARD}</style></head><body><main id="ui">${cards.map(card).join('')}</main></body></html>`, { waitUntil: 'load' });
     await p.evaluate(async () => { await Promise.all(['40px Punch', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f))); await document.fonts.ready; }); const seen = new Map();
     for (let k = 0; k < total; k++) {
       const what = await p.evaluate(([k, C]) => {
         const out = (x) => 1 - (1 - x) ** 3, leap = (x) => 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2, say = [];
-        for (const e of document.querySelectorAll('.card')) {
+        for (const e of document.querySelectorAll('.saying')) {
           const q = C.find((x) => x.id === e.dataset.id), i = k - q.from, left = q.to - k, on = i >= 0 && left > 0, end = q.look === 'end'; e.hidden = !on; if (!on) continue;
           const a = Math.min(1, (i + 1) / 5), b = Math.min(1, (i + 1) / 8), z = q.stay ? 1 : Math.min(1, left / 4), o = end ? Math.min(1, (i + 1) / 12) : 1; e.style.setProperty('--in', (end ? 1 : out(a) * out(z)).toFixed(4)); e.style.setProperty('--hit', leap(b).toFixed(4)); e.style.opacity = o; say.push(q.id, a, b, z, o);
         } return say.join();
@@ -130,11 +130,11 @@ export async function words(browser, address, K, cards, text, total, dir) {
 }
 /** A plate cut aslant with its stripe of gold, as those of the menus: it slides in from the left, what it says leaps on it, and it slides away. In the tall one everything that is read stays in the middle, where the narrow cut is. */
 const CARD = `html, body, #ui { background: none !important; } #ui { overflow: hidden; }
-  .card { position: absolute; left: 0; bottom: 13%; margin: 0; padding: .3rem 3.2rem .6rem 4.6rem; display: flex; align-items: center; gap: 1.2rem; font: 400 4.8rem/.92 var(--disp); text-transform: uppercase; white-space: nowrap; color: var(--paper); isolation: isolate; transform: translateX(calc((var(--in) - 1) * 115%)); } .card[hidden] { display: none; }
-  .card::before { content: ''; position: absolute; z-index: -1; inset: 0; left: -12rem; background: #0a0706; box-shadow: .6rem 0 0 var(--gold); transform: skewX(var(--cut)); }
-  .card b { font-size: 8rem; line-height: .8; color: var(--gold); padding-bottom: .3rem; transform: scale(var(--hit)); transform-origin: 20% 60%; } .card span { transform: scale(var(--hit)); transform-origin: 0 60%; } .card.high { bottom: auto; top: 11%; }
-  .up .card { bottom: 21%; padding-left: 5.2rem; font-size: 4.6rem; } .up .card b { font-size: 9.6rem; } .up .card.high { bottom: auto; top: 12%; }
-  .card.end { left: 5.6%; bottom: 9%; padding: 0; font: 700 2.2rem/1.15 var(--txt); text-transform: none; text-shadow: 0 .2rem 1.4rem #000, 0 0 .4rem #000; transform: none; } .card.end::before { display: none; } .card.end span { transform: none; } .up .card.end { left: 0; right: 0; bottom: 6%; justify-content: center; text-align: center; font-size: 2.6rem; }`;
+  .saying { position: absolute; left: 0; bottom: 13%; margin: 0; padding: .3rem 3.2rem .6rem 4.6rem; display: flex; align-items: center; gap: 1.2rem; font: 400 4.8rem/.92 var(--disp); text-transform: uppercase; white-space: nowrap; color: var(--paper); isolation: isolate; transform: translateX(calc((var(--in) - 1) * 115%)); } .saying[hidden] { display: none; }
+  .saying::before { content: ''; position: absolute; z-index: -1; inset: 0; left: -12rem; background: #0a0706; box-shadow: .6rem 0 0 var(--gold); transform: skewX(var(--cut)); }
+  .saying b { font-size: 8rem; line-height: .8; color: var(--gold); padding-bottom: .3rem; transform: scale(var(--hit)); transform-origin: 20% 60%; } .saying span { transform: scale(var(--hit)); transform-origin: 0 60%; } .saying[data-look=high] { bottom: auto; top: 11%; }
+  .saying[data-look=end] { left: 5.6%; bottom: 9%; padding: 0; font: 700 2.2rem/1.15 var(--txt); text-transform: none; text-shadow: 0 .2rem 1.4rem #000, 0 0 .4rem #000; transform: none; } .saying[data-look=end]::before { display: none; } .saying[data-look=end] span { transform: none; }
+  @media (orientation: portrait) { .saying { bottom: 21%; padding-left: 5.2rem; font-size: 4.6rem; } .saying b { font-size: 9.6rem; } .saying[data-look=high] { top: 12%; } .saying[data-look=end] { left: 0; right: 0; bottom: 6%; justify-content: center; text-align: center; font-size: 2.6rem; } }`;
 
 // ---- the sound ------------------------------------------------------------------------------------------------
 const db = (x) => 10 ** (x / 20), run = (cmd, args, more = {}) => { const r = spawnSync(cmd, args, { maxBuffer: 1 << 28, ...more }); if (r.status !== 0) throw new Error(`${cmd}: ${String(r.stderr || r.error).trim().split('\n').slice(-3).join(' | ')}`); return r; };
@@ -182,10 +182,13 @@ export function wrong(file, [w, h], n) {
   no(a.codec_name !== 'aac' || +a.sample_rate !== RATE || a.channels !== 2, `${a.codec_name} ${a.sample_rate} ${a.channels}`); no(Math.abs(+a.duration - sec) > 0.05, `sound ${a.duration} s, pictures ${sec} s`); no(+q.format.size > MOST, `${q.format.size} bytes`); no(Math.abs(L.I - LOUD) > 0.6, `${L.I} LUFS`); no(L.peak > PEAK, `${L.peak} dBTP`);
   const head = fs.readFileSync(file).subarray(0, 1 << 20).toString('latin1'); no(!head.includes('moov'), 'the index is not at the beginning'); return Object.assign(out, { q, L, sec, rate: Math.round(+v.bit_rate / 1e4) / 100 });
 }
+/** The blows of a shot that count, from what happened in it: [picture, what, how many pictures its step comes after it]. What is wrong with them: the steps of the table on which nothing lands. */
+export const blows = (S) => S.log.filter(([k, ev]) => (S.heard || ['hit', 'finish', 'gong']).includes(ev) && k >= 0 && k < S.n).filter(([k], i, L) => !i || k - L[i - 1][0] > 2).map(([k, ev]) => [k, ev, (S.lands || []).map((b) => at(S.beat + b) - S.from - k).sort((x, y) => Math.abs(x) - Math.abs(y))[0]]);
+export const missed = (S) => (S.lands || []).filter((b) => !blows(S).some(([k]) => Math.abs(at(S.beat + b) - S.from - k) <= 1));
 /** Whether what is seen and what is heard are together: for each blow of the shots, how far from its picture it begins to be heard in the finished file, and how far from its beat it lands. */
 export function together(file, list) {
   const raw = `${file}.f32`; slow(['-i', file, '-map', '0:a', '-f', 'f32le', '-ar', RATE, '-ac', 2, raw]); const a = floats(raw); fs.rmSync(raw); const rows = [];
-  for (const S of list) { const L = S.log.filter(([k, ev]) => (S.heard || ['hit', 'finish', 'gong']).includes(ev) && k >= 0 && k < S.n), seen = L.filter(([k], i) => !i || k - L[i - 1][0] > 2); for (const [k, ev] of seen) { const t = (S.from + k) / FPS, b = (S.lands || []).map((x) => at(S.beat + x) - S.from - k).sort((x, y) => Math.abs(x) - Math.abs(y))[0]; rows.push({ shot: S.id, ev, t, late: onset(a, t), beat: b }); } }
+  for (const S of list) for (const [k, ev, beat] of blows(S)) { const t = (S.from + k) / FPS; rows.push({ shot: S.id, ev, t, late: onset(a, t), beat }); }
   return rows;
 }
 
@@ -206,7 +209,7 @@ async function main() {
       const more = S.n - S.has(), cost = P.load + more * P.each; if (over() || (did && left() < Math.min(cost, minutes * 48))) break; let said = 0; did++;
       const r = await shoot(...(await web()), S, K, S.dir, { key: S.key, stop: over, lax: lax.has(S.id), quality: draft ? 90 : 98, say: (i, each) => { if (Date.now() - said < 15000) return; said = Date.now(); P.each = each; console.log(`${tag}  ${S.id} ${i}/${S.n}  ${each.toFixed(2)} s a picture  about ${clock(togo())} to go`); } });
       if (r.again) { console.log(`${tag}  ${S.id}: this time it goes another way, its pictures are made again${lax.has(S.id) ? '' : ' and whatever happens they are kept'}`); lax.add(S.id); continue; }
-      if (r.made > 4) { P.each = +r.each.toFixed(3); P.load = +r.load.toFixed(1); fs.writeFileSync(pace, JSON.stringify(P)); } if (r.done) console.log(`${tag}  ${S.id}  ${S.n} pictures, ${r.made} made now, ${r.each.toFixed(2)} s each, ${r.load.toFixed(0)} s to get there`);
+      if (r.made > 4) { P.each = +r.each.toFixed(3); P.load = +r.load.toFixed(1); fs.writeFileSync(pace, JSON.stringify(P)); } if (r.done) { const no = missed({ ...S, log: r.log }); console.log(`${tag}  ${S.id}  ${S.n} pictures, ${r.made} made now, ${r.each.toFixed(2)} s each, ${r.load.toFixed(0)} s to get there${no.length ? `; NO blow on its step ${no.join(' ')}: the times of this shot in film_shots.mjs are no longer those of the game` : ''}`); }
     }
     if (todo().length) { console.log(`${tag}  ${list.length - todo().length} of ${list.length} shots are there, about ${clock(togo())} to go: the same line again goes on from here`); return MORE; }
     for (const S of all) if (S.whole()) Object.assign(S, JSON.parse(read(path.join(S.dir, 'shot.json')))); const name = (more = '') => path.join(out, `${cut}${more}${draft ? '-draft' : ''}${lang === 'en' ? '-en' : ''}`), strip = (L) => { const d = path.join(base, 'all'); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d); let k = 0; for (const S of L) for (let i = 0; i < S.n; i++) fs.linkSync(path.join(S.dir, print(i)), path.join(d, `${String(++k).padStart(5, '0')}.jpg`)); return [d, k]; };
