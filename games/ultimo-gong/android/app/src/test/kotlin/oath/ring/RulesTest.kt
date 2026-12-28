@@ -1,5 +1,9 @@
 package oath.ring
 
+import oath.ring.Fit.Step.AGAIN
+import oath.ring.Fit.Step.ENOUGH
+import oath.ring.Fit.Step.PUSH
+import oath.ring.Fit.Step.RIGHT
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,5 +53,27 @@ class RulesTest {
     @Test fun afterThreeFallsItStops() {
         val f = Falls(); assertTrue(f.again(0)); assertTrue(f.again(10_000)); assertFalse(f.again(20_000)); f.forget(); assertTrue(f.again(21_000))
         val g = Falls(); for (t in 0L..600_000L step 40_000L) assertTrue("now and then is not a fault", g.again(t))
+    }
+
+    // ---- the page as wide as its view -------------------------------------------------------------------
+    private fun Fit.see(vararg pages: Int, px: Int = 320, density: Float = 1f) = pages.map { look(it, px, density) }
+
+    @Test fun aPageOfTheRightWidthIsLeftAlone() {
+        val f = Fit(); assertEquals(listOf(AGAIN, RIGHT), f.see(320, 320)); assertEquals("it was never touched", 0, f.kept)
+        for (page in 410..412) assertEquals("1080 pixels at 420 dpi are 411.4 dp: $page", listOf(AGAIN, RIGHT), Fit().see(page, page, px = 1080, density = 2.625f)); assertEquals(listOf(AGAIN, PUSH), Fit().see(413, 413, px = 1080, density = 2.625f))
+        for (page in 408..413) assertEquals("where a pixel is two dp: $page", listOf(AGAIN, RIGHT), Fit().see(page, page, px = 200, density = 78 / 160f)); assertEquals(listOf(AGAIN, PUSH), Fit().see(414, 414, px = 200, density = 78 / 160f))
+        assertEquals("right, wrong, right: not twice in a row", listOf(AGAIN, AGAIN, AGAIN, RIGHT), Fit().see(320, 457, 320, 320))
+    }
+
+    @Test fun aPageThatHasKeptTheWidthOfBeforeIsPushed() {
+        val f = Fit(); assertEquals("the run in which it was found", listOf(AGAIN, PUSH, AGAIN, RIGHT), f.see(457, 457, 320, 320)); assertEquals(457, f.kept)
+        val g = Fit(); assertEquals("the web view hears of the new density only later: pushed again, not at every look", listOf(AGAIN, PUSH, AGAIN, PUSH, AGAIN, PUSH, AGAIN, RIGHT), g.see(457, 457, 456, 456, 457, 457, 320, 320)); assertEquals("what it had kept is what it had at the beginning", 457, g.kept)
+        assertEquals("narrower than its view is wrong too", listOf(AGAIN, PUSH), Fit().see(640, 640, px = 400, density = 0.5f))
+        val h = Fit(3); assertEquals("a web view that never listens is not pushed for ever", 3, h.see(*IntArray(7) { 457 }).count { it == PUSH }); assertEquals(ENOUGH, h.see(457).last())
+    }
+
+    @Test fun whatIsStillMovingIsLeftAlone() {
+        val f = Fit(); assertEquals("a phone that is being opened: first the density, then the pixels, then the page", listOf(AGAIN, AGAIN, AGAIN, AGAIN, RIGHT), listOf(f.look(411, 1080, 2.8125f), f.look(411, 2208, 2.8125f), f.look(841, 2208, 2.8125f), f.look(785, 2208, 2.8125f), f.look(785, 2208, 2.8125f))); assertEquals(0, f.kept)
+        val g = Fit(); assertEquals("a page that is loading does not know, a view that has not been laid out neither", listOf(AGAIN, AGAIN, AGAIN), g.see(0, 0) + g.see(457, px = 0)); assertEquals("and what was seen before does not count", listOf(AGAIN, AGAIN, AGAIN, PUSH), g.see(457, 0, 457, 457))
     }
 }

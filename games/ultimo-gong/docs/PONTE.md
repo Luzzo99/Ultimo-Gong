@@ -66,7 +66,8 @@ Codici d'errore: `offline` `nofill` `busy` `cancelled` `consent` `unavailable` `
 | `app.depth` | `{back: bool}` | `{}`; Android: il tasto indietro è del gioco |
 
 Eventi: `app.back`, `app.pause`, `app.resume`, `app.insets {t,r,b,l,keyboard}`. `keyboard` è vero mentre la tastiera del telefono è aperta: la striscia
-pubblicitaria sparisce. `app.pause` può arrivare anche quando si apre un annuncio o la finestra del negozio: la pagina tace e ferma l'incontro, e con `app.resume`
+pubblicitaria sparisce. Su Android `app.insets` arriva anche quando cambia solo la densità dello schermo («dimensione dello schermo» nelle impostazioni, o un telefono che
+si apre): i bordi sono gli stessi pixel, ma altri punti. `app.pause` può arrivare anche quando si apre un annuncio o la finestra del negozio: la pagina tace e ferma l'incontro, e con `app.resume`
 torna com'era.
 
 ### consenso e annunci

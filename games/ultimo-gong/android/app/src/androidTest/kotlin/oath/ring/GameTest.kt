@@ -68,11 +68,13 @@ class GameTest {
         while (!f()) {
             val now = SystemClock.elapsedRealtime()
             if (now - looked > 5_000) { looked = now; aside() }
-            if (now - from > seconds * 1000L) { picture("98-mai"); throw AssertionError("after $seconds s, still not: $what; the page: ${js(STATE)}; in front: ${front()}") }
+            if (now - from > seconds * 1000L) { picture("98-mai"); throw AssertionError("after $seconds s, still not: $what; the page: ${js(STATE)}; its view: ${given()}; in front: ${front()}") }
             if (now - said > 20_000) { said = now; Log.i(TAG, "${(now - from) / 1000} s, not yet: $what; ${js(STATE)}; in front: ${front()}") }
             SystemClock.sleep(400)
         }
     }
+    /** The room that the page has. How large it believes to be is in STATE: the two have to agree. */
+    private fun given() = on { a -> a.page.view?.let { "${it.width} × ${it.height} px, density ${a.resources.displayMetrics.density}" } }
     private fun within(seconds: Int, f: () -> Boolean): Boolean { val end = SystemClock.elapsedRealtime() + seconds * 1000L; while (!f()) { if (SystemClock.elapsedRealtime() > end) return false; SystemClock.sleep(400) }; return true }
     private fun picture(name: String, touch: (Bitmap) -> Bitmap = { it }) { val b = touch(inst.uiAutomation.takeScreenshot() ?: return); File(pictures, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }; b.recycle() }
     /** The window that gets the keys: over the game there can be one of the system, «the app is not answering», that takes the back button for itself. */
@@ -113,13 +115,22 @@ class GameTest {
         js("(()=>{const f=oathNative.onmessage;window.__heat=[];oathNative.onmessage=(e)=>{try{const m=JSON.parse(e.data);if(m.ev==='app.heat')__heat.push(m.d)}catch{}f.call(oathNative,e)}})()"); fun heard() = js("__heat.length") as Int
         p.hot = 2; until("the phone says that it is hot", 20) { p.hot == 2 }; until("the page knows that it is hot", 20) { js("__heat.at(-1)?.k") == 2 }; assertEquals("and so will the next page", 2, on { it.about().getJSONObject("heat").getInt("k") })
         val low = p.save(); if (low) until("the page knows that power is short", 20) { js("__heat.at(-1)?.low") == true }
-        SystemClock.sleep(1500); val n = heard(); on { it.moveTaskToBack(true) }; until("nobody is looking", 30) { on { it.asleep } }; p.hot = 4; until("the phone says that it is very hot", 20) { p.hot == 4 }; SystemClock.sleep(1500); assertEquals("nothing is said while nobody is looking", n, heard())
-        shell("am start -n ${app.packageName}/oath.ring.MainActivity -a android.intent.action.MAIN -c android.intent.category.LAUNCHER"); until("in front again", 60) { on { it.awake } }; until("the page hears it now", 20) { js("__heat.at(-1)?.k") == 3 }; assertEquals("and once", n + 1, heard())
+        SystemClock.sleep(1500); val n = heard(); away(); p.hot = 4; until("the phone says that it is very hot", 20) { p.hot == 4 }; SystemClock.sleep(1500); assertEquals("nothing is said while nobody is looking", n, heard())
+        home(); until("the page hears it now", 20) { js("__heat.at(-1)?.k") == 3 }; assertEquals("and once", n + 1, heard())
         p.rest(); until("cool again", 30) { js("__heat.at(-1)?.k") == Rules.heat(p.hot) && js("__heat.at(-1)?.low") == p.saves }
         note("calore${if (low) " e risparmio energetico" else " (il risparmio energetico qui non si accende)"}", "la pagina ha sentito ${js("__heat.map((h)=>h.k+(h.low?' risparmio':'')).join(', ')")}")
     }
 
-    private fun size(p: Pretended, name: String, what: String, w: Int, h: Int, dpi: Int) { p.screen(w, h, dpi); until("the page is as large as the screen, $w by $h", 90) { (js("Math.abs(innerWidth-$w)+Math.abs(innerHeight-$h)") as? Int ?: 99) < 6 }; SystemClock.sleep(2500); picture(name); note(what, "la pagina riempie lo schermo, ${js(SIZE)} punti") }
+    private fun away() { on { it.moveTaskToBack(true) }; until("nobody is looking", 30) { on { it.asleep } } }
+    private fun home() { shell("am start -n ${app.packageName}/oath.ring.MainActivity -a android.intent.action.MAIN -c android.intent.category.LAUNCHER"); until("in front again", 60) { on { it.awake } } }
+
+    private fun size(p: Pretended, name: String, what: String, w: Int, h: Int, dpi: Int) { p.screen(w, h, dpi); fills(name, what, w, h) }
+    private fun fills(name: String, what: String, w: Int, h: Int, and: String = "") { until("the page is as large as the screen, $w by $h", 90) { (js("Math.abs(innerWidth-$w)+Math.abs(innerHeight-$h)") as? Int ?: 99) < 6 }; SystemClock.sleep(2500); picture(name); note(what, "la pagina riempie lo schermo, ${js(SIZE)} punti$and") }
+    /** Somebody chooses another «display size» in the settings: the pixels are the ones of before, and a page that is told only of them would stay as large as it was. outside: with the game in the background, as whoever goes to the settings and comes back. */
+    private fun dense(p: Pretended, name: String, w: Int, h: Int, dpi: Int, outside: Boolean) {
+        val was = js(SIZE); val px = on { it.root.width }; if (outside) { away(); within(20) { on { !it.seen } } }; p.dense(dpi); if (outside) { SystemClock.sleep(2000); home() }
+        fills(name, "«dimensione dello schermo» cambiata ${if (outside) "dalle impostazioni, e ritorno" else "a gioco aperto"}", w, h, " (erano $was, con gli stessi pixel)"); assertEquals("only the density has changed", px, on { it.root.width })
+    }
 
     /** What the page keeps free and what the phone keeps for its notch, and what is written under it. The two are compared: the first can only be more. */
     private fun edges(p: Pretended, name: String, how: String) {
@@ -166,7 +177,7 @@ class GameTest {
         until("another page", 60) { view().let { it != null && it !== old } }; hello("08-dopo-la-caduta"); assertEquals(null, js("window.__mark")); assertEquals("Dopo", js("JSON.parse(__oathHost.save).name")); assertEquals("Dopo", js("gong.career.s.name")); assertFalse(on { it.isFinishing }); assertEquals("a little warmer than before", Rules.heat(p.hot), js("__oathHost.heat.k"))
 
         // The same page on other phones. It must never start again: here that costs minutes, and a player would lose his fight.
-        js("window.__mark=9;0"); heat(p); menu(); val was = js(SIZE); size(p, "09-telefono-piccolo", "telefono piccolo", 320, 568, 160); size(p, "10-tablet", "tablet", 800, 1280, 80); p.screen(); until("the screen of before", 60) { js(SIZE) == was }
+        js("window.__mark=9;0"); heat(p); menu(); val was = js(SIZE); size(p, "09-telefono-piccolo", "telefono piccolo", 320, 568, 160); size(p, "10-tablet", "tablet", 800, 1280, 80); dense(p, "10b-schermo-ingrandito", 640, 1024, 100, false); dense(p, "10c-dalle-impostazioni", 800, 1280, 80, true); p.screen(); until("the screen of before", 60) { js(SIZE) == was }
         if (p.notch() && within(30) { on(p::kept) != null }) { edges(p, "11-tacca-menu", "nel menu"); fight(240); edges(p, "12-tacca-incontro", "nell'incontro"); turned(true); edges(p, "13-tacca-sdraiato", "nell'incontro, girato") } else note("tacca", "non provata: questo sistema simulato non la mostra")
         assertEquals("it did not start again", 9, js("window.__mark")); memory("alla fine")
     }
@@ -177,7 +188,7 @@ class GameTest {
 
     private companion object {
         /** How far the page has come, when it does not go on. */
-        const val STATE = "JSON.stringify({seconds:Math.round(performance.now()/1000),state:document.readyState,files:performance.getEntriesByType('resource').length,mode:window.gong?.mode,frames:window.gong?.stage?.r.info.render.frame,line:document.getElementById('bootline')?.textContent,bar:document.getElementById('bootbar')?.style.transform})"
+        const val STATE = "JSON.stringify({size:innerWidth+' × '+innerHeight+' at '+devicePixelRatio,seconds:Math.round(performance.now()/1000),state:document.readyState,files:performance.getEntriesByType('resource').length,mode:window.gong?.mode,frames:window.gong?.stage?.r.info.render.frame,line:document.getElementById('bootline')?.textContent,bar:document.getElementById('bootbar')?.style.transform})"
         const val SIZE = "innerWidth+' × '+innerHeight"
         /** The words and the buttons that lie under a piece of the screen that is not there. */
         const val UNDER = "(cuts)=>[...document.querySelectorAll('button,a,b,i,p,span,h1,h2,h3')].filter((e)=>{const q=e.getBoundingClientRect();return !e.childElementCount&&e.textContent.trim()&&q.width>0&&q.height>0&&e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})&&cuts.some(([l,t,r,b])=>q.left<r-1&&q.right>l+1&&q.top<b-1&&q.bottom>t+1)}).map((e)=>e.textContent.trim().slice(0,24)).slice(0,6).join(', ')"

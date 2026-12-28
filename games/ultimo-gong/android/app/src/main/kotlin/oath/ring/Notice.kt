@@ -19,15 +19,18 @@ import androidx.webkit.WebViewCompat
 /** What is said when there is no page to say it: the web view is missing or too old, or the game keeps falling. */
 internal class Notice(private val activity: MainActivity) {
     private var box: ScrollView? = null
+    private var said = {}
     val up get() = box != null
     fun hide() { box?.let { activity.root.removeView(it) }; box = null }
+    /** The screen is another one, or lies the other way: the same words, measured again. */
+    fun again() { if (up) said() }
 
     fun old() = show(R.string.old_title, R.string.old_text, R.string.old_update to ::update, R.string.again to activity::begin)
     fun fallen() = show(R.string.fallen_title, R.string.fallen_text, R.string.again to activity::begin)
 
     private fun dp(n: Int) = (n * activity.resources.displayMetrics.density).toInt()
     private fun show(title: Int, text: Int, vararg buttons: Pair<Int, () -> Unit>) {
-        hide(); val paper = activity.getColor(R.color.paper)
+        said = { show(title, text, *buttons) }; hide(); val paper = activity.getColor(R.color.paper)
         val list = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(28), dp(36), dp(28), dp(36)) }
         fun put(v: TextView, size: Float, space: Int) { v.setTextColor(paper); v.textSize = size; v.gravity = Gravity.CENTER; list.addView(v, LinearLayout.LayoutParams(minOf(dp(420), activity.resources.displayMetrics.widthPixels - dp(56)), WRAP_CONTENT).apply { topMargin = dp(space) }) }
         put(TextView(activity).apply { setText(title); setTypeface(typeface, Typeface.BOLD) }, 26f, 0); put(TextView(activity).apply { setText(text) }, 17f, 14)
