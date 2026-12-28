@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { ALL, FOES } from '../web/src/roster.js';
 import { DIVISIONS } from '../web/src/divisions.js';
 import { STOPS } from '../web/src/world.js';
@@ -13,6 +15,8 @@ import { CODE, newCode } from '../web/src/net.js';
 import { T } from '../web/src/text.js';
 import { header, IMAGES, LANGS, off, TEXTS } from '../tools/store_rules.mjs';
 import { missing } from '../tools/ready.mjs';
+import { at, BEAT, CARDS, CUTS, END, FPS, LINES, MUSIC, plan, SHOTS } from '../tools/film_shots.mjs';
+import { mix, onset, RATE } from '../tools/film.mjs';
 
 const ROOT = new URL('../', import.meta.url), P = 'store/play', read = (f) => fs.readFileSync(new URL(f, ROOT), 'utf8'), there = (f) => fs.existsSync(new URL(f, ROOT)), text = (l, k) => read(`${P}/${l}/${k}.txt`);
 /** The numbers from two up written in letters, in the two languages: { word: number }. «Un» and «one» are left out, they are ordinary words too. In a text «sei» is always six: whoever needs the verb says it in another way. */
@@ -26,8 +30,8 @@ const value = (w) => { const k = w.toLowerCase().replace(/^[^\p{L}\d]+|[^\p{L}\d
 const PIECES = GEAR.filter((g) => !/_none$/.test(g.id)).length, FIGHTS = DIVISIONS.reduce((n, d) => n + d.fights.length, 0), CUPS = STOPS.filter((p) => p.kind === 'cup').length, LETTERS = +/\{(\d+)\}\$$/.exec(CODE.source)[1];
 /** Every number of the texts: the words around it, what it has to be, and true if it may also not be there (the line of a switch). */
 const CLAIMS = {
-  it: [[/(\S+) divisioni/gi, DIVISIONS.length], [/(\S+) incontri/gi, FIGHTS], [/(\S+) tornei/gi, CUPS], [/(\S+) pugili inventati/gi, ALL.length], [/(\S+) esercizi/gi, DRILLS.length], [/(\S+) mosse speciali/gi, Object.keys(MOVES).length], [/(\S+) colpi finali/gi, Object.keys(FINISHERS).length], [/(\S+) pezzi/gi, PIECES], [/(\S+) potenziamenti/gi, ECO.boosts.most], [/fissi sono (\S+),/gi, 2], [/(\S+) pollici/gi, 2], [/(\S+) lettere/gi, LETTERS, true]],
-  en: [[/(\S+) divisions/gi, DIVISIONS.length], [/(\S+) fights/gi, FIGHTS], [/(\S+) knockout tournaments/gi, CUPS], [/(\S+) boxers invented/gi, ALL.length], [/(\S+) exercises/gi, DRILLS.length], [/(\S+) special moves/gi, Object.keys(MOVES).length], [/(\S+) finishers/gi, Object.keys(FINISHERS).length], [/(\S+) pieces of gear/gi, PIECES], [/(\S+) boosts/gi, ECO.boosts.most], [/only (\S+) fixed buttons/gi, 2], [/(\S+) thumbs/gi, 2], [/(\S+) letters/gi, LETTERS, true]],
+  it: [[/(\S+) divisioni/gi, DIVISIONS.length], [/(\S+) incontri/gi, FIGHTS], [/(\S+) tornei/gi, CUPS], [/(\S+) pugili inventati/gi, ALL.length], [/(\S+) esercizi/gi, DRILLS.length], [/(\S+) mosse speciali/gi, Object.keys(MOVES).length], [/(\S+) colpi finali/gi, Object.keys(FINISHERS).length], [/(\S+) pezzi/gi, PIECES], [/(\S+) potenziamenti/gi, ECO.boosts.most], [/fissi sono (\S+),/gi, 2], [/(\S+) pollici/gi, 2], [/(\S+) lettere/gi, LETTERS, true], [/(\S+) pugili(?! inventati)/gi, ALL.length, true]],
+  en: [[/(\S+) divisions/gi, DIVISIONS.length], [/(\S+) fights/gi, FIGHTS], [/(\S+) knockout tournaments/gi, CUPS], [/(\S+) boxers invented/gi, ALL.length], [/(\S+) exercises/gi, DRILLS.length], [/(\S+) special moves/gi, Object.keys(MOVES).length], [/(\S+) finishers/gi, Object.keys(FINISHERS).length], [/(\S+) pieces of gear/gi, PIECES], [/(\S+) boosts/gi, ECO.boosts.most], [/only (\S+) fixed buttons/gi, 2], [/(\S+) thumbs/gi, 2], [/(\S+) letters/gi, LETTERS, true], [/(\S+) boxers(?! invented)/gi, ALL.length, true]],
 };
 /** Words that may stand before one of those things without saying how many there are. */
 const LOOSE = { it: ['di', 'i', 'gli', 'le', 'tuoi', 'a'], en: ['your', 'the', 'live', 'of', 'friend'] }; // «your friend fights it»: a verb
@@ -93,4 +97,38 @@ test('the answers that, wrong, get an app taken away do not change by mistake: n
     const l = rows.filter((r) => r[0] === what); assert.equal(l.length, times, what); for (const r of l) assert.match(r[at], is, what);
   }
   for (const [all, n] of t.matchAll(/(\d+)(?: anni| e oltre)/g)) assert.ok([13, young, 18].includes(+n), `${all}: under thirteen it would be a game for children, and the game asks at ${young}`);
+});
+
+// ---- the promotional film (tools/film.mjs): what it shows and what it says are tables, looked at here without a browser ----
+test('the film: every cut falls on a step of the music, no shot is too short or too long, and both cuts last as long, and are as large, as the shops want', () => {
+  assert.equal(FPS, 30); assert.equal(BEAT, 60 / +/lobby: \{ dq: (\d+)/.exec(read('web/src/lobbysound.js'))[1] / 2, 'the step of the hall'); assert.deepEqual(Object.keys(CUTS), ['wide', 'tall']); assert.deepEqual(CUTS.wide.size, [1920, 1080]); assert.deepEqual(CUTS.tall.size, [1080, 1920]); assert.deepEqual(CUTS.tall.trim, [886, 1920]);
+  for (const [cut, C] of Object.entries(CUTS)) {
+    const P = plan(cut), sec = at(END) / FPS; assert.deepEqual(C.view.map((x) => x * C.scale), C.size, 'a dot of the film is a dot of the screen'); assert.ok(sec >= 25 && sec <= 30, `${cut}: ${sec} s`); assert.equal(P[0].from, 0); assert.equal(new Set(P.map((S) => S.id)).size, P.length);
+    for (const [i, S] of P.entries()) { assert.equal(S.from + S.n, P[i + 1]?.from ?? at(END), `${S.id}: the next one begins where it ends`); assert.equal(S.beat % 0.5, 0, S.id); assert.ok(S.n / FPS >= 0.8 && S.n / FPS <= 3, `${S.id}: ${(S.n / FPS).toFixed(2)} s`); for (const b of S.lands || []) assert.ok(b >= 0 && b <= S.to - S.beat, `${S.id}: a blow outside of it`); for (const [t, what] of S.acts || []) { assert.ok(t >= -(S.lead ?? 0.6) && t < S.n / FPS, `${S.id}: ${what}`); new Function('g', 'm', 't', what); } }
+    assert.ok((P[0].lands || [])[0] * BEAT < 2 && P[0].fight, 'it begins with a blow, not with a logo'); assert.equal(P.at(-1).id, 'logo'); assert.ok(P.at(-1).n / FPS > 2);
+  }
+  const where = SHOTS.map((S) => S.fight || S.night).filter(Boolean); for (const id of where) assert.ok(STOPS.some((p) => p.id === id) || FOES.some((f) => f.id === id), `${id}: nobody fights there`); assert.ok(new Set(where).size >= 4, 'different boxers and halls');
+  for (const S of SHOTS) { if (S.drill) assert.ok(DRILLS.includes(S.drill.split(':')[0]), S.drill); assert.notEqual(S.save?.set?.blood, true, 'the blood is off, as in the apps'); }
+  assert.ok(MUSIC.from < 2 && MUSIC.from + (MUSIC.last * BEAT) / 3 < at(END) / FPS - 2, 'the last chord has the time to die away');
+});
+test('the film: its words are the same in the two languages, short, never two at a time, and every number is counted from the code', () => {
+  assert.deepEqual(Object.keys(LINES), LANGS); for (const [i, q] of CARDS.entries()) { assert.ok((at(q.to) - at(q.from)) / FPS >= 0.75, `${q.id}: nobody has the time to read it`); assert.ok(q.to <= END && q.from >= (CARDS[i - 1]?.to ?? 0), `${q.id}: over another one`); }
+  for (const l of LANGS) {
+    assert.deepEqual(Object.keys(LINES[l]), CARDS.map((q) => q.id), l);
+    for (const [k, w] of Object.entries(LINES[l])) { const t = w.join(' ').replaceAll('|', ' '); assert.deepEqual(uncounted(l, t), [], `${l}/${k}`); assert.deepEqual(untrue(t), [], `${l}/${k}`); assert.ok(t.length <= 50, t); assert.equal(w.length > 1, /^\d/.test(t), 'a number stands by itself'); assert.doesNotMatch(t, /—|–|€|\$|gratis|\bfree\b|miglior|\bbest\b|\bnew\b|nuov|presto|soon|disponibil|available|google|apple|\bstore\b|\bplay\b|\banni\b|\byears\b|\blive\b|dal vivo|gemm|\bgems?\b|annunci|pubblicit|\bads?\b/i, `${l}/${k}`); }
+  }
+  for (const [k, n] of [['divisions', DIVISIONS.length], ['bouts', FIGHTS], ['boxers', ALL.length], ['moves', Object.keys(MOVES).length]]) for (const l of LANGS) assert.equal(+LINES[l][k][0], n, `${l}/${k}`);
+});
+test('the film: the sound has the clock of the pictures: a blow is heard on the picture where it lands, what came before the cut is not heard, the music steps back and comes again, and at the end nothing is cut', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oath-')), lead = 18, sec = 4, M = { gain: 0, duck: 6, fade: 0.5 }, at0 = (t) => Math.round(t * RATE) * 2, top = (a, t0, t1) => { let m = 0; for (let i = at0(t0); i < at0(t1); i++) m = Math.max(m, Math.abs(a[i])); return m; };
+  const S = [['a', 0, 32], ['b', 60, 8]].map(([id, from, blow]) => {
+    const n = 60, d = path.join(dir, id), o = new Float32Array(Math.round(((lead + n) / FPS + 1) * RATE) * 2); fs.mkdirSync(d);
+    for (const k of [-10, blow]) for (let i = 0; i < 9600; i++) for (const c of [0, 1]) o[at0((lead + k) / FPS) + i * 2 + c] += 0.6 * Math.exp(-i / 2000) * Math.sin(i * 0.05);
+    fs.writeFileSync(path.join(d, 'sound.f32'), Buffer.from(o.buffer)); return { id, from, n, blow, lead, tail: 1, dir: d, log: [[-10, 'hit', []], [blow, 'hit', []]] };
+  });
+  try {
+    const song = Float32Array.from({ length: sec * RATE * 2 }, (_, i) => 0.1 * Math.sin((i >> 1) * 0.3)), bare = mix(S, new Float32Array(song.length), sec, M), full = mix(S, song, sec, M), under = full.map((x, i) => x - bare[i]);
+    for (const q of S) { const t = (q.from + q.blow) / FPS; assert.ok(Math.abs(onset(bare, t)) < 0.005 && Math.abs(onset(full, t)) < 0.005, `${q.id}: ${onset(full, t)} s late`); assert.ok(top(under, t + 0.01, t + 0.03) < 0.06, 'the music is lower under it'); assert.ok(top(under, t - 0.1, t - 0.02) > 0.09 && top(under, t + 0.9, t + 1) > 0.09, 'and as before a moment later'); }
+    assert.ok(top(bare, 1.65, 1.8) < 0.01, 'what happened before the cut stays there'); assert.ok(top(full, sec - 0.002, sec) < 0.001 && top(full, sec - 0.6, sec - 0.5) > 0.09, 'it dies away');
+  } finally { fs.rmSync(dir, { recursive: true }); }
 });

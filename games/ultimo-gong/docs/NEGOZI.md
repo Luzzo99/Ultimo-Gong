@@ -154,6 +154,7 @@ Senza questi file le app si compilano lo stesso e non raccolgono statistiche. Co
    - Production Server URL: `SERVER/n/apple`
    - Sandbox Server URL: `STAGING/n/apple`
 6. **Users and Access > Sandbox**: un account di prova, per comprare senza pagare.
+7. Se vuoi un filmato nella pagina (**App Previews**, facoltativo): `node tools/film.mjs CARTELLA tall` ne fa uno di 1080x1920 e uno di 886x1920. Per gli iPhone di oggi Apple chiede il secondo, per quelli grandi con il tasto rotondo il primo: da 15 a 30 secondi, meno di 500 MB.
 
 | Valore | Dove va | Segreto |
 | --- | --- | --- |
@@ -180,6 +181,8 @@ L'ordine conta: la console lascia creare i prodotti solo dopo aver ricevuto un p
 2. `cd android && ./gradlew bundleRelease`, poi **Test > Test interno > Crea release** e carica il file `.aab`.
 3. **Monetizza > Prodotti una tantum**: i 24 prodotti del passo 9, con un'opzione **Acquista** compatibile con le versioni precedenti.
 4. **Impostazioni > Test delle licenze**: i Gmail di chi prova. Chi non è in questo elenco paga davvero, anche nei test.
+
+Il filmato della pagina, facoltativo: `node tools/film.mjs CARTELLA wide`. Si carica su YouTube, pubblico o non in elenco, senza annunci e senza limiti di età, e nella scheda dello Store si scrive il suo indirizzo intero. Le parole sul filmato sono in `tools/film_shots.mjs`; con `en` in fondo al comando sono in inglese.
 
 **Google Cloud**, nello stesso progetto:
 
