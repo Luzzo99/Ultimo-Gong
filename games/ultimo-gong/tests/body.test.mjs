@@ -82,3 +82,13 @@ test('sweat and blows are in the one shader of the skin: what level 4 adds is a 
   for (const w of ['if ( uExtra > 0.0 )', 'gWet = smoothstep(', 'float isle =']) assert.equal(a.fragmentShader.split(w).length, 2, w); // each is there, once: nothing that three.js renamed was left out
   assert.ok(a.vertexShader.indexOf('if (uHit.w > 0.0)') < a.vertexShader.indexOf('#include <skinning_vertex>'), 'a blow is measured on the body at rest, where bout.js says that it landed'); assert.equal(f.skinMat.userData.u.uHit.value.w, 0, 'whoever is not hit does not move');
 });
+
+test('hair finer than a point of the picture is as thick as all of its strands together, and on a clear ground it is no window', async () => {
+  const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }; let n = 1; const r = () => (n = (n * 16807) % 2147483647) / 2147483647;
+  for (const D of [1, 1.15]) for (let x = 0.05; x < 1; x += 0.1) { let m = 0; const N = 20000; for (let i = 0; i < N; i++) { const a = r(), b = r(), rel = x / (0.55 + 0.45 * a); if (rel < 1) m += S(-0.12, 0.10, (1 - rel) * 0.85 * D + 0.12 - Math.hypot(r() - 0.5 + (a - 0.5) * 0.45, r() - 0.5 + (b - 0.5) * 0.45)); }
+    assert.ok(Math.abs(m / N - (1 - S(0.1, 0.9, x + (1 - D) * 0.3))) < 0.06, `${D} ${x.toFixed(2)}`); }
+  const { onClear } = await import('../web/src/skin.js'), { readFileSync } = await import('node:fs'), f = make('fulmine'), h = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ alphaToCoverage: true })); h.userData.layer = 0.1; f.group.add(h); f.at = null; // without masks nobody has hair here
+  const key = h.material.customProgramCacheKey(), v = h.material.version; onClear(h); f.sync(); onClear(null);
+  assert.ok(h.renderOrder > Math.max(...f.group.children.filter((o) => o !== h).map((o) => o.renderOrder)), 'after what it stands on'); assert.equal(h.material.blendEquationAlpha, THREE.MaxEquation); assert.equal(h.material.customProgramCacheKey(), key); assert.equal(h.material.version, v);
+  const page = readFileSync(new URL('../tools/portrait.html', import.meta.url), 'utf8'); for (const s of [page, readFileSync(new URL('../web/src/portrait.js', import.meta.url), 'utf8')]) assert.match(s, /onClear\(f\.hair\)/); assert.match(page, /key\.shadow\.camera\.layers\.enable\(SHADE\)/, 'the lamp of the cards sees the body that casts the shadow');
+});

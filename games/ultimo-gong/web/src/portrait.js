@@ -2,16 +2,17 @@
 // same lamps, same pose, same lens. It is kept on this device only, and taken again when he changes.
 import * as THREE from 'three';
 import { Fighter } from './fighter.js';
+import { onClear } from './skin.js';
 import { Animator } from './anim.js';
 import { make, POSE } from './poses.js';
 import { BOUNCE, EXTRA, TIER } from './quality.js';
 
-const SIZE = 192, KEPT = 'ultimo-gong-face';
+const SIZE = 192, KEPT = 'ultimo-gong-face', DRAWN = 2; // the boxers are drawn in another way: an older picture is taken again
 const stored = () => { try { return JSON.parse(globalThis.localStorage.getItem(KEPT)); } catch { return null; } };
 
 /** The picture taken last, if it is of this: what it was taken of is told by `mark`. */
-export function kept(mark) { const k = stored(); return k && k.mark === mark ? k.url : ''; }
-export function keep(mark, url) { try { if (url) globalThis.localStorage.setItem(KEPT, JSON.stringify({ mark, url })); else globalThis.localStorage.removeItem(KEPT); } catch { /* no room, or no storage: it is taken again */ } }
+export function kept(mark) { const k = stored(); return k && k.mark === mark && k.drawn === DRAWN ? k.url : ''; }
+export function keep(mark, url) { try { if (url) globalThis.localStorage.setItem(KEPT, JSON.stringify({ mark, url, drawn: DRAWN })); else globalThis.localStorage.removeItem(KEPT); } catch { /* no room, or no storage: it is taken again */ } }
 
 // The curve of the studio (ACES, as three.js has it) and the colours of a screen.
 const fit = (v) => (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.4329510) + 0.238081);
@@ -36,7 +37,7 @@ export function shoot(R, id, look, south = false) {
   const was = R.getRenderTarget(), clear = R.getClearAlpha(), hall = [EXTRA.value, TIER.value, BOUNCE.value.clone()]; // his face does not change with the hall he is photographed in
   try {
     EXTRA.value = 0; TIER.value = 3; BOUNCE.value.setRGB(0, 0, 0);
-    f = new Fighter(id, look, { level: 1, hairLayers: 12, shadow: false }); sc.add(f.group);
+    f = new Fighter(id, look, { level: 1, hairLayers: 12, shadow: false }); sc.add(f.group); onClear(f.hair);
     const an = new Animator(f, { south, seed: 1 }); an.place(0, 0, 0);
     const P = make(POSE.pose, { pelR: [0, -0.34, 0], spn: [0.03, 0.10, 0], hed: [0.06, 0.22, 0], hanL: [0.13, -0.085, 0.30], hanR: [-0.13, -0.11, 0.20] });
     an.style = { ...an.style, pose: P, bounce: 0, sway: 0 }; an.P.set(P); for (let i = 0; i < 40; i++) an.update(1 / 60, null, null);

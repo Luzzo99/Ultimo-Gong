@@ -439,17 +439,16 @@ export function makeHair(geo, mat, J, layers = 9) {
         vec2 lk = hv * mix(uLock.xy, vec2(130.0), bdOnly); float c1 = vns(lk), c2 = vns(lk * 2.3 + 17.0); gLock = vec3(c1 - 0.5, c2 - 0.5, mix(uLock.z, 0.3, bdOnly));
         ln *= mix(1.0, 0.58 + 0.42 * c1 + 0.30 * c2, gLock.z);
         vec2 cell = hv * mix(uCells, vec2(250.0, 430.0), bdOnly); vec2 id = floor(cell); float rn = hsh(id), r2 = hsh(id + 71.0);
-        float fine = smoothstep(0.30, 0.85, length(fwidth(cell)) * 0.7071); rn = mix(rn, 0.5, fine); r2 = mix(r2, 0.5, fine); // hair finer than a point of the picture is its own mean
+        float fine = smoothstep(0.30, 0.85, length(fwidth(cell)) * 0.7071); r2 = mix(r2, 0.5, fine); // hair finer than a point of the picture is its own mean
         vec2 f = fract(cell) - 0.5 + (vec2(rn, r2) - 0.5) * 0.45;
         float tip = ln * (0.55 + 0.45 * rn);
         float rel = vShell.x / max(tip, 1e-3);
         float cover = (1.0 - rel) * 0.85 * uDense + 0.12;
         float edge = cover - length(f);
-        if (rel > 1.0 || (edge < -0.12 && fine < 0.02)) discard;
         vec3 hcol = mix(uHairCol, uGrey, (1.0 - smoothstep(0.25, 0.6, vH)) * 0.8 * smoothstep(0.12, 0.88, c2 * 0.65 + r2 * 0.35)); // grey by strands
         hcol = mix(hcol, uBeardCol, bdOnly);
         diffuseColor.rgb = hcol * (0.30 + 0.95 * vShell.x / max(ln, 0.05)) * (0.75 + 0.5 * r2) * mix(1.0, 0.40 + 0.7 * c1 + 0.5 * c2, gLock.z * 0.8);
-        diffuseColor.a = mix(smoothstep(-0.12, 0.10, edge), clamp(3.14159 * cover * cover, 0.0, 1.0) * smoothstep(1.0, 0.75, rel), fine); if (diffuseColor.a < 0.02) discard;`)
+        diffuseColor.a = mix(rel > 1.0 ? 0.0 : smoothstep(-0.12, 0.10, edge), 1.0 - smoothstep(0.1, 0.9, vShell.x / max(ln, 1e-3) + (1.0 - uDense) * 0.3), fine); if (diffuseColor.a < 0.02) discard;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(1.0, 0.66, vShell.x);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = normalize(normal + (viewMatrix * vec4(gLock.x * 1.7, gLock.y * 0.3, gLock.y * 0.6, 0.0)).xyz * (0.35 + 0.8 * gLock.z)); // what is as wide as a lock catches the light, what is as thin as a hair would only crawl`)
@@ -458,6 +457,12 @@ export function makeHair(geo, mat, J, layers = 9) {
   };
   hm.userData = { u };
   return { geometry: g, material: hm };
+}
+
+/** A picture on a clear ground (a card, the portrait): what a strand covers only in part must not become a window. Drawn last, the hair keeps what is solid under it. */
+export function onClear(hair) {
+  if (!hair) return; const m = hair.material; hair.renderOrder = hair.userData.layer = 1000;
+  m.blending = THREE.CustomBlending; m.blendSrc = m.blendSrcAlpha = m.blendDstAlpha = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendEquation = THREE.AddEquation; m.blendEquationAlpha = THREE.MaxEquation;
 }
 
 // ---- eyes ------------------------------------------------------------------------
