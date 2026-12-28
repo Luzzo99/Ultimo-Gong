@@ -17,7 +17,7 @@ export const CareerApp = {
       bag: () => { const at = from(); if (at !== 'bag') this.bagAt = { from: at === 'custom' ? 'custom' : 'me' }; this.ownBag(v in TABS ? v : ''); }, fit: () => this.ownBag(this.bagAt?.tab, v),
       bare: () => { if (this.quick()) return; const was = this.career.s.gear[v], shop = from() === 'shop'; if (this.career.bare(v)) this.sound.play('stamp', { v: 0.4, r: 1.2 }); if (shop) this.locker(tabOf(v), was); else this.ownBag(this.bagAt?.tab, was); }, // the piece just taken off is the one looked at, so that it can be put back
       // The shop: a shelf, a place of the gear, something looked at; then what is paid. v: the thing, or the thing and gems (g_bora:gems).
-      shop: () => this.locker(), locker: () => this.locker(), shelf: () => this.shelf(v), slot: () => this.locker(v), try: () => this.shelf(shelfOf(v), v),
+      shop: () => (from() === 'combos' && this.lock ? this.shelf(this.lock.shelf, this.lock.sel) : this.locker()), locker: () => this.locker(), shelf: () => this.shelf(v), slot: () => this.locker(v), try: () => this.shelf(shelfOf(v), v),
       buy: () => { const [id, by = 'coins'] = v.split(':'); if (this.quick()) return; if (by === 'gems' || Object.hasOwn(ECO.packs, id)) this.askBuy(id, by); else this.pays(id, by); },
       buyYes: () => { const D = this.deal; this.deal = null; if (!D) return; if (this.career.price(D.id)?.[D.by] !== D.n) { this.toast(T.store.moved); return this.shelf(shelfOf(D.id), D.id); } this.pays(D.id, D.by); }, // the price that he has read, or nothing
       buyNo: () => { const D = this.deal; this.deal = null; if (D) this.shelf(shelfOf(D.id), D.id); },
@@ -45,7 +45,7 @@ export const CareerApp = {
   shelf(k, sel = '', just = false) {
     if (!SHELVES.includes(k)) k = 'gear'; if (k === 'gear') return item(sel) ? this.locker(tabOf(item(sel).slot), sel, just) : this.locker(); const c = this.career, s = c.s, kept = this.lock?.shelf === k ? this.lock : null, l = k === 'bank' ? [] : Object.keys(ECO[k]); sel ||= kept?.sel || l.find((id) => c.price(id)) || l[0] || '';
     this.lock = { shelf: k, slot: this.lock?.slot, sel }; const set = k === 'packs' ? ECO.packs[sel].of.filter((x) => item(x)) : []; this.seat('shop', set.length ? { ...c.player(), look: c.look({ ...s.gear, ...Object.fromEntries(set.map((x) => [item(x).slot, x])) }) } : c.player(), set.length ? { slot: 'pack' } : undefined);
-    if (k === 'moves') this.ui.movesShelf(sel, just); else if (k === 'packs') this.ui.packsShelf(sel); else { this.ui.bankShelf(!!this.film); this.filmed5(() => this.lock?.shelf === 'bank' && this.ui.root.querySelector('[data-shelf="bank"]') && this.ui.bankShelf(true)); }
+    if (k === 'moves') this.ui.movesShelf(sel, just); else if (k === 'packs') this.ui.packsShelf(sel); else { this.ui.bankShelf(!!this.film); this.filmed5(() => this.lock?.shelf === 'bank' && !!this.ui.root.querySelector('[data-shelf="bank"]') && (this.ui.bankShelf(true), true)); }
   },
   /** Two quick touches are one. */
   quick() { return Date.now() - (this.paidAt || 0) < TWICE; },
@@ -65,10 +65,10 @@ export const CareerApp = {
   /** What there is to take. It is on the screen at once; a video, where there is one, comes in at the end of it when the network has answered. */
   rewards() {
     const late = this.career.tick(); if (late) this.career.save(); if (late?.coins || late?.gems) this.toast(T.money.page.kept(late));
-    this.seat('prizes'); this.ui.prizes(!!this.film); this.filmed5(() => this.ui.root.querySelector('.prizes') && this.ui.prizes(true));
+    this.seat('prizes'); this.ui.prizes(!!this.film); this.filmed5(() => !!this.ui.root.querySelector('.prizes') && (this.ui.prizes(true), true));
   },
-  /** Asks for a video when none is ready, and draws again only when there is one and he is still there. */
-  filmed5(again) { if (this.film) return; this.reel().then((f) => { if (f && this.mode === 'menu' && again() !== null) metrics.log('video_offer', { placement: 'video' }); }); },
+  /** Asks for a video when none is ready, and draws again only when there is one and he is still there. again: true when it has. */
+  filmed5(again) { if (this.film) return; this.reel().then((f) => { if (f && this.mode === 'menu' && again()) metrics.log('video_offer', { placement: 'video' }); }); },
   /** Takes one reward, or all those that are ready. Nothing happens twice: what has been taken is no longer there. */
   takes(id) {
     if (this.quick()) return; const c = this.career, l = c.claims().filter((x) => x.ok && (id === 'all' || x.id === id)), sum = { coins: 0, gems: 0 }; let n = 0;

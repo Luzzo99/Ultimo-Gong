@@ -56,7 +56,7 @@ export const MoneyPages = {
     const list = TABS[tab].length > 1 ? TABS[tab].map((k) => group(L.one[k], of(k))).join('') : group(L.free, of(tab).filter(isFree)) + group(L.earned, of(tab).filter((x) => !isFree(x)));
     const change = worn ? boons(g.perks) || `<i>${T.bag.plain}</i>` : trade(c.perks(), c.perks({ ...s.gear, [g.slot]: sel })) || `<i>${T.bag.same}</i>`;
     const pay = worn ? (just || BASE[g.slot] === sel ? off(L.worn) : btn('bare', T.bag.off, 'ghost grow', g.slot)) : have ? btn('wear', L.wear, 'red grow', sel) : g.stars ? btn('train', M.stars(g.stars - c.allStars), 'ghost grow') : g.stop ? btn('mapAt', L.from(stop(g.stop).name, stop(g.stop).city), 'ghost grow', g.stop) : g.wins ? off(L.needWins(g.wins - s.rec.w)) : this.till(sel);
-    this.store('gear', { at: tab, list: this.offer() + list + this.online5(), tabs: `<div class="tabs5">${Object.keys(TABS).map((k) => `<button data-a="slot" data-v="${k}" class="${k === tab ? 'on' : ''}" aria-pressed="${k === tab}">${L[k]}</button>`).join('')}</div>`, foot: `<p><b>${esc(g.name)}</b>${rare(g)}<small>${worn ? L.worn : T.store.then}</small></p><div class="trade">${change}</div><div class="row">${pay}</div>` });
+    this.store('gear', { at: tab, list: this.offer() + list, tabs: `<div class="tabs5">${Object.keys(TABS).map((k) => `<button data-a="slot" data-v="${k}" class="${k === tab ? 'on' : ''}" aria-pressed="${k === tab}">${L[k]}</button>`).join('')}</div>`, foot: `<p><b>${esc(g.name)}</b>${rare(g)}<small>${worn ? L.worn : T.store.then}</small></p><div class="trade">${change}</div><div class="row">${pay}</div>` });
   },
   /** The price of a thing on its line, or from which division it is had. */
   tag5(id) {
@@ -88,7 +88,7 @@ export const MoneyPages = {
       ${p ? `<h3 class="lbl">${S.session}</h3><div class="goal ses5">${icon('train')}<span class="grow"><b>${S.session}</b><small>${no || S.sessionSay(left)}</small></span>${sale(p)}</div>${no ? '' : `<div class="row one5">${this.till('session')}</div>`}` : ''}
       ${this.online5()}` });
   },
-  /** The way to the online shop, where there is one: at the end of the gear, as it has always been, and under the money. */
+  /** The way to the online shop, where there is one. */
   online5() { const [name, say] = T.menu.shopping.online; return this.app.accounts ? `<button class="way" data-a="market">${icon('gem')}<span><b>${name}</b><small>${say}</small></span></button>` : ''; },
   /** Why a session is not to be had now, or ''; not having the money is said by the button. */
   whySession() {
