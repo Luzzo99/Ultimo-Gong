@@ -103,6 +103,7 @@ final class GameViewController: UIViewController {
     /// The page has said hello: from now on it listens.
     func greeted() {
         #if DEBUG
+        if !Self.light.isEmpty { webView.evaluateJavaScript("window.__oathCalm = true") }
         call("hello")
         #endif
     }
@@ -156,7 +157,12 @@ final class GameViewController: UIViewController {
     private static let light: String = {
         #if DEBUG
         if ProcessInfo.processInfo.environment["OATH_LIGHT"] != nil {
-            return "\nObject.assign(window.__oathHost.defaults, { quality: 1 });"
+            // Once the page has said hello, a picture a second: opening is as in the real app, and then the processor is free for the test.
+            return """
+
+            Object.assign(window.__oathHost.defaults, { quality: 1 });
+            { const draw = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => window.__oathCalm ? setTimeout(() => draw(f), 900) : draw(f); }
+            """
         }
         #endif
         return ""
