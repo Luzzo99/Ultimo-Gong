@@ -1,10 +1,9 @@
-// The canvas of the ring: woven cloth, and what the boxers do to its light. The shadow map gives the shadow
+// The canvas of the ring: woven threads, and what the boxers do to its light. The shadow map gives the shadow
 // of the main lamp. Here come the soft shadows of the other lamps of the truss and the dark touch under
 // boots and fallen bodies, both worked out from a few balls on each body: no extra pass, no texture.
 import * as THREE from 'three';
-import { grain } from './gear.js';
 
-const NEAR = 12, WIDE = 8, REACH = 1.8, DARK = 0.55, v = new THREE.Vector3(); // REACH: metres from the hips beyond which a body changes nothing on the canvas; DARK: what the planks of a gym lose at most
+const NEAR = 12, WIDE = 8, REACH = 1.8, DARK = 0.55, THREAD = 0.0065, v = new THREE.Vector3(); // REACH: metres from the hips beyond which a body changes nothing on the canvas; DARK: what the planks of a gym lose at most; THREAD: metres from one thread of the canvas to the next
 // Balls that touch the canvas: [bone, x, y, z in the bone, radius]
 const TOUCH = [['footL', 0, -0.035, -0.015, 0.052], ['footL', 0, -0.045, 0.115, 0.050], ['footR', 0, -0.035, -0.015, 0.052], ['footR', 0, -0.045, 0.115, 0.050], ['shinL', 0, 0, 0, 0.062], ['shinR', 0, 0, 0, 0.062]];
 // Balls that only stand in the light.
@@ -12,20 +11,22 @@ const BODY = [['pelvis', 0, 0, 0, 0.17], ['chest', 0, 0.02, 0, 0.21], ['head', 0
 
 export function groundMaterial(map) {
   const far = () => new THREE.Vector4(0, -50, 0, 0.01);
-  const u = { uTouch: { value: [...Array(NEAR)].map(far) }, uBody: { value: [...Array(WIDE)].map(far) }, uLampA: { value: new THREE.Vector3(-2.4, 5.4, -1.5).normalize() }, uLampB: { value: new THREE.Vector3(1.2, 5.4, -3.0).normalize() }, uCloth: { value: grain() }, uShine: { value: 1 } }; // uShine: less for a black floor, which must stay black
+  const u = { uTouch: { value: [...Array(NEAR)].map(far) }, uBody: { value: [...Array(WIDE)].map(far) }, uLampA: { value: new THREE.Vector3(-2.4, 5.4, -1.5).normalize() }, uLampB: { value: new THREE.Vector3(1.2, 5.4, -3.0).normalize() }, uDamp: { value: [far(), far(), far()] }, uWeave: { value: 0 }, uShine: { value: 1 } }; // uDamp: x, z and radius of a wet patch (in x, y, z); uWeave: 1 for woven canvas, 0 for a floor of rubber; uShine: less for a black floor, which must stay black
+  for (const q of u.uDamp.value) q.set(0, 0, 0.001, 0);
   const m = new THREE.MeshStandardMaterial({ map, roughness: 0.86 });
   m.userData.u = u;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.0)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vW; uniform vec4 uTouch[${NEAR}], uBody[${WIDE}]; uniform vec3 uLampA, uLampB; uniform float uShine; uniform sampler2D uCloth;
+      varying vec3 vW; uniform vec4 uTouch[${NEAR}], uBody[${WIDE}]; uniform vec3 uLampA, uLampB; uniform vec4 uDamp[3]; uniform float uShine, uWeave;
       // How much of one lamp a ball hides from this spot: sharper the nearer it is to the canvas.
       float hides(vec4 b, vec3 L){ vec3 d = b.xyz - vW; float t = dot(d, L), e = length(d - L * t), p = 0.05 + 0.10 * max(t, 0.0), k = min(1.0, b.w / p); return (1.0 - smoothstep(b.w - p, b.w + p, e)) * k * step(0.0, t); }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-      vec2 cw = vW.xz; float weave = texture2D(uCloth, cw * 7.0).a * 0.55 + texture2D(uCloth, cw.yx * 1.7 + 0.3).a * 0.45;
-      diffuseColor.rgb *= 0.90 + 0.20 * weave;`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor - 0.12 * weave + 0.06, 0.5, 1.0);')
+      vec2 cw = vW.xz * ${(Math.PI / THREAD).toFixed(1)}, cf = fwidth(cw); float weave = uWeave * sin(cw.x) * sin(cw.y) * (1.0 - smoothstep(0.7, 1.4, max(cf.x, cf.y))); // over and under, one thread after the other; gone before a thread is as small as two points
+      diffuseColor.rgb *= 1.014 + 0.075 * weave;
+      float wet = 0.0, edge = 0.10 * sin(vW.x * 9.0 + 2.0 * sin(vW.z * 5.0)) * sin(vW.z * 7.0 + 1.3); for (int i = 0; i < 3; i++) wet = max(wet, uDamp[i].w * (1.0 - smoothstep(0.55, 1.0, length(vW.xz - uDamp[i].xy) / uDamp[i].z + edge)));`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor - 0.01 - 0.05 * weave - 0.34 * wet, 0.42, 1.0);')
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
       { float ao = 1.0, a = 1.0, b = 1.0;
         for (int k = 0; k < 2; k++) { // one boxer after the other, and only near him: what he does to the light has faded away by ${REACH} m

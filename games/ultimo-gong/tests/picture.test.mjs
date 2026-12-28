@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import './three.mjs';
 const THREE = await import('three'), { FAR } = await import('../web/src/stage.js'), { shadowMap } = await import('../web/src/shade.js'), { ORDER } = await import('../web/src/quality.js');
-const { boxes, Crowd } = await import('../web/src/crowd.js'), { ARENAS, mirror, thrown } = await import('../web/src/arena.js'), { Shade } = await import('../web/src/ground.js'), { Fx } = await import('../web/src/fx.js');
+const { boxes, Crowd } = await import('../web/src/crowd.js'), { ARENAS, mirror, thrown } = await import('../web/src/arena.js'), { groundMaterial, Shade } = await import('../web/src/ground.js'), { Fx } = await import('../web/src/fx.js');
 
 const finite = (a, at) => { for (const v of a) if (!Number.isFinite(v)) assert.fail(`${at}: ${v}`); };
 const HALLS = Object.entries(ARENAS).filter(([, A]) => A.crowd);
@@ -87,4 +87,11 @@ test('what the boxers reflect is their own hall, and it gives them the light tha
     return ['r', 'g', 'b'].map((k, i) => o[i] + M.back[k] * (4 * PI - seen)); };
   for (const [id, A] of Object.entries(ARENAS)) { const M = mirror(A, (A.led || []).map(([x, y, z, a, w]) => [x, y, z, a, w ?? A.ledW])), was = ball(old(A)), is = ball(M); assert.ok(M.list.length <= 60, id); for (const q of M.list) finite([...q.p, q.w, q.h, q.c.r, q.c.g, q.c.b], id);
     is.forEach((v, i) => assert.ok(Math.abs(v / was[i] - 1) < 0.05, `${id} ${'rgb'[i]}: ${v / was[i]}`)); }
+});
+
+test('the canvas is woven only in a ring, its threads are gone before they are too fine for the screen, and the damp stays in the corners', () => {
+  const m = groundMaterial(new THREE.Texture()), u = m.userData.u, s = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <map_fragment>\n#include <roughnessmap_fragment>\n#include <aomap_fragment>' }; m.onBeforeCompile(s);
+  assert.equal(u.uWeave.value, 0, 'a floor of rubber has no threads'); for (const q of u.uDamp.value) { finite([q.x, q.y, q.z, q.w], 'dry'); assert.equal(q.w, 0); assert.ok(q.z > 0, 'a shader divides by it'); }
+  assert.ok(!/sampler2D/.test(s.fragmentShader), 'no picture more than the painted one'); assert.match(s.fragmentShader, /1\.0 - smoothstep\(0\.7, 1\.4, max\(cf\.x, cf\.y\)\)/); // 1.4 of a half turn from one point to the next: a thread of just over two points
+  assert.match(s.fragmentShader, /clamp\(roughnessFactor[^;]*0\.42, 1\.0\)/, 'a wet canvas is no mirror');
 });

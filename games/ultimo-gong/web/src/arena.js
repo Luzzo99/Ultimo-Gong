@@ -29,25 +29,31 @@ function ring(A, px) {
     g.fillStyle = 'rgba(30,24,20,.20)'; for (const x of [w * 0.335, w * 0.665]) g.fillRect(x, 0, 1.5, w);
     g.fillStyle = R.skirt; g.fillRect(0, 0, w, 60); g.fillRect(0, w - 60, w, 60); g.fillRect(0, 0, 60, w); g.fillRect(w - 60, 0, 60, w);
     g.strokeStyle = R.line; g.lineWidth = 7; g.strokeRect(82, 82, w - 164, w - 164); g.lineWidth = 2; g.strokeRect(95, 95, w - 190, w - 190);
-    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowBlur = 1.6 * k0; // paint that has sunk into cloth has no sharp edge
     // The corners in the colours of the two boxers, the sponsors along the sides.
-    for (const [x, y, c] of [[w, w, R.pads[0]], [0, 0, R.pads[1]]]) { g.save(); g.translate(x, y); g.rotate(x ? 0 : PI); g.globalAlpha = 0.85; g.fillStyle = c; g.beginPath(); g.moveTo(-98, -98); g.lineTo(-250, -98); g.lineTo(-98, -250); g.fill(); g.restore(); }
-    for (let i = 0; i < 4; i++) { g.save(); g.translate(w / 2, w / 2); g.rotate((i * PI) / 2); g.globalAlpha = 0.80; g.fillStyle = R.line; g.font = `42px ${font}`; g.fillText(SPONSORS[(i * 2 + (i > 2 ? 1 : 0)) % 6], i % 2 ? 60 : -60, 366, 330); g.restore(); }
+    for (const [x, y, c] of [[w, w, R.pads[0]], [0, 0, R.pads[1]]]) { g.save(); g.translate(x, y); g.rotate(x ? 0 : PI); g.globalAlpha = 0.85; g.fillStyle = g.shadowColor = c; g.beginPath(); g.moveTo(-98, -98); g.lineTo(-250, -98); g.lineTo(-98, -250); g.fill(); g.restore(); }
+    for (let i = 0; i < 4; i++) { g.save(); g.translate(w / 2, w / 2); g.rotate((i * PI) / 2); g.globalAlpha = 0.80; g.fillStyle = g.shadowColor = R.line; g.font = `42px ${font}`; g.fillText(SPONSORS[(i * 2 + (i > 2 ? 1 : 0)) % 6], i % 2 ? 60 : -60, 366, 330); g.restore(); }
     g.save(); g.translate(w / 2, w / 2); g.rotate(-PI / 4);
-    g.globalAlpha = 0.9; g.fillStyle = R.line; g.beginPath(); g.arc(0, 0, 214, 0, 7); g.fill();
-    g.fillStyle = R.mat; g.beginPath(); g.arc(0, 0, 204, 0, 7); g.fill();
-    g.fillStyle = R.line; g.beginPath(); g.arc(0, 0, 146, 0, 7); g.fill(); if (R.open) { g.fillStyle = R.mat; g.beginPath(); g.arc(0, 0, 141, 0, 7); g.fill(); g.fillStyle = R.line; } // open: gold letters on the black mat
+    g.globalAlpha = 0.9; g.fillStyle = g.shadowColor = R.line; g.beginPath(); g.arc(0, 0, 214, 0, 7); g.fill();
+    g.fillStyle = g.shadowColor = R.mat; g.beginPath(); g.arc(0, 0, 204, 0, 7); g.fill();
+    g.fillStyle = g.shadowColor = R.line; g.beginPath(); g.arc(0, 0, 146, 0, 7); g.fill(); if (R.open) { g.fillStyle = R.mat; g.beginPath(); g.arc(0, 0, 141, 0, 7); g.fill(); g.fillStyle = R.line; } // open: gold letters on the black mat
     g.font = `46px ${font}`; arcText(g, R.words[0], 0, 0, 175, -PI / 2, 0.165); arcText(g, R.words[1], 0, 0, 175, PI / 2, 0.165, true);
-    g.fillStyle = R.open ? R.line : R.mat; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `118px ${font}`; g.fillText('OATH', 0, 8);
+    g.fillStyle = g.shadowColor = R.open ? R.line : R.mat; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `118px ${font}`; g.fillText('OATH', 0, 8);
     g.globalAlpha = 1; g.restore();
-    // Scuffs, sweat and old stories.
-    for (let i = 0; i < 520; i++) { const x = w * (0.16 + rnd() * 0.68), y = w * (0.16 + rnd() * 0.68), a = rnd() * PI, L = 6 + rnd() * 32; g.strokeStyle = `rgba(30,24,20,${0.04 + rnd() * 0.09})`; g.lineWidth = 0.6 + rnd() * 2.6; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * L * 0.5 + rnd() * 6 - 3, y + Math.sin(a) * L * 0.5 + rnd() * 6 - 3, x + Math.cos(a) * L, y + Math.sin(a) * L); g.stroke(); }
+    g.shadowBlur = 0;
+    // Where people step the paint has gone thin; soles that turned have left short arcs of rubber, more of them towards the middle; then sweat and old stories.
+    const bare = new THREE.Color(R.mat).getStyle().replace('rgb(', 'rgba(').replace(')', ''), spot = () => { const a = rnd() * PI * 2, d = w * 0.36 * Math.sqrt(rnd()) * (0.55 + 0.45 * rnd()); return [w / 2 + Math.cos(a) * d, w / 2 + Math.sin(a) * d]; };
+    const skid = (c, k, n, wide) => { const [x, y] = spot(), r = 9 + rnd() * 24, a = rnd() * 6.28, q = 0.15 + rnd() * 0.45; for (let i = 0; i < n; i++) { const p = r + (i - n / 2) * wide * 1.5 + rnd() * wide, t = a + (rnd() - 0.5) * 0.3, e = q * (0.4 + rnd() * 0.6); g.strokeStyle = `${c},${k * (0.4 + rnd() * 0.6)})`; g.lineWidth = wide * (0.5 + rnd() * 0.7); g.beginPath(); g.arc(x, y, p, t - e, t + e); g.stroke(); } }; // the threads of a sole, side by side
+    g.lineCap = 'round'; for (let i = 0; i < 70; i++) blot(g, ...spot(), 10 + rnd() * 34, bare.slice(5), 0.05 + rnd() * 0.06);
+    for (let i = 0; i < 130; i++) skid(bare, 0.05 + rnd() * 0.11, 3 + Math.floor(rnd() * 4), 0.7 + rnd() * 0.7);
+    for (let i = 0; i < 170; i++) skid('rgba(30,24,20', 0.05 + rnd() * 0.12, 1 + Math.floor(rnd() * 4), 0.7 + rnd() * 0.9);
+    g.lineCap = 'butt';
     for (let i = 0; i < 60; i++) blot(g, w * (0.2 + rnd() * 0.6), w * (0.2 + rnd() * 0.6), 8 + rnd() * 26, '46,36,30', 0.10);
     for (let i = 0; i < 26; i++) { const x = w * (0.15 + rnd() * 0.7), y = w * (0.15 + rnd() * 0.7), r = 1.5 + rnd() * 5; blot(g, x, y, r * 2, '96,30,22', 0.34); for (let j = 0; j < 4; j++) blot(g, x + (rnd() - 0.5) * r * 7, y + (rnd() - 0.5) * r * 7, r * (0.3 + rnd() * 0.5), '96,30,22', 0.34); }
   });
   map.anisotropy = 8;
   const floorMat = groundMaterial(map), top = new THREE.Mesh(new THREE.PlaneGeometry(7.1, 7.1), floorMat);
-  top.rotation.x = -PI / 2; top.receiveShadow = true;
+  top.rotation.x = -PI / 2; top.receiveShadow = true; const wu = floorMat.userData.u; wu.uWeave.value = 1; [[2.15, 2.2, 0.62, 1], [-2.25, -2.05, 0.55, 1], [-0.9, 1.35, 0.42, 0.7]].forEach((q, i) => wu.uDamp.value[i].set(...q)); // water: in the two corners where they sit, and where somebody has been down
   const sh = prints(R, R.side), P0 = HALF + 0.17, pad = (i, x, z) => ['pad' + i, 0.27, 1.22, x * (P0 - 0.0525), 0.88, z * (P0 - 0.0525), Math.atan2(-x, -z)];
   const sheetGeo = sheet([['skirt0', 7.1, 1.05, 0, F / 2, 3.55, 0], ['skirt1', 7.1, 1.05, 3.55, F / 2, 0, PI / 2], ['skirt0', 7.1, 1.05, 0, F / 2, -3.55, PI], ['skirt1', 7.1, 1.05, -3.55, F / 2, 0, -PI / 2], pad(0, 1, 1), pad(1, -1, -1), pad(2, 1, -1), pad(3, -1, 1), ...(A.side ? A.cloths || CLOTHS : [])], sh.at);
   const sheetMat = new THREE.MeshStandardMaterial({ map: sh.t, roughness: 0.72 }), printed = new THREE.Mesh(sheetGeo, sheetMat); printed.receiveShadow = true;
