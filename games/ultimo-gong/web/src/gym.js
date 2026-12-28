@@ -90,9 +90,11 @@ export class Gym {
   /** Everybody comes in. */
   enter() {
     this.move(this.place); this.inside = true; this.arena.enter(this.scene); this.arena.lights(1); this.arena.dim = 1; Object.assign(this.stage.fx, { vignette: 0.72, zoom: 0, shift: 0, flash: 0, fade: 1, soft: 0 });
-    this.arena.group.add(this.gong); this.gong.position.set(0, 2.53, -9.3); if (this.A) this.scene.add(this.A.group); this.name = '';
+    this.arena.group.add(this.gong); this.gong.position.set(0, 2.53, -9.3); if (this.A) this.scene.add(this.A.group); this.name = ''; this.air();
   }
-  leave() { if (this.ring) this.stop(); if (this.extra) this.extra.leave(); this.extra = null; this.arena.leave(); this.inside = false; this.drill = this.spar = null; this.scene.remove(this.C.group, this.bag, this.rope.mesh); }
+  /** What a big room sounds like when nobody speaks, and somebody else who trains in it. */
+  air() { this.sound?.place('aria', 0.09); }
+  leave() { if (this.ring) this.stop(); if (this.extra) this.extra.leave(); this.extra = null; this.arena.leave(); this.inside = false; this.drill = this.spar = null; this.scene.remove(this.C.group, this.bag, this.rope.mesh); this.sound?.place(''); }
 
   /** name: hub (nobody trains), camera, or an exercise. cut = jump instead of gliding. */
   view(name, { cut = false } = {}) {
@@ -163,7 +165,7 @@ export class Gym {
     const p = this.a.rig.anchor['fist' + c.side], strong = note.q >= 1, s = c.side === 'L' ? 1 : -1, big = !note.of || note.j === note.of - 1; // the last blow of a series has all the weight
     this.a.squash[c.side] = 0.25; this.eye.shake(strong ? 0.30 : 0.16); this.stopT = strong ? 0.045 : 0.02;
     if (this.name === 'bag') { const u = this.bag.userData, hook = c.type === 'hook', W = (strong ? 1.6 : 1.0) * (big ? 1.2 : 0.8); this.bagV += W * (hook ? 0.6 : 1); u.spin = (u.spin || 0) + s * (hook ? 2.6 : 1.0); if (hook) this.bagW += s * W * 0.17; // a hook turns the leather with the glove and sends the bag to the other side
-      this.fx.impact(p, hook ? t2.set(s, 0.1, -0.15) : t2.set(0, 0.3, -1), strong ? 0.75 : 0.4, { wet: 0.8 }); if (this.sound) this.sound.play(strong && big ? 'heavy' : strong ? 'jab' : 'body', { v: strong ? 0.75 : 0.5, room: 0.25 }); } else {
+      this.fx.impact(p, hook ? t2.set(s, 0.1, -0.15) : t2.set(0, 0.3, -1), strong ? 0.75 : 0.4, { wet: 0.8 }); if (this.sound) this.sound.play(!strong ? 'body' : !big ? 'jab' : hook ? 'hook' : c.type === 'upper' ? 'upper' : 'heavy', { v: strong ? 0.75 : 0.5, room: 0.25 }); } else {
       this.fx.block(p, strong ? 12 : 5); if (strong) this.fx.cards.put(1, p, 0.09, [1.5, 1.0, 0.4], 0.22, { grow: 2 });
       if (c.type === 'hook') { this.b.sp.spn.kick(-0.3, s * 1.2, -s * 0.9); this.b.sp.pel.kick(s * 0.12, 0, 0); this.b.lagS.kick(s * 1.3, 0, -0.2); } else this.b.sp.spn.kick(-1.2, -s * 1.6, 0); if (this.sound) this.sound.play('block', { v: strong ? 0.9 : 0.55, r: strong ? 1.25 : 1.05, room: 0.25 });
     }
@@ -305,7 +307,7 @@ export class Gym {
     if (K === 'rope') {
       this.jumpT += dt; const tu = D.turn(), u = clamp(1 - Math.abs(((tu + 0.5) % 1) - 0.5) / 0.30), up = this.twice ? 0.15 * Math.sin(PI * clamp((this.jumpT + 0.05) / 0.36)) : 0, one = this.foot === 'L' || this.foot === 'R'; // in the air while the rope passes below
       this.a.hop = n ? Math.max(0.075 * ss(u), up) : 0; this.a.hopL = !one ? 1.3 : this.foot === 'L' ? 1.9 : 0.9; this.a.hopR = !one ? 1.3 : this.foot === 'L' ? 0.9 : 1.9;
-      if (tu < (this.lastTurn ?? 0) && this.sound) this.sound.play('tick', { v: 0.28 }); this.lastTurn = tu;
+      if (tu < (this.lastTurn ?? 0) && this.sound) { this.sound.play('swish', { v: 0.22, r: 1.7 }); this.sound.play('tick', { v: 0.16 }); } this.lastTurn = tu; // the whip of the rope, and where it touches the floor
       if (n) Object.assign(cue, { show: true, k: clamp(1 - (n.at - now) / n.per), side: '', beat: n.side, pos: t1.copy(this.A.rig.p.footL).add(this.A.rig.p.footR).multiplyScalar(0.5).setY(0.05).add(t2.set(n.side === 'L' ? -0.18 : n.side === 'R' ? 0.18 : 0, 0, 0.1)) });
     }
     if (this.extra) this.extra.step(D, dt, cue);

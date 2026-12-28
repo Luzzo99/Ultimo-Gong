@@ -30,11 +30,11 @@ export class RunScene extends Plain {
     const G = this.G, a = G.a; this.build(); if (!this.home) { // the gym goes away, and leaves word of how it was
       const fx = G.stage.fx; this.home = { arena: G.arena, dim: G.arena.dim, to: G.arena.dimTo, vignette: fx.vignette }; G.arena.leave(); this.dark(G.arena); G.arena = this.place; this.place.shadowSize(); this.place.dim = 1; this.place.lights(1); this.place.enter(G.scene); fx.vignette = 0.5;
     }
-    this.reset(); this.place.gone = 0; G.A.hands('wraps'); a.place(0, 0, PI); a.hold = this.body; a.holdD = 0.25; a.tread = this.tread; this.live(1 / 60, null);
+    this.reset(); this.place.gone = 0; G.A.hands('wraps'); a.place(0, 0, PI); a.hold = this.body; a.holdD = 0.25; a.tread = this.tread; this.live(1 / 60, null); G.sound?.place('mare', 0.16);
   }
   leave() {
     const G = this.G, H = this.home; if (!H) return; this.home = null; if (G.a) { G.a.tread = null; G.a.hold = null; G.A.hands('gloves'); }
-    this.place.leave(); this.dark(this.place); G.arena = H.arena; H.arena.shadowSize(); H.arena.enter(G.scene); H.arena.dim = H.dim; H.arena.lights(H.to); G.stage.fx.vignette = H.vignette;
+    this.place.leave(); this.dark(this.place); G.arena = H.arena; H.arena.shadowSize(); H.arena.enter(G.scene); H.arena.dim = H.dim; H.arena.lights(H.to); G.stage.fx.vignette = H.vignette; G.air();
   }
   /** Only the place that is on the screen keeps a shadow map: it is the heaviest thing either of them has, and is made again at the first picture. */
   dark(arena) { const s = arena.key.shadow; if (s.map) { s.map.dispose(); s.map = null; } }
@@ -47,7 +47,7 @@ export class RunScene extends Plain {
       if (e.tag !== 'trip') { this.land(e.note.side); play('step', { v: 0.34 + 0.24 * e.q, r: e.note.side === 'L' ? 0.96 : 1.05, room: 0.05 }); }
       else { G.a.sp.spn.kick(2.4, 0, (e.note.side === 'L' ? 1 : -1) * 0.8); G.a.sp.pel.kick(0, -0.5, 0.3); G.eye.shake(0.22); play('squeak', { v: 0.4 }); }
     }
-    if (e.ev === 'pulse') { this.pulse = 1; if (D.t > 0) play('tick', { v: 0.20 * D.L.tick, r: e.i % 2 ? 0.92 : 1.0 }); }
+    if (e.ev === 'pulse') { this.pulse = 1; if (D.t > 0) { play('tick', { v: 0.20 * D.L.tick, r: e.i % 2 ? 0.92 : 1.0 }); const w = 1 - D.breath / 100; if (e.i % 4 === 0) play('fiato', { v: 0.05 + 0.22 * w, r: 1 + 0.25 * w }); } } // he breathes every four strides, and is heard more the less he has left
     if (e.ev === 'ahead') play('tock', { v: 0.30, r: e.step === 'sprint' ? 1.5 : 1.15 });
     if (e.ev === 'series') e.name = T.road.clean;
   }

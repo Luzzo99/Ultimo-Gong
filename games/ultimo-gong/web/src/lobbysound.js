@@ -139,6 +139,7 @@ export function night({ SR, lp, hp, bp, dec, make, each, slices, thump, mulberry
     ['a_fischio', () => { let ph = 0; const c = bp(2300, 3); return each(0.62, (t) => { const f = t < 0.16 ? 1750 + 4200 * t : 2420 - 900 * Math.sin((Math.PI * Math.min(1, (t - 0.16) / 0.40)) / 2) ** 3 + 260 * Math.sin((Math.PI * (t - 0.16)) / 0.4); ph += (TAU * f) / SR; return (Math.sin(ph) + c(noise()) * 0.5) * Math.min(1, t / 0.03) * Math.min(1, Math.max(0, 0.60 - t) / 0.10) * (0.55 + 0.45 * Math.abs(Math.sin((Math.PI * (t - 0.02)) / 0.29))); }); }],
   ]);
   /** What happens in the scene, played with the sounds of the fights: which one when it is light, which when it is hard; how loud; how fast. */
+  const CROWD = ['voice', 'photo', 'clap', 'whistle', 'ooh', 'roar']; // who came to watch is of the volume of the crowd, however near he is
   const FAR = { bag: ['body', 'heavy', 0.29, 0.86], glove: ['jab', 'heavy', 0.32, 1], block: ['block', 'block', 0.34, 1], pads: ['block', 'jab', 0.36, 1.2], body: ['body', 'body', 0.34, 1], step: ['step', 'step', 0.20, 1], hop: ['step', 'board', 0.35, 0.8], whip: ['swish', 'swish', 0.24, 2.0], air: ['swish', 'whoosh', 0.26, 1.15], ropes: ['swish', 'swish', 0.30, 0.6], bell: ['bell', 'bell', 0.28, 1], photo: ['a_foto', 'a_foto', 0.40, 1], voice: ['a_voce', 'a_voce', 0.18, 1], clap: ['a_mani', 'a_mani', 0.30, 1], whistle: ['a_fischio', 'a_fischio', 0.06, 1], ooh: ['c_ooh', 'c_ooh', 0.30, 1], roar: ['c_ooh', 'c_roar', 0.42, 1] };
 
   // ---- the score ------------------------------------------------------------------------------------------
@@ -283,7 +284,7 @@ export function night({ SR, lp, hp, bp, dec, make, each, slices, thump, mulberry
     far(kind, { k = 0.6, at = null, eye = null, pan = 0, near = 0.4, r = 1, wait = 0 } = {}) {
       const F = FAR[kind], S = this.S; if (!F) return null;
       if (at && eye) { const e = eye.matrixWorldInverse.elements, x = e[0] * at.x + e[4] * at.y + e[8] * at.z + e[12], y = e[1] * at.x + e[5] * at.y + e[9] * at.z + e[13], z = e[2] * at.x + e[6] * at.y + e[10] * at.z + e[14], d = Math.hypot(x, y, z) || 1; pan = clamp(x / d, -1, 1) * 0.8; near = 1 - ss((d - 1.5) / 13); }
-      const close = near > 0.55; return S.play(k > 0.6 ? F[1] : F[0], { v: F[2] * (0.35 + 0.65 * k) * (0.25 + 0.75 * near ** 1.5), r: F[3] * r * (1.06 - 0.10 * k), pan, at: wait, room: close ? 0.22 : 0, bus: close ? S.sfx : this.away });
+      const close = near > 0.55; return S.play(k > 0.6 ? F[1] : F[0], { v: F[2] * (0.35 + 0.65 * k) * (0.25 + 0.75 * near ** 1.5), r: F[3] * r * (1.06 - 0.10 * k), pan, at: wait, room: close ? 0.22 : 0, bus: !close ? this.away : CROWD.includes(kind) ? S.amb : S.sfx });
     }
     /** Every frame. The murmur breathes; now and then a voice, a camera, some hands, far away. */
     update(dt) {
