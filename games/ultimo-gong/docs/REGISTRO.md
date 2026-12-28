@@ -31,8 +31,8 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 
 ## Pronto, ma spento
 
-- **Sfida un amico**: incontro tra due telefoni deciso da un server. Il pulsante compare quando il server sarà su internet
-  (serve l'account di hosting): vedi [prova di rete](OATH-RETE.md).
+- **Gioca con un amico, dal vivo**: incontro tra due telefoni deciso da un server. La voce compare quando in
+  `web/src/netcfg.js` c'è l'indirizzo del server: vedi [prova di rete](OATH-RETE.md).
 - **Allenamento online**: 7 sedute ogni 60 minuti, gemme per recuperarne una o fare più in fretta, risultati rifatti dal
   server. Compare insieme al server. Prezzi inventati, nessun pagamento collegato: vedi [le sedute](OATH-SEDUTE.md).
 - **Vetrina**: Coins, gemme, 103 oggetti (pugili, guantoni, completi, mosse finali, arene, kit), compresi i pezzi premium

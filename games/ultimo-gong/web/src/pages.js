@@ -45,11 +45,11 @@ const called = (s) => T.life.chapters[CHAPTERS[chapter(s)].id][0];
 /** What the seasons say of themselves on the page of the career. */
 const seasonTile = (s) => { const N = s.season.now; return N ? T.season.tile.on(s.season.won + 1, N.i + 1, ALL_OF) : s.season.won ? T.season.wonAll(s.season.won) : T.season.tile.none; };
 /** What each entry of the main menu says of itself today. */
-export function lines(c, { live = false, mail = null } = {}) {
+export function lines(c, { mail = null } = {}) {
   const s = c.s, M = T.menu.say, n = nextFight(c), known = ALL.filter((f) => beat(s, f.id)).length, buy = GEAR.filter((g) => g.price && !s.own.includes(g.id)), can = buy.filter((g) => g.price <= s.purse).length, w = place(s);
   return {
     career: !n ? [called(s), s.season.now ? seasonTile(s) : M.rematch] : [n.kind === 'cup' ? M.cup(n.stop.name) : M.next(n.foe.nick), n.half ? M.half(T.map.round(n.step, n.of)) : n.kind === 'title' ? M.title(n.place) : n.place],
-    quick: M.quick(matesOf(s).length + known), multi: mail ? T.menu.post.waits(mail.who?.name) : live ? M.live : M.friend, train: s.sessions ? M.train(s.sessions) : M.trainFree(DRILLS.length), custom: M.custom, rank: M.rank(w.pos), shop: can ? M.shop(can) : buy.length ? M.save(Math.min(...buy.map((g) => g.price)) - s.purse) : M.owned, options: M.options,
+    quick: M.quick(matesOf(s).length + known), multi: mail ? T.menu.post.waits(mail.who?.name) : T.menu.post.title, train: s.sessions ? M.train(s.sessions) : M.trainFree(DRILLS.length), custom: M.custom, rank: M.rank(w.pos), shop: can ? M.shop(can) : buy.length ? M.save(Math.min(...buy.map((g) => g.price)) - s.purse) : M.owned, options: M.options,
   };
 }
 /** What there is to tell about this career, for the line that runs under the main menu. */
@@ -65,7 +65,7 @@ export const Pages = {
   // ---- the main menu ------------------------------------------------------------------------------------
   /** words: what Ada has to say; tell: that the career goes on, to whoever thought it was over. */
   hub(words, tell = false) {
-    const c = this.c, s = c.s, M = T.menu, mail = this.app.mail?.waiting ? this.app.mail : null, say = lines(c, { live: this.app.friend.offered, mail }), n = nextFight(c), b = c.boxer(), told = news(c), H = this.app.home;
+    const c = this.c, s = c.s, M = T.menu, mail = this.app.mail?.waiting ? this.app.mail : null, say = lines(c, { mail }), n = nextFight(c), b = c.boxer(), told = news(c), H = this.app.home;
     const note = words ? ada(words) : s.lesson && !s.swipe ? adaAsk(T.lesson.ask, 'lesson', T.lesson.go, T.lesson.news) : tell ? adaAsk(T.map.actAsk, 'map', T.map.actGo, T.map.actNew) : '';
     this.set(`<section class="screen home" data-page="home"><span class="logo" role="img" aria-label="Oath of the Ring"><b><i></i>ath</b><span>of the ring</span></span><span class="purse">${T.pt(s.purse)}</span><div class="sight" aria-hidden="true"></div><div class="note1">${note}</div>
       <div class="strap"><img src="${myFace(s.id)}" alt=""><span><b>${esc(s.name)}</b><small>${T.menu.record(s.rec)}${rankBadge(b.rank.id)}</small></span></div>
@@ -105,7 +105,7 @@ export const Pages = {
     const mine = me && !on && c.boxer(me.id), who = on ? on.who : me ? { id: me.id, name: me.nick, sub: `${me.first} ${me.last}`, rec: me.record, worth: mine.overall } : null;
     this.set(`<section class="screen pg quick" data-page="quick">${head(T.menu.quick)}${this.tale({ me: who, foe, both: live, sub: foe ? `${R.styles[foe.style]}, ${R.worth.toLowerCase()} ${profile(foe).worth}` : '' })}
       <div class="desk"><div class="foes"><h3 class="lbl">${Q.foe}</h3><div class="lane">${mug('freeFoe', '', Q.lot, !foe, false, '')}${matesOf(s).map((id) => mug('freeFoe', id, MATES[id].nick, foe?.id === id)).join('')}${foes.map((f) => mug('freeFoe', f.id, f.nick, foe?.id === f.id, f === me)).join('')}</div></div>
-      <div class="mine"><h3 class="lbl">${Q.me}</h3>${this.app.member && this.app.friend.offered ? `<div class="sway">${seg('freeSide', Q.sides, on ? 1 : 0)}${on ? `<p class="small">${Q.apart}</p>` : ''}</div>` : ''}<div class="lane">${mug('freeMe', '', s.name.split(' ')[0], !me, false, s.id)}${known.map((f) => mug('freeMe', f.id, f.nick, f === me, f.id === foe?.id)).join('')}${known.length ? '' : `<p>${on ? Q.moreOn : Q.more}</p>`}</div></div>
+      <div class="mine"><h3 class="lbl">${Q.me}</h3>${this.app.member && this.app.accounts ? `<div class="sway">${seg('freeSide', Q.sides, on ? 1 : 0)}${on ? `<p class="small">${Q.apart}</p>` : ''}</div>` : ''}<div class="lane">${mug('freeMe', '', s.name.split(' ')[0], !me, false, s.id)}${known.map((f) => mug('freeMe', f.id, f.nick, f === me, f.id === foe?.id)).join('')}${known.length ? '' : `<p>${on ? Q.moreOn : Q.more}</p>`}</div></div>
       <div class="rounds">${seg('freeRounds', [1, 3, 5].map((k) => T.menu.rounds(k)), Math.max(0, [1, 3, 5].indexOf(sel.rounds)))}</div></div>
       <button class="prime go" data-a="freeGo"><i></i><b>${Q.go}</b><span>${foe ? Q.against(foe.nick, this.app.ringOf(foe)) : Q.surprise}</span></button></section>`);
     const lanes = this.root.querySelectorAll('.quick .lane'); if (was.length) lanes.forEach((e, i) => { e.scrollLeft = was[i] || 0; }); else for (const e of lanes) { const on = e.querySelector('.on'); if (on) e.scrollLeft = on.offsetLeft - e.offsetLeft - e.clientWidth / 2 + on.clientWidth / 2; }
@@ -122,7 +122,7 @@ export const Pages = {
       <p class="why">${n ? T.trainTitle : `${T.trainNone} ${T.trainFreeHint}`}</p>
       <ol class="rows">${DRILLS.slice(0, FIRST).map(row).join('')}</ol><h3 class="lbl">${W.more}</h3><ol class="rows">${DRILLS.slice(FIRST).map(row).join('')}</ol>
       <div class="prize"><span class="row">${star(true)}<b>${all}</b>/${DRILLS.length * LEVELS * 3}</span><span class="grow">${p ? T.prize(p.stars - all, p.name) : T.prizeDone}<span class="ink"><i style="transform:scaleX(${p ? Math.min(1, all / p.stars) : 1})"></i></span></span></div>
-      ${menu([...(this.app.friend.offered ? [['acc', T.online.title, T.online.tile, 'train']] : []), ['lesson', T.lesson.title, M.lesson, 'mitts'], ['combos', T.combos.title, M.combos, 'combos']], 'two')}
+      ${menu([...(this.app.accounts ? [['acc', T.online.title, T.online.tile, 'train']] : []), ['lesson', T.lesson.title, M.lesson, 'mitts'], ['combos', T.combos.title, M.combos, 'combos']], 'two')}
       <h3 class="lbl">${me ? G.mine : W.mine}</h3><div class="grown">${levelNote(b, `${T.ranks[b.rank.id]} · ${T.roster.worth} ${b.overall} · ${G.level(b.level)}`)}${tenBars(b.stats, b.roof)}<p class="small roof">${W.roof}</p>${edges(b.stats)}<p class="small">${me ? G.how : W.how}</p></div></div></div></section>`);
     const l = this.root.querySelector('.train .lane'); if (l) { const on = l.querySelector('.on'); l.scrollLeft = at ?? (on ? on.offsetLeft - l.offsetLeft - l.clientWidth / 2 + on.clientWidth / 2 : 0); }
   },
@@ -161,7 +161,7 @@ export const Pages = {
     // What is free and what the career gives, in this order; the two little things that share a tab are told apart first of all.
     const list = TABS[tab].length > 1 ? TABS[tab].map((k) => group(L.one[k], of(k))).join('') : group(L.free, of(tab).filter(isFree)) + group(L.earned, of(tab).filter((x) => !isFree(x)));
     this.set(`<section class="screen pg shop" data-page="shop" data-slot="${tab}">${head(T.menu.shop, 'hub', `<span class="purse">${T.pt(s.purse)}</span>`)}<div class="air sight" aria-hidden="true"></div><div class="desk"><div class="seg six">${Object.keys(TABS).map((k) => `<button data-a="slot" data-v="${k}" class="${k === tab ? 'on' : ''}" aria-pressed="${k === tab}">${L[k]}</button>`).join('')}</div>
-      ${this.app.friend.offered ? `<button class="way" data-a="market">${icon('gem')}<span><b>${M.online[0]}</b><small>${M.online[1]}</small></span></button>` : ''}<div class="scroll">${list}</div>
+      ${this.app.accounts ? `<button class="way" data-a="market">${icon('gem')}<span><b>${M.online[0]}</b><small>${M.online[1]}</small></span></button>` : ''}<div class="scroll">${list}</div>
       ${worn ? no(L.worn) : have ? btn('wear', L.wear, 'red wide', sel) : g.stars ? btn('train', M.stars(g.stars - this.c.allStars), 'ghost wide') : g.stop ? btn('mapAt', L.from(stop(g.stop).name, stop(g.stop).city), 'ghost wide slim', g.stop) : g.wins ? no(L.needWins(g.wins - s.rec.w)) : s.purse >= g.price ? btn('buy', `${L.buy}, ${T.pt(g.price)}`, 'red wide', sel) : no(M.short(g.price - s.purse))}</div></section>`);
     const box = this.root.querySelector('.shop .scroll'), on = box.querySelector('.on'); if (top >= 0) box.scrollTop = top; else if (on) box.scrollTop = on.offsetTop - box.offsetTop - box.clientHeight / 2 + on.clientHeight / 2;
   },
@@ -224,17 +224,18 @@ export const Pages = {
   },
 
   // ---- a friend --------------------------------------------------------------------------------------------------------
-  /** Two ways to meet a friend. Live, when there is a server to do it through. And through the post: the friend gets this boxer in a message and fights him led by the computer.
+  /** «Gioca con un amico», in two ways. Live, only where there is a server to do it through. And with a message: the friend gets this boxer and fights him led by the computer. One field for whatever a friend has sent: his boxer, or the code of a live fight.
    *  guest: the boxer that a friend has sent, as an opponent; sent: what judge() says of him; even: at the level of one's own; fought: how it has just ended.
    *  code: what has been pasted; bad: what is wrong with it. */
   multi({ guest = null, sent = null, even = false, fought = null, code = '', bad = '' } = {}) {
-    const M = T.menu.post, live = this.app.friend.offered, name = sent && esc(sent.c.name), m = sent && sent.m, field = `<h3 class="lbl">${M.got}</h3><div class="ask"><input class="field" data-i="postCode" value="${esc(code)}" placeholder="${M.ph}" maxlength="4000" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="${M.got}">${btn('postOpen', M.open, 'slim')}</div>${bad ? `<p class="why bad" role="alert">${M.bad[bad]}</p>` : ''}`;
+    const M = T.menu.post, F = this.app.friend, live = F.offered, name = sent && esc(sent.c.name), m = sent && sent.m, wrong = bad === 'none' && live ? 'neither' : bad;
+    const field = `<h3 class="lbl">${M.got}</h3><div class="ask"><input class="field" data-i="postCode" value="${esc(code)}" placeholder="${live ? M.phLive : M.ph}" maxlength="4000" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="${M.got}">${btn('postOpen', M.open, 'slim')}</div>${wrong ? `<p class="why bad" role="alert">${M.bad[wrong]}</p>` : ''}`;
     const his = !guest ? '' : `${sent.answer && !fought ? `<p class="why"><b>${esc(M.answer(sent.c.name, sent.answer))}</b> ${M.yours}</p>` : ''}${fought ? `${btn('postReply', M.reply, 'red big wide')}<p class="why">${esc(M.replySay(sent.c.name))}</p>` : ''}${btn('postGo', fought ? T.free.again : M.fight, fought ? 'wide' : 'red big wide')}
       ${m.side === 'even' ? '' : seg('postEven', [M.as, M.even], even ? 1 : 0)}<p class="why">${sent.k === 'own' ? M.own : `${M.side[m.side](...m.overall)} ${M.led(name)}`}</p>${btn('postDrop', M.drop, 'ghost wide')}`;
-    const send = `<h3 class="lbl">${M.send}</h3><p class="why">${M.sendSay}</p>${btn('postSend', M.sendGo, guest ? 'wide' : 'red wide')}`;
+    const way = (a, ic, [t, s]) => `<button class="way" data-a="${a}">${icon(ic)}<span><b>${t}</b><small>${s}</small></span></button>`;
+    const ways = `<h3 class="lbl">${M.title}</h3>${live ? way('online', 'faces', M.liveWay) : F.closed ? `<p class="why"><b>${M.liveWay[0]}.</b> ${F.closed}</p>` : ''}${way('postSend', 'share', M.mailWay)}`;
     this.set(`<section class="screen pg multi" data-page="multi">${head(T.menu.multi)}${guest ? this.tale({ foe: guest, sub: esc(M.friend), tape: true, both: true, worths: [m.overall[0], even ? m.overall[0] : m.overall[1]] }) : '<div class="air sight" aria-hidden="true"></div>'}<div class="desk"><div class="scroll">
-      ${his}${bad ? field + send : send + field}
-      <h3 class="lbl">${M.live}</h3>${live ? `<p class="why">${T.net.say}</p>${btn('online', T.net.tile, 'wide')}` : `<p class="why">${M.soon}</p>`}</div></div></section>`);
+      ${his}${bad ? field + ways : ways + field}</div></div></section>`); // what is wrong with what he has pasted is said where he is looking
   },
   /** Where nothing can be shared nor copied by itself: the code, to be copied by hand. */
   postCode(code) { const e = document.createElement('div'); e.className = 'modal'; e.innerHTML = `<div class="paper-card"><h3>${T.menu.post.send}</h3><p class="small">${T.menu.post.byHand}</p><textarea readonly rows="5">${esc(code)}</textarea>${btn('homeShut', T.close || 'Chiudi', 'ghost wide')}</div>`; this.root.append(e); e.querySelector('textarea').select(); },

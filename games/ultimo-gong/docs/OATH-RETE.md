@@ -3,13 +3,24 @@
 ![Scelta del pugile, codice della sfida, lo stesso momento visto dai due telefoni, risultato](img/oath-rete.jpg)
 
 È il prototipo proposto nell'[analisi](OATH-FASE-1.md), punto 5: serve a scoprire se un incontro in rete è bello da
-giocare, prima di costruire account, gemme e classifiche. **È finito e provato qui, ma spento**: finché non c'è un
-server su internet, nel gioco online il pulsante non compare.
+giocare, prima di costruire account, gemme e classifiche. Nel gioco si vede solo quando in `web/src/netcfg.js` c'è
+l'indirizzo di un server: senza, la voce «Dal vivo» non compare.
 
 ## Che cosa si può fare
 
-- In palestra, **Sfida un amico**: si sceglie il pugile, si crea la sfida, si manda il codice di sei lettere o il
-  link. L'altro entra con il codice o toccando il link, anche se non ha mai giocato.
+In **Multiplayer › Gioca con un amico** ci sono due modi, sulla stessa pagina:
+
+- **Dal vivo**: due telefoni nello stesso ring. Si sceglie il pugile, si crea la sfida, si manda il codice di sei
+  lettere o il link. L'altro tocca il link, anche se non ha mai giocato, oppure incolla il codice o tutto il messaggio
+  nel campo «Ti è arrivato qualcosa?».
+- **Con un messaggio**: l'amico riceve il tuo pugile e lo affronta quando vuole, guidato dal computer. Non usa il
+  server, e c'è sempre.
+
+Il campo è uno solo e capisce da sé che cosa gli si dà: un pugile, o il codice di una sfida dal vivo. Uscendo dal vivo si
+torna su questa pagina.
+
+Dell'incontro dal vivo:
+
 - Tre riprese da un minuto, angolo tra una ripresa e l'altra, conteggi, punti, KO, rivincita.
 - Pugili alla pari: tutti portati a 60 di media. Restano forma, stile e combinazione firma di ognuno.
 - È un'amichevole: niente borsa, record o esperienza.
@@ -23,6 +34,18 @@ dal telefono: chi lo modifica non può assegnarsi niente. Ogni comando viene con
 60 messaggi al secondo vengono scartati.
 
 Le proprie mosse partono subito sullo schermo; il server le conferma poco dopo.
+
+## Che cosa parte dal telefono
+
+Nelle sfide dal vivo: il nome che si scrive, il pugile, la sua attrezzatura, i comandi dell'incontro. L'amico vede nome e
+pugile. Il server li tiene solo in memoria e li perde quando la stanza si chiude (`server/room.js`; una prova in
+`tests/multiplayer.test.mjs` lo controlla). Come ogni server, vede l'indirizzo internet di chi si collega: Cloudflare può
+tenerlo per qualche giorno nei suoi registri, perché in `server/wrangler.toml` sono accesi (`observability`). Il gioco dice
+queste cose sulla pagina «Dal vivo» e in **Impostazioni › Privacy e dati**.
+
+Chi non apre mai Multiplayer non chiama il server. Aprendo quella pagina il gioco legge `/config`, senza mandare niente di
+suo: è così che `stop.online` ferma le sfide per tutti (la voce lascia il posto a una riga che lo spiega, il messaggio
+resta) e che un'app troppo vecchia lo viene a sapere.
 
 ## Misure
 
@@ -76,8 +99,18 @@ giorno.
    il tuo account e tutte le zone, crea il token e copialo.
 3. Consegnalo solo nel modulo sicuro che si apre su richiesta, mai in chat.
 
-Il resto (caricare il server, scriverne l'indirizzo in `web/src/netcfg.js`, provarlo, pubblicare) lo faccio io. Il token
-si può revocare in qualsiasi momento dalla stessa pagina.
+Il resto (caricare il server, scriverne l'indirizzo, provarlo, pubblicare) lo faccio io. Il token si può revocare in
+qualsiasi momento dalla stessa pagina.
+
+In `web/src/netcfg.js` gli interruttori sono due, e il primo non accende il secondo:
+
+| Riga | Che cosa accende |
+| --- | --- |
+| `SERVER = 'wss://…'` | solo le sfide dal vivo |
+| `ACCOUNTS = true` | in più, sullo stesso server, account, allenamento online, Coins, gemme, «Vetrina online», acquisti |
+
+Con il solo `SERVER` di account e negozio non si vede niente e non si chiede niente, e nessun account nasce. Dopo ogni
+modifica: `node tools/make_sw.mjs`.
 
 Per chi programma, dalla cartella `server/`:
 
@@ -90,12 +123,16 @@ npm run deploy:staging   # lo pubblica per provarlo; `npm run deploy` per i gioc
 
 Tutti i passi, con i negozi e le chiavi, sono in [server/README.md](../server/README.md).
 
-In locale il gioco lo usa con `?server=ws://127.0.0.1:8787`; quell'indirizzo vale solo su `localhost`.
-Quando cambiano le regole del combattimento va ripubblicato anche il server.
+In locale il gioco lo usa con `?server=ws://127.0.0.1:8787`, e si accende tutto; con `?server=ws://127.0.0.1:8787&accounts=no`
+solo le sfide dal vivo. Vale solo su `localhost`.
+
+**Server e gioco devono essere della stessa versione**: le regole del combattimento sono in tutti e due. Quando cambiano,
+prima si ricarica il server e subito dopo si pubblica il gioco.
 
 ## Che cosa manca per il multiplayer completo
 
 Account e profilo, ricerca avversari, gradi, classifiche, stagioni, tornei, storico, ricompense; controllo di chi usa
 programmi per giocare al posto suo; limite alle interruzioni ripetute; informativa sulla privacy. Sono le Fasi 5–7.
 
-Il link d'invito apre il browser, non l'app nella schermata Home: chi gioca dall'app deve scrivere il codice.
+Il link d'invito apre il browser, non l'app nella schermata Home: chi gioca dall'app copia il messaggio e lo incolla in
+Multiplayer. L'invito lo dice.

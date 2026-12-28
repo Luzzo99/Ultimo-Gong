@@ -8,7 +8,7 @@ import { Clips } from './clips.js';
 import { count as lit, LEVELS } from './games.js';
 import { LOOKS } from './looks.js';
 import { here, need } from './more.js';
-import { serverUrl } from './netcfg.js';
+import { accountsUrl } from './netcfg.js';
 import { deckOf, keepDeck, keepOwned } from './owned.js';
 import { menu } from './pages.js';
 import { RULES } from './replay.js';
@@ -33,7 +33,7 @@ export const makeKey = () => [...crypto.getRandomValues(new Uint8Array(12))].map
 export class Account {
   constructor(app) {
     Object.assign(this, { app, token: '', state: null, at: 0, career: null, busy: false, playing: null, sent: null, deal: null, ticker: 0 }); try { this.token = localStorage.getItem(TOKEN) || ''; } catch { /* private mode: until the page is closed */ } if (this.token) shell.keep('token', this.token); else this.token = shell.kept('token');
-    this.host = serverUrl().replace(/^ws/, 'http').replace(/\/+$/, ''); this.till = new Till(this); this.clips = new Clips(this);
+    this.host = accountsUrl().replace(/^ws/, 'http').replace(/\/+$/, ''); this.till = new Till(this); this.clips = new Clips(this);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && this.here) this.refresh(); }); // while the phone sleeps its clock may stand still
   }
   /** His own boxer: the face and the guard of the career, nothing else of it. */
