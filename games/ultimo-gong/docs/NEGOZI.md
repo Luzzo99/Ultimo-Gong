@@ -260,7 +260,7 @@ Sono **proposte**, scritte guardando che cosa fa il codice. Le confermi tu: una 
 | Sesso, droga, parolacce, paura | No |
 | Gioco d'azzardo, scommesse, oggetti a sorpresa a pagamento | No, nessuno |
 | Acquisti nel gioco | Sì, da 0,99 € a 49,99 €, con un limite di 100 € al mese per profilo |
-| Offerte a tempo | Il gioco le sa fare. Se non le usi, scrivi no. In Europa possono alzare la fascia |
+| Offerte a tempo | Con soldi veri nessuna. In carriera un pezzo a settimana costa il 20% in meno, in Monete che si guadagnano giocando, senza un tempo che scorre. Il negozio online le sa fare: se non le usi, scrivi no. In Europa possono alzare la fascia |
 | Pubblicità | Sì |
 | I giocatori si incontrano | Sì, solo con un codice dato a un amico. Si vedono il nome del pugile e le mosse. Niente chat, foto o voce |
 | Posizione condivisa, incontri | No |

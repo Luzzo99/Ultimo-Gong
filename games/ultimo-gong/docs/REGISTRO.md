@@ -1,6 +1,6 @@
 # Registro del progetto
 
-Aggiornato il 27 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO GONG).
+Aggiornato il 28 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO GONG).
 
 ## Fatto e online
 
@@ -36,19 +36,16 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   gesti nuovi; chi ha già una carriera li vede una volta. Vedi [COMANDI-5](COMANDI-5.md).
 - **Gancio orizzontale**: il guantone gira in piano, con anca e busto; la testa di chi lo prende va dalla parte giusta.
 - **Base di economia, divisioni, potenziamenti e ripresa di un incontro**: le regole, il salvataggio versione 3 e i punti dove le parti
-  nuove si attaccano. Dal gioco si vedono poche cose: le borse si contano in Monete, le Impostazioni hanno un terzo volume
-  («Ambiente»), alcuni pezzi già in vendita dicono anche Precisione, Recupero o Equilibrio, e il pezzo in offerta della settimana costa
-  il 20% in meno, col prezzo di prima barrato. I premi delle divisioni si vedono arrivare: quelli già guadagnati li dice Ada nella pagina
-  principale, una volta; quelli nuovi stanno sulla pagina del risultato. Missioni, gemme, completi nuovi e divisioni sono già contati nel
-  salvataggio ma non hanno ancora una pagina: non va pubblicata da sola. Un salvataggio di prima si apre uguale, e la sua copia resta da
-  parte.
+  nuove si attaccano. Dal gioco si vedono: le borse in Monete, un terzo volume nelle Impostazioni («Ambiente»), tre qualità nuove sui
+  pezzi (Precisione, Recupero, Equilibrio) e il pezzo in offerta della settimana, che costa il 20% in meno col prezzo di prima barrato. I
+  premi delle divisioni già guadagnati li dice Ada nella pagina principale, una volta; quelli nuovi stanno sulla pagina del risultato. Un
+  salvataggio di prima si apre uguale, e la sua copia resta da parte.
 - **Base, dopo due revisioni**: ricominciare da capo non fa più pagare due volte le missioni del giorno e della settimana, né qui né dal
   gioco di prima; una carriera rovinata si riprende dalla più avanti delle sue copie; un telefono con la data molto avanti alla prima
   apertura non regala giorni; le impostazioni nuove restano dopo una visita al gioco di prima. Il suggerimento non copre più il terzo
   pulsante, la scritta in orizzontale non copre più le barre, i bersagli piccoli sono a 44 punti, e la domanda prima di cancellare la
   carriera dice che cosa resta.
-- **Suono: colpi, pubblico, luoghi**. Il gancio e il montante hanno un suono loro: per ora si sentono al sacco, negli incontri
-  arrivano con la parte che li chiama. In palestra si sentono l'aria della stanza e, ogni tanto, qualcuno che si allena in fondo; nella
+- **Suono: colpi, pubblico, luoghi**. Il gancio e il montante hanno un suono loro, al sacco e negli incontri. In palestra si sentono l'aria della stanza e, ogni tanto, qualcuno che si allena in fondo; nella
   corsa il mare, un gabbiano, e il fiato di chi corre, più forte e più svelto quando ne resta poco; alla corda il fischio della
   fune. Dopo un bel colpo il pubblico batte anche le mani, e qualcuno fischia. Tutto quello che è luogo o pubblico segue il volume
   «Ambiente», anche le voci del palazzetto da vicino, che prima seguivano «Effetti»: a zero tacciono e i colpi restano. Chi muove
@@ -56,6 +53,25 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   identici. Provato con prove automatiche, in Chromium e nel motore di Safari su Linux: pagina nascosta, pubblicità, telefonata finta,
   primo tocco. **Nessuno li ha ancora ascoltati**, e su un iPhone vero non sono stati provati: volumi e timbri vanno giudicati a
   orecchio.
+- **L'incontro della carriera: potenziamenti, rialzata, ripresa**:
+  - Potenziamenti in carriera: due al massimo in un incontro, all’angolo oppure dal segno in alto a sinistra (due tocchi, il primo dice che
+    cosa dà e quanto costa). Il segno è fuori dalla zona dei pugni: provato a dieci misure di schermo. Un dito che parte dal segno e si muove
+    gira la telecamera, come lì intorno, e non spende niente.
+  - Al KO il ring si ferma e si può scegliere: rialzarsi con un video, con 10 gemme, oppure finire lì. Una volta sola in un incontro. Il video
+    c’è solo se c’è una rete pubblicitaria: oggi non ce n’è una, e resta la scelta delle gemme.
+  - Vista quella pagina, l’incontro finisce solo se lo dice lui. Se il video non parte, se la rete è lenta o manca, o se il gioco viene chiuso
+    lì, la pagina resta, dice perché, chiede ancora il video da sola e lascia uscire con l’incontro in sospeso («Esci per ora»). Finisce da
+    sola soltanto la prima volta, quando la rete ha già risposto di no (o non c’è) e le gemme non bastano.
+  - La pagina non ascolta finché i pollici che battevano il conteggio non stanno fermi quattro decimi di secondo (due secondi al massimo).
+  - Quindi «pubblicità mai durante un incontro» ora vuol dire: mai durante la ripresa. Dopo un KO c’è un video solo per chi lo sceglie, e dopo
+    averlo visto non ne arriva un altro all’uscita. Privacy, termini e `docs/PUBBLICITA.md` lo dicono; le pagine in inglese sono tradotte a mano.
+  - Chiudere il gioco non fa più perdere: l’incontro resta da parte com’era (vita, conto, potenziamenti usati) e si riprende. Finché aspetta,
+    un altro incontro della carriera chiede prima: Riprendi, Rinuncia, Non ora. Solo Rinuncia scrive la sconfitta. La domanda sta sopra a
+    qualunque pagina (prima la riga in fondo al manifesto dell’avversario copriva «Non ora»), e due tocchi svelti non la fanno rispondere.
+  - Se dopo un aggiornamento l’incontro non si può più leggere, non conta e le Monete e le gemme spese tornano.
+  - Niente di tutto questo con un amico, negli incontri liberi e nella lezione.
+  - Prove: `tests/kill.test.mjs`, `tests/ringside.test.mjs`; nel browser `node tests/closed.mjs [close|chance|door|mark|turn|none|friend]`;
+    quanto valgono i potenziamenti `node tests/worth.mjs 80 home`. Mai provato su un telefono vero né con un video pubblicitario vero.
 - **Pagine della carriera, prima metà**: dalla targa col volto nella pagina principale si apre il **Profilo** (numeri, qualità, pezzi
   addosso con il loro bonus, mosse che usa); da «Carriera» si aprono le **Divisioni** (una pagina per ognuna delle cinque: il suo
   campione, gli obiettivi con quanto manca e quanto pagano, tutti i suoi incontri) e i **Tornei** (il tabellone, il premio, la mossa che
@@ -79,6 +95,12 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   si può raddoppiare la borsa di un incontro vinto o prendere qualche gemma guardando un video fino in fondo: **oggi la rete non c'è,
   e quei pulsanti non esistono**. Le Monete e le gemme della carriera non si comprano con
   soldi veri, e nessuna pagina lo lascia credere.
+- **Le tre parti insieme** (suono, incontro, pagine). Quello che si è visto solo unendole, e che ora è a posto: un incontro lasciato a
+  metà si vede nella pagina principale («Riprendi: ripresa 2», «Contro Bullone») e in «Carriera», dove il manifesto, la riga di Ada e il
+  pulsante rosso sono i suoi; prima si scopriva solo cominciandone un altro. Il suono torna solo se c'è qualcuno ad ascoltarlo: non dietro
+  un'altra app alla fine di un video, né sulla pagina di errore. La striscia della pubblicità, quando ci sarà, resta fuori dall'Inventario
+  della carriera. La domanda delle statistiche, l'informativa e le condizioni dicono anche delle Monete e dei video della carriera.
+  Prove: `tests/joined.test.mjs`.
 
 ## Pronto, ma spento
 
@@ -138,30 +160,13 @@ Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualit�
 - L'apertura del gioco è più lunga di prima (circa 9 s contro 6 nelle misure al computer, senza scheda grafica): il menu prepara tutte le scene.
 - Sul tuo iPhone, dal video: circa 38–47 immagini al secondo durante l'incontro. La causa non è nota: serve il
   testo di **Opzioni › Prova di fluidità** dopo un incontro.
-- App nativa mai compilata; controller provati solo simulati.
+- App mai provate su un telefono vero; quella per iPhone si compila, ma la sua prova completa non è ancora passata per intero. Controller provati solo
+  simulati.
 
 ## Prossimi interventi
 
-1. Accendere il server: incontro tra due telefoni veri e sedute online.
-2. Fase 5: account veri, con registrazione e recupero.
-
-## L’incontro: potenziamenti, rialzata, ripresa
-
-- Potenziamenti in carriera: due al massimo in un incontro, all’angolo oppure dal segno in alto a sinistra (due tocchi, il primo dice che
-  cosa dà e quanto costa). Il segno è fuori dalla zona dei pugni: provato a dieci misure di schermo. Un dito che parte dal segno e si muove
-  gira la telecamera, come lì intorno, e non spende niente.
-- Al KO il ring si ferma e si può scegliere: rialzarsi con un video, con 10 gemme, oppure finire lì. Una volta sola in un incontro. Il video
-  c’è solo se c’è una rete pubblicitaria: oggi non ce n’è una, e resta la scelta delle gemme.
-- Vista quella pagina, l’incontro finisce solo se lo dice lui. Se il video non parte, se la rete è lenta o manca, o se il gioco viene chiuso
-  lì, la pagina resta, dice perché, chiede ancora il video da sola e lascia uscire con l’incontro in sospeso («Esci per ora»). Finisce da
-  sola soltanto la prima volta, quando la rete ha già risposto di no (o non c’è) e le gemme non bastano.
-- La pagina non ascolta finché i pollici che battevano il conteggio non stanno fermi quattro decimi di secondo (due secondi al massimo).
-- Quindi «pubblicità mai durante un incontro» ora vuol dire: mai durante la ripresa. Dopo un KO c’è un video solo per chi lo sceglie, e dopo
-  averlo visto non ne arriva un altro all’uscita. Privacy, termini e `docs/PUBBLICITA.md` lo dicono; le pagine in inglese sono tradotte a mano.
-- Chiudere il gioco non fa più perdere: l’incontro resta da parte com’era (vita, conto, potenziamenti usati) e si riprende. Finché aspetta,
-  un altro incontro della carriera chiede prima: Riprendi, Rinuncia, Non ora. Solo Rinuncia scrive la sconfitta. La domanda sta sopra a
-  qualunque pagina (prima la riga in fondo al manifesto dell’avversario copriva «Non ora»), e due tocchi svelti non la fanno rispondere.
-- Se dopo un aggiornamento l’incontro non si può più leggere, non conta e le Monete e le gemme spese tornano.
-- Niente di tutto questo con un amico, negli incontri liberi e nella lezione.
-- Prove: `tests/kill.test.mjs`, `tests/ringside.test.mjs`; nel browser `node tests/closed.mjs [close|chance|door|mark|turn|none|friend]`;
-  quanto valgono i potenziamenti `node tests/worth.mjs 80 home`. Mai provato su un telefono vero né con un video pubblicitario vero.
+1. Mettere online la versione nuova, dopo il tuo sì: le parti di «Fatto, non ancora online» vanno insieme.
+2. Provarla su un telefono vero: suoni a orecchio, fluidità, gesti.
+3. Materiale per Google Play, prova delle due app con questa versione, rapporto finale.
+4. Accendere il server: incontro tra due telefoni veri e sedute online.
+5. Fase 5: account veri, con registrazione e recupero.
