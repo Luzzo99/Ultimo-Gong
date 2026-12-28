@@ -77,6 +77,12 @@ test('how hot the phone is and whether it saves power go to the page, and nowher
   assert.deepEqual([...code.matchAll(/Logger\([^)]*\)\.\w+\("([^"]*)"/g)].map((m) => m[1].replace(/\\\(\w+, privacy: \.public\)/g, '…')), ['hello, version … (…)'], 'a build for the shop writes one line, and it says only which one it is');
 });
 
+const YML = new URL('../../../.github/workflows/oath-ios.yml', import.meta.url);
+test('a push asks for both machines that are free, and never for one that is paid for', { skip: !fs.existsSync(YML) }, () => {
+  const y = fs.readFileSync(YML, 'utf8'), free = ['macos-26-intel', 'macos-26'];
+  assert.deepEqual(JSON.parse(/\|\| '(\[[^\]]+\])'\) \}\}/.exec(y)[1]), free); assert.ok(y.includes(`options: [${free.join(', ')}]`)); assert.deepEqual([...y.matchAll(/runs-on: (.+)/g)].map((m) => m[1]), ['${{ matrix.mac }}']); assert.ok(!/macos-[\w.-]*large/.test(y));
+});
+
 test('the till of the tests is the one of the server', () => {
   const M = CONFIG.market, all = products(); assert.equal(fs.readFileSync(FILE, 'utf8'), made(), 'node tools/make_storekit.mjs');
   assert.equal(new Set(all.map((p) => p.product)).size, all.length); const eur = Object.fromEntries(all.map((p) => [p.id, p.eur]));
