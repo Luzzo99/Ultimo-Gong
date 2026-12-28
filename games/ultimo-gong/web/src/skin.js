@@ -65,6 +65,18 @@ const toTex = (px, n, srgb = true) => {
 // Coverage by single hairs: sparse dots at the edge, almost solid in the middle.
 const fol = (d, w) => { const t = Math.min(1, Math.max(0, (d * 1.35 - w) / 0.4 + 0.3)); return Math.min(1, d * 1.2) * (0.38 + 0.62 * t); };
 
+const bell = (x, w) => Math.exp(-(x * x) / (w * w)), step3 = (x, a, b) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+/** Where the hair begins: how far its edge moves down the forehead (+) or back over the skull (-), by the way round the head (0 the middle of the forehead, 1 the nape). 0.01 is 4 mm. */
+const LINES = {
+  peak: (t) => 0.020 * bell(t, 0.050) - 0.012 * bell(t - 0.115, 0.05), deep: (t) => -0.046 * bell(t - 0.120, 0.085),
+  high: (t) => -0.038 * (1 - step3(t, 0.17, 0.33)), round: (t) => 0.050 * bell(t - 0.150, 0.055) + 0.012 * bell(t, 0.09), low: (t) => 0.030 * (1 - step3(t, 0.15, 0.32)),
+};
+export const HAIRLINES = Object.keys(LINES);
+
+const EAR = [0.595, 0.405, 0.050, 0.045];
+/** The hair as if its edge were `away` texels further on; past the top of the head it stays what it is there. */
+const hairAt = (a, m, x, away) => { const X = Math.min(N - 1.001, Math.max(0, x - away)), i = Math.floor(X), f = X - i, o = m - x * 4; return a[o + i * 4] * (1 - f) + a[o + i * 4 + 4] * f; };
+
 /** rgb = albedo, a = roughness. q = 2: one pixel in four, for who is never seen from near. into: the pictures of the same head with another haircut: only the texels where something
  *  can grow are painted again (hair, eyebrows, beard: under half of them). */
 function composeHead(L, q = 1, into = null) {
@@ -76,10 +88,12 @@ function composeHead(L, q = 1, into = null) {
   const warm = [['nose', 0.020, 0.9], ['cheekL', 0.030, 0.75], ['cheekR', 0.030, 0.75], ['mouth', 0.036, 0.35], ['eyeL', 0.022, 0.30], ['eyeR', 0.022, 0.30]]
     .map(([k, rad, w]) => [((FACE_UV[k][0] - HEAD[0]) / HEAD[2]) * N, ((FACE_UV[k][1] - HEAD[1]) / HEAD[2] + 1) * N, (rad / HEAD[2]) * N, w * 0.6 * (1 - dk * 0.55)]);
   const be = L.beard, root = L.hair.root ?? 0.72, shade = (STYLES[L.hair.style] || STYLES.buzz).root;
+  const line = LINES[L.hair.line], shaved = L.hair.style === 'bald' ? 1 : 0, fold = shaved ? 1 : 0.4, stub = shaved * (0.52 - 0.14 * dk) * (1 - 0.18 * Math.min(1, (hc[0] + hc[1] + hc[2]) / 420));
   for (let y = 0; y < M; y += q) {
-    const half = y < N ? N - 1 - y : y - N, zones = warm.filter((z) => Math.abs(y - z[1]) < z[2] * 2); // half: rows away from the middle of the face
+    const half = y < N ? N - 1 - y : y - N, away = line ? line(half / N) * N : 0, zones = warm.filter((z) => Math.abs(y - z[1]) < z[2] * 2); // half: rows away from the middle of the face
     for (let x = 0; x < N; x += q) {
-      const m = ((N - 1 - half) * N + x) * 4, o = ((y / q) * H + x / q) * 4, i1 = (y % S) * S + (x % S); if (into && !(a[m] | a[m + 1] | b[m] | b[m + 1] | b[m + 2])) continue;
+      const m = ((N - 1 - half) * N + x) * 4, o = ((y / q) * H + x / q) * 4, i1 = (y % S) * S + (x % S); if (into && !(a[m] | a[m + 1] | b[m] | b[m + 1] | b[m + 2]) && !(half < N * 0.36 && x < N * 0.46)) continue;
+      const ha = away ? hairAt(a, m, x, away) : a[m];
       const w = white[i1], w2 = white[((y * 3) % S) * S + ((x * 3 + 77) % S)], md = mid[((y >> 1) % S) * S + ((x >> 1) % S)], bg = big[((y >> 2) % S) * S + ((x >> 2) % S)];
       const mott = 1 + (md - 0.5) * 0.04 + (bg - 0.5) * 0.04 + (w - 0.5) * 0.03, tm = ((M - 1 - y) * N + x) * 4;
       let r = sk[0] * mott * (1 + (tint[tm] / 178.5 - 1) * soft), g = sk[1] * mott * (1 + (tint[tm + 1] / 178.5 - 1) * soft), bl = sk[2] * mott * (1 + (tint[tm + 2] / 178.5 - 1) * soft), ro = 0.50 + (md - 0.5) * 0.12;
@@ -97,12 +111,16 @@ function composeHead(L, q = 1, into = null) {
       }
       const br = a[m + 1] / 255 * (L.brow ?? 1);
       if (br > 0.02) { const k = fol(br * 1.05, w2) * 0.88; r += (bc[0] - r) * k; g += (bc[1] - g) * k; bl += (bc[2] - bl) * k; ro += (0.7 - ro) * k; }
-      const h = a[m] / 255;
+      const up = c[m] / 127.5 - 1, back = c[m + 1] / 255; // how high on the head (0 the eyes, 1 the top), how far round it (0 the face, 1 the nape)
+      if (back > 0.6 && up < -0.4) { const k = fold * step3(back, 0.64, 0.78) * Math.max(bell(up + 0.68 + (bg - 0.5) * 0.06, 0.036), 0.7 * bell(up + 0.50 + (bg - 0.5) * 0.06, 0.034)), li2 = fold * step3(back, 0.64, 0.78) * bell(up + 0.59, 0.045) * 0.08; r *= 1 - 0.38 * k + li2; g *= 1 - 0.52 * k + li2; bl *= 1 - 0.56 * k + li2; ro += 0.12 * k; } // the nape folds twice
+      const er = bell((x - EAR[0] * N) / N, EAR[2]) * bell((half - EAR[1] * N) / N, EAR[3]); if (er > 0.03) { r *= 1 - 0.10 * er; g *= 1 - 0.24 * er; bl *= 1 - 0.27 * er; } // ears: more blood under thinner skin
+      const h = ha / 255;
+      if (stub > 0 && h > 0.01) { const k = h * stub * (1 - 0.62 * step3(up, 0.30, 0.85)) * (0.86 + 0.28 * w); r += (hc[0] * 0.55 + sk[0] * 0.18 - r) * k; g += (hc[1] * 0.60 + sk[1] * 0.18 - g) * k; bl += (hc[2] * 0.68 + sk[2] * 0.20 - bl) * k; ro += (0.66 - ro) * h * 0.75; } // a shaved head: the shadow of what would grow, denser where it still does
       if (h > 0.01 && root > 0) { const k = fol(h, w) * root * (shade ? shade(c[m] / 127.5 - 1) * (0.75 + 0.5 * w2) : 1); r += (hc[0] - r) * k; g += (hc[1] - g) * k; bl += (hc[2] - bl) * k; ro += (0.66 - ro) * k; }
       out[o] = r; out[o + 1] = g; out[o + 2] = bl; out[o + 3] = ro * 255;
       if (y < N) continue;
       const i = (((half / q) | 0) * H + x / q) * 2;
-      hairMap[i] = a[m] * (L.hair.len > 0 ? 1 : 0);
+      hairMap[i] = ha * (L.hair.len > 0 ? 1 : 0);
       hairMap[i + 1] = be.len > 0 ? Math.min(255, Math.max(b[m] * be.must, b[m + 1] * be.chin, b[m + 2] * be.jaw)) : 0;
     }
   }
@@ -411,7 +429,7 @@ export function makeHair(geo, mat, J, layers = 9) {
         // Locks: uneven length and shade, or short hair reads as a rubber cap.
         vec2 lk = hv * mix(uLock.xy, vec2(130.0), bdOnly); float c1 = vns(lk), c2 = vns(lk * 2.3 + 17.0); gLock = vec3(c1 - 0.5, c2 - 0.5, mix(uLock.z, 0.3, bdOnly));
         ln *= mix(1.0, 0.58 + 0.42 * c1 + 0.30 * c2, gLock.z);
-        vec2 cell = hv * mix(uCells, vec2(400.0), bdOnly); vec2 id = floor(cell); float rn = hsh(id), r2 = hsh(id + 71.0);
+        vec2 cell = hv * mix(uCells, vec2(250.0, 430.0), bdOnly); vec2 id = floor(cell); float rn = hsh(id), r2 = hsh(id + 71.0);
         float fine = smoothstep(0.30, 0.85, length(fwidth(cell)) * 0.7071); rn = mix(rn, 0.5, fine); r2 = mix(r2, 0.5, fine); // hair finer than a point of the picture is its own mean
         vec2 f = fract(cell) - 0.5 + (vec2(rn, r2) - 0.5) * 0.45;
         float tip = ln * (0.55 + 0.45 * rn);
@@ -419,13 +437,13 @@ export function makeHair(geo, mat, J, layers = 9) {
         float cover = (1.0 - rel) * 0.85 * uDense + 0.12;
         float edge = cover - length(f);
         if (rel > 1.0 || (edge < -0.12 && fine < 0.02)) discard;
-        vec3 hcol = mix(uHairCol, uGrey, (1.0 - smoothstep(0.25, 0.6, vH)) * 0.8 * mix(smoothstep(0.15, 0.55, r2), 0.65, fine));
+        vec3 hcol = mix(uHairCol, uGrey, (1.0 - smoothstep(0.25, 0.6, vH)) * 0.8 * smoothstep(0.12, 0.88, c2 * 0.65 + r2 * 0.35)); // grey by strands
         hcol = mix(hcol, uBeardCol, bdOnly);
-        diffuseColor.rgb = hcol * (0.30 + 0.95 * vShell.x / max(ln, 0.05)) * (0.75 + 0.5 * r2) * mix(1.0, 0.45 + 1.1 * c2, gLock.z * 0.8);
+        diffuseColor.rgb = hcol * (0.30 + 0.95 * vShell.x / max(ln, 0.05)) * (0.75 + 0.5 * r2) * mix(1.0, 0.40 + 0.7 * c1 + 0.5 * c2, gLock.z * 0.8);
         diffuseColor.a = mix(smoothstep(-0.12, 0.10, edge), clamp(3.14159 * cover * cover, 0.0, 1.0) * smoothstep(1.0, 0.75, rel), fine); if (diffuseColor.a < 0.02) discard;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(1.0, 0.66, vShell.x);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        normal = normalize(normal + (viewMatrix * vec4(gLock.x, gLock.y * 0.4, gLock.y, 0.0)).xyz * (0.35 + 0.5 * gLock.z));`)
+        normal = normalize(normal + (viewMatrix * vec4(gLock.x * 1.7, gLock.y * 0.3, gLock.y * 0.6, 0.0)).xyz * (0.35 + 0.8 * gLock.z)); // what is as wide as a lock catches the light, what is as thin as a hair would only crawl`)
       .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, vec3(0.0), uGhost);
         #include <opaque_fragment>`);
   };
@@ -440,7 +458,7 @@ export function eyeMaterial(col = '#4a2f1b') {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 256;
   const g = c.getContext('2d'), r = mulberry(9);
-  g.fillStyle = '#e4dcd4'; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = '#cfc4b8'; g.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 46; i++) { // fine veins towards the corners
     const a = r() * 6.28, x = 128 + Math.cos(a) * 126, y = 128 + Math.sin(a) * 126;
     g.strokeStyle = `rgba(170,60,50,${0.10 + r() * 0.14})`; g.lineWidth = 0.8; g.beginPath(); g.moveTo(x, y);
@@ -452,9 +470,12 @@ export function eyeMaterial(col = '#4a2f1b') {
   g.fillStyle = gr; g.beginPath(); g.arc(128, 128, R, 0, 7); g.fill();
   for (let i = 0; i < 90; i++) { const a = r() * 6.28; g.strokeStyle = r() > 0.5 ? 'rgba(255,230,190,.16)' : 'rgba(0,0,0,.2)'; g.lineWidth = 1; g.beginPath(); g.moveTo(128 + Math.cos(a) * 20, 128 + Math.sin(a) * 20); g.lineTo(128 + Math.cos(a) * (R - 5), 128 + Math.sin(a) * (R - 5)); g.stroke(); }
   g.fillStyle = '#050404'; g.beginPath(); g.arc(128, 128, 20, 0, 7); g.fill();
+  // The upper lid throws its shadow on the ball, the corners lie in the dark of the socket, and along the lower lid stands a line of water.
+  const lid = g.createLinearGradient(0, 40, 0, 190); lid.addColorStop(0, 'rgba(30,14,10,.92)'); lid.addColorStop(0.30, 'rgba(34,16,12,.72)'); lid.addColorStop(0.56, 'rgba(40,20,14,.16)'); lid.addColorStop(1, 'rgba(60,28,20,.10)'); g.fillStyle = lid; g.fillRect(0, 0, 256, 256);
+  const side = g.createRadialGradient(128, 138, 62, 128, 138, 126); side.addColorStop(0, 'rgba(70,26,18,0)'); side.addColorStop(1, 'rgba(60,20,14,.60)'); g.fillStyle = side; g.fillRect(0, 0, 256, 256);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.04 });
+  const m = new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.42, clearcoat: 0.85, clearcoatRoughness: 0.03, envMapIntensity: 0.55 });
   return (eyeCache[col] = m);
 }
 

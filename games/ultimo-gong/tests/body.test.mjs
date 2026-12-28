@@ -57,3 +57,20 @@ test('the thread of a glove knows how far along its seam it is, and the leather 
     assert.ok(worst < 1e-4, 'two points of a seam are never further apart along it than they are');
   }
 });
+
+test('every opponent has a face of his own, a few millimetres of it, and nothing but his head knows', async () => {
+  const { boxerGeometry, carve, pushes } = await import('../web/src/mesh.js'), { HAIRLINES } = await import('../web/src/skin.js'), withFace = Object.keys(LOOKS).filter((id) => LOOKS[id].face), seen = new Set();
+  assert.ok(withFace.length > 50); assert.ok(!Object.keys(LOOKS).some((id) => id.startsWith('p_') && LOOKS[id].face), 'whoever the player is keeps the face he chose'); for (const id in LOOKS) if (LOOKS[id].line) assert.ok(HAIRLINES.includes(LOOKS[id].line), id);
+  for (const id of withFace) { assert.equal(LOOKS[id].face.length, 8, id); for (const v of LOOKS[id].face) assert.ok(Math.abs(v) <= 4, id); seen.add(LOOKS[id].face.join()); } assert.ok(seen.size > withFace.length * 0.9, 'no two alike');
+  for (const id of ['metronomo', 'bullone', 'cemento', 'santoro']) for (const level of [0, 1]) {
+    const a = boxerGeometry(id, level).geometry, b = boxerGeometry(id, level).geometry; carve(b, LOOKS[id].face); const p = a.attributes.position, q = b.attributes.position, n = b.attributes.normal, chin = Math.min(...pushes(a).map((o) => o.at[1])); let most = 0, moved = 0, body = 0; // a short neck follows the jaw, the shoulders do not
+    for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i) - q.getX(i), p.getY(i) - q.getY(i), p.getZ(i) - q.getZ(i)); most = Math.max(most, d); if (d > 1e-5) moved++; if (p.getY(i) < chin - 0.06) body = Math.max(body, d); assert.ok(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 0.02, 'a normal is as long as one'); }
+    assert.ok(moved > 40 && most < 0.007 && body < 0.0002, `${id} ${level}: ${moved} points, ${(most * 1000).toFixed(1)} mm, at the shoulders ${(body * 1000).toFixed(1)} mm`);
+  }
+  const one = make('santoro').body.geometry.attributes.position.array, two = make('santoro').body.geometry.attributes.position.array; assert.deepEqual([...one.slice(-300)], [...two.slice(-300)], 'the second time that he comes he is the same man'); // nothing piles up on a shape that is shared
+});
+
+test('the shade between the legs of the trunks grows row by row: no line where the inside begins', async () => {
+  const { shortsGeometry } = await import('../web/src/gear.js'), g = shortsGeometry('metronomo'), a = g.attributes.inner, i = g.index.array, by = new Set(); for (let k = 0; k < a.count; k++) { const v = a.getX(k); assert.ok(v >= 0 && v <= 1); by.add(v.toFixed(2)); }
+  assert.ok(by.size >= 6); for (let t = 0; t < i.length; t += 3) for (let e = 0; e < 3; e++) { const d = Math.abs(a.getX(i[t + e]) - a.getX(i[t + (e + 1) % 3])); assert.ok(d < 0.42, String(d)); }
+});

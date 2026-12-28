@@ -17,6 +17,7 @@ from scipy.sparse.csgraph import connected_components
 sys.path.insert(0, os.path.dirname(__file__))
 from build_boxers import Builder, normals
 from roster import ROSTER
+from soften_masks import close
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "web", "assets")
 # The head island is symmetric, so its masks are folded along the middle of the face:
@@ -145,7 +146,7 @@ def main():
     jaw = ramp(hi - y + r, -0.4, 1.7) * ramp(y - lw + r, -0.2, 0.9) * (1 - ramp(az, 80, 86)) * (z > 3) * ~ear
     # Hair does not grow from the lips.
     keep = 1 - ramp(lips, 0.1, 0.6)
-    save("head_b.png", must * keep, chin * keep, jaw * keep)
+    save("head_b.png", *close(must * keep, chin * keep, jaw * keep, lips))
 
     # Where on the head a texel lies: height (0 eyes, 1 crown) and direction (0 front, 1 back).
     small = lambda a: a.reshape(256, 4, 256, 4).mean((1, 3))

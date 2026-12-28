@@ -1,6 +1,6 @@
 // One complete boxer: body, hair, eyes, mouthguard, gloves, boots and trunks on a rig.
 import * as THREE from 'three';
-import { boxerGeometry, MORPHS } from './mesh.js';
+import { boxerGeometry, carve, MORPHS, pushes } from './mesh.js';
 import { Rig } from './rig.js';
 import { bootMaterial, bootsGeometry, gloveGeometry, gloveMaterial, gloveShadow, mittGeometry, mittMaterial, shortsGeometry, shortsMaterial, trousers, trousersGeometry, worn } from './gear.js';
 import { eyeGeometry, eyeMaterial, FACE_UV, groomSkin, makeHair, makeSkin, trim, wearKit } from './skin.js';
@@ -48,7 +48,7 @@ export class Fighter {
     this.group = new THREE.Group();
     this.group.matrixAutoUpdate = false;
     const cut = look.clothes ? 0 : look.cut ?? 1;
-    const { geometry, J, eye, height } = boxerGeometry(id, level, cut);
+    const { geometry, J, eye, height } = boxerGeometry(id, level, cut), own = look.face ? { by: look.face, at: pushes(geometry) } : null; this.own = own; if (own) carve(geometry, own.by, own.at); // his face, before anything is measured on it
     this.J = J;
     this.height = height;
     this.rig = new Rig(J);
@@ -81,7 +81,7 @@ export class Fighter {
     this.body = layer(skinned(geometry, this.skinMat, shadow && !level), 0);
     this.morph = this.body.morphTargetInfluences;
     this.owned = [geometry, this.skinMat];
-    const light = level ? boxerGeometry(id, 0, cut).geometry : geometry;
+    const light = level ? boxerGeometry(id, 0, cut).geometry : geometry; if (own && light !== geometry) carve(light, own.by, own.at);
     if (level && shadow) { // the light mesh casts the shadow and nobody but the lamp sees it, the refined one is drawn
       const g = light.clone();
       g.morphAttributes = {};
@@ -146,7 +146,7 @@ export class Fighter {
    */
   groom(look) {
     const was = this.look, cut = (l) => JSON.stringify([l.hair.style, l.hair.len, l.beard]), key = (l) => JSON.stringify([l.hair, l.beard, l.browCol]); if (key(look) === key(was)) return false;
-    groomSkin(this.skinMat, look); this.body0 ||= boxerGeometry(this.id, 0, look.clothes ? 0 : look.cut ?? 1).geometry;
+    groomSkin(this.skinMat, look); if (!this.body0) { this.body0 = boxerGeometry(this.id, 0, look.clothes ? 0 : look.cut ?? 1).geometry; if (this.own) carve(this.body0, this.own.by, this.own.at); }
     if (!this.hair) this.grow(this.body0); else {
       const old = this.hair.geometry, now = trim(this.hair, this.body0, this.skinMat, this.J, this.layers, cut(look) !== cut(was)); if (now !== old) this.hair.visible = !!now;
       if (now && now !== old) { this.owned[this.owned.indexOf(old)] = now; this.hair.geometry = now; old.dispose(); }

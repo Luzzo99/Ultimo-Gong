@@ -264,3 +264,38 @@ export function boxerGeometry(id, level = 1, cut = 0) {
   }
   return { geometry: g, J, eye: P.eye, height: P.h };
 }
+
+// ---- a face of one's own ----------------------------------------------------------
+// Where a face is pushed, how wide, and which way at +1: [u, distance from the middle of the face (0: one place only), radius in metres, x, y, z]. The middle of the face is at v = 0.4833.
+const PUSH = [
+  [0.814, 0.038, 0.0155, 0, -0.25, 1], //  brow: heavy, or flat
+  [0.852, 0, 0.0160, 0, 0, 1], //           bridge of the nose: high, or sunk
+  [0.884, 0.0217, 0.0125, 1, 0, 0.1], //    wings of the nose
+  [0.862, 0.0817, 0.0240, 0.85, 0.1, 0.5], // cheekbones
+  [0.912, 0.0850, 0.0290, 1, -0.1, 0.1], // corner of the jaw
+  [0.940, 0, 0.0230, 0, -0.35, 0.95], //    chin
+  [0.850, 0.1458, 0.0230, 1, 0, -0.35], //  ears: they stand out, or lie flat
+  [0.872, 0, 0.0170, 1, 0, 0], //           a nose that was broken
+];
+/** The places of PUSH on this very head. */
+export function pushes(g) {
+  const uv = g.attributes.uv, p = g.attributes.position, part = g.attributes.part, out = [];
+  for (const [u, d, w, x, y, z] of PUSH) for (const s of d ? [1, -1] : [1]) {
+    let best = 9, at = 0; for (let i = 0; i < uv.count; i++) { if (part.getX(i) < 0.5) continue; const e = (uv.getX(i) - u) ** 2 + (uv.getY(i) - 0.4833 - d * s) ** 2; if (e < best) { best = e; at = i; } }
+    out.push({ at: [p.getX(at), p.getY(at), p.getZ(at)], w, to: [x * s, y, z] });
+  }
+  return out;
+}
+/** Pushes the head of `g` by `face`, millimetres in the order of PUSH, four at the most: never so far that he becomes somebody else's body. Points move, normals turn with them. */
+export function carve(g, face, at = pushes(g)) {
+  const p = g.attributes.position.array, n = g.attributes.normal.array, k = []; let j = 0; for (let i = 0; i < PUSH.length; i++) for (let s = PUSH[i][1] ? 2 : 1; s > 0; s--) k[j++] = Math.min(4, Math.max(-4, face[i] || 0)) / 1000;
+  const low = Math.min(...at.map((o) => o.at[1])) - 0.08; g.attributes.normal.needsUpdate = g.attributes.position.needsUpdate = true;
+  for (let i = 0; i < p.length; i += 3) {
+    if (p[i + 1] < low) continue; let x = 0, y = 0, z = 0, a = n[i], b = n[i + 1], c = n[i + 2], hit = false;
+    for (let q = 0; q < at.length; q++) {
+      const o = at[q]; if (!k[q]) continue; const dx = p[i] - o.at[0], dy = p[i + 1] - o.at[1], dz = p[i + 2] - o.at[2], e = (dx * dx + dy * dy + dz * dz) / (o.w * o.w); if (e > 6) continue;
+      const v = Math.exp(-e) * k[q], t = (2 * v / (o.w * o.w)) * (n[i] * o.to[0] + n[i + 1] * o.to[1] + n[i + 2] * o.to[2]); x += o.to[0] * v; y += o.to[1] * v; z += o.to[2] * v; a += dx * t; b += dy * t; c += dz * t; hit = true;
+    }
+    if (hit) { const l = Math.hypot(a, b, c) || 1; p[i] += x; p[i + 1] += y; p[i + 2] += z; n[i] = a / l; n[i + 1] = b / l; n[i + 2] = c / l; }
+  }
+}

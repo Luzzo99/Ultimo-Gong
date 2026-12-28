@@ -355,7 +355,11 @@ function cloth(id, shape = null) {
     }
     const n = rp.length, A = { n, rp, quads, idx: new THREE.BufferAttribute(Uint16Array.from(idx), 1), uv: new THREE.BufferAttribute(Float32Array.from(ru), 2) };
     const inA = new Float32Array(n * 2), siA = new Uint8Array(n * 4), swA = new Float32Array(n * 4);
-    for (let r = 0; r < n; r++) { const v = rp[r]; inA[r * 2] = inner[v] / 255; inA[r * 2 + 1] = ao[v] / 255; for (let k = 0; k < 4; k++) { siA[r * 4 + k] = si[v * 4 + k]; swA[r * 4 + k] = sw[v * 4 + k] / 255; } }
+    // How deep between the legs: 0 on what is seen, 0.3 where the inside begins, 1 from five rows of points inwards. The shade grows with it, so that no line is drawn where the two meet.
+    const deep = new Float32Array(SHORTS.n).fill(-1), beside = Array.from({ length: SHORTS.n }, () => []); for (let q = 0; q < quads.length; q += 4) for (let k = 0; k < 4; k++) { const a = quads[q + k], b = quads[q + ((k + 1) % 4)]; beside[a].push(b); beside[b].push(a); }
+    let row = []; for (let v = 0; v < SHORTS.n; v++) if (inner[v] <= 127) { deep[v] = 0; row.push(v); }
+    for (let d = 1; row.length; d++) { const t = Math.min(1, (d - 1) / 5), next = []; for (const v of row) for (const o of beside[v]) if (deep[o] < 0) { deep[o] = 0.3 + 0.7 * t * t * (3 - 2 * t); next.push(o); } row = next; }
+    for (let r = 0; r < n; r++) { const v = rp[r]; inA[r * 2] = Math.max(0, deep[v]); inA[r * 2 + 1] = ao[v] / 255; for (let k = 0; k < 4; k++) { siA[r * 4 + k] = si[v * 4 + k]; swA[r * 4 + k] = sw[v * 4 + k] / 255; } }
     A.inner = new THREE.BufferAttribute(inA, 2); A.si = new THREE.BufferAttribute(siA, 4); A.sw = new THREE.BufferAttribute(swA, 4);
     // What lies between the legs, without its hem: the points that are smoothed on every body (see below), each with those around it.
     const uvY = (v) => uv[v * 2 + 1] / 30000, near = new Map(); for (let v = 0; v < SHORTS.n; v++) if (inner[v] > 127 && uvY(v) < 0.99) near.set(v, new Set());
@@ -643,7 +647,7 @@ export function shortsMaterial(look) {
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform sampler2D uCloth; uniform vec3 uInner; uniform float uSatin; varying vec2 vIn; varying vec2 vPat;')
       .replace('#include <map_fragment>', `
-        float seam = smoothstep(0.0, 0.25, vIn.x), isBand = clamp((${BAND} - vPat.y) / max(fwidth(vPat.y), 1e-6) + 0.5, 0.0, 1.0), ins = gl_FrontFacing ? seam * 0.85 : 1.0; // ins: the side of the cloth that nobody irons
+        float seam = smoothstep(0.0, 0.25, vIn.x), isBand = clamp((${BAND} - vPat.y) / max(fwidth(vPat.y), 1e-6) + 0.5, 0.0, 1.0), ins = gl_FrontFacing ? clamp(vIn.x / 0.7 - 0.43, 0.0, 1.0) * 0.8 : 1.0; // ins: the side of the cloth that nobody irons
         vec3 cl = mix(texture2D(uCloth, vPat).rgb, uInner, seam * (1.0 - smoothstep(${HEM - 0.004}, ${HEM + 0.004}, vPat.y))); // the hem goes all the way round the leg
         cl *= 0.80 / max(0.80, max(cl.r, max(cl.g, cl.b))); // white cloth keeps its folds in the light
         if (!gl_FrontFacing) cl *= 0.42;
