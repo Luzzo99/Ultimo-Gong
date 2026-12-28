@@ -107,7 +107,7 @@ export class Fighter {
     }
     this.eyes = layer(rigid(eyeGeometry(), eyeMaterial(look.eyes), false, 2), 0.2); this.eyes.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.owned.push(this.eyes); // both in one draw
     this.sockets = [1, -1].map((s) => new THREE.Vector3(eye[0] * s, eye[1], eye[2]).sub(J.head)); this.ball = eye[3] * 0.985;
-    this.mouth = rigid(mouthguard(this.face.mouth), new THREE.MeshStandardMaterial({ color: look.guard || GUARD, roughness: 0.3, vertexColors: true }), false); layer(this.mouth, 0.2);
+    this.mouth = rigid(mouthguard(this.face.mouth), hollow(new THREE.MeshStandardMaterial({ color: look.guard || GUARD, roughness: 0.3, vertexColors: true })), false); layer(this.mouth, 0.2);
     const gm = look.mitts ? mittMaterial : gloveMaterial, gg = look.mitts ? mittGeometry : gloveGeometry;
     this.wear = { L: worn(), R: worn() }; // how each glove sits on its arm: see gear.js
     if (look.mitts) this.rig.wrist = null; // a coach holds the pads up with his wrists bent back
@@ -222,6 +222,8 @@ export class Fighter {
   }
 }
 
+/** Nothing shines in the dark behind a gum shield: there it is a metal as black as it is, which gives back no lamp. */
+const hollow = (m) => { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 1.0 - step(0.2, vColor.r);').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vColor.r < 0.2 ? 1.0 : roughness;'); }; m.customProgramCacheKey = () => 'mouth'; return m; };
 /** Curved gum shield just behind the lips and the dark hollow behind it, in head space. */
 function mouthguard(at) {
   const g = new THREE.BufferGeometry(), P = [], C = [], I = [], n = 14;
@@ -231,7 +233,7 @@ function mouthguard(at) {
     for (let r = 0; r < rows.length - 1; r++) for (let i = 0; i < n; i++) { const a = o + r * (n + 1) + i, b = a + n + 1; I.push(a, a + 1, b + 1, a, b + 1, b); }
   };
   strip([[-0.0085, 0.0], [-0.007, 0.0022], [0.007, 0.0022], [0.0085, 0.0]], 0.05, [1, 1, 1]);
-  strip([[-0.045, -0.006], [-0.020, -0.004], [0.012, -0.004]], 0.056, [0.05, 0.008, 0.01]);
+  strip([[-0.045, -0.022], [-0.020, -0.010], [0.012, -0.004]], 0.056, [0.05, 0.008, 0.01]); // it draws back as it goes down, or it comes out of a small chin
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   g.setIndex(I);

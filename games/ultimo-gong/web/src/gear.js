@@ -41,18 +41,21 @@ export function gloveGeometry(side = 1) {
 
 /** The normals of the leather come in 127 steps, which a glossy coat shows as facets: each takes half of what those around it say. Points that share their place count as one. */
 function smoothNormals(pos, nor, idx) {
-  const n = pos.length / 3, twin = new Int32Array(n), at = new Map(), sum = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const k = `${Math.round(pos[i * 3] * 1e5)} ${Math.round(pos[i * 3 + 1] * 1e5)} ${Math.round(pos[i * 3 + 2] * 1e5)}`; if (!at.has(k)) at.set(k, i); twin[i] = at.get(k); }
+  const n = pos.length / 3, twin = new Int32Array(n), at = new Map(), sum = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const k = ((Math.round(pos[i * 3] * 1e5) + 65536) * 131072 + Math.round(pos[i * 3 + 1] * 1e5) + 65536) * 131072 + Math.round(pos[i * 3 + 2] * 1e5) + 65536, o = at.get(k); if (o === undefined) at.set(k, twin[i] = i); else twin[i] = o; }
   for (let t = 0; t < idx.length; t += 3) for (let e = 0; e < 3; e++) { const a = idx[t + e], b = idx[t + ((e + 1) % 3)]; for (const [p, q] of [[a, b], [b, a]]) { const d = nor[p * 3] * nor[q * 3] + nor[p * 3 + 1] * nor[q * 3 + 1] + nor[p * 3 + 2] * nor[q * 3 + 2]; if (d > 0.8) for (let k = 0; k < 3; k++) sum[twin[p] * 3 + k] += nor[q * 3 + k]; } } // a real edge stays an edge
   for (let i = 0; i < n; i++) { const o = twin[i] * 3, l = Math.hypot(sum[o], sum[o + 1], sum[o + 2]); if (l < 1e-6) continue; const x = nor[i * 3] + sum[o] / l, y = nor[i * 3 + 1] + sum[o + 1] / l, z = nor[i * 3 + 2] + sum[o + 2] / l, m = Math.hypot(x, y, z) || 1; if (x * nor[i * 3] + y * nor[i * 3 + 1] + z * nor[i * 3 + 2] < 1.5) continue; nor[i * 3] = x / m; nor[i * 3 + 1] = y / m; nor[i * 3 + 2] = z / m; }
 }
 /** How far along its seam each point lies, in metres: the thread is cut into stitches by this, so that they are all as long and lie across nothing. data: panel, how close to a seam. */
 function alongSeams(pos, idx, data) {
-  const n = data.length / 2, out = new Float32Array(n).fill(-1), near = Array.from({ length: n }, () => []), d3 = (a, b) => Math.hypot(pos[a * 3] - pos[b * 3], pos[a * 3 + 1] - pos[b * 3 + 1], pos[a * 3 + 2] - pos[b * 3 + 2]);
-  for (let t = 0; t < idx.length; t += 3) for (let e = 0; e < 3; e++) { const a = idx[t + e], b = idx[t + ((e + 1) % 3)]; near[a].push(b); near[b].push(a); }
-  const on = (i) => data[i * 2 + 1] > 0.45, walk = (from) => { // the shortest way from there to every point of the same seam
-    const D = new Map([[from, 0]]), Q = [from]; let last = from; while (Q.length) { let m = 0; for (let i = 1; i < Q.length; i++) if (D.get(Q[i]) < D.get(Q[m])) m = i; const p = Q[m]; Q[m] = Q[Q.length - 1]; Q.pop(); last = p; for (const q of near[p]) if (on(q)) { const v = D.get(p) + d3(p, q); if (!(D.get(q) <= v)) { if (!D.has(q)) Q.push(q); D.set(q, v); } } } return [last, D]; };
-  for (let i = 0; i < n; i++) if (on(i) && out[i] < 0) { const [end] = walk(i), [, D] = walk(end); for (const [p, v] of D) out[p] = v; } // from one end of it
-  for (let r = 0; r < 4; r++) { const was = out.slice(); for (let i = 0; i < n; i++) if (was[i] < 0) { let s = 0, c = 0; for (const q of near[i]) if (was[q] >= 0) { s += was[q]; c++; } if (c) out[i] = s / c; } } // and a little to both sides
+  const n = data.length / 2, m = idx.length, out = new Float32Array(n).fill(-1), d3 = (a, b) => { const x = pos[a * 3] - pos[b * 3], y = pos[a * 3 + 1] - pos[b * 3 + 1], z = pos[a * 3 + 2] - pos[b * 3 + 2]; return Math.sqrt(x * x + y * y + z * z); };
+  const from = new Int32Array(n + 1), near = new Int32Array(m * 2), put = new Int32Array(n), edges = (f) => { for (let t = 0; t < m; t += 3) for (let e = 0; e < 3; e++) f(idx[t + e], idx[t + ((e + 1) % 3)]); }; // the neighbours of point i: near[from[i]] up to near[from[i + 1]]
+  edges((a, b) => { from[a + 1]++; from[b + 1]++; }); for (let i = 0; i < n; i++) from[i + 1] += from[i]; put.set(from.subarray(0, n)); edges((a, b) => { near[put[a]++] = b; near[put[b]++] = a; });
+  const on = (i) => data[i * 2 + 1] > 0.45, D = new Float64Array(n), walk = (a) => { // the shortest way from there to every point of the same seam
+    const seen = [a]; let round = seen, end = a; D.fill(Infinity); D[a] = 0;
+    while (round.length) { const next = []; for (const p of round) for (let k = from[p]; k < from[p + 1]; k++) { const q = near[k]; if (!on(q)) continue; const v = D[p] + d3(p, q); if (v < D[q]) { if (D[q] === Infinity) seen.push(q); D[q] = v; next.push(q); } } round = next; }
+    for (const p of seen) if (D[p] > D[end]) end = p; return [end, seen]; };
+  for (let i = 0; i < n; i++) if (on(i) && out[i] < 0) { const [end] = walk(i), [, all] = walk(end); for (const p of all) out[p] = D[p]; } // from one end of it
+  for (let r = 0; r < 4; r++) { const was = out.slice(); for (let i = 0; i < n; i++) if (was[i] < 0) { let s = 0, c = 0; for (let k = from[i]; k < from[i + 1]; k++) if (was[near[k]] >= 0) { s += was[near[k]]; c++; } if (c) out[i] = s / c; } } // and a little to both sides
   return out;
 }
 
@@ -627,8 +630,10 @@ export function trunksCanvas(L) {
 
 /** The trunks of whoever is dressed are the trousers of the tracksuit: one dull colour, a plain belt. */
 export const trousers = (clothes) => ({ art: 'plain', main: clothes.bottom, side: clothes.bottom, trim: clothes.bottom, band: clothes.bottom, bandLine: clothes.bottom, text: clothes.bottom, name: '', rough: 0.88, matt: true });
-export function shortsMaterial(look) {
-  const t = new THREE.CanvasTexture(trunksCanvas(look));
+/** White cloth would lose its folds in the light, so no dye is lighter than 0.8. It is done to the colours and not to the finished cloth, or a light waistband and its ribs, a tenth darker, would end up the same. */
+export const dyed = (look) => Object.fromEntries(Object.entries(look).map(([k, v]) => { if (typeof v !== 'string' || !/^#([0-9a-f]{3}){1,2}$/i.test(v)) return [k, v]; const c = new THREE.Color(v), m = Math.max(c.r, c.g, c.b); return [k, m > 0.8 ? '#' + c.multiplyScalar(0.8 / m).getHexString() : v]; }));
+export function shortsMaterial(kit) {
+  const look = dyed(kit), t = new THREE.CanvasTexture(trunksCanvas(look));
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = THREE.RepeatWrapping;
   t.anisotropy = 4;
@@ -649,7 +654,7 @@ export function shortsMaterial(look) {
       .replace('#include <map_fragment>', `
         float seam = smoothstep(0.0, 0.25, vIn.x), isBand = clamp((${BAND} - vPat.y) / max(fwidth(vPat.y), 1e-6) + 0.5, 0.0, 1.0), ins = gl_FrontFacing ? clamp(vIn.x / 0.7 - 0.43, 0.0, 1.0) * 0.8 : 1.0; // ins: the side of the cloth that nobody irons
         vec3 cl = mix(texture2D(uCloth, vPat).rgb, uInner, seam * (1.0 - smoothstep(${HEM - 0.004}, ${HEM + 0.004}, vPat.y))); // the hem goes all the way round the leg
-        cl *= 0.80 / max(0.80, max(cl.r, max(cl.g, cl.b))); // white cloth keeps its folds in the light
+        cl *= 0.80 / max(0.80, max(cl.r, max(cl.g, cl.b))); // what is painted white whatever the kit
         if (!gl_FrontFacing) cl *= 0.42;
         diffuseColor.rgb = cl * mix(0.32, 1.0, vIn.y);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(roughness, 0.78, isBand) + (1.0 - vIn.y) * 0.25;')

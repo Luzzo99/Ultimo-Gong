@@ -5,7 +5,7 @@ import { Fighter } from './fighter.js';
 import { onClear } from './skin.js';
 import { Animator } from './anim.js';
 import { make, POSE } from './poses.js';
-import { BOUNCE, EXTRA, TIER } from './quality.js';
+import { BOUNCE, EXTRA } from './quality.js';
 
 const SIZE = 192, KEPT = 'ultimo-gong-face', DRAWN = 2; // the boxers are drawn in another way: an older picture is taken again
 const stored = () => { try { return JSON.parse(globalThis.localStorage.getItem(KEPT)); } catch { return null; } };
@@ -34,9 +34,9 @@ export function shoot(R, id, look, south = false) {
   const half = R.extensions.has('EXT_color_buffer_float') || R.extensions.has('EXT_color_buffer_half_float'), n = SIZE * 2;
   const target = new THREE.WebGLRenderTarget(n, n, { type: half ? THREE.HalfFloatType : THREE.UnsignedByteType, samples: 4 }), cam = new THREE.PerspectiveCamera(24, 1, 0.05, 20);
   let f = null, url = '';
-  const was = R.getRenderTarget(), clear = R.getClearAlpha(), hall = [EXTRA.value, TIER.value, BOUNCE.value.clone()]; // his face does not change with the hall he is photographed in
+  const was = R.getRenderTarget(), clear = R.getClearAlpha(), hall = [EXTRA.value, BOUNCE.value.clone()]; // his face does not change with the hall he is photographed in
   try {
-    EXTRA.value = 0; TIER.value = 3; BOUNCE.value.setRGB(0, 0, 0);
+    EXTRA.value = 0; BOUNCE.value.setRGB(0, 0, 0);
     f = new Fighter(id, look, { level: 1, hairLayers: 12, shadow: false }); sc.add(f.group); onClear(f.hair);
     const an = new Animator(f, { south, seed: 1 }); an.place(0, 0, 0);
     const P = make(POSE.pose, { pelR: [0, -0.34, 0], spn: [0.03, 0.10, 0], hed: [0.06, 0.22, 0], hanL: [0.13, -0.085, 0.30], hanR: [-0.13, -0.11, 0.20] });
@@ -58,7 +58,7 @@ export function shoot(R, id, look, south = false) {
     const out = document.createElement('canvas'); out.width = out.height = SIZE; const c = out.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(big, 0, 0, SIZE, SIZE);
     url = out.toDataURL('image/webp', 0.9); // a phone that cannot write webp writes png
   } catch (e) { console.warn('portrait', e); } finally {
-    R.setRenderTarget(was); R.setClearAlpha(clear); EXTRA.value = hall[0]; TIER.value = hall[1]; BOUNCE.value.copy(hall[2]);
+    R.setRenderTarget(was); R.setClearAlpha(clear); EXTRA.value = hall[0]; BOUNCE.value.copy(hall[1]);
     if (f) f.dispose(); target.dispose(); room.dispose(); gen.dispose(); key.dispose(); for (const o of made) o.dispose();
   }
   return url;

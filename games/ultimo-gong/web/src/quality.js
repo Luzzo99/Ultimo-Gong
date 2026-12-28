@@ -4,8 +4,6 @@ import * as THREE from 'three';
 
 /** 0..1: what is drawn only at level 4 and only while the phone holds it. A uniform: `if (uExtra > 0.0)`, never another shader. */
 export const EXTRA = { value: 0 };
-/** The level of the picture, 0..3 (stage.tier). */
-export const TIER = { value: 2 };
 /** The light that the floor throws up on legs, gloves and trunks: colour of the floor times the light that falls on it. */
 export const BOUNCE = { value: new THREE.Color(0, 0, 0) };
 /** What is drawn first covers what comes after, and what is covered costs nothing: near things first. */

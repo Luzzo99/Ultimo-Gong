@@ -68,7 +68,7 @@ const fol = (d, w) => { const t = Math.min(1, Math.max(0, (d * 1.35 - w) / 0.4 +
 const bell = (x, w) => Math.exp(-(x * x) / (w * w)), step3 = (x, a, b) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 /** Where the hair begins: how far its edge moves down the forehead (+) or back over the skull (-), by the way round the head (0 the middle of the forehead, 1 the nape). 0.01 is 4 mm. */
 const LINES = {
-  peak: (t) => 0.020 * bell(t, 0.050) - 0.012 * bell(t - 0.115, 0.05), deep: (t) => -0.046 * bell(t - 0.120, 0.085),
+  peak: (t) => 0.013 * bell(t, 0.055) - 0.007 * bell(t - 0.115, 0.05), deep: (t) => -0.016 * (1 - step3(t, 0.14, 0.30)) - 0.007 * bell(t - 0.115, 0.07),
   high: (t) => -0.038 * (1 - step3(t, 0.17, 0.33)), round: (t) => 0.050 * bell(t - 0.150, 0.055) + 0.012 * bell(t, 0.09), low: (t) => 0.030 * (1 - step3(t, 0.15, 0.32)),
 };
 export const HAIRLINES = Object.keys(LINES);
@@ -88,9 +88,9 @@ function composeHead(L, q = 1, into = null) {
   const warm = [['nose', 0.020, 0.9], ['cheekL', 0.030, 0.75], ['cheekR', 0.030, 0.75], ['mouth', 0.036, 0.35], ['eyeL', 0.022, 0.30], ['eyeR', 0.022, 0.30]]
     .map(([k, rad, w]) => [((FACE_UV[k][0] - HEAD[0]) / HEAD[2]) * N, ((FACE_UV[k][1] - HEAD[1]) / HEAD[2] + 1) * N, (rad / HEAD[2]) * N, w * 0.6 * (1 - dk * 0.55)]);
   const be = L.beard, root = L.hair.root ?? 0.72, shade = (STYLES[L.hair.style] || STYLES.buzz).root;
-  const line = LINES[L.hair.line], shaved = L.hair.style === 'bald' ? 1 : 0, fold = shaved ? 1 : 0.4, stub = shaved * (0.52 - 0.14 * dk) * (1 - 0.18 * Math.min(1, (hc[0] + hc[1] + hc[2]) / 420));
+  const line = LINES[L.hair.line], shaved = L.hair.style === 'bald' ? 1 : 0, fold = shaved ? 0.5 : 0.22, ear0 = (EAR[0] - 1.9 * EAR[2]) * N, ear1 = (EAR[0] + 1.9 * EAR[2]) * N, stub = shaved * (0.36 - 0.10 * dk) * (1 - 0.18 * Math.min(1, (hc[0] + hc[1] + hc[2]) / 420));
   for (let y = 0; y < M; y += q) {
-    const half = y < N ? N - 1 - y : y - N, away = line ? line(half / N) * N : 0, zones = warm.filter((z) => Math.abs(y - z[1]) < z[2] * 2); // half: rows away from the middle of the face
+    const half = y < N ? N - 1 - y : y - N, away = line ? line(half / N) * N : 0, zones = warm.filter((z) => Math.abs(y - z[1]) < z[2] * 2), ear = bell(half / N - EAR[1], EAR[3]); // half: rows away from the middle of the face
     for (let x = 0; x < N; x += q) {
       const m = ((N - 1 - half) * N + x) * 4, o = ((y / q) * H + x / q) * 4, i1 = (y % S) * S + (x % S); if (into && !(a[m] | a[m + 1] | b[m] | b[m + 1] | b[m + 2]) && !(half < N * 0.36 && x < N * 0.46)) continue;
       const ha = away ? hairAt(a, m, x, away) : a[m];
@@ -107,15 +107,15 @@ function composeHead(L, q = 1, into = null) {
       const bd = Math.max(b[m] * be.must, b[m + 1] * be.chin, b[m + 2] * be.jaw) / 255;
       if (bd > 0.01) {
         const k = fol(bd, w) * (0.5 + 0.5 * be.dens);
-        r += (bc[0] * 0.8 - r) * k; g += (bc[1] * 0.8 - g) * k; bl += (bc[2] * 0.85 - bl) * k; ro += (0.68 - ro) * k;
+        const q = 0.45 + 0.7 * md; r += (bc[0] * q - r) * k; g += (bc[1] * q - g) * k; bl += (bc[2] * (q + 0.03) - bl) * k; ro += (0.68 - ro) * k;
       }
       const br = a[m + 1] / 255 * (L.brow ?? 1);
       if (br > 0.02) { const k = fol(br * 1.05, w2) * 0.88; r += (bc[0] - r) * k; g += (bc[1] - g) * k; bl += (bc[2] - bl) * k; ro += (0.7 - ro) * k; }
-      const up = c[m] / 127.5 - 1, back = c[m + 1] / 255; // how high on the head (0 the eyes, 1 the top), how far round it (0 the face, 1 the nape)
-      if (back > 0.6 && up < -0.4) { const k = fold * step3(back, 0.64, 0.78) * Math.max(bell(up + 0.68 + (bg - 0.5) * 0.06, 0.036), 0.7 * bell(up + 0.50 + (bg - 0.5) * 0.06, 0.034)), li2 = fold * step3(back, 0.64, 0.78) * bell(up + 0.59, 0.045) * 0.08; r *= 1 - 0.38 * k + li2; g *= 1 - 0.52 * k + li2; bl *= 1 - 0.56 * k + li2; ro += 0.12 * k; } // the nape folds twice
-      const er = bell((x - EAR[0] * N) / N, EAR[2]) * bell((half - EAR[1] * N) / N, EAR[3]); if (er > 0.03) { r *= 1 - 0.10 * er; g *= 1 - 0.24 * er; bl *= 1 - 0.27 * er; } // ears: more blood under thinner skin
+      const up = c[m] / 127.5 - 1; // how high on the head (0 the eyes, 1 the top)
+      if (c[m] < 76 && c[m + 1] > 153) { const back = c[m + 1] / 255, k = fold * step3(back, 0.64, 0.78) * Math.max(bell(up + 0.68 + (bg - 0.5) * 0.06, 0.036), 0.7 * bell(up + 0.50 + (bg - 0.5) * 0.06, 0.034)), li2 = fold * step3(back, 0.64, 0.78) * bell(up + 0.59, 0.045) * 0.08; r *= 1 - 0.38 * k + li2; g *= 1 - 0.52 * k + li2; bl *= 1 - 0.56 * k + li2; ro += 0.12 * k; } // the nape folds twice
+      if (ear > 0.03 && x > ear0 && x < ear1) { const er = ear * bell(x / N - EAR[0], EAR[2]); r *= 1 - 0.10 * er; g *= 1 - 0.24 * er; bl *= 1 - 0.27 * er; } // ears: more blood under thinner skin
       const h = ha / 255;
-      if (stub > 0 && h > 0.01) { const k = h * stub * (1 - 0.62 * step3(up, 0.30, 0.85)) * (0.86 + 0.28 * w); r += (hc[0] * 0.55 + sk[0] * 0.18 - r) * k; g += (hc[1] * 0.60 + sk[1] * 0.18 - g) * k; bl += (hc[2] * 0.68 + sk[2] * 0.20 - bl) * k; ro += (0.66 - ro) * h * 0.75; } // a shaved head: the shadow of what would grow, denser where it still does
+      if (stub > 0 && h > 0.01) { const k = h * stub * (1 - 0.62 * step3(up, 0.30, 0.85)) * (0.86 + 0.28 * w); r += (hc[0] * 0.48 + sk[0] * 0.30 - r) * k; g += (hc[1] * 0.50 + sk[1] * 0.28 - g) * k; bl += (hc[2] * 0.54 + sk[2] * 0.28 - bl) * k; ro += (0.66 - ro) * h * 0.75; } // a shaved head: the shadow of what would grow, denser where it still does
       if (h > 0.01 && root > 0) { const k = fol(h, w) * root * (shade ? shade(c[m] / 127.5 - 1) * (0.75 + 0.5 * w2) : 1); r += (hc[0] - r) * k; g += (hc[1] - g) * k; bl += (hc[2] - bl) * k; ro += (0.66 - ro) * k; }
       out[o] = r; out[o + 1] = g; out[o + 2] = bl; out[o + 3] = ro * 255;
       if (y < N) continue;
@@ -284,7 +284,7 @@ function patchSkin(s, u) {
       // Sweat comes in islands that grow and meet, not as a varnish that gets brighter all over.
       float isle = 0.5 + 0.25 * (sin(vObj.x * 41.0 + vObj.y * 67.0 + 1.3 * sin(vObj.y * 29.0 + vObj.z * 47.0)) + sin(vObj.y * 53.0 - vObj.x * 73.0 + vObj.z * 37.0));
       gWet = smoothstep(-0.12, 0.26, vLit.z + isle * 0.55 + gd.a * 0.16 - 1.25 + uSweat * 1.17); drops *= gWet;
-      float roughnessFactor = mix(tx.a, 0.24, gWet * (0.42 + 0.42 * uSweat)) - drops * 0.10;
+      float roughnessFactor = mix(tx.a, 0.29, gWet * (0.30 + 0.46 * uSweat)) - drops * 0.10;
       roughnessFactor = mix(roughnessFactor, 0.18, gBlood) + (1.0 - vAo) * 0.18 + max(gCave, 0.0) * 0.10;
       #ifdef CLOTHED
         roughnessFactor = mix(roughnessFactor, 0.82, gCloth);
@@ -306,7 +306,7 @@ function patchSkin(s, u) {
       'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );',
       `float rawNL = dot( geometryNormal, directLight.direction );
        vec3 deep = uSss * ( vAo * vAo ), soft = clamp( ( vec3( rawNL ) + deep ) / ( ( 1.0 + deep ) * ( 1.0 + deep ) ), 0.0, 1.0 ); // not in the hollows: they would glow like wounds
-       if ( uExtra > 0.0 ) reflectedLight.directSpecular += irradiance * ( uExtra * gWet * ( 0.06 + 0.32 * uSweat ) * pow( saturate( dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ) ), 260.0 ) ); // the film of water over the skin: a second, narrow light
+       if ( uExtra > 0.0 ) reflectedLight.directSpecular += irradiance * ( uExtra * gWet * 0.17 * smoothstep( 0.3, 0.9, uSweat ) * pow( saturate( dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ) ), 260.0 ) ); // the film of water over the skin of who has fought for a while: a second, narrow light
        reflectedLight.directDiffuse += soft * directLight.color * diffuseBRDF * ( 1.0 - F ) * mix( 0.55, 1.0, vAo );`))
     .replace('#include <aomap_fragment>', `#include <aomap_fragment>
       float ao2 = vAo * (1.0 - 0.45 * clamp(gCave, 0.0, 1.0));
@@ -404,6 +404,9 @@ export function trim(hair, geo, mat, J, layers, cut = true) {
   const L = mat.userData.L, u = hair.material.userData.u; u.uHair.value.needsUpdate = true; if (longest(L) > 0) for (const [k, v] of Object.entries(cutOf(L, J))) u[k].value = v;
   return cut ? shells(geo, mat, J, layers) : hair.geometry;
 }
+/** How hair is laid on the picture. The points that a strand covers in part count twice, once for how many of their samples it takes and once here (hence the root in the shader); and what it
+ *  covers at all counts as near: the alpha of the picture says what is out of focus (see FAR in stage.js), and a strand that covered a half would dissolve into the blur behind the head. */
+const LAID = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor };
 export function makeHair(geo, mat, J, layers = 9) {
   const g = shells(geo, mat, J, layers); if (!g) return null;
   const { L, hairMap, H: N } = mat.userData, tex = new THREE.DataTexture(hairMap, N, N, THREE.RGFormat);
@@ -412,7 +415,7 @@ export function makeHair(geo, mat, J, layers = 9) {
   tex.generateMipmaps = true;
   tex.needsUpdate = true;
   const u = { uHair: { value: tex }, uGhost: mat.userData.u.uGhost, ...Object.fromEntries(Object.entries(cutOf(L, J)).map(([k, v]) => [k, { value: v }])) };
-  const hm = new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide, alphaToCoverage: true, envMapIntensity: 0.5 });
+  const hm = new THREE.MeshStandardMaterial({ roughness: 0.7, side: THREE.DoubleSide, alphaToCoverage: true, envMapIntensity: 0.5, ...LAID });
   hm.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader
@@ -434,9 +437,9 @@ export function makeHair(geo, mat, J, layers = 9) {
       .replace('#include <map_fragment>', `
         vec2 hv = headUv(vUv2); vec2 hm = texture2D(uHair, vec2(hv.x, abs(hv.y))).rg;
         float bdOnly = step(vShell.y * hm.r, uBeard * hm.g);
-        float ln = max(vShell.y * smoothstep(0.30, 1.0, hm.r), uBeard * smoothstep(0.30, 1.0, hm.g));
-        // Locks: uneven length and shade, or short hair reads as a rubber cap.
-        vec2 lk = hv * mix(uLock.xy, vec2(130.0), bdOnly); float c1 = vns(lk), c2 = vns(lk * 2.3 + 17.0); gLock = vec3(c1 - 0.5, c2 - 0.5, mix(uLock.z, 0.3, bdOnly));
+        // Locks: uneven length and shade, or short hair reads as a rubber cap. Those of a beard run down the face, and are not told where it is only a few days old: there they would be spots.
+        vec2 lk = hv * mix(uLock.xy, vec2(62.0, 150.0), bdOnly); float c1 = vns(lk), c2 = vns(lk * 2.3 + 17.0); gLock = vec3(c1 - 0.5, c2 - 0.5, mix(uLock.z, 0.10 + 0.40 * smoothstep(0.55, 0.95, hm.g), bdOnly));
+        float ln = max(vShell.y * smoothstep(0.30, 1.0, hm.r), uBeard * smoothstep(0.30, 1.0, hm.g + (c1 - 0.5) * 0.06));
         ln *= mix(1.0, 0.58 + 0.42 * c1 + 0.30 * c2, gLock.z);
         vec2 cell = hv * mix(uCells, vec2(250.0, 430.0), bdOnly); vec2 id = floor(cell); float rn = hsh(id), r2 = hsh(id + 71.0);
         float fine = smoothstep(0.30, 0.85, length(fwidth(cell)) * 0.7071); r2 = mix(r2, 0.5, fine); // hair finer than a point of the picture is its own mean
@@ -448,7 +451,7 @@ export function makeHair(geo, mat, J, layers = 9) {
         vec3 hcol = mix(uHairCol, uGrey, (1.0 - smoothstep(0.25, 0.6, vH)) * 0.8 * smoothstep(0.12, 0.88, c2 * 0.65 + r2 * 0.35)); // grey by strands
         hcol = mix(hcol, uBeardCol, bdOnly);
         diffuseColor.rgb = hcol * (0.30 + 0.95 * vShell.x / max(ln, 0.05)) * (0.75 + 0.5 * r2) * mix(1.0, 0.40 + 0.7 * c1 + 0.5 * c2, gLock.z * 0.8);
-        diffuseColor.a = mix(rel > 1.0 ? 0.0 : smoothstep(-0.12, 0.10, edge), 1.0 - smoothstep(0.1, 0.9, vShell.x / max(ln, 1e-3) + (1.0 - uDense) * 0.3), fine); if (diffuseColor.a < 0.02) discard;`)
+        diffuseColor.a = mix(rel > 1.0 ? 0.0 : smoothstep(-0.12, 0.10, edge), sqrt(1.0 - smoothstep(0.1, 0.9, vShell.x / max(ln, 1e-3) + (1.0 - uDense) * 0.3)), fine); if (diffuseColor.a < 0.02) discard;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(1.0, 0.66, vShell.x);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         normal = normalize(normal + (viewMatrix * vec4(gLock.x * 1.7, gLock.y * 0.3, gLock.y * 0.6, 0.0)).xyz * (0.35 + 0.8 * gLock.z)); // what is as wide as a lock catches the light, what is as thin as a hair would only crawl`)

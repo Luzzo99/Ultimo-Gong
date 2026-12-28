@@ -15,13 +15,14 @@ class Drops {
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     const at = (k, a, d) => { const b = new THREE.InstancedBufferAttribute(a, d); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); return b; };
     this.at = [at('iP', this.p, 3), at('iV', this.v, 3), at('iC', this.col, 3), at('iS', (this.s = new Float32Array(n * 2)), 2)];
-    this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { uStretch: { value: 0.030 }, uPx: { value: 1000 } },
+    this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { uStretch: { value: 0.019 }, uPx: { value: 1000 } },
       vertexShader: `attribute vec3 iP, iV, iC; attribute vec2 iS; uniform float uStretch, uPx; varying vec2 vQ; varying vec4 vC; varying float vP;
-        void main(){ vec4 a = viewMatrix * vec4(iP, 1.0), b = viewMatrix * vec4(iP - iV * min(uStretch, 0.085 / (length(iV) + 0.01)), 1.0); vec2 d = a.xy - b.xy; float L = length(d); vec2 t = L > 1e-4 ? d / L : vec2(0.0, 1.0), n = vec2(t.y, -t.x); // turned so that the card faces us
-          float R = max(iS.x, -3.0 * a.z / (projectionMatrix[1][1] * uPx)); vP = step(0.0125, iS.x); n *= 1.0 - vP * (0.75 - 0.75 * abs(sin(iP.y * 11.0 + iC.r * 9.0 + iP.x * 5.0))); // the large ones are scraps of paper: square, solid, and they turn over as they fall
-          vec4 q = mix(b, a, position.y * 0.5 + 0.5); q.xy += (n * position.x * mix(0.65 + 0.35 * position.y, 1.0, vP) + t * position.y) * R; vQ = position.xy; vC = vec4(iC, iS.y * iS.x / R); gl_Position = iS.y > 0.0 ? projectionMatrix * q : vec4(2.0, 2.0, 2.0, 1.0); }`,
-      fragmentShader: `varying vec2 vQ; varying vec4 vC; varying float vP; void main(){ vec2 q = vQ * vQ; float d = vP > 0.5 ? max(q.x, q.y) : q.x + q.y; if (d > 1.0) discard; float k = 0.55 + 0.9 * smoothstep(0.5, 0.0, distance(vQ, vec2(-0.3, 0.4)));
-        gl_FragColor = vec4(vC.rgb * k, vC.a * smoothstep(1.0, vP > 0.5 ? 0.8 : 0.4, d) * mix(0.50 + 0.38 * vQ.y, 1.0, vP)); }` }); // water is clear, with a head and a tail
+        void main(){ vec4 a = viewMatrix * vec4(iP, 1.0), b = viewMatrix * vec4(iP - iV * min(uStretch, 0.050 / (length(iV) + 0.01)), 1.0); vec2 d = a.xy - b.xy; float L = length(d); vec2 t = L > 1e-4 ? d / L : vec2(0.0, 1.0), n = vec2(t.y, -t.x); // turned so that the card faces us
+          float R = max(iS.x, -3.0 * a.z / (projectionMatrix[1][1] * uPx)); float turn = sin(iP.y * 11.0 + iC.r * 9.0 + iP.x * 5.0); vP = step(0.0125, iS.x) * (1.0 + 0.45 + 0.60 * abs(turn) - 0.22 * step(turn, 0.0)); n *= vP > 0.5 ? 0.25 + 0.75 * abs(turn) : 1.0; // the large ones are scraps of paper: square, solid, and they turn over as they fall, lighter when they face the lamps, darker on their back
+          float close = vP > 0.5 ? smoothstep(0.9, 2.0, -a.z) : smoothstep(0.5, 1.1, -a.z); // what flies past the lens is not there
+          vec4 q = mix(b, a, position.y * 0.5 + 0.5); q.xy += (n * position.x * (vP > 0.5 ? 1.0 : 0.65 + 0.35 * position.y) + t * position.y) * R; vQ = position.xy; vC = vec4(iC, iS.y * iS.x / R * close); gl_Position = iS.y * close > 0.0 ? projectionMatrix * q : vec4(2.0, 2.0, 2.0, 1.0); }`,
+      fragmentShader: `varying vec2 vQ; varying vec4 vC; varying float vP; void main(){ vec2 q = vQ * vQ; float d = vP > 0.5 ? max(q.x, q.y) : q.x + q.y; if (d > 1.0) discard; float k = vP > 0.5 ? (vP - 1.0) * (0.86 + 0.20 * vQ.y) : 0.55 + 0.9 * smoothstep(0.5, 0.0, distance(vQ, vec2(-0.3, 0.4)));
+        gl_FragColor = vec4(vC.rgb * k, vC.a * smoothstep(1.0, vP > 0.5 ? 0.8 : 0.4, d) * (vP > 0.5 ? 1.0 : 0.27 + 0.23 * vQ.y)); }` }); // water is clear, with a head and a tail
     this.mesh = new THREE.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 8;
     this.mesh.onBeforeRender = (r) => { this.m.uniforms.uPx.value = r.getCurrentViewport(port).w; };
   }
@@ -88,7 +89,7 @@ class Trail {
     for (let i = 0; i < CUTS; i++) { side[i * 2] = 1; side[i * 2 + 1] = -1; if (i < CUTS - 1) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
     g.setAttribute('position', new THREE.BufferAttribute(this.P, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('al', new THREE.BufferAttribute(this.A, 1).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('side', new THREE.BufferAttribute(side, 1)); g.setIndex(I);
     this.u = { uC: { value: new THREE.Color(color) } };
-    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, forceSinglePass: true, uniforms: this.u, vertexShader: 'attribute float al, side; varying vec2 vA; void main(){ vA = vec2(al, side); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 uC; varying vec2 vA; void main(){ float s = 1.0 - vA.y * vA.y, k = vA.x * vA.x * s * s * 1.35; gl_FragColor = vec4(uC * k, min(1.0, k)); }' }));
+    this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, forceSinglePass: true, uniforms: this.u, vertexShader: 'attribute float al, side; varying vec2 vA; void main(){ vA = vec2(al, side); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 uC; varying vec2 vA; void main(){ float s = max(0.0, 1.0 - vA.y * vA.y), x = clamp(vA.x, 0.0, 1.0), k = x * x * s * s * 1.35; gl_FragColor = vec4(uC * k, min(1.0, k)); }' }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 7; this.mesh.visible = false;
   }
   step(dt, p, cam, on, k = 1) {
@@ -132,17 +133,17 @@ export class Fx {
   /** pos: contact point, dir: direction the punch travels. A warm light as wide as the glove, for an instant, and a fan of drops thrown the way the
    *  punch goes: whoever is hit keeps his face in sight. plain: no ring in the air round the heaviest punches (the scenes of the menu). */
   impact(pos, dir, power, { body, special, blood, wet = 0.5, col, through = true } = {}) { // through: seen even with a body in front
-    const r = this.r, k = Math.min(1.4, power), n = Math.round((body ? 4 : 8) + k * 20 * (0.5 + wet));
+    const r = this.r, k = Math.min(1.4, power), n = Math.round((body ? 3 : 6) + k * 12 * (0.5 + wet));
     this.cards.put(4, pos, 0.11 + k * 0.03 + (special ? 0.03 : 0), col || (special ? [2.5, 1.5, 0.55] : [2.1, 1.5, 0.86]), 0.06 + (special ? 0.03 : 0), { through });
     if ((k > 0.9 && !this.plain) || special) this.cards.put(1, pos, 0.10 + 0.08 * k, special ? [0.64, 0.34, 0.09] : [0.24, 0.17, 0.10], 0.24 + k * 0.08, { grow: special ? 5 : 2.4, through, soft: true });
     for (let i = 0; i < n; i++) {
       const s = 1.2 + r() * (2.2 + k * 3.4), red = blood && this.blood && r() < 0.30 + (special ? 0.2 : 0);
-      this.drops.put(pos.x + (r() - 0.5) * 0.06, pos.y + (r() - 0.5) * 0.06, pos.z + (r() - 0.5) * 0.06, dir.x * s + (r() - 0.5) * 2.6, dir.y * s + r() * 2.4 - 0.3, dir.z * s + (r() - 0.5) * 2.6, 0.35 + r() * 0.5, red ? 0.0040 + r() * 0.0050 : 0.0022 + r() * 0.0034, red ? [0.30, 0.012, 0.012] : [0.92, 0.95, 1.0]);
+      this.drops.put(pos.x + (r() - 0.5) * 0.06, pos.y + (r() - 0.5) * 0.06, pos.z + (r() - 0.5) * 0.06, dir.x * s + (r() - 0.5) * 2.6, dir.y * s + r() * 2.4 - 0.3, dir.z * s + (r() - 0.5) * 2.6, 0.30 + r() * 0.26, red ? 0.0040 + r() * 0.0050 : 0.0022 + r() * 0.0034, red ? [0.30, 0.012, 0.012] : [0.92, 0.95, 1.0]);
     }
     const L = Math.hypot(dir.x, dir.y, dir.z) || 1, fan = Math.round(6 + Math.min(1, k) * (body ? 3 : 8));
     for (let i = 0; i < fan; i++) { // the long ones: fast, along the punch, gone in a moment
       const s = (3.2 + r() * 3.6) * (0.75 + 0.35 * k), wide = s * 0.62, x = (dir.x / L) * s + (r() - 0.5) * wide, y = (dir.y / L) * s + (r() - 0.35) * wide, z = (dir.z / L) * s + (r() - 0.5) * wide, q = 0.02 + r() * 0.02; // q: seconds that it has already flown
-      this.drops.put(pos.x + x * q, pos.y + y * q, pos.z + z * q, x, y, z, 0.12 + r() * 0.16, 0.0016 + r() * 0.0022, [1.05, 0.97, 0.86]);
+      this.drops.put(pos.x + x * q, pos.y + y * q, pos.z + z * q, x, y, z, 0.10 + r() * 0.12, 0.0016 + r() * 0.0022, [1.05, 0.97, 0.86]);
     }
   }
   block(pos, power) { this.cards.put(0, pos, 0.09 + power * 0.010, [0.9, 1.0, 1.3], 0.08); }

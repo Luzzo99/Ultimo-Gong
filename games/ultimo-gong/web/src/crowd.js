@@ -1,7 +1,7 @@
 // The audience: eight people in eight poses, rendered once from the game's own models into
 // an atlas, then drawn as one batch of cards that clap, jump and take pictures.
 import * as THREE from 'three';
-import { boxerGeometry } from './mesh.js';
+import { boxerGeometry, bytes } from './mesh.js';
 import { Rig, newPose } from './rig.js';
 import { make, POSE } from './poses.js';
 import { mulberry, shortsGeometry } from './gear.js';
@@ -29,16 +29,46 @@ const POSES = [
   make(base, { ...up, hanL: [0.06, 0.20, 0.36], hanR: [-0.06, 0.20, 0.36], polL: [0.35, -1, 0], polR: [-0.35, -1, 0] }),
 ];
 
-/** Where the figure stands in each cell, from the lowest parts of the cell (0..1) to the highest: x0, y0, x1, y1. Most of a cell is empty, and an empty
- *  part of a card costs as much as a full one. a: how much of the cell is covered, four bytes for each block of `by` points, row after row. */
-export function boxes(a, by = 4, pad = 4) {
-  const w = CW / by, h = CH_ / by, out = new Float32Array(COLS * ROWS * 4), f = (v, n) => Math.min(1, Math.max(0, (v / n - 0.01) / 0.98)); // the card shows the inner 98% of its cell
-  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    let x0 = w, x1 = -1, y0 = h, y1 = -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[((r * h + y) * w * COLS + c * w + x) * 4] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    out.set(x1 < 0 ? [0, 0, 1, 1] : [f(x0 * by - pad, CW), f(y0 * by - pad, CH_), f((x1 + 1) * by + pad, CW), f((y1 + 1) * by + pad, CH_)], (r * COLS + c) * 4);
+/** One of the people of the sheet, before anybody draws him: body, clothes, and the balls that make hands, hair and phone. stand(r) puts him in the pose of row r. */
+export function someone(c) {
+  const id = PEOPLE[c], { geometry, J } = boxerGeometry(id, 0), rig = new Rig(J), k = rig.scale, hy = J.headTop.y - J.head.y, H = HAIR[c], ball = (of, on = true) => ({ of, on, m: new THREE.Matrix4() });
+  const L = ball('skin'), R = ball('skin'), hair = ball(H === 3 ? 'cloth' : 'dark', H !== 1), tail = ball(H === 3 ? 'cloth' : 'dark', H > 1), phone = ball('dark');
+  const place = (o, bone, x, y, z, a, b, d) => o.m.compose(new THREE.Vector3(x, y, z).applyQuaternion(rig.q[bone]).add(rig.p[bone]), rig.q[bone], new THREE.Vector3(a, b, d));
+  const stand = (r) => {
+    for (const s of 'LR') { rig.plant[s].x = s === 'L' ? 0.12 : -0.12; rig.plant[s].z = 0; rig.plant[s].yaw = s === 'L' ? 0.25 : -0.25; }
+    rig.solve(POSES[r].slice()).commit();
+    for (const [o, s] of [[L, 'L'], [R, 'R']]) place(o, 'hand' + s, rig['kn' + s].x * 0.6, rig['kn' + s].y * 0.6, rig['kn' + s].z * 0.6, 0.045 * k, 0.05 * k, 0.045 * k);
+    if (hair.on) place(hair, 'head', 0, hy * 0.62, H === 3 ? 0.012 : -0.012, 0.086 * k, hy * 0.46, 0.108 * k);
+    if (H === 2) place(tail, 'head', 0, 0.0, -0.05, 0.098 * k, 0.17 * k, 0.06 * k);
+    if (H === 4) place(tail, 'head', 0, hy * 1.08, -0.05, 0.045, 0.045, 0.045);
+    if (H === 3) place(tail, 'head', 0, hy * 0.55, 0.12, 0.07, 0.008, 0.075);
+    if ((phone.on = r === 7)) phone.m.compose(rig.anchor.fistL.clone().add(rig.anchor.fistR).multiplyScalar(0.5).add(new THREE.Vector3(0, 0.02, 0.05)), new THREE.Quaternion(), new THREE.Vector3(0.075, 0.042, 0.01));
+  };
+  return { J, rig, geometry, trunks: shortsGeometry(id), balls: [L, R, hair, tail, phone], stand };
+}
+
+const LOOSE = 0.022, SLIM = 0.86, FOOT = 0.12; // how loose a shirt is; civilians are slimmer than boxers; metres of floor under the feet, in a cell
+/** Where each figure stands in its cell, in 255ths: x0, y0, x1, y1 from the lowest corner. Most of a cell is empty, and an empty part of a card costs as much as a full one. They are worked out from the
+ *  bodies by tools/crowd_boxes.mjs, for asking the graphics chip while the game starts would stop everything until it has drawn them; picture.test.mjs says when they have to be made again. */
+const BOXES = 'OhHFvUESvrI9EcK2OBLHv0ISva44EsfIQRK+tjoQxbk/EcC9ThKxskIRvbY/EsC/ThKyrj8SwMhOErG2PxDAuTwRw71GErmyPxHAtjsSxL9GErmuOhLFyEYSubY8EMO5LBHT2T4SwcsyEc3TKhLV3D0SwsgpEtbmPhLByysQ1NE4EcPcTBK4zz4RwNY1EsTgTBK5yzcSxelMErjPNxDD1SIRyL0uEr2yJhHFtiESyb8vEr2uHhLKxy4SvbYjEMi5PxHAvEoStbFBEb61PxLAvkkStq4/EsDHShK1tj4Qwbg/EcC9ThKxskIRvbY/EsC/ThKyrj8SwMhOErG2PxDAuQ==';
+/** Those numbers from the bodies themselves, `pad` points of the sheet wider than they need. */
+export function reach(pad = 4) {
+  const out = new Float32Array(COLS * ROWS * 4), v = new THREE.Vector3(), q = new THREE.Vector3();
+  for (let c = 0; c < COLS; c++) {
+    const P = someone(c); for (let r = 0; r < ROWS; r++) {
+      P.stand(r); P.rig.skeleton.update(); const B = P.rig.skeleton.boneMatrices, b = [1e9, 1e9, -1e9, -1e9], at = (x, y) => { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); };
+      for (const g of [P.geometry, P.trunks]) { const p = g.attributes.position, n = g.attributes.normal, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, part = g.attributes.part;
+        for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (!part || part.getX(i) < 0.5) v.addScaledVector(q.fromBufferAttribute(n, i), LOOSE * 1.5); let x = 0, y = 0; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k), o = si.getComponent(i, k) * 16; if (w) { x += w * (B[o] * v.x + B[o + 4] * v.y + B[o + 8] * v.z + B[o + 12]); y += w * (B[o + 1] * v.x + B[o + 5] * v.y + B[o + 9] * v.z + B[o + 13]); } } at(x, y); } }
+      for (const o of P.balls) if (o.on) { const e = o.m.elements, dx = Math.hypot(e[0], e[4], e[8]), dy = Math.hypot(e[1], e[5], e[9]); at(e[12] - dx, e[13] - dy); at(e[12] + dx, e[13] + dy); }
+      const f = (u, n) => Math.min(1, Math.max(0, (u + n - 0.01) / 0.98)); // the card shows the inner 98% of its cell
+      out.set([f((b[0] * SLIM) / W + 0.5, -pad / CW), f((b[1] + FOOT) / H, -pad / CH_), f((b[2] * SLIM) / W + 0.5, pad / CW), f((b[3] + FOOT) / H, pad / CH_)], (r * COLS + c) * 4);
+    }
+    P.geometry.dispose(); P.trunks.dispose(); P.rig.skeleton.dispose();
   }
   return out;
 }
+/** The same, as they are written above. */
+export const boxes = () => Float32Array.from(bytes(BOXES), (v) => v / 255);
 
 let atlas = null;
 /** The sheet with everybody on it; its `boxes`: where each figure stands in its cell. */
@@ -54,7 +84,7 @@ export function crowdAtlas(renderer) {
         #include <skinbase_vertex>
         #include <begin_vertex>
         #include <beginnormal_vertex>
-        ${fixed ? 'vP = position.y > uWrist ? 0.5 : 0.0;' : 'vP = part > 0.5 || position.y > uTop ? 1.0 : position.y < uWrist ? 0.0 : 0.5; if (vP < 0.6) transformed += normal * 0.022 * (1.0 + 0.5 * sin(position.y * 60.0 + position.x * 31.0));'}
+        ${fixed ? 'vP = position.y > uWrist ? 0.5 : 0.0;' : `vP = part > 0.5 || position.y > uTop ? 1.0 : position.y < uWrist ? 0.0 : 0.5; if (vP < 0.6) transformed += normal * ${LOOSE} * (1.0 + 0.5 * sin(position.y * 60.0 + position.x * 31.0));`}
         #include <skinnormal_vertex>
         #include <skinning_vertex>
         vN = normalize(mat3(modelMatrix) * objectNormal); gl_Position = projectionMatrix * modelViewMatrix * vec4(transformed, 1.0); }`,
@@ -64,7 +94,7 @@ export function crowdAtlas(renderer) {
         float rim = pow(1.0 - max(0.0, n.z), 2.2) * (0.35 + 0.65 * max(0.0, n.y * 0.7 + 0.3));
         gl_FragColor = vec4(k, rim, uFix > 0.5 ? uZone : vP, 1.0); }`,
   });
-  const cam = new THREE.OrthographicCamera(-W / 2 / 0.86, W / 2 / 0.86, H - 0.12, -0.12, 0.1, 20); // 0.86: civilians are slimmer than boxers
+  const cam = new THREE.OrthographicCamera(-W / 2 / SLIM, W / 2 / SLIM, H - FOOT, -FOOT, 0.1, 20);
   cam.position.set(0, 0, 8);
   const old = { t: renderer.getRenderTarget(), c: renderer.getClearColor(new THREE.Color()), a: renderer.getClearAlpha(), s: renderer.autoClear };
   renderer.setRenderTarget(rt);
@@ -73,28 +103,14 @@ export function crowdAtlas(renderer) {
   renderer.autoClear = false;
   const junk = [], ball = new THREE.SphereGeometry(1, 12, 10);
   PEOPLE.forEach((id, c) => {
-    const { geometry, J } = boxerGeometry(id, 0), rig = new Rig(J), scene = new THREE.Scene(), body = mat(0), slacks = mat(0, true), cloth = mat(0, true), dark = mat(0.02, true), skin = mat(1, true);
+    const { J, rig, geometry, trunks, balls, stand } = someone(c), scene = new THREE.Scene(), body = mat(0), slacks = mat(0, true), M = { cloth: mat(0, true), dark: mat(0.02, true), skin: mat(1, true) };
     body.uniforms.uTop.value = J.neck.y + 0.015; body.uniforms.uWrist.value = J.pelvis.y + 0.02;
     slacks.uniforms.uFix.value = 0; slacks.uniforms.uWrist.value = J.pelvis.y + 0.02; // the waistband belongs to the shirt: one straight hem
     const add = (g, m) => { const s = new THREE.SkinnedMesh(g, m); s.bindMode = THREE.DetachedBindMode; s.bind(rig.skeleton, new THREE.Matrix4()); s.frustumCulled = false; scene.add(s); return s; };
-    add(geometry, body);
-    const sh = shortsGeometry(id); add(sh, slacks);
-    const prop = (m) => { const o = new THREE.Mesh(ball, m); o.matrixAutoUpdate = false; scene.add(o); return o; };
-    const hands = { L: prop(skin), R: prop(skin) }, hair = prop(HAIR[c] === 3 ? cloth : dark), tail = HAIR[c] === 2 || HAIR[c] === 4 || HAIR[c] === 3 ? prop(HAIR[c] === 3 ? cloth : dark) : null, phone = prop(dark);
-    const place = (o, bone, x, y, z, a, b, d) => { o.matrix.compose(new THREE.Vector3(x, y, z).applyQuaternion(rig.q[bone]).add(rig.p[bone]), rig.q[bone], new THREE.Vector3(a, b, d)); o.matrixWorld.copy(o.matrix); };
+    add(geometry, body); add(trunks, slacks);
+    const props = balls.map((b) => { const o = new THREE.Mesh(ball, M[b.of]); o.matrixAutoUpdate = false; scene.add(o); return o; });
     POSES.forEach((P, r) => {
-      const Q = P.slice();
-      for (const s of 'LR') { rig.plant[s].x = s === 'L' ? 0.12 : -0.12; rig.plant[s].z = 0; rig.plant[s].yaw = s === 'L' ? 0.25 : -0.25; }
-      rig.solve(Q).commit();
-      const k = rig.scale;
-      for (const s of 'LR') place(hands[s], 'hand' + s, rig['kn' + s].x * 0.6, rig['kn' + s].y * 0.6, rig['kn' + s].z * 0.6, 0.045 * k, 0.05 * k, 0.045 * k);
-      const hy = J.headTop.y - J.head.y;
-      if (HAIR[c] === 1) place(hair, 'head', 0, -5, 0, 0.001, 0.001, 0.001);
-      else place(hair, 'head', 0, hy * 0.62, HAIR[c] === 3 ? 0.012 : -0.012, 0.086 * k, hy * 0.46, 0.108 * k);
-      if (HAIR[c] === 2) place(tail, 'head', 0, 0.0, -0.05, 0.098 * k, 0.17 * k, 0.06 * k);
-      if (HAIR[c] === 4) place(tail, 'head', 0, hy * 1.08, -0.05, 0.045, 0.045, 0.045);
-      if (HAIR[c] === 3) place(tail, 'head', 0, hy * 0.55, 0.12, 0.07, 0.008, 0.075);
-      if (r === 7) { phone.matrix.compose(rig.anchor.fistL.clone().add(rig.anchor.fistR).multiplyScalar(0.5).add(new THREE.Vector3(0, 0.02, 0.05)), new THREE.Quaternion(), new THREE.Vector3(0.075, 0.042, 0.01)); phone.matrixWorld.copy(phone.matrix); phone.visible = true; } else phone.visible = false;
+      stand(r); props.forEach((o, i) => { o.visible = balls[i].on; o.matrix.copy(balls[i].m); o.matrixWorld.copy(o.matrix); });
       rt.viewport.set(c * CW, r * CH_, CW, CH_);
       rt.scissor.set(c * CW, r * CH_, CW, CH_);
       rt.scissorTest = true;
@@ -102,16 +118,13 @@ export function crowdAtlas(renderer) {
       renderer.clearDepth();
       renderer.render(scene, cam);
     });
-    junk.push(geometry, body, slacks, cloth, dark, skin, sh);
+    junk.push(geometry, trunks, body, slacks, ...Object.values(M));
     rig.skeleton.dispose();
   });
-  atlas = new THREE.WebGLRenderTarget(COLS * CW, ROWS * CH_, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 2, depthBuffer: false });
-  { // the finished sheet, and a small one that says where there is something
-    const small = new THREE.WebGLRenderTarget((COLS * CW) / 4, (ROWS * CH_) / 4, { depthBuffer: false }), flat = new THREE.Scene(), eye = new THREE.Camera(), px = new Uint8Array(small.width * small.height * 4);
-    const copy = (main) => new THREE.ShaderMaterial({ uniforms: { tSrc: { value: rt.texture } }, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `uniform sampler2D tSrc; void main(){ ivec2 p = ivec2(gl_FragCoord.xy); ${main} }` });
-    const all = copy('gl_FragColor = texelFetch(tSrc, p, 0);'), any = copy('float a = 0.0; for (int i = 0; i < 16; i++) a = max(a, texelFetch(tSrc, p * 4 + ivec2(i % 4, i / 4), 0).a); gl_FragColor = vec4(a);'), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), all); quad.frustumCulled = false; flat.add(quad);
-    renderer.setRenderTarget(atlas); renderer.render(flat, eye); quad.material = any; renderer.setRenderTarget(small); renderer.render(flat, eye); renderer.readRenderTargetPixels(small, 0, 0, small.width, small.height, px);
-    atlas.boxes = boxes(px); for (const o of [small, rt, all, any, quad.geometry]) o.dispose();
+  atlas = new THREE.WebGLRenderTarget(COLS * CW, ROWS * CH_, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 2, depthBuffer: false }); atlas.boxes = boxes();
+  { // the finished sheet
+    const flat = new THREE.Scene(), all = new THREE.ShaderMaterial({ uniforms: { tSrc: { value: rt.texture } }, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D tSrc; void main(){ gl_FragColor = texelFetch(tSrc, ivec2(gl_FragCoord.xy), 0); }' });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), all); quad.frustumCulled = false; flat.add(quad); renderer.setRenderTarget(atlas); renderer.render(flat, new THREE.Camera()); junk.push(rt, all, quad.geometry);
   }
   renderer.setRenderTarget(null);
   renderer.setClearColor(old.c, old.a);

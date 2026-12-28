@@ -1,7 +1,7 @@
 // Renderer, HDR post effects (bloom, impact blur, grade, grain) and the picture that follows the pace of the device.
 import * as THREE from 'three';
 import { Pacer } from './pacer.js';
-import { Extras, TIER } from './quality.js';
+import { Extras } from './quality.js';
 import { tent } from './shade.js';
 
 THREE.ShaderChunk.shadowmap_pars_fragment = tent(THREE.ShaderChunk.shadowmap_pars_fragment); // before the first material is made
@@ -43,13 +43,14 @@ export const FINAL = `varying vec2 vUv; uniform sampler2D tSrc, tBloom, tSoft; u
     vec2 d = vUv - uCenter; vec4 here = src(vUv); vec3 c = here.rgb;
     float far = length(d * vec2(min(1.0, uAspect), min(1.0, 1.0 / uAspect))), smear = uZoom * (1.0 - smoothstep(0.35, 0.60, far)) * smoothstep(-0.26, -0.10, d.y); // from the point of impact outwards, and never over the canvas and the shoes
     if (smear < 0.012) {
-      if (uShift > 0.0005) {
-        vec2 o = d * uShift * dot(d, d) * 4.0;
+      float split = uShift * dot(d, d) * 4.0 * smoothstep(-0.26, -0.10, d.y) * (1.0 - clamp(here.a, 0.0, 1.0)); // the coloured fringe of a hit: only on what is far behind, or shoes, ropes and letters would fall apart into bands of colour
+      if (split > 0.0005) {
+        vec2 o = d * split;
         c = vec3(src(vUv - o).r, here.g, src(vUv + o).b);
       } else if (uSharp > 0.0) {
         vec3 m = soften(c), n = soften(src(vUv + vec2(0.0, uTexel.y)).rgb), s = soften(src(vUv - vec2(0.0, uTexel.y)).rgb), e = soften(src(vUv + vec2(uTexel.x, 0.0)).rgb), w = soften(src(vUv - vec2(uTexel.x, 0.0)).rgb);
         const vec3 LU = vec3(0.3, 0.6, 0.1); float ln = dot(n, LU), ls = dot(s, LU), le = dot(e, LU), lw = dot(w, LU), lm = dot(m, LU);
-        float edge = uEdge * here.a * smoothstep(0.12, 0.28, max(max(max(ln, ls), max(le, lw)), lm) - min(min(min(ln, ls), min(le, lw)), lm));
+        float edge = uEdge * clamp(here.a, 0.0, 1.0) * smoothstep(0.12, 0.28, max(max(max(ln, ls), max(le, lw)), lm) - min(min(min(ln, ls), min(le, lw)), lm));
         vec3 k = clamp(m + (4.0 * m - n - s - e - w) * uSharp, min(m, min(min(n, s), min(e, w))), max(m, max(max(n, s), max(e, w))));
         if (edge > 0.0) { // a rope against a lamp, a shoulder against the canvas: its steps are smoothed along the edge, never across it
           vec2 t = normalize(vec2(ls - ln, le - lw) + 1e-5) * uTexel; vec3 q = soften(src(vUv + t * 1.1).rgb) + soften(src(vUv - t * 1.1).rgb), z = soften(src(vUv + t * 2.3).rgb) + soften(src(vUv - t * 2.3).rgb);
@@ -166,7 +167,7 @@ export class Stage {
   render(scene, camera, t = 0) {
     if (this.lost) return;
     const { r, m, fx } = this;
-    r.info.reset(); this.extras.step(this.pacer); TIER.value = this.tier; this.zoom();
+    r.info.reset(); this.extras.step(this.pacer); this.zoom();
     r.setRenderTarget(this.main);
     r.render(scene, camera);
     let src = this.main;

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import './three.mjs';
-const { Pacer } = await import('../web/src/pacer.js'), { BOUNCE, EXTRA, Extras, TIER } = await import('../web/src/quality.js');
+const { Pacer } = await import('../web/src/pacer.js'), { BOUNCE, EXTRA, Extras } = await import('../web/src/quality.js');
 
 /** full: ms of a whole picture of level 4 without the extras; hz: of the screen; save: the screen itself goes at thirty. */
 function phone({ full, plus = 0.2, sec = 40, hz = 60, auto = true, save = false, rate = 0, latch = true }) {
@@ -33,4 +33,4 @@ test('they come back with the next scene, twice, and then no more', () => {
   for (let k = 0; k < 2; k++) { P.scene('fight'); go(200); assert.equal(out.value, 1, `scene ${k}`); go(20, true); assert.equal(out.value, 0); go(200); assert.equal(out.value, 0, 'not while the scene lasts'); P.scene('gym'); go(3); }
   P.scene('fight'); go(200); assert.equal(out.value, 0);
 });
-test('where nobody writes them they change nothing', () => { assert.equal(EXTRA.value, 0); assert.equal(TIER.value, 2); assert.equal(BOUNCE.value.getHex(), 0); });
+test('where nobody writes them they change nothing', () => { assert.equal(EXTRA.value, 0); assert.equal(BOUNCE.value.getHex(), 0); });

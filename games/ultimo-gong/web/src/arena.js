@@ -356,7 +356,7 @@ Object.defineProperty(ARENAS, 'palace', { enumerable: true, get: () => PALACE })
 export function thrown(floor, key, hemi, out = new THREE.Color()) { return out.setRGB(...['r', 'g', 'b'].map((c) => Math.min(0.35, floor[c] * (key[c] * 0.10 + hemi[c])))); }
 let here = null; // the place that is on the screen
 
-const WIDER = 1.25, HAZE = 0.055, light = (c) => { const q = new THREE.Color(c); return 0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b; }; // a beam is wider and as much weaker than its lamp would have it; how bright the haze is over the crowd
+const WIDER = 1.25, HAZE = 0.055, light = (c) => { const q = new THREE.Color(c); return 0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b; }; // a beam is wider and as much weaker than its lamp would have it; how bright the haze is over the crowd where there is still some daylight; where it is night, about a half, or the dark of the hall would turn grey
 /** What the boxers reflect: this hall as it is seen from the middle of the ring. The lamps of the truss one by one, the screens where they stand with a strip
  *  of coloured light on either side, a dim band of people, and darkness above. It gives on the whole the light that the skin of the boxers was chosen
  *  under (see picture.test.mjs), and costs nothing in a fight: it is photographed once. Rows: place, size, colour times power; flat: it looks down, else at the ring. */
@@ -401,13 +401,13 @@ export class Arena {
       if (!A.still) down.slice(0, low ? 4 : 6).forEach(([x, z], i) => { const q = 9.4 / Math.hypot(x, z); shine.push({ at: [x, TRUSS - 0.42, z], to: [x * q, F, z * q], r: 0.62 * WIDER, color: A.wash[i % 2], k: 0.55 / WIDER, sway: 2.2, speed: 0.45 + (i % 3) * 0.13 }); });
       if (!A.still) up.slice(0, low ? 2 : 4).forEach(([x, z], i) => { const at = [x, TRUSS + 0.42, z], to = [x * 1.9, 12.5, z * 1.9]; riser(kit, at, to, A.wash[(i + 1) % 2]); shine.push({ at, to, r: 0.9 * WIDER, color: A.wash[(i + 1) % 2], k: 0.50 / WIDER, sway: 1.8, speed: 0.36 + i * 0.05 }); });
       // Above the people the air is lit from below, and grows dark towards the roof.
-      if (!low) for (const [x, z] of [[0, -12.5], [0, 12.5], [-12.5, 0], [12.5, 0]]) shine.push({ at: [x, F + 0.6, z], to: [x, 11.5, z], r: -11, color: A.fog, k: HAZE / Math.max(0.02, light(A.fog)), sway: 0, speed: 0 });
+      if (!low) for (const [x, z] of [[0, -12.5], [0, 12.5], [-12.5, 0], [12.5, 0]]) shine.push({ at: [x, F + 0.6, z], to: [x, 11.5, z], r: -11, color: A.fog, k: (HAZE * Math.min(1, 0.42 + 10 * light(A.fog))) / Math.max(0.02, light(A.fog)), sway: 0, speed: 0 });
     }
     if (A.crowd) { this.crowd = new Crowd(stage.r, { ...A.crowd, wash: A.wash }); A.fill(this.crowd); chairs(kit, this.crowd.seats, A.ring.skirt); }
     this.set = kit.build(A.amb, detailLayers(), { fog: A.fog, near: A.gym ? 9 : 9, far: A.gym ? 30 : 34, fogMax: A.gym ? 0.35 : 0.72 });
     this.group.add(this.set); this.owned.push(this.set.geometry, this.set.material);
     if (A.ring) { const r = ring(A, low ? 1024 : 2048); this.group.add(r.group); this.owned.push(...r.owned); this.floor = r.floor; this.strings = r.ropes; this.near = r.near; }
-    if (A.gym) { this.shade = new Shade(); this.group.add(this.shade.mesh); }
+    if (A.gym && A.planks !== false) { this.under = new Shade(); this.group.add(this.under.mesh); }
     if (this.crowd) this.group.add(this.crowd.build());
     this.beam = new Beams(shine); this.air = air(A.dust[0], A.dust[1]);
     this.group.add(this.beam.mesh, this.air); this.owned.push(this.beam.g, this.beam.m, this.air.geometry, this.air.material);
@@ -492,7 +492,7 @@ export class Arena {
     if (Math.abs(side - this.side) > 1e-3) { this.side += Math.max(-dt * 2.4, Math.min(dt * 2.4, side - this.side)); this.place(); }
     this.rig.rotation.y = yaw; if (this.scene && !this.A.gym) this.scene.environmentRotation.y = yaw;
     if (focus) this.rig.position.set(focus.x, 0, focus.z);
-    if (this.shade && this.scene) this.shade.step(this.scene);
+    if (this.under && this.scene) this.under.step(this.scene);
     if (this.strings) this.swing(dt, rigs);
     if (this.floor) {
       const u2 = this.floor.userData.u, c = Math.cos(yaw), q = Math.sin(yaw), to = (v, x, y, z) => v.set(x * c + z * q, y, z * c - x * q).normalize();
@@ -515,5 +515,5 @@ export class Arena {
   }
   /** The beams run and the crowd rises: knockdowns, the bell, the winner. */
   frenzy(k = 1) { this.wild = Math.max(this.wild || 0, k); }
-  dispose() { this.leave(); for (const o of this.owned) o.dispose(); if (this.crowd) this.crowd.dispose(); if (this.boards) this.boards.dispose(); if (this.shade) this.shade.dispose(); this.envRT.dispose(); this.unmap(); }
+  dispose() { this.leave(); for (const o of this.owned) o.dispose(); if (this.crowd) this.crowd.dispose(); if (this.boards) this.boards.dispose(); if (this.under) this.under.dispose(); this.envRT.dispose(); this.unmap(); }
 }

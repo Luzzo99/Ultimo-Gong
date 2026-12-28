@@ -3,18 +3,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import './three.mjs';
 const THREE = await import('three'), { FAR, FINAL, TIERS } = await import('../web/src/stage.js'), { shadowMap } = await import('../web/src/shade.js'), { ORDER } = await import('../web/src/quality.js');
-const { boxes, cloth, Crowd } = await import('../web/src/crowd.js'), { ARENAS, mirror, thrown } = await import('../web/src/arena.js'), { groundMaterial, Shade } = await import('../web/src/ground.js'), { Beams, chairs } = await import('../web/src/venue.js'), { mulberry } = await import('../web/src/gear.js'), { Fx } = await import('../web/src/fx.js');
+const { boxes, cloth, Crowd, reach } = await import('../web/src/crowd.js'), { ARENAS, mirror, thrown } = await import('../web/src/arena.js'), { groundMaterial, Shade } = await import('../web/src/ground.js'), { Beams, chairs } = await import('../web/src/venue.js'), { dyed, mulberry } = await import('../web/src/gear.js'), { Fx } = await import('../web/src/fx.js');
 
 const finite = (a, at) => { for (const v of a) if (!Number.isFinite(v)) assert.fail(`${at}: ${v}`); };
 const HALLS = Object.entries(ARENAS).filter(([, A]) => A.crowd);
 
-test('a card of the crowd is as large as the figure on it: nothing of the figure is lost, and an empty cell is left whole', () => {
-  const w = 32, h = 64, a = new Uint8Array(w * 8 * h * 8 * 4), put = (r, c, x, y) => { a[((r * h + y) * w * 8 + c * w + x) * 4] = 255; };
-  put(0, 0, 10, 3); put(0, 0, 20, 50); put(3, 5, 0, 0); put(3, 5, 31, 63);
-  const b = boxes(a), at = (r, c) => [...b.subarray((r * 8 + c) * 4, (r * 8 + c) * 4 + 4)]; finite(b, 'boxes'); assert.equal(b.length, 256);
-  const [x0, y0, x1, y1] = at(0, 0), cell = (v) => 0.01 + v * 0.98; // from the card to the cell
-  assert.ok(cell(x0) <= 10 / 32 - 3.9 / 128 && cell(x1) >= 21 / 32 + 3.9 / 128 && cell(y0) <= 3 / 64 && cell(y1) >= 51 / 64 + 3.9 / 256, `${at(0, 0)}`); assert.ok((x1 - x0) * (y1 - y0) < 0.45, 'and no larger than it needs');
-  assert.deepEqual(at(3, 5), [0, 0, 1, 1]); assert.deepEqual(at(7, 7), [0, 0, 1, 1]);
+test('a card of the crowd is as large as the figure on it, and the numbers written down are those of the bodies: if this fails, node tools/crowd_boxes.mjs', () => {
+  const b = boxes(), q = reach(); finite(b, 'boxes'); assert.equal(b.length, 256); let area = 0;
+  for (let i = 0; i < 256; i++) assert.ok(i % 4 < 2 ? b[i] <= q[i] + 1e-6 && b[i] > q[i] - 0.005 : b[i] >= q[i] - 1e-6 && b[i] < q[i] + 0.005, `${i}: ${b[i]} ${q[i]}`);
+  for (let i = 0; i < 256; i += 4) { const w = b[i + 2] - b[i], h = b[i + 3] - b[i + 1]; assert.ok(w > 0.2 && h > 0.5, `${i}: ${w} ${h}`); area += (w * h) / 64; } assert.ok(area < 0.6, `and no larger than they need: ${area}`);
 });
 
 test('the people of every hall: from the nearest to the farthest, whole numbers where a cell is chosen, and the same people every time', () => {
@@ -92,7 +89,7 @@ test('what the boxers reflect is their own hall, and it gives them the light tha
 test('the canvas is woven only in a ring, its threads are gone before they are too fine for the screen, and the damp stays in the corners', () => {
   const m = groundMaterial(new THREE.Texture()), u = m.userData.u, s = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <map_fragment>\n#include <roughnessmap_fragment>\n#include <aomap_fragment>' }; m.onBeforeCompile(s);
   assert.equal(u.uWeave.value, 0, 'a floor of rubber has no threads'); for (const q of u.uDamp.value) { finite([q.x, q.y, q.z, q.w], 'dry'); assert.equal(q.w, 0); assert.ok(q.z > 0, 'a shader divides by it'); }
-  assert.ok(!/sampler2D/.test(s.fragmentShader), 'no picture more than the painted one'); assert.match(s.fragmentShader, /1\.0 - smoothstep\(0\.7, 1\.4, max\(cf\.x, cf\.y\)\)/); // 1.4 of a half turn from one point to the next: a thread of just over two points
+  assert.ok(!/sampler2D/.test(s.fragmentShader), 'no picture more than the painted one'); assert.match(s.fragmentShader, /1\.0 - smoothstep\(0\.40, 0\.95, max\(cf\.x, cf\.y\)\)/); // 0.95 of a half turn from one point to the next: a thread of just over three points
   assert.match(s.fragmentShader, /clamp\(roughnessFactor[^;]*0\.42, 1\.0\)/, 'a wet canvas is no mirror');
 });
 
@@ -106,7 +103,20 @@ test('the chairs of a hall: behind the rows and never where a television platfor
 });
 
 test('edges are smoothed only where the picture is sharpened, only on what is near, and not at the lowest level', () => {
-  assert.equal(TIERS[0].sharp, 0); const at = FINAL.indexOf('uSharp > 0.0'), use = FINAL.indexOf('uEdge * here.a'); assert.ok(at > 0 && use > at, 'inside the taps of the sharpening'); assert.ok(FINAL.indexOf('if (edge > 0.0)') > use, 'and its own taps only on an edge');
+  assert.equal(TIERS[0].sharp, 0); const at = FINAL.indexOf('uSharp > 0.0'), use = FINAL.indexOf('uEdge * clamp(here.a'); assert.ok(at > 0 && use > at, 'inside the taps of the sharpening'); assert.ok(FINAL.indexOf('if (edge > 0.0)') > use, 'and its own taps only on an edge');
+});
+
+test('the coloured fringe of a hit touches only what is far behind: neither who boxes, nor the ropes, nor what is written on the canvas', () => {
+  const l = FINAL.split('\n').find((q) => /float split/.test(q)); assert.match(l, /uShift/); assert.match(l, /smoothstep\(-0\.26, -0\.10, d\.y\)/, 'not over the canvas'); assert.match(l, /1\.0 - clamp\(here\.a, 0\.0, 1\.0\)/, 'not on what is near'); assert.equal(FINAL.split('uShift').length, 3, 'nowhere else');
+});
+
+test('the wake of a glove cannot be brighter than its colour, whatever the card interpolates outside its borders', () => {
+  const f = new Fx(new THREE.Scene()), src = Object.values(f.trails).map((t) => t.mesh.material.fragmentShader); assert.ok(src.length); for (const q of src) { assert.match(q, /max\(0\.0, 1\.0 - vA\.y \* vA\.y\)/); assert.match(q, /clamp\(vA\.x, 0\.0, 1\.0\)/); }
+});
+
+test('a light cloth keeps its folds, and its waistband the ribs: the colours are lowered together, not each point by itself', () => {
+  const k = dyed({ main: '#ffffff', side: '#f4e8c0', trim: '#102030', band: '#fff', text: 'ORO', rough: 0.5, art: 'plain' }), c = new THREE.Color(); assert.equal(k.trim, '#102030'); assert.equal(k.text, 'ORO'); assert.equal(k.rough, 0.5); assert.equal(k.art, 'plain');
+  for (const q of ['main', 'side', 'band']) { c.set(k[q]); assert.ok(Math.max(c.r, c.g, c.b) <= 0.81, `${q} ${k[q]}`); } c.set('#f4e8c0'); const d = new THREE.Color(k.side); assert.ok(Math.abs(d.g / d.r - c.g / c.r) < 0.01, 'the same tint');
 });
 
 test('a beam is as soft on one side as on the other, from its narrow end to its wide one', () => {

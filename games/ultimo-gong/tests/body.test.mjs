@@ -41,10 +41,10 @@ test('what stands close to the skin is told to it without a jump, and a card is 
   assert.ok(fin()); assert.equal(N.length, 6); assert.ok(N.slice(0, 5).every((v) => v.w > 0.03 && v.w < 0.15)); const head = a.rig.anchor.head, L = b.rig.anchor.fistL, R = b.rig.anchor.fistR; b.rig.p.handL.copy(L); b.rig.p.handR.copy(R);
   const at = (l, r) => { for (const [p, q, d] of [[L, b.rig.p.handL, l], [R, b.rig.p.handR, r]]) { p.copy(head); p.x += d; q.copy(p); } a.near(); return N[5].w; };
   assert.ok(at(0.2, 0.6) > 0.08); assert.ok(at(0.300, 0.301) < 0.002 && at(0.301, 0.300) < 0.002, 'the two fists as near as each other'); assert.ok(at(0.2, 5) > 0.08 && fin()); assert.ok(Math.abs(N[5].x - head.x - 0.2) < 1e-6); assert.ok(at(3, 4) === 0, 'far away');
-  const { BOUNCE, EXTRA, TIER } = await import('../web/src/quality.js'), { shoot } = await import('../web/src/portrait.js'), warn = console.warn; EXTRA.value = 0.7; TIER.value = 1; BOUNCE.value.setRGB(0.3, 0.2, 0.1);
-  let seen = null; const gl = new Proxy({ xr: {}, coordinateSystem: 2000, state: { buffers: { depth: { getReversed: () => false } } }, extensions: { has: () => true }, capabilities: {}, toneMapping: 0, autoClear: true, getClearAlpha: () => 1, getClearColor: (c) => c, render(sc) { if (sc.children.some((o) => o.userData.rig)) seen = [EXTRA.value, TIER.value, BOUNCE.value.r]; } }, { get: (o, k) => (k in o ? o[k] : () => null) });
-  console.warn = () => {}; shoot(gl, 'metronomo', LOOKS.metronomo); console.warn = warn; assert.deepEqual(seen, [0, 3, 0], 'in its own light');
-  assert.deepEqual([EXTRA.value, TIER.value, BOUNCE.value.r], [0.7, 1, 0.3]); EXTRA.value = 0; TIER.value = 2; BOUNCE.value.setRGB(0, 0, 0);
+  const { BOUNCE, EXTRA } = await import('../web/src/quality.js'), { shoot } = await import('../web/src/portrait.js'), warn = console.warn; EXTRA.value = 0.7; BOUNCE.value.setRGB(0.3, 0.2, 0.1);
+  let seen = null; const gl = new Proxy({ xr: {}, coordinateSystem: 2000, state: { buffers: { depth: { getReversed: () => false } } }, extensions: { has: () => true }, capabilities: {}, toneMapping: 0, autoClear: true, getClearAlpha: () => 1, getClearColor: (c) => c, render(sc) { if (sc.children.some((o) => o.userData.rig)) seen = [EXTRA.value, BOUNCE.value.r]; } }, { get: (o, k) => (k in o ? o[k] : () => null) });
+  console.warn = () => {}; shoot(gl, 'metronomo', LOOKS.metronomo); console.warn = warn; assert.deepEqual(seen, [0, 0], 'in its own light');
+  assert.deepEqual([EXTRA.value, BOUNCE.value.r], [0.7, 0.3]); EXTRA.value = 0; BOUNCE.value.setRGB(0, 0, 0);
 });
 
 test('the thread of a glove knows how far along its seam it is, and the leather has no facets', async () => {

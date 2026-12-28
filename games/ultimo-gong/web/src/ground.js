@@ -23,8 +23,8 @@ export function groundMaterial(map) {
       // How much of one lamp a ball hides from this spot: sharper the nearer it is to the canvas.
       float hides(vec4 b, vec3 L){ vec3 d = b.xyz - vW; float t = dot(d, L), e = length(d - L * t), p = 0.05 + 0.10 * max(t, 0.0), k = min(1.0, b.w / p); return (1.0 - smoothstep(b.w - p, b.w + p, e)) * k * step(0.0, t); }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-      vec2 cw = vW.xz * ${(Math.PI / THREAD).toFixed(1)}, cf = fwidth(cw); float weave = uWeave * sin(cw.x) * sin(cw.y) * (1.0 - smoothstep(0.7, 1.4, max(cf.x, cf.y))); // over and under, one thread after the other; gone before a thread is as small as two points
-      diffuseColor.rgb *= 1.014 + 0.075 * weave;
+      vec2 cw = vW.xz * ${(Math.PI / THREAD).toFixed(1)}, cf = fwidth(cw); float weave = uWeave * sin(cw.x) * sin(cw.y) * (0.62 + 0.38 * sin(vW.x * 31.0 + vW.z * 17.0) * sin(vW.z * 23.0 - vW.x * 11.0)) * (1.0 - smoothstep(0.40, 0.95, max(cf.x, cf.y))); // over and under, one thread after the other, tighter here and looser there; gone before a thread is as small as four points, where it would be a net
+      diffuseColor.rgb *= 1.014 + 0.062 * weave;
       float wet = 0.0, edge = 0.10 * sin(vW.x * 9.0 + 2.0 * sin(vW.z * 5.0)) * sin(vW.z * 7.0 + 1.3); for (int i = 0; i < 3; i++) wet = max(wet, uDamp[i].w * (1.0 - smoothstep(0.55, 1.0, length(vW.xz - uDamp[i].xy) / uDamp[i].z + edge)));`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor - 0.01 - 0.05 * weave - 0.34 * wet, 0.42, 1.0);')
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
