@@ -70,7 +70,7 @@ export class App {
     this.career.today = () => dayOf(Date.now(), this.host?.remote?.c.skew || 0); this.career.full = () => { if (this.fullSaid) return; this.fullSaid = true; setTimeout(() => this.toast(T.money.full), 1200); }; // the day of whoever plays; no room to save, said once
     this.haptics = new Haptics(); this.canBuzz = !!native() || shell.has('haptic') || !!this.haptics.way;
     this.atlas = new Atlas(this);
-    this.ads = new Ads({ member: () => shell.inside && this.member, hush: (on) => (on ? this.sound.ctx?.suspend().catch(() => {}) : this.sound.unlock()) });
+    this.ads = new Ads({ member: () => shell.inside && this.member, hush: (on) => (on ? this.sound.ctx?.suspend().catch(() => {}) : this.hears()) });
     this.steps = new Steps(); this.strode = 0; // his legs on the glass, see walkAlone()
     this.friend = new Friend(this); this.sheet = false; this.loading = false; // sheet: the page over a fight that does not stop; loading: a fight is being put together
     this.host = new Outside(this); // the app around the game, the server's news, consent: outside.js
@@ -113,7 +113,7 @@ export class App {
     this.sound.vol.music = this.opt.music; this.sound.vol.sfx = this.opt.sfx; this.sound.vol.amb = this.opt.amb;
     // Sound starts with the first touch, and again after a phone call or a trip to another app.
     addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat && this.mode === 'menu' && this.world && this.world === this.atlas.globe && this.atlas.root) { e.preventDefault(); this.atlas.back(); } }); // the game's own keys are off in the menus
-    const wake = () => { if (!this.paused && !this.ads.hushed && !this.host.asleep && (!this.sound.ctx || this.sound.ctx.state !== 'running')) this.sound.unlock(); };
+    const wake = () => { if (!this.sound.ctx || this.sound.ctx.state !== 'running') this.hears(); };
     for (const k of ['pointerup', 'touchend', 'keydown']) addEventListener(k, wake, true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.away(); else this.back(); });
     addEventListener('pagehide', () => this.keep());
@@ -162,7 +162,7 @@ export class App {
   /** Nothing is missed if a picture comes late: the device may try a richer one. */
   get quiet() { return !(this.mode === 'drill' || this.mode === 'lesson' || (this.mode === 'fight' && this.bout && this.bout.match.phase === 'fight')); }
 
-  dead(text) { $('veil').classList.remove('off'); $('veil').innerHTML = `<div class="boot"><p>${text}</p></div>`; $('veil').onclick = () => shell.reload(); this.mode = 'dead'; }
+  dead(text) { $('veil').classList.remove('off'); $('veil').innerHTML = `<div class="boot"><p>${text}</p></div>`; $('veil').onclick = () => shell.reload(); this.mode = 'dead'; this.sound?.ctx?.suspend().catch(() => {}); }
 
   /** Shaders and textures are prepared while a poster covers the screen. */
   async compile(world) {
@@ -296,7 +296,9 @@ export class App {
     if (this.friend.active) { this.friend.away(true); this.input.release(); } else if (['fight', 'intro', 'drill', 'lesson'].includes(this.mode) && !this.paused) this.pause(); // against another phone nothing stops: the server is told, and waits a little
     this.keep(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {});
   }
-  back() { this.last = performance.now(); if (!this.paused && !this.ads.hushed) this.sound.unlock(); this.friend.away(false); }
+  back() { this.last = performance.now(); this.hears(); this.friend.away(false); }
+  /** The sound goes on, if there is somebody to hear it: the end of an advertisement, or a touch, wakes nothing behind another app, in the pause or on the page of a crash. */
+  hears() { if (!document.hidden && !this.paused && !this.ads.hushed && !this.host.asleep && this.mode !== 'dead') this.sound.unlock(); }
 
   buzz(k) {
     if (!this.opt.haptics) return;

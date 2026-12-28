@@ -114,9 +114,9 @@ export const RingApp = {
     if (!this.koHears()) return; const b = this.bout; this.mode = 'advert'; const seen = await this.screen('rescue'); if (this.bout !== b) return; this.mode = 'ko'; this.unseen();
     if (seen === true) this.rise(); else this.lost(); // closed before the end, or never started: the same page again, with what there is now
   },
-  /** What was on the screen has ended while nobody was looking: the game stays silent, and he finds the pause, as every time that he comes back. Not if he is back at once: in the app of Android a video may end an instant before the game is in front again. */
+  /** What was on the screen has ended while nobody was looking: the game stays silent (hears() in main.js), and he finds the pause, as every time that he comes back. Not if he is back at once: in the app of Android a video may end an instant before the game is in front again. */
   unseen() {
-    const D = globalThis.document, t = performance.now(); if (!D?.hidden) return; this.sound.ctx?.suspend().catch(() => {}); // the end of a video wakes it
+    const D = globalThis.document, t = performance.now(); if (!D?.hidden) return;
     const back = () => { if (D.hidden) return; D.removeEventListener('visibilitychange', back); if (performance.now() - t > AWAY) this.pause(); }; D.addEventListener('visibilitychange', back);
   },
   koGems() { const c = this.career, n = c.rescue; if (!this.koHears() || !(n > 0) || c.s.gems < n) return; this.rise(() => { if (c.payRescue()) this.kept.spent.gems += n; }); },

@@ -3,6 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import './three.mjs';
+// A page that answers anything to whoever asks: enough for main.js to be loaded here, as in multiplayer.test.mjs. It never gets as far as starting.
+const any = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : k === Symbol.iterator ? function* () {} : k === 'length' ? 0 : k in t ? t[k] : (t[k] = any())), set: (t, k, v) => { t[k] = v; return true; }, apply: () => any(), construct: () => any() });
+Object.assign(globalThis, { window: globalThis, document: any(), addEventListener() {}, requestAnimationFrame: () => 0, innerWidth: 390, innerHeight: 844, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, location: { search: '', hash: '', hostname: 'localhost', protocol: 'http:', href: 'http://localhost/' } });
+const loud = console.error; console.error = () => {}; const { App } = await import('../web/src/main.js'); await new Promise((ok) => setTimeout(ok, 50)); console.error = loud;
 const { T } = await import('../web/src/text.js'), { Career } = await import('../web/src/career.js'), { Ui } = await import('../web/src/ui.js'), { Atlas } = await import('../web/src/atlas.js'), { RingApp } = await import('../web/src/app-ring.js'), { FOES, foe } = await import('../web/src/roster.js'), { deal } = await import('../web/src/season.js'), { stop, STOPS } = await import('../web/src/world.js');
 const read = (f) => fs.readFileSync(new URL(`../web/${f}`, import.meta.url), 'utf8'), plain = (h) => h.replace(/<svg.*?<\/svg>/gs, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), home = FOES.map((f) => f.id);
 const career = (extra = {}) => { const m = { v: { v: 2, id: 'p_nino', name: 'Nino Ferraro', lesson: true, swipe: true, flow: true, dual: true, halves: true, told: true, fights: 12, ...extra }, read: () => m.v, write: (s) => { m.v = JSON.parse(JSON.stringify(s)); }, keep() {} }; return new Career(m); };
@@ -29,3 +33,12 @@ test('a fight of a cup or of a season set aside: the same, and one that cannot b
   S.s.fight = aside('season', String(d.season), d.step); p = draw('career', S); assert.equal(red(p, 'red').a, 'fightBack'); assert.ok(p.includes(`<b>${d.foe.nick}</b>`)); assert.match(red(draw('hub', S), 'prime').t, /Riprendi: ripresa 2/);
   c.s.fight = aside('home', 'nobody'); assert.doesNotMatch(plain(draw('hub', c)), /ripresa 2/); assert.equal(red(draw('career', c), 'red').a, 'fight');
 });
+
+/** The game with nothing but its sound: how many times it has been woken, and put to sleep. */
+const heard = (o = {}) => { const w = { up: 0, off: 0 }, A = Object.create(App.prototype); Object.assign(A, { paused: false, mode: 'menu', ads: { hushed: false }, host: { asleep: false }, friend: { away() {} }, sound: { unlock: () => w.up++, ctx: { state: 'suspended', suspend: async () => { w.off++; } } }, ...o }); w.A = A; return w; };
+test('the sound comes back only when somebody is there to hear it: not behind another app, in the pause, under an advertisement, nor on the page of a crash', () => {
+  document.hidden = false; for (const [o, n] of [[{}, 1], [{ paused: true }, 0], [{ ads: { hushed: true } }, 0], [{ host: { asleep: true } }, 0], [{ mode: 'dead' }, 0]]) { const w = heard(o); w.A.hears(); assert.equal(w.up, n, JSON.stringify(o)); w.A.back(); assert.equal(w.up, 2 * n, `${JSON.stringify(o)}, back in front`); }
+  document.hidden = true; const w = heard(); w.A.hears(); assert.equal(w.up, 0, 'a video that ends behind another app wakes nothing'); document.hidden = false; w.A.back(); assert.equal(w.up, 1, 'and he finds it when he comes back');
+  const main = read('src/main.js'); assert.match(main, /hush: \(on\) => \(on \? this\.sound\.ctx\?\.suspend\(\)\.catch\(\(\) => \{\}\) : this\.hears\(\)\)/); assert.match(main, /const wake = \(\) => \{ if \(!this\.sound\.ctx \|\| this\.sound\.ctx\.state !== 'running'\) this\.hears\(\); \}/);
+});
+test('the page of a crash is silent: no crowd and no song under it', () => { const w = heard({ mode: 'fight' }); w.A.dead('x'); assert.equal(w.A.mode, 'dead'); assert.equal(w.off, 1); const no = heard({ sound: undefined }); no.A.dead('x'); assert.equal(no.A.mode, 'dead', 'also before there is any sound'); });
