@@ -89,6 +89,8 @@ bash ci/emulator.sh game       # con un emulatore acceso: immagini, numeri e reg
 bash ci/proof.sh               # subito dopo, sullo stesso emulatore: la copia accorciata
 bash ci/phone.sh 36 game       # su Linux: scarica Android 16, accende da solo un emulatore e poi fa le due prove
 bash ci/phone.sh 36 loop       # lo stesso, con la prova per i telefoni di Google (qui sotto)
+bash ci/older.sh               # dopo la copia di prova: costruisce anche quella di una versione vecchia
+bash ci/phone.sh 36 update     # lo stesso, con la vecchia, una partita e poi la nuova sopra (qui sotto)
 ```
 
 `ci/proof.sh` apre la copia accorciata da spenta, aspetta che il titolo sia sullo schermo, la manda in sottofondo e la richiama, poi le rovescia addosso una tempesta di tocchi a caso: dita che premono, strisciano e si allargano, tremila eventi in tutto, sempre gli stessi. Se cade, resta vuota, non risponde o non dice mai la sua versione, si ferma e dice quale delle quattro.
@@ -110,6 +112,14 @@ Sono i numeri di un **telefono finto**: un emulatore senza scheda grafica, che d
 Le stesse cose le fa GitHub da solo, a ogni modifica sul ramo di lavoro (`.github/workflows/oath-android.yml`): non usa segreti, non firma per il negozio e non pubblica. I resoconti, le immagini e i registri restano per sette giorni nella pagina del lavoro; le app no, perché il repository è pubblico.
 
 Quando tutto è andato bene, la copia di prova (`OATH-prova-….apk`) finisce in una **bozza** nella pagina *Releases* del repository. La vede soltanto chi può scrivere nel repository, dopo essere entrato con il suo account: non è una pubblicazione. Ha gli annunci di prova di Google e gli acquisti spenti. Le copie successive si installano sopra la precedente senza perdere la carriera, finché GitHub conserva la chiave di prova; se un giorno il telefono dice che l'app non si può aggiornare, bisogna togliere la vecchia copia, e la carriera di prova si perde.
+
+### L'aggiornamento, fatto davvero
+
+Chi ha già il gioco non deve perdere niente quando lo aggiorna. `ci/older.sh` costruisce l'app com'era il 28 dicembre 2026, la prima data da provare: il suo codice, le sue pagine e la stessa chiave della copia di prova di adesso, senza la quale un telefono rifiuta di mettere l'una sopra l'altra. `ci/update.mjs` la installa su un telefono finto e vuoto e ci gioca premendo da fuori i pulsanti delle sue pagine: un pugile mancino, un incontro vinto, un paio di pantaloncini comprati, il sangue acceso, la domanda sull'età. La manda in sottofondo, legge che cosa ha salvato, ci mette sopra la nuova senza toglierla e la apre dall'icona. Deve essere la stessa persona: il salvataggio è confrontato voce per voce, l'età non va chiesta di nuovo, un altro incontro deve cominciare.
+
+In `out/` restano `aggiornamento.txt` con tutto quello che è stato guardato, `prima.json` e `dopo.json` con i due salvataggi, e due immagini. Tre cose sono aiutate, per non aspettare ore su un telefono senza scheda grafica: la grafica leggera è scelta prima di cominciare, l'avversario parte senza forze e il nostro non ne perde, e se in due minuti nessun pugno lo fa cadere l'incontro si chiude a mano (e c'è scritto).
+
+Le due versioni salvano con la stessa forma e hanno lo stesso numero, 1.0.0 (1): che l'app sia davvero quella nuova lo dicono la data dell'aggiornamento e la versione delle pagine, che stanno dentro il pacchetto. Nel negozio il numero deve salire ogni volta. Quando si vorrà partire da una versione più vicina, basta cambiare il commit scritto in `ci/older.sh`.
 
 ### La prova che gioca da sola
 
@@ -154,7 +164,7 @@ L'ordine conta: ogni passo ha bisogno di quello prima. Il primo costa 25 dollari
 | `Edges.kt`, `Notice.kt`, `Sound.kt`, `Haptics.kt`, `Outside.kt`, `Stats.kt` | Bordi dello schermo, avvisi, musica delle altre app, vibrazione, condivisione, statistiche |
 | `buildSrc/` | Le regole che fermano una versione da negozio con gli identificativi sbagliati |
 | `app/src/debug/` | La prova che gioca da sola, solo nella copia di prova: `Loop.kt` la guida, `Aside.kt` mette da parte la carriera, `Sheet.kt` scrive la pagina, `assets/loop.js` sta nella pagina del gioco e dice dove vanno i pollici |
-| `ci/` | Le prove su un telefono: `emulator.sh` l'app di prova, `proof.sh` la copia accorciata, `loop.sh` la prova che gioca da sola; `phone.sh` accende un emulatore e le chiama |
+| `ci/` | Le prove su un telefono: `emulator.sh` l'app di prova, `proof.sh` la copia accorciata, `loop.sh` la prova che gioca da sola, `older.sh` e `update.mjs` l'aggiornamento (`page.mjs` preme i pulsanti delle pagine da fuori); `phone.sh` accende un emulatore e le chiama |
 
 Il sangue parte spento, come nell'app per iPhone: si accende dalle impostazioni del gioco.
 

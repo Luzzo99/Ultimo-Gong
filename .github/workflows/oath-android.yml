@@ -27,7 +27,7 @@ jobs:
   build:
     name: Build, unit tests, lint
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     outputs:
       built: ${{ steps.apk.outcome }}
     steps:
@@ -88,6 +88,12 @@ jobs:
 
       - name: Lint
         run: ./gradlew --no-daemon lintDebug 2>&1 | tee "$RUNNER_TEMP/lint.log"
+
+      # The first app that was given to try, its own code and its own pages: the last job puts this one over it. Here because the two must have the same key, and after the count of the packages. If it does not come, it is that job that says so.
+      - name: The app of an older version, to be updated
+        if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
+        continue-on-error: true
+        run: bash ci/older.sh 2>&1 | tee "$RUNNER_TEMP/older.log"
 
       - name: Say what went wrong, and how big it is
         if: always()
@@ -216,7 +222,7 @@ jobs:
   # The photographs of the pretended phones and what the app wrote there. A draft too, and made also when a phone has failed: it is then that somebody has to look.
   pictures:
     name: The photographs, for the owner only
-    needs: [build, phone, loop]
+    needs: [build, phone, loop, update]
     if: ${{ !cancelled() && needs.build.outputs.built == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -287,6 +293,54 @@ jobs:
         if: always()
         with:
           name: oath-android-api-36-loop
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            games/ultimo-gong/android/out/**
+            games/ultimo-gong/android/log/**
+
+  # An update as a shop does it to whoever plays already: the app of an older version is played, this one goes over it, and nothing of the career may be missing (ci/update.mjs). Both open for the first time here, and without a graphics card that is four or five minutes each.
+  update:
+    name: An update really done, with the career in it
+    needs: build
+    if: ${{ !cancelled() && needs.build.outputs.built == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/cache/restore@v4
+        with:
+          key: oath-android-${{ github.run_id }}-${{ github.run_attempt }}
+          path: games/ultimo-gong/android/app/build/outputs/apk
+          fail-on-cache-miss: true
+
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Play the older app, and put this one over it
+        run: bash ci/phone.sh 36 update
+
+      - name: Say how it went
+        if: always()
+        run: |
+          {
+            echo "### Un aggiornamento fatto davvero, con la carriera dentro (API 36)"; echo
+            echo "Su un telefono finto e vuoto si installa la prima versione data da provare (28 dicembre) e ci si gioca dalle sue pagine: un pugile, un incontro, un acquisto, un'opzione, la domanda sull'età. Poi ci si mette sopra quella di adesso, come fa un negozio con chi ce l'ha già."; echo
+            if [ -s out/numbers.txt ]; then echo "| Che cosa | Come è andata |"; echo "| --- | --- |"; sed 's/^/| /; s/$/ |/' out/numbers.txt; echo; else echo "**La prova non è partita**: che cosa è successo si legge nel registro del passo qui sopra."; fi
+            if [ -s out/aggiornamento.txt ]; then echo "Quello che è stato guardato:"; echo; echo '```text'; cat out/aggiornamento.txt; echo '```'; echo; echo "Le due immagini, prima e dopo, e i due salvataggi sono nel file \`oath-android-api-36-update\`."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: oath-android-api-36-update
           retention-days: 7
           if-no-files-found: ignore
           path: |
