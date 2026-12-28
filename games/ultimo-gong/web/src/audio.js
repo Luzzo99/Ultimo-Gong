@@ -4,6 +4,7 @@ import { mulberry } from './gear.js';
 import { night } from './lobbysound.js';
 
 const SR = 44100, TAU = Math.PI * 2, rnd = mulberry(4242), noise = () => rnd() * 2 - 1;
+const luck = mulberry(1907), air = () => luck() * 2 - 1; // the dice of the sounds that came later: with their own, those of before are not changed by them
 const lp = (fc, sr = SR) => { let y = 0; const k = 1 - Math.exp((-TAU * fc) / sr); return (x) => (y += (x - y) * k); };
 const hp = (fc, sr = SR) => { const l = lp(fc, sr); return (x) => x - l(x); };
 const bp = (fc, q, sr = SR) => {
@@ -16,17 +17,26 @@ const make = (sec, f, sr = SR) => { const a = new Float32Array(Math.floor(sec * 
 const each = (sec, f, sr = SR) => make(sec, (a, n) => { for (let i = 0; i < n; i++) a[i] = f(i / sr, i); fade(a); }, sr);
 /** Long sounds are made a piece at a time, so a frame is never missed. */
 function* slices(sec, f, sr = SR) { const a = new Float32Array(Math.floor(sec * sr)); for (let i = 0; i < a.length; i++) { a[i] = f(i / sr, i); if ((i & 8191) === 8191) yield; } fade(a); return { a, sr }; }
+/** A sound that goes round for ever, a piece at a time: what comes after its end is laid under its beginning, so that nobody hears where it starts again. */
+function* around(sec, f, sr) {
+  const n = Math.floor(sec * sr), x = Math.floor(0.4 * sr), a = new Float32Array(n + x); for (let i = 0; i < n + x; i++) { a[i] = f(i / sr, i); if ((i & 8191) === 8191) yield; }
+  for (let i = 0; i < x; i++) a[i] = a[i] * Math.sqrt(i / x) + a[n + i] * Math.sqrt(1 - i / x); return { a: a.slice(0, n), sr };
+}
 const fade = (a) => { const n = Math.min(300, a.length >> 2); for (let i = 0; i < n; i++) a[a.length - 1 - i] *= i / n; };
-const level = (o, peak = 0.9) => { const C = o.b ? [o.a, o.b] : [o.a]; let m = 1e-6; for (const a of C) for (const x of a) m = Math.max(m, Math.abs(x)); for (const a of C) for (let i = 0; i < a.length; i++) a[i] *= peak / m; return o; };
+export const level = (o, peak = 0.9) => { const C = o.b ? [o.a, o.b] : [o.a]; let m = 1e-6; for (const a of C) for (const x of a) m = Math.max(m, Math.abs(x)); for (const a of C) for (let i = 0; i < a.length; i++) a[i] *= peak / m; return o; };
 
 /** Pitched-down thump: the heart of every punch. */
 function thump(lo, hi, sweep, decay) { let ph = 0; return (t) => { ph += (TAU * (lo + (hi - lo) * dec(t, sweep))) / SR; return Math.sin(ph) * dec(t, decay); }; }
 
+const SOON = 0.0008; // seconds from nothing to all of it, for a blow that is not to begin with a click
 const slicesTo = (sec, f) => slices(sec, f());
 const MAKE = {
   jab: () => { const b = thump(96, 300, 0.010, 0.040), c = bp(2100 + rnd() * 500, 0.8), s = bp(860, 1.0), m = bp(330, 1.1); return each(0.22, (t) => Math.tanh(1.5 * (b(t) * 0.55 + c(noise()) * dec(t, 0.006) * 5 + s(noise()) * dec(t, 0.020) * 5 + m(noise()) * dec(t, 0.032) * 3))); },
   heavy: () => { const b = thump(54, 215, 0.018, 0.12), c = bp(1600 + rnd() * 400, 0.7), s = bp(590, 0.8), m = bp(250, 1.0), r = lp(260); return each(0.55, (t) => Math.tanh(1.9 * (b(t) * 0.75 + c(noise()) * dec(t - 0.002, 0.010) * 5.5 + s(noise()) * dec(t, 0.042) * 5.5 + m(noise()) * dec(t, 0.075) * 4 + r(noise()) * dec(t, 0.15) * 1.1))); },
   body: () => { const b = thump(68, 175, 0.014, 0.080), s = bp(390 + rnd() * 80, 0.9), c = lp(1200); return each(0.35, (t) => Math.tanh(1.8 * (b(t) * 0.70 + s(noise()) * dec(t, 0.052) * 5.5 + c(noise()) * dec(t, 0.012) * 1.6))); },
+  // A hook comes round and lands with the side of the glove: a wide slap of leather, twice, and little below. An uppercut comes from under: short and dry, and the note goes up.
+  hook: () => { const b = thump(62, 240, 0.016, 0.095), c = bp(1550 + luck() * 300, 0.7), s = bp(720, 0.8), m = bp(300, 1), w = bp(1900, 1.4); return each(0.42, (t) => Math.tanh(1.9 * (b(t) * 0.55 + c(air()) * (dec(t, 0.009) + dec(t - 0.026, 0.014)) * 5.2 + s(air()) * dec(t, 0.034) * 3.4 + m(air()) * dec(t, 0.06) * 1.6 + w(air()) * dec(t - 0.02, 0.03) * 2.4)) * Math.min(1, t / SOON)); },
+  upper: () => { const b = thump(88, 190, 0.012, 0.07), c = bp(2700 + luck() * 500, 1.1), k = bp(1450, 2.2), m = bp(420, 1); let ph = 0; return each(0.36, (t) => { ph += (TAU * (150 + 260 * Math.min(1, t / 0.05))) / SR; return Math.tanh(1.8 * (b(t) * 0.45 + c(air()) * dec(t, 0.005) * 5.5 + k(air()) * dec(t - 0.004, 0.018) * 6 + m(air()) * dec(t, 0.045) * 2.2 + Math.sin(ph) * dec(t, 0.04) * 0.4)) * Math.min(1, t / SOON); }); },
   block: () => { const b = thump(130, 300, 0.008, 0.032), s = bp(1050 + rnd() * 250, 1.2), c = bp(440, 1.1); return each(0.18, (t) => Math.tanh(1.4 * (b(t) * 0.35 + s(noise()) * dec(t, 0.013) * 4.5 + c(noise()) * dec(t, 0.030) * 4))); },
   crush: () => slicesTo(1.1, () => { const b = thump(42, 190, 0.028, 0.24), c = bp(1350, 0.7), s = bp(470, 0.8), r = lp(420), g = bp(3000, 1.6); return (t) => Math.tanh(2.3 * (b(t) * 0.85 + c(noise()) * dec(t, 0.022) * 6 + s(noise()) * dec(t, 0.095) * 5 + r(noise()) * dec(t, 0.28) * 1.4 + g(noise()) * dec(t - 0.03, 0.06) * 1.2)); }),
   whoosh: () => { let f = lp(400), q = hp(260), y = 0; const hiF = 1500 + rnd() * 500; return each(0.20, (t) => { const u = t / 0.20, e = Math.sin(Math.PI * Math.min(1, u * 1.15)) ** 2, k = 1 - Math.exp((-TAU * (300 + hiF * e)) / SR); y += (q(noise()) - y) * k; return f(y) * 0.3 * e + y * e; }); },
@@ -37,6 +47,7 @@ const MAKE = {
   bell: () => { const P = [[1, 1, 1.1], [2.01, 0.6, 0.7], [2.98, 0.5, 0.45], [4.23, 0.35, 0.28], [5.41, 0.22, 0.18], [6.8, 0.12, 0.10]], c = bp(3400, 1); return each(1.5, (t) => P.reduce((s, [r, a, d]) => s + Math.sin(TAU * 742 * r * t) * a * dec(t, d), 0) * 0.4 + c(noise()) * dec(t, 0.006)); },
   gong: () => slicesTo(4.8, () => { const R = [1, 1.187, 1.506, 1.782, 2.0, 2.44, 2.83, 3.37, 4.11, 4.86, 5.73, 6.61, 7.7, 8.9, 10.3, 11.8, 13.9, 16.2, 19.1, 22.4], P = R.map((r, i) => ({ f: 96 * r, a: 0.9 / (1 + i * 0.085) * (i % 3 === 1 ? 0.7 : 1), d: 3.2 / (1 + i * 0.20), at: 0.004 + i * 0.016, p: rnd() * 6, b: 0.4 + rnd() * 2.2 })), c = lp(900), s = bp(3200, 0.6), k = bp(420, 0.8); return (t) => { let v = c(noise()) * dec(t, 0.03) * 1.2 + k(noise()) * dec(t, 0.05) * 1.5; for (const q of P) v += (Math.sin(TAU * q.f * t + q.p) + 0.7 * Math.sin(TAU * (q.f + q.b) * t)) * q.a * Math.min(1, t / q.at) * dec(t, q.d) * 0.20; return Math.tanh(1.1 * (v + s(noise()) * Math.min(1, t / 0.22) * dec(t - 0.2, 0.9) * 0.45)); }; }),
   heart: () => { const a = thump(84, 175, 0.030, 0.070), b = thump(72, 140, 0.030, 0.085); return each(0.6, (t) => { const x = a(t) + (t > 0.19 ? b(t - 0.19) * 0.8 : 0); return Math.tanh(5 * x) * (Math.abs(x) + 0.15); }); },
+  fiato: () => { const a = bp(1500, 0.9), b = bp(700, 1.1), h = hp(500); return each(0.95, (t) => { const n = h(air()), i = t < 0.34 ? Math.sin((Math.PI * t) / 0.34) ** 1.5 * 0.55 : 0, o = t > 0.40 ? Math.max(0, Math.sin(Math.PI * Math.min(1, (t - 0.40) / 0.52))) ** 1.3 : 0; return a(n) * (i * 1.3 + o * 0.5) + b(n) * (o * 1.2 + i * 0.2); }); }, // in through the nose, out through the mouth: somebody who runs
   gasp: () => { const a = bp(1100, 1.2), b = bp(2300, 1.5), c = bp(520, 1.4); return each(1.0, (t) => { const n = noise(), e = Math.max(0, Math.sin(Math.PI * Math.min(1, t / 0.42))) ** 1.4 + 0.75 * Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, t - 0.48) / 0.5))) ** 1.2, k = t < 0.45 ? 1 : 0.5; return (a(n) + b(n) * 0.8 * k + c(n) * (1.4 - k)) * e; }); },
   grunt: () => { const f0 = 105 + rnd() * 35, A = bp(620, 4), B = bp(1080, 5), C = bp(2500, 6), h = lp(3000); let ph = 0; return each(0.26, (t) => { ph += (f0 * (1.25 - t * 1.6)) / SR; const s = (ph % 1) * 2 - 1 + noise() * 0.5, e = Math.min(1, t / 0.012) * dec(t - 0.03, 0.070); return h(A(s) * 1.4 + B(s) + C(s) * 0.4) * e; }); },
   step: () => { const s = bp(300 + rnd() * 160, 1.2), c = lp(1500); return each(0.09, (t) => s(noise()) * dec(t, 0.016) + c(noise()) * dec(t, 0.006) * 0.4); },
@@ -58,7 +69,13 @@ Object.assign(MAKE, { // the finishing moves of the shop: a tine of a music box 
   shutter: () => slicesTo(0.95, () => { const A = bp(620, 5), B = bp(1480, 7), C = bp(2750, 6), l = lp(5200); return (t) => { const q = t % 0.052, n = noise(); return l((A(n) * 2.4 + B(n) * 2.6 + C(n) * 1.8) * dec(q, 0.017) * Math.min(1, t / 0.05) * (0.45 + 0.55 * (t / 0.95))); }; }),
   slam: () => slicesTo(1.4, () => { const b = thump(46, 150, 0.030, 0.20), A = bp(410, 7), B = bp(930, 9), C = bp(1710, 9), D = bp(3100, 5); return (t) => { const n = noise(), r = t % 0.041; return Math.tanh(1.8 * (b(t) * 0.8 + (A(n) * 5 + B(n) * 4 + C(n) * 3) * dec(t, 0.16) + D(n) * dec(t, 0.03) * 3 + (B(n) + C(n)) * dec(r, 0.012) * dec(t - 0.05, 0.28) * 3)); }; }),
 });
-const VARY = { jab: 4, heavy: 4, body: 3, block: 3, whoosh: 3, grunt: 4, step: 3, squeak: 2, board: 3 };
+/** The places where he is: the sea under the road, three gulls, the air of a big room with a lamp that hums. Long, so at half the rate, and made last. */
+const PLACES = {
+  a_gabbiano: () => { let ph = 0; const sr = 22050, c = bp(2600, 2, sr); return each(1.5, (t) => { const k = t % 0.5, on = t < 1.45 && k < 0.34 ? Math.sin((Math.PI * k) / 0.34) ** 0.7 : 0, f = 1050 + 700 * Math.sin(Math.PI * Math.min(1, k / 0.34)) - t * 90; ph += (TAU * f) / sr; return ((Math.sin(ph) + 0.5 * Math.sin(2 * ph) + 0.3 * Math.sin(3 * ph)) * 0.6 + c(air()) * 0.25) * on * (1 - t * 0.35); }, sr); },
+  a_mare: () => { const sr = 22050, l = lp(420, sr), h = lp(1900, sr), b = lp(90, sr); return around(9, (t) => { const e = (0.5 + 0.5 * Math.sin((TAU * t) / 4.5 - 1.3)) ** 3, n = air(), x = l(n); return x * (0.5 + 0.7 * e) * 1.6 + (h(n) - x * 0.3) * e * 0.45 + b(n) * 1.2; }, sr); },
+  a_aria: () => { const sr = 22050, l = lp(170, sr), m = bp(480, 0.6, sr); return around(6, (t) => { const n = air(); return l(n) * 2.2 + m(n) * 0.25 * (1 + 0.3 * Math.sin((TAU * t) / 6)) + Math.sin(TAU * 100 * t) * 0.03; }, sr); },
+};
+const VARY = { hook: 3, upper: 3, jab: 4, heavy: 4, body: 3, block: 3, whoosh: 3, grunt: 4, step: 3, squeak: 2, board: 3 };
 
 /** Many throats at once: buzzing voices through vowel filters. */
 function* choir({ sec, voices, sr = 22050, pitch, vowels, burst, air = 0.25 }) {
@@ -149,11 +166,39 @@ const PERC = { taiko: 0.38, doum: 0.52, tek: 0.30, conga: 0.30, cow: 0.13 };
 const HOME = ['porto', 'mercato', 'teatro', 'palestra', 'menu'];
 const NIGHT = night({ SR, lp, hp, bp, dec, make, each, slices, thump, mulberry, num, line }); Object.assign(SONGS, NIGHT.SONGS); // the night of the great fight: the songs of the main menu
 
+/** Everything there is to make, most urgent first: { name, f: what makes it, all at once or a piece at a time, peak: how tall it ends up }. */
+export function recipes() {
+  const jobs = [], add = (name, f, peak = 0.9) => jobs.push({ name, f, peak }), first = ['gong', 'press', 'stamp', 'bell', 'whoosh', 'block', 'ready'];
+  const notes = (list) => new Set(list.flatMap((k) => SONGS[k].lead.flat()).filter(Boolean)), early = notes(['menu', 'palestra']), P = { murmur: 0.5, roar: 0.8, ooh: 0.7 };
+  for (const [k, f] of NIGHT.UI) add(k, f);
+  for (const k of first) add(k, MAKE[k]);
+  for (const [k, f] of NIGHT.BAND) add(k, f, 0.85);
+  for (const k of ['tamb', 'sub', 'reed', 'kick', 'snare', 'clap', 'shake', 'hat', 'ohat', 'stab']) add('i_' + k, INST[k], 0.85);
+  for (const n of early) add('m' + n, () => pluck(midi(n), 0.9, 6000, 0.991), 0.8);
+  for (const [k, f] of NIGHT.HALL) add(k, f, 0.8);
+  for (const k in MAKE) for (let i = first.includes(k) ? 1 : 0; i < (VARY[k] || 1); i++) add(k, MAKE[k]);
+  for (const n of notes(HOME)) if (!early.has(n)) add('m' + n, () => pluck(midi(n), 0.9, 6000, 0.991), 0.8);
+  for (const k in CROWD) add('c_' + k, CROWD[k], P[k]);
+  add('i_voice', INST.voice, 0.7);
+  for (const k of ['taiko', 'doum', 'tek', 'conga', 'cow', 'horn']) add('i_' + k, INST[k], 0.85);
+  for (const k in PLACES) add(k, PLACES[k], 0.8);
+  return jobs;
+}
+
+const any = (a, b) => a + Math.random() * (b - a);
+/** Somebody who trains at the other end of the gym: what, how many times at most, seconds between one and the next. */
+const OTHERS = [['bag', 3, 0.42], ['pads', 2, 0.30], ['step', 4, 0.46]];
+/** What happens in a place (see place()) over what is heard there all the time: every so many seconds, and what. */
+export const AROUND = {
+  aria: { every: [5, 12], say: (S) => { const [who, most, gap] = OTHERS[Math.floor(Math.random() * OTHERS.length)], pan = any(-0.8, 0.8); for (let i = Math.floor(any(1, most + 1)); i--;) S.far(who, { k: 0.3, near: 0.15, pan, wait: i * gap * any(0.94, 1.06) }); } },
+  mare: { every: [9, 22], say: (S) => S.play('a_gabbiano', { bus: S.amb, v: any(0.04, 0.08), pan: any(-0.8, 0.8) }) },
+};
+
 /** For a scene that has a sound of its own and does not know who plays it. */
 let ears = null;
 export const cue = (name, o) => ears && ears.play(name, o);
 export class Sound {
-  constructor() { ears = this; this.vol = { music: 0.7, sfx: 0.9, amb: 0.9 }; this.buf = {}; this.raw = []; this.ready = false; this.want = null; this.song = null; this.heat = 0.3; this.target = 0.3; this.hype = 0; this.last = {}; this.crowdOn = 0; this.log = null; this.night = new NIGHT.Night(this); }
+  constructor() { ears = this; this.vol = { music: 0.7, sfx: 0.9, amb: 0.9 }; this.buf = {}; this.raw = []; this.ready = false; this.want = null; this.song = null; this.heat = 0.3; this.target = 0.3; this.hype = 0; this.last = {}; this.crowdOn = 0; this.log = null; this.where = { name: '', v: 0 }; this.loop = null; this.soon = 0; this.moved = null; this.tried = -1e9; this.hands = 0; this.night = new NIGHT.Night(this); }
 
   /** Must be called from a tap the first time. */
   unlock() {
@@ -191,19 +236,7 @@ export class Sound {
   /** Makes everything in small slices, most urgent first. Needs no audio context. */
   prepare() {
     if (this.jobs) return;
-    const jobs = [], add = (name, f, peak = 0.9) => jobs.push({ name, f, peak }), first = ['gong', 'press', 'stamp', 'bell', 'whoosh', 'block', 'ready'];
-    const notes = (list) => new Set(list.flatMap((k) => SONGS[k].lead.flat()).filter(Boolean)), early = notes(['menu', 'palestra']), P = { murmur: 0.5, roar: 0.8, ooh: 0.7 };
-    for (const [k, f] of NIGHT.UI) add(k, f);
-    for (const k of first) add(k, MAKE[k]);
-    for (const [k, f] of NIGHT.BAND) add(k, f, 0.85);
-    for (const k of ['tamb', 'sub', 'reed', 'kick', 'snare', 'clap', 'shake', 'hat', 'ohat', 'stab']) add('i_' + k, INST[k], 0.85);
-    for (const n of early) add('m' + n, () => pluck(midi(n), 0.9, 6000, 0.991), 0.8);
-    for (const [k, f] of NIGHT.HALL) add(k, f, 0.8);
-    for (const k in MAKE) for (let i = first.includes(k) ? 1 : 0; i < (VARY[k] || 1); i++) add(k, MAKE[k]);
-    for (const n of notes(HOME)) if (!early.has(n)) add('m' + n, () => pluck(midi(n), 0.9, 6000, 0.991), 0.8);
-    for (const k in CROWD) add('c_' + k, CROWD[k], P[k]);
-    add('i_voice', INST.voice, 0.7);
-    for (const k of ['taiko', 'doum', 'tek', 'conga', 'cow', 'horn']) add('i_' + k, INST[k], 0.85);
+    const jobs = recipes();
     this.jobs = jobs.length; this.done = 0;
     let end = 0;
     const run = () => {
@@ -222,31 +255,52 @@ export class Sound {
 
   /** k: music, sfx (blows, bell, buttons) or amb (the crowd, the hall, what is far). The echo goes with its own kind. */
   setVolume(k, v) {
-    if (!(k in this.vol)) return; this.vol[k] = v; if (!this.ctx) return; const to = (n, x) => n.gain.setTargetAtTime(x, this.ctx.currentTime, 0.05);
+    if (!(k in this.vol)) return; this.vol[k] = v; if (!this.ctx) return; if (this.ctx.state === 'running') this.moved = !this.moved || this.moved === k ? k : 'all'; const to = (n, x) => n.gain.setTargetAtTime(x, this.ctx.currentTime, 0.05);
     if (k === 'music') { to(this.mus, v * 0.5); this.night.volume(v); } else if (k === 'sfx') { to(this.sfx, v); to(this.send, v / 0.9); } else { to(this.amb, v); to(this.sendAmb, v / 0.9); }
   }
 
-  /** o: v volume, r rate, pan, at (delay), room (reverb send) */
+  /** A finger on a volume: something of that kind is heard, at most every quarter of a second and once more where the finger stops. All of them moved together are the volumes of another career that has just been taken. */
+  taste() { const k = this.moved, t = performance.now(); if (t - this.tried < 250) return; this.moved = null; if (k === 'sfx') this.play('tick', { v: 0.6 }); else if (k === 'amb') this.cheer(0.5); else return; this.tried = t; }
+
+  /** o: v volume, r rate, pan, at (delay), room (reverb send), bus: another way than that of the effects, and then it is of the place. Null: it is not heard now, and nothing has been made for it. */
   play(name, o = {}) {
     if (this.log) this.log.push(name);
-    const c = this.ctx, B = this.buf[name];
-    if (!c || !B || c.state !== 'running') return null;
+    const c = this.ctx, B = this.buf[name], far = !!o.bus && o.bus !== this.sfx;
+    if (!c || !B || c.state !== 'running' || !(this.vol[far ? 'amb' : 'sfx'] > 0)) return null;
     let i = Math.floor(Math.random() * B.length); if (B.length > 1 && i === this.last[name]) i = (i + 1) % B.length; this.last[name] = i;
     const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + (o.at || 0);
     s.buffer = B[i]; s.playbackRate.value = (o.r || 1) * (o.exact ? 1 : 0.96 + Math.random() * 0.08); g.gain.value = o.v ?? 1;
     s.connect(g); let tail = g;
     if (o.pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = o.pan; g.connect(p); tail = p; }
-    tail.connect(o.bus || this.sfx); if (o.room) { const w = c.createGain(); w.gain.value = o.room; tail.connect(w); w.connect(o.bus === this.amb || o.far ? this.sendAmb : this.send); }
+    tail.connect(o.bus || this.sfx); if (o.room) { const w = c.createGain(); w.gain.value = o.room; tail.connect(w); w.connect(far ? this.sendAmb : this.send); }
     s.start(t);
     return s;
   }
 
   // ---- crowd ------------------------------------------------------------------------------
   audience(on) { this.crowdOn = on; }
-  cheer(k) { if (this.alone) return; if (k > 0.75) this.play('c_roar', { bus: this.amb, v: 0.55 * k, room: 0.3, pan: Math.random() * 0.6 - 0.3 }); else if (k > 0.3) this.play('c_ooh', { bus: this.amb, v: 0.45 + k * 0.3, room: 0.3, pan: Math.random() * 0.8 - 0.4 }); }
+  /** Throats; for something worth it the hands too, and now and then somebody who whistles: not at every blow of a series, whoever is clapping already goes on. */
+  cheer(k) {
+    if (this.alone) return; const now = this.ctx ? this.ctx.currentTime : 0, more = (n, v, room) => this.play(n, { bus: this.amb, v, room, pan: any(-0.7, 0.7), at: any(0.2, 0.6) });
+    if (k > 0.75) { this.play('c_roar', { bus: this.amb, v: 0.55 * k, room: 0.3, pan: Math.random() * 0.6 - 0.3 }); if (now >= this.hands) { this.hands = now + 1; more('a_mani', 0.35, 0.2); if (k > 0.9 && Math.random() < 1 / 3) more('a_fischio', 0.05, 0.2); } } else if (k > 0.3) this.play('c_ooh', { bus: this.amb, v: 0.45 + k * 0.3, room: 0.3, pan: Math.random() * 0.8 - 0.4 });
+  }
+  /** The place where he is, heard all the time and very low: 'aria' (a gym), 'mare' (the road along the sea), '' for none. One at a time. It comes with the next picture, if it can be heard; what was there goes away
+   *  at once, because behind a poster no picture is drawn. */
+  place(name = '', v = 0.1) { this.where = { name, v }; if (this.loop && this.loop.name !== name) this.sink(); }
+  /** What goes round is let down, stopped, and lets go of everything it was joined to. */
+  sink() { const { s, g } = this.loop, t = this.ctx.currentTime; this.loop = null; g.gain.setTargetAtTime(0, t, 0.12); s.stop(t + 0.9); }
+  /** Every picture: the place that is wanted comes in, and now and then something happens in it. With nobody to hear it nothing is made at all. */
+  around(dt) {
+    const c = this.ctx, { name, v } = this.where, A = AROUND[name], B = A && this.vol.amb > 0 && this.buf[`a_${name}`]; if (!B) { if (this.loop) this.sink(); return; }
+    if (!this.loop) {
+      const s = c.createBufferSource(), g = c.createGain(); g.gain.value = 0; s.buffer = B[0]; s.loop = true; s.connect(g); g.connect(this.amb); s.onended = () => g.disconnect(); s.start(); this.loop = { name, v: 0, s, g }; this.soon = any(...A.every);
+    }
+    if (this.loop.v !== v) { this.loop.v = v; this.loop.g.gain.setTargetAtTime(v, c.currentTime, 0.4); }
+    if ((this.soon -= dt) < 0) { this.soon = any(...A.every); A.say(this); }
+  }
   update(dt, hype = 0) {
     this.heat += (this.target - this.heat) * (1 - Math.exp(-dt * 1.2));
-    if (!this.ctx) return; this.night.update(dt);
+    if (!this.ctx) return; this.night.update(dt); if (this.ctx.state === 'running') { this.around(dt); if (this.moved) this.taste(); }
     this.crowd.gain.setTargetAtTime(this.crowdOn * (0.10 + hype * 0.55), this.ctx.currentTime, 0.12);
   }
   // The main menu (see lobbysound.js): the interface, the arena around it from 0 to 1, what happens in the scene, where the music is.
