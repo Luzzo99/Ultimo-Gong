@@ -76,6 +76,7 @@ export class Animator {
     this.sm = {}; this.guardK = 0; this.lowK = 0; this.openK = 0; this.tired = 0; this.spentK = 0; this.eyes = 0;
     this.beat = this.t * (this.style.rate || 1.6); this.breath = this.t * 2.2; this.calm = 1; this.idle = 1; this.reel = 0; // where the legs and the lungs are in their rhythm: added up picture by picture, see update()
     this.hold = null;     // forced pose: win, sit, pose, or an array of channels
+    this.still = null;    // what lives on top of the poses that are held for long, if somebody has given him one: see still.js
     this.hop = 0;         // both feet off the floor (metres), for the rope
     this.tread = null;    // running: how far above the floor each foot is { L, R }, lead and rear; the rest of the stride is in hold
     this.fall = null;     // knockdown in progress
@@ -102,6 +103,8 @@ export class Animator {
     for (const s of 'LR') { const i = this.ideal(s, x, z, yaw); Object.assign(this.feet[s], i, { t: 1, lift: 0 }); }
     this.lastX = x; this.lastZ = z; this.vel.x = this.vel.z = this.sup.x = this.sup.z = 0; this.wt = 0; this.next = null; this.wasOk = 0;
   }
+  /** The picture changes, and in the new one he already is what he has to be: nothing is left of the pose from before. */
+  cut() { this.pre.set(typeof this.hold === 'string' ? POSE[this.hold] : this.hold || this.style.pose); this.pv.fill(0); }
 
   /** Where a foot belongs for a given body position. s = anatomical side. */
   ideal(s, x, z, yaw) {
@@ -181,7 +184,7 @@ export class Animator {
     soft('openK', b && (b.open > 0 || (b.who === 'f' && !guardOn && !act)) ? 1 : 0, 16);
     soft('loadK', b && b.load > 0 && !act ? b.load : 0, act ? 20 : 9);
     this.eyes = ease(this.eyes, foe && b && !this.fall && !foe.fall ? clamp(foe.rig.anchor.head.y - rig.anchor.head.y, -0.15, 0.13) : 0, 2.2);
-    this.tired = ease(this.tired, b ? clamp(1.15 - b.st / b.stMax * 1.6) : 0, 2);
+    this.tired = ease(this.tired, Math.max(b ? clamp(1.15 - b.st / b.stMax * 1.6) : 0, this.still?.kind ? this.still.worn : 0), 2);
     soft('spentK', b && b.spent > AIR.again - AIR.spent && !a && !guardOn ? 1 : 0, a || guardOn ? 14 : 6); // out of air he sags, and straightens up as soon as he is asked for something
 
     // ---- which pose should the body be in?
@@ -227,12 +230,12 @@ export class Animator {
     // ---- life: the legs keep a rhythm, the weight rocks between the feet, the shoulders answer half a beat later
     // The rhythm slows down with fatigue, so its phase has to be added up: "time x rate" would throw the whole body somewhere else at every picture
     // in which the rate changes, and the farther into the fight the worse (after three minutes, a jab's worth of stamina was a full turn).
-    soft('calm', this.hold ? 0.25 : act ? 0.2 : a ? 0.45 : 1, 18);
+    soft('calm', this.hold ? (this.still?.kind ? 0 : 0.25) : act ? 0.2 : a ? 0.45 : 1, 18);
     soft('idle', !this.hold && !a ? 1 : 0, 18); soft('reel', key === 'stun' ? 1 : 0, 16); // what is added on top of the pose comes and goes in a few pictures, never in one
     const P = this.P, st = this.style, calm = this.calm, rate = (st.rate || 1.6) * (1 - this.tired * 0.35);
     this.beat += dt * rate; this.breath += dt * (2.2 + this.tired * 2.9); // up to fifty breaths a minute, deep: quicker than that it looks like shaking
     const ph = (opt.beat !== undefined ? opt.beat : this.beat) * Math.PI * 2, bo = (st.bounce ?? 1) * calm * (1 - this.tired * 0.45), sw = (st.sway || 1) * calm;
-    const up = 0.5 - 0.5 * Math.cos(ph), rock = (this.rock = Math.sin(ph / 2 + 0.5) * Math.min(1, 0.45 + bo * 0.5) * (this.hold ? 0.5 : calm));
+    const up = 0.5 - 0.5 * Math.cos(ph), rock = (this.rock = Math.sin(ph / 2 + 0.5) * Math.min(1, 0.45 + bo * 0.5) * (this.hold ? 0.5 * (1 - (this.still?.k || 0)) : calm));
     P[CH.pel + 1] += (up - 0.62) * 0.030 * bo; P[CH.pelR + 1] += rock * 0.035;
     P[CH.heeR] += (up - 0.5) * 0.26 * bo; P[CH.heeL] += Math.max(0, up - 0.3) * 0.20 * bo;
     P[CH.spn] -= (up - 0.5) * 0.030 * bo; P[CH.spn + 1] += Math.sin(ph / 2 - 0.3) * 0.050 * bo + Math.sin(this.t * 0.9 + 2) * 0.035 * sw;
@@ -253,6 +256,7 @@ export class Animator {
       P[CH.spn] += Math.sin(s) * 0.12 * k; P[CH.spn + 2] += Math.cos(s * 0.8) * 0.17 * k; P[CH.hed + 2] += Math.sin(s * 1.1 + 1) * 0.24 * k; P[CH.hed] += Math.cos(s * 0.9) * 0.16 * k;
       P[CH.pel] += Math.sin(s * 0.8) * 0.05 * k; P[CH.pel + 1] -= (0.03 + 0.03 * Math.abs(Math.sin(s))) * k;
     }
+    if (this.still) this.still.step(dt, P, foe, opt.look);
     if (this.tow && (this.tow.t -= dt) <= 0) this.pull();
     for (const k in this.sp) this.sp[k].step(dt);
 
@@ -501,10 +505,10 @@ export class Animator {
     this.blink = Math.max(out ? 1 : 0, this.blink - dt * 7);
     f.set('pain', clamp(this.pain) * 0.95);
     f.set('effort', clamp(Math.max(this.effort, glad ? 0 : 0.18) * (1 - this.pain * 0.6)));
-    f.set('open', clamp(Math.max(this.mouth, this.tired * (0.32 - 0.20 * Math.sin(this.breath)), this.spentK * 0.6, this.key === 'stun' ? 0.6 : 0, out ? 0.5 : 0, glad ? 0.75 : 0, act ? this.effort * 0.22 : 0)));
+    f.set('open', clamp(Math.max(this.mouth, this.tired * (0.32 - 0.20 * Math.sin(this.breath)), this.spentK * 0.6, this.key === 'stun' ? 0.6 : 0, out ? 0.5 : 0, glad ? 0.75 * (this.still ? this.still.joy : 1) : 0, act ? this.effort * 0.22 : 0)));
     f.set('blink', clamp(this.blink * 1.3));
     if (foe) {
-      v.copy(opt.look || foe.rig.anchor.head).sub(this.rig.anchor.head).applyQuaternion(q.copy(this.rig.q.head).invert());
+      v.copy(this.still?.eye || opt.look || foe.rig.anchor.head).sub(this.rig.anchor.head).applyQuaternion(q.copy(this.rig.q.head).invert());
       const gx = clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.24, 0.20), gy = clamp(Math.atan2(v.x, v.z), -0.45, 0.45); // the lids do not follow: farther than this only the white is left
       const k = 1 - Math.exp(-18 * dt);
       f.gaze.x += ((this.key === 'stun' ? Math.sin(this.t * 4) * 0.2 : gx) - f.gaze.x) * k;

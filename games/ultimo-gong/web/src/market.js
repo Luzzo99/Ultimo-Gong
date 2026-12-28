@@ -6,7 +6,7 @@ import { ALL } from './roster.js';
 import { btn, coins, edges, face, gems, head, ico, mug, picture, punchSign, purses, rankBadge, tenBars } from './bits.js';
 import { here, need } from './more.js';
 import { esc } from './hud.js';
-import { deedSign, icon } from './icons.js';
+import { deedSign, icon, moveSign } from './icons.js';
 import { makeKey } from './account.js';
 import { shell } from './bridge.js';
 import { LATER } from './till.js';
@@ -135,7 +135,9 @@ export class Market {
   }
   /** A boxer on his shelf. */
   tileOf(w) { const b = this.acc.career.boxer(w.id), o = this.own(w.id); return `<button class="fc ${w.tier}" data-a="mk" data-v="card:${w.id}"><i><img src="${picture(w.id)}" alt="" loading="lazy"><u>${b.overall}</u></i><b>${esc(w.name)}</b>${this.tag(w, o)}</button>`; }
-  row(w) { return `<button class="rw" data-a="mk" data-v="card:${w.id}">${this.thumb(w)}<span class="grow"><b>${esc(this.name(w))}</b><small>${this.sub(w)}</small></span>${this.tag(w)}</button>`; }
+  row(w) { return `<button class="rw" data-a="mk" data-v="card:${w.id}">${this.thumb(w)}<span class="grow"><b>${esc(this.name(w))}${this.sign(w)}</b><small>${this.sub(w)}</small></span>${this.tag(w)}</button>`; }
+  /** Beside the name of a technique, the sign that it leaves in the ring. */
+  sign(w) { return w.kind === 'move' || w.kind === 'finisher' ? moveSign(w.ref) : ''; }
   /** The line under a name: what it does, in a few words. */
   sub(w) {
     const M = T.online.market, left = this.price(w)?.left; if (left) return M.of(leaves(w.id).length - left.length, leaves(w.id).length); if (w.kind === 'pack') return w.gives.map((id) => ware(id).name).join(', '); if (w.kind === 'kit') return w.stats.length === STATS.length ? T.pupil.all : w.stats.map((k) => T.stats[k]).join(', ');
@@ -157,7 +159,7 @@ export class Market {
   // ---- the card of a thing --------------------------------------------------------------------------------------------
   _card() {
     const M = T.online.market, w = this.card; if (!w) return null; const s = shelfOf(w), all = WARES.filter((x) => !x.part && s.kinds.includes(x.kind) && (this.mine(x) || !this.list || this.price(x))), i = all.indexOf(w), n = all.length, by = (d, l) => (n > 1 && i >= 0 ? ico('mk', 'back', l, `card:${all[(i + d + n) % n].id}:by`) : '');
-    return [M.title, `<div class="ttl7"><span class="grow"><small>${w.kind === 'fighter' ? `${T.ranks[w.tier]}, ${T.roster.styles[ALL.find((f) => f.id === w.id).style]}` : M.kinds[w.kind]}</small><b>${esc(this.name(w))}</b></span>${by(-1, T.roster.prev)}<span class="flip">${by(1, T.roster.next)}</span></div>
+    return [M.title, `<div class="ttl7"><span class="grow"><small>${w.kind === 'fighter' ? `${T.ranks[w.tier]}, ${T.roster.styles[ALL.find((f) => f.id === w.id).style]}` : M.kinds[w.kind]}</small><b>${esc(this.name(w))}${this.sign(w)}</b></span>${by(-1, T.roster.prev)}<span class="flip">${by(1, T.roster.next)}</span></div>
       <div class="scroll">${this.held(w) ? `<p class="why bad">${T.online.wallet.debt}</p>` : ''}${this.about(w)}</div><div class="foot">${this.place(w)}${this.mine(w) ? this.acts(w) : this.costs(w)}</div>`];
   }
   /** Where it is good for something and where it is not: the only place that says so, on the card and before the yes. */

@@ -70,7 +70,12 @@ export class Beams {
         void main(){ float x = vQ.x / vQ.z, e = max(0.0, 1.0 - x * x), core = exp(-x * x * 7.0), // divided here, not at the corners: a card that is narrow at one end would be soft on one side and cut on the other
            s = 0.74 + 0.26 * sin(vP.x * 1.9 + vP.y * 1.3 - uT * 0.35) * sin(vP.z * 2.3 + vP.y * 0.7 + uT * 0.22), f = 1.0 - vQ.y;
           gl_FragColor = vec4(vC * (e * e * 0.55 + core * 0.45) * f * (0.35 + 0.65 * f) * smoothstep(0.0, 0.12, vQ.y) * s * uDim, 1.0); }` });
-    this.mesh = new THREE.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
+    this.mesh = new THREE.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.n = n;
+  }
+  /** One lamp alone, on somebody who moves: it has the card of the first beam, and the others are not drawn. at, to: [x, y, z]; r: how wide it is where it arrives; color: [r, g, b]. Without them every beam is as it was. */
+  solo(at, to, r, color) {
+    const g = this.g, Q = [g.attributes.iA, g.attributes.iB, g.attributes.iC]; if (!at && !this.own) return; this.own ||= Q.map((a) => a.array.slice(0, 4)); g.instanceCount = at ? 1 : this.n;
+    (at ? [[...at, r], [...to, 0], [...color, 0]] : this.own).forEach((v, i) => { Q[i].array.set(v); Q[i].needsUpdate = true; }); if (!at) this.own = null;
   }
 }
 
