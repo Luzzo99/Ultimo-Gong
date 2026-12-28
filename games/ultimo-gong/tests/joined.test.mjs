@@ -74,3 +74,8 @@ test('knocked down, up again with gems or with a video, and won: paid once, coun
     const log = s.eco.log.map((x) => x[1]); assert.ok(log.includes('boost') && log.includes('fight') && log.includes('double')); assert.equal(log.includes('rescue'), how === 'gems'); for (const k of new Set(log)) assert.ok(T.money.log[k], k);
   }
 });
+test('the red button of a result says where it leads: after a fight at home that is the career, and not the gym', () => {
+  const c = career({ beaten: home.slice(0, 2) }), m = { name: 'Nino Ferraro', p: { stat: {}, downs: 0 }, f: { stat: {}, downs: 0 } }, went = [];
+  for (const win of [true, false]) for (const first of [true, false]) { const h = draw('result', c, { winner: win ? 'p' : 'f', how: 'KO', round: 1, time: 40, totals: null }, { win, first, purse: 60, sessions: 1, zones: [], growth: null }, m, foe(home[2])), b = red(h, 'red'); assert.equal(b.a, 'after'); assert.equal(b.t, T.result.next); }
+  const A = Object.create(App.prototype); Object.assign(A, { out: { win: true, zones: [] }, dropBout() {}, toHall() {}, road: () => went.push('career'), wall: () => went.push('gym'), hub: () => went.push('home') }); A.after(); assert.deepEqual(went, ['career']); assert.equal(T.result.gym, undefined, 'no word is left for a place where it does not go');
+});
