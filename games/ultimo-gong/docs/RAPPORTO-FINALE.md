@@ -243,7 +243,7 @@ Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è cas
 | Guantoni, pantaloncini, stivali, mosse speciali | sì × 4 | `web/src/pages-money.js` |
 | Monete e gemme con soldi veri | a metà × 2 | Pronte e spente: si accendono con il server e il conto di Google Play |
 | Pacchetti, offerte | sì × 2 | In Monete o in gemme. Un'offerta a settimana, senza un tempo che scorre |
-| Prezzo, contenuto e statistiche sempre visibili | sì | `tests/pages.test.mjs`. Quanto vale in euro un prezzo in gemme lo dice solo la Vetrina: nel negozio della carriera e sulla pagina del KO va aggiunto prima di accendere gli acquisti |
+| Prezzo, contenuto e statistiche sempre visibili | sì | `tests/pages.test.mjs`. Dove si potranno comprare gemme, ogni prezzo in gemme dice anche quanto vale circa in euro, nella Vetrina, nel negozio della carriera e sulla pagina del KO: `tests/figure.test.mjs`. In un caso non lo dice: problema 9 |
 | Prezzi in un posto solo | sì | `web/src/economy.js` per la carriera, `server/config.js` per i soldi veri. Quando ci sarà un server si potranno cambiare a distanza, con dei limiti |
 | Niente acquisti a sorpresa | sì | Di ogni cosa si vede prima che cosa si riceve |
 
@@ -439,7 +439,7 @@ Dal punto di ripristino del 27 dicembre: **<!-- file -->73 file nuovi e 287 camb
 6. Le app non leggono ancora il calore del telefono: il gioco si alleggerisce solo quando è in ritardo.
 7. Se carichi una versione senza conti e acquisti, l'informativa va riscritta per quella: i testi di oggi ne parlano.
 8. Sette punti sulle licenze da confermare, tra cui il nome del gioco mai cercato nei registri dei marchi, il progetto pubblico con una licenza che permette a tutti di copiarlo, e i diritti del gioco che non sono scritti da nessuna parte.
-9. Un prezzo in gemme mostra quanto vale in euro solo nella Vetrina. Nel negozio della carriera e sulla pagina del KO no: va aggiunto prima di accendere gli acquisti. **CONTROLLA** con l'avvocato se la legge lo chiede.
+9. Dove si potranno comprare gemme, un prezzo in gemme dice anche quanto vale circa in euro: nella Vetrina, nel negozio della carriera, nella domanda prima di pagare e sulla pagina del KO. In carriera però non lo dice su un telefono che non ha ancora un profilo online: per saperlo il gioco dovrebbe crearne uno, e da solo non lo fa. Chi ha comprato gemme il profilo ce l'ha, perché si comprano solo nella Vetrina. **CONTROLLA** con l'avvocato se la legge chiede di più.
 10. Nessun annuncio è mai comparso sullo schermo di un telefono, neanche simulato e neanche di prova (capitolo 13).
 
 ## Come è fatto il conto

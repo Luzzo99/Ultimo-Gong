@@ -1,4 +1,5 @@
 // What the game does on the pages of the career, and the videos that somebody asks for: methods of App, joined in main.js. None has the name of a method that is there already (tests/seams.test.mjs).
+import { abt } from './bits.js';
 import { GEAR, item, TABS, tabOf } from './career.js';
 import { DIVISIONS } from './divisions.js';
 import { ECO } from './economy.js';
@@ -7,7 +8,7 @@ import { shelfOf, SHELVES, wareName } from './pages-money.js';
 import { FINISHERS, MOVES } from './specials.js';
 import { T } from './text.js';
 
-const TWICE = 420; // ms: a second touch so soon after something has been paid, or taken, was not meant for what has come under the finger since
+const TWICE = 420, AGAIN = 20000; // ms: a second touch so soon after something has been paid, or taken, was not meant for what has come under the finger since; how long before whoever did not say what gems are worth is asked again
 export const CareerApp = {
   /** Its actions, by name: see doRing() in app-ring.js. */
   doCareer(v, el) {
@@ -39,19 +40,31 @@ export const CareerApp = {
   // ---- the shop -------------------------------------------------------------------------------------------------------
   /** Gear for the money of the career, tried on before it is paid. tab: one of TABS; sel: the piece looked at. just: he has bought it now. */
   locker(tab = 'gloves', sel = '', just = false) {
-    const s = this.career.s; sel ||= s.gear[TABS[tab][0]]; const at = item(sel).slot; this.lock = { shelf: 'gear', slot: tab, sel };
+    this.price5(); const s = this.career.s; sel ||= s.gear[TABS[tab][0]]; const at = item(sel).slot; this.lock = { shelf: 'gear', slot: tab, sel };
     this.seat('shop', { ...this.career.player(), look: this.career.look({ ...s.gear, [at]: sel }) }, { slot: at }); this.ui.locker(tab, sel, just);
   },
   /** One of the four shelves, open on something of it: at first on what he has not got. Whoever is before the glass wears a whole pack, when it is one of clothes. */
   shelf(k, sel = '', just = false) {
-    if (!SHELVES.includes(k)) k = 'gear'; if (k === 'gear') return item(sel) ? this.locker(tabOf(item(sel).slot), sel, just) : this.locker(); const c = this.career, s = c.s, kept = this.lock?.shelf === k ? this.lock : null, l = k === 'bank' ? [] : Object.keys(ECO[k]); sel ||= kept?.sel || l.find((id) => c.price(id)) || l[0] || '';
+    if (!SHELVES.includes(k)) k = 'gear'; if (k === 'gear') return item(sel) ? this.locker(tabOf(item(sel).slot), sel, just) : this.locker(); this.price5(); const c = this.career, s = c.s, kept = this.lock?.shelf === k ? this.lock : null, l = k === 'bank' ? [] : Object.keys(ECO[k]); sel ||= kept?.sel || l.find((id) => c.price(id)) || l[0] || '';
     this.lock = { shelf: k, slot: this.lock?.slot, sel }; const set = k === 'packs' ? ECO.packs[sel].of.filter((x) => item(x)) : []; this.seat('shop', set.length ? { ...c.player(), look: c.look({ ...s.gear, ...Object.fromEntries(set.map((x) => [item(x).slot, x])) }) } : c.player(), set.length ? { slot: 'pack' } : undefined);
     if (k === 'moves') this.ui.movesShelf(sel, just); else if (k === 'packs') this.ui.packsShelf(sel); else this.bank5();
   },
   /** The shelf of the money, and what may come to it while it is there: a video, and what was bought online and waits to be brought here, that the server is asked about only when nobody has done it yet, and only for a profile that this phone has. */
   bank5() {
     this.ui.bankShelf(!!this.film); this.filmed5(() => this.again5());
-    if (this.accounts && this.member && !this.acc?.state) this.online().then(async (A) => { if (!A?.token || (await A.hail()).error) return; const b = A.state?.bought; if ((b?.coins > 0 || b?.gems > 0) && !this.ui.root.querySelector('.modal')) this.again5(); });
+    if (!this.acc?.state) this.profile5().then((A) => { const b = A?.state?.bought; if ((b?.coins > 0 || b?.gems > 0) && !this.ui.root.querySelector('.modal')) this.again5(); });
+  },
+  /** The profile online that this phone has, with what the server says of it: asked for only when nobody has done it yet, and two who want it together wait for the same answer. Null: nobody has answered, or there is no profile. Then nothing is asked: the first thing that the server would do is to make one. */
+  async profile5() {
+    if (!this.accounts || !this.member) return null; if (this.acc?.state) return this.acc;
+    return (this.hailing ||= this.online(true).then(async (A) => (!A?.token || (await A.hail()).error ? null : A)).finally(() => { this.hailing = null; }));
+  },
+  /** What this many gems are worth in money: what the shop online says of them (worth() in account.js), wherever the career asks for gems. Null where nobody takes any money for them, and where it is not known; '' while it is on its way. */
+  worth5(n) { return (this.accounts && this.acc?.worth(n)) || (this.pricing ? '' : null); },
+  /** Gets to know it before the shop online has been opened. The profile says which is the smallest pack and, in an app, the store of the phone how much it costs: without both there is no figure at all. When it comes it is written in the page that is there. */
+  price5() {
+    if (this.pricing || !this.accounts || !this.member || !this.host.money) return; const A = this.acc, t = performance.now(); if ((A?.state && (!A.sells || !A.state.gem || A.worth(1))) || t - (this.pricedAt ?? -AGAIN) < AGAIN) return; this.pricedAt = t;
+    this.pricing = this.profile5().then((P) => P?.sells && P.state.gem && P.till.load([P.state.gem.id])).catch(() => {}).then(() => { this.pricing = null; this.ui.priced?.(); });
   },
   /** That shelf once more, if he is still in front of it. */
   again5() { return this.lock?.shelf === 'bank' && !!this.ui.root.querySelector('[data-shelf="bank"]') && (this.ui.bankShelf(!!this.film), true); },
@@ -63,10 +76,10 @@ export const CareerApp = {
   quick() { return Date.now() - (this.paidAt || 0) < TWICE; },
   /** Something has been paid. The wait begins again once the new page can be seen: on a slow phone that comes later than the wait would last, and the second touch would fall on what has moved under the finger. */
   paid5() { const now = () => { this.paidAt = Date.now(); }, next = globalThis.requestAnimationFrame; now(); next?.(() => next(now)); },
-  /** Gems, and several things at once, are asked about before they are paid. */
+  /** Gems, and several things at once, are asked about before they are paid: and what the gems are worth in money is under the question. */
   askBuy(id, by) {
     const c = this.career, p = c.price(id), S = T.money.shop; if (c.hinder(id, by)) return this.shelf(shelfOf(id), id); this.deal = { id, by, n: p[by] };
-    this.ui.confirm(S.ask(wareName(id), by === 'gems' ? T.gm(p.gems) : T.pt(p.coins)), S.yes, 'buyYes', S.no, 'buyNo', p.ids.length > 1 ? T.store.ask(p.ids.map(wareName).join(', ')) : '');
+    this.ui.confirm(S.ask(wareName(id), by === 'gems' ? T.gm(p.gems) : T.pt(p.coins)), S.yes, 'buyYes', S.no, 'buyNo', (by === 'gems' ? abt(p.gems, this.worth5(p.gems)) : '') + (p.ids.length > 1 ? T.store.ask(p.ids.map(wareName).join(', ')) : ''));
   },
   /** Pays for something and says it; when it cannot be, the page says why. */
   pays(id, by) {

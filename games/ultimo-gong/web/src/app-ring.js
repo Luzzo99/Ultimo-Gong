@@ -38,7 +38,7 @@ export const RingApp = {
   /** What a fight is for the career, and so for the rules of the ring: { boosts, rescue }, see Match. What would be written if it were set aside is prepared here. In a fight where there is nothing to win there is neither. back: the one that is taken up. */
   terms(c, f, back) {
     const k = this.career, stake = back ? back.stake : k.stake(c, f), on = stake > 0 && k.stake(c, f) > 0; this.armed = this.aidId = ''; this.armT = 0; this.aidT = -9e9; this.koOn = null; this.ten = 0;
-    this.kept = !on ? null : back ? { ...back, pic: null } : { v: KEPT, kind: c?.season ? 'season' : c?.stop ? 'stop' : 'home', id: c?.season ? String(c.season) : c?.stop ? c.stop.id : f.id, step: c?.step || 0, lv: c?.lv ?? null, stake, spent: { coins: 0, gems: 0 }, pic: null };
+    this.kept = !on ? null : back ? { ...back, pic: null } : { v: KEPT, kind: c?.season ? 'season' : c?.stop ? 'stop' : 'home', id: c?.season ? String(c.season) : c?.stop ? c.stop.id : f.id, step: c?.step || 0, lv: c?.lv ?? null, stake, spent: { coins: 0, gems: 0 }, pic: null }; if (on) this.price5?.(); // what the gems of the second chance are worth is known before they are wanted
     return { boosts: on && k.boosts(stake).length ? ECO.boosts.most : 0, rescue: on };
   },
   /** The new match becomes the one that was set aside. */
@@ -85,7 +85,7 @@ export const RingApp = {
   /** Once in a fight he may choose; the ring stands still until he has. By itself it ends only the first time, with no way to stand up and none that can still come: once he has had the page before him (koOn) a chance goes away only with a tap of his. So he finds it again after a video
    *  that was not seen, and when a fight that was closed there is taken up. */
   async lost() {
-    const b = this.bout, c = this.career, turn = (this.koTurn = (this.koTurn || 0) + 1), n = c.rescue; this.mode = 'ko'; this.koT = this.koAt = Infinity; this.hold(); this.hud.rise(false); this.input.raw = null; this.input.enable(false); this.ui.busy?.();
+    const b = this.bout, c = this.career, turn = (this.koTurn = (this.koTurn || 0) + 1), n = c.rescue; this.mode = 'ko'; this.koT = this.koAt = Infinity; this.hold(); this.hud.rise(false); this.input.raw = null; this.input.enable(false); this.ui.busy?.(); this.price5?.();
     let film; const asked = (n > 0 ? this.reel().catch(() => null) : Promise.resolve(null)).then((f) => (film = typeof f === 'function' ? f : null)); await wait(900); if (!this.koOpen(turn)) return; // film: undefined while the network has not answered
     if (film === null && this.koOn !== b && !(n > 0 && c.s.gems >= n)) return this.koDown();
     this.koPage(!!film); if (!film && this.koNet()) this.koSeek(turn, asked);
@@ -97,7 +97,7 @@ export const RingApp = {
   /** The page as it is now: the ways that there are, or why there is none. It is deaf again each time: it has just moved under his thumbs. */
   koPage(video) {
     const c = this.career, n = c.rescue, can = n > 0 && c.s.gems >= n; this.koOn = this.bout; glass(this, false);
-    this.ui.ko({ video, gems: can ? n : 0, have: c.s.gems, need: n, none: video || can ? '' : !(n > 0) ? 'off' : this.koNet() ? 'seek' : 'gems', foe: this.foe.nick, round: this.bout.match.round, left: Math.round(RESCUE.hp * 100) }); this.koT = this.koAt = performance.now(); if (this.ui.root) this.ui.root.onpointerdown = () => this.koTouch();
+    this.ui.ko({ video, gems: can ? n : 0, have: c.s.gems, need: n, worth: this.worth5?.(n), none: video || can ? '' : !(n > 0) ? 'off' : this.koNet() ? 'seek' : 'gems', foe: this.foe.nick, round: this.bout.match.round, left: Math.round(RESCUE.hp * 100) }); this.koT = this.koAt = performance.now(); if (this.ui.root) this.ui.root.onpointerdown = () => this.koTouch();
   },
   /** While the page is there without a video the network is asked again, more and more rarely (as often as at first while the phone is offline: that costs nothing). When one comes, its button is on the page. asked: the answer that is on its way. */
   async koSeek(turn, asked) {

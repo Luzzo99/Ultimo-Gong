@@ -19,7 +19,7 @@ export const RING = {
   ko: {
     title: 'Sei al tappeto', how: (nick, round) => `${nick} ti ha messo giù alla ripresa ${round}`, say: (left, have) => `Puoi rialzarti una volta sola in questo incontro, con il ${left}% di vita.${have ? ` Hai\u00a0${have === 1 ? 'una\u00a0gemma' : `${have}\u00a0gemme`}.` : ''}`,
     video: 'Rialzati con un video', gems: (n) => `Rialzati con ${n === 1 ? 'una gemma' : `${n} gemme`}`, end: 'Finisce qui', later: 'Esci per ora',
-    none: { seek: () => 'Adesso non c’è un video pronto: se arriva, il pulsante compare qui.', gems: (need, have) => `Per rialzarti adesso ${need === 1 ? 'serve una\u00a0gemma' : `servono ${need}\u00a0gemme`}: ${have ? `ne\u00a0hai\u00a0${have === 1 ? 'una' : have}` : 'non ne\u00a0hai'}.`, off: () => 'Per ora non ci si può rialzare.' },
+    none: { seek: () => 'Adesso non c’è un video pronto: se arriva, il pulsante compare qui.', gems: (need, have, worth) => `Per rialzarti adesso ${need === 1 ? 'serve una\u00a0gemma' : `servono ${need}\u00a0gemme`}${worth ? ` (${worth.replace(' ', '\u00a0')})` : ''}: ${have ? `ne\u00a0hai\u00a0${have === 1 ? 'una' : have}` : 'non ne\u00a0hai'}.`, off: () => 'Per ora non ci si può rialzare.' },
     waits: 'Se esci, l’incontro ti aspetta così com’è.',
   },
 };

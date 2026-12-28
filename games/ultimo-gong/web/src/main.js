@@ -559,7 +559,8 @@ export class App {
   }
   /** The training sessions online, and the shop of that account: only with a server, and what they need comes only now. */
   async sessions(to = '') { if (!accountsUrl()) return; if (this.host.shut) return this.toast(this.host.why); if (!(await this.online())) return; if (to === 'shop') this.acc.market('open', null, 'shop'); else this.acc.show(); }
-  async online() { if (!accountsUrl()) return null; if (!this.acc) { let M; try { M = await import('./account.js'); } catch { this.toast(T.online.errors.unreachable); return null; } this.acc ||= new M.Account(this); } return this.acc; }
+  /** What the accounts need, and the one of this phone. quiet: nobody has asked for it with a finger, and if it does not come nothing is said. */
+  async online(quiet = false) { if (!accountsUrl()) return null; if (!this.acc) { let M; try { M = await import('./account.js'); } catch { if (!quiet) this.toast(T.online.errors.unreachable); return null; } this.acc ||= new M.Account(this); } return this.acc; }
   /** Whether the accounts and what goes with them, the training online and its shop, may be shown now: another switch than the one of the live fights (netcfg.js). */
   get accounts() { return this.traded && !this.host?.shut; }
   /** Whether this game has accounts and a shop online at all, also while they are shut for a while. */
