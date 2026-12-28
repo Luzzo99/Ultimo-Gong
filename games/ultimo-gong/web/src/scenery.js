@@ -18,7 +18,7 @@ export const canvasTex = (w, h, draw, srgb = true) => {
 export const blot = (g, x, y, r, rgb, a) => { const k = g.createRadialGradient(x, y, 0, x, y, r); k.addColorStop(0, `rgba(${rgb},${a})`); k.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = k; g.fillRect(x - r, y - r, r * 2, r * 2); };
 
 /** Glowing lettering: tubes of light on a transparent card. */
-export function neon(txt, color, h, { font = 'Bowlby One', frame = false, power = 2.6 } = {}) {
+export function neon(txt, color, h, { font = 'Oath Block', frame = false, power = 2.6 } = {}) {
   const probe = document.createElement('canvas').getContext('2d'); probe.font = `100px "${font}", Impact, sans-serif`;
   const w = probe.measureText(txt).width + 90, W = Math.min(1024, Math.ceil(w)), H = 190;
   const t = canvasTex(W, H, (g) => {

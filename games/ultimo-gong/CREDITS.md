@@ -14,10 +14,14 @@ Nel gioco le licenze si leggono in **Impostazioni > Crediti e licenze**, anche s
 | [three.js r187](https://threejs.org) | `web/vendor/` | MIT, testo in `web/vendor/three-LICENSE.txt` |
 | Anton | `web/fonts/` | SIL Open Font License 1.1, testo in `LICENSE-anton.txt` |
 | Barlow Condensed | `web/fonts/` | SIL Open Font License 1.1, testo in `LICENSE-barlow-condensed.txt` |
-| Bowlby One | `web/fonts/` | SIL Open Font License 1.1, testo in `LICENSE-bowlby-one.txt` |
+| Oath Block, ricavato da Bowlby One di Vernon Adams (copyright 2011) | `web/fonts/oath-block.woff2` | SIL Open Font License 1.1, testo in `LICENSE-bowlby-one.txt` |
 | Ultra | `web/fonts/` | Apache License 2.0, testo in `LICENSE-ultra.txt` |
 
-Del programma MakeHuman sono stati usati solo i dati pubblicati come CC0, non il codice. I sei file dei caratteri sono, byte per byte, quelli dei pacchetti npm `@fontsource` 5.3.1: contengono solo le lettere latine e il taglio non è stato fatto qui.
+Del programma MakeHuman sono stati usati solo i dati pubblicati come CC0, non il codice. I file dei caratteri vengono dai pacchetti npm `@fontsource` 5.3.1 e contengono solo le lettere latine: il taglio non è stato fatto qui. Cinque su sei sono, byte per byte, quelli dei pacchetti.
+
+Il sesto, Oath Block, è Bowlby One con un altro nome. La sua licenza riserva «Bowlby», «Bowlby One» e «Bowlby One SC» alla versione originale, e un file con le sole lettere latine è una versione modificata: il disegno si può usare, il nome no. `tools/rename_font.py` cambia solo i quattro posti in cui il
+file dice come si chiama; la nota dell'autore, il disegno e le misure delle lettere restano uguali, e le stesse scritte fatte con i due file nel motore di Chrome e in quello di Safari non cambiano di un punto. Anton e Barlow Condensed non riservano nessun nome, e la licenza di Ultra non ne parla.
+Oath Block non è tra i caratteri di Google né tra quelli di `@fontsource`; esistono però caratteri a pagamento che si chiamano solo «Oath».
 
 Il resto di `web/assets/` è fatto in questo progetto: guantoni, calzoncini, stivaletti, rilievo dei muscoli (`relief.webp`, `relief_h.png`), manifesti e icone, con i programmi di `tools/`.
 
@@ -48,9 +52,7 @@ Quello che i file da soli non provano. Finché una riga resta qui, non dire che 
    `android/app/build.gradle.kts` la riga `packaging` toglie dall'app i file `META-INF/LICENSE*` e `NOTICE*`: i testi che servono vanno quindi rimessi nella pagina.
 2. **Le fotografie della pelle.** Sono di persone vere. Che siano CC0 lo dicono il pacchetto usato e il programma MakeHuman; la pagina originale da qui non si apre: **CONTROLLA** su `www.makehumancommunity.org`, alla voce sulla licenza. CC0 riguarda il diritto d'autore: del consenso di chi è stato fotografato non abbiamo trovato niente di scritto. Neanche la copia esatta
    dei dati del corpo è annotata: `tools/mh.py` dice solo da dove prenderli.
-3. **Il nome del carattere Bowlby One.** La sua licenza riserva i nomi «Bowlby», «Bowlby One» e «Bowlby One SC»: una versione modificata non li può usare senza un permesso scritto, e quella con le sole lettere latine può essere considerata modificata. Nel pacchetto quel permesso non c'è. Le strade: chiederlo all'autore, usare il file intero, oppure scrivere con Anton
-   le due cose che oggi lo usano (le scritte grandi durante l'incontro e le insegne di alcune sale).
-4. **Il nome Oath of the Ring.** Nessuno ha ancora cercato nei registri dei marchi (EUIPO, UIBM).
-5. **Il progetto è pubblico e la sua licenza è Apache 2.0**: chiunque può copiare gioco, disegni e suoni, anche per venderli. Se non è quello che vuoi, va deciso prima di pubblicare le app.
-6. **Di chi è il gioco.** Il progetto è una copia pubblica di una raccolta di un altro autore, e il file `LICENSE` porta il nome di quell'autore. Da nessuna parte c'è scritto di chi sono i diritti del gioco: va scritto prima di pubblicarlo, insieme al punto qui sopra, e conviene farlo vedere all'avvocato. Se lo vuoi privato, a quanto scrive GitHub una copia pubblica resta
+3. **Il nome Oath of the Ring.** Nessuno ha ancora cercato nei registri dei marchi (EUIPO, UIBM).
+4. **Il progetto è pubblico e la sua licenza è Apache 2.0**: chiunque può copiare gioco, disegni e suoni, anche per venderli. Se non è quello che vuoi, va deciso prima di pubblicare le app.
+5. **Di chi è il gioco.** Il progetto è una copia pubblica di una raccolta di un altro autore, e il file `LICENSE` porta il nome di quell'autore. Da nessuna parte c'è scritto di chi sono i diritti del gioco: va scritto prima di pubblicarlo, insieme al punto qui sopra, e conviene farlo vedere all'avvocato. Se lo vuoi privato, a quanto scrive GitHub una copia pubblica resta
    pubblica e serve un progetto nuovo: letto negli estratti di una ricerca, **CONTROLLA** su `docs.github.com/en/pull-requests/reference/forks`.

@@ -174,7 +174,7 @@ function porto(k, add, P) {
     for (let i = 0; i < 420; i++) { const y = h * (0.665 + r() ** 1.6 * 0.3), W = 8 + (y - h * 0.66) * 0.5; g.fillStyle = r() > 0.4 ? `rgba(255,160,80,${0.08 + r() * 0.28})` : `rgba(140,230,220,${0.06 + r() * 0.2})`; g.fillRect(r() * w, y, W * (0.4 + r()), 1.6); }
   }, { dim: 0.55 });
   sea.position.set(0, F + 7, -34); add(sea);
-  const n1 = neon(sign, glow, 1.7, { font: 'Bowlby One' }); n1.position.set(0, F + 7.4, 15.8); n1.rotation.y = PI; add(n1); k.lamp(0, F + 6.6, 14.5, glow, 9);
+  const n1 = neon(sign, glow, 1.7, { font: 'Oath Block' }); n1.position.set(0, F + 7.4, 15.8); n1.rotation.y = PI; add(n1); k.lamp(0, F + 6.6, 14.5, glow, 9);
   for (const s of [1, -1]) { const b = card(1.7, 3.6, 384, (g, w, h) => poster(g, w, h, s > 0 ? '#e0762f' : '#2ba7a0', '#e8c77a', ['NOTTE', 'DI BOXE'], ['OATH OF THE RING PRESENTA', 'MOLO DI LEVANTE'], r), { dim: 0.35 }); b.position.set(s * 8.4, F + 5.6, -13.8); b.rotation.y = -s * 0.5; add(b); }
 }
 

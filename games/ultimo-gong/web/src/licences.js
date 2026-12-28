@@ -7,7 +7,7 @@ export const OTHERS = [
   { id: 'earth', name: 'Natural Earth, world-atlas 2.0.2', lic: 'ISC', text: 'assets/LICENSE-world-atlas.txt' },
   { id: 'anton', name: 'Anton', lic: 'SIL Open Font License 1.1', text: 'fonts/LICENSE-anton.txt' },
   { id: 'barlow', name: 'Barlow Condensed', lic: 'SIL Open Font License 1.1', text: 'fonts/LICENSE-barlow-condensed.txt' },
-  { id: 'bowlby', name: 'Bowlby One', lic: 'SIL Open Font License 1.1', text: 'fonts/LICENSE-bowlby-one.txt' },
+  { id: 'bowlby', name: 'Oath Block', lic: 'SIL Open Font License 1.1', text: 'fonts/LICENSE-bowlby-one.txt' }, // Bowlby One, whose licence keeps that name for the original: tools/rename_font.py
   { id: 'ultra', name: 'Ultra', lic: 'Apache License 2.0', text: 'fonts/LICENSE-ultra.txt' },
 ];
 /** What each app carries besides, with the names and the versions of its build files. Only their names: nobody has read their licences yet, the packages are not in this repository and the build for Android takes the texts out of the app. The page promises nothing more than that; CREDITS.md, first point, says what has to be done before anything is published. */

@@ -152,8 +152,9 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   finale, e nel progetto oggi non ce n'è nessuna. Accanto scrive da quale versione del gioco vengono, e `tools/ready.mjs` avvisa se non è più quella. L'icona da 512 punti a 32 bit esce da `tools/build_icons.py`.
 - **Crediti e licenze**: pagina nuova nelle Impostazioni, con il testo intero delle licenze che lo chiedono; dentro un'app ci sono anche
   le sue librerie, ma solo il nome. Il mappamondo non portava la nota del suo autore: ora sì. Quello che da qui non si può provare è in
-  fondo a [CREDITS.md](../CREDITS.md). Un punto di quell'elenco è chiuso: le due immagini delle sale della Vetrina sono fotografie del gioco,
-  confrontate con quelle di partenza. Mostrano i pugili di prima e si rifanno quando si accende la Vetrina.
+  fondo a [CREDITS.md](../CREDITS.md). Due punti di quell'elenco sono chiusi. Le due immagini delle sale della Vetrina sono fotografie del gioco,
+  confrontate con quelle di partenza: mostrano i pugili di prima e si rifanno quando si accende la Vetrina. Il carattere Bowlby One, che ha solo
+  le lettere latine e quindi per la sua licenza non può chiamarsi così, si chiama Oath Block: il disegno non cambia di un punto.
 - **Rapporto finale, in bozza**: [RAPPORTO-FINALE.md](RAPPORTO-FINALE.md), capitolo per capitolo del tuo documento. Le percentuali le
   ricalcola una prova dalle tabelle: in alto quella di ciò che c'è ed è provato, poi quella che conta mezzo quello che è a metà.
 - **Senza comprare niente**: i 42 incontri che servono per arrivare all'ultimo li vince tutti, entro sei tentativi, un giocatore automatico di
