@@ -28,8 +28,12 @@ Stanno nella pagina del gioco (`web/src/ads.js`), non nelle app: valgono allo st
 - **Video facoltativi** con un premio, in tre posti: 120 Coins nella pagina Obiettivi, una seduta quando le sette sono finite, 120
   Coins alla fine di un allenamento online. In tutto 5 al giorno (`server/config.js`: `ads.reward`). Che cosa si prende
   e a quale condizione è scritto prima del tocco. Il premio lo decide e lo conta il server.
+- **Video facoltativi della carriera**, dove c'è una rete: la borsa di un incontro vinto un'altra volta (al massimo 2.500 Monete, una
+  volta per incontro) e qualche gemma nella pagina Ricompense e nel Negozio, tre al giorno. I numeri stanno in
+  `web/src/economy.js` (`double`, `video`). Pagano solo se visti fino in fondo; li segna il telefono, non il server, e non danno
+  niente che valga contro altre persone. Dopo averne visto uno, da quell'incontro non parte altra pubblicità.
 - **Una striscia in basso, solo nelle app**, solo con il telefono in verticale e solo su pagine ferme: pugili,
-  quaderno, classifiche, comandi, crediti, inventario (`QUIET` in `web/src/ads.js`). Sparisce con un avviso aperto,
+  quaderno, classifiche, comandi, crediti, inventario del profilo online (`QUIET` in `web/src/ads.js`). Sparisce con un avviso aperto,
   con la tastiera, in orizzontale e in ogni altra pagina.
 - **«Senza pubblicità» a 4,99 €**, una volta sola (`server/config.js`: `market.noads`). Solo in euro, non con Coins o
   gemme. Toglie annunci e striscia. Si rimborsa e si ritrova con «Ripristina gli acquisti» come gli altri ordini. I

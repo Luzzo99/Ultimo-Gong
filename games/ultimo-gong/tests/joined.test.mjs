@@ -42,3 +42,13 @@ test('the sound comes back only when somebody is there to hear it: not behind an
   const main = read('src/main.js'); assert.match(main, /hush: \(on\) => \(on \? this\.sound\.ctx\?\.suspend\(\)\.catch\(\(\) => \{\}\) : this\.hears\(\)\)/); assert.match(main, /const wake = \(\) => \{ if \(!this\.sound\.ctx \|\| this\.sound\.ctx\.state !== 'running'\) this\.hears\(\); \}/);
 });
 test('the page of a crash is silent: no crowd and no song under it', () => { const w = heard({ mode: 'fight' }); w.A.dead('x'); assert.equal(w.A.mode, 'dead'); assert.equal(w.off, 1); const no = heard({ sound: undefined }); no.A.dead('x'); assert.equal(no.A.mode, 'dead', 'also before there is any sound'); });
+
+test('the strip of the app stays off the pages of the career that have something to be pressed at the bottom', async () => {
+  const { Banner } = await import('../web/src/ads.js'), { Outside } = await import('../web/src/outside.js'), at = (dataset) => Object.getOwnPropertyDescriptor(Outside.prototype, 'page').get.call({ root: { firstElementChild: { dataset, classList: [] } }, app: {} }), may = (page) => Banner.may({ ok: true, mode: 'menu', page, w: 390, h: 844 });
+  for (const page of ['bag', 'shop', 'prizes', 'me', 'cups', 'division', 'combos', 'career', 'home']) assert.equal(may(at({ page })), false, page); assert.equal(may(at({ page: 'market', view: 'bag:' })), true, 'the inventory of the account, a list that stands still'); assert.equal(may(at({ page: 'market', view: 'bank' })), false);
+});
+test('what the statistics take is what the question and the policy say: the coins of the career too, and also where there is no shop online', async () => {
+  const { legal } = await import('../web/src/legal.js'), S = T.privacy.stats, all = legal(), part = (k, name) => all[k].parts.find(([t]) => t === name)[1].join(' ');
+  for (const trade of [false, true]) for (const t of [S.say(trade), S.what(trade)]) { assert.match(t, /Monete/); assert.match(t, /gemme/); assert.match(t, /video/); assert.equal(/Coins|si compra/.test(t), trade, t); } assert.match(part('policy', 'Le statistiche'), /Monete, Coins e gemme/); assert.match(read('../server/legale/en/privacy.html'), /Monete, Coins and gems are earned and used/);
+  assert.match(part('policy', 'La pubblicità'), /video della carriera/); assert.match(part('terms', 'Gemme, Coins e oggetti'), /Monete e le gemme della carriera sono un’altra cosa/); assert.match(read('../server/legale/en/terms.html'), /Monete and the gems of the career are another thing/); assert.match(read('../server/legale/en/privacy.html'), /videos of the career/);
+});

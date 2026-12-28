@@ -45,7 +45,7 @@ export class Outside {
   // ---- the page on the screen -----------------------------------------------------------------------
   get root() { return this.app.ui.root; }
   /** Its name, the same for the statistics and for the strip. */
-  get page() { const e = this.root.firstElementChild; if (!e) return this.app.mode; const k = e.dataset.at || e.dataset.page || e.classList[1] || e.classList[0] || ''; return k === 'market' ? { bag: 'bag', wait: 'market' }[(e.dataset.view || '').split(':')[0]] || `market_${(e.dataset.view || '').split(':')[0]}` : k; }
+  get page() { const e = this.root.firstElementChild; if (!e) return this.app.mode; const k = e.dataset.at || e.dataset.page || e.classList[1] || e.classList[0] || ''; return k === 'market' ? { wait: 'market' }[(e.dataset.view || '').split(':')[0]] || `market_${(e.dataset.view || '').split(':')[0]}` : k; }
   get modal() { return this.root.querySelector('.modal'); }
   /** Something has changed on the screen. */
   seen() {

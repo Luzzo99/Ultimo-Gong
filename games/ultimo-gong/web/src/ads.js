@@ -140,7 +140,7 @@ export function inApp(bridge, { now = Date.now, wait = WAIT } = {}) {
 }
 
 /** The pages under which the strip may stay: lists and texts that stand still, with nothing to be touched near the edge. Everywhere else there is none. */
-export const QUIET = ['roster', 'book', 'rank', 'how', 'credits', 'bag'];
+export const QUIET = ['roster', 'book', 'rank', 'how', 'credits', 'market_bag'];
 const SOON = 400, ROOM = 12; // ms on a page before it comes, so that whoever is only passing by does not meet it; px between it and the last thing above it
 /** The strip of the app. look(now): what is on the screen; it goes away at once, and comes after a moment. lay(px): how much of the page it takes. */
 export class Banner {
