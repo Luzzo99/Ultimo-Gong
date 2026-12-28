@@ -20,14 +20,14 @@ Nel gioco le licenze si leggono in **Impostazioni > Crediti e licenze**, anche s
 Del programma MakeHuman sono stati usati solo i dati pubblicati come CC0, non il codice. I file dei caratteri vengono dai pacchetti npm `@fontsource` 5.3.1 e contengono solo le lettere latine: il taglio non è stato fatto qui. Cinque su sei sono, byte per byte, quelli dei pacchetti.
 
 Il sesto, Oath Block, è Bowlby One con un altro nome. La sua licenza riserva «Bowlby», «Bowlby One» e «Bowlby One SC» alla versione originale, e un file con le sole lettere latine è una versione modificata: il disegno si può usare, il nome no. `tools/rename_font.py` cambia solo i quattro posti in cui il
-file dice come si chiama; la nota dell'autore, il disegno e le misure delle lettere restano uguali, e le stesse scritte fatte con i due file nel motore di Chrome e in quello di Safari non cambiano di un punto. Anton e Barlow Condensed non riservano nessun nome, e la licenza di Ultra non ne parla.
-Oath Block non è tra i caratteri di Google né tra quelli di `@fontsource`; esistono però caratteri a pagamento che si chiamano solo «Oath».
+file dice come si chiama; la nota dell'autore, il disegno e le misure delle lettere restano uguali, e le stesse scritte fatte con i due file nel motore di Chrome e in quello di Safari non cambiano di un punto. Anton e Barlow Condensed non riservano nessun nome. La licenza di Ultra permette di usare il nome solo per dire da
+dove viene il lavoro, ed è quello che facciamo: il file è quello del pacchetto, non è stato cambiato. Oath Block non è tra i caratteri di Google né tra quelli di `@fontsource`; esistono però caratteri a pagamento con «Oath» nel nome, e uno si chiama solo «Oath».
 
 Il resto di `web/assets/` è fatto in questo progetto: guantoni, calzoncini, stivaletti, rilievo dei muscoli (`relief.webp`, `relief_h.png`), manifesti e icone, con i programmi di `tools/`.
 
 Anche le due immagini delle sale della Vetrina, `web/assets/halls/alba.webp` e `web/assets/halls/nottedoro.webp`, sono nostre: sono fotografie del gioco stesso, fatte il 24 dicembre 2026 con un nostro programma. Si vede la sala da una telecamera messa in alto dietro un angolo,
 con due pugili del gioco e senza le scritte dei comandi. Il 28 dicembre i due file sono stati confrontati con le fotografie di partenza: cambiano in media di 3 punti su 255, cioè di quello che toglie il formato webp; dalle altre fotografie della stessa serie sono lontani tra 7 e 13 punti.
-Mostrano i pugili com'erano prima della grafica nuova del 28 dicembre: vanno rifatte prima di accendere la Vetrina online, che oggi è spenta.
+Mostrano i pugili com'erano prima della grafica nuova del 28 dicembre: vanno rifatte prima di accendere la Vetrina online, che oggi è spenta. Il programma che le ha fatte non è in questa cartella: quando sarà il momento, chiedi di rifarle.
 
 Il server non è dentro il gioco. Quando gira su un computer per le prove usa `ws` (MIT, testo nel pacchetto). `android/gradlew` e il suo `gradle-wrapper.jar` sono di Gradle, Apache License 2.0: servono a costruire l'app e non ne fanno parte.
 
@@ -53,7 +53,7 @@ Quello che i file da soli non provano. Finché una riga resta qui, non dire che 
    ancora con quelle di Google per Android.
    Il punto si chiude quando le macchine hanno risposto, la pagina è scritta e a nessuna libreria manca la licenza o il testo che quella licenza chiede di portare con sé: `tests/licences.test.mjs` diventa rosso se si chiude prima, e anche se resta aperto dopo. Il testo va nella pagina perché in `android/app/build.gradle.kts` la riga `packaging` lo toglie dall'app.
    A memoria, e non è una prova, quelle di Google per annunci, consenso, acquisti e servizi non sono licenze libere ma accordi tra Google e chi pubblica l'app, cioè tu: quando la pagina ne avrà l'indirizzo, **LEGGILE**. Un pacchetto per iPhone può anche dichiarare una licenza libera e avere dentro
-   una libreria di Google già compilata, con altre condizioni: il programma dice quali.
+   una libreria di Google già compilata, con altre condizioni: il programma dice quali pacchetti sono fatti così.
 2. **Le fotografie della pelle.** Sono di persone vere. Che siano CC0 lo dicono il pacchetto usato e il programma MakeHuman; la pagina originale da qui non si apre: **CONTROLLA** su `www.makehumancommunity.org`, alla voce sulla licenza. CC0 riguarda il diritto d'autore: del consenso di chi è stato fotografato non abbiamo trovato niente di scritto. Neanche la copia esatta
    dei dati del corpo è annotata: `tools/mh.py` dice solo da dove prenderli.
 3. **Il nome Oath of the Ring.** Nessuno ha ancora cercato nei registri dei marchi (EUIPO, UIBM).

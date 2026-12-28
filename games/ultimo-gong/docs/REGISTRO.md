@@ -155,7 +155,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   dicono, e `tools/app_licences.mjs` la porta nella pagina. Provato con pacchetti finti e con librerie libere vere, non ancora con quelle di
   Google per Android. Il mappamondo non portava la nota del suo autore: ora sì. Quello che da qui non si può provare è in
   fondo a [CREDITS.md](../CREDITS.md). Due punti di quell'elenco sono chiusi. Le due immagini delle sale della Vetrina sono fotografie del gioco,
-  confrontate con quelle di partenza: mostrano i pugili di prima e si rifanno quando si accende la Vetrina. Il carattere Bowlby One, che ha solo
+  confrontate con quelle di partenza: mostrano i pugili di prima e vanno rifatte prima di accendere la Vetrina. Il carattere Bowlby One, che ha solo
   le lettere latine e quindi per la sua licenza non può chiamarsi così, si chiama Oath Block: il disegno non cambia di un punto.
 - **Rapporto finale, in bozza**: [RAPPORTO-FINALE.md](RAPPORTO-FINALE.md), capitolo per capitolo del tuo documento. Le percentuali le
   ricalcola una prova dalle tabelle: in alto quella di ciò che c'è ed è provato, poi quella che conta mezzo quello che è a metà.
@@ -179,7 +179,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 
 ## Provato
 
-- 1268 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- 1271 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
 - Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
   nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
   chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel

@@ -216,7 +216,7 @@ Le librerie delle due app non sono in questo progetto: le hanno sul disco solo l
 
 ```sh
 # gli avvisi di un lavoro di GitHub si leggono anche senza conto: COMMIT, CONTO e PROGETTO sono i tuoi, NUMERO è l'«id» del lavoro
-# per iPhone i Mac sono più d'uno e dicono la stessa cosa: ne basta uno
+# il lavoro è «Build, unit tests, lint» per Android, «Build and test on …» per iPhone: di questi ce n'è uno per ogni Mac e dicono la stessa cosa, ne basta uno
 curl -s "https://api.github.com/repos/CONTO/PROGETTO/commits/COMMIT/check-runs?per_page=100"
 curl -s "https://api.github.com/repos/CONTO/PROGETTO/check-runs/NUMERO/annotations?per_page=100" > avvisi.json
 node tools/app_licences.mjs read avvisi.json   # li rimette insieme in android/licences.json o in ios/licences.json

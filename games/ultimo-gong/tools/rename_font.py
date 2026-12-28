@@ -39,4 +39,4 @@ if __name__ == '__main__':
     assert kept(src) == kept(new), 'a notice has changed'
     OUT.write_bytes(new)
     for n, was, now in told: print(f'record {n}: {was} -> {now}')
-    print(f'{OUT.name}: {len(new)} bytes ({len(src)} before), {len(a) - 1} tables of {len(a)} identical, {len(kept(new))} other records of the names untouched')
+    print(f'{OUT.name}: {len(new)} bytes ({len(src)} before), {len(a) - 1} tables of {len(a)} identical (in head only the sum of the whole file is another), {len(kept(new))} other records of the names untouched')

@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 
 export const APACHE = fs.readFileSync(new URL('../../../LICENSE', import.meta.url), 'utf8').replace(/Copyright 2026 .*/, 'Copyright [yyyy] [name of copyright owner]');
-const MIT = (who) => `The MIT License\n\nCopyright (c) ${who}\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.\n`;
-const BSD = (who) => `Copyright ${who}\n\nRedistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n\n* Neither the name of the owner nor the names of its contributors may be used to endorse or promote products derived from this software.\n`;
+export const MIT = (who) => `The MIT License\n\nCopyright (c) ${who}\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.\n`;
+export const BSD = (who) => `Copyright ${who}\n\nRedistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n\n* Neither the name of the owner nor the names of its contributors may be used to endorse or promote products derived from this software.\n`;
 const ZLIB = 'Copyright (c) 2011 Uno Chepiacciate\n\nThis software is provided \'as-is\', without any express or implied\nwarranty. In no event will the authors be held liable.\n';
 
 /** An archive like a .jar: { path: text or bytes }. */
@@ -15,9 +15,9 @@ export const zip = (files) => {
   const body = [], list = []; let at = 0; for (const [f, x] of Object.entries(files)) { const n = Buffer.from(f), d = Buffer.from(x), z = zlib.deflateRawSync(d), h = Buffer.alloc(30), c = Buffer.alloc(46), sum = zlib.crc32?.(d) ?? 0; h.writeUInt32LE(0x04034b50); c.writeUInt32LE(0x02014b50); for (const [b, o] of [[h, 0], [c, 2]]) { b.writeUInt16LE(20, 4 + o); b.writeUInt16LE(8, 8 + o); b.writeUInt32LE(sum, 14 + o); b.writeUInt32LE(z.length, 18 + o); b.writeUInt32LE(d.length, 22 + o); b.writeUInt16LE(n.length, 26 + o); } c.writeUInt16LE(20, 4); c.writeUInt32LE(at, 42); body.push(h, n, z); list.push(c, n); at += 30 + n.length + z.length; }
   const mid = Buffer.concat(list), end = Buffer.alloc(22); end.writeUInt32LE(0x06054b50); for (const o of [8, 10]) end.writeUInt16LE(Object.keys(files).length, o); end.writeUInt32LE(mid.length, 12); end.writeUInt32LE(at, 16); return Buffer.concat([...body, mid, end]);
 };
-const put = (f, x) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, x); };
+export const put = (f, x) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, x); };
 
-const pom = (id, more = '') => { const [g, a, v] = id.split(':'); return `<?xml version="1.0" encoding="UTF-8"?>\n<project xmlns="http://maven.apache.org/POM/4.0.0">\n  <!-- <licenses><license><name>Una nota, non una licenza</name></license></licenses> -->\n  <modelVersion>4.0.0</modelVersion>\n  <groupId>${g}</groupId><artifactId>${a}</artifactId><version>${v}</version>\n${more}\n</project>\n`; };
+export const pom = (id, more = '') => { const [g, a, v] = id.split(':'); return `<?xml version="1.0" encoding="UTF-8"?>\n<project xmlns="http://maven.apache.org/POM/4.0.0">\n  <!-- <licenses><license><name>Una nota, non una licenza</name></license></licenses> -->\n  <modelVersion>4.0.0</modelVersion>\n  <groupId>${g}</groupId><artifactId>${a}</artifactId><version>${v}</version>\n${more}\n</project>\n`; };
 const LIC = (n, u) => `  <licenses>\n    <license>\n      <name>${n}</name>${u ? `\n      <url>${u}</url>` : ''}\n    </license>\n  </licenses>`, PARENT = (id) => { const [g, a, v] = id.split(':'); return `  <parent><groupId>${g}</groupId><artifactId>${a}</artifactId><version>${v}</version></parent>`; }, GOOD = LIC('The Apache Software License, Version 2.0', 'http://www.apache.org/licenses/LICENSE-2.0.txt');
 
 /** ~/.gradle/caches/modules-2/files-2.1 of a pretended app, and what `gradlew :app:dependencies` says of it. */

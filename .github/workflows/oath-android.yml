@@ -85,22 +85,6 @@ jobs:
       - name: Lint
         run: ./gradlew --no-daemon lintDebug 2>&1 | tee "$RUNNER_TEMP/lint.log"
 
-      # What each library inside the app to be sold says of its licence: only this machine has them on disk. It says it in notices, because those anybody can read, and from there it goes on the page «Crediti e licenze» of the game (tools/app_licences.mjs says how).
-      # Of the notices of one step GitHub keeps ten: that is why the steps are three. None of them can make this run red.
-      - name: What the libraries inside the app say of their licences
-        if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
-        continue-on-error: true
-        timeout-minutes: 6
-        run: bash ci/licences.sh
-      - name: What the libraries say, continued
-        if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
-        continue-on-error: true
-        run: bash ci/licences.sh 2
-      - name: What the libraries say, the end
-        if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
-        continue-on-error: true
-        run: bash ci/licences.sh 3
-
       - name: Say what went wrong, and how big it is
         if: always()
         run: |
@@ -124,6 +108,22 @@ jobs:
         with:
           key: oath-android-${{ github.run_id }}-${{ github.run_attempt }}
           path: games/ultimo-gong/android/app/build/outputs/apk
+
+      # What each library inside the app to be sold says of its licence: only this machine has them on disk. It says it in notices, because those anybody can read, and from there it goes on the page «Crediti e licenze» of the game (tools/app_licences.mjs says how).
+      # Of the notices of one step GitHub keeps ten: that is why the steps are three. None of them can make this run red, and they come after the app has been put aside for the phones: whatever happens here, the next jobs have it.
+      - name: What the libraries inside the app say of their licences
+        if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 6
+        run: bash ci/licences.sh
+      - name: What the libraries say, continued
+        if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
+        continue-on-error: true
+        run: bash ci/licences.sh 2
+      - name: What the libraries say, the end
+        if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
+        continue-on-error: true
+        run: bash ci/licences.sh 3
 
       - uses: actions/upload-artifact@v4
         if: always()
