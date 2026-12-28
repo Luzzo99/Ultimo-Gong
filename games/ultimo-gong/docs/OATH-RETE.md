@@ -128,12 +128,15 @@ Ogni indirizzo di rete può avere 6 stanze aperte insieme, crearne 6 al minuto e
   `tests/rooms.test.mjs` (il server su Cloudflare, con il sonno e i limiti) e `tests/server.test.mjs` (il server su un computer).
 - Il nastro di un incontro, rigiocato, è lo stesso incontro: 800 su 800 (`web/src/tape.js`, prova in `tests/ring.test.mjs`). I nastri degli allenamenti
   controllati dal server danno lo stesso punteggio del telefono (`tests/training-server.test.mjs`).
-- Due finestre di Chrome e un server vero: dall'invito alla rivincita, più tutti i casi della tabella qui sopra.
-- Un incontro nel motore di Safari.
-- Il server sul motore di Cloudflare, in locale.
+- Due pagine vere in Chrome e il server sul motore di Cloudflare, su questo computer: invito, incontro, uno sconosciuto con il codice (legge che la sfida è
+  al completo e l'incontro non se ne accorge), pagina ricaricata a metà ripresa (di nuovo sul ring da sola dopo 5,5 secondi), linea tagliata dieci volte
+  (l'incontro va avanti, gli restano 4 dei 20 secondi), via tutti e due (nessuno ha vinto), rivincita con 150 ms per direzione e due pacchetti su cento
+  persi (nessuna interruzione, correzione media dell'avversario 2 cm), versione nuova del server a metà incontro (annullato, si ricomincia). Il ring
+  non veniva disegnato, perché quel computer non ha una scheda grafica: si guardavano scritte e comportamento.
+- Pagina ricaricata a metà ripresa nel motore di Safari: di nuovo sul ring da sola dopo 7 secondi.
 - Una carriera avviata resta identica dopo gli incontri in rete.
-- Due giocatori simulati sul server di prova (staging) di Cloudflare, 40 secondi: colpi, due conteggi, andata e ritorno di
-  circa 140 ms.
+- Prima di queste modifiche, due giocatori simulati sul server di prova (staging) di Cloudflare, 40 secondi: colpi, due conteggi, andata e ritorno di
+  circa 140 ms. Con il server di adesso su internet non è ancora stato fatto.
 
 **Non provato:** due telefoni veri, una rete mobile vera.
 
