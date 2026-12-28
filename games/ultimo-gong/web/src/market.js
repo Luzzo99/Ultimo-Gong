@@ -57,7 +57,7 @@ export class Market {
   go(at, over = false) { if (!over) this.path.push({ ...this.at, top: this.ui.root.querySelector('.market .scroll')?.scrollTop || 0 }); this.at = at; this.shut(); this.draw(); this.stand(); if (performance.now() - this.when > FRESH) this.load(); }
   back() {
     const was = this.path.pop(); if (was) { this.at = was; this.shut(); if (!this.s) return this.load(true); this.draw(); this.stand(); const e = this.ui.root.querySelector('.market .scroll'); if (e) e.scrollTop = was.top || 0; return; }
-    clearTimeout(this.soon); this.acc.stop(); if (this.from === 'shop') this.app.locker(); else this.acc.show(); // whoever was being looked at goes: both pages put on the scene the one who belongs there
+    clearTimeout(this.soon); this.acc.stop(); if (this.from === 'shop') this.app.shelf('bank'); else this.acc.show(); // whoever was being looked at goes: both pages put on the scene the one who belongs there
   }
   /** Opens it: at once with what is known, the prices when they come. */
   async show() { const { app, acc } = this; app.endDrill(); app.mode = 'menu'; app.veil(false); app.sound.music('lobby', 0.4); if (this.s || this.at.k === 'code') { this.draw(); if (this.s) this.stand(true); else this.seat(); } else this.say(`<p class="why pulse">${T.online.market.opening}</p>`); await this.load(!this.list || performance.now() - this.when > FRESH / 4); if (acc.state) this.sweep(); app.host.ask(); }

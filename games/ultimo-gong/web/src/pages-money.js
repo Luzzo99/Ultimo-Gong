@@ -1,6 +1,6 @@
 // The shop of the career, with its four shelves, and the page of the rewards: methods of Ui, joined with those of pages-career.js. Every price is what career.price() says and every no what career.hinder() says; every reward is a line of career.claims(). Nothing here counts, and nothing here
 // has a number of its own.
-import { boons, btn, coins, comma, does, FILM, gems, head, moveNums, perks, pieceRow, rare, sale, swatch, trade, wallet, wayOf } from './bits.js';
+import { boons, btn, coins, comma, does, edges5, FILM, gems, head, moveNums, perks, pieceRow, rare, sale, swatch, topIn, trade, wallet, wayOf, whole } from './bits.js';
 import { BASE, GEAR, isFree, item, TABS } from './career.js';
 import { division, DIVISIONS, goals } from './divisions.js';
 import { ECO } from './economy.js';
@@ -20,8 +20,8 @@ export const wareName = (id) => (id === 'session' ? T.money.shop.session : isPac
 /** A day of the wallet as it is written: 28 dicembre, or 28 dic. */
 const dayName = (d, month = 'long') => new Date(d * 864e5).toLocaleDateString('it-IT', { day: 'numeric', month, timeZone: 'UTC' });
 const off = (t) => `<button class="btn grow" disabled>${t}</button>`;
-/** What moves between one technique and another: more damage is better, a longer time left open is not. */
-const against = (a, b) => ['dmg', 'st', 'cost', 'rec'].filter((k) => a[k] !== b[k]).map((k) => { const good = b[k] > a[k] === (k === 'dmg' || k === 'st'), w = T.tech.nums[k], n = (v) => (k === 'rec' ? T.tech.sec(comma(v)) : comma(v)); return `<span class="${good ? 'more' : 'less'}" role="img" aria-label="${T.bag.trade(w, n(a[k]), n(b[k]))}"><small>${w}</small>${n(a[k])}<u></u><b>${n(b[k])}</b></span>`; }).join('');
+/** What moves between one technique and another. Only more damage is better: the breath is what the blows cost to him, like the grit, and the last figure is how long he is left open. */
+const against = (a, b) => ['dmg', 'st', 'cost', 'rec'].filter((k) => a[k] !== b[k]).map((k) => { const good = b[k] > a[k] === (k === 'dmg'), w = T.tech.nums[k], n = (v) => (k === 'rec' ? T.tech.sec(comma(v)) : comma(v)); return `<span class="${good ? 'more' : 'less'}" role="img" aria-label="${T.bag.trade(w, n(a[k]), n(b[k]))}"><small>${w}</small>${n(a[k])}<u></u><b>${n(b[k])}</b></span>`; }).join('');
 
 export const MoneyPages = {
   // ---- the shop --------------------------------------------------------------------------------------------------------
@@ -30,8 +30,8 @@ export const MoneyPages = {
     const S = T.money.shelves, was = this.root.querySelector('.shop'), same = was?.dataset.slot === at, box0 = same ? was.querySelector('.scroll').scrollTop : 0, rolls = (k) => was?.querySelector(k)?.scrollLeft || 0, x1 = rolls('.shelves'), x2 = rolls('.tabs5');
     this.set(`<section class="screen pg train shop shop5" data-page="shop" data-shelf="${shelf}" data-slot="${at}">${head(T.menu.shop, 'hub', wallet(this.c.s))}<div class="air sight" aria-hidden="true"></div>
       <div class="desk"><div class="chips shelves">${SHELVES.map((k) => `<button data-a="shelf" data-v="${k}" class="${k === shelf ? 'on' : ''}" aria-pressed="${k === shelf}">${S[k]}</button>`).join('')}</div>${tabs}<div class="scroll">${list}</div></div>${foot ? `<div class="sheet7">${foot}</div>` : ''}</section>`);
-    const show = (q, x) => { const e = this.root.querySelector(q), o = e?.querySelector('.on'); if (!e) return; e.scrollLeft = x; if (o) { const l = o.offsetLeft - e.offsetLeft; if (l < e.scrollLeft || l + o.clientWidth > e.scrollLeft + e.clientWidth) e.scrollLeft = l - e.clientWidth / 2 + o.clientWidth / 2; } }; show('.shelves', x1); show('.tabs5', x2);
-    const box = this.root.querySelector('.shop .scroll'), sel = box?.querySelector?.(on); if (!box) return; box.scrollTop = box0; if (sel) { const top = sel.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop, h = sel.clientHeight; if (top < box.scrollTop || top + h > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, h > box.clientHeight * 0.7 ? top - 8 : top - box.clientHeight / 2 + h / 2); }
+    const show = (q, x) => { const e = this.root.querySelector(q), o = e?.querySelector('.on'); if (!e) return; e.scrollLeft = x; if (o) { const l = o.offsetLeft - e.offsetLeft; if (l < e.scrollLeft || l + o.clientWidth > e.scrollLeft + e.clientWidth) e.scrollLeft = l - e.clientWidth / 2 + o.clientWidth / 2; } }; show('.shelves', x1); show('.tabs5', x2); edges5(this.root.querySelector('.shelves')); edges5(this.root.querySelector('.tabs5'));
+    const box = this.root.querySelector('.shop .scroll'), sel = box?.querySelector?.(on); if (!box) return; box.scrollTop = box0; if (sel) { const top = topIn(box, sel), h = sel.clientHeight; if (top < box.scrollTop || top + h > box.scrollTop + box.clientHeight) box.scrollTop = h > box.clientHeight * 0.7 ? top : whole(box, sel); }
   },
   /** The one thing that costs less this week, on the top of a shelf; '' when there is none, or he has it. It says until when only while that is true: it changes with the first thing done in a new week. */
   offer() {
@@ -47,16 +47,16 @@ export const MoneyPages = {
       return `<button class="btn grow pay5${one ? '' : ' half'} ${main ? 'red' : 'ghost'}" data-a="buy" data-v="${id}${by === 'gems' ? ':gems' : ''}">${full ? `<small>${i ? S.or : T.locker.buy}, <s>${full}</s></small>${said}` : one ? S.take(said) : `<small>${i ? S.or : T.locker.buy}</small>${said}`}</button>`;
     }).join('');
   },
-  /** The gear: tab, one of TABS; sel: the piece tried on. just: he has bought it a moment ago, and a second touch in the same place must not take it off. */
+  /** The gear: tab, one of TABS; sel: the piece tried on. For what he wears and cannot take off there is nothing to say under the list, that its own line does not say already. just: he has bought it a moment ago, and a second touch in the same place must not take it off. */
   locker(tab, sel, just = false) {
     const c = this.c, s = c.s, L = T.locker, M = T.menu.shopping, S = T.money.shop, g = item(sel), have = s.own.includes(sel), worn = s.gear[g.slot] === sel;
     const state = (x) => { if (s.gear[x.slot] === x.id) return `<em class="t">${L.worn}</em>`; if (s.own.includes(x.id)) return `<em class="t">${L.owned}</em>`; if (x.stars) return `<em class="row">${x.stars}${star(true)}</em>`; if (x.stop) return `<em class="t">${M.won}</em>`; if (x.wins) return `<em class="t">${L.wins(x.wins)}</em>`; return this.tag5(x.id); };
     const row = (x) => pieceRow(x, { a: 'try', on: x.id === sel, state: state(x), more: x.id === sel ? does(x) : '' }), group = (title, list) => (list.length ? `<h3 class="lbl">${title}</h3>${list.map(row).join('')}` : ''), of = (k) => GEAR.filter((x) => x.slot === k);
     // What is free and what the career gives, in this order; the two little things that share a tab are told apart first of all.
     const list = TABS[tab].length > 1 ? TABS[tab].map((k) => group(L.one[k], of(k))).join('') : group(L.free, of(tab).filter(isFree)) + group(L.earned, of(tab).filter((x) => !isFree(x)));
-    const change = worn ? boons(g.perks) || `<i>${T.bag.plain}</i>` : trade(c.perks(), c.perks({ ...s.gear, [g.slot]: sel })) || `<i>${T.bag.same}</i>`;
-    const pay = worn ? (just || BASE[g.slot] === sel ? off(L.worn) : btn('bare', T.bag.off, 'ghost grow', g.slot)) : have ? btn('wear', L.wear, 'red grow', sel) : g.stars ? btn('train', M.stars(g.stars - c.allStars), 'ghost grow') : g.stop ? btn('mapAt', L.from(stop(g.stop).name, stop(g.stop).city), 'ghost grow', g.stop) : g.wins ? off(L.needWins(g.wins - s.rec.w)) : this.till(sel);
-    this.store('gear', { at: tab, list: this.offer() + list, tabs: `<div class="tabs5">${Object.keys(TABS).map((k) => `<button data-a="slot" data-v="${k}" class="${k === tab ? 'on' : ''}" aria-pressed="${k === tab}">${L[k]}</button>`).join('')}</div>`, foot: `<p><b>${esc(g.name)}</b>${rare(g)}<small>${worn ? L.worn : T.store.then}</small></p><div class="trade">${change}</div><div class="row">${pay}</div>` });
+    const change = worn ? boons(g.perks) : trade(c.perks(), c.perks({ ...s.gear, [g.slot]: sel })) || `<i>${T.bag.same}</i>`;
+    const pay = worn ? (just ? off(L.worn) : BASE[g.slot] === sel ? '' : btn('bare', T.bag.off, 'ghost grow', g.slot)) : have ? btn('wear', L.wear, 'red grow', sel) : g.stars ? btn('train', M.stars(g.stars - c.allStars), 'ghost grow') : g.stop ? btn('mapAt', L.from(stop(g.stop).name, stop(g.stop).city), 'ghost grow', g.stop) : g.wins ? off(L.needWins(g.wins - s.rec.w)) : this.till(sel);
+    this.store('gear', { at: tab, list: this.offer() + list, tabs: `<div class="tabs5">${Object.keys(TABS).map((k) => `<button data-a="slot" data-v="${k}" class="${k === tab ? 'on' : ''}" aria-pressed="${k === tab}">${L[k]}</button>`).join('')}</div>`, foot: pay && `<p><b>${esc(g.name)}</b>${rare(g)}<small>${worn ? L.worn : T.store.then}</small></p><div class="trade">${change}</div><div class="row">${pay}</div>` });
   },
   /** The price of a thing on its line, or from which division it is had. */
   tag5(id) {
@@ -92,7 +92,7 @@ export const MoneyPages = {
   online5() { const [name, say] = T.menu.shopping.online; return this.app.accounts ? `<button class="way" data-a="market">${icon('gem')}<span><b>${name}</b><small>${say}</small></span></button>` : ''; },
   /** Why a session is not to be had now, or ''; not having the money is said by the button. */
   whySession() {
-    const c = this.c, s = c.s, e = s.eco, day = c.today(), why = c.hinder('session'); if (why === 'off') return T.money.shop.off; if (why !== 'full') return ''; if (s.sessions >= 12) return T.store.sessions; if (!day) return T.money.page.clock; if (e.day && day < e.day) return T.money.page.wait(dayName(e.day)); return !e.day || day > e.day ? T.money.tasks.shut.play : T.money.shop.full;
+    const c = this.c, s = c.s, e = s.eco, day = c.today(), why = c.hinder('session'), shut = c.claims().find((x) => x.kind === 'in')?.shut; if (why === 'off') return T.money.shop.off; if (why !== 'full') return ''; if (s.sessions >= 12) return T.store.sessions; if (!day) return T.money.page.clock; if (e.day && day < e.day) return T.money.page.wait(dayName(e.day)); return shut === 'date' ? T.prizes.dateAt : shut ? T.money.tasks.shut.play : T.money.shop.full;
   },
   /** The videos that can be watched now for a prize, and only when one is ready: without a network of advertisements none of this is there. */
   films(video) {
@@ -101,8 +101,8 @@ export const MoneyPages = {
   },
 
   // ---- the rewards --------------------------------------------------------------------------------------------------------
-  /** What there is to take, what is on its way, and where to look for more. video: one is ready to be shown. Nothing blinks, nothing runs out while it is looked at, and what has been done is never lost. */
-  prizes(video = false) {
+  /** What there is to take, what is on its way, and where to look for more. video: one is ready to be shown; back: where the arrow leads, 'hub' or 'onward' for whoever comes from the page of a result. Nothing blinks, nothing runs out while it is looked at, and what has been done is never lost. */
+  prizes(video = false, back = 'hub') {
     const c = this.c, s = c.s, P = T.prizes, G = T.money.page, all = c.claims(), day = c.today(), e = s.eco, ok = all.filter((x) => x.ok), box = this.root.querySelector('.prizes'), keep = box?.querySelector('.scroll')?.scrollTop || 0, open = [...(box?.querySelectorAll?.('details[open]') || [])].map((d) => d.dataset.k);
     // What has been taken since the page was opened stays in its row, without a button: nothing moves up under a finger that touches twice.
     const has = (l, x) => l.find((y) => y.id === x.id), was = box ? this.shown5 || [] : [], ready = this.shown5 = [...was.filter((x) => has(all, x)?.done || has(ok, x)).map((x) => has(ok, x) || x), ...ok.filter((x) => !has(was, x))], is = (k) => all.filter((x) => x.kind === k && !has(ready, x));
@@ -115,7 +115,7 @@ export const MoneyPages = {
     const feats = is('feat').filter((x) => !x.done).sort((a, b) => b.n / b.of - a.n / a.of), got = all.filter((x) => x.kind === 'feat' && x.done), log = [...e.log].reverse(), moved = (n, by) => (n ? `<span>${n > 0 ? '+' : '\u2212'}${by(Math.abs(n))}</span>` : '');
     const k = division(s), D = T.division, way = goals(s, DIVISIONS[k]).at(-1), gym = c.prize, dare = STOPS.find((p) => p.kind === 'dare' && !s.won.includes(p.id) && GEAR.some((g) => g.stop === p.id && !s.own.includes(g.id)) && stopOpen(s, p)) || STOPS.find((p) => p.kind === 'dare' && !s.won.includes(p.id) && GEAR.some((g) => g.stop === p.id && !s.own.includes(g.id))), won = dare && GEAR.find((g) => g.stop === dare.id && !s.own.includes(g.id));
     const go = (a, v, ic, name, say, more = '') => `<li><button class="goal" data-a="${a}"${v === '' ? '' : ` data-v="${v}"`}>${ic}<span class="grow"><b>${esc(name)}</b>${more}<small>${say}</small></span></button></li>`, block = (t, h) => (h ? `<div class="blk5"><h3 class="lbl">${t}</h3><ol class="rows">${h}</ol></div>` : ''), shut = (key, t, h) => (h ? `<details class="blk5" data-k="${key}"${open.includes(key) ? ' open' : ''}><summary class="lbl">${t}</summary><ol class="rows">${h}</ol></details>` : '');
-    this.set(`<section class="screen pg rank prizes" data-page="prizes">${head(P.title, 'hub', wallet(s))}<div class="first live"><p>${ok.length ? `<i>${ok.length}</i>` : ''}<b>${P.toTake(ok.length)}</b><small>${ok.length ? P.wait : none ? P.none : P.play}</small></p><div class="sight" aria-hidden="true"></div></div>
+    this.set(`<section class="screen pg rank prizes" data-page="prizes">${head(P.title, back, wallet(s))}<div class="first live"><p>${ok.length ? `<i>${ok.length}</i>` : ''}<b>${P.toTake(ok.length)}</b><small>${ok.length ? P.wait : none ? P.none : P.play}</small></p><div class="sight" aria-hidden="true"></div></div>
       <div class="desk"><div class="scroll"><div class="cols5">${ready.length ? block(P.ready, `${ok.length && ready.length > 2 ? `<li><button class="btn red wide pay5" data-a="claim" data-v="all"><small>${P.every}</small>${T.money.both({ coins: ok.reduce((n, x) => n + x.coins, 0), gems: ok.reduce((n, x) => n + x.gems, 0) })}</button></li>` : ''}${ready.map(take).join('')}`) : ''}
       ${clock ? `<div class="blk5"><h3 class="lbl">${P.today}</h3><p class="why">${clock}</p></div>` : block(P.today, today)}${block(G.week, is('week').map(line).join(''))}${block(G.feats, feats.slice(0, 5).map(line).join(''))}${shut('more', P.others(feats.length - 5), feats.slice(5).map(line).join(''))}
       ${block(P.yours, go('division', '', icon('belt'), D.names[DIVISIONS[k].id][0], D.fights(way.n, way.of), `<span class="ink"><i style="transform:scaleX(${Math.round((way.n / way.of) * 100) / 100})"></i></span>`))}

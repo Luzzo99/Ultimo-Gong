@@ -56,7 +56,7 @@ import { CareerApp } from './app-career.js';
 
 const $ = (id) => document.getElementById(id);
 /** What a touch in the menus sounds like: a way in, a way back, a choice; everything else is a plain press. */
-const TOUCH = { hub: 'back', career: 'open', quick: 'open', multi: 'open', train: 'open', custom: 'open', book: 'open', rank: 'open', shop: 'open', market: 'open', locker: 'open', prizes: 'open', options: 'open', me: 'open', division: 'open', cups: 'open', bag: 'open', combos: 'open', season: 'open', life: 'open', map: 'open', board: 'open', roster: 'open', ...Object.fromEntries('rankTab rankIn slot shelf try fit myface guard guard2 pupil pupils freeMe freeFoe freeSide freeRounds postEven zone set'.split(' ').map((k) => [k, 'tab'])) };
+const TOUCH = { hub: 'back', onward: 'back', career: 'open', quick: 'open', multi: 'open', train: 'open', custom: 'open', book: 'open', rank: 'open', shop: 'open', market: 'open', locker: 'open', prizes: 'open', options: 'open', me: 'open', division: 'open', cups: 'open', bag: 'open', combos: 'open', season: 'open', life: 'open', map: 'open', board: 'open', roster: 'open', ...Object.fromEntries('rankTab rankIn slot shelf try fit myface guard guard2 pupil pupils freeMe freeFoe freeSide freeRounds postEven zone set'.split(' ').map((k) => [k, 'tab'])) };
 const FULL = ['guard', 'dodge'], NONE = []; // the buttons of the glass
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const painted = () => new Promise((r) => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 120); });

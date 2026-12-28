@@ -35,8 +35,8 @@ export const swatch = ({ look: k }) => { // a piece with no colours of its own (
 export const rare = (g) => `<span class="rare r-${g.rarity}">${T.rarity[g.rarity]}</span>`;
 /** One piece of gear on a line: its colours, its name, how rare it is, what it does. a: the action of a touch on it; on: it is the one looked at; state: what is written on the right, its price or where it is; more: under all the rest, for the one looked at. */
 export const pieceRow = (g, { a, on = false, state = '', more = '' }) => `<button class="rw piece${on ? ' on' : ''}" data-a="${a}" data-v="${g.id}" aria-pressed="${on}">${swatch(g)}<span class="grow"><b>${esc(g.name)}</b><small>${rare(g)} ${perks(g)}</small>${more}</span>${state}</button>`;
-/** What each bonus of a piece does in the ring: engine() in stats.js, and the rules in sim.js. Only what is true there. */
-export const does = (g) => { const l = Object.keys(g.perks); return `<span class="does5">${l.length ? l.map((k) => `<i><u>${T.perks[k]}</u> ${T.does[k]}</i>`).join('') : `<i>${T.does.none}</i>`}</span>`; };
+/** What each bonus of a piece does in the ring: engine() in stats.js, and the rules in sim.js. Only what is true there; '' for a piece that is only to be seen, whose line says so already. */
+export const does = (g) => { const l = Object.keys(g.perks); return l.length ? `<span class="does5">${l.map((k) => `<i><u>${T.perks[k]}</u> ${T.does[k]}</i>`).join('')}</span>` : ''; };
 /** All that is worn together does, one mark for each bonus. cap: the most that each can be (ECO.caps). */
 export const boons = (P, cap = {}) => Object.entries(P).filter(([, v]) => v).map(([k, v]) => `<span class="boon${v >= (cap[k] ?? Infinity) ? ' most' : ''}">${T.perks[k]} <b>+${much(v)}</b>${v >= (cap[k] ?? Infinity) ? ` <small>${T.money.shop.most}</small>` : ''}</span>`).join('');
 /** What changes when one thing is worn in place of another: was, now are what career.perks() says before and after. Only what moves is written, with an arrow and with words for whoever does not see it. '' when nothing does. */
@@ -82,6 +82,16 @@ export const coins = (n) => `${dots(n)}${icon('coin')}`, gems = (n) => `${dots(n
 export const purses = (o, sign = '') => [o.coins ? sign + coins(o.coins) : '', o.gems ? sign + gems(o.gems) : ''].filter(Boolean).map((t) => `<span class="cur">${t}</span>`).join('');
 /** What is in the pocket, both of them, for the header of a page where they come in or go out. */
 export const wallet = (s) => `<span class="purse two" role="img" aria-label="${T.pt(s.purse)}, ${T.gm(s.gems)}" style="--n:${`${dots(s.purse)}${dots(s.gems)}`.length}"><span>${coins(s.purse)}</span><span>${gems(s.gems)}</span></span>`;
+const down = (e) => { let y = 0; for (; e; e = e.offsetParent) y += e.offsetTop; return y; };
+/** How far down a list something is, whatever its parent is placed on and wherever a page that is coming in has got to. */
+export const topIn = (box, el) => down(el) - down(box);
+/** Where to stop a list so that a row of it is well in sight, near the middle, with a whole row at the top and not the half of one. */
+export const whole = (box, on) => {
+  const at = topIn(box, on), h = box.clientHeight, want = Math.max(0, at - (h - on.clientHeight) / 2), last = Math.min(at, box.scrollHeight - h), l = [...box.querySelectorAll('.rw')].map((e) => topIn(box, e)).filter((t) => t <= last && t + h >= at + on.clientHeight);
+  return l.sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0] ?? want;
+};
+/** A strip that is wider than the screen fades where it goes on, so that a word cut in two is not taken for a mistake. e: the strip, or nothing. */
+export const edges5 = (e) => { if (!e?.addEventListener) return; const set = () => { e.classList.toggle('on-l', e.scrollLeft > 6); e.classList.toggle('on-r', e.scrollLeft + e.clientWidth < e.scrollWidth - 6); }; e.addEventListener('scroll', set, { passive: true }); set(); };
 /** A price, or a prize, at the end of a line. full: what it was; far: he has not got that much; under: a word below it; cut: how much less it is. */
 export const sale = (p, { full = null, far = false, under = '', cut = '' } = {}) => {
   const was = full && (p.coins ? full.coins : full.gems), words = [...['coins', 'gems'].filter((k) => p[k]).map((k) => (k === 'gems' ? T.gm : T.pt)(p[k])), ...(was ? [T.money.shop.was(dots(was))] : []), ...(under ? [under] : [])].join(', ');
@@ -89,7 +99,7 @@ export const sale = (p, { full = null, far = false, under = '', cut = '' } = {})
 };
 /** The sign of a video. */
 export const FILM = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 9h36v30H6z"/><path d="M20 17v14l12-7z" fill="currentColor"/></svg>';
-/** The numbers of a technique, those of the rules, all its blows together; rec is of the last blow, when he is left open. fx: what it does besides, in words. */
+/** The numbers of a technique, those of the rules, all its blows together: st is the breath that it costs him, and rec, of the last blow, how long he is left open. fx: what it does besides, in words. */
 export function moveNums(id) {
   const M = MOVES[id], B = M.blows || [M], r = (v, d) => Math.round(v * d) / d, sum = (k) => r(B.reduce((a, b) => a + b[k], 0), 10);
   return { dmg: sum('dmg'), st: sum('st'), cost: costOf(id), rec: r(B.at(-1).rec, 100), fx: [...(B.length > 1 ? [T.tech.blows(B.length)] : []), ...[...new Set(B.flatMap((b) => Object.keys(b.fx)))].map((k) => T.tech.fx[k])] };

@@ -21,7 +21,8 @@ export const CareerApp = {
       buy: () => { const [id, by = 'coins'] = v.split(':'); if (this.quick()) return; if (by === 'gems' || Object.hasOwn(ECO.packs, id)) this.askBuy(id, by); else this.pays(id, by); },
       buyYes: () => { const D = this.deal; this.deal = null; if (!D) return; if (this.career.price(D.id)?.[D.by] !== D.n) { this.toast(T.store.moved); return this.shelf(shelfOf(D.id), D.id); } this.pays(D.id, D.by); }, // the price that he has read, or nothing
       buyNo: () => { const D = this.deal; this.deal = null; if (D) this.shelf(shelfOf(D.id), D.id); },
-      prizes: () => this.rewards(), claim: () => this.takes(v), trust: () => { this.career.trust(); this.rewards(); }, watch: () => this.watches(v, from()),
+      prizes: () => { this.onway = this.mode === 'result'; if (this.onway) { this.dropBout(); this.toHall('prizes'); this.mode = 'menu'; } this.rewards(); }, onward: () => { this.onway = false; this.part(); this.after(); },
+      claim: () => this.takes(v), trust: () => { const got = this.career.trust(); if (got?.coins || got?.gems) this.toast(T.money.page.kept(got)); this.rewards(); }, watch: () => this.watches(v, from()),
     };
   },
   /** His own page. */
@@ -64,10 +65,10 @@ export const CareerApp = {
   },
 
   // ---- the rewards ------------------------------------------------------------------------------------------------------
-  /** What there is to take. It is on the screen at once; a video, where there is one, comes in at the end of it when the network has answered. */
+  /** What there is to take. It is on the screen at once; a video, where there is one, comes in at the end of it when the network has answered. onway: he comes from the page of a result, and the arrow goes on from there, as «Continua» would have. */
   rewards() {
     const late = this.career.tick(); if (late) this.career.save(); if (late?.coins || late?.gems) this.toast(T.money.page.kept(late));
-    this.seat('prizes'); this.ui.prizes(!!this.film); this.filmed5(() => !!this.ui.root.querySelector('.prizes') && (this.ui.prizes(true), true));
+    const back = this.onway ? 'onward' : 'hub'; this.seat('prizes'); this.ui.prizes(!!this.film, back); this.filmed5(() => !!this.ui.root.querySelector('.prizes') && (this.ui.prizes(true, back), true));
   },
   /** Asks for a video when none is ready, and draws again only when there is one and he is still there. again: true when it has. */
   filmed5(again) { if (this.film) return; this.reel().then((f) => { if (f && this.mode === 'menu' && again()) metrics.log('video_offer', { placement: 'video' }); }); },
