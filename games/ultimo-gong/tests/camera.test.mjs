@@ -1,7 +1,7 @@
 // The fight camera: the opponent is never hidden and never off screen. Run: node --test tests/camera.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { adjust, aside, cutBack, FREE, frame, hand, IN, RANGE, ride, sceneOver, seat, steer, upright, VIEWS, within } from '../web/src/camera.js';
+import { adjust, aside, beside, between, cutBack, FREE, frame, hand, IN, RANGE, ride, sceneOver, seat, steer, upright, VIEWS, within } from '../web/src/camera.js';
 
 const SCREENS = { 'iPhone in piedi': 393 / 852, 'iPhone SE in piedi': 375 / 667, 'iPad in piedi': 834 / 1194, 'iPad di lato': 1194 / 834, monitor: 16 / 9, 'iPhone di lato': 852 / 393, ultrawide: 21 / 9 };
 /** Where a point falls on the screen: u, v from -1 to 1. */
@@ -100,4 +100,19 @@ test('a finishing move is never seen from inside somebody’s arm: anywhere in t
     if (Math.hypot(c.x, c.z) < 0.3) assert.ok(!at.off, `in the middle of the ring it stands where it is asked to: ${why}`);
   }
   assert.ok(usual / n > 0.4, `${usual} of ${n} from the usual place`);
+});
+
+test('a page over the ring: the faces stay between two heights of the picture and on the left of what is written, on any screen', () => {
+  // VITTORIA stood on the mouth of whoever had won, and in the corner the cards on the boxer: the camera did not know what was written in front of it.
+  const up = (p, l, fov, h) => { const dx = l.x - p.x, dz = l.z - p.z, D = Math.hypot(dx, dz), a = Math.atan2(h.y - p.y, ((h.x - p.x) * dx + (h.z - p.z) * dz) / D) - Math.atan2(l.y - p.y, D); return 0.5 - Math.tan(a) / Math.tan((fov * RAD) / 2) / 2; }, face = { x: 0.05, y: 1.82, z: 0 }, low = { x: 0.5, y: 1.35, z: 0.4 }; let whole = 0, n = 0;
+  for (const [from, to] of [[0.03, 0.2], [0.09, 0.24], [0.1, 0.5], [0.03, 1]]) for (const far of [1.9, 2.6, 3.4]) for (const eye of [0.6, 1.05, 1.7]) for (const H of [[face], [face, low]]) {
+    const p = { x: 0.2, y: eye, z: far }, l = { x: 0, y: 1.3, z: 0 }, more = between(p, l, 40, H.length > 1 ? H : face, from, to), fov = 40 + more, why = `${from}-${to}, ${far} m, eye at ${eye}, ${H.length}`; n++; assert.ok(more >= 0 && fov <= 82.001, why); if (fov < 81.9) whole++;
+    for (const h of H) { const hair = up(p, l, fov, { ...h, y: h.y + 0.16 }), chin = up(p, l, fov, { ...h, y: h.y - 0.17 }); assert.ok(chin < to + 0.006, `${why}: the chin at ${chin.toFixed(3)}`); if (fov < 81.9) assert.ok(hair > from - 0.006, `${why}: the hair at ${hair.toFixed(3)}`); }
+  }
+  assert.ok(whole > n / 2, `${whole} of ${n} with a lens as wide as it takes`); { const l = { x: 0, y: 1.6, z: 0 }; assert.equal(between({ x: 0, y: 1.6, z: 3 }, l, 50, { x: 0, y: 1.6, z: 0 }, 0.03, 1), 0); assert.deepEqual(l, { x: 0, y: 1.6, z: 0 }, 'nothing moves when nothing is in the way'); }
+  for (const aspect of [844 / 390, 667 / 375, 740 / 360]) for (const edge of [0.34, 0.46, 0.7]) for (const x of [-0.6, 0.1, 0.9]) {
+    const p = { x: 0.4, y: 1.3, z: 2.6 }, l = { x: 0.2, y: 1.1, z: 0 }, h = { x, y: 1.4, z: 0.1 }, was = { ...l }; beside(p, l, 36, aspect, h, edge); const d = [l.x - p.x, l.z - p.z], D = Math.hypot(...d), q = [h.x - p.x, h.z - p.z], z = (q[0] * d[0] + q[1] * d[1]) / D, u = (q[1] * d[0] - q[0] * d[1]) / D, right = 0.5 + ((u + 0.155) / z) / Math.tan((36 * RAD) / 2) / aspect / 2;
+    assert.ok(right < edge + 0.012, `${aspect.toFixed(2)}, the page from ${edge}: the head ends at ${right.toFixed(3)}`); assert.ok(Math.abs(D - Math.hypot(was.x - p.x, was.z - p.z)) < 1e-9 && l.y === was.y, 'it turns, and nothing else');
+  }
+  const l = { x: 0, y: 1, z: 0 }; beside({ x: 0, y: 1, z: 3 }, l, 40, 2, { x: 0, y: 1, z: 0 }, 1); assert.deepEqual(l, { x: 0, y: 1, z: 0 }, 'with the whole width free it stays');
 });
