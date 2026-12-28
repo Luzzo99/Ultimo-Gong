@@ -19,5 +19,5 @@ test('a date far away is asked first: a wrong one burns nothing, a right one is 
   c.settle(FOES[0], KO); day = D0 + 90; assert.equal(c.tick(), null); assert.ok(c.trust()); assert.ok(row(c).ok); day = D0 + 5; assert.equal(c.tick(), null); assert.equal(row(c), undefined);
 });
 test('far away and nothing done before: yes, and then a fight', () => {
-  let day = D0; const c = born(); c.today = () => day; c.tick(); day += 100; assert.equal(row(c).shut, 'date'); assert.equal(c.trust(), null); c.settle(FOES[0], KO); assert.equal(c.s.eco.day, D0 + 100);
+  let day = D0; const c = born(); c.today = () => day; c.tick(); day += 100; assert.equal(row(c).shut, 'date'); assert.equal(c.trust(), null); assert.equal(row(c).shut, 'play', 'he has answered: what is missing now is something done'); day++; assert.equal(row(c).shut, 'date', 'it was said of that date and of no other'); day--; c.settle(FOES[0], KO); assert.equal(c.s.eco.day, D0 + 100);
 });

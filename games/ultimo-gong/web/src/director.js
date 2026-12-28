@@ -6,14 +6,15 @@ import { SHOTS } from './palace.js';
 export const PAGES = {
   title: ['title', 'gong'], home: ['home', 'camp'], career: ['career', 'road'], quick: ['quick', 'face'], lot: ['quick', 'alone'], multi: ['multi', 'duel'], train: ['train', 'bag'],
   create: ['custom', 'dress'], custom: ['custom', 'dress'], maker: ['custom', 'dress'], shop: ['shop', 'dress'], card: ['custom', 'turn'], rank: ['rank', 'belt'], ending: ['crown', 'glory'], legend: ['legacy', 'legacy'], life: ['rank', 'belt'], season: ['rank', 'belt'], options: ['options', 'empty'], market: ['market', 'dress'],
+  me: ['custom', 'turn'], division: ['rank', 'belt'], cups: ['rank', 'belt'], prizes: ['rank', 'belt'], bag: ['shop', 'dress'], // the pages of pages-career.js
 };
 /** The page of the online shop is filmed by what is being looked at: the kind of the ware (see wares.js), given as the slot. A kind that is not here: the whole boxer, as PAGES says. */
 export const SHELF = {
   gloves: ['mkHands', 'dress'], wraps: ['mkHands', 'dress'], socks: ['mkFeet', 'dress'], band: ['mkInk', 'dress'], shorts: ['mkWaist', 'dress'], style: ['mkName', 'dress'], boots: ['mkFeet', 'dress'], guard: ['mkMouth', 'dress'], hair: ['mkHead', 'dress'], beard: ['mkMouth', 'dress'], ink: ['mkInk', 'dress'],
   fighter: ['custom', 'turn'], pack: ['custom', 'turn'],
 };
-/** The locker room comes closer to see the small things. */
-export const DRAWER = { socks: SHELF.socks, wraps: SHELF.wraps, guard: SHELF.guard, band: SHELF.band };
+/** The locker room comes closer to see the small things, and what is under the waist; a whole set is seen whole. */
+export const DRAWER = { socks: SHELF.socks, wraps: SHELF.wraps, guard: SHELF.guard, band: SHELF.band, shorts: SHELF.shorts, boots: SHELF.boots, pack: ['custom', 'dress'] };
 /** The shot and the scene of a page. */
 export const behind = (page, slot = '') => (page === 'market' && SHELF[slot]) || (page === 'shop' && DRAWER[slot]) || (page === 'maker' && slot === 'head' && ['mkHead', 'dress']) || PAGES[page] || PAGES.home;
 /** Who is there and what he does. hero: the player's boxer; bare: his hands are only bandaged. ring: two gym mates spar in the ring. rival: a mate, or the boxer of

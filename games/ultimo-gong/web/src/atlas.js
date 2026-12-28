@@ -5,6 +5,7 @@ import { gap } from './atlasmath.js';
 import { ACT, actOf, ahead, BOOST, card, doneOf, extras, levelOf, met, missing, purseOf, stop, STOPS, stopOpen, stopWon, titles, TOUR, zone, zoneOpen, ZONES } from './world.js';
 import { FOES, foe } from './roster.js';
 import { item } from './career.js';
+import { divisionOf } from './divisions.js';
 import { icon, star } from './icons.js';
 import { T } from './text.js';
 import { esc } from './hud.js';
@@ -94,7 +95,7 @@ export class Atlas {
   // ---- one stop --------------------------------------------------------------------------------------------------
   /** The page of a stop, and the buttons under it. */
   page(p) {
-    const s = this.s, z = zone(p.zone), open = stopOpen(s, p), won = p.kind !== 'gym' && stopWon(s, p), top = `<div class="zn">${ico('mapBack', 'back', T.back)}<span class="grow"><small>${kindOf(p)}, ${esc(p.city)}</small><h3>${esc(p.name)}</h3></span>${won ? star(true) : ''}</div>`, text = `<p class="lead">${esc(p.text)}</p>`;
+    const s = this.s, z = zone(p.zone), open = stopOpen(s, p), won = p.kind !== 'gym' && stopWon(s, p), div = divisionOf(p.id), top = `<div class="zn">${ico('mapBack', 'back', T.back)}<span class="grow"><small>${kindOf(p)}, ${esc(p.city)}${div ? `. ${T.division.names[div.id][0]}` : ''}</small><h3>${esc(p.name)}</h3></span>${won ? star(true) : ''}</div>`, text = `<p class="lead">${esc(p.text)}</p>`;
     const shut = `<p class="need">${icon('lock')}<span>${esc(this.need(p))}</span></p>`;
     if (p.kind === 'gym') return [`${top}${text}${p.boost.length ? `<div class="note"><b>${M.boost}</b>${p.boost.map((k) => `<span class="tag">${icon(k)}${T.drills[k].name} +${Math.round((BOOST - 1) * 100)}%</span>`).join('')}</div>` : `<div class="note"><b>${M.kind.gym}</b>${M.homeGym}</div>`}`, open ? btn('camp', s.at === p.zone ? M.train : M.trainGo(p.city), 'red wide', p.id) : shut];
     if (p.id === 'it-bout') {

@@ -2,7 +2,8 @@
 // Run: node --test tests/pace.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Pacer, snap, pace } from '../web/src/pacer.js';
+import { repair } from '../web/src/career.js';
+import { CHOICES, Pacer, rateOf, snap, pace } from '../web/src/pacer.js';
 
 const RATIO = [1.0, 1.3, 1.7, 2.2];
 /** A device: fixed work, work for each point drawn, and what the richer tiers add. */
@@ -152,6 +153,16 @@ test('a 120 Hz screen for whoever asks for every picture: all of them at once, a
   // A weak device ends where it would have without the choice: sixty, the lightest tier, with the points it holds; the tier never swings.
   const E = play(WEAK, { sync: () => 1000 / 120, sec: 300, pacer: new Pacer(RATIO, { sync: 1000 / 120, rate: 2 }) }); assert.equal(E.P.tier, 0); assert.equal(E.P.div, 2); assert.ok(fits(WEAK, E.P), 'it holds sixty');
   assert.equal(E.after(10).filter((c) => c.what === 'tier').length, 0, 'the tier stays'); assert.ok(E.after(60).length <= 8, `${E.after(60).length} small tries in four minutes`);
+});
+
+test('thirty pictures a second, for whoever wants to spare the battery: even on every screen, with the picture at its best, and never by itself', () => {
+  for (const hz of [60, 90, 120, 144, 240]) {
+    const L = play(FAST, { sync: () => 1000 / hz, sec: 600, pacer: new Pacer(RATIO, { sync: 1000 / hz, rate: 0.5 }) }), P = L.P, gaps = L.shown.slice(20).map((t, i, a) => (i ? t - a[i - 1] : 0)).slice(1); assert.ok(Math.abs(1000 / P.gap - 30) < 2, `${hz} Hz: ${1000 / P.gap}`);
+    assert.ok(gaps.every((d) => Math.abs(d - P.gap) < 0.01), `${hz} Hz: all alike, for ten minutes`); assert.equal(P.tier, 3); assert.equal(P.scale, 1); assert.equal(P.even, false, 'a choice, not a rescue'); assert.equal(P.sync, 1000 / hz, 'the pace of the screen is still known');
+  }
+  const S = play(SLOW, { sec: 300, pacer: new Pacer(RATIO, { rate: 0.5 }) }); assert.ok(fits(SLOW, S.P, 1, 1000 / 30)); assert.ok(S.P.load > play(SLOW, { sec: 300 }).P.load, 'with twice the time a slow phone shows a richer picture'); const low = new Pacer(RATIO, { sync: 1000 / 30, rate: 0.5 }); assert.equal(low.div, 1);
+  const P = new Pacer(RATIO, {}); assert.equal(P.div, 1); P.prefer(0.5); assert.equal(P.div, 2); P.prefer(0); assert.equal(P.div, 1); assert.deepEqual(CHOICES, [0, 0.5, 1, 2]); // what a save holds: a number between 0 and 2, and the ones of before mean what they meant
+  assert.deepEqual([0, 0.5, 1, 2, 'x', undefined, 0.45, 9].map(rateOf), [0, 0.5, 1, 2, 0, 0, 0.5, 2]); assert.equal(repair({ v: 2, id: 'p_nino', name: 'x', set: { rate: 0.5 } }).set.rate, 0.5, 'the choice comes back the next time');
 });
 
 test('240, 144 and 75 Hz screens', () => {

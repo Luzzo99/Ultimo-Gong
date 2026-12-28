@@ -56,6 +56,29 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   identici. Provato con prove automatiche, in Chromium e nel motore di Safari su Linux: pagina nascosta, pubblicità, telefonata finta,
   primo tocco. **Nessuno li ha ancora ascoltati**, e su un iPhone vero non sono stati provati: volumi e timbri vanno giudicati a
   orecchio.
+- **Pagine della carriera, prima metà**: dalla targa col volto nella pagina principale si apre il **Profilo** (numeri, qualità, pezzi
+  addosso con il loro bonus, mosse che usa); da «Carriera» si aprono le **Divisioni** (una pagina per ognuna delle cinque: il suo
+  campione, gli obiettivi con quanto manca e quanto pagano, tutti i suoi incontri) e i **Tornei** (il tabellone, il premio, la mossa che
+  insegna, quello lasciato a metà per primo). L'**Inventario** ha tutto quello che possiedi per posto e per rarità: si tocca un pezzo, il
+  pugile lo prova, e si legge che cosa cambia prima di indossarlo. In «Mosse speciali» ogni mossa ha danno, fiato, grinta e recupero
+  presi dalle regole, gli effetti, e **tutti i modi per impararla**. La pagina del risultato dice obiettivi, divisione nuova e gemme, e il
+  pulsante resta sempre sullo schermo. In palestra corsa, corda e circuito stanno sotto «Allenamento fisico». Nelle Impostazioni si
+  possono scegliere **30 immagini al secondo**; il rapporto «Prova di fluidità» elenca gli ultimi cinque errori del gioco, che restano sul
+  dispositivo. Corretto: i bonus con la virgola erano scritti arrotondati (1,5% diventava 2%). Le pagine di premi, missioni
+  e scaffali sono nella seconda metà, qui sotto.
+- **Pagine della carriera, seconda metà**: il **Negozio** della carriera ha quattro scaffali: attrezzatura, mosse, pacchetti, Monete e
+  gemme. Ogni pezzo si prova addosso prima di pagare, dice la sua rarità, che cosa fa davvero sul ring ogni bonus e che cosa cambia
+  rispetto a quello che hai; ogni mossa si confronta con quella che usi adesso e dice come si impara anche gratis; nei pacchetti quello
+  che hai già non si paga di nuovo. Il prezzo è in Monete, e dove c'è anche in gemme. Con le gemme e con i pacchetti il gioco chiede
+  sempre conferma; se nel frattempo il prezzo è cambiato non paghi niente e lo rivedi. L'offerta della settimana dice «Fino a domenica», senza un
+  tempo che scorre. La **pagina delle ricompense** si apre dalle Monete in alto nella pagina principale, che sotto portano scritto «Ricompense»: accesso del giorno, missioni di
+  oggi e della settimana, traguardi (prima i più vicini), prossimi premi, movimenti. Un punto rosso e la scritta «Ricompense pronte» dicono che c'è qualcosa da prendere, e
+  dopo un incontro la pagina del risultato dice che cosa è diventato pronto e ti ci porta: la freccia poi prosegue da dove l'incontro ti
+  avrebbe lasciato. Se la data del telefono è molto avanti il gioco chiede se è giusta, e lo dice anche la pagina principale. Due tocchi veloci pagano una volta sola, anche su un telefono lento:
+  il premio preso resta al suo posto, senza pulsante, finché non riapri la pagina. Con una rete di pubblicità
+  si può raddoppiare la borsa di un incontro vinto o prendere qualche gemma guardando un video fino in fondo: **oggi la rete non c'è,
+  e quei pulsanti non esistono**. Le Monete e le gemme della carriera non si comprano con
+  soldi veri, e nessuna pagina lo lascia credere.
 
 ## Pronto, ma spento
 
@@ -70,7 +93,7 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 
 ## Provato
 
-- 983 prove automatiche, 0 fallite.
+- 1024 prove automatiche, 0 fallite.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
 - I pulsanti del gioco premuti da prove automatiche in Chrome (711 pressioni, in verticale e in orizzontale): nessun errore.
