@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { grain, mulberry } from './gear.js';
 import { INK_GLSL } from './ink.js';
+import { BOUNCE } from './quality.js';
 import { image, loadHeight, pixels } from './relief.js';
 
 const N = 1024;
@@ -128,9 +129,9 @@ export function makeSkin(look, far = false) {
   const u = {
     uHead: { value: toTex(h.px, h.H) }, uTint: { value: L.night ? masks.dark : masks.light }, uRelief: { value: masks.relief }, uSkin: { value: v3(sk) }, uAreola: { value: v3(sk, [0.74, 0.58, 0.58]) }, uFuzz: { value: new THREE.Vector4(...v3(hc).toArray(), L.body) },
     uCut: { value: L.clothes ? 0 : L.cut ?? 1 }, uFlex: { value: new THREE.Vector2(0, 0) }, uDmg: { value: dmg }, uGrain: { value: grain() },
-    uSweat: { value: 0.35 }, uSss: { value: new THREE.Vector3(0.30, 0.10, 0.05).multiplyScalar(1 - L.dark * 0.45) },
+    uSweat: { value: 0.35 }, uSss: { value: new THREE.Vector3(0.15, 0.075, 0.05).multiplyScalar(1 - L.dark * 0.45) },
     uFlush: { value: 0 }, uHit: { value: new THREE.Vector4(0, 0, 0, 0) }, uHitP: { value: 0 }, uRim: { value: new THREE.Color(0, 0, 0) },
-    uGhost: { value: 0 }, uTrunks: { value: new THREE.Vector2(9, 9) },
+    uGhost: { value: 0 }, uBounce: BOUNCE, uNear: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4()) }, uTrunks: { value: new THREE.Vector2(9, 9) },
     // socks and armband (wearKit): nothing on until they are said
     uSock: { value: new THREE.Vector4() }, uLeg: { value: new THREE.Vector4() }, uBand: { value: new THREE.Vector2() }, uArm0: { value: new THREE.Vector3() }, uArm1: { value: new THREE.Vector3(1, 0, 0) },
     uKit: { value: [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()] },
@@ -171,7 +172,7 @@ function patchSkin(s, u) {
   s.vertexShader = s.vertexShader
     .replace('#include <common>', `#include <common>
       attribute float ao, part; varying float vAo, vPart; varying vec2 vUv2; varying vec3 vObj; varying vec3 vObjN;
-      uniform vec4 uHit; uniform float uHitP; uniform vec2 uTrunks;
+      uniform vec4 uHit; uniform float uHitP; uniform vec2 uTrunks; uniform vec4 uNear[6]; varying vec2 vLit;
       uniform vec4 uSock; uniform vec2 uBand; uniform vec3 uArm0, uArm1;
       #ifdef CLOTHED
         uniform vec4 uWaist;
@@ -186,12 +187,16 @@ function patchSkin(s, u) {
       #endif`)
     // Impact ripple: skin and fat travel away from the glove for a few frames.
     .replace('#include <skinning_vertex>', `#include <skinning_vertex>
-      if (uHit.w > 0.0) { float hd = distance(transformed, uHit.xyz); transformed += normalize(transformed - uHit.xyz + 1e-4) * sin(hd * 90.0 - uHitP * 26.0) * exp(-hd * 14.0) * uHit.w; }`);
+      if (uHit.w > 0.0) { float hd = distance(transformed, uHit.xyz); transformed += normalize(transformed - uHit.xyz + 1e-4) * sin(hd * 90.0 - uHitP * 26.0) * exp(-hd * 14.0) * uHit.w; }
+      { // what comes near him (fists, forearms, head: balls in the world) takes the light of the hall away from the skin that looks at it; the floor gives some back to what looks down
+        vec3 wn = normalize(objectNormal); float free = 1.0;
+        for (int i = 0; i < 6; i++) { vec3 nd = uNear[i].xyz - transformed; float nl = length(nd) + 1e-4; free *= 1.0 - 0.8 * clamp(dot(wn, nd) / nl * 1.25 + 0.05, 0.0, 1.0) * (1.0 - smoothstep(uNear[i].w * 1.05, uNear[i].w * 2.6 + 1e-3, nl)); }
+        vLit = vec2(free, (0.5 - 0.5 * wn.y) * exp(-1.6 * max(transformed.y, 0.0))); }`);
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', `#include <common>
       uniform sampler2D uHead, uTint, uRelief, uDmg, uGrain; uniform float uSweat, uFlush, uGhost, uCut; uniform vec2 uFlex; uniform vec3 uSss, uRim, uSkin, uAreola; uniform vec4 uFuzz; vec4 gRel; float gCave;
       uniform vec4 uSock, uLeg; uniform vec2 uBand; uniform vec3 uArm0, uArm1, uKit[4]; float gKit;
-      varying float vAo, vPart; varying vec2 vUv2; varying vec3 vObj; varying vec3 vObjN; float gWet; float gBlood;
+      varying float vAo, vPart; varying vec2 vUv2; varying vec3 vObj; varying vec3 vObjN; varying vec2 vLit; uniform vec3 uBounce; float gWet; float gBlood;
       ${HEAD_GLSL}
       #ifdef CLOTHED
         uniform vec3 uCloth4[4]; uniform vec4 uWaist; float gCloth;
@@ -274,12 +279,13 @@ function patchSkin(s, u) {
     .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(
       'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );',
       `float rawNL = dot( geometryNormal, directLight.direction );
-       vec3 soft = clamp( ( vec3( rawNL ) + uSss ) / ( ( 1.0 + uSss ) * ( 1.0 + uSss ) ), 0.0, 1.0 );
+       vec3 deep = uSss * ( vAo * vAo ), soft = clamp( ( vec3( rawNL ) + deep ) / ( ( 1.0 + deep ) * ( 1.0 + deep ) ), 0.0, 1.0 ); // not in the hollows: they would glow like wounds
        reflectedLight.directDiffuse += soft * directLight.color * diffuseBRDF * ( 1.0 - F ) * mix( 0.55, 1.0, vAo );`))
     .replace('#include <aomap_fragment>', `#include <aomap_fragment>
       float ao2 = vAo * (1.0 - 0.45 * clamp(gCave, 0.0, 1.0));
-      vec3 aoTint = mix(vec3(ao2), vec3(1.0), vec3(0.18, 0.05, 0.03));
-      reflectedLight.indirectDiffuse *= aoTint; reflectedLight.indirectSpecular *= ao2 * ao2;
+      vec3 aoTint = mix(vec3(ao2), vec3(1.0), vec3(0.12, 0.05, 0.03)); float free = mix(0.45, 1.0, vLit.x);
+      reflectedLight.indirectDiffuse *= aoTint * free; reflectedLight.indirectSpecular *= ao2 * ao2 * vLit.x; reflectedLight.directDiffuse *= mix(0.8, 1.0, vLit.x);
+      reflectedLight.indirectDiffuse += diffuseColor.rgb * uBounce * (vLit.y * ao2);
       reflectedLight.directSpecular *= mix(0.25, 1.0, ao2);
       totalEmissiveRadiance += uRim * pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0) * vAo;`)
     .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, vec3(0.0), uGhost);

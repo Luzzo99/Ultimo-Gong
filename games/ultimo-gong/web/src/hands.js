@@ -2,7 +2,7 @@
 // They take the place of the gloves when somebody is seen from close by (fighter.hands('wraps')). Built by tools/build_hands.py.
 import * as THREE from 'three';
 import { boxerGeometry, bytes, catmull, edgesOf, quadNormals, splitQuads } from './mesh.js';
-import { grain, mulberry } from './gear.js';
+import { bounced, grain, mulberry } from './gear.js';
 import { Rig } from './rig.js';
 import { HANDS } from '../assets/hands.js';
 
@@ -222,15 +222,16 @@ export function wrapMaterial(look, skin, wear = wound()) {
           vec2 gn = mix((gCloth.xy * 2.0 - 1.0) * 0.55 * near + folds, gGrain * 0.075 * near * (1.0 - nail), gSkin);
           normal = normalize(normal + Tn * gn.x + Bn * gn.y); }`)
       .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );',
-        `float rawNL = dot( geometryNormal, directLight.direction ); vec3 bleed = mix( vec3( 0.10, 0.08, 0.06 ), uSss, gSkin );
+        `float rawNL = dot( geometryNormal, directLight.direction ); vec3 bleed = mix( vec3( 0.10, 0.08, 0.06 ), uSss * ( gLight * gLight ), gSkin );
          vec3 soft = clamp( ( vec3( rawNL ) + bleed ) / ( ( 1.0 + bleed ) * ( 1.0 + bleed ) ), 0.0, 1.0 );
          reflectedLight.directDiffuse += soft * directLight.color * diffuseBRDF * ( 1.0 - F ) * mix( 0.30, 1.0, smoothstep( 0.05, 0.75, gLight ) );`))
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
-        reflectedLight.indirectDiffuse *= mix(vec3(gLight), vec3(1.0), mix(vec3(0.16, 0.13, 0.10) * uCloth[0], vec3(0.18, 0.05, 0.03), gSkin)); reflectedLight.indirectSpecular *= gLight * gLight * mix(0.35, 1.0, gSkin);
+        reflectedLight.indirectDiffuse *= mix(vec3(gLight), vec3(1.0), mix(vec3(0.16, 0.13, 0.10) * uCloth[0], vec3(0.12, 0.05, 0.03), gSkin)); reflectedLight.indirectSpecular *= gLight * gLight * mix(0.35, 1.0, gSkin);
         reflectedLight.directSpecular *= mix(0.25, 1.0, gLight) * mix(0.45, 1.0, gSkin);
         float edge = 1.0 - saturate(dot(normalize(vViewPosition), normal));
         totalEmissiveRadiance += uRim * edge * edge * edge * gLight + uGlowCol * uGlow * (0.25 + edge * edge);`)
       .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(0.0), uGhost);\n#include <opaque_fragment>');
+    bounced(s, 'gLight');
   };
   return m;
 }

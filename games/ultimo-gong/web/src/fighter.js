@@ -176,6 +176,15 @@ export class Fighter {
   /** The cloth of the trunks left behind by the hips, in metres. */
   swing(v) { this.trunks.material.userData.u.uSway.value.set(v.x, v.y, v.z, Math.min(0.012, Math.hypot(v.x, v.y, v.z) * 0.3)); }
 
+  /** What stands close to his skin and takes light from it: his fists, forearms and head, and the nearest fist of whoever is in front of him. x, y, z in the world, w how thick. */
+  near() {
+    const N = this.skinMat.userData.u.uNear.value, r = this.rig, k = r.scale, P = this.group.parent, bare = this.bare ? 0.05 : 0.088 * this.gloveSize; let n = 0, best = 1, next = 1; N[5].w = 0;
+    for (const s of 'LR') { v1.copy(r.p['hand' + s]).lerp(r.anchor['fist' + s], 0.62); N[n++].set(v1.x, v1.y, v1.z, bare); v1.copy(r.p['fore' + s]).lerp(r.p['hand' + s], 0.45); N[n++].set(v1.x, v1.y, v1.z, 0.052 * k); }
+    v1.copy(r.anchor.head); N[4].set(v1.x, v1.y, v1.z, 0.098 * k);
+    if (P) for (const o of P.children) { const q = o.userData.rig; if (!q || q === r) continue; for (const s of 'LR') { v1.copy(q.p['hand' + s]).lerp(q.anchor['fist' + s], 0.62); const d = v1.distanceTo(r.anchor.head); if (d < best) { next = best; best = d; N[5].set(v1.x, v1.y, v1.z, 0); } else if (d < next) next = d; } }
+    N[5].w = 0.085 * Math.min(1, (next - best) * 8); // it fades out before the other fist becomes the nearest one: nothing jumps from one to the other
+  }
+
   /** Boxers are drawn before the hall that they hide, unless the place has a sky that is painted over whatever is there: then after that. */
   order() {
     const P = this.group.parent; let at = ORDER.boxer; if (P) for (const o of P.children) { const k = (o.userData.sky ??= paintedOver(o)); if (k >= at && o.visible) at = k + 1; }
@@ -187,7 +196,7 @@ export class Fighter {
     const r = this.rig.commit(), hp = r.p.head, hq = r.q.head;
     q1.setFromEuler(e1.set(this.gaze.x, this.gaze.y, 0)).premultiply(hq); v2.setScalar(this.ball);
     for (let i = 0; i < 2; i++) this.eyes.setMatrixAt(i, m1.compose(v1.copy(this.sockets[i]).applyQuaternion(hq).add(hp), q1, v2));
-    this.eyes.instanceMatrix.needsUpdate = true; this.order();
+    this.eyes.instanceMatrix.needsUpdate = true; this.order(); this.near();
     this.mouth.matrix.compose(hp, hq, v2.setScalar(1));
     this.mouth.matrixWorld.copy(this.mouth.matrix);
     for (const s of ['L', 'R']) {

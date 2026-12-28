@@ -4,6 +4,7 @@ import { bytes, i16, u16, quadNormals } from './mesh.js';
 import { GLOVE } from '../assets/gloves.js';
 import { BOOT } from '../assets/boots.js';
 import { SHORTS } from '../assets/shorts.js';
+import { BOUNCE } from './quality.js';
 
 export const SOLE = BOOT.sole;
 
@@ -75,6 +76,12 @@ export function mulberry(a) {
   return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
+/** The floor throws its light back up: on what looks down, near the ground (see BOUNCE in quality.js). For every material of a boxer; only skin does it by itself, together with what touches it. */
+export function bounced(s, ao) {
+  s.uniforms.uBounce = BOUNCE;
+  s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp;').replace('#include <project_vertex>', '#include <project_vertex>\nvUp = (0.5 - 0.5 * normalize((modelMatrix * vec4(objectNormal, 0.0)).xyz).y) * exp(-1.6 * max((modelMatrix * vec4(transformed, 1.0)).y, 0.0));');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uBounce; varying float vUp;').replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb * uBounce * (vUp * ${ao});\n#include <opaque_fragment>`);
+}
 /** Leather with five coloured panels, grain from two projections and baked occlusion. */
 /** A glove is worn, not held: the fist follows the hand and the cuff follows the forearm, so the glove bends at the wrist (uBend: the axis and
  *  the angle, in the glove's own space), and the padding inside the cuff closes on the arm (uFit: its radius at the wrist and at the opening).
@@ -184,6 +191,7 @@ export function gloveMaterial(look, wear = worn()) {
     if (d) s.fragmentShader = s.fragmentShader.replace('varying float vAo; varying vec2 vPanel;', FOIL.head + '\n        varying float vAo; varying vec2 vPanel;').replace('diffuseColor.rgb = pc * mix(0.25, 1.0, vAo);', 'diffuseColor.rgb = pc * mix(0.25, 1.0, vAo);\n        ' + FOIL.color)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, uFoilK.x, gFoil); metalnessFactor = mix(metalnessFactor, uFoilK.y, gFoil);')
       .replace('totalEmissiveRadiance += uGlowCol', 'totalEmissiveRadiance += uFoil * uFoilK.z * gFoil;\ntotalEmissiveRadiance += uGlowCol');
+    bounced(s, 'vAo');
   };
   return m;
 }
@@ -275,6 +283,7 @@ export function bootMaterial(look) {
         vec3 gn = texture2D(uGrain, (abs(vObjN.x) > 0.6 ? vObj.zy : vObj.xy) * 14.0).xyz * 2.0 - 1.0;
         normal = normalize(normal + vec3(gn.xy, 0.0) * 0.10);`)
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= vAo; reflectedLight.indirectSpecular *= vAo * vAo;');
+    bounced(s, 'vAo');
   };
   return m;
 }
@@ -623,6 +632,7 @@ export function shortsMaterial(look) {
         reflectedLight.indirectDiffuse *= air; reflectedLight.indirectSpecular *= vIn.y * air * (1.0 - ins);
         // Satin: a soft edge glow in the colour of the cloth.
         totalEmissiveRadiance += cl * pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 2.5) * (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) * uSatin * (1.0 - isBand) * (1.0 - ins);`);
+    bounced(s, 'vIn.y * (1.0 - 0.8 * ins)');
   };
   return m;
 }
