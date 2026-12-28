@@ -13,7 +13,7 @@ const loud = console.error; console.error = () => {};
 const { App } = await import('../web/src/main.js'), { ACCOUNTS, accountsUrl, SERVER, serverUrl } = await import('../web/src/netcfg.js'), { T } = await import('../web/src/text.js'), { Pages } = await import('../web/src/pages.js'), { Ui } = await import('../web/src/ui.js'), { Career } = await import('../web/src/career.js'), { Friend } = await import('../web/src/friend.js'), { Outside } = await import('../web/src/outside.js'), { find, letter, Mailbox, pack } = await import('../web/src/challenge.js');
 await new Promise((ok) => setTimeout(ok, 50)); console.error = loud;
 
-const WS = 'ws://127.0.0.1:9999', NONE = '', LIVE = `?server=${WS}&accounts=no`, ALL = `?server=${WS}`, CODE = 'KRTNBA', strip = (h) => h.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+const WS = 'ws://127.0.0.1:9999', NONE = '?server=no', LIVE = `?server=${WS}&accounts=no`, ALL = `?server=${WS}`, CODE = 'KRTNBA', strip = (h) => h.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
 const born = (extra = {}) => new Career({ read: () => ({ v: 2, id: 'p_nino', name: 'Nino Ferraro', lesson: true, swipe: true, flow: true, dual: true, born: 77, fights: 3, beaten: ['bullone'], ...extra }), write() {} });
 /** The game in one of the three states, with everything that draws or asks pretended. asked: the addresses that have been called; pages: what has been drawn; said: the words over a page. */
 function game(state, { career = born(), config = null, invite = '' } = {}) {
@@ -29,10 +29,10 @@ beforeEach(() => kept.clear());
 const settle = () => new Promise((ok) => setTimeout(ok, 5));
 
 test('two switches: the address of the rooms, and whether the accounts and their shop are there too', () => {
-  assert.equal(SERVER, '', 'the address is written by whoever publishes the game'); assert.equal(ACCOUNTS, false, 'and the accounts are another decision');
+  assert.match(SERVER, /^(wss:\/\/[^\s/]+\.[^\s/]+)?$/, 'empty, or the address that whoever publishes the game has written'); assert.equal(ACCOUNTS, false, 'and the accounts are another decision: when the owner takes it, this line goes');
   const site = { hostname: 'luzzo99.github.io', search: '' }, S = 'wss://somewhere.example'; assert.deepEqual([serverUrl(site, ''), accountsUrl(site, '', true)], ['', ''], 'no server, no accounts'); assert.deepEqual([serverUrl(site, S), accountsUrl(site, S, false)], [S, '']); assert.deepEqual([serverUrl(site, S), accountsUrl(site, S, true)], [S, S]);
   const link = { hostname: 'luzzo99.github.io', search: `?server=${S}&accounts=yes` }; assert.deepEqual([serverUrl(link, ''), accountsUrl(link, '', false), accountsUrl(link, S, false)], ['', '', ''], 'no link can switch anything on for a player');
-  const here = (search) => ({ hostname: '127.0.0.1', search }); assert.deepEqual([serverUrl(here(ALL)), accountsUrl(here(ALL))], [WS, WS], 'on a computer of one’s own, everything'); assert.deepEqual([serverUrl(here(LIVE)), accountsUrl(here(LIVE))], [WS, ''], 'or the live fights alone');
+  const here = (search) => ({ hostname: '127.0.0.1', search }); assert.deepEqual([serverUrl(here(ALL)), accountsUrl(here(ALL))], [WS, WS], 'on a computer of one’s own, everything'); assert.deepEqual([serverUrl(here(LIVE)), accountsUrl(here(LIVE))], [WS, ''], 'or the live fights alone'); assert.deepEqual([serverUrl(here(NONE), S), accountsUrl(here(NONE), S, true)], ['', ''], 'or nothing'); assert.deepEqual([serverUrl(here(''), S), accountsUrl(here(''), S, false), accountsUrl(here(''), S, true)], [S, '', S]);
 });
 
 test('the page: one title, and only the ways that work', () => {

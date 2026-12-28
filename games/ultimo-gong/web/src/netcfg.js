@@ -14,10 +14,10 @@ export const ADS = '';
 
 /** What a link says, only on a computer of one's own: nowhere else can it choose anything, and never inside an app, where the page is on a localhost of its own. */
 const mine = (where, k) => (!shell.inside && /^(localhost|127\.0\.0\.1|\[::1\]|gong\.localhost)$/.test(where?.hostname) ? new URLSearchParams(where.search).get(k) : null);
-/** The server in use, for the live fights. For trying: ?server=ws://127.0.0.1:8787, that has the accounts too; with &accounts=no after it, the live fights alone. */
-export function serverUrl(where = location, server = SERVER) { return mine(where, 'server') || server; }
+/** The server in use, for the live fights. For trying: ?server=ws://127.0.0.1:8787, that has the accounts too; with &accounts=no after it, the live fights alone. ?server=no: as if there were none. */
+export function serverUrl(where = location, server = SERVER) { const own = mine(where, 'server'); return own === 'no' ? '' : own || server; }
 /** The same server where the accounts are kept, or '' while they are not offered. */
-export function accountsUrl(where = location, server = SERVER, accounts = ACCOUNTS) { const own = mine(where, 'server'); return own ? (mine(where, 'accounts') === 'no' ? '' : own) : accounts ? server : ''; }
+export function accountsUrl(where = location, server = SERVER, accounts = ACCOUNTS) { const at = serverUrl(where, accounts ? server : ''); return mine(where, 'accounts') === 'no' ? '' : at; }
 /** The advertising in use. For trying: ?ads=prova, that only pretends. */
 export function adsId(where = globalThis.location) { return mine(where, 'ads') === 'prova' ? 'prova' : ADS; }
 /** The address that a friend can open: this page or, inside an app, whose page nobody else can reach, the public one of the game. '': there is none. */

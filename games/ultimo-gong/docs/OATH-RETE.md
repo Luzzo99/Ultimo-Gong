@@ -85,8 +85,10 @@ dovrebbe notare. Quanto si senta davvero lo può dire solo una partita tra due t
 - Un incontro nel motore di Safari.
 - Il server sul motore di Cloudflare, in locale.
 - Una carriera avviata resta identica dopo gli incontri in rete.
+- Due giocatori simulati sul server di prova (staging) di Cloudflare, 40 secondi: colpi, due conteggi, andata e ritorno di
+  circa 140 ms.
 
-**Non provato:** due telefoni veri, una rete mobile vera, i server veri di Cloudflare.
+**Non provato:** due telefoni veri, una rete mobile vera.
 
 ## Come si accende
 
@@ -124,7 +126,7 @@ npm run deploy:staging   # lo pubblica per provarlo; `npm run deploy` per i gioc
 Tutti i passi, con i negozi e le chiavi, sono in [server/README.md](../server/README.md).
 
 In locale il gioco lo usa con `?server=ws://127.0.0.1:8787`, e si accende tutto; con `?server=ws://127.0.0.1:8787&accounts=no`
-solo le sfide dal vivo. Vale solo su `localhost`.
+solo le sfide dal vivo; con `?server=no` niente. Vale solo su `localhost`.
 
 **Server e gioco devono essere della stessa versione**: le regole del combattimento sono in tutti e due. Quando cambiano,
 prima si ricarica il server e subito dopo si pubblica il gioco.
