@@ -33,6 +33,7 @@ whole() {
 # Whether it is still the app that was opened, whole.
 alive() {
   local now; now=$(app); whole || return 1
+  [ -n "$now" ] || [ -n "$(on id -u)" ] || { why="cannot be judged any more: the phone itself does not answer%0A"; return 1; }
   [ -n "$now" ] && { [ -z "$first" ] || [ "$now" = "$first" ]; } || { why="is no longer running (process ${first:-none} then, ${now:-none} now):%0A$(said " (Oath|ActivityManager|DEBUG) *: .*($pack|the page)" tail)"; return 1; }
 }
 # hello SECONDS: waits until the page that is there now has said hello.
@@ -53,7 +54,7 @@ timeout 300 adb install -r "$apk" > "$out/proof-install.txt" 2>&1 || { echo "::e
 on am force-stop "${pack%.proof}"; on am force-stop "$pack"; wide=$(size size); dense=$(size density); trap finish EXIT
 
 # answers ID: adb is there again, as that user (0: root, 2000: like on any phone).
-answers() { local k; for ((k = 0; k < 15; k++)); do [ "$(on id -u)" = "$1" ] && return; sleep 1; done; return 1; }
+answers() { local k; for ((k = 0; k < 15; k++)); do [ "$(timeout 5 adb shell id -u 2> /dev/null | tr -d '\r')" = "$1" ] && return; sleep 1; done; return 1; }
 # The career of GameTest, with the light picture: with the full one this phone would need many more minutes. An emulator lets it in; elsewhere the game begins as on a new phone, which only takes longer.
 sow() {
   local d=/data/data/$pack save u c; save=$(sed -n 's/.*save = """\(.*\)""".*/\1/p' app/src/androidTest/kotlin/oath/ring/GameTest.kt); [ -n "$save" ] || return 1
@@ -72,7 +73,7 @@ traces() {
   [ "$(on su 0 id -u)" = 0 ] || { as=; timeout 30 adb root > /dev/null 2>&1; answers 0; }
   timeout 90 adb exec-out "$as sh -c '$look'" 2> /dev/null < /dev/null | tr -d '\r' | awk -v pack="$pack" 'BEGIN { RS = ""; room[1] = 120000; room[2] = 50000 }
     /^----- pid / { of = index($0 "\n", "\nCmd line: " pack "\n") ? 1 : /\nCmd line: [^\n]*sandboxed_process/ ? 2 : 0; if (of) got = 1; else other = 1 }
-    !of { if (!other) top = top $0 "\n\n"; if (length(raw) < 150000) raw = raw $0 "\n\n"; next }
+    !of { if (!other && length(top) < 10000) top = top substr($0, 1, 10000) "\n\n"; if (length(raw) < 150000) raw = raw $0 "\n\n"; next }
     /^----- pid / || /(^|\n)"(main|RenderThread|Chrome_InProcGp[A-Za-z]*|CrRendererMain)"/ { before[of] = before[of] $0 "\n\n"; next }
     room[of] > length($0) { room[of] -= length($0) + 2; after[of] = after[of] $0 "\n\n"; next }
     { cut[of]++ }
@@ -102,9 +103,10 @@ storm() {
   timeout $((most + 40)) adb shell "timeout $most monkey -p $pack -s $seed --throttle 120 --pct-touch 58 --pct-motion 30 --pct-pinchzoom 10 --pct-appswitch 2 --pct-trackball 0 --pct-nav 0 --pct-majornav 0 --pct-syskeys 0 --pct-flip 0 --pct-anyevent 0 --ignore-crashes --ignore-timeouts --ignore-security-exceptions -v $events" 2>&1 | tr -d '\r' > "$f"
   took=$((SECONDS - from)); fell=$(sed -n 's/^Events injected: //p' "$f"); [ -n "$fell" ] || fell=$(grep -oE '// Sending event #[0-9]+' "$f" | tail -1 | tr -dc 0-9)
   # Of the last touch the system says something only after five seconds; then it asks every thread what it is doing, for up to twenty; and what explains it is written when it is over.
-  sleep 8; for ((k = 0; k < 20; k++)); do whose "$here"; case $who in none | phone) break;; esac; sleep 2; done; [ "$who" != late ] || whose "$here" 1
-  if [ "$who" != none ]; then traces; fi; [ "$who" != app ] || mine=$reason
-  if [ "$who" = phone ]; then sleep 3; calm=$(wc -l < "$log"); kept=; closed=$(tail -n +$((here + 1)) "$log" | grep -aE " ActivityManager *: Killing $first:$pack/.*: (user request after error|bg anr|anr)[[:space:]]*$"); fi
+  sleep 8; for ((k = 0; k < 20; k++)); do whose "$here"; case $who in none | phone) break;; esac; sleep 2; done
+  # The last word is said when the traces are safe: what has been written in the meantime counts too.
+  if [ "$who" != none ]; then traces; sleep 3; whose "$here" 1; fi; [ "$who" != app ] || mine=$reason
+  if [ "$who" = phone ]; then calm=$(wc -l < "$log"); kept=; closed=$(tail -n +$((here + 1)) "$log" | grep -aE " ActivityManager *: Killing $first:$pack/.*: (user request after error|bg anr|anr)[[:space:]]*$"); fi
   [ "$who" != none ] || [ "${fell:-0}" -ge 500 ] || fail "has had no storm of touches: $(grep -vE '^:Sending|^$' "$f" | tail -3 | tr '\n' ' ' | cut -c1-400)"
   if [ -n "$closed" ]; then whole; else alive; fi || fail "after ${fell:-0} touch events at random (seed $seed) $why$mine"
   n=$(grep -cE "^// NOT RESPONDING: $pack " "$f"); [ "$who" != phone ] || [ "$n" -gt "$times" ] || n=0; bad=$(($(grep -cE "^// CRASH: $pack " "$f") + n))
