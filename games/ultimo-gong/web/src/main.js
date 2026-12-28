@@ -11,7 +11,7 @@ import { Gym } from './gym.js';
 import { Hud } from './hud.js';
 import { Ui } from './ui.js';
 import { BOTH, Input } from './input.js';
-import { Career, CONTROLS, DRILLS, farther, item, TABS } from './career.js';
+import { Career, CONTROLS, DRILLS, farther, item } from './career.js';
 import { apart, Friend } from './friend.js';
 import { Sound } from './audio.js';
 import { Ads, plain } from './ads.js';
@@ -56,7 +56,7 @@ import { CareerApp } from './app-career.js';
 
 const $ = (id) => document.getElementById(id);
 /** What a touch in the menus sounds like: a way in, a way back, a choice; everything else is a plain press. */
-const TOUCH = { hub: 'back', career: 'open', quick: 'open', multi: 'open', train: 'open', custom: 'open', book: 'open', rank: 'open', shop: 'open', market: 'open', locker: 'open', options: 'open', me: 'open', division: 'open', cups: 'open', bag: 'open', combos: 'open', season: 'open', life: 'open', map: 'open', board: 'open', roster: 'open', ...Object.fromEntries('rankTab rankIn slot try fit myface guard guard2 pupil pupils freeMe freeFoe freeSide freeRounds postEven zone set'.split(' ').map((k) => [k, 'tab'])) };
+const TOUCH = { hub: 'back', career: 'open', quick: 'open', multi: 'open', train: 'open', custom: 'open', book: 'open', rank: 'open', shop: 'open', market: 'open', locker: 'open', prizes: 'open', options: 'open', me: 'open', division: 'open', cups: 'open', bag: 'open', combos: 'open', season: 'open', life: 'open', map: 'open', board: 'open', roster: 'open', ...Object.fromEntries('rankTab rankIn slot shelf try fit myface guard guard2 pupil pupils freeMe freeFoe freeSide freeRounds postEven zone set'.split(' ').map((k) => [k, 'tab'])) };
 const FULL = ['guard', 'dodge'], NONE = []; // the buttons of the glass
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const painted = () => new Promise((r) => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 120); });
@@ -328,17 +328,17 @@ export class App {
       fight: () => this.told('fight', v, () => this.fight(v)), corner: () => (this.friend.active ? this.friend.choose(v) : this.leaveCorner(v)), after: () => this.after(),
       online: () => this.live(), netHome: () => { this.friend.drop(); this.netHome(); }, netMe: () => this.friend.select(v), netCreate: () => this.friend.create(), netJoin: () => this.friend.join(), netShare: () => this.friend.share(),
       netLeave: () => this.friend.leave(), netBack: () => this.friend.show(), netAgain: () => this.friend.again(), netOut: () => this.friend.leave(), netForfeit: () => this.friend.leave(), netStay: () => el.closest('.modal').remove(),
-      career: () => this.road(), quick: () => this.freePage(), multi: () => this.post(), custom: () => { const at = el.closest('[data-page]')?.dataset.page; if (at === 'me' || at === 'home') this.ownFrom = at === 'me' ? 'me' : 'hub'; this.mirror(); }, rank: () => this.ranking(), shop: () => this.locker(), // the entries of the main menu, with train and options
+      career: () => this.road(), quick: () => this.freePage(), multi: () => this.post(), custom: () => { const at = el.closest('[data-page]')?.dataset.page; if (at === 'me' || at === 'home') this.ownFrom = at === 'me' ? 'me' : 'hub'; this.mirror(); }, rank: () => this.ranking(), // the entries of the main menu, with train and options
       train: () => this.wall(), pupils: () => { this.picking = !this.picking; this.ui.train(this.picking); }, pupil: () => { if (this.career.coach(v)) this.wall(true); }, book: () => { this.veil(false); this.ui.book(); },
       drill: async () => { const [k, l] = v.split(':'), page = () => this.ui.root.firstElementChild?.dataset.page, at = page(); await this.bodied(); if (page() !== at || !(await this.settle())) return; this.swap(this.athlete); if (!(await this.outside(k))) return; this.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.ui.drillIntro(k, Math.min(l === undefined ? 9 : +l, this.career.top(k)), this.input.padded ? T.pads.drills[k]((...a) => this.key(...a) || '?') : this.desk ? T.drills[k].keys : ''); }, drillGo: () => this.startDrill(v),
-      acc: () => this.sessions(), market: () => this.sessions('shop'), locker: () => this.locker(), slot: () => this.locker(v), try: () => this.locker(this.lock.slot, v),
-      wear: () => { this.career.wear(v); this.sound.play('stamp', { v: 0.6 }); if (el.closest('.custom')) this.mirror(item(v).slot); else if (el.closest('.bag5')) this.ownBag(this.bagAt.tab, v); else this.locker(this.lock.slot, v); }, buy: () => { if (this.career.buy(v)) { this.sound.play('coins'); this.buzz('success'); } this.locker(this.lock.slot, v); },
+      acc: () => this.sessions(), market: () => this.sessions('shop'),
+      wear: () => { this.career.wear(v); this.sound.play('stamp', { v: 0.6 }); if (el.closest('.custom')) this.mirror(item(v).slot); else if (el.closest('.bag5')) this.ownBag(this.bagAt.tab, v); else this.locker(this.lock.slot, v); },
       guard2: () => { this.career.identity({ south: v === '1' }); this.mirror(); }, myface: () => { this.keepName(); this.career.identity({ id: v }); this.refit(); this.mirror(); setTimeout(() => this.studio.portrait(), 60); },
       maker: () => { this.keepName(); this.studio.open(); }, makeBack: () => this.studio.back(), makeTab: () => this.studio.show(+v), makePick: () => this.studio.pick(v), makeReset: () => this.studio.reset(), makeSave: () => this.studio.save(), makeDrop: () => this.studio.close(), makeStay: () => el.closest('.modal').remove(),
       rankTab: () => this.ranking(+v), rankIn: () => this.ranking(0, v), rankBoxer: () => this.boxer(v, 'rank'), post: () => this.post(v), postSend: () => this.postSend(), postOpen: () => this.postOpen(), postDrop: () => this.post(''), postEven: () => { this.even = v === '1'; this.post(); }, postReply: () => this.postSend(true), postGo: () => { if (this.guest) this.told('postGo', '', () => this.fight('', this.guestCard())); }, again: () => this.fight('', this.card.season ? this.seasonCard() : this.card),
       roster: () => this.roster(v), boxer: () => this.boxer(v), free: () => this.freePage(), freeMe: () => this.freePage({ me: v || '', ...(el.closest('.boxer') ? { side: 'career' } : {}) }), freeFoe: () => this.freePage({ foe: v }), freeSide: () => this.freeSide(v === '1' ? 'online' : 'career'), freeRounds: () => this.freePage({ rounds: [1, 3, 5][+v] || 3 }),
       freeGo: () => this.told('freeGo', '', () => this.fight('', this.freeCard())),
-      combos: () => { const at = el.closest('[data-page]')?.dataset.page; if (at === 'me' || at === 'train') this.movesFrom = at; this.veil(true); if (this.series) this.ui.listAt = this.ui.keptAt; this.series = null; if (!s.told) { s.told = true; this.career.save(); } this.ui.combos(); },
+      combos: () => { const at = el.closest('[data-page]')?.dataset.page; if (at === 'me' || at === 'train' || at === 'shop') this.movesFrom = at; this.veil(true); if (this.series) this.ui.listAt = this.ui.keptAt; this.series = null; if (!s.told) { s.told = true; this.career.save(); } this.ui.combos(); },
       compose: () => { const i = +v, q = s.mine[i], used = s.mine.map((x) => x && x.n), n = q ? q.n : NAMES.findIndex((_, j) => !used.includes(j)); this.series = { i, n, seq: q ? q.seq.slice() : [] }; this.ui.compose(this.series); },
       cAdd: () => { const q = this.series; if (q.seq.length < MOST) q.seq.push(v); this.ui.compose(q); }, cUndo: () => { this.series.seq.pop(); this.ui.compose(this.series); },
       cName: () => { const q = this.series, used = s.mine.filter((x, j) => x && j !== q.i).map((x) => x.n); do q.n = (q.n + 1) % NAMES.length; while (used.includes(q.n)); this.ui.compose(q); },
@@ -511,11 +511,6 @@ export class App {
   }
   /** The fight against him, led by the computer. */
   guestCard() { return { ...duel(this.career, this.sent.c, { even: !!this.even }), back: 'multi' }; }
-  /** Gear, for the money of the career. */
-  locker(tab = 'gloves', sel) {
-    const s = this.career.s; sel = sel || s.gear[TABS[tab][0]]; const at = item(sel).slot; this.lock = { slot: tab, sel };
-    this.seat('shop', { ...this.career.player(), look: this.career.look({ ...s.gear, [at]: sel }) }, { slot: at }); this.ui.locker(tab, sel);
-  }
 
   // ---- lesson and exercises -------------------------------------------------------------------------
   /** The page of the gym, with whoever trains in the picture. pick: the faces are open. */
@@ -822,6 +817,7 @@ export class App {
     const S = this.sound, w = r.winner === 'p', b = this.bout; this.input.raw = null; this.input.enable(false); this.hud.rise(false);
     S.muffle(false); S.play('gong', { v: 0.9, exact: true, room: 0.4 }); S.play(w ? 'win' : 'lose', { at: 0.9, v: 0.8 }); S.target = w ? 0.9 : 0.15; if (w) S.cheer(1); this.buzz(w ? 'success' : 'error');
     if (r.how !== 'PUNTI') this.hud.big({ KO: 'K.O.', TKO: 'K.O.T.', TEMPO: 'Tempo!', COLPI: 'Troppi colpi', ABBANDONO: 'Abbandono' }[r.how], '', 1900);
+    this.twice(r); // a video for the prize of this fight is asked for now, while there is something else to look at
     const net = this.friend.active, out = net ? null : (this.out = this.settled(r)); this.sheet = false; // a friendly match leaves no mark on the career
     this.host.ended(r, out, this.card, this.foe, this.me?.key); if (!net) this.ads.fought();
     setTimeout(() => { if (this.bout !== b) return; this.mode = 'result'; this.hud.clear(); if (net) return this.friend.result(r); this.ui.result(r, out, b.match, this.foe); if (out.purse) S.play('coins', { at: 0.5, v: 0.6 }); }, r.how === 'PUNTI' ? 2300 : 2900);

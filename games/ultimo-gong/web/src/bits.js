@@ -1,11 +1,13 @@
 // The pieces that the pages are made of: buttons, plates, tables, the faces and the numbers of the boxers. Only markup.
 import { dots, T } from './text.js';
-import { CIRCUITS } from './roster.js';
+import { CIRCUITS, FOES } from './roster.js';
+import { costOf, MOVES } from './specials.js';
 import { CRAFT, shares, STATS } from './stats.js';
 import { esc } from './hud.js';
 import { drawn, gesture, icon } from './icons.js';
 import { faceOf } from './maker-rules.js';
 import { OWN_FACE } from './own-face.js';
+import { stop } from './world.js';
 
 export const picture = (id) => `assets/cards/${faceOf(id)}.webp`, face = (id) => `assets/cards/${faceOf(id)}_f.webp`;
 /** His own boxer: his portrait once he has been shaped, the card of the face he started from until then. */
@@ -31,8 +33,10 @@ export const swatch = ({ look: k }) => { // a piece with no colours of its own (
 };
 /** How rare a piece is: a word, and a colour that says it again. */
 export const rare = (g) => `<span class="rare r-${g.rarity}">${T.rarity[g.rarity]}</span>`;
-/** One piece of gear on a line: its colours, its name, how rare it is, what it does. a: the action of a touch on it; on: it is the one looked at; state: what is written on the right, its price or where it is; more: under its name. */
-export const pieceRow = (g, { a, on = false, state = '', more = '' }) => `<button class="rw piece${on ? ' on' : ''}" data-a="${a}" data-v="${g.id}" aria-pressed="${on}">${swatch(g)}<span class="grow"><b>${esc(g.name)}</b>${more}<small>${rare(g)} ${perks(g)}</small></span>${state}</button>`;
+/** One piece of gear on a line: its colours, its name, how rare it is, what it does. a: the action of a touch on it; on: it is the one looked at; state: what is written on the right, its price or where it is; more: under all the rest, for the one looked at. */
+export const pieceRow = (g, { a, on = false, state = '', more = '' }) => `<button class="rw piece${on ? ' on' : ''}" data-a="${a}" data-v="${g.id}" aria-pressed="${on}">${swatch(g)}<span class="grow"><b>${esc(g.name)}</b><small>${rare(g)} ${perks(g)}</small>${more}</span>${state}</button>`;
+/** What each bonus of a piece does in the ring: engine() in stats.js, and the rules in sim.js. Only what is true there. */
+export const does = (g) => { const l = Object.keys(g.perks); return `<span class="does5">${l.length ? l.map((k) => `<i><u>${T.perks[k]}</u> ${T.does[k]}</i>`).join('') : `<i>${T.does.none}</i>`}</span>`; };
 /** All that is worn together does, one mark for each bonus. cap: the most that each can be (ECO.caps). */
 export const boons = (P, cap = {}) => Object.entries(P).filter(([, v]) => v).map(([k, v]) => `<span class="boon${v >= (cap[k] ?? Infinity) ? ' most' : ''}">${T.perks[k]} <b>+${much(v)}</b>${v >= (cap[k] ?? Infinity) ? ` <small>${T.money.shop.most}</small>` : ''}</span>`).join('');
 /** What changes when one thing is worn in place of another: was, now are what career.perks() says before and after. Only what moves is written, with an arrow and with words for whoever does not see it. '' when nothing does. */
@@ -76,4 +80,22 @@ export const scores = (r) => (r.totals ? ` (${r.totals.map((t) => `<span class="
 export const coins = (n) => `${dots(n)}${icon('coin')}`, gems = (n) => `${dots(n)}${icon('gem')}`;
 /** Both together. o: { coins, gems }; sign: before each. */
 export const purses = (o, sign = '') => [o.coins ? sign + coins(o.coins) : '', o.gems ? sign + gems(o.gems) : ''].filter(Boolean).map((t) => `<span class="cur">${t}</span>`).join('');
+/** What is in the pocket, both of them, for the header of a page where they come in or go out. */
+export const wallet = (s) => `<span class="purse two" role="img" aria-label="${T.pt(s.purse)}, ${T.gm(s.gems)}" style="--n:${`${dots(s.purse)}${dots(s.gems)}`.length}"><span>${coins(s.purse)}</span><span>${gems(s.gems)}</span></span>`;
+/** A price, or a prize, at the end of a line. full: what it was; far: he has not got that much; under: a word below it; cut: how much less it is. */
+export const sale = (p, { full = null, far = false, under = '', cut = '' } = {}) => {
+  const was = full && (p.coins ? full.coins : full.gems), words = [...['coins', 'gems'].filter((k) => p[k]).map((k) => (k === 'gems' ? T.gm : T.pt)(p[k])), ...(was ? [T.money.shop.was(dots(was))] : []), ...(under ? [under] : [])].join(', ');
+  return `<em class="cost${far ? ' far' : ''}" role="img" aria-label="${words}">${was ? `<s>${dots(was)}</s>` : ''}${p.coins ? `<span>${coins(p.coins)}</span>` : ''}${p.gems ? `<span>${gems(p.gems)}</span>` : ''}${cut ? `<small class="cut">${cut}</small>` : ''}${under ? `<small>${under}</small>` : ''}</em>`;
+};
+/** The sign of a video. */
+export const FILM = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 9h36v30H6z"/><path d="M20 17v14l12-7z" fill="currentColor"/></svg>';
+/** The numbers of a technique, those of the rules, all its blows together; rec is of the last blow, when he is left open. fx: what it does besides, in words. */
+export function moveNums(id) {
+  const M = MOVES[id], B = M.blows || [M], r = (v, d) => Math.round(v * d) / d, sum = (k) => r(B.reduce((a, b) => a + b[k], 0), 10);
+  return { dmg: sum('dmg'), st: sum('st'), cost: costOf(id), rec: r(B.at(-1).rec, 100), fx: [...(B.length > 1 ? [T.tech.blows(B.length)] : []), ...[...new Set(B.flatMap((b) => Object.keys(b.fx)))].map((k) => T.tech.fx[k])] };
+}
+/** A number of ours as it is written. */
+export const comma = (v) => String(v).replace('.', ',');
+/** Who, or what, teaches a technique: see waysTo() in specials.js. */
+export const wayOf = (id) => { const X = T.tech.way, f = FOES.find((x) => x.id === id), p = stop(id); return f ? X.beat(esc(f.nick)) : X.win(esc(p ? `${p.name}, ${p.city}` : '')); };
 export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;

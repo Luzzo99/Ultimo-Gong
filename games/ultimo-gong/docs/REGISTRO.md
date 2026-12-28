@@ -55,8 +55,19 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   presi dalle regole, gli effetti, e **tutti i modi per impararla**. La pagina del risultato dice obiettivi, divisione nuova e gemme, e il
   pulsante resta sempre sullo schermo. In palestra corsa, corda e circuito stanno sotto «Allenamento fisico». Nelle Impostazioni si
   possono scegliere **30 immagini al secondo**; il rapporto «Prova di fluidità» elenca gli ultimi cinque errori del gioco, che restano sul
-  dispositivo. Corretto: i bonus con la virgola erano scritti arrotondati (1,5% diventava 2%). Mancano ancora le pagine di premi, missioni
-  e scaffali: vengono con la seconda metà.
+  dispositivo. Corretto: i bonus con la virgola erano scritti arrotondati (1,5% diventava 2%). Le pagine di premi, missioni
+  e scaffali sono nella seconda metà, qui sotto.
+- **Pagine della carriera, seconda metà**: il **Negozio** della carriera ha quattro scaffali: attrezzatura, mosse, pacchetti, Monete e
+  gemme. Ogni pezzo si prova addosso prima di pagare, dice la sua rarità, che cosa fa davvero sul ring ogni bonus e che cosa cambia
+  rispetto a quello che hai; ogni mossa si confronta con quella che usi adesso e dice come si impara anche gratis; nei pacchetti quello
+  che hai già non si paga di nuovo. Il prezzo è in Monete, e dove c'è anche in gemme. Con le gemme e con i pacchetti il gioco chiede
+  sempre conferma; se nel frattempo il prezzo è cambiato non paghi niente e lo rivedi. L'offerta della settimana dice «Fino a domenica», senza un
+  tempo che scorre. La **pagina delle ricompense** si apre dalle Monete in alto nella pagina principale: accesso del giorno, missioni di
+  oggi e della settimana, traguardi (prima i più vicini), prossimi premi, movimenti. Un punto rosso dice che c'è qualcosa da prendere, e
+  dopo un incontro la pagina del risultato dice che cosa è diventato pronto. Due tocchi veloci pagano una volta sola. Con una rete di pubblicità
+  si può raddoppiare la borsa di un incontro vinto o prendere qualche gemma guardando un video fino in fondo: **oggi la rete non c'è,
+  e quei pulsanti non esistono**. Le Monete e le gemme della carriera non si comprano con
+  soldi veri, e nessuna pagina lo lascia credere.
 
 ## Pronto, ma spento
 

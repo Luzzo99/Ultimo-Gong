@@ -1,5 +1,5 @@
 // The pages of the career beyond the ones of the main menu: methods of Ui, joined in ui.js beside those of pages.js. None has the name of a page that is there already (tests/seams.test.mjs).
-// Left on purpose for what comes after (shop, prizes): earned() is where a fight says what it has brought; sheet7 in mybag() and trade() in bits.js are the before and after of a piece; road5 is a row of steps for anything that has a few of them.
+// The shop and the rewards are in pages-money.js, and come in from here. earned() is where a fight says what it has brought; road5 is a row of steps for anything that has a few of them.
 import { boons, btn, coins, edges, face, gems, head, picture, pieceRow, rankBadge, rare, swatch, tenBars, trade } from './bits.js';
 import { BASE, GEAR, item, SLOTS, TABS, tabOf } from './career.js';
 import { read } from './life.js';
@@ -8,6 +8,7 @@ import { ECO } from './economy.js';
 import { esc } from './hud.js';
 import { icon, star } from './icons.js';
 import { called, menu, nameParts, record } from './pages.js';
+import { MoneyPages } from './pages-money.js';
 import { records } from './ranking.js';
 import { CIRCUITS, foe, FOES } from './roster.js';
 import { ALL_OF, open as seasons } from './season.js';
@@ -43,10 +44,14 @@ const cost = ([c, g]) => `<em class="cost" role="img" aria-label="${T.money.both
 const road5 = (a, list, on) => `<div class="road5" style="--n:${list.length}">${list.map((x, i) => `<button data-a="${a}" data-v="${x.v}" class="${x.v === on ? 'on' : ''}${x.now ? ' now' : ''}" aria-pressed="${x.v === on}" aria-label="${esc(x.name)}"><b>${x.full ? star(true) : i + 1}</b>${x.now ? `<small>${T.division.now}</small>` : ''}<u style="transform:scaleX(${x.k})"></u></button>`).join('')}</div>`;
 
 export const CareerPages = {
+  ...MoneyPages,
   /** What a fight has brought besides its purse, one mark after the other: the gems of a title or of a cup, the goals of the divisions and their prize. Nothing comes into the wallet without being said. More than two goals, or more than one on a screen lying down, are counted and not listed: the numbers of the fight have to stay in sight. */
   earned(out) {
-    const D = T.division, g = out.goals, l = g?.list || [], few = (globalThis.innerHeight || 844) < 560 ? 1 : 2; return `${out.gems ? `<span>+ ${T.gm(out.gems)}</span>` : ''}${(l.length > few ? [D.many(l.length)] : l.map((x) => D.prize(goalName(this.c.s, x.division, x.goal), D.names[x.division][0]))).map((t) => `<span class="alt">${icon('cup')}${t}</span>`).join('')}${g?.coins ? `<span>+ ${T.pt(g.coins)}</span>` : ''}${g?.gems ? `<span>+ ${T.gm(g.gems)}</span>` : ''}`;
+    const D = T.division, g = out.goals, l = g?.list || [], few = (globalThis.innerHeight || 844) < 560 ? 1 : 2; return `${out.gems ? `<span>+ ${T.gm(out.gems)}</span>` : ''}${(l.length > few ? [D.many(l.length)] : l.map((x) => D.prize(goalName(this.c.s, x.division, x.goal), D.names[x.division][0]))).map((t) => `<span class="alt">${icon('cup')}${t}</span>`).join('')}${g?.coins ? `<span>+ ${T.pt(g.coins)}</span>` : ''}${g?.gems ? `<span>+ ${T.gm(g.gems)}</span>` : ''}${this.ready5()}`;
   },
+  /** The rewards that can be taken now and could not before the fight: before() is called on the way to the ring, ready5() on the page of the result. A reward is only taken on its own page. */
+  before() { this.had = new Set(this.c.claims().filter((x) => x.ok).map((x) => x.id)); },
+  ready5() { const l = this.had ? this.c.claims().filter((x) => x.ok && !this.had.has(x.id)) : []; return l.length ? `<span class="alt">${icon('check')}${l.length > 1 ? T.prizes.many(l.length) : T.prizes.one(esc(l[0].name))}</span>` : ''; },
   // ---- his own page -----------------------------------------------------------------------------------------
   /** What he is, what he can do, what he wears: everything is read from the career, and every part of it leads where it is changed. */
   me() {

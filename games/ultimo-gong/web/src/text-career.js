@@ -31,6 +31,22 @@ export const CAREER = {
   cups: { title: 'Tornei', tile: (n, of) => (n ? `Vinti: ${n} su ${of}` : 'Sette tornei, uno per zona'), won: 'vinti', all: 'I sette tornei', teaches: (m) => `Insegna: ${m}`, taught: (m) => `Ti ha insegnato: ${m}`, season: 'La stagione', say: 'Due incontri nella stessa sera: semifinale e finale.', again: 'L’hai già vinto: puoi rifarlo per un quarto della borsa.' },
   /** What he owns to wear. */
   bag: { title: 'Inventario', n: (n) => (n === 1 ? '1 pezzo' : `${n} pezzi`), all: 'Tutto', sum: 'Bonus addosso', none: 'Nessun bonus addosso', wear: 'Indossa', off: 'Togli', on: 'Addosso', shop: 'Negozio', plain: 'Solo da vedere', same: 'Come adesso', trade: (k, a, b) => `${k}: da ${a} a ${b}` },
+  /** What each bonus does in the ring: engine() in stats.js and the rules in sim.js. Nothing that is not in there. */
+  does: {
+    power: 'Ogni colpo che entra fa più danno', speed: 'I pugni partono e tornano prima, e sei più svelto sulle gambe', hp: 'Punti di vita in più', stamina: 'Punti di fiato in più: tiri di più prima di stancarti', precision: 'Un colpo di striscio, o tirato da troppo lontano, perde meno forza', recovery: 'Il fiato torna più in fretta',
+    dodge: 'Schivi più largo e con meno fiato, e hai un attimo in più per farlo al momento giusto', balance: 'Vacilli meno quando incassi e quando vai a vuoto', grit: 'La Grinta sale più in fretta', chin: 'È più difficile stordirti', guard: 'La guardia regge di più prima di aprirsi', none: 'Solo da vedere: sul ring non cambia niente',
+  },
+  /** What the shop of the career says besides T.money.shop and T.menu.shopping. gems: where they come from when there is no video. */
+  store: {
+    then: 'Con questo addosso', from: (n) => `Divisione ${n}`, off: 'Non in vendita', soon: 'Cambia appena torni a giocare', later: 'Altri pezzi nelle prossime divisioni', onlyGems: 'Altri pezzi con le gemme', used: 'In uso', inUse: 'È quella che usi adesso', empty: 'Adesso qui non hai nessuna mossa', versus: (n) => `Invece di ${n}:`, same: (n) => `Fa finire l’incontro come ${n}: cambia solo il modo`,
+    movesSay: 'Quello che compri è subito tuo e subito in uso. In «Mosse speciali» puoi sempre tornare a quella di prima.', packsSay: 'Più cose insieme, a meno. Quello che hai già non si paga di nuovo.', teach: (t, n) => (n ? `${t}, dalla divisione ${n}` : t),
+    all: 'Hai già tutto', have: 'Ce l’hai', miss: (n) => (n === 1 ? 'Te ne manca 1' : `Te ne mancano ${n}`), n: (n, moves) => `${n} ${moves ? 'mosse' : 'pezzi'}`, set: 'Con tutto addosso', ways: 'Ognuna va al posto della mossa che usi adesso', ask: (l) => `Dentro: ${l}.`, earn: 'Come si guadagnano', gems: 'Arrivano con titoli, missioni e traguardi.', sessions: 'Hai già tutte le sedute che si possono tenere', moved: 'Il prezzo è cambiato: guarda di nuovo.',
+  },
+  /** The page of the rewards, what a fight says of it, and the prize that a video pays again. */
+  prizes: {
+    title: 'Ricompense', open: (t, n) => `${t}. ${n ? `Ricompense pronte: ${n}` : 'Apri le ricompense'}`, some: (n) => (n === 1 ? 'una pronta' : `${n} pronte`), toTake: (n) => (n ? 'Da prendere' : 'Niente da prendere'), wait: 'Quello che è pronto non si perde.', ready: 'Pronte', today: 'Oggi', video: 'Video facoltativi', take: 'Prendi', every: 'Prendi tutto', watch: 'Guarda', taken: 'Preso',
+    others: (n) => (n === 1 ? 'Un altro traguardo' : `Altri ${n} traguardi`), yours: 'La tua divisione', next: 'Prossimi premi', none: 'Per oggi hai preso tutto.', play: 'Combatti e allenati: si riempiono da sole.', of: (n, of) => `${n}\u00a0su\u00a0${of}`, stars: (n) => (n === 1 ? 'Manca una stella in palestra' : `Mancano ${n} stelle in palestra`), one: (t) => `Ricompensa pronta: ${t}`, many: (n) => `${n} ricompense pronte`, twice: 'Guarda un video', more: (t) => `altre ${t}`,
+  },
   /** What is written when the two go up to the ring, one after the other. */
   ring: { mine: 'In quest’angolo', his: 'E nell’altro angolo', first: 'al suo primo incontro', rec: (w, ko) => (w === 1 ? '1 vittoria' : `${w} vittorie`) + (ko ? `, ${ko} per KO` : '') },
 };
