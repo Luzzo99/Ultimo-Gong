@@ -23,8 +23,12 @@ rete cade o il gioco si chiude, le Monete arrivano alla prima occasione, una vol
 il pulsante non c'è, e quello che è stato pagato resta nel profilo.
 
 **Se il negozio rimborsa.** Quello che non è ancora partito sparisce e basta. Dalla carriera nessuno toglie niente: se le Monete erano già lì, il profilo va
-sotto zero di altrettanti Coins, che si recuperano allenandosi online, e intanto non si comprano e non si portano altre Monete. Per le gemme va sotto zero il
-saldo delle gemme. Nessuno chiede altri soldi.
+sotto zero di altrettanti Coins, che si recuperano allenandosi online, un po' alla volta. Intanto non si comprano altre Monete, e di quelle comprate con altri
+ordini resta ferma solo la parte che manca: con 5.000 Coins sotto zero e 15.000 Monete che aspettano, 10.000 si possono portare subito. Per le gemme va sotto
+zero il saldo delle gemme. Nessuno chiede altri soldi.
+
+**Se la parte online è ferma** (`stop.online`), la Vetrina non si apre ma quello che è pagato si porta in carriera lo stesso, da **Impostazioni > Privacy e dati**.
+**Se si cancella il profilo**, la domanda dice quante Monete e quante gemme si perdono, e lascia portarle in carriera prima.
 
 ## Perché non serve comprare niente
 
@@ -55,9 +59,13 @@ Si scrive un testo e si manda a Cloudflare, come spiega il [README del server](.
 ```
 
 - Ogni numero può andare **da un quarto a quattro volte** quello scritto nel gioco. Quello che è zero resta zero.
+- Tre limiti in più: la divisione va da 0 a 4, perché più su non ce ne sono; di un traguardo cambia il premio ma non **quanto** bisogna fare, perché il numero è scritto
+  nel suo nome; i giorni della missione della settimana sono al massimo 7.
 - I tetti dell'attrezzatura (`caps`) non si toccano, e i potenziamenti in un incontro possono solo diminuire: sono regole del ring.
 - `off` toglie per un po' un pezzo, una mossa o un pacchetto, oppure spegne `offer`, `session`, `video`, `double`, `boosts`, `rescue`. Chi ha già una cosa la tiene.
 - Il server è severo: un solo errore e il testo intero non vale, e lo scrive nei registri. Il telefono è prudente: quello che non capisce lo ignora.
-- Il telefono chiede i numeri quando può e li usa quando si torna al menu, **mai durante un incontro**. Senza rete valgono quelli scritti nel gioco, e sul sito
+- Il telefono chiede i numeri quando può e li usa quando si torna al menu, **mai durante un incontro** e mai sotto una pagina aperta: il prezzo sul pulsante è
+  quello che si paga. Senza rete valgono quelli scritti nel gioco, e sul sito
   di oggi, che non ha un server, valgono sempre quelli.
+- Togliere un prezzo in euro, o togliere una cosa dalla vendita, non tocca chi l'ha già pagata: arriva lo stesso, anche con «Ripristina gli acquisti» su un profilo nuovo.
 - I prezzi in euro non si cambiano da soli: vanno cambiati anche nei due negozi. Vedi [NEGOZI.md](NEGOZI.md).

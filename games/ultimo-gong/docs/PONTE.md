@@ -138,7 +138,7 @@ Spente finché il giocatore non dice di sì. I nomi ammessi sono in `web/src/met
 In `state`, oltre a quello di sempre: `ref`; `pay: null | {kind: 'apple'|'google'|'prova'}`; `videos: {coins, left, day, places}`, cioè dove se ne può guardare uno adesso;
 `gem: {id, gems, eur}`, il pacchetto più piccolo, che serve a scrivere quanto valgono circa le gemme (i Coins non si vendono, e un valore in denaro non ce l'hanno);
 `bought: {coins, gems}`, le Monete e le gemme comprate e non ancora usate, cioè quello che si può portare in carriera; `carried: [[key, cur, n]]`, gli ultimi trasporti di ogni carriera: il telefono prende i suoi, quelli con il suo
-nome davanti, e solo le chiavi che non ha già avuto; `month: {spent, cap}` in centesimi; negli ordini `career: true` se danno Monete per la carriera, `test: true` se è un
+nome davanti, e solo le chiavi che non ha già avuto (le ricorda tutte, per sempre). `bought.coins` è già tolto di quello che manca se i Coins sono sotto zero; `month: {spent, cap}` in centesimi; negli ordini `career: true` se danno Monete per la carriera, `test: true` se è un
 acquisto di prova di Apple o di Google, `wait: true` se il negozio ha detto che qualcun altro lo deve ancora pagare (gli ordini `open` senza `wait` nelle app non si mostrano).
 
 ```js
@@ -150,7 +150,8 @@ acquisto di prova di Apple o di Google, `wait: true` se il negozio ha detto che 
 
 - La pagina prende solo quello che ha la forma giusta. Sulla pubblicità può solo essere più severa dei numeri scritti nel gioco.
 - `career`: di ogni numero si prende solo quello che sta tra un quarto e quattro volte quello scritto nel gioco. Cambia quando si torna al menu, mai durante un incontro.
-- `stop.shop`: niente soldi veri. `stop.ads`: niente annunci e niente video. `stop.online`: chiuse sfide, sedute e negozio online. Nessuno dei tre ferma quello che è già pagato,
+- `stop.shop`: niente soldi veri. `stop.ads`: niente annunci e niente video. `stop.online`: chiuse sfide, sedute e negozio online; le Monete e le gemme già pagate si portano
+  in carriera da «Privacy e dati». Nessuno dei tre ferma quello che è già pagato,
   né la copia e la cancellazione dei dati.
 
 Un ordine aperto da un'app risponde con `go: {store: 'apple'|'google', product: sku, account: ref}`.

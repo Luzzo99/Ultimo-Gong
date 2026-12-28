@@ -225,7 +225,8 @@ npx wrangler kv key put live --path live.json --namespace-id IL-CODICE-DELLA-LIS
 - **Un solo valore sbagliato e il testo intero non vale**, interruttori compresi: il server va avanti con i numeri di `config.js` e lo scrive nei registri. Per
   questo si controlla prima.
 - `stop.shop` ferma ordini e acquisti nuovi con soldi veri, `stop.ads` pubblicità e video, `stop.online` chiude tutte le parti online del gioco: sfide, sedute,
-  negozio. Quello che è già stato pagato arriva sempre, e chi vuole può sempre copiare o cancellare i suoi dati.
+  negozio. Quello che è già stato pagato arriva sempre e si può sempre portare in carriera, da «Privacy e dati», e chi vuole può sempre copiare o cancellare i suoi dati.
+- Togliere il prezzo in euro a una cosa (`prices`), o toglierla con `off`, ferma le vendite nuove. Chi l'ha pagata prima la riceve e la ripristina lo stesso.
 - Un prezzo in euro (`eur`, in centesimi) va cambiato **anche** nei due negozi: chi paga vede il prezzo del negozio.
 - `min` dice la versione più vecchia dell'app che va ancora bene; `news` sono avvisi con `id`, `title`, `text` (al massimo 160 lettere) e, se serve, un `url` https; `cap` è il limite di spesa al mese
   in centesimi; `off` toglie dalla vendita; `till` è l'elenco di ciò che si vende in euro. L'elenco completo è in cima a `live.js`.
