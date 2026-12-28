@@ -1,7 +1,7 @@
 // Skin, hair and eyes. Textures are composed at load time from shared UV masks,
 // so every boxer (and every haircut) costs only a few numbers.
 import * as THREE from 'three';
-import { grain, mulberry } from './gear.js';
+import { CUT, grain, mulberry } from './gear.js';
 import { INK_GLSL } from './ink.js';
 import { BOUNCE } from './quality.js';
 import { image, loadHeight, pixels } from './relief.js';
@@ -195,7 +195,7 @@ function patchSkin(s, u) {
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', `#include <common>
       uniform sampler2D uHead, uTint, uRelief, uDmg, uGrain; uniform float uSweat, uFlush, uGhost, uCut; uniform vec2 uFlex; uniform vec3 uSss, uRim, uSkin, uAreola; uniform vec4 uFuzz; vec4 gRel; float gCave;
-      uniform vec4 uSock, uLeg; uniform vec2 uBand; uniform vec3 uArm0, uArm1, uKit[4]; float gKit;
+      uniform vec4 uSock, uLeg; uniform vec2 uBand; uniform vec3 uArm0, uArm1, uKit[4]; float gKit; ${CUT}
       varying float vAo, vPart; varying vec2 vUv2; varying vec3 vObj; varying vec3 vObjN; varying vec2 vLit; uniform vec3 uBounce; float gWet; float gBlood;
       ${HEAD_GLSL}
       #ifdef CLOTHED
@@ -237,20 +237,20 @@ function patchSkin(s, u) {
       gKit = 0.0;
       if (isHead < 0.5) {
         float ax = abs(vObj.x), weave = 0.88 + 0.24 * texture2D(uGrain, vObj.xy * 37.0).a;
-        if (vObj.y < uSock.x && ax < 0.45) { // a sock: ribbed cloth, two stripes under its hem
-          float h = clamp((vObj.y - uSock.y) / (uSock.z - uSock.y), 0.0, 1.0), d = uSock.x - vObj.y;
+        float d = uSock.x - vObj.y, dw = max(fwidth(vObj.y), 1e-6);
+        if (d > -dw && ax < 0.45) { // a sock: ribbed cloth, two stripes under its hem, every border as wide as a point of the picture
+          float h = clamp((vObj.y - uSock.y) / (uSock.z - uSock.y), 0.0, 1.0);
           float a = atan(vObj.z - mix(uLeg.y, uLeg.w, h), ax - mix(uLeg.x, uLeg.z, h)), rib = sin(a * 40.0) * clamp(1.0 - fwidth(a) * 16.0, 0.0, 1.0); // the ribs fade out when they would be finer than the picture
-          float stripe = max(step(0.017, d) * step(d, 0.028), step(0.036, d) * step(d, 0.047));
-          diffuseColor.rgb = mix(uKit[0], uKit[1], stripe) * weave * (1.0 + 0.14 * rib * (d < 0.012 ? 2.0 : 1.0)) * (d < 0.003 ? 0.6 : 1.0);
-          gKit = 1.0;
+          float stripe = clamp((0.0055 - min(abs(d - 0.0225), abs(d - 0.0415))) / dw + 0.5, 0.0, 1.0);
+          gKit = clamp(d / dw + 0.5, 0.0, 1.0);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(uKit[0], uKit[1], stripe) * weave * (1.0 + 0.14 * rib * (d < 0.012 ? 2.0 : 1.0)) * (1.0 - 0.4 * clamp((0.003 - d) / dw + 0.5, 0.0, 1.0)), gKit);
         }
         if (uBand.y > 0.0) { // an armband: a cord braided round the arm, with the knot in the middle of its width
-          vec3 p = vec3(ax, vObj.yz), e = uArm1 - uArm0; float t = dot(p - uArm0, e) / dot(e, e); vec3 r = p - uArm0 - t * e;
-          if (t > uBand.x && t < uBand.y && length(r) < 0.095) {
+          vec3 p = vec3(ax, vObj.yz), e = uArm1 - uArm0; float t = dot(p - uArm0, e) / dot(e, e), tw = max(fwidth(t), 1e-6); vec3 r = p - uArm0 - t * e;
+          if (t > uBand.x - tw && t < uBand.y + tw && length(r) < 0.095) {
             float a = atan(r.z, dot(r, normalize(vec3(e.y, -e.x, 0.0)))), w = (t - uBand.x) / (uBand.y - uBand.x);
             float ply = sin(a * 44.0 + (abs(fract(w * 3.0) - 0.5) - 0.25) * 14.0) * clamp(1.0 - fwidth(a) * 18.0, 0.0, 1.0), seam = smoothstep(0.0, 0.07, abs(fract(w * 3.0 + 0.5) - 0.5));
-            diffuseColor.rgb = mix(uKit[2], uKit[3], step(0.37, w) * step(w, 0.63)) * weave * (0.9 + 0.3 * ply) * (0.55 + 0.45 * seam);
-            gKit = 1.0;
+            gKit = clamp(min(t - uBand.x, uBand.y - t) / tw + 0.5, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, mix(uKit[2], uKit[3], cut(-abs(w - 0.5), -0.13)) * weave * (0.9 + 0.3 * ply) * (0.55 + 0.45 * seam), gKit);
           }
         }
       }`)
@@ -412,19 +412,20 @@ export function makeHair(geo, mat, J, layers = 9) {
         vec2 lk = hv * mix(uLock.xy, vec2(130.0), bdOnly); float c1 = vns(lk), c2 = vns(lk * 2.3 + 17.0); gLock = vec3(c1 - 0.5, c2 - 0.5, mix(uLock.z, 0.3, bdOnly));
         ln *= mix(1.0, 0.58 + 0.42 * c1 + 0.30 * c2, gLock.z);
         vec2 cell = hv * mix(uCells, vec2(400.0), bdOnly); vec2 id = floor(cell); float rn = hsh(id), r2 = hsh(id + 71.0);
+        float fine = smoothstep(0.30, 0.85, length(fwidth(cell)) * 0.7071); rn = mix(rn, 0.5, fine); r2 = mix(r2, 0.5, fine); // hair finer than a point of the picture is its own mean
         vec2 f = fract(cell) - 0.5 + (vec2(rn, r2) - 0.5) * 0.45;
         float tip = ln * (0.55 + 0.45 * rn);
         float rel = vShell.x / max(tip, 1e-3);
         float cover = (1.0 - rel) * 0.85 * uDense + 0.12;
         float edge = cover - length(f);
-        if (rel > 1.0 || edge < -0.12) discard;
-        vec3 hcol = mix(uHairCol, uGrey, (1.0 - smoothstep(0.25, 0.6, vH)) * 0.8 * step(0.35, r2));
+        if (rel > 1.0 || (edge < -0.12 && fine < 0.02)) discard;
+        vec3 hcol = mix(uHairCol, uGrey, (1.0 - smoothstep(0.25, 0.6, vH)) * 0.8 * mix(smoothstep(0.15, 0.55, r2), 0.65, fine));
         hcol = mix(hcol, uBeardCol, bdOnly);
         diffuseColor.rgb = hcol * (0.30 + 0.95 * vShell.x / max(ln, 0.05)) * (0.75 + 0.5 * r2) * mix(1.0, 0.45 + 1.1 * c2, gLock.z * 0.8);
-        diffuseColor.a = smoothstep(-0.12, 0.10, edge);`)
+        diffuseColor.a = mix(smoothstep(-0.12, 0.10, edge), clamp(3.14159 * cover * cover, 0.0, 1.0) * smoothstep(1.0, 0.75, rel), fine); if (diffuseColor.a < 0.02) discard;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(1.0, 0.66, vShell.x);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        normal = normalize(normal + (viewMatrix * vec4(gLock.x, gLock.y * 0.4, gLock.y, 0.0)).xyz * (0.35 + 1.3 * gLock.z));`)
+        normal = normalize(normal + (viewMatrix * vec4(gLock.x, gLock.y * 0.4, gLock.y, 0.0)).xyz * (0.35 + 0.5 * gLock.z));`)
       .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, vec3(0.0), uGhost);
         #include <opaque_fragment>`);
   };

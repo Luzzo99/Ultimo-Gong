@@ -200,7 +200,7 @@ export function wrapMaterial(look, skin, wear = wound()) {
         float used = smoothstep(0.42, 0.85, blot) * (0.35 + 0.65 * smoothstep(0.085, 0.120, vObj.z));
         cloth = mix(cloth, cloth * vec3(0.70, 0.62, 0.52), used * 0.42);
         // the tab: a stiff ribbon, two rows of stitches, a word
-        float su = (vWeft.x * sign(vWeft.x)) * 1000.0, sv = vWeft.y * 1000.0, sew = smoothstep(0.45, 0.25, abs(abs(sv) - 15.4)) * step(0.35, fract(su * 0.42));
+        float su = (vWeft.x * sign(vWeft.x)) * 1000.0, sv = vWeft.y * 1000.0, sew = smoothstep(0.45, 0.25, abs(abs(sv) - 15.4)) * mix(clamp((0.325 - abs(fract(su * 0.42) - 0.675)) / max(fwidth(su * 0.42), 1e-5) + 0.5, 0.0, 1.0), 0.65, smoothstep(0.3, 0.75, fwidth(su * 0.42)));
         float say = texture2D(uWord, vec2(0.5 - (su - 27.0) / 34.0 * sign(vWeft.x), 0.5 - sv / 17.0)).r * step(abs(su - 27.0), 16.8) * step(abs(sv), 8.4);
         vec3 tab = mix(uCloth[1] * (0.86 + 0.22 * gCloth.b), uCloth[2], clamp(sew * 0.8 + say, 0.0, 1.0));
         // skin: the tone his forearm has where the bandage ends, redder on the joints, pale nails, light palms on dark skin

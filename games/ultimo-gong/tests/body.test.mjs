@@ -46,3 +46,14 @@ test('what stands close to the skin is told to it without a jump, and a card is 
   console.warn = () => {}; shoot(gl, 'metronomo', LOOKS.metronomo); console.warn = warn; assert.deepEqual(seen, [0, 3, 0], 'in its own light');
   assert.deepEqual([EXTRA.value, TIER.value, BOUNCE.value.r], [0.7, 1, 0.3]); EXTRA.value = 0; TIER.value = 2; BOUNCE.value.setRGB(0, 0, 0);
 });
+
+test('the thread of a glove knows how far along its seam it is, and the leather has no facets', async () => {
+  const { gloveGeometry } = await import('../web/src/gear.js');
+  for (const side of [1, -1]) {
+    const g = gloveGeometry(side), run = g.attributes.run.array, seam = g.attributes.panel, p = g.attributes.position, n = g.attributes.normal, idx = g.index.array; let on = 0, worst = 0;
+    assert.equal(run.length, p.count); assert.ok([...run, ...n.array].every(Number.isFinite)); for (let i = 0; i < n.count; i++) assert.ok(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 0.02);
+    for (let i = 0; i < run.length; i++) if (seam.getY(i) > 0.45) { on++; assert.ok(run[i] >= 0 && run[i] < 1.2, 'metres of thread'); }
+    assert.ok(on > 200); for (let t = 0; t < idx.length; t += 3) for (let e = 0; e < 3; e++) { const a = idx[t + e], b = idx[t + (e + 1) % 3]; if (seam.getY(a) > 0.45 && seam.getY(b) > 0.45) worst = Math.max(worst, Math.abs(run[a] - run[b]) - Math.hypot(p.getX(a) - p.getX(b), p.getY(a) - p.getY(b), p.getZ(a) - p.getZ(b))); }
+    assert.ok(worst < 1e-4, 'two points of a seam are never further apart along it than they are');
+  }
+});
