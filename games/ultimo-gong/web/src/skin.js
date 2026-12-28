@@ -147,7 +147,7 @@ export function makeSkin(look, far = false) {
     uHead: { value: toTex(h.px, h.H) }, uTint: { value: L.night ? masks.dark : masks.light }, uRelief: { value: masks.relief }, uSkin: { value: v3(sk) }, uAreola: { value: v3(sk, [0.74, 0.58, 0.58]) }, uFuzz: { value: new THREE.Vector4(...v3(hc).toArray(), L.body) },
     uCut: { value: L.clothes ? 0 : L.cut ?? 1 }, uFlex: { value: new THREE.Vector2(0, 0) }, uDmg: { value: dmg }, uGrain: { value: grain() },
     uSweat: { value: 0.35 }, uSss: { value: new THREE.Vector3(0.15, 0.075, 0.05).multiplyScalar(1 - L.dark * 0.45) },
-    uFlush: { value: 0 }, uHit: { value: new THREE.Vector4(0, 0, 0, 0) }, uHitP: { value: 0 }, uRim: { value: new THREE.Color(0, 0, 0) },
+    uDeep: { value: step3(L.dark, 0.55, 1) }, uFlush: { value: 0 }, uHit: { value: new THREE.Vector4(0, 0, 0, 0) }, uHitP: { value: 0 }, uRim: { value: new THREE.Color(0, 0, 0) },
     uGhost: { value: 0 }, uBounce: BOUNCE, uExtra: EXTRA, uNear: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4()) }, uTrunks: { value: new THREE.Vector2(9, 9) },
     // socks and armband (wearKit): nothing on until they are said
     uSock: { value: new THREE.Vector4() }, uLeg: { value: new THREE.Vector4() }, uBand: { value: new THREE.Vector2() }, uArm0: { value: new THREE.Vector3() }, uArm1: { value: new THREE.Vector3(1, 0, 0) },
@@ -220,7 +220,7 @@ function patchSkin(s, u) {
     .replace('#include <common>', `#include <common>
       uniform sampler2D uHead, uTint, uRelief, uDmg, uGrain; uniform float uSweat, uFlush, uGhost, uCut; uniform vec2 uFlex; uniform vec3 uSss, uRim, uSkin, uAreola; uniform vec4 uFuzz; vec4 gRel; float gCave;
       uniform vec4 uSock, uLeg; uniform vec2 uBand; uniform vec3 uArm0, uArm1, uKit[4]; float gKit; ${CUT}
-      varying float vAo, vPart; varying vec2 vUv2; varying vec3 vObj; varying vec3 vObjN; varying vec3 vLit; uniform vec3 uBounce; uniform float uExtra; float gWet; float gBlood;
+      varying float vAo, vPart; varying vec2 vUv2; varying vec3 vObj; varying vec3 vObjN; varying vec3 vLit; uniform vec3 uBounce; uniform float uExtra, uDeep; float gWet; float gBlood;
       ${HEAD_GLSL}
       #ifdef CLOTHED
         uniform vec3 uCloth4[4]; uniform vec4 uWaist; float gCloth;
@@ -244,9 +244,10 @@ function patchSkin(s, u) {
       }
       vec4 dm = texture2D(uDmg, fv) * isHead * step(0.0, fv.x) * step(0.0, fv.y) * step(fv.x, 1.0) * step(fv.y, 1.0);
       vec3 alb = tx.rgb;
-      alb = mix(alb, alb * vec3(1.02, 0.66, 0.62), clamp(dm.b * 0.75 + uFlush * 0.35, 0.0, 0.85));
-      alb = mix(alb, alb * vec3(0.52, 0.30, 0.42), dm.r * 0.72);
-      gBlood = smoothstep(0.35, 0.6, dm.g + texture2D(uGrain, hv * 9.0).a * 0.18 - 0.09);
+      float rag = texture2D(uGrain, hv * 9.0).a - 0.5; // no edge of a mark is a line
+      alb = mix(alb, alb * vec3(1.02, 0.66, 0.62), clamp(dm.b * (0.75 + 0.45 * rag) + uFlush * 0.35, 0.0, 0.85));
+      alb = mix(alb, alb * vec3(0.52, 0.30, 0.42), dm.r * (0.72 + 0.5 * rag));
+      gBlood = smoothstep(0.30, 0.62, dm.g + rag * 0.34);
       alb = mix(alb, vec3(0.17, 0.006, 0.008), gBlood * 0.88);
       #ifdef CLOTHED
         gCloth = (1.0 - isHead) * step(vObj.y, uWaist.w - 0.003);
@@ -312,25 +313,35 @@ function patchSkin(s, u) {
       vec3 aoTint = mix(vec3(ao2), vec3(1.0), vec3(0.12, 0.05, 0.03)); float free = mix(0.45, 1.0, vLit.x);
       reflectedLight.indirectDiffuse *= aoTint * free; reflectedLight.indirectSpecular *= ao2 * ao2 * vLit.x; reflectedLight.directDiffuse *= mix(0.8, 1.0, vLit.x);
       reflectedLight.indirectDiffuse += diffuseColor.rgb * uBounce * (vLit.y * ao2);
+      if (uDeep > 0.0) { // the darkest skins give back so little of a hall that they were holes in it: what light there is all around finds them from where we look, and slides along them
+        vec3 all = ( irradiance + iblIrradiance ) * RECIPROCAL_PI; float to = saturate(dot(normalize(vViewPosition), normal));
+        reflectedLight.indirectDiffuse += diffuseColor.rgb * all * (uDeep * (0.6 + 1.6 * to) * ao2 * free); reflectedLight.indirectSpecular += all * (uDeep * (0.012 + 0.09 * pow(1.0 - to, 2.5)) * ao2 * vLit.x); }
       reflectedLight.directSpecular *= mix(0.25, 1.0, ao2);
       totalEmissiveRadiance += uRim * pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0) * vAo;`)
     .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, vec3(0.0), uGhost);
       #include <opaque_fragment>`);
 }
 
-/** Bruise, blood or redness on the face. kind: 0 bruise, 1 blood, 2 redness. */
-export function damageAt(mat, u, v, radius, amount, kind) {
-  const { dmgPx, D } = mat.userData, cx = ((u - FACE[0]) / FACE[2]) * D, cy = ((v - FACE[1]) / FACE[2]) * D, r = (radius / FACE[2]) * D;
-  for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(D - 1, cy + r); y++)
-    for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(D - 1, cx + r); x++) {
-      const d = Math.hypot(x - cx, y - cy) / r;
-      if (d < 1) { const i = (y * D + x) * 4 + kind; dmgPx[i] = Math.min(255, dmgPx[i] + amount * 255 * (1 - d * d) ** 2); }
+/** Bruise, blood or redness on the face. kind: 0 bruise, 1 blood, 2 redness; to: how far it is drawn out, in the same space; cap: as strong as it ever gets there, however many times. */
+export function damageAt(mat, u, v, radius, amount, kind, { to = [0, 0], cap = 1 } = {}) {
+  const { dmgPx, D } = mat.userData, k = D / FACE[2], x0 = (u - FACE[0]) * k, y0 = (v - FACE[1]) * k, r = radius * k, dx = to[0] * k, dy = to[1] * k, L = dx * dx + dy * dy || 1;
+  for (let y = Math.max(0, Math.floor(y0 - r + Math.min(0, dy))); y <= Math.min(D - 1, y0 + r + Math.max(0, dy)); y++)
+    for (let x = Math.max(0, Math.floor(x0 - r + Math.min(0, dx))); x <= Math.min(D - 1, x0 + r + Math.max(0, dx)); x++) {
+      const t = Math.min(1, Math.max(0, ((x - x0) * dx + (y - y0) * dy) / L)), d = Math.hypot(x - x0 - dx * t, y - y0 - dy * t) / r, i = (y * D + x) * 4 + kind;
+      if (d < 1 && dmgPx[i] < cap * 255) dmgPx[i] = Math.min(cap * 255, dmgPx[i] + amount * 255 * (1 - d * d) ** 2);
     }
   mat.userData.u.uDmg.value.needsUpdate = true;
+}
+/** A cut, where skin does split: on a brow, under the nose, at a corner of the mouth. Thin, across the face, with a drop that has run down from it; the next blow there opens the same one again. */
+const CUTS = { browL: [0.826, 0.522, 0.0045, 0.013], browR: [0.826, 0.445, 0.0045, -0.013], nose: [0.8915, 0.489, 0.0015, 0.002], mouth: [0.9075, 0.498, 0.002, 0.005] };
+export function cutAt(mat, spot, p) {
+  const c = CUTS[spot], at = (mat.userData.cuts ||= {}), n = (at[spot] = (at[spot] || 0) + 1); if (!c || n > 3) return;
+  damageAt(mat, c[0], c[1], 0.0052, 0.42 + p * 0.3, 1, { to: [c[2], c[3]], cap: 0.85 }); damageAt(mat, c[0] + c[2] * 0.6, c[1] + c[3] * 0.6, 0.0040, 0.36 + p * 0.22, 1, { to: [0.006 + n * 0.005 * p, c[3] * 0.12], cap: 0.75 });
 }
 export function healFace(mat, keep = 0) {
   const p = mat.userData.dmgPx;
   for (let i = 0; i < p.length; i++) p[i] *= keep;
+  if (keep < 0.5) mat.userData.cuts = null;
   mat.userData.u.uDmg.value.needsUpdate = true;
 }
 // Landmarks in UV space. The face lies on its side: low u = forehead. L is the boxer's left.
@@ -346,7 +357,7 @@ const STYLES = {
   slick: { f: (h) => 0.30 + 0.70 * smooth(h, 0.35, 0.75), comb: [0, -0.35, -1.6], curl: 0, streak: 1, lock: [16, 120, 0.5] },
   curly: { f: (h) => 0.5 + 0.5 * smooth(h, 0.2, 0.7), comb: [0, 0, 0], curl: 1, lock: [84, 84, 1] },
   mohawk: { root: (h) => 0.3 + 0.7 * smooth(h, -0.5, 0.4), f: (h, ax) => 0.05 + 0.95 * (1 - smooth(ax, 0.2, 0.34)) * smooth(h, 0.0, 0.3), comb: [0, 0.4, -0.35], curl: 0.05, lock: [40, 110, 0.7] },
-  monk: { f: (h) => 1 - smooth(h, 0.42, 0.56), comb: [0, -0.4, -0.2], curl: 0.2, lock: [60, 90, 0.7] },
+  monk: { f: (h) => 1 - smooth(h, 0.42, 0.56), root: (h) => 1 - smooth(h, 0.42, 0.56), comb: [0, -0.4, -0.2], curl: 0.2, lock: [60, 90, 0.7] },
 };
 
 /** How long the longest of his hair and beard is: the shells go up to there. */

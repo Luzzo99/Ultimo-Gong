@@ -155,15 +155,15 @@ export const IN = 2.74, inside = (v) => clamp(v, -IN, IN); // cameras stay insid
 /** How far one can go from (x, z) along a bearing before the ropes, r at the most. */
 export const room = (x, z, a, r) => { const s = Math.sin(a), c = Math.cos(a); return Math.max(0.3, Math.min(r, s ? (Math.sign(s) * IN - x) / s : r, c ? (Math.sign(c) * IN - z) / c : r)); };
 /** The count, seen from beside the face of the one on the canvas or from above, not from behind his skull, with the one who waits always in the picture. h: his head; face, crown: where it looks, where its top points
- *  (unit); u: the head of the other one; w: how wide the screen is; side: +-1, the side it would rather be on; low: he has to lie above the thumb pads. at: the place chosen when the count began; without it, it is chosen now.
+ *  (unit); u: the head of the other one; w: how wide the screen is; side: +-1, the side it would rather be on; low: he has to lie above the thumb pads. Over the head of the other one there is room for the bars and for the count. at: the place chosen when the count began; without it, it is chosen now.
  *  Returns the place, the eye, the target and the field: { at: { a, d, y }, p, l, fov }. */
 export function bedside(h, face, crown, u, w, side, aspect, low = false, at = null) {
-  const base = lerp(60, 46, w), way = Math.atan2(h.x - u.x, h.z - u.z), gap = Math.hypot(h.x - u.x, h.z - u.z);
+  const base = lerp(60, 46, w), top = lerp(0.76, 1, w), way = Math.atan2(h.x - u.x, h.z - u.z), gap = Math.hypot(h.x - u.x, h.z - u.z);
   const see = (s) => {
     const p = { x: inside(h.x + Math.sin(s.a) * s.d), y: h.y + s.y, z: inside(h.z + Math.cos(s.a) * s.d) }, A = Math.atan2(h.x - p.x, h.z - p.z), B = Math.atan2(u.x - p.x, u.z - p.z) - A, m = A + Math.atan2(Math.sin(B), Math.cos(B)) / 2, sn = Math.sin(m), cs = Math.cos(m); let t = -0.3, need = 0;
     for (let i = 0; i < 3; i++) { // the two of them, and some air round them, fill the picture
       const S = Math.sin(t), C = Math.cos(t), eye = (q, y, air) => { const x = q.x - p.x, z = q.z - p.z, f = x * sn + z * cs, e = q.y + y - p.y, Z = Math.max(0.05, f * C + e * S); return [(e * C - f * S) / Z, (Math.abs(x * cs - z * sn) + air) / Z]; };
-      const [y1, x1] = eye(h, low ? -lerp(0.38, 0.22, w) : -0.16, 0.18), [y2, x2] = eye(u, 0.2, 0.26); need = Math.atan(Math.max(Math.abs(y1), Math.abs(y2), Math.max(x1, x2) / aspect)) * 2 / RAD; if (i < 2) t += (Math.atan(y1) + Math.atan(y2)) / 2;
+      const [y1, x1] = eye(h, low ? -lerp(0.54, 0.22, w) : -0.16, 0.18), [y3, x2] = eye(u, 0.2, 0.26), y2 = y3 > 0 ? y3 / top : y3; need = Math.atan(Math.max(Math.abs(y1), Math.abs(y2), Math.max(x1, x2) / aspect)) * 2 / RAD; if (i < 2) t += (Math.atan(y1) + Math.atan(y2)) / 2;
     }
     return { at: s, p, l: { x: p.x + sn * 2, y: p.y + Math.tan(t) * 2, z: p.z + cs * 2 }, fov: clamp(need, base, base + 14), over: need - base };
   };

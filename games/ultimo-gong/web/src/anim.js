@@ -334,9 +334,10 @@ export class Animator {
         }
         if (S.turn) at.y = clamp(at.y, this.sent.y - 0.05 * k, this.sent.y + 0.05 * k); // and then it goes round level
         const covered = (this.onGlove = a.type === 'body' ? foe.lowK > 0.5 : foe.guardK > 0.5);
-        const near = (a.type === 'straight' ? 0.148 : a.type === 'body' ? 0.135 : a.type === 'hook' ? 0.02 : 0.045) + (covered ? (a.type === 'hook' ? 0.05 : 0.10) : 0);
+        const up = a.type === 'upper' && !covered && !a.missed ? ss((a.t - hit) / 0.12) : 0; // under the chin, and up in front of the face that it has lifted: there the fist ends its way
+        const near = (a.type === 'straight' ? 0.148 : a.type === 'body' ? 0.135 : a.type === 'hook' ? 0.02 : 0.055 + 0.13 * up) + (covered ? (a.type === 'hook' ? 0.05 : 0.10) : 0);
         const sideways = a.type === 'hook' ? (a.side === 'L' ? 1 : -1) * (0.135 + (covered ? 0.05 : 0)) : 0;
-        const down = a.type === 'upper' ? -0.165 - (covered ? 0.03 : 0) : a.type === 'body' ? 0 : over ? 0.05 : S.turn ? -0.01 - clamp((at.y / this.rig.scale - 1.60) * 0.3, 0, 0.065) : -0.005; // a hook at a taller man goes to the jaw
+        const down = a.type === 'upper' ? (covered ? -0.195 : -0.125 + 0.22 * up) : a.type === 'body' ? 0 : over ? 0.05 : S.turn ? -0.01 - clamp((at.y / this.rig.scale - 1.60) * 0.3, 0, 0.065) : -0.005; // a hook at a taller man goes to the jaw
         // -n,-co points back to the attacker; his left is (co, -n)
         this.aimPos.set(at.x - n * near * k + co * sideways * k, at.y + down * k, at.z - co * near * k - n * sideways * k);
         const sh = this.rig.p['arm' + (this.g > 0 ? c : c === 'L' ? 'R' : 'L')], room = (this.aimPos.x - sh.x) * n + (this.aimPos.z - sh.z) * co - 0.34 * this.rig.scale; // too close to stretch the arm: hit from where the fist can be
@@ -365,7 +366,7 @@ export class Animator {
     if (!a.feint && strike > 0) {
       const k = clamp(strike), bow = Math.sin(Math.PI * k) * (a.t < hit ? 1 : 0), H = CH['han' + c];
       for (let i = 0; i < 3; i++) T[H + i] += S.arc[i] * bow;
-      this.aimW = a.t < hit ? k * k * (3 - 2 * k) : (1 - ss((a.t - hit) / (thru ? 0.10 : 0.12)));
+      this.aimW = a.t < hit ? k * k * (3 - 2 * k) : (1 - ss((a.t - hit - (a.type === 'upper' ? 0.05 : 0)) / (thru ? 0.10 : 0.12)));
       if (a.missed) this.aimW *= a.t < hit ? 1 : 0.6;
     }
     }
@@ -486,6 +487,7 @@ export class Animator {
     rig.root.x = B.x; rig.root.z = B.z;
     rig.solve(P);
     rig.mix(F.snap, 1 - ss(u / 0.42));
+    F.sink ??= Math.max(0, -rig.sole('L'), -rig.sole('R'), 0.055 * rig.scale - Math.min(rig.p.shinL.y, rig.p.shinR.y)); rig.ashore(F.sink * (1 - ss(u / 0.12))); // as deep as he lay, for a moment; then on the canvas
     if (u >= 1) { this.fall = null; this.key = ''; }
   }
 

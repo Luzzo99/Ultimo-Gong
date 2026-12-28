@@ -109,7 +109,7 @@ export class Boards {
   pair(p, f) {
     this.draw(0, (q) => {
       this.back(q, p.color, f.color, 0.7);
-      for (const [x, d] of [[0, p], [1, f]]) if (d.img) { const w = PW * 0.40, h = Math.min(PH * 1.15, (w * d.img.height) / d.img.width), W = (h * d.img.width) / d.img.height; q.save(); if (x) { q.translate(PW, 0); q.scale(-1, 1); } q.globalAlpha = 0.96; q.drawImage(d.img, 0, 0, d.img.width, d.img.height, -W * 0.04, PH - h * 0.92, W, h); q.restore(); }
+      for (const [x, d] of [[0, p], [1, f]]) if (d.img) { const w = PW * 0.40, h = Math.min(PH * 1.15, (w * d.img.height) / d.img.width), W = (h * d.img.width) / d.img.height; q.save(); if (x) { q.translate(PW, 0); q.scale(-1, 1); } q.globalAlpha = 0.96; q.drawImage(d.img, 0, 0, d.img.width, d.img.height, -W * 0.04, PH - h * 0.86, W, h); q.restore(); }
       const gr = q.createLinearGradient(0, PH * 0.62, 0, PH); gr.addColorStop(0, 'rgba(4,4,8,0)'); gr.addColorStop(0.55, 'rgba(4,4,8,.86)'); q.fillStyle = gr; q.fillRect(0, PH * 0.6, PW, PH * 0.4);
       this.line(q, 'VS', PW / 2, PH * 0.40, 170, this.look.ink || '#ffc85a', 200);
       this.line(q, p.name, PW * 0.24, PH * 0.85, 92, '#ffffff', PW * 0.44); this.line(q, f.name, PW * 0.76, PH * 0.85, 92, '#ffffff', PW * 0.44);

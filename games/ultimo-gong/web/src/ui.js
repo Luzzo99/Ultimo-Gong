@@ -19,7 +19,7 @@ import { frame, hand } from './camera.js';
 import { beat, own, seen, stop, TOUR } from './world.js';
 import { read } from './life.js';
 import { ALL_OF } from './season.js';
-import { ada, btn, clock, edges, face, G, glyph, grown, head, ico, levelNote, pick, picture, progress, punchSign, rankBadge, scores, seg, STEPS, tenBars } from './bits.js';
+import { ada, btn, clock, edges, face, G, glyph, grown, head, ico, levelNote, myPoster, pick, picture, progress, punchSign, rankBadge, scores, seg, STEPS, tenBars } from './bits.js';
 import { Pages } from './pages.js';
 import { CareerPages } from './pages-career.js';
 import { RingPages } from './pages-ring.js';
@@ -145,7 +145,7 @@ export class Ui {
   vs(me, f, c = null) {
     const h = CIRCUITS[f.circuit], p = c && c.stop, rule = c && c.rule && T.map.rules[c.rule.k] ? `. ${T.map.rules[c.rule.k][0]}` : '', name = c && c.net ? T.net.title : c && c.free ? T.free.title : c && c.season ? T.season.name(c.season) : p ? p.name : h.name, where = c && c.free ? T.free.rounds(c.rounds) : c && c.season ? `${T.season.fight(c.i + 1, ALL_OF)}${c.of > 1 ? `, ${T.map.round(c.step, c.of)}` : ''}${rule}` : p ? `${esc(p.city)}${c.of > 1 ? `, ${T.map.round(c.step, c.of)}` : ''}${rule}` : h.place.toLowerCase();
     const big = (t) => { t = t.replace(/\u00a0/g, ' '); const n = Math.max(...t.split(' ').map((x) => x.length)); return `<b${n > 9 ? ` style="--k:${(9 / n).toFixed(2)}"` : ''}>${esc(t)}</b>`; };
-    this.set(`<section class="screen versus" style="${p ? `--g:var(--${p.zone})` : G(f)}"><div class="half a"><img src="${card(me.id)}" alt=""><div>${big(me.name.split(' ')[0])}<span>${esc(me.name.split(' ').slice(1).join(' '))}</span></div></div><div class="mid"><div><b>${T.vs}</b><small>${esc(name)}<br>${where}</small></div></div><div class="half b"><img src="${card(f.id)}" alt=""><div>${big(f.nick)}<span>${c && c.net ? esc(f.sub) : `${esc(f.first)} ${esc(f.last)}`}</span></div></div><div class="ink"><i id="vsbar"></i></div></section>`);
+    this.set(`<section class="screen versus" style="${p ? `--g:var(--${p.zone})` : G(f)}"><div class="half a"><img src="${me.key === 'me' ? myPoster(me.id) : card(me.id)}" alt=""><div>${big(me.name.split(' ')[0])}<span>${esc(me.name.split(' ').slice(1).join(' '))}</span></div></div><div class="mid"><div><b>${T.vs}</b><small>${esc(name)}<br>${where}</small></div></div><div class="half b"><img src="${card(f.id)}" alt=""><div>${big(f.nick)}<span>${c && c.net ? esc(f.sub) : `${esc(f.first)} ${esc(f.last)}`}</span></div></div><div class="ink"><i id="vsbar"></i></div></section>`);
   }
   /** Who is there for the sparring today, while he puts his gloves on. */
   mate(id, f) { this.set(`<section class="screen ringmate"><img src="${card(id)}" alt=""><div><small>${T.sparring}</small><h1>${esc(f.nick)}</h1><p>${esc(f.first)} ${esc(f.last)}</p><q>${esc(f.line)}</q></div><div class="ink"><i id="vsbar"></i></div></section>`); }

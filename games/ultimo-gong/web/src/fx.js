@@ -111,7 +111,7 @@ class Trail {
 
 /** What a punch on its way shows: the glove that throws it, how near it is, its kind, and whether it has left: from there on it cannot follow the head. Feints stay dark. */
 export function signal(b, rem = 0) { const a = b.act; return !a || a.k !== 'punch' || a.done || a.feint || !a.opt.tell ? null : { side: a.side, k: Math.min(1, Math.max(0, (a.t + rem) / a.hit)), kind: a.type === 'body' ? 'body' : a.opt.pierce ? 'pierce' : 'n', sent: !!a.aim }; }
-const LIGHT = { n: ['#ffa63d', '#ffdf9a'], body: ['#3d8bff', '#8cc0ff'], pierce: ['#ff3b26', '#ff7a5c'], go: ['#28d07c', '#48f09a'] }; // coming, and sent; go: a mitt that waits for a punch
+const LIGHT = { n: ['#ff962a', '#ffac3c'], body: ['#3d8bff', '#6aa8ff'], pierce: ['#ff3b26', '#ff7a5c'], go: ['#28d07c', '#48f09a'] }; // coming, and sent; go: a mitt that waits for a punch
 /** Lights one glove, or lets it fade. q: signal(), or null for a dark glove. k: how strong. */
 export function shine(mat, q, k, dt) {
   const g = mat.userData.u, to = q ? (0.55 + 0.9 * q.k) * (q.sent ? 1.5 : 1) * k : 0;
@@ -140,10 +140,10 @@ export class Fx {
       const s = 1.2 + r() * (2.2 + k * 3.4), red = blood && this.blood && r() < 0.30 + (special ? 0.2 : 0);
       this.drops.put(pos.x + (r() - 0.5) * 0.06, pos.y + (r() - 0.5) * 0.06, pos.z + (r() - 0.5) * 0.06, dir.x * s + (r() - 0.5) * 2.6, dir.y * s + r() * 2.4 - 0.3, dir.z * s + (r() - 0.5) * 2.6, 0.30 + r() * 0.26, red ? 0.0040 + r() * 0.0050 : 0.0022 + r() * 0.0034, red ? [0.30, 0.012, 0.012] : [0.92, 0.95, 1.0]);
     }
-    const L = Math.hypot(dir.x, dir.y, dir.z) || 1, fan = Math.round(6 + Math.min(1, k) * (body ? 3 : 8));
+    const L = Math.hypot(dir.x, dir.y, dir.z) || 1, H = Math.hypot(dir.x, dir.z) || 1, up = dir.y > L * 0.6, off = up ? ((through ? 1 : -1) * 0.13) / H : 0, fan = Math.round(6 + Math.min(1, k) * (body ? 3 : 8));
     for (let i = 0; i < fan; i++) { // the long ones: fast, along the punch, gone in a moment
-      const s = (3.2 + r() * 3.6) * (0.75 + 0.35 * k), wide = s * 0.62, x = (dir.x / L) * s + (r() - 0.5) * wide, y = (dir.y / L) * s + (r() - 0.35) * wide, z = (dir.z / L) * s + (r() - 0.5) * wide, q = 0.02 + r() * 0.02; // q: seconds that it has already flown
-      this.drops.put(pos.x + x * q, pos.y + y * q, pos.z + z * q, x, y, z, 0.10 + r() * 0.12, 0.0016 + r() * 0.0022, [1.05, 0.97, 0.86]);
+      const s = (3.2 + r() * 3.6) * (0.75 + 0.35 * k) * (up ? 0.6 : 1), wide = s * 0.62, x = (dir.x / L) * s + (r() - 0.5) * wide, y = (dir.y / L) * s + (r() - 0.35) * wide, z = (dir.z / L) * s + (r() - 0.5) * wide, q = 0.02 + r() * 0.02; // q: seconds that it has already flown
+      this.drops.put(pos.x + dir.x * off + x * q, pos.y + y * q, pos.z + dir.z * off + z * q, x, y, z, 0.10 + r() * 0.12, 0.0016 + r() * 0.0022, up ? [0.72, 0.68, 0.62] : [1.05, 0.97, 0.86]); // an uppercut throws them up behind the head that it lifts, not across the face
     }
   }
   block(pos, power) { this.cards.put(0, pos, 0.09 + power * 0.010, [0.9, 1.0, 1.3], 0.08); }

@@ -211,7 +211,7 @@ export function gloveMaterial(look, wear = worn()) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + (1.0 - vAo) * 0.4 + gStrap * 0.18, 0.05, 1.0);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         ${GRAIN('(abs(vObjN.y) > abs(vObjN.x) ? vObj.xz : vObj.yz) * 15.0', '0.16')}`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlowCol * uGlow * (0.25 + pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0));')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlowCol * min(uGlow, 1.5) * (0.04 + 0.12 * pc + 0.85 * pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.4));')
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= vAo; reflectedLight.indirectSpecular *= vAo * vAo; reflectedLight.directSpecular *= mix(0.3, 1.0, vAo);');
     if (d) s.fragmentShader = s.fragmentShader.replace('varying float vAo; varying vec2 vPanel;', FOIL.head + '\n        varying float vAo; varying vec2 vPanel;').replace('diffuseColor.rgb = pc * mix(0.25, 1.0, vAo);', 'diffuseColor.rgb = pc * mix(0.25, 1.0, vAo);\n        ' + FOIL.color)
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, uFoilK.x, gFoil); metalnessFactor = mix(metalnessFactor, uFoilK.y, gFoil);')
@@ -241,7 +241,7 @@ export function mittMaterial(look) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 zone; varying vec3 vZone;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvZone = zone;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uA, uB, uC, uGlowCol; uniform float uGlow; varying vec3 vZone;\n' + CUT)
       .replace('#include <color_fragment>', 'diffuseColor.rgb = mix(mix(uA, uB, cut(vZone.y, 0.5)), uC, cut(vZone.z, 0.5));')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlowCol * uGlow * (0.35 + 1.1 * (vZone.y + vZone.z));');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uGlowCol * min(uGlow, 1.1) * (0.06 + 0.42 * (vZone.y + vZone.z) + 0.8 * pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0));');
   };
   return m;
 }

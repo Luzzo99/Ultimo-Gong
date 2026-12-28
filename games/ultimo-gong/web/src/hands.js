@@ -229,7 +229,7 @@ export function wrapMaterial(look, skin, wear = wound()) {
         reflectedLight.indirectDiffuse *= mix(vec3(gLight), vec3(1.0), mix(vec3(0.16, 0.13, 0.10) * uCloth[0], vec3(0.12, 0.05, 0.03), gSkin)); reflectedLight.indirectSpecular *= gLight * gLight * mix(0.35, 1.0, gSkin);
         reflectedLight.directSpecular *= mix(0.25, 1.0, gLight) * mix(0.45, 1.0, gSkin);
         float edge = 1.0 - saturate(dot(normalize(vViewPosition), normal));
-        totalEmissiveRadiance += uRim * edge * edge * edge * gLight + uGlowCol * uGlow * (0.25 + edge * edge);`)
+        totalEmissiveRadiance += uRim * edge * edge * edge * gLight + uGlowCol * min(uGlow, 1.5) * (0.04 + 0.12 * diffuseColor.rgb + 0.85 * edge * edge);`)
       .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(0.0), uGhost);\n#include <opaque_fragment>');
     bounced(s, 'gLight');
   };

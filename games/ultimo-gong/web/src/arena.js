@@ -51,7 +51,7 @@ function ring(A, px) {
     // The weave itself is told by the shader, and is gone a few steps away. From there on a cloth is told by its thick threads, some paler and some darker than the others, through the paint as well.
     for (let i = 0; i < 9000; i++) { const l = 5 + rnd() * rnd() * 62, t = 0.5 + rnd() * 0.6, x = 60 + rnd() * (w - 120), y = 60 + rnd() * (w - 120), k = 0.016 + rnd() * 0.034; g.fillStyle = rnd() < 0.5 ? `rgba(255,250,240,${k.toFixed(3)})` : `rgba(24,18,14,${(k * 1.5).toFixed(3)})`; if (i % 2) g.fillRect(x, y, Math.min(l, w - 60 - x), t); else g.fillRect(x, y, t, Math.min(l, w - 60 - y)); }
     for (let i = 0; i < 60; i++) blot(g, w * (0.2 + rnd() * 0.6), w * (0.2 + rnd() * 0.6), 8 + rnd() * 26, '46,36,30', 0.10);
-    for (let i = 0; i < 26; i++) { const x = w * (0.15 + rnd() * 0.7), y = w * (0.15 + rnd() * 0.7), r = 1.5 + rnd() * 5; blot(g, x, y, r * 2, '96,30,22', 0.34); for (let j = 0; j < 4; j++) blot(g, x + (rnd() - 0.5) * r * 7, y + (rnd() - 0.5) * r * 7, r * (0.3 + rnd() * 0.5), '96,30,22', 0.34); }
+    for (let i = 0; i < 26; i++) { const x = w * (0.15 + rnd() * 0.7), y = w * (0.15 + rnd() * 0.7), r = 1.5 + rnd() * 5; blot(g, x, y, r * 2, '66,58,50', 0.17); for (let j = 0; j < 4; j++) blot(g, x + (rnd() - 0.5) * r * 7, y + (rnd() - 0.5) * r * 7, r * (0.3 + rnd() * 0.5), '66,58,50', 0.17); } // water and dust that have dried: grey, or it is blood
   });
   map.anisotropy = 8;
   const floorMat = groundMaterial(map), top = new THREE.Mesh(new THREE.PlaneGeometry(7.1, 7.1), floorMat);

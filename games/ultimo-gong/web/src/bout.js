@@ -11,7 +11,7 @@ import { isDodge, turnOf } from './moves.js';
 import { hasteOf, newPair, watch } from './pair.js';
 import { ADA, LOOKS } from './looks.js';
 import { Fx, shine, signal } from './fx.js';
-import { damageAt, FACE_UV, healFace } from './skin.js';
+import { cutAt, damageAt, FACE_UV, healFace } from './skin.js';
 import { aside, bedside, cutBack, Follow, hand, inside, ride, room, sceneOver, seat, upright, within } from './camera.js';
 import { reveal } from './stage.js';
 import { cue } from './audio.js';
@@ -105,7 +105,7 @@ export class Bout {
     const w = this.arena.boards; if (!w) return;
     const p = { name: this.pl.name.split(' ').pop().toUpperCase(), color: this.A.look.gloves.main, img: null }, f = { name: (this.spec.last || this.spec.nick).toUpperCase(), color: this.B.look.gloves.main, img: null };
     w.pair(p, f); w.say('ROUND 1', this.arena.A.ring.words[1]);
-    let n = 2; for (const [d, id] of [[p, this.pl.id], [f, this.spec.id]]) { const im = new Image(), end = () => { if (!--n && !this.gone) w.pair(p, f); }; im.onload = () => { d.img = im; end(); }; im.onerror = end; im.src = (d === p && OWN_FACE.url) || `assets/cards/${faceOf(id)}.webp`; }
+    let n = 2; for (const [d, id] of [[p, this.pl.id], [f, this.spec.id]]) { const im = new Image(), end = () => { if (!--n && !this.gone) w.pair(p, f); }; im.onload = () => { d.img = im; end(); }; im.onerror = end; im.src = (d === p && this.pl.key === 'me' && OWN_FACE.poster) || `assets/cards/${faceOf(id)}.webp`; }
   }
 
   who(w) { return w === 'p' ? { an: this.a, F: this.A, m: this.match.p } : { an: this.b, F: this.B, m: this.match.f }; }
@@ -279,9 +279,9 @@ export class Bout {
       const from = e.side === 'L' ? 'R' : 'L', near = Math.random() < 0.8 ? from : from === 'L' ? 'R' : 'L';
       const spot = { straight: ['nose', 'eye' + near, 'cheek' + near, 'mouth'], hook: ['cheek' + from, 'eye' + from, 'brow' + from, 'jaw' + from], upper: ['mouth', 'jaw' + near, 'nose'] }[e.type] || ['nose'];
       const [a, b] = FACE_UV[spot[Math.floor(Math.random() * spot.length)]], j = () => (Math.random() - 0.5) * 0.014, M = T.F.skinMat;
-      damageAt(M, a + j(), b + j(), 0.034, 0.14 + p * 0.20, 2);
-      if (p > 0.35) damageAt(M, a + j(), b + j(), 0.026, 0.05 + p * 0.16, 0);
-      if (this.set.blood && (p > 0.7 || T.m.hp < T.m.max * 0.45)) damageAt(M, a + j(), b + j(), 0.010 + Math.random() * 0.012, 0.30 + p * 0.3, 1);
+      damageAt(M, a + j(), b + j(), 0.040, 0.12 + p * 0.16, 2, { cap: 0.62 });
+      if (p > 0.35) damageAt(M, a + j(), b + j(), 0.030, 0.05 + p * 0.14, 0, { cap: 0.5 });
+      if (this.set.blood && (p > 0.7 || T.m.hp < T.m.max * 0.45)) cutAt(M, e.type === 'hook' ? 'brow' + from : Math.random() < 0.6 ? 'nose' : 'mouth', p);
     }
     // Ripple in bind space.
     const J = T.F.J, q = e.body ? J.chest : J.head;
@@ -408,9 +408,9 @@ export class Bout {
       C.t += real;
       if (C.k === 'special') {
         // Low, past the opponent's flank, looking up at the player who coils and rises.
-        const s = Math.sin(c.yaw), k = Math.cos(c.yaw), u = clamp(C.t / 1.1), sd = m.p.south ? -1 : 1, r = lerp(2.75, 2.25, w), at = (C.at ||= stand(c.x, c.z, r, [0, 0.2, -0.2, 0.4, -0.4, 0.65].map((v) => [c.yaw + sd * (Math.PI / 2 + lerp(0.98, 0.42, w) + v), Math.abs(v)]))), a = at.a + sd * u * lerp(0.14, -0.16, w), d = Math.min(at.d, lerp(r, lerp(2.35, 1.95, w), u));
+        const s = Math.sin(c.yaw), k = Math.cos(c.yaw), u = clamp(C.t / 1.1), sd = m.p.south ? -1 : 1, r = lerp(2.90, 2.25, w), at = (C.at ||= stand(c.x, c.z, r, [0, 0.2, -0.2, 0.4, -0.4, 0.65].map((v) => [c.yaw + sd * (Math.PI / 2 + lerp(0.40, 0.42, w) + v), Math.abs(v)]))), a = at.a + sd * u * lerp(-0.22, -0.16, w), d = Math.min(at.d, lerp(r, lerp(2.35, 1.95, w), u));
         t1.set(inside(c.x + Math.sin(a) * d), lerp(0.66, 1.06, u), inside(c.z + Math.cos(a) * d)); const B = this.A.rig.anchor.body, q = lerp(0.42, 0.30, w); t2.set(lerp(c.x + s * 0.10, B.x, q), lerp(1.06, 1.38, u), lerp(c.z + k * 0.10, B.z, q));
-        e.aim(t1, t2, lerp(60, 46, w) + Math.min(12, (r - at.d) * 9), -0.05 * sd); sp = 8; this.lightYaw = Math.atan2(t1.x - c.x, t1.z - c.z);
+        const f0 = lerp(60, 46, w) + Math.min(12, (r - at.d) * 9), H = [this.A.rig.anchor.head, this.B.rig.anchor.head], f = f0 + abreast(t1, t2, f0, this.stage.aspect, ...H); e.aim(t1, t2, f + upright(t1, t2, f, H), -0.05 * sd); sp = 8; this.lightYaw = Math.atan2(t1.x - c.x, t1.z - c.z);
         if (!C.cut) { C.cut = true; e.cut(); }
         if (sceneOver(C, m.p.act && m.p.act.k === 'special' ? m.p.act : null, real)) this.cine = null;
       } else if (C.k === 'finish') {
@@ -424,7 +424,8 @@ export class Bout {
         if (C.then) { if ((C.tail += real) > 0.62) { this.cine = C.then; this.cine.yaw = c.yaw; } } else if (!x) this.cine = null;
       } else if (C.k === 'down') {
         const T = this.who(C.who), W2 = this.who(C.who === 'p' ? 'f' : 'p').F.rig.anchor.head, down = T.an.fall && !T.an.fall.up, body = down ? t3.copy(T.an.fall.rag.at('chest')).lerp(T.an.fall.rag.at('top'), 0.5) : T.F.rig.anchor.body;
-        if (C.t < 2.35) { // the fall: past the shoulder of the one who hit, more from the side on a wide screen
+        if (down) { const p = T.an.fall.rag.at('top'); C.v = Math.max(C.h ? C.h.distanceTo(p) / Math.max(real, 0.001) : 9, (C.v || 0) * Math.exp(-real * 12)); (C.h ||= p.clone()).copy(p); }
+        if (C.t < 2.35 || (down && !C.cut2 && C.t < 2.95 && C.v > 0.4)) { // the fall, until his head lies still: past the shoulder of the one who hit, more from the side on a wide screen
           const r = lerp(3.05, 2.75, w), off = lerp(0.60, 1.20, w), way = C.yaw + (C.who === 'p' ? Math.PI : 0);
           const at = (C.at ||= { x: c.x, z: c.z, ...stand(c.x, c.z, r, [0, 0.25, 0.5, 0.8, 1.1, -0.2].flatMap((v) => [[way + C.side * (off + v), Math.abs(v)], [way - C.side * (off + v), Math.abs(v) + 0.05]]), 0.45, hidden(c, way)) }), a = at.a + C.side * C.t * 0.06 + (C.go ||= 0), q = lerp(0.92, 0.75, w);
           t1.set(inside(at.x + Math.sin(a) * at.d), 0.80 + (r - at.d) * 0.7, inside(at.z + Math.cos(a) * at.d));
@@ -435,10 +436,10 @@ export class Bout {
           const h = T.F.rig.anchor.head, r = lerp(2.75, 2.5, w), B = T.an.fall || T.an.base, at = (C.at3 ||= { x: B.x, z: B.z, ...stand(B.x, B.z, r, [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.3, -1.3].map((v) => [(C.at2 ? C.at2.a : C.yaw) + v, Math.abs(v)]), 0.7) }), f = lerp(56, 42, w) + Math.min(12, (r - at.d) * 9);
           t1.set(inside(at.x + Math.sin(at.a) * at.d), 0.95 + (r - at.d) * 0.5, inside(at.z + Math.cos(at.a) * at.d)); t2.set(h.x, Math.max(0.45, h.y * 0.56) - (C.who === 'p' ? lerp(0.12, 0, w) : 0), h.z);
           const top = Math.max(h.y, lerp(h.y, 1.66 * T.F.rig.scale, T.an.fall ? clamp((T.an.fall.up - 0.1) / 0.7) : 1)); // it goes up a little before him
-          e.aim(t1, t2, f + upright(t1, t2, f, [{ x: h.x, y: top, z: h.z }])); sp = 4.6;
+          e.aim(t1, t2, f + upright(t1, t2, f, [{ x: h.x, y: top, z: h.z }, W2])); sp = 4.6;
         } else { // the count: beside the face of the one on the canvas, or above it, the other one waiting in the distance (the player lies higher, above the thumb pads)
           const h = T.an.fall.rag.at('top'), q = this.spot(C), Q = T.F.rig.q.head, A = this.stage.aspect, low = C.who === 'p', at = (C.at2 ||= bedside(h, t1.set(0, 0, 1).applyQuaternion(Q), t2.set(0, 1, 0).applyQuaternion(Q), { x: q.x, y: W2.y, z: q.z }, w, C.side, A, low).at), S = bedside(h, null, null, W2, w, C.side, A, low, at);
-          t1.copy(S.p); t1.y += (C.t - 2.35) * 0.012; t2.copy(S.l); e.aim(t1, t2, S.fov, C.side * 0.03); if (!C.cut2) { C.cut2 = true; e.cut(); } sp = 2.5;
+          t1.copy(S.p); t1.y += (C.t - 2.35) * 0.012; t2.copy(S.l); e.aim(t1, t2, S.fov, C.side * 0.03); if (!C.cut2) { C.cut2 = C.t; e.cut(); } sp = lerp(6, 2.5, clamp(C.t - C.cut2));
         }
         this.lightYaw = Math.atan2(t1.x - t2.x, t1.z - t2.z);
         // The one who is still up goes to wait where there is room, his eyes on the other.

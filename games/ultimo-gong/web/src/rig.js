@@ -29,10 +29,11 @@ export const PARENT = {
   thighL: 'pelvis', shinL: 'thighL', footL: 'shinL', toeL: 'footL', thighR: 'pelvis', shinR: 'thighR', footR: 'shinR', toeR: 'footR',
 };
 const MAIN = Object.keys(PARENT);
+const SOLE = [[-0.035, -0.015, 0.047], [-0.045, 0.115, 0.045]]; // heel and ball of the foot: height and depth from the ankle, half the thickness under them
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const Q = () => new THREE.Quaternion();
 const m4 = new THREE.Matrix4(), one = V(1, 1, 1), ax = V(), ay = V(), az = V();
-const t1 = V(), t2 = V(), t3 = V(), t4 = V(), q1 = Q(), q2 = Q(), q3 = Q(), e1 = new THREE.Euler();
+const t1 = V(), t2 = V(), t3 = V(), t4 = V(), q1 = Q(), q2 = Q(), q3 = Q(), e1 = new THREE.Euler(), f1 = V(), f2 = V(), f3 = V(), f4 = V();
 
 /** Quaternion of the frame with Y along `dir` and X close to `nor`. */
 function frame(dir, nor, out) {
@@ -283,6 +284,24 @@ export class Rig {
       this.q[n].copy(this.q[PARENT[n]]).multiply(cur[n]);
       this.p[n].copy(this.off[n]).applyQuaternion(this.q[PARENT[n]]).add(this.p[PARENT[n]]);
     }
+    return this;
+  }
+
+  /** The height of the lowest point of a sole, metres from the canvas. */
+  sole(s) { const { q, scale: k } = this; let low = 9; for (const [y, z, w] of SOLE) low = Math.min(low, t1.set(0, y * k, z * k).applyQuaternion(q['foot' + s]).y - w * k); return low + this.p['foot' + s].y; }
+  /** After mix: legs that swing from lying to kneeling would pass through the canvas. A foot comes up until its sole lies on it, the knee bends the way it
+   *  points, and if a knee is then the lowest thing of all (he lay on his face) the whole body is pushed up on it. Bones are turned by as little as that
+   *  takes, so nothing jumps when it begins or ends. allow: how deep he may be, metres. */
+  ashore(allow = 0) {
+    const { p, q, off, len } = this, least = 0.055 * this.scale - allow, was = this._sole || (this._sole = { L: 0, R: 0 }); for (const s of 'LR') was[s] = this.sole(s);
+    const leg = (s, up) => { const hip = p['thigh' + s], shin = p['shin' + s], foot = f1.copy(p['foot' + s]); foot.y += Math.max(0, -allow - up - was[s]); const out = f2.subVectors(shin, hip), way = f3.subVectors(foot, hip).normalize(); out.addScaledVector(way, -out.dot(way)); if (out.lengthSq() < 1e-6) out.set(0, 1, 0); twoBone(hip, foot, len['thigh' + s], len['shin' + s], out, f4, t4); return least - up - f4.y; };
+    let up = Math.max(0, leg('L', 0), leg('R', 0)); if (up) for (let a = 0, b = (up = Math.min(0.5, up)), i = 0; i < 9; i++) { const c = (a + b) / 2; if (Math.max(leg('L', c), leg('R', c)) > 0) a = c; else b = up = c; }
+    for (const s of 'LR') {
+      if (was[s] + up >= -allow) continue; leg(s, up); const knee = p['shin' + s], foot = p['foot' + s];
+      q['thigh' + s].premultiply(q1.setFromUnitVectors(t1.subVectors(knee, p['thigh' + s]).normalize(), t2.subVectors(f4, p['thigh' + s]).normalize()));
+      q['shin' + s].premultiply(q1.setFromUnitVectors(t1.subVectors(foot, knee).normalize(), t2.subVectors(f1, f4).normalize())); knee.copy(f4); foot.copy(f1); p['toe' + s].copy(off['toe' + s]).applyQuaternion(q['foot' + s]).add(foot);
+    }
+    if (up) for (const n of MAIN) p[n].y += up;
     return this;
   }
 
