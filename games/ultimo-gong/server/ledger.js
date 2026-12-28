@@ -42,8 +42,8 @@ export function entry(a, what, cur, n, key, more = {}) {
   if (!(CUR.includes(cur) || cur === 'monete') || !Number.isSafeInteger(a[cur] + n) || (n < 0 && a[cur] + n < 0 && what !== 'refund')) throw new Error('ledger'); a[cur] += n;
   const e = { n: ++a.n, at: a.clock, what, [cur]: n, left: a[cur], key, ...more }, paid = use(a, cur); if (paid && what !== 'refund') e.paid = paid; a.ledger.push(e); return e;
 }
-/** What has been paid for and not used, of what a career calls 'coins', its Monete, or 'gems': this, and only this, can go there. No Monete while the Coins are below zero: a refund has taken back some that were in the career already, and they are earned back first. */
-export const bought = (a, cur) => { const k = BAG[cur]; return cur === 'coins' && a.coins < 0 ? 0 : Math.max(0, Math.min(a[k], a.orders.reduce((n, x) => n + (x.state === 'paid' && unit(x) === k ? x.left || 0 : 0), 0))); };
+/** What has been paid for and not used, of what a career calls 'coins', its Monete, or 'gems': this, and only this, can go there. While the Coins are below zero a refund has taken back Monete that were in the career already: as many of those that wait here stay, until they are earned back, and the others are free. For gems it is the same by itself: they have one balance. */
+export const bought = (a, cur) => { const k = BAG[cur]; return Math.max(0, (cur === 'coins' ? Math.min(0, a.coins) : 0) + Math.min(a[k], a.orders.reduce((n, x) => n + (x.state === 'paid' && unit(x) === k ? x.left || 0 : 0), 0))); };
 /** Monete or gems that leave this account for the career on the phone, one way, and once for each key: asked again it is the same answer, and nothing more goes. The bought ones go, from the oldest order; the gems that were earned here stay. */
 export function carry(a, now, { key, cur, n }) {
   upgrade(a).clock = Math.max(a.clock, Math.floor(now)); if (typeof key !== 'string' || !CARRY.test(key) || !CUR.includes(cur)) return no('key'); const was = Object.hasOwn(a.carried, key) && a.carried[key]; if (was) return was[0] === cur ? { carried: { cur, n: was[1] }, again: true } : no('key');

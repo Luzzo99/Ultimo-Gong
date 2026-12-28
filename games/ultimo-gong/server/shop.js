@@ -10,8 +10,8 @@ import { career, tick } from './training.js';
 const ORDERS = 10, MOVES = 12; // orders and movements that the page shows
 
 // ---- prices ---------------------------------------------------------------------------------------
-/** The line of the price list that is good for a ware, or null when it is not sold by itself. What the career teaches for nothing is never sold for gems or money. */
-function line(w, C) { const P = C.market.prices, p = w && !w.part && (P[w.id] || P[w.tier] || P[w.kind]); return !p ? null : w.school ? (p.coins ? { coins: p.coins } : null) : p; }
+/** The line of the price list that is good for a ware, or null when it is not sold by itself. What the career teaches for nothing is never sold for gems or money. P: another list than today's. */
+function line(w, C, P = C.market.prices) { const p = w && !w.part && (P[w.id] || P[w.tier] || P[w.kind]); return !p ? null : w.school ? (p.coins ? { coins: p.coins } : null) : p; }
 /** What can be had for money. Of the shops of the apps every single thing has to be written in their consoles too: only what is in C.market.till. The provider that pretends sells everything, unless it is asked to do as they do (C.strict). */
 const tilled = (id, C) => (C.trial && !C.strict) || C.market.till.includes(id);
 /** What is for ever once it has been paid, and what there is in it. Coins and gems are used up. */
@@ -98,12 +98,13 @@ export function watched(a, now, body, C, app = false) {
 
 // ---- orders in real money ----------------------------------------------------------------------------------
 const waiting = (x) => x.state === 'open' || x.state === 'old', fine = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
-/** What an order would give today, or null: { name, cents, gives, worth: the gems that stand for each thing, should it be his already when the money arrives }. paid: the money has come already, and then what is not on sale any more, or not for money, is honoured too: at what it is worth. */
+/** What an order would give today, or null: { name, cents, gives, worth: the gems that stand for each thing, should it be his already when the money arrives }. paid: the money has come already, and then nothing that there is in the game is refused: what is not on sale any more, or not
+ *  for money, costs what it did before anybody put other numbers over config.js (M.first, live.js), or what it is worth in gems, or the least that a shop takes. */
 function goods(a, what, C, now, paid = false) {
   const M = C.market, shut = !paid && (M.off.includes(what) || !tilled(what, C)); if (what === M.noads.id) return shut ? null : { name: T.ads.name, cents: M.noads.eur, gives: { ids: [what] }, worth: { [what]: Math.ceil((M.noads.eur * 100) / 99) }, lack: has(a, what) ? 0 : 1 };
   const g = M.gems.find((p) => p.id === what), c = M.coins.find((p) => p.id === what); if (g || c) return shut ? null : { name: g ? `${g.name}, ${fine(g.gems)} gemme` : `${fine(c.coins)} Monete per la carriera`, cents: (g || c).eur, gives: g ? { gems: g.gems } : { monete: c.coins } }; // the packs of 'coins' are Monete for the career: never Coins of this account
-  const w = ware(what), p = price(a, what, C, now), l = line(w, C), eur = l?.eur || (paid && (p?.cents || l?.gems)); if (!p || shut || !eur) return null; const ids = leaves(what), worth = share(l.gems || Math.ceil((eur * 100) / 99), ids, 'gems', C); for (const id of ids) worth[id] ||= 1;
-  return { name: w.name || T.finishers[w.ref]?.name || what, cents: eur, gives: { ids }, worth, lack: p.lack.length };
+  const w = ware(what); if (!w || shut) return null; const l = line(w, C), old = paid && !l?.eur ? line(w, C, M.first || M.prices) : null, eur = l?.eur || (paid && (old?.eur || price(a, what, C, now)?.cents || 99)); if (!eur) return null; const ids = leaves(what), worth = share(l?.gems || old?.gems || Math.ceil((eur * 100) / 99), ids, 'gems', C); for (const id of ids) worth[id] ||= 1;
+  return { name: w.name || T.finishers[w.ref]?.name || what, cents: eur, gives: { ids }, worth, lack: ids.filter((id) => !has(a, id)).length };
 }
 const same = (x, o) => x.what === o.what && x.cents === o.cents && x.provider === o.provider && x.terms === o.terms && JSON.stringify([x.gives, x.worth]) === JSON.stringify([o.gives, o.worth]);
 /** An order as its owner sees it. eur: cents. left: how much of what it gave is not spent yet, or with career not carried yet. wait: whoever sells has said that somebody else has still to pay it. */

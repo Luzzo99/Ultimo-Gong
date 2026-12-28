@@ -4,7 +4,7 @@
 // { prices: { ware, rank or kind: { coins?, gems?, eur? } }, off: [ids], till: [ids], offers: [{ id, what, off, from, to, title? }], goals: [those of the day and of the week, in the place of the ones there were], events: [{ id, title, words?,
 //   count, n, coins?, gems?, from, to }], reward: { coins?, day? }, ads: { on?, first?, every?, day?, banner? }, stop: { shop?, ads?, online? }, min: { ios?, android? }, news: [{ id, title, text, url?: https, from?, to? }], cap: cents a month,
 //   career: the numbers of the career, of those in web/src/economy.js only the ones that change, with the same names, and off: [what it does not offer for now]; from a quarter to four times what is written there }
-// from and to can be a date too, '2027-03-01T18:00:00Z'. What is not there stays as it is in config.js.
+// from and to can be a date too, '2027-03-01T18:00:00Z'. What is not there stays as it is in config.js. The prices of config.js are kept beside the new ones (market.first): what was paid for at those is given also when it has no price in money any more (goods(), in shop.js).
 import { blend as career } from '../web/src/economy.js';
 import { WARES, ware } from '../web/src/wares.js';
 
@@ -22,7 +22,7 @@ const span = (x, where) => { const out = { ...x, ...('from' in x && { from: time
 export function blend(C, text) {
   if (typeof text !== 'string' || text.length > MOST) fail('too long'); let x; try { x = JSON.parse(text); } catch { fail('not JSON'); } const any = () => true, M = C.market, sold = (k) => KIND.has(k) || (!!ware(k) && !ware(k).part);
   only(x, { prices: plain, off: any, till: any, offers: any, goals: any, events: any, reward: plain, ads: plain, stop: plain, min: plain, news: any, cap: (n) => whole(n, 0, 1000000), career: plain }, 'live'); const m = { ...M }, out = { ...C, market: m };
-  if (x.prices) { m.prices = { ...M.prices }; for (const [k, p] of Object.entries(x.prices)) { if (!sold(k)) fail(`prices.${k}: not known`); only(p, { coins: (n) => whole(n, 1, 1e7), gems: (n) => whole(n, 1, 1e6), eur: (n) => whole(n, 49, 99999) }, `prices.${k}`); if (!Object.keys(p).length) fail(`prices.${k}: empty`); m.prices[k] = p; } }
+  if (x.prices) { m.first = M.first || M.prices; m.prices = { ...M.prices }; for (const [k, p] of Object.entries(x.prices)) { if (!sold(k)) fail(`prices.${k}: not known`); only(p, { coins: (n) => whole(n, 1, 1e7), gems: (n) => whole(n, 1, 1e6), eur: (n) => whole(n, 49, 99999) }, `prices.${k}`); if (!Object.keys(p).length) fail(`prices.${k}: empty`); m.prices[k] = p; } }
   const packs = [...M.gems, ...M.coins].map((p) => p.id), priced = (k) => { const w = ware(k), p = w && !w.part && (m.prices[k] || m.prices[w.tier] || m.prices[w.kind]); return !!p?.eur && !w.school; };
   if (x.off) m.off = list(x.off, 'off', (k, at) => (packs.includes(k) || k === M.noads.id || ware(k) ? k : fail(`${at}: ${k}`)), 500); if (x.till) m.till = list(x.till, 'till', (k, at) => (packs.includes(k) || k === M.noads.id || priced(k) ? k : fail(`${at}: ${k}`)), 200); else for (const k of M.till) if (!packs.includes(k) && k !== M.noads.id && !priced(k)) fail(`prices: ${k} is in the till and has no eur`);
   if (x.offers) m.offers = list(x.offers, 'offers', (o, at) => span(needs(only(o, { id, what: sold, off: (n) => whole(n, 5, 80), from: moment, to: moment, title: words(40) }, at), ['id', 'what', 'off', 'from', 'to'], at), at));
