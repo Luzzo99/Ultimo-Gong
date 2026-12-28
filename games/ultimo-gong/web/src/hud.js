@@ -18,7 +18,7 @@ const place = (e, q, shade) => { const s = e.style; s.width = s.height = `${(q.r
 export class Hud {
   /** root: under the touch surface; nothing in there can be touched. top: above it, for the clock, that pauses. */
   constructor(root, top, { pause }) { Object.assign(this, { root, top, last: {}, timers: new Set(), tipsLeft: {}, keys: false, sign: '', at: null, act: { pause } }); }
-  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.game = this.gauge = this.zones = this.queueEl = this.breath = this.bar = this.cueEl = this.riseEl = this.hintEl = this.gritEl = this.pauseB = this.glowEl = this.askEl = this.badge = this.knobEl = this.deedEl = this.thirdEl = null; this.ruleMax = 0; }
+  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.game = this.gauge = this.zones = this.queueEl = this.breath = this.bar = this.cueEl = this.riseEl = this.hintEl = this.gritEl = this.pauseB = this.glowEl = this.askEl = this.badge = this.knobEl = this.deedEl = this.thirdEl = this.aidEl = null; this.ruleMax = 0; this.root.classList.remove('aided'); }
   soon(ms, f) { const t = setTimeout(() => { this.timers.delete(t); f(); }, ms); this.timers.add(t); }
   flash(el, ms) { this.root.append(el); this.soon(ms, () => el.remove()); return el; }
   put(k, el, css, v) { if (this.last[k] !== v) { this.last[k] = v; el.style.setProperty(css, v); } }
@@ -136,9 +136,25 @@ export class Hud {
   glow(now) { if (this.glowEl) for (const e of this.glowEl.children) this.cls('glow' + e.className.split(' ')[0], e, 'on', now === e.className.split(' ')[0]); }
   /** Where the thumbs rest (leg: the one that walks), and the two buttons: see rest() and knobs() in thumbs.js; split: where one half of the glass ends; flip: the buttons have changed places. shade: how much of the buttons can be seen. */
   lay(at, shade = this.shade ?? 0.8) {
-    this.at = at; this.shade = shade; this.root.style.setProperty('--split', at.split ?? 0.5); if (at.last) this.root.style.setProperty('--third', `${Math.round(innerHeight - at.last.y + at.last.r + 12)}px`); if (this.knobEl) { for (const k of ['guard', 'dodge']) if (at[k]) place(this.knobEl[k], at[k], shade); if (this.thirdEl) { delete this.last.third; this.thirdEl.hidden = true; this.thirdEl.classList.toggle('flip', at.deed && at.deed.x < innerWidth / 2); } }
+    delete this.last.aidAt; this.at = at; this.shade = shade; this.root.style.setProperty('--split', at.split ?? 0.5); if (at.last) this.root.style.setProperty('--third', `${Math.round(innerHeight - at.last.y + at.last.r + 12)}px`); if (this.knobEl) { for (const k of ['guard', 'dodge']) if (at[k]) place(this.knobEl[k], at[k], shade); if (this.thirdEl) { delete this.last.third; this.thirdEl.hidden = true; this.thirdEl.classList.toggle('flip', at.deed && at.deed.x < innerWidth / 2); } }
     if (this.askEl) for (const e of this.askEl.children) if (at[e.dataset.b]) Object.assign(e.style, { left: `${at[e.dataset.b].x}px`, top: `${at[e.dataset.b].y}px` });
   }
+
+  // ---- the mark: one boost, the one that would help now ---------------------------------------------
+  /** id: which one, '' none; coins: what it costs; on: it has been touched once, and says what it is; left: how much there is still of the one that lasts, 0 to 1; floor: where the strip of the camera ends, in pixels from the top. It is not drawn
+   *  where it would come out of it: down there every point of the glass is a punch, and in the corner there are all four. It answers when the finger comes down: with the other thumb on the glass a click may never come. */
+  aid(id, coins, on, left = 0, floor = Infinity) {
+    const run = !id && left > 0, k = id ? `${id} ${coins}` : run ? 'run' : ''; let e = this.aidEl;
+    if (!e) { if (!k) return; e = this.aidEl = node('<div class="aid" role="button" hidden></div>'); e.onpointerdown = (q) => { if (q.button) return; q.preventDefault(); this.act.aid?.(); }; e.onclick = (q) => { if (!q.detail) this.act.aid?.(); }; this.top.append(e); for (const x of ['aid', 'aidAt', 'aidOn', 'aidRun', 'aidK']) delete this.last[x]; }
+    if (this.last.aid !== k) {
+      this.last.aid = k; if (k) { const A = T.aid, n = run ? 'adrenalina' : id; e.innerHTML = icon(A.icons[n]) + (run ? '' : `<span>${A.names[n]} ${A.does[n]} <b>${icon('coin')}${dots(coins)}</b><small>${A.again}</small></span>`); e.setAttribute('aria-label', run ? A.names[n] : `${A.names[n]}. ${A.long[n]}. ${T.pt(coins)}`); }
+      this.cls('aidRun', e, 'run', run);
+    }
+    const at = `${innerWidth} ${innerHeight} ${Math.round(floor)}`; if (k && this.last.aidAt !== at) { this.last.aidAt = at; e.hidden = false; this.last.aidIn = e.getBoundingClientRect().bottom <= floor; } const off = !k || !this.last.aidIn; if (e.hidden !== off) e.hidden = off;
+    this.cls('aidOn', e, 'on', !!on); if (run) this.put('aidK', e, '--k', left.toFixed(2));
+  }
+  /** The bars as they are, at once, without what a blow has just taken: a fight that is taken up again. */
+  still(m) { if (!this.f) return; for (const w of ['p', 'f']) this.f[w].lag = this.f[w].was = clamp(m[w].hp / m[w].max); this.frame(m, 0); }
 
   /** Getting up: a bar to fill by alternating thumbs. */
   rise(on) {

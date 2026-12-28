@@ -62,4 +62,6 @@ export const icon = (n) => svg({
   key: '<circle cx="15" cy="24" r="8.500"/><path d="M23.500 24H43v8M34 24v6"/>', aim: '<circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="10"/><path d="M24 24h.1" stroke-width="6"/>', box: '<path d="M7 16 24 7l17 9v17l-17 9-17-9zM7 16l17 9 17-9M24 25v17M15.500 11.500l17 9"/>',
   gem: '<path d="M14 9h20l8 11-18 20L6 20zM6 20h36M18 20l6 20 6-20M14 9l4 11M34 9l-4 11"/>',
   lock: '<path d="M12 22h24v20H12zM17 22v-7a7 7 0 0 1 14 0v7"/>', dice: '<rect x="9" y="9" width="30" height="30" rx="4"/><path d="M18 18h.1M30 18h.1M24 24h.1M18 30h.1M30 30h.1" stroke-width="5"/>', check: '<path d="M9 25l10 11 20-24"/>',
+  heart: '<path d="M24 40S7 30 7 18.500A8.500 8.500 0 0 1 24 15a8.500 8.500 0 0 1 17 3.500C41 30 24 40 24 40z"/>', lungs: '<path d="M24 7v15M24 22c-3 3-6 4-6 10 0 5-9 8-11 5-2-4 1-17 7-20 3-1 4 1 4 4M24 22c3 3 6 4 6 10 0 5 9 8 11 5 2-4-1-17-7-20-3-1-4 1-4 4"/>',
+  pulse: '<path d="M5 26h9l4-12 8 24 5-16 3 4h9"/>', play: '<path d="M16 10v28l22-14z"/>',
 }[n] || '');
