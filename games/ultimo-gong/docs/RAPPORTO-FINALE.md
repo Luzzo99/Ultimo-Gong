@@ -21,7 +21,7 @@
 | 5 | I tuoi dati per le pagine della legge, e un avvocato che le legga | Oggi c'è scritto che sono una bozza |
 | 6 | Le decisioni aperte sulle licenze e sui diritti del gioco | Sono sette, in fondo a [CREDITS.md](../CREDITS.md) |
 | 7 | Il sì per mettere online questa versione | Senza il tuo permesso non parte niente |
-| 8 | Tre scelte sul gioco | Due potenziamenti per incontro, o uno solo: con tutti gli aiuti un giocatore di bravura normale vince gli incontri più importanti 73 volte su 100 invece di 47 senza attrezzatura, 98 invece di 88 con la migliore (capitolo 10). Il video per rialzarsi dopo un KO, che parte solo se lo chiedi e con il ring fermo: hai chiesto anche niente pubblicità durante l'incontro, quindi serve la tua conferma. Un torneo anche nell'ultima divisione, oppure no |
+| 8 | Due scelte sul gioco | Due potenziamenti per incontro, o uno solo: con tutti gli aiuti un giocatore di bravura normale vince gli incontri più importanti 73 volte su 100 invece di 47 senza attrezzatura, 98 invece di 88 con la migliore (capitolo 10). Il video per rialzarsi dopo un KO, che parte solo se lo chiedi e con il ring fermo: hai chiesto anche niente pubblicità durante l'incontro, quindi serve la tua conferma |
 
 `node tools/ready.mjs`, dalla cartella del gioco, dice in ogni momento che cosa manca e in quale file va.
 
@@ -54,7 +54,7 @@ Per le prime due il lavoro va mandato su GitHub: serve il tuo sì.
 | 2. Obiettivo del gioco | 86% | Annunci e acquisti veri, orecchio, fluidità | tu e noi |
 | 3. Combattimento | 94% | Fluidità sul telefono, suoni da ascoltare | tu, poi noi |
 | 4. Personaggi e animazioni | 94% | Entrare sul ring camminando | noi, in lavorazione |
-| 5. Carriera | 97% | Un torneo nell'ultima divisione | decidi tu |
+| 5. Carriera | 100% | Niente di quello che chiede il documento | |
 | 6. Allenamento | 100% | Niente di quello che chiede il documento | |
 | 7. Economia | 94% | Gemme da video e da acquisti: serve la rete | tu |
 | 8. Equipaggiamento | 100% | Niente di quello che chiede il documento | |
@@ -141,16 +141,16 @@ Per le prime due il lavoro va mandato su GitHub: serve il tuo sì.
 
 | Richiesta | Stato | Dove, e come lo sappiamo |
 | --- | --- | --- |
-| Le cinque divisioni | sì | `web/src/divisions.js`: 81 incontri diversi in tutto |
+| Le cinque divisioni | sì | `web/src/divisions.js`: 82 incontri diversi in tutto |
 | In ognuna avversari, schede, statistiche, obiettivi, premi, crescita, incontri speciali, un campione finale | sì × 8 | `web/src/pages-career.js`; `tests/divisions.test.mjs`, `tests/pages.test.mjs` |
-| Tornei in ogni divisione | a metà | Sono sette, nelle prime quattro divisioni. Nell'ultima ci sono le difese del titolo e le stagioni, che finiscono con una finale |
+| Tornei in ogni divisione | sì | Sono otto, almeno uno in ogni divisione. Quello dell'ultima si apre con il titolo mondiale: `tests/divisions.test.mjs`, `tests/lastcup.test.mjs` |
 | Uno stile e una testa per ogni avversario | sì | `web/src/brain.js`, `web/src/traits.js`; `tests/mind.test.mjs` |
 | L'avversario usa pugni, combinazioni, parate, schivate e contrattacchi | sì | `tests/mind.test.mjs`, `tests/moves.test.mjs` |
 | Difficoltà che cresce | sì | Misurata con giocatori automatici di bravura diversa: `tests/ladder.mjs`, `tests/balance.mjs` |
 | Nessun acquisto obbligatorio | sì | I 42 incontri che servono per arrivare all'ultimo, uno per uno, vinti entro sei tentativi da un giocatore automatico di bravura normale. Non aveva niente addosso, neanche i pezzi che si vincono, e di mosse solo quelle imparate fin lì: `tests/deck.test.mjs` |
 | Una crescita, non una lista di incontri | sì | Mappa del mondo, titoli, sfide, libro della carriera, stagioni: `tests/world.test.mjs`, `tests/life.test.mjs` |
 
-**Percentuale: 97%.** Se vuoi un torneo anche nell'ultima divisione, dillo: è una decisione tua.
+**Percentuale: 100%.** C'è tutto quello che il documento chiede. Il torneo dell'ultima divisione è facoltativo, come le stagioni: per arrivare all'ultimo incontro non serve. Lo ha giocato fino in fondo solo un giocatore automatico: [FASE-8.md](FASE-8.md).
 
 ## 6. Allenamento
 
@@ -349,7 +349,7 @@ Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è cas
 
 | Richiesta | Stato | Dove, e come lo sappiamo |
 | --- | --- | --- |
-| Prove automatiche per combattimenti, tocco, animazioni, collisioni, avversari, KO, rialzata, Monete, gemme, inventario, attrezzatura, allenamenti, carriera, negozio, salvataggi | sì × 15 | Cartella `tests/`: **<!-- prove -->1257 prove, 0 fallite** **[da rifare sulla versione finale]** |
+| Prove automatiche per combattimenti, tocco, animazioni, collisioni, avversari, KO, rialzata, Monete, gemme, inventario, attrezzatura, allenamenti, carriera, negozio, salvataggi | sì × 15 | Cartella `tests/`: **<!-- prove -->1268 prove, 0 fallite** **[da rifare sulla versione finale]** |
 | Prove automatiche per pubblicità e acquisti | a metà × 2 | Ci sono, contro negozi e annunci finti |
 | Eseguite tutte, errori corretti | a metà | Quelle del computer sì, e [REGISTRO.md](REGISTRO.md) dice quali difetti hanno trovato. Una di quelle dell'app per iPhone è fallita, e la sua correzione non è mai stata provata: vedi sotto |
 | Versione di prova e versione da negozio costruite | a metà | Le costruiscono le macchine di GitHub (`.github/workflows/oath-android.yml`), quella da negozio con numeri inventati, senza firma e senza il controllo finale di Android per le versioni da negozio. L'ultima volta è andato tutto bene: 28 dicembre, versione `93bb5a8`, che non aveva ancora la grafica e le pagine nuove, i potenziamenti e la rialzata sul ring, l'incontro ripreso e i suoni nuovi. Il pacchetto per il negozio si costruisce, ma nessuno lo ha mai aperto. **[da rifare sulla versione finale]** |
@@ -380,7 +380,7 @@ Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è cas
 
 | Condizione | Stato | Perché |
 | --- | --- | --- |
-| La carriera è giocabile | sì | Capitolo 5. A metà lì ci sono solo i tornei, che nell'ultima divisione mancano |
+| La carriera è giocabile | sì | Capitolo 5 |
 | I combattimenti funzionano | sì | Capitolo 3. A metà lì ci sono i suoni e la fluidità, non le regole |
 | L'intelligenza degli avversari funziona | sì | Capitolo 5 |
 | Allenamento e crescita funzionano | sì | Capitolo 6 |
@@ -397,7 +397,7 @@ Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è cas
 | Materiali e licenze verificati | a metà | Sette punti da confermare |
 | Documenti e requisiti del negozio pronti | a metà | Bozze da confermare, immagini da fare |
 
-**Percentuale: 69%.** Ma qui la percentuale conta poco: il documento chiede tutte e sedici, e dieci sono a metà. Per questo il gioco **non è finito**. Qui una condizione è «sì» solo se quello che resta a metà nel suo capitolo è come si vede o si sente, o un pezzo in più da decidere, e non se funziona.
+**Percentuale: 69%.** Ma qui la percentuale conta poco: il documento chiede tutte e sedici, e dieci sono a metà. Per questo il gioco **non è finito**. Qui una condizione è «sì» solo se quello che resta a metà nel suo capitolo è come si vede o si sente, e non se funziona.
 
 ## 23. Questo rapporto
 

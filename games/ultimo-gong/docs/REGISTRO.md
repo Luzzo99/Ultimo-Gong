@@ -155,6 +155,14 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   fondo a [CREDITS.md](../CREDITS.md).
 - **Rapporto finale, in bozza**: [RAPPORTO-FINALE.md](RAPPORTO-FINALE.md), capitolo per capitolo del tuo documento. Le percentuali le
   ricalcola una prova dalle tabelle: in alto quella di ciò che c'è ed è provato, poi quella che conta mezzo quello che è a metà.
+- **Un torneo anche nell'ultima divisione**: il Torneo del Secondo Giro, a Vienna, si apre con il titolo mondiale. Semifinale contro Bolero e finale
+  contro Nessuno, la stessa sera. Adesso ogni divisione ha il suo torneo, come chiede il tuo documento: sono otto, e gli incontri diversi 82.
+  - Non serve per andare avanti. Un giocatore automatico di bravura normale lo vince 46 volte su 100 senza mosse speciali, 88 con quelle che
+    insegna la carriera: poco più difficile degli incontri che ha intorno.
+  - Paga 11.000 Monete, quasi tutte a chi vince la finale. Divisa come negli altri sette, la borsa avrebbe reso più di ogni altro incontro
+    rifatto a chi vinceva la semifinale e poi si arrendeva, ogni sera.
+  - Chi aveva già finito la carriera lo trova aperto e non perde niente. Il premio per una stagione vinta prima resta suo.
+  - Prove: `tests/lastcup.test.mjs`. Vedi [fase 8](FASE-8.md#lultimo-torneo).
 - **Senza comprare niente**: i 42 incontri che servono per arrivare all'ultimo li vince tutti, entro sei tentativi, un giocatore automatico di
   bravura normale senza niente addosso (`tests/deck.test.mjs`). Prima la prova si fermava al titolo mondiale e gli lasciava l'attrezzatura.
 
@@ -175,7 +183,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 
 ## Provato
 
-- 1257 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- 1268 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
 - Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
   nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
   chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel

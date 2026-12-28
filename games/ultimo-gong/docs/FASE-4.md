@@ -12,7 +12,7 @@ mappamondo e si torna a casa per il titolo mondiale.
 | Palestre | Una per zona. Ognuna è specializzata in due esercizi: lì le qualità crescono del 30 % in più |
 | Avversari | 13 nuovi, oltre ai nove di casa. Ognuno ha corpo, volto, stile, abitudini e battute sue |
 | Incontri | Una riunione di apertura per zona |
-| Tornei | Uno per zona: semifinale e finale nella stessa sera, con i colpi presi che restano addosso |
+| Tornei | Uno per zona: semifinale e finale nella stessa sera, con i colpi presi che restano addosso. L'ottavo si apre con il titolo mondiale: [fase 8](FASE-8.md#lultimo-torneo) |
 | Campionati | Un titolo per zona, più quello mondiale |
 | Sfide speciali | Una per zona, ognuna con una regola diversa. In palio c'è attrezzatura che non è in vendita |
 | Sblocco progressivo | Ogni luogo si apre vincendo: la mappa dice sempre che cosa manca |

@@ -7,7 +7,7 @@ import { T } from '../web/src/text.js';
 import { BASE, Career, GEAR, SETS, TABS, tabOf } from '../web/src/career.js';
 import { division, DIVISIONS, goals, GOALS } from '../web/src/divisions.js';
 import { ECO } from '../web/src/economy.js';
-import { STOPS } from '../web/src/world.js';
+import { baseOf, STOPS } from '../web/src/world.js';
 import { FOES } from '../web/src/roster.js';
 import { costOf, FINISH, FINISHERS, LEARNED, MOVES, waysTo } from '../web/src/specials.js';
 
@@ -16,10 +16,11 @@ const { Atlas } = await import('../web/src/atlas.js'), { lines, Pages } = await 
 const SRC = new URL('../web/src/', import.meta.url), home = FOES.map((f) => f.id);
 const career = (extra = {}) => { const m = { v: { v: 2, id: 'p_nino', name: 'Nino Ferraro', beaten: home, belt: true, fights: 12, ...extra }, read: () => m.v, write: (s) => { m.v = JSON.parse(JSON.stringify(s)); }, keep() {} }; return new Career(m); };
 const app = (c) => { const a = { career: c, opt: {}, busy: () => false, home: {}, host: { strip: () => '' } }; a.atlas = new Atlas(a); return a; };
-/** The careers that every page has to stand: just begun, six wins at home, everything won with a season going on, one of before with no trace of the prizes, and one full of rubbish. */
+/** The careers that every page has to stand: just begun, six wins at home, everything won with a season going on, the same as it was before the last tournament with every prize taken, one of before with no trace of the prizes, and one full of rubbish. */
 const LIVES = () => {
   const all = STOPS.filter((x) => x.kind !== 'gym' && !['it-bout', 'it-title'].includes(x.id)).map((x) => x.id), done = career({ won: all, at: 'asia', act: 2, crowned: true }); done.newSeason(5);
-  return { new: career({ beaten: [], belt: false, fights: 0, name: 'Bo' }), six: career({ beaten: home.slice(0, 6), belt: false, rec: { w: 6, l: 2, d: 0, ko: 3 }, purse: 900 }), half: career({ beaten: home.slice(0, 7), belt: false, at: 'italia', cup: { id: 'it-cup', step: 1, hp: 0.6 } }), done,
+  const late = career({ won: all.filter((id) => id !== 'mo-cup'), at: 'italia', act: 2, crowned: true, season: { won: 2 }, paid: DIVISIONS.flatMap((d) => GOALS.map((g) => `${d.id}:${g}`)) });
+  return { new: career({ beaten: [], belt: false, fights: 0, name: 'Bo' }), six: career({ beaten: home.slice(0, 6), belt: false, rec: { w: 6, l: 2, d: 0, ko: 3 }, purse: 900 }), half: career({ beaten: home.slice(0, 7), belt: false, at: 'italia', cup: { id: 'it-cup', step: 1, hp: 0.6 } }), done, late,
     old: career({ paid: undefined, eco: undefined, gems: undefined, name: 'Massimiliano Bonaventura', own: GEAR.map((g) => g.id) }), rubbish: career({ paid: [3, 'x', null], gear: { gloves: 'nobody', socks: 7 }, own: ['nobody', 'g_oro', null], beaten: ['x', ...home.slice(0, 3)], won: ['zz'], cup: { id: 'nowhere', step: 9 }, deck: 5, rec: 'x', name: '<b>Zz & Bo</b>' }) };
 };
 /** One of the pages of a class of the interface, drawn on nothing. */
@@ -36,11 +37,11 @@ const page = (name, c, ...args) => { let html = ''; const root = { querySelector
 
 test('a cup or a chain left halfway: the page of the career and the one of the stop say where to start again', () => {
   let n = 0, told = 0; for (const p of STOPS.filter((x) => x.field?.length > 1)) for (let step = 1; step < p.field.length; step++) {
-    const c = career({ won: STOPS.filter((x) => x !== p && x.zone !== 'mondo').map((x) => x.id), at: p.zone, cup: { id: p.id, step } }); assert.equal(c.s.cup?.id, p.id, `${p.id} ${step}`); n++;
+    const c = career({ won: STOPS.filter((x) => x !== p && (x.zone !== 'mondo' || (p.zone === 'mondo' && x.lv < p.lv))).map((x) => x.id), at: baseOf(p), cup: { id: p.id, step } }); assert.equal(c.s.cup?.id, p.id, `${p.id} ${step}`); n++;
     const at = T.map.round(step, p.field.length), a = app(c).atlas; assert.match(a.actions(p) + a.page(p), new RegExp(`Riprendi: ${at}`), `${p.id} ${step}`); assert.match(page('career', c), /class="screen pg career"/, `${p.id} ${step}`);
     if (p.kind !== 'dare') { assert.match(page('career', c), /Riprendi: /, p.id); told++; } // (a dare is never the next fight of the career)
   }
-  assert.ok(n > 8 && told > 6, `${n} of them, ${told} on the page of the career`);
+  assert.ok(n > 9 && told > 7, `${n} of them, ${told} on the page of the career`);
 });
 /** A career in the last division, where everything that can be sold is on sale: nothing of the shop is his, nothing in his pocket. */
 const rich = (extra = {}) => { const c = LIVES().done; Object.assign(c.s, { own: c.s.own.filter((id) => !ECO.gear[id]), purse: 0, gems: 0, ...extra }); for (const k in c.s.gear) if (!c.s.own.includes(c.s.gear[k])) c.bare(k); return c; };
@@ -85,7 +86,7 @@ test('no money comes in without being said: what was already earned on the home 
   const chips = (out) => CareerPages.earned.call({ ...CareerPages, c }, out).replace(/<svg.*?<\/svg>/g, ''); assert.equal(chips({ purse: 500 }), ''); assert.ok(chips({ gems: 5 }).includes(T.gm(5)));
   const two = chips({ goals: { list: [{ division: 'dilettanti', goal: 'half' }, { division: 'dilettanti', goal: 'boss' }], coins: 700, gems: 3 } }); assert.ok(two.includes(T.pt(700)) && two.includes(T.gm(3)) && two.includes('Dilettanti: ')); assert.equal((two.match(/<span/g) || []).length, 4);
   const four = chips({ goals: { list: ['half', 'dare', 'cup', 'boss'].map((goal) => ({ division: 'locale', goal })), coins: 700, gems: 0 } }); assert.ok(four.includes('4 obiettivi delle divisioni')); assert.equal((four.match(/<span/g) || []).length, 2);
-  for (const d of DIVISIONS) for (const g of GOALS) { const w = goalName(c.s, d.id, g); assert.ok(typeof w === 'string' && w.length > 5 && !/undefined|\b1 (avversari|sfide|tornei)/.test(w), `${d.id} ${g}: ${w}`); } assert.equal(goalName(c.s, 'campioni', 'cup'), 'Vinci una stagione'); assert.equal(goals(c.s, DIVISIONS[4])[2].id, 'cup');
+  for (const d of DIVISIONS) for (const g of GOALS) { const w = goalName(c.s, d.id, g); assert.ok(typeof w === 'string' && w.length > 5 && !/undefined|\b1 (avversari|sfide|tornei)/.test(w), `${d.id} ${g}: ${w}`); } assert.equal(goalName(c.s, 'campioni', 'cup'), 'Vinci il torneo'); assert.equal(goalName(c.s, 'campioni', 'season'), 'Vinci una stagione', 'what was asked before there was one: said only to whoever still had that prize to take'); assert.equal(goals(c.s, DIVISIONS[4])[2].id, 'cup');
 });
 const NEWS = { me: [[]], division: [[], [0], [1], [2], [3], [4], [9]], cups: [[], ...STOPS.filter((x) => x.kind === 'cup').map((x) => [x.id]), ['nowhere']], mybag: [[], ['gloves'], ['acc'], ['', 'g_base'], ['gloves', 'g_oro', 'custom'], ['', 'k_none', 'me']], locker: [['gloves', 'g_base'], ['shorts', 't_bora'], ['acc', 'm_viola'], ['boots', 'b_corda'], ['socks', 'k_tre'], ['gloves', 'g_mondo']], movesShelf: [['stoccata'], ['girandola'], ['carillon'], ['']], packsShelf: [['p_ottone'], ['p_maestri'], ['']], bankShelf: [[], [true]], prizes: [[], [true]], career: [[]], hub: [[]], custom: [[]], train: [[]], life: [[0], [2]], rank: [[2]], season: [[]], combos: [[]] };
 test('the pages of the career come out for every career, and each of their buttons does something', () => {
@@ -105,18 +106,18 @@ test('the page of a division: what is done, what it pays and where each goal lea
   const L = LIVES(), nums = (c, i) => { const h = draw('division', c, i), got = goals(c.s, DIVISIONS[i]); return got.map((g) => `${g.n}/${g.of}${g.ok ? '*' : ''}`).join(' ') + (got.filter((g) => g.id !== 'boss').every((g) => h.includes(`<small>${g.n}/${g.of}`)) ? '' : ' NOT WRITTEN'); };
   assert.equal(nums(L.new, 0), '0/6 0/1 0/1 0/1 0/11'); assert.equal(nums(L.six, 0), '6/6* 0/1 0/1 1/1* 6/11'); assert.equal(division(L.six.s), 1); assert.match(draw('division', L.six), /data-at="locale"/, 'it opens where he is');
   for (const [who, c] of Object.entries(L)) DIVISIONS.forEach((d, i) => {
-    const h = draw('division', c, i), p = plain(h); for (const g of goals(c.s, d)) { const [co, ge] = ECO.divisions[d.id][g.id], pays = T.money.both({ coins: co, gems: ge }); if (g.ok) assert.ok(h.includes(g.id === 'boss' ? T.roster.beaten : T.division.taken), `${who} ${d.id}`); else assert.ok(h.includes(`aria-label="${pays}"`), `${who} ${d.id} ${g.id}: ${pays}`); if (g.id !== 'boss') assert.ok(p.includes(goalName(c.s, d.id, g.id)), `${d.id} ${g.id}`); }
+    const h = draw('division', c, i), p = plain(h); for (const g of goals(c.s, d)) { const [co, ge] = ECO.divisions[d.id][g.id], pays = T.money.both({ coins: co, gems: ge }); if (g.ok) assert.ok(h.includes(g.id === 'boss' ? T.roster.beaten : T.division.taken), `${who} ${d.id}`); else if (c.s.paid.includes(`${d.id}:${g.id}`)) assert.ok(h.includes(T.division.had) && !h.includes(`aria-label="${pays}"`), `${who} ${d.id} ${g.id}: paid already`); else assert.ok(h.includes(`aria-label="${pays}"`), `${who} ${d.id} ${g.id}: ${pays}`); if (g.id !== 'boss') assert.ok(p.includes(goalName(c.s, d.id, g.id)), `${d.id} ${g.id}`); }
     assert.equal((h.match(/class="rw/g) || []).length, d.fights.length); assert.equal(p.includes(T.division.free), i > division(c.s), `${who} ${d.id}`); assert.equal((h.match(/ now"/g) || []).length, 1);
     for (const f of FOES) if (!c.s.beaten.includes(f.id) && f.id !== FOES[c.s.beaten.length]?.id && !Object.values(DIVISIONS).some((x) => x.boss === f.id)) assert.ok(!p.includes(f.nick), `${who}: ${f.nick} has not been met yet`);
   });
   const s = L.new.s; assert.equal(nextFor(s, DIVISIONS[0], 'half'), home[0]); assert.equal(nextFor(s, DIVISIONS[0], 'cup'), 'it-cup'); assert.equal(nextFor(s, DIVISIONS[1], 'boss'), 'santoro'); assert.equal(nextFor(L.done.s, DIVISIONS[3], 'all'), null);
-  assert.match(draw('division', L.new, 4), new RegExp(T.division.need)); assert.match(draw('division', L.done, 4), /data-a="season"/, 'the cup of the last one is a season, once there are');
+  for (const c of [L.new, L.late]) assert.match(draw('division', c, 4), /data-a="cups" data-v="mo-cup"/, 'the last one has its tournament, like the others'); assert.doesNotMatch(draw('division', L.done, 4), /data-a="(season|cups)"/, 'won: it leads nowhere any more, and the seasons have their own page');
 });
 test('the page of the cups: the one left halfway first, a fight only where he is, a shut one says what opens it', () => {
   const L = LIVES(); assert.equal(cupNow(L.half.s), 'it-cup'); let h = draw('cups', L.half); assert.match(h, /data-a="fight" data-v="it-cup">Riprendi: finale/); assert.match(h, /Sali sul ring con il \d+% di vita/); assert.ok(h.includes('class="bracket"'));
-  h = draw('cups', L.new); assert.equal(cupNow(L.new.s), 'it-cup'); assert.doesNotMatch(h, /data-a="(fight|mapAt|go)"/); assert.match(h, /class="need"/); h = draw('cups', L.done); assert.match(h, /7\/7/); assert.match(h, /data-a="season"/); assert.match(h, new RegExp(`data-a="mapAt" data-v="${cupNow(L.done.s)}"`)); assert.match(draw('cups', L.done, 'as-cup'), /data-a="fight" data-v="as-cup"/);
+  h = draw('cups', L.new); assert.equal(cupNow(L.new.s), 'it-cup'); assert.doesNotMatch(h, /data-a="(fight|mapAt|go)"/); assert.match(h, /class="need"/); h = draw('cups', L.done); assert.match(h, /8\/8/); assert.match(h, /data-a="season"/); assert.match(h, new RegExp(`data-a="mapAt" data-v="${cupNow(L.done.s)}"`)); assert.match(draw('cups', L.done, 'as-cup'), /data-a="fight" data-v="as-cup"/);
   for (const [who, c] of Object.entries(L)) for (const p of STOPS.filter((x) => x.kind === 'cup')) { h = draw('cups', c, p.id); assert.doesNotMatch(h, /data-a="go"/, `${who} ${p.id}: that one only flies from the globe`); const m = Object.keys(MOVES).filter((k) => MOVES[k].also === p.id); for (const k of m) assert.ok(h.includes(T.moves[k].name), `${p.id} ${k}`); }
-  assert.match(draw('career', L.six), /data-a="cups"/); assert.ok(plain(draw('career', L.done)).includes('Vinti: 7 su 7'));
+  assert.match(draw('career', L.six), /data-a="cups"/); assert.ok(plain(draw('career', L.done)).includes('Vinti: 8 su 8')); assert.ok(plain(draw('career', L.late)).includes('Vinti: 7 su 8')); assert.match(draw('cups', L.late), /7\/8/);
 });
 test('the career says its division, and the chapters are still in the book', () => {
   for (const [who, c] of Object.entries(LIVES())) { const h = draw('career', c), k = division(c.s), chap = h.match(/<button class="chap" data-a="division">.*?<\/button>/s)?.[0]; assert.ok(chap, who); assert.ok(chap.includes(T.division.names[DIVISIONS[k].id][0]) && chap.includes(T.division.at(k + 1)), who); assert.equal((chap.match(/<u/g) || []).length, 5); assert.equal((chap.match(/<u class="on"/g) || []).length, k + 1); assert.match(h, /data-a="life"/); assert.match(draw('hub', c), /<button class="strap" data-a="me"/); }

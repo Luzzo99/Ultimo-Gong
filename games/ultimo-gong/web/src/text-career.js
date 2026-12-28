@@ -9,14 +9,14 @@ export const CAREER = {
       locale: ['Circuito locale', 'I tre più forti di casa e il giro d’Europa. Adesso il tuo nome sta sui manifesti.', 'del Circuito locale'],
       professionisti: ['Professionisti', 'Messico e Stati Uniti: borse più alte, colpi più pesanti, nessuna serata facile.', 'dei Professionisti'],
       contendenti: ['Contendenti', 'Medio Oriente, Asia e resto del mondo. Chi arriva in fondo può chiedere il titolo mondiale.', 'dei Contendenti'],
-      campioni: ['Campioni', 'Il mondiale, le cinque categorie, le difese e le Leggende. Qui si resta o si scende.', 'dei Campioni'],
+      campioni: ['Campioni', 'Il mondiale, l’ultimo torneo, le cinque categorie, le difese e le Leggende. Qui si resta o si scende.', 'dei Campioni'],
     },
-    fights: (n, of) => `${n === 1 ? '1 incontro vinto' : `${n} incontri vinti`} su ${of}`, champ: 'Il campione', bossFight: (of) => `Il campione ${of}`, goals: 'Obiettivi', list: 'Incontri', taken: 'Preso', now: 'Sei qui',
+    fights: (n, of) => `${n === 1 ? '1 incontro vinto' : `${n} incontri vinti`} su ${of}`, champ: 'Il campione', bossFight: (of) => `Il campione ${of}`, goals: 'Obiettivi', list: 'Incontri', taken: 'Preso', had: 'Già preso', now: 'Sei qui',
     goal: {
       half: (of) => `Batti ${of} avversari`, dare: (of) => (of === 1 ? 'Vinci la sfida speciale' : `Vinci le ${of} sfide speciali`), cup: (of) => (of === 1 ? 'Vinci il torneo' : `Vinci i ${of} tornei`),
       boss: (nick) => `Batti il campione: ${nick}`, all: 'Batti tutti', legends: 'Batti le tre Leggende', season: 'Vinci una stagione',
     },
-    need: 'Le stagioni si aprono con il titolo mondiale.', free: 'Le divisioni segnano la strada, non la chiudono: vai dove vuoi, i premi ti aspettano.',
+    free: 'Le divisioni segnano la strada, non la chiudono: vai dove vuoi, i premi ti aspettano.',
     enter: { locale: 'Entri nel Circuito locale', professionisti: 'Entri tra i Professionisti', contendenti: 'Entri tra i Contendenti', campioni: 'Entri tra i Campioni' },
     prize: (goal, name) => `${name}: ${goal}`, many: (n) => `${n} obiettivi delle divisioni`,
     found: (coins, gems, moves) => `Ho rimesso in ordine le carte: la carriera adesso ha cinque divisioni, e quello che hai già vinto conta. In classifica sono entrati pugili nuovi. Ti ho già messo in borsa ${coins}${gems ? ` e ${gems}` : ''}.${moves.length ? ` Dai tornei arriva anche: ${moves.join(', ')}.` : ''}`,
@@ -27,8 +27,8 @@ export const CAREER = {
     stats: 'Le tue qualità', worn: 'Addosso', none: 'Quello che porti adesso non dà bonus.', moves: 'Le tue mosse', final: 'Mossa finale',
     look: ['Cambia aspetto', 'Volto, corpo, guardia'], bag: ['Inventario', (n) => (n === 1 ? '1 pezzo' : `${n} pezzi`)], tech: ['Mosse speciali', (n, of) => `${n} su ${of}, finali comprese`], life: ['Il tuo libro', 'Numeri, incontri, capitoli'],
   },
-  /** The seven cups. */
-  cups: { title: 'Tornei', tile: (n, of) => (n ? `Vinti: ${n} su ${of}` : 'Sette tornei, uno per zona'), won: 'vinti', all: 'I sette tornei', teaches: (m) => `Insegna: ${m}`, taught: (m) => `Ti ha insegnato: ${m}`, season: 'La stagione', say: 'Due incontri nella stessa sera: semifinale e finale.', again: 'L’hai già vinto: puoi rifarlo quando vuoi.', less: 'Un quarto della borsa' },
+  /** The eight cups. */
+  cups: { title: 'Tornei', tile: (n, of) => (n ? `Vinti: ${n} su ${of}` : 'Otto tornei, da Napoli a Vienna'), won: 'vinti', all: 'Gli otto tornei', teaches: (m) => `Insegna: ${m}`, taught: (m) => `Ti ha insegnato: ${m}`, season: 'La stagione', say: 'Due incontri nella stessa sera: semifinale e finale.', again: 'L’hai già vinto: puoi rifarlo quando vuoi.', less: 'Un quarto della borsa' },
   /** What he owns to wear. */
   bag: { title: 'Inventario', n: (n) => (n === 1 ? '1 pezzo' : `${n} pezzi`), all: 'Tutto', sum: 'Bonus addosso', none: 'Nessun bonus addosso', wear: 'Indossa', off: 'Togli', on: 'Addosso', shop: 'Negozio', same: 'Come adesso', trade: (k, a, b) => `${k}: da ${a} a ${b}` },
   /** What each bonus does in the ring: engine() in stats.js and the rules in sim.js. Nothing that is not in there. */

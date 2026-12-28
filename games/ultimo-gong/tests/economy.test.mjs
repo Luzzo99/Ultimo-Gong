@@ -147,7 +147,7 @@ test('a word for every mission, goal and pack, none empty, no dash of a printer 
   assert.ok(!/[\u2013\u2014€]/.test(JSON.stringify(M, (k, v) => (typeof v === 'function' ? String(v) : v)))); assert.equal(MONEY.pt(1200), '1.200\u00a0Monete'); assert.equal(MONEY.pt(1), '1\u00a0Moneta'); assert.equal(MONEY.gm(1), '1\u00a0gemma'); const c = born(); c.tick(); for (const x of c.claims({ video: true })) assert.ok(x.name && !/undefined/.test(x.name + x.say), x.id);
 });
 test('the career pays for everything: the purses of the road, each fight won once, against all that playing does not teach', () => {
-  const road = FOES.reduce((n, f) => n + f.purse, 0) + STOPS.filter(real).reduce((n, p) => n + purseOf(p), 0), need = Object.values(ECO.gear).reduce((n, x) => n + x[0], 0) + Object.entries(ECO.moves).filter(([id]) => (MOVES[id] || FINISHERS[id]).from === 'shop').reduce((n, [, x]) => n + x[0], 0); assert.deepEqual([road, need], [424800, 309550]); assert.ok(road >= need);
+  const road = FOES.reduce((n, f) => n + f.purse, 0) + STOPS.filter(real).reduce((n, p) => n + purseOf(p), 0), need = Object.values(ECO.gear).reduce((n, x) => n + x[0], 0) + Object.entries(ECO.moves).filter(([id]) => (MOVES[id] || FINISHERS[id]).from === 'shop').reduce((n, [, x]) => n + x[0], 0); assert.deepEqual([road, need], [435800, 309550]); assert.ok(road >= need);
 });
 test('nobody but wallet.js touches Monete and gems', () => {
   const dir = new URL('../web/src/', import.meta.url); for (const f of fs.readdirSync(dir)) if (f.endsWith('.js') && f !== 'wallet.js') { const t = fs.readFileSync(new URL(f, dir), 'utf8'); for (const bad of [/\bs\.(purse|gems)\s*(\+=|-=|\+\+|--)/, /\bpurse\s*[+-]=/, /career\.s\.(purse|gems)\s*=[^=]/]) assert.ok(!bad.test(t), `${f}: ${bad.exec(t)?.[0]}`); }

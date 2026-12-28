@@ -10,7 +10,7 @@ atto aperto, non perde niente, e Ada glielo dice una volta sola.
 
 | Richiesta | Risultato |
 | --- | --- |
-| Carriera più lunga | Da 62 a 81 incontri, senza contare le sfide speciali: 9 nell'ultimo atto e 10 sfidanti facoltativi |
+| Carriera più lunga | Da 62 a 83 incontri, senza contare le sfide speciali: 9 nell'ultimo atto, 10 sfidanti facoltativi e i 2 dell'[ultimo torneo](#lultimo-torneo) |
 | Da sconosciuto a leggenda | Nove capitoli, ognuno con la sua condizione, e una storia con un finale |
 | Più lottatori | 62 pugili invece di 48, di 42 paesi. Quattro sono Leggende |
 | Statistiche, record, vittorie, sconfitte e KO | «Il tuo libro»: sedici numeri, il KO più veloce, la vittoria più grande, gli ultimi dieci incontri |
@@ -42,8 +42,8 @@ cintura si vede in Classifiche ma non dà punti.
 
 ### Quanto è difficile
 
-`AT=11.5 node tests/ladder.mjs 200`: incontri vinti su 200 da quattro giocatori simulati, a carriera piena, **senza niente di
-comprato**.
+`AT=11.5 node tests/ladder.mjs 200`: incontri vinti su 200 da quattro giocatori simulati, a carriera piena: con l'allenamento e
+l'attrezzatura che si hanno di solito a quel punto, **senza mosse speciali**.
 
 | Tappa | Chi pesta a caso | Principiante | Medio | Esperto |
 | --- | --- | --- | --- | --- |
@@ -86,6 +86,75 @@ Senza fiato si copriva e basta, e chi colpiva solo lì vinceva anche l'ultimo in
 Per questo i 486 incontri di controllo non sono più identici colpo per colpo a quelli di prima: ne vince 293 invece di 292.
 Le tabelle di questa pagina sono rifatte con la regola nuova; le 150 stagioni simulate più sotto sono di prima.
 
+## L'ultimo torneo
+
+L'ultima divisione, i Campioni, era la sola senza un torneo. Adesso c'è il **Torneo del Secondo Giro**, a Vienna: si apre con il titolo
+mondiale, e può iscriversi solo chi ha già perso con te. Semifinale contro Bolero, finale contro Nessuno, la stessa sera e con la vita che
+resta, come negli altri sette. Si trova nella pagina **Tornei**, nella pagina **Mondo** e negli obiettivi della divisione.
+
+**Non serve per andare avanti**: i 42 incontri necessari per arrivare all'ultimo sono quelli di prima. Né le cinque categorie né l'atto della
+leggenda lo aspettano.
+
+| La prima vittoria | Quanto dà |
+| --- | --- |
+| Monete | 11.000: 1.650 la semifinale, 9.350 la finale; il 15% in più a ogni KO |
+| Gemme e palestra | 5 gemme e una seduta, come ogni torneo |
+| Mossa | Portone, la stessa che si impara a Shanghai. Quella però è una sfida facoltativa: chi l'ha saltata la impara qui |
+| Divisione | L'obiettivo «Vinci il torneo»: 2.000 Monete e 10 gemme |
+| Classifica | Quanto ogni altro torneo. Chi arriva qui però è già il primo |
+
+### Quanto è difficile
+
+`node tests/ladder.mjs 200`: incontri vinti su 200, ognuno al livello della sua tappa, con l'allenamento e l'attrezzatura che si hanno di solito a
+quel punto, **senza mosse speciali**. Il margine è di circa 7 punti in più o in meno.
+
+| Tappa | Livello | Chi pesta a caso | Principiante | Medio | Esperto |
+| --- | --- | --- | --- | --- | --- |
+| *Coppa dei Due Oceani, il torneo di prima* | 9 | 1% | 6% | 92% | 100% |
+| *Titolo mondiale* | 10,4 | 0% | 1% | 66% | 100% |
+| *Titolo dei leggeri* | 10,6 | 1% | 4% | 57% | 100% |
+| **Torneo del Secondo Giro** | 10,7 | 0% | 0% | 46% | 100% |
+| *Titolo dei welter* | 10,8 | 0% | 3% | 52% | 100% |
+| *Titolo dei medi* | 11 | 0% | 0% | 50% | 100% |
+| *Titolo dei mediomassimi* | 11,2 | 1% | 3% | 50% | 100% |
+| *Campione dei campioni* | 11,5 | 0% | 0% | 51% | 100% |
+
+La semifinale il giocatore medio la vince sempre: quello che pesa è arrivare in finale già stanchi. Con le mosse che insegna la carriera vince il
+torneo 88 volte su 100, tra le 83 dei leggeri e le 90 dei welter. Con le stesse mosse ma senza attrezzatura lo vince 68 volte, quante il titolo
+mondiale. Una serata intera dura poco meno di quattro minuti di ring.
+
+### Giocato fino in fondo
+
+Un giocatore automatico lo ha giocato nel browser due volte, per intero, toccando lo schermo con un dito solo. Tra la semifinale e la finale il
+gioco è stato chiuso e riaperto: ha ripreso dalla finale, con la vita giusta.
+
+| Il suo pugile | Semifinale | Finale |
+| --- | --- | --- |
+| 6 su 10 in ogni qualità, senza attrezzatura | Vinta per KO | Persa per KO tecnico |
+| 9 o 10 su 10, con i pezzi vinti in carriera | Vinta per KO tecnico | Vinta per KO, con il 16% di vita |
+
+Alla vittoria sono arrivati, una volta sola, Monete, gemme, seduta, Portone e l'obiettivo della divisione. **Una persona non l'ha ancora provato.**
+
+### Perché la semifinale vale poco
+
+Negli altri sette la semifinale vale il 40% della borsa, anche per chi poi perde la finale. Lì va bene: quasi tutti servono per andare avanti, e
+quei soldi aiutano chi è fermo. Qui no. Vincere la semifinale e arrendersi in finale, ogni sera, avrebbe reso al giocatore medio senza mosse speciali
+3.650 Monete al minuto; rifare il titolo mondiale, l'incontro già vinto che gli rende di più, ne rende 1.970. Con il 15% la semifinale ne rende
+1.370, e il resto va a chi vince. Con le mosse della carriera è lo stesso: 4.960 prima, 1.860 adesso, contro i 3.410 dell'ultimo incontro
+rifatto. È l'unica regola diversa: `semi` in `web/src/world.js`.
+
+### Chi aveva già vinto tutto
+
+Trova un torneo in più, aperto, e non perde niente: posto in classifica, cinture e premi già presi restano suoi. La pagina dei Campioni dice 15 su
+16 finché non lo vince, e la mappa dice che resta un torneo.
+
+L'obiettivo di quella divisione era vincere una stagione. Il premio si prende una volta sola. Chi lo aveva già preso legge «Già preso»; chi aveva
+vinto una stagione e non lo aveva ancora ritirato lo riceve lo stesso (`season.owed` nel salvataggio). Le stagioni restano come prima, con il loro
+traguardo.
+
+Il gioco che è online adesso non conosce questa tappa. Apre lo stesso un salvataggio che la contiene, e tornando qui la vittoria, il premio e il
+torneo lasciato a metà ci sono ancora.
+
 ## I pugili nuovi
 
 Dieci sfidanti, ognuno con la sua città. Non servono per andare avanti, e chi ha già vinto tutto li trova come incontri nuovi. Le
@@ -124,7 +193,7 @@ sono in [GRAFICA](GRAFICA.md).
 | Mosse | Quante | Come si imparano |
 | --- | --- | --- |
 | Seconda risposta per ogni occasione | 6: Forbice, Rimbalzo, Chiavistello, Banderuola, Chiodi, Zavorra | Lungo la carriera |
-| Mosse speciali da maestro | 5: Maroso, Baionetta, Maglio, Portone, Girandola | Vincendo una tappa precisa e facoltativa, oppure nella Vetrina |
+| Mosse speciali da maestro | 5: Maroso, Baionetta, Maglio, Portone, Girandola | Vincendo una tappa precisa e facoltativa o un torneo, oppure nella Vetrina |
 | Mosse finali | 4: Altalena, Fondale e, da maestro, Faro e Uragano | Due con un titolo, due con una sfida, oppure nella Vetrina |
 
 In **Allenamento > Tecniche** si sceglie quale mossa risponde a ogni occasione; l'altra resta di riserva. Quelle da maestro
@@ -193,7 +262,7 @@ oltre quella riga tornerebbe indietro.
 | `web/src/career.js` | `settleSeason()`, `newSeason()`, i campi salvati |
 | `web/src/pages.js` | Le pagine `life()` e `season()` |
 | `web/src/text.js` | `T.life`, `T.season`, `T.legend`, `T.pt()` |
-| `tests/life.test.mjs`, `tests/world.test.mjs` | Le prove |
+| `tests/life.test.mjs`, `tests/world.test.mjs`, `tests/lastcup.test.mjs` | Le prove |
 
 ## Prove
 

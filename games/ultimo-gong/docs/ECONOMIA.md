@@ -33,7 +33,7 @@ zero il saldo delle gemme. Nessuno chiede altri soldi.
 
 ## Perché non serve comprare niente
 
-- Le borse di tutti gli incontri della strada, vinti una volta sola, fanno **424.800 Monete**. Tutto quello che si vende in Monete ne costa **309.550**. Lo controlla
+- Le borse di tutti gli incontri della strada, vinti una volta sola, fanno **435.800 Monete**. Tutto quello che si vende in Monete ne costa **309.550**. Lo controlla
   una prova automatica: se un prezzo cambia e il conto non torna, la prova lo dice.
 - I pezzi che costano solo gemme sono otto, fanno 165 gemme in tutto e cambiano solo l'aspetto. I traguardi da soli ne danno 250.
 - Le mosse da maestro si vincono anche in un incontro preciso. L'attrezzatura ha un tetto uguale per tutti, anche comprandola tutta.

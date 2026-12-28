@@ -14,14 +14,14 @@ import { CIRCUITS, foe, FOES } from './roster.js';
 import { ALL_OF, open as seasons } from './season.js';
 import { FINISHERS, LEARNED, MOVES, SLOTS as WAYS, waysTo } from './specials.js';
 import { dots, T } from './text.js';
-import { card, levelOf, purseOf, seen, stop, STOPS, stopOpen, stopWon } from './world.js';
+import { baseOf, card, levelOf, purseOf, seen, stop, STOPS, stopOpen, stopWon } from './world.js';
 
 const HALF = ['half', 'all'], RARE = ['leggendario', 'epico', 'raro', 'comune'], CUPS = STOPS.filter((p) => p.kind === 'cup');
 
-/** A goal of a division in words. s: the save, for how many there are; id: of the division, goal: one of GOALS. */
+/** A goal of a division in words. s: the save, for how many there are; id: of the division, goal: one of GOALS, or 'season' for the prize that was owed for one (see ONCE in divisions.js). */
 export function goalName(s, id, goal) {
-  const D = T.division, d = DIVISIONS.find((x) => x.id === id), { of } = goals(s, d).find((g) => g.id === goal); if (goal === 'all') return D.goal.all; if (goal === 'boss') return D.goal.boss(foe(stop(d.boss)?.foe || d.boss).nick);
-  return id === 'campioni' && goal === 'dare' ? D.goal.legends : id === 'campioni' && goal === 'cup' ? D.goal.season : D.goal[goal](of);
+  const D = T.division; if (goal === 'all' || goal === 'season') return D.goal[goal]; const d = DIVISIONS.find((x) => x.id === id), { of } = goals(s, d).find((g) => g.id === goal); if (goal === 'boss') return D.goal.boss(foe(stop(d.boss)?.foe || d.boss).nick);
+  return id === 'campioni' && goal === 'dare' ? D.goal.legends : D.goal[goal](of);
 }
 /** Won: a boxer at home by his name, everything else as a stop of the map. */
 const done = (s, id) => s.beaten.includes(id) || s.won.includes(id), at = (id) => stop(id === 'santoro' ? 'it-title' : id), homeOpen = (s, id) => { const i = FOES.findIndex((f) => f.id === id); return i >= 0 && i <= s.beaten.length; };
@@ -70,8 +70,8 @@ export const CareerPages = {
     const c = this.c, s = c.s, D = T.division, cur = division(s), k = DIVISIONS[i] ? i : cur, d = DIVISIONS[k], [name, say, whose] = D.names[d.id], G = goals(s, d), all = G.at(-1), pay = ECO.divisions[d.id], boss = foe(stop(d.boss)?.foe || d.boss), beaten = G.find((g) => g.id === 'boss').ok, was = this.root.querySelector('.division'), keep = was?.dataset.at === d.id ? was.querySelector('.scroll').scrollTop : 0;
     const steps = DIVISIONS.map((x, j) => { const a = goals(s, x).at(-1); return { v: j, name: `${D.names[x.id][0]}, ${D.fights(a.n, a.of)}`, k: Math.round((a.n / a.of) * 100) / 100, now: j === cur, full: a.ok }; });
     const goal = (g) => {
-      const id = nextFor(s, d, g.id), word = goalName(s, d.id, g.id), far = k === 4 && g.id === 'cup', go = g.ok ? null : far ? (seasons(s) ? ['season', ''] : null) : g.id === 'cup' ? ['cups', id] : id && wayTo(s, id);
-      const body = `${icon({ half: 'glove', dare: T.map.icons.dare, cup: 'cup', all: 'belt' }[g.id])}<span class="grow"><b>${esc(word)}</b><span class="ink"><i style="transform:scaleX(${Math.round((g.n / g.of) * 100) / 100})"></i></span><small>${g.n}/${g.of}${far && !g.ok && !go ? `. ${D.need}` : ''}</small></span>${g.ok ? `<em class="t">${icon('check')}${D.taken}</em>` : cost(pay[g.id])}`;
+      const id = nextFor(s, d, g.id), word = goalName(s, d.id, g.id), had = !g.ok && s.paid.includes(`${d.id}:${g.id}`), go = g.ok ? null : g.id === 'cup' ? ['cups', id] : id && wayTo(s, id); // had: the prize was taken when the division asked for something else, or for less
+      const body = `${icon({ half: 'glove', dare: T.map.icons.dare, cup: 'cup', all: 'belt' }[g.id])}<span class="grow"><b>${esc(word)}</b><span class="ink"><i style="transform:scaleX(${Math.round((g.n / g.of) * 100) / 100})"></i></span><small>${g.n}/${g.of}</small></span>${g.ok ? `<em class="t">${icon('check')}${D.taken}</em>` : had ? `<em class="t">${D.had}</em>` : cost(pay[g.id])}`;
       return go ? `<li><button class="goal" data-a="${go[0]}" data-v="${go[1]}">${body}</button></li>` : `<li class="goal${g.ok ? ' ok' : ''}">${body}</li>`;
     };
     const row = (id) => {
@@ -87,12 +87,12 @@ export const CareerPages = {
   },
 
   // ---- the cups ---------------------------------------------------------------------------------------------------
-  /** The seven cups: the board of one of them with who is in it, what it pays and what it teaches, and all of them under it. The way in is the one of the page of the career: from here a fight only where he is, otherwise the map that takes him there. */
+  /** The eight cups: the board of one of them with who is in it, what it pays and what it teaches, and all of them under it. The way in is the one of the page of the career: from here a fight only where he is, otherwise the map that takes him there. */
   cups(id = '') {
     const c = this.c, s = c.s, C = T.cups, A = this.app.atlas, p = CUPS.find((x) => x.id === id) || CUPS.find((x) => x.id === cupNow(s)), won = stopWon(s, p), open = stopOpen(s, p), step = A.step(p), of = p.field.length, half = step > 0, b = card(p, step, levelOf(s, p)), list = this.root.querySelector('.cups .scroll')?.scrollTop, less = won ? 0.25 : 1, lore = taught(p.id);
     const row = (x) => { const w = stopWon(s, x), o = stopOpen(s, x), h = A.step(x) > 0; return `<li><button class="rw${x === p ? ' on' : o || w ? '' : ' lock'}" data-a="cups" data-v="${x.id}" aria-pressed="${x === p}">${icon('cup')}<span class="grow"><b>${esc(x.name)}</b><small>${x === p ? esc(x.city) : o || w ? `${esc(x.city)}${taught(x.id).length ? `. ${(w ? C.taught : C.teaches)(taught(x.id).join(', '))}` : ''}` : esc(A.need(x))}</small></span>${w ? star(true) : h ? `<em class="t">${T.map.half}</em>` : o ? '' : icon('lock')}</button></li>`; };
     const N = s.season.now, last = seasons(s) ? `<li><button class="rw" data-a="season">${icon('belt')}<span class="grow"><b>${C.season}</b><small>${N ? T.season.tile.on(s.season.won + 1, N.i + 1, ALL_OF) : s.season.won ? T.season.wonAll(s.season.won) : T.season.tile.none}</small></span></button></li>` : '';
-    const go = !open ? `<p class="need">${icon('lock')}<span>${esc(A.need(p))}</span></p>` : p.zone === s.at ? btn('fight', half ? T.map.resume(T.map.round(step, of)) : T.map.enter, 'red big wide', p.id) : btn('mapAt', T.menu.car.trip(p.city), 'red big wide', p.id);
+    const go = !open ? `<p class="need">${icon('lock')}<span>${esc(A.need(p))}</span></p>` : baseOf(p) === s.at ? btn('fight', half ? T.map.resume(T.map.round(step, of)) : T.map.enter, 'red big wide', p.id) : btn('mapAt', T.menu.car.trip(p.city), 'red big wide', p.id);
     this.set(`<section class="screen pg rank cups" data-page="cups" style="--g:var(--${p.zone})">${head(C.title, 'career', `<span class="count"><b>${records(s).cups}/${CUPS.length}</b>${C.won}</span>`)}<div class="first live"><p><i class="nm">${esc(p.name)}</i><b>${T.pt(Math.round((purseOf(p) * less) / 10) * 10)}</b><small>${won ? C.less : `${esc(p.city)}, ${T.menu.rounds(b.rounds)}`}</small></p><div class="sight" aria-hidden="true"></div></div>
       <div class="desk">${A.bracket(p)}<div class="scroll"><p class="why">${half ? T.map.left(Math.round(s.cup.hp * 100)) : won ? C.again : C.say}${lore.length ? ` <b>${(won ? C.taught : C.teaches)(lore.join(', '))}</b>` : ''}</p><h3 class="lbl">${C.all}</h3><ol class="rows">${CUPS.map(row).join('')}${last}</ol></div>${go}</div></section>`);
     const box = this.root.querySelector('.cups .scroll'), on = this.root.querySelector('.cups .rw.on'); if (box) box.scrollTop = list ?? (on && CUPS.indexOf(p) > 1 ? whole(box, on) : 0);

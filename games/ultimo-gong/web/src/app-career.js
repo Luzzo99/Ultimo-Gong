@@ -29,7 +29,7 @@ export const CareerApp = {
   myself() { this.seat('me'); this.ui.me(); },
   /** One of the five divisions, 0 to 4; '' or nothing: the one looked at last while he was away from it on its account, or else the one where he is. */
   league(v) { const k = v === undefined ? this.leagueAt : v === '' ? undefined : +v; this.leagueAt = DIVISIONS[k] ? k : undefined; this.seat('division'); this.ui.division(this.leagueAt); },
-  /** The seven cups, open on one of them. */
+  /** The eight cups, open on one of them. */
   trophies(v = '') { this.seat('cups'); this.ui.cups(v); },
   /** What he owns to wear: tab, one of TABS or '' for everything; sel: a piece tried on, seen on him from near like in the shop. */
   ownBag(tab = '', sel = '') {

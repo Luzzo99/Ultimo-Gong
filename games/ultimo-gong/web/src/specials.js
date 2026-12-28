@@ -49,7 +49,7 @@ export const MOVES = {
   maroso: { after: ['side', 'slip'], type: 'hook', hand: 'loaded', cost: 40, maestro: true, hit: 0.28, rec: 0.40, dmg: 10.5, st: 12, step: 0.18, far: 0.06, fx: { daze: 2.0, stun: 0.65 }, from: 'us-lasvegas', also: 'us-cup' },
   baionetta: { after: ['back', 'step'], type: 'straight', hand: 'rear', cost: 40, maestro: true, hit: 0.29, rec: 0.42, dmg: 9.6, st: 13, step: 0.48, far: 0.14, fx: { shove: 2.6, open: 0.7 }, from: 'as-almaty', also: 'as-cup' },
   maglio: { after: ['parry'], type: 'straight', hand: 'rear', cost: 40, maestro: true, hit: 0.31, rec: 0.44, dmg: 9.0, st: 13, step: 0.18, far: 0.04, over: true, fx: { guard: 60, open: 1.3 }, from: 'md-mascate', also: 'md-cup' },
-  portone: { after: ['pivot'], type: 'body', hand: 'lead', cost: 40, maestro: true, hit: 0.26, rec: 0.38, dmg: 8.7, st: 12, step: 0.16, far: 0.06, fx: { breath: 2.6 }, from: 'as-shanghai' },
+  portone: { after: ['pivot'], type: 'body', hand: 'lead', cost: 40, maestro: true, hit: 0.26, rec: 0.38, dmg: 8.7, st: 12, step: 0.16, far: 0.06, fx: { breath: 2.6 }, from: 'as-shanghai', also: 'mo-cup' },
   // Girandola: two turns to each side, and the last one with everything that the others have wound up.
   girandola: { after: ['combo'], ends: ['straight', 'hook'], cost: 40, maestro: true, step: 0.22, far: 0.06, from: 're-auckland', also: 're-cup', blows: [
     { type: 'hook', hand: 'lead', pose: 'hookL', hit: 0.19, rec: 0.24, dmg: 2.3, st: 3, fx: {} }, { type: 'hook', hand: 'rear', pose: 'hookR', hit: 0.20, rec: 0.26, dmg: 2.6, st: 3, fx: {} },

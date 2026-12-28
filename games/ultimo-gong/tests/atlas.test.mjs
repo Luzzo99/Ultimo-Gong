@@ -32,7 +32,7 @@ test('the lands are whole: every zone has some, every ring is closed ground, not
 });
 test('every town stands on the land of its own zone, or on its coast', () => {
   // The champions of the weights live all over the world: each of them in the lands of one of the zones.
-  const HOME = { 'mo-title': 'italia', 'mo-leggeri': 'asia', 'mo-welter': 'asia', 'mo-medi': 'resto', 'mo-mediomassimi': 'europa', 'mo-massimi': 'resto', 'le-difesa1': 'europa', 'le-campana': 'resto', 'le-difesa2': 'resto', 'le-baleniere': 'resto', 'le-difesa3': 'italia', 'le-monsone': 'asia', 'le-difesa4': 'europa', 'le-difesa5': 'resto', 'le-ultimo': 'italia' };
+  const HOME = { 'mo-title': 'italia', 'mo-cup': 'europa', 'mo-leggeri': 'asia', 'mo-welter': 'asia', 'mo-medi': 'resto', 'mo-mediomassimi': 'europa', 'mo-massimi': 'resto', 'le-difesa1': 'europa', 'le-campana': 'resto', 'le-difesa2': 'resto', 'le-baleniere': 'resto', 'le-difesa3': 'italia', 'le-monsone': 'asia', 'le-difesa4': 'europa', 'le-difesa5': 'resto', 'le-ultimo': 'italia' };
   for (const p of STOPS) { const z = p.zone === 'mondo' ? HOME[p.id] : p.zone, ok = L[z].some((rings) => inside(rings, p.at)), d = Math.min(...L[z].map((rings) => shore(rings, p.at))); assert.ok(ok || d < 0.9, `${p.city} is ${d.toFixed(2)} degrees from ${z}`); }
 });
 test('the view of a zone holds all its towns', () => {

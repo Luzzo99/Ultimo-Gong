@@ -46,9 +46,9 @@ test('the masters’: harder, dearer, slower to come back, and the only ones who
   for (const F of Object.values(FINISHERS)) assert.deepEqual(Object.keys(F).filter((k) => !['beats', 'end', 'from', 'maestro'].includes(k)), [], 'no finishing move has a number of its own: they are all worth the same'); assert.ok(FINISH.cost === 50);
   const words = JSON.stringify([T.moves, T.finishers]); assert.ok(!/vinc|imbattibil|invincibil|più forte di tutt/i.test(words), 'nobody is promised a win');
 });
-test('each of the masters’ is taught by one stop that nobody has to win, and four of them by a cup too', () => {
+test('each of the masters’ is taught by one stop that nobody has to win, and five of them by a cup too', () => {
   const needed = new Set([...ZONES.flatMap((z) => z.need), ...STOPS.flatMap((p) => p.need || [])]), from = MASTERS.map((id) => (MOVES[id] || FINISHERS[id]).from); assert.equal(new Set(from).size, from.length); assert.equal(MASTERS.length, 7);
-  for (const f of from) { const p = stop(f); assert.ok(p, f); assert.ok(['rival', 'dare'].includes(p.kind), f); assert.ok(!needed.has(f), `${f} opens something else: it is not to be won for the career`); } const all = [...KNOWN, ...LEARNED].map((id) => (MOVES[id] || FINISHERS[id]).from).filter(Boolean); assert.equal(new Set(all).size, all.length, 'no win teaches two things'); assert.deepEqual(MASTERS.filter((id) => MOVES[id]?.also).sort(), ['baionetta', 'girandola', 'maglio', 'maroso']); assert.ok(movesOf(won('us-title')).includes('maroso'), 'the cup is on the road to the title');
+  for (const f of from) { const p = stop(f); assert.ok(p, f); assert.ok(['rival', 'dare'].includes(p.kind), f); assert.ok(!needed.has(f), `${f} opens something else: it is not to be won for the career`); } const all = [...KNOWN, ...LEARNED].map((id) => (MOVES[id] || FINISHERS[id]).from).filter(Boolean); assert.equal(new Set(all).size, all.length, 'no win teaches two things'); assert.deepEqual(MASTERS.filter((id) => MOVES[id]?.also).sort(), ['baionetta', 'girandola', 'maglio', 'maroso', 'portone']); assert.ok(movesOf(won('us-title')).includes('maroso'), 'the cup is on the road to the title');
 });
 
 test('the choice is saved, an odd one is put right, and an old save has none', () => {
