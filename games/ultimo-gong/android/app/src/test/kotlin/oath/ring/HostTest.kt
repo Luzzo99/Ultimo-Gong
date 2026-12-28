@@ -19,6 +19,12 @@ class HostTest {
         assertFalse("no blood until somebody asks for it", h.getJSONObject("defaults").getBoolean("blood")); assertEquals(1, h.getJSONObject("defaults").length())
     }
 
+    @Test fun howHotItIs() {
+        val h = Host.about(JSONObject(), listOf("heat"), emptyMap(), null, edges, Host.heat(2, true)).getJSONObject("heat")
+        assertEquals(setOf("k", "low"), h.keys().asSequence().toSet()); assertEquals(2, h.getInt("k")); assertTrue(h.getBoolean("low")); assertFalse("a phone that does not know it says nothing", about(null).has("heat"))
+        assertTrue(Host.script(JSONObject().put("heat", Host.heat(0, false))).contains(""""low":false"""))
+    }
+
     @Test fun nothingGetsOutOfTheScript() {
         val nasty = "{\"name\":\"</script><script>alert(1)</script><!-- \u2028\u2029 \\\" ' `\${x}\"}"; val s = Host.script(about(nasty))
         assertTrue(s.startsWith("if(window.top===window)window.__oathHost={")); assertTrue(s.endsWith("};")); assertFalse('<' in s); assertFalse('\u2028' in s); assertFalse('\u2029' in s)

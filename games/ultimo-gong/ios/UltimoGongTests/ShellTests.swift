@@ -83,7 +83,12 @@ final class ShellTests: XCTestCase {
         XCTAssertEqual(first["defaults"] as? [String: Bool], ["blood": false]) // until somebody asks for it
         XCTAssertFalse(shell.script().contains("__gongSave"))
         let caps = try XCTUnwrap(first["caps"] as? [String])
-        XCTAssertTrue(Set(["save", "haptic", "keep", "url", "share", "copy", "review"]).isSubset(of: caps))
+        XCTAssertTrue(Set(["save", "haptic", "keep", "url", "share", "copy", "review", "heat"]).isSubset(of: caps))
+        let heat = try XCTUnwrap(first["heat"] as? [String: Any]), real = Heat().read()
+        XCTAssertEqual(Set(heat.keys), ["k", "low"])
+        XCTAssertEqual(heat["k"] as? Int, real.k)
+        XCTAssertEqual(heat["low"] as? Bool, real.low)
+        print("This phone says: heat \(real.k), power saving \(real.low ? "on" : "off")") // for the summary of the workflow, and only in a test
         XCTAssertEqual(caps.contains("ads"), Ads.here && Consent.here && shell.ads.units.full)
         XCTAssertEqual(caps.contains("banner"), Ads.here && Consent.here && shell.ads.units.strip)
         XCTAssertEqual(caps.contains("stats"), Metrics.here)
@@ -97,6 +102,70 @@ final class ShellTests: XCTestCase {
         XCTAssertTrue(shell.script().hasSuffix(#"window.__gongSave = {"born":1,"n":2};"#))
         shell.old(["k": "save", "data": #"{"born":1,"n":3}"#]) // the way of before
         XCTAssertEqual(try host(shell)["save"] as? String, #"{"born":1,"n":3}"#)
+    }
+
+    func testHowHotItIs() {
+        let all: [ProcessInfo.ThermalState] = [.nominal, .fair, .serious, .critical]
+        XCTAssertEqual(all.map(Heat.step), [0, 1, 2, 3])
+        XCTAssertEqual(Heat().pace, .seconds(1))
+    }
+
+    /// The page hears what has changed, once, only while somebody is looking, and never twice in the same moment: of more changes, the last.
+    func testTheHeatIsToldWhenItChanges() async {
+        let heat = Heat(pace: .milliseconds(150))
+        var state = Heat.State(k: 0, low: false), looking = true, said: [Heat.State] = []
+        heat.read = { state }
+        heat.heard = { looking }
+        heat.tell = { said.append($0) }
+        func rest() async { try? await Task.sleep(for: .milliseconds(400)) }
+
+        XCTAssertEqual(heat.now()["k"] as? Int, 0) // the page that opens finds it by itself
+        heat.look()
+        XCTAssertEqual(said, [])
+        state = .init(k: 2, low: false)
+        heat.look()
+        heat.look()
+        XCTAssertEqual(said, [state])
+        state = .init(k: 3, low: false)
+        heat.look()
+        state = .init(k: 3, low: true)
+        heat.look()
+        XCTAssertEqual(said.count, 1) // not so soon
+        await rest()
+        XCTAssertEqual(said, [.init(k: 2, low: false), .init(k: 3, low: true)])
+        await rest()
+
+        looking = false
+        state = .init(k: 1, low: false)
+        heat.look()
+        state = .init(k: 0, low: false)
+        heat.look()
+        await rest()
+        XCTAssertEqual(said.count, 2) // nobody is looking
+        looking = true
+        heat.look()
+        heat.look()
+        XCTAssertEqual(said.dropFirst(2), [state])
+        await rest()
+        state = .init(k: 1, low: true)
+        _ = heat.now() // another page: it has found this
+        heat.look()
+        XCTAssertEqual(said.count, 3)
+    }
+
+    /// From the notice of the phone to the line for the page: not before its hello.
+    func testTheHeatWaitsForTheHello() async {
+        let shell = shell()
+        var said: [String] = []
+        shell.bridge.send = { if $0.contains("app.heat") { said.append($0) } }
+        shell.heat.heard = { [unowned shell] in shell.bridge.greeted } // whoever tries it may have another window in front
+        _ = shell.script()
+        shell.heat.read = { .init(k: 3, low: true) }
+        shell.heat.look()
+        XCTAssertEqual(said, [])
+        shell.bridge.hear(#"{"v":1,"id":1,"op":"app.hello"}"#)
+        for _ in 0..<200 where said.isEmpty { try? await Task.sleep(nanoseconds: 5_000_000) }
+        XCTAssertEqual(said, [#"{"d":{"k":3,"low":true},"ev":"app.heat","v":1}"#])
     }
 
     /// Every operation of docs/PONTE.md is there, and nothing starts before its time.
