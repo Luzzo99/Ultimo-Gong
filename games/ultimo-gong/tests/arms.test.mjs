@@ -48,3 +48,11 @@ function* falls() {
     yield { name: `${foe}, ${type} ${side} on ${who} at ${x0},${z0}`, h, face: V(0, 0, 1).applyQuaternion(q), crown: V(0, 1, 0).applyQuaternion(q), u, low: who === 'p' };
   }
 }
+test('whoever has lost on his feet is out of the way of the winner, however it ended', async () => {
+  const { Bout } = await import('../web/src/bout.js');
+  for (const how of ['PUNTI', 'COLPI', 'TEMPO', 'ABBANDONO']) for (const winner of ['p', 'f']) for (const [x, z] of [[0, 0], [1.9, 1.7], [-2.1, 0.2]]) for (let yaw = 0; yaw < 6.2; yaw += 0.7) {
+    const one = (dx, dz, m) => ({ m, F: { look: { gloves: { main: '#a00' } } }, an: { base: { x: x + dx, z: z + dz, yaw }, place(X, Z, y) { Object.assign(this.base, { x: X, z: Z, yaw: y }); } } }), W = one(0, 0, {}), L = one(Math.sin(yaw) * 1.1, Math.cos(yaw) * 1.1, {}), c = yaw + 0.5, laters = [];
+    Bout.prototype.finale.call({ who: (k) => (k === winner ? W : L), arena: { lights() {}, frenzy() {} }, fx: { party() {} }, later: (t, f) => laters.push(f), c: { yaw }, match: { p: {} } }, { winner, how }); for (const f of laters) f();
+    const dx = L.an.base.x - x, dz = L.an.base.z - z, d = Math.hypot(dx, dz), before = (dx * Math.sin(c) + dz * Math.cos(c)) / d, why = `${how} ${winner} at ${x},${z} turned ${yaw.toFixed(1)}`; assert.ok(d > 1.35, `${why}: ${d.toFixed(2)} m from him`); assert.ok(before < 0.35, `${why}: between him and the camera`);
+  }
+});

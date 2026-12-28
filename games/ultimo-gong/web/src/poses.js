@@ -46,11 +46,11 @@ export const POSE = {
   // One knee down, gloves on the canvas.
   kneel: raw(READY, { pel: [0, -0.50, 0.02], pelR: [0.55, -0.35, 0], spn: [0.65, 0.05, 0], hed: [0.35, 0, 0], claL: [0, 0.3], claR: [0, 0.3],
     hanL: [0.20, -0.46, 0.30], dirL: [0, -0.7, 0.7], dorL: [0, 0.7, 0.7], polL: [0.6, 0.2, -0.6], hanR: [-0.20, -0.46, 0.28], dirR: [0, -0.7, 0.7], dorR: [0, 0.7, 0.7], polR: [-0.6, 0.2, -0.6], heeR: [1.1, 0] }),
-  // The winner: first both arms open to the crowd, then one glove to the lamps.
-  roar: raw(READY, { pel: [0, -0.02, 0], pelR: [-0.02, -0.15, 0], spn: [-0.07, 0.02, 0], hed: [-0.14, 0, 0], claL: [0.30, 0.02], claR: [0.30, 0.02],
-    hanL: [0.46, 0.40, 0.12], dirL: [-0.12, 1, 0.05], dorL: [0.3, 0, 1], polL: [1, -0.6, 0.1], hanR: [-0.46, 0.40, 0.12], dirR: [0.12, 1, 0.05], dorR: [-0.3, 0, 1], polR: [-1, -0.6, 0.1], heeR: [0, 0], fooL: [0.02, -0.12, 0.3], fooR: [-0.02, 0.12, 0.55] }),
-  win: raw(READY, { pel: [0, -0.02, 0], pelR: [-0.02, -0.15, 0], spn: [-0.06, 0.04, -0.07], hed: [-0.10, 0, 0], claL: [-0.05, 0.05], claR: [0.42, 0.05],
-    hanL: [0.30, -0.18, 0.24], dirL: [-0.15, 0.55, 0.80], dorL: [1, 0, 0.3], polL: [1, -0.8, -0.3], hanR: [-0.32, 0.60, 0.10], dirR: [-0.10, 1, 0.05], dorR: [-0.3, 0, 1], polR: [-1, -0.3, 0.1], heeR: [0, 0], fooL: [0.02, -0.12, 0.3], fooR: [-0.02, 0.12, 0.55] }),
+  // The winner: first both arms up to the crowd, then one glove to the lamps. The weight on one leg, the shoulders turned and never level.
+  roar: raw(READY, { pel: [-0.02, -0.02, 0], pelR: [-0.02, -0.34, 0.05], spn: [-0.08, -0.04, -0.10], hed: [-0.16, 0.14, 0.05], claL: [0.26, 0.04], claR: [0.18, 0],
+    hanL: [0.45, 0.50, 0.15], dirL: [-0.10, 1, 0.10], dorL: [0.3, 0, 1], polL: [1, -0.5, 0], hanR: [-0.47, 0.43, -0.02], dirR: [0.10, 1, 0.02], dorR: [-0.3, 0, 1], polR: [-1, -0.7, 0.1], heeR: [0.25, 0], fooL: [0.02, -0.12, 0.3], fooR: [-0.02, 0.12, 0.55] }),
+  win: raw(READY, { pel: [-0.03, -0.02, 0], pelR: [-0.02, -0.40, 0.06], spn: [-0.07, -0.06, -0.16], hed: [-0.12, 0.20, 0.04], claL: [-0.10, 0.04], claR: [0.34, 0.02],
+    hanL: [0.35, -0.22, 0.26], dirL: [-0.15, 0.40, 0.90], dorL: [1, 0, 0.3], polL: [1, -0.8, -0.3], hanR: [-0.30, 0.60, 0.06], dirR: [-0.06, 1, 0.05], dorR: [-0.3, 0, 1], polR: [-1, -0.3, 0.1], heeR: [0.30, 0], fooL: [0.02, -0.12, 0.3], fooR: [-0.02, 0.12, 0.55] }),
   sit: raw(READY, { pel: [0, -0.42, 0], pelR: [-0.08, 0, 0], spn: [0.18, 0, 0], hed: [0.0, 0, 0], claL: [0, 0.1], claR: [0, 0.1],
     hanL: [0.30, -0.30, 0.34], dirL: [0.1, -0.1, 1], dorL: [0.4, 0.9, 0], polL: [0.8, -0.6, -0.3], hanR: [-0.30, -0.30, 0.34], dirR: [-0.1, -0.1, 1], dorR: [-0.4, 0.9, 0], polR: [-0.8, -0.6, -0.3], heeR: [0, 0] }),
   // Beaten on points: arms down, head low.

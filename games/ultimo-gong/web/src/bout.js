@@ -356,8 +356,12 @@ export class Bout {
     const W = e.winner ? this.who(e.winner) : null, crowd = this.arena.crowd;
     const t0 = e.how === 'PUNTI' ? 0.3 : 0.5;
     this.later(t0, () => { if (W) W.an.hold = 'roar'; }); this.later(t0 + 1.7, () => { if (W && W.an.hold === 'roar') W.an.hold = 'win'; });
-    // Hidden by the cut to the winner, whoever is still standing and has lost (on points, or by giving up) turns away behind them.
-    if ((e.how === 'PUNTI' || e.how === 'ABBANDONO') && W) this.later(0.5, () => { const L = this.who(e.winner === 'p' ? 'f' : 'p').an, w = W.an.base, a = w.yaw + Math.PI - 0.42; this.free = true; L.hold = 'rest'; L.place(clamp(w.x + Math.sin(a) * 2.0, -2.6, 2.6), clamp(w.z + Math.cos(a) * 2.0, -2.6, 2.6), w.yaw + Math.PI - 0.5); });
+    // Hidden by the cut to the winner, whoever is still standing and has lost, in whatever way, turns away behind him and to the side: never between him and the camera, nor within reach of his arms.
+    if (W) this.later(0.5, () => {
+      const L = this.who(e.winner === 'p' ? 'f' : 'p').an, w = W.an.base, c = this.cine?.at ? this.cine.at.a : w.yaw + 0.5; let q = null; if (L.fall) return;
+      for (const v of [1.25, 1, 1.5, -1.25, -1, -1.5, 1.75, -1.75]) { const x = clamp(w.x - Math.sin(c - v) * 2, -2.6, 2.6), z = clamp(w.z - Math.cos(c - v) * 2, -2.6, 2.6), d = Math.hypot(x - w.x, z - w.z); if (!q || d > q.d + 0.05) q = { x, z, d, v }; }
+      this.free = true; L.hold = 'rest'; L.place(q.x, q.z, c + Math.PI - Math.sign(q.v));
+    });
     if (e.winner === 'p') { this.fx.party(6); if (crowd) crowd.cheer(1); }
     this.cine = { k: 'finale', t: 0, who: e.winner || 'p', yaw: this.c.yaw };
     this.arena.lights(1, 3); this.arena.frenzy(1);
@@ -447,7 +451,7 @@ export class Bout {
           W.yaw = turnOf(W.yaw + clamp(turnOf(Math.atan2(T.an.base.x - W.x, T.an.base.z - W.z) - W.yaw) * 3, -1.6, 1.6) * dt); this.free = true;
         }
       } else if (C.k === 'finale') {
-        const T = this.who(C.who), h = T.F.rig.anchor.head, y = T.an.base.yaw, r = lerp(2.75, 2.5, w), at = (C.at ||= stand(h.x, h.z, r, [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9].map((v) => [y + 0.5 + v, Math.abs(v)]))), a = at.a - C.t * 0.10, d = Math.min(at.d, r - Math.min(0.5, C.t * 0.08));
+        const T = this.who(C.who), h = T.F.rig.anchor.head, y = T.an.base.yaw, g = T.m.lead === 'R' ? -1 : 1, r = lerp(2.75, 2.5, w), at = (C.at ||= stand(h.x, h.z, r, [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9].map((v) => [y + g * (0.5 + v), Math.abs(v)]))), a = at.a - g * C.t * 0.10, d = Math.min(at.d, r - Math.min(0.5, C.t * 0.08));
         t1.set(inside(h.x + Math.sin(a) * d), 1.05, inside(h.z + Math.cos(a) * d)); const fx = h.x - t1.x, fz = h.z - t1.z, L = Math.hypot(fx, fz) || 1; t2.set(h.x - (fz / L) * 0.66 * w, lerp(1.30, 1.34, w), h.z + (fx / L) * 0.66 * w); e.aim(t1, t2, lerp(54, 42, w) + Math.min(14, (r - at.d) * 12)); if (!C.cut && C.t > 0.5) { C.cut = true; e.cut(); } sp = 3; this.lightYaw = y + Math.PI;
       }
     } else if (cutBack(this.wasCine, C)) { this.gameCam(); e.cut(); } // back behind the player with a cut, as it left
