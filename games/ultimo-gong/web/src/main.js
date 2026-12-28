@@ -4,6 +4,8 @@ import { Arena } from './arena.js';
 import { Bout } from './bout.js';
 import { Cast } from './cast.js';
 import { PAGES } from './director.js';
+import { CHOICES, rateOf } from './pacer.js';
+import { Faults } from './faults.js';
 import { Lobby } from './lobby.js';
 import { Gym } from './gym.js';
 import { Hud } from './hud.js';
@@ -54,7 +56,7 @@ import { CareerApp } from './app-career.js';
 
 const $ = (id) => document.getElementById(id);
 /** What a touch in the menus sounds like: a way in, a way back, a choice; everything else is a plain press. */
-const TOUCH = { hub: 'back', career: 'open', quick: 'open', multi: 'open', train: 'open', custom: 'open', book: 'open', rank: 'open', shop: 'open', market: 'open', locker: 'open', options: 'open', map: 'open', board: 'open', roster: 'open', ...Object.fromEntries('rankTab rankIn slot try myface guard guard2 pupil pupils freeMe freeFoe freeSide freeRounds postEven zone set'.split(' ').map((k) => [k, 'tab'])) };
+const TOUCH = { hub: 'back', career: 'open', quick: 'open', multi: 'open', train: 'open', custom: 'open', book: 'open', rank: 'open', shop: 'open', market: 'open', locker: 'open', options: 'open', me: 'open', division: 'open', cups: 'open', bag: 'open', combos: 'open', season: 'open', life: 'open', map: 'open', board: 'open', roster: 'open', ...Object.fromEntries('rankTab rankIn slot try fit myface guard guard2 pupil pupils freeMe freeFoe freeSide freeRounds postEven zone set'.split(' ').map((k) => [k, 'tab'])) };
 const FULL = ['guard', 'dodge'], NONE = []; // the buttons of the glass
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const painted = () => new Promise((r) => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => setTimeout(f, 0)); setTimeout(f, 120); });
@@ -63,6 +65,7 @@ const PACE = 'ultimo-gong-pace2', PACE_OLD = 'ultimo-gong-pace'; // how much pic
 
 export class App {
   constructor() {
+    this.faults = new Faults({ hide: () => [this.career?.s.name] }).watch(); // first of all: what goes wrong while the rest is made is kept too
     this.career = new Career(undefined, { taught: owned() }); this.career.mesh = bodyId; this.studio = new Studio(this); this.mail = new Mailbox(() => this.mailed()); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.then = 0; this.beat = 0; this.bad = 0; this.kind = ''; this.sceneKind = ''; this.pageCh = null; this.pageAt = 0; this.page = 0;
     this.career.today = () => dayOf(Date.now(), this.host?.remote?.c.skew || 0); this.career.full = () => { if (this.fullSaid) return; this.fullSaid = true; setTimeout(() => this.toast(T.money.full), 1200); }; // the day of whoever plays; no room to save, said once
     this.haptics = new Haptics(); this.canBuzz = !!native() || shell.has('haptic') || !!this.haptics.way;
@@ -92,7 +95,7 @@ export class App {
     bar(0.3, 1); await painted();
     const q = Math.round(this.opt.quality);
     let memo = null; try { memo = JSON.parse(localStorage.getItem(PACE)); localStorage.removeItem(PACE_OLD); } catch { /* no memory: it finds out again */ }
-    try { this.stage = new Stage($('stage'), { tier: [2, 0, 3][q], auto: q === 0, memo, rate: Math.round(this.opt.rate) }); } catch (e) { console.error(e); return this.dead(shell.inside ? T.noGlApp : T.noGl); }
+    try { this.stage = new Stage($('stage'), { tier: [2, 0, 3][q], auto: q === 0, memo, rate: rateOf(this.opt.rate) }); } catch (e) { console.error(e); return this.dead(shell.inside ? T.noGlApp : T.noGl); }
     this.scene('menu');
     this.stage.canvas.addEventListener('webglcontextrestored', () => { this.keep(); shell.reload(); });
     addEventListener('resize', () => this.resize()); if (window.visualViewport) visualViewport.addEventListener('resize', () => this.resize());
@@ -138,7 +141,7 @@ export class App {
   take(save) {
     this.waiting = null;
     if (!save || farther(this.career.s, save) === this.career.s) return false;
-    const q = this.opt.quality; this.career.adopt(save); if (this.opt.quality !== q) this.quality(); this.stage.pacer.prefer(Math.round(this.opt.rate)); this.meter();
+    const q = this.opt.quality; this.career.adopt(save); if (this.opt.quality !== q) this.quality(); this.stage.pacer.prefer(rateOf(this.opt.rate)); this.meter();
     for (const k of ['music', 'sfx', 'amb']) this.sound.setVolume(k, this.opt[k]);
     this.newSet(); this.lobby.player(this.career.player()); this.controls(); this.reshaped();
     return true;
@@ -255,7 +258,7 @@ export class App {
     const device = /iPhone/.test(ua) ? 'iPhone' : ios ? 'iPad' : /Android/.test(ua) ? 'Android' : /Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : '';
     let gpu = ''; try { const gl = this.stage.r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String((x && gl.getParameter(x.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || ''); } catch { /* not told */ }
     return { version: VERSION, device, ios, os: v[1] ? `${v[1]}.${v[2]}` : '', where: native() || shell.inside ? 'app' : navigator.standalone || matchMedia('(display-mode: standalone)').matches ? 'home' : 'browser', gpu: gpu.slice(0, 90), screen: [screen.width, screen.height], dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100,
-      hz: Math.round(1000 / this.stage.pacer.sync), aim: Math.round(1000 / this.stage.pacer.gap), rate: Math.round(this.opt.rate), quality: Math.round(this.opt.quality), ctrl: Math.round(this.opt.ctrl), pad: I.padOn ? T.pads.names[I.kind] || T.pads.names.pad : '', by: I.by };
+      hz: Math.round(1000 / this.stage.pacer.sync), aim: Math.round(1000 / this.stage.pacer.gap), rate: CHOICES.indexOf(rateOf(this.opt.rate)), faults: this.faults.last, quality: Math.round(this.opt.quality), ctrl: Math.round(this.opt.ctrl), pad: I.padOn ? T.pads.names[I.kind] || T.pads.names.pad : '', by: I.by };
   }
   /** How long the browser stays busy after the game has done its part of a picture (styles, layout and painting of what lies over the 3D picture, and handing
    *  the picture over to the graphics chip): a message sent now is read when it has finished. The figure goes into the fluidity report with the next picture. */
@@ -310,32 +313,32 @@ export class App {
     if (this.binding && a !== 'bind') { this.binding = ''; this.input.capture = null; }
     if (a !== 'gong') { if (this.mode === 'menu' && this.world !== this.gym) this.sound.ui(TOUCH[a] || (el.closest('.head') ? 'back' : 'press')); else this.sound.play('press', { v: 0.45 }); }
     if (this.acc && this.acc.take(a, v, el)) return;
-    if (a.startsWith('set:')) { const k = a.slice(4), was = s.set[k]; s.set[k] = typeof was === 'boolean' ? v === '1' : +v; this.career.save(); this.newSet(); if (this.bout) Object.assign(this.bout.set, this.set); if (k.startsWith('cam')) { this.camera({ page: true }); this.ui.cameraDraw(); } if (k === 'quality') this.quality(); if (k === 'rate') this.stage.pacer.prefer(Math.round(s.set.rate)); if (k === 'haptics' && s.set.haptics) this.buzz('medium'); for (const b of el.parentNode.children) { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } if (k in CONTROLS) { this.controls(); if (k === 'ctrl' || k === 'tSwap') this.ui.controls(undefined, true); } if (k === 'fps') this.meter(); return; }
+    if (a.startsWith('set:')) { const k = a.slice(4), was = s.set[k]; s.set[k] = typeof was === 'boolean' ? v === '1' : +v; this.career.save(); this.newSet(); if (this.bout) Object.assign(this.bout.set, this.set); if (k.startsWith('cam')) { this.camera({ page: true }); this.ui.cameraDraw(); } if (k === 'quality') this.quality(); if (k === 'rate') this.stage.pacer.prefer(rateOf(s.set.rate)); if (k === 'haptics' && s.set.haptics) this.buzz('medium'); for (const b of el.parentNode.children) { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } if (k in CONTROLS) { this.controls(); if (k === 'ctrl' || k === 'tSwap') this.ui.controls(undefined, true); } if (k === 'fps') this.meter(); return; }
     const go = {
       gong: () => { this.sound.unlock(); if (this.lobby.busy) return; el.classList.add('go'); this.lobby.ring(() => this.enter()); },
       look: () => { this.keepName(); const d = this.draft, plain = !d.name || Object.values(T.names).includes(d.name); d.id = v; if (plain) d.name = T.names[v]; this.showDraft(); },
       guard: () => { this.keepName(); this.draft.south = v === '1'; this.showDraft(); },
       born: () => { this.keepName(); const d = this.draft; this.career.begin({ ...d, name: d.name.trim() || T.names[d.id] }); this.studio.portrait(); this.sound.play('stamp'); this.lesson(); },
-      hub: () => this.hub(), life: () => this.story(+v || 0), season: () => this.season(), seasonNew: () => { if (this.career.newSeason((Math.random() * 1e9) | 0)) { this.sound.play('stamp', { v: 0.6 }); this.buzz('success'); } this.season(); }, seasonGo: () => this.told('seasonGo', '', () => this.fight('', this.seasonCard())),
+      hub: () => this.hub(), life: () => { const at = el.closest('[data-page]')?.dataset.page; if (at !== 'life') this.lifeFrom = at === 'me' ? 'me' : 'career'; this.story(+v || 0); }, season: () => this.season(), seasonNew: () => { if (this.career.newSeason((Math.random() * 1e9) | 0)) { this.sound.play('stamp', { v: 0.6 }); this.buzz('success'); } this.season(); }, seasonGo: () => this.told('seasonGo', '', () => this.fight('', this.seasonCard())),
       hubNew: () => { const news = this.news || []; this.news = null; if (news.length) return this.map({ zone: 'mondo', news }); this.hub(); },
-      board: () => { this.onMap = this.world === this.atlas.globe; this.from = 'board'; this.veil(true); this.ui.board(); }, boardOrHub: () => (this.from === 'board' ? this.do('board') : this.from === 'map' ? this.do('mapAt', 'it-bout') : this.road()),
-      foe: () => { if (!el.closest('.solid')) this.from = this.world === this.atlas.globe ? 'map' : 'career'; this.veil(true); this.ui.sheet(foeById(v)); },
+      board: () => { this.onMap = this.world === this.atlas.globe; this.from = 'board'; this.veil(true); this.ui.board(); }, boardOrHub: () => (this.from === 'division' ? this.league() : this.from === 'board' ? this.do('board') : this.from === 'map' ? this.do('mapAt', 'it-bout') : this.road()),
+      foe: () => { if (!el.closest('.solid')) this.from = this.world === this.atlas.globe ? 'map' : el.closest('.division') ? 'division' : 'career'; this.veil(true); this.ui.sheet(foeById(v)); },
       map: () => this.map({}), mapAt: () => this.map({ stop: v }), mapBack: () => this.atlas.back(), zone: () => { if (this.atlas.busy) return; this.atlas.town = ''; this.atlas.go(v); this.tune(); }, stop: () => { if (!this.atlas.busy) this.atlas.go('', v); }, town: () => { if (!this.atlas.busy) this.atlas.town_(v); },
       go: () => this.told('go', v, () => this.depart(v)), camp: () => this.camp(v),
       fight: () => this.told('fight', v, () => this.fight(v)), corner: () => (this.friend.active ? this.friend.choose(v) : this.leaveCorner(v)), after: () => this.after(),
       online: () => this.live(), netHome: () => { this.friend.drop(); this.netHome(); }, netMe: () => this.friend.select(v), netCreate: () => this.friend.create(), netJoin: () => this.friend.join(), netShare: () => this.friend.share(),
       netLeave: () => this.friend.leave(), netBack: () => this.friend.show(), netAgain: () => this.friend.again(), netOut: () => this.friend.leave(), netForfeit: () => this.friend.leave(), netStay: () => el.closest('.modal').remove(),
-      career: () => this.road(), quick: () => this.freePage(), multi: () => this.post(), custom: () => this.mirror(), rank: () => this.ranking(), shop: () => this.locker(), // the entries of the main menu, with train and options
+      career: () => this.road(), quick: () => this.freePage(), multi: () => this.post(), custom: () => { const at = el.closest('[data-page]')?.dataset.page; if (at === 'me' || at === 'home') this.ownFrom = at === 'me' ? 'me' : 'hub'; this.mirror(); }, rank: () => this.ranking(), shop: () => this.locker(), // the entries of the main menu, with train and options
       train: () => this.wall(), pupils: () => { this.picking = !this.picking; this.ui.train(this.picking); }, pupil: () => { if (this.career.coach(v)) this.wall(true); }, book: () => { this.veil(false); this.ui.book(); },
       drill: async () => { const [k, l] = v.split(':'), page = () => this.ui.root.firstElementChild?.dataset.page, at = page(); await this.bodied(); if (page() !== at || !(await this.settle())) return; this.swap(this.athlete); if (!(await this.outside(k))) return; this.veil(false); if (g.name !== k) g.view(k, { cut: true }); this.ui.drillIntro(k, Math.min(l === undefined ? 9 : +l, this.career.top(k)), this.input.padded ? T.pads.drills[k]((...a) => this.key(...a) || '?') : this.desk ? T.drills[k].keys : ''); }, drillGo: () => this.startDrill(v),
       acc: () => this.sessions(), market: () => this.sessions('shop'), locker: () => this.locker(), slot: () => this.locker(v), try: () => this.locker(this.lock.slot, v),
-      wear: () => { this.career.wear(v); this.sound.play('stamp', { v: 0.6 }); if (el.closest('.custom')) this.mirror(item(v).slot); else this.locker(this.lock.slot, v); }, buy: () => { if (this.career.buy(v)) { this.sound.play('coins'); this.buzz('success'); } this.locker(this.lock.slot, v); },
+      wear: () => { this.career.wear(v); this.sound.play('stamp', { v: 0.6 }); if (el.closest('.custom')) this.mirror(item(v).slot); else if (el.closest('.bag5')) this.ownBag(this.bagAt.tab, v); else this.locker(this.lock.slot, v); }, buy: () => { if (this.career.buy(v)) { this.sound.play('coins'); this.buzz('success'); } this.locker(this.lock.slot, v); },
       guard2: () => { this.career.identity({ south: v === '1' }); this.mirror(); }, myface: () => { this.keepName(); this.career.identity({ id: v }); this.refit(); this.mirror(); setTimeout(() => this.studio.portrait(), 60); },
       maker: () => { this.keepName(); this.studio.open(); }, makeBack: () => this.studio.back(), makeTab: () => this.studio.show(+v), makePick: () => this.studio.pick(v), makeReset: () => this.studio.reset(), makeSave: () => this.studio.save(), makeDrop: () => this.studio.close(), makeStay: () => el.closest('.modal').remove(),
       rankTab: () => this.ranking(+v), rankIn: () => this.ranking(0, v), rankBoxer: () => this.boxer(v, 'rank'), post: () => this.post(v), postSend: () => this.postSend(), postOpen: () => this.postOpen(), postDrop: () => this.post(''), postEven: () => { this.even = v === '1'; this.post(); }, postReply: () => this.postSend(true), postGo: () => { if (this.guest) this.told('postGo', '', () => this.fight('', this.guestCard())); }, again: () => this.fight('', this.card.season ? this.seasonCard() : this.card),
       roster: () => this.roster(v), boxer: () => this.boxer(v), free: () => this.freePage(), freeMe: () => this.freePage({ me: v || '', ...(el.closest('.boxer') ? { side: 'career' } : {}) }), freeFoe: () => this.freePage({ foe: v }), freeSide: () => this.freeSide(v === '1' ? 'online' : 'career'), freeRounds: () => this.freePage({ rounds: [1, 3, 5][+v] || 3 }),
       freeGo: () => this.told('freeGo', '', () => this.fight('', this.freeCard())),
-      combos: () => { this.veil(true); if (this.series) this.ui.listAt = this.ui.keptAt; this.series = null; if (!s.told) { s.told = true; this.career.save(); } this.ui.combos(); },
+      combos: () => { const at = el.closest('[data-page]')?.dataset.page; if (at === 'me' || at === 'train') this.movesFrom = at; this.veil(true); if (this.series) this.ui.listAt = this.ui.keptAt; this.series = null; if (!s.told) { s.told = true; this.career.save(); } this.ui.combos(); },
       compose: () => { const i = +v, q = s.mine[i], used = s.mine.map((x) => x && x.n), n = q ? q.n : NAMES.findIndex((_, j) => !used.includes(j)); this.series = { i, n, seq: q ? q.seq.slice() : [] }; this.ui.compose(this.series); },
       cAdd: () => { const q = this.series; if (q.seq.length < MOST) q.seq.push(v); this.ui.compose(q); }, cUndo: () => { this.series.seq.pop(); this.ui.compose(this.series); },
       cName: () => { const q = this.series, used = s.mine.filter((x, j) => x && j !== q.i).map((x) => x.n); do q.n = (q.n + 1) % NAMES.length; while (used.includes(q.n)); this.ui.compose(q); },
@@ -421,7 +424,7 @@ export class App {
     this.veil(false); this.input.enable(false); this.hud.clear(); this.lobby.player(this.career.player()); this.hall('home');
     const s = this.career.s, tell = !back && this.career.unsaid && !(s.lesson && !s.swipe); if (tell) { s.act = true; this.career.save(); } // once
     const got = back || tell || (s.lesson && !s.swipe) ? null : this.career.arrears(); // she says one thing at a time: what waits is said the next time, or on the result of a fight
-    this.ui.hub(back ? T.adaFound : got ? T.division.found(T.pt(got.coins), got.gems ? T.gm(got.gems) : '', got.moves.map((id) => T.moves[id].name)) : '', tell); this.sound.audience(0); this.sound.muffle(false); this.sound.music('lobby', 0.4);
+    const D = T.division; this.ui.hub(back ? T.adaFound : got ? [D.found(T.pt(got.coins), got.gems ? T.gm(got.gems) : '', got.moves.map((id) => T.moves[id].name)), 'division', D.see, D.news] : '', tell); this.sound.audience(0); this.sound.muffle(false); this.sound.music('lobby', 0.4);
   }
   /** A page of the hall: who is there, and what is seen behind it. */
   seat(page, who = this.career.player(), o) { this.mode = 'menu'; this.veil(false); this.lobby.player(who); this.hall(page, o); }

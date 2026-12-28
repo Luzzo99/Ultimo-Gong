@@ -21,7 +21,22 @@ export const ada = (text) => `<div class="say"><img src="${face('ada')}" alt="Ad
 /** Ada has something to propose: her words are a button. */
 export const adaAsk = (text, a, go, badge) => `<button class="say ask" data-a="${a}"><img src="${face('ada')}" alt="Ada"><p>${esc(text)}<b>${go}</b></p><span class="badge">${badge}</span></button>`;
 /** What a piece of gear does, in words. */
-export const perks = (g) => Object.entries(g.perks).map(([k, v]) => `+${v < 1 ? Math.round(v * 100) + '%' : v} ${T.perks[k]}`).join(', ') || T.locker.noPerk;
+export const perks = (g) => Object.entries(g.perks).map(([k, v]) => `+${much(v)} ${T.perks[k]}`).join(', ') || T.locker.noPerk;
+/** The value of a bonus as it is written: a share, with its half when it has one, or a number. */
+export const much = (v) => (v && v < 1 ? `${String(Math.round(v * 1000) / 10).replace('.', ',')}%` : String(v));
+/** The colours of a piece of gear, side by side. */
+export const swatch = ({ look: k }) => { // a piece with no colours of its own (nothing worn) is crossed out
+  const all = typeof k === 'string' ? [k] : k.none ? k.sw || [] : [k.main || k.cloth, k.side || k.palm || k.stripe || k.tab || k.knot || k.trim, k.trim, k.band || k.strap || k.accent].filter(Boolean);
+  return `<span class="sw${all.length ? '' : ' none'}">${all.map((c) => `<i style="background:${c}"></i>`).join('')}</span>`;
+};
+/** How rare a piece is: a word, and a colour that says it again. */
+export const rare = (g) => `<span class="rare r-${g.rarity}">${T.rarity[g.rarity]}</span>`;
+/** One piece of gear on a line: its colours, its name, how rare it is, what it does. a: the action of a touch on it; on: it is the one looked at; state: what is written on the right, its price or where it is; more: under its name. */
+export const pieceRow = (g, { a, on = false, state = '', more = '' }) => `<button class="rw piece${on ? ' on' : ''}" data-a="${a}" data-v="${g.id}" aria-pressed="${on}">${swatch(g)}<span class="grow"><b>${esc(g.name)}</b>${more}<small>${rare(g)} ${perks(g)}</small></span>${state}</button>`;
+/** All that is worn together does, one mark for each bonus. cap: the most that each can be (ECO.caps). */
+export const boons = (P, cap = {}) => Object.entries(P).filter(([, v]) => v).map(([k, v]) => `<span class="boon${v >= (cap[k] ?? Infinity) ? ' most' : ''}">${T.perks[k]} <b>+${much(v)}</b>${v >= (cap[k] ?? Infinity) ? ` <small>${T.money.shop.most}</small>` : ''}</span>`).join('');
+/** What changes when one thing is worn in place of another: was, now are what career.perks() says before and after. Only what moves is written, with an arrow and with words for whoever does not see it. '' when nothing does. */
+export const trade = (was, now) => Object.keys(T.perks).filter((k) => (was[k] || 0) !== (now[k] || 0)).map((k) => { const a = was[k] || 0, b = now[k] || 0; return `<span class="${b > a ? 'more' : 'less'}" role="img" aria-label="${T.bag.trade(T.perks[k], much(a), much(b))}"><small>${T.perks[k]}</small>${much(a)}<u></u><b>${much(b)}</b></span>`; }).join('');
 /** The ten stats two by two: the value, and behind it, fainter, how far it can get. */
 export const tenBars = (st, cap = null) => `<div class="rates two">${Object.keys(T.stats).map((k) => `<div class="stat"><span>${T.stats[k]}</span><b>${Math.round(st[k])}</b><div class="ink">${cap ? `<s style="transform:scaleX(${cap[k] / 100})"></s>` : ''}<i style="transform:scaleX(${st[k] / 100})"></i></div></div>`).join('')}</div>`;
 /** The two best and the two worst of the ten, when they are not all alike. */

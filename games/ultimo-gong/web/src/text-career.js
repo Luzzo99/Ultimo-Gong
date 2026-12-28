@@ -3,7 +3,7 @@
 export const CAREER = {
   /** The five divisions. coins and gems arrive already written (T.pt, T.gm). */
   division: {
-    title: 'Divisioni', at: (n) => `Divisione ${n} di 5`, see: 'Vediamo',
+    title: 'Divisioni', at: (n) => `Divisione ${n} di 5`, see: 'Vediamo', news: 'Divisioni',
     names: { // its name, what it is, and the name after "the champion"
       dilettanti: ['Dilettanti', 'Porto Cenere e i primi ring d’Italia. Nessuno ti conosce, e nessuno ti regala niente.', 'dei Dilettanti'],
       locale: ['Circuito locale', 'I tre più forti di casa e il giro d’Europa. Adesso il tuo nome sta sui manifesti.', 'del Circuito locale'],
@@ -21,10 +21,26 @@ export const CAREER = {
     prize: (goal, name) => `${name}: ${goal}`, many: (n) => `${n} obiettivi delle divisioni`,
     found: (coins, gems, moves) => `Ho rimesso in ordine le carte: la carriera adesso ha cinque divisioni, e quello che hai già vinto conta. Ti spettano ${coins}${gems ? ` e ${gems}` : ''}.${moves.length ? ` Dai tornei arriva anche: ${moves.join(', ')}.` : ''}`,
   },
+  /** His own page: what he is, what he can do, what he wears. open: the plate with his face on the home page. */
+  me: {
+    title: 'Profilo', open: (n) => `${n}. Apri il profilo`, cells: { w: 'vinti', l: 'persi', ko: 'per KO', share: 'delle vittorie', streak: 'di fila, il massimo', place: 'in classifica', belts: 'cinture', dares: 'sfide speciali' },
+    stats: 'Le tue qualità', worn: 'Addosso', none: 'Quello che porti adesso non dà bonus.', moves: 'Le tue mosse', final: 'Mossa finale',
+    look: ['Cambia aspetto', 'Volto, corpo, guardia'], bag: ['Inventario', (n) => (n === 1 ? '1 pezzo' : `${n} pezzi`)], tech: ['Mosse speciali', (n, of) => `${n} su ${of}`], life: ['Il tuo libro', 'Numeri, incontri, capitoli'],
+  },
+  /** The seven cups. */
+  cups: { title: 'Tornei', tile: (n, of) => (n ? `Vinti: ${n} su ${of}` : 'Sette tornei, uno per zona'), won: 'vinti', all: 'I sette tornei', teaches: (m) => `Insegna: ${m}`, taught: (m) => `Ti ha insegnato: ${m}`, season: 'La stagione', say: 'Due incontri nella stessa sera: semifinale e finale.', again: 'L’hai già vinto: puoi rifarlo per un quarto della borsa.' },
+  /** What he owns to wear. */
+  bag: { title: 'Inventario', n: (n) => (n === 1 ? '1 pezzo' : `${n} pezzi`), all: 'Tutto', sum: 'Bonus addosso', none: 'Nessun bonus addosso', wear: 'Indossa', off: 'Togli', on: 'Addosso', shop: 'Negozio', plain: 'Solo da vedere', same: 'Come adesso', trade: (k, a, b) => `${k}: da ${a} a ${b}` },
   /** What is written when the two go up to the ring, one after the other. */
   ring: { mine: 'In quest’angolo', his: 'E nell’altro angolo', first: 'al suo primo incontro', rec: (w, ko) => (w === 1 ? '1 vittoria' : `${w} vittorie`) + (ko ? `, ${ko} per KO` : '') },
 };
 export const MORE = {
   options: { amb: 'Ambiente', ambHint: 'Pubblico, palestra, mare' },
-  tech: { or: (l) => l.join(', oppure ') }, // the ways to learn a move, see waysTo() in specials.js
+  /** or: the ways to learn a move, see waysTo() in specials.js; learn, learnt: before and after them. nums, fx: its numbers, and what it does besides the damage. */
+  tech: {
+    title: 'Mosse speciali', or: (l) => l.join(', oppure '), known: 'Dal primo giorno', learn: (l) => `Si impara ${l}`, learnt: (l) => `Imparata ${l}`, way: { beat: (n) => `battendo ${n}`, win: (p) => `vincendo: ${p}`, buy: (t) => `in negozio, per ${t}` }, nums: { dmg: 'Danno', st: 'Fiato tolto', cost: 'Grinta', rec: 'Recupero' }, sec: (n) => `${n} s`, blows: (n) => `${n} colpi`,
+    fx: { daze: 'Stordisce', stun: 'Ferma per un attimo', shove: 'Spinge via', guard: 'Consuma la guardia', open: 'Lascia scoperto', breath: 'Toglie il respiro' },
+  },
+  pupil: { body: 'Allenamento fisico' }, // run, rope and circuit, on the wall of the gym
+  result: { rose: 'Rialzate' }, // how many times he has stood up again after the count, when he has
 };

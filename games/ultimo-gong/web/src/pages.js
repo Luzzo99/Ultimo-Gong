@@ -9,25 +9,24 @@ import { DRILLS, GEAR, NEW, SLOTS, TABS, isFree, item } from './career.js';
 import { beat, card as billOf, extras, levelOf, own, purseOf, seen, stop, suits, titles, TOUR, zone, BOOST } from './world.js';
 import { CHAPTERS, chapter, HOME, read, SEASON } from './life.js';
 import { ALL_OF, deal, open as seasons, PURSE } from './season.js';
+import { division, DIVISIONS } from './divisions.js';
 import { belts, byWeight, place, records, table, weightOf, weights } from './ranking.js';
 import { MATES, matesOf } from './mates.js';
 import { esc } from './hud.js';
 import { icon, star } from './icons.js';
 import { LEVELS } from './games.js';
-import { ada, adaAsk, btn, clock, edges, face, head, lessonOf, levelNote, mug, myFace, n1, perks, pick, picture, rankBadge, seg, tenBars, today } from './bits.js';
+import { ada, adaAsk, btn, clock, edges, face, head, lessonOf, levelNote, mug, myFace, n1, perks, pick, picture, pieceRow, rankBadge, seg, swatch, tenBars, today } from './bits.js';
 
-const FIRST = 7; // the first seven of the wall are the trainings, the others are there for a change
+export { swatch };
+
+/** The wall of the gym in three parts: boxing, the body (legs and breath), and what is there for a change. Whatever is not named here is in the first one: no exercise is ever without a line. */
+const BODY = ['run', 'rope', 'circuit'], REST = ['mitts', 'feet', 'block'], WALL = [DRILLS.filter((k) => !BODY.includes(k) && !REST.includes(k)), BODY, REST];
 /** One line of a menu: what it is called, how things are there now, its picture. n: how many things wait there. */
 const line = (i, a, t, s, ic, n = '', v = '') => `<button class="mi" data-a="${a}"${v ? ` data-v="${v}"` : ''} style="--i:${i}"><b>${t}${n ? `<u>${n}</u>` : ''}</b><span>${s}</span>${icon(ic)}</button>`;
 export const menu = (rows, cls = '') => `<nav class="menu ${cls}" style="--n:${rows.length}">${rows.map((r, i) => line(i, ...r)).join('')}</nav>`;
 /** 'Nino Ferraro' on a poster: the last name big, the first one under it. */
 export const nameParts = (name) => { const w = String(name).trim().split(/\s+/); return w.length > 1 ? [w.slice(1).join(' '), w[0]] : [w[0] || '', '']; };
-/** The colours of a piece of gear, side by side. */
-export const swatch = ({ look: k }) => { // a piece with no colours of its own (nothing worn) is crossed out
-  const all = typeof k === 'string' ? [k] : k.none ? k.sw || [] : [k.main || k.cloth, k.side || k.palm || k.stripe || k.tab || k.knot || k.trim, k.trim, k.band || k.strap || k.accent].filter(Boolean);
-  return `<span class="sw${all.length ? '' : ' none'}">${all.map((c) => `<i style="background:${c}"></i>`).join('')}</span>`;
-};
-const record = (r) => `${r.w}-${r.l}${r.d ? `-${r.d}` : ''}`, big = (n) => `<i${/^[\d-]{8,}$/.test(n) ? ' class="long"' : ''}>${n}</i>`; // (a long career: a hundred wins, and some draws)
+export const record = (r) => `${r.w}-${r.l}${r.d ? `-${r.d}` : ''}`, big = (n) => `<i${/^[\d-]{8,}$/.test(n) ? ' class="long"' : ''}>${n}</i>`; // (a long career: a hundred wins, and some draws)
 /** What a boxer looks like on paper: whoever he is, one of the roster, a mate of the gym or somebody's own. */
 const sheetOf = (f) => (BODIES[f.id] ? { cm: BODIES[f.id][0], kg: BODIES[f.id][1], reach: BODIES[f.id][2] } : null);
 const ownSheet = (s) => { const [cm, kg, reach] = measure(s.id || 'p_nino', s.made); return { cm, kg, reach }; }; // the body he has, shaped or not
@@ -41,7 +40,7 @@ export function nextFight(c) {
   return { foe: b.foe, stop: p, place: p.city, rounds: b.rounds, purse: purseOf(p), kind: p.kind, half, step: b.step, of: b.of, away: home !== s.at, id: p.id };
 }
 /** The chapter where the career is, in a word. */
-const called = (s) => T.life.chapters[CHAPTERS[chapter(s)].id][0];
+export const called = (s) => T.life.chapters[CHAPTERS[chapter(s)].id][0];
 /** What the seasons say of themselves on the page of the career. */
 const seasonTile = (s) => { const N = s.season.now; return N ? T.season.tile.on(s.season.won + 1, N.i + 1, ALL_OF) : s.season.won ? T.season.wonAll(s.season.won) : T.season.tile.none; };
 /** This shop has no shelf for the five sets and for what costs gems: until it has, they are not in it. */
@@ -65,23 +64,23 @@ export function news(c) {
 /** Added to Ui: `this` is the interface, see ui.js. */
 export const Pages = {
   // ---- the main menu ------------------------------------------------------------------------------------
-  /** words: what Ada has to say; tell: that the career goes on, to whoever thought it was over. */
+  /** words: what Ada has to say, or [her words, the action and the word of a button, the badge]; tell: that the career goes on, to whoever thought it was over. */
   hub(words, tell = false) {
     const c = this.c, s = c.s, M = T.menu, mail = this.app.mail?.waiting ? this.app.mail : null, say = lines(c, { mail }), n = nextFight(c), b = c.boxer(), told = news(c), H = this.app.home;
-    const note = words ? ada(words) : s.lesson && !s.swipe ? adaAsk(T.lesson.ask, 'lesson', T.lesson.go, T.lesson.news) : tell ? adaAsk(T.map.actAsk, 'map', T.map.actGo, T.map.actNew) : '';
+    const note = Array.isArray(words) ? adaAsk(...words) : words ? ada(words) : s.lesson && !s.swipe ? adaAsk(T.lesson.ask, 'lesson', T.lesson.go, T.lesson.news) : tell ? adaAsk(T.map.actAsk, 'map', T.map.actGo, T.map.actNew) : '';
     this.set(`<section class="screen home" data-page="home"><span class="logo" role="img" aria-label="Oath of the Ring"><b><i></i>ath</b><span>of the ring</span></span><span class="purse">${T.pt(s.purse)}</span><div class="sight" aria-hidden="true"></div><div class="note1">${note}</div>
-      <div class="strap"><img src="${myFace(s.id)}" alt=""><span><b>${esc(s.name)}</b><small>${T.menu.record(s.rec)}${rankBadge(b.rank.id)}</small></span></div>
+      <button class="strap" data-a="me" aria-label="${esc(T.me.open(s.name))}"><img src="${myFace(s.id)}" alt=""><span><b>${esc(s.name)}</b><small>${T.menu.record(s.rec)}${rankBadge(b.rank.id)}</small></span></button>
       <button class="prime" data-a="career"><i></i>${n ? `<img src="${picture(n.foe.id)}" alt="">` : icon('belt')}<b>${M.career}</b>${say.career.map((t) => `<span>${esc(t)}</span>`).join('')}</button>
       ${menu([['quick', M.quick, say.quick, 'glove'], ['multi', M.multi, mail ? esc(say.multi) : say.multi, 'faces', mail ? 1 : ''], ['train', M.train, say.train, 'bag', s.sessions || ''], ['custom', M.custom, say.custom, 'trunks'], ['rank', M.rank, say.rank, 'cup'], ['shop', M.shop, say.shop, 'tag'], ['options', M.options, say.options, 'gear']])}
       ${H.news ? this.stripOf('news') : this.app.host.strip() || `<div class="crawl"><b>${M.crawl}</b><p style="--d:${Math.round(told.join('').length * 0.17)}s">${['', ' aria-hidden="true"'].map((x) => `<span${x}>${told.map((t) => `${esc(t)}<i>/</i>`).join('')}</span>`).join('')}</p></div>`}</section>`);
   },
 
   // ---- the career ----------------------------------------------------------------------------------------
-  /** The next opponent, side by side with the player, the chapter where the career is, and the ways into its world. The seasons are one of them for whoever is champion of the world. */
+  /** The next opponent, side by side with the player, the division where the career is, and the ways into its world. The seasons are one of them for whoever is champion of the world. */
   career() {
-    const c = this.c, s = c.s, M = T.menu, C = M.car, n = nextFight(c), b = c.boxer(), z = zone(s.at), won = titles(s).length, fresh = TOUR.some((x) => this.app.atlas.fresh(x)), met = ALL.filter((f) => seen(s, f.id)).length;
-    const ways = menu([['map', T.map.title, `${z.name}. ${won ? C.titles(won) : C.noTitles}`, 'globe', fresh ? T.map.news : ''], ['board', T.board.title, s.beaten.length >= FOES.length ? C.boardDone : C.board(s.beaten.length, FOES.length), 'board'], ['roster', T.roster.title, T.roster.seen(met, ALL.length), 'faces'], ['life', T.life.title, C.book(record(s.rec), s.rec.ko), 'book'], ...(seasons(s) ? [['season', T.season.title, seasonTile(s), 'cup', s.season.won || '']] : [])]), at = chapter(s);
-    const chap = `<button class="chap" data-a="life" data-v="2"><b>${called(s)}</b><span>${T.life.at(at + 1, CHAPTERS.length)}</span><i class="bars9" aria-hidden="true">${CHAPTERS.map((_, i) => `<u${i <= at ? ' class="on"' : ''}></u>`).join('')}</i></button>`;
+    const c = this.c, s = c.s, M = T.menu, C = M.car, n = nextFight(c), b = c.boxer(), z = zone(s.at), won = titles(s).length, fresh = TOUR.some((x) => this.app.atlas.fresh(x)), met = ALL.filter((f) => seen(s, f.id)).length, half = s.cup?.step > 0;
+    const ways = menu([['map', T.map.title, `${z.name}. ${won ? C.titles(won) : C.noTitles}`, 'globe', fresh ? T.map.news : ''], ['cups', T.cups.title, half ? T.map.half : T.cups.tile(records(s).cups, 7), 'cup'], ['board', T.board.title, s.beaten.length >= FOES.length ? C.boardDone : C.board(s.beaten.length, FOES.length), 'board'], ['roster', T.roster.title, T.roster.seen(met, ALL.length), 'faces'], ['life', T.life.title, C.book(record(s.rec), s.rec.ko), 'book'], ...(seasons(s) ? [['season', T.season.title, seasonTile(s), 'belt', s.season.won || '']] : [])]), at = division(s), D = T.division;
+    const chap = `<button class="chap" data-a="division"><b>${D.names[DIVISIONS[at].id][0]}</b><span>${D.at(at + 1)}</span><i class="bars9" aria-hidden="true">${DIVISIONS.map((_, i) => `<u${i <= at ? ' class="on"' : ''}></u>`).join('')}</i></button>`;
     const go = !n ? btn('season', T.season.name(s.season.won + 1), 'red big wide') : n.away ? btn('mapAt', C.trip(n.place), 'red big wide', n.id) : btn('fight', n.half ? C.resume(T.map.round(n.step, n.of)) : n.kind === 'cup' ? T.map.enter : C.go, 'red big wide', n.id);
     const words = s.lesson && !s.swipe ? T.lesson.ask : s.sessions > 0 && s.fights ? T.adaBefore : n ? n.stop?.ada || n.foe.ada : pick(T.adaHub);
     this.set(`<section class="screen pg career" data-page="career">${head(M.career, 'hub', rankBadge(b.rank.id))}${n ? this.tale({ foe: n.foe, tape: true, sheet: n.stop ? ['mapAt', n.id] : ['foe', n.foe.id], bill: [n.kind === 'cup' ? n.stop.name : n.kind === 'title' ? T.map.belt : T.map.short[n.kind] || '', n.place, T.menu.rounds(n.rounds), `<b>${T.pt(n.purse)}</b>`] }) : `<div class="tale crown"><div class="sight"></div><div class="names"><span><b>${esc(nameParts(s.name)[0])}</b><small>${record(s.rec)}</small></span></div></div>`}
@@ -122,9 +121,9 @@ export const Pages = {
       <div class="who"><button class="pupil" data-a="pupils" aria-expanded="${pick}" aria-label="${W.who}: ${esc(c.nameOf(id))}. ${W.change}"><img src="${me ? myFace(s.id) : face(id)}" alt=""><span class="grow"><small>${W.who}, ${G.level(b.level).toLowerCase()}</small><b>${esc(c.nameOf(id))}</b><span class="ink"><i style="transform:scaleX(${Math.min(1, b.into / b.need)})"></i></span></span><em>${b.overall}</em><u></u></button><button class="bk" data-a="book">${icon('book')}<b>${T.book.title}</b></button></div>
       ${pick ? `<div class="lane">${mug('pupil', 'me', s.name.split(' ')[0], me, false, s.id, myFace(s.id))}${known.map((f) => mug('pupil', f.id, f.nick, f.id === id)).join('')}${known.length ? '' : `<p>${W.lone}</p>`}</div>` : ''}
       <p class="why">${n ? T.trainTitle : `${T.trainNone} ${T.trainFreeHint}`}</p>
-      <ol class="rows">${DRILLS.slice(0, FIRST).map(row).join('')}</ol><h3 class="lbl">${W.more}</h3><ol class="rows">${DRILLS.slice(FIRST).map(row).join('')}</ol>
+      <ol class="rows">${WALL[0].map(row).join('')}</ol><h3 class="lbl">${W.body}</h3><ol class="rows">${WALL[1].map(row).join('')}</ol><h3 class="lbl">${W.more}</h3><ol class="rows">${WALL[2].map(row).join('')}</ol>
       <div class="prize"><span class="row">${star(true)}<b>${all}</b>/${DRILLS.length * LEVELS * 3}</span><span class="grow">${p ? T.prize(p.stars - all, p.name) : T.prizeDone}<span class="ink"><i style="transform:scaleX(${p ? Math.min(1, all / p.stars) : 1})"></i></span></span></div>
-      ${menu([...(this.app.accounts ? [['acc', T.online.title, T.online.tile, 'train']] : []), ['lesson', T.lesson.title, M.lesson, 'mitts'], ['combos', T.combos.title, M.combos, 'combos']], 'two')}
+      ${menu([...(this.app.accounts ? [['acc', T.online.title, T.online.tile, 'train']] : []), ['lesson', T.lesson.title, M.lesson, 'mitts'], ['combos', T.tech.title, M.combos, 'combos']], 'two')}
       <h3 class="lbl">${me ? G.mine : W.mine}</h3><div class="grown">${levelNote(b, `${T.ranks[b.rank.id]} · ${T.roster.worth} ${b.overall} · ${G.level(b.level)}`)}${tenBars(b.stats, b.roof)}<p class="small roof">${W.roof}</p>${edges(b.stats)}<p class="small">${me ? G.how : W.how}</p></div></div></div></section>`);
     const l = this.root.querySelector('.train .lane'); if (l) { const on = l.querySelector('.on'); l.scrollLeft = at ?? (on ? on.offsetLeft - l.offsetLeft - l.clientWidth / 2 + on.clientWidth / 2 : 0); }
   },
@@ -144,11 +143,11 @@ export const Pages = {
   /** Name, face, guard, and what he wears of what he owns: everything is seen on him at once. */
   custom() {
     const c = this.c, s = c.s, M = T.menu.own, top = this.root.querySelector('.custom .scroll')?.scrollTop || 0, was = [...this.root.querySelectorAll('.custom .sws')].map((e) => e.scrollLeft), b = c.boxer(), [cm, kg] = measure(s.id || 'p_nino', s.made); // the body he has, shaped or not
-    const slot = (k) => { const have = GEAR.filter((g) => g.slot === k && s.own.includes(g.id)), on = item(s.gear[k]); return `<div class="rw"><span><small>${T.locker.one[k]}</small><b>${on.name}</b></span><div class="sws">${have.map((g) => `<button data-a="wear" data-v="${g.id}" class="${g === on ? 'on' : ''}" aria-pressed="${g === on}" aria-label="${esc(g.name)}, ${perks(g)}">${swatch(g)}</button>`).join('')}</div></div>`; };
-    this.set(`<section class="screen pg custom" data-page="custom">${head(T.menu.custom)}<div class="air sight" aria-hidden="true"></div><label class="strap"><input data-i="myname" value="${esc(s.name)}" maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="${T.create.name}">${icon('pen')}</label>
+    const slot = (k) => { const have = GEAR.filter((g) => g.slot === k && s.own.includes(g.id)), on = item(s.gear[k]); return `<div class="rw"><span><small>${T.locker.one[k]}</small><b>${on.name}</b>${Object.keys(on.perks).length ? `<small class="plus">${perks(on)}</small>` : ''}</span><div class="sws">${have.map((g) => `<button data-a="wear" data-v="${g.id}" class="${g === on ? 'on' : ''}" aria-pressed="${g === on}" aria-label="${esc(g.name)}, ${perks(g)}">${swatch(g)}</button>`).join('')}</div></div>`; };
+    this.set(`<section class="screen pg custom" data-page="custom">${head(T.menu.custom, this.app.ownFrom || 'hub')}<div class="air sight" aria-hidden="true"></div><label class="strap"><input data-i="myname" value="${esc(s.name)}" maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-label="${T.create.name}">${icon('pen')}</label>
       <div class="desk"><div class="scroll"><div class="faces">${Object.keys(T.looks).map((id) => `<button data-a="myface" data-v="${id}" class="${id === s.id ? 'on' : ''}" aria-pressed="${id === s.id}" aria-label="${T.looks[id]}"><i><img src="${face(id)}" alt=""></i></button>`).join('')}</div>
       <p class="facts1">${T.roster.classes[weightOf(s)]}<i>/</i>${T.roster.cm(cm)}<i>/</i>${T.roster.kg(kg)}<i>/</i>${T.roster.worth} ${b.overall}</p>${btn('maker', T.maker.open, 'red wide')}${seg('guard2', [T.create.right, T.create.left], s.south ? 1 : 0)}<p class="small hintline">${s.south ? T.create.leftHint : T.create.rightHint}</p>
-      ${SLOTS.map(slot).join('')}${btn('locker', M.shop, 'ghost wide')}</div></div></section>`);
+      ${SLOTS.map(slot).join('')}<div class="duo">${btn('bag', T.bag.title, 'ghost wide', 'all')}${btn('locker', M.shop, 'ghost wide')}</div></div></div></section>`);
     const sws = this.root.querySelectorAll('.custom .sws'); if (was.length) { sws.forEach((e, i) => { e.scrollLeft = was[i] || 0; }); this.root.querySelector('.custom .scroll').scrollTop = top; } else for (const e of sws) { const on = e.querySelector('.on'); if (on) e.scrollLeft = on.offsetLeft - e.offsetLeft - e.clientWidth / 2 + on.clientWidth / 2; }
   },
 
@@ -159,7 +158,7 @@ export const Pages = {
     const cost = (p, by = T.pt) => `${p.full ? `<s>${dots(p.full.coins)}</s> ` : ''}${by(p.coins)}`; // what is paid today, and what it was: never one number on the page and another at the till
     const state = (x, p = this.c.price(x.id)) => (s.gear[x.slot] === x.id ? `<em class="t">${L.worn}</em>` : s.own.includes(x.id) ? `<em class="t">${L.owned}</em>` : x.stars ? `<em class="row">${x.stars}${star(true)}</em>` : x.stop ? `<em class="t">${M.won}</em>` : x.wins ? `<em class="t">${L.wins(x.wins)}</em>` : p.off ? `<em class="t">${S.off}</em>` : `<em${p.coins > s.purse ? ' class="far"' : ''}>${cost(p)}</em>`);
     const no = (t) => `<button class="btn wide" disabled>${t}</button>`;
-    const row = (x) => `<button class="rw${x.id === sel ? ' on' : ''}" data-a="try" data-v="${x.id}" aria-pressed="${x.id === sel}">${swatch(x)}<span class="grow"><b>${x.name}</b>${x.id === s.eco.offer && this.c.price(x.id)?.full ? `<small class="deal">${S.offer}</small>` : ''}<small>${perks(x)}</small></span>${state(x)}</button>`;
+    const row = (x) => pieceRow(x, { a: 'try', on: x.id === sel, state: state(x), more: x.id === s.eco.offer && this.c.price(x.id)?.full ? `<small class="deal">${S.offer}</small>` : '' });
     const group = (title, list) => (list.length ? `<h3 class="lbl">${title}</h3>${list.map(row).join('')}` : ''), of = (k) => GEAR.filter((x) => x.slot === k && (onSale(x) || s.own.includes(x.id)));
     // What is free and what the career gives, in this order; the two little things that share a tab are told apart first of all.
     const list = TABS[tab].length > 1 ? TABS[tab].map((k) => group(L.one[k], of(k))).join('') : group(L.free, of(tab).filter(isFree)) + group(L.earned, of(tab).filter((x) => !isFree(x)));
@@ -205,7 +204,7 @@ export const Pages = {
         ${B.badges.length ? `<h3 class="lbl">${L.badges}</h3><div class="medals">${[...B.badges].reverse().map(([n, id, lost]) => `<span class="${lost ? '' : 'clean'}" role="img" aria-label="${esc(L.badge(n, foeById(id).nick, lost))}" title="${esc(L.badge(n, foeById(id).nick, lost))}"><img src="${face(id)}" alt=""><b>${n}</b></span>`).join('')}</div><p class="why">${B.badges.some((b) => !b[2]) ? L.gold : L.goldNo}</p>` : ''}`;
     else if (tab === 1) body = B.ten.length ? `<h3 class="lbl">${L.ten}</h3><ol class="rows">${B.ten.map(([id, won, how, round, secs, at]) => { const f = foeById(id); return `<li class="rw"><img src="${face(id)}" alt="" loading="lazy"><span class="grow"><b>${esc(f.nick)}</b><small>${L.line(T.result[how], round, how === 'PUNTI' || how === 'ABBANDONO' ? '' : clock(secs))}. ${esc(where(at, f))}</small></span><em class="${won > 0 ? '' : 'far'}">${L.res[won]}</em></li>`; }).join('')}</ol>` : `<p class="why blank">${L.empty}</p>`;
     else body = `<ol class="rows">${CHAPTERS.map(({ id }, i) => { const [name, say, how] = L.chapters[id], now = i === B.chapter; return `<li class="rw${now ? ' on' : i > B.chapter ? ' shut' : ''}"${now ? ' aria-current="step"' : ''}><b class="n">${i + 1}</b><span class="grow"><b>${name}</b><small>${i > B.chapter ? how : say}</small></span>${i < B.chapter ? star(true) : i > B.chapter ? icon('lock') : ''}</li>`; }).join('')}</ol>`;
-    this.set(`<section class="screen pg rank life" data-page="life" data-tab="${tab}">${head(L.title, 'career')}${seg('life', L.tabs, tab)}<div class="first live"><p>${big(record(s.rec))}<b>${esc(nameParts(s.name)[0])}</b><small>${called(s)}<br>${L.at(B.chapter + 1, CHAPTERS.length)}</small></p><div class="sight" aria-hidden="true"></div></div><div class="desk"><div class="scroll">${body}</div></div></section>`);
+    this.set(`<section class="screen pg rank life" data-page="life" data-tab="${tab}">${head(L.title, this.app.lifeFrom || 'career')}${seg('life', L.tabs, tab)}<div class="first live"><p>${big(record(s.rec))}<b>${esc(nameParts(s.name)[0])}</b><small>${called(s)}<br>${L.at(B.chapter + 1, CHAPTERS.length)}</small></p><div class="sight" aria-hidden="true"></div></div><div class="desk"><div class="scroll">${body}</div></div></section>`);
     const on = this.root.querySelector('.life .rw.on'), box = this.root.querySelector('.life .scroll'); if (on) box.scrollTop = Math.max(0, on.offsetTop - box.offsetTop - box.clientHeight * 0.4);
   },
   // ---- the seasons ------------------------------------------------------------------------------------------------------

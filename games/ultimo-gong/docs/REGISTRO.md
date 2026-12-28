@@ -47,6 +47,16 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   apertura non regala giorni; le impostazioni nuove restano dopo una visita al gioco di prima. Il suggerimento non copre più il terzo
   pulsante, la scritta in orizzontale non copre più le barre, i bersagli piccoli sono a 44 punti, e la domanda prima di cancellare la
   carriera dice che cosa resta.
+- **Pagine della carriera, prima metà**: dalla targa col volto nella pagina principale si apre il **Profilo** (numeri, qualità, pezzi
+  addosso con il loro bonus, mosse che usa); da «Carriera» si aprono le **Divisioni** (una pagina per ognuna delle cinque: il suo
+  campione, gli obiettivi con quanto manca e quanto pagano, tutti i suoi incontri) e i **Tornei** (il tabellone, il premio, la mossa che
+  insegna, quello lasciato a metà per primo). L'**Inventario** ha tutto quello che possiedi per posto e per rarità: si tocca un pezzo, il
+  pugile lo prova, e si legge che cosa cambia prima di indossarlo. In «Mosse speciali» ogni mossa ha danno, fiato, grinta e recupero
+  presi dalle regole, gli effetti, e **tutti i modi per impararla**. La pagina del risultato dice obiettivi, divisione nuova e gemme, e il
+  pulsante resta sempre sullo schermo. In palestra corsa, corda e circuito stanno sotto «Allenamento fisico». Nelle Impostazioni si
+  possono scegliere **30 immagini al secondo**; il rapporto «Prova di fluidità» elenca gli ultimi cinque errori del gioco, che restano sul
+  dispositivo. Corretto: i bonus con la virgola erano scritti arrotondati (1,5% diventava 2%). Mancano ancora le pagine di premi, missioni
+  e scaffali: vengono con la seconda metà.
 
 ## Pronto, ma spento
 

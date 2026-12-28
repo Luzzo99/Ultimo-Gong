@@ -6,6 +6,7 @@ import { SHOTS } from './palace.js';
 export const PAGES = {
   title: ['title', 'gong'], home: ['home', 'camp'], career: ['career', 'road'], quick: ['quick', 'face'], lot: ['quick', 'alone'], multi: ['multi', 'duel'], train: ['train', 'bag'],
   create: ['custom', 'dress'], custom: ['custom', 'dress'], maker: ['custom', 'dress'], shop: ['shop', 'dress'], card: ['custom', 'turn'], rank: ['rank', 'belt'], ending: ['crown', 'glory'], legend: ['legacy', 'legacy'], life: ['rank', 'belt'], season: ['rank', 'belt'], options: ['options', 'empty'], market: ['market', 'dress'],
+  me: ['custom', 'turn'], division: ['rank', 'belt'], cups: ['rank', 'belt'], bag: ['shop', 'dress'], // the pages of pages-career.js
 };
 /** The page of the online shop is filmed by what is being looked at: the kind of the ware (see wares.js), given as the slot. A kind that is not here: the whole boxer, as PAGES says. */
 export const SHELF = {

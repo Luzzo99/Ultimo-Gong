@@ -21,6 +21,11 @@ export function pace(list) {
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const WAIT = 45000, HOLD = 180000, EVEN = 45000, TRY = 15000;
 
+/** The paces to choose from, in the order in which they are offered: how many sixties of a second, with 0 for «as it comes» and 2 for all of them. */
+export const CHOICES = [0, 0.5, 1, 2];
+/** The one of them that a kept number means. */
+export const rateOf = (x) => CHOICES.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a), 0);
+
 export class Pacer {
   /** ratio[tier]: points of the drawing for each point of the page, at full scale. memo: what `kept` gave the last time. */
   constructor(ratio, { tier = 2, scale = 1, top = ratio.length - 1, auto = true, sync = 1000 / 60, min = 0.7, memo = null, rate = 0 } = {}) {
@@ -46,10 +51,10 @@ export class Pacer {
   }
   /** A new scene: its first pictures say nothing about the ones that follow. */
   calm(ms = 500) { this.mute = ms; this.again(); }
-  /** On a screen much faster than sixty pictures a second, one picture every two or more of its own, to begin with; all of them at once for whoever asked for that. */
-  fit() { this.div = this.rate === 2 ? 1 : Math.max(1, Math.round(1000 / 60 / this.sync - 0.3)); this.even = false; this.lateN = 0; this.tryT = 0; }
-  /** How many pictures a second he wants on a fast screen. 0: sixty, and all of them only once the picture is at its best (nothing is made lighter for it).
-   *  1: sixty, always. 2: all the screen shows, and the picture gets lighter if that is what it takes. */
+  /** On a screen much faster than sixty pictures a second, one picture every two or more of its own, to begin with; all of them at once for whoever asked for that; thirty on any screen for whoever wants to spare the battery. */
+  fit() { this.div = this.rate === 2 ? 1 : this.rate === 0.5 ? Math.max(1, Math.round(1000 / 30 / this.sync - 0.1)) : Math.max(1, Math.round(1000 / 60 / this.sync - 0.3)); this.even = false; this.lateN = 0; this.tryT = 0; }
+  /** How many pictures a second he wants, in sixties. 0: sixty, and all of them only once the picture is at its best (nothing is made lighter for it).
+   *  1: sixty, always. 2: all the screen shows, and the picture gets lighter if that is what it takes. 0.5: thirty, on every screen, and only because he said so: the phone works half as much. */
   prefer(rate) { if (rate === this.rate) return; this.rate = rate; this.gave = false; this.fit(); this.noDiv = 0; this.again(); }
   /** The screen has another pace than the one believed. */
   retime(sync) { this.sync = sync; this.gave = false; this.fit(); this.fail = null; this.wait = WAIT; this.err = 0; this.trial = null; this.again(); }
