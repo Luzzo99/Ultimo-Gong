@@ -48,7 +48,7 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 
 ## Provato
 
-- 636 prove automatiche, 0 fallite.
+- 643 prove automatiche, 0 fallite.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
 - I pulsanti del gioco premuti da prove automatiche in Chrome (711 pressioni, in verticale e in orizzontale): nessun errore.
