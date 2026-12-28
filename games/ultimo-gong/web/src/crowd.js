@@ -7,7 +7,7 @@ import { make, POSE } from './poses.js';
 import { mulberry, shortsGeometry } from './gear.js';
 import { FAR } from './stage.js';
 
-const COLS = 8, ROWS = 8, CW = 128, CH_ = 256, W = 1.35, H = 2.7; // metres covered by a cell
+const COLS = 8, ROWS = 8, CW = 128, CH_ = 256, W = 1.35, H = 2.7, SOLE = 0.10; // metres covered by a cell; the figures on the sheet wear no shoes and end a hand above the ground: let down by so much, they stand on it
 const PEOPLE = ['p_nino', 'tifosa', 'bullone', 'p_malik', 'ada', 'metronomo', 'tifosa', 'p_kenji'];
 const HAIR = [0, 2, 1, 0, 1, 3, 4, 0]; // 0 short, 1 none/very short, 2 long, 3 cap, 4 bun
 
@@ -216,7 +216,7 @@ export class Crowd {
           vec4 bx = uBox[int(row + 0.5) * ${COLS} + int(iSeed.x + 0.5)]; float turn = iSeed.z > 0.5 ? 1.0 : -1.0; vec2 at = mix(bx.xy, bx.zw, vec2(0.5 + (uv.x - 0.5) * turn, uv.y)), q = vec2((at.x - 0.5) * turn, at.y); // the card is as large as the figure on it; half of them are seen in a mirror, and still face us
           vec3 to = cameraPosition - iPos.xyz; to.y = 0.0; to = normalize(to); vec3 rt = vec3(to.z, 0.0, -to.x);
           float own = fract(iSeed.z * 37.0 + iSeed.w * 11.0), lean = sin(t * 0.8) * 0.05 * (0.4 + e) + (own - 0.5) * 0.11;
-          vec3 p = iPos.xyz + rt * (q.x * ${W.toFixed(2)} + lean * q.y) * iPos.w + vec3(0.0, (q.y * ${H.toFixed(2)} - 0.12) * iPos.w + jump, 0.0);
+          vec3 p = iPos.xyz + rt * (q.x * ${W.toFixed(2)} + lean * q.y) * iPos.w + vec3(0.0, (q.y * ${H.toFixed(2)} - 0.12 - ${SOLE.toFixed(2)}) * iPos.w + jump, 0.0);
           vLoc = at; vUv = (vec2(iSeed.x, row) + vec2(0.01) + at * 0.98) / vec2(${COLS}.0, ${ROWS}.0);
           vShirt = iShirt; vSkin = iSkin; vOn = clamp(uOn + iPos.z, 0.0, 1.0); vK = 0.75 + 0.5 * iSeed.w;
           #ifdef HEADS
