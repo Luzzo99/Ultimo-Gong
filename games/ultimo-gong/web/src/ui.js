@@ -36,6 +36,7 @@ export class Ui {
     root.addEventListener('input', (e) => { const b = e.target.closest('[data-i]'); if (b && b.tagName !== 'SELECT') app.input_(b.dataset.i, b.value); });
     root.addEventListener('change', (e) => { const b = e.target.closest('select[data-i]'); if (b) app.input_(b.dataset.i, b.value); }); // a list says it once, when the choice is made
     root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset?.i === 'postCode') { e.preventDefault(); this.root.querySelector('[data-a="postOpen"]')?.click(); } }); // the keyboard of a phone has a key that says «Vai»
+    root.addEventListener('focusin', (e) => { const i = e.target, was = i.value; if (was && i.dataset?.i === 'netCode') setTimeout(() => { if (document.activeElement === i && i.value === was) i.setSelectionRange(0, was.length); }, 0); }); // the code of before is all chosen: the new one takes its place. Unless he has begun to write already
     root.addEventListener('focusout', () => setTimeout(() => scrollTo(0, 0), 60)); // some iPhones leave the page shifted when the keyboard closes
     paper();
   }
@@ -169,17 +170,17 @@ export class Ui {
   /** Of what he has just learned, something that answers where he had an answer already. */
   rivals(l) { const M = l?.moves.length ? this.c.techniques.moves : []; return !!l && (l.finishers.length > 0 || l.moves.some((id) => M.some((x) => x !== id && slotOf(x) === slotOf(id)))); }
   // ---- a friendly match with another phone ------------------------------------------------------
-  /** choices: [{ id, img, name }] to go up with; sel: the one chosen; invite: the code of an invitation that opened the page. */
+  /** choices: [{ id, img, name }] to go up with; sel: the one chosen; invite: the code of an invitation that opened the page; still: he is in that challenge already, with the boxer that he had chosen. */
   friend(o) {
     const N = T.net, was = this.root.querySelector('.net .lane')?.scrollLeft, top = this.root.querySelector('.net .scroll')?.scrollTop || 0;
     const field = (k, v, more) => `<label class="field grow"><input data-i="${k}" value="${esc(v)}" ${more} autocomplete="off" spellcheck="false" enterkeyhint="done"></label>`;
-    this.set(`<section class="screen solid net">${head(N.title, 'netHome')}<div class="scroll"><p class="why">${o.invite ? N.invited(o.invite) : N.say}</p>
-      <h4 class="lbl">${N.me}</h4><div class="lane">${o.choices.map((x) => `<button data-a="netMe" data-v="${x.id}" class="${x.id === o.sel ? 'on' : ''}" aria-pressed="${x.id === o.sel}"><i><img src="${face(x.img)}" alt="" loading="lazy"></i><b>${esc(x.name)}</b></button>`).join('')}</div>
+    this.set(`<section class="screen solid net">${head(N.title, 'netHome')}<div class="scroll"><p class="why">${o.still ? N.still(o.invite) : o.invite ? N.invited(o.invite) : N.say}</p>
+      ${o.still ? '' : `<h4 class="lbl">${N.me}</h4><div class="lane">${o.choices.map((x) => `<button data-a="netMe" data-v="${x.id}" class="${x.id === o.sel ? 'on' : ''}" aria-pressed="${x.id === o.sel}"><i><img src="${face(x.img)}" alt="" loading="lazy"></i><b>${esc(x.name)}</b></button>`).join('')}</div>
       <div class="fields"><div><h4 class="lbl">${N.name}</h4>${field('netName', o.name, `maxlength="16" autocapitalize="words" placeholder="${N.namePh}" aria-label="${N.name}"`)}</div>
-      ${o.invite ? '' : `<div><h4 class="lbl">${N.code}</h4><div class="row">${field('netCode', o.code, `maxlength="6" autocapitalize="characters" placeholder="${N.codePh}" aria-label="${N.code}"`)}${btn('netJoin', N.join)}</div></div>`}</div><p class="small sent">${N.sent}</p></div>
-      <div class="set">${o.invite ? `${btn('netJoin', N.joinCode(o.invite), 'red big wide')}${btn('netCreate', N.create, 'ghost wide')}` : btn('netCreate', N.create, 'red big wide')}</div></section>`);
+      ${o.invite ? '' : `<div><h4 class="lbl">${N.code}</h4><div class="row">${field('netCode', o.code, `maxlength="4000" autocapitalize="characters" placeholder="${N.codePh}" aria-label="${N.code}"`)}${btn('netJoin', N.join)}</div></div>`}</div>`}<p class="small sent">${N.sent}</p></div>
+      <div class="set">${o.invite ? `${btn('netJoin', o.still ? N.rejoin : N.joinCode(o.invite), 'red big wide')}${btn('netCreate', N.create, 'ghost wide')}` : btn('netCreate', N.create, 'red big wide')}</div></section>`);
     const lane = this.root.querySelector('.net .lane');
-    if (was !== undefined) { lane.scrollLeft = was; this.root.querySelector('.net .scroll').scrollTop = top; this.root.firstElementChild.classList.add('still'); }
+    if (was !== undefined && lane) { lane.scrollLeft = was; this.root.querySelector('.net .scroll').scrollTop = top; this.root.firstElementChild.classList.add('still'); }
     this.friendCode(o.code, o.invite);
   }
   /** The join button answers only when there is a whole code to join. */
@@ -203,7 +204,7 @@ export class Ui {
     const w = r.winner === 'p', N = T.net, title = r.winner ? (w ? T.result.win : T.result.lose) : T.result.draw, p = m.p.stat, f = m.f.stat;
     const row = (l, a, b) => `<span>${l}</span><span>${a}</span><span>${b}</span>`, cards = scores(r);
     const again = o.left ? '' : o.again ? `<button class="btn ghost grow" disabled>${N.asked}</button>` : btn('netAgain', o.theirs ? N.accept : N.again, 'ghost grow');
-    this.set(`<section class="screen result still"><div class="cols"><div class="said"><div class="ttl ${w ? 'w' : ''}">${title}</div><div class="how">${T.result[r.how]}${cards}. ${T.result.at(r.round, clock(r.time))}</div><p>${esc(o.shut ? N.errors.late : o.left ? (r.how === 'ABBANDONO' && !w ? N.gone : N.left(o.them)) : o.theirs && !o.again ? N.wants(o.them) : o.again ? N.waitOther(o.them) : N.friendly)}</p></div><div class="sum">
+    this.set(`<section class="screen result still vs7"><div class="cols"><div class="said"><div class="ttl ${w ? 'w' : ''}">${title}</div><div class="how">${T.result[r.how]}${cards}. ${T.result.at(r.round, clock(r.time))}</div><p>${esc(o.shut ? N.errors.late : o.left ? (r.how === 'ABBANDONO' && !w ? N.gone : N.left(o.them)) : o.theirs && !o.again ? N.wants(o.them) : o.again ? N.waitOther(o.them) : N.friendly)}</p></div><div class="sum">
       <div class="tally"><span></span><span class="hd">${N.you}</span><span class="hd">${esc(o.them.split(' ')[0])}</span>${row(T.result.landed, p.landed, f.landed)}${row(T.result.dodged, p.dodged + p.parried, f.dodged + f.parried)}${row(T.result.best, p.best, f.best)}${row(T.result.downs, m.f.downs, m.p.downs)}</div>
       <div class="row">${again}${btn('netOut', N.leave, 'red grow')}</div></div></div></section>`);
   }

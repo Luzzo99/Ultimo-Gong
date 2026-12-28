@@ -470,20 +470,21 @@ export class App {
   /** «Gioca con un amico»: the two ways, and a friend's boxer that has come in the post. text: what has been pasted, a boxer or the code of a live fight, that opens its page; '': nothing any more; left out: whatever is waiting. */
   post(text) {
     const l = text && this.friend.offered ? find(text) : null; if (l?.k === 'live') return this.live(l.code);
-    const M = this.mail, me = this.career.player(); if (text !== undefined) { this.postCode = text; this.odd = ''; if (!text) M.done(); else if (!M.take(text)) { M.done(); this.odd = find(text).k; } }
+    const M = this.mail, me = this.career.player(); if (text !== undefined) { this.postCode = text; this.wrong = ''; if (!text) M.done(); else if (!M.take(text)) { M.done(); this.wrong = find(text).k; } }
+    if (this.wrong === 'live' && this.friend.offered) this.wrong = ''; // the ring has opened again since then
     this.face = ''; const j = M.waiting ? M.open(this.career) : null, ok = !!j && !!j.c, other = ok && this.sent?.text !== j.text; if (other) { this.guest = rival(j.c, { mine: me.look }); this.fought = null; } this.sent = ok ? j : null; if (!ok) this.guest = null;
-    const again = this.lobby.rival !== this.guest; this.lobby.rival = this.guest; this.seat('multi', me, { again }); this.ui.multi({ guest: this.guest, sent: this.sent, even: !!this.even, fought: this.fought, code: ok ? '' : this.postCode || '', bad: ok ? '' : j ? j.k : this.odd || '' });
+    const again = this.lobby.rival !== this.guest; this.lobby.rival = this.guest; this.seat('multi', me, { again }); this.ui.multi({ guest: this.guest, sent: this.sent, even: !!this.even, fought: this.fought, code: ok ? '' : this.postCode || '', bad: ok ? '' : j ? j.k : this.wrong || '' });
     this.lit = this.friend.offered; this.host.remote.ask(); // the owner may have stopped the live fights: heardLive()
   }
   postOpen() { const i = this.ui.root.querySelector('[data-i=postCode]'); this.post(i ? i.value : this.postCode || ''); this.sound.ui(this.guest || !this.ui.root.querySelector('.multi') ? 'open' : 'no'); }
   /** The page of the live fight. code: the one that a friend has sent. */
-  live(code = '') { if (!this.friend.offered) return this.noRing(); this.postCode = this.odd = ''; this.friend.open(code); this.host.remote.ask(); }
+  live(code = '') { if (!this.friend.offered) return this.noRing(); this.postCode = this.wrong = ''; this.friend.open(code); this.host.remote.ask(); }
   /** A door that was drawn before, and now is shut: why, and back to the page of the two ways. */
   noRing() { this.toast(this.host.why); this.friend.drop(); this.netHome(); }
   /** The server has said whether the live fights are open: the two pages where one could go to them follow, unless he is already in one. */
   heardLive() {
     const F = this.friend, on = F.offered, R = this.ui.root; if (this.mode !== 'menu' || F.active) return;
-    if (R.querySelector('.multi')) { if (on !== this.lit) { if (this.odd === 'live') this.odd = ''; this.post(); } } else if (!on && R.querySelector('.net')) this.noRing();
+    if (R.querySelector('.multi')) { if (on !== this.lit) this.post(); } else if (!on && R.querySelector('.net')) this.noRing();
   }
   /** A challenge has come in while the game was open. */
   mailed() { if (this.mode === 'menu' && this.world === this.lobby && this.career.started && !this.draft) this.post(); else this.toast(T.menu.post.busy(this.mail.who?.name || '')); }
@@ -552,7 +553,9 @@ export class App {
   async sessions(to = '') { if (!accountsUrl()) return; if (this.host.shut) return this.toast(this.host.why); if (!(await this.online())) return; if (to === 'shop') this.acc.market('open', null, 'shop'); else this.acc.show(); }
   async online() { if (!accountsUrl()) return null; if (!this.acc) { let M; try { M = await import('./account.js'); } catch { this.toast(T.online.errors.unreachable); return null; } this.acc ||= new M.Account(this); } return this.acc; }
   /** Whether the accounts and what goes with them, the training online and its shop, may be shown now: another switch than the one of the live fights (netcfg.js). */
-  get accounts() { return !!accountsUrl() && !this.host?.shut; }
+  get accounts() { return this.traded && !this.host?.shut; }
+  /** Whether this game has accounts and a shop online at all, also while they are shut for a while. */
+  get traded() { return !!accountsUrl(); }
   /** Whether there is an account on this device: it may not have been opened yet. Also while the parts online are shut: what is paid arrives all the same, and what is his can be copied or deleted. */
   get member() { if (!accountsUrl()) return false; try { return !!this.acc?.state || !!localStorage.getItem('oath-online') || !!shell.kept('token'); } catch { return !!this.acc?.state || !!shell.kept('token'); } }
   /** The account, open: null, and why, if the server does not answer. */
@@ -650,7 +653,7 @@ export class App {
     if (unwanted()) return;
     this.loading = false; this.ui.clear(); this.mode = 'intro'; this.last = performance.now(); S.audience(1); S.target = 0.4; S.cheer(1);
     this.hands(me.south); this.hud.fight(net?.tag || me.name.split(' ')[0], f.nick, this.bout.match.rounds, me.south, c && c.rule, c && c.of > 1 ? T.map.round(c.step, c.of) : '', this.bout.match.p.finish ? [COST, FINISH.cost] : []); this.hud.root.hidden = true; $('top').hidden = true;
-    this.bout.intro(() => { this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); if (net) this.friend.ready(); });
+    this.bout.intro(() => { this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); if (net) this.friend.ready(); }); if (net?.late && net.match.phase !== 'ready') this.bout.t = 7; // he comes back to a fight that is going on: no show, the other one is waiting
     this.input.enable(true);
   }
   dropBout() { if (this.bout) { this.bout.dispose(); this.bout = null; } this.input.raw = null; }

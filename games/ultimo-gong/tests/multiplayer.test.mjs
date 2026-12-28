@@ -101,9 +101,36 @@ test('the game opened by an invitation: to the live ring if there is one; if the
   kept.set('oath-config', JSON.stringify({ v: 1, stop: { online: true } })); const s = game(LIVE, { invite: CODE, config: { v: 2, stop: {} } }); s.A.mode = 'title'; assert.equal(s.A.friend.offered, false, 'stopped, the last time that it was asked'); await s.A.enter(); assert.equal(s.last()[0], 'live', 'and now no longer');
 });
 
+test('back from a dark page, where half of the pictures are not drawn, there is nothing wrong with what nobody has pasted', () => {
+  const was = document.hidden; document.hidden = false; try { for (let n = 0; n < 4; n++) { const w = game(LIVE); Object.assign(w.A, { stage: { pacer: { tick: () => true } }, world: {}, gym: {}, veiled: true, then: 0, ads: { hushed: false }, input: { poll() {} } }); for (let i = 1; i <= n; i++) w.A.frame(i * 16); w.A.netHome(); const h = w.last()[1]; assert.doesNotMatch(h, /undefined|role="alert"/, `${n} pictures`); assert.ok(h.indexOf('data-a="online"') < h.indexOf('data-i="postCode"')); } } finally { document.hidden = was; }
+});
+
+test('a door that was shut the last time does not stay shut: with the accounts on, or advertisements to stop, the server is asked when the game is opened', async () => {
+  const shut = JSON.stringify({ v: 1, stop: { online: true } }), open = { v: 2, stop: {} }; kept.set('oath-config', shut); const w = game(ALL, { config: open }); assert.equal(w.A.accounts, false); w.A.host.start(); await settle(); assert.deepEqual(w.asked, ['http://127.0.0.1:9999/config']); assert.equal(w.A.accounts, true); assert.match(w.page('train'), /data-a="acc"/);
+  kept.set('oath-config', shut); const l = game(LIVE, { config: open }); l.A.host.start(); await settle(); assert.deepEqual(l.asked, [], 'with the live fights alone it is enough to ask from their page'); l.A.ads = { net: {}, limit() {} }; l.A.host.start(); await settle(); assert.equal(l.asked.length, 1);
+});
+
+test('the reason why a code was refused goes when it is no longer true, wherever the news has come', async () => {
+  kept.set('oath-config', JSON.stringify({ v: 1, stop: { online: true } })); const w = game(LIVE); w.A.post(CODE); assert.ok(w.last()[1].includes(T.menu.post.bad.live)); w.A.hub(); await settle(); w.next = { v: 2, stop: {} }; w.A.host.remote.at = w.A.host.remote.tried = -1e15; w.A.ui.root.querySelector = () => null; await w.A.host.remote.ask(); w.A.post(); const h = w.last()[1]; assert.match(h, /data-a="online"/); assert.ok(!h.includes(T.menu.post.bad.live)); assert.ok(h.includes(`value="${CODE}"`), 'the code is still there to be opened');
+});
+
+test('a code told in one’s own words is found, and a shout is not taken for one', () => {
+  for (const t of [`Il codice è ${CODE}`, `Codice: ${CODE}!`, `${CODE} è il codice, muoviti`, `ti aspetto sul ring\n${CODE}\nciao`, `CIAO ${CODE}`]) assert.deepEqual(find(t), { k: 'live', code: CODE }, t);
+  for (const t of ['GUARDA QUESTA SFIDA', 'ci vediamo SUBITO', `${CODE} oppure ABCDEF`, `X${CODE}`, `${CODE}7`, `ciao é${CODE}`, 'il codice è questo']) assert.equal(find(t).k, 'none', t);
+});
+
+test('the page of the live fight: for whoever still has his place, only the way back to it; and the field of the code takes a whole message', () => {
+  const w = game(LIVE), page = (o) => { Ui.prototype.friend.call(w.A.ui, { choices: [{ id: '', img: 'p_nino', name: 'Nino' }], sel: '', name: 'Nino', code: '', invite: '', ...o }); return w.last()[1]; }, plain = page({}), inv = page({ invite: CODE, code: CODE }), still = page({ invite: CODE, code: CODE, still: true });
+  assert.ok(+/data-i="netCode"[^>]*maxlength="(\d+)"/.exec(plain)[1] >= T.net.invite(CODE).length + 200); assert.ok(inv.includes(T.net.invited(CODE)) && inv.includes('data-i="netName"')); assert.ok(still.includes(T.net.still(CODE)) && still.includes(T.net.rejoin) && !/data-i=|class="lane"/.test(still)); for (const h of [plain, inv, still]) { assert.ok(h.includes(T.net.sent)); assert.doesNotMatch(strip(h), /undefined/); }
+});
+
+test('in an app with the live fights alone the question about the statistics does not speak of what is not there', () => {
+  const words = /Coins|gemm|compra/; for (const k of ['say', 'what']) { assert.doesNotMatch(T.privacy.stats[k](false), words); assert.match(T.privacy.stats[k](true), words); } assert.equal(game(LIVE).A.traded, false); assert.equal(game(ALL).A.traded, true); const src = readFileSync(new URL('../web/src/privacy.js', import.meta.url), 'utf8'); assert.equal(src.match(/stats\.what\(|L\.say\(/g).length, 2);
+});
+
 test('what leaves the phone is said where it leaves, and in the settings; the papers of the accounts only with the accounts', () => {
-  const w = game(LIVE), P = w.A.host.privacy; assert.equal(P.shown, true); P.page(); const h = w.last()[1]; assert.ok(h.includes(T.net.sent)); assert.doesNotMatch(h, /data-v="(policy|terms|restore|export|erase)"/); assert.match(readFileSync(new URL('../web/src/ui.js', import.meta.url), 'utf8'), /N\.sent/);
-  for (const word of ['nome', 'pugile', 'attrezzatura', 'comandi', 'indirizzo internet']) assert.ok(T.net.sent.includes(word), word); const all = game(ALL); all.A.host.privacy.page(); assert.match(all.last()[1], /data-v="policy"/); assert.ok(all.last()[1].includes(T.net.sent)); assert.equal(game(NONE).A.host.privacy.shown, false);
+  const w = game(LIVE), P = w.A.host.privacy; assert.equal(P.shown, true); P.page(); const h = w.last()[1]; assert.ok(h.includes(T.net.sent)); assert.ok(h.includes(T.net.asks(false)), 'and when the server is first spoken to'); assert.doesNotMatch(h, /data-v="(policy|terms|restore|export|erase)"/); assert.match(readFileSync(new URL('../web/src/ui.js', import.meta.url), 'utf8'), /N\.sent/);
+  for (const word of ['nome', 'pugile', 'attrezzatura', 'comandi', 'indirizzo internet']) assert.ok(T.net.sent.includes(word), word); const all = game(ALL); all.A.host.privacy.page(); assert.match(all.last()[1], /data-v="policy"/); assert.ok(all.last()[1].includes(T.net.sent)); assert.ok(all.last()[1].includes(T.net.asks(true))); assert.equal(game(NONE).A.host.privacy.shown, false);
 });
 
 test('the server keeps of a live fight what the page says: nothing, once the room is empty', async () => {

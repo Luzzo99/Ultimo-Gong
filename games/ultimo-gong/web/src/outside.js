@@ -25,9 +25,12 @@ export class Outside {
   /** Why, for whoever knocks at a door that was drawn before. */
   get why() { return this.remote.old(shell.host) ? T.notice.old[1] : T.notice.shut; }
 
+  /** The server is asked as soon as the game is opened: where there is something on the main page, or advertisements, that it may have stopped or opened again. What it said the last time has no say in this, or a door once shut would stay shut. */
+  get early() { const A = this.app; return shell.inside || !!A.traded || !!A.ads.net; }
+
   /** Once the title is on the screen. */
   start() {
-    const B = shell, A = this.app; if (B.inside || A.accounts) this.remote.ask(); if (!B.inside) return; // with the live fights alone, in a browser, only whoever opens the page of Multiplayer calls the server: App.post()
+    const B = shell, A = this.app; if (this.early) this.remote.ask(); if (!B.inside) return; // with the live fights alone, in a browser, only whoever opens the page of Multiplayer calls the server: App.post()
     new MutationObserver(() => { if (this.late) return; this.late = true; queueMicrotask(() => { this.late = false; this.seen(); }); }).observe(A.ui.host, { childList: true, subtree: true });
     B.hear('app.insets', (d) => { this.insets(d); A.layout(); this.look(); }); B.hear('app.back', () => this.back()); B.hear('app.pause', () => { this.asleep = true; A.away(); }); B.hear('app.resume', () => { this.asleep = false; A.back(); this.remote.ask(); this.soon(); }); B.hear('store.update', (d) => this.sold(d));
     B.hello().then((r) => { if (r.insets || r.keyboard !== undefined) { this.insets({ ...r.insets, keyboard: r.keyboard }); A.layout(); } this.seen(); }); addEventListener('resize', () => this.look()); addEventListener('online', () => this.soon()); for (const k of ['focusin', 'focusout']) addEventListener(k, () => setTimeout(() => this.look(), 0)); this.sweep();
