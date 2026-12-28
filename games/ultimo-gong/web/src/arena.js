@@ -9,6 +9,7 @@ import { GYMS, HALLS } from './halls.js';
 import { PALACE } from './palace.js';
 import { FAR } from './stage.js';
 import { groundMaterial, groundTrack } from './ground.js';
+import { SHADE } from './quality.js';
 import { Beams, Boards, CLOTHS, prints, ringside, sheet, SPONSORS, tower, truss, TRUSS } from './venue.js';
 
 const PI = Math.PI;
@@ -375,6 +376,7 @@ export class Arena {
     this.rig = new THREE.Group(); this.side = 1; this.yaw = 0;
     const key = (this.key = new THREE.SpotLight(A.key[0], A.key[1], 0, 0.62, 0.6, 2));
     key.castShadow = true; key.shadow.camera.near = 2; key.shadow.camera.far = 9.5; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.028; // the furrow of the back is not deep enough to shade itself
+    key.shadow.camera.layers.enable(SHADE); // it also sees what only casts a shadow
     this.rimA = new THREE.DirectionalLight(A.rims[0][0], A.rims[0][1]); this.rimB = new THREE.DirectionalLight(A.rims[1][0], A.rims[1][1]);
     this.hemi = new THREE.HemisphereLight(A.hemi[0], A.hemi[1], A.hemi[2]);
     this.rig.add(key, key.target, this.rimA, this.rimA.target, this.rimB, this.rimB.target, this.hemi);

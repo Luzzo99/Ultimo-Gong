@@ -49,6 +49,7 @@ export class Fighter {
     this.J = J;
     this.height = height;
     this.rig = new Rig(J);
+    this.group.userData.rig = this.rig; // whoever has the scene finds the boxers that stand in it
     const skinned = (g, m, cast = shadow) => {
       const s = new THREE.SkinnedMesh(g, m);
       s.bindMode = THREE.DetachedBindMode;
