@@ -6,7 +6,6 @@ Aggiornato il 28 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO 
 
 - Combattimento 3D in terza persona, sei pugni a gesti, schivate, parata, due soli pulsanti: guardia e schivata.
 - Quattro contrattacchi speciali e tre mosse finali, da imparare in carriera. Vedi [FightFlow](FIGHTFLOW.md).
-- Da pubblicare: altre 11 mosse speciali e 4 finali, e la scelta di quale mossa risponde a ogni occasione.
 - Un terzo pulsante che compare solo quando una mossa è possibile, due sequenze dopo una combinazione, tre combinazioni da
   comporre, vibrazione. Vedi [Dual Thumb](DUAL-THUMB.md).
 - Controller (PS4, PS5, Xbox, altri) e tastiera.
@@ -24,6 +23,12 @@ Aggiornato il 28 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO 
 - **Crea il tuo pugile**: corpo, volto, capelli, barba e carnagione, con anteprima 3D. Vedi [il pugile](PUGILE.md).
 - **Equipaggiamento**: guantoni, calzoncini, stivaletti, calzettoni, fasce e accessori; gratuiti o dalla carriera. Vedi
   [equipaggiamento](EQUIPAGGIAMENTO.md).
+- **Comandi nuovi sullo schermo**: lato sinistro la mano sinistra, lato destro la destra; un tocco e tre direzioni per otto pugni;
+  Parata e Schivata fisse in basso. Passi automatici, che si possono spegnere. Lezione, esercizi, pagine e suggerimenti rifatti sui
+  gesti nuovi; chi ha già una carriera li vede una volta. Vedi [COMANDI-5](COMANDI-5.md).
+- **Gancio orizzontale**: il guantone gira in piano, con anca e busto; la testa di chi lo prende va dalla parte giusta.
+- **Grafica nuova**, online dal 28 dicembre 2026 (commit `39d885a`): pugili, guantoni, luci, sale, pubblico, colpi, pose e telecamere. Le tre
+  parti qui sotto che portano la stessa data dicono che cosa cambia. Vedi [grafica](GRAFICA.md).
 
 Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4](FASE-4.md), [FASE-5](FASE-5.md),
 [FASE-8](FASE-8.md), [COMANDI-4](COMANDI-4.md), [COMANDI-5](COMANDI-5.md), [FIGHTFLOW](FIGHTFLOW.md), [DUAL-THUMB](DUAL-THUMB.md), [analisi OATH](OATH-FASE-1.md), [OATH fase 2](OATH-FASE-2.md),
@@ -31,10 +36,10 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 
 ## Fatto, non ancora online
 
-- **Comandi nuovi sullo schermo**: lato sinistro la mano sinistra, lato destro la destra; un tocco e tre direzioni per otto pugni;
-  Parata e Schivata fisse in basso. Passi automatici, che si possono spegnere. Lezione, esercizi, pagine e suggerimenti rifatti sui
-  gesti nuovi; chi ha già una carriera li vede una volta. Vedi [COMANDI-5](COMANDI-5.md).
-- **Gancio orizzontale**: il guantone gira in piano, con anca e busto; la testa di chi lo prende va dalla parte giusta.
+Tutto quello che segue è nella versione di lavoro (`wip/all`), dove dal 28 dicembre 2026 c'è anche la grafica nuova. Sul sito c'è la grafica
+nuova sulla carriera di prima.
+
+- **Mosse**: altre 11 mosse speciali e 4 finali, e la scelta di quale mossa risponde a ogni occasione.
 - **Base di economia, divisioni, potenziamenti e ripresa di un incontro**: le regole, il salvataggio versione 3 e i punti dove le parti
   nuove si attaccano. Dal gioco si vedono: le borse in Monete, un terzo volume nelle Impostazioni («Ambiente»), tre qualità nuove sui
   pezzi (Precisione, Recupero, Equilibrio) e il pezzo in offerta della settimana, che costa il 20% in meno col prezzo di prima barrato. I
@@ -103,6 +108,11 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   Nella pagina del risultato la borsa viene prima della crescita (in orizzontale restava nascosta) e il pulsante rosso dice «Continua»:
   diceva «In palestra», ma porta in Carriera.
   Prove: `tests/joined.test.mjs`.
+- **Carriera e grafica nuova insieme**. Le due parti ci sono tutte: confrontate riga per riga, sono unite a mano solo quelle che
+  parlavano della stessa cosa. A posto quello che si vedeva solo unendole: dopo il film di una sconfitta ai punti chi ha perso è già
+  dietro e di lato quando compare chi ha vinto; un incontro ripreso durante il conto si apre sul conto e non sugli ultimi istanti
+  della caduta. Guardati nel browser a 390x844: titolo, pagina principale, Carriera, manifesto, entrata, KO e rialzata, sconfitta ai
+  punti e per KO, vittoria, ricompense, negozio; lo sparring a 844x390.
 
 ## Pronto, ma spento
 
@@ -117,8 +127,8 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 
 ## Provato
 
-- 1086 prove automatiche, 0 fallite.
-- Carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
+- 1137 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
   nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
   chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel
   motore di Safari su Linux, con tocchi simulati. Le gemme della rialzata erano state messe in borsa dalla prova. Mai su un telefono vero.
@@ -130,7 +140,7 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   Safari (non su un iPhone vero).
 - Android e PC: solo avvio e combattimento, con dispositivi simulati.
 
-## Ultimi ritocchi alla grafica, 28 dicembre 2026 (fatti, non ancora online)
+## Ultimi ritocchi alla grafica, 28 dicembre 2026 (online)
 
 - Trenta cose brutte da vedere, scritte da due persone che hanno giocato: 28 corrette, una a metà, una lasciata.
 - **Incontro**: il manifesto mostra il tuo pugile; nome del colpo firma, numero del conto e «Si rialza» non si coprono più; colpo speciale visto
@@ -138,11 +148,13 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   chi è a terra.
 - **Palestra e pagine**: la corda non resta per aria, il pavimento dello sparring è nitido, gli stivaletti hanno l'ombra, e mentre scegli un pezzo
   o un esercizio il pugile si vede.
-- Tempo per immagine dal 18% al 26% sotto la versione di partenza, come prima dei ritocchi. 1034 prove automatiche, 0 fallite, undici delle quali nuove.
+- Tempo per immagine dal 18% al 26% sotto la versione di partenza, come prima dei ritocchi. Undici prove automatiche nuove, tutte superate.
   Regole e risultati degli incontri invariati. Aperto anche nel motore di Safari, in verticale e in orizzontale: nessun errore.
+- Prima di pubblicare, altri quattro difetti corretti: lo sparring in orizzontale stava tutto a sinistra; a carriera finita il riquadro CARRIERA
+  era vuoto; il nome del tuo colpo speciale si scriveva sopra quello del colpo firma; quadratini di un altro colore ai lati del collo.
 - Restano, solo in primissimo piano, un bordo a righe nei capelli e nella barba. **Mai visto su un telefono.** Vedi [grafica](GRAFICA.md).
 
-## Corpi e telecamere, 28 dicembre 2026 (fatta, non ancora online)
+## Corpi e telecamere, 28 dicembre 2026 (online)
 
 - **Il braccio che non colpisce** non sembra più un moncone visto da dietro: gomito vicino alle costole, guantone alla guancia, in ogni guardia e
   per i mancini. Il gancio è identico a prima.
@@ -150,14 +162,15 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 - Colpo forte e colpo speciale: meno sfocatura e meno bianco. Tolta la linguetta scura sotto il mento, anche da dieci figurine.
 - Regole e risultati degli incontri invariati; sei prove nuove. **Mai visto su un telefono.** Vedi [grafica](GRAFICA.md).
 
-## Grafica al massimo, 28 dicembre 2026 (fatta, non ancora online)
+## Grafica al massimo, 28 dicembre 2026 (online)
 
-- **Pugili**: luce della pelle, sudore a isole, 59 facce diverse, capelli e barbe col contorno intero, guantoni con cuciture vere che
+- **Pugili**: luce della pelle, sudore a isole, 62 facce diverse, capelli e barbe col contorno intero, guantoni con cuciture vere che
   riflettono la sala, pantaloncini chiusi. **Sale**: fasci di luce morbidi che partono da una lampada, buio più profondo, tela tessuta,
   pubblico al completo e con i piedi per terra (metà non era mai stata disegnata), ombre in palestra. **Colpi**: un lampo piccolo e caldo al
-  posto della stella bianca, niente bordi colorati su ring e pugili. Tutte e 67 le figurine ridisegnate.
+  posto della stella bianca, niente bordi colorati su ring e pugili. Tutte e 67 le figurine ridisegnate. Sul sito i pugili sono quelli della
+  carriera di prima: 48 facce e 53 figurine.
 - Ogni immagine costa meno di prima a tutti e quattro i livelli: circa un quarto di tempo in meno in tre sale, 6 disegni in meno, fino a
-  12 MB di memoria in meno, 0,4 MB in meno da scaricare. Misurato al computer senza scheda grafica, **mai su un telefono**.
+  12 MB di memoria in meno, 0,4 MB in meno da scaricare (0,3 sul sito). Misurato al computer senza scheda grafica, **mai su un telefono**.
 - La revisione ha trovato una quindicina di difetti prima della pubblicazione. Il più grave fermava la corsa sul lungomare: corretto, con una
   prova che lo tiene fermo. Corretti anche gli altri, tranne quelli scritti in fondo alla pagina della grafica.
 - Provato in Chrome e nel motore di Safari; 34 prove automatiche nuove. Gli incontri giocati dal computer finiscono
@@ -201,12 +214,14 @@ Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualit�
 - L'apertura del gioco è più lunga di prima (circa 9 s contro 6 nelle misure al computer, senza scheda grafica): il menu prepara tutte le scene.
 - Sul tuo iPhone, dal video: circa 38–47 immagini al secondo durante l'incontro. La causa non è nota: serve il
   testo di **Opzioni › Prova di fluidità** dopo un incontro.
+- All'entrata sul ring, in verticale, la scritta «In quest'angolo» col tuo nome compare mentre l'immagine mostra già l'altro pugile. Era così
+  anche prima di unire la grafica.
 - App mai provate su un telefono vero; quella per iPhone si compila, ma la sua prova completa non è ancora passata per intero. Controller provati solo
   simulati.
 
 ## Prossimi interventi
 
-1. Mettere online la versione nuova, dopo il tuo sì: le parti di «Fatto, non ancora online» vanno insieme.
+1. Mettere online la carriera nuova, dopo il tuo sì: le parti di «Fatto, non ancora online» vanno insieme. La grafica nuova c'è già.
 2. Provarla su un telefono vero: suoni a orecchio, fluidità, gesti.
 3. Materiale per Google Play, prova delle due app con questa versione, rapporto finale.
 4. Accendere il server: incontro tra due telefoni veri e sedute online.

@@ -3,6 +3,9 @@
 Due parti: qui sotto il lavoro del 28 dicembre 2026 su pugili, guantoni, luci, arene, pubblico e colpi; dopo, la consegna di
 prima su definizione dell'immagine e ritmo, che vale ancora.
 
+**È online dal 28 dicembre 2026** (commit `39d885a`), sulla carriera di prima. La carriera nuova non è ancora online: nella versione di lavoro
+le due parti stanno insieme. I numeri di questa pagina sono della versione di lavoro; dove il sito è diverso è scritto accanto.
+
 ## Grafica al massimo, 28 dicembre 2026
 
 ![Prima a sinistra, dopo a destra: viso, guantoni, arena, un colpo](img/grafica-2.jpg)
@@ -17,7 +20,7 @@ stato speso in luce, facce, cuciture e pubblico. Regole dell'incontro, comandi, 
 | --- | --- | --- |
 | **Pelle** | Macchie rosse sotto le braccia e tra le scapole; il corpo sembrava staccato dal ring | La luce passa solo dove la pelle è sottile. Guantoni, avambracci e testa fanno ombra sul corpo da vicino, e il tappeto rimanda il suo colore sulle gambe |
 | **Sudore** | Una vernice uguale dappertutto | Cresce a isole (fronte, spalle, petto) con la fatica. Chi è asciutto non sembra unto |
-| **Facce** | Molti si somigliavano; occhi troppo bianchi | 59 avversari con la faccia spostata di pochi millimetri, ognuno a modo suo. Il tuo pugile e quelli creati da te non cambiano |
+| **Facce** | Molti si somigliavano; occhi troppo bianchi | 62 avversari (48 sul sito) con la faccia spostata di pochi millimetri, ognuno a modo suo. Il tuo pugile e quelli creati da te non cambiano |
 | **Capelli e barba** | Contorno sbriciolato, barba a chiazze coi bordi strappati, puntini che formicolavano | Contorno intero, barbe chiuse a ciocche, attaccature diverse. La testa rasata ha l'ombra dei capelli tagliati |
 | **Bocca** | Il paradenti rifletteva oro e blu, e sul mento comparivano puntini scuri | Il dentro della bocca è buio e opaco; niente puntini |
 | **Guantoni** | Pelle a faccette, cuciture a tratti spezzati | Pelle con la sua grana, punti tutti uguali che seguono il filo. Riflettono la sala in cui sono: le sue lampade, i suoi schermi |
@@ -27,7 +30,7 @@ stato speso in luce, facce, cuciture e pubblico. Regole dell'incontro, comandi, 
 | **Pubblico** | Metà non era mai stata disegnata, per un errore vecchio; gli altri stavano a dieci centimetri da terra | Ci sono tutti, con i piedi per terra, altezze e vestiti diversi; dalla seconda fila più di uno su tre è seduto |
 | **Un colpo** | Stella bianca davanti alla faccia, bordi rossi e blu su ring e gambe | Un lampo caldo largo quanto il guantone, che dura sei centesimi di secondo, e poche gocce nel verso del pugno. I bordi colorati restano solo molto lontano |
 | **Palestra** | I pugili non facevano ombra sul pavimento | Ombra della lampada e buio sotto le suole, anche per il sacco |
-| **Figurine** | | Tutte e 67 ridisegnate con le facce nuove |
+| **Figurine** | | Tutte e 67 ridisegnate con le facce nuove (53 sul sito) |
 
 Il sangue non è cambiato: gli schizzi rossi restano spenti.
 
@@ -40,7 +43,7 @@ torna finché dura la scena.
 ### Quanto costa
 
 Misure al computer, **senza scheda grafica e non su un telefono**: vale il confronto tra prima e dopo, non il numero in sé. Stesso
-incontro, stessa telecamera, 390 × 844 a tre punti per lato, i due giochi uno dopo l'altro nove volte. «Prima» è il gioco di oggi.
+incontro, stessa telecamera, 390 × 844 a tre punti per lato, i due giochi uno dopo l'altro nove volte. «Prima» è il gioco senza la grafica nuova.
 
 | | Limite | Livello 1 | Livello 2 | Livello 3 | Livello 4 |
 | --- | --- | --- | --- | --- | --- |
@@ -53,7 +56,7 @@ incontro, stessa telecamera, 390 × 844 a tre punti per lato, i due giochi uno d
 | --- | --- | --- | --- |
 | Disegni per ogni immagine in un incontro | +6 | 53–57 | 46–51 |
 | Triangoli | | 398.700 | 381.000 |
-| Peso del gioco da scaricare | +2 MB | 14,7 MB | 14,3 MB |
+| Peso del gioco da scaricare (sul sito) | +2 MB | 14,7 MB (12,3) | 14,3 MB (12,1) |
 | Programmi grafici creati dopo il gong, tre incontri di fila | 0 | 0 | 0 |
 | Titolo, menu, palestra, sacco, colpitori: tempo di un'immagine | | | dal 9% al 19% in meno |
 | Corsa sul lungomare: tempo di un'immagine | | | 5–7% in meno, ma da una misura all'altra cambia molto |
@@ -113,6 +116,10 @@ Lasciati così, con il motivo:
 - **Corsa sugli schermi più piccoli**: la scritta «CORRI!» passa per un momento sulla testa del pugile.
 
 Prove in `tests/touches.test.mjs`.
+
+Subito prima di pubblicare sono stati corretti altri quattro difetti: in orizzontale lo sparring restava tutto a sinistra; a carriera finita il
+riquadro CARRIERA era vuoto; il nome del tuo colpo speciale si scriveva sopra quello del colpo firma; ai lati del collo c'erano quadratini di un
+altro colore.
 
 ### Che cosa non va ancora, o non si sa
 
