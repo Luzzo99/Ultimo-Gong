@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { boxerGeometry, MORPHS } from './mesh.js';
 import { Rig } from './rig.js';
-import { bootMaterial, bootsGeometry, gloveGeometry, gloveMaterial, gloveShadow, mittGeometry, mittMaterial, shortsGeometry, shortsMaterial, worn } from './gear.js';
+import { bootMaterial, bootsGeometry, gloveGeometry, gloveMaterial, gloveShadow, mittGeometry, mittMaterial, shortsGeometry, shortsMaterial, trousers, trousersGeometry, worn } from './gear.js';
 import { eyeGeometry, eyeMaterial, FACE_UV, groomSkin, makeHair, makeSkin, trim, wearKit } from './skin.js';
 import { wearInk } from './ink.js';
 import { HAND, handGeometry, windTo, wound, wrapMaterial, wrapShadow, wristOf } from './hands.js';
@@ -117,7 +117,7 @@ export class Fighter {
     if (!look.mitts) { const c = (this.cuff = forearm(light, J, this.gloveSize)); for (const s of 'LR') { this.wear[s].uFit.value.set(c.wrist, c.mouth); const d = (this.gloves[s].customDepthMaterial = gloveShadow(this.wear[s])); this.owned.push(d); } }
     const bm = bootMaterial(look.boots);
     { const g = bootsGeometry(id); this.owned.push(g); this.boots = [layer(skinned(g, bm), -0.2)]; } // both in one draw
-    this.trunks = layer(skinned(shortsGeometry(id), shortsMaterial(look.shorts)), -0.2);
+    this.trunks = layer(skinned(look.clothes ? trousersGeometry(id, light) : shortsGeometry(id), shortsMaterial(look.clothes ? trousers(look.clothes) : look.shorts)), -0.2);
     this.trunks.geometry.computeBoundingBox();
     { const b = this.trunks.geometry.boundingBox; this.skinMat.userData.u.uTrunks.value.set(b.min.y, b.max.y - 0.035); } // hidden thighs shrink a little under the cloth
     this.owned.push(bm, this.gloveMat.L, this.gloveMat.R, this.trunks.geometry, this.trunks.material, this.mouth.geometry, this.mouth.material);
@@ -160,7 +160,7 @@ export class Fighter {
     const bare = this.bare; this.hands('gloves');
     const was = this.look, swap = (old, now) => { const i = this.owned.indexOf(old); if (i >= 0) this.owned[i] = now; old.dispose(); return now; };
     if (!alike(look.gloves, was.gloves)) for (const s of 'LR') this.gloves[s].material = this.gloveMat[s] = swap(this.gloveMat[s], (look.mitts ? mittMaterial : gloveMaterial)(look.gloves, this.wear[s]));
-    if (!alike(look.shorts, was.shorts)) { const old = this.trunks.material, t = old.userData.u.uCloth.value; this.trunks.material = swap(old, shortsMaterial(look.shorts)); t.dispose(); }
+    if (!alike(look.shorts, was.shorts) && !look.clothes) { const old = this.trunks.material, t = old.userData.u.uCloth.value; this.trunks.material = swap(old, shortsMaterial(look.shorts)); t.dispose(); }
     if (!alike(look.boots, was.boots)) { const m = swap(this.boots[0].material, bootMaterial(look.boots)); for (const b of this.boots) b.material = m; }
     if (this.wraps && !alike(look.wraps, was.wraps)) for (const s of 'LR') this.wraps.mat[s] = swap(this.wraps.mat[s], wrapMaterial(look.wraps, this.skinMat, this.wraps.wear[s]));
     if (look.guard !== was.guard) this.mouth.material.color.set(look.guard || GUARD);

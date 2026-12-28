@@ -29,3 +29,9 @@ test('he is drawn before the hall that he hides, but after a sky that is painted
   assert.equal(f.body.renderOrder, ORDER.boxer); assert.ok(f.gloves.L.renderOrder < f.body.renderOrder && f.body.renderOrder < f.eyes.renderOrder && f.eyes.renderOrder < ORDER.ring);
   sky.renderOrder = -6; P.add(sky); S.add(P); f.sync(); for (const o of f.group.children) if (o !== f.shade) assert.ok(o.renderOrder > -6 && o.renderOrder < 0); P.visible = false; f.sync(); assert.equal(f.body.renderOrder, ORDER.boxer);
 });
+
+test('whoever is dressed wears long trousers that reach the boot, made of the same points as the trunks', async () => {
+  const { ADA } = await import('../web/src/looks.js'), f = new Fighter('ada', ADA, { level: 1, hairLayers: 3 }), g = f.trunks.geometry, p = g.attributes.position, w = g.attributes.skinWeight, top = f.boots[0].geometry; top.computeBoundingBox();
+  assert.ok([...p.array, ...w.array, ...g.attributes.normal.array].every(Number.isFinite)); assert.ok(g.boundingBox.min.y < top.boundingBox.max.y, 'over the boot'); assert.equal(p.count, make('metronomo').trunks.geometry.attributes.position.count);
+  for (let i = 0; i < w.count; i++) assert.ok(Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) < 0.01); f.sync();
+});
