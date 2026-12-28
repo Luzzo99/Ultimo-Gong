@@ -9,7 +9,8 @@ import { GYMS, HALLS } from './halls.js';
 import { PALACE } from './palace.js';
 import { FAR } from './stage.js';
 import { groundMaterial, groundTrack } from './ground.js';
-import { SHADE } from './quality.js';
+import { BOUNCE, ORDER, SHADE } from './quality.js';
+import { shadowMap } from './shade.js';
 import { Beams, Boards, CLOTHS, prints, ringside, sheet, SPONSORS, tower, truss, TRUSS } from './venue.js';
 
 const PI = Math.PI;
@@ -50,7 +51,7 @@ function ring(A, px) {
   const sh = prints(R, R.side), P0 = HALF + 0.17, pad = (i, x, z) => ['pad' + i, 0.27, 1.22, x * (P0 - 0.0525), 0.88, z * (P0 - 0.0525), Math.atan2(-x, -z)];
   const sheetGeo = sheet([['skirt0', 7.1, 1.05, 0, F / 2, 3.55, 0], ['skirt1', 7.1, 1.05, 3.55, F / 2, 0, PI / 2], ['skirt0', 7.1, 1.05, 0, F / 2, -3.55, PI], ['skirt1', 7.1, 1.05, -3.55, F / 2, 0, -PI / 2], pad(0, 1, 1), pad(1, -1, -1), pad(2, 1, -1), pad(3, -1, 1), ...(A.side ? A.cloths || CLOTHS : [])], sh.at);
   const sheetMat = new THREE.MeshStandardMaterial({ map: sh.t, roughness: 0.72 }), printed = new THREE.Mesh(sheetGeo, sheetMat); printed.receiveShadow = true;
-  group.add(top, printed);
+  group.add(top, printed); top.renderOrder = ORDER.floor;
   owned.push(map, floorMat, top.geometry, sh.t, sheetMat, sheetGeo);
 
   // Posts, pads and ropes share one mesh with vertex colours.
@@ -74,7 +75,7 @@ function ring(A, px) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(k.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(k.N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(k.C, 3)); g.setIndex(k.I);
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }), frame = new THREE.Mesh(g, m), ropes = elastic(m), near = veil(group, [[frame, elastic], [printed]]);
-  frame.receiveShadow = true;
+  frame.receiveShadow = true; frame.renderOrder = printed.renderOrder = ORDER.ring;
   group.add(frame);
   owned.push(g, m, ...near.owned);
   return { group, owned, floor: floorMat, ropes: ropes.sides, near };
@@ -343,6 +344,10 @@ ARENAS.alba = {
 Object.assign(ARENAS, HALLS);
 Object.defineProperty(ARENAS, 'palace', { enumerable: true, get: () => PALACE }); // asked for when it is needed: palace.js itself needs this module
 
+/** The light that the floor throws up: its colour times what falls on it, a tenth of the main lamp and all of the light of the room, never so much that it looks like a lamp. */
+export function thrown(floor, key, hemi, out = new THREE.Color()) { return out.setRGB(...['r', 'g', 'b'].map((c) => Math.min(0.35, floor[c] * (key[c] * 0.10 + hemi[c])))); }
+let here = null; // the place that is on the screen
+
 export class Arena {
   /** gym: which gym of the tour, see GYMS. */
   constructor(id, stage, gym = '') {
@@ -370,6 +375,10 @@ export class Arena {
     if (A.crowd) { this.crowd = new Crowd(stage.r, { ...A.crowd, wash: A.wash }); A.fill(this.crowd); this.group.add(this.crowd.build()); }
     this.beam = new Beams(shine); this.air = air(A.dust[0], A.dust[1]);
     this.group.add(this.beam.mesh, this.air); this.owned.push(this.beam.g, this.beam.m, this.air.geometry, this.air.material);
+    // What is solid is drawn from near to far: ring, canvas, people, walls, screens, and what hangs beyond them. A sky keeps its place: after everything.
+    if (A.ring || A.gym) { // not the road by the sea, whose sky is painted first and looks at no depth
+      this.set.renderOrder = ORDER.hall; if (this.crowd) this.crowd.mesh.renderOrder = ORDER.crowd; if (this.boards) this.boards.mesh.renderOrder = ORDER.boards;
+      for (const g of this.glows) if (!g.renderOrder && !g.material.transparent) g.renderOrder = ORDER.far; }
 
     // Real lights for the ring. They follow the camera, so the picture is lit well from every side: the main lamp
     // hangs across the shoulder the camera looks over, rakes the player's back and opens the opponent's face.
@@ -383,6 +392,9 @@ export class Arena {
     key.target.position.set(0, 0.9, -0.1);
     this.group.add(this.rig); this.place();
     this.base = { key: A.key[1], a: A.rims[0][1], b: A.rims[1][1], h: A.hemi[2] };
+    { // the floor seen from below: the canvas with a fifth of what is printed on it, the planks of the gym, or the road
+      const p = key.position, far = p.lengthSq(), floor = A.ring ? new THREE.Color(A.ring.mat).lerp(new THREE.Color(A.ring.line), 0.2) : new THREE.Color(A.gym ? (look || HOME).floor : '#8d8a84');
+      this.up = thrown(floor, new THREE.Color(A.key[0]).multiplyScalar((A.key[1] * p.y) / (far * Math.sqrt(far))), new THREE.Color(A.hemi[0]).multiplyScalar(A.hemi[2])); }
     this.shadowSize();
 
     // Reflections: a few glowing panels in the colours of the place.
@@ -399,18 +411,26 @@ export class Arena {
     env.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
   }
 
-  shadowSize() { const s = [1024, 1536, 2048, 2048][this.stage.tier]; this.key.shadow.radius = [1, 1, 2, 2][this.stage.tier]; /* the width of the soft edge: see shade.js */ if (this.key.shadow.mapSize.x !== s) { this.key.shadow.mapSize.set(s, s); if (this.key.shadow.map) { this.key.shadow.map.dispose(); this.key.shadow.map = null; } } }
+  /** The map of the shadows has the size that this level asks for. Only the place on the screen has one: see leave(). */
+  shadowSize() {
+    const s = [1024, 1536, 2048, 2048][this.stage.tier], S = this.key.shadow; S.radius = [1, 1, 2, 2][this.stage.tier]; // the width of the soft edge: see shade.js
+    if (S.mapSize.x !== s) { S.mapSize.set(s, s); this.unmap(); }
+    if (!S.map && here === this) { S.map = shadowMap(s); S.camera.updateProjectionMatrix(); }
+  }
+  unmap() { const S = this.key.shadow; if (S.map) { S.map.dispose(); S.map = null; } }
 
   enter(scene) {
     const A = this.A, fx = this.stage.fx;
     scene.add(this.group);
+    for (const o of this.group.children) if (o.material && !o.material.depthTest && !o.material.transparent) o.renderOrder = ORDER.boxer - 1; // a sky that looks at no depth comes before everybody
     scene.background = null; // black, and far
     scene.environment = this.envRT.texture; scene.environmentIntensity = 0.5; scene.environmentRotation.set(0, 0, 0);
     this.scene = scene;
     fx.exposure = A.exposure; fx.sat = A.sat; fx.lift.set(A.lift); fx.gain.setRGB(...A.gain);
-    this.key.shadow.needsUpdate = true;
+    here = this; this.shadowSize(); this.key.shadow.needsUpdate = true; BOUNCE.value.copy(this.up).multiplyScalar(this.dim);
   }
-  leave() { this.group.removeFromParent(); }
+  /** The heaviest thing a place has is the map of its shadows (20 MB): it goes when the place leaves the screen, and is made again when it comes back. */
+  leave() { this.group.removeFromParent(); if (here !== this) return; here = null; this.unmap(); BOUNCE.value.setRGB(0, 0, 0); }
 
   /** Hangs the lamps for a camera on the player's left (side 1) or right (-1) shoulder. */
   place() {
@@ -430,6 +450,7 @@ export class Arena {
     u.uDim.value = d; u.uGlow.value = 0.06 + 0.94 * d;
     this.key.intensity = this.base.key * d; this.rimA.intensity = this.base.a * (0.10 + 0.9 * d); this.rimB.intensity = this.base.b * (0.22 + 0.78 * d); this.hemi.intensity = this.base.h * (0.04 + 0.96 * d);
     if (this.scene) this.scene.environmentIntensity = 0.5 * (0.05 + 0.95 * d);
+    if (here === this) BOUNCE.value.copy(this.up).multiplyScalar(d);
     for (const g of this.glows) { const m = g.material; if (m.uniforms) { if (m.uniforms.uT) m.uniforms.uT.value = this.t; if (m.uniforms.uDim) m.uniforms.uDim.value = d; if (m.uniforms.uPx) m.uniforms.uPx.value = this.stage.sh; } else if (m.color && g.userData.power) m.color.setScalar(g.userData.power * (0.08 + 0.92 * d)); }
     this.wild = Math.max(0, (this.wild || 0) - dt * 0.35);
     this.beam.u.uT.value += dt * (1 + this.wild * 1.2); this.beam.u.uWild.value = this.wild; this.air.material.uniforms.uT.value = this.t;
@@ -462,5 +483,5 @@ export class Arena {
   }
   /** The beams run and the crowd rises: knockdowns, the bell, the winner. */
   frenzy(k = 1) { this.wild = Math.max(this.wild || 0, k); }
-  dispose() { this.leave(); for (const o of this.owned) o.dispose(); if (this.crowd) this.crowd.dispose(); if (this.boards) this.boards.dispose(); this.envRT.dispose(); if (this.key.shadow.map) this.key.shadow.map.dispose(); }
+  dispose() { this.leave(); for (const o of this.owned) o.dispose(); if (this.crowd) this.crowd.dispose(); if (this.boards) this.boards.dispose(); this.envRT.dispose(); this.unmap(); }
 }

@@ -29,10 +29,22 @@ const POSES = [
   make(base, { ...up, hanL: [0.06, 0.20, 0.36], hanR: [-0.06, 0.20, 0.36], polL: [0.35, -1, 0], polR: [-0.35, -1, 0] }),
 ];
 
+/** Where the figure stands in each cell, from the lowest parts of the cell (0..1) to the highest: x0, y0, x1, y1. Most of a cell is empty, and an empty
+ *  part of a card costs as much as a full one. a: how much of the cell is covered, four bytes for each block of `by` points, row after row. */
+export function boxes(a, by = 4, pad = 4) {
+  const w = CW / by, h = CH_ / by, out = new Float32Array(COLS * ROWS * 4), f = (v, n) => Math.min(1, Math.max(0, (v / n - 0.01) / 0.98)); // the card shows the inner 98% of its cell
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    let x0 = w, x1 = -1, y0 = h, y1 = -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (a[((r * h + y) * w * COLS + c * w + x) * 4] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    out.set(x1 < 0 ? [0, 0, 1, 1] : [f(x0 * by - pad, CW), f(y0 * by - pad, CH_), f((x1 + 1) * by + pad, CW), f((y1 + 1) * by + pad, CH_)], (r * COLS + c) * 4);
+  }
+  return out;
+}
+
 let atlas = null;
+/** The sheet with everybody on it; its `boxes`: where each figure stands in its cell. */
 export function crowdAtlas(renderer) {
   if (atlas) return atlas;
-  const rt = new THREE.WebGLRenderTarget(COLS * CW, ROWS * CH_, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 2 });
+  const rt = new THREE.WebGLRenderTarget(COLS * CW, ROWS * CH_, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); // only while they are drawn: it has a depth, as heavy as the sheet itself, that nobody needs afterwards
   const mat = (zone, fixed) => new THREE.ShaderMaterial({
     uniforms: { uZone: { value: zone }, uFix: { value: fixed ? 1 : 0 }, uWrist: { value: 0 }, uTop: { value: 0 } }, side: THREE.DoubleSide, toneMapped: false,
     vertexShader: `#include <common>
@@ -93,15 +105,20 @@ export function crowdAtlas(renderer) {
     junk.push(geometry, body, slacks, cloth, dark, skin, sh);
     rig.skeleton.dispose();
   });
-  rt.viewport.set(0, 0, rt.width, rt.height); rt.scissorTest = false;
+  atlas = new THREE.WebGLRenderTarget(COLS * CW, ROWS * CH_, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 2, depthBuffer: false });
+  { // the finished sheet, and a small one that says where there is something
+    const small = new THREE.WebGLRenderTarget((COLS * CW) / 4, (ROWS * CH_) / 4, { depthBuffer: false }), flat = new THREE.Scene(), eye = new THREE.Camera(), px = new Uint8Array(small.width * small.height * 4);
+    const copy = (main) => new THREE.ShaderMaterial({ uniforms: { tSrc: { value: rt.texture } }, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: `uniform sampler2D tSrc; void main(){ ivec2 p = ivec2(gl_FragCoord.xy); ${main} }` });
+    const all = copy('gl_FragColor = texelFetch(tSrc, p, 0);'), any = copy('float a = 0.0; for (int i = 0; i < 16; i++) a = max(a, texelFetch(tSrc, p * 4 + ivec2(i % 4, i / 4), 0).a); gl_FragColor = vec4(a);'), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), all); quad.frustumCulled = false; flat.add(quad);
+    renderer.setRenderTarget(atlas); renderer.render(flat, eye); quad.material = any; renderer.setRenderTarget(small); renderer.render(flat, eye); renderer.readRenderTargetPixels(small, 0, 0, small.width, small.height, px);
+    atlas.boxes = boxes(px); for (const o of [small, rt, all, any, quad.geometry]) o.dispose();
+  }
   renderer.setRenderTarget(null);
   renderer.setClearColor(old.c, old.a);
   renderer.autoClear = old.s;
   renderer.setRenderTarget(old.t);
   junk.forEach((o) => o.dispose());
   ball.dispose();
-  // Mipmaps are generated when the target is unbound after a render; force one more pass.
-  atlas = rt;
   return atlas;
 }
 
@@ -141,31 +158,37 @@ export class Crowd {
   /** A straight line of people. */
   row(x0, z0, x1, z1, y, gap = 0.6) { const L = Math.hypot(x1 - x0, z1 - z0); for (let d = this.r() * gap; d < L; d += gap * (0.85 + this.r() * 0.4)) { if (this.r() < 0.08) continue; const k = d / L; this.person(x0 + (x1 - x0) * k + (this.r() - 0.5) * 0.1, y, z0 + (z1 - z0) * k + (this.r() - 0.5) * 0.1); } }
 
+  /** Place, seed and colours of everybody, from the nearest to the ring to the farthest: whoever stands in front is drawn first, and what he covers is not drawn at all.
+   *  Who is who is decided from the farthest on, as it always was: they are the same people in the same places. */
+  people() {
+    const n = this.at.length, r = this.r, shirts = this.look.shirts || SHIRTS, P = new Float32Array(n * 4), S = new Float32Array(n * 4), A = new Float32Array(n * 3), B = new Float32Array(n * 3), c = new THREE.Color();
+    this.at.sort((a, b) => Math.hypot(b[0], b[2]) - Math.hypot(a[0], a[2]));
+    this.at.forEach((a, k) => { const i = n - 1 - k;
+      P.set(a.slice(0, 4), i * 4); S.set(a[4] ? [Math.floor(r() * COLS), 2, r(), a[4] === 1 ? 0.7 : r() * 0.45] : [Math.floor(r() * COLS), r(), r(), r()], i * 4);
+      c.set(a[4] === 1 ? '#1b1c20' : a[4] ? (k % 2 ? '#20242e' : '#e4ded0') : shirts[Math.floor(r() * shirts.length)]); A.set([c.r, c.g, c.b], i * 3);
+      c.set(SKINS[Math.floor(r() * SKINS.length)]); B.set([c.r, c.g, c.b], i * 3);
+    });
+    return { n, P, S, A, B };
+  }
+
   build() {
-    const n = this.at.length, g = new THREE.InstancedBufferGeometry(), r = this.r, L = this.look;
+    const g = new THREE.InstancedBufferGeometry(), L = this.look, { n, P, S, A, B } = this.people();
     g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
     g.setIndex([0, 1, 2, 0, 2, 3]);
-    const P = new Float32Array(n * 4), S = new Float32Array(n * 4), A = new Float32Array(n * 3), B = new Float32Array(n * 3), c = new THREE.Color(), shirts = L.shirts || SHIRTS;
-    // Far to near, so blended edges sit on what is behind them.
-    this.at.sort((a, b) => Math.hypot(b[0], b[2]) - Math.hypot(a[0], a[2]));
-    this.at.forEach((a, i) => {
-      P.set(a.slice(0, 4), i * 4); S.set(a[4] ? [Math.floor(r() * COLS), 2, r(), a[4] === 1 ? 0.7 : r() * 0.45] : [Math.floor(r() * COLS), r(), r(), r()], i * 4);
-      c.set(a[4] === 1 ? '#1b1c20' : a[4] ? (i % 2 ? '#20242e' : '#e4ded0') : shirts[Math.floor(r() * shirts.length)]); A.set([c.r, c.g, c.b], i * 3);
-      c.set(SKINS[Math.floor(r() * SKINS.length)]); B.set([c.r, c.g, c.b], i * 3);
-    });
     g.setAttribute('iPos', new THREE.InstancedBufferAttribute(P, 4)); g.setAttribute('iSeed', new THREE.InstancedBufferAttribute(S, 4));
     g.setAttribute('iShirt', new THREE.InstancedBufferAttribute(A, 3)); g.setAttribute('iSkin', new THREE.InstancedBufferAttribute(B, 3));
     g.instanceCount = n;
+    const sheet = crowdAtlas(this.renderer);
     this.u = {
-      tMap: { value: crowdAtlas(this.renderer).texture }, uT: { value: 0 }, uHype: { value: 0 }, uFlash: { value: L.flash ?? 1 }, uDim: { value: 1 }, uOn: { value: 1e3 }, uNear: { value: 0 }, // uOn: those who sit beyond z = -uOn are still in the dark; uNear: metres from the lens within which they are only black shapes
+      tMap: { value: sheet.texture }, uBox: { value: sheet.boxes }, uT: { value: 0 }, uHype: { value: 0 }, uFlash: { value: L.flash ?? 1 }, uDim: { value: 1 }, uOn: { value: 1e3 }, uNear: { value: 0 }, // uOn: those who sit beyond z = -uOn are still in the dark; uNear: metres from the lens within which they are only black shapes
       uKey: { value: new THREE.Color(L.key || '#ffb469').multiplyScalar(L.keyK ?? 0.55) }, uAmb: { value: new THREE.Color(L.amb || '#1b2a3a') }, uRim: { value: new THREE.Color(L.rim || '#ff9a4a').multiplyScalar(L.rimK ?? 0.9) },
       uFog: { value: new THREE.Color(L.fog || '#000') }, uWashA: { value: new THREE.Color(L.wash ? L.wash[0] : '#000') }, uWashB: { value: new THREE.Color(L.wash ? L.wash[1] : '#000') }, uFade: { value: new THREE.Vector2(...(L.fade || [6, 18])) },
       ...(L.heads ? { uHead: { value: new THREE.Color(L.heads[0]).multiplyScalar(9) }, uShare: { value: L.heads[1] } } : {}), ...(L.old ? { uOld: { value: new THREE.Color(L.old) } } : {}),
     };
     const m = new THREE.ShaderMaterial({
       uniforms: this.u, defines: { ...(L.heads ? { HEADS: 1 } : {}), ...(L.old ? { OLD: 1 } : {}) }, alphaToCoverage: true, toneMapped: false, ...FAR.solid,
-      vertexShader: `attribute vec4 iPos, iSeed; attribute vec3 iShirt, iSkin; uniform float uT, uHype, uFlash, uOn; varying vec2 vUv, vLoc; varying vec3 vShirt, vSkin, vW; varying float vD, vF, vK, vOn; uniform vec3 uWashA, uWashB;
+      vertexShader: `attribute vec4 iPos, iSeed; attribute vec3 iShirt, iSkin; uniform vec4 uBox[${COLS * ROWS}]; uniform float uT, uHype, uFlash, uOn; varying vec2 vUv, vLoc; varying vec3 vShirt, vSkin, vW; varying float vD, vF, vK, vOn; uniform vec3 uWashA, uWashB;
         #ifdef HEADS
         uniform float uShare; varying float vH;
         #endif
@@ -179,11 +202,11 @@ export class Crowd {
           float wild = iSeed.z < 0.36 ? 3.0 : iSeed.z < 0.72 ? 4.0 + step(0.5, fract(t * rate * 0.55)) : 1.0 + step(0.5, fract(t * rate));
           float row = mix(calm, wild, e);
           float jump = abs(sin(t * rate * 1.55)) * 0.16 * e * smoothstep(0.35, 0.95, uHype) + sin(t * 1.7) * 0.012;
-          vec2 q = position.xy; q.x *= iSeed.z > 0.5 ? 1.0 : -1.0;
+          vec4 bx = uBox[int(row + 0.5) * ${COLS} + int(iSeed.x + 0.5)]; vec2 at = mix(bx.xy, bx.zw, uv), q = vec2(at.x - 0.5, at.y); q.x *= iSeed.z > 0.5 ? 1.0 : -1.0; // the card is as large as the figure on it
           vec3 to = cameraPosition - iPos.xyz; to.y = 0.0; to = normalize(to); vec3 rt = vec3(to.z, 0.0, -to.x);
           float lean = sin(t * 0.8) * 0.05 * (0.4 + e);
           vec3 p = iPos.xyz + rt * (q.x * ${W.toFixed(2)} + lean * q.y) * iPos.w + vec3(0.0, (q.y * ${H.toFixed(2)} - 0.12) * iPos.w + jump, 0.0);
-          vLoc = uv; vUv = (vec2(iSeed.x, row) + vec2(0.01) + uv * 0.98) / vec2(${COLS}.0, ${ROWS}.0);
+          vLoc = at; vUv = (vec2(iSeed.x, row) + vec2(0.01) + at * 0.98) / vec2(${COLS}.0, ${ROWS}.0);
           vShirt = iShirt; vSkin = iSkin; vOn = clamp(uOn + iPos.z, 0.0, 1.0); vK = 0.75 + 0.5 * iSeed.w;
           float win = floor(uT * 9.0); vF = step(1.0 - 0.012 * uFlash * (0.5 + uHype) * (iSeed.y > 1.5 ? 2.2 : 1.0), h1(win * 0.137 + iSeed.y * 77.0 + iSeed.z)) * step(6.5, row);
           #ifdef HEADS

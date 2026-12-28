@@ -8,6 +8,7 @@ import { Kit, TEX } from './kit.js';
 import { grain, mulberry } from './gear.js';
 import { blot, canvasTex, F } from './scenery.js';
 import { FAR, NEAR } from './stage.js';
+import { ORDER } from './quality.js';
 import { groundMaterial, groundTrack } from './ground.js';
 
 const PI = Math.PI, FONT = 'Anton, Impact, sans-serif', clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k, ss = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -521,6 +522,7 @@ export class Palace {
   constructor(stage) {
     this.stage = stage; const A = (this.arena = new Arena('palace', stage)), low = stage.tier === 0, get = (n) => A.group.getObjectByName(n); this.group = A.group; this.t = 0;
     this.show = get('show'); this.floors = get('floors'); this.tools = get('tools'); A.floor.roughness = this.floors.material.roughness = 1; A.floor.userData.u.uShine.value = 0.30; this.floors.material.userData.u.uShine.value = 0.16;
+    this.floors.renderOrder = ORDER.floor; this.tools.renderOrder = ORDER.ring;
     this.gloss = gloss(A.floor.map, this.floors.material.map); this.haze = haze(low); this.embers = embers(low ? 160 : 420); this.curtain = curtain(); this.own = [this.gloss, this.haze, this.embers, this.curtain];
     /** The gong of the title goes in here: gongMesh(), which brings its own height. Seen only by shots with `gong`. */
     this.hang = new THREE.Group(); this.hang.name = 'hang'; this.hang.position.set(SPOTS.gong.x, 0, SPOTS.gong.z); this.hang.rotation.y = SPOTS.gong.yaw; this.frame = gongFrame(); this.hang.add(this.frame); this.belt = beltMesh(); this.belt.position.set(SPOTS.belt.x, SPOTS.belt.y, SPOTS.belt.z); this.belt.rotation.y = SPOTS.belt.yaw;

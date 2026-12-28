@@ -1,6 +1,7 @@
 // Renderer, HDR post effects (bloom, impact blur, grade, grain) and the picture that follows the pace of the device.
 import * as THREE from 'three';
 import { Pacer } from './pacer.js';
+import { Extras, TIER } from './quality.js';
 import { tent } from './shade.js';
 
 THREE.ShaderChunk.shadowmap_pars_fragment = tent(THREE.ShaderChunk.shadowmap_pars_fragment); // before the first material is made
@@ -71,10 +72,11 @@ export const TIERS = [ // points of the scene and of the finished picture for ea
   { dpr: 1.0, out: 1.0, aa: 2, shadow: 1024, soft: 0, sharp: 0 }, { dpr: 1.3, out: 1.8, aa: 4, shadow: 1536, soft: 1, sharp: 1 }, { dpr: 1.7, out: 2.4, aa: 4, shadow: 2048, soft: 1, sharp: 1 }, { dpr: 2.2, out: 3.0, aa: 4, shadow: 2048, soft: 1, sharp: 1 },
 ];
 const ratios = () => TIERS.map((T) => Math.min(window.devicePixelRatio || 1, T.dpr));
-// Blending for the scenery: the colour as usual, the alpha of the picture untouched (0 = far, to be blurred).
+// Blending for the scenery: the colour as usual; the alpha of the picture says what is far (0, to be blurred). What is solid is drawn from near to far
+// and writes that 0 where it stands (see ORDER in quality.js); what is laid over it leaves the alpha that is there.
 const keep = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 export const FAR = {
-  solid: { ...keep, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor },
+  solid: { ...keep, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor },
   card: { ...keep, transparent: true, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor },
   light: { ...keep, transparent: true, depthWrite: false, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor },
 };
@@ -99,7 +101,7 @@ export class Stage {
     r.setClearColor(0, 0); // empty = far
     // Every iPhone that runs the game can draw in HDR. Elsewhere, better flat highlights than a black screen.
     this.hdr = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
-    this.pacer = new Pacer(ratios(), { tier, auto, memo, rate });
+    this.pacer = new Pacer(ratios(), { tier, auto, memo, rate }); this.extras = new Extras();
     this.fx = { exposure: 1, bloom: 0.40, vignette: 0.75, grain: 0.012, shift: 0, zoom: 0, sat: 1, fade: 1, flash: 0, soft: 0, center: new THREE.Vector2(0.5, 0.5), lift: new THREE.Color(0, 0, 0), gain: new THREE.Color(1, 1, 1) };
     const tex = () => ({ value: null }), v2 = () => ({ value: new THREE.Vector2() }), part = () => ({ uScale: { value: new THREE.Vector2(1, 1) }, uMax: { value: new THREE.Vector2(1, 1) } });
     this.m = {
@@ -153,7 +155,7 @@ export class Stage {
   render(scene, camera, t = 0) {
     if (this.lost) return;
     const { r, m, fx } = this;
-    r.info.reset(); this.zoom();
+    r.info.reset(); this.extras.step(this.pacer); TIER.value = this.tier; this.zoom();
     r.setRenderTarget(this.main);
     r.render(scene, camera);
     let src = this.main;

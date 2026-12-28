@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { grain } from './gear.js';
 
-const NEAR = 12, WIDE = 8, v = new THREE.Vector3();
+const NEAR = 12, WIDE = 8, REACH = 1.8, v = new THREE.Vector3(); // REACH: metres from the hips beyond which a body changes nothing on the canvas
 // Balls that touch the canvas: [bone, x, y, z in the bone, radius]
 const TOUCH = [['footL', 0, -0.035, -0.015, 0.052], ['footL', 0, -0.045, 0.115, 0.050], ['footR', 0, -0.035, -0.015, 0.052], ['footR', 0, -0.045, 0.115, 0.050], ['shinL', 0, 0, 0, 0.062], ['shinR', 0, 0, 0, 0.062]];
 // Balls that only stand in the light.
@@ -28,9 +28,12 @@ export function groundMaterial(map) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor - 0.12 * weave + 0.06, 0.5, 1.0);')
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
       { float ao = 1.0, a = 1.0, b = 1.0;
-        for (int i = 0; i < ${NEAR}; i++) { vec3 d = uTouch[i].xyz - vW; float l = dot(d, d), r = uTouch[i].w; ao *= 1.0 - min(0.88, max(0.0, d.y + 0.01) * r * r / (l * sqrt(l) + 1e-5)); }
-        for (int i = 0; i < ${WIDE}; i++) { vec4 q = uBody[i]; vec3 d = q.xyz - vW; float l = dot(d, d); ao *= 1.0 - min(0.80, max(0.0, d.y) * q.w * q.w / (l * sqrt(l) + 1e-4) * 1.6); a *= 1.0 - hides(q, uLampA); b *= 1.0 - hides(q, uLampB); }
-        for (int i = 0; i < ${NEAR}; i++) { a *= 1.0 - hides(uTouch[i], uLampA) * 0.8; b *= 1.0 - hides(uTouch[i], uLampB) * 0.8; }
+        for (int k = 0; k < 2; k++) { // one boxer after the other, and only near him: what he does to the light has faded away by ${REACH} m
+          vec3 to = uBody[k * ${WIDE / 2}].xyz - vW; float far = dot(to.xz, to.xz); if (far > ${(REACH * REACH).toFixed(3)} || to.y < -9.0) continue;
+          vec3 m = vec3(1.0);
+          for (int i = k * ${NEAR / 2}; i < (k + 1) * ${NEAR / 2}; i++) { vec4 q = uTouch[i]; vec3 d = q.xyz - vW; float l = dot(d, d); m *= 1.0 - vec3(min(0.88, max(0.0, d.y + 0.01) * q.w * q.w / (l * sqrt(l) + 1e-5)), hides(q, uLampA) * 0.8, hides(q, uLampB) * 0.8); }
+          for (int i = k * ${WIDE / 2}; i < (k + 1) * ${WIDE / 2}; i++) { vec4 q = uBody[i]; vec3 d = q.xyz - vW; float l = dot(d, d); m *= 1.0 - vec3(min(0.80, max(0.0, d.y) * q.w * q.w / (l * sqrt(l) + 1e-4) * 1.6), hides(q, uLampA), hides(q, uLampB)); }
+          m = mix(m, vec3(1.0), smoothstep(${(REACH - 0.3).toFixed(2)}, ${REACH.toFixed(2)}, sqrt(far))); ao *= m.x; a *= m.y; b *= m.z; }
         reflectedLight.directDiffuse *= mix(1.0, ao, 0.75) * (1.0 - 0.26 * (1.0 - a) - 0.22 * (1.0 - b)); reflectedLight.indirectDiffuse *= ao; reflectedLight.directSpecular *= ao * uShine; reflectedLight.indirectSpecular *= ao * uShine; }`);
   };
   m.customProgramCacheKey = () => 'ground';
