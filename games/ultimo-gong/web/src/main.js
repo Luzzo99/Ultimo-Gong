@@ -737,8 +737,8 @@ export class App {
       case 'stun': if (!me && this.landed) h.pop(T.moves[this.landed].name, 'hot', C.stunF); else h.pop(me ? C.stunP : C.stunF, me ? 'bad' : 'hot'); S.cheer(0.9); this.buzz('heavy'); break;
       case 'gasp': if (me) { S.play('gasp', { v: 0.6 }); h.pop(C.gasp, 'bad sm'); if (learn) h.tip('tired'); } break;
       case 'grit': if (me) { S.play('ready', { v: 0.6 }); this.buzz('success'); h.tip('grit', 3); } break;
-      case 'special': h.hush(); S.play('power', { v: 0.8, exact: true }); h.pop(T.special, 'hot', me ? T.hud.tapNow : ''); this.buzz('medium'); break;
-      case 'finisher': h.hush(); S.play('power', { v: 0.8, exact: true }); h.pop(T.finishers[e.move].name, me ? 'hot' : 'bad'); this.buzz('medium'); break;
+      case 'special': h.hush(true); S.play('power', { v: 0.8, exact: true }); h.pop(T.special, 'hot', me ? T.hud.tapNow : ''); this.buzz('medium'); break;
+      case 'finisher': h.hush(true); S.play('power', { v: 0.8, exact: true }); h.pop(T.finishers[e.move].name, me ? 'hot' : 'bad'); this.buzz('medium'); break;
       case 'sealed': S.play('gong', { v: 0.35, r: 0.7, room: 0.5 }); S.muffle(true, true); S.target = 0.95; this.buzz('heavy'); break;
       case 'fizzle': S.play('swish', { v: 0.5, r: 0.7 }); if (me) h.pop(T.fizzle[e.why], 'bad sm'); break;
       case 'nospecial': if (me && (!this.shyT || performance.now() - this.shyT > 2500)) { this.shyT = performance.now(); h.pop(T.nospecial[e.why], 'bad sm'); } break;

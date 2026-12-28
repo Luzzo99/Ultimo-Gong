@@ -279,12 +279,9 @@ const FACES = {
   colibri: [-2, -1, 0.5, 2.5, -3, -1.5, 2, 0], abuelo: [2, 2.5, 3, -1, -1, 1.5, 3.5, 2], replay: [0, 0, 0.5, 1, -0.5, 2, 0, -1.5], rodeo: [2, 1, 0, 0.5, 2.5, 3, 1.5, 2], jackpot: [-1, 2, -1, 1, 0, 2.5, -1, 0],
   bosforo: [2.5, 3.5, 1, 1, 1, 0, 0, 1], incenso: [0.5, 1, 0.5, -0.5, -1.5, 0, 1, 0], neon: [-2, 0, -2, 2, -2, -1, 1.5, 0], monsone: [1, 1.5, 1, 2, 0.5, -1, 1, 1], steppa: [-1, -2, 1.5, 3.5, 2.5, 0, 0, 1.5],
   giada: [-1.5, -1, -0.5, 2, 0, 1, 0, 0], altopiano: [0, 1, -1, 3, -2.5, 1, 1, 0], scogliera: [2, -1.5, 3, 1.5, 3, -1, 0, 2], respiro: [-1, -1, 0, 1.5, -1, -0.5, -1, 0], orologiaio: [1, 3, -1, -1, -1.5, 0.5, 1, -1.5],
-  diamante: [1, 0, 0.5, 3.5, 1, 2, -1, 0], silenzio: [0, 2, -1, 0, 1.5, -1, -1.5, 0], baobab: [3, -1, 2, 1, 3, 1.5, 0, 0], marionetta: [-2, 2, -1.5, 3, -3, 2.5, 3, 0], talpa: [2, 0, 2.5, -1.5, -0.5, -2, 2, 1],
-  ancora: [3, -0.5, 2, 0.5, 3.5, 2, 1, -2.5], murale: [0, 0.5, 1, 2.5, 0, 1.5, 1, 0], spazzaneve: [2.5, 1, 2, 0, 3, 2, 0.5, 1.5], gambetto: [-0.5, 3, -1, 0.5, -2, -1, 2, 0], nodo: [0.5, 1.5, 0, 1.5, -1, 1, 0, 2.5],
-  arciere: [-1, -0.5, -1, 2.5, -1.5, -1, 0, 0], sarto: [1.5, 1, 0.5, 2, -1.5, 1.5, 1, 1], domino: [-1, 0.5, 1, 2.5, 1, 2, 0.5, 0], campana: [1.5, 2.5, 2, 0.5, 2, -1, 2, -1.5], baleniere: [2, 1, 2.5, 0.5, 2.5, 0, 1, 2],
-  aquilone: [-1, -0.5, 0.5, 2, -2.5, 0.5, 2.5, 0], ritratto: [0.5, 3, -0.5, 1.5, -1, 1.5, 0, 1],
+  diamante: [1, 0, 0.5, 3.5, 1, 2, -1, 0], silenzio: [0, 2, -1, 0, 1.5, -1, -1.5, 0], baobab: [3, -1, 2, 1, 3, 1.5, 0, 0],
 };
 /** Where the hair begins (see LINES in skin.js). */
-const LINES = { high: 'gru nessuno nebbia boreale jackpot spazzaneve sarto ritratto', peak: 'volpe vulcano miraggio scirocco duende bosforo silenzio marionetta nodo', deep: 'santoro notaio falco gondola rodeo orologiaio gambetto', round: 'mistral catena grattacielo bolero trifoglio colibri replay steppa altopiano respiro diamante baobab murale domino aquilone', low: 'fegato sampietrino carbone monsone giada scogliera talpa arciere baleniere' };
+const LINES = { high: 'gru nessuno nebbia boreale jackpot', peak: 'volpe vulcano miraggio scirocco duende bosforo silenzio', deep: 'santoro notaio falco gondola rodeo orologiaio', round: 'mistral catena grattacielo bolero trifoglio colibri replay steppa altopiano respiro diamante baobab', low: 'fegato sampietrino carbone monsone giada scogliera' };
 for (const id in FACES) if (LOOKS[id]) LOOKS[id].face = FACES[id];
 for (const line in LINES) for (const id of LINES[line].split(' ')) if (LOOKS[id]) LOOKS[id].hair = { ...LOOKS[id].hair, line };

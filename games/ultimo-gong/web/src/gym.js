@@ -182,7 +182,7 @@ export class Gym {
   /** Sparring is a round of the ring held in the gym: the same scene as a fight (bout.js) between these walls, on a square of tape, with the body the
    *  player has here. Only the mate is made for it, and goes away with it. */
   square(player, look) {
-    const { foe, m } = this.spar; this.ring = new Bout({ stage: this.stage, arena: this.arena, player, foe, foeLook: look, match: m, set: this.set, host: this, on: (e) => this.ringEvent(e) }); this.ring.mode = 'fight'; this.dyn = this.ring.dyn; this.clear(7); // the floor that they fight on is in focus, the walls are not
+    const { foe, m } = this.spar; this.ring = new Bout({ stage: this.stage, arena: this.arena, player, foe, foeLook: look, match: m, set: this.set, host: this, on: (e) => this.ringEvent(e) }); this.aside(0, 0); this.ring.mode = 'fight'; this.dyn = this.ring.dyn; this.clear(7); // the floor that they fight on is in focus, the walls are not; the page is gone, and camera() does not run while the ring has the eye
   }
   /** After the last bell the two of them lower their hands, and only then somebody counts. */
   ringEvent(e) { if (e.ev !== 'end') return this.on(e); this.a.hold = this.ring.b.hold = 'rest'; this.a.holdD = this.ring.b.holdD = 0.4; this.later(REST, () => this.on(e)); }

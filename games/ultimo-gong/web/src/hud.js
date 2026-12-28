@@ -97,8 +97,8 @@ export class Hud {
   /** Name of the view just chosen. */
   view(name) { for (const e of this.root.querySelectorAll('.viewn')) e.remove(); this.flash(node(`<div class="viewn">${icon('cam')}${esc(name)}</div>`), 1400); }
   hint(text, ms = 3200) { if (this.hintEl) this.hintEl.remove(); this.hintEl = this.flash(node(`<div class="hint">${esc(text)}</div>`), ms); }
-  /** Takes the hint away at once: something bigger is happening. */
-  hush() { if (this.hintEl) this.hintEl.remove(); this.hintEl = null; }
+  /** Takes the hint away at once: something bigger is happening. all: the name of what the other one was about to do goes too, where this one's name comes. */
+  hush(all) { if (all) for (const e of this.root.querySelectorAll('.sig')) e.remove(); if (this.hintEl) this.hintEl.remove(); this.hintEl = null; }
   /** Contextual advice, each one shown only a few times. keys: whether the player has a keyboard, where some things have another name. */
   tip(id, times = 2) { const n = this.tipsLeft[id] ?? times; if (n <= 0 || (this.hintEl && this.hintEl.isConnected)) return false; const text = this.says ? this.says(id) : sided(T.tips[id], this.at?.flip); if (!text) return false; this.tipsLeft[id] = n - 1; this.hint(text); return true; } // says: the same advice for keys or for a controller
 

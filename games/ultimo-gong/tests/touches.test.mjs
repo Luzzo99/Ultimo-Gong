@@ -45,7 +45,7 @@ test('rope: he jumps when it passes, and never stays up in the air while it wait
 test('the gym: every page shows what it is about', () => {
   assert.equal(behind('shop', 'boots'), SHELF.boots); assert.equal(behind('shop', 'socks'), SHELF.socks); // what is on sale is in the picture
   const gym = src('src/gym.js'); assert.match(gym, /n === 'hub' \|\| n === 'circuit'/, 'the circuit has no place of its own'); assert.match(gym, /square\(player, look\)[\s\S]{0,420}this\.clear\(7\)/, 'the floor of the sparring is in focus'); assert.match(gym, /this\.ring\.dispose\(\); this\.ring = null; this\.clear\(0\)/, 'and only there');
-  assert.match(gym, /this\.aside\(page \? ASIDE\[n\]/, 'lying down, he stands beside the page'); assert.match(src('css/menu.css'), /\.custom \.desk \{ flex: 0 0 5\d%/, 'and he is seen while he is dressed');
+  assert.match(gym, /this\.aside\(page \? ASIDE\[n\]/, 'lying down, he stands beside the page'); assert.match(gym, /this\.ring = new Bout\([^\n]*this\.aside\(0, 0\)/, 'and in the middle once the sparring has begun'); assert.match(src('css/menu.css'), /\.prime svg \{[^}]*width: 9rem/, 'nobody left to fight: the belt keeps to its place on the panel'); assert.match(src('css/menu.css'), /\.custom \.desk \{ flex: 0 0 5\d%/, 'and he is seen while he is dressed');
 });
 test('the light in a glove never washes it out, and it says where the leather is', () => {
   for (const [f, most] of [['src/gear.js', 1.5], ['src/hands.js', 1.5]]) { const s = src(f), all = [...s.matchAll(/uGlowCol \* ([^;]+?)\* \(/g)]; assert.ok(all.length, f); for (const [, k] of all) { const m = /min\(uGlow, ([\d.]+)\)/.exec(k); assert.ok(m && +m[1] <= most, `${f}: ${k}`); } }

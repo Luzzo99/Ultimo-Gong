@@ -17,7 +17,7 @@ stato speso in luce, facce, cuciture e pubblico. Regole dell'incontro, comandi, 
 | --- | --- | --- |
 | **Pelle** | Macchie rosse sotto le braccia e tra le scapole; il corpo sembrava staccato dal ring | La luce passa solo dove la pelle è sottile. Guantoni, avambracci e testa fanno ombra sul corpo da vicino, e il tappeto rimanda il suo colore sulle gambe |
 | **Sudore** | Una vernice uguale dappertutto | Cresce a isole (fronte, spalle, petto) con la fatica. Chi è asciutto non sembra unto |
-| **Facce** | Molti si somigliavano; occhi troppo bianchi | 59 avversari con la faccia spostata di pochi millimetri, ognuno a modo suo. Il tuo pugile e quelli creati da te non cambiano |
+| **Facce** | Molti si somigliavano; occhi troppo bianchi | 48 avversari con la faccia spostata di pochi millimetri, ognuno a modo suo. Il tuo pugile e quelli creati da te non cambiano |
 | **Capelli e barba** | Contorno sbriciolato, barba a chiazze coi bordi strappati, puntini che formicolavano | Contorno intero, barbe chiuse a ciocche, attaccature diverse. La testa rasata ha l'ombra dei capelli tagliati |
 | **Bocca** | Il paradenti rifletteva oro e blu, e sul mento comparivano puntini scuri | Il dentro della bocca è buio e opaco; niente puntini |
 | **Guantoni** | Pelle a faccette, cuciture a tratti spezzati | Pelle con la sua grana, punti tutti uguali che seguono il filo. Riflettono la sala in cui sono: le sue lampade, i suoi schermi |
@@ -27,7 +27,7 @@ stato speso in luce, facce, cuciture e pubblico. Regole dell'incontro, comandi, 
 | **Pubblico** | Metà non era mai stata disegnata, per un errore vecchio; gli altri stavano a dieci centimetri da terra | Ci sono tutti, con i piedi per terra, altezze e vestiti diversi; dalla seconda fila più di uno su tre è seduto |
 | **Un colpo** | Stella bianca davanti alla faccia, bordi rossi e blu su ring e gambe | Un lampo caldo largo quanto il guantone, che dura sei centesimi di secondo, e poche gocce nel verso del pugno. I bordi colorati restano solo molto lontano |
 | **Palestra** | I pugili non facevano ombra sul pavimento | Ombra della lampada e buio sotto le suole, anche per il sacco |
-| **Figurine** | | Tutte e 67 ridisegnate con le facce nuove |
+| **Figurine** | | Tutte e 53 ridisegnate con le facce nuove |
 
 Il sangue non è cambiato: gli schizzi rossi restano spenti.
 
@@ -53,7 +53,7 @@ incontro, stessa telecamera, 390 × 844 a tre punti per lato, i due giochi uno d
 | --- | --- | --- | --- |
 | Disegni per ogni immagine in un incontro | +6 | 53–57 | 46–51 |
 | Triangoli | | 398.700 | 381.000 |
-| Peso del gioco da scaricare | +2 MB | 14,7 MB | 14,3 MB |
+| Peso del gioco da scaricare | +2 MB | 12,3 MB | 12,1 MB |
 | Programmi grafici creati dopo il gong, tre incontri di fila | 0 | 0 | 0 |
 | Titolo, menu, palestra, sacco, colpitori: tempo di un'immagine | | | dal 9% al 19% in meno |
 | Corsa sul lungomare: tempo di un'immagine | | | 5–7% in meno, ma da una misura all'altra cambia molto |
@@ -74,7 +74,7 @@ Restavano difetti di pose e inquadrature, che nel primo passaggio non si toccava
 | **Il gancio** | | Identico: stesso percorso, orizzontale, con la rotazione del busto |
 | **Chi vince** | Spalle squadrate; per KO tecnico lo sconfitto restava davanti e un braccio gli passava attraverso | Spalle girate e inclinate, un guantone più alto. Chi ha perso in piedi va dietro e di lato, comunque sia finita. Con un mancino l'inquadratura è a specchio |
 | **La conta** | La telecamera finiva dietro la testa di chi era a terra: con un pugile calvo si vedeva solo il cranio | Di lato alla faccia o più in alto, con l'altro pugile intero nell'immagine. Vicino alle corde guarda da sopra la spalla di chi aspetta |
-| **Sotto il mento** | Una linguetta scura e piatta: era il buio della bocca, più lungo della mandibola, su 43 corpi su 65 | Il buio finisce dove finisce la bocca aperta. Ridisegnate le dieci figurine in cui la linguetta si vedeva |
+| **Sotto il mento** | Una linguetta scura e piatta: era il buio della bocca, più lungo della mandibola, su molti corpi | Il buio finisce dove finisce la bocca aperta. Ridisegnate le dieci figurine in cui la linguetta si vedeva |
 | **Colpo forte** | L'immagine si allargava del 7–10% e il colpo speciale lampeggiava di bianco a metà | Si allarga del 4–6% e il lampo è poco più della metà: il colpo si legge meglio e resta forte |
 
 Quando un gancio colpisce chi gioca dal lato del braccio arretrato, il busto gli gira sotto e per un decimo di secondo quel braccio arriva a
