@@ -191,3 +191,32 @@ Il contratto reggeva. Queste cose erano scritte a metà, e ognuno le aveva lette
 | `rest` del ripristino | per il server un numero, per la pagina un elenco: oltre le 20 ricevute si perdevano | un numero; la pagina le manda tutte, a gruppi |
 | `stop.online` | per il server solo le sfide, per la pagina tutto, anche la consegna di ciò che era pagato | tutto tranne quello che è già pagato e i propri dati |
 | `news` | il server lasciava 400 lettere e nessun indirizzo, la pagina ne mostrava 160 e sapeva aprirne uno | 160 lettere, `url` se serve |
+
+## 6. Le parole delle prove, su iPhone
+
+Queste non sono del contratto: ci sono solo nelle versioni di prova (Debug), e in una versione da negozio non resta niente (`tests/ios.test.mjs` lo controlla).
+
+Una prova che guarda l'app da fuori non può leggere la finestra: prima di toccare qualunque cosa XCTest aspetta che la pagina stia ferma, e una pagina che disegna sempre
+non sta mai ferma. L'app e la prova si parlano allora con parole dette a tutto il telefono, e a dire «ci sono» è sempre la pagina, mai l'orologio.
+Mentre gira il telefono o apre un'app la prova resta occupata per qualche secondo: l'app ripete la sua ultima parola ogni secondo, finché la prova non chiede altro.
+
+| Parola | Chi la dice | Che cosa vuol dire |
+| --- | --- | --- |
+| `oath.hello` | l'app | la pagina ha salutato |
+| `oath.here` | l'app | l'app è tornata davanti, e la pagina è ancora quella |
+| `oath.do.<passo>` | la prova | vai lì |
+| `oath.done.<passo>` | l'app | la pagina c'è, e da allora ha disegnato con la misura e la forma che lo schermo ha adesso |
+
+I passi, in `ios/UltimoGong/Rehearsal.swift`: `title`, `menu` (alla domanda sull'età risponde «meno di 14 anni», come fa Android), `career`, `shop`, `fight` (la presentazione si salta con un
+tocco), `edges` (quanto spazio chiede il telefono e quanto ne lascia la pagina, e che cosa finisce sotto l'isola e sulla barra in basso), `punches` (dieci secondi di incontro), `lying` e
+`standing` (il telefono girato: la risposta arriva dopo tre immagini di fila con la forma giusta), `mend` (se la forma non è venuta giusta: la pagina si misura di nuovo), `pause`, `faults`
+(i guasti che la pagina ha tenuto da parte), `stop`. Se un passo non arriva, la prova fallisce e scrive che cosa mancava.
+
+| Parola d'ambiente | A chi | Che cosa vuol dire |
+| --- | --- | --- |
+| `OATH_LIGHT` | app | grafica leggera, e un'immagine al secondo quando nessuno aspetta |
+| `OATH_CAREER` | app | la carriera con cui giocare. Vive in una cartella nuova: quella di chi ha giocato su quel telefono non viene toccata |
+| `OATH_NOTES` | app | il file dove scrivere anche le righe della tabella; nel registro del telefono ci sono sempre (`subsystem == "oath"`, `category == "play"`) |
+| `OATH_SHOTS` | prova | la cartella del Mac dove chiedere le fotografie del telefono, isola compresa: appare `nome.ask`, chi fotografa scrive `nome.png` e toglie l'altro. Se nessuno risponde fotografa la prova, e lì l'isola non si vede |
+
+Su un Mac: `xcodebuild test -project ios/UltimoGong.xcodeproj -scheme UltimoGong -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:UltimoGongUITests/PlayTests`.

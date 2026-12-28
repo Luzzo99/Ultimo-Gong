@@ -3,6 +3,7 @@ import './three.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { CONFIG } from '../server/config.js';
@@ -14,6 +15,13 @@ const IOS = new URL('../ios/', import.meta.url), read = (f) => fs.readFileSync(n
 const config = (f) => Object.fromEntries([...read(`Config/${f}.xcconfig`).matchAll(/^(\w+)[ \t]*=[ \t]*(.*?)[ \t]*$/gm)].map((m) => [m[1], m[2]]));
 const TEST = 'ca-app-pub-3940256099942544', IDS = ['OATH_ADMOB_APP', 'OATH_AD_INTER', 'OATH_AD_REWARD', 'OATH_AD_BANNER'];
 const swift = files('UltimoGong').filter((f) => f.endsWith('.swift')), code = swift.map((f) => read(`UltimoGong/${f}`)).join('\n');
+/** What is left of it in a build for the shop: DEBUG is not there, and every other condition is taken as if it were. */
+const shop = (() => {
+  const on = [[true]]; const left = code.split('\n').filter((line) => {
+    const [, what, when] = /^\s*#(if|elseif|else|endif)\b\s*(.*?)\s*(?:\/\/.*)?$/.exec(line) || []; if (!what) return on.every(([now]) => now);
+    if (what === 'endif') on.pop(); else if (what === 'if') { assert.ok(!when.includes('DEBUG') || /^!?DEBUG$/.test(when), line); on.push([when !== 'DEBUG', when]); } else { assert.ok(!when.includes('DEBUG'), line); on.at(-1)[0] = on.at(-1)[1] !== '!DEBUG'; } return false;
+  }).join('\n'); assert.equal(on.length, 1); return left;
+})();
 
 test('every Swift file is in the project, and none that is not there', () => {
   const p = read('UltimoGong.xcodeproj/project.pbxproj'), all = [...swift, ...files('UltimoGongTests'), ...files('UltimoGongUITests')].filter((f) => f.endsWith('.swift')).sort();
@@ -74,13 +82,53 @@ test('how hot the phone is and whether it saves power go to the page, and nowher
   for (const n of ['ProcessInfo.thermalStateDidChangeNotification', '.NSProcessInfoPowerStateDidChange']) assert.ok(view.includes(`#selector(warmer), name: ${n}`), n);
   assert.match(view, /@objc private nonisolated func warmer\(\) \{\s*Task \{ @MainActor in shell\.heat\.look\(\) \}/, 'they come on any thread'); assert.match(view, /tell\("app\.resume"\)\s*shell\.heat\.look\(\)/, 'what has changed while nobody was looking');
   assert.ok(!/print\(|Logger|NSLog|os_log|[Mm]etrics|URLSession/.test(heat));
-  assert.deepEqual([...code.matchAll(/Logger\([^)]*\)\.\w+\("([^"]*)"/g)].map((m) => m[1].replace(/\\\(\w+, privacy: \.public\)/g, '…')), ['hello, version … (…)'], 'a build for the shop writes one line, and it says only which one it is');
+  assert.deepEqual([...shop.matchAll(/Logger\([^)]*\)\.\w+\("([^"]*)"/g)].map((m) => m[1].replace(/\\\(\w+, privacy: \.public\)/g, '…')), ['hello, version … (…)'], 'a build for the shop writes one line, and it says only which one it is');
+  assert.equal(shop.match(/\bLogger\b/g).length, 1); assert.ok(!/\bprint\(|debugPrint|NSLog|os_log|OSLog/.test(shop), 'and there is no other way out');
+});
+
+// ---- the test that plays from outside: ios/UltimoGongUITests/PlayTests.swift asks, ios/UltimoGong/Rehearsal.swift answers
+const REHEARSAL = read('UltimoGong/Rehearsal.swift'), PLAY = read('UltimoGongUITests/PlayTests.swift'), steps = JSON.parse(/static let steps = (\[[^\]]+\])/.exec(REHEARSAL)[1]), script = /return #"""\n([\s\S]+?)\n\s*"""#/.exec(REHEARSAL)[1];
+
+test('nothing of the test that plays from outside goes to the shop', () => {
+  assert.match(REHEARSAL, /^#if DEBUG\n[\s\S]+\n#endif\n$/); assert.equal(REHEARSAL.match(/^\s*#(if|endif)/gm).length, 2, 'the whole file, and nothing left out');
+  for (const word of ['ehearsal', 'OATH_', '__oathPlay', '__oathCalm', 'oath.do', 'oath.done', 'nonPersistent', 'CFNotificationCenter', 'ProcessInfo.processInfo.environment']) { assert.ok(code.includes(word), word); assert.ok(!shop.includes(word), `${word} in a build for the shop`); }
+  assert.match(shop, /private static func made\(\) -> Shell \{\s*return Shell\(\)\s*\}/); assert.match(shop, /private static let light: String = \{\s*return ""\s*\}\(\)/); assert.match(shop, /private static var probed: Bool \{\s*(return )?false\s*\}/);
+});
+
+test('every step that the test asks for is one that the page can answer, and what it looks for in the page is there', () => {
+  const asked = [...PLAY.matchAll(/\b(?:step|turn|tell)\("(\w+)"/g)].map((m) => m[1]); assert.deepEqual([...new Set(asked)].sort(), [...steps].sort());
+  const own = script.slice(script.indexOf('const steps = {'), script.indexOf('const HALLS')); for (const s of steps) assert.match(own, new RegExp(`\\b${s}: (\\(|turned)`), s);
+  const web = (f) => fs.readFileSync(new URL(`../web/${f}`, import.meta.url), 'utf8'), src = fs.readdirSync(new URL('../web/src/', import.meta.url)).map((f) => web(`src/${f}`)).join('\n'), has = (text, ...words) => { for (const w of words) assert.ok(w instanceof RegExp ? w.test(text) : text.includes(w), String(w)); };
+  has(web('index.html'), 'id="ui"', 'id="veil"', 'id="play"'); has(src, 'data-page="home"', 'data-page="career"', 'data-page="shop"', 'class="modal prv"', '`say:${', "'child'", 'class="sheet stop"', /btn\('resume'/, 'class="knob', "'gone'", "'--st'", "id: 'metronomo'", 'get asks()');
+  has(web('src/main.js'), 'window.gong = ', ...['enter', 'fight', 'resize'].map((w) => new RegExp(`^  (async )?${w}\\(`, 'm')), ...['ready', 'mode', 'paused', 'bout', 'faults', 'ui', 'stage'].map((w) => new RegExp(`\\bthis\\.${w}\\b`))); has(web('src/stage.js'), /^  render\(/m, ...['w', 'h', 'lost', 'canvas'].map((w) => new RegExp(`\\bthis\\.${w}\\b`)));
+});
+
+test('the page says that it has been turned when it has drawn it so, and never because some time has gone by', () => {
+  let now = 0, w = 402, h = 874; const canvas = { width: 804, height: 1748, getBoundingClientRect: () => ({ left: 0, top: 0, width: w, height: h }) }, stage = { canvas, w, h, aspect: w / h, lost: false, fx: { fade: 1 }, render() {} }, root = { firstElementChild: { dataset: { page: 'home' } } };
+  const win = { performance: { now: () => now }, requestAnimationFrame() {}, clearInterval() {}, document: { querySelector: () => null, getAnimations: () => [] }, innerWidth: w, innerHeight: h }; win.window = win; vm.createContext(win); vm.runInContext(script, win);
+  const ask = (step, n = 1) => win.__oathPlay(step, { n, page: '', w, h, edges: [62, 0, 34, 0] }), draw = (sw, sh, aspect = sw / sh) => { Object.assign(stage, { w: sw, h: sh }); Object.assign(canvas, { width: sw * 2, height: sh * 2 }); now += 1000; stage.render({}, { aspect, matrixWorld: { elements: Array(16).fill(0) } }, now / 1000); };
+  assert.equal(ask('lying'), 'wait\nthe page is still being read'); win.gong = { stage, ui: { root }, mode: 'menu', resize() {} }; assert.equal(ask('lying'), 'wait\nthe phone is still as it was'); draw(402, 874);
+  [w, h] = [874, 402]; [win.innerWidth, win.innerHeight] = [w, h]; for (let i = 0; i < 9; i++) { assert.equal(ask('lying'), 'wait\nno picture since it was turned'); now += 60000; }
+  draw(402, 874, 1); for (let i = 0; i < 9; i++) { assert.equal(ask('lying'), 'wait\nthe scene is made for 402 × 874, its points are 804 × 1748, the camera sees 1.000 and not 2.174'); now += 60000; } // the fault of the first run, for as long as it lasts
+  draw(874, 402); draw(874, 402); for (let i = 0; i < 9; i++) { assert.equal(ask('lying'), 'wait\nit is right, and has to stay so'); now += 60000; } draw(874, 402);
+  assert.match(ask('lying'), /^done \w+\nturned, now it is lying, main page \| before: window 402 × 874, canvas 402 × 874, scene 402 × 874, camera 0\.460; after: window 874 × 402, canvas 874 × 402, scene 874 × 402, camera 2\.174; right [\d.]+ s after the phone, with 1 pictures of another shape first: 402 × 874 seen as 1\.000$/);
+  assert.match(ask('mend', 2), /^wait\nno picture since then$/); draw(874, 402, 1); assert.match(ask('mend', 2), /^done \w+\nmeasured again by hand, main page \| before: .*camera 2\.174; after: .*camera 1\.000$/, 'and here only what it finds'); assert.equal(ask('nothing', 3).split('\n')[0], 'wait');
 });
 
 const YML = new URL('../../../.github/workflows/oath-ios.yml', import.meta.url);
 test('a push asks for the three machines that are free, and never for one that is paid for', { skip: !fs.existsSync(YML) }, () => {
   const y = fs.readFileSync(YML, 'utf8'), free = ['macos-26-intel', 'macos-26', 'macos-15'];
   assert.deepEqual(JSON.parse(/\|\| '(\[[^\]]+\])'\) \}\}/.exec(y)[1]), free); assert.ok(y.includes(`options: [${free.join(', ')}]`)); assert.deepEqual([...y.matchAll(/runs-on: (.+)/g)].map((m) => m[1]), ['${{ matrix.mac }}', 'ubuntu-latest'], 'the last one only puts the photographs in a draft'); assert.ok(!/macos-[\w.-]*large/.test(y));
+});
+
+test('on the Mac each step has a limit of its own, and the one that plays comes after the others and before the build for the shop', { skip: !fs.existsSync(YML) }, () => {
+  const app = fs.readFileSync(YML, 'utf8').split('\n  pictures:\n')[0], all = app.split(/\n      - (?=name:|uses:)/).slice(1), limit = (t) => +(/^ +timeout-minutes: (\d+)/m.exec(t)?.[1] || 0), at = (name) => { const i = all.findIndex((t) => t.startsWith(`name: ${name}`)); assert.ok(i >= 0, name); return i; };
+  for (const t of all) assert.ok(limit(t) > 0, `no timeout-minutes for «${t.split('\n')[0]}»`); const whole = +/^    timeout-minutes: (\d+)/m.exec(app)[1]; assert.ok(whole >= 180 && whole <= 360, String(whole)); // six hours is the most that a job may last
+  const play = all[at('The pretended iPhone plays')], sum = all[at('Pictures and summary')]; assert.deepEqual([at('What the app wrote') < at('The pretended iPhone plays'), at('The pretended iPhone plays') < at('With made-up ids')], [true, true]); assert.ok(limit(play) > 25 + 10, 'the test stops by itself after 25 minutes, and needs a few more to open and to close'); assert.match(PLAY, /longest: TimeInterval = 25 \* 60\b/);
+  assert.deepEqual([...app.matchAll(/-only-testing:UltimoGongUITests(\S*)/g)].map((m) => m[1]), ['/OpeningTests', '/PlayTests'], 'each of them in its own step'); assert.match(sum, /for part in unit shop ui play; do/); assert.match(all[at('What went wrong')], /for log in [^;]*\bplay\b/);
+  // What passes from one to the other by name: a letter of difference would be found out only on the Mac.
+  assert.ok(play.includes('TEST_RUNNER_OATH_SHOTS=')); assert.ok(PLAY.includes('environment["OATH_SHOTS"]')); assert.ok(play.includes('/*.ask') && PLAY.includes('.ask")')); assert.ok(play.includes('"${ask%.ask}.png"') && PLAY.includes('.png")') && sum.includes('"$play"/*.png')); for (const t of [play, sum, PLAY]) assert.ok(t.includes('played.txt')); assert.ok(play.includes('[oath:play]') && REHEARSAL.includes('Logger(subsystem: "oath", category: "play")')); assert.ok(sum.includes('testPlays') && PLAY.includes('func testPlays()'));
+  for (const w of ['edges', 'under the island', 'on the bar below']) { assert.ok(sum.includes(w), w); assert.ok(script.includes(`, ${w} | `), w); } const shots = [...PLAY.matchAll(/\bpicture\("([^"\\]+)"\)/g)].map((m) => m[1]); assert.equal(shots.length, 10); assert.equal(new Set(shots).size, 10); assert.equal(shots.filter((n) => n.includes('orizzontale')).length, 2); assert.ok(sum.includes('*orizzontale*.png'));
 });
 
 test('the till of the tests is the one of the server', () => {
