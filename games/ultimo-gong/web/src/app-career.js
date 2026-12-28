@@ -49,6 +49,8 @@ export const CareerApp = {
   },
   /** Two quick touches are one. */
   quick() { return Date.now() - (this.paidAt || 0) < TWICE; },
+  /** Something has been paid. The wait begins again once the new page can be seen: on a slow phone that comes later than the wait would last, and the second touch would fall on what has moved under the finger. */
+  paid5() { const now = () => { this.paidAt = Date.now(); }, next = globalThis.requestAnimationFrame; now(); next?.(() => next(now)); },
   /** Gems, and several things at once, are asked about before they are paid. */
   askBuy(id, by) {
     const c = this.career, p = c.price(id), S = T.money.shop; if (c.hinder(id, by)) return this.shelf(shelfOf(id), id); this.deal = { id, by, n: p[by] };
@@ -57,7 +59,7 @@ export const CareerApp = {
   /** Pays for something and says it; when it cannot be, the page says why. */
   pays(id, by) {
     const c = this.career, p = c.price(id), ok = c.buy(id, by); if (ok) {
-      this.paidAt = Date.now(); this.sound.play('coins'); this.buzz('success'); this.toast(T.money.shop.got(wareName(id))); metrics.log('spend_virtual_currency', { virtual_currency_name: by === 'gems' ? 'gemme' : 'monete', value: p[by], item_name: id }); for (const x of p.ids) if (MOVES[x] || FINISHERS[x]) metrics.log('move_unlocked', { move_id: x, way: by === 'gems' ? 'gemme' : 'monete' });
+      this.paid5(); this.sound.play('coins'); this.buzz('success'); this.toast(T.money.shop.got(wareName(id))); metrics.log('spend_virtual_currency', { virtual_currency_name: by === 'gems' ? 'gemme' : 'monete', value: p[by], item_name: id }); for (const x of p.ids) if (MOVES[x] || FINISHERS[x]) metrics.log('move_unlocked', { move_id: x, way: by === 'gems' ? 'gemme' : 'monete' });
     } this.shelf(shelfOf(id), id, ok); return ok;
   },
 
@@ -73,7 +75,7 @@ export const CareerApp = {
   takes(id) {
     if (this.quick()) return; const c = this.career, l = c.claims().filter((x) => x.ok && (id === 'all' || x.id === id)), sum = { coins: 0, gems: 0 }; let n = 0;
     for (const x of l) { const got = c.claim(x.id); if (!got) continue; n++; sum.coins += got.coins; sum.gems += got.gems; this.told5(got, { in: 'access', day: 'mission', week: 'mission', feat: 'feat' }[x.kind]); if (x.kind === 'feat') metrics.log('unlock_achievement', { achievement_id: `feat_${x.id.slice(5)}` }); }
-    if (n) { this.paidAt = Date.now(); this.sound.play('coins'); this.buzz('success'); this.toast(T.money.page.got(sum)); } this.rewards();
+    if (n) { this.paid5(); this.sound.play('coins'); this.buzz('success'); this.toast(T.money.page.got(sum)); } this.rewards();
   },
   told5(got, source) { for (const [k, name] of [['coins', 'monete'], ['gems', 'gemme']]) if (got[k]) metrics.log('earn_virtual_currency', { virtual_currency_name: name, value: got[k], source }); },
 
