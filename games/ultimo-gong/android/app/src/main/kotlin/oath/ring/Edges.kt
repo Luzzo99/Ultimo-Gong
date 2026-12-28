@@ -40,4 +40,7 @@ internal class Edges(private val activity: MainActivity, private val told: (JSON
 
     /** Thumbs go right up to the sides, where the phone would read a «back»: in the lower part of the screen the first swipe is of the game. */
     private fun spare(v: View) { val side = (32 * v.resources.displayMetrics.density).toInt(); val top = v.height * 2 / 5; ViewCompat.setSystemGestureExclusionRects(v, listOf(Rect(0, top, side, v.height), Rect(v.width - side, top, v.width, v.height))) }
+
+    /** With another density the same pixels are other dp: everything is said once more, also if no edge has moved. */
+    fun again() { spare(root); told(insets().put("keyboard", keyboard)) }
 }

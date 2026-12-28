@@ -3,6 +3,7 @@ package oath.ring
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
@@ -50,18 +51,20 @@ class MainActivity : ComponentActivity() {
     private var ready = false          // what was kept has been read: the page may start
     internal var asleep = false; private set
     private var late = false           // the key of the account came after the page: it does not know it
+    private var density = 0f           // of the screen, for which everything was measured
 
     /** The back button belongs to the page only while it says so (app.depth): on its first page the phone does what it always does. */
     private val back = object : OnBackPressedCallback(false) { override fun handleOnBackPressed() = router.tell("app.back") }
 
     internal val awake get() = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+    internal val seen get() = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) // on the screen, even if the fingers are somewhere else
     internal val noticed get() = notice.up
     internal val backIsOfThePage get() = back.isEnabled
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!isTaskRoot && intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) return finish() // until Android 10, whoever had opened the game from the installer and then touches the icon gets a second one on top: the first is still there
-        volumeControlStream = AudioManager.STREAM_MUSIC; WebViewDebug.set()
+        volumeControlStream = AudioManager.STREAM_MUSIC; WebViewDebug.set(); density = resources.displayMetrics.density
         if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= 30) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         root = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.ink)) }; setContentView(root)
         val here = noBackupFilesDir; saves = SaveStore(filesDir); career = saves.load()
@@ -86,13 +89,19 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume(); edges.hide(); sound.take()
         if (ready && page.view == null && !notice.up) begin() // it was closed while nobody was looking
-        page.view?.onResume(); if (asleep) router.tell("app.resume"); asleep = false; ads.back(); store?.look(); heat.look()
+        page.view?.onResume(); if (asleep) router.tell("app.resume"); asleep = false; ads.back(); store?.look(); heat.look(); page.look()
     }
     override fun onPause() { asleep = true; router.tell("app.pause"); page.view?.onPause(); sound.drop(); super.onPause() }
     /** From here on the system may close the app without a word: what was being written has to be written. */
     override fun onStop() { try { disk.submit {}.get(2, TimeUnit.SECONDS) } catch (_: Exception) { /* a slow disk: it goes on by itself */ }; super.onStop() }
     override fun onDestroy() { if (::page.isInitialized) { page.close(); ads.close(); store?.close(); heat.close() }; disk.shutdown(); super.onDestroy() }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) edges.hide() }
+    /** Turned, opened, or with another «display size». Other pixels are told to everybody by the system. With another density the same pixels are other dp, and nobody would say so to the page, to the edges and to the strip. A little later: a phone that is being opened has its new pixels only after this. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig); if (density == 0f) return // it is closing: see onCreate
+        notice.again(); val d = resources.displayMetrics.density; if (d == density) return; density = d
+        page.dense(); later(300) { if (!isDestroyed) edges.again() }
+    }
 
     /** A button of a controller that nobody wanted comes back as «back»: it is not the back button. */
     @SuppressLint("RestrictedApi") // the checker takes the method of the Activity for one of the library
@@ -121,7 +130,7 @@ class MainActivity : ComponentActivity() {
         fun JSONObject.yes(k: String): Boolean = opt(k) as? Boolean ?: throw Refusal(Code.BAD, k)
         router.on("app.hello") { _, r ->
             android.util.Log.i(TAG, "hello, version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") // the only sign of life of a build that nobody can look into: ci/proof.sh waits for it
-            r.ok(JSONObject().put("insets", edges.insets()).put("keyboard", edges.keyboard)); soon(heat::look)
+            r.ok(JSONObject().put("insets", edges.insets()).put("keyboard", edges.keyboard)); soon { heat.look(); page.look() }
         }
         router.on("app.save") { a, r ->
             val t = a.text("data", SaveStore.LIMIT.toInt()); if (!SaveStore.fits(t) || !SaveStore.goesOn(career, t)) throw Refusal(Code.BAD, "not a career, or too long, or older")

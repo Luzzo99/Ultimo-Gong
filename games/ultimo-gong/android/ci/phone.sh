@@ -48,7 +48,7 @@ for s in window_animation_scale transition_animation_scale animator_duration_sca
 bash ci/emulator.sh "$expect" $((2400 - SECONDS)); whole=$?; shrunk=0 # the seconds are only for the adverts: what is left of the 45 minutes of their job, with some room before and after
 # On the same phone, the app as R8 leaves it, with what is left of the 45 minutes of the job of GitHub. It takes about half of what has gone until here (353 s after 671): past 1500 it could be cut in the middle, so it stays shut, and that is said. It is time that is missing and not a fault: the other app, the one that goes to the owner, has been tried all the same.
 if [ "$expect" = game ]; then
-  if [ $SECONDS -lt 1500 ]; then left=$((2500 - SECONDS)); timeout $left bash ci/proof.sh; shrunk=$?; [ $shrunk != 124 ] || echo "::error::The shrunk app was stopped after $left s"
+  if [ $SECONDS -lt 1500 ]; then left=$((2500 - SECONDS)); LIMIT=$left timeout $left bash ci/proof.sh; shrunk=$?; [ $shrunk != 124 ] || echo "::error::The shrunk app was stopped after $left s"
   else echo "::warning::No time was left to open the shrunk app: it has not been tried"; echo "versione accorciata | non aperta, è mancato il tempo" >> out/numbers.txt; fi
 fi
 [ $whole = 0 ] && [ $shrunk = 0 ] && exit
