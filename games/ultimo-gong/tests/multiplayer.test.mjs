@@ -133,8 +133,9 @@ test('what leaves the phone is said where it leaves, and in the settings; the pa
   for (const word of ['nome', 'pugile', 'attrezzatura', 'comandi', 'indirizzo internet']) assert.ok(T.net.sent.includes(word), word); const all = game(ALL); all.A.host.privacy.page(); assert.match(all.last()[1], /data-v="policy"/); assert.ok(all.last()[1].includes(T.net.sent)); assert.ok(all.last()[1].includes(T.net.asks(true))); assert.equal(game(NONE).A.host.privacy.shown, false);
 });
 
-test('the server keeps of a live fight what the page says: nothing, once the room is empty', async () => {
+test('the server keeps of a live fight what the page says: nothing, once the room is empty; and of the network only how many challenges it has made', async () => {
   const { Room } = await import('../server/room.js'), { PROTOCOL } = await import('../web/src/net.js'), R = new Room(), phone = () => ({ got: [], send(m) { this.got.push(m); }, close() {} }), a = phone(), b = phone(), hello = (c, name, create) => { R.knock(c, 0); R.message(c, { t: 'hello', v: PROTOCOL, create, boxer: 'p_nino', name, gear: ['g_oro'] }, 0); };
   hello(a, 'Zaccaria', true); hello(b, 'Ludovica', false); assert.deepEqual(b.got.find((m) => m.t === 'go').foe, { boxer: 'p_nino', name: 'Zaccaria', gear: ['g_oro'] }, 'name, boxer and gear go to the friend'); const all = () => inspect(R, { depth: 12 }); assert.match(all(), /Zaccaria/); R.message(a, { t: 'bye' }, 10); assert.equal(R.empty, true); assert.doesNotMatch(all(), /Zaccaria|Ludovica|g_oro/);
-  const worker = readFileSync(new URL('../server/worker.js', import.meta.url), 'utf8'), room = worker.slice(worker.indexOf('class RoomObject'), worker.indexOf('const log')); assert.doesNotMatch(room, /storage|put\(|log\(/, 'on Cloudflare too it is only in memory');
+assert.equal(R.record(), null, 'nor is there anything to write down'); // on Cloudflare what is written down goes with it: tests/rooms.test.mjs
+  for (const word of ['un giorno', 'quante sfide']) assert.ok(T.net.sent.includes(word), word); const { porter } = await import('../server/porter.js'), v = porter(null, { op: 'open', code: CODE }, 1e12, { once: 6, minute: 6, day: 100 }).v; assert.deepEqual(Object.keys(v).sort(), ['at', 'day', 'made', 'open', 'used'], 'codes and numbers, no name');
 });

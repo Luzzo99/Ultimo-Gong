@@ -12,9 +12,9 @@ const fine = (v) => Math.round(clamp(v, -1, 1) * 20) / 20;
 const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class NetMatch extends Match {
-  /** me, them: the two boxers as net.fighter() makes them. seat: my corner on the server, 'p' or 'f'. send(message): to it. */
-  constructor({ me, them, seat, seed, rounds, roundTime, send }) {
-    super({ player: me.spec, rival: them, playerSouth: me.south, size: { p: me.size, f: them.size }, seed, rounds, roundTime, remote: true });
+  /** me, them: the two boxers as net.fighter() makes them. seat: my corner on the server, 'p' or 'f'. send(message): to it. The dice are the server's: nothing is thrown here. */
+  constructor({ me, them, seat, rounds, roundTime, send }) {
+    super({ player: me.spec, rival: them, playerSouth: me.south, size: { p: me.size, f: them.size }, rounds, roundTime, remote: true });
     this.swapped = seat === 'f'; // both ends give the first word to the same boxer on the same tick
     this.send = send;
     this.n = 0;            // number of the last order given

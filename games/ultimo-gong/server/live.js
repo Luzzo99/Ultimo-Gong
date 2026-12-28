@@ -1,5 +1,6 @@
 // The numbers that can change without publishing anything: a text of JSON in Cloudflare KV, at the key 'live', that is put over config.js. Only what is written here can be changed, and only within these limits: one value that is wrong,
-// or one word that is not known, and the whole text is as if it were not there, and the log says why. What a phone may see of it is at /config.
+// or one word that is not known, and the whole text is as if it were not there, and the log says why. Only the switches of `stop` are heard all the same: a slip anywhere else, or a text that cannot be read, does not turn back on what has been turned off for a bad day.
+// What a phone may see of it is at /config.
 //
 // { prices: { ware, rank or kind: { coins?, gems?, eur? } }, off: [ids], till: [ids], offers: [{ id, what, off, from, to, title? }], goals: [those of the day and of the week, in the place of the ones there were], events: [{ id, title, words?,
 //   count, n, coins?, gems?, from, to }], reward: { coins?, day? }, ads: { on?, first?, every?, day?, banner? }, stop: { shop?, ads?, online? }, min: { ios?, android? }, news: [{ id, title, text, url?: https, from?, to? }], cap: cents a month }
@@ -31,6 +32,9 @@ export function blend(C, text) {
   if (x.news) out.news = list(x.news, 'news', (n, at) => span(needs(only(n, { id, title: words(60), text: words(160), url: (u) => words(300)(u) && /^https:\/\/[^\s"'\\]+$/.test(u), from: moment, to: moment }, at), ['id', 'title', 'text'], at), at), 10); return out;
 }
 
+/** The switches of a text that is not good: those that it says clearly, and all the others as they were. What is off for a bad day comes back on only when somebody says so. */
+export function switches(text, was) { let x; try { x = JSON.parse(text)?.stop; } catch { /* it has said nothing */ } return Object.fromEntries(Object.keys(was).map((k) => [k, bool(x?.[k]) ? x[k] : was[k]])); }
+
 /** What a phone may see of it: no price and no secret, only what it cannot ask an account for. Times are in ms of UTC, now is the clock of the server. */
 export function shown(C, now) {
   const { on, first, every, day, banner, reward } = C.ads, ahead = (x) => (x.to ?? Infinity) > now, pick = (x, keys) => Object.fromEntries(keys.filter((k) => k in x).map((k) => [k, x[k]]));
@@ -47,5 +51,9 @@ export class Live {
     if (text !== this.text && text !== this.bad) this.put(text);
   }
   /** Puts a text over the configuration, or nothing of it. */
-  put(text) { try { this.C = text ? blend(this.base, text) : this.base; this.text = text; this.bad = ''; } catch (e) { this.log('live: all of it is ignored', e.message); this.C = this.base; this.text = ''; this.bad = text; } return this; }
+  put(text) {
+    try { this.C = text ? blend(this.base, text) : this.base; this.text = text; this.bad = ''; } catch (e) {
+      const was = this.C.stop, stop = switches(text, was); this.log('live: all of it is ignored', e.message, 'but the switches:', JSON.stringify(stop)); this.bad = text; this.C = Object.values(stop).some(Boolean) ? { ...this.base, stop } : this.base; this.text = this.C === this.base ? '' : JSON.stringify({ stop });
+    } return this;
+  }
 }

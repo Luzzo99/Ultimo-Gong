@@ -4,9 +4,10 @@ import { ALL } from './roster.js';
 import { corner, engine, recipe, START, STATS } from './stats.js';
 import { SCALE } from './scales.js';
 import { DUEL } from './specials.js';
+import { AIR, LOAD } from './moves.js';
 
 /** Raised when the messages change: a phone with an old page is told to reload it. */
-export const PROTOCOL = 3;
+export const PROTOCOL = 4;
 export const TICK = 1 / 120;
 export const SNAP_EVERY = 6; // ticks between two pictures of the fight: 20 a second
 export const CODE = /^[A-HJ-NP-Z]{6}$/; // letters that are not mistaken for one another; six, so that nobody finds a room by trying
@@ -100,13 +101,44 @@ export function restore(m, snap) {
   [m.p, m.f].forEach((b, i) => {
     const v = snap.b[i];
     for (let j = 0; j < MOVING.length; j++) {
-      const k = MOVING[j], x = v[j] === null ? (k === 'act' || k === 'last' || k === 'pushed' || k === 'lunge' ? null : undefined) : copy(v[j]);
+      const k = MOVING[j]; if (i && v[j] === null && k in CALM) { const c = CALM[k]; b[k] = typeof c === 'function' ? c(b) : c; continue; } // the other one: this was not told
+      const x = v[j] === null ? (k === 'act' || k === 'last' || k === 'pushed' || k === 'lunge' ? null : undefined) : copy(v[j]);
       if (k === 'act') b.act = carry(b.act, x);
       else if (k === 'io') { const flow = x.flow.s; flow.t = x.flow.t; flow.g = x.flow.g; b.io = { ...x, flow }; }
       else b[k] = x;
     }
   });
   MATCH.forEach((k, i) => { m[k] = copy(snap.m[i]); });
+}
+
+// ---- what a phone is told of the other boxer --------------------------------------------------------
+// Only what its screen shows: whoever reads the line, or changes the game on his phone, finds nothing there that the other players do not see. The orders that wait, the grit, the
+// openings, the balance, how long something will last stay on the server; the phone does without them, and what it plays ahead of the server is still the same fight.
+/** What is not told, and what the phone believes instead: nothing that moves him by itself. */
+const CALM = { last: null, stCap: (b) => b.stMax, guard: (b) => b.guardMax, guardT: 9, daze: 0, counter: 0, counterK: 1, loaded: '', suits: () => [], run: 0, runEnd: '', grit: 0, rest: 0, invul: 0, streak: 0, streakT: 0, downsRound: 0, getup: 0, chain: () => [], chainT: 0, armor: 0,
+  dodges: 0, dodgeT: 0, bal: 1, coil: '', coilK: 0, coilT: 0, held: (b) => (b.load > 0 ? LOAD.from + b.load * (LOAD.full - LOAD.from) : 0), loadT: LOAD.keep, fresh: 0, after: '', card: () => ({ dmg: 0, landed: 0, downs: 0 }),
+  stat: () => ({ thrown: 0, landed: 0, dmg: 0, power: 0, dodged: 0, parried: 0, best: 0, countered: 0, blocked: 0, combos: 0, moves: {} }), io: () => ({ queue: [], flow: [], sentG: 0, idle: -1e6, walkIn: 0, strolls: 0, wish: '' }) }; // idle: his legs never move by themselves here, see feet()
+/** Of what he is doing: what the body does, and how the glove travels. Not what it costs, what it weighs, nor which order it was. */
+const DEED = ['k', 'type', 'side', 'rear', 't', 'hit', 'end', 'done', 'missed', 'aim', 'lead', 'dx', 'dz', 'best', 'ground', 'pace', 'speed', 'commit', 'move', 'pose', 'more', 'i', 'beats', 'sure', 'from', 'dir', 'quick', 'dodge', 'id'];
+const TALLY = ['landed', 'dodged', 'parried', 'best']; // the page of the result
+/** Where his feet are going, whether he says it himself or it is their instinct (stepLegs in sim.js): nobody who looks at him can tell the two apart. */
+export function feet(m, b) { const g = b.go, io = b.io, was = [g.r, g.f, io.walkIn]; if (m.assist && io.idle > 0.5) m.legsAlone(b); const out = copy({ r: g.r, f: g.f }); [g.r, g.f, io.walkIn] = was; return out; }
+const some = (o, keys) => { const out = {}; for (const k of keys) if (o[k] !== undefined) out[k] = o[k]; return out; };
+/** The picture for one phone: its own boxer first, with all that he knows of himself, and of the other what is seen. going: feet() of the other. */
+export function view(snap, going) {
+  const v = snap.b[1].slice(), m = snap.m.slice(), a = v[at('act')], c = m[MATCH.indexOf('count')], over = m[MATCH.indexOf('phase')] === 'over', stat = v[at('stat')];
+  for (const k in CALM) v[at(k)] = null;
+  if (a) v[at('act')] = { ...some(a, DEED), opt: {} }; v[at('go')] = going;
+  v[at('open')] = v[at('open')] > 0 ? 9 : 0; v[at('spent')] = v[at('spent')] > AIR.again - AIR.spent ? AIR.again : 0; // how he stands, not for how long
+  if (over) v[at('stat')] = some(stat, TALLY);
+  if (c?.who === 'f') m[MATCH.indexOf('count')] = { ...some(c, ['who', 't', 'n', 'up', 'back', 'tko', 'spot']), fill: 0 }; // how near he is to standing up, only he feels it
+  return { b: [snap.b[0], v], m };
+}
+const HIS = new Set(['loaded', 'grit', 'nospecial', 'gasp', 'ready', 'feint']), DONE = new Set(['punch', 'dodge', 'special', 'finisher', 'tapped']);
+/** What has happened, as that phone hears it (told already from its own corner); null: only the other one can know. */
+export function hearsay(e) {
+  if (e.who === 'f' && HIS.has(e.ev)) return null; const { dmg, leak, ...out } = e;
+  if (e.who === 'f') { if (DONE.has(e.ev)) { delete out.n; delete out.load; delete out.commit; } if (e.ev === 'whiff' || e.ev === 'slip') delete out.why; } if (e.ev === 'hit' && e.quality !== undefined) delete out.quality; return out;
 }
 
 // ---- the same fight from the other corner -------------------------------------------------------

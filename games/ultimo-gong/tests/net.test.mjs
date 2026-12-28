@@ -5,6 +5,7 @@ import { Room } from '../server/room.js';
 import { NetMatch } from '../web/src/netmatch.js';
 import { Match } from '../web/src/sim.js';
 import * as net from '../web/src/net.js';
+import { AIR } from '../web/src/moves.js';
 import { SCALE } from '../web/src/scales.js';
 import { ALL } from '../web/src/roster.js';
 import { overall } from '../web/src/stats.js';
@@ -164,11 +165,11 @@ test('who makes a room may go off to send the invitation: the seat waits, and th
   assert.ok(b.out.some((m) => m.t === 'wait' && !m.on));
 });
 
-test('a room nobody comes back to closes after three minutes, and who leaves on purpose closes it at once', () => {
+test('a room nobody comes back to closes after ten minutes, and who leaves on purpose closes it at once', () => {
   const { R, caller } = door(), a = caller(); a.hello({ create: true }, 0); R.leave(a.conn, 1000);
-  R.tick(180000); assert.ok(!R.empty); R.tick(182000); assert.ok(R.empty);
-  const c = caller(); c.hello({ create: true }, 200000); assert.equal(c.out[0].t, 'hi', 'the code is free again');
-  c.say({ t: 'bye' }, 201000); assert.ok(R.empty && c.closed);
+  R.tick(600000); assert.ok(!R.empty); R.tick(602000); assert.ok(R.empty);
+  const c = caller(); c.hello({ create: true }, 620000); assert.equal(c.out[0].t, 'hi', 'the code is free again');
+  c.say({ t: 'bye' }, 621000); assert.ok(R.empty && c.closed);
 });
 
 test('a room left open and forgotten closes after a quarter of an hour, and tells whoever is still there', () => {
@@ -183,8 +184,8 @@ test('a room left open and forgotten closes after a quarter of an hour, and tell
 
 test('who connects and says nothing is shown the door, and does not keep the room', () => {
   const { R, caller } = door(), a = caller(), b = caller(); R.knock(a.conn, 0); R.knock(b.conn, 0);
-  assert.ok(!R.empty, 'somebody is at the door'); a.hello({ create: true }, 5000); a.say({ t: 'ready' }, 5000); b.say({ t: 'ready' }, 5000);
-  R.tick(9000); assert.ok(!b.closed); R.tick(11000); assert.ok(b.closed && !a.closed && !R.empty);
+  assert.ok(!R.empty, 'somebody is at the door'); a.hello({ create: true }, 3000); a.say({ t: 'ready' }, 3000); b.say({ t: 'ready' }, 3000);
+  R.tick(4000); assert.ok(!b.closed); R.tick(6000); assert.ok(b.closed && !a.closed && !R.empty);
   a.say({ t: 'bye' }, 12000); assert.ok(R.empty); R.knock(b.conn, 13000); R.leave(b.conn, 13500); assert.ok(R.empty);
 });
 
@@ -233,4 +234,33 @@ test('a rematch needs both, and starts from zero', () => {
   b.send({ t: 'again' }); T.run(3, null, () => T.room.state === 'playing');
   assert.equal(T.room.state, 'playing'); assert.equal(T.room.match.p.hp, T.room.match.p.max); assert.equal(T.room.match.round, 1);
   T.run(0.5); assert.equal(a.match.p.hp, a.match.p.max); assert.equal(a.match.phase, 'fight');
+});
+
+// ---- what must not be seen, and how long one may be away ---------------------------------------------
+const HIDDEN = ['last', 'stCap', 'guard', 'guardT', 'daze', 'counter', 'counterK', 'loaded', 'suits', 'run', 'runEnd', 'grit', 'rest', 'invul', 'streak', 'streakT', 'downsRound', 'getup', 'chain', 'chainT', 'armor', 'dodges', 'dodgeT', 'bal', 'coil', 'coilK', 'coilT', 'held', 'loadT', 'fresh', 'after', 'card', 'io'];
+test('a phone is told of the other boxer only what its screen shows: no orders that wait, no grit, no openings, no seed', () => {
+  for (const seed of [4, 9]) {
+    const { T, a, b } = seated({ delay: 30, seed }), bots = [scrapper(seed), scrapper(seed + 40)], names = new Set(), acts = new Set(); T.run(60, (P) => bots[P.i](P, T), () => T.room.state === 'over'); let n = 0, own = 0;
+    for (const P of [a, b]) for (const m of P.got) {
+      if (m.t === 'go') { assert.ok(!('seed' in m)); assert.deepEqual(Object.keys(m.foe).sort(), ['boxer', 'gear', 'name']); } if (m.t !== 's') continue; n++; const [mine, his] = m.s.b;
+      for (let i = 0; i < his.length; i += 2) { const k = net.MOVING[his[i]], v = his[i + 1]; names.add(k); if (HIDDEN.includes(k)) assert.equal(v, null, k); if (k === 'open' || k === 'spent') assert.ok(v === 0 || v === { open: 9, spent: AIR.again }[k], `${k} ${v}: how he stands, not for how long`); if (k === 'act' && v) for (const x in v) acts.add(x); if (k === 'stat' && v) assert.deepEqual(Object.keys(v).sort(), ['best', 'dodged', 'landed', 'parried']); } for (let i = 0; i < mine.length; i += 2) if (mine[i + 1] !== null && HIDDEN.includes(net.MOVING[mine[i]])) own++;
+      for (const e of m.ev) { assert.ok(!('dmg' in e) && !('leak' in e), JSON.stringify(e)); if (e.who === 'f') { assert.ok(!['loaded', 'grit', 'nospecial', 'gasp', 'ready', 'feint'].includes(e.ev), e.ev); if (['punch', 'dodge', 'special', 'finisher', 'tapped'].includes(e.ev)) for (const k of ['n', 'load', 'commit']) assert.ok(!(k in e), `${e.ev}.${k}`); } }
+    } assert.ok(n > 500); assert.ok(own > 500, 'of himself he knows everything'); for (const k of ['hp', 'st', 'act', 'guardOn', 'x', 'z']) assert.ok(names.has(k), `${k} is seen`); for (const k of ['dmg', 'cost', 'n', 'quality', 'why', 'heavy']) assert.ok(!acts.has(k), k); assert.deepEqual(a.match.f.grit, 0);
+  }
+});
+
+test('the dice are thrown by the server, one at a time: nobody can know the next from what he is told', () => {
+  const R = () => { const r = new Room(), c = [0, 1].map(() => ({ out: [], send(m) { this.out.push(m); }, close() {} })); r.message(c[0], { t: 'hello', v: net.PROTOCOL, create: true, boxer: 'p_nino' }, 0); r.message(c[1], { t: 'hello', v: net.PROTOCOL, boxer: 'p_malik' }, 0); for (const x of c) r.message(x, { t: 'ready' }, 10); return r.match; }, a = R(), b = R(), throws = (m) => Array.from({ length: 200 }, () => m.rnd()), x = throws(a), y = throws(b); assert.notDeepEqual(x, y); for (const v of [...x, ...y]) assert.ok(v >= 0 && v < 1); near(x.reduce((s, v) => s + v, 0) / 200, 0.5, 0.12, 'and they are fair'); assert.notDeepEqual(throws(new Match({ player: net.fighter('p_nino').spec, rival: net.fighter('p_malik'), seed: 1 })), x);
+});
+
+test('away for ten seconds at a time and twenty in all; short ones cost a second each; when nobody is there nobody wins', () => {
+  const make = () => { const R = new Room({ seed: () => 3 }), c = [0, 1].map(() => ({ out: [], send(m) { this.out.push(m); }, close() { this.closed = true; } })); R.message(c[0], { t: 'hello', v: net.PROTOCOL, create: true, boxer: 'p_nino' }, 0); R.message(c[1], { t: 'hello', v: net.PROTOCOL, boxer: 'p_malik' }, 0); for (const x of c) R.message(x, { t: 'ready' }, 0); let now = 0; const go = (ms, beat = [0, 1]) => { for (let i = 0; i < ms; i += 100) { now += 100; for (const k of beat) R.message(c[k], { t: 'ping', c: 1 }, now); R.tick(now); } }; return { R, c, go, now: () => now, say: (i, m) => R.message(c[i], m, now) }; };
+  let w = make(); w.go(1000); for (let i = 0; i < 19; i++) { w.say(1, { t: 'away', on: true }); w.go(100); w.say(1, { t: 'away', on: false }); w.go(200); } assert.equal(w.R.state, 'playing'); near(w.R.seats.f.used, 19000, 1, 'a second each'); assert.equal(w.c[1].out.findLast((m) => m.t === 'back').all, 1000); w.say(1, { t: 'away', on: true }); assert.deepEqual(w.c[0].out.at(-1), { t: 'wait', on: true, why: 'away', ms: 1000, all: 1000 }); w.go(1200); const e = w.c[0].out.findLast((m) => m.t === 'end'); assert.deepEqual([e.r.winner, e.r.how, e.why], ['p', 'ABBANDONO', 'all']);
+  w = make(); w.go(1000); w.say(0, { t: 'away', on: true }); w.go(9900); assert.equal(w.R.state, 'playing'); w.go(300); assert.deepEqual([w.c[1].out.findLast((m) => m.t === 'end').r.winner, w.c[1].out.findLast((m) => m.t === 'end').why], ['p', 'away']);
+  w = make(); w.go(1000); w.say(0, { t: 'away', on: true }); w.go(8000); w.say(1, { t: 'away', on: true }); w.go(9000); assert.equal(w.R.state, 'playing', 'the one who had gone first does not lose while nobody waits for him'); w.go(1200); assert.equal(w.R.state, 'over'); for (const c of w.c) { const e = c.out.findLast((m) => m.t === 'end'); assert.deepEqual([e.r.winner, e.r.how, e.why], [null, 'NULLO', 'both']); }
+  w = make(); w.R.match.phase = 'break'; w.R.until = w.now() + 15000; w.go(5000); w.say(0, { t: 'away', on: true }); const at = w.R.until; w.go(4000); w.say(0, { t: 'away', on: false }); assert.equal(w.R.until - at, 4000, 'the seconds of the corner stand still, and do not begin again');
+});
+
+test('outside a fight nobody may talk for ever, and the short knock is answered with the short word', () => {
+  const R = new Room(), c = { out: [], send(m) { this.out.push(m); }, close() { this.closed = true; } }; R.message(c, { t: 'hello', v: net.PROTOCOL, create: true, boxer: 'p_nino' }, 0); R.message(c, { t: 'p' }, 10); assert.deepEqual(c.out.at(-1), { t: 'q' }); for (let i = 0; i < 700; i++) R.message(c, { t: 'ping', c: i }, 100 * i); assert.ok(c.closed && R.empty);
 });

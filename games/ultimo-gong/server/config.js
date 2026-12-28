@@ -71,8 +71,10 @@ export const CONFIG = {
     grace: 10000, // ms: whoever gives a ticket back this soon has not trained: the session is not lost. Only once, and the next one is the same exercise again
     tries: 5,     // results that arrive too soon, before the ticket is torn up
   },
-  /** Requests a minute, for each account and for each address on the network; new accounts an hour from the same address; and rooms of the friendly matches that it knocks at in a minute. asks: receipts of an account that a shop has to be asked about in a minute; papers: requests with receipts from an address. Google answers 3000 questions a minute, to everybody together. */
-  rate: { account: 90, address: 240, hello: 10, room: 60, asks: 60, papers: 30 },
+  /** Requests a minute, for each account and for each address on the network; new accounts an hour from the same address; and rooms of the friendly matches that it knocks at in a minute. asks: receipts of an account that a shop has to be asked about in a minute; papers: requests with receipts from an address; wrong: codes that nobody has made, that an address may try in an hour. Google answers 3000 questions a minute, to everybody together. */
+  rate: { account: 90, address: 240, hello: 10, room: 60, asks: 60, papers: 30, wrong: 60,
+    /** The rooms of the friendly matches that one address may have: open at once, made in a minute, and the seconds of a day (UTC) in which they may keep the server awake: a fight is about five minutes of them. Whoever goes over ends the fight he is in, and makes no other until tomorrow (porter.js). */
+    rooms: { once: 6, minute: 6, day: 10800 } },
   /** Characters in a request: the longest tape measured is 45 thousand. */
   body: 200000,
   /** The pages that may call this server from a browser. On a computer of one's own node.mjs adds localhost by itself. */

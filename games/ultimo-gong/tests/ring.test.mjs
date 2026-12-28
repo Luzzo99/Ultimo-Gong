@@ -6,7 +6,7 @@ import { ADREN, BOOSTS, handy, RESCUE } from '../web/src/boosts.js';
 import { fits, freeze, KEPT, mendKept, thaw } from '../web/src/kept.js';
 import { fighter, order } from '../web/src/net.js';
 import { FOES } from '../web/src/roster.js';
-import { Match, playerSpec } from '../web/src/sim.js';
+import { Match, rng, playerSpec } from '../web/src/sim.js';
 import { engine } from '../web/src/stats.js';
 import { record, rerun } from '../web/src/tape.js';
 
@@ -69,4 +69,9 @@ test('the save of a fight is cleaned, never thrown away because of its picture',
 });
 test('a thumb that walks and lets go in the same tick is written down as it was', () => {
   const tape = (m) => record(m), a = make(), w = tape(a); run(a, 2); a.move(0, 1); a.move(0, 0); assert.equal(w.filter((x) => x[1].k === 'move').length, 2);
+});
+test('a tape played again is the same fight, also when a thumb walks and lets go in the same tick; and one of yesterday, kept in a save, is still read', () => {
+  const steer = (m, r) => { const t = r(); if (m.phase === 'break') return m.corner(['ice', 'water', 'grit'][Math.floor(t * 3)]); if (m.phase !== 'fight') { if (t < 0.1) m.tap(t < 0.05 ? 'L' : 'R'); return; } if (t < 0.02) { m.move(r() * 2 - 1, r() * 2 - 1); m.move(0, 0); } else if (t < 0.03) m.move(0, 1); else if (t < 0.04) { m.move(1, 0); m.move(-1, 0); } else if (t < 0.055) m.punch(['straight', 'hook', 'upper', 'body'][Math.floor(r() * 4)], r() < 0.5 ? 'L' : 'R'); else if (t < 0.06) m.guard(!m.p.guardOn, r() < 0.3); else if (t < 0.064) m.evade(r() < 0.5 ? -1 : 1); };
+  for (let k = 0; k < 24; k++) { const o = { player: playerSpec(expected(k % 20)), foe: FOES[(k * 7) % FOES.length], seed: k + 1, rounds: 3, roundTime: 30, boosts: 0, rescue: false }, a = make(o), tape = record(a), r = rng(k + 77); for (let i = 0; i < 120 * 400 && a.phase !== 'over'; i++) { steer(a, r); if (a.phase === 'over') break; a.step(); a.drain(); } assert.equal(a.phase, 'over'); assert.equal(key(rerun(make(o), JSON.parse(JSON.stringify(tape)))), key(a), `fight ${k}`); }
+  const old = [[12, { k: 'move', r: 0.5, f: 0 }], [12, { k: 'move', r: 0, f: 0 }], [60, { k: 'punch', type: 'straight', side: 'L', swap: false, g: 1 }], [90, { k: 'guard', on: true, low: false }]], m = rerun(make({ boosts: 0, rescue: false }), old); assert.equal(m.phase, 'over'); assert.ok(m.p.stat.thrown >= 1);
 });

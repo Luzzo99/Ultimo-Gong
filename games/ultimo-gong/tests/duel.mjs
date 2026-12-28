@@ -22,7 +22,7 @@ export function table({ delay = 40, jitter = 0, seed = 1, boxers = ['p_nino', 'p
       P.got.push(m);
       if (m.t === 'hi') { P.seat = m.seat; P.token = m.token; }
       if (m.t === 'go' && !(m.resume && P.match)) {
-        P.match = new NetMatch({ me: fighter(m.me.boxer), them: fighter(m.foe.boxer), seat: m.seat, seed: m.seed, rounds: m.rounds, roundTime: m.roundTime, send: P.send });
+        P.match = new NetMatch({ me: fighter(m.me.boxer), them: fighter(m.foe.boxer), seat: m.seat, rounds: m.rounds, roundTime: m.roundTime, send: P.send });
         P.events = [];
         P.send({ t: 'ping', c: T.now }); // how far the server is, before anything has to be timed
         if (P.ready) P.send({ t: 'ready' });

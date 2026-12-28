@@ -1,5 +1,5 @@
 // The server on Cloudflare: a Worker sends each code to its own Durable Object, which keeps the room while somebody is in
-// it, and each account of the training sessions to another one, which keeps it for good. `npx wrangler deploy` in this folder publishes it; `npx wrangler dev` runs it here (README.md says all of it, step by step).
+// it, each address that makes one to its porter, and each account of the training sessions to another one, which keeps it for good. `npx wrangler deploy` in this folder publishes it; `npx wrangler dev` runs it here (README.md says all of it, step by step).
 import { CHANCE, digest, gate, house, PAPERS, parse, Rates, reply, take } from './api.js';
 import { shops } from './banks.js';
 import { CONFIG } from './config.js';
@@ -7,36 +7,60 @@ import { open } from './doors.js';
 import { linked, NONE, turn } from './links.js';
 import { blend, Live } from './live.js';
 import { PROVIDERS, sweep, way } from './pay.js';
+import { forgets, porter, TAIL } from './porter.js';
 import { Room } from './room.js';
 import { act } from './turns.js';
-import { CODE } from '../web/src/net.js';
+import { CODE, PROTOCOL } from '../web/src/net.js';
 
+/** The room of one code. While a fight is on it is awake all the time; otherwise it sleeps, with the phones connected, and wakes up when one of them says something or when it is time to close: a room where nobody fights costs next to nothing. A phone that waits knocks with a word
+ *  that is always the same, and Cloudflare answers it without waking anybody. In its storage: 'r', who is in here (Room.record), whose porter has to be told and how long it has been awake; all of it goes when the room is empty. */
 export class RoomObject {
-  constructor() {
-    this.room = new Room({ token: () => crypto.randomUUID(), seed: () => crypto.getRandomValues(new Uint32Array(1))[0] % 1e9 });
-    this.timer = 0; this.every = 0;
-  }
-  async fetch(request) {
-    const [client, server] = Object.values(new WebSocketPair());
-    server.accept();
-    const conn = { send: (m) => server.send(JSON.stringify(m)), close: () => { try { server.close(1000); } catch { /* closed already */ } } };
-    server.addEventListener('message', (e) => {
-      if (typeof e.data !== 'string' || e.data.length > 1024) return;
-      let m; try { m = JSON.parse(e.data); } catch { return; }
-      this.room.message(conn, m, Date.now()); this.clock();
+  constructor(ctx, env) {
+    Object.assign(this, { ctx, env, kv: ctx.storage, room: null, timer: 0, wires: new WeakMap(), by: '', code: '', used: 0, told: 0, wrote: 0, last: 0, text: '', alarmed: 0 }); ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('{"t":"p"}', '{"t":"q"}'));
+    ctx.blockConcurrencyWhile(async () => {
+      const r = (await this.kv.get('r')) || {}, now = Date.now(); Object.assign(this, { by: r.by || '', code: r.code || '', used: r.used || 0, wrote: r.used || 0, told: r.told || 0, text: r.text || '' }); this.room = new Room({ kept: r.text ? JSON.parse(r.text) : null, now }); this.room.spent = !!r.spent;
+      for (const ws of ctx.getWebSockets()) if (ws.readyState === 1) this.room.rejoin(this.wire(ws), ws.deserializeAttachment() || {}); if (r.text) this.settle(); // asleep, or put on again: whoever is still connected is where he was
     });
-    const gone = () => { this.room.leave(conn, Date.now()); this.clock(); };
-    server.addEventListener('close', gone); server.addEventListener('error', gone);
-    this.room.knock(conn, Date.now()); this.clock();
-    return new Response(null, { status: 101, webSocket: client });
   }
-  /** The room is ticked while somebody is in it: all the time in a fight, once a second otherwise. */
-  clock() {
-    const every = this.room.empty ? 0 : this.room.state === 'playing' ? 16 : 1000;
-    if (every === this.every) return;
-    clearInterval(this.timer); this.every = every;
-    this.timer = every ? setInterval(() => { this.room.tick(Date.now()); this.clock(); }, every) : 0;
+  /** What the room calls a connection. */
+  wire(ws) { let c = this.wires.get(ws); if (!c) this.wires.set(ws, (c = { ws, note: '', send: (m) => ws.send(JSON.stringify(m)), close: () => { try { ws.close(1000); } catch { /* closed already */ } } })); return c; }
+  async fetch(request) {
+    this.meter(); const url = new URL(request.url), make = url.searchParams.get('new') === '1', why = this.room.shut(make); if (why) return new Response(why, { status: why === 'none' ? 404 : 409 }); if (make) { this.by = request.headers.get('X-By') || ''; this.code = url.pathname.slice(3); this.told = this.used; this.room.spent = false; }
+    const [client, server] = Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(server); this.room.knock(this.wire(server), Date.now(), make); this.settle(); return new Response(null, { status: 101, webSocket: client });
   }
+  webSocketMessage(ws, data) {
+    this.meter(); if (typeof data !== 'string' || data.length > 1024) return; let m; try { m = JSON.parse(data); } catch { return; }
+    this.room.message(this.wire(ws), m, Date.now()); if (!this.timer || this.room.state !== 'playing') this.settle(); // in a fight there is nothing to write down
+  }
+  webSocketClose(ws) { this.meter(); const c = this.wire(ws); c.close(); this.room.leave(c, Date.now()); this.settle(); }
+  webSocketError(ws) { this.webSocketClose(ws); }
+  alarm() { this.meter(); this.alarmed = 0; this.room.tick(Date.now()); this.settle(); }
+  /** How long it has been awake, at the most: after the last thing that has happened it is not asleep at once. */
+  meter() { const now = Date.now(); this.used += Math.min(TAIL, Math.max(0, now - this.last) / 1000); this.last = now; }
+  /** After everything that happens: what would be needed after a sleep is written down, the clock runs only in a fight, and the alarm is set for the next thing that happens by itself. */
+  settle() {
+    const R = this.room, now = Date.now(), playing = R.state === 'playing'; for (const ws of this.ctx.getWebSockets()) { const c = this.wires.get(ws); if (!c) continue; const seat = R.seatOf(c), d = R.door.get(c), note = JSON.stringify(seat ? { token: R.seats[seat].token } : d || {}); if (note !== c.note) { c.note = note; try { ws.serializeAttachment(JSON.parse(note)); } catch { /* gone */ } } }
+    if (playing && !this.timer) this.timer = setInterval(() => { this.meter(); R.tick(Date.now()); if (R.state !== 'playing') this.settle(); }, 16); else if (!playing && this.timer) { clearInterval(this.timer); this.timer = 0; if (!R.empty) this.tell('used'); }
+    if (R.empty) { this.tell('close'); this.text = ''; this.alarmed = 0; this.by = ''; this.wrote = this.used; this.kv.deleteAlarm(); this.kv.deleteAll(); return; }
+    const kept = R.record(), text = kept ? JSON.stringify(kept) : ''; if (text !== this.text || this.used - this.wrote >= TAIL) { this.text = text; this.wrote = this.used; this.write(); }
+    const at = Math.max(R.next(), now + 1); if (at !== this.alarmed) { this.alarmed = at; this.kv.setAlarm(at); }
+  }
+  write() { this.kv.put('r', { text: this.text, by: this.by, code: this.code, used: this.used, told: this.told, spent: this.room.spent }); }
+  /** The porter of the address that has made this room hears how long it has been awake; if his day is over there is no rematch. */
+  tell(op) {
+    if (!this.by || !this.env.PORTERS) return; const s = this.used - this.told, space = where(this.env.PORTERS, this.env); this.told = this.used;
+    this.ctx.waitUntil(post(space.get(space.idFromString(this.by)), { op, code: this.code, s }).then((r) => r.json()).then(({ left }) => { if (left <= 0 && op === 'used' && !this.room.empty) { this.room.spent = true; this.write(); } }).catch((e) => log('porter', String(e))));
+  }
+}
+
+/** The porter of one address (porter.js). In its storage: 'v'. */
+export class PorterObject {
+  constructor(ctx, env) { Object.assign(this, { kv: ctx.storage, env, v: undefined }); }
+  async turn(m) {
+    if (this.v === undefined) this.v = (await this.kv.get('v')) || null; const { v, out } = porter(this.v, m, Date.now(), base(this.env).rate.rooms); this.v = v; if (v) { this.kv.put('v', v); this.kv.setAlarm(forgets(v)); } else { this.kv.deleteAlarm(); this.kv.deleteAll(); } return out;
+  }
+  async fetch(request) { return new Response(JSON.stringify(await this.turn(await request.json()))); }
+  async alarm() { await this.turn({ op: 'look' }); }
 }
 
 const log = (what, ...more) => console.log(JSON.stringify({ what, more })); // one line each, for `npx wrangler tail` and the page of the logs
@@ -86,12 +110,26 @@ async function sessions(request, env, path) {
   } catch (e) { console.error(e); return no(500, 'server'); }
 }
 
+/** A phone that cannot come in is told why, in the only way in which a page can hear it: the line is opened, one word is said on it, and it is closed. No room is woken for this. */
+function say(why) { const [client, server] = Object.values(new WebSocketPair()); server.accept(); server.send(JSON.stringify({ t: 'no', why })); server.close(1000); return new Response(null, { status: 101, webSocket: client }); }
+// What this copy of the Worker remembers by itself, for a while, so as not to wake anybody to hear the same again: whose day is over, and who goes on trying codes that nobody has made.
+const over = new Map(), wrong = new Rates();
+/** A phone at the door of a room. ?v= the language it speaks; &new=1 if it wants a room of its own. */
+async function knock(request, env, url, code) {
+  const key = from(request), make = url.searchParams.get('new') === '1', now = Date.now(), L = CONFIG.rate; if (env.KNOCKS && !(await env.KNOCKS.limit({ key })).success) return new Response('too many', { status: 429 }); if (url.searchParams.get('v') !== String(PROTOCOL)) return say('version');
+  if ((await kit(env).live.get()).C.stop.online) return new Response('closed', { status: 503 }); if ((wrong.m.get(key)?.n || 0) >= L.wrong && now < wrong.m.get(key).to) return say('busy');
+  const H = new Headers(request.headers); H.delete('X-By'); let mine = null; // nobody says from outside who has to pay
+  if (make && env.PORTERS) { const until = over.get(key); if (until > now) return say('spent'); over.delete(key); mine = named(env.PORTERS, env, key); const { why } = await (await post(mine, { op: 'open', code })).json(); if (why === 'spent') { if (over.size > 5000) over.clear(); over.set(key, (Math.floor(now / 86400000) + 1) * 86400000); } if (why) return say(why); H.set('X-By', mine.id.toString()); }
+  const r = await named(env.ROOMS, env, code).fetch(new Request(request, { headers: H })); if (r.status !== 404 && r.status !== 409) return r;
+  if (r.status === 404) wrong.ok(key, Infinity, now, 3600000); if (mine) await post(mine, { op: 'close', code, s: 0 }); return say(r.status === 404 ? 'none' : await r.text());
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), path = url.pathname; if (path.startsWith('/t/')) return sessions(request, env, path); const code = path.match(/^\/r\/([A-Z]{6})$/)?.[1];
     if (code && CODE.test(code)) {
       if (request.headers.get('Upgrade') !== 'websocket') return new Response('expected a websocket', { status: 426 }); // no room is woken for this
-      if (env.KNOCKS && !(await env.KNOCKS.limit({ key: from(request) })).success) return new Response('too many', { status: 429 }); if ((await kit(env).live.get()).C.stop.online) return new Response('closed', { status: 503 }); return named(env.ROOMS, env, code).fetch(request);
+      return knock(request, env, url, code);
     }
     if (/^\/(n|o|ads|config)(\/|$)/.test(path)) {
       if (env.NOTES && path !== '/config' && !(await env.NOTES.limit({ key: from(request) })).success) return new Response('too many', { status: 429 });

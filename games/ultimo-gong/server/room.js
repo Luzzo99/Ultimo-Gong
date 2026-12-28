@@ -2,40 +2,59 @@
 // they send beyond the orders of their own boxer. Nothing here knows what carries the messages: Node and Cloudflare bring
 // their own (node.mjs, worker.js). A connection is anything with send(object) and close().
 import { DT, Match } from '../web/src/sim.js';
-import { delta, fighter, give, known, mirror, mirrorEvent, order, PROTOCOL, SNAP_EVERY, snapshot } from '../web/src/net.js';
+import { delta, feet, fighter, give, hearsay, known, mirror, mirrorEvent, order, PROTOCOL, SNAP_EVERY, snapshot, view } from '../web/src/net.js';
 
 export const ROUNDS = 3, ROUND_TIME = 60;
-const COME_BACK = 10000, CORNER = 15000, LEAD = 60; // ms to return in a fight, ms to choose in the corner, ticks an order may wait
-// Outside a fight a phone may be away longer: whoever has made a room goes to another app to send the invitation.
-const LOBBY = 180000, PAUSE = 60000;
-// Whoever connects has a few seconds to say who he is; and a room where nobody fights is closed after a quarter of an hour,
-// or a page left open and forgotten would keep the server at work for days.
-const DOOR = 10000, FORGOTTEN = 900000;
+const CORNER = 15000, LEAD = 60; // ms to choose in the corner, ticks an order may wait
+// How long a phone may be missing in a fight, in ms: at a time, and in the whole of it. Every time counts for a second at least, or a line that comes and goes would hold the ring still for ever.
+export const AT_ONCE = 10000, IN_ALL = 20000, LEAST = 1000;
+// Outside a fight a phone may be away longer: whoever has made a room goes to another app to send the invitation. When the friend is there already he does not wait as long; and after a fight, a minute.
+export const LOBBY = 600000, LOADING = 180000, PAUSE = 60000;
+// Whoever connects has a few seconds to say who he is; and a room where nobody fights is closed after a quarter of an hour, whoever is in it.
+const DOOR = 5000, FORGOTTEN = 900000, DOORS = 8;
 // In a fight a phone says something at least once a second: after this long without a word its line is gone, whether the
 // socket knows it or not, and nobody must be left to hit a boxer that cannot answer.
 const SILENT = 3000;
+const WORDS = 600; // messages outside a fight, from one fight to the next: each of them wakes the server
+const LONGEST = 1200000; // no fight lasts twenty minutes: a server that has forgotten one puts its room away then
 const CHOICES = ['ice', 'water', 'grit'];
 const SEATS = ['p', 'f'], other = (s) => (s === 'p' ? 'f' : 'p');
 const clean = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
 const gearOf = (g) => (Array.isArray(g) ? g.filter((x) => typeof x === 'string' && /^[gtbkwma]_[a-z]{1,20}$/.test(x)).slice(0, 7) : []);
+const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+const place = (who, conn, now) => ({ ...who, conn, tokens: 120, paced: now, words: 0, ready: false, again: false, choice: '', inbox: [], last: 0, ack: 0, slack: null, lost: 0, why: '', out: 0, used: 0, heard: now, silent: false, seen: null });
 
 export class Room {
-  /** token(): a secret for one seat; seed(): a number for one fight; rounds, roundTime: how long a fight is (the tests
-   *  make it short). */
-  constructor({ token = () => Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), seed = () => (Math.random() * 1e9) | 0, rounds = ROUNDS, roundTime = ROUND_TIME } = {}) {
-    Object.assign(this, { token, seed, rounds, roundTime, seats: { p: null, f: null }, match: null, state: 'waiting', since: 0, at: 0, acc: 0, events: [], until: 0, door: new Map() });
+  /** token(): a secret for one seat; seed(): a number for one fight, for the tests: without it every throw of the dice is a new one, and nobody can work out the next; rounds, roundTime: how long a fight is (the tests
+   *  make it short). kept: what record() has said, for a server that begins again; now: its clock. */
+  constructor({ token = () => crypto.randomUUID(), seed = null, rounds = ROUNDS, roundTime = ROUND_TIME, kept = null, now = 0 } = {}) {
+    Object.assign(this, { token, seed, rounds, roundTime, seats: { p: null, f: null }, match: null, state: 'waiting', since: 0, at: 0, acc: 0, events: [], until: 0, both: 0, end: null, nth: 0, arena: 0, spent: false, door: new Map() });
+    if (!kept) return;
+    Object.assign(this, { state: kept.state, since: kept.since, end: kept.end, nth: kept.nth, arena: kept.arena, at: now }); for (const x of SEATS) if (kept.seats[x]) { const { ready, again, lost, ...who } = kept.seats[x]; this.seats[x] = Object.assign(place(who, null, now), { ready, again, lost: lost || now || 1, why: 'line' }); }
+    if (this.state === 'playing') this.annul('server', now); // the fight was in the memory of a server that is no longer there: nobody has lost it
   }
   /** Nobody is here, at the door or expected back. As long as somebody is, tick() has to be called: often while the state is
-   *  'playing', once a second otherwise. */
+   *  'playing', otherwise when next() says. */
   get empty() { return !this.door.size && !SEATS.some((s) => this.seats[s]); }
-  /** How long a phone that has gone quiet is waited for. */
-  get grace() { return this.state === 'playing' ? COME_BACK : this.state === 'over' ? PAUSE : LOBBY; }
+  /** What a server must remember to go on after a sleep, or after it has been put on again: who is in here and in what state, never the fight itself. null: nothing. */
+  record() { if (!SEATS.some((x) => this.seats[x])) return null; const seats = {}; for (const x of SEATS) { const s = this.seats[x]; seats[x] = s && { boxer: s.boxer, name: s.name, gear: s.gear, token: s.token, ready: s.ready, again: s.again, lost: s.lost }; } return { state: this.state, since: this.since, end: this.end, nth: this.nth, arena: this.arena, seats }; }
+  /** After a sleep: this connection was that seat's (its token), or somebody at the door. */
+  rejoin(conn, { token = '', at = 0, make = false }) { const x = token && SEATS.find((k) => this.seats[k]?.token === token); if (x) Object.assign(this.seats[x], { conn, lost: 0 }); else this.door.set(conn, { at, make }); }
+  /** The moment when something changes by itself, outside a fight. */
+  next() {
+    if (this.state === 'playing') return this.since + LONGEST; const l = [...this.door.values()].map((d) => d.at + DOOR); if (this.seats.p || this.seats.f) l.push(this.since + FORGOTTEN);
+    for (const x of SEATS) if (this.seats[x]?.lost) l.push(this.seats[x].lost + this.grace); return l.length ? Math.min(...l) + 1 : 0;
+  }
+  /** How long a phone that has gone quiet is waited for, outside a fight. */
+  get grace() { return this.state === 'over' ? PAUSE : this.state === 'loading' ? LOADING : LOBBY; }
   seatOf(conn) { return SEATS.find((s) => this.seats[s]?.conn === conn); }
   send(seat, msg) { try { this.seats[seat]?.conn?.send(msg); } catch { /* it has gone: leave() will say so */ } }
 
   // ---- coming and going ----------------------------------------------------------------------
+  /** Why a connection cannot even come to the door: '' it can. make: it wants a room of its own. */
+  shut(make) { return make ? (this.empty ? '' : 'taken') : !this.seats.p ? 'none' : this.door.size >= DOORS ? 'full' : ''; }
   /** A connection has been opened: whose it is, its first message will say. */
-  knock(conn, now) { this.door.set(conn, now); }
+  knock(conn, now, make = true) { this.door.set(conn, { at: now, make }); }
   refuse(conn, why) { this.door.delete(conn); try { if (why) conn.send({ t: 'no', why }); conn.close(); } catch { /* gone already */ } }
   message(conn, msg, now) {
     if (!msg || typeof msg !== 'object') return;
@@ -43,57 +62,61 @@ export class Room {
     if (!seat) return msg.t === 'hello' ? this.hello(conn, msg, now) : undefined;
     const s = this.seats[seat];
     if (!this.pace(s, now)) return;
+    if (this.state !== 'playing' && ++s.words > WORDS) return this.quit(seat, now); // nobody has so much to say while he waits
     s.heard = now;
     if (s.silent) this.back(seat, now); // it was only the line, and it is back
     switch (msg.t) {
       case 'ping': return this.send(seat, { t: 'pong', c: +msg.c || 0 });
+      case 'p': return this.send(seat, { t: 'q' }); // the short knock of whoever waits: where the server sleeps, its answer comes without waking it (worker.js)
       case 'c': return this.command(seat, msg);
       case 'ready': s.ready = true; return this.begin(now);
       case 'corner': if (this.match?.phase === 'break' && CHOICES.includes(msg.choice)) { s.choice = msg.choice; this.send(other(seat), { t: 'chose' }); this.corner(now); } return;
-      case 'again': if (this.state === 'over') { s.again = true; this.send(other(seat), { t: 'again' }); if (SEATS.every((x) => this.seats[x]?.again)) this.load(now); } return;
-      case 'away': return msg.on ? this.state === 'playing' && this.lose(seat, now) : this.back(seat, now);
-      case 'bye': return this.quit(seat);
+      case 'again': if (this.state === 'over') { s.again = true; this.send(other(seat), { t: 'again' }); if (SEATS.every((x) => this.seats[x]?.again)) { if (this.spent) this.close('spent'); else this.load(now); } } return;
+      case 'away': return msg.on ? this.state === 'playing' && this.lose(seat, now, msg.why === 'load' ? 'load' : 'away') : this.back(seat, now);
+      case 'bye': return this.quit(seat, now);
     }
   }
   /** No more than sixty messages a second from anybody, with room for a burst. */
   pace(s, now) { s.tokens = Math.min(120, s.tokens + ((now - s.paced) / 1000) * 60); s.paced = now; if (s.tokens < 1) return false; s.tokens--; return true; }
   hello(conn, m, now) {
-    const no = (why) => this.refuse(conn, why);
+    const no = (why) => this.refuse(conn, why), make = !!m.create && this.door.get(conn)?.make !== false; // who has not said it at the door does not make a room
     if (m.v !== PROTOCOL) return no('version');
     if (m.token) {
       const seat = SEATS.find((x) => this.seats[x]?.token === m.token);
       if (!seat) return no('none');
-      const s = this.seats[seat]; try { s.conn?.close(); } catch { /* the old one */ }
-      this.door.delete(conn); s.conn = conn; s.seen = null; this.send(seat, { t: 'hi', seat, token: s.token });
-      if (this.match) this.send(seat, this.setup(seat, true));
+      const s = this.seats[seat], was = s.conn; this.door.delete(conn); s.conn = conn; s.seen = null; if (was) this.refuse(was, 'moved'); // the same place from another page: the last one that asks has it
+      this.send(seat, { t: 'hi', seat, token: s.token }); if (this.state !== 'waiting') this.send(seat, this.setup(seat, true)); if (this.state === 'over') this.send(seat, { ...this.told(seat), late: true });
+      if (m.load && this.state === 'playing') { s.heard = now; s.silent = false; this.lose(seat, now, 'load'); this.flush(); return this.tell(seat); } // he is here, and he has to put the fight together again: it goes on when he says that he sees it
       return this.back(seat, now);
     }
     const boxer = String(m.boxer || '');
     if (!known(boxer)) return no('bad');
     const free = !this.seats.p ? 'p' : !this.seats.f ? 'f' : null;
-    if (m.create && free !== 'p') return no('taken');
-    if (!m.create && !this.seats.p) return no('none');
+    if (make && free !== 'p') return no('taken');
+    if (!make && !this.seats.p) return no('none');
     if (!free) return no('full');
     this.door.delete(conn); if (free === 'p') this.since = now;
-    this.seats[free] = { conn, boxer, name: clean(m.name), gear: gearOf(m.gear), token: this.token(), tokens: 120, paced: now, ready: false, again: false, choice: '', inbox: [], last: 0, ack: 0, slack: null, lost: 0, heard: now, silent: false };
+    this.seats[free] = place({ boxer, name: clean(m.name), gear: gearOf(m.gear), token: this.token() }, conn, now);
     this.send(free, { t: 'hi', seat: free, token: this.seats[free].token });
     if (free === 'f') this.load(now);
   }
   who(seat) { const s = this.seats[seat]; return { boxer: s.boxer, name: s.name, gear: s.gear }; }
-  setup(seat, resume = false) { return { t: 'go', seat, resume, seed: this.seedNow, rounds: this.rounds, roundTime: this.roundTime, me: this.who(seat), foe: this.who(other(seat)) }; }
+  setup(seat, resume = false) { return { t: 'go', seat, resume, n: this.nth, arena: this.arena, rounds: this.rounds, roundTime: this.roundTime, me: this.who(seat), foe: this.who(other(seat)), ...(resume && this.state === 'over' && { over: true }) }; }
   /** Both are here: a new fight is prepared, and it starts when both phones have it on their screens. */
   load(now) {
+    this.state = 'loading'; this.nth++; this.match = this.end = null; this.events = []; this.since = this.at = now; this.acc = this.both = 0; this.arena = Math.floor(dice() * 1000);
+    for (const seat of SEATS) { const s = this.seats[seat]; Object.assign(s, { ready: false, again: false, choice: '', inbox: [], last: 0, ack: 0, slack: null, lost: s.conn ? 0 : now || 1, why: 'line', out: 0, used: 0, words: 0, silent: false, seen: null }); this.send(seat, this.setup(seat)); } // whoever is away gets the whole time again, from the moment there is a fight to come back to
+    for (const seat of SEATS) if (this.seats[seat].lost) this.tell(other(seat));
+  }
+  /** The two boxers in the ring. It is built at the bell: until then there is nothing that a server which falls asleep could forget. */
+  ring() {
     const a = fighter(this.seats.p.boxer), b = fighter(this.seats.f.boxer);
-    this.seedNow = this.seed();
-    this.match = new Match({ player: a.spec, rival: b, playerSouth: a.south, size: { p: a.size, f: b.size }, seed: this.seedNow, rounds: this.rounds, roundTime: this.roundTime });
-    this.match.stand(2.9 * (a.size + b.size) / 2);
-    this.state = 'loading'; this.events = []; this.since = this.at = now; this.acc = 0;
-    for (const seat of SEATS) { const s = this.seats[seat]; Object.assign(s, { ready: false, again: false, choice: '', inbox: [], last: 0, ack: 0, slack: null, lost: s.conn ? 0 : now || 1, silent: false, seen: null }); this.send(seat, this.setup(seat)); } // whoever is away gets the whole time again, from the moment there is a fight to come back to
-    for (const seat of SEATS) if (this.seats[seat].lost) this.send(other(seat), { t: 'wait', on: true, ms: this.grace });
+    this.match = new Match({ player: a.spec, rival: b, playerSouth: a.south, size: { p: a.size, f: b.size }, seed: this.seed ? this.seed() : 1, rounds: this.rounds, roundTime: this.roundTime }); if (!this.seed) this.match.rnd = dice;
+    this.match.stand(2.9 * (a.size + b.size) / 2); return this.match;
   }
   begin(now) {
     if (this.state !== 'loading' || this.paused || !SEATS.every((s) => this.seats[s]?.ready)) return;
-    this.match.start(); this.state = 'playing'; this.at = now; this.acc = 0; this.events.push(...this.match.drain()); this.flush();
+    this.ring().start(); this.state = 'playing'; this.since = this.at = now; this.acc = 0; this.events.push(...this.match.drain()); this.flush();
     for (const seat of SEATS) this.seats[seat].heard = now;
   }
 
@@ -113,24 +136,32 @@ export class Room {
   // ---- time ----------------------------------------------------------------------------------
   get paused() { return SEATS.some((s) => this.seats[s]?.lost); }
   tick(now) {
-    for (const [conn, at] of this.door) if (now - at > DOOR) this.refuse(conn);
-    if (this.state !== 'playing' && now - this.since > FORGOTTEN) return this.close('late');
-    if (this.state === 'playing') for (const seat of SEATS) { const s = this.seats[seat]; if (s && !s.lost && now - s.heard > SILENT) { this.lose(seat, now); s.silent = true; } }
-    for (const seat of SEATS) { const s = this.seats[seat]; if (s?.lost && now - s.lost > this.grace) return this.state === 'playing' ? this.forfeit(seat) : this.drop(seat); }
-    const m = this.match;
-    if (this.state !== 'playing' || !m) return void (this.at = now);
+    for (const [conn, d] of this.door) if (now - d.at > DOOR) this.refuse(conn);
+    if (this.state !== 'playing') {
+      if (now - this.since > FORGOTTEN) return this.close('late');
+      for (const seat of SEATS) { const s = this.seats[seat]; if (s?.lost && now - s.lost > this.grace) { this.drop(seat, now); break; } } return void (this.at = now);
+    }
+    const m = this.match, gone = Math.max(0, now - this.at); if (now - this.since > LONGEST) return this.annul('server', now);
+    for (const seat of SEATS) { const s = this.seats[seat]; if (!s.lost && now - s.heard > SILENT) { this.lose(seat, now, 'line'); s.silent = true; } }
+    if (this.paused) { this.at = now; if (m.phase === 'break') this.until += gone; return this.missing(gone, now); } // the seconds of the corner stand still too, and no more than that
     if (m.phase === 'break') { if (now > this.until) this.corner(now, true); return void (this.at = now); }
-    if (this.paused) return void (this.at = now);
-    this.acc += Math.min(0.25, Math.max(0, (now - this.at) / 1000)); this.at = now;
+    this.acc += Math.min(0.25, gone / 1000); this.at = now;
     while (this.acc >= DT && this.state === 'playing' && (m.phase === 'fight' || m.phase === 'count')) { this.acc -= DT; this.advance(now); }
   }
+  /** Somebody is missing, for so many ms more. While the other one waits for him his time runs; when nobody is here it does not run for either, and in the end nobody has won. */
+  missing(ms, now) {
+    if (SEATS.every((x) => this.seats[x].lost)) { if ((this.both += ms) > (SEATS.some((x) => this.seats[x].why === 'load') ? IN_ALL : AT_ONCE)) this.annul('both', now); return; }
+    const seat = SEATS.find((x) => this.seats[x].lost), s = this.seats[seat]; s.out += ms; s.used += ms; if (this.left(seat) < 0) this.forfeit(seat, s.used > IN_ALL ? 'all' : 'away', now);
+  }
+  /** What is left to whoever is missing, in ms: of the whole fight, and of this time. He who is putting the fight together again is here already: only the first counts. */
+  left(seat) { const s = this.seats[seat], all = IN_ALL - s.used; return s.why === 'load' ? all : Math.min(all, AT_ONCE - s.out); }
   advance(now) {
     const m = this.match;
     for (const seat of SEATS) { const s = this.seats[seat]; while (s.inbox.length && s.inbox[0].at <= m.ticks) { const o = s.inbox.shift(); give(m, m[seat], o.c, o.n); s.ack = o.n; } }
     m.step();
     const ev = m.drain(); this.events.push(...ev);
     if (m.phase === 'break') { this.until = now + CORNER; for (const seat of SEATS) { const s = this.seats[seat]; s.choice = ''; for (const o of s.inbox.splice(0)) s.ack = o.n; } }
-    if (m.phase === 'over') { this.state = 'over'; this.since = now; }
+    if (m.phase === 'over') this.over('', now);
     if (ev.length || (m.phase !== 'fight' && m.phase !== 'count') || m.ticks % SNAP_EVERY === 0) this.flush();
   }
   corner(now, late = false) {
@@ -140,57 +171,66 @@ export class Room {
     m.corner(this.seats.p.choice || 'water', this.seats.f.choice || 'water');
     this.events.push(...m.drain()); this.at = now; this.acc = 0; this.flush();
   }
-  /** The picture of the fight, to each from his own corner, with what has happened since the last one. */
+  /** The picture of the fight, to each from his own corner and with no more of the other than he can see, and what has happened since the last one. */
   flush() {
     const m = this.match, snap = snapshot(m), ev = this.events.splice(0);
     for (const seat of SEATS) {
       const s = this.seats[seat]; if (!s?.conn) continue;
-      const own = seat === 'p', now = own ? snap : mirror(snap), full = !s.seen;
-      this.send(seat, { t: 's', s: delta(s.seen, now), ...(full ? { full } : {}), ack: s.ack, slack: s.slack, ev: own ? ev : ev.map(mirrorEvent) }); s.slack = null; s.seen = now;
+      const own = seat === 'p', now = view(own ? snap : mirror(snap), feet(m, m[other(seat)])), full = !s.seen;
+      this.send(seat, { t: 's', s: delta(s.seen, now), ...(full ? { full } : {}), ack: s.ack, slack: s.slack, ev: (own ? ev : ev.map(mirrorEvent)).map(hearsay).filter(Boolean) }); s.slack = null; s.seen = now;
     }
   }
 
   // ---- trouble -------------------------------------------------------------------------------
-  /** A phone has gone quiet: the fight waits for it a while. */
-  lose(seat, now) {
-    const s = this.seats[seat]; if (!s || s.lost) return;
-    s.lost = now || 1; this.send(other(seat), { t: 'wait', on: true, ms: this.grace });
+  /** A phone has gone quiet: the fight waits for it a while. why: 'line' nobody hears it, 'away' it has gone behind another app, 'load' it is back and puts the fight together. */
+  lose(seat, now, why = 'line') {
+    const s = this.seats[seat]; if (!s) return; if (s.lost && s.why === why) return;
+    if (!s.lost) { s.lost = now || 1; s.out = this.both = 0; } else if (s.why === 'load') s.out = 0; s.why = why; this.tell(other(seat)); // he had come back, and has gone again
   }
+  /** What a phone must know of the other one: that it is missing, how long it may be, now and in the whole fight; or that it is here. */
+  tell(seat) { const o = this.seats[other(seat)]; if (!o) return; const play = this.state === 'playing'; this.send(seat, o.lost ? { t: 'wait', on: true, why: o.why, ms: Math.max(0, play ? this.left(other(seat)) : this.grace), ...(play && { all: Math.max(0, IN_ALL - o.used) }) } : { t: 'wait', on: false }); }
   back(seat, now) {
-    const s = this.seats[seat]; if (!s) return;
+    const s = this.seats[seat]; if (!s) return; const was = s.lost, play = this.state === 'playing';
     s.lost = 0; s.silent = false; s.heard = now; this.at = now; this.acc = 0;
-    if (!this.paused) this.send(other(seat), { t: 'wait', on: false });
-    if (this.match) this.flush();
-    if (this.match?.phase === 'break') this.until = now + CORNER;
+    if (was) { if (play) s.used += Math.max(0, LEAST - s.out); this.tell(other(seat)); if (play) this.send(seat, { t: 'back', all: Math.max(0, IN_ALL - s.used) }); } if (this.paused) this.tell(seat);
+    if (play && s.used > IN_ALL) return this.forfeit(seat, 'all', now); if (this.match && play) this.flush();
     this.begin(now);
   }
   /** The socket has closed: the seat is kept for a while, in case it was only the line. Who means to leave says `bye`. */
   leave(conn, now) {
     this.door.delete(conn);
     const seat = this.seatOf(conn); if (!seat) return;
-    this.seats[seat].conn = null; this.lose(seat, now);
+    this.seats[seat].conn = null; this.lose(seat, now, 'line');
   }
-  quit(seat) {
-    if (this.state === 'playing') return this.forfeit(seat);
-    this.drop(seat);
+  quit(seat, now) {
+    if (this.state === 'playing') return this.forfeit(seat, 'left', now);
+    this.drop(seat, now);
   }
   /** Outside a fight: a guest who leaves before it begins frees his corner for another; otherwise the room closes. */
-  drop(seat) {
+  drop(seat, now) {
     const mine = this.seats[seat]?.conn, waits = seat === 'f' && this.state !== 'over';
     this.seats[seat] = null; this.send(other(seat), { t: 'gone', wait: waits });
-    if (!waits) { const o = this.seats[other(seat)]; this.seats[other(seat)] = null; try { o?.conn?.close(); } catch { /* gone */ } }
-    this.state = 'waiting'; this.match = null;
+    if (!waits) { const o = this.seats[other(seat)]; this.seats[other(seat)] = null; try { o?.conn?.close(); } catch { /* gone */ } } else this.since = now;
+    this.state = 'waiting'; this.match = this.end = null;
     try { mine?.close(); } catch { /* gone */ }
   }
   /** Everybody out. why: what they are told. */
   close(why) {
     for (const seat of SEATS) { const s = this.seats[seat]; this.seats[seat] = null; if (s?.conn) this.refuse(s.conn, why); }
-    this.state = 'waiting'; this.match = null;
+    this.state = 'waiting'; this.match = this.end = null;
   }
+  /** The fight is over: what each of them is told of it, also if he comes back later. why: '' in the ring; 'left' one has walked out, 'away' or 'all' he has been missing too long; 'both' nobody was here any more; 'server' this one has begun again. */
+  over(why, now) {
+    const m = this.match, r = m?.result || { winner: null, how: 'NULLO', round: 0, time: 0, totals: null }, of = (b) => (b ? { landed: b.stat.landed, dodged: b.stat.dodged, parried: b.stat.parried, best: b.stat.best, downs: b.downs } : null);
+    this.state = 'over'; this.since = now; this.end = { r, why, p: of(m?.p), f: of(m?.f) }; for (const x of SEATS) { const s = this.seats[x]; if (s) { s.words = 0; if (s.lost) s.lost = now || 1; } this.send(x, this.told(x)); }
+  }
+  told(seat) { const { r, why, p, f } = this.end, own = seat === 'p'; return { t: 'end', why, r: own ? r : mirrorEvent({ ...r, ev: 'over' }), me: own ? p : f, foe: own ? f : p }; }
   /** Whoever does not come back, or walks out, has lost: the other one is told, and there is nothing left to do here. */
-  forfeit(seat) {
+  forfeit(seat, why, now) {
     const m = this.match;
     m.finish(other(seat), 'ABBANDONO'); this.events.push(...m.drain());
-    this.state = 'over'; this.seats[seat].lost = 0; this.flush(); this.drop(seat);
+    this.over(why, now); this.seats[seat].lost = 0; this.flush(); this.drop(seat, now);
   }
+  /** Nobody has won and nobody has lost. The places are kept: whoever comes back finds it written, and they can begin again. */
+  annul(why, now) { const m = this.match; if (m) { m.finish(null, 'NULLO'); this.events.push(...m.drain()); } this.over(why, now); if (m) this.flush(); }
 }

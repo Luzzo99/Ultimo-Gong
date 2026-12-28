@@ -9,7 +9,7 @@ const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 test('a room waits for its first words, the friend finds it, and it goes when it is left', { skip: !server && 'ws is not installed: npm install in server/' }, async () => {
   const S = await server.serve(0, { delay: 40 }), code = newCode(), open = [];
   const say = (msg) => new Promise((ok, no) => {
-    const ws = new WebSocket(`ws://127.0.0.1:${S.port}/r/${code}`); open.push(ws);
+    const ws = new WebSocket(`ws://127.0.0.1:${S.port}/r/${code}?v=${PROTOCOL}${msg.create ? '&new=1' : ''}`); open.push(ws);
     ws.onopen = () => ws.send(JSON.stringify(msg)); ws.onmessage = (e) => ok(JSON.parse(e.data)); ws.onerror = () => no(new Error('no connection'));
   });
   try {

@@ -8,7 +8,7 @@ import { scrapper } from './duel.mjs';
 export async function live({ url = 'ws://127.0.0.1:8787', seconds = 20, drop = true, log = console.log } = {}) {
   const code = newCode(), t0 = Date.now(), R = { rtts: [], snaps: 0, hits: 0, errors: [], over: null, ticks: [], dropped: false, returned: false };
   const phone = (i, hello = {}) => new Promise((ready, fail) => {
-    const ws = new WebSocket(`${url}/r/${code}`), P = { i, ws, match: hello.match || null, token: '', tapped: false };
+    const ws = new WebSocket(`${url}/r/${code}?v=${PROTOCOL}${i === 0 && !hello.token ? '&new=1' : ''}`), P = { i, ws, match: hello.match || null, token: '', tapped: false };
     P.send = (m) => ws.readyState === 1 && ws.send(JSON.stringify(m));
     ws.onopen = () => P.send({ t: 'hello', v: PROTOCOL, create: i === 0 && !hello.token, boxer: ['gru', 'p_nino'][i], name: `Prova ${i + 1}`, ...(hello.token ? { token: hello.token } : {}) });
     ws.onerror = () => fail(new Error('no connection to ' + url));
@@ -16,7 +16,7 @@ export async function live({ url = 'ws://127.0.0.1:8787', seconds = 20, drop = t
       const m = JSON.parse(e.data);
       if (m.t === 'no') return fail(new Error('refused: ' + m.why));
       if (m.t === 'hi') { P.token = m.token; ready(P); }
-      if (m.t === 'go') { if (!(m.resume && P.match)) { P.match = new NetMatch({ me: fighter(m.me.boxer), them: fighter(m.foe.boxer), seat: m.seat, seed: m.seed, rounds: m.rounds, roundTime: m.roundTime, send: P.send }); P.send({ t: 'ready' }); } P.send({ t: 'ping', c: Date.now() }); }
+      if (m.t === 'go') { if (!(m.resume && P.match)) { P.match = new NetMatch({ me: fighter(m.me.boxer), them: fighter(m.foe.boxer), seat: m.seat, rounds: m.rounds, roundTime: m.roundTime, send: P.send }); P.send({ t: 'ready' }); } P.send({ t: 'ping', c: Date.now() }); }
       if (m.t === 's' && P.match) { P.match.receive(m); if (i === 0) { R.snaps++; if (P.match.phase === 'fight') R.ticks.push([Date.now(), P.match.ticks]); } }
       if (m.t === 'pong') { const rtt = Date.now() - m.c; R.rtts.push(rtt); if (P.match) P.match.rtt = P.pinged ? P.match.rtt * 0.8 + rtt / 5000 : rtt / 1000; P.pinged = true; }
       if (m.t === 'wait' && P.match) P.match.paused = m.on;
