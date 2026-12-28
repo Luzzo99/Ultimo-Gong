@@ -1,4 +1,99 @@
-# ULTIMO GONG 2.0 – Grafica e fluidità
+# OATH OF THE RING – Grafica e fluidità
+
+Due parti: qui sotto il lavoro del 28 dicembre 2026 su pugili, guantoni, luci, arene, pubblico e colpi; dopo, la consegna di
+prima su definizione dell'immagine e ritmo, che vale ancora.
+
+## Grafica al massimo, 28 dicembre 2026
+
+![Prima a sinistra, dopo a destra: viso, guantoni, arena, un colpo](img/grafica-2.jpg)
+
+La richiesta era la grafica più bella possibile senza perdere fluidità. La regola seguita: niente di nuovo se prima non si libera
+il posto. Prima è stato tolto il lavoro che non si vedeva (cose disegnate due volte, coperte o fuori vista), poi il posto liberato è
+stato speso in luce, facce, cuciture e pubblico. Regole dell'incontro, comandi, telecamera e testi sono quelli di prima.
+
+### Che cosa cambia
+
+| | Prima | Adesso |
+| --- | --- | --- |
+| **Pelle** | Macchie rosse sotto le braccia e tra le scapole; il corpo sembrava staccato dal ring | La luce passa solo dove la pelle è sottile. Guantoni, avambracci e testa fanno ombra sul corpo da vicino, e il tappeto rimanda il suo colore sulle gambe |
+| **Sudore** | Una vernice uguale dappertutto | Cresce a isole (fronte, spalle, petto) con la fatica. Chi è asciutto non sembra unto |
+| **Facce** | Molti si somigliavano; occhi troppo bianchi | 59 avversari con la faccia spostata di pochi millimetri, ognuno a modo suo. Il tuo pugile e quelli creati da te non cambiano |
+| **Capelli e barba** | Contorno sbriciolato, barba a chiazze coi bordi strappati, puntini che formicolavano | Contorno intero, barbe chiuse a ciocche, attaccature diverse. La testa rasata ha l'ombra dei capelli tagliati |
+| **Bocca** | Il paradenti rifletteva oro e blu, e sul mento comparivano puntini scuri | Il dentro della bocca è buio e opaco; niente puntini |
+| **Guantoni** | Pelle a faccette, cuciture a tratti spezzati | Pelle con la sua grana, punti tutti uguali che seguono il filo. Riflettono la sala in cui sono: le sue lampade, i suoi schermi |
+| **Pantaloncini** | Tra le gambe si vedeva dentro la stoffa | Dentro è buio e il lembo gira tutto intorno alla gamba |
+| **Tela del ring** | Celle da pelle di guantone | Stoffa tessuta, scritte consumate, segni delle suole, angoli appena umidi |
+| **Luci** | Fasci appesi a metà aria, tagliati da un lato; grigio anche nelle sale buie | Ogni fascio parte da una lampada e sfuma da tutti e due i lati. Sono di meno, e il buio è più buio |
+| **Pubblico** | Metà non era mai stata disegnata, per un errore vecchio; gli altri stavano a dieci centimetri da terra | Ci sono tutti, con i piedi per terra, altezze e vestiti diversi; dalla seconda fila più di uno su tre è seduto |
+| **Un colpo** | Stella bianca davanti alla faccia, bordi rossi e blu su ring e gambe | Un lampo caldo largo quanto il guantone, che dura sei centesimi di secondo, e poche gocce nel verso del pugno. I bordi colorati restano solo molto lontano |
+| **Palestra** | I pugili non facevano ombra sul pavimento | Ombra della lampada e buio sotto le suole, anche per il sacco |
+| **Figurine** | | Tutte e 67 ridisegnate con le facce nuove |
+
+Il sangue non è cambiato: gli schizzi rossi restano spenti.
+
+### Che cosa vede ogni livello
+
+Quasi tutto vale per tutti e quattro i livelli. Il livello 1 non ha la foschia in alto e ha qualche fascio in meno. Il livello 4 ha in
+più un secondo riflesso stretto sul sudore: se le immagini arrivano tardi sparisce **prima** che il gioco abbassi la definizione, e non
+torna finché dura la scena.
+
+### Quanto costa
+
+Misure al computer, **senza scheda grafica e non su un telefono**: vale il confronto tra prima e dopo, non il numero in sé. Stesso
+incontro, stessa telecamera, 390 × 844 a tre punti per lato, i due giochi uno dopo l'altro nove volte. «Prima» è il gioco di oggi.
+
+| | Limite | Livello 1 | Livello 2 | Livello 3 | Livello 4 |
+| --- | --- | --- | --- | --- | --- |
+| Tempo di un'immagine, Mondiale | +5%, al livello 4 +20% | −26% | −23% | −25% | −26% |
+| Porto Vecchio | | −23% | −22% | −20% | −23% |
+| Teatro | | −24% | −25% | −24% | −25% |
+| Memoria delle immagini in un incontro | +12 MB | −3 MB | −7 MB | −12 MB | −12 MB |
+
+| | Limite | Prima | Adesso |
+| --- | --- | --- | --- |
+| Disegni per ogni immagine in un incontro | +6 | 53–57 | 46–51 |
+| Triangoli | | 398.700 | 381.000 |
+| Peso del gioco da scaricare | +2 MB | 14,7 MB | 14,3 MB |
+| Programmi grafici creati dopo il gong, tre incontri di fila | 0 | 0 | 0 |
+| Titolo, menu, palestra, sacco, colpitori: tempo di un'immagine | | | dal 9% al 19% in meno |
+| Corsa sul lungomare: tempo di un'immagine | | | 5–7% in meno, ma da una misura all'altra cambia molto |
+| Quanto cambia la testa di chi gioca tra due immagini vicine, mentre ci si muove (Arsenale, livello 4, su 255) | non di più | 6,7 | 3,7 |
+
+Il percorso dal tocco all'immagine è lo stesso di prima: nessun passaggio in più, e ogni immagine richiede meno lavoro. Il ritardo in sé
+non è stato misurato.
+
+### Che cosa non va ancora, o non si sa
+
+- **Su un telefono vero non l'ha vista nessuno.** Un computer senza scheda grafica fa pesare di più ciò che è coperto e ciò che riempie
+  lo schermo: su un iPhone il guadagno può essere più piccolo. Se le tue 40 immagini al secondo salgono, lo dirà solo il tuo telefono, in
+  **Opzioni › Prova di fluidità**.
+- **Il titolo arriva un po' più tardi**: tra il 3% e il 14% in due serie di sette aperture, cioè da un quarto di secondo a un secondo su
+  questo computer. Le teste nuove richiedono più lavoro prima di comparire. Dal pulsante all'entrata sul ring il tempo è lo stesso.
+- Al livello 1 la testa dell'avversario, che è lontana, formicola quanto prima.
+- All'Arsenale il pubblico si muove un po' più di prima tra due immagini vicine: ci sono più persone.
+- In un gancio, visto da dietro, l'avambraccio dell'altra mano resta nascosto e il gomito sembra un moncone. Succedeva già: dipende dalle
+  pose, che in questo lavoro non si toccavano.
+- Quando si vince, la spalla dello sconfitto può coprire un angolo dell'immagine. Anche questo c'era già.
+- Dal secondo incontro di fila un tabellone viene ancora preparato a incontro iniziato: uno per incontro, come prima.
+
+### Prove
+
+Le prove nuove tengono ferme le cose che si erano rotte o che potrebbero rompersi: nessuno del pubblico esce dalla sua sagoma, i bordi
+colorati toccano solo ciò che è lontano, la luce riflessa dai pugili resta quella con cui sono state scelte le carnagioni (entro il 5% in
+ogni sala), la corsa sul lungomare parte e finisce, gli effetti del livello 4 se ne vanno prima della definizione. Gli incontri giocati
+dal computer finiscono tutti come prima, colpo per colpo. Il gioco è stato aperto anche nel motore di Safari: negozio e un incontro,
+nessun errore.
+
+### File
+
+`web/src/skin.js`, `fighter.js`, `gear.js`, `hands.js` e `looks.js` (i pugili), `arena.js`, `halls.js`, `venue.js`, `ground.js` e
+`crowd.js` (le sale), `fx.js` e `stage.js` (colpi e immagine finita), `quality.js` (quello che le due metà leggono insieme). Se cambiano
+le persone del pubblico o le loro pose va rifatto `node tools/crowd_boxes.mjs`: una prova lo chiede. Prove in `tests/body.test.mjs`,
+`picture.test.mjs`, `quality.test.mjs` e `road.test.mjs`.
+
+---
+
+## La consegna di prima: definizione e ritmo
 
 > Questo è il rapporto com'era alla consegna. Il regolatore è stato poi rifatto: alleggerisce l'immagine solo se questo
 > la fa arrivare in tempo e su un telefono non scende sotto la qualità Leggera. Per il ritmo vale
@@ -9,7 +104,7 @@
 Questo passaggio non aggiunge contenuti: rende l'immagine più definita e il movimento più regolare, senza
 togliere niente ai telefoni meno potenti. Non cambia le regole del combattimento, i comandi o la carriera.
 
-## Che cosa cambia
+### Che cosa cambiava
 
 | Prima | Adesso |
 | --- | --- |
@@ -25,7 +120,7 @@ togliere niente ai telefoni meno potenti. Non cambia le regole del combattimento
 | A ogni immagine il programma delle ombre veniva ricalcolato da 4 a 10 volte | Mai, dopo il caricamento |
 | Il bordo delle ombre aveva una grana di puntini | Bordo morbido e pulito; ai livelli bassi costa meno di prima |
 
-## I quattro livelli
+### I quattro livelli
 
 | Livello | Punti disegnati per ogni punto della pagina | Punti sullo schermo | Ombre | Sfondo sfocato |
 | --- | --- | --- | --- | --- |
@@ -41,7 +136,7 @@ In **Opzioni > Grafica** si sceglie **Automatica** (consigliata), **Leggera** (l
 fisso). Dopo un incontro, in **Opzioni**, la riga «Fluidità nell'ultimo incontro» dice quante immagini al secondo sono
 arrivate, quante ne mostra lo schermo, il livello e le misure della scena e dell'immagine finita.
 
-## Misure
+### Misure
 
 Fatte su un computer senza scheda grafica: valgono i conteggi, non i tempi.
 
@@ -56,7 +151,7 @@ Fatte su un computer senza scheda grafica: valgono i conteggi, non i tempi.
 Della memoria usa e getta che resta, la gran parte sono numeri che il motore di Chrome mette da parte uno a uno e
 quello di Safari no: su iPhone è meno.
 
-### Le tre sale di una tappa sola
+#### Le tre sale di una tappa sola
 
 Miniera, casinò e Arsenale confrontati con l'Europa e l'America: stesso incontro fermo, stessa telecamera, livello 3,
 390 × 844. Cambia solo la sala, quindi i conteggi si possono confrontare.
@@ -71,7 +166,7 @@ Miniera, casinò e Arsenale confrontati con l'Europa e l'America: stesso incontr
 I tempi sono di un computer condiviso e oscillano: le cinque sale sono alla pari. Su un telefono vero non sono stati
 misurati. Ai livelli 1 e 4 i conteggi stanno nello stesso ordine.
 
-## Prove
+### Prove di allora
 
 - **214 test automatici**, tutti superati; 20 in più.
 - **23 sul ritmo**, con telefoni simulati: uno veloce sale al livello 4 e ci resta; uno medio si ferma appena sotto
@@ -86,7 +181,7 @@ misurati. Ai livelli 1 e 4 i conteggi stanno nello stesso ordine.
 - **WebKit**, il motore di Safari: palestra, incontro con gesti, pausa.
 - **Aggiornamento** dalla versione precedente con una carriera già iniziata: resta com'è.
 
-## Che cosa non è verificato
+### Che cosa non era verificato
 
 - **La fluidità su un iPhone vero.** Qui non c'è un telefono. Quello che è provato è il comportamento del regolatore
   con telefoni simulati e il fatto che niente venga più preparato a incontro iniziato. Il numero vero è nella riga
@@ -94,7 +189,7 @@ misurati. Ai livelli 1 e 4 i conteggi stanno nello stesso ordine.
 - **Quanto pesa il livello 4 sui telefoni più vecchi.** In automatico il gioco lo prova solo a bocce ferme e torna
   indietro se non regge.
 
-## File
+### File di allora
 
 `web/src/pacer.js` (il regolatore), `web/src/shade.js` (il bordo delle ombre), `web/src/stage.js` (risoluzione, nitidezza),
 `web/src/main.js` (il ciclo delle immagini e la preparazione), `tests/pace.test.mjs`, `tests/shade.test.mjs`.

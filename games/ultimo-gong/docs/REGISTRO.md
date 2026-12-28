@@ -51,6 +51,21 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   Safari (non su un iPhone vero).
 - Android e PC: solo avvio e combattimento, con dispositivi simulati.
 
+## Grafica al massimo, 28 dicembre 2026 (fatta, non ancora online)
+
+- **Pugili**: luce della pelle, sudore a isole, 59 facce diverse, capelli e barbe col contorno intero, guantoni con cuciture vere che
+  riflettono la sala, pantaloncini chiusi. **Sale**: fasci di luce morbidi che partono da una lampada, buio più profondo, tela tessuta,
+  pubblico al completo e con i piedi per terra (metà non era mai stata disegnata), ombre in palestra. **Colpi**: un lampo piccolo e caldo al
+  posto della stella bianca, niente bordi colorati su ring e pugili. Tutte e 67 le figurine ridisegnate.
+- Ogni immagine costa meno di prima a tutti e quattro i livelli: circa un quarto di tempo in meno in tre sale, 6 disegni in meno, fino a
+  12 MB di memoria in meno, 0,4 MB in meno da scaricare. Misurato al computer senza scheda grafica, **mai su un telefono**.
+- La revisione ha trovato una quindicina di difetti prima della pubblicazione. Il più grave fermava la corsa sul lungomare: corretto, con una
+  prova che lo tiene fermo. Corretti anche gli altri, tranne quelli scritti in fondo alla pagina della grafica.
+- Provato in Chrome e nel motore di Safari; 34 prove automatiche nuove. Gli incontri giocati dal computer finiscono
+  come prima.
+- Resta: il titolo arriva dal 3% al 14% più tardi; sapere sul tuo iPhone se le immagini al secondo salgono (**Opzioni › Prova di
+  fluidità**). Vedi [grafica](GRAFICA.md), con il prima e il dopo.
+
 ## Da sviluppare (documento «Oath of the Ring»)
 
 | Fase | Contenuto | Stato |
