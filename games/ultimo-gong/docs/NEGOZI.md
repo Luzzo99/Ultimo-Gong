@@ -287,10 +287,10 @@ Prima di rispondere, in Xcode: **Product > Archive**, poi **Generate Privacy Rep
 | ID utente (il codice del profilo online; arriva anche a Google insieme a un video premiato, per confermarlo) | far funzionare l'app | sì | no |
 | Cronologia degli acquisti | far funzionare l'app; statistiche, solo dopo il sì (che cosa è stato comprato e a che prezzo) | sì | no |
 | Contenuti di gioco (Coins, gemme, Monete comprate e portate in carriera, oggetti, allenamenti) | far funzionare l'app | sì | no |
-| Interazione con il prodotto (pagine aperte, incontri e allenamenti finiti, Monete, Coins e gemme usati, video guardati) | statistiche, solo dopo il sì; pubblicità | no | no |
+| Interazione con il prodotto (pagine aperte, incontri e allenamenti finiti, Monete, Coins e gemme usati, video guardati, negozio aperto, offerte viste, acquisti iniziati e come finiscono, obiettivi, mosse imparate, esito di una sfida, a che punto è la carriera, se la pubblicità è stata tolta) | statistiche, solo dopo il sì; pubblicità | no | no |
 | ID del dispositivo | pubblicità di altri, statistiche | sì | **sì**, se pubblichi il messaggio IDFA |
 | Dati pubblicitari | pubblicità di altri | sì | **sì**, come sopra |
-| Posizione approssimativa | la ricava Google dall'indirizzo di rete, per gli annunci | sì | come sopra |
+| Posizione approssimativa | la ricava Google dall'indirizzo di rete, per gli annunci e, dopo il sì, per le statistiche (**CONTROLLA** su `support.google.com/analytics/answer/11582702`) | sì | come sopra |
 | Diagnostica | la raccoglie la libreria degli annunci | no | no |
 
 Il file `ios/UltimoGong/PrivacyInfo.xcprivacy` deve dire le stesse cose di questa tabella: se cambia una, cambia l'altro.

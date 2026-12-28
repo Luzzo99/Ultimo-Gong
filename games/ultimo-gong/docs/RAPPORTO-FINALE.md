@@ -4,10 +4,10 @@
 
 ## In breve
 
-- **Il gioco si gioca tutto**: carriera, allenamenti, negozio, missioni, salvataggi. Nessun incontro chiede di spendere: ognuno di quelli che la carriera chiede è stato vinto da un giocatore automatico di bravura normale, senza comprare niente.
+- **Il gioco si gioca tutto**: carriera, allenamenti, negozio, missioni, salvataggi. Nessun incontro chiede di spendere: i 42 incontri che servono per arrivare all'ultimo li ha vinti tutti, entro sei tentativi ciascuno, un giocatore automatico di bravura normale, senza comprare niente e senza niente addosso.
 - **Non è pronto per essere venduto.** Mancano cose essenziali: nessuna delle due app è mai stata su un telefono vero, nessun annuncio e nessun acquisto sono mai passati da Google, nessuno ha ascoltato i suoni nuovi, i testi della legge non li ha letti un avvocato, e il pacchetto firmato per Google Play non si può fare senza i tuoi dati.
-- **Quanto è costruito e provato: <!-- totale -->85%**. Il conto è spiegato in fondo.
-- **Condizioni per dire «pronto per la vendita» (capitolo 22): ne sono rispettate <!-- condizioni -->10 su 16.**
+- **Costruito e provato fino in fondo: <!-- pieno -->71%. Contando mezzo quello che è a metà: <!-- totale -->85%.** Il conto è spiegato in fondo.
+- **Condizioni per dire «pronto per la vendita» (capitolo 22): ne sono rispettate <!-- condizioni -->6 su 16.** Le altre dieci sono a metà.
 - La carriera nuova, il negozio, le ricompense e le due app non sono online e non sono in nessun negozio. Sul sito c'è la grafica nuova con la carriera di prima.
 
 ### Che cosa serve da te
@@ -17,10 +17,11 @@
 | 1 | Un telefono Android, anche in prestito, e il tuo iPhone per un'ora | Velocità, calore, batteria, suoni, dita vere: da qui non si misurano. Sul tuo iPhone: un incontro, poi **Impostazioni > Prova di fluidità > Copia il rapporto**, e mandaci il testo |
 | 2 | Ascoltare i suoni, con le cuffie e senza | Nessuno lo ha ancora fatto: sono stati controllati solo i numeri |
 | 3 | Conti di Google Play e AdMob, identificativo definitivo dell'app, chiave della firma, un server | Senza, il pacchetto per il negozio non si può costruire e niente si può comprare. Passo per passo: [NEGOZI.md](NEGOZI.md) |
-| 4 | I tuoi dati per le pagine della legge, e un avvocato che le legga | Oggi c'è scritto che sono una bozza |
-| 5 | Le decisioni aperte sulle licenze | Sono sei, in fondo a [CREDITS.md](../CREDITS.md) |
-| 6 | Il sì per mettere online questa versione | Senza il tuo permesso non parte niente |
-| 7 | Tre scelte sul gioco | Due potenziamenti per incontro, o uno solo. Il video per rialzarsi dopo un KO, che parte solo se lo chiedi e con il ring fermo: hai chiesto anche niente pubblicità durante l'incontro, quindi serve la tua conferma. Un torneo anche nell'ultima divisione, oppure no |
+| 4 | Una quindicina di persone con un telefono Android | Un conto personale nuovo di Google Play, prima di pubblicare, deve fare una prova chiusa con almeno 12 persone iscritte per 14 giorni di fila. Cercale adesso: due settimane non si accorciano. **CONTROLLA** su `support.google.com/googleplay/android-developer/answer/14151465` se la regola è ancora questa e se vale per il tuo tipo di conto |
+| 5 | I tuoi dati per le pagine della legge, e un avvocato che le legga | Oggi c'è scritto che sono una bozza |
+| 6 | Le decisioni aperte sulle licenze e sui diritti del gioco | Sono sette, in fondo a [CREDITS.md](../CREDITS.md) |
+| 7 | Il sì per mettere online questa versione | Senza il tuo permesso non parte niente |
+| 8 | Tre scelte sul gioco | Due potenziamenti per incontro, o uno solo: con tutti gli aiuti un giocatore di bravura normale vince gli incontri più importanti 73 volte su 100 invece di 47 senza attrezzatura, 98 invece di 88 con la migliore (capitolo 10). Il video per rialzarsi dopo un KO, che parte solo se lo chiedi e con il ring fermo: hai chiesto anche niente pubblicità durante l'incontro, quindi serve la tua conferma. Un torneo anche nell'ultima divisione, oppure no |
 
 `node tools/ready.mjs`, dalla cartella del gioco, dice in ogni momento che cosa manca e in quale file va.
 
@@ -29,6 +30,14 @@
 - I pugili che entrano camminando sul ring, un segno proprio per ogni famiglia di mosse speciali, pose meno ferme (capitoli 4 e 9).
 - Le app che leggono il calore del telefono e il risparmio energetico, e la versione da negozio provata su un telefono simulato (capitoli 18, 20 e 21).
 - Le correzioni trovate dalle ultime due revisioni.
+
+### Che cosa possiamo ancora fare noi, senza i tuoi conti
+
+- Vedere un annuncio e un video con premio **di prova di Google** su un telefono Android simulato. I numeri di prova sono pubblici, il conto AdMob non serve. Finora non lo ha fatto nessuno.
+- Riprovare l'app per iPhone nel simulatore, appena GitHub dà un Mac.
+- Le immagini per Google Play e i numeri di questo rapporto, sulla versione finale.
+
+Per le prime due il lavoro va mandato su GitHub: serve il tuo sì.
 
 ### Nel gioco, ma non nel tuo documento
 
@@ -50,7 +59,7 @@
 | 7. Economia | 94% | Gemme da video e da acquisti: serve la rete | tu |
 | 8. Equipaggiamento | 100% | Niente di quello che chiede il documento | |
 | 9. Mosse speciali | 90% | Un segno e un suono per ogni famiglia | noi, in lavorazione |
-| 10. Potenziamenti | 93% | Provarli con dita vere | tu |
+| 10. Potenziamenti | 86% | Dire se aiutano troppo, provarli con dita vere | tu |
 | 11. KO | 92% | Il video vero | tu |
 | 12. Negozio | 91% | Gemme e Monete con soldi veri: spente | tu |
 | 13. AdMob | 68% | Conto AdMob, prova con annunci veri | tu |
@@ -59,10 +68,10 @@
 | 16. Audio | 59% | Qualcuno che ascolti | tu, poi noi |
 | 17. Salvataggi | 96% | Un aggiornamento vero dell'app | tu e noi |
 | 18. Prestazioni | 62% | Tutte le misure su telefoni veri | tu, poi noi |
-| 19. Privacy e requisiti | 70% | Avvocato, licenze, immagini | tu e noi |
-| 20. Prove | 90% | Telefoni veri, prove sulla versione finale | tu e noi |
+| 19. Privacy e requisiti | 70% | Avvocato, licenze, diritti del gioco, immagini | tu e noi |
+| 20. Prove | 88% | Telefoni veri, prove sulla versione finale, l'app per iPhone | tu e noi |
 | 21. Versione per il negozio | 75% | Pacchetto firmato | tu |
-| 22. Condizioni per finire | 81% | Sei condizioni su sedici sono a metà | tu e noi |
+| 22. Condizioni per finire | 69% | Dieci condizioni su sedici sono a metà | tu e noi |
 | 23. Questo rapporto | 89% | Numeri della versione finale | noi |
 
 ---
@@ -92,7 +101,7 @@
 | Pubblicità AdMob, acquisti nell'app | a metà × 2 | Scritti e spenti: capitoli 13 e 14 |
 | Audio realistico | a metà | Nessuno lo ha ancora ascoltato |
 | Animazioni fluide | a metà | Una misura sola, dal tuo video: circa 38-47 immagini al secondo invece di 60, con una versione di prima e mentre lo schermo veniva registrato |
-| Divertente anche senza spendere | a metà | Senza comprare niente si vincono tutti gli incontri che la carriera chiede: `tests/deck.test.mjs`. Se è divertente lo puoi dire solo tu |
+| Divertente anche senza spendere | a metà | Senza comprare niente si arriva fino all'ultimo incontro: `tests/deck.test.mjs`. Se è divertente lo puoi dire solo tu |
 
 **Percentuale: 86%.** È il riassunto degli altri capitoli e non entra nel totale.
 
@@ -138,7 +147,7 @@
 | Uno stile e una testa per ogni avversario | sì | `web/src/brain.js`, `web/src/traits.js`; `tests/mind.test.mjs` |
 | L'avversario usa pugni, combinazioni, parate, schivate e contrattacchi | sì | `tests/mind.test.mjs`, `tests/moves.test.mjs` |
 | Difficoltà che cresce | sì | Misurata con giocatori automatici di bravura diversa: `tests/ladder.mjs`, `tests/balance.mjs` |
-| Nessun acquisto obbligatorio | sì | Ogni incontro che serve ad andare avanti è stato vinto entro sei tentativi senza comprare niente: `tests/deck.test.mjs` |
+| Nessun acquisto obbligatorio | sì | I 42 incontri che servono per arrivare all'ultimo, uno per uno, vinti entro sei tentativi da un giocatore automatico di bravura normale. Non aveva niente addosso, neanche i pezzi che si vincono, e di mosse solo quelle imparate fin lì: `tests/deck.test.mjs` |
 | Una crescita, non una lista di incontri | sì | Mappa del mondo, titoli, sfide, libro della carriera, stagioni: `tests/world.test.mjs`, `tests/life.test.mjs` |
 
 **Percentuale: 97%.** Se vuoi un torneo anche nell'ultima divisione, dillo: è una decisione tua.
@@ -173,7 +182,7 @@
 | Pantaloncini: salute, resistenza, recupero | sì × 3 | Come sopra |
 | Stivali: velocità, schivata, equilibrio | sì × 3 | Come sopra |
 | Quattro rarità | sì | Comune, raro, epico, leggendario |
-| Modelli, materiali e colori | sì | La forma è una per tipo: cambiano materiali, colori e disegni |
+| Modelli, materiali e colori | sì | La forma è una per tipo: cambiano materiali, colori e disegni. Le fasce si vedono solo nel negozio e in Personalizzazione: sul ring stanno sotto i guantoni |
 | Bonus che funzionano davvero | sì | Ognuno cambia un numero dell'incontro, e chi non ha niente addosso combatte come prima: `tests/ring.test.mjs` |
 | Si vede addosso al proprio pugile | sì | `tests/equipment.test.mjs`, `tests/body.test.mjs` |
 | Confronto, inventario, indossare e togliere | sì × 4 | Prima di indossare un pezzo si legge che cosa cambia: `web/src/pages-career.js` |
@@ -184,12 +193,12 @@
 
 | Richiesta | Stato | Dove, e come lo sappiamo |
 | --- | --- | --- |
-| Animazioni dedicate | sì | 17 mosse speciali e 9 finali: `web/src/specials.js`, `web/src/moves.js` |
+| Animazioni dedicate | sì | 17 mosse speciali e 9 finali: `web/src/specials.js`, `web/src/moves.js`. Alcune serie e quasi tutte le finali cominciano con i pugni normali; l'ultimo colpo è sempre solo loro |
 | Effetti visivi | a metà | Le finali hanno inquadrature loro. Per le speciali luce e polvere sono le stesse per tutte: manca un segno proprio per ogni famiglia |
 | Effetti sonori | a metà | Il suono che annuncia la mossa è uno solo, uguale per tutte |
 | Danno, fiato, condizioni, tempo di recupero | sì × 4 | Si leggono nella pagina di ogni mossa: `tests/specials.test.mjs` |
 | Si ottengono con Monete e gemme, e con sfide e tornei | sì × 2 | `tests/deck.test.mjs`, `tests/divisions.test.mjs` |
-| Funzioni tattiche diverse | sì | Ognuna risponde a una difesa o a una combinazione diversa: [FIGHTFLOW.md](FIGHTFLOW.md) |
+| Funzioni tattiche diverse | sì | Le occasioni sono sei: quattro difese e due modi di chiudere una combinazione. Per ognuna ci sono due o tre mosse con effetti diversi, e scegli tu quale usare: [FIGHTFLOW.md](FIGHTFLOW.md) |
 
 **Percentuale: 90%.** Segno e suono per famiglia sono in lavorazione in un'altra cartella.
 
@@ -198,11 +207,22 @@
 | Richiesta | Stato | Dove, e come lo sappiamo |
 | --- | --- | --- |
 | Vita, fiato, barra speciale, adrenalina | sì × 4 | `web/src/boosts.js` |
-| Limitati e bilanciati | sì | Due per incontro. Quanto aiutano si misura con `node tests/worth.mjs 80 home` |
+| Limitati e bilanciati | a metà | Due per incontro. Quanto aiutano è misurato qui sotto; se è troppo o va bene lo decidi tu |
 | Non interrompono le animazioni | sì | `tests/ring.test.mjs` |
 | Non disturbano i comandi | a metà | Il segno è fuori dalla zona dei pugni: provato a dieci misure di schermo ([REGISTRO.md](REGISTRO.md)) e in `tests/ringside.test.mjs`. Con dita vere mai |
 
-**Percentuale: 93%.**
+**Percentuale: 86%.**
+
+Quante volte su 100 vince un giocatore automatico di bravura normale, senza mosse speciali, in sei degli incontri più importanti (i titoli di Europa, Stati Uniti e Asia, il mondiale, un campione di categoria e l'ultimo):
+
+| Che cosa usa | Senza niente addosso | Con la migliore attrezzatura |
+| --- | --- | --- |
+| Niente | 47 | 88 |
+| Due potenziamenti | circa 50 | circa 95 |
+| La rialzata dopo il KO | 61 | 97 |
+| Tutto insieme | 73 | 98 |
+
+Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è caso. La prima colonna si rifà con `node tests/worth.mjs 30 titles average '{}'`; per la seconda al posto di `{}` si scrive il massimo che ogni bonus può dare, che sta in `web/src/economy.js` alla voce `caps`.
 
 ## 11. KO
 
@@ -223,8 +243,8 @@
 | Guantoni, pantaloncini, stivali, mosse speciali | sì × 4 | `web/src/pages-money.js` |
 | Monete e gemme con soldi veri | a metà × 2 | Pronte e spente: si accendono con il server e il conto di Google Play |
 | Pacchetti, offerte | sì × 2 | In Monete o in gemme. Un'offerta a settimana, senza un tempo che scorre |
-| Prezzo, contenuto e statistiche sempre visibili | sì | `tests/pages.test.mjs` |
-| Prezzi in un posto solo | sì | `web/src/economy.js` per la carriera, `server/config.js` per i soldi veri. Si possono cambiare a distanza, con dei limiti |
+| Prezzo, contenuto e statistiche sempre visibili | sì | `tests/pages.test.mjs`. Quanto vale in euro un prezzo in gemme lo dice solo la Vetrina: nel negozio della carriera e sulla pagina del KO va aggiunto prima di accendere gli acquisti |
+| Prezzi in un posto solo | sì | `web/src/economy.js` per la carriera, `server/config.js` per i soldi veri. Quando ci sarà un server si potranno cambiare a distanza, con dei limiti |
 | Niente acquisti a sorpresa | sì | Di ogni cosa si vede prima che cosa si riceve |
 
 **Percentuale: 91%.**
@@ -233,15 +253,15 @@
 
 | Richiesta | Stato | Dove, e come lo sappiamo |
 | --- | --- | --- |
-| AdMob dentro l'app Android | a metà | `android/app/src/main/kotlin/oath/ring/Ads.kt`, con la libreria di Google. Si compila; non ha mai mostrato un annuncio di un conto vero |
+| AdMob dentro l'app Android | a metà | `android/app/src/main/kotlin/oath/ring/Ads.kt`, con la libreria di Google. Si compila. Non ha mai mostrato nessun annuncio, neanche quelli di prova di Google: le prove sui telefoni simulati rispondono «meno di 14 anni», e così gli annunci non partono |
 | Video per rialzarsi, per raddoppiare, per un premio | a metà × 3 | `web/src/ads.js`, `web/src/clips.js`, provati con un'app finta: `tests/ends.test.mjs`, `tests/seams.test.mjs` |
 | Annuncio a tutto schermo solo nei passaggi giusti | a metà | Dopo un incontro, tornando in palestra; mai nei primi due, mai dopo una cintura: `tests/ads.test.mjs` |
 | Niente pubblicità durante il combattimento | sì | `tests/ads.test.mjs` |
-| Numeri di prova in sviluppo, nessun numero inventato, sostituzione pronta | sì × 3 | `android/gradle.properties`. Senza i numeri veri la versione da negozio si ferma da sola |
+| Numeri di prova in sviluppo, nessun numero inventato nel progetto, sostituzione pronta | sì × 3 | `android/gradle.properties`. Senza i numeri veri la versione da negozio si ferma da sola. La macchina di GitHub ne usa di finti, solo per provare a costruirla |
 | Premio solo dopo la conferma | a metà | Provato con l'app finta; mai con la risposta vera di Google |
 | Errori, rete assente, annuncio che non c'è | a metà | Come sopra |
 
-**Percentuale: 68%.** Il codice c'è; la prova che conta no, perché serve il tuo conto AdMob. Guida: [NEGOZI.md](NEGOZI.md), passo 5.
+**Percentuale: 68%.** Il codice c'è, le prove che contano no. Un annuncio di prova di Google si può far comparire anche da qui; per quelli veri serve il tuo conto AdMob. Guida: [NEGOZI.md](NEGOZI.md), passo 5.
 
 ## 14. Acquisti nell'app
 
@@ -296,11 +316,11 @@
 | Tempi di caricamento | a metà | Misurati al computer, senza scheda grafica: circa 9 secondi |
 | Consumo della batteria | no | Serve un telefono |
 | Temperatura | no | Serve un telefono. Oggi il gioco non la legge |
-| Stabilità | a metà | Una carriera nuova, una vecchia e una finita percorse nel browser da un giocatore automatico, prima di unire la grafica: nessun errore ([REGISTRO.md](REGISTRO.md)). Su un telefono mai |
+| Stabilità | a metà | Una carriera nuova, una vecchia e una finita percorse fino in fondo nel browser da un giocatore automatico, prima di unire la grafica ([REGISTRO.md](REGISTRO.md)). Su un telefono mai |
 | Risoluzioni e dimensioni diverse | sì × 2 | Dal telefono più piccolo al tablet, nel browser |
 | Schermi con il taglio in alto | a metà | Solo con margini simulati |
 | Tocco | a metà | Dita simulate |
-| Qualità grafica che si sceglie | sì | Quattro livelli, e una regola che alleggerisce solo se serve: `tests/pace.test.mjs`, `tests/quality.test.mjs` |
+| Qualità grafica che si sceglie | sì | Automatica, Leggera o Alta. I livelli dentro sono quattro e l'automatica li percorre da sola, alleggerendo solo se serve: `tests/pace.test.mjs`, `tests/quality.test.mjs` |
 | I comandi vengono prima degli effetti | sì | [COMANDI-4.md](COMANDI-4.md) |
 | Pronto per iPhone | sì | L'app c'è già in `ios/`, e non blocca quella Android |
 
@@ -312,14 +332,14 @@
 | --- | --- | --- |
 | Identificativo dell'app configurabile | sì | `android/gradle.properties`, `ios/Config/App.xcconfig`. Quello definitivo lo scegli tu |
 | Icona, prima immagine all'apertura | sì × 2 | `store/play/img/icon-512.png`, `android/app/src/main/res` |
-| Nome e descrizione | sì | `store/play`, in italiano e in inglese. Ogni numero è contato dal codice: `tests/store.test.mjs` |
+| Nome e descrizione | sì | `store/play`, in italiano e in inglese. Ogni numero, scritto in cifre o in lettere, è contato dal codice: `tests/store.test.mjs` |
 | Immagini della pagina | a metà | `tools/store_shots.mjs` le fa da solo e controlla le misure. **[da rifare sulla versione finale]**: oggi non ce n'è nessuna nel progetto |
 | Materiale promozionale | a metà | L'immagine in evidenza la fa lo stesso programma. Nessun filmato |
 | Informativa sulla privacy | a metà | `web/src/legal.js`, `server/legale`. Bozza: mancano i tuoi dati e la lettura di un avvocato |
 | Consenso alla pubblicità | a metà | `web/src/privacy.js`, `android/app/src/main/kotlin/oath/ring/Consent.kt`. La finestra vera di Google non si è mai vista |
 | Dichiarazioni sui dati, classificazione dei contenuti | a metà × 2 | Bozze in [risposte.md](../store/play/risposte.md), ognuna con il posto del codice che la rende vera. Le confermi tu |
 | Configurazione di annunci e acquisti | a metà × 2 | Le guide ci sono: [NEGOZI.md](NEGOZI.md). I conti no |
-| Licenze verificate | a metà | [CREDITS.md](../CREDITS.md): quello che si poteva provare è provato, e la pagina «Crediti e licenze» ha i testi. Restano sei punti da confermare |
+| Licenze verificate | a metà | [CREDITS.md](../CREDITS.md): quello che si poteva provare è provato. La pagina «Crediti e licenze» ha il testo delle licenze che lo chiedono; delle librerie delle due app c'è solo il nome. Restano sette punti da confermare, tra cui di chi sono i diritti del gioco |
 | Documentazione tecnica | sì | La cartella `docs/` e i tre README |
 | Niente dichiarazioni inventate | sì | Quello che non è verificato è scritto come tale |
 
@@ -329,13 +349,13 @@
 
 | Richiesta | Stato | Dove, e come lo sappiamo |
 | --- | --- | --- |
-| Prove automatiche per combattimenti, tocco, animazioni, collisioni, avversari, KO, rialzata, Monete, gemme, inventario, attrezzatura, allenamenti, carriera, negozio, salvataggi | sì × 15 | Cartella `tests/`: **<!-- prove -->1238 prove, 0 fallite** **[da rifare sulla versione finale]** |
+| Prove automatiche per combattimenti, tocco, animazioni, collisioni, avversari, KO, rialzata, Monete, gemme, inventario, attrezzatura, allenamenti, carriera, negozio, salvataggi | sì × 15 | Cartella `tests/`: **<!-- prove -->1239 prove, 0 fallite** **[da rifare sulla versione finale]** |
 | Prove automatiche per pubblicità e acquisti | a metà × 2 | Ci sono, contro negozi e annunci finti |
-| Eseguite tutte, errori corretti | sì | [REGISTRO.md](REGISTRO.md) dice quali difetti sono stati trovati e corretti |
-| Versione di prova e versione da negozio costruite | a metà | Le costruiscono le macchine di GitHub (`.github/workflows/oath-android.yml`), quella da negozio con numeri inventati e senza firma. L'ultima volta è andato tutto bene: 28 dicembre, versione `93bb5a8`, che non aveva ancora la grafica e le pagine nuove. **[da rifare sulla versione finale]** |
-| Provata su dispositivi Android | a metà | Solo su telefoni simulati, con la stessa versione `93bb5a8`: su Android 16 si apre, si gioca, si gira e riparte con la carriera; su Android 7 dice di aggiornare il componente che manca. Nessun telefono vero |
+| Eseguite tutte, errori corretti | a metà | Quelle del computer sì, e [REGISTRO.md](REGISTRO.md) dice quali difetti hanno trovato. Una di quelle dell'app per iPhone è fallita, e la sua correzione non è mai stata provata: vedi sotto |
+| Versione di prova e versione da negozio costruite | a metà | Le costruiscono le macchine di GitHub (`.github/workflows/oath-android.yml`), quella da negozio con numeri inventati, senza firma e senza il controllo finale di Android per le versioni da negozio. L'ultima volta è andato tutto bene: 28 dicembre, versione `93bb5a8`, che non aveva ancora la grafica e le pagine nuove, i potenziamenti e la rialzata sul ring, l'incontro ripreso e i suoni nuovi. Il pacchetto per il negozio si costruisce, ma nessuno lo ha mai aperto. **[da rifare sulla versione finale]** |
+| Provata su dispositivi Android | a metà | Solo su telefoni simulati, con la stessa versione `93bb5a8`: su Android 16 l'app di prova si apre, si combatte per dieci secondi, si gira lo schermo e il gioco riparte con la carriera; su Android 7 dice di aggiornare il componente che manca. Nessun telefono vero |
 
-**Percentuale: 90%.** L'app per iPhone nel simulatore ha passato tutte le prove una volta, il 27 dicembre (versione `e64ddbb`); le due volte dopo, il 28, no. Va capito prima di pubblicarla.
+**Percentuale: 88%.** L'app per iPhone nel simulatore ha passato tutte le prove una volta, il 27 dicembre (`e64ddbb`). Il 28, sulla `93bb5a8`, è fallita due volte la stessa prova, quella che chiude e riapre l'app; il resto è passato. La causa probabile è il simulatore, che disegna senza scheda grafica. La correzione è scritta (`a1704a6`) ma non è mai stata provata: in sedici tentativi GitHub non ha dato un Mac.
 
 ## 21. Versione per il negozio
 
@@ -343,9 +363,9 @@
 | --- | --- | --- |
 | 1. Progetto completo e funzionante | a metà | Funziona; mancano le cose di questo rapporto |
 | 2. Codice organizzato | sì | [README.md](../README.md), «Cartelle» |
-| 3. Materiali e licenze documentati | a metà | [CREDITS.md](../CREDITS.md), con i suoi sei punti aperti |
-| 4. App Android di prova | a metà | La prepara GitHub in una bozza che vede solo chi può scrivere nel progetto, di nome `oath-android-prova`. L'ultima è della versione `93bb5a8` **[da rifare sulla versione finale]** |
-| 5. Pacchetto `.aab` per Google Play | no | Servono il nome definitivo, i numeri di AdMob e la tua chiave |
+| 3. Materiali e licenze documentati | a metà | [CREDITS.md](../CREDITS.md), con i suoi sette punti aperti |
+| 4. App Android di prova | a metà | La prepara GitHub in una bozza che vede solo chi può scrivere nel progetto, di nome `oath-android-prova`. L'ultima è della versione `93bb5a8`, senza le novità elencate al capitolo 20 **[da rifare sulla versione finale]** |
+| 5. Pacchetto `.aab` per Google Play | no | Servono il nome definitivo, i numeri di AdMob e la tua chiave. Quello di prova, senza firma, si costruisce, ma nessuno lo ha mai aperto |
 | 6. Configurazione della versione da negozio | sì | `android/app/build.gradle.kts`, con le regole che la fermano se manca un dato |
 | 7. Prove automatiche | sì | Capitolo 20 |
 | 8. Istruzioni per installare e compilare | sì | [README.md](../README.md), [android/README.md](../android/README.md) |
@@ -360,24 +380,24 @@
 
 | Condizione | Stato | Perché |
 | --- | --- | --- |
-| La carriera è giocabile | sì | Capitolo 5 |
-| I combattimenti funzionano | sì | Capitolo 3 |
+| La carriera è giocabile | sì | Capitolo 5. A metà lì ci sono solo i tornei, che nell'ultima divisione mancano |
+| I combattimenti funzionano | sì | Capitolo 3. A metà lì ci sono i suoni e la fluidità, non le regole |
 | L'intelligenza degli avversari funziona | sì | Capitolo 5 |
 | Allenamento e crescita funzionano | sì | Capitolo 6 |
-| Monete e gemme funzionano | sì | Capitolo 7 |
+| Monete e gemme funzionano | a metà | Quelle che si guadagnano giocando sì. Le gemme dei video e quelle comprate sono scritte e spente |
 | Attrezzatura e bonus funzionano | sì | Capitolo 8 |
-| Mosse speciali funzionano | sì | Capitolo 9 |
-| Il negozio funziona | sì | Quello della carriera. Quello con soldi veri è spento |
-| Salvataggi verificati | sì | Capitolo 17 |
+| Mosse speciali funzionano | sì | Capitolo 9. A metà lì ci sono il segno e il suono, non quello che fanno |
+| Il negozio funziona | a metà | Quello della carriera sì. Quello con soldi veri è spento e non è mai stato provato con un negozio vero |
+| Salvataggi verificati | a metà | Sì nel browser e nelle prove delle app. Un'app aggiornata davvero dal negozio non l'ha mai vista nessuno, e su iPhone la prova che chiude e riapre l'app non passa |
 | Pubblicità integrata e provata | a metà | Integrata; mai provata con Google |
 | Acquisti integrati e provabili | a metà | Integrati; si possono provare quando ci sono i conti |
-| Nessun errore grave noto | a metà | Niente che fermi il gioco, che si sappia. Restano senza spiegazione la fluidità del tuo video e le prove dell'app per iPhone non passate |
-| Versione da negozio costruita | a metà | Con numeri inventati e senza firma |
-| Prove eseguite | sì | Capitolo 20 |
-| Materiali e licenze verificati | a metà | Sei punti da confermare |
+| Nessun errore grave noto | a metà | Niente che fermi il gioco, che si sappia. La fluidità del tuo video non ha ancora una spiegazione; per la prova dell'app per iPhone che non passa c'è una causa probabile e una correzione mai provata |
+| Versione da negozio costruita | a metà | Con numeri inventati e senza firma, e nessuno l'ha mai aperta |
+| Prove eseguite | a metà | Quelle del computer sì. Mancano i telefoni veri, e le due app con la versione di adesso |
+| Materiali e licenze verificati | a metà | Sette punti da confermare |
 | Documenti e requisiti del negozio pronti | a metà | Bozze da confermare, immagini da fare |
 
-**Percentuale: 81%.** Ma qui la percentuale conta poco: il documento chiede tutte e sedici, e sei sono a metà. Per questo il gioco **non è finito**.
+**Percentuale: 69%.** Ma qui la percentuale conta poco: il documento chiede tutte e sedici, e dieci sono a metà. Per questo il gioco **non è finito**. Qui una condizione è «sì» solo se quello che resta a metà nel suo capitolo è come si vede o si sente, o un pezzo in più da decidere, e non se funziona.
 
 ## 23. Questo rapporto
 
@@ -398,14 +418,14 @@
 
 ## File creati e modificati
 
-Dal punto di ripristino del 27 dicembre: **<!-- file -->73 file nuovi e 286 cambiati** **[da rifare sulla versione finale]**. L'elenco preciso lo dà `git diff --stat ripristino-2026-12-27 HEAD -- games/ultimo-gong`, e il perché di ogni parte è in [REGISTRO.md](REGISTRO.md).
+Dal punto di ripristino del 27 dicembre: **<!-- file -->73 file nuovi e 287 cambiati** **[da rifare sulla versione finale]**. L'elenco preciso lo dà `git diff --stat ripristino-2026-12-27 HEAD -- games/ultimo-gong`, e il perché di ogni parte è in [REGISTRO.md](REGISTRO.md).
 
 | Cartella | Che cosa è cambiato |
 | --- | --- |
-| `web/src/` | Divisioni, economia, missioni, negozio e inventario della carriera, potenziamenti, KO con rialzata, incontro ripreso, sfida dal vivo, suoni, grafica, licenze |
-| `web/assets/` | Pugili, guantoni, manifesti e sale rifatti |
-| `server/` | Conti, acquisti, rimborsi, numeri che si cambiano a distanza, stanze per le sfide |
-| `android/`, `ios/` | Le due app: annunci, consenso, acquisti, salvataggio |
+| `web/src/` | Divisioni, economia, missioni, negozio e inventario della carriera, potenziamenti, KO con rialzata, incontro ripreso, sfida dal vivo, suoni, grafica di pugili, guantoni e sale, licenze |
+| `web/assets/` | 134 manifesti rifatti, una maschera, una licenza. Pugili, guantoni e sale sono cambiati nel codice, in `web/src/` |
+| `server/` | Stanze per le sfide dal vivo, Monete comprate portate in carriera, regole dei rimborsi, numeri della carriera che si cambiano a distanza. Conti, acquisti e il resto dei rimborsi erano già scritti prima |
+| `android/`, `ios/` | Prove, istruzioni e nomi dei prodotti. Il codice di annunci, consenso, acquisti e salvataggio era già scritto prima di questo punto |
 | `tests/` | Una prova per ogni parte |
 | `store/`, `tools/` | Pagina di Google Play, immagini, icona, elenco di quello che manca |
 
@@ -414,16 +434,19 @@ Dal punto di ripristino del 27 dicembre: **<!-- file -->73 file nuovi e 286 camb
 1. Nel tuo video il gioco va a circa 38-47 immagini al secondo, e non sappiamo perché. Era una versione di prima e lo schermo veniva registrato: dopo le correzioni nessuno lo ha più misurato.
 2. L'apertura è più lunga di prima: circa 9 secondi contro 6, misurati al computer senza scheda grafica.
 3. I suoni nuovi non li ha ascoltati nessuno, e nessun controller vero è mai stato collegato.
-4. Le ultime due prove dell'app per iPhone nel simulatore non sono passate.
+4. L'app per iPhone nel simulatore: la prova che la chiude e la riapre è fallita due volte su due, il 28 dicembre. Tutte le altre sono passate. La causa probabile è il simulatore, che disegna senza scheda grafica; la correzione è scritta e non è mai stata provata (capitolo 20).
 5. All'entrata sul ring, con il telefono in verticale, la scritta «In quest'angolo» con il tuo nome compare quando l'immagine mostra già l'altro pugile. È nella parte in lavorazione.
 6. Le app non leggono ancora il calore del telefono: il gioco si alleggerisce solo quando è in ritardo.
 7. Se carichi una versione senza conti e acquisti, l'informativa va riscritta per quella: i testi di oggi ne parlano.
-8. Sei punti sulle licenze da confermare, tra cui il nome del gioco mai cercato nei registri dei marchi e il progetto pubblico con una licenza che permette a tutti di copiarlo.
+8. Sette punti sulle licenze da confermare, tra cui il nome del gioco mai cercato nei registri dei marchi, il progetto pubblico con una licenza che permette a tutti di copiarlo, e i diritti del gioco che non sono scritti da nessuna parte.
+9. Un prezzo in gemme mostra quanto vale in euro solo nella Vetrina. Nel negozio della carriera e sulla pagina del KO no: va aggiunto prima di accendere gli acquisti. **CONTROLLA** con l'avvocato se la legge lo chiede.
+10. Nessun annuncio è mai comparso sullo schermo di un telefono, neanche simulato e neanche di prova (capitolo 13).
 
 ## Come è fatto il conto
 
 - Ogni capitolo è diviso nelle richieste scritte nel tuo documento. Un sì vale 1, un «a metà» vale mezzo, un no vale 0. La percentuale è la somma divisa per il numero delle richieste.
+- In alto i totali sono due. Il primo conta solo i sì: è quello da guardare per sapere che cosa c'è davvero. Il secondo aggiunge mezzo per ogni «a metà».
 - «A metà» comprende tutto quello che è scritto e provato solo con sostituti: negozi finti, annunci finti, dita simulate. Per questo AdMob e acquisti sono bassi anche se il codice c'è.
-- Il totale è la media dei capitoli dal 3 al 21, con lo stesso peso. I capitoli 1, 2, 22 e 23 sono regole o riassunti e restano fuori, per non contare due volte.
-- Il conto lo rifà `node --test tests/report.test.mjs`: se cambi uno stato, dice quale percentuale va corretta.
-- Un totale alto non vuol dire che manca poco: quello che resta è proprio la parte che decide se si può vendere, e in gran parte non dipende dal codice.
+- I due totali sono la media dei capitoli dal 3 al 21, con lo stesso peso. I capitoli 1, 2, 22 e 23 sono regole o riassunti e restano fuori, per non contare due volte.
+- Il conto lo rifà `node --test tests/report.test.mjs`: se cambi uno stato, dice quale percentuale va corretta. Il numero delle prove e quello dei file invece sono copiati a mano dall'ultima volta: quella prova guarda solo che qui e in [REGISTRO.md](REGISTRO.md) ci sia lo stesso.
+- Un totale alto non vuol dire che manca poco: quello che resta è proprio la parte che decide se il gioco può andare nei negozi, e in gran parte non dipende dal codice.

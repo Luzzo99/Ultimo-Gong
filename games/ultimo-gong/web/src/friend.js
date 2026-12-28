@@ -262,7 +262,7 @@ export class Friend {
   }
   async share() {
     const S = this.s; if (!S) return;
-    const text = T.net.invite(S.code); let url = ''; try { const u = new URL(pageUrl()); u.hash = ''; u.search = ''; u.searchParams.set('sfida', S.code); url = u.href; } catch { /* an app, and no public address: the four letters are enough */ }
+    const text = T.net.invite(S.code); let url = ''; try { const u = new URL(pageUrl()); u.hash = ''; u.search = ''; u.searchParams.set('sfida', S.code); url = u.href; } catch { /* an app, and no public address: the six letters are enough */ }
     if ((await shell.share({ title: 'Oath of the Ring', text, ...(url && { url }) })) !== 'no') return;
     this.app.toast((await shell.copy(`${text} ${url}`.trim())) ? T.net.copied : url || S.code);
   }

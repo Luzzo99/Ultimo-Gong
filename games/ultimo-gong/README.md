@@ -134,7 +134,7 @@ Guantoni, calzoncini, stivaletti, calzettoni, fasce e accessori, con nomi e dise
 
 ## In palestra
 
-Undici esercizi da cinque livelli. I sette principali: sacco pesante, sacco veloce, pera veloce, sparring, corsa, riflessi, circuito completo; in più corda, colpitori, gambe, difesa. Ogni livello ha tre obiettivi, cioè tre stelle; il primo, il punteggio, apre il livello dopo. Le stelle valgono punti borsa e attrezzatura che non è in vendita. Ogni seduta porta esperienza e qualità a chi si allena: tu o un pugile che hai battuto. Le regole sono in [docs/FASE-3.md](docs/FASE-3.md) e in [docs/OATH-FASE-3.md](docs/OATH-FASE-3.md).
+Undici esercizi da cinque livelli. I sette principali: sacco pesante, sacco veloce, pera veloce, sparring, corsa, riflessi, circuito completo; in più corda, colpitori, gambe, difesa. Ogni livello ha tre obiettivi, cioè tre stelle; il primo, il punteggio, apre il livello dopo. Le stelle valgono Monete e attrezzatura che non è in vendita. Ogni seduta porta esperienza e qualità a chi si allena: tu o un pugile che hai battuto. Le regole sono in [docs/FASE-3.md](docs/FASE-3.md) e in [docs/OATH-FASE-3.md](docs/OATH-FASE-3.md).
 
 Sacco veloce, pera veloce, corda e corsa si giocano con due pollici, metà schermo ciascuno: da tastiera J o A a sinistra, L o D a destra.
 
@@ -210,4 +210,4 @@ Non ancora provato: il server con conti e acquisti su internet, annunci, consens
 
 ## Licenze
 
-Vedi [CREDITS.md](CREDITS.md): c'è anche l'elenco di quello che resta da confermare. Nel gioco sono in **Impostazioni > Crediti e licenze**, con il testo intero di ognuna.
+Vedi [CREDITS.md](CREDITS.md): c'è anche l'elenco di quello che resta da confermare. Nel gioco sono in **Impostazioni > Crediti e licenze**, con il testo di quelle che lo chiedono; delle librerie delle app c'è solo il nome.

@@ -13,7 +13,7 @@ nemmeno sul sito che è già online.
 
 Com'è adesso il gioco, come è stato provato e che cosa manca è nel [rapporto finale](RAPPORTO-FINALE.md). Che cosa devi creare e decidere tu, un passo alla volta, è in [NEGOZI.md](NEGOZI.md). Qui resta quello che riguarda la vendita.
 
-I capitoli da 1 a 5 raccontano com'era il progetto **prima** di cominciare questa fase, e sono rimasti com'erano. Sul sito non ci sono ancora né la carriera nuova, né il negozio, né gli acquisti.
+I capitoli da 1 a 5 raccontano com'era il progetto **prima** di cominciare questa fase, e sono rimasti com'erano, tranne il capitolo 5, la riga «Pubblicità» del capitolo 1 e il tempo dei verbi in due titoli, cambiati il 28 dicembre. Sul sito non ci sono ancora né la carriera nuova, né il negozio, né gli acquisti.
 
 | Parte | Adesso |
 | --- | --- |
@@ -126,12 +126,12 @@ un annuncio e 0,6 video a testa, il conto prudente è circa 230 € al mese. Con
 
 ### Le regole che non si toccano
 
-- La carriera si finisce senza comprare niente. Ogni mossa in vendita si impara anche vincendo un incontro preciso.
+- La carriera si finisce senza comprare niente. Ogni mossa in vendita si impara anche vincendo un incontro preciso, tranne due finali, Carillon e Saracinesca, che si prendono solo in negozio (in carriera anche con le Monete vinte).
 - Le mosse comprate valgono in carriera e negli incontri liberi. **Mai contro altre persone.**
 - Una mossa «maestro» colpisce più forte ma costa più grinta e lascia scoperti più a lungo. La differenza sulle vittorie va misurata e tenuta entro 3 punti su 100.
 - Nessun annuncio durante la ripresa, all'angolo, in allenamento, prima di un incontro, dopo una cintura.
 - I video premiati partono solo se il giocatore lo chiede. Uno solo si può chiedere a incontro aperto: quello per rialzarsi dopo un KO, a ring fermo, una volta per incontro.
-- Nessun premio a caso a pagamento. Il prezzo in gemme mostra anche quanto vale in euro.
+- Nessun premio a caso a pagamento. Nella Vetrina il prezzo in gemme mostra anche quanto vale in euro. Nel negozio della carriera e nella pagina del KO no: va aggiunto prima di accendere gli acquisti. **CONTROLLA** con l'avvocato se la legge lo chiede.
 - Sotto i 14 anni: niente pubblicità, niente statistiche, niente acquisti in denaro.
 
 ## 8. Che cosa deve creare il proprietario

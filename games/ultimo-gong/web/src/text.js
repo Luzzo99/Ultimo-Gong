@@ -496,7 +496,7 @@ export const T = {
   licences: {
     title: 'Di altri autori', say: 'Tocca una riga per leggere la sua licenza.', read: 'Leggi', wait: 'Un momento…', no: (f) => `Il testo non si è aperto. È nel gioco, nel file ${f}.`,
     what: { three: 'Disegna la scena in 3D', human: 'Il corpo di base, le forme del viso e le fotografie della pelle, rielaborati. Di Data Collection AB, Joel Palmius e Jonas Hauquier', earth: 'I contorni delle terre sul mappamondo', anton: 'Carattere delle insegne e delle scritte sul ring', barlow: 'Carattere dei titoli e dei testi', bowlby: 'Carattere di alcune scritte grandi e insegne', ultra: 'Carattere di alcune scritte e insegne' },
-    inside: 'Librerie di questa app', insideSay: 'Le librerie scritte nel progetto dell’app. Ognuna ha la sua licenza, che è nel suo pacchetto, e può portarne con sé altre.',
+    inside: 'Librerie di questa app', insideSay: 'Le librerie scritte nel progetto dell’app. Ognuna ha la sua licenza e può portarne con sé altre.',
   },
 
   /** Ada's lesson. steps: what she says; then: once the first half is done; keys: what does it on a keyboard. */

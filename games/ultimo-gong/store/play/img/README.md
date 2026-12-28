@@ -1,1 +1,1 @@
-Qui stanno solo le immagini fatte sulla versione che si carica: `node tools/store_shots.mjs store/play/img` (misure in `tools/store_rules.mjs`); l’icona la fa `python3 tools/build_icons.py`.
+Qui stanno solo le immagini fatte sulla versione che si carica: `node tools/store_shots.mjs store/play/img` (misure in `tools/store_rules.mjs`); l’icona la fa `python3 tools/build_icons.py`. Accanto resta `versione.json`, che dice da quale versione del gioco viene ogni immagine: non si carica, serve a `node tools/ready.mjs` per avvisare quando vanno rifatte.

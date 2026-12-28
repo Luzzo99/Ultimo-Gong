@@ -2,7 +2,7 @@
 // Usage: node tools/ready.mjs. It ends with 1 while something is missing.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { header, IMAGES, LANGS, off, TEXTS } from './store_rules.mjs';
+import { header, IMAGES, LANGS, off, TAKEN, TEXTS, version } from './store_rules.mjs';
 
 const ROOT = new URL('../', import.meta.url), TRIAL = '3940256099942544', APP = /^ca-app-pub-\d{16}~\d{10}$/, UNIT = /^ca-app-pub-\d{16}\/\d{10}$/, NAME = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/i, HTTPS = /^https:\/\/[^\s/]+\.[^\s/]+/;
 /** The text of a file of the project, or null if it is not there. */
@@ -43,8 +43,10 @@ export function missing(read = disk, size = picture) {
   const TITLES = { title: 'Il titolo', short: 'La descrizione breve', full: 'La descrizione lunga', notes: 'Le note della versione' }, TONGUE = { it: 'in italiano', en: 'in inglese' }, P = 'store/play'; for (const l of LANGS) for (const k in TEXTS) {
     const f = `${P}/${l}/${k}.txt`, w = (read(f) || '').trim(), n = [...w].length, what = `${TITLES[k]} per Google Play, ${TONGUE[l]}`; say(n && n <= TEXTS[k] && !/BOXING CHAMPION/i.test(w), !n ? what : n > TEXTS[k] ? `${what}: ${n} lettere, al massimo ${TEXTS[k]}` : `${what}: c’è un nome che non è quello del gioco`, f); say(!/\[(SE|IF) /.test(w), `${what}: le righe tra parentesi quadre. Ognuna resta senza parentesi, o se ne va, secondo quello che è acceso nella versione che si carica`, `${f}, parentesi`);
   }
+  const now = version(read('web/src/version.js')), taken = (() => { try { return JSON.parse(read(`${P}/img/${TAKEN}`)) || {}; } catch { return {}; } })();
   const SHOTS = { icon: 'L’icona per Google Play', feature: 'L’immagine in evidenza per Google Play', phone: 'Le schermate del telefono per Google Play', wide: 'Le schermate con il telefono girato', tab7: 'Le schermate del tablet piccolo', tab10: 'Le schermate del tablet grande' }; for (const [k, R] of Object.entries(IMAGES)) {
     const l = R.files.map((f) => [f, size(`${P}/img/${f}`)]).filter((x) => x[1]), made = k === 'icon' ? 'python3 tools/build_icons.py' : `node tools/store_shots.mjs, ${k}`; say(l.length >= R.least, R.least > 1 ? `${SHOTS[k]}: ne servono almeno ${R.least}, ce ne sono ${l.length}` : SHOTS[k], `${P}/img, ${made}`); for (const [f, p] of l) { const why = off(p, R); say(!why, `${SHOTS[k]}, ${f}: ${why}`, `${P}/img/${f}, ${made}`); }
+    const old = k === 'icon' ? [] : l.filter(([f]) => !now || taken[f] !== now); say(!old.length, `${SHOTS[k]}: ${old.length} su ${l.length} ${old.length > 1 ? 'sono' : 'è'} di un’altra versione del gioco, adesso è la ${now || 'versione senza nome'}`, `${P}/img, ${made}`);
   }
   return out;
 }

@@ -7,7 +7,7 @@ LA CARRIERA
 • Cinque divisioni e 81 incontri in giro per il mondo
 • Sette tornei a eliminazione, sfide con regole speciali, titoli da vincere e da difendere
 • 62 pugili inventati per questo gioco, ognuno con il suo stile: qualcuno impara le tue abitudini
-• Dopo il titolo mondiale le stagioni continuano
+• Dopo il titolo mondiale cominciano le stagioni, una dopo l’altra
 
 L’ANGOLO
 Tra una ripresa e l’altra scegli tu: ghiaccio, acqua o grinta. Con le monete vinte puoi aggiungere fino a due potenziamenti per incontro. E se finisci al tappeto, ti rialzi a forza di pollici.
@@ -23,7 +23,7 @@ LO STILE
 
 GIOCA CON UN AMICO
 Mandagli il tuo pugile in un messaggio: lo affronta sul suo telefono, guidato dal computer, e ti risponde.
-[SE LE SFIDE DAL VIVO SONO ACCESE] Oppure combattete dal vivo: uno dà un codice di quattro lettere, l’altro lo scrive.
+[SE LE SFIDE DAL VIVO SONO ACCESE] Oppure combattete dal vivo: uno dà un codice di sei lettere, l’altro lo scrive.
 
 SENZA RETE, SENZA OBBLIGHI
 La carriera si gioca e si finisce anche senza connessione e senza comprare niente. Nessun premio a caso a pagamento.

@@ -1,6 +1,6 @@
 # Crediti e licenze
 
-Codice, animazioni, musica, effetti sonori, attrezzatura, arene, manifesti, testi e personaggi sono originali di questo progetto e seguono la [licenza del repository](../../LICENSE). Persone e fatti sono inventati; Porto Cenere, palestre, arene e tornei anche. Le altre città sono vere.
+Codice, animazioni, musica, effetti sonori, attrezzatura, arene, manifesti, testi e personaggi sono originali di questo progetto e seguono la [licenza del repository](../../LICENSE). Di chi sono i diritti non è ancora scritto da nessuna parte: punto 7, in fondo. Persone e fatti sono inventati; Porto Cenere, palestre, arene e tornei anche. Le altre città sono vere.
 
 Nel gioco le licenze si leggono in **Impostazioni > Crediti e licenze**, anche senza rete. `node --test tests/licences.test.mjs` controlla che quella pagina, i file e questo documento dicano le stesse cose.
 
@@ -49,3 +49,5 @@ Quello che i file da soli non provano. Finché una riga resta qui, non dire che 
    le due cose che oggi lo usano (le scritte grandi durante l'incontro e le insegne di alcune sale).
 5. **Il nome Oath of the Ring.** Nessuno ha ancora cercato nei registri dei marchi (EUIPO, UIBM).
 6. **Il progetto è pubblico e la sua licenza è Apache 2.0**: chiunque può copiare gioco, disegni e suoni, anche per venderli. Se non è quello che vuoi, va deciso prima di pubblicare le app.
+7. **Di chi è il gioco.** Il progetto è una copia pubblica di una raccolta di un altro autore, e il file `LICENSE` porta il nome di quell'autore. Da nessuna parte c'è scritto di chi sono i diritti del gioco: va scritto prima di pubblicarlo, insieme al punto 6, e conviene farlo vedere all'avvocato. Se lo vuoi privato, a quanto scrive GitHub una copia pubblica resta
+   pubblica e serve un progetto nuovo: letto negli estratti di una ricerca, **CONTROLLA** su `docs.github.com/en/pull-requests/reference/forks`.

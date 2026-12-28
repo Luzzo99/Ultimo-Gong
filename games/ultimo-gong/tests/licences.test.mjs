@@ -8,13 +8,17 @@ import { INSIDE, OTHERS } from '../web/src/licences.js';
 import { Bridge, shell } from '../web/src/bridge.js';
 
 const { Ui } = await import('../web/src/ui.js'), ROOT = new URL('../', import.meta.url), read = (f) => fs.readFileSync(new URL(f, ROOT), 'utf8'), CREDITS = read('CREDITS.md');
-/** How each licence begins to be itself: words that are in its text and in no other. */
-const WORDS = { MIT: /Permission is hereby granted, free of charge, to any person obtaining a copy/, ISC: /Permission to use, copy, modify, and\/or distribute this software for any purpose\s+with or without fee/, 'SIL Open Font License 1.1': /SIL OPEN FONT LICENSE Version 1\.1/, 'Apache License 2.0': /Apache License\s+Version 2\.0, January 2004[\s\S]*END OF TERMS AND CONDITIONS/ };
+/** What each licence says, in this order, from its first words to its last: a text that was cut anywhere has lost one of these. */
+const WORDS = {
+  MIT: ['Copyright', 'Permission is hereby granted, free of charge, to any person obtaining a copy', 'The above copyright notice and this permission notice shall be included in', 'THE SOFTWARE IS PROVIDED "AS IS"', 'DEALINGS IN THE SOFTWARE.'], ISC: ['Copyright', 'Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee', 'THE SOFTWARE IS PROVIDED "AS IS"', 'PERFORMANCE OF THIS SOFTWARE.'],
+  'SIL Open Font License 1.1': ['Copyright', 'SIL OPEN FONT LICENSE Version 1.1', 'PREAMBLE', 'DEFINITIONS', 'PERMISSION & CONDITIONS', '1)', '2)', '3)', '4)', '5)', 'TERMINATION', 'DISCLAIMER', 'OTHER DEALINGS IN THE FONT SOFTWARE.'],
+  'Apache License 2.0': ['Apache License', 'Version 2.0, January 2004', '1. Definitions.', '2. Grant of Copyright License.', '3. Grant of Patent License.', '4. Redistribution.', '5. Submission of Contributions.', '6. Trademarks.', '7. Disclaimer of Warranty.', '8. Limitation of Liability.', '9. Accepting Warranty or Additional Liability.', 'END OF TERMS AND CONDITIONS', 'limitations under the License.'],
+}, whole = (t, lic) => new RegExp(`${WORDS[lic].map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')).join('[\\s\\S]*?')}\\s*$`).test(t);
 
 test('every licence in the game is on the page, once, and its text is whole and is that licence', () => {
   const all = fs.readdirSync(new URL('web/', ROOT), { recursive: true }).map((f) => `${f}`.replaceAll('\\', '/')).filter((f) => /licen[sc]e/i.test(f.split('/').pop()) && !f.endsWith('.js')).sort();
   assert.deepEqual(OTHERS.filter((x) => x.text).map((x) => x.text).sort(), all); assert.ok(all.length >= 6); assert.equal(new Set(OTHERS.map((x) => x.id)).size, OTHERS.length);
-  for (const x of OTHERS) { if (!x.text) { assert.equal(x.lic, 'CC0 1.0', `${x.id}: only what asks for nothing may come without its text`); continue; } assert.match(read(`web/${x.text}`), WORDS[x.lic], x.id); }
+  for (const x of OTHERS) { if (!x.text) { assert.equal(x.lic, 'CC0 1.0', `${x.id}: only what asks for nothing may come without its text`); continue; } const t = read(`web/${x.text}`); assert.ok(whole(t, x.lic), x.id); for (const cut of [0.2, 0.5, 0.9, 0.99]) assert.ok(!whole(t.slice(0, t.length * cut), x.lic), `${x.id}, cut`); assert.ok(!whole(t.slice(t.length * 0.5), x.lic), `${x.id}, without its beginning`); }
 });
 
 test('no typeface without its licence, and the versions are those that are really here', () => {
@@ -26,7 +30,7 @@ test('no typeface without its licence, and the versions are those that are reall
 test('CREDITS.md names all of them with the same licence, and keeps the list of what is still to be proved', () => {
   for (const x of OTHERS) { const row = CREDITS.split('\n').find((l) => l.startsWith('|') && x.name.split(', ').every((n) => l.includes(n)) && l.includes(x.lic)); assert.ok(row, `CREDITS.md: ${x.name}, ${x.lic}`); if (x.text) assert.ok(row.includes(x.text.split('/').pop()), `${x.id}: where its text is`); }
   for (const f of ['boxers.js', 'boxers2.js', 'maker.js', 'hands.js', 'head_a.png', 'head_b.png', 'head_c.png', 'body.png', 'skin_l.webp', 'skin_d.webp', 'face_l.webp', 'face_d.webp', 'world.js', 'halls/alba.webp', 'halls/nottedoro.webp']) { assert.ok(CREDITS.includes(f), `CREDITS.md does not say where ${f} comes from`); assert.ok(fs.existsSync(new URL(`web/assets/${f}`, ROOT)), f); }
-  const [, open] = CREDITS.split('## Da confermare prima di pubblicare'); assert.ok(open, 'the heading that tools/ready.mjs names'); for (const w of ['alba.webp', 'nottedoro.webp', 'Bowlby One', 'fotografie']) assert.ok(open.includes(w), `still to be proved: ${w}`);
+  const [, open] = CREDITS.split('## Da confermare prima di pubblicare'); assert.ok(open, 'the heading that tools/ready.mjs names'); for (const w of ['alba.webp', 'nottedoro.webp', 'Bowlby One', 'fotografie', 'librerie delle app', 'Di chi è il gioco']) assert.ok(open.includes(w), `still to be proved: ${w}`);
 });
 
 test('the libraries of the two apps are the ones of their build files, with those versions, on the page and in CREDITS.md', () => {
@@ -35,6 +39,7 @@ test('the libraries of the two apps are the ones of their build files, with thos
   assert.deepEqual([...INSIDE.android].sort(), want.sort());
   const pbx = read('ios/UltimoGong.xcodeproj/project.pbxproj'), swift = [...pbx.matchAll(/repositoryURL = "[^"]*\/([^/"]+)\.git";\s*requirement = \{\s*kind = \w+;\s*minimumVersion = ([\d.]+);/g)].map((m) => `${m[1]} ${m[2]}`); assert.equal(swift.length, 2); assert.deepEqual([...INSIDE.ios].sort(), swift.sort());
   for (const l of [...INSIDE.android, ...INSIDE.ios]) assert.ok(CREDITS.includes(`\`${l}\``), `CREDITS.md: ${l}`);
+  if (/excludes \+= setOf\([^)]*META-INF\/LICENSE/.test(gradle)) assert.doesNotMatch(T.licences.insideSay, /pacchett|testo|leggi/i, 'the build takes their texts out of the app: the page cannot say where they are');
 });
 
 /** The page drawn on nothing, on the site or inside an app. */
