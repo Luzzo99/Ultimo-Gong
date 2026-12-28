@@ -18,7 +18,7 @@ const bodyOf = (p) => [p.id, p.south ? 'S' : '', p.look.skin, p.look.eyes].join(
 export class Cast {
   constructor(stage) {
     this.stage = stage; this.key = ''; this.A = this.a = this.fa = null; this.bodies = [];
-    this.C = new Fighter('ada', ADA, { level: 1, hairLayers: stage.tier ? 8 : 6 });
+    this.C = new Fighter('ada', ADA, { level: 1, hairLayers: stage.own ? 8 : 6 });
     this.b = new Animator(this.C, { seed: 3 }); this.b.style = { ...this.b.style, bounce: 0.25, sway: 0.7, rate: 1.1 };
     this.fb = doll('f');
     this.gong = gongMesh(); this.bag = bagMesh(); this.rope = new Rope();
@@ -31,7 +31,7 @@ export class Cast {
     const key = bodyOf(p); if (this.key === key) { this.A.dress(p.look); return false; }
     const home = this.A && this.A.group.parent, i = this.bodies.findIndex((o) => o.key === key); if (home) home.remove(this.A.group);
     let one = this.bodies[i]; if (one) { this.bodies.splice(i, 1); one.A.dress(p.look); }
-    else { const A = new Fighter(p.id, p.look, { level: 1, hairLayers: this.stage.tier ? 9 : 6 }); one = { key, A, a: new Animator(A, { south: p.south, style: p.style, seed: 1 }), fa: doll('p', p.south) }; } // a boxer of the roster stands as he does in the ring
+    else { const A = new Fighter(p.id, p.look, { level: 1, hairLayers: this.stage.own ? 9 : 6 }); one = { key, A, a: new Animator(A, { south: p.south, style: p.style, seed: 1 }), fa: doll('p', p.south) }; } // a boxer of the roster stands as he does in the ring
     this.bodies.unshift(one); if (this.bodies.length > 2) this.bodies.pop().A.dispose();
     this.key = key; this.A = one.A; this.a = one.a; this.fa = one.fa; if (home) home.add(this.A.group);
     return true;
@@ -43,7 +43,7 @@ export class Cast {
     const old = this.bodies.shift(), home = old.A.group.parent, i = this.bodies.findIndex((o) => o.key === key); if (home) home.remove(old.A.group);
     if (i >= 0) this.bodies.splice(i, 1)[0].A.dispose(); // one of the same kept from before may be dressed or haired otherwise
     const paint = old.A.look.skin === p.look.skin && !old.A.bare ? old.A.handOver() : null, was = paint?.look;
-    const A = new Fighter(p.id, paint ? { ...p.look, hair: was.hair, beard: was.beard, browCol: was.browCol } : p.look, { level: 1, hairLayers: this.stage.tier ? 9 : 6, skin: paint?.mat });
+    const A = new Fighter(p.id, paint ? { ...p.look, hair: was.hair, beard: was.beard, browCol: was.browCol } : p.look, { level: 1, hairLayers: this.stage.own ? 9 : 6, skin: paint?.mat });
     if (paint) A.dress(p.look); // hair and beard as they are wanted now
     old.A.dispose();
     const one = { key, A, a: new Animator(A, { south: p.south, style: p.style, seed: 1 }), fa: doll('p', p.south) };

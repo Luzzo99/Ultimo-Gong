@@ -386,7 +386,7 @@ export class Arena {
     const look = GYMS[gym], A = (this.A = look ? { ...ARENAS[id], ...look.light } : ARENAS[id]);
     this.id = id; this.stage = stage; this.group = new THREE.Group(); this.owned = []; this.glows = []; this.t = 0; this.dim = 1; this.dimTo = 1;
     const add = (m) => { this.group.add(m); this.owned.push(m.geometry, m.material); if (m.material.map) this.owned.push(m.material.map); if (m.userData.tex) this.owned.push(m.userData.tex); this.glows.push(m); return m; };
-    const kit = new Kit(), low = stage.tier === 0;
+    const kit = new Kit(), low = (stage.own ?? stage.tier) === 0;
     A.build(kit, add, look || A.paint);
     const shine = A.beams.map((b) => ({ at: b.slice(0, 3), to: b.slice(3, 6), r: b[6] * WIDER, color: A.beam[0], k: (b[9] ?? A.beam[1]) / WIDER, sway: b[7] ?? 0, speed: b[8] ?? 0 })); let led = [];
     if (A.side) {
