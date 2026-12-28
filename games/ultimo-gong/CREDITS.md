@@ -2,15 +2,50 @@
 
 Codice, animazioni, musica, effetti sonori, attrezzatura, arene, manifesti, testi e personaggi sono originali di questo progetto e seguono la [licenza del repository](../../LICENSE). Persone e fatti sono inventati; Porto Cenere, palestre, arene e tornei anche. Le altre città sono vere.
 
-Materiale di altri autori:
+Nel gioco le licenze si leggono in **Impostazioni > Crediti e licenze**, anche senza rete. `node --test tests/licences.test.mjs` controlla che quella pagina, i file e questo documento dicano le stesse cose.
+
+## Materiale di altri autori, dentro il gioco
 
 | Cosa | Dove | Licenza |
 | --- | --- | --- |
-| Corpo di base e forme del viso e del corpo di [MakeHuman](https://github.com/makehumancommunity/makehuman), rielaborati | `web/assets/boxers.js`, maschere `head_a.png`, `head_b.png`, `body.png` | CC0 1.0 |
-| Fotografie della pelle di MakeHuman (`skin_young_caucasian_male2`, `skin_young_african_male`), rielaborate. Pubblicate nel settembre 2020 da Data Collection AB, Joel Palmius e Jonas Hauquier; copia usata: pacchetto npm `ara3d-data` 1.4.0 | `web/assets/skin_l.webp`, `skin_d.webp`, `face_l.webp`, `face_d.webp` | CC0 1.0 |
-| Coste e confini di [Natural Earth](https://www.naturalearthdata.com), semplificati e raggruppati per zona. Copia usata: pacchetto npm `world-atlas` 2 (ISC) | `web/assets/world.js` | Pubblico dominio |
-| [three.js](https://threejs.org) r187 | `web/vendor/` | MIT, testo in `three-LICENSE.txt` |
-| Anton, Bowlby One, Barlow Condensed | `web/fonts/` | SIL Open Font License 1.1, testi in `LICENSE-*.txt` |
-| Ultra | `web/fonts/` | Apache 2.0, testo in `LICENSE-ultra.txt` |
+| Corpo di base e forme del viso e del corpo di [MakeHuman](https://github.com/makehumancommunity/makehuman), rielaborati | `web/assets/boxers.js`, `boxers2.js`, `maker.js`, `hands.js`; maschere `head_a.png`, `head_b.png`, `head_c.png` | CC0 1.0. Lo scrive il programma stesso, nella versione 1.3.2: «The graphical assets bundled with MakeHuman have been released as CC0» (`makehuman/makehuman.py`) |
+| Fotografie della pelle di MakeHuman (`skin_young_caucasian_male2`, `skin_young_african_male`), rielaborate. Pubblicate nel settembre 2020 da Data Collection AB, Joel Palmius e Jonas Hauquier; copia usata: pacchetto npm `ara3d-data` 1.4.0 | `web/assets/skin_l.webp`, `skin_d.webp`, `face_l.webp`, `face_d.webp`, `body.png` | CC0 1.0, scritto nel file `LICENSE.txt` di quel pacchetto |
+| Coste e confini di [Natural Earth](https://www.naturalearthdata.com), semplificati e raggruppati per zona. Copia usata: pacchetto npm world-atlas 2.0.2 | `web/assets/world.js` | Pubblico dominio i contorni, ISC il pacchetto: testo in `web/assets/LICENSE-world-atlas.txt` |
+| [three.js r187](https://threejs.org) | `web/vendor/` | MIT, testo in `web/vendor/three-LICENSE.txt` |
+| Anton | `web/fonts/` | SIL Open Font License 1.1, testo in `LICENSE-anton.txt` |
+| Barlow Condensed | `web/fonts/` | SIL Open Font License 1.1, testo in `LICENSE-barlow-condensed.txt` |
+| Bowlby One | `web/fonts/` | SIL Open Font License 1.1, testo in `LICENSE-bowlby-one.txt` |
+| Ultra | `web/fonts/` | Apache License 2.0, testo in `LICENSE-ultra.txt` |
 
-Del programma MakeHuman sono stati usati solo i dati pubblicati come CC0, non il codice.
+Del programma MakeHuman sono stati usati solo i dati pubblicati come CC0, non il codice. I sei file dei caratteri sono, byte per byte, quelli dei pacchetti npm `@fontsource` 5.3.1: contengono solo le lettere latine e il taglio non è stato fatto qui.
+
+Il resto di `web/assets/` è fatto in questo progetto: guantoni, calzoncini, stivaletti, rilievo dei muscoli (`relief.webp`, `relief_h.png`), manifesti e icone, con i programmi di `tools/`. Fanno eccezione due immagini di cui non si sa: sono in fondo.
+
+Il server non è dentro il gioco. Quando gira su un computer per le prove usa `ws` (MIT, testo nel pacchetto). `android/gradlew` e il suo `gradle-wrapper.jar` sono di Gradle, Apache License 2.0: servono a costruire l'app e non ne fanno parte.
+
+## Le librerie delle due app
+
+I file dell'app dicono solo nome e versione: le librerie le scarica il programma che la costruisce, e qui non ci sono. Nella pagina del gioco si vedono solo dentro l'app che le ha.
+
+| App | Libreria | Dove è scritta |
+| --- | --- | --- |
+| Android | `androidx.activity:activity-ktx 1.13.1`, `androidx.core:core-ktx 1.19.1`, `androidx.fragment:fragment 1.9.2`, `androidx.webkit:webkit 1.18.0` | `android/gradle/libs.versions.toml` |
+| Android | `com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk 1.7.0`, `com.google.android.ump:user-messaging-platform 4.0.0`, `com.android.billingclient:billing 9.2.1`, `com.google.android.gms:play-services-auth-blockstore 16.4.0`, `com.google.android.play:review 2.0.2`, `com.google.firebase:firebase-analytics (firebase-bom 35.3.0)` | lo stesso file |
+| iPhone | `firebase-ios-sdk 13.3.0`, `swift-package-manager-google-mobile-ads 13.13.0`, o più recenti | `ios/UltimoGong.xcodeproj/project.pbxproj` |
+
+Ognuna può portarne con sé altre, come la libreria di base di Kotlin.
+
+## Da confermare prima di pubblicare
+
+Quello che i file da soli non provano. Finché una riga resta qui, non dire che le licenze sono a posto.
+
+1. **Le licenze delle librerie delle app.** Da questo computer i pacchetti non si aprono, quindi nella pagina del gioco c'è il nome di ognuna ma non la sua licenza. **CONTROLLA** sul pacchetto vero: per Android la riga `licenses` di ogni libreria su `maven.google.com`; per iPhone il file `LICENSE` di ogni pacchetto scaricato da Xcode (cartella
+   `SourcePackages/checkouts`). A memoria, quelle AndroidX e Firebase sono Apache 2.0, che chiede di portare con sé il testo, e quelle di Google per annunci, consenso, acquisti e servizi hanno condizioni di Google: non è una prova. Per Android esiste un'aggiunta di Google (`oss-licenses`) che scrive la pagina da sola: è una libreria in più e serve il tuo sì. In
+   `android/app/build.gradle.kts` la riga `packaging` toglie dall'app i file `META-INF/LICENSE*` e `NOTICE*`: i testi che servono vanno quindi rimessi nella pagina.
+2. **`web/assets/halls/alba.webp` e `web/assets/halls/nottedoro.webp`.** Sembrano fotografie del gioco, con i suoi pugili e le sue scritte, ma nessuna nota dice come sono state fatte. Si vedono solo nella Vetrina online, che è spenta. Rimedio: rifarle dal gioco prima di accenderla.
+3. **Le fotografie della pelle.** Sono di persone vere. Che siano CC0 lo dicono il pacchetto usato e il programma MakeHuman; la pagina originale da qui non si apre: **CONTROLLA** su `www.makehumancommunity.org`, alla voce sulla licenza. CC0 riguarda il diritto d'autore: del consenso di chi è stato fotografato non abbiamo trovato niente di scritto. Neanche la copia esatta
+   dei dati del corpo è annotata: `tools/mh.py` dice solo da dove prenderli.
+4. **Il nome del carattere Bowlby One.** La sua licenza riserva i nomi «Bowlby», «Bowlby One» e «Bowlby One SC»: una versione modificata non li può usare senza un permesso scritto, e quella con le sole lettere latine può essere considerata modificata. Nel pacchetto quel permesso non c'è. Le strade: chiederlo all'autore, usare il file intero, oppure scrivere con Anton
+   le due cose che oggi lo usano (le scritte grandi durante l'incontro e le insegne di alcune sale).
+5. **Il nome Oath of the Ring.** Nessuno ha ancora cercato nei registri dei marchi (EUIPO, UIBM).
+6. **Il progetto è pubblico e la sua licenza è Apache 2.0**: chiunque può copiare gioco, disegni e suoni, anche per venderli. Se non è quello che vuoi, va deciso prima di pubblicare le app.
