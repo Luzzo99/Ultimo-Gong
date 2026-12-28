@@ -454,7 +454,7 @@ export const HALLS = {
     ring: { mat: '#d2cdbf', line: '#0f1826', skirt: '#0f1826', ink: '#ffcf5a', side: 'TITOLO MONDIALE', words: ['TITOLO MONDIALE', 'STADIO DELLA LANTERNA'], pads: ['#c79a34', '#16325a', '#f7f1e0'], ropes: ['#ffcf5a', '#f7f1e0', '#ffcf5a', '#f7f1e0'], post: '#c79a34' },
     crowd: { seed: 17, key: '#ffecc8', keyK: 1.3, amb: '#2c3a58', rim: '#ffd890', rimK: 1.0, fog: '#0b1424', fade: [12, 30], round: 1.06, shirts: PEOPLE.night }, side: true, led: [[-8.4, 1.8, -10.2], [8.4, 1.8, -10.2], [-8.8, 1.8, 9.0], [8.8, 1.8, 9.0]], ledW: 5.0, wash: ['#ffd05a', '#6fb4ff'],
     fill(c) { c.ringside(); c.arc(5.95, 9.2, 0.62, F, 0.07, 0, PI * 2, 0.50); c.look.round = 1; c.look.empty = 0.08; for (let i = 0; i < 8; i++) { c.sit = i ? 2 : 1; c.arc(11.85 + i * 0.95, 11.85 + i * 0.95, 1, F + 1.0 + i * 0.5, 0, -PI / 2 + 0.56, PI * 1.5 - 0.56, 0.74); } },
-    beams: [[-3.4, 6.2, -3.0, -0.8, 0, -0.5, 2.2], [3.4, 6.2, 3.0, 0.8, 0, 0.5, 2.2], [3.4, 6.2, -3.0, 0.7, 0, -0.5, 2.1], [-3.4, 6.2, 3.0, -0.7, 0, 0.5, 2.1], [-9.5, 18, -33, -9.5, 15, -33, 4.5, 44, 0.55, 1.5]], beam: ['#ffe8b8', 0.32], dust: ['#ffe2a0', 1.2],
+    beams: [[-3.4, 6.2, -3.0, -0.8, 0, -0.5, 2.2], [3.4, 6.2, 3.0, 0.8, 0, 0.5, 2.2], [3.4, 6.2, -3.0, 0.7, 0, -0.5, 2.1], [-3.4, 6.2, 3.0, -0.7, 0, 0.5, 2.1], [-9.5, 18, -33, -9.5, 15.6, -33, 2.2, 15, 0.55, 1.2]], beam: ['#ffe8b8', 0.32], dust: ['#ffe2a0', 1.2],
   },
   miniera: {
     build: miniera, amb: ['#2a3338', '#1c1713'], fog: '#1c2226', exposure: 1.03, lift: '#05080a', gain: [1.01, 1.0, 0.99], sat: 0.95, key: ['#fff0da', 118], rims: [['#ffb45a', 3.0], ['#8fc4e8', 2.6]], hemi: ['#74848c', '#6a5038', 0.55], env: ['#ffb866', '#7fb0cc', '#4a4038'], steel: '#6d7f76',

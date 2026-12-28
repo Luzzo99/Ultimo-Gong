@@ -61,13 +61,14 @@ export class Beams {
     g.instanceCount = n;
     this.u = { uT: { value: 0 }, uDim: { value: 1 }, uWild: { value: 0 } };
     this.m = new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false, ...FAR.light,
-      vertexShader: `attribute vec4 iA, iB, iC; uniform float uT, uWild; varying vec2 vQ; varying vec3 vC, vP;
+      vertexShader: `attribute vec4 iA, iB, iC; uniform float uT, uWild; varying vec3 vQ, vC, vP;
         void main(){ float s = iC.w, id = float(gl_InstanceID), t = uT * abs(s) + id * 2.1; vec3 b = iB.xyz + vec3(sin(t), 0.0, cos(t * 0.83) * sign(s)) * iB.w * (1.0 + uWild * 1.5), d = b - iA.xyz; float L = length(d); d /= L;
           vec3 p = iA.xyz + d * L * position.y, w = normalize(cross(d, cameraPosition - p)); float r = mix(iA.w < 0.0 ? -iA.w * 0.6 : 0.10, abs(iA.w), position.y); // a negative width: light that comes in through a window, or haze that has no lamp
-          vQ = vec2(position.x, position.y); vP = p; float side = abs(dot(d, normalize(cameraPosition - iA.xyz)));
+          vQ = vec3(position.x * r, position.y, r); vP = p * min(1.0, 8.0 / L); float side = abs(dot(d, normalize(cameraPosition - iA.xyz)));
           vC = iC.rgb * (1.0 + uWild) * (1.0 - 0.75 * smoothstep(0.80, 1.0, side)); gl_Position = projectionMatrix * viewMatrix * vec4(p + w * position.x * r, 1.0); }`,
-      fragmentShader: `uniform float uT, uDim; varying vec2 vQ; varying vec3 vC, vP;
-        void main(){ float e = 1.0 - vQ.x * vQ.x, core = exp(-vQ.x * vQ.x * 7.0), s = 0.74 + 0.26 * sin(vP.x * 1.9 + vP.y * 1.3 - uT * 0.35) * sin(vP.z * 2.3 + vP.y * 0.7 + uT * 0.22), f = 1.0 - vQ.y;
+      fragmentShader: `uniform float uT, uDim; varying vec3 vQ, vC, vP;
+        void main(){ float x = vQ.x / vQ.z, e = max(0.0, 1.0 - x * x), core = exp(-x * x * 7.0), // divided here, not at the corners: a card that is narrow at one end would be soft on one side and cut on the other
+           s = 0.74 + 0.26 * sin(vP.x * 1.9 + vP.y * 1.3 - uT * 0.35) * sin(vP.z * 2.3 + vP.y * 0.7 + uT * 0.22), f = 1.0 - vQ.y;
           gl_FragColor = vec4(vC * (e * e * 0.55 + core * 0.45) * f * (0.35 + 0.65 * f) * smoothstep(0.0, 0.12, vQ.y) * s * uDim, 1.0); }` });
     this.mesh = new THREE.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
   }

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import './three.mjs';
 const THREE = await import('three'), { FAR, FINAL, TIERS } = await import('../web/src/stage.js'), { shadowMap } = await import('../web/src/shade.js'), { ORDER } = await import('../web/src/quality.js');
-const { boxes, cloth, Crowd } = await import('../web/src/crowd.js'), { ARENAS, mirror, thrown } = await import('../web/src/arena.js'), { groundMaterial, Shade } = await import('../web/src/ground.js'), { chairs } = await import('../web/src/venue.js'), { mulberry } = await import('../web/src/gear.js'), { Fx } = await import('../web/src/fx.js');
+const { boxes, cloth, Crowd } = await import('../web/src/crowd.js'), { ARENAS, mirror, thrown } = await import('../web/src/arena.js'), { groundMaterial, Shade } = await import('../web/src/ground.js'), { Beams, chairs } = await import('../web/src/venue.js'), { mulberry } = await import('../web/src/gear.js'), { Fx } = await import('../web/src/fx.js');
 
 const finite = (a, at) => { for (const v of a) if (!Number.isFinite(v)) assert.fail(`${at}: ${v}`); };
 const HALLS = Object.entries(ARENAS).filter(([, A]) => A.crowd);
@@ -107,4 +107,12 @@ test('the chairs of a hall: behind the rows and never where a television platfor
 
 test('edges are smoothed only where the picture is sharpened, only on what is near, and not at the lowest level', () => {
   assert.equal(TIERS[0].sharp, 0); const at = FINAL.indexOf('uSharp > 0.0'), use = FINAL.indexOf('uEdge * here.a'); assert.ok(at > 0 && use > at, 'inside the taps of the sharpening'); assert.ok(FINAL.indexOf('if (edge > 0.0)') > use, 'and its own taps only on an edge');
+});
+
+test('a beam is as soft on one side as on the other, from its narrow end to its wide one', () => {
+  const b = new Beams([{ at: [0, 5, 0], to: [0, 0, 1], r: 2, color: '#ffffff', k: 1 }, { at: [-9, 18, -33], to: [-9, 15, -33], r: 3, color: '#ffeecc', k: 0.5, sway: 15 }]); for (const k of ['iA', 'iB', 'iC']) finite(b.g.attributes[k].array, k);
+  assert.match(b.m.vertexShader, /vQ = vec3\(position\.x \* r, position\.y, r\)/); assert.match(b.m.fragmentShader, /vQ\.x \/ vQ\.z/, 'where it is across the beam is told by the point, not by the corners of the card');
+  // The same sum by hand: halfway along a card 0.1 wide at one end and 2 at the other, on the edge that both triangles of the card share and on its two borders.
+  const at = (y, u, tri) => { const w = tri ? [[-0.1, 0.1], [2, 2], [-2, 2]] : [[-0.1, 0.1], [0.1, 0.1], [2, 2]], q = tri ? [1 - y, (y * (1 + u)) / 2, (y * (1 - u)) / 2] : [(1 - y) * (1 - u) / 2, (1 - y) * (1 + u) / 2, y]; return q.reduce((a, k, i) => a + k * w[i][0], 0) / q.reduce((a, k, i) => a + k * w[i][1], 0); };
+  assert.ok(at(0.5, 1, true) > 0.85, 'the far border is a border also near the lamp'); assert.ok(at(0.5, -1, true) < -0.99);
 });
