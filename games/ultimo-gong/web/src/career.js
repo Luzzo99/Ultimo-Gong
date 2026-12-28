@@ -161,6 +161,7 @@ export function repair(raw, hired = NOBODY) {
   if (Array.isArray(raw.log)) s.log = raw.log.map(page).filter(Boolean).slice(-PAGES);
   if (raw.best && typeof raw.best === 'object') for (const d of DRILLS) if (raw.best[d]) s.best[d] = Math.round(num(raw.best[d], 0, 0, 100));
   const D = defaults(); for (const k in D) s.set[k] = typeof raw.set?.[k] === typeof D[k] ? (typeof D[k] === 'number' ? num(raw.set[k], D[k], ...(SPAN[k] || [0, 2])) : typeof D[k] === 'string' ? raw.set[k].slice(0, 400) : raw.set[k]) : D[k];
+  if (!('halves' in raw) && s.set.tSwap) s.set.tSplit = num(1 - s.set.tSplit, 0.5, ...LIMITS.tSplit); // it used to be the share of the legs, whichever side they were on: the line on the glass stays where he had put it
   return s;
 }
 

@@ -101,6 +101,10 @@ test('starting over wins over the career it deletes, on every device', () => {
   const d = new Career(memory(JSON.parse(JSON.stringify(old)))); d.adopt(fresh); assert.equal(d.s.name, 'Malik'); assert.equal(d.s.beaten.length, 0);
 });
 
+test('the line between the two halves stays where he had put it: it used to be the share of the legs, whichever side they were on', () => {
+  const at = (set, more = {}) => +repair({ v: 1, id: 'p_nino', name: 'Nino', set: { ctrl: 1, ...set }, ...more }).set.tSplit.toFixed(3); assert.equal(at({ tSwap: true, tSplit: 0.35 }), 0.65); assert.equal(at({ tSwap: true, tSplit: 0.6 }), 0.4); assert.equal(at({ tSwap: true }), 0.5); assert.equal(at({ tSwap: false, tSplit: 0.35 }), 0.35);
+  const once = repair({ v: 1, id: 'p_nino', set: { ctrl: 1, tSwap: true, tSplit: 0.35 } }); assert.equal(repair(JSON.parse(JSON.stringify(once))).set.tSplit, 0.65, 'once'); assert.equal(at({ tSwap: true, tSplit: 0.35 }, { halves: false }), 0.35, 'what he has chosen here is what he gets');
+});
 test('a career from before the gestures hears about them, and loses nothing', () => {
   const old = repair({ v: 1, id: 'p_nino', name: 'Nino', lesson: true, legs: true, pad: true, fights: 7, advice: 4, beaten: ['bullone', 'metronomo'], rec: { w: 2, l: 5, d: 0, ko: 1 }, set: { music: 0.4, grip: 1, sweep: 2, tMap: 'down:bodyR,long:upperL,up:cross', tSwap: true, tHold: 180 } });
   assert.deepEqual([old.swipe, old.halves, old.advice, old.set.music, old.set.tSwap, old.set.tHold, old.lesson, old.fights, old.beaten.length], [false, false, 10, 0.4, true, 180, true, 7, 2]); assert.deepEqual(parseSigns(old.set.tMap), {}, 'signs that are no more'); assert.ok(!('grip' in old.set) && !('sweep' in old.set) && !('legs' in old) && !('pad' in old), 'what is gone leaves no trace');

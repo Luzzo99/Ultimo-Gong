@@ -127,7 +127,7 @@ export class Rig {
     this.reach = this.len.armL + this.len.foreL;
     // World anchors other systems read: centre of the head, solar plexus, knuckles.
     this.anchor = { head: V(), body: V(), fistL: V(), fistR: V() };
-    this.aim = { L: { p: V(), w: 0 }, R: { p: V(), w: 0 } }; this.half = { L: 1, R: 1 };
+    this.aim = { L: { p: V(), w: 0, solid: V(), head: V(), seen: 0, r: 0, wall: 0, held: 0, slip: 0 }, R: { p: V(), w: 0, solid: V(), head: V(), seen: 0, r: 0, wall: 0, held: 0, slip: 0 } }; this.half = { L: 1, R: 1 };
     this.plant = { L: { x: 0, z: 0, yaw: 0 }, R: { x: 0, z: 0, yaw: 0 } };
     this.root = { x: 0, z: 0, yaw: 0, mirror: 1 };
     this.spring = { hed: V(), spn: V(), pel: V() }; // additive reactions, set by the animator
@@ -215,6 +215,7 @@ export class Rig {
       const aim = this.aim[c];
       const rise = Math.max(aim.w, aim.h || 0) * (aim.p.y - fist.y) + fist.y; // a hook is at the height of its target before it is on its way
       if (aim.w > 0 || aim.h > 0) fist.lerp(aim.p, aim.w).setY(rise);
+      if (aim.r > 0 || aim.held > 0) { const d = t1.subVectors(fist, aim.solid), f = d.x * sn + d.z * cs, i = aim.r * aim.r - d.lengthSq(), b = (aim.held = Math.max(aim.r > 0 && i > 0 ? f + Math.sqrt(f * f + i) : 0, aim.held - aim.slip)); fist.x -= sn * b; fist.z -= cs * b; } // a head is solid: the glove goes round it, on the side he comes from, and slides off it (slip: metres in this picture)
       const wrist = V().copy(fist).addScaledVector(dir, -this.len['hand' + s]);
       // an arm folds only so far: a hand too near its shoulder moves forward
       const folds = () => { t1.subVectors(wrist, p['arm' + s]); const near = 0.235 * k, d2 = t1.lengthSq(); if (d2 < near * near) { const f = t1.x * sn + t1.z * cs, m = Math.sqrt(f * f + near * near - d2) - f; wrist.x += sn * m; wrist.z += cs * m; } };

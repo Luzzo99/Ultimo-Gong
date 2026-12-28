@@ -111,6 +111,8 @@ export class Spar extends Floor {
   get half() { return this.open > 0 || !!(this.s && this.s.alone && this.mark); }
   /** What to draw now, with the hand it is about. */
   get show() { const s = this.s; return ((this.half && s.after) || s.show || []).map(([b, ...x]) => [b === 'hand' ? (this.side === 'R' ? 'right' : 'left') : b, ...x]); }
+  /** A swipe, where the feet were asked for: he had dragged at once, or let go, and that is a punch. rushed: when; a mistake that follows soon comes from there (rush). */
+  hasty() { if (!this.show.some(([b]) => b === 'leg')) return false; this.rushed = this.m.clock; this.emit('lessonWrong', { step: this.s, why: 'drag' }); return true; }
   /** Another punch than the one that was asked for: what was different in the gesture. half: the other half of the glass; still: a swipe for a tap; swipe: a tap for a swipe; slant, up, down: another way. */
   astray(e) {
     const [type] = this.s.want; if (e.type === type) return 'half';
@@ -118,13 +120,13 @@ export class Spar extends Floor {
   }
   next() {
     const s = (this.s = STEPS[++this.i]), { m, ada } = this; if (!s) return this.emit('lessonEnd');
-    Object.assign(this, { ok: false, t: 0, at: 1.5, tell: 1.35, did: null, open: 0, mark: null, n: 0 }); ada.walks = !s.marks && !s.tap; ada.far = 1.44;
+    Object.assign(this, { ok: false, t: 0, at: 1.5, tell: 1.35, did: null, open: 0, mark: null, n: 0, rushed: -9 }); ada.walks = !s.marks && !s.tap; ada.far = 1.44;
     if (s.alone && this.auto) { ada.walks = true; ada.far = 2.3; this.legs.clear(); this.last = [0, 0]; m.move(0, 0); } else if (s.marks) this.place(); this.emit('lesson', { id: s.id, step: s });
   }
   tap() { if (this.s && this.s.tap && this.t > 0.35) this.next(); }
   place() { this.mark = this.spot(...this.s.marks[this.n]); }
   done() { this.ok = true; this.mark = null; this.wait = 1.1; this.emit('lessonOk'); }
-  again(why) { this.t = 0; this.at = 1.3; this.did = null; this.open = 0; this.tell = Math.min(1.8, this.tell + 0.12); this.emit('lessonAgain', { why, step: this.s }); }
+  again(why) { this.t = 0; this.at = 1.3; this.did = null; this.open = 0; this.tell = Math.min(1.8, this.tell + 0.12); this.emit('lessonAgain', { why, step: this.s, rush: this.m.clock - this.rushed < 2.5 }); }
   /** Time passes: marks that are reached, punches that are due, answers that never come. */
   lead() {
     const s = this.s, { m } = this, { p, f } = m; if (!s) return; this.t += DT;
@@ -141,11 +143,11 @@ export class Spar extends Floor {
     if (s.foe && this.at > 1e8 && !f.act && !this.open) return this.again('other'); // it went by, but not in the way the lesson wants
     if (s.foe && !f.act && !this.open && this.t > this.at && m.gap < 1.75) { this.t = 0; this.at = 1e9; m.throwPunch(f, s.foe[0], s.foe[1], { tell: this.tell, commit: 0.36 }); }
   }
-  /** A gesture that does nothing, away from the middle, where a punch was asked for. */
-  empty() { const s = this.s; if (s && s.want && !this.ok) this.emit('lessonWrong', { step: s, why: s.loaded ? 'hold' : { hook: 'out', straight: 'still', upper: 'up', body: 'down' }[s.want[0]] }); }
+  /** A gesture that does nothing, away from the middle, where a punch or the feet were asked for. */
+  empty() { const s = this.s; if (!s || this.ok || this.hasty()) return; if (s.want) this.emit('lessonWrong', { step: s, why: s.loaded ? 'hold' : { hook: 'out', straight: 'still', upper: 'up', body: 'down' }[s.want[0]] }); }
   /** Was this what the lesson had asked for? */
   judge(e) {
-    const s = this.s, { m } = this; if (!s || this.ok) return; const me = e.who === 'p';
+    const s = this.s, { m } = this; if (!s || this.ok) return; const me = e.who === 'p'; if (me && e.ev === 'punch' && e.type !== 'straight' && this.hasty()) return;
     if (s.want) { if ((e.ev === 'hit' || e.ev === 'block') && !me) { if (s.loaded ? e.loaded : e.type === s.want[0] && (!this.side || e.side === this.side)) this.done(); else this.emit('lessonWrong', { step: s, why: s.loaded ? 'hold' : this.astray(e) }); } else if (e.ev === 'whiff' && me) this.emit('lessonWrong', { step: s, why: 'far' }); else if (e.ev === 'dodge' && me) this.emit('lessonWrong', { step: s, why: s.loaded ? 'hold' : 'other' }); return; }
     if (e.ev === 'dodge' && me) {
       this.did = { move: e.move, t: m.clock }; if (s.foe || !s.moves || !s.moves.includes(e.move)) return;

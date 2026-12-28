@@ -50,10 +50,18 @@ test('nothing to aim at: a gesture is the same wherever it is made on its half',
 test('thumbs are not rulers: rolls, arcs, bounces and late starts, at 60 and 120 signals a second, on every screen', () => {
   const D = dice(rng(11)), WANT = { tap: 'straight', slow: 'straight', in: 'hook', swing: 'hook', up: 'upper', down: 'body', out: '', rest: '' }, bad = {}, n = {}, soon = [];
   for (const [what, type] of Object.entries(WANT)) for (const s of HANDS) for (const scr of REAL) for (const hz of HZ) for (let i = 0; i < 40; i++) {
-    const [, w, h] = scr, log = [], T = new Thumbs((c) => log.push({ ...c, at: T.now })), q = touch(what, s, scr, D, { hz }); T.lay(w, h); play(T, [q], { hz }); const P = log.filter((c) => c.k === 'punch'), got = P.map((c) => `${c.type} ${c.side}`).join('+') || (log.some((c) => c.k === 'move') ? 'walk' : ''), want = type && `${type} ${s}`; n[what] = (n[what] || 0) + 1; if (got !== want) (bad[what] ||= []).push(`${s} on ${scr[0]}: ${got || 'nothing'}`); else if (type && !['tap', 'slow', 'swing'].includes(what)) soon.push(P[0].at - 1000 - q.go);
+    const [, w, h, inset] = scr, log = [], T = new Thumbs((c) => log.push({ ...c, at: T.now })), q = touch(what, s, scr, D, { hz }); T.lay(w, h); T.knobs = knobs(w, h, inset); T.shown = { guard: true, dodge: true, deed: '' }; play(T, [q], { hz }); const P = log.filter((c) => c.k === 'punch'), got = log.filter((c) => c.k === 'punch' || c.k === 'dash').map((c) => (c.k === 'dash' ? 'dodge' : `${c.type} ${c.side}`)).join('+') || (log.some((c) => c.k === 'move') ? 'walk' : ''), want = type && `${type} ${s}`; n[what] = (n[what] || 0) + 1; if (got !== want) (bad[what] ||= []).push(`${s} on ${scr[0]}: ${got || 'nothing'}`); else if (type && !['tap', 'slow', 'swing'].includes(what)) soon.push(P[0].at - 1000 - q.go);
   }
   for (const k in WANT) assert.ok((bad[k]?.length || 0) <= n[k] * (k === 'tap' || k === 'slow' ? 0.01 : 0.03), `${k}: ${bad[k]?.length} of ${n[k]}: ${bad[k]?.slice(0, 8).join(' | ')}`);
   soon.sort((a, b) => a - b); assert.ok(soon[soon.length >> 1] < 70 && soon[Math.floor(soon.length * 0.9)] < 105, `from the start of the swipe to the punch: ${soon[soon.length >> 1]?.toFixed(0)} ms, ${soon[Math.floor(soon.length * 0.9)]?.toFixed(0)}`);
+});
+
+test('where the lesson shows the thumbs there is room for them: a thumb that lands a little off touches neither button, whatever size he wants them', () => {
+  for (const [n, w, h, inset] of [...SCREENS, ...REAL]) for (const size of [0.8, 1, 1.35]) {
+    const K = knobs(w, h, inset, { size }), at = rest(w, h, inset, { size }); assert.ok(at.left.x < w / 2 - 24 && at.right.x > w / 2 + 24 && at.left.y > h * 0.4 && at.right.y > h * 0.4, `${n} ${size}: ${JSON.stringify(at)}`);
+    for (const [q, b] of [[at.left, K.guard], [at.right, K.dodge]]) assert.ok(Math.hypot(q.x - b.x, q.y - b.y) - b.r * 1.22 >= 41, `${n} ${size}: ${(Math.hypot(q.x - b.x, q.y - b.y) - b.r * 1.22).toFixed(0)} px`);
+  }
+  const D = dice(rng(77)); let bad = 0, n = 0; for (const scr of REAL) for (const s of HANDS) for (let i = 0; i < 250; i++) { const [, w, h, inset] = scr, log = [], T = new Thumbs((c) => log.push(c)); T.lay(w, h); T.knobs = knobs(w, h, inset); T.shown = { guard: true, dodge: true, deed: '' }; play(T, [touch('tap', s, scr, D, { hz: 120, spread: 14 })], { hz: 120 }); n++; if (log.filter((c) => c.k !== 'empty').map((c) => `${c.k} ${c.type} ${c.side}`).join() !== `punch straight ${s}`) bad++; } assert.ok(bad <= n * 0.005, `${bad} of ${n} taps`);
 });
 
 test('how soon: a straight when the thumb lifts, the others while it is still going, and one gesture is one punch', () => {
@@ -81,6 +89,12 @@ test('to walk: the left thumb waits a moment and drags, any way, as fast as it i
   const q = hand(), g = q.on('left'); q.go(g, 0, -60, 90); q.go(g, 40, 0, 90); q.up(g); assert.deepEqual(q.acts(), ['punch upper L']); assert.equal(q.said('move').length, 0); const s = hand(), k = s.on('left'); s.go(k, 40, 0, 900); assert.ok(s.last('move').x > 0.8); s.up(k); assert.deepEqual(s.acts(), []); const r = hand(), z = walks(r, 0, -44, 260, 'right'); r.wait(300); r.up(z); assert.equal(r.said('move').length, 0);
   // A swipe that was late to start had already set the feet going: when it lifts it is the punch that it was.
   const l = hand(), e = l.on('left'); l.wait(136); l.go(e, 60, 0, 80); l.up(e); l.wait(100); assert.deepEqual(l.acts(), ['punch hook L']); assert.deepEqual([l.last('move').x, l.last('move').y], [0, 0]); const c = hand(), n = walks(c, 0, -34, 180); c.up(n); c.wait(100); assert.deepEqual(c.acts(), [], 'a short step is a step');
+  // Nor does it matter how long it had rested: a flick is a punch and a tap is a tap, from both hands and from the button of the guard too; what goes on is a step.
+  for (const wait of [160, 300, 700, 1500]) for (const [what, s, dx, dy, want] of EIGHT) { if (what.startsWith('tap')) continue; const o = hand(), f = o.on(s === 'L' ? 'left' : 'right'); o.wait(wait); o.go(f, dx, dy, 90); o.up(f); o.wait(200); assert.deepEqual(o.acts(), [want], `${what} after ${wait} ms`); assert.ok(!o.last('move') || (o.last('move').x === 0 && o.last('move').y === 0)); }
+  for (const [dx, dy, want] of [[58, 0, 'hook'], [0, -60, 'upper']]) { const o = hand(); o.T.knobs = knobs(390, 844, { bottom: 34 }); o.T.shown.guard = true; const q = o.T.knobs.guard, f = o.down(q.x, q.y); o.wait(600); o.go(f, dx, dy, 90); o.up(f); o.wait(200); assert.deepEqual(o.acts(), [`punch ${want} L`], 'the thumb that covers up'); assert.equal(o.last('guard').on, false); }
+  for (const s of HANDS) for (const ms of [200, 320, 480]) { const o = hand(), f = o.on(s === 'L' ? 'left' : 'right'); o.wait(ms - 90); o.go(f, 12, 10, 90); o.up(f); o.wait(200); assert.deepEqual(o.acts(), [`punch straight ${s}`], `a tap of ${ms} ms that rolls 16 px`); }
+  for (const [dx, dy] of [[44, 0], [-44, 0], [0, 44], [0, -44]]) { const o = hand(); o.T.knobs = knobs(390, 844, { bottom: 34 }); o.T.shown.dodge = true; const f = walks(o, dx, dy, 60), q = o.T.knobs.dodge, d = o.down(q.x, q.y); o.wait(40); o.up(f); o.up(d); o.wait(200); assert.deepEqual(o.said('dash').map((c) => [Math.round(c.x) + 0, Math.round(c.y) + 0]), [[Math.sign(dx), -Math.sign(dy) + 0]]); assert.deepEqual(o.said('punch'), [], 'which way, and the dodge: that thumb has not punched, however soon it lifts'); }
+  const v = hand(), y = walks(v, 0, -44); v.wait(140); v.up(y); v.wait(100); assert.deepEqual(v.acts(), [], 'it had set off as fast as a flick, and then it stayed there: a step');
 });
 
 test('away from the middle there is nothing; away and back, in one movement, is the hook; a small spring back is not', () => {
@@ -94,7 +108,8 @@ test('away from the middle there is nothing; away and back, in one movement, is 
 test('a thumb left on the glass: the way back is not another gesture, the next swipe is; and the left one walks', () => {
   const o = hand(), f = o.on(); o.go(f, 0, 56, 64); o.go(f, 0, -54, 90); o.wait(20); assert.deepEqual(o.acts(), ['punch body R']); o.wait(250); o.go(f, 0, -56, 60); o.up(f); assert.deepEqual(o.acts(), ['punch body R', 'punch upper R']);
   const s = hand(), k = s.on(); s.wait(900); s.go(k, -50, 0, 64); s.wait(60); assert.deepEqual(s.acts(), ['punch hook R'], 'after a long rest too'); s.up(k); assert.equal(s.acts().length, 1);
-  const l = hand(), g = l.on('left'); l.go(g, 56, 0, 64); l.wait(260); l.go(g, 0, -44, 120); assert.deepEqual(l.acts(), ['punch hook L']); assert.ok(l.last('move').y > 0.8, 'the hook, and then in'); l.up(g); assert.deepEqual(l.acts(), ['punch hook L']);
+  const l = hand(), g = l.on('left'); l.go(g, 56, 0, 64); l.wait(260); l.go(g, 0, -44, 120); l.wait(120); assert.deepEqual(l.acts(), ['punch hook L']); assert.ok(l.last('move').y > 0.8, 'the hook, and then in'); l.up(g); assert.deepEqual(l.acts(), ['punch hook L']);
+  const m = hand(), e = m.on('left'); m.go(e, 56, 0, 64); m.wait(260); m.go(e, 0, -60, 80); m.up(e); assert.deepEqual(m.acts(), ['punch hook L', 'punch upper L'], 'and a flick from there is a punch, as with the right one');
 });
 
 test('fast hands: as many punches as touches, in the order of the touches, even when the second one is read first', () => {
@@ -194,7 +209,9 @@ test('nor is one lost behind a punch that has been slipped, which takes much lon
 });
 test('drumming on the glass does not go on by itself: a moment after the last touch he has stopped, and guard or dodge stop him at once', () => {
   const drum = (o, both, n = 14) => { for (let i = 0; i < n; i++) { const f = o.on(both && i % 2 ? 'right' : 'left'); o.live(48); o.up(f); o.live(56); } };
-  for (const both of [false, true]) { const o = arms(); drum(o, both); const n = o.thrown().length; assert.ok(n >= 3, String(n)); o.live(1000); const all = o.thrown().length; assert.ok(all - n <= 3, `${all - n} more`); o.live(1500); assert.equal(o.thrown().length, all); }
+  for (const both of [false, true]) { const o = arms(); drum(o, both); const n = o.thrown().length; assert.ok(n >= 3, String(n)); o.live(1000); const all = o.thrown().length; assert.ok(all - n <= 2, `${all - n} more`); o.live(1500); assert.equal(o.thrown().length, all); }
   for (const b of ['guard', 'dodge']) { const o = arms(); o.T.knobs = knobs(390, 844, { bottom: 34 }); o.T.shown[b] = true; drum(o, true); assert.ok(o.T.line.length > 0); const q = o.T.knobs[b], f = o.down(q.x, q.y); o.live(150); assert.equal(o.T.line.length, 0, b); o.up(f); }
+  // The guard stops him where he is, before it is known to be a guard; and if that thumb was only swiping from there, the line goes on.
+  for (const flick of [false, true]) { const o = arms(); o.T.knobs = knobs(390, 844, { bottom: 34 }); o.T.shown.guard = true; drum(o, true, 5); const wait = o.T.line.length; assert.ok(wait > 0); const was = o.said('punch').length, sent = () => o.said('punch').length - was, q = o.T.knobs.guard, f = o.down(q.x, q.y); if (flick) { o.t += 8; o.T.move(f.id, q.x, q.y - 20, o.t); o.t += 8; o.T.move(f.id, q.x, q.y - 50, o.t); o.up(f); o.live(900); assert.equal(sent(), wait + 1, 'the ones that were waiting, and this one'); } else { o.live(120); assert.equal(sent(), 0, 'nothing is thrown under a guard that is coming up'); o.live(400); o.up(f); o.live(900); assert.equal(sent(), 0); } }
   const o = arms(); drum(o, true); o.T.clear(); assert.equal(o.T.line.length, 0);
 });

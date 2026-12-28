@@ -120,6 +120,12 @@ test('a gesture that is not the one asked for: Ada says what was different', () 
   }
   const s = thumbs('jab', { south: true }); s.run(0.4); s.flick(0, 0, 0, 'left'); s.run(0.6); assert.deepEqual(s.why, ['half'], 'the hand in front of a southpaw is the other one');
 });
+test('the feet: who drags at once, or lets go at once, has thrown a punch, and she says why nobody has moved', () => {
+  const swipe = (o, [dx, dy], wait) => { const q = ++o.id, { x, y } = o.A.leg; o.H.down(q, x, y, o.now); if (wait) o.run(wait); for (let k = 1; k <= 6; k++) { o.run(1 / 120); o.H.move(q, x + (dx * k) / 6, y + (dy * k) / 6, o.now); } if (!wait) o.run(0.5); o.H.up(q, o.now); o.run(0.1); };
+  for (const [id, way] of [['walk', LEAN.R], ['walk', LEAN.L], ['left', LEAN.L], ['back', LEAN.B], ['pivot', [0, -46]]]) for (const wait of [0, 0.4]) { const o = thumbs(id); o.run(id === 'walk' ? 2.8 : 0.4); if (id === 'walk') assert.ok(o.S.mark); swipe(o, way, wait); assert.equal(o.S.s.id, id); assert.deepEqual(o.why, ['drag'], `${id} ${way} after ${wait} s`); }
+  assert.ok(T.lesson.why.drag); const o = thumbs('back'), ev = []; const step = o.S.step.bind(o.S); o.S.step = (t) => { const l = step(t); ev.push(...l); return l; }; o.until(0.45); swipe(o, LEAN.B, 0); o.run(1.5); const a = ev.filter((e) => e.ev === 'lessonAgain'); assert.ok(a.length && a[0].rush, 'and when her punch lands, that was the mistake'); o.run(6); assert.equal(ev.filter((e) => e.ev === 'lessonAgain').at(-1).rush, false, 'not for ever');
+  const g = thumbs('walk'); g.run(2.8); g.do(); g.run(0.2); assert.deepEqual(g.why, []); assert.ok(g.S.ok || g.S.s.id !== 'walk'); const p = thumbs('pivot'); p.run(0.4); p.do(); p.run(0.35); const [dx, dy] = MOVE.in.R; p.flick(dx, dy, 0, 'right'); p.run(1); assert.deepEqual(p.why, [], 'once he is at her side a hook is as good as a straight');
+});
 test('the list of the punches is the one that the glass obeys: each line, done as it is drawn, is the punch it names', () => {
   const out = [], H = new Thumbs((c) => out.push(c)); H.lay(390, 844); const way = { tapH: () => [0, 0], inH: (s) => MOVE.in[s], upH: () => MOVE.up, downH: () => MOVE.down }, rows = T.how.attack[1]; assert.equal(rows.length, 8); let t = 1000;
   rows.forEach(([g, words, name, s], i) => {

@@ -11,7 +11,8 @@
 // touched it does that. It never takes a touch that was not meant for it: a swipe that begins on it is still a swipe, and a thumb that was
 // tapping there before it came goes on throwing straights for a moment. Without it, down and up without lifting is that move.
 // To walk: the left thumb, or the one that keeps the guard, stays still for a moment and then drags. The feet go that way, as fast as the drag is
-// long, until it lifts. A thumb that lifts without having walked has thrown its straight, however slowly.
+// long, until it lifts. A flick is a punch all the same, however long the thumb had rested: one that lifts right after it has set off was not
+// walking. A thumb that lifts without having walked has thrown its straight, however slowly.
 // Punches wait here in a line when they come faster than arms can throw them: in the order of the touches, none lost and none twice.
 // Keys and gamepad speak through brace, sit and feet; what they throw goes straight to whoever listens.
 const DEAD = 7, FULL = 42;  // px: from where the feet begin to move, and full speed
@@ -25,9 +26,11 @@ const DOWN = 24;            // px: the thumb of the guard this much lower covers
 const PLANT = 14;           // px: the thumb that holds the guard may roll this much before the feet begin to move
 const TWICE = 170, SHORT = 170; // ms: the guard let go and taken again this soon, after a touch this short, is the low one
 const LEAVE = 6;            // px: how much longer a swipe has to be that begins on the button of the dodge: a thumb slips off it
-const QUICK = 0.35, FLUNG = 220; // px a ms, ms: a thumb that leaves the guard this fast is swiping, not walking; so is one that has waited hardly more than HOLD, and lifts this soon
+const QUICK = 0.35, FLUNG = 220; // px a ms, ms: a thumb that leaves the guard this fast is swiping, not walking; so is one that sets off from a rest this fast, and lifts this soon
 const LONG = 1.8, DOUBT = 14; // steps, degrees: a short swipe has to be this far from the next direction to be read; from LONG on, any side of the border will do
-const LATE = 750, CROWD = 3; // ms: a punch that has waited this long in the line is not thrown any more; and how many may wait: whoever drums on the glass does not go on by himself after
+const LATE = 750, CROWD = 3; // ms: a punch that has waited this long in the line is not thrown any more; and how many may wait: a combination of five, as fast as fingers go
+const DRUM = 6, PAUSE = 500; // more punches than this in a row, without this many ms between one and the next: he is drumming on the glass, and only one waits, so that he does not go on by himself after
+const FEEL = 1.22, FREE = 42; // how much larger than it looks a button is for a thumb; px of glass left free between that and the place where a thumb rests
 const EDGE = 30;            // px: near the sides of the glass the system may take a finger away for a gesture of its own
 const MEANT = 45;           // ms: a thumb still for this long on the button that comes and goes has touched it
 const SEEN = 120, BUSY = 420, DRAWN = 260, LATER = 600; // ms: from its coming, before nobody can have seen it; the same for a thumb that was already tapping there, or drawing there; and how lately
@@ -36,10 +39,12 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 
 /** Length of a swipe in pixels: short enough for a thumb, long enough for a shaky tap. */
 export const flick = (w, h) => clamp(Math.min(w, h) * 0.055, 20, 26);
-/** Where the two thumbs rest on a screen of w × h pixels, inside the safe area: only the lesson draws something there. */
-export function rest(w, h, { right = 0, bottom = 0, left = 0 } = {}) {
-  const tall = h > w, y = h - bottom - (tall ? clamp(h * 0.17, 96, 190) : clamp(h * 0.27, 78, 200));
-  return { left: { x: clamp(w * (tall ? 0.24 : 0.15), left + 66, w * 0.4), y }, right: { x: w - clamp(w * (tall ? 0.26 : 0.17), right + 76, w * 0.4), y } };
+/** Where the two thumbs rest on a screen of w × h pixels, inside the safe area: only the lesson draws something there, and who learns goes on touching
+ *  there. Never so near to the two buttons that a thumb which lands a little off touches one of them: where there is no room, higher and more to the middle. */
+export function rest(w, h, inset = {}, o) {
+  const { right = 0, bottom = 0, left = 0 } = inset, tall = h > w, y = h - bottom - (tall ? clamp(h * 0.17, 96, 190) : clamp(h * 0.27, 78, 200)), K = knobs(w, h, inset, { ...o, flip: false });
+  const off = (x, b, s) => { const R = b.r * FEEL + FREE, dx = Math.min(R * 0.82, Math.abs(w / 2 - b.x) - 48); return Math.hypot(x - b.x, y - b.y) >= R ? { x, y } : { x: b.x + s * dx, y: b.y - Math.sqrt(R * R - dx * dx) }; };
+  return { left: off(clamp(w * (tall ? 0.24 : 0.15), left + 66, w * 0.4), K.guard, 1), right: off(w - clamp(w * (tall ? 0.26 : 0.17), right + 76, w * 0.4), K.dodge, -1) };
 }
 
 /** The two buttons on a screen of w × h pixels, inside the safe area: { guard, dodge }, each { x, y, r }. They sit lower and more to the
@@ -90,20 +95,20 @@ export class Thumbs {
     this.dead = DEAD; this.reach = FULL; this.gain = 1; this.hold = HOLD; this.split = 0.5; this.flip = false; this.map = {};
     this.walk = 1; // how one walks: 1 after a still moment, 2 at once (the exercises of the legs), 0 not at all (nothing to walk for)
     this.vee = true; // whether down and up asks for the special move, when there is one (full): not where there is a button for it, a blow to the body has to start at once
-    this.room = null; this.line = []; // room(side): whether the rules can take a punch of that hand now, see spar.js; the punches that wait for it, { type, side, q: the finger, at }
+    this.room = null; this.line = []; this.row = { n: 0, t: -1e9 }; // room(side): whether the rules can take a punch of that hand now, see spar.js; the punches that wait for it, { type, side, q: the finger, at }
     // The two buttons: where they are, and which ones are there now. Whoever is not shown a button cannot touch it by mistake.
     this.knobs = null; this.shown = { guard: false, dodge: false, deed: '' }; this.came = { k: '', t: -1e9 }; this.hands = {}; this.let = { t: -1e9, kept: 1e9 }; // let: when the guard was let go, and how long it had been held; deed: what the third one would do now, came: since when; hands: the last finger of each hand, bx, by: where
     this.lay(390, 844); this.fingers = new Map(); this.clear(true);
   }
   /** The button at a place of the glass, or ''. A thumb is larger than what is drawn. */
-  over(x, y) { const K = this.knobs; let best = '', far = 1.22; if (K) for (const k of ['guard', 'dodge', 'deed']) if (this.shown[k]) { const q = k === 'deed' ? this.third : K[k], d = Math.hypot(x - q.x, y - q.y) / q.r; if (d <= far) { best = k; far = d; } } return best; }
+  over(x, y) { const K = this.knobs; let best = '', far = FEEL; if (K) for (const k of ['guard', 'dodge', 'deed']) if (this.shown[k]) { const q = k === 'deed' ? this.third : K[k], d = Math.hypot(x - q.x, y - q.y) / q.r; if (d <= far) { best = k; far = d; } } return best; }
   /** The place of the third button, as large as what it does. */
   get third() { return this.shown.deed.startsWith('finish') ? this.knobs.last : this.knobs.deed; }
   /** What it would do now, or ''. Another thing in its place is another button. */
   offer(k, t = this.now) { if (k === this.shown.deed) return; this.shown.deed = k; if (k) this.came = { k, t }; }
   /** Whether a touch on it at time t can have been meant for it. */
   meant(x, y, t) {
-    const h = this.hands[this.half(x)], q = this.third, there = h && t - h.born < LATER && Math.hypot(h.bx - x, h.by - y) < q.r * 1.6 && Math.hypot(h.bx - q.x, h.by - q.y) <= q.r * 1.22;
+    const h = this.hands[this.half(x)], q = this.third, there = h && t - h.born < LATER && Math.hypot(h.bx - x, h.by - y) < q.r * 1.6 && Math.hypot(h.bx - q.x, h.by - q.y) <= q.r * FEEL;
     return t - this.came.t >= (!there ? SEEN : h.far < STILL ? BUSY : DRAWN);
   }
   /** Whether a finger is on that button. */
@@ -129,7 +134,7 @@ export class Thumbs {
     this.now = t; const on = this.over(x, y), key = on === 'deed' && !this.meant(x, y, t) ? '' : on, side = this.half(x);
     const q = { side, key, at: key === 'deed' ? 'deed' : 'new', x, y, t, x0: x, y0: y, t0: t, born: t, ax: x, ay: y, far: 0, sent: 0, low: false, trail: [[t, x, y]], no: ++this.n, g: this.n }; // no: which touch it is; g: which gesture
     if (key === 'guard') q.low = t - this.let.t < TWICE && this.let.kept < SHORT;
-    else if (key === 'dodge') { this.line.length = 0; this.sync(); this.send({ k: 'dash', x: this.go[0], y: this.go[1] }); } // what was still waiting has been thought better of
+    else if (key === 'dodge') { this.line.length = 0; for (const o of this.fingers.values()) if (o.at === 'walk') o.went = -1e9; this.sync(); this.send({ k: 'dash', x: this.go[0], y: this.go[1] }); } // what was still waiting has been thought better of; and a thumb that has said which way was walking, however soon it lifts
     if (!key) this.hands[side] = Object.assign(q, { bx: x, by: y }); this.fingers.set(id, q); this.sync();
   }
   move(id, x, y, t) {
@@ -146,9 +151,9 @@ export class Thumbs {
     if (q.key === 'guard') this.let = { t, kept: t - q.born }; this.sync();
     if (lost) { if (q.at === 'new' && Math.min(q.x0, this.w - q.x0) < EDGE && l >= STILL && way(q.x - q.x0, q.y - q.y0, q.side).k === 'in') this.fire('in', q); } // the system has taken a hook that began at the edge for a gesture of its own
     else if (q.at === 'deed') this.deed(q);
-    else if (q.at === 'walk') { if (tap && t - q.went < LATELY) this.fire('tap', q); else if (l >= this.step && t - q.went < FLUNG && l > (t - q.went) * QUICK && q.went - q.born < this.hold + LATELY && this.walk < 2) this.act(q); } // it had hardly begun: a swipe that was slow to start, or a tap that has rolled
+    else if (q.at === 'walk') { if (t - q.went >= FLUNG) { /* it has walked */ } else if (tap) { if (!q.sent) this.fire('tap', q); } else if (l >= this.step && l > (t - q.went) * QUICK && this.walk < 2) this.act(q); } // it had hardly begun: a swipe, however long the thumb had rested, or a tap that has rolled
     else if (q.at === 'dip' || q.at === 'out' || (l >= this.least(q) && (q.at === 'new' || (q.at === 'still' && !q.key && t - q.born < this.hold + FLUNG)))) this.act(q);
-    else if (tap && !told && (q.at !== 'guard' || t - q.born < Math.max(220, this.hold + 90))) this.fire('tap', q);
+    else if (q.key === 'guard') this.cover(q); else if (tap && !told && (q.at !== 'guard' || t - q.born < Math.max(220, this.hold + 90))) this.fire('tap', q);
     this.flush();
   }
 
@@ -157,13 +162,15 @@ export class Thumbs {
   /** A thumb that has not gone anywhere for a while. */
   stay(q, t) {
     if (q.at !== 'new' || !((t - q.t0 >= this.hold && q.far < STILL) || (t - q.t0 >= this.hold + DRIFT && Math.hypot(q.x - q.x0, q.y - q.y0) < this.step))) return;
-    if (q.key === 'guard') this.line = this.line.filter((w) => w.q.no > q.no); // he covers up: what was still waiting is over
+    if (q.key === 'guard') this.cover(q);
     if (!q.key && q.side !== this.leg && this.does('still', q) === 'guard') { q.at = 'guard'; q.y1 = q.y; } else q.at = 'still';
   }
+  /** He covers up: what was still waiting is over, but not a punch asked for together with the guard. */
+  cover(q) { this.line = this.line.filter((w) => w.q.no > q.no || (this.row.n < 3 && q.born - w.q.born < 90)); }
   /** A swipe on its way: read as soon as it is clear, during the movement. */
   read(q) {
     const dx = q.x - q.x0, dy = q.y - q.y0, l = Math.hypot(dx, dy), n = this.least(q); if (l < n) return; const w = way(dx, dy, q.side);
-    if (q.key === 'guard' && (w.k === 'out' || this.pace(q) < QUICK)) { if (l >= this.step * LONG || this.now - q.t0 >= this.hold) { q.at = 'still'; if (this.legs(q)) { q.at = 'walk'; q.went = this.now; } } return; } // he covers up and goes: the guard stays
+    if (q.key === 'guard' && (w.k === 'out' || this.pace(q) < QUICK)) { if (l >= this.step * LONG || this.now - q.t0 >= this.hold) { this.cover(q); q.at = 'still'; if (this.legs(q)) { q.at = 'walk'; q.went = this.now; } } return; } // he covers up and goes: the guard stays
     if (w.k === 'out' && this.does('out', q) === 'none') { Object.assign(q, { at: 'out', u: 0, xd: q.x0, yd: q.y0 }); return this.swing(q); }
     if (w.far < DOUBT * clamp((this.step * LONG - l) / (this.step * LONG - n))) return;
     if (w.k === 'down' && this.vee && this.full) { Object.assign(q, { at: 'dip', xd: q.x, yd: q.y }); return; } // it may come up again: it is read when it stops, lifts or turns
@@ -194,15 +201,16 @@ export class Thumbs {
   /** Sends what a sign does. A punch goes into the line, in the order of the touches. */
   fire(k, q) {
     const D = DOES[this.does(k, q)]; if (D[0] !== 'punch') { if (D[0] === 'special') this.line.length = 0; return this.send({ k: D[0] || 'empty' }); }
-    const L = this.line, w = { type: D[1], side: D[2], q, at: this.now }, i = L.findIndex((o) => o.q.no > q.no); if (L.length >= CROWD || (L.length > 1 && L.every((o) => o.type === w.type && o.side === w.side))) return;
+    const L = this.line, w = { type: D[1], side: D[2], q, at: this.now }, i = L.findIndex((o) => o.q.no > q.no), R = this.row; R.n = this.now - R.t < PAUSE ? R.n + 1 : 1; R.t = this.now; if (L.length >= (R.n > DRUM ? 1 : CROWD) || (L.length > 1 && L.every((o) => o.type === w.type && o.side === w.side))) return;
     L.splice(i < 0 ? L.length : i, 0, w); this.flush();
   }
   /** Whether this finger may be about to throw something: one that rests on a button is not. */
   about(q) { return (q.at === 'new' || q.at === 'dip') && (!q.key || q.far > STILL / 2) && this.now - q.t0 < this.hold + DRIFT * 2; }
-  /** The first of the line goes, if a finger that had come down before it is not about to say something, and if there is room for it. */
+  /** The first of the line goes, if a finger that had come down before it is not about to say something, and if there is room for it. A thumb on the guard
+   *  stops it there and then; if it was only the beginning of a gesture, the line goes on. */
   flush() {
     for (let w; (w = this.line[0]); ) {
-      if (this.now - w.at <= LATE) { for (const q of this.fingers.values()) if (q.no < w.q.no && this.about(q)) return; if (this.room && !this.room(w.side)) return; }
+      if (this.now - w.at <= LATE) { for (const q of this.fingers.values()) if (q.no < w.q.no ? this.about(q) : q.key === 'guard' && q.at === 'new') return; if (this.room && !this.room(w.side)) return; }
       this.line.shift(); if (this.now - w.at <= LATE) this.send({ k: 'punch', type: w.type, side: w.side, ago: clamp((this.now - w.q.t0) / 1000, 0, 0.3), g: w.q.g });
     }
   }
