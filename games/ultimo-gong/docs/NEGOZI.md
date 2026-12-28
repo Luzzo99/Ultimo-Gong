@@ -3,8 +3,8 @@
 Scritto il 27 dicembre 2026. È l'elenco completo, in ordine, di quello che nessuno può fare al posto tuo: conti, contratti, chiavi, prezzi,
 dichiarazioni. Per ogni cosa c'è scritto dove va nel progetto e se è segreta.
 
-**Come stanno le cose oggi.** Il codice è pronto e spento. Non è mai stato provato con Apple, con Google, con AdMob o con Cloudflare, e nessuna delle due
-app è mai stata aperta su un telefono. Tutto è stato provato con negozi finti (vedi in fondo). Finché i dati qui sotto mancano, il gioco non mostra
+**Come stanno le cose oggi.** Il codice è pronto e spento. Non è mai stato provato con Apple, con Google o con AdMob, e nessuna delle due
+app è mai stata aperta su un telefono vero. Tutto è stato provato con negozi finti (vedi in fondo). Finché i dati qui sotto mancano, il gioco non mostra
 pubblicità e non vende niente.
 
 In ogni momento, dalla cartella del gioco, questo comando dice che cosa manca ancora e in quale file va:
@@ -254,19 +254,19 @@ essere uguale. Se cambi un prezzo, cambialo in tutti e tre i posti.
 
 Sono **proposte**, scritte guardando che cosa fa il codice. Le confermi tu: una dichiarazione falsa può far togliere l'app. Vanno rifatte se cambia una libreria o si aggiunge una funzione.
 
-### Fascia di età
+### Per Google
+
+Le bozze delle risposte sono in [store/play/risposte.md](../store/play/risposte.md): classificazione dei contenuti, sicurezza dei dati, annunci, pubblico e le altre schede di Play Console. Accanto a ognuna c'è il posto
+del codice che la rende vera, e una prova controlla che quel posto dica ancora quella cosa. Lì vicino ci sono anche i testi della pagina, in italiano e in inglese.
+
+### Fascia di età (App Store Connect)
+
+Alle domande che sono uguali si risponde come nella tabella «Classificazione dei contenuti» di quel documento. Solo queste sono di Apple o chiedono una tua scelta:
 
 | Domanda | Risposta proposta |
 | --- | --- |
-| Violenza | Sì: sport di combattimento, due pugili disegnati che si colpiscono. Nelle app il sangue parte spento e si accende dalle impostazioni |
-| Violenza realistica (Apple) | **Da decidere tu.** Apple porta come esempio proprio il combattimento tra persone: «rara» dà 13+, «frequente» dà 18+. Qui si combatte per tutto il gioco, quindi la risposta prudente è «frequente». Giochi simili risultano 13+; se vuoi quella fascia, chiedi prima ad Apple e tieni la risposta scritta |
-| Sesso, droga, parolacce, paura | No |
-| Gioco d'azzardo, scommesse, oggetti a sorpresa a pagamento | No, nessuno |
-| Acquisti nel gioco | Sì, da 0,99 € a 49,99 €, con un limite di 100 € al mese per profilo |
-| Offerte a tempo | **Sì**, ma nessuna con soldi veri: nel negozio della carriera ogni settimana una cosa costa il 20% in meno, in Monete o in gemme, mai in euro e senza un tempo che scorre sullo schermo. Se vuoi rispondere no va spenta: `"career": { "off": ["offer"] }` nel testo di `server/README.md`, e nessuna offerta in `offers`. In Europa possono alzare la fascia |
-| Pubblicità | Sì |
-| I giocatori si incontrano | Sì, solo con un codice dato a un amico. Si vedono il nome del pugile e le mosse. Niente chat, foto o voce |
-| Posizione condivisa, incontri | No |
+| Violenza realistica | **Da decidere tu.** Apple porta come esempio proprio il combattimento tra persone: «rara» dà 13+, «frequente» dà 18+. Qui si combatte per tutto il gioco, quindi la risposta prudente è «frequente». Giochi simili risultano 13+; se vuoi quella fascia, chiedi prima ad Apple e tieni la risposta scritta |
+| Offerte a tempo | **Sì**, ma nessuna con soldi veri. Se vuoi rispondere no va spenta: `"career": { "off": ["offer"] }` nel testo di `server/README.md`, e nessuna offerta in `offers`. In Europa possono alzare la fascia |
 | Categoria per bambini | No |
 
 ### A quanti anni si può dire di sì da soli
@@ -298,29 +298,10 @@ Il file `ios/UltimoGong/PrivacyInfo.xcprivacy` deve dire le stesse cose di quest
 Se scegli di **non** pubblicare il messaggio IDFA, il tracciamento è «no» in tutte le righe, e in `ios/UltimoGong/PrivacyInfo.xcprivacy` non cambia niente. Se lo pubblichi, controlla con il rapporto
 di Xcode se quel file va aggiornato.
 
-### Sicurezza dei dati (Play Console)
-
-| Dato | Raccolto | Condiviso | Scopo | Obbligatorio |
-| --- | --- | --- | --- | --- |
-| ID utente | sì | con Google, solo insieme a un video premiato, per confermarlo | funzioni dell'app | solo se si usano le parti online |
-| Cronologia acquisti | sì | con Google, solo dopo il sì alle statistiche | funzioni dell'app, statistiche | le funzioni come sopra; le statistiche no, chiedono il consenso |
-| Altre azioni nel gioco (allenamenti, oggetti) | sì | no | funzioni dell'app | come sopra |
-| Interazioni con l'app | sì | sì, con Google | statistiche, pubblicità | no, chiede il consenso |
-| ID dispositivo o altri ID | sì | sì, con Google e i suoi partner | pubblicità, statistiche | no, chiede il consenso |
-| Posizione approssimativa | sì | sì, con Google | pubblicità | no |
-| Diagnostica | sì | sì, con Google | pubblicità | no |
-| Nome o soprannome | passa dal server durante una sfida e non viene conservato | all'amico sfidato | funzioni dell'app | no |
-
-Dati cifrati in viaggio: **sì**. Si può chiedere la cancellazione: **sì**, dal gioco (**Impostazioni > Privacy e dati**) e dalla pagina `SERVER/cancella-account`.
-
 ### Le altre schede
 
 | Dove | Che cosa | Risposta proposta |
 | --- | --- | --- |
-| Play Console | Annunci | sì |
-| Play Console | ID pubblicità | sì, per la pubblicità e le statistiche |
-| Play Console | Pubblico | nessuna fascia sotto i 13 anni. Se la classificazione esce 18, solo 18 e oltre |
-| Play Console | Accesso all'app | tutto raggiungibile senza credenziali: il profilo si crea da solo |
 | Tutti e due | Informativa sulla privacy | `SERVER/privacy` |
 | Tutti e due | Sito dello sviluppatore | il tuo dominio, lo stesso di `app-ads.txt` |
 | App Store Connect | Assistenza | `SERVER/supporto` |
@@ -350,7 +331,6 @@ quando è approvata rimetti `"0"` e pubblica di nuovo.
 ## Decisioni che restano tue
 
 - I prezzi, e il Kit Completo a 19,99 € invece di 9,99 € come gli altri kit.
-- I premi in denaro della carriera hanno il segno €. Accanto a prezzi veri possono confondere: conviene rinominarli prima di vendere.
 - La fascia di età su App Store (sopra).
 - Se pubblicare il messaggio IDFA: più guadagno dagli annunci, una domanda in più e il tracciamento da dichiarare.
 
@@ -359,8 +339,8 @@ quando è approvata rimetti `"0"` e pubblica di nuovo.
 | Provato, con negozi finti | Mai provato |
 | --- | --- |
 | Il vero codice del server con un'Apple finta (certificati fatti in casa) e una Google finta: pagato, annullato, in attesa, pagina ricaricata, server spento, rimborso, ripristino, profilo cancellato, video confermato subito, tardi o mai, numeri cambiati a distanza | Una transazione firmata davvero da Apple, un token vero di Google, una conferma vera di AdMob |
-| Le stesse cose nel browser, toccando i bottoni veri, con un'app finta intorno | Le due app compilate con Xcode e con Android Studio, e su un telefono |
-| Le pagine della legge, la copia e la cancellazione dei dati | Il server su Cloudflare |
+| Le stesse cose nel browser, toccando i bottoni veri, con un'app finta intorno | Le due app su un telefono vero. Si compilano sulle macchine di GitHub e lì girano su telefoni simulati, con i numeri pubblici di prova: la prova dell'iPhone non è ancora passata per intero |
+| Le pagine della legge, la copia e la cancellazione dei dati | Il server con conti e pagamenti su Cloudflare. Là c'è solo un server di prova per le sfide dal vivo |
 
 Si ripete con `node --test tests/ends.test.mjs` e, nel browser, con `node tests/tour.mjs ios` e `node tests/tour.mjs android`. Per guardare con i tuoi occhi il gioco come sarà dentro un'app, senza pagare:
 `node tests/stage.mjs ios`, poi apri l'indirizzo che scrive.

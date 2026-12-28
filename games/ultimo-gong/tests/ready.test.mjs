@@ -10,10 +10,12 @@ const N = '1234567890123456', FULL = {
   'server/legale/privacy.html': 'Oath of the Ring, Nome di prova', 'server/legale/termini.html': 'Oath of the Ring, prova@esempio.it', 'server/legale/app-ads.txt': `# x\ngoogle.com, pub-${N}, DIRECT, f08c47fec0942fa0\n`, 'ios/Config/App.xcconfig': '// the owner\nOATH_BUNDLE_ID = it.esempio.oath\nDEVELOPMENT_TEAM = ABCDE12345\n', 'ios/Config/Release.xcconfig': `#include "App.xcconfig"\nOATH_ADMOB_APP = ca-app-pub-${N}~1111111111\nOATH_AD_INTER = ca-app-pub-${N}/2222222222\nOATH_AD_REWARD = ca-app-pub-${N}/3333333333\nOATH_AD_BANNER =\n`, 'ios/UltimoGong/GoogleService-Info.plist': 'x',
   'android/gradle.properties': `oath.applicationId=it.esempio.oath\noath.admob.app=ca-app-pub-${N}~4444444444\noath.admob.inter=ca-app-pub-${N}/5555555555\noath.admob.reward=ca-app-pub-${N}/6666666666\noath.admob.banner=no\n`, 'android/app/google-services.json': '{}', 'android/keystore.properties': 'storeFile=a\nstorePassword=b\nkeyAlias=c\nkeyPassword=d\n',
   'server/wrangler.toml': 'name = "x"\n[vars]\nAPPLE_BUNDLE = "it.esempio.oath"\nAPPLE_APP_ID = "1234567890"\nAPPLE_ISSUER = "u"\nAPPLE_KEY_ID = "k" # public\nGOOGLE_PACKAGE = "it.esempio.oath"\nGOOGLE_PUSH_AUDIENCE = "a"\nGOOGLE_PUSH_EMAIL = "e"\nADMOB_UNITS = "3333333333,6666666666"\n',
-}, look = (more = {}) => { const f = { ...FULL, ...more }; return missing((p) => f[p] ?? null).map((x) => x.join(' | ')); }, swap = (f, a, b) => ({ [f]: FULL[f].replace(a, b) });
+  ...Object.fromEntries(['it', 'en'].flatMap((l) => ['title', 'short', 'full', 'notes'].map((k) => [`store/play/${l}/${k}.txt`, 'Oath of the Ring\n']))),
+}, PNG = (w, h, type = 2, bytes = 5e5) => ({ w, h, type, bytes }), SEEN = { 'icon-512.png': PNG(512, 512, 6), 'feature.png': PNG(1024, 500), ...Object.fromEntries([1, 2, 3, 4].map((n) => [`phone/${n}.png`, PNG(1080, 1920)])) },
+look = (more = {}, shots = {}) => { const f = { ...FULL, ...more }, s = { ...SEEN, ...shots }; return missing((p) => f[p] ?? null, (p) => s[p.replace('store/play/img/', '')] ?? null).map((x) => x.join(' | ')); }, swap = (f, a, b) => ({ [f]: FULL[f].replace(a, b) });
 
 test('with everything in its place nothing is missing; with nothing, every thing is said once, with where it goes', () => {
-  assert.deepEqual(look(), []); const l = missing(() => null); assert.ok(l.length > 10); assert.equal(new Set(l.map((x) => x[1])).size, l.length - 1, 'the two pages are made by the same tool'); for (const [what, where] of [...l, ...UNSEEN]) assert.ok(what && where && !/undefined|null|—|–/.test(what + where));
+  assert.deepEqual(look(), []); const l = missing(() => null, () => null); assert.ok(l.length > 10); assert.equal(new Set(l.map((x) => x[1])).size, l.length - 1, 'the two pages are made by the same tool'); for (const [what, where] of [...l, ...UNSEEN]) assert.ok(what && where && !/undefined|null|—|–/.test(what + where));
 });
 
 test('one thing at a time: the line that comes out is that one', () => {
@@ -22,5 +24,11 @@ test('one thing at a time: the line that comes out is that one', () => {
 });
 
 test('the numbers that Google gives for trying are never taken for real ones', () => { for (const [f, a, b] of [['ios/Config/Release.xcconfig', `${N}/2222222222`, '3940256099942544/4411468910'], ['ios/Config/Release.xcconfig', 'OATH_AD_BANNER =', 'OATH_AD_BANNER = ca-app-pub-3940256099942544/2435281174'], ['android/gradle.properties', `${N}~4444444444`, '3940256099942544~3347511713']]) { const l = look(swap(f, a, b)); assert.equal(l.length, 1, String(l)); assert.match(l[0], /di prova di Google/); } });
+
+test('the page of Google Play: a text that is empty or too long, a bracket still to be decided, a picture that is not there or would be refused', () => {
+  const T = 'store/play/it/title.txt', F = 'store/play/en/full.txt'; for (const [more, shots, want] of [[{ [T]: ' \n' }, {}, /^Il titolo per Google Play, in italiano \| .*it\/title/], [{ [T]: 'x'.repeat(31) }, {}, /31 lettere, al massimo 30/], [{ [T]: 'Boxing Champion' }, {}, /un nome che non è quello del gioco/], [{ [F]: 'Boxing.\n[IF ADS ARE ON] The game shows ads.' }, {}, /parentesi quadre.*en\/full/],
+    [{}, { 'icon-512.png': null }, /^L’icona per Google Play \| .*build_icons/], [{}, { 'icon-512.png': PNG(512, 512, 2) }, /icon-512\.png: deve essere a 32 bit/], [{}, { 'feature.png': null }, /evidenza.*store_shots\.mjs, feature/], [{}, { 'phone/4.png': null }, /almeno 4, ce ne sono 3/], [{}, { 'phone/2.png': PNG(1080, 2340) }, /phone\/2\.png: è 1080x2340/], [{}, { 'tab7/1.png': PNG(1200, 1920, 6) }, /tab7\/1\.png: deve essere a 24 bit/]]) { const l = look(more, shots); assert.equal(l.length, 1, `${want}: ${l}`); assert.match(l[0], want); }
+  assert.deepEqual(look({}, { 'phone/8.png': PNG(1080, 1920), 'tab10/1.png': PNG(1600, 2560), 'wide/1.png': PNG(1920, 1080) }), [], 'more than what is needed is no fault');
+});
 
 test('today something is missing: it says so and ends with 1', () => { const r = spawnSync(process.execPath, [fileURLToPath(new URL('../tools/ready.mjs', import.meta.url))], { encoding: 'utf8' }); assert.equal(r.status, missing().length ? 1 : 0); assert.equal(r.stdout.split('\n').filter((x) => x.startsWith('- ')).length, missing().length + UNSEEN.length); });

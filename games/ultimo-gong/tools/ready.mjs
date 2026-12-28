@@ -2,15 +2,18 @@
 // Usage: node tools/ready.mjs. It ends with 1 while something is missing.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { header, IMAGES, LANGS, off, TEXTS } from './store_rules.mjs';
 
 const ROOT = new URL('../', import.meta.url), TRIAL = '3940256099942544', APP = /^ca-app-pub-\d{16}~\d{10}$/, UNIT = /^ca-app-pub-\d{16}\/\d{10}$/, NAME = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/i, HTTPS = /^https:\/\/[^\s/]+\.[^\s/]+/;
 /** The text of a file of the project, or null if it is not there. */
 const disk = (f) => { try { return fs.readFileSync(new URL(f, ROOT), 'utf8'); } catch { return null; } };
+/** What a picture is, or null if there is none: see header() in store_rules.mjs. A file that is no PNG is { w: 0 }. */
+const picture = (f) => { let b; try { b = fs.readFileSync(new URL(f, ROOT)); } catch { return null; } return header(b) || { w: 0, h: 0, type: -1, bytes: b.length }; };
 /** `KEY = value` or `key=value`, one to a line; of a page of JavaScript, `key: 'value'` or `const KEY = 'value'`. */
 const line = (t, k) => (t || '').match(new RegExp(`^[ \\t]*${k.replace(/\./g, '\\.')}[ \\t]*=[ \\t]*(.*)$`, 'm'))?.[1].replace(/^"(.*?)".*$/, '$1').replace(/\s+(#|\/\/).*$/, '').trim() || '', word = (t, k) => (t || '').match(new RegExp(`(?:^|[\\s{,])(?:const )?${k}(?: = |: )'([^']*)'`, 'm'))?.[1] || '';
 
-/** [what is missing, where it goes], for each thing. read(path): the text of a file, or null. */
-export function missing(read = disk) {
+/** [what is missing, where it goes], for each thing. read(path): the text of a file, or null; size(path): what a picture is, or null. */
+export function missing(read = disk, size = picture) {
   const out = [], say = (ok, what, where) => { if (!ok) out.push([what, where]); return ok; }, owner = read('web/src/owner.js'), net = read('web/src/netcfg.js'), O = (k) => word(owner, k), W = 'web/src/owner.js';
   say(O('name'), 'Il nome di chi pubblica il gioco, persona o società', `${W}, name`); say(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(O('email')), 'L’email per le domande su dati e acquisti', `${W}, email`); say(O('address'), 'L’indirizzo postale di chi vende', `${W}, address`); say(O('phone'), 'Il telefono di chi vende', `${W}, phone`); say(O('vat'), 'La partita IVA o il codice fiscale', `${W}, vat`);
   say(HTTPS.test(O('site')), 'L’indirizzo pubblico del gioco, per i link delle sfide', `${W}, site`); say(HTTPS.test(O('policy')), 'L’indirizzo dell’informativa sulla privacy, cioè quello del server con /privacy', `${W}, policy`); say(HTTPS.test(O('terms')), 'L’indirizzo delle condizioni, cioè quello del server con /termini', `${W}, terms`); say(HTTPS.test(O('support')), 'L’indirizzo della pagina di aiuto, cioè quello del server con /supporto', `${W}, support`);
@@ -35,12 +38,21 @@ export function missing(read = disk) {
     same('APPLE_BUNDLE', line(a, 'OATH_BUNDLE_ID'), 'Il nome dell’app per iPhone, per controllare gli acquisti'); say(/^\d{6,}$/.test(V('APPLE_APP_ID')), 'Il numero dell’app in App Store Connect (Apple ID)', `${S}, [vars], APPLE_APP_ID`); same('APPLE_ISSUER', '', 'L’Issuer ID di App Store Connect'); same('APPLE_KEY_ID', '', 'Il Key ID della chiave per gli acquisti'); same('GOOGLE_PACKAGE', line(g, 'oath.applicationId'), 'Il nome dell’app per Android, per controllare gli acquisti');
     same('GOOGLE_PUSH_AUDIENCE', '', 'L’indirizzo a cui Google avvisa dei rimborsi (audience)'); same('GOOGLE_PUSH_EMAIL', '', 'L’email dell’account di servizio che manda gli avvisi di Google'); const units = V('ADMOB_UNITS'); say(units && !units.includes(TRIAL) && rewards.every((u) => units.includes(u.split('/')[1])), units.includes(TRIAL) ? 'I video con premio che il server riconosce: adesso ci sono quelli di prova di Google' : 'I video con premio che il server riconosce, quello di iPhone e quello di Android', `${S}, [vars], ADMOB_UNITS`); say(V('SANDBOX') !== '1', 'Gli acquisti di prova sono accettati: serve solo finché Apple controlla l’app, poi togli SANDBOX', `${S}, [vars], SANDBOX`);
   }
+
+  // the page of Google Play: the texts, then the pictures. Those that are not needed count only if they are there
+  const TITLES = { title: 'Il titolo', short: 'La descrizione breve', full: 'La descrizione lunga', notes: 'Le note della versione' }, TONGUE = { it: 'in italiano', en: 'in inglese' }, P = 'store/play'; for (const l of LANGS) for (const k in TEXTS) {
+    const f = `${P}/${l}/${k}.txt`, w = (read(f) || '').trim(), n = [...w].length, what = `${TITLES[k]} per Google Play, ${TONGUE[l]}`; say(n && n <= TEXTS[k] && !/BOXING CHAMPION/i.test(w), !n ? what : n > TEXTS[k] ? `${what}: ${n} lettere, al massimo ${TEXTS[k]}` : `${what}: c’è un nome che non è quello del gioco`, f); say(!/\[(SE|IF) /.test(w), `${what}: le righe tra parentesi quadre. Ognuna resta senza parentesi, o se ne va, secondo quello che è acceso nella versione che si carica`, `${f}, parentesi`);
+  }
+  const SHOTS = { icon: 'L’icona per Google Play', feature: 'L’immagine in evidenza per Google Play', phone: 'Le schermate del telefono per Google Play', wide: 'Le schermate con il telefono girato', tab7: 'Le schermate del tablet piccolo', tab10: 'Le schermate del tablet grande' }; for (const [k, R] of Object.entries(IMAGES)) {
+    const l = R.files.map((f) => [f, size(`${P}/img/${f}`)]).filter((x) => x[1]), made = k === 'icon' ? 'python3 tools/build_icons.py' : `node tools/store_shots.mjs, ${k}`; say(l.length >= R.least, R.least > 1 ? `${SHOTS[k]}: ne servono almeno ${R.least}, ce ne sono ${l.length}` : SHOTS[k], `${P}/img, ${made}`); for (const [f, p] of l) { const why = off(p, R); say(!why, `${SHOTS[k]}, ${f}: ${why}`, `${P}/img/${f}, ${made}`); }
+  }
   return out;
 }
 /** What cannot be seen from here: it is secret, or it is on the site of somebody else. */
 export const UNSEEN = [
   ['APPLE_KEY, il file .p8 di App Store Connect', 'cd server && npx wrangler secret put APPLE_KEY'], ['GOOGLE_KEY, la chiave JSON dell’account di servizio', 'cd server && npx wrangler secret put GOOGLE_KEY'], ['OWNER_KEY, una parola segreta tua di almeno 32 caratteri, per aiutare chi scrive', 'cd server && npx wrangler secret put OWNER_KEY'], ['Gli avvisi dei negozi e la conferma dei video, che devono arrivare al server', 'App Store Connect, Google Cloud e Play Console, AdMob: docs/NEGOZI.md'], ['I prodotti da vendere, con i prezzi di server/config.js', 'App Store Connect e Play Console'], ['I messaggi per il consenso in Europa e per il permesso di iPhone', 'AdMob, Privacy e messaggi'],
-  ['Le schede «Privacy dell’app» e «Sicurezza dei dati», la fascia di età, i dati di chi vende', 'App Store Connect e Play Console'],
+  ['Le schede «Privacy dell’app» e «Sicurezza dei dati», la fascia di età, i dati di chi vende', 'App Store Connect e Play Console, dalle bozze di docs/NEGOZI.md e store/play/risposte.md'],
+  ['Le licenze che dai file non si possono provare, una per una', 'CREDITS.md, «Da confermare prima di pubblicare»'], ['Se il nome Oath of the Ring è già un marchio di qualcuno', 'i registri dei marchi, EUIPO e UIBM'],
 ];
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
