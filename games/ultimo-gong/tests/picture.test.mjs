@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import './three.mjs';
 const THREE = await import('three'), { FAR } = await import('../web/src/stage.js'), { shadowMap } = await import('../web/src/shade.js'), { ORDER } = await import('../web/src/quality.js');
-const { boxes, Crowd } = await import('../web/src/crowd.js'), { ARENAS, thrown } = await import('../web/src/arena.js'), { Shade } = await import('../web/src/ground.js');
+const { boxes, Crowd } = await import('../web/src/crowd.js'), { ARENAS, thrown } = await import('../web/src/arena.js'), { Shade } = await import('../web/src/ground.js'), { Fx } = await import('../web/src/fx.js');
 
 const finite = (a, at) => { for (const v of a) if (!Number.isFinite(v)) assert.fail(`${at}: ${v}`); };
 const HALLS = Object.entries(ARENAS).filter(([, A]) => A.crowd);
@@ -51,4 +51,28 @@ test('the planks of a gym lose light only while somebody is there, all round him
   assert.ok(M.position.x - M.scale.x / 2 <= -1 - 1.8 + 1e-9 && M.position.x + M.scale.x / 2 >= 1 + 1.8 - 1e-9 && M.position.z - M.scale.z / 2 <= -0.6 - 1.8 + 1e-9 && M.position.z + M.scale.z / 2 >= 2.5 + 1.8 - 1e-9);
   for (const k of ['uTouch', 'uBody']) for (const q of S.u[k].value) finite(q.toArray(), k); assert.ok(Math.abs(S.u.uHang.value.y - 0.9) < 1e-6);
   bag.visible = b.visible = false; S.step(sc); assert.equal(S.u.uHang.value.y, -50); assert.equal(S.u.uTouch.value[6].y, -50, 'who has left leaves no shadow'); sc.remove(a, b); S.step(sc); assert.equal(M.visible, false); S.dispose();
+});
+
+test('a blow: a warm light no wider than the glove for an instant and a fan of drops the way it goes; a ring only for the heaviest; blood only where it was', () => {
+  const dir = new THREE.Vector3(1, 0, 0), at = new THREE.Vector3(0, 1.6, 0), hit = (o, power, opt) => { const f = new Fx(new THREE.Scene(), o); f.impact(at, dir, power, opt); return f; }, kinds = (f) => f.cards.items.filter((q) => q.d > 0).map((q) => q.kind);
+  assert.deepEqual(kinds(hit({}, 0.6)), [4]); assert.deepEqual(kinds(hit({}, 1.0)), [4, 1]); assert.deepEqual(kinds(hit({}, 0.3, { special: true })), [4, 1]);
+  { const f = new Fx(new THREE.Scene()); f.plain = true; f.impact(at, dir, 1.3); assert.deepEqual(kinds(f), [4], 'the menu'); }
+  const c = hit({}, 1.4).cards.items.find((q) => q.kind === 4); assert.ok(c.size <= 0.16 && c.d <= 0.061, `${c.size} ${c.d}`);
+  const drops = (f) => [...Array(f.drops.n).keys()].filter((i) => f.drops.life[i] > 0), red = (f) => drops(f).filter((i) => f.drops.col[i * 3 + 1] < 0.1).length;
+  assert.equal(red(hit({ blood: false }, 1.4, { blood: true, special: true })), 0); assert.equal(red(hit({ blood: true }, 1.4, { blood: true })), 0, 'nobody has asked for it'); assert.equal(red(hit({ blood: false, spray: true }, 1.4, { blood: true })), 0); assert.ok(red(hit({ spray: true }, 1.4, { blood: true })) > 0);
+  for (const tier of [0, 3]) { const f = hit({ tier }, 1.4, { blood: true, special: true, wet: 1 }), long = drops(f).filter((i) => f.drops.max[i] < 0.3); assert.ok(long.length >= 6 && long.length <= 14, `${long.length}`); let x = 0; for (const i of long) x += f.drops.v[i * 3]; assert.ok(x / long.length > 3, 'they fly the way of the punch');
+    for (let i = 0; i < 40; i++) f.step(1 / 60, null); for (const a of [f.drops.p, f.drops.v, f.drops.s, f.cards.P, f.cards.C, f.cards.K]) finite(a, 'fx'); }
+});
+
+test('the trail of a glove is a smooth ribbon of numbers, also for a glove that stands still, and it asks for no memory once it is full', () => {
+  const f = new Fx(new THREE.Scene()), t = f.trails.pL, cam = new THREE.Vector3(0, 1.6, 3), p = new THREE.Vector3(); t.step(1 / 60, p, cam, true); t.step(1 / 60, p, cam, true); t.step(1 / 60, p, cam, true); finite(t.P, 'still');
+  for (let i = 0; i < 30; i++) { p.set(Math.sin(i * 0.4), 1.4 + 0.2 * Math.cos(i * 0.3), -i * 0.05); t.step(1 / 60, p, cam, true); finite(t.P, 'moving'); } const before = new Set(t.h); assert.equal(t.h.length, 14); assert.equal(t.mesh.visible, true);
+  for (let i = 0; i < 20; i++) t.step(1 / 60, p, cam, false); for (const q of t.h) assert.ok(before.has(q)); let w = 0; for (let i = 0; i < t.P.length; i += 6) w = Math.max(w, Math.hypot(t.P[i] - t.P[i + 3], t.P[i + 1] - t.P[i + 4], t.P[i + 2] - t.P[i + 5])); assert.ok(w <= 0.0901, `${w}`);
+  for (let i = 0; i < 60; i++) t.step(1 / 60, p, cam, false); assert.equal(t.mesh.visible, false);
+});
+
+test('photographers: one flash at a time, never more than two a second in the whole hall, from someone who holds a camera', () => {
+  for (const [id, A] of HALLS) { const c = new Crowd(null, A.crowd); A.fill(c); const q = c.people(); c.u = { uPop: { value: new THREE.Vector2(-1, 0) } }; c.level = 1; const when = []; let was = 0;
+    for (let i = 0; i < 60 * 40; i++) { c.flash(1 / 60); const p = c.u.uPop.value; if (p.y > was) { when.push(i / 60); assert.ok(q.S[p.x * 4 + 3] >= 0.62 && q.S[p.x * 4 + 3] < 0.84, id); } was = p.y; }
+    assert.ok(when.length > 10 || !c.lens.length, `${id}: ${when.length}`); for (let i = 1; i < when.length; i++) assert.ok(when[i] - when[i - 1] >= 0.49, `${id}: ${when[i] - when[i - 1]}`); }
 });

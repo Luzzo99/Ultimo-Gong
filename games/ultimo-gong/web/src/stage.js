@@ -41,17 +41,21 @@ const FINAL = `varying vec2 vUv; uniform sampler2D tSrc, tBloom, tSoft; uniform 
   float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   void main(){
     vec2 d = vUv - uCenter; vec4 here = src(vUv); vec3 c = here.rgb;
-    if (uZoom > 0.001) { // radial smear away from the point of impact
-      c = vec3(0.0); float j = hash(gl_FragCoord.xy + uTime) * 0.8;
-      for (int i = 0; i < 7; i++) c += src(uCenter + d * (1.0 - uZoom * (float(i) + j) / 7.0)).rgb;
-      c /= 7.0;
-    } else if (uShift > 0.0005) {
-      vec2 o = d * uShift * dot(d, d) * 4.0;
-      c = vec3(src(vUv - o).r, here.g, src(vUv + o).b);
-    } else if (uSharp > 0.0) {
-      vec3 m = soften(c), n = soften(src(vUv + vec2(0.0, uTexel.y)).rgb), s = soften(src(vUv - vec2(0.0, uTexel.y)).rgb), e = soften(src(vUv + vec2(uTexel.x, 0.0)).rgb), w = soften(src(vUv - vec2(uTexel.x, 0.0)).rgb);
-      m = clamp(m + (4.0 * m - n - s - e - w) * uSharp, min(m, min(min(n, s), min(e, w))), max(m, max(max(n, s), max(e, w))));
-      c = m / max(1.0 - max(m.r, max(m.g, m.b)), 0.002);
+    float far = length(d * vec2(min(1.0, uAspect), min(1.0, 1.0 / uAspect))), smear = uZoom * (1.0 - smoothstep(0.35, 0.60, far)) * smoothstep(-0.26, -0.10, d.y); // from the point of impact outwards, and never over the canvas and the shoes
+    if (smear < 0.012) {
+      if (uShift > 0.0005) {
+        vec2 o = d * uShift * dot(d, d) * 4.0;
+        c = vec3(src(vUv - o).r, here.g, src(vUv + o).b);
+      } else if (uSharp > 0.0) {
+        vec3 m = soften(c), n = soften(src(vUv + vec2(0.0, uTexel.y)).rgb), s = soften(src(vUv - vec2(0.0, uTexel.y)).rgb), e = soften(src(vUv + vec2(uTexel.x, 0.0)).rgb), w = soften(src(vUv - vec2(uTexel.x, 0.0)).rgb);
+        m = clamp(m + (4.0 * m - n - s - e - w) * uSharp, min(m, min(min(n, s), min(e, w))), max(m, max(max(n, s), max(e, w))));
+        c = m / max(1.0 - max(m.r, max(m.g, m.b)), 0.002);
+      }
+    }
+    if (smear > 0.001) {
+      vec3 z = vec3(0.0); float j = hash(gl_FragCoord.xy + uTime);
+      for (int i = 0; i < 8; i++) z += min(src(uCenter + d * (1.0 - smear * (float(i) + j) / 8.0)).rgb, vec3(6.0)); // a lamp is not dragged across the picture
+      c = mix(c, z / 8.0, smoothstep(0.001, 0.012, smear));
     }
     if (uSoft > 0.0) { vec4 f = texture2D(tSoft, vUv); float a = clamp(here.a, 0.0, 1.0); c = mix(c, f.rgb / max(f.a, 0.002), (1.0 - a) * uSoft * smoothstep(0.0, 0.06, f.a)); }
     c += texture2D(tBloom, vUv).rgb * uBloom;

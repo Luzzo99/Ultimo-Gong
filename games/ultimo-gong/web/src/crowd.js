@@ -132,7 +132,7 @@ export class Crowd {
     this.r = mulberry(look.seed || 9);
     this.look = look;
     this.renderer = renderer;
-    this.hype = 0.12; this.level = 0.12; this.t = 0;
+    this.hype = 0.12; this.level = 0.12; this.t = 0; this.lens = []; this.wait = 1; this.luck = mulberry((look.seed || 9) + 70); // the flashes: see flash()
   }
   /** role: 1 = photographer, 2 = sits at a table; they never jump. */
   person(x, y, z, k = 1, role = 0) { if (!role && this.away(x, z)) return; this.at.push([x, y, z, k * (0.93 + this.r() * 0.13), role]); }
@@ -168,6 +168,7 @@ export class Crowd {
       c.set(a[4] === 1 ? '#1b1c20' : a[4] ? (k % 2 ? '#20242e' : '#e4ded0') : shirts[Math.floor(r() * shirts.length)]); A.set([c.r, c.g, c.b], i * 3);
       c.set(SKINS[Math.floor(r() * SKINS.length)]); B.set([c.r, c.g, c.b], i * 3);
     });
+    this.lens = []; for (let i = 0; i < n; i++) if (S[i * 4 + 3] >= 0.62 && S[i * 4 + 3] < 0.84) this.lens.push(i); // those who hold a camera before their eyes
     return { n, P, S, A, B };
   }
 
@@ -181,14 +182,14 @@ export class Crowd {
     g.instanceCount = n;
     const sheet = crowdAtlas(this.renderer);
     this.u = {
-      tMap: { value: sheet.texture }, uBox: { value: sheet.boxes }, uT: { value: 0 }, uHype: { value: 0 }, uFlash: { value: L.flash ?? 1 }, uDim: { value: 1 }, uOn: { value: 1e3 }, uNear: { value: 0 }, // uOn: those who sit beyond z = -uOn are still in the dark; uNear: metres from the lens within which they are only black shapes
+      tMap: { value: sheet.texture }, uBox: { value: sheet.boxes }, uT: { value: 0 }, uHype: { value: 0 }, uPop: { value: new THREE.Vector2(-1, 0) }, uHeads: { value: [new THREE.Vector4(), new THREE.Vector4()] }, uDim: { value: 1 }, uOn: { value: 1e3 }, uNear: { value: 0 }, // uOn: those who sit beyond z = -uOn are still in the dark; uNear: metres from the lens within which they are only black shapes
       uKey: { value: new THREE.Color(L.key || '#ffb469').multiplyScalar(L.keyK ?? 0.55) }, uAmb: { value: new THREE.Color(L.amb || '#1b2a3a') }, uRim: { value: new THREE.Color(L.rim || '#ff9a4a').multiplyScalar(L.rimK ?? 0.9) },
       uFog: { value: new THREE.Color(L.fog || '#000') }, uWashA: { value: new THREE.Color(L.wash ? L.wash[0] : '#000') }, uWashB: { value: new THREE.Color(L.wash ? L.wash[1] : '#000') }, uFade: { value: new THREE.Vector2(...(L.fade || [6, 18])) },
       ...(L.heads ? { uHead: { value: new THREE.Color(L.heads[0]).multiplyScalar(9) }, uShare: { value: L.heads[1] } } : {}), ...(L.old ? { uOld: { value: new THREE.Color(L.old) } } : {}),
     };
     const m = new THREE.ShaderMaterial({
       uniforms: this.u, defines: { ...(L.heads ? { HEADS: 1 } : {}), ...(L.old ? { OLD: 1 } : {}) }, alphaToCoverage: true, toneMapped: false, ...FAR.solid,
-      vertexShader: `attribute vec4 iPos, iSeed; attribute vec3 iShirt, iSkin; uniform vec4 uBox[${COLS * ROWS}]; uniform float uT, uHype, uFlash, uOn; varying vec2 vUv, vLoc; varying vec3 vShirt, vSkin, vW; varying float vD, vF, vK, vOn; uniform vec3 uWashA, uWashB;
+      vertexShader: `attribute vec4 iPos, iSeed; attribute vec3 iShirt, iSkin; uniform vec4 uBox[${COLS * ROWS}]; uniform float uT, uHype, uOn; uniform vec2 uPop; uniform vec4 uHeads[2]; varying vec2 vUv, vLoc; varying vec3 vShirt, vSkin, vW; varying float vD, vF, vK, vOn; uniform vec3 uWashA, uWashB;
         #ifdef HEADS
         uniform float uShare; varying float vH;
         #endif
@@ -208,7 +209,6 @@ export class Crowd {
           vec3 p = iPos.xyz + rt * (q.x * ${W.toFixed(2)} + lean * q.y) * iPos.w + vec3(0.0, (q.y * ${H.toFixed(2)} - 0.12) * iPos.w + jump, 0.0);
           vLoc = at; vUv = (vec2(iSeed.x, row) + vec2(0.01) + at * 0.98) / vec2(${COLS}.0, ${ROWS}.0);
           vShirt = iShirt; vSkin = iSkin; vOn = clamp(uOn + iPos.z, 0.0, 1.0); vK = 0.75 + 0.5 * iSeed.w;
-          float win = floor(uT * 9.0); vF = step(1.0 - 0.012 * uFlash * (0.5 + uHype) * (iSeed.y > 1.5 ? 2.2 : 1.0), h1(win * 0.137 + iSeed.y * 77.0 + iSeed.z)) * step(6.5, row);
           #ifdef HEADS
           vH = step(iSeed.y, 1.0) * step(fract(iSeed.y * 7.3 + iSeed.z), uShare) * (0.5 + 0.5 * iSeed.w);
           #endif
@@ -217,7 +217,10 @@ export class Crowd {
           #endif
           // Pools of coloured light that wander over the people, like the beams above them.
           float pa = sin(iPos.x * 0.55 + uT * 0.62) * sin(iPos.z * 0.50 - uT * 0.47), pb = sin(iPos.x * 0.43 - uT * 0.53 + 2.0) * sin(iPos.z * 0.61 + uT * 0.41); vW = (uWashA * smoothstep(0.25, 0.9, pa) + uWashB * smoothstep(0.25, 0.9, pb)) * (0.8 + uHype);
-          vec4 mv = viewMatrix * vec4(p, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
+          vec4 mv = viewMatrix * vec4(p, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv;
+          // One photographer at a time, see update(); and never behind the faces of the two in the ring.
+          vF = abs(float(gl_InstanceID) - uPop.x) < 0.5 ? uPop.y * step(6.5, row) : 0.0;
+          if (vF > 0.0) for (int i = 0; i < 2; i++) if (uHeads[i].w > 0.0) { vec4 h = projectionMatrix * viewMatrix * vec4(uHeads[i].xyz, 1.0); vec2 d = (h.xy / h.w - gl_Position.xy / gl_Position.w) * vec2(projectionMatrix[1][1] / projectionMatrix[0][0], 1.0); if (h.w > 0.0 && dot(d, d) < 0.12) vF = 0.0; } }`,
       fragmentShader: `uniform sampler2D tMap; uniform vec3 uKey, uAmb, uRim, uFog; uniform vec2 uFade; uniform float uDim, uNear; varying vec2 vUv, vLoc; varying vec3 vShirt, vSkin, vW; varying float vD, vF, vK, vOn;
         #ifdef HEADS
         uniform vec3 uHead; varying float vH;
@@ -234,7 +237,7 @@ export class Crowd {
           float low = smoothstep(0.10, 0.62, vLoc.y);
           vec3 l = c * (uAmb + (uKey + vW) * t.r * t.r * 1.5 * low) * vK + (uRim + vW * 0.8) * t.g * (0.35 + c) * low;
           l = mix(l, uFog, smoothstep(uFade.x, uFade.y, vD)) * uDim * vOn * smoothstep(uNear * 0.4 - 0.001, uNear, vD);
-          vec2 f = (vLoc - vec2(0.5, 0.665)) * vec2(1.0, 2.0); l += vec3(1.0, 0.97, 0.9) * vF * 26.0 * exp(-dot(f, f) * 260.0);
+          vec2 f = (vLoc - vec2(0.5, 0.665)) * vec2(1.0, 2.0); l += vec3(1.0, 0.97, 0.9) * vF * 9.0 * exp(-dot(f, f) * 700.0);
           #ifdef HEADS
           vec2 q = (vLoc - vec2(0.5, 0.738)) * vec2(1.0, 2.0); l += uHead * vH * uDim * exp(-dot(q, q) * 2600.0);
           #endif
@@ -250,7 +253,14 @@ export class Crowd {
     this.t += dt;
     this.hype += (calm - this.hype) * (1 - Math.exp(-dt * 0.45));
     this.level += (this.hype - this.level) * (1 - Math.exp(-dt * (this.hype > this.level ? 9 : 2.5)));
-    this.u.uT.value = this.t; this.u.uHype.value = this.level;
+    this.u.uT.value = this.t; this.u.uHype.value = this.level; this.flash(dt);
   }
+  /** The photographers: one flash after the other, more of them when something happens, never more than two a second in the whole hall. */
+  flash(dt) {
+    const p = this.u.uPop.value; p.y = p.y > 0.05 ? p.y * Math.exp(-dt * 26) : 0; if ((this.wait -= dt) > 0 || !this.lens.length) return;
+    const r = this.luck; p.set(this.lens[Math.floor(r() * this.lens.length)], 1); this.wait = 0.5 + (r() * (2.6 - 2.1 * Math.min(1, this.level))) / (this.look.flash ?? 1);
+  }
+  /** Who stands in the ring: his head hides no flash, and no flash shines behind it. */
+  faces(rigs) { this.u.uHeads.value.forEach((h, i) => { const q = rigs && rigs[i]; if (q) h.set(q.p.head.x, q.p.head.y + 0.08, q.p.head.z, 1); else h.w = 0; }); }
   dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
 }

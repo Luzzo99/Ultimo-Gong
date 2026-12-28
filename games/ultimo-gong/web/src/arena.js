@@ -458,7 +458,7 @@ export class Arena {
     this.beam.u.uDim.value = this.air.material.uniforms.uDim.value = d;
     if (this.boards) this.boards.update(dt, d);
     this.air.material.uniforms.uPx.value = this.stage.sh;
-    if (this.crowd) { this.crowd.u.uDim.value = 0.06 + 0.94 * d; this.crowd.update(dt); }
+    if (this.crowd) { this.crowd.u.uDim.value = 0.06 + 0.94 * d; this.crowd.faces(rigs); this.crowd.update(dt); }
     if (Math.abs(side - this.side) > 1e-3) { this.side += Math.max(-dt * 2.4, Math.min(dt * 2.4, side - this.side)); this.place(); }
     this.rig.rotation.y = yaw; if (this.scene && !this.A.gym) this.scene.environmentRotation.y = yaw;
     if (focus) this.rig.position.set(focus.x, 0, focus.z);
