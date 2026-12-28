@@ -90,7 +90,7 @@ Due persone hanno giocato e scritto trenta cose brutte da vedere. Ognuna è stat
 | | Prima | Adesso |
 | --- | --- | --- |
 | **Manifesto dell'incontro** | Mostrava un pugile di serie coi guantoni rossi | Mostra il pugile che hai creato, con quello che indossa |
-| **Colpo firma** | Una fascia nera copriva la faccia dell'avversario | Il nome sta in alto, piccolo; la spiegazione sta sotto le mani e compare solo la prima volta |
+| **Colpo firma** | Una fascia nera copriva la faccia dell'avversario | Il nome sta in alto, sopra le teste; la spiegazione sta in basso, dove compaiono i consigli |
 | **Colpo speciale** | Il pugile davanti copriva quello che colpiva | L'inquadratura è di lato: si vedono tutti e due |
 | **Conto e rialzata** | Il numero stava accanto alla testa di chi aspetta e si sovrapponeva a «Si rialza». I piedi affondavano nel telo. A volte chi aspetta copriva chi era a terra | Il numero sta tra le barre e sparisce quando lui si alza. Piedi e ginocchia poggiano sul telo. Chi aspetta va dove non copre nessuno, anche col telefono in orizzontale |
 | **Montante** | Il guantone si fermava sotto il mento | Arriva al mento |
