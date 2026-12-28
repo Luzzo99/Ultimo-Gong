@@ -156,7 +156,7 @@ export const CHALLENGERS = [
 
   // ---- Medio Oriente ------------------------------------------------------------------------------------------
   {
-    id: 'bosforo', first: 'Emre', nick: 'Bosforo', last: 'Karaca', zone: 'medio', lv: 7.3, from: 'Istanbul, Turchia', record: '32-4', purse: 3000,
+    id: 'bosforo', first: 'Orkun', nick: 'Bosforo', last: 'Denizel', zone: 'medio', lv: 7.3, from: 'Istanbul, Turchia', record: '32-4', purse: 3000,
     hp: 344, power: 1.656, speed: 1.12, chin: 1.25, stamina: 165, tell: 450, gap: [550, 1150], heart: 0.85, poise: 14, nerve: 4, rounds: 3,
     size: 1.019, feet: { pace: 1.06, mass: 1.25, turn: 215, lag: 0.12, commit: 0.28, range: 1.48, press: 0.80, circ: 0.35, out: 0.05, moves: { slip: 3, side: 2 } },
     guard: { hi: 0.52, lo: 0.30, react: 0.40, slip: 0.14, adapt: 0.08, counter: 0.34 },
