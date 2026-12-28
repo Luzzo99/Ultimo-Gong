@@ -5,7 +5,7 @@ import { BASE, GEAR, isFree, item, TABS } from './career.js';
 import { division, DIVISIONS, goals } from './divisions.js';
 import { ECO } from './economy.js';
 import { esc } from './hud.js';
-import { icon, star } from './icons.js';
+import { icon, moveSign, star } from './icons.js';
 import { costOf, FINISH, FINISHERS, MOVES, slotOf, SLOTS as WAYS, waysTo } from './specials.js';
 import { T } from './text.js';
 import { weekOf } from './wallet.js';
@@ -69,7 +69,7 @@ export const MoneyPages = {
   movesShelf(sel, just = false) {
     const c = this.c, S = T.money.shop, X = T.tech, has = c.techniques, knows = (id) => has.moves.includes(id) || has.finishers.includes(id), list = WAYS.map((k) => [k, Object.keys(MOVES).filter((id) => isMove(id) && slotOf(id) === k)]), fin = Object.keys(FINISHERS).filter(isMove), M = MOVES[sel], F = FINISHERS[sel];
     const free = (id) => { const w = waysTo(MOVES[id] || FINISHERS[id]).filter((x) => x !== 'shop'); return w.length ? S.free(X.or(w.map((x) => wayOf(x).replace(/^(\S+): (.+)$/, '$1 «$2»')))) : S.only; }, now = (id) => id === has.finish || c.answers(MOVES[id] ? slotOf(id) : '') === id;
-    const row = (id) => { const on = id === sel, n = MOVES[id] && moveNums(id), k = knows(id), fx = (n?.fx || []).filter((x) => !tech(id).what.toLowerCase().includes(x.toLowerCase())); return `<button class="rw mv5${on ? ' on' : ''}" data-a="try" data-v="${id}" aria-pressed="${on}"><span class="grow"><b>${tech(id).name}</b><small>${n ? `${X.nums.dmg} ${comma(n.dmg)}, ${X.nums.cost.toLowerCase()} ${n.cost}` : `${X.nums.cost} ${FINISH.cost}`}</small>${on ? `<span class="does5"><i>${tech(id).what}</i>${fx.length ? `<i>${fx.join(', ')}</i>` : ''}<i class="how">${k ? S.known : free(id)}</i></span>` : ''}</span>${k ? `<em class="t">${now(id) ? T.store.used : S.known}</em>` : this.tag5(id)}</button>`; };
+    const row = (id) => { const on = id === sel, n = MOVES[id] && moveNums(id), k = knows(id), fx = (n?.fx || []).filter((x) => !tech(id).what.toLowerCase().includes(x.toLowerCase())); return `<button class="rw mv5${on ? ' on' : ''}" data-a="try" data-v="${id}" aria-pressed="${on}"><span class="grow"><b>${tech(id).name}${moveSign(id)}</b><small>${n ? `${X.nums.dmg} ${comma(n.dmg)}, ${X.nums.cost.toLowerCase()} ${n.cost}` : `${X.nums.cost} ${FINISH.cost}`}</small>${on ? `<span class="does5"><i>${tech(id).what}</i>${fx.length ? `<i>${fx.join(', ')}</i>` : ''}<i class="how">${k ? S.known : free(id)}</i></span>` : ''}</span>${k ? `<em class="t">${now(id) ? T.store.used : S.known}</em>` : this.tag5(id)}</button>`; };
     const cur = M ? c.answers(slotOf(sel)) : has.finish, k = sel && knows(sel), change = !sel ? '' : k ? `<i>${now(sel) ? T.store.inUse : S.known}</i>` : F ? `<i>${T.store.same(tech(cur).name)}</i>` : cur ? `<i>${T.store.versus(tech(cur).name)}</i>${against(moveNums(cur), moveNums(sel))}` : `<i>${T.store.empty}</i>`;
     this.store('moves', { list: `${this.offer()}<p class="why">${T.store.movesSay}</p>${list.map(([, l]) => (l.length ? `<h3 class="lbl">${tech(l[0]).when}</h3>${l.map(row).join('')}` : '')).join('')}<h3 class="lbl">${X.finals}</h3>${fin.map(row).join('')}`, foot: sel ? `<p><b>${tech(sel).name}</b><small>${M ? `${X.nums.cost} ${costOf(sel)}` : X.finals}</small></p><div class="trade">${change}</div><div class="row">${k ? (just ? off(S.known) : btn('combos', T.me.tech[0], 'ghost grow')) : this.till(sel)}</div>` : '' });
   },

@@ -16,6 +16,7 @@ import { aside, bedside, cutBack, Follow, hand, inside, ride, room, sceneOver, s
 import { reveal } from './stage.js';
 import { cue } from './audio.js';
 import { FINISHERS, SHOTS } from './specials.js';
+import { landed, tone } from './signs.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -205,7 +206,7 @@ export class Bout {
     this.glow(dt);
     this.direct(real, dt);
     { const e = this.eye.cam.position, p = this.A.rig.p.pelvis, q = this.B.rig.p.pelvis, out = Math.max(Math.abs(e.x), Math.abs(e.z)) > 2.9 && this.mode !== 'intro' && !this.cine; t1.set(0, 0, -1).applyQuaternion(this.eye.cam.quaternion); this.arena.clear(out ? Math.min(t2.copy(p).sub(e).dot(t1), t3.copy(q).sub(e).dot(t1)) : 0); }
-    this.fx.step(dt, this.eye.cam, Math.max(dt, real * 0.55));
+    this.fx.step(dt, this.eye.cam, Math.max(dt, real * 0.55), real);
     this.arena.update(dt, this.lightYaw ?? this.c.yaw, this.mode === 'corner' ? { x: 1.7, z: 1.7 } : this.c, this.lightSide || 1, [this.A.rig, this.B.rig]);
     // Screen effects fade on real time.
     const F = this.stage.fx, d = (k, s) => k * Math.exp(-real * s);
@@ -228,6 +229,7 @@ export class Bout {
 
   event(e) {
     const m = this.match, eye = this.eye, crowd = this.arena.crowd;
+    if (e.ev === 'punch') (this.said ||= {})[e.who] = e; // which blow of which move his next one is
     if (e.ev === 'hit') {
       const T = this.who(e.who), B = this.who(e.by), side = e.side, p = e.power, aim = e.body ? T.F.rig.anchor.body : T.F.rig.anchor.head, mine = e.by === 'p';
       const f = B.F.rig.anchor['fist' + side];
@@ -237,7 +239,8 @@ export class Bout {
       if (e.type === 'upper') dir.multiplyScalar(0.3).setY(1);
       T.an.react(e); B.an.recoil(e);
       B.an.squash[side] = 0.30;
-      this.fx.impact(at, dir, p, { body: e.body, special: e.special, blood: !e.body && (p > 0.55 || T.m.hp < T.m.max * 0.5), wet: this.sweat[e.who], through: e.who !== 'p' }); // seen from behind, a blow to the belly must not light up the back
+      const sg = landed(e, this.said?.[e.by]); if (sg) this.fx.sign(sg, at, this.way(B, e, t3), side, aim, this.set.calm || !this.stage.tier);
+      this.fx.impact(at, dir, p, { body: e.body, special: e.special, sign: sg?.fx, blood: !e.body && (p > 0.55 || T.m.hp < T.m.max * 0.5), wet: this.sweat[e.who], through: e.who !== 'p' }); // seen from behind, a blow to the belly must not light up the back
       this.stop(e.special ? (e.beat ? 0.22 : 0.16) : 0.035 + p * 0.075 + (e.type === 'hook' ? 0.010 : 0) + (e.loaded ? 0.03 : 0) + (e.move && !e.beat ? 0.05 : 0));
       eye.shake((mine ? 0.16 : 0.26) + p * (mine ? 0.42 : 0.6)); eye.punch = Math.max(eye.punch, p * 0.9); this.dyn.v += mine ? -0.25 - p * 0.35 : 0.45 + p * 0.55;
       this.centre(at); this.zoom = Math.max(this.zoom, p > 0.5 || e.special ? 0.02 + p * 0.04 : 0); this.shift = Math.max(this.shift, p > 0.45 ? p * 0.016 : 0);
@@ -246,7 +249,7 @@ export class Bout {
       if (e.beat) { sounds(e, e.beat); // one blow of a finishing move: before the last one time stretches, and lets go just as it leaves
         const F = FINISHERS[e.move].beats, left = F.length - e.beat; if (left === 1) this.slow(0.42, (F[e.beat].t - F[e.beat - 1].t - 0.22) / 0.42); else if (left) this.slow(0.7, 0.2); else { this.slowT = 0; this.arena.lights(1.25, 14); this.later(0.25, () => this.arena.lights(1, 4)); }
         if (crowd) crowd.cheer(left ? 0.6 : 1);
-      } else if (e.move) { this.slow(0.38, 0.32); this.flash = Math.max(this.flash, 0.08); this.fx.cards.put(1, at, 0.10, [1.5, 0.9, 0.25], 0.26, { grow: 2.4 }); if (crowd) crowd.cheer(0.85); }
+      } else if (e.move) { this.slow(0.38, 0.32); this.flash = Math.max(this.flash, 0.08); if (crowd) crowd.cheer(0.85); }
       this.wound(T, e, at);
       if (crowd && mine && (p > 0.55 || e.combo)) crowd.cheer(0.35 + p * 0.45);
     }
@@ -275,6 +278,9 @@ export class Bout {
     if (e.ev === 'over') { this.mode = 'over'; this.t = 0; this.result = e; this.film = this.finale(e); }
     this.on(e);
   }
+
+  /** The way of a special move: where the boxer looks, and for a straight also how his glove has come, from the last pictures of its trail. */
+  way(B, e, d) { const y = B.an.base.yaw, h = this.fx.trails[e.by + e.side].h; d.set(Math.sin(y), 0, Math.cos(y)); return e.type === 'straight' && h.length > 3 && h[0].distanceTo(h[3]) > 0.06 ? d.lerp(t2.copy(h[0]).sub(h[3]).normalize(), 0.7) : d; }
 
   /** Blood, bruises and skin ripple where the punch landed. */
   wound(T, e, at) {
@@ -319,6 +325,7 @@ export class Bout {
       pg.uGlow.value += (lit - pg.uGlow.value) * (1 - Math.exp(-dt * 14));
       // trails
       const on2 = (x, S2) => { if (!x || (x.k !== 'punch' && x.k !== 'special') || x.side !== S2 || x.feint) return false; const q = blowOf(x); return q.t > q.hit - 0.16 && q.t < q.hit + 0.10; };
+      this.fx.tint('p' + s, tone(m.p.act, s)); this.fx.tint('f' + s, tone(a, s));
       this.fx.trails['p' + s].step(dt, this.A.rig.anchor['fist' + s], this.eye.cam.position, on2(m.p.act, s), m.p.act?.k === 'special' ? 2.4 : m.p.act?.move ? 1.8 : 0.8);
       this.fx.trails['f' + s].step(dt, this.B.rig.anchor['fist' + s], this.eye.cam.position, on2(a, s), 0.8);
     }

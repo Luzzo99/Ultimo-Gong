@@ -56,6 +56,8 @@ export const MORE = {
   tech: {
     title: 'Mosse speciali', or: (l) => l.join(', oppure '), known: 'Dal primo giorno', learn: (l) => `Si impara ${l}`, learnt: (l) => `Imparata ${l}`, way: { beat: (n) => `battendo ${n}`, win: (p) => `vincendo: ${p}`, buy: (t) => `in negozio, per ${t}` }, nums: { dmg: 'Danno', st: 'Fiato speso', cost: 'Grinta', rec: 'In guardia dopo' }, sec: (n) => `${n} s`, blows: (n) => `${n} colpi`,
     fx: { daze: 'Stordisce', stun: 'Ferma per un attimo', shove: 'Spinge via', guard: 'Consuma la guardia', open: 'Lo lascia scoperto', breath: 'Toglie il respiro' },
+    /** What the colours of the signs mean (TINT in signs.js), in one line; of: puts a word in its colour. */
+    tint: (of) => `Il colore del segno dice che cosa fa il colpo: ${of('daze', 'viola')} stordisce, ${of('shove', 'bianco')} spinge via, ${of('guard', 'giallo')} consuma la guardia, ${of('open', 'rosa')} lo lascia scoperto, ${of('breath', 'turchese')} toglie il respiro, ${of('end', 'oro')} è la mossa finale.`,
   },
   pupil: { body: 'Allenamento fisico' }, // run, rope and circuit, on the wall of the gym
   result: { rose: 'Rialzate' }, // how many times he has stood up again after the count, when he has

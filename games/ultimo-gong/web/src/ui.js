@@ -14,7 +14,8 @@ import { choices, parseSigns, SIGNS } from './thumbs.js';
 import { ACTIONS, label } from './pads.js';
 import { esc, KNOBS } from './hud.js';
 import { VERSION } from './version.js';
-import { drawn, gesture, icon, star } from './icons.js';
+import { drawn, gesture, icon, moveSign, star } from './icons.js';
+import { TINT } from './signs.js';
 import { LV } from './drills.js';
 import { count, GOALS, LEVELS, PAY } from './games.js';
 import { frame, hand } from './camera.js';
@@ -249,13 +250,13 @@ export class Ui {
     const lock = (w, id) => { const at = this.moveSale(id); return `<span class="small lk">${icon('lock')}<span>${X.learn(X.or([...waysTo(w).map(wayOf), ...(at ? [X.way.buy(at)] : [])]))}${w.maestro && this.app.accounts ? `. ${X.buy}` : ''}</span></span>`; }, known = (w) => { const l = waysTo(w).filter((id) => s.beaten.includes(id) || s.won.includes(id)); return !w.from ? X.known : l.length ? X.learnt(X.or(l.map(wayOf))) : ''; };
     // What it does, in figures: those of the rules, all its blows together; the time that he is left open is the one of the last blow.
     const data = (id) => { const N = moveNums(id), cell = (k, v) => `<div><dt>${X.nums[k]}</dt><dd>${v}</dd></div>`; return `<dl class="nums5">${cell('dmg', comma(N.dmg))}${cell('st', comma(N.st))}${cell('cost', N.cost)}${cell('rec', X.sec(comma(N.rec)))}</dl><p class="fx5">${N.fx.map((t) => `<span>${t}</span>`).join('')}</p>`; };
-    const line = (on, sel, act, id, name, what, more, w, key = id, body = '') => { const how = on && known(w) ? `<small class="how5">${known(w)}</small>` : ''; return on && act ? `<li><button class="tq${sel ? ' on' : ''}" data-a="${act}" data-v="${id}" aria-pressed="${sel}"><b>${name}</b><span>${sel ? X.chosen : X.choose}</span>${more}<p>${what}</p>${body}${how}</button></li>` : `<li class="tq${on ? '' : ' off'}"><b>${name}</b>${more}<p>${what}</p>${body}${how}${on ? '' : lock(w, key)}</li>`; };
+    const line = (on, sel, act, id, name, what, more, w, key = id, body = '') => { const how = on && known(w) ? `<small class="how5">${known(w)}</small>` : ''; return on && act ? `<li><button class="tq${sel ? ' on' : ''}" data-a="${act}" data-v="${id}" aria-pressed="${sel}"><b>${name}</b>${moveSign(key)}<span>${sel ? X.chosen : X.choose}</span>${more}<p>${what}</p>${body}${how}</button></li>` : `<li class="tq${on ? '' : ' off'}"><b>${name}</b>${moveSign(key)}${more}<p>${what}</p>${body}${how}${on ? '' : lock(w, key)}</li>`; };
     // Of the moves with the same way in one answers, and he says which: there is something to press only where he knows more than one.
     const ways = (l) => l.map((k) => { const L = ANSWERS[k], n = L.filter((id) => has.moves.includes(id)).length, now = this.c.answers(k); return `<h4 class="when">${T.moves[L[0]].when}</h4><ul class="tqs">${L.map((id) => line(has.moves.includes(id), id === now, n > 1 ? 'equip' : '', `${k}:${id}`, T.moves[id].name, T.moves[id].what, costOf(id) === COST ? '' : `<small>${X.master(costOf(id))}</small>`, MOVES[id], id, data(id))).join('')}</ul>`; }).join('');
     const fin = (id) => line(has.finishers.includes(id), has.finish === id, 'finisher', id, T.finishers[id].name, T.finishers[id].what, '', FINISHERS[id]);
     const done = (n) => `<span class="small" style="display:block;margin-top:4px">${s.combos[n] ? `${T.combos.done}: ${s.combos[n]}` : T.combos.todo}</span>`;
     const own3 = (wins, i) => { const q = s.mine[i]; return i >= places(s) ? `<li class="tq off"><b>${X.place(i + 1)}</b><span class="small lk">${icon('lock')}${X.places(wins)}</span></li>` : `<li><button class="tq${q ? ' on' : ''}" data-a="compose" data-v="${i}"><b>${q ? NAMES[q.n] : X.empty}</b>${q ? `<span>${X.edit}</span><p class="blows">${q.seq.map((x) => { const w = blow(x, s.south); return `<i>${w.sign}${w.name}</i>`; }).join('')}</p>${done(NAMES[q.n])}` : ''}</button></li>`; };
-    this.set(`<section class="screen solid tech" data-page="combos">${head(X.title, this.app.movesFrom || 'train')}<div class="scroll"><p class="vee">${gesture(this.app.opt.tDeed ? 'deedB' : 'vee')}<span>${this.app.opt.tDeed ? X.how : X.bare}</span></p>
+    this.set(`<section class="screen solid tech" data-page="combos">${head(X.title, this.app.movesFrom || 'train')}<div class="scroll"><p class="vee">${gesture(this.app.opt.tDeed ? 'deedB' : 'vee')}<span>${this.app.opt.tDeed ? X.how : X.bare}</span></p><p class="small" style="margin-top:8px">${X.tint((fx, word) => `<b style="color:${TINT[fx]}">${word}</b>`)}</p>
       <h3 class="lbl">${X.counters}</h3><p class="small">${X.countersSay(COST, DEAR)}</p>${SLOTS.some((k) => ANSWERS[k].filter((id) => has.moves.includes(id)).length > 1) ? `<p class="small">${X.pick}</p>` : ''}${ways(DEFENCES)}
       <h3 class="lbl">${X.series}</h3><p class="small">${X.seriesSay(RUN.long, COST, DEAR)}</p>${ways(CHAINS)}
       <h3 class="lbl">${X.finals}</h3><p class="small">${X.finalsSay(Math.round(FINISH.hp * 100), FINISH.cost)}</p><ul class="tqs">${[...LEARNED, ...has.finishers.filter((id) => !LEARNED.includes(id))].map(fin).join('')}</ul>

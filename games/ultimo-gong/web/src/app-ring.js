@@ -4,7 +4,7 @@ import { ECO } from './economy.js';
 import { freeze, KEPT, thaw } from './kept.js';
 import { CIRCUITS, foe } from './roster.js';
 import { divisionOf } from './divisions.js';
-import { MOVES } from './specials.js';
+import { familyOf } from './signs.js';
 import { card, stop } from './world.js';
 import { T } from './text.js';
 
@@ -18,7 +18,7 @@ const glass = (A, on) => { A.hud.root.hidden = !on; const top = globalThis.docum
 export const thump = (e) => (e.special ? 'crush' : e.body ? 'body' : e.power < 0.36 ? 'jab' : { hook: 'hook', upper: 'upper' }[e.type] || 'heavy');
 const FAMILY = { straight: ['heavy', { v: 0.6, r: 1 }], hook: ['hook', { v: 0.6, r: 0.92 }], upper: ['upper', { v: 0.6, r: 0.88 }], body: ['body', { v: 0.9, r: 0.8 }], blows: ['jab', { v: 0.6, r: 0.95 }] };
 /** The same for a special move, under the crash that they all have: [sound, how]. */
-export const moveSound = (id) => FAMILY[MOVES[id].blows ? 'blows' : MOVES[id].type];
+export const moveSound = (id) => FAMILY[familyOf(id)];
 const bossOf = (c, f) => (c ? !!c.stop && divisionOf(c.stop.id)?.boss === c.stop.id : divisionOf(f.id)?.boss === f.id);
 /** A night that begins with music of its own: belts, defences, legends, the last fight of a cup or of a season, the champion of a division. c: the card, or null at home; f: who is in the other corner. */
 export const bigFight = (c, f) => !c?.free && !c?.net && (c?.season ? !!c.last : ['title', 'defence', 'legend'].includes(c?.stop?.kind) || (c?.stop?.kind === 'cup' && c.step === c.of - 1) || bossOf(c, f));
