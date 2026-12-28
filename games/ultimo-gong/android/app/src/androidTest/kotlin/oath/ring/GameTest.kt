@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.webkit.WebView
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -46,7 +47,7 @@ class GameTest {
     /** Somebody who has already had a few fights: the game does not begin with the lesson. With the light picture: here it is drawn by the processor. */
     private val save = """{"v":2,"name":"Prova","id":"p_nino","lesson":true,"swipe":true,"flow":true,"born":5,"n":9,"fights":8,"advice":0,"sessions":6,"beaten":["bullone","metronomo"],"won":[],"at":"italia","set":{"quality":1}}"""
 
-    @Before fun begin() { career.writeText(save); shell("settings put secure immersive_mode_confirmations confirmed"); shell("settings put global hide_error_dialogs 1"); scenario = ActivityScenario.launch(MainActivity::class.java); scenario.onActivity { screen = it } }
+    @Before fun begin() { career.writeText(save); shell("settings put secure immersive_mode_confirmations confirmed"); scenario = ActivityScenario.launch(MainActivity::class.java); scenario.onActivity { screen = it } }
     @After fun end() { try { picture("99-fine") } finally { scenario.close() } }
 
     // ---- small tools -----------------------------------------------------------------------------------
@@ -59,9 +60,10 @@ class GameTest {
         return if (said.await(60, TimeUnit.SECONDS)) out?.let { JSONTokener(it).nextValue() }.takeIf { it != JSONObject.NULL } else null
     }
     private fun until(what: String, seconds: Int, f: () -> Boolean) {
-        val from = SystemClock.elapsedRealtime(); var said = from
+        val from = SystemClock.elapsedRealtime(); var said = from; var looked = from
         while (!f()) {
             val now = SystemClock.elapsedRealtime()
+            if (now - looked > 5_000) { looked = now; aside() }
             if (now - from > seconds * 1000L) { picture("98-mai"); throw AssertionError("after $seconds s, still not: $what; the page: ${js(STATE)}; in front: ${front()}") }
             if (now - said > 20_000) { said = now; Log.i(TAG, "${(now - from) / 1000} s, not yet: $what; ${js(STATE)}; in front: ${front()}") }
             SystemClock.sleep(400)
@@ -70,6 +72,12 @@ class GameTest {
     private fun picture(name: String) { val b = inst.uiAutomation.takeScreenshot() ?: return; File(pictures, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }; b.recycle() }
     /** The window that gets the keys: over the game there can be one of the system, «the app is not answering», that takes the back button for itself. */
     private fun front() = shell("dumpsys window").lineSequence().filter { "mCurrentFocus" in it }.joinToString { it.trim().take(120) }
+    /** Somebody else's «not responding» over the game (the bar of the system, on a slow emulator): «wait», as a person would. If it is the game that does not answer, nothing is touched and the test fails. */
+    private fun aside() {
+        val f = front(); if ("Application Not Responding" !in f || app.packageName in f) return
+        val wait = inst.uiAutomation.rootInActiveWindow?.findAccessibilityNodeInfosByViewId("android:id/aerr_wait")?.firstOrNull()
+        Log.i(TAG, "over the game: $f; «wait»: ${wait?.performAction(AccessibilityNodeInfo.ACTION_CLICK)}")
+    }
     private fun shell(c: String) = ParcelFileDescriptor.AutoCloseInputStream(inst.uiAutomation.executeShellCommand(c)).use { it.readBytes().decodeToString() }
 
     /** A finger, from one point to another of the window (0 to 1). */
