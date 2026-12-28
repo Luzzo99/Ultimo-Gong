@@ -32,6 +32,11 @@ const KEY = 3; // to be changed when the pictures of the same shot are no longer
 const reel = () => {
   const H = new Map(), OAC = window.OfflineAudioContext, P = OAC.prototype, RATE = 48000, PRE = 0.25; let ids = 5e6; // PRE: a little of nothing before the tape begins, for the notes that chance puts a hair early
   window.setInterval = (f, ms = 0, ...a) => { const id = ++ids, go = () => { H.set(id, window.setTimeout(go, Math.max(1, ms))); f(...a); }; H.set(id, window.setTimeout(go, Math.max(1, ms))); return id; }; window.clearInterval = (id) => { window.clearTimeout(H.get(id)); H.delete(id); };
+  // Until the clock is moved by hand nobody looks: the hall behind the title is not drawn, which would take longer than the rest of the loading. From then on the picture is the best that the game has, all of it from the first one, as a device that holds it has it
+  // after a second and a half. And a sixtieth of a second is always the same number, and a timer of thirty of them is over at the thirtieth: how many steps the loading takes depends on the computer, and with it what is left over in the last decimals of the clock.
+  const own = window.__own, ST = window.setTimeout; let app, hold = true; window.setTimeout = (f, ms = 0, ...a) => ST(f, Math.max(0, ms - 0.001), ...a);
+  Object.defineProperty(window, 'gong', { configurable: true, get: () => app, set(g) { let s = null; app = g; Object.defineProperty(g, 'stage', { configurable: true, enumerable: true, get: () => s, set(x) { s = x; if (!x) return; const r = x.render.bind(x); x.render = (...a) => { if (!hold) r(...a); }; } }); } });
+  window.__own = (at) => { hold = false; own(at); const P = app.stage.pacer, X = app.stage.extras; P.set(P.tier, false); P.sync = 1000 / 60; P.fit(); P.smooth = (ms) => (Math.max(1, Math.round(ms * 0.06)) * 1000) / 60; X.step = () => (X.out.value = 1); };
   const born = new WeakMap(), css = () => { const now = performance.now(); for (const a of document.getAnimations()) { if (a.playState === 'finished') continue; let b = born.get(a); if (b === undefined) { if (a.playState === 'paused') continue; born.set(a, (b = now)); a.pause(); } if (now - b >= a.effect.getComputedTiming().endTime) a.finish(); else a.currentTime = now - b; } };
   class Tape extends OAC {
     constructor(o = {}) { super(2, o.length || RATE, RATE); this.runs = !!o.length; }
@@ -80,7 +85,7 @@ export async function shoot(browser, address, S, K, dir, { key = '', stop = () =
   if (!fs.existsSync(dir) || read(path.join(dir, 'key')) !== key) clean();
   const was = read(prints).split('\n').filter(Boolean); let broken = ''; const t0 = Date.now(), v = await visit(browser, address, { ...K, ...S, own: [reel], exact: true, fail: (m) => { broken ||= m; } }), { G, p, c } = v;
   try {
-    await v.open(); await reach(G, S); if (S.css) await p.addStyleTag({ content: S.css }); const cdp = await c.newCDPSession(p), load = (Date.now() - t0) / 1000; let made = 0, spent = 0;
+    await v.open(); const menu = (Date.now() - t0) / 1000; await reach(G, S); if (S.css) await p.addStyleTag({ content: S.css }); const cdp = await c.newCDPSession(p), load = (Date.now() - t0) / 1000; let made = 0, spent = 0;
     await G.ev((o) => window.__reel.begin(o), { lead, n, tail, seed: S.seed ?? 7, acts: (S.acts || []).map(([t, f]) => [t, src(f)]), every: S.every ? src(S.every) : '' });
     for (let i = -lead; i < n; i++) {
       const want = draw && i >= 0 && i % every === 0 && !fs.existsSync(file(i)), t = Date.now(); if (want && stop()) return { done: false, made, load, each: spent / Math.max(1, made) };
@@ -89,7 +94,7 @@ export async function shoot(browser, address, S, K, dir, { key = '', stop = () =
       if (!want) continue;
       const r = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality, optimizeForSpeed: true }); fs.writeFileSync(`${file(i)}~`, Buffer.from(r.data, 'base64')); fs.renameSync(`${file(i)}~`, file(i)); made++; spent += (Date.now() - t) / 1000; say(i + 1, spent / made);
     }
-    const tape = Buffer.from(await G.ev(() => window.__reel.end()), 'base64'), log = await G.ev(() => window.__reel.log); fs.writeFileSync(path.join(dir, 'sound.f32'), tape); fs.writeFileSync(path.join(dir, 'shot.json'), JSON.stringify({ n, lead, tail, log })); return { done: true, made, load, each: spent / Math.max(1, made), log };
+    const tape = Buffer.from(await G.ev(() => window.__reel.end()), 'base64'), log = await G.ev(() => window.__reel.log); fs.writeFileSync(path.join(dir, 'sound.f32'), tape); fs.writeFileSync(path.join(dir, 'shot.json'), JSON.stringify({ n, lead, tail, log })); return { done: true, made, load, menu, each: spent / Math.max(1, made), log };
   } finally { await v.close(); }
 }
 
@@ -209,7 +214,7 @@ async function main() {
       const more = S.n - S.has(), cost = P.load + more * P.each; if (over() || (did && left() < Math.min(cost, minutes * 48))) break; const w = await web(); let said = 0, r; did++;
       try { r = await shoot(...w, S, K, S.dir, { key: S.key, stop: over, lax: lax.has(S.id), quality: draft ? 90 : 98, say: (i, each) => { if (Date.now() - said < 15000) return; said = Date.now(); P.each = each; console.log(`${tag}  ${S.id} ${i}/${S.n}  ${each.toFixed(2)} s a picture  about ${clock(togo())} to go`); } }); } catch (e) { console.log(`${tag}  ${S.id}: ${e.message.split('\n')[0]}`); if (S.n - S.has() === more) { lost[S.id] = (lost[S.id] || 0) + 1; fell[S.id] = (fell[S.id] || 0) + 1; fs.writeFileSync(pace, JSON.stringify({ ...P, fell })); } continue; } finally { await shut(); }
       if (r.again) { console.log(`${tag}  ${S.id}: this time it goes another way, its pictures are made again${lax.has(S.id) ? '' : ' and whatever happens they are kept'}`); lax.add(S.id); continue; }
-      if (r.made > 4) { P.each = +r.each.toFixed(3); P.load = +r.load.toFixed(1); fs.writeFileSync(pace, JSON.stringify({ ...P, fell })); } if (r.done) { const no = missed({ ...S, log: r.log }); console.log(`${tag}  ${S.id}  ${S.n} pictures, ${r.made} made now, ${r.each.toFixed(2)} s each, ${r.load.toFixed(0)} s to get there${no.length ? `; NO blow on its step ${no.join(' ')}: the times of this shot in film_shots.mjs are no longer those of the game` : ''}`); }
+      if (r.made > 4) { P.each = +r.each.toFixed(3); P.load = +r.load.toFixed(1); fs.writeFileSync(pace, JSON.stringify({ ...P, fell })); } if (r.done) { const no = missed({ ...S, log: r.log }); console.log(`${tag}  ${S.id}  ${S.n} pictures, ${r.made} made now, ${r.each.toFixed(2)} s each, ${r.load.toFixed(0)} s to get there, ${r.menu.toFixed(0)} of them to the menu${no.length ? `; NO blow on its step ${no.join(' ')}: the times of this shot in film_shots.mjs are no longer those of the game` : ''}`); }
     }
     if (todo().length && todo().every((S) => lost[S.id] > 1)) { console.log(`${tag}  only ${todo().map((S) => S.id).join(' ')} did not come, twice: something in the game or in film_shots.mjs has to be put right`); return 1; }
     if (todo().length) { console.log(`${tag}  ${list.length - todo().length} of ${list.length} shots are there, about ${clock(togo())} to go: the same line again goes on from here`); return MORE; }

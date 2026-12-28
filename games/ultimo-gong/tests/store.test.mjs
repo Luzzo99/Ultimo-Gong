@@ -110,7 +110,7 @@ test('the film: every cut falls on a step of the music, no shot is too short or 
     assert.ok((P[0].lands || [])[0] * BEAT < 2 && P[0].fight, 'it begins with a blow, not with a logo'); assert.equal(P.at(-1).id, 'logo'); assert.ok(P.at(-1).n / FPS > 2);
   }
   const where = SHOTS.map((S) => S.fight || S.night).filter(Boolean); for (const id of where) assert.ok(STOPS.some((p) => p.id === id) || FOES.some((f) => f.id === id), `${id}: nobody fights there`); assert.ok(new Set(where).size >= 4, 'different boxers and halls');
-  for (const S of SHOTS) { if (S.drill) { const [k, l] = S.drill.split(':'); assert.ok(DRILLS.includes(k) && +l <= new Career({ read: () => structuredClone({ ...CAREER, ...S.save }), write() {} }).top(k), `${S.drill}: this career may not choose it`); } assert.notEqual(S.save?.set?.blood, true, 'the blood is off, as in the apps'); }
+  for (const S of SHOTS) { if (S.drill) { const [k, l] = S.drill.split(':'); assert.ok(DRILLS.includes(k) && +l <= new Career({ read: () => structuredClone({ ...CAREER, ...S.save }), write() {} }).top(k), `${S.drill}: this career may not choose it`); } const set = { ...CAREER.set, ...S.save?.set }; assert.notEqual(set.blood, true, 'the blood is off, as in the apps'); assert.equal(set.quality, 2, 'the best picture that the game has'); }
   assert.ok(MUSIC.from < 2 && MUSIC.from + (MUSIC.last * BEAT) / 3 < at(END) / FPS - 2, 'the last chord has the time to die away');
 });
 test('the film: its words are the same in the two languages, short, never two at a time, and every number is counted from the code', () => {
