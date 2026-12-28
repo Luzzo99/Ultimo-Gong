@@ -14,6 +14,8 @@ import { Fx, shine, signal } from './fx.js';
 import { cutAt, damageAt, FACE_UV, healFace } from './skin.js';
 import { aside, bedside, cutBack, Follow, hand, inside, ride, room, sceneOver, seat, upright, veil, within } from './camera.js';
 import { reveal } from './stage.js';
+import { Entrance } from './entrance.js';
+import { Still } from './still.js';
 import { cue } from './audio.js';
 import { FINISHERS, SHOTS } from './specials.js';
 
@@ -89,7 +91,8 @@ export class Bout {
     this.fx = H ? H.fx : new Fx(this.scene, { blood: this.set.blood, tier: this.stage.tier });
     this.fx.setColors(o.player.look.gloves.main, foeLook.gloves.main);
     this.eye = H ? H.eye : new Eye(this.stage.aspect);
-    this.scale = (this.A.rig.scale + this.B.rig.scale) / 2;
+    this.scale = (this.A.rig.scale + this.B.rig.scale) / 2; if (!H) this.arena.lone(0, 4, 0);
+    for (const an of [this.a, this.b]) an.still ||= new Still(an, { seed: 1 + (Math.random() * 1e6) | 0 });
     this.mode = 'idle'; this.t = 0; this.real = 0; this.acc = 0; this.rem = 0;
     this.speed = 1; this.slowT = 0; this.slowTo = 1; this.stopT = 0;
     this.c = newPair(); this.lamp = 0;
@@ -114,7 +117,7 @@ export class Bout {
   /** The bodies are where the rules say, a moment ahead in the frames between two steps. */
   bodies() {
     const m = this.match; if (this.free) return;
-    for (const [an, b] of [[this.a, m.p], [this.b, m.f]]) { if (an.fall) continue; const q = m.phase === 'fight' ? ahead(b, this.rem) : b; an.base.x = q.x + (b.ex || 0); an.base.z = q.z + (b.ez || 0); an.base.yaw = q.yaw + (b.eyaw || 0); } // ex, ez, eyaw: what is left of a correction from the server
+    for (const [an, b] of [[this.a, m.p], [this.b, m.f]]) { if (an.fall || this.show?.led(an)) continue; const q = m.phase === 'fight' ? ahead(b, this.rem) : b; an.base.x = q.x + (b.ex || 0); an.base.z = q.z + (b.ez || 0); an.base.yaw = q.yaw + (b.eyaw || 0); } // ex, ez, eyaw: what is left of a correction from the server
   }
   /** At their places at once: a new round, a cut. */
   settle() { this.free = false; this.bodies(); for (const an of [this.a, this.b]) an.place(an.base.x, an.base.z, an.base.yaw); this.see(0); }
@@ -122,13 +125,19 @@ export class Bout {
   see(dt) { watch(this.c, this.a.base, this.b.base, dt, hasteOf(this.match.p, this.match.clock)); }
 
   // ---- phases of the show -------------------------------------------------------------
-  intro(done) {
-    this.mode = 'intro'; this.t = 0; this.done = done; this.match.stand(2.9 * this.scale); this.settle();
-    this.a.hold = 'pose'; this.b.hold = 'pose';
-    this.arena.lights(1, 1.2); this.arena.dim = 0.15;
+  /** big: one of the great evenings of the career, seen for the first time. The hall goes dark, and one lamp follows whoever comes in. */
+  intro(done, big = false) {
+    const show = this.walkers(); this.mode = 'intro'; this.t = 0; this.done = done; this.match.stand(2.9 * this.scale); this.settle();
+    this.arena.lights(big ? 0.12 : 1, big ? 3 : 1.2); this.arena.dim = big ? 0.03 : 0.15; show.start({ p: { ...this.a.base }, f: { ...this.b.base } }, big);
     if (this.arena.crowd) this.arena.crowd.cheer(0.7);
   }
-  skip() { if (this.mode === 'intro' && this.t > 0.4) { this.t = Math.max(this.t, 5.4); return true; } return false; }
+  /** The way to the ring, made under the poster: who walks, from where he is seen, which lamp is on him. */
+  walkers() { return (this.show ||= new Entrance({ P: { fighter: this.A, animator: this.a }, F: { fighter: this.B, animator: this.b }, seed: (Math.random() * 1e6) | 0, on: (e) => this.heard(e) })); }
+  /** What is heard of it: a shoe on the canvas, two gloves that touch, the people when he greets them. */
+  heard({ who, what }) { if (what === 'step') this.on({ ev: 'foot', who, v: 1.2 }); else if (what === 'knock') cue('thud', { v: 0.22, r: 1.5, room: 0.35 }); else if (what === 'roar') { this.arena.crowd?.cheer(1); this.on({ ev: 'roar' }); } }
+  /** Whoever is still on his way is at his place, at once. */
+  arrive() { if (this.show?.end()) this.settle(); }
+  skip() { if (this.mode === 'intro' && this.t > 0.4) { this.arrive(); this.t = Math.max(this.t, this.show.ready); return true; } return false; }
   fight() {
     this.mode = 'fight'; this.t = 0; this.a.hold = this.b.hold = null; this.a.fall = this.b.fall = null;
     if (!this.given && this.match.phase !== 'break') this.match.start(); // and they walk towards each other
@@ -137,32 +146,35 @@ export class Bout {
   corner() {
     this.mode = 'corner'; this.t = 0; Object.assign(this.c, newPair());
     this.a.fall = this.b.fall = null;
-    this.a.hold = 'sit'; this.b.hold = 'sit';
+    this.a.hold = 'sit'; this.b.hold = 'sit'; this.wear();
     this.a.place(2.42, 2.42, Math.PI * 1.25); this.b.place(-2.42, -2.42, Math.PI * 0.25);
     this.second(); this.scene.add(this.C.group, this.stool);
-    this.stool.position.set(2.42, 0, 2.42);
-    this.ad.hold = 'pose'; this.ad.place(1.80, 2.72, Math.PI * 0.62);
+    this.stool.position.set(2.42, 0, 2.42); this.stool.scale.setScalar(this.A.rig.scale);
+    this.ad.hold = 'pose'; this.ad.place(1.80, 2.72, Math.PI * 0.62); Object.assign(this.a.still, { heed: this.C.rig.anchor.head, mate: this.ad.still });
+    for (const an of [this.a, this.b, this.ad]) an.cut();
     this.cornerCam(); this.eye.cut();
     this.arena.lights(0.75, 3);
     healFace(this.A.skinMat, 0.94);
   }
+  /** How tired each of them looks while he waits: the wind he has left, the blows he has taken, the rounds behind him. */
+  wear() { const m = this.match; for (const [an, b] of [[this.a, m.p], [this.b, m.f]]) an.still.tire(0.22 + 0.50 * (1 - b.st / b.stMax) + 0.35 * (1 - b.stCap / b.stMax) + 0.25 * (1 - b.hp / b.max) + 0.03 * (m.round - 1)); }
   /** The second and her stool: hers is the body the gym already has, lent for the fight (o.second), or one made here. */
   second() {
     if (!this.C) this.C = new Fighter('ada', ADA, { level: 1, hairLayers: 6 });
-    if (!this.ad) { this.ad = new Animator(this.C, { seed: 3 }); this.ad.style = { ...this.ad.style, bounce: 0.1, sway: 0.5 }; this.stool = stool(); }
+    if (!this.ad) { this.ad = new Animator(this.C, { seed: 3 }); this.ad.style = { ...this.ad.style, bounce: 0.1, sway: 0.5 }; this.stool = stool(); const S = (this.ad.still = new Still(this.ad, { seed: 1 + (Math.random() * 1e6) | 0, talks: true })); S.heed = this.A.rig.anchor.head; S.far = this.B.rig.anchor.head; }
   }
   /** Under the poster, before the bell: what a fight shows only later (the corner, the sparks, the trails of the gloves, the ropes seen through) is drawn once,
    *  so that its shaders, textures and buffers are ready and nothing has to be made while the boxers move. Returns what puts everything back. */
   warm() {
-    this.second(); const home = this.C.group.parent; this.scene.add(this.C.group, this.stool); const back = reveal(this.scene);
+    this.second(); this.walkers().rehearse(2.9 * this.scale); this.settle(); const home = this.C.group.parent; this.scene.add(this.C.group, this.stool); const back = reveal(this.scene);
     return () => { back(); this.stool.removeFromParent(); if (home) home.add(this.C.group); else this.C.group.removeFromParent(); };
   }
   leaveCorner(choice) {
     if (choice === 'ice') healFace(this.A.skinMat, 0.45);
     this.C.group.removeFromParent(); this.stool.removeFromParent();
     this.arena.lights(1, 3);
-    this.a.hold = this.b.hold = null;
-    this.mode = 'fight'; this.t = 0; this.rem = 0; this.match.corner(choice); this.settle();
+    this.a.hold = this.b.hold = null; this.a.still.heed = this.a.still.mate = null;
+    this.mode = 'fight'; this.t = 0; this.rem = 0; this.match.corner(choice); this.settle(); this.a.cut(); this.b.cut();
     this.gameCam(); this.eye.cut();
   }
 
@@ -190,14 +202,15 @@ export class Bout {
     } else for (const e of m.drain()) this.event(e);
     this.rem = this.acc;
 
-    if (this.mode !== 'corner') { this.bodies(); if (!['count', 'lost', 'over'].includes(m.phase)) this.see(dt); } // nobody follows the one who walks away during a count
+    if (this.mode !== 'corner') { this.bodies(); if (!['count', 'lost', 'over'].includes(m.phase) && this.mode !== 'intro') this.see(dt); } // nobody follows the one who walks away during a count, or in from his corner
 
     this.mourn(real); // before the bodies move: the cut to whoever has won finds the other one out of his way
     const inFight = this.mode === 'fight' || this.mode === 'over', pa = inFight ? m.p : null, fb = inFight ? m.f : null;
     const opt = { rem: inFight ? this.rem : 0 };
     const show = this.cine?.k === 'finale' && this.cine.t > 0.4 && this.result ? { ...opt, look: this.eye.cam.position } : null; // the winner plays to the camera
-    this.a.update(dt, pa, this.b, show && this.result.winner === 'p' ? show : this.mode === 'corner' ? { ...opt, look: this.gaze.copy(this.eye.cam.position).lerp(this.C.rig.anchor.head, 0.30) } : opt);
-    this.b.update(dt, fb, this.a, show && this.result.winner === 'f' ? show : this.spec.beat && inFight && !this.net ? { ...opt, beat: m.ai.beatT / this.spec.beat } : opt);
+    if (this.mode === 'intro' && this.t >= this.show.ready) this.arrive();
+    if (!this.show?.leads(this.a, dt)) this.a.update(dt, pa, this.b, show && this.result.winner === 'p' ? show : this.mode === 'corner' ? { ...opt, look: this.gaze.copy(this.eye.cam.position).lerp(this.C.rig.anchor.head, 0.30) } : opt);
+    if (!this.show?.leads(this.b, dt)) this.b.update(dt, fb, this.a, show && this.result.winner === 'f' ? show : this.spec.beat && inFight && !this.net ? { ...opt, beat: m.ai.beatT / this.spec.beat } : opt);
     if (this.mode === 'corner') { this.ad.update(dt, null, this.a); }
     for (const [w, an] of [['p', this.a], ['f', this.b]]) if (an.stepped) { an.stepped = null; const v = Math.hypot(an.vel.x, an.vel.z); if (v > 0.22 && inFight && !an.fall) this.on({ ev: 'foot', who: w, v }); }
 
@@ -206,7 +219,7 @@ export class Bout {
     this.direct(real, dt);
     { const e = this.eye.cam.position, p = this.A.rig.p.pelvis, q = this.B.rig.p.pelvis, out = Math.max(Math.abs(e.x), Math.abs(e.z)) > 2.9 && this.mode !== 'intro' && !this.cine; t1.set(0, 0, -1).applyQuaternion(this.eye.cam.quaternion); this.arena.clear(out ? Math.min(t2.copy(p).sub(e).dot(t1), t3.copy(q).sub(e).dot(t1)) : 0); }
     this.fx.step(dt, this.eye.cam, Math.max(dt, real * 0.55));
-    this.arena.update(dt, this.lightYaw ?? this.c.yaw, this.mode === 'corner' ? { x: 1.7, z: 1.7 } : this.c, this.lightSide || 1, [this.A.rig, this.B.rig]);
+    const L = this.mode === 'intro' && this.t < this.show.ready && this.show.lamp; this.arena.update(dt, L ? L.yaw : this.lightYaw ?? this.c.yaw, L || this.mode === 'corner' ? L || { x: 1.7, z: 1.7 } : this.c, this.lightSide || 1, [this.A.rig, this.B.rig]);
     // Screen effects fade on real time.
     const F = this.stage.fx, d = (k, s) => k * Math.exp(-real * s);
     this.zoom = d(this.zoom, 9); this.shift = d(this.shift, 7); this.flash = d(this.flash, 12); this.red = d(this.red, 2.2);
@@ -217,7 +230,7 @@ export class Bout {
     F.sat = this.arena.A.sat * (1 - low * 0.25 - (['count', 'lost'].includes(m.phase) && m.count?.who === 'p' ? 0.38 : 0) - this.grey * 0.18);
     this.focus += ((this.slowT > 0 ? 1 : 0) - this.focus) * (1 - Math.exp(-real * 8));
     // The lens: the hall melts behind the two boxers, and comes back into focus when it is the hall that matters.
-    const lens = this.mode === 'intro' ? (this.t < 2.6 ? 0.15 : 1) : this.mode === 'corner' ? 0.8 : this.cine ? { down: 0.55, special: 0.7, finish: 0.8, finale: 0.8, lost: 0.6, beaten: 1 }[this.cine.k] : 1;
+    const lens = this.mode === 'intro' ? (this.t < 2.6 && !this.show.big ? 0.15 : 1) : this.mode === 'corner' ? 0.8 : this.cine ? { down: 0.55, special: 0.7, finish: 0.8, finale: 0.8, lost: 0.6, beaten: 1 }[this.cine.k] : 1;
     F.soft += (lens - F.soft) * (1 - Math.exp(-real * 5));
   }
 
@@ -272,7 +285,7 @@ export class Bout {
     if (e.ev === 'resume') { this.cine = null; this.meet(); this.arena.lights(1, 4); }
     if (e.ev === 'bell' && e.start) { this.arena.frenzy(0.5); if (this.arena.boards) this.arena.boards.say(m.round === m.rounds && m.round > 1 ? 'ULTIMO ROUND' : 'ROUND ' + m.round, this.arena.A.ring.words[1]); }
     if (e.ev === 'bell' && !e.start) { this.arena.lights(1, 5); this.dowse = false; if (crowd) crowd.cheer(0.55); }
-    if (e.ev === 'over') { this.mode = 'over'; this.t = 0; this.result = e; this.film = this.finale(e); }
+    if (e.ev === 'over') { this.mode = 'over'; this.t = 0; this.result = e; this.wear(); this.film = this.finale(e); }
     this.on(e);
   }
 
@@ -428,11 +441,9 @@ export class Bout {
     const e = this.eye, c = this.c, w = this.wide, m = this.match, K = this.set.shake ?? 1;
     let sp = 6.5;
     if (this.mode === 'intro') {
-      // Fly in from above the crowd, pass the opponent, land behind the player.
-      const t = this.t, u = ss(t / 3.1), a = lerp(2.5, 0.35, u), r = lerp(8.2, 3.1, u);
-      if (t < 3.1) { t1.set(Math.sin(a) * r, lerp(5.4, 1.75, u), Math.cos(a) * r); t2.set(0, lerp(1.6, 1.15, u), lerp(0, -1.1, u)); e.aim(t1, t2, lerp(58, lerp(50, 38, w), u)); e.cut(); } else if (t < 5.4) {
-        const q = (t - 3.1) / 2.3, h = this.B.rig.anchor.head; t1.set(lerp(0.75, 0.35, q), lerp(1.45, 1.55, q), h.z + lerp(1.75, 1.45, q)); t2.set(h.x, h.y - 0.10, h.z); e.aim(t1, t2, lerp(38, 30, w)); if (!this.cutA) { this.cutA = true; e.cut(); this.on({ ev: 'faceoff' }); } sp = 9;
-      } else { this.a.hold = this.b.hold = null; this.gameCam(real); if (!this.cutB) { this.cutB = true; e.cut(); this.on({ ev: 'ready?' }); } if (t > 6.9) { const f = this.done; this.done = null; this.mode = 'fight'; if (f) f(); } }
+      const t = this.t, S = this.show, cut = (k, ev) => { if (this.shot === k) return; this.shot = k; e.cut(); if (ev) this.on({ ev, who: k.at(-1) }); if (ev === 'enter') this.arena.lone(1, 5, 0.05); };
+      if (t < S.ready) { const k = S.shoot(t, w, e); cut(k, { face: 'faceoff', walk: 'enter' }[k.slice(0, 4)]); sp = 9; } else {
+        this.gameCam(real); if (S.big && this.shot !== 'ready') { this.arena.lights(1, 4); this.arena.lone(0, 4); } cut('ready', 'ready?'); if (t > S.ready + 1.5) { const f = this.done; this.done = null; this.mode = 'fight'; if (f) f(); } }
       return e.update(real, sp, 0);
     }
     if (this.mode === 'corner') { this.cornerCam(); e.tp.x += Math.sin(this.real * 0.5) * 0.05; return e.update(real, 3, 0); }

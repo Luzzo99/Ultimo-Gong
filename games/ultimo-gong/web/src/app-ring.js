@@ -2,6 +2,7 @@
 import { ADREN, handy, RESCUE } from './boosts.js';
 import { ECO } from './economy.js';
 import { freeze, KEPT, thaw } from './kept.js';
+import { HOME, SEASON } from './life.js';
 import { CIRCUITS, foe } from './roster.js';
 import { divisionOf } from './divisions.js';
 import { MOVES } from './specials.js';
@@ -22,6 +23,12 @@ export const moveSound = (id) => FAMILY[MOVES[id].blows ? 'blows' : MOVES[id].ty
 const bossOf = (c, f) => (c ? !!c.stop && divisionOf(c.stop.id)?.boss === c.stop.id : divisionOf(f.id)?.boss === f.id);
 /** A night that begins with music of its own: belts, defences, legends, the last fight of a cup or of a season, the champion of a division. c: the card, or null at home; f: who is in the other corner. */
 export const bigFight = (c, f) => !c?.free && !c?.net && (c?.season ? !!c.last : ['title', 'defence', 'legend'].includes(c?.stop?.kind) || (c?.stop?.kind === 'cup' && c.step === c.of - 1) || bossOf(c, f));
+/** Whether he has stood in this ring against this man before, however it ended: then the evening begins like any other. s: his career. Of what is older than his last ten fights it is only known how many
+ *  he has lost there: when one of those is missing from the book, it may have been this one. In a season the same man can come back a year later: only the last fight of this one counts. */
+export const metBefore = (s, c, f) => {
+  const p = c?.stop, at = c?.season ? SEASON : p ? p.id : HOME, there = s.book.ten.filter((x) => x[5] === at), l = there.at(-1); if (c?.season) return !!l && l[0] === f.id && l[1] !== 1;
+  return (p ? s.won.includes(p.id) : s.beaten.includes(f.id)) || there.some((x) => x[0] === f.id) || (s.eco.sore[p ? p.id : f.id] || 0) > there.filter((x) => x[1] !== 1).length;
+};
 
 export const RingApp = {
   /** Its actions: what a button with data-a does, by name. do() in main.js looks here after its own. v: data-v; el: the button. */
@@ -43,8 +50,8 @@ export const RingApp = {
   },
   /** The new match becomes the one that was set aside. */
   brought(back) { return thaw(this.bout.match, back.pic); },
-  /** Under the poster: the music of the place, low; on a big night the one of the entrance, until the bell is near. */
-  opening(c, f, back) { this.big = !back && bigFight(c, f); this.sound.music(this.big ? 'entrance' : this.songOf(c, f), this.big ? 0.6 : 0.25); },
+  /** Under the poster: the music of the place, low; on a big night the one of the entrance, until the bell is near. grand: the hall goes dark too, and each of them is shown as he comes in; only the first time. */
+  opening(c, f, back) { this.big = !back && bigFight(c, f); this.grand = this.big && !metBefore(this.career.s, c, f); this.sound.music(this.big ? 'entrance' : this.songOf(c, f), this.big ? 0.6 : 0.25); },
   songOf: (c, f) => (c ? c.song : CIRCUITS[f.circuit].id),
   /** The bell is near: nobody is announced any more, and the ring has its own music. */
   near() { this.announce(''); if (this.big) this.sound.music(this.songOf(this.card, this.foe), 0.4); },

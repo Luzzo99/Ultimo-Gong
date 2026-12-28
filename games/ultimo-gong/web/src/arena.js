@@ -356,7 +356,7 @@ Object.defineProperty(ARENAS, 'palace', { enumerable: true, get: () => PALACE })
 export function thrown(floor, key, hemi, out = new THREE.Color()) { return out.setRGB(...['r', 'g', 'b'].map((c) => Math.min(0.35, floor[c] * (key[c] * 0.10 + hemi[c])))); }
 let here = null; // the place that is on the screen
 
-const WIDER = 1.25, HAZE = 0.055, light = (c) => { const q = new THREE.Color(c); return 0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b; }; // a beam is wider and as much weaker than its lamp would have it; how bright the haze is over the crowd where there is still some daylight; where it is night, about a half, or the dark of the hall would turn grey
+const LONE = [0.40, 0.37, 0.31], WIDER = 1.25, HAZE = 0.055, light = (c) => { const q = new THREE.Color(c); return 0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b; }; // a beam is wider and as much weaker than its lamp would have it; how bright the haze is over the crowd where there is still some daylight; where it is night, about a half, or the dark of the hall would turn grey
 /** What the boxers reflect: this hall as it is seen from the middle of the ring. The lamps of the truss one by one, the screens where they stand with a strip
  *  of coloured light on either side, a dim band of people, and darkness above. It gives on the whole the light that the skin of the boxers was chosen
  *  under (see picture.test.mjs), and costs nothing in a fight: it is photographed once. Rows: place, size, colour times power; flat: it looks down, else at the ring. */
@@ -384,7 +384,7 @@ export class Arena {
   /** gym: which gym of the tour, see GYMS. */
   constructor(id, stage, gym = '') {
     const look = GYMS[gym], A = (this.A = look ? { ...ARENAS[id], ...look.light } : ARENAS[id]);
-    this.id = id; this.stage = stage; this.group = new THREE.Group(); this.owned = []; this.glows = []; this.t = 0; this.dim = 1; this.dimTo = 1;
+    this.id = id; this.stage = stage; this.group = new THREE.Group(); this.owned = []; this.glows = []; this.t = 0; this.dim = 1; this.dimTo = 1; this.one = this.oneTo = 0;
     const add = (m) => { this.group.add(m); this.owned.push(m.geometry, m.material); if (m.material.map) this.owned.push(m.material.map); if (m.userData.tex) this.owned.push(m.userData.tex); this.glows.push(m); return m; };
     const kit = new Kit(), low = stage.tier === 0;
     A.build(kit, add, look || A.paint);
@@ -473,22 +473,30 @@ export class Arena {
   /** 1 = normal light, 0 = blackout. */
   lights(k, fast = 4) { this.dimTo = k; this.dimSpeed = fast; }
 
+  /** One lamp on one man: the main lamp closes on whoever is in `focus` and burns as in a fight, however dark the hall is kept; of all the beams only his is seen. No light is added. 0: it lights the whole ring again. from: it has just been lit. */
+  lone(k, fast = 4, from = this.one) { this.oneTo = k; this.oneSpeed = fast; this.one = from; }
+  /** The beam that is seen in the smoke comes from high up, behind him and on the other side of the lens; it goes on under the canvas, so that it is still bright where he is. */
+  spot(k, yaw, f, side) {
+    const B = this.beam; if (!this.oneTo) return B.solo(); const x = -2.4 * side, z = -3.2, c = Math.cos(yaw), n = Math.sin(yaw), X = x * c + z * n, Z = z * c - x * n; B.u.uDim.value = k; B.solo([f.x + X, 6.4, f.z + Z], [f.x - X * 0.47, -3, f.z - Z * 0.47], 1.7, LONE);
+  }
+
   /** side: the shoulder of the camera. rigs: who stands on the canvas. */
   update(dt, yaw = 0, focus, side = 1, rigs = null) {
     this.t += dt;
     this.dim += (this.dimTo - this.dim) * (1 - Math.exp(-dt * (this.dimSpeed || 4)));
     const d = this.dim, u = this.set.material.uniforms;
     u.uDim.value = d; u.uGlow.value = 0.06 + 0.94 * d;
-    this.key.intensity = this.base.key * d; this.rimA.intensity = this.base.a * (0.10 + 0.9 * d); this.rimB.intensity = this.base.b * (0.22 + 0.78 * d); this.hemi.intensity = this.base.h * (0.04 + 0.96 * d);
+    const one = (this.one = Math.abs(this.oneTo - this.one) < 1e-3 ? this.oneTo : this.one + (this.oneTo - this.one) * (1 - Math.exp(-dt * (this.oneSpeed || 4)))); this.key.angle = 0.62 - 0.34 * one;
+    this.key.intensity = this.base.key * (d + (1 - d) * one); this.rimA.intensity = this.base.a * (0.10 + 0.9 * d); this.rimB.intensity = this.base.b * (0.22 + 0.78 * d); this.hemi.intensity = this.base.h * (0.04 + 0.96 * d);
     if (this.scene) this.scene.environmentIntensity = 0.5 * (0.05 + 0.95 * d);
     if (here === this) BOUNCE.value.copy(this.up).multiplyScalar(d);
     for (const g of this.glows) { const m = g.material; if (m.uniforms) { if (m.uniforms.uT) m.uniforms.uT.value = this.t; if (m.uniforms.uDim) m.uniforms.uDim.value = d; if (m.uniforms.uPx) m.uniforms.uPx.value = this.stage.sh; } else if (m.color && g.userData.power) m.color.setScalar(g.userData.power * (0.08 + 0.92 * d)); }
     this.wild = Math.max(0, (this.wild || 0) - dt * 0.35);
     this.beam.u.uT.value += dt * (1 + this.wild * 1.2); this.beam.u.uWild.value = this.wild; this.air.material.uniforms.uT.value = this.t;
-    this.beam.u.uDim.value = this.air.material.uniforms.uDim.value = d;
+    this.beam.u.uDim.value = this.air.material.uniforms.uDim.value = d; this.spot(one, yaw, focus, side);
     if (this.boards) this.boards.update(dt, d);
     this.air.material.uniforms.uPx.value = this.stage.sh;
-    if (this.crowd) { this.crowd.u.uDim.value = 0.06 + 0.94 * d; this.crowd.faces(rigs); this.crowd.update(dt); }
+    if (this.crowd) { this.crowd.u.uDim.value = 0.06 + 0.94 * Math.max(d, 0.2 * one); this.crowd.faces(rigs); this.crowd.update(dt); }
     if (Math.abs(side - this.side) > 1e-3) { this.side += Math.max(-dt * 2.4, Math.min(dt * 2.4, side - this.side)); this.place(); }
     this.rig.rotation.y = yaw; if (this.scene && !this.A.gym) this.scene.environmentRotation.y = yaw;
     if (focus) this.rig.position.set(focus.x, 0, focus.z);
