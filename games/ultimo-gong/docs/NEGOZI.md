@@ -333,13 +333,18 @@ quando è approvata rimetti `"0"` e pubblica di nuovo.
 - I prezzi, e il Kit Completo a 19,99 € invece di 9,99 € come gli altri kit.
 - La fascia di età su App Store (sopra).
 - Se pubblicare il messaggio IDFA: più guadagno dagli annunci, una domanda in più e il tracciamento da dichiarare.
+- A che età si può dire di sì da soli, e quindi in quali paesi uscire per primi (passo 10).
+- **Se si può correggere l'età.** Il gioco la chiede una volta sola: chi tocca «Meno di 14» per sbaglio resta senza acquisti. Proposta: poterla correggere da «Privacy e dati». È una modifica al gioco e va chiesta.
+- **Con che base legale mostrare annunci non personalizzati a chi ha detto no.** Lo dice l'avvocato.
+- Quando mostrare l'annuncio dopo un incontro. Oggi compare solo quando chi gioca lascia la pagina del risultato per tornare indietro, e mai prima di un altro incontro.
+- L'offerta della settimana, che è solo in Monete e in gemme: ha una scadenza e in Europa può alzare la fascia di età.
 
 ## Che cosa è stato provato, e che cosa no
 
 | Provato, con negozi finti | Mai provato |
 | --- | --- |
 | Il vero codice del server con un'Apple finta (certificati fatti in casa) e una Google finta: pagato, annullato, in attesa, pagina ricaricata, server spento, rimborso, ripristino, profilo cancellato, video confermato subito, tardi o mai, numeri cambiati a distanza | Una transazione firmata davvero da Apple, un token vero di Google, una conferma vera di AdMob |
-| Le stesse cose nel browser, toccando i bottoni veri, con un'app finta intorno | Le due app su un telefono vero. Si compilano sulle macchine di GitHub e lì girano su telefoni simulati, con i numeri pubblici di prova: la prova dell'iPhone non è ancora passata per intero |
+| Le stesse cose nel browser, toccando i bottoni veri, con un'app finta intorno | Le due app su un telefono vero. Si compilano sulle macchine di GitHub e lì girano su telefoni simulati, con i numeri pubblici di prova: com'è andata è nel [rapporto finale](RAPPORTO-FINALE.md), capitolo 20 |
 | Le pagine della legge, la copia e la cancellazione dei dati | Il server con conti e pagamenti su Cloudflare. Là c'è solo un server di prova per le sfide dal vivo |
 
 Si ripete con `node --test tests/ends.test.mjs` e, nel browser, con `node tests/tour.mjs ios` e `node tests/tour.mjs android`. Per guardare con i tuoi occhi il gioco come sarà dentro un'app, senza pagare:

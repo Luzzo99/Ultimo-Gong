@@ -113,6 +113,16 @@ nuova sulla carriera di prima.
   dietro e di lato quando compare chi ha vinto; un incontro ripreso durante il conto si apre sul conto e non sugli ultimi istanti
   della caduta. Guardati nel browser a 390x844: titolo, pagina principale, Carriera, manifesto, entrata, KO e rialzata, sconfitta ai
   punti e per KO, vittoria, ricompense, negozio; lo sparring a 844x390.
+- **Materiale per Google Play**: in `store/play` ci sono titolo, descrizioni e novità, in italiano e in inglese. Ogni numero che dicono lo
+  conta una prova dal codice, e quello che dipende da un interruttore sta tra parentesi quadre. [risposte.md](../store/play/risposte.md) ha
+  le bozze delle risposte su età, dati, annunci e pubblico, ognuna con il posto del codice che la rende vera: le confermi tu.
+  `tools/store_shots.mjs` fa da solo le immagini con una carriera preparata e ne controlla le misure: quelle vere si fanno sulla versione
+  finale, e nel progetto oggi non ce n'è nessuna. L'icona da 512 punti a 32 bit esce da `tools/build_icons.py`.
+- **Crediti e licenze**: pagina nuova nelle Impostazioni, con il testo intero della licenza di ogni cosa fatta da altri; dentro un'app ci
+  sono anche i nomi delle sue librerie. Il mappamondo non portava la nota del suo autore: ora sì. Quello che da qui non si può provare è in
+  fondo a [CREDITS.md](../CREDITS.md).
+- **Rapporto finale, in bozza**: [RAPPORTO-FINALE.md](RAPPORTO-FINALE.md), capitolo per capitolo del tuo documento. Le percentuali le
+  ricalcola una prova dalle tabelle.
 
 ## Pronto, ma spento
 
@@ -124,14 +134,14 @@ nuova sulla carriera di prima.
   server viene spento per un'emergenza, resta spento anche con un errore nel testo dei numeri.
 - **Allenamento online**: 7 sedute ogni 60 minuti, gemme per recuperarne una o fare più in fretta, risultati rifatti dal
   server. Compare insieme al server. Prezzi inventati, nessun pagamento collegato: vedi [le sedute](OATH-SEDUTE.md).
-- **Vetrina**: Coins, gemme, 103 oggetti (pugili, guantoni, completi, mosse finali, arene, kit), compresi i pezzi premium
+- **Vetrina**: Coins, gemme, 132 oggetti (pugili, guantoni, completi, mosse finali, arene, kit), compresi i pezzi premium
   dell'equipaggiamento. Compare insieme al server; nessun soldo vero. Vedi [OATH fase 4](OATH-FASE-4.md).
 - **Pubblicità**: un annuncio dopo gli incontri, video facoltativi per avere Coins, «Senza pubblicità» a 4,99 €. Si
   accende con un account pubblicitario: vedi [pubblicità](PUBBLICITA.md).
 
 ## Provato
 
-- 1137 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- 1238 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
 - Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
   nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
   chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel
@@ -243,13 +253,15 @@ Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualit�
   testo di **Opzioni › Prova di fluidità** dopo un incontro.
 - All'entrata sul ring, in verticale, la scritta «In quest'angolo» col tuo nome compare mentre l'immagine mostra già l'altro pugile. Era così
   anche prima di unire la grafica.
-- App mai provate su un telefono vero; quella per iPhone si compila, ma la sua prova completa non è ancora passata per intero. Controller provati solo
+- App mai provate su un telefono vero. Sul simulatore quella per iPhone ha passato tutte le prove una volta sola, il 27 dicembre (`e64ddbb`), e le due
+  volte dopo no; quella per Android le ha passate l'ultima volta il 28 (`93bb5a8`), prima della grafica e delle pagine nuove. Controller provati solo
   simulati.
+- Un'età toccata per sbaglio nell'app non si può correggere: vedi [NEGOZI.md](NEGOZI.md), «Decisioni che restano tue».
 
 ## Prossimi interventi
 
 1. Mettere online la carriera nuova, dopo il tuo sì: le parti di «Fatto, non ancora online» vanno insieme. La grafica nuova c'è già.
 2. Provarla su un telefono vero: suoni a orecchio, fluidità, gesti.
-3. Materiale per Google Play, prova delle due app con questa versione, rapporto finale.
+3. Sulla versione finale: immagini per Google Play, prova delle due app, numeri del [rapporto finale](RAPPORTO-FINALE.md).
 4. Accendere il server: incontro tra due telefoni veri e sedute online.
 5. Fase 5: account veri, con registrazione e recupero.
