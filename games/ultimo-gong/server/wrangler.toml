@@ -6,8 +6,7 @@
 # What is empty is not there yet: a shop with half of its values does not sell, and the log says what is missing.
 name = "oath-of-the-ring"
 main = "worker.js"
-# From this date a pending timer keeps a room in memory: the once-a-second tick that waits for a phone gone quiet (the host
-# who is sending the invitation) must not be lost.
+# From this date a pending timer keeps a room in memory: the clock of a fight must not be lost. Outside a fight a room has no timer: it sleeps, and an alarm wakes it (worker.js).
 compatibility_date = "2026-10-01"
 # The address is the one of workers.dev, and only that: no second address for every version that is loaded.
 workers_dev = true
@@ -38,9 +37,19 @@ GOOGLE_PUSH_AUDIENCE = "" # the address given to Pub/Sub, letter by letter: http
 GOOGLE_PUSH_EMAIL = ""    # the service account that Pub/Sub signs with
 ADMOB_UNITS = ""          # the units of the videos that are rewarded, with a comma between one and the next
 
+# When a new version is put on line an object that is at work goes on with the old one until it falls asleep, for a quarter of an hour at the most: a fight that is going on ends as it had begun. What is still going on after that is annulled, and nobody has lost it (room.js, annul).
+[durable_objects.code_update_strategy]
+mode = "deferred"
+max_delay = 900
+
 [[durable_objects.bindings]]
 name = "ROOMS"
 class_name = "RoomObject"
+
+# How many rooms each address on the network has open, and for how long they have kept the server awake today (porter.js).
+[[durable_objects.bindings]]
+name = "PORTERS"
+class_name = "PorterObject"
 
 [[durable_objects.bindings]]
 name = "ACCOUNTS"
@@ -63,6 +72,11 @@ new_sqlite_classes = ["AccountObject"]
 [[migrations]]
 tag = "v3"
 new_sqlite_classes = ["LinkObject"]
+
+# The porters of the rooms (porter.js).
+[[migrations]]
+tag = "v4"
+new_sqlite_classes = ["PorterObject"]
 
 # The numbers that change without publishing (live.js). It has no id here: wrangler makes it the first time that it publishes, and finds it again after.
 [[kv_namespaces]]
@@ -107,9 +121,17 @@ GOOGLE_PUSH_AUDIENCE = ""
 GOOGLE_PUSH_EMAIL = ""
 ADMOB_UNITS = ""
 
+[env.staging.durable_objects.code_update_strategy]
+mode = "deferred"
+max_delay = 900
+
 [[env.staging.durable_objects.bindings]]
 name = "ROOMS"
 class_name = "RoomObject"
+
+[[env.staging.durable_objects.bindings]]
+name = "PORTERS"
+class_name = "PorterObject"
 
 [[env.staging.durable_objects.bindings]]
 name = "ACCOUNTS"

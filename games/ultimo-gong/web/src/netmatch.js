@@ -12,9 +12,9 @@ const fine = (v) => Math.round(clamp(v, -1, 1) * 20) / 20;
 const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class NetMatch extends Match {
-  /** me, them: the two boxers as net.fighter() makes them. seat: my corner on the server, 'p' or 'f'. send(message): to it. */
-  constructor({ me, them, seat, seed, rounds, roundTime, send }) {
-    super({ player: me.spec, rival: them, playerSouth: me.south, size: { p: me.size, f: them.size }, seed, rounds, roundTime, remote: true });
+  /** me, them: the two boxers as net.fighter() makes them. seat: my corner on the server, 'p' or 'f'. send(message): to it. The dice are the server's: nothing is thrown here. */
+  constructor({ me, them, seat, rounds, roundTime, send }) {
+    super({ player: me.spec, rival: them, playerSouth: me.south, size: { p: me.size, f: them.size }, rounds, roundTime, remote: true });
     this.swapped = seat === 'f'; // both ends give the first word to the same boxer on the same tick
     this.send = send;
     this.n = 0;            // number of the last order given
@@ -23,7 +23,7 @@ export class NetMatch extends Match {
     this.heard = [];       // what the server says has happened, waiting to be shown
     this.picture = null;   // the server's last state, as it travels
     this.known = 0;        // and its clock, in ticks
-    this.want = { r: 0, f: 0 };
+    this.want = { r: 0, f: 0 }; this.up = false; // where the thumb walks to, and whether it keeps the gloves up
     this.paused = false; this.replay = false;
     this.rtt = 0.12; this.margin = 4; this.drift = 0; this.beat = 0;
   }
@@ -44,10 +44,10 @@ export class NetMatch extends Match {
     }
   }
   ask(c, b = this.p) { if (b !== this.p) return super.ask(c, b); const o = this.phase === 'fight' && !this.paused && order(c); if (o) this.issue(o); }
-  guard(on, low = false, b = this.p) { if (b !== this.p) return super.guard(on, low, b); if (!!on !== b.guardOn || (!!on && !!low) !== b.guardLow) this.issue({ k: 'guard', on: !!on, low: !!low }); }
+  guard(on, low = false, b = this.p) { if (b !== this.p) return super.guard(on, low, b); this.up = !!on; if (!!on !== b.guardOn || (!!on && !!low) !== b.guardLow) this.issue({ k: 'guard', on: !!on, low: !!low }); }
   /** The thumb that walks moves all the time: its last word goes out thirty times a second, and at once when it lets go. */
   move(r, f, b = this.p) { if (b !== this.p) return super.move(r, f, b); this.want = { r: fine(r), f: fine(f) }; if (!this.want.r && !this.want.f) this.stride(); }
-  stride() { const g = this.p.go, w = this.want; if (w.r !== g.r || w.f !== g.f) this.issue({ k: 'move', r: w.r, f: w.f }); }
+  stride() { const g = this.p.go, w = this.want; if (w.r !== g.r || w.f !== g.f) this.issue({ k: 'move', r: w.r, f: w.f }); if (this.p.guardOn && !this.up) this.issue({ k: 'guard', on: false, low: false }); } // gloves that nobody keeps up: the word that let them go was lost with the line, or belonged to the page of before
   tap(side, b = this.p) { if (b !== this.p) return super.tap(side, b); if ((side === 'L' || side === 'R') && !this.paused) this.issue({ k: 'tap', side }); }
   corner(choice) { if (this.phase === 'break') this.send({ t: 'corner', choice }); }
 

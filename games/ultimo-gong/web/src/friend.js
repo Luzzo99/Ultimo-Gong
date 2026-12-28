@@ -14,11 +14,11 @@ import { beat, own } from './world.js';
 
 const NAME = 'oath-name'; // what he calls himself against friends: it stays on the device
 const CORNER = 15, LATE = 1.5; // seconds that the server waits in the corner, and the ones that pass before the page is there
-const STILL = 900, OVER = 1500; // ms: the server talks and its ring does not move; what is left to it, after the seconds are over, to say how it has ended
-// The place that he has in a challenge: { code, token, create, at }. It is for a page loaded again, or put away by the phone while he was sending the invitation from another app; only this window has it, and only for as long as the
-// server keeps the place (LOBBY in server/room.js).
-const SEAT = 'oath-seat', KEPT = 180000, NOTED = 20000;
-const drawer = () => { try { return globalThis.sessionStorage || null; } catch { return null; } };
+const AT_ONCE = 10000, IN_ALL = 20000; // ms that a phone may be missing in a fight, at a time and in the whole of it: server/room.js decides, here they are only told
+// The place that he has in a challenge: { code, token, create, on, shut, at }. It is for a page loaded again, an app closed and opened, or put away by the phone while he was sending the invitation from another one. Only this phone has it, it is never
+// shown nor sent to anybody but the server, and it goes when the challenge is over. on: a fight is going on; shut: that page has been left; at: the last time that it was in use. KEPT: as long as the server keeps it, in a fight and outside.
+const SEAT = 'oath-seat', KEPT = { on: 90000, off: 600000 }, NOTED = 2000, BUSY = 5000, WARM = 25000, DRAWERS = ['sessionStorage', 'localStorage'];
+const drawer = (k) => { try { return globalThis[k] || null; } catch { return null; } };
 
 const nickOf = (id) => (OWN.includes(id) ? T.names[id] : foeById(id).nick);
 /** What a boxer wears: the player's own four faces carry the gear he has put on, the boxers of the roster their own. */
@@ -44,12 +44,23 @@ export class Friend {
     this.invite = CODE.test(q) ? q : ''; // the page was opened from somebody's invitation
     this.seat = this.kept(); if (this.seat && this.invite && this.seat.code !== this.invite) this.seat = null; if (this.seat) this.invite = this.seat.code; // he was in one a moment ago: back to that
     let name = null; try { name = localStorage.getItem(NAME); } catch { /* private mode */ }
-    this.sel = { boxer: '', name, code: this.invite }; this.tried = ''; // name: null until he writes one, and then what he has written, also nothing at all. tried: the code that he has already gone in with
+    this.token = ''; this.first = null; this.sel = { boxer: '', name, code: this.invite }; this.tried = ''; // name: null until he writes one, and then what he has written, also nothing at all. tried: the code that he has already gone in with
+    if (this.due) { const { code, token, create } = this.seat; this.first = []; this.line = new Line({ url: serverUrl(), code, token, load: true, hello: { create }, on: (m) => this.first.push(m), end: (why) => this.first.push({ t: 'lost', why }) }); } // the seconds are few: the line first, and what is said on it is heard by start() when the rest of the game is there
   }
-  /** The place he had, if it may still be his. */
-  kept() { try { const s = JSON.parse(drawer().getItem(SEAT)), old = Date.now() - s.at; return CODE.test(s.code) && typeof s.token === 'string' && s.token && old >= 0 && old < KEPT ? { code: s.code, token: s.token, create: s.create === true } : null; } catch { return null; } }
-  keep() { const S = this.s, token = this.line?.token; if (!S || !token) return; S.noted = Date.now(); try { drawer().setItem(SEAT, JSON.stringify({ code: S.code, token, create: S.create, at: S.noted })); } catch { /* it lasts as long as the page */ } }
-  unkeep() { this.seat = null; try { drawer().removeItem(SEAT); } catch { /* it was not there */ } }
+  /** The place he had, if it may still be his: this window's, or that of a page of this phone which is not using it any more. */
+  kept() {
+    for (const k of DRAWERS) try {
+      const s = JSON.parse(drawer(k).getItem(SEAT)), old = Date.now() - s.at; if (!CODE.test(s.code) || typeof s.token !== 'string' || !s.token || !(old >= 0 && old < KEPT[s.on === true ? 'on' : 'off'])) continue;
+      if (k === 'localStorage' && !s.shut && old < BUSY) continue; return { code: s.code, token: s.token, create: s.create === true, on: s.on === true, at: s.at };
+    } catch { /* nothing there */ } return null;
+  }
+  keep(shut = false) { const S = this.s, token = this.line?.token; if (!S || !token || S.left) return; S.noted = Date.now(); this.token = token; for (const k of DRAWERS) try { drawer(k).setItem(SEAT, JSON.stringify({ code: S.code, token, create: S.create, on: S.on, shut, at: S.noted })); } catch { /* it lasts as long as the page */ } }
+  /** drawers: one that another page of this phone has taken over is left to it. */
+  unkeep(drawers = DRAWERS) { const mine = this.seat?.token || this.token; this.seat = null; for (const k of drawers) try { let s = null; try { s = JSON.parse(drawer(k).getItem(SEAT)); } catch { /* not one of ours */ } if (!s || !mine || s.token === mine || k === 'sessionStorage') drawer(k).removeItem(SEAT); } catch { /* it was not there */ } }
+  /** The page is being left, for good or to be loaded again. */
+  shut() { this.keep(true); }
+  /** A fight that he was in may still be going on: straight back to it, without asking. */
+  get due() { return !!this.first || (!!this.seat?.on && this.offered && Date.now() - this.seat.at < WARM); }
   get offered() { return !!serverUrl() && !this.app.host?.shut; }
   /** Why there is no live fight for now where there would be one: the owner has stopped them, or this version is too old. '' when they are open, and where there is no server at all. */
   get closed() { return serverUrl() && this.app.host?.shut ? this.app.host.why : ''; }
@@ -89,52 +100,51 @@ export class Friend {
     if (this.s) return;
     const me = this.me(); this.tried = code;
     this.app.sound.unlock();
-    this.s = { code, create, me, them: null, phase: 'joining', match: null, net: null, r: null, again: false, theirs: false, choice: '', chose: false, left: false, away: 0, cut: false, ends: 0, back: !!token, late, held: false, still: null, seen: 0, noted: 0 };
+    this.s = { code, create, me, them: null, phase: 'joining', match: null, net: null, r: null, end: null, n: 0, on: !!this.seat?.on && !!token, again: false, theirs: false, choice: '', chose: false, left: false, away: 0, why: '', all: null, cut: false, rest: IN_ALL, ends: 0, back: !!token, late, noted: 0 };
     this.app.mode = 'menu'; this.app.veil(true); this.show();
-    this.line = new Line({ url: serverUrl(), code, token, hello: { create, boxer: me.boxer, name: me.name, gear: me.gear }, on: (m) => this.heard(m), end: (why) => this.ended(why), cut: (on) => this.cut(on) });
-    clearInterval(this.ticker); this.ticker = setInterval(() => this.tick(), 250);
+    const hear = { on: (m) => this.heard(m), end: (why) => this.ended(why), cut: (on) => this.cut(on) }, first = this.first; this.first = null;
+    if (first) Object.assign(this.line, hear); else this.line = new Line({ url: serverUrl(), code, token, load: !!token, hello: { create, boxer: me.boxer, name: me.name, gear: me.gear }, ...hear });
+    clearInterval(this.ticker); this.ticker = setInterval(() => this.tick(), 250); for (const m of first || []) if (m.t === 'lost') this.ended(m.why); else this.heard(m);
   }
   /** The page that waits for the other one. */
   show() { const S = this.s; if (S && (S.phase === 'joining' || S.phase === 'lobby')) this.app.ui.lobby({ code: S.code, connecting: S.phase === 'joining', create: S.create }); }
   heard(m) {
     const S = this.s; if (!S) return;
     switch (m.t) {
-      case 'hi': this.keep(); if (S.phase === 'joining') { S.phase = 'lobby'; this.show(); } break;
-      case 'go': if (!(m.resume && S.match)) this.go(m); break;
-      case 's': if (S.match) { S.match.receive(m); this.moving(); if (m.ev?.some((e) => e.ev === 'over' && e.how === 'ABBANDONO')) this.over(); } break;
+      case 'hi': this.keep(); if (S.phase === 'joining') { S.phase = 'lobby'; this.line.pace(false); this.show(); } break;
+      case 'go': if (!(m.resume && S.match && S.n === m.n)) { if (m.over) this.missed(m); else this.go(m); } break;
+      case 's': if (S.match) { S.match.receive(m); if (m.ev?.some((e) => e.ev === 'over' && e.how === 'ABBANDONO')) this.over(); } break;
       case 'pong': if (S.match && this.line.rtt !== null) S.match.rtt = this.line.rtt; break;
-      case 'wait': S.away = m.on ? performance.now() + (m.ms || 10000) : 0; S.held = false; S.still = null; this.freeze(); break;
+      case 'wait': Object.assign(S, { away: m.on ? performance.now() + (m.ms || 0) : 0, why: m.why || '', all: m.all ?? null }); this.freeze(); break;
+      case 'back': S.rest = m.all; if (S.phase === 'fight') this.app.hud.hint(T.net.backIn(Math.round(m.all / 1000)), 4500); break;
+      case 'end': this.told(m); break;
       case 'gone': this.gone(m.wait); break;
-      case 'chose': this.here(); S.chose = true; if (S.phase === 'corner') this.corner(true); break;
+      case 'chose': S.chose = true; if (S.phase === 'corner') this.corner(true); break;
       case 'again': S.theirs = true; if (S.phase === 'result') this.result(); break;
     }
   }
   /** Somebody has walked out, or has been away too long: the room is closed, and the line with it. */
-  over() { const S = this.s; S.left = true; S.cut = S.held = false; S.away = 0; this.unkeep(); this.hangUp(); this.freeze(); }
-  /**
-   * A picture has come. If the two have been away at the same moment the server says that the wait is over only to the one who had come back first; and to a phone that comes back while the other one is still away it does not say that there
-   * is one. But its clock says it: a ring that moves waits for nobody. Two pictures are needed: the first one, after a wait has begun, is where the ring has stopped.
-   */
-  moving() {
-    const S = this.s, k = S.match.known; S.seen = performance.now();
-    if (!S.away && !S.held) return; if (S.still === null) S.still = k; else if (k > S.still) this.here();
+  over() { const S = this.s; S.left = true; S.cut = false; S.away = 0; this.unkeep(); this.hangUp(); this.freeze(); }
+  /** How it has ended. late: it was over before he came back, and his ring does not know it: it ends there too, or, if he has none, on the page. */
+  told(m) {
+    const S = this.s, M = S.match; S.end = m; S.on = S.back = false; S.away = 0; if (this.line) { this.line.load = false; this.line.pace(false); } this.keep(); this.freeze(); if (!m.late || !M || S.r || M.phase === 'over') return;
+    M.phase = 'over'; M.result = { ...m.r }; for (const [b, x] of [[M.p, m.me], [M.f, m.foe]]) if (x) { const { downs, ...stat } = x; b.downs = downs; Object.assign(b.stat, stat); }
+    if (S.net) { M.heard.push({ ev: 'over', ...m.r }); return; } this.app.mode = 'result'; this.result(M.result);
   }
-  /** The other one is here, and the ring goes on. */
-  here() { const S = this.s; if (!S.away && !S.held) return; S.away = 0; S.held = false; S.still = null; this.freeze(); }
-  /** The server answers, and its ring stands still: it is waiting for the other one, and this phone has not been told. */
-  stuck() { const S = this.s, m = S.match; return S.phase === 'fight' && !S.cut && !S.away && !S.held && (m.phase === 'fight' || m.phase === 'count') && !!S.seen && !!this.line && this.line.heard - S.seen > STILL; }
+  /** Back in a room where the fight is over: nothing to put together, only the page that says how it went, and the rematch. */
+  missed(m) { const S = this.s; if (S.net) S.net.dead = true; Object.assign(S, { them: m.foe, me: { ...S.me, ...m.me }, n: m.n, net: null, r: null, again: false, theirs: false, left: false, match: this.ring(m) }); }
+  ring(m) { return new NetMatch({ me: fighter(m.me.boxer), them: fighter(m.foe.boxer), seat: m.seat, rounds: m.rounds, roundTime: m.roundTime, send: (x) => this.line?.send(x) }); }
   /** The other one is here (or wants a rematch): the fight is put together. */
   async go(m) {
     const S = this.s, app = this.app;
     if (S.net) S.net.dead = true;
-    Object.assign(S, { them: m.foe, me: { ...S.me, ...m.me }, phase: 'loading', again: false, theirs: false, chose: false, choice: '', left: false, r: null, away: 0, held: false, still: null, seen: 0 });
-    const match = (S.match = new NetMatch({ me: fighter(m.me.boxer), them: fighter(m.foe.boxer), seat: m.seat, seed: m.seed, rounds: m.rounds, roundTime: m.roundTime, send: (x) => this.line?.send(x) }));
-    if (this.line.rtt !== null) match.rtt = this.line.rtt;
-    const myLook = lookOf(m.me.boxer, m.me.gear), look = apart(lookOf(m.foe.boxer, m.foe.gear), myLook), C = CIRCUITS[m.seed % CIRCUITS.length];
+    Object.assign(S, { them: m.foe, me: { ...S.me, ...m.me }, phase: 'loading', n: m.n, on: true, end: null, rest: IN_ALL, again: false, theirs: false, chose: false, choice: '', left: false, r: null, away: 0 }); this.keep(); this.line.pace(true);
+    const match = (S.match = this.ring(m)); if (this.line.rtt !== null) match.rtt = this.line.rtt;
+    const myLook = lookOf(m.me.boxer, m.me.gear), look = apart(lookOf(m.foe.boxer, m.foe.gear), myLook), C = CIRCUITS[m.arena % CIRCUITS.length];
     // Two who go by the same name: mine is "you", in the fight and on the result.
     const same = (m.me.name || nickOf(m.me.boxer)).toLowerCase() === (m.foe.name || nickOf(m.foe.boxer)).toLowerCase();
     const net = (S.net = { match, look, dead: false, late: !!m.resume, tag: same ? T.net.you : '' }); // late: the fight is going on already
-    if ((S.back &&= !!m.resume)) this.line.send({ t: 'away', on: true }); // the ring stands still until he has it on his screen again: see ready()
+    S.back &&= !!m.resume; // the ring stands still until he has it on his screen again: the server knows it from his first word, see ready()
     const card = { free: true, net, me: this.player(m.me, myLook), foe: this.rival(m.foe, look), stop: null, step: 0, of: 1, rule: null, rounds: m.rounds, time: m.roundTime, arena: C.arena, song: C.id, heal: 0 };
     while (app.loading) await new Promise((r) => setTimeout(r, 100)); // a fight that is no longer wanted is still being put away
     if (S.net !== net || net.dead) return;
@@ -153,7 +163,7 @@ export class Friend {
   /** The poster and the walk to the ring are over on this phone: the bell waits for both. */
   ready() {
     const S = this.s; if (!S) return;
-    S.phase = 'fight'; this.line?.measure(); if (S.back) { S.back = false; this.line?.send({ t: 'away', on: false }); } this.line?.send({ t: 'ready' });
+    S.phase = 'fight'; this.line?.measure(); if (this.line) this.line.load = false; if (S.back) { S.back = false; this.line?.send({ t: 'away', on: false }); } this.line?.send({ t: 'ready' });
     if (S.match.phase === 'break') return this.app.corner(); // he has come back between two rounds
     if (S.match.phase === 'ready') this.app.hud.hint(T.net.ready(this.theirName), 20000);
   }
@@ -177,22 +187,22 @@ export class Friend {
     const S = this.s; if (!S) return;
     if (r) { S.phase = 'result'; S.r = r; }
     if (!S.r) return;
-    this.app.ui.netResult(S.r, S.match, { them: this.theirName, again: S.again, theirs: S.theirs, left: S.left, shut: S.shut });
+    this.app.ui.netResult(S.r, S.match, { them: this.theirName, again: S.again, theirs: S.theirs, left: S.left, shut: S.shut, why: S.end?.why });
     this.note();
   }
   again() { const S = this.s; if (!S || S.again || S.left) return; S.again = true; this.line?.send({ t: 'again' }); this.result(); }
 
   // ---- trouble --------------------------------------------------------------------------------
   /** The app has gone behind another one, or has come back. */
-  away(on) { if (!this.s) return; this.line?.send({ t: 'away', on }); if (on) this.keep(); }
-  cut(on) { const S = this.s; if (!S) return; S.cut = on; S.seen = performance.now(); this.freeze(); }
+  away(on) { const S = this.s; if (!S) return; if (on || !S.back) this.line?.send({ t: 'away', on }); else this.line?.send({ t: 'away', on: true, why: 'load' }); this.keep(on); }
+  cut(on) { const S = this.s; if (!S) return; S.cut = on ? performance.now() + Math.min(AT_ONCE, S.rest) : false; this.freeze(); }
   /** While either phone is away the picture stands still, and says why. */
-  freeze() { const S = this.s; if (S?.match) S.match.paused = S.cut || S.held || !!S.away; this.note(); }
+  freeze() { const S = this.s; if (S?.match) S.match.paused = !!S.cut || !!S.away; this.note(); }
   seconds(until) { return Math.max(0, Math.ceil((until - performance.now()) / 1000)); }
   note() {
-    const S = this.s;
-    const bell = S?.phase === 'fight' && S.match.phase === 'ready' ? ` ${T.net.way}` : ''; // before the bell the wait can be long, and the way out is not in sight
-    const text = !S ? '' : S.cut ? T.net.cut : S.held ? T.net.ready(this.theirName) : S.away && (S.phase === 'loading' || S.phase === 'fight' || S.phase === 'corner') ? T.net.waitFor(this.theirName, this.seconds(S.away)) + bell : '';
+    const S = this.s, N = T.net, on = S?.phase === 'loading' || S?.phase === 'fight' || S?.phase === 'corner', name = this.theirName, left = S && this.seconds(S.cut || S.away);
+    const bell = S?.phase === 'fight' && S.match.phase === 'ready' ? ` ${N.way}` : ''; // before the bell the wait can be long, and the way out is not in sight
+    const text = !S ? '' : S.cut ? (on && S.match.phase !== 'ready' && left ? N.cutIn(left) : N.cut) : S.away && on ? (S.why === 'load' ? N.waitLoad(name, left) : N.waitFor(name, left)) + (S.all !== null ? ` ${N.thenWon}` : bell) : '';
     if (!text) { if (this.el) this.el.hidden = true; return; }
     if (!this.el) { this.el = document.createElement('div'); this.el.className = 'netnote'; this.el.setAttribute('role', 'status'); document.body.append(this.el); }
     this.el.hidden = false; if (this.el.textContent !== text) this.el.textContent = text;
@@ -200,7 +210,6 @@ export class Friend {
   /** Four times a second: the seconds that run, and how long an order takes to come back. */
   tick() {
     const S = this.s; if (!S) return;
-    if (S.away && performance.now() > S.away + OVER) this.here(); else if (this.stuck()) { S.held = true; S.still = S.match.known; this.freeze(); }
     if (S.away || S.cut) this.note(); if (this.line && Date.now() - S.noted > NOTED) this.keep();
     if (S.phase === 'corner') { const e = this.app.ui.root.querySelector('.netleft'); if (e) e.textContent = this.seconds(S.ends); }
     const hud = this.app.hud.root;
@@ -211,20 +220,20 @@ export class Friend {
   /** The other one has left. wait: the room is still open, for another one. */
   gone(wait) {
     const S = this.s; if (!S) return;
-    const name = this.theirName; S.away = 0; S.held = false; this.freeze(); if (!wait) this.unkeep();
+    const name = this.theirName; S.away = 0; this.freeze(); if (!wait) this.unkeep();
     if (S.match && S.match.phase === 'over') { S.left = true; if (!wait) this.hangUp(); if (S.phase === 'result') this.result(); return; }
     if (wait) {
-      if (S.net) S.net.dead = true; Object.assign(S, { net: null, match: null, them: null, phase: 'lobby' });
+      if (S.net) S.net.dead = true; Object.assign(S, { net: null, match: null, them: null, phase: 'lobby', on: false }); this.keep(); this.line?.pace(false);
       this.app.netDrop(); this.show(); this.app.toast(T.net.left(name)); return;
     }
     this.fail(T.net.left(name));
   }
   ended(why) {
     const S = this.s; if (!S) return;
-    this.line = null; if (why !== 'unreachable') this.unkeep(); // that place may still be his: the server has not said anything
+    this.line = null; if (why === 'moved') this.unkeep(['sessionStorage']); else if (why !== 'unreachable') this.unkeep(); // that place may still be his: the server has not said anything, or another page of this phone has it
     if (S.back && S.phase === 'joining' && why === 'lost' && !S.create) { this.s = null; return this.start(S.code, false, '', true); } // the place is no longer his: in by the door, if there is still somebody
     if (why === 'taken' && S.create) { this.s = null; return this.create(); } // the code was somebody else's: another one
-    if (S.match && S.match.phase === 'over') { S.left = true; S.shut = why === 'late'; if (S.phase === 'result') this.result(); return; }
+    if (S.match && S.match.phase === 'over') { S.left = true; S.shut = why === 'late' || why === 'spent' ? why : ''; if (S.phase === 'result') this.result(); return; }
     if (why === 'none') this.drop(); // an invitation that leads nowhere is not offered again
     this.fail(T.net.errors[why === 'none' && S.late ? 'lost' : why] || T.net.errors.bad);
   }

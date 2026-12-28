@@ -118,6 +118,10 @@ nuova sulla carriera di prima.
 
 - **Gioca con un amico, dal vivo**: incontro tra due telefoni deciso da un server. La voce compare quando in
   `web/src/netcfg.js` c'è l'indirizzo del server: vedi [prova di rete](OATH-RETE.md).
+  Dopo una revisione: chi ricarica la pagina a metà ripresa torna sul ring e i suoi pugni contano subito (prima partivano solo sul suo
+  schermo, e intanto le prendeva); la guardia non resta più alzata da sola dopo un'interruzione; nessuno può rallentare l'incontro dell'altro, né
+  chiuderlo fuori occupando la porta. Chi è respinto legge il motivo vero: troppe sfide aperte, troppi codici sbagliati, troppe richieste. Se il
+  server viene spento per un'emergenza, resta spento anche con un errore nel testo dei numeri.
 - **Allenamento online**: 7 sedute ogni 60 minuti, gemme per recuperarne una o fare più in fretta, risultati rifatti dal
   server. Compare insieme al server. Prezzi inventati, nessun pagamento collegato: vedi [le sedute](OATH-SEDUTE.md).
 - **Vetrina**: Coins, gemme, 103 oggetti (pugili, guantoni, completi, mosse finali, arene, kit), compresi i pezzi premium

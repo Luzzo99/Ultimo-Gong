@@ -6,12 +6,13 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { WebSocketServer } from 'ws';
-import { Api } from './api.js';
+import { Api, house } from './api.js';
 import { CONFIG } from './config.js';
 import { Live } from './live.js';
+import { porter } from './porter.js';
 import { Room } from './room.js';
 import { Folder, Memory } from './store.js';
-import { CODE } from '../web/src/net.js';
+import { CODE, PROTOCOL } from '../web/src/net.js';
 
 /** The body of a request, or null if it is longer than it may be: what comes after that is not even kept. */
 const read = (req, most) => new Promise((ok, no) => { const all = []; let n = 0; req.on('data', (b) => { n += b.length; if (n <= most) all.push(b); }); req.on('end', () => ok(n > most ? null : Buffer.concat(all).toString('utf8'))); req.on('error', no); });
@@ -26,19 +27,20 @@ export function serve(port = 8787, { log = () => {}, delay = 0, room = () => new
   const other = async (req, res) => { const [path, ...q] = req.url.split('?'), a = await api.other({ method: req.method, path, query: q.join('?'), headers: { authorization: req.headers.authorization || '' } }, (most) => read(req, most)); if (!a) return false; res.writeHead(a.status, a.headers); res.end(a.text); return true; };
   const http = createServer(async (req, res) => { try { if (req.url.startsWith('/t/')) return await sessions(req, res); if (await other(req, res)) return; } catch { return res.destroy(); } res.writeHead(req.url === '/' ? 200 : 404, { 'content-type': 'text/plain; charset=utf-8' }); res.end('OATH OF THE RING'); });
   const wss = new WebSocketServer({ server: http, maxPayload: 1024 });
+  const doors = new Map(), ask = (ip, m) => { const { v, out } = porter(doors.get(ip), m, Date.now(), api.C.rate.rooms); if (v) doors.set(ip, v); else doors.delete(ip); return out; }; // as on Cloudflare (worker.js): a room wakes up for its first word, and its porter hears how long the fights have been
   wss.on('connection', (ws, req) => {
-    const code = req.url.split('?')[0].match(/^\/r\/([A-Z]{6})$/)?.[1];
-    if (!code || !CODE.test(code) || rooms.size >= 500 || !api.rates.ok(`r ${req.socket.remoteAddress}`, api.C.rate.room, Date.now())) return ws.close(1008); if (api.C.stop.online) return ws.close(1013);
-    let R = rooms.get(code); if (!R) { rooms.set(code, (R = room())); log('room', code); }
+    const [path, q] = req.url.split('?'), code = path.match(/^\/r\/([A-Z]{6})$/)?.[1], say = (why) => { ws.send(JSON.stringify({ t: 'no', why })); ws.close(1000); }, url = new URLSearchParams(q), make = url.get('new') === '1', seat = !make && url.get('seat') === '1', ip = house(req.socket.remoteAddress);
+    if (!code || !CODE.test(code) || !api.rates.ok(`r ${ip}`, api.C.rate.room, Date.now())) return ws.close(1008); if (url.get('v') !== String(PROTOCOL) && !seat) return say('version'); if (api.C.stop.online) return ws.close(1013);
+    let R = rooms.get(code); const why = R ? R.shut(make, seat) : make ? (rooms.size >= 500 ? 'busy' : ask(ip, { op: 'open', code }).why) : 'none'; if (why) return say(why); if (!R) { rooms.set(code, (R = room())); Object.assign(R, { by: ip, bell: 0 }); log('room', code); }
     // delay: milliseconds added each way, to try a slow line at one's desk.
     const later = (f) => (delay ? setTimeout(f, delay) : f());
     const conn = { send: (m) => { const text = JSON.stringify(m); later(() => { if (ws.readyState === 1) ws.send(text); }); }, close: () => later(() => ws.close()) };
-    ws.on('message', (data) => { let m; try { m = JSON.parse(data); } catch { return; } later(() => R.message(conn, m, Date.now())); });
+    ws.on('message', (data) => { let m = null; try { m = JSON.parse(data); } catch { /* counted with the others */ } later(() => R.message(conn, m, Date.now())); });
     ws.on('close', () => later(() => R.leave(conn, Date.now())));
     ws.on('error', () => {});
-    R.knock(conn, Date.now());
+    R.knock(conn, Date.now(), make);
   });
-  const clock = setInterval(() => { const now = Date.now(); for (const [code, R] of rooms) { R.tick(now); if (R.empty) rooms.delete(code); } }, 8);
+  const clock = setInterval(() => { const now = Date.now(); for (const [code, R] of rooms) { if (R.state === 'playing') R.bell ||= now; R.tick(now); if (R.bell && (R.state !== 'playing' || R.empty)) { const { left } = ask(R.by, { op: 'used', code, s: (now - R.bell) / 1000 }); R.bell = 0; R.spent = left <= 0; } if (R.empty) { rooms.delete(code); ask(R.by, { op: 'close', code, s: 0 }); } } }, 8);
   return new Promise((ok) => http.listen(port, () => { log('listening on', http.address().port); ok({ port: http.address().port, rooms, api, close: () => { clearInterval(clock); for (const c of wss.clients) c.terminate(); wss.close(); http.close(); } }); }));
 }
 

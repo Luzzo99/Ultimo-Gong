@@ -116,11 +116,11 @@ export class App {
     const wake = () => { if (!this.sound.ctx || this.sound.ctx.state !== 'running') this.hears(); };
     for (const k of ['pointerup', 'touchend', 'keydown']) addEventListener(k, wake, true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.away(); else this.back(); });
-    addEventListener('pagehide', () => this.keep());
+    addEventListener('pagehide', () => { this.keep(); this.friend.shut(); });
     this.mode = 'title'; this.ready = true; this.take(this.waiting);
     this.ui.title(); this.sound.music('lobby', 0.2); this.sound.prepare();
     this.tick = (t) => this.frame(t); requestAnimationFrame(this.tick);
-    await painted(); $('veil').classList.add('off');
+    await painted(); $('veil').classList.add('off'); if (this.friend.due) this.enter(); // a fight between two phones is waiting for him
     this.home.start(); this.host.start(); this.ads.warm(); if (shaped(this.career.s.made)) setTimeout(() => this.studio.portrait(), 400);
   }
   keep() { this.career.save(); const c = this.career.store.cloud; if (c) c.flush(); const P = this.stage && this.stage.pacer; if (P && P.auto) try { localStorage.setItem(PACE, JSON.stringify(P.kept)); } catch { /* private mode */ } }
@@ -375,7 +375,7 @@ export class App {
   /** After the first gong. A phone that has forgotten the career gets a few seconds to hear about it. */
   async enter() {
     if (!this.career.started && this.searching) { this.ui.searching(); await Promise.race([this.searching, wait(6000)]); if (this.mode !== 'title') return; }
-    const F = this.friend; if (F.invite && F.closed) { await Promise.race([this.host.remote.ask(), wait(2500)]); if (this.mode !== 'title') return; } // stopped, the last time that it was asked: perhaps no longer
+    const F = this.friend; if (F.due) return F.join(); if (F.invite && F.closed) { await Promise.race([this.host.remote.ask(), wait(2500)]); if (this.mode !== 'title') return; } // stopped, the last time that it was asked: perhaps no longer
     if (F.invite && F.offered) { this.sound.music('lobby', 0.4); return this.live(); }
     const code = F.invite, why = F.closed; F.drop(); // an invitation to a ring that is not there: it is said, once
     if (!this.career.started) { this.create(); if (code) this.toast(why || T.menu.post.bad.live); } else if (this.mail.waiting) this.post(); else if (code) this.post(code); else this.hub(); // whoever comes in with a friend's challenge finds it in front of him
@@ -827,7 +827,7 @@ export class App {
     if (this.over) return; this.over = true;
     const S = this.sound, w = r.winner === 'p', b = this.bout; this.input.raw = null; this.input.enable(false); this.hud.rise(false);
     S.muffle(false); S.play('gong', { v: 0.9, exact: true, room: 0.4 }); S.play(w ? 'win' : 'lose', { at: 0.9, v: 0.8 }); S.target = w ? 0.9 : 0.15; if (w) S.cheer(1); this.buzz(w ? 'success' : 'error');
-    if (r.how !== 'PUNTI') this.hud.big({ KO: 'K.O.', TKO: 'K.O.T.', TEMPO: 'Tempo!', COLPI: 'Troppi colpi', ABBANDONO: 'Abbandono' }[r.how], '', 1900);
+    if (r.how !== 'PUNTI') this.hud.big({ KO: 'K.O.', TKO: 'K.O.T.', TEMPO: 'Tempo!', COLPI: 'Troppi colpi', ABBANDONO: 'Abbandono', NULLO: 'Annullato' }[r.how], '', 1900);
     this.twice(r); // a video for the prize of this fight is asked for now, while there is something else to look at
     const net = this.friend.active, out = net ? null : (this.out = this.settled(r)); this.sheet = false; // a friendly match leaves no mark on the career
     this.host.ended(r, out, this.card, this.foe, this.me?.key); if (!net) this.ads.fought(); if (this.filmed()) this.ads.pending = false;
