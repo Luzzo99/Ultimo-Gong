@@ -19,7 +19,7 @@
 | 3 | Conti di Google Play e AdMob, identificativo definitivo dell'app, chiave della firma, un server | Senza, il pacchetto per il negozio non si può costruire e niente si può comprare. Passo per passo: [NEGOZI.md](NEGOZI.md) |
 | 4 | Una quindicina di persone con un telefono Android | Un conto personale nuovo di Google Play, prima di pubblicare, deve fare una prova chiusa con almeno 12 persone iscritte per 14 giorni di fila. Cercale adesso: due settimane non si accorciano. **CONTROLLA** su `support.google.com/googleplay/android-developer/answer/14151465` se la regola è ancora questa e se vale per il tuo tipo di conto |
 | 5 | I tuoi dati per le pagine della legge, e un avvocato che le legga | Oggi c'è scritto che sono una bozza |
-| 6 | Le decisioni aperte sulle licenze e sui diritti del gioco | Sono sette, in fondo a [CREDITS.md](../CREDITS.md) |
+| 6 | Le decisioni aperte sulle licenze e sui diritti del gioco | Sono sei, in fondo a [CREDITS.md](../CREDITS.md) |
 | 7 | Il sì per mettere online questa versione | Senza il tuo permesso non parte niente |
 | 8 | Tre scelte sul gioco | Due potenziamenti per incontro, o uno solo: con tutti gli aiuti un giocatore di bravura normale vince gli incontri più importanti 73 volte su 100 invece di 47 senza attrezzatura, 98 invece di 88 con la migliore (capitolo 10). Il video per rialzarsi dopo un KO, che parte solo se lo chiedi e con il ring fermo: hai chiesto anche niente pubblicità durante l'incontro, quindi serve la tua conferma. Un torneo anche nell'ultima divisione, oppure no |
 
@@ -339,7 +339,7 @@ Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è cas
 | Consenso alla pubblicità | a metà | `web/src/privacy.js`, `android/app/src/main/kotlin/oath/ring/Consent.kt`. La finestra vera di Google non si è mai vista |
 | Dichiarazioni sui dati, classificazione dei contenuti | a metà × 2 | Bozze in [risposte.md](../store/play/risposte.md), ognuna con il posto del codice che la rende vera. Le confermi tu |
 | Configurazione di annunci e acquisti | a metà × 2 | Le guide ci sono: [NEGOZI.md](NEGOZI.md). I conti no |
-| Licenze verificate | a metà | [CREDITS.md](../CREDITS.md): quello che si poteva provare è provato. La pagina «Crediti e licenze» ha il testo delle licenze che lo chiedono; delle librerie delle due app c'è solo il nome. Restano sette punti da confermare, tra cui di chi sono i diritti del gioco |
+| Licenze verificate | a metà | [CREDITS.md](../CREDITS.md): quello che si poteva provare è provato. La pagina «Crediti e licenze» ha il testo delle licenze che lo chiedono; delle librerie delle due app c'è solo il nome. Restano sei punti da confermare, tra cui di chi sono i diritti del gioco |
 | Documentazione tecnica | sì | La cartella `docs/` e i tre README |
 | Niente dichiarazioni inventate | sì | Quello che non è verificato è scritto come tale |
 
@@ -363,7 +363,7 @@ Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è cas
 | --- | --- | --- |
 | 1. Progetto completo e funzionante | a metà | Funziona; mancano le cose di questo rapporto |
 | 2. Codice organizzato | sì | [README.md](../README.md), «Cartelle» |
-| 3. Materiali e licenze documentati | a metà | [CREDITS.md](../CREDITS.md), con i suoi sette punti aperti |
+| 3. Materiali e licenze documentati | a metà | [CREDITS.md](../CREDITS.md), con i suoi sei punti aperti |
 | 4. App Android di prova | a metà | La prepara GitHub in una bozza che vede solo chi può scrivere nel progetto, di nome `oath-android-prova`. L'ultima è della versione `93bb5a8`, senza le novità elencate al capitolo 20 **[da rifare sulla versione finale]** |
 | 5. Pacchetto `.aab` per Google Play | no | Servono il nome definitivo, i numeri di AdMob e la tua chiave. Quello di prova, senza firma, si costruisce, ma nessuno lo ha mai aperto |
 | 6. Configurazione della versione da negozio | sì | `android/app/build.gradle.kts`, con le regole che la fermano se manca un dato |
@@ -394,7 +394,7 @@ Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è cas
 | Nessun errore grave noto | a metà | Niente che fermi il gioco, che si sappia. La fluidità del tuo video non ha ancora una spiegazione; per la prova dell'app per iPhone che non passa c'è una causa probabile e una correzione mai provata |
 | Versione da negozio costruita | a metà | Con numeri inventati e senza firma, e nessuno l'ha mai aperta |
 | Prove eseguite | a metà | Quelle del computer sì. Mancano i telefoni veri, e le due app con la versione di adesso |
-| Materiali e licenze verificati | a metà | Sette punti da confermare |
+| Materiali e licenze verificati | a metà | Sei punti da confermare |
 | Documenti e requisiti del negozio pronti | a metà | Bozze da confermare, immagini da fare |
 
 **Percentuale: 69%.** Ma qui la percentuale conta poco: il documento chiede tutte e sedici, e dieci sono a metà. Per questo il gioco **non è finito**. Qui una condizione è «sì» solo se quello che resta a metà nel suo capitolo è come si vede o si sente, o un pezzo in più da decidere, e non se funziona.
@@ -438,7 +438,7 @@ Dal punto di ripristino del 27 dicembre: **<!-- file -->73 file nuovi e 287 camb
 5. All'entrata sul ring, con il telefono in verticale, la scritta «In quest'angolo» con il tuo nome compare quando l'immagine mostra già l'altro pugile. È nella parte in lavorazione.
 6. Le app non leggono ancora il calore del telefono: il gioco si alleggerisce solo quando è in ritardo.
 7. Se carichi una versione senza conti e acquisti, l'informativa va riscritta per quella: i testi di oggi ne parlano.
-8. Sette punti sulle licenze da confermare, tra cui il nome del gioco mai cercato nei registri dei marchi, il progetto pubblico con una licenza che permette a tutti di copiarlo, e i diritti del gioco che non sono scritti da nessuna parte.
+8. Sei punti sulle licenze da confermare, tra cui il nome del gioco mai cercato nei registri dei marchi, il progetto pubblico con una licenza che permette a tutti di copiarlo, e i diritti del gioco che non sono scritti da nessuna parte.
 9. Un prezzo in gemme mostra quanto vale in euro solo nella Vetrina. Nel negozio della carriera e sulla pagina del KO no: va aggiunto prima di accendere gli acquisti. **CONTROLLA** con l'avvocato se la legge lo chiede.
 10. Nessun annuncio è mai comparso sullo schermo di un telefono, neanche simulato e neanche di prova (capitolo 13).
 

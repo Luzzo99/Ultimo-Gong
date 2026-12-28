@@ -30,7 +30,7 @@ test('no typeface without its licence, and the versions are those that are reall
 test('CREDITS.md names all of them with the same licence, and keeps the list of what is still to be proved', () => {
   for (const x of OTHERS) { const row = CREDITS.split('\n').find((l) => l.startsWith('|') && x.name.split(', ').every((n) => l.includes(n)) && l.includes(x.lic)); assert.ok(row, `CREDITS.md: ${x.name}, ${x.lic}`); if (x.text) assert.ok(row.includes(x.text.split('/').pop()), `${x.id}: where its text is`); }
   for (const f of ['boxers.js', 'boxers2.js', 'maker.js', 'hands.js', 'head_a.png', 'head_b.png', 'head_c.png', 'body.png', 'skin_l.webp', 'skin_d.webp', 'face_l.webp', 'face_d.webp', 'world.js', 'halls/alba.webp', 'halls/nottedoro.webp']) { assert.ok(CREDITS.includes(f), `CREDITS.md does not say where ${f} comes from`); assert.ok(fs.existsSync(new URL(`web/assets/${f}`, ROOT)), f); }
-  const [, open] = CREDITS.split('## Da confermare prima di pubblicare'); assert.ok(open, 'the heading that tools/ready.mjs names'); for (const w of ['alba.webp', 'nottedoro.webp', 'Bowlby One', 'fotografie', 'librerie delle app', 'Di chi è il gioco']) assert.ok(open.includes(w), `still to be proved: ${w}`);
+  const [, open] = CREDITS.split('## Da confermare prima di pubblicare'); assert.ok(open, 'the heading that tools/ready.mjs names'); for (const w of ['Bowlby One', 'fotografie della pelle', 'librerie delle app', 'Di chi è il gioco']) assert.ok(open.includes(w), `still to be proved: ${w}`); assert.ok(!open.includes('halls/'), 'the pictures of the halls are proved: they were taken from the game');
 });
 
 test('the libraries of the two apps are the ones of their build files, with those versions, on the page and in CREDITS.md', () => {

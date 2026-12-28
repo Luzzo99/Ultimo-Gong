@@ -206,7 +206,8 @@ L'ordine conta: la console lascia creare i prodotti solo dopo aver ricevuto un p
     dati di chi ti scrive senza avere più il gioco.
 11. `npm run deploy`, poi nel pannello di Cloudflare, **Workers & Pages > oath-of-the-ring > Settings > Domains & Routes**, aggiungi il dominio.
 12. L'indirizzo nel gioco: `web/src/netcfg.js`, `SERVER`, nella forma `wss://oath.tuodominio.it`. Nello stesso file `ACCOUNTS = true`: senza, il gioco ha le sfide dal vivo ma
-    non account, negozio online e acquisti. Poi `node tools/make_sw.mjs`.
+    non account, negozio online e acquisti. Prima di accenderlo rifai le due immagini delle sale in vendita, in `web/assets/halls`: mostrano ancora i pugili di prima
+    ([CREDITS.md](../CREDITS.md)). Poi `node tools/make_sw.mjs`.
 13. AdMob, in ognuna delle due unità **con premio**, **Verifica lato server**: `SERVER/ads/ssv`. Premi **Verifica URL**, poi **Usa URL verificato**. Prima del punto 11 risponde di no.
 
 ## Passo 9. I prodotti

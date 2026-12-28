@@ -1,6 +1,6 @@
 # Crediti e licenze
 
-Codice, animazioni, musica, effetti sonori, attrezzatura, arene, manifesti, testi e personaggi sono originali di questo progetto e seguono la [licenza del repository](../../LICENSE). Di chi sono i diritti non è ancora scritto da nessuna parte: punto 7, in fondo. Persone e fatti sono inventati; Porto Cenere, palestre, arene e tornei anche. Le altre città sono vere.
+Codice, animazioni, musica, effetti sonori, attrezzatura, arene, manifesti, testi e personaggi sono originali di questo progetto e seguono la [licenza del repository](../../LICENSE). Di chi sono i diritti non è ancora scritto da nessuna parte: ultimo punto, in fondo. Persone e fatti sono inventati; Porto Cenere, palestre, arene e tornei anche. Le altre città sono vere.
 
 Nel gioco le licenze si leggono in **Impostazioni > Crediti e licenze**, anche senza rete. `node --test tests/licences.test.mjs` controlla che quella pagina, i file e questo documento dicano le stesse cose.
 
@@ -19,7 +19,11 @@ Nel gioco le licenze si leggono in **Impostazioni > Crediti e licenze**, anche s
 
 Del programma MakeHuman sono stati usati solo i dati pubblicati come CC0, non il codice. I sei file dei caratteri sono, byte per byte, quelli dei pacchetti npm `@fontsource` 5.3.1: contengono solo le lettere latine e il taglio non è stato fatto qui.
 
-Il resto di `web/assets/` è fatto in questo progetto: guantoni, calzoncini, stivaletti, rilievo dei muscoli (`relief.webp`, `relief_h.png`), manifesti e icone, con i programmi di `tools/`. Fanno eccezione due immagini di cui non si sa: sono in fondo.
+Il resto di `web/assets/` è fatto in questo progetto: guantoni, calzoncini, stivaletti, rilievo dei muscoli (`relief.webp`, `relief_h.png`), manifesti e icone, con i programmi di `tools/`.
+
+Anche le due immagini delle sale della Vetrina, `web/assets/halls/alba.webp` e `web/assets/halls/nottedoro.webp`, sono nostre: sono fotografie del gioco stesso, fatte il 24 dicembre 2026 con un nostro programma. Si vede la sala da una telecamera messa in alto dietro un angolo,
+con due pugili del gioco e senza le scritte dei comandi. Il 28 dicembre i due file sono stati confrontati con le fotografie di partenza: cambiano in media di 3 punti su 255, cioè di quello che toglie il formato webp; dalle altre fotografie della stessa serie sono lontani tra 7 e 13 punti.
+Mostrano i pugili com'erano prima della grafica nuova del 28 dicembre: vanno rifatte prima di accendere la Vetrina online, che oggi è spenta.
 
 Il server non è dentro il gioco. Quando gira su un computer per le prove usa `ws` (MIT, testo nel pacchetto). `android/gradlew` e il suo `gradle-wrapper.jar` sono di Gradle, Apache License 2.0: servono a costruire l'app e non ne fanno parte.
 
@@ -42,12 +46,11 @@ Quello che i file da soli non provano. Finché una riga resta qui, non dire che 
 1. **Le licenze delle librerie delle app.** Da questo computer i pacchetti non si aprono, quindi nella pagina del gioco c'è il nome di ognuna ma non la sua licenza. **CONTROLLA** sul pacchetto vero: per Android la riga `licenses` di ogni libreria su `maven.google.com`; per iPhone il file `LICENSE` di ogni pacchetto scaricato da Xcode (cartella
    `SourcePackages/checkouts`). A memoria, quelle AndroidX e Firebase sono Apache 2.0, che chiede di portare con sé il testo, e quelle di Google per annunci, consenso, acquisti e servizi hanno condizioni di Google: non è una prova. Per Android esiste un'aggiunta di Google (`oss-licenses`) che scrive la pagina da sola: è una libreria in più e serve il tuo sì. In
    `android/app/build.gradle.kts` la riga `packaging` toglie dall'app i file `META-INF/LICENSE*` e `NOTICE*`: i testi che servono vanno quindi rimessi nella pagina.
-2. **`web/assets/halls/alba.webp` e `web/assets/halls/nottedoro.webp`.** Sembrano fotografie del gioco, con i suoi pugili e le sue scritte, ma nessuna nota dice come sono state fatte. Si vedono solo nella Vetrina online, che è spenta. Rimedio: rifarle dal gioco prima di accenderla.
-3. **Le fotografie della pelle.** Sono di persone vere. Che siano CC0 lo dicono il pacchetto usato e il programma MakeHuman; la pagina originale da qui non si apre: **CONTROLLA** su `www.makehumancommunity.org`, alla voce sulla licenza. CC0 riguarda il diritto d'autore: del consenso di chi è stato fotografato non abbiamo trovato niente di scritto. Neanche la copia esatta
+2. **Le fotografie della pelle.** Sono di persone vere. Che siano CC0 lo dicono il pacchetto usato e il programma MakeHuman; la pagina originale da qui non si apre: **CONTROLLA** su `www.makehumancommunity.org`, alla voce sulla licenza. CC0 riguarda il diritto d'autore: del consenso di chi è stato fotografato non abbiamo trovato niente di scritto. Neanche la copia esatta
    dei dati del corpo è annotata: `tools/mh.py` dice solo da dove prenderli.
-4. **Il nome del carattere Bowlby One.** La sua licenza riserva i nomi «Bowlby», «Bowlby One» e «Bowlby One SC»: una versione modificata non li può usare senza un permesso scritto, e quella con le sole lettere latine può essere considerata modificata. Nel pacchetto quel permesso non c'è. Le strade: chiederlo all'autore, usare il file intero, oppure scrivere con Anton
+3. **Il nome del carattere Bowlby One.** La sua licenza riserva i nomi «Bowlby», «Bowlby One» e «Bowlby One SC»: una versione modificata non li può usare senza un permesso scritto, e quella con le sole lettere latine può essere considerata modificata. Nel pacchetto quel permesso non c'è. Le strade: chiederlo all'autore, usare il file intero, oppure scrivere con Anton
    le due cose che oggi lo usano (le scritte grandi durante l'incontro e le insegne di alcune sale).
-5. **Il nome Oath of the Ring.** Nessuno ha ancora cercato nei registri dei marchi (EUIPO, UIBM).
-6. **Il progetto è pubblico e la sua licenza è Apache 2.0**: chiunque può copiare gioco, disegni e suoni, anche per venderli. Se non è quello che vuoi, va deciso prima di pubblicare le app.
-7. **Di chi è il gioco.** Il progetto è una copia pubblica di una raccolta di un altro autore, e il file `LICENSE` porta il nome di quell'autore. Da nessuna parte c'è scritto di chi sono i diritti del gioco: va scritto prima di pubblicarlo, insieme al punto 6, e conviene farlo vedere all'avvocato. Se lo vuoi privato, a quanto scrive GitHub una copia pubblica resta
+4. **Il nome Oath of the Ring.** Nessuno ha ancora cercato nei registri dei marchi (EUIPO, UIBM).
+5. **Il progetto è pubblico e la sua licenza è Apache 2.0**: chiunque può copiare gioco, disegni e suoni, anche per venderli. Se non è quello che vuoi, va deciso prima di pubblicare le app.
+6. **Di chi è il gioco.** Il progetto è una copia pubblica di una raccolta di un altro autore, e il file `LICENSE` porta il nome di quell'autore. Da nessuna parte c'è scritto di chi sono i diritti del gioco: va scritto prima di pubblicarlo, insieme al punto qui sopra, e conviene farlo vedere all'avvocato. Se lo vuoi privato, a quanto scrive GitHub una copia pubblica resta
    pubblica e serve un progetto nuovo: letto negli estratti di una ricerca, **CONTROLLA** su `docs.github.com/en/pull-requests/reference/forks`.
