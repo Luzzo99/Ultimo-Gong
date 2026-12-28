@@ -11,7 +11,8 @@ export const RING = {
     why: { used: 'Già usata', most: 'Bastano così', full: 'Non serve ora', coins: 'Poche Monete', now: 'Non adesso', never: 'Non qui' },
   },
   kept: {
-    line: (phase, round, nick) => (phase === 'lost' ? `Riprendi: sei al tappeto con ${nick}` : phase === 'break' ? `Riprendi: angolo dopo la ripresa ${round}, ${nick}` : `Riprendi: ripresa ${round} con ${nick}`),
+    line: (phase, round) => `Riprendi: ${phase === 'lost' ? 'sei al tappeto' : phase === 'break' ? `dopo la ripresa ${round}` : `ripresa ${round}`}`, foe: (nick) => `Contro ${nick}`,
+    waits: (phase, round, nick) => (phase === 'lost' ? `Sei al tappeto con ${nick}, alla ripresa ${round}. L’incontro ti aspetta così.` : phase === 'break' ? `Sei all’angolo dopo la ripresa ${round}. ${nick} ti aspetta.` : `L’incontro con ${nick} è fermo alla ripresa ${round}. Ti aspetta così com’è.`),
     ask: (nick) => `Hai un incontro a metà con ${nick}. Se rinunci conta come sconfitta.`, go: 'Riprendi', drop: 'Rinuncia', later: 'Non ora',
     gone: (back = '') => `Il gioco è cambiato e quell’incontro non si può riprendere. Non conta.${back ? ` Hai di nuovo ${back}.` : ''}`,
   },

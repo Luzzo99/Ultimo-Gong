@@ -39,15 +39,20 @@ export function nextFight(c) {
   const b = billOf(p, half ? s.cup.step : 0, levelOf(s, p)), home = p.zone === 'mondo' ? 'italia' : p.zone;
   return { foe: b.foe, stop: p, place: p.city, rounds: b.rounds, purse: purseOf(p), kind: p.kind, half, step: b.step, of: b.of, away: home !== s.at, id: p.id };
 }
+/** The fight that was set aside (s.fight), in the same words, with what is said of it: line in a button, says in a sentence. null: there is none, or who was in it is not in the game any more. It comes before a cup half way, and that before what is next. */
+export function setAside(app) {
+  const k = app.career.s.fight, nick = k && app.keptFoe?.(); if (!nick) return null; const c = k.kind === 'season' ? app.seasonCard() : k.kind === 'stop' ? app.keptCard(k) : null, f = c ? c.foe : foeById(k.id), p = c?.stop || null, m = k.pic?.m;
+  return { foe: f, stop: p, place: p ? p.city : c ? T.season.name(c.season) : CIRCUITS[f.circuit].name, rounds: c ? c.rounds : f.rounds, purse: k.stake, kind: p ? p.kind : '', id: p ? p.id : f.id, away: false, half: false, line: T.kept.line(m?.phase, m?.round || 1), says: T.kept.waits(m?.phase, m?.round || 1, nick) };
+}
 /** The chapter where the career is, in a word. */
 export const called = (s) => T.life.chapters[CHAPTERS[chapter(s)].id][0];
 /** What the seasons say of themselves on the page of the career. */
 const seasonTile = (s) => { const N = s.season.now; return N ? T.season.tile.on(s.season.won + 1, N.i + 1, ALL_OF) : s.season.won ? T.season.wonAll(s.season.won) : T.season.tile.none; };
 /** What each entry of the main menu says of itself today. */
-export function lines(c, { mail = null } = {}) {
+export function lines(c, { mail = null, wait = null } = {}) {
   const s = c.s, M = T.menu.say, n = nextFight(c), known = ALL.filter((f) => beat(s, f.id)).length, sale = c.shelf().filter((g) => g.how === 'sale' && !g.now.off), can = sale.filter((g) => g.can).length, near = sale.filter((g) => g.now.coins && c.hinder(g.id) === 'coins'), w = place(s); // near: what only more Monete are wanting for
   return {
-    career: !n ? [called(s), s.season.now ? seasonTile(s) : M.rematch] : [n.kind === 'cup' ? M.cup(n.stop.name) : M.next(n.foe.nick), n.half ? M.half(T.map.round(n.step, n.of)) : n.kind === 'title' ? M.title(n.place) : n.place],
+    career: wait ? [wait.line, T.kept.foe(wait.foe.nick)] : !n ? [called(s), s.season.now ? seasonTile(s) : M.rematch] : [n.kind === 'cup' ? M.cup(n.stop.name) : M.next(n.foe.nick), n.half ? M.half(T.map.round(n.step, n.of)) : n.kind === 'title' ? M.title(n.place) : n.place],
     quick: M.quick(matesOf(s).length + known), multi: mail ? T.menu.post.waits(mail.who?.name) : T.menu.post.title, train: s.sessions ? M.train(s.sessions) : M.trainFree(DRILLS.length), custom: M.custom, rank: M.rank(w.pos), shop: can ? M.shop(can) : near.length ? M.save(Math.min(...near.map((g) => g.short))) : sale.some((g) => c.hinder(g.id, 'gems') === 'gems') ? T.store.onlyGems : sale.length ? T.store.later : M.owned, options: M.options,
   };
 }
@@ -64,7 +69,7 @@ export const Pages = {
   // ---- the main menu ------------------------------------------------------------------------------------
   /** words: what Ada has to say, or [her words, the action and the word of a button, the badge]; tell: that the career goes on, to whoever thought it was over. */
   hub(words, tell = false) {
-    const c = this.c, s = c.s, M = T.menu, mail = this.app.mail?.waiting ? this.app.mail : null, say = lines(c, { mail }), n = nextFight(c), b = c.boxer(), told = news(c), H = this.app.home, all = c.claims(), ready = all.filter((x) => x.ok).length, asked = !ready && all.some((x) => x.shut === 'date');
+    const c = this.c, s = c.s, M = T.menu, mail = this.app.mail?.waiting ? this.app.mail : null, wait = setAside(this.app), say = lines(c, { mail, wait }), n = wait || nextFight(c), b = c.boxer(), told = news(c), H = this.app.home, all = c.claims(), ready = all.filter((x) => x.ok).length, asked = !ready && all.some((x) => x.shut === 'date');
     const note = Array.isArray(words) ? adaAsk(...words) : words ? ada(words) : s.lesson && !s.swipe ? adaAsk(T.lesson.ask, 'lesson', T.lesson.go, T.lesson.news) : tell ? adaAsk(T.map.actAsk, 'map', T.map.actGo, T.map.actNew) : '';
     this.set(`<section class="screen home" data-page="home"><span class="logo" role="img" aria-label="Oath of the Ring"><b><i></i>ath</b><span>of the ring</span></span><button class="purse" data-a="prizes" style="--n:${T.pt(s.purse).length}" aria-label="${T.prizes.open(T.pt(s.purse), ready, asked)}">${T.pt(s.purse)}<small>${ready || asked ? '<u></u>' : ''}${ready ? T.prizes.mark(ready) : asked ? T.prizes.date : T.prizes.title}</small></button><div class="sight" aria-hidden="true"></div><div class="note1">${note}</div>
       <button class="strap" data-a="me" aria-label="${esc(T.me.open(s.name))}"><img src="${myFace(s.id)}" alt=""><span><b>${esc(s.name)}</b><small>${T.menu.record(s.rec)}${rankBadge(b.rank.id)}</small></span></button>
@@ -76,12 +81,12 @@ export const Pages = {
   // ---- the career ----------------------------------------------------------------------------------------
   /** The next opponent, side by side with the player, the division where the career is, and the ways into its world. The seasons are one of them for whoever is champion of the world. */
   career() {
-    const c = this.c, s = c.s, M = T.menu, C = M.car, n = nextFight(c), b = c.boxer(), z = zone(s.at), won = titles(s).length, fresh = TOUR.some((x) => this.app.atlas.fresh(x)), met = ALL.filter((f) => seen(s, f.id)).length, half = s.cup?.step > 0;
+    const c = this.c, s = c.s, M = T.menu, C = M.car, wait = setAside(this.app), n = wait || nextFight(c), b = c.boxer(), z = zone(s.at), won = titles(s).length, fresh = TOUR.some((x) => this.app.atlas.fresh(x)), met = ALL.filter((f) => seen(s, f.id)).length, half = s.cup?.step > 0;
     const ways = menu([['map', T.map.title, `${z.name}. ${won ? C.titles(won) : C.noTitles}`, 'globe', fresh ? T.map.news : ''], ['cups', T.cups.title, half ? T.map.half : T.cups.tile(records(s).cups, 7), 'cup'], ['board', T.board.title, s.beaten.length >= FOES.length ? C.boardDone : C.board(s.beaten.length, FOES.length), 'board'], ['roster', T.roster.title, T.roster.seen(met, ALL.length), 'faces'], ['life', T.life.title, C.book(record(s.rec), s.rec.ko), 'book'], ...(seasons(s) ? [['season', T.season.title, seasonTile(s), 'belt', s.season.won || '']] : [])]), at = division(s), D = T.division;
     const chap = `<button class="chap" data-a="division"><b>${D.names[DIVISIONS[at].id][0]}</b><span>${D.at(at + 1)}</span><i class="bars9" aria-hidden="true">${DIVISIONS.map((_, i) => `<u${i <= at ? ' class="on"' : ''}></u>`).join('')}</i></button>`;
-    const go = !n ? btn('season', T.season.name(s.season.won + 1), 'red big wide') : n.away ? btn('mapAt', C.trip(n.place), 'red big wide', n.id) : btn('fight', n.half ? C.resume(T.map.round(n.step, n.of)) : n.kind === 'cup' ? T.map.enter : C.go, 'red big wide', n.id);
-    const words = s.lesson && !s.swipe ? T.lesson.ask : s.sessions > 0 && s.fights ? T.adaBefore : n ? n.stop?.ada || n.foe.ada : pick(T.adaHub);
-    this.set(`<section class="screen pg career" data-page="career">${head(M.career, 'hub', rankBadge(b.rank.id))}${n ? this.tale({ foe: n.foe, tape: true, sheet: n.stop ? ['mapAt', n.id] : ['foe', n.foe.id], bill: [n.kind === 'cup' ? n.stop.name : n.kind === 'title' ? T.map.belt : T.map.short[n.kind] || '', n.place, T.menu.rounds(n.rounds), `<b>${T.pt(n.purse)}</b>`] }) : `<div class="tale crown"><div class="sight"></div><div class="names"><span><b>${esc(nameParts(s.name)[0])}</b><small>${record(s.rec)}</small></span></div></div>`}
+    const go = wait ? btn('fightBack', T.kept.go, 'red big wide') : !n ? btn('season', T.season.name(s.season.won + 1), 'red big wide') : n.away ? btn('mapAt', C.trip(n.place), 'red big wide', n.id) : btn('fight', n.half ? C.resume(T.map.round(n.step, n.of)) : n.kind === 'cup' ? T.map.enter : C.go, 'red big wide', n.id);
+    const words = s.lesson && !s.swipe ? T.lesson.ask : wait ? wait.says : s.sessions > 0 && s.fights ? T.adaBefore : n ? n.stop?.ada || n.foe.ada : pick(T.adaHub);
+    this.set(`<section class="screen pg career" data-page="career">${head(M.career, 'hub', rankBadge(b.rank.id))}${n ? this.tale({ foe: n.foe, tape: true, sheet: n.stop && !wait ? ['mapAt', n.id] : ['foe', n.foe.id], bill: [n.kind === 'cup' ? n.stop.name : n.kind === 'title' ? T.map.belt : T.map.short[n.kind] || '', n.place, T.menu.rounds(n.rounds), `<b>${T.pt(n.purse)}</b>`] }) : `<div class="tale crown"><div class="sight"></div><div class="names"><span><b>${esc(nameParts(s.name)[0])}</b><small>${record(s.rec)}</small></span></div></div>`}
       ${chap}<div class="scroll">${go}${s.lesson && !s.swipe ? adaAsk(words, 'lesson', T.lesson.go, T.lesson.news) : ada(words)}${ways}</div></section>`);
   },
   /** Two names on a poster: the live picture of the player on one side, whoever is in the other corner on the other. foe: null while it is to be drawn by lot.
