@@ -24,7 +24,7 @@ export class Heat {
     P.still = this.rung > 0 && !rest; const up = this.ask(), down = rest && P.settle(); // a tier is textures, and perhaps a shader never used before: never between the gong and the end of a round
     if (up || down) { stage.resize(true); world.arena.shadowSize(); } this.show(); return up || down;
   }
-  /** The ceiling, for the phone as it is now. A place that is about to be put together asks first (scene() in main.js): it is made for the tier it finds. */
+  /** The ceiling, for the phone as it is now. Whoever is about to put a place together asks first (scene() in main.js): what it is drawn on, and the two of a fight, are made for the tier they find. */
   ask() {
     if (!this.on) return false; const P = this.app.stage.pacer, r = [0, 0, 1, 4][this.k], cap = this.low && this.bridge.platform === 'android'; // an iPhone that spares the battery slows its pages down by itself
     if (r > this.rung) { this.rung = r; this.wait = this.now - this.rose < SOON ? Math.min(this.wait * 2, MOST) : MIN; }
@@ -32,7 +32,7 @@ export class Heat {
   }
 
   // ---- what he can read: one line in the options, while it is true, and the report ----
-  get says() { return [this.app.stage?.pacer.eased ? T.heat.hot : '', this.low ? T.heat.low : ''].filter(Boolean).join(' '); }
+  get says() { const { hot, low } = T.heat, eased = this.app.stage?.pacer.eased; return eased && this.low ? `${hot} ${low}` : eased ? hot : this.low ? low : ''; }
   get line() { const s = this.says; return this.on ? `<p class="small pulse" data-o="heat" style="color:var(--gold)"${s ? '' : ' hidden'}>${s}</p>` : ''; }
   show() { const s = this.says; if (s === this.said) return; this.said = s; const e = this.app.ui.root.querySelector('[data-o="heat"]'); if (e) { e.textContent = s; e.hidden = !s; } }
   get state() { return this.on ? { k: this.k, low: this.low, eased: this.app.stage.pacer.eased } : null; }

@@ -178,16 +178,18 @@ Nel browser con un'app finta, 390 × 844 a tre punti per lato, un incontro di ci
 | All'angolo, e nel terzo round | 1 | 390 × 844 | 30 | 49 |
 | Di nuovo fresco: dopo uno, due, tre, quattro minuti | 1, 2, 3, 4 | fino a 858 × 1857 | 60 | 49 |
 
-Tra un gong e la fine del suo round non è stato creato nessun programma, nessuna immagine e nessuna superficie per disegnare. Se il gioco viene aperto
-su un telefono già molto caldo, i due programmi della sfocatura si preparano all'angolo in cui il livello risale (da 47 a 49), non dopo il gong.
+Tra un gong e la fine del suo round non è stato creato nessun programma, nessuna immagine e nessuna superficie per disegnare. Lo stesso incontro fatto tre
+volte, a telefono fresco, molto caldo e di nuovo fresco, usa gli stessi 49 programmi e non ne prepara altri. Se il gioco viene aperto su un telefono già molto
+caldo, i due programmi della sfocatura si preparano all'angolo in cui il livello risale, non dopo il gong. Quanti sono in tutto cambia di poco con l'avversario e la sala.
 
 Che cosa non si sa: **su un telefono vero non è stato provato**, il calore di queste prove è un numero detto da un'app finta. Che su iPhone il risparmio
 energetico porti le pagine a 30 immagini al secondo lo scrivono gli sviluppatori di WebKit, il motore delle pagine su iPhone; qui non è stato misurato, e il
 gioco si comporta bene in tutti e due i casi. Su uno schermo a 90 Hz «mai più di 60» vuol dire 45, un'immagine ogni due.
 
 A regolare resta uno solo: `web/src/heat.js` ascolta l'app e dà un tetto a `limit()` in `web/src/pacer.js`. Quello che il telefono teneva da fresco viene messo
-da parte e torna com'era; arene e pugili si costruiscono sempre per quel livello, perché restano. Prove in `tests/heat.test.mjs`. `tests/pacer-before.mjs` è il
-regolatore di prima, tenuto per il confronto: si toglie il giorno in cui il regolatore cambia apposta.
+da parte e torna com'era. `stage.tier` è il livello con cui si disegna; `stage.own` è quello che il telefono tiene da fresco, e va chiesto da chi costruisce una
+volta qualcosa che resta: le sale, il mappamondo, chi sta nei menu. I due pugili di un incontro durano quanto l'incontro, e sono fatti per il livello con cui comincia.
+Prove in `tests/heat.test.mjs`. `tests/pacer-before.mjs` è il regolatore di prima, tenuto per il confronto: si toglie il giorno in cui il regolatore cambia apposta.
 
 ---
 

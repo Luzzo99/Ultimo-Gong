@@ -128,19 +128,19 @@ export class Stage {
     this.resize(true);
   }
 
-  /** The level this device holds when it is cool: what is built is built for that one, because it stays. now: the one that is drawn, lighter while the phone is hot (heat.js). */
-  get tier() { return this.pacer.held?.tier ?? this.pacer.tier; }
-  get now() { return this.pacer.tier; }
+  get tier() { return this.pacer.tier; }
+  /** The level this device holds when it is cool. What is put together once and stays (the halls, the globe, who stands in the menus) is made for this one, and not for the lighter one that a hot phone draws (heat.js). */
+  get own() { return this.pacer.held?.tier ?? this.pacer.tier; }
   get auto() { return this.pacer.auto; }
   set auto(on) { this.pacer.auto = !!on; }
   /** A picture chosen by hand, or left to the device (auto). */
   choose(tier, auto) { this.pacer.set(tier, auto); this.resize(true); }
 
   resize(force) {
-    const w = Math.max(1, this.canvas.clientWidth || innerWidth), h = Math.max(1, this.canvas.clientHeight || innerHeight), T = TIERS[this.now], P = this.pacer, dpr = window.devicePixelRatio || 1;
+    const w = Math.max(1, this.canvas.clientWidth || innerWidth), h = Math.max(1, this.canvas.clientHeight || innerHeight), T = TIERS[this.tier], P = this.pacer, dpr = window.devicePixelRatio || 1;
     P.ratio = ratios(); P.min = Math.min(0.7, Math.max(0.5, Math.sqrt(900000 / (w * h * P.ratio[0] ** 2)))); // a very large window may give up more points
     P.floor = Math.min(P.ratio[0], Math.sqrt(335000 / (w * h))); P.scale = Math.max(P.scale, P.lowest); // ...and a phone never fewer than its lightest setting draws: a point for each point of the page
-    const k = P.ratio[this.now], W = Math.round(w * k), H = Math.round(h * k), o = Math.max(k, Math.min(dpr, T.out)), OW = Math.round(w * o), OH = Math.round(h * o);
+    const k = P.ratio[this.tier], W = Math.round(w * k), H = Math.round(h * k), o = Math.max(k, Math.min(dpr, T.out)), OW = Math.round(w * o), OH = Math.round(h * o);
     if (!force && W === this.W && H === this.H && OW === this.OW && OH === this.OH) return;
     Object.assign(this, { w, h, W, H, OW, OH, sw: 0, sh: 0 });
     this.r.setPixelRatio(1);
@@ -194,7 +194,7 @@ export class Stage {
       u.tSoft.value = b.texture;
     }
     u.uSoft.value = soft > 0.01 ? Math.min(1, soft * 3) : 0;
-    const grow = this.OW / this.sw; u.uSharp.value = TIERS[this.now].sharp * (0.16 + 0.26 * Math.min(1, Math.max(0, (grow - 1) / 0.8))); u.uEdge.value = TIERS[this.now].sharp * this.fx.edge; u.uTexel.value.set(1 / this.sw, 1 / this.sh);
+    const grow = this.OW / this.sw; u.uSharp.value = TIERS[this.tier].sharp * (0.16 + 0.26 * Math.min(1, Math.max(0, (grow - 1) / 0.8))); u.uEdge.value = TIERS[this.tier].sharp * this.fx.edge; u.uTexel.value.set(1 / this.sw, 1 / this.sh);
     u.tSrc.value = this.main.texture; u.tBloom.value = src.texture;
     u.uBloom.value = fx.bloom; u.uExp.value = fx.exposure; u.uVig.value = fx.vignette; u.uGrain.value = fx.grain; u.uShift.value = fx.shift; u.uZoom.value = fx.zoom; u.uTime.value = t % 100;
     u.uSat.value = fx.sat; u.uFade.value = fx.fade; u.uFlash.value = fx.flash; u.uAspect.value = this.aspect; u.uCenter.value.copy(fx.center); u.uLift.value.copy(fx.lift); u.uGain.value.copy(fx.gain);
@@ -215,7 +215,7 @@ export class Stage {
     const L = this.log, n = L ? Math.min(L.n, 1800) : 0; if (n < 120) return null;
     const t = L.t.slice(0, n).sort(), sum = t.reduce((a, b) => a + b, 0);
     const P = this.pacer, at = (p) => t[Math.min(n - 1, Math.floor(n * p))], w = L.w.slice(0, n).sort(), pg = L.pg.slice(0, n).sort(), part = (B) => (B[0] >= 60 ? { n: B[0], fps: Math.round((B[0] * 1000) / B[1]), work: B[2] / B[0], events: B[3] / B[0], input: B[4] / B[0] } : null);
-    return { fps: Math.round((n * 1000) / sum), low: Math.round(1000 / at(0.98)), tier: this.now, w: this.sw, h: this.sh, ow: this.OW, oh: this.OH, hz: Math.round(1000 / P.sync),
+    return { fps: Math.round((n * 1000) / sum), low: Math.round(1000 / at(0.98)), tier: this.tier, w: this.sw, h: this.sh, ow: this.OW, oh: this.OH, hz: Math.round(1000 / P.sync),
       n: L.n, mid: at(0.5), p95: at(0.95), p99: at(0.99), worst: L.worst, late: L.late / L.n, jolts: L.jolts, stops: L.stops, aim: Math.round(1000 / P.gap), scale: P.scale, auto: P.auto, rate: P.rate, dpr: window.devicePixelRatio || 1,
       work: { mid: w[n >> 1], p95: w[Math.min(n - 1, Math.floor(n * 0.95))], late: L.lateN >= 10 ? L.lateWork / L.lateN : -1 }, page: { mid: pg[n >> 1], p95: pg[Math.min(n - 1, Math.floor(n * 0.95))], late: L.lateN >= 10 ? L.latePage / L.lateN : -1 }, gap: P.gap, beats: L.beats.map((b) => b / L.n), by: { free: part(L.by.free), held: part(L.by.held), scene: part(L.by.scene) },
       pace: { tried: P.tried - L.tried, undone: P.undone - L.undone, evens: P.evens - L.evens, verdict: P.verdict, even: P.even, hold: Math.max(0, P.holdT), trial: !!P.trial, light: L.light / Math.max(1, L.ms), hot: L.hot / Math.max(1, L.ms), first: P.first ?? P.tier } };

@@ -121,18 +121,31 @@ test('in the background nothing is said, and the minute begins when the page hea
   const H = game(); H.menu(30); H.say(2); H.menu(20); H.say(1); H.menu(5); H.gone(600); H.menu(0.1); assert.equal(H.P.tier, 3, 'cool before, and all the time that nothing was drawn'); const K = game(); K.menu(30); K.say(2); K.menu(20); K.say(1); K.menu(5); K.gone(600); K.say(2); K.say(1); K.menu(50); assert.equal(K.P.tier, 2, 'hot in between, even without a picture');
 });
 
-test('a place put together while it is hot is made for the level it will have, and one level lighter is counted from what each place held', () => {
+test('a fight put together while it is hot finds the level it will have, and one level lighter is counted from what each place held', () => {
   const G = game({ host: { heat: { k: 2, low: false } } }); assert.deepEqual([G.P.tier, G.P.scale], [1, 1], 'hot from the start: one under the level where a phone never seen begins'); G.menu(5); assert.equal(G.built.length, 1); G.gong(); assert.equal(G.P.tier, 1); assert.deepEqual(G.P.kept, { menu: [2, 1], fight: [2, 1] });
   const M = game({ dev: MID }); M.menu(60); M.gong(); M.round(30); M.corner(30); M.round(60); const held = [M.P.tier, M.P.scale], kept = JSON.stringify(M.P.kept); M.menu(20); M.say(2); M.menu(5); const n = M.built.length; M.A.mode = 'loading'; M.run(1); M.A.scene('fight'); assert.equal(M.P.tier, held[0] - 1); near(M.P.scale, held[1], 1e-9); assert.equal(JSON.stringify(M.P.kept), kept);
   M.A.bout = { match: { phase: 'ready' }, arena: {} }; const b = M.built.length; assert.ok(b - n <= 1); M.run(6, { mode: 'intro' }); M.round(60); assert.equal(M.built.length, b, 'nothing is left to be done after the gong'); const K = game(); K.menu(30); K.A.mode = 'loading'; K.say(3); K.A.scene('fight'); assert.equal(K.P.tier, 0, 'said during the loading: the scene asks again');
   const E = game({ host: { early: { k: 3, low: true } } }); assert.deepEqual([E.heat.k, E.heat.low, E.P.tier], [3, true, 0], 'said before anybody listened');
 });
 
-test('what is put together is made for the level that the phone holds, because it stays; what it is drawn with follows the ceiling', async () => {
+test('what is drawn follows the ceiling, and the level that the phone holds has a name of its own', async () => {
   const { Arena } = await import('../web/src/arena.js'), part = () => ({ uniforms: { uScale: { value: { set() {} } }, uMax: { value: { set() {} } } } }), S = Object.assign(Object.create(Stage.prototype), { canvas: { clientWidth: 390, clientHeight: 844 }, pacer: new Pacer(RATIO, { tier: 3 }), hdr: true, m: { bright: part(), gather: part(), final: part() }, r: { setPixelRatio() {}, setSize() {} } });
-  const shadow = { mapSize: { x: 0, set(x) { this.x = x; } }, map: {} }, look = () => { S.resize(true); Arena.prototype.shadowSize.call({ stage: S, key: { shadow }, unmap() {} }); return [S.tier, S.now, S.main.width, S.main.samples, S.softs.length, shadow.mapSize.x, shadow.radius]; }, full = [3, 3, 858, 4, 2, 2048, 2]; globalThis.devicePixelRatio = 3;
+  const shadow = { mapSize: { x: 0, set(x) { this.x = x; } }, map: {} }, look = () => { S.resize(true); Arena.prototype.shadowSize.call({ stage: S, key: { shadow }, unmap() {} }); return [S.own, S.tier, S.main.width, S.main.samples, S.softs.length, shadow.mapSize.x, shadow.radius]; }, full = [3, 3, 858, 4, 2, 2048, 2]; globalThis.devicePixelRatio = 3;
   assert.deepEqual(look(), full); S.pacer.limit(4, false, false); assert.deepEqual(look(), full, 'nothing before a quiet moment'); S.pacer.settle(); assert.deepEqual(look(), [3, 0, 390, 2, 0, 1024, 1]); S.pacer.limit(0, false, false); assert.deepEqual(look(), full); delete globalThis.devicePixelRatio;
-  const G = best(); G.say(3); G.corner(); G.A.stage.log = null; G.round(10); assert.deepEqual([G.A.stage.tier, G.A.stage.now, G.A.stage.pulse.tier], [3, 0, 0], 'and the report tells the one that is drawn');
+  const G = best(); G.say(3); G.corner(); G.A.stage.log = null; G.round(10); assert.deepEqual([G.A.stage.own, G.A.stage.tier, G.A.stage.pulse.tier], [3, 0, 0], 'and the report tells the one that is drawn');
+});
+
+test('what is put together once and stays (the halls, the globe, who stands in the menus) is made for the level that the phone holds', async () => {
+  const THREE = await import('three'), from = (f) => import(`../web/src/${f}.js`), [{ Arena }, { Cast }, { Globe }, { Gym }, { Lobby }, { LOOKS }, { loadMasks }] = await Promise.all(['arena', 'cast', 'globe', 'gym', 'lobby', 'looks', 'skin'].map(from)), page0 = globalThis.document, canvases = [];
+  const ctx = (c) => new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'canvas' ? c : /ImageData$/.test(String(k)) ? (x, y, w = x, h = y) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }) : k === 'measureText' ? () => ({ width: 10 }) : /^create/.test(String(k)) ? () => ({ addColorStop() {} }) : () => {}), set: (o, k, v) => { o[k] = v; return true; } }); // it takes every stroke and gives back an empty picture
+  THREE.PMREMGenerator.prototype.fromScene = () => new THREE.WebGLRenderTarget(4, 4); THREE.PMREMGenerator.prototype._compileMaterial = () => {}; globalThis.Image = class { naturalWidth = 8; naturalHeight = 8; async decode() {} };
+  globalThis.document = { createElement: () => { const c = { width: 1, height: 1, style: {} }; c.getContext = () => (c.ctx ??= ctx(c)); canvases.push(c); return c; }, createElementNS: () => ({ style: {} }) }; await loadMasks(undefined, true);
+  const made = (own, tier) => {
+    const stage = { own, tier, aspect: 0.46, r: new Proxy({}, { get: () => () => null }), fx: { exposure: 1, sat: 1, lift: new THREE.Color(), gain: new THREE.Color() } }, set = { sound: {}, set: {}, place: '' }, points = (A) => { let n = 0; A.group.traverse((o) => { n += o.geometry?.attributes.position?.count || 0; }); return n; };
+    const cast = new Cast(stage), who = (id) => ({ id, look: { ...LOOKS[id] }, style: id }); cast.player(who('fulmine')); const he = cast.A.layers; cast.reshape(who('volpe')); const lobby = new Lobby(stage, cast, set), at = canvases.length; try { Object.assign(Object.create(Globe.prototype), { stage }).sea(); } catch { /* the rest of the globe is not here */ }
+    return { referee: cast.C.layers, he, reshaped: cast.A.layers, gym: new Gym(stage, cast, set).fx.drops.n, lobby: lobby.fx.drops.n, sparks: lobby.palace.embers.geometry.attributes.position.count, palace: points(lobby.palace), hall: points(new Arena('teatro', stage)), sea: canvases[at].width };
+  };
+  try { const full = made(3, 3), light = made(0, 0); assert.deepEqual(made(3, 0), full, 'a hot phone draws less of the same things'); for (const k in full) assert.ok(full[k] > light[k], `${k}: ${full[k]}, and on a light phone ${light[k]}`); } finally { globalThis.document = page0; }
 });
 
 test('what he has chosen by hand stays: only the sixty count', () => {
