@@ -1,6 +1,9 @@
 // What the promotional film shows, how long, what is heard and what is written on it: only tables, read by film.mjs, which makes it, and by tests/store.test.mjs. Nothing else has to be touched to cut it again, to change a word, or to have it in another language.
 // Every shot is something that a player sees in the game, from a camera of the game: a fight at a moment of it, an exercise, a page, the hall of the menu. What happens in it is what fingers would ask for (m.punch, m.evade…, the calls that input.js makes) and what the rules answer.
 import { CAREER, far } from './shoot.mjs';
+import { ALL } from '../web/src/roster.js';
+import { DIVISIONS } from '../web/src/divisions.js';
+import { MOVES } from '../web/src/specials.js';
 
 export const FPS = 30;
 /** Time is counted as the music of the hall counts it, in steps: four to the bar, 0.536 s each (56 beats a minute in 6/8, two steps a beat). Every cut falls on one. */
@@ -63,10 +66,11 @@ export const plan = (cut) => SHOTS.map((q, i) => { const beat = SHOTS[i - 1]?.to
 export const CARDS = [
   { id: 'nobody', from: 4.5, to: 8, look: 'high' }, { id: 'train', from: 8, to: 14 }, { id: 'divisions', from: 14.5, to: 16, look: 'high' }, { id: 'bouts', from: 16, to: 18, look: 'high' }, { id: 'boxers', from: 18, to: 20 }, { id: 'moves', from: 20.5, to: 23 }, { id: 'free', from: 51.5, to: END, look: 'end', stay: true },
 ];
-/** What is written: a number, if there is one, and the words after it. |: where the line is broken in the tall one. Only what the code can prove: the numbers are counted from it in tests/store.test.mjs. */
+/** What is written: a number, if there is one, and the words after it. |: where the line is broken in the tall one. Only what the code can prove: the numbers are counted here, never written by hand, and tests/store.test.mjs counts them again. */
+const N = Object.fromEntries(Object.entries({ divisions: DIVISIONS.length, bouts: DIVISIONS.reduce((n, d) => n + d.fights.length, 0), boxers: ALL.length, moves: Object.keys(MOVES).length }).map(([k, n]) => [k, String(n)]));
 export const LINES = {
-  it: { nobody: ['Nessuno|ti conosce'], train: ['Ogni allenamento|ti cambia'], divisions: ['5', 'divisioni'], bouts: ['81', 'incontri'], boxers: ['62', 'pugili'], moves: ['17', 'mosse|speciali'], free: ['Fino all’ultimo incontro|senza comprare niente'] },
-  en: { nobody: ['Nobody|knows you'], train: ['Every workout|changes you'], divisions: ['5', 'divisions'], bouts: ['81', 'fights'], boxers: ['62', 'boxers'], moves: ['17', 'special|moves'], free: ['To the last fight|without buying anything'] },
+  it: { nobody: ['Nessuno|ti conosce'], train: ['Ogni allenamento|ti cambia'], divisions: [N.divisions, 'divisioni'], bouts: [N.bouts, 'incontri'], boxers: [N.boxers, 'pugili'], moves: [N.moves, 'mosse|speciali'], free: ['Fino all’ultimo incontro|senza comprare niente'] },
+  en: { nobody: ['Nobody|knows you'], train: ['Every workout|changes you'], divisions: [N.divisions, 'divisions'], bouts: [N.bouts, 'fights'], boxers: [N.boxers, 'boxers'], moves: [N.moves, 'special|moves'], free: ['To the last fight|without buying anything'] },
 };
 
 // ---- the music -----------------------------------------------------------------------------------------------------------------------------------
