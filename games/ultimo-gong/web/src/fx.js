@@ -90,12 +90,12 @@ class Trail {
     g.setAttribute('position', new THREE.BufferAttribute(this.P, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('al', new THREE.BufferAttribute(this.A, 1).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('side', new THREE.BufferAttribute(side, 1)); g.setIndex(I);
     this.u = { uC: { value: new THREE.Color(color) } };
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, forceSinglePass: true, uniforms: this.u, vertexShader: 'attribute float al, side; varying vec2 vA; void main(){ vA = vec2(al, side); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 uC; varying vec2 vA; void main(){ float s = max(0.0, 1.0 - vA.y * vA.y), x = clamp(vA.x, 0.0, 1.0), k = x * x * s * s * 1.35; gl_FragColor = vec4(uC * k, min(1.0, k)); }' }));
-    this.mesh.frustumCulled = false; this.mesh.renderOrder = 7; this.mesh.visible = false;
+    this.mesh.frustumCulled = false; this.mesh.renderOrder = 7; this.mesh.onAfterRender = () => { this.made = true; if (this.k < 0.02) this.mesh.visible = false; }; // drawn once with nothing in it, under the poster: its buffers are there before the first punch
   }
   step(dt, p, cam, on, k = 1) {
     this.k += ((on ? 1 : 0) - this.k) * (1 - Math.exp(-dt * (on ? 40 : 9)));
     const H = this.h; H.unshift((H.length < PAST ? new THREE.Vector3() : H.pop()).copy(p));
-    if (this.k < 0.02 || H.length < 3) { this.mesh.visible = false; return; }
+    if (this.k < 0.02 || H.length < 3) { this.mesh.visible = !this.made; return; }
     this.mesh.visible = true; const last = H.length - 1, P = this.P;
     for (let i = 0; i < CUTS; i++) {
       const f = Math.min(last, i / FINE), j = Math.min(last - 1, Math.floor(f)), u = f - j, a = H[Math.max(0, j - 1)], b = H[j], e = H[j + 1], d = H[Math.min(last, j + 2)], u2 = u * u, u3 = u2 * u;

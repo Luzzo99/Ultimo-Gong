@@ -73,7 +73,7 @@ const LINES = {
 };
 export const HAIRLINES = Object.keys(LINES);
 
-const EAR = [0.595, 0.405, 0.050, 0.045];
+const EAR = [0.595, 0.405, 0.050, 0.045], NAPE = [610, 410]; // NAPE: from which column and row on the nape can be: elsewhere its picture is not even looked at
 /** The hair as if its edge were `away` texels further on; past the top of the head it stays what it is there. */
 const hairAt = (a, m, x, away) => { const X = Math.min(N - 1.001, Math.max(0, x - away)), i = Math.floor(X), f = X - i, o = m - x * 4; return a[o + i * 4] * (1 - f) + a[o + i * 4 + 4] * f; };
 
@@ -111,11 +111,10 @@ function composeHead(L, q = 1, into = null) {
       }
       const br = a[m + 1] / 255 * (L.brow ?? 1);
       if (br > 0.02) { const k = fol(br * 1.05, w2) * 0.88; r += (bc[0] - r) * k; g += (bc[1] - g) * k; bl += (bc[2] - bl) * k; ro += (0.7 - ro) * k; }
-      const up = c[m] / 127.5 - 1; // how high on the head (0 the eyes, 1 the top)
-      if (c[m] < 76 && c[m + 1] > 153) { const back = c[m + 1] / 255, k = fold * step3(back, 0.64, 0.78) * Math.max(bell(up + 0.68 + (bg - 0.5) * 0.06, 0.036), 0.7 * bell(up + 0.50 + (bg - 0.5) * 0.06, 0.034)), li2 = fold * step3(back, 0.64, 0.78) * bell(up + 0.59, 0.045) * 0.08; r *= 1 - 0.38 * k + li2; g *= 1 - 0.52 * k + li2; bl *= 1 - 0.56 * k + li2; ro += 0.12 * k; } // the nape folds twice
+      if (x > NAPE[0] && half > NAPE[1] && c[m] < 76 && c[m + 1] > 153) { const up = c[m] / 127.5 - 1, back = c[m + 1] / 255, k = fold * step3(back, 0.64, 0.78) * Math.max(bell(up + 0.68 + (bg - 0.5) * 0.06, 0.036), 0.7 * bell(up + 0.50 + (bg - 0.5) * 0.06, 0.034)), li2 = fold * step3(back, 0.64, 0.78) * bell(up + 0.59, 0.045) * 0.08; r *= 1 - 0.38 * k + li2; g *= 1 - 0.52 * k + li2; bl *= 1 - 0.56 * k + li2; ro += 0.12 * k; } // the nape folds twice
       if (ear > 0.03 && x > ear0 && x < ear1) { const er = ear * bell(x / N - EAR[0], EAR[2]); r *= 1 - 0.10 * er; g *= 1 - 0.24 * er; bl *= 1 - 0.27 * er; } // ears: more blood under thinner skin
       const h = ha / 255;
-      if (stub > 0 && h > 0.01) { const k = h * stub * (1 - 0.62 * step3(up, 0.30, 0.85)) * (0.86 + 0.28 * w); r += (hc[0] * 0.48 + sk[0] * 0.30 - r) * k; g += (hc[1] * 0.50 + sk[1] * 0.28 - g) * k; bl += (hc[2] * 0.54 + sk[2] * 0.28 - bl) * k; ro += (0.66 - ro) * h * 0.75; } // a shaved head: the shadow of what would grow, denser where it still does
+      if (stub > 0 && h > 0.01) { const k = h * stub * (1 - 0.62 * step3(c[m] / 127.5 - 1, 0.30, 0.85)) * (0.86 + 0.28 * w); r += (hc[0] * 0.48 + sk[0] * 0.30 - r) * k; g += (hc[1] * 0.50 + sk[1] * 0.28 - g) * k; bl += (hc[2] * 0.54 + sk[2] * 0.28 - bl) * k; ro += (0.66 - ro) * h * 0.75; } // a shaved head: the shadow of what would grow, denser where it still does
       if (h > 0.01 && root > 0) { const k = fol(h, w) * root * (shade ? shade(c[m] / 127.5 - 1) * (0.75 + 0.5 * w2) : 1); r += (hc[0] - r) * k; g += (hc[1] - g) * k; bl += (hc[2] - bl) * k; ro += (0.66 - ro) * k; }
       out[o] = r; out[o + 1] = g; out[o + 2] = bl; out[o + 3] = ro * 255;
       if (y < N) continue;

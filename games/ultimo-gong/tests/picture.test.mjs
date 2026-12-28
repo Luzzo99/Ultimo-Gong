@@ -62,7 +62,9 @@ test('a blow: a warm light no wider than the glove for an instant and a fan of d
 });
 
 test('the trail of a glove is a smooth ribbon of numbers, also for a glove that stands still, and it asks for no memory once it is full', () => {
-  const f = new Fx(new THREE.Scene()), t = f.trails.pL, cam = new THREE.Vector3(0, 1.6, 3), p = new THREE.Vector3(); t.step(1 / 60, p, cam, true); t.step(1 / 60, p, cam, true); t.step(1 / 60, p, cam, true); finite(t.P, 'still');
+  const f = new Fx(new THREE.Scene()), t = f.trails.pL, cam = new THREE.Vector3(0, 1.6, 3), p = new THREE.Vector3();
+  t.step(1 / 60, p, cam, false); assert.equal(t.mesh.visible, true, 'its buffers are made under the poster'); assert.ok(t.P.every((v) => v === 0) && t.A.every((v) => v === 0), 'with nothing to see'); t.mesh.onAfterRender(); assert.equal(t.mesh.visible, false); t.step(1 / 60, p, cam, false); assert.equal(t.mesh.visible, false, 'and then only for a punch'); t.h.length = 0;
+  t.step(1 / 60, p, cam, true); t.step(1 / 60, p, cam, true); t.step(1 / 60, p, cam, true); finite(t.P, 'still');
   for (let i = 0; i < 30; i++) { p.set(Math.sin(i * 0.4), 1.4 + 0.2 * Math.cos(i * 0.3), -i * 0.05); t.step(1 / 60, p, cam, true); finite(t.P, 'moving'); } const before = new Set(t.h); assert.equal(t.h.length, 14); assert.equal(t.mesh.visible, true);
   for (let i = 0; i < 20; i++) t.step(1 / 60, p, cam, false); for (const q of t.h) assert.ok(before.has(q)); let w = 0; for (let i = 0; i < t.P.length; i += 6) w = Math.max(w, Math.hypot(t.P[i] - t.P[i + 3], t.P[i + 1] - t.P[i + 4], t.P[i + 2] - t.P[i + 5])); assert.ok(w <= 0.0901, `${w}`);
   for (let i = 0; i < 60; i++) t.step(1 / 60, p, cam, false); assert.equal(t.mesh.visible, false);
