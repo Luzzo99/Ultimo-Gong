@@ -377,7 +377,7 @@ export class Career {
     const s = this.s, of = (...k) => s.won.filter((id) => k.includes(stop(id).kind)).length; switch (what) { case 'wins': return s.rec.w; case 'kos': return s.rec.ko; case 'run': return s.book.best; case 'cups': return of('cup'); case 'belts': return of('title') + (s.beaten.includes('santoro') ? 1 : 0); case 'dares': return of('dare');
       case 'gym': return this.allStars; case 'worth': return this.boxer().overall; case 'moves': return movesOf(s).length; case 'sets': return Object.values(SETS).filter((l) => l.every((id) => s.own.includes(id))).length; case 'seasons': return s.season.won; case 'last': return s.won.includes('le-ultimo') ? 1 : 0; default: return 0; }
   }
-  about(video) { return { have: (k) => this.have(k), div: division(this.s), video }; }
+  about(video) { return { have: (k) => this.have(k), div: division(this.s), video, sure: this.sure === this.today() }; }
   /** The rewards as they stand; video: the network has one. Pure. */
   claims({ video = false } = {}) { const { tasks, feats } = T.money; return claims(this.s, this.today(), this.about(video)).map((x) => { const f = x.kind === 'feat' && feats[x.id.slice(5)]; return { ...x, name: f ? f[0] : tasks[x.what](x.of), say: f ? f[1] : x.kind === 'in' ? (x.shut ? tasks.shut[x.shut] : tasks.step(x.step)) : '' }; }); }
   claim(id) { const got = claim(this.s, this.today(), id, this.about(id === 'double' || id === 'video')); if (got) this.save(); return got; }

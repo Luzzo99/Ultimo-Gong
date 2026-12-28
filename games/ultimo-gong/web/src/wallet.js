@@ -47,14 +47,14 @@ export function roll(s, day, scale, free = () => false, how = {}) {
 export function tally(s, what) { const e = s.eco; if (!e.day) return; e.did = 1; for (const [k, v] of Object.entries(what)) { const n = whole(v, 1e4); if (n) for (const b of [e.d, e.w]) b.n[k] = (b.n[k] || 0) + n; } }
 
 // ---- what can be taken ------------------------------------------------------------------------------------------------
-/** Every reward there is, as it stands now. day: today; have(what): how many of what the goals count; div: 0 to 4; video: there is a network with videos. { id, kind: 'in', 'day', 'week', 'feat', 'double', 'video', what, n, of, ok: it can be taken now, done: it has been, coins, gems }. While a new day waits (shut()), the only line of the day is the access, with shut: 'play' or 'date'. */
-export function claims(s, day, { have, div = 0, video = false }) {
+/** Every reward there is, as it stands now. day: today; have(what): how many of what the goals count; div: 0 to 4; video: there is a network with videos; sure: he has said that this date is right. { id, kind: 'in', 'day', 'week', 'feat', 'double', 'video', what, n, of, ok: it can be taken now, done: it has been, coins, gems }. While a new day waits (shut()), the only line of the day is the access, with shut: 'play' or 'date'. */
+export function claims(s, day, { have, div = 0, video = false, sure = false }) {
   const e = s.eco, k = ECO.scale[div] || 1, out = [], good = day > 0 && day === e.day, row = (id, kind, what, n, of, done, coins, gems, more) => out.push({ id, kind, what, n: Math.min(n, of), of, ok: !done && n >= of, done, coins, gems, ...more });
   if (good) {
     { const [c, g] = ECO.access[e.in % ECO.access.length], done = e.last === day, was = ECO.access[(e.in + 6) % 7]; row('in', 'in', 'in', 1, 1, done, (done ? was[0] : c) * k, done ? was[1] : g, { step: done ? (e.in + 6) % 7 : e.in % 7 }); }
     for (const [kind, b, n] of [['day', e.d, day], ['week', e.w, e.week]]) for (const [what, of, c] of tasks(ECO[kind], n)) row(`${kind}:${what}`, kind, what, b.n[what] || 0, of, b.done.includes(what), c * k, ECO[kind].gems);
   }
-  else { const why = shut(e, day); if (day && why && why !== 'old') { const [c, g] = ECO.access[e.in % ECO.access.length]; row('in', 'in', 'in', 0, 1, false, c * k, g, { step: e.in % 7, shut: why }); } }
+  else { const why = shut(e, day, { sure }); if (day && why && why !== 'old') { const [c, g] = ECO.access[e.in % ECO.access.length]; row('in', 'in', 'in', 0, 1, false, c * k, g, { step: e.in % 7, shut: why }); } }
   if (video && e.owed && !ECO.off.includes('double')) row('double', 'double', 'double', 1, 1, false, e.owed.n, 0); if (video && good && !ECO.off.includes('video')) row('video', 'video', 'video', 1, 1, e.clips >= ECO.video.day, 0, ECO.video.gems, { left: Math.max(0, ECO.video.day - e.clips) });
   for (const [id, [what, of, c, g]] of Object.entries(ECO.feats)) row(`feat:${id}`, 'feat', what, have(what), of, e.feats.includes(id), c, g); return out;
 }
