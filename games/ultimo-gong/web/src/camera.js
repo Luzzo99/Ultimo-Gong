@@ -136,7 +136,7 @@ export function within(p, l, fov, aspect, foe, me, dt) {
 
 /**
  * A standing boxer keeps his head: tilts the aim l of a camera in p and opens its lens until these heads ({ x, y, z }) are
- * under the bars at the top of the screen. Changes l.y; returns how many degrees wider the lens has to be.
+ * under the bars at the top of the screen (on one that lies down the bars are a larger part of it). Changes l.y; returns how many degrees wider the lens has to be.
  */
 export function upright(p, l, fov, heads, top = 0.74) {
   const dx = l.x - p.x, dz = l.z - p.z, D = Math.hypot(dx, dz) || 1, tilt = Math.atan2(l.y - p.y, D), edge = Math.atan(Math.tan((fov * RAD) / 2) * top); let lack = 0;
@@ -158,20 +158,20 @@ export const room = (x, z, a, r) => { const s = Math.sin(a), c = Math.cos(a); re
  *  (unit); u: the head of the other one; w: how wide the screen is; side: +-1, the side it would rather be on; low: he has to lie above the thumb pads. Over the head of the other one there is room for the bars and for the count. at: the place chosen when the count began; without it, it is chosen now.
  *  Returns the place, the eye, the target and the field: { at: { a, d, y }, p, l, fov }. */
 export function bedside(h, face, crown, u, w, side, aspect, low = false, at = null) {
-  const base = lerp(60, 46, w), top = lerp(0.76, 1, w), way = Math.atan2(h.x - u.x, h.z - u.z), gap = Math.hypot(h.x - u.x, h.z - u.z);
+  const base = lerp(60, 46, w), most = lerp(14, 20, w), top = lerp(0.76, 0.58, w), way = Math.atan2(h.x - u.x, h.z - u.z), gap = Math.hypot(h.x - u.x, h.z - u.z);
   const see = (s) => {
     const p = { x: inside(h.x + Math.sin(s.a) * s.d), y: h.y + s.y, z: inside(h.z + Math.cos(s.a) * s.d) }, A = Math.atan2(h.x - p.x, h.z - p.z), B = Math.atan2(u.x - p.x, u.z - p.z) - A, m = A + Math.atan2(Math.sin(B), Math.cos(B)) / 2, sn = Math.sin(m), cs = Math.cos(m); let t = -0.3, need = 0;
     for (let i = 0; i < 3; i++) { // the two of them, and some air round them, fill the picture
       const S = Math.sin(t), C = Math.cos(t), eye = (q, y, air) => { const x = q.x - p.x, z = q.z - p.z, f = x * sn + z * cs, e = q.y + y - p.y, Z = Math.max(0.05, f * C + e * S); return [(e * C - f * S) / Z, (Math.abs(x * cs - z * sn) + air) / Z]; };
-      const [y1, x1] = eye(h, low ? -lerp(0.54, 0.22, w) : -0.16, 0.18), [y3, x2] = eye(u, 0.2, 0.26), y2 = y3 > 0 ? y3 / top : y3; need = Math.atan(Math.max(Math.abs(y1), Math.abs(y2), Math.max(x1, x2) / aspect)) * 2 / RAD; if (i < 2) t += (Math.atan(y1) + Math.atan(y2)) / 2;
+      const [y1, x1] = eye(h, low ? -lerp(0.54, 0.22, w) : -0.16, 0.18), [y3, x2] = eye(u, lerp(0.2, 0.1, w), 0.26), y2 = y3 > 0 ? y3 / top : y3; need = Math.atan(Math.max(Math.abs(y1), Math.abs(y2), Math.max(x1, x2) / aspect)) * 2 / RAD; if (i < 2) t += (Math.atan(y1) + Math.atan(y2)) / 2;
     }
-    return { at: s, p, l: { x: p.x + sn * 2, y: p.y + Math.tan(t) * 2, z: p.z + cs * 2 }, fov: clamp(need, base, base + 14), over: need - base };
+    return { at: s, p, l: { x: p.x + sn * 2, y: p.y + Math.tan(t) * 2, z: p.z + cs * 2 }, fov: clamp(need, base, base + most), over: need - base };
   };
   if (at) return see(at);
-  let best = null, least = 1e9; const r = lerp(1.55, 1.3, w);
+  let best = null, least = 1e9; const r = lerp(1.55, 1.6, w);
   for (const g of [side, -side]) for (const [v, y, R] of [0.3, 0.6, 0.9, 1.2, 1.5, 1.9, 2.3].flatMap((v) => [0.32, 0.6, 0.9, 1.15].map((y) => [v, y, r])).concat([[2.9, 1.35, gap + 1.5], [2.7, 1.35, gap + 1.2]])) { // the last two: past the shoulder of the one who waits, when there are ropes behind the head
     const a = way + g * v, want = Math.sqrt(R * R - y * y), d = room(h.x, h.z, a, want), s = see({ a, d, y }), x = s.p.x - h.x, z = s.p.z - h.z, L = Math.hypot(x, y, z), f = (x * face.x + y * face.y + z * face.z) / L, c = (x * crown.x + y * crown.y + z * crown.z) / L;
-    const cost = Math.max(0, 0.42 - f) * 3 + Math.max(0, c - 0.5) * 3 + Math.max(0, -0.35 - c) * 2 + Math.max(0, s.over) * 0.03 + (s.over > 14 ? 3 + (s.over - 14) * 0.2 : 0) + (want - d) * 0.9 + v * 0.08 + y * 0.12 + (R > r ? 0.6 : 0) + (g === side ? 0 : 0.06) + Math.max(0, 1.1 - Math.hypot(u.x - s.p.x, u.z - s.p.z)) * 5;
+    const cost = Math.max(0, 0.42 - f) * 3 + Math.max(0, c - 0.5) * 3 + Math.max(0, -0.35 - c) * 2 + Math.max(0, s.over) * 0.03 + (s.over > most ? 3 + (s.over - most) * 0.2 : 0) + (want - d) * 0.9 + v * 0.08 + y * 0.12 + (R > r ? 0.6 : 0) + (g === side ? 0 : 0.06) + Math.max(0, 1.1 - Math.hypot(u.x - s.p.x, u.z - s.p.z)) * 5;
     if (cost < least) { least = cost; best = s; }
   }
   return best;
