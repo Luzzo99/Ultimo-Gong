@@ -56,7 +56,7 @@ export class Privacy {
   take(v = '', el = null) {
     const [k, a] = v.split(':'), U = this.app.ui, P = T.privacy; return ({
       '': () => this.page(), say: () => this.answer?.(a), stats: () => { this.put({ stats: a === '1' }); this.apply(); this.page(); }, ads: () => this.options(el), policy: () => this.text('policy'), terms: () => this.text('terms'), site: () => this.bridge.url(OWNER[a]), shut: () => el.closest('.modal').remove(),
-      restore: () => this.restore(el), who: () => this.copy(this.customer, P.customerCopied), export: () => this.export(el), erase: () => this.eraseAsk(), eraseGo: () => this.eraseSure(el), eraseYes: () => this.erase(el), copy: () => this.copy(U.root.querySelector('.diag')?.textContent || ''),
+      restore: () => this.restore(el), who: () => this.copy(this.customer, P.customerCopied), export: () => this.export(el), carry: () => this.carry(el), erase: () => this.eraseAsk(), eraseGo: () => this.eraseSure(el), eraseYes: () => this.erase(el), copy: () => this.copy(U.root.querySelector('.diag')?.textContent || ''),
     })[k]?.();
   }
   page() {
@@ -64,7 +64,7 @@ export class Privacy {
     this.app.ui.set(`<section class="screen solid priv" data-at="privacy">${head(P.title, 'options')}<div class="scroll">${this.asks && s.age ? say(P.band[s.age]) : ''}
       ${S && B.has('stats') ? `<div class="opt"><span>${P.stats.title}</span>${seg('prv', [T.options.off, T.options.on], s.stats ? 1 : 0).replace(/data-v="/g, 'data-v="stats:')}</div>${say(P.stats.what(!!this.app.traded))}` : ''}${S && B.has('consent') && s.options === 'required' ? `${btn('prv', P.ads, 'ghost wide', 'ads')}${say(P.adsSay)}` : ''}
       ${this.app.friend?.offered ? `${lbl(T.net.about)}${say(T.net.sent)}${say(T.net.asks(!!this.app.host?.early))}` : ''}${this.papers ? `${lbl(P.read)}<div class="stack">${btn('prv', P.policy, 'ghost wide', 'policy')}${btn('prv', P.terms, 'ghost wide', 'terms')}` : '<div class="stack">'}${link ? btn('prv', P.help, 'ghost wide', `site:${OWNER.support ? 'support' : 'policy'}`) : ''}</div>
-      ${sells && this.money && (this.app.accounts || this.app.member) ? `${lbl(P.buys)}${btn('prv', T.online.market.bank.restore, 'ghost wide', 'restore')}` : ''}${this.app.member ? `${lbl(P.data)}${say(P.dataSay)}${this.customer ? say(P.customer(this.customer)) : ''}<div class="stack">${this.customer ? btn('prv', P.customerCopy, 'ghost wide', 'who') : ''}${btn('prv', P.export, 'ghost wide', 'export')}${btn('prv', P.erase, 'ghost wide', 'erase')}</div>` : ''}</div></section>`);
+      ${sells && this.money && (this.app.accounts || this.app.member) ? `${lbl(P.buys)}${btn('prv', T.online.market.bank.restore, 'ghost wide', 'restore')}` : ''}${this.app.member ? `${lbl(P.data)}${say(P.dataSay)}${this.customer ? say(P.customer(this.customer)) : ''}<div class="stack">${this.stuck ? btn('prv', P.carry, 'ghost wide', 'carry') : ''}${this.customer ? btn('prv', P.customerCopy, 'ghost wide', 'who') : ''}${btn('prv', P.export, 'ghost wide', 'export')}${btn('prv', P.erase, 'ghost wide', 'erase')}</div>` : ''}</div></section>`);
     const e = this.app.ui.root.querySelector('.scroll'); if (e) e.scrollTop = top;
   }
   /** The policy or the terms: the same words as on the pages of the server (legal.js). */
@@ -79,10 +79,23 @@ export class Privacy {
     const { state, token, ...rest } = out, data = JSON.stringify(rest.data ?? rest.export ?? rest, null, 1), P = T.privacy; this.up(`<h2>${P.exported}</h2><pre class="diag">${esc(data)}</pre><div class="ways">${btn('prv', T.close, 'ghost', 'shut')}${btn('prv', T.online.market.code.copy, 'red', 'copy')}</div>`, P.exported);
   }
   async copy(text, said = T.privacy.copied) { this.app.toast((await this.bridge.copy(text)) ? said : T.diag.noCopy); }
-  /** Twice, and the second time with a box to be ticked: nothing comes back from this. */
-  eraseAsk() { const P = T.privacy; this.up(`<h2>${P.eraseAsk}</h2><p>${P.eraseSay(this.sells)}</p><div class="ways">${btn('prv', P.eraseNo, 'red', 'shut')}${btn('prv', P.eraseGo, 'ghost', 'eraseGo')}</div>`, P.eraseAsk); }
+  /** What was bought in this profile and waits to go to the career: { coins, gems }, or null: nobody has asked the server yet. */
+  get waits() { const s = this.app.acc?.state; return s ? s.bought || {} : null; }
+  /** Something of it may be there, and the pages where it is carried are shut for now: the way is here. What is paid is his also then. */
+  get stuck() { const b = this.waits; return !!this.app.member && !this.app.accounts && (!b || b.coins > 0 || b.gems > 0); }
+  /** Off to the career, with the question of the shop (market.js): the Monete first, and then this again for the gems. */
+  async carry(el) {
+    el?.closest?.('.modal')?.remove(); const A = await this.account(); if (!A) return; const b = this.waits || {}, cur = ['coins', 'gems'].find((k) => b[k] > 0), again = () => { if (this.app.ui.root.querySelector('[data-at="privacy"]')) this.page(); }; if (!cur) { again(); return this.app.toast(T.privacy.carryNone); } (await A.store())?.carry(cur, b[cur], '', again);
+  }
+  /** What goes with the profile. Until the server has said what is there, everything that could be. */
+  losing() { const s = this.app.acc?.state, l = s?.orders || []; return T.privacy.eraseSay(s ? { wait: T.money.both(this.waits), some: l.some((o) => o.left > 0), paid: l.length > 0 || !!s.noads } : {}); }
+  /** Twice, and the second time with a box to be ticked: nothing comes back from this. What was bought and waits is said, and can be carried first; it is asked of the server while the question is already there. */
+  async eraseAsk() {
+    const P = T.privacy, ask = () => { const b = this.waits, go = (b?.coins > 0 || b?.gems > 0) && this.app.career?.safe; return this.up(`<h2>${P.eraseAsk}</h2><p>${this.losing()}</p>${go ? btn('prv', P.carryFirst, 'wide', 'carry') : ''}<div class="ways">${btn('prv', P.eraseNo, 'red', 'shut')}${btn('prv', P.eraseGo, 'ghost', 'eraseGo')}</div>`, P.eraseAsk); };
+    const e = ask(); if (this.waits) return; const A = await this.account(); if (A && this.waits && e.isConnected) { e.remove(); ask(); }
+  }
   eraseSure(el) {
-    const P = T.privacy; el.closest('.modal').remove(); const e = this.up(`<h2>${P.eraseSure}</h2><p>${P.eraseSay(this.sells)}</p><label class="ok7"><input type="checkbox"><span>${P.eraseTick}</span></label><div class="ways">${btn('prv', P.eraseNo, '', 'shut')}<button class="btn red" data-a="prv" data-v="eraseYes" disabled>${P.eraseYes}</button></div>`, P.eraseSure);
+    const P = T.privacy; el.closest('.modal').remove(); const e = this.up(`<h2>${P.eraseSure}</h2><p>${this.losing()}</p><label class="ok7"><input type="checkbox"><span>${P.eraseTick}</span></label><div class="ways">${btn('prv', P.eraseNo, '', 'shut')}<button class="btn red" data-a="prv" data-v="eraseYes" disabled>${P.eraseYes}</button></div>`, P.eraseSure);
     const box = e.querySelector('input'); box.onchange = () => { e.querySelector('[data-v="eraseYes"]').disabled = !box.checked; };
   }
   async erase(el) { const A = await this.account(); if (!A) return; const out = await A.talk('erase', { sure: true }, el); if (!out) return; if (out.error && out.error !== 'auth') return this.app.toast(T.online.errors[out.error] || T.online.errors.bad); A.forget(); this.page(); this.app.toast(T.privacy.erased); }

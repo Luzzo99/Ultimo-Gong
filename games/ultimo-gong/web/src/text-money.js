@@ -22,10 +22,15 @@ export const MONEY = {
     shop: {
       offer: 'Offerta della settimana', until: 'Fino a domenica', was: (t) => `invece di ${t}`, bare: 'Togli', take: (t) => `Compra, ${t}`, or: 'oppure', ask: (n, t) => `Prendi ${n} per ${t}?`, yes: 'Sì', no: 'Non ora', got: (n) => `Hai preso ${n}`, inside: 'Dentro ci sono', rest: 'Paghi solo quello che ti manca.', sum: 'Tutto insieme', most: 'il massimo', now: 'Adesso', then: 'Con questo',
       div: (n) => `Si compra dalla divisione ${n}`, off: 'Per ora non si vende', short: (n) => `${lack(n)} ${pt(n)}`, shortGems: (n) => `${lack(n)} ${gm(n)}`, free: (how) => `Si impara anche gratis: ${how}`, only: 'Non si impara in carriera: solo qui.', known: 'La sai già', gift: 'Si vince, non si compra',
-      session: 'Una seduta in più', sessionSay: (n) => `Oggi ancora ${n}. Mai oltre 12.`, full: 'Per oggi basta così', bank: ['Pacchetti con soldi veri', 'Gemme e Coins del profilo online, da portare qui'], none: 'Qui per ora non c’è niente da comprare.',
+      session: 'Una seduta in più', sessionSay: (n) => `Oggi ancora ${n}. Mai oltre 12.`, full: 'Per oggi basta così', bank: ['Pacchetti con soldi veri', 'Monete e gemme, da portare qui'], none: 'Qui per ora non c’è niente da comprare.',
     },
     packs: { p_ottone: 'Completo Ottone', p_maestrale: 'Completo Maestrale', p_incudine: 'Completo Incudine', p_bora: 'Completo Bora', p_rintocco: 'Completo Ultimo rintocco', p_scuola: 'Tre mosse di mestiere', p_maestri: 'Le cinque da maestro' },
-    carry: { title: 'Da portare in carriera', say: (o) => `Hai comprato ${[o.coins ? `${dots(o.coins)} Coins` : '', o.gems ? gm(o.gems) : ''].filter(Boolean).join(' e ')} e non li hai ancora usati.`, go: 'Porta in carriera', ask: (t) => `Porti ${t} in carriera?`, warn: 'Diventano Monete e gemme della carriera, su questo telefono. Non tornano indietro e contano come usati.', did: (o) => `In carriera: +${both(o)}`, later: 'Il server non ha risposto. Se erano già partiti, arrivano da soli alla prossima apertura.', much: 'Il saldo è cambiato: guarda di nuovo.' },
+    /** What was bought and waits in the profile online, on its way here. */
+    carry: {
+      title: 'Da portare in carriera', name: 'Monete per la carriera', say: (o) => `Hai comprato ${both(o)} e non le hai ancora usate.`, take: (t) => `Porta ${t}`, ask: (t) => `Porti ${t} in carriera?`, go: 'Porta in carriera', later: 'Più tardi', leave: 'Lascia nel profilo online', there: 'Da portare', here: 'In carriera adesso', then: 'In carriera dopo',
+      warn: 'Passano alla carriera di questo telefono. Non tornano indietro e contano come usate: dopo non si possono più restituire.', did: (o) => `In carriera: +${both(o)}`, lost: 'Il server non ha risposto. Riprova: se erano già partite arrivano lo stesso, una volta sola.', much: 'Quello che c’era da portare è cambiato: guarda di nuovo.', no: 'Qui i progressi non si possono salvare: per questo quello che hai comprato resta nel profilo online.',
+      stay: 'Ferme per un rimborso', kept: (n) => `Un rimborso ha lasciato i Coins sotto zero di ${dots(n)}. Altrettante Monete restano nel profilo online finché non li recuperi.`,
+    },
     again: { ask: 'Ricominci da capo?', say: (online) => `Ripartono da zero incontri, palestra, divisioni, Monete e pezzi comprati con le Monete. Restano le gemme${online ? ', quello che hai comprato con le gemme e le Monete arrivate dal profilo online che non hai ancora speso' : ' e quello che hai comprato con le gemme'}.` },
   },
 };

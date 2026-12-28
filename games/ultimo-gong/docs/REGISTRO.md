@@ -209,6 +209,29 @@ Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualit�
 
 - Hosting; Apple Developer e un Mac; Google Play; Steam; fornitore di pagamenti; account AdSense.
 
+## Dalla cassa alla carriera
+
+- I pacchetti `coins_…` in euro sono **Monete per la carriera**: non entrano mai nei Coins del profilo online, lì non si spendono, e si
+  possono solo portare in carriera o farsi rimborsare. Le gemme comprate si usano online o si portano in carriera.
+- «Porta in carriera» compare dopo l'acquisto, in «Gemme e Monete» e, se ci sono Monete che aspettano, nella prima pagina della Vetrina.
+  Ogni viaggio ha una chiave: risposta persa, due tocchi, gioco chiuso a metà, due carriere sullo stesso profilo, tutto arriva una volta sola.
+- Rimborso prima: sparisce e basta. Rimborso dopo: il debito va sui Coins e si recupera allenandosi online; intanto non si comprano altre Monete, e di quelle
+  già pagate resta ferma solo la parte che manca.
+- I Coins non hanno più un prezzo in euro, nemmeno scritto accanto: si guadagnano soltanto.
+- I numeri della carriera si possono cambiare dal server, con dei limiti e mai durante un incontro.
+- Aggiornati privacy, termini, assistenza e cancellazione, in italiano e in inglese. Tutto in una pagina: [ECONOMIA.md](ECONOMIA.md).
+- Spento come il resto del negozio: con `ACCOUNTS = false` non se ne vede niente. Provato con la banca finta e con i due negozi finti, mai con
+  quelli veri né su un telefono. Prove: `tests/carry.test.mjs`, `tests/tour.mjs`.
+- Una revisione ha trovato nove difetti, tutti corretti, ognuno con una prova che prima falliva:
+  - una cosa pagata in euro arriva e si ripristina anche se nel frattempo il suo prezzo in euro è stato tolto;
+  - il telefono ricorda per sempre i viaggi già arrivati: prima ne teneva 60, e con due profili le stesse Monete potevano arrivare più volte;
+  - i prezzi della carriera cambiati dal server aspettano la pagina principale: con il negozio aperto si paga sempre quello che c'è scritto;
+  - un rimborso non blocca più tutte le Monete comprate con gli altri ordini;
+  - con le parti online ferme, quello che è pagato si porta in carriera da «Privacy e dati»;
+  - prima di cancellare il profilo si legge quanto si perde, e lo si può portare via;
+  - dal server non si possono più scrivere divisioni che non esistono, né traguardi con un numero diverso da quello scritto nel nome;
+  - la stessa carriera su due dispositivi ha lo stesso nome per il server: le Monete arrivate non spariscono quando vince l'altra copia.
+
 ## Problemi aperti
 
 - L'apertura del gioco è più lunga di prima (circa 9 s contro 6 nelle misure al computer, senza scheda grafica): il menu prepara tutte le scene.

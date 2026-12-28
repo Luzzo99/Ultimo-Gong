@@ -5,18 +5,22 @@ import { shell } from './bridge.js';
 import { metrics } from './metrics.js';
 import { T } from './text.js';
 
-const PAPERS = 'oath-receipts', MOST = 10, TRIES = 5, LOOK = 20, HEAVY = 150000; // receipts kept at most; how many times one that the server refuses is shown again; receipts, and letters, in one request
+const PAPERS = 'oath-receipts', AFLOAT = 'oath-afloat', MOST = 10, TRIES = 5, LOOK = 20, HEAVY = 150000; // receipts kept at most; how many times one that the server refuses is shown again; receipts, and letters, in one request
 export const LATER = ['unreachable', 'busy', 'server']; // the noes that a little time puts right
 const device = () => { try { return globalThis.localStorage; } catch { return null; } };
 const parse = (t) => { try { const l = JSON.parse(t || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } };
 /** The receipts that the server has not had yet: { r: the receipt, tx, id: what the store calls it and what was bought, no: how many times it was refused }. Those of before are only texts. */
 export function papers(bridge = shell, store = device()) { let t = ''; try { t = store.getItem(PAPERS) || ''; } catch { /* nothing is kept here */ } return parse(t || bridge.kept('receipts')).map((x) => (typeof x === 'string' ? { r: x } : x)).filter((x) => x && typeof x.r === 'string'); }
+/** Something was on its way to the career when the line went down: whether it has left the account only the server knows, and it is asked the next time that it can be. */
+export const afloat = (store = device()) => { try { return store.getItem(AFLOAT) === '1'; } catch { return false; } };
 
 export class Till {
   /** slow: the orders that somebody else has still to pay. due: something that has been paid has not reached the server. why: what went wrong with the last «Ripristina». */
   constructor(acc, { bridge = shell, store = device() } = {}) { Object.assign(this, { acc, app: acc.app, bridge, store, goods: new Map(), asked: new Set(), slow: new Set(), buying: false, busy: false, due: false, why: '' }); }
   /** The money goes through the store of the phone. */
   get native() { return this.bridge.has('store'); }
+
+  float(on) { try { if (on) this.store.setItem(AFLOAT, '1'); else this.store.removeItem(AFLOAT); } catch { /* where nothing is kept nothing is carried either */ } }
 
   // ---- what things cost --------------------------------------------------------------------------------
   /** Asks the store about these things, those that it has not been asked about yet. True: something is different. A thing that it does not know has no button. */
@@ -27,9 +31,9 @@ export class Till {
   }
   /** How the price of a thing is written: as the store writes it in an app, from the cents of the server elsewhere. '': it cannot be bought with money here. */
   cash(id, cents) { return !cents ? '' : this.native ? this.goods.get(id)?.price || '' : T.online.money(cents); }
-  /** What this many gems, or Coins, are worth in money, at the price of the smallest pack, which is the dearest: never less than what they would cost. unit: { id, gems or coins, eur }, that pack. '' where nobody speaks of money. */
+  /** What this many gems are worth in money, at the price of the smallest pack, which is the dearest: never less than what they would cost. unit: { id, gems, eur }, that pack. '' where nobody speaks of money. */
   worth(n, unit) {
-    const each = unit?.gems || unit?.coins; if (!each || !unit.eur || !(n > 0)) return ''; const p = this.native ? this.goods.get(unit.id) : { micros: unit.eur * 10000, currency: 'EUR' }; if (!p?.micros || !p.currency) return '';
+    const each = unit?.gems; if (!each || !unit.eur || !(n > 0)) return ''; const p = this.native ? this.goods.get(unit.id) : { micros: unit.eur * 10000, currency: 'EUR' }; if (!p?.micros || !p.currency) return '';
     try { const f = new Intl.NumberFormat('it-IT', { style: 'currency', currency: p.currency }), small = f.resolvedOptions().maximumFractionDigits ? 10 : 1; return T.online.market.bank.about(f.format(Math.ceil((p.micros * n * small) / each / 1e6 - 1e-9) / small)); } catch { return ''; }
   }
 

@@ -1,5 +1,5 @@
 // One request on one account, from the account as it was to the account as it is: the same on a computer and on Cloudflare.
-import { no as no_, trim, upgrade } from './ledger.js';
+import { carry, no as no_, trim, upgrade } from './ledger.js';
 import { buyWare, clip, order, quoteWare, release, seen, settle, shelf, shopLook, video, watched, wear } from './shop.js';
 import { buy, dress, drop, finish, look, open, quote, start } from './training.js';
 
@@ -29,6 +29,7 @@ export function act(a, m, now, C, rates, chance) {
   if (op === 'drop') r = drop(a, now, body, C);
   if (op === 'quote') { const q = own ? quote(a, now, body.what, C) : quoteWare(a, now, body, C); r = q.error ? q : { quote: q }; }
   if (op === 'buy' && !shut) r = (own ? buy : buyWare)(a, now, body, C);
+  if (op === 'carry') r = carry(a, now, body);
   if (op === 'shop') r = shelf(a, now, C, pay);
   if (op === 'wear') r = wear(a, now, body, C);
   if (op === 'video' && !shut) r = video(a, now, chance.id(), C, body.for);

@@ -26,8 +26,10 @@ che resta.
 
 - **Coins**: si guadagnano giocando (allenamenti online e obiettivi di giorno e settimana). A pieno ritmo sono circa
   37.000 a settimana: guantoni in 2–3 giorni, un pugile Elite (75.000) in circa due settimane, un Mythic (180.000) in
-  circa cinque.
-- **Gemme**: dagli obiettivi (poche) o, quando i negozi saranno accesi, comprate. Servono anche per le sedute.
+  circa cinque. Non si comprano: i pacchetti in euro che si chiamavano così adesso sono **Monete per la carriera**, che
+  online non si spendono ([ECONOMIA.md](ECONOMIA.md)).
+- **Gemme**: dagli obiettivi (poche) o, quando i negozi saranno accesi, comprate. Servono anche per le sedute, e quelle comprate
+  si possono portare in carriera.
 
 Tutti i prezzi e i guadagni stanno in `server/config.js` (`market`): sono proposte, si cambiano senza toccare il gioco.
 
@@ -48,7 +50,8 @@ Tutti i prezzi e i guadagni stanno in `server/config.js` (`market`): sono propos
 Tutto sul server: prezzi, saldi, che cosa è di chi, offerte, obiettivi. Il telefono chiede e mostra; non esiste un
 indirizzo con cui assegnarsi Coins o gemme. Ogni richiesta di acquisto ha una chiave: ripeterla non fa pagare due volte.
 Un rimborso toglie ciò che era stato pagato con quell'ordine; se le gemme erano già spese, il saldo va sotto zero e ciò
-che hanno comprato resta sospeso finché non torna in pari.
+che hanno comprato resta sospeso finché non torna in pari. Se erano già in carriera succede lo stesso; per le Monete il
+debito va sui Coins, e finché c'è non se ne comprano e non se ne portano altre.
 
 ## Pagamenti veri: che cosa serve
 
@@ -76,7 +79,7 @@ pubblica). Sul web `CONFIG.sells` è vuoto, e lì il gioco non scrive mai un pre
 - tutto quello che può creare solo il proprietario ([NEGOZI.md](NEGOZI.md)), e una prova con i negozi veri;
 - la compilazione delle due app e la prova su un telefono;
 - il recupero di un profilo di cui si è persa la chiave: gli acquisti permanenti si ritrovano con «Ripristina gli
-  acquisti», Coins e gemme no;
+  acquisti», Coins, gemme e Monete ancora da portare in carriera no;
 - i rimborsi parziali, che finiscono nei registri e si guardano a mano.
 
 E due decisioni:

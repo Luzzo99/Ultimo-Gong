@@ -225,12 +225,12 @@ L'ordine conta: la console lascia creare i prodotti solo dopo aver ricevuto un p
 | `gems_champion` | 1.400 gemme | 9,99 € | Consumable | una tantum, si consuma |
 | `gems_legend` | 3.000 gemme | 19,99 € | Consumable | una tantum, si consuma |
 | `gems_ultimate` | 8.500 gemme | 49,99 € | Consumable | una tantum, si consuma |
-| `coins_5` | 5.000 Coins | 0,99 € | Consumable | una tantum, si consuma |
-| `coins_15` | 15.000 Coins | 2,99 € | Consumable | una tantum, si consuma |
-| `coins_30` | 30.000 Coins | 4,99 € | Consumable | una tantum, si consuma |
-| `coins_75` | 75.000 Coins | 9,99 € | Consumable | una tantum, si consuma |
-| `coins_180` | 180.000 Coins | 19,99 € | Consumable | una tantum, si consuma |
-| `coins_500` | 500.000 Coins | 49,99 € | Consumable | una tantum, si consuma |
+| `coins_5` | 5.000 Monete per la carriera | 0,99 € | Consumable | una tantum, si consuma |
+| `coins_15` | 15.000 Monete per la carriera | 2,99 € | Consumable | una tantum, si consuma |
+| `coins_30` | 30.000 Monete per la carriera | 4,99 € | Consumable | una tantum, si consuma |
+| `coins_75` | 75.000 Monete per la carriera | 9,99 € | Consumable | una tantum, si consuma |
+| `coins_180` | 180.000 Monete per la carriera | 19,99 € | Consumable | una tantum, si consuma |
+| `coins_500` | 500.000 Monete per la carriera | 49,99 € | Consumable | una tantum, si consuma |
 | `noads` | Senza pubblicità | 4,99 € | Non-Consumable | una tantum, resta |
 | `pk_casa` | Gente di casa, tre pugili | 5,99 € | Non-Consumable | una tantum, resta |
 | `pk_pro` | Tre modi di vincere, tre pugili | 14,99 € | Non-Consumable | una tantum, resta |
@@ -243,6 +243,9 @@ L'ordine conta: la console lascia creare i prodotti solo dopo aver ricevuto un p
 | `falco` | Pugile Falco | 9,99 € | Non-Consumable | una tantum, resta |
 | `nessuno` | Pugile Nessuno | 14,99 € | Non-Consumable | una tantum, resta |
 | `diamante` | Pugile Diamante | 19,99 € | Non-Consumable | una tantum, resta |
+
+I sei `coins_…` danno **Monete per la carriera**: è il nome da scrivere nei due negozi, e la descrizione è «Si spendono solo in carriera, non online». Gli identificativi restano quelli, perché i negozi non
+li lasciano riusare. Che cosa si compra e dove si spende è in [ECONOMIA.md](ECONOMIA.md).
 
 Su Google non c'è una scelta «si consuma»: ci pensa il server. Nel gioco si vede sempre il prezzo scritto nel negozio; quello in `server/config.js` serve al limite di spesa e deve
 essere uguale. Se cambi un prezzo, cambialo in tutti e tre i posti.
@@ -260,7 +263,7 @@ Sono **proposte**, scritte guardando che cosa fa il codice. Le confermi tu: una 
 | Sesso, droga, parolacce, paura | No |
 | Gioco d'azzardo, scommesse, oggetti a sorpresa a pagamento | No, nessuno |
 | Acquisti nel gioco | Sì, da 0,99 € a 49,99 €, con un limite di 100 € al mese per profilo |
-| Offerte a tempo | Con soldi veri nessuna. In carriera un pezzo a settimana costa il 20% in meno, in Monete che si guadagnano giocando, senza un tempo che scorre. Il negozio online le sa fare: se non le usi, scrivi no. In Europa possono alzare la fascia |
+| Offerte a tempo | **Sì**, ma nessuna con soldi veri: nel negozio della carriera ogni settimana una cosa costa il 20% in meno, in Monete o in gemme, mai in euro e senza un tempo che scorre sullo schermo. Se vuoi rispondere no va spenta: `"career": { "off": ["offer"] }` nel testo di `server/README.md`, e nessuna offerta in `offers`. In Europa possono alzare la fascia |
 | Pubblicità | Sì |
 | I giocatori si incontrano | Sì, solo con un codice dato a un amico. Si vedono il nome del pugile e le mosse. Niente chat, foto o voce |
 | Posizione condivisa, incontri | No |
@@ -283,8 +286,8 @@ Prima di rispondere, in Xcode: **Product > Archive**, poi **Generate Privacy Rep
 | --- | --- | --- | --- |
 | ID utente (il codice del profilo online; arriva anche a Google insieme a un video premiato, per confermarlo) | far funzionare l'app | sì | no |
 | Cronologia degli acquisti | far funzionare l'app; statistiche, solo dopo il sì (che cosa è stato comprato e a che prezzo) | sì | no |
-| Contenuti di gioco (Coins, gemme, oggetti, allenamenti) | far funzionare l'app | sì | no |
-| Interazione con il prodotto (pagine aperte, incontri e allenamenti finiti, Coins e gemme usati, video guardati) | statistiche, solo dopo il sì; pubblicità | no | no |
+| Contenuti di gioco (Coins, gemme, Monete comprate e portate in carriera, oggetti, allenamenti) | far funzionare l'app | sì | no |
+| Interazione con il prodotto (pagine aperte, incontri e allenamenti finiti, Monete, Coins e gemme usati, video guardati) | statistiche, solo dopo il sì; pubblicità | no | no |
 | ID del dispositivo | pubblicità di altri, statistiche | sì | **sì**, se pubblichi il messaggio IDFA |
 | Dati pubblicitari | pubblicità di altri | sì | **sì**, come sopra |
 | Posizione approssimativa | la ricava Google dall'indirizzo di rete, per gli annunci | sì | come sopra |

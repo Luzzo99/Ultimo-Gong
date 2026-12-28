@@ -170,7 +170,7 @@ Che cosa accende ognuna delle due righe:
 | --- | --- |
 | `SERVER` vuoto | in Multiplayer si gioca con un amico solo con un messaggio |
 | `SERVER` con l'indirizzo, `ACCOUNTS = false` | in più «Dal vivo». Il gioco chiama `/r/CODICE` per le sfide e `/config`, che legge aprendo Multiplayer |
-| `SERVER` con l'indirizzo, `ACCOUNTS = true` | in più allenamento online, Coins, gemme, «Vetrina online», acquisti |
+| `SERVER` con l'indirizzo, `ACCOUNTS = true` | in più allenamento online, Coins, gemme, «Vetrina online», acquisti, Monete e gemme da portare in carriera |
 
 L'interruttore è nel gioco: gli indirizzi degli account (`/t/…`) sul server rispondono comunque a chi li chiama a mano.
 
@@ -196,17 +196,22 @@ cercarli in un altro posto e non trovarli.
 
 ## Cambiare i numeri senza pubblicare
 
-Prezzi, offerte, eventi, avvisi, premi dei video, pubblicità e interruttori si cambiano con un testo, e in circa un minuto valgono per tutti. Si scrive in un
-file, per esempio `live.json`:
+Prezzi, offerte, eventi, avvisi, premi dei video, pubblicità, interruttori e numeri della carriera si cambiano con un testo, e in circa un minuto valgono per tutti.
+Si scrive in un file, per esempio `live.json`:
 
 ```json
 {
   "stop": { "shop": false, "ads": false, "online": false },
   "offers": [{ "id": "guanti-gennaio", "title": "Guantoni", "what": "gloves", "off": 20, "from": "2027-01-11T00:00Z", "to": "2027-01-18T00:00Z" }],
   "events": [{ "id": "settimana", "title": "Settimana del sacco", "words": "Dieci allenamenti entro domenica.", "count": "train", "n": 10, "coins": 500, "from": "2027-01-11T00:00Z", "to": "2027-01-18T00:00Z" }],
-  "reward": { "coins": 150 }
+  "reward": { "coins": 150 },
+  "career": { "gear": { "g_incudine": [8000, 160, 2] }, "off": ["offer"] }
 }
 ```
+
+`career` sono i numeri della carriera, con i nomi che hanno in `web/src/economy.js`: si scrivono solo quelli da cambiare, ognuno tra un quarto e quattro volte quello che c'è lì. `off` toglie per un po' dal
+negozio della carriera un pezzo, una mossa o un pacchetto, oppure spegne `offer` (l'offerta della settimana), `session`, `video`, `double`, `boosts` o `rescue`. Che cosa vogliono dire è in
+[ECONOMIA.md](../docs/ECONOMIA.md).
 
 Si controlla su questo computer (se c'è un errore dice dov'è e non parte), e poi si manda:
 
@@ -220,7 +225,8 @@ npx wrangler kv key put live --path live.json --namespace-id IL-CODICE-DELLA-LIS
 - **Un solo valore sbagliato e il testo intero non vale**, interruttori compresi: il server va avanti con i numeri di `config.js` e lo scrive nei registri. Per
   questo si controlla prima.
 - `stop.shop` ferma ordini e acquisti nuovi con soldi veri, `stop.ads` pubblicità e video, `stop.online` chiude tutte le parti online del gioco: sfide, sedute,
-  negozio. Quello che è già stato pagato arriva sempre, e chi vuole può sempre copiare o cancellare i suoi dati.
+  negozio. Quello che è già stato pagato arriva sempre e si può sempre portare in carriera, da «Privacy e dati», e chi vuole può sempre copiare o cancellare i suoi dati.
+- Togliere il prezzo in euro a una cosa (`prices`), o toglierla con `off`, ferma le vendite nuove. Chi l'ha pagata prima la riceve e la ripristina lo stesso.
 - Un prezzo in euro (`eur`, in centesimi) va cambiato **anche** nei due negozi: chi paga vede il prezzo del negozio.
 - `min` dice la versione più vecchia dell'app che va ancora bene; `news` sono avvisi con `id`, `title`, `text` (al massimo 160 lettere) e, se serve, un `url` https; `cap` è il limite di spesa al mese
   in centesimi; `off` toglie dalla vendita; `till` è l'elenco di ciò che si vende in euro. L'elenco completo è in cima a `live.js`.
@@ -281,12 +287,12 @@ L'elenco è quello di `config.js`, `market.till`. «Consumabile» vuol dire che 
 | `gems_champion` | Champion, 1.400 gemme | 9,99 € | consumabile |
 | `gems_legend` | Legend, 3.000 gemme | 19,99 € | consumabile |
 | `gems_ultimate` | Ultimate, 8.500 gemme | 49,99 € | consumabile |
-| `coins_5` | 5.000 Coins | 0,99 € | consumabile |
-| `coins_15` | 15.000 Coins | 2,99 € | consumabile |
-| `coins_30` | 30.000 Coins | 4,99 € | consumabile |
-| `coins_75` | 75.000 Coins | 9,99 € | consumabile |
-| `coins_180` | 180.000 Coins | 19,99 € | consumabile |
-| `coins_500` | 500.000 Coins | 49,99 € | consumabile |
+| `coins_5` | 5.000 Monete per la carriera | 0,99 € | consumabile |
+| `coins_15` | 15.000 Monete per la carriera | 2,99 € | consumabile |
+| `coins_30` | 30.000 Monete per la carriera | 4,99 € | consumabile |
+| `coins_75` | 75.000 Monete per la carriera | 9,99 € | consumabile |
+| `coins_180` | 180.000 Monete per la carriera | 19,99 € | consumabile |
+| `coins_500` | 500.000 Monete per la carriera | 49,99 € | consumabile |
 | `noads` | Senza pubblicità | 4,99 € | non consumabile |
 | `pk_casa` | Gente di casa | 5,99 € | non consumabile |
 | `pk_pro` | Tre modi di vincere | 14,99 € | non consumabile |
@@ -300,7 +306,7 @@ L'elenco è quello di `config.js`, `market.till`. «Consumabile» vuol dire che 
 | `nessuno` | Nessuno | 14,99 € | non consumabile |
 | `diamante` | Diamante | 19,99 € | non consumabile |
 
-Le altre cose del gioco si prendono con Coins o gemme, e nei negozi non ci sono.
+I sei `coins_…` danno Monete che si spendono solo in carriera: il nome nei negozi è quello scritto qui. Le altre cose del gioco si prendono con Monete, Coins o gemme, e nei negozi non ci sono.
 
 ## I file
 

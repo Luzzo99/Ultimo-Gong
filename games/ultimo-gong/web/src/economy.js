@@ -65,14 +65,16 @@ export const CUR = ['coins', 'gems'];
 
 const is = (x) => !!x && typeof x === 'object';
 /** A copy of base with the numbers of x in their place. Only numbers that are here already, each between a quarter and four times what it was (0 stays 0), whole where it was whole; words and lengths cannot change, and caps cannot be touched: they are rules of the ring.
+ *  Three things have another limit too: a division is one that there is, 0 to 4; how many of what a goal of the career counts is written in the words of its name, and stays; and a week has seven days.
  *  strict: throws at the first thing that is not good (the server, before anybody sees it); otherwise what is not good is as if it had not been said (the phone). off: ids that are not to be had for now: things, moves, packs, and the names in SWITCH. */
 export const SWITCH = ['session', 'video', 'double', 'offer', 'boosts', 'rescue'];
+const FIXED = /^\.feats\.\w+\.1$/, DIV = /^\.(gear|moves)\.\w+\.2$/, WEEK = 7;
 export function blend(x, strict = false, base = DATA) {
   const no = (at) => { if (strict) throw new Error(`career${at}`); };
   const walk = (b, v, at) => {
-    if (typeof b === 'number') { const ok = typeof v === 'number' && Number.isFinite(v) && v >= b / 4 && v <= b * 4 && (!Number.isInteger(b) || Number.isInteger(v)); if (!ok) no(at); return ok ? v : b; }
+    if (typeof b === 'number') { const ok = typeof v === 'number' && Number.isFinite(v) && v >= b / 4 && v <= b * 4 && (!Number.isInteger(b) || Number.isInteger(v)) && !(FIXED.test(at) && v !== b) && !(DIV.test(at) && v > 4); if (!ok) no(at); return ok ? v : b; }
     if (!is(b)) { if (b !== v) no(at); return b; } if (!is(v) || Array.isArray(b) !== Array.isArray(v) || (Array.isArray(b) && b.length !== v.length)) { no(at); return b; }
-    const out = Array.isArray(b) ? [...b] : { ...b }; for (const k of Object.keys(v)) if (!Object.hasOwn(b, k) || k === 'caps') no(`${at}.${k}`); else out[k] = walk(b[k], v[k], `${at}.${k}`); return out;
+    const out = Array.isArray(b) ? [...b] : { ...b }; for (const k of Object.keys(v)) if (!Object.hasOwn(b, k) || k === 'caps') no(`${at}.${k}`); else out[k] = walk(b[k], v[k], `${at}.${k}`); if (out[0] === 'days' && out[1] > WEEK) { no(`${at}.1`); out[1] = b[1]; } return out;
   };
   if (x === undefined || x === null) return { ...base, off: [] }; if (!is(x) || Array.isArray(x)) { no(''); return { ...base, off: [] }; }
   const { off = [], ...rest } = x, list = Array.isArray(off) ? off : [], known = (id) => typeof id === 'string' && (SWITCH.includes(id) || ['gear', 'moves', 'packs'].some((k) => Object.hasOwn(base[k], id))); if (list !== off || list.length > 200 || !list.every(known)) no('.off');

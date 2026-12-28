@@ -17,7 +17,7 @@ const many = (n) => n.toLocaleString('it-IT', { useGrouping: 'always' });
 function words(id) {
   const g = M.gems.find((p) => p.id === id), c = M.coins.find((p) => p.id === id), w = ware(id);
   if (g) return { name: `${many(g.gems)} gemme`, say: `Pacchetto ${g.name}`, once: false, eur: g.eur };
-  if (c) return { name: `${many(c.coins)} Coins`, say: 'Per comprare nel negozio del gioco', once: false, eur: c.eur };
+  if (c) return { name: `${many(c.coins)} Monete per la carriera`, say: 'Si spendono solo in carriera, non online', once: false, eur: c.eur };
   if (id === M.noads.id) return { name: 'Senza pubblicità', say: 'Niente annunci tra un incontro e l’altro', once: true, eur: M.noads.eur };
   const say = { fighter: 'Un pugile nuovo, tuo per sempre', kit: 'Tutte le qualità del 20% più alte' }[w.kind] || w.say;
   return { name: w.kind === 'outfit' ? `Completo ${w.name}` : w.name, say, once: true, eur: (M.prices[id] || M.prices[w.tier] || M.prices[w.kind]).eur };
