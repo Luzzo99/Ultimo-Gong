@@ -85,7 +85,7 @@ test('the notebook: the last thirty, small, and what they add up to', () => {
   const N = c.notebook(), last = N.rows[0]; assert.equal(N.rows.length, PAGES); assert.equal(N.n, 5); assert.deepEqual([last.who, last.kind, last.level, last.score, last.stars, last.day], ['bullone', DRILLS[39 % 11], 4, 99, 2, 20261110]);
   assert.equal(N.xp, N.rows.slice(0, 5).reduce((a, x) => a + x.xp, 0)); for (const k of STATS) assert.ok(Math.abs(N.sum[k] - N.rows.slice(0, 5).reduce((a, x) => a + (x.up[k] || 0), 0)) < 0.051, k); assert.equal(c.notebook('me').n, PAGES - 5); assert.equal(born().notebook().n, 0);
   // the day is a note: nothing depends on it
-  const run = (day) => { const x = born({ sessions: 9 }); for (let i = 0; i < 12; i++) x.train(work(DRILLS[i % 11], { stars: i % 8, day })); const { log, ...s } = x.s; return [JSON.stringify(s), log.map((l) => l.slice(1))]; }; assert.deepEqual(run(20261224), run(0));
+  const run = (day) => { const x = born({ sessions: 9, born: 5 }); for (let i = 0; i < 12; i++) x.train(work(DRILLS[i % 11], { stars: i % 8, day })); const { log, ...s } = x.s; return [JSON.stringify(s), log.map((l) => l.slice(1))]; }; assert.deepEqual(run(20261224), run(0));
 });
 
 test('rubbish in the save: the pupil, the notebook and the experience of the gym', () => {
@@ -103,11 +103,11 @@ function kept(now, old) {
   for (const k in now.gear) assert.equal(now.gear[k], old.gear[k] || BASE[k], k);
 }
 
-test('a save from before opens unchanged: nothing is lost, nothing moves, and it is not set aside', () => {
+test('a save from before opens unchanged: nothing is lost, nothing moves, and it is set aside once', () => {
   const old = { v: 2, name: 'Nino Ferraro', id: 'p_nino', south: true, stats: { power: 4.31, speed: 2.9, wind: 3.07, chin: 1.55 }, purse: 2310, own: ['g_base', 't_base', 'b_base', 'g_molo', 'g_ada'], gear: { gloves: 'g_molo', shorts: 't_base', boots: 'b_base' }, beaten: ['bullone', 'metronomo', 'gru', 'volpe'], rec: { w: 9, l: 2, d: 1, ko: 5 }, sessions: 3, combos: { 'Uno-Due': 14 }, best: { bag: 88, dodge: 61 }, gym: { bag: [[14200, 7], [15100, 1]], dodge: [[2500, 3]], rope: [[4000, 7]], feet: [[9000, 6], [0, 0]] },
     lesson: true, swipe: true, flow: true, dual: true, advice: 4, crowned: false, fights: 12, set: { ...repair({}).set, level: 2, music: 0.3 }, mine: [{ n: 1, seq: ['straight L', 'hook R', 'body L'] }, null, null], finish: '', won: ['it-roma'], cup: null, at: 'italia', boxers: { me: { xp: 1180, lv: 4, pts: { technique: 5.57, evasion: 4, accuracy: 3, chin: 0.02 }, use: { evasion: 12.5 } }, bullone: { xp: 260, lv: 1, pts: { power: 2, chin: 1 }, use: { speed: 3 } } }, born: 1700000000000, n: 91, after: 0 };
-  const store = memory(old), c = new Career(store); for (const k in old) if (k !== 'own' && k !== 'gear') assert.deepEqual(c.s[k], old[k], k); kept(c.s, old); assert.equal(VERSION, 2); assert.deepEqual(store.kept, []); assert.deepEqual([c.s.pupil, c.s.log], ['me', []]);
-  assert.deepEqual(Object.keys(c.s).filter((k) => !(k in old)), ['told', 'deck', 'book', 'season', 'act', 'pupil', 'log']); assert.deepEqual([c.s.told, c.s.deck], [false, {}]); assert.deepEqual(repair(c.s), c.s); assert.equal(c.boxer().level, 4); const r = c.train(work('bag', { score: 90 })); assert.ok(r.growth.xp > 10 && c.s.boxers.me.gym === r.growth.xp && c.s.boxers.me.xp === 1180 + r.growth.xp); assert.deepEqual(repair(c.s), c.s, 'and what is written now is read back as it is');
+  const store = memory(old), c = new Career(store); for (const k in old) if (!['v', 'own', 'gear'].includes(k)) assert.deepEqual(c.s[k], old[k], k); kept(c.s, old); assert.equal(VERSION, 3); assert.deepEqual(store.kept, [old]); assert.deepEqual([c.s.pupil, c.s.log], ['me', []]);
+  assert.deepEqual(Object.keys(c.s).filter((k) => !(k in old)), ['gems', 'eco', 'paid', 'fight', 'told', 'halves', 'deck', 'book', 'season', 'act', 'pupil', 'log']); assert.deepEqual([c.s.told, c.s.deck], [false, {}]); assert.deepEqual(repair(c.s), c.s); assert.equal(c.boxer().level, 4); const r = c.train(work('bag', { score: 90 })); assert.ok(r.growth.xp > 10 && c.s.boxers.me.gym === r.growth.xp && c.s.boxers.me.xp === 1180 + r.growth.xp); assert.deepEqual(repair(c.s), c.s, 'and what is written now is read back as it is'); new Career(store); assert.equal(store.kept.length, 1, 'only once');
 });
 
 test('two more prizes, further up, and no stronger than the Maestro by more than a hair', () => {

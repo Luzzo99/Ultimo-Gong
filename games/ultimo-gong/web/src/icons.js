@@ -5,28 +5,25 @@ const dot = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="current
 
 const SHIELD = '<path d="M24 12l9 3v8c0 6-4 10-9 12.500-5-2.500-9-6.500-9-12.500v-8z"/>';
 
-/** kind: tap, up (a short flick), long (from the bottom to the top), longslant (the same, slanting: the uppercut of that hand), slant (a hook), down, aside, hold, charge (kept, then a punch), sink (kept, and lower),
- *  drag, pull (the left thumb drawn back), two (both thumbs), vee (down and up without lifting), round (walk in, and dodge); guardB, lowB, dodgeB: the two buttons, slipB: the dodge and its side, deedB: the one that comes and goes. side: L or R, which way it goes. */
+/** The glass cut in two halves, the one of that hand lit, with what the thumb does in it. */
+const half = (body, r) => svg(`<path d="M24 6v36" stroke-width="1.6" stroke-dasharray="3 3" opacity=".7"/><rect x="2" y="5" width="44" height="38" rx="5" stroke-width="2" opacity=".7"/>${flip(`<path d="M7 5h17v38H7a5 5 0 0 1-5-5V10a5 5 0 0 1 5-5z" fill="currentColor" stroke="none" opacity=".26"/>${body}`, r)}`);
+const IN_HALF = {
+  tapH: `${dot(13, 24, 4)}<circle cx="13" cy="24" r="8.5"/>`, inH: `${dot(7.5, 24, 3.5)}<path d="M12 24h15M20.5 17l7.5 7-7.5 7"/>`, outH: `${dot(19, 24, 3.5)}<path d="M15 24H6M12 17.5 5.5 24l6.5 6.5"/>`,
+  upH: `${dot(13, 36.5, 3.5)}<path d="M13 32V12M6.5 18.5l6.5-7 6.5 7"/>`, downH: `${dot(13, 11.5, 3.5)}<path d="M13 16v20M6.5 29.5l6.5 7 6.5-7"/>`,
+  stillH: `${dot(13, 24, 5.5)}<circle cx="13" cy="24" r="9" opacity=".6"/>`, walkH: `${dot(13, 24, 3.8)}<path d="M13 15.5V10M9.8 12.5 13 9.3l3.2 3.2M13 32.5V38M9.8 35.5l3.2 3.2 3.2-3.2M8 20.5 4.7 24 8 27.5M18 20.5l3.3 3.5-3.3 3.5"/>`,
+};
+/** kind: on the half of a hand (side: L or R): tapH, inH (towards the middle), upH, downH, outH (away from it), stillH (a thumb that stays), walkH (that one drags); anywhere: hand (all that a hand can do), vee (down and up without
+ *  lifting), charge (a guard kept until its ring has closed, then a punch); the buttons: guardB, lowB, dodgeB, slipB (the dodge and its side), backB, turnB (the same, backwards and round), deedB (the one that comes and goes). */
 export function gesture(kind, side = 'L') {
   const r = side === 'R';
-  if (kind === 'tap') return svg(`${dot(24, 24, 6)}<circle cx="24" cy="24" r="14"/>`);
-  if (kind === 'hold') return svg(`${dot(24, 24, 8)}<circle cx="24" cy="24" r="14"/><circle cx="24" cy="24" r="20" opacity=".55"/>`);
-  if (kind === 'up') return svg(`${dot(24, 34)}<path d="M24 26V13M16 20l8-8 8 8"/>`);
-  if (kind === 'long') return svg(`${dot(24, 43, 4.5)}<path d="M24 37V4M14 14 24 3l10 11M17 28h14" />`);
-  if (kind === 'longslant') return svg(flip(`${dot(41, 43, 4.5)}<path d="M36 38 7 7M7 21V7h14M21 31l10-10"/>`, r));
-  if (kind === 'charge') return svg(`${dot(24, 33, 7)}<circle cx="24" cy="33" r="12" opacity=".55"/><path d="M24 16V4M18 10l6-6 6 6"/>`);
-  if (kind === 'pull') return svg(`${dot(24, 9)}<path d="M24 17v13M17 24l7 7 7-7"/><circle cx="24" cy="40" r="5" stroke-dasharray="2.500 3" opacity=".7"/>`);
-  if (kind === 'slant') return svg(flip(`${dot(36, 36)}<path d="M30 30 11 11M11 25V11h14"/>`, r));
-  if (kind === 'sink') return svg(`${dot(24, 10, 7)}<circle cx="24" cy="10" r="8" opacity=".55"/><path d="M24 20v17M15 29l9 9 9-9M12 44h24"/>`);
-  if (kind === 'down') return svg(`${dot(24, 10)}<path d="M24 18v22M14 30l10 11 10-11"/>`);
-  if (kind === 'drag') return svg(`${dot(24, 24, 7)}<circle cx="24" cy="24" r="12" opacity=".55"/><path d="M24 9V3M20 6.500l4-4 4 4M24 39v6M20 41.500l4 4 4-4M9 24H3M6.500 20l-4 4 4 4M39 24h6M41.500 20l4 4-4 4"/>`);
-  if (kind === 'two') return svg(`${dot(14, 24)}${dot(34, 24)}<circle cx="14" cy="24" r="10"/><circle cx="34" cy="24" r="10"/>`);
-  if (kind === 'guardB' || kind === 'lowB') return svg(`<circle cx="24" cy="24" r="20"/>${SHIELD}${kind === 'lowB' ? '<path d="M17 38h14" stroke-width="3"/>' : ''}`);
+  if (IN_HALF[kind]) return half(IN_HALF[kind], r);
+  if (kind === 'hand') return svg(flip(`${dot(14, 24, 5)}<path d="M14 15V5M8.5 10 14 4.5l5.5 5.5M14 33v10M8.5 38l5.5 5.5 5.5-5.5M24 24h18M35.5 17l7 7-7 7"/>`, r));
+  if (kind === 'charge') return svg(`<circle cx="24" cy="24" r="21" stroke-width="3.5" pathLength="100" stroke-dasharray="86 14" transform="rotate(-90 24 24)"/><g transform="translate(4.8 4.8) scale(.8)">${SHIELD}</g>`);
+  if (kind === 'lowB' || kind === 'guardB') return svg(`<circle cx="24" cy="24" r="20"/>${SHIELD}${kind === 'lowB' ? '<path d="M17 38h14" stroke-width="3"/>' : ''}`);
   if (kind === 'dodgeB' || kind === 'slipB') return svg(`<circle cx="24" cy="24" r="20"/>${flip('<path d="M15 16l8 8-8 8M25 16l8 8-8 8"/>', kind === 'slipB' && !r)}`);
+  if (kind === 'backB' || kind === 'turnB') return svg(`<circle cx="24" cy="24" r="20"/>${kind === 'backB' ? '<path d="M16 15l8 8 8-8M16 25l8 8 8-8"/>' : '<path d="M34 34C35 20 26 14 14 18.5M19.5 13 13.5 18.5l7 4.5"/>'}`);
   if (kind === 'deedB') return svg(`<circle cx="24" cy="24" r="20"/><path d="M24 12l3.600 8 8.800 1-6.600 6 1.900 8.800L24 31.300l-7.700 4.500 1.900-8.800-6.600-6 8.800-1z"/>`);
-  if (kind === 'vee') return svg(`${dot(9, 9)}<path d="M12 16 21 38 38 9M27 13l11-5 4 11"/>`);
-  if (kind === 'round') return svg(flip(`${dot(37, 39)}<path d="M37 30C38 15 27 7 10 12M17 4l-9 8 9 8"/>`, r));
-  return svg(flip(`${dot(39, 24)}<path d="M31 24H8M18 14 7 24l11 10"/>`, r)); // aside
+  return svg(`${dot(9, 9)}<path d="M12 16 21 38 38 9M27 13l11-5 4 11"/>`); // vee
 }
 /** What the button that comes and goes would do, in a circle of 100: one drawing for each special move and series, one for the signature punch, one for the finishing moves. */
 const DEEDS = {
@@ -37,8 +34,8 @@ const DEEDS = {
   grandine: 'M31 28l-6 16M47 25l-7 20M63 28l-6 16M40 56l-6 16M57 54l-8 23M73 47l-6 17', argano: 'M50 74V30M34 46l16-18 16 18M30 62c0 9 8 14 20 14s20-5 20-14', sign: 'M50 24l7.500 17 18.500 2-14 12.500 4 18.500-16-9.500L34 74l4-18.500L24 43l18.500-2z', finish: 'M50 27a22 22 0 1 0 .1 0M50 41a8 8 0 1 0 .1 0M20 30l-6-5M80 30l6-5M50 15V9',
 };
 export const deedSign = (w) => `<path d="${DEEDS[w.k === 'move' ? w.id : w.k] || DEEDS.sign}"/>`;
-/** The gesture of a punch: [kind, side]. lead: the hand in front. */
-export const drawn = (type, side, lead = 'L') => (type === 'straight' ? [side === lead ? 'tap' : 'up'] : type === 'hook' ? ['slant', side] : [type === 'upper' ? 'long' : 'down']);
+/** The gesture of a punch on the glass: [kind, side], for gesture(). The half is the hand, whichever is in front. */
+export const drawn = (type, side) => [{ straight: 'tapH', hook: 'inH', upper: 'upH', body: 'downH' }[type], side];
 
 /** A goal: full when it has been reached. */
 export const star = (on) => `<svg class="star${on ? ' on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.600l2.900 6.100 6.600.900-4.800 4.600 1.200 6.600L12 17.600l-5.900 3.200 1.200-6.600L2.500 9.600l6.600-.900z"/></svg>`;

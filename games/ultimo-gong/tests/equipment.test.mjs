@@ -25,8 +25,8 @@ test('no name in the catalogue or in the shop is that of a maker of real gear', 
 
 test('the small things are for the eye only: the same numbers with them as without', () => {
   for (const g of GEAR) if (SMALL.includes(g.slot)) assert.deepEqual(g.perks, {}, g.id);
-  const c = born({ rec: { w: 20, l: 0, d: 0, ko: 0 }, purse: 99999 }), was = JSON.stringify([c.perks(), c.player().stats, c.player().spec]);
-  for (const g of GEAR) if (SMALL.includes(g.slot)) { if (g.price) assert.ok(c.buy(g.id), g.id); else assert.ok(c.wear(g.id), g.id); assert.equal(JSON.stringify([c.perks(), c.player().stats, c.player().spec]), was, g.id); }
+  const c = born({ rec: { w: 20, l: 0, d: 0, ko: 0 }, purse: 99999, gems: 200 }), was = JSON.stringify([c.perks(), c.player().stats, c.player().spec]);
+  for (const g of GEAR) if (SMALL.includes(g.slot)) { if (g.price || g.gems) assert.ok(c.buy(g.id, g.price ? 'coins' : 'gems'), g.id); else assert.ok(c.wear(g.id), g.id); assert.equal(JSON.stringify([c.perks(), c.player().stats, c.player().spec]), was, g.id); }
 });
 
 test('what can be paid for in the shop and worn has nothing but its look', () => {

@@ -37,6 +37,8 @@ for way in "default pixel_6 swiftshader_indirect 360" "default Nexus_5 swiftshad
 done
 [ -n "$ok" ] || say "it never woke up; the last time: $why"
 timeout 60 "$adb" shell input keyevent 82
+# With four processors that also draw, the bar of the system sometimes does not answer in time, and its notice «not responding» lies over the game and takes its keys. The system reads this only when the screen changes: so it comes before the size.
+timeout 60 "$adb" shell settings put global hide_error_dialogs 1
 # Here there is no graphics card: one point in sixteen of a real screen, and the page keeps the width of a phone (411).
 timeout 60 "$adb" shell wm size 288x640; timeout 60 "$adb" shell wm density 112
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do timeout 60 "$adb" shell settings put global $s 0; done

@@ -67,7 +67,7 @@ export const MOVING = ['hp', 'cap', 'st', 'stCap', 'guard', 'act', 'last', 'guar
   'downs', 'downsRound', 'getup', 'chain', 'chainT', 'armor', 'low', 'head', 'dodges', 'dodgeT', 'bal', 'coil', 'coilK', 'coilT', 'load', 'held', 'loadT', 'spent', 'stat', 'card', 'io',
   'x', 'z', 'yaw', 'vx', 'vz', 'px', 'pz', 'see', 'go', 'way', 'lunge', 'stride', 'stepped', 'pushT', 'pushRest', 'pushed', 'rope', 'tired', 'spin', 'fresh', 'after'];
 /** What is who he is. */
-export const FIXED = ['max', 'stMax', 'power', 'speed', 'chin', 'regen', 'gritRate', 'guardMax', 'lead', 'south', 'human', 'aim', 'costK', 'comboK', 'leakK', 'slipK', 'windowK', 'dodgeK', 'steady', 'recipes', 'moves', 'finish', 'size', 'mass', 'legs', 'turn', 'lag', 'who', 'foe'];
+export const FIXED = ['max', 'stMax', 'power', 'speed', 'chin', 'regen', 'gritRate', 'guardMax', 'lead', 'south', 'human', 'aim', 'costK', 'comboK', 'leakK', 'slipK', 'windowK', 'dodgeK', 'steady', 'recipes', 'moves', 'finish', 'size', 'mass', 'legs', 'turn', 'lag', 'who', 'foe', 'adren'];
 const MATCH = ['ticks', 'clock', 'phase', 'round', 'time', 'count', 'cards', 'result', 'totals'];
 
 /** A copy with numbers short enough to travel. */

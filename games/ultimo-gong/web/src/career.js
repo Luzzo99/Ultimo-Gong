@@ -11,16 +11,20 @@ import { climb, place, table } from './ranking.js';
 import { blank, chapter, CHAPTERS, HOME, mend as mendBook, placed, SEASON, write } from './life.js';
 import { ALL_OF, BADGES, cast, draw, mend as mendSeason, none, open as seasons, PURSE } from './season.js';
 import { BLANK, corner, CRAFT, current, DRILL_SKILLS, engine, fightXp, grow as addGrowth, GYM_CAP, gymXp, lesson, levelOfXp, mine, overall, rankOf, recipe, roofOf, shares, START, STATS, tierOf, work, xpFor, worked } from './stats.js';
+import { division, DIVISIONS, due, isPrize } from './divisions.js';
+import { ECO } from './economy.js';
+import { mendKept } from './kept.js';
+import { arrive, blank as noPurse, claim, claims, mend as mendPurse, pay, put, roll, tally } from './wallet.js';
 import { fault, own, places, sane as series } from './combos.js';
-import { DUEL, finishersOf, movesOf, slotOf, SLOTS as WAYS, techniques } from './specials.js';
-import { ahead, beat, BOOST, own as order, purseOf, sane, stop, stopOpen, suits, zone, zoneOpen, ZONES } from './world.js';
+import { DUEL, FINISHERS, finishersOf, MOVES, movesOf, slotOf, SLOTS as WAYS, techniques } from './specials.js';
+import { ahead, beat, BOOST, own as order, purseOf, sane, stop, stopOpen, STOPS, suits, zone, zoneOpen, ZONES } from './world.js';
 
-const KEY = 'ultimo-gong', MORE = `${KEY}-more`;
-export const VERSION = 2; // 2: the record of growth of each boxer. An older save is kept aside, as it was, the first time it is read.
+const KEY = 'ultimo-gong', OLD = `${KEY}-more`, MORE = `${KEY}-3`;
+export const VERSION = 3; // 2: the record of growth of each boxer. An older save is kept aside, as it was, the first time it is read.
 
 export const GEAR = [
   { id: 'g_base', slot: 'gloves', name: 'Rossi di palestra', price: 0, perks: {}, look: PLAYER_GEAR.gloves },
-  { id: 'g_molo', slot: 'gloves', name: 'Banchina', price: 350, perks: { guard: 8 }, look: { main: '#1d3f66', palm: '#142c48', strap: '#e8a04a', trim: '#e8a04a', stitch: '#e8a04a' } },
+  { id: 'g_molo', slot: 'gloves', name: 'Banchina', price: 350, perks: { guard: 8, precision: 0.01 }, look: { main: '#1d3f66', palm: '#142c48', strap: '#e8a04a', trim: '#e8a04a', stitch: '#e8a04a' } },
   { id: 'g_banco', slot: 'gloves', name: 'Banco del pesce', price: 850, perks: { speed: 0.02 }, look: { main: '#1f8a7a', palm: '#12564c', thumb: '#f2efe6', strap: '#f2efe6', trim: '#e4602b' } },
   { id: 'g_notte', slot: 'gloves', name: 'Notte fonda', price: 1600, perks: { power: 0.05 }, look: { main: '#141418', palm: '#2a2a31', strap: '#c2243a', trim: '#c2243a', stitch: '#c2243a', rough: 0.3 } },
   { id: 'g_oro', slot: 'gloves', name: 'Dodici rintocchi', price: 3400, perks: { power: 0.04, grit: 0.15 }, look: { main: '#c9922b', palm: '#7a1522', strap: '#141418', trim: '#141418', metal: 0.4, rough: 0.32 } },
@@ -28,7 +32,7 @@ export const GEAR = [
 
   { id: 't_base', slot: 'shorts', name: 'Oath of the Ring', price: 0, perks: {}, look: PLAYER_GEAR.shorts },
   { id: 't_mare', slot: 'shorts', name: 'Mare lungo', price: 300, perks: { stamina: 6 }, look: { art: 'zigzag', main: '#16405c', side: '#58b6b0', trim: '#f2efe6', band: '#0f2c40', text: '#58b6b0', name: 'OATH' } },
-  { id: 't_fuoco', slot: 'shorts', name: 'Fuochista', price: 750, perks: { grit: 0.1 }, look: { art: 'bolt', main: '#1a1614', side: '#e4602b', trim: '#f0b43c', band: '#e4602b', text: '#1a1614', name: 'OATH' } },
+  { id: 't_fuoco', slot: 'shorts', name: 'Fuochista', price: 750, perks: { grit: 0.1, recovery: 0.02 }, look: { art: 'bolt', main: '#1a1614', side: '#e4602b', trim: '#f0b43c', band: '#e4602b', text: '#1a1614', name: 'OATH' } },
   { id: 't_scacco', slot: 'shorts', name: 'Arlecchino', price: 1400, perks: { hp: 8 }, look: { art: 'harlequin', main: '#f1eee4', side: '#c2243a', trim: '#1f6b5e', band: '#1f6b5e', text: '#f1eee4', name: 'OATH' } },
   { id: 't_velluto', slot: 'shorts', name: 'Velluto rosso', price: 3000, perks: { hp: 14 }, look: { art: 'royal', main: '#7a1022', side: '#d9a441', trim: '#d9a441', band: '#141418', text: '#d9a441', name: 'OATH', rough: 0.4 } },
 
@@ -36,7 +40,7 @@ export const GEAR = [
 
   { id: 'b_base', slot: 'boots', name: 'Da lavoro', price: 0, perks: {}, look: PLAYER_GEAR.boots },
   { id: 'b_bianchi', slot: 'boots', name: 'Passo leggero', price: 300, perks: { speed: 0.015 }, look: { main: '#f1eee4', trim: '#1d3f66', accent: '#e4602b', sole: '#d8c7a4' } },
-  { id: 'b_radici', slot: 'boots', name: 'Radici', price: 950, perks: { chin: 0.05 }, look: { main: '#5a3220', trim: '#d8a24a', accent: '#d8a24a', sole: '#c9a36a' } },
+  { id: 'b_radici', slot: 'boots', name: 'Radici', price: 950, perks: { chin: 0.05, balance: 0.04 }, look: { main: '#5a3220', trim: '#d8a24a', accent: '#d8a24a', sole: '#c9a36a' } },
   { id: 'b_scena', slot: 'boots', name: 'Proscenio', price: 2500, perks: { speed: 0.02, stamina: 10 }, look: { main: '#141418', trim: '#d9a441', accent: '#d9a441', lace: '#d9a441', sole: '#7a1022' } },
   { id: 'b_gesso', slot: 'boots', name: 'Gesso', price: 0, perks: {}, look: { main: '#ece7da', trim: '#17141a', accent: '#b5141f', sole: '#d8c7a4' } },
 
@@ -69,7 +73,7 @@ export const GEAR = [
 ];
 // Not for sale: they are earned with the stars of the gym.
 export const PRIZES = [
-  { id: 'g_ada', slot: 'gloves', name: 'Cuoio di Ada', price: 0, stars: 12, perks: { guard: 6, chin: 0.02 }, look: { main: '#8a5a32', palm: '#5c3a20', strap: '#efe3c6', trim: '#3b2415', stitch: '#efe3c6' } },
+  { id: 'g_ada', slot: 'gloves', name: 'Cuoio di Ada', price: 0, stars: 12, perks: { guard: 6, chin: 0.02, precision: 0.02 }, look: { main: '#8a5a32', palm: '#5c3a20', strap: '#efe3c6', trim: '#3b2415', stitch: '#efe3c6' } },
   { id: 't_gesso', slot: 'shorts', name: 'Gesso e sudore', price: 0, stars: 30, perks: { stamina: 8, hp: 4 }, look: { art: 'zigzag', main: '#efe8d6', side: '#3b7d72', trim: '#c2243a', band: '#3b7d72', text: '#efe8d6', name: 'OATH' } },
   { id: 'b_corda', slot: 'boots', name: 'Mille salti', price: 0, stars: 55, perks: { speed: 0.02, stamina: 6 }, look: { main: '#3b7d72', trim: '#efe8d6', accent: '#e8a04a', lace: '#efe8d6', sole: '#c9a36a' } },
   { id: 'g_maestro', slot: 'gloves', name: 'Maestro', price: 0, stars: 85, perks: { power: 0.05, speed: 0.02 }, look: { main: '#f1eee4', palm: '#b5141f', strap: '#b5141f', trim: '#d9a441', stitch: '#d9a441', rough: 0.3 } },
@@ -89,7 +93,36 @@ export const TROPHIES = [
   { id: 't_cinque', slot: 'shorts', name: 'Cinque cinture', price: 0, stop: 'mo-massimi', perks: { hp: 16, stamina: 8 }, look: { art: 'royal', main: '#15131a', side: '#e7c56a', trim: '#e7c56a', band: '#e7c56a', text: '#15131a', name: 'OATH', rough: 0.4 } },
   { id: 't_leggenda', slot: 'shorts', name: 'Vecchia foto', price: 0, stop: 'le-ultimo', perks: { hp: 16, stamina: 8 }, look: { art: 'film', main: '#2b2019', side: '#e9dcc0', trim: '#c99a4a', band: '#c99a4a', text: '#2b2019', name: 'OATH' } },
 ];
-GEAR.push(...PRIZES, ...TROPHIES);
+/** The five sets of the shop. */
+export const SETS = { ottone: ['g_ottone', 't_ottone', 'b_ottone'], maestrale: ['g_maestrale', 't_maestrale', 'b_maestrale'], incudine: ['g_incudine', 't_incudine', 'b_incudine'], bora: ['g_bora', 't_bora', 'b_bora'], rintocco: ['g_rintocco', 't_rintocco', 'b_rintocco'] };
+/** The pieces of the five sets, and the little things that are paid with gems. */
+export const NEW = [
+  { id: 'g_ottone', slot: 'gloves', name: 'Ottone', perks: { precision: 0.02 }, look: { main: '#3e5a4a', palm: '#22332a', strap: '#b08d45', trim: '#b08d45', stitch: '#e6d29a', rough: 0.45 } },
+  { id: 't_ottone', slot: 'shorts', name: 'Banda d’ottone', perks: { hp: 4, recovery: 0.02 }, look: { art: 'bells', main: '#3e5a4a', side: '#b08d45', trim: '#e6d29a', band: '#22332a', text: '#e6d29a', name: 'OATH' } },
+  { id: 'b_ottone', slot: 'boots', name: 'Passo d’ottone', perks: { speed: 0.01, dodge: 0.03 }, look: { main: '#3e5a4a', trim: '#b08d45', accent: '#e6d29a', lace: '#e6d29a', sole: '#c9a36a' } },
+  { id: 'g_maestrale', slot: 'gloves', name: 'Maestrale', perks: { power: 0.03, precision: 0.02 }, look: { main: '#dfe9ec', palm: '#2a6f8f', strap: '#2a6f8f', trim: '#f07a3c', stitch: '#2a6f8f', rough: 0.36 } },
+  { id: 't_maestrale', slot: 'shorts', name: 'Raffica', perks: { hp: 8, recovery: 0.03 }, look: { art: 'gusts', main: '#e6eef0', side: '#2a6f8f', trim: '#f07a3c', band: '#2a6f8f', text: '#e6eef0', name: 'OATH' } },
+  { id: 'b_maestrale', slot: 'boots', name: 'Sottovento', perks: { speed: 0.02, dodge: 0.04 }, look: { main: '#e6eef0', trim: '#2a6f8f', accent: '#f07a3c', lace: '#2a6f8f', sole: '#2a6f8f' } },
+  { id: 'g_incudine', slot: 'gloves', name: 'Incudine', perks: { power: 0.06, precision: 0.02, grit: 0.05 }, look: { main: '#3b3d42', palm: '#1c1d20', thumb: '#5a5d64', strap: '#e0562b', trim: '#e0562b', stitch: '#ffb066', rough: 0.28, metal: 0.6 } },
+  { id: 't_incudine', slot: 'shorts', name: 'Grembiule di cuoio', perks: { hp: 16, recovery: 0.05 }, look: { art: 'cobbles', main: '#2a2b2f', side: '#e0562b', trim: '#ffb066', band: '#1c1d20', text: '#ffb066', name: 'OATH', rough: 0.45 } },
+  { id: 'b_incudine', slot: 'boots', name: 'Ferro di cavallo', perks: { speed: 0.02, balance: 0.06, stamina: 6 }, look: { main: '#2a2b2f', trim: '#e0562b', accent: '#ffb066', lace: '#ffb066', sole: '#5a5d64' } },
+  { id: 'g_bora', slot: 'gloves', name: 'Bora', perks: { power: 0.03, precision: 0.045, speed: 0.025 }, look: { main: '#5b3fa0', palm: '#2c1d57', strap: '#c9f0ea', trim: '#c9f0ea', stitch: '#c9f0ea', rough: 0.3 } },
+  { id: 't_bora', slot: 'shorts', name: 'Notte di bora', perks: { hp: 13, stamina: 12, recovery: 0.05 }, look: { art: 'meander', main: '#5b3fa0', side: '#c9f0ea', trim: '#ff9ab8', band: '#2c1d57', text: '#c9f0ea', name: 'OATH' } },
+  { id: 'b_bora', slot: 'boots', name: 'Contropasso', perks: { speed: 0.03, dodge: 0.06, balance: 0.03 }, look: { main: '#5b3fa0', trim: '#c9f0ea', accent: '#ff9ab8', lace: '#c9f0ea', sole: '#2c1d57' } },
+  { id: 'g_rintocco', slot: 'gloves', name: 'Ultimo rintocco', perks: { power: 0.065, precision: 0.04, speed: 0.02 }, look: { main: '#f4efe4', palm: '#b8892f', strap: '#b8892f', trim: '#b8892f', stitch: '#8a1f2b', rough: 0.22, metal: 0.35 } },
+  { id: 't_rintocco', slot: 'shorts', name: 'Manto di sale', perks: { hp: 18, stamina: 8, recovery: 0.05 }, look: { art: 'eclipse', main: '#f4efe4', side: '#b8892f', trim: '#8a1f2b', band: '#b8892f', text: '#f4efe4', name: 'OATH', rough: 0.34 } },
+  { id: 'b_rintocco', slot: 'boots', name: 'Passo eterno', perks: { speed: 0.03, dodge: 0.05, balance: 0.07 }, look: { main: '#f4efe4', trim: '#b8892f', accent: '#8a1f2b', lace: '#b8892f', sole: '#b8892f' } },
+  { id: 'k_sale', slot: 'socks', name: 'Sale e vento', perks: {}, look: { main: '#f4efe4', stripe: '#2a6f8f' } }, { id: 'k_brace', slot: 'socks', name: 'Brace', perks: {}, look: { main: '#2a2b2f', stripe: '#e0562b' } },
+  { id: 'w_lino', slot: 'wraps', name: 'Lino', perks: {}, look: { cloth: '#d9cfb8', tab: '#8a1f2b', mark: '#8a1f2b' } }, { id: 'w_brace', slot: 'wraps', name: 'Brace', perks: {}, look: { cloth: '#2a2b2f', tab: '#e0562b', mark: '#ffb066' } },
+  { id: 'm_viola', slot: 'guard', name: 'Viola', perks: {}, look: '#5b3fa0' }, { id: 'm_fumo', slot: 'guard', name: 'Fumo', perks: {}, look: '#3b3d42' },
+  { id: 'a_sale', slot: 'band', name: 'Corda bianca', perks: {}, look: { main: '#f4efe4', knot: '#b8892f' } }, { id: 'a_brace', slot: 'band', name: 'Cuoio e rame', perks: {}, look: { main: '#5a3220', knot: '#e0562b' } },
+];
+export const RARITIES = ['comune', 'raro', 'epico', 'leggendario'];
+const RARITY = { ...Object.fromEntries(['g_notte', 'g_oro', 'g_ada', 'g_petto', 't_scacco', 't_velluto', 't_gesso', 't_costole', 't_intatto', 'b_radici', 'b_scena', 'b_corda', 'g_maestrale', 't_maestrale', 'b_maestrale', 'k_dodici', 'w_oro', 'a_campana'].map((k) => [k, 'raro'])),
+  ...Object.fromEntries(['g_maestro', 'g_stelle', 't_catena', 't_marea', 'b_luci', 'b_lanterne', 'g_incudine', 't_incudine', 'b_incudine', 'g_bora', 't_bora', 'b_bora'].map((k) => [k, 'epico'])), ...Object.fromEntries(['g_mondo', 't_cinque', 't_leggenda', 'g_rintocco', 't_rintocco', 'b_rintocco'].map((k) => [k, 'leggendario'])) };
+GEAR.push(...PRIZES, ...TROPHIES, ...NEW);
+// Price, gems and division of each piece are read from economy.js every time: here there is only what it is.
+for (const g of GEAR) { delete g.price; Object.defineProperties(g, { price: { enumerable: true, get: () => ECO.gear[g.id]?.[0] || 0 }, gems: { enumerable: true, get: () => ECO.gear[g.id]?.[1] || 0 }, div: { enumerable: true, get: () => ECO.gear[g.id]?.[2] || 0 } }); g.rarity = RARITY[g.id] || 'comune'; }
 export const item = (id) => GEAR.find((g) => g.id === id);
 /** Something is worn in each of these places; the plain thing of each. The locker room has a tab for each, and one for the two little things together. */
 export const BASE = { gloves: 'g_base', shorts: 't_base', boots: 'b_base', socks: 'k_none', wraps: 'w_base', guard: 'm_base', band: 'a_none' };
@@ -97,27 +130,27 @@ export const SLOTS = Object.keys(BASE);
 export const TABS = { gloves: ['gloves'], shorts: ['shorts'], boots: ['boots'], socks: ['socks'], wraps: ['wraps'], acc: ['guard', 'band'] };
 export const tabOf = (slot) => Object.keys(TABS).find((t) => TABS[t].includes(slot)) || slot;
 /** Nobody pays for these and nothing has to be done for them: every career has them. */
-export const isFree = (g) => !g.price && !g.stars && !g.stop && !g.wins;
+export const isFree = (g) => !g.price && !g.gems && !g.stars && !g.stop && !g.wins;
 export const DRILLS = KINDS;
 
 const num = (x, d, lo = 0, hi = 1e9) => (typeof x === 'number' && isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d);
 /** What nobody has chosen yet. An app may want some of it otherwise (docs/PONTE.md, defaults: there the blood is off until somebody turns it on, for the age that the shops write on them): only what is here already, in the same form. */
 const defaults = () => {
-  const D = { music: 0.7, sfx: 0.9, level: 1, aid: 2, shake: 2, flash: false, calm: false, blood: true, haptics: true, quality: 0, rate: 0, sweep: 1, fps: false, ...FREE, ...CONTROLS }, W = globalThis.__oathHost?.defaults; // sweep: how long the thumb has to go for an uppercut
+  const D = { music: 0.7, sfx: 0.9, amb: 0.9, level: 1, aid: 2, shake: 2, flash: false, calm: false, blood: true, haptics: true, quality: 0, rate: 0, sweep: 1, fps: false, ...FREE, ...CONTROLS }, W = globalThis.__oathHost?.defaults; // sweep: how long the thumb had to go for an uppercut, when an uppercut was the long swipe: nobody reads it now, and a game of before that opens this career finds it
   if (W && typeof W === 'object') for (const k in D) if (typeof W[k] === typeof D[k]) D[k] = typeof D[k] === 'number' ? num(W[k], D[k], ...(SPAN[k] || [0, 2])) : W[k]; return D;
 };
-/** How he plays. ctrl: 0 gestures as they come, 1 gestures as he has set them, 2 the controller alone, 3 both at once. t…: the glass (how far the left thumb goes for
- *  full speed and how short a flick may be, 1 = as made; ms of a still thumb for the guard; share of the width for the legs; share of the height for the camera;
- *  legs on the right; how large the two buttons are and how much they can be seen, 1 = as made; whether the special moves have a button when they are possible, or only the gesture; what the signs do, where it is not the usual). p…: the controller (stick, dead zone, triggers, camera, right stick up and down: 0 closer, 1 higher;
+/** How he plays. ctrl: 0 gestures as they come, 1 gestures as he has set them, 2 the controller alone, 3 both at once. t…: the glass (how far the thumb that walks goes for
+ *  full speed and how short a swipe may be, 1 = as made; ms of a still thumb before it walks; share of the width for the left hand; share of the height for the camera;
+ *  the two buttons change places, and one walks with the right thumb; how large the two buttons are and how much they can be seen, 1 = as made; whether the special moves have a button when they are possible, or only the gesture; tAuto: whether the legs look after themselves while no finger walks, see steps.js; what the signs do, where it is not the usual). p…: the controller (stick, dead zone, triggers, camera, right stick up and down: 0 closer, 1 higher;
  *  what the buttons do, where it is not the usual). */
-export const CONTROLS = { ctrl: 0, tMove: 1, tFlick: 1, tHold: 130, tSplit: 0.5, tStrip: 0.25, tSwap: false, tKnob: 1, tShade: 0.8, tDeed: true, tMap: '', pSens: 1, pDead: 0.22, pTrig: 0.35, pCam: 1, pCamY: 0, pMap: '' };
+export const CONTROLS = { ctrl: 0, tMove: 1, tFlick: 1, tHold: 130, tSplit: 0.5, tStrip: 0.25, tSwap: false, tKnob: 1, tShade: 0.8, tDeed: true, tAuto: true, tMap: '', pSens: 1, pDead: 0.22, pTrig: 0.35, pCam: 1, pCamY: 0, pMap: '' };
 export const LIMITS = { ctrl: [0, 3], tMove: [0.6, 1.6], tFlick: [0.7, 1.4], tHold: [90, 260], tSplit: [0.35, 0.65], tStrip: [0.12, 0.38], tKnob: [0.8, 1.35], tShade: [0.3, 1], pSens: [0.6, 1.6], pDead: [0.08, 0.4], pTrig: [0.1, 0.9], pCam: [0.4, 2], pCamY: [0, 1] };
 const SPAN = { ...RANGE, ...LIMITS }, ADVICE = 3; // fights with somebody at the corner who reminds you of what the thumbs can do
 const fresh = () => ({
-  v: VERSION, name: '', id: '', south: false, stats: { power: 0, speed: 0, wind: 0, chin: 0 }, purse: 0, own: GEAR.filter(isFree).map((g) => g.id), gear: { ...BASE },
-  beaten: [], rec: { w: 0, l: 0, d: 0, ko: 0 }, sessions: 0, combos: {}, best: {}, gym: {}, lesson: false, swipe: false, flow: false, dual: false, told: true, advice: ADVICE, crowned: false, fights: 0, set: defaults(),
+  v: VERSION, name: '', id: '', south: false, stats: { power: 0, speed: 0, wind: 0, chin: 0 }, purse: 0, gems: 0, eco: noPurse(), paid: [], fight: null, own: GEAR.filter(isFree).map((g) => g.id), gear: { ...BASE },
+  beaten: [], rec: { w: 0, l: 0, d: 0, ko: 0 }, sessions: 0, combos: {}, best: {}, gym: {}, lesson: false, swipe: false, flow: false, dual: false, told: true, halves: false, advice: ADVICE, crowned: false, fights: 0, set: defaults(),
   // best: the finest work on each exercise, 0-100, since the first careers; gym: for each exercise, one [points, goals] for each level tried
-  // swipe: he knows the gestures, flow: and the two buttons with the special moves, dual: and the third one that comes and goes; a career from before them is told about it
+  // swipe: he knows the gestures, flow: and the two buttons with the special moves, dual: and the third one that comes and goes, halves: and that each half of the glass is a hand; a career from before them is told about it
   // told: he has heard of the techniques of the second lesson; a career that had already won them before they existed is told, once
   // won: stops of the world tour already won; cup: a tournament half way, { id, step, hp: share of health left }; at: the zone where he is
   mine: [null, null, null], // the combinations he has written, see combos.js
@@ -140,7 +173,7 @@ function page(x) {
   const got = {}; for (const k of STATS) { const v = Math.round((+up?.[k] || 0) * 10) / 10; if (v > 0 && v <= 100) got[k] = v; } const d = n(day, 1e8), m = Math.floor(d / 100) % 100; return [d > 20000000 && d < 21000000 && m > 0 && m < 13 && d % 100 > 0 && d % 100 < 32 ? d : 0, who, kind, n(level, LEVELS - 1), n(score, 100), n(stars, 3), n(xp, 999), got];
 }
 
-const NOBODY = new Set();
+const NOBODY = new Set(), move = (id) => Object.hasOwn(ECO.moves, id);
 /** Whether he can be used: beaten in this career, or hired. hired: a Set of ids that somebody else answers for (the account online: what it owns is on the server); they are never written in the save. */
 export const usableBy = (s, id, hired = NOBODY) => beat(s, id) || hired.has(id);
 /** Accepts anything found in storage and returns a complete, sane save. taught: the techniques that he has bought, for whom hired is the boxers: they are never written in the save either, only the choice of using one. */
@@ -151,9 +184,10 @@ export function repair(raw, hired = NOBODY, taught = NOBODY) {
   s.id = typeof raw.id === 'string' && LOOKS[raw.id] && raw.id.startsWith('p_') ? raw.id : '';
   s.born = num(raw.born, 0, 0, 1e15); s.n = Math.round(num(raw.n, 0)); s.after = num(raw.after, 0, 0, 1e15);
   { const made = s.id && clean(raw.made); if (made) s.made = made; }
-  s.south = !!raw.south; s.lesson = !!raw.lesson; s.swipe = !!raw.swipe; s.flow = !!raw.flow; s.dual = !!raw.dual; s.crowned = !!raw.crowned; s.act = !!raw.act;
+  s.south = !!raw.south; s.lesson = !!raw.lesson; s.swipe = !!raw.swipe; s.flow = !!raw.flow; s.dual = !!raw.dual; s.halves = !!raw.halves; s.crowned = !!raw.crowned; s.act = !!raw.act;
   for (const k in s.stats) s.stats[k] = num(raw.stats?.[k], 0, 0, 10);
   s.purse = Math.round(num(raw.purse, 0)); s.sessions = Math.round(num(raw.sessions, 0, 0, 99)); s.fights = Math.round(num(raw.fights, 0)); s.advice = 'swipe' in raw ? Math.round(num(raw.advice, s.fights + ADVICE)) : s.fights + ADVICE;
+  s.gems = Math.round(num(raw.gems, 0, 0, 1e6)); s.eco = mendPurse(raw.eco, { known: (id) => !!item(id), move, stop: (id) => !!stop(id) || FOES.some((f) => f.id === id) }); s.paid = [...new Set((Array.isArray(raw.paid) ? raw.paid : []).filter(isPrize))]; s.fight = mendKept(raw.fight); if (s.eco.learnt.length) taught = new Set([...taught, ...s.eco.learnt]);
   for (const k in s.rec) s.rec[k] = Math.round(num(raw.rec?.[k], 0));
   if (Array.isArray(raw.own)) s.own = [...new Set([...s.own, ...raw.own.filter((id) => item(id))])];
   for (const g of GEAR) if (g.wins && s.rec.w >= g.wins && !s.own.includes(g.id)) s.own.push(g.id); // won fights are won, also before these existed
@@ -176,7 +210,8 @@ export function repair(raw, hired = NOBODY, taught = NOBODY) {
   if (typeof raw.pupil === 'string' && ALL.some((f) => f.id === raw.pupil) && usableBy(s, raw.pupil, hired)) s.pupil = raw.pupil;
   if (Array.isArray(raw.log)) s.log = raw.log.map(page).filter(Boolean).slice(-PAGES);
   if (raw.best && typeof raw.best === 'object') for (const d of DRILLS) if (raw.best[d]) s.best[d] = Math.round(num(raw.best[d], 0, 0, 100));
-  const D = defaults(); for (const k in D) s.set[k] = typeof raw.set?.[k] === typeof D[k] ? (typeof D[k] === 'number' ? num(raw.set[k], D[k], ...(SPAN[k] || [0, 2])) : typeof D[k] === 'string' ? raw.set[k].slice(0, 400) : raw.set[k]) : D[k];
+  const D = defaults(); if (typeof raw.set?.amb !== 'number' && typeof raw.set?.sfx === 'number') D.amb = num(raw.set.sfx, D.amb, 0, 1); for (const k in D) s.set[k] = typeof raw.set?.[k] === typeof D[k] ? (typeof D[k] === 'number' ? num(raw.set[k], D[k], ...(SPAN[k] || [0, 2])) : typeof D[k] === 'string' ? raw.set[k].slice(0, 400) : raw.set[k]) : D[k];
+  if (!('halves' in raw) && s.set.tSwap) s.set.tSplit = num(1 - s.set.tSplit, 0.5, ...LIMITS.tSplit); // it used to be the share of the legs, whichever side they were on: the line on the glass stays where he had put it
   return s;
 }
 
@@ -195,8 +230,26 @@ export function farther(a, b) {
 
 /** A game from before the book opens this save too (a page left open, a phone that has not updated), throws away what it does not know and, saved more often, wins everywhere.
  *  spare: the same career as this game wrote it last, kept beside the other. What has gone comes back from there; what the old game has added stays. */
-export function whole(raw, spare) {
-  if (!raw || !spare?.book || raw.book || !(raw.born ? raw.born === spare.born : !spare.born && raw.id && raw.id === spare.id)) return raw;
+export function whole(raw, spare) { const s = older(raw, spare); return s; }
+/** The same career. One from before the careers had a date of birth is known by its face, or because it has all that the copy has: over there the face can be changed. */
+const same = (raw, spare) => (raw.born ? raw.born === spare.born : !!raw.id && ((!spare.born && raw.id === spare.id) || ['n', 'fights', 'rec.w', 'beaten.length'].every((k) => { const at = (s) => k.split('.').reduce((o, x) => o?.[x], s) || 0; return at(raw) >= at(spare); })));
+/** a took the place of b, or of one that had taken it: he has begun again on this phone, once or more. */
+const instead = (a, b) => a.born !== b.born && !!a.after && a.after >= (b.born || 0);
+/** What stays when he starts again: the gems, what was bought with them, the coins that came from the account as far as there are any left, what makes sure that nothing is paid twice, and the day and the week as they are, with all that was done and taken in them. s: a sane save. */
+function rest({ eco: e, purse, gems, own }) {
+  const bank = Math.min(e.bank, purse), of = (id) => e.gem.includes(id), eco = { ...noPurse(), day: e.day, week: e.week, did: e.did, d: e.d, w: e.w, in: e.in, last: e.last, clips: e.clips, sold: e.sold, feats: e.feats, gem: e.gem, learnt: e.learnt.filter(of), tag: e.tag, keys: e.keys, bank };
+  return { purse: bank, gems, eco, own: [...new Set([...fresh().own, ...own.filter(of)])] };
+}
+/** The settings that a game of before does not know, as he had put them. With the sides exchanged the line of the glass was the share of the legs over there: only one that was moved there has to be turned round, see repair(). */
+const settings = (raw, spare) => { const was = spare.set || {}, set = { ...was, ...raw.set }; if (set.tSwap && typeof set.tSplit === 'number' && (set.tSplit !== was.tSplit || !was.tSwap)) set.tSplit = 1 - set.tSplit; return { set, halves: !!spare.halves }; };
+/** A game from before the wallet (v < 3) has saved it last: what that one does not know comes back from the copy; and if he has begun again over there, what would have stayed here. */
+function older(raw, spare) {
+  if (raw && spare && (raw.v || 1) < 3 && spare.v >= 3 && !same(raw, spare) && spare.born && instead(raw, spare)) { const R = rest(repair(spare)); return { ...raw, ...settings(raw, spare), ...R, purse: num(raw.purse, 0) + R.purse, own: [...R.own, ...(Array.isArray(raw.own) ? raw.own : [])] }; }
+  if (raw && spare && (raw.v || 1) < 3 && spare.v >= 3 && same(raw, spare)) {
+    const list = (x) => (Array.isArray(x) ? x : []), both = (k) => [...new Set([...list(raw[k]), ...list(spare[k])])]; raw = { ...raw, ...settings(raw, spare), gems: spare.gems, eco: spare.eco, paid: both('paid'), own: both('own'), gear: { ...raw.gear } }; if (spare.fight) raw.fight = null;
+    for (const k in BASE) if (raw.gear[k] === BASE[k] && spare.gear?.[k]) raw.gear[k] = spare.gear[k]; for (const k of ['finish', 'deck']) if (spare.eco?.learnt?.length && !raw[k]?.length && !Object.keys(raw[k] || {}).length) raw[k] = spare[k];
+  }
+  if (!raw || !spare?.book || raw.book || !same(raw, spare)) return raw;
   const list = (x) => (Array.isArray(x) ? x : []), both = (k) => [...new Set([...list(raw[k]), ...list(spare[k])])], s = { ...raw, won: both('won'), own: both('own'), boxers: { ...spare.boxers, ...raw.boxers }, finish: raw.finish || spare.finish };
   for (const k of ['book', 'season', 'act', 'told', 'deck']) s[k] = spare[k]; if (raw.rec?.l > spare.rec?.l) s.book = { ...s.book, run: 0 };
   s.gear = { ...raw.gear }; for (const k in BASE) if (s.gear[k] === BASE[k] && stop(item(spare.gear?.[k])?.stop)?.act) s.gear[k] = spare.gear[k]; return s; // (the trophy of the last gong: for the old game it is nothing, and he is back in the plain ones)
@@ -204,18 +257,20 @@ export function whole(raw, spare) {
 
 export class Career {
   /** hired: ids of the boxers he can use besides the ones he has beaten; taught: of the techniques he can use besides the ones he has won. */
-  constructor(store, { hired = [], taught = [] } = {}) { this.store = store || browserStore(); this.hired = new Set(hired); this.taught = new Set(taught); const raw = whole(this.store.read(), this.store.spare?.()); this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.last = this.text(); this.before = null; } // before: the ranking as it was before the last fight, while the game is open: it is not saved
+  constructor(store, { hired = [], taught = [] } = {}) { this.store = store || browserStore(); this.hired = new Set(hired); this.taught = new Set(taught); const raw = whole(this.store.read(), this.store.spare?.()); this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.last = this.text(); this.dated(); this.before = null; this.at = division(this.s); this.lately = raw && typeof raw === 'object' && !('paid' in raw) ? Object.keys(MOVES).filter((id) => { const m = MOVES[id], has = (x) => this.s.won.includes(x) || this.s.beaten.includes(x); return m.also && has(m.also) && !has(m.from); }) : []; this.today = () => 0; this.sure = 0; } // before: the ranking as it was before the last fight, while the game is open: it is not saved
   /** The name under which the game has the body of his own boxer: the face's own, until somebody who can make bodies says otherwise (maker.js). */
   mesh(face) { return face; }
   /** A save from before this version is set aside untouched, once, before anything is written over it. */
-  keep(raw) { if (raw && typeof raw === 'object' && !((raw.v || 1) >= VERSION)) this.store.backup?.(raw); }
+  keep(raw) { if (raw && typeof raw === 'object' && (raw.v || 1) !== VERSION) this.store.backup?.(raw); }
+  /** A career begun before the careers had a date of birth gets one, and with the first thing that is saved it is his: from then on nobody can take it for another, see same(). */
+  dated() { const { s } = this; if (s.id && !s.born) s.born = Date.now(); }
   text() { return JSON.stringify({ ...this.s, n: 0 }); }
   /** Writes only when something has changed. */
-  save() { const t = this.text(); if (t === this.last) return; this.last = t; this.s.n++; this.store.write(this.s); }
+  save() { const t = this.text(); if (t === this.last) return; this.last = t; this.s.n++; if (this.store.write(this.s) === false) { this.last = ''; this.full?.(); } }
   begin(d) { Object.assign(this.s, { id: d.id, name: d.name, south: d.south, born: this.s.born || Date.now() }); this.save(); }
-  reset() { const { set, born } = this.s; this.s = { ...fresh(), set, born: Date.now(), after: born }; this.before = null; this.save(); }
+  reset() { const { set, born } = this.s; this.s = { ...fresh(), ...rest(this.s), set, born: Date.now(), after: born }; this.at = 0; this.before = null; this.save(); }
   /** Takes the place of the present career with one kept elsewhere. */
-  adopt(raw) { this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.before = null; this.last = this.text(); this.store.write(this.s, true); }
+  adopt(raw) { this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.dated(); this.before = null; this.last = this.text(); this.at = division(this.s); this.store.write(this.s, true); }
   get started() { return !!this.s.id; }
 
   /** Index of the next career opponent; FOES.length once everybody is beaten. */
@@ -230,12 +285,14 @@ export class Career {
   get unsaid() { const s = this.s; return !s.act && s.won.includes('mo-massimi') && !s.won.includes('le-ultimo'); }
   /** Writes a combination of his own in place i, or empties it (seq null). Returns why not, '' when it is done: see fault() in combos.js. */
   compose(i, seq, n = 0) { const s = this.s; if (!(i >= 0 && i < places(s))) return 'locked'; if (seq) { const why = fault(seq, s.mine.filter((_, j) => j !== i)); if (why) return why; } const was = s.mine.slice(); was[i] = seq ? { n, seq: [...seq] } : null; s.mine = series(was, s); this.save(); return ''; }
+  /** The techniques he has besides the ones he has won: those of the account and those of the shop of the career. */
+  get knows() { const l = this.s.eco.learnt; return l.length ? new Set([...this.taught, ...l]) : this.taught; }
   /** What he can do besides punches: { moves, finishers, finish }. */
-  get techniques() { const { s, taught } = this; return { ...techniques(s, taught), finishers: finishersOf(s, taught) }; }
+  get techniques() { const { s } = this, taught = this.knows; return { ...techniques(s, taught), finishers: finishersOf(s, taught) }; }
   /** The finishing move he wants to use. */
-  finisher(id) { if (!finishersOf(this.s, this.taught).includes(id)) return false; this.s.finish = id; this.save(); return true; }
+  finisher(id) { if (!finishersOf(this.s, this.knows).includes(id)) return false; this.s.finish = id; this.save(); return true; }
   /** The move that answers to this way in (a key of SLOTS in specials.js); '' the older one again. False: he does not know it, or it answers to another. */
-  equip(way, id) { const { deck } = this.s; if (!WAYS.includes(way) || (id && !(movesOf(this.s, this.taught).includes(id) && slotOf(id) === way))) return false; if (id) deck[way] = id; else delete deck[way]; this.save(); return true; }
+  equip(way, id) { const { deck } = this.s; if (!WAYS.includes(way) || (id && !(movesOf(this.s, this.knows).includes(id) && slotOf(id) === way))) return false; if (id) deck[way] = id; else delete deck[way]; this.save(); return true; }
   /** The one that answers to it now, '' while he knows none. */
   answers(way) { return this.techniques.moves.find((id) => slotOf(id) === way) || ''; }
   /** What he has bought, from whoever knows: the account online. A choice of something that is his no more stays without effect. */
@@ -247,16 +304,17 @@ export class Career {
   /** Goes to train in another zone. The world title is fought at home. */
   travel(id) { const z = zone(id === 'mondo' ? 'italia' : id); if (!z || !zoneOpen(this.s, z) || this.s.at === z.id) return false; this.s.at = z.id; this.save(); return true; }
 
-  perks() { const p = {}; for (const k in this.s.gear) for (const [n, v] of Object.entries(item(this.s.gear[k]).perks)) p[n] = (p[n] || 0) + v; return p; }
+  /** What is worn gives all this together, never more than ECO.caps. bought: false, without what can be paid for. */
+  perks(gear = this.s.gear, { bought = true } = {}) { const p = {}; for (const k in gear) { const g = item(gear[k]); if (bought || !(g.price || g.gems)) for (const [n, v] of Object.entries(g.perks)) p[n] = Math.min(ECO.caps[n] ?? Infinity, Math.round(((p[n] || 0) + v) * 1000) / 1000); } return p; }
   look(gear = this.s.gear) {
     const face = LOOKS[this.s.id || 'p_nino'], out = { ...face, ...appearance(this.s.made, face), gloves: item(gear.gloves).look, shorts: { ...item(gear.shorts).look }, boots: item(gear.boots).look };
     for (const k of ['socks', 'wraps', 'guard', 'band']) { const l = item(gear[k] || BASE[k]).look; if (!l.none) out[k] = l; } // nothing worn: what the boxer has of his own
     return out;
   }
   /** bought: false, with nothing but what he has won, for a fight that counts for somebody else too. */
-  player({ bought = true } = {}) { const perks = this.perks(); return { id: this.mesh(this.s.id || 'p_nino', this.s.made), key: 'me', name: this.s.name || T.names[this.s.id || 'p_nino'], look: this.look(), stats: { ...this.s.stats }, perks, spec: { ...engine(this.boxer().stats, perks, own(this.s)), ...techniques(this.s, bought ? this.taught : null) }, south: this.s.south }; }
+  player({ bought = true } = {}) { const perks = this.perks(this.s.gear, { bought }); return { id: this.mesh(this.s.id || 'p_nino', this.s.made), key: 'me', name: this.s.name || T.names[this.s.id || 'p_nino'], look: this.look(), stats: { ...this.s.stats }, perks, spec: { ...engine(this.boxer().stats, perks, own(this.s)), ...techniques(this.s, bought ? this.knows : null) }, south: this.s.south }; }
   /** A boxer of the roster in the player's corner, as he has grown: his own stats and his own combination, none of the gear. */
-  playAs(id) { const f = foe(id); return { id: f.id, key: f.id, name: `${f.nick.replace(/ /g, '\u00a0')} ${f.first} ${f.last}`, look: LOOKS[f.id], stats: { ...this.s.stats }, perks: {}, spec: { ...engine(this.boxer(id).stats, {}, [recipe(f), ...own(this.s)]), ...techniques(this.s, this.taught) }, south: !!f.south, style: f.id }; }
+  playAs(id) { const f = foe(id); return { id: f.id, key: f.id, name: `${f.nick.replace(/ /g, '\u00a0')} ${f.first} ${f.last}`, look: LOOKS[f.id], stats: { ...this.s.stats }, perks: {}, spec: { ...engine(this.boxer(id).stats, {}, [recipe(f), ...own(this.s)]), ...techniques(this.s, this.knows) }, south: !!f.south, style: f.id }; }
 
   // ---- growth ----------------------------------------------------------------------
   /** Everything about a boxer that can be played: 'me' for the player's own, else a boxer of the roster. */
@@ -286,9 +344,9 @@ export class Career {
     const s = this.s, first = !s.beaten.includes(foe.id), win = r.winner === 'p', shut = this.shut(), knew = this.techniques, out = { win, first, purse: 0, sessions: 0, circuit: false, crown: false, zones: [] };
     this.count(r, foe.id); out.unlocked = this.unlock();
     if (r.forfeit) { this.save(); return out; }
-    out.purse = Math.round((win ? foe.purse * (first ? 1 : 0.25) : foe.purse * (first ? 0.2 : 0.05)) / 10) * 10;
-    if (win && first && r.how !== 'PUNTI') { out.bonus = Math.round((foe.purse * 0.15) / 10) * 10; out.purse += out.bonus; }
-    s.purse += out.purse;
+    if (win && first && r.how !== 'PUNTI') out.bonus = Math.round((foe.purse * 0.15) / 10) * 10;
+    out.purse = Math.round((win ? foe.purse * (first ? 1 : 0.25) : foe.purse * (first ? 0.2 : 0.05)) / 10) * 10 + (out.bonus || 0);
+    this.won(out, foe.id, first, foe.id === 'santoro' ? 'title' : ''); this.seen(r, 'fight');
     if (first) { out.sessions = 2; s.sessions = Math.min(12, s.sessions + 2); }
     out.growth = this.earn('me', r, r.tally, foe);
     if (win && first && FOES[this.index] === foe) {
@@ -299,10 +357,74 @@ export class Career {
     }
     out.learned = this.learned(knew); return this.seal(out);
   }
-  /** Counts a fight and writes it in the book. foe: an id; at: where it was, len: seconds of a round, see write() in life.js. */
-  count(r, foe, at = HOME, len = 60) { const s = this.s; this.before = table(s); this.was = chapter(s); s.book.place = placed(s.book, place(s, this.before).pos); write(s.book, r, foe, at, len); s.fights++; if (r.winner === 'p') { s.rec.w++; if (r.how !== 'PUNTI') s.rec.ko++; } else if (r.winner === 'f') s.rec.l++; else s.rec.d++; }
+  // ---- the wallet ------------------------------------------------------------------------------------------------
+  /** Coins and gems that come in, and that go out: nothing else touches s.purse and s.gems. They do not save. */
+  gain(o, why) { return put(this.s, o, why); }
+  spend(o, why) { return pay(this.s, o, why); }
+  /** The purse of a fight and the gems of a stop won for the first time. A stop lost again and again before it is won pays less and less. id: '' where nobody waits to be beaten; kind: of the stop, when it is over. */
+  won(out, id, first, kind) {
+    const e = this.s.eco; if (id && first && !out.win) { const n = (e.sore[id] || 0) + 1; e.sore[id] = Math.min(99, n); if (n > ECO.sore.full) out.purse = Math.round((out.purse * ECO.sore.then) / 10) * 10; } if (id && out.win && first && !out.more) delete e.sore[id];
+    out.gems = out.win && first && ECO.win[kind] || 0; this.gain({ coins: out.purse }, 'fight'); if (out.gems) this.gain({ gems: out.gems }, 'title'); e.owed = out.win && out.purse ? { n: Math.min(out.purse, ECO.double.most) } : null; if (e.owed) out.double = { coins: e.owed.n };
+  }
+  /** What a fight against the computer counts for in the missions. r: with r.tally. */
+  seen(r) { const t = r.tally || {}, w = r.winner === 'p'; this.tick({ doing: true }); tally(this.s, { fights: 1, wins: w ? 1 : 0, ko: w && r.how !== 'PUNTI' ? 1 : 0, dodged: t.dodged, parried: t.parried, combos: t.combos, landed: t.landed }); }
+  /** A new day, if it is one. Returns what was still to be taken of the days before, now paid, or null. today: main.js says how to know it. */
+  tick(how) { return roll(this.s, this.today(), ECO.scale[division(this.s)], (id) => this.lacks(id) && this.price(id).div <= division(this.s), { ...how, sure: this.sure === this.today() }); }
+  /** The date of this phone is far from the last one, and he has said that it is right: see shut() in wallet.js. It holds until the game is closed. */
+  trust() { this.sure = this.today(); const got = this.tick(); this.save(); return got; }
+  /** How many of what the goals count (ECO.feats). */
+  have(what) {
+    const s = this.s, of = (...k) => s.won.filter((id) => k.includes(stop(id).kind)).length; switch (what) { case 'wins': return s.rec.w; case 'kos': return s.rec.ko; case 'run': return s.book.best; case 'cups': return of('cup'); case 'belts': return of('title') + (s.beaten.includes('santoro') ? 1 : 0); case 'dares': return of('dare');
+      case 'gym': return this.allStars; case 'worth': return this.boxer().overall; case 'moves': return movesOf(s).length; case 'sets': return Object.values(SETS).filter((l) => l.every((id) => s.own.includes(id))).length; case 'seasons': return s.season.won; case 'last': return s.won.includes('le-ultimo') ? 1 : 0; default: return 0; }
+  }
+  about(video) { return { have: (k) => this.have(k), div: division(this.s), video }; }
+  /** The rewards as they stand; video: the network has one. Pure. */
+  claims({ video = false } = {}) { const { tasks, feats } = T.money; return claims(this.s, this.today(), this.about(video)).map((x) => { const f = x.kind === 'feat' && feats[x.id.slice(5)]; return { ...x, name: f ? f[0] : tasks[x.what](x.of), say: f ? f[1] : x.kind === 'in' ? (x.shut ? tasks.shut[x.shut] : tasks.step(x.step)) : '' }; }); }
+  claim(id) { const got = claim(this.s, this.today(), id, this.about(id === 'double' || id === 'video')); if (got) this.save(); return got; }
+  /** The prize of the last fight once more: only when a video has been watched to the end. */
+  double(out) { if (out) delete out.double; return this.claim('double'); }
+  // ---- during a fight ----------------------------------------------------------------------------------------------
+  /** What a win would pay now, as settle() and settleStop() work it out: 0 for a fight that pays nothing (free, a guest, a friend). c: the card, or null at home; f: who is in the other corner. */
+  stake(c, f) { if (c?.free || c?.net || c?.guest) return 0; if (c?.season) return c.last ? PURSE.final : PURSE.fight; const p = c?.stop, first = p ? !this.s.won.includes(p.id) : !this.s.beaten.includes(f.id), all = (p ? purseOf(p) : f.purse) * (first ? 1 : 0.25); return Math.round((all * (!p || c.of === 1 ? 1 : c.step >= c.of - 1 ? 0.6 : 0.4 / (c.of - 1))) / 10) * 10; }
+  /** The boosts and what each costs in this fight; none where there is nothing to win. */
+  boosts(stake) { return stake > 0 && !ECO.off.includes('boosts') ? Object.entries(ECO.boosts.of).filter(([id]) => !ECO.off.includes(id)).map(([id, [share, from, to]]) => { const coins = Math.round(Math.min(to, Math.max(from, stake * share)) / 10) * 10; return { id, coins, can: this.s.purse >= coins }; }) : []; }
+  /** Pays for one, after the ring has taken it. It does not save: whoever keeps the fight writes both together. */
+  payBoost(id, stake) { const b = this.boosts(stake).find((x) => x.id === id); return !!b && this.spend({ coins: b.coins }, 'boost'); }
+  /** The gems to stand up again; 0: not to be had. */
+  get rescue() { return ECO.off.includes('rescue') ? 0 : ECO.rescue.gems; }
+  payRescue() { const gems = this.rescue; return gems > 0 && this.spend({ gems }, 'rescue'); }
+  /** The goals of the divisions that are done and not paid yet. */
+  collect() { const s = this.s, k = due(s); if (!k.length) return null; const list = k.map((x) => { const [d, goal] = x.split(':'), [coins = 0, gems = 0] = ECO.divisions[d]?.[goal] || []; return { division: d, goal, coins, gems }; }), sum = this.gain({ coins: list.reduce((n, x) => n + x.coins, 0), gems: list.reduce((n, x) => n + x.gems, 0) }, 'division'); s.paid.push(...k); return { list, ...sum }; }
+  /** What a career had already earned when the divisions came, or in a game of before: paid once, and saved. moves: those that a cup won before now teaches too. Null: nothing. The home page says it. */
+  arrears() { const got = this.collect(), moves = this.lately; this.lately = []; if (!got) return null; this.save(); return { ...got, moves }; }
+  /** The name of this career for the account, made the first time that something is to come from there. */
+  get tag() { const e = this.s.eco; if (!e.tag) { e.tag = [...crypto.getRandomValues(new Uint8Array(4))].map((b) => b.toString(16).padStart(2, '0')).join(''); this.save(); } return e.tag; }
+  arrive(list) { const got = arrive(this.s, list); this.save(); return got; }
+
+  // ---- buying ----------------------------------------------------------------------------------------------------------
+  /** He could use it and has not got it. id: a piece or a technique. */
+  lacks(id) { return MOVES[id] || FINISHERS[id] ? ![...movesOf(this.s, this.knows), ...finishersOf(this.s, this.knows)].includes(id) : !!item(id) && !this.s.own.includes(id); }
+  /** What a thing, a technique, a pack or a session costs him now: { ids: what he would get, coins, gems: 0 is not sold in that way, div: from which division, full: { coins, gems } before what is taken off, cut, off: not to be had for now }. Null: it is not for sale, or he has all of it. */
+  price(id) {
+    const P = Object.hasOwn(ECO.packs, id) && ECO.packs[id], row = (x) => ECO.gear[x] || ECO.moves[x], off = ECO.off.includes(id); if (id === 'session') return { ids: [id], coins: ECO.session.coins, gems: 0, div: 0, full: null, cut: 0, off };
+    const ids = (P ? P.of : row(id) ? [id] : []).filter((x) => this.lacks(x)); if (!ids.length) return null; const cut = P ? (ids.length > 1 ? P.cut : 0) : this.s.eco.offer === id && !ECO.off.includes('offer') ? ECO.offer.cut : 0, sum = (i) => (ids.every((x) => row(x)[i]) ? ids.reduce((n, x) => n + row(x)[i], 0) : 0);
+    const full = { coins: sum(0), gems: sum(1) }, less = (n, by) => (n ? Math.max(by, Math.round((n * (1 - cut / 100)) / by) * by) : 0); return { ids, coins: less(full.coins, 10), gems: less(full.gems, 1), div: Math.max(...(P ? P.of : ids).map((x) => row(x)[2])), full: cut ? full : null, cut, off };
+  }
+  /** Why not: '' yes, 'have', 'off', 'div', 'full' (sessions), 'coins', 'gems' (not enough), 'way' (not sold for that). */
+  hinder(id, by = 'coins') { const s = this.s, p = this.price(id); if (!p) return 'have'; if (p.off) return 'off'; if (p.div > division(s)) return 'div'; if (id === 'session' && (s.sessions >= 12 || s.eco.sold >= ECO.session.day || !s.eco.day || this.today() < s.eco.day)) return 'full'; if (!p[by]) return 'way'; return (by === 'gems' ? s.gems : s.purse) < p[by] ? by : ''; }
+  /** Buys it and puts it on, or into use. True: done, and saved. */
+  buy(id, by = 'coins') {
+    if (this.hinder(id, by)) return false; const s = this.s, e = s.eco, p = this.price(id); if (!this.spend({ [by]: p[by] }, id === 'session' ? 'session' : 'shop')) return false; if (e.offer === id) e.offer = '';
+    if (id === 'session') { s.sessions++; e.sold++; this.save(); return true; }
+    for (const x of p.ids) { if (item(x)) { s.own.push(x); s.gear[item(x).slot] = x; } else { e.learnt.push(x); if (MOVES[x]) s.deck[slotOf(x)] = x; else s.finish = x; } if (by === 'gems') e.gem.push(x); } this.save(); return true;
+  }
+  /** Back to the plain thing of that place. */
+  bare(slot) { return !!BASE[slot] && this.wear(BASE[slot]); }
+
+  /** Counts a fight and writes it in the book. The one that had been put aside is over, and a prize that could still be doubled was of the fight before: both go. foe: an id; at: where it was, len: seconds of a round, see write() in life.js. */
+  count(r, foe, at = HOME, len = 60) { const s = this.s; s.fight = s.eco.owed = null; this.before = table(s); this.was = chapter(s); s.book.place = placed(s.book, place(s, this.before).pos); write(s.book, r, foe, at, len); s.fights++; if (r.winner === 'p') { s.rec.w++; if (r.how !== 'PUNTI') s.rec.ko++; } else if (r.winner === 'f') s.rec.l++; else s.rec.d++; }
   /** The end of a fight that has been fought: whether a new chapter of the career begins with it, and the best place he has had. */
-  seal(out) { const s = this.s, now = chapter(s); if (now > this.was) out.chapter = CHAPTERS[now].id; s.book.place = placed(s.book, place(s).pos); this.save(); return out; }
+  seal(out) { const s = this.s, now = chapter(s); if (now > this.was) out.chapter = CHAPTERS[now].id; s.book.place = placed(s.book, place(s).pos); out.goals = this.collect(); const d = division(s); if (d > this.at) out.division = DIVISIONS[d].id; this.at = d; this.save(); return out; }
   /** The pieces that the number of fights won has just made his. */
   unlock() { const s = this.s, now = GEAR.filter((g) => g.wins && s.rec.w >= g.wins && !s.own.includes(g.id)); for (const g of now) s.own.push(g.id); return now; }
   /** The ranking of his world (ranking.js); after a fight each row says how many places it has gained with it. */
@@ -319,9 +441,9 @@ export class Career {
     const s = this.s, p = c.stop, first = !s.won.includes(p.id), win = r.winner === 'p', last = c.step >= c.of - 1, shut = this.shut(), knew = this.techniques, out = { win, first, purse: 0, sessions: 0, stop: p, step: c.step, of: c.of, more: win && !last, zones: [], prize: null, title: '', world: false, legend: false };
     this.count(r, p.field ? p.field[c.step][0] : p.foe, p.id, c.time); out.unlocked = this.unlock(); s.cup = null; if (r.forfeit) { this.save(); return out; }
     out.growth = this.earn('me', r, r.tally, foe(p.field ? p.field[c.step][0] : p.foe));
-    const all = purseOf(p) * (first ? 1 : 0.25), part = !win ? 0.15 / c.of : c.of === 1 ? 1 : last ? 0.6 : 0.4 / (c.of - 1); out.purse = Math.round((all * part) / 10) * 10;
-    if (win && first && r.how !== 'PUNTI' && !p.rule) { out.bonus = Math.round((all * part * 0.15) / 10) * 10; out.purse += out.bonus; }
-    s.purse += out.purse;
+    const all = purseOf(p) * (first ? 1 : 0.25), part = !win ? 0.15 / c.of : c.of === 1 ? 1 : last ? 0.6 : 0.4 / (c.of - 1); if (win && first && r.how !== 'PUNTI' && !p.rule) out.bonus = Math.round((all * part * 0.15) / 10) * 10;
+    out.purse = Math.round((all * part) / 10) * 10 + (out.bonus || 0);
+    this.won(out, p.id, first, out.more ? '' : p.kind); this.seen(r, 'fight');
     if (out.more) { const left = Math.min(1, Math.max(0.05, r.left ?? 1)); s.cup = { id: p.id, step: c.step + 1, hp: Math.round((left + (1 - left) * c.heal) * 1000) / 1000 }; return this.seal(out); }
     if (first && p.kind !== 'dare') { out.sessions = 1; s.sessions = Math.min(12, s.sessions + 1); }
     if (win && first) {
@@ -336,7 +458,7 @@ export class Career {
   settleSeason(c, r) {
     const s = this.s, S = s.season, N = S.now, win = r.winner === 'p', more = win && c.step < c.of - 1, out = { win, first: win, purse: 0, sessions: 0, zones: [], season: c.season, i: c.i, step: c.step, of: c.of, more, badge: null };
     this.count(r, c.foe.id, SEASON, c.time); out.unlocked = this.unlock(); if (!win) { if (r.winner === 'f') N.lost++; N.leg = 0; N.hp = 1; } if (r.forfeit) { this.save(); return out; }
-    out.growth = this.earn('me', r, r.tally, foe(c.foe.id)); out.purse = more ? 0 : !win ? PURSE.lost : c.last ? PURSE.final : PURSE.fight; s.purse += out.purse;
+    out.growth = this.earn('me', r, r.tally, foe(c.foe.id)); out.purse = more ? 0 : !win ? PURSE.lost : c.last ? PURSE.final : PURSE.fight; this.won(out, '', true, ''); this.seen(r, 'fight');
     if (more) { const left = Math.min(1, Math.max(0.05, r.left ?? 1)); N.leg++; N.hp = Math.round((left + (1 - left) * c.heal) * 1000) / 1000; return this.seal(out); }
     out.sessions = 1; s.sessions = Math.min(12, s.sessions + 1);
     if (win) { N.leg = 0; N.hp = 1; if (++N.i >= ALL_OF) { S.won++; out.badge = [S.won, N.foes.at(-1), N.lost]; S.badges = [...S.badges, out.badge].slice(-BADGES); S.last = cast(N); S.now = null; } }
@@ -374,7 +496,7 @@ export class Career {
       out.growth = { ...addGrowth(rec, x.xp, w, b.base, b.cap, me ? CRAFT : STATS, b.roof), thin: x.thin }; rec.gym = had + x.xp;
     }
     const g = (s.gym[kind] = s.gym[kind] || []); while (g.length <= level) g.push([0, 0]); g[level] = [Math.max(was[0], Math.round(points)), was[1] | stars];
-    s.best[kind] = Math.max(s.best[kind] || 0, Math.round(score)); if (!s.best[kind]) delete s.best[kind]; s.purse += out.purse;
+    s.best[kind] = Math.max(s.best[kind] || 0, Math.round(score)); if (!s.best[kind]) delete s.best[kind]; this.gain({ coins: out.purse }, 'gym'); this.tick({ doing: score >= 20 }); if (score >= 20) tally(s, { train: 1, stars: count(stars) });
     if (this.top(kind) > top) out.opened = this.top(kind); for (const p of PRIZES) if (this.allStars >= p.stars && !s.own.includes(p.id)) { s.own.push(p.id); out.prizes.push(p); }
     out.now = this.boxer(who); if (out.session || fresh) this.note(day, out, { kind, level, score, stars }); this.save(); return out;
   }
@@ -411,7 +533,7 @@ export class Career {
       if (s.own.includes(g.id)) return { ...g, how: s.gear[g.slot] === g.id ? 'worn' : 'owned', won: !!(g.stars || g.stop || g.wins) };
       if (g.wins) return { ...g, how: 'wins', left: g.wins - s.rec.w };
       if (g.stars) return { ...g, how: 'stars', left: g.stars - stars }; if (g.stop) { const p = stop(g.stop); return { ...g, how: 'stop', at: p, open: stopOpen(s, p) }; }
-      return { ...g, how: 'sale', can: s.purse >= g.price, short: Math.max(0, g.price - s.purse) };
+      const p = this.price(g.id); return { ...g, how: 'sale', now: p, can: !this.hinder(g.id) || !this.hinder(g.id, 'gems'), short: Math.max(0, p.coins - s.purse) };
     });
   }
   /** The same in numbers: pieces he has, out of all; on sale, how many he could buy now (one at a time) and the cheapest that he cannot; still to win in the gym and on the map. */
@@ -419,12 +541,13 @@ export class Career {
     const l = this.shelf(), is = (h) => l.filter((g) => g.how === h), sale = is('sale').sort((a, b) => a.price - b.price);
     return { own: is('worn').length + is('owned').length, of: l.length, sale: sale.length, can: sale.filter((g) => g.can).length, next: sale.find((g) => !g.can) || null, stars: is('stars').length, stops: is('stop').length, wins: is('wins').length };
   }
-  buy(id) { const g = item(id), s = this.s; if (!g || g.stars || g.stop || g.wins || s.own.includes(id) || s.purse < g.price) return false; s.purse -= g.price; s.own.push(id); this.wear(id); return true; }
   wear(id) { const g = item(id); if (!g || !this.s.own.includes(id)) return false; this.s.gear[g.slot] = id; this.save(); return true; }
 }
 
-/** The copy that only this game writes: see whole(). */
-export const spare = () => { try { return JSON.parse(localStorage.getItem(MORE)); } catch { return null; } };
+/** What is kept under one name, or null: a copy that is damaged does not hide the others. */
+const opened = (x) => { try { const s = typeof x === 'string' ? JSON.parse(x) : x; return s && typeof s === 'object' ? s : null; } catch { return null; } }, at = (k) => { try { return opened(localStorage.getItem(k)); } catch { return null; } }; // private mode
+/** The copy that only this game writes, see whole(); where there is none, that of a game of before. */
+export const spare = () => at(MORE) || at(OLD);
 /** localStorage, or the native app when the page runs inside it. */
 export function browserStore() {
   let mem = null;
@@ -433,16 +556,16 @@ export function browserStore() {
     cloud: null, // set by main.js where the page has a place of its own to keep the career
     /** Sets a copy of an older save aside, once: it is never read back by the game, and never overwritten. */
     backup(raw) { try { if (!localStorage.getItem(`${KEY}-v${raw.v || 1}`)) localStorage.setItem(`${KEY}-v${raw.v || 1}`, JSON.stringify(raw)); } catch { /* no room, or private mode */ } },
-    /** The app puts its copy in the page once, when it opens it: after a reload that one is old, and the one of the page is not. The other way round where the system has emptied the page's memory. So both are looked at, and the farther one wins. */
+    /** The app puts its copy in the page once, when it opens it: after a reload that one is old, and the one of the page is not. The other way round where the system has emptied the page's memory. And one of those of the page may be damaged, or behind the others: a game of before
+     *  writes only some of them, and begins from nothing when its own cannot be read. So all are looked at, and the farther one wins; but never one that he has replaced by beginning again. */
     read() {
-      const open = (t) => { try { const s = typeof t === 'string' ? JSON.parse(t) : t; return s && typeof s === 'object' ? s : null; } catch { return null; } }; let here = null; try { here = open(localStorage.getItem(KEY)); } catch { /* private mode */ }
-      const all = [here || mem, open(globalThis.window?.__oathHost?.save), open(globalThis.window?.__gongSave)].filter(Boolean); return all.length ? all.reduce(farther) : null;
+      const W = globalThis.window, all = [at(KEY), mem, at(MORE), at(OLD), opened(W?.__oathHost?.save), opened(W?.__gongSave)].filter((s) => s && (s.v || s.stats || s.own)); return all.length ? all.reduce((a, b) => (instead(a, b) ? a : instead(b, a) ? b : farther(a, b))) : null;
     },
     write(s, there = false) {
-      mem = s; const t = JSON.stringify(s);
-      for (const k of [KEY, MORE]) try { localStorage.setItem(k, t); } catch { /* private mode: keep it in memory */ }
+      mem = s; const t = JSON.stringify(s); let ok = shell.has('save') || !!globalThis.window?.webkit?.messageHandlers?.gong;
+      for (const k of [KEY, MORE]) try { localStorage.setItem(k, t); ok = true; } catch { /* no room, or private mode: keep it in memory */ }
       if (shell.has('save')) shell.tell('app.save', { data: t }); else try { window.webkit?.messageHandlers?.gong?.postMessage({ k: 'save', data: t }); } catch { /* not in the app */ }
-      if (this.cloud && !there) this.cloud.write(t);
+      if (this.cloud && !there) { this.cloud.write(t); ok = true; } return ok; // false: it is only in the memory of the page
     },
   };
 }

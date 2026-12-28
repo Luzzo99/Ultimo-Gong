@@ -1,6 +1,6 @@
 // What the server says to the game when it is opened: how often advertisements may come, what is switched off for a while, which version is the oldest still good, and the news. It can only take away: rarer advertisements,
-// no real money for a while, never more than the game would do by itself. Nobody waits for it: the last good answer is kept on this device, and without any the game does as it is written in its files. Prices are not here: those the
-// server says one by one, when they are asked for.
+// no real money for a while, never more than the game would do by itself. Nobody waits for it: the last good answer is kept on this device, and without any the game does as it is written in its files. What money buys is not here: those prices the
+// server says one by one, when they are asked for. The numbers of the career are (career), and economy.js says how far from its own they may go.
 import { serverUrl } from './netcfg.js';
 
 const KEPT = 'oath-config', PATIENCE = 10000, MOST = 40000, AGAIN = 1800000, RETRY = 60000; // ms for an answer, that nobody is waiting for; letters it may have; ms before asking again, and after a time when there was none
@@ -18,7 +18,7 @@ export function sane(o) {
   if (!is(o) || !Number.isInteger(o.v)) return null; const A = is(o.ads) ? o.ads : {}, M = is(o.min) ? o.min : {}, S = is(o.stop) ? o.stop : {}, every = num(A.every, 0, 864e5, 0);
   return {
     v: o.v, skew: num(o.now, 1e12, 1e13, 0), ads: { on: A.on !== false, first: Math.round(num(A.first, 0, 1000, 0)), every: every < 10000 ? every * 1000 : every, day: Math.round(num(A.day, 0, 1000, 1000)), banner: A.banner !== false, reward: A.reward !== false }, // every: in seconds, or in ms if it is a large number
-    min: { ios: version(M.ios), android: version(M.android) }, stop: { shop: S.shop === true, ads: S.ads === true, online: S.online === true }, events: list(o.events, 3), offers: list(o.offers, 3), news: list(o.news, 3),
+    min: { ios: version(M.ios), android: version(M.android) }, stop: { shop: S.shop === true, ads: S.ads === true, online: S.online === true }, events: list(o.events, 3), offers: list(o.offers, 3), news: list(o.news, 3), career: is(o.career) ? o.career : null,
   };
 }
 const NONE = sane({ v: 0 });

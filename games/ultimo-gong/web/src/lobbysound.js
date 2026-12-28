@@ -193,7 +193,7 @@ export function night({ SR, lp, hp, bp, dec, make, each, slices, thump, mulberry
       this.dark = { strings: f('lowpass', 2400, 0.3, this.out, echo(0.5)), brass: f('lowpass', 900, 0.4, this.out, echo(0.6)) };
       this.bus = { drums: g(1, this.out, echo(0.22)), low: g(1, this.out), bows: g(1, this.out, echo(0.30)), strings: g(1, this.dark.strings), brass: g(1, this.dark.brass), air: g(1, this.out, echo(1.5)) };
       this.H = -1;
-      this.away = f('lowpass', 1500, 0.3, S.sfx, g(0.8, S.send)); this.people = g(0, this.away);
+      this.away = f('lowpass', 1500, 0.3, S.amb, g(0.8, S.sendAmb)); this.people = g(0, this.away);
     }
     volume(v) { if (this.c) this.wet.gain.setTargetAtTime(v * 0.5, this.c.currentTime, 0.05); }
 

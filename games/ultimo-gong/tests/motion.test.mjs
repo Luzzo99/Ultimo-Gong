@@ -6,6 +6,7 @@ import { body, shadow } from './shadow.mjs';
 const { Animator } = await import('../web/src/anim.js');
 const { newPair, watch } = await import('../web/src/pair.js');
 const { DODGE, headPath } = await import('../web/src/moves.js');
+const { FINISHERS, MOVES } = await import('../web/src/specials.js');
 const { CHALLENGERS, FOES, RIVALS } = await import('../web/src/roster.js');
 await (await import('../web/src/more.js')).bring(); // the bodies of the second wave, as the game fetches them
 
@@ -41,6 +42,65 @@ test('the fist is on the target when the blow lands', () => {
   for (const type of ['straight', 'hook', 'upper', 'body']) for (const side of 'LR') {
     let far = 9; const R = shadow({ foe: 'bullone', seconds: 1.4, quiet: true, play: (m, t, i) => { m.f.guardOn = false; if (i === 30) m.punch(type, side); }, each: (i, a, b) => { const an = a.wasAct; if (an && an.k === 'punch' && Math.abs(an.t - an.hit) < 0.03) far = Math.min(far, a.rig.anchor['fist' + side].distanceTo(type === 'body' ? b.rig.anchor.body : b.rig.anchor.head)); } });
     assert.ok(R && far < 0.24, `${type} ${side}: ${(far * 100).toFixed(0)} cm from the target`);
+  }
+});
+
+/** One hook at a boxer who stands there with his hands low: what is seen from the wind-up to the end, in the frame of the one who punches (across, up). */
+const hook = (foe, side, south, each) => shadow({ foe, south, fps: 120, start: 1.26, seconds: 1.2, quiet: true, play: (m, t, i) => { m.ai.legs = () => {}; m.ai.covers = () => false; m.f.guardOn = false; if (i === 60) m.punch('hook', side); }, each: (i, a, b, m) => { const p = m.p.act; if (p && p.type === 'hook') each((p.t - p.hit) * 1000, a, b); } });
+const yaw = (q) => Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x)) * 57.3, wrap = (d) => ((d + 540) % 360) - 180;
+
+test('a hook goes round level: glove and elbow at the height of the shoulder, across the head, with the whole trunk', () => {
+  for (const foe of ['colibri', 'bullone', 'gru']) for (const south of [false, true]) for (const side of 'LR') {
+    let lo = 9, hi = 0, from = 9, to = -9, near = 99, low = 0, high = 0, rate = 0, all = [999, -999], was = null, n = 0; const who = `${foe} ${side}${south ? ' southpaw' : ''}`;
+    hook(foe, side, south, (ms, a) => {
+      const r = a.rig, g = r.anchor['fist' + side], e = r.p['fore' + side], y = a.base.yaw, x = (g.x - a.base.x) * Math.cos(y) - (g.z - a.base.z) * Math.sin(y), c = wrap(yaw(r.q.chest) - y * 57.3); all = [Math.min(all[0], c), Math.max(all[1], c)];
+      if (ms > -134 && ms < 84) { n++; lo = Math.min(lo, g.y); hi = Math.max(hi, g.y); from = Math.min(from, x); to = Math.max(to, x); }
+      if (Math.abs(ms) < near) { near = Math.abs(ms); low = Math.abs(e.y - g.y); high = Math.abs(e.y - r.p['arm' + side].y); rate = was === null ? 0 : Math.abs(c - was) * 120; } was = c;
+    });
+    assert.ok(n > 20, `${who}: ${n} pictures`); assert.ok(hi - lo < 0.05, `${who}: the glove goes up and down ${((hi - lo) * 100).toFixed(1)} cm`); assert.ok(to - from > 0.45, `${who}: across ${((to - from) * 100).toFixed(0)} cm`);
+    assert.ok(low < 0.06 && high < 0.08, `${who}: elbow ${(low * 100).toFixed(1)} cm from the height of the glove, ${(high * 100).toFixed(1)} from the shoulder`); assert.ok(rate > 150 && all[1] - all[0] > 80, `${who}: the chest turns at ${rate.toFixed(0)} degrees a second, ${(all[1] - all[0]).toFixed(0)} in all`);
+  }
+});
+
+test('a head and a glove are solid: a hook lands on the skin with a bent arm, and stops on the guard', () => {
+  for (const foe of ['colibri', 'bullone', 'gru']) for (const south of [false, true]) for (const side of 'LR') for (const start of [1.06, 1.26]) for (const guard of [false, true]) {
+    let near = 9, elbow = 0, at = 9, out = ''; const who = `${foe} ${side}${south ? ' southpaw' : ''} from ${start} m${guard ? ', on the guard' : ''}`;
+    shadow({ foe, south, fps: 120, start, seconds: 1.2, quiet: true, play: (m, t, i) => { m.ai.legs = () => {}; m.ai.covers = () => guard; m.f.guardOn = guard; if (i === 60) m.punch('hook', side); }, each: (i, a, b, m) => { const p = m.p.act, r = a.rig; if (!p || p.type !== 'hook') return; out = p.missed ? 'missed' : 'landed';
+      near = Math.min(near, r.anchor['fist' + side].distanceTo(b.rig.anchor.head)); if (Math.abs(p.t - p.hit) < at) { at = Math.abs(p.t - p.hit); const e = r.p['fore' + side], u = r.p['arm' + side].clone().sub(e), f = r.p['hand' + side].clone().sub(e); elbow = u.angleTo(f) * 57.3; } } });
+    assert.equal(out, 'landed', who); assert.ok(near > (guard ? 0.12 : 0.105), `${who}: the glove is ${(near * 100).toFixed(1)} cm from the middle of the head`); assert.ok(near < 0.27, `${who}: it stops ${(near * 100).toFixed(1)} cm away`); assert.ok(elbow > 50 && elbow < 150, `${who}: elbow at ${elbow.toFixed(0)} degrees`);
+  }
+});
+
+test('every hook of the special moves goes round level too, but for the last one of the Saracinesca, which comes down on purpose', () => {
+  const L = []; for (const id in MOVES) { const M = MOVES[id]; if (M.blows) M.blows.forEach((b, i) => { if (b.type === 'hook') L.push({ id, i, side: b.hand === 'lead' ? 'L' : 'R' }); }); else if (M.type === 'hook') for (const side of M.hand === 'loaded' ? 'LR' : 'L') L.push({ id, side }); }
+  for (const id in FINISHERS) FINISHERS[id].beats.forEach((b, i) => { if (b.type === 'hook' && b.pose !== 'sara3R') L.push({ id, i, fin: b, side: b.hand === 'lead' ? 'L' : 'R' }); });
+  assert.ok(L.length > 8);
+  for (const foe of ['bullone', 'gru']) for (const { id, i, fin, side } of L) { const R = [];
+    let act = null; shadow({ foe, fps: 120, start: 1.26, seconds: fin ? 3.6 : 1.5, quiet: true, play: (m, t, k) => { m.ai.legs = () => {}; m.ai.covers = () => false; m.f.guardOn = false; if (k !== 60) return;
+      if (fin) { const B = FINISHERS[id].beats; m.f.stun = 9; m.f.hp = m.f.max = 9999; m.p.act = { k: 'special', move: id, beats: B, next: 0, sure: false, type: B[0].type, side: B[0].hand === 'lead' ? 'L' : 'R', rear: B[0].hand !== 'lead', t: 0, hit: B.at(-1).t, from: 0, sweet: B.at(-1).t - 0.25, end: FINISHERS[id].end, done: false, dmg: 0, opt: {}, dx: 0, dz: 0, id: m.ticks }; } else { m.p.act = null; m.p.loaded = side; m.throwPunch(m.p, 'hook', side, { move: id, i: i || 0 }); } act = m.p.act; },
+    each: (k, a, b, m) => { const p = m.p.act, g = a.rig.anchor['fist' + side], y = a.base.yaw; if (act && p === act) R.push([(p.t - (fin ? fin.t : p.hit)) * 1000, g.y, ((g.x - a.base.x) * Math.cos(y) - (g.z - a.base.z) * Math.sin(y)) * (side === 'L' ? 1 : -1)]); } });
+    const wide = R.filter((r) => r[0] > -150 && r[0] < 0).reduce((p, r) => (r[2] > p[2] ? r : p)), S = R.filter((r) => r[0] >= wide[0] && r[0] < 84), ys = S.map((r) => r[1]), up = Math.max(...ys) - Math.min(...ys); // from where the arm is widest, over the target, to the other side
+    assert.ok(S.length > 12 && wide[2] - S.at(-1)[2] > 0.28 && up < 0.05, `${id} ${i ?? ''} ${side} at ${foe}: up and down ${(up * 100).toFixed(1)} cm, across ${((wide[2] - S.at(-1)[2]) * 100).toFixed(0)} cm`); }
+});
+
+test('a hook that finds nobody goes on round, and no joint snaps', () => {
+  for (const side of 'LR') for (const at of [68, 76]) { let last = null, worst = 0, where = '', out = '';
+    shadow({ foe: 'metronomo', fps: 120, start: 1.26, seconds: 1.4, quiet: true, play: (m, t, i) => { m.ai.legs = () => {}; m.ai.covers = () => false; m.f.guardOn = false; if (i === 60) m.punch('hook', side); if (i === at) m.dodge(m.f, 'back', 0); }, each: (i, a, b, m) => { const p = m.p.act; if (p && p.type === 'hook' && p.missed) out = 'missed'; const now = Object.fromEntries(Object.entries(a.rig.q).map(([k, q]) => [k, q.clone()])); if (last && i > 62) for (const k in now) { const d = turn(last[k], now[k]); if (d > worst) { worst = d; where = `${k} at ${p ? ((p.t - p.hit) * 1000).toFixed(0) : '?'} ms`; } } last = now; } });
+    assert.equal(out, 'missed', `${side} ${at}`); assert.ok(worst < 32, `${side}, he goes back at ${at}: ${worst.toFixed(0)} degrees in one picture, ${where}`); }
+});
+
+test('the punch that knocks him down goes all the way round, though the rules have already stopped it', () => {
+  const A = body('p_nino'), B = body('bullone'), a = new Animator(A, { seed: 1 }), b = new Animator(B, { seed: 2 }); a.place(0, 0, 0); b.place(0, 1.24, Math.PI);
+  const p = { who: 'p', st: 9, stMax: 9, lead: 'L', act: null }, f = { who: 'f', st: 9, stMax: 9, lead: 'L', act: null }, c = [], step = () => { a.update(1 / 120, p, b); b.update(1 / 120, f, a); c.push(a.rig.anchor.fistL.x * 100); };
+  for (let i = 0; i < 60; i++) step(); p.act = { k: 'punch', type: 'hook', side: 'L', t: 0, hit: 0.24, end: 0.52, opt: {}, id: 1 }; while (p.act.t < 0.24) { step(); p.act.t += 1 / 120; }
+  p.act = null; b.drop({ type: 'hook', side: 'L' }); const n = c.length; for (let i = 0; i < 90; i++) step();
+  const past = -Math.min(...c.slice(n)); assert.ok(past > 10, `the glove goes ${past.toFixed(0)} cm past the middle`); assert.ok(Math.abs(c.at(-1) - c[58]) < 8, 'and he is back on guard');
+});
+
+test('a hook turns the head first, the shoulders after it, to the side the glove goes to', () => {
+  for (const side of 'LR') { let head = [0, 0], chest = [0, 0], zero = null; const s = side === 'L' ? 1 : -1;
+    hook('bullone', side, false, (ms, a, b) => { const y = b.base.yaw * 57.3, h = wrap(yaw(b.rig.q.head) - y), c = wrap(yaw(b.rig.q.chest) - y); if (ms < 0) zero = [h, c]; else { if ((h - zero[0]) * s > head[0]) head = [(h - zero[0]) * s, ms]; if ((c - zero[1]) * s > chest[0]) chest = [(c - zero[1]) * s, ms]; } });
+    assert.ok(head[0] > 25 && head[0] < 75 && chest[0] > 8, `${side}: head ${head[0].toFixed(0)}, chest ${chest[0].toFixed(0)} degrees`); assert.ok(head[1] < 110 && chest[1] > head[1] + 15, `${side}: head at ${head[1].toFixed(0)} ms, chest at ${chest[1].toFixed(0)}`);
   }
 });
 

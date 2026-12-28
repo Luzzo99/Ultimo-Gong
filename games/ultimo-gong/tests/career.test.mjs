@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Career, GEAR, DRILLS, PRIZES, farther, item, repair } from '../web/src/career.js';
 import { GOALS, LEVELS, PAY, STEP, TRAINS } from '../web/src/games.js';
 import { FOES, CIRCUITS } from '../web/src/roster.js';
+import { parseSigns } from '../web/src/thumbs.js';
 
 const memory = (first = null) => { const m = { v: first, n: 0, read: () => m.v, write: (s) => { m.v = JSON.parse(JSON.stringify(s)); m.n++; } }; return m; };
 const born = (extra = {}) => new Career(memory({ v: 1, id: 'p_nino', name: 'Nino', ...extra }));
@@ -78,9 +79,9 @@ test('a career survives being closed and opened again', () => {
   const m = memory({ v: 1, id: 'p_malik', name: 'Malik' }), a = new Career(m); a.settle(FOES[0], KO); a.train(work('mitts', 77, { level: 2, stars: 5 })); a.buy('t_mare'); a.combo('Uno-Due'); a.s.set.shake = 0; a.save();
   assert.deepEqual(new Career(m).s, a.s); a.reset(); const b = new Career(m); assert.equal(b.started, false); assert.equal(b.s.set.shake, 0); assert.equal(b.s.purse, 0);
 });
-test('every gear item is complete and has a price that the career can pay', () => {
+test('every gear item is complete, and the prizes of the gym change something', () => { // that the career can pay for all of it: economy.test.mjs
   const ids = new Set(); for (const g of GEAR) { assert.ok(!ids.has(g.id)); ids.add(g.id); assert.ok(g.name && g.look && g.slot); assert.equal(item(g.id), g); }
-  assert.ok(PRIZES.every((g) => GEAR.includes(g) && Object.keys(g.perks).length)); assert.ok(FOES.reduce((a, f) => a + f.purse, 0) > GEAR.reduce((a, g) => a + g.price, 0) * 0.6);
+  assert.ok(PRIZES.every((g) => GEAR.includes(g) && Object.keys(g.perks).length));
 });
 test('a save is written only when something has changed', () => {
   const m = memory(), c = new Career(m); c.save(); assert.equal(m.n, 0);
@@ -100,9 +101,13 @@ test('starting over wins over the career it deletes, on every device', () => {
   const d = new Career(memory(JSON.parse(JSON.stringify(old)))); d.adopt(fresh); assert.equal(d.s.name, 'Malik'); assert.equal(d.s.beaten.length, 0);
 });
 
+test('the line between the two halves stays where he had put it: it used to be the share of the legs, whichever side they were on', () => {
+  const at = (set, more = {}) => +repair({ v: 1, id: 'p_nino', name: 'Nino', set: { ctrl: 1, ...set }, ...more }).set.tSplit.toFixed(3); assert.equal(at({ tSwap: true, tSplit: 0.35 }), 0.65); assert.equal(at({ tSwap: true, tSplit: 0.6 }), 0.4); assert.equal(at({ tSwap: true }), 0.5); assert.equal(at({ tSwap: false, tSplit: 0.35 }), 0.35);
+  const once = repair({ v: 1, id: 'p_nino', set: { ctrl: 1, tSwap: true, tSplit: 0.35 } }); assert.equal(repair(JSON.parse(JSON.stringify(once))).set.tSplit, 0.65, 'once'); assert.equal(at({ tSwap: true, tSplit: 0.35 }, { halves: false }), 0.35, 'what he has chosen here is what he gets');
+});
 test('a career from before the gestures hears about them, and loses nothing', () => {
-  const old = repair({ v: 1, id: 'p_nino', name: 'Nino', lesson: true, legs: true, pad: true, fights: 7, advice: 4, beaten: ['bullone', 'metronomo'], rec: { w: 2, l: 5, d: 0, ko: 1 }, set: { music: 0.4, grip: 1 } });
-  assert.deepEqual([old.swipe, old.advice, old.set.music, old.set.sweep, old.lesson, old.fights, old.beaten.length], [false, 10, 0.4, 1, true, 7, 2]); assert.ok(!('grip' in old.set) && !('legs' in old) && !('pad' in old), 'what is gone leaves no trace');
+  const old = repair({ v: 1, id: 'p_nino', name: 'Nino', lesson: true, legs: true, pad: true, fights: 7, advice: 4, beaten: ['bullone', 'metronomo'], rec: { w: 2, l: 5, d: 0, ko: 1 }, set: { music: 0.4, grip: 1, sweep: 2, tMap: 'down:bodyR,long:upperL,up:cross', tSwap: true, tHold: 180 } });
+  assert.deepEqual([old.swipe, old.halves, old.advice, old.set.music, old.set.tSwap, old.set.tHold, old.lesson, old.fights, old.beaten.length], [false, false, 10, 0.4, true, 180, true, 7, 2]); assert.deepEqual(parseSigns(old.set.tMap), {}, 'signs that are no more'); assert.ok(!('grip' in old.set) && !('legs' in old) && !('pad' in old), 'what is gone leaves no trace');
   const done = repair({ ...old, swipe: true, advice: 8 }); assert.deepEqual([done.swipe, done.advice], [true, 8]); assert.ok(repair({ swipe: false, advice: -4 }).advice >= 0); assert.equal(repair(null).advice, 3);
-  const m = memory(done), c = new Career(m); c.s.set.sweep = 2; c.save(); const r = repair(m.v); assert.deepEqual([r.swipe, r.advice, r.set.sweep], [true, 8, 2]); assert.equal(repair({ ...done, set: { sweep: 9 } }).set.sweep, 2); assert.equal(repair({ ...done, swipe: false }).advice, 8, 'told once');
+  const m = memory(done), c = new Career(m); c.s.set.tFlick = 1.2; c.s.set.tMap = 'outL:bodyL'; c.s.halves = true; c.save(); const r = repair(m.v); assert.deepEqual([r.swipe, r.halves, r.advice, r.set.tFlick, r.set.tMap], [true, true, 8, 1.2, 'outL:bodyL']); assert.equal(repair({ ...done, set: { tFlick: 9 } }).set.tFlick, 1.4); assert.equal(repair({ ...done, swipe: false }).advice, 8, 'told once');
 });

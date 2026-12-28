@@ -22,6 +22,7 @@ export class NetMatch extends Match {
     this.shown = new Set(); // beginnings already seen here
     this.heard = [];       // what the server says has happened, waiting to be shown
     this.picture = null;   // the server's last state, as it travels
+    this.known = 0;        // and its clock, in ticks
     this.want = { r: 0, f: 0 };
     this.paused = false; this.replay = false;
     this.rtt = 0.12; this.margin = 4; this.drift = 0; this.beat = 0;
@@ -76,7 +77,7 @@ export class NetMatch extends Match {
     restore(this, state);
     this.sent = this.sent.filter((o) => o.n > ack);
     if (slack !== undefined && slack !== null) this.margin = slack < 1 ? Math.min(40, this.margin + Math.min(6, 1 - slack)) : slack > 8 ? Math.max(2, this.margin - 1) : this.margin;
-    const known = this.ticks, ideal = known + Math.min(90, Math.round(this.rtt / DT) + this.margin), far = now < known || Math.abs(now - ideal) > 12;
+    const known = (this.known = this.ticks), ideal = known + Math.min(90, Math.round(this.rtt / DT) + this.margin), far = now < known || Math.abs(now - ideal) > 12;
     const until = far ? ideal : now; this.drift = far ? 0 : Math.trunc((ideal - now) / 2);
     this.replay = true;
     let i = 0; const due = () => { while (i < this.sent.length && this.sent[i].k <= this.ticks) { const o = this.sent[i++]; this.play(o.c, o.n); } };

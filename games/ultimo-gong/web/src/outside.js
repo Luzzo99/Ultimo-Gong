@@ -3,6 +3,7 @@
 import { shell } from './bridge.js';
 import { Banner } from './ads.js';
 import { owed } from './clips.js';
+import { tune } from './economy.js';
 import { metrics } from './metrics.js';
 import { Privacy } from './privacy.js';
 import { Remote } from './remote.js';
@@ -15,7 +16,7 @@ const root = () => document.documentElement.style;
 
 export class Outside {
   constructor(app) {
-    Object.assign(this, { app, bridge: shell, keyboard: false, edges: {}, at: '', last: '', deep: null, asleep: false, late: false, wait: 0, tries: 0 }); this.remote = new Remote({ told: () => this.heard() }); this.privacy = new Privacy(app); this.banner = new Banner(shell, { lay: (px) => { root().setProperty('--ad', `${px}px`); document.documentElement.classList.toggle('ad', px > 0); } });
+    Object.assign(this, { app, bridge: shell, keyboard: false, edges: {}, at: '', last: '', deep: null, asleep: false, late: false, wait: 0, tries: 0 }); this.remote = new Remote({ told: () => this.heard() }); tune(this.remote.c.career); this.privacy = new Privacy(app); this.banner = new Banner(shell, { lay: (px) => { root().setProperty('--ad', `${px}px`); document.documentElement.classList.toggle('ad', px > 0); } });
     if (shell.inside) this.insets(shell.host.insets || {}); app.ads.limit(this.remote.ads);
   }
   /** Real money may be spoken of. */
@@ -25,15 +26,21 @@ export class Outside {
   /** Why, for whoever knocks at a door that was drawn before. */
   get why() { return this.remote.old(shell.host) ? T.notice.old[1] : T.notice.shut; }
 
+  /** The server is asked as soon as the game is opened: where there is something on the main page, or advertisements, that it may have stopped or opened again. What it said the last time has no say in this, or a door once shut would stay shut. */
+  get early() { const A = this.app; return shell.inside || !!A.traded || !!A.ads.net; }
+
   /** Once the title is on the screen. */
   start() {
-    const B = shell, A = this.app; this.remote.ask(); if (!B.inside) return; new MutationObserver(() => { if (this.late) return; this.late = true; queueMicrotask(() => { this.late = false; this.seen(); }); }).observe(A.ui.host, { childList: true, subtree: true });
+    const B = shell, A = this.app; if (this.early) this.remote.ask(); if (!B.inside) return; // with the live fights alone, in a browser, only whoever opens the page of Multiplayer calls the server: App.post()
+    new MutationObserver(() => { if (this.late) return; this.late = true; queueMicrotask(() => { this.late = false; this.seen(); }); }).observe(A.ui.host, { childList: true, subtree: true });
     B.hear('app.insets', (d) => { this.insets(d); A.layout(); this.look(); }); B.hear('app.back', () => this.back()); B.hear('app.pause', () => { this.asleep = true; A.away(); }); B.hear('app.resume', () => { this.asleep = false; A.back(); this.remote.ask(); this.soon(); }); B.hear('store.update', (d) => this.sold(d));
     B.hello().then((r) => { if (r.insets || r.keyboard !== undefined) { this.insets({ ...r.insets, keyboard: r.keyboard }); A.layout(); } this.seen(); }); addEventListener('resize', () => this.look()); addEventListener('online', () => this.soon()); for (const k of ['focusin', 'focusout']) addEventListener(k, () => setTimeout(() => this.look(), 0)); this.sweep();
   }
   insets(d) { for (const k in SIDES) if (Number.isFinite(d[k])) { this.edges[k] = Math.max(0, Math.min(200, d[k])); root().setProperty(SIDES[k], `${this.edges[k]}px`); } if (typeof d.keyboard === 'boolean') this.keyboard = d.keyboard; }
+  /** What the server says of the numbers of the career (economy.js). Never in the middle of a fight or of an exercise: then they wait for the next page of the menu, hub() in main.js. */
+  numbers() { this.unheard = !CALM.includes(this.app.mode); if (!this.unheard) tune(this.remote.c.career); }
   /** The server has said something new. */
-  heard() { this.app.ads.limit(this.remote.ads); this.look(); if (this.app.mode === 'menu' && this.page === 'home') this.app.ui.strip(); } // under a question too: it is the only time that it is drawn
+  heard() { this.numbers(); this.app.ads.limit(this.remote.ads); this.look(); if (this.app.mode === 'menu' && this.page === 'home') this.app.ui.strip(); this.app.heardLive(); } // under a question too: it is the only time that it is drawn
 
   // ---- the page on the screen -----------------------------------------------------------------------
   get root() { return this.app.ui.root; }
@@ -93,9 +100,9 @@ export class Outside {
   }
 
   // ---- what the server has to tell, on the main page ---------------------------------------------------------
-  /** The one line that there is room for: a version that is too old first, then what is going on, what is on offer, the news. Null: nothing, as nearly always. */
+  /** The one line that there is room for: a version that is too old first, then what is going on, what is on offer, the news. Null: nothing, as nearly always. What is going on pays in Coins, and what is on offer is in the shop of the account: only where there is one. */
   get notice() {
-    const N = T.notice, R = this.remote; if (R.old(shell.host)) return { k: 'old', title: N.old[0], text: N.old[1] }; const e = R.live('events')[0]; if (e) return { k: 'event', ...e }; const o = !this.shut && this.app.friend.offered && R.live('offers')[0]; if (o) return { k: 'offer', ...o, title: o.title || N.offer, text: o.text || (o.off ? N.off(o.off) : ''), go: true }; const n = R.live('news')[0]; return n ? { k: 'news', ...n } : null;
+    const N = T.notice, R = this.remote; if (R.old(shell.host)) return { k: 'old', title: N.old[0], text: N.old[1] }; const e = this.app.accounts && R.live('events')[0]; if (e) return { k: 'event', ...e }; const o = this.app.accounts && R.live('offers')[0]; if (o) return { k: 'offer', ...o, title: o.title || N.offer, text: o.text || (o.off ? N.off(o.off) : ''), go: true }; const n = R.live('news')[0]; return n ? { k: 'news', ...n } : null;
   }
   /** That line, or ''. */
   strip() { const n = this.notice; if (!n) return ''; if (n.k === 'offer' && this.last !== n.id) { this.last = n.id; metrics.log('offer_view', { offer_id: n.id }); } const does = n.go ? 'market' : n.url ? 'notice' : ''; return `<${does ? `button data-a="${does}"${n.url && !n.go ? ` data-v="${esc(n.url)}"` : ''}` : 'div role="status"'} class="strip" data-kind="${n.k}"><img src="assets/icon.png" alt=""><span class="grow"><b>${esc(n.title)}</b><span>${esc(n.text)}</span></span>${does ? `<span class="cta">${n.go ? T.notice.go : T.notice.open}</span>` : ''}</${does ? 'button' : 'div'}>`; }

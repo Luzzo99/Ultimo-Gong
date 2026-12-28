@@ -52,17 +52,17 @@ export const current = (base, cap, pts = {}) => Object.fromEntries(STATS.map((k)
 export function engine(st, perks = {}, recipes = []) {
   const up = (k) => st[k] - START, lv = (k) => up(k) / 5;
   const S = playerSpec({ power: lv('power'), speed: lv('speed'), wind: lv('stamina'), chin: lv('chin') }, perks);
-  S.regen = 1 + lv('recovery') * 0.05;
+  const D = perks.dodge || 0; S.regen = (1 + lv('recovery') * 0.05) * (1 + (perks.recovery || 0));
   S.guardMax += lv('defense') * 1.25;
   return Object.assign(S, {
-    aim: up('accuracy') * 0.003, // share that is recovered of a glancing blow, or of one from the wrong distance
+    aim: up('accuracy') * 0.003 + (perks.precision || 0), // share that is recovered of a glancing blow, or of one from the wrong distance
     cost: 1 - up('technique') * 0.002, // breath a punch takes
     combo: 1 + up('technique') * 0.004, // what a combination adds
     leak: 1 - up('defense') * 0.003, // damage that goes through the gloves
-    slip: 1 + up('evasion') * 0.002, // how far the head goes in a dodge
-    window: 1 + up('evasion') * 0.003, // how long a perfect dodge and a parry forgive
-    dodge: 1 - up('evasion') * 0.002, // breath a dodge takes
-    steady: 1 - up('balance') * 0.003, // balance lost when hit, or when missing
+    slip: (1 + up('evasion') * 0.002) * (1 + D * 0.67), // how far the head goes in a dodge
+    window: (1 + up('evasion') * 0.003) * (1 + D), // how long a perfect dodge and a parry forgive
+    dodge: (1 - up('evasion') * 0.002) * (1 - D * 0.67), // breath a dodge takes
+    steady: (1 - up('balance') * 0.003) * (1 - (perks.balance || 0)), // balance lost when hit, or when missing
     recipes,
   });
 }

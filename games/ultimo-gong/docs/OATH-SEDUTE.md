@@ -1,7 +1,7 @@
 # OATH OF THE RING – Sette sedute ogni 60 minuti: il server
 
-Note per chi programma. Tutto è scritto e provato su questo computer, ma **spento**: finché `SERVER` in
-`web/src/netcfg.js` è vuoto, in palestra la voce «Allenamento online» non compare e la carriera continua ad avere le
+Note per chi programma. Tutto è scritto e provato su questo computer, ma **spento**: finché in
+`web/src/netcfg.js` `SERVER` è vuoto o `ACCOUNTS` è `false`, in palestra la voce «Allenamento online» non compare e la carriera continua ad avere le
 sedute dei suoi incontri. **Nessun pagamento è collegato**: le gemme esistono solo come numeri sul server.
 
 ## Chi decide

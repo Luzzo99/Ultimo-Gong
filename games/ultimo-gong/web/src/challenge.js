@@ -22,13 +22,13 @@ export const FORMAT = 2;
 /** Ids by number. New things go at the end, always, and nothing ever leaves: the texts already sent count on these places. */
 export const FACES = ['p_nino', 'p_malik', 'p_kenji', 'p_rocco'];
 export const KIT = {
-  gloves: ['g_base', 'g_molo', 'g_banco', 'g_notte', 'g_oro', 'g_ada', 'g_maestro', 'g_petto', 'g_stelle', 'g_mondo', 'g_gesso'],
-  shorts: ['t_base', 't_mare', 't_fuoco', 't_scacco', 't_velluto', 't_gesso', 't_costole', 't_intatto', 't_marea', 't_cinque', 't_catena', 't_carbone', 't_leggenda'],
-  boots: ['b_base', 'b_bianchi', 'b_radici', 'b_scena', 'b_corda', 'b_novanta', 'b_lanterne', 'b_luci', 'b_gesso'],
-  socks: ['k_none', 'k_gesso', 'k_carbone', 'k_molo', 'k_faro', 'k_tre', 'k_dodici'],
-  wraps: ['w_base', 'w_nere', 'w_rosse', 'w_mare', 'w_oro'],
-  guard: ['m_base', 'm_rosso', 'm_blu', 'm_verde', 'm_cinque'],
-  band: ['a_none', 'a_corda', 'a_canapa', 'a_notte', 'a_campana'],
+  gloves: ['g_base', 'g_molo', 'g_banco', 'g_notte', 'g_oro', 'g_ada', 'g_maestro', 'g_petto', 'g_stelle', 'g_mondo', 'g_gesso', 'g_ottone', 'g_maestrale', 'g_incudine', 'g_bora', 'g_rintocco'],
+  shorts: ['t_base', 't_mare', 't_fuoco', 't_scacco', 't_velluto', 't_gesso', 't_costole', 't_intatto', 't_marea', 't_cinque', 't_catena', 't_carbone', 't_leggenda', 't_ottone', 't_maestrale', 't_incudine', 't_bora', 't_rintocco'],
+  boots: ['b_base', 'b_bianchi', 'b_radici', 'b_scena', 'b_corda', 'b_novanta', 'b_lanterne', 'b_luci', 'b_gesso', 'b_ottone', 'b_maestrale', 'b_incudine', 'b_bora', 'b_rintocco'],
+  socks: ['k_none', 'k_gesso', 'k_carbone', 'k_molo', 'k_faro', 'k_tre', 'k_dodici', 'k_sale', 'k_brace'],
+  wraps: ['w_base', 'w_nere', 'w_rosse', 'w_mare', 'w_oro', 'w_lino', 'w_brace'],
+  guard: ['m_base', 'm_rosso', 'm_blu', 'm_verde', 'm_cinque', 'm_viola', 'm_fumo'],
+  band: ['a_none', 'a_corda', 'a_canapa', 'a_notte', 'a_campana', 'a_sale', 'a_brace'],
 };
 export const TEN = ['power', 'speed', 'accuracy', 'technique', 'defense', 'evasion', 'stamina', 'recovery', 'balance', 'chin']; // the order in the text, whatever stats.js does with its own
 export const COMBO = ['', 'unodue', 'unoduegancio', 'bassoalto', 'altobasso', 'montagna', 'campana'];
@@ -99,7 +99,9 @@ export function find(text) {
     if (k !== 'newer') k = 'broken';
   }
   if (k !== 'none') return { k };
-  const live = (/[?&]sfida=([A-Z]{6})(?![A-Z0-9])/i.exec(t) || /^\s*([A-Z]{6})\s*$/i.exec(t) || [])[1]?.toUpperCase(); return live && CODE.test(live) ? { k: 'live', code: live } : { k: /[#?&]sfida=./i.test(t) ? 'broken' : 'none' };
+  const alone = [...t.matchAll(/(?:^|[^\p{L}\p{N}])([A-HJ-NP-Z]{6})(?![\p{L}\p{N}])/gu)]; // six capitals standing by themselves in a sentence of his own («il codice è …»), if nothing else in it could be one
+  const live = (/[?&]sfida=([A-Z]{6})(?![A-Z0-9])/i.exec(t) || /codice della sfida:?\s*([A-Z]{6})(?![A-Z0-9])/i.exec(t) || /^[^A-Z0-9]*([A-Z]{6})[^A-Z0-9]*$/i.exec(t) || [])[1]?.toUpperCase() || (alone.length === 1 ? alone[0][1] : ''); // in the link, in the words of the invitation (T.net.invite), or by itself, also between quotes
+  return live && CODE.test(live) ? { k: 'live', code: live } : { k: /[#?&]sfida=./i.test(t) ? 'broken' : 'none' };
 }
 const mine = () => (globalThis.top === globalThis.self ? pageUrl() : ''); // a page inside another one has an address that is not good for a friend
 /** The address that opens the game with this challenge, or '' where there is none that another device could open: an app when the game has no public address, a computer of one's own. */

@@ -79,28 +79,30 @@ Su `localhost` la copia per giocare senza rete è spenta, così ogni modifica si
 
 ## Comandi
 
-Durante l'incontro ci sono due soli pulsanti: **Guardia** a sinistra, da tenere premuta, e **Schivata** a destra, un tocco. La schivata parte solo da lì. Tutto il resto è gesto e conta il movimento, non il punto in cui lo fai. Metà sinistra dello schermo: le gambe. Metà destra: i pugni.
+Ogni lato dello schermo è una mano: il pollice sinistro tira con la sinistra, il destro con la destra. In basso ci sono due pulsanti fissi, per difendersi: **Parata** a sinistra, da tenere premuta, e **Schivata** a destra, un tocco. La schivata parte solo da lì. In combattimento i piedi vanno da soli; quando vuoi, comandi tu.
 
 | Tocco | Tastiera | Controller | Effetto |
 | --- | --- | --- | --- |
-| Pollice sinistro: trascina | WASD | Levetta sinistra | Passi in ogni direzione, piano o veloce |
-| Pollice destro: un tocco | J (L per i mancini) | Quadrato / X | Jab |
-| Scorri in avanti, corto | L (J) | Triangolo / Y | Diretto |
-| Scorri in diagonale, corto | U / O | Croce / A, Cerchio / B | Gancio sinistro o destro |
-| Scorri in avanti, lungo | K / I | R1 / RB tenuto + un pugno | Montante |
-| Scorri in diagonale, lungo | K / I | R1 / RB tenuto + un gancio | Montante sinistro o destro |
-| Pulsante Schivata; il lato lo dice il pollice sinistro, o il guantone che arriva | Q / E | Croce direzionale di lato, o L1 / LB con la levetta di lato | Schivata laterale |
-| Pollice sinistro indietro, e pulsante Schivata | B | Croce direzionale in giù, o L1 / LB a levetta ferma | Arretramento rapido |
-| Pulsante Guardia; oppure tieni premuto | Spazio | R2 / RT | Guardia; tenuta, carica il prossimo pugno |
-| Scorri in giù | M / . | L2 / LT tenuto + un pugno | Colpo al corpo |
-| Tieni premuto e scendi | Maiusc | L2 / LT | Guardia bassa |
-| Sinistro in avanti, e pulsante Schivata | Z / X, o W + Q / E | Levetta in avanti + L1 / LB | Perno |
-| Il pulsante che compare sopra la Schivata, oppure giù e su senza staccare | F o Invio | Croce direzionale in su, o R1 + L2 | Contrattacco speciale, mossa finale o, a grinta piena, colpo firma |
+| Tocca il lato sinistro | J | Quadrato / X (mano davanti) | Diretto sinistro |
+| Tocca il lato destro | L | Triangolo / Y (l'altra mano) | Diretto destro |
+| Lato sinistro, scorri verso destra | U | Croce / A | Gancio sinistro |
+| Lato destro, scorri verso sinistra | O | Cerchio / B | Gancio destro |
+| Lato sinistro, scorri in su | K | R1 / RB tenuto + un pugno | Montante sinistro |
+| Lato destro, scorri in su | I | R1 / RB tenuto + un pugno | Montante destro |
+| Lato sinistro, scorri in giù | M | L2 / LT tenuto + un pugno | Pugno basso sinistro |
+| Lato destro, scorri in giù | . | L2 / LT tenuto + un pugno | Pugno basso destro |
+| Pulsante Parata, tenuto premuto | Spazio | R2 / RT | Parata; tenuta, carica il prossimo pugno |
+| Due tocchi sulla Parata, il secondo tenuto | Maiusc | L2 / LT | Guardia bassa |
+| Pulsante Schivata; il lato lo dice il pollice che cammina, o il guantone che arriva | Q / E | Croce direzionale di lato, o L1 / LB con la levetta di lato | Schivata laterale |
+| Pollice sinistro fermo un attimo, poi trascina | WASD | Levetta sinistra | Passi in ogni direzione, piano o veloce |
+| Trascina indietro, e pulsante Schivata | B | Croce direzionale in giù, o L1 / LB a levetta ferma | Arretramento rapido |
+| Trascina in avanti, e pulsante Schivata | Z / X, o W + Q / E | Levetta in avanti + L1 / LB | Perno |
+| Il pulsante che compare sopra la Schivata | F o Invio | Croce direzionale in su, o R1 + L2 | Contrattacco speciale, mossa finale o, a grinta piena, colpo firma |
 | Tocca il tempo, in alto al centro | Esc o P | Options / Menu | Pausa |
 
-Guardia alzata all'ultimo istante: il pugno viene deviato e l'avversario resta scoperto. I controller (DualShock 4, DualSense, Xbox e gli altri Bluetooth) si collegano dal dispositivo e funzionano appena premi un pulsante; in **Impostazioni > Controlli** scegli fra Touch invisibile, Touch su misura, Controller e Ibrida, cambi sensibilità, zone, funzione di ogni gesto e di ogni pulsante.
+Parata alzata all'ultimo istante: il pugno viene deviato e l'avversario resta scoperto. I controller (DualShock 4, DualSense, Xbox e gli altri Bluetooth) si collegano dal dispositivo e funzionano appena premi un pulsante; in **Impostazioni > Controlli** scegli fra Touch invisibile, Touch su misura, Controller e Ibrida, cambi sensibilità, zone, funzione di ogni gesto e di ogni pulsante.
 
-Se i diretti escono montanti, o il contrario, la lunghezza si regola in **Impostazioni > Controlli > Montante**. La lezione di Ada la misura da sola. I menu si usano con il tocco, la tastiera o il controller.
+Verso il bordo dello schermo non c'è nessun pugno, e un pollice fermo non fa niente. I passi automatici si spengono in **Impostazioni > Controlli**. I menu si usano con il tocco, la tastiera o il controller.
 
 **Telecamera**
 
@@ -116,11 +118,11 @@ In **Impostazioni > Telecamera** c'è anche il ring visto dall'alto, su cui tras
 
 Come leggere l'avversario: guantone arancio, schiva dal lato opposto o para; blu, colpo al corpo, guardia bassa o schiva; rosso, sfonda la guardia, schiva e basta. Quando la luce sbianca il pugno è partito e non ti segue più. I ganci prendono chi schiva verso il guantone che arriva. Le finte non si accendono.
 
-Dopo una bella schivata si accende il guantone giusto: quel contrattacco vale di più. Il pulsante che compare quando una mossa è possibile, le sequenze e le combinazioni personali sono in [docs/DUAL-THUMB.md](docs/DUAL-THUMB.md); guardia, schivata, mosse speciali e finali in [docs/FIGHTFLOW.md](docs/FIGHTFLOW.md). Tutti i gesti, i controller e le misure sono in [docs/COMANDI-4.md](docs/COMANDI-4.md); la storia dei gesti in [docs/COMANDI-3.md](docs/COMANDI-3.md).
+Dopo una bella schivata si accende il guantone giusto: quel contrattacco vale di più. Il pulsante che compare quando una mossa è possibile, le sequenze e le combinazioni personali sono in [docs/DUAL-THUMB.md](docs/DUAL-THUMB.md); guardia, schivata, mosse speciali e finali in [docs/FIGHTFLOW.md](docs/FIGHTFLOW.md). I comandi sullo schermo e le loro misure sono in [docs/COMANDI-5.md](docs/COMANDI-5.md); i controller in [docs/COMANDI-4.md](docs/COMANDI-4.md); la storia dei gesti in [docs/COMANDI-3.md](docs/COMANDI-3.md).
 
 ## Il menu principale
 
-Un palazzetto in 3D con sei scene che si alternano e il tuo pugile in primo piano. Otto voci: Carriera, Combattimento rapido, Multiplayer (sfida un amico con un messaggio), Allenamento, Personalizzazione pugile, Classifiche, Negozio, Impostazioni. Scene, file e misure sono in [docs/MENU.md](docs/MENU.md).
+Un palazzetto in 3D con sei scene che si alternano e il tuo pugile in primo piano. Otto voci: Carriera, Combattimento rapido, Multiplayer (gioca con un amico, dal vivo o con un messaggio), Allenamento, Personalizzazione pugile, Classifiche, Negozio, Impostazioni. Scene, file e misure sono in [docs/MENU.md](docs/MENU.md).
 
 ## Il tuo pugile
 

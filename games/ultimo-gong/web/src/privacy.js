@@ -1,6 +1,6 @@
 // What has to be asked before anything leaves the phone, and the page where the answers can be changed. The questions exist only inside an app, that can show advertisements, count and sell; they come in this order, once, and
 // only over the menu: how old he is, the consent to the advertisements (the window of Google, that the app opens), the statistics. Under fourteen there is nothing else to ask: no advertisements, no statistics, no real money.
-// The page is in the settings, inside an app or where there is a server; elsewhere nothing leaves the phone, and there is nothing to say.
+// The page is in the settings, inside an app or where there is a server; elsewhere nothing leaves the phone, and there is nothing to say. With the live fights alone it says what goes to the server for those: the policy and the terms speak of accounts and purchases.
 import { shell } from './bridge.js';
 import { btn, head, seg } from './bits.js';
 import { esc } from './hud.js';
@@ -22,7 +22,9 @@ export class Privacy {
   /** Real money may be spoken of: in an app, only after he has said that he is fourteen or more. */
   get money() { return !this.bridge.inside || this.s.age === 'teen' || this.s.age === 'adult'; }
   /** The page has something to say. */
-  get shown() { return this.bridge.inside || !!this.app.friend?.offered || !!this.app.member; }
+  get shown() { return this.papers || !!this.app.friend?.offered; }
+  /** The policy and the terms are about something that is here. */
+  get papers() { return this.bridge.inside || !!this.app.accounts || !!this.app.member; }
   apply() { const A = this.app.ads; if (A) A.barred = this.child; if (this.asks) this.stats.allow(this.s.stats === true && !this.child && !!this.s.age); }
 
   /** Once each time that the game is opened, over the menu: whoever has gone to a fight while Google was answering is asked the rest when he is back. first: this is a good moment for whoever has never been asked. True when it has gone through all of it now. */
@@ -32,7 +34,7 @@ export class Privacy {
       if (fresh) { const L = P.age; this.put({ age: await this.choose(`<h2>${L.title}</h2><p>${L.say}</p>${AGES.map((k) => btn('prv', L.bands[k], 'wide', `say:${k}`)).join('')}`, L.title) }); this.apply(); this.app.host?.fresh(); }
       this.done = true; if (this.child) return true;
       if (B.has('consent') && !this.asked) { let r = null; try { r = await this.hold(fresh, (e) => e.remove(), { form: false }); if (r.form === true) { if (this.app.mode !== 'menu') return (this.done = false); r = await this.hold(true, (e) => e.firstElementChild.insertAdjacentHTML('beforeend', btn('prv', T.close, 'ghost wide', 'shut'))); } this.heard(r); } catch { /* no network: what he had said the last time still holds */ } this.asked = true; }
-      if (B.has('stats') && this.s.stats === null) { if (this.app.mode !== 'menu') return (this.done = false); const L = P.stats; this.put({ stats: (await this.choose(`<h2>${L.ask}</h2><p>${L.say}</p><div class="ways">${btn('prv', L.no, '', 'say:no')}${btn('prv', L.yes, '', 'say:yes')}</div>`, L.ask)) === 'yes' }); this.apply(); }
+      if (B.has('stats') && this.s.stats === null) { if (this.app.mode !== 'menu') return (this.done = false); const L = P.stats; this.put({ stats: (await this.choose(`<h2>${L.ask}</h2><p>${L.say(!!this.app.traded)}</p><div class="ways">${btn('prv', L.no, '', 'say:no')}${btn('prv', L.yes, '', 'say:yes')}</div>`, L.ask)) === 'yes' }); this.apply(); }
       await this.advertise(); return true;
     } finally { this.busy = false; }
   }
@@ -60,9 +62,9 @@ export class Privacy {
   page() {
     const P = T.privacy, B = this.bridge, s = this.s, S = s.age && !this.child, lbl = (t) => `<h3 class="lbl">${t}</h3>`, say = (t) => `<p class="why">${t}</p>`, top = this.app.ui.root.querySelector('[data-at="privacy"] .scroll')?.scrollTop || 0, sells = this.sells, link = OWNER.support || OWNER.policy;
     this.app.ui.set(`<section class="screen solid priv" data-at="privacy">${head(P.title, 'options')}<div class="scroll">${this.asks && s.age ? say(P.band[s.age]) : ''}
-      ${S && B.has('stats') ? `<div class="opt"><span>${P.stats.title}</span>${seg('prv', [T.options.off, T.options.on], s.stats ? 1 : 0).replace(/data-v="/g, 'data-v="stats:')}</div>${say(P.stats.what)}` : ''}${S && B.has('consent') && s.options === 'required' ? `${btn('prv', P.ads, 'ghost wide', 'ads')}${say(P.adsSay)}` : ''}
-      ${lbl(P.read)}<div class="stack">${btn('prv', P.policy, 'ghost wide', 'policy')}${btn('prv', P.terms, 'ghost wide', 'terms')}${link ? btn('prv', P.help, 'ghost wide', `site:${OWNER.support ? 'support' : 'policy'}`) : ''}</div>
-      ${sells && this.money && (this.app.friend.offered || this.app.member) ? `${lbl(P.buys)}${btn('prv', T.online.market.bank.restore, 'ghost wide', 'restore')}` : ''}${this.app.member ? `${lbl(P.data)}${say(P.dataSay)}${this.customer ? say(P.customer(this.customer)) : ''}<div class="stack">${this.customer ? btn('prv', P.customerCopy, 'ghost wide', 'who') : ''}${btn('prv', P.export, 'ghost wide', 'export')}${btn('prv', P.erase, 'ghost wide', 'erase')}</div>` : ''}</div></section>`);
+      ${S && B.has('stats') ? `<div class="opt"><span>${P.stats.title}</span>${seg('prv', [T.options.off, T.options.on], s.stats ? 1 : 0).replace(/data-v="/g, 'data-v="stats:')}</div>${say(P.stats.what(!!this.app.traded))}` : ''}${S && B.has('consent') && s.options === 'required' ? `${btn('prv', P.ads, 'ghost wide', 'ads')}${say(P.adsSay)}` : ''}
+      ${this.app.friend?.offered ? `${lbl(T.net.about)}${say(T.net.sent)}${say(T.net.asks(!!this.app.host?.early))}` : ''}${this.papers ? `${lbl(P.read)}<div class="stack">${btn('prv', P.policy, 'ghost wide', 'policy')}${btn('prv', P.terms, 'ghost wide', 'terms')}` : '<div class="stack">'}${link ? btn('prv', P.help, 'ghost wide', `site:${OWNER.support ? 'support' : 'policy'}`) : ''}</div>
+      ${sells && this.money && (this.app.accounts || this.app.member) ? `${lbl(P.buys)}${btn('prv', T.online.market.bank.restore, 'ghost wide', 'restore')}` : ''}${this.app.member ? `${lbl(P.data)}${say(P.dataSay)}${this.customer ? say(P.customer(this.customer)) : ''}<div class="stack">${this.customer ? btn('prv', P.customerCopy, 'ghost wide', 'who') : ''}${btn('prv', P.export, 'ghost wide', 'export')}${btn('prv', P.erase, 'ghost wide', 'erase')}</div>` : ''}</div></section>`);
     const e = this.app.ui.root.querySelector('.scroll'); if (e) e.scrollTop = top;
   }
   /** The policy or the terms: the same words as on the pages of the server (legal.js). */
