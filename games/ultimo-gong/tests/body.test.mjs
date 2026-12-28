@@ -74,3 +74,11 @@ test('the shade between the legs of the trunks grows row by row: no line where t
   const { shortsGeometry } = await import('../web/src/gear.js'), g = shortsGeometry('metronomo'), a = g.attributes.inner, i = g.index.array, by = new Set(); for (let k = 0; k < a.count; k++) { const v = a.getX(k); assert.ok(v >= 0 && v <= 1); by.add(v.toFixed(2)); }
   assert.ok(by.size >= 6); for (let t = 0; t < i.length; t += 3) for (let e = 0; e < 3; e++) { const d = Math.abs(a.getX(i[t + e]) - a.getX(i[t + (e + 1) % 3])); assert.ok(d < 0.42, String(d)); }
 });
+
+test('sweat and blows are in the one shader of the skin: what level 4 adds is a number that it shares with the halls, never another program', async () => {
+  const { EXTRA } = await import('../web/src/quality.js'), f = make('metronomo'), m = f.skinMat, build = () => { const L = THREE.ShaderLib.physical, s = { uniforms: { ...L.uniforms }, vertexShader: L.vertexShader, fragmentShader: L.fragmentShader, defines: {} }; m.onBeforeCompile(s, {}); return s; };
+  const a = build(), key = m.customProgramCacheKey(), v = m.version, was = EXTRA.value; EXTRA.value = 1; f.sync(); const b = build(); EXTRA.value = was;
+  assert.equal(a.uniforms.uExtra, EXTRA); assert.equal(a.fragmentShader, b.fragmentShader); assert.equal(a.vertexShader, b.vertexShader); assert.equal(m.customProgramCacheKey(), key); assert.equal(m.version, v);
+  for (const w of ['if ( uExtra > 0.0 )', 'gWet = smoothstep(', 'float isle =']) assert.equal(a.fragmentShader.split(w).length, 2, w); // each is there, once: nothing that three.js renamed was left out
+  assert.ok(a.vertexShader.indexOf('if (uHit.w > 0.0)') < a.vertexShader.indexOf('#include <skinning_vertex>'), 'a blow is measured on the body at rest, where bout.js says that it landed'); assert.equal(f.skinMat.userData.u.uHit.value.w, 0, 'whoever is not hit does not move');
+});

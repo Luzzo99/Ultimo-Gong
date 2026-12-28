@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { CUT, grain, mulberry } from './gear.js';
 import { INK_GLSL } from './ink.js';
-import { BOUNCE } from './quality.js';
+import { BOUNCE, EXTRA } from './quality.js';
 import { image, loadHeight, pixels } from './relief.js';
 
 const N = 1024;
@@ -149,7 +149,7 @@ export function makeSkin(look, far = false) {
     uCut: { value: L.clothes ? 0 : L.cut ?? 1 }, uFlex: { value: new THREE.Vector2(0, 0) }, uDmg: { value: dmg }, uGrain: { value: grain() },
     uSweat: { value: 0.35 }, uSss: { value: new THREE.Vector3(0.15, 0.075, 0.05).multiplyScalar(1 - L.dark * 0.45) },
     uFlush: { value: 0 }, uHit: { value: new THREE.Vector4(0, 0, 0, 0) }, uHitP: { value: 0 }, uRim: { value: new THREE.Color(0, 0, 0) },
-    uGhost: { value: 0 }, uBounce: BOUNCE, uNear: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4()) }, uTrunks: { value: new THREE.Vector2(9, 9) },
+    uGhost: { value: 0 }, uBounce: BOUNCE, uExtra: EXTRA, uNear: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4()) }, uTrunks: { value: new THREE.Vector2(9, 9) },
     // socks and armband (wearKit): nothing on until they are said
     uSock: { value: new THREE.Vector4() }, uLeg: { value: new THREE.Vector4() }, uBand: { value: new THREE.Vector2() }, uArm0: { value: new THREE.Vector3() }, uArm1: { value: new THREE.Vector3(1, 0, 0) },
     uKit: { value: [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()] },
@@ -190,31 +190,38 @@ function patchSkin(s, u) {
   s.vertexShader = s.vertexShader
     .replace('#include <common>', `#include <common>
       attribute float ao, part; varying float vAo, vPart; varying vec2 vUv2; varying vec3 vObj; varying vec3 vObjN;
-      uniform vec4 uHit; uniform float uHitP; uniform vec2 uTrunks; uniform vec4 uNear[6]; varying vec2 vLit;
+      uniform vec4 uHit; uniform float uHitP; uniform vec2 uTrunks; uniform vec4 uNear[6]; varying vec3 vLit;
       uniform vec4 uSock; uniform vec2 uBand; uniform vec3 uArm0, uArm1;
       #ifdef CLOTHED
         uniform vec4 uWaist;
       #endif`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>
-      vAo = ao; vPart = part; vUv2 = uv; vObj = position; vObjN = normal;
+      vAo = ao; vPart = part; vUv2 = uv; vObj = position; vObjN = normal; float crest = 0.0;
+      // The blow (bout.js: where, how hard, how long ago): the glove sinks in for a twentieth of a second, then one wave runs out through the flesh and dies. Bone gives less than a belly.
+      if (uHit.w > 0.0) {
+        float hs = uHitP / 4.5, hf = clamp(uHit.w * exp(7.0 * hs) / 0.0095, 0.0, 1.0), hd = distance(position, uHit.xyz), skull = uHit.y - uTrunks.y > 0.40 ? 1.0 : 0.0;
+        float sink = smoothstep(0.0, 0.012, hs) * (1.0 - smoothstep(0.045, 0.085, hs)) * exp(-hd * hd / mix(0.0056, 0.0034, skull));
+        float out1 = (hd - 0.035 - max(hs - 0.045, 0.0) * 1.15) / 0.021; crest = exp(-out1 * out1) * smoothstep(0.045, 0.065, hs) * (1.0 - smoothstep(0.06, 0.20, hs));
+        crest *= hf * (1.0 - skull); transformed += normal * (0.005 * crest - hf * mix(0.014, 0.008, skull) * sink); // nothing comes out of a head: it would come out through his hair
+      }
       transformed -= normal * 0.020 * smoothstep(uTrunks.x + 0.015, uTrunks.x + 0.075, position.y) * smoothstep(uTrunks.y, uTrunks.y - 0.03, position.y) * step(abs(position.x), 0.30);
       if (position.y < uSock.x && abs(position.x) < 0.45) transformed += normal * 0.0028 * smoothstep(uSock.w - 0.012, uSock.w + 0.006, position.y);
       if (uBand.y > 0.0) { vec3 bp = vec3(abs(position.x), position.yz), ba = uArm1 - uArm0; float bt = dot(bp - uArm0, ba) / dot(ba, ba); if (bt > uBand.x && bt < uBand.y && length(bp - uArm0 - bt * ba) < 0.095) transformed += normal * 0.0035; }
       #ifdef CLOTHED
         if (part < 0.5) transformed += normal * uWaist.z * (1.0 - smoothstep(uWaist.w - 0.012, uWaist.w, position.y)) * (1.0 - smoothstep(uTrunks.x + 0.015, uTrunks.x + 0.075, position.y) * smoothstep(uTrunks.y + 0.075, uTrunks.y + 0.04, position.y) * step(abs(position.x), 0.30)) * (1.0 + 0.55 * sin(position.y * 71.0 + position.x * 23.0) * sin(position.x * 47.0 - position.y * 19.0 + position.z * 31.0));
       #endif`)
-    // Impact ripple: skin and fat travel away from the glove for a few frames.
     .replace('#include <skinning_vertex>', `#include <skinning_vertex>
-      if (uHit.w > 0.0) { float hd = distance(transformed, uHit.xyz); transformed += normalize(transformed - uHit.xyz + 1e-4) * sin(hd * 90.0 - uHitP * 26.0) * exp(-hd * 14.0) * uHit.w; }
       { // what comes near him (fists, forearms, head: balls in the world) takes the light of the hall away from the skin that looks at it; the floor gives some back to what looks down
         vec3 wn = normalize(objectNormal); float free = 1.0;
         for (int i = 0; i < 6; i++) { vec3 nd = uNear[i].xyz - transformed; float nl = length(nd) + 1e-4; free *= 1.0 - 0.8 * clamp(dot(wn, nd) / nl * 1.25 + 0.05, 0.0, 1.0) * (1.0 - smoothstep(uNear[i].w * 1.05, uNear[i].w * 2.6 + 1e-3, nl)); }
-        vLit = vec2(free, (0.5 - 0.5 * wn.y) * exp(-1.6 * max(transformed.y, 0.0))); }`);
+        // Where he sweats first: forehead and temples, the top of the shoulders, down the middle of the chest, the small of the back; last the arms and the legs.
+        float wy = position.y - uTrunks.y, mid = exp(-position.x * position.x * 190.0), wet = mix(0.28 + smoothstep(0.02, 0.12, wy) * (0.16 + 0.34 * mid * smoothstep(0.1, 0.6, abs(normal.z)) + 0.26 * smoothstep(0.15, 0.75, normal.y) * smoothstep(0.24, 0.34, wy)), 0.66, part);
+        vLit = vec3(free, (0.5 - 0.5 * wn.y) * exp(-1.6 * max(transformed.y, 0.0)), wet + crest * 0.35); }`);
   s.fragmentShader = s.fragmentShader
     .replace('#include <common>', `#include <common>
       uniform sampler2D uHead, uTint, uRelief, uDmg, uGrain; uniform float uSweat, uFlush, uGhost, uCut; uniform vec2 uFlex; uniform vec3 uSss, uRim, uSkin, uAreola; uniform vec4 uFuzz; vec4 gRel; float gCave;
       uniform vec4 uSock, uLeg; uniform vec2 uBand; uniform vec3 uArm0, uArm1, uKit[4]; float gKit; ${CUT}
-      varying float vAo, vPart; varying vec2 vUv2; varying vec3 vObj; varying vec3 vObjN; varying vec2 vLit; uniform vec3 uBounce; float gWet; float gBlood;
+      varying float vAo, vPart; varying vec2 vUv2; varying vec3 vObj; varying vec3 vObjN; varying vec3 vLit; uniform vec3 uBounce; uniform float uExtra; float gWet; float gBlood;
       ${HEAD_GLSL}
       #ifdef CLOTHED
         uniform vec3 uCloth4[4]; uniform vec4 uWaist; float gCloth;
@@ -273,10 +280,11 @@ function patchSkin(s, u) {
         }
       }`)
     .replace('#include <roughnessmap_fragment>', `
-      float patchy = texture2D(uGrain, guv * 0.13).a;
       vec4 gd = texture2D(uGrain, guv * 0.55 + 0.37); float drops = smoothstep(0.62, 0.92, gd.a) * smoothstep(0.35, 0.9, uSweat);
-      gWet = clamp(uSweat * (0.55 + 0.6 * patchy), 0.0, 1.0);
-      float roughnessFactor = mix(tx.a, 0.27, gWet * 0.72) - drops * 0.10;
+      // Sweat comes in islands that grow and meet, not as a varnish that gets brighter all over.
+      float isle = 0.5 + 0.25 * (sin(vObj.x * 41.0 + vObj.y * 67.0 + 1.3 * sin(vObj.y * 29.0 + vObj.z * 47.0)) + sin(vObj.y * 53.0 - vObj.x * 73.0 + vObj.z * 37.0));
+      gWet = smoothstep(-0.12, 0.26, vLit.z + isle * 0.55 + gd.a * 0.16 - 1.25 + uSweat * 1.17); drops *= gWet;
+      float roughnessFactor = mix(tx.a, 0.24, gWet * (0.42 + 0.42 * uSweat)) - drops * 0.10;
       roughnessFactor = mix(roughnessFactor, 0.18, gBlood) + (1.0 - vAo) * 0.18 + max(gCave, 0.0) * 0.10;
       #ifdef CLOTHED
         roughnessFactor = mix(roughnessFactor, 0.82, gCloth);
@@ -298,6 +306,7 @@ function patchSkin(s, u) {
       'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );',
       `float rawNL = dot( geometryNormal, directLight.direction );
        vec3 deep = uSss * ( vAo * vAo ), soft = clamp( ( vec3( rawNL ) + deep ) / ( ( 1.0 + deep ) * ( 1.0 + deep ) ), 0.0, 1.0 ); // not in the hollows: they would glow like wounds
+       if ( uExtra > 0.0 ) reflectedLight.directSpecular += irradiance * ( uExtra * gWet * ( 0.06 + 0.32 * uSweat ) * pow( saturate( dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ) ), 260.0 ) ); // the film of water over the skin: a second, narrow light
        reflectedLight.directDiffuse += soft * directLight.color * diffuseBRDF * ( 1.0 - F ) * mix( 0.55, 1.0, vAo );`))
     .replace('#include <aomap_fragment>', `#include <aomap_fragment>
       float ao2 = vAo * (1.0 - 0.45 * clamp(gCave, 0.0, 1.0));
