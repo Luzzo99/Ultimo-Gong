@@ -36,8 +36,8 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 
 ## Fatto, non ancora online
 
-Tutto quello che segue è nella versione di lavoro (`wip/all`), dove dal 28 dicembre 2026 c'è anche la grafica nuova. Sul sito c'è la grafica
-nuova sulla carriera di prima.
+Tutto quello che segue è nella versione di lavoro (`wip/full`), dove dal 28 dicembre 2026 ci sono anche la grafica nuova, la cassa e l'incontro
+dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»). Sul sito c'è la grafica nuova sulla carriera di prima.
 
 - **Mosse**: altre 11 mosse speciali e 4 finali, e la scelta di quale mossa risponde a ogni occasione.
 - **Base di economia, divisioni, potenziamenti e ripresa di un incontro**: le regole, il salvataggio versione 3 e i punti dove le parti
@@ -98,8 +98,8 @@ nuova sulla carriera di prima.
   avrebbe lasciato. Se la data del telefono è molto avanti il gioco chiede se è giusta, e lo dice anche la pagina principale. Due tocchi veloci pagano una volta sola, anche su un telefono lento:
   il premio preso resta al suo posto, senza pulsante, finché non riapri la pagina. Con una rete di pubblicità
   si può raddoppiare la borsa di un incontro vinto o prendere qualche gemma guardando un video fino in fondo: **oggi la rete non c'è,
-  e quei pulsanti non esistono**. Le Monete e le gemme della carriera non si comprano con
-  soldi veri, e nessuna pagina lo lascia credere.
+  e quei pulsanti non esistono**. Finché la parte online è spenta le Monete e le gemme della
+  carriera non si comprano con soldi veri, e nessuna pagina lo lascia credere.
 - **Le tre parti insieme** (suono, incontro, pagine). Quello che si è visto solo unendole, e che ora è a posto: un incontro lasciato a
   metà si vede nella pagina principale («Riprendi: ripresa 2», «Contro Bullone») e in «Carriera», dove il manifesto, la riga di Ada e il
   pulsante rosso sono i suoi; prima si scopriva solo cominciandone un altro. Il suono torna solo se c'è qualcuno ad ascoltarlo: non dietro
@@ -113,6 +113,50 @@ nuova sulla carriera di prima.
   dietro e di lato quando compare chi ha vinto; un incontro ripreso durante il conto si apre sul conto e non sugli ultimi istanti
   della caduta. Guardati nel browser a 390x844: titolo, pagina principale, Carriera, manifesto, entrata, KO e rialzata, sconfitta ai
   punti e per KO, vittoria, ricompense, negozio; lo sparring a 844x390.
+- **Correzioni dopo tre controlli**, 28 dicembre 2026. Pagine, incontro e carriere vecchie guardati da capo, separatamente: 21 difetti, tutti
+  riprodotti e corretti.
+  - **Vittoria**: il titolo non copre più la faccia di chi ha vinto; Monete e gemme hanno una somma sola ciascuna; la mossa imparata si legge
+    subito, sotto il titolo. Se i premi non ci stanno tutti, un pulsante («+4») porta a quelli sotto.
+  - **All'angolo** si vedono la tua faccia e quella di Ada, in verticale e in orizzontale, anche con un consiglio lungo.
+  - **Incontro**: la parola del KO non sta più sulla faccia; «SCHIVATA PERFETTA» passa di fianco al segno del potenziamento; quello che si è
+    capito dell'avversario aspetta che la parola grande sia passata; la testa di chi cade non entra più nel tappeto (prima 24 volte su 180,
+    ora 0 su 360).
+  - **Pagina principale**: la nota di Ada non copre più la testa del pugile, e chi comincia adesso non legge più dei comandi cambiati. Il ritratto
+    per il manifesto si prepara lì e non al tocco su «Sul ring».
+  - **Carriera in orizzontale**: il pugile di spalle è più vicino. A 568x320 «Combattimento rapido», «Pugili» e «Il tuo libro» erano quasi tutti
+    fuori dallo schermo: ora ci sono.
+  - **Giro del mondo**: a 320x568 un'altra spilla o un nome ne coprivano alcune fino a quattro quinti; ora di ognuna si tocca almeno l'86%, tranne
+    Auckland quando sta dietro il globo. Lo spazio libero era misurato mentre la pagina stava ancora salendo, quindi 24 punti di troppo.
+  - **Altre pagine**: a carriera finita le ultime cinture non stanno più una sull'altra; il lucchetto delle mosse ha sempre la stessa misura;
+    «Preso» compare sotto le ricompense e non sul titolo.
+  - **Telefoni da 320 punti**: si leggono per intero nome, riprese, pacchetti, cinture, divisioni e pulsanti della palestra.
+  - **Classifica mondiale**: i pugili sono 62 e non più 48, quindi chi ha già una carriera può trovarsi fino a 14 posti più in basso con gli
+    stessi punti (con i primi sei avversari battuti: da 42º a 56º). Il conto non è cambiato; Ada dice una volta che sono entrati pugili nuovi,
+    insieme alle divisioni.
+  - Dodici prove automatiche nuove. Regole e risultati degli incontri invariati (486 incontri del computer finiscono uguali). Provato in Chromium
+    da 320x568 a 844x390 e nel motore di Safari nei due versi. **Mai visto su un telefono.**
+
+- **Carriera, cassa e dal vivo insieme**. Tre versioni confrontate riga per riga. A posto quello che si vedeva solo unendole:
+  - lo scaffale «Monete» del negozio della carriera dice quando ci sono Monete o gemme comprate che aspettano, e le porta da lì con la stessa
+    domanda della Vetrina. Chiede al server solo se c'è già un profilo su questo telefono; con la parte online spenta o ferma non dice niente;
+  - nella Vetrina l'invito a salvare il codice del profilo compariva dopo ogni acquisto, anche a chi l'aveva già salvato: due parti del
+    programma avevano preso lo stesso nome. Corretto, e una prova ora controlla che non succeda altrove;
+  - le statistiche contano le Monete e le gemme portate in carriera anche dove arrivano, e non solo da dove partono;
+  - dal vivo gancio e montante hanno il loro suono in tutti e due gli angoli; niente potenziamenti, rialzata, pagina del KO, video o film della
+    sconfitta, e un incontro della carriera lasciato a metà resta com'era.
+  Prove: `tests/joined.test.mjs`, `tests/carry.test.mjs`, `tests/seams.test.mjs`.
+- **Materiale per Google Play**: in `store/play` ci sono titolo, descrizioni e novità, in italiano e in inglese. Ogni numero che dicono, in cifre o in lettere, lo
+  conta una prova dal codice, e quello che dipende da un interruttore sta tra parentesi quadre. [risposte.md](../store/play/risposte.md) ha
+  le bozze delle risposte su età, dati, annunci e pubblico, ognuna con il posto del codice che la rende vera: le confermi tu.
+  `tools/store_shots.mjs` fa da solo le immagini con una carriera preparata e ne controlla le misure: quelle vere si fanno sulla versione
+  finale, e nel progetto oggi non ce n'è nessuna. Accanto scrive da quale versione del gioco vengono, e `tools/ready.mjs` avvisa se non è più quella. L'icona da 512 punti a 32 bit esce da `tools/build_icons.py`.
+- **Crediti e licenze**: pagina nuova nelle Impostazioni, con il testo intero delle licenze che lo chiedono; dentro un'app ci sono anche
+  le sue librerie, ma solo il nome. Il mappamondo non portava la nota del suo autore: ora sì. Quello che da qui non si può provare è in
+  fondo a [CREDITS.md](../CREDITS.md).
+- **Rapporto finale, in bozza**: [RAPPORTO-FINALE.md](RAPPORTO-FINALE.md), capitolo per capitolo del tuo documento. Le percentuali le
+  ricalcola una prova dalle tabelle: in alto quella di ciò che c'è ed è provato, poi quella che conta mezzo quello che è a metà.
+- **Senza comprare niente**: i 42 incontri che servono per arrivare all'ultimo li vince tutti, entro sei tentativi, un giocatore automatico di
+  bravura normale senza niente addosso (`tests/deck.test.mjs`). Prima la prova si fermava al titolo mondiale e gli lasciava l'attrezzatura.
 
 ## Pronto, ma spento
 
@@ -124,18 +168,23 @@ nuova sulla carriera di prima.
   server viene spento per un'emergenza, resta spento anche con un errore nel testo dei numeri.
 - **Allenamento online**: 7 sedute ogni 60 minuti, gemme per recuperarne una o fare più in fretta, risultati rifatti dal
   server. Compare insieme al server. Prezzi inventati, nessun pagamento collegato: vedi [le sedute](OATH-SEDUTE.md).
-- **Vetrina**: Coins, gemme, 103 oggetti (pugili, guantoni, completi, mosse finali, arene, kit), compresi i pezzi premium
+- **Vetrina**: Coins, gemme, 132 oggetti (pugili, guantoni, completi, mosse finali, arene, kit), compresi i pezzi premium
   dell'equipaggiamento. Compare insieme al server; nessun soldo vero. Vedi [OATH fase 4](OATH-FASE-4.md).
 - **Pubblicità**: un annuncio dopo gli incontri, video facoltativi per avere Coins, «Senza pubblicità» a 4,99 €. Si
   accende con un account pubblicitario: vedi [pubblicità](PUBBLICITA.md).
 
 ## Provato
 
-- 1137 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- 1257 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
 - Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
   nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
   chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel
   motore di Safari su Linux, con tocchi simulati. Le gemme della rialzata erano state messe in borsa dalla prova. Mai su un telefono vero.
+- Dopo aver unito tutto, in Chromium a 390x844 e con i negozi finti: acquisti, viaggi delle Monete, rimborsi, video e profilo da cima a fondo, come in
+  un'app Android (20 prove su 20) e come in una per iPhone (19 su 20: l'ultima chiedeva ancora la regola di prima sugli errori nel testo dei
+  numeri; aggiornata, poi passata su Android, non ripetuta come iPhone). In un giro precedente, con il computer carico, un tocco sulla casella
+  «Voglio averle subito» non è stato preso e l'acquisto non è partito: in circa 115 tocchi di prova non è più successo e la causa non è nota.
+  Un incontro dal vivo contro un secondo telefono finto, fino al KO: della carriera non compare e non cambia niente.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
 - I pulsanti del gioco premuti da prove automatiche in Chrome (711 pressioni, in verticale e in orizzontale): nessun errore.
@@ -203,8 +252,8 @@ Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualit�
 - Approvati: combattimento per due persone, server con account e database, nuovo formato di salvataggio con copia del
   vecchio.
 - Carriera offline libera e gratuita; Coins, gemme e classificate in un account online separato.
-- Mosse da maestro e finali comprate valgono anche in carriera, mai contro altre persone; la carriera le insegna tutte e si finisce
-  senza comprare niente.
+- Mosse da maestro e finali comprate valgono anche in carriera, mai contro altre persone; la carriera le insegna tutte, tranne due finali
+  (Carillon e Saracinesca), e si finisce senza comprare niente.
 - Nelle classificate i pugili sono alla pari; pugili premium e kit valgono solo fuori dalle classificate.
 - Nome: OATH OF THE RING.
 - Pubblicità sì, mai durante la ripresa; un pacchetto da 4,99 € la toglie. Il video per rialzarsi dopo un KO: vedi «L’incontro».
@@ -217,7 +266,8 @@ Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualit�
 
 - I pacchetti `coins_…` in euro sono **Monete per la carriera**: non entrano mai nei Coins del profilo online, lì non si spendono, e si
   possono solo portare in carriera o farsi rimborsare. Le gemme comprate si usano online o si portano in carriera.
-- «Porta in carriera» compare dopo l'acquisto, in «Gemme e Monete» e, se ci sono Monete che aspettano, nella prima pagina della Vetrina.
+- «Porta in carriera» compare dopo l'acquisto, in «Gemme e Monete» e, se ci sono Monete che aspettano, nella prima pagina della Vetrina. Le Monete e le gemme
+  che aspettano stanno anche in cima allo scaffale «Monete» del negozio della carriera.
   Ogni viaggio ha una chiave: risposta persa, due tocchi, gioco chiuso a metà, due carriere sullo stesso profilo, tutto arriva una volta sola.
 - Rimborso prima: sparisce e basta. Rimborso dopo: il debito va sui Coins e si recupera allenandosi online; intanto non si comprano altre Monete, e di quelle
   già pagate resta ferma solo la parte che manca.
@@ -243,13 +293,18 @@ Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualit�
   testo di **Opzioni › Prova di fluidità** dopo un incontro.
 - All'entrata sul ring, in verticale, la scritta «In quest'angolo» col tuo nome compare mentre l'immagine mostra già l'altro pugile. Era così
   anche prima di unire la grafica.
-- App mai provate su un telefono vero; quella per iPhone si compila, ma la sua prova completa non è ancora passata per intero. Controller provati solo
-  simulati.
+- App mai provate su un telefono vero. Sul simulatore quella per iPhone ha passato tutte le prove il 27 dicembre (`e64ddbb`). Il 28, sulla `93bb5a8`, è
+  fallita due volte la stessa, quella che chiude e riapre l'app; il resto è passato. Causa probabile: il simulatore, che disegna senza scheda grafica. La
+  correzione è scritta (`a1704a6`) ma mai provata: in sedici tentativi GitHub non ha dato un Mac. Quella per Android le ha passate
+  l'ultima volta il 28 (`93bb5a8`), prima della grafica e delle pagine nuove. Controller provati solo simulati.
+- Nessun annuncio è mai comparso su un telefono, neanche simulato e neanche di prova: le prove rispondono «meno di 14 anni».
+- Nel negozio della carriera e nella pagina del KO un prezzo in gemme non dice quanto vale in euro: va aggiunto prima di accendere gli acquisti.
+- Un'età toccata per sbaglio nell'app non si può correggere: vedi [NEGOZI.md](NEGOZI.md), «Decisioni che restano tue».
 
 ## Prossimi interventi
 
 1. Mettere online la carriera nuova, dopo il tuo sì: le parti di «Fatto, non ancora online» vanno insieme. La grafica nuova c'è già.
 2. Provarla su un telefono vero: suoni a orecchio, fluidità, gesti.
-3. Materiale per Google Play, prova delle due app con questa versione, rapporto finale.
+3. Sulla versione finale: immagini per Google Play, prova delle due app, numeri del [rapporto finale](RAPPORTO-FINALE.md).
 4. Accendere il server: incontro tra due telefoni veri e sedute online.
 5. Fase 5: account veri, con registrazione e recupero.

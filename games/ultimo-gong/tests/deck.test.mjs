@@ -11,11 +11,11 @@ import { CONFIG } from '../server/config.js';
 import { career as served, open } from '../server/training.js';
 import { expected } from './balance.mjs';
 import { playMatch } from './bots.mjs';
-import { MASTERS, play, REQUIRED } from './ladder.mjs';
+import { chain, MASTERS, play, REQUIRED, ROAD } from './ladder.mjs';
 const { Career, farther, fresher, repair } = await import('../web/src/career.js'), { Account } = await import('../web/src/account.js'), C = await import('../web/src/challenge.js'), O = await import('../web/src/owned.js'), { fighter } = await import('../web/src/net.js'), { T } = await import('../web/src/text.js'), { deedSign } = await import('../web/src/icons.js');
 
 /** A career that has beaten everybody at home and won these stops, with all those that have to be won to get there. */
-const chain = (id) => { const p = stop(id); return p ? [...ZONES.find((z) => z.id === p.zone).need, ...(p.need || [])].filter(stop).flatMap(chain).concat(id) : []; }, KNOWN = Object.keys(MOVES), won = (...ids) => ({ v: 2, id: 'p_nino', name: 'Nino', lesson: true, beaten: FOES.map((f) => f.id), won: [...new Set(ids.flatMap(chain))] });
+const KNOWN = Object.keys(MOVES), won = (...ids) => ({ v: 2, id: 'p_nino', name: 'Nino', lesson: true, beaten: FOES.map((f) => f.id), won: [...new Set(ids.flatMap(chain))] });
 const kept = (raw) => { const b = { v: raw, read: () => b.v, write: (s) => { b.v = structuredClone(s); } }; return b; }, born = (raw, o) => new Career(kept(raw), o);
 const quiet = () => ({ ...structuredClone(foe('bullone')), gap: [1e6, 1e6], guard: { hi: 0, lo: 0, react: 0, slip: 0, adapt: 0, counter: 0 } });
 /** A ring with a man who waits; the opening that this defence leaves, or the combination just landed. */
@@ -98,9 +98,10 @@ test('who had already won them is told once, who begins now is told as he wins',
 });
 test('every move has a sign of its own', () => assert.equal(new Set([...KNOWN.map((id) => deedSign({ k: 'move', id })), deedSign({ k: 'sign' }), deedSign({ k: 'finish' })]).size, KNOWN.length + 2));
 
-test('without having bought anything, each fight that the career asks for is won by an ordinary player within a few tries', () => {
-  // Nothing chosen either: whoever never opens the page of the techniques. The boxers of the first page first, then every stop that opens another one.
+test('with nothing bought and nothing on, each fight that the career asks for, up to the last bell, is won by an ordinary player within a few tries', () => {
+  // Not even what is won or given is worn ({}: see play()), and nothing is chosen: whoever never opens the page of the gear nor that of the techniques. The boxers of the first page first, then every stop on the road to the last one, with what had to be won to stand there and nothing else.
+  assert.equal(ROAD.at(-1).id, 'le-ultimo'); for (const p of REQUIRED) assert.ok(ROAD.includes(p), p.id); assert.ok(ROAD.length > REQUIRED.length + 12, 'and those after the world title');
   const bare = (s) => { const { moves, finish } = techniques(s); return { moves, finish }; }, tries = (id, go) => { for (let n = 0; n < 6; n++) if (go(501 + 37 * n)) return; assert.fail(`${id}: not even once in six`); };
   FOES.forEach((f, i) => tries(f.id, (seed) => playMatch({ stats: expected(i), foe: f, seed, skill: 'average', tech: bare({ beaten: FOES.slice(0, i).map((x) => x.id), won: [] }) }).winner === 'p'));
-  for (const p of REQUIRED) tries(p.id, (seed) => play(p, 'average', seed, p.lv, bare({ beaten: FOES.map((f) => f.id), won: REQUIRED.filter((q) => q.lv < p.lv && q.id !== p.id).map((q) => q.id) })).won);
+  for (const p of ROAD) tries(p.id, (seed) => play(p, 'average', seed, p.lv, bare({ beaten: FOES.map((f) => f.id), won: chain(p.id).filter((id) => id !== p.id) }), {}).won);
 });

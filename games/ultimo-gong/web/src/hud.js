@@ -19,7 +19,7 @@ const place = (e, q, shade) => { const s = e.style; s.width = s.height = `${(q.r
 export class Hud {
   /** root: under the touch surface; nothing in there can be touched. top: above it, for the clock, that pauses. */
   constructor(root, top, { pause }) { Object.assign(this, { root, top, last: {}, timers: new Set(), tipsLeft: {}, keys: false, sign: '', at: null, act: { pause } }); }
-  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.game = this.gauge = this.zones = this.queueEl = this.breath = this.bar = this.cueEl = this.riseEl = this.hintEl = this.gritEl = this.pauseB = this.glowEl = this.askEl = this.badge = this.knobEl = this.deedEl = this.thirdEl = this.aidEl = null; this.ruleMax = 0; this.root.classList.remove('aided'); }
+  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.game = this.gauge = this.zones = this.queueEl = this.breath = this.bar = this.cueEl = this.riseEl = this.hintEl = this.gritEl = this.pauseB = this.glowEl = this.askEl = this.badge = this.knobEl = this.deedEl = this.thirdEl = this.aidEl = null; this.ruleMax = 0; this.root.classList.remove('aided', 'marked'); }
   soon(ms, f) { const t = setTimeout(() => { this.timers.delete(t); f(); }, ms); this.timers.add(t); }
   flash(el, ms) { this.root.append(el); this.soon(ms, () => el.remove()); return el; }
   put(k, el, css, v) { if (this.last[k] !== v) { this.last[k] = v; el.style.setProperty(css, v); } }
@@ -89,7 +89,7 @@ export class Hud {
     if (on) { const k = clamp((a.t - from) / (a.sweet - from), 0, 1.25); this.ringEl.style.transform = `translate(${innerWidth / 2}px, ${innerHeight * (innerWidth > innerHeight ? 0.74 : 0.66)}px) scale(1.25)`; this.ringO.setAttribute('r', String(Math.max(8, 56 - 30 * k))); }
   }
 
-  pop(text, cls = '', small = '') { for (const e of this.root.querySelectorAll('.pop')) e.remove(); this.flash(node(`<div class="pop ${cls}">${esc(text)}${small ? `<small>${esc(small)}</small>` : ''}</div>`), 1050); }
+  pop(text, cls = '', small = '') { for (const e of this.root.querySelectorAll('.pop')) e.remove(); this.flash(node(`<div class="pop ${cls}${String(text).length > 12 ? ' long' : ''}">${esc(text)}${small ? `<small>${esc(small)}</small>` : ''}</div>`), 1050); }
   big(text, small = '', ms = 1500, where = '') { for (const e of this.root.querySelectorAll('.shout')) e.remove(); this.flash(node(`<div class="shout ${where}" style="animation-duration:${ms}ms">${esc(text)}${small ? `<small>${esc(small)}</small>` : ''}</div>`), ms); }
   /** What the other one is about to do. Standing up there is room for its name alone above the two heads: what it is goes where the advice goes. */
   sig(name, tip) { this.flash(node(`<div class="sig"><b>${esc(name)}</b><span>${esc(tip)}</span></div>`), 2500); if (innerHeight > innerWidth) this.hint(tip, 2500); }
@@ -161,7 +161,7 @@ export class Hud {
       this.last.aid = k; if (k) { const A = T.aid, n = run ? 'adrenalina' : id; e.innerHTML = icon(A.icons[n]) + (run ? '' : `<span>${A.names[n]} ${A.does[n]} <b>${icon('coin')}${dots(coins)}</b><small>${A.again}</small></span>`); e.setAttribute('aria-label', run ? A.names[n] : `${A.names[n]}. ${A.long[n]}. ${T.pt(coins)}`); }
       this.cls('aidRun', e, 'run', run);
     }
-    const at = `${innerWidth} ${innerHeight} ${Math.round(floor)}`; if (k && this.last.aidAt !== at) { this.last.aidAt = at; e.hidden = false; this.last.aidIn = e.getBoundingClientRect().bottom <= floor; } const off = !k || !this.last.aidIn; if (e.hidden !== off) e.hidden = off;
+    const at = `${innerWidth} ${innerHeight} ${Math.round(floor)}`; if (k && this.last.aidAt !== at) { this.last.aidAt = at; e.hidden = false; this.last.aidIn = e.getBoundingClientRect().bottom <= floor; } const off = !k || !this.last.aidIn; if (e.hidden !== off) e.hidden = off; this.cls('aidSeen', this.root, 'marked', !off); // the big words leave it its corner
     this.cls('aidOn', e, 'on', !!on); if (run) this.put('aidK', e, '--k', left.toFixed(2));
   }
   /** The bars as they are, at once, without what a blow has just taken: a fight that is taken up again. */

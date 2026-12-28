@@ -346,7 +346,7 @@ export class App {
       cName: () => { const q = this.series, used = s.mine.filter((x, j) => x && j !== q.i).map((x) => x.n); do q.n = (q.n + 1) % NAMES.length; while (used.includes(q.n)); this.ui.compose(q); },
       cSave: () => { const q = this.series, why = this.career.compose(q.i, q.seq, q.n); if (why) return this.toast(T.tech.compose.fault[why]); this.sound.play('stamp', { v: 0.5 }); this.toast(T.tech.compose.saved); this.do('combos', '', el); }, cDrop: () => { this.career.compose(this.series.i, null); this.do('combos', '', el); }, finisher: () => { if (this.career.finisher(v)) this.sound.play('stamp', { v: 0.5 }); this.ui.combos(); }, equip: () => { if (this.career.equip(...v.split(':'))) this.sound.play('stamp', { v: 0.5 }); this.ui.combos(); }, options: () => { this.hall('options'); this.veil(false); this.ui.options(); }, camPage: async () => { if (v !== 'pause') { if (!(await this.settle())) return; this.veil(false); g.view('camera', { cut: true }); } this.ui.camera(v); }, camView: () => { this.camera({ page: true, view: +v }); this.ui.camera(this.ui.camFrom); }, camReset: () => { this.camera({ page: true, reset: true }); this.ui.camera(this.ui.camFrom); }, optionsPause: () => this.ui.options('pause'), pauseBack: () => this.ui.pause(this.bout ? (this.friend.active ? 'net' : 'fight') : this.gym.ring ? 'spar' : 'drill'),
       home: () => { const h = this.home; if (h.news) h.renew(); else if (h.way === 'ask') h.ask(); else this.ui.homeSteps(); }, homeShut: () => el.closest('.modal').remove(),
-      how: () => this.ui.how(v), credits: () => this.ui.credits(), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(), lessonHere: () => this.lesson(), known: () => { s.swipe = s.flow = s.dual = s.halves = true; s.advice = Math.max(s.advice, s.fights + 2); this.career.save(); this.do(...el.dataset.then.split('|'), el); }, heard: () => { s.told = true; this.career.save(); this.do(...el.dataset.then.split('|'), el); },
+      how: () => this.ui.how(v), credits: () => this.ui.credits(v), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(), lessonHere: () => this.lesson(), known: () => { s.swipe = s.flow = s.dual = s.halves = true; s.advice = Math.max(s.advice, s.fights + 2); this.career.save(); this.do(...el.dataset.then.split('|'), el); }, heard: () => { s.told = true; this.career.save(); this.do(...el.dataset.then.split('|'), el); },
       controls: () => { if (v !== 'pause') this.veil(true); this.ui.controls(v || 'hub'); }, bind: () => this.bindAsk(v),
       diag: () => { if (v !== 'pause') this.veil(true); this.ui.diag(v || 'hub'); },
       privacy: () => { this.veil(false); this.host.privacy.page(); }, prv: () => this.host.privacy.take(v, el), notice: () => shell.url(v),
@@ -402,6 +402,7 @@ export class App {
   /** The hall of the menus, behind a page (see PAGES in lobby.js). Whoever comes from another place walks in out of the dark. */
   hall(page, o = {}) {
     const L = this.lobby, away = this.world !== L; if (away) { this.part(); L.enter(); this.world = L; this.last = performance.now(); } this.sound.arena(page === 'title' ? 0.12 : page === 'home' || page === 'ending' || page === 'legend' ? 0.6 : 0.35); L.show(page, { cut: away, ...o });
+    clearTimeout(this.posing); if (page === 'home' || page === 'career' || page === 'quick') this.posing = setTimeout(() => { if (this.mode === 'menu') this.studio.portrait(); }, 900); // he has changed something in the shop or in the wardrobe: his poster is taken here, not between a touch and the bell
   }
   /** Into the gym of the zone where he is, to train. Its walls are put up the first time: a card covers it. */
   async settle() {
@@ -829,7 +830,7 @@ export class App {
     if (this.over) return; this.over = true;
     const S = this.sound, w = r.winner === 'p', b = this.bout; this.input.raw = null; this.input.enable(false); this.hud.rise(false);
     S.muffle(false); S.play('gong', { v: 0.9, exact: true, room: 0.4 }); S.play(w ? 'win' : 'lose', { at: 0.9, v: 0.8 }); S.target = w ? 0.9 : 0.15; if (w) S.cheer(1); this.buzz(w ? 'success' : 'error');
-    if (r.how !== 'PUNTI') this.hud.big({ KO: 'K.O.', TKO: 'K.O.T.', TEMPO: 'Tempo!', COLPI: 'Troppi colpi', ABBANDONO: 'Abbandono', NULLO: 'Annullato' }[r.how], '', 1900);
+    if (r.how !== 'PUNTI') this.hud.big({ KO: 'K.O.', TKO: 'K.O.T.', TEMPO: 'Tempo!', COLPI: 'Troppi colpi', ABBANDONO: 'Abbandono', NULLO: 'Annullato' }[r.how], '', 1900, 'end'); // upright it stands below his face, that is what one looks at now
     this.twice(r); // a video for the prize of this fight is asked for now, while there is something else to look at
     const net = this.friend.active, out = net ? null : (this.out = this.settled(r)); this.sheet = false; // a friendly match leaves no mark on the career
     this.host.ended(r, out, this.card, this.foe, this.me?.key); if (!net) this.ads.fought(); if (this.filmed()) this.ads.pending = false;

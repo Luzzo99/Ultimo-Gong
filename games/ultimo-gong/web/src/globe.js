@@ -131,12 +131,20 @@ export class Globe {
     const c = this.eye.cam, p = V((x / this.stage.w) * 2 - 1, 1 - (y / this.stage.h) * 2, 0.5).unproject(c).sub(c.position).normalize(), o = c.position, b = o.dot(p), q = b * b - o.lengthSq() + 1; if (q < 0) return null;
     const h = o.clone().addScaledVector(p, -b - Math.sqrt(q)); return { lat: Math.asin(clamp(h.y, -1, 1)) / RAD, lon: Math.atan2(h.x, h.z) / RAD };
   }
-  /** How far to stand, looking at a place, for all these towns to stay inside the free window with their pins: at least `deg` degrees.
-   *  Gives the degrees, and where the towns will be on the screen. */
+  /** From where to look for all these towns to stay inside the free window with their pins: at least `deg` degrees. When they do not fit around that place the eye goes over the middle of them,
+   *  and only then backs off, and it comes nearer while two of them are one on the other: on a short window they would end up in a heap. most: how much further it may go; 1: it stays as it is. Gives where to look, and where the towns will be on the screen. */
   fit([lat, lon, deg], towns, most = 1.7) {
-    const was = this.at, F = this.free, inside = (q) => q.k > 0.5 && q.x > F.x + 28 && q.x < F.x + F.w - 28 && q.y > F.y + 58 && q.y < F.y + F.h - 6; let d = deg, spots;
-    for (; ; d *= 1.05) { this.at = { lat, lon, deg: d }; this.place(); spots = towns.map((t) => this.spot(...t)); if (spots.every(inside) || d * 1.05 > Math.min(150, deg * most)) break; }
-    this.at = was; this.place(); return { deg: d, spots };
+    const was = this.at, F = this.free, M = [F.x + 28, F.y + 58, F.x + F.w - 28, F.y + F.h - 6], inside = (q) => q.k > 0.5 && q.x > M[0] && q.x < M[2] && q.y > M[1] && q.y < M[3], named = (q) => inside(q) && q.y > M[1] + 10, // room for the name over the pin, too
+      mid = (l, k) => (Math.min(...l.map((q) => q[k])) + Math.max(...l.map((q) => q[k]))) / 2;
+    const see = (v) => { this.at = v; this.place(); return towns.map((t) => this.spot(...t)); }, tight = (l) => l.some((a, i) => l.some((b, j) => { const d = j < i ? Math.hypot(a.x - b.x, a.y - b.y) : 0; return d > 0.5 && d < 20; })); // (two fights of the same town are one pin)
+    /** The same distance, over the middle of the towns. ok: they are all in, named: and their names too. */
+    const over = (v, top = 0) => { let l = see(v); for (let i = 0; i < 4; i++) { const to = this.under(F.x + F.w / 2 + mid(l, 'x') - (M[0] + M[2]) / 2, F.y + F.h / 2 + mid(l, 'y') - (M[1] + top + M[3]) / 2); if (!to) break; v = { ...to, deg: v.deg }; l = see(v); } return { at: v, spots: l, ok: l.every(inside), named: l.every(named) }; };
+    let r = { at: { lat, lon, deg }, spots: see({ lat, lon, deg }) };
+    if (most > 1) {
+      if (!r.spots.every(named)) for (let d = deg; ; d *= 1.05) { r = over({ ...r.at, deg: d }); if (r.ok || d * 1.05 > Math.min(150, deg * most)) break; }
+      while (tight(r.spots) && r.at.deg > deg * 0.7) { const q = over({ ...r.at, deg: r.at.deg / 1.05 }, 10); if (!q.named) break; r = q; } // towns on top of each other, and there is room to come nearer
+    }
+    this.at = was; this.place(); return { ...r.at, spots: r.spots };
   }
   /** The zone at a place, or ''. */
   zoneAt({ lat, lon }) {

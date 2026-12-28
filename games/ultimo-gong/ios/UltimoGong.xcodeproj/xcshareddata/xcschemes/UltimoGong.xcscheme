@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "C8B2A0848C58045577D1231A5F12D5ED"
+               BlueprintIdentifier = "465702AAD7A82F46962EC5862619311B"
                BuildableName = "UltimoGong.app"
                BlueprintName = "UltimoGong"
                ReferencedContainer = "container:UltimoGong.xcodeproj">
@@ -30,7 +30,7 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "C8B2A0848C58045577D1231A5F12D5ED"
+            BlueprintIdentifier = "465702AAD7A82F46962EC5862619311B"
             BuildableName = "UltimoGong.app"
             BlueprintName = "UltimoGong"
             ReferencedContainer = "container:UltimoGong.xcodeproj">
@@ -73,7 +73,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "C8B2A0848C58045577D1231A5F12D5ED"
+            BlueprintIdentifier = "465702AAD7A82F46962EC5862619311B"
             BuildableName = "UltimoGong.app"
             BlueprintName = "UltimoGong"
             ReferencedContainer = "container:UltimoGong.xcodeproj">
@@ -93,7 +93,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "C8B2A0848C58045577D1231A5F12D5ED"
+            BlueprintIdentifier = "465702AAD7A82F46962EC5862619311B"
             BuildableName = "UltimoGong.app"
             BlueprintName = "UltimoGong"
             ReferencedContainer = "container:UltimoGong.xcodeproj">

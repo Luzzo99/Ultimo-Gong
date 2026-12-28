@@ -11,6 +11,7 @@ final class Shell {
     let ads = Ads()
     let consent = Consent()
     let metrics = Metrics()
+    let heat = Heat()
     private let haptics = Haptics()
     /// Who shows the page. All that opens over it asks here.
     weak var screen: GameViewController?
@@ -26,6 +27,8 @@ final class Shell {
         ads.allowed = { [weak self] in self?.consent.can ?? false }
         consent.screen = { [weak self] in self?.screen }
         consent.changed = { [weak self] in self?.ads.forget() }
+        heat.tell = { [weak self] in self?.bridge.tell("app.heat", $0.data) }
+        heat.heard = { [weak self] in self?.bridge.greeted == true && UIApplication.shared.applicationState == .active }
         app()
         adverts()
         till()
@@ -34,7 +37,7 @@ final class Shell {
 
     /// What this copy, with this configuration, really can do. The page shows no button for what is not here.
     var caps: [String] {
-        var caps = ["save", "haptic", "keep", "url", "share", "copy", "review"]
+        var caps = ["save", "haptic", "keep", "url", "share", "copy", "review", "heat"]
         if Ads.here, Consent.here, ads.units.full { caps += ["consent", "ads"] + (ads.units.strip ? ["banner"] : []) }
         if Store.here { caps.append("store") }
         if Metrics.here { caps.append("stats") }
@@ -49,7 +52,7 @@ final class Shell {
         let info = Bundle.main.infoDictionary ?? [:], save = saves.load()
         let host: [String: Any] = [
             "v": Envelope.version, "platform": "ios", "caps": caps, "keep": vault.all,
-            "save": save as Any? ?? NSNull(), "insets": insets, "defaults": Self.defaults,
+            "save": save as Any? ?? NSNull(), "insets": insets, "defaults": Self.defaults, "heat": heat.now(),
             "app": [
                 "version": info["CFBundleShortVersionString"] as? String ?? "",
                 "build": info["CFBundleVersion"] as? String ?? "",
@@ -81,6 +84,7 @@ final class Shell {
     private func app() {
         bridge.now(Bridge.hello) { [unowned self] _ in
             screen?.greeted()
+            Task { heat.look() } // the answer first: the page has been some time on its way
             return ["insets": insets, "keyboard": screen?.keyboard ?? false]
         }
         bridge.now("app.save") { [unowned self] in

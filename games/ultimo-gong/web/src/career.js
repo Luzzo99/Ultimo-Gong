@@ -302,6 +302,8 @@ export class Career {
   teach(list) { this.taught = new Set(list); }
   /** What to tell once to whoever had already won it: see told. */
   get news() { return this.s.told ? [] : fresher(this.s); }
+  /** He has never fought and has never been told how: the controls are not new for him, they are the controls. */
+  get newcomer() { const s = this.s; return !s.fights && !s.swipe && !s.flow && !s.dual; }
   /** What has been learned with a win: { moves, finishers }, from what he knew before. */
   learned(was) { const now = this.techniques; return { moves: now.moves.filter((x) => !was.moves.includes(x)), finishers: now.finishers.filter((x) => !was.finishers.includes(x)) }; }
   /** Goes to train in another zone. The world title is fought at home. */

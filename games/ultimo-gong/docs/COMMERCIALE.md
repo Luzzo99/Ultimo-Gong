@@ -1,6 +1,6 @@
 # OATH OF THE RING · fase commerciale
 
-Verifica del progetto, piano di lavoro e lista di quello che può creare soltanto il proprietario.
+Verifica del progetto, piano di lavoro, costi e regole della vendita.
 Verifica fatta il 27 dicembre 2026 sul codice del commit `c0be46d`. Dove una regola dei negozi è stata letta sulla pagina
 ufficiale c'è **[U]**; dove è stata letta solo negli estratti di una ricerca c'è **[R]** e va riletta prima del lancio.
 
@@ -11,20 +11,15 @@ nemmeno sul sito che è già online.
 
 ## 0. A che punto siamo
 
-I capitoli da 1 a 5 raccontano com'era il progetto **prima** di cominciare. Questo dice com'è adesso, nel ramo `claude/ultimo-gong-2.0`. Sul sito non c'è ancora niente di questo.
+Com'è adesso il gioco, come è stato provato e che cosa manca è nel [rapporto finale](RAPPORTO-FINALE.md). Che cosa devi creare e decidere tu, un passo alla volta, è in [NEGOZI.md](NEGOZI.md). Qui resta quello che riguarda la vendita.
+
+I capitoli da 1 a 5 raccontano com'era il progetto **prima** di cominciare questa fase, e sono rimasti com'erano, tranne il capitolo 5, la riga «Pubblicità» del capitolo 1 e il tempo dei verbi in due titoli, cambiati il 28 dicembre. Sul sito non ci sono ancora né la carriera nuova, né il negozio, né gli acquisti.
 
 | Parte | Adesso |
 | --- | --- |
-| Carriera | 81 incontri invece di 62, 62 pugili di 42 paesi invece di 48, 10 sfidanti facoltativi, un ultimo atto di nove incontri, il libro della carriera, le stagioni. Vedi [fase 8](FASE-8.md) |
-| Mosse | 17 speciali e 9 finali invece di 6 e 5. Quelle nuove si imparano in carriera; 5 speciali e 2 finali «maestro» si comprano oppure si vincono in un incontro preciso. Vedi [FightFlow](FIGHTFLOW.md) |
 | Negozio | 132 articoli, prezzi configurabili a distanza, 24 prodotti in euro pronti da creare nei due negozi. Spento |
-| Server | Verifica le ricevute di Apple e Google, riceve i rimborsi, conferma i video premiati, cancella e copia i dati. Non è ospitato da nessuna parte |
-| App iPhone | Annunci, consenso, acquisti e statistiche scritti e compilati con le librerie vere di Google, in una macchina di GitHub |
-| App Android | Come sopra. Nel telefono simulato (Android 16) si apre, si gioca, si gira, e riparte da sola con la carriera se il sistema la chiude; su Android 7 dice di aggiornare il componente che manca |
+| Server | Verifica le ricevute di Apple e Google, riceve i rimborsi, conferma i video premiati, cancella e copia i dati. Su internet c'è solo quello di prova, per le sfide dal vivo; quello con conti e acquisti è ancora da accendere |
 | Pagine legali | Informativa, condizioni, aiuto e cancellazione in italiano e inglese. **Bozze**: le deve leggere un avvocato |
-
-**Mai provati, perché servono gli account del proprietario:** annunci veri, consenso vero di Google, acquisti veri o di prova dei negozi, Firebase, il server su internet.
-**Mai provati, perché serve un telefono:** velocità, calore, suono, dita vere, tagli dello schermo.
 
 Tutti gli otto problemi del capitolo 3 sono corretti. La revisione di pagamenti e app ne ha poi trovati altri, corretti anche quelli; i più seri:
 
@@ -33,12 +28,7 @@ Tutti gli otto problemi del capitolo 3 sono corretti. La revisione di pagamenti 
 - chi aveva pagato «Senza pubblicità» la rivedeva dopo aver reinstallato il gioco;
 - una risposta strana del server contava come «consegnato», e la ricevuta veniva buttata.
 
-### Decisioni che restano al proprietario
-
-1. **A che età si può dare il consenso da soli.** In Italia a 14 anni, in altri paesi a 15 o 16. O si pubblica all'inizio solo in Italia, o si alza l'età a 16 nel gioco.
-2. **Correggere l'età.** Oggi si chiede una volta sola: chi tocca «Meno di 14» per sbaglio non può più comprare. Proposta: poterla correggere da «Privacy e dati».
-3. **Con che base legale si mostrano annunci non personalizzati a chi ha detto no.** Lo dice un avvocato.
-4. **Quando mostrare l'annuncio dopo un incontro.** Oggi compare tornando alla palestra, dopo il tocco sul pulsante.
+Le decisioni aperte sono in [NEGOZI.md](NEGOZI.md), «Decisioni che restano tue».
 
 ---
 
@@ -97,17 +87,8 @@ Non provato: un telefono Android vero e un iPhone vero.
 
 ## 5. Che cosa si installa
 
-Le librerie vanno solo nelle due app native. Il gioco e il server restano senza dipendenze.
-
-| Dove | Libreria | Versione vista |
-| --- | --- | --- |
-| iPhone | GoogleMobileAds, UserMessagingPlatform | 13.13.0 · 3.1.0 |
-| iPhone | FirebaseAnalyticsCore | 13.3.0 |
-| iPhone | StoreKit 2 | già nel sistema |
-| Android | ads-mobile-sdk, user-messaging-platform | 1.7.0 · 4.0.0 |
-| Android | billing-ktx | 9.2.1 |
-| Android | firebase-analytics (BoM) | 35.3.0 |
-| Android | androidx webkit, activity, core | 1.18.0 · 1.13.1 · 1.20.0 |
+Le librerie vanno solo nelle due app native: quali sono, in che versione e che cosa si sa delle loro licenze è in [CREDITS.md](../CREDITS.md), «Le librerie delle due app». Su iPhone gli acquisti usano StoreKit 2, che è già nel sistema. Il gioco non usa librerie da installare; il
+server su Cloudflare nemmeno, e quando gira su un computer ne usa una sola, `ws`.
 
 RevenueCat è stato valutato e scartato: gratuito fino a 2.500 $ al mese e poi l'1%, ma il conto di gemme e Coins resterebbe comunque sul nostro
 server. Capacitor è stato scartato: sostituirebbe un guscio che c'è già.
@@ -139,38 +120,21 @@ un annuncio e 0,6 video a testa, il conto prudente è circa 230 € al mese. Con
 | C2 | Mosse: 6 speciali e 2 finali insegnate dalla carriera, 5 mosse «maestro» e 2 finali che si comprano o si vincono | No | Fatta |
 | C3 | Ponte tra gioco e app, pubblicità AdMob, consenso, acquisti, statistiche | Solo per gli identificativi veri | Fatta, senza identificativi veri |
 | C4 | Server: Apple, Google, conferma dei video, avvisi di rimborso, configurazione a distanza, cancellazione dell'account | Solo per le chiavi | Fatta, da accendere |
-| C5 | App iPhone e app Android compilate e provate nei simulatori | No | Android fatta; iPhone: si compila, manca l'ultima prova verde |
+| C5 | App iPhone e app Android compilate e provate nei simulatori | No | Vanno rifatte sulla versione finale. Com'è andata finora: [rapporto finale](RAPPORTO-FINALE.md), capitolo 20 |
 | C6 | Prove con account di prova dei negozi, poi test chiuso | **Sì** | Aspetta gli account |
 | C7 | Pubblicazione | **Sì, con un permesso esplicito** | Aspetta il permesso |
 
 ### Le regole che non si toccano
 
-- La carriera si finisce senza comprare niente. Ogni mossa in vendita si impara anche vincendo un incontro preciso.
+- La carriera si finisce senza comprare niente. Ogni mossa in vendita si impara anche vincendo un incontro preciso, tranne due finali, Carillon e Saracinesca, che si prendono solo in negozio (in carriera anche con le Monete vinte).
 - Le mosse comprate valgono in carriera e negli incontri liberi. **Mai contro altre persone.**
 - Una mossa «maestro» colpisce più forte ma costa più grinta e lascia scoperti più a lungo. La differenza sulle vittorie va misurata e tenuta entro 3 punti su 100.
 - Nessun annuncio durante la ripresa, all'angolo, in allenamento, prima di un incontro, dopo una cintura.
 - I video premiati partono solo se il giocatore lo chiede. Uno solo si può chiedere a incontro aperto: quello per rialzarsi dopo un KO, a ring fermo, una volta per incontro.
-- Nessun premio a caso a pagamento. Il prezzo in gemme mostra anche quanto vale in euro.
+- Nessun premio a caso a pagamento. Nella Vetrina il prezzo in gemme mostra anche quanto vale in euro. Nel negozio della carriera e nella pagina del KO no: va aggiunto prima di accendere gli acquisti. **CONTROLLA** con l'avvocato se la legge lo chiede.
 - Sotto i 14 anni: niente pubblicità, niente statistiche, niente acquisti in denaro.
 
 ## 8. Che cosa deve creare il proprietario
 
-Niente di questo può essere inventato. Le chiavi segrete **non vanno mai scritte in chat né nel repository**, che è pubblico.
-
-| # | Che cosa | Dove | Che cosa serve al progetto | È segreto? |
-| --- | --- | --- | --- | --- |
-| 1 | Decidere **persona o società**. Come venditore, indirizzo, telefono ed email diventano pubblici in Europa | — | nome, email e indirizzo da mostrare | No |
-| 2 | Un dominio | qualunque registrar | l'indirizzo | No |
-| 3 | Il nome definitivo dell'app, non modificabile dopo la prima uscita (forma `it.nomestudio.oathofthering`) | — | il nome | No |
-| 4 | Account Apple Developer, accordo per le app a pagamento, dati fiscali e bancari, dichiarazione di venditore | developer.apple.com | Team ID, Apple ID dell'app | No |
-| 5 | Chiave per gli acquisti Apple (`.p8`) | App Store Connect → Utenti e accessi → Integrazioni | Key ID, Issuer ID; il file va caricato sul server | **Sì, il file** |
-| 6 | Account Google Play Console e profilo pagamenti | play.google.com/console | — | No |
-| 7 | Progetto Google Cloud con account di servizio invitato in Play Console | console.cloud.google.com | email dell'account; la chiave JSON va caricata sul server | **Sì, la chiave** |
-| 8 | Account AdMob: due app e due unità per ciascuna (interstitial e premio), più un banner se lo si vuole | admob.google.com | gli identificativi `ca-app-pub-…` | No |
-| 9 | Progetto Firebase con Google Analytics e due app | console.firebase.google.com | `GoogleService-Info.plist`, `google-services.json` | No, ma restano fuori dal repository |
-| 10 | Account Cloudflare | cloudflare.com | un token di accesso, inserito nel modulo sicuro | **Sì** |
-| 11 | Un commercialista (partita IVA, INPS, fatture ad Apple e Google) e una rilettura legale di informativa e condizioni | — | — | — |
-
-Un account **personale** di Google Play deve prima fare una prova chiusa con almeno 12 persone per 14 giorni di fila **[R]**. Conviene prepararla presto.
-
-`node tools/ready.mjs` dice in ogni momento che cosa manca ancora per una versione da mettere nei negozi.
+L'elenco completo, in ordine, con il posto di ogni valore e con quali sono segreti, è in [NEGOZI.md](NEGOZI.md). Niente di questo può essere inventato. Le chiavi segrete **non vanno mai scritte in chat né nel repository**, che è pubblico: anche il token di Cloudflare, se il server lo
+pubblica chi lavora al codice, si inserisce solo in un modulo sicuro.

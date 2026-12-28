@@ -53,3 +53,12 @@ test('where no lens is wide enough the head stays in the picture, and the feet g
   const top = (free) => { const L = lens(S, free, 0.46), d = Math.hypot(2.6, 0.1), half = Math.tan((L.fov * Math.PI) / 360) * d; return 0.5 - L.y / 2 - (S.tall / 2) / (2 * half); }; // where the head comes, from the top of the screen
   for (const free of [[0, 0.06, 1, 0.42], [0, 0.19, 1, 0.39], [0, 0.3, 1, 0.42]]) assert.ok(top(free) >= free[1] - 0.005, `${free}: ${top(free).toFixed(3)}`);
 });
+
+test('the page of the career lying down: he is not a small figure under a truss beside the head and shoulders of the other one', async () => {
+  // The window that the page leaves free, as measured in the browser: 86 pixels of 390. His head was 27 pixels tall, with half of the window for the ceiling.
+  const { lens } = await import('../web/src/shot.js'), { shotFor } = await import('../web/src/palace.js'), HEAD = [-0.26, 1.68, -10.44];
+  for (const [W, H, box] of [[844, 390, [0, 136, 304, 222]], [740, 360, [0, 136, 266, 211]], [667, 375, [0, 136, 240, 214]], [390, 844, [0, 105, 195, 319]]]) {
+    const S = shotFor('career', W / H), L = lens(S, [box[0] / W, box[1] / H, box[2] / W, box[3] / H], W / H), t = Math.tan((L.fov * Math.PI) / 360), F = S.to.map((v, i) => v - S.at[i]), D = Math.hypot(F[0], F[2]), tilt = Math.atan2(F[1], D), d = ((HEAD[0] - S.at[0]) * F[0] + (HEAD[2] - S.at[2]) * F[2]) / D;
+    const y = (h) => H * (0.5 - L.y / 2 - Math.tan(Math.atan2(h - S.at[1], d) - tilt) / t / 2), hair = y(HEAD[1] + 0.16), chin = y(HEAD[1] - 0.17); assert.ok(hair > box[1] - 1 && chin < box[3], `${W}x${H}: ${hair.toFixed(0)}-${chin.toFixed(0)} in ${box[1]}-${box[3]}`); assert.ok(chin - hair > 34, `${W}x${H}: his head is ${(chin - hair).toFixed(0)} pixels tall`);
+  }
+});

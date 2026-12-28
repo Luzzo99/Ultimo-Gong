@@ -61,6 +61,17 @@ Se manca un identificativo, se ce n'è uno di prova o se il pacchetto si chiama 
 
 Senza `keystore.properties` il pacchetto esce senza firma, e il negozio non lo accetta.
 
+### La copia accorciata, per aprirla prima degli altri
+
+La versione da negozio non è uguale a quella di prova: uno strumento di Google (R8) toglie il codice che crede inutile e cambia i nomi di quello che resta. Se toglie qualcosa che serviva, il gioco si apre qui e non si apre a chi lo scarica. Per accorgersene in tempo c'è una terza copia, accorciata nello stesso modo, ma con gli annunci di prova di Google e la chiave di prova:
+
+```sh
+./gradlew assembleProof        # app/build/outputs/apk/proof/app-proof.apk
+adb install -r app/build/outputs/apk/proof/app-proof.apk   # si mette accanto all'app di prova, non al suo posto
+```
+
+Non è quella da mandare al negozio. Come quella del negozio, però, non si lascia guardare dentro: quando il titolo è sullo schermo scrive la sua versione nel registro del telefono, e da quella riga la prova capisce che è viva.
+
 ## Prove
 
 ```sh
@@ -69,15 +80,33 @@ Senza `keystore.properties` il pacchetto esce senza firma, e il negozio non lo a
 ./gradlew lintDebug            # il controllo di Android
 ```
 
-La prova sul telefono apre l'app, aspetta il gioco, controlla WebGL 2, combatte dieci secondi, preme Indietro, gira lo schermo e fa cadere la pagina per vedere se riparte con la carriera giusta. **Usala su un emulatore o su un telefono di prova: scrive una carriera finta al posto di quella che c'è.**
+La prova sul telefono apre l'app, aspetta il gioco, controlla WebGL 2, combatte dieci secondi, preme Indietro, gira lo schermo e fa cadere la pagina per vedere se riparte con la carriera giusta. Poi finge altri telefoni, senza che il gioco riparta: uno che scalda e risparmia energia, uno piccolo, un tablet, uno con la tacca, dritto e girato. Di ognuno resta un'immagine, e alla fine lo schermo torna com'era. **Usala su un emulatore o su un telefono di prova: scrive una carriera finta al posto di quella che c'è.**
 
 ```sh
 ./gradlew assembleDebug assembleDebugAndroidTest
-bash ci/emulator.sh game       # con un emulatore acceso: immagini e registri in out/
-bash ci/phone.sh 36 game       # su Linux: scarica Android 16, accende da solo un emulatore e poi fa la stessa cosa
+bash ci/emulator.sh game       # con un emulatore acceso: immagini, numeri e registri in out/
+./gradlew assembleProof
+bash ci/proof.sh               # subito dopo, sullo stesso emulatore: la copia accorciata
+bash ci/phone.sh 36 game       # su Linux: scarica Android 16, accende da solo un emulatore e poi fa le due prove
 ```
 
-Le stesse cose le fa GitHub da solo, a ogni modifica sul ramo di lavoro (`.github/workflows/oath-android.yml`): non usa segreti, non firma per il negozio e non pubblica. I resoconti e le immagini restano per sette giorni nella pagina del lavoro; l'app di prova no, perché il repository è pubblico.
+`ci/proof.sh` apre la copia accorciata da spenta, aspetta che il titolo sia sullo schermo, la manda in sottofondo e la richiama, poi le rovescia addosso una tempesta di tocchi a caso: dita che premono, strisciano e si allargano, tremila eventi in tutto, sempre gli stessi. Se cade, resta vuota, non risponde o non dice mai la sua versione, si ferma e dice quale delle quattro.
+
+### I numeri, e quanto valgono
+
+Finiscono in `out/numbers.txt` e, su GitHub, nel riassunto del lavoro:
+
+| Numero | Che cosa dice |
+| --- | --- |
+| Dal tocco al saluto della pagina | Quanto passa dal tocco sull'icona al titolo sullo schermo, con l'app spenta (copia accorciata) |
+| Memoria | Quella dell'app e quella della pagina, che è un processo a parte: sul titolo, dopo dieci secondi d'incontro, alla fine e dopo la tempesta di tocchi |
+| Calore e risparmio energetico | Che cosa ha sentito la pagina mentre il telefono fingeva di scaldarsi |
+| Telefono piccolo, tablet | Se la pagina riempie lo schermo |
+| Tacca | Quanto spazio chiede il telefono, quanto ne lascia libero la pagina, che cosa resta scritto sotto |
+
+Sono i numeri di un **telefono finto**: un emulatore senza scheda grafica, che disegna con il processore su uno schermo rimpicciolito. Servono solo a confrontare una prova con un'altra. Quanto il gioco scalda, quanta batteria consuma e quanto è fluido lo dice soltanto un telefono vero. Su quell'emulatore mancano anche i servizi di Google: gli annunci, gli acquisti e la chiave che torna dopo una reinstallazione vanno provati a mano, dal test interno.
+
+Le stesse cose le fa GitHub da solo, a ogni modifica sul ramo di lavoro (`.github/workflows/oath-android.yml`): non usa segreti, non firma per il negozio e non pubblica. I resoconti, le immagini e i registri restano per sette giorni nella pagina del lavoro; le app no, perché il repository è pubblico.
 
 Quando tutto è andato bene, la copia di prova (`OATH-prova-….apk`) finisce in una **bozza** nella pagina *Releases* del repository. La vede soltanto chi può scrivere nel repository, dopo essere entrato con il suo account: non è una pubblicazione. Ha gli annunci di prova di Google e gli acquisti spenti. Le copie successive si installano sopra la precedente senza perdere la carriera, finché GitHub conserva la chiave di prova; se un giorno il telefono dice che l'app non si può aggiornare, bisogna togliere la vecchia copia, e la carriera di prova si perde.
 
@@ -93,25 +122,11 @@ L'ordine conta: ogni passo ha bisogno di quello prima. Il primo costa 25 dollari
 6. **Tester delle licenze.** **Impostazioni > Test delle licenze**, con il Gmail di chi prova. Loro pagano con carte finte. Chi è in un test ma non in questo elenco paga davvero.
 7. **Il server.** Account di servizio con i permessi per i dati finanziari e per gli ordini, e l'argomento Pub/Sub per gli avvisi in tempo reale: tutto spiegato nel [README del server](../server/README.md). Finché il server non è acceso il gioco non mostra niente in vendita. Un acquisto che il server non conferma entro tre giorni viene rimborsato da Google.
 8. **Prova gli acquisti** dal test interno: compra, annulla, carta rifiutata, carta lenta, rimborso, disinstalla e reinstalla, rete staccata dopo il pagamento.
-9. **Contenuti dell'app.** Informativa sulla privacy; annunci: sì; accesso all'app: tutto è raggiungibile senza account; pubblico: nessuna fascia sotto i 13 anni; classificazione: sport di combattimento, acquisti nel gioco, nessun oggetto a sorpresa a pagamento; sicurezza dei dati (qui sotto); indirizzo per cancellare l'account.
-10. **Scheda del negozio.** Icona: `web/assets/icon-512.png`. Schermate del telefono, e da aprile 2027 anche tre di un pieghevole. Immagine in evidenza 1024 × 500.
+9. **Contenuti dell'app.** Classificazione, sicurezza dei dati, annunci, pubblico e il resto: le bozze delle risposte sono in [store/play/risposte.md](../store/play/risposte.md), ognuna con il posto del codice che la rende vera. Le confermi tu.
+10. **Scheda del negozio.** I testi, in italiano e in inglese, sono in `store/play/it` e `store/play/en`: le righe tra parentesi quadre vanno decise prima di incollarli. Icona: `store/play/img/icon-512.png`. Schermate e immagine in evidenza: `node tools/store_shots.mjs store/play/img`, sulla versione che carichi. Da aprile 2027 può servire anche qualche schermata di un pieghevole: controlla nella console.
 11. **AdMob.** Collega l'app alla scheda del negozio, prepara il messaggio per il consenso in **Privacy e messaggi** (Europa e Regno Unito) e pubblica `app-ads.txt` sul sito indicato nella scheda.
 12. **Test chiuso.** Con un account personale nuovo servono almeno 12 persone iscritte per 14 giorni di fila: invitane qualcuna in più.
 13. **Produzione.** Chiedi l'accesso, poi pubblica un po' alla volta: 10%, 50%, tutti.
-
-### Sicurezza dei dati: una traccia
-
-Da controllare con chi ti segue la parte legale, e da rifare se cambia una libreria.
-
-| Dato | Perché | Quando |
-| --- | --- | --- |
-| Acquisti | Consegnare e ripristinare; statistiche | Se c'è il negozio; per le statistiche solo se chi gioca dice sì |
-| ID del dispositivo o altri ID | Annunci, statistiche | Dopo il consenso |
-| Interazioni con l'app | Statistiche | Solo se chi gioca dice sì, e c'è `google-services.json` |
-| ID utente e soprannome | Parti online | Se si usano |
-| Posizione approssimativa | Gli annunci la ricavano dall'indirizzo di rete | Dopo il consenso |
-
-I dati viaggiano cifrati e chi gioca può chiederne la cancellazione. La carriera resta sul telefono e nella copia di sicurezza di Google di chi gioca, non arriva a te.
 
 ## Com'è fatto
 
@@ -123,8 +138,10 @@ I dati viaggiano cifrati e chi gioca può chiederne la cancellazione. La carrier
 | `SaveStore.kt`, `Keep.kt` | La carriera, e la chiave del profilo online che resta dopo una reinstallazione |
 | `Consent.kt`, `Ads.kt` | Il consenso, poi la pubblicità |
 | `Store.kt` | Gli acquisti: qui si paga e basta, a consegnare è il server |
+| `Heat.kt` | Quanto scalda il telefono e se risparmia energia (da Android 10): lo dice alla pagina, che così può alleggerire la grafica prima che il telefono rallenti. Non lo sa nessun altro |
 | `Edges.kt`, `Notice.kt`, `Sound.kt`, `Haptics.kt`, `Outside.kt`, `Stats.kt` | Bordi dello schermo, avvisi, musica delle altre app, vibrazione, condivisione, statistiche |
 | `buildSrc/` | Le regole che fermano una versione da negozio con gli identificativi sbagliati |
+| `ci/` | Le prove su un telefono: `emulator.sh` l'app di prova, `proof.sh` la copia accorciata, `phone.sh` accende un emulatore e le fa tutte e due |
 
 Il sangue parte spento, come nell'app per iPhone: si accende dalle impostazioni del gioco.
 

@@ -12,7 +12,7 @@ import { hasteOf, newPair, watch } from './pair.js';
 import { ADA, LOOKS } from './looks.js';
 import { Fx, shine, signal } from './fx.js';
 import { cutAt, damageAt, FACE_UV, healFace } from './skin.js';
-import { aside, bedside, cutBack, Follow, hand, inside, ride, room, sceneOver, seat, upright, veil, within } from './camera.js';
+import { aside, bedside, beside, between, cutBack, Follow, hand, inside, ride, room, sceneOver, seat, upright, veil, within } from './camera.js';
 import { reveal } from './stage.js';
 import { Entrance } from './entrance.js';
 import { Still } from './still.js';
@@ -99,6 +99,7 @@ export class Bout {
     this.c = newPair(); this.lamp = 0;
     this.dyn = new Follow(); this.steerT = 0;
     this.after = []; this.zoom = 0; this.shift = 0; this.flash = 0; this.red = 0; this.focus = 0; this.grey = 0; this.dir = 1; this.hot = 0;
+    this.page = [0.03, 1]; this.edge = 1; // between which heights of the picture, shares from the top, and on the left of what width the faces are to be: the page over the ring says it (ui.js, room7)
     this.gaze = V(); this.sweat = { p: 0.22, f: 0.22 }; this.ripple = { p: 0, f: 0 };
     this.settle();
     this.a.update(1 / 60, null, this.b); this.b.update(1 / 60, null, this.a);
@@ -175,7 +176,7 @@ export class Bout {
     this.C.group.removeFromParent(); this.stool.removeFromParent();
     this.arena.lights(1, 3);
     this.a.hold = this.b.hold = null; this.a.still.heed = this.a.still.mate = null;
-    this.mode = 'fight'; this.t = 0; this.rem = 0; this.match.corner(choice); this.settle(); this.a.cut(); this.b.cut();
+    this.mode = 'fight'; this.page = [0.03, 1]; this.edge = 1; this.t = 0; this.rem = 0; this.match.corner(choice); this.settle(); this.a.cut(); this.b.cut();
     this.gameCam(); this.eye.cut();
   }
 
@@ -442,7 +443,7 @@ export class Bout {
   cornerCam() {
     const w = this.wide, h = this.A.rig.anchor.head;
     t1.set(lerp(0.75, 0.95, w), 1.30, lerp(0.30, 0.75, w)); t2.set(lerp(2.15, 1.74, w), lerp(0.98, 1.08, w), lerp(2.42, 2.63, w)); // on a wide screen the two of them are on the left, beside the page
-    this.eye.aim(t1, t2, lerp(52, 36, w)); this.lightYaw = Math.PI * 0.25;
+    const f = lerp(52, 36, w), H = [h, this.C.rig.anchor.head]; beside(t1, t2, f, this.stage.aspect, H[1], this.edge); this.eye.aim(t1, t2, f + between(t1, t2, f, H, ...this.page)); this.lightYaw = Math.PI * 0.25; if (this.t < 0.3) this.eye.cut(); // until he is seated and she is at his side
   }
   direct(real, dt) {
     const e = this.eye, c = this.c, w = this.wide, m = this.match, K = this.set.shake ?? 1;
@@ -509,11 +510,11 @@ export class Bout {
         // On his feet, but he has lost: his face, and beside it, farther back and out of focus, the arms of the other one go up.
         if (C.t < 0.3) this.gameCam(real); else {
           const n = Math.sin(c.yaw), k = Math.cos(c.yaw), u = C.t - 0.3, h = this.A.rig.anchor.head; if (!C.cut) { this.free = true; this.a.place(-n * 0.35, -k * 0.35, c.yaw + Math.PI + 0.25); const o = lerp(0.58, 1.05, w); this.b.place(n * 1.9 - k * o, k * 1.9 + n * o, c.yaw + Math.PI); this.b.hold = 'roar'; this.a.update(1e-3, m.p, this.b); }
-          const r = lerp(1.75, 1.95, w) - u * 0.08, o = lerp(0.11, 0.36, w); t1.set(-n * (0.35 + r) - k * 0.1, h.y - 0.12, -k * (0.35 + r) + n * 0.1); t2.set(h.x - k * o, h.y - lerp(0.30, 0.12, w), h.z + n * o); e.aim(t1, t2, lerp(46, 32, w), 0.02); if (!C.cut) { C.cut = true; e.cut(); } sp = 5; this.lightYaw = c.yaw + 0.8;
+          const r = lerp(1.75, 1.95, w) - u * 0.08, o = lerp(0.11, 0.36, w); t1.set(-n * (0.35 + r) - k * 0.1, h.y - 0.12, -k * (0.35 + r) + n * 0.1); t2.set(h.x - k * o, h.y - lerp(0.30, 0.12, w), h.z + n * o); const f = lerp(46, 32, w); e.aim(t1, t2, f + between(t1, t2, f, h, ...this.page), 0.02); if (!C.cut) { C.cut = true; e.cut(); } sp = 5; this.lightYaw = c.yaw + 0.8;
         }
       } else if (C.k === 'finale') {
         const T = this.who(C.who), h = T.F.rig.anchor.head, y = T.an.base.yaw, g = T.m.lead === 'R' ? -1 : 1, r = lerp(2.75, 2.5, w), at = (C.at ||= this.podium(C.who)), a = at.a - g * C.t * 0.10, d = Math.min(at.d, r - Math.min(0.5, C.t * 0.08));
-        t1.set(inside(h.x + Math.sin(a) * d), 1.05, inside(h.z + Math.cos(a) * d)); const fx = h.x - t1.x, fz = h.z - t1.z, L = Math.hypot(fx, fz) || 1; t2.set(h.x - (fz / L) * 0.66 * w, lerp(1.30, 1.34, w), h.z + (fx / L) * 0.66 * w); e.aim(t1, t2, lerp(54, 42, w) + Math.min(14, (r - at.d) * 12)); if (!C.cut && C.t > 0.5) { C.cut = true; e.cut(); } sp = 3; this.lightYaw = y + Math.PI;
+        t1.set(inside(h.x + Math.sin(a) * d), 1.05, inside(h.z + Math.cos(a) * d)); const fx = h.x - t1.x, fz = h.z - t1.z, L = Math.hypot(fx, fz) || 1; t2.set(h.x - (fz / L) * 0.66 * w, lerp(1.30, 1.34, w), h.z + (fx / L) * 0.66 * w); const f = lerp(54, 42, w) + Math.min(14, (r - at.d) * 12); e.aim(t1, t2, f + between(t1, t2, f, h, ...this.page)); if (!C.cut && C.t > 0.5) { C.cut = true; e.cut(); } sp = 3; this.lightYaw = y + Math.PI;
       }
     } else if (cutBack(this.wasCine, C)) { this.gameCam(); e.cut(); } // back behind the player with a cut, as it left
     else { this.gameCam(real); if (this.steerT > 0) { this.steerT -= real; sp = 18; } }

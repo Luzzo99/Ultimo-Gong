@@ -12,6 +12,7 @@ import { shell } from './bridge.js';
 import { LATER } from './till.js';
 import { metrics } from './metrics.js';
 import { menu, swatch } from './pages.js';
+import { waiting } from './pages-money.js';
 import { profile } from './profile.js';
 import { overall, recipe, STATS, TIERS } from './stats.js';
 import { dots, T } from './text.js';
@@ -283,16 +284,14 @@ export class Market {
     return [B.title, `${this.trial()}<div class="scroll">${this.waits()}<h3 class="lbl">${B.gems}</h3><div class="pks">${packs('gems')}</div><h3 class="lbl">${B.monete[0]}</h3><p class="why">${B.monete[1]}</p>${s.coins < 0 ? `<p class="why bad">${O.errors.debt}</p>` : `<div class="pks">${packs('coins')}</div>`}${this.app.ads.on && (s.noads || quiet) ? `<h3 class="lbl">${T.ads.section}</h3>${s.noads ? `<p class="why">${T.ads.removed}</p>` : btn('mk', `${T.ads.remove}, ${quiet}`, 'red wide', 'euro:noads')}` : ''}<h3 class="lbl">${B.orders}</h3>${mine.length ? `<ol class="rows own7 orders7">${mine.reverse().map(order).join('')}</ol>` : `<p class="why">${B.none}</p>`}${btn('mk', B.restore, 'ghost wide', 'restore')}</div>`];
   }
   /** Why some of the Monete that have been paid for stay here: a refund has left the Coins below zero. '': none do. */
-  get kept() { const s = this.s; return s.coins < 0 && (s.bought?.coins > 0 || s.orders?.some((o) => o.career && o.left > 0)) ? T.money.carry.kept(-s.coins) : ''; }
+  get debt() { const s = this.s; return s.coins < 0 && (s.bought?.coins > 0 || s.orders?.some((o) => o.career && o.left > 0)) ? T.money.carry.kept(-s.coins) : ''; }
   /** What waits here to go to the career, with a button for each: only where the career is kept. */
-  waits() {
-    const b = this.s.bought || {}, W = T.money.carry, on = ['coins', 'gems'].filter((k) => b[k] > 0), kept = this.kept && `<p class="why bad">${this.kept}</p>`; if (!on.length) return kept && `<h3 class="lbl">${W.title}</h3>${kept}`; return `<h3 class="lbl">${W.title}</h3><p class="why">${W.say(b)}</p>${kept}${this.app.career.safe ? `<div class="ways">${on.map((k) => btn('mk', W.take(T.money.both({ [k]: b[k] })), 'red', `carry:${k}`)).join('')}</div>` : `<p class="why">${W.no}</p>`}`;
-  }
-  /** Before anything goes to the career: how much, what there is now, that it does not come back. got: he has just bought it, and its name. The key is made here, once: asked again after an answer that got lost, it is the same journey. then: what is done once it has gone, on another page than those of the shop (privacy.js). */
+  waits() { return waiting(this.s.bought, this.app.career, (k, t) => btn('mk', t, 'red', `carry:${k}`), this.debt && `<p class="why bad">${this.debt}</p>`); }
+  /** Before anything goes to the career: how much, what there is now, that it does not come back. got: he has just bought it, and its name. The key is made here, once: asked again after an answer that got lost, it is the same journey. then: what is done once it has gone, on another page than those of the shop (privacy.js, app-career.js). */
   carry(cur, n = this.s?.bought?.[cur], got = '', then = null) { if (!(n > 0)) return; const c = this.app.career; this.trip = { cur, n, got, then, key: `${c.tag}-${makeKey()}` }; this.leave(); }
   leave(note = '') {
     const { cur, n, got } = this.trip, W = T.money.carry, c = this.app.career, now = cur === 'coins' ? c.s.purse : c.s.gems, row = (l, x) => `<div><span>${l}</span><b>${dots(x)}${icon(cur === 'coins' ? 'coin' : 'gem')}</b></div>`, stay = got ? (cur === 'gems' ? W.leave : W.later) : T.online.market.notNow, t = T.money.both({ [cur]: n });
-    this.sheet(`<h2${got ? ' class="got7"' : ''}>${got ? `${icon('check')}<span>${T.online.market.got(esc(got))}</span>` : W.ask(t)}</h2>${note ? `<p class="bad" role="alert">${note}</p>` : ''}<div class="bill7">${got ? row(W.there, n) : ''}${cur === 'coins' && this.kept && !note ? row(W.stay, -this.s.coins) : ''}${row(W.here, now)}${c.safe ? row(W.then, now + n) : ''}</div>${c.safe ? `<p>${W.warn}</p><div class="ways">${btn('mk', stay, 'ghost', 'shut')}${btn('mk', W.go, 'red', 'take')}</div>` : `<p>${W.no}</p>${btn('mk', T.online.market.shut, 'ghost wide', 'shut')}`}`, got || W.title);
+    this.sheet(`<h2${got ? ' class="got7"' : ''}>${got ? `${icon('check')}<span>${T.online.market.got(esc(got))}</span>` : W.ask(t)}</h2>${note ? `<p class="bad" role="alert">${note}</p>` : ''}<div class="bill7">${got ? row(W.there, n) : ''}${cur === 'coins' && this.debt && !note ? row(W.stay, -this.s.coins) : ''}${row(W.here, now)}${c.safe ? row(W.then, now + n) : ''}</div>${c.safe ? `<p>${W.warn}</p><div class="ways">${btn('mk', stay, 'ghost', 'shut')}${btn('mk', W.go, 'red', 'take')}</div>` : `<p>${W.no}</p>${btn('mk', T.online.market.shut, 'ghost wide', 'shut')}`}`, got || W.title);
   }
   /** Off it goes. What the career gets it gets from the state that the server sends (land, in account.js), with this answer or with any that comes after it. */
   async take(el) {
@@ -326,7 +325,7 @@ export class Market {
   given(D, out) {
     const got = out.got || {}, b = this.s.bought || {}; for (const k of ['monete', 'coins', 'gems']) if (got[k] > 0) metrics.log('earn_virtual_currency', { virtual_currency_name: k, value: got[k], source: 'pack' }); this.when = -1e9; if (D.w) return this.done(D.w); this.load(); this.app.sound.play('coins'); this.app.buzz('success'); this.draw();
     if (got.monete > 0 && b.coins > 0) return this.carry('coins', b.coins, D.name); if (got.gems > 0 && this.from === 'shop' && b.gems > 0) return this.carry('gems', Math.min(got.gems, b.gems), D.name);
-    this.sheet(`<h2 class="got7">${icon('check')}<span>${T.online.market.got(esc(D.name))}</span></h2>${got.monete > 0 ? `<p>${this.kept}</p>` : `<div class="bill7"><div><span>${T.online.market.have}</span><b>${purses({ coins: this.s.coins, gems: this.s.gems })}</b></div></div>`}${btn('mk', T.online.market.shut, 'ghost wide', 'shut')}`, D.name);
+    this.sheet(`<h2 class="got7">${icon('check')}<span>${T.online.market.got(esc(D.name))}</span></h2>${got.monete > 0 ? `<p>${this.debt}</p>` : `<div class="bill7"><div><span>${T.online.market.have}</span><b>${purses({ coins: this.s.coins, gems: this.s.gems })}</b></div></div>`}${btn('mk', T.online.market.shut, 'ghost wide', 'shut')}`, D.name);
   }
   async refund(id, el) { const out = await this.talk('testpay', { order: id, how: 'refund' }, el); if (this.no(out)) return; if (out.receipt) { const got = await this.acc.till.hand({ r: out.receipt }); if (this.no(got)) return; } this.when = -1e9; if (this.open) { this.draw(); this.stand(); this.load(); this.app.toast(T.online.market.bank.undone); } }
   /** Everything that has been paid, wherever it was: what the store of the phone knows, what is kept here, and what the server finds by itself. */

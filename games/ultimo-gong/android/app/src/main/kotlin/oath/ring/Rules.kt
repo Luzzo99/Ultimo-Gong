@@ -27,6 +27,9 @@ internal object Rules {
     /** Google keeps an ad for an hour. After 55 minutes it is thrown away and asked again. */
     fun fresh(loadedAt: Long, now: Long): Boolean = now - loadedAt in 0 until 55 * 60_000L
 
+    /** How hot the phone says it is, in the four steps of the page: 0 cool, 1 warm, 2 hot, 3 very hot. Android goes on to 6, where it turns itself off. */
+    fun heat(status: Int): Int = status.coerceIn(0, 3)
+
     /** The name of an event or of one of its values, as Analytics takes it. */
     fun word(s: String, max: Int = 40): Boolean = s.length in 1..max && WORD.matches(s) && RESERVED.none { s.startsWith(it) }
     private val WORD = Regex("[a-z][a-z0-9_]*")
@@ -45,4 +48,14 @@ internal class Falls(private val most: Int = 3, private val within: Long = 60_00
     private val at = ArrayDeque<Long>()
     fun again(now: Long): Boolean { at.addLast(now); while (at.first() < now - within) at.removeFirst(); return at.size < most }
     fun forget() = at.clear()
+}
+
+/** Says a thing only when it has changed, and not too often: what changes in between waits, and only the last of it goes out. */
+internal class Calm<T>(private val every: Long = 1000) {
+    private var known: T? = null
+    private var at: Long? = null
+    /** 0: say it now. More: too early, ask again after so many ms. -1: it is known already. */
+    fun ask(x: T, now: Long): Long { val wait = at?.let { it + every - now } ?: 0; return if (x == known) -1 else if (wait > 0) wait else { known = x; at = now; 0 } }
+    /** It has been found some other way. */
+    fun knows(x: T) { known = x }
 }

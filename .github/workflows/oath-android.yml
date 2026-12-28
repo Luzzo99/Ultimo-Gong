@@ -1,6 +1,6 @@
 name: Oath for Android
 
-# Builds the Android shell of games/ultimo-gong and plays it on two emulators. It holds no secret, signs nothing for a shop and sends nothing to one.
+# Builds the Android shell of games/ultimo-gong and plays it on two emulators: the copy to try, and on the newer one also what the shrinking of a shop build leaves of it. It holds no secret, signs nothing for a shop and sends nothing to one.
 # When everything has gone well the app to try goes into a DRAFT release, that only whoever can write in this repository sees: it is never published from here.
 on:
   push:
@@ -76,6 +76,12 @@ jobs:
           -Poath.admob.reward=ca-app-pub-1111111111111111/3333333333 -Poath.admob.banner=no
           2>&1 | tee "$RUNNER_TEMP/bundle.log"
 
+      # That one nobody can open: it has no key and no real ids. This is the same work of R8 with Google's public test ids and the key of the copies to try: the next job puts it on a phone (ci/proof.sh). The map gives their names back to the lines of a crash; without it nothing has been shrunk.
+      - name: Shrink it once more, to be opened
+        run: |
+          ./gradlew --no-daemon assembleProof -x lintVitalProof 2>&1 | tee "$RUNNER_TEMP/proof.log"
+          cp app/build/outputs/mapping/proof/mapping.txt app/build/outputs/apk/proof/
+
       - name: Lint
         run: ./gradlew --no-daemon lintDebug 2>&1 | tee "$RUNNER_TEMP/lint.log"
 
@@ -91,12 +97,12 @@ jobs:
           for f in app/build/reports/lint-results-*.txt; do [ -f "$f" ] && grep -E ': (Error|Warning): ' "$f" | grep -E ': Error: ' | head -20 | while IFS= read -r l; do echo "::error::$(echo "$l" | sed "s#$GITHUB_WORKSPACE/##" | cut -c1-400)"; done; done
           {
             echo "### Oath per Android"; echo; echo "| Che cosa | Quanto |"; echo "| --- | --- |"
-            for f in app/build/outputs/apk/debug/*.apk app/build/outputs/bundle/release/*.aab; do [ -f "$f" ] && echo "| \`$(basename "$f")\` | $(du -h "$f" | cut -f1) |"; done
+            for f in app/build/outputs/apk/debug/*.apk app/build/outputs/apk/proof/*.apk app/build/outputs/bundle/release/*.aab; do [ -f "$f" ] && echo "| \`$(basename "$f")\` | $(du -h "$f" | cut -f1) |"; done
             for d in buildSrc/build/test-results/test app/build/test-results/testDebugUnitTest; do [ -d "$d" ] && echo "| prove in \`${d%%/build*}\` | $(cat "$d"/*.xml | grep -o '<testcase ' | wc -l), fallite $(cat "$d"/*.xml | grep -o '<failure ' | wc -l) |"; done
             for f in app/build/reports/lint-results-*.txt; do [ -f "$f" ] && echo "| lint | $(tail -1 "$f") |"; done
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # The two packages go to the next job through the cache, which only a workflow can read: the repository is public, and whoever passes must not find an app to download.
+      # The app, its test and the shrunk one go to the next job through the cache, which only a workflow can read: the repository is public, and whoever passes must not find an app to download.
       - uses: actions/cache/save@v4
         if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
         with:
@@ -114,7 +120,7 @@ jobs:
   phone:
     name: On an emulator (Android API ${{ matrix.api }})
     needs: build
-    # A fault of lint does not stop it: it needs the two packages, nothing else.
+    # A fault of lint does not stop it: it needs the app and its test, nothing else. If it is the shrunk one that has failed, this says so too.
     if: ${{ !cancelled() && needs.build.outputs.built == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -124,7 +130,7 @@ jobs:
         include:
           # The web view of this image is older than the game can use: the app has to say so, and stay up.
           - { api: 24, expect: notice }
-          # The whole way: hello, WebGL 2, ten seconds of a fight, back, turned over, the page killed.
+          # The whole way: hello, WebGL 2, ten seconds of a fight, back, turned over, the page killed; then hot, short of power, small, large and with a notch. After it the shrunk app: from cold, away and back, a storm of touches at random. It should take less than half an hour, and most of it goes to open the page three times: there is no graphics card.
           - { api: 36, expect: game }
     steps:
       - uses: actions/checkout@v4
@@ -156,6 +162,11 @@ jobs:
           l=$(grep -avE '^-----|TestRunner\([ 0-9]*\):[[:space:]]*(at |-----)' out/own.txt | tail -90 | cut -c7-420 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
           echo "::notice title=API ${{ matrix.api }}, what the app wrote::$l"
           { echo "### API ${{ matrix.api }}"; echo; echo '```'; grep -E "^OK|^Tests run|^[0-9]+\) |AssertionError" out/instrument.txt | cut -c1-300 | head -12; cat out/webview.txt; ls out/pictures; echo '```'; } >> "$GITHUB_STEP_SUMMARY" 2>&1
+          # What was measured: on a phone that is not there. The same in the summary and in one note.
+          if [ -s out/numbers.txt ]; then
+            { echo; echo "**Misure su un telefono finto (API ${{ matrix.api }}).** È un emulatore senza scheda grafica, su una macchina presa in prestito: servono a confrontare una prova con un'altra, non dicono come va un telefono vero."; echo; echo "| Che cosa | Quanto |"; echo "| --- | --- |"; sed 's/^/| /; s/$/ |/' out/numbers.txt; } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=API ${{ matrix.api }}%2C measured on a pretended phone (an emulator without a graphics card)::$(sed 's/%/%25/g; s/ | /: /' out/numbers.txt | awk '{printf "%s%%0A", $0}')"
+          fi
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -197,3 +208,35 @@ jobs:
           gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == "oath-android-prova") | .id' | while read -r id; do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
           gh release create oath-android-prova --draft --prerelease --target "$GITHUB_SHA" --title "OATH per Android, copia di prova" --notes-file "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/$name"
           test "$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[] | select(.tag_name == "oath-android-prova")] | all(.draft)')" = true
+
+  # The photographs of the pretended phones and what the app wrote there. A draft too, and made also when a phone has failed: it is then that somebody has to look.
+  pictures:
+    name: The photographs, for the owner only
+    needs: [build, phone]
+    if: ${{ !cancelled() && needs.build.outputs.built == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: oath-android-api-*
+          path: shots
+
+      - name: Put them in a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          name="OATH-fotografie-${GITHUB_SHA::7}.zip"
+          (cd shots && zip -q -r "$RUNNER_TEMP/$name" .)
+          printf '%s\n' "Fotografie e appunti dei telefoni finti, dal commit $GITHUB_SHA." "" "Sono emulatori senza scheda grafica: colori e velocità non sono quelli di un telefono vero." > "$RUNNER_TEMP/words.md"
+          # The older draft goes away only when it is really a draft of ours.
+          gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == "oath-android-fotografie") | .id' | while read -r id; do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
+          gh release create oath-android-fotografie --draft --prerelease --target "$GITHUB_SHA" --title "OATH per Android, fotografie dei telefoni finti" --notes-file "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/$name"
+          test "$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[] | select(.tag_name == "oath-android-fotografie")] | all(.draft)')" = true

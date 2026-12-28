@@ -81,7 +81,7 @@ la sceglie usa quello delle mosse speciali, che continua a fare tutto.
 | `web/src/pads.js` | Azione «mossa finale» |
 | `tests/dual.test.mjs` | Prove dei due pollici |
 
-Il combattimento tra due telefoni (ancora spento) conosce le sequenze: protocollo 3.
+Il combattimento tra due telefoni (ancora spento) conosce le sequenze dal protocollo 3 (adesso è il 4).
 
 ## Provato
 

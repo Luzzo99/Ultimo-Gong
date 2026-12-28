@@ -1,16 +1,20 @@
-"""Every icon of the web page, of the iOS app and of the Android app, from the drawings made by icons.mjs.
-Usage: python build_icons.py <folder with full.png, mask.png, ground.png, mark.png and mono.png>"""
+"""Every icon of the web page, of the iOS app, of the Android app and of the page of Google Play, from the drawings made by icons.mjs.
+Usage: python build_icons.py <folder with full.png, mask.png, ground.png, mark.png and mono.png>
+Without a folder: only the one of Google Play, from the large one that the iOS app already has, so that the page shows the same picture as the phone."""
 import sys
 from pathlib import Path
 from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent.parent
-if len(sys.argv) != 2: sys.exit(__doc__)
+if len(sys.argv) > 2: sys.exit(__doc__)
+IOS, PLAY = HERE / "ios" / "UltimoGong" / "Assets.xcassets" / "AppIcon.appiconset" / "icon-1024.png", HERE / "store" / "play" / "img" / "icon-512.png"
+def play(im): PLAY.parent.mkdir(parents=True, exist_ok=True); im.convert("RGBA").resize((512, 512), Image.LANCZOS).save(PLAY, optimize=True)  # 32 bits and square corners: Google rounds them by itself
+if len(sys.argv) == 1: play(Image.open(IOS)); sys.exit()
 SRC = Path(sys.argv[1])
 full, mask = (Image.open(SRC / f"{n}.png").convert("RGB") for n in ("full", "mask"))  # the App Store refuses an alpha channel
 for drawing, size, name in ((full, 180, "icon"), (full, 192, "icon-192"), (full, 512, "icon-512"), (mask, 512, "icon-mask")):
     drawing.resize((size, size), Image.LANCZOS).save(HERE / "web" / "assets" / f"{name}.png", optimize=True)
-full.save(HERE / "ios" / "UltimoGong" / "Assets.xcassets" / "AppIcon.appiconset" / "icon-1024.png", optimize=True)
+full.save(IOS, optimize=True); play(full)
 
 # Android: the layers are 108 dp wide and only the 72 in the middle are seen, in the shape that the phone likes. Up to Android 7 there is one picture, 48 dp wide.
 RES = HERE / "android" / "app" / "src" / "main" / "res"
