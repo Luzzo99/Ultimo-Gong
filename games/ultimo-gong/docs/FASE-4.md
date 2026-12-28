@@ -139,7 +139,8 @@ a schivare prima dei titoli, oppure abbassare la difficoltà nelle opzioni.
 
 ### Limiti noti
 
-- In verticale, su alcuni telefoni, il nome «Città del Messico» sfiora la spilla di Guadalajara.
+- In verticale, su alcuni telefoni, il nome «Città del Messico» sfiora la spilla di Guadalajara. Nella versione di
+  lavoro, dal 28 dicembre 2026, succede solo a 320x568 e copre un settimo della spilla.
 - La mappa e i menu non si usano con il gamepad, come già prima.
 
 ### Che cosa non è stato provato

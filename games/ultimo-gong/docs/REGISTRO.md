@@ -113,6 +113,28 @@ nuova sulla carriera di prima.
   dietro e di lato quando compare chi ha vinto; un incontro ripreso durante il conto si apre sul conto e non sugli ultimi istanti
   della caduta. Guardati nel browser a 390x844: titolo, pagina principale, Carriera, manifesto, entrata, KO e rialzata, sconfitta ai
   punti e per KO, vittoria, ricompense, negozio; lo sparring a 844x390.
+- **Correzioni dopo tre controlli**, 28 dicembre 2026. Pagine, incontro e carriere vecchie guardati da capo, separatamente: 21 difetti, tutti
+  riprodotti e corretti.
+  - **Vittoria**: il titolo non copre più la faccia di chi ha vinto; Monete e gemme hanno una somma sola ciascuna; la mossa imparata si legge
+    subito, sotto il titolo. Se i premi non ci stanno tutti, un pulsante («+4») porta a quelli sotto.
+  - **All'angolo** si vedono la tua faccia e quella di Ada, in verticale e in orizzontale, anche con un consiglio lungo.
+  - **Incontro**: la parola del KO non sta più sulla faccia; «SCHIVATA PERFETTA» passa di fianco al segno del potenziamento; quello che si è
+    capito dell'avversario aspetta che la parola grande sia passata; la testa di chi cade non entra più nel tappeto (prima 24 volte su 180,
+    ora 0 su 360).
+  - **Pagina principale**: la nota di Ada non copre più la testa del pugile, e chi comincia adesso non legge più dei comandi cambiati. Il ritratto
+    per il manifesto si prepara lì e non al tocco su «Sul ring».
+  - **Carriera in orizzontale**: il pugile di spalle è più vicino. A 568x320 «Combattimento rapido», «Pugili» e «Il tuo libro» erano quasi tutti
+    fuori dallo schermo: ora ci sono.
+  - **Giro del mondo**: a 320x568 un'altra spilla o un nome ne coprivano alcune fino a quattro quinti; ora di ognuna si tocca almeno l'86%, tranne
+    Auckland quando sta dietro il globo. Lo spazio libero era misurato mentre la pagina stava ancora salendo, quindi 24 punti di troppo.
+  - **Altre pagine**: a carriera finita le ultime cinture non stanno più una sull'altra; il lucchetto delle mosse ha sempre la stessa misura;
+    «Preso» compare sotto le ricompense e non sul titolo.
+  - **Telefoni da 320 punti**: si leggono per intero nome, riprese, pacchetti, cinture, divisioni e pulsanti della palestra.
+  - **Classifica mondiale**: i pugili sono 62 e non più 48, quindi chi ha già una carriera può trovarsi fino a 14 posti più in basso con gli
+    stessi punti (con i primi sei avversari battuti: da 42º a 56º). Il conto non è cambiato; Ada dice una volta che sono entrati pugili nuovi,
+    insieme alle divisioni.
+  - Dodici prove automatiche nuove. Regole e risultati degli incontri invariati (486 incontri del computer finiscono uguali). Provato in Chromium
+    da 320x568 a 844x390 e nel motore di Safari nei due versi. **Mai visto su un telefono.**
 
 ## Pronto, ma spento
 
@@ -127,7 +149,7 @@ nuova sulla carriera di prima.
 
 ## Provato
 
-- 1137 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- 1149 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
 - Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
   nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
   chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel
