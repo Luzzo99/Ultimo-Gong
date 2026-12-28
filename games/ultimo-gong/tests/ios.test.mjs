@@ -78,9 +78,9 @@ test('how hot the phone is and whether it saves power go to the page, and nowher
 });
 
 const YML = new URL('../../../.github/workflows/oath-ios.yml', import.meta.url);
-test('a push asks for both machines that are free, and never for one that is paid for', { skip: !fs.existsSync(YML) }, () => {
-  const y = fs.readFileSync(YML, 'utf8'), free = ['macos-26-intel', 'macos-26'];
-  assert.deepEqual(JSON.parse(/\|\| '(\[[^\]]+\])'\) \}\}/.exec(y)[1]), free); assert.ok(y.includes(`options: [${free.join(', ')}]`)); assert.deepEqual([...y.matchAll(/runs-on: (.+)/g)].map((m) => m[1]), ['${{ matrix.mac }}']); assert.ok(!/macos-[\w.-]*large/.test(y));
+test('a push asks for the three machines that are free, and never for one that is paid for', { skip: !fs.existsSync(YML) }, () => {
+  const y = fs.readFileSync(YML, 'utf8'), free = ['macos-26-intel', 'macos-26', 'macos-15'];
+  assert.deepEqual(JSON.parse(/\|\| '(\[[^\]]+\])'\) \}\}/.exec(y)[1]), free); assert.ok(y.includes(`options: [${free.join(', ')}]`)); assert.deepEqual([...y.matchAll(/runs-on: (.+)/g)].map((m) => m[1]), ['${{ matrix.mac }}', 'ubuntu-latest'], 'the last one only puts the photographs in a draft'); assert.ok(!/macos-[\w.-]*large/.test(y));
 });
 
 test('the till of the tests is the one of the server', () => {

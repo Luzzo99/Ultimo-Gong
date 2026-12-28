@@ -15,11 +15,12 @@ window.__oathHost = {
   v: 1,
   platform: 'ios' | 'android',
   app: { version: '1.0.0', build: '1', bundle: 'com.example.ultimogong', os: '18.2' },
-  caps: ['save', 'haptic', 'keep', 'url', 'share', 'copy', 'review', 'ads', 'banner', 'consent', 'store', 'stats'],
+  caps: ['save', 'haptic', 'keep', 'url', 'share', 'copy', 'review', 'ads', 'banner', 'consent', 'store', 'stats', 'heat'],
   keep: { token: '…' , receipts: '…', owed: '…' },   // solo le chiavi che esistono
   save: '<il salvataggio della carriera, come testo>' | null,
   insets: { t: 0, r: 0, b: 0, l: 0 },                // in pixel della pagina
   defaults: { blood: false },                        // valori di partenza delle opzioni, solo dove il salvataggio non ne ha
+  heat: { k: 0, low: false },                        // quanto è caldo il telefono e se risparmia energia, solo con `heat` in caps
 }
 ```
 
@@ -28,6 +29,22 @@ di Firebase non c'è `stats`. La pagina non mostra mai un pulsante per una cosa 
 `defaults` vale per una carriera nuova o per un'opzione che il salvataggio non ha mai avuto: quello che ha scelto il giocatore vince sempre. Nelle app
 il sangue parte spento.
 Su iPhone resta anche `window.__gongSave`, come prima.
+
+`heat` c'è solo dove l'app lo sa leggere: su iPhone sempre, su Android dalla versione 10 (API 29). Dove non c'è mancano anche il campo e l'evento, e il gioco
+si comporta come nel browser. `k` dice quanto è caldo il telefono: `0` fresco, `1` tiepido (niente da fare), `2` caldo (ha cominciato a rallentare o sta per
+farlo), `3` molto caldo (sta rallentando). `low` è vero quando il giocatore ha acceso il risparmio energetico. Il campo dice com'è il telefono **mentre la pagina
+si apre**, ogni volta che si apre; da lì in poi parla l'evento `app.heat`.
+
+| | iPhone, `ProcessInfo` | Android, `PowerManager` |
+| --- | --- | --- |
+| `k` = 0 | `thermalState` `nominal` | stato termico `NONE` |
+| `k` = 1 | `fair` | `LIGHT` |
+| `k` = 2 | `serious` | `MODERATE` |
+| `k` = 3 | `critical` | `SEVERE` e tutto quello che sta sopra |
+| `low` | `isLowPowerModeEnabled` | `isPowerSaveMode` |
+
+Il gioco se ne serve per alleggerire la grafica in tempo ([GRAFICA.md](GRAFICA.md)) e per il rapporto che il giocatore può copiare. Non lascia il telefono: non
+va nelle statistiche, nel salvataggio o a un server.
 
 ## 2. La busta
 
@@ -65,10 +82,11 @@ Codici d'errore: `offline` `nofill` `busy` `cancelled` `consent` `unavailable` `
 | `app.reload` | — | l'app ricarica la pagina con il salvataggio **più recente** |
 | `app.depth` | `{back: bool}` | `{}`; Android: il tasto indietro è del gioco |
 
-Eventi: `app.back`, `app.pause`, `app.resume`, `app.insets {t,r,b,l,keyboard}`. `keyboard` è vero mentre la tastiera del telefono è aperta: la striscia
+Eventi: `app.back`, `app.pause`, `app.resume`, `app.insets {t,r,b,l,keyboard}`, `app.heat {k,low}`. `keyboard` è vero mentre la tastiera del telefono è aperta: la striscia
 pubblicitaria sparisce. Su Android `app.insets` arriva anche quando cambia solo la densità dello schermo («dimensione dello schermo» nelle impostazioni, o un telefono che
 si apre): i bordi sono gli stessi pixel, ma altri punti. `app.pause` può arrivare anche quando si apre un annuncio o la finestra del negozio: la pagina tace e ferma l'incontro, e con `app.resume`
-torna com'era.
+torna com'era. `app.heat` arriva solo quando uno dei due valori è cambiato, li porta tutti e due, al massimo una volta al secondo (conta l'ultimo), e mai mentre l'app è in
+secondo piano: al ritorno, se intanto è cambiato, una volta sola.
 
 ### consenso e annunci
 

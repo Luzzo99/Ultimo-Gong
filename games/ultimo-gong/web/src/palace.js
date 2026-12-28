@@ -520,7 +520,7 @@ const PLACE = { key: [2.5, 5.3, 2.4], gold: [2.9, 2.9, -4.4], red: [-2.8, 2.5, -
 /** The whole place, with what moves in it. */
 export class Palace {
   constructor(stage) {
-    this.stage = stage; const A = (this.arena = new Arena('palace', stage)), low = stage.tier === 0, get = (n) => A.group.getObjectByName(n); this.group = A.group; this.t = 0;
+    this.stage = stage; const A = (this.arena = new Arena('palace', stage)), low = stage.own === 0, get = (n) => A.group.getObjectByName(n); this.group = A.group; this.t = 0;
     this.show = get('show'); this.floors = get('floors'); this.tools = get('tools'); A.floor.roughness = this.floors.material.roughness = 1; A.floor.userData.u.uShine.value = 0.30; this.floors.material.userData.u.uShine.value = 0.16;
     this.floors.renderOrder = ORDER.floor; this.tools.renderOrder = ORDER.ring;
     this.gloss = gloss(A.floor.map, this.floors.material.map); this.haze = haze(low); this.embers = embers(low ? 160 : 420); this.curtain = curtain(); this.own = [this.gloss, this.haze, this.embers, this.curtain];

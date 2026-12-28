@@ -1,7 +1,7 @@
 name: OATH for iPhone
 
 # Compiles the app on a Mac and opens it in the simulator. There is no certificate and no key here: nothing is signed for a phone, and nothing is sent to any shop.
-# A push asks for both kinds of Mac that are free for a public repository, each with its own job: some days one of the two does not come for hours, and the other already says how it went. Never a larger machine: those are paid for.
+# A push asks for the three kinds of Mac that are free for a public repository, each with its own job: some days one of them does not come for hours, and another already says how it went. Never a larger machine: those are paid for.
 on:
   push:
     branches: [claude/ultimo-gong-2.0, claude/oath-commerciale]
@@ -12,9 +12,9 @@ on:
   workflow_dispatch:
     inputs:
       mac:
-        description: The machine. Both are free for a public repository; a push asks for the two of them.
+        description: The machine. All of them are free for a public repository; a push asks for the three of them.
         type: choice
-        options: [macos-26-intel, macos-26]
+        options: [macos-26-intel, macos-26, macos-15]
         default: macos-26-intel
 
 permissions:
@@ -40,11 +40,19 @@ jobs:
     strategy:
       fail-fast: false # what one of them finds does not stop the other
       matrix:
-        mac: ${{ fromJSON(inputs.mac && format('["{0}"]', inputs.mac) || '["macos-26-intel", "macos-26"]') }}
+        mac: ${{ fromJSON(inputs.mac && format('["{0}"]', inputs.mac) || '["macos-26-intel", "macos-26", "macos-15"]') }}
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+
+      # The older Mac keeps several Xcodes and starts with one from before iOS 26: the newest of those that the App Store takes is chosen, never one that is still being tried out.
+      - name: Choose the Xcode
+        if: ${{ matrix.mac == 'macos-15' }}
+        run: |
+          ls -d /Applications/Xcode*.app
+          new=$(ls -d /Applications/Xcode_26*.app 2> /dev/null | grep -viE 'beta|candidate' | sort -V | tail -1) || true
+          if [ -n "$new" ]; then sudo xcode-select -s "$new/Contents/Developer"; else echo "::warning::This Mac has no Xcode 26: the app is tried with the one that it starts with, that the App Store no longer takes"; fi
 
       - name: Look for a simulator
         run: |
@@ -222,3 +230,36 @@ jobs:
             ${{ runner.temp }}/out/*.log
           if-no-files-found: ignore
           retention-days: 7
+
+  # The store of the artifacts cannot be reached from everywhere, a release can: the pictures of the simulators, all together, in a draft that only whoever may write in this repository sees.
+  pictures:
+    name: The photographs, for the owner only
+    needs: [app]
+    if: ${{ !cancelled() }} # a kind of Mac that has not come counts as cancelled: what the others have done is worth looking at all the same
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: oath-ios-*
+          path: shots
+
+      - name: Put them in a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$(ls -A shots 2> /dev/null)" ]; then echo "::warning::No Mac has come: there are no photographs"; exit 0; fi
+          name="OATH-iphone-fotografie-${GITHUB_SHA::7}.zip"
+          (cd shots && zip -q -r "$RUNNER_TEMP/$name" .)
+          printf '%s\n' "Fotografie e appunti dei simulatori di iPhone, dal commit $GITHUB_SHA." "" "Sono programmi su un Mac in prestito, quasi sempre senza scheda grafica: colori e velocità non sono quelli di un iPhone vero." > "$RUNNER_TEMP/words.md"
+          # The older draft goes away only when it is really a draft of ours.
+          gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == "oath-iphone-fotografie") | .id' | while read -r id; do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
+          gh release create oath-iphone-fotografie --draft --prerelease --target "$GITHUB_SHA" --title "OATH per iPhone, fotografie dei simulatori" --notes-file "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/$name"
+          test "$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[] | select(.tag_name == "oath-iphone-fotografie")] | all(.draft)')" = true
