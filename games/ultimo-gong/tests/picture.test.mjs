@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import './three.mjs';
 const THREE = await import('three'), { FAR } = await import('../web/src/stage.js'), { shadowMap } = await import('../web/src/shade.js'), { ORDER } = await import('../web/src/quality.js');
-const { boxes, Crowd } = await import('../web/src/crowd.js'), { ARENAS, thrown } = await import('../web/src/arena.js'), { Shade } = await import('../web/src/ground.js'), { Fx } = await import('../web/src/fx.js');
+const { boxes, Crowd } = await import('../web/src/crowd.js'), { ARENAS, mirror, thrown } = await import('../web/src/arena.js'), { Shade } = await import('../web/src/ground.js'), { Fx } = await import('../web/src/fx.js');
 
 const finite = (a, at) => { for (const v of a) if (!Number.isFinite(v)) assert.fail(`${at}: ${v}`); };
 const HALLS = Object.entries(ARENAS).filter(([, A]) => A.crowd);
@@ -75,4 +75,16 @@ test('photographers: one flash at a time, never more than two a second in the wh
   for (const [id, A] of HALLS) { const c = new Crowd(null, A.crowd); A.fill(c); const q = c.people(); c.u = { uPop: { value: new THREE.Vector2(-1, 0) } }; c.level = 1; const when = []; let was = 0;
     for (let i = 0; i < 60 * 40; i++) { c.flash(1 / 60); const p = c.u.uPop.value; if (p.y > was) { when.push(i / 60); assert.ok(q.S[p.x * 4 + 3] >= 0.62 && q.S[p.x * 4 + 3] < 0.84, id); } was = p.y; }
     assert.ok(when.length > 10 || !c.lens.length, `${id}: ${when.length}`); for (let i = 1; i < when.length; i++) assert.ok(when[i] - when[i - 1] >= 0.49, `${id}: ${when[i] - when[i - 1]}`); }
+});
+
+test('what the boxers reflect is their own hall, and it gives them the light that their skin was chosen under', () => {
+  const PI = Math.PI, C = (c, k) => new THREE.Color(c).multiplyScalar(k);
+  // As it was when the skins were chosen: four strips of lamps (or one window above), and a coloured wall on each side.
+  const old = (A) => { const [a, b, c] = A.env, q = [[0, -5, 0, 20, 20, C(c, 0.5), true]]; if (A.side) q.push(...[[0, -4, 7, 1], [0, 4, 7, 1], [-4, 0, 1, 7], [4, 0, 1, 7]].map(([x, z, w, h]) => [x, 5.4, z, w, h, C(A.key[0], 8), true]), [6, 2.2, -3.4, 2, 4, C(a, 5)], [-6, 2.2, -3.4, 2, 4, C(b, 5)], [6.4, 2.6, 3.6, 1.6, 3.4, C(b, 3.2)], [-6.4, 2.6, 3.6, 1.6, 3.4, C(a, 3.2)]);
+    else q.push([0, 6, 1.5, 5, 3.4, C(A.key[0], 9)], [6, 2.4, -2.6, 1.6, 4, C(a, 5)], [-6, 2.4, -2.6, 1.6, 4, C(b, 4)], [5, 4, 5, 1.4, 1.4, C(a, 3)], [-5, 4, 4, 1.4, 1.4, C(a, 2)]); return { back: C(c, 0.1), list: q.map(([x, y, z, w, h, c, flat]) => ({ p: [x, y, z], w, h, c, flat })) }; };
+  const ball = (M) => { const o = [0, 0, 0], p = new THREE.Vector3(), n = new THREE.Vector3(), m = new THREE.Object3D(); let seen = 0; for (const q of M.list) { m.rotation.set(q.flat ? PI / 2 : 0, 0, 0); m.position.set(...q.p); if (!q.flat) m.lookAt(0, 0, 0); m.updateMatrixWorld(); n.set(0, 0, 1).transformDirection(m.matrixWorld); const K = q.w > 10 ? 40 : 6;
+    for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) { p.set(((i + 0.5) / K - 0.5) * q.w, ((j + 0.5) / K - 0.5) * q.h, 0).applyMatrix4(m.matrixWorld); const d2 = p.lengthSq(), s = (Math.abs(p.normalize().dot(n)) * q.w * q.h) / (K * K * d2); seen += s; o[0] += q.c.r * s; o[1] += q.c.g * s; o[2] += q.c.b * s; } }
+    return ['r', 'g', 'b'].map((k, i) => o[i] + M.back[k] * (4 * PI - seen)); };
+  for (const [id, A] of Object.entries(ARENAS)) { const M = mirror(A, (A.led || []).map(([x, y, z, a, w]) => [x, y, z, a, w ?? A.ledW])), was = ball(old(A)), is = ball(M); assert.ok(M.list.length <= 60, id); for (const q of M.list) finite([...q.p, q.w, q.h, q.c.r, q.c.g, q.c.b], id);
+    is.forEach((v, i) => assert.ok(Math.abs(v / was[i] - 1) < 0.05, `${id} ${'rgb'[i]}: ${v / was[i]}`)); }
 });

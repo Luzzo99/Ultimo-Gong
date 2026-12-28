@@ -11,7 +11,7 @@ import { FAR } from './stage.js';
 import { groundMaterial, groundTrack, Shade } from './ground.js';
 import { BOUNCE, ORDER, SHADE } from './quality.js';
 import { shadowMap } from './shade.js';
-import { Beams, Boards, CLOTHS, prints, ringside, sheet, SPONSORS, tower, truss, TRUSS } from './venue.js';
+import { Beams, Boards, CLOTHS, prints, ringside, riser, sheet, SPONSORS, tower, truss, TRUSS } from './venue.js';
 
 const PI = Math.PI;
 export const HALF = 3.05;      // ropes
@@ -319,7 +319,7 @@ export const ARENAS = {
   palestra: {
     build: palestra, gym: true, amb: ['#2b2a2c', '#241a14'], fog: '#2a1c14', exposure: 1.05, lift: '#040608', gain: [1.0, 1.0, 0.99], sat: 0.98,
     key: ['#ffeed6', 96], rims: [['#ffa860', 3.0], ['#7fc4d8', 2.0]], hemi: ['#8a8078', '#5a3c26', 0.85], env: ['#ffb768', '#8fb4d8', '#6a4a34'],
-    beams: [[-7.8, 4.4, -2.2, 1.5, 0, 0.6, 2.4], [-7.8, 4.4, 2.2, 1.5, 0, 4.4, 2.4], [-7.8, 4.4, -6.4, 1.5, 0, -3.6, 2.4]], beam: ['#ffae5e', 0.50], dust: ['#ffcf94', 1.0],
+    beams: [[-7.8, 3.9, -2.2, 1.5, 0, 0.6, -1.7], [-7.8, 3.9, 2.2, 1.5, 0, 4.4, -1.7], [-7.8, 3.9, -6.4, 1.5, 0, -3.6, -1.7]], beam: ['#ffae5e', 0.50], dust: ['#ffcf94', 1.0],
   },
 };
 
@@ -348,6 +348,30 @@ Object.defineProperty(ARENAS, 'palace', { enumerable: true, get: () => PALACE })
 export function thrown(floor, key, hemi, out = new THREE.Color()) { return out.setRGB(...['r', 'g', 'b'].map((c) => Math.min(0.35, floor[c] * (key[c] * 0.10 + hemi[c])))); }
 let here = null; // the place that is on the screen
 
+const WIDER = 1.5, HAZE = 0.055, light = (c) => { const q = new THREE.Color(c); return 0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b; }; // a beam is wider and as much weaker than its lamp would have it; how bright the haze is over the crowd
+/** What the boxers reflect: this hall as it is seen from the middle of the ring. The lamps of the truss one by one, the screens where they stand with a strip
+ *  of coloured light on either side, a dim band of people, and darkness above. It gives on the whole the light that the skin of the boxers was chosen
+ *  under (see picture.test.mjs), and costs nothing in a fight: it is photographed once. Rows: place, size, colour times power; flat: it looks down, else at the ring. */
+export function mirror(A, led = []) {
+  const list = [], [e0, e1, e2] = A.env, put = (p, w, h, c, k, flat = false) => list.push({ p, w, h, flat, c: new THREE.Color(c).multiplyScalar(k) }), back = new THREE.Color(e2).multiplyScalar(A.side || A.gym ? 0.04 : 0.10);
+  put([0, -5, 0], 20, 20, e2, 0.5);
+  const panes = (x, y, z, w, h, c, k, nx, ny) => { const n = nx * ny, d = Math.hypot(x, z), a = w / nx, b = h / ny; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const u = (i + 0.5) * a - w / 2; put([x + (u * z) / d, y + (j + 0.5) * b - h / 2, z - (u * x) / d], a * 0.72, b * 0.8, c, k / 0.576); } }; // a window in its frame, or a row of lamps: as much light as from an open one
+  const people = () => { for (let i = 0; i < 16; i++) { const a = (i / 16) * PI * 2; put([Math.cos(a) * 9, 0.6, Math.sin(a) * 9], 3.5, 2.6, e2, 0.40 * (i % 3 ? 1.12 : 0.76)); } };
+  if (A.side) {
+    for (const [ax, az] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) for (let j = 0; j < 7; j++) { const t = ((j + 0.5) / 7 - 0.5) * 7.4; put([ax * 4 + (ax ? 0 : t), 5.4, az * 4 + (az ? 0 : t)], 0.52, 0.52, A.key[0], (8 * 7) / (7 * 0.52 * 0.52), true); }
+    for (const [x, y, z, w, h, c, k] of [[6, 2.2, -3.4, 2.0, 4, e0, 5], [-6, 2.2, -3.4, 2.0, 4, e1, 5], [6.4, 2.6, 3.6, 1.6, 3.4, e1, 3.2], [-6.4, 2.6, 3.6, 1.6, 3.4, e0, 3.2]]) {
+      const b = led.find((q) => q[0] * x > 0 && q[2] * z > 0), all = (w * h * k) / (x * x + y * y + z * z);
+      if (b) { const Y = b[1] + b[4] / 4, d2 = b[0] * b[0] + Y * Y + b[2] * b[2]; put([b[0], Y, b[2]], b[4], b[4] / 2, c, (0.28 * all * d2) / (b[4] * b[4] / 2)); }
+      panes(x, y, z, w, h, c, b ? k * 0.72 : k, 2, 1);
+    }
+    people();
+  } else if (A.gym) {
+    for (const x of [-1.7, 0, 1.7]) put([x, 6, 1.5], 1.05, 1.05, A.key[0], (9 * 17) / (3 * 1.05 * 1.05), true);
+    panes(6, 2.4, -2.6, 1.6, 4, e0, 5, 2, 3); panes(-6, 2.4, -2.6, 1.6, 4, e1, 4, 2, 3); panes(5, 4, 5, 1.4, 1.4, e0, 3, 2, 2); panes(-5, 4, 4, 1.4, 1.4, e0, 2, 2, 2); people();
+  } else { put([0, 6, 1.5], 5, 3.4, A.key[0], 9); put([6, 2.4, -2.6], 1.6, 4, e0, 5); put([-6, 2.4, -2.6], 1.6, 4, e1, 4); put([5, 4, 5], 1.4, 1.4, e0, 3); put([-5, 4, 4], 1.4, 1.4, e0, 2); }
+  return { back, list };
+}
+
 export class Arena {
   /** gym: which gym of the tour, see GYMS. */
   constructor(id, stage, gym = '') {
@@ -356,18 +380,20 @@ export class Arena {
     const add = (m) => { this.group.add(m); this.owned.push(m.geometry, m.material); if (m.material.map) this.owned.push(m.material.map); if (m.userData.tex) this.owned.push(m.userData.tex); this.glows.push(m); return m; };
     const kit = new Kit(), low = stage.tier === 0;
     A.build(kit, add, look || A.paint);
-    const shine = A.beams.map((b) => ({ at: b.slice(0, 3), to: b.slice(3, 6), r: b[6], color: A.beam[0], k: b[9] ?? A.beam[1], sway: b[7] ?? 0, speed: b[8] ?? 0 }));
+    const shine = A.beams.map((b) => ({ at: b.slice(0, 3), to: b.slice(3, 6), r: b[6] * WIDER, color: A.beam[0], k: (b[9] ?? A.beam[1]) / WIDER, sway: b[7] ?? 0, speed: b[8] ?? 0 })); let led = [];
     if (A.side) {
       (A.lamps || truss)(kit, { lamp: A.key[0], lamp2: A.wash[1], steel: A.steel }); (A.tables || ringside)(kit, { kit: A.ring.pads[0], old: A.old });
-      const led = A.led.map(([x, y, z, ry, w]) => [x, y, z, ry ?? (x ? Math.atan2(-x, -z) : z < 0 ? 0 : PI), w ?? A.ledW]);
+      led = A.led.map(([x, y, z, ry, w]) => [x, y, z, ry ?? (x ? Math.atan2(-x, -z) : z < 0 ? 0 : PI), w ?? A.ledW]);
       if (!A.hung) led.forEach(([x, y, z, ry, w], i) => { if (A.led[i].length < 4) tower(kit, x, z, ry, w, y, w / 2, A.steel); }); // the others hang from something
       for (const [x, y, z] of led.filter((q, i) => A.led[i].length < 4)) kit.lamp(x * 0.9, y + A.ledW * 0.25, z * 0.9, A.wash[x > 0 ? 1 : 0], 5, { wrap: 0.6 });
       this.boards = new Boards(led, { a: A.ring.pads[0], b: A.ring.pads[1], ink: A.ring.ink, title: A.title || A.ring.words[0], power: A.screen ?? 0.62 });
       this.group.add(this.boards.mesh);
-      // Beams that sweep the hall: from the corners of the truss to the crowd, and from the far ends up into the haze.
-      const T = 3.7;
-      if (!A.still) for (let i = 0; i < (low ? 4 : 8); i++) { const a = (i / (low ? 4 : 8)) * PI * 2 + 0.39, x = Math.sin(a), z = Math.cos(a), m = T / Math.max(Math.abs(x), Math.abs(z)); shine.push({ at: [x * m, TRUSS - 0.3, z * m], to: [x * 9.4, F, z * 9.4], r: 0.62, color: A.wash[i % 2], k: 0.55, sway: 2.2, speed: 0.45 + (i % 3) * 0.13 }); }
-      if (!A.still) for (const z of [-1, 1]) for (const x of low ? [-1, 1] : [-1, -0.45, 0.45, 1]) shine.push({ at: [x * 8.4, 4.6, z * 11.5], to: [x * 2.6, 9.5, z * 1.5], r: 1.0, color: A.wash[x * z > 0 ? 1 : 0], k: 0.50, sway: 3.2, speed: 0.36 + Math.abs(x) * 0.12 });
+      // Beams that sweep the crowd from the lamps of the truss, and others that go up from the top of it into the haze. Each has its lamp.
+      const T = 3.7, S = (T * 2) / 7, down = [[2 * S, -T], [-2 * S, T], [T, 2 * S], [-T, -2 * S], [-2 * S, -T], [2 * S, T]], up = [[-S, -T], [S, T], [T, -2 * S], [-T, 2 * S]];
+      if (!A.still) down.slice(0, low ? 4 : 6).forEach(([x, z], i) => { const q = 9.4 / Math.hypot(x, z); shine.push({ at: [x, TRUSS - 0.42, z], to: [x * q, F, z * q], r: 0.62 * WIDER, color: A.wash[i % 2], k: 0.55 / WIDER, sway: 2.2, speed: 0.45 + (i % 3) * 0.13 }); });
+      if (!A.still) up.slice(0, low ? 2 : 4).forEach(([x, z], i) => { const at = [x, TRUSS + 0.42, z], to = [x * 1.9, 12.5, z * 1.9]; riser(kit, at, to, A.wash[(i + 1) % 2]); shine.push({ at, to, r: 0.9 * WIDER, color: A.wash[(i + 1) % 2], k: 0.50 / WIDER, sway: 1.8, speed: 0.36 + i * 0.05 }); });
+      // Above the people the air is lit from below, and grows dark towards the roof.
+      if (!low) for (const [x, z] of [[0, -12.5], [0, 12.5], [-12.5, 0], [12.5, 0]]) shine.push({ at: [x, F + 0.6, z], to: [x, 11.5, z], r: -11, color: A.fog, k: HAZE / Math.max(0.02, light(A.fog)), sway: 0, speed: 0 });
     }
     this.set = kit.build(A.amb, detailLayers(), { fog: A.fog, near: A.gym ? 9 : 9, far: A.gym ? 30 : 34, fogMax: A.gym ? 0.35 : 0.72 });
     this.group.add(this.set); this.owned.push(this.set.geometry, this.set.material);
@@ -398,14 +424,9 @@ export class Arena {
       this.up = thrown(floor, new THREE.Color(A.key[0]).multiplyScalar((A.key[1] * p.y) / (far * Math.sqrt(far))), new THREE.Color(A.hemi[0]).multiplyScalar(A.hemi[2])); }
     this.shadowSize();
 
-    // Reflections: a few glowing panels in the colours of the place.
-    const env = new THREE.Scene(), pan = (x, y, z, w, h, c, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m); };
-    env.background = new THREE.Color(A.env[2]).multiplyScalar(0.10);
-    pan(0, -5, 0, 20, 20, A.env[2], 0.5);
-    if (A.side) { // the four sides of the truss, and the coloured walls of the hall
-      for (const [x, z, w, h] of [[0, -4, 7, 1.0], [0, 4, 7, 1.0], [-4, 0, 1.0, 7], [4, 0, 1.0, 7]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(A.key[0]).multiplyScalar(8), side: THREE.DoubleSide })); m.position.set(x, 5.4, z); m.rotation.x = PI / 2; env.add(m); }
-      pan(6, 2.2, -3.4, 2.0, 4, A.env[0], 5); pan(-6, 2.2, -3.4, 2.0, 4, A.env[1], 5); pan(6.4, 2.6, 3.6, 1.6, 3.4, A.env[1], 3.2); pan(-6.4, 2.6, 3.6, 1.6, 3.4, A.env[0], 3.2);
-    } else { pan(0, 6, 1.5, 5, 3.4, A.key[0], 9); pan(6, 2.4, -2.6, 1.6, 4, A.env[0], 5); pan(-6, 2.4, -2.6, 1.6, 4, A.env[1], 4); pan(5, 4, 5, 1.4, 1.4, A.env[0], 3); pan(-5, 4, 4, 1.4, 1.4, A.env[0], 2); }
+    // Reflections: what shiny leather, satin and wet skin show of this place.
+    const env = new THREE.Scene(), M = mirror(A, led); env.background = M.back;
+    for (const q of M.list) { const m = new THREE.Mesh(new THREE.PlaneGeometry(q.w, q.h), new THREE.MeshBasicMaterial({ color: q.c, side: THREE.DoubleSide })); m.position.set(...q.p); if (q.flat) m.rotation.x = PI / 2; else m.lookAt(0, 0, 0); env.add(m); }
     const pm = new THREE.PMREMGenerator(stage.r);
     this.envRT = pm.fromScene(env, 0.03);
     pm.dispose();

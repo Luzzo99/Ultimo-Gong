@@ -35,6 +35,11 @@ export function truss(k, o = {}) {
     }
   }
 }
+/** A lamp that stands on the steel over the ring and looks up into the haze: at = where, to = where it points. */
+export function riser(k, [x, y, z], to, color) {
+  const a = Math.atan2(to[0] - x, to[2] - z), t = Math.atan2(Math.hypot(to[0] - x, to[2] - z), to[1] - y), s = Math.sin(t), o = { ry: a, rx: t, n: 12 }, q = (d) => ({ x: x + Math.sin(a) * s * d, y: y + Math.cos(t) * d, z: z + Math.cos(a) * s * d, ...o });
+  k.cyl(0.15, 0.12, 0.34, '#17191c', { ...q(-0.05), open: true }); k.cyl(0.13, 0.13, 0.02, color, { ...q(0.10), glow: 5 }); k.box(0.10, 0.22, 0.10, '#2a2d31', { x, y: y - 0.22, z });
+}
 /** Steel tower that carries an LED wall. */
 export function tower(k, x, z, ry, w, y0, h, steel = '#7c8188') {
   const c = Math.cos(ry), s = Math.sin(ry), at = (u, y, d) => [x + c * u + s * d, y, z - s * u + c * d];
@@ -58,12 +63,12 @@ export class Beams {
     this.m = new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.DoubleSide, forceSinglePass: true, toneMapped: false, ...FAR.light,
       vertexShader: `attribute vec4 iA, iB, iC; uniform float uT, uWild; varying vec2 vQ; varying vec3 vC, vP;
         void main(){ float s = iC.w, id = float(gl_InstanceID), t = uT * abs(s) + id * 2.1; vec3 b = iB.xyz + vec3(sin(t), 0.0, cos(t * 0.83) * sign(s)) * iB.w * (1.0 + uWild * 1.5), d = b - iA.xyz; float L = length(d); d /= L;
-          vec3 p = iA.xyz + d * L * position.y, w = normalize(cross(d, cameraPosition - p)); float r = mix(0.10, iA.w, position.y);
+          vec3 p = iA.xyz + d * L * position.y, w = normalize(cross(d, cameraPosition - p)); float r = mix(iA.w < 0.0 ? -iA.w * 0.6 : 0.10, abs(iA.w), position.y); // a negative width: light that comes in through a window, or haze that has no lamp
           vQ = vec2(position.x, position.y); vP = p; float side = abs(dot(d, normalize(cameraPosition - iA.xyz)));
           vC = iC.rgb * (1.0 + uWild) * (1.0 - 0.75 * smoothstep(0.80, 1.0, side)); gl_Position = projectionMatrix * viewMatrix * vec4(p + w * position.x * r, 1.0); }`,
       fragmentShader: `uniform float uT, uDim; varying vec2 vQ; varying vec3 vC, vP;
-        void main(){ float e = 1.0 - vQ.x * vQ.x, core = exp(-vQ.x * vQ.x * 9.0), s = 0.74 + 0.26 * sin(vP.x * 1.9 + vP.y * 1.3 - uT * 0.35) * sin(vP.z * 2.3 + vP.y * 0.7 + uT * 0.22), f = 1.0 - vQ.y;
-          gl_FragColor = vec4(vC * (e * e * 0.55 + core * 0.45) * f * (0.35 + 0.65 * f) * s * uDim, 1.0); }` });
+        void main(){ float e = 1.0 - vQ.x * vQ.x, core = exp(-vQ.x * vQ.x * 7.0), s = 0.74 + 0.26 * sin(vP.x * 1.9 + vP.y * 1.3 - uT * 0.35) * sin(vP.z * 2.3 + vP.y * 0.7 + uT * 0.22), f = 1.0 - vQ.y;
+          gl_FragColor = vec4(vC * (e * e * 0.55 + core * 0.45) * f * (0.35 + 0.65 * f) * smoothstep(0.0, 0.12, vQ.y) * s * uDim, 1.0); }` });
     this.mesh = new THREE.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
   }
 }
