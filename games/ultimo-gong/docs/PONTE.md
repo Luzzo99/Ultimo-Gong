@@ -130,21 +130,26 @@ Spente finché il giocatore non dice di sì. I nomi ammessi sono in `web/src/met
 | Copia dei dati, cancellazione | `POST /t/export` → `{data}`, `POST /t/erase {sure: true}` → `{erased: true}` |
 | Ricevuta | `POST /t/receipt {receipt}` → `{order, got, again?}`: solo con `got` è un sì, e solo allora si chiude con il negozio; `202 {pending: true, order}` se il denaro deve ancora arrivare: si tiene la ricevuta e non si chiude niente |
 | Ripristino | `POST /t/restore {receipts?}` → `{got: [ordini], known, down?: [negozi che non hanno risposto], rest?: quante ricevute sono rimaste fuori}`. La pagina ne manda al massimo 20 per volta. `429 {error: 'busy'}`, qui e per una ricevuta: troppe in un minuto, si riprova più tardi e la ricevuta si tiene |
+| Porta in carriera | `POST /t/carry {key, cur: 'coins'\|'gems', n}` → `{carried: {cur, n}, again?}`. `coins` sono le Monete per la carriera. `key` è `<carriera>-<caratteri a caso>`: 8 cifre esadecimali che la carriera si dà una volta, un trattino, da 8 a 31 caratteri. La stessa chiave vale una volta sola: se la risposta si perde si chiede di nuovo con quella. `409 {error: 'much'}` se non c'è tutto |
 | Video premiato | `POST /t/video {for: 'goals'\|'train'\|'session'}` → `{video: {id, data}}`; `POST /t/watched {id}` → `{coins}` o `{session: 1}`, con `again` se era già pagato; `409 {error: 'wait'}` finché Google non ha confermato (nel browser `early`): si chiede di nuovo, sempre più di rado |
 | Conferma di AdMob | `GET /ads/ssv` |
 | Avvisi dei negozi | `POST /n/apple`, `POST /n/google` |
 
 In `state`, oltre a quello di sempre: `ref`; `pay: null | {kind: 'apple'|'google'|'prova'}`; `videos: {coins, left, day, places}`, cioè dove se ne può guardare uno adesso;
-`gem: {id, gems, eur}` e `coin: {id, coins, eur}`, i pacchetti più piccoli, che servono a scrivere quanto valgono circa gemme e Coins; `month: {spent, cap}` in centesimi; negli ordini `test: true` se è un
+`gem: {id, gems, eur}`, il pacchetto più piccolo, che serve a scrivere quanto valgono circa le gemme (i Coins non si vendono, e un valore in denaro non ce l'hanno);
+`bought: {coins, gems}`, le Monete e le gemme comprate e non ancora usate, cioè quello che si può portare in carriera; `carried: [[key, cur, n]]`, gli ultimi trasporti di ogni carriera: il telefono prende i suoi, quelli con il suo
+nome davanti, e solo le chiavi che non ha già avuto; `month: {spent, cap}` in centesimi; negli ordini `career: true` se danno Monete per la carriera, `test: true` se è un
 acquisto di prova di Apple o di Google, `wait: true` se il negozio ha detto che qualcun altro lo deve ancora pagare (gli ordini `open` senza `wait` nelle app non si mostrano).
 
 ```js
 // GET /config. I tempi sono in millisecondi, now è l'orologio del server
 { v: 1, now, ads: { on, first, every, day, banner, reward: { coins, day } }, min: { ios: '1.0.0', android: '1.0.0' }, stop: { shop, ads, online },
-  events: [{ id, title, text?, count, n, coins?, gems?, from, to }], offers: [{ id, title?, what, off, from, to }], news: [{ id, title, text, url?, from?, to? }] }
+  events: [{ id, title, text?, count, n, coins?, gems?, from, to }], offers: [{ id, title?, what, off, from, to }], news: [{ id, title, text, url?, from?, to? }],
+  career?: { gear?, moves?, …, off? } }  // i numeri della carriera diversi da quelli scritti nel gioco: vedi ECONOMIA.md
 ```
 
 - La pagina prende solo quello che ha la forma giusta. Sulla pubblicità può solo essere più severa dei numeri scritti nel gioco.
+- `career`: di ogni numero si prende solo quello che sta tra un quarto e quattro volte quello scritto nel gioco. Cambia quando si torna al menu, mai durante un incontro.
 - `stop.shop`: niente soldi veri. `stop.ads`: niente annunci e niente video. `stop.online`: chiuse sfide, sedute e negozio online. Nessuno dei tre ferma quello che è già pagato,
   né la copia e la cancellazione dei dati.
 

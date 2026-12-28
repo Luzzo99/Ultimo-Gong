@@ -8,17 +8,18 @@
 //   quote {what, with, who?: for a kit} → { quote: { what, with, price, was?, until?, have, after, why, left?, who?, before?, now? } }, or for 'session' and 'fast' the one of training.js · buy {what, with, key, price} → { bought: { what, with, coins or gems, got: [ids] }, again? }
 //   video {for?: 'goals', 'train' or 'session'} → { video: { id, data: what goes with it to who shows it } }, before one is watched · watched {id} → { coins, or session: 1; again? }; in the apps it is 'wait' until Google has said that it was seen
 //   export → { data: { made, account, ledger } } · erase {sure: true} → { erased: true }, and nothing is left
+//   carry {key, cur: 'coins' or 'gems', n} → { carried: { cur, n }, again? }: what was bought and not used goes to the career on the phone, once for each key: its Monete ('coins') or gems. state.bought says how many can, state.carried which have gone: [[key, cur, n]]
 //   wear {slot, id} · {slot: 'kit', who, id} · {slot: 'pupil', id} → {}
-//   order {what, key, price, ok: true} → { order, go: what the phone has to do to pay, again? } · receipt {receipt} → { order, got: { ids?, gems?, coins? }, again? }, or 202 with { pending: true, order } when it is still to be paid · restore {receipts?} → { got: [orders], known, down?: shops that did not answer, rest?: receipts not looked at yet } · testpay {order, how} → { receipt: or null }, only where PAY=prova
+//   order {what, key, price, ok: true} → { order, go: what the phone has to do to pay, again? } · receipt {receipt} → { order, got: { ids?, gems?, monete? }, again? }, or 202 with { pending: true, order } when it is still to be paid · restore {receipts?} → { got: [orders], known, down?: shops that did not answer, rest?: receipts not looked at yet } · testpay {order, how} → { receipt: or null }, only where PAY=prova
 // In an app `go` is { store: 'apple' or 'google', product, account }. The addresses that are not of an account, /config, /n/… and /ads/ssv, are in doors.js.
-// `what` of a movement (state.moves): welcome, grant, train, goal, video, session, fast, buy, paid, pack, swap (gems instead of something he had already), refund, unrefund.
+// `what` of a movement (state.moves): welcome, grant, train, goal, video, session, fast, buy, paid, pack, swap (gems instead of something he had already), carry, refund, unrefund.
 import { open } from './doors.js';
 import { linked } from './links.js';
 import { digest, notice, sweep, way } from './pay.js';
 import { act } from './turns.js';
 
 export { digest };
-export const OPS = ['hello', 'state', 'start', 'finish', 'drop', 'quote', 'buy', 'shop', 'wear', 'order', 'receipt', 'restore', 'video', 'watched', 'export', 'erase'];
+export const OPS = ['hello', 'state', 'start', 'finish', 'drop', 'quote', 'buy', 'shop', 'wear', 'carry', 'order', 'receipt', 'restore', 'video', 'watched', 'export', 'erase'];
 /** Those that bring receipts: they have a limit of their own, because to read some of them a shop has to be asked, and a shop answers only so many times a minute, to everybody. */
 export const PAPERS = ['receipt', 'restore'];
 const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|gong\.localhost)(:\d+)?$/, TOKEN = /^Bearer ([a-f0-9]{24})\.([a-f0-9]{48})$/;

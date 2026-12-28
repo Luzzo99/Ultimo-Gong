@@ -399,7 +399,9 @@ export class Career {
   arrears() { const got = this.collect(), moves = this.lately; this.lately = []; if (!got) return null; this.save(); return { ...got, moves }; }
   /** The name of this career for the account, made the first time that something is to come from there. */
   get tag() { const e = this.s.eco; if (!e.tag) { e.tag = [...crypto.getRandomValues(new Uint8Array(4))].map((b) => b.toString(16).padStart(2, '0')).join(''); this.save(); } return e.tag; }
-  arrive(list) { const got = arrive(this.s, list); this.save(); return got; }
+  arrive(list) { const got = arrive(this.s, list); if (got.coins || got.gems) this.save(); return got; }
+  /** What is written here is found again: that name can be read back from where the career is kept. In a private page it cannot, and nothing that was paid for may come. */
+  get safe() { const { tag } = this; try { return this.store.spare?.()?.eco?.tag === tag; } catch { return false; } }
 
   // ---- buying ----------------------------------------------------------------------------------------------------------
   /** He could use it and has not got it. id: a piece or a technique. */

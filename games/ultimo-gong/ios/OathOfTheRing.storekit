@@ -108,8 +108,8 @@
       "internalID": "F245CC54",
       "localizations": [
         {
-          "description": "Per comprare nel negozio del gioco",
-          "displayName": "5.000 Coins",
+          "description": "Si spendono solo in carriera, non online",
+          "displayName": "5.000 Monete per la carriera",
           "locale": "it"
         }
       ],
@@ -123,8 +123,8 @@
       "internalID": "C539219B",
       "localizations": [
         {
-          "description": "Per comprare nel negozio del gioco",
-          "displayName": "15.000 Coins",
+          "description": "Si spendono solo in carriera, non online",
+          "displayName": "15.000 Monete per la carriera",
           "locale": "it"
         }
       ],
@@ -138,8 +138,8 @@
       "internalID": "6D6814ED",
       "localizations": [
         {
-          "description": "Per comprare nel negozio del gioco",
-          "displayName": "30.000 Coins",
+          "description": "Si spendono solo in carriera, non online",
+          "displayName": "30.000 Monete per la carriera",
           "locale": "it"
         }
       ],
@@ -153,8 +153,8 @@
       "internalID": "281B0756",
       "localizations": [
         {
-          "description": "Per comprare nel negozio del gioco",
-          "displayName": "75.000 Coins",
+          "description": "Si spendono solo in carriera, non online",
+          "displayName": "75.000 Monete per la carriera",
           "locale": "it"
         }
       ],
@@ -168,8 +168,8 @@
       "internalID": "7DE47A9A",
       "localizations": [
         {
-          "description": "Per comprare nel negozio del gioco",
-          "displayName": "180.000 Coins",
+          "description": "Si spendono solo in carriera, non online",
+          "displayName": "180.000 Monete per la carriera",
           "locale": "it"
         }
       ],
@@ -183,8 +183,8 @@
       "internalID": "1B9CB224",
       "localizations": [
         {
-          "description": "Per comprare nel negozio del gioco",
-          "displayName": "500.000 Coins",
+          "description": "Si spendono solo in carriera, non online",
+          "displayName": "500.000 Monete per la carriera",
           "locale": "it"
         }
       ],

@@ -7,7 +7,7 @@ import { tune } from './economy.js';
 import { metrics } from './metrics.js';
 import { Privacy } from './privacy.js';
 import { Remote } from './remote.js';
-import { LATER, papers } from './till.js';
+import { afloat, LATER, papers } from './till.js';
 import { esc } from './hud.js';
 import { T } from './text.js';
 
@@ -86,8 +86,9 @@ export class Outside {
   /** What was paid and has not arrived, first, and a video that was watched and not paid: looked for when the game is opened, without anybody having to ask, and then again, later and later, until the server has answered. Only between fights, and only where there is a profile; also
    *  while the parts online are shut, that stops nothing of what is paid. The profile is asked also when it has not said yet whether it has paid for no advertisements. */
   async sweep() {
-    const A = this.app; clearTimeout(this.wait); this.wait = 0; this.swept = false; if (!CALM.includes(A.mode)) return; this.swept = true; if (!A.member) return; let some = papers().length > 0 || !!owed() || (A.ads.on && A.ads.unsure); if (!some && shell.has('store')) try { some = !!(await shell.ask('store.owed')).items?.length; } catch { /* the store does not answer: the next time */ }
+    const A = this.app; clearTimeout(this.wait); this.wait = 0; this.swept = false; if (!CALM.includes(A.mode)) return; this.swept = true; if (!A.member) return; let some = papers().length > 0 || afloat() || !!owed() || (A.ads.on && A.ads.unsure); if (!some && shell.has('store')) try { some = !!(await shell.ask('store.owed')).items?.length; } catch { /* the store does not answer: the next time */ }
     if (!some) return; const acc = await A.online(), no = acc && !acc.state && (await acc.hail()).error; if (LATER.includes(no)) return this.later(); if (!acc || no) return;
+    if (afloat()) { if (LATER.includes((await acc.hail()).error)) return this.later(); acc.till.float(false); } // what had already left the account has come with that answer
     await acc.till.sweep((name) => A.toast(T.online.market.got(name))); if (acc.till.due) this.later(); else { this.tries = 0; acc.clips.claim(); } if (A.mode === 'menu') this.fresh();
   }
   /** The server did not answer: it is asked again after a while, or as soon as there is a sign that it could (soon). */

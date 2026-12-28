@@ -1,0 +1,63 @@
+# L'economia del gioco
+
+Aggiornato il 28 dicembre 2026. Tutti i prezzi sono proposte. Oggi non si paga niente: i negozi sono spenti, e con `ACCOUNTS = false` nel gioco
+non si vede nessun pacchetto.
+
+## Tre nomi, due posti
+
+| | Dove sta | Come arriva | Dove si spende |
+| --- | --- | --- | --- |
+| **Monete** | in carriera, sul telefono | incontri, tornei, missioni, accessi, traguardi, divisioni; oppure un pacchetto in euro | solo in carriera: attrezzatura, mosse, completi, potenziamenti per un incontro, sedute in palestra |
+| **Gemme** | in carriera e nel profilo online: due saldi diversi | in carriera titoli, missioni, traguardi e video facoltativi; online gli obiettivi; oppure un pacchetto in euro | in carriera quasi tutto quello che costa Monete, più qualche pezzo solo da vedere e la rialzata; online la Vetrina e le sedute |
+| **Coins** | nel profilo online, sul server | solo allenandosi online, con gli obiettivi e con i video. **Non si comprano** | solo nella Vetrina online |
+
+## Che cosa si compra con i soldi
+
+- **Gemme**, da 100 a 8.500. Si usano nel profilo online, oppure si portano in carriera.
+- **Monete per la carriera**, da 5.000 a 500.000. Non entrano nei Coins e online non si possono spendere: aspettano nel profilo finché non si portano
+  in carriera. Nei negozi si chiamano ancora `coins_5`, `coins_15` e così via, perché un identificativo usato non si cambia più.
+- Alcuni **pugili, completi e kit** della Vetrina, e **«Senza pubblicità»**. Mai premi a caso.
+
+«Porta in carriera» lo decide chi gioca, dopo l'acquisto o da **Vetrina > Gemme e Monete**. È un viaggio di sola andata, e ogni viaggio ha la sua chiave: se la
+rete cade o il gioco si chiude, le Monete arrivano alla prima occasione, una volta sola. Dove la carriera non si può salvare (una finestra privata del browser)
+il pulsante non c'è, e quello che è stato pagato resta nel profilo.
+
+**Se il negozio rimborsa.** Quello che non è ancora partito sparisce e basta. Dalla carriera nessuno toglie niente: se le Monete erano già lì, il profilo va
+sotto zero di altrettanti Coins, che si recuperano allenandosi online, e intanto non si comprano e non si portano altre Monete. Per le gemme va sotto zero il
+saldo delle gemme. Nessuno chiede altri soldi.
+
+## Perché non serve comprare niente
+
+- Le borse di tutti gli incontri della strada, vinti una volta sola, fanno **424.800 Monete**. Tutto quello che si vende in Monete ne costa **309.550**. Lo controlla
+  una prova automatica: se un prezzo cambia e il conto non torna, la prova lo dice.
+- I pezzi che costano solo gemme sono otto, fanno 165 gemme in tutto e cambiano solo l'aspetto. I traguardi da soli ne danno 250.
+- Le mosse da maestro si vincono anche in un incontro preciso. L'attrezzatura ha un tetto uguale per tutti, anche comprandola tutta.
+- La carriera si finisce senza rete e senza account.
+
+Chi compra risparmia tempo. Contro altre persone niente di tutto questo conta.
+
+## Dove stanno i numeri
+
+| Che cosa | File |
+| --- | --- |
+| Prezzi, premi, missioni e limiti della carriera | `web/src/economy.js` |
+| Pacchetti in euro, prezzi della Vetrina, Coins, video, limite di spesa al mese | `server/config.js` |
+| Le regole della carriera: entrate, uscite, che cosa è già arrivato | `web/src/wallet.js` |
+| Il registro del profilo: ogni movimento ha una riga | `server/ledger.js` |
+
+## Cambiarli da fuori, senza pubblicare il gioco
+
+Si scrive un testo e si manda a Cloudflare, come spiega il [README del server](../server/README.md#cambiare-i-numeri-senza-pubblicare). Per la carriera la voce è
+`career`, con gli stessi nomi di `economy.js` e solo i numeri da cambiare. I tre numeri di un pezzo sono Monete, gemme e la divisione da cui si può comprare:
+
+```json
+{ "career": { "gear": { "g_incudine": [8000, 160, 2] }, "video": { "gems": 3 }, "off": ["offer"] } }
+```
+
+- Ogni numero può andare **da un quarto a quattro volte** quello scritto nel gioco. Quello che è zero resta zero.
+- I tetti dell'attrezzatura (`caps`) non si toccano, e i potenziamenti in un incontro possono solo diminuire: sono regole del ring.
+- `off` toglie per un po' un pezzo, una mossa o un pacchetto, oppure spegne `offer`, `session`, `video`, `double`, `boosts`, `rescue`. Chi ha già una cosa la tiene.
+- Il server è severo: un solo errore e il testo intero non vale, e lo scrive nei registri. Il telefono è prudente: quello che non capisce lo ignora.
+- Il telefono chiede i numeri quando può e li usa quando si torna al menu, **mai durante un incontro**. Senza rete valgono quelli scritti nel gioco, e sul sito
+  di oggi, che non ha un server, valgono sempre quelli.
+- I prezzi in euro non si cambiano da soli: vanno cambiati anche nei due negozi. Vedi [NEGOZI.md](NEGOZI.md).

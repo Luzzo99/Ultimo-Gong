@@ -101,6 +101,19 @@ Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualit�
 
 - Hosting; Apple Developer e un Mac; Google Play; Steam; fornitore di pagamenti; account AdSense.
 
+## Dalla cassa alla carriera
+
+- I pacchetti `coins_…` in euro sono **Monete per la carriera**: non entrano mai nei Coins del profilo online, lì non si spendono, e si
+  possono solo portare in carriera o farsi rimborsare. Le gemme comprate si usano online o si portano in carriera.
+- «Porta in carriera» compare dopo l'acquisto, in «Gemme e Monete» e, se ci sono Monete che aspettano, nella prima pagina della Vetrina.
+  Ogni viaggio ha una chiave: risposta persa, due tocchi, gioco chiuso a metà, due carriere sullo stesso profilo, tutto arriva una volta sola.
+- Rimborso prima: sparisce e basta. Rimborso dopo: il debito va sui Coins e si recupera allenandosi online; intanto niente altre Monete.
+- I Coins non hanno più un prezzo in euro, nemmeno scritto accanto: si guadagnano soltanto.
+- I numeri della carriera si possono cambiare dal server, con dei limiti e mai durante un incontro.
+- Aggiornati privacy, termini, assistenza e cancellazione, in italiano e in inglese. Tutto in una pagina: [ECONOMIA.md](ECONOMIA.md).
+- Spento come il resto del negozio: con `ACCOUNTS = false` non se ne vede niente. Provato con la banca finta e con i due negozi finti, mai con
+  quelli veri né su un telefono. Prove: `tests/carry.test.mjs`, `tests/tour.mjs`.
+
 ## Problemi aperti
 
 - L'apertura del gioco è più lunga di prima (circa 9 s contro 6 nelle misure al computer, senza scheda grafica): il menu prepara tutte le scene.

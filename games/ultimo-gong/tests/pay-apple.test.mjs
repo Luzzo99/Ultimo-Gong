@@ -45,7 +45,7 @@ test('what is signed by Apple and is not ours, or is not a purchase', async () =
 });
 
 test('a bare id is good too, and a payment that nobody was waiting for is delivered', async () => {
-  const w = both({ A }), p = await w.phone(), r = await p.bring(A.sign(A.tx('x', p.ref, { productId: 'coins_5', type: 'Consumable' }))); assert.deepEqual([r.status, r.got, r.state.coins], [200, { coins: 5000 }, 5000]); assert.match(r.order.id, /^[0-9a-f]{24}$/); assert.equal(r.order.eur, 99);
+  const w = both({ A }), p = await w.phone(), r = await p.bring(A.sign(A.tx('x', p.ref, { productId: 'coins_5', type: 'Consumable' }))); assert.deepEqual([r.status, r.got, r.state.coins, r.state.bought.coins], [200, { monete: 5000 }, 0, 5000]); assert.match(r.order.id, /^[0-9a-f]{24}$/); assert.equal(r.order.eur, 99);
   const off = both({ A, config: { market: { ...CONFIG.market, off: ['pk_casa', 'gems_pro'] } } }), q = await off.phone(); assert.equal((await q.order('gems_pro')).error, 'what', 'not sold any more'); assert.deepEqual((await q.bring(A.sign(A.tx('gems_pro', q.ref)))).got, { gems: 650 }, 'but what has been paid is honoured'); assert.deepEqual((await q.bring(A.sign(A.tx('pk_casa', q.ref)))).got, { ids: ['volpe', 'tamburo', 'scirocco'] });
   const twice = await q.bring(A.sign(A.tx('volpe', q.ref))); assert.ok(twice.got.gems > 0 && !twice.got.ids, 'a thing that he had already is worth its gems');
 });
@@ -138,7 +138,7 @@ test('two at the same time: one owner', async () => {
 });
 
 test('many receipts at once go in by groups, and what there is no time for is said', async () => {
-  const w = both({ A }), p = await w.phone(), l = Array.from({ length: 70 }, () => A.sign(A.tx('coins_5', p.ref))), r = await p.ask('restore', { receipts: l }); assert.deepEqual([r.status, r.got.length, r.rest, r.state.coins], [200, 60, 10, 300000]); const s = await p.ask('restore', { receipts: l.slice(60) }); assert.deepEqual([s.got.length, s.rest], [10, undefined]);
+  const w = both({ A }), p = await w.phone(), l = Array.from({ length: 70 }, () => A.sign(A.tx('coins_5', p.ref))), r = await p.ask('restore', { receipts: l }); assert.deepEqual([r.status, r.got.length, r.rest, r.state.bought.coins], [200, 60, 10, 300000]); const s = await p.ask('restore', { receipts: l.slice(60) }); assert.deepEqual([s.got.length, s.rest], [10, undefined]);
   const t = process.cpuUsage(), B = authority(); for (let i = 0; i < 20; i++) await openJws(A.sign(good()), A.root, T0); const u = process.cpuUsage(t); assert.ok(u.user + u.system < 5e6, `${u.user + u.system} µs`); assert.ok(B);
 });
 

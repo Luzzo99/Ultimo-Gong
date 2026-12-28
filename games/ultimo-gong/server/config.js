@@ -17,8 +17,8 @@ export const CONFIG = {
   ads: { on: true, first: 2, every: 180000, day: 12, banner: true, reward: { coins: 120, day: 5, seconds: 5, minutes: 10, open: 10, late: 60, trust: { day: 1, seconds: 60 } } },
   /** The shop: what its things are is in web/src/wares.js, what they cost is here and nowhere else. Coins and gems are whole numbers; eur is in CENTS, always, and only the page writes it as money. */
   market: {
-    /** By id, or by rank of a boxer, or by kind: the first that is found counts. { coins, gems, eur }: a way that is not there does not exist. In gems and in Coins a thing costs what the pack of
-     *  the same price gives (an Elite: 9,99 €, 1.400 gems, 75.000 Coins), so that no way is a trap; a technique that the career teaches for nothing has only Coins, whatever is written here. The masters' moves are never sold for money: Coins or gems, or the stop that teaches them. */
+    /** By id, or by rank of a boxer, or by kind: the first that is found counts. { coins, gems, eur }: a way that is not there does not exist. In gems a thing costs what the pack of
+     *  the same price gives (an Elite: 9,99 €, 1.400 gems), so that no way is a trap; its price in Coins (75.000) is measured in trainings, because Coins are only earned: no pack gives any; a technique that the career teaches for nothing has only Coins, whatever is written here. The masters' moves are never sold for money: Coins or gems, or the stop that teaches them. */
     prices: {
       amateur: { coins: 15000, gems: 350, eur: 299 }, pro: { coins: 50000, gems: 950, eur: 699 }, elite: { coins: 75000, gems: 1400, eur: 999 }, legend: { coins: 125000, gems: 2200, eur: 1499 }, mythic: { coins: 180000, gems: 3000, eur: 1999 },
       kit: { coins: 75000, gems: 1400, eur: 999 }, k_complete: { coins: 180000, gems: 3000, eur: 1999 },
@@ -36,7 +36,8 @@ export const CONFIG = {
      *  for gems and Coins. The boxers are ones that no pack has inside: who already has a piece of a pack cannot buy it for money. An id that has been used once is never used again for something else: the shops remember it for ever. */
     till: ['gems_starter', 'gems_fighter', 'gems_pro', 'gems_champion', 'gems_legend', 'gems_ultimate', 'coins_5', 'coins_15', 'coins_30', 'coins_75', 'coins_180', 'coins_500', 'noads', 'pk_casa', 'pk_pro', 'pk_elite', 'k_complete',
       'wo_tempesta', 'wo_corallo', 'wo_meridiana', 'vulcano', 'falco', 'nessuno', 'diamante'],
-    /** What real money buys, where there is somebody to take it (sells): shown nowhere else. */
+    /** What real money buys, where there is somebody to take it (sells): shown nowhere else. The packs that are called coins here, and in the ids that the shops know for ever, are MONETE FOR THE CAREER: `coins` is how many of
+     *  them. They never enter the Coins of an account and nothing online can be bought with them: they wait there (monete in ledger.js) until they are carried to a career, once, or given back. Gems are good for both. */
     gems: [{ id: 'gems_starter', name: 'Starter', gems: 100, eur: 99 }, { id: 'gems_fighter', name: 'Fighter', gems: 350, eur: 299 }, { id: 'gems_pro', name: 'Pro', gems: 650, eur: 499 }, { id: 'gems_champion', name: 'Champion', gems: 1400, eur: 999 }, { id: 'gems_legend', name: 'Legend', gems: 3000, eur: 1999 }, { id: 'gems_ultimate', name: 'Ultimate', gems: 8500, eur: 4999 }],
     coins: [{ id: 'coins_5', coins: 5000, eur: 99 }, { id: 'coins_15', coins: 15000, eur: 299 }, { id: 'coins_30', coins: 30000, eur: 499 }, { id: 'coins_75', coins: 75000, eur: 999 }, { id: 'coins_180', coins: 180000, eur: 1999 }, { id: 'coins_500', coins: 500000, eur: 4999 }],
     /** { id, title?, what: a ware, a rank or a kind, as in prices; off: per cent, 5 to 80; from, to: ms of UTC }. On Coins and gems. Of two that fit the better one counts, never both. */

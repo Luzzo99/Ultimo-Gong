@@ -1,7 +1,7 @@
 // Training online: seven sessions that the server counts, gives back a little at a time and lets go for gems, and the account that they make stronger: its boxers, its
 // Coins, its gems and what has been bought with them. Loaded only when somebody opens one of its pages, and only where there is a server (netcfg.js). Nothing is decided
 // here: the page shows the server's last answer, an exercise is played with the seed of its ticket, and at the end the tape is sent and the server says how it went. The
-// career that is played alone is never touched, but for one thing: the techniques bought here that are good there too, that the career is told of (gifts) and never writes down. The shop is in market.js.
+// career that is played alone is never touched, but for one thing: the techniques bought here that are good there too, that the career is told of (gifts) and never writes down, and the Monete and the gems that were bought here and that he sends there (land): the only things that are written in it. The shop is in market.js.
 import { shell } from './bridge.js';
 import { Career } from './career.js';
 import { Clips } from './clips.js';
@@ -93,8 +93,10 @@ export class Account {
       const r = await fetch(`${this.host}/t/${op}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(op !== 'hello' && this.token ? { authorization: `Bearer ${this.token}` } : {}) }, body: JSON.stringify(body), signal: AbortSignal.timeout(PATIENCE), cache: 'no-store' }); fine = r.ok; out = await r.json();
     } catch { return { error: 'unreachable' }; } if (!out || typeof out !== 'object' || (typeof out.error !== 'string' && (out.error || !fine || Array.isArray(out)))) return { error: 'unreachable' };
     if (out.token) this.hold(out.token);
-    if (out.state) { const s = (this.state = out.state); this.at = performance.now(); this.career = new Career({ read: () => ({ ...s.career, name: this.app.career.s.name, sessions: s.sessions.left }), write() {} }, { hired: Object.keys(s.own || {}) }); this.gifts(); if ('noads' in s) this.app.ads?.note(s.noads); } return out;
+    if (out.state) { const s = (this.state = out.state); this.at = performance.now(); this.career = new Career({ read: () => ({ ...s.career, name: this.app.career.s.name, sessions: s.sessions.left }), write() {} }, { hired: Object.keys(s.own || {}) }); this.gifts(); if ('noads' in s) this.app.ads?.note(s.noads); if (s.carried?.length) this.land(s.carried); } return out;
   }
+  /** What has left this account for the career: with whatever answer it is heard of, and once, because the career knows the keys of what it has had. */
+  land(list) { const got = this.app.career.arrive(list); if (got.coins || got.gems) this.app.toast(T.money.carry.did(got)); }
   /** One at a time: a second touch while the first one is on its way is not another request. */
   async talk(op, body, el) { if (this.busy) return null; this.busy = true; if (el) { el.classList.add('sent'); el.setAttribute('aria-busy', 'true'); } try { return await this.ask(op, body); } finally { this.busy = false; if (el) { el.classList.remove('sent'); el.removeAttribute('aria-busy'); } } }
 
@@ -113,7 +115,7 @@ export class Account {
     if (!sure && this.token && this.rich) return this.market('fresh'); this.token = ''; this.state = this.career = null; this.sent = null; this.gifts(); keepDeck({}); this.show();
   }
   /** Something in this account would be missed: something bought, or any money. */
-  get rich() { const s = this.state; return !!s && (!!s.noads || s.coins > 0 || s.gems > 0 || Object.values(s.own || {}).some((o) => o.by !== 'start') || !!s.orders?.length); }
+  get rich() { const s = this.state; return !!s && (!!s.noads || s.coins > 0 || s.bought?.coins > 0 || s.gems > 0 || Object.values(s.own || {}).some((o) => o.by !== 'start') || !!s.orders?.length); }
   /** Enters the account of this code, if there is one: the one of before comes back if there is not. True: it is open. */
   async login(code, el) {
     const was = [this.token, this.state, this.career]; [this.token, this.state, this.career] = [code, null, null]; const out = await this.talk('state', this.me, el);
@@ -181,8 +183,8 @@ export class Account {
   }
   /** Who takes real money here, or null: then there is none on any page. Nobody does for whoever is under fourteen, and while the server says that it is not the moment. */
   get sells() { const p = (this.shop?.list || this.state)?.pay || null; return p && this.app.host.money ? p : null; }
-  /** What this many gems, or Coins, are worth in money, or '' where nobody takes any. */
-  worth(n, k = 'gems') { return this.sells ? this.till.worth(n, this.state?.[k === 'coins' ? 'coin' : 'gem']) : ''; }
+  /** What this many gems are worth in money, or '' where nobody takes any. Coins are worth none: they are earned, and nobody sells them. */
+  worth(n, k = 'gems') { return this.sells && k === 'gems' ? this.till.worth(n, this.state?.gem) : ''; }
   /** A video for a session, or after an exercise: from the button. */
   async clip(place, el) { const page = el.closest('.clip7'); if ((await this.clips.watch(place, el)) && page?.isConnected && place === 'train') page.remove(); }
   /** Lets the time go by on a page that shows it. */
@@ -193,11 +195,11 @@ export class Account {
   /** The corner of the quick fight when his boxers online go up from it, as free() of pages.js wants it: who is chosen ('' for his own) and who else there is. */
   corner(id) { const f = ALL.find((x) => x.id === id); return { id, known: this.hired, who: f ? { id, name: f.nick, sub: `${f.first} ${f.last}`, rec: f.record, worth: overall(this.fighter(id).ten) } : null }; }
   /** The two balances, in the header of every page of the account: a touch tells how they are earned and where they have gone. */
-  get wallet() { if (!this.state) return ''; const { coins: c = 0, gems: g } = this.state, O = T.online; return `<button class="wallet${(dots(c) + dots(g)).length > 10 ? ' many' : ''}" data-a="mk" data-v="goals" aria-label="${O.coin(c)}, ${O.gem(g)}"><span${c < 0 ? ' class="low"' : ''}><b>${dots(c)}</b>${icon('coin')}</span><span${g < 0 ? ' class="low"' : ''}><b>${dots(g)}</b>${icon('gem')}</span></button>`; }
-  /** The last movements of both, the latest first. Money without how much in an app: only its store knows it. */
+  get wallet() { if (!this.state) return ''; const { coins: c = 0, gems: g } = this.state, O = T.online; return `<button class="wallet${(dots(c) + dots(g)).length > 10 || c < 0 || g < 0 ? ' many' : ''}" data-a="mk" data-v="goals" aria-label="${O.coin(c)}, ${O.gem(g)}"><span${c < 0 ? ' class="low"' : ''}><b>${dots(c)}</b>${icon('coin')}</span><span${g < 0 ? ' class="low"' : ''}><b>${dots(g)}</b>${icon('gem')}</span></button>`; }
+  /** The last movements of all of them, the latest first. Money without how much in an app: only its store knows it. */
   moves(most) {
-    const W = T.online.wallet, O = T.online, s = this.state, all = s.moves || s.ledger; return all.slice(-most).reverse().map((e) => { const w = ware(e.item), k = e.coins ? 'coins' : e.gems ? 'gems' : 'eur', n = e[k] || 0, what = w ? O.market.name(w) : e.item === 'noads' ? T.ads.name : W.goals[e.item]?.[0] || T.drills[e.item]?.name || '';
-      return `<li class="rw"><span class="grow"><b>${O.did[e.what] || what || W.other}</b><small>${[O.did[e.what] ? what : '', k === 'eur' ? '' : O.after(e.left)].filter(Boolean).join('. ')}</small></span>${k === 'eur' && this.till.native ? '' : `<em class="row${n < 0 ? ' minus' : ''}">${n > 0 ? '+' : '−'}${k === 'eur' ? O.money(Math.abs(n)) : dots(Math.abs(n))}${k === 'eur' ? '' : icon(k === 'gems' ? 'gem' : 'coin')}</em>`}</li>`; }).join('');
+    const W = T.online.wallet, O = T.online, s = this.state, all = s.moves || s.ledger; return all.slice(-most).reverse().map((e) => { const w = ware(e.item), k = ['coins', 'monete', 'gems'].find((c) => e[c]) || 'eur', n = e[k] || 0, what = w ? O.market.name(w) : e.item === 'noads' ? T.ads.name : W.goals[e.item]?.[0] || T.drills[e.item]?.name || '';
+      return `<li class="rw"><span class="grow"><b>${O.did[e.what] || what || W.other}</b><small>${[O.did[e.what] ? what : '', k === 'monete' ? T.money.carry.name : '', k === 'eur' ? '' : O.after(e.left)].filter(Boolean).join('. ')}</small></span>${k === 'eur' && this.till.native ? '' : `<em class="row${n < 0 ? ' minus' : ''}">${n > 0 ? '+' : '−'}${k === 'eur' ? O.money(Math.abs(n)) : dots(Math.abs(n))}${k === 'eur' ? '' : icon(k === 'gems' ? 'gem' : 'coin')}</em>`}</li>`; }).join('');
   }
   stop() { clearInterval(this.ticker); this.ticker = 0; }
   /** The time that is left, from the server's answer on: how long ago that was is told by a clock that starts with the page, not by the one of the phone, which can be set. */

@@ -4,7 +4,7 @@
 import { STATS, overall } from '../web/src/stats.js';
 import { T } from '../web/src/text.js';
 import { kitted, leaves, WARES, ware, WORN } from '../web/src/wares.js';
-import { CUR, DAY, entry, fighters, goals, has, held, keyed, no, pace, pupilOf, unit, units, usable, used } from './ledger.js';
+import { bought, CUR, DAY, entry, fighters, goals, has, held, keyed, lately, no, pace, pupilOf, unit, units, usable, used } from './ledger.js';
 import { career, tick } from './training.js';
 
 const ORDERS = 10, MOVES = 12; // orders and movements that the page shows
@@ -33,7 +33,7 @@ export function price(a, id, C, now) {
     const full = some ? Math.max(1, Math.ceil((P[cur] * sum(lack, (x) => weight(x, cur, C))) / sum(all, (x) => weight(x, cur, C)))) : P[cur]; let n = cut(full, o);
     if (w.gives && lack.length) { const one = lack.map((x) => { const l = line(ware(x), C); return l?.[cur] && !C.market.off.includes(x) ? cut(l[cur], offer(ware(x), C, now)) : Infinity; }); n = Math.min(n, sum(one, (x) => x)); } out[cur] = n; if (o && n < full) was[cur] = full;
   }
-  if (P.eur) { if (!some) out.eur = P.eur; out.cents = some ? Math.ceil((P.eur * sum(lack, (x) => weight(x, 'gems', C))) / sum(all, (x) => weight(x, 'gems', C))) : P.eur; } else { const [m] = C.market.coins; out.cents = m ? Math.ceil((P.coins * m.eur) / m.coins) : 0; } // cents: what it is worth in money, for what is not sold for money
+  if (P.eur) { if (!some) out.eur = P.eur; out.cents = some ? Math.ceil((P.eur * sum(lack, (x) => weight(x, 'gems', C))) / sum(all, (x) => weight(x, 'gems', C))) : P.eur; } else { const [m] = C.market.gems; out.cents = m && P.gems ? Math.ceil((P.gems * m.eur) / m.gems) : 0; } // cents: what it is worth in money, for what is not sold for money; nothing for what only Coins buy: those are earned, and have no price
   if (Object.keys(was).length) Object.assign(out, { was, until: o.to - now, ...(o.title && { offer: o.title }) }); return out;
 }
 /** The whole shop. pay: who takes the money for this page, or null: then nobody speaks of euros, and what only money buys is not there. */
@@ -101,13 +101,13 @@ const waiting = (x) => x.state === 'open' || x.state === 'old', fine = (n) => St
 /** What an order would give today, or null: { name, cents, gives, worth: the gems that stand for each thing, should it be his already when the money arrives }. paid: the money has come already, and then what is not on sale any more, or not for money, is honoured too: at what it is worth. */
 function goods(a, what, C, now, paid = false) {
   const M = C.market, shut = !paid && (M.off.includes(what) || !tilled(what, C)); if (what === M.noads.id) return shut ? null : { name: T.ads.name, cents: M.noads.eur, gives: { ids: [what] }, worth: { [what]: Math.ceil((M.noads.eur * 100) / 99) }, lack: has(a, what) ? 0 : 1 };
-  const g = M.gems.find((p) => p.id === what), c = M.coins.find((p) => p.id === what); if (g || c) return shut ? null : { name: g ? `${g.name}, ${fine(g.gems)} gemme` : `${fine(c.coins)} Coins`, cents: (g || c).eur, gives: g ? { gems: g.gems } : { coins: c.coins } };
+  const g = M.gems.find((p) => p.id === what), c = M.coins.find((p) => p.id === what); if (g || c) return shut ? null : { name: g ? `${g.name}, ${fine(g.gems)} gemme` : `${fine(c.coins)} Monete per la carriera`, cents: (g || c).eur, gives: g ? { gems: g.gems } : { monete: c.coins } }; // the packs of 'coins' are Monete for the career: never Coins of this account
   const w = ware(what), p = price(a, what, C, now), l = line(w, C), eur = l?.eur || (paid && (p?.cents || l?.gems)); if (!p || shut || !eur) return null; const ids = leaves(what), worth = share(l.gems || Math.ceil((eur * 100) / 99), ids, 'gems', C); for (const id of ids) worth[id] ||= 1;
   return { name: w.name || T.finishers[w.ref]?.name || what, cents: eur, gives: { ids }, worth, lack: p.lack.length };
 }
 const same = (x, o) => x.what === o.what && x.cents === o.cents && x.provider === o.provider && x.terms === o.terms && JSON.stringify([x.gives, x.worth]) === JSON.stringify([o.gives, o.worth]);
-/** An order as its owner sees it. eur: cents. left: how much of what it gave is not spent yet. wait: whoever sells has said that somebody else has still to pay it. */
-export const seen = (a, x) => ({ id: x.id, what: x.what, name: x.name, eur: x.cents, state: x.state, ago: a.clock - x.at, ...(x.wait && x.state === 'open' && { wait: true }), ...(x.state === 'paid' && unit(x) && { left: x.left }), ...(x.test && { test: true }) });
+/** An order as its owner sees it. eur: cents. left: how much of what it gave is not spent yet, or with career not carried yet. wait: whoever sells has said that somebody else has still to pay it. */
+export const seen = (a, x) => ({ id: x.id, what: x.what, name: x.name, eur: x.cents, state: x.state, ago: a.clock - x.at, ...(x.wait && x.state === 'open' && { wait: true }), ...(x.state === 'paid' && unit(x) && { left: x.left }), ...(x.gives.monete && { career: true }), ...(x.test && { test: true }) });
 /** Cents spent this month (UTC): of what is still paid, and not for a trial. */
 export const spent = (a) => { const m = (t) => new Date(t).toISOString().slice(0, 7), now = m(a.clock); return a.orders.reduce((n, x) => n + (x.state === 'paid' && !x.moved && !x.test && m(x.paid) === now ? x.cents : 0), 0); };
 /**
@@ -116,7 +116,7 @@ export const spent = (a) => { const m = (t) => new Date(t).toISOString().slice(0
  */
 export function order(a, now, { what, key, price: shown, ok }, pay, fresh, C) {
   tick(a, now, C); if (!keyed(key)) return no('key'); if (!pay) return no('pay'); const M = C.market.orders, was = used(a, key); if (was) return was.order && was.what === what ? { order: was.order, again: true } : no('key');
-  const g = goods(a, what, C, a.clock); if (!g) return no('what'); const { lack, ...what_ } = g; if (g.gives.ids && !lack) return no('owned'); if (g.gives.ids && lack < g.gives.ids.length) return no('part'); if (shown !== g.cents) return no('price', { eur: g.cents }); if (ok !== true) return no('consent'); if (M.cap && !C.trial && spent(a) + g.cents > M.cap) return no('cap', { cap: M.cap, spent: spent(a) }); // only what is asked for here: money that has come is always honoured
+  const g = goods(a, what, C, a.clock); if (!g) return no('what'); const { lack, ...what_ } = g; if (g.gives.ids && !lack) return no('owned'); if (g.gives.ids && lack < g.gives.ids.length) return no('part'); if (shown !== g.cents) return no('price', { eur: g.cents }); if (ok !== true) return no('consent'); if (g.gives.monete && a.coins < 0) return no('debt'); if (M.cap && !C.trial && spent(a) + g.cents > M.cap) return no('cap', { cap: M.cap, spent: spent(a) }); // only what is asked for here: money that has come is always honoured
   a.orders = a.orders.filter((x) => !waiting(x) || a.clock - x.at < M.keep * DAY); a.ref ||= fresh.ref; const o = { id: fresh.id, key, what, ...what_, currency: 'EUR', provider: pay.kind, ref: a.ref, terms: M.terms, ok: a.clock, at: a.clock, state: 'open' };
   let x = a.orders.find((y) => waiting(y) && same(y, o)); if (x) { a.orders.splice(a.orders.indexOf(x), 1); Object.assign(x, { key, ok: a.clock, at: a.clock, state: 'open' }); } else x = o; a.orders.push(x); const open = a.orders.filter((y) => y.state === 'open'); for (const y of open.slice(0, Math.max(0, open.length - M.open))) y.state = 'old'; return { order: x };
 }
@@ -125,14 +125,14 @@ export function order(a, now, { what, key, price: shown, ok }, pay, fresh, C) {
 const given = (x) => { if (x.state !== 'paid') return {}; const n = units(x), ids = (x.gives.ids || []).filter((id) => !x.swap?.[id]); return { ...(n && { [unit(x)]: n }), ...(ids.length && { ids }) }; };
 /** The money of an order has come, or has come back again: what it promised is given. What is his already becomes the gems that it is worth, but not when it comes from another account: that has been paid once. */
 function give(a, x, back) {
-  const n = x.gives.gems || x.gives.coins, key = `${x.id}-${(x.turns = (x.turns || 0) + 1)}`, more = { item: x.what, order: x.id }; x.state = 'paid'; x.paid ??= a.clock; if (!x.moved) entry(a, back ? 'unrefund' : 'paid', 'eur', -x.cents, key, more); if (n) { x.left = back ? x.back ?? n : n; entry(a, 'pack', unit(x), n, key, more); return; }
+  const cur = unit(x), n = x.gives.ids ? 0 : units(x), key = `${x.id}-${(x.turns = (x.turns || 0) + 1)}`, more = { item: x.what, order: x.id }; x.state = 'paid'; x.paid ??= a.clock; if (!x.moved) entry(a, back ? 'unrefund' : 'paid', 'eur', -x.cents, key, more); if (n) { x.left = back ? x.back ?? n : n; if (cur !== 'monete') { entry(a, 'pack', cur, n, key, more); return; } if (x.left) entry(a, 'pack', cur, x.left, key, more); if (n > x.left) entry(a, 'unrefund', 'coins', n - x.left, key, more); return; } // what was in the career already is there still: here only the debt goes
   const swap = {}; for (const id of x.gives.ids) if (has(a, id)) { if (!x.moved) swap[id] = x.worth[id]; } else a.own[id] = { at: a.clock, by: x.id }; delete x.swap; delete x.left; if (Object.keys(swap).length) { x.swap = swap; x.left = units(x); entry(a, 'swap', 'gems', x.left, key, more); }
 }
 /** What came with an order is his no more. A thing that another paid order had promised too stays, for that one, and the gems it had given instead go back: short, how many of them were spent already (held() in ledger.js). debt(order, currency, how many). */
 function leave(a, x, debt) { for (const id of x.gives.ids || []) { if (!has(a, id) || a.own[id].by !== x.id) continue; const y = a.orders.find((o) => o.state === 'paid' && o.swap?.[id]); if (!y) { strip(a, id); continue; } a.own[id].by = y.id; const m = y.swap[id]; delete y.swap[id]; if (!Object.keys(y.swap).length) delete y.swap; if (m > y.left) y.short = (y.short || 0) + m - y.left; y.left = Math.max(0, y.left - m); debt(y, 'gems', m); } }
-/** The money of an order has gone back: so does what it gave, and if it is spent the balance goes below zero. */
+/** The money of an order has gone back: so does what it gave, and if it is spent the balance goes below zero. Of Monete, those that are still here go; those that are in the career nobody can take from there, and as many Coins are owed instead: they are earned back by training. */
 function take(a, x) {
-  const cur = unit(x), n = units(x), key = `${x.id}-${(x.turns = (x.turns || 0) + 1)}`, debt = (y, k, m) => entry(a, 'refund', k, -m, key, { item: y.what, order: y.id }); x.state = 'refunded'; entry(a, 'refund', 'eur', x.cents, key, { item: x.what, order: x.id }); if (cur) { x.back = x.left; x.left = 0; debt(x, cur, n); } leave(a, x, debt);
+  const cur = unit(x), n = units(x), key = `${x.id}-${(x.turns = (x.turns || 0) + 1)}`, debt = (y, k, m) => entry(a, 'refund', k, -m, key, { item: y.what, order: y.id }); x.state = 'refunded'; entry(a, 'refund', 'eur', x.cents, key, { item: x.what, order: x.id }); if (cur) { x.back = x.left; x.left = 0; if (cur !== 'monete') debt(x, cur, n); else { if (x.back) debt(x, cur, x.back); if (n > x.back) debt(x, 'coins', n - x.back); } } leave(a, x, debt);
 }
 /** A payment of a shop of apps goes to another account of the same customer, with what it gave: here nothing of it is left. Only things that are for ever: where it has become gems it stays. look: only whether it could. What stays is that it has gone, and at which turn (links.js):
  *  whoever was bringing it here in the meantime comes too late. */
@@ -160,13 +160,13 @@ export function settle(a, now, p, C) {
 }
 
 // ---- what a phone may see of it --------------------------------------------------------------------------------
-/** What look() of training.js does not say: Coins, things, who wears what, goals, orders. What is held is seen among the things, and is neither worn nor used: it comes back by itself. Ids that the list of wares does not know are left out. */
+/** What look() of training.js does not say: Coins, what can be carried to the career (bought) and what has been (carried), things, who wears what, goals, orders. What is held is seen among the things, and is neither worn nor used: it comes back by itself. Ids that the list of wares does not know are left out. */
 export function shopLook(a, C, pay) {
-  const c = career(a), on = (id) => ware(id) && usable(a, id), team = ['me', ...fighters(a)], kits = Object.fromEntries(Object.entries(a.kit).filter(([x, id]) => on(id) && (x === 'me' || on(x)))), { left, rate } = pace(a, C), least = (k) => C.market[k].filter((p) => !C.market.off.includes(p.id) && tilled(p.id, C)).sort((x, y) => x[k] - y[k])[0], small = least('gems'), few = least('coins');
+  const c = career(a), on = (id) => ware(id) && usable(a, id), team = ['me', ...fighters(a)], kits = Object.fromEntries(Object.entries(a.kit).filter(([x, id]) => on(id) && (x === 'me' || on(x)))), { left, rate } = pace(a, C), small = C.market.gems.filter((p) => !C.market.off.includes(p.id) && tilled(p.id, C)).sort((x, y) => x.gems - y.gems)[0];
   const boxers = Object.fromEntries(team.map((id) => { const b = c.boxer(id); return [id, { overall: b.overall, level: b.level, max: b.max, ...(kits[id] && { kit: overall(kitted(b.stats, kits[id])) }) }]; }));
   return {
-    coins: a.coins, noads: usable(a, C.market.noads.id), videos: videos(a, C), own: Object.fromEntries(Object.keys(a.own).filter(ware).map((id) => [id, { by: a.own[id].by, ...(held(a, id) && { held: true }) }])), wear: Object.fromEntries(Object.entries(a.wear).filter(([, id]) => on(id))), kit: kits, pupil: pupilOf(a), boxers, goals: goals(a, C), earn: { left, rate }, pay, ref: a.ref, ...(pay && small && { gem: { id: small.id, gems: small.gems, eur: small.eur } }), ...(pay && few && { coin: { id: few.id, coins: few.coins, eur: few.eur } }), // gem, coin: the smallest pack of each, by which the pages say what a price is worth in money
+    coins: a.coins, bought: { coins: bought(a, 'coins'), gems: bought(a, 'gems') }, carried: lately(a), noads: usable(a, C.market.noads.id), videos: videos(a, C), own: Object.fromEntries(Object.keys(a.own).filter(ware).map((id) => [id, { by: a.own[id].by, ...(held(a, id) && { held: true }) }])), wear: Object.fromEntries(Object.entries(a.wear).filter(([, id]) => on(id))), kit: kits, pupil: pupilOf(a), boxers, goals: goals(a, C), earn: { left, rate }, pay, ref: a.ref, ...(pay && small && { gem: { id: small.id, gems: small.gems, eur: small.eur } }), // gem: the smallest pack, by which the pages say what a price in gems is worth in money
     ...(pay && !C.trial && C.market.orders.cap && { month: { spent: spent(a), cap: C.market.orders.cap } }),
-    orders: a.orders.filter((x) => x.state !== 'old' && x.state !== 'moved').slice(-ORDERS).map((x) => seen(a, x)), moves: a.ledger.slice(-MOVES).map((e) => ({ ago: a.clock - e.at, what: e.what, ...(e.item && { item: e.item }), ...Object.fromEntries([...CUR, 'eur'].filter((k) => k in e).map((k) => [k, e[k]])), ...('left' in e && { left: e.left }) })),
+    orders: a.orders.filter((x) => x.state !== 'old' && x.state !== 'moved').slice(-ORDERS).map((x) => seen(a, x)), moves: a.ledger.slice(-MOVES).map((e) => ({ ago: a.clock - e.at, what: e.what, ...(e.item && { item: e.item }), ...Object.fromEntries([...CUR, 'monete', 'eur'].filter((k) => k in e).map((k) => [k, e[k]])), ...('left' in e && { left: e.left }) })),
   };
 }
