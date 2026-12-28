@@ -5,13 +5,16 @@ import { icon } from './icons.js';
 import { dots, T } from './text.js';
 
 export const RingPages = {
-  /** He has not beaten the count, and may choose. o: { video, gems, have, foe, round, left, again }, see lost() in app-ring.js. gems 0: not to be had, or he has not enough. again: the same page once more, that does not come in a second time. */
+  /** He has not beaten the count, and may choose. o: { video, gems, have, need, none, foe, round, left }, see koPage() in app-ring.js. gems 0: not to be had, or he has not enough. none: '' there is a way to stand up; if there is none, why: 'seek' a video may still come, 'gems' only
+   *  they would do, 'off' nobody can now; then he may also leave, and the fight waits. The same page once more does not come in a second time. */
   ko(o) {
-    const k = T.ko, go = (a, t, i, c) => btn(a, `${icon(i)}<span>${t}</span>`, `${c} wide withico`);
-    this.set(`<section class="screen corner ko${o.again ? ' again' : ''}" data-page="ko"><div class="cols"><h2 class="ttl">${k.title}</h2><p class="how">${esc(k.how(o.foe, o.round))}</p><p>${k.say(o.left, o.gems ? o.have : 0)}</p>${o.video ? go('koVideo', k.video, 'play', 'red') : ''}${o.gems ? go('koGems', k.gems(o.gems), 'gem', o.video ? '' : 'red') : ''}${btn('koEnd', k.end, 'ghost wide')}</div></section>`);
+    const k = T.ko, go = (a, t, i, c) => btn(a, `${icon(i)}<span>${t}</span>`, `${c} wide withico`), again = !!this.root?.querySelector('.ko');
+    this.set(`<section class="screen corner ko${again ? ' again' : ''}" data-page="ko"><div class="cols"><h2 class="ttl">${k.title}</h2><p class="how">${esc(k.how(o.foe, o.round))}</p>${o.none ? `<p role="status">${k.none[o.none](o.need, o.have)} ${k.waits}</p>` : `<p>${k.say(o.left, o.gems ? o.have : 0)}</p>`}${o.video ? go('koVideo', k.video, 'play', 'red') : ''}${o.gems ? go('koGems', k.gems(o.gems), 'gem', o.video ? '' : 'red') : ''}${o.none ? btn('koLater', k.later, 'red wide') : ''}${btn('koEnd', k.end, 'ghost wide')}</div></section>`);
   },
-  /** While it is seen what there is now, its three buttons are not to be pressed. */
+  /** While it is seen what there is now, its buttons are not to be pressed. */
   busy() { for (const b of this.root?.querySelectorAll('.ko .btn') || []) b.disabled = true; },
+  /** Whether they would listen: a button that would do nothing yet is dim. */
+  deaf(on) { this.root?.querySelector('.ko')?.classList.toggle('deaf', on); },
   /** A fight is waiting. Three answers and not two: the button of Android and the B of a controller press the last one (walk('back') looks for .btn.ghost), and that must never be a defeat. */
   kept(nick) { const k = T.kept; this.add(`<div class="modal"><div class="sheet"><h2>${esc(k.ask(nick))}</h2>${btn('fightBack', k.go, 'red wide')}${btn('fightDrop', k.drop, 'wide')}${btn('keptStay', k.later, 'ghost wide')}</div></div>`); },
 

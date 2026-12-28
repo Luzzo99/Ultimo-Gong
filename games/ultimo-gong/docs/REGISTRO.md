@@ -95,7 +95,7 @@ Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualit�
   senza comprare niente.
 - Nelle classificate i pugili sono alla pari; pugili premium e kit valgono solo fuori dalle classificate.
 - Nome: OATH OF THE RING.
-- Pubblicità sì, mai durante un incontro; un pacchetto da 4,99 € la toglie.
+- Pubblicità sì, mai durante la ripresa; un pacchetto da 4,99 € la toglie. Il video per rialzarsi dopo un KO: vedi «L’incontro».
 
 ## Mancano, e dipendono da te
 
@@ -116,14 +116,20 @@ Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualit�
 ## L’incontro: potenziamenti, rialzata, ripresa
 
 - Potenziamenti in carriera: due al massimo in un incontro, all’angolo oppure dal segno in alto a sinistra (due tocchi, il primo dice che
-  cosa dà e quanto costa). Il segno è fuori dalla zona dei pugni: provato a dieci misure di schermo.
+  cosa dà e quanto costa). Il segno è fuori dalla zona dei pugni: provato a dieci misure di schermo. Un dito che parte dal segno e si muove
+  gira la telecamera, come lì intorno, e non spende niente.
 - Al KO il ring si ferma e si può scegliere: rialzarsi con un video, con 10 gemme, oppure finire lì. Una volta sola in un incontro. Il video
   c’è solo se c’è una rete pubblicitaria: oggi non ce n’è una, e resta la scelta delle gemme.
+- Vista quella pagina, l’incontro finisce solo se lo dice lui. Se il video non parte, se la rete è lenta o manca, o se il gioco viene chiuso
+  lì, la pagina resta, dice perché, chiede ancora il video da sola e lascia uscire con l’incontro in sospeso («Esci per ora»). Finisce da
+  sola soltanto la prima volta, quando la rete ha già risposto di no (o non c’è) e le gemme non bastano.
+- La pagina non ascolta finché i pollici che battevano il conteggio non stanno fermi quattro decimi di secondo (due secondi al massimo).
 - Quindi «pubblicità mai durante un incontro» ora vuol dire: mai durante la ripresa. Dopo un KO c’è un video solo per chi lo sceglie, e dopo
   averlo visto non ne arriva un altro all’uscita. Privacy, termini e `docs/PUBBLICITA.md` lo dicono; le pagine in inglese sono tradotte a mano.
 - Chiudere il gioco non fa più perdere: l’incontro resta da parte com’era (vita, conto, potenziamenti usati) e si riprende. Finché aspetta,
-  un altro incontro della carriera chiede prima: Riprendi, Rinuncia, Non ora. Solo Rinuncia scrive la sconfitta.
+  un altro incontro della carriera chiede prima: Riprendi, Rinuncia, Non ora. Solo Rinuncia scrive la sconfitta. La domanda sta sopra a
+  qualunque pagina (prima la riga in fondo al manifesto dell’avversario copriva «Non ora»), e due tocchi svelti non la fanno rispondere.
 - Se dopo un aggiornamento l’incontro non si può più leggere, non conta e le Monete e le gemme spese tornano.
 - Niente di tutto questo con un amico, negli incontri liberi e nella lezione.
-- Prove: `tests/kill.test.mjs`, `tests/ringside.test.mjs`; nel browser `node tests/closed.mjs [close|door|mark|turn|none|friend]`;
+- Prove: `tests/kill.test.mjs`, `tests/ringside.test.mjs`; nel browser `node tests/closed.mjs [close|chance|door|mark|turn|none|friend]`;
   quanto valgono i potenziamenti `node tests/worth.mjs 80 home`. Mai provato su un telefono vero né con un video pubblicitario vero.

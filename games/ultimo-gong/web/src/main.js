@@ -635,10 +635,10 @@ export class App {
   async fight(id, free = null, back = null) {
     const p = free ? null : stop(id === 'it-title' ? '' : id), s = this.career.s, c = free || (!p ? null : back ? this.keptCard(back) : card(p, s.cup?.id === p.id ? s.cup.step : 0, levelOf(s, p))), f = c ? c.foe : p ? null : foeById(id === 'it-title' ? 'santoro' : id), S = this.sound; if (this.mode === 'loading') return;
     if (back && (!f || (free && (String(free.season) !== back.id || free.step !== back.step)))) return this.spoilt(back); if (!f) return;
-    if (!back && s.fight && this.career.stake(c, f) > 0) { const who = this.keptFoe(); return who ? this.ui.kept(who) : this.spoilt(s.fight); }
+    if (!back && s.fight && this.career.stake(c, f) > 0) { const who = this.keptFoe(); this.keptT = performance.now(); return who ? this.ui.kept(who) : this.spoilt(s.fight); }
     let me = free ? free.me : this.career.player(); if (back?.pic?.p) me = { ...me, south: !!back.pic.p.south }; const terms = this.terms(c, f, back);
     if (!back) { if (!free) this.career.travel(p ? p.zone : 'italia'); this.host.began(c, f); } this.card = c; this.ads.warm(); const carry = c && c.season ? c.carry : c && c.step ? s.cup?.hp ?? 1 : 1, H = CIRCUITS[f.circuit], net = c && c.net;
-    this.mode = 'loading'; this.loading = true; this.veil(false); this.hud.clear(); this.input.enable(false); this.sound.ui('cut'); await this.ui.wipe(); if (this.mode !== 'loading') return; this.ui.vs(me, f, c);
+    this.mode = 'loading'; this.loading = true; this.veil(false); this.hud.clear(); this.input.enable(false); this.sound.ui('cut'); await this.ui.wipe(); if (this.mode !== 'loading') { this.loading = false; return; } this.ui.vs(me, f, c);
     // Against another phone the fight may stop being wanted while it is put together: the other one has gone.
     const unwanted = () => { if (!net || !net.dead) return false; this.loading = false; if (this.bout) this.dropBout(); this.toHall('multi'); return true; };
     S.play('stamp', { at: 0.02 }); S.play('stamp', { at: 0.22, r: 0.9 }); S.play('stamp', { at: 0.42, r: 0.75, v: 1.2 }); this.opening(c, f, back); S.muffle(false);
@@ -664,7 +664,7 @@ export class App {
     await wait(Math.max(0, (back ? 1200 : 2500) - (performance.now() - t0)));
     if (unwanted()) return;
     this.loading = false; this.strode = 0; this.ui.clear(); this.mode = 'intro'; this.last = performance.now(); S.audience(1); S.target = 0.4; S.cheer(1);
-    this.hands(me.south); this.hud.fight(net?.tag || me.name.split(' ')[0], f.nick, this.bout.match.rounds, me.south, c && c.rule, c && c.of > 1 ? T.map.round(c.step, c.of) : '', this.bout.match.p.finish ? [COST, FINISH.cost] : []); this.hud.root.classList.toggle('aided', this.bout.match.boosts > 0); this.hud.act.aid = () => this.aid(); if (back) return this.taken(); this.hud.root.hidden = true; $('top').hidden = true;
+    this.hands(me.south); this.hud.fight(net?.tag || me.name.split(' ')[0], f.nick, this.bout.match.rounds, me.south, c && c.rule, c && c.of > 1 ? T.map.round(c.step, c.of) : '', this.bout.match.p.finish ? [COST, FINISH.cost] : []); this.hud.root.classList.toggle('aided', this.bout.match.boosts > 0); this.hud.act.aid = () => this.aid(); this.hud.act.gaze = (q, from, end) => this.gaze(q, from, end); if (back) return this.taken(); this.hud.root.hidden = true; $('top').hidden = true;
     this.bout.intro(() => { this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); if (net) this.friend.ready(); }); if (net?.late && net.match.phase !== 'ready') this.bout.t = 7; // he comes back to a fight that is going on: no show, the other one is waiting
     this.announce('p'); this.input.enable(true);
   }
@@ -715,6 +715,7 @@ export class App {
     // The heart is heard when little health is left.
     const low = this.mode === 'fight' ? (m.phase === 'fight' ? m.p.hp < m.p.max * 0.25 : down) : this.mode === 'ko'; // and on the floor, slower, while he makes up his mind
     this.beat -= dt; if (low && this.beat < 0) { this.beat = this.mode === 'ko' ? 1.15 : 0.62 + (m.p.hp / m.p.max) * 1.4; S.play('heart', { v: this.mode === 'ko' ? 0.5 : 0.8 }); }
+    if (this.mode === 'ko') this.ui.deaf(this.koDeaf());
     if (m.phase === 'fight') S.target = Math.min(1, 0.50 + (m.round === m.rounds ? 0.12 : 0) + (m.p.streak > 2 ? 0.12 : 0) + (m.f.hp < m.f.max * 0.3 || m.p.hp < m.p.max * 0.3 ? 0.20 : 0) + (m.p.grit >= 100 ? 0.08 : 0));
   }
 

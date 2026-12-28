@@ -11,6 +11,7 @@ const knob = (k, body) => `<div class="knob ${k}" data-w="R" aria-hidden="true">
 export const KNOBS = knob('guard', '<circle class="a" cx="50" cy="50" r="46" pathLength="100"/><g class="ic"><path d="M50 27l18 6.500v15c0 13-8 20.500-18 25.500-10-5-18-12.500-18-25.500v-15z"/></g>')
   + knob('dodge', '<g class="go"><path d="M34 32l18 18-18 18"/><path d="M53 32l18 18-18 18"/></g><path class="turn" d="M70 69C72 42 53 29 29 38M40 27 28 38l14 9"/>');
 const DEED = `<div class="knob once" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="b" cx="50" cy="50" r="46"/><circle class="a" cx="50" cy="50" r="46" pathLength="100"/><g class="ic"></g></svg><p aria-live="polite"><b></b><small></small></p></div>`;
+const SLIP = 10; // px that a finger may move and still have only touched
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const named = (w) => (w.k === 'finish' ? T.finishers[w.id].name : w.k === 'sign' ? T.special : T.moves[w.id].name);
 const place = (e, q, shade) => { const s = e.style; s.width = s.height = `${(q.r * 2).toFixed(1)}px`; s.left = `${(q.x - q.r).toFixed(1)}px`; s.top = `${(q.y - q.r).toFixed(1)}px`; s.setProperty('--shade', String(shade)); };
@@ -141,11 +142,19 @@ export class Hud {
   }
 
   // ---- the mark: one boost, the one that would help now ---------------------------------------------
+  /** A finger on the mark. Lifted where it went down, it has touched it; if it moves it is turning the view, as anywhere else up there, and spends nothing: the mark stands in the strip of the camera. Fingers and not clicks: with the other thumb on the glass a click may never come. */
+  touch(e) {
+    let at = null; const mine = (q) => !!at && q.pointerId === at.id, gone = (q) => at.gone || (at.gone = Math.hypot(q.clientX - at.x, q.clientY - at.y) > SLIP);
+    e.onpointerdown = (q) => { if (q.button) return; q.preventDefault(); try { e.setPointerCapture(q.pointerId); } catch { /* synthetic events */ } at = { id: q.pointerId, x: q.clientX, y: q.clientY, gone: false }; };
+    e.onpointermove = (q) => { if (mine(q) && gone(q)) this.act.gaze?.(q, at); };
+    const up = (q, ok) => { if (!mine(q)) return; const a = at, moved = gone(q); at = null; if (moved) this.act.gaze?.(q, a, true); else if (ok) this.act.aid?.(); }; e.onpointerup = (q) => up(q, true); e.onpointercancel = e.onlostpointercapture = (q) => up(q, false); // taken away by the phone, or the mark has gone from under it: it has not touched
+    e.onclick = (q) => { if (!q.detail) this.act.aid?.(); }; // a key, a screen reader
+  }
   /** id: which one, '' none; coins: what it costs; on: it has been touched once, and says what it is; left: how much there is still of the one that lasts, 0 to 1; floor: where the strip of the camera ends, in pixels from the top. It is not drawn
-   *  where it would come out of it: down there every point of the glass is a punch, and in the corner there are all four. It answers when the finger comes down: with the other thumb on the glass a click may never come. */
+   *  where it would come out of it: down there every point of the glass is a punch, and in the corner there are all four. How it is touched: touch(). */
   aid(id, coins, on, left = 0, floor = Infinity) {
     const run = !id && left > 0, k = id ? `${id} ${coins}` : run ? 'run' : ''; let e = this.aidEl;
-    if (!e) { if (!k) return; e = this.aidEl = node('<div class="aid" role="button" hidden></div>'); e.onpointerdown = (q) => { if (q.button) return; q.preventDefault(); this.act.aid?.(); }; e.onclick = (q) => { if (!q.detail) this.act.aid?.(); }; this.top.append(e); for (const x of ['aid', 'aidAt', 'aidOn', 'aidRun', 'aidK']) delete this.last[x]; }
+    if (!e) { if (!k) return; e = this.aidEl = node('<div class="aid" role="button" hidden></div>'); this.touch(e); this.top.append(e); for (const x of ['aid', 'aidAt', 'aidOn', 'aidRun', 'aidK']) delete this.last[x]; }
     if (this.last.aid !== k) {
       this.last.aid = k; if (k) { const A = T.aid, n = run ? 'adrenalina' : id; e.innerHTML = icon(A.icons[n]) + (run ? '' : `<span>${A.names[n]} ${A.does[n]} <b>${icon('coin')}${dots(coins)}</b><small>${A.again}</small></span>`); e.setAttribute('aria-label', run ? A.names[n] : `${A.names[n]}. ${A.long[n]}. ${T.pt(coins)}`); }
       this.cls('aidRun', e, 'run', run);
