@@ -70,6 +70,16 @@ test('every opponent has a face of his own, a few millimetres of it, and nothing
   const one = make('santoro').body.geometry.attributes.position.array, two = make('santoro').body.geometry.attributes.position.array; assert.deepEqual([...one.slice(-300)], [...two.slice(-300)], 'the second time that he comes he is the same man'); // nothing piles up on a shape that is shared
 });
 
+test('the dark behind the teeth stays in the mouth: nothing of it comes out under a small chin', async () => {
+  await (await import('../web/src/more.js')).bring(); const ray = new THREE.Raycaster(), at = new THREE.Vector3(), to = new THREE.Vector3(), from = [[-1.1, 0], [-1.1, 1.2], [-0.7, 0], [-0.7, 0.9], [-0.7, 1.6], [-0.3, 0], [-0.3, 1.2]];
+  for (const id of ['talpa', 'giada', 'vespa', 'respiro', 'neon', 'fulmine', 'metronomo', 'cemento']) {
+    const f = make(id), g = f.body.geometry, p = g.attributes.position, I = g.index.array, h = f.rig.J.head, y0 = f.face.mouth.y + h.y, near = []; for (let t = 0; t < I.length; t += 3) if (Math.abs(p.getX(I[t])) < 0.09 && Math.abs(p.getY(I[t]) - y0 + 0.03) < 0.12) near.push(I[t], I[t + 1], I[t + 2]);
+    const skin = new THREE.BufferGeometry(); skin.setAttribute('position', p); skin.setIndex(near); const wall = new THREE.Mesh(skin, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), m = f.mouth.geometry.attributes, out = [];
+    for (let i = 0; i < m.position.count; i++) { if (m.color.getX(i) > 0.5 || m.position.getY(i) > f.face.mouth.y - 0.011) continue; at.fromBufferAttribute(m.position, i).add(h); if (at.x < 0) continue; for (const [up, side] of from) if (!(ray.set(at, to.set(Math.sin(side) * Math.cos(up), Math.sin(up), Math.cos(side) * Math.cos(up))), ray.intersectObject(wall)).length) out.push(`${(at.x * 100).toFixed(1)},${((at.y - y0) * 100).toFixed(1)}`); }
+    assert.equal(out.length, 0, `${id}: ${[...new Set(out)].join(' ')}`);
+  }
+});
+
 test('the shade between the legs of the trunks grows row by row: no line where the inside begins', async () => {
   const { shortsGeometry } = await import('../web/src/gear.js'), g = shortsGeometry('metronomo'), a = g.attributes.inner, i = g.index.array, by = new Set(); for (let k = 0; k < a.count; k++) { const v = a.getX(k); assert.ok(v >= 0 && v <= 1); by.add(v.toFixed(2)); }
   assert.ok(by.size >= 6); for (let t = 0; t < i.length; t += 3) for (let e = 0; e < 3; e++) { const d = Math.abs(a.getX(i[t + e]) - a.getX(i[t + (e + 1) % 3])); assert.ok(d < 0.42, String(d)); }

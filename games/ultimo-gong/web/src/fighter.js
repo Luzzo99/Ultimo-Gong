@@ -229,11 +229,11 @@ function mouthguard(at) {
   const g = new THREE.BufferGeometry(), P = [], C = [], I = [], n = 14;
   const strip = (rows, w, col) => {
     const o = P.length / 3;
-    for (const [dy, dz] of rows) for (let i = 0; i <= n; i++) { const x = (i / n - 0.5) * w; P.push(x, at.y + dy, at.z - 0.0085 + dz - x * x * 20); C.push(...col); }
+    for (const [dy, dz, wide = w] of rows) for (let i = 0; i <= n; i++) { const x = (i / n - 0.5) * wide; P.push(x, at.y + dy, at.z - 0.0085 + dz - x * x * 20); C.push(...col); }
     for (let r = 0; r < rows.length - 1; r++) for (let i = 0; i < n; i++) { const a = o + r * (n + 1) + i, b = a + n + 1; I.push(a, a + 1, b + 1, a, b + 1, b); }
   };
   strip([[-0.0085, 0.0], [-0.007, 0.0022], [0.007, 0.0022], [0.0085, 0.0]], 0.05, [1, 1, 1]);
-  strip([[-0.045, -0.022], [-0.020, -0.010], [0.012, -0.004]], 0.056, [0.05, 0.008, 0.01]); // it draws back as it goes down, or it comes out of a small chin
+  strip([[-0.032, -0.020, 0.024], [-0.022, -0.012, 0.044], [-0.012, -0.008, 0.054], [0.012, -0.006]], 0.054, [0.05, 0.008, 0.01]); // as deep as a mouth opens and no more: it draws back and narrows as it goes down, or it comes out under a small chin
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
   g.setIndex(I);
