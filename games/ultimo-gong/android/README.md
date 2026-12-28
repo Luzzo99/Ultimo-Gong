@@ -90,7 +90,9 @@ bash ci/proof.sh               # subito dopo, sullo stesso emulatore: la copia a
 bash ci/phone.sh 36 game       # su Linux: scarica Android 16, accende da solo un emulatore e poi fa le due prove
 ```
 
-`ci/proof.sh` apre la copia accorciata da spenta, aspetta che il titolo sia sullo schermo, la manda in sottofondo e la richiama, poi le rovescia addosso una tempesta di tocchi a caso: dita che premono, strisciano e si allargano, tremila eventi in tutto, sempre gli stessi. Se cade, resta vuota, non risponde o non dice mai la sua versione, si ferma e dice quale delle quattro.
+`ci/proof.sh` apre la copia accorciata da spenta, aspetta che il titolo sia sullo schermo, la manda in sottofondo e la richiama, poi le rovescia addosso una tempesta di tocchi a caso: dita che premono, strisciano e si allargano, tremila eventi in tutto, sempre gli stessi. Se cade, resta vuota, non risponde, non torna davanti o non dice mai la sua versione, si ferma e dice quale delle cinque. Lo guarda fino all'ultima immagine, anche dopo la tempesta.
+
+Su GitHub il lavoro del telefono si ferma dopo 45 minuti. Se alla fine della prima prova ne sono già passati 25, la copia accorciata resta chiusa: su una macchina così lenta il resto potrebbe non bastare. Lo dicono un avviso e una riga nella tabella dei numeri. È tempo che manca, non un difetto: l'altra copia è stata provata lo stesso.
 
 ### I numeri, e quanto valgono
 
