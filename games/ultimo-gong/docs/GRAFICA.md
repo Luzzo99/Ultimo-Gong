@@ -62,6 +62,25 @@ incontro, stessa telecamera, 390 × 844 a tre punti per lato, i due giochi uno d
 Il percorso dal tocco all'immagine è lo stesso di prima: nessun passaggio in più, e ogni immagine richiede meno lavoro. Il ritardo in sé
 non è stato misurato.
 
+### Corpi e telecamere, stesso giorno, secondo passaggio
+
+![Prima a sinistra, dopo a destra: gancio, montante, guardia di un mancino, conta, vittoria, colpo speciale, mento](img/corpi.jpg)
+
+Restavano difetti di pose e inquadrature, che nel primo passaggio non si toccavano.
+
+| | Prima | Adesso |
+| --- | --- | --- |
+| **L'altro braccio, visto da dietro** | Sporgeva come un moncone, con l'avambraccio nascosto: il braccio puntava in avanti di 45–65 gradi | Il gomito pende vicino alle costole e il guantone sta accanto alla guancia: 21–40 gradi. Vale per tutte le posizioni di guardia, tutti i pugni, mancini compresi, schivate, stanchezza e colpi presi |
+| **Il gancio** | | Identico: stesso percorso, orizzontale, con la rotazione del busto |
+| **Chi vince** | Spalle squadrate; per KO tecnico lo sconfitto restava davanti e un braccio gli passava attraverso | Spalle girate e inclinate, un guantone più alto. Chi ha perso in piedi va dietro e di lato, comunque sia finita. Con un mancino l'inquadratura è a specchio |
+| **La conta** | La telecamera finiva dietro la testa di chi era a terra: con un pugile calvo si vedeva solo il cranio | Di lato alla faccia o più in alto, con l'altro pugile intero nell'immagine. Vicino alle corde guarda da sopra la spalla di chi aspetta |
+| **Sotto il mento** | Una linguetta scura e piatta: era il buio della bocca, più lungo della mandibola, su 43 corpi su 65 | Il buio finisce dove finisce la bocca aperta. Ridisegnate le dieci figurine in cui la linguetta si vedeva |
+| **Colpo forte** | L'immagine si allargava del 7–10% e il colpo speciale lampeggiava di bianco a metà | Si allarga del 4–6% e il lampo è poco più della metà: il colpo si legge meglio e resta forte |
+
+Quando un gancio colpisce chi gioca dal lato del braccio arretrato, il busto gli gira sotto e per un decimo di secondo quel braccio arriva a
+45 gradi (prima 60). Chi cade a faccia in giù si vede ancora da dietro la nuca, ma più dall'alto: la faccia è contro il tappeto.
+Prove in `tests/arms.test.mjs` (braccia, conta, sconfitto) e `tests/body.test.mjs` (mento): con le pose e le telecamere di prima falliscono tutte.
+
 ### Che cosa non va ancora, o non si sa
 
 - **Su un telefono vero non l'ha vista nessuno.** Un computer senza scheda grafica fa pesare di più ciò che è coperto e ciò che riempie
@@ -71,9 +90,6 @@ non è stato misurato.
   questo computer. Le teste nuove richiedono più lavoro prima di comparire. Dal pulsante all'entrata sul ring il tempo è lo stesso.
 - Al livello 1 la testa dell'avversario, che è lontana, formicola quanto prima.
 - All'Arsenale il pubblico si muove un po' più di prima tra due immagini vicine: ci sono più persone.
-- In un gancio, visto da dietro, l'avambraccio dell'altra mano resta nascosto e il gomito sembra un moncone. Succedeva già: dipende dalle
-  pose, che in questo lavoro non si toccavano.
-- Quando si vince, la spalla dello sconfitto può coprire un angolo dell'immagine. Anche questo c'era già.
 - Dal secondo incontro di fila un tabellone viene ancora preparato a incontro iniziato: uno per incontro, come prima.
 
 ### Prove

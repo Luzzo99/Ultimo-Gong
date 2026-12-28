@@ -70,6 +70,14 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
   Safari (non su un iPhone vero).
 - Android e PC: solo avvio e combattimento, con dispositivi simulati.
 
+## Corpi e telecamere, 28 dicembre 2026 (fatta, non ancora online)
+
+- **Il braccio che non colpisce** non sembra più un moncone visto da dietro: gomito vicino alle costole, guantone alla guancia, in ogni guardia e
+  per i mancini. Il gancio è identico a prima.
+- **Vittoria**: posa meno rigida, e chi ha perso non copre più l'immagine. **Conta**: la telecamera sta di lato alla faccia di chi è a terra.
+- Colpo forte e colpo speciale: meno sfocatura e meno bianco. Tolta la linguetta scura sotto il mento, anche da dieci figurine.
+- Regole e risultati degli incontri invariati; sei prove nuove. **Mai visto su un telefono.** Vedi [grafica](GRAFICA.md).
+
 ## Grafica al massimo, 28 dicembre 2026 (fatta, non ancora online)
 
 - **Pugili**: luce della pelle, sudore a isole, 59 facce diverse, capelli e barbe col contorno intero, guantoni con cuciture vere che
