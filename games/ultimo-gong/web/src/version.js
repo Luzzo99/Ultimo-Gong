@@ -1,2 +1,2 @@
 // Written by tools/make_sw.mjs: the day this version was made, and a fingerprint of all its files.
-export const VERSION = '28.12.2026 · d63b7f';
+export const VERSION = '28.12.2026 · 79d4a6';

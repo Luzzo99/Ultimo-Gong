@@ -48,6 +48,16 @@ function* falls() {
     yield { name: `${foe}, ${type} ${side} on ${who} at ${x0},${z0}`, h, face: V(0, 0, 1).applyQuaternion(q), crown: V(0, 1, 0).applyQuaternion(q), u, low: who === 'p' };
   }
 }
+test('the count is seen from beside the face or from above, not from behind the skull, with the other one in the picture', () => {
+  for (const [w, aspect] of [[0, 390 / 844], [1, 844 / 390]]) { let n = 0, crown = 0, nape = 0, out = 0; const cam = new THREE.PerspectiveCamera(50, aspect, 0.05, 40);
+    for (const { h, face, crown: top, u, low, name } of falls()) for (const side of [1, -1]) {
+      const { at } = bedside(h, face, top, u, w, side, aspect, low), { p, l, fov } = bedside(h, null, null, u, w, side, aspect, low, at); assert.ok(Math.max(Math.abs(p.x), Math.abs(p.z)) < 2.75 && p.y > 0.25, name); assert.ok(Math.hypot(p.x - u.x, p.z - u.z) > 0.9, `${name}: in the back of the one who waits`);
+      cam.fov = fov; cam.position.copy(p); cam.lookAt(l.x, l.y, l.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const eye = V().subVectors(cam.position, h).normalize(); n++; crown += eye.dot(top) > 0.75; nape += face.y > -0.3 && eye.dot(face) < 0;
+      for (const o of [h, u]) { const q = V(o.x, o.y, o.z).project(cam); if (Math.max(Math.abs(q.x), Math.abs(q.y)) > 1) { out++; break; } }
+    }
+    assert.ok(crown / n < 0.12, `the crown of the head first in ${crown} of ${n}`); assert.ok(nape / n < 0.12, `a face that is there to be seen, from behind, in ${nape} of ${n}`); assert.ok(out / n < 0.08, `one of the two is out of the picture in ${out} of ${n}`);
+  }
+});
 test('whoever has lost on his feet is out of the way of the winner, however it ended', async () => {
   const { Bout } = await import('../web/src/bout.js');
   for (const how of ['PUNTI', 'COLPI', 'TEMPO', 'ABBANDONO']) for (const winner of ['p', 'f']) for (const [x, z] of [[0, 0], [1.9, 1.7], [-2.1, 0.2]]) for (let yaw = 0; yaw < 6.2; yaw += 0.7) {

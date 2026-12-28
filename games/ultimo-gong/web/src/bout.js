@@ -12,7 +12,7 @@ import { hasteOf, newPair, watch } from './pair.js';
 import { ADA, LOOKS } from './looks.js';
 import { Fx, shine, signal } from './fx.js';
 import { damageAt, FACE_UV, healFace } from './skin.js';
-import { aside, cutBack, Follow, hand, inside, ride, room, sceneOver, seat, upright, within } from './camera.js';
+import { aside, bedside, cutBack, Follow, hand, inside, ride, room, sceneOver, seat, upright, within } from './camera.js';
 import { reveal } from './stage.js';
 import { cue } from './audio.js';
 import { FINISHERS, SHOTS } from './specials.js';
@@ -436,13 +436,9 @@ export class Bout {
           t1.set(inside(at.x + Math.sin(at.a) * at.d), 0.95 + (r - at.d) * 0.5, inside(at.z + Math.cos(at.a) * at.d)); t2.set(h.x, Math.max(0.45, h.y * 0.56) - (C.who === 'p' ? lerp(0.12, 0, w) : 0), h.z);
           const top = Math.max(h.y, lerp(h.y, 1.66 * T.F.rig.scale, T.an.fall ? clamp((T.an.fall.up - 0.1) / 0.7) : 1)); // it goes up a little before him
           e.aim(t1, t2, f + upright(t1, t2, f, [{ x: h.x, y: top, z: h.z }])); sp = 4.6;
-        } else { // the count: beyond the head of the one on the canvas, the other one waiting in the distance (the player lies higher, above the thumb pads)
-          const h = down ? T.an.fall.rag.at('top') : T.F.rig.anchor.head, r = lerp(1.5, 1.15, w), q = this.spot(C), way = Math.atan2(h.x - q.x, h.z - q.z);
-          const at = (C.at2 ||= stand(h.x, h.z, r, [0.30, 0.6, 0.95, 1.3].flatMap((v) => [[way + C.side * v, v], [way - C.side * v, v + 0.05]]), 1.1)), k = at.d / r;
-          // Against the ropes there is no room behind the head: rise and look down instead.
-          t1.set(inside(h.x + Math.sin(at.a) * at.d), 0.38 + Math.min(0.5, h.y) * 0.5 + (r - at.d) * 0.9 + (C.t - 2.35) * 0.012, inside(h.z + Math.cos(at.a) * at.d));
-          t2.set(lerp(h.x, W2.x, lerp(0.22, 0.4, w) * k), lerp(0.55, 0.62, w) * k + h.y * 0.25 - (C.who === 'p' ? lerp(0.38, 0.30, w) : 0), lerp(h.z, W2.z, lerp(0.22, 0.4, w) * k));
-          e.aim(t1, t2, lerp(62, 48, w) + (1 - k) * 12, C.side * 0.03); if (!C.cut2) { C.cut2 = true; e.cut(); } sp = 2.5;
+        } else { // the count: beside the face of the one on the canvas, or above it, the other one waiting in the distance (the player lies higher, above the thumb pads)
+          const h = T.an.fall.rag.at('top'), q = this.spot(C), Q = T.F.rig.q.head, A = this.stage.aspect, low = C.who === 'p', at = (C.at2 ||= bedside(h, t1.set(0, 0, 1).applyQuaternion(Q), t2.set(0, 1, 0).applyQuaternion(Q), { x: q.x, y: W2.y, z: q.z }, w, C.side, A, low).at), S = bedside(h, null, null, W2, w, C.side, A, low, at);
+          t1.copy(S.p); t1.y += (C.t - 2.35) * 0.012; t2.copy(S.l); e.aim(t1, t2, S.fov, C.side * 0.03); if (!C.cut2) { C.cut2 = true; e.cut(); } sp = 2.5;
         }
         this.lightYaw = Math.atan2(t1.x - t2.x, t1.z - t2.z);
         // The one who is still up goes to wait where there is room, his eyes on the other.
