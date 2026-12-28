@@ -51,7 +51,7 @@ Tutti gli otto problemi del capitolo 3 sono corretti. La revisione di pagamenti 
 | Prove automatiche | 609 su 609 riuscite, in un minuto e mezzo |
 | iPhone | Guscio nativo in Swift (`ios/`), **mai compilato in Xcode** |
 | Android | **Non esiste** |
-| Pubblicità | Regole pronte in `web/src/ads.js`: niente nei primi 2 incontri, almeno 3 minuti tra una e l'altra, mai durante un incontro. Oggi conosce solo AdSense, la rete per i siti |
+| Pubblicità | Regole pronte in `web/src/ads.js`: niente nei primi 2 incontri, almeno 3 minuti tra una e l'altra, mai durante la ripresa. Dopo un KO subito, a ring fermo, si può scegliere di guardare un video per rialzarsi. Oggi conosce solo AdSense, la rete per i siti |
 | Negozio | 103 articoli, Coins, gemme, offerte a tempo, obiettivi, ripristino, rimborsi. Pronto e **spento** |
 | Server | Scritto e provato (account, conti, ordini, contratto con i pagamenti). **Non ospitato da nessuna parte** |
 | «Togli la pubblicità» | 4,99 €, pronto e spento |
@@ -148,8 +148,8 @@ un annuncio e 0,6 video a testa, il conto prudente è circa 230 € al mese. Con
 - La carriera si finisce senza comprare niente. Ogni mossa in vendita si impara anche vincendo un incontro preciso.
 - Le mosse comprate valgono in carriera e negli incontri liberi. **Mai contro altre persone.**
 - Una mossa «maestro» colpisce più forte ma costa più grinta e lascia scoperti più a lungo. La differenza sulle vittorie va misurata e tenuta entro 3 punti su 100.
-- Nessun annuncio durante un incontro, all'angolo, in allenamento, prima di un incontro, dopo una cintura.
-- I video premiati partono solo se il giocatore lo chiede.
+- Nessun annuncio durante la ripresa, all'angolo, in allenamento, prima di un incontro, dopo una cintura.
+- I video premiati partono solo se il giocatore lo chiede. Uno solo si può chiedere a incontro aperto: quello per rialzarsi dopo un KO, a ring fermo, una volta per incontro.
 - Nessun premio a caso a pagamento. Il prezzo in gemme mostra anche quanto vale in euro.
 - Sotto i 14 anni: niente pubblicità, niente statistiche, niente acquisti in denaro.
 

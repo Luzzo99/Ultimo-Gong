@@ -67,7 +67,7 @@ export class Eye {
 
 export class Bout {
   /** o: stage, arena, player{id,look,stats,perks,south,name}, foe (roster entry), set (settings), seed, on(event), ease; and, for a stop of the
-   *  world tour, rounds, roundTime, rule and carry: see Match. match: a match that somebody else has made. host: whoever lends the place for a round
+   *  world tour, rounds, roundTime, rule and carry, and for every fight of the career boosts and rescue: see Match. match: a match that somebody else has made. host: whoever lends the place for a round
    *  that is not a fight (the gym, for sparring): the scene, the walls, the sparks, the eye and the body of the player are his and stay with him. */
   constructor(o) {
     Object.assign(this, { stage: o.stage, arena: o.arena, spec: o.foe, set: o.set, on: o.on || (() => {}), pl: o.player });
@@ -84,7 +84,7 @@ export class Bout {
     this.scene.add(this.A.group, this.B.group);
     /** Against another phone the match is given: it is its server that decides, and time never slows for one of the two. */
     this.net = this.given && !H;
-    this.match = o.match || new Match({ player: o.player.spec || playerSpec(o.player.stats, o.player.perks), foe: o.foe, seed: o.seed || 1, rounds: o.rounds, roundTime: o.roundTime || 60, playerSouth: o.player.south, ease: o.ease || 0, carry: o.carry ?? 1, rule: o.rule || null, size: { p: this.A.rig.scale, f: this.B.rig.scale } });
+    this.match = o.match || new Match({ player: o.player.spec || playerSpec(o.player.stats, o.player.perks), foe: o.foe, seed: o.seed || 1, rounds: o.rounds, roundTime: o.roundTime || 60, playerSouth: o.player.south, ease: o.ease || 0, carry: o.carry ?? 1, rule: o.rule || null, boosts: o.boosts || 0, rescue: !!o.rescue, size: { p: this.A.rig.scale, f: this.B.rig.scale } });
     this.dark = this.match.rule === 'dark'; // a night without lamps: only the gloves can be seen
     this.fx = H ? H.fx : new Fx(this.scene, { blood: this.set.blood, tier: this.stage.tier });
     this.fx.setColors(o.player.look.gloves.main, foeLook.gloves.main);
@@ -94,7 +94,7 @@ export class Bout {
     this.speed = 1; this.slowT = 0; this.slowTo = 1; this.stopT = 0;
     this.c = newPair(); this.lamp = 0;
     this.dyn = new Follow(); this.steerT = 0;
-    this.after = []; this.zoom = 0; this.shift = 0; this.flash = 0; this.red = 0; this.focus = 0; this.dir = 1; this.hot = 0;
+    this.after = []; this.zoom = 0; this.shift = 0; this.flash = 0; this.red = 0; this.focus = 0; this.grey = 0; this.dir = 1; this.hot = 0;
     this.gaze = V(); this.sweat = { p: 0.22, f: 0.22 }; this.ripple = { p: 0, f: 0 };
     this.settle();
     this.a.update(1 / 60, null, this.b); this.b.update(1 / 60, null, this.a);
@@ -190,7 +190,7 @@ export class Bout {
     } else for (const e of m.drain()) this.event(e);
     this.rem = this.acc;
 
-    if (this.mode !== 'corner') { this.bodies(); if (m.phase !== 'count' && m.phase !== 'over') this.see(dt); } // nobody follows the one who walks away during a count
+    if (this.mode !== 'corner') { this.bodies(); if (!['count', 'lost', 'over'].includes(m.phase)) this.see(dt); } // nobody follows the one who walks away during a count
 
     const inFight = this.mode === 'fight' || this.mode === 'over', pa = inFight ? m.p : null, fb = inFight ? m.f : null;
     const opt = { rem: inFight ? this.rem : 0 };
@@ -200,6 +200,7 @@ export class Bout {
     if (this.mode === 'corner') { this.ad.update(dt, null, this.a); }
     for (const [w, an] of [['p', this.a], ['f', this.b]]) if (an.stepped) { an.stepped = null; const v = Math.hypot(an.vel.x, an.vel.z); if (v > 0.22 && inFight && !an.fall) this.on({ ev: 'foot', who: w, v }); }
 
+    this.mourn(real);
     this.bodyFx(dt, real);
     this.glow(dt);
     this.direct(real, dt);
@@ -211,11 +212,12 @@ export class Bout {
     this.zoom = d(this.zoom, 9); this.shift = d(this.shift, 7); this.flash = d(this.flash, 12); this.red = d(this.red, 2.2);
     F.zoom = S.calm ? 0 : this.zoom; F.shift = S.calm ? 0 : this.shift; F.flash = this.flash * (S.flash ? 0.25 : 1);
     const low = this.mode === 'fight' && m.phase === 'fight' ? clamp((0.30 - m.p.hp / m.p.max) / 0.30) : 0;
-    F.vignette = Math.min(0.94, 0.70 + this.red * 0.28 + low * 0.20 + this.focus * 0.14);
-    F.sat = this.arena.A.sat * (1 - low * 0.25 - (m.phase === 'count' && m.count?.who === 'p' ? 0.38 : 0));
+    this.grey += ((this.cine?.k === 'lost' || this.cine?.k === 'beaten' ? 1 : 0) - this.grey) * (1 - Math.exp(-real * 4)); // he has lost, or is about to: the colours go
+    F.vignette = Math.min(0.94, 0.70 + this.red * 0.28 + low * 0.20 + this.focus * 0.14 + this.grey * 0.20);
+    F.sat = this.arena.A.sat * (1 - low * 0.25 - (['count', 'lost'].includes(m.phase) && m.count?.who === 'p' ? 0.38 : 0) - this.grey * 0.18);
     this.focus += ((this.slowT > 0 ? 1 : 0) - this.focus) * (1 - Math.exp(-real * 8));
     // The lens: the hall melts behind the two boxers, and comes back into focus when it is the hall that matters.
-    const lens = this.mode === 'intro' ? (this.t < 2.6 ? 0.15 : 1) : this.mode === 'corner' ? 0.8 : this.cine ? { down: 0.55, special: 0.7, finish: 0.8, finale: 0.8 }[this.cine.k] : 1;
+    const lens = this.mode === 'intro' ? (this.t < 2.6 ? 0.15 : 1) : this.mode === 'corner' ? 0.8 : this.cine ? { down: 0.55, special: 0.7, finish: 0.8, finale: 0.8, lost: 0.6, beaten: 1 }[this.cine.k] : 1;
     F.soft += (lens - F.soft) * (1 - Math.exp(-real * 5));
   }
 
@@ -264,11 +266,13 @@ export class Bout {
     if (e.ev === 'fizzle') { this.slowT = 0; this.arena.lights(1, 6); if (this.cine?.k === 'finish') this.cine = null; }
     if (e.ev === 'signature') { this.hot = 1; if (e.dowse) { this.arena.lights(0.02, 5); this.dowse = true; } if (crowd) crowd.cheer(0.6); }
     if (e.ev === 'knockdown') this.down(e);
-    if (e.ev === 'getup') { const T = this.who(e.who); T.an.rise(1.5); if (crowd) crowd.cheer(0.7); this.later(0.2, () => { if (!T.an.fall) return; }); }
+    if (e.ev === 'lost') { this.cine = { k: 'lost', t: 0, who: e.who, yaw: this.c.yaw }; this.arena.lights(0.55, 2); }
+    // After a KO that was not the end the camera comes down to him from up there, while he stands up.
+    if (e.ev === 'getup') { const T = this.who(e.who); T.an.rise(1.5); if (this.cine?.k === 'lost') { this.cine = { k: 'down', t: 3, who: e.who, side: 1, yaw: this.c.yaw }; this.arena.lights(0.9, 2); this.arena.frenzy(1); } if (crowd) crowd.cheer(0.7); this.later(0.2, () => { if (!T.an.fall) return; }); }
     if (e.ev === 'resume') { this.cine = null; this.meet(); this.arena.lights(1, 4); }
     if (e.ev === 'bell' && e.start) { this.arena.frenzy(0.5); if (this.arena.boards) this.arena.boards.say(m.round === m.rounds && m.round > 1 ? 'ULTIMO ROUND' : 'ROUND ' + m.round, this.arena.A.ring.words[1]); }
     if (e.ev === 'bell' && !e.start) { this.arena.lights(1, 5); this.dowse = false; if (crowd) crowd.cheer(0.55); }
-    if (e.ev === 'over') { this.mode = 'over'; this.t = 0; this.result = e; this.finale(e); }
+    if (e.ev === 'over') { this.mode = 'over'; this.t = 0; this.result = e; this.film = this.finale(e); }
     this.on(e);
   }
 
@@ -319,7 +323,7 @@ export class Bout {
       this.fx.trails['f' + s].step(dt, this.B.rig.anchor['fist' + s], this.eye.cam.position, on2(a, s), 0.8);
     }
     this.fx.cue(0, q ? this.B.rig.anchor['fist' + q.side] : t1, q ? q.k : 0, q ? q.kind : '', q && lvl === 2 ? (q.sent ? 1.4 : 1) : 0);
-    if (this.dark && this.mode === 'fight' && (m.phase === 'fight' || m.phase === 'count')) this.arena.dimTo = Math.min(this.arena.dimTo, m.phase === 'count' ? 0.3 : 0.11);
+    if (this.dark && this.mode === 'fight' && ['fight', 'count', 'lost'].includes(m.phase)) this.arena.dimTo = Math.min(this.arena.dimTo, m.phase === 'fight' ? 0.11 : 0.3);
     if (this.dowse && !m.ai.sig && this.mode === 'fight') { this.dowse = false; this.later(0.4, () => this.arena.lights(1, 3)); }
   }
 
@@ -341,7 +345,7 @@ export class Bout {
   /** After a get-up the rules take the two of them from where the count has left them: they turn and come together on their own legs. */
   meet() {
     const m = this.match; this.back = 0; this.a.fall = this.b.fall = null;
-    if (!this.net) for (const [w, an] of [['p', this.a], ['f', this.b]]) { m.put(w, an.base.x, an.base.z); m[w].yaw = m[w].see = an.base.yaw; }
+    if (!this.net) for (const [w, an] of [['p', this.a], ['f', this.b]]) m.set(w, an.base.x, an.base.z, an.base.yaw);
     this.free = false; this.see(0);
   }
   /** Where the one who is still up waits during a count: two metres from the other, on the side with the most room. */
@@ -352,14 +356,40 @@ export class Bout {
     for (const v of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) { const x = clamp(h.x + Math.sin(a + v) * 2.1, -2.2, 2.2), z = clamp(h.z + Math.cos(a + v) * 2.1, -2.2, 2.2), k = Math.hypot(x - h.x, z - h.z) - Math.abs(v) * 0.3; if (k > best) { best = k; C.spot = { x, z }; } }
     return C.spot;
   }
+  /** A fight that is taken up again: the two of them as the rules have them, at once and with no entrance; who was on the canvas lies there. */
+  again() {
+    const m = this.match, D = m.count && ['count', 'lost'].includes(m.phase) && !m.count.up ? this.who(m.count.who) : null; this.mode = 'fight'; this.t = 0; this.rem = this.acc = 0;
+    this.a.hold = this.b.hold = this.a.fall = this.b.fall = this.cine = null; Object.assign(this.c, newPair()); this.settle();
+    if (D) { D.an.drop({ type: 'straight', side: 'L' }); for (let i = 0; i < 260; i++) D.an.fall.rag.tick(1 / 120); }
+    for (let i = 0; i < 40; i++) { this.a.update(1 / 60, m.p, this.b); this.b.update(1 / 60, m.f, this.a); }
+    if (D) {
+      const C = (this.cine = { k: m.phase === 'lost' ? 'lost' : 'down', t: 2.35, who: m.count.who, side: 1, yaw: this.c.yaw }), W = this.who(C.who === 'p' ? 'f' : 'p').an, q = this.spot(C); this.back = 1; this.free = true; W.place(q.x, q.z, Math.atan2(D.an.base.x - q.x, D.an.base.z - q.z));
+      this.arena.lights(m.phase === 'lost' ? 0.55 : 1, 30); this.grey = m.phase === 'lost' ? 1 : 0;
+    } else { this.gameCam(); this.eye.cut(); }
+    this.direct(1 / 60, 1 / 60); if (this.arena.boards) this.arena.boards.say(m.round === m.rounds && m.round > 1 ? 'ULTIMO ROUND' : 'ROUND ' + m.round, this.arena.A.ring.words[1]);
+  }
+
+  // ---- how it ends -----------------------------------------------------------------------------
+  /** The player who has lost is seen first: on the canvas from above, or on his feet from the front with the other one rejoicing behind him. Then who has won, as always. Returns how many seconds that takes, 0 when it is not
+   *  there: a victory, a draw, another phone, a round in the gym, and whoever has just been looked at from above while he made up his mind. */
   finale(e) {
+    if (e.winner !== 'f' || this.net || this.host || this.cine?.k === 'lost') { this.crown(e); return 0; }
+    const down = e.how === 'KO' || e.how === 'TKO', left = down ? 1.6 : 1.9; if (!down) this.a.hold = 'rest';
+    this.cine = { k: down ? 'lost' : 'beaten', t: 0, who: 'p', alone: true }; this.mourned = { e, left }; this.arena.lights(down ? 0.6 : 0.85, 3); return left;
+  }
+  /** The film of the defeat goes on; at its end who has won has the picture. */
+  mourn(dt) { const M = this.mourned; if (!M || (M.left -= dt) > 0) return; this.mourned = null; this.crown(M.e, true); }
+  /** He has seen enough of it. False: there was none. */
+  hurry() { if (!this.mourned) return false; this.mourned.left = 0; return true; }
+  /** soon: after the film of the defeat, with no more waiting. */
+  crown(e, soon = false) {
     const W = e.winner ? this.who(e.winner) : null, crowd = this.arena.crowd;
-    const t0 = e.how === 'PUNTI' ? 0.3 : 0.5;
+    const t0 = soon ? 0 : e.how === 'PUNTI' ? 0.3 : 0.5;
     this.later(t0, () => { if (W) W.an.hold = 'roar'; }); this.later(t0 + 1.7, () => { if (W && W.an.hold === 'roar') W.an.hold = 'win'; });
     // Hidden by the cut to the winner, whoever is still standing and has lost (on points, or by giving up) turns away behind them.
-    if ((e.how === 'PUNTI' || e.how === 'ABBANDONO') && W) this.later(0.5, () => { const L = this.who(e.winner === 'p' ? 'f' : 'p').an, w = W.an.base, a = w.yaw + Math.PI - 0.42; this.free = true; L.hold = 'rest'; L.place(clamp(w.x + Math.sin(a) * 2.0, -2.6, 2.6), clamp(w.z + Math.cos(a) * 2.0, -2.6, 2.6), w.yaw + Math.PI - 0.5); });
+    if ((e.how === 'PUNTI' || e.how === 'ABBANDONO') && W || (soon && !this.a.fall)) this.later(soon ? 0 : 0.5, () => { const L = this.who(e.winner === 'p' ? 'f' : 'p').an, w = W.an.base, a = w.yaw + Math.PI - 0.42; this.free = true; L.hold = 'rest'; L.place(clamp(w.x + Math.sin(a) * 2.0, -2.6, 2.6), clamp(w.z + Math.cos(a) * 2.0, -2.6, 2.6), w.yaw + Math.PI - 0.5); });
     if (e.winner === 'p') { this.fx.party(6); if (crowd) crowd.cheer(1); }
-    this.cine = { k: 'finale', t: 0, who: e.winner || 'p', yaw: this.c.yaw };
+    this.cine = { k: 'finale', t: soon ? 0.5 : 0, who: e.winner || 'p', yaw: this.c.yaw };
     this.arena.lights(1, 3); this.arena.frenzy(1);
     if (this.arena.boards) this.arena.boards.say(!W ? 'PARI' : W.m === this.match.p ? this.pl.name.split(' ').pop().toUpperCase() : (this.spec.last || this.spec.nick).toUpperCase(), !W ? 'NESSUN VINCITORE' : { PUNTI: 'VINCE AI PUNTI', TEMPO: 'TEMPO SCADUTO', COLPI: 'TROPPI COLPI PRESI' }[e.how] || 'VINCE PER ' + e.how, W ? W.F.look.gloves.main : undefined, undefined, true);
   }
@@ -384,7 +414,7 @@ export class Bout {
   preview() { if (this.cine || this.mode !== 'fight') return false; this.gameCam(); this.eye.cut(); this.eye.update(1e-4, 1, 0); return true; }
   cornerCam() {
     const w = this.wide, h = this.A.rig.anchor.head;
-    t1.set(lerp(0.75, 0.95, w), 1.30, lerp(0.30, 0.75, w)); t2.set(lerp(2.15, 2.05, w), lerp(0.98, 1.08, w), 2.42);
+    t1.set(lerp(0.75, 0.95, w), 1.30, lerp(0.30, 0.75, w)); t2.set(lerp(2.15, 1.74, w), lerp(0.98, 1.08, w), lerp(2.42, 2.63, w)); // on a wide screen the two of them are on the left, beside the page
     this.eye.aim(t1, t2, lerp(52, 36, w)); this.lightYaw = Math.PI * 0.25;
   }
   direct(real, dt) {
@@ -445,6 +475,19 @@ export class Bout {
         if (this.back && !this.net) {
           const W = this.who(C.who === 'p' ? 'f' : 'p').an.base, q = this.spot(C), x = q.x - W.x, z = q.z - W.z, d = Math.hypot(x, z), go = Math.min(d, dt * 0.95 * clamp(d * 4, 0.15, 1)); if (d > 0.01) { W.x += (x / d) * go; W.z += (z / d) * go; }
           W.yaw = turnOf(W.yaw + clamp(turnOf(Math.atan2(T.an.base.x - W.x, T.an.base.z - W.z) - W.yaw) * 3, -1.6, 1.6) * dt); this.free = true;
+        }
+      } else if (C.k === 'lost') {
+        // He lies there and the ring stands still: from above, slowly farther away. On a tall screen seen from his feet, high in the picture, on a wide one from his side, on the left: the rest belongs to the page.
+        const T = this.who(C.who), G2 = T.an.fall?.rag, h = G2 ? G2.at('top') : T.F.rig.anchor.head, q = G2 ? G2.at('pelvis') : T.F.rig.anchor.body, x = lerp(q.x, h.x, 0.45), z = lerp(q.z, h.z, 0.45), way = Math.atan2(q.x - h.x, q.z - h.z), side = w > 0.45, r = lerp(1.15, 1.5, w); if (C.side !== side) { C.side = side; C.up = null; C.cut = false; } // the phone has been turned
+        const at = (C.up ||= { x, z, ...stand(x, z, r, (side ? [Math.PI / 2, -Math.PI / 2] : [0]).flatMap((a) => [0, 0.3, -0.3, 0.6, -0.6].map((v) => [way + a + v, Math.abs(v)])), 0.5) }), a = at.a + Math.min(0.5, C.t * 0.035), up = lerp(3.05, 2.6, w) + Math.min(0.55, C.t * 0.07) + (r - at.d) * 0.5;
+        t1.set(inside(at.x + Math.sin(a) * at.d), up, inside(at.z + Math.cos(a) * at.d)); const dx = at.x - t1.x, dz = at.z - t1.z, L = Math.hypot(dx, dz) || 1, low = C.alone ? 0.1 : lerp(0.62, 0.42, w), far = C.alone ? 0 : lerp(0, 1.05, w); // alone: there is no page to leave room for
+        t2.set(at.x - (dx / L) * low - (dz / L) * far, 0.1, at.z - (dz / L) * low + (dx / L) * far); e.aim(t1, t2, lerp(56, 44, w), 0.05 * Math.sin(C.t * 0.25)); if (!C.cut) { C.cut = true; e.cut(); } sp = 2.2; this.lightYaw = a + 2.4;
+        if (this.back && this.free) { const W = this.who(C.who === 'p' ? 'f' : 'p').an.base; W.yaw = turnOf(W.yaw + clamp(turnOf(Math.atan2(at.x - W.x, at.z - W.z) - W.yaw) * 3, -1.6, 1.6) * dt); }
+      } else if (C.k === 'beaten') {
+        // On his feet, but he has lost: his face, and beside it, farther back and out of focus, the arms of the other one go up.
+        if (C.t < 0.3) this.gameCam(real); else {
+          const n = Math.sin(c.yaw), k = Math.cos(c.yaw), u = C.t - 0.3, h = this.A.rig.anchor.head; if (!C.cut) { this.free = true; this.a.place(-n * 0.35, -k * 0.35, c.yaw + Math.PI + 0.25); const o = lerp(0.58, 1.05, w); this.b.place(n * 1.9 - k * o, k * 1.9 + n * o, c.yaw + Math.PI); this.b.hold = 'roar'; this.a.update(1e-3, m.p, this.b); }
+          const r = lerp(1.75, 1.95, w) - u * 0.08, o = lerp(0.11, 0.36, w); t1.set(-n * (0.35 + r) - k * 0.1, h.y - 0.12, -k * (0.35 + r) + n * 0.1); t2.set(h.x - k * o, h.y - lerp(0.30, 0.12, w), h.z + n * o); e.aim(t1, t2, lerp(46, 32, w), 0.02); if (!C.cut) { C.cut = true; e.cut(); } sp = 5; this.lightYaw = c.yaw + 0.8;
         }
       } else if (C.k === 'finale') {
         const T = this.who(C.who), h = T.F.rig.anchor.head, y = T.an.base.yaw, r = lerp(2.75, 2.5, w), at = (C.at ||= stand(h.x, h.z, r, [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9].map((v) => [y + 0.5 + v, Math.abs(v)]))), a = at.a - C.t * 0.10, d = Math.min(at.d, r - Math.min(0.5, C.t * 0.08));

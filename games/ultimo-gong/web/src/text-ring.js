@@ -3,6 +3,7 @@ import { ADREN, GIVES } from './boosts.js';
 const pc = (x) => Math.round(x * 100), extra = pc(ADREN.power - 1);
 export const RING = {
   aid: {
+    title: 'Potenziamenti', left: (n) => (n > 1 ? `Ancora ${n} in questo incontro` : n ? 'Ancora uno in questo incontro' : 'Finiti per questo incontro'), again: 'Tocca ancora',
     names: { vita: 'Vita', fiato: 'Fiato', grinta: 'Grinta', adrenalina: 'Adrenalina' }, icons: { vita: 'heart', fiato: 'lungs', grinta: 'grit', adrenalina: 'pulse' },
     does: { vita: `+${pc(GIVES.vita)}%`, fiato: `+${pc(GIVES.fiato)}%`, grinta: `+${GIVES.grinta}`, adrenalina: `+${extra}%, ${ADREN.t} s` },
     long: { vita: `Riprendi il ${pc(GIVES.vita)}% della vita`, fiato: `Riprendi il ${pc(GIVES.fiato)}% del fiato`, grinta: `${GIVES.grinta} punti di Grinta`, adrenalina: `Colpi più forti del ${extra}% per ${ADREN.t} secondi` },
@@ -15,7 +16,9 @@ export const RING = {
     gone: (back = '') => `Il gioco è cambiato e quell’incontro non si può riprendere. Non conta.${back ? ` Hai di nuovo ${back}.` : ''}`,
   },
   ko: {
-    title: 'Sei al tappeto', how: (nick, round) => `${nick} ti ha messo giù alla ripresa ${round}`, say: (left, have) => `Puoi rialzarti una volta sola in questo incontro, con il ${left}% di vita.${have ? ` Hai ${have === 1 ? 'una gemma' : `${have} gemme`}.` : ''}`,
-    video: 'Guarda un video e rialzati', gems: (n) => `Rialzati con ${n === 1 ? 'una gemma' : `${n} gemme`}`, end: 'Finisce qui',
+    title: 'Sei al tappeto', how: (nick, round) => `${nick} ti ha messo giù alla ripresa ${round}`, say: (left, have) => `Puoi rialzarti una volta sola in questo incontro, con il ${left}% di vita.${have ? ` Hai\u00a0${have === 1 ? 'una\u00a0gemma' : `${have}\u00a0gemme`}.` : ''}`,
+    video: 'Rialzati con un video', gems: (n) => `Rialzati con ${n === 1 ? 'una gemma' : `${n} gemme`}`, end: 'Finisce qui', later: 'Esci per ora',
+    none: { seek: () => 'Adesso non c’è un video pronto: se arriva, il pulsante compare qui.', gems: (need, have) => `Per rialzarti adesso ${need === 1 ? 'serve una\u00a0gemma' : `servono ${need}\u00a0gemme`}: ${have ? `ne\u00a0hai\u00a0${have === 1 ? 'una' : have}` : 'non ne\u00a0hai'}.`, off: () => 'Per ora non ci si può rialzare.' },
+    waits: 'Se esci, l’incontro ti aspetta così com’è.',
   },
 };

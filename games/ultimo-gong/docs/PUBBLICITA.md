@@ -15,14 +15,17 @@ Stanno nella pagina del gioco (`web/src/ads.js`), non nelle app: valgono allo st
 
 - **Un annuncio breve dopo un incontro**, solo quando dal risultato si torna indietro. Mai prima di un incontro o di
   una rivincita, mai dopo una cintura, il titolo di campione, una zona nuova o la vittoria di una coppa, mai a metà di
-  una coppa, mai durante un incontro, nella lezione o negli allenamenti, mai se si getta la spugna, mai dopo una sfida
-  tra due telefoni.
+  una coppa, mai durante la ripresa, nella lezione o negli allenamenti, mai se si getta la spugna, mai dopo una sfida
+  tra due telefoni, mai dopo un incontro in cui si è già guardato un video per rialzarsi.
 - Non dopo i primi 2 incontri su quel dispositivo, non più di uno ogni 3 minuti, non più di 20 al giorno
   (`FIRST`, `EVERY`, `DAY`). Il server può solo renderli più rari, o spegnerli (`web/src/remote.js`): oggi chiede non
   più di 12 al giorno (`server/config.js`: `ads`).
 - L'annuncio si prepara prima. Se non è pronto il gioco va avanti subito: nessuno aspetta davanti a uno schermo fermo.
   Mentre c'è, il gioco tace e non disegna; poi il suono torna.
-- **Video facoltativi**, in tre posti: 120 Coins nella pagina Obiettivi, una seduta quando le sette sono finite, 120
+- **Il video per rialzarsi**: se nella carriera si va al tappeto e l'incontro sta per finire, il ring si ferma e si può
+  scegliere di guardarne uno, al massimo una volta per incontro. Parte solo se lo si tocca; se non viene visto fino in
+  fondo la pagina torna, e accanto c'è sempre «Finisce qui». Non porta Coins o gemme.
+- **Video facoltativi** con un premio, in tre posti: 120 Coins nella pagina Obiettivi, una seduta quando le sette sono finite, 120
   Coins alla fine di un allenamento online. In tutto 5 al giorno (`server/config.js`: `ads.reward`). Che cosa si prende
   e a quale condizione è scritto prima del tocco. Il premio lo decide e lo conta il server.
 - **Una striscia in basso, solo nelle app**, solo con il telefono in verticale e solo su pagine ferme: pugili,

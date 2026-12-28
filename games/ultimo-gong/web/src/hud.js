@@ -11,6 +11,7 @@ const knob = (k, body) => `<div class="knob ${k}" data-w="R" aria-hidden="true">
 export const KNOBS = knob('guard', '<circle class="a" cx="50" cy="50" r="46" pathLength="100"/><g class="ic"><path d="M50 27l18 6.500v15c0 13-8 20.500-18 25.500-10-5-18-12.500-18-25.500v-15z"/></g>')
   + knob('dodge', '<g class="go"><path d="M34 32l18 18-18 18"/><path d="M53 32l18 18-18 18"/></g><path class="turn" d="M70 69C72 42 53 29 29 38M40 27 28 38l14 9"/>');
 const DEED = `<div class="knob once" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="b" cx="50" cy="50" r="46"/><circle class="a" cx="50" cy="50" r="46" pathLength="100"/><g class="ic"></g></svg><p aria-live="polite"><b></b><small></small></p></div>`;
+const SLIP = 10; // px that a finger may move and still have only touched
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const named = (w) => (w.k === 'finish' ? T.finishers[w.id].name : w.k === 'sign' ? T.special : T.moves[w.id].name);
 const place = (e, q, shade) => { const s = e.style; s.width = s.height = `${(q.r * 2).toFixed(1)}px`; s.left = `${(q.x - q.r).toFixed(1)}px`; s.top = `${(q.y - q.r).toFixed(1)}px`; s.setProperty('--shade', String(shade)); };
@@ -18,7 +19,7 @@ const place = (e, q, shade) => { const s = e.style; s.width = s.height = `${(q.r
 export class Hud {
   /** root: under the touch surface; nothing in there can be touched. top: above it, for the clock, that pauses. */
   constructor(root, top, { pause }) { Object.assign(this, { root, top, last: {}, timers: new Set(), tipsLeft: {}, keys: false, sign: '', at: null, act: { pause } }); }
-  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.game = this.gauge = this.zones = this.queueEl = this.breath = this.bar = this.cueEl = this.riseEl = this.hintEl = this.gritEl = this.pauseB = this.glowEl = this.askEl = this.badge = this.knobEl = this.deedEl = this.thirdEl = null; this.ruleMax = 0; }
+  clear() { this.root.innerHTML = this.top.innerHTML = ''; this.top.classList.remove('over'); this.root.hidden = true; this.last = {}; for (const t of this.timers) clearTimeout(t); this.timers.clear(); this.f = null; this.game = this.gauge = this.zones = this.queueEl = this.breath = this.bar = this.cueEl = this.riseEl = this.hintEl = this.gritEl = this.pauseB = this.glowEl = this.askEl = this.badge = this.knobEl = this.deedEl = this.thirdEl = this.aidEl = null; this.ruleMax = 0; this.root.classList.remove('aided'); }
   soon(ms, f) { const t = setTimeout(() => { this.timers.delete(t); f(); }, ms); this.timers.add(t); }
   flash(el, ms) { this.root.append(el); this.soon(ms, () => el.remove()); return el; }
   put(k, el, css, v) { if (this.last[k] !== v) { this.last[k] = v; el.style.setProperty(css, v); } }
@@ -136,9 +137,33 @@ export class Hud {
   glow(now) { if (this.glowEl) for (const e of this.glowEl.children) this.cls('glow' + e.className.split(' ')[0], e, 'on', now === e.className.split(' ')[0]); }
   /** Where the thumbs rest (leg: the one that walks), and the two buttons: see rest() and knobs() in thumbs.js; split: where one half of the glass ends; flip: the buttons have changed places. shade: how much of the buttons can be seen. */
   lay(at, shade = this.shade ?? 0.8) {
-    this.at = at; this.shade = shade; this.root.style.setProperty('--split', at.split ?? 0.5); if (at.last) this.root.style.setProperty('--third', `${Math.round(innerHeight - at.last.y + at.last.r + 12)}px`); if (this.knobEl) { for (const k of ['guard', 'dodge']) if (at[k]) place(this.knobEl[k], at[k], shade); if (this.thirdEl) { delete this.last.third; this.thirdEl.hidden = true; this.thirdEl.classList.toggle('flip', at.deed && at.deed.x < innerWidth / 2); } }
+    delete this.last.aidAt; this.at = at; this.shade = shade; this.root.style.setProperty('--split', at.split ?? 0.5); if (at.last) this.root.style.setProperty('--third', `${Math.round(innerHeight - at.last.y + at.last.r + 12)}px`); if (this.knobEl) { for (const k of ['guard', 'dodge']) if (at[k]) place(this.knobEl[k], at[k], shade); if (this.thirdEl) { delete this.last.third; this.thirdEl.hidden = true; this.thirdEl.classList.toggle('flip', at.deed && at.deed.x < innerWidth / 2); } }
     if (this.askEl) for (const e of this.askEl.children) if (at[e.dataset.b]) Object.assign(e.style, { left: `${at[e.dataset.b].x}px`, top: `${at[e.dataset.b].y}px` });
   }
+
+  // ---- the mark: one boost, the one that would help now ---------------------------------------------
+  /** A finger on the mark. Lifted where it went down, it has touched it; if it moves it is turning the view, as anywhere else up there, and spends nothing: the mark stands in the strip of the camera. Fingers and not clicks: with the other thumb on the glass a click may never come. */
+  touch(e) {
+    let at = null; const mine = (q) => !!at && q.pointerId === at.id, gone = (q) => at.gone || (at.gone = Math.hypot(q.clientX - at.x, q.clientY - at.y) > SLIP);
+    e.onpointerdown = (q) => { if (q.button) return; q.preventDefault(); try { e.setPointerCapture(q.pointerId); } catch { /* synthetic events */ } at = { id: q.pointerId, x: q.clientX, y: q.clientY, gone: false }; };
+    e.onpointermove = (q) => { if (mine(q) && gone(q)) this.act.gaze?.(q, at); };
+    const up = (q, ok) => { if (!mine(q)) return; const a = at, moved = gone(q); at = null; if (moved) this.act.gaze?.(q, a, true); else if (ok) this.act.aid?.(); }; e.onpointerup = (q) => up(q, true); e.onpointercancel = e.onlostpointercapture = (q) => up(q, false); // taken away by the phone, or the mark has gone from under it: it has not touched
+    e.onclick = (q) => { if (!q.detail) this.act.aid?.(); }; // a key, a screen reader
+  }
+  /** id: which one, '' none; coins: what it costs; on: it has been touched once, and says what it is; left: how much there is still of the one that lasts, 0 to 1; floor: where the strip of the camera ends, in pixels from the top. It is not drawn
+   *  where it would come out of it: down there every point of the glass is a punch, and in the corner there are all four. How it is touched: touch(). */
+  aid(id, coins, on, left = 0, floor = Infinity) {
+    const run = !id && left > 0, k = id ? `${id} ${coins}` : run ? 'run' : ''; let e = this.aidEl;
+    if (!e) { if (!k) return; e = this.aidEl = node('<div class="aid" role="button" hidden></div>'); this.touch(e); this.top.append(e); for (const x of ['aid', 'aidAt', 'aidOn', 'aidRun', 'aidK']) delete this.last[x]; }
+    if (this.last.aid !== k) {
+      this.last.aid = k; if (k) { const A = T.aid, n = run ? 'adrenalina' : id; e.innerHTML = icon(A.icons[n]) + (run ? '' : `<span>${A.names[n]} ${A.does[n]} <b>${icon('coin')}${dots(coins)}</b><small>${A.again}</small></span>`); e.setAttribute('aria-label', run ? A.names[n] : `${A.names[n]}. ${A.long[n]}. ${T.pt(coins)}`); }
+      this.cls('aidRun', e, 'run', run);
+    }
+    const at = `${innerWidth} ${innerHeight} ${Math.round(floor)}`; if (k && this.last.aidAt !== at) { this.last.aidAt = at; e.hidden = false; this.last.aidIn = e.getBoundingClientRect().bottom <= floor; } const off = !k || !this.last.aidIn; if (e.hidden !== off) e.hidden = off;
+    this.cls('aidOn', e, 'on', !!on); if (run) this.put('aidK', e, '--k', left.toFixed(2));
+  }
+  /** The bars as they are, at once, without what a blow has just taken: a fight that is taken up again. */
+  still(m) { if (!this.f) return; for (const w of ['p', 'f']) this.f[w].lag = this.f[w].was = clamp(m[w].hp / m[w].max); this.frame(m, 0); }
 
   /** Getting up: a bar to fill by alternating thumbs. */
   rise(on) {
