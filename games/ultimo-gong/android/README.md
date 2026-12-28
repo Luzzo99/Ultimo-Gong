@@ -122,25 +122,11 @@ L'ordine conta: ogni passo ha bisogno di quello prima. Il primo costa 25 dollari
 6. **Tester delle licenze.** **Impostazioni > Test delle licenze**, con il Gmail di chi prova. Loro pagano con carte finte. Chi è in un test ma non in questo elenco paga davvero.
 7. **Il server.** Account di servizio con i permessi per i dati finanziari e per gli ordini, e l'argomento Pub/Sub per gli avvisi in tempo reale: tutto spiegato nel [README del server](../server/README.md). Finché il server non è acceso il gioco non mostra niente in vendita. Un acquisto che il server non conferma entro tre giorni viene rimborsato da Google.
 8. **Prova gli acquisti** dal test interno: compra, annulla, carta rifiutata, carta lenta, rimborso, disinstalla e reinstalla, rete staccata dopo il pagamento.
-9. **Contenuti dell'app.** Informativa sulla privacy; annunci: sì; accesso all'app: tutto è raggiungibile senza account; pubblico: nessuna fascia sotto i 13 anni; classificazione: sport di combattimento, acquisti nel gioco, nessun oggetto a sorpresa a pagamento; sicurezza dei dati (qui sotto); indirizzo per cancellare l'account.
-10. **Scheda del negozio.** Icona: `web/assets/icon-512.png`. Schermate del telefono, e da aprile 2027 anche tre di un pieghevole. Immagine in evidenza 1024 × 500.
+9. **Contenuti dell'app.** Classificazione, sicurezza dei dati, annunci, pubblico e il resto: le bozze delle risposte sono in [store/play/risposte.md](../store/play/risposte.md), ognuna con il posto del codice che la rende vera. Le confermi tu.
+10. **Scheda del negozio.** I testi, in italiano e in inglese, sono in `store/play/it` e `store/play/en`: le righe tra parentesi quadre vanno decise prima di incollarli. Icona: `store/play/img/icon-512.png`. Schermate e immagine in evidenza: `node tools/store_shots.mjs store/play/img`, sulla versione che carichi. Da aprile 2027 può servire anche qualche schermata di un pieghevole: controlla nella console.
 11. **AdMob.** Collega l'app alla scheda del negozio, prepara il messaggio per il consenso in **Privacy e messaggi** (Europa e Regno Unito) e pubblica `app-ads.txt` sul sito indicato nella scheda.
 12. **Test chiuso.** Con un account personale nuovo servono almeno 12 persone iscritte per 14 giorni di fila: invitane qualcuna in più.
 13. **Produzione.** Chiedi l'accesso, poi pubblica un po' alla volta: 10%, 50%, tutti.
-
-### Sicurezza dei dati: una traccia
-
-Da controllare con chi ti segue la parte legale, e da rifare se cambia una libreria.
-
-| Dato | Perché | Quando |
-| --- | --- | --- |
-| Acquisti | Consegnare e ripristinare; statistiche | Se c'è il negozio; per le statistiche solo se chi gioca dice sì |
-| ID del dispositivo o altri ID | Annunci, statistiche | Dopo il consenso |
-| Interazioni con l'app | Statistiche | Solo se chi gioca dice sì, e c'è `google-services.json` |
-| ID utente e soprannome | Parti online | Se si usano |
-| Posizione approssimativa | Gli annunci la ricavano dall'indirizzo di rete | Dopo il consenso |
-
-I dati viaggiano cifrati e chi gioca può chiederne la cancellazione. La carriera resta sul telefono e nella copia di sicurezza di Google di chi gioca, non arriva a te.
 
 ## Com'è fatto
 

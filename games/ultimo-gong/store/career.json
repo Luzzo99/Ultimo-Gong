@@ -1,0 +1,197 @@
+{
+ "v": 3,
+ "name": "Nino Ferraro",
+ "id": "p_nino",
+ "south": false,
+ "stats": {
+  "power": 3,
+  "speed": 3,
+  "wind": 2,
+  "chin": 2
+ },
+ "purse": 2350,
+ "gems": 18,
+ "eco": {
+  "day": 0,
+  "week": 0,
+  "did": 0,
+  "in": 0,
+  "last": 0,
+  "d": {
+   "n": {},
+   "done": []
+  },
+  "w": {
+   "n": {},
+   "done": []
+  },
+  "feats": [],
+  "clips": 0,
+  "sold": 0,
+  "offer": "",
+  "learnt": [],
+  "gem": [],
+  "owed": null,
+  "sore": {},
+  "tag": "",
+  "keys": [],
+  "bank": 0,
+  "log": []
+ },
+ "paid": ["dilettanti:half", "dilettanti:dare", "dilettanti:cup", "dilettanti:boss", "dilettanti:all"],
+ "fight": null,
+ "own": ["g_base", "g_gesso", "t_base", "t_carbone", "b_base", "b_gesso", "k_none", "k_gesso", "k_carbone", "w_base", "w_nere", "m_base", "m_rosso", "a_none", "a_corda", "g_notte", "g_molo", "t_scacco", "t_mare", "b_bianchi", "k_faro", "a_canapa", "m_blu", "k_tre", "k_dodici", "w_oro", "m_cinque", "a_campana", "g_ada", "b_novanta"],
+ "gear": {
+  "gloves": "g_notte",
+  "shorts": "t_scacco",
+  "boots": "b_novanta",
+  "socks": "k_faro",
+  "wraps": "w_oro",
+  "guard": "m_cinque",
+  "band": "a_canapa"
+ },
+ "beaten": ["bullone", "metronomo", "gru", "volpe", "tamburo", "cemento"],
+ "rec": {
+  "w": 12,
+  "l": 2,
+  "d": 0,
+  "ko": 7
+ },
+ "sessions": 0,
+ "combos": {},
+ "best": {
+  "bag": 82,
+  "ball": 74,
+  "run": 66,
+  "dodge": 68,
+  "rope": 51,
+  "mitts": 70,
+  "feet": 44,
+  "block": 47
+ },
+ "gym": {
+  "bag": [
+   [520, 3],
+   [610, 3],
+   [480, 1]
+  ],
+  "ball": [
+   [430, 3],
+   [300, 1]
+  ],
+  "run": [
+   [350, 3]
+  ],
+  "dodge": [
+   [380, 3]
+  ],
+  "rope": [
+   [300, 1]
+  ],
+  "mitts": [
+   [410, 3]
+  ],
+  "feet": [
+   [260, 1]
+  ],
+  "block": [
+   [240, 1]
+  ]
+ },
+ "lesson": true,
+ "swipe": true,
+ "flow": true,
+ "dual": true,
+ "told": true,
+ "halves": true,
+ "advice": 0,
+ "crowned": false,
+ "fights": 14,
+ "set": {
+  "music": 0.7,
+  "sfx": 0.9,
+  "amb": 0.9,
+  "level": 1,
+  "aid": 2,
+  "shake": 2,
+  "flash": false,
+  "calm": false,
+  "blood": false,
+  "haptics": true,
+  "quality": 2,
+  "rate": 0,
+  "sweep": 1,
+  "fps": false,
+  "cam": 0,
+  "camTurn": 0,
+  "camZoom": 0,
+  "camRise": 0,
+  "camSide": 0,
+  "camLive": true,
+  "ctrl": 0,
+  "tMove": 1,
+  "tFlick": 1,
+  "tHold": 130,
+  "tSplit": 0.5,
+  "tStrip": 0.25,
+  "tSwap": false,
+  "tKnob": 1,
+  "tShade": 0.8,
+  "tDeed": true,
+  "tAuto": true,
+  "tMap": "",
+  "pSens": 1,
+  "pDead": 0.22,
+  "pTrig": 0.35,
+  "pCam": 1,
+  "pCamY": 0,
+  "pMap": ""
+ },
+ "mine": [null, null, null],
+ "finish": "",
+ "deck": {},
+ "won": ["it-dare", "it-cup", "it-roma", "it-palermo", "it-venezia"],
+ "cup": null,
+ "at": "italia",
+ "book": {
+  "from": 14,
+  "koed": 0,
+  "run": 0,
+  "best": 0,
+  "fast": null,
+  "rounds": 0,
+  "place": 0,
+  "ten": []
+ },
+ "season": {
+  "won": 0,
+  "badges": [],
+  "last": [],
+  "now": null
+ },
+ "act": false,
+ "boxers": {
+  "me": {
+   "xp": 3400,
+   "lv": 8,
+   "pts": {
+    "power": 9,
+    "speed": 8,
+    "accuracy": 7.5,
+    "technique": 6,
+    "defense": 5,
+    "evasion": 8,
+    "stamina": 7,
+    "recovery": 5,
+    "balance": 4,
+    "chin": 4
+   },
+   "use": {}
+  }
+ },
+ "pupil": "me",
+ "log": [],
+ "born": 1793642400000,
+ "n": 61,
+ "after": 0
+}
