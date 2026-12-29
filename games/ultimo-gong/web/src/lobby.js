@@ -76,7 +76,7 @@ export class Lobby {
     const f = new Fighter(r.id, r.look, { level: 0, hairLayers: 3 }); return (this.guest = { of: r, fighter: f, animator: new Animator(f, { south: !!r.south, seed: 9 }) });
   }
   enter() { this.inside = true; this.dir.clear(); this.palace.enter(this.scene); this.scene.add(this.cast.A.group); }
-  leave() { this.end(); this.palace.leave(); this.inside = false; this.dir.clear(); this.cast.A.hands('gloves'); this.cast.A.group.visible = true; this.stage.fx.fade = 1; this.stage.fx.soft = 0; this.clearStage(); } // whoever comes after finds him on his feet: on some pages of the hall he is not there (play), and the one who sets the camera in the gym saw nobody
+  leave() { this.end(); this.palace.leave(); this.inside = false; this.dir.clear(); this.cast.A.hands('gloves'); this.stage.fx.fade = 1; this.stage.fx.soft = 0; this.clearStage(); }
   clearStage() { const C = this.cast; this.scene.remove(C.C.group, C.bag, C.rope.mesh); for (const m of [...this.mates, this.guest]) if (m) this.scene.remove(m.fighter.group); }
   /** Under a card: all that this place will ever show is drawn once. Returns what puts everything back. */
   warm() {
@@ -91,7 +91,8 @@ export class Lobby {
     this.slot = slot; this.slow = 0; const L = this.lead, bare = (page === 'market' || page === 'shop' || page === 'custom') && slot === 'wraps'; if (L && L.show && page !== 'lot') { L.show(pose(page, slot)); this.spin = this.dirSpin(page); if (this.what === 'dress' && behind(page, slot)[1] === 'dress') this.cast.A.hands(bare ? 'wraps' : 'gloves'); }
     this.bare = bare; this.dir.show(page, cut, again, slot);
   }
-  end() { for (const a of this.playing) a.end(); this.playing.length = 0; this.lead = null; this.timers.length = 0; this.busy = false; }
+  /** What was going on is over, and the player's boxer is there again: on some pages of the hall he is not (play), and in the next place, the camera or the lesson, one saw nobody. */
+  end() { for (const a of this.playing) a.end(); this.playing.length = 0; this.lead = null; this.timers.length = 0; this.busy = false; this.cast.A.group.visible = true; }
   /** How he stands on the turntable for what is being looked at: three quarters; for a drawing on his skin, the side it is on. */
   dirSpin(page = this.dir.page) { const ink = this.slot === 'ink' && this.cast.A.look.ink; return SPOTS.turn.yaw + (ink ? INKED[ink] ?? 0.34 : this.slot === 'style' || this.slot === 'head' ? 0.12 : page === 'market' && this.slot === 'shorts' ? 0.80 : 0.34); }
   /** On the shelf of the online shop: a finishing move of the player's boxer, thrown at nobody, before anybody pays for it. False: not now. */
