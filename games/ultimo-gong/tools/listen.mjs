@@ -62,7 +62,7 @@ const song = (name, heat, step, say, when) => ({ say, when, song: name, heat, st
 /** A finishing move with sounds of its own (bout.js), in the ring and with the world that moves. */
 const finisher = (id, hears) => ({ say: `${T.finishers[id].name}, la mossa finale`, when: 'una di quelle che si comprano', sec: 6.5, hears, shot: { fight: 'bullone', ring: { round: 2, time: 40, p: 0.8, f: 0.2, grit: 100 }, save: { finish: id, eco: { ...CAREER.eco, learnt: [...(CAREER.eco.learnt || []), id] } }, acts: [[-LEAD, 'g.sound.alone = true; g.sound.audience(0);'], [0, 'm.f.stun = 1.4; m.special();']] } });
 
-/** say: the name, what happens and never what it is called in the code; when: when it is heard. on: where it is played alone, with act: [second, what is asked of the game]…, sec: how long it may last at most, lets: the only sounds that get through, for those that the game never plays alone;
+/** say: the name, what happens and never what it is called in the code; when: when it is heard. on: where it is played alone, with act: [second, what is asked of the game]…, sec: how long it may last at most, lets: the only sounds that get through, for those that the game never plays alone (the steps of the boxers go on under the voices);
  *  live: for so many seconds the world moves. shot: a moment of the game with a tape of its own, as in film_shots.mjs. song: a piece of music, how warm, and from which sixteenth. hears: what is heard there, where only the tape can say it. */
 export const CHAPTERS = [
   ['I pugni', [
@@ -102,10 +102,10 @@ export const CHAPTERS = [
     { say: T.special, when: 'il colpo della grinta piena, il più forte di tutti', on: 'ring', act: signature(), sec: 5 },
   ]],
   ['Il pubblico', [
-    { say: 'Il brusio della gente', when: 'sempre, durante l’incontro', on: 'ring', act: [[0, 'g.sound.audience(1);'], [2.5, 'g.sound.audience(0);']], live: 4, sec: 4.5, long: 2.5, hears: ['c_murmur'] },
+    { say: 'Il brusio della gente', when: 'sempre, durante l’incontro', on: 'ring', act: [[0, 'g.sound.audience(1);'], [2.5, 'g.sound.audience(0);']], lets: ['c_murmur'], live: 4, sec: 4.5, long: 2.5, hears: ['c_murmur'] },
     { say: 'Il boato', when: 'quando arriva un colpo molto forte', on: 'ring', act: sure(cheer(1)), sec: 6 },
     { say: 'Un «ooh» di paura', when: 'quando il colpo forte lo prendi tu', on: 'ring', act: cheer(0.5), sec: 4.5 },
-    { say: 'La gente nella sala', when: 'nel menu: voci, fotografie, mani, un fischio', on: 'hall', act: [[0, 'const N = g.sound.night; N.next = { voice: N.clock + 0.2, photo: N.clock + 0.9, clap: N.clock + 1.5, whistle: N.clock + 2.8, ooh: 1e9 };'], [4, 'g.sound.arena(0);']], live: 6.4, sec: 7, long: 4, hears: ['a_voce', 'a_foto', 'a_mani', 'a_fischio'] },
+    { say: 'La gente nella sala', when: 'nel menu: voci, fotografie, mani, un fischio', on: 'hall', act: [[0, 'const N = g.sound.night; N.next = { voice: N.clock + 0.2, photo: N.clock + 0.9, clap: N.clock + 1.5, whistle: N.clock + 2.8, ooh: 1e9 };'], [4, 'g.sound.arena(0);']], lets: ['a_voce', 'a_foto', 'a_mani', 'a_fischio'], live: 6.4, sec: 7, long: 4, hears: ['a_voce', 'a_foto', 'a_mani', 'a_fischio'] },
   ]],
   ['La palestra', [
     { say: 'Il sacco', when: 'quando colpisci il sacco pesante', ...exercise('bag:0', 2.2, note(0.2, first, LEAD + 0.3), ['a_aria', 'whoosh']) },
