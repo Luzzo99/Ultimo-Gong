@@ -99,7 +99,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   dopo un incontro la pagina del risultato dice che cosa è diventato pronto e ti ci porta: la freccia poi prosegue da dove l'incontro ti
   avrebbe lasciato. Se la data del telefono è molto avanti il gioco chiede se è giusta, e lo dice anche la pagina principale. Due tocchi veloci pagano una volta sola, anche su un telefono lento:
   il premio preso resta al suo posto, senza pulsante, finché non riapri la pagina. Con una rete di pubblicità
-  si può raddoppiare la borsa di un incontro vinto o prendere qualche gemma guardando un video fino in fondo: **oggi la rete non c'è,
+  si può avere di nuovo la borsa di un incontro vinto (al massimo 2.500 Monete) o qualche gemma guardando un video fino in fondo: **oggi la rete non c'è,
   e quei pulsanti non esistono**. Finché la parte online è spenta le Monete e le gemme della
   carriera non si comprano con soldi veri, e nessuna pagina lo lascia credere.
 - **Le tre parti insieme** (suono, incontro, pagine). Quello che si è visto solo unendole, e che ora è a posto: un incontro lasciato a

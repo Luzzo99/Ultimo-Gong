@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import './three.mjs';
-import { T } from '../web/src/text.js';
+import { dots, T } from '../web/src/text.js';
 import { BASE, Career, GEAR, SETS, TABS, tabOf } from '../web/src/career.js';
 import { division, DIVISIONS, goals, GOALS } from '../web/src/divisions.js';
 import { ECO } from '../web/src/economy.js';
@@ -163,6 +163,14 @@ test('the rewards: each one of the wallet is on the page with its prize, what is
 test('the rewards: a day that has not begun, a clock that is wrong and a clock that has gone back say it, and nothing is there to be pressed for nothing', () => {
   const c = today(); c.today = () => DAY + 1; let h = draw('prizes', c), p = plain(h); assert.ok(p.includes(T.money.tasks.shut.play)); assert.doesNotMatch(p, /Oggi ne|Schiva|Metti a segno/); assert.ok(!rows(h, 'claim').includes('in') && !h.includes('data-a="trust"'));
   c.s.eco.did = 1; c.today = () => DAY + 200; h = draw('prizes', c); assert.ok(h.includes('data-a="trust"') && plain(h).includes(T.money.tasks.shut.date)); c.trust(); h = draw('prizes', c); assert.ok(!h.includes('data-a="trust"') && rows(h, 'claim').includes('in')); c.today = () => DAY; h = draw('prizes', c); assert.ok(plain(h).includes('tornano il 1')); assert.ok(!rows(h, 'claim').includes('in')); c.today = () => 0; assert.ok(plain(draw('prizes', c)).includes(T.money.page.clock));
+});
+test('more Monete for a video after a win: the rows say how many they are, and never that they are the whole prize again, which over a limit they are not', () => {
+  const KO = { winner: 'p', how: 'KO', round: 1, time: 20 }, says = (h) => plain(h.match(/<button[^>]*data-a="watch" data-v="double">.*?<\/button>/s)?.[0] || '');
+  for (const i of [0, FOES.length - 1]) {
+    const c = today({}, { beaten: home.slice(0, i), belt: false }), out = c.settle(FOES[i], KO), n = Math.min(out.purse, ECO.double.most); assert.equal(out.purse > ECO.double.most, i > 0, 'one under the limit and one over it'); assert.equal(out.double.coins, n);
+    for (const p of ['prizes', 'bankShelf']) { const t = says(draw(p, c, true)); assert.ok(t.includes(dots(n)) && t.includes(T.money.tasks.double()), `${p}: ${t}`); assert.doesNotMatch(t, /un.altra volta|doppi|raddoppi|di nuovo/i, p); }
+    assert.equal(c.double(out).coins, n); const log = plain(draw('prizes', c)); assert.ok(log.includes(T.money.log.double)); assert.doesNotMatch(log, /doppi|raddoppi/i);
+  }
 });
 test('without a network of advertisements no page has a button for a video, and none speaks of one', () => {
   const c = today({}, {}); c.s.eco.owed = { n: 500 }; for (const h of [draw('prizes', c), draw('bankShelf', c), draw('hub', c), draw('locker', c, 'gloves', 'g_base')]) { assert.doesNotMatch(h, /data-a="watch"/); assert.doesNotMatch(plain(h), /\bvideo\b/i); }
