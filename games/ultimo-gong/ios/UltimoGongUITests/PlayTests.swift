@@ -15,11 +15,9 @@ final class PlayTests: Outside {
     func testTurns() {
         if opened() { picture("1-menu-verticale") }
         step("edges", "the edges of the main page, standing", within: 180)
-        turn("lying", "the main page", by: "lay")
-        picture("2-menu-orizzontale")
+        if turn("lying", "the main page", by: "lay") { picture("2-menu-orizzontale") }
         step("edges", "the edges of the main page, lying", within: 180)
-        turn("standing", "the main page", by: "stand")
-        picture("3-menu-di-nuovo-verticale")
+        if turn("standing", "the main page", by: "stand") { picture("3-menu-di-nuovo-verticale") }
         step("faults", "at the end", within: 120)
     }
 
@@ -38,11 +36,9 @@ final class PlayTests: Outside {
         step("edges", "the edges of the fight, standing", within: 180)
         step("punches", "ten seconds of it", within: 420)
         picture("06-dopo-dieci-secondi")
-        turn("lying", "the fight", by: "lay", afterwards: true)
-        picture("07-incontro-orizzontale")
+        if turn("lying", "the fight", by: "lay", afterwards: true) { picture("07-incontro-orizzontale") }
         step("edges", "the edges of the fight, lying", within: 180)
-        turn("standing", "the fight", by: "stand", afterwards: true)
-        picture("08-incontro-verticale")
+        if turn("standing", "the fight", by: "stand", afterwards: true) { picture("08-incontro-verticale") }
 
         // Another app in front, and then back: as in OpeningTests, not with the Home button.
         phone("another app in front") { XCUIApplication(bundleIdentifier: "com.apple.Preferences").activate() }
@@ -62,9 +58,11 @@ final class PlayTests: Outside {
         return step("menu", "the main page", within: 300)
     }
 
-    /// The phone turned over. If the picture does not take the new shape the test has failed; then the page is asked to measure again, which says what was wrong with it, and lets the rest be seen.
-    private func turn(_ name: String, _ what: String, by way: String, afterwards: Bool = false) {
-        guard window(way, "\(what) turned, \(name)", afterwards: afterwards) else { return }
+    /// The phone turned over. If the picture does not take the new shape the test has failed; then the page is asked to measure again, which says what was wrong with it, and lets the rest be seen. False if the phone itself has not turned:
+    /// what there is to see is then «mai-lay» or «mai-stand», and a photograph with the name of the other shape would tell a lie.
+    private func turn(_ name: String, _ what: String, by way: String, afterwards: Bool = false) -> Bool {
+        guard window(way, "\(what) turned, \(name)", afterwards: afterwards) else { return false }
         if !step(name, "\(what) drawn, \(name)", within: 240) { step("mend", "\(what), measured again", within: 120) }
+        return true
     }
 }

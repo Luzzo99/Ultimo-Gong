@@ -307,8 +307,8 @@ jobs:
               echo "| $part | not run | | |" >> "$GITHUB_STEP_SUMMARY"
             fi
           done
-          # A phone lying down is kept as if it were standing: here it is turned as whoever holds it sees it. And no film of a test that has failed that is too heavy to be brought home.
-          for shot in "$out"/pictures/*/*orizzontale*.png; do
+          # A phone lying down is kept as if it were standing: here it is turned as whoever holds it sees it, the one of a page that did not come right too. And no film of a test that has failed that is too heavy to be brought home.
+          for shot in "$out"/pictures/*/*{orizzontale,mai-lying}*.png; do
             if [ -e "$shot" ] && sips -g pixelWidth -g pixelHeight "$shot" | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { exit !(h > w) }'; then sips -r 270 "$shot" > /dev/null || true; fi
           done
           if [ -d "$out/pictures" ]; then find "$out/pictures" -type f -size +40M -print -delete; fi
