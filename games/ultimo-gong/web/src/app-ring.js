@@ -102,12 +102,12 @@ export const RingApp = {
   },
 
   // ---- he has not beaten the count ---------------------------------------------------------------------------
-  /** Once in a fight he may choose; the ring stands still until he has. By itself it ends only the first time, with no way to stand up and none that can still come: once he has had the page before him (koOn) a chance goes away only with a tap of his. So he finds it again after a video
-   *  that was not seen, and when a fight that was closed there is taken up. */
+  /** Once in a fight he may choose; the ring stands still until he has. The page always comes, also with no video and not enough gems: then it says what is missing, and it is he who ends the fight or leaves it as it is. By itself it ends only where standing up is switched off from
+   *  outside, and not if he has had the page before him (koOn): from then on a chance goes away only with a tap of his. So he finds it again after a video that was not seen, and when a fight that was closed there is taken up. */
   async lost() {
-    const b = this.bout, c = this.career, turn = (this.koTurn = (this.koTurn || 0) + 1), n = c.rescue; this.mode = 'ko'; this.koT = this.koAt = Infinity; this.hold(); this.hud.rise(false); this.input.raw = null; this.input.enable(false); this.ui.busy?.(); this.price5?.();
+    const b = this.bout, turn = (this.koTurn = (this.koTurn || 0) + 1), n = this.career.rescue; this.mode = 'ko'; this.koT = this.koAt = Infinity; this.hold(); this.hud.rise(false); this.input.raw = null; this.input.enable(false); this.ui.busy?.(); this.price5?.();
     let film; const asked = (n > 0 ? this.reel().catch(() => null) : Promise.resolve(null)).then((f) => (film = typeof f === 'function' ? f : null)); await wait(900); if (!this.koOpen(turn)) return; // film: undefined while the network has not answered
-    if (film === null && this.koOn !== b && !(n > 0 && c.s.gems >= n)) return this.koDown();
+    if (film === null && this.koOn !== b && !(n > 0)) return this.koDown();
     this.koPage(!!film); if (!film && this.koNet()) this.koSeek(turn, asked);
   },
   /** Whether the page is still the one of that moment. */

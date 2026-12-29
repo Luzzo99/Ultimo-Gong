@@ -25,9 +25,13 @@ test('standing up switched off from the server: no page, also with a video ready
 test('gems: paid once, with two fingers, and together with the fight', async () => {
   const d = disk(structuredClone(base)); const A = open(d); A.begin(); await A.floor(); await wait(420); const n = d.n; A.koGems(); A.koGems(); assert.equal(A.career.s.gems, 15); assert.equal(d.n, n + 1, 'one save'); assert.equal(d.v.gems, 15); assert.equal(d.v.fight.pic.m.rescue, false); assert.equal(d.v.fight.spent.gems, 10);
 });
-test('a video closed before the end gives the page back; nothing to be had: it ends at once; «Finisce qui» is deaf at first', async () => {
-  let A = open(disk(structuredClone(base)), { video: () => false }); A.begin(); await A.floor(); await wait(420); await A.koVideo(); await wait(950); assert.equal(A.mode, 'ko'); assert.equal(A.log.filter((x) => x[0] === 'ko').length, 2); assert.equal(A.bout.match.phase, 'lost'); A.koEnd(); assert.equal(A.bout.match.phase, 'lost'); await wait(420); A.koEnd(); assert.equal(A.bout.match.phase, 'over');
-  A = open(disk({ ...structuredClone(base), gems: 9 })); A.begin(); await A.floor(); assert.equal(A.bout.match.phase, 'over'); assert.ok(!A.log.some((x) => x[0] === 'ko'));
+test('a video closed before the end gives the page back; «Finisce qui» is deaf at first', async () => {
+  const A = open(disk(structuredClone(base)), { video: () => false }); A.begin(); await A.floor(); await wait(420); await A.koVideo(); await wait(950); assert.equal(A.mode, 'ko'); assert.equal(A.log.filter((x) => x[0] === 'ko').length, 2); assert.equal(A.bout.match.phase, 'lost'); A.koEnd(); assert.equal(A.bout.match.phase, 'lost'); await wait(420); A.koEnd(); assert.equal(A.bout.match.phase, 'over');
+});
+test('no network, no video, too few gems: the page comes all the same, says what is missing, and it is he who ends the fight', async () => {
+  for (const gems of [0, 9]) { const d = disk({ ...structuredClone(base), gems }), A = open(d); A.begin(); await A.floor(); assert.equal(A.mode, 'ko', `${gems} gems`); assert.equal(A.bout.match.phase, 'lost'); assert.equal(A.career.s.rec.l, 3); assert.ok(d.v.fight, 'and the fight is in the save');
+    const L = A.log.filter((x) => x[0] === 'ko'); assert.equal(L.length, 1); assert.deepEqual([L[0][1].video, L[0][1].gems, L[0][1].none, L[0][1].need, L[0][1].have], [false, 0, 'gems', 10, gems]); await wait(420); A.koGems(); assert.equal(A.mode, 'ko', 'nothing for whoever has not enough'); assert.equal(A.career.s.gems, gems); A.koEnd(); assert.equal(A.bout.match.phase, 'over'); assert.ok(!A.log.some((x) => x[0] === 'toast')); }
+  const A = open(disk({ ...structuredClone(base), gems: 0 })); A.begin(); await A.floor(); await wait(420); A.koLater(); assert.equal(A.mode, 'menu', 'or he leaves it as it is'); assert.equal(A.career.s.fight.pic.m.phase, 'lost'); assert.equal(A.career.s.rec.l, 3);
 });
 test('a boost: asked of the ring first, paid once, never while he is on the floor; two quick touches of the mark spend nothing', async () => {
   const d = disk(structuredClone(base)), A = open(d); A.begin(); const m = A.bout.match; for (let i = 0; i < 1200 && m.phase !== 'fight'; i++) m.step(); assert.equal(A.lift('vita'), false, 'full'); assert.equal(A.career.s.purse, 9000); m.p.hp = m.p.max * 0.4; const c = A.career.boosts(A.kept.stake).find((x) => x.id === 'vita').coins;

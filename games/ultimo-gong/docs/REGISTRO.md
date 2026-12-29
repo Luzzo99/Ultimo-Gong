@@ -65,9 +65,10 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
     gira la telecamera, come lì intorno, e non spende niente.
   - Al KO il ring si ferma e si può scegliere: rialzarsi con un video, con 10 gemme, oppure finire lì. Una volta sola in un incontro. Il video
     c’è solo se c’è una rete pubblicitaria: oggi non ce n’è una, e resta la scelta delle gemme.
-  - Vista quella pagina, l’incontro finisce solo se lo dice lui. Se il video non parte, se la rete è lenta o manca, o se il gioco viene chiuso
-    lì, la pagina resta, dice perché, chiede ancora il video da sola e lascia uscire con l’incontro in sospeso («Esci per ora»). Finisce da
-    sola soltanto la prima volta, quando la rete ha già risposto di no (o non c’è) e le gemme non bastano.
+  - Quella pagina viene sempre, anche senza un video e senza le gemme che servono: allora dice in una frase che cosa manca. L’incontro
+    finisce solo se lo dice lui («Finisce qui»), oppure resta in sospeso («Esci per ora»). Se il video non parte, se la rete è lenta o
+    manca, o se il gioco viene chiuso lì, la pagina resta, dice perché e chiede ancora il video da sola. Fino al 29.12 a chi aveva meno di
+    10 gemme e nessun video l’incontro finiva senza la pagina.
   - La pagina non ascolta finché i pollici che battevano il conteggio non stanno fermi quattro decimi di secondo (due secondi al massimo).
   - Quindi «pubblicità mai durante un incontro» ora vuol dire: mai durante la ripresa. Dopo un KO c’è un video solo per chi lo sceglie, e dopo
     averlo visto non ne arriva un altro all’uscita. Privacy, termini e `docs/PUBBLICITA.md` lo dicono; le pagine in inglese sono tradotte a mano.
