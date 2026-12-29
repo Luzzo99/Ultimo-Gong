@@ -83,6 +83,7 @@ node tools/make_legal.mjs
 
 Il comando li mette in tutte le pagine, in italiano e in inglese, e dice che cosa manca ancora in ognuna. Si può ripetere quante volte serve. Il testo
 italiano di informativa e condizioni sta in `web/src/legal.js`, lo stesso che si legge nel gioco; quello inglese è una traduzione e si cambia a mano.
+Queste pagine sono sempre intere; il gioco lascia fuori le parti su quello che è spento in `web/src/netcfg.js`.
 Quando un avvocato le ha lette, `checked: 'yes'` in `owner.js` toglie la riga della bozza. A mano resta solo `app-ads.txt`.
 
 ## Passo 4. Apple

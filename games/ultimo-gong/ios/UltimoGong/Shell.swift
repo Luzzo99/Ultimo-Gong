@@ -88,7 +88,7 @@ final class Shell {
             return ["insets": insets, "keyboard": screen?.keyboard ?? false]
         }
         bridge.now("app.save") { [unowned self] in
-            guard saves.store(try $0.text("data", longest: 200_000)) else { throw Refusal(.bad, "older, or not a career") }
+            try saves.keep(try $0.text("data", longest: 200_000))
             return [:]
         }
         bridge.now("app.haptic") { [unowned self] in

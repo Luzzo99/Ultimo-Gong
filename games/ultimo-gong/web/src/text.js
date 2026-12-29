@@ -21,6 +21,7 @@ export const T = {
     strip: {
       steps: ['Mettilo fra le tue app', 'Schermo intero, anche senza rete', 'Come'], ask: ['Mettilo fra le tue app', 'Schermo intero, anche senza rete', 'Installa'],
       news: ['Versione nuova', 'La tua carriera resta com’è', 'Aggiorna'], copy: ['Preparo il gioco', 'Tra poco andrà anche senza rete'], ready: ['Tutto pronto', 'Da adesso va anche senza rete'],
+      broken: ['Il salvataggio non si legge più', 'Ne tengo una copia da parte: qui si riparte da capo'],
     },
     title: 'Mettilo fra le tue app', why: 'Avrà la sua icona, lo schermo intero, e andrà anche senza rete.',
     steps: ['In Safari tocca # Condividi. Se non c’è, tocca prima i tre puntini.', 'Scorri l’elenco e scegli «Aggiungi alla schermata Home».', 'Lascia acceso «Apri come app web» e tocca Aggiungi.', 'Da lì in poi apri il gioco dalla sua icona.'],
@@ -42,6 +43,8 @@ export const T = {
 
   hub: { next: 'Prossimo incontro', rematch: 'Rivincita', train: 'Allenamento', locker: 'Spogliatoio', board: 'Tabellone', combos: 'Tecniche', roster: 'Pugili', free: 'Incontro libero', options: 'Impostazioni', champion: 'Campione in carica', sessions: (n) => (n === 1 ? '1 seduta' : `${n} sedute`), none: 'Nessuna seduta', purse: 'Borsa' },
   adaFound: 'Ho tenuto i guantoni al tuo posto. Si riprende da qui.',
+  /** Another page of the same browser has gone on with the career. how: 0 gone on, 1 begun again, 2 begun there; too: something has ended in this page meanwhile, and it counts. */
+  adaMoved: (how, too) => `La carriera è ${['andata avanti', 'ricominciata', 'cominciata'][how]} in un’altra pagina: si riprende da lì${too ? ', con dentro quello che hai appena fatto qui' : ''}.`,
   adaHub: [
     'Una mano per ogni pollice. Il resto è pazienza.',
     'Chi colpisce per primo fa rumore. Chi colpisce per ultimo torna a casa.',
@@ -223,8 +226,8 @@ export const T = {
   },
   /** Consent, data and what the law asks to have in the game (privacy.js): only inside an app or where there is a server. */
   privacy: {
-    title: 'Privacy e dati', age: { title: 'Quanti anni hai?', say: 'Lo chiediamo una volta sola. La risposta resta su questo dispositivo.', bands: { child: 'Meno di 14', teen: 'Da 14 a 17', adult: '18 o più' } },
-    stats: { title: 'Statistiche di gioco', ask: 'Ci aiuti a migliorare il gioco?', say: (trade) => `Con le statistiche vediamo quali pagine si aprono, come finiscono incontri e allenamenti, quali video si guardano e come si usano ${trade ? 'Monete, Coins e gemme, e che cosa si compra' : 'Monete e gemme'}. Niente nomi, niente codici. Puoi cambiare idea in Impostazioni, Privacy e dati.`, yes: 'Sì, va bene', no: 'No, grazie', what: (trade) => `Quali pagine si aprono, come finiscono incontri e allenamenti, quali video si guardano e come si usano ${trade ? 'Monete, Coins e gemme, e che cosa si compra' : 'Monete e gemme'}. Niente nomi, niente codici.` },
+    title: 'Privacy e dati', age: { title: 'Quanti anni hai?', say: (ads) => `Lo chiediamo una volta sola. ${ads ? 'Se hai da 14 a 17 anni lo diciamo a Google, così non sceglie gli annunci in base a te.' : 'La risposta resta su questo dispositivo.'}`, bands: { child: 'Meno di 14', teen: 'Da 14 a 17', adult: '18 o più' } },
+    stats: { title: 'Statistiche di gioco', ask: 'Ci aiuti a migliorare il gioco?', say: (trade) => `Con le statistiche vediamo quali pagine si aprono, come vanno la lezione, gli incontri e gli allenamenti, quali video si guardano e come si usano ${trade ? 'Monete, Coins e gemme, e che cosa si compra' : 'Monete e gemme'}. Niente nomi. Google dà un codice a ogni gioco installato, per contarli. Puoi cambiare idea in Impostazioni, Privacy e dati.`, yes: 'Sì, va bene', no: 'No, grazie', what: (trade) => `Quali pagine si aprono, come vanno la lezione, gli incontri e gli allenamenti, quali video si guardano e come si usano ${trade ? 'Monete, Coins e gemme, e che cosa si compra' : 'Monete e gemme'}. Niente nomi. Google dà un codice a ogni gioco installato, per contarli.` },
     ads: 'Scelte sulla pubblicità', adsSay: 'Quello che hai risposto sugli annunci, da rivedere quando vuoi. Con un no gli annunci restano, ma non sono scelti per te.', adsLate: 'Le scelte non si sono aperte. Riprova con la rete accesa.',
     band: { child: 'Hai detto di avere meno di 14 anni: qui non ci sono pubblicità, statistiche né acquisti con soldi veri.', teen: 'Hai detto di avere da 14 a 17 anni.', adult: 'Hai detto di avere 18 anni o più.' },
     read: 'Da leggere', policy: 'Informativa sulla privacy', terms: 'Condizioni d’uso', dated: (d) => `Testo del ${d}`, buys: 'Acquisti', help: 'Assistenza',
