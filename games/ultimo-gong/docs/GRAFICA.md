@@ -214,7 +214,8 @@ Resta così, con il motivo:
   secondo. Chi si alza mentre sta ancora cadendo può muovere la testa un po' più in fretta: una volta su settecento, 2,9 metri al secondo.
 - In una o due rialzate su settecento un guantone attraversa il fianco mentre esce da sotto il corpo: quasi sempre di 4 o 5 centimetri, nel caso peggiore
   di 12 per un quarto di secondo.
-- Vicino alle corde, in verticale, la telecamera non ha spazio: chi è a terra si vede tutto, ma piccolo.
+- In verticale la telecamera del conto sta vicina, come prima: la testa è sempre nell'immagine, le gambe spesso no. Vicino alle corde chi si è tirato su entra
+  tutto nell'immagine in 219 cadute su 320, prima in 106, ma è un po' più piccolo di prima. In mezzo al ring in 101 su 320, prima in 64.
 - In orizzontale «RIALZATI!» copre ancora la testa di chi è sdraiato circa una volta su nove.
 - L'ultimo tratto, dal ginocchio alla guardia, è quello di prima: andava bene.
 
