@@ -95,7 +95,7 @@ Due persone hanno giocato e scritto trenta cose brutte da vedere. Ognuna è stat
 | **Manifesto dell'incontro** | Mostrava un pugile di serie coi guantoni rossi | Mostra il pugile che hai creato, con quello che indossa |
 | **Colpo firma** | Una fascia nera copriva la faccia dell'avversario | Il nome sta in alto, sopra le teste; la spiegazione sta in basso, dove compaiono i consigli |
 | **Colpo speciale** | Il pugile davanti copriva quello che colpiva | L'inquadratura è di lato: si vedono tutti e due |
-| **Conto e rialzata** | Il numero stava accanto alla testa di chi aspetta e si sovrapponeva a «Si rialza». I piedi affondavano nel telo. A volte chi aspetta copriva chi era a terra | Il numero sta tra le barre e sparisce quando lui si alza. Piedi e ginocchia poggiano sul telo. Chi aspetta va dove non copre nessuno, anche col telefono in orizzontale |
+| **Conto e rialzata** | Il numero stava accanto alla testa di chi aspetta e si sovrapponeva a «Si rialza». I piedi affondavano nel telo. A volte chi aspetta copriva chi era a terra | Il numero sta tra le barre e sparisce quando lui si alza. Piedi e ginocchia poggiano sul telo. Chi aspetta va dove non copre nessuno, anche col telefono in orizzontale. Dal 29 dicembre è nuovo anche il movimento: [rialzarsi dal tappeto](#rialzarsi-dal-tappeto-29-dicembre) |
 | **Montante** | Il guantone si fermava sotto il mento | Arriva al mento |
 | **Segni sul viso** | Macchie rosse rotonde | Lividi leggeri e tagli sottili; se il sangue è spento, nessun taglio |
 | **Vittoria** | Polsi girati di 150 gradi | Al massimo 51 |
@@ -111,8 +111,8 @@ Lasciati così, con il motivo:
 
 - **Primissimo piano della testa** (solo nella pagina in cui crei il pugile): un bordo a righe nei capelli, le righe della barba e un punto scuro sotto il
   mento. È il materiale che costa di più vicino alla telecamera e correggerlo rischia di farlo formicolare durante l'incontro.
-- **Conto col telefono in orizzontale**: circa sei volte su cento la testa di chi è a terra resta vicina al bordo basso. Quando dietro ci sono le corde
-  la telecamera guarda ancora da sopra la spalla di chi aspetta, che quindi sembra molto più grande.
+- **Conto vicino alle corde**: la telecamera guarda ancora da sopra la spalla di chi aspetta, che quindi sembra molto più grande. La testa di chi è a
+  terra vicina al bordo basso, invece, è stata corretta il 29 dicembre.
 - **Corsa sugli schermi più piccoli**: la scritta «CORRI!» passa per un momento sulla testa del pugile.
 
 Prove in `tests/touches.test.mjs`.
@@ -174,6 +174,59 @@ File: `web/src/entrance.js` (la camminata e le inquadrature), `still.js` (chi st
 `moments.js`, `arena.js`, `halls.js`, `crowd.js`, `skin.js`, `venue.js`, `app-ring.js` e `main.js`. Prove in `tests/entrance.test.mjs`: l'incontro vero, senza immagini, con il più piccolo
 contro il più grande, due mancini e due pugili qualunque, sera normale e grande serata. Le correzioni del 29 dicembre sono in `tests/evening.test.mjs`; i fili che un'altra
 modifica potrebbe staccare, dal menu all'incontro, in `tests/wires.test.mjs` e `tests/start.test.mjs`.
+
+### Rialzarsi dal tappeto, 29 dicembre
+
+![Prima il corpo si alzava tutto insieme, senza appoggiarsi a niente; adesso un gomito, due guantoni e un ginocchio, la spinta. Durante il conto il corpo segue la barra](img/rialzata.jpg)
+
+Non è ancora online: è nella versione di lavoro. Le regole dell'incontro non sono cambiate: il conto, la barra e il secondo e mezzo per rialzarsi sono
+quelli di prima.
+
+| | Prima | Adesso |
+| --- | --- | --- |
+| **Come si rialza** | Il corpo si alzava tutto insieme, rigido come un'asse, senza appoggiarsi a niente, e un attimo dopo era già accovacciato. La testa arrivava a 9 metri al secondo | Qualcosa poggia sempre sul telo: un gomito o un guantone, poi due guantoni e un ginocchio. Lì resta un momento, alza la testa verso l'altro e spinge con le gambe. Le braccia gli girano attorno, senza passare nella testa o nel busto e senza piegarsi dietro la schiena. La testa non supera i 2,4 metri al secondo |
+| **Com'è caduto** | Un movimento solo, comunque fosse messo | Sulla schiena tira su le ginocchia e si gira dove ha più spazio, lontano dalle corde. Sul fianco parte da metà strada. A faccia in giù mette i guantoni sotto le spalle e spinge. Se un braccio è rimasto sotto il corpo, prima lo tira fuori |
+| **Mentre l'arbitro conta, tu** | Fermo, anche con la barra quasi piena | Il corpo segue la barra: la testa e una mano, un gomito, poi il busto sopra il braccio. Se la barra scende, ricadi. Quando ce la fai ti alzi da dove sei arrivato |
+| **Mentre l'arbitro conta, l'avversario** | Fermo | Muove la testa, una mano, una gamba. Lo fa allo stesso modo, che poi si alzi o no: si capisce solo nell'ultimo secondo. Dal vivo contro un amico non si capisce nemmeno lì |
+| **KO tecnico, fine dell'incontro** | Fermo | Fermo |
+| **La telecamera del conto** | In orizzontale le scritte, il bordo o chi aspetta nascondevano la testa di chi è a terra in più di metà delle cadute | In una su nove finché è sdraiato, in nessuna quando si è tirato su. In verticale in una su cento, e solo finché è sdraiato |
+| **La telecamera della rialzata** | In orizzontale chi aspetta gli passava davanti quasi una volta su cinque | Mai: quando la telecamera, volando al suo posto, lo perderebbe, c'è un taglio |
+
+Come funziona: quando è fermo a terra il gioco guarda com'è messo. Conta dove guarda il petto, quale lato è sotto, dove sono le braccia, quanto i piedi sono
+lontani dal bacino e quanto sono vicine le corde. Da lì prepara una volta sola la strada fino alla guardia, a piccoli passi, e a ogni passo controlla che niente
+affondi nel telo, che il peso stia sopra quello che poggia e che un guantone non entri nel corpo. I guantoni gli girano attorno per la via più corta. Per i
+gomiti prova 48 posizioni a ogni passo e tiene la strada più da uomo: non dietro la schiena, non attraverso il corpo, non più in alto della spalla e del
+guantone se può farne a meno, senza scatti. Dopo, a ogni immagine, mostra soltanto il punto raggiunto. Per questo a 20, 60 o 120 immagini al secondo si vede la
+stessa cosa (in poche cadute su cento un braccio prende un'altra strada, buona anche quella), e un incontro ripreso a metà del conto continua allo stesso modo.
+Nella sfida dal vivo, se la notizia del conto arriva tardi, chi è a terra si affretta un po' invece di saltare da una posizione all'altra.
+
+Misurato su 96 cadute e 240 rialzate: quattro pugni, due lati, tre forze, quattro corpi molto diversi, destri e mancini, in mezzo al ring, vicino alle
+corde e all'angolo. C'è sempre qualcosa che poggia. Niente entra nel telo più di 2 centimetri: prima succedeva in 188 rialzate su 192, fino a 15
+centimetri. Un guantone o un avambraccio preme nella testa, nel busto o in una gamba al massimo 6 centimetri, per un momento. Vale anche per tutti gli altri
+pugili del gioco e per gli otto corpi più estremi che si possono creare. Le telecamere sono state misurate su 320 cadute per ognuno dei due pugili, a 390x844
+e a 844x390, metà in mezzo al ring e metà vicino alle corde.
+
+Costo: preparare la strada occupa due o tre immagini per caduta, quando lui è fermo a terra e quando comincia ad alzarsi. Di solito sono 7 millesimi di
+secondo ognuna su questo computer, che intanto faceva altro; le più lente 25. La prima volta è più lenta, perché quel codice non è mai stato eseguito:
+erano da 27 a 32 millesimi. Per questo, mentre si vede il manifesto dell'incontro, un pugile cade e si rialza una volta senza che nessuno lo veda: lì costa
+poco più di un decimo di secondo, e la prima caduta scende a una decina di millesimi. Su un telefono lento può valere una o due immagini, non misurato. Tutte
+le altre immagini costano come prima, e non c'è niente di nuovo da caricare.
+
+Resta così, con il motivo:
+
+- Un secondo e mezzo per rialzarsi è poco per un uomo vero, ma è una regola dell'incontro. Per questo le mani e i piedi vanno svelti, fino a 5 metri al
+  secondo. Chi riempie la barra mentre sta ancora cadendo può alzarsi più in fretta: due volte su millecinquecento la testa ha superato in modo netto i 2,4
+  metri al secondo, fino a 2,8, e una di quelle volte una gamba ha toccato i 7.
+- Su millecinquecento rialzate a caso, con tutti i pugili e in ogni punto del ring, resta qualche braccio imperfetto per meno di un secondo. In due un guantone
+  entra nella testa o nel fianco fino a 13 centimetri. In altre due un avambraccio rimasto sotto il corpo ne esce attraverso il fianco. In una dozzina il
+  polso che lo regge si piega troppo, e in altrettante un gomito va un po' troppo indietro.
+- In verticale la telecamera del conto sta vicina, come prima: la testa è sempre nell'immagine, le gambe spesso no. Vicino alle corde chi si è tirato su entra
+  tutto nell'immagine in 223 cadute su 320, prima in 106, ma è un po' più piccolo di prima. In mezzo al ring in 99 su 320, prima in 64.
+- In orizzontale «RIALZATI!» copre ancora la testa di chi è sdraiato circa una volta su nove.
+- L'ultimo tratto, dal ginocchio alla guardia, è quello di prima: andava bene.
+
+**Mai visto su un telefono.** File: `web/src/getup.js` (nuovo: guarda com'è caduto e prepara la strada), poche righe in `anim.js`, `poses.js`,
+`rig.js`, `ragdoll.js`, `bout.js` e `camera.js`. Prove in `tests/getup.test.mjs`, su cadute vere e sull'incontro vero: con il movimento di prima falliscono.
 
 ### Che cosa non va ancora, o non si sa
 

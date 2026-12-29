@@ -43,9 +43,6 @@ export const POSE = {
     hanL: [0.21, -0.20, 0.27], dirL: [0, 0.05, 1], dorL: [0.7, 0.6, 0], polL: [0.5, -1, -0.3], hanR: [-0.20, -0.20, 0.25], dirR: [0, 0.05, 1], dorR: [-0.7, 0.6, 0], polR: [-0.5, -1, -0.3] }),
   gasp: raw(READY, { pel: [0, -0.10, -0.05], spn: [0.52, 0.05, 0], hed: [0.12, 0, 0.05], claL: [0.06, 0.2], claR: [0.06, 0.2],
     hanL: [0.15, -0.30, 0.26], dirL: [-0.1, -0.35, 0.9], dorL: [0.6, 0.8, 0.2], polL: [0.7, -0.8, -0.4], hanR: [-0.15, -0.30, 0.25], dirR: [0.1, -0.35, 0.9], dorR: [-0.6, 0.8, 0.2], polR: [-0.7, -0.8, -0.4] }),
-  // One knee down, gloves on the canvas.
-  kneel: raw(READY, { pel: [0, -0.50, 0.02], pelR: [0.55, -0.35, 0], spn: [0.65, 0.05, 0], hed: [0.35, 0, 0], claL: [0, 0.3], claR: [0, 0.3],
-    hanL: [0.20, -0.46, 0.30], dirL: [0, -0.7, 0.7], dorL: [0, 0.7, 0.7], polL: [0.6, 0.2, -0.6], hanR: [-0.20, -0.46, 0.28], dirR: [0, -0.7, 0.7], dorR: [0, 0.7, 0.7], polR: [-0.6, 0.2, -0.6], heeR: [1.1, 0] }),
   // The winner: first both arms up to the crowd, then one glove to the lamps. The weight on one leg, the shoulders turned and never level.
   roar: raw(READY, { pel: [-0.02, -0.02, 0], pelR: [-0.02, -0.34, 0.05], spn: [-0.08, -0.04, -0.10], hed: [-0.16, 0.14, 0.05], claL: [0.50, 0.04], claR: [0.28, 0],
     hanL: [0.45, 0.45, 0.20], dirL: [-0.10, 1, 0.10], dorL: [1, 0, -0.6], polL: [1, -0.5, 0], hanR: [-0.47, 0.38, 0.04], dirR: [0.10, 1, 0.02], dorR: [-1, 0, -0.6], polR: [-1, -0.7, 0.1], heeR: [0.25, 0], fooL: [0.02, -0.12, 0.3], fooR: [-0.02, 0.12, 0.55] }),
@@ -58,6 +55,43 @@ export const POSE = {
   // Weigh-in and versus screen: arms crossed in front, chest up.
   pose: raw(READY, { pel: [0, -0.02, 0], pelR: [0, -0.22, 0], spn: [0.0, 0.04, 0], hed: [0.05, 0, 0], claL: [-0.13, 0.14], claR: [-0.13, 0.14],
     hanL: [0.17, 0.02, 0.31], dirL: [-0.45, 0.75, 0.40], dorL: [0.75, 0, 0.6], polL: [0.7, -0.9, 0], hanR: [-0.17, 0.02, 0.31], dirR: [0.45, 0.75, 0.40], dorR: [-0.75, 0, 0.6], polR: [-0.7, -0.9, 0], heeR: [0, 0], fooR: [0, 0.08, 0.35] }),
+};
+
+/** From the canvas to one knee: poses made of the joints themselves, not of a stance (see getup.js). x: + is his left, z: towards where he points, both from the spot where his seat lay. Trunk and arms are written for a man who
+ *  comes up over his right arm, the legs for an orthodox boxer: each of the two is mirrored by itself. legs: here they go with the trunk, whichever foot is his front one.
+ *    z what points forwards: his feet, his head, or nothing said: the one that was nearer; turn: how much of the turn towards the other boxer is done; roll how far he has gone to that side by rolling over, if he does
+ *    pel seat (two numbers: it lies on the canvas); lie trunk pitch (-1.57 on his back, 1.57 on his face), lean, roll about his own spine; spn and hed as above, look: how much the head still looks where the body does
+ *    on the arms that carry him: the trunk comes as low as they need, lean: or leans over them, long: how straight they are, low: on the elbow
+ *    a arm: at middle of the glove (two numbers: on the canvas), 'stay': where it was, 'next': where it goes in the pose after, 'knee': on the knee in front, off: from there; dor back of the hand, elb elbow, cla shoulder
+ *    l leg: flat on its sole, own: where it belongs in his stance, down knee and shin on the canvas (which way the thigh points, and the shin), toes knee and ball of the foot on the canvas (where that is, and how far the heel is up)
+ *    by for a glove or a foot: it may be that far from there, towards where it was; go: a free glove goes no farther than that in one pose, metres, and the chest takes it along */
+export const FLOOR = {
+  back: {
+    head: { z: 'feet', turn: 0, pel: [0, -0.02], lie: [-1.52, 0, -0.22], spn: [0.16, 0, 0], hed: [-0.85, -0.10, 0],
+      al: { at: [0.10, 0.31, -0.34], go: 0.25, dor: [0.6, 0.6, 0.4], elb: [0.8, -0.3, 0.1], cla: [0, 0.2] }, ar: { at: 'next', by: 0.15, dor: [0, 1, 0], elb: [-0.9, 0.1, -0.5] }, ll: { flat: [0.14, 0.42], by: 0.1, knee: [0.1, 1, 0.3] }, lr: { down: [-0.30, -0.05] } },
+    elbow: { z: 'feet', turn: 0.3, roll: 1, pel: [0, -0.14], lie: [-1.08, 0, -0.70], spn: [0.24, 0, 0.10], hed: [-0.25, -0.05, 0], look: 0.7, on: 'r',
+      al: { at: [0.06, 0.42, -0.18], go: 0.30, dor: [0.6, 0.6, 0.4], elb: [0.8, -0.4, 0.1], cla: [0, 0.3] }, ar: { low: true, at: [-0.44, -0.24], dor: [0, 1, 0.1], elb: [-0.3, -1, -0.6] }, ll: { flat: [0.14, 0.34], knee: [0.1, 1, 0.3] }, lr: { down: [-0.60, 0.50] } },
+    over: { legs: true, z: 'feet', turn: 0.3, roll: 0.8, pel: [0, -0.10], lie: [-1.20, 0, -1.35], spn: [0.10, 0, 0], hed: [-0.20, -0.05, 0], look: 0.6, on: 'r', // his head is the other way: over that arm onto his front, the other glove goes first
+      al: { at: [-0.42, 0.26, -0.50], dor: [0.2, 1, -0.4], elb: [0.6, 1, 0.2], cla: [0, 0.4] }, ar: { low: true, at: 'next', dor: [0, 1, 0.1], elb: [-0.3, -1, -0.6] }, ll: { flat: [0.10, 0.34], knee: [-0.3, 1, 0.3] }, lr: { down: [-0.60, 0.50] } },
+  },
+  sit: { turn: 0.7, roll: 1, pel: [0, -0.26], lie: [-0.44, 0.12, -0.35], spn: [0.24, 0, 0], hed: [0.05, 0, 0], look: 0.3,
+    al: { at: 'knee', off: [0.07, 0.07, 0.11], dor: [0.3, 1, 0.3], elb: [0.8, -0.5, 0], cla: [0, 0.3] }, ar: { at: 'stay', dor: [-0.2, 1, 0.2], elb: [-0.4, 0.2, -1] }, ll: { own: true, knee: [0.1, 1, 0.3] }, lr: { down: [-0.75, 1.35] } },
+  face: {
+    head: { z: 'head', turn: 0, pel: [0, -0.02], lie: [1.52, 0, 0], spn: [-0.12, 0, 0], hed: [1.0, 0.25, 0],
+      al: { at: [0.32, 0.50], by: 0.1, dor: [0, 1, 0], elb: [1, 0.3, -0.6] }, ar: { at: [-0.32, 0.50], by: 0.1, dor: [0, 1, 0], elb: [-1, 0.3, -0.6] }, ll: { down: [2.95, 3.1], flex: 1.2 }, lr: { down: [-2.95, -3.1], flex: 1.2 } },
+    elbow: { z: 'head', turn: 0.1, pel: [0, -0.02], lie: [1.30, 0, 0], spn: [-0.35, 0, 0], hed: [0.4, 0.1, 0], look: 0.7,
+      al: { at: 'next', dor: [0, 1, 0], elb: [1, 0.2, -0.8] }, ar: { at: 'next', dor: [0, 1, 0], elb: [-1, 0.2, -0.8] }, ll: { down: [2.85, 3.0], flex: 1.2 }, lr: { down: [-2.85, -3.0], flex: 1.2 } },
+  },
+  push: { turn: 0.4, roll: 1, pel: [0, 0.26, -0.04], lie: [1.0, 0, 0], spn: [-0.10, 0, 0], hed: [0.4, 0, 0], look: 0.3, on: 'lr',
+    al: { at: [0.24, 0.58], dor: [0, 1, 0.3], elb: [1, 0.2, -0.6] }, ar: { at: [-0.24, 0.58], dor: [0, 1, 0.3], elb: [-1, 0.2, -0.6] }, ll: { down: [2.8, 3.1], flex: 1.2 }, lr: { down: [-2.8, -3.1], flex: 1.2 } },
+  fours: { turn: 0.65, roll: 0.5, pel: [0, 0.43, -0.02], lie: [1.15, 0, 0], spn: [0.10, 0, 0], hed: [0.4, 0, 0], look: 0, on: 'lr',
+    al: { at: [0.24, 0.58], dor: [0, 1, 0.3], elb: [1, 0.2, -0.6] }, ar: { at: [-0.24, 0.58], dor: [0, 1, 0.3], elb: [-1, 0.2, -0.6] }, ll: { toes: [0.17, -0.40, 1.15] }, lr: { toes: [-0.19, -0.38, 1.15] } },
+  lift: { turn: 0.85, roll: 0.5, pel: [-0.02, 0.43, -0.20], lie: [0.60, 0.10, -0.2], spn: [0.25, 0, 0], hed: [0.2, 0, 0], look: 0, on: 'r', lean: true,
+    al: { at: 'knee', off: [0.07, 0.07, 0.11], dor: [0.2, 1, 0.3], elb: [1, -0.2, -0.3], cla: [0, 0.2] }, ar: { at: 'stay', dor: [0, 1, 0.3], elb: [-1, 0.2, -0.8] }, ll: { own: true, knee: [0.15, 1, 0.5] }, lr: { toes: [-0.19, -0.38, 1.15] } },
+  kneel: { turn: 0.95, pel: [-0.04, 0.50, -0.06], lie: [1.10, 0, -0.1], spn: [0.35, 0, 0], hed: [0.45, 0, 0], look: 0, on: 'r', long: 0.97,
+    al: { at: 'knee', off: [0.07, 0.07, 0.11], dor: [0.2, 1, 0.3], elb: [1, 0.3, -0.4] }, ar: { at: [-0.34, 0.42], dor: [0, 1, 0.4], elb: [-1, 0.2, -0.5], cla: [-0.1, 0.3] }, ll: { own: true, knee: [0.15, 0.6, 1] }, lr: { toes: [-0.19, -0.38, 1.15] } },
+  knee: { turn: 1, pel: [-0.02, 0.52, -0.04], lie: [0.55, 0, -0.25], spn: [0.35, 0, 0], hed: [0.10, 0, 0], look: 0,
+    al: { at: 'knee', off: [0.03, 0.12, 0.08], dor: [0.2, 1, 0.3], elb: [1, 0.3, -0.4] }, ar: { at: [-0.30, 0.38, 0.32], dor: [-0.3, 1, 0.3], elb: [-1, 0.1, -0.5] }, ll: { own: true, knee: [0.15, 0.6, 1] }, lr: { toes: [-0.19, -0.38, 1.15] } },
 };
 
 /** load = wind-up, hit = contact, thru = follow-through; arc bends the path of the fist; step = lunge (m). */

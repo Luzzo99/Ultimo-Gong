@@ -2,8 +2,9 @@
 // footwork that plants and steps, spring reactions, falls and get-ups.
 import * as THREE from 'three';
 import { CH, NCH, newPose } from './rig.js';
-import { make, POSE, STRIKE, STYLE } from './poses.js';
+import { POSE, STRIKE, STYLE } from './poses.js';
 import { Ragdoll } from './ragdoll.js';
+import { Getup } from './getup.js';
 import { AIR, headPath, isDodge, LOW, turnOf } from './moves.js';
 import { MOVES } from './specials.js';
 
@@ -162,13 +163,13 @@ export class Animator {
     this.pain = 1; this.blink = 1; this.tow = null;
     this.hold = null;
   }
+  /** On his feet in dur seconds, where the body lies, facing the same way as before. */
   rise(dur = 1.5) {
-    if (!this.fall) return;
-    const r = this.fall.rag;
-    this.fall.up = 1e-4; this.fall.dur = dur;
-    this.fall.snap = this.rig.capture();
-    // Stand up where the body lies, facing the same way as before.
-    this.fall.x = r.at('pelvis').x; this.fall.z = r.at('pelvis').z;
+    const F = this.fall; if (!F) return; const { x, z } = F.rag.at('pelvis'); Object.assign(F, { up: 1e-4, dur, x, z }); this.place(x, z, this.base.yaw);
+  }
+  /** Under the poster: he falls, comes to and gets up once for nobody to see. Code that has never run is slow the first time, and a count is no moment to wait for it. The rig and the place are put right by whoever calls. */
+  rehearse() {
+    const { hold, pain, blink, tow } = this, c = { who: 'p', t: 1.7, fill: 1 }; this.drop({ type: 'straight', side: 'L' }); for (let i = 0; i < 200; i++) this.fall.rag.tick(1 / 120); for (let i = 0; i < 60; i++) this.fallUpdate(0.05, c, c); this.rise(); this.fallUpdate(0.05); Object.assign(this, { hold, pain, blink, tow, fall: null });
   }
 
   update(dt, b, foe, opt = {}) {
@@ -284,7 +285,7 @@ export class Animator {
       if (m === mine && (this.aimW >= left || this.round)) m.p.copy(this.aimPos).add(this.arcAt); // round: a hook that has landed keeps going round while it lets go
       if (m === mine && this.aimW >= left) { m.w = m.w0 = this.aimW; m.t = 0; } else m.w = left;
     }
-    if (this.fall) this.fallUpdate(dt);
+    if (this.fall) this.fallUpdate(dt, b, opt.count);
     else rig.solve(P);
     this.weigh(dt); this.flex(dt, act);
     this.face(dt, act, foe, opt);
@@ -480,37 +481,29 @@ export class Animator {
     }
   }
 
-  fallUpdate(dt) {
-    const F = this.fall, rig = this.rig;
-    F.t += dt;
-    if (!F.up) { F.rag.step(dt); F.rag.apply(); return; }
-    F.up += dt;
-    const u = F.up / F.dur;
-    // Stand-up in two halves: roll onto a knee, then push up into the stance.
-    const B = this.base;
-    B.x += (F.x - B.x) * Math.min(1, dt * 20); B.z += (F.z - B.z) * Math.min(1, dt * 20);
-    this.push.x = this.push.z = 0; this.lunge = 0;
-    if (!F.set) { F.set = true; this.place(F.x, F.z, B.yaw); }
-    const P = make(POSE.kneel, {});
-    this.mix(P, this.P, ss((u - 0.45) / 0.50));
-    rig.root.x = B.x; rig.root.z = B.z;
-    rig.solve(P);
-    rig.mix(F.snap, 1 - ss(u / 0.42));
-    F.sink ??= Math.max(0, -rig.sole('L'), -rig.sole('R'), 0.055 * rig.scale - Math.min(rig.p.shinL.y, rig.p.shinR.y)); rig.ashore(F.sink * (1 - ss(u / 0.12))); // as deep as he lay, for a moment; then on the canvas
-    if (u >= 1) { this.fall = null; this.key = ''; }
+  /** He lies as he fell. As soon as he is still and somebody counts, he comes to as far as the rules say, and goes back; and from there he gets up: one road, from the canvas to his stance (see getup.js). */
+  fallUpdate(dt, b, count) {
+    const F = this.fall, rig = this.rig, c = count && b && count.who === b.who && !count.tko ? count : null; F.t += dt; let more = dt, pic = null;
+    if (!F.way) {
+      if (!F.up) { const still = F.rag.step(dt, c ? 1.5 : undefined); F.rag.apply(); if (!still) return; dt = F.rag.acc; more = 0; }
+      const { x, z } = rig.p.pelvis; F.way = new Getup(rig, this.base, this.g, { L: this.ideal('L', x, z, this.base.yaw), R: this.ideal('R', x, z, this.base.yaw) }); F.melt = 0.3;
+    }
+    if (F.melt > 0) { F.melt -= dt; F.rag.step(more); F.rag.apply(); pic = F.way.shot(); } // what is still falling goes on for a moment, and melts into the way
+    if (!F.up) { F.way.wait(dt, c); if (pic) F.way.melt(pic, ss(F.melt / 0.3)); return; }
+    F.up += dt; this.push.x = this.push.z = 0; this.lunge = 0; rig.root.x = this.base.x + this.sup.x; rig.root.z = this.base.z + this.sup.z; rig.solve(this.P); F.way.aim(); if (!F.goes) { F.goes = true; F.way.road(7, F.dur); } F.way.go(F.up); if (pic) F.way.melt(pic, ss(F.melt / 0.3)); if (F.up >= F.dur) { this.fall = null; this.key = ''; }
   }
 
   face(dt, act, foe, opt) {
-    const f = this.f, out = !!(this.fall && !this.fall.up), glad = this.hold === 'win' || this.hold === 'roar';
+    const f = this.f, out = this.fall && !this.fall.up ? 1 - 0.65 * (this.fall.way?.awake || 0) : 0, glad = this.hold === 'win' || this.hold === 'roar';
     this.pain = Math.max(0, this.pain - dt * 1.9);
     this.effort = Math.max(0, this.effort - dt * 3.2);
     this.mouth = Math.max(0, this.mouth - dt * 1.6);
     this.blinkT -= dt;
     if (this.blinkT < 0) { this.blinkT = 1.6 + Math.abs(Math.sin(this.t * 7.3)) * 3; this.blink = 1; }
-    this.blink = Math.max(out ? 1 : 0, this.blink - dt * 7);
+    this.blink = Math.max(out, this.blink - dt * 7);
     f.set('pain', clamp(this.pain) * 0.95);
     f.set('effort', clamp(Math.max(this.effort, glad ? 0 : 0.18) * (1 - this.pain * 0.6)));
-    f.set('open', clamp(Math.max(this.mouth, this.tired * (0.32 - 0.20 * Math.sin(this.breath)), this.spentK * 0.6, this.key === 'stun' ? 0.6 : 0, out ? 0.5 : 0, glad ? 0.75 * (this.still ? this.still.joy : 1) : 0, act ? this.effort * 0.22 : 0)));
+    f.set('open', clamp(Math.max(this.mouth, this.tired * (0.32 - 0.20 * Math.sin(this.breath)), this.spentK * 0.6, this.key === 'stun' ? 0.6 : 0, out * 0.5, glad ? 0.75 * (this.still ? this.still.joy : 1) : 0, act ? this.effort * 0.22 : 0)));
     f.set('blink', clamp(this.blink * 1.3));
     if (foe) {
       v.copy(this.still?.eye || opt.look || foe.rig.anchor.head).sub(this.rig.anchor.head).applyQuaternion(q.copy(this.rig.q.head).invert());
