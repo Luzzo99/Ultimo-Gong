@@ -1,13 +1,16 @@
-// What is heard when everything is heard together, out of the speaker of a phone and with headphones: the heart of whoever has little life left, over a round. Worked out from the class Sound itself (mix.mjs). Run: node --test tests/mix.test.mjs
+// What is heard when everything is heard together, out of the speaker of a phone and with headphones: the heart of whoever has little life left, over a round; a special move that lands; the loudest moments that there are. Worked out from the class Sound itself (mix.mjs) and from what the game asks it for (asked.mjs). Run: node --test tests/mix.test.mjs
 import './three.mjs';
+import { heard, thrown } from './asked.mjs';
 import { apart, cook, lufs, phone, print, strokes, thirds } from './ear.mjs';
 import { tape } from './mix.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const { recipes } = await import('../web/src/audio.js'), { moveSound, RingApp } = await import('../web/src/app-ring.js'), LIST = recipes(), MADE = {}; for (const j of LIST) if (!/^(n_|a_|u_)/.test(j.name)) (MADE[j.name] ||= []).push(cook(j));
+const { recipes, TOP } = await import('../web/src/audio.js'), { moveSound, RingApp } = await import('../web/src/app-ring.js'), { CUES } = await import('../web/src/bout.js'), LIST = recipes(), MADE = {}; for (const j of LIST) if (!/^(n_|a_|u_)/.test(j.name)) (MADE[j.name] ||= []).push(cook(j));
 const some = (re) => Object.entries(MADE).filter(([n]) => re.test(n)).flatMap(([name, l]) => l.map((o) => ({ name, o }))), dB = (k) => 20 * Math.log10(k), one = (name) => MADE[name][0];
+/** A round that goes on: the music at that heat, and the throats of the hall. */
+const goes = (S, at, sec, song, heat, hype) => { S.heat = S.target = heat; S.music(song, heat); S.crowd.gain.value = 0.10 + hype * 0.55; for (let t = 0; t < sec; t += 0.04) { at(t); S.tickSong(); } };
 /** One speaker for both sides. */
-const small = ([l, r], sr) => phone({ a: Float64Array.from(l, (x, i) => (x + r[i]) / 2), sr }), round = (song, heat, hype, sec = 4) => tape(sec, some(/^(i_|m\d|c_murmur)/), (S, at) => { S.heat = S.target = heat; S.music(song, heat); S.crowd.gain.value = 0.10 + hype * 0.55; for (let t = 0; t < sec; t += 0.04) { at(t); S.tickSong(); } }, { rate: 22050, before: true }).dry;
+const small = ([l, r], sr) => phone({ a: Float64Array.from(l, (x, i) => (x + r[i]) / 2), sr }), round = (song, heat, hype, sec = 4) => tape(sec, some(/^(i_|m\d|c_murmur)/), (S, at) => goes(S, at, sec, song, heat, hype), { rate: 22050, before: true }).dry;
 
 test('whoever has little life left hears it from the speaker of a phone too: over a calm round and over one of the middle the two beats of the heart come out by 6 dB somewhere above 300 Hz; with headphones it is as loud as it was', () => {
   const beats = thirds(small(tape(0.7, some(/^heart$/), (S) => S.play('heart', { v: 0.8, exact: true }), { rate: 22050, before: true }).dry, 22050)), top = (from, to) => beats.map((b) => Math.max(...b.slice(from / 0.005, to / 0.005))), two = [top(0, 0.1), top(0.17, 0.3)];
@@ -27,4 +30,12 @@ test('a special move that lands, with its place and the hall around it, comes ou
     const [n, { r }] = moveSound(id), was = loud(tape(0.6, blows, (S) => { S.play('crush', { v: 0.6, r: 1.15 }); S.play(n, { v: n === 'body' ? 0.9 : 0.6, r }); }, { rate }));
     for (const by of ['p', 'f']) { const T = tape(0.6, blows, (S) => RingApp.thumped.call({ sound: S }, { ev: 'hit', who: by === 'p' ? 'f' : 'p', by, type, side: 'L', move: id, power: 0.75, body: type === 'body' }), { rate }), now = loud(T), way = 10 * Math.log10(ear(T[1]) / ear(T[0])); assert.ok(Math.abs(now - was) < 0.5, `${id}: ${now.toFixed(2)} dB, before ${was.toFixed(2)}`); assert.ok(by === 'p' ? way < -1 : way > 1, `${id}, ${by}: ${way.toFixed(1)} dB more on the right`); }
   }
+});
+test('never over the top: the last blow of a finishing move, that puts down, over the hottest round that there is, stays well under what a loudspeaker can give; what is not at the very top comes out as it went in', () => {
+  const all = some(/^(i_|m\d|c_|crush|heavy|body|gong|tine|slam|shutter|whoosh)/); for (const [id, seed] of [['saracinesca', 108], ['carillon', 108], ['faro', 209], ['altalena', 310]]) {
+    const e = thrown(id).findLast((x) => x.beat), asked = [...heard([e, { ev: 'knockdown', who: 'f' }]), ...(CUES[id]?.[e.beat] || []).map(([n, up, v, at = 0]) => [n, { v, r: 2 ** (up / 12), at, exact: true, room: 0.45 }])]; assert.ok(asked.length > 4 && asked.filter(([n]) => n === 'crush').length === 2, `${id}: ${asked.map(([n]) => n)}`);
+    const T = tape(0.6, all, (S, at) => { goes(S, at, 0.6, 'porto', 1, 1); at(0.3); for (const [n, o] of asked) S.play(n, o); S.cheer(1); S.cheer(1); }, { seed }); let top = 0, bent = 0; for (const c of T) for (const x of c) { top = Math.max(top, Math.abs(x)); if (Math.abs(x) > 0.85) bent++; }
+    assert.ok(dB(top) < -0.3 && dB(top) > -1.5, `${id}: ${dB(top).toFixed(2)} dB`); assert.ok(bent > 0 && bent < 0.02 * 2 * T[0].length, `${id}: ${bent} samples are touched`);
+  }
+  const mid = (TOP.length - 1) / 2; assert.equal(TOP[mid], 0); TOP.forEach((y, i) => { const x = (i - mid) / mid; if (Math.abs(x) <= 0.85) assert.equal(y, Math.fround(x)); assert.ok(Math.abs(y) <= 0.921 && Math.abs(y) <= Math.abs(x) + 1e-6 && (!i || y >= TOP[i - 1]), `${x}: ${y}`); });
 });

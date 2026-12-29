@@ -26,6 +26,8 @@ function* around(sec, f, sr) {
 }
 const fade = (a) => { const n = Math.min(300, a.length >> 2); for (let i = 0; i < n; i++) a[a.length - 1 - i] *= i / n; };
 export const level = (o, peak = 0.9) => { const C = o.b ? [o.a, o.b] : [o.a]; let m = 1e-6; for (const a of C) for (const x of a) m = Math.max(m, Math.abs(x)); for (const a of C) for (let i = 0; i < a.length; i++) a[i] *= peak / m; return o; };
+/** The top of everything that is heard: up to 0.85 it goes by as it is; over that it bends, and it never gets past 0.92 (0.7 dB under the most that there is: between two samples a sound can be higher than both). */
+export const TOP = Float32Array.from({ length: 4097 }, (_, i) => { const x = i / 2048 - 1, m = Math.abs(x); return m < 0.85 ? x : Math.sign(x) * (0.92 - Math.max(0, 0.99 - m) ** 2 / 0.28); });
 
 /** Pitched-down thump: the heart of every punch. */
 function thump(lo, hi, sweep, decay) { let ph = 0; return (t) => { ph += (TAU * (lo + (hi - lo) * dec(t, sweep))) / SR; return Math.sin(ph) * dec(t, decay); }; }
@@ -239,7 +241,8 @@ export class Sound {
   }
   wire(c, out) {
     const g = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; };
-    const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 8; lim.ratio.value = 8; lim.attack.value = 0.002; lim.release.value = 0.16; lim.connect(out);
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 8; lim.ratio.value = 8; lim.attack.value = 0.002; lim.release.value = 0.16;
+    const top = c.createWaveShaper(); top.curve = TOP; lim.connect(top); top.connect(out); // where four big sounds land in the same instant, and whoever is hit falls, the limiter is a thousandth of a second late: what it lets by stops here
     this.master = g(0.74, lim);
     this.duck = g(1, this.master);
     this.tone = c.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.frequency.value = 18000; this.tone.Q.value = 0.4; this.tone.connect(this.duck);
