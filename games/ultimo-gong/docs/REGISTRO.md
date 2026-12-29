@@ -167,8 +167,8 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   segue la barra e, se la barra scende, ricade; l'avversario si muove allo stesso modo, che poi si alzi o no, e si capisce solo nell'ultimo secondo. La
   telecamera del conto lo tiene in vista, anche in orizzontale e vicino alle corde. Il conto, la barra e il tempo per rialzarsi non cambiano. Guardato
   immagine per immagine in Chromium a 390x844 e 844x390: tu e l'avversario, il pugile più grande e una mancina piccola, in mezzo al ring e alle
-  corde. Che cosa c'era prima, le misure e che cosa resta: [GRAFICA.md](GRAFICA.md#rialzarsi-dal-tappeto-29-dicembre). **Mai visto su un telefono.**
-  Prove: `tests/getup.test.mjs`.
+  corde; tre cadute in un round, la pagina del KO con le gemme, la pausa e un incontro ripreso a metà del conto. Che cosa c'era prima, le misure e che
+  cosa resta: [GRAFICA.md](GRAFICA.md#rialzarsi-dal-tappeto-29-dicembre). **Mai visto su un telefono.** Prove: `tests/getup.test.mjs`.
 - **Materiale per Google Play**: in `store/play` ci sono titolo, descrizioni e novità, in italiano e in inglese. Ogni numero che dicono, in cifre o in lettere, lo
   conta una prova dal codice, e quello che dipende da un interruttore sta tra parentesi quadre. [risposte.md](../store/play/risposte.md) ha
   le bozze delle risposte su età, dati, annunci e pubblico, ognuna con il posto del codice che la rende vera: le confermi tu.
