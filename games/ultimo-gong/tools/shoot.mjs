@@ -19,10 +19,10 @@ export const far = (zone, ...more) => { const i = ZONES.findIndex((z) => z.id ==
 /** '' if web/src/version.js names the version that these files make; otherwise what to do first. */
 export const stale = () => (version(fs.readFileSync(path.join(WEB, 'src/version.js'), 'utf8')).endsWith(stamp(made())) ? '' : 'web/src/version.js is not of these files: node tools/make_sw.mjs, then again');
 
-const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2', txt: 'text/plain' };
-/** web/ on this computer only, until close(). */
-export async function serve(port = +process.env.PORT || 0) {
-  const host = http.createServer((q, a) => { const f = path.join(WEB, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(WEB) || !fs.statSync(f, { throwIfNoEntry: false })?.isFile()) { a.writeHead(404); return a.end(); } a.writeHead(200, { 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(a); });
+const TYPES = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', woff2: 'font/woff2', txt: 'text/plain' };
+/** web/ on this computer only, until close(). top: another folder, for whoever needs in the page more than the game (whole.mjs). */
+export async function serve(port = +process.env.PORT || 0, top = WEB) {
+  const host = http.createServer((q, a) => { const f = path.join(top, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(top) || !fs.statSync(f, { throwIfNoEntry: false })?.isFile()) { a.writeHead(404); return a.end(); } a.writeHead(200, { 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(a); });
   await new Promise((ok) => host.listen(port, '127.0.0.1', ok)); return { at: `http://127.0.0.1:${host.address().port}/`, close: () => { host.close(); host.closeAllConnections(); } };
 }
 /** The browser, drawing with the processor: Chromium, with more words of its own if somebody needs them; or, with BROWSER=webkit, what Safari is made of. Playwright is looked for beside the project, then among the global installs. */
@@ -44,7 +44,8 @@ export const entered = async (p, W, H, sec = 120) => {
   const ask = () => p.evaluate(() => { const g = window.gong, e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return { mode: g.mode, busy: !!g.lobby?.busy, paused: !!g.paused, veil: document.getElementById('veil')?.className || '', under: e ? `${e.tagName} ${e.id || e.className || ''}`.trim() : '', heard: window.__heard }; });
   await p.waitForFunction(() => window.gong?.mode === 'title' && document.getElementById('veil').classList.contains('off'), null, { timeout: 90000 });
   await p.evaluate(() => { const n = (window.__heard = {}); for (const k of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'pointercancel', 'click']) addEventListener(k, () => { n[k] = (n[k] || 0) + 1; }, true); const t0 = performance.now(), step = () => { n.frames = (n.frames || 0) + 1; n.seconds = Math.round((performance.now() - t0) / 1000); requestAnimationFrame(step); }; step(); });
-  for (let n = 1, end = Date.now() + sec * 1000; ; n++) { await p.touchscreen.tap(W / 2, H / 2); for (let i = 0; i < 60; i++) { const s = await ask(); if (s.mode === 'menu') return n; if (Date.now() > end) throw new Error(`never: the menu, after ${n} touches: ${JSON.stringify(s)}`); await nap(200); if (i > 20 && s.mode === 'title' && !s.busy) break; } }
+  // Again only if the title has been standing there doing nothing for four seconds: while the gong is being struck the menu is on its way, however slowly, and a second touch would fall on what comes after.
+  for (let n = 1, end = Date.now() + sec * 1000; ; n++) { await p.touchscreen.tap(W / 2, H / 2); for (let idle = 0; idle < 20;) { const s = await ask(); if (s.mode === 'menu') return n; if (Date.now() > end) throw new Error(`never: the menu, after ${n} touches: ${JSON.stringify(s)}`); await nap(200); idle = s.mode === 'title' && !s.busy ? idle + 1 : 0; } }
 };
 /** One picture of the scene, as it is now, and of the page over it: it is put away in file, if there is one. What the page is laid on is a still copy of the canvas, for the same reason. */
 export const seen = async (p, file = '') => {
@@ -57,7 +58,7 @@ export const seen = async (p, file = '') => {
 
 /** In the page, before anything else: the career, chance that is always the same, a day that is always the same, and a clock that goes on when it is told. Whoever needs more puts it in __each, before every step, and __then, after it (awaited); __dice(n) throws chance again from n. */
 const before = (save) => {
-  if (!location.protocol.startsWith('http')) return; localStorage.setItem('ultimo-gong', save); let s = 20261205; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; window.__dice = (n) => { s = n | 0; };
+  if (!location.protocol.startsWith('http')) return; if (save) localStorage.setItem('ultimo-gong', save); let s = 20261205; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; window.__dice = (n) => { s = n | 0; };
   const Q = [], T = [], R = window.requestAnimationFrame.bind(window), N = performance.now.bind(performance), ST = window.setTimeout.bind(window), CT = window.clearTimeout.bind(window), DAY = Date.UTC(2026, 11, 5, 18), D = Date; let now = 0, id = 1e6, on = false, draw = false;
   window.requestAnimationFrame = (f) => (on ? Q.push(f) : R(f)); performance.now = () => (on ? now : N()); window.setTimeout = (f, ms = 0, ...a) => { if (!on) return ST(f, ms, ...a); T.push({ id: ++id, t: now + ms, f: () => f(...a) }); return id; }; window.clearTimeout = (i) => { const k = T.findIndex((x) => x.id === i); if (k >= 0) T.splice(k, 1); else CT(i); };
   window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(DAY + performance.now()); } static now() { return DAY + performance.now(); } };
@@ -67,12 +68,12 @@ const before = (save) => {
 };
 export const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** The game in a page of its own. view: the size of the screen in points; scale: how many dots each of them has; save: what is different in the career; query: how the page is opened; still: nobody touches the first page; style: CSS over that of the game;
+/** The game in a page of its own. view: the size of the screen in points; scale: how many dots each of them has; save: what is different in the career, or null: the one that this browser has, if it has any; query: how the page is opened; still: nobody touches the first page; style: CSS over that of the game;
  *  own: more to be there before anything else, [function, argument]; fail(message): the page has broken; exact: the clock starts from the same second every time, and whatever is waited for is looked at after every step of it and not five times a second, so that what comes next begins at the same moment.
  *  open() brings it to the menu, close() puts it away. G: what can be done in it. */
 export async function visit(browser, at, { view: [w, h], scale, save = {}, query = '', still = false, style = '', own = null, fail = () => {}, exact = false }) {
   const c = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale, isMobile: true, hasTouch: true, locale: 'it-IT', reducedMotion: 'no-preference', serviceWorkers: 'block' }), p = await c.newPage();
-  p.on('pageerror', (e) => fail(e.message)); await c.addInitScript(before, JSON.stringify({ ...CAREER, ...save })); if (own) await c.addInitScript(...own);
+  p.on('pageerror', (e) => fail(e.message)); await c.addInitScript(before, save && JSON.stringify({ ...CAREER, ...save })); if (own) await c.addInitScript(...own);
   const ev = (f, a) => p.evaluate(f, a), run = (sec, last) => ev(([x, l]) => window.__run(x, l), [sec, !!last]), tap = () => p.touchscreen.tap(w / 2, h * 0.6);
   /** In the page: goes on until f is true, one step at a time. While something is loaded, how many steps that takes depends on the computer: they are not counted. */
   const watch = async ([f, n]) => { const yes = (0, eval)(`(${f})`); for (let i = 0, all = 0; i < n && all < 6e4; all++) { if (yes()) return true; await window.__run(1 / 60); if (!window.gong.loading && window.gong.mode !== 'loading') i++; } return false; };

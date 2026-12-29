@@ -10,6 +10,7 @@ on:
       - games/ultimo-gong/server/**
       - games/ultimo-gong/tests/*.mjs
       - '!games/ultimo-gong/tests/*.test.mjs'
+      - '!games/ultimo-gong/tests/whole.mjs'
       - games/ultimo-gong/tools/shoot.mjs
       - .github/workflows/oath-look.yml
 
