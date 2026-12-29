@@ -169,6 +169,8 @@ export const WORDS = {
 
 // ---- the tapes --------------------------------------------------------------------------------------------------------------------------------------
 const grid = (s) => Math.ceil(s * FPS - 1e-6) / FPS, SLOT = 3;
+/** The picture of a tape from which is heard what has been asked for at second t: the one before it, because the recorder lets the game take the two steps of a picture, and only then the tape goes on. */
+export const spot = (t) => Math.round((LEAD + t) * FPS) - 1;
 const ONLY = (l) => [`const S = g.sound, P = S.play; S.play = (n, o) => (${JSON.stringify(l)}.includes(n) ? P.call(S, n, o) : null); S.__all = P;`, 'g.sound.play = g.sound.__all;'];
 /** What is asked of the game while a card is played alone, from its moment on. */
 export const acts = (c) => { const [on, off] = c.lets ? ONLY(c.lets) : [], sec = c.sec || SLOT; return [...(on ? [[0, on]] : []), ...(c.live ? [[0, 'g.paused = false;']] : []), ...c.act, ...(c.live ? [[c.live, 'g.paused = true;']] : []), ...(off ? [[sec - 1 / FPS, off]] : [])]; };
@@ -212,7 +214,7 @@ async function songs(browser, address, list) {
 // ---- from the tapes to the film -----------------------------------------------------------------------------------------------------------------------
 const HUSH = db(-62), LOW = db(-56), STEP = 240; // under this nothing is left of a sound; under this nobody hears it any more; how many samples are looked at together, five thousandths of a second
 const crest = (a, i) => { let m = 0; for (let j = i * 2; j < Math.min(a.length, (i + STEP) * 2); j++) m = Math.max(m, Math.abs(a[j])); return m; };
-/** What is heard of a card: of one that is played alone from its first moment to where nothing is left of it, of the others as long as it says, coming in and going away softly. a: the tape, that begins at its second 0. */
+/** What is heard of a card: of one that is played alone from its first moment to where nothing is left of it, of the others as long as it says, coming in and going away softly. a: the tape; from: the second of it where the card begins. */
 export function piece(c, a, from, sec) {
   const s = Math.round(from * RATE), n = Math.round(sec * RATE), alone = c.on && !c.long; let b = a.slice(s * 2, (s + (alone ? n : Math.round((c.long || c.sec) * RATE))) * 2), into = 0.03, out = c.song ? 0.7 : 0.3;
   if (alone) { let i = 0, k = Math.floor(n / STEP) - 1; while (i < k && crest(b, i * STEP) < HUSH) i++; if (i === k) throw new Error(`${c.n}, «${c.say}»: nothing is heard`); if (crest(b, k * STEP) >= HUSH) throw new Error(`${c.n}, «${c.say}»: it goes on after its ${sec} s`); while (crest(b, k * STEP) < HUSH) k--; b = b.slice(i * STEP * 2, (k + 2) * STEP * 2); into = 0; out = 0.005; }
@@ -269,9 +271,9 @@ async function main() {
     // what is heard of each card, and what the game has called it
     for (const c of tunes) { pieces.set(c.n, piece(c, floats(tune(c)), 0, c.sec)); heard.set(c.n, [c.song]); }
     for (const R of list) {
-      const a = floats(path.join(R.dir, 'sound.f32')).subarray(Math.round(LEAD * RATE) * 2), log = JSON.parse(read(path.join(R.dir, 'shot.json'))).log; for (const [n, t, sec] of R.at) {
-        const c = all.find((x) => x.n === n), l = [...new Set(log.filter(([k, ev]) => ev[0] === '~' && k >= Math.round(t * FPS) - (c.on ? 0 : 8) && k < Math.round((t + (c.long || sec)) * FPS)).map(([, ev]) => ev.slice(1)))], loops = (c.hears || []).filter((x) => /^(c_murmur|a_aria|a_mare)$/.test(x)); heard.set(n, [...l, ...loops]);
-        for (const x of c.hears || []) if (!l.includes(x) && !loops.includes(x)) bad.push(`${n}, «${c.say}»: no ${x}`); try { pieces.set(n, piece(c, a, t, sec)); } catch (e) { bad.push(e.message); pieces.set(n, new Float32Array(960)); }
+      const a = floats(path.join(R.dir, 'sound.f32')), log = JSON.parse(read(path.join(R.dir, 'shot.json'))).log; for (const [n, t, sec] of R.at) {
+        const c = all.find((x) => x.n === n), k0 = spot(t), k1 = k0 + Math.round((c.long || sec) * FPS), l = [...new Set(log.map(([k, ev]) => [k + LEAD * FPS, ev]).filter(([k, ev]) => ev[0] === '~' && k >= k0 - (c.on ? 0 : 8) && k < k1).map(([, ev]) => ev.slice(1)))], loops = (c.hears || []).filter((x) => /^(c_murmur|a_aria|a_mare)$/.test(x)); heard.set(n, [...l, ...loops]);
+        for (const x of c.hears || []) if (!l.includes(x) && !loops.includes(x)) bad.push(`${n}, «${c.say}»: no ${x}`); try { pieces.set(n, piece(c, a, k0 / FPS, sec)); } catch (e) { bad.push(e.message); pieces.set(n, new Float32Array(960)); }
       }
     }
     const L = lay(all.map((c) => ({ ...c, ...measure(c, pieces.get(c.n)) }))), total = L.total / FPS, o = new Float32Array(Math.round(total * RATE) * 2); for (const c of L.list) for (const at of c.at) { const i0 = Math.round((at / FPS) * RATE) * 2, b = pieces.get(c.n); for (let i = 0; i < b.length; i++) o[i0 + i] += b[i]; } if (total > MOST) bad.push(`${total.toFixed(1)} s, more than ${MOST}`);

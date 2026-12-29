@@ -3,9 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import './three.mjs';
-import { AFTER, AGAIN, BEFORE, LEFT_OUT, FILMS, LEAD, MOST, SAME, SHORT, WORDS, acts, cards, lay, lit, looks, measure, piece, said, shape, tapes } from '../tools/listen.mjs';
-import { db, RATE } from '../tools/film.mjs';
+import { AFTER, AGAIN, BEFORE, LEFT_OUT, FILMS, LEAD, MOST, SAME, SHORT, WORDS, acts, cards, lay, lit, looks, measure, piece, said, shape, spot, tapes } from '../tools/listen.mjs';
+import { db, RATE, reel, src } from '../tools/film.mjs';
 import { FPS } from '../tools/film_shots.mjs';
 import { CAREER } from '../tools/shoot.mjs';
 import { foe } from '../web/src/roster.js';
@@ -77,6 +78,13 @@ test('all the sounds: on a tape every card has its own time, and nothing happens
     let end = 0; for (const [n, t, sec] of R.at) { assert.ok(t >= end, `${n}`); assert.ok(Math.abs(t * FPS - Math.round(t * FPS)) < 1e-6, `${n}: on a picture`); end = t + sec; } assert.ok(R.shot.n >= Math.floor(end * FPS), R.shot.id); for (const [t, what] of R.shot.acts || []) { assert.ok(t >= -LEAD && t < end, `${R.shot.id}: ${t}`); new Function('g', 'm', 't', what); }
     if (R.shot.every) new Function('g', 'm', 't', R.shot.every); for (const [n, t, sec] of R.at) { const c = all.find((x) => x.n === n); if (c.on) for (const [s] of acts(c)) assert.ok(s >= 0 && s < sec, `${c.say}: ${s}`); }
   }
+});
+test('all the sounds: what is asked for at a certain second is taken from the tape where the recorder of the film has put it: not a moment of the card before, nor of the one after', async () => {
+  // reel() of film.mjs, as it is, on a tape that only says where it has come to; two steps of the game for each picture, as in shoot.mjs
+  let now = 0; const stops = [], heard = [], wait = (t) => new Promise((ok) => stops.push([t, ok])); class OfflineAudioContext { suspend(t) { return wait(t); } resume() { const [t, ok] = stops.shift(); now = t; ok(); } startRendering() { const [t, ok] = stops.shift(); now = t; ok(); return new Promise(() => {}); } get currentTime() { return now; } }
+  const w = { OfflineAudioContext, performance, setTimeout, clearTimeout, document: { getAnimations: () => [] }, __own() {}, __dice() {}, __run: async () => { w.__each(); w.__each(); } }; w.window = w; vm.runInNewContext(`(${reel})()`, w); w.gong = { sound: { ctx: null, play: (n) => heard.push([n, now]) }, fightEvent() {}, gymEvent() {}, stage: null };
+  const when = [0, 0.5, 1, 1.0333, 2.4], lead = LEAD * FPS; w.__reel.begin({ lead, n: 90, tail: 0, seed: 1, acts: when.map((t) => [t, src(`g.sound.play('${t}');`)]) }); for (let i = 0; i < lead + 90; i++) await w.__reel.next(false);
+  assert.deepEqual(heard.map(([n, t]) => [+n, Math.round((t - 0.25) * FPS * 100) / 100]), when.map((t) => [t, spot(t)])); assert.deepEqual([...w.__reel.log].map(([k, n]) => [n, k + lead]), when.map((t) => [`~${t}`, spot(t)]), 'and in the list of what has been heard it is on the same picture');
 });
 
 const tone = (sec, peak, from = 0, all = sec) => { const o = new Float32Array(Math.round(all * RATE) * 2); for (let i = 0; i < sec * RATE; i++) { const v = peak * Math.sin(i * 0.05) * Math.exp((-i / RATE) * (5 / sec)); o[(i + Math.round(from * RATE)) * 2] = o[(i + Math.round(from * RATE)) * 2 + 1] = v; } return o; }, secs = (b) => b.length / 2 / RATE;
