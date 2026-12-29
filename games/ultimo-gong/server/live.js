@@ -39,11 +39,11 @@ export function blend(C, text) {
 /** The switches of a text that is not good: those that it says clearly, and all the others as they were. What is off for a bad day comes back on only when somebody says so. */
 export function switches(text, was) { let x; try { x = JSON.parse(text)?.stop; } catch { try { x = JSON.parse(/"stop"\s*:\s*(\{[^{}]*\})/.exec(text)[1]); } catch { /* it has said nothing */ } } return Object.fromEntries(Object.keys(was).map((k) => [k, bool(x?.[k]) ? x[k] : was[k]])); }
 
-/** What a phone may see of it: no price in money and no secret, only what it cannot ask an account for, and what is different in the numbers of the career, that has no account to ask. Times are in ms of UTC, now is the clock of the server. */
-export function shown(C, now) {
+/** What a phone may see of it: no price in money and no secret, only what it cannot ask an account for, and what is different in the numbers of the career, that has no account to ask. Times are in ms of UTC, now is the clock of the server. gem: the smallest pack of gems, where somebody sells them: which one it is and how many there are in it; what it costs only the shop of the phone says. */
+export function shown(C, now, gem = null) {
   const { on, first, every, day, banner, reward } = C.ads, ahead = (x) => (x.to ?? Infinity) > now, pick = (x, keys) => Object.fromEntries(keys.filter((k) => k in x).map((k) => [k, x[k]]));
   return { v: 1, now, ads: { on: on && !C.stop.ads, first, every, day, banner, reward: { coins: reward.coins, day: reward.day } }, min: C.min, stop: C.stop, events: C.market.goals.filter((g) => g.every === 'event' && ahead(g)).map((g) => ({ ...pick(g, ['id', 'title', 'count', 'n', 'coins', 'gems', 'from', 'to']), ...(g.words && { text: g.words }) })),
-    offers: C.market.offers.filter(ahead).map((o) => pick(o, ['id', 'title', 'what', 'off', 'from', 'to'])), news: C.news.filter((n) => ahead(n) && (n.from ?? 0) <= now), ...(C.career && { career: C.career }) };
+    offers: C.market.offers.filter(ahead).map((o) => pick(o, ['id', 'title', 'what', 'off', 'from', 'to'])), news: C.news.filter((n) => ahead(n) && (n.from ?? 0) <= now), ...(gem && { gem: { id: gem.id, gems: gem.gems } }), ...(C.career && { career: C.career }) };
 }
 
 /** The configuration as it is now, asked for again after half a minute, once for everybody who is waiting. kv: { get(key, how), put(key, text) }, or nothing. If it cannot be read what there was before stays, and if there was nothing it is tried again at once by the next one. Returns { C, text: '' if nothing is put over it }. */
