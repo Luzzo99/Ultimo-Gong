@@ -15,8 +15,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** What is drawn over the fight: all of it, or nothing. */
 const glass = (A, on) => { A.hud.root.hidden = !on; const top = globalThis.document?.getElementById('top'); if (top) top.hidden = !on; };
 
-/** The sound of a blow that lands: to the head a hook and an uppercut are not a straight. A light one is always the same. */
-export const thump = (e) => (e.special ? 'crush' : e.body ? 'body' : e.power < 0.36 ? 'jab' : { hook: 'hook', upper: 'upper' }[e.type] || 'heavy');
+/** The sound of a blow that lands: to the head a hook and an uppercut are not a straight, however light they are (how strong it is, says how loud: see thumped). Only a straight has two, the jab and the heavy one. */
+export const thump = (e) => (e.special ? 'crush' : e.body ? 'body' : { hook: 'hook', upper: 'upper' }[e.type] || (e.power < 0.36 ? 'jab' : 'heavy'));
 /** What is heard of a special move, by its family: its call when it starts, which says what is coming before it comes, and its blow when it lands. [sound, how]. pan, to: from the side of the hand (1) towards the other one (-1); a hook goes round. */
 const FAMILY = {
   straight: { call: ['call_straight', { pan: 0.2 }], blow: ['heavy', { v: 0.6, r: 1 }] }, hook: { call: ['call_hook', { pan: 0.8, to: -0.8 }], blow: ['hook', { v: 0.6, r: 0.92 }] },
