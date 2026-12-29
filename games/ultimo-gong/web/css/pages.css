@@ -245,5 +245,6 @@ button.strap { text-align: left; color: inherit; } button.strap::after { content
 @media (orientation: portrait) { .shop5:has(> .sheet7) .desk { padding-bottom: 0; } }
 @media (orientation: landscape) { .life .nums { margin-left: calc(var(--l) - 1.6rem); } .prizes .cols5 { padding-right: max(0px, calc(var(--r) - 1.6rem)); } .shop5 .shelves { padding-right: 1.4rem; } }
 @media (orientation: landscape) and (max-height: 560px) { .home > button.purse { font-size: 2.2rem; } }
+@media (orientation: landscape) and (max-width: 620px) { .shop5 .sheet7 .btn { padding-left: .7rem; padding-right: .7rem; font-size: 1.9rem; } }
 @media (max-width: 350px) { .prizes .first.live p b { font-size: 2.1rem; white-space: nowrap; } .division .first p b.long { font-size: 3rem; } .shop5 .shelves button { font-size: 1.65rem; } .tabs5 button { padding-left: .6rem; padding-right: .6rem; font-size: 1.5rem; } }
 
