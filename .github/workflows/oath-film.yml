@@ -2,7 +2,7 @@ name: OATH, the film
 
 # giro: 1
 # To have the film made again, change the number above and push: nothing else starts it.
-# It is the promotional film, made with the pictures and the sounds of the game (games/ultimo-gong/tools/film.mjs says how). Without a graphics card a picture takes seconds, so each shot is drawn on a machine of its own, and one more machine puts them together. All of them are free for a public repository.
+# It is the promotional film, made with the pictures and the sounds of the game (games/ultimo-gong/tools/film.mjs says how). Without a graphics card a picture takes a second or two, and there are eighteen hundred of them: each shot is drawn on a machine of its own, and one more machine puts them together. All of them are free for a public repository.
 # If a shot does not come the others are not lost: «re-run failed jobs» draws that one alone, and then joins them again. The films go into a DRAFT release, that only whoever can write in this repository sees: nothing is published from here.
 on:
   push:
@@ -52,7 +52,7 @@ jobs:
     name: ${{ matrix.shot }}, ${{ matrix.cut }}
     needs: list
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 75
     strategy:
       fail-fast: false # what does not come does not stop the others
       matrix: ${{ fromJSON(needs.list.outputs.draw) }}
@@ -132,7 +132,7 @@ jobs:
         run: |
           said="$RUNNER_TEMP/said.txt"; : > "$said"
           for cut in wide tall; do for words in it en; do
-            timeout -k 60 20m node tools/film.mjs "$RUNNER_TEMP/film" $cut ${{ needs.list.outputs.size }} $words join 2>&1 | tee -a "$said" || { echo "$cut, $words: not as it has to be ($?)" | tee -a "$said"; bad=1; }
+            timeout -k 60 15m node tools/film.mjs "$RUNNER_TEMP/film" $cut ${{ needs.list.outputs.size }} $words join 2>&1 | tee -a "$said" || { echo "$cut, $words: not as it has to be ($?)" | tee -a "$said"; bad=1; }
           done; done
           exit ${bad:-0}
 

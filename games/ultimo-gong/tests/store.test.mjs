@@ -160,8 +160,8 @@ test('the film: a shot made on another computer is good wherever its folder is p
 });
 const YML = new URL('../../../.github/workflows/oath-film.yml', import.meta.url);
 test('the film: the machines of GitHub ask the tool which shots there are, join every cut in every language, and have the time to say what went wrong', { skip: !fs.existsSync(YML) }, () => {
-  const y = fs.readFileSync(YML, 'utf8'), list = film('list'), [shot, join] = [/\n  shot:\n[^]*?(?=\n  join:\n)/, /\n  join:\n[^]*/].map((r) => r.exec(y)[0]), limit = (j) => +/timeout-minutes: (\d+)/.exec(j)[1], each = (j) => +/timeout -k 60 (\d+)m node tools\/film\.mjs /.exec(j)[1] + 1;
+  const y = fs.readFileSync(YML, 'utf8'), list = film('list'), [shot, join] = [/\n  shot:\n[^]*?(?=\n  join:\n)/, /\n  join:\n[^]*/].map((r) => r.exec(y)[0]), [limit, before] = [0, 1].map((k) => (j) => +[...j.matchAll(/timeout-minutes: (\d+)/g)][k][1]), each = (j) => +/timeout -k 60 (\d+)m node tools\/film\.mjs /.exec(j)[1] + 1;
   assert.equal(list.code, 0, list.said); assert.deepEqual(JSON.parse(list.said), { cut: Object.keys(CUTS), shot: SHOTS.map((S) => S.id) }); assert.match(y, /draw=\$\(node tools\/film\.mjs list /); assert.match(shot, /matrix: \$\{\{ fromJSON\(needs\.list\.outputs\.draw\) \}\}/);
   assert.match(y, /^  SIZE: (good|draft)\b/m); assert.ok(join.includes(`for cut in ${Object.keys(CUTS).join(' ')}; do for words in ${LANGS.join(' ')}; do`));
-  assert.ok(limit(shot) >= 2 * each(shot) + 5, 'two tries and what comes before them'); assert.ok(limit(join) >= Object.keys(CUTS).length * LANGS.length * each(join) + 5, 'all the films'); assert.equal(y.match(/contents: write/g).length, 1); assert.ok(join.includes('contents: write')); assert.doesNotMatch(y, /gh release|pages|--latest/);
+  assert.ok(limit(shot) > before(shot) + 2 * each(shot), 'two tries and what comes before them'); assert.ok(limit(join) > before(join) + Object.keys(CUTS).length * LANGS.length * each(join), 'all the films'); assert.equal(y.match(/contents: write/g).length, 1); assert.ok(join.includes('contents: write')); assert.doesNotMatch(y, /gh release|pages|--latest/);
 });

@@ -7,12 +7,12 @@
 //   node tools/film.mjs /some/folder wide minutes=4.5        stops after that long, with 75, if there is still something to do: the same line again goes on from there. It may be stopped at any moment too
 //   node tools/film.mjs /some/folder wide hook finisher      only these shots, each one a film of its own, with its sound and without music or words
 // Beside the film a sheet of its pictures, five a second with the second under each, and its sound in a file of its own. Run node tools/make_sw.mjs before: the film is of one version of the game, and a shot made with another is made again.
-// Without a graphics card the good one takes hours, so its shots may be made on as many computers as there are, each with the same version of the game, and joined on another. All that has to be carried is the folder of each shot, /some/folder/wide/hook, to the same place in the folder of
+// Without a graphics card a cut of the good one takes more than half an hour of a computer that does nothing else, so its shots may be made on as many computers as there are, each with the same version of the game, and joined on another. All that has to be carried is the folder of each shot, /some/folder/wide/hook, to the same place in the folder of
 // the computer that joins: the pictures, the sound, what happened in it, and the key that says of what they are, in which there is nothing of the place or of the computer. This is how .github/workflows/oath-film.yml makes it, on the free machines of GitHub.
 //   node tools/film.mjs list                                 the cuts and the shots that there are
 //   node tools/film.mjs /some/folder wide hook pictures      on each of them: that shot and nothing else, without ffmpeg
 //   node tools/film.mjs /some/folder wide join               on the last one: no shot is made here, those that are there are joined; if some are missing it says which. The browser is needed only for the music and the words. THREADS=4: how many processors ffmpeg may use, two if nobody says it
-// The clock of the page is moved by hand (shoot.mjs), two steps of the game for a picture: the film is even whatever the computer, and a computer without a graphics card only takes longer, some seconds for a picture of the good one. The sound has the
+// The clock of the page is moved by hand (shoot.mjs), two steps of the game for a picture: the film is even whatever the computer, and a computer without a graphics card only takes longer, a second or two for a picture of the good one. The sound has the
 // same clock: instead of playing, the game writes on a tape that stops at every picture until the game has taken its steps, so a blow is heard on the picture where it lands. The music is that of the hall, played from its score at the length of the film.
 // Never in the repository: neither the film nor its pictures.
 // What the shops take. Apple, App Store Connect, «App preview specifications» (developer.apple.com/help/app-store-connect/reference/app-information/app-preview-specifications, read in December 2026): from 15 to 30 seconds, no more than 30 pictures a
@@ -74,7 +74,7 @@ const reel = () => {
 const src = (f) => (/^\(g/.test(f) ? f : `(g, m, t) => { ${f} }`), sha = (x) => createHash('sha1').update(x).digest('hex').slice(0, 12), read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
 
 export const print = (i) => `${String(i + 1).padStart(4, '0')}.jpg`;
-/** Width and height of a jpeg, from its own header. Without a clip the browser gives as many dots as the page has points, whatever the scale: a film of those would be a small one made large. */
+/** Width and height of a jpeg, from its own header. A picture asked for behind the back of Playwright (Page.captureScreenshot in a session of one's own) has as many dots as the page has points, whatever the scale: a film of those would be a small one made large. */
 export const large = (b) => { for (let i = 2; i < b.length - 8; i += 2 + b.readUInt16BE(i + 2)) if (b[i + 1] >= 0xc0 && b[i + 1] <= 0xc3) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; return [0, 0]; };
 
 /** To where a shot begins, as its line in the table says. */
@@ -90,16 +90,16 @@ async function reach(G, S) {
 export async function shoot(browser, address, S, K, dir, { key = '', stop = () => false, lax = false, draw = true, every = 1, say = () => {}, quality = 98 } = {}) {
   const { n } = S, size = K.view.map((x) => Math.round(x * K.scale)), lead = Math.round((S.lead ?? 0.6) * FPS), tail = S.tail ?? 1.2, file = (i) => path.join(dir, print(i)), prints = path.join(dir, 'prints.txt'), clean = () => { fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'key'), key); };
   if (!fs.existsSync(dir) || read(path.join(dir, 'key')) !== key) clean();
-  const was = read(prints).split('\n').filter(Boolean); let broken = ''; const t0 = Date.now(), v = await visit(browser, address, { ...K, ...S, own: [reel], exact: true, fail: (m) => { broken ||= m; } }), { G, p, c } = v;
+  const was = read(prints).split('\n').filter(Boolean); let broken = ''; const t0 = Date.now(), v = await visit(browser, address, { ...K, ...S, own: [reel], exact: true, fail: (m) => { broken ||= m; } }), { G, p } = v;
   try {
-    await v.open(); const menu = (Date.now() - t0) / 1000; await reach(G, S); if (S.css) await p.addStyleTag({ content: S.css }); const cdp = await c.newCDPSession(p), load = (Date.now() - t0) / 1000; let made = 0, spent = 0;
+    await v.open(); const menu = (Date.now() - t0) / 1000; await reach(G, S); if (S.css) await p.addStyleTag({ content: S.css }); const load = (Date.now() - t0) / 1000; let made = 0, spent = 0;
     await G.ev((o) => window.__reel.begin(o), { lead, n, tail, seed: S.seed ?? 7, acts: (S.acts || []).map(([t, f]) => [t, src(f)]), every: S.every ? src(S.every) : '' });
     for (let i = -lead; i < n; i++) {
       const want = draw && i >= 0 && i % every === 0 && !fs.existsSync(file(i)), t = Date.now(); if (want && stop()) return { done: false, made, load, each: spent / Math.max(1, made) };
       const mark = await G.ev((d) => window.__reel.next(d), want); if (broken) throw new Error(broken); if (i < 0) continue;
       if (was[i] === undefined) { was[i] = mark; fs.appendFileSync(prints, `${mark}\n`); } else if (!lax && was[i] !== mark && fs.existsSync(file(i))) { clean(); return { again: true, made }; }
       if (!want) continue;
-      const r = Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality, optimizeForSpeed: true, clip: { x: 0, y: 0, width: K.view[0], height: K.view[1], scale: 1 } })).data, 'base64'); if (`${large(r)}` !== `${size}`) throw new Error(`a picture of ${large(r).join('x')}, not of ${size.join('x')}`);
+      const r = await p.screenshot({ type: 'jpeg', quality, caret: 'initial', timeout: 120000 }); if (`${large(r)}` !== `${size}`) throw new Error(`a picture of ${large(r).join('x')}, not of ${size.join('x')}`);
       fs.writeFileSync(`${file(i)}~`, r); fs.renameSync(`${file(i)}~`, file(i)); made++; spent += (Date.now() - t) / 1000; say(i + 1, spent / made);
     }
     const tape = Buffer.from(await G.ev(() => window.__reel.end()), 'base64'), log = await G.ev(() => window.__reel.log); fs.writeFileSync(path.join(dir, 'sound.f32'), tape); fs.writeFileSync(path.join(dir, 'shot.json'), JSON.stringify({ n, lead, tail, log })); return { done: true, made, load, menu, each: spent / Math.max(1, made), log };
@@ -223,7 +223,7 @@ async function main() {
   const { all, V, K, tag, base } = shots(out, cut, draft), list = all.filter((S) => !names.length || names.includes(S.id)), gone = only ? list.filter((S) => !S.whole()) : []; if (gone.length) { console.log(`${tag}  not joined, ${gone.length} of ${list.length} shots cannot be: ${gone.map((S) => `${S.id} (${S.lacks()})`).join(', ')}`); return 1; }
   const need = alone ? [] : ['ffmpeg', 'ffprobe'].filter((x) => spawnSync(x, ['-version']).status !== 0); if (need.length) { console.error(`${need.join(' and ')} ${need.length > 1 ? 'are' : 'is'} not on this computer: apt install ffmpeg, or brew install ffmpeg, and then again`); return 1; }
   const t0 = Date.now(), end = minutes ? t0 + minutes * 6e4 : Infinity; let halt = false, B = null, host = null; for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { if (halt) process.exit(MORE); halt = true; });
-  const size = C.size.map((x) => (draft ? x / 3 : x)), pace = path.join(base, 'pace.json'), P = { load: 20, each: draft ? 0.5 : 4, ...JSON.parse(read(pace) || '{}') }, over = () => halt || Date.now() > end, left = () => (end - Date.now()) / 1000;
+  const size = C.size.map((x) => (draft ? x / 3 : x)), pace = path.join(base, 'pace.json'), P = { load: 20, each: draft ? 0.5 : 2, ...JSON.parse(read(pace) || '{}') }, over = () => halt || Date.now() > end, left = () => (end - Date.now()) / 1000;
   const web = async () => { host ||= await serve(); try { B ||= await browse(); } catch (e) { throw new Error(`Playwright and its browser are needed: npm install -g playwright, npx playwright install chromium (${e.message.split('\n')[0]})`); } return [B, host.at]; }, shut = async () => { await B?.close(); host?.close(); B = host = null; };
   const fell = P.fell || {}, todo = () => list.filter((S) => !S.whole()).sort((a, b) => (fell[a.id] || 0) - (fell[b.id] || 0)), togo = () => todo().reduce((n, S) => n + P.load + (S.n - S.has()) * P.each, 0);
   try {
