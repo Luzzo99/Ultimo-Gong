@@ -8,6 +8,9 @@ import { clamp } from './moves.js';
 /** What of my own is seen and heard without waiting for the server: the beginnings of what I asked. */
 const FORETOLD = new Set(['punch', 'dodge', 'special', 'finisher', 'tapped']);
 const name = (ev, e) => `${ev}${e.n}/${e.i || 0}`; // a series is one order and several beginnings
+/** What is said aloud as soon as it begins: a special move, a finishing one, the signature punch. */
+const deed = (ev, e) => ev === 'special' || ev === 'finisher' || (ev === 'punch' && !!e.move && !e.i);
+const WAITS = Math.round(0.34 / DT), SWELL = Math.round(1.2 / DT); // for so long an order can still begin (KEPT in sim.js, and a little more); and for so long the big sound of a finishing move or of the signature punch is heard. A call is over when the blow lands
 const fine = (v) => Math.round(clamp(v, -1, 1) * 20) / 20;
 const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -20,6 +23,7 @@ export class NetMatch extends Match {
     this.n = 0;            // number of the last order given
     this.sent = [];        // orders that the server has not said it has played: { n, k (tick), c }
     this.shown = new Map(); // beginnings already seen here: which move each of them was
+    this.deed = null;      // the last special move of mine told here: { n: its order, k: its name, until: when it has been said to the end (tick), on: whether it begins, for all that is known, done: the server has said that it has begun, or it has been taken back }
     this.heard = [];       // what the server says has happened, waiting to be shown
     this.picture = null;   // the server's last state, as it travels
     this.known = 0;        // and its clock, in ticks
@@ -52,11 +56,17 @@ export class NetMatch extends Match {
   corner(choice) { if (this.phase === 'break') this.send({ t: 'corner', choice }); }
 
   // ---- time -------------------------------------------------------------------------------
+  /** A beginning is told once: when the server has put me back before it, and it begins again a moment later, it has been told. anew: a special move told again all the same, because it had been taken back or is another one. */
   emit(ev, data) {
-    if (this.replay || !FORETOLD.has(ev) || data.who !== 'p') return;
-    if (data.n !== undefined) { const k = name(ev, data), m = data.move || ''; if (this.shown.get(k) === m) data = { ...data, anew: true }; this.shown.set(k, m); } // anew: the server has put me back before it, and it begins again a moment later: it has been announced already
+    if (!FORETOLD.has(ev) || data.who !== 'p') return; const D = this.deed; if (D && D.n === data.n) D.on = true; if (this.replay) return;
+    if (data.n !== undefined) {
+      const k = name(ev, data), m = data.move || ''; if (this.shown.get(k) === m) return; this.shown.set(k, m);
+      if (deed(ev, data)) { const anew = !!D && D.n === data.n; if (!anew) this.unsay(D); data = { ...data, anew }; this.deed = { n: data.n, k, until: this.ticks + (ev === 'punch' ? Math.round(data.hit / DT) : SWELL), on: true, done: false }; }
+    }
     super.emit(ev, data);
   }
+  /** A special move told here does not begin after all: whoever is saying it is told. */
+  unsay(D) { if (!D || D.done) return; D.done = true; super.emit('unsaid', { who: 'p', n: D.n }); }
   drain() { const out = this.heard.concat(super.drain()); this.heard = []; return out; }
   /** Whether a beginning of mine has been told here already. A special move that turns out to have been another one is told again: the truth is the server's. */
   seen(e) { const m = this.shown.get(name(e.ev, e)); return m !== undefined && (e.ev !== 'punch' || m === (e.move || '')); }
@@ -71,8 +81,9 @@ export class NetMatch extends Match {
   /** A message from the server: { s: what has changed in the state (all of it if `full`), ack: last order of mine it has
    *  played, slack: how early my orders arrive, ev }. */
   receive(msg) {
+    const ev = msg.ev || [], D = this.deed, own = (e) => e.who === 'p' && e.n !== undefined; if (D && ev.some((e) => own(e) && e.n === D.n && FORETOLD.has(e.ev))) D.done = true;
     if (msg.s) { this.picture = apply(msg.full ? null : this.picture, msg.s); this.correct(this.picture, msg.ack || 0, msg.slack); }
-    for (const e of msg.ev || []) if (!(e.who === 'p' && e.n !== undefined && this.seen(e))) this.heard.push(e);
+    for (const e of ev) if (!(own(e) && this.seen(e))) this.heard.push(own(e) && D && D.n === e.n && deed(e.ev, e) ? { ...e, anew: true } : e);
   }
   correct(state, ack, slack) {
     const now = this.ticks, was = [this.p, this.f].map((b) => ({ x: b.x + (b.ex || 0), z: b.z + (b.ez || 0), yaw: b.yaw + (b.eyaw || 0), act: b.act }));
@@ -81,12 +92,9 @@ export class NetMatch extends Match {
     if (slack !== undefined && slack !== null) this.margin = slack < 1 ? Math.min(40, this.margin + Math.min(6, 1 - slack)) : slack > 8 ? Math.max(2, this.margin - 1) : this.margin;
     const known = (this.known = this.ticks), ideal = known + Math.min(90, Math.round(this.rtt / DT) + this.margin), far = now < known || Math.abs(now - ideal) > 12;
     const until = far ? ideal : now; this.drift = far ? 0 : Math.trunc((ideal - now) / 2);
-    this.replay = true;
-    let i = 0; const due = () => { while (i < this.sent.length && this.sent[i].k <= this.ticks) { const o = this.sent[i++]; this.play(o.c, o.n); } };
-    due();
-    while (this.ticks < until && (this.phase === 'fight' || this.phase === 'count')) { super.step(); due(); }
-    while (i < this.sent.length) { const o = this.sent[i++]; this.play(o.c, o.n); }
-    this.replay = false;
+    // A special move that has been told here, and that the server has put back: whether it begins a moment later the rules say themselves, played ahead for as long as an order waits. If it does not, it is taken back now: the server's word would come when the call is over.
+    const D = this.deed; if (D && !D.done && !(this.p.act && this.p.act.n === D.n)) { const o = this.sent.find((x) => x.n === D.n); D.on = false; this.ahead(Math.max(known, o ? o.k : 0) + WAITS); restore(this, state); if (!D.on) { if (now < D.until) { this.shown.delete(D.k); this.unsay(D); } else D.done = true; } }
+    this.ahead(until);
     // What the eye sees goes to the new place gently; a jump of half a metre or more is a new scene, not a correction.
     // A punch of mine that the server has not heard of yet has been thrown again just now: it is still the same one.
     [this.p, this.f].forEach((b, j) => {
@@ -94,6 +102,15 @@ export class NetMatch extends Match {
       const ex = was[j].x - b.x, ez = was[j].z - b.z, eyaw = turn(was[j].yaw - b.yaw), jump = Math.abs(ex) + Math.abs(ez) > 0.6 || Math.abs(eyaw) > 1.2;
       b.ex = jump ? 0 : ex; b.ez = jump ? 0 : ez; b.eyaw = jump ? 0 : eyaw;
     });
+  }
+  /** Plays on from the server's picture, with the orders that it has not played yet, each at its time. Nothing is told: it has been already, or it will be. */
+  ahead(until) {
+    this.replay = true;
+    let i = 0; const due = () => { while (i < this.sent.length && this.sent[i].k <= this.ticks) { const o = this.sent[i++]; this.play(o.c, o.n); } };
+    due();
+    while (this.ticks < until && (this.phase === 'fight' || this.phase === 'count')) { super.step(); due(); }
+    while (i < this.sent.length) { const o = this.sent[i++]; this.play(o.c, o.n); }
+    this.replay = false;
   }
   smooth(dt) { const k = Math.exp(-14 * dt); for (const b of [this.p, this.f]) { b.ex = (b.ex || 0) * k; b.ez = (b.ez || 0) * k; b.eyaw = (b.eyaw || 0) * k; } }
 }
