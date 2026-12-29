@@ -27,8 +27,8 @@ const MARKS = { top: JOINTS.length * 7, fistL: JOINTS.length * 7 + 3, fistR: JOI
 const SKIP = { sit: [[], [5], [1, 5], [1, 2, 5]], push: [[], [1], [1, 3], [1, 2]] }, S = 8, R = 4;
 /** How long it takes to go x seconds' worth of a way from a standstill, when full speed comes after 2 h; where s is in a table that never goes back, a whole number and a part. */
 const from = (x, h) => (x < h ? 2 * Math.sqrt(h * x) : x + h), find = (T, s) => { let a = 0, b = T.length - 1; if (s >= T[b]) return b; while (b - a > 1) { const m = (a + b) >> 1; if (T[m] > s) b = m; else a = m; } return a + clamp((s - T[a]) / Math.max(1e-9, T[b] - T[a])); };
-// What a glove cannot go through: trunk, thighs and shins, thick at one end and at the other; and its own shoulder.
-const SOLID = [['pelvis', 'chest', 0.125, 0.115], ['chest', 'neck', 0.13, 0.07], ['thighL', 'shinL', 0.085, 0.055], ['thighR', 'shinR', 0.085, 0.055], ['shinL', 'footL', 0.055, 0.045], ['shinR', 'footR', 0.055, 0.045], ['arm', 'arm', 0.15, 0.15]];
+// What a glove cannot go through: its own shoulder, trunk, thighs and shins, thick at one end and at the other. In a narrow place the last ones count most.
+const SOLID = [['arm', 'arm', 0.15, 0.15], ['pelvis', 'chest', 0.125, 0.115], ['chest', 'neck', 0.13, 0.07], ['thighL', 'shinL', 0.085, 0.055], ['thighR', 'shinR', 0.085, 0.055], ['shinL', 'footL', 0.055, 0.045], ['shinR', 'footR', 0.055, 0.045]];
 const LOW = [['pelvis', ON.seat], ['thighL', ON.hip], ['thighR', ON.hip], ['armL', ON.arm], ['armR', ON.arm]], PALM = 0.075, FIST = V(0.088, 0.076, 0.097), CUFF = V(0.060, 0.054, 0.188), ROPES = 2.86; // a glove: how far from the wrist its middle is, how thick it is from there, and its cuff, that far behind
 
 export class Getup {
@@ -50,10 +50,18 @@ export class Getup {
     const over = (s) => left * side(s) + this.turn * side(s) * 0.3 + (side(s) === this.g ? 0.15 : 0) + out(s) + (this.sit && !this.face ? far(s) * 0.8 : 0); this.arm = over('L') < over('R') ? 'L' : 'R'; this.over = v2.copy(RIGHT).applyQuaternion(q.pelvis).setY(0).multiplyScalar(this.face === this.sit ? side(this.arm) * 0.25 * this.k : 0).clone(); // rolling over takes him to that side
   }
 
+  /** An arm lies under him: elbow or glove between his hips and his shoulders, and not out on its own side. */
+  under_(s) {
+    const { p, q } = this.r, A = p.pelvis, n = v1.subVectors(p.neck, A).setY(0), l = n.length(), out = v2.copy(RIGHT).applyQuaternion(q.chest).setY(0).normalize().multiplyScalar(side(s)); n.multiplyScalar(1 / l);
+    return [p['fore' + s], v3.copy(p['hand' + s]).add(this.fist(s, v4))].some((x) => { const d = u1.subVectors(x, A), t = d.dot(n); return t > -0.1 * this.k && t < l && d.dot(out) < 0.15 * this.k; });
+  }
+
   /** The poses of his way up, on this body, from where he lies. */
   lay() {
-    const { r, arm, g } = this, F = FLOOR, near = this.face ? F.face : F.back, m = -side(arm), lay = BACK.map((n) => r.p[n].clone()), was = BONES.map((n) => r.q[n].clone()), K = (this.keys = []), add = (P, by) => K.push(this.make(P, by, K.at(-1)));
-    K.push(this.read(new Float64Array(N), this.face ? this.toHead : this.toFeet, this.face)); const elbow = this.sit ? F.back.elbow : this.face ? near.elbow : { ...F.back.elbow, ar: { ...F.back.elbow.ar, at: 'next' } }; this.next = this.sit ? elbow : F.push; add(this.face && this.sit ? { ...near.head, ar: { ...near.head.ar, at: [-0.27, 0.56] } } : near.head, m); add(this.face && this.sit ? { ...elbow, ar: { ...elbow.ar, at: 'stay' } } : elbow, m); add(!this.sit ? F.push : this.face ? { ...F.sit, ar: { ...F.sit.ar, at: elbow.ar.at } } : F.sit, m); const [n, up] = this.sit ? [m, F.lift] : [g, F.fours]; add(up, n); add(this.sit ? F.kneel : { ...F.kneel, on: 'lr', al: up.al, ar: up.ar }, n); add(F.knee, n);
+    const { r, arm, g } = this, far = arm === 'L' ? 'R' : 'L', F = FLOOR, near = this.face ? F.face : F.back, m = -side(arm), lay = BACK.map((n) => r.p[n].clone()), was = BONES.map((n) => r.q[n].clone()), K = (this.keys = []), add = (P, by) => K.push(this.make(P, by, K.at(-1)));
+    K.push(this.read(new Float64Array(N), this.face ? this.toHead : this.toFeet, this.face)); const elbow = this.sit ? F.back.elbow : this.face ? near.elbow : { ...F.back.elbow, ar: { ...F.back.elbow.ar, at: 'next' } }; this.next = this.sit ? elbow : F.push;
+    // On his face with an arm under him: that shoulder comes up first and the arm comes out; of two, one after the other.
+    const free = this.face && !this.sit && (this.under_(arm) ? arm : this.under_(far) ? far : ''), wait = free === arm && this.under_(far); add(this.face && this.sit ? { ...near.head, ar: { ...near.head.ar, at: [-0.27, 0.56] } } : free ? { ...near.head, lie: [1.45, 0, m * side(free) * 0.8], ...(wait && { al: { ...near.head.al, at: 'stay' } }) } : near.head, m); add(this.face && this.sit ? { ...elbow, ar: { ...elbow.ar, at: 'stay' } } : elbow, m); add(!this.sit ? F.push : this.face ? { ...F.sit, ar: { ...F.sit.ar, at: elbow.ar.at } } : F.sit, m); const [n, up] = this.sit ? [m, F.lift] : [g, F.fours]; add(up, n); add(this.sit ? F.kneel : { ...F.kneel, on: 'lr', al: up.al, ar: up.ar }, n); add(F.knee, n);
     // One way of saying which way he points for all of them, and he rolls over the arm that carries him.
     for (let i = K.length - 2; i >= 0; i--) {
       const a = K[i], b = K[i + 1]; if (Math.abs(a[3] - b[3]) > 2.2) { a[3] += a[3] < b[3] ? PI : -PI; a[4] *= -1; a[5] *= -1; a[6] += PI; }
@@ -82,19 +90,19 @@ export class Getup {
     const rel = (i, a, b) => this.put(F, i, short(q1.copy(q[a]).invert().multiply(q[b]))); rel(AT.spn, 'pelvis', 'chest'); rel(AT.hed, 'chest', 'head');
     for (const s of 'LR') {
       const A = AT['arm' + s], G = AT['leg' + s]; this.mark(F, A, this.fist(s, v1).add(p['hand' + s])); this.put(F, A + 3, q['hand' + s]); this.joint(F, A + 7, 'arm', 'fore', 'hand', s); e1.setFromQuaternion(q1.copy(q.chest).invert().multiply(q['clav' + s]), 'YXZ'); F[A + 10] = e1.z * side(s); F[A + 11] = -e1.y * side(s); F[A + 12] = this.bend(s);
-      this.mark(F, G, p['foot' + s]); this.put(F, G + 3, q['foot' + s]); this.bent(F, s); q1.copy(q['foot' + s]).invert().multiply(q['toe' + s]); F[G + 10] = 2 * Math.atan2(q1.x, q1.w); F[G + 18] = p['shin' + s].y < (ON.knee + 0.03) * r.scale ? 1 : 0;
+      this.mark(F, G, p['foot' + s]); this.put(F, G + 3, q['foot' + s]); this.bent(F, s); q1.copy(q['foot' + s]).invert().multiply(q['toe' + s]); F[G + 10] = 2 * Math.atan2(q1.x, q1.w);
     }
     return F;
   }
-  /** An elbow or a knee as the rig has it; of a limb that is straight, a little out to where it would bend. */
+  /** An elbow or a knee as the rig has it, or rather which side of its limb it is on: of a limb that is nearly straight, a spot farther out that way; of a straight one, out to where it would bend. */
   joint(F, i, a, b, c, s) {
-    const { p, q, bind } = this.r, n = u1.subVectors(p[c + s], p[a + s]).normalize(), m = u2.subVectors(p[b + s], p[a + s]), e = u3.copy(m).addScaledVector(n, -m.dot(n)), l = e.length(); m.copy(p[b + s]);
-    if (l < 0.02 * this.k) m.addScaledVector(e.set(1, 0, 0).applyQuaternion(q1.copy(q[a + s]).multiply(q2.copy(bind[a + s]).invert())).cross(n).negate().normalize(), 0.03 * this.k); this.mark(F, i, m);
+    const { p, q, bind } = this.r, n = u1.subVectors(p[c + s], p[a + s]).normalize(), m = u2.subVectors(p[b + s], p[a + s]), e = u3.copy(m).addScaledVector(n, -m.dot(n)), l = e.length(), far = 0.12 * this.k; m.copy(p[b + s]);
+    if (l < 0.012 * this.k) e.set(1, 0, 0).applyQuaternion(q1.copy(q[a + s]).multiply(q2.copy(bind[a + s]).invert())).cross(n).negate().setLength(l || 1e-9); if (l < far) m.addScaledVector(e, far / Math.max(l, 1e-9) - 1); this.mark(F, i, m);
   }
   /** A leg as the rig has it. A bone that stands on end goes nowhere over the canvas. */
   bent(F, s) {
     const { p, q } = this.r, i = AT['leg' + s], way = (d) => (Math.hypot(d.x, d.z) < 0.2 ? NaN : Math.atan2(d.x, d.z)); this.joint(F, i + 7, 'thigh', 'shin', 'foot', s); v1.subVectors(p['shin' + s], p['thigh' + s]).normalize(); v2.subVectors(p['foot' + s], p['shin' + s]).normalize();
-    this.put(F, i + 11, q['thigh' + s]); F[i + 15] = v1.angleTo(v2); F[i + 16] = way(v1); F[i + 17] = way(v2);
+    this.put(F, i + 11, q['thigh' + s]); F[i + 15] = v1.angleTo(v2); F[i + 16] = way(v1); F[i + 17] = way(v2); F[i + 18] = p['shin' + s].y < (ON.knee + 0.03) * this.k ? 1 : 0;
   }
   /** From the wrist to the middle of the glove. */
   fist(s, out) { return out.copy(this.r['kn' + s]).normalize().applyQuaternion(this.r.q['hand' + s]).multiplyScalar(PALM * this.palm[s]); }
@@ -162,42 +170,45 @@ export class Getup {
   }
   /** Which way out is for a hand or an elbow: on its own side (x), in front of him or behind (z), and up; never down. */
   out(s, x, z, up, o) { o.set(side(s) * x, 0, z).applyQuaternion(this.r.q.chest); o.y = Math.max(0, o.y) + up; return o; }
-  /** A glove one step farther, from `was` to c: not through him but round him, on the side where it is, turning towards the way out. What the fall left inside him comes out little by little (w). */
-  glide(s, c, was, low, w) {
-    const { p } = this.r, k = this.k;
-    for (let n = 0; n < 3; n++) for (const [a_, b_, ra, rb] of SOLID) {
+  /** A glove one step farther, from `was` to c: not through him but round him, over the way out and never beneath him; one that carries him (on) stays on the canvas. What the fall left inside him comes out little by little (w). */
+  glide(s, c, was, low, w, on) {
+    const { p } = this.r, k = this.k; c.sub(was).clampLength(0, 0.17 * k).add(was);
+    for (let n = 0; n < 4; n++) for (const [a_, b_, ra, rb] of SOLID) {
       const own = a_ === 'arm', a = p[own ? a_ + s : a_], b = p[own ? b_ + s : b_], u = v1.subVectors(b, a), uu = u.lengthSq() || 1, off = (x, o) => { const t = clamp(o.subVectors(x, a).dot(u) / uu); o.addScaledVector(u, -t); return t; }, key = a_ + s;
-      let q = null, l, r; for (let m = n ? 4 : 1; m <= 4 && !q; m++) { const x = v3.copy(was).lerp(c, m / 4), t = off(x, v2); l = v2.length(); r = (ra + (rb - ra) * t + 0.066) * k; if (w > 0) r -= w * (this.rest.deep[key] ??= Math.max(0, r - l)); if (l < (m < 4 ? 0.85 : 1) * r) q = x; }
-      if (!q) continue; off(was, v4); v4.normalize(); const o = own ? this.out(s, 0.5, 1, 0, u3) : this.out(s, 1, 0.7, 0.5, u3); o.addScaledVector(u, -o.dot(u) / uu).normalize().multiplyScalar(1 - l / r).addScaledVector(v2, 1 / r).normalize();
-      const x = o.dot(v4); if (x < 0.77) { o.addScaledVector(v4, -x); if (o.lengthSq() < 1e-6) o.crossVectors(v4, uu > 1e-6 && uu !== 1 ? u : UP); o.normalize().multiplyScalar(0.64).addScaledVector(v4, 0.77); } c.copy(q).sub(v2).addScaledVector(o, r); if (c.y < low) c.y = low;
+      let r = 0, t = 0, hit = false; for (let m = n ? 4 : 1; m <= 4 && !hit; m++) { t = off(v3.copy(was).lerp(c, m / 4), v2); const l = v2.length(); r = (ra + (rb - ra) * t + 0.066) * k; if (w > 0) r -= w * (this.rest.deep[key] ??= Math.max(0, r - l)); hit = l < (m < 4 ? 0.85 : 1) * r; }
+      if (!hit) continue; const via = own ? this.out(s, 0.5, 1, 0, u3) : this.out(s, 1, 0.7, 0.5, u3), d = v4, e = v2; via.addScaledVector(u, -via.dot(u) / uu).normalize(); off(was, d); off(c, e); d.normalize(); e.normalize();
+      if (d.dot(e) < -0.7 || v3.copy(d).add(e).normalize().dot(via) < -0.3) e.copy(via); const x = d.angleTo(e); if (x > 1e-3) { const f = Math.min(1, 0.7 / x), g = Math.sin(x) || 1; d.multiplyScalar(Math.sin((1 - f) * x) / g).addScaledVector(e, Math.sin(f * x) / g).normalize(); }
+      const o = v3.copy(a).addScaledVector(u, t), y = (low - o.y) / r; if ((on || d.y < y) && Math.abs(y) < 1) { const h = Math.hypot(d.x, d.z) || 1, g = Math.sqrt(1 - y * y) / h; d.set(d.x * g, y, d.z * g); } c.copy(o).addScaledVector(d, r);
     }
-    return c;
+    if (c.y < low) c.y = low; return c;
   }
   /** A hand that is too far comes nearer over the canvas, as long as it can; then it leaves it. */
   reach(h, a, far) { const y = h.y - a.y, d = Math.hypot(h.x - a.x, h.z - a.z), l = Math.sqrt(Math.max(0, far * far - y * y)); if (d > l) { h.x = a.x + ((h.x - a.x) * l) / d; h.z = a.z + ((h.z - a.z) * l) / d; } if (Math.abs(y) > far) h.y = a.y + Math.sign(y) * far; return h; }
-  /** An elbow one step farther, from where it was towards where it should be (m); if it has to change side it goes round on the way out, and never under the canvas. */
-  crook(s, m, was, w) {
-    const { p, len } = this.r, A = p['arm' + s], E = p['hand' + s], n = v1.subVectors(E, A).normalize(), perp = (v) => v.addScaledVector(n, -v.dot(n)), a = perp(v2.subVectors(was, A)), b = perp(v3.subVectors(m, A)); if (b.length() < 0.04 * this.k) b.copy(a); if (a.length() < 0.01 * this.k) a.copy(b); a.normalize(); b.normalize();
-    const to = (v) => Math.atan2(v4.crossVectors(a, v).dot(n), a.dot(v)), over = (x, t) => (x > 0 ? t > 0 && t < x : t < 0 && t > x), round = (x) => x - Math.sign(x) * 2 * PI; let x = to(b); twoBone(A, E, len['arm' + s], len['fore' + s], a, m, hinge); const mid = u4.copy(A).addScaledVector(n, u3.subVectors(m, A).dot(n)), rad = mid.distanceTo(m), down = perp(u3.set(0, -1, 0)), least = ON.elbow * this.k;
-    if (Math.abs(x) > 2.4 && !over(x, to(perp(this.out(s, 1, -0.4, 0.3, u2))))) x = round(x); if (mid.y - rad * down.length() < least && over(x, to(down))) x = round(x);
-    a.applyAxisAngle(n, clamp(x, -0.45, 0.45)); twoBone(A, E, len['arm' + s], len['fore' + s], a, m, hinge); this.above(A, m, E, m.y + this.under('fore' + s, m.y, ON.elbow, w), was); return m;
+  /** An elbow or a knee one step farther, from the side of the limb where it was towards the side where it should be (via), round the line of the limb and only so far at a time; the long way round if that is the way out. Where it would be under the canvas the
+   *  limb straightens a little and it passes, or it has to go round the other way. */
+  crook(a, b, c, s, via, was, least, out, w, most) {
+    const { p, len } = this.r, A = p[a + s], M = p[b + s], E = p[c + s], l1 = len[a + s], l2 = len[b + s], n = v1.subVectors(E, A).normalize(), perp = (v) => v.addScaledVector(n, -v.dot(n)), d = perp(v2.subVectors(was, A)).normalize(), e = perp(v3.subVectors(via, A)).normalize();
+    const to = (v) => Math.atan2(v4.crossVectors(d, v).dot(n), d.dot(v)), over = (x, t) => (x > 0 ? t > 0 && t < x : t < 0 && t > x), round = (x) => x - Math.sign(x) * 2 * PI; let x = to(e); twoBone(A, E, l1, l2, d, M, hinge); const mid = u4.copy(A).addScaledVector(n, u3.subVectors(M, A).dot(n)), rad = mid.distanceTo(M), low = M.y + this.under(b + s, M.y, least, w), down = perp(u3.set(0, -1, 0)), far = E.distanceTo(A);
+    const flat = (y) => { const h = Math.max(0, mid.y - low) / Math.max(1e-6, -y), l = Math.sqrt(l1 * l1 - h * h) + Math.sqrt(l2 * l2 - h * h) - 1e-5; return l - far < 0.04 * this.k ? l : 0; }; // how long the limb has to be to pass on that side
+    if (Math.abs(x) > 2.4 && !over(x, to(perp(out)))) x = round(x); if (mid.y - rad * down.length() < low && over(x, to(down)) && !flat(-down.length())) x = round(x);
+    d.applyAxisAngle(n, clamp(x, -most, most)); if (mid.y + rad * d.y < low) { const l = flat(d.y); if (l) E.copy(A).addScaledVector(n, l); } twoBone(A, E, l1, l2, d, M, hinge); this.above(A, M, E, low, was); return M;
   }
   /** The whole way over a list of poses, up to number `to`, cut into steps: S of them from one pose to the next, each one a pose that holds, in numbers and as a picture of him; and how long each step takes, at least. W: how much there is still of the
    *  way he fell. first: the picture that he starts from. */
   plan(K, to, W, first) {
     const { p, q, len } = this.r, nums = [Float64Array.from(K[0])], pics = [first];
     for (let j = 1; j <= to * S; j++) {
-      const i = Math.min(to - 1, Math.floor(j / S)), u = j / S - i, w = W(j / S), was = nums[j - 1], F = new Float64Array(N);
-      if (j === to * S && K[to] === this.end) F.set(this.end);
+      const i = Math.min(to - 1, Math.floor(j / S)), u = j / S - i, w = W(j / S), was = nums[j - 1], F = new Float64Array(N), most = Math.min(0.45, 0.15 * j);
+      if (j === to * S && K.stands) F.set(K[to]);
       else {
-        this.set(this.mix(K, i, u, F), w, this.steps(K[i], K[i + 1], u), was); this.mark(F, 0, p.pelvis);
+        const on = this.steps(K[i], K[i + 1], u); this.set(this.mix(K, i, u, F), w, on, was); this.mark(F, 0, p.pelvis);
         for (const s of 'LR') {
           const A = AT['arm' + s], G = AT['leg' + s], h = p['hand' + s], to = V().copy(h).add(this.fist(s, v5)), via = this.spot(F, A + 7, V());
-          for (let n = 0; n < 2; n++) { const c = this.glide(s, v5.copy(to), this.spot(was, A, v6), this.under('hand' + s, 0, this.thick(s), w), w), f = this.fist(s, u5); this.reach(h.copy(c).sub(f), p['arm' + s], (len['arm' + s] + len['fore' + s]) * 0.9985); this.mark(F, A, c.copy(h).add(f)); this.crook(s, p['fore' + s].copy(via), this.spot(was, A + 7, v6), w); this.bend(s, F[A + 12] + 0.35); }
-          this.put(F, A + 3, q['hand' + s]); this.mark(F, A + 7, p['fore' + s]); this.mark(F, G, p['foot' + s]); this.joint(F, G + 7, 'thigh', 'shin', 'foot', s);
+          for (let n = 0; n < 2; n++) { const c = this.glide(s, v5.copy(to), this.spot(was, A, v6), this.under('hand' + s, 0, this.thick(s), w), w, on['hand' + s]), f = this.fist(s, u5); this.reach(h.copy(c).sub(f), p['arm' + s], (len['arm' + s] + len['fore' + s]) * 0.9985); this.crook('arm', 'fore', 'hand', s, via, this.spot(was, A + 7, v6), ON.elbow, this.out(s, 1, -0.4, 0.3, u5), w, most); this.mark(F, A, c.copy(h).add(this.fist(s, u5))); this.bend(s, F[A + 12] + 0.35); }
+          this.put(F, A + 3, q['hand' + s]); this.joint(F, A + 7, 'arm', 'fore', 'hand', s); this.joint(F, G + 7, 'thigh', 'shin', 'foot', s); this.crook('thigh', 'shin', 'foot', s, this.spot(F, G + 7, V()), this.spot(was, G + 7, v6), ON.knee, u5.set(0, 1, 0), w, most); this.joint(F, G + 7, 'thigh', 'shin', 'foot', s); this.mark(F, G, p['foot' + s]);
         }
       }
-      this.set(F, w); nums.push(F); pics.push(this.shot(pics[j - 1]));
+      this.set(F, w); for (const s of 'LR') this.bent(F, s); nums.push(this.near(F, was)); pics.push(this.shot(pics[j - 1]));
     }
     return this.measure({ nums, pics, W });
   }
@@ -244,10 +255,10 @@ export class Getup {
 
   /** From where he is to pose `to` in D seconds. What has the farthest to go says how long it is from one pose to the next; if there is time left he stays on one knee, to breathe and to look, if there is not he leaves out what he can. */
   road(to, D) {
-    const { p, u, on, at } = this, nums = (x) => { const i = Math.min(on.nums.length - 2, Math.floor(clamp(x, 0, on.nums.length - 1))); return this.mix(on.nums, i, clamp(x, 0, on.nums.length - 1) - i, new Float64Array(N)); }, w = on.W(at / S), was = nums(at), now = was.slice(), first = this.pic.slice(), all = []; for (let j = Math.ceil(p + 0.3); j <= to; j++) all.push(j);
-    this.set(now, w); for (const s of 'LR') this.bent(now, s); this.near(now, was); let start = null; if (u > 0.05) { const a = nums(at - 0.1), b = nums(at + 0.1), d = Math.min(at + 0.1, on.nums.length - 1) - Math.max(0, at - 0.1); start = b.map((x, j) => ((x - a[j]) / d) * S); }
+    const { p, u, on, at } = this, nums = (x) => { const i = Math.min(on.nums.length - 2, Math.floor(clamp(x, 0, on.nums.length - 1))); return this.mix(on.nums, i, clamp(x, 0, on.nums.length - 1) - i, new Float64Array(N)); }, w = on.W(at / S), now = nums(at), first = this.pic.slice(), all = []; for (let j = Math.ceil(p + 0.3); j <= to; j++) all.push(j);
+    let start = null; if (u > 0.05) { const a = nums(at - 0.1), b = nums(at + 0.1), d = Math.min(at + 0.1, on.nums.length - 1) - Math.max(0, at - 0.1); start = b.map((x, j) => ((x - a[j]) / d) * S); }
     const walk = (ids) => {
-      const K = [now, ...ids.map((j) => this.keys[j])]; if (start) K.start = start; const W = this.plan(K, ids.length, (x) => (x < 1 ? w * (1 - ss(x)) : 0), first), l = W.T.at(-1), hurry = W.H.at(-1), h = clamp((D - l) / 2, 0.05, 0.12), ends = h * (1 - u) ** 2 + (to < 7 ? 0 : h), k = clamp((l + ends - D) / Math.max(1e-6, l - hurry)); // he sets off and arrives little by little, less so in a hurry
+      const K = [now]; for (const j of ids) K.push(this.near(this.keys[j].slice(), K.at(-1))); K.stands = to === 7; if (start) K.start = start; const W = this.plan(K, ids.length, (x) => (x < 1 ? w * (1 - ss(x)) : 0), first), l = W.T.at(-1), hurry = W.H.at(-1), h = clamp((D - l) / 2, 0.05, 0.12), ends = h * (1 - u) ** 2 + (to < 7 ? 0 : h), k = clamp((l + ends - D) / Math.max(1e-6, l - hurry)); // he sets off and arrives little by little, less so in a hurry
       return Object.assign(W, { ids, h, k, need: l + (hurry - l) * k + ends });
     };
     let W = null; for (const out of SKIP[this.sit ? 'sit' : 'push']) { const ids = all.filter((j) => !out.includes(j)); if (W && ids.length === W.ids.length) continue; const r = walk(ids); if (!W || r.need < W.need) W = r; if (W.need <= D) break; }
