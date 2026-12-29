@@ -53,21 +53,21 @@ room() {
     /\/Oath *\([ 0-9]*\): hello, version/ { said = 1 }
     END {
       printf "memoria di questo telefono finto | %s MB; programmi chiusi per fare posto: %s%s%s\n", has, shut, app, silent; s = "mai"
-      if (gone) s = gone (gone > 1 ? " volte" : " volta") of(page, "per fare posto") of(fell, "per un guasto suo") of(early, "prima ancora del suo saluto") (early > 1 ? ": gira in tondo" : "") (said ? "; poi è tornata da sola" : "; e non è più tornata")
+      if (gone) s = gone (gone > 1 ? " volte" : " volta") of(page, "per fare posto") of(fell, "per un guasto suo") of(early, "prima ancora del suo saluto") (early > 1 ? ": gira in tondo" : "") (said ? "; poi è tornata da sola" : "; la prova è finita prima che tornasse")
       print "la pagina del gioco tolta dal telefono | " s
     }'
 }
-# logs: all that the phone has written, and in own.txt what is of the test, and the falls. The phone keeps only the last part of a long log, and one that is not there any more gives nothing: then what had come here by itself (live.txt) is more. there: what adb says of it.
+# logs: all that the phone has written, and in own.txt what the app and its test have, falls too, by the number of their processes: when the system of the phone falls everybody falls with it, and those lines would hide ours. The phone keeps only the last part of a long log, and one that is not there any more gives nothing: then what had come here by itself (live.txt) is more. there: what adb says of it.
 logs() {
   there=$(timeout 20 adb get-state 2>&1 | tail -1); [ "$there" != device ] || timeout 60 adb logcat -d -v time > "$out/logcat.txt"
   [ "$(wc -c < "$out/live.txt")" -lt "$(cat "$out/logcat.txt" 2> /dev/null | wc -c)" ] || mv "$out/live.txt" "$out/logcat.txt"; rm -f "$out/live.txt"
-  grep -aE '(/Oath|[IWEF]/TestRunner|[EF]/AndroidRuntime|F/libc) *\(' "$out/logcat.txt" > "$out/own.txt"; more "$out/own.txt"; cp "$out/heard.txt" "$out/own.txt"
+  grep -aE '(/Oath|[IWEF]/TestRunner|[EF]/AndroidRuntime|F/libc) *\(' "$out/logcat.txt" > "$out/own.txt"; more "$out/own.txt"
+  awk -v p="Process: $pack, PID" '{ match($0, /\( *[0-9]+\)/); who = substr($0, RSTART, RLENGTH) } NR == FNR { if (/\/(Oath|TestRunner) *\(/ || index($0, p)) mine[who] = 1; next } who in mine' "$out/heard.txt" "$out/heard.txt" > "$out/own.txt"
 }
-# ours: what had gone wrong in the app by itself, before the phone stopped (own: for who reads; was: for the table). That is red as always, and no other phone is asked: a fall of the app is never put down to the phone. Java writes the name of who falls; outside of it there is only a number, the one of the other lines of the app; and of some nobody writes why, but the test has lost its app. Only two falls are of the phone: its system had died before, or somebody had waited in vain for its graphics card.
+# ours: what had gone wrong in the app by itself, before the phone stopped (own: for who reads; was: for the table). That is red as always, and no other phone is asked: a fall of the app is never put down to the phone. Of some nobody writes why, but the test has lost its app. Only two falls are of the phone: its system had died before, or somebody had waited in vain for its graphics card.
 ours() {
-  local fell; fell=$(awk -v p="Process: $pack, PID" '{ match($0, /\( *[0-9]+\)/); who = substr($0, RSTART, RLENGTH) } /\/(Oath|TestRunner) *\(/ { mine[who] = 1 } /F\/libc *\(.*Fatal signal/ && who in mine { print "app" }
-    index($0, p) { getline; print (/DeadSystem|TimeoutException: .*android\.(graphics|view)\./ ? "phone" : "app") }' "$out/heard.txt" | sort | head -1); own=; was=
-  if grep -qE '/Oath *\([ 0-9]*\): the page has gone, crash: true' "$out/heard.txt"; then own="before that its page had fallen by itself"; was=", ma prima era caduta la pagina del gioco"
+  local fell; fell=$(awk -v p="Process: $pack, PID" '/F\/libc *\(.*Fatal signal/ { print "app" } index($0, p) { getline; print (/DeadSystem|TimeoutException: .*android\.(graphics|view)\./ ? "phone" : "app") }' "$out/own.txt" | sort | head -1); own=; was=
+  if grep -qE '/Oath *\([ 0-9]*\): the page has gone, crash: true' "$out/own.txt"; then own="before that its page had fallen by itself"; was=", ma prima era caduta la pagina del gioco"
   elif [ "$fell" = app ]; then own="before that it had crashed"; was=", ma prima era caduta l'app"
   elif [ -z "$fell" ] && grep -q 'shortMsg=Process crashed' "$out/raw.txt"; then own="before that it had closed, and nobody has written why"; was=", ma prima si era chiusa l'app, e nessuno ha scritto perché"
   elif [ ! -s "$out/why.txt" ]; then own="the phone still gave pictures of its screen"; fi

@@ -52,6 +52,9 @@ class GameTest {
     private lateinit var scenario: ActivityScenario<MainActivity>
     private lateinit var screen: MainActivity
     private var phone: Pretended? = null
+    private var held: WebView? = null // the page that the test of the whole way holds on to: the adverts look after theirs by themselves, in see()
+    private var up = false // it has said hello
+    private var doing = "" // the last thing that the test has begun
 
     /** Somebody who has already had a few fights: the game does not begin with the lesson. With the light picture: here it is drawn by the processor. */
     private val save = """{"v":2,"name":"Prova","id":"p_nino","lesson":true,"swipe":true,"flow":true,"born":5,"n":9,"fights":8,"advice":0,"sessions":6,"beaten":["bullone","metronomo"],"won":[],"at":"italia","set":{"quality":1}}"""
@@ -66,13 +69,22 @@ class GameTest {
     private fun view(): WebView? = on { it.page.view }
     /** What the page answers. null: there is no page, or it says nothing. */
     private fun js(code: String): Any? {
-        val said = CountDownLatch(1); var out: String? = null; if (!on { a -> a.page.view?.evaluateJavascript(code) { out = it; said.countDown() } != null }) return null
-        return if (said.await(60, TimeUnit.SECONDS)) out?.let { JSONTokener(it).nextValue() }.takeIf { it != JSONObject.NULL } else null
+        val said = CountDownLatch(1); var out: String? = null; var n = if (on { a -> a.page.view?.evaluateJavascript(code) { out = it; said.countDown() } != null }) 60 else 0
+        while (n-- > 0 && !said.await(1, TimeUnit.SECONDS)) still()
+        still(); return out?.let { JSONTokener(it).nextValue() }.takeIf { it != JSONObject.NULL }
+    }
+    /** A page that falls is opened again by the app, and nothing that the test had left in the first one is there any more: so it is said at once, with what the phone has written about it, and not a minute later as an answer that does not come. One that the system takes away while it is still getting ready is not the end: the app opens another one, and the table says it. */
+    private fun still() {
+        if (held == null || screen.page.view === held) return; val next = view()
+        val log = shell("logcat -d -v brief Oath:W DEBUG:F lowmemorykiller:I *:S").lines().map { it.substringAfter("): ").trim() }; val gone = log.lastOrNull { it.startsWith("the page has gone") } ?: "the page has gone"; val fell = "crash: true" in gone
+        if (!up && !fell) { held = next; return }
+        val why = log.takeLastWhile { !it.startsWith("*** ") }.filter { Regex(if (fell) "^(pid: |signal |Cause: |Abort message|#0[0-4] pc )" else "^Kill '.*:sandboxed_process").containsMatchIn(it) }.takeLast(9)
+        throw AssertionError("$gone. The last thing that the test had begun: $doing. The app has ${if (next == null) "not opened another one" else "opened another one by itself, from the save"}. The phone has written: ${why.joinToString("; ").ifEmpty { "nothing about it" }}")
     }
     private fun until(what: String, seconds: Int, f: () -> Boolean) {
-        val from = SystemClock.elapsedRealtime(); var said = from; var looked = from
+        val from = SystemClock.elapsedRealtime(); var said = from; var looked = from; doing = what
         while (!f()) {
-            val now = SystemClock.elapsedRealtime()
+            still(); val now = SystemClock.elapsedRealtime()
             if (now - looked > 5_000) { looked = now; aside() }
             if (now - from > seconds * 1000L) { picture("98-mai"); throw AssertionError("after $seconds s, still not: $what; the page: ${js(STATE)}; its view: ${given()}; in front: ${front()}") }
             if (now - said > 20_000) { said = now; Log.i(TAG, "${(now - from) / 1000} s, not yet: $what; ${js(STATE)}; in front: ${front()}") }
@@ -100,7 +112,7 @@ class GameTest {
             on { a -> val e = MotionEvent.obtain(t, SystemClock.uptimeMillis(), act, (x + (toX - x) * k) * a.root.width, (y + (toY - y) * k) * a.root.height, 0); e.source = InputDevice.SOURCE_TOUCHSCREEN; a.dispatchTouchEvent(e); e.recycle() }; SystemClock.sleep(16) }
     }
 
-    private fun hello(name: String) { val t = SystemClock.elapsedRealtime(); until("the page says hello", 600) { on { it.router.open } }; Log.i(TAG, "$name: hello after ${(SystemClock.elapsedRealtime() - t) / 1000} s"); until("the title", 120) { js("!!window.gong?.ready") == true }; SystemClock.sleep(1500); picture(name) }
+    private fun hello(name: String) { val t = SystemClock.elapsedRealtime(); held = view(); up = false; until("the page says hello", 600) { on { it.router.open } }; held = view(); up = true; Log.i(TAG, "$name: hello after ${(SystemClock.elapsedRealtime() - t) / 1000} s"); until("the title", 120) { js("!!window.gong?.ready") == true }; SystemClock.sleep(1500); picture(name) }
 
     private fun fight(seconds: Int) { js("gong.fight('metronomo');0"); until("the fight begins", seconds) { if (js("gong.mode") == "intro") swipe(0.5f, 0.5f, 0.5f, 0.5f); js("gong.mode") == "fight" } }
     /** The page asks the age, once: «under 14» keeps consent and ads away from this test, which has to go the same way without a network. */
@@ -109,10 +121,10 @@ class GameTest {
 
     // ---- what ends in the table of the run ---------------------------------------------------------------
     private fun note(what: String, much: String) { Log.i(TAG, "$what: $much"); numbers.appendText("$what | $much\n") }
-    /** What the app and the process that holds its page weigh in the memory (PSS). */
+    /** What the app and the process that holds its page weigh in the memory (PSS). --local: the system counts by itself. Without it the process has to answer too, and that alone brought the page of Android 14 down (its web view is of 2023), in the run 52484551991. */
     private fun memory(at: String) {
-        fun mb(pid: String): Int { repeat(3) { Regex("TOTAL PSS:\\s+(\\d+)").find(shell("dumpsys meminfo $pid"))?.let { return it.groupValues[1].toInt() / 1024 }; SystemClock.sleep(1000) }; return 0 }
-        val page = shell("ps -A -o PID,NAME").lines().filter { "sandboxed_process" in it }.map { it.trim().substringBefore(' ') }; note("memoria $at", "app ${mb("${Process.myPid()}")} MB, pagina ${page.sumOf(::mb)} MB")
+        doing = "how much memory, $at"; fun mb(pid: String): Int { repeat(3) { Regex("TOTAL PSS:\\s+(\\d+)").find(shell("dumpsys meminfo --local $pid"))?.let { return it.groupValues[1].toInt() / 1024 }; SystemClock.sleep(1000) }; return 0 }
+        val page = shell("ps -A -o PID,NAME").lines().filter { "sandboxed_process" in it }.map { it.trim().substringBefore(' ') }; val much = "app ${mb("${Process.myPid()}")} MB, pagina ${page.sumOf(::mb)} MB"; still(); note("memoria $at", much)
     }
 
     // ---- another phone -----------------------------------------------------------------------------------
@@ -182,7 +194,7 @@ class GameTest {
         // Saved, and then the system takes the page away: it comes back by itself, with that very save, and finds the phone as it is now.
         p.hot = 1
         js("oathNative.postMessage(JSON.stringify({v:1,id:0,op:'app.save',a:{data:JSON.stringify({...JSON.parse(__oathHost.save),n:5000,name:'Dopo'})}}));0"); until("the save is on the disk", 30) { career.readText().contains("\"Dopo\"") }
-        val old = view(); assertNotNull(old); assertTrue(WebViewFeature.isFeatureSupported(WebViewFeature.GET_WEB_VIEW_RENDERER) && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_VIEW_RENDERER_TERMINATE)); Log.i(TAG, "the test takes the page away"); on { WebViewCompat.getWebViewRenderProcess(old!!)!!.terminate() }
+        val old = view(); assertNotNull(old); assertTrue(WebViewFeature.isFeatureSupported(WebViewFeature.GET_WEB_VIEW_RENDERER) && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_VIEW_RENDERER_TERMINATE)); Log.i(TAG, "the test takes the page away"); held = null; on { WebViewCompat.getWebViewRenderProcess(old!!)!!.terminate() }
         until("another page", 60) { view().let { it != null && it !== old } }; hello("08-dopo-la-caduta"); assertEquals(null, js("window.__mark")); assertEquals("Dopo", js("JSON.parse(__oathHost.save).name")); assertEquals("Dopo", js("gong.career.s.name")); assertFalse(on { it.isFinishing }); assertEquals("a little warmer than before", Rules.heat(p.hot), js("__oathHost.heat.k"))
 
         // The same page on other phones. It must never start again: here that costs minutes, and a player would lose his fight.
