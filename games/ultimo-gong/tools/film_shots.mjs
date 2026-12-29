@@ -21,9 +21,9 @@ const punch = (b, type, side) => [on(b) - LAG[type + side], `m.punch('${type}', 
 /** A straight of the opponent, and the step to the side that lets it go by, just before a blow that lands on step b. */
 const slip = (b) => [[on(b) - 0.83, "m.throwPunch(m.f, 'straight', 'R', { tell: 0.48 })"], [on(b) - 0.57, 'm.evade(1)']];
 /** An exercise done as it asks: each punch, stride or turn of the rope at its moment. */
-const WELL = "const D = g.gym.game, n = D && D.next; if (n && n.at !== D.__at && D.t >= n.at) { D.__at = n.at; g.gym.command({ k: 'punch', type: n.type, side: n.side === 'A' ? 'L' : n.side }); }";
+export const WELL = "const D = g.gym.game, n = D && D.next; if (n && n.at !== D.__at && D.t >= n.at) { D.__at = n.at; g.gym.command({ k: 'punch', type: n.type, side: n.side === 'A' ? 'L' : n.side }); }";
 /** The moment of an exercise from which, lead seconds later, one of its notes is there on the first picture. late: seconds from the order to when it is seen; which: what is asked of that note. */
-const note = (late, which = 'true', lead = 0.6) => `() => { const D = window.gong.gym.game, n = D?.next; return !!n && D.t > 3 && (${which}) && n.at - D.t <= ${(lead - late + 1 / 120).toFixed(4)}; }`, HOOK = "n.j === 0 && n.type === 'hook' && n.side === 'L'"; // a series that begins with the left hook: it lands on the side that is seen
+export const note = (late, which = 'true', lead = 0.6) => `() => { const D = window.gong.gym.game, n = D?.next; return !!n && D.t > 3 && (${which}) && n.at - D.t <= ${(lead - late + 1 / 120).toFixed(4)}; }`, HOOK = "n.j === 0 && n.type === 'hook' && n.side === 'L'"; // a series that begins with the left hook: it lands on the side that is seen
 /** He goes down, and the count comes to six: again and again, until the camera of the count sees his face, and not the back of the one who waits. How a body falls is never the same twice. */
 const lies = async (g, m, type, side) => {
   for (let i = 0; i < 9; i++) {

@@ -161,7 +161,7 @@ Da **Carriera**, **Pugili** mostra chi hai già incontrato: modello che gira, mi
 | `store/` | La pagina di Google Play: testi in italiano e in inglese, bozze delle risposte alle domande di Google, icona, e la carriera con cui `tools/store_shots.mjs` fa le immagini |
 | `docs/` | [RAPPORTO-FINALE.md](docs/RAPPORTO-FINALE.md): che cosa c'è, come è stato provato, che cosa manca. Rapporto tecnico, comandi, un rapporto per ogni fase e il registro del progetto (`REGISTRO.md`). [NEGOZI.md](docs/NEGOZI.md): che cosa deve creare il proprietario per vendere, passo per passo. [PONTE.md](docs/PONTE.md): che cosa si dicono pagina, app e server. [PUBBLICITA.md](docs/PUBBLICITA.md): gli annunci e le loro regole. [ECONOMIA.md](docs/ECONOMIA.md): Monete, gemme e Coins in una pagina |
 | `tests/` | Prove automatiche e simulatore per il bilanciamento |
-| `tools/` | Programmi che generano modelli, mappamondo, maschere della pelle, manifesti, icone, immagini e filmato per i negozi, elenco dei file per giocare senza rete e progetto Xcode |
+| `tools/` | Programmi che generano modelli, mappamondo, maschere della pelle, manifesti, icone, immagini e filmato per i negozi, filmato con tutti i suoni da ascoltare, elenco dei file per giocare senza rete e progetto Xcode |
 
 ## Prove e bilanciamento
 
@@ -174,6 +174,7 @@ node tests/tour.mjs ios        # lo stesso, da solo: acquisti, rimborsi, video, 
 node tools/ready.mjs           # che cosa manca ancora per i negozi, e in quale file va
 node tools/store_shots.mjs     # le immagini per la pagina di Google Play, con le misure già controllate (serve Playwright). Le fanno anche le macchine di GitHub: .github/workflows/oath-store.yml
 node tools/film.mjs ~/film wide # il filmato per i negozi e per YouTube, fatto con il gioco: wide orizzontale, tall verticale, draft in piccolo (servono Playwright e ffmpeg). Quello buono lo fanno le macchine di GitHub: .github/workflows/oath-film.yml
+node tools/listen.mjs ~/suoni  # tutti i suoni del gioco uno dopo l'altro, numerati, in un filmato di meno di tre minuti da ascoltare sul telefono; con «musiche» in fondo, le altre musiche e i suoni più rari. In elenco.txt, per ogni numero, il nome che ha nel codice (servono Playwright e ffmpeg)
 ```
 
 `.github/workflows/oath-tests.yml` fa girare tutte le `*.test.mjs` su una macchina pulita di GitHub, a ogni push sul ramo di lavoro che tocca il gioco. Nel riepilogo dice quanti file, quante prove passate e quante fallite, e mette un segno accanto alla riga di ognuna che fallisce. Non pubblica e non spedisce niente.

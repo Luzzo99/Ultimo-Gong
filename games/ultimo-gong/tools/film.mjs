@@ -34,7 +34,7 @@ const KEY = 4; // to be changed when the pictures of the same shot are no longer
 
 /** In the page, after what shoot.mjs puts there: whatever would still go by the real clock goes by the one moved by hand. The timers that repeat; what CSS moves; and the sound, which is written on a tape as long as the shot:
  *  the tape stops at every picture, the game takes its steps, and what it plays then is heard from there. */
-const reel = () => {
+export const reel = () => {
   const H = new Map(), OAC = window.OfflineAudioContext, P = OAC.prototype, RATE = 48000, PRE = 0.25; let ids = 5e6; // PRE: a little of nothing before the tape begins, for the notes that chance puts a hair early
   window.setInterval = (f, ms = 0, ...a) => { const id = ++ids, go = () => { H.set(id, window.setTimeout(go, Math.max(1, ms))); f(...a); }; H.set(id, window.setTimeout(go, Math.max(1, ms))); return id; }; window.clearInterval = (id) => { window.clearTimeout(H.get(id)); H.delete(id); };
   // Until the clock is moved by hand nobody looks: the hall behind the title is not drawn, nor made ready for it, which would take as long as the rest of the loading. From then on the picture is the best that the game has, all of it from the first one, as a device that holds it has it
@@ -71,19 +71,22 @@ const reel = () => {
   };
 };
 
-const src = (f) => (/^\(g/.test(f) ? f : `(g, m, t) => { ${f} }`), sha = (x) => createHash('sha1').update(x).digest('hex').slice(0, 12), read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
+export const src = (f) => (/^\(g/.test(f) ? f : `(g, m, t) => { ${f} }`), sha = (x) => createHash('sha1').update(x).digest('hex').slice(0, 12), read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
 
 export const print = (i) => `${String(i + 1).padStart(4, '0')}.jpg`;
 /** Width and height of a jpeg, from its own header. A picture asked for behind the back of Playwright (Page.captureScreenshot in a session of one's own) has as many dots as the page has points, whatever the scale: a film of those would be a small one made large. */
 export const large = (b) => { for (let i = 2; i < b.length - 8; i += 2 + b.readUInt16BE(i + 2)) if (b[i + 1] >= 0xc0 && b[i + 1] <= 0xc3) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; return [0, 0]; };
 
 /** To where a shot begins, as its line in the table says. */
-async function reach(G, S) {
+export async function reach(G, S) {
   if (S.night) await G.enter(S.night); if (S.fight) { await G.fight(S.fight); await G.ring(S.ring); }
   if (S.drill) { await G.page('drill', S.drill); await G.until('the page of the exercise', () => !!document.querySelector('#ui [data-a="drillGo"]'), 40); await G.ev((v) => window.gong.do('drillGo', v, window.gong.ui.host), S.drill); await G.until('the exercise', () => window.gong.mode === 'drill' && window.gong.gym.game?.t > 0.1, 40); if (S.every) await G.ev((f) => { const E = (0, eval)(`(${f})`); window.__each = () => E(window.gong); }, src(S.every)); }
   if (S.page) await G.page(...S.page); if (S.hall) { await G.run(1); await G.ev(([shot, scene]) => { const L = window.gong.lobby, D = L.dir; L.frame(0, 0, 1, 1); /* nothing is written here: the whole screen, and not what the main page leaves free */ D.reel = 0; D.left = 99; D.go(shot, scene, true); }, S.hall); }
   if (S.then) await G.ev((s) => (0, eval)(`(async (g, m) => { ${s} })`)(window.gong, window.gong.bout?.match), S.then); if (S.until) await G.until(S.id, S.until, 60); if (S.run) await G.run(S.run);
 }
+
+/** The tape of what has been played since begin(), up to where nothing is heard any more, and what happened in it: put away in dir. o: how long it is. */
+export async function tape(G, dir, o) { const b = Buffer.from(await G.ev(() => window.__reel.end()), 'base64'), log = await G.ev(() => window.__reel.log); fs.writeFileSync(path.join(dir, 'sound.f32'), b); fs.writeFileSync(path.join(dir, 'shot.json'), JSON.stringify({ ...o, log })); return log; }
 
 /** One shot of the plan: its pictures, its sound and what happened in it. dir: where, for the pictures of this key and of no other; K: { view, scale }; stop(): true when it is time to leave the rest for another run. The pictures that are there already
  *  are not made again: the shot is played from its beginning all the same, without drawing them, and it is right only if everybody passes where he had passed the first time. Gives { done, made }. */
@@ -102,7 +105,7 @@ export async function shoot(browser, address, S, K, dir, { key = '', stop = () =
       const r = await p.screenshot({ type: 'jpeg', quality, caret: 'initial', timeout: 120000 }); if (`${large(r)}` !== `${size}`) throw new Error(`a picture of ${large(r).join('x')}, not of ${size.join('x')}`);
       fs.writeFileSync(`${file(i)}~`, r); fs.renameSync(`${file(i)}~`, file(i)); made++; spent += (Date.now() - t) / 1000; say(i + 1, spent / made);
     }
-    const tape = Buffer.from(await G.ev(() => window.__reel.end()), 'base64'), log = await G.ev(() => window.__reel.log); fs.writeFileSync(path.join(dir, 'sound.f32'), tape); fs.writeFileSync(path.join(dir, 'shot.json'), JSON.stringify({ n, lead, tail, log })); return { done: true, made, load, menu, each: spent / Math.max(1, made), log };
+    const log = await tape(G, dir, { n, lead, tail }); return { done: true, made, load, menu, each: spent / Math.max(1, made), log };
   } finally { await v.close(); }
 }
 
@@ -150,8 +153,8 @@ const CARD = `html, body, #ui { background: none !important; } #ui { overflow: h
   @media (orientation: portrait) { .saying { bottom: 21%; padding: .3rem 2.2rem .6rem 5.2rem; font-size: 4.2rem; } .saying b { font-size: 9.6rem; } .saying[data-look=high] { top: 12%; } .saying[data-look=end] { left: 0; right: 0; bottom: 6%; justify-content: center; text-align: center; font-size: 2.6rem; } }`;
 
 // ---- the sound ------------------------------------------------------------------------------------------------
-const db = (x) => 10 ** (x / 20), run = (cmd, args, more = {}) => { const r = spawnSync(cmd, args, { maxBuffer: 1 << 28, ...more }); if (r.status !== 0) throw new Error(`${cmd}: ${String(r.stderr || r.error).trim().split('\n').slice(-3).join(' | ')}`); return r; };
-const slow = (args) => run('nice', ['-n', '10', 'ffmpeg', '-hide_banner', '-nostats', '-loglevel', 'info', '-y', ...args]), floats = (f) => { const b = fs.readFileSync(f); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
+export const db = (x) => 10 ** (x / 20), run = (cmd, args, more = {}) => { const r = spawnSync(cmd, args, { maxBuffer: 1 << 28, ...more }); if (r.status !== 0) throw new Error(`${cmd}: ${String(r.stderr || r.error).trim().split('\n').slice(-3).join(' | ')}`); return r; };
+export const slow = (args) => run('nice', ['-n', '10', 'ffmpeg', '-hide_banner', '-nostats', '-loglevel', 'info', '-y', ...args]), floats = (f) => { const b = fs.readFileSync(f); return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
 /** How loud a file is to the ear, and how tall its highest crest between one sample and the next. */
 export function loudness(input) { const t = String(slow([...input, '-map', '0:a', '-af', 'ebur128=peak=true', '-f', 'null', '-']).stderr), last = t.slice(t.lastIndexOf('Summary:')); return { I: +/I:\s+(-?[\d.]+) LUFS/.exec(last)[1], peak: +/Peak:\s+(-?[\d.]+|-inf) dBFS/.exec(last)[1] }; }
 /** Everything that is heard: the sound of each shot from its cut to the next one, with what dies away under the shot that follows; the music below, that steps back for every blow. list: the shots, each with its dir and its log; sec: how long. */

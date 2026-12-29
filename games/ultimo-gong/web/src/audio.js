@@ -12,6 +12,8 @@ const bp = (fc, q, sr = SR) => {
   let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
   return (x) => { const y = b0 * (x - x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; };
 };
+/** A band that goes somewhere: as bp, but where it is, and how wide (k = 1 / q), can be another at every sample. */
+const band = (q) => { let a = 0, b = 0; return (x, fc, k = 1 / q) => { const g = Math.tan((Math.PI * fc) / SR), v = (a + g * (x - b)) / (1 + g * (g + k)), w = b + g * v; a = 2 * v - a; b = 2 * w - b; return v * k; }; };
 const dec = (t, d) => (t < 0 ? 0 : Math.exp(-t / d));
 const make = (sec, f, sr = SR) => { const a = new Float32Array(Math.floor(sec * sr)); f(a, a.length); return { a, sr }; };
 const each = (sec, f, sr = SR) => make(sec, (a, n) => { for (let i = 0; i < n; i++) a[i] = f(i / sr, i); fade(a); }, sr);
@@ -74,6 +76,20 @@ const PLACES = {
   a_gabbiano: () => { let ph = 0; const sr = 22050, c = bp(2600, 2, sr); return each(1.5, (t) => { const k = t % 0.5, on = t < 1.45 && k < 0.34 ? Math.sin((Math.PI * k) / 0.34) ** 0.7 : 0, f = 1050 + 700 * Math.sin(Math.PI * Math.min(1, k / 0.34)) - t * 90; ph += (TAU * f) / sr; return ((Math.sin(ph) + 0.5 * Math.sin(2 * ph) + 0.3 * Math.sin(3 * ph)) * 0.6 + c(air()) * 0.25) * on * (1 - t * 0.35); }, sr); },
   a_mare: () => { const sr = 22050, l = lp(420, sr), h = lp(1900, sr), b = lp(90, sr); return around(9, (t) => { const e = (0.5 + 0.5 * Math.sin((TAU * t) / 4.5 - 1.3)) ** 3, n = air(), x = l(n); return x * (0.5 + 0.7 * e) * 1.6 + (h(n) - x * 0.3) * e * 0.45 + b(n) * 1.2; }, sr); },
   a_aria: () => { const sr = 22050, l = lp(170, sr), m = bp(480, 0.6, sr); return around(6, (t) => { const n = air(); return l(n) * 2.2 + m(n) * 0.25 * (1 + 0.3 * Math.sin((TAU * t) / 6)) + Math.sin(TAU * 100 * t) * 0.03; }, sr); },
+};
+/** What a special move says when it starts, one for each family (see signs.js): over before the blow comes, even that of the quickest move. They are made for the speaker of a phone, which gives nothing under 300 Hz, and are told apart by how
+ *  many strokes they have, by where they are, and by which way they go. Each with the height that makes it as loud as the others. Made last of all: whatever is made after a sound that throws the dice gets other numbers. */
+const CALLS = {
+  // straight ahead: a breath drawn in between the teeth, nearer and narrower, that stops on a point
+  straight: [() => { const b = band(1), c = bp(3500, 2), k = bp(1700, 1.4), T = 0.186; return each(0.2, (t) => { const u = Math.min(1, t / T), n = air(), e = t < T ? 0.13 + 0.87 * u * u : dec(t - T, 0.0012); return Math.tanh(1.5 * (b(n, 1600 * 2.3 ** u, 1 - 0.6 * u) * e * 1.6 + (c(n) * 2.4 + k(n) * 2.4) * dec(t - T, 0.0045))) * Math.min(1, t / 0.004); }); }, 0.87],
+  // round: a skipping rope, or the hem of a robe, that comes past the ear: up, and away again
+  hook: [() => { const b = band(5), c = band(1.3), f = lp(55); return each(0.248, (t) => { const s = Math.sin((Math.PI * t) / 0.248), n = air(), fc = 520 + 1180 * s * s; return Math.tanh(1.5 * (b(n, fc) * 3 + c(n, fc * 0.8) * 0.45) * s ** 1.2 * (1 + 5 * f(air()))); }); }, 0.85],
+  // from below: air pushed up a tube, two octaves
+  upper: [() => { const a = band(11), b = band(8), c = band(1.5), l = lp(2500); let ph = 0; return each(0.266, (t) => { const u = t / 0.266, f = 370 * 4.3 ** (u ** 1.1), n = air(), m = l(n); ph += (TAU * f) / SR; return Math.tanh(1.6 * (a(m, f) * 4 + b(n, f * 3) * 1.2 + c(m, f * 1.5) * 0.3 + Math.sin(ph) * 0.06) * Math.min(1, t / 0.015) * (0.6 + 0.4 * u) * (u > 0.86 ? Math.cos(((u - 0.86) / 0.28) * Math.PI) : 1)); }); }, 0.85],
+  // down: a knock on a cask (three ways of the wood, that settle at once) and the air that goes out of it. More air than note, as in the one before: a note alone that slides is a toy
+  body: [() => { const a = band(5), b = band(3.5), c = band(2.2), l = lp(2600); let ph = 0; return each(0.24, (t) => { const f = 370 * (1 + 0.7 * dec(t, 0.009)), g = 370 + 520 * dec(t, 0.055), n = l(air()), e = 1 / (1 + (t / 0.12) ** 4); ph += (TAU * f) / SR; return Math.tanh(1.3 * ((Math.sin(ph) * dec(t, 0.055) * 0.55 + Math.sin(2.76 * ph) * dec(t, 0.028) * 0.4 + Math.sin(5.4 * ph) * dec(t, 0.012) * 0.3) * 0.7 + e * (a(n, g) * 5 + b(n, g * 2.7) * dec(t, 0.1) * 4.6 + c(n, g * 5) * dec(t, 0.04) * 3))) * (1 - dec(t, 0.003)); }); }, 0.755],
+  // more than one: the gloves on the edge of a table, five times, each sooner than the one before
+  blows: [() => { const H = [0, 0.046, 0.083, 0.112, 0.134], a = bp(1300, 1.3), b = bp(760, 1.6), l = lp(2600); return each(0.162, (t) => { const n = l(air()); let e = 0, w = 0; H.forEach((h, i) => { const q = t - h, k = q < 0 ? 0 : (0.56 + i * 0.11) * Math.min(1, q / SOON); e += k * dec(q, 0.004); w += k * dec(q, 0.01); }); return Math.tanh(1.7 * (a(n) * e * 8.5 + b(n) * w * 6.2)); }); }, 0.83],
 };
 const VARY = { hook: 3, upper: 3, jab: 4, heavy: 4, body: 3, block: 3, whoosh: 3, grunt: 4, step: 3, squeak: 2, board: 3 };
 
@@ -182,6 +198,7 @@ export function recipes() {
   add('i_voice', INST.voice, 0.7);
   for (const k of ['taiko', 'doum', 'tek', 'conga', 'cow', 'horn']) add('i_' + k, INST[k], 0.85);
   for (const k in PLACES) add(k, PLACES[k], 0.8);
+  for (const k in CALLS) add('call_' + k, ...CALLS[k]);
   return jobs;
 }
 
@@ -262,20 +279,24 @@ export class Sound {
   /** A finger on a volume: something of that kind is heard, at most every quarter of a second and once more where the finger stops. All of them moved together are the volumes of another career that has just been taken. */
   taste() { const k = this.moved, t = performance.now(); if (t - this.tried < 250) return; this.moved = null; if (k === 'sfx') this.play('tick', { v: 0.6 }); else if (k === 'amb') this.cheer(0.5); else return; this.tried = t; }
 
-  /** o: v volume, r rate, pan, at (delay), room (reverb send), bus: another way than that of the effects, and then it is of the place. Null: it is not heard now, and nothing has been made for it. */
+  /** o: v volume, r rate, pan, to (where it has gone by its end), at (delay), in (the seconds that there are for it: a longer one goes quicker), room (reverb send), bus: another way than that of the effects, and then it is of the
+   *  place. Null: it is not heard now, and nothing has been made for it. */
   play(name, o = {}) {
     if (this.log) this.log.push(name);
     const c = this.ctx, B = this.buf[name], far = !!o.bus && o.bus !== this.sfx;
     if (!c || !B || c.state !== 'running' || !(this.vol[far ? 'amb' : 'sfx'] > 0)) return null;
     let i = Math.floor(Math.random() * B.length); if (B.length > 1 && i === this.last[name]) i = (i + 1) % B.length; this.last[name] = i;
     const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime + (o.at || 0);
-    s.buffer = B[i]; s.playbackRate.value = (o.r || 1) * (o.exact ? 1 : 0.96 + Math.random() * 0.08); g.gain.value = o.v ?? 1;
-    s.connect(g); let tail = g;
-    if (o.pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = o.pan; g.connect(p); tail = p; }
+    let r = (o.r || 1) * (o.exact ? 1 : 0.96 + Math.random() * 0.08); if (o.in) r = Math.max(r, B[i].duration / o.in);
+    s.buffer = B[i]; s.playbackRate.value = r; g.gain.value = o.v ?? 1;
+    s.connect(g); s.g = g; s.end = t + B[i].duration / r; let tail = g;
+    if (o.pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = o.pan; if (o.to !== undefined) { p.pan.setValueAtTime(o.pan, t); p.pan.linearRampToValueAtTime(o.to, s.end); } g.connect(p); tail = p; }
     tail.connect(o.bus || this.sfx); if (o.room) { const w = c.createGain(); w.gain.value = o.room; tail.connect(w); w.connect(far ? this.sendAmb : this.send); }
     s.start(t);
     return s;
   }
+  /** What play() has given back is not wanted any more, if it is still heard: let down in a hundredth of a second, because cut short it would click. */
+  drop(s) { const t = this.ctx?.currentTime; if (!s || t >= s.end) return; s.g.gain.setTargetAtTime(0, t, 0.003); s.stop(t + 0.02); }
 
   // ---- crowd ------------------------------------------------------------------------------
   audience(on) { this.crowdOn = on; }

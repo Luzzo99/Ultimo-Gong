@@ -57,7 +57,8 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   «Effetti» o «Ambiente» sente subito un esempio, tranne quando l'incontro è in pausa, perché lì il suono è fermo. I suoni di prima sono
   identici. Provato con prove automatiche, in Chromium e nel motore di Safari su Linux: pagina nascosta, pubblicità, telefonata finta,
   primo tocco. **Nessuno li ha ancora ascoltati**, e su un iPhone vero non sono stati provati: volumi e timbri vanno giudicati a
-  orecchio.
+  orecchio. Per farlo senza giocare ci sono due filmati con i suoni uno dopo l'altro e numerati, ognuno con il volume che ha nel gioco
+  (nel secondo le altre musiche e i suoni più rari): li fa `node tools/listen.mjs`.
 - **L'incontro della carriera: potenziamenti, rialzata, ripresa**:
   - Potenziamenti in carriera: due al massimo in un incontro, all’angolo oppure dal segno in alto a sinistra (due tocchi, il primo dice che
     cosa dà e quanto costa). Il segno è fuori dalla zona dei pugni: provato a dieci misure di schermo. Un dito che parte dal segno e si muove
@@ -153,6 +154,14 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   Chromium a 390x844: una grande serata dal manifesto al gong, due mosse speciali, una finale fino alla pagina del risultato; l'angolo anche a
   320x568 e 844x390. Due controlli severi del 29 dicembre hanno portato altre correzioni: la tabella è in [GRAFICA.md](GRAFICA.md).
   **Mai visto su un telefono.** Prove: `tests/entrance.test.mjs`, `tests/evening.test.mjs`, `tests/signs.test.mjs`, `tests/wires.test.mjs`, `tests/start.test.mjs`.
+- **Un annuncio per ogni famiglia di mosse speciali**. Quando una mossa parte si sente che cosa sta per arrivare: un respiro che si chiude su un punto (diretto),
+  stoffa che gira da un lato all'altro (gancio), aria che sale (montante), un colpo sul legno e l'aria che scende (corpo), cinque tocchi sempre più vicini (serie).
+  Prima il suono era uno solo per tutte, e nel rumore dell'incontro si sentiva quasi sempre a colpo già arrivato. I cinque durano da 0,16 a 0,27 secondi e finiscono
+  prima del colpo, anche con il pugile più veloce; sotto le mosse finali ce n'è uno, piano. Si sentono anche in palestra, nella lezione che insegna la mossa, e dal vivo
+  una volta sola per ogni mossa, anche quando il server la fa ripartire. Li fa il programma, senza registrazioni. I suoni di prima sono identici, campione
+  per campione; il soffio del braccio, sotto un annuncio, scende a metà. Costano 197 kB di memoria e circa 32 millesimi di secondo di calcolo mentre il
+  gioco prepara i suoni. Regole e risultati degli incontri invariati. Le misure sono in [FIGHTFLOW.md](FIGHTFLOW.md#il-suono-di-ogni-mossa).
+  **Nessuno li ha ancora ascoltati.** Prove: `tests/calls.test.mjs`, `tests/sound.test.mjs`.
 - **Materiale per Google Play**: in `store/play` ci sono titolo, descrizioni e novità, in italiano e in inglese. Ogni numero che dicono, in cifre o in lettere, lo
   conta una prova dal codice, e quello che dipende da un interruttore sta tra parentesi quadre. [risposte.md](../store/play/risposte.md) ha
   le bozze delle risposte su età, dati, annunci e pubblico, ognuna con il posto del codice che la rende vera: le confermi tu.
@@ -229,7 +238,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 
 ## Provato
 
-- 1540 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- 1566 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
 - Le stesse prove girano su una macchina pulita di GitHub a ogni invio sul ramo di lavoro (`.github/workflows/oath-tests.yml`): la prima volta il 29 dicembre, sempre
   riuscite. Prima ancora, qui, su un'imitazione: una copia nuova, un utente senza privilegi, niente rete.
 - **Tre carriere intere**, dal primo giorno all'ultimo incontro, giocate da un giocatore automatico sulle macchine di GitHub (`tests/whole.mjs`,
