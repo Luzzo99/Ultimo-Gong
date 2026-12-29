@@ -203,6 +203,8 @@ final class Rehearsal {
           const at = () => ({ home: 'main page', career: 'Carriera', shop: 'Negozio' })[here()] || (G().bout ? 'fight' : G().mode);
           /** Something is still coming in or going out. What turns for ever does not count, nor what takes too long to be the change of a page. */
           const moving = () => performance.now() - (S.came ??= performance.now()) < 10000 && document.getAnimations().some((a) => a.playState === 'running' && a.effect?.getComputedTiming().endTime < 5000);
+          /** As long as the game is not there: what its first card says, and for how long the page has been at it. */
+          const card = () => { const t = one('#bootline')?.textContent; return `${t ? `«${t}», ` : ''}${Math.round(performance.now() / 1000)} s after it began`; };
           const page = (name) => {
             const p = here(); if (p !== name) return `the page is ${p || G().mode}`; if (one('#ui > .gone')) return 'the page of before is going away'; if (one('#ui .modal')) return 'there is a sheet over it'; return moving() ? 'it is still coming in' : '';
           };
@@ -250,7 +252,7 @@ final class Rehearsal {
             S.tell = () => { const odd = new Set(S.drawn.slice(0, first).map((f) => `${size(f.scene)} seen as ${f.aspect.toFixed(3)}`)); return [`turned, now it is ${lying ? 'lying' : 'standing'}, ${at()} | before: ${told(S.was)}; after: ${told(last)}; right ${tenth((S.right - S.turned) / 1000)} s after the phone, ${first ? `with ${first} pictures of another shape first: ${[...odd].join(', ')}` : 'from the first picture'}`]; }; return '';
           };
           const steps = {
-            title: () => (!G().ready ? 'the game is still being put together' : G().mode !== 'title' ? `the page is ${here() || G().mode}` : !one('#veil.off') || moving() ? 'the first card is still there' : ''),
+            title: () => (!G().ready ? `the game is still being put together: ${card()}` : G().mode !== 'title' ? `the page is ${here() || G().mode}` : !one('#veil.off') || moving() ? 'the first card is still there' : ''),
             menu: () => {
               const P = G().host.privacy, no = one('.modal.prv [data-v="say:child"]'); if (G().mode === 'title' && !S.sent) { S.sent = true; G().enter(); }
               if (no) no.click(); return no || (P.asks && !P.s.age) ? 'the question about the age has still to be answered' : page('home');
@@ -294,7 +296,7 @@ final class Rehearsal {
           return (step, p) => {
             try {
               window.__oathHold?.(step === 'still'); // as long as it is asked for nothing else
-              if (!G()?.stage || !G().ui) return 'wait\nthe page is still being read'; if (p.page && p.page !== id && !['faults', 'stop', 'still'].includes(step)) return 'wait\nthe page has started again';
+              if (!G()?.stage || !G().ui) return `wait\nthe page is still being read: ${card()}`; if (p.page && p.page !== id && !['faults', 'stop', 'still'].includes(step)) return 'wait\nthe page has started again';
               watch(); if (S.n !== p.n) { clearInterval(S.hand); S = { n: p.n, from: n, began: performance.now(), ...kept }; kept = null; }
               /** Once it is there, a picture a second is enough (GameViewController.light), and the processor is free for the test. */
               const wait = (why, quick = QUICK.includes(step)) => { window.__oathCalm = !quick; return `wait\n${why}`; }, why = steps[step](p); if (why) { S.there = undefined; return wait(why); }

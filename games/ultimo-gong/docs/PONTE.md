@@ -216,7 +216,8 @@ che è più grande di quello che si vede), `punches` (dieci secondi di incontro)
 `stand` (la finestra coricata, o rimessa dritta: lo fa l'app, e risponde quando la finestra ha la forma nuova), `lying` e `standing` (la pagina dopo che è stata girata: la risposta arriva dopo tre
 immagini di fila con la forma giusta), `mend` (se la forma non è venuta giusta: la pagina si misura di nuovo), `pause`, `faults`
 (i guasti che la pagina ha tenuto da parte), `stop`. Se un passo non arriva, la prova fallisce, scrive che cosa mancava e fotografa il telefono com'è: `mai-lying` è il telefono sdraiato con la pagina
-rimasta sbagliata, `mai-lay` quello che non si è girato. Una fotografia che si chiama «orizzontale» c'è solo se il telefono si è sdraiato davvero.
+rimasta sbagliata, `mai-lay` quello che non si è girato. Una fotografia che si chiama «orizzontale» c'è solo se il telefono si è sdraiato davvero. Se a mancare è il
+saluto, la prova dice a che punto è rimasta la pagina: la scritta della prima schermata e da quanti secondi ci lavora, oppure che non risponde.
 
 Altri due servono quando c'è qualcosa da chiedere al telefono stesso: chiudere l'app, metterne davanti un'altra, girare. Con `still` la pagina smette di disegnare, e risponde quando la scheda grafica
 ha finito l'ultima immagine e per un secondo non ne è arrivata un'altra; resta ferma finché le si chiede un altro passo, e allora riprende da dov'era. `go` è quel passo, quando non c'è altro da
