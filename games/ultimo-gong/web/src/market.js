@@ -164,7 +164,7 @@ export class Market {
       <div class="scroll">${this.held(w) ? `<p class="why bad">${T.online.wallet.debt}</p>` : ''}${this.about(w)}</div><div class="foot">${this.place(w)}${this.mine(w) ? this.acts(w) : this.costs(w)}</div>`];
   }
   /** Where it is good for something and where it is not: the only place that says so, on the card and before the yes. */
-  place(w, words = false) { const W = T.online.market.where, l = where(w), ring = l.includes('ring'), gym = l.includes('gym'), career = l.includes('career'); return words ? `<p class="small">${W.say(ring, gym, career)}</p>` : `<ul class="place" aria-label="${W.title}">${[[ring, W.ring], [gym, W.gym], [career, W.career], [false, W.multi]].map(([yes, t]) => `<li class="${yes ? 'yes' : 'no'}">${icon(yes ? 'check' : 'close')}<span>${t}</span></li>`).join('')}</ul>`; }
+  place(w, words = false) { const W = T.online.market.where, l = where(w), ring = l.includes('ring'), gym = l.includes('gym'), career = l.includes('career'), less = words && this.elsewhere(w); return words ? `<p class="small">${W.say(ring, gym, career)}</p>${less ? `<p>${less}</p>` : ''}` : `<ul class="place" aria-label="${W.title}">${[[ring, W.ring], [gym, W.gym], [career, W.career], [false, W.multi]].map(([yes, t]) => `<li class="${yes ? 'yes' : 'no'}">${icon(yes ? 'check' : 'close')}<span>${t}</span></li>`).join('')}</ul>`; }
   /** What it does, with its numbers. */
   about(w) {
     const M = T.online.market, R = T.roster, c = this.acc.career, note = (t) => `<p class="why">${t}</p>`;
@@ -186,8 +186,12 @@ export class Market {
   /** What there is to know about a technique before paying for it: who else teaches it, what it is really worth, that he knows it already, and what the shop of the career asks today for the same one, which is good there only. One that the career teaches for nothing has said so. */
   lore(w) {
     const M = T.online.market, C = this.app.career, note = (t) => `<p class="why">${t}</p>`, W = w.maestro ? waysTo((w.kind === 'move' ? MOVES : FINISHERS)[w.ref]).map(stop) : [], p = W.at(-1), at = p && [W.map((q) => esc(q.name) + (q === p ? '' : `», ${esc(q.city)}, oppure «`)).join(''), esc(p.city)], k = !C.lacks(w.ref);
-    const c = w.school || k || this.mine(w) ? null : C.price(w.ref), asks = c && !c.off ? [c.coins && T.pt(c.coins), c.gems && T.gm(c.gems)].filter(Boolean).join(' o ') : '';
-    return `${asks ? note(M.there(asks, c.div > division(C.s) ? c.div + 1 : 0)) : k && !w.school && !this.mine(w) ? note(M.known) : ''}${w.school ? note(M.school) : note(!p ? M.last : w.kind === 'move' ? M.master(...at) : M.lastFrom(...at))}`; // first what may keep him from paying: on a phone the end of the card is under the edge
+    const less = this.elsewhere(w); return `${less ? note(less) : k && !w.school && !this.mine(w) ? note(M.known) : ''}${w.school ? note(M.school) : note(!p ? M.last : w.kind === 'move' ? M.master(...at) : M.lastFrom(...at))}`; // first what may keep him from paying: on a phone the end of the card is under the edge
+  }
+  /** What the same move costs today in the shop of the career, if it is for sale there too; '' if not. On the card, and again where he says yes (place): on the smallest phones the card has to be scrolled, and nobody should pay without having read it. */
+  elsewhere(w) {
+    const C = this.app.career; if (!['move', 'finisher'].includes(w.kind) || w.school || this.mine(w) || !C.lacks(w.ref)) return ''; const c = C.price(w.ref), asks = c && !c.off ? [c.coins && T.pt(c.coins), c.gems && T.gm(c.gems)].filter(Boolean).join(' o ') : '';
+    return asks && T.online.market.there(asks, c.div > division(C.s) ? c.div + 1 : 0);
   }
   /** The ten stats before and after. */
   rise(was, now) { const M = T.online.market.kit; return `<div class="pad7"><div class="rates two up7">${STATS.map((k) => { const a = Math.round(was[k]), b = Math.round(now[k]), full = a >= 100; return `<div class="stat${b > a ? ' up' : ''}"><span>${T.stats[k]}</span><b class="mv"${b > a ? ` aria-label="${M.before} ${a}, ${M.after} ${b}"` : ''}>${b > a ? `${a}<u></u><i>${b}</i>` : full ? `${a}<small>${M.full}</small>` : a}</b><div class="ink"><s style="transform:scaleX(${b / 100})"></s><i style="transform:scaleX(${a / 100})"></i></div></div>`; }).join('')}</div></div>`; }
