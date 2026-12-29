@@ -8,7 +8,8 @@ import { BASE, Career, GEAR, SETS, TABS, tabOf } from '../web/src/career.js';
 import { division, DIVISIONS, goals, GOALS } from '../web/src/divisions.js';
 import { ECO } from '../web/src/economy.js';
 import { baseOf, STOPS } from '../web/src/world.js';
-import { FOES } from '../web/src/roster.js';
+import { foe, FOES } from '../web/src/roster.js';
+import { letters } from './letters.mjs';
 import { costOf, FINISH, FINISHERS, LEARNED, MOVES, waysTo } from '../web/src/specials.js';
 
 const { MoneyPages, SHELVES, shelfOf, wareName } = await import('../web/src/pages-money.js'), { does } = await import('../web/src/bits.js');
@@ -321,6 +322,18 @@ test('whoever has never fought is told the controls, not that they are new; whoe
   const news = (c) => { let html = ''; const o = Object.create(Ui.prototype); Object.assign(o, { signs: () => '', set: (h) => { html = h; } }); Object.defineProperty(o, 'c', { value: c }); o.news('go', 'x'); return html; };
   for (const [name, on] of [['hub', (c) => draw('hub', c)], ['news', news]]) { const a = plain(on(born())), b = plain(on(old)); assert.doesNotMatch(a, /Comandi nuovi|Adesso ogni lato/i, name); assert.match(a, /Ogni lato dello schermo è una mano/, name); assert.match(b, /Comandi nuovi/, name); assert.match(b, /Adesso ogni lato/, name); }
   const c = page('career', born()); assert.doesNotMatch(plain(c), /Comandi nuovi|Adesso ogni lato/); for (const k of ['swipe', 'flow', 'dual']) assert.equal(born({ [k]: true }).newcomer, false, k); assert.equal(born().newcomer, true);
+});
+test('the line of the next fight: a long one is written smaller, and no phone cuts a word of it', () => {
+  const em = letters('barlow-700'), css = ['menu', 'pages'].map((f) => fs.readFileSync(new URL(`../web/css/${f}.css`, import.meta.url), 'utf8')).join('\n'), all = (re) => [...css.matchAll(re)].map((m) => m.slice(1).map((x) => Number(x.replace(' ', '')))), rooms = all(/--room: (\d+)vw ([-+] [\d.]+)rem/g), big = all(/--big: ([\d.]+)rem/g).flat(), gap = all(/\.bill i \{[^}]*margin: 0 (\.\d+)em/g).flat(), [[least, per]] = all(/clamp\(([\d.]+)rem, calc\(\(var\(--room\)\) \/ \(\(var\(--n, 30\) - var\(--off, 0\)\) \* (\.\d+)\)\)/g);
+  assert.deepEqual([rooms.length, big.length, gap.length, least], [3, 2, 2, 1.1], 'on its feet, on its feet and very narrow, on its side; and never too small to be read'); const c = career({ won: STOPS.filter((x) => x.lv !== undefined).map((x) => x.id) }), said = [];
+  for (const p of STOPS.filter((x) => x.lv !== undefined && x.id !== 'it-title')) {
+    Object.defineProperty(c, 'goal', { value: { foe: foe(p.foe || p.field[0][0]), stop: p }, configurable: true }); const [, long, n, line] = page('career', c).match(/<p class="bill( long)?" style="--n:(\d+)">(.*?)<\/p>/), words = line.split('<i>/</i>').map((x) => plain(x).trim()); assert.equal(Number(n), words.join(' / ').length, p.id); assert.ok(!long || words.at(-2) === T.menu.rounds(p.rounds || foe(p.foe || p.field[0][0]).rounds), 'what a long one leaves out on its side is the rounds'); said.push(words[0]);
+    for (const [W, H] of [[320, 568], [360, 780], [375, 667], [390, 844], [412, 915], [430, 932], [768, 1024], [740, 360], [780, 360], [812, 375], [844, 390], [932, 430], [1024, 768]]) {
+      const rem = W >= 700 && H >= 561 ? 14 : 10, side = W > H, [vw, more] = rooms[side ? 2 : W <= 380 ? 1 : 0], room = (vw / 100) * W + more * rem, short = side && (long || W <= 740), l = short ? words.filter((_, i) => i !== words.length - 2) : words, px = Math.min(big[+side] * rem, Math.max(least * rem, room / ((n - (short ? 12 : 0)) * per)));
+      const w = px * (l.reduce((sum, x) => sum + em(x), 0) + (l.length - 1) * (em('/') + 2 * gap[+side])); assert.ok(w <= room + 0.5, `${words.join(' / ')} at ${W} by ${H}: ${w.toFixed(1)} in ${room.toFixed(1)}`);
+    }
+  }
+  assert.ok(said.includes('Torneo del Secondo Giro') && said.includes('Torneo delle Mille Lanterne'));
 });
 test('what a phone has shown covered or out of reach: the rules that keep it free', () => {
   const css = ['style', 'menu', 'pages', 'gym', 'market'].map((f) => fs.readFileSync(new URL(`../web/css/${f}.css`, import.meta.url), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, ''), rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), m[2]]), of = (q) => rules.filter(([s]) => s.split(',').some((x) => x.trim() === q)).map((r) => r[1]).join(';'), main = fs.readFileSync(new URL('main.js', SRC), 'utf8');
