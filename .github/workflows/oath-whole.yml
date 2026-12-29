@@ -1,6 +1,6 @@
 name: OATH, a whole career
 
-# giro: 2
+# giro: 3
 # To have a career played again from the first day to the last bell, change the number above and push: nothing else starts it.
 # It is played by games/ultimo-gong/tests/whole.mjs, by somebody who plays by himself, in real browsers without a graphics card: every fight that there is, and between one and the next the rewards, the gym, the shop and every page. What it looks for is what no short check can find: something that breaks only at a certain point of the career, a fight that never ends, memory that grows, something lost when the game is closed.
 # It takes hours, and the machines are free for a public repository. The pictures, one for each fight, go into a DRAFT release, that only whoever can write in this repository sees: nothing is published from here.

@@ -195,6 +195,17 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   (capitolo 17 del tuo documento). **Il primo giro su GitHub deve ancora esserci**: qui è stata provata tutta la strada con le pagine vere delle
   due versioni, una dopo l'altra sulla stessa memoria, dentro Chromium e con un Android finto. Anche con guasti messi apposta: chiave diversa,
   dati spariti, monete cambiate, risposta sull'età persa, app che si chiude da sola. Ogni volta ha detto quale. Prove: `tests/update.test.mjs`.
+- **Android, le prove che mancavano prima del negozio**. **Su GitHub nessuna delle quattro è ancora mai partita**, e qui non ci sono né Android né un telefono finto:
+  - Il pacchetto del negozio, aperto. Quello che si carica (`.aab`) non arriva a nessun telefono: il negozio ne tira fuori le app. Finora la copia accorciata
+    che si apriva nasceva da un'altra strada; adesso esce da un pacchetto fatto come quello, e il riassunto dice quanto pesa e quanto ne scarica un telefono. Circa 20 MB tutti e due,
+    misurati qui con lo strumento di Google su un pacchetto fatto con la nostra copia di prova. **Nessun telefono, nemmeno finto, ha ancora aperto l'app che ne esce.**
+  - Un telefono con poca memoria. Un terzo telefono finto, con Android 14 e 2 GB, fa la stessa strada di quello grande, e dice se per fare posto toglie la pagina
+    del gioco e se poi torna. Se è rosso, la copia per il tuo telefono esce lo stesso. **Se il gioco in 2 GB ci stia, non lo sa ancora nessuno.**
+  - Le pagine di memoria da 16 KB: dal 1° febbraio 2027 Google Play rifiuta gli aggiornamenti che non vanno bene per i telefoni che le usano. Il gioco ha una sola libreria di quel tipo, e
+    va bene. Il controllo è stato provato sull'app vera e su copie guastate apposta, e si rifà a ogni costruzione.
+  - Quando a fermarsi è tutto il telefono finto. Una volta l'aveva fermato un nostro disegno, quindi non vale più come scusa: la prova se ne accorge in tre minuti (allora ce ne mise
+    venticinque), scrive che cosa faceva la scheda grafica finta, si rifà su un altro telefono e resta rossa in ogni caso. **Vista solo contro comandi finti**, con i registri veri dei giri di prima.
+  - Che cosa si prova su quale telefono, e che cosa resta fuori: [android/README.md](../android/README.md#su-quali-telefoni-e-che-cosa-resta-fuori). Prove: `tests/android.test.mjs`.
 - **Senza comprare niente**: i 42 incontri che servono per arrivare all'ultimo li vince tutti, entro sei tentativi, un giocatore automatico di
   bravura normale senza niente addosso (`tests/deck.test.mjs`). Prima la prova si fermava al titolo mondiale e gli lasciava l'attrezzatura.
 
@@ -215,10 +226,19 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 
 ## Provato
 
-- 1535 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
-- `.github/workflows/oath-tests.yml` farà girare le stesse prove su una macchina pulita di GitHub, a ogni push sul ramo di lavoro. Lì non è ancora mai partito. L'abbiamo provato qui, su
-  un'imitazione: una copia nuova con un solo commit, un utente senza privilegi, la sua cartella vuota, niente rete durante le prove. 87 file, tutte le prove passate, nessuna saltata.
-- Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
+- 1540 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- Le stesse prove girano su una macchina pulita di GitHub a ogni invio sul ramo di lavoro (`.github/workflows/oath-tests.yml`): la prima volta il 29 dicembre, sempre
+  riuscite. Prima ancora, qui, su un'imitazione: una copia nuova, un utente senza privilegi, niente rete.
+- **Tre carriere intere**, dal primo giorno all'ultimo incontro, giocate da un giocatore automatico sulle macchine di GitHub (`tests/whole.mjs`,
+  `.github/workflows/oath-whole.yml`): in verticale, in orizzontale e nel motore di Safari. 95 incontri ciascuna, 95 vinti, 13 palazzetti, 62 avversari, nessun
+  errore del gioco. Il gioco è stato chiuso e riaperto ogni venti incontri, e due volte nel mezzo di un incontro. La memoria non cresce da un incontro all'altro.
+  Una è andata avanti fino ad aver vinto tutti gli 82 incontri diversi che ci sono. Chi gioca è un programma bravo: non dice niente su quanto è difficile.
+- **Tutte le pagine aperte e toccate a sei misure di schermo**, dal telefono più piccolo al tablet, e in due anche nel motore di Safari
+  (`.github/workflows/oath-look.yml`). Le dita sono simulate dal browser. Ha trovato difetti veri sui telefoni più piccoli girati di traverso: dalla carriera non si
+  arrivava alle divisioni, le ricompense e una riga del negozio uscivano dal vetro. Corretti.
+- **Tornare indietro**: una carriera nuova con 79 incontri, 31 oggetti e 1105 gemme, aperta con la versione che era sul sito il 28 dicembre, due incontri giocati lì,
+  e di nuovo in questa: al suo posto c'era tutto. Con la versione di prima non si vedono le tappe, le gemme e gli oggetti nuovi, ma non si perdono.
+- Prima di unire la grafica nuova: pezzi di carriera giocati da un giocatore automatico, con i tocchi del browser, in Chromium (390x844 e 844x390): carriera
   nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
   chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel
   motore di Safari su Linux, con tocchi simulati. Le gemme della rialzata erano state messe in borsa dalla prova. Mai su un telefono vero.
@@ -238,7 +258,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 - Passaggio dalla versione precedente a questa e uso senza rete dell'equipaggiamento: carriera conservata.
 - Pagine nuove, percorso di carriera, schede, esperienza, i quattro allenamenti nuovi e l'equipaggiamento nel motore di
   Safari (non su un iPhone vero).
-- Android e PC: solo avvio e combattimento, con dispositivi simulati.
+- Android: l'app intera su telefoni simulati (vedi [Android](../android/README.md)). PC: solo avvio e combattimento.
 
 ## Ultimi ritocchi alla grafica, 28 dicembre 2026 (online)
 
