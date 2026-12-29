@@ -1,7 +1,7 @@
 // The game made to fall on purpose, in a real browser, and opened again as anybody would do: the card that draws is taken away from it, the page is brought down, and then all the ends that are no falls at all. Nothing here says how a real telephone falls, only what the game does afterwards. It needs Playwright; each part takes
 // a few minutes where the processor draws:
 //   node tests/falls.mjs [card|page|ends|least|friend] [width] [height] [folder for the pictures]      ONLY=2,3: only these stories of the part (one that goes on from another needs that one too). BROWSER=webkit: what Safari is made of, without what only Chromium can do (page).
-// card: the card goes in the menu, in a fight, during a count, behind another app, while the game is being opened and in two windows at once; it is given back, or never; and once more when the picture is already the least one. page: the browser takes the page away in a fight, while the fight is being put together, before the title.
+// card: the card goes in the menu, in a fight, during a count, behind another app, while the game is being opened and in two windows at once; it is given back, or never; and once more when the picture is already the least one. Then a picture that only stands still, and he leaves. page: the browser takes the page away in a fight, while the fight is being put together, before the title.
 // ends: opened again, closed, left behind for an hour, a new version, closed while the page stands still, a computer whose browser is closed, an iPhone thrown away in the first seconds: not a point of the picture may change. least: «Minima» chosen by hand and after two falls, in every kind of place, then in every arena and every gym, and how long one picture takes beside «Leggera». friend: against somebody else, how soon he is in his place again. The clock of the page is ours, as in closed.mjs: a picture is drawn when one is asked for.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -93,6 +93,9 @@ const PARTS = {
       await p.touchscreen.tap(W / 2, H / 2); await landed(); b = await now(); is([b.step, b.pic, b.falls, /^card (start|menu) -1$/.test(b.last), b.words], [3, -1, 1, true, []], `after the touch, ${b.last}`); }); // the menu may have been drawn once under the sheet, or not
     await story('two windows with the game in them lose it together: both start again, and it is one fall', async () => {
       await fresh(); const one = p; a = await now(); await open(); const two = p; p = one; await lose(true); p = two; await lose(true); await landed(); b = await now(); is([b.step, b.falls, b.last], [1, 1, `card menu ${a.pic}`], 'the second'); p = one; await landed(); b = await now(); is([b.step, b.falls, b.pic], [1, 1, 1], 'the first'); await two.close(); });
+    await story('the picture only stands still, the page is alive, and he leaves as one leaves a frozen game: once it is nothing; again, before a fight has held, it is a fall', async () => {
+      const leave = async () => { await ring(); await ev(() => { window.__stood += 5000; }); /* five seconds in which nobody has asked for a picture */ await hide(true); await p.close({ runBeforeUnload: true }); await nap(500); await open(); return now(); };
+      await fresh(); a = await now(); b = await leave(); is([b.step, b.falls, b.mute, b.words, b.lean, b.pic, b.points], [0, 0, 1, [], false, a.pic, a.points], 'once'); b = await leave(); is([b.step, b.falls, b.last, b.words, b.set, b.lean], [1, 1, `still fight ${a.pic}`, ['fightBack', ...ALL], 'home specchio', true], 'twice'); });
   },
   async page() {
     let a, b; if (webkit) return console.log('     only Chromium can be told to bring a page down');

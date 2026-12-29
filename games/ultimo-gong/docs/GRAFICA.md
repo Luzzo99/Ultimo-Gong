@@ -372,7 +372,7 @@ Contro un amico non si ferma e non si aspetta niente, nemmeno con la Minima: la 
 ### Che cosa conta come blocco
 
 Mentre giochi, ogni cinque secondi e a ogni cambio di scena la pagina lascia un segno sul telefono; quando se ne va come si deve lo toglie. Se alla riapertura il segno c'è ancora, qualcosa è andato storto:
-o il gioco si è bloccato, o è stato chiuso in un modo che la pagina non ha potuto sentire. Un falso allarme toglierebbe grafica a chi non ha nessun problema. Per questo, nel dubbio, **la prima volta non succede
+o il gioco si è bloccato, o è stato chiuso in un modo che la pagina non ha potuto sentire. E se te ne vai mentre l'immagine è ferma il segno resta lo stesso: chi ha davanti un gioco piantato lo butta via proprio così. Un falso allarme toglierebbe grafica a chi non ha nessun problema. Per questo, nel dubbio, **la prima volta non succede
 niente**: si guarda se capita di nuovo.
 
 | Conta subito | Conta la seconda volta di seguito | Non conta |
@@ -380,7 +380,7 @@ niente**: si guarda se capita di nuovo.
 | La scheda grafica che smette di disegnare mentre guardi | Un segno rimasto mentre la scena si preparava. Se in quel momento la pagina è occupata, Chrome la chiude dopo mezzo secondo senza aspettare il saluto (visto) | La scheda grafica che smette dietro un'altra app, nei primi tre secondi dopo il ritorno, o quando un computer si risveglia. Appena aperto il gioco, la prima volta non conta; la seconda nello stesso minuto sì |
 | L'app che dice «la pagina di prima è sparita» ([PONTE.md](PONTE.md)) | Su iPhone, su un computer e nelle pagine aperte dentro un'altra app (Instagram, Facebook): un segno rimasto con l'immagine ferma da più di quattro secondi; oppure in un incontro, se le immagini erano in forte ritardo o se era cominciato da meno di 20 secondi | Chiudere, ricaricare, andare alla schermata Home, una versione nuova, l'app dimenticata per un'ora |
 | La stessa scheda che si riapre da sola entro 20 secondi, senza che la pagina di prima abbia salutato | All'apertura del gioco, sempre lì, serve la terza volta di seguito: con una rete lenta c'è chi si stanca e chiude | Su iPhone, su un computer e dentro un'altra app, un segno rimasto e nient'altro: chi butta via l'app dall'elenco, o chiude il browser intero, può farlo senza che la pagina lo senta. Finisce solo nel rapporto, «Chiuso senza saluto» |
-| Su Android, ogni altro segno rimasto: lì il browser avvisa la pagina prima di chiuderla | | La batteria quasi finita, dove il browser la dice. Un'altra scheda del gioco ancora aperta. Due finestre che perdono insieme l'immagine sono un blocco solo |
+| Su Android, ogni altro segno rimasto: lì il browser avvisa la pagina prima di chiuderla | Andarsene, chiudere o ricaricare con l'immagine ferma da più di quattro secondi, o entro tre secondi da quando si è rimossa. Su qualunque telefono: può essere stato un blocco, o solo un momento lento | Un caricamento lungo, la pausa, un'immagine ferma dietro un'altra app. Se torni e l'immagine si muove di nuovo, è come se non fosse successo. La batteria quasi finita, dove il browser la dice. Un'altra scheda del gioco ancora aperta. Due finestre che perdono insieme l'immagine sono un blocco solo |
 
 «Di seguito» vuol dire senza che in mezzo quel tipo di scena abbia retto: bastano venti secondi, cinque sulla mappa, e per l'apertura vedere il titolo. Un telefono che si è già bloccato in quel tipo di
 scena non ha più il beneficio del dubbio, e lì conta subito.
@@ -451,7 +451,8 @@ ferma a caricare, un iPhone che la butta via mentre l'incontro si prepara, un co
 
 Questa parte è stata poi riletta da capo da qualcun altro, cercando due cose: **falsi allarmi e blocchi che passano**. Ne ha trovati di tutti e due i tipi; sono stati corretti, e ognuno ha adesso la sua prova. I falsi allarmi: un
 computer dove si chiudeva il browser intero passava alla Minima in due volte; un iPhone buttato via durante un caricamento era contato subito; due finestre con il gioco facevano due blocchi di uno; un
-computer appena risvegliato sembrava fermo. I blocchi che passavano: con la Minima, se l'immagine si perdeva un attimo prima del titolo restava una figura ferma, senza una parola. La scheda grafica è
+computer appena risvegliato sembrava fermo. I blocchi che passavano: con la Minima, se l'immagine si perdeva un attimo prima del titolo restava una figura ferma, senza una parola; e chi se ne andava con l'immagine
+ferma, perché il telefono si era piantato per qualche secondo, ritrovava ogni volta la stessa grafica pesante (rifatto davvero, fermando per sette secondi il programma che disegna). La scheda grafica è
 stata tolta anche in 20 momenti diversi del gioco (dall'angolo alla mappa, dalla corsa al negozio), e il programma che disegna è stato ucciso davvero cinque volte di seguito: la carriera non ha perso
 niente, e il gioco non riparte mai all'infinito.
 
