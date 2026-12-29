@@ -166,7 +166,8 @@ annuncia con un suono suo, che finisce prima del colpo. **Il suono dice che cosa
 - Il soffio che accompagna ogni pugno, sotto un annuncio, scende a metà. Gli altri suoni non sono cambiati.
 - Li fa il programma, senza registrazioni. Seguono il volume **Effetti**: a zero non si sentono.
 
-Le misure, prese da come escono dal gioco e poi senza tutto quello che sta sotto i 300 hertz, cioè come dall'altoparlante di un telefono:
+Le misure valgono per Chromium, il motore di Chrome e dell'app Android. Sono fatte sui suoni come escono dal gioco, e poi di nuovo senza tutto
+quello che sta sotto i 300 hertz, cioè come dall'altoparlante di un telefono:
 
 - hanno quasi la stessa forza, entro 1,7 decibel l'uno dall'altro, e mai più di quella che aveva il suono di prima;
 - stanno sotto il colpo che segue: di 8-12 decibel, di 4-5 sotto il primo colpo di una serie, che è leggero;
@@ -175,9 +176,9 @@ Le misure, prese da come escono dal gioco e poi senza tutto quello che sta sotto
 - un ascoltatore fatto di calcoli, che ha imparato i cinque annunci, li sente in mezzo a un incontro e dice quale famiglia è: indovina da 98 a
   100 volte su 100 con le mie mosse, da 95 a 98 con quelle dell'altro.
 
-**Nessuno li ha ancora ascoltati.** I numeri dicono che sono diversi, non che sono belli, e un calcolo non è una persona. E tra la partenza e
-il colpo passano da 0,17 a 0,31 secondi, meno ancora con un pugile veloce: chi la riceve capisce che mossa è, ma quasi mai fa in tempo a
-decidere che cosa fare.
+**Nessuno li ha ancora ascoltati**, e non sono stati provati su un telefono vero né in Safari. I numeri dicono che sono diversi, non che sono
+belli, e un calcolo non è una persona. E tra la partenza e il colpo passano da 0,17 a 0,31 secondi, meno ancora con un pugile veloce: chi la
+riceve capisce che mossa è, ma quasi mai fa in tempo a decidere che cosa fare.
 
 ## Come è fatto
 
