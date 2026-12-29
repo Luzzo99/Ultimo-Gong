@@ -12,7 +12,7 @@ import { hasteOf, newPair, watch } from './pair.js';
 import { ADA, LOOKS } from './looks.js';
 import { Fx, shine, signal } from './fx.js';
 import { cutAt, damageAt, FACE_UV, healFace } from './skin.js';
-import { aside, bedside, beside, between, cutBack, Follow, hand, inside, ride, room, sceneOver, seat, upright, veil, within } from './camera.js';
+import { aside, bedside, beside, between, cutBack, Follow, hand, inside, lost, ride, room, sceneOver, seat, upright, veil, within } from './camera.js';
 import { reveal } from './stage.js';
 import { Entrance } from './entrance.js';
 import { Still } from './still.js';
@@ -448,7 +448,7 @@ export class Bout {
   }
   direct(real, dt) {
     const e = this.eye, c = this.c, w = this.wide, m = this.match, K = this.set.shake ?? 1;
-    let sp = 6.5;
+    let sp = 6.5, keep = null;
     if (this.mode === 'intro') {
       const t = this.t, S = this.show, cut = (k, ev) => { if (this.shot === k) return; this.shot = k; e.cut(); if (ev) this.on({ ev, who: k.at(-1) }); if (ev === 'enter') this.arena.lone(1, 5, 0.05); const L = this.arena.boards, d = ev === 'faceoff' && L?.[k.at(-1)]; if (d) L.say(d.name, d.sub, d.color, undefined, true); }; // the wall behind a face has its name
       if (t < S.ready) { const k = S.shoot(t, w, e); cut(k, { face: 'faceoff', walk: 'enter' }[k.slice(0, 4)]); sp = 9; } else {
@@ -478,7 +478,7 @@ export class Bout {
       } else if (C.k === 'down') {
         const T = this.who(C.who), W2 = this.who(C.who === 'p' ? 'f' : 'p').F.rig.anchor.head, down = T.an.fall && !T.an.fall.up, body = down ? t3.copy(T.an.fall.rag.at('chest')).lerp(T.an.fall.rag.at('top'), 0.5) : T.F.rig.anchor.body;
         if (down) { const p = T.an.fall.rag.at('top'); C.v = Math.max(C.h ? C.h.distanceTo(p) / Math.max(real, 0.001) : 9, (C.v || 0) * Math.exp(-real * 12)); (C.h ||= p.clone()).copy(p); }
-        if (C.t < 2.35 || (down && !C.cut2 && C.t < 2.95 && (C.v > 0.4 || !(T.an.fall.way || this.match.count?.tko)))) { // the fall, until his head lies still and it is known where he will come up: past the shoulder of the one who hit, more from the side on a wide screen
+        if (C.t < 2.35 || (down && !C.cut2 && C.t < 3.5 && (C.v > 0.4 || !(T.an.fall.way || this.match.count?.tko)))) { // the fall, until his head lies still and it is known where he will come up: past the shoulder of the one who hit, more from the side on a wide screen
           const r = lerp(3.05, 2.75, w), off = lerp(0.60, 1.20, w), way = C.yaw + (C.who === 'p' ? Math.PI : 0);
           const at = (C.at ||= { x: c.x, z: c.z, ...stand(c.x, c.z, r, [0, 0.25, 0.5, 0.8, 1.1, -0.2].flatMap((v) => [[way + C.side * (off + v), Math.abs(v)], [way - C.side * (off + v), Math.abs(v) + 0.05]]), 0.45, hidden(c, way)) }), a = at.a + C.side * C.t * 0.06 + (C.go ||= 0), q = lerp(0.92, 0.75, w);
           t1.set(inside(at.x + Math.sin(a) * at.d), 0.80 + (r - at.d) * 0.7, inside(at.z + Math.cos(a) * at.d));
@@ -490,10 +490,10 @@ export class Bout {
           t1.set(inside(at.x + Math.sin(at.a) * at.d), 0.95 + (r - at.d) * 0.5, inside(at.z + Math.cos(at.a) * at.d)); t2.set(q.x, Math.max(0.45, h.y * 0.56) - (C.who === 'p' ? lerp(0.12, 0, w) : 0), q.z); // the middle of him: on his hands and knees he is long
           const top = Math.max(h.y, lerp(h.y, 1.66 * T.F.rig.scale, T.an.fall ? clamp((T.an.fall.up - 0.1) / 0.7) : 1)); // it goes up a little before him
           C.far ??= Math.hypot(W2.x - t1.x, W2.z - t1.z) > at.d; const H = { x: h.x, y: top, z: h.z }; e.aim(t1, t2, f + upright(t1, t2, f, C.far ? [H, W2] : [H], lerp(0.74, 0.60, w))); sp = 4.6; // the other one, when he is in the picture
-          if (first && (!C.at2 || [0, 0.25, 0.5, 0.75].some((k) => veil({ x: lerp(e.p.x, t1.x, k), z: lerp(e.p.z, t1.z, k) }, W2, q) > 0))) e.cut(); // not a flight from above, where the page of the KO was, nor one past the one who waits: he would sweep over the picture
+          if (first && (!C.at2 || lost(e.p, e.l, t1, t2, W2, h, Math.atan(Math.tan(f * Math.PI / 360) * this.stage.aspect) * 0.9))) e.cut(); // not a flight from above, where the page of the KO was, nor one that loses him on the way
         } else { // the count: beside the face of the one on the canvas, or above it, the other one waiting in the distance (the player lies higher, above the thumb pads)
           const { J, p: P, q: { head: Q } } = T.F.rig, h = (C.top ||= V()).subVectors(J.headTop, J.head).applyQuaternion(Q).add(P.head), up = h.y - (C.lay = Math.min(C.lay ?? 9, h.y)), q = this.spot(C), A = this.stage.aspect, low = C.who === 'p', at = (C.at2 ||= bedside(h, t1.set(0, 0, 1).applyQuaternion(Q), t2.set(0, 1, 0).applyQuaternion(Q), { x: q.x, y: W2.y, z: q.z }, w, C.side, A, low, null, W2, T.an.fall.way?.will(V())).at), S = bedside(t3.copy(h).setY(h.y - up * 0.8), null, null, W2, w, C.side, A, low, at); // he comes up in the picture, not the picture with him
-          t1.copy(S.p); t1.y += (C.t - 2.35) * 0.012; t2.copy(S.l); e.aim(t1, t2, S.fov, C.side * 0.03); if (!C.cut2) { C.cut2 = C.t; e.cut(); } sp = lerp(6, 2.5 + 4 * clamp(T.an.fall.way?.p || 0), clamp(C.t - C.cut2)); // whoever comes to is followed
+          t1.copy(S.p); t1.y += (C.t - 2.35) * 0.012; t2.copy(S.l); e.aim(t1, t2, S.fov, C.side * 0.03); if (!C.cut2) { C.cut2 = C.t; e.cut(); } sp = lerp(6, 2.5 + 4 * clamp(T.an.fall.way?.p || 0), clamp(C.t - C.cut2)); keep = { foe: T.F.rig.anchor.head }; // whoever comes to is followed, and does not run out of the picture
         }
         this.lightYaw = Math.atan2(t1.x - t2.x, t1.z - t2.z);
         // The one who is still up goes to wait where there is room, his eyes on the other.
@@ -522,7 +522,7 @@ export class Bout {
     else { this.gameCam(real); if (this.steerT > 0) { this.steerT -= real; sp = 18; } }
     this.wasCine = !!C;
     if (m.phase === 'fight') this.free = false;
-    e.update(real, sp, K, C || this.free ? null : { foe: this.b.fall ? null : this.B.rig.anchor.head, me: this.a.fall ? null : this.A.rig.p.chest });
+    e.update(real, sp, K, C || this.free ? keep : { foe: this.b.fall ? null : this.B.rig.anchor.head, me: this.a.fall ? null : this.A.rig.p.chest });
   }
 
   resize() { this.eye.cam.aspect = this.stage.aspect; this.eye.cam.updateProjectionMatrix(); }

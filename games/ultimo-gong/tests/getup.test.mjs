@@ -137,41 +137,45 @@ test('whoever is not let go on does not move; when the count is lost he sinks ba
 // ---- the real fight, without pictures: the rules, the bodies and the eye of the game
 const { Bout, Eye } = await import('../web/src/bout.js'), { foe: rival } = await import('../web/src/roster.js'), LOOK = { gloves: { main: '#cc2211' } }, nothing = new Proxy({}, { get: () => () => {} }), SIZES = [[390, 844], [844, 390]], BLOWS = [['straight', 'R'], ['hook', 'L'], ['hook', 'R'], ['upper', 'L'], ['body', 'L'], ['body', 'R']];
 const man = (id) => Object.assign(body(id), { group: new THREE.Group(), look: LOOK, skinMat: { map: { image: [3, 1, 4] }, userData: { u: { uSweat: { value: 0.7 }, uFlush: { value: 0.2 } } } } });
-/** Who: 'p' or 'f' goes down from this blow, in a fight that has just begun. at: when the other one will be up. */
-function floor(who, id, [type, side], { size: [w, h] = SIZES[0], at = 5, seed = 1, rescue = false } = {}) {
+const ROPES = [[2.15, -0.4, 1, -0.2], [2, 2, 1.15, 1.2], [-0.6, -2.15, 0.4, -1.6], [-2, -2, -2.1, -0.8], [-2.1, 0.4, -1, 0.3], [1.4, 2.15, 0.3, 2], [2.1, 1.1, 1.3, 0.3]]; // near the ropes, or in a corner: where he is, and where the other one is
+/** Who: 'p' or 'f' goes down from this blow, in a fight that has just begun. at: when the other one will be up. spot: one of those, or in the middle of the ring. */
+function floor(who, id, [type, side], { size: [w, h] = SIZES[0], at = 5, seed = 1, rescue = false, spot = null } = {}) {
   let r = seed; const chance = Math.random; Math.random = () => (r = (r * 48271) % 2147483647) / 2147483647; const A = man('p_nino'), arena = { A: { sat: 1, ring: { words: ['A', 'B'] } }, crowd: { cheer() {} }, boards: null, dim: 1, lights() {}, lone() {}, frenzy() {}, clear() {}, enter() {}, update() {} };
   const b = new Bout({ host: { scene: new THREE.Scene(), A, a: new Animator(A, { style: 'p_nino', seed: 1 }), fx: nothing, eye: new Eye(w / h) }, body: man(id), second: man('ada'), stage: { aspect: w / h, tier: 1, fx: { soft: 0 } }, arena, foe: { ...rival(id), look: LOOK }, player: { id: 'p_nino', look: LOOK, name: 'Nino Ferraro', stats: { power: 3, speed: 3, wind: 3, chin: 3 }, perks: [] }, set: {}, seed, on: () => {} });
-  Object.assign(b, { bodyFx() {}, glow() {} }).fight(); const m = b.match; m.rescue = rescue; m.ai.wait = 99; for (let i = 0; i < 60; i++) b.update(1 / 60); m.knockdown(m[who], { type, side }); m.count.at = who === 'f' ? at : 99; Math.random = chance; return Object.assign(b, { T: who === 'p' ? b.a : b.b, me: m[who] });
+  Object.assign(b, { bodyFx() {}, glow() {} }).fight(); const m = b.match; m.rescue = rescue; m.ai.wait = 99; if (spot) { const [x, z, X, Z] = spot, y = Math.atan2(X - x, Z - z); m.set(who, x, z, y); m.set(who === 'p' ? 'f' : 'p', X, Z, y + Math.PI); } for (let i = 0; i < 60; i++) b.update(1 / 60); m.knockdown(m[who], { type, side }); m.count.at = who === 'f' ? at : 99; Math.random = chance; return Object.assign(b, { T: who === 'p' ? b.a : b.b, me: m[who] });
 }
 /** On with it, sixty pictures a second, until each(b, i) says false. taps: his thumbs, one after the other, from this moment of the count on. */
 function on(b, sec, each = () => {}, taps = 99) { const m = b.match; for (let i = 0; i < sec * 60; i++) { if (i % 9 === 0 && m.count?.t > taps) m.tap(i % 2 ? 'L' : 'R'); b.update(1 / 60); if (each(b, i) === false) return; } }
 /** How far his head is from the middle of the picture: 1 is the rim. */
 const rim = (b) => { const c = b.eye.cam; c.updateMatrixWorld(); t1.copy(b.T.rig.anchor.head).project(c); return Math.max(Math.abs(t1.x), Math.abs(t1.y)); };
+/** The one who waits stands between the eye and his head. */
+const masked = (b) => { const h = b.T.rig.anchor.head, o = (b.T === b.a ? b.b : b.a).rig.anchor.head, e = b.eye.cam.position, x = h.x - e.x, z = h.z - e.z, u = clamp(((o.x - e.x) * x + (o.z - e.z) * z) / (x * x + z * z)); return u > 0 && u < 1 && Math.hypot(e.x + x * u - o.x, e.z + z * u - o.z) < 0.2; };
+const LOST = { p: [['metronomo', ['hook', 'R'], 1, 2], ['metronomo', ['body', 'R'], 1, 4], ['cemento', ['straight', 'R'], 13, 0], ['colibri', ['hook', 'R'], 13, 4]], f: [['metronomo', ['hook', 'L'], 5, 0], ['cemento', ['hook', 'L'], 1, 4], ['grattacielo', ['hook', 'R'], 5, 2], ['colibri', ['straight', 'R'], 9, 0], ['cemento', ['hook', 'L'], 13, 4]] }; // near the ropes, blow, seed and place: a camera that flew to him, or came after him too late, lost his head there
 test('the real fight: the bar of the player and the last second of the other one are seen on the body, the picture keeps his head, upright and on its side, and at the end he stands where the rules want him', () => {
-  for (const who of ['p', 'f']) for (const size of SIZES) for (const [i, blow] of BLOWS.entries()) {
-    const id = ['metronomo', 'cemento', 'colibri', 'grattacielo'][i % 4], b = floor(who, id, blow, { size, seed: 1 + (i % 3) * 4 }), m = b.match, T = b.T, yaw = T.base.yaw, why = `${who === 'p' ? 'the player' : id}, ${blow.join(' ')}, ${size.join(' by ')}`; let far = 0, came = 0, up = 0, over = false, spot = null;
+  for (const who of ['p', 'f']) for (const size of SIZES) for (const [id, blow, seed, place] of BLOWS.map((blow, i) => [['metronomo', 'cemento', 'colibri', 'grattacielo'][i % 4], blow, 1 + (i % 3) * 4]).concat(LOST[who])) {
+    const b = floor(who, id, blow, { size, seed, spot: ROPES[place] }), m = b.match, T = b.T, yaw = T.base.yaw, why = `${who === 'p' ? 'the player against ' : ''}${id}, ${blow.join(' ')}, ${place >= 0 ? 'near the ropes, ' : ''}${size.join(' by ')}`; let far = 0, came = 0, up = 0, hid = 0, over = false, spot = null;
     on(b, 14, () => {
-      const C = m.count; if (!C) { over = true; return false; } if (C.up) { up++; spot = { x: T.base.x, z: T.base.z }; } else came = Math.max(came, T.fall.way?.p || 0);
+      const C = m.count; if (!C) { over = true; return false; } if (C.up) { up++; if (masked(b)) hid++; spot = { x: T.base.x, z: T.base.z }; } else came = Math.max(came, T.fall.way?.p || 0);
       if (C.up || (T.fall.way?.p > 0.05 && b.cine.cut2 && b.cine.t - b.cine.cut2 > 1)) far = Math.max(far, rim(b)); assert.ok(C.up || C.t < 2.6 || T.fall.way, `${why}: ${C.t.toFixed(1)} s after the blow he has not come to`);
     }, 2.6);
-    assert.ok(came > 1 && came <= 3, `${why}: the count is seen on him (${came.toFixed(2)})`); assert.ok(far < 0.97, `${why}: his head is ${far.toFixed(2)} from the middle of the picture`); assert.ok(over && !T.fall && Math.abs(up / 60 - 1.7) < 0.1, `${why}: up after ${(up / 60).toFixed(2)} s`);
+    assert.ok(came > 1 && came <= 3, `${why}: the count is seen on him (${came.toFixed(2)})`); assert.ok(far < 0.97, `${why}: his head is ${far.toFixed(2)} from the middle of the picture`); assert.ok(hid < 3, `${why}: the one who waits is in front of him in ${hid} pictures while he gets up`); assert.ok(over && !T.fall && Math.abs(up / 60 - 1.7) < 0.1, `${why}: up after ${(up / 60).toFixed(2)} s`);
     assert.ok(Math.hypot(b.me.x - spot.x, b.me.z - spot.z) < 0.02 && Math.abs(Math.atan2(Math.sin(T.base.yaw - yaw), Math.cos(T.base.yaw - yaw))) < 0.1, `${why}: he stands where he lay, and looks where he looked`);
   }
 });
-test('the count keeps him in sight: his head stays in the picture from the cut on, and while he comes to neither the one who waits nor the words on a wide screen are in front of it', () => {
+test('the count keeps him in sight, in the middle of the ring and near the ropes: his head stays in the picture from the cut on, and while he comes to neither the one who waits nor the words on a wide screen are in front of it', () => {
   const WORDS = [[0.26, -0.70, -0.42], [0.86, -0.86, -0.73]]; // «get up» and the bar on 844 by 390, measured in the browser: half as wide as this, from here to there
-  for (const who of ['p', 'f']) for (const size of SIZES) {
+  for (const who of ['p', 'f']) for (const size of SIZES) for (const near of [false, true]) {
     const hid = [], out = []; let n = 0;
-    for (const id of ['metronomo', 'grattacielo']) for (const [i, blow] of BLOWS.entries()) {
-      const b = floor(who, id, blow, { size, at: 7, seed: 3 + i * 4 }), m = b.match, wide = size[0] > size[1], why = `${id} ${blow.join(' ')}`; let away = 0, all = 0, bad = 0; n++;
+    for (const id of near ? ['metronomo', 'cemento', 'colibri', 'grattacielo'] : ['metronomo', 'grattacielo']) for (const [i, blow] of BLOWS.entries()) {
+      const b = floor(who, id, blow, { size, at: 7, seed: 3 + i * 4, spot: near ? ROPES[n % ROPES.length] : null }), m = b.match, wide = size[0] > size[1], why = `${id} ${blow.join(' ')}`; let away = 0, all = 0, bad = 0; n++;
       on(b, 7, () => {
         const C = m.count; if (!C || C.up) return false; if (who === 'p') C.fill = C.t > 3.5 ? 0.9 : C.t > 2.2 ? 0.6 : 0; if (!b.cine.cut2) return; if (rim(b) > 0.97) away++; if (who === 'p' ? C.t < 3 : C.t < 6.2) return; // the other one: his last second
-        const h = b.T.rig.anchor.head, o = (who === 'p' ? b.b : b.a).rig.anchor.head, e = b.eye.cam.position, x = h.x - e.x, z = h.z - e.z, u = clamp(((o.x - e.x) * x + (o.z - e.z) * z) / (x * x + z * z)), q = t1.copy(h).project(b.eye.cam);
-        all++; if ((u > 0 && u < 1 && Math.hypot(e.x + x * u - o.x, e.z + z * u - o.z) < 0.2) || (who === 'p' && wide && WORDS.some(([w, a, c]) => Math.abs(q.x) < w && q.y > a && q.y < c))) bad++;
+        const q = t1.copy(b.T.rig.anchor.head).project(b.eye.cam);
+        all++; if (masked(b) || (who === 'p' && wide && WORDS.some(([w, a, c]) => Math.abs(q.x) < w && q.y > a && q.y < c))) bad++;
       });
       if (away > 15) out.push(`${why} (${away} pictures)`); if (bad > all / 2) hid.push(why);
     }
-    const why = `${who === 'p' ? 'the player' : 'the other one'}, ${size.join(' by ')}, ${n} falls`; assert.ok(!out.length, `${why}: his head is out of the picture: ${out.join(', ')}`); assert.ok(hid.length <= 1, `${why}: his head is not seen: ${hid.join(', ')}`);
+    const why = `${who === 'p' ? 'the player' : 'the other one'}, ${size.join(' by ')}, ${n} falls${near ? ' near the ropes' : ''}`; assert.ok(!out.length, `${why}: his head is out of the picture: ${out.join(', ')}`); assert.ok(hid.length <= 1, `${why}: his head is not seen: ${hid.join(', ')}`);
   }
 });
 test('a page loaded again in the middle of a count, and a second chance after a count that was lost: he lies there, tries, and gets up in the same way', () => {
