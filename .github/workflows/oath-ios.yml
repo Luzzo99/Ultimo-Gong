@@ -22,7 +22,7 @@ permissions:
 
 concurrency:
   group: oath-ios-${{ inputs.mac || 'push' }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false # a free Mac is rare and its work takes hours: it finishes what it has begun, and of those that wait only the newest stays
 
 defaults:
   run:
@@ -89,6 +89,37 @@ jobs:
         run: |
           xcodebuild build-for-testing $PROJECT -configuration Debug -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/build" \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" $LOCAL 2>&1 | tee "$RUNNER_TEMP/out/build.log" | xcbeautify --quiet || bash ios/ci/notes.sh build
+
+      # What each package inside the app says of its licence, and what its privacy manifest declares: only this machine has them on disk. It says it in notices, because those anybody can read, and from there it goes on the page «Crediti e licenze» of the game (tools/app_licences.mjs says how).
+      # Of the notices of one step GitHub keeps ten: that is why the steps are three. None of them can make this run red.
+      - name: What the packages inside the app say of their licences
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          node tools/app_licences.mjs ios "$RUNNER_TEMP/packages" "$RUNNER_TEMP/out/build.log" "$RUNNER_TEMP/build/Build/Products" "$RUNNER_TEMP/out" || true
+          if [ ! -s "$RUNNER_TEMP/out/licences-notices.txt" ]; then echo "::warning title=Libraries in the app for iPhone%2C not read::tools/app_licences.mjs has written nothing"; fi
+      - name: What the packages say, continued
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 1
+        run: sed -n 11,20p "$RUNNER_TEMP/out/licences-notices.txt" 2> /dev/null || true
+      - name: What the packages say, the end
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 1
+        run: sed -n 21,30p "$RUNNER_TEMP/out/licences-notices.txt" 2> /dev/null || true
+      # And the same thing whole leaves this Mac at once: when one is taken away before its end, GitHub shows none of its notices. With this name the job that puts the photographs in a private draft takes it too.
+      - name: What the packages say, sent away whole
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          name: oath-ios-${{ matrix.mac }}-licences
+          path: ${{ runner.temp }}/out/licences-record.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Unit tests, with a pretended App Store
         timeout-minutes: 24
@@ -322,6 +353,9 @@ jobs:
         shell: bash
         working-directory: .
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: games/ultimo-gong/tools
       - uses: actions/download-artifact@v4
         with:
           pattern: oath-ios-*
@@ -337,7 +371,4 @@ jobs:
           name="OATH-iphone-fotografie-${GITHUB_SHA::7}.zip"
           (cd shots && zip -q -r "$RUNNER_TEMP/$name" .)
           printf '%s\n' "Fotografie e appunti dei simulatori di iPhone, dal commit $GITHUB_SHA." "" "Sono programmi su un Mac in prestito, quasi sempre senza scheda grafica: colori e velocità non sono quelli di un iPhone vero." > "$RUNNER_TEMP/words.md"
-          # The older draft goes away only when it is really a draft of ours.
-          gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == "oath-iphone-fotografie") | .id' | while read -r id; do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
-          gh release create oath-iphone-fotografie --draft --prerelease --target "$GITHUB_SHA" --title "OATH per iPhone, fotografie dei simulatori" --notes-file "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/$name"
-          test "$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[] | select(.tag_name == "oath-iphone-fotografie")] | all(.draft)')" = true
+          "$GITHUB_WORKSPACE/games/ultimo-gong/tools/draft.sh" oath-iphone-fotografie "OATH per iPhone, fotografie dei simulatori" "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/$name"

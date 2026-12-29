@@ -231,7 +231,8 @@ export class Crowd {
           float own = fract(iSeed.z * 37.0 + iSeed.w * 11.0), lean = sin(t * 0.8) * 0.05 * (0.4 + e) + (own - 0.5) * 0.11;
           vec3 p = iPos.xyz + rt * (q.x * ${W.toFixed(2)} + lean * q.y) * iPos.w + vec3(0.0, (q.y * ${H.toFixed(2)} - 0.12 - ${SOLE.toFixed(2)}) * iPos.w + jump, 0.0);
           vLoc = at; vUv = (vec2(iSeed.x, row) + vec2(0.01) + at * 0.98) / vec2(${COLS}.0, ${ROWS}.0);
-          vShirt = iShirt; vSkin = iSkin; vOn = clamp(uOn + iPos.z, 0.0, 1.0); vK = 0.75 + 0.5 * iSeed.w;
+          vShirt = iShirt; vSkin = iSkin; vK = 0.75 + 0.5 * iSeed.w;
+          vOn = clamp(uOn + iPos.z, 0.0, 1.0) * (1.0 - 0.9 * smoothstep(0.0, 0.35, dot(to.xz, iPos.xz) / length(iPos.xz))); // whoever stands between the lens and the ring looks at the ring: we see a dark shape from behind, and not his face
           #ifdef HEADS
           vH = step(iSeed.y, 1.0) * step(fract(iSeed.y * 7.3 + iSeed.z), uShare) * (0.5 + 0.5 * iSeed.w);
           #endif
@@ -241,9 +242,9 @@ export class Crowd {
           // Pools of coloured light that wander over the people, like the beams above them.
           float pa = sin(iPos.x * 0.55 + uT * 0.62) * sin(iPos.z * 0.50 - uT * 0.47), pb = sin(iPos.x * 0.43 - uT * 0.53 + 2.0) * sin(iPos.z * 0.61 + uT * 0.41); vW = (uWashA * smoothstep(0.25, 0.9, pa) + uWashB * smoothstep(0.25, 0.9, pb)) * (0.8 + uHype);
           vec4 mv = viewMatrix * vec4(p, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv;
-          // One photographer at a time, see update(); and never behind the faces of the two in the ring.
+          // One photographer at a time, see update(); and never behind the faces of the two in the ring (written out, and not in a loop: ground.js says why).
           vF = abs(float(gl_InstanceID) - uPop.x) < 0.5 ? uPop.y * step(6.5, row) : 0.0;
-          if (vF > 0.0) for (int i = 0; i < 2; i++) if (uHeads[i].w > 0.0) { vec4 h = projectionMatrix * viewMatrix * vec4(uHeads[i].xyz, 1.0); vec2 d = (h.xy / h.w - gl_Position.xy / gl_Position.w) * vec2(projectionMatrix[1][1] / projectionMatrix[0][0], 1.0); if (h.w > 0.0 && dot(d, d) < 0.12) vF = 0.0; } }`,
+          if (vF > 0.0) { ${[0, 1].map((i) => `if (uHeads[${i}].w > 0.0) { vec4 h = projectionMatrix * viewMatrix * vec4(uHeads[${i}].xyz, 1.0); vec2 d = (h.xy / h.w - gl_Position.xy / gl_Position.w) * vec2(projectionMatrix[1][1] / projectionMatrix[0][0], 1.0); if (h.w > 0.0 && dot(d, d) < 0.12) vF = 0.0; }`).join(' ')} } }`,
       fragmentShader: `uniform sampler2D tMap; uniform vec3 uKey, uAmb, uRim, uFog; uniform vec2 uFade; uniform float uDim, uNear; varying vec2 vUv, vLoc; varying vec3 vShirt, vSkin, vW; varying float vD, vF, vK, vOn;
         #ifdef HEADS
         uniform vec3 uHead; varying float vH;

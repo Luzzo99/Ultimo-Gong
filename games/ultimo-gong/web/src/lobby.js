@@ -6,6 +6,7 @@ import { Fighter } from './fighter.js';
 import { Animator } from './anim.js';
 import { CUES, Eye } from './bout.js';
 import { FINISHERS } from './specials.js';
+import { signOf } from './signs.js';
 import { Fx } from './fx.js';
 import { ADA, LOOKS } from './looks.js';
 import { gongMesh } from './props.js';
@@ -105,6 +106,7 @@ export class Lobby {
     const q = F.beats[i - 1], last = i === F.beats.length, A = this.cast.A, south = !!this.lead?.r.south, side = (q.hand === 'lead') === south ? 'R' : 'L';
     this.hear(last ? 'heavy' : q.type === 'body' ? 'body' : 'jab', last ? 1 : 0.7, 1); for (const [n, up, v, at = 0] of (CUES[id] || [])[i] || []) this.later(at, () => this.hear(n, v, 2 ** (up / 12)));
     const at = A.rig.anchor['fist' + side]; this.fx.impact(t1.copy(at), t2.set(Math.sin(this.spin), 0.1, Math.cos(this.spin)), last ? 0.9 : 0.45, { special: last });
+    if (last) this.fx.sign(signOf(id), t1, t2, side, at.clone(), !!this.set?.calm || !this.stage.tier); // the one that it leaves in the ring
   }
   /** Whoever stands there stops; what: who takes the place, if anybody. */
   takes(what) { const L = this.lead; if (L) { L.end(); const i = this.playing.indexOf(L); if (i >= 0) this.playing.splice(i, 1); } this.lead = what; if (what) { this.playing.push(what); what.start(); } }
@@ -168,5 +170,5 @@ export class Lobby {
     e.update(real, pace, this.set ? this.set.shake : 1); shift(e.cam, this.sx, this.sy); e.cam.updateMatrixWorld();
     const G = this.live.light, soft = this.live.soft; Object.assign(this.live, { smoke: undefined, pool: undefined, gate: undefined, beams: undefined, lit: undefined, gong: undefined, seat: undefined, clear: undefined, focus: undefined, boards: undefined }, S); this.live.light = blend(G, S.light, k); if (!first && soft !== undefined) this.live.soft = soft + ((S.soft ?? 0) - soft) * k;
   }
-  render() { this.stage.render(this.scene, this.eye.cam, this.t); }
+  render() { if (this.eye.cam.aspect !== this.stage.aspect) this.camera(0); this.stage.render(this.scene, this.eye.cam, this.t); } // turned between two pictures: the shape at once, the rest of the way as ever
 }

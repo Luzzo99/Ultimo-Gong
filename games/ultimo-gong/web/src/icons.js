@@ -1,4 +1,6 @@
 // Line icons drawn for this game. Gestures are drawn from the thumb that makes them.
+import { signsOf, TINT, WIDE } from './signs.js';
+
 const svg = (body, box = 48) => `<svg viewBox="0 0 ${box} ${box}" aria-hidden="true">${body}</svg>`;
 const flip = (body, on) => (on ? `<g transform="matrix(-1 0 0 1 48 0)">${body}</g>` : body);
 const dot = (x, y, r = 5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`;
@@ -34,6 +36,15 @@ const DEEDS = {
   grandine: 'M31 28l-6 16M47 25l-7 20M63 28l-6 16M40 56l-6 16M57 54l-8 23M73 47l-6 17', argano: 'M50 74V30M34 46l16-18 16 18M30 62c0 9 8 14 20 14s20-5 20-14', sign: 'M50 24l7.500 17 18.500 2-14 12.500 4 18.500-16-9.500L34 74l4-18.500L24 43l18.500-2z', finish: 'M50 27a22 22 0 1 0 .1 0M50 41a8 8 0 1 0 .1 0M20 30l-6-5M80 30l6-5M50 15V9',
 };
 export const deedSign = (w) => `<path d="${DEEDS[w.k === 'move' ? w.id : w.k] || DEEDS.sign}"/>`;
+/** The sign that a special move leaves in the ring (see Fx.sign), small, in its colour, for the side of its name: a lance, a blade that lies flat, a jet, a ring round the trunk; of a series all its blows, one after the other. */
+const WAY = {
+  straight: '<path d="M1 24 32 20.500 47 24 32 27.500z" fill="currentColor" stroke="none"/><path d="M7 15h19M13 33h17" fill="none" stroke="currentColor" stroke-width="1.800" opacity=".6"/>', hook: '<path d="M1 31C7 12.500 41 12.500 47 31 37 21.500 11 21.500 1 31z" fill="currentColor" stroke="none"/><path d="M11 33c8-4 18-4 26 0" fill="none" stroke="currentColor" stroke-width="1.800" opacity=".6"/>',
+  upper: '<path d="M24 1C28.500 14 28.500 32 24 47 19.500 32 19.500 14 24 1z" fill="currentColor" stroke="none"/><path d="M13.500 13c-2 10-1 19 3 28M34.500 13c2 10 1 19-3 28" fill="none" stroke="currentColor" stroke-width="1.800" opacity=".6"/>', body: '<path d="M16 33.500C7.500 32 2.500 28.500 2.500 24.500c0-5.500 9.500-9.500 21.500-9.500s21.500 4 21.500 9.500c0 4-5 7.500-13.500 9" fill="none" stroke="currentColor" stroke-width="4"/><path d="M14 26c1-3 5-4.500 10-4.500S33 23 34 26" fill="none" stroke="currentColor" stroke-width="1.800" opacity=".6"/>',
+};
+export function moveSign(id) {
+  const l = signsOf(id), most = l.length > 1 ? WIDE.last : l[0].k; let x = 0; const body = l.map((q) => { const m = q.k / most, g = `<g transform="translate(${x} ${24 - 24 * m}) scale(${m})" color="${TINT[q.fx]}">${WAY[q.way]}</g>`; x += 48 * m + 2; return g; }).join(''), w = x - 2;
+  return `<svg class="sg" viewBox="0 0 ${w} 48" style="width:${+(w / 44).toFixed(2)}em;height:1.09em" aria-hidden="true">${body}</svg>`;
+}
 /** The gesture of a punch on the glass: [kind, side], for gesture(). The half is the hand, whichever is in front. */
 export const drawn = (type, side) => [{ straight: 'tapH', hook: 'inH', upper: 'upH', body: 'downH' }[type], side];
 

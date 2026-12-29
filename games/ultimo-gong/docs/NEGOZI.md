@@ -50,7 +50,7 @@ A chi lavora sul codice puoi dare tutti i valori pubblici. Dei segreti basta dir
 | **Un dominio tuo** | Serve per privacy, assistenza, `app-ads.txt` e server. La pagina di GitHub non va bene: non ammette la vendita e non può avere `app-ads.txt` nel posto giusto |
 | **In quali Paesi vendere** | Dai 14 anni in su il gioco lascia scegliere da soli su annunci e statistiche: è la regola dell'Italia. Altri Paesi chiedono 15 o 16 anni. Finché l'avvocato non ha risposto, conviene scegliere solo l'Italia nella pagina dei Paesi di tutti e due i negozi |
 | **I prezzi** | Quelli di oggi sono proposte. La tabella è al passo 9 |
-| **Chi legge i testi** | Un avvocato per privacy e condizioni, compresi i giocatori tra 14 e 17 anni e il diritto di recesso; un commercialista per partita IVA, fatture e anni di conservazione |
+| **Chi legge i testi** | Un avvocato per privacy e condizioni, compresi i giocatori tra 14 e 17 anni e il diritto di recesso, e per i due accordi di Google sulle librerie che stanno dentro l'app per Android (quali sono e dove si leggono: [CREDITS.md](../CREDITS.md)); un commercialista per partita IVA, fatture e anni di conservazione |
 
 Costi del primo anno trovati in dicembre 2026: Apple 99 dollari l'anno, Google 25 dollari una volta, dominio circa 11 dollari, Cloudflare gratis per
 provare o 5 dollari al mese. Avvocato e commercialista a parte.
@@ -154,6 +154,7 @@ Senza questi file le app si compilano lo stesso e non raccolgono statistiche. Co
    - Production Server URL: `SERVER/n/apple`
    - Sandbox Server URL: `STAGING/n/apple`
 6. **Users and Access > Sandbox**: un account di prova, per comprare senza pagare.
+7. Se vuoi un filmato nella pagina (**App Previews**, facoltativo): è quello verticale, e come si fa lo dice il passo 8. Per gli iPhone di oggi Apple chiede `OATH-tall-886x1920.mp4`, per quelli grandi con il tasto rotondo `OATH-tall.mp4`: da 15 a 30 secondi, meno di 500 MB.
 
 | Valore | Dove va | Segreto |
 | --- | --- | --- |
@@ -181,6 +182,10 @@ L'ordine conta: la console lascia creare i prodotti solo dopo aver ricevuto un p
 3. **Monetizza > Prodotti una tantum**: i 24 prodotti del passo 9, con un'opzione **Acquista** compatibile con le versioni precedenti.
 4. **Impostazioni > Test delle licenze**: i Gmail di chi prova. Chi non è in questo elenco paga davvero, anche nei test.
 
+**Il filmato della pagina**, facoltativo. Lo fanno le macchine gratuite di GitHub, con le immagini e i suoni del gioco e nient'altro: in `.github/workflows/oath-film.yml` cambia il numero di `# giro` e manda il cambiamento al ramo `claude/oath-commerciale`. Dopo circa mezz'ora i file sono in una bozza privata tra le **Releases** del progetto, «OATH, il filmato»: guardali e ascoltali prima di usarli.
+
+Per Google Play serve quello orizzontale, `OATH-wide.mp4` (`OATH-wide-en.mp4` ha le parole in inglese). Si carica su YouTube, pubblico o non in elenco, senza annunci e senza limiti di età, e nella scheda dello Store si scrive il suo indirizzo intero. Le parole sul filmato sono in `tools/film_shots.mjs`. Si può fare anche su un computer proprio: `node tools/film.mjs CARTELLA wide`, oppure `tall` per quello verticale.
+
 **Google Cloud**, nello stesso progetto:
 
 5. Attiva **Google Play Android Developer API** e **Cloud Pub/Sub API**.
@@ -206,7 +211,8 @@ L'ordine conta: la console lascia creare i prodotti solo dopo aver ricevuto un p
     dati di chi ti scrive senza avere più il gioco.
 11. `npm run deploy`, poi nel pannello di Cloudflare, **Workers & Pages > oath-of-the-ring > Settings > Domains & Routes**, aggiungi il dominio.
 12. L'indirizzo nel gioco: `web/src/netcfg.js`, `SERVER`, nella forma `wss://oath.tuodominio.it`. Nello stesso file `ACCOUNTS = true`: senza, il gioco ha le sfide dal vivo ma
-    non account, negozio online e acquisti. Poi `node tools/make_sw.mjs`.
+    non account, negozio online e acquisti. Prima di accenderlo chiedi di rifare le due immagini delle sale in vendita, in `web/assets/halls`: mostrano ancora i
+    pugili di prima ([CREDITS.md](../CREDITS.md)). Poi `node tools/make_sw.mjs`.
 13. AdMob, in ognuna delle due unità **con premio**, **Verifica lato server**: `SERVER/ads/ssv`. Premi **Verifica URL**, poi **Usa URL verificato**. Prima del punto 11 risponde di no.
 
 ## Passo 9. I prodotti
@@ -250,6 +256,17 @@ li lasciano riusare. Che cosa si compra e dove si spende è in [ECONOMIA.md](ECO
 Su Google non c'è una scelta «si consuma»: ci pensa il server. Nel gioco si vede sempre il prezzo scritto nel negozio; quello in `server/config.js` serve al limite di spesa e deve
 essere uguale. Se cambi un prezzo, cambialo in tutti e tre i posti.
 
+### Quanto valgono le gemme in euro
+
+Dove si vendono gemme, sotto ogni prezzo in gemme il gioco scrive quanto vale circa in euro: nella Vetrina, nel negozio della carriera, nella domanda prima di pagare e nella pagina del KO.
+La cifra si calcola da sola sul prezzo di `gems_starter`, il pacchetto più piccolo, dove una gemma costa di più: così non è mai più bassa di quello che si spende davvero. Nelle app quel prezzo lo dice il
+negozio del telefono, nella sua moneta. Se nel negozio 100 gemme costano 1,29 €, accanto a 10 gemme c'è scritto «circa 0,20 €».
+
+- Se cambi i pacchetti, `gems_starter` deve restare il più piccolo e quello dove una gemma costa di più.
+- Se `gems_starter` non è in vendita, o il negozio del telefono non ha ancora risposto, la cifra non compare. Al suo posto non ne compare mai una sbagliata.
+- Non compare nemmeno sotto i 14 anni, e quando le vendite sono ferme (`stop.shop`): in questi casi le gemme non si possono comprare.
+- Nelle app compare anche in carriera a chi non ha ancora un profilo online. **Nel browser** a lui no: lì il prezzo lo sa solo il profilo, e il gioco da solo non lo crea.
+
 ## Passo 10. Le dichiarazioni
 
 Sono **proposte**, scritte guardando che cosa fa il codice. Le confermi tu: una dichiarazione falsa può far togliere l'app. Vanno rifatte se cambia una libreria o si aggiunge una funzione.
@@ -280,7 +297,8 @@ legge, prima di vendere fuori dall'Italia.** Le strade sono due:
 
 ### Privacy dell'app (App Store Connect)
 
-Prima di rispondere, in Xcode: **Product > Archive**, poi **Generate Privacy Report**, che somma anche le librerie di Google.
+Prima di rispondere, in Xcode: **Product > Archive**, poi **Generate Privacy Report**, che somma anche le librerie di Google. Un primo elenco lo daranno le macchine di GitHub: dalla prossima volta
+che costruiscono l'app scrivono negli avvisi della prova che cosa dichiara sulla privacy ogni pacchetto finito dentro. Viene dalla versione di prova dell'app: non sostituisce il rapporto di Xcode.
 
 | Dato | A che serve | Collegato a chi gioca | Tracciamento |
 | --- | --- | --- | --- |
@@ -304,6 +322,7 @@ di Xcode se quel file va aggiornato.
 | --- | --- | --- |
 | Tutti e due | Informativa sulla privacy | `SERVER/privacy` |
 | Tutti e due | Sito dello sviluppatore | il tuo dominio, lo stesso di `app-ads.txt` |
+| Google Play Console | Quanta memoria deve avere un telefono per scaricarlo: **Catalogo dei dispositivi > Gestisci le regole di esclusione > RAM** | per ora nessuna regola: la prova con 2 GB non è ancora mai partita. **CONTROLLA** nel suo riassunto su GitHub («On an emulator (Android API 34)») la riga «la pagina del gioco tolta dal telefono». Se lì il gioco non ci sta si riprova con 3 GB, e poi qui si tolgono i telefoni sotto i 2.500 MB: Google conta la memoria vera, un po' meno di quella scritta sulla scatola (`support.google.com/googleplay/android-developer/answer/7353455`) |
 | App Store Connect | Assistenza | `SERVER/supporto` |
 | App Store Connect | Crittografia | solo quella normale di internet: è già scritto nell'app |
 | App Store Connect | Note per l'esame | dove sono il negozio, «Ripristina gli acquisti», la cancellazione del profilo e l'interruttore del sangue; che la carriera non richiede acquisti; che il permesso di tracciamento compare dopo il consenso europeo; che il server è acceso |
@@ -312,9 +331,12 @@ di Xcode se quel file va aggiornato.
 
 1. **App di prova contro il server di prova.** Compra, annulla, chiudi il gioco a metà di un acquisto e riaprilo, stacca la rete dopo aver pagato, rimborsa, disinstalla e ripristina, guarda un video.
    Su iPhone con l'account Sandbox, su Android con i tester delle licenze.
-2. **Una versione che non parla con il negozio** (senza dati nel server) non deve mostrare nessun prezzo in euro.
+2. **Una versione che non parla con il negozio** (senza dati nel server) non deve mostrare nessun prezzo in euro, nemmeno accanto alle gemme.
 3. **Un acquisto vero**, pochi euro, sul server vero. Poi il rimborso, e guarda che torni indietro. Finché non è stato fatto, nessuno può dire che i pagamenti funzionano.
 4. `node tools/ready.mjs` non deve più elencare niente nella prima parte.
+
+**Non hai un telefono Android?** Google ne presta di veri, gratis e senza carta: il gioco ci combatte da solo e scrive come è andato. I passi, uno per uno, sono in [TELEFONI-VERI.md](TELEFONI-VERI.md).
+Si può fare già adesso, prima di ogni altra cosa di questo elenco.
 
 **Durante l'esame di Apple** gli acquisti sono di prova ma arrivano al server vero. In `server/wrangler.toml`, in alto, metti `SANDBOX = "1"` e pubblica il server **prima** di mandare l'app;
 quando è approvata rimetti `"0"` e pubblica di nuovo.

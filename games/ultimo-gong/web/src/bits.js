@@ -20,7 +20,7 @@ export const ico = (a, name, label, arg = '') => `<button class="icon" data-a="$
 /** The header of a page: the way back, the title, and what is worth knowing at once. cls: 'long' for a title that needs smaller letters. */
 export const head = (t, back = 'hub', more = '', cls = t.length > 15 ? 'long' : '') => `<div class="head">${ico(back, 'back', T.back)}<h2${cls ? ` class="${cls}"` : ''}>${t}</h2>${more}</div>`;
 export const seg = (a, list, on) => `<div class="seg">${list.map((l, i) => `<button data-a="${a}" data-v="${i}" class="${i === on ? 'on' : ''}" aria-pressed="${i === on}">${l}</button>`).join('')}</div>`;
-export const ada = (text) => `<div class="say"><img src="${face('ada')}" alt="Ada"><p>${esc(text)}</p></div>`;
+export const ada = (text, long = false) => `<div class="say${long ? ' long' : ''}"><img src="${face('ada')}" alt="Ada"><p>${esc(text)}</p></div>`;
 /** Ada has something to propose: her words are a button. */
 export const adaAsk = (text, a, go, badge) => `<button class="say ask" data-a="${a}"><img src="${face('ada')}" alt="Ada"><p>${esc(text)}<b>${go}</b></p><span class="badge">${badge}</span></button>`;
 /** What a piece of gear does, in words. */
@@ -93,10 +93,12 @@ export const whole = (box, on) => {
 };
 /** A strip that is wider than the screen fades where it goes on, so that a word cut in two is not taken for a mistake. e: the strip, or nothing. */
 export const edges5 = (e) => { if (!e?.addEventListener) return; const set = () => { e.classList.toggle('on-l', e.scrollLeft > 6); e.classList.toggle('on-r', e.scrollLeft + e.clientWidth < e.scrollWidth - 6); }; e.addEventListener('scroll', set, { passive: true }); set(); };
-/** A price, or a prize, at the end of a line. full: what it was; far: he has not got that much; under: a word below it; cut: how much less it is. */
-export const sale = (p, { full = null, far = false, under = '', cut = '' } = {}) => {
-  const was = full && (p.coins ? full.coins : full.gems), words = [...['coins', 'gems'].filter((k) => p[k]).map((k) => (k === 'gems' ? T.gm : T.pt)(p[k])), ...(was ? [T.money.shop.was(dots(was))] : []), ...(under ? [under] : [])].join(', ');
-  return `<em class="cost${far ? ' far' : ''}" role="img" aria-label="${words}">${was ? `<s>${dots(was)}</s>` : ''}${p.coins ? `<span>${coins(p.coins)}</span>` : ''}${p.gems ? `<span>${gems(p.gems)}</span>` : ''}${cut ? `<small class="cut">${cut}</small>` : ''}${under ? `<small>${under}</small>` : ''}</em>`;
+/** What so many gems are worth in money, small, under their price. t: what worth5() of app-career.js says of them; null: not a word of it. '': it is on its way, and this is its place: see priced() in pages-money.js. */
+export const abt = (n, t) => (t == null ? '' : `<small class="abt" data-gems="${n}">${t}</small>`);
+/** A price, or a prize, at the end of a line. full: what it was; far: he has not got that much; under: a word below it; cut: how much less it is; worth: what its gems are worth in money, for a price and never for a prize. */
+export const sale = (p, { full = null, far = false, under = '', cut = '', worth = null } = {}) => {
+  const was = full && (p.coins ? full.coins : full.gems), words = [...['coins', 'gems'].filter((k) => p[k]).map((k) => (k === 'gems' ? T.gm : T.pt)(p[k])), ...(p.gems && worth ? [worth] : []), ...(was ? [T.money.shop.was(dots(was))] : []), ...(under ? [under] : [])].join(', ');
+  return `<em class="cost${far ? ' far' : ''}" role="img" aria-label="${words}">${was ? `<s>${dots(was)}</s>` : ''}${p.coins ? `<span>${coins(p.coins)}</span>` : ''}${p.gems ? `<span>${gems(p.gems)}</span>${abt(p.gems, worth)}` : ''}${cut ? `<small class="cut">${cut}</small>` : ''}${under ? `<small>${under}</small>` : ''}</em>`;
 };
 /** The sign of a video. */
 export const FILM = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 9h36v30H6z"/><path d="M20 17v14l12-7z" fill="currentColor"/></svg>';

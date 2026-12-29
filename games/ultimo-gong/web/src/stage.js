@@ -5,6 +5,8 @@ import { Extras } from './quality.js';
 import { tent } from './shade.js';
 
 THREE.ShaderChunk.shadowmap_pars_fragment = tent(THREE.ShaderChunk.shadowmap_pars_fragment); // before the first material is made
+// The shadow map goes to its function where all the points go together: inside «directLight.visible && …» the old card of the Android emulator takes the number of the map from a point that is waiting, that is from whatever is in memory (ground.js tells the story). Where a light is not visible its colour is already nothing.
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replaceAll('( directLight.visible && receiveShadow )', 'receiveShadow');
 
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
 quad.frustumCulled = false;
@@ -136,13 +138,14 @@ export class Stage {
   /** A picture chosen by hand, or left to the device (auto). */
   choose(tier, auto) { this.pacer.set(tier, auto); this.resize(true); }
 
+  /** Whether the stage has been made anew: then the canvas is empty (bare) until the next picture. */
   resize(force) {
     const w = Math.max(1, this.canvas.clientWidth || innerWidth), h = Math.max(1, this.canvas.clientHeight || innerHeight), T = TIERS[this.tier], P = this.pacer, dpr = window.devicePixelRatio || 1;
     P.ratio = ratios(); P.min = Math.min(0.7, Math.max(0.5, Math.sqrt(900000 / (w * h * P.ratio[0] ** 2)))); // a very large window may give up more points
     P.floor = Math.min(P.ratio[0], Math.sqrt(335000 / (w * h))); P.scale = Math.max(P.scale, P.lowest); // ...and a phone never fewer than its lightest setting draws: a point for each point of the page
     const k = P.ratio[this.tier], W = Math.round(w * k), H = Math.round(h * k), o = Math.max(k, Math.min(dpr, T.out)), OW = Math.round(w * o), OH = Math.round(h * o);
-    if (!force && W === this.W && H === this.H && OW === this.OW && OH === this.OH) return;
-    Object.assign(this, { w, h, W, H, OW, OH, sw: 0, sh: 0 });
+    this.w = w; this.h = h; if (!force && W === this.W && H === this.H && OW === this.OW && OH === this.OH) return false; // a page made larger by hand on a computer has another size and the same points: whoever puts a name over the picture asks for the size
+    Object.assign(this, { W, H, OW, OH, sw: 0, sh: 0, bare: true });
     this.r.setPixelRatio(1);
     this.r.setSize(OW, OH, false);
     for (const t of this.rt || []) t.dispose();
@@ -154,7 +157,7 @@ export class Stage {
     this.softs = T.soft ? [0, 1].map(() => new THREE.WebGLRenderTarget(Math.max(2, Math.round(W / 4)), Math.max(2, Math.round(H / 4)), opt)) : [];
     this.rt = [this.main, ...this.mips, ...this.ups, ...this.softs];
     this.zoom();
-    if (this.onresize) this.onresize(w, h);
+    if (this.onresize) this.onresize(w, h); return true;
   }
   get aspect() { return this.w / this.h; }
   /** The part of the scene's target that is really drawn. It follows the pace of the device and nothing is rebuilt for it. */
@@ -198,7 +201,7 @@ export class Stage {
     u.tSrc.value = this.main.texture; u.tBloom.value = src.texture;
     u.uBloom.value = fx.bloom; u.uExp.value = fx.exposure; u.uVig.value = fx.vignette; u.uGrain.value = fx.grain; u.uShift.value = fx.shift; u.uZoom.value = fx.zoom; u.uTime.value = t % 100;
     u.uSat.value = fx.sat; u.uFade.value = fx.fade; u.uFlash.value = fx.flash; u.uAspect.value = this.aspect; u.uCenter.value.copy(fx.center); u.uLift.value.copy(fx.lift); u.uGain.value.copy(fx.gain);
-    this.blit(m.final, null);
+    this.blit(m.final, null); this.bare = false;
   }
 
   /** Notes how long the last frame of a fight took: half a minute of them is kept. work: the ms the game itself spent on it; held: a finger was on the glass;

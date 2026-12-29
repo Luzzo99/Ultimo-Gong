@@ -14,7 +14,8 @@ const HAZE = '#8d6f7e', GOLD = '#cf713c';
 
 // ---- the shape of the road -----------------------------------------------------------------------------
 const HILL = `uniform vec3 uKnee[${KNEES}]; uniform vec2 uLine;
-  float hill(float d){ float h = uLine.x * d - uLine.y; for (int i = 0; i < ${KNEES}; i++) { vec3 k = uKnee[i]; float x = d - k.x; h += k.y * (x <= -k.z ? 0.0 : x >= k.z ? x : (x + k.z) * (x + k.z) / (4.0 * k.z)); } return h; }`;
+  float bend(float x, vec3 k){ x -= k.x; return k.y * (x <= -k.z ? 0.0 : x >= k.z ? x : (x + k.z) * (x + k.z) / (4.0 * k.z)); }
+  float hill(float d){ return uLine.x * d - uLine.y${[...Array(KNEES)].map((_, i) => ` + bend(d, uKnee[${i}])`).join('')}; }`; // written out, and not in a loop: ground.js says why
 /** Height of the road d metres ahead of him, whose feet are always at 0: a slope, and the places where it changes. The same sum is done here for the feet and on the graphics chip for the ground. */
 export class Hill {
   constructor() { this.knee = [...Array(KNEES)].map(() => new THREE.Vector3(999, 0, 4)); this.line = new THREE.Vector2(); this.u = { uKnee: { value: this.knee }, uLine: { value: this.line } }; }

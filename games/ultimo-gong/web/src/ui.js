@@ -14,13 +14,14 @@ import { choices, parseSigns, SIGNS } from './thumbs.js';
 import { ACTIONS, label } from './pads.js';
 import { esc, KNOBS } from './hud.js';
 import { VERSION } from './version.js';
-import { drawn, gesture, icon, star } from './icons.js';
+import { drawn, gesture, icon, moveSign, star } from './icons.js';
+import { TINT } from './signs.js';
 import { LV } from './drills.js';
 import { count, GOALS, LEVELS, PAY } from './games.js';
 import { frame, hand } from './camera.js';
 import { beat, own, seen, stop, TOUR } from './world.js';
 import { read } from './life.js';
-import { INSIDE, OTHERS } from './licences.js';
+import { INSIDE, OTHERS, pieces, wordsOf } from './licences.js';
 import { shell } from './bridge.js';
 import { ALL_OF } from './season.js';
 import { ada, btn, clock, comma, edges, face, FILM, G, glyph, grown, head, ico, levelNote, moveNums, myPoster, pick, picture, progress, punchSign, rankBadge, scores, seg, STEPS, tenBars, wayOf } from './bits.js';
@@ -47,8 +48,8 @@ export class Ui {
     paper();
   }
   layer() { const l = document.createElement('div'); l.className = 'layer'; this.host.append(l); return l; }
-  /** Puts a page on the screen. The same page drawn again changes in place; another one comes in while the old one goes out, and can be used at once. */
-  set(html) {
+  /** Puts a page on the screen. The same page drawn again changes in place; another one comes in while the old one goes out, and can be used at once. keep: a window that is open over the same page and is not touched: taken out and put back it would come up again from below, under the finger. */
+  set(html, keep = null) {
     this.ctl = false; const t = document.createElement('template'); t.innerHTML = html; const name = (e) => (e ? e.dataset.page || e.classList[1] || e.classList[0] : ''), next = name(t.content.firstElementChild), was = name(this.root.firstElementChild), same = next === was;
     for (const g of this.host.querySelectorAll(':scope > .gone')) g.remove();
     this.host.classList.toggle('calm', !!this.app.set.calm); if (!same && was) { // pages.css says how the two of them move; what has been touched goes with the hand
@@ -56,19 +57,23 @@ export class Ui {
       const old = this.root, rolls = [...old.querySelectorAll('.scroll, .lane')].map((e) => [e, e.scrollTop, e.scrollLeft]); old.inert = true; old.setAttribute('aria-hidden', 'true'); old.classList.add('gone'); this.root = this.layer();
       if (this.app.set.calm) old.remove(); else { for (const e of old.children) { e.classList.remove('enter'); e.classList.add('leave'); } for (const [e, y, x] of rolls) { e.scrollTop = y; e.scrollLeft = x; } setTimeout(() => old.remove(), 430); }
     }
-    const page = t.content.firstElementChild; if (page && !same) page.classList.add('enter'); this.root.replaceChildren(t.content); if (!same) this.host.dataset.page = next;
+    const page = t.content.firstElementChild; if (page && !same) page.classList.add('enter'); if (same && keep?.parentNode === this.root) { for (const e of [...this.root.children]) if (e !== keep) e.remove(); this.root.prepend(t.content); } else this.root.replaceChildren(t.content); if (!same) this.host.dataset.page = next;
     const s = this.root.querySelector('.scroll'); if (s) s.scrollTop = 0; this.aim();
   }
   /** The part of the page left free for the scene behind it: an empty box in the markup, .sight. The camera keeps its subject in there, whatever the shape of the screen. */
   aim() { const e = this.root.querySelector('.sight'); if (e === this.sight) return this.look(); if (this.sizes) { this.sizes.disconnect(); if (e) this.sizes.observe(e); } this.sight = e; this.look(); }
-  look() { const e = this.sight, L = this.app.lobby; if (!e || !L || !e.isConnected) return; const n = e.parentElement.querySelector(':scope > .note1'); if (n) e.parentElement.style.setProperty('--says1', `${n.offsetHeight}px`); const r = e.getBoundingClientRect(), W = innerWidth, H = innerHeight; if (r.width) L.frame(r.left / W, r.top / H, r.right / W, r.bottom / H); }
+  look() {
+    const e = this.sight, L = this.app.lobby; if (!e || !L || !e.isConnected) return; const P = e.parentElement, n = P.querySelector(':scope > .note1'), tall = n && `${n.offsetHeight}px`;
+    if (n && P.style.getPropertyValue('--says1') !== tall) { P.style.setProperty('--says1', tall); if (this.sizes) { this.sizes.unobserve(e); requestAnimationFrame(() => { if (e === this.sight) this.sizes.observe(e); }); } } // her words are taller or shorter on a phone that is turned, and the box moves again while the browser is still telling its size: it would write a fault («ResizeObserver loop completed with undelivered notifications»), which the report of the game keeps. It is watched again from the next picture
+    const r = e.getBoundingClientRect(), W = innerWidth, H = innerHeight; if (r.width) L.frame(r.left / W, r.top / H, r.right / W, r.bottom / H);
+  }
   add(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); this.root.append(t.content.firstElementChild); return this.root.lastElementChild; }
   /** A plate of black and gold crosses the screen, as on television before the fight. The promise is kept when nothing can be seen behind it. */
   wipe() { if (this.app.set.calm) return Promise.resolve(); const e = document.createElement('div'); e.className = 'wipe'; this.host.parentNode.append(e); setTimeout(() => e.remove(), 560); return new Promise((ok) => setTimeout(ok, 230)); }
   clear() { this.ctl = false; this.host.replaceChildren(); this.root = this.layer(); this.host.dataset.page = ''; this.aim(); }
   get c() { return this.app.career; }
 
-  title() { this.set(`<button class="screen title" data-a="gong" aria-label="${T.tapStart}"><span class="logo"><b><i></i>ath</b><span>of the ring</span></span><span class="tap">${T.tapStart}</span></button>`); this.strip(); }
+  title() { this.set(`<button class="screen title" data-a="gong" aria-label="${T.tapStart}"><span class="sight" aria-hidden="true"></span><span class="logo"><b><i></i>ath</b><span>of the ring</span></span><span class="tap">${T.tapStart}</span></button>`); this.strip(); }
 
   /** One line under the title: the way to the Home Screen, a newer version, or how far the copy for playing without a network has got. */
   strip() {
@@ -273,13 +278,13 @@ export class Ui {
     const lock = (w, id) => { const at = this.moveSale(id); return `<span class="small lk">${icon('lock')}<span>${X.learn(X.or([...waysTo(w).map(wayOf), ...(at ? [X.way.buy(at)] : [])]))}${w.maestro && this.app.accounts ? `. ${X.buy}` : ''}</span></span>`; }, known = (w) => { const l = waysTo(w).filter((id) => s.beaten.includes(id) || s.won.includes(id)); return !w.from ? X.known : l.length ? X.learnt(X.or(l.map(wayOf))) : ''; };
     // What it does, in figures: those of the rules, all its blows together; the time that he is left open is the one of the last blow.
     const data = (id) => { const N = moveNums(id), cell = (k, v) => `<div><dt>${X.nums[k]}</dt><dd>${v}</dd></div>`; return `<dl class="nums5">${cell('dmg', comma(N.dmg))}${cell('st', comma(N.st))}${cell('cost', N.cost)}${cell('rec', X.sec(comma(N.rec)))}</dl><p class="fx5">${N.fx.map((t) => `<span>${t}</span>`).join('')}</p>`; };
-    const line = (on, sel, act, id, name, what, more, w, key = id, body = '') => { const how = on && known(w) ? `<small class="how5">${known(w)}</small>` : ''; return on && act ? `<li><button class="tq${sel ? ' on' : ''}" data-a="${act}" data-v="${id}" aria-pressed="${sel}"><b>${name}</b><span>${sel ? X.chosen : X.choose}</span>${more}<p>${what}</p>${body}${how}</button></li>` : `<li class="tq${on ? '' : ' off'}"><b>${name}</b>${more}<p>${what}</p>${body}${how}${on ? '' : lock(w, key)}</li>`; };
+    const line = (on, sel, act, id, name, what, more, w, key = id, body = '') => { const how = on && known(w) ? `<small class="how5">${known(w)}</small>` : ''; return on && act ? `<li><button class="tq${sel ? ' on' : ''}" data-a="${act}" data-v="${id}" aria-pressed="${sel}"><b>${name}</b>${moveSign(key)}<span>${sel ? X.chosen : X.choose}</span>${more}<p>${what}</p>${body}${how}</button></li>` : `<li class="tq${on ? '' : ' off'}"><b>${name}</b>${moveSign(key)}${more}<p>${what}</p>${body}${how}${on ? '' : lock(w, key)}</li>`; };
     // Of the moves with the same way in one answers, and he says which: there is something to press only where he knows more than one.
     const ways = (l) => l.map((k) => { const L = ANSWERS[k], n = L.filter((id) => has.moves.includes(id)).length, now = this.c.answers(k); return `<h4 class="when">${T.moves[L[0]].when}</h4><ul class="tqs">${L.map((id) => line(has.moves.includes(id), id === now, n > 1 ? 'equip' : '', `${k}:${id}`, T.moves[id].name, T.moves[id].what, costOf(id) === COST ? '' : `<small>${X.master(costOf(id))}</small>`, MOVES[id], id, data(id))).join('')}</ul>`; }).join('');
     const fin = (id) => line(has.finishers.includes(id), has.finish === id, 'finisher', id, T.finishers[id].name, T.finishers[id].what, '', FINISHERS[id]);
     const done = (n) => `<span class="small" style="display:block;margin-top:4px">${s.combos[n] ? `${T.combos.done}: ${s.combos[n]}` : T.combos.todo}</span>`;
     const own3 = (wins, i) => { const q = s.mine[i]; return i >= places(s) ? `<li class="tq off"><b>${X.place(i + 1)}</b><span class="small lk">${icon('lock')}${X.places(wins)}</span></li>` : `<li><button class="tq${q ? ' on' : ''}" data-a="compose" data-v="${i}"><b>${q ? NAMES[q.n] : X.empty}</b>${q ? `<span>${X.edit}</span><p class="blows">${q.seq.map((x) => { const w = blow(x, s.south); return `<i>${w.sign}${w.name}</i>`; }).join('')}</p>${done(NAMES[q.n])}` : ''}</button></li>`; };
-    this.set(`<section class="screen solid tech" data-page="combos">${head(X.title, this.app.movesFrom || 'train')}<div class="scroll"><p class="vee">${gesture(this.app.opt.tDeed ? 'deedB' : 'vee')}<span>${this.app.opt.tDeed ? X.how : X.bare}</span></p>
+    this.set(`<section class="screen solid tech" data-page="combos">${head(X.title, this.app.movesFrom || 'train')}<div class="scroll"><p class="vee">${gesture(this.app.opt.tDeed ? 'deedB' : 'vee')}<span>${this.app.opt.tDeed ? X.how : X.bare}</span></p><p class="small" style="margin-top:8px">${X.tint((fx, word) => `<b style="color:${TINT[fx]}">${word}</b>`)}</p>
       <h3 class="lbl">${X.counters}</h3><p class="small">${X.countersSay(COST, DEAR)}</p>${SLOTS.some((k) => ANSWERS[k].filter((id) => has.moves.includes(id)).length > 1) ? `<p class="small">${X.pick}</p>` : ''}${ways(DEFENCES)}
       <h3 class="lbl">${X.series}</h3><p class="small">${X.seriesSay(RUN.long, COST, DEAR)}</p>${ways(CHAINS)}
       <h3 class="lbl">${X.finals}</h3><p class="small">${X.finalsSay(Math.round(FINISH.hp * 100), FINISH.cost)}</p><ul class="tqs">${[...LEARNED, ...has.finishers.filter((id) => !LEARNED.includes(id))].map(fin).join('')}</ul>
@@ -371,13 +376,14 @@ export class Ui {
     const N = T.tech.news; this.set(`<section class="screen solid tech" data-page="taught" data-at="taught"><div class="head">${a === 'go' ? ico('mapAt', 'back', T.back, v) : ico('hub', 'back', T.back)}<h2>${N.title}</h2></div><div class="scroll"><p>${N.say}</p><ul class="tqs">${ids.map((id) => { const m = T.moves[id], w = m || T.finishers[id]; return `<li class="tq"><b>${w.name}</b><small>${m ? m.when : N.final}</small><p>${w.what}</p></li>`; }).join('')}</ul></div><div class="row pair" style="padding-top:8px">${btn('combos', N.go, 'ghost')}<button class="btn red grow" data-a="heard" data-then="${esc(`${a}|${v ?? ''}`)}">${N.ok}</button></div></section>`);
   }
   how(from) { this.set(`<section class="screen solid" data-at="how">${head(T.how.title, from === 'pause' ? 'optionsPause' : from === 'stop' ? 'pauseBack' : from === 'net' ? 'netBack' : 'options')}<div class="scroll"><p>${T.how.intro}</p>${this.signs()}<div style="margin-top:14px;display:grid;gap:9px">${T.how.more.map((t) => `<p>${t}</p>`).join('')}${T.how.keys.map((t) => `<p class="small">${t}</p>`).join('')}</div></div></section>`); }
-/** What is ours, and what others have made with the licence of each (licences.js); inside an app also what that app carries besides. id: the text of one of them, whole, as it came with that thing. */
+/** What is ours, and what others have made with the licence of each (licences.js); inside an app also what that app carries besides. id: the text of one of them, whole, as it came with that thing; of a licence inside an app, the words of its own libraries. */
   credits(id) {
-    const L = T.licences, x = OTHERS.find((o) => o.id === id && o.text), more = INSIDE[shell.platform]; if (x) {
-      this.set(`<section class="screen solid" data-at="credits">${head(x.name, 'credits')}<div class="scroll"><p class="small">${x.lic}</p><pre class="diag" aria-live="polite">${L.wait}</pre></div></section>`); const at = this.root.querySelector('.diag');
-      return fetch(x.text).then((r) => (r.ok ? r.text() : Promise.reject()), () => Promise.reject()).catch(() => L.no(x.text)).then((text) => { if (at?.isConnected) at.textContent = text; });
+    const L = T.licences, own = (INSIDE[shell.platform] || []).map((g, i) => ({ ...g, id: `in${i}`, name: g.lic === 'not said' ? L.unsaid : esc(g.lic).replaceAll(', with more', L.more) || (g.text ? L.notes : ''), lic: '' })), x = [...OTHERS, ...own].find((o) => o.id === id && o.text); if (x) {
+      this.set(`<section class="screen solid" data-at="credits">${head(x.name, 'credits', '', ...(x.name.length > 26 ? ['tall'] : []))}<div class="scroll">${x.lic ? `<p class="small">${x.lic}</p>` : ''}<pre class="diag" aria-live="polite">${L.wait}</pre></div></section>`); const at = this.root.querySelector('.diag');
+      return fetch(x.text).then((r) => (r.ok ? r.text() : Promise.reject()), () => Promise.reject()).then((t) => (x.libs && x.text.startsWith('fonts/') ? t.replace(/(END OF TERMS AND CONDITIONS)[^]*/, '$1') : x.libs?.length ? wordsOf(t, x.libs, own.flatMap((g) => g.libs)) : t), () => L.no(x.text)).then((text) => { if (!at?.isConnected) return; const l = pieces(text); if (l.length > 1) at.removeAttribute('aria-live'); at.replaceChildren(...l.map((t) => Object.assign(document.createElement('div'), { textContent: t }))); }); // the terms are the same for everybody; what comes after them, in that file, is about the typeface. Who listens to the screen hears a short text as soon as it comes; one of many pages is there to be looked through
     }
-    this.set(`<section class="screen solid" data-at="credits">${head(T.options.credits, 'options')}<div class="scroll credits">${T.credits.map((t) => `<p>${t}</p>`).join('')}<h3 class="lbl">${L.title}</h3><p class="small">${L.say}</p><ol class="rows">${OTHERS.map((o) => { const s = `<span class="grow"><b>${o.name}</b><small>${o.lic}</small><small>${L.what[o.id]}</small></span>`; return `<li>${o.text ? `<button class="rw" data-a="credits" data-v="${o.id}" aria-label="${o.name}, ${o.lic}: ${L.read}">${s}<em class="t">${L.read}</em></button>` : `<div class="rw">${s}</div>`}</li>`; }).join('')}</ol>${more ? `<h3 class="lbl">${L.inside}</h3><p class="small">${L.insideSay}</p><ul class="libs">${more.map((n) => `<li>${n}</li>`).join('')}</ul>` : ''}</div></section>`);
+    const row = (o, ...small) => { const s = `<span class="grow"><b>${o.name}</b>${small.filter(Boolean).map((t) => `<small>${t}</small>`).join('')}</span>`; return o.text ? `<button class="rw" data-a="credits" data-v="${o.id}" aria-label="${o.name}${o.lic && `, ${o.lic}`}: ${L.read}">${s}<em class="t">${L.read}</em></button>` : `<div class="rw">${s}</div>`; };
+    this.set(`<section class="screen solid" data-at="credits">${head(T.options.credits, 'options')}<div class="scroll credits">${T.credits.map((t) => `<p>${t}</p>`).join('')}<h3 class="lbl">${L.title}</h3><p class="small">${L.say}</p><ol class="rows">${OTHERS.map((o) => `<li>${row(o, o.lic, L.what[o.id])}</li>`).join('')}</ol>${own.length ? `<h3 class="lbl">${L.inside}</h3><p class="small">${own.some((g) => g.name) ? L.insideAll : L.insideSay}</p>${own.map((g) => `${g.name ? row(g, esc(g.at || '')) : ''}${g.libs.length ? `<ul class="libs">${g.libs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`).join('')}` : ''}</div></section>`);
   }
   confirm(text, yes, yesA, no, noA, more = '') { this.add(`<div class="modal"><div class="sheet"><h2>${text}</h2>${more ? `<p>${more}</p>` : ''}${btn(yesA, yes, 'red wide')}${btn(noA, no, 'ghost wide')}</div></div>`); }
   pause(kind) { if (kind === 'net') return this.netPause(); this.set(`<div class="modal"><div class="sheet stop"><h2>${T.pause.title}</h2>${btn('resume', T.pause.resume, 'red wide big')}${btn('how', T.how.short, 'ghost wide', 'stop')}${kind !== 'drill' ? btn('camPage', `${icon('cam')}${T.camera.title}`, 'ghost wide withico', 'pause') : ''}${btn('optionsPause', T.options.title, 'ghost wide')}${btn('quit', kind === 'fight' ? T.pause.leave : T.quit, 'ghost wide')}${kind === 'fight' ? `<p class="small">${T.pause.leaveHint}</p>` : ''}</div></div>`); }

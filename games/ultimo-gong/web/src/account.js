@@ -18,7 +18,7 @@ import { arrange, MOVES, slotOf } from './specials.js';
 import { engine, overall, recipe } from './stats.js';
 import { pack } from './tape.js';
 import { dots, T } from './text.js';
-import { Till } from './till.js';
+import { afloat, LATER, Till } from './till.js';
 import { dressed, giftsOf, kitted, recipesOf, ware } from './wares.js';
 import { esc } from './hud.js';
 import { btn, clock, coins, face, head, levelNote, mug, purses, teaches, tenBars } from './bits.js';
@@ -93,10 +93,10 @@ export class Account {
       const r = await fetch(`${this.host}/t/${op}`, { method: 'POST', headers: { 'content-type': 'application/json', ...(op !== 'hello' && this.token ? { authorization: `Bearer ${this.token}` } : {}) }, body: JSON.stringify(body), signal: AbortSignal.timeout(PATIENCE), cache: 'no-store' }); fine = r.ok; out = await r.json();
     } catch { return { error: 'unreachable' }; } if (!out || typeof out !== 'object' || (typeof out.error !== 'string' && (out.error || !fine || Array.isArray(out)))) return { error: 'unreachable' };
     if (out.token) this.hold(out.token);
-    if (out.state) { const s = (this.state = out.state); this.at = performance.now(); this.career = new Career({ read: () => ({ ...s.career, name: this.app.career.s.name, sessions: s.sessions.left }), write() {} }, { hired: Object.keys(s.own || {}) }); this.gifts(); if ('noads' in s) this.app.ads?.note(s.noads); if (s.carried?.length) this.land(s.carried); } return out;
+    if (out.state) { const s = (this.state = out.state); this.at = performance.now(); this.career = new Career({ read: () => ({ ...s.career, name: this.app.career.s.name, sessions: s.sessions.left }), write() {} }, { hired: Object.keys(s.own || {}) }); this.gifts(); if ('noads' in s) this.app.ads?.note(s.noads); if (s.carried?.length && this.land(s.carried)) out.landed = true; } return out;
   }
-  /** What has left this account for the career: with whatever answer it is heard of, and once, because the career knows the keys of what it has had. */
-  land(list) { const got = this.app.career.arrive(list); if (got.coins || got.gems) { this.app.toast(T.money.carry.did(got)); this.app.told5?.(got, 'account'); } } // and for the statistics the purse of the career has had them, as the other one has let them go
+  /** What has left this account for the career: with whatever answer it is heard of, and once, because the career knows the keys of what it has had. True: something has come in now. */
+  land(list) { const got = this.app.career.arrive(list); if (!got.coins && !got.gems) return false; this.app.toast(T.money.carry.did(got)); this.app.told5?.(got, 'account'); this.app.anew5?.(); return true; } // and for the statistics the purse of the career has had them, as the other one has let them go
   /** One at a time: a second touch while the first one is on its way is not another request. */
   async talk(op, body, el) { if (this.busy) return null; this.busy = true; if (el) { el.classList.add('sent'); el.setAttribute('aria-busy', 'true'); } try { return await this.ask(op, body); } finally { this.busy = false; if (el) { el.classList.remove('sent'); el.removeAttribute('aria-busy'); } } }
 
@@ -108,17 +108,21 @@ export class Account {
     const f = { acc: () => this.sub(v, el), mk: () => this.market(v, el), train: () => this.show(), drill: () => this.intro(v), drillGo: () => this.play(v, el) }[a]; if (f) f(); return !!f;
   }
   sub(v = '', el = null) {
-    const [k, what] = v.split(':'); return ({ '': () => { this.stop(); this.app.do('train', '', this.app.ui.host); }, retry: () => this.show(), fresh: () => this.renew(), pupils: () => { this.picking = !this.picking; this.draw(); }, pupil: () => this.coach(what, el), deal: () => this.offer(what, el), yes: () => this.pay(el), video: () => this.clip(what, el), shut: () => el.closest('.modal').remove(), leave: () => this.leave(), send: () => this.send() })[k]?.();
+    const [k, what] = v.split(':'); return ({ '': () => { this.stop(); this.app.do('train', '', this.app.ui.host); }, retry: () => this.show(), fresh: () => this.renew(false, el), pupils: () => { this.picking = !this.picking; this.draw(); }, pupil: () => this.coach(what, el), deal: () => this.offer(what, el), yes: () => { if (!this.app.hasty?.()) return this.pay(el); }, video: () => this.clip(what, el), shut: () => el.closest('.modal').remove(), leave: () => this.leave(), send: () => this.send() })[k]?.();
+  }
+  /** Before this profile is left for another one, or for good: what had set off from it when the line went down is asked about now, because nobody asks a profile that is not here any more. '': he can go; or the word for why not yet; null: another question is on its way. */
+  async leaving(el = null) {
+    if (!this.token || !afloat(this.till.store)) return ''; const out = await this.talk('state', this.me, el); if (!out) return null; if (LATER.includes(out.error)) return 'afloat'; this.till.float(false); return '';
   }
   /** Another profile, from nothing. It is asked twice: whoever has not kept the code of this one does not get back to it. */
-  renew(sure = false) {
-    if (!sure && this.token && this.rich) return this.market('fresh'); this.token = ''; this.state = this.career = null; this.sent = null; this.gifts(); keepDeck({}); this.show();
+  async renew(sure = false, el = null) {
+    if (!sure && this.token && this.rich) return this.market('fresh'); const no = await this.leaving(el); if (no !== '') return no && this.app.toast(T.online.errors[no]); if (el?.isConnected === false) return; this.token = ''; this.state = this.career = null; this.sent = null; this.gifts(); keepDeck({}); this.show();
   }
   /** Something in this account would be missed: something bought, or any money. */
   get rich() { const s = this.state; return !!s && (!!s.noads || s.coins > 0 || s.bought?.coins > 0 || s.gems > 0 || Object.values(s.own || {}).some((o) => o.by !== 'start') || !!s.orders?.length); }
   /** Enters the account of this code, if there is one: the one of before comes back if there is not. True: it is open. */
   async login(code, el) {
-    const was = [this.token, this.state, this.career]; [this.token, this.state, this.career] = [code, null, null]; const out = await this.talk('state', this.me, el);
+    const no = await this.leaving(el); if (no !== '') return no || 'busy'; const was = [this.token, this.state, this.career]; [this.token, this.state, this.career] = [code, null, null]; const out = await this.talk('state', this.me, el);
     if (out && !out.error) { this.hold(code); this.sent = null; return ''; } [this.token, this.state, this.career] = was; return out ? out.error : 'busy';
   }
   hold(token) { this.token = token; try { localStorage.setItem(TOKEN, token); } catch { /* private mode: until the page is closed */ } shell.keep('token', token); }
@@ -171,8 +175,8 @@ export class Account {
       <h3 class="lbl">${O.pick}</h3><ol class="rows">${s.kinds.map((k) => { const st = c.stars(k); return `<li><button class="rw" data-a="drill" data-v="${k}">${icon(k)}<span class="grow"><b>${T.drills[k].name}</b><small>${teaches(k).map((x) => T.stats[x]).join(', ')}</small></span><span class="lv">${T.levels[c.top(k)]}</span><em class="row">${st}${star(st > 0)}</em></button></li>`; }).join('')}</ol>
       ${menu([['mk', O.market.title, W.shopSay, 'tag', '', 'open'], ['mk', W.title, W.say((s.goals || []).filter((g) => g.done).length, (s.goals || []).length), 'coin', '', 'goals']], 'two')}
       <h3 class="lbl">${id === 'me' ? O.boxer : esc(name(id))}</h3><div class="grown">${levelNote(b, `${T.ranks[b.rank.id]} · ${T.roster.worth} ${b.overall} · ${T.growth.level(b.level)}`)}${tenBars(b.stats)}<p class="small">${O.apart}</p></div>
-      ${(s.moves || s.ledger).length ? `<h3 class="lbl">${W.moves}</h3><ol class="rows">${this.moves(5)}</ol>` : ''}</div></div></section>`);
-    if (sheet) this.app.ui.root.append(sheet); // a session may come back while he is making up his mind about a price
+      ${(s.moves || s.ledger).length ? `<h3 class="lbl">${W.moves}</h3><ol class="rows">${this.moves(5)}</ol>` : ''}</div></div></section>`, sheet);
+    if (sheet && sheet.parentNode !== this.app.ui.root) this.app.ui.root.append(sheet); // a session may come back while he is making up his mind about a price
     const page = this.app.ui.root.querySelector('.scroll'); page.scrollTop = top; this.arm(page); const l = page.querySelector('.lane'), on = l?.querySelector('.on'); if (on) l.scrollLeft = at ?? on.offsetLeft - l.offsetLeft - l.clientWidth / 2 + on.clientWidth / 2;
   }
   /** The seven sessions and the time that is left. more: with the two ways of not waiting for them. */
@@ -211,16 +215,16 @@ export class Account {
 
   // ---- gems --------------------------------------------------------------------------------------
   /** What it costs and what it does, asked again now: only after this can anybody say yes. */
-  async offer(what, el) { const out = await this.talk('quote', { what }, el); if (!out || !this.here) return; if (out.error) return out.error === 'auth' ? this.trouble('auth') : this.app.toast(T.online.errors[out.error] || T.online.errors.bad); this.deal = { q: out.quote, key: makeKey() }; this.bill(); }
+  async offer(what, el) { if (this.app.quick?.()) return; const out = await this.talk('quote', { what }, el); if (!out || !this.here) return; if (out.error) return out.error === 'auth' ? this.trouble('auth') : this.app.toast(T.online.errors[out.error] || T.online.errors.bad); this.deal = { q: out.quote, key: makeKey() }; this.bill(); }
   bill(note = '') {
-    const O = T.online, { q } = this.deal, D = O.deals[q.what], row = (l, n) => `<div><span>${l}</span><b>${dots(n)}${icon('gem')}</b></div>`;
+    this.app.asks5?.(); const O = T.online, { q } = this.deal, D = O.deals[q.what], row = (l, n) => `<div><span>${l}</span><b>${dots(n)}${icon('gem')}</b></div>`;
     this.modal(`<h2>${D.title}</h2>${note ? `<p class="bad">${note}</p>` : ''}<p>${q.why ? O.errors[q.why] : D.what(q, this.state.sessions.size, time, this.state.sessions.fast)}</p>${q.why && q.why !== 'gems' ? '' : `<div class="bill7">${row(O.price, q.gems)}${this.worth(q.gems) ? `<div class="soft"><span></span><small>${this.worth(q.gems)}</small></div>` : ''}${row(O.have, q.have)}${q.after >= 0 ? row(O.then, q.after) : ''}</div>`}${q.why ? '' : `<p class="small">${O.today(q.today)}</p>${btn('acc', O.pay(q.gems), 'red wide', 'yes')}`}${btn('acc', q.why ? T.close : O.notNow, 'ghost wide', 'shut')}`);
   }
   /** The price that was on the screen goes with the request: if it is not that one any more, nothing is taken. The same key every time: an answer that gets lost is not paid twice. */
   async pay(el) {
     const { q, key } = this.deal, out = await this.talk('buy', { what: q.what, key, price: q.gems }, el), O = T.online; if (!out || !this.here) return;
     if (out.error === 'unreachable') return this.bill(O.payLost); if (out.error === 'auth') return this.trouble('auth'); if (out.quote) { this.deal.q = out.quote; return this.bill(out.error === 'price' ? O.errors.price : ''); } if (out.error) return this.bill(O.errors.bad);
-    this.deal = null; metrics.log('spend_virtual_currency', { virtual_currency_name: 'gems', value: q.gems, item_name: q.what }); this.app.sound.play('coins'); this.app.buzz('success'); this.modal('').remove(); this.again(); this.app.toast(O.deals[q.what].done);
+    this.deal = null; metrics.log('spend_virtual_currency', { virtual_currency_name: 'gems', value: q.gems, item_name: q.what }); this.app.sound.play('coins'); this.app.buzz('success'); this.modal('').remove(); this.app.paid5?.(); this.again(); this.app.toast(O.deals[q.what].done);
   }
 
   // ---- an exercise --------------------------------------------------------------------------------

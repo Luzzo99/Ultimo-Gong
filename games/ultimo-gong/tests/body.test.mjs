@@ -15,7 +15,7 @@ const make = (id, o = {}) => new Fighter(id, { ...LOOKS[id], ...o }, { level: 1,
 test('a boxer is seven things to draw and his hair: both eyes are one, both boots are one, and only the lamp sees the light body that casts his shadow', () => {
   const f = make('metronomo'), all = f.group.children, eye = new THREE.Layers(), seen = all.filter((o) => o.layers.test(eye) && o.visible && o !== f.hair);
   assert.equal(f.eyes.count, 2); assert.equal(f.boots.length, 1); assert.equal(seen.length, 7, seen.map((o) => o.material.type).join()); assert.equal(all.filter((o) => !o.layers.test(eye)).length, 1);
-  assert.ok(f.shade.castShadow); assert.equal(f.shade.layers.mask, 1 << SHADE); assert.equal(f.body.castShadow, false); eye.enable(SHADE); assert.ok(f.shade.layers.test(eye));
+  assert.ok(f.shade.castShadow); assert.equal(f.shade.layers.mask, 1 << SHADE); assert.equal(f.body.castShadow, false); eye.enable(SHADE); assert.ok(f.shade.layers.test(eye)); assert.equal(f.shade.material.shadowSide, THREE.FrontSide, 'or the lamp shines through his arm on the fold under it');
   const p = f.boots[0].geometry.attributes.position, i = f.boots[0].geometry.index.array; let l = 0, r = 0; for (let k = 0; k < p.count; k++) if (p.getX(k) > 0) l++; else r++; assert.equal(l, r, 'a left one and a right one'); assert.equal(Math.max(...i), p.count - 1);
 });
 
@@ -91,6 +91,17 @@ test('sweat and blows are in the one shader of the skin: what level 4 adds is a 
   assert.equal(a.uniforms.uExtra, EXTRA); assert.equal(a.fragmentShader, b.fragmentShader); assert.equal(a.vertexShader, b.vertexShader); assert.equal(m.customProgramCacheKey(), key); assert.equal(m.version, v);
   for (const w of ['if ( uExtra > 0.0 )', 'gWet = smoothstep(', 'float isle =']) assert.equal(a.fragmentShader.split(w).length, 2, w); // each is there, once: nothing that three.js renamed was left out
   assert.ok(a.vertexShader.indexOf('if (uHit.w > 0.0)') < a.vertexShader.indexOf('#include <skinning_vertex>'), 'a blow is measured on the body at rest, where bout.js says that it landed'); assert.equal(f.skinMat.userData.u.uHit.value.w, 0, 'whoever is not hit does not move');
+});
+
+test('the small light that a very dark face gets under a single lamp: whole on his face, little on his chest, none on what he wears, and nobody has it until it is lent', () => {
+  for (const id of ['metronomo', 'gru']) { // of the tallest too the light has to find the face
+    const F = make(id), m = F.skinMat, L = THREE.ShaderLib.physical, s = { uniforms: { ...L.uniforms }, vertexShader: L.vertexShader, fragmentShader: L.fragmentShader, defines: {} }; m.onBeforeCompile(s, {}); const f = s.fragmentShader, at = (t) => { const i = f.indexOf(t); assert.ok(i > 0, t); return i; }, rule = f.match(/gLit = (uLit [^;]+);/)[1];
+    const g = new Function('uLit, uNeck, gKit, vObj', `const mix = (a, b, t) => a + (b - a) * t, smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; return ${rule};`), { neck, chest, head } = F.rig.J, on = (y, kit = 0, k = 3) => g(k, s.uniforms.uNeck.value, kit, { y });
+    assert.equal(s.uniforms.uLit, m.userData.u.uLit); assert.equal(s.uniforms.uLit.value, 0); assert.equal(s.uniforms.uNeck.value, neck.y, id); assert.equal(on(head.y), 3, 'his face'); assert.ok(on(chest.y) > 0 && on(chest.y) < 1.2, `his chest: ${on(chest.y)}`); assert.equal(on(head.y, 1), 0, 'what he wears'); assert.equal(on(head.y, 0, 0), 0);
+    let was = 3; for (let y = head.y; y > chest.y; y -= 0.01) { const k = on(y); assert.ok(k <= was && was - k < 0.35, `an edge on his neck at ${y.toFixed(2)}`); was = k; }
+    assert.ok(at('gKit = 0.0;') < at('gLit = uLit') && f.lastIndexOf('gKit = ') < at('gLit = uLit') && at('gLit = uLit') < at('material.specularColorBlended *= 1.0 + gLit') && at('material.specularColorBlended *= 1.0 + gLit') < at('#include <lights_fragment_begin>'), 'when it is known what he wears, and before any lamp is counted'); assert.ok(at('#include <lights_physical_fragment>') < at('material.specularColorBlended *= 1.0 + gLit') && THREE.ShaderChunk.lights_physical_fragment.includes('material.specularColorBlended =') && THREE.ShaderChunk.lights_physical_pars_fragment.includes('f0 = material.specularColorBlended'), 'it is what three.js counts with');
+    // It shows his face, and does not paint it: from the front it gives less than the lamp does (about 0.4 of the same measure, in the pictures), so whoever has the darker skin in a fight has it here too. With twice as much the darkest foreheads came near to a white man's.
+    const [r, gr, b] = f.match(/diffuseColor\.rgb \* vec3\(([\d.]+), ([\d.]+), ([\d.]+)\) \* \(gLit \* \(0\.35 \+/).slice(1).map(Number), front = (0.2126 * r + 0.7152 * gr + 0.0722 * b) * 1.35, shine = 1 + 4.7 * +f.match(/specularColorBlended \*= 1\.0 \+ gLit \* ([\d.]+)/)[1]; assert.ok(front > 0.25 && front < 0.4, `from the front ${front.toFixed(2)}`); assert.ok(shine > 1.5 && shine < 3, `the darkest of all shines ${shine.toFixed(1)} times as much`); }
 });
 
 test('hair finer than a point of the picture is as thick as all of its strands together, and on a clear ground it is no window', async () => {

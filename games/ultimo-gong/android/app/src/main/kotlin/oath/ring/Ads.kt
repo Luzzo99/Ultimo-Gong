@@ -35,7 +35,7 @@ internal class Ads(private val activity: MainActivity, private val consent: Cons
         val good get() = ad != null && Rules.fresh(at, SystemClock.elapsedRealtime())
         fun came(a: Any) = soon { val ok = !stale; stale = false; ad = a.takeIf { ok }; at = SystemClock.elapsedRealtime(); drain { it.ok(ready(ok)) }; state(ok) }
         fun forget() { stale = waiting.isNotEmpty(); if (ad != null) { ad = null; state(false) } }
-        fun failed(e: LoadAdError) = soon { Log.i(TAG, "$kind: $e"); ad = null; stale = false; val off = AdsFacts.offline(e); drain { if (off) it.no(Code.OFFLINE) else it.ok(ready(false)) }; state(false) }
+        fun failed(e: LoadAdError) = soon { Log.i(TAG, "$kind: ${AdsFacts.why(e)}"); ad = null; stale = false; val off = AdsFacts.offline(e); drain { if (off) it.no(Code.OFFLINE) else it.ok(ready(false)) }; state(false) }
         fun state(ready: Boolean) = activity.router.tell("ads.state", JSONObject().put("kind", kind).put("ready", ready))
         private fun drain(f: (Answer) -> Unit) { val l = waiting.toList(); waiting.clear(); l.forEach(f) }
     }
@@ -50,6 +50,8 @@ internal class Ads(private val activity: MainActivity, private val consent: Cons
     private val starting = ArrayList<Answer>()
     private var show: Show? = null
     val showing get() = show != null
+    /** The video that is open has been watched for as long as Google wants: it can be closed, and the prize stays. */
+    val earned get() = show?.earned == true
 
     // ---- the start -------------------------------------------------------------------------------------
     fun start(age: String, r: Answer) {
@@ -103,6 +105,7 @@ internal class Ads(private val activity: MainActivity, private val consent: Cons
     private var strip: FrameLayout? = null
     private var banner: AdView? = null
     private var wide = 0; private var high = 0 // of the banner that is there, in dp. high 0: nothing has come yet
+    private var dense = 0f // of the screen that it was made for
     private var wanted = false
     private var told = 0
     private var turn = 0
@@ -117,7 +120,7 @@ internal class Ads(private val activity: MainActivity, private val consent: Cons
     /** Puts the strip where it goes: at the bottom, over the page and above the safe area, with nothing behind it that can be touched by mistake. Never with the keyboard. */
     fun lay() {
         val d = activity.resources.displayMetrics.density; val e = activity.edges.insets(); val w = ((activity.root.width / d).toInt() - e.optInt("l") - e.optInt("r"))
-        if (wanted && w > 0 && (banner == null || w != wide)) make(w)
+        if (wanted && w > 0 && (banner == null || w != wide || d != dense)) { make(w); dense = d }
         val h = if (wanted && !activity.edges.keyboard) high else 0
         strip?.let { it.visibility = if (h > 0) View.VISIBLE else View.GONE; it.setPadding(0, 0, 0, activity.edges.bottom); it.bringToFront() }
         if (h != told) { told = h; activity.router.tell("ads.banner", JSONObject().put("h", h)) }
@@ -128,7 +131,7 @@ internal class Ads(private val activity: MainActivity, private val consent: Cons
         strip = FrameLayout(activity).also { it.setBackgroundColor(activity.getColor(R.color.ink)); it.isClickable = true; it.visibility = View.GONE; it.addView(v, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER_HORIZONTAL)); activity.root.addView(it, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM)) }
         v.loadAd(BannerAdRequest.Builder(BuildConfig.AD_BANNER, size).build(), object : AdLoadCallback<BannerAd> {
             override fun onAdLoaded(ad: BannerAd) = soon { if (banner === v) { high = (size.getHeightInPixels(activity) / activity.resources.displayMetrics.density).roundToInt(); lay() } }
-            override fun onAdFailedToLoad(adError: LoadAdError) = soon { Log.i(TAG, "banner: $adError"); if (banner === v) later(60_000) { if (banner === v && high == 0) { drop(); lay() } } }
+            override fun onAdFailedToLoad(adError: LoadAdError) = soon { Log.i(TAG, "banner: ${AdsFacts.why(adError)}"); if (banner === v) later(60_000) { if (banner === v && high == 0) { drop(); lay() } } }
         })
     }
     private fun drop() { banner?.destroy(); banner = null; strip?.let { activity.root.removeView(it) }; strip = null; high = 0; wide = 0 }

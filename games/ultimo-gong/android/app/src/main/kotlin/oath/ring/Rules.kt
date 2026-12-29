@@ -1,5 +1,6 @@
 package oath.ring
 
+import kotlin.math.abs
 import org.json.JSONObject
 
 /** The small rules that need no phone: each is a question with one answer, and has its test. */
@@ -58,4 +59,23 @@ internal class Calm<T>(private val every: Long = 1000) {
     fun ask(x: T, now: Long): Long { val wait = at?.let { it + every - now } ?: 0; return if (x == known) -1 else if (wait > 0) wait else { known = x; at = now; 0 } }
     /** It has been found some other way. */
     fun knows(x: T) { known = x }
+}
+
+/** Whether the page is as wide as its view. One look says nothing: the page, the view and the density do not change in the same moment. Right is right twice in a row, wrong is wrong twice in a row with the same numbers. */
+internal class Fit(private val most: Int = 8) {
+    enum class Step { AGAIN, PUSH, RIGHT, ENOUGH }
+    /** The width that the page had not let go of, in dp. 0: it has never had to be pushed. */
+    var kept = 0; private set
+    var pushes = 0; private set
+    private var right = false
+    private var wrong: Triple<Int, Int, Float>? = null
+
+    /** page: how many dp wide it says it is, 0 if it cannot say it yet. px, density: its view, in the same moment. */
+    fun look(page: Int, px: Int, density: Float): Step {
+        val now = Triple(page, px, density); val was = right; val same = now == wrong; right = false; wrong = null; if (page <= 0 || px <= 0) return Step.AGAIN
+        if (abs(page - px / density) <= SLACK / minOf(1f, density)) { right = true; return if (was) Step.RIGHT else Step.AGAIN }
+        if (!same) { wrong = now; return Step.AGAIN }; if (kept == 0) kept = page; if (pushes == most) return Step.ENOUGH; pushes++; return Step.PUSH
+    }
+    /** The two count in whole numbers, each in its own way: a dp and a half, or a pixel and a half where a pixel is more than a dp. */
+    private companion object { const val SLACK = 1.5f }
 }

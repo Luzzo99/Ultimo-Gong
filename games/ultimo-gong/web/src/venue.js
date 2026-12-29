@@ -70,7 +70,12 @@ export class Beams {
         void main(){ float x = vQ.x / vQ.z, e = max(0.0, 1.0 - x * x), core = exp(-x * x * 7.0), // divided here, not at the corners: a card that is narrow at one end would be soft on one side and cut on the other
            s = 0.74 + 0.26 * sin(vP.x * 1.9 + vP.y * 1.3 - uT * 0.35) * sin(vP.z * 2.3 + vP.y * 0.7 + uT * 0.22), f = 1.0 - vQ.y;
           gl_FragColor = vec4(vC * (e * e * 0.55 + core * 0.45) * f * (0.35 + 0.65 * f) * smoothstep(0.0, 0.12, vQ.y) * s * uDim, 1.0); }` });
-    this.mesh = new THREE.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
+    this.mesh = new THREE.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.n = n;
+  }
+  /** One lamp alone, on somebody who moves: it has the card of the first beam, and the others are not drawn. at, to: [x, y, z]; r: how wide it is where it arrives; color: [r, g, b]. Without them every beam is as it was. */
+  solo(at, to, r, color) {
+    const g = this.g, Q = [g.attributes.iA, g.attributes.iB, g.attributes.iC]; if (!at && !this.own) return; this.own ||= Q.map((a) => a.array.slice(0, 4)); g.instanceCount = at ? 1 : this.n;
+    (at ? [[...at, r], [...to, 0], [...color, 0]] : this.own).forEach((v, i) => { Q[i].array.set(v); Q[i].needsUpdate = true; }); if (!at) this.own = null;
   }
 }
 
@@ -105,8 +110,8 @@ export class Boards {
   }
   line(q, s, x, y, size, color, w, align = 'center') { q.font = `${size}px ${FONT}`; q.textAlign = align; q.textBaseline = 'middle'; q.fillStyle = color; q.fillText(s, x, y, w); }
   title(q) { const L = this.look; this.back(q, L.a, L.b); this.line(q, 'OATH OF THE RING', PW / 2, PH * 0.44, 150, '#fff6e2', PW * 0.9); q.fillStyle = L.ink || '#ffc85a'; q.fillRect(PW * 0.2, PH * 0.66, PW * 0.6, 6); this.line(q, L.title, PW / 2, PH * 0.80, 74, L.ink || '#ffc85a', PW * 0.86); }
-  /** p, f: { name, sub, color, img }. */
-  pair(p, f) {
+  /** p, f: { name, sub, color, img }. now: on the wall at once. A hall that has seen a fight still shows how that one ended. */
+  pair(p, f, now = false) {
     this.draw(0, (q) => {
       this.back(q, p.color, f.color, 0.7);
       for (const [x, d] of [[0, p], [1, f]]) if (d.img) { const w = PW * 0.40, h = Math.min(PH * 1.15, (w * d.img.height) / d.img.width), W = (h * d.img.width) / d.img.height; q.save(); if (x) { q.translate(PW, 0); q.scale(-1, 1); } q.globalAlpha = 0.96; q.drawImage(d.img, 0, 0, d.img.width, d.img.height, -W * 0.04, PH - h * 0.86, W, h); q.restore(); }
@@ -114,7 +119,7 @@ export class Boards {
       this.line(q, 'VS', PW / 2, PH * 0.40, 170, this.look.ink || '#ffc85a', 200);
       this.line(q, p.name, PW * 0.24, PH * 0.85, 92, '#ffffff', PW * 0.44); this.line(q, f.name, PW * 0.76, PH * 0.85, 92, '#ffffff', PW * 0.44);
     });
-    this.p = p; this.f = f;
+    this.p = p; this.f = f; if (now) this.page = this.u.uPage.value = this.hold = 0;
   }
   /** Big words on the second page: the round, the count, the winner. */
   say(big, small, a = this.look.a, b = this.look.b, now = false) {

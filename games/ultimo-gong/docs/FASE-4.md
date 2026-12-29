@@ -12,7 +12,7 @@ mappamondo e si torna a casa per il titolo mondiale.
 | Palestre | Una per zona. Ognuna è specializzata in due esercizi: lì le qualità crescono del 30 % in più |
 | Avversari | 13 nuovi, oltre ai nove di casa. Ognuno ha corpo, volto, stile, abitudini e battute sue |
 | Incontri | Una riunione di apertura per zona |
-| Tornei | Uno per zona: semifinale e finale nella stessa sera, con i colpi presi che restano addosso |
+| Tornei | Uno per zona: semifinale e finale nella stessa sera, con i colpi presi che restano addosso. L'ottavo si apre con il titolo mondiale: [fase 8](FASE-8.md#lultimo-torneo) |
 | Campionati | Un titolo per zona, più quello mondiale |
 | Sfide speciali | Una per zona, ognuna con una regola diversa. In palio c'è attrezzatura che non è in vendita |
 | Sblocco progressivo | Ogni luogo si apre vincendo: la mappa dice sempre che cosa manca |
@@ -61,7 +61,8 @@ Il titolo mondiale porta i guantoni «Campione del mondo».
 ### Tornei, borse e viaggi
 
 - Tra la semifinale e la finale si recupera metà della vita persa. Il torneo resta a metà nel salvataggio: si
-  può chiudere il gioco e riprendere dalla finale.
+  può chiudere il gioco e riprendere dalla finale. Finché manca la finale il gioco propone quella, ovunque si
+  trovi il giocatore e anche se quel torneo lo aveva già vinto: chi combatte a un'altra tappa ci rinuncia.
 - Rifare un incontro già vinto rende un quarto della borsa. Il primo KO vale il 15 % in più.
 - Viaggiare è gratis. Dopo un viaggio la palestra è quella del posto.
 

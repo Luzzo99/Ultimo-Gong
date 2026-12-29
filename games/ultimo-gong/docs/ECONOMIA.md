@@ -18,6 +18,9 @@ non si vede nessun pacchetto.
   in carriera. Nei negozi si chiamano ancora `coins_5`, `coins_15` e così via, perché un identificativo usato non si cambia più.
 - Alcuni **pugili, completi e kit** della Vetrina, e **«Senza pubblicità»**. Mai premi a caso.
 
+Dove si vendono gemme, sotto ogni prezzo in gemme c'è scritto quanto vale circa in euro, in carriera come nella Vetrina. Lo calcola `worth()` in `web/src/till.js`, sul prezzo
+del pacchetto più piccolo. I casi in cui non compare sono in [NEGOZI.md](NEGOZI.md), passo 9.
+
 «Porta in carriera» lo decide chi gioca, dopo l'acquisto, da **Vetrina > Gemme e Monete** o dallo scaffale **Monete** del
 negozio della carriera, che lo dice solo quando c'è qualcosa che aspetta. È un viaggio di sola andata, e ogni viaggio ha la sua chiave: se la
 rete cade o il gioco si chiude, le Monete arrivano alla prima occasione, una volta sola. Dove la carriera non si può salvare (una finestra privata del browser)
@@ -26,20 +29,23 @@ il pulsante non c'è, e quello che è stato pagato resta nel profilo.
 **Se il negozio rimborsa.** Quello che non è ancora partito sparisce e basta. Dalla carriera nessuno toglie niente: se le Monete erano già lì, il profilo va
 sotto zero di altrettanti Coins, che si recuperano allenandosi online, un po' alla volta. Intanto non si comprano altre Monete, e di quelle comprate con altri
 ordini resta ferma solo la parte che manca: con 5.000 Coins sotto zero e 15.000 Monete che aspettano, 10.000 si possono portare subito. Per le gemme va sotto
-zero il saldo delle gemme. Nessuno chiede altri soldi.
+zero il saldo delle gemme: quelle comprate dopo vanno prima a coprirlo, e la domanda dice quante sono e quante ne restano, prima di pagare. Nessuno chiede altri soldi.
 
 **Se la parte online è ferma** (`stop.online`), la Vetrina non si apre ma quello che è pagato si porta in carriera lo stesso, da **Impostazioni > Privacy e dati**.
 **Se si cancella il profilo**, la domanda dice quante Monete e quante gemme si perdono, e lascia portarle in carriera prima.
+**Se qualcosa è ancora in viaggio**, prima di cambiare o cancellare il profilo il gioco chiede al server se è arrivato. Se il server non risponde lo dice, e il profilo resta quello.
 
 ## Perché non serve comprare niente
 
-- Le borse di tutti gli incontri della strada, vinti una volta sola, fanno **424.800 Monete**. Tutto quello che si vende in Monete ne costa **309.550**. Lo controlla
-  una prova automatica: se un prezzo cambia e il conto non torna, la prova lo dice.
+- Le borse di tutti gli incontri della strada, vinti una volta sola, fanno **435.800 Monete**. Quello che si può avere solo comprandolo, cioè l'attrezzatura e due finali, ne costa **309.550**.
+  Le altre 22 mosse in vendita si vincono anche sul ring: contando pure quelle, il negozio intero costa **496.250** Monete, e borse, traguardi e premi delle divisioni
+  insieme ne danno di più. Lo controlla una prova automatica: se un prezzo cambia e il conto non torna, la prova lo dice.
 - I pezzi che costano solo gemme sono otto, fanno 165 gemme in tutto e cambiano solo l'aspetto. I traguardi da soli ne danno 250.
 - Le mosse da maestro si vincono anche in un incontro preciso. L'attrezzatura ha un tetto uguale per tutti, anche comprandola tutta.
 - La carriera si finisce senza rete e senza account.
 
-Chi compra risparmia tempo. Contro altre persone niente di tutto questo conta.
+Chi compra risparmia tempo. Dal vivo, contro un'altra persona, niente di tutto questo conta. Nella sfida con un messaggio si parte alla pari; se uno sceglie
+«Così com'è» contano gli allenamenti fatti, anche con le sedute in più prese con le Monete, e mai i pezzi o le mosse.
 
 ## Dove stanno i numeri
 

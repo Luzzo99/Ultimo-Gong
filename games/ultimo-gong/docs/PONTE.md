@@ -83,9 +83,10 @@ Codici d'errore: `offline` `nofill` `busy` `cancelled` `consent` `unavailable` `
 | `app.depth` | `{back: bool}` | `{}`; Android: il tasto indietro è del gioco |
 
 Eventi: `app.back`, `app.pause`, `app.resume`, `app.insets {t,r,b,l,keyboard}`, `app.heat {k,low}`. `keyboard` è vero mentre la tastiera del telefono è aperta: la striscia
-pubblicitaria sparisce. `app.pause` può arrivare anche quando si apre un annuncio o la finestra del negozio: la pagina tace e ferma l'incontro, e con `app.resume`
-torna com'era. `app.heat` arriva solo quando uno dei due valori è cambiato, li porta tutti e due, al massimo una volta al secondo (conta l'ultimo), e mai mentre l'app è in
-secondo piano: al ritorno, se intanto è cambiato, una volta sola.
+pubblicitaria sparisce. Su Android `app.insets` arriva anche quando cambia solo la densità dello schermo («dimensione dello schermo» nelle impostazioni, o un telefono che
+si apre): i bordi sono gli stessi pixel, ma altri punti. `app.pause` può arrivare anche quando si apre un annuncio o la finestra del negozio: la pagina tace e ferma l'incontro,
+e con `app.resume` torna com'era. `app.heat` arriva solo quando uno dei due valori è cambiato, li porta tutti e due, al massimo una volta al secondo (conta l'ultimo), e mai
+mentre l'app è in secondo piano: al ritorno, se intanto è cambiato, una volta sola.
 
 ### consenso e annunci
 
@@ -163,10 +164,12 @@ acquisto di prova di Apple o di Google, `wait: true` se il negozio ha detto che 
 // GET /config. I tempi sono in millisecondi, now è l'orologio del server
 { v: 1, now, ads: { on, first, every, day, banner, reward: { coins, day } }, min: { ios: '1.0.0', android: '1.0.0' }, stop: { shop, ads, online },
   events: [{ id, title, text?, count, n, coins?, gems?, from, to }], offers: [{ id, title?, what, off, from, to }], news: [{ id, title, text, url?, from?, to? }],
+  gem?: { id, gems },  // il pacchetto di gemme più piccolo, solo dove qualcuno vende. Senza prezzo: nelle app lo dice il negozio del telefono
   career?: { gear?, moves?, …, off? } }  // i numeri della carriera diversi da quelli scritti nel gioco: vedi ECONOMIA.md
 ```
 
 - La pagina prende solo quello che ha la forma giusta. Sulla pubblicità può solo essere più severa dei numeri scritti nel gioco.
+- `gem` serve solo nelle app, a chi non ha ancora un profilo online: così anche in carriera un prezzo in gemme dice quanto vale circa. Chi ha un profilo usa quello di `state`.
 - `career`: di ogni numero si prende solo quello che sta tra un quarto e quattro volte quello scritto nel gioco. Cambia quando si torna al menu, mai durante un incontro.
 - `stop.shop`: niente soldi veri. `stop.ads`: niente annunci e niente video. `stop.online`: chiuse sfide, sedute e negozio online; le Monete e le gemme già pagate si portano
   in carriera da «Privacy e dati». Nessuno dei tre ferma quello che è già pagato,

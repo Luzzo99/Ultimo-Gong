@@ -174,7 +174,7 @@ function porto(k, add, P) {
     for (let i = 0; i < 420; i++) { const y = h * (0.665 + r() ** 1.6 * 0.3), W = 8 + (y - h * 0.66) * 0.5; g.fillStyle = r() > 0.4 ? `rgba(255,160,80,${0.08 + r() * 0.28})` : `rgba(140,230,220,${0.06 + r() * 0.2})`; g.fillRect(r() * w, y, W * (0.4 + r()), 1.6); }
   }, { dim: 0.55 });
   sea.position.set(0, F + 7, -34); add(sea);
-  const n1 = neon(sign, glow, 1.7, { font: 'Bowlby One' }); n1.position.set(0, F + 7.4, 15.8); n1.rotation.y = PI; add(n1); k.lamp(0, F + 6.6, 14.5, glow, 9);
+  const n1 = neon(sign, glow, 1.7, { font: 'Oath Block' }); n1.position.set(0, F + 7.4, 15.8); n1.rotation.y = PI; add(n1); k.lamp(0, F + 6.6, 14.5, glow, 9);
   for (const s of [1, -1]) { const b = card(1.7, 3.6, 384, (g, w, h) => poster(g, w, h, s > 0 ? '#e0762f' : '#2ba7a0', '#e8c77a', ['NOTTE', 'DI BOXE'], ['OATH OF THE RING PRESENTA', 'MOLO DI LEVANTE'], r), { dim: 0.35 }); b.position.set(s * 8.4, F + 5.6, -13.8); b.rotation.y = -s * 0.5; add(b); }
 }
 
@@ -196,7 +196,7 @@ function mercato(k, add) {
   // Strings of bulbs.
   const string = (a, b, sag, n) => { const pts = []; for (let i = 0; i <= n; i++) { const t = i / n; pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]); } k.tube(pts, 0.012, '#1a1512', { seg: n, n: 3 }); pts.forEach((p, i) => { if (i % 1 === 0) k.ball(0.052, warm, { x: p[0], y: p[1] - 0.07, z: p[2], n: 6, m: 5, glow: 7 }); if (i % 6 === 3) k.lamp(p[0], p[1] - 0.2, p[2], '#ffb45e', 2.4, { wrap: 0.5 }); }); };
   for (const z of zs) { string([-7.2, F + 6.3, z], [7.2, F + 6.3, z + 1.2], 0.9, 26); }
-  for (const s of [1, -1]) { string([s * 7.2, F + 6.2, -13], [s * 7.2, F + 6.2, 13], 0.5, 40); string([s * 7.2, F + 6.3, -8], [s * 0.6, F + 7.0, 8], 1.1, 26); }
+  for (const s of [1, -1]) { string([s * 7.2, F + 7.3, -13], [s * 7.2, F + 7.3, 13], 0.5, 40); string([s * 7.2, F + 7.2, -8], [s * 0.6, F + 7.9, 8], 1.1, 26); } // over the arches: the camera comes down under them, see entrance.js
   // Stalls with striped awnings.
   const fruit = ['#d8432b', '#e8a52a', '#7da63a', '#f0d24a', '#8a2f4a', '#e4742c'], aw = ['#c63a2c', '#2f8a6a', '#d99a2b', '#3b6f9c'];
   const stall = (x, z, ry, i) => {
@@ -356,7 +356,7 @@ Object.defineProperty(ARENAS, 'palace', { enumerable: true, get: () => PALACE })
 export function thrown(floor, key, hemi, out = new THREE.Color()) { return out.setRGB(...['r', 'g', 'b'].map((c) => Math.min(0.35, floor[c] * (key[c] * 0.10 + hemi[c])))); }
 let here = null; // the place that is on the screen
 
-const WIDER = 1.25, HAZE = 0.055, light = (c) => { const q = new THREE.Color(c); return 0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b; }; // a beam is wider and as much weaker than its lamp would have it; how bright the haze is over the crowd where there is still some daylight; where it is night, about a half, or the dark of the hall would turn grey
+const LONE = [0.40, 0.37, 0.31], WIDER = 1.25, HAZE = 0.055, light = (c) => { const q = new THREE.Color(c); return 0.2126 * q.r + 0.7152 * q.g + 0.0722 * q.b; }; // a beam is wider and as much weaker than its lamp would have it; how bright the haze is over the crowd where there is still some daylight; where it is night, about a half, or the dark of the hall would turn grey
 /** What the boxers reflect: this hall as it is seen from the middle of the ring. The lamps of the truss one by one, the screens where they stand with a strip
  *  of coloured light on either side, a dim band of people, and darkness above. It gives on the whole the light that the skin of the boxers was chosen
  *  under (see picture.test.mjs), and costs nothing in a fight: it is photographed once. Rows: place, size, colour times power; flat: it looks down, else at the ring. */
@@ -384,7 +384,7 @@ export class Arena {
   /** gym: which gym of the tour, see GYMS. */
   constructor(id, stage, gym = '') {
     const look = GYMS[gym], A = (this.A = look ? { ...ARENAS[id], ...look.light } : ARENAS[id]);
-    this.id = id; this.stage = stage; this.group = new THREE.Group(); this.owned = []; this.glows = []; this.t = 0; this.dim = 1; this.dimTo = 1;
+    this.id = id; this.stage = stage; this.group = new THREE.Group(); this.owned = []; this.glows = []; this.t = 0; this.dim = 1; this.dimTo = 1; this.one = this.oneTo = 0;
     const add = (m) => { this.group.add(m); this.owned.push(m.geometry, m.material); if (m.material.map) this.owned.push(m.material.map); if (m.userData.tex) this.owned.push(m.userData.tex); this.glows.push(m); return m; };
     const kit = new Kit(), low = (stage.own ?? stage.tier) === 0;
     A.build(kit, add, look || A.paint);
@@ -461,7 +461,7 @@ export class Arena {
     here = this; this.shadowSize(); this.key.shadow.needsUpdate = true; BOUNCE.value.copy(this.up).multiplyScalar(this.dim);
   }
   /** The heaviest thing a place has is the map of its shadows (20 MB): it goes when the place leaves the screen, and is made again when it comes back. */
-  leave() { this.group.removeFromParent(); if (here !== this) return; here = null; this.unmap(); BOUNCE.value.setRGB(0, 0, 0); }
+  leave() { this.group.removeFromParent(); this.lend(null, 0); if (here !== this) return; here = null; this.unmap(); BOUNCE.value.setRGB(0, 0, 0); }
 
   /** Hangs the lamps for a camera on the player's left (side 1) or right (-1) shoulder. */
   place() {
@@ -473,23 +473,35 @@ export class Arena {
   /** 1 = normal light, 0 = blackout. */
   lights(k, fast = 4) { this.dimTo = k; this.dimSpeed = fast; }
 
+  /** One lamp on one man: the main lamp closes on whoever is in `focus` and burns as in a fight, however dark the hall is kept; of all the beams only his is seen. No light is added. 0: it lights the whole ring again. from: it has just been lit. */
+  lone(k, fast = 4, from = this.one) { this.oneTo = k; this.oneSpeed = fast; this.one = from; }
+  /** The small light that finds a very dark face as well: one man at a time, and it goes out as soon as the lamp leaves him. */
+  lend(skin, k) { const was = this.lent; if (was && was !== skin) was.value = 0; if ((this.lent = skin)) skin.value = k; }
+  /** The beam that is seen in the smoke comes from high up, behind him and on the other side of the lens; it goes on under the canvas, so that it is still bright where he is. */
+  spot(k, yaw, f, side) {
+    const B = this.beam; if (!this.oneTo) return B.solo(); const x = -2.4 * side, z = -3.2, c = Math.cos(yaw), n = Math.sin(yaw), X = x * c + z * n, Z = z * c - x * n; B.u.uDim.value = k; B.solo([f.x + X, 6.4, f.z + Z], [f.x - X * 0.47, -3, f.z - Z * 0.47], 1.7, LONE);
+  }
+
   /** side: the shoulder of the camera. rigs: who stands on the canvas. */
   update(dt, yaw = 0, focus, side = 1, rigs = null) {
     this.t += dt;
     this.dim += (this.dimTo - this.dim) * (1 - Math.exp(-dt * (this.dimSpeed || 4)));
     const d = this.dim, u = this.set.material.uniforms;
     u.uDim.value = d; u.uGlow.value = 0.06 + 0.94 * d;
-    this.key.intensity = this.base.key * d; this.rimA.intensity = this.base.a * (0.10 + 0.9 * d); this.rimB.intensity = this.base.b * (0.22 + 0.78 * d); this.hemi.intensity = this.base.h * (0.04 + 0.96 * d);
-    if (this.scene) this.scene.environmentIntensity = 0.5 * (0.05 + 0.95 * d);
-    if (here === this) BOUNCE.value.copy(this.up).multiplyScalar(d);
+    const one = (this.one = Math.abs(this.oneTo - this.one) < 1e-3 ? this.oneTo : this.one + (this.oneTo - this.one) * (1 - Math.exp(-dt * (this.oneSpeed || 4)))); this.key.angle = 0.62 - 0.34 * one;
+    const own = this.oneTo && focus?.fill ? focus : null, lit = Math.max(d, own ? one * own.fill : 0); // what the ring and whoever is in it get of the light all around: the hall keeps its dark
+    this.lend(own?.skin, one * own?.tone);
+    this.key.intensity = this.base.key * (d + (1 - d) * one); this.rimA.intensity = this.base.a * (0.10 + 0.9 * lit); this.rimB.intensity = this.base.b * (0.22 + 0.78 * lit); this.hemi.intensity = this.base.h * (0.04 + 0.96 * lit);
+    if (this.scene) this.scene.environmentIntensity = 0.5 * (0.05 + 0.95 * lit);
+    if (here === this) BOUNCE.value.copy(this.up).multiplyScalar(lit);
     for (const g of this.glows) { const m = g.material; if (m.uniforms) { if (m.uniforms.uT) m.uniforms.uT.value = this.t; if (m.uniforms.uDim) m.uniforms.uDim.value = d; if (m.uniforms.uPx) m.uniforms.uPx.value = this.stage.sh; } else if (m.color && g.userData.power) m.color.setScalar(g.userData.power * (0.08 + 0.92 * d)); }
     this.wild = Math.max(0, (this.wild || 0) - dt * 0.35);
     this.beam.u.uT.value += dt * (1 + this.wild * 1.2); this.beam.u.uWild.value = this.wild; this.air.material.uniforms.uT.value = this.t;
-    this.beam.u.uDim.value = this.air.material.uniforms.uDim.value = d;
+    this.beam.u.uDim.value = this.air.material.uniforms.uDim.value = d; this.spot(one, yaw, focus, side);
     if (this.boards) this.boards.update(dt, d);
     this.air.material.uniforms.uPx.value = this.stage.sh;
-    if (this.crowd) { this.crowd.u.uDim.value = 0.06 + 0.94 * d; this.crowd.faces(rigs); this.crowd.update(dt); }
-    if (Math.abs(side - this.side) > 1e-3) { this.side += Math.max(-dt * 2.4, Math.min(dt * 2.4, side - this.side)); this.place(); }
+    if (this.crowd) { this.crowd.u.uDim.value = 0.06 + 0.94 * Math.max(d, 0.2 * one); this.crowd.faces(rigs); this.crowd.update(dt); }
+    if (Math.abs(side - this.side) > 1e-3) { const by = focus?.side ? 2 : dt * 2.4; this.side += Math.max(-by, Math.min(by, side - this.side)); this.place(); } // the lamp of a show goes over with the cut
     this.rig.rotation.y = yaw; if (this.scene && !this.A.gym) this.scene.environmentRotation.y = yaw;
     if (focus) this.rig.position.set(focus.x, 0, focus.z);
     if (this.under && this.scene) this.under.step(this.scene);

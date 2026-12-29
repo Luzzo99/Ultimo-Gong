@@ -39,7 +39,7 @@ const DATA = {
   /** Once in a career: [what is counted, how many, coins, gems]. */
   feats: {
     primo: ['wins', 1, 100, 5], dieci: ['wins', 10, 500, 5], venticinque: ['wins', 25, 1000, 10], cinquanta: ['wins', 50, 2500, 10], cento: ['wins', 100, 5000, 15], ko5: ['kos', 5, 300, 5], ko25: ['kos', 25, 1500, 10], ko50: ['kos', 50, 3000, 10],
-    fila5: ['run', 5, 500, 5], fila10: ['run', 10, 1500, 10], coppa: ['cups', 1, 500, 5], coppe: ['cups', 7, 4000, 20], cintura: ['belts', 1, 500, 5], cinture: ['belts', 5, 3000, 15], sfida: ['dares', 1, 500, 5], sfide: ['dares', 7, 4000, 20],
+    fila5: ['run', 5, 500, 5], fila10: ['run', 10, 1500, 10], coppa: ['cups', 1, 500, 5], coppe: ['cups', 8, 4000, 20], cintura: ['belts', 1, 500, 5], cinture: ['belts', 5, 3000, 15], sfida: ['dares', 1, 500, 5], sfide: ['dares', 7, 4000, 20],
     stelle20: ['gym', 20, 300, 5], stelle80: ['gym', 80, 1000, 10], stelle150: ['gym', 150, 3000, 15], valore: ['worth', 70, 1000, 10], mosse8: ['moves', 8, 1000, 5], mosse17: ['moves', 17, 3000, 10], completo: ['sets', 1, 500, 5], stagione: ['seasons', 1, 2000, 10], ultimo: ['last', 1, 10000, 25],
   },
   /** Gems of a stop won for the first time, by its kind. santoro, at home, is a title. */

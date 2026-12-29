@@ -85,7 +85,7 @@ export class Fighter {
     if (level && shadow) { // the light mesh casts the shadow and nobody but the lamp sees it, the refined one is drawn
       const g = light.clone();
       g.morphAttributes = {};
-      const sm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false });
+      const sm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, shadowSide: THREE.FrontSide }); // cast by the side that the lamp sees: from the far side, as the renderer would, it shines through the arm on torn bits of the fold under it
       this.shade = skinned(g, sm); this.shade.receiveShadow = false; this.shade.layers.set(SHADE);
       this.owned.push(g, sm);
     }
@@ -129,7 +129,7 @@ export class Fighter {
   /** What he has on his hands: 'gloves', or 'wraps' (bare fists in a bandage, its colours in look.wraps: see hands.js). The rest of him stays as it
    *  is, and this.gloves, this.gloveMat go on being what is on his hands. The first 'wraps' costs some milliseconds: ask for it while loading. */
   hands(kind) {
-    const on = kind === 'wraps'; if (on === this.bare || this.look.mitts) return this;
+    const on = kind === 'wraps'; if (on === this.bare) return this; if (this.look.mitts) this.rig.wrist = on ? { free: 0.3, max: 0.6, turns: 3 } : null; // without the pads a coach has the wrists of anybody else
     if (on && !this.wraps) {
       const { look, rig, J } = this, k = rig.len.handL / HAND, at = wristOf(boxerGeometry(this.id, 0, look.clothes ? 0 : look.cut ?? 1).geometry, J, rig.gloveL, k), W = (this.wraps = { k, wear: { L: wound(), R: wound() }, geo: {}, mat: {}, shadow: {} });
       for (const s of 'LR') { W.geo[s] = handGeometry(s === 'L' ? 1 : -1, at); W.mat[s] = wrapMaterial(look.wraps, this.skinMat, W.wear[s]); W.shadow[s] = wrapShadow(W.wear[s]); this.owned.push(W.geo[s], W.mat[s], W.shadow[s]); }

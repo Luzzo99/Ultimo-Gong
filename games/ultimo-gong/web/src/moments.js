@@ -67,7 +67,8 @@ export class Spar {
 }
 
 // ------------------------------------------------------------------------------------------------ the corner
-const SEAT = make(POSE.sit, { spn: [0.22, 0, 0], hanL: [0.265, -0.335, 0.300], hanR: [-0.265, -0.335, 0.300] });
+const SEAT = make(make(POSE.ready, { pel: [0, -0.42, 0], pelR: [-0.08, 0, 0], spn: [0.18, 0, 0], hed: [0, 0, 0], claL: [0, 0.1], claR: [0, 0.1], heeR: [0, 0],
+  hanL: [0.30, -0.30, 0.34], dirL: [0.1, -0.1, 1], dorL: [0.4, 0.9, 0], polL: [0.8, -0.6, -0.3], hanR: [-0.30, -0.30, 0.34], dirR: [-0.1, -0.1, 1], dorR: [-0.4, 0.9, 0], polR: [-0.8, -0.6, -0.3] }), { spn: [0.22, 0, 0], hanL: [0.265, -0.335, 0.300], hanR: [-0.265, -0.335, 0.300] });
 const BENT = make(UP, { pel: [0, -0.10, -0.03], pelR: [0.16, 0, 0], spn: [0.34, 0, 0], hed: [-0.20, 0, 0] }); // hands on somebody who sits
 const FEET2 = { L: [0.155, 0.135, -0.08], R: [-0.170, -0.150, -0.50] };
 /** Before the bell: he sits on the stool, breathes, and listens; his coach bends over him, talks with her hands, checks his gloves, taps his chest, shows him

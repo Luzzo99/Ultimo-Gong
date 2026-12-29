@@ -31,9 +31,9 @@ export class Till {
   }
   /** How the price of a thing is written: as the store writes it in an app, from the cents of the server elsewhere. '': it cannot be bought with money here. */
   cash(id, cents) { return !cents ? '' : this.native ? this.goods.get(id)?.price || '' : T.online.money(cents); }
-  /** What this many gems are worth in money, at the price of the smallest pack, which is the dearest: never less than what they would cost. unit: { id, gems, eur }, that pack. '' where nobody speaks of money. */
+  /** What this many gems are worth in money, at the price of the smallest pack, which is the dearest: never less than what they would cost. unit: { id, gems, eur }, that pack; in an app eur is not needed. '' where nobody speaks of money. */
   worth(n, unit) {
-    const each = unit?.gems; if (!each || !unit.eur || !(n > 0)) return ''; const p = this.native ? this.goods.get(unit.id) : { micros: unit.eur * 10000, currency: 'EUR' }; if (!p?.micros || !p.currency) return '';
+    const each = unit?.gems; if (!each || !(this.native || unit.eur) || !(n > 0)) return ''; const p = this.native ? this.goods.get(unit.id) : { micros: unit.eur * 10000, currency: 'EUR' }; if (!p?.micros || !p.currency) return '';
     try { const f = new Intl.NumberFormat('it-IT', { style: 'currency', currency: p.currency }), small = f.resolvedOptions().maximumFractionDigits ? 10 : 1; return T.online.market.bank.about(f.format(Math.ceil((p.micros * n * small) / each / 1e6 - 1e-9) / small)); } catch { return ''; }
   }
 

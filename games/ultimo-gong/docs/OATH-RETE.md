@@ -25,7 +25,7 @@ Dell'incontro dal vivo:
 - Tre riprese da un minuto, angolo tra una ripresa e l'altra, conteggi, punti, KO, rivincita.
 - Pugili alla pari: tutti portati a 60 di media. Restano forma, stile e combinazione firma di ognuno.
 - È un'amichevole: niente borsa, record o esperienza.
-- Nessun pulsante a schermo; in alto si legge il ritardo della rete.
+- Gli stessi pulsanti degli altri incontri: Parata, Schivata e, quando si può fare, la mossa speciale. In alto si legge il ritardo della rete.
 
 ## Chi decide
 
@@ -43,6 +43,17 @@ trova niente di più di quello che c'è sullo schermo. Resta possibile far gioca
 
 **Il caso lo tira il server, un numero alla volta.** Prima mandava ai telefoni il seme con cui si potevano calcolare tutti i tiri dell'incontro; adesso
 non c'è più nessun seme.
+
+**Il server mette un limite a quello che due pollici non fanno.** Vale solo dal vivo: contro il computer non cambia niente.
+
+- Una guardia rialzata entro 0,35 secondi dalla precedente copre, ma non devia. Alzarla e abbassarla di continuo non rende più intoccabili.
+- Da terra contano quindici tocchi al secondo, con sei di scorta per una linea che li consegna tutti insieme.
+- Un pugno già partito non si può cambiare in un altro. Nessun comando del gioco lo chiede.
+- «Ho scelto» e «Rivincita» arrivano all'amico una volta sola, anche se vengono mandati cento volte.
+
+Pugile e attrezzatura si prendono come li dice il telefono, senza controllare se sono stati sbloccati. L'attrezzatura cambia solo l'aspetto. Il pugile è a 60 di
+media come tutti, ma con i suoi punti forti: un telefono modificato può sceglierne uno che non ha battuto. Andrà controllato il giorno in cui dal vivo si vincerà
+qualcosa.
 
 Le proprie mosse partono subito sullo schermo; il server le conferma poco dopo.
 
@@ -120,7 +131,12 @@ evitarlo. Vedi «Quello che questi limiti non fermano» in [server/README.md](..
 | --- | --- |
 | Cade la linea o si apre un'altra app | L'incontro si ferma. Si può mancare **10 secondi alla volta e 20 in tutto l'incontro**; ogni volta conta almeno un secondo. Poi è sconfitta per abbandono. L'altro legge quanti secondi restano e che poi ha vinto; chi torna legge quanti secondi ha ancora |
 | Linea muta senza che nessuno se ne accorga | Dopo 3 secondi il server ferma l'incontro |
+| Mentre la linea di uno è giù si sceglie l'angolo, si chiede la rivincita, o il ring è pronto | Quando torna, il suo telefono lo ridice, e il server gli dice che cosa ha fatto intanto l'altro. Non va perso niente |
+| Mentre la linea di uno è giù finisce l'angolo o la ripresa, o qualcuno cade o si rialza | Quando torna vede lo stesso momento che vede l'amico: il ring, l'angolo con i secondi che restano, o «Rialzati!» con il conteggio |
+| L'amico ci mette tanto a montare il ring | Si legge che lo si aspetta, e come uscire, fino al gong |
 | Mancano tutti e due insieme | Il tempo di nessuno dei due corre. Dopo 10 secondi l'incontro è annullato: nessuno ha vinto e nessuno ha perso. Chi torna entro un minuto lo legge e può chiedere la rivincita |
+| Cade la linea a tutti e due quasi insieme, per esempio sullo stesso Wi-Fi | A chi torna il server dice ogni volta se l'altro c'è, manca o ha lasciato la sfida. Nessuno resta fermo ad aspettare chi è già tornato |
+| Uno manca durante l'angolo | I secondi dell'angolo stanno fermi per il server e su tutti e due i telefoni |
 | La pagina si ricarica, o l'app si chiude e si riapre, durante un incontro | Il gioco torna **da solo** al suo angolo. L'incontro aspetta che l'abbia di nuovo sullo schermo, dentro i 20 secondi. I pugni, la guardia e la rialzata valgono da subito |
 | Lo stesso, prima del gong o mentre si manda l'invito | Si legge «Eri nella sfida…» e si torna al proprio posto. Chi aspetta un amico ha 10 minuti, chi ha già l'amico lì 3 |
 | Lo stesso posto aperto da due finestre | Vale l'ultima che lo chiede; l'altra lo legge. Una seconda finestra non prende il posto di una che è in uso |
@@ -134,6 +150,9 @@ evitarlo. Vedi «Quello che questi limiti non fermano» in [server/README.md](..
 
 - Prove automatiche in `tests/net.test.mjs` (la stanza), `tests/duo.test.mjs` (i due telefoni, con linee che cadono e pagine ricaricate),
   `tests/rooms.test.mjs` (il server su Cloudflare, con il sonno e i limiti) e `tests/server.test.mjs` (il server su un computer).
+- Con il ring vero del gioco, senza disegnarlo: `tests/caught.test.mjs`, dove cade la linea in ogni momento dell'incontro, uno alla volta, e `tests/storm.test.mjs`, dove tutto
+  capita a caso nella stessa serata (linee, pagine ricaricate, un'altra app davanti, l'ospite che se ne va, il server che riparte). Quando torna la calma, quello che mostra ogni
+  schermo deve essere quello che ha il server.
 - Il nastro di un incontro, rigiocato, è lo stesso incontro: 800 su 800 (`web/src/tape.js`, prova in `tests/ring.test.mjs`). I nastri degli allenamenti
   controllati dal server danno lo stesso punteggio del telefono (`tests/training-server.test.mjs`).
 - Due pagine vere in Chrome e il server sul motore di Cloudflare, su questo computer: invito, incontro, uno sconosciuto con il codice (legge che la sfida è

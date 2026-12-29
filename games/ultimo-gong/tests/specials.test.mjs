@@ -58,6 +58,11 @@ test('they can miss like any other punch', () => {
   const m = ring(); m.p.counter = 1; m.p.after = 'side'; m.p.loaded = 'R'; m.special(); m.step(); m.f.x += (m.f.x - m.p.x) * 3; m.f.z += (m.f.z - m.p.z) * 3; const ev = run(m, 0.6); assert.ok(ev.some((e) => e.ev === 'whiff' && e.who === 'p')); assert.ok(!ev.some((e) => e.ev === 'hit')); assert.ok(m.p.grit < 30, 'and it has been paid all the same');
 });
 test('with the grit full the same gesture is the signature punch, as always', () => { const m = ring({ grit: 100 }); m.special(); const ev = run(m, 0.1); assert.ok(ev.some((e) => e.ev === 'special')); assert.ok(!m.p.act.beats && m.p.act.k === 'special'); });
+test('the signature punch does not begin from the other side of the ring: the grit stays, and he is told that he is too far; whoever comes near in time has it', () => {
+  for (const at of [2.8, 3.6, 4.4]) { const m = ring({ grit: 100 }); m.stand(at); const hp = m.f.hp; assert.deepEqual([m.what(), m.offers(), m.ripe()], [null, null, true], 'nothing to offer, but the gesture is still that one, and not a blow to the body'); m.special(); const ev = run(m, 1.5); assert.deepEqual(ev.filter((e) => ['special', 'nospecial'].includes(e.ev)).map((e) => [e.ev, e.why]), [['nospecial', 'far']], `from ${at} m`); assert.deepEqual([m.p.grit, m.f.hp, m.p.act], [100, hp, null]); }
+  { const m = ring({ grit: 100 }); m.stand(1.2); m.special(); m.p.stun = 1; assert.deepEqual(run(m, 1.5).filter((e) => ['special', 'nospecial'].includes(e.ev)).map((e) => [e.ev, e.why]), [['nospecial', 'when']], 'near, and stunned until it was too late: not from too far away'); }
+  const m = ring({ grit: 100 }); m.stand(2.5); m.special(); assert.ok(run(m, 0.1).some((e) => e.ev === 'special'), 'a step and he is there'); const n = ring({ grit: 100 }); n.stand(2.8); n.move(0, 1); n.special(); assert.ok(run(n, 0.4).some((e) => e.ev === 'special'), 'on his way in, the order waits');
+});
 test('where only the body counts, only the one to the body is offered, and no finishing move', () => {
   const o = { rule: { k: 'body' } }, m = beaten(o); if (m.rule !== 'body') m.rule = 'body'; assert.equal(m.chance(), ''); m.p.counter = 1; m.p.after = 'side'; assert.equal(m.what(), null); m.p.after = 'pivot'; assert.equal(m.what().id, 'cardine');
 });
@@ -119,7 +124,7 @@ test('every technique has its words, its poses and its place for the camera', ()
   for (const id of SERIES) for (const [i, q] of MOVES[id].blows.entries()) { const S = STRIKE[q.pose]; assert.ok(S && S.loadP && S.hitP, q.pose); assert.equal(q.pose.at(-1), q.hand === 'lead' ? 'L' : 'R'); assert.equal(blow(id, i).more, MOVES[id].blows.length - 1 - i); }
   for (const id of COUNTERS) { const hands = MOVES[id].hand === 'loaded' ? 'LR' : MOVES[id].hand === 'lead' ? 'L' : 'R'; for (const h of hands) { const S = STRIKE[id + h]; assert.ok(S && S.loadP && S.hitP, id + h); assert.notDeepEqual(S.hit, STRIKE[MOVES[id].type + h].hit); } }
   for (const [id, F] of Object.entries(FINISHERS)) { assert.ok(T.finishers[id].name && T.finishers[id].what); assert.equal(SHOTS[id].length, F.beats.length); let t = FINISH.seal; for (const q of F.beats) { assert.ok(STRIKE[q.pose]?.hitP, q.pose); assert.ok(q.t > t + 0.15, `${id}: ${q.t} after ${t}`); t = q.t; } assert.ok(F.end > t + 0.4); }
-  for (const w of ['refused', 'up', 'far', 'bell']) assert.ok(T.fizzle[w]); for (const w of ['grit', 'when']) assert.ok(T.nospecial[w]);
+  for (const w of ['refused', 'up', 'far', 'bell']) assert.ok(T.fizzle[w]); for (const w of ['grit', 'when', 'far', 'finish']) assert.ok(T.nospecial[w]);
 });
 test('for the other phone the same event has the other name', () => { for (const ev of ['finisher', 'sealed', 'fizzle', 'nospecial']) assert.equal(mirrorEvent({ ev, who: 'p' }).who, 'f'); });
 

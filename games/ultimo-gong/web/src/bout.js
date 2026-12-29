@@ -14,8 +14,11 @@ import { Fx, shine, signal } from './fx.js';
 import { cutAt, damageAt, FACE_UV, healFace } from './skin.js';
 import { aside, bedside, beside, between, cutBack, Follow, hand, inside, ride, room, sceneOver, seat, upright, veil, within } from './camera.js';
 import { reveal } from './stage.js';
+import { Entrance } from './entrance.js';
+import { Still } from './still.js';
 import { cue } from './audio.js';
 import { FINISHERS, SHOTS } from './specials.js';
+import { landed, tone } from './signs.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -89,7 +92,8 @@ export class Bout {
     this.fx = H ? H.fx : new Fx(this.scene, { blood: this.set.blood, tier: this.stage.tier });
     this.fx.setColors(o.player.look.gloves.main, foeLook.gloves.main);
     this.eye = H ? H.eye : new Eye(this.stage.aspect);
-    this.scale = (this.A.rig.scale + this.B.rig.scale) / 2;
+    this.scale = (this.A.rig.scale + this.B.rig.scale) / 2; if (!H) this.arena.lone(0, 4, 0);
+    for (const an of [this.a, this.b]) an.still ||= new Still(an, { seed: 1 + (Math.random() * 1e6) | 0 });
     this.mode = 'idle'; this.t = 0; this.real = 0; this.acc = 0; this.rem = 0;
     this.speed = 1; this.slowT = 0; this.slowTo = 1; this.stopT = 0;
     this.c = newPair(); this.lamp = 0;
@@ -104,8 +108,8 @@ export class Bout {
   /** The LED walls announce the pair of tonight: names at once, faces when their pictures are here. */
   marquee() {
     const w = this.arena.boards; if (!w) return;
-    const p = { name: this.pl.name.split(' ').pop().toUpperCase(), color: this.A.look.gloves.main, img: null }, f = { name: (this.spec.last || this.spec.nick).toUpperCase(), color: this.B.look.gloves.main, img: null };
-    w.pair(p, f); w.say('ROUND 1', this.arena.A.ring.words[1]);
+    const p = { name: this.pl.name.split(' ').pop().toUpperCase(), color: this.A.look.gloves.main, img: null }, f = { name: (this.spec.last || this.spec.nick).toUpperCase(), sub: this.spec.record, color: this.B.look.gloves.main, img: null };
+    w.pair(p, f, true); w.say('ROUND 1', this.arena.A.ring.words[1]);
     let n = 2; for (const [d, id] of [[p, this.pl.id], [f, this.spec.id]]) { const im = new Image(), end = () => { if (!--n && !this.gone) w.pair(p, f); }; im.onload = () => { d.img = im; end(); }; im.onerror = end; im.src = (d === p && this.pl.key === 'me' && OWN_FACE.poster) || `assets/cards/${faceOf(id)}.webp`; }
   }
 
@@ -115,7 +119,7 @@ export class Bout {
   /** The bodies are where the rules say, a moment ahead in the frames between two steps. */
   bodies() {
     const m = this.match; if (this.free) return;
-    for (const [an, b] of [[this.a, m.p], [this.b, m.f]]) { if (an.fall) continue; const q = m.phase === 'fight' ? ahead(b, this.rem) : b; an.base.x = q.x + (b.ex || 0); an.base.z = q.z + (b.ez || 0); an.base.yaw = q.yaw + (b.eyaw || 0); } // ex, ez, eyaw: what is left of a correction from the server
+    for (const [an, b] of [[this.a, m.p], [this.b, m.f]]) { if (an.fall || this.show?.led(an)) continue; const q = m.phase === 'fight' ? ahead(b, this.rem) : b; an.base.x = q.x + (b.ex || 0); an.base.z = q.z + (b.ez || 0); an.base.yaw = q.yaw + (b.eyaw || 0); } // ex, ez, eyaw: what is left of a correction from the server
   }
   /** At their places at once: a new round, a cut. */
   settle() { this.free = false; this.bodies(); for (const an of [this.a, this.b]) an.place(an.base.x, an.base.z, an.base.yaw); this.see(0); }
@@ -123,13 +127,19 @@ export class Bout {
   see(dt) { watch(this.c, this.a.base, this.b.base, dt, hasteOf(this.match.p, this.match.clock)); }
 
   // ---- phases of the show -------------------------------------------------------------
-  intro(done) {
-    this.mode = 'intro'; this.t = 0; this.done = done; this.match.stand(2.9 * this.scale); this.settle();
-    this.a.hold = 'pose'; this.b.hold = 'pose';
-    this.arena.lights(1, 1.2); this.arena.dim = 0.15;
+  /** big: one of the great evenings of the career, seen for the first time. The hall goes dark, and one lamp follows whoever comes in. */
+  intro(done, big = false) {
+    const show = this.walkers(); this.mode = 'intro'; this.t = 0; this.done = done; this.match.stand(2.9 * this.scale); this.settle();
+    this.arena.lights(big ? 0.12 : 1, big ? 3 : 1.2); this.arena.dim = big ? 0.03 : 0.15; show.start({ p: { ...this.a.base }, f: { ...this.b.base } }, big);
     if (this.arena.crowd) this.arena.crowd.cheer(0.7);
   }
-  skip() { if (this.mode === 'intro' && this.t > 0.4) { this.t = Math.max(this.t, 5.4); return true; } return false; }
+  /** The way to the ring, made under the poster: who walks, from where he is seen, which lamp is on him. */
+  walkers() { return (this.show ||= new Entrance({ P: { fighter: this.A, animator: this.a }, F: { fighter: this.B, animator: this.b }, seed: (Math.random() * 1e6) | 0, on: (e) => this.heard(e) })); }
+  /** What is heard of it: a shoe on the canvas, two gloves that touch, the people when he greets them. */
+  heard({ who, what }) { if (what === 'step') this.on({ ev: 'foot', who, v: 1.2 }); else if (what === 'knock') cue('thud', { v: 0.22, r: 1.5, room: 0.35 }); else if (what === 'roar') { this.arena.crowd?.cheer(1); this.on({ ev: 'roar' }); } }
+  /** Whoever is still on his way is at his place, at once. */
+  arrive() { if (this.show?.end()) this.settle(); }
+  skip() { if (this.mode === 'intro' && this.t > 0.4) { this.arrive(); this.t = Math.max(this.t, this.show.ready); return true; } return false; }
   fight() {
     this.mode = 'fight'; this.t = 0; this.a.hold = this.b.hold = null; this.a.fall = this.b.fall = null;
     if (!this.given && this.match.phase !== 'break') this.match.start(); // and they walk towards each other
@@ -138,32 +148,35 @@ export class Bout {
   corner() {
     this.mode = 'corner'; this.t = 0; Object.assign(this.c, newPair());
     this.a.fall = this.b.fall = null;
-    this.a.hold = 'sit'; this.b.hold = 'sit';
+    this.a.hold = 'sit'; this.b.hold = 'sit'; this.wear();
     this.a.place(2.42, 2.42, Math.PI * 1.25); this.b.place(-2.42, -2.42, Math.PI * 0.25);
     this.second(); this.scene.add(this.C.group, this.stool);
-    this.stool.position.set(2.42, 0, 2.42);
-    this.ad.hold = 'pose'; this.ad.place(1.80, 2.72, Math.PI * 0.62);
+    this.stool.position.set(2.42, 0, 2.42); this.stool.scale.setScalar(this.A.rig.scale);
+    this.ad.hold = 'pose'; this.ad.place(1.80, 2.72, Math.PI * 0.62); Object.assign(this.a.still, { heed: this.C.rig.anchor.head, mate: this.ad.still });
+    for (const an of [this.a, this.b, this.ad]) an.cut();
     this.cornerCam(); this.eye.cut();
     this.arena.lights(0.75, 3);
     healFace(this.A.skinMat, 0.94);
   }
+  /** How tired each of them looks while he waits: the wind he has left, the blows he has taken, the rounds behind him. */
+  wear() { const m = this.match; for (const [an, b] of [[this.a, m.p], [this.b, m.f]]) an.still.tire(0.22 + 0.50 * (1 - b.st / b.stMax) + 0.35 * (1 - b.stCap / b.stMax) + 0.25 * (1 - b.hp / b.max) + 0.03 * (m.round - 1)); }
   /** The second and her stool: hers is the body the gym already has, lent for the fight (o.second), or one made here. */
   second() {
-    if (!this.C) this.C = new Fighter('ada', ADA, { level: 1, hairLayers: 6 });
-    if (!this.ad) { this.ad = new Animator(this.C, { seed: 3 }); this.ad.style = { ...this.ad.style, bounce: 0.1, sway: 0.5 }; this.stool = stool(); }
+    if (!this.C) this.C = new Fighter('ada', ADA, { level: 1, hairLayers: 6 }); this.C.hands?.('wraps'); // the pads stay in the gym
+    if (!this.ad) { this.ad = new Animator(this.C, { seed: 3 }); this.ad.style = { ...this.ad.style, bounce: 0.1, sway: 0.5 }; this.stool = stool(); const S = (this.ad.still = new Still(this.ad, { seed: 1 + (Math.random() * 1e6) | 0, talks: true })); S.heed = this.A.rig.anchor.head; S.far = this.B.rig.anchor.head; }
   }
   /** Under the poster, before the bell: what a fight shows only later (the corner, the sparks, the trails of the gloves, the ropes seen through) is drawn once,
    *  so that its shaders, textures and buffers are ready and nothing has to be made while the boxers move. Returns what puts everything back. */
   warm() {
-    this.second(); const home = this.C.group.parent; this.scene.add(this.C.group, this.stool); const back = reveal(this.scene);
+    this.second(); this.walkers().rehearse(2.9 * this.scale); this.settle(); const home = this.C.group.parent; this.scene.add(this.C.group, this.stool); const back = reveal(this.scene);
     return () => { back(); this.stool.removeFromParent(); if (home) home.add(this.C.group); else this.C.group.removeFromParent(); };
   }
   leaveCorner(choice) {
     if (choice === 'ice') healFace(this.A.skinMat, 0.45);
     this.C.group.removeFromParent(); this.stool.removeFromParent();
     this.arena.lights(1, 3);
-    this.a.hold = this.b.hold = null;
-    this.mode = 'fight'; this.page = [0.03, 1]; this.edge = 1; this.t = 0; this.rem = 0; this.match.corner(choice); this.settle();
+    this.a.hold = this.b.hold = null; this.a.still.heed = this.a.still.mate = null;
+    this.mode = 'fight'; this.page = [0.03, 1]; this.edge = 1; this.t = 0; this.rem = 0; this.match.corner(choice); this.settle(); this.a.cut(); this.b.cut();
     this.gameCam(); this.eye.cut();
   }
 
@@ -191,14 +204,15 @@ export class Bout {
     } else for (const e of m.drain()) this.event(e);
     this.rem = this.acc;
 
-    if (this.mode !== 'corner') { this.bodies(); if (!['count', 'lost', 'over'].includes(m.phase)) this.see(dt); } // nobody follows the one who walks away during a count
+    if (this.mode !== 'corner') { this.bodies(); if (!['count', 'lost', 'over'].includes(m.phase) && this.mode !== 'intro') this.see(dt); } // nobody follows the one who walks away during a count, or in from his corner
 
     this.mourn(real); // before the bodies move: the cut to whoever has won finds the other one out of his way
     const inFight = this.mode === 'fight' || this.mode === 'over', pa = inFight ? m.p : null, fb = inFight ? m.f : null;
     const opt = { rem: inFight ? this.rem : 0 };
     const show = this.cine?.k === 'finale' && this.cine.t > 0.4 && this.result ? { ...opt, look: this.eye.cam.position } : null; // the winner plays to the camera
-    this.a.update(dt, pa, this.b, show && this.result.winner === 'p' ? show : this.mode === 'corner' ? { ...opt, look: this.gaze.copy(this.eye.cam.position).lerp(this.C.rig.anchor.head, 0.30) } : opt);
-    this.b.update(dt, fb, this.a, show && this.result.winner === 'f' ? show : this.spec.beat && inFight && !this.net ? { ...opt, beat: m.ai.beatT / this.spec.beat } : opt);
+    if (this.mode === 'intro' && this.t >= this.show.ready) this.arrive();
+    if (!this.show?.leads(this.a, dt)) this.a.update(dt, pa, this.b, show && this.result.winner === 'p' ? show : this.mode === 'corner' ? { ...opt, look: this.gaze.copy(this.eye.cam.position).lerp(this.C.rig.anchor.head, 0.30) } : opt);
+    if (!this.show?.leads(this.b, dt)) this.b.update(dt, fb, this.a, show && this.result.winner === 'f' ? show : this.spec.beat && inFight && !this.net ? { ...opt, beat: m.ai.beatT / this.spec.beat } : opt);
     if (this.mode === 'corner') { this.ad.update(dt, null, this.a); }
     for (const [w, an] of [['p', this.a], ['f', this.b]]) if (an.stepped) { an.stepped = null; const v = Math.hypot(an.vel.x, an.vel.z); if (v > 0.22 && inFight && !an.fall) this.on({ ev: 'foot', who: w, v }); }
 
@@ -206,8 +220,8 @@ export class Bout {
     this.glow(dt);
     this.direct(real, dt);
     { const e = this.eye.cam.position, p = this.A.rig.p.pelvis, q = this.B.rig.p.pelvis, out = Math.max(Math.abs(e.x), Math.abs(e.z)) > 2.9 && this.mode !== 'intro' && !this.cine; t1.set(0, 0, -1).applyQuaternion(this.eye.cam.quaternion); this.arena.clear(out ? Math.min(t2.copy(p).sub(e).dot(t1), t3.copy(q).sub(e).dot(t1)) : 0); }
-    this.fx.step(dt, this.eye.cam, Math.max(dt, real * 0.55));
-    this.arena.update(dt, this.lightYaw ?? this.c.yaw, this.mode === 'corner' ? { x: 1.7, z: 1.7 } : this.c, this.lightSide || 1, [this.A.rig, this.B.rig]);
+    this.fx.step(dt, this.eye.cam, Math.max(dt, real * 0.55), real);
+    const L = this.mode === 'intro' && this.t < this.show.ready && this.show.lamp; this.arena.update(dt, L ? L.yaw : this.lightYaw ?? this.c.yaw, L || this.mode === 'corner' ? L || { x: 1.7, z: 1.7 } : this.c, L ? L.side : this.lightSide || 1, [this.A.rig, this.B.rig]);
     // Screen effects fade on real time.
     const F = this.stage.fx, d = (k, s) => k * Math.exp(-real * s);
     this.zoom = d(this.zoom, 9); this.shift = d(this.shift, 7); this.flash = d(this.flash, 12); this.red = d(this.red, 2.2);
@@ -218,7 +232,7 @@ export class Bout {
     F.sat = this.arena.A.sat * (1 - low * 0.25 - (['count', 'lost'].includes(m.phase) && m.count?.who === 'p' ? 0.38 : 0) - this.grey * 0.18);
     this.focus += ((this.slowT > 0 ? 1 : 0) - this.focus) * (1 - Math.exp(-real * 8));
     // The lens: the hall melts behind the two boxers, and comes back into focus when it is the hall that matters.
-    const lens = this.mode === 'intro' ? (this.t < 2.6 ? 0.15 : 1) : this.mode === 'corner' ? 0.8 : this.cine ? { down: 0.55, special: 0.7, finish: 0.8, finale: 0.8, lost: 0.6, beaten: 1 }[this.cine.k] : 1;
+    const lens = this.mode === 'intro' ? (this.t < 2.6 && !this.show.big ? 0.15 : 1) : this.mode === 'corner' ? 0.8 : this.cine ? { down: 0.55, special: 0.7, finish: 0.8, finale: 0.8, lost: 0.6, beaten: 1 }[this.cine.k] : 1;
     F.soft += (lens - F.soft) * (1 - Math.exp(-real * 5));
   }
 
@@ -229,6 +243,7 @@ export class Bout {
 
   event(e) {
     const m = this.match, eye = this.eye, crowd = this.arena.crowd;
+    if (e.ev === 'punch') (this.said ||= {})[e.who] = e; // which blow of which move his next one is
     if (e.ev === 'hit') {
       const T = this.who(e.who), B = this.who(e.by), side = e.side, p = e.power, aim = e.body ? T.F.rig.anchor.body : T.F.rig.anchor.head, mine = e.by === 'p';
       const f = B.F.rig.anchor['fist' + side];
@@ -238,7 +253,8 @@ export class Bout {
       if (e.type === 'upper') dir.multiplyScalar(0.3).setY(1);
       T.an.react(e); B.an.recoil(e);
       B.an.squash[side] = 0.30;
-      this.fx.impact(at, dir, p, { body: e.body, special: e.special, blood: !e.body && (p > 0.55 || T.m.hp < T.m.max * 0.5), wet: this.sweat[e.who], through: e.who !== 'p' }); // seen from behind, a blow to the belly must not light up the back
+      const sg = landed(e, this.said?.[e.by]); if (sg) this.fx.sign(sg, at, this.way(B, e, t3), side, aim, this.set.calm || !this.stage.tier);
+      this.fx.impact(at, dir, p, { body: e.body, special: e.special, sign: sg?.fx, blood: !e.body && (p > 0.55 || T.m.hp < T.m.max * 0.5), wet: this.sweat[e.who], through: e.who !== 'p' }); // seen from behind, a blow to the belly must not light up the back
       this.stop(e.special ? (e.beat ? 0.22 : 0.16) : 0.035 + p * 0.075 + (e.type === 'hook' ? 0.010 : 0) + (e.loaded ? 0.03 : 0) + (e.move && !e.beat ? 0.05 : 0));
       eye.shake((mine ? 0.16 : 0.26) + p * (mine ? 0.42 : 0.6)); eye.punch = Math.max(eye.punch, p * 0.9); this.dyn.v += mine ? -0.25 - p * 0.35 : 0.45 + p * 0.55;
       this.centre(at); this.zoom = Math.max(this.zoom, p > 0.5 || e.special ? 0.02 + p * 0.04 : 0); this.shift = Math.max(this.shift, p > 0.45 ? p * 0.016 : 0);
@@ -247,7 +263,7 @@ export class Bout {
       if (e.beat) { sounds(e, e.beat); // one blow of a finishing move: before the last one time stretches, and lets go just as it leaves
         const F = FINISHERS[e.move].beats, left = F.length - e.beat; if (left === 1) this.slow(0.42, (F[e.beat].t - F[e.beat - 1].t - 0.22) / 0.42); else if (left) this.slow(0.7, 0.2); else { this.slowT = 0; this.arena.lights(1.25, 14); this.later(0.25, () => this.arena.lights(1, 4)); }
         if (crowd) crowd.cheer(left ? 0.6 : 1);
-      } else if (e.move) { this.slow(0.38, 0.32); this.flash = Math.max(this.flash, 0.08); this.fx.cards.put(1, at, 0.10, [1.5, 0.9, 0.25], 0.26, { grow: 2.4 }); if (crowd) crowd.cheer(0.85); }
+      } else if (e.move) { this.slow(0.38, 0.32); this.flash = Math.max(this.flash, 0.08); if (crowd) crowd.cheer(0.85); }
       this.wound(T, e, at);
       if (crowd && mine && (p > 0.55 || e.combo)) crowd.cheer(0.35 + p * 0.45);
     }
@@ -273,9 +289,12 @@ export class Bout {
     if (e.ev === 'resume') { this.cine = null; this.meet(); this.arena.lights(1, 4); }
     if (e.ev === 'bell' && e.start) { this.arena.frenzy(0.5); if (this.arena.boards) this.arena.boards.say(m.round === m.rounds && m.round > 1 ? 'ULTIMO ROUND' : 'ROUND ' + m.round, this.arena.A.ring.words[1]); }
     if (e.ev === 'bell' && !e.start) { this.arena.lights(1, 5); this.dowse = false; if (crowd) crowd.cheer(0.55); }
-    if (e.ev === 'over') { this.mode = 'over'; this.t = 0; this.result = e; this.film = this.finale(e); }
+    if (e.ev === 'over') { this.mode = 'over'; this.t = 0; this.result = e; this.wear(); this.film = this.finale(e); }
     this.on(e);
   }
+
+  /** The way of a special move: where the boxer looks, and for a straight also how his glove has come, from the last pictures of its trail. */
+  way(B, e, d) { const y = B.an.base.yaw, h = this.fx.trails[e.by + e.side].h; d.set(Math.sin(y), 0, Math.cos(y)); return e.type === 'straight' && h.length > 3 && h[0].distanceTo(h[3]) > 0.06 ? d.lerp(t2.copy(h[0]).sub(h[3]).normalize(), 0.7) : d; }
 
   /** Blood, bruises and skin ripple where the punch landed. */
   wound(T, e, at) {
@@ -320,6 +339,7 @@ export class Bout {
       pg.uGlow.value += (lit - pg.uGlow.value) * (1 - Math.exp(-dt * 14));
       // trails
       const on2 = (x, S2) => { if (!x || (x.k !== 'punch' && x.k !== 'special') || x.side !== S2 || x.feint) return false; const q = blowOf(x); return q.t > q.hit - 0.16 && q.t < q.hit + 0.10; };
+      this.fx.tint('p' + s, tone(m.p.act, s)); this.fx.tint('f' + s, tone(a, s));
       this.fx.trails['p' + s].step(dt, this.A.rig.anchor['fist' + s], this.eye.cam.position, on2(m.p.act, s), m.p.act?.k === 'special' ? 2.4 : m.p.act?.move ? 1.8 : 0.8);
       this.fx.trails['f' + s].step(dt, this.B.rig.anchor['fist' + s], this.eye.cam.position, on2(a, s), 0.8);
     }
@@ -385,16 +405,17 @@ export class Bout {
   /** soon: after the film of the defeat, with no more waiting. */
   crown(e, soon = false) {
     const W = e.winner ? this.who(e.winner) : null, crowd = this.arena.crowd;
-    const t0 = soon ? 0 : e.how === 'PUNTI' ? 0.3 : 0.5;
-    this.later(t0, () => { if (W) W.an.hold = 'roar'; }); this.later(t0 + 1.7, () => { if (W && W.an.hold === 'roar') W.an.hold = 'win'; });
+    const t0 = soon ? 0 : 0.1; // his arms go up while the picture is still the one of before
+    this.later(t0, () => { if (W) W.an.hold = 'roar'; }); this.later(t0 + 1.7, () => { if (W && W.an.hold === 'roar') { W.an.hold = 'win'; W.an.holdD = 0.8; } }); this.later(t0 + 1.8, () => { if (W) W.an.holdD = undefined; }); // one arm comes down, and has a long way to go
     // Hidden by the cut to the winner, whoever is still standing and has lost, in whatever way, turns away behind him and to the side: never between him and the camera, nor within reach of his arms.
     const turn = () => {
-      const L = this.who(e.winner === 'p' ? 'f' : 'p').an, w = W.an.base, c = this.cine?.at ? this.cine.at.a : w.yaw + 0.5; let q = null; if (L.fall) return;
+      const L = this.who(e.winner === 'p' ? 'f' : 'p').an, w = W.an.base, c = C.at.a; let q = null; if (L.fall) return;
       for (const v of [1.25, 1, 1.5, -1.25, -1, -1.5, 1.75, -1.75]) { const x = clamp(w.x - Math.sin(c - v) * 2, -2.6, 2.6), z = clamp(w.z - Math.cos(c - v) * 2, -2.6, 2.6), d = Math.hypot(x - w.x, z - w.z); if (!q || d > q.d + 0.05) q = { x, z, d, v }; }
       this.free = true; L.hold = 'rest'; L.place(q.x, q.z, c + Math.PI - Math.sign(q.v));
     };
     if (e.winner === 'p') { this.fx.party(6); if (crowd) crowd.cheer(1); }
-    this.cine = { k: 'finale', t: soon ? 0.5 : 0, who: e.winner || 'p', yaw: this.c.yaw, at: soon ? this.podium(e.winner || 'p') : null }; if (W) { if (soon) turn(); else this.later(0.5, turn); }
+    const C = (this.cine = { k: 'finale', t: soon ? 0.5 : 0, who: e.winner || 'p', yaw: this.c.yaw, at: null }), show = () => { if (this.cine !== C) return; C.at = this.podium(C.who); if (!W) return; W.an.hold = 'roar'; W.an.cut(); W.an.place(W.an.base.x, W.an.base.z, W.an.base.yaw); turn(); }; // the cut: both arms up already, both feet where they belong, the other one out of the way, all in one picture
+    if (soon) show(); else this.later(0.6, show);
     this.arena.lights(1, 3); this.arena.frenzy(1);
     if (this.arena.boards) this.arena.boards.say(!W ? 'PARI' : W.m === this.match.p ? this.pl.name.split(' ').pop().toUpperCase() : (this.spec.last || this.spec.nick).toUpperCase(), !W ? 'NESSUN VINCITORE' : { PUNTI: 'VINCE AI PUNTI', TEMPO: 'TEMPO SCADUTO', COLPI: 'TROPPI COLPI PRESI' }[e.how] || 'VINCE PER ' + e.how, W ? W.F.look.gloves.main : undefined, undefined, true);
   }
@@ -421,19 +442,17 @@ export class Bout {
   /** Shows a new framing while the fight stands still. */
   preview() { if (this.cine || this.mode !== 'fight') return false; this.gameCam(); this.eye.cut(); this.eye.update(1e-4, 1, 0); return true; }
   cornerCam() {
-    const w = this.wide, h = this.A.rig.anchor.head;
+    const w = this.wide, h = this.A.rig.anchor.head, H = (this.seats ||= [V(), V(), V()]); if (this.t < 0.3) { H[0].copy(h); H[1].copy(this.C.rig.anchor.head); H[2].copy(h).y -= 0.02; } // the picture is made once, for how they are when it begins, and for him a little lower, on his knees: it does not open with his back, nor turn with her words
     t1.set(lerp(0.75, 0.95, w), 1.30, lerp(0.30, 0.75, w)); t2.set(lerp(2.15, 1.74, w), lerp(0.98, 1.08, w), lerp(2.42, 2.63, w)); // on a wide screen the two of them are on the left, beside the page
-    const f = lerp(52, 36, w), H = [h, this.C.rig.anchor.head]; beside(t1, t2, f, this.stage.aspect, H[1], this.edge); this.eye.aim(t1, t2, f + between(t1, t2, f, H, ...this.page)); this.lightYaw = Math.PI * 0.25; if (this.t < 0.3) this.eye.cut(); // until he is seated and she is at his side
+    const f = lerp(52, 36, w); beside(t1, t2, f, this.stage.aspect, H[1], this.edge); this.eye.aim(t1, t2, f + between(t1, t2, f, H, ...this.page)); this.lightYaw = Math.PI * 0.25; if (this.t < 0.3) this.eye.cut(); // until he is seated and she is at his side
   }
   direct(real, dt) {
     const e = this.eye, c = this.c, w = this.wide, m = this.match, K = this.set.shake ?? 1;
     let sp = 6.5;
     if (this.mode === 'intro') {
-      // Fly in from above the crowd, pass the opponent, land behind the player.
-      const t = this.t, u = ss(t / 3.1), a = lerp(2.5, 0.35, u), r = lerp(8.2, 3.1, u);
-      if (t < 3.1) { t1.set(Math.sin(a) * r, lerp(5.4, 1.75, u), Math.cos(a) * r); t2.set(0, lerp(1.6, 1.15, u), lerp(0, -1.1, u)); e.aim(t1, t2, lerp(58, lerp(50, 38, w), u)); e.cut(); } else if (t < 5.4) {
-        const q = (t - 3.1) / 2.3, h = this.B.rig.anchor.head; t1.set(lerp(0.75, 0.35, q), lerp(1.45, 1.55, q), h.z + lerp(1.75, 1.45, q)); t2.set(h.x, h.y - 0.10, h.z); e.aim(t1, t2, lerp(38, 30, w)); if (!this.cutA) { this.cutA = true; e.cut(); this.on({ ev: 'faceoff' }); } sp = 9;
-      } else { this.a.hold = this.b.hold = null; this.gameCam(real); if (!this.cutB) { this.cutB = true; e.cut(); this.on({ ev: 'ready?' }); } if (t > 6.9) { const f = this.done; this.done = null; this.mode = 'fight'; if (f) f(); } }
+      const t = this.t, S = this.show, cut = (k, ev) => { if (this.shot === k) return; this.shot = k; e.cut(); if (ev) this.on({ ev, who: k.at(-1) }); if (ev === 'enter') this.arena.lone(1, 5, 0.05); const L = this.arena.boards, d = ev === 'faceoff' && L?.[k.at(-1)]; if (d) L.say(d.name, d.sub, d.color, undefined, true); }; // the wall behind a face has its name
+      if (t < S.ready) { const k = S.shoot(t, w, e); cut(k, { face: 'faceoff', walk: 'enter' }[k.slice(0, 4)]); sp = 9; } else {
+        this.gameCam(real); if (S.big && this.shot !== 'ready') { this.arena.lights(1, 4); this.arena.lone(0, 4); } cut('ready', 'ready?'); if (t > S.ready + 1.5) { const f = this.done; this.done = null; this.mode = 'fight'; if (f) f(); } }
       return e.update(real, sp, 0);
     }
     if (this.mode === 'corner') { this.cornerCam(); e.tp.x += Math.sin(this.real * 0.5) * 0.05; return e.update(real, 3, 0); }
@@ -454,7 +473,7 @@ export class Bout {
         C.st += real; const q0 = ride(shot, C.at, c, w, C.st), { u, d } = q0, fall = x ? ss(clamp((x.t - x.hit + 0.16) / 0.26)) : 1;
         t1.set(q0.x, [lerp(0.86, 0.98, u), lerp(1.22, 1.10, u), lerp(0.62, 0.92, ss(u)), lerp(1.55, 0.95, ss(u)), lerp(2.35, 0.95, fall)][shot], q0.z);
         const eye1 = [T1.body, h1.head, T1.head, h1.head, T1.head][shot], q = [0.35, 0.45, 0.25, 0.25, 0.25][shot]; t2.set(lerp(c.x, eye1.x, q), [1.12, 1.36, lerp(1.24, 1.32, u), lerp(1.12, 1.34, u), lerp(1.38, 1.20, fall)][shot], lerp(c.z, eye1.z, q));
-        const f0 = lerp([54, 52, 58, 65, 64][shot], [42, 38, 44, 46, 47][shot], w) + Math.min(12, (C.at.d - d) * 6), f = f0 + (shot > 1 || C.at.off ? abreast(t1, t2, f0, this.stage.aspect, h1.head, T1.head) : 0); e.aim(t1, t2, f + (shot ? upright(t1, t2, f, [h1.head, T1.head]) : 0), C.at.sd * [0.03, -0.04, 0.06, 0.02, -0.05][shot]); if (cut) e.cut(); /* a cut, not a flight through the two of them */ sp = 9; this.lightYaw = Math.atan2(t1.x - c.x, t1.z - c.z);
+        const f0 = lerp([54, 52, 58, 65, 64][shot], [42, 38, 44, 46, 47][shot], w) + Math.min(12, (C.at.d - d) * 6), f = f0 + (shot > 1 || C.at.off ? abreast(t1, t2, f0, this.stage.aspect, h1.head, T1.head) : 0); e.aim(t1, t2, f + (shot || w ? upright(t1, t2, f, [h1.head, T1.head], lerp(0.74, 0.60, w)) : 0), C.at.sd * [0.03, -0.04, 0.06, 0.02, -0.05][shot]); if (cut) e.cut(); /* a cut, not a flight through the two of them */ sp = 9; this.lightYaw = Math.atan2(t1.x - c.x, t1.z - c.z);
         if (C.then) { if ((C.tail += real) > 0.62) { this.cine = C.then; this.cine.yaw = c.yaw; } } else if (!x) this.cine = null;
       } else if (C.k === 'down') {
         const T = this.who(C.who), W2 = this.who(C.who === 'p' ? 'f' : 'p').F.rig.anchor.head, down = T.an.fall && !T.an.fall.up, body = down ? t3.copy(T.an.fall.rag.at('chest')).lerp(T.an.fall.rag.at('top'), 0.5) : T.F.rig.anchor.body;
@@ -491,12 +510,12 @@ export class Bout {
       } else if (C.k === 'beaten') {
         // On his feet, but he has lost: his face, and beside it, farther back and out of focus, the arms of the other one go up.
         if (C.t < 0.3) this.gameCam(real); else {
-          const n = Math.sin(c.yaw), k = Math.cos(c.yaw), u = C.t - 0.3, h = this.A.rig.anchor.head; if (!C.cut) { this.free = true; this.a.place(-n * 0.35, -k * 0.35, c.yaw + Math.PI + 0.25); const o = lerp(0.58, 1.05, w); this.b.place(n * 1.9 - k * o, k * 1.9 + n * o, c.yaw + Math.PI); this.b.hold = 'roar'; this.a.update(1e-3, m.p, this.b); }
+          const n = Math.sin(c.yaw), k = Math.cos(c.yaw), u = C.t - 0.3, h = this.A.rig.anchor.head; if (!C.cut) { this.free = true; this.a.place(-n * 0.35, -k * 0.35, c.yaw + Math.PI + 0.25); const o = lerp(0.58, 1.05, w); this.b.place(n * 1.9 - k * o, k * 1.9 + n * o, c.yaw + Math.PI); this.b.hold = 'roar'; this.a.update(1e-3, m.p, this.b); this.b.update(1e-3, m.f, this.a); }
           const r = lerp(1.75, 1.95, w) - u * 0.08, o = lerp(0.11, 0.36, w); t1.set(-n * (0.35 + r) - k * 0.1, h.y - 0.12, -k * (0.35 + r) + n * 0.1); t2.set(h.x - k * o, h.y - lerp(0.30, 0.12, w), h.z + n * o); const f = lerp(46, 32, w); e.aim(t1, t2, f + between(t1, t2, f, h, ...this.page), 0.02); if (!C.cut) { C.cut = true; e.cut(); } sp = 5; this.lightYaw = c.yaw + 0.8;
         }
-      } else if (C.k === 'finale') {
-        const T = this.who(C.who), h = T.F.rig.anchor.head, y = T.an.base.yaw, g = T.m.lead === 'R' ? -1 : 1, r = lerp(2.75, 2.5, w), at = (C.at ||= this.podium(C.who)), a = at.a - g * C.t * 0.10, d = Math.min(at.d, r - Math.min(0.5, C.t * 0.08));
-        t1.set(inside(h.x + Math.sin(a) * d), 1.05, inside(h.z + Math.cos(a) * d)); const fx = h.x - t1.x, fz = h.z - t1.z, L = Math.hypot(fx, fz) || 1; t2.set(h.x - (fz / L) * 0.66 * w, lerp(1.30, 1.34, w), h.z + (fx / L) * 0.66 * w); const f = lerp(54, 42, w) + Math.min(14, (r - at.d) * 12); e.aim(t1, t2, f + between(t1, t2, f, h, ...this.page)); if (!C.cut && C.t > 0.5) { C.cut = true; e.cut(); } sp = 3; this.lightYaw = y + Math.PI;
+      } else if (C.k === 'finale' && C.at) { // until then the eye stays where the end has found it: on its way to him it would go through whoever stands there
+        const T = this.who(C.who), h = T.F.rig.anchor.head, y = T.an.base.yaw, g = T.m.lead === 'R' ? -1 : 1, r = lerp(2.75, 2.5, w), at = C.at, a = at.a - g * C.t * 0.10, d = Math.min(at.d, r - Math.min(0.5, C.t * 0.08));
+        t1.set(inside(h.x + Math.sin(a) * d), 1.05, inside(h.z + Math.cos(a) * d)); const fx = h.x - t1.x, fz = h.z - t1.z, L = Math.hypot(fx, fz) || 1; t2.set(h.x - (fz / L) * 0.66 * w, lerp(1.30, 1.34, w), h.z + (fx / L) * 0.66 * w); const f = lerp(54, 42, w) + Math.min(14, (r - at.d) * 12); e.aim(t1, t2, f + between(t1, t2, f, h, ...this.page)); if (!C.cut) { C.cut = true; e.cut(); } sp = 3; this.lightYaw = y + Math.PI;
       }
     } else if (cutBack(this.wasCine, C)) { this.gameCam(); e.cut(); } // back behind the player with a cut, as it left
     else { this.gameCam(real); if (this.steerT > 0) { this.steerT -= real; sp = 18; } }
@@ -506,12 +525,12 @@ export class Bout {
   }
 
   resize() { this.eye.cam.aspect = this.stage.aspect; this.eye.cam.updateProjectionMatrix(); }
-  render() { this.eye.cam.aspect = this.stage.aspect; this.stage.render(this.scene, this.eye.cam, this.real); }
+  render() { if (this.eye.cam.aspect !== this.stage.aspect) this.resize(); this.stage.render(this.scene, this.eye.cam, this.real); }
   dispose() {
     this.gone = true; this.stage.fx.soft = 0;
     if (this.host) { const u = this.A.skinMat.userData.u; u.uFlush.value = u.uHit.value.w = 0; this.B.dispose(); Object.assign(this.stage.fx, { zoom: 0, shift: 0, flash: 0, vignette: 0.72 }); return; } // what was lent stays where it is, as it was
     this.A.dispose(); this.B.dispose(); this.fx.dispose();
-    if (this.C) { if (!this.lent) this.C.dispose(); else if (this.home) this.home.add(this.C.group); else this.C.group.removeFromParent(); } // the gym gets its trainer back where she was
+    if (this.C) { this.C.hands?.('gloves'); if (!this.lent) this.C.dispose(); else if (this.home) this.home.add(this.C.group); else this.C.group.removeFromParent(); } // the gym gets its trainer back where she was
     if (this.stool) { this.stool.removeFromParent(); this.stool.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); }
     this.arena.leave();
     Object.assign(this.stage.fx, { zoom: 0, shift: 0, flash: 0, vignette: 0.75 });
