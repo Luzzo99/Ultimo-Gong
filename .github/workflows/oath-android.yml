@@ -283,6 +283,11 @@ jobs:
       - name: Say how it went
         if: always()
         run: |
+          # Whoever reads from far away has neither the log nor the summary, only the notes: GitHub keeps 4096 letters of each.
+          set +e; note() { iconv -c -f utf-8 -t utf-8 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'; }; none="nothing was written: the phone never came so far"
+          t="The test for the true phones%2C on a pretended one"; said=$({ sed 's/ | /: /' out/numbers.txt; cat out/prova-1.txt; } 2> /dev/null | note)
+          echo "::notice title=$t (Android API 36%2C without a graphics card)::${said:-$none}"
+          own=$(grep -aE '[ /](Oath|AndroidRuntime) *[(:]' out/loop-logcat.txt 2> /dev/null | grep -av 'loop | ' | cut -c7-300 | tail -c 3600 | note); [ -z "$own" ] || echo "::notice title=$t%2C what the app wrote::$own"
           {
             echo "### La prova per i telefoni veri, su un telefono finto (API 36)"; echo
             echo "È la prova che il proprietario può far fare a Google su telefoni veri (\`docs/TELEFONI-VERI.md\`), qui accorciata e su un emulatore senza scheda grafica. Dice se la prova parte, scrive, si chiude e lascia la carriera com'era. **I suoi numeri non dicono come va il gioco su un telefono.**"; echo
@@ -332,6 +337,11 @@ jobs:
       - name: Say how it went
         if: always()
         run: |
+          # As in the job before this one: what can be read from far away.
+          set +e; note() { iconv -c -f utf-8 -t utf-8 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'; }; none="nothing was written: the phone never came so far"
+          t="An update really done%2C with the career in it"; said=$({ sed 's/ | /: /' out/numbers.txt; cat out/aggiornamento.txt; } 2> /dev/null | note)
+          echo "::notice title=$t (Android API 36%2C without a graphics card)::${said:-$none}"
+          own=$(grep -aE '[ /](Oath|AndroidRuntime) *[(:]|ActivityManager.*(ANR|died|Killing)' out/update-logcat.txt 2> /dev/null | cut -c7-300 | tail -c 3600 | note); [ -z "$own" ] || echo "::notice title=$t%2C what the two apps wrote::$own"
           {
             echo "### Un aggiornamento fatto davvero, con la carriera dentro (API 36)"; echo
             echo "Su un telefono finto e vuoto si installa la prima versione data da provare (28 dicembre) e ci si gioca dalle sue pagine: un pugile, un incontro, un acquisto, un'opzione, la domanda sull'età. Poi ci si mette sopra quella di adesso, come fa un negozio con chi ce l'ha già."; echo
