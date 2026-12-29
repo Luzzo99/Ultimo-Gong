@@ -123,8 +123,8 @@ class GameTest {
     private fun note(what: String, much: String) { Log.i(TAG, "$what: $much"); numbers.appendText("$what | $much\n") }
     /** What the app and the process that holds its page weigh in the memory (PSS). --local: the system counts by itself. Without it the process has to answer too, and that alone brought the page of Android 14 down (its web view is of 2023), in the run 52484551991. */
     private fun memory(at: String) {
-        doing = "how much memory, $at"; fun mb(pid: String): Int { repeat(3) { Regex("TOTAL PSS:\\s+(\\d+)").find(shell("dumpsys meminfo --local $pid"))?.let { return it.groupValues[1].toInt() / 1024 }; SystemClock.sleep(1000) }; return 0 }
-        val page = shell("ps -A -o PID,NAME").lines().filter { "sandboxed_process" in it }.map { it.trim().substringBefore(' ') }; val much = "app ${mb("${Process.myPid()}")} MB, pagina ${page.sumOf(::mb)} MB"; still(); note("memoria $at", much)
+        doing = "how much memory, $at"; fun mb(pid: String): Int? { repeat(3) { Regex("TOTAL PSS:\\s+(\\d+)").find(shell("dumpsys meminfo --local $pid"))?.let { return it.groupValues[1].toInt() / 1024 }; SystemClock.sleep(1000) }; return null }
+        val page = shell("ps -A -o PID,NAME").lines().filter { "sandboxed_process" in it }.map { it.trim().substringBefore(' ') }; val much = "app ${mb("${Process.myPid()}") ?: "?"} MB, pagina ${page.map(::mb).reduceOrNull { a, b -> if (a == null || b == null) null else a + b } ?: "?"} MB"; still(); note("memoria $at", much)
     }
 
     // ---- another phone -----------------------------------------------------------------------------------

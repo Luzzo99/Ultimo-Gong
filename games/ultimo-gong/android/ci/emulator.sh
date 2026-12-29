@@ -47,7 +47,7 @@ room() {
   { grep -aE '/(lowmemorykiller|ActivityManager)\(' "$out/logcat.txt" 2> /dev/null; cat "$out/own.txt"; } | awk -v pack="$pack" -v has="${has:-?}" -v shut="$([ -s "$out/logcat.txt" ] && echo 0 || echo '?')" '
     function of(n, w) { return n ? ", " (n < gone ? n " " : "") w : "" }
     /\/lowmemorykiller\([ 0-9]*\): Kill \047/ { shut++; if (/:sandboxed_process/) page++; if (index($0, "\047" pack "\047")) app = ", e uno è il gioco"; next }
-    /\/ActivityManager\([ 0-9]*\): ANR in / { sub(/.*: ANR in /, ""); sub(/[^A-Za-z0-9_.].*/, ""); if (!deaf[$0]++) silent = silent (silent ? ", " : "; senza risposta: ") $0; next }
+    /\/ActivityManager\([ 0-9]*\): ANR in / { sub(/.*: ANR in /, ""); sub(/[^A-Za-z0-9_.].*/, ""); if ($0 != pack ".test" && !deaf[$0]++) silent = silent (silent ? ", " : "; senza risposta: ") $0; next } # not the test, that closes
     /\/Oath *\([ 0-9]*\): the test takes the page away/ { mine = 1 }
     /\/Oath *\([ 0-9]*\): the page has gone, crash: / { if (!mine) { gone++; if (!said) early++; if (/crash: true/) fell++ } mine = said = 0 }
     /\/Oath *\([ 0-9]*\): hello, version/ { said = 1 }
