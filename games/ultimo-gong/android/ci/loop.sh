@@ -32,8 +32,8 @@ wait_for() { local end=$((SECONDS + $1)); until eval "$2"; do [ $SECONDS -lt $en
 over() { inside cat files/loop.txt | grep -q '"over":true'; }
 aside() { inside ls no_backup | grep -q '^loop-'; }
 
-# What belongs to whoever plays on this phone. The career is a true one, the keys are made up, the third is a mark in the memory of the page.
-career=$(sed 's/"name":"Prova"/"name":"Casa"/; s/"n":9,/"n":40,/' app/src/debug/assets/loop.json)
+# What belongs to whoever plays on this phone. The career is a true one, born on a day of its own: of the same one an older copy is refused, another one would be written over it. The keys are made up, the third is a mark in the memory of the page.
+career=$(sed 's/"name":"Prova"/"name":"Casa"/; s/"n":9,/"n":40,/; s/"born":[0-9]*/"born":1766000000123/' app/src/debug/assets/loop.json)
 settle() { on am force-stop "$pack"; printf '%s' "$career" | put files/career.json; printf '%s' '{"receipts":"[]"}' | put no_backup/keep.json; printf casa | put app_webview/casa.txt; }
 own() { echo "$(inside cat files/career.json | md5sum | cut -c1-8) $(inside cat no_backup/keep.json | md5sum | cut -c1-8) $(inside ls files no_backup | grep -E 'career|keep|store|loop-own' | tr '\n' ' ')"; }
 mark() { [ "$(inside cat app_webview/casa.txt)" = casa ]; }
@@ -72,6 +72,12 @@ if [ -z "$id" ]; then how="non provato: questo telefono non dà un indirizzo"; e
 fi
 note "file di un'altra app (content://)" "$how"
 
+# ---- who does not wait ------------------------------------------------------------------------------------------
+# The icon is touched again and again while a test begins, closes and goes away. What there is to read in those seconds is of the test: if the game opened in its process, sooner or later it would save that over the career of whoever plays here. It has to stay shut until the process of the test has gone.
+start 99 > /dev/null; wait_for 60 '[ -n "$(app)" ]' || fail "99 does not even begin"; its=$(app); for k in 1 2 3 4 5 6; do ordinary; done
+wait_for 90 '[ "$(app)" != "$its" ]' || fail "lets the game open in the process of a test, with the things of the test: $(inside ls no_backup | tr '\n' ' ')"
+note "icona toccata mentre una prova si chiude" "il gioco non si apre finché la prova non se n'è andata"
+
 ordinary; wait_for 120 '! aside' || fail "has left something aside: $(inside ls no_backup | tr '\n' ' ')"
-[ "$(own)" = "$before" ] && mark || fail "has not given back the memory of the page: $(own), and before $before"; note "avvio normale dopo le prove" "carriera, chiavi e memoria della pagina sono quelle di prima"; on am force-stop "$pack"
+[ "$(own)" = "$before" ] && mark || fail "has not given back the career and the memory of the page: $(own), and before $before"; note "avvio normale dopo le prove" "carriera, chiavi e memoria della pagina sono quelle di prima"; on am force-stop "$pack"
 echo "The game loop: all as it should"

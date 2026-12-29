@@ -44,28 +44,36 @@ class LoopApp : Application(), Application.ActivityLifecycleCallbacks {
     private var alive = 0      // activities that are there
     private var first = true   // nobody has opened the game yet in this process
     private var used = false   // the web view of this process has in its hands the memory of whoever plays here
+    private var ours = false   // or that of the tests: it has one of them for as long as the process lives, so nobody plays where a test has been
     private val loops = ArrayList<Loop>()
+    private var last: Loop? = null // the one whose screen has just gone: its thread may still have something to write
 
     override fun onCreate() { super.onCreate(); own.back(); page.back(); registerActivityLifecycleCallbacks(this) }
 
     /** Called from within super.onCreate() of the activity: it has not read anything yet. */
     override fun onActivityCreated(activity: Activity, state: Bundle?) {
         alive++; if (activity !is MainActivity) return; val cold = first; first = false; val i = activity.intent
-        if (i?.action != ACTION || i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) { used = true; return } // touched among the recent apps, a test that is over is the game and not another test
+        if (i?.action != ACTION || i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) { if (ours) activity.finish() else used = true; return } // touched among the recent apps, a test that is over is the game and not another test. ours: the icon was touched while a test goes on, or its screen is still closing. What is there to read is of the test, and would be saved over the career of whoever plays: for that moment the game does not open
         val why = if (loops.any { it.plays }) "un'altra prova è ancora in corso" else if (used) "il gioco era già aperto: va chiuso, anche dalle app recenti, prima di cominciare una prova" else if (!ready()) "non è stato possibile mettere da parte la carriera di chi gioca su questo telefono, e senza non si comincia" else null
         loops += Loop(this, activity, cold, why).also { it.begin() }
     }
-    private fun ready(): Boolean = try { val had = keys.isFile; (page.on || page.take()) && own.take() && career.replaceWith(asset("loop.json")) && (!had || keys.replaceWith("{}")) } catch (e: Exception) { Log.w(TAG, "loop: $e"); own.back(); false } // «{}»: what Google keeps for this phone is not asked for, and does not end up in a test
+    /** The things of a test in the place of those of whoever plays here. False: they are all where they were. «{}»: what Google keeps for this phone is not asked for, and does not end up in a test. */
+    private fun ready(): Boolean {
+        ours = true; val had = keys.isFile; val done = try { (page.on || page.take()) && own.take() && career.replaceWith(asset("loop.json")) && (!had || keys.replaceWith("{}")) } catch (e: Exception) { Log.w(TAG, "loop: $e"); false }
+        if (!done) own.back(); return done
+    }
     internal fun asset(name: String) = assets.open(name).use { it.readBytes().decodeToString() }
 
     override fun onActivityStarted(activity: Activity) { if (loops.any { it.plays }) loops.find { it.screen === activity }?.wired() }
     override fun onActivityDestroyed(activity: Activity) {
-        alive--; val l = loops.find { it.screen === activity } ?: return; l.gone = true; loops -= l
-        if (loops.none { it.plays }) own.back() // everything of that activity has been closed by now: nothing of it can write any more. If the next test is already here, take() has done it
-        rest(l, 20)
+        alive--; val l = loops.find { it.screen === activity }
+        if (l != null) { l.gone = true; loops -= l; last = l; if (loops.none { it.plays }) own.back() } // nothing that a test saves goes on the disk, see wired(): nothing can come later and lie over what has just come back. If the next test is already here, take() has done it
+        if (l != null || ours) rest(20)
     }
     /** When nothing is on the screen any more the process goes too: the next test, or whoever opens the game, begins from nothing, and finds the memory of the page in its place. */
-    private fun rest(l: Loop, times: Int): Unit = later(500) { if (alive == 0) { if (l.busy && times > 0) rest(l, times - 1) else Process.killProcess(Process.myPid()) } }
+    private fun rest(times: Int): Unit = later(500) { if (alive == 0) { if (times > 0 && (last?.busy == true || coming())) rest(times - 1) else Process.killProcess(Process.myPid()) } }
+    /** The phone has already decided to show something of ours, and this process has not heard of it yet: the next test of a row. It would go with the process, and nobody would start it again. */
+    private fun coming() = try { getSystemService(ActivityManager::class.java).appTasks.any { (it.taskInfo?.numActivities ?: 0) > 0 } } catch (e: RuntimeException) { Log.w(TAG, "loop: $e"); false }
 
     override fun onActivityResumed(activity: Activity) = Unit
     override fun onActivityPaused(activity: Activity) = Unit
@@ -104,8 +112,8 @@ internal class Loop(private val app: LoopApp, val screen: MainActivity, private 
 
     fun begin() { screen.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); thread.start(); later((limit + 30) * 1000L) { if (!gone) { Log.w(TAG, "loop: stuck, closed from outside"); screen.finishAndRemoveTask() } } }
 
-    /** The activity has said who answers what. Nothing of a test goes into Google's safe, and no purchase of whoever plays here ends up in the career of a test. */
-    fun wired() { screen.router.on("app.keep") { _, r -> r.ok() }; screen.router.on("store.owed") { _, r -> r.ok(JSONObject().put("items", JSONArray())) } }
+    /** The activity has said who answers what. Nothing of a test goes into Google's safe, and no purchase of whoever plays here ends up in the career of a test. Nor does anything go on the disk: a save still in line there while the screen closes would be written after the career of whoever plays here has come back, and over it. */
+    fun wired() { for (k in listOf("app.save", "app.keep")) screen.router.on(k) { _, r -> r.ok() }; screen.router.on("store.owed") { _, r -> r.ok(JSONObject().put("items", JSONArray())) } }
 
     private fun run() {
         Log.i(TAG, "loop: scenario $n, $seconds s of fight, over within $limit s, writes in ${file ?: "the log only"}")
