@@ -189,7 +189,7 @@ export class App {
     this.input.roam = !!this.round && this.mode === (this.bout ? 'fight' : 'drill') && !this.sheet; this.input.nav = (this.paused || this.sheet || !this.input.on) && !this.ui.ctl; this.input.poll(Math.min(0.1, beat / 1000));
     const still = this.paused || this.mode === 'loading' || this.ads.hushed, half = !still && this.veiled && (this.odd = !this.odd); // menus over a dark sheet: half the pictures are enough
     if (P.tick(now, !still && !half)) { if (still) { this.last = now; if (this.heat.step(now)) { this.anew = false; this.dirty = true; } if (this.dirty && this.paused) { this.dirty = false; w.render(); } } else if (this.stage.bare) w.render(); return; } // no picture on this beat: the pace stays even on a fast screen. But if the stage has just been made anew in the same box (another density, a picture chosen in the options) what was on the glass is gone, and is drawn again
-    const ms = now - this.last; this.last = now;
+    const ms = Math.max(1, now - this.last); this.last = now; // never a step back: a place takes its time from the moment in which it was entered (last), and the browser may date its next picture before that. With a tenth of a second below zero whatever follows something slowly runs away from it: the map opened with a sky of neon
     const dt = Math.min(0.1, P.smooth(ms) / 1000), began = performance.now();
     if (this.pageAt) { this.page = Math.max(0, began - this.pageAt); this.pageAt = 0; } // the browser never came back to the page between two pictures: it was busy all that time
     try {

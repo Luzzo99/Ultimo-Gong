@@ -76,7 +76,7 @@ export class Lobby {
     const f = new Fighter(r.id, r.look, { level: 0, hairLayers: 3 }); return (this.guest = { of: r, fighter: f, animator: new Animator(f, { south: !!r.south, seed: 9 }) });
   }
   enter() { this.inside = true; this.dir.clear(); this.palace.enter(this.scene); this.scene.add(this.cast.A.group); }
-  leave() { this.end(); this.palace.leave(); this.inside = false; this.dir.clear(); this.cast.A.hands('gloves'); this.stage.fx.fade = 1; this.stage.fx.soft = 0; this.clearStage(); }
+  leave() { this.end(); this.palace.leave(); this.inside = false; this.dir.clear(); this.cast.A.hands('gloves'); this.cast.A.group.visible = true; this.stage.fx.fade = 1; this.stage.fx.soft = 0; this.clearStage(); } // whoever comes after finds him on his feet: on some pages of the hall he is not there (play), and the one who sets the camera in the gym saw nobody
   clearStage() { const C = this.cast; this.scene.remove(C.C.group, C.bag, C.rope.mesh); for (const m of [...this.mates, this.guest]) if (m) this.scene.remove(m.fighter.group); }
   /** Under a card: all that this place will ever show is drawn once. Returns what puts everything back. */
   warm() {

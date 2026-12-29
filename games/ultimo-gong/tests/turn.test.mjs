@@ -58,6 +58,13 @@ test('a browser that cannot watch a box goes by what it says, as before', () => 
   for (const how of ['in one go', 'in two halves', 'too late, and twice']) { const G = phone({ watch: false }); for (const [beats, what] of WAYS[how](G)) { what(); G.run(beats); } near(G.lens, 402 / 874, how); assert.equal(G.S.bare, false); assert.deepEqual([G.thumbs.w, G.thumbs.h], STANDING); }
 });
 
+test('a place takes its time from the moment in which it is entered, and the browser may date its next picture before that: there is never a step back, by which everything that follows something slowly runs away from it', () => {
+  for (const mode of ['menu', 'fight']) for (const late of [0, 1, 95, 193, 2000]) {
+    const steps = [], G = phone({ mode, ...(mode === 'fight' ? { sceneKind: 'fight', bout: { match: { phase: 'fight' }, arena: {} }, fightFrame: (dt) => steps.push(dt) } : {}) }); G.A.world.update = (dt) => steps.push(dt); G.run(3); steps.length = 0; G.beat(() => { G.A.last = G.t + late; }); G.run(3);
+    assert.equal(steps.length, 4); assert.ok(steps.every((dt) => dt > 0 && dt <= 0.1), `${mode}, entered ${late} ms after the picture was dated: ${steps}`); near(steps.at(-1), 1 / 60, 'and then as ever');
+  }
+});
+
 test('nothing changes, nothing is done', () => {
   const G = phone(), n = G.drawn, s = G.shadows; G.good(600, null, 'still'); assert.equal(G.drawn, n + 600, 'one picture for each beat, no more'); for (let i = 0; i < 20; i++) G.good(1, () => { innerHeight = i % 2 ? 402 : 190; G.ring(); }, 'the keyboard goes up and down'); assert.equal(G.built.length, 0); assert.equal(G.shadows, s); assert.equal(G.drawn, n + 620);
   const T = phone(), m = T.drawn; T.good(1, WAYS['in one go'](T)[0][1], 'turned'); assert.equal(T.drawn, m + 1, 'the picture of the beat was there already'); const L = phone({ every: 60 }), k = L.drawn; L.good(1, WAYS['in one go'](L)[0][1], 'turned'); assert.equal(L.drawn, k + 1, 'it was not: this one is drawn for the new box');
@@ -149,6 +156,7 @@ test('each place takes its new shape with the very next picture, also when nothi
       turn(LYING); w.render(); near(shape, 874 / 402, name); const p = w.eye.cam.position.clone(), fov = w.eye.fov; for (const s of [SQUARE, STANDING, LYING, STANDING]) { turn(s); w.render(); near(shape, s[0] / s[1], `${name}, ${s}`); } if (fov) { near(w.eye.fov, fov, `${name}: the lens goes the rest of the way as ever`); assert.ok(w.eye.cam.position.distanceTo(p) < 1e-6, `${name}: and so does the camera`); }
     }
     turn(LYING); bout.mode = 'fight'; assert.equal(bout.preview(), true); const wide = bout.eye.fov; turn(STANDING); assert.equal(bout.preview(), true); bout.render(); near(shape, 402 / 874, 'a fight that stands still'); assert.ok(bout.eye.fov > wide + 5, `a phone that stands has a wider lens: ${bout.eye.fov}, and lying ${wide}`);
+    lobby.show('options', { cut: true }); assert.equal(cast.A.group.visible, false, 'on the page of the settings he is not in the hall'); lobby.leave(); assert.equal(cast.A.group.visible, true, 'and in the next place he is there again: the page of the camera and the lesson are opened from here');
   } finally { globalThis.document = page0; }
 });
 
