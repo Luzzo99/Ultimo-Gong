@@ -86,6 +86,7 @@ timeout 60 adb logcat -d -v time > "$out/logcat.txt"; timeout 60 adb logcat -d -
 # What the libraries of Google have written inside the app: they are not ours, and only they know why an advert has not come.
 [ "$expect" != ads ] || { pid=$(sed -nE 's/^[^/]*[A-Z]\/Oath *\( *([0-9]+)\).*/\1/p' "$out/own.txt" | tail -1); grep -aE "\( *${pid:-none}\): " "$out/logcat.txt" | grep -aE '\b[Aa]ds?\b|\bAd(Mob|Activity|Request|Error|Loader|Unit|View)|[Gg][Mm][Aa]|[Cc]onsent|UserMessaging|[Dd]ynamite' | grep -avE '/Oath *\(' | tail -80 > "$out/google.txt"; }
 [ -f "$out/pictures/numbers.txt" ] && mv "$out/pictures/numbers.txt" "$out/numbers.txt" # what goes into the table of the run
+[ $how != 124 ] || echo "la prova | fermata dopo $most s, non ha fatto in tempo ad arrivare in fondo" >> "$out/numbers.txt"
 # A test of the whole way that has ended badly can have been brought down by the phone: when the card stops, after a while the system takes whoever waits for it for dead. One more picture tells the two apart.
 if [ $still != 0 ] && [ $how != 124 ] && [ ! -s "$out/mute.txt" ] && ! grep -q '^OK (' "$out/instrument.txt" && [ "$(timeout 20 adb get-state 2> /dev/null)" = device ] && ! draws; then mute "la scheda grafica finta si è fermata" "the test has ended badly, and for $still s after it the pretended phone has given no picture of its screen: its graphics card has stopped for all its programs"; fi
 if [ -s "$out/mute.txt" ] && ! grep -q '^OK (' "$out/instrument.txt"; then short; fi

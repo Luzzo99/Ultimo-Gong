@@ -75,7 +75,7 @@ if [ "$expect" = game ] && [ -z "$memory" ]; then
 fi
 if [ "$expect" = game ] && [ -n "${SPENT:-}" ]; then
   how=$(sed -n 's/^la prova | NON VISTO il resto: //p' log/stopped-*/out/numbers.txt); echo "prima di questo telefono | un altro non è arrivato in fondo: $how. La prova è stata rifatta da capo su questo, e resta rossa lo stesso" >> out/numbers.txt
-  blame "$how" "Su un altro telefono finto la stessa prova $([ $whole = 0 ] && echo "è arrivata in fondo" || echo "non è andata bene")"; whole=1
+  blame "$how" "Su un altro telefono finto la stessa prova $([ $whole = 0 ] && echo "è arrivata in fondo" || { grep -q '^la prova | fermata dopo ' out/numbers.txt && echo "non ha fatto in tempo a finire"; } || echo "non è andata bene")"; whole=1
 fi
 [ $whole = 0 ] && [ $shrunk = 0 ] && exit
 # Under the game it has been said above what that means. Elsewhere there is nothing of ours to be drawn, or there has been a second go.
