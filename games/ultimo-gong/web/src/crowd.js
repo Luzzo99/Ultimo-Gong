@@ -241,9 +241,9 @@ export class Crowd {
           // Pools of coloured light that wander over the people, like the beams above them.
           float pa = sin(iPos.x * 0.55 + uT * 0.62) * sin(iPos.z * 0.50 - uT * 0.47), pb = sin(iPos.x * 0.43 - uT * 0.53 + 2.0) * sin(iPos.z * 0.61 + uT * 0.41); vW = (uWashA * smoothstep(0.25, 0.9, pa) + uWashB * smoothstep(0.25, 0.9, pb)) * (0.8 + uHype);
           vec4 mv = viewMatrix * vec4(p, 1.0); vD = -mv.z; gl_Position = projectionMatrix * mv;
-          // One photographer at a time, see update(); and never behind the faces of the two in the ring.
+          // One photographer at a time, see update(); and never behind the faces of the two in the ring (written out, and not in a loop: ground.js says why).
           vF = abs(float(gl_InstanceID) - uPop.x) < 0.5 ? uPop.y * step(6.5, row) : 0.0;
-          if (vF > 0.0) for (int i = 0; i < 2; i++) if (uHeads[i].w > 0.0) { vec4 h = projectionMatrix * viewMatrix * vec4(uHeads[i].xyz, 1.0); vec2 d = (h.xy / h.w - gl_Position.xy / gl_Position.w) * vec2(projectionMatrix[1][1] / projectionMatrix[0][0], 1.0); if (h.w > 0.0 && dot(d, d) < 0.12) vF = 0.0; } }`,
+          if (vF > 0.0) { ${[0, 1].map((i) => `if (uHeads[${i}].w > 0.0) { vec4 h = projectionMatrix * viewMatrix * vec4(uHeads[${i}].xyz, 1.0); vec2 d = (h.xy / h.w - gl_Position.xy / gl_Position.w) * vec2(projectionMatrix[1][1] / projectionMatrix[0][0], 1.0); if (h.w > 0.0 && dot(d, d) < 0.12) vF = 0.0; }`).join(' ')} } }`,
       fragmentShader: `uniform sampler2D tMap; uniform vec3 uKey, uAmb, uRim, uFog; uniform vec2 uFade; uniform float uDim, uNear; varying vec2 vUv, vLoc; varying vec3 vShirt, vSkin, vW; varying float vD, vF, vK, vOn;
         #ifdef HEADS
         uniform vec3 uHead; varying float vH;
