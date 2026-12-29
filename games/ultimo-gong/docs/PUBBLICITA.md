@@ -46,10 +46,15 @@ Stanno nella pagina del gioco (`web/src/ads.js`), non nelle app: valgono allo st
 
 Una volta sola, dopo il primo incontro o aprendo il negozio: l'età, poi la finestra di Google per il consenso, poi le
 statistiche. Solo dopo parte la rete degli annunci. Sotto i 14 anni: niente pubblicità, niente statistiche, niente
-acquisti con soldi veri. In Impostazioni la pagina **Privacy e dati** permette di cambiare idea, leggere l'informativa e
+acquisti con soldi veri. Da 14 a 17 anni l'app dice a Google che è un adolescente: gli annunci restano, ma non sono scelti in
+base a lui, qualunque cosa abbia risposto alla finestra. Se in quel momento la rete non c'è, o Google non risponde, la sua
+finestra arriva quando la rete torna: sopra la pagina principale, mai mentre si combatte. Fino ad allora niente annunci.
+
+In Impostazioni la pagina **Privacy e dati** permette di cambiare idea, leggere l'informativa e
 le condizioni, ripristinare gli acquisti, copiare i propri dati e cancellare il profilo online. Le parole di informativa
 e condizioni stanno in `web/src/legal.js`; `node tools/make_legal.mjs` ne fa le pagine per il sito in `server/legale/`. Sono
-una bozza: va riletta da un legale.
+una bozza: va riletta da un legale. L'app fa leggere solo le parti che riguardano quello che c'è: con account e server spenti
+non parla di profilo online, acquisti, rimborsi e sfide dal vivo. Le pagine per il sito restano intere.
 
 ## Limiti da sapere
 
@@ -58,7 +63,8 @@ una bozza: va riletta da un legale.
   la verifica di Google dal server.
 - L'adattatore per Google sul sito (Ad Placement API di AdSense) è scritto da quello che dice la documentazione e
   provato solo contro un sostituto: **mai con Google**. Quello per le app parla con il [ponte](PONTE.md) ed è provato
-  contro un'app finta (`tests/host.mjs`): **mai con AdMob, mai su un telefono vero**.
+  contro un'app finta (`tests/host.mjs`). Il 29 dicembre 2026, su un telefono Android simulato, si sono visti anche gli annunci di prova di Google: i video con premio, l'annuncio
+  a schermo intero, la striscia e la finestra del consenso. **Con il tuo conto AdMob, su un telefono vero e su iPhone mai.**
 
 ## Per accenderla nelle app
 

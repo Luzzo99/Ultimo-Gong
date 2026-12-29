@@ -5,11 +5,11 @@ export const MONEY = {
   pt, gm, rarity: { comune: 'Comune', raro: 'Raro', epico: 'Epico', leggendario: 'Leggendario' }, perks: { precision: 'Precisione', recovery: 'Recupero', dodge: 'Schivata', balance: 'Equilibrio' },
   money: {
     both, coins: 'Monete', gems: 'Gemme', what: { coins: 'Si guadagnano giocando: incontri, tornei, missioni, palestra.', gems: 'Arrivano con titoli, missioni, traguardi e video facoltativi.' }, less: (d) => `−${d}%`,
-    full: 'Qui i progressi non si possono salvare: restano finché il gioco è aperto.',
+    full: (no, app) => (!no ? 'Adesso i progressi si salvano di nuovo.' : app ? 'Il telefono non riesce a salvare i progressi: libera un po’ di spazio prima di chiudere il gioco.' : 'Qui i progressi si perdono quando chiudi il gioco: aprilo in una finestra normale, non privata, o libera un po’ di spazio.'),
     tasks: {
       in: () => 'Accesso di oggi', shut: { play: 'Si apre con un incontro o un allenamento', date: 'La data di questo telefono è molto più avanti di quanto ci aspettavamo: è giusta?' }, yes: 'Sì, è giusta', step: (i) => `${i + 1} di 7. Quando torni, il giro riprende da dove eri.`,
       fights: (n) => `Combatti ${n} incontri`, wins: (n) => many(n, 'Vinci un incontro', `Vinci ${n} incontri`), ko: (n) => many(n, 'Vinci per KO', `Vinci ${n} volte per KO`), dodged: (n) => `Schiva ${n} colpi`, parried: (n) => `Devia ${n} colpi`, combos: (n) => `Chiudi ${n} combinazioni`, landed: (n) => `Metti a segno ${n} colpi`,
-      train: (n) => `Completa ${n} allenamenti`, stars: (n) => `Prendi ${n} stelle in palestra`, days: (n) => `Gioca in ${n} giorni diversi`, double: () => 'Il premio dell’ultimo incontro, un’altra volta', video: () => 'Guarda un video facoltativo',
+      train: (n) => `Completa ${n} allenamenti`, stars: (n) => `Prendi ${n} stelle in palestra`, days: (n) => `Gioca in ${n} giorni diversi`, double: () => 'Altre Monete', doubled: 'Per l’ultimo incontro vinto', video: () => 'Guarda un video facoltativo',
     },
     feats: {
       primo: ['Il primo suono', 'Vinci il tuo primo incontro'], dieci: ['Mani alzate', 'Vinci 10 incontri'], venticinque: ['Uno di quartiere', 'Vinci 25 incontri'], cinquanta: ['Mestiere', 'Vinci 50 incontri'], cento: ['Cento volte', 'Vinci 100 incontri'], ko5: ['Luci spente', 'Vinci 5 volte per KO'], ko25: ['Mano pesante', 'Vinci 25 volte per KO'], ko50: ['Notte lunga', 'Vinci 50 volte per KO'],
@@ -17,12 +17,12 @@ export const MONEY = {
       stelle20: ['Gesso sulle mani', 'Prendi 20 stelle in palestra'], stelle80: ['La chiave della palestra', 'Prendi 80 stelle in palestra'], stelle150: ['Ada sorride', 'Prendi 150 stelle in palestra'], valore: ['Settanta', 'Porta il tuo pugile a valore 70'], mosse8: ['Repertorio', 'Impara 8 mosse speciali in carriera'], mosse17: ['Il quaderno intero', 'Impara tutte e 17 le mosse speciali in carriera'], completo: ['Tutto intonato', 'Prendi un completo intero'], stagione: ['Ancora una volta', 'Vinci una stagione'], ultimo: ['L’ultimo gong', 'Vinci l’ultimo incontro della Leggenda'],
     },
     page: { week: 'Questa settimana', feats: 'Traguardi', taken: 'Presi', moves: 'Movimenti', kept: (o) => `Premi dei giorni scorsi: ${both(o)}`, got: (o) => `Preso: ${both(o)}`, wait: (d) => `La data di questo telefono è più indietro dell’ultima volta. I premi del giorno tornano il ${d}.`, clock: 'La data di questo telefono non è giusta: i premi del giorno aspettano che torni a posto.', left: (n) => many(n, 'Oggi ne resta uno', `Oggi ne restano ${n}`), missed: 'Il video non è arrivato alla fine: niente premio.', gone: 'Il video non è partito. Riprova tra poco.' },
-    log: { fight: 'Borse', title: 'Trofei', division: 'Divisioni', gym: 'Palestra', access: 'Accessi', mission: 'Missioni', feat: 'Traguardi', double: 'Premio doppio', video: 'Video', account: 'Dal profilo online', shop: 'Negozio', session: 'Sedute', boost: 'Potenziamenti', rescue: 'Rialzata', other: 'Altro' },
+    log: { fight: 'Borse', title: 'Trofei', division: 'Divisioni', gym: 'Palestra', access: 'Accessi', mission: 'Missioni', feat: 'Traguardi', double: 'Video dopo una vittoria', video: 'Video', account: 'Dal profilo online', shop: 'Negozio', session: 'Sedute', boost: 'Potenziamenti', rescue: 'Rialzata', other: 'Altro' },
     shelves: { gear: 'Attrezzatura', moves: 'Mosse', packs: 'Pacchetti', bank: 'Monete' },
     shop: {
       offer: 'Offerta della settimana', until: 'Fino a domenica', was: (t) => `invece di ${t}`, bare: 'Togli', take: (t) => `Compra, ${t}`, or: 'oppure', ask: (n, t) => `Prendi ${n} per ${t}?`, yes: 'Sì', no: 'Non ora', got: (n) => `Hai preso ${n}`, inside: 'Dentro ci sono', rest: 'Paghi solo quello che ti manca.', sum: 'Tutto insieme', most: 'il massimo', now: 'Adesso', then: 'Con questo',
       div: (n) => `Si compra dalla divisione ${n}`, off: 'Per ora non si vende', short: (n) => `${lack(n)} ${pt(n)}`, shortGems: (n) => `${lack(n)} ${gm(n)}`, free: (how) => `Si impara anche gratis: ${how}`, only: 'Non si impara in carriera: solo qui.', known: 'La sai già', gift: 'Si vince, non si compra',
-      session: 'Una seduta in più', sessionSay: (n) => `Oggi ancora ${n}. Mai oltre 12.`, full: 'Per oggi basta così', none: 'Qui per ora non c’è niente da comprare.',
+      session: 'Una seduta in più', sessionSay: (n, most) => `Oggi ancora ${n}. Mai oltre ${most}.`, full: 'Per oggi basta così', none: 'Qui per ora non c’è niente da comprare.',
     },
     packs: { p_ottone: 'Completo Ottone', p_maestrale: 'Completo Maestrale', p_incudine: 'Completo Incudine', p_bora: 'Completo Bora', p_rintocco: 'Completo Ultimo rintocco', p_scuola: 'Tre mosse di mestiere', p_maestri: 'Le cinque da maestro' },
     /** What was bought and waits in the profile online, on its way here. */

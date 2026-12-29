@@ -45,8 +45,8 @@ final class PlayTests: Outside {
         rest(3)
         XCTAssertNotEqual(app.state, .runningForeground, "the game has left the screen")
         guard hear("here", "back from another app", within: 240, after: { app.activate() }) else { return }
-        step("pause", "the fight has waited", within: 180)
-        picture("09-pausa")
+        // Stopped on its page, if that one stays; or put aside by the game, if it has had to begin again (OpeningTests): whoever was playing goes on with it either way. It is written which of the two it was.
+        if step("pause", "the fight has waited", within: 480) { picture("09-tornato") }
         XCTAssertEqual(app.state, .runningForeground)
     }
 

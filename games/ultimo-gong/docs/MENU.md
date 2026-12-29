@@ -27,10 +27,10 @@ Nella schermata principale si alternano sei scene:
 | Carriera | Prossimo incontro, giro del mondo, tabellone, pugili |
 | Combattimento rapido | Avversario, pugile e riprese a scelta, oppure a sorte |
 | Multiplayer | Gioca con un amico: dal vivo, se c'è un server, oppure con un messaggio, e lui affronta il tuo pugile guidato dal gioco |
-| Allenamento | I sette esercizi, la lezione, le combinazioni |
+| Allenamento | Gli undici esercizi, la lezione, le tecniche, le combinazioni |
 | Personalizzazione pugile | Volto, nome, guardia, attrezzatura addosso |
 | Classifiche | Mondo per categoria di peso, cinture, record |
-| Negozio | Guantoni, calzoncini, stivaletti, con i soldi della carriera |
+| Negozio | Attrezzatura, mosse e pacchetti, con le Monete e le gemme della carriera |
 | Impostazioni | Comandi, telecamera, audio, grafica, accessibilità |
 
 In **Multiplayer** l'incontro dal vivo tra due telefoni compare solo quando il gioco conosce l'indirizzo di un server
@@ -75,7 +75,7 @@ Con grafica calcolata dal processore, quindi buone per il confronto e non per di
 
 ## Prove
 
-- 347 prove automatiche, 0 fallite.
+- 347 prove automatiche, 0 fallite, il giorno in cui è nato questo menu. Quelle di oggi sono nel [rapporto finale](RAPPORTO-FINALE.md), capitolo 20.
 - Pulsanti premuti a caso su telefono verticale, orizzontale, tablet e con un giocatore nuovo: nessun errore.
 - Tutte le pagine, un giocatore nuovo, un incontro rapido e il giro delle scene nel motore di Safari. Qui è saltato fuori
   che il carattere dei titoli non si vedeva: corretto, con una prova che lo controlla.

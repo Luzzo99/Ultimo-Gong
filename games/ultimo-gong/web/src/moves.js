@@ -78,19 +78,19 @@ export const bodyOf = (o) => [o[0] * 0.38, o[1] * 0.45, o[2] * 0.3];
 /**
  * What a punch meets. a: { type, side: the glove, dx, dz: its direction, aim: { x, y, z } where it was sent }, p: the target now,
  * room: how much farther the arm can still go, size: of the target.
- * Returns { hit, clean (0 grazes, 1 full), into (the target moved towards the glove), why: 'side' | 'over' | 'short' when it misses }.
+ * Returns { hit, clean (0 grazes, 1 full), into (the target moved towards the glove), why: 'side' | 'over' | 'short' when it misses,
+ * off: how far he is out of its way, 0 when it finds him and when it is only the arm that is too short }.
  */
 export function meet(a, p, room, size = 1) {
   const x = p.x - a.aim.x, z = p.z - a.aim.z, up = (p.y - a.aim.y) / size, fwd = (x * a.dx + z * a.dz) / size, right = (-x * a.dz + z * a.dx) / size; // the puncher's right
-  const out = (why) => ({ hit: false, clean: 0, into: 0, why }), full = (d, r, into = 0) => ({ hit: true, clean: 1 - smooth((d - r * 0.45) / (r * 0.55)), into, why: '' });
-  if (room < -0.03) return out('short');
-  if (a.type === 'body') { const d = Math.hypot(right, up * 0.5); return Math.abs(right) > 0.25 ? out('side') : full(d, 0.26, up < -0.10 ? 1 : 0); }
-  if (a.type === 'straight') { const d = Math.hypot(right, up); return d > TOUCH ? out(Math.abs(up) > Math.abs(right) ? 'over' : 'side') : full(d, TOUCH); }
+  const short = room < -0.03, out = (why, off) => ({ hit: false, clean: 0, into: 0, why: short ? 'short' : why, off }), full = (d, r, into = 0) => (short ? out('short', 0) : { hit: true, clean: 1 - smooth((d - r * 0.45) / (r * 0.55)), into, why: '', off: 0 });
+  if (a.type === 'body') { const d = Math.hypot(right, up * 0.5); return Math.abs(right) > 0.25 ? out('side', Math.abs(right) - 0.25) : full(d, 0.26, up < -0.10 ? 1 : 0); }
+  if (a.type === 'straight') { const d = Math.hypot(right, up); return d > TOUCH ? out(Math.abs(up) > Math.abs(right) ? 'over' : 'side', d - TOUCH) : full(d, TOUCH); }
   if (a.type === 'hook') { // it crosses the line of the target from the side of its glove and goes on for a hand's breadth
-    const along = a.side === 'L' ? right : -right; if (Math.abs(up) > TOUCH) return out('over'); if (along > TOUCH || fwd > 0.16) return out(along > TOUCH ? 'side' : 'short');
+    const along = a.side === 'L' ? right : -right; if (Math.abs(up) > TOUCH) return out('over', Math.abs(up) - TOUCH); if (along > TOUCH || fwd > 0.16) return out(along > TOUCH ? 'side' : 'short', Math.max(along - TOUCH, fwd - 0.16));
     return full(Math.max(Math.abs(up), along, fwd), TOUCH, along < -0.10 ? 1 : 0);
   }
-  if (Math.abs(right) > 0.15 || fwd > 0.17 || fwd < -0.30) return out(Math.abs(right) > 0.15 ? 'side' : 'short'); // an uppercut climbs: whoever is lower meets it sooner
+  if (Math.abs(right) > 0.15 || fwd > 0.17 || fwd < -0.30) return out(Math.abs(right) > 0.15 ? 'side' : 'short', Math.max(Math.abs(right) - 0.15, fwd - 0.17, -0.30 - fwd)); // an uppercut climbs: whoever is lower meets it sooner
   return full(Math.max(Math.abs(right), fwd), 0.15, up < -0.12 ? 1 : 0);
 }
 /** What a punch weighs besides the arm that throws it. LOAD: gloves kept up for a while gather the next punch (from `from` seconds,

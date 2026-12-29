@@ -7,6 +7,8 @@ import { Match, playerSpec } from '../web/src/sim.js';
 import { LOOKS } from '../web/src/looks.js';
 import { BODIES } from '../web/src/bodies.js';
 import './three.mjs';
+import { T } from '../web/src/text.js';
+import { ROAD } from './ladder.mjs';
 import { CHALLENGERS, FOES, RIVALS, foe } from '../web/src/roster.js';
 import { ACT, actOf, ahead, BOOST, card, doneOf, extras, KIND, leveled, levelOf, met, missing, own, purseOf, sane, stage, stop, stopOpen, STOPS, stopWon, titles, TOP, TOUR, trained, zone, zoneOpen, ZONES } from '../web/src/world.js';
 const { STYLE } = await import('../web/src/poses.js'); // it needs three.js, which Node finds only after the hint above
@@ -133,6 +135,13 @@ test('a boxer who comes back later is stronger, and one at his own level is hims
   for (const p of STOPS) if (p.lv !== undefined) for (let i = 0; i < (p.field?.length || 1); i++) { const k = card(p, i); assert.ok(k.foe.hp > 0 && k.rounds > 0 && k.time >= 60 && k.arena && k.song, p.id); }
 });
 
+test('the pages that tell of the tour count as the game does: the challenges that nobody has to win, and what each gym is known for', () => {
+  const doc = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), rivals = STOPS.filter((p) => p.kind === 'rival'), needed = rivals.filter((p) => ROAD.includes(p)); assert.equal(needed.length, 4); assert.ok(needed.every((p) => stop('mo-massimi').need.includes(p.id)));
+  assert.ok(doc('README.md').includes(`in giro ci sono anche ${rivals.length - needed.length} sfide facoltative, e quattro campioni di categoria che servono per arrivare al campione dei campioni`)); assert.doesNotMatch(doc('docs/FASE-5.md'), /4 campioni di categoria nella zona del mondo\. Non\s+servono/);
+  const row = (city) => doc('docs/FASE-4.md').split('\n').find((l) => l.startsWith('| **') && l.includes(city)), short = (k) => T.drills[k].name.toLowerCase().replace(' pesante', '').replace(' completo', ''); for (const g of STOPS.filter((p) => p.kind === 'gym' && p.boost.length)) assert.deepEqual(/\(([^)]+)\)/.exec(row(`, ${g.city.replace('’', "'")} (`))[1].split(', ').sort(), g.boost.map(short).sort(), g.city);
+  const [first, more] = doc('README.md').split('I sette principali: ')[1].split('.')[0].split('; in più '); assert.deepEqual([...first.split(', '), ...more.split(', ')].sort(), DRILLS.map((k) => T.drills[k].name.toLowerCase()).sort());
+});
+
 // ---- the seven rules ------------------------------------------------------------------------------
 const fight = (rule, o = {}) => { const m = new Match({ player: playerSpec({ power: 5, speed: 5, wind: 5, chin: 5 }), seed: 4, rule, ...o, foe: { ...foe('bullone'), hp: 5000, ...o.foe } }); m.start(); m.f.go.f = 0; return m; };
 const run = (m, s, f) => { const out = []; for (let i = 0; i < s * 120 && m.phase !== 'over'; i++) { if (f) f(i); m.step(); out.push(...m.drain()); } return out; };
@@ -160,4 +169,10 @@ test('the health left from the fight before is where the next one starts', () =>
 test('nobody has the name of a boxer who was there for real, and no two are the same on a poster', () => {
   const all = [...FOES, ...RIVALS, ...CHALLENGERS], seen = new Map(); assert.equal(all.length, 62);
   for (const f of all) { const k = `${f.first[0]}. ${f.last}`; assert.ok(!['Amadeo Sosa', 'Emre Karaca'].includes(`${f.first} ${f.last}`), f.id); assert.ok(!seen.has(k), `${k}: ${f.id} and ${seen.get(k)}`); seen.set(k, f.id); }
+});
+
+test('nobody is told to go under a punch: no command does it, one steps aside, back or round', async () => {
+  const { T } = await import('../web/src/text.js'), { FOES: home } = await import('../web/src/roster.js'), all = [], walk = (o, at) => { if (typeof o === 'string') all.push([at, o]); else if (o && typeof o === 'object') for (const k in o) walk(o[k], `${at}.${k}`); };
+  for (const f of [...home, ...RIVALS, ...CHALLENGERS]) walk({ ada: f.ada, tip: f.sig.tip }, f.id); for (const p of STOPS) walk({ ada: p.ada, text: p.text }, p.id); walk({ tips: T.tips, mind: T.mind, lesson: T.lesson, how: T.how, camp: T.camp }, 'T'); assert.ok(all.length > 300, `${all.length}`);
+  for (const [at, s] of all) assert.doesNotMatch(s, /\b(passa(gli)?|vai|entra|scendi|infilati|scivola|tuffati) sotto|\b(abbassati|piegati|chinati)\b/i, `${at}: ${s}`);
 });

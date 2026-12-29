@@ -1,5 +1,8 @@
 # ULTIMO GONG 2.0 – Fase 3: minigiochi di allenamento
 
+> Questo è il rapporto della Fase 3 com'era alla consegna. Dopo, gli esercizi sono diventati undici, gli obiettivi 165 e i premi con le stelle sei;
+> «Riflessi» si chiama di nuovo «Schivate». I quattro nuovi e le regole di oggi sono in [OATH-FASE-3.md](OATH-FASE-3.md).
+
 ![I sette esercizi](img/fase3-esercizi.jpg)
 
 ## Che cosa era stato chiesto e che cosa c'è adesso

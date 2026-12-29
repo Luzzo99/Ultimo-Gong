@@ -15,12 +15,14 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** What is drawn over the fight: all of it, or nothing. */
 const glass = (A, on) => { A.hud.root.hidden = !on; const top = globalThis.document?.getElementById('top'); if (top) top.hidden = !on; };
 
-/** The sound of a blow that lands: to the head a hook and an uppercut are not a straight. A light one is always the same. */
-export const thump = (e) => (e.special ? 'crush' : e.body ? 'body' : e.power < 0.36 ? 'jab' : { hook: 'hook', upper: 'upper' }[e.type] || 'heavy');
+/** The sound of a blow that lands: to the head a hook and an uppercut are not a straight, however light they are (how strong it is, says how loud: see thumped). Only a straight has two, the jab and the heavy one. */
+export const thump = (e) => (e.special ? 'crush' : e.body ? 'body' : { hook: 'hook', upper: 'upper' }[e.type] || (e.power < 0.36 ? 'jab' : 'heavy'));
+/** From which side what a hand does is heard: my left is on the left (-1), that of whoever stands in front of me on the right (1); 0 if it is of both hands. mine: the hand is mine. */
+export const sideOf = (e, mine) => (!e.side ? 0 : (e.side === 'L') === mine ? -1 : 1);
 /** What is heard of a special move, by its family: its call when it starts, which says what is coming before it comes, and its blow when it lands. [sound, how]. pan, to: from the side of the hand (1) towards the other one (-1); a hook goes round. */
 const FAMILY = {
-  straight: { call: ['call_straight', { pan: 0.2 }], blow: ['heavy', { v: 0.6, r: 1 }] }, hook: { call: ['call_hook', { pan: 0.8, to: -0.8 }], blow: ['hook', { v: 0.6, r: 0.92 }] },
-  upper: { call: ['call_upper', { pan: 0.2 }], blow: ['upper', { v: 0.6, r: 0.88 }] }, body: { call: ['call_body', { pan: 0.2 }], blow: ['body', { v: 0.9, r: 0.8 }] }, blows: { call: ['call_blows', { pan: 0.2 }], blow: ['jab', { v: 0.6, r: 0.95 }] },
+  straight: { call: ['call_straight', { pan: 0.2 }], blow: ['heavy', { v: 0.88, r: 1 }] }, hook: { call: ['call_hook', { pan: 0.8, to: -0.8 }], blow: ['hook', { v: 0.88, r: 0.92 }] },
+  upper: { call: ['call_upper', { pan: 0.2 }], blow: ['upper', { v: 0.88, r: 0.88 }] }, body: { call: ['call_body', { pan: 0.2 }], blow: ['body', { v: 1.36, r: 0.8 }] }, blows: { call: ['call_blows', { pan: 0.2 }], blow: ['jab', { v: 0.88, r: 0.95 }] },
 };
 const heard = (id) => FAMILY[familyOf(id)];
 /** The sound of a special move that starts. */
@@ -51,7 +53,7 @@ export const RingApp = {
   // ---- a fight begins ----------------------------------------------------------------------------------------
   /** What a fight is for the career, and so for the rules of the ring: { boosts, rescue }, see Match. What would be written if it were set aside is prepared here. In a fight where there is nothing to win there is neither. back: the one that is taken up. */
   terms(c, f, back) {
-    const k = this.career, stake = back ? back.stake : k.stake(c, f), on = stake > 0 && k.stake(c, f) > 0; this.armed = this.aidId = ''; this.armT = 0; this.aidT = -9e9; this.koOn = null; this.ten = 0;
+    const k = this.career, stake = back ? back.stake : k.stake(c, f), on = stake > 0 && k.stake(c, f) > 0; this.armed = this.aidId = ''; this.armT = 0; this.aidT = -9e9; this.koOn = null; this.ten = 0; this.gone = false;
     this.kept = !on ? null : back ? { ...back, pic: null } : { v: KEPT, kind: c?.season ? 'season' : c?.stop ? 'stop' : 'home', id: c?.season ? String(c.season) : c?.stop ? c.stop.id : f.id, step: c?.step || 0, lv: c?.lv ?? null, stake, spent: { coins: 0, gems: 0 }, pic: null }; if (on) this.price5?.(); // what the gems of the second chance are worth is known before they are wanted
     return { boosts: on && k.boosts(stake).length ? ECO.boosts.most : 0, rescue: on };
   },
@@ -63,13 +65,20 @@ export const RingApp = {
   /** The bell is near: nobody is announced any more, and the ring has its own music. */
   near() { this.announce(''); if (this.big) this.sound.music(this.songOf(this.card, this.foe), 0.4); },
   /** A special move starts: the call of its family, from the side where the hand is (he stands in front: his left is on the right), in the time that there is before it lands. The same whoever throws it, because it is a warning too, and lower when it is not mine. One that starts
-   *  while another of the same boxer is still heard takes its place; one that a live fight makes begin again (anew, netmatch.js) has been called. A finishing move, which is of both hands, says from the middle, and softly (k), which way it will end: its own sound is not heard before half a second. */
+   *  while another of the same boxer is still heard takes its place. A finishing move, which is of both hands, says from the middle, and softly (k), which way it will end: its own sound is not heard before half a second. */
   called(e, k = 1) {
-    if (e.anew) return; const S = this.sound, me = e.who === 'p', way = !e.side ? 0 : (e.side === 'L') === me ? -1 : 1, [name, { pan, to = pan }] = moveCall(e.move), was = (this.calls ||= {}); S.drop(was[e.who]);
+    const S = this.sound, me = e.who === 'p', way = sideOf(e, me), [name, { pan, to = pan }] = moveCall(e.move), was = (this.calls ||= {}); S.drop(was[e.who]); if (me) was.n = e.n;
     was[e.who] = S.play(name, { v: (me ? 0.42 : 0.3) * k, pan: pan * way, to: to * way, room: 0.15, in: e.hit ? e.hit - 0.01 : 0 }); // the step in which it starts is of the punch already
   },
-  /** A blow that lands, as it is heard. */
-  thumped(e) { const p = e.power; if (e.move) return this.sound.play(...moveSound(e.move)); this.sound.play(thump(e), { v: Math.min(1.2, 0.55 + p * 0.55), r: 1.08 - p * 0.12, pan: e.side === 'L' ? -0.12 : 0.12, room: 0.12 + p * 0.2 }); },
+  /** The big sound of a finishing move, or of the signature punch, as it starts. */
+  swells(e) { if (e.anew) this.unsaid(e); const big = this.sound.play('power', { v: 0.8, exact: true }); if (e.who === 'p') this.stir = { n: e.n, all: [big] }; },
+  /** Live, a special move of mine does not begin after all, or it is another one (unsaid and anew, netmatch.js): its call is let down, and so is what else has been asked for it as it started (stir: the air of the arm and the voice, or the big sound of a finishing one). Its own, and not that of the one that has come after it. */
+  unsaid(e) { if (this.calls?.n === e.n) this.sound.drop(this.calls.p); if (this.stir?.n === e.n) { for (const s of this.stir.all) this.sound.drop(s); this.stir = null; } },
+  /** A blow that lands, as it is heard: from the side of the hand that has thrown it, with the hall around it. Under a special move there is the crash that they all have. (What has a side is shared between the two ears: 3 dB less than the same number from the middle.) */
+  thumped(e) {
+    const p = e.power, at = { pan: sideOf(e, e.by === 'p') * 0.12, room: 0.12 + p * 0.2 }; if (!e.move) return this.sound.play(thump(e), { v: Math.min(1.2, 0.55 + p * 0.55), r: 1.08 - p * 0.12, ...at });
+    const [name, how] = moveSound(e.move); this.sound.play('crush', { v: 0.88, r: 1.15, ...at }); this.sound.play(name, { ...how, ...at });
+  },
   /** Ten seconds to the end of a round: the wood is struck three times, once a round. */
   tenth(m) { if (m.phase !== 'fight' || m.time > 10 || m.roundTime <= 20 || this.ten === m.round) return; this.ten = m.round; for (const at of [0, 0.16, 0.32]) this.sound.play('board', { v: 0.55, r: 0.8, at, room: 0.35 }); },
 
@@ -84,7 +93,7 @@ export const RingApp = {
   // ---- a boost ---------------------------------------------------------------------------------------------
   /** From the corner or from the mark: the ring says yes, then it is paid, then both are written in one save. */
   lift(id) {
-    const m = this.bout?.match, k = this.kept; if (!m || !k || this.over) return false; const b = this.career.boosts(k.stake).find((x) => x.id === id);
+    const m = this.bout?.match, k = this.kept; if (!m || !k || this.over) return false; this.glance?.(); if (this.gone) return false; const b = this.career.boosts(k.stake).find((x) => x.id === id);
     if (!b || !b.can || !m.boost(id)) return false; this.career.payBoost(id, k.stake); k.spent.coins += b.coins; this.hold(); return true;
   },
   /** The mark at the top: the first touch says what it is and what it costs, the second one takes it. Two quick taps up there change the view, and must not spend anything. */
@@ -102,12 +111,12 @@ export const RingApp = {
   },
 
   // ---- he has not beaten the count ---------------------------------------------------------------------------
-  /** Once in a fight he may choose; the ring stands still until he has. By itself it ends only the first time, with no way to stand up and none that can still come: once he has had the page before him (koOn) a chance goes away only with a tap of his. So he finds it again after a video
-   *  that was not seen, and when a fight that was closed there is taken up. */
+  /** Once in a fight he may choose; the ring stands still until he has. The page always comes, also with no video and not enough gems: then it says what is missing, and it is he who ends the fight or leaves it as it is. By itself it ends only where standing up is switched off from
+   *  outside, and not if he has had the page before him (koOn): from then on a chance goes away only with a tap of his. So he finds it again after a video that was not seen, and when a fight that was closed there is taken up. */
   async lost() {
-    const b = this.bout, c = this.career, turn = (this.koTurn = (this.koTurn || 0) + 1), n = c.rescue; this.mode = 'ko'; this.koT = this.koAt = Infinity; this.hold(); this.hud.rise(false); this.input.raw = null; this.input.enable(false); this.ui.busy?.(); this.price5?.();
+    const b = this.bout, turn = (this.koTurn = (this.koTurn || 0) + 1), n = this.career.rescue; this.mode = 'ko'; this.koT = this.koAt = Infinity; this.hold(); this.hud.rise(false); this.input.raw = null; this.input.enable(false); this.ui.busy?.(); this.price5?.();
     let film; const asked = (n > 0 ? this.reel().catch(() => null) : Promise.resolve(null)).then((f) => (film = typeof f === 'function' ? f : null)); await wait(900); if (!this.koOpen(turn)) return; // film: undefined while the network has not answered
-    if (film === null && this.koOn !== b && !(n > 0 && c.s.gems >= n)) return this.koDown();
+    if (film === null && this.koOn !== b && !(n > 0)) return this.koDown();
     this.koPage(!!film); if (!film && this.koNet()) this.koSeek(turn, asked);
   },
   /** Whether the page is still the one of that moment. */
@@ -152,15 +161,15 @@ export const RingApp = {
   toRing(on = true) { this.ui.clear(); glass(this, true); this.mode = 'fight'; this.input.enable(on); this.last = performance.now(); },
 
   // ---- a fight set aside, and taken up again -------------------------------------------------------------------
-  /** What is going on goes in the save, so that it can be taken up again. False: there is nothing of the sort. */
-  hold() { const m = this.bout?.match; if (!m || !this.kept || this.over || !['fight', 'count', 'lost', 'break'].includes(m.phase)) return false; this.career.s.fight = { ...this.kept, pic: freeze(m) }; this.career.save(); return true; },
+  /** What is going on goes in the save, so that it can be taken up again. False: there is nothing of the sort, or the career has gone on with it in another page (gone, see moved() in main.js), and this one must not cover it. */
+  hold() { const m = this.bout?.match; if (!m || !this.kept || this.over || !['fight', 'count', 'lost', 'break'].includes(m.phase)) return false; this.glance?.(); if (this.gone) { this.homeward(); return false; } this.career.s.fight = { ...this.kept, pic: freeze(m) }; this.career.save(); return true; },
   /** The fight that was set aside is on the stage: he finds it as he left it, and it goes on when he says so. */
   taken() {
     const m = this.bout.match; this.toRing(); this.bout.again(); this.hud.still(m); if (m.phase === 'break') return this.corner(); if (m.phase === 'lost') { this.koOn = this.bout; this.sound.muffle(true); return this.lost(); }
     if (m.phase === 'count') { this.sound.muffle(true, m.count.who === 'f'); if (m.count.who === 'p' && !m.count.up && !m.count.tko) this.hud.rise(true); if (m.count.who === 'p' && m.rescue) this.reel().catch(() => {}); } this.dirty = true; this.pause();
   },
   /** Out of the ring and back to the pages, with nothing written about the fight. */
-  toPages() { this.kept = null; this.loading = false; if (this.bout) this.dropBout(); this.toHall('career'); this.mode = 'menu'; this.hub(); },
+  toPages() { this.kept = null; this.gone = this.loading = false; if (this.bout) this.dropBout(); this.toHall('career'); this.mode = 'menu'; this.hub(); },
   /** It cannot be read any more: it never happened, and what he had spent in it comes back. */
   spoilt(k) { const c = this.career; c.s.fight = null; const got = c.gain(k.spent, 'boost'); c.save(); this.toPages(); this.toast(T.kept.gone(got.coins || got.gems ? T.money.both(got) : '')); },
   /** The card of a fight of the map that was set aside, or null. */

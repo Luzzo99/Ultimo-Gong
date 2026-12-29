@@ -153,7 +153,7 @@ Safari, dalla schermata Home e nell'app; provata qui solo con controller simulat
   controller, il gioco va in pausa.
 - **Passaggio.** Un controller compare a una pagina solo dopo che se ne preme un pulsante. Da quel momento comanda
   chi è stato usato per ultimo: i suggerimenti cambiano nome ai comandi da soli.
-- **Mappa.** In **Opzioni › Controlli**, tocca una funzione e premi il pulsante che vuoi darle. Un pulsante fa una
+- **Mappa.** In **Impostazioni › Controlli**, tocca una funzione e premi il pulsante che vuoi darle. Un pulsante fa una
   cosa sola. Ci sono funzioni in più da assegnare: montante sinistro e destro, corpo sinistro e destro, guardia bassa,
   perni.
 - **Regolazioni.** Sensibilità della levetta (60–160%), zona morta (8–40%), corsa dei grilletti (10–90%), velocità
@@ -241,7 +241,7 @@ ritardo tra gesto e pugno. Cause cercate e non trovate nel gioco: calcoli, memor
 
 ### La prova di fluidità
 
-**Opzioni › Prova di fluidità** scrive che cosa ha fatto il dispositivo nell'ultimo incontro, con un pulsante per
+**Impostazioni › Prova di fluidità** scrive che cosa ha fatto il dispositivo nell'ultimo incontro, con un pulsante per
 copiarlo. Serve a trovare la causa vera su un telefono vero, perché separa le possibilità:
 
 | Riga del rapporto | Che cosa distingue |

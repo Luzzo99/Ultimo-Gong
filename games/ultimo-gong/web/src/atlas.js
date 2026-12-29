@@ -12,6 +12,8 @@ import { esc } from './hud.js';
 import { ada, btn, face, ico, myFace, perks, picture } from './bits.js';
 
 const M = T.map, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+/** From which level on a fight is called with the second, the third and the last of the words of M.lv: the level at which the man is really met (levelOf), which grows with the career, and not the one that is written beside the stop. */
+const HARD = [7.5, 9.5, 11.2];
 /** Where the name of a zone is written on the whole world: apart from its neighbours. */
 const FLAG = { italia: [36, 8], europa: [60, 8], messico: [19, -104], usa: [42, -98], medio: [22, 54, 0.24], asia: [38, 104], resto: [-14, -36] }; // the third number: how much of half the board it stands to the right of its place, so that Italy is not behind it
 /** The town of a zone's gym: where he stays while he is there. */
@@ -108,10 +110,10 @@ export class Atlas {
       const i = s.beaten.length, f = FOES[i];
       return [`${top}${text}<div class="nine">${FOES.map((x, k) => `<span class="${k < i ? 'won' : k === i ? 'now' : 'lock'}"><img src="${face(x.id)}" alt="${k <= i ? esc(x.nick) : ''}">${k < i ? star(true) : ''}</span>`).join('')}</div>`, `<div class="row">${btn('board', T.hub.board, 'ghost grow')}${f ? btn('foe', esc(f.nick), 'red grow', f.id) : ''}</div>`];
     }
-    const home = p.id === 'it-title', c = home ? null : card(p, this.step(p), levelOf(s, p)), f = home ? foe('santoro') : c.foe, all = rivals(p), pay = home ? f.purse : purseOf(p);
+    const home = p.id === 'it-title', lv = levelOf(s, p), c = home ? null : card(p, this.step(p), lv), f = home ? foe('santoro') : c.foe, all = rivals(p), pay = home ? f.purse : purseOf(p);
     const show = all.length > 1 ? (p.kind === 'cup' ? this.bracket(p) : `<div class="chain">${all.map((x, i) => `<span class="${i < this.step(p) ? 'won' : ''}"><img src="${face(x.id)}" alt=""><b>${esc(x.nick)}</b></span>`).join('')}</div>`) : `<div class="hero" style="--g:var(--${p.zone})"><img src="${picture(f.id)}" alt=""><span><b>${esc(f.nick)}</b>${esc(f.first)} ${esc(f.last)}<br>${esc(f.from.split(',').pop().trim())}, ${f.record}</span></div>`;
     const prize = p.prize && item(p.prize), rule = p.rule && M.rules[p.rule.k];
-    const facts = `<div class="facts"><div><b>${home ? f.rounds : c.rounds} × ${clockOf(home ? 60 : c.time)}</b>${T.board.rounds}</div><div><b>${T.pt(Math.round((pay * (won ? 0.25 : 1)) / 10) * 10)}</b>${T.board.purse}</div><div><b>${home ? f.record : M.lv[p.lv < 4.5 ? 0 : p.lv < 6.5 ? 1 : p.lv < 8.4 ? 2 : 3]}</b>${home ? T.board.record : M.hard}</div></div>`;
+    const facts = `<div class="facts"><div><b>${home ? f.rounds : c.rounds} × ${clockOf(home ? 60 : c.time)}</b>${T.board.rounds}</div><div><b>${T.pt(Math.round((pay * (won ? 0.25 : 1)) / 10) * 10)}</b>${T.board.purse}</div><div><b>${home ? f.record : M.lv[HARD.filter((x) => lv >= x).length]}</b>${home ? T.board.record : M.hard}</div></div>`;
     const says = p.ada || (p.kind === 'cup' ? M.adaCup : f.ada);
     return [`${top}${show}${facts}${rule ? `<div class="note rule"><b>${rule[0]}</b>${typeof rule[1] === 'function' ? rule[1](p.rule.max) : rule[1]}</div>` : ''}${text}${prize ? `<div class="note"><b>${won ? M.prizeWon : M.prize}: ${esc(prize.name)}</b>${T.locker.one[prize.slot]}, ${perks(prize)}</div>` : ''}${p.kind === 'title' ? `<div class="note"><b>${M.belt}</b>${esc(p.belt || z.champ)}</div>` : ''}${ada(says)}${won ? `<p class="small">${T.board.free}</p>` : ''}`, open ? this.actions(p) : shut];
   }

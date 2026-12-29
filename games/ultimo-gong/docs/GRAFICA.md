@@ -3,7 +3,7 @@
 Due parti: qui sotto il lavoro del 28 dicembre 2026 su pugili, guantoni, luci, arene, pubblico e colpi; dopo, la consegna di
 prima su definizione dell'immagine e ritmo, che vale ancora.
 
-**È online dal 28 dicembre 2026** (commit `39d885a`), sulla carriera di prima. La carriera nuova non è ancora online: nella versione di lavoro
+**È online dal 28 dicembre 2026** (commit `39d885a`), sulla carriera di prima. La carriera nuova non è ancora sul sito: nella versione di lavoro
 le due parti stanno insieme. I numeri di questa pagina sono della versione di lavoro; dove il sito è diverso è scritto accanto.
 
 ## Grafica al massimo, 28 dicembre 2026
@@ -179,7 +179,7 @@ modifica potrebbe staccare, dal menu all'incontro, in `tests/wires.test.mjs` e `
 
 - **Su un telefono vero non l'ha vista nessuno.** Un computer senza scheda grafica fa pesare di più ciò che è coperto e ciò che riempie
   lo schermo: su un iPhone il guadagno può essere più piccolo. Se le tue 40 immagini al secondo salgono, lo dirà solo il tuo telefono, in
-  **Opzioni › Prova di fluidità**.
+  **Impostazioni › Prova di fluidità**.
 - **Il titolo arriva un po' più tardi**: tra il 3% e il 14% in due serie di sette aperture, cioè da un quarto di secondo a un secondo su
   questo computer. Le teste nuove richiedono più lavoro prima di comparire. Dal pulsante all'entrata sul ring il tempo è lo stesso.
 - Al livello 1 la testa dell'avversario, che è lontana, formicola quanto prima.
@@ -224,7 +224,7 @@ l'app non lo sa leggere, non cambia niente: le stesse scelte di prima, immagine 
   più volte o in un altro giorno. Una più ricca appena provata si giudica come sempre: se non regge torna quella di prima, a 60. Un inciampo di due secondi non
   conta. Il minuto si misura mentre si combatte o ci si allena, e per ogni tipo di scena da solo: quello dei menu non dice niente di un incontro.
 - **Quello che hai scelto tu resta.** Con Grafica su Leggera o Alta vale solo il limite di 60, e un ritmo scelto a mano non diventa 30.
-- **Dove si legge.** In Opzioni, sotto la qualità della grafica, una riga dorata finché è vero: caldo, raffreddato da poco (la grafica sta tornando piena),
+- **Dove si legge.** Nelle Impostazioni, sotto la qualità della grafica, una riga dorata finché è vero: caldo, raffreddato da poco (la grafica sta tornando piena),
   risparmio energetico acceso. Lo stesso nel rapporto di «Prova di fluidità». Durante l'incontro niente.
 - **Un difetto che c'era per tutti, anche nel browser.** Quando il livello cambiava lo schermo restava vuoto per un'immagine. Adesso il posto dove si disegna
   viene rifatto subito prima dell'immagine che lo usa.
@@ -295,8 +295,8 @@ Con il telefono sdraiato, adesso, sono 0 dappertutto.
 - **Chi scrive una regola nuova.** Un'ombra che si vede prende il posto di questa: se non è sfocata e non va a destra, in fondo ci va `, 1.1rem 0 0 #0000`. Se una parola è più
   grande di quanto l'ombra copre, o se il carattere cambia, `tests/slant.test.mjs` si ferma e lo dice: misura le lettere dentro il file del carattere e le parole nei fogli di stile.
 
-Che cosa non si sa: su un iPhone, vero o simulato da un Mac, la correzione non è ancora stata vista. La conferma è la prima foto del titolo al primo avvio: la H deve finire a
-376 punti, non a 370.
+Il 29 dicembre, su un iPhone simulato da un Mac (`3dfcbfc`), la H è intera in tutte e quattro le fotografie del titolo, compresa quella dell'app appena installata. Su un iPhone vero non
+l'ha ancora guardata nessuno.
 
 ## Quando si gira il telefono, 28 dicembre 2026
 
@@ -329,6 +329,8 @@ e due volte, o mai; con le immagini di sempre e con una al secondo.
   immagine, e non c'è niente da segnare: su 24 giri, in sei modi, Chrome lo scriveva 11 volte e WebKit 6, adesso mai.
 - **Rifatto apposta per romperlo**, in Chrome e in WebKit: dieci misure in un secondo, una finestra tirata con il dito, un riquadro che sparisce e torna, lo schermo intero, la striscia degli annunci
   che va e viene, il telefono caldissimo girato a metà di un round. In 189 prove, dove c'era un riquadro c'era sempre un'immagine, e sempre della forma giusta.
+- **Su un iPhone simulato da un Mac**, il 29 dicembre (`3dfcbfc`), il telefono è stato girato nel menu e in un incontro, nei due versi: la scena ha preso ogni volta la forma giusta. Su un
+  iPhone vero mai.
 - **La telecamera ci mette un momento.** La forma è giusta subito; l'inquadratura di un telefono dritto arriva in uno o due secondi, come sempre. Con una sola immagine al secondo ne
   servono da dieci a venti.
 
@@ -377,8 +379,8 @@ togliere niente ai telefoni meno potenti. Non cambia le regole del combattimento
 Nessun livello supera i punti che lo schermo ha davvero. Dentro ogni livello la scala del disegno scende fino al 70 %
 (fino al 50 % sugli schermi molto grandi).
 
-In **Opzioni > Grafica** si sceglie **Automatica** (consigliata), **Leggera** (livello 1 fisso) o **Alta** (livello 4
-fisso). Dopo un incontro, in **Opzioni**, la riga «Fluidità nell'ultimo incontro» dice quante immagini al secondo sono
+In **Impostazioni > Grafica** si sceglie **Automatica** (consigliata), **Leggera** (livello 1 fisso) o **Alta** (livello 4
+fisso). Dopo un incontro, nelle **Impostazioni**, la riga «Fluidità nell'ultimo incontro» dice quante immagini al secondo sono
 arrivate, quante ne mostra lo schermo, il livello e le misure della scena e dell'immagine finita.
 
 ### Misure
@@ -430,7 +432,7 @@ misurati. Ai livelli 1 e 4 i conteggi stanno nello stesso ordine.
 
 - **La fluidità su un iPhone vero.** Qui non c'è un telefono. Quello che è provato è il comportamento del regolatore
   con telefoni simulati e il fatto che niente venga più preparato a incontro iniziato. Il numero vero è nella riga
-  «Fluidità nell'ultimo incontro» delle Opzioni.
+  «Fluidità nell'ultimo incontro» delle Impostazioni.
 - **Quanto pesa il livello 4 sui telefoni più vecchi.** In automatico il gioco lo prova solo a bocce ferme e torna
   indietro se non regge.
 

@@ -1,6 +1,6 @@
 # L'economia del gioco
 
-Aggiornato il 28 dicembre 2026. Tutti i prezzi sono proposte. Oggi non si paga niente: i negozi sono spenti, e con `ACCOUNTS = false` nel gioco
+Aggiornato il 29 dicembre 2026. Tutti i prezzi sono proposte. Oggi non si paga niente: i negozi sono spenti, e con `ACCOUNTS = false` nel gioco
 non si vede nessun pacchetto.
 
 ## Tre nomi, due posti
@@ -8,7 +8,7 @@ non si vede nessun pacchetto.
 | | Dove sta | Come arriva | Dove si spende |
 | --- | --- | --- | --- |
 | **Monete** | in carriera, sul telefono | incontri, tornei, missioni, accessi, traguardi, divisioni; oppure un pacchetto in euro | solo in carriera: attrezzatura, mosse, completi, potenziamenti per un incontro, sedute in palestra |
-| **Gemme** | in carriera e nel profilo online: due saldi diversi | in carriera titoli, missioni, traguardi e video facoltativi; online gli obiettivi; oppure un pacchetto in euro | in carriera quasi tutto quello che costa Monete, più qualche pezzo solo da vedere e la rialzata; online la Vetrina e le sedute |
+| **Gemme** | in carriera e nel profilo online: due saldi diversi | in carriera titoli, missioni, traguardi e video facoltativi; online gli obiettivi; oppure un pacchetto in euro | in carriera tutte le 24 mosse in vendita, i nove pezzi dei tre completi più cari, otto pezzi solo da vedere e la rialzata; online la Vetrina e le sedute |
 | **Coins** | nel profilo online, sul server | solo allenandosi online, con gli obiettivi e con i video. **Non si comprano** | solo nella Vetrina online |
 
 ## Che cosa si compra con i soldi
@@ -20,6 +20,9 @@ non si vede nessun pacchetto.
 
 Dove si vendono gemme, sotto ogni prezzo in gemme c'è scritto quanto vale circa in euro, in carriera come nella Vetrina. Lo calcola `worth()` in `web/src/till.js`, sul prezzo
 del pacchetto più piccolo. I casi in cui non compare sono in [NEGOZI.md](NEGOZI.md), passo 9.
+
+**La stessa mossa può avere due prezzi.** Nove tra mosse e finali si vendono in gemme sia nella Vetrina sia nel negozio della carriera, e in carriera costano meno della metà:
+il Maroso 300 gemme invece di 650. Chi lo prende nella Vetrina lo usa online e in carriera, chi lo prende in carriera lo usa solo lì. La Vetrina lo dice prima dell'acquisto.
 
 «Porta in carriera» lo decide chi gioca, dopo l'acquisto, da **Vetrina > Gemme e Monete** o dallo scaffale **Monete** del
 negozio della carriera, che lo dice solo quando c'è qualcosa che aspetta. È un viaggio di sola andata, e ogni viaggio ha la sua chiave: se la
@@ -44,6 +47,9 @@ zero il saldo delle gemme: quelle comprate dopo vanno prima a coprirlo, e la dom
 - Le mosse da maestro si vincono anche in un incontro preciso. L'attrezzatura ha un tetto uguale per tutti, anche comprandola tutta.
 - La carriera si finisce senza rete e senza account.
 
+**Se si ricomincia da capo**, le gemme e quello che si è comprato con le gemme restano. Incontri, tornei, titoli, sfide e divisioni ricominciano e pagano di nuovo, anche le
+gemme: in cambio si perdono Monete, pezzi comprati con le Monete, palestra e risultati. Missioni, accessi e traguardi già presi non pagano una seconda volta.
+
 Chi compra risparmia tempo. Dal vivo, contro un'altra persona, niente di tutto questo conta. Nella sfida con un messaggio si parte alla pari; se uno sceglie
 «Così com'è» contano gli allenamenti fatti, anche con le sedute in più prese con le Monete, e mai i pezzi o le mosse.
 
@@ -51,7 +57,8 @@ Chi compra risparmia tempo. Dal vivo, contro un'altra persona, niente di tutto q
 
 | Che cosa | File |
 | --- | --- |
-| Prezzi, premi, missioni e limiti della carriera | `web/src/economy.js` |
+| Prezzi del negozio, premi, missioni e limiti della carriera | `web/src/economy.js` |
+| Quanto pagano gli incontri e la palestra | La borsa sta accanto a chi si affronta (`web/src/roster.js`, `rivals.js`, `challengers.js`) o alla tappa (`world.js`). Quanto se ne prende con un KO, una rivincita o una sconfitta è in `career.js` (`settle`, `settleStop`), le stagioni in `season.js` (`PURSE`), le stelle in palestra in `games.js` (`PAY`). Questi numeri non si cambiano da fuori |
 | Pacchetti in euro, prezzi della Vetrina, Coins, video, limite di spesa al mese | `server/config.js` |
 | Le regole della carriera: entrate, uscite, che cosa è già arrivato | `web/src/wallet.js` |
 | Il registro del profilo: ogni movimento ha una riga | `server/ledger.js` |

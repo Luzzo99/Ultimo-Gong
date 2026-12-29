@@ -1,5 +1,8 @@
 # ULTIMO GONG 2.0 – Fase 4: mappa mondiale
 
+> Il rapporto della Fase 4, con gli esercizi delle palestre come sono oggi. Dopo sono arrivate altre sfide ([fase 5](FASE-5.md)), l'atto della leggenda e un ottavo
+> torneo ([fase 8](FASE-8.md)). Prove e percentuali più sotto sono di quel giorno: quelle di oggi sono nel [rapporto finale](RAPPORTO-FINALE.md).
+
 ![Mappa, zona, torneo, viaggio, incontro](img/fase4-mappa.jpg)
 
 ## Che cosa era stato chiesto e che cosa c'è adesso
@@ -9,7 +12,7 @@ mappamondo e si torna a casa per il titolo mondiale.
 
 | Ogni zona deve contenere | Risultato |
 | --- | --- |
-| Palestre | Una per zona. Ognuna è specializzata in due esercizi: lì le qualità crescono del 30 % in più |
+| Palestre | Una per zona. Fuori dall'Italia ognuna è specializzata in due o tre esercizi: lì le qualità crescono del 30 % in più |
 | Avversari | 13 nuovi, oltre ai nove di casa. Ognuno ha corpo, volto, stile, abitudini e battute sue |
 | Incontri | Una riunione di apertura per zona |
 | Tornei | Uno per zona: semifinale e finale nella stessa sera, con i colpi presi che restano addosso. L'ottavo si apre con il titolo mondiale: [fase 8](FASE-8.md#lultimo-torneo) |
@@ -22,11 +25,11 @@ mappamondo e si torna a casa per il titolo mondiale.
 | Zona | Palestra (esercizi forti) | Incontro | Sfida speciale | Torneo | Titolo |
 | --- | --- | --- | --- | --- | --- |
 | **Italia** | Ultimo Gong, Porto Cenere | I tre circuiti, i nove di casa | Novanta secondi, Torino | Coppa dei Moli, Napoli | L'Ultimo Re, Porto Cenere |
-| **Europa** | Salle Tramontane, Marsiglia (colpitori, difesa) | Mistral | Solo al corpo, Lisbona | Torneo delle Arcate, Berlino | Il Notaio, Londra |
-| **Messico** | Gimnasio Nueve Vidas, Guadalajara (sacco, corda) | Fegato | Senza guardia, Tijuana | Torneo delle Nove Piazze, Oaxaca | Vulcano, Città del Messico |
-| **Stati Uniti** | Night Shift Gym, Detroit (pera veloce, colpitori) | Catena | Intoccabile, New Orleans | Guanti del Lago, Chicago | Grattacielo, New York |
-| **Medio Oriente** | Sala delle Sette Colline, Amman (gambe, riflessi) | Miraggio | A luci spente, Wadi Rum | Coppa dei Cedri, Beirut | Falco, Dubai |
-| **Asia** | Bahay Kamao, Manila (riflessi, difesa) | Vespa | Tre di fila, Hong Kong | Torneo delle Mille Lanterne, Bangkok | Origami, Tokyo |
+| **Europa** | Salle Tramontane, Marsiglia (colpitori, difesa, sparring) | Mistral | Solo al corpo, Lisbona | Torneo delle Arcate, Berlino | Il Notaio, Londra |
+| **Messico** | Gimnasio Nueve Vidas, Guadalajara (sacco, corda, circuito) | Fegato | Senza guardia, Tijuana | Torneo delle Nove Piazze, Oaxaca | Vulcano, Città del Messico |
+| **Stati Uniti** | Night Shift Gym, Detroit (pera veloce, sacco veloce, colpitori) | Catena | Intoccabile, New Orleans | Guanti del Lago, Chicago | Grattacielo, New York |
+| **Medio Oriente** | Sala delle Sette Colline, Amman (gambe, schivate, corsa) | Miraggio | A luci spente, Wadi Rum | Coppa dei Cedri, Beirut | Falco, Dubai |
+| **Asia** | Bahay Kamao, Manila (schivate, difesa) | Vespa | Tre di fila, Hong Kong | Torneo delle Mille Lanterne, Bangkok | Origami, Tokyo |
 | **Resto del mondo** | Patio Azul, L'Avana (gambe, corda) | Bolero | Il primo che cade, Rio de Janeiro | Coppa dei Due Oceani, Città del Capo | Eclissi, Lagos |
 
 Persone, palestre e tornei sono inventati. Le città sono vere, tranne Porto Cenere.

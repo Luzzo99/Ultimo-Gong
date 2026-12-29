@@ -10,7 +10,8 @@ class Outside: XCTestCase {
     private var end = Date()
     /// A folder of the Mac where that script is listening: the pictures are asked for there, and there the app writes its lines. A simulator can use the disk of the Mac.
     private var mac: URL?
-    private var listened = true
+    /// How many pictures in a row the Mac has not taken. After two it is not asked any more: each may cost two minutes.
+    private var missed = 0
     private var names: [String] = []
 
     override func setUp() async throws {
@@ -48,9 +49,10 @@ class Outside: XCTestCase {
     func hear(_ word: String, _ what: String, within seconds: TimeInterval, after act: () -> Void) -> Bool {
         let start = Date(), there = heard(word, what, within: seconds, after: act), took = Int(Date().timeIntervalSince(start))
         if !there {
-            picture("mai-\(word.components(separatedBy: ".").last ?? word)")
+            let why = missing(word) // before the picture: that one asks the page to keep still, and what was being waited for would be given up
+            picture("mai-\(word.components(separatedBy: ".").last ?? word)", still: 20)
             if Date() >= end { continueAfterFailure = false } // the test stops here: it would wait for nothing any more, and among the things that it would still ask the phone for there are some that nobody can interrupt
-            XCTFail("\(what): the page has not said \(word) after \(took) s\(Date() < end ? "" : ", and the minutes of this test are over"). \(missing(word))")
+            XCTFail("\(what): the page has not said \(word) after \(took) s\(Date() < end ? "" : ", and the minutes of this test are over"). \(why)")
         }
         return there
     }
@@ -63,8 +65,8 @@ class Outside: XCTestCase {
 
     /// Before something that the phone itself has to do. The page stops drawing, and it stays so until it is asked for another step: a simulator that draws with its processor has no time left for the phone. If the page does not say that it
     /// is still, the phone is asked all the same.
-    private func still(_ what: String) {
-        _ = heard("done.still", "\(what), first the page keeps still", within: 180) { tell("still") }
+    private func still(_ what: String, within seconds: TimeInterval = 180) {
+        _ = heard("done.still", "\(what), first the page keeps still", within: seconds) { tell("still") }
     }
 
     /// Another app put in front, or this one closed.
@@ -106,11 +108,12 @@ class Outside: XCTestCase {
     // MARK: - Pictures
 
     /// The phone as it is seen, island included: only the Mac can take it so, and what it takes is safe on its disk whatever happens to the test. Where it does not, the picture of XCTest, that has no island and is kept with the result.
-    func picture(_ wanted: String) {
+    /// The page keeps still for it, and stays so until it is asked for the next step: a photograph too is something asked of the phone, and while a page was drawing neither the Mac nor XCTest has managed to take one in a minute.
+    func picture(_ wanted: String, still seconds: TimeInterval = 90) {
         let same = names.filter { $0 == wanted }.count
         names.append(wanted)
         let name = same == 0 ? wanted : "\(wanted)-\(same + 1)"
-        rest(1)
+        still(name, within: seconds)
         if taken(name) { return }
         let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         picture.name = name
@@ -118,18 +121,21 @@ class Outside: XCTestCase {
         add(picture)
     }
 
-    /// The Mac is asked with a file, «name.ask», that goes away when the picture is there. One that weighs next to nothing is a black one.
+    /// The Mac is asked with a file, «name.ask», that goes away when it has done, with the picture or without (ios/ci/outside.sh). Who does not wait any more takes it away himself, and then what the Mac may still get is thrown away: it would show
+    /// what is on the screen by then, and once the photograph of the title was one of the shop. One that weighs next to nothing is a black one.
     private func taken(_ name: String) -> Bool {
-        guard listened, let mac else { return false }
-        let ask = mac.appendingPathComponent("\(name).ask"), shot = mac.appendingPathComponent("\(name).png"), limit = Date().addingTimeInterval(60)
-        listened = (try? Data().write(to: ask)) != nil
-        while listened, FileManager.default.fileExists(atPath: ask.path) {
+        guard missed < 2, let mac else { return false }
+        let ask = mac.appendingPathComponent("\(name).ask"), shot = mac.appendingPathComponent("\(name).png"), limit = Date().addingTimeInterval(max(60, min(120, end.timeIntervalSinceNow)))
+        var answered = (try? Data().write(to: ask)) != nil
+        while answered, FileManager.default.fileExists(atPath: ask.path) {
             rest(0.5)
-            listened = Date() < limit // nobody is there: not another minute for each picture
+            answered = Date() < limit
         }
-        let there = listened && ((try? Data(contentsOf: shot))?.count ?? 0) > 100_000
+        try? FileManager.default.removeItem(at: ask)
+        let there = answered && ((try? Data(contentsOf: shot))?.count ?? 0) > 100_000
+        missed = there ? 0 : missed + 1
         if !there {
-            print("\(name): the Mac has not taken this picture, \(listened ? "it is empty" : "nobody answers there")")
+            print("\(name): the Mac has not taken this picture, \(answered ? "it has not come, or it is empty" : "nobody answers there")")
             try? FileManager.default.removeItem(at: shot) // its name is for the one that takes its place
         }
         return there

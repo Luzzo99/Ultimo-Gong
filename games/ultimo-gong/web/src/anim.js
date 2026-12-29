@@ -335,7 +335,7 @@ export class Animator {
         else if (S.turn && a.t < t0 && !isDodge(foe.wasAct)) this.sent.y += (tgt.y - this.sent.y) * (1 - Math.exp(-14 * dt)); // a hook takes its height while the arm is still loading
         if (a.aim) {
           // In the last hundredths it finds the head, if it is there: what the rules call a hit is a glove on the skin.
-          const d = this.sent.distanceTo(tgt), near = a.missed ? 0 : clamp(1 - (hit - a.t) / 0.05) * (1 - ss((d / k - 0.24) / 0.16)); at.copy(this.sent).lerp(tgt, near);
+          const near = a.missed ? 0 : clamp(1 - (hit - a.t) / 0.05) * (1 - ss((a.off || 0) / 0.05)); at.copy(this.sent).lerp(tgt, near); // off: how far from him it is going to pass, said by the rules (sim.js, fly)
         }
         if (S.turn) at.y = clamp(at.y, this.sent.y - 0.05 * k, this.sent.y + 0.05 * k); // and then it goes round level
         const covered = (this.onGlove = a.type === 'body' ? foe.lowK > 0.5 : foe.guardK > 0.5);

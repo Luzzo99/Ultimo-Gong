@@ -5,6 +5,7 @@ final class OpeningTests: Outside {
     func testOpens() {
         opened("opened", within: 900) // it is put into the phone again for each test: what the one before has compiled may not be there any more
         picture("1-aperto")
+        step("go", "it goes on drawing", within: 240)
         rest(10)
         picture("2-dopo-10-secondi")
         turn("lying", by: "lay")
@@ -21,7 +22,9 @@ final class OpeningTests: Outside {
         rest(3)
         XCTAssertNotEqual(app.state, .runningForeground, "the game has left the screen")
         hear("here", "back from another app", within: 240) { app.activate() }
-        step("go", "it draws again", within: 240)
+        // The page of before, if it stays, or the one that the game has opened in its place: while another app is in front the phone may stop the page, or take its graphics away, and then the game begins again by itself, from its first card,
+        // some seconds after it has been seen. It is written which of the two it was. That a fight is not lost is for PlayTests to say.
+        step("back", "it draws again", within: 480)
         picture("5-tornato")
         phone("closed") { app.terminate() }
         opened("opened again", within: 300)

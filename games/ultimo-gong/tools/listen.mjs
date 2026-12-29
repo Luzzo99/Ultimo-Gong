@@ -92,7 +92,7 @@ export const CHAPTERS = [
     { say: 'Il pugno che manda giù', when: 'quando uno dei due va al tappeto', on: 'ring', act: [tell({ ev: 'knockdown', who: 'f', type: 'hook', side: 'R', power: 1 })], sec: 4 },
     { say: 'La caduta', when: 'quando il corpo tocca il tappeto', on: 'ring', act: [tell({ ev: 'thud', who: 'f' })] },
     { say: 'L’arbitro che conta', when: 'mentre uno dei due è a terra', on: 'ring', act: [1, 2].map((n) => tell({ ev: 'count', who: 'f', n }, (n - 1) * 0.95)), sec: 4 },
-    { say: 'La grinta è piena', when: 'quando puoi fare la mossa più forte', on: 'ring', act: [tell({ ev: 'grit', who: 'p' })] },
+    { say: 'La grinta è piena', when: 'quando puoi lanciare il grande colpo', on: 'ring', act: [tell({ ev: 'grit', who: 'p' })] },
     { say: 'Il gong', when: 'quando l’incontro è finito', on: 'ring', act: over('p'), lets: ['gong'], sec: 7 },
     { say: 'Hai vinto', when: 'subito dopo il gong', on: 'ring', act: over('p'), lets: ['win'], sec: 5 },
     { say: 'Hai perso', when: 'subito dopo il gong', on: 'ring', act: over('f'), lets: ['lose'], sec: 5 },

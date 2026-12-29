@@ -35,7 +35,7 @@ export const CHALLENGERS = [
     sig: { name: 'Premi e Stali', tip: 'Due remate: il destro lungo e il gancio di ritorno. Schivale tutte e due, lontano dal guantone.', script: 'w300 R* w380 HL*', tell: 520, flow: 0.90, dmg: 1.7, open: 1400 },
     bio: 'Trent’anni a remare in piedi, con un braccio solo. L’altro lo teneva per il sabato sera.',
     lines: { pre: 'Si accomodi. La corsa è breve.', win: 'Fine corsa. Attento a non cadere in acqua.', lose: 'Acqua alta… Non l’avevo vista.' },
-    ada: 'Ha le braccia lunghe come un remo. Da fuori perdi: passa sotto il sinistro e resta vicino.',
+    ada: 'Ha le braccia lunghe come un remo. Da fuori perdi: schiva il sinistro e resta vicino.',
   },
   {
     id: 'nebbia', first: 'Andrea', nick: 'Nebbia', last: 'Colnaghi', zone: 'italia', lv: 6.6, from: 'Milano, Italia', record: '26-3', purse: 2000,

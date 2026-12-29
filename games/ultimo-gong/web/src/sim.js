@@ -331,6 +331,12 @@ export class Match {
       if (T <= a.commit) this.commit(b, a, T);
     }
     if (a.speed > 0.02) { b.lunge = a.speed; a.ground = Math.max(0, a.ground - a.speed * DT); }
+    if (a.aim) a.off = this.meets(b, a, T).off; // nothing is decided on it: it is for whoever draws the glove (anim.js), who has to know now whether it is going to find him
+  }
+  /** What a punch that has been sent meets, or will meet in `dt` seconds if nothing new happens. */
+  meets(b, a, dt = 0) {
+    const d = b.foe, what = a.type === 'body' ? 'body' : 'head', t = this.target(d, what, dt), room = a.far - TARGET[what].fwd * d.size - ((t.x - b.x) * a.dx + (t.z - b.z) * a.dz);
+    return meet(a, t, dt ? room + a.speed * dt : room, d.size);
   }
   commit(b, a, T) {
     const t = this.target(b.foe, a.type === 'body' ? 'body' : 'head', T), x = t.x - b.x, z = t.z - b.z, far = Math.hypot(x, z) || 1, off = Math.atan2(x, z) - b.yaw, w = clamp(Math.atan2(Math.sin(off), Math.cos(off)), -0.45, 0.45), y = b.yaw + w; // the arm follows the chest: whoever is to one side is out of its reach
@@ -405,7 +411,7 @@ export class Match {
     if (this.phase !== 'fight') return;
     if (a.k === 'special') return this.land(b, d, a, { special: true });
     if (!a.aim) this.commit(b, a, 0);
-    const t = this.target(d, a.type === 'body' ? 'body' : 'head'), room = a.far - TARGET[a.type === 'body' ? 'body' : 'head'].fwd * d.size - ((t.x - b.x) * a.dx + (t.z - b.z) * a.dz), m = meet(a, t, room, d.size), s = d.act;
+    const m = this.meets(b, a), s = d.act; a.off = m.off;
     if (!m.hit) {
       a.missed = true;
       // It was beaten by a move if one was under way: how late it began says how good it was.

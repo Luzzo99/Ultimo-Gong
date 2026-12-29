@@ -5,6 +5,9 @@ import fs from 'node:fs';
 import { page } from './host.mjs';
 import { Bridge } from '../web/src/bridge.js';
 import { EVENTS, Metrics, TRAITS } from '../web/src/metrics.js';
+import { legal } from '../web/src/legal.js';
+import { made } from '../tools/make_legal.mjs';
+import { T } from '../web/src/text.js';
 
 const SRC = new URL('../web/src/', import.meta.url), RESERVED = /^(ad_|firebase_|google_|ga_)|^(app_|session_start|first_open|in_app_purchase|os_update|user_engagement|error|notification_|dynamic_link_)/;
 const world = (o = {}) => { const win = page(o), B = new Bridge(win); B.hello(); return { A: win.__app, M: new Metrics(B), logs: () => win.__app.log.filter((x) => x.op === 'stats.log').map((x) => x.a) }; };
@@ -30,4 +33,19 @@ test('one door: only metrics.js speaks to the app of statistics, every event tha
     for (const m of t.matchAll(/metrics\.log\('(\w+)'(?:, \{([^}]*)\})?/g)) { assert.ok(EVENTS[m[1]], `${f}: ${m[1]}`); seen.add(m[1]); for (const p of (m[2] || '').matchAll(/(?:^|, )(\w+)(?=:|,|\s*$)/g)) assert.ok(p[1] in EVENTS[m[1]], `${f}: ${m[1]}.${p[1]}`); assert.doesNotMatch(m[2] || '', /token|\.name\b|\.text\b|\.title\b|textContent|\.value\b/, `${f}: ${m[0]}`); }
   }
   assert.deepEqual(Object.keys(EVENTS).filter((k) => !seen.has(k)), []);
+});
+
+/** What each of them is called by whoever reads: the same words in the policy, in the answers for Google Play and in those for the App Store. A new event has no words, and is not sent before it has them. */
+const WORDS = {
+  screen_view: 'pagine aperte', tutorial_begin: 'lezione cominciata', tutorial_complete: 'lezione cominciata e finita', level_start: 'incontri cominciati', level_end: 'incontri cominciati e finiti', level_up: 'livelli saliti', unlock_achievement: 'obiettivi', move_unlocked: 'mosse imparate', training_end: 'allenamenti finiti',
+  earn_virtual_currency: 'Monete, gemme e Coins guadagnati', spend_virtual_currency: 'Monete, gemme e Coins guadagnati e usati', shop_open: 'negozio aperto', offer_view: 'offerte viste', checkout_start: 'acquisti iniziati', checkout_end: 'acquisti iniziati e come finiscono', video_offer: 'video proposti', video_reward: 'video proposti, guardati', video_skipped: 'video proposti, guardati o chiusi prima', duel_end: 'esito di una sfida',
+  career_stage: 'a che punto è la carriera', no_ads: 'se la pubblicità è stata tolta',
+};
+test('whatever is sent is declared: every event has its words, and they are in the policy, in its translation, and in the answers for the two shops', () => {
+  assert.deepEqual(Object.keys(WORDS).sort(), [...Object.keys(EVENTS), ...Object.keys(TRAITS)].sort()); const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), part = legal().policy.parts.find(([t]) => t === 'Le statistiche')[1], which = part.find((p) => p.startsWith('- **Quali dati**')), row = (f, start) => read(f).split('\n').filter((x) => x.startsWith(start) && x.includes('statistiche'));
+  const play = row('store/play/risposte.md', "| Interazioni con l'app |"), apple = row('docs/NEGOZI.md', '| Interazione con il prodotto'); assert.deepEqual([play.length, apple.length], [1, 1]); for (const [k, w] of Object.entries(WORDS)) for (const [where, t] of [['policy', which], ['Play', play[0]], ['App Store', apple[0]]]) assert.ok(t.includes(w), `${where}: ${k}, «${w}»`);
+  const list = (t) => /: (.*?)\. /.exec(t)[1].split(', ').length, en = /<b>Which data<\/b>(: pages opened.*?)<\/li>/.exec(made('en/privacy.html'))[1]; assert.equal(list(en), list(which.replace('- **Quali dati**', '')), 'as many of them in English');
+});
+test('the code that Google gives to a game, and the area it comes from, are said; and nobody says any more that there are no codes', () => {
+  const part = legal().policy.parts.find(([t]) => t === 'Le statistiche')[1].join(' '); assert.match(part, /Google dà un codice a ogni gioco installato/); assert.match(part, /la zona da cui ti colleghi/); assert.match(made('en/privacy.html'), /Google gives a code to each installed game/); for (const f of ['say', 'what']) for (const trade of [false, true]) { const t = T.privacy.stats[f](trade); assert.match(t, /Google dà un codice a ogni gioco installato/); assert.doesNotMatch(t, /niente codici/i); }
 });

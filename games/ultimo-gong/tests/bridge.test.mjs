@@ -3,8 +3,8 @@ import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { page } from './host.mjs';
-import { Bridge } from '../web/src/bridge.js';
-import { browserStore, farther } from '../web/src/career.js';
+import { Bridge, shell } from '../web/src/bridge.js';
+import { browserStore, Career, farther } from '../web/src/career.js';
 import { pageUrl } from '../web/src/netcfg.js';
 
 const hold = setInterval(() => {}, 1000); after(() => clearInterval(hold)); // the bridge's own clocks do not keep a program alive
@@ -52,6 +52,22 @@ test('inside an app a reload never takes the career back: of all the copies the 
     put({ local: { [KEY]: text(at(3)) }, win: { __oathHost: { v: 1, caps: [], save: text(at(9)) } } }); assert.equal(browserStore().read().n, 9, 'the page has an old one'); put({ win: { __gongSave: at(7) } }); assert.equal(browserStore().read().n, 7, 'the system has emptied the page; an object, as the first app gave it');
     put({ local: { [KEY]: '{broken' }, win: { __oathHost: { save: 'x' }, __gongSave: text(at(4)) } }); assert.equal(browserStore().read().n, 4, 'a copy that cannot be read is not there'); put({ local: { [KEY]: text(at(2)) } }); assert.equal(browserStore().read().n, 2, 'in a browser, as before'); put({}); assert.equal(browserStore().read(), null);
     assert.equal(farther(at(3), at(2)).n, 3);
+  } finally { delete globalThis.localStorage; delete globalThis.window; }
+});
+
+for (const platform of ['ios', 'android']) test(`${platform}: the phone has not written the career, and the app says so: the game hears it, and writes it again even if nothing has changed; that the app has a newer one is another matter`, async () => {
+  const win = page({ platform, full: true }), A = win.__app, was = { ...shell }, told = [], times = () => A.count('app.save'); put({ win });
+  try {
+    Object.assign(shell, new Bridge(win)); shell.hello(); const c = new Career(); c.full = (no) => told.push(no); c.begin({ id: 'p_nino', name: 'Nino', south: false }); assert.deepEqual(told, [], 'not before the app has answered'); await nap(10); assert.deepEqual([told, times(), A.save], [[true], 1, null]);
+    c.save(); await nap(10); assert.deepEqual([told, times()], [[true, true], 2]); A.o.full = false; c.save(); await nap(10); assert.deepEqual([told, times(), JSON.parse(A.save).name], [[true, true, false], 3, 'Nino']); c.save(); await nap(10); assert.equal(times(), 3, 'it is there: nothing more to do');
+    A.save = JSON.stringify({ ...JSON.parse(A.save), n: 99 }); c.gain({ coins: 1 }, 'gym'); c.save(); await nap(10); assert.deepEqual([told.length, times()], [3, 4], 'the phone has room'); A.o.dumb = ['app.save']; c.gain({ coins: 1 }, 'gym'); c.save(); await nap(10); assert.equal(told.length, 3, 'no answer is no answer'); assert.deepEqual(A.faults, []);
+  } finally { Object.assign(shell, was); delete globalThis.localStorage; delete globalThis.window; }
+});
+test('the apps do not take a save of the same career that has been written fewer times: whichever copy is taken, the count never goes back', () => {
+  const s = (n, fights) => ({ v: 3, id: 'p_nino', name: 'Nino', born: 5, n, fights }), KEY = 'ultimo-gong', text = JSON.stringify;
+  try {
+    put({ local: { [KEY]: text(s(12, 9)) }, win: { __oathHost: { v: 1, caps: ['save'], save: text(s(40, 7)) } } }); const r = browserStore().read(); assert.deepEqual([r.fights, r.n], [9, 40]); const c = new Career(); c.adopt(s(20, 11)); assert.equal(c.s.fights, 11); assert.ok(c.s.n >= 40, `${c.s.n}`);
+    c.adopt({ ...s(3, 1), born: 6 }); assert.equal(c.s.n, 3, 'another career has a count of its own');
   } finally { delete globalThis.localStorage; delete globalThis.window; }
 });
 

@@ -1,9 +1,10 @@
 // The equipment of the boxer (2.0, phase 7): the catalogue, what is free, what the career gives, what is paid for, and that no piece of the new ones changes a fight.
 import './three.mjs';
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const { BASE, Career, GEAR, isFree, item, repair, SLOTS, TABS } = await import('../web/src/career.js');
-const { LOOKS } = await import('../web/src/looks.js'), { FOES } = await import('../web/src/roster.js');
+const { LOOKS } = await import('../web/src/looks.js'), { FOES } = await import('../web/src/roster.js'), { ECO } = await import('../web/src/economy.js'), { FINISHERS, MOVES } = await import('../web/src/specials.js'), { T } = await import('../web/src/text.js');
 const { dressed, kitted, ware, WARES, WORN } = await import('../web/src/wares.js'), C = await import('../web/src/challenge.js'), { lookOf } = await import('../web/src/friend.js');
 const SMALL = ['socks', 'wraps', 'guard', 'band'], KO = { winner: 'p', how: 'KO', round: 1, time: 20 };
 const memory = (v) => { const m = { v, n: 0, kept: [], read: () => m.v, write(x) { m.v = JSON.parse(JSON.stringify(x)); m.n++; }, keep(x) { m.kept.push(x); } }; return m; };
@@ -27,6 +28,19 @@ test('the small things are for the eye only: the same numbers with them as witho
   for (const g of GEAR) if (SMALL.includes(g.slot)) assert.deepEqual(g.perks, {}, g.id);
   const c = born({ rec: { w: 20, l: 0, d: 0, ko: 0 }, purse: 99999, gems: 200 }), was = JSON.stringify([c.perks(), c.player().stats, c.player().spec]);
   for (const g of GEAR) if (SMALL.includes(g.slot)) { if (g.price || g.gems) assert.ok(c.buy(g.id, g.price ? 'coins' : 'gems'), g.id); else assert.ok(c.wear(g.id), g.id); assert.equal(JSON.stringify([c.perks(), c.player().stats, c.player().spec]), was, g.id); }
+});
+
+test('gloves, shorts and boots help in the fight, each with what the document asks of them', () => {
+  for (const [k, l] of [['gloves', ['power', 'precision', 'speed']], ['shorts', ['hp', 'stamina', 'recovery']], ['boots', ['speed', 'dodge', 'balance']]]) for (const perk of l) assert.ok(GEAR.some((g) => g.slot === k && g.perks[perk] > 0), `${k}: ${perk}`);
+});
+
+test('the pages that tell of it have the numbers of today: how many pieces in each place, how many help, how one comes by them, what a move costs', () => {
+  const doc = (f) => fs.readFileSync(new URL(`../docs/${f}`, import.meta.url), 'utf8'), page = doc('EQUIPAGGIAMENTO.md'), flow = doc('FIGHTFLOW.md'), help = (g) => Object.keys(g.perks).length > 0, only = (f) => GEAR.filter(f), told = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+  for (const [name, places] of [['Guantoni', ['gloves']], ['Calzoncini', ['shorts']], ['Stivaletti', ['boots']], ['Calzettoni', ['socks']], ['Fasce', ['wraps']], ['Accessori: paradenti e bracciale', ['guard', 'band']]]) { const has = places.map((k) => only((g) => g.slot === k)); assert.ok(page.includes(`\n| ${name} | ${has.map((l) => l.length).join(' + ')} | ${has.flat().filter(help).length} |`), name); }
+  const won = only((g) => !isFree(g) && !g.price && !g.gems), both = only((g) => g.price && g.gems), gems = only((g) => !g.price && g.gems), span = (l, k) => [Math.min(...l.map((g) => g[k])), Math.max(...l.map((g) => g[k]))].map(told).join(' a ');
+  for (const words of [`In tutto ${GEAR.length},`, `**Gratis**: ${only(isFree).length} pezzi`, `${only((g) => g.price).length} pezzi, da ${span(only((g) => g.price), 'price')}`, `da ${span(both, 'gems')}, invece`, `da ${span(gems, 'gems')}, che si prendono solo così`, `in nessun altro modo: ${won.length} pezzi`]) assert.ok(page.includes(words), words);
+  const cost = [...flow.matchAll(/^\| ([^|]+?)(?: \(da maestro\))? \|.*\| ([\d.]+) Monete o (\d+) gemme \|$/gm)].map((m) => [m[1], +m[2].replace('.', ''), +m[3]]), named = Object.entries(ECO.moves).filter(([id]) => FINISHERS[id] || MOVES[id].maestro).map(([id, [coins, g]]) => [(T.moves[id] || T.finishers[id]).name, coins, g]);
+  const sort = (l) => l.map((x) => x.join(' ')).sort(); assert.deepEqual(sort(cost), sort(named)); assert.ok(flow.includes(`${Object.keys(ECO.moves).length} mosse in tutto`)); assert.doesNotMatch(flow, /le compra online/);
 });
 
 test('what can be paid for in the shop and worn has nothing but its look', () => {

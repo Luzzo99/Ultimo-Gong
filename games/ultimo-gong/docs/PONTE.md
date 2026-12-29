@@ -72,7 +72,7 @@ Codici d'errore: `offline` `nofill` `busy` `cancelled` `consent` `unavailable` `
 | Operazione | Argomenti | Risposta |
 | --- | --- | --- |
 | `app.hello` | — | `{insets: {t,r,b,l}, keyboard: bool}` |
-| `app.save` | `{data: testo}`, al massimo 200.000 caratteri | `{}`; errore `bad` se non è una carriera, o se è la stessa carriera (`born`) più vecchia (`n`) di quella già salvata |
+| `app.save` | `{data: testo}`, al massimo 200.000 caratteri | `{}` solo quando il telefono l'ha scritta davvero; errore `bad` se non è una carriera, o se è la stessa carriera (`born`) più vecchia (`n`) di quella già salvata; errore `internal` se il telefono non è riuscito a scriverla, di solito perché è pieno. La pagina aspetta la risposta: a `internal` lo dice una volta al giocatore, con quello che può fare, e riprova al salvataggio dopo e quando si torna nel gioco. Il conto `n` non torna mai indietro, da qualunque copia la pagina riparta |
 | `app.haptic` | `{v: 'light'\|'medium'\|'heavy'\|'success'\|'error'}` | `{}` |
 | `app.keep` | `{k: 'token'\|'receipts'\|'owed', v: testo\|null}` | `{}`; in Keychain su iPhone, in Block Store su Android. Se su un telefono nuovo Block Store risponde quando il gioco è già partito, l'app ricarica la pagina appena si torna al menu |
 | `app.url` | `{url}` solo https, si apre fuori dal gioco | `{}` |
@@ -206,7 +206,7 @@ Mentre apre un'app o ne mette davanti un'altra la prova resta occupata per qualc
 | Parola | Chi la dice | Che cosa vuol dire |
 | --- | --- | --- |
 | `oath.hello` | l'app | la pagina ha salutato |
-| `oath.here` | l'app | l'app è tornata davanti, e la pagina è ancora quella |
+| `oath.here` | l'app | l'app è tornata davanti, e una pagina ha risposto: quella di prima, o quella che il gioco ha aperto al suo posto |
 | `oath.do.<passo>` | la prova | vai lì |
 | `oath.done.<passo>` | l'app | la pagina c'è, e da allora ha disegnato con la misura e la forma che lo schermo ha adesso |
 
@@ -223,6 +223,10 @@ Altri due servono quando c'è qualcosa da chiedere al telefono stesso: chiudere 
 ha finito l'ultima immagine e per un secondo non ne è arrivata un'altra; resta ferma finché le si chiede un altro passo, e allora riprende da dov'era. `go` è quel passo, quando non c'è altro da
 chiedere. Senza, un simulatore che disegna con il processore una volta non è riuscito a chiudere l'app. Se mentre è ferma cambia forma, la pagina può ridisegnarsi da sola: la prova conta quelle immagini come le prime della rotazione, e «prima» è quello che
 la pagina credeva quando si è fermata.
+
+`back` è il passo dopo un'altra app. Mentre ce n'è un'altra davanti il telefono può fermare la pagina, o toglierle la grafica, e allora il gioco si riapre da solo dal titolo, come deve. Va bene la pagina di prima, se
+quindici secondi dopo è ancora lì, oppure quella nuova quando il suo titolo è disegnato e la scena è accesa, e la prova scrive quale delle due e perché. `pause` è lo stesso in mezzo a un incontro, in
+`testPlays`: o è fermo sulla sua pagina, con l'orologio fermo, oppure il gioco si è riaperto e l'ha messo da parte, e chi giocava lo riprende. Se è andato perso è un errore.
 
 A girarsi è la finestra dell'app, e non il telefono intero. XCTest sa girare anche quello, ma su un Mac senza scheda grafica la richiesta non è tornata per mezz'ora, e nessuno la può
 interrompere: gli si chiede solo se in due minuti la finestra non si è girata da sola, e mai nella prova che gioca, dove dopo c'è altro da fare. Dalla finestra in poi la strada è la stessa: la pagina riceve la misura e i bordi nuovi come quando si gira il telefono in mano.

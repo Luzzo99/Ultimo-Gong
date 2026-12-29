@@ -1,7 +1,7 @@
 // The way of each sound to the ear: three volumes, and each one moves only what is its own; what every sound is made of; the place that is heard around him and what stops it.
 // The audio of the browser is a stand-in that notes what is joined to what, and whose clock goes on only when it is told: what has been played ends by itself, a loop only if somebody stops it.
 import './three.mjs';
-import { apart, cook, loud, print } from './ear.mjs';
+import { apart, cook, ending, loud, print } from './ear.mjs';
 import fs from 'node:fs';
 import test from 'node:test'; import assert from 'node:assert/strict';
 globalThis.window ||= globalThis; const { AROUND, recipes, Sound } = await import('../web/src/audio.js'), { Gym } = await import('../web/src/gym.js'), { RunScene } = await import('../web/src/runview.js'), { Ads } = await import('../web/src/ads.js'), { repair } = await import('../web/src/career.js'), { CUES } = await import('../web/src/bout.js'), { RingApp } = await import('../web/src/app-ring.js'), { MOVES } = await import('../web/src/specials.js');
@@ -10,7 +10,7 @@ const param = (v = 0) => { const p = { was: [v], get value() { return p.was.at(-
 const node = (kind, c) => ({ kind, to: [], gain: param(1), frequency: param(), Q: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), pan: param(), playbackRate: param(1), connect(n) { this.to.push(n); return n; }, disconnect() { this.to = []; }, start(t = 0) { this.from = Math.max(t, c.currentTime); this.on = true; }, stop(t = 0) { assert.ok(this.on, 'stopped before it began'); this.till = Math.max(t, c.currentTime); } });
 const ctx = () => {
   const c = { sampleRate: 8000, currentTime: 0, state: 'running', made: [], suspend: async () => { c.state = 'suspended'; }, resume: async () => { c.state = 'running'; }, createBuffer: (n, len, sr) => { const d = Array.from({ length: n }, () => new Float32Array(len)); return { getChannelData: (i) => d[i], length: len, duration: len / sr }; } };
-  for (const k of ['Gain', 'DynamicsCompressor', 'BiquadFilter', 'Convolver', 'BufferSource', 'StereoPanner']) c[`create${k}`] = () => { const n = node(k, c); c.made.push(n); return n; };
+  for (const k of ['Gain', 'DynamicsCompressor', 'WaveShaper', 'BiquadFilter', 'Convolver', 'BufferSource', 'StereoPanner']) c[`create${k}`] = () => { const n = node(k, c); c.made.push(n); return n; };
   c.sources = () => c.made.filter((n) => n.kind === 'BufferSource'); c.alive = () => c.sources().filter((n) => n.on);
   /** sec of the clock of the context: it stands still while it is suspended. */
   c.pass = (sec) => { if (c.state !== 'running') return; c.currentTime += sec; for (const n of c.alive()) { const long = (n.buffer.duration ?? 1) / n.playbackRate.value; if (c.currentTime >= Math.min(n.till ?? Infinity, n.loop ? Infinity : n.from + long)) { n.on = false; n.onended?.(); } } };
@@ -59,6 +59,12 @@ test('every sound is made to its end: numbers, not silence, not too long, not to
 test('the new ones begin and end at nothing, and none is louder than the loudest of before', () => {
   const most = Math.max(...made('crush').map(loud)); for (const name of NEW) { const L = made(name); assert.ok(L.length, name); for (const o of L) { assert.ok(loud(o) < most, `${name}: ${loud(o)} of ${most}`); if (LOOPS.includes(name)) continue; assert.equal(Math.abs(o.a[0]), 0, name); assert.equal(Math.abs(o.a.at(-1)), 0, name); assert.ok(Math.max(...o.a.slice(0, 8).map(Math.abs)) < 0.5, `${name} begins with a click`); } }
   for (const [k, n] of [['hook', 3], ['upper', 3]]) assert.equal(made(k).length, n, `${k}: never the same one twice in a row`);
+});
+test('what rings is let go, and not cut: the bell, the gong, the end of a fight won or lost, a perfect dodge, whoever falls, the swell of a big blow. None of them is longer than it was but that swell, by a tenth of a second', () => {
+  const RING = { bell: 1.5, gong: 4.8, lose: 2.2, win: 2, ready: 1.1, perfect: 0.9, parry: 0.6, crush: 1.1, thud: 1.2, stamp: 0.5, tine: 1.5, heart: 0.6, power: 1.2 };
+  for (const [name, sec] of Object.entries(RING)) for (const o of made(name)) { const { left, falls } = ending(o); assert.ok(falls < 16 && left < -40, `${name}: ${falls.toFixed(0)} dB in a hundredth of a second, and ${-left.toFixed(0)} dB under its top it is over`); assert.equal(+(o.a.length / o.sr).toFixed(3), sec, name); }
+  // Whatever else is long goes down by itself, more or less; a shutter that is up has no more to say, and the far voices of the gym are a word.
+  for (const { name, o } of MADE) if (o.a.length / o.sr > 0.4 && !LOOPS.includes(name) && !['shutter', 'a_voce'].includes(name)) { const { left } = ending(o); assert.ok(left < -30, `${name} is cut ${-left.toFixed(0)} dB under its top`); }
 });
 test('a loop has no seam: from its last sample to the first the step is one like all the others', () => {
   for (const name of LOOPS) assert.equal(made(name).length, 1, name); for (const name of LOOPS) for (const o of made(name)) { const a = o.a, n = a.length; let step = 0; for (let i = 1; i < n; i++) step = Math.max(step, Math.abs(a[i] - a[i - 1])); assert.ok(Math.abs(a[0] - a[n - 1]) < Math.min(0.1, step), `${name}: ${Math.abs(a[0] - a[n - 1])}`); const part = (i) => Math.sqrt(a.slice(i, i + 2205).reduce((s, x) => s + x * x, 0) / 2205); assert.ok(part(0) < 2 * part(n - 2205) && part(n - 2205) < 2 * part(0), `${name}: the sound jumps where it begins again`); }

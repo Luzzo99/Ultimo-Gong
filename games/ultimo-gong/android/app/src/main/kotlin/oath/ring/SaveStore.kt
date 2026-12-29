@@ -36,10 +36,10 @@ internal class SaveStore(private val dir: File) {
 
         fun fits(text: String): Boolean = text.length < LIMIT && text.toByteArray().size < LIMIT && Strict.isObject(text)
 
-        /** The same career never goes back: a page that began from an older copy must not write over a newer one. The same rule as in SaveStore.swift. */
+        /** The same career never goes back: a page that began from an older copy must not write over a newer one. The same rule as in SaveStore.swift; `n` says how many times it was saved, and the page never lets that count go back. */
         fun goesOn(old: String?, new: String): Boolean { if (old == null) return true; val x = JSONObject(old); val y = JSONObject(new); val born = x.num("born"); return born <= 0 || y.num("born") != born || y.num("n") >= x.num("n") }
 
-        /** Which of two saves goes farther, by the rule of farther() in web/src/career.js. The same career: the one saved more often. Two careers: the one that replaced the other, or the one with more behind it. */
+        /** Which of two saves goes farther. The same career: the one saved more often, because both were written here one after the other (the page, whose copies come from more places, looks at the fights first: farther() in web/src/career.js). Two careers, as over there: the one that replaced the other, or the one with more behind it. */
         fun farther(a: String, b: String): String {
             val x = JSONObject(a); val y = JSONObject(b); val bornX = x.num("born"); val bornY = y.num("born")
             if (bornX == bornY && bornX != 0.0) return if (y.num("n") > x.num("n")) b else a

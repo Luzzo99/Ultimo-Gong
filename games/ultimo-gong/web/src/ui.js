@@ -29,7 +29,7 @@ import { Pages, sized } from './pages.js';
 import { CareerPages } from './pages-career.js';
 import { RingPages } from './pages-ring.js';
 
-const card = picture;
+const card = picture, STUCK = 3; // how many times he has not beaten the same man before Ada names the softer setting
 /** The moves that answer to each way in, the older one first; which ways are a defence and which a combination; what a master's move costs. */
 const ANSWERS = Object.fromEntries(SLOTS.map((k) => [k, Object.keys(MOVES).filter((id) => slotOf(id) === k)])), DEFENCES = SLOTS.filter((k) => !MOVES[ANSWERS[k][0]].blows), CHAINS = SLOTS.filter((k) => !DEFENCES.includes(k)), DEAR = Math.max(...Object.keys(MOVES).map(costOf));
 /** A punch as the glass wants it, and its name, for the hand he leads with. */
@@ -75,10 +75,10 @@ export class Ui {
 
   title() { this.set(`<button class="screen title" data-a="gong" aria-label="${T.tapStart}"><span class="sight" aria-hidden="true"></span><span class="logo"><b><i></i>ath</b><span>of the ring</span></span><span class="tap">${T.tapStart}</span></button>`); this.strip(); }
 
-  /** One line under the title: the way to the Home Screen, a newer version, or how far the copy for playing without a network has got. */
+  /** One line under the title: that his save could not be read; the way to the Home Screen, a newer version, or how far the copy for playing without a network has got. */
   strip() {
     const home = this.root.querySelector('.home'); if (home) { const html = this.app.home.news ? this.stripOf('news') : this.app.host.strip(), was = home.querySelector('.strip, .crawl'); if (html && was && !(this.app.home.news && was.dataset.kind === 'news')) { const t = document.createElement('template'); t.innerHTML = html; was.replaceWith(t.content); } return; } // on the main page, in place of the news of the ring
-    const page = this.root.querySelector('.title'), say = page && this.app.home.say(); let s = this.root.querySelector('.strip');
+    const page = this.root.querySelector('.title'), say = page && (this.c.broken ? ['broken'] : this.app.home.say()); let s = this.root.querySelector('.strip');
     if (!say) { if (s) { s.remove(); page.classList.remove('low'); } return; }
     const [kind, k] = say; if (!s || s.dataset.kind !== kind) { if (s) s.remove(); s = this.add(this.stripOf(kind, k)); page.after(s); page.classList.add('low'); }
     if (k !== undefined) s.querySelector('i').style.transform = `scaleX(${k})`;
@@ -172,12 +172,17 @@ export class Ui {
     this.set(`<section class="screen corner"><div class="judges">${T.cards} ${last.map((j) => `<span>${j[0]}-${j[1]}</span>`).join('')}</div><div class="cols">${ada(line)}<div class="picks">${c('ice', T.corner.ice, T.corner.iceHint)}${c('water', T.corner.water, T.corner.waterHint)}${c('grit', T.corner.grit, T.corner.gritHint)}</div>${list?.length ? this.lifts?.(m, list) || '' : ''}</div></section>`); this.room7();
   }
 
+  /** What Ada says to who has not won. r, out, foe: as in result(). The career counts how many times it has been by the same man, until he beats him (sore, in wallet.js). */
+  consoles(r, out, foe) {
+    const p = out.stop, n = out.free || out.season ? 0 : this.c.s.eco.sore[p ? p.id : foe.id] || 0;
+    return n >= STUCK && this.c.ease < 1 ? T.adaStuck(p?.field?.length > 1) : pick(r.winner ? T.adaLose : T.adaLose.slice(1)); // a draw is not a fight lost
+  }
   result(r, out, m, foe) {
     const w = r.winner === 'p', p = m.p.stat, f = m.f.stat, title = r.winner ? (w ? T.result.win : T.result.lose) : T.result.draw, p0 = out.stop;
     const row = (l, a, b) => `<span>${l}</span><span>${a}</span><span>${b}</span>`, cards = scores(r);
     // The purse and the prize of a goal are one sum of money, and what he has learned is never among the marks that roll: it is what he will look for tomorrow.
     const G = out.goals, sum = (out.purse || 0) + (out.purse && G?.coins || 0), paid = { ...out, gems: (out.gems || 0) + (G?.gems || 0), goals: G && { ...G, coins: out.purse ? 0 : G.coins, gems: 0 } }, L = out.learned, taught = L ? [...L.moves.map((id) => T.moves[id].name), ...L.finishers.map((id) => T.finishers[id].name)] : [];
-    this.set(`<section class="screen result"><div class="cols"><div class="said"><div class="ttl ${w ? 'w' : ''}">${title}</div><div class="how">${T.result[r.how]}${cards}. ${T.result.at(r.round, clock(r.time))}</div>${w ? `<p>«${esc(foe.lines.lose)}» ${esc(foe.first)}</p>` : ada(pick(T.adaLose))}${taught.length ? `<p class="new7">${icon('glove')}<span>${T.result.learned(taught)}${this.rivals(out.learned) ? `<small>${T.result.choose}</small>` : ''}</span></p>` : ''}</div><div class="sum">
+    this.set(`<section class="screen result"><div class="cols"><div class="said"><div class="ttl ${w ? 'w' : ''}">${title}</div><div class="how">${T.result[r.how]}${cards}. ${T.result.at(r.round, clock(r.time))}</div>${w ? `<p>«${esc(foe.lines.lose)}» ${esc(foe.first)}</p>` : ada(this.consoles(r, out, foe))}${taught.length ? `<p class="new7">${icon('glove')}<span>${T.result.learned(taught)}${this.rivals(out.learned) ? `<small>${T.result.choose}</small>` : ''}</span></p>` : ''}</div><div class="sum">
       <div class="tally"><span></span><span class="hd">${esc(m.name.split(' ')[0])}</span><span class="hd">${esc(foe.nick)}</span>${row(T.result.landed, p.landed, f.landed)}${row(T.result.dodged, p.dodged + p.parried, f.dodged)}${row(T.result.best, p.best, f.best)}${row(T.result.downs, m.f.downs, m.p.downs)}${m.p.rose || m.f.rose ? row(T.result.rose, m.p.rose ? 1 : 0, m.f.rose ? 1 : 0) : ''}</div>
       <div class="gain">${p0 && w && out.first && !out.more && ['cup', 'dare', 'defence', 'legend'].includes(p0.kind) ? `<span class="alt">${icon(T.map.icons[p0.kind])}${T.result[p0.kind]}</span>` : ''}${sum ? `<span>+ ${T.pt(sum)}</span>` : ''}${grown(out.growth)}${out.title ? `<span class="alt">${icon('belt')}${esc(out.title)}</span>` : ''}${this.earned(paid)}${out.sessions ? `<span class="alt">+ ${out.sessions === 1 ? T.result.one : T.result.sessions}</span>` : ''}${out.badge ? `<span class="alt">${icon('cup')}${T.season.won(out.badge[0])}</span><span class="alt">${icon('book')}${T.season.badge}</span>` : ''}${out.circuit ? `<span class="alt">${T.result.newCircuit}</span>` : ''}${out.prize ? `<span class="alt">${T.prizeWon(esc(out.prize.name))}</span>` : ''}${(out.unlocked || []).map((g) => `<span class="alt">${T.locker.unlocked(T.locker.one[g.slot], esc(g.name))}</span>`).join('')}${out.more ? `<span class="alt">${T.result.through(T.map.round(out.step + 1, out.of))}</span>` : ''}${out.zones.map((z) => `<span class="alt">${T.result.newZone(esc(z.name))}</span>`).join('')}</div>${out.division ? `<p class="turned">${icon('cup')}${T.division.enter[out.division]}</p>` : ''}${out.chapter ? `<p class="turned book5">${icon('book')}${T.life.begins(T.life.chapters[out.chapter][0])}</p>` : ''}
       ${out.double && this.app.film ? `<button class="btn ghost wide film7" data-a="watch" data-v="double">${FILM}<span><small>${T.prizes.twice}</small>${T.prizes.more(T.pt(out.double.coins))}</span></button>` : ''}
