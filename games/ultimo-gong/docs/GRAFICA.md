@@ -155,7 +155,7 @@ Il 29 dicembre due controlli severi, immagine per immagine, hanno trovato altri 
 | | Si vedeva | Adesso |
 | --- | --- | --- |
 | **La camminata** | Tutti facevano cinque passi uguali. Con le gambe corte erano troppo lunghi: i fianchi scendevano e poi scattavano in su, anche di 11 cm | Il passo più lungo è l'82% della gamba. In tre immagini di fila nessuno dei 63 pugili sale più di 1,6 cm |
-| **La pelle molto scura sotto la lampada** | Una sagoma nera | Meno luce la pelle restituisce, più ne riceve: un po' dalla lampada, il resto solo la pelle, così i pantaloncini bianchi non abbagliano |
+| **La pelle molto scura sotto la lampada** | Una sagoma nera | Una piccola luce gli trova il viso, più forte quanto più la pelle è scura. La riceve solo la pelle, così i pantaloncini bianchi non abbagliano |
 | **La pancia in guardia** | Un buco nero, dove guantoni e braccia fanno ombra | Da vicino arriva anche un po' di luce da tutto intorno. La sala resta buia |
 | **Sotto il braccio davanti** | Pezzetti di luce strappati: la lampada passava attraverso il braccio | L'ombra parte dal lato del corpo che la lampada vede. Vale in tutto il gioco |
 | **I due visi** | Guardavano dalla stessa parte | Uno guarda a destra e l'altro a sinistra. In orizzontale ognuno resta nella sua metà, fuori dalla scritta |

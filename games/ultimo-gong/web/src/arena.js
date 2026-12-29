@@ -475,7 +475,7 @@ export class Arena {
 
   /** One lamp on one man: the main lamp closes on whoever is in `focus` and burns as in a fight, however dark the hall is kept; of all the beams only his is seen. No light is added. 0: it lights the whole ring again. from: it has just been lit. */
   lone(k, fast = 4, from = this.one) { this.oneTo = k; this.oneSpeed = fast; this.one = from; }
-  /** The light that a very dark skin gets beyond that of the lamp: one skin at a time, and it is given back as soon as the lamp leaves him. */
+  /** The small light that finds a very dark face as well: one man at a time, and it goes out as soon as the lamp leaves him. */
   lend(skin, k) { const was = this.lent; if (was && was !== skin) was.value = 0; if ((this.lent = skin)) skin.value = k; }
   /** The beam that is seen in the smoke comes from high up, behind him and on the other side of the lens; it goes on under the canvas, so that it is still bright where he is. */
   spot(k, yaw, f, side) {
@@ -491,7 +491,7 @@ export class Arena {
     const one = (this.one = Math.abs(this.oneTo - this.one) < 1e-3 ? this.oneTo : this.one + (this.oneTo - this.one) * (1 - Math.exp(-dt * (this.oneSpeed || 4)))); this.key.angle = 0.62 - 0.34 * one;
     const own = this.oneTo && focus?.fill ? focus : null, lit = Math.max(d, own ? one * own.fill : 0); // what the ring and whoever is in it get of the light all around: the hall keeps its dark
     this.lend(own?.skin, one * own?.tone);
-    this.key.intensity = this.base.key * (d + (1 - d) * one) * (1 + (own ? one * own.more : 0)); this.rimA.intensity = this.base.a * (0.10 + 0.9 * lit); this.rimB.intensity = this.base.b * (0.22 + 0.78 * lit); this.hemi.intensity = this.base.h * (0.04 + 0.96 * lit);
+    this.key.intensity = this.base.key * (d + (1 - d) * one); this.rimA.intensity = this.base.a * (0.10 + 0.9 * lit); this.rimB.intensity = this.base.b * (0.22 + 0.78 * lit); this.hemi.intensity = this.base.h * (0.04 + 0.96 * lit);
     if (this.scene) this.scene.environmentIntensity = 0.5 * (0.05 + 0.95 * lit);
     if (here === this) BOUNCE.value.copy(this.up).multiplyScalar(lit);
     for (const g of this.glows) { const m = g.material; if (m.uniforms) { if (m.uniforms.uT) m.uniforms.uT.value = this.t; if (m.uniforms.uDim) m.uniforms.uDim.value = d; if (m.uniforms.uPx) m.uniforms.uPx.value = this.stage.sh; } else if (m.color && g.userData.power) m.color.setScalar(g.userData.power * (0.08 + 0.92 * d)); }
