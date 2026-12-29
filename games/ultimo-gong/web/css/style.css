@@ -192,7 +192,7 @@ claude-share { justify-self: center; margin-top: .6rem; --claude-color: var(--pa
 .shout.high { top: 17%; }
 .shout.bell { top: calc(var(--t) + 70px); } @media (orientation: landscape) { .shout.bell { top: auto; bottom: calc(var(--b) + 12vh); } } /* at the bell: over their heads, or at their feet if the phone lies on its side, and gone in time: the first punch is read on his face and on his gloves */
 .shout small { display: block; font: 400 clamp(20px, 6vmin, 32px)/1.2 var(--slab); text-transform: none; }
-#hud:has(.pop, .shout) ~ #toast.on { opacity: 0; } /* a message waits for the word of the fight to be gone, which has the same place and a second of life: «Si rialza» was under «Il video non è arrivato alla fine» */
+#hud:has(.pop, .shout) ~ #toast.on { opacity: 0; transition: none; /* gone at once, and back softly: fading, it lay over the word for its first fifth of a second */ } /* a message waits for the word of the fight to be gone, which has the same place and a second of life: «Si rialza» was under «Il video non è arrivato alla fine» */
 @keyframes shout { 0% { transform: scale(1.7); opacity: 0; } 12% { transform: scale(1); opacity: 1; } 80% { transform: scale(1.03); opacity: 1; } 100% { transform: scale(1.12); opacity: 0; } }
 .sig { position: absolute; left: 0; right: 0; top: 21%; background: var(--ink); color: var(--paper); text-align: center; padding: 11px 16px 13px; animation: sig 2.5s both; }
 .sig b { display: block; font: 400 clamp(29px, 9vmin, 50px)/1 var(--disp); text-transform: uppercase; color: #ffb63a; }
