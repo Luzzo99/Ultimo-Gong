@@ -33,7 +33,15 @@ close() {
 again() { echo "The simulator is switched off and on again."; rm -f "$unsure"; within 120 xcrun simctl shutdown "$PHONE"; within 420 xcrun simctl bootstatus "$PHONE" -b > /dev/null; }
 if [ "$part" = off ]; then rm -f "$unsure"; within 60 xcrun simctl shutdown all; exit 0; fi # no longer than that: a job that is cut has five minutes for all that is left
 # The island is not in the pictures that a test takes of the screen, it is in those that the Mac takes of the phone: the test asks for one with a file, «name.ask», and the file goes away when the picture is there.
-watch() { local ask; while sleep 1; do for ask in "$shots"/*.ask; do [ -e "$ask" ] || continue; within 45 xcrun simctl io "$PHONE" screenshot "${ask%.ask}.png" > /dev/null 2>&1; rm -f "$ask"; done; done; }
+# And once a minute it writes who is using the processor, in PART-busy.txt: of a test that hangs it is what one wants to know, and afterwards nobody can say it any more.
+load() { echo "$(date +%T) $(sysctl -n vm.swapusage 2> /dev/null | sed -E 's/.*used = ([^ ]+).*/swap \1, /')$(ps -A -r -o %cpu= -o comm= 2> /dev/null | head -6 | sed -E 's#^ *([0-9.]+) +(.*/)?(.*)$#\3 \1%#' | awk '{ printf "%s%s", (NR > 1 ? ", " : ""), $0 }')"; }
+watch() {
+  local ask k=0
+  while sleep 1; do
+    if [ $((k++ % 60)) = 0 ]; then load >> "$out/$part-busy.txt"; fi
+    for ask in "$shots"/*.ask; do [ -e "$ask" ] || continue; within 45 xcrun simctl io "$PHONE" screenshot "${ask%.ask}.png" > /dev/null 2>&1; rm -f "$ask"; done
+  done
+}
 says() { within 60 xcrun simctl spawn "$PHONE" log show --start "$since" --style compact --predicate "$1" 2> /dev/null; } # what the phone has written since this test began
 
 # ---- the test -------------------------------------------------------------------------------------------
@@ -66,14 +74,15 @@ if [ $bad != 0 ] && early; then
 fi
 { kill "$eye"; wait "$eye"; } 2> /dev/null; eye=; rm -f "$shots"/*.ask; xcbeautify < "$log"
 if [ $bad = 124 ] || grep -q 'execution time allowance' "$log"; then
-  : > "$unsure"; echo "::error title=$test::It did not end within its minutes and was stopped. The last thing that it was doing: $(grep -E '^ +t = +[0-9]' "$log" | tail -1 | sed 's/^ *//' | line)"
+  : > "$unsure"; echo "::error title=$test::It did not end within its minutes and was stopped. The last thing that it was doing: $(grep -E '^ +t = +[0-9]' "$log" | tail -1 | sed 's/^ *//' | line)Who was using the processor: $(tail -1 "$out/$part-busy.txt" | line)"
 fi
 [ $bad = 0 ] || bash ios/ci/notes.sh "$part"
 close
 
 # The app writes its lines beside the pictures by itself. Where it could not, they are in the log of the phone.
 if [ ! -e "$shots/played.txt" ]; then lines=$(says 'subsystem == "oath" AND category == "play"' | sed -n 's/^.*\[oath:play] //p' | grep -F ' | '); [ -z "$lines" ] || echo "$lines" > "$shots/played.txt"; fi
-if [ $bad != 0 ]; then # what the phone had to say, and the report of a crash if there is one
+if [ $bad != 0 ]; then # what the Mac was busy with, what the phone had to say, and the report of a crash if there is one
+  cat "$out/$part-busy.txt"
   says 'process == "UltimoGong" AND (messageType == error OR messageType == fault OR subsystem == "oath" OR subsystem BEGINSWITH "com.apple.WebKit")' | tail -400 > "$out/$part-said.log"
   find ~/Library/Logs/DiagnosticReports -name '*.ips' -newer "$begun" 2> /dev/null | tail -3 | while read -r why; do cat "$why" >> "$out/$part-crash.log"; done
 fi
