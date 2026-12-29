@@ -12,7 +12,7 @@ import { Gym } from './gym.js';
 import { Hud } from './hud.js';
 import { Ui } from './ui.js';
 import { BOTH, Input } from './input.js';
-import { Career, CONTROLS, DRILLS, farther, isSave, item } from './career.js';
+import { Career, choosePicture, CONTROLS, DRILLS, farther, isSave, item, pictureOf } from './career.js';
 import { apart, Friend } from './friend.js';
 import { Sound } from './audio.js';
 import { Ads, plain } from './ads.js';
@@ -86,7 +86,7 @@ export class App {
   get set() { const o = this.opt; return { blood: o.blood, shake: [0, 0.5, 1][Math.round(o.shake)], aid: Math.round(o.aid), flash: o.flash, calm: o.calm, cam: Math.round(o.cam), camTurn: o.camTurn, camZoom: o.camZoom, camRise: o.camRise, camSide: Math.round(o.camSide), camLive: o.camLive }; }
 
   /** What is to be drawn: his choice in the options, under the step that the falls of this phone ask for. */
-  get wish() { return plan(Math.round(this.opt.quality), { step: falls.step, low: falls.s.low }); }
+  get wish() { return plan(pictureOf(this.opt), { step: falls.step, low: falls.s.low }); }
 
   /** The gym of the zone where he is, as halls.js calls it: '' for the one at home. */
   get place() { const g = zone(this.career.s.at).gym; return g === 'casa' ? '' : g; }
@@ -99,7 +99,7 @@ export class App {
     this.searching = this.search().catch(() => {}).then(() => { this.searching = null; });
     const fonts = Promise.all(['40px Anton', '40px "Oath Block"', '40px Ultra', '40px Punch', '500 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f).catch(() => 0)));
     let memo = null; try { memo = JSON.parse(localStorage.getItem(PACE)); localStorage.removeItem(PACE_OLD); } catch { /* no memory: it finds out again */ }
-    if (!memo && !Math.round(this.opt.quality)) falls.first(navigator.deviceMemory); const { small, ...how } = this.wish; await falls.begin(how.tier, !document.hidden); // from here on it keeps its mark: what weighs comes now
+    if (!memo && !pictureOf(this.opt)) falls.first(navigator.deviceMemory); const { small, ...how } = this.wish; await falls.begin(how.tier, !document.hidden); // from here on it keeps its mark: what weighs comes now
     await Promise.all([fonts, loadMasks(undefined, small)]); // the light picture has smaller skins
     bar(0.3, 1); await painted();
     try { this.stage = new Stage($('stage'), { ...how, memo, rate: rateOf(this.opt.rate) }); } catch (e) { console.error(e); return this.dead(this.refused(memo)); }
@@ -151,11 +151,11 @@ export class App {
   take(save) {
     this.waiting = null;
     if (!save || farther(this.career.s, save) === this.career.s) return false;
-    const q = this.opt.quality; this.career.adopt(save); this.suit(q); return true;
+    const q = pictureOf(this.opt); this.career.adopt(save); this.suit(q); return true;
   }
   /** What is seen and heard follows the settings and the boxer of a career that has just come from somewhere else. q: the quality of the picture until now; busy: something is going on here, and he is dressed when he goes back to the pages. */
   suit(q, busy = false) {
-    if (this.opt.quality !== q) this.quality(); this.stage.pacer.prefer(rateOf(this.opt.rate)); this.meter();
+    if (pictureOf(this.opt) !== q) this.quality(); this.stage.pacer.prefer(rateOf(this.opt.rate)); this.meter();
     for (const k of ['music', 'sfx', 'amb']) this.sound.setVolume(k, this.opt[k]);
     this.newSet(); if (this.round) Object.assign(this.round.set, this.set); this.controls(); if (busy) return; this.lobby.player(this.career.player()); this.reshaped();
   }
@@ -168,7 +168,7 @@ export class App {
   moved(was) {
     const { career: c, ui, bout } = this, { s } = c, pic = (x) => JSON.stringify(mendKept(x)), how = !was.id ? 2 : was.born !== s.born ? 1 : this.went?.how || 0; this.went = { how, too: !!this.went?.too };
     if (this.kept && (pic(was.fight) !== pic(s.fight) || !c.stands(this.card))) this.gone = true; if (!this.ready || this.mode === 'dead') return;
-    this.suit(was.set.quality, !this.idle && this.mode !== 'title'); if (this.mode === 'corner' && this.kept) ui.lifted?.(bout.match, c.boosts(this.kept.stake)); if (this.mode === 'ko' && this.koOn === bout && !this.gone) this.koPage(!!ui.root.querySelector('[data-a="koVideo"]')); // what he can pay for now
+    this.suit(pictureOf(was.set), !this.idle && this.mode !== 'title'); if (this.mode === 'corner' && this.kept) ui.lifted?.(bout.match, c.boosts(this.kept.stake)); if (this.mode === 'ko' && this.koOn === bout && !this.gone) this.koPage(!!ui.root.querySelector('[data-a="koVideo"]')); // what he can pay for now
     if (document.hidden) document.addEventListener('visibilitychange', () => this.homeward(), { once: true }); else this.swept = this.homeward();
   }
   /** Nothing is broken off by going to the main page: he is on one of the pages, or on that of a result. Not while he shapes his boxer, nor on the pages of the profile online, nor with a friend. */
@@ -187,7 +187,7 @@ export class App {
   }
   /** How the body he has shaped measures on the face he has now. */
   refit() { const s = this.career.s; if (shaped(s.made) && shapesReady()) this.career.make({ ...s.made, m: measure(s.id, s.made) }); }
-  quality() { const { tier, auto, top } = this.wish; this.stage.choose(tier, auto, top); if (this.world) this.world.arena.shadowSize(); this.dirty = true; }
+  quality() { const { tier, auto, top, lean } = this.wish; this.stage.lean = lean; this.stage.choose(tier, auto, top); if (this.world) this.world.arena.shadowSize(); this.dirty = true; }
   /** The kind of scene about to be shown (gym, fight, map): the picture begins as this device held it in the last one like it. */
   scene(kind) { this.sceneKind = kind; this.heat.ask(); if (this.stage.pacer.scene(kind)) this.stage.resize(true); } // not `kind`: that one is the exercise in the gym
   kindOf(w) { return w === this.lobby ? 'menu' : w === this.gym ? 'gym' : w === this.atlas.globe ? 'map' : 'fight'; }
@@ -198,15 +198,16 @@ export class App {
 
   /** The browser does not draw in three dimensions. Where the game has been drawn before (it has a memory of that, or of a fall) it is not that the phone is too old: a browser that has lost the card a few times does not give it any more until it is closed. */
   refused(memo) { return memo || falls.s.falls.length ? T.falls.no(shell.inside) : shell.inside ? T.noGlApp : T.noGl; }
-  dead(text) { $('veil').classList.remove('off'); $('veil').innerHTML = `<div class="boot"><p>${text}</p></div>`; $('veil').onclick = () => shell.reload(); this.mode = 'dead'; falls.bye(false); this.sound?.ctx?.suspend().catch(() => {}); }
+  dead(text) { $('veil').classList.remove('off'); $('veil').innerHTML = `<div class="boot"><p>${text}</p></div>`; $('veil').onclick = () => shell.reload(); this.mode = 'dead'; falls.bye(false); this.sound?.ctx?.suspend().catch(() => {}); if (this.blank) this.still(); }
 
   /** The card that draws has gone while he is looking (behind another app it waits until he is back): what is on the screen is the last picture. The fight stops and is put by, he is told, and the game starts again by itself, as soon as the card is there again and after three seconds all the same. Against a friend nothing stops,
    *  and there are only a few seconds to go back to one's place: at once. When even the least picture has fallen it does not start again for ever: he is told how things are, and it is he who tries. */
   blind() {
     if (this.mode === 'dead' || this.blank || document.hidden) return; this.blank = true; const live = this.friend.active; falls.card(); this.ended = !!falls.words?.end; if (!live) this.hold(); this.keep();
-    this.dead(this.ended ? `${T.falls.end(shell.inside)} ${T.falls.touch}` : T.falls.still(!live && !this.room?.no)); this.dead = () => {}; $('veil').classList.add('over'); // what was being put together fails now, and does not write over these words
-    if (this.ended) $('veil').onclick = () => { falls.told(); this.restart(); }; else if (live) this.restart(); else setTimeout(() => this.restart(), 3000);
+    this.dead(this.blank = this.ended ? `${T.falls.end(shell.inside)} ${T.falls.touch}` : T.falls.still(!live && !this.room?.no)); if (this.ended) return; if (live) this.restart(); else setTimeout(() => this.restart(), 3000);
   }
+  /** What is said of the card stays there: whatever was being put together fails now, and does not write over it. */
+  still() { const v = $('veil'); v.innerHTML = `<div class="boot"><p>${this.blank}</p></div>`; v.classList.add('over'); if (this.ended) v.onclick = () => { falls.told(); this.restart(); }; }
   restart() { if (this.leaving) return; this.leaving = true; this.keep(); shell.reload(); }
   /** A kind of scene is about to be put together, and the screen is covered until it is there. */
   loads(kind) { this.mode = 'loading'; falls.scene(kind, false); }
@@ -304,7 +305,7 @@ export class App {
     const device = /iPhone/.test(ua) ? 'iPhone' : ios ? 'iPad' : /Android/.test(ua) ? 'Android' : /Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : '';
     let gpu = ''; try { const gl = this.stage.r.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); gpu = String((x && gl.getParameter(x.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || ''); } catch { /* not told */ }
     return { version: VERSION, device, ios, os: v[1] ? `${v[1]}.${v[2]}` : '', where: native() || shell.inside ? 'app' : navigator.standalone || matchMedia('(display-mode: standalone)').matches ? 'home' : 'browser', gpu: gpu.slice(0, 90), screen: [screen.width, screen.height], dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100,
-      hz: Math.round(1000 / this.stage.pacer.sync), aim: Math.round(1000 / this.stage.pacer.gap), rate: CHOICES.indexOf(rateOf(this.opt.rate)), faults: this.faults.last, quality: Math.round(this.opt.quality), ctrl: Math.round(this.opt.ctrl), pad: I.padOn ? T.pads.names[I.kind] || T.pads.names.pad : '', by: I.by };
+      hz: Math.round(1000 / this.stage.pacer.sync), aim: Math.round(1000 / this.stage.pacer.gap), rate: CHOICES.indexOf(rateOf(this.opt.rate)), faults: this.faults.last, quality: pictureOf(this.opt), ctrl: Math.round(this.opt.ctrl), pad: I.padOn ? T.pads.names[I.kind] || T.pads.names.pad : '', by: I.by };
   }
   /** How long the browser stays busy after the game has done its part of a picture (styles, layout and painting of what lies over the 3D picture, and handing
    *  the picture over to the graphics chip): a message sent now is read when it has finished. The figure goes into the fluidity report with the next picture. */
@@ -313,7 +314,7 @@ export class App {
     if (this.pageAt) return; this.pageAt = performance.now(); this.pageCh.port2.postMessage(0);
   }
   /** What this device does with the game, to read and to copy. */
-  report() { return T.diag.text(this.stage.pulse, { ...this.env(), heat: this.heat.state, pic: this.stage.pic, fell: falls.s, eased: eased(Math.round(this.opt.quality), falls.s) }); }
+  report() { return T.diag.text(this.stage.pulse, { ...this.env(), heat: this.heat.state, pic: this.stage.pic, fell: falls.s, eased: eased(pictureOf(this.opt), falls.s) }); }
   /** A line that says something and goes away by itself. */
   toast(text, ms = 2600) { const e = $('toast'); if (!e || !text) return; e.textContent = text; e.classList.add('on'); clearTimeout(this.toasting); this.toasting = setTimeout(() => e.classList.remove('on'), ms); }
   /** no: the last save is nowhere but in the memory of the page. He is told once, on a page where he can read it and not in a fight, with what he can do; and once when there is room again. */
@@ -379,7 +380,7 @@ export class App {
     if (this.binding && a !== 'bind') { this.binding = ''; this.input.capture = null; }
     if (a !== 'gong') { if (this.mode === 'menu' && this.world !== this.gym) this.sound.ui(TOUCH[a] || (el.closest('.head') ? 'back' : 'press')); else this.sound.play('press', { v: 0.45 }); }
     if (this.acc && this.acc.take(a, v, el)) return;
-    if (a.startsWith('set:')) { const k = a.slice(4), was = s.set[k]; s.set[k] = typeof was === 'boolean' ? v === '1' : +v; this.career.save(); this.newSet(); if (this.bout) Object.assign(this.bout.set, this.set); if (k.startsWith('cam')) { this.camera({ page: true }); this.ui.cameraDraw(); } if (k === 'quality') { falls.choose(); this.quality(); this.ui.root?.querySelector('[data-o="fell"]')?.remove(); } if (k === 'rate') this.stage.pacer.prefer(rateOf(s.set.rate)); if (k === 'haptics' && s.set.haptics) this.buzz('medium'); for (const b of el.parentNode.children) { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } if (k in CONTROLS) { this.controls(); if (k === 'ctrl' || k === 'tSwap') this.ui.controls(undefined, true); } if (k === 'fps') this.meter(); return; }
+    if (a.startsWith('set:')) { const k = a.slice(4), was = s.set[k]; if (k === 'quality') choosePicture(s.set, +v); else s.set[k] = typeof was === 'boolean' ? v === '1' : +v; this.career.save(); this.newSet(); if (this.bout) Object.assign(this.bout.set, this.set); if (k.startsWith('cam')) { this.camera({ page: true }); this.ui.cameraDraw(); } if (k === 'quality') { falls.choose(); this.quality(); this.ui.root?.querySelector('[data-o="fell"]')?.remove(); } if (k === 'rate') this.stage.pacer.prefer(rateOf(s.set.rate)); if (k === 'haptics' && s.set.haptics) this.buzz('medium'); for (const b of el.parentNode.children) { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } if (k in CONTROLS) { this.controls(); if (k === 'ctrl' || k === 'tSwap') this.ui.controls(undefined, true); } if (k === 'fps') this.meter(); return; }
     const go = {
       gong: () => { this.sound.unlock(); if (this.lobby.busy) return; el.classList.add('go'); this.lobby.ring(() => this.enter()); },
       look: () => { this.keepName(); const d = this.draft, plain = !d.name || Object.values(T.names).includes(d.name); d.id = v; if (plain) d.name = T.names[v]; this.showDraft(); },

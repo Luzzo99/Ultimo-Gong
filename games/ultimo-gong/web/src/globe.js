@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { lands } from '../assets/world.js';
 import { bearing, dir, facing, gap, seat, way } from './atlasmath.js';
+import { letGo } from './stage.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -156,7 +157,7 @@ export class Globe {
 
   // ---- every frame ----------------------------------------------------------------------------------------
   enter() { Object.assign(this.stage.fx, { exposure: 1.05, sat: 1.04, vignette: 0.55, zoom: 0, shift: 0, flash: 0, fade: 1, soft: 0 }); this.stage.fx.lift.set(0.01, 0.012, 0.012); this.stage.fx.gain.setRGB(1, 1, 1); }
-  leave() { if (this.flight) this.land_(); }
+  leave() { if (this.flight) this.land_(); if (this.stage.lean) letGo(this.scene); }
   update(dt) {
     this.t += dt; const a = this.at, b = this.to, f = this.flight, s = this.spin;
     if (f) { // the plane: the eye goes with it, higher in the middle of the way

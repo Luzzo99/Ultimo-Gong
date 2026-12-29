@@ -15,7 +15,7 @@ import { faceOf } from './maker-rules.js';
 import { Palace, shotFor, SPOTS } from './palace.js';
 import { lens, shift } from './shot.js';
 import { behind, Director, SCENES } from './director.js';
-import { reveal } from './stage.js';
+import { letGo, reveal } from './stage.js';
 import { ACTS } from './acts.js';
 import * as M from './moments.js';
 
@@ -76,7 +76,7 @@ export class Lobby {
     const f = new Fighter(r.id, r.look, { level: 0, hairLayers: 3 }); return (this.guest = { of: r, fighter: f, animator: new Animator(f, { south: !!r.south, seed: 9 }) });
   }
   enter() { this.inside = true; this.dir.clear(); this.palace.enter(this.scene); this.scene.add(this.cast.A.group); }
-  leave() { this.end(); this.palace.leave(); this.inside = false; this.dir.clear(); this.cast.A.hands('gloves'); this.stage.fx.fade = 1; this.stage.fx.soft = 0; this.clearStage(); }
+  leave() { this.end(); this.palace.leave(); if (this.stage.lean) for (const m of [this.cast.A, ...this.mates.map((o) => o.fighter), this.guest?.fighter]) if (m) letGo(m.group); this.inside = false; this.dir.clear(); this.cast.A.hands('gloves'); this.stage.fx.fade = 1; this.stage.fx.soft = 0; this.clearStage(); }
   clearStage() { const C = this.cast; this.scene.remove(C.C.group, C.bag, C.rope.mesh); for (const m of [...this.mates, this.guest]) if (m) this.scene.remove(m.fighter.group); }
   /** Under a card: all that this place will ever show is drawn once. Returns what puts everything back. */
   warm() {

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { CUT, grain, mulberry } from './gear.js';
 import { INK_GLSL } from './ink.js';
-import { BOUNCE, EXTRA } from './quality.js';
+import { BOUNCE, EXTRA, LEAST } from './quality.js';
 import { image, loadHeight, pixels } from './relief.js';
 
 const N = 1024;
@@ -130,8 +130,9 @@ function composeHead(L, q = 1, into = null) {
 const HEAD_GLSL = `vec2 headUv(vec2 u){ return (u - vec2(${HEAD[0].toFixed(4)}, ${HEAD[1].toFixed(4)})) / ${HEAD[2].toFixed(3)}; }
       vec2 faceUv(vec2 u){ return (u - vec2(${FACE[0].toFixed(3)}, ${FACE[1].toFixed(3)})) / ${FACE[2].toFixed(3)}; }`;
 
-/** All textures and uniforms of one boxer. far: he stays at the bottom of the hall. */
+/** All textures and uniforms of one boxer. far: he stays at the bottom of the hall, or the picture is so small that nobody could tell. */
 export function makeSkin(look, far = false) {
+  far ||= LEAST.on;
   const L = { dark: 0, body: 0.2, ...look };
   const lum = hex(L.skin).reduce((a, b) => a + b) / 765;
   L.dark = Math.min(1, Math.max(0, (0.62 - lum) / 0.35));

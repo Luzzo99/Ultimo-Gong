@@ -1,15 +1,17 @@
 // Parts for the places: glowing signs, painted cards, skies, flags, palms, fire, dust. Used by arena.js and halls.js.
 import * as THREE from 'three';
 import { mulberry } from './gear.js';
+import { LEAST } from './quality.js';
 import { FAR } from './stage.js';
 
 export const F = -1.05; // floor level under the ring platform
 const PI = Math.PI;
 
-export const canvasTex = (w, h, draw, srgb = true) => {
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  draw(c.getContext('2d'), w, h);
+/** Something painted. The large ones are half as wide and half as tall in the least picture, which has a quarter of the points, unless one asks to be left whole. */
+export const canvasTex = (w, h, draw, srgb = true, whole = false) => {
+  const c = document.createElement('canvas'), k = !whole && w * h > 5e5 ? LEAST.half : 1, g = c.getContext('2d');
+  c.width = Math.round(w * k); c.height = Math.round(h * k); if (k < 1) g.scale(k, k);
+  draw(g, w, h);
   const t = new THREE.CanvasTexture(c);
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;

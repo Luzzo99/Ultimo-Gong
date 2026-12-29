@@ -47,13 +47,13 @@ export function giveBack(s, version) {
 export const chosen = (s) => ({ ...NEW, n: s.n, falls: s.falls, mute: s.mute, byes: s.byes });
 /** «Rimetti com’era»: the step of before. When it was still remains: if it falls again at once, it is twice in ten minutes. */
 export const undo = (s) => ({ ...s, step: s.was, say: false, end: false, good: 0 });
-/** What is drawn for the choice in the options (q: 0 left to the game, 1 Leggera, 2 Alta, 3 Minima) under this step. tier: where it begins; auto: the pace of the device decides; top: the richest that it may reach; small: the small skins. */
+/** What is drawn for the choice in the options (q: 0 left to the game, 1 Leggera, 2 Alta, 3 Minima) under this step. tier: where it begins; auto: the pace of the device decides; top: the richest that it may reach; small: the small skins; lean: whatever leaves the screen leaves the card too (letGo in stage.js). */
 export function plan(q, { step = 0, low = 0 } = {}) {
-  if (q === 3 || step >= STEPS) return { tier: LEAST, auto: true, top: LEAST, small: true };
-  if (step === 2) return { tier: 0, auto: q !== 1, top: 0, small: true };
-  if (step === 1 && q !== 1) return { tier: 1, auto: true, top: 1, small: low > 0 };
-  if (q === 0 && low) return { tier: low === 1 ? 0 : 1, auto: true, top: 2, small: true };
-  return { tier: [2, 0, 3][q] ?? 2, auto: q === 0, top: 3, small: q === 1 };
+  if (q === 3 || step >= STEPS) return { tier: LEAST, auto: true, top: LEAST, small: true, lean: true };
+  if (step === 2) return { tier: 0, auto: q !== 1, top: 0, small: true, lean: true };
+  if (step === 1 && q !== 1) return { tier: 1, auto: true, top: 1, small: low > 0, lean: true };
+  if (q === 0 && low) return { tier: low === 1 ? 0 : 1, auto: true, top: 2, small: true, lean: true };
+  return { tier: [2, 0, 3][q] ?? 2, auto: q === 0, top: 3, small: q === 1, lean: step > 0 };
 }
 /** Why the picture is lighter than the choice in the options says (q): 'step' after a fall, 'low' on a phone that began with little memory, or ''. */
 export const eased = (q, { step = 0, low = 0 } = {}) => (q !== 3 && (step >= STEPS || (step && q !== 1)) ? 'step' : low && q === 0 ? 'low' : '');

@@ -6,7 +6,7 @@ import { bootMaterial, bootsGeometry, gloveGeometry, gloveMaterial, gloveShadow,
 import { eyeGeometry, eyeMaterial, FACE_UV, groomSkin, makeHair, makeSkin, trim, wearKit } from './skin.js';
 import { wearInk } from './ink.js';
 import { HAND, handGeometry, windTo, wound, wrapMaterial, wrapShadow, wristOf } from './hands.js';
-import { ORDER, SHADE } from './quality.js';
+import { LEAST, ORDER, SHADE } from './quality.js';
 
 const ident = new THREE.Matrix4(), m1 = new THREE.Matrix4(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), e1 = new THREE.Euler();
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -43,6 +43,7 @@ const alike = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 export class Fighter {
   constructor(id, look, { level = 1, hairLayers = 9, shadow = true, far = false, skin = null } = {}) {
+    if (LEAST.on) { level = 0; hairLayers = Math.min(hairLayers, 3); }
     this.id = id;
     this.look = look;
     this.group = new THREE.Group();

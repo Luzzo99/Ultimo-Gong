@@ -5,15 +5,15 @@ import { Fighter } from './fighter.js';
 import { onClear } from './skin.js';
 import { Animator } from './anim.js';
 import { make, POSE } from './poses.js';
-import { BOUNCE, EXTRA, SHADE } from './quality.js';
+import { BOUNCE, EXTRA, LEAST, SHADE } from './quality.js';
 
 const SHOT = 640, FACE = 192, POSTER = 480, KEPT = 'ultimo-gong-face', DRAWN = 3; // the boxers are drawn in another way: an older picture is taken again
 const stored = () => { try { return JSON.parse(globalThis.localStorage.getItem(KEPT)); } catch { return null; } };
 
-/** The pictures taken last, { url, poster }, if they are of this: what they were taken of is told by `mark`. */
-export function kept(mark) { const k = stored(); return k && k.mark === mark && k.drawn === DRAWN && k.url ? { url: k.url, poster: k.poster || '' } : null; }
+/** The pictures taken last, { url, poster }, if they are of this: what they were taken of is told by `mark`. Those taken with the least picture (light) are good only for as long as it lasts. */
+export function kept(mark) { const k = stored(); return k && k.mark === mark && k.drawn === DRAWN && k.url && (!k.light || LEAST.on) ? { url: k.url, poster: k.poster || '' } : null; }
 export function keep(mark, pics) {
-  const put = (o) => { try { globalThis.localStorage.setItem(KEPT, JSON.stringify({ mark, ...o, drawn: DRAWN })); return true; } catch { return false; } };
+  const put = (o) => { try { globalThis.localStorage.setItem(KEPT, JSON.stringify({ mark, ...o, drawn: DRAWN, ...(LEAST.on && { light: true }) })); return true; } catch { return false; } };
   try { if (!pics || !pics.url || !(put(pics) || put({ url: pics.url }))) globalThis.localStorage.removeItem(KEPT); } catch { /* no storage: they are taken again */ }
 }
 
@@ -36,7 +36,7 @@ export function shoot(R, id, look, south = false) {
   key.castShadow = true; key.shadow.camera.layers.enable(SHADE); key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012;
   sc.add(new THREE.HemisphereLight(rgb(1, 1, 0.92), rgb(0.44, 0.40, 0.10), 0.35), key, key.target, r1, r2);
   const half = R.extensions.has('EXT_color_buffer_float') || R.extensions.has('EXT_color_buffer_half_float'), n = SHOT;
-  const target = new THREE.WebGLRenderTarget(n, n, { type: half ? THREE.HalfFloatType : THREE.UnsignedByteType, samples: 4 }), cam = new THREE.PerspectiveCamera(25.2, 1, 0.05, 20), out = { url: '', poster: '' };
+  const target = new THREE.WebGLRenderTarget(n, n, { type: half ? THREE.HalfFloatType : THREE.UnsignedByteType, samples: LEAST.on ? 0 : 4 }), cam = new THREE.PerspectiveCamera(25.2, 1, 0.05, 20), out = { url: '', poster: '' };
   let f = null;
   const was = R.getRenderTarget(), clear = R.getClearAlpha(), hall = [EXTRA.value, BOUNCE.value.clone()]; // his face does not change with the hall he is photographed in
   try {
