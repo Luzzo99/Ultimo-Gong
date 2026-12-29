@@ -164,8 +164,8 @@ export const Pages = {
     const c = this.c, s = c.s, M = T.menu.table, all = table(s), who = (r) => (r.me ? { nick: s.name, img: s.id } : { nick: r.nick, img: r.id }), rec = (r) => r.rec.filter((x, i) => i < 2 || x).join('-'); // the ranking is in all the papers: names and faces are there also of those he has not met yet
     const cls = (id) => T.roster.classes[id], tabs = seg('rankTab', M.tabs, tab), live = (n, t, more) => `<div class="first live"><p>${big(n)}<b>${t}</b><small>${more}</small></p><div class="sight" aria-hidden="true"></div></div>`; let first = '', body = '';
     if (tab === 0) {
-      const rows = weight ? byWeight(all, weight) : all, top = rows[0], t = who(top), W = weights(all);
-      first = `<div class="first${top.me ? ' me' : ''}"><span class="him"><img src="${picture(t.img)}" alt=""></span><p><i>1</i><b>${esc(t.nick)}</b><small>${flag(top.cc)} ${cls(top.weight)}, ${rec(top)}<br>${M.points(dots(top.points))}</small></p></div>`;
+      const rows = weight ? byWeight(all, weight) : all, top = rows[0], nick = top.me ? nameParts(s.name)[0] : top.nick, line = `${cls(top.weight)}, ${rec(top)}`, W = weights(all);
+      first = `<div class="first${top.me ? ' me' : ''}"><span class="him"><img src="${picture(who(top).img)}" alt=""></span><p><i>1</i><b${sized(nick)}>${esc(nick)}</b><small${sized(`   ${line}`)}>${flag(top.cc)} ${line}<br>${M.points(dots(top.points))}</small></p></div>`;
       const chip = (id, l) => `<button data-a="rankIn" data-v="${id}" class="${id === weight ? 'on' : ''}" aria-pressed="${id === weight}">${l}</button>`;
       body = `<div class="chips">${chip('', M.all)}${W.filter((w) => w.n).map((w) => chip(w.id, cls(w.id))).join('')}</div><div class="scroll"><ol class="rows">${rows.slice(1).map((r) => { const o = who(r); return `<li class="rw${r.me ? ' on' : ''}"${r.seen && !r.me ? ` data-a="rankBoxer" data-v="${r.id}" role="button" tabindex="0"` : ''}><b class="n">${r.pos}</b><img src="${face(o.img)}" alt="" loading="lazy"><span class="grow"><b${sized(o.nick)}>${esc(o.nick)}</b><small>${flag(r.cc)} ${cls(r.weight)}, ${rec(r)}</small></span><em>${dots(r.points)}</em></li>`; }).join('')}</ol></div>`;
     } else if (tab === 1) {
@@ -202,8 +202,8 @@ export const Pages = {
   season() {
     const s = this.c.s, S = T.season, W = s.season, N = W.now, R = N && T.map.rules[N.rule], d = deal(s), n = W.won + 1; let first = '', body = '', go = '';
     if (N) {
-      const f = d.foe, mine = N.i === N.at && N.rule === 'chain' ? [N.foes[N.i], ...N.more] : null;
-      first = `<div class="first"><span class="him"><img src="${picture(f.id)}" alt=""></span><p><i>${N.i + 1}<u>/${ALL_OF}</u></i><b${f.nick.length > 9 ? ' class="long"' : ''}>${esc(f.nick)}</b><small>${S.fight(N.i + 1, ALL_OF)}, ${T.menu.rounds(d.rounds)}<br>${N.lost ? S.lost(N.lost) : S.clean}</small></p></div>`;
+      const f = d.foe, at = `${S.fight(N.i + 1, ALL_OF)}, ${T.menu.rounds(d.rounds)}`, mine = N.i === N.at && N.rule === 'chain' ? [N.foes[N.i], ...N.more] : null;
+      first = `<div class="first"><span class="him"><img src="${picture(f.id)}" alt=""></span><p><i>${N.i + 1}<u>/${ALL_OF}</u></i><b${sized(f.nick)}>${esc(f.nick)}</b><small${sized(at)}>${at}<br>${N.lost ? S.lost(N.lost) : S.clean}</small></p></div>`;
       const row = (id, i) => { const x = foeById(id), done = i < N.i, now = i === N.i; return `<li class="rw${now ? ' on' : ''}"${now ? ' aria-current="step"' : ''}><b class="n">${i + 1}</b><img src="${face(id)}" alt="" loading="lazy"><span class="grow"><b>${esc(x.nick)}</b><small>${i === ALL_OF - 1 ? S.final : i === N.at ? R[0] : `${esc(x.first)} ${esc(x.last)}`}</small></span>${done ? star(true) : ''}</li>`; };
       body = `${d.rule ? `<div class="note rule"><b>${R[0]}</b>${typeof R[1] === 'function' ? R[1](d.rule.max) : R[1]}${mine ? `<br>${mine.map((id, i) => `${i < N.leg ? '✓ ' : ''}${esc(foeById(id).nick)}`).join(', ')}` : ''}</div>` : ''}<ol class="rows">${N.foes.map(row).join('')}</ol>`;
       go = btn('seasonGo', d.step ? T.map.round(d.step, d.of) : S.go, 'red big wide');
