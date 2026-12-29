@@ -5,6 +5,8 @@ import { Extras } from './quality.js';
 import { tent } from './shade.js';
 
 THREE.ShaderChunk.shadowmap_pars_fragment = tent(THREE.ShaderChunk.shadowmap_pars_fragment); // before the first material is made
+// The shadow map goes to its function where all the points go together: inside «directLight.visible && …» the old card of the Android emulator takes the number of the map from a point that is waiting, that is from whatever is in memory (ground.js tells the story). Where a light is not visible its colour is already nothing.
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replaceAll('( directLight.visible && receiveShadow )', 'receiveShadow');
 
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
 quad.frustumCulled = false;
