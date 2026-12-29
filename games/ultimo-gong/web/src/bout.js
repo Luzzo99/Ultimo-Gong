@@ -277,8 +277,11 @@ export class Bout {
     if (e.ev === 'shove') { this.a.shove(0.4); this.a.sp.spn.kick(-2.6, 0, 0); this.a.sp.hed.kick(-2.4, 0, 0); this.b.thrust = 1; eye.shake(0.25); }
     if (e.ev === 'ropes') { const T = this.who(e.who), y = T.an.base.yaw, x = e.axis === 'x' ? e.way : 0, z = e.axis === 'z' ? e.way : 0, k = Math.min(1.6, e.speed); this.arena.ropes(e.axis, e.way, e.axis === 'x' ? e.z : e.x, k); T.an.push.vx += x * k * 0.9; T.an.push.vz += z * k * 0.9; const back = -(x * Math.sin(y) + z * Math.cos(y)); T.an.sp.spn.kick(-1.6 * k * back, 0, 0); T.an.sp.hed.kick(-1.2 * k * back, 0, 0); }
     if (e.ev === 'stun') { this.slow(0.4, e.who === 'f' ? 0.5 : 0.35); eye.shake(0.4); if (crowd) crowd.cheer(0.85); }
-    if (e.ev === 'special') { this.cine = { k: 'special', t: 0 }; this.slow(0.55, 0.85); this.arena.lights(0.74, 9); this.later(1.5, () => this.arena.lights(1, 5)); }
-    if (e.ev === 'finisher') { sounds(e, 0); this.slowT = 0; this.arena.lights(0.60, 7); if (crowd) crowd.cheer(0.6); } // still his choice: the camera stays where it is, and so do the buttons
+    // Live, an order of mine that had been seen to begin does not, or it is of another kind, or he has answered with his own, which wipes it out: its scene is over, with the cut back, and the hall that it had put down is up again with it.
+    if (e.ev === 'unsaid' || e.anew || (e.ev === 'special' && e.who === 'f' && m.p.act?.k !== 'special')) { if (this.cine?.k === 'special') this.cine = null; if (this.hush?.who === 'p') { this.hush = null; this.arena.lights(1, 30); } }
+    // The scene is for whoever throws it, once for each order: the other one has him in front, and keeps his buttons.
+    if (e.ev === 'special') { if (e.who === 'p' && e.anew !== 'special') this.cine = { k: 'special', t: 0 }; this.slow(0.55, 0.85); this.arena.lights(0.74, 9); this.hush = e; this.later(1.5, () => { if (this.hush === e) this.arena.lights(1, 5); }); }
+    if (e.ev === 'finisher') { sounds(e, 0); this.slowT = 0; this.arena.lights(0.60, 7); this.hush = e; if (this.net) this.later(FINISHERS[e.move].end, () => { if (this.hush === e && this.arena.dimTo === 0.60) this.arena.lights(1, 5); }); if (crowd) crowd.cheer(0.6); } // still his choice: the camera stays where it is, and so do the buttons. Live, a line that was still can keep to itself that it has not begun
     if (e.ev === 'sealed') { this.cine = { k: 'finish', t: 0, who: e.who, move: e.move, shot: -1 }; this.arena.lights(0.46, 6); this.slow(0.7, 0.3); }
     if (e.ev === 'fizzle') { this.slowT = 0; this.arena.lights(1, 6); if (this.cine?.k === 'finish') this.cine = null; }
     if (e.ev === 'signature') { this.hot = 1; if (e.dowse) { this.arena.lights(0.02, 5); this.dowse = true; } if (crowd) crowd.cheer(0.6); }

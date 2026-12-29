@@ -3,7 +3,7 @@
 import './three.mjs';
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { body } from './shadow.mjs';
-const THREE = await import('three'), src = (f) => import('../web/src/' + f), { Animator } = await src('anim.js'), { Bout, Eye } = await src('bout.js'), { foe } = await src('roster.js'), { Steps } = await src('acts.js'), { Arena, ARENAS } = await src('arena.js'), { Crowd } = await src('crowd.js'), { Kit } = await src('kit.js'), { Beams, Boards } = await src('venue.js'), { LOOKS } = await src('looks.js'); await (await src('more.js')).bring();
+const THREE = await import('three'), src = (f) => import('../web/src/' + f), { Animator } = await src('anim.js'), { Bout, Eye } = await src('bout.js'), { foe } = await src('roster.js'), { Steps } = await src('acts.js'), { Arena, ARENAS } = await src('arena.js'), { Crowd } = await src('crowd.js'), { Kit } = await src('kit.js'), { Beams, Boards } = await src('venue.js'), { upright } = await src('camera.js'), { LOOKS } = await src('looks.js'); await (await src('more.js')).bring();
 const SOUTH = new Set(['specchio', 'nodo']), LOOK = { gloves: { main: '#cc2211' } }, DT = 1 / 60, V = THREE.Vector3, v = new V(), quiet = () => {}, trail = () => ({ h: [], u: { uC: { value: new THREE.Color() } } });
 const fx = new Proxy({ trails: Object.fromEntries(['pL', 'pR', 'fL', 'fR'].map((k) => [k, trail()])) }, { get: (o, k) => (k in o ? o[k] : k === 'cards' || k === 'drops' ? { put() {}, burst() {}, sign() {} } : quiet) });
 const rgb = (id) => { const s = (LOOKS[id] || LOOKS.p_nino).skin; return new V(...[1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255)); }, back = (s) => 0.2126 * s.x ** 2.2 + 0.7152 * s.y ** 2.2 + 0.0722 * s.z ** 2.2; // how much light a skin gives back
@@ -96,6 +96,21 @@ test('a finishing move on a wide screen: neither head goes under the two life ba
     const b = fight('p_nino', f, { w: 844, h: 390, x, z, yaw }), m = b.match, under = { p: 0, f: 0 }; let n = 0; m.p.finish = id; m.p.grit = 100; m.f.hp = m.f.max * 0.2; m.f.stun = 1.5; m.special();
     run(b, 5, () => { const C = b.cine; if (C?.k !== 'finish') return n > 5 ? false : undefined; n++; const c = b.eye.cam; c.updateMatrixWorld(); for (const [w, F] of [['p', b.A], ['f', b.B]]) { v.copy(F.rig.anchor.head); v.y += 0.13; v.project(c); if (v.z < 1 && C.shot !== 1 && (1 - v.y) / 2 * 390 < 50) under[w]++; } });
     if (n) for (const w of 'pf') assert.ok(under[w] < 0.12 * n, `${id} on ${f}: the head of ${w} is under them in ${under[w]} pictures of ${n}`);
+  }
+});
+
+/** The camera of the scene of the signature punch, u from 0 to 1 in its first 1.1 s: low, past the flank of the other one, then round him and nearer, up at whoever throws it; turned until the two heads, shoulders and all, are the same way from the middle, and as wide as they need. from: the way of the two of them when it has begun. Where it is, where it looks, its lens. */
+function low(b, from, u) {
+  const mix = (a, z, k) => a + (z - a) * k, c = b.c, wide = b.stage.aspect, sd = b.match.p.south ? -1 : 1, B = b.A.rig.anchor.body, [r, r1, side, turn, q, lens] = wide > 1.6 ? [2.25, 1.95, 0.42, 0.16, 0.30, 46] : [2.90, 2.35, 0.40, 0.22, 0.42, 60], a = from + sd * (Math.PI / 2 + side - turn * u), d = mix(r, r1, u), at = new V(c.x + Math.sin(a) * d, mix(0.66, 1.06, u), c.z + Math.cos(a) * d);
+  const to = new V(mix(c.x + Math.sin(c.yaw) * 0.10, B.x, q), mix(1.06, 1.38, u), mix(c.z + Math.cos(c.yaw) * 0.10, B.z, q)), far = Math.hypot(to.x - at.x, to.z - at.z), heads = [b.A, b.B].map((F) => F.rig.anchor.head), [m, h] = heads.map((g) => ({ a: Math.atan2(g.x - at.x, g.z - at.z), w: Math.asin(0.25 / Math.hypot(g.x - at.x, g.z - at.z)) }));
+  const t = Math.atan2(Math.sin(h.a - m.a), Math.cos(h.a - m.a)), mid = m.a + (t + Math.sign(t) * (h.w - m.w)) / 2, f = Math.min(lens + 16, Math.max(lens, (Math.atan(Math.tan((Math.abs(t) + m.w + h.w) / 2) / wide) * 360) / Math.PI)); to.x = at.x + Math.sin(mid) * far; to.z = at.z + Math.cos(mid) * far; return [at, to, f + upright(at, to, f, heads)]; // a head that breathes over the bars tilts it a little
+}
+test('the scene of the signature punch in the career, picture by picture: where the camera is, where it looks and how wide, when it begins and when it ends; the hall steps back for a second and a half', () => {
+  const same = (p, q, why) => assert.ok(p.distanceTo(q) < 1e-9, `${why}: ${p.toArray()} and not ${q.toArray()}`);
+  for (const [p, f, w, h, x = 0] of [['p_nino', 'notaio', 390, 844], ['p_nino', 'notaio', 844, 390], ['specchio', 'gru', 390, 844, 0.5], ['nodo', 'talpa', 844, 390]]) {
+    const b = fight(p, f, { w, h, x, yaw: 0.4 }), m = b.match, hall = [], { aim, cut } = b.eye; let from = null, cuts = 0, n = 0, seen = 0;
+    b.arena.lights = (k) => hall.push([n, k]); b.eye.cut = function () { cuts++; return cut.call(this); }; b.eye.aim = function (at, to, fov, roll) { if (b.cine?.k === 'special') { const why = `${p} against ${f}, ${w}x${h}, picture ${n}`, [i, l, z] = low(b, (from ??= b.c.yaw), Math.min(1, b.cine.t / 1.1)); same(at, i, `${why}, where it is`); same(to, l, `${why}, where it looks`); assert.ok(Math.abs(fov - z) < 1e-9, `${why}, its lens: ${fov} and not ${z}`); assert.equal(roll, m.p.south ? 0.05 : -0.05, why); } return aim.call(this, at, to, fov, roll); };
+    m.p.grit = 100; m.special(); run(b, 3.4, (_, i) => { n = i + 1; if (b.cine?.k === 'special') seen++; }); assert.equal(seen, 110, `${p}, ${w}x${h}: the pictures that it lasts`); assert.equal(cuts, 2, 'in and home'); assert.deepEqual(hall.map(([, k]) => k), [0.74, 1]); assert.ok(hall[0][0] === 0 && Math.abs(hall[1][0] - 90) <= 1, `the hall: ${hall}`);
   }
 });
 
