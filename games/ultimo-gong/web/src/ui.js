@@ -61,7 +61,11 @@ export class Ui {
   }
   /** The part of the page left free for the scene behind it: an empty box in the markup, .sight. The camera keeps its subject in there, whatever the shape of the screen. */
   aim() { const e = this.root.querySelector('.sight'); if (e === this.sight) return this.look(); if (this.sizes) { this.sizes.disconnect(); if (e) this.sizes.observe(e); } this.sight = e; this.look(); }
-  look() { const e = this.sight, L = this.app.lobby; if (!e || !L || !e.isConnected) return; const n = e.parentElement.querySelector(':scope > .note1'); if (n) e.parentElement.style.setProperty('--says1', `${n.offsetHeight}px`); const r = e.getBoundingClientRect(), W = innerWidth, H = innerHeight; if (r.width) L.frame(r.left / W, r.top / H, r.right / W, r.bottom / H); }
+  look() {
+    const e = this.sight, L = this.app.lobby; if (!e || !L || !e.isConnected) return; const P = e.parentElement, n = P.querySelector(':scope > .note1'), tall = n && `${n.offsetHeight}px`;
+    if (n && P.style.getPropertyValue('--says1') !== tall) { P.style.setProperty('--says1', tall); if (this.sizes) { this.sizes.unobserve(e); requestAnimationFrame(() => { if (e === this.sight) this.sizes.observe(e); }); } } // her words are taller or shorter on a phone that is turned, and the box moves again while the browser is still telling its size: it would write a fault («ResizeObserver loop completed with undelivered notifications»), which the report of the game keeps. It is watched again from the next picture
+    const r = e.getBoundingClientRect(), W = innerWidth, H = innerHeight; if (r.width) L.frame(r.left / W, r.top / H, r.right / W, r.bottom / H);
+  }
   add(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); this.root.append(t.content.firstElementChild); return this.root.lastElementChild; }
   /** A plate of black and gold crosses the screen, as on television before the fight. The promise is kept when nothing can be seen behind it. */
   wipe() { if (this.app.set.calm) return Promise.resolve(); const e = document.createElement('div'); e.className = 'wipe'; this.host.parentNode.append(e); setTimeout(() => e.remove(), 560); return new Promise((ok) => setTimeout(ok, 230)); }
