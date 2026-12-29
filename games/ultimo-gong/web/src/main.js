@@ -99,7 +99,7 @@ export class App {
     this.searching = this.search().catch(() => {}).then(() => { this.searching = null; });
     const fonts = Promise.all(['40px Anton', '40px "Oath Block"', '40px Ultra', '40px Punch', '500 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f).catch(() => 0)));
     let memo = null; try { memo = JSON.parse(localStorage.getItem(PACE)); localStorage.removeItem(PACE_OLD); } catch { /* no memory: it finds out again */ }
-    if (!memo && !pictureOf(this.opt)) falls.first(navigator.deviceMemory); const { small, ...how } = this.wish; await falls.begin(how.tier, !document.hidden); // from here on it keeps its mark: what weighs comes now
+    if (!memo && !pictureOf(this.opt)) falls.first(navigator.deviceMemory); const { small, ...how } = this.wish; await falls.begin(how.tier, !document.hidden); const beat = () => { if (this.tick || this.mode === 'dead') return; falls.tick(); requestAnimationFrame(beat); }; beat(); // from here on it keeps its mark: what weighs comes now; and as long as nothing is drawn it hears from here whether the browser still asks for pictures
     await Promise.all([fonts, loadMasks(undefined, small)]); // the light picture has smaller skins
     bar(0.3, 1); await painted();
     try { this.stage = new Stage($('stage'), { ...how, memo, rate: rateOf(this.opt.rate) }); } catch (e) { console.error(e); return this.dead(this.refused(memo)); }
