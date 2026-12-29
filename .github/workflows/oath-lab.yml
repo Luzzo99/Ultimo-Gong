@@ -222,6 +222,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: games/ultimo-gong/tools
       - uses: actions/download-artifact@v4
         with:
           pattern: oath-lab-*
@@ -233,5 +236,4 @@ jobs:
         run: |
           (cd lab && zip -q -r "$RUNNER_TEMP/OATH-laboratorio-${GITHUB_SHA::7}.zip" .)
           echo "Registri di un esperimento sul telefono simulato, dal commit $GITHUB_SHA. Si possono cancellare." > "$RUNNER_TEMP/words.md"
-          gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == "oath-lab") | .id' | while read -r id; do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
-          gh release create oath-lab --draft --prerelease --target "$GITHUB_SHA" --title "OATH, laboratorio" --notes-file "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/OATH-laboratorio-${GITHUB_SHA::7}.zip"
+          "$GITHUB_WORKSPACE/games/ultimo-gong/tools/draft.sh" oath-lab "OATH, laboratorio" "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/OATH-laboratorio-${GITHUB_SHA::7}.zip"
