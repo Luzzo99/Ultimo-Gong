@@ -14,6 +14,8 @@ final class GameViewController: UIViewController {
     private(set) var keyboard = false
     #if DEBUG
     private var rehearsal: Rehearsal?
+    /// The app is in front again, and its page has not said yet that it is there: rollCall.
+    private var awaited = false
     #endif
 
     // Thumbs swipe right up to the edges: ask the system to wait for a second swipe.
@@ -124,6 +126,7 @@ final class GameViewController: UIViewController {
         #if DEBUG
         if !Self.light.isEmpty { webView.evaluateJavaScript("window.__oathCalm = true") }
         said("hello")
+        pageIsHere()
         #endif
     }
 
@@ -138,12 +141,18 @@ final class GameViewController: UIViewController {
         if let rehearsal { rehearsal.tell(word) } else { call(word) }
     }
 
-    /// In front again: the page is asked whether it is still there.
+    /// In front again: the page is asked whether it is still there. If the phone had stopped it nobody answers now, and it is the one that takes its place that does, with its hello.
     private func rollCall() {
         guard begun else { return }
+        awaited = true
         webView.callAsyncJavaScript("return !!window.gong", arguments: [:], in: nil, in: .page) { [weak self] answer in
-            if case .success(let there) = answer, there as? Bool == true { self?.said("here") }
+            if case .success(let there) = answer, there as? Bool == true { self?.pageIsHere() }
         }
+    }
+
+    private func pageIsHere() {
+        if awaited { said("here") }
+        awaited = false
     }
     #endif
 
@@ -243,6 +252,9 @@ extension GameViewController: WKNavigationDelegate {
     /// in the vault, the adverts already loaded are still here: nothing is lost but the fight. If it goes on falling, wait for somebody to touch the screen.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         falls = falls.filter { $0.timeIntervalSinceNow > -60 } + [Date()]
+        #if DEBUG
+        rehearsal?.stopped += 1
+        #endif
         if falls.count < 4 { return startGame() }
         falls = []
         let sorry = UIAlertController(

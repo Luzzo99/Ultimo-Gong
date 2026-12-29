@@ -128,6 +128,8 @@ project.save
 scheme = Xcodeproj::XCScheme.new
 scheme.add_build_target(target)
 [unit, ui].each { |t| scheme.add_test_target(t) }
+# While a test looks at the app from outside, Xcode by itself films the screen. On a Mac that draws with its processor the film took more than the page did, and two tests have run out of time: it is switched off («Automatic Screen Capture: Off» in Xcode), and what the tests photograph themselves stays.
+scheme.test_action.xml_element.add_attributes('systemAttachmentLifetime' => 'keepNever', 'preferredScreenCaptureFormat' => 'screenshots')
 scheme.set_launch_target(target)
 scheme.launch_action.xml_element.add_element('StoreKitConfigurationFileReference', 'identifier' => '../../OathOfTheRing.storekit')
 scheme.save_as(path, 'UltimoGong', true)

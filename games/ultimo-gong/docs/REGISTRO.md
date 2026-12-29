@@ -259,6 +259,15 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 - **Tutte le pagine aperte e toccate a sei misure di schermo**, dal telefono più piccolo al tablet, e in due anche nel motore di Safari
   (`.github/workflows/oath-look.yml`). Le dita sono simulate dal browser. Ha trovato difetti veri sui telefoni più piccoli girati di traverso: dalla carriera non si
   arrivava alle divisioni, le ricompense e una riga del negozio uscivano dal vetro. Corretti.
+  L'ultimo giro intero è del 29 dicembre (`3dfcbfc`): 36 macchine riuscite su 41. Le cinque rosse sono tutte del giro delle pagine delle app (consenso, annunci, acquisti in
+  euro), e sbagliava la prova: a 390x844, 844x390 e 768x1024 i suoi 25 minuti non sono bastati; a 360x640 e a 568x320, su un computer lento, un tocco su una casella e uno su un prezzo non sono
+  stati presi; una volta il browser non si è installato. Un difetto del gioco c'era: a 568x320 le righe del menu erano alte 35 punti, e adesso sono 44. Il tempo se ne andava a disegnare senza sosta la scena
+  dietro le pagine: adesso sta ferma. Ogni misura ha una macchina e 45 minuti, un prezzo si tocca finché la sua domanda è lì, ed è rosso anche quello che è coperto o troppo piccolo per un dito. Al nostro computer
+  così è tutto verde a tutte e sei le misure, come iPhone e come Android, in tre minuti l'una (cinque la più lunga); **su GitHub il giro nuovo non c'è ancora stato.**
+- **L'app per iPhone su un telefono simulato**, il 29 dicembre (`3dfcbfc`), su un Mac di GitHub senza scheda grafica. Riusciti: la costruzione, le licenze, le prove dell'app, il negozio finto di Apple, il telefono
+  girato, e un incontro giocato davvero per dieci secondi (20 pugni tirati, 10 arrivati). La H del titolo non è più tagliata. La copia per il negozio, con numeri inventati, pesa 23 MB e si è aperta. Falliti due controlli su
+  quattro, e sbagliavano loro: il Mac intanto filmava lo schermo per conto suo, e per una fotografia non trovava il tempo; tornando da un'altra app il gioco si era riaperto da solo, come deve, e la prova aspettava la pagina di
+  prima. Le correzioni sono provate con un Mac finto; **su uno vero non ancora.**
 - **Tornare indietro**: una carriera nuova con 79 incontri, 31 oggetti e 1105 gemme, aperta con la versione che era sul sito il 28 dicembre, due incontri giocati lì,
   e di nuovo in questa: al suo posto c'era tutto. Con la versione di prima non si vedono le tappe, le gemme e gli oggetti nuovi, ma non si perdono.
 - Prima di unire la grafica nuova: pezzi di carriera giocati da un giocatore automatico, con i tocchi del browser, in Chromium (390x844 e 844x390): carriera

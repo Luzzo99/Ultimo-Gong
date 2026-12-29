@@ -40,18 +40,33 @@ jobs:
       matrix:
         browser: [chromium]
         screens: [phones, extremes] # three sizes on each machine: see SIZES below
-        part: [career-pages, career-kept, career-shop, career-won, career-video, closed-close, closed-chance, closed-door, closed-mark, closed-turn, closed-none, closed-friend, tour-ios, tour-android, lesson-all, lesson-left, lesson-south]
-        # closed.mjs and lesson.mjs ask Chromium itself for two fingers at once: the other browser does not have that.
+        part: [career-pages, career-kept, career-shop, career-won, career-video, closed-close, closed-chance, closed-door, closed-mark, closed-turn, closed-none, closed-friend, lesson-all, lesson-left, lesson-south]
         include:
+          # The tours of the pages of an app are one story after the other, and cannot be cut into parts: each size has a machine of its own, and more minutes.
+          - { browser: chromium, screens: 390x844, part: tour-ios }
+          - { browser: chromium, screens: 360x640, part: tour-ios }
+          - { browser: chromium, screens: 844x390, part: tour-ios }
+          - { browser: chromium, screens: 768x1024, part: tour-ios }
+          - { browser: chromium, screens: 320x568, part: tour-ios }
+          - { browser: chromium, screens: 568x320, part: tour-ios }
+          - { browser: chromium, screens: 390x844, part: tour-android }
+          - { browser: chromium, screens: 360x640, part: tour-android }
+          - { browser: chromium, screens: 844x390, part: tour-android }
+          - { browser: chromium, screens: 768x1024, part: tour-android }
+          - { browser: chromium, screens: 320x568, part: tour-android }
+          - { browser: chromium, screens: 568x320, part: tour-android }
+          # closed.mjs and lesson.mjs ask Chromium itself for two fingers at once: the other browser does not have that.
+          - { browser: webkit, screens: 390x844, part: tour-ios }
+          - { browser: webkit, screens: 844x390, part: tour-ios }
           - { browser: webkit, screens: phones, part: career-pages }
           - { browser: webkit, screens: phones, part: career-kept }
           - { browser: webkit, screens: phones, part: career-shop }
           - { browser: webkit, screens: phones, part: career-won }
           - { browser: webkit, screens: phones, part: career-video }
-          - { browser: webkit, screens: phones, part: tour-ios }
     env:
       BROWSER: ${{ matrix.browser }}
-      SIZES: ${{ matrix.browser == 'webkit' && '390x844 844x390' || matrix.screens == 'phones' && '390x844 360x640 844x390' || '768x1024 320x568 568x320' }} # a tablet and the smallest phones that there are: what does not fit is seen there first
+      SIZES: ${{ startsWith(matrix.part, 'tour-') && matrix.screens || matrix.browser == 'webkit' && '390x844 844x390' || matrix.screens == 'phones' && '390x844 360x640 844x390' || '768x1024 320x568 568x320' }} # a tablet and the smallest phones that there are: what does not fit is seen there first
+      EACH: ${{ startsWith(matrix.part, 'tour-') && '45' || '25' }} # minutes for one size
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -72,7 +87,7 @@ jobs:
           for size in $SIZES; do
             w=${size%x*} h=${size#*x}; case $file in career) of=("$w" "$h" "$out" "$part") ;; *) of=("$part" "$w" "$h" "$out") ;; esac
             echo "== $size" | tee -a "$said"; SECONDS=0
-            timeout -k 30 25m node "tests/$file.mjs" "${of[@]}" 2>&1 | tee -a "$said" || { echo "FAIL at $size (${PIPESTATUS[0]}; 124 or 137: it was hanging)" | tee -a "$said"; bad=1; }
+            timeout -k 30 "${EACH}m" node "tests/$file.mjs" "${of[@]}" 2>&1 | tee -a "$said" || { echo "FAIL at $size (${PIPESTATUS[0]}; 124 or 137: it was hanging)" | tee -a "$said"; bad=1; }
             echo "   $SECONDS s" | tee -a "$said"
           done
           exit ${bad:-0}

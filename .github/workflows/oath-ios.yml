@@ -61,23 +61,26 @@ jobs:
         run: |
           xcodebuild -version
           mkdir -p "$RUNNER_TEMP/out"
+          # What simulators there are: asked with a limit, as everything that has to do with them (ios/ci/within.sh), and once more if no answer has come.
+          all="$RUNNER_TEMP/simulators.json"; for _ in 1 2; do if bash ios/ci/within.sh 90 xcrun simctl list devices available -j > "$all"; then break; fi; echo "::warning title=Simulators::This Mac has not said what simulators it has"; done
           # The newest system that this machine has, and on it the first iPhone.
-          phone=$(xcrun simctl list devices available -j | jq -r '
+          phone=$(jq -r '
             [.devices | to_entries[] | select(.key | test("SimRuntime.iOS-")) | . as $r | .value[] | select(.name | startswith("iPhone"))
              | {id: .udid, name, os: ($r.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber))}]
-            | sort_by(.os) | (last.os) as $new | map(select(.os == $new)) | first | "\(.id) \(.name) \(.os | map(tostring) | join("."))"') || true
+            | sort_by(.os) | (last.os) as $new | map(select(.os == $new)) | first | "\(.id) \(.name) \(.os | map(tostring) | join("."))"' "$all") || true
           echo "$phone"
-          if [ -z "$phone" ]; then echo "::error title=Simulators::This Mac has no iPhone to pretend: $(xcrun simctl list runtimes 2>&1 | tail -6 | awk '{printf "%s%%0A", $0}')"; exit 1; fi
+          runtimes() { bash ios/ci/within.sh 40 xcrun simctl list runtimes "$@" 2>&1; }
+          if [ -z "$phone" ]; then echo "::error title=Simulators::This Mac has no iPhone to pretend: $(runtimes | tail -6 | awk '{printf "%s%%0A", $0}')"; exit 1; fi
           echo "PHONE=${phone%% *}" >> "$GITHUB_ENV"
           echo "PHONE_NAME=${phone#* }" >> "$GITHUB_ENV"
           # Another one, on the oldest system of this machine that the app accepts: from iOS 26.2 on, some simulators do not read the file of the pretended App Store when the tests start from here.
-          old=$(xcrun simctl list devices available -j | jq -r '
+          old=$(jq -r '
             [.devices | to_entries[] | select(.key | test("SimRuntime.iOS-")) | . as $r | .value[] | select(.name | startswith("iPhone"))
              | {id: .udid, name, os: ($r.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber))}] | map(select(.os >= [17]))
-            | sort_by(.os) | first | "\(.id) \(.name) \(.os | map(tostring) | join("."))"')
+            | sort_by(.os) | first | "\(.id) \(.name) \(.os | map(tostring) | join("."))"' "$all")
           echo "OLD=${old%% *}" >> "$GITHUB_ENV"
           echo "OLD_NAME=${old#* }" >> "$GITHUB_ENV"
-          echo "::notice title=Simulators::the newest: ${phone#* }; the oldest: ${old#* }; systems: $(xcrun simctl list runtimes available | grep -oE 'iOS [0-9.]+' | sort -uV | tr '\n' ' ')"
+          echo "::notice title=Simulators::the newest: ${phone#* }; the oldest: ${old#* }; systems: $(runtimes available | grep -oE 'iOS [0-9.]+' | sort -uV | tr '\n' ' ')"
 
       - name: Get the packages
         timeout-minutes: 9
@@ -136,7 +139,7 @@ jobs:
           xcodebuild test-without-building $PROJECT -destination "id=$OLD" -derivedDataPath "$RUNNER_TEMP/build" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
             -parallel-testing-enabled NO -only-testing:UltimoGongTests/StoreTests -resultBundlePath "$RUNNER_TEMP/out/shop.xcresult" 2>&1 | tee "$RUNNER_TEMP/out/shop.log" | xcbeautify || bash ios/ci/notes.sh shop
           echo "::notice title=The pretended App Store on $OLD_NAME::$(grep -cE "StoreTests.*passed \(" "$RUNNER_TEMP/out/shop.log") passed, $(grep -cE "StoreTests.*skipped \(" "$RUNNER_TEMP/out/shop.log") skipped"
-          xcrun simctl shutdown "$OLD" || true
+          bash ios/ci/outside.sh off || true
 
       # The tests from outside, each with a step, a call of xcodebuild and minutes of its own: ios/ci/outside.sh says why. The number at the end is of its minutes: enough to do it twice, if the simulator fails before the app has said a word. The step has two more. The first time that an app is opened on a simulator that has just been made is by far the slowest.
       - name: Open the app, leave it, close it and open it again
@@ -156,7 +159,7 @@ jobs:
           set +e +o pipefail
           {
             grep -hE "Test skipped|: (hello|here) after|XCTSkip" "$RUNNER_TEMP"/out/{unit,back,open}.log | sort -u | head -12
-            xcrun simctl spawn "$PHONE" log show --last 45m --style compact --predicate 'process == "UltimoGong" AND (messageType == error OR messageType == fault OR subsystem BEGINSWITH "com.apple.WebKit")' 2> /dev/null | grep -viE 'nw_|CFNetwork|boringssl' | tail -30
+            bash ios/ci/within.sh 80 xcrun simctl spawn "$PHONE" log show --last 45m --style compact --predicate 'process == "UltimoGong" AND (messageType == error OR messageType == fault OR subsystem BEGINSWITH "com.apple.WebKit")' 2> /dev/null | grep -viE 'nw_|CFNetwork|boringssl' | tail -30
           } | cut -c1-330 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' > "$RUNNER_TEMP/out/said.txt"
           echo "::notice title=What the app wrote::$(cat "$RUNNER_TEMP/out/said.txt")"
 
@@ -189,59 +192,18 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      # The other half of «A build for the shop stops», further down: with all its ids it comes out, and what comes out opens. They are ids of nobody, all ones, and they are written only here on the command line. A build for the shop says one thing alone, in the log of the phone: its version, once the title is on the screen.
-      # The career is the one of the test for Android, with the light picture: most of these machines draw with the processor. Before the next step, that makes the project again without the libraries.
+      # The other half of «A build for the shop stops», further down: with all its ids it comes out, and what comes out opens (ios/ci/made-up.sh). They are ids of nobody, all ones, and they are written only here on the command line. Before the next step, that makes the project again without the libraries.
+      # The number at the end is of the minutes in the simulator: the others are for the compiler.
       - name: With made-up ids a build for the shop comes out, and opens
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 39
         run: |
-          out="$RUNNER_TEMP/out"; ones=ca-app-pub-1111111111111111; id=it.prova.oath; mkdir -p "$out/pictures/made-up"
-          bash ios/ci/outside.sh off || true # it is switched on again further down, when there is something to put in it: one that has worked for long does not do all that it is asked for
-          xcodebuild build $PROJECT -configuration Release -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/made-up" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
+          ones=ca-app-pub-1111111111111111; id=it.prova.oath; made="$RUNNER_TEMP/made-up"
+          bash ios/ci/outside.sh off || true # it is switched on again when there is something to put in it: one that has worked for long does not do all that it is asked for
+          xcodebuild build $PROJECT -configuration Release -destination "id=$PHONE" -derivedDataPath "$made" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
             CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=1111111111 ONLY_ACTIVE_ARCH=YES "OATH_BUNDLE_ID=$id" "OATH_ADMOB_APP=$ones~1111111111" "OATH_AD_INTER=$ones/1111111111" "OATH_AD_REWARD=$ones/1111111111" OATH_AD_BANNER= \
-            2>&1 | tee "$out/made-up.log" | xcbeautify --quiet || bash ios/ci/notes.sh made-up
-          app=$(find "$RUNNER_TEMP/made-up/Build/Products" -maxdepth 2 -name UltimoGong.app | head -1); test -n "$app"
-          echo "weight of the app | $(du -sh "$app" | cut -f1)" > "$out/numbers.txt"
-
-          trap 'echo "::error title=The build for the shop with made-up ids (${{ matrix.mac }})::It has come out, and the simulator has not taken it: $BASH_COMMAND"' ERR # what «stops», below, does not say
-          xcrun simctl bootstatus "$PHONE" -b > /dev/null
-          xcrun simctl terminate "$PHONE" "$(sed -n 's/^OATH_BUNDLE_ID *= *//p' ios/Config/App.xcconfig)" 2> /dev/null || true # the copy of the tests: two of them would draw together
-          xcrun simctl install "$PHONE" "$app"
-          home="$(xcrun simctl get_app_container "$PHONE" "$id" data)/Library/Application Support"; mkdir -p "$home"
-          echo '{"v":2,"name":"Prova","id":"p_nino","lesson":true,"swipe":true,"flow":true,"born":5,"n":9,"fights":8,"advice":0,"sessions":6,"beaten":["bullone","metronomo"],"won":[],"at":"italia","set":{"quality":1}}' > "$home/career.json"
-
-          # It is one line alone, and two ways to read the log: as it comes, and now and then looking back. The number counts: «log» first repeats what it has been asked for.
-          since=$(date '+%Y-%m-%d %H:%M:%S'); start=$(date +%s); said="$out/made-up-said.log"; wanted='subsystem == "oath" AND eventMessage BEGINSWITH "hello, version"'
-          xcrun simctl spawn "$PHONE" log stream --style compact --predicate "$wanted" >> "$said" 2> /dev/null & ear=$!
-          trap 'kill $ear 2> /dev/null || true' EXIT
-          picture() { xcrun simctl io "$PHONE" screenshot "$out/pictures/made-up/$1.png" > /dev/null 2>&1 || true; }
-          stops() {
-            picture 0-mai; sleep 10 # the report of a crash comes a moment later
-            why=$(find ~/Library/Logs/DiagnosticReports -name 'UltimoGong*.ips' -newer "$RUNNER_TEMP/launched" 2> /dev/null | tail -1) || true
-            if [ -n "$why" ]; then cp "$why" "$out/made-up-crash.log"; why=$(tail -n +2 "$why" | jq -rc '[.exception.type, .exception.signal, .termination.indicator, .asi] | map(select(. != null) | tostring) | join(", ")' | cut -c1-600) || true; fi
-            echo "::error title=The build for the shop with made-up ids (${{ matrix.mac }})::It $1. ${why:-The phone has written no report of a crash.}"; exit 1
-          }
-          touch "$RUNNER_TEMP/launched" # a report of a crash is newer than this; the file of the numbers is written again at the hello
-          pid=; for _ in 1 2 3; do pid=$(xcrun simctl launch "$PHONE" "$id" | sed 's/.*: *//') && [ -n "$pid" ] && break; sleep 10; done; [ -n "$pid" ] || stops "cannot be opened"
-          alive() { kill -0 "$pid" 2> /dev/null || stops "has closed by itself, $(($(date +%s) - start)) s after it was opened"; }
-          for ((k = 1; ; k++)); do
-            if grep -qE 'hello, version [0-9]' "$said"; then break; fi
-            alive; [ $(($(date +%s) - start)) -lt 900 ] || stops "is open, but after a quarter of an hour its page has not said hello"
-            if [ $((k % 6)) = 0 ]; then xcrun simctl spawn "$PHONE" log show --start "$since" --style compact --predicate "$wanted" 2> /dev/null | grep -E 'hello, version [0-9]' >> "$said" || true; fi
-            sleep 5
-          done
-          echo "from the launch to the hello of the page | about $(($(date +%s) - start)) s" >> "$out/numbers.txt"
-          sleep 20; alive; picture 1-aperta
-
-          # What a process weighs, as an iPhone counts it (its footprint); where top does not say it, what it has in the memory now.
-          weighs() {
-            local m; if [ -z "$1" ]; then echo '?'; return; fi
-            m=$(top -l 1 -pid "$1" -stats mem 2> /dev/null | tail -1 | tr -d ' +-') || true; if [[ "$m" =~ ^[0-9.]+[KMG]$ ]]; then echo "${m}B"; return; fi
-            m=$(ps -o rss= -p "$1" 2> /dev/null | tr -d ' ') || true; if [ -n "$m" ]; then echo "$((m / 1024)) MB (resident)"; else echo '?'; fi
-          }
-          newest() { pgrep -n -f "com\\.apple\\.WebKit\\.$1|$1Extension" || true; } # the page lives in a process of its own, and so does what draws it
-          echo "memory after the title | app $(weighs "$pid"), page $(weighs "$(newest WebContent)"), what draws it $(weighs "$(newest GPU)")" >> "$out/numbers.txt"
-          cat "$out/numbers.txt"; xcrun simctl terminate "$PHONE" "$id" || true
+            2>&1 | tee "$RUNNER_TEMP/out/made-up.log" | xcbeautify --quiet || bash ios/ci/notes.sh made-up
+          bash ios/ci/made-up.sh "$(find "$made/Build/Products" -maxdepth 2 -name UltimoGong.app | head -1)" "$id" "${{ matrix.mac }}" 27
 
       # Whoever has none of the accounts must be able to compile it too: the app then says that it has no adverts, and the game goes on.
       - name: Build without the libraries of Google
@@ -282,6 +244,7 @@ jobs:
             if [ ! -f "$out/$part.log" ]; then continue; fi
             sed -nE "s/^Test Case .*\[.* (test[A-Za-z]+)\]' (passed|failed) \(([0-9]+)[.0-9]* seconds\).*/\1 ($part) | \2 after \3 s/p" "$out/$part.log" | grep . || echo "$part | it has not come to the end"
             sed -nE -e '/first the page keeps still: .* s$/d' -e 's/^(.*): the phone after ([0-9]+) s$/\1, the phone itself \2 s/p' -e 's/^(.*): (hello|here|done\.[a-z]+) after ([0-9]+) s(.*)$/\1 \3 s\4/p' "$out/$part.log" | awk -v part="$part" '{ all = all (NR > 1 ? "; " : "") $0 } END { if (NR) print part ", how long each step took | " all }'
+            sed -nE 's/^(.*): the Mac has not taken this picture, .*$/\1/p' "$out/$part.log" | awk -v part="$part" '{ all = all (NR > 1 ? ", " : "") $0 } END { if (NR) print part ", photographs that the Mac has not taken, and so without the island | " all }'
           done > "$out/waited.log"
           cat "$out"/pictures/{back,open,turn,play}/played.txt > "$out/played.log" 2> /dev/null || true
           under='(edges|under the island|on the bar below) \|'; flat() { sed 's/%/%25/g; s/ | /: /' | awk '{printf "%s%%0A", $0}'; }
