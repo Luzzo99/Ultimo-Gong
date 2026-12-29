@@ -2,6 +2,7 @@
 import './three.mjs';
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
 let T = 0; const notes = [], el = () => { const e = { hidden: true, textContent: '', dataset: {}, setAttribute() {}, append() {}, querySelector: () => null }; notes.push(e); return e; };
 globalThis.document = { hidden: false, body: { append() {} }, createElement: el, querySelector: () => null }; globalThis.location = { hostname: 'localhost', search: '', href: 'http://localhost/' }; globalThis.history = { replaceState() {} };
@@ -70,16 +71,19 @@ test('one gets up and the other goes down while the line is down: who lies on th
 });
 test('the bell rings while the line is down: the words that waited for it go', (t) => {
   const H = hall(t), A = H.phone('Nino'), B = H.phone('Malik'); A.create(); H.run(0.2); B.typed('code', A.F.s.code); B.join(); H.run(0.3); glass(A); A.ready(); H.run(1); assert.ok(A.app.words.startsWith(W.net.ready('Malik')), A.app.words); fall(A); B.ready(); H.run(0.5); const R = H.room(A.F.s.code); assert.equal(R.state, 'playing', 'the server has not noticed'); A.mend(); H.run(2); assert.equal(A.F.s.match.phase, 'fight'); assert.equal(A.app.words, '', 'he fights, and the glass says that he waits for the other one');
+  let rung = 0; const bell = A.F.bell; A.F.bell = (...a) => { rung++; return bell.apply(A.F, a); }; fall(A); H.run(0.5); A.mend(); H.run(2); assert.equal(A.F.s.match.phase, 'fight'); assert.equal(rung, 0, 'it has rung once: another line that falls does not ring it again');
 });
 test('a slow friend: who is waited for and how to leave stay there until the bell, also after the page that they speak of has been opened and shut', (t) => {
   const H = hall(t), A = H.phone('Nino'), B = H.phone('Malik'), say = () => (A.app.words && A.app.until > T ? A.app.words : ''); A.create(); H.run(0.2); B.typed('code', A.F.s.code); B.join(); H.run(0.3); glass(A); A.ready(); H.run(45); assert.equal(say(), `${W.net.ready('Malik')} ${W.net.way}`, 'two boxers who stand still, and not a word'); A.app.hud.hush(); A.app.sheet = true; A.app.resume(); assert.equal(say(), `${W.net.ready('Malik')} ${W.net.way}`); B.ready(); assert.ok(H.run(3, () => A.F.s.match.phase === 'fight')); H.run(0.1); assert.equal(say(), ''); A.F.waits(); assert.equal(say(), '', 'after the bell nobody is waited for');
 });
 test('the seconds of the corner are those of the server also for whoever comes back to it: the end of the round was not heard, the line fell in the corner, or the page is loaded again', (t) => {
   for (const how of ['before it', 'in it', 'loaded again']) { const H = hall(t, { roundTime: 20, rounds: 3 }), { A, B, R } = H.fight(); let P = B; for (const x of [A, B]) glass(x); R.match.time = 0.5; H.run(0.2); if (how === 'before it') fall(B); assert.ok(H.run(2, () => R.match.phase === 'break')); H.run(1); if (how !== 'before it') { B.cut(); H.run(4); } B.mend(); if (how === 'loaded again') { P = H.phone('Malik', B); P.join(B.disk.getItem('oath-seat') && A.F.s.code); H.run(2); glass(P); P.ready(); } H.run(3.2);
-    assert.deepEqual([R.match.phase, P.F.s.phase], ['break', 'corner'], how); const mine = (P.F.s.ends - T) / 1000, its = (R.until - T) / 1000; assert.ok(Math.abs(mine - its) < 0.3, `${how}: ${mine.toFixed(1)} s on his glass, ${its.toFixed(1)} s for the server`); }
+    assert.deepEqual([R.match.phase, P.F.s.phase], ['break', 'corner'], how); const mine = (P.F.s.ends - T) / 1000, its = (R.until - T) / 1000; assert.ok(Math.abs(mine - its) < 0.3, `${how}: ${mine.toFixed(1)} s on his glass, ${its.toFixed(1)} s for the server`);
+    for (const x of [A, P]) x.F.choose('ice'); H.run(1); assert.equal(R.match.phase, 'fight'); R.match.time = 0.3; assert.ok(H.run(3, () => R.match.phase === 'break')); H.run(0.3); assert.equal(P.F.s.phase, 'corner'); assert.ok(Math.abs(P.F.s.ends - R.until) < 1500 && P.F.s.ends - T > 9000, `${how}: the next corner is another one, and has all its time: ${((P.F.s.ends - T) / 1000).toFixed(1)} s`); }
 });
 test('a page is open over the ring: what is said of the line goes to the bottom of the glass, and covers neither the question nor its buttons', (t) => {
   const H = hall(t), { A, B } = H.fight(); let page = null; A.app.ui.root.querySelector = (q) => (q === '.modal' ? page : null); B.cut(); H.run(0.6); assert.ok(note(A)); assert.doesNotMatch(A.F.el.className, /low/); page = {}; H.run(0.4); assert.match(A.F.el.className, /low/, '«Lasci la sfida?» is under it'); page = null; H.run(0.4); assert.doesNotMatch(A.F.el.className, /low/);
+  const css = fs.readFileSync(new URL('../web/css/style.css', import.meta.url), 'utf8'), rule = (k) => css.match(new RegExp(`(?:^|\\n|} )\\${k} \\{([^}]*)\\}`))?.[1] || ''; assert.match(rule('.netnote.low'), /top: auto !important; bottom: calc\(/, 'low is the bottom of the glass also where another rule, on its side, has a place for it'); assert.match(css.match(/\.tally \.hd \{([^}]*)\}/)[1], /max-width.*hidden.*ellipsis.*nowrap/, 'and a very wide name stays inside the table of the result');
 });
 test('the invitation has the code where anybody finds it, and says what to do to whoever has a game that does not know it', () => {
   for (const c of ['ABCDEF', 'GHJKLM', 'NPQRST', 'ZZZZZZ']) { const said = W.net.invite(c), { code } = find(said) || {}; assert.equal(code, c); assert.match(said, /non lo riconosce.*rete accesa.*ultima versione/); }

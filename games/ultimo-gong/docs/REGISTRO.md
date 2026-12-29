@@ -141,7 +141,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 
 ## Provato
 
-- 1265 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- 1266 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
 - Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
   nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
   chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel
@@ -255,7 +255,8 @@ Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualit�
 - Un secondo controllo, dal pagamento fino alla carriera, ne ha trovati altri dodici, e correggendoli ne è uscito uno in più. Le correzioni, con le loro prove:
   - due tocchi svelti su «Porta in carriera» non aprono più l'acquisto di un'altra cosa: per quattro decimi di secondo quello che sta sotto non risponde;
   - e due tocchi svelti su un prezzo non rispondono più da soli alla domanda appena comparsa: un kit da 1.400 gemme si comprava senza averla letta. Vale per
-    ogni domanda che costa o che non torna indietro: gemme in carriera, sedute, profilo nuovo, «Cancella tutto», «Lasci la sfida?»;
+    ogni domanda che costa: gemme in carriera, sedute, profilo nuovo. Per «Cancella tutto» e «Lasci la sfida?» è solo una precauzione: sulle misure di
+    schermo provate il dito che apre la domanda non arriva mai sul «Sì»;
   - chi compra gemme con il saldo sotto zero legge prima quante vanno a coprirlo e quante gliene restano;
   - le pagine della carriera si aggiornano da sole quando arrivano le Monete, anche se il gioco era stato chiuso;
   - con delle Monete in viaggio il profilo non si cambia e non si cancella finché il server non ha detto se sono arrivate;
