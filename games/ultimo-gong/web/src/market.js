@@ -160,8 +160,9 @@ export class Market {
   // ---- the card of a thing --------------------------------------------------------------------------------------------
   _card() {
     const M = T.online.market, w = this.card; if (!w) return null; const s = shelfOf(w), all = WARES.filter((x) => !x.part && s.kinds.includes(x.kind) && (this.mine(x) || !this.list || this.price(x))), i = all.indexOf(w), n = all.length, by = (d, l) => (n > 1 && i >= 0 ? ico('mk', 'back', l, `card:${all[(i + d + n) % n].id}:by`) : '');
+    const where = this.place(w), mine = this.mine(w), toil = mine ? '' : this.toils(w); // twice, and one of the two is seen (market.css, .low7): on a phone that lies on its side what stays under the card is only the buttons, or nothing of what it is could be read
     return [M.title, `<div class="ttl7"><span class="grow"><small>${w.kind === 'fighter' ? `${T.ranks[w.tier]}, ${T.roster.styles[ALL.find((f) => f.id === w.id).style]}` : M.kinds[w.kind]}</small><b>${esc(this.name(w))}${this.sign(w)}</b></span>${by(-1, T.roster.prev)}<span class="flip">${by(1, T.roster.next)}</span></div>
-      <div class="scroll">${this.held(w) ? `<p class="why bad">${T.online.wallet.debt}</p>` : ''}${this.about(w)}</div><div class="foot">${this.place(w)}${this.mine(w) ? this.acts(w) : this.costs(w)}</div>`];
+      <div class="scroll">${this.held(w) ? `<p class="why bad">${T.online.wallet.debt}</p>` : ''}${this.about(w)}<div class="low7">${where}${toil}</div></div><div class="foot">${where}${mine ? this.acts(w) : this.costs(w)}${toil}</div>`];
   }
   /** Where it is good for something and where it is not: the only place that says so, on the card and before the yes. */
   place(w, words = false) { const W = T.online.market.where, l = where(w), ring = l.includes('ring'), gym = l.includes('gym'), career = l.includes('career'), less = words && this.elsewhere(w); return words ? `<p class="small">${W.say(ring, gym, career)}</p>${less ? `<p>${less}</p>` : ''}` : `<ul class="place" aria-label="${W.title}">${[[ring, W.ring], [gym, W.gym], [career, W.career], [false, W.multi]].map(([yes, t]) => `<li class="${yes ? 'yes' : 'no'}">${icon(yes ? 'check' : 'close')}<span>${t}</span></li>`).join('')}</ul>`; }
@@ -201,8 +202,10 @@ export class Market {
   /** The ways to have it, one button for each, and how far he is from it. */
   costs(w) {
     const M = T.online.market, p = this.price(w), s = this.s, none = w.kind === 'kit' && this.full(w), way = (k) => `<button class="btn pay7" data-a="mk" data-v="want:${k}"${none ? ' disabled' : ''}>${p.was?.[k] ? `<s>${dots(p.was[k])}</s>` : ''}<span class="row">${cur[k](p[k])}</span>${this.acc.worth(p[k], k) ? `<small class="abt">${this.acc.worth(p[k], k)}</small>` : ''}${s[k] < p[k] ? `<small>${M.lack(dots(p[k] - s[k]))}</small>` : ''}</button>`; if (!this.list) return `<div class="ways"><button class="btn pay7" disabled><span class="pulse">…</span></button><button class="btn pay7" disabled><span class="pulse">…</span></button></div>`; if (!p) return `<p class="why">${M.gone}</p>`;
-    const miss = p.coins ? p.coins - s.coins : 0, n = this.toil(miss); return `${p.until ? `<p class="offer">${M.until(this.day(p.until))}</p>` : ''}<div class="ways">${p.coins ? way('coins') : ''}${p.gems ? way('gems') : ''}</div>${this.cash(p, w.id) ? btn('mk', M.bank.pay(this.cash(p, w.id)), `red wide${none ? ' off' : ''}`, 'euro') : ''}<p class="toil">${miss <= 0 ? M.enough : n ? `${M.toil(n)}, ${dots(this.each)} Coins l’uno.` : M.noToil}</p>`;
+    return `${p.until ? `<p class="offer">${M.until(this.day(p.until))}</p>` : ''}<div class="ways">${p.coins ? way('coins') : ''}${p.gems ? way('gems') : ''}</div>${this.cash(p, w.id) ? btn('mk', M.bank.pay(this.cash(p, w.id)), `red wide${none ? ' off' : ''}`, 'euro') : ''}`;
   }
+  /** And under them: whether his Coins are enough, or how many trainings are missing. */
+  toils(w) { const M = T.online.market, p = this.price(w); if (!p) return ''; const miss = p.coins ? p.coins - this.s.coins : 0, n = this.toil(miss); return `<p class="toil">${miss <= 0 ? M.enough : n ? `${M.toil(n)}, ${dots(this.each)} Coins l’uno.` : M.noToil}</p>`; }
   /** What a good training brings, by the numbers of the server: what it says itself, or what the last ones have brought. */
   get each() { const s = this.s, l = (s.moves || []).filter((e) => e.what === 'train' && e.coins > 0).slice(-5); return Math.round(s.earn?.each || (l.length ? l.reduce((n, e) => n + e.coins, 0) / l.length : 0)); }
   toil(n) { return n > 0 && this.each ? Math.ceil(n / this.each) : 0; }
