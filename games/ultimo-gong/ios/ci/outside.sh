@@ -71,8 +71,8 @@ fell() { # NAME
   local what; what=$(jq -r '. as $r | select(.threads) | "\(.captureTime // "" | .[11:19]) \(.procName), \(.exception.signal // .exception.type // ""): \([.threads[] | select(.triggered) | .frames[] | .symbol // $r.usedImages[.imageIndex].name // "?"][:12] | map(.[:48]) | join(" < "))"' "$out/$1-crash.log" 2> /dev/null | line)
   echo "What it was doing: ${what:-there is no report of it that can be read.%0A}It may be this Mac, and it may be the game: where it is not the sound of a Mac that has none, or where it comes back, somebody has to look at it ($1-said.log, $1-crash.log)."
 }
-# If it is our app itself that has fallen, and not one of the programs that work for it, the test is not done again, whatever it says of the simulator.
-ourselves() { find ~/Library/Logs/DiagnosticReports -name 'UltimoGong-*.ips' -newer "$begun" 2> /dev/null; }
+# If it is our app itself that has fallen, or the program of its page, the test is not done again, whatever it says of the simulator. And it is said of a test that has passed too: behind another app a page may start again (Rehearsal.swift, «back»), and one that falls each time it is put there would pass for one that the phone has stopped.
+ourselves() { find ~/Library/Logs/DiagnosticReports \( -name 'UltimoGong-*' -o -name '*WebKit.WebContent*' \) -name '*.ips' -newer "$begun" 2> /dev/null; }
 
 # A simulator that has worked for long does not do any more what the phone is asked for: after the unit tests one has failed the first of these tests and has not turned for the second, and for the third, switched off and on, it has done all of it.
 fresh() { close; again; since=$(date '+%Y-%m-%d %H:%M:%S'); } # what the copy of before did until it was closed is not of this test
@@ -102,7 +102,7 @@ film=$(grep -oE 'VTEncoder[^ ,]* [0-9.]+%' "$out/$part-busy.txt" 2> /dev/null | 
 if [ ! -e "$shots/played.txt" ]; then lines=$(says 'subsystem == "oath" AND category == "play"' | sed -n 's/^.*\[oath:play] //p' | grep -F ' | '); [ -z "$lines" ] || echo "$lines" > "$shots/played.txt"; fi
 if [ $bad != 0 ] || [ -n "$gone$(ourselves)" ]; then papers "$part"; fi
 how=error; so='It has not passed'; if [ $bad = 0 ]; then how=warning; so='It has passed'; fi
-if [ -n "$(ourselves)" ]; then echo "::$how title=$test::$so, and our app itself has fallen. $(fell "$part")"
+if [ -n "$(ourselves)" ]; then echo "::$how title=$test::$so, and our app itself has fallen, or the program of its page. $(fell "$part")"
 elif [ -n "$gone" ]; then echo "::$how title=$test::$so, and the program that draws for the page had gone while it was going on: $gone$(fell "$part")"; fi
 if [ -n "$first" ]; then reports "$part-first"; echo "::warning title=The first time of $test::$(fell "$part-first")"; fi
 exit $bad
