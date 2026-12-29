@@ -81,16 +81,16 @@ test('a head and a glove are solid: a hook lands on the skin with a bent arm, an
   }
 });
 
-test('every hook of the special moves goes round level too, but for the last one of the Saracinesca, which comes down on purpose', () => {
+test('every hook of the special moves goes round level too, but for the last one of the Saracinesca, which comes down on purpose; and where it takes an arm more than half a turn round, the shoulder goes with it and does not flip', () => {
   const L = []; for (const id in MOVES) { const M = MOVES[id]; if (M.blows) M.blows.forEach((b, i) => { if (b.type === 'hook') L.push({ id, i, side: b.hand === 'lead' ? 'L' : 'R' }); }); else if (M.type === 'hook') for (const side of M.hand === 'loaded' ? 'LR' : 'L') L.push({ id, side }); }
   for (const id in FINISHERS) FINISHERS[id].beats.forEach((b, i) => { if (b.type === 'hook' && b.pose !== 'sara3R') L.push({ id, i, fin: b, side: b.hand === 'lead' ? 'L' : 'R' }); });
   assert.ok(L.length > 8);
-  for (const foe of ['bullone', 'gru']) for (const { id, i, fin, side } of L) { const R = [];
+  for (const foe of ['bullone', 'gru']) for (const { id, i, fin, side } of L) { const R = [], sho = {}; let flip = 0;
     let act = null; shadow({ foe, fps: 120, start: 1.26, seconds: fin ? 3.6 : 1.5, quiet: true, play: (m, t, k) => { m.ai.legs = () => {}; m.ai.covers = () => false; m.f.guardOn = false; if (k !== 60) return;
       if (fin) { const B = FINISHERS[id].beats; m.f.stun = 9; m.f.hp = m.f.max = 9999; m.p.act = { k: 'special', move: id, beats: B, next: 0, sure: false, type: B[0].type, side: B[0].hand === 'lead' ? 'L' : 'R', rear: B[0].hand !== 'lead', t: 0, hit: B.at(-1).t, from: 0, sweet: B.at(-1).t - 0.25, end: FINISHERS[id].end, done: false, dmg: 0, opt: {}, dx: 0, dz: 0, id: m.ticks }; } else { m.p.act = null; m.p.loaded = side; m.throwPunch(m.p, 'hook', side, { move: id, i: i || 0 }); } act = m.p.act; },
-    each: (k, a, b, m) => { const p = m.p.act, g = a.rig.anchor['fist' + side], y = a.base.yaw; if (act && p === act) R.push([(p.t - (fin ? fin.t : p.hit)) * 1000, g.y, ((g.x - a.base.x) * Math.cos(y) - (g.z - a.base.z) * Math.sin(y)) * (side === 'L' ? 1 : -1)]); } });
+    each: (k, a, b, m) => { const p = m.p.act, g = a.rig.anchor['fist' + side], y = a.base.yaw; for (const c of 'LR') { const q = a.rig.q['sho' + c]; if (sho[c]) flip = Math.max(flip, turn(sho[c], q)); sho[c] = q.clone(); } if (act && p === act) R.push([(p.t - (fin ? fin.t : p.hit)) * 1000, g.y, ((g.x - a.base.x) * Math.cos(y) - (g.z - a.base.z) * Math.sin(y)) * (side === 'L' ? 1 : -1)]); } });
     const wide = R.filter((r) => r[0] > -150 && r[0] < 0).reduce((p, r) => (r[2] > p[2] ? r : p)), S = R.filter((r) => r[0] >= wide[0] && r[0] < 84), ys = S.map((r) => r[1]), up = Math.max(...ys) - Math.min(...ys); // from where the arm is widest, over the target, to the other side
-    assert.ok(S.length > 12 && wide[2] - S.at(-1)[2] > 0.28 && up < 0.05, `${id} ${i ?? ''} ${side} at ${foe}: up and down ${(up * 100).toFixed(1)} cm, across ${((wide[2] - S.at(-1)[2]) * 100).toFixed(0)} cm`); }
+    assert.ok(S.length > 12 && wide[2] - S.at(-1)[2] > 0.28 && up < 0.05, `${id} ${i ?? ''} ${side} at ${foe}: up and down ${(up * 100).toFixed(1)} cm, across ${((wide[2] - S.at(-1)[2]) * 100).toFixed(0)} cm`); assert.ok(flip < 40, `${id} ${i ?? ''} ${side} at ${foe}: a shoulder turns ${flip.toFixed(0)} degrees in one picture`); }
 });
 
 test('every straight and every blow to the body, plain or special, stops on the skin: from close by he steps in less, and the glove never comes out behind the head', () => {

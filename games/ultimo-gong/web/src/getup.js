@@ -31,8 +31,9 @@ const from = (x, h) => (x < h ? 2 * Math.sqrt(h * x) : x + h), find = (T, s) => 
 // What a glove cannot go through: its own shoulder, his head, trunk, thighs and shins, thick at one end and at the other. In a narrow place the last ones count most. MIDDLE: how far in front of its joint the middle of a part of the trunk is: the bones of the back lie behind it.
 const MIDDLE = { chest: 0.075, pelvis: 0.015 }, SOLID = [['arm', 'arm', 0.15, 0.15], ['head', 'head', 0.075, 0.075], ['pelvis', 'chest', 0.11, 0.12], ['chest', 'neck', 0.125, 0.07], ['thighL', 'shinL', 0.085, 0.055], ['thighR', 'shinR', 0.085, 0.055], ['shinL', 'footL', 0.055, 0.045], ['shinR', 'footR', 0.055, 0.045]];
 // Of all the ways that an elbow can take the best one is where least of this is, step by step: how far it is from where the poses have it (radians, squared), under the canvas, farther behind his back than a shoulder lets it (BEHIND: in lengths of the
-// upper arm, 50 degrees), forearm and elbow in his head, his trunk or a leg, the elbow higher than both ends of its arm (metres), a wrist more bent than it is taped (radians), and how far it goes round in a step (radians, squared).
-const COST = { far: 0.3, under: 400, behind: 300, through: 300, high: 100, wrist: 1.5, fast: 160 }, BEHIND = 0.77;
+// upper arm, 50 degrees), forearm and elbow in his head, his trunk or a leg (metres, squared), the elbow higher than both ends of its arm, or past both of them towards his head, where the arm looks like a stump (times how high off the canvas: on it an
+// elbow may), a wrist more bent than it is taped (radians), and how far it goes round in a step (radians, squared).
+const COST = { far: 0.3, under: 30000, behind: 6000, through: 60000, high: 600, past: 4000, wrist: 1.5, fast: 640 }, BEHIND = 0.77;
 /** The spot o of one of SOLID, that goes from a to b, that is the nearest to c; and how thick it is there. */
 const closest = ([a, b], [, , ra, rb], c, o) => { const t = clamp(o.subVectors(b, a).dot(tip.subVectors(c, a)) / (o.lengthSq() || 1)); o.multiplyScalar(t).add(a); return ra + (rb - ra) * t; };
 const LOW = [['pelvis', ON.seat], ['thighL', ON.hip], ['thighR', ON.hip], ['armL', ON.arm], ['armR', ON.arm]], PALM = 0.075, FIST = V(0.088, 0.074, 0.099), CUFF = V(0.059, 0.054, 0.189), ROPES = 2.86; // a glove: how far from the wrist its middle is, how thick it is from there, and its cuff, that far behind
@@ -242,27 +243,32 @@ export class Getup {
    *  the arm let it. */
   ring(s, F, w, last) {
     const { p, q, len } = this.r, A = AT['arm' + s], l1 = len['arm' + s], l2 = len['fore' + s] + PALM * this.palm[s] * this.k; this.trunk(F, w); const a = p['arm' + s].clone(), h = this.spot(F, A, V()), n = v2.subVectors(h, a), d = Math.min(n.length(), (l1 + l2) * 0.9985), x = (d * d + l1 * l1 - l2 * l2) / (2 * d), e = last ? last.own.clone().applyQuaternion(q.chest) : this.spot(F, A + 7, V()).sub(a); n.normalize(); e.addScaledVector(n, -e.dot(n)).normalize();
-    return { a, h, e, g: V().crossVectors(n, e), c: a.clone().addScaledVector(n, x), rad: Math.sqrt(Math.max(1e-8, l1 * l1 - x * x)), own: e.clone().applyQuaternion(q1.copy(q.chest).invert()), front: V(0, 0, 1).applyQuaternion(q.chest), hand: V().copy(this.r['kn' + s]).normalize().applyQuaternion(this.get(F, A + 3, q1)), wrist: F[A + 12] + 0.25 };
+    return { a, h, e, g: V().crossVectors(n, e), c: a.clone().addScaledVector(n, x), rad: Math.sqrt(Math.max(1e-8, l1 * l1 - x * x)), own: e.clone().applyQuaternion(q1.copy(q.chest).invert()), front: V(0, 0, 1).applyQuaternion(q.chest), up: V(0, 1, 0).applyQuaternion(q.chest), hand: V().copy(this.r['kn' + s]).normalize().applyQuaternion(this.get(F, A + 3, q1)), wrist: F[A + 12] + 0.25 };
   }
-  /** The way of an elbow, when those of shoulder and glove are known: of all of them the best (COST), looked for at every 7.5 degrees of the rings; the glove is turned with it as far as the wrist needs. */
+  /** The way of an elbow, when those of shoulder and glove are known: of all of them the best (COST), looked for at every 7.5 degrees of the rings; the glove is turned with it as far as the wrist needs, and
+   *  goes round with its forearm: turned half a turn against it a glove wrings the skin of the forearm to a needle. */
   elbow(s, nums, K, to, W, walls) {
     const { p, q, len } = this.r, k = this.k, A = AT['arm' + s], n = nums.length, M = 48, D = (2 * PI) / M, rings = [], put = (o, x, v, r = o.rad) => v.copy(o.c).addScaledVector(o.e, Math.cos(x) * r).addScaledVector(o.g, Math.sin(x) * r), at = (o, F) => { const d = this.spot(F, A + 7, v1).sub(o.a); return Math.atan2(d.dot(o.g), d.dot(o.e)); }; nums.forEach((F, j) => rings.push(this.ring(s, F, W(j / S), rings[j - 1])));
     const goals = K.slice(0, to + 1).map((F, i) => at(this.ring(s, F, i ? 0 : W(0), rings[i * S]), F)), spokes = Array.from({ length: M }, (_, i) => [Math.cos(i * D), Math.sin(i * D)]), haste = [-3, -2, -1, 0, 1, 2, 3].map((m) => COST.fast * (m * D) ** 2);
     /** What every spot of the ring of step j costs. near: of SOLID what elbow (0) or forearm (1) can touch at all. */
     const price = (j) => {
-      const { a, h, c, e, g, rad, front, hand, wrist } = rings[j], i = Math.min(to - 1, Math.floor(j / S)), goal = goals[i] + turnOf(goals[i + 1] - goals[i]) * (j / S - i), floor = this.under('fore' + s, 0, ON.elbow, W(j / S)), top = Math.max(a.y, h.y) + 0.05 * k, back = BEHIND * len['arm' + s], far = COST.far * Math.min(1, rad / (0.1 * k)), half = v4.addVectors(c, h).multiplyScalar(0.5), near = [[], []];
+      const { a, h, c, e, g, rad, front, up, hand, wrist } = rings[j], i = Math.min(to - 1, Math.floor(j / S)), goal = goals[i] + turnOf(goals[i + 1] - goals[i]) * (j / S - i), floor = this.under('fore' + s, 0, ON.elbow, W(j / S)), top = Math.max(a.y, h.y) + 0.05 * k, head = Math.max(a.dot(up), h.dot(up)) + 0.05 * k, back = BEHIND * len['arm' + s], far = COST.far * Math.min(1, rad / (0.1 * k)), half = v4.addVectors(c, h).multiplyScalar(0.5), near = [[], []];
       for (let i = 1; i < 6; i++) for (const m of [0, 1]) { const b = m ? half : c; closest(walls[j][i], SOLID[i], b, v3); if (v3.distanceTo(b) < (Math.max(SOLID[i][2], SOLID[i][3]) + 0.035) * k + rad / (m + 1)) near[m].push(i); }
       return spokes.map(([x, y], i) => {
-        const t = turnOf(i * D - goal), E = v1.copy(c).addScaledVector(e, x * rad).addScaledVector(g, y * rad), low = floor - E.y, high = E.y - top, behind = -v2.subVectors(E, a).dot(front) - back, bent = v2.subVectors(h, E).angleTo(hand) - wrist; let deep = 0; v2.addVectors(E, h).multiplyScalar(0.5);
-        for (const m of [0, 1]) for (const i of near[m]) { const b = m ? v2 : E, r = (closest(walls[j][i], SOLID[i], b, v3) + 0.035) * k, l = v3.distanceToSquared(b); if (l < r * r) deep += r - Math.sqrt(l); }
-        return far * t * t + (COST.under * Math.max(0, low) + COST.behind * Math.max(0, behind) + COST.through * deep + COST.high * Math.max(0, high)) / k + COST.wrist * Math.max(0, bent);
+        const t = turnOf(i * D - goal), E = v1.copy(c).addScaledVector(e, x * rad).addScaledVector(g, y * rad), low = floor - E.y, high = E.y - top, past = E.dot(up) - head, behind = -v2.subVectors(E, a).dot(front) - back, bent = v2.subVectors(h, E).angleTo(hand) - wrist; let deep = 0; v2.addVectors(E, h).multiplyScalar(0.5);
+        for (const m of [0, 1]) for (const i of near[m]) { const b = m ? v2 : E, r = (closest(walls[j][i], SOLID[i], b, v3) + 0.035) * k, l = v3.distanceToSquared(b); if (l < r * r) deep += (r - Math.sqrt(l)) ** 2 / k; }
+        return far * t * t + (COST.under * Math.max(0, low) + COST.behind * Math.max(0, behind) + COST.through * deep + COST.high * Math.max(0, high) + (COST.past * Math.max(0, past) * Math.max(0, -low)) / k) / k + COST.wrist * Math.max(0, bent);
       });
     };
     let sum = Array.from({ length: M }, (_, i) => (i ? 1e9 : 0)); const came = [];
     for (let j = 1; j < n; j++) { const was = sum, cost = price(j); came[j] = []; sum = cost.map((c, i) => { let best = 1e12; for (let m = -3; m <= 3; m++) { const x = was[(i + m + M) % M] + haste[m + 3]; if (x < best) { best = x; came[j][i] = m; } } return best + c; }); }
     let i = K.stands ? (Math.round(at(rings[n - 1], nums[n - 1]) / D) + M) % M : sum.indexOf(Math.min(...sum)); const way = [i * D]; for (let j = n - 1; j; j--) { const m = came[j][i]; i = (i + m + M) % M; way.unshift(way[0] + m * D); }
-    for (let n = 0; n < 4; n++) for (let j = 1, was = way[0]; j < way.length - 1; j++) { const x = way[j]; way[j] = (was + 2 * x + way[j + 1]) / 4; was = x; }
-    nums.forEach((F, j) => { if (!j || (K.stands && j === n - 1)) return; const o = rings[j]; p['hand' + s].copy(o.h); put(o, way[j], p['fore' + s]); this.get(F, A + 3, q['hand' + s]); this.bend(s, o.wrist); this.put(F, A + 3, q['hand' + s]); this.mark(F, A + 7, put(o, way[j], v1, Math.max(o.rad, 0.12 * k))); });
+    for (let n = 0; n < 8; n++) for (let j = 1, was = way[0]; j < way.length - 1; j++) { const x = way[j]; way[j] = (was + 2 * x + way[j + 1]) / 4; was = x; }
+    const twist = (j) => { this.set(nums[j], W(j / S)); return this.r.twist(s); }, t0 = twist(0), t1 = K.stands ? twist(n - 1) : t0;
+    nums.forEach((F, j) => {
+      if (!j || (K.stands && j === n - 1)) return; const o = rings[j], glove = q['hand' + s]; p['arm' + s].copy(o.a); p['hand' + s].copy(o.h); put(o, way[j], p['fore' + s]); this.get(F, A + 3, glove); this.bend(s, o.wrist); this.mark(F, A + 7, put(o, way[j], v1, Math.max(o.rad, 0.12 * k)));
+      p['hand' + s].sub(this.fist(s, v1)); this.limb('arm', 'fore', 'hand', s, F, A + 7, ON.elbow, W(j / S)); this.bend(s, o.wrist); this.put(F, A + 3, glove.multiply(q1.setFromAxisAngle(v1.copy(this.r['kn' + s]).normalize(), t0 + (t1 - t0) * ss(j / (n - 1)) - this.r.twist(s))));
+    });
   }
   /** How long a way is, at every quarter of a step, in seconds for one who goes as fast as he may: T; and for one whose hands and feet are in a hurry: H. */
   measure(way) {

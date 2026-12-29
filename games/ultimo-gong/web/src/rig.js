@@ -128,7 +128,7 @@ export class Rig {
     this.reach = this.len.armL + this.len.foreL;
     // World anchors other systems read: centre of the head, solar plexus, knuckles.
     this.anchor = { head: V(), body: V(), fistL: V(), fistR: V() };
-    this.aim = { L: { p: V(), w: 0, solid: V(), head: V(), seen: 0, r: 0, wall: 0, held: 0, slip: 0 }, R: { p: V(), w: 0, solid: V(), head: V(), seen: 0, r: 0, wall: 0, held: 0, slip: 0 } };
+    this.aim = { L: { p: V(), w: 0, solid: V(), head: V(), seen: 0, r: 0, wall: 0, held: 0, slip: 0 }, R: { p: V(), w: 0, solid: V(), head: V(), seen: 0, r: 0, wall: 0, held: 0, slip: 0 } }; this.lies = false;
     this.plant = { L: { x: 0, z: 0, yaw: 0 }, R: { x: 0, z: 0, yaw: 0 } };
     this.root = { x: 0, z: 0, yaw: 0, mirror: 1 };
     this.spring = { hed: V(), spn: V(), pel: V() }; // additive reactions, set by the animator
@@ -270,9 +270,9 @@ export class Rig {
   commit() {
     const { p, q } = this;
     for (const s of ['L', 'R']) {
-      // Half way between collar bone and arm. Near half a turn both ways round are as short: it keeps the one it was on, or the shoulder would flip. Which one, only the picture before can say: the same arm comes as a quaternion or as its opposite.
-      const up = q['arm' + s], b = q['clav' + s], was = q['sho' + s]; let h = was.dot(b) * was.dot(up) < 0 ? -1 : 1; if (up.dot(b) * h < -0.3) h = -h;
-      was.set(b.x + h * up.x, b.y + h * up.y, b.z + h * up.z, b.w + h * up.w).normalize();
+      // Half way between collar bone and arm. Near half a turn both ways round are as short: it goes the one that is nearer to where it was, or the shoulder would flip. The arms of one who lies there have come to where they are by any way: from 139 degrees on his shoulders go less and less with them.
+      const up = q['arm' + s], b = q['clav' + s], sho = q['sho' + s], d = up.dot(b), h = this.lies ? Math.max(-1, Math.min(1, d / 0.35)) : Math.abs(d) < 0.3 ? Math.sign(sho.dot(b) * sho.dot(up)) || 1 : Math.sign(d);
+      sho.set(b.x + h * up.x, b.y + h * up.y, b.z + h * up.z, b.w + h * up.w).normalize();
       p['sho' + s].copy(p['arm' + s]);
       q['elb' + s].copy(q['arm' + s]).slerp(q['fore' + s], 0.5);
       p['elb' + s].copy(p['fore' + s]);
@@ -280,12 +280,7 @@ export class Rig {
       p['hip' + s].copy(p['thigh' + s]);
       q['kne' + s].copy(q['thigh' + s]).slerp(q['shin' + s], 0.5);
       p['kne' + s].copy(p['shin' + s]);
-      // Forearm twist: the part of the hand rotation around the forearm.
-      const axis = t1.subVectors(this.J['hand' + s], this.J['fore' + s]).normalize();
-      const rel = q1.copy(q['fore' + s]).invert().multiply(q['hand' + s]);
-      const d = rel.x * axis.x + rel.y * axis.y + rel.z * axis.z;
-      const ang = 2 * Math.atan2(d, rel.w), a = ang > Math.PI ? ang - 2 * Math.PI : ang < -Math.PI ? ang + 2 * Math.PI : ang;
-      q['twi' + s].copy(q['fore' + s]).multiply(q2.setFromAxisAngle(axis, a * 0.85));
+      const a = this.twist(s); q['twi' + s].copy(q['fore' + s]).multiply(q2.setFromAxisAngle(t1, a * 0.85));
       p['twi' + s].copy(p['hand' + s]);
       this.anchor['fist' + s].copy(this['kn' + s]).applyQuaternion(q['hand' + s]).add(p['hand' + s]);
     }
@@ -293,6 +288,11 @@ export class Rig {
     this.anchor.body.set(0, 0.02 * this.scale, 0.1 * this.scale).applyQuaternion(q.spineB).add(p.spineB);
     for (let i = 0; i < BONES.length; i++) this.bones[i].matrixWorld.compose(p[BONES[i]], q[BONES[i]], BONES[i] === 'chest' ? t2.set(1 + this.puff * 0.6, 1, 1 + this.puff * 1.6) : one);
     return this;
+  }
+  /** Forearm twist: the part of the hand rotation around the forearm, radians. t1: the forearm's axis. */
+  twist(s) {
+    const { q, J } = this, axis = t1.subVectors(J['hand' + s], J['fore' + s]).normalize(), rel = q1.copy(q['fore' + s]).invert().multiply(q['hand' + s]), a = 2 * Math.atan2(rel.x * axis.x + rel.y * axis.y + rel.z * axis.z, rel.w);
+    return a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a;
   }
   /** The middle of his head. */
   brow(out) { return out.set(0, 0.055, 0.03).multiplyScalar(this.scale).applyQuaternion(this.q.head).add(this.p.head); }
