@@ -35,6 +35,11 @@ export const settled = async (l, W, H) => {
   }
 };
 
+/** For whoever tries the pages with a finger: the scene behind them is drawn only when somebody is about to look (seen), because without a graphics card a picture of it takes a second and more, and all that time the page answers nobody. In the page, before anything else. */
+export const seldom = () => { let g; Object.defineProperty(window, 'gong', { configurable: true, get: () => g, set: (v) => { g = v; const s = v.stage, r = s?.render.bind(s); if (s) { s.auto = false; s.render = (...a) => { if (window.__see) r(...a); }; } } }); };
+/** One picture of the scene, as it is now. */
+export const seen = (p) => p.evaluate(() => { window.__see = true; try { window.gong.world?.render(); } finally { window.__see = false; } });
+
 /** In the page, before anything else: the career, chance that is always the same, a day that is always the same, and a clock that goes on when it is told. Whoever needs more puts it in __each, before every step, and __then, after it (awaited); __dice(n) throws chance again from n. */
 const before = (save) => {
   if (!location.protocol.startsWith('http')) return; localStorage.setItem('ultimo-gong', save); let s = 20261205; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; window.__dice = (n) => { s = n | 0; };

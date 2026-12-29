@@ -215,12 +215,13 @@ Non ancora provato: il server con conti e acquisti su internet, annunci, consens
 
 ## Licenze
 
-Vedi [CREDITS.md](CREDITS.md): c'è anche l'elenco di quello che resta da confermare. Nel gioco sono in **Impostazioni > Crediti e licenze**, con il testo di quelle che lo chiedono; delle librerie delle app c'è solo il nome, finché le macchine di GitHub non hanno detto la loro licenza.
+Vedi [CREDITS.md](CREDITS.md): c'è anche l'elenco di quello che resta da confermare. Nel gioco sono in **Impostazioni > Crediti e licenze**, con il testo di quelle che lo chiedono; delle librerie delle app c'è solo il nome, finché qualcuno non ci porta quello che le macchine di GitHub ne hanno letto: qui sotto c'è come.
 
 Le librerie delle due app non sono in questo progetto: le hanno sul disco solo le macchine che le costruiscono. Quando un'app è costruita, le macchine leggono che cosa ogni libreria dice di sé e lo scrivono negli avvisi del lavoro, dieci per ogni passo: gli ultimi sono la stessa cosa impacchettata, da rimettere insieme qui. Per portarlo nella pagina, da questa cartella:
 
 ```sh
-# gli avvisi di un lavoro di GitHub si leggono anche senza conto: COMMIT, CONTO e PROGETTO sono i tuoi, NUMERO è l'«id» del lavoro
+# gli avvisi di un lavoro di GitHub si leggono anche senza conto, quando il lavoro è finito: prima l'elenco è vuoto
+# COMMIT, CONTO e PROGETTO sono i tuoi, NUMERO è l'«id» del lavoro
 # il lavoro è «Build, unit tests, lint» per Android, «Build and test on …» per iPhone: di questi ce n'è uno per ogni Mac e dicono la stessa cosa, ne basta uno
 # se una parte è stata rifatta, lo stesso nome compare due volte: gli avvisi li ha quello con «annotations_count» più grande di zero
 curl -s "https://api.github.com/repos/CONTO/PROGETTO/commits/COMMIT/check-runs?per_page=100&filter=all"
