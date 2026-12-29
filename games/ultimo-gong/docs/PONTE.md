@@ -21,6 +21,7 @@ window.__oathHost = {
   insets: { t: 0, r: 0, b: 0, l: 0 },                // in pixel della pagina
   defaults: { blood: false },                        // valori di partenza delle opzioni, solo dove il salvataggio non ne ha
   heat: { k: 0, low: false },                        // quanto è caldo il telefono e se risparmia energia, solo con `heat` in caps
+  fell: 'crash' | 'memory' | 'gone',                 // solo se la pagina di prima è sparita davanti a qualcuno
 }
 ```
 
@@ -45,6 +46,18 @@ si apre**, ogni volta che si apre; da lì in poi parla l'evento `app.heat`.
 
 Il gioco se ne serve per alleggerire la grafica in tempo ([GRAFICA.md](GRAFICA.md)) e per il rapporto che il giocatore può copiare. Non lascia il telefono: non
 va nelle statistiche, nel salvataggio o a un server.
+
+`fell` c'è solo quando la pagina di prima è sparita da sola mentre l'app era davanti a qualcuno da almeno tre secondi: allora quella che si apre disegna una grafica
+più leggera e lo dice al giocatore ([GRAFICA.md](GRAFICA.md)). Una pagina fermata mentre l'app era in secondo piano, o appena tornata davanti, non conta: i telefoni lo
+fanno per abitudine. Vale **una volta**: resta finché una pagina ha detto `app.hello`, poi l'app lo toglie.
+
+| | iPhone, `webViewWebContentProcessDidTerminate` | Android, `onRenderProcessGone` |
+| --- | --- | --- |
+| `crash` | — | `didCrash()` vero: la pagina è caduta |
+| `memory` | — | `didCrash()` falso: l'ha fermata il telefono, di solito per riprendersi la memoria |
+| `gone` | sempre: iOS non dice il perché | — |
+
+Un'app di prima non lo dice: la pagina se ne accorge da sola, dove può. Un'app nuova che lo dice a una pagina di prima: non succede niente.
 
 ## 2. La busta
 

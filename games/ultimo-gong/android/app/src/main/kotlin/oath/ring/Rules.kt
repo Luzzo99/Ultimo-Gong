@@ -49,6 +49,10 @@ internal class Falls(private val most: Int = 3, private val within: Long = 60_00
     private val at = ArrayDeque<Long>()
     fun again(now: Long): Boolean { at.addLast(now); while (at.first() < now - within) at.removeFirst(); return at.size < most }
     fun forget() = at.clear()
+    companion object {
+        /** What the next page hears of it (docs/PONTE.md, `fell`), or null: only of a page that has gone in front of somebody. front: for how long the app had been in front, null if it was not. Of a page that was stopped in the background the app may hear only when it is in front again: in its first three seconds it says nothing. */
+        fun word(crash: Boolean, front: Long?): String? = if (front == null || front < 3000) null else if (crash) "crash" else "memory"
+    }
 }
 
 /** Says a thing only when it has changed, and not too often: what changes in between waits, and only the last of it goes out. */
