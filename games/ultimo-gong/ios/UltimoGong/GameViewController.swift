@@ -12,6 +12,9 @@ final class GameViewController: UIViewController {
     /// When the system has stopped the page lately, see webViewWebContentProcessDidTerminate.
     private var falls: [Date] = []
     private(set) var keyboard = false
+    #if DEBUG
+    private var rehearsal: Rehearsal?
+    #endif
 
     // Thumbs swipe right up to the edges: ask the system to wait for a second swipe.
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
@@ -49,6 +52,9 @@ final class GameViewController: UIViewController {
         _ = shell.heat.read() // the phone tells these two only to whoever has asked once
         center.addObserver(self, selector: #selector(warmer), name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
         center.addObserver(self, selector: #selector(warmer), name: .NSProcessInfoPowerStateDidChange, object: nil)
+        #if DEBUG
+        if Rehearsal.asked { rehearsal = Rehearsal(webView) { [weak self] in self?.call($0) } }
+        #endif
     }
 
     /// Here for the first time the edges of the window are known, and the page finds them right.
@@ -117,7 +123,7 @@ final class GameViewController: UIViewController {
         Logger(subsystem: "oath", category: "page").notice("hello, version \(version, privacy: .public) (\(build, privacy: .public))")
         #if DEBUG
         if !Self.light.isEmpty { webView.evaluateJavaScript("window.__oathCalm = true") }
-        call("hello")
+        said("hello")
         #endif
     }
 
@@ -127,11 +133,16 @@ final class GameViewController: UIViewController {
         CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName("oath.\(word)" as CFString), nil, nil, true)
     }
 
+    /// The tests hear it until they ask for something (Rehearsal.tell).
+    private func said(_ word: String) {
+        if let rehearsal { rehearsal.tell(word) } else { call(word) }
+    }
+
     /// In front again: the page is asked whether it is still there.
     private func rollCall() {
         guard begun else { return }
         webView.callAsyncJavaScript("return !!window.gong", arguments: [:], in: nil, in: .page) { [weak self] answer in
-            if case .success(let there) = answer, there as? Bool == true { self?.call("here") }
+            if case .success(let there) = answer, there as? Bool == true { self?.said("here") }
         }
     }
     #endif
@@ -142,6 +153,9 @@ final class GameViewController: UIViewController {
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.userContentController.add(MessageRelay(self), name: "gong")
         configuration.userContentController.add(MessageRelay(self), name: "oath")
+        #if DEBUG
+        if Rehearsal.career != nil { configuration.websiteDataStore = .nonPersistent() } // what the page remembers by itself: of whoever has played here it finds nothing, and leaves nothing to him
+        #endif
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = self
@@ -166,15 +180,20 @@ final class GameViewController: UIViewController {
         webView.load(URLRequest(url: BundledWeb.start))
     }
 
-    /// Only in a copy made to be tried, and only when the test that opens the app asks for it: a simulator draws with the processor, and with the picture of a real phone it has no time left for its own buttons.
+    /// Only in a copy made to be tried, and only when a test from outside asks for it: a simulator draws with the processor, and with the picture of a real phone it has no time left for its own buttons.
     private static let light: String = {
         #if DEBUG
-        if ProcessInfo.processInfo.environment["OATH_LIGHT"] != nil {
+        if Rehearsal.asked {
             // Once the page has said hello, a picture a second: opening is as in the real app, and then the processor is free for the test.
-            return """
+            // And none at all, with all that moves by itself stopped, while the test waits for the phone to turn, to close this app or to put another one in front: even a picture a second has kept it busy for half an hour.
+            return Rehearsal.script + """
 
             Object.assign(window.__oathHost.defaults, { quality: 1 });
-            { const draw = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => window.__oathCalm ? setTimeout(() => draw(f), 900) : draw(f); }
+            {
+              const draw = window.requestAnimationFrame.bind(window), kept = [], stop = new CSSStyleSheet(); let held = false; stop.replaceSync('*, *::before, *::after { animation-play-state: paused !important; }');
+              const next = (f) => (held ? kept.push(f) : draw(f)); window.requestAnimationFrame = (f) => (window.__oathCalm ? setTimeout(() => next(f), 900) : next(f));
+              window.__oathHold = (on) => { if (on === held) return; held = on; document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== stop).concat(on ? stop : []); if (!on) for (const f of kept.splice(0)) draw(f); };
+            }
             """
         }
         #endif

@@ -1,0 +1,115 @@
+import Foundation
+import XCTest
+
+/// The app seen from outside: what its tests have in common. They ask it for something with a word to the whole phone and it answers with another (Rehearsal.swift). Nothing is looked for inside the window: before it touches anything
+/// XCTest reads it, and a page that draws all the time does not let itself be read. How long each thing took is written, not judged: a simulator without a graphics card draws a picture a second, and takes minutes to put the first scene together.
+@MainActor
+class Outside: XCTestCase {
+    var app: XCUIApplication!
+    /// Whatever happens, nothing is waited for beyond this: who runs a test says how many minutes it has (ios/ci/outside.sh).
+    private var end = Date()
+    /// A folder of the Mac where that script is listening: the pictures are asked for there, and there the app writes its lines. A simulator can use the disk of the Mac.
+    private var mac: URL?
+    private var listened = true
+    private var names: [String] = []
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        let given = ProcessInfo.processInfo.environment
+        end = Date().addingTimeInterval(60 * (given["OATH_MINUTES"].flatMap { Double($0) } ?? 25))
+        mac = given["OATH_SHOTS"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+        app = XCUIApplication()
+        app.launchEnvironment["OATH_LIGHT"] = "1" // Rehearsal.asked
+        if let mac { app.launchEnvironment["OATH_NOTES"] = mac.appendingPathComponent("played.txt").path }
+    }
+
+    /// Whoever closes this copy finds a simulator that has nothing to draw.
+    override func tearDown() async throws {
+        tell("still")
+    }
+
+    // MARK: - Words
+
+    func tell(_ step: String) {
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName("oath.do.\(step)" as CFString), nil, nil, true)
+    }
+
+    /// Does something, and waits for a word that the app says to the whole phone.
+    private func heard(_ word: String, _ what: String, within seconds: TimeInterval, after act: () -> Void) -> Bool {
+        let heard = XCTDarwinNotificationExpectation(notificationName: "oath.\(word)"), start = Date()
+        act()
+        let there = XCTWaiter.wait(for: [heard], timeout: max(1, min(seconds, end.timeIntervalSinceNow))) == .completed
+        print("\(what): \(word) after \(Int(Date().timeIntervalSince(start))) s\(there ? "" : ", and it has not been said")")
+        return there
+    }
+
+    /// The same, for a word without which the test has failed.
+    @discardableResult
+    func hear(_ word: String, _ what: String, within seconds: TimeInterval, after act: () -> Void) -> Bool {
+        let start = Date(), there = heard(word, what, within: seconds, after: act), took = Int(Date().timeIntervalSince(start))
+        if !there {
+            picture("mai-\(word.components(separatedBy: ".").last ?? word)")
+            XCTFail("\(what): the page has not said \(word) after \(took) s. \(missing())")
+        }
+        return there
+    }
+
+    /// Asks the page for a step, and waits until it is there.
+    @discardableResult
+    func step(_ name: String, _ what: String, within seconds: TimeInterval) -> Bool {
+        hear("done.\(name)", what, within: seconds) { tell(name) }
+    }
+
+    /// Something that the phone itself has to do: turn, put another app in front, close this one. First the page stops drawing, and it stays so until it is asked for another step: a simulator that draws with its processor has let a test
+    /// wait for half an hour before it turned. If the page does not say that it is still, the phone is asked all the same.
+    func phone(_ what: String, _ act: () -> Void) {
+        _ = heard("done.still", "\(what), first the page keeps still", within: 60) { tell("still") }
+        let start = Date()
+        act()
+        print("\(what): the phone after \(Int(Date().timeIntervalSince(start))) s")
+    }
+
+    /// What the page was still waiting for: the app writes it when the step is given up.
+    private func missing() -> String {
+        tell("stop")
+        rest(3)
+        guard let mac, let text = try? String(contentsOf: mac.appendingPathComponent("played.txt"), encoding: .utf8) else { return "The log of the phone says what was missing (category play)." }
+        return text.components(separatedBy: "\n").last { $0.hasPrefix("NOT REACHED") } ?? ""
+    }
+
+    func rest(_ seconds: TimeInterval) {
+        _ = XCTWaiter.wait(for: [XCTestExpectation()], timeout: seconds)
+    }
+
+    // MARK: - Pictures
+
+    /// The phone as it is seen, island included: only the Mac can take it so, and what it takes is safe on its disk whatever happens to the test. Where it does not, the picture of XCTest, that has no island and is kept with the result.
+    func picture(_ wanted: String) {
+        let same = names.filter { $0 == wanted }.count
+        names.append(wanted)
+        let name = same == 0 ? wanted : "\(wanted)-\(same + 1)"
+        rest(1)
+        if taken(name) { return }
+        let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        picture.name = name
+        picture.lifetime = .keepAlways
+        add(picture)
+    }
+
+    /// The Mac is asked with a file, «name.ask», that goes away when the picture is there. One that weighs next to nothing is a black one.
+    private func taken(_ name: String) -> Bool {
+        guard listened, let mac else { return false }
+        let ask = mac.appendingPathComponent("\(name).ask"), shot = mac.appendingPathComponent("\(name).png"), limit = Date().addingTimeInterval(60)
+        listened = (try? Data().write(to: ask)) != nil
+        while listened, FileManager.default.fileExists(atPath: ask.path) {
+            rest(0.5)
+            listened = Date() < limit // nobody is there: not another minute for each picture
+        }
+        let there = listened && ((try? Data(contentsOf: shot))?.count ?? 0) > 100_000
+        if !there {
+            print("\(name): the Mac has not taken this picture, \(listened ? "it is empty" : "nobody answers there")")
+            try? FileManager.default.removeItem(at: shot) // its name is for the one that takes its place
+        }
+        return there
+    }
+}

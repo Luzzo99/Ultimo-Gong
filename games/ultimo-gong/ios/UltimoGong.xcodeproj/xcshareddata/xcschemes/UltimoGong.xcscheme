@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "465702AAD7A82F46962EC5862619311B"
+               BlueprintIdentifier = "AF5A31C27425BCC31BE49A7268F44648"
                BuildableName = "UltimoGong.app"
                BlueprintName = "UltimoGong"
                ReferencedContainer = "container:UltimoGong.xcodeproj">
@@ -30,7 +30,7 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "465702AAD7A82F46962EC5862619311B"
+            BlueprintIdentifier = "AF5A31C27425BCC31BE49A7268F44648"
             BuildableName = "UltimoGong.app"
             BlueprintName = "UltimoGong"
             ReferencedContainer = "container:UltimoGong.xcodeproj">
@@ -51,7 +51,7 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "14100AF9EFC4CFDCEB5E0524E5715793"
+               BlueprintIdentifier = "1CC17621B20B118E19CB1642C5E60D17"
                BuildableName = "UltimoGongUITests.xctest"
                BlueprintName = "UltimoGongUITests"
                ReferencedContainer = "container:UltimoGong.xcodeproj">
@@ -73,7 +73,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "465702AAD7A82F46962EC5862619311B"
+            BlueprintIdentifier = "AF5A31C27425BCC31BE49A7268F44648"
             BuildableName = "UltimoGong.app"
             BlueprintName = "UltimoGong"
             ReferencedContainer = "container:UltimoGong.xcodeproj">
@@ -93,7 +93,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "465702AAD7A82F46962EC5862619311B"
+            BlueprintIdentifier = "AF5A31C27425BCC31BE49A7268F44648"
             BuildableName = "UltimoGong.app"
             BlueprintName = "UltimoGong"
             ReferencedContainer = "container:UltimoGong.xcodeproj">

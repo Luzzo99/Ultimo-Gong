@@ -60,6 +60,13 @@ final class ShellTests: XCTestCase {
         XCTAssertThrowsError(try Metrics.event("a", Dictionary(uniqueKeysWithValues: (0..<26).map { ("k\($0)", $0) })))
     }
 
+    /// The test that plays from outside (UltimoGongUITests/PlayTests.swift) brings a career of its own. Unless it asks for it, none of that is there: the career is the one of whoever plays.
+    func testNobodyRehearsesByItself() {
+        XCTAssertFalse(Rehearsal.asked)
+        XCTAssertNil(Rehearsal.shell())
+        XCTAssertEqual(Rehearsal.script, "")
+    }
+
     private func shell(_ drawer: Drawer = Drawer()) -> Shell {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
