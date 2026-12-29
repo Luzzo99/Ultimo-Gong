@@ -61,9 +61,8 @@ jobs:
       - name: Playwright and its browser, what the server needs
         timeout-minutes: 15
         run: |
-          shell=; if [ "$BROWSER" = chromium ]; then shell=--only-shell; fi
-          get() { npm install --global --no-audit --no-fund "playwright@$PLAYWRIGHT" && playwright install --with-deps $shell "$BROWSER" && (cd server && npm ci --omit=dev --ignore-scripts --no-audit --no-fund); }
-          { get || { sleep 30; get; }; } 2>&1 | tee "$RUNNER_TEMP/said.txt"
+          get() { (cd server && npm ci --omit=dev --ignore-scripts --no-audit --no-fund); }
+          { tools/browser.sh "$BROWSER" && { get || { sleep 20; get; }; }; } 2>&1 | tee "$RUNNER_TEMP/said.txt"
           echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
 
       # Every size, also when one of before has gone badly. The limit is for one that hangs: a job that is cut says nothing.
