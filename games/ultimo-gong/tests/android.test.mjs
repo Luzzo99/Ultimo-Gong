@@ -266,6 +266,18 @@ test('it was the phone only if in the same moment programs of the phone stood st
   for (const f of tree('ci/').filter((x) => x.endsWith('.sh'))) execFileSync('bash', ['-n', fileURLToPath(new URL(f, APP))]);
 });
 
+test('when the screen has changed its size the photograph waits for a page as wide as it, and says so if it does not come', () => {
+  const t = fs.mkdtempSync(path.join(tmpdir(), 'oath-')), at = (f) => path.join(t, f), proof = read('ci/proof.sh'), of = (name) => proof.match(new RegExp(`^${name}\\(\\) \\{(?:.*\\}|[^]*?^\\})$`, 'm'))[0], W = 40, H = 80;
+  const screen = (wide) => { const b = Buffer.alloc(16 + W * H * 4, 17); b.writeUInt32LE(W, 0); b.writeUInt32LE(H, 4); for (let y = 0; y < H; y++) for (let x = 0; x < wide; x++) b.writeUInt32LE(0xff000000 + x * 65536 + y * 256, 16 + (y * W + x) * 4); return b; }; // as screencap gives it: width, height, two words more, then the points
+  fs.writeFileSync(at('narrow'), screen(28)); fs.writeFileSync(at('full'), screen(W)); fs.writeFileSync(at('adb'), '#!/bin/bash\nn=$(($(cat n) + 1)); echo $n > n; [ $n -lt $FROM ] && cat narrow || cat full\n', { mode: 0o755 });
+  const run = (FROM, left = 1000) => { fs.writeFileSync(at('n'), '0'); return spawnSync('bash', ['-c', `set -uo pipefail; sleep() { SECONDS=$((SECONDS + $1)); }; rest() { echo ${left}; }; alive() { :; }; note() { echo "$1 | $2"; }; ${of('reaches')}\n${of('filled')}\nfilled grande; echo "left: $?"`], { cwd: t, env: { ...process.env, PATH: `${t}:${process.env.PATH}`, FROM: String(FROM) }, encoding: 'utf8', timeout: 60_000 }).stdout; };
+  try {
+    assert.equal(run(1), 'grande | la pagina lo riempie\nleft: 0\n'); assert.equal(run(4), 'grande | la pagina lo riempie\nleft: 0\n'); assert.equal(fs.readFileSync(at('n'), 'utf8'), '4\n');
+    assert.match(run(1e6), /^grande \| dopo 12\d s la pagina non lo riempie ancora\n::warning::The shrunk app: 12\d s after [^\n]+\nleft: 0\n$/); assert.match(run(1e6, 60), /^grande \| dopo \d s la pagina non lo riempie ancora\n::warning::/); // nobody waits when the time is over
+  } finally { fs.rmSync(t, { recursive: true, force: true }); }
+  assert.match(proof, /; filled "[^"]+"; shot 23-/);
+});
+
 test('a frame counts from when it was wanted to when it was ready, and not by the time at which its line was written', () => {
   const at = (t, x, pid = 644) => `         ${(1798534960.196 + t).toFixed(3)}  ${pid}   751 ${x}`, still = (t, who) => at(t, `I WindowManager: ANR in Window{${who}}. Reason:Input dispatching timed out`), ours = `u0 ${P}/oath.ring.MainActivity`;
   const frame = (written, pid, ms, wanted, ready) => at(written, `I HWUI    : Davey! duration=${ms}ms; Flags=0, FrameTimelineVsyncId=81545, IntendedVsync=${Math.round(wanted * 1e9)}, Vsync=${Math.round(wanted * 1e9)}, FrameDeadline=0, FrameCompleted=${Math.round(ready * 1e9)}, DequeueBufferDuration=0`, pid);
