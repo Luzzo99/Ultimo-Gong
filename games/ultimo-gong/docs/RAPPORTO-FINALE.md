@@ -350,7 +350,7 @@ Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è cas
 | Prove automatiche per combattimenti, tocco, animazioni, collisioni, avversari, KO, rialzata, Monete, gemme, inventario, attrezzatura, allenamenti, carriera, negozio, salvataggi | sì × 15 | Cartella `tests/`: **<!-- prove -->1540 prove, 0 fallite** **[da rifare sulla versione finale]** |
 | Prove automatiche per pubblicità e acquisti | a metà × 2 | Ci sono, contro negozi e annunci finti |
 | Eseguite tutte, errori corretti | a metà | Quelle del computer sì, e [REGISTRO.md](REGISTRO.md) dice quali difetti hanno trovato. Una di quelle dell'app per iPhone è fallita, e la sua correzione non è mai stata provata: vedi sotto |
-| Versione di prova e versione da negozio costruite | a metà | Le costruiscono le macchine di GitHub (`.github/workflows/oath-android.yml`), quella da negozio con numeri inventati, senza firma e senza il controllo finale di Android per le versioni da negozio. L'ultima volta è andato tutto bene: 28 dicembre, versione `93bb5a8`, che non aveva ancora la grafica e le pagine nuove, i potenziamenti e la rialzata sul ring, l'incontro ripreso e i suoni nuovi. Il pacchetto per il negozio si costruisce, ma nessuno lo ha mai aperto. **[da rifare sulla versione finale]** |
+| Versione di prova e versione da negozio costruite | a metà | Le costruiscono le macchine di GitHub (`.github/workflows/oath-android.yml`), quella da negozio con numeri inventati, senza firma e senza il controllo finale di Android per le versioni da negozio. L'ultima volta è andato tutto bene: 28 dicembre, versione `93bb5a8`, che non aveva ancora la grafica e le pagine nuove, i potenziamenti e la rialzata sul ring, l'incontro ripreso e i suoni nuovi. Il pacchetto per il negozio si costruisce, e l'app che esce da uno fatto allo stesso modo si è aperta su un Android 16 simulato (29 dicembre, `3dfcbfc`). **[da rifare sulla versione finale]** |
 | Provata su dispositivi Android | a metà | Solo su telefoni simulati, con la stessa versione `93bb5a8`: su Android 16 l'app di prova si apre, si combatte per dieci secondi, si gira lo schermo e il gioco riparte con la carriera; su Android 7 dice di aggiornare il componente che manca. Nessun telefono vero |
 
 **Percentuale: 88%.** L'app per iPhone nel simulatore ha passato tutte le prove una volta, il 27 dicembre (`e64ddbb`). Il 28, sulla `93bb5a8`, è fallita due volte la stessa prova, quella che chiude e riapre l'app; il resto è passato. La causa probabile è il simulatore, che disegna senza scheda grafica. La correzione è scritta (`a1704a6`) ma non è mai stata provata: in sedici tentativi GitHub non ha dato un Mac.
@@ -363,7 +363,7 @@ Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è cas
 | 2. Codice organizzato | sì | [README.md](../README.md), «Cartelle» |
 | 3. Materiali e licenze documentati | a metà | [CREDITS.md](../CREDITS.md), con i suoi cinque punti aperti |
 | 4. App Android di prova | a metà | La prepara GitHub in una bozza che vede solo chi può scrivere nel progetto, di nome `oath-android-prova`. L'ultima è della versione `93bb5a8`, senza le novità elencate al capitolo 20 **[da rifare sulla versione finale]** |
-| 5. Pacchetto `.aab` per Google Play | no | Servono il nome definitivo, i numeri di AdMob e la tua chiave. Quello di prova, senza firma, si costruisce, ma nessuno lo ha mai aperto |
+| 5. Pacchetto `.aab` per Google Play | no | Servono il nome definitivo, i numeri di AdMob e la tua chiave. Quello di prova, senza firma, si costruisce. L'app che esce da un pacchetto fatto allo stesso modo si è aperta su un Android 16 simulato (29 dicembre, `3dfcbfc`) |
 | 6. Configurazione della versione da negozio | sì | `android/app/build.gradle.kts`, con le regole che la fermano se manca un dato |
 | 7. Prove automatiche | sì | Capitolo 20 |
 | 8. Istruzioni per installare e compilare | sì | [README.md](../README.md), [android/README.md](../android/README.md) |
@@ -390,7 +390,7 @@ Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è cas
 | Pubblicità integrata e provata | a metà | Integrata; mai provata con Google |
 | Acquisti integrati e provabili | a metà | Integrati; si possono provare quando ci sono i conti |
 | Nessun errore grave noto | a metà | Niente che fermi il gioco, che si sappia. La fluidità del tuo video non ha ancora una spiegazione; per la prova dell'app per iPhone che non passa c'è una causa probabile e una correzione mai provata |
-| Versione da negozio costruita | a metà | Con numeri inventati e senza firma, e nessuno l'ha mai aperta |
+| Versione da negozio costruita | a metà | Con numeri inventati e senza firma. Una fatta allo stesso modo si è aperta, ma solo su un Android 16 simulato |
 | Prove eseguite | a metà | Quelle del computer sì. Mancano i telefoni veri, e le due app con la versione di adesso |
 | Materiali e licenze verificati | a metà | Cinque punti da confermare |
 | Documenti e requisiti del negozio pronti | a metà | Bozze da confermare, immagini da fare |
