@@ -50,7 +50,7 @@ class Outside: XCTestCase {
         if !there {
             picture("mai-\(word.components(separatedBy: ".").last ?? word)")
             if Date() >= end { continueAfterFailure = false } // the test stops here: it would wait for nothing any more, and among the things that it would still ask the phone for there are some that nobody can interrupt
-            XCTFail("\(what): the page has not said \(word) after \(took) s\(Date() < end ? "" : ", and the minutes of this test are over"). \(missing())")
+            XCTFail("\(what): the page has not said \(word) after \(took) s\(Date() < end ? "" : ", and the minutes of this test are over"). \(missing(word))")
         }
         return there
     }
@@ -86,12 +86,17 @@ class Outside: XCTestCase {
         return step(way, "\(what), the whole phone", within: 60)
     }
 
-    /// What the page was still waiting for: the app writes it when the step is given up.
-    private func missing() -> String {
+    /// What the page was still waiting for: the app writes it when the step is given up. Two words are not the end of a step, «hello» and «here»: there it is asked for the title, only to hear how far it has come, or that it does not answer.
+    private func missing(_ word: String) -> String {
+        let paper = mac?.appendingPathComponent("played.txt"), read = { (paper.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "").components(separatedBy: "\n") }
+        if !word.hasPrefix("done.") {
+            tell("title")
+            rest(10)
+        }
+        let known = read().count // what was given up before is of another step
         tell("stop")
         rest(3)
-        guard let mac, let text = try? String(contentsOf: mac.appendingPathComponent("played.txt"), encoding: .utf8) else { return "The log of the phone says what was missing (category play)." }
-        return text.components(separatedBy: "\n").last { $0.hasPrefix("NOT REACHED") } ?? ""
+        return read().dropFirst(known - 1).first { $0.hasPrefix("NOT REACHED") } ?? "The log of the phone says what was missing (category play)."
     }
 
     func rest(_ seconds: TimeInterval) {
