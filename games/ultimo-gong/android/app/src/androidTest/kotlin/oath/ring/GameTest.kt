@@ -2,6 +2,7 @@ package oath.ring
 
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
+import android.graphics.Rect
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.Process
@@ -20,6 +21,7 @@ import androidx.webkit.WebViewFeature
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -206,7 +208,7 @@ class GameTest {
         }
         var out = if (left() < 90) "${Ask.NO} non c'era più tempo" else if (blocked != null) "${Ask.NO} $blocked" else once()
         if (lost && left() > 500) { Log.i(TAG, "$k once more: $out"); lost = false; out = "${once()}; è il secondo tentativo: la prima volta la pagina si è chiusa a metà" }
-        if (out.startsWith(Ask.NO)) unseen.add("$k. $what"); note("$k. $what", "${out.replace('|', '/').replace(Regex("\\s+"), " ")} (${since(t)} s)")
+        if (Ask.NO in out) unseen.add("$k. $what"); note("$k. $what", "${out.replace('|', '/').replace(Regex("\\s+"), " ")} (${since(t)} s)")
     }
     /** After something that did not go as it should: nothing of Google over the game, the game in front, and on its first page. */
     private fun tidy(g: Google, lost: Boolean = false) = runCatching {
@@ -228,7 +230,10 @@ class GameTest {
     private fun ready(kind: String) = heard().lastOrNull { it.startsWith("state $kind ") } == "state $kind true"
     private fun purse() = JSONObject(js(Ask.PURSE) as? String ?: throw AssertionError("the page does not say what is in the purse"))
     private fun saved() = runCatching { JSONObject(career.readText()).optInt("gems") }.getOrDefault(-1)
+    /** The room that the page leaves for the strip. It takes it back by itself, whatever the app does: what lies over it is in above(). */
     private fun strip() = (js("gong.host.banner.h") as? Number)?.toInt() ?: -1
+    /** Where the strip of Google lies over the page, less the room under it for the bar of the phone. Empty: nowhere. */
+    private fun above(): Rect = on { a -> val r = Rect(); (0 until a.root.childCount).map { a.root.getChildAt(it) }.firstOrNull { it !== a.page.view && it.isShown }?.let { if (it.getGlobalVisibleRect(r)) r.bottom -= it.paddingBottom else r.setEmpty() }; r }
     private fun drawn() = (js("gong.stage.r.info.render.frame") as? Number)?.toInt() ?: 0
     private fun consent() = JSONObject(js(Ask.CONSENT) as? String ?: throw AssertionError("the page does not say what was answered"))
 
@@ -241,9 +246,9 @@ class GameTest {
         }
         throw AssertionError("$what was touched three times, and nothing happens")
     }
-    /** Down and up in one breath: on a phone that is so slow two moments apart could be taken for a finger that stays there. It is given to the game alone, and can never fall on an advert. */
+    /** Down and up in one breath: on a phone that is so slow two moments apart could be taken for a finger that stays there. It is given to the game alone, and never where the strip lies over it: it cannot fall on an advert. */
     private fun tap(at: String) {
-        val (x, y) = at.split(' ').map { it.toFloat() }; val t = SystemClock.uptimeMillis()
+        val (x, y) = at.split(' ').map { it.toFloat() }; val ad = above(); assertTrue("a finger at $at would fall on the strip of Google", ad.isEmpty || on { y * it.root.height } < ad.top); val t = SystemClock.uptimeMillis()
         on { a -> for (act in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) { val e = MotionEvent.obtain(t - 60, if (act == MotionEvent.ACTION_DOWN) t - 60 else t, act, x * a.root.width, y * a.root.height, 0); e.source = InputDevice.SOURCE_TOUCHSCREEN; a.dispatchTouchEvent(e); e.recycle() } }
     }
 
@@ -252,15 +257,28 @@ class GameTest {
         js(Ask.HOME); val t = SystemClock.elapsedRealtime()
         while (true) { finger(".purse[data-a=prizes]", "the purse"); if (within(20) { spot(Ask.VIDEO).isNotEmpty() }) return; if (since(t) > seconds) throw AssertionError("after ${since(t)} s no video is offered"); finger(".head [data-a]", "the way back") }
     }
+    private var under = IntArray(0) // what was on the glass before the advert
+    private fun glass(part: Rect? = null): IntArray { val b = inst.uiAutomation.takeScreenshot() ?: return IntArray(0); return (if (part == null) Look.points(b) else Look.points(b, part)).also { b.recycle() } }
     /** From a finger on the button to the screen of Google over the game. n: how much the page had heard before. */
     private fun opens(g: Google, kind: String, button: String, what: String, n: Int) {
-        finger(button, what) { heard(n).any { it == "open $kind" || it.startsWith("no ") } || spot(button).isEmpty() }
+        under = glass(); finger(button, what) { heard(n).any { it == "open $kind" || it.startsWith("no ") } || spot(button).isEmpty() }
         until("the advert is open ($kind)", 40) { "open $kind" in heard(n) }; if (!within(20) { g.screen().isNotEmpty() }) Log.i(TAG, "$kind: it has no screen of its own")
     }
-    /** Its picture, as soon as something may be drawn, and once more when the words of Google can be read on it. */
+    /** Its picture, as soon as something may be drawn, and once more when the words of Google can be read on it. That the game has heard of an advert does not mean that there was one to be seen: in front there has to be a screen of Google, or its words, with something drawn on it, and not the page of before. If not, the row says so, and all the rest is tried all the same. */
     private fun shown(g: Google, name: String): String {
-        var word = ""; SystemClock.sleep(2500); picture(name); if (within(15) { word = g.says().firstOrNull { Google.LABEL.containsMatchIn(it) }.orEmpty(); word.isNotEmpty() }) { SystemClock.sleep(700); picture(name) }
-        Log.i(TAG, "$name: ${g.screen().substringAfterLast('.')}, ${g.says().take(24)}"); return if (word.isNotEmpty()) "sopra c'è scritto «$word»" else "la scritta «Test Ad» il programma non la legge: guardare la fotografia"
+        var at = ""; var word = ""; var plain = 100.0; var same = 0.0; var bare = true; SystemClock.sleep(2500); picture(name)
+        within(15) {
+            at = at.ifEmpty { g.screen().substringAfterLast('.') }; val l = g.label(); if (l != null) word = l.first; val b = inst.uiAutomation.takeScreenshot() ?: return@within false; val p = Look.points(b); plain = Look.plain(p); same = Look.same(p, under)
+            bare = plain >= Look.BARE && (l == null || Look.plain(Look.points(b, l.second)) >= Look.BARE); b.recycle(); word.isNotEmpty() && !bare && same < 90 // the words can be known to the phone and not be drawn
+        }
+        SystemClock.sleep(700); if (g.screen().isNotEmpty()) picture(name); Log.i(TAG, "$name: $at, ${g.says().take(24)}; ${"%.1f%% of one colour, %.1f%%".format(plain, same)} as before"); val read = if (word.isNotEmpty()) "sopra c'è scritto «$word»" else "la scritta «Test Ad» il programma non la legge"
+        return when {
+            at.isEmpty() && word.isEmpty() -> "${Ask.NO} per il gioco l'annuncio si è aperto, ma davanti non c'era nessuna schermata di Google; $read"
+            bare -> "${Ask.NO} l'annuncio si è aperto, ma la sua schermata era vuota, di un colore solo per il ${"%.1f".format(plain)}%; ${if (word.isEmpty()) read else "la scritta «$word» il telefono la conosce, ma non si vede"}"
+            same >= 90 -> "${Ask.NO} l'annuncio si è aperto, ma sullo schermo si vedeva ancora la pagina di prima; $read"
+            word.isEmpty() -> "$read: guardare la fotografia"
+            else -> read
+        }
     }
     /** Until Google gives the prize: the videos are not all as long. How many seconds. */
     private fun watched(n: Int): Long { val t = SystemClock.elapsedRealtime(); until("Google says that the video has been watched", 240) { on { it.ads.earned } || "close reward" in heard(n) }; return since(t) }
@@ -289,7 +307,7 @@ class GameTest {
         if (left() < 600) return note("annuncio in grande", "non fotografato: non c'era più tempo"); val p = Pretended(::shell); phone = p
         val how = runCatching {
             listen(); js(Ask.HOME); g.home(); js("${Ask.AGAIN};0"); asked("Google has answered as at the beginning"); if (!consent().getBoolean("can")) { g.allow(); js("${Ask.AGAIN};0"); asked("the page asks again, as if Google had said yes") }
-            prizes(60); val n = heard().size; p.screen(411, 914, 224); within(20) { js("devicePixelRatio>1") == true }; SystemClock.sleep(3000); opens(g, "reward", Ask.VIDEO, "«Guarda»", n); val label = shown(g, "h-annuncio-grande"); watched(n); closes(g, "reward", "h", n); "fotografato, vedi h-annuncio-grande; $label"
+            prizes(60); val n = heard().size; p.screen(411, 914, 224); within(20) { js("devicePixelRatio>1") == true }; SystemClock.sleep(3000); opens(g, "reward", Ask.VIDEO, "«Guarda»", n); val label = shown(g, "h-annuncio-grande"); watched(n); closes(g, "reward", "h", n); if (Ask.NO in label) "non fotografato: ${label.substringAfter(Ask.NO).trim()}" else "fotografato, vedi h-annuncio-grande; $label"
         }.getOrElse { Log.i(TAG, "large", it); tidy(g); "non fotografato: ${it.message.orEmpty().take(300)}" }
         p.screen(); note("annuncio in grande", how.replace('|', '/').replace(Regex("\\s+"), " "))
     }
@@ -318,7 +336,7 @@ class GameTest {
                 prizes(if (unseen.isEmpty()) 240 else 60); val was = purse(); val n = heard().size; val q = told().size; opens(g, "reward", Ask.VIDEO, "«Guarda»", n); val how = closes(g, "reward", "c$i", n, 2500); until("the page says how it ended", 60) { told(q).isNotEmpty() }; picture("c$i-dopo"); SystemClock.sleep(3000); val now = purse(); val words = told(q).joinToString(); if (words.startsWith("Preso")) { Log.i(TAG, "c: the prize was there before it could be closed"); continue }
                 assertEquals("nothing is paid", was.toString(), now.toString()); assertEquals("nor written", was.getInt("gems"), saved()); assertTrue("it is said: $words", "non è arrivato alla fine" in words); return@see "gemme ${was.getInt("gems")} → ${now.getInt("gems")}, video rimasti oggi ${was.getInt("left")} → ${now.getInt("left")}; la pagina ha detto «$words»; chiuso con: $how"
             }
-            "non provato: tutte e due le volte Google ha dato il premio prima che si potesse chiudere"
+            "${Ask.NO} tutte e due le volte Google ha dato il premio prima che si potesse chiudere"
         }
         see(g, "d", "KO: «Rialzati con un video»", no) {
             js(Ask.HOME); within(60) { ready("reward") }; ring(); picture("d1-incontro"); within(60) { ready("reward") }; js("(${Ask.DOWN})('p');0")
@@ -333,7 +351,8 @@ class GameTest {
             pages("the pages after the advert"); SystemClock.sleep(2500); picture("e3-dopo"); val f = drawn(); until("the game goes on", 60) { drawn() > f + 2 }; "${after}al ritorno dal secondo incontro si apre, si chiude con: $how, e il gioco va avanti alla pagina «${js("gong.host.page")}»; $label (contatore degli incontri messo a 2 dalla prova: i primi due non hanno annunci)"
         }
         see(g, "f", "striscia sotto una pagina ferma", no) {
-            js(Ask.HOME); finger("[data-a=rank]", "«Classifiche»"); until("the strip has come", 150) { strip() > 0 }; SystemClock.sleep(3000); val h = strip(); picture("f1-striscia"); ring(); SystemClock.sleep(1000); picture("f2-incontro"); assertEquals("no strip in a fight", 0, strip()); "sotto «Classifiche» è alta $h punti, in un incontro non c'è"
+            js(Ask.HOME); finger("[data-a=rank]", "«Classifiche»"); until("the strip has come", 150) { strip() > 0 && !above().isEmpty }; SystemClock.sleep(3000); val ad = above(); val h = (ad.height() / on { it.resources.displayMetrics.density }).roundToInt(); val bare = Look.plain(glass(ad)) >= Look.BARE; picture("f1-striscia")
+            ring(); SystemClock.sleep(1000); picture("f2-incontro"); assertEquals("no strip in a fight, for the page", 0, strip()); assertTrue("the strip lies over the fight: ${above()}", above().isEmpty); "${if (bare) "${Ask.NO} la striscia ha il suo posto, ma è vuota, tutta di un colore; " else ""}sotto «Classifiche» è alta $h punti, in un incontro non c'è"
         }
         see(g, "g", "modulo del consenso europeo") {
             js(Ask.HOME); g.europe(); js("${Ask.AGAIN};0"); if (!asked("Google has answered as to a phone in Europe")) { picture("g1-senza-modulo"); return@see "il modulo non si è aperto; Google ha risposto ${g.wrote("g begins")}; la pagina: ${consent()}" }

@@ -3,6 +3,7 @@ package oath.ring
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Instrumentation
+import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
@@ -58,6 +59,21 @@ internal fun watch(test: Thread = Thread.currentThread()) = thread(isDaemon = tr
     }
 }
 
+/** What a picture shows, for who cannot see it: whether anything is drawn there, and whether it is still what was there before. */
+internal object Look {
+    /** Its points, or those of a part of it. */
+    fun points(b: Bitmap, part: Rect = Rect(0, 0, b.width, b.height)): IntArray {
+        val x = part.left.coerceIn(0, b.width); val y = part.top.coerceIn(0, b.height); val w = part.right.coerceIn(x, b.width) - x; val h = part.bottom.coerceIn(y, b.height) - y
+        return IntArray(w * h).also { if (it.isNotEmpty()) b.getPixels(it, 0, w, x, y, w, h) }
+    }
+    /** How much of it is of one colour, in hundredths. Colours that nobody can tell apart are the same one. */
+    fun plain(p: IntArray): Double { if (p.isEmpty()) return 100.0; val n = IntArray(4096); for (c in p) n[(c shr 12 and 0xf00) or (c shr 8 and 0xf0) or (c shr 4 and 0xf)]++; return n.max() * 100.0 / p.size }
+    /** How much of it has not changed, in hundredths. */
+    fun same(p: IntArray, was: IntArray) = if (p.isEmpty() || p.size != was.size) 0.0 else p.indices.count { p[it] == was[it] } * 100.0 / p.size
+    /** From here on a screen is empty: on a black one the clock of the phone and the cross that closes leave 99.8 of one colour, on a white one ten words and a button 98. */
+    const val BARE = 99.5
+}
+
 /** What Google puts over the game: an advert, that has a screen of its own, or the form of the consent, that is a window over ours. Nothing here ever touches an advert: only the way back of the phone, and the buttons that say of themselves that they close. */
 internal class Google(private val inst: Instrumentation, private val shell: (String) -> String, private val aside: () -> Unit) {
     private fun <T> main(f: () -> T): T { var r: Result<T>? = null; inst.runOnMainSync { r = runCatching(f) }; return r!!.getOrThrow() }
@@ -75,6 +91,8 @@ internal class Google(private val inst: Instrumentation, private val shell: (Str
     }
     private fun words(n: AccessibilityNodeInfo): List<String> = listOfNotNull(n.text?.toString(), n.contentDescription?.toString(), n.viewIdResourceName?.substringAfterLast('/')).map { it.trim() }.filter { it.isNotEmpty() }
     fun says(): List<String> = nodes().flatMap { words(it) }.distinct().map { it.take(80) }
+    /** The words that say that it is a test advert, and where they are on the glass. */
+    fun label(): Pair<String, Rect>? = nodes().firstNotNullOfOrNull { n -> words(n).firstOrNull { LABEL.containsMatchIn(it) }?.let { w -> w.take(80) to Rect().also { n.getBoundsInScreen(it) } } }
 
     // ---- to close it -------------------------------------------------------------------------------------
     /** Presses what is called so: with the order that is given by who does not see the screen, or with a finger on the middle of it. Only something small, with a short name: a whole advert can be a button too. What it was called; null: there is nothing of the sort. */
