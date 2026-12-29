@@ -52,20 +52,40 @@ test('a tablet: what the first style sheet writes on a page is measured in lette
   for (const [who, least] of [[['.card b'], 24], [['.btn'], 28], [['.seg button'], 24], [['.note'], 20], [['.small'], 19], [['.tally .hd', '.tally span:nth-child(3n+2)', '.tally'], 20]]) for (const [W, H] of TABLETS) { const v = of(W, H, who, 'font-size'); if (v) assert.ok(px(v, W, H) >= least, `${who[0]} at ${W} by ${H}: ${v}`); }
 });
 /** How much of a plate that leans is free for words as high as that, in its middle: the slant takes from both sides. */
-const lean = (w, h) => w - 2 * 0.2126 * h / 2;
+const lean = (w, h) => w - 0.2126 * h;
 test('what is written on a plate keeps off its edges, on every glass', () => {
-  const M = T.online.market.shelves;
-  for (const [W, H] of [...STANDING, ...LYING]) {
-    const lies = W > H, page = lies ? 0.48 * W : W, side = lies ? 6 : 12, bare = of(W, H, ['.tl svg'], 'display') === 'none';
-    // the window of the online shop: two cards in a row; the packs: three
-    const card = (page - 12 - side) / 2, pad = px(of(W, H, ['.tl'], 'padding').split(' ')[3] || of(W, H, ['.tl'], 'padding').split(' ')[1], W, H), at = bare ? pad : pad + 30 + px(of(W, H, ['.tl'], 'column-gap'), W, H);
-    for (const [name] of Object.values(M)) assert.ok(at + big(name) * size(W, H, ['.tl b']) <= card - 4 - 3, `${name} on its card, ${W} by ${H}: ${(at + big(name) * size(W, H, ['.tl b'])).toFixed(0)} of ${card.toFixed(0)}`);
-    const pk = (page - 10 - (lies ? 6 : 10) - 8) / 3 - 12, z = size(W, H, ['.pk b']), one = px(of(W, H, ['.pk b svg'], 'width'), W, H) + px(of(W, H, ['.pk b'], 'gap'), W, H);
-    for (const sum of ['5.000', '15.000', '30.000', '75.000', '180.000', '500.000', '8.500']) assert.ok(big(sum) * z + one <= lean(pk, 20) - 2, `${sum} on its card, ${W} by ${H}: ${(big(sum) * z + one).toFixed(0)} of ${lean(pk, 20).toFixed(0)}`);
-    // the answers of a box of the shop: a long one takes two lines
-    const btn = page - 32 + 12, w = big(T.money.carry.leave) * size(W, H, ['.mk .btn', '.ways .btn', '.btn']); assert.ok(w <= lean(btn, 30) - 16, `the longest answer, ${W} by ${H}: ${w.toFixed(0)} of ${lean(btn, 30).toFixed(0)}`);
-    // who is at the end of a division, before the line of gold of his picture: the picture takes 46 parts of a hundred of the page
-    const desk = lies ? 0.55 * W : W, line = desk * 0.54, high = px(of(W, H, ['.boss5'], 'height'), W, H);
-    for (const nick of ALL.filter((f) => ['cemento', 'eclissi', 'grattacielo', 'leone', 'ultimo'].includes(f.id) || f.nick.length > 10).map((f) => f.nick)) { const l = 16 + big(nick) * size(W, H, ['.boss5 b'], { '--n': String(Math.max(8, nick.length)), '--room': of(W, H, ['.division .boss5'], '--room') || '54vw' }); assert.ok(l <= line + 0.2126 * high * 0.4 - 6 - 2, `${nick} before his picture, ${W} by ${H}: ${l.toFixed(0)} of ${line.toFixed(0)}`); }
+  const M = T.online.market.shelves, ends = ALL.filter((f) => ['cemento', 'eclissi', 'grattacielo', 'leone', 'ultimo'].includes(f.id) || f.nick.length > 10).map((f) => f.nick);
+  for (const [W, H] of [...STANDING, ...LYING, ...TABLETS]) {
+    const lies = W > H, u = W >= 700 && H >= 561 ? 1.4 : 1, page = lies ? 0.48 * W : W, l = 16, bare = of(W, H, ['.tl svg'], 'display') === 'none', fits = (what, w, room) => assert.ok(w <= room, `${what}, ${W} by ${H}: ${w.toFixed(0)} of ${room.toFixed(0)}`);
+    // The window of the online shop: two cards in a row, each with its drawing where there is room for it.
+    const card = (page - (l - 4 * u) - (lies ? 6 * u : l - 4 * u)) / 2, pad = of(W, H, ['.tl'], 'padding').split(' '), at = px(pad[3] || pad[1], W, H) + (bare ? 0 : 30 * u + px(of(W, H, ['.tl'], 'column-gap'), W, H));
+    for (const [name] of Object.values(M)) fits(`${name} on its card`, at + big(name) * size(W, H, ['.tl b']), card - 4 * u - 3 * u);
+    // The packs: three in a row, a sum and its sign.
+    const pk = (page - (l - 6 * u) - (lies ? 6 * u : l - 6 * u) - 8 * u) / 3 - 12 * u, one = px(of(W, H, ['.pk b svg'], 'width'), W, H) + px(of(W, H, ['.pk b'], 'gap'), W, H);
+    for (const sum of ['5.000', '15.000', '30.000', '75.000', '180.000', '500.000', '8.500']) fits(`${sum} on its card`, big(sum) * size(W, H, ['.pk b']) + one, lean(pk, 22 * u) - 2);
+    // The longest answer of a box of the shop.
+    fits(T.money.carry.leave, big(T.money.carry.leave) * size(W, H, ['.mk .btn', '.ways .btn', '.btn']), lean(page - 2 * l + 12 * u, 30 * u) - 16 * u);
+    // Who waits at the end of a division, before the line of gold of his picture: the picture takes 46 parts in a hundred of the page.
+    const line = (lies ? 0.55 * W : W) * 0.54 + 0.2126 * px(of(W, H, ['.boss5'], 'height'), W, H) * 0.4 - 6 * u;
+    for (const nick of ends) fits(`${nick} before his picture`, l + big(nick) * size(W, H, ['.boss5 b'], { '--n': String(Math.max(8, nick.length)), '--room': of(W, H, ['.division .boss5'], '--room') || '54vw' }), line - 2);
+    // The two buttons at the end of a fight with a video to see: the sum on the first, «Continua» on the second.
+    if (lies && H <= 560) { const all = 0.48 * (W - 2 * l) - px(of(W, H, ['.said, .sum', '.sum', '.result .sum'], 'gap') || '1rem', W, H), [a, b] = of(W, H, ['.result:not(.worked, .vs7) .sum:has(> .film7)'], 'grid-template-columns').split(' ').map(parseFloat), film = ['.result .sum:has(> .film7) > .film7', '.film7'], z = size(W, H, film), icon = px(of(W, H, ['.result .film7 svg', '.film7 svg'], 'width'), W, H), gap = px(of(W, H, film, 'gap') || '1rem', W, H);
+      fits('the film button', big(T.prizes.more(T.pt(1520))) * z + icon + gap, lean((all * a) / (a + b), 40) - 4); fits('the way on beside it', big(T.next) * size(W, H, ['.result .sum:has(> .film7) .row .btn', '.result .sum .btn', '.btn']), lean((all * b) / (a + b), 40) - 6); }
+    // «Sconfitta», the longest title: in its half of a page that lies, or it pushes the numbers out of the glass.
+    if (lies) fits(T.result.lose, big(T.result.lose) * size(W, H, ['.result .ttl'], { '--half': of(W, H, ['.result .ttl'], '--half') || '99vw' }), (W - 2 * l) * 0.52 - 22 * u);
   }
+});
+test('the online shop lying down: the way back, the title and what he owns stay on the page of the shop, not over the ring', () => {
+  const M = T.online.market, icon = ['.market .head .icon', '.head .icon'], w = (W, H, who, k, set) => px(of(W, H, who, k) || '0', W, H, set), MANY = +/\(dots\(c\) \+ dots\(g\)\)\.length > (\d+)/.exec(read('src/account.js'))[1]; // from how many figures on it is written small
+  for (const [W, H] of [...LYING, ...TABLETS.filter(([W, H]) => W > H)]) for (const [title, long] of [[M.title, ''], [M.bank.title, '.long']]) for (const [coins, gems] of [['0', '100'], ['9.000', '80'], ['900', '400'], ['4.250', '1.200'], ['12.400', '1.200'], ['120.400', '12.200']]) {
+    const many = (coins + gems).length > MANY, h2 = ['.head h2', '.market .head h2', ...(long ? ['.head h2.long', '.head h2.long:has(+ .wallet)', '.market .head h2.long:has(+ .wallet)'] : []), ...(many ? ['.market .head h2:has(+ .many)'] : []), ...(long && many ? ['.head h2.long:has(+ .wallet.many)', '.market .head h2.long:has(+ .wallet.many)'] : [])];
+    const own = ['.wallet', '.market .wallet', ...(many ? ['.wallet.many', '.market .wallet.many'] : []), ...(long ? ['.long + .wallet:not(.many)', '.long + .wallet.many'].filter((x) => /:not/.test(x) !== many).concat('.market .long + .wallet') : [])], sign = own.map((x) => `${x} svg`), in1 = own.map((x) => `${x} span`), side = (who, k) => w(W, H, who, `padding-${k}`) || px(of(W, H, who, 'padding').split(' ')[k === 'left' ? 3 : 1], W, H);
+    const all = w(W, H, icon, 'width') + big(title) * size(W, H, h2) + side(h2, 'left') + side(h2, 'right') + w(W, H, own, 'margin-left') + side(own, 'left') + big(coins + gems) * size(W, H, own) + w(W, H, own, 'gap') + 2 * (w(W, H, sign, 'width') + w(W, H, in1, 'gap')), room = 0.48 * W - 16 - 5; // its margin on the left, a hair on the right
+    assert.ok(all <= room, `«${title}» with ${coins} and ${gems}, ${W} by ${H}: ${all.toFixed(0)} of ${room.toFixed(0)}`);
+  }
+});
+test('over the ring: the words of the count have an edge of their own on a white canvas, in the letters of the bars; the round and its time stay together', () => {
+  for (const who of ['.rise h2', '.rise p']) assert.match(of(844, 390, [who], 'text-shadow'), /(^|, )0 0 [2-5]px #000(,|$)/, `${who}: a tight dark edge, all round`);
+  assert.match(RULES.filter((r) => r.sel.includes('#hud')).flatMap((r) => r.set).filter(([k]) => k === '--slab').at(-1)?.[1] || '', /var\(--disp\)/);
+  assert.doesNotMatch(T.result.at(3, '1:00'), / /, 'a space where the line may break');
 });
