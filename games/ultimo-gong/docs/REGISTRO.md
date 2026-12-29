@@ -178,7 +178,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
     lo seguiva perdeva la finale.
   - Sui telefoni più stretti, anche tenuti in orizzontale, i nomi lunghi non sono più tagliati: nei tabelloni, nelle divisioni, nella
     prima pagina e nella riga del prossimo incontro. In orizzontale si leggono fino in fondo anche i consigli di Ada prima di un incontro: i più
-    lunghi finivano sotto il menu.
+    lunghi finivano sotto il menu. E il nome del gioco, nella prima pagina, si vede intero: il menu ne copriva metà.
   - Prove: `tests/lastcup.test.mjs`, e per le misure delle pagine `tests/pages.test.mjs`. Vedi [fase 8](FASE-8.md#lultimo-torneo).
 - **Telefoni Android veri, prestati da Google**: la copia di prova per Android sa giocare da sola quando glielo chiede Firebase Test Lab, per avere finalmente immagini al
   secondo, memoria, tempi di apertura e temperatura su telefoni di forza diversa (capitolo 18 del tuo documento). Tre prove: un incontro, la sala
