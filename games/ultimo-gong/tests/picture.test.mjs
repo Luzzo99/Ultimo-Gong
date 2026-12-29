@@ -136,6 +136,10 @@ test('edges are smoothed only where the picture is sharpened, only on what is ne
   assert.equal(TIERS[0].sharp, 0); const at = FINAL.indexOf('uSharp > 0.0'), use = FINAL.indexOf('uEdge * clamp(here.a'); assert.ok(at > 0 && use > at, 'inside the taps of the sharpening'); assert.ok(FINAL.indexOf('if (edge > 0.0)') > use, 'and its own taps only on an edge');
 });
 
+test('«Minima» has the colours of every other picture: its last pass reads the scene once and nothing else, and from there on it is the same', () => {
+  const least = FINAL.replace(/#ifndef LEAST\n([\s\S]*?)#endif\n/, ''), from = (t) => t.slice(t.indexOf('c *= 1.0 + uFlash')), main = least.slice(least.indexOf('void main')); assert.ok(least.length < FINAL.length - 2000, 'the part that it leaves out'); assert.ok(from(least).includes('c = aces(c)') && from(least).length > 500); assert.equal(from(least), from(FINAL));
+  assert.deepEqual([main.match(/\bsrc\(/g).length, /texture2D|uSharp|uEdge|uBloom|uSoft|uShift|uZoom/.test(main)], [1, false], 'one look at the scene for each point');
+});
 test('the coloured fringe of a hit touches only what is far behind: neither who boxes, nor the ropes, nor what is written on the canvas', () => {
   const l = FINAL.split('\n').find((q) => /float split/.test(q)); assert.match(l, /uShift/); assert.match(l, /smoothstep\(-0\.26, -0\.10, d\.y\)/, 'not over the canvas'); assert.match(l, /1\.0 - clamp\(here\.a, 0\.0, 1\.0\)/, 'not on what is near'); assert.equal(FINAL.split('uShift').length, 3, 'nowhere else');
 });

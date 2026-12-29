@@ -8,6 +8,8 @@ export const EXTRA = { value: 0 };
 export const BOUNCE = { value: new THREE.Color(0, 0, 0) };
 /** What is drawn first covers what comes after, and what is covered costs nothing: near things first. */
 export const ORDER = { boxer: -20, ring: -19, floor: -18, crowd: -17, hall: -16, boards: -15, far: -14 };
+/** The least picture is being drawn («Minima», see stage.js): whoever puts together a boxer from here on takes the light body, a few layers of hair and a small face, and whoever paints a large sheet for a place paints it at half its size (half). */
+export const LEAST = { on: false, get half() { return this.on ? 0.5 : 1; } };
 /** Things that only cast a shadow live on this layer: the main lamp sees it, the camera does not. */
 export const SHADE = 1;
 

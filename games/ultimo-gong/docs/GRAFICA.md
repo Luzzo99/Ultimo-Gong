@@ -95,7 +95,7 @@ Due persone hanno giocato e scritto trenta cose brutte da vedere. Ognuna è stat
 | **Manifesto dell'incontro** | Mostrava un pugile di serie coi guantoni rossi | Mostra il pugile che hai creato, con quello che indossa |
 | **Colpo firma** | Una fascia nera copriva la faccia dell'avversario | Il nome sta in alto, sopra le teste; la spiegazione sta in basso, dove compaiono i consigli |
 | **Colpo speciale** | Il pugile davanti copriva quello che colpiva | L'inquadratura è di lato: si vedono tutti e due |
-| **Conto e rialzata** | Il numero stava accanto alla testa di chi aspetta e si sovrapponeva a «Si rialza». I piedi affondavano nel telo. A volte chi aspetta copriva chi era a terra | Il numero sta tra le barre e sparisce quando lui si alza. Piedi e ginocchia poggiano sul telo. Chi aspetta va dove non copre nessuno, anche col telefono in orizzontale |
+| **Conto e rialzata** | Il numero stava accanto alla testa di chi aspetta e si sovrapponeva a «Si rialza». I piedi affondavano nel telo. A volte chi aspetta copriva chi era a terra | Il numero sta tra le barre e sparisce quando lui si alza. Piedi e ginocchia poggiano sul telo. Chi aspetta va dove non copre nessuno, anche col telefono in orizzontale. Dal 29 dicembre è nuovo anche il movimento: [rialzarsi dal tappeto](#rialzarsi-dal-tappeto-29-dicembre) |
 | **Montante** | Il guantone si fermava sotto il mento | Arriva al mento |
 | **Segni sul viso** | Macchie rosse rotonde | Lividi leggeri e tagli sottili; se il sangue è spento, nessun taglio |
 | **Vittoria** | Polsi girati di 150 gradi | Al massimo 51 |
@@ -111,8 +111,8 @@ Lasciati così, con il motivo:
 
 - **Primissimo piano della testa** (solo nella pagina in cui crei il pugile): un bordo a righe nei capelli, le righe della barba e un punto scuro sotto il
   mento. È il materiale che costa di più vicino alla telecamera e correggerlo rischia di farlo formicolare durante l'incontro.
-- **Conto col telefono in orizzontale**: circa sei volte su cento la testa di chi è a terra resta vicina al bordo basso. Quando dietro ci sono le corde
-  la telecamera guarda ancora da sopra la spalla di chi aspetta, che quindi sembra molto più grande.
+- **Conto vicino alle corde**: la telecamera guarda ancora da sopra la spalla di chi aspetta, che quindi sembra molto più grande. La testa di chi è a
+  terra vicina al bordo basso, invece, è stata corretta il 29 dicembre.
 - **Corsa sugli schermi più piccoli**: la scritta «CORRI!» passa per un momento sulla testa del pugile.
 
 Prove in `tests/touches.test.mjs`.
@@ -174,6 +174,59 @@ File: `web/src/entrance.js` (la camminata e le inquadrature), `still.js` (chi st
 `moments.js`, `arena.js`, `halls.js`, `crowd.js`, `skin.js`, `venue.js`, `app-ring.js` e `main.js`. Prove in `tests/entrance.test.mjs`: l'incontro vero, senza immagini, con il più piccolo
 contro il più grande, due mancini e due pugili qualunque, sera normale e grande serata. Le correzioni del 29 dicembre sono in `tests/evening.test.mjs`; i fili che un'altra
 modifica potrebbe staccare, dal menu all'incontro, in `tests/wires.test.mjs` e `tests/start.test.mjs`.
+
+### Rialzarsi dal tappeto, 29 dicembre
+
+![Prima il corpo si alzava tutto insieme, senza appoggiarsi a niente; adesso un gomito, due guantoni e un ginocchio, la spinta. Durante il conto il corpo segue la barra](img/rialzata.jpg)
+
+Non è ancora online: è nella versione di lavoro. Le regole dell'incontro non sono cambiate: il conto, la barra e il secondo e mezzo per rialzarsi sono
+quelli di prima.
+
+| | Prima | Adesso |
+| --- | --- | --- |
+| **Come si rialza** | Il corpo si alzava tutto insieme, rigido come un'asse, senza appoggiarsi a niente, e un attimo dopo era già accovacciato. La testa arrivava a 9 metri al secondo | Qualcosa poggia sempre sul telo: un gomito o un guantone, poi due guantoni e un ginocchio. Lì resta un momento, alza la testa verso l'altro e spinge con le gambe. Le braccia gli girano attorno, senza passare nella testa o nel busto e senza piegarsi dietro la schiena. La testa non supera i 2,4 metri al secondo |
+| **Com'è caduto** | Un movimento solo, comunque fosse messo | Sulla schiena tira su le ginocchia e si gira dove ha più spazio, lontano dalle corde. Sul fianco parte da metà strada. A faccia in giù mette i guantoni sotto le spalle e spinge. Se un braccio è rimasto sotto il corpo, prima lo tira fuori |
+| **Mentre l'arbitro conta, tu** | Fermo, anche con la barra quasi piena | Il corpo segue la barra: la testa e una mano, un gomito, poi il busto sopra il braccio. Se la barra scende, ricadi. Quando ce la fai ti alzi da dove sei arrivato |
+| **Mentre l'arbitro conta, l'avversario** | Fermo | Muove la testa, una mano, una gamba. Lo fa allo stesso modo, che poi si alzi o no: si capisce solo nell'ultimo secondo. Dal vivo contro un amico non si capisce nemmeno lì |
+| **KO tecnico, fine dell'incontro** | Fermo | Fermo |
+| **La telecamera del conto** | In orizzontale le scritte, il bordo o chi aspetta nascondevano la testa di chi è a terra in più di metà delle cadute | In una su nove finché è sdraiato, in nessuna quando si è tirato su. In verticale in una su cento, e solo finché è sdraiato |
+| **La telecamera della rialzata** | In orizzontale chi aspetta gli passava davanti quasi una volta su cinque | Mai: quando la telecamera, volando al suo posto, lo perderebbe, c'è un taglio |
+
+Come funziona: quando è fermo a terra il gioco guarda com'è messo. Conta dove guarda il petto, quale lato è sotto, dove sono le braccia, quanto i piedi sono
+lontani dal bacino e quanto sono vicine le corde. Da lì prepara una volta sola la strada fino alla guardia, a piccoli passi, e a ogni passo controlla che niente
+affondi nel telo, che il peso stia sopra quello che poggia e che un guantone non entri nel corpo. I guantoni gli girano attorno per la via più corta. Per i
+gomiti prova 48 posizioni a ogni passo e tiene la strada più da uomo: non dietro la schiena, non attraverso il corpo, non più in alto della spalla e del
+guantone se può farne a meno, senza scatti. Dopo, a ogni immagine, mostra soltanto il punto raggiunto. Per questo a 20, 60 o 120 immagini al secondo si vede la
+stessa cosa (in poche cadute su cento un braccio prende un'altra strada, buona anche quella), e un incontro ripreso a metà del conto continua allo stesso modo.
+Nella sfida dal vivo, se la notizia del conto arriva tardi, chi è a terra si affretta un po' invece di saltare da una posizione all'altra.
+
+Misurato su 96 cadute e 240 rialzate: quattro pugni, due lati, tre forze, quattro corpi molto diversi, destri e mancini, in mezzo al ring, vicino alle
+corde e all'angolo. C'è sempre qualcosa che poggia. Niente entra nel telo più di 2 centimetri: prima succedeva in 188 rialzate su 192, fino a 15
+centimetri. Un guantone o un avambraccio preme nella testa, nel busto o in una gamba al massimo 6 centimetri, per un momento. Vale anche per tutti gli altri
+pugili del gioco e per gli otto corpi più estremi che si possono creare. Le telecamere sono state misurate su 320 cadute per ognuno dei due pugili, a 390x844
+e a 844x390, metà in mezzo al ring e metà vicino alle corde.
+
+Costo: preparare la strada occupa due o tre immagini per caduta, quando lui è fermo a terra e quando comincia ad alzarsi. Di solito sono 7 millesimi di
+secondo ognuna su questo computer, che intanto faceva altro; le più lente 25. La prima volta è più lenta, perché quel codice non è mai stato eseguito:
+erano da 27 a 32 millesimi. Per questo, mentre si vede il manifesto dell'incontro, un pugile cade e si rialza una volta senza che nessuno lo veda: lì costa
+poco più di un decimo di secondo, e la prima caduta scende a una decina di millesimi. Su un telefono lento può valere una o due immagini, non misurato. Tutte
+le altre immagini costano come prima, e non c'è niente di nuovo da caricare.
+
+Resta così, con il motivo:
+
+- Un secondo e mezzo per rialzarsi è poco per un uomo vero, ma è una regola dell'incontro. Per questo le mani e i piedi vanno svelti, fino a 5 metri al
+  secondo. Chi riempie la barra mentre sta ancora cadendo può alzarsi più in fretta: due volte su millecinquecento la testa ha superato in modo netto i 2,4
+  metri al secondo, fino a 2,8, e una di quelle volte una gamba ha toccato i 7.
+- Su millecinquecento rialzate a caso, con tutti i pugili e in ogni punto del ring, resta qualche braccio imperfetto per meno di un secondo. In due un guantone
+  entra nella testa o nel fianco fino a 13 centimetri. In altre due un avambraccio rimasto sotto il corpo ne esce attraverso il fianco. In una dozzina il
+  polso che lo regge si piega troppo, e in altrettante un gomito va un po' troppo indietro.
+- In verticale la telecamera del conto sta vicina, come prima: la testa è sempre nell'immagine, le gambe spesso no. Vicino alle corde chi si è tirato su entra
+  tutto nell'immagine in 223 cadute su 320, prima in 106, ma è un po' più piccolo di prima. In mezzo al ring in 99 su 320, prima in 64.
+- In orizzontale «RIALZATI!» copre ancora la testa di chi è sdraiato circa una volta su nove.
+- L'ultimo tratto, dal ginocchio alla guardia, è quello di prima: andava bene.
+
+**Mai visto su un telefono.** File: `web/src/getup.js` (nuovo: guarda com'è caduto e prepara la strada), poche righe in `anim.js`, `poses.js`,
+`rig.js`, `ragdoll.js`, `bout.js` e `camera.js`. Prove in `tests/getup.test.mjs`, su cadute vere e sull'incontro vero: con il movimento di prima falliscono.
 
 ### Che cosa non va ancora, o non si sa
 
@@ -338,13 +391,128 @@ e due volte, o mai; con le immagini di sempre e con una al secondo.
 striscia della pubblicità e la piantina della telecamera nelle opzioni. Prove in `tests/turn.test.mjs`, con un browser finto che annuncia il giro in sette modi,
 giusti e sbagliati.
 
+## Se il telefono si blocca, 29 dicembre 2026
+
+La richiesta: «Se il telefono si blocca si può passare ad una grafica inferiore». Un telefono lento il gioco lo aiutava già. Di uno che si blocca non si accorgeva: riapriva con la stessa
+grafica, e poteva bloccarsi di nuovo nello stesso punto. Questa parte non è ancora online. **È provata con blocchi provocati nel browser, mai su un telefono vero.**
+
+| Che cosa succede | Prima | Adesso |
+| --- | --- | --- |
+| **L'immagine si ferma mentre giochi** | L'incontro andava avanti dietro uno schermo fermo, e l'avversario continuava a colpire | L'incontro si ferma e viene messo da parte. Si legge «L’immagine si è fermata. Riparto da solo, la carriera è salva.», e dopo tre secondi al massimo il gioco riparte |
+| **La pagina si chiude da sola** | Alla riapertura, tutto come prima | Alla riapertura la grafica è più leggera di un passo |
+| **Succede di nuovo entro dieci minuti, o prima che si riveda il titolo** | Come sopra | Si va subito alla grafica Minima |
+| **Si blocca anche con la Minima** | | Non riparte all'infinito: dice com'è andata e che cosa si può provare, e ricomincia quando tocchi lo schermo |
+| **Il browser non vuole più disegnare in 3D** | «Questo dispositivo non riesce a mostrare la grafica 3D», come se il telefono fosse troppo vecchio | Dice di chiudere del tutto il browser e di riaprirlo |
+
+Dopo un blocco la pagina principale lo dice, una volta: «L’ultima volta il gioco si è bloccato. Adesso la grafica è più leggera.», con «Va bene», «Rimetti com’era» e, se c'è un incontro della carriera
+lasciato a metà, «Riprendi l’incontro»: un tocco e si torna sul ring, in pausa. Quando si è fermata l'immagine, con la stessa vita, lo stesso tempo e lo stesso conto. Quando è
+sparita la pagina intera, dall'ultimo gong o dall'ultimo atterramento: il gioco non ha avuto il tempo di scrivere altro, e quello che è venuto dopo si rigioca. Se c'è altro da dire, aspetta la volta dopo.
+Le parole sull'immagine ferma si leggono di solito su uno schermo nero: insieme alla scheda grafica il browser toglie anche l'ultima immagine (visto in Chrome e nel motore di Safari).
+Contro un amico non si ferma e non si aspetta niente: la pagina si riapre subito, perché il server concede dieci secondi per farsi risentire e venti in tutto.
+
+### I tre passi, e quando si torna indietro
+
+| Passo | Che cosa si vede | Quando |
+| --- | --- | --- |
+| 1 | Mai sopra il livello 2 | Il gioco si è bloccato mentre disegnava il livello 3 o 4 |
+| 2 | Livello 1, con la pelle più piccola | Si è bloccato al livello 2 |
+| 3 | **Minima** | Si è bloccato al livello 1, oppure due volte di seguito, a qualunque livello |
+
+- **La grafica torna piena da sola.** Tre visite finite bene, ognuna con almeno tre minuti di gioco nella scena che si era bloccata (sul mappamondo e all'apertura contano i minuti in tutto), e un passo
+  viene restituito, in prova. Se si blocca di nuovo proprio lì, quel passo resta chiuso fino alla prossima versione del gioco: potremmo aver corretto la causa.
+- **Chi sceglie comanda.** Toccare la qualità in Impostazioni riporta tutto a zero. «Alta» resta scritta anche dopo un blocco, e una riga sotto dice perché quello che si vede è più leggero.
+- **Chi non si è mai bloccato non vede niente di tutto questo**, e la sua immagine non cambia di un punto.
+
+### Che cosa conta come blocco
+
+Mentre giochi, ogni cinque secondi e a ogni cambio di scena la pagina lascia un segno sul telefono; quando se ne va come si deve lo toglie. Se alla riapertura il segno c'è ancora, qualcosa è andato storto.
+
+| Conta | Non conta |
+| --- | --- |
+| La scheda grafica che smette di disegnare mentre guardi | La stessa cosa dietro un'altra app, o nei primi tre secondi dopo il ritorno: gli iPhone lo fanno per abitudine. Appena aperto il gioco, la prima volta non conta; la seconda nello stesso minuto sì |
+| L'app che dice «la pagina di prima è sparita» ([PONTE.md](PONTE.md)) | Chiudere, ricaricare, andare alla schermata Home, una versione nuova, l'app dimenticata per un'ora |
+| Un segno rimasto mentre la scena si preparava, o nei suoi primi 20 secondi; con le immagini in forte ritardo; con la stessa scheda che si riapre entro 20 secondi | Un'altra scheda del gioco che è ancora aperta |
+| Fuori da iPhone e iPad, anche ogni altro segno rimasto | Su iPhone e iPad un segno rimasto e nient'altro: chi butta via l'app dall'elenco può farlo senza che la pagina lo senta. Finisce solo nel rapporto, «Chiuso senza saluto» |
+
+Nessuno sa **perché** un telefono si blocca, e il gioco non fa finta di saperlo: dice quello che ha visto. In **Impostazioni › Prova di fluidità** il rapporto elenca gli ultimi cinque blocchi (quando, in che
+scena, con che grafica, come se n'è accorto) e dice con che grafica sta disegnando adesso. È la cosa da copiare e mandare se succede.
+
+### La grafica Minima
+
+![Minima a sinistra, Leggera a destra: un incontro, un atterramento, la palestra](img/minima.jpg)
+
+Ci si arriva da soli al passo 3, oppure a mano: **Impostazioni › Grafica**, nell'ordine Auto, Minima, Leggera, Alta. Niente ombre portate, niente aloni e niente sfocato, bordi a scalini, corpi e visi più
+leggeri, pubblico, pareti e divise a metà definizione. Restano i colori, il tappeto intero e l'ombra sotto le scarpe e sotto chi è a terra: senza, i pugili sembrano sospesi. Punta a 60 immagini al secondo e, se il
+telefono non le tiene, a 30 tutte uguali.
+
+390 × 844 a tre punti per lato. La memoria è quella che il gioco chiede alla scheda grafica, contata pezzo per pezzo (`node tools/card_weight.mjs`):
+
+| Memoria della scheda, MB | Minima | Leggera | Auto (livello 3) | Alta (livello 4) |
+| --- | --- | --- | --- | --- |
+| Menu | 74 | 160 | 262 | 300 |
+| Un incontro | 74 | 243 | 372 | 410 |
+| Palestra | 52 | 201 | 328 | 366 |
+| Mappamondo | 36 | 160 | 255 | 293 |
+| Disegni per ogni immagine in un incontro | 28 | 45 | 47 | 47 |
+| Programmi grafici in un incontro | 44 | 56 | 58 | 58 |
+
+| Tempo di un'immagine, con la Leggera a 100 (computer senza scheda grafica) | Minima | Leggera | Auto | Alta |
+| --- | --- | --- | --- | --- |
+| Menu | 50 | 100 | 263 | 501 |
+| Un incontro | 50 | 100 | 213 | 328 |
+| Palestra | 54 | 100 | 246 | 391 |
+| Mappamondo | 73 | 100 | 343 | 661 |
+
+Rifatto sulla versione finale, solo Minima e Leggera, su un computer occupato da altri lavori: 52, 53, 38 e 74. Sul mappamondo il guadagno è piccolo perché lì c'era già poco da togliere.
+
+Aprire il gioco, dalla pagina vuota al titolo, sei volte per ogni scelta, a turno, sullo stesso computer senza scheda grafica (valore di mezzo): Auto 13,0 secondi, Leggera 11,4, Minima 8,7. Con la
+Minima è più di un terzo di lavoro in meno. Chi non si è mai bloccato non aspetta più di prima: con la versione di prima 13,3 secondi, con questa 12,9 (sette volte ciascuna).
+
+Chi sceglie la Minima a mano, o la lascia, vede subito le ombre, i bordi e i punti cambiare; pelli e pareti cambiano alla prossima apertura, e la riga sotto la scelta lo dice. Nel salvataggio è scritta come
+«Leggera» più una parola: una versione di prima del gioco legge Leggera, e tornando indietro non si rompe niente.
+
+### Poca memoria
+
+- **Primo avvio.** Un telefono Android dice alla pagina quanta memoria ha. Con 2 GB si parte dal livello 2 e con 1 GB dal livello 1, sempre con la pelle più piccola; si sale se il telefono regge, mai fino al
+  livello 4. Solo con Grafica su Auto, e solo dove il gioco non aveva ancora misurato niente. In Impostazioni una riga lo dice, e una scelta a mano vale di più. Un iPhone non lo dice, e parte come sempre.
+- **Quello che non è sullo schermo.** Il gioco tiene pronti sulla scheda grafica anche il menu e la palestra mentre combatti, così i passaggi sono immediati. Su un telefono che si è bloccato, o con poca
+  memoria, o con la Minima, quelle immagini lasciano la scheda e tornano quando servono. In un incontro al passo 1 sono 228 MB invece di 372, al passo 2 sono 164. L'immagine è la stessa; tornando nel menu può
+  esserci una breve attesa. Su tutti gli altri telefoni resta com'era.
+
+### Che cosa resta sul telefono
+
+Il passo, gli ultimi blocchi e il segno delle pagine aperte. Non sono nella carriera, perché la carriera viaggia e il telefono no, e **non vengono mandati a nessuno**. Stanno in due posti del browser,
+e il motivo è misurato: Chrome scrive su disco quello che una pagina salva solo dopo un po', e se il browser intero viene chiuso di colpo otto secondi dopo non c'è ancora. Il secondo posto scrive subito.
+Se il segno di ogni cinque secondi stesse insieme alla carriera, sarebbe la carriera a non arrivare sul disco: provato, quella scritta 19 secondi prima non c'era. Dove il telefono non lascia salvare niente,
+il gioco non ricorda blocchi e disegna come sempre. Se il browser non risponde, l'apertura aspetta al massimo un secondo e sette decimi, e poi va avanti.
+
+### Come è stato provato
+
+In Chromium, 390 × 844, facendo bloccare il gioco apposta: la scheda grafica tolta nel menu, in un incontro, durante il conto e dietro un'altra app, restituita subito o mai; la pagina fatta cadere in
+un incontro, nel menu, mentre l'incontro si preparava e due volte prima del titolo. Ogni volta è ripartito più leggero, l'ha detto una volta sola, e «Riprendi l’incontro» ha riportato lo stesso
+incontro, confrontato cifra per cifra dove si era fermata l'immagine. Poi le chiusure che non sono blocchi: ricaricata, chiusa, un altro indirizzo, un'ora in secondo piano, un'altra app sopra.
+L'immagine non è cambiata di un punto. La Minima, scelta a mano, è stata guardata in ogni luogo del gioco, comprese tutte le 15 arene e le 7 palestre; dopo un blocco, in un luogo di ogni tipo. Nel
+motore di Safari su Linux le stesse cose in sette storie più corte; in tre finge di essere un iPhone, anche di quelli che tolgono l'immagine dietro un'altra app due volte in un minuto. Otto guasti
+messi apposta nel gioco sono stati visti tutti.
+
+Contro un amico: dopo un blocco la pagina si riapre subito, e in un secondo al massimo il server sa che è tornato. Rimontare il ring costa lo stesso lavoro di una pagina ricaricata
+a mano, e lo stesso tempo: 15 secondi su questo computer quando è tranquillo, dentro i 20 che il server concede. Con altri lavori in corso ne sono serviti da 18 a 31, e allora non
+sempre basta. Due terzi di quel lavoro sono il disegno fatto dal processore, che su un telefono fa la scheda grafica. Su un telefono non l'ha misurato nessuno.
+
+Che cosa non si sa: come si comporta un telefono vero che si blocca davvero, quanti sono, e se con questi passi smette. Se un telefono si pianta del tutto e va riavviato, alla riapertura il gioco se ne
+accorge come di una pagina caduta, se il segno ha fatto in tempo ad arrivare sul disco (su un iPhone no: lì un segno da solo non basta).
+
+`web/src/falls.js` ha le regole, i segni e chi li tiene; `plan()` dice che cosa si disegna per ogni scelta e ogni passo. `web/src/stage.js` ha la Minima (livello −1) e `letGo()`, che fa lasciare la scheda a una
+scena; `quality.js` (`LEAST`) è quello che pelle, corpi e sale leggono. Il regolatore del ritmo non è stato toccato. Prove: `tests/falls.test.mjs` (le regole e i fili), `tests/least.test.mjs` (la Minima
+e i suoi megabyte), e nel browser `node tests/falls.mjs [card|page|ends|least|friend]`.
+
 ---
 
 ## La consegna di prima: definizione e ritmo
 
 > Questo è il rapporto com'era alla consegna. Il regolatore è stato poi rifatto: alleggerisce l'immagine solo se questo
-> la fa arrivare in tempo e su un telefono non scende sotto la qualità Leggera. Per il ritmo vale
-> [COMANDI-4.md](COMANDI-4.md); livelli, nitidezza e preparazione sono ancora questi.
+> la fa arrivare in tempo e su un telefono non scende sotto la qualità Leggera, se il gioco non si blocca. Per il ritmo vale
+> [COMANDI-4.md](COMANDI-4.md); livelli, nitidezza e preparazione sono ancora questi, e sotto il livello 1 adesso c'è la Minima.
 
 ![Lo stesso istante prima e dopo, sui punti veri di uno schermo da telefono](img/grafica.jpg)
 

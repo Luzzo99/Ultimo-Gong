@@ -171,29 +171,34 @@ export function veil(p, u, b, half = 0) {
   const x = u.x - p.x, z = u.z - p.z, X = b.x - p.x, Z = b.z - p.z, U = Math.hypot(x, z) || 0.01, B = Math.hypot(X, Z) || 0.01; const d = Math.abs(Math.atan2(X * z - Z * x, X * x + Z * z)); return Math.max(0, U < B ? 0.42 / U + 0.2 / B - d : 0, (1.1 - U) * 1.2) + (half && U < B && d < half + 0.4 / U ? 0.2 : 0);
 }
 
+/** Whether a flight of the camera would lose the one who gets up (b): on the way the other one (u) sweeps over the picture, or b leaves it. p, l: the eye and what it looks at; q, m: where they go; half: half the width of the picture in radians. */
+export function lost(p, l, q, m, u, b, half) {
+  return [0, 0.25, 0.5, 0.75].some((k) => { const x = lerp(p.x, q.x, k), z = lerp(p.z, q.z, k), a = Math.atan2(b.x - x, b.z - z) - Math.atan2(lerp(l.x, m.x, k) - x, lerp(l.z, m.z, k) - z); return veil({ x, z }, u, b) > 0 || Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > half; });
+}
 export const IN = 2.74, inside = (v) => clamp(v, -IN, IN); // cameras stay inside the ropes, or one of them fills the screen
 /** How far one can go from (x, z) along a bearing before the ropes, r at the most. */
 export const room = (x, z, a, r) => { const s = Math.sin(a), c = Math.cos(a); return Math.max(0.3, Math.min(r, s ? (Math.sign(s) * IN - x) / s : r, c ? (Math.sign(c) * IN - z) / c : r)); };
 /** The count, seen from beside the face of the one on the canvas or from above, not from behind his skull, with the one who waits always in the picture. h: his head; face, crown: where it looks, where its top points
- *  (unit); u: the head of the other one; w: how wide the screen is; side: +-1, the side it would rather be on; low: he has to lie above the thumb pads. Over the head of the other one there is room for the bars and for the count. at: the place chosen when the count began; without it, it is chosen now; from: where the other one stands when it is chosen, on his way to u.
+ *  (unit); u: the head of the other one; w: how wide the screen is; side: +-1, the side it would rather be on; low: he has to lie above the thumb pads, and on a wide screen beside the words in the middle. Over the head of the other one there is room for the bars and for the count. at: the place chosen when the count began; without it, it is chosen now; from: where the other one stands when it is chosen, on his way to u; then: where his head will be when he has come to: the eye goes there with it, and he is not to be hidden there either; past the shoulder of the one who waits, on a tall screen, it stays where it is and only turns.
  *  Returns the place, the eye, the target and the field: { at: { a, d, y }, p, l, fov }. */
-export function bedside(h, face, crown, u, w, side, aspect, low = false, at = null, from = u) {
+export function bedside(h, face, crown, u, w, side, aspect, low = false, at = null, from = u, then = h) {
   const base = lerp(60, 46, w), most = lerp(14, 20, w), top = lerp(0.76, 0.58, w), way = Math.atan2(h.x - u.x, h.z - u.z), gap = Math.hypot(h.x - u.x, h.z - u.z);
   const see = (s) => {
-    const p = { x: inside(h.x + Math.sin(s.a) * s.d), y: h.y + s.y, z: inside(h.z + Math.cos(s.a) * s.d) }, A = Math.atan2(h.x - p.x, h.z - p.z), B = Math.atan2(u.x - p.x, u.z - p.z) - A, by = at ? (1 - w) * clamp(Math.hypot(h.x - p.x, h.z - p.z) - Math.hypot(u.x - p.x, u.z - p.z)) : 0, m = A + Math.atan2(Math.sin(B), Math.cos(B)) / 2 * lerp(1, 0.7, by), sn = Math.sin(m), cs = Math.cos(m); let t = -0.3, need = 0;
+    const g = { x: inside(h.x + Math.sin(s.a) * s.d), y: h.y + s.y, z: inside(h.z + Math.cos(s.a) * s.d) }, p = s.o ? { x: lerp(s.o.x, g.x, w), y: lerp(s.o.y, g.y, w), z: lerp(s.o.z, g.z, w) } : g, A = Math.atan2(h.x - p.x, h.z - p.z), B = Math.atan2(u.x - p.x, u.z - p.z) - A, by = at ? (1 - w) * clamp(Math.hypot(h.x - p.x, h.z - p.z) - Math.hypot(u.x - p.x, u.z - p.z)) : 0, rim = at ? Math.atan(Math.tan((base + most) * RAD / 2) * aspect) * 0.85 : 9, m = A + clamp(Math.atan2(Math.sin(B), Math.cos(B)) / 2 * lerp(1, 0.7, by), -rim, rim), sn = Math.sin(m), cs = Math.cos(m); let t = -0.3, need = 0, dip = 0; // rim: while the other one is still too far away for the two of them, the one on the canvas is seen; dip: and where he lies under the middle of the picture
     for (let i = 0; i < 3; i++) { // the two of them, and some air round them, fill the picture
       const S = Math.sin(t), C = Math.cos(t), eye = (q, y, air) => { const x = q.x - p.x, z = q.z - p.z, f = x * sn + z * cs, e = q.y + y - p.y, Z = Math.max(0.05, f * C + e * S); return [(e * C - f * S) / Z, (Math.abs(x * cs - z * sn) + air) / Z]; };
-      const [y1, x1] = eye(h, low ? -lerp(0.54, 0.22, w) : -0.16, 0.18), [y3, x2] = eye(u, lerp(0.2, 0.1, w), lerp(0.26, 0.05, by)), y2 = y3 > 0 ? y3 / top : y3; need = Math.atan(Math.max(Math.abs(y1), Math.abs(y2), Math.max(x1, x2) / aspect)) * 2 / RAD; if (i < 2) t += (Math.atan(y1) + Math.atan(y2)) / 2;
+      const [y1, x1] = eye(h, low ? -lerp(0.54, 0.32, w) : -0.16, 0.18), [y3, x2] = eye(u, lerp(0.2, 0.1, w), lerp(0.26, 0.05, by)), y2 = y3 > 0 ? y3 / top : y3; need = Math.atan(Math.max(Math.abs(y1), Math.abs(y2), Math.max(x1, x2) / aspect)) * 2 / RAD; dip = Math.atan(y1); if (i < 2) t += (dip + Math.atan(y2)) / 2;
     }
-    return { at: s, p, l: { x: p.x + sn * 2, y: p.y + Math.tan(t) * 2, z: p.z + cs * 2 }, fov: clamp(need, base, base + most), over: need - base };
+    const fov = clamp(need, base, base + most); t += Math.min(0, dip + fov * RAD * lerp(0.5, low ? 0.42 : 0.45, w)); // when the two do not fit, it is not he who is left out
+    return { at: s, p, l: { x: p.x + sn * 2, y: p.y + Math.tan(t) * 2, z: p.z + cs * 2 }, fov, over: need - base, off: Math.tan(Math.min(1.4, Math.abs(A - m))) / Math.tan(fov * RAD / 2) / aspect };
   };
   if (at) return see(at);
   const walk = [0, 0.35, 0.7, 1].map((k) => ({ x: lerp(from.x, u.x, k), z: lerp(from.z, u.z, k) })); // on his way to where he waits he is not to hide the one on the canvas, nor to pass through the camera
   let best = null, least = 1e9; const r = lerp(1.55, 1.6, w);
-  for (const g of [side, -side]) for (const [v, y, R] of [0.3, 0.6, 0.9, 1.2, 1.5, 1.9, 2.3].flatMap((v) => [0.32, 0.6, 0.9, 1.15].map((y) => [v, y, r])).concat([[2.9, 1.35, gap + 1.5], [2.7, 1.35, gap + 1.2], [2.5, 1.35, gap + 1], [2.2, 1.35, gap + 0.6]])) { // the last four: past the shoulder of the one who waits, when there are ropes behind the head
-    const a = way + g * v, want = Math.sqrt(R * R - y * y), d = room(h.x, h.z, a, want), s = see({ a, d, y }), x = s.p.x - h.x, z = s.p.z - h.z, L = Math.hypot(x, y, z), f = (x * face.x + y * face.y + z * face.z) / L, c = (x * crown.x + y * crown.y + z * crown.z) / L;
-    const cost = Math.max(0, 0.42 - f) * 3 + Math.max(0, c - 0.5) * 3 + Math.max(0, -0.35 - c) * 2 + Math.max(0, s.over) * 0.03 + (s.over > most ? 3 + (s.over - most) * 0.2 : 0) + (want - d) * 0.9 + v * 0.08 + y * 0.12 + (R > r ? 0.6 : 0) + (g === side ? 0 : 0.06) + Math.max(...walk.map((q) => veil(s.p, q, h))) * 4;
-    if (cost < least) { least = cost; best = s; }
+  for (const g of [side, -side]) for (const [v, y, R, far] of [0.3, 0.6, 0.9, 1.2, 1.5, 1.9, 2.3].flatMap((v) => [0.32, 0.6, 0.9, 1.15].map((y) => [v, y, r, 0])).concat([[2.9, 1.5, 2.2], [2.7, 1.2, 2.2], [2.5, 1, 2], [2.2, 0.6, 1.5]].flatMap(([v, n, f]) => [[v, 1.35, gap + n, 0.6], [v, 1.35, gap + f, 5.6]]))) { // the last ones: past the shoulder of the one who waits, when there are ropes behind the head; from farther away only when nothing else will do
+    const a = way + g * v, want = Math.sqrt(R * R - y * y), d = room(h.x, h.z, a, want), s = see({ a, d, y }), go = far ? w : 1, x = s.p.x - h.x, z = s.p.z - h.z, L = Math.hypot(x, y, z), f = (x * face.x + y * face.y + z * face.z) / L, c = (x * crown.x + y * crown.y + z * crown.z) / L;
+    const cost = Math.max(0, 0.42 - f) * 3 + Math.max(0, c - 0.5) * 3 + Math.max(0, -0.35 - c) * 2 + Math.max(0, s.over) * 0.03 + (s.over > most ? 3 + (s.over - most) * 0.5 : 0) + (want - d) * 0.9 + v * 0.08 + y * 0.12 + (low ? w * Math.max(0, 0.4 - s.off) * 8 : 0) + far + (g === side ? 0 : 0.06) + Math.max(...walk.map((q) => Math.max(veil(s.p, q, h), veil({ x: inside(s.p.x + (then.x - h.x) * go), z: inside(s.p.z + (then.z - h.z) * go) }, q, then)))) * 20;
+    if (cost < least) { least = cost; best = s; if (far) s.at.o = s.p; }
   }
   return best;
 }

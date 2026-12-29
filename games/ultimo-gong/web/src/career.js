@@ -139,6 +139,9 @@ const defaults = () => {
   const D = { music: 0.7, sfx: 0.9, amb: 0.9, level: 1, aid: 2, shake: 2, flash: false, calm: false, blood: true, haptics: true, quality: 0, rate: 0, sweep: 1, fps: false, ...FREE, ...CONTROLS }, W = globalThis.__oathHost?.defaults; // sweep: how long the thumb had to go for an uppercut, when an uppercut was the long swipe: nobody reads it now, and a game of before that opens this career finds it
   if (W && typeof W === 'object') for (const k in D) if (typeof W[k] === typeof D[k]) D[k] = typeof D[k] === 'number' ? num(W[k], D[k], ...(SPAN[k] || [0, 2])) : W[k]; return D;
 };
+/** The picture he has chosen: 0 left to the game, 1 Leggera, 2 Alta, 3 Minima, the least one there is (falls.js, plan). The last is written as «Leggera, and less»: a game of before that opens this career keeps the two it knows inside 0…2, and would take a 3 for Alta. Nobody else finds anything new in his save. */
+export const pictureOf = (set) => { const q = Math.round(set.quality || 0); return q === 1 && set.least === true ? 3 : q; };
+export function choosePicture(set, q) { set.quality = q === 3 ? 1 : q; if (q === 3) set.least = true; else delete set.least; }
 /** How he plays. ctrl: 0 gestures as they come, 1 gestures as he has set them, 2 the controller alone, 3 both at once. t…: the glass (how far the thumb that walks goes for
  *  full speed and how short a swipe may be, 1 = as made; ms of a still thumb before it walks; share of the width for the left hand; share of the height for the camera;
  *  the two buttons change places, and one walks with the right thumb; how large the two buttons are and how much they can be seen, 1 = as made; whether the special moves have a button when they are possible, or only the gesture; tAuto: whether the legs look after themselves while no finger walks, see steps.js; what the signs do, where it is not the usual). p…: the controller (stick, dead zone, triggers, camera, right stick up and down: 0 closer, 1 higher;
@@ -211,6 +214,7 @@ export function repair(raw, hired = NOBODY, taught = NOBODY) {
   if (Array.isArray(raw.log)) s.log = raw.log.map(page).filter(Boolean).slice(-PAGES);
   if (raw.best && typeof raw.best === 'object') for (const d of DRILLS) if (raw.best[d]) s.best[d] = Math.round(num(raw.best[d], 0, 0, 100));
   const D = defaults(); if (typeof raw.set?.amb !== 'number' && typeof raw.set?.sfx === 'number') D.amb = num(raw.set.sfx, D.amb, 0, 1); for (const k in D) s.set[k] = typeof raw.set?.[k] === typeof D[k] ? (typeof D[k] === 'number' ? num(raw.set[k], D[k], ...(SPAN[k] || [0, 2])) : typeof D[k] === 'string' ? raw.set[k].slice(0, 400) : raw.set[k]) : D[k];
+  if (raw.set?.least === true && s.set.quality === 1) s.set.least = true;
   if (!('halves' in raw) && s.set.tSwap) s.set.tSplit = num(1 - s.set.tSplit, 0.5, ...LIMITS.tSplit); // it used to be the share of the legs, whichever side they were on: the line on the glass stays where he had put it
   return s;
 }
@@ -576,6 +580,8 @@ const opened = (x) => { try { const s = typeof x === 'string' ? JSON.parse(x) : 
 const counted = (s, ...all) => { for (const o of all) if (o && s.born && o.born === s.born && o.n > (s.n || 0)) s.n = o.n; return s; };
 /** The copy that only this game writes, see whole(), or the other one of the same; where there is none, that of a game of before. */
 export const spare = () => at(MORE) || at(LAST) || at(OLD);
+/** Whether what another page has written (the key of a `storage` event, null for everything) is the save: every other key changes without the career having changed. */
+export const isSave = (k) => k === null || k === KEY;
 /** localStorage, or the native app when the page runs inside it. */
 export function browserStore() {
   let mem = null, seen = null; // seen: the text of the save as this page has read it, or written it, last

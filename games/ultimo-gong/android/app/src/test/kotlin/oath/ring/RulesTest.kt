@@ -7,6 +7,7 @@ import oath.ring.Fit.Step.RIGHT
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -53,6 +54,11 @@ class RulesTest {
     @Test fun afterThreeFallsItStops() {
         val f = Falls(); assertTrue(f.again(0)); assertTrue(f.again(10_000)); assertFalse(f.again(20_000)); f.forget(); assertTrue(f.again(21_000))
         val g = Falls(); for (t in 0L..600_000L step 40_000L) assertTrue("now and then is not a fault", g.again(t))
+    }
+
+    /** Only what has happened in front of somebody makes the next picture lighter. */
+    @Test fun whatTheNextPageHearsOfIt() {
+        assertEquals("crash", Falls.word(true, 60_000)); assertEquals("the system wanted the memory", "memory", Falls.word(false, 60_000)); for (crash in listOf(true, false)) { assertNull("nobody was looking", Falls.word(crash, null)); assertNull("stopped before he came back", Falls.word(crash, 2_999)); assertNotNull(Falls.word(crash, 3_000)) }
     }
 
     // ---- the page as wide as its view -------------------------------------------------------------------

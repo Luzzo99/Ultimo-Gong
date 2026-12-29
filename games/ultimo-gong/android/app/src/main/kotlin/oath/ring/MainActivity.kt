@@ -47,6 +47,8 @@ class MainActivity : ComponentActivity() {
     private var store: Store? = null
     private val disk = Executors.newSingleThreadExecutor()
     private val falls = Falls()
+    private var fell: String? = null   // how the last page has gone, until another one has said hello
+    private var front: Long? = null    // since when the app has been in front
     private var career: String? = null // the newest one, even if the disk is full
     private var ready = false          // what was kept has been read: the page may start
     internal var asleep = false; private set
@@ -87,11 +89,11 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onResume() {
-        super.onResume(); edges.hide(); sound.take()
+        super.onResume(); front = SystemClock.elapsedRealtime(); edges.hide(); sound.take()
         if (ready && page.view == null && !notice.up) begin() // it was closed while nobody was looking
         page.view?.onResume(); if (asleep) router.tell("app.resume"); asleep = false; ads.back(); store?.look(); heat.look(); page.look()
     }
-    override fun onPause() { asleep = true; router.tell("app.pause"); page.view?.onPause(); sound.drop(); super.onPause() }
+    override fun onPause() { asleep = true; front = null; router.tell("app.pause"); page.view?.onPause(); sound.drop(); super.onPause() }
     /** From here on the system may close the app without a word: what was being written has to be written. */
     override fun onStop() { try { disk.submit {}.get(2, TimeUnit.SECONDS) } catch (_: Exception) { /* a slow disk: it goes on by itself */ }; super.onStop() }
     override fun onDestroy() { if (::page.isInitialized) { page.close(); ads.close(); store?.close(); heat.close() }; disk.shutdown(); super.onDestroy() }
@@ -107,8 +109,11 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("RestrictedApi") // the checker takes the method of the Activity for one of the library
     override fun dispatchKeyEvent(event: KeyEvent): Boolean = if (event.keyCode == KeyEvent.KEYCODE_BACK && event.flags and KeyEvent.FLAG_FALLBACK != 0) true else super.dispatchKeyEvent(event)
 
-    /** The page has gone by itself. In the background it waits: starting it again now would only take memory from somebody else. */
-    internal fun fallen() { leaving(); if (!falls.again(SystemClock.elapsedRealtime())) notice.fallen() else if (awake && !page.open()) notice.old() }
+    /** The page has gone by itself. In the background it waits: starting it again now would only take memory from somebody else. In front of somebody it may have been too much for this phone: the next one hears it, and draws less. */
+    internal fun fallen(crash: Boolean) {
+        val now = SystemClock.elapsedRealtime(); Falls.word(crash, front?.let { now - it })?.let { fell = it }
+        leaving(); if (!falls.again(now)) notice.fallen() else if (awake && !page.open()) notice.old()
+    }
 
     /** The page is starting again, or has gone: nothing of it is on the screen any more. */
     internal fun leaving() { router.leave(); heat.found(); back.isEnabled = false; late = false; ads.hide() }
@@ -122,7 +127,7 @@ class MainActivity : ComponentActivity() {
         if (stats.can) add("stats"); if (Build.VERSION.SDK_INT >= 29) add("heat")
     }
 
-    internal fun about(): JSONObject = Host.about(JSONObject().put("version", BuildConfig.VERSION_NAME).put("build", BuildConfig.VERSION_CODE.toString()).put("bundle", BuildConfig.APPLICATION_ID).put("os", Build.VERSION.RELEASE), caps(), keep.all(), career, edges.insets(), heat.now())
+    internal fun about(): JSONObject = Host.about(JSONObject().put("version", BuildConfig.VERSION_NAME).put("build", BuildConfig.VERSION_CODE.toString()).put("bundle", BuildConfig.APPLICATION_ID).put("os", Build.VERSION.RELEASE), caps(), keep.all(), career, edges.insets(), heat.now(), fell)
 
     private fun wire() {
         fun JSONObject.text(k: String, max: Int = 4000): String = (opt(k) as? String)?.takeIf { it.length <= max } ?: throw Refusal(Code.BAD, k)
@@ -131,6 +136,7 @@ class MainActivity : ComponentActivity() {
         router.on("app.hello") { _, r ->
             android.util.Log.i(TAG, "hello, version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") // the only sign of life of a build that nobody can look into: ci/proof.sh waits for it
             r.ok(JSONObject().put("insets", edges.insets()).put("keyboard", edges.keyboard)); soon { heat.look(); page.look() }
+            if (fell != null) { fell = null; page.renew() } // it has read it: it is told once
         }
         router.on("app.save") { a, r ->
             val t = a.text("data", SaveStore.LIMIT.toInt()); if (!SaveStore.fits(t) || !SaveStore.goesOn(career, t)) throw Refusal(Code.BAD, "not a career, or too long, or older")
