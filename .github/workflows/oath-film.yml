@@ -55,6 +55,7 @@ jobs:
     timeout-minutes: 75
     strategy:
       fail-fast: false # what does not come does not stop the others
+      max-parallel: 16 # of the twenty machines that a free account has at a time: the other automations go on
       matrix: ${{ fromJSON(needs.list.outputs.draw) }}
     steps:
       - uses: actions/checkout@v4
