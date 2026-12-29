@@ -7,7 +7,7 @@ import { division, DIVISIONS, goals } from './divisions.js';
 import { ECO } from './economy.js';
 import { esc } from './hud.js';
 import { icon, star } from './icons.js';
-import { called, menu, nameParts, record } from './pages.js';
+import { called, menu, nameParts, record, sized } from './pages.js';
 import { MoneyPages } from './pages-money.js';
 import { records } from './ranking.js';
 import { CIRCUITS, foe, FOES } from './roster.js';
@@ -55,7 +55,7 @@ export const CareerPages = {
   me() {
     const c = this.c, s = c.s, M = T.me, N = M.cells, B = read(s), R = records(s), b = c.boxer(), P = c.perks(), has = c.techniques, [big, small] = nameParts(s.name), cell = (v, l) => `<div><b>${v}</b>${l}</div>`, of = (a, z) => `${a}<i>/${z}</i>`, keep = this.root.querySelector('.me .scroll')?.scrollTop || 0;
     const moves = WAYS.map((k) => c.answers(k)).filter(Boolean).map((id) => `<li><small>${T.moves[id].when}</small><b>${T.moves[id].name}</b></li>`).join(''), sum = boons(P, ECO.caps), own = GEAR.filter((g) => s.own.includes(g.id)).length;
-    this.set(`<section class="screen pg train me" data-page="me">${head(M.title, 'hub', rankBadge(b.rank.id))}<div class="air sight" aria-hidden="true"></div><div class="names"><span><b${big.length > 9 ? ' class="long"' : ''}>${esc(big)}</b><small>${esc(small) || called(s)}</small></span><span><b>${record(s.rec)}</b><small>${T.division.names[DIVISIONS[division(s)].id][0]}, ${called(s).toLowerCase()}</small></span></div>
+    this.set(`<section class="screen pg train me" data-page="me">${head(M.title, 'hub', rankBadge(b.rank.id))}<div class="air sight" aria-hidden="true"></div><div class="names"><span><b${sized(big)}>${esc(big)}</b><small>${esc(small) || called(s)}</small></span><span><b>${record(s.rec)}</b><small>${T.division.names[DIVISIONS[division(s)].id][0]}, ${called(s).toLowerCase()}</small></span></div>
       <div class="desk"><p class="bill"><b>${T.pt(s.purse)}</b><i>/</i><b>${T.gm(s.gems)}</b><i>/</i><span>${T.roster.worth} ${b.overall}</span></p><div class="scroll"><div class="nums">${cell(dots(B.w), N.w)}${cell(dots(B.l), N.l)}${cell(dots(B.ko), N.ko)}${cell(`${Math.round((B.koShare || 0) * 100)}%`, N.share)}${cell(B.streak === null && B.fights ? '–' : dots(B.streak || 0), N.streak)}${cell(`${B.place}º`, N.place)}${cell(of(B.belts, B.beltsOf), N.belts)}${cell(R.dares, N.dares)}</div>
       ${menu([['custom', M.look[0], M.look[1], 'trunks'], ['bag', M.bag[0], M.bag[1](own), 'bag'], ['combos', M.tech[0], M.tech[1](has.moves.length + has.finishers.length, Object.keys(MOVES).length + new Set([...LEARNED, ...has.finishers]).size), 'combos'], ['life', M.life[0], M.life[1], 'book']], 'two')}
       <h3 class="lbl">${M.stats}</h3><div class="grown">${tenBars(b.stats, b.roof)}${edges(b.stats)}</div>
@@ -81,7 +81,7 @@ export const CareerPages = {
     };
     const [a, v] = wayTo(s, d.boss);
     this.set(`<section class="screen pg rank division" data-page="division" data-at="${d.id}">${head(D.title, 'career')}${road5('division', steps, k)}<div class="first live"><p><i>${k + 1}<u>/${DIVISIONS.length}</u></i><b${name.length > 11 ? ' class="long"' : ''}>${name}</b><small>${D.fights(all.n, all.of)}</small></p><div class="sight" aria-hidden="true"></div></div>
-      <div class="desk"><div class="scroll"><button class="boss5${beaten ? ' won' : ''}" data-a="${a}" data-v="${v}"><i></i><img src="${picture(boss.id)}" alt=""><small>${D.bossFight(whose)}</small><b>${esc(boss.nick)}</b>${beaten ? `<span>${star(true)}${T.roster.beaten}</span>` : cost(pay.boss)}</button><p class="why">${say}</p>
+      <div class="desk"><div class="scroll"><button class="boss5${beaten ? ' won' : ''}" data-a="${a}" data-v="${v}"><i></i><img src="${picture(boss.id)}" alt=""><small>${D.bossFight(whose)}</small><b${sized(boss.nick)}>${esc(boss.nick)}</b>${beaten ? `<span>${star(true)}${T.roster.beaten}</span>` : cost(pay.boss)}</button><p class="why">${say}</p>
       <h3 class="lbl">${D.goals}</h3><ol class="rows goals5">${G.filter((g) => g.id !== 'boss').map(goal).join('')}</ol><h3 class="lbl">${D.list}</h3>${k > cur ? `<p class="why">${D.free}</p>` : ''}<ol class="rows">${d.fights.map(row).join('')}</ol></div></div></section>`);
     if (keep) this.root.querySelector('.division .scroll').scrollTop = keep;
   },

@@ -25,7 +25,7 @@ import { INSIDE, OTHERS, pieces, wordsOf } from './licences.js';
 import { shell } from './bridge.js';
 import { ALL_OF } from './season.js';
 import { ada, btn, clock, comma, edges, face, FILM, G, glyph, grown, head, ico, levelNote, moveNums, myPoster, pick, picture, progress, punchSign, rankBadge, scores, seg, STEPS, tenBars, wayOf } from './bits.js';
-import { Pages } from './pages.js';
+import { Pages, sized } from './pages.js';
 import { CareerPages } from './pages-career.js';
 import { RingPages } from './pages-ring.js';
 
@@ -40,7 +40,7 @@ export class Ui {
     this.host = root; this.app = app; this.root = this.layer(); this.sight = null; // root: the page on the screen. The one before it stays in the host until it has gone out
     if (window.ResizeObserver) this.sizes = new ResizeObserver(() => this.look());
     root.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { this.by = b; app.do(b.dataset.a, b.dataset.v, b); this.by = null; } });
-    root.addEventListener('input', (e) => { const b = e.target.closest('[data-i]'); if (b && b.tagName !== 'SELECT') app.input_(b.dataset.i, b.value); });
+    root.addEventListener('input', (e) => { const b = e.target.closest('[data-i]'); if (!b || b.tagName === 'SELECT') return; if (b.style.getPropertyValue('--n')) b.style.setProperty('--n', Math.max(8, b.value.length)); app.input_(b.dataset.i, b.value); }); // --n: how many letters are in the field, which writes them smaller when they are many
     root.addEventListener('change', (e) => { const b = e.target.closest('select[data-i]'); if (b) app.input_(b.dataset.i, b.value); }); // a list says it once, when the choice is made
     root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset?.i === 'postCode') { e.preventDefault(); this.root.querySelector('[data-a="postOpen"]')?.click(); } }); // the keyboard of a phone has a key that says «Vai»
     root.addEventListener('focusin', (e) => { const i = e.target, was = i.value; if (was && i.dataset?.i === 'netCode') setTimeout(() => { if (document.activeElement === i && i.value === was) i.setSelectionRange(0, was.length); }, 0); }); // the code of before is all chosen: the new one takes its place. Unless he has begun to write already
@@ -98,7 +98,7 @@ export class Ui {
   /** The first page of a career, laid out like the one where he can change his mind later. */
   create(d) {
     this.set(`<section class="screen pg custom create" data-page="create"><div class="head"><h2>${T.create.title}</h2></div><div class="air sight" aria-hidden="true"></div>
-      <label class="strap"><input data-i="name" maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="${T.create.namePh}" value="${esc(d.name)}" aria-label="${T.create.name}">${icon('pen')}</label>
+      <label class="strap"><input data-i="name"${sized(d.name)} maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="${T.create.namePh}" value="${esc(d.name)}" aria-label="${T.create.name}">${icon('pen')}</label>
       <div class="desk"><div class="scroll"><div class="faces">${Object.keys(T.looks).map((id) => `<button data-a="look" data-v="${id}" class="${d.id === id ? 'on' : ''}" aria-pressed="${d.id === id}" aria-label="${T.looks[id]}"><i><img src="${face(id)}" alt=""></i></button>`).join('')}</div>
       ${seg('guard', [T.create.right, T.create.left], d.south ? 1 : 0)}<p class="small hintline">${d.south ? T.create.leftHint : T.create.rightHint}</p></div>${btn('born', T.create.go, 'red big wide')}</div></section>`);
   }
