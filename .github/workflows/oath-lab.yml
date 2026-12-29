@@ -1,0 +1,233 @@
+name: Oath, the laboratory of the pretended phone
+
+# For a while only. Second round: the first one (52413845978) said that every web folder with the new floor of the ring stops the pretended graphics card, and the old one does not. Now the corrected floor, more than once and for longer, also in the pages that are on line; and beside it the exact drawing at which the ones of before stop.
+# It holds no secret, signs nothing and publishes nothing. When the cause is known this file goes away.
+on:
+  push:
+    branches: [claude/oath-commerciale]
+    paths: [.github/workflows/oath-lab.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oath-lab
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  try:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: corretto-1, web: "", mode: plain }
+          - { name: corretto-2, web: "", mode: plain }
+          - { name: corretto-lungo, web: "", mode: plain, long: 4 }
+          - { name: sito-corretto-1, web: 39d885afbc2f95687c114d91f3f1ecd0e9421eed, floor: new, mode: plain }
+          - { name: sito-corretto-2, web: 39d885afbc2f95687c114d91f3f1ecd0e9421eed, floor: new, mode: plain, long: 3 }
+          - { name: adesso-esatto, web: 09384648b9558de5abb262de409b5510d9a94878, mode: exact }
+          - { name: sito-esatto, web: 39d885afbc2f95687c114d91f3f1ecd0e9421eed, mode: exact }
+    env:
+      LAB: ${{ github.workspace }}/lab
+      MODE: ${{ matrix.mode }}
+      LONG: ${{ matrix.long || 1 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: The tools of the laboratory
+        run: |
+          mkdir -p "$LAB"
+          cat > "$LAB/watch.js" <<'FILE'
+          // Put in the page once the title is there. Every new thing that is asked of the graphics card is written down BEFORE it is asked, with a request that the app answers by itself (Page.kt): what is in the log has really been said, even if a moment later everything stands still.
+          (each, settle) => {
+            if (window.__lab) return 'already';
+            const P = WebGL2RenderingContext.prototype, P0 = {}; for (const k of ['createFramebuffer', 'createTexture', 'bindTexture', 'texStorage2D', 'bindFramebuffer', 'framebufferTexture2D', 'readPixels']) P0[k] = P[k];
+            const L = (window.__lab = { draws: 0, frame: 0 }), now = () => performance.now();
+            const say = (s) => { try { const x = new XMLHttpRequest(); x.open('GET', '/lab.txt?' + encodeURIComponent(`${Math.round(now())} f${L.frame} d${L.draws} ${s}`), false); x.send(); } catch { /* it is only a diary */ } };
+            const made = new WeakMap(), called = new WeakMap(), first = new Map(); let cur = null, fb = null, rfb = null, own = null; const four = new Uint8Array(4);
+            const R = window.gong.stage.r, direct = R.renderBufferDirect; R.renderBufferDirect = function (c, s, g, m, o) { L.what = `${o.name || o.type} ${Object.hasOwn(m, 'customProgramCacheKey') ? 'KEY=' + String(m.customProgramCacheKey()).slice(0, 24) : ''}`; return direct.apply(this, arguments); };
+            // A true wait: one point is read back, and the card has to finish everything before it (gl.finish() of the browser does not wait).
+            const wait = (gl) => { if (!own) { own = P0.createFramebuffer.call(gl); const t = P0.createTexture.call(gl), was = gl.getParameter(gl.TEXTURE_BINDING_2D); P0.bindTexture.call(gl, gl.TEXTURE_2D, t); P0.texStorage2D.call(gl, gl.TEXTURE_2D, 1, gl.RGBA8, 1, 1); P0.bindTexture.call(gl, gl.TEXTURE_2D, was); P0.bindFramebuffer.call(gl, gl.READ_FRAMEBUFFER, own); P0.framebufferTexture2D.call(gl, gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); } P0.bindFramebuffer.call(gl, gl.READ_FRAMEBUFFER, own); P0.readPixels.call(gl, 0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, four); P0.bindFramebuffer.call(gl, gl.READ_FRAMEBUFFER, rfb); };
+            const title = (s) => `${(/#define SHADER_TYPE (.*)/.exec(s) || [])[1] || '-'}/${(/#define SHADER_NAME (.*)/.exec(s) || [])[1] || '-'} ${s.length}`;
+            const name = (gl, p) => { if (!p) return 'nothing'; let n = called.get(p); if (n) return n; try { n = (gl.getAttachedShaders(p) || []).map((h) => made.get(h) || title(gl.getShaderSource(h) || '')).join(' + '); } catch (e) { n = String(e.message); } called.set(p, n || 'unnamed'); return n || 'unnamed'; };
+            const hook = (k, f) => { const o = P[k]; if (o) P[k] = function (...a) { return f.call(this, o, a); }; };
+            hook('shaderSource', function (o, a) { made.set(a[0], title(a[1])); return o.apply(this, a); });
+            hook('useProgram', function (o, a) { cur = a[0]; return o.apply(this, a); });
+            hook('bindFramebuffer', function (o, a) { if (a[0] !== this.READ_FRAMEBUFFER) fb = a[1]; if (a[0] !== this.DRAW_FRAMEBUFFER) rfb = a[1]; return o.apply(this, a); });
+            hook('linkProgram', function (o, a) { const t = now(); say(`link ${name(this, a[0])}`); o.apply(this, a); const ok = this.getProgramParameter(a[0], this.LINK_STATUS); say(`  linked: ${ok}, ${Math.round(now() - t)} ms`); });
+            for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) hook(k, function (o, a) {
+              L.draws++; let s = first.get(cur); if (!s) first.set(cur, (s = new Set())); const fresh = !s.has(fb); s.add(fb);
+              if (fresh || each) say(`${fresh ? 'first ' : ''}${k} ${a.join(',')} with ${name(this, cur)} for ${L.what}`);
+              const t = now(); o.apply(this, a); if (settle) wait(this); const e = this.getError(), ms = Math.round(now() - t); if (ms > 400 || e || fresh) say(`  drawn, ${ms} ms${e ? `, error ${e}` : ''}`);
+            });
+            for (const k of ['texStorage2D', 'texStorage3D', 'texImage2D', 'texImage3D', 'texSubImage2D', 'texSubImage3D', 'compressedTexSubImage2D', 'renderbufferStorage', 'renderbufferStorageMultisample', 'generateMipmap', 'readPixels', 'blitFramebuffer', 'copyTexSubImage2D', 'invalidateFramebuffer', 'deleteTexture', 'deleteFramebuffer', 'deleteRenderbuffer', 'deleteProgram', 'fenceSync', 'clientWaitSync', 'getBufferSubData', 'finish', 'bufferData', 'framebufferTexture2D', 'framebufferTextureLayer']) {
+              let n = 0; hook(k, function (o, a) { const t = now(), loud = each || ++n <= 80 || !(n % 100); if (loud) say(`${k} #${n} ${a.filter((v) => typeof v === 'number').join(',')}`); const r = o.apply(this, a); this.getError(); const ms = Math.round(now() - t); if (ms > 400) say(`  ${k}, ${ms} ms`); return r; });
+            }
+            const beat = () => { L.frame++; if (!(L.frame % 10)) say('picture'); requestAnimationFrame(beat); }; requestAnimationFrame(beat); say('the diary begins'); return 'on';
+          }
+          FILE
+          cat > "$LAB/lab.mjs" <<'FILE'
+          // Drives the page of the app from the computer: title, main page for over a minute, a fight for a minute. If the pictures stop, says so and calls dump.sh. MODE: plain (nothing is touched), strict (every new thing is written down before), each (every single draw is), exact (every single draw is, and the card is waited for after each one). LONG: so many times the usual length.
+          import { spawnSync } from 'node:child_process';
+          import { appendFileSync, readFileSync } from 'node:fs';
+          const K = +process.env.SHORT || 1, T0 = Date.now(), MODE = process.env.MODE || 'plain', PORT = +process.env.CDP || 9333, here = new URL('.', import.meta.url).pathname, out = process.env.OUT || 'out';
+          const rest = (ms) => new Promise((r) => setTimeout(r, ms)), clock = () => ((Date.now() - T0) / 1000).toFixed(0).padStart(4);
+          const say = (s) => { const l = `${new Date().toISOString().slice(11, 19)} ${clock()} s  ${s}`; console.log(l); appendFileSync(`${out}/lab.txt`, l + '\n'); };
+          const sh = (c, ms = 60000) => { const r = spawnSync('bash', ['-c', c], { timeout: ms, encoding: 'utf8', maxBuffer: 1 << 28 }); return ((r.stdout || '') + (r.stderr || '')).trim(); };
+          let ws = null, id = 0; const asked = new Map();
+          async function join() {
+            for (let k = 0; k < 60; k++) {
+              try {
+                if (!process.env.CDP) { const pid = sh('adb shell pidof com.example.ultimogong').split(/\s+/)[0]; sh(`adb forward --remove-all; adb forward tcp:${PORT} localabstract:webview_devtools_remote_${pid}`); }
+                const l = await (await fetch(`http://127.0.0.1:${PORT}/json`, { signal: AbortSignal.timeout(10000) })).json(), p = l.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+                if (p) { const s = new WebSocket(p.webSocketDebuggerUrl); await new Promise((y, n) => { s.onopen = y; s.onerror = () => n(new Error('no socket')); setTimeout(() => n(new Error('the socket does not open')), 15000); });
+                  s.onmessage = (e) => { const m = JSON.parse(e.data), f = asked.get(m.id); if (f) { asked.delete(m.id); f(m); } }; ws = s; return say(`joined ${p.url}`); }
+              } catch (e) { if (!(k % 10)) say(`not yet: ${e.message}`); }
+              await rest(2000);
+            }
+            throw new Error('the page could not be reached');
+          }
+          const send = (method, params, ms) => new Promise((y, n) => { const k = ++id, t = setTimeout(() => { asked.delete(k); n(new Error('no answer')); }, ms); asked.set(k, (m) => { clearTimeout(t); y(m); }); ws.send(JSON.stringify({ id: k, method, params })); });
+          const ev = async (code, ms = 15000) => { const m = await send('Runtime.evaluate', { expression: code, returnByValue: true }, ms), r = m.result?.result; if (m.result?.exceptionDetails) throw new Error(m.result.exceptionDetails.exception?.description?.slice(0, 200) || 'error in the page'); return r?.value; };
+          const STATE = `(()=>{const g=window.gong,r=g?.stage?.r,p=g?.stage?.pacer;return JSON.stringify({mode:g?.mode,ready:!!g?.ready,frame:r?.info.render.frame,calls:r?.info.render.calls,programs:r?.info.programs?.length,textures:r?.info.memory.textures,geometries:r?.info.memory.geometries,tier:p?.tier,scale:p?.scale,div:p?.div,draws:window.__lab?.draws})})()`;
+          const ANSWER = `(()=>{const q=document.querySelector('.modal.prv');if(!q)return true;q.querySelector('[data-v="say:child"]')?.click();return false})()`;
+          let last = null, moved = Date.now(), spoke = 0, patience = Infinity; // for how many seconds the same picture may stay: while something is being loaded, longer
+          /** One look. Throws when nothing has moved for longer than it may. */
+          async function look(where, quiet = 9000) {
+            let s = null; try { s = JSON.parse(await ev(STATE)); } catch (e) { say(`${where}: ${e.message}`); }
+            if (s && s.frame !== last?.frame) moved = Date.now(); const still = Date.now() - moved;
+            if (s && Date.now() - spoke > quiet) { spoke = Date.now(); say(`${where}: ${JSON.stringify(s)}`); }
+            if (s) last = s; if (still > patience * 1000) throw new Error(`FROZEN in ${where}: no new picture for ${Math.round(still / 1000)} s; the last one: ${JSON.stringify(last)}`);
+            return s;
+          }
+          const until = async (what, seconds, f) => { const end = Date.now() + seconds * 1000; for (;;) { const s = await look(what); if (s && await f(s)) return s; if (Date.now() > end) throw new Error(`${what}: not after ${seconds} s`); await rest(1500); } };
+          const stay = async (where, seconds) => { const end = Date.now() + seconds * K * 1000; while (Date.now() < end) { await look(where); await rest(1500); } };
+          try {
+            await join(); await until('title', 540, (s) => s.ready && s.mode === 'title'); await rest(3000);
+            say('draws with: ' + await ev(`(()=>{const g=document.createElement('canvas').getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info');return [g.getParameter(g.VERSION),e&&g.getParameter(e.UNMASKED_RENDERER_WEBGL),navigator.userAgent.replace(/.*Chrome/,'Chrome')].join(' | ')})()`));
+            if (MODE !== 'plain') say(`diary: ${await ev(`(${readFileSync(here + 'watch.js', 'utf8').replace(/^\/\/.*\n/, '')})(${MODE === 'each' || MODE === 'exact'}, ${MODE === 'exact'})`, 60000)}`);
+            const slow = MODE === 'each' || MODE === 'exact' ? 3 : +process.env.LONG || 1, may = (s) => { patience = s * slow; moved = Date.now(); };
+            may(90); await stay('title', 8); may(150); await ev('gong.enter();0', 60000); await until('main page', 180 * slow, (s) => s.mode === 'menu'); await until('the question of the age', 120 * slow, async () => { try { return await ev(ANSWER); } catch { return false; } });
+            say('main page: there'); may(90); await stay('main page', 75 * slow); may(240);
+            await ev(`gong.fight('metronomo');0`, 60000); await until('the ring', 420 * slow, async (s) => { if (s.mode === 'intro') for (const type of ['touchStart', 'touchEnd']) await send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchStart' ? [{ x: 200, y: 400 }] : [] }, 15000).catch(() => 0); return s.mode === 'fight'; });
+            say('fight: begun'); may(90); await stay('fight', 60 * slow); say('ALIVE to the end'); process.exit(0);
+          } catch (e) { say(e.message); say(sh(`bash ${here}dump.sh ${out}`, 600000)); process.exit(1); }
+          FILE
+          cat > "$LAB/dump.sh" <<'FILE'
+          #!/bin/bash
+          # What the pretended graphics card and the programs of the phone are doing now that nothing moves. dump.sh <folder>
+          out=$1; q=$(ps -eo pid,rss,comm --sort=-rss | awk '/qemu-system/ { print $1; exit }')
+          free -m > "$out/host-memory.txt"; ps -eo pid,rss,pcpu,comm --sort=-rss | head -12 >> "$out/host-memory.txt"
+          top -H -b -n 2 -d 4 -p "$q" | grep -vE ' 0\.0 +[0-9.]+ ' | head -90 > "$out/host-threads.txt"
+          for k in 1 2; do timeout 150 sudo gdb -p "$q" -batch -ex 'set pagination off' -ex 'thread apply all bt 24' > "$out/host-stacks-$k.txt" 2>&1; sleep 8; done
+          timeout 60 adb root > /dev/null 2>&1; sleep 4; timeout 60 adb wait-for-device
+          on() { timeout 60 adb shell "$@" 2>&1 | tr -d '\r'; }
+          on ps -A -o PID,PPID,RSS,S,NAME > "$out/phone-programs.txt"; on cat /proc/meminfo > "$out/phone-memory.txt"
+          for n in com.example.ultimogong sandboxed_process surfaceflinger com.android.systemui; do p=$(awk -v n="$n" 'index($5, n) { print $1; exit }' "$out/phone-programs.txt"); [ -n "$p" ] && timeout 90 adb shell debuggerd -b "$p" > "$out/phone-stacks-$n.txt" 2>&1; done
+          echo "qemu $q; busy threads of it:"; grep -E "^ *[0-9]+ .* [RS] +[0-9]{2,}" "$out/host-threads.txt" | head -12
+          echo "threads of the phone that wait for the graphics card:"; grep -lE "goldfish_pipe|qemu_pipe|HostConnection|libGLESv2_enc|lib_renderControl_enc|libOpenglSystemCommon" "$out"/phone-stacks-*.txt
+          grep -hE "^\"|libGLESv2|libEGL|enc\.so|goldfish|SystemCommon" "$out"/phone-stacks-com.example.ultimogong.txt | awk '/^"/ { n = $0; next } { if (n) print n; n = ""; print }' | cut -c1-200 | head -60
+          exit 0
+          FILE
+          cat > "$LAB/emulator.sh" <<'FILE'
+          #!/bin/bash
+          # Takes the place of ci/emulator.sh, only on the machine of the laboratory: phone.sh calls it when the pretended phone is awake.
+          set -uo pipefail
+          pack=com.example.ultimogong; mkdir -p out; export OUT=out
+          timeout 300 adb install -r -t app/build/outputs/apk/debug/app-debug.apk || exit 1
+          timeout 60 adb shell svc power stayon true; timeout 60 adb shell settings put system screen_off_timeout 2147483647 # nobody touches it for minutes: it must not go to sleep
+          timeout 60 adb logcat -c; adb logcat -v time > out/logcat.txt 2> /dev/null & ear=$!
+          printf '%s' '{"v":2,"name":"Prova","id":"p_nino","lesson":true,"swipe":true,"flow":true,"born":5,"n":9,"fights":8,"advice":0,"sessions":6,"beaten":["bullone","metronomo"],"won":[],"at":"italia","set":{"quality":1}}' | timeout 60 adb shell "run-as $pack sh -c 'mkdir -p files && cat > files/career.json'"
+          timeout 60 adb shell settings put secure immersive_mode_confirmations confirmed; timeout 120 adb shell am start -W -n $pack/oath.ring.MainActivity
+          node "$LAB/lab.mjs"; r=$?; sleep 2; kill $ear 2> /dev/null
+          grep -aE ' [VDIWEF]/(Lab|Oath|AndroidRuntime|DEBUG)' out/logcat.txt > out/said.txt; exit $r
+          FILE
+          node --check "$LAB/lab.mjs"
+          sudo apt-get update -qq || true; sudo apt-get install -y -qq gdb > /dev/null
+
+      - name: The web folder of that version, and a line for the diary
+        run: |
+          if [ -n "${{ matrix.web }}" ]; then cp games/ultimo-gong/web/src/ground.js "$RUNNER_TEMP/floor.js"
+            git fetch -q --depth 1 origin ${{ matrix.web }}; rm -r games/ultimo-gong/web && git checkout -q ${{ matrix.web }} -- games/ultimo-gong/web
+            if [ "${{ matrix.floor }}" = new ]; then cp "$RUNNER_TEMP/floor.js" games/ultimo-gong/web/src/ground.js; fi; fi
+          grep -c 'continue;' games/ultimo-gong/web/src/ground.js || true
+          cp "$LAB/emulator.sh" games/ultimo-gong/android/ci/emulator.sh
+          cd games/ultimo-gong/android/app/src/main/kotlin/oath/ring
+          sed -i 's|override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {|& if (request.url.path == "/lab.txt") Log.i("Lab", request.url.query.orEmpty());|' Page.kt
+          grep -q '"/lab.txt"' Page.kt
+
+      - name: Build it
+        working-directory: games/ultimo-gong/android
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.0.0" | grep -v '%' || true
+          ./gradlew --no-daemon assembleDebug 2>&1 | tail -30
+
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Play it
+        working-directory: games/ultimo-gong/android
+        run: bash ci/phone.sh 36 lab
+
+      - name: Say how it went
+        if: always()
+        working-directory: games/ultimo-gong/android
+        run: |
+          set +e
+          note() { echo "::notice title=${{ matrix.name }} - $1::$(sed 's/%/%25/g' | cut -c1-420 | awk '{printf "%s%%0A", $0}')"; }
+          tail -70 out/lab.txt | note "what happened"
+          grep -aE '/Lab' out/said.txt | tail -60 | cut -c7- | note "the last lines of the diary"
+          grep -hE '^Thread|^#' out/host-stacks-1.txt 2> /dev/null | grep -B1 -A14 -E 'swiftshader|GLES|GLESv2|EGL|gfxstream|OpenglRender|libvk' | head -110 | note "the pretended graphics card"
+          true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: oath-lab-${{ matrix.name }}
+          retention-days: 3
+          if-no-files-found: ignore
+          path: |
+            games/ultimo-gong/android/out/**
+            games/ultimo-gong/android/log/**
+
+  results:
+    name: The results, for the owner only
+    needs: try
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: oath-lab-*
+          path: lab
+      - name: Put them in a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          (cd lab && zip -q -r "$RUNNER_TEMP/OATH-laboratorio-${GITHUB_SHA::7}.zip" .)
+          echo "Registri di un esperimento sul telefono simulato, dal commit $GITHUB_SHA. Si possono cancellare." > "$RUNNER_TEMP/words.md"
+          gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == "oath-lab") | .id' | while read -r id; do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
+          gh release create oath-lab --draft --prerelease --target "$GITHUB_SHA" --title "OATH, laboratorio" --notes-file "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/OATH-laboratorio-${GITHUB_SHA::7}.zip"

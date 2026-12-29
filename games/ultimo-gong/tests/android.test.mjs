@@ -73,6 +73,11 @@ test('its few words are Italian, all used, and without long dashes', () => {
 });
 
 // In the storm of touches of android/ci/proof.sh: when the app does not answer, whose fault it is. The lines are of a real run, in which the pretended graphics card had stopped for everybody.
+test('whoever looks for the app that another job has built finds it also when only the failed jobs are tried again', () => {
+  const steps = fs.readFileSync(new URL('../../../.github/workflows/oath-android.yml', import.meta.url), 'utf8').split(/\n(?= +- )/).filter((s) => s.includes('actions/cache/restore@')); assert.ok(steps.length >= 2);
+  for (const s of steps) assert.match(s, /\n +restore-keys: oath-android-\$\{\{ github\.run_id \}\}-(?: #.*)?\n/, s); // the key also holds the number of the attempt, which is another the second time
+});
+
 test('it was the phone only if in the same moment programs of the phone stood still too: everything else is of the app', () => {
   const P = 'com.example.ultimogong.proof', OURS = `Window{d03dbc5 u0 ${P}/oath.ring.MainActivity}`, BAR = 'Window{fcb0259 u0 Taskbar}', at = (t, pid, x) => `         ${(1798486000 + t).toFixed(3)}  ${pid}   760 ${x}`;
   const still = (t, who) => at(t, 653, `I WindowManager: ANR in ${who}. Reason:Input dispatching timed out (Waited 5000ms for MotionEvent)`), frame = (end, pid, ms) => at(end, pid, `I HWUI    : Davey! duration=${ms}ms; Flags=0, FrameTimelineVsyncId=291515`), report = (t) => at(t, 653, `E ActivityManager: ANR in ${P} (${P}/oath.ring.MainActivity)`);
