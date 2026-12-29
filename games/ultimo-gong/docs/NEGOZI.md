@@ -50,7 +50,7 @@ A chi lavora sul codice puoi dare tutti i valori pubblici. Dei segreti basta dir
 | **Un dominio tuo** | Serve per privacy, assistenza, `app-ads.txt` e server. La pagina di GitHub non va bene: non ammette la vendita e non può avere `app-ads.txt` nel posto giusto |
 | **In quali Paesi vendere** | Dai 14 anni in su il gioco lascia scegliere da soli su annunci e statistiche: è la regola dell'Italia. Altri Paesi chiedono 15 o 16 anni. Finché l'avvocato non ha risposto, conviene scegliere solo l'Italia nella pagina dei Paesi di tutti e due i negozi |
 | **I prezzi** | Quelli di oggi sono proposte. La tabella è al passo 9 |
-| **Chi legge i testi** | Un avvocato per privacy e condizioni, compresi i giocatori tra 14 e 17 anni e il diritto di recesso; un commercialista per partita IVA, fatture e anni di conservazione |
+| **Chi legge i testi** | Un avvocato per privacy e condizioni, compresi i giocatori tra 14 e 17 anni e il diritto di recesso, e per i due accordi di Google sulle librerie che stanno dentro l'app per Android (quali sono e dove si leggono: [CREDITS.md](../CREDITS.md)); un commercialista per partita IVA, fatture e anni di conservazione |
 
 Costi del primo anno trovati in dicembre 2026: Apple 99 dollari l'anno, Google 25 dollari una volta, dominio circa 11 dollari, Cloudflare gratis per
 provare o 5 dollari al mese. Avvocato e commercialista a parte.
