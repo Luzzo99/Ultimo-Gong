@@ -266,15 +266,22 @@ Dal 29 dicembre, con il tuo sì, la carriera nuova si prova a un indirizzo a par
 - **Quattro ritocchi piccoli**, 29 dicembre 2026.
   - **Colpo firma, contro un amico.** Quando lo tira lui, lo vedi davanti a te dall'inizio alla fine, e Parata e Schivata restano al loro posto. Prima la telecamera mostrava il tuo pugile e i due pulsanti
     sparivano per più di un secondo, proprio mentre dovevi difenderti. Quando lo tiri tu e il server non lo accetta, o l'amico risponde con il suo, la scena finisce subito: luce e pulsanti tornano in un
-    decimo di secondo. E un colpo finale rifiutato non lascia più la sala mezza buia.
+    decimo di secondo. E un colpo finale rifiutato non lascia più la sala mezza buia. Se il server ne rifiuta due di fila, l'immagine va e torna una volta sola. E un tuo colpo firma che è soltanto
+    sembrato partire non copre più la mossa finale dell'amico: la vedi fino in fondo.
   - **Spalla.** In certi colpi, per uno o due fotogrammi, la pelle della spalla si girava tutta in una volta e faceva un grumo davanti al viso: 10 volte su 543.874 fotogrammi d'incontro, adesso nessuna.
-    In una caduta succede ancora, circa una volta per caduta.
-  - **Palestra.** Nella lezione e con i guantoni di Ada il fischio del pugno arriva dalla parte della mano, come in un incontro.
+    In una caduta può succedere ancora, meno di prima.
+  - **Palestra.** Nella lezione, nello sparring, al sacco e con i colpitori di Ada il fischio del pugno arriva dalla parte della mano, come in un incontro.
   - **Telefoni piccoli, sdraiati.** I nomi della Vetrina e «500.000» con la sua moneta si leggono interi: erano già a posto, rimisurati a sette misure. In più, in tutto il gioco, le righe piccole degli
     elenchi non perdono più la coda di «g» e «p», e nel Profilo, su uno schermo largo 640 punti, «Calzoncini» non finisce più con i puntini. Il resto non si è spostato. E sugli schermi più bassi, alti 320
     punti, la domanda prima di prendere una mossa con le gemme si legge tutta: l'ultima riga, quanto costa la stessa mossa nel negozio della carriera, finiva dietro i pulsanti. Guardato in Chromium e nel
     motore di Safari su Linux.
-  - Prove: `tests/signature.test.mjs`, nuova, e aggiunte in `evening`, `arms`, `calls` ed `eyes`; 38 guasti messi apposta, visti tutti. **Mai visto né sentito su un telefono vero.**
+  - Riletto da capo da chi non l'aveva scritto, e corretto dove serviva: i due rifiuti di fila, la mossa finale dell'amico, un colpo firma che la linea racconta quando è già finito (portava via i
+    pulsanti per un secondo, per niente), il sacco e i colpitori. Due pagine vere una contro l'altra, con una linea che impiega 150 e 400 millesimi di secondo andata e ritorno; e più di duecento
+    incontri simulati in cui i due tirano colpi firma e mosse finali di continuo: ordini rifiutati, accettati in ritardo, rifiutati due volte, mentre l'altro cade, all'ultimo secondo, al KO, con la
+    linea che si ferma, con l'amico che se ne va. Nessuna sala che resta buia, nessun pulsante che non torna. Se la linea si ferma, la scena dura finché resta ferma. La carriera è rimasta com'era: 70
+    incontri confrontati fotogramma per fotogramma.
+  - Prove: `tests/signature.test.mjs`, nuova, e aggiunte in `evening`, `arms`, `calls` ed `eyes`; 38 guasti messi apposta, e altri 36 da chi ha riletto: quattro di questi all'inizio non li vedeva nessuna
+    prova, adesso si vedono tutti. **Mai visto né sentito su un telefono vero.**
 - **Il confronto con il tuo documento**. Il 29 dicembre il gioco è stato confrontato con il documento capitolo per capitolo, e il rapporto riga per riga con il gioco. Quello che non tornava è stato corretto:
   - Un suo colpo su otto, tra quelli andati a segno, si vedeva fermarsi a più di 40 centimetri da te, e la vita scendeva lo stesso. Adesso il guantone va dove sei: su 600 colpi guardati nessuno resta così lontano.
     I ganci e i montanti leggeri, che suonavano come un diretto, hanno il suono del loro colpo.
