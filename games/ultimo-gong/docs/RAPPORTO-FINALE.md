@@ -36,7 +36,7 @@ L'elenco intero di quello che devi creare tu, in ordine e in italiano, è in [NE
 ### Nel gioco, ma non nel tuo documento
 
 - **Gioca con un amico**: con un messaggio funziona già, senza server. Dal vivo è pronto ma spento: provato tra due finestre del browser, mai tra due telefoni veri. Vedi [OATH-RETE.md](OATH-RETE.md).
-- **Vetrina e allenamento online**: pronti e spenti insieme ai conti. Prima di accendere la Vetrina vanno rifatte due immagini delle sale, che mostrano ancora i pugili di prima.
+- **Vetrina e allenamento online**: pronti e spenti insieme ai conti.
 
 ### Come si leggono le tabelle
 

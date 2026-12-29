@@ -25,9 +25,8 @@ dove viene il lavoro, ed è quello che facciamo: il file è quello del pacchetto
 
 Il resto di `web/assets/` è fatto in questo progetto: guantoni, calzoncini, stivaletti, rilievo dei muscoli (`relief.webp`, `relief_h.png`), manifesti e icone, con i programmi di `tools/`.
 
-Anche le due immagini delle sale della Vetrina, `web/assets/halls/alba.webp` e `web/assets/halls/nottedoro.webp`, sono nostre: sono fotografie del gioco stesso, fatte il 24 dicembre 2026 con un nostro programma. Si vede la sala da una telecamera messa in alto dietro un angolo,
-con due pugili del gioco e senza le scritte dei comandi. Il 28 dicembre i due file sono stati confrontati con le fotografie di partenza: cambiano in media di 3 punti su 255, cioè di quello che toglie il formato webp; dalle altre fotografie della stessa serie sono lontani tra 7 e 13 punti.
-Mostrano i pugili com'erano prima della grafica nuova del 28 dicembre: vanno rifatte prima di accendere la Vetrina online, che oggi è spenta. Il programma che le ha fatte non è in questa cartella: quando sarà il momento, chiedi di rifarle.
+Anche le due immagini delle sale della Vetrina, `web/assets/halls/alba.webp` e `web/assets/halls/nottedoro.webp`, sono nostre: sono fotografie del gioco stesso, rifatte il 29 dicembre 2026 con la grafica nuova da `tools/hall_shots.mjs`. Si vede la sala da una telecamera
+messa in alto dietro un angolo, con due pugili del gioco, il nome della sala sui tabelloni e nessuna scritta dei comandi. Se cambiano i pugili, le sale o le luci, si rifanno con `node tools/hall_shots.mjs`.
 
 Il server non è dentro il gioco. Quando gira su un computer per le prove usa `ws` (MIT, testo nel pacchetto). `android/gradlew` e il suo `gradle-wrapper.jar` sono di Gradle, Apache License 2.0: servono a costruire l'app e non ne fanno parte.
 

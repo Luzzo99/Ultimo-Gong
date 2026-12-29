@@ -192,7 +192,7 @@ Dal 29 dicembre, con il tuo sì, la carriera nuova si prova a un indirizzo a par
   `tools/app_licences.mjs` la porta nella pagina. La prima risposta
   vera è del 29 dicembre: 123 librerie per Android e 7 pacchetti per iPhone, e a nessuno manca. Il mappamondo non portava la nota del suo autore: ora sì. Quello che da qui non si può provare è in
   fondo a [CREDITS.md](../CREDITS.md). Tre punti di quell'elenco sono chiusi: le librerie, e questi due. Le due immagini delle sale della Vetrina sono fotografie del gioco,
-  confrontate con quelle di partenza: mostrano i pugili di prima e vanno rifatte prima di accendere la Vetrina. Il carattere Bowlby One, che ha solo
+  rifatte il 29 dicembre con la grafica nuova (`tools/hall_shots.mjs`). Il carattere Bowlby One, che ha solo
   le lettere latine e quindi per la sua licenza non può chiamarsi così, si chiama Oath Block: il disegno non cambia di un punto.
 - **Rapporto finale**: [RAPPORTO-FINALE.md](RAPPORTO-FINALE.md), capitolo per capitolo del tuo documento. Le percentuali le
   ricalcola una prova dalle tabelle: in alto quella di ciò che c'è ed è provato, poi quella che conta mezzo quello che è a metà. Finché in cima c'è scritto

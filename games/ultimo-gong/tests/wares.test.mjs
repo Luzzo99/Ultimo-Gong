@@ -1,7 +1,7 @@
 // What is on the shelves of the online shop is really there: every ware points at something the game has, and the sums on it hold. Prices and buying: shop-server.test.mjs.
 import './three.mjs';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { dressed, FREE, kitted, leaves, recipesOf, SHELVES, ware, WARES, WHERE, WORN } from '../web/src/wares.js';
 import { fault, PUNCHES, worth } from '../web/src/combos.js';
@@ -12,7 +12,7 @@ import { STATS, tierOf } from '../web/src/stats.js';
 import { T } from '../web/src/text.js';
 const { ARENAS } = await import('../web/src/arena.js'); // it needs three.js: after the hint above
 
-const kinds = SHELVES.flatMap((s) => s.kinds);
+const kinds = SHELVES.flatMap((s) => s.kinds), SHOTS = readFileSync(new URL('../tools/hall_shots.mjs', import.meta.url), 'utf8');
 
 test('every ware once, of a kind that has a shelf, and every shelf has something', () => {
   assert.equal(new Set(WARES.map((w) => w.id)).size, WARES.length);
@@ -42,7 +42,8 @@ test('moves, finishing moves and arenas are in the game, with a name, and every 
   }
   for (const w of WARES.filter((x) => x.kind === 'arena')) {
     assert.ok(ARENAS[w.ref], `${w.id}: arena ${w.ref}`); assert.ok(ARENAS[w.song], `${w.id}: music of ${w.song}`);
-    assert.ok(existsSync(new URL(`../web/assets/halls/${w.ref}.webp`, import.meta.url)), `${w.id}: no picture`);
+    const b = readFileSync(new URL(`../web/assets/halls/${w.ref}.webp`, import.meta.url)), wide = b.toString('latin1', 12, 16) === 'VP8X' ? [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1] : [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+    assert.equal(b.toString('latin1', 8, 12), 'WEBP', w.id); assert.deepEqual(wide, [960, 600], `${w.id}: its photograph is not the one of tools/hall_shots.mjs`); assert.match(SHOTS, new RegExp(`\\b${w.ref}: \\{ at: \\[`), `${w.id}: tools/hall_shots.mjs does not know from where to look at it`);
   }
 });
 
