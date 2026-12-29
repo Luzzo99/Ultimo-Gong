@@ -28,6 +28,10 @@ test('two at most, each once, and nothing is taken for one that would be lost', 
 test('never during the count, a special move, or the scene of the other', () => {
   const m = make(); m.p.hp = 20; m.p.act = { k: 'special' }; assert.equal(m.why('vita'), 'now'); m.p.act = null; m.f.act = { sure: true }; assert.equal(m.why('vita'), 'now'); m.f.act = null; assert.equal(m.why('vita'), ''); m.phase = 'count'; assert.equal(m.why('vita'), 'now');
 });
+test('one taken while a punch is on its way does not stop it, nor move it', () => {
+  const m = make(), n = make(); run(m, 0.5); run(n, 0.5); for (const x of [m, n]) { x.p.hp = x.p.max * 0.5; x.punch('straight', 'L'); run(x, 0.05); assert.equal(x.p.act?.k, 'punch'); } const act = m.p.act, was = JSON.stringify(act);
+  assert.equal(m.boost('vita'), true); assert.equal(m.p.act, act); assert.equal(JSON.stringify(act), was); run(m, 0.1); run(n, 0.1); assert.deepEqual(m.p.act, n.p.act, 'and it goes on as it would have');
+});
 test('no boost and no second chance between two people, and no order between two phones asks for one', () => {
   const m = new Match({ player: fighter('gru').spec, rival: fighter('falco'), boosts: 2, rescue: true }); assert.equal(m.boosts, 0); assert.equal(m.rescue, false);
   for (const k of ['boost', 'corner', 'standUp', 'giveUp', 'set']) assert.equal(order({ k, id: 'vita', choice: 'ice', who: 'p', x: 0, z: 0, yaw: 0 }), null, k);

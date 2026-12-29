@@ -179,7 +179,7 @@ modifica potrebbe staccare, dal menu all'incontro, in `tests/wires.test.mjs` e `
 
 - **Su un telefono vero non l'ha vista nessuno.** Un computer senza scheda grafica fa pesare di più ciò che è coperto e ciò che riempie
   lo schermo: su un iPhone il guadagno può essere più piccolo. Se le tue 40 immagini al secondo salgono, lo dirà solo il tuo telefono, in
-  **Opzioni › Prova di fluidità**.
+  **Impostazioni › Prova di fluidità**.
 - **Il titolo arriva un po' più tardi**: tra il 3% e il 14% in due serie di sette aperture, cioè da un quarto di secondo a un secondo su
   questo computer. Le teste nuove richiedono più lavoro prima di comparire. Dal pulsante all'entrata sul ring il tempo è lo stesso.
 - Al livello 1 la testa dell'avversario, che è lontana, formicola quanto prima.
@@ -224,7 +224,7 @@ l'app non lo sa leggere, non cambia niente: le stesse scelte di prima, immagine 
   più volte o in un altro giorno. Una più ricca appena provata si giudica come sempre: se non regge torna quella di prima, a 60. Un inciampo di due secondi non
   conta. Il minuto si misura mentre si combatte o ci si allena, e per ogni tipo di scena da solo: quello dei menu non dice niente di un incontro.
 - **Quello che hai scelto tu resta.** Con Grafica su Leggera o Alta vale solo il limite di 60, e un ritmo scelto a mano non diventa 30.
-- **Dove si legge.** In Opzioni, sotto la qualità della grafica, una riga dorata finché è vero: caldo, raffreddato da poco (la grafica sta tornando piena),
+- **Dove si legge.** Nelle Impostazioni, sotto la qualità della grafica, una riga dorata finché è vero: caldo, raffreddato da poco (la grafica sta tornando piena),
   risparmio energetico acceso. Lo stesso nel rapporto di «Prova di fluidità». Durante l'incontro niente.
 - **Un difetto che c'era per tutti, anche nel browser.** Quando il livello cambiava lo schermo restava vuoto per un'immagine. Adesso il posto dove si disegna
   viene rifatto subito prima dell'immagine che lo usa.
@@ -377,8 +377,8 @@ togliere niente ai telefoni meno potenti. Non cambia le regole del combattimento
 Nessun livello supera i punti che lo schermo ha davvero. Dentro ogni livello la scala del disegno scende fino al 70 %
 (fino al 50 % sugli schermi molto grandi).
 
-In **Opzioni > Grafica** si sceglie **Automatica** (consigliata), **Leggera** (livello 1 fisso) o **Alta** (livello 4
-fisso). Dopo un incontro, in **Opzioni**, la riga «Fluidità nell'ultimo incontro» dice quante immagini al secondo sono
+In **Impostazioni > Grafica** si sceglie **Automatica** (consigliata), **Leggera** (livello 1 fisso) o **Alta** (livello 4
+fisso). Dopo un incontro, nelle **Impostazioni**, la riga «Fluidità nell'ultimo incontro» dice quante immagini al secondo sono
 arrivate, quante ne mostra lo schermo, il livello e le misure della scena e dell'immagine finita.
 
 ### Misure
@@ -430,7 +430,7 @@ misurati. Ai livelli 1 e 4 i conteggi stanno nello stesso ordine.
 
 - **La fluidità su un iPhone vero.** Qui non c'è un telefono. Quello che è provato è il comportamento del regolatore
   con telefoni simulati e il fatto che niente venga più preparato a incontro iniziato. Il numero vero è nella riga
-  «Fluidità nell'ultimo incontro» delle Opzioni.
+  «Fluidità nell'ultimo incontro» delle Impostazioni.
 - **Quanto pesa il livello 4 sui telefoni più vecchi.** In automatico il gioco lo prova solo a bocce ferme e torna
   indietro se non regge.
 

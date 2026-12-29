@@ -7,6 +7,8 @@ import { Match, playerSpec } from '../web/src/sim.js';
 import { LOOKS } from '../web/src/looks.js';
 import { BODIES } from '../web/src/bodies.js';
 import './three.mjs';
+import { T } from '../web/src/text.js';
+import { ROAD } from './ladder.mjs';
 import { CHALLENGERS, FOES, RIVALS, foe } from '../web/src/roster.js';
 import { ACT, actOf, ahead, BOOST, card, doneOf, extras, KIND, leveled, levelOf, met, missing, own, purseOf, sane, stage, stop, stopOpen, STOPS, stopWon, titles, TOP, TOUR, trained, zone, zoneOpen, ZONES } from '../web/src/world.js';
 const { STYLE } = await import('../web/src/poses.js'); // it needs three.js, which Node finds only after the hint above
@@ -131,6 +133,13 @@ test('the training that the difficulty expects is the training a career gets', (
 test('a boxer who comes back later is stronger, and one at his own level is himself', () => {
   assert.equal(leveled(foe('gru'), 2), foe('gru')); const a = leveled(foe('gru'), 6); assert.ok(a.hp > foe('gru').hp && a.power > foe('gru').power && a.tell < foe('gru').tell); assert.equal(a.id, 'gru'); assert.equal(foe('gru').hp, 310, 'the original is untouched');
   for (const p of STOPS) if (p.lv !== undefined) for (let i = 0; i < (p.field?.length || 1); i++) { const k = card(p, i); assert.ok(k.foe.hp > 0 && k.rounds > 0 && k.time >= 60 && k.arena && k.song, p.id); }
+});
+
+test('the pages that tell of the tour count as the game does: the challenges that nobody has to win, and what each gym is known for', () => {
+  const doc = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), rivals = STOPS.filter((p) => p.kind === 'rival'), needed = rivals.filter((p) => ROAD.includes(p)); assert.equal(needed.length, 4); assert.ok(needed.every((p) => stop('mo-massimi').need.includes(p.id)));
+  assert.ok(doc('README.md').includes(`in giro ci sono anche ${rivals.length - needed.length} sfide facoltative, e quattro campioni di categoria che servono per arrivare al campione dei campioni`)); assert.doesNotMatch(doc('docs/FASE-5.md'), /4 campioni di categoria nella zona del mondo\. Non\s+servono/);
+  const row = (city) => doc('docs/FASE-4.md').split('\n').find((l) => l.startsWith('| **') && l.includes(city)), short = (k) => T.drills[k].name.toLowerCase().replace(' pesante', '').replace(' completo', ''); for (const g of STOPS.filter((p) => p.kind === 'gym' && p.boost.length)) assert.deepEqual(/\(([^)]+)\)/.exec(row(`, ${g.city.replace('’', "'")} (`))[1].split(', ').sort(), g.boost.map(short).sort(), g.city);
+  const [first, more] = doc('README.md').split('I sette principali: ')[1].split('.')[0].split('; in più '); assert.deepEqual([...first.split(', '), ...more.split(', ')].sort(), DRILLS.map((k) => T.drills[k].name.toLowerCase()).sort());
 });
 
 // ---- the seven rules ------------------------------------------------------------------------------

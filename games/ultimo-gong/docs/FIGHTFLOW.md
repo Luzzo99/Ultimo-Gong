@@ -72,35 +72,41 @@ La scelta è nel salvataggio (`deck`); quello che si conosce no, si ricava sempr
 ### Mosse da maestro
 
 Colpiscono più forte delle altre della stessa occasione, costano 40 di grinta invece di 35 e lasciano scoperti più a lungo. Le
-insegna una tappa precisa, che nessuno è obbligato a vincere; chi non vuole aspettare le compra online.
+insegna una tappa precisa, che nessuno è obbligato a vincere; chi non vuole aspettare le compra nel negozio della carriera, con Monete o gemme.
 
-| Mossa | Quando | Danno, contro la prima della stessa occasione | Si impara vincendo | Oppure |
+| Mossa | Quando | Danno, contro la prima della stessa occasione | Si impara vincendo | Oppure, nel negozio della carriera |
 | --- | --- | --- | --- | --- |
-| Maroso | Schivata di lato | 10,5 contro 8,2 | Tutto sul Rosso, Las Vegas | 30.000 Coins o 650 gemme |
-| Baionetta | Arretramento | 9,6 contro 7,4 | Senza Mura, Almaty | 30.000 Coins o 650 gemme |
-| Maglio | Pugno deviato | 9,0 contro 6,8 | Il Suq, Mascate | 30.000 Coins o 650 gemme |
-| Portone | Perno | 8,7 contro 6,6 | Via della Giada, Shanghai | 30.000 Coins o 650 gemme |
-| Girandola | Combinazione alta | 12,2 contro 10,4 | Agli antipodi, Auckland | 40.000 Coins o 800 gemme |
+| Maroso | Schivata di lato | 10,5 contro 8,2 | Tutto sul Rosso, Las Vegas | 15.000 Monete o 300 gemme |
+| Baionetta | Arretramento | 9,6 contro 7,4 | Senza Mura, Almaty | 15.000 Monete o 300 gemme |
+| Maglio | Pugno deviato | 9,0 contro 6,8 | Il Suq, Mascate | 15.000 Monete o 300 gemme |
+| Portone | Perno | 8,7 contro 6,6 | Via della Giada, Shanghai | 15.000 Monete o 300 gemme |
+| Girandola | Combinazione alta | 12,2 contro 10,4 | Agli antipodi, Auckland | 18.000 Monete o 360 gemme |
 
 Ognuna la insegna anche un torneo: nell'ordine, Guanti del Lago, Torneo delle Mille Lanterne, Coppa dei Cedri, Torneo del Secondo Giro
 e Coppa dei Due Oceani. Basta vincere uno dei due.
 
-Comprate valgono in carriera e negli incontri liberi di chi le ha, mai contro altre persone. Dopo un rimborso spariscono da sole
-e torna a rispondere la più vecchia. Il gioco ricorda sul telefono quello che si è comprato (`owned.js`), così vale anche senza rete.
+Comprate valgono in carriera e nel combattimento rapido, mai contro altre persone.
+
+Nel negozio della carriera si comprano anche le altre: 24 mosse in tutto, tutte tranne Risacca e Ultimo Gong, che si hanno da subito. I prezzi sono in
+`web/src/economy.js`. Le mosse da maestro ci sono anche nella Vetrina online, che oggi è spenta, con prezzi suoi: 30.000 Coins o 650 gemme; Girandola, Faro e
+Uragano 40.000 o 800. Quelle prese lì spariscono da sole dopo un rimborso, e torna a rispondere la più vecchia; il gioco le ricorda sul telefono (`owned.js`),
+così valgono anche senza rete.
 
 ## Mosse finali
 
-| Mossa | Colpi | Si impara |
-| --- | --- | --- |
-| Ultimo Gong | Corpo, montante, gancio del martello | Da subito |
-| Mareggiata | Quattro colpi a onde e il montante | Vincendo il titolo europeo |
-| Sipario | Una mano lunga che lo tiene fermo, poi il diretto | Battendo L'Ultimo Re |
-| Altalena | Un gancio di qua, uno di là, e il montante | Vincendo il titolo del Golfo |
-| Fondale | Due al corpo, un montante, e il gancio dall'alto | Vincendo il titolo dei Due Oceani |
-| Faro (da maestro) | Due jab, un diretto, un gancio, e il diretto lungo | Vincendo Duemilaquattrocento, Nairobi. Oppure 40.000 Coins o 800 gemme |
-| Uragano (da maestro) | Un gancio per parte e due montanti | Vincendo Il primo che cade, Rio de Janeiro. Oppure 40.000 Coins o 800 gemme |
+| Mossa | Colpi | Si impara | Oppure, nel negozio della carriera |
+| --- | --- | --- | --- |
+| Ultimo Gong | Corpo, montante, gancio del martello | Da subito | |
+| Mareggiata | Quattro colpi a onde e il montante | Vincendo il titolo europeo | 8.000 Monete o 160 gemme |
+| Sipario | Una mano lunga che lo tiene fermo, poi il diretto | Battendo L'Ultimo Re | 6.000 Monete o 120 gemme |
+| Altalena | Un gancio di qua, uno di là, e il montante | Vincendo il titolo del Golfo | 10.000 Monete o 200 gemme |
+| Fondale | Due al corpo, un montante, e il gancio che lo manda a fondo | Vincendo il titolo dei Due Oceani | 10.000 Monete o 200 gemme |
+| Carillon | Tre colpi leggeri, poi il montante | Solo nel negozio | 12.000 Monete o 240 gemme |
+| Saracinesca | Due ganci larghi, poi un pugno che scende dall'alto: è l'unico gancio del gioco che non gira in piano, ed è voluto | Solo nel negozio | 15.000 Monete o 300 gemme |
+| Faro (da maestro) | Due jab, un diretto, un gancio, e il diretto lungo | Vincendo Duemilaquattrocento, Nairobi | 18.000 Monete o 360 gemme |
+| Uragano (da maestro) | Un gancio per parte e due montanti | Vincendo Il primo che cade, Rio de Janeiro | 18.000 Monete o 360 gemme |
 
-Valgono tutte lo stesso, comprese quelle della Vetrina: stesse condizioni, stesso costo, stessi numeri. Cambia come va a finire.
+Valgono tutte lo stesso, comprese quelle che si comprano: stesse condizioni, stesso costo, stessi numeri. Cambia come va a finire.
 
 Si può chiedere solo se l'avversario ha meno del 35% di vita **e** barcolla **e** è vicino, con almeno 50 di grinta.
 

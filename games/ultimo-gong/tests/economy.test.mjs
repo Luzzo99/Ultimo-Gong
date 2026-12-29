@@ -5,6 +5,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 const { BASE, Career, GEAR, isFree, item, RARITIES, repair, SETS, SLOTS, whole } = await import('../web/src/career.js'), { blend, ECO, RATE, tune } = await import('../web/src/economy.js'), W = await import('../web/src/wallet.js');
 const { FOES } = await import('../web/src/roster.js'), { card, purseOf, stop, STOPS } = await import('../web/src/world.js'), { FINISHERS, MOVES } = await import('../web/src/specials.js'), { MONEY } = await import('../web/src/text-money.js'), { KIT } = await import('../web/src/challenge.js'), { VERSION } = await import('../web/src/version.js'), { DIVISIONS, goals } = await import('../web/src/divisions.js');
 
+const MONEY_PAGE = fs.readFileSync(new URL('../docs/ECONOMIA.md', import.meta.url), 'utf8');
 const D0 = 20700, copy = (x) => JSON.parse(JSON.stringify(x));
 const mem = (v) => { const m = { v, n: 0, read: () => m.v, write(x) { m.v = copy(x); m.n++; }, backup(x) { m.b = x; } }; return m; };
 /** A career just begun, with x in its save, on this day. */
@@ -129,6 +130,12 @@ test('starting again gives nothing twice: gems and what they bought stay, the pr
   // The missions of the day and of the week are of the day and of the week, not of the career: what was taken is taken, what was done stays done.
   const win = () => { for (let i = 0; i < 12; i++) d.settle(FOES[0], KO); for (let i = 0; i < 4; i++) d.train({ kind: 'bag', level: 0, points: 60, score: 90, stars: 7 }); }, d = born(); d.tick(); win(); const l = d.claims().filter((x) => x.ok && ['day', 'week'].includes(x.kind)); assert.ok(l.some((x) => x.kind === 'day') && l.some((x) => x.kind === 'week')); const last = l.pop(); for (const x of l) assert.ok(d.claim(x.id), x.id);
   for (let i = 0; i < 3; i++) { d.reset(); win(); for (const x of l) assert.equal(d.claim(x.id), null, x.id); assert.equal(d.claims().find((x) => x.id === last.id).ok, true, 'one that was ready can still be taken'); } assert.ok(d.claim(last.id)); assert.equal(d.claim(last.id), null); assert.deepEqual(repair(d.s), d.s);
+  // A feat is of whoever plays, and is paid once; titles and divisions are of the career: a new one wins them again, and that is written where the owner reads (docs/ECONOMIA.md).
+  const e = born({ beaten: FOES.slice(0, 8).map((f) => f.id) }), title = () => e.settle(FOES[8], KO), one = title(); assert.ok(one.gems > 0 && one.goals.list.some((x) => x.goal === 'boss')); assert.ok(e.claim('feat:cintura')); const had = e.s.gems; e.reset(); assert.equal(e.s.gems, had); for (const f of FOES.slice(0, 8)) e.settle(f, KO); const again = title(); assert.equal(again.gems, one.gems, 'the title'); assert.ok(again.goals.list.some((x) => x.goal === 'boss'), 'the division'); assert.equal(e.claim('feat:cintura'), null, 'not the feat');
+  assert.match(MONEY_PAGE, /Se si ricomincia da capo.*restano.*pagano di nuovo, anche le\s+gemme.*Missioni, accessi e traguardi già presi non pagano una seconda volta/s);
+});
+test('the page that tells what gems are for counts as the shop does', () => {
+  const both = GEAR.filter((g) => g.price && g.gems).length, only = GEAR.filter((g) => !g.price && g.gems).length, moves = Object.values(ECO.moves); assert.ok(moves.every(([coins, gems]) => coins && gems)); assert.deepEqual([both, only, moves.length], [9, 8, 24]); assert.ok(MONEY_PAGE.includes('in carriera tutte le 24 mosse in vendita, i nove pezzi dei tre completi più cari, otto pezzi solo da vedere e la rialzata')); assert.doesNotMatch(MONEY_PAGE, /quasi tutto quello che costa Monete/);
 });
 
 // ---- the numbers from outside, the words, the sums ------------------------------------------------------------------------
