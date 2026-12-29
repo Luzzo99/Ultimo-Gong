@@ -2,6 +2,7 @@ name: Oath for Android
 
 # Builds the Android shell of games/ultimo-gong and plays it on two emulators: the copy to try, and on the newer one also what the shrinking of a shop build leaves of it. It holds no secret, signs nothing for a shop and sends nothing to one.
 # When everything has gone well the app to try goes into a DRAFT release, that only whoever can write in this repository sees: it is never published from here.
+# Two more emulators, each for one thing: the test that plays by itself on the phones of Firebase Test Lab, and an older app, played and then updated to this one. What they find stops nobody else.
 on:
   push:
     branches: [claude/ultimo-gong-2.0, claude/oath-commerciale]
