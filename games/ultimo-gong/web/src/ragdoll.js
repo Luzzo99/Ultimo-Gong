@@ -66,10 +66,12 @@ export class Ragdoll {
     for (const p of this.list) { const k = W[p.n] || 0.05; p.o.x -= x * k * h; p.o.y -= y * k * h; p.o.z -= z * k * h; }
   }
 
-  step(dt) {
+  /** from: true as soon as he lies still, not before that many seconds, and not much later. */
+  step(dt, from = Infinity) {
     this.acc = Math.min(this.acc + dt, 0.05);
     const h = 1 / 120;
-    while (this.acc >= h) { this.acc -= h; this.tick(h); }
+    while (this.acc >= h) { this.acc -= h; this.tick(h); if (this.t > from && (this.t > from + 0.8 || !this.list.some((p) => p.x.distanceTo(p.o) > 0.5 * h))) return true; }
+    return false;
   }
   tick(h) {
     this.t += h;

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { CH, NCH, newPose } from './rig.js';
 import { make, POSE, STRIKE, STYLE } from './poses.js';
 import { Ragdoll } from './ragdoll.js';
+import { Getup } from './getup.js';
 import { AIR, headPath, isDodge, LOW, turnOf } from './moves.js';
 import { MOVES } from './specials.js';
 
@@ -162,13 +163,9 @@ export class Animator {
     this.pain = 1; this.blink = 1; this.tow = null;
     this.hold = null;
   }
+  /** On his feet in dur seconds, where the body lies, facing the same way as before. */
   rise(dur = 1.5) {
-    if (!this.fall) return;
-    const r = this.fall.rag;
-    this.fall.up = 1e-4; this.fall.dur = dur;
-    this.fall.snap = this.rig.capture();
-    // Stand up where the body lies, facing the same way as before.
-    this.fall.x = r.at('pelvis').x; this.fall.z = r.at('pelvis').z;
+    const F = this.fall; if (!F) return; const { x, z } = F.rag.at('pelvis'); Object.assign(F, { up: 1e-4, dur, x, z }); this.place(x, z, this.base.yaw);
   }
 
   update(dt, b, foe, opt = {}) {
@@ -284,7 +281,7 @@ export class Animator {
       if (m === mine && (this.aimW >= left || this.round)) m.p.copy(this.aimPos).add(this.arcAt); // round: a hook that has landed keeps going round while it lets go
       if (m === mine && this.aimW >= left) { m.w = m.w0 = this.aimW; m.t = 0; } else m.w = left;
     }
-    if (this.fall) this.fallUpdate(dt);
+    if (this.fall) this.fallUpdate(dt, b, opt.count);
     else rig.solve(P);
     this.weigh(dt); this.flex(dt, act);
     this.face(dt, act, foe, opt);
@@ -480,24 +477,15 @@ export class Animator {
     }
   }
 
-  fallUpdate(dt) {
-    const F = this.fall, rig = this.rig;
-    F.t += dt;
-    if (!F.up) { F.rag.step(dt); F.rag.apply(); return; }
-    F.up += dt;
-    const u = F.up / F.dur;
-    // Stand-up in two halves: roll onto a knee, then push up into the stance.
-    const B = this.base;
-    B.x += (F.x - B.x) * Math.min(1, dt * 20); B.z += (F.z - B.z) * Math.min(1, dt * 20);
-    this.push.x = this.push.z = 0; this.lunge = 0;
-    if (!F.set) { F.set = true; this.place(F.x, F.z, B.yaw); }
-    const P = make(POSE.kneel, {});
-    this.mix(P, this.P, ss((u - 0.45) / 0.50));
-    rig.root.x = B.x; rig.root.z = B.z;
-    rig.solve(P);
-    rig.mix(F.snap, 1 - ss(u / 0.42));
-    F.sink ??= Math.max(0, -rig.sole('L'), -rig.sole('R'), 0.055 * rig.scale - Math.min(rig.p.shinL.y, rig.p.shinR.y)); rig.ashore(F.sink * (1 - ss(u / 0.12))); // as deep as he lay, for a moment; then on the canvas
-    if (u >= 1) { this.fall = null; this.key = ''; }
+  /** He lies as he fell. As soon as he is still and somebody counts, he comes to as far as the rules say, and goes back; and from there he gets up: one road, from the canvas to his stance (see getup.js). */
+  fallUpdate(dt, b, count) {
+    const F = this.fall, rig = this.rig, c = count && b && count.who === b.who && !count.tko ? count : null; F.t += dt;
+    if (!F.way) {
+      if (!F.up) { const still = F.rag.step(dt, c ? 1.5 : undefined); F.rag.apply(); if (!still) return; dt = F.rag.acc; }
+      const { x, z } = rig.p.pelvis; F.way = new Getup(rig, this.base, this.g, { L: this.ideal('L', x, z, this.base.yaw), R: this.ideal('R', x, z, this.base.yaw) });
+    }
+    if (!F.up) { if (c) F.way.wait(dt, c); F.way.show(); return; }
+    F.up += dt; this.push.x = this.push.z = 0; this.lunge = 0; rig.root.x = this.base.x; rig.root.z = this.base.z; rig.solve(this.P); if (!F.goes) { F.goes = true; F.way.stir = 0; F.way.plan(7, F.dur - 0.03); } F.way.aim().go(F.up).show(); if (F.up >= F.dur) { this.fall = null; this.key = ''; }
   }
 
   face(dt, act, foe, opt) {

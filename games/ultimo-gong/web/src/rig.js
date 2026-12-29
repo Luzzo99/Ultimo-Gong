@@ -46,7 +46,7 @@ function frame(dir, nor, out) {
 }
 
 /** Two-bone IK. Returns the elbow in `mid` and the hinge axis in `hinge`; clamps `tip`. */
-function twoBone(a, tip, l1, l2, pole, mid, hinge) {
+export function twoBone(a, tip, l1, l2, pole, mid, hinge) {
   const dir = t1.subVectors(tip, a);
   let d = dir.length() || 1e-4;
   dir.multiplyScalar(1 / d);
