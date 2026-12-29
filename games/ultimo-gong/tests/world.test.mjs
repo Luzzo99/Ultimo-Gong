@@ -170,3 +170,9 @@ test('nobody has the name of a boxer who was there for real, and no two are the 
   const all = [...FOES, ...RIVALS, ...CHALLENGERS], seen = new Map(); assert.equal(all.length, 62);
   for (const f of all) { const k = `${f.first[0]}. ${f.last}`; assert.ok(!['Amadeo Sosa', 'Emre Karaca'].includes(`${f.first} ${f.last}`), f.id); assert.ok(!seen.has(k), `${k}: ${f.id} and ${seen.get(k)}`); seen.set(k, f.id); }
 });
+
+test('nobody is told to go under a punch: no command does it, one steps aside, back or round', async () => {
+  const { T } = await import('../web/src/text.js'), { FOES: home } = await import('../web/src/roster.js'), all = [], walk = (o, at) => { if (typeof o === 'string') all.push([at, o]); else if (o && typeof o === 'object') for (const k in o) walk(o[k], `${at}.${k}`); };
+  for (const f of [...home, ...RIVALS, ...CHALLENGERS]) walk({ ada: f.ada, tip: f.sig.tip }, f.id); for (const p of STOPS) walk({ ada: p.ada, text: p.text }, p.id); walk({ tips: T.tips, mind: T.mind, lesson: T.lesson, how: T.how, camp: T.camp }, 'T'); assert.ok(all.length > 300, `${all.length}`);
+  for (const [at, s] of all) assert.doesNotMatch(s, /\b(passa(gli)?|vai|entra|scendi|infilati|scivola|tuffati) sotto|\b(abbassati|piegati|chinati)\b/i, `${at}: ${s}`);
+});

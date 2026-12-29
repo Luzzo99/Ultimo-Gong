@@ -361,7 +361,7 @@ class GameTest {
         }
         see(g, "d", "KO: «Rialzati con un video»", no) {
             js(Probe.HOME); within(60) { ready("reward") }; ring(); picture("d1-incontro"); within(60) { ready("reward") }; js("(${Probe.DOWN})('p');0")
-            until("the page of the KO offers a video", 300) { if (js("gong.mode") == "result") throw AssertionError("counted out, and the fight is over: no video was ready"); spot("[data-a=koVideo]").isNotEmpty() }; until("the page listens", 30) { js("gong.koReady()") == true }; picture("d2-ko"); val gems = purse().getInt("gems"); val n = heard().size
+            until("the page of the KO offers a video", 300) { if (js("gong.mode") == "result") throw AssertionError("counted out, and the fight is over without the page that asks him"); spot("[data-a=koVideo]").isNotEmpty() }; until("the page listens", 30) { js("gong.koReady()") == true }; picture("d2-ko"); val gems = purse().getInt("gems"); val n = heard().size
             opens(g, "reward", "[data-a=koVideo]", "«Rialzati con un video»", n); val label = shown(g, "d3-annuncio"); val long = watched(n); val how = closes(g, "reward", "d", n); until("he is on his feet", 90) { js(Probe.ROSE) == true }; val at = clock(); var rest = "è ripartito da solo"
             until("the fight goes on", 150) { if (js("gong.paused") == true) spot("[data-a=resume]").let { if (it.isNotEmpty()) { rest = "era in pausa: «Riprendi» e riparte"; tap(it) } }; clock() > at + 1 }; picture("d4-in-piedi"); assertEquals("no gems were spent", gems, purse().getInt("gems"))
             "in piedi con il ${js(Probe.LIFE)}% di vita, gemme $gems → ${purse().getInt("gems")}, l'incontro va avanti ($rest); premio di Google dopo $long s, chiuso con: $how; $label"

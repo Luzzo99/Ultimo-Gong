@@ -57,7 +57,8 @@ Chi compra risparmia tempo. Dal vivo, contro un'altra persona, niente di tutto q
 
 | Che cosa | File |
 | --- | --- |
-| Prezzi, premi, missioni e limiti della carriera | `web/src/economy.js` |
+| Prezzi del negozio, premi, missioni e limiti della carriera | `web/src/economy.js` |
+| Quanto pagano gli incontri e la palestra | La borsa sta accanto a chi si affronta (`web/src/roster.js`, `rivals.js`, `challengers.js`) o alla tappa (`world.js`). Quanto se ne prende con un KO, una rivincita o una sconfitta è in `career.js` (`settle`, `settleStop`), le stagioni in `season.js` (`PURSE`), le stelle in palestra in `games.js` (`PAY`). Questi numeri non si cambiano da fuori |
 | Pacchetti in euro, prezzi della Vetrina, Coins, video, limite di spesa al mese | `server/config.js` |
 | Le regole della carriera: entrate, uscite, che cosa è già arrivato | `web/src/wallet.js` |
 | Il registro del profilo: ogni movimento ha una riga | `server/ledger.js` |

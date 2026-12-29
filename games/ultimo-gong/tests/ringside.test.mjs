@@ -57,8 +57,9 @@ test('the mark is touched when the finger is lifted where it went down; one that
   const seen = [], I = { on: true, roam: true, eye: new Map(), look(p) { seen.push([p.clientX - this.eye.get(p.pointerId).x]); } }, A = { ...RingApp, input: I }; A.gaze(q(60, 121), { x: 30, y: 120 }); assert.deepEqual(seen, [[30]]); assert.equal(I.eye.size, 1); A.gaze(q(60, 121), { x: 30, y: 120 }, true); assert.equal(I.eye.size, 0); I.roam = false; A.gaze(q(90, 121), { x: 30, y: 120 }); assert.equal(I.eye.size, 0, 'no camera to move');
 });
 
-test('each blow has its sound: the hook and the uppercut to the head are not a straight', () => {
-  const s = (o) => thump({ power: 0.6, type: 'straight', ...o }); assert.deepEqual([s({}), s({ type: 'hook' }), s({ type: 'upper' }), s({ type: 'hook', body: true }), s({ type: 'hook', power: 0.2 }), s({ type: 'hook', special: true })], ['heavy', 'hook', 'upper', 'body', 'jab', 'crush']);
+test('each blow has its sound: the hook and the uppercut to the head are not a straight, not even a light one', () => {
+  const s = (o) => thump({ power: 0.6, type: 'straight', ...o }); assert.deepEqual([s({}), s({ type: 'hook' }), s({ type: 'upper' }), s({ type: 'hook', body: true }), s({ type: 'hook', power: 0.2 }), s({ type: 'hook', special: true })], ['heavy', 'hook', 'upper', 'body', 'hook', 'crush']);
+  assert.deepEqual([s({ power: 0.2 }), s({ type: 'upper', power: 0.05 }), s({ type: 'upper', power: 0.2, body: true })], ['jab', 'upper', 'body']);
   for (const id in MOVES) { const [n, o] = moveSound(id); assert.ok(['heavy', 'hook', 'upper', 'body', 'jab'].includes(n), id); assert.ok(o.v > 0 && o.r > 0); assert.equal(n === 'jab', !!MOVES[id].blows, id); } assert.deepEqual(moveSound('risacca'), ['hook', { v: 0.88, r: 0.92 }]); assert.deepEqual(moveSound('cardine'), ['body', { v: 1.36, r: 0.8 }]);
 });
 test('a big night: titles, defences, legends, finals and the champions of the divisions; never a free fight, never a friend', () => {

@@ -5,6 +5,8 @@ import { Career, GEAR, DRILLS, PRIZES, farther, item, repair } from '../web/src/
 import { GOALS, LEVELS, PAY, STEP, TRAINS } from '../web/src/games.js';
 import { FOES, CIRCUITS } from '../web/src/roster.js';
 import { parseSigns } from '../web/src/thumbs.js';
+import { STOPS } from '../web/src/world.js';
+import { T } from '../web/src/text.js';
 
 const memory = (first = null) => { const m = { v: first, n: 0, read: () => m.v, write: (s) => { m.v = JSON.parse(JSON.stringify(s)); m.n++; } }; return m; };
 const born = (extra = {}) => new Career(memory({ v: 1, id: 'p_nino', name: 'Nino', ...extra }));
@@ -29,6 +31,11 @@ test('a first win pays the purse, a KO adds a bonus, a rematch pays little', () 
 test('losing still teaches something, giving up does not', () => {
   const c = born(), o = c.settle(FOES[0], LOST); assert.equal(o.sessions, 2); assert.ok(o.purse > 0); assert.equal(c.s.rec.l, 1); assert.equal(c.s.beaten.length, 0);
   const d = born(), q = d.settle(FOES[0], { ...LOST, forfeit: true }); assert.equal(q.sessions, 0); assert.equal(q.purse, 0); assert.equal(d.s.sessions, 0); assert.equal(d.s.rec.l, 1);
+});
+test('the sessions come back with a fight that is still to be won, not with a rematch nor with a special challenge: and the gym that has none left says just that', () => {
+  const dare = STOPS.find((p) => p.kind === 'dare'), bout = STOPS.find((p) => p.kind === 'rival'), at = (p) => ({ stop: p, step: 0, of: 1, heal: 0.5, time: 60 }), gets = (c, f) => { c.s.sessions = 0; f(c); return c.s.sessions; };
+  const home = () => born({ beaten: FOES.slice(0, 3).map((f) => f.id) }); for (const r of [KO, LOST]) { assert.equal(gets(home(), (c) => c.settle(FOES[0], r)), 0, 'a rematch'); assert.equal(gets(home(), (c) => c.settle(FOES[3], r)), 2, 'somebody still to be beaten'); assert.equal(gets(home(), (c) => c.settleStop(at(dare), r)), 0, 'a special challenge'); assert.equal(gets(home(), (c) => c.settleStop(at(bout), r)), 1, 'a stop abroad'); }
+  assert.equal(gets(home(), (c) => { c.s.won.push(bout.id); c.settleStop(at(bout), KO); }), 0, 'a stop already won'); assert.doesNotMatch(T.trainNone, /(dopo|con) ogni incontro\.|dopo ogni incontro/); assert.match(T.trainNone, /ancora da vincere, sfide speciali escluse\./);
 });
 test('bosses open circuits and the last one gives the title once', () => {
   const c = born(); let circuits = 0, crowns = 0;

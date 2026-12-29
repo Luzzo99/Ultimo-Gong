@@ -9,6 +9,7 @@ import { FOES } from '../web/src/roster.js';
 import { Match, rng, playerSpec } from '../web/src/sim.js';
 import { engine } from '../web/src/stats.js';
 import { record, rerun } from '../web/src/tape.js';
+import { T } from '../web/src/text.js';
 
 const make = (o = {}) => { const m = new Match({ player: playerSpec(expected(2)), foe: FOES[2], seed: 11, boosts: 2, rescue: true, ...o }); m.start(); m.drain(); return m; };
 const run = (m, secs, until = () => false) => { const seen = []; for (let i = 0; i < secs * 120 && !until(m); i++) { m.step(); seen.push(...m.drain()); } return seen; };
@@ -24,6 +25,12 @@ test('two at most, each once, and nothing is taken for one that would be lost', 
   const m = make(); assert.equal(m.why('vita'), 'full'); assert.equal(m.why('boh'), 'never'); assert.equal(m.why('constructor'), 'never');
   m.p.hp = m.p.max * 0.3; const hp = m.p.hp; assert.equal(m.boost('vita'), true); assert.ok(Math.abs(m.p.hp - hp - m.p.max * 0.12) < 1e-9);
   assert.equal(m.why('vita'), 'used'); assert.equal(m.boost('adrenalina'), true); assert.equal(m.p.adren, ADREN.t); m.p.grit = 10; assert.equal(m.why('grinta'), 'most'); assert.deepEqual(m.p.boosted, ['vita', 'adrenalina']);
+});
+test('the adrenaline is worth what its words say: on a blow that lands, and nothing on one that meets the guard', () => {
+  const st = engine(Object.fromEntries(['power', 'speed', 'stamina', 'chin', 'recovery', 'defense', 'accuracy', 'technique', 'evasion', 'balance'].map((k) => [k, 40])));
+  const blow = (seed, up, on) => { const m = new Match({ player: st, rival: { spec: st, south: false }, seed, rounds: 3 }); m.start(); m.stand(1.05); if (up) { m.guard(true, false, m.f); run(m, 0.6); } m.drain(); if (on) BOOSTS.adrenalina.does(m.p); const hp = m.f.hp, g = m.f.guard; m.punch('hook', 'R'); const e = run(m, 0.45).find((x) => x.ev === (up ? 'block' : 'hit') && x.who === 'f'); assert.ok(e, `${seed} ${up}`); return [hp - m.f.hp, g - m.f.guard]; };
+  let more = 0; for (let s = 1; s < 13; s++) { const [a] = blow(s, false, false), [b] = blow(s, false, true); assert.ok(a > 0 && Math.abs(b / a - ADREN.power) < 1e-9, `${s}: ${a} ${b}`); more = b / a - 1; assert.deepEqual(blow(s, true, true), blow(s, true, false), `${s}, on the guard`); }
+  assert.equal(T.aid.long.adrenalina, `I colpi che entrano fanno il ${Math.round(more * 100)}% di danno in più per ${ADREN.t} secondi`);
 });
 test('never during the count, a special move, or the scene of the other', () => {
   const m = make(); m.p.hp = 20; m.p.act = { k: 'special' }; assert.equal(m.why('vita'), 'now'); m.p.act = null; m.f.act = { sure: true }; assert.equal(m.why('vita'), 'now'); m.f.act = null; assert.equal(m.why('vita'), ''); m.phase = 'count'; assert.equal(m.why('vita'), 'now');

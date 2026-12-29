@@ -6,7 +6,7 @@ export const RING = {
     title: 'Potenziamenti', left: (n) => (n > 1 ? `Ancora ${n} in questo incontro` : n ? 'Ancora uno in questo incontro' : 'Finiti per questo incontro'), again: 'Tocca ancora',
     names: { vita: 'Vita', fiato: 'Fiato', grinta: 'Grinta', adrenalina: 'Adrenalina' }, icons: { vita: 'heart', fiato: 'lungs', grinta: 'grit', adrenalina: 'pulse' },
     does: { vita: `+${pc(GIVES.vita)}%`, fiato: `+${pc(GIVES.fiato)}%`, grinta: `+${GIVES.grinta}`, adrenalina: `+${extra}%, ${ADREN.t} s` },
-    long: { vita: `Riprendi il ${pc(GIVES.vita)}% della vita`, fiato: `Riprendi il ${pc(GIVES.fiato)}% del fiato`, grinta: `${GIVES.grinta} punti di Grinta`, adrenalina: `Colpi più forti del ${extra}% per ${ADREN.t} secondi` },
+    long: { vita: `Riprendi il ${pc(GIVES.vita)}% della vita`, fiato: `Riprendi il ${pc(GIVES.fiato)}% del fiato`, grinta: `${GIVES.grinta} punti di Grinta`, adrenalina: `I colpi che entrano fanno il ${extra}% di danno in più per ${ADREN.t} secondi` }, // on the guard it does nothing
     got: { vita: 'Vita ripresa', fiato: 'Fiato ripreso', grinta: 'Grinta su', adrenalina: 'Adrenalina!' },
     why: { used: 'Già usata', most: 'Bastano così', full: 'Non serve ora', coins: 'Poche Monete', now: 'Non adesso', never: 'Non qui' },
   },
