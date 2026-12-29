@@ -149,7 +149,7 @@ export class Ui {
 
   sheet(f) {
     const won = this.c.s.beaten.includes(f.id);
-    this.set(`<section class="screen solid" data-at="sheet">${head(CIRCUITS[f.circuit].name, 'boardOrHub')}<div class="scroll"><div class="poster" style="${G(f)}"><div class="top">${T.presents}</div><div class="nm">${esc(f.nick)}</div><div class="fl">${esc(f.first)} ${esc(f.last)}</div><img class="cut" src="${card(f.id)}" alt="">
+    this.set(`<section class="screen solid" data-at="sheet">${head(CIRCUITS[f.circuit].name, 'boardOrHub')}<div class="scroll"><div class="poster" style="${G(f)}"><div class="top">${T.presents}</div><div class="nm"${sized(f.nick)}>${esc(f.nick)}</div><div class="fl">${esc(f.first)} ${esc(f.last)}</div><img class="cut" src="${card(f.id)}" alt="">
       <div class="facts"><div><b>${f.record}</b>${T.board.record}</div><div><b>${f.rounds}</b>${T.board.rounds}</div><div><b>${T.pt(won ? Math.round(f.purse * 0.25 / 10) * 10 : f.purse)}</b>${T.board.purse}</div></div></div>
       <div class="note">${esc(f.bio)}${f.south ? ` <b style="display:inline;font-size:17px">${T.board.south}.</b>` : ''}</div><div class="note"><b>${T.board.sig}: ${esc(f.sig.name)}</b>${esc(f.sig.tip)}</div><div style="margin-top:6px">${ada(f.ada)}</div>${won ? `<p class="small" style="margin-top:10px">${T.board.free}</p>` : ''}</div>${btn('fight', T.board.up, 'red big wide', f.id)}</section>`);
   }
