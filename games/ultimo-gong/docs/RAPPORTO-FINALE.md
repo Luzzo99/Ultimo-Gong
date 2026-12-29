@@ -6,7 +6,7 @@
 
 - **Il gioco si gioca tutto**: carriera, allenamenti, negozio, missioni, salvataggi. Nessun incontro chiede di spendere: i 42 incontri che servono per arrivare all'ultimo li ha vinti tutti, entro sei tentativi ciascuno, un giocatore automatico di bravura normale, senza comprare niente e senza niente addosso.
 - **Non è pronto per essere venduto.** Mancano cose essenziali: nessuna delle due app è mai stata su un telefono vero, nessun annuncio e nessun acquisto sono mai passati da Google, nessuno ha ascoltato i suoni nuovi, i testi della legge non li ha letti un avvocato, e il pacchetto firmato per Google Play non si può fare senza i tuoi dati.
-- **Costruito e provato fino in fondo: <!-- pieno -->71%. Contando mezzo quello che è a metà: <!-- totale -->85%.** Il conto è spiegato in fondo.
+- **Costruito e provato fino in fondo: <!-- pieno -->72%. Contando mezzo quello che è a metà: <!-- totale -->85%.** Il conto è spiegato in fondo.
 - **Condizioni per dire «pronto per la vendita» (capitolo 22): ne sono rispettate <!-- condizioni -->6 su 16.** Le altre dieci sono a metà.
 - La carriera nuova, il negozio, le ricompense e le due app non sono online e non sono in nessun negozio. Sul sito c'è la grafica nuova con la carriera di prima.
 
@@ -27,7 +27,6 @@
 
 ### In lavorazione adesso, in altre cartelle
 
-- I pugili che entrano camminando sul ring, un segno proprio per ogni famiglia di mosse speciali, pose meno ferme (capitoli 4 e 9).
 - Le app che leggono il calore del telefono e il risparmio energetico, e la versione da negozio provata su un telefono simulato (capitoli 18, 20 e 21).
 
 ### Che cosa possiamo ancora fare noi, senza i tuoi conti
@@ -52,12 +51,12 @@ Per le prime due il lavoro va mandato su GitHub: serve il tuo sì.
 | 1. Modo di lavorare | 96% | I punti di ripristino non sono su GitHub | noi, con il tuo sì |
 | 2. Obiettivo del gioco | 86% | Annunci e acquisti veri, orecchio, fluidità | tu e noi |
 | 3. Combattimento | 94% | Fluidità sul telefono, suoni da ascoltare | tu, poi noi |
-| 4. Personaggi e animazioni | 94% | Entrare sul ring camminando | noi, in lavorazione |
+| 4. Personaggi e animazioni | 100% | Niente di quello che chiede il documento | |
 | 5. Carriera | 97% | Un torneo nell'ultima divisione | decidi tu |
 | 6. Allenamento | 100% | Niente di quello che chiede il documento | |
 | 7. Economia | 94% | Gemme da video e da acquisti: serve la rete | tu |
 | 8. Equipaggiamento | 100% | Niente di quello che chiede il documento | |
-| 9. Mosse speciali | 90% | Un segno e un suono per ogni famiglia | noi, in lavorazione |
+| 9. Mosse speciali | 95% | Un annuncio con un suono diverso per ogni famiglia | noi |
 | 10. Potenziamenti | 86% | Dire se aiutano troppo, provarli con dita vere | tu |
 | 11. KO | 92% | Il video vero | tu |
 | 12. Negozio | 91% | Gemme e Monete con soldi veri: spente | tu |
@@ -129,12 +128,12 @@ Per le prime due il lavoro va mandato su GitHub: serve il tuo sì.
 | Modelli in 3D, proporzioni credibili, volti e corporature diversi | sì × 3 | 62 pugili: `web/assets/boxers.js`, `web/assets/boxers2.js`. Sono tutti rielaborati dallo stesso corpo di base, con licenza libera |
 | Abbigliamento, guantoni, scarpe, pantaloncini | sì × 4 | `web/src/gear.js`, `web/src/kit.js`; `tests/body.test.mjs` |
 | Animazioni di combattimento, vittoria e sconfitta, KO, rialzata, allenamento | sì × 5 | `web/src/anim.js`, `web/src/poses.js` |
-| Ingresso sul ring | a metà | La presentazione c'è, con nomi, musica e telecamere. I due pugili però sono già sul ring: non ci arrivano camminando |
-| Niente movimenti meccanici, tic e scatti | a metà | `tests/motion.test.mjs` controlla che nessuna giuntura salti. Le pose tenute restano ancora troppo ferme |
+| Ingresso sul ring | sì | I due escono dai loro angoli e arrivano camminando ai loro posti. Nelle grandi serate la sala è al buio e una lampada segue chi entra: `web/src/entrance.js`, `tests/entrance.test.mjs` |
+| Niente movimenti meccanici, tic e scatti | sì | `tests/motion.test.mjs` controlla che nessuna giuntura salti, `tests/entrance.test.mjs` che chi aspetta sul ring non sia né fermo né pieno di tic. L'angolo che si vede nel menu è rimasto com'era |
 | Passaggi morbidi, corpo e colpi sempre d'accordo | sì | `tests/motion.test.mjs`, `tests/view.test.mjs` |
 | Nessun modello provvisorio | sì | [GRAFICA.md](GRAFICA.md) |
 
-**Percentuale: 94%.** Ingresso e pose sono in lavorazione in un'altra cartella. Due cose da sapere: i movimenti li calcola il programma, non sono ripresi da atleti veri; l'arbitro non si vede, e il documento non lo chiede.
+**Percentuale: 100%.** Due cose da sapere: i movimenti li calcola il programma, non sono ripresi da atleti veri; l'arbitro non si vede, e il documento non lo chiede.
 
 ## 5. Carriera
 
@@ -193,13 +192,13 @@ Per le prime due il lavoro va mandato su GitHub: serve il tuo sì.
 | Richiesta | Stato | Dove, e come lo sappiamo |
 | --- | --- | --- |
 | Animazioni dedicate | sì | 17 mosse speciali e 9 finali: `web/src/specials.js`, `web/src/moves.js`. Alcune serie e quasi tutte le finali cominciano con i pugni normali; l'ultimo colpo è sempre solo loro |
-| Effetti visivi | a metà | Le finali hanno inquadrature loro. Per le speciali luce e polvere sono le stesse per tutte: manca un segno proprio per ogni famiglia |
+| Effetti visivi | sì | Ogni famiglia lascia un segno suo, nel colore di quello che la mossa fa all'avversario: `web/src/signs.js`, `tests/signs.test.mjs`. Le finali hanno anche inquadrature loro |
 | Effetti sonori | a metà | Il suono che annuncia la mossa è uno solo, uguale per tutte |
 | Danno, fiato, condizioni, tempo di recupero | sì × 4 | Si leggono nella pagina di ogni mossa: `tests/specials.test.mjs` |
 | Si ottengono con Monete e gemme, e con sfide e tornei | sì × 2 | `tests/deck.test.mjs`, `tests/divisions.test.mjs` |
 | Funzioni tattiche diverse | sì | Le occasioni sono sei: quattro difese e due modi di chiudere una combinazione. Per ognuna ci sono due o tre mosse con effetti diversi, e scegli tu quale usare: [FIGHTFLOW.md](FIGHTFLOW.md) |
 
-**Percentuale: 90%.** Segno e suono per famiglia sono in lavorazione in un'altra cartella.
+**Percentuale: 95%.** Il colpo che arriva ha già un suono per ogni famiglia; quello che annuncia la mossa no.
 
 ## 10. Potenziamenti durante l'incontro
 
@@ -348,7 +347,7 @@ Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è cas
 
 | Richiesta | Stato | Dove, e come lo sappiamo |
 | --- | --- | --- |
-| Prove automatiche per combattimenti, tocco, animazioni, collisioni, avversari, KO, rialzata, Monete, gemme, inventario, attrezzatura, allenamenti, carriera, negozio, salvataggi | sì × 15 | Cartella `tests/`: **<!-- prove -->1341 prove, 0 fallite** **[da rifare sulla versione finale]** |
+| Prove automatiche per combattimenti, tocco, animazioni, collisioni, avversari, KO, rialzata, Monete, gemme, inventario, attrezzatura, allenamenti, carriera, negozio, salvataggi | sì × 15 | Cartella `tests/`: **<!-- prove -->1350 prove, 0 fallite** **[da rifare sulla versione finale]** |
 | Prove automatiche per pubblicità e acquisti | a metà × 2 | Ci sono, contro negozi e annunci finti |
 | Eseguite tutte, errori corretti | a metà | Quelle del computer sì, e [REGISTRO.md](REGISTRO.md) dice quali difetti hanno trovato. Una di quelle dell'app per iPhone è fallita, e la sua correzione non è mai stata provata: vedi sotto |
 | Versione di prova e versione da negozio costruite | a metà | Le costruiscono le macchine di GitHub (`.github/workflows/oath-android.yml`), quella da negozio con numeri inventati, senza firma e senza il controllo finale di Android per le versioni da negozio. L'ultima volta è andato tutto bene: 28 dicembre, versione `93bb5a8`, che non aveva ancora la grafica e le pagine nuove, i potenziamenti e la rialzata sul ring, l'incontro ripreso e i suoni nuovi. Il pacchetto per il negozio si costruisce, ma nessuno lo ha mai aperto. **[da rifare sulla versione finale]** |
@@ -385,7 +384,7 @@ Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è cas
 | Allenamento e crescita funzionano | sì | Capitolo 6 |
 | Monete e gemme funzionano | a metà | Quelle che si guadagnano giocando sì. Le gemme dei video e quelle comprate sono scritte e spente |
 | Attrezzatura e bonus funzionano | sì | Capitolo 8 |
-| Mosse speciali funzionano | sì | Capitolo 9. A metà lì ci sono il segno e il suono, non quello che fanno |
+| Mosse speciali funzionano | sì | Capitolo 9. A metà lì c'è il suono che le annuncia, non quello che fanno |
 | Il negozio funziona | a metà | Quello della carriera sì. Quello con soldi veri è spento e non è mai stato provato con un negozio vero |
 | Salvataggi verificati | a metà | Sì nel browser e nelle prove delle app. Un'app aggiornata davvero dal negozio non l'ha mai vista nessuno, e su iPhone la prova che chiude e riapre l'app non passa |
 | Pubblicità integrata e provata | a metà | Integrata; mai provata con Google |
@@ -434,7 +433,7 @@ Dal punto di ripristino del 27 dicembre: **<!-- file -->73 file nuovi e 287 camb
 2. L'apertura è più lunga di prima: circa 9 secondi contro 6, misurati al computer senza scheda grafica.
 3. I suoni nuovi non li ha ascoltati nessuno, e nessun controller vero è mai stato collegato.
 4. L'app per iPhone nel simulatore: la prova che la chiude e la riapre è fallita due volte su due, il 28 dicembre. Tutte le altre sono passate. La causa probabile è il simulatore, che disegna senza scheda grafica; la correzione è scritta e non è mai stata provata (capitolo 20).
-5. All'entrata sul ring, con il telefono in verticale, la scritta «In quest'angolo» con il tuo nome compare quando l'immagine mostra già l'altro pugile. È nella parte in lavorazione.
+5. L'ingresso sul ring, i segni delle mosse speciali e chi aspetta fermo sono stati guardati solo al computer: su un telefono vero non li ha visti nessuno.
 6. Le app non leggono ancora il calore del telefono: il gioco si alleggerisce solo quando è in ritardo.
 7. Se carichi una versione senza conti e acquisti, l'informativa va riscritta per quella: i testi di oggi ne parlano.
 8. Sette punti sulle licenze da confermare, tra cui il nome del gioco mai cercato nei registri dei marchi, il progetto pubblico con una licenza che permette a tutti di copiarlo, e i diritti del gioco che non sono scritti da nessuna parte.

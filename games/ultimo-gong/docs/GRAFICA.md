@@ -121,6 +121,59 @@ Subito prima di pubblicare sono stati corretti altri quattro difetti: in orizzon
 riquadro CARRIERA era vuoto; il nome del tuo colpo speciale si scriveva sopra quello del colpo firma; ai lati del collo c'erano quadratini di un
 altro colore.
 
+### L'ingresso sul ring e chi sta fermo, stesso giorno
+
+![Prima i due fermi in mezzo al ring; adesso escono dagli angoli, le grandi serate al buio con una lampada, l'angolo tra due riprese](img/ingresso.jpg)
+
+Non è ancora online: è nella versione di lavoro. Le regole dell'incontro non sono cambiate.
+
+| | Prima | Adesso |
+| --- | --- | --- |
+| **Ogni incontro** | I due stavano fermi in mezzo al ring mentre la telecamera scendeva. Col telefono in verticale il tuo nome compariva mentre si vedeva solo l'altro | Escono dai loro angoli, camminano e arrivano in guardia ai loro posti. In verticale, finché c'è il tuo nome, il tuo pugile è in primo piano. Dura quanto prima: 6,9 secondi |
+| **Le grandi serate** | Cambiava solo la musica | La sala si spegne e una lampada segue chi entra: prima l'avversario, poi tu, che alzi i guantoni verso il pubblico. Poi le due facce e il gong: 12,8 secondi in tutto |
+| **Un tocco per saltare** | Portava subito a poco prima del gong | Uguale, dopo i primi quattro decimi di secondo: tutti e due sono ai loro posti e le luci tornano. Vale anche un pugno |
+| **Chi aspetta**: all'angolo, dopo l'ultimo gong, chi vince e chi perde | Solo il respiro | Il peso passa da un piede all'altro, la testa si gira verso Ada quando parla, o verso il pubblico. Ogni tanto ruota una spalla o si asciuga la fronte. Più è stanco, più respira a fondo |
+| **Dentro e fuori dall'angolo** | Per tre decimi di secondo lo si vedeva in piedi attraverso lo sgabello, e tornando sul ring era ancora seduto a mezz'aria | È già seduto nella prima immagine, e già in piedi nella prima dopo. L'inquadratura si sceglie una volta, per com'è messo quando si siede: non si allarga col suo respiro e non gira con la testa di Ada |
+
+Le grandi serate sono le sfide per una cintura, le difese, gli incontri con una leggenda, la finale di un torneo, l'ultimo incontro di una stagione e il
+campione di una divisione. Il buio c'è solo la prima volta: se hai già combattuto lì contro di lui, resta la musica e l'ingresso è quello di ogni sera. Mai
+in un incontro libero o contro un amico. Un incontro ripreso dopo un'interruzione, lo sparring e la lezione cominciano come prima, senza ingresso.
+
+Chi sta fermo non ha tic: ogni pausa dura diversamente, lo stesso gesto non viene mai due volte di seguito (tranne il sì con la testa), ogni gesto
+dura almeno nove decimi di secondo e i piedi non si spostano. Ogni incontro comincia
+con il viso pulito: di quello di prima, in un torneo o in una stagione, resta solo la vita che manca.
+
+Costo: durante l'ingresso i disegni per immagine sono 46-50 e i triangoli 383.000-386.000, come durante l'incontro. Da quando il manifesto sparisce fino
+all'angolo non viene creato niente: programmi grafici, geometrie e immagini in memoria restano gli stessi, ed erano gli stessi anche prima. Il tempo di
+un'immagine, misurato senza scheda grafica, non si distingue da quello di prima.
+
+Contro un amico l'ingresso dura uguale, e se uno dei due lo salta aspetta l'altro in guardia: provato con due pagine e il server su questo computer.
+Non provato: su un telefono vero e nel motore di Safari. L'angolo che si vede nel menu, con Ada e il pugile sullo sgabello, è rimasto com'era.
+
+Il 29 dicembre due controlli severi, immagine per immagine, hanno trovato altri difetti. Corretti:
+
+| | Si vedeva | Adesso |
+| --- | --- | --- |
+| **La camminata** | Tutti facevano cinque passi uguali. Con le gambe corte erano troppo lunghi: i fianchi scendevano e poi scattavano in su, anche di 11 cm | Il passo più lungo è l'82% della gamba. In tre immagini di fila nessuno dei 63 pugili sale più di 1,6 cm |
+| **La pelle molto scura sotto la lampada** | Una sagoma nera | Una piccola luce gli trova il viso, più forte quanto più la pelle è scura. La riceve solo la pelle, così i pantaloncini bianchi non abbagliano |
+| **La pancia in guardia** | Un buco nero, dove guantoni e braccia fanno ombra | Da vicino arriva anche un po' di luce da tutto intorno. La sala resta buia |
+| **Sotto il braccio davanti** | Pezzetti di luce strappati: la lampada passava attraverso il braccio | L'ombra parte dal lato del corpo che la lampada vede. Vale in tutto il gioco |
+| **I due visi** | Guardavano dalla stessa parte | Uno guarda a destra e l'altro a sinistra. In orizzontale ognuno resta nella sua metà, fuori dalla scritta |
+| **Il grande schermo** | Il tuo nome dietro la testa dell'avversario | Il nome e i risultati di chi si vede |
+| **I guantoni alzati** | Le braccia salivano e le spalle no | Ogni spalla sale con il suo braccio |
+| **La fine** | La telecamera attraversava il vincitore. Ai punti, per un'immagine, lo sconfitto copriva tutto | Resta ferma sei decimi di secondo, poi stacca sul vincitore, che ha già le braccia alzate |
+| **Stoccata e Baionetta** | Il pugno finiva dietro la testa | Ogni diretto si ferma sul viso |
+| **COMBATTI!** | Copriva l'avversario per un secondo e mezzo, mentre tirava il primo pugno | Dura nove decimi e sta sopra le teste. In orizzontale sta ai loro piedi |
+| **All'angolo** | Ada aveva i colpitori della palestra | Ada ha le mani fasciate |
+| **Il telefono piccolo** | Il nome della mossa copriva il segno e la fronte | Una riga sola, tra le barre e le teste |
+
+Nelle prime tre grandi serate, da quando apri il gioco, una riga dice «Tocca per saltare».
+
+File: `web/src/entrance.js` (la camminata e le inquadrature), `still.js` (chi sta fermo), poche righe in `bout.js`, `acts.js`, `anim.js`, `poses.js`,
+`moments.js`, `arena.js`, `venue.js`, `app-ring.js` e `main.js`. Prove in `tests/entrance.test.mjs`: l'incontro vero, senza immagini, con il più piccolo
+contro il più grande, due mancini e due pugili qualunque, sera normale e grande serata. Le correzioni del 29 dicembre sono in `tests/evening.test.mjs`; i fili che un'altra
+modifica potrebbe staccare, dal menu all'incontro, in `tests/wires.test.mjs` e `tests/start.test.mjs`.
+
 ### Che cosa non va ancora, o non si sa
 
 - **Su un telefono vero non l'ha vista nessuno.** Un computer senza scheda grafica fa pesare di più ciò che è coperto e ciò che riempie

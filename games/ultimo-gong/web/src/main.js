@@ -668,8 +668,8 @@ export class App {
     if (unwanted()) return;
     this.loading = false; this.strode = 0; this.ui.clear(); this.mode = 'intro'; this.last = performance.now(); S.audience(1); S.target = 0.4; S.cheer(1);
     this.hands(me.south); this.hud.fight(net?.tag || me.name.split(' ')[0], f.nick, this.bout.match.rounds, me.south, c && c.rule, c && c.of > 1 ? T.map.round(c.step, c.of) : '', this.bout.match.p.finish ? [COST, FINISH.cost] : []); this.hud.root.classList.toggle('aided', this.bout.match.boosts > 0); this.hud.act.aid = () => this.aid(); this.hud.act.gaze = (q, from, end) => this.gaze(q, from, end); if (back) return this.taken(); this.hud.root.hidden = true; $('top').hidden = true;
-    this.bout.intro(() => { this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); if (net) this.friend.ready(); }); if (net?.late && net.match.phase !== 'ready') this.bout.t = 7; // he comes back to a fight that is going on: no show, the other one is waiting
-    this.announce('p'); this.input.enable(true);
+    this.bout.intro(() => { this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); if (net) this.friend.ready(); }, this.grand); if (net?.late && net.match.phase !== 'ready') this.bout.t = 7; // he comes back to a fight that is going on: no show, the other one is waiting
+    if (!this.grand) this.announce('p'); this.input.enable(true);
   }
   dropBout() { if (this.bout) { this.bout.dispose(); this.bout = null; } this.input.raw = null; }
   /** Back in the hall, from the ring. */
@@ -753,10 +753,12 @@ export class App {
   fightEvent(e) {
     const h = this.hud, S = this.sound, b = this.bout || this.gym.ring, m = b.match, me = e.who === 'p', C = T.call, learn = !!this.bout && this.career.s.fights < 3, novice = !!this.bout && this.novice;
     switch (e.ev) {
-      case 'faceoff': S.play('stamp', { v: 0.8 }); this.announce('f'); break;
+      case 'faceoff': S.play('stamp', { v: 0.8 }); this.announce(this.grand ? '' : 'f'); break;
+      case 'enter': this.announce(e.who); S.cheer(me ? 0.7 : 0.5); break; // a big night: his name comes with him
+      case 'roar': S.cheer(1); break;
       case 'ready?': this.near(); break;
       case 'bell': this.hold();
-        if (e.start) { if (this.friend.active) this.friend.bell(); S.play('bell', { room: 0.35 }); S.muffle(false); h.big(T.fight, !this.bout ? this.gym.spar.foe.nick : e.round === m.rounds && e.round > 1 ? T.last : T.round(e.round)); if (e.round === 1 && learn) h.soon(1700, () => h.tip('slip', 1)); if (e.round === 1 && novice && !this.friend.active) h.soon(9000, () => { if (m.phase === 'fight') h.tip('pause', 1); }); } else { h.hush(); for (let i = 0; i < 3; i++) S.play('bell', { at: i * 0.27, room: 0.35 }); S.muffle(false); if (m.round < m.rounds) { this.input.release(); h.soon(1500, () => this.corner()); } }
+        if (e.start) { if (this.friend.active) this.friend.bell(); S.play('bell', { room: 0.35 }); S.muffle(false); h.big(T.fight, !this.bout ? this.gym.spar.foe.nick : e.round === m.rounds && e.round > 1 ? T.last : T.round(e.round), 900, 'high bell'); if (e.round === 1 && learn) h.soon(1700, () => h.tip('slip', 1)); if (e.round === 1 && novice && !this.friend.active) h.soon(9000, () => { if (m.phase === 'fight') h.tip('pause', 1); }); } else { h.hush(); for (let i = 0; i < 3; i++) S.play('bell', { at: i * 0.27, room: 0.35 }); S.muffle(false); if (m.round < m.rounds) { this.input.release(); h.soon(1500, () => this.corner()); } }
         break;
       case 'punch':
         if (e.move && !e.i) { S.play('power', { v: me ? 0.42 : 0.3, r: 1.5 }); if (me) this.buzz('medium'); }

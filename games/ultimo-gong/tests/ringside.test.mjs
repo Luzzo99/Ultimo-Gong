@@ -72,6 +72,11 @@ test('the two go up to the ring: who they are, one after the other, and nothing 
 });
 
 const show = (o = {}) => { const B = Object.assign(Object.create(Bout.prototype), { net: false, host: null, cine: null, crowned: [], hold: null, a: {}, arena: { lights() {} }, crown(e) { this.crowned.push(e); }, ...o }); return B; };
+test('a great evening says that nobody has to watch it all: under the name of the other one, three times, and only to whoever has his fingers on the glass', () => {
+  const said = [], A = { ...RingApp, card: null, foe: foe('bullone'), me: { id: 'p_nino', name: 'Nino Ferraro' }, input: { glass: true }, career: { s: { fights: 12, rec: { w: 11, l: 1, d: 0, ko: 7 } } }, ui: { calls: (...x) => said.push(x[4]) } }, twice = () => { said.length = 0; A.announce('p'); A.announce('f'); return said.slice(); };
+  assert.deepEqual(twice(), [undefined, undefined], 'an evening like any other is short'); A.grand = true; A.input.glass = false; assert.deepEqual(twice(), [undefined, undefined], 'keys and pads: nothing to touch'); A.input.glass = true; for (let i = 0; i < 3; i++) assert.deepEqual(twice(), [undefined, T.skip]); assert.deepEqual(twice(), [undefined, undefined], 'now he knows');
+  const u = ui(); u.calls('b', 'x', 'y', 'z', T.skip); assert.ok(u.html.includes(`data-more="${T.skip}"`)); const w = ui(); w.calls('b', 'x', 'y', 'z'); assert.ok(!w.html.includes('data-more'));
+});
 test('a defeat is seen on him first, then on the one who has won; a touch cuts it short; never twice after the page of the count', () => {
   let B = show(); const t = B.finale({ winner: 'f', how: 'PUNTI' }); assert.ok(t > 1.4 && t < 2.2); assert.equal(B.crowned.length, 0); assert.equal(B.a.hold, 'rest'); assert.ok(B.hurry()); B.mourn(1 / 60); assert.equal(B.crowned.length, 1); assert.equal(B.hurry(), false); B.mourn(1 / 60); assert.equal(B.crowned.length, 1);
   B = show(); assert.ok(B.finale({ winner: 'f', how: 'KO' }) > 1); assert.equal(B.a.hold, undefined, 'he is on the canvas'); for (let i = 0; i < 130; i++) B.mourn(1 / 60); assert.equal(B.crowned.length, 1);

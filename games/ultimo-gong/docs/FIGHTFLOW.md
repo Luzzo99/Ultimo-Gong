@@ -110,6 +110,36 @@ Si può chiedere solo se l'avversario ha meno del 35% di vita **e** barcolla **e
 Quella da usare si sceglie in **Allenamento > Tecniche**. Le tecniche si ricavano dagli incontri già vinti: chi ha una carriera
 avviata le trova subito.
 
+## Il segno di ogni mossa
+
+Dal 28 dicembre 2026. Prima tutte le mosse speciali facevano la stessa luce calda e lo stesso anello: non si capiva quale fosse
+partita. Adesso ognuna, quando va a segno, lascia un segno. **La forma dice come arriva la mano:**
+
+| Famiglia | Segno | Mosse |
+| --- | --- | --- |
+| Diretto | Una lancia: una linea sottile nel verso del braccio, che lo passa da parte a parte | Stoccata, Mannaia, Forbice, Baionetta, Maglio |
+| Gancio | Una lama piatta, sempre orizzontale, che parte dal lato della mano | Risacca, Rimbalzo, Banderuola, Maroso |
+| Montante | Fili di luce che salgono da dietro il collo, ai due lati della testa | Chiavistello |
+| Al corpo | Un'onda bassa intorno ai fianchi | Cardine, Portone |
+| Serie | Un segno piccolo per ogni colpo, l'ultimo largo il doppio | Grandine, Argano, Chiodi, Zavorra, Girandola |
+
+**Il colore dice che cosa fa all'avversario:** viola lo stordisce, bianco lo spinge via, verde chiaro gli consuma la guardia, rosa lo lascia
+scoperto, turchese gli toglie il respiro. Oro è la mossa finale, o il colpo firma: il segno del suo ultimo colpo, più grande.
+Se una mossa fa più cose, conta la prima della sua lista. Anche il guantone che la tira lascia la scia di quel colore.
+
+- Dura meno di un terzo di secondo, anche mentre l'incontro rallenta. Sul volto resta solo una scintilla, per due fotogrammi.
+- Se il pugno va a vuoto, o trova i guantoni, non c'è nessun segno. Se passa a fatica o prende di striscio, il segno è spento.
+- Con **Movimento ridotto**, o con la grafica più leggera, è più piccolo e più tenue.
+- Un avversario che tira una mossa speciale lascia gli stessi segni. Quelli guidati dal gioco oggi non ne hanno: succede solo
+  nell'incontro dal vivo tra due telefoni.
+- Lo stesso disegno, piccolo, sta accanto al nome in **Mosse speciali**, nel negozio e nella Vetrina, dove si vede anche premendo
+  **Guarda** su una mossa finale. In Mosse speciali una riga spiega i colori.
+- Chi confonde il rosso e il verde riconosce la mossa dalla forma: i segnali dell'avversario sono anelli e frecce, questi no.
+
+Le regole dell'incontro non cambiano. I segni usano lo stesso materiale delle scintille e si disegnano in un colpo solo: programmi
+grafici, geometrie e texture restano gli stessi, e il tempo di un fotogramma non cambia in modo misurabile. Guardati fotogramma per
+fotogramma in Chrome, in verticale e in orizzontale, in sale chiare e scure, e nel motore di Safari su Linux.
+
 ## Come è fatto
 
 | File | Contenuto |
@@ -118,6 +148,7 @@ avviata le trova subito.
 | `web/src/flow.js` | Quale schivata esce da un tocco |
 | `web/src/specials.js` | Numeri, condizioni e sblocchi di mosse e finali; quale mossa risponde (`SLOTS`, `arrange`) |
 | `web/src/owned.js` | Che cosa si è comprato online, ricordato sul telefono |
+| `web/src/signs.js`, `fx.js` | Famiglia, colore e misura del segno di ogni mossa, letti anche da suoni, pagine e negozio; il disegno nel ring |
 | `web/src/sim.js` | Le regole: quando si può, quanto costa, come fallisce |
 | `web/src/poses.js`, `anim.js` | Animazioni proprie di ogni mossa |
 | `web/src/bout.js` | Inquadrature, luci, rallentatore |
@@ -178,3 +209,4 @@ versione 2 e tutti hanno le stesse tecniche.
 
 - Su un iPhone o iPad vero: posizione dei pulsanti sotto i pollici, vibrazione, fluidità durante la mossa finale.
 - Con un controller vero e ad orecchio: i suoni nuovi sono controllati solo nel codice.
+- I segni delle mosse su un telefono vero e tra due telefoni dal vivo; i colori per chi li distingue male sono solo calcolati.
