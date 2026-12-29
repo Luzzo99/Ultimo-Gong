@@ -1,6 +1,7 @@
 // Seasons without end, for whoever is champion of the world: six fights and a final, drawn by lot among the boxers he has already beaten, who come
 // back as strong as he is now. The final is against one who has held a belt or is a Legend, and one of the six is fought with one of the seven special rules. No calendar and nothing to
 // pay: a season waits for as long as he likes, and a fight that is lost can be fought again. Pure rules: career.js settles the fights (settleSeason).
+import { ONCE } from './divisions.js';
 import { clamp } from './moves.js';
 import { ALL, foe } from './roster.js';
 import { BELTS } from './ranking.js';
@@ -14,8 +15,9 @@ const DARES = STOPS.filter((p) => p.kind === 'dare'), dare = (k) => DARES.find((
 export const RULES = DARES.map((p) => p.rule.k);
 const RAMP = 0.8; // how many levels under his own the first fight is
 
-/** won: how many he has won; badges: one for each, the latest at the end, [number, who was in the final, how many fights he lost on the way]; last: everybody he met in the last one; now: the one going on. */
-export const none = () => ({ won: 0, badges: [], last: [], now: null });
+/** won: how many he has won; badges: one for each, the latest at the end, [number, who was in the final, how many fights he lost on the way]; last: everybody he met in the last one; now: the one going on;
+ *  owed: one was won when that was the goal of the last division, and its prize is still to be taken (ONCE in divisions.js). A save that does not say it is of that time. */
+export const none = () => ({ won: 0, badges: [], last: [], now: null, owed: false });
 export const open = (s) => s.won.includes('mo-title');
 /** Whoever has held a belt and has lost it to him, and the Legends that he has beaten: too much for a fight like the others, just right for a final. */
 export const champions = (s) => [...new Set([...BELTS, ...ACT].map((b) => b.foe))].filter((id) => id && beat(s, id));
@@ -35,7 +37,7 @@ export const cast = (N) => [...N.foes, ...N.more];
 /** Accepts anything, and keeps only a season that this career can really be fighting. */
 export function mend(raw, s) {
   const S = none(); if (!raw || typeof raw !== 'object' || !open(s)) return S; const n = (v, hi) => (typeof v === 'number' && v > 0 ? Math.min(hi, Math.round(v)) : 0), known = (id) => beat(s, id), C = champions(s);
-  S.won = n(raw.won, 1e6); if (Array.isArray(raw.badges)) S.badges = raw.badges.filter((b) => Array.isArray(b) && n(b[0], S.won) && C.includes(b[1])).map((b) => [n(b[0], S.won), b[1], n(b[2], 999)]).slice(-BADGES); if (Array.isArray(raw.last)) S.last = [...new Set(raw.last.filter(known))].slice(0, ALL_OF + 2);
+  S.won = n(raw.won, 1e6); S.owed = S.won > 0 && raw.owed !== false && !s.paid.includes(ONCE); if (Array.isArray(raw.badges)) S.badges = raw.badges.filter((b) => Array.isArray(b) && n(b[0], S.won) && C.includes(b[1])).map((b) => [n(b[0], S.won), b[1], n(b[2], 999)]).slice(-BADGES); if (Array.isArray(raw.last)) S.last = [...new Set(raw.last.filter(known))].slice(0, ALL_OF + 2);
   const N = raw.now; if (!N || typeof N !== 'object' || !Array.isArray(N.foes) || N.foes.length !== ALL_OF || !RULES.includes(N.rule)) return S; const more = N.rule === 'chain' && Array.isArray(N.more) ? N.more : [], all = [...N.foes, ...more];
   if (!all.every(known) || new Set(all).size !== all.length || !C.includes(N.foes[SIX]) || more.length !== (N.rule === 'chain' ? 2 : 0) || !(n(N.at, SIX - 1) > 0)) return S;
   const now = { foes: [...N.foes], rule: N.rule, at: n(N.at, SIX - 1), more: [...more], i: n(N.i, SIX), leg: 0, hp: 1, lost: n(N.lost, 999) }; if (now.rule === 'chain' && now.i === now.at) { now.leg = n(N.leg, 2); if (now.leg && typeof N.hp === 'number') now.hp = clamp(N.hp, 0.05, 1); } S.now = now; return S;

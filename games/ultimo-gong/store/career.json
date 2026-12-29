@@ -167,7 +167,8 @@
   "won": 0,
   "badges": [],
   "last": [],
-  "now": null
+  "now": null,
+  "owed": false
  },
  "act": false,
  "boxers": {

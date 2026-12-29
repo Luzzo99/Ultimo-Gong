@@ -12,7 +12,7 @@ test('every fight of the career is in one division and one only, and nothing els
   const all = DIVISIONS.flatMap((d) => d.fights); assert.equal(new Set(all).size, all.length, 'twice');
   assert.deepEqual([...all].sort(), [...HOME, ...STOPS.filter((p) => p.kind !== 'gym' && !['it-bout', 'it-title'].includes(p.id)).map((p) => p.id)].sort(), 'the two stops that are fights at home are counted once');
   for (const d of DIVISIONS) { assert.ok(d.fights.includes(d.boss), d.id); assert.ok(daresOf(d).length, `${d.id} has special fights`); assert.equal(divisionOf(d.boss), d); }
-  assert.deepEqual(DIVISIONS.map((d) => cupsOf(d).length), [1, 1, 2, 3, 0], 'the cup of the champions is a season'); assert.equal(divisionOf('it-title').id, 'locale'); assert.equal(divisionOf('nobody'), null); assert.equal(divisionOf(''), null);
+  assert.deepEqual(DIVISIONS.map((d) => cupsOf(d).length), [1, 1, 2, 3, 1], 'every division has a tournament of its own'); assert.equal(divisionOf('it-title').id, 'locale'); assert.equal(divisionOf('nobody'), null); assert.equal(divisionOf(''), null);
 });
 test('where a career stands', () => {
   const none = at(); assert.equal(division(none), 0); assert.equal(marks(none, 0), '0/6 0/1 0/1 0/1 0/11');
@@ -29,8 +29,8 @@ test('a prize is due once, and each has its price', () => {
   for (const k of all) assert.ok(isPrize(k), k); for (const k of ['dilettanti', 'dilettanti:boh', 'boh:cup', '', null, 7, 'dilettanti:cup:x']) assert.equal(isPrize(k), false, String(k));
   assert.deepEqual(Object.keys(ECO.divisions), DIVISIONS.map((d) => d.id)); for (const d of DIVISIONS) assert.deepEqual(Object.keys(ECO.divisions[d.id]), GOALS); const sum = Object.values(ECO.divisions).flatMap((d) => Object.values(d)).reduce((a, [c, g]) => [a[0] + c, a[1] + g], [0, 0]); assert.deepEqual(sum, [28700, 125]);
 });
-test('a cup teaches a move too: seven cups, seven moves, and the way of before is still there', () => {
-  const two = Object.entries(MOVES).filter(([, m]) => m.also); assert.deepEqual(two.map(([id, m]) => `${id} ${m.from} ${m.also}`).sort(), ['baionetta as-almaty as-cup', 'banderuola fulmine me-cup', 'cardine cemento it-cup', 'chiavistello specchio eu-cup', 'girandola re-auckland re-cup', 'maglio md-mascate md-cup', 'maroso us-lasvegas us-cup']);
+test('a cup teaches a move too: eight cups, eight moves, and the way of before is still there', () => {
+  const two = Object.entries(MOVES).filter(([, m]) => m.also); assert.deepEqual(two.map(([id, m]) => `${id} ${m.from} ${m.also}`).sort(), ['baionetta as-almaty as-cup', 'banderuola fulmine me-cup', 'cardine cemento it-cup', 'chiavistello specchio eu-cup', 'girandola re-auckland re-cup', 'maglio md-mascate md-cup', 'maroso us-lasvegas us-cup', 'portone as-shanghai mo-cup']);
   assert.deepEqual(two.map(([, m]) => m.also).sort(), STOPS.filter((p) => p.kind === 'cup').map((p) => p.id).sort()); for (const x of Object.values(FINISHERS)) assert.ok(!x.also);
   for (const [id, m] of two) { assert.ok(!movesOf(at()).includes(id)); assert.ok(movesOf(at([], [m.also])).includes(id), `${id} with the cup`); assert.ok(movesOf(stop(m.from) ? at([], [m.from]) : at([m.from])).includes(id), `${id} as before`); }
   assert.deepEqual(waysTo(MOVES.risacca), []); assert.deepEqual(waysTo(MOVES.cardine), ['cemento', 'it-cup']); assert.ok(movesOf(at()).includes('risacca'), 'known from the start');

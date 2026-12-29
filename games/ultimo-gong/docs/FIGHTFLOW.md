@@ -82,6 +82,9 @@ insegna una tappa precisa, che nessuno è obbligato a vincere; chi non vuole asp
 | Portone | Perno | 8,7 contro 6,6 | Via della Giada, Shanghai | 30.000 Coins o 650 gemme |
 | Girandola | Combinazione alta | 12,2 contro 10,4 | Agli antipodi, Auckland | 40.000 Coins o 800 gemme |
 
+Ognuna la insegna anche un torneo: nell'ordine, Guanti del Lago, Torneo delle Mille Lanterne, Coppa dei Cedri, Torneo del Secondo Giro
+e Coppa dei Due Oceani. Basta vincere uno dei due.
+
 Comprate valgono in carriera e negli incontri liberi di chi le ha, mai contro altre persone. Dopo un rimborso spariscono da sole
 e torna a rispondere la più vecchia. Il gioco ricorda sul telefono quello che si è comprato (`owned.js`), così vale anche senza rete.
 

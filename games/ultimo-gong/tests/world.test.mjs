@@ -21,7 +21,7 @@ const go = (c, r = POINTS) => { const g = c.goal; if (!g) return null; if (!g.st
 test('seven zones and the world title; every zone has a gym, an opponent, a tournament, a title and a dare', () => {
   assert.deepEqual(TOUR.map((z) => z.id), ['italia', 'europa', 'messico', 'usa', 'medio', 'asia', 'resto']); assert.equal(ZONES.length, 8);
   assert.equal(new Set(STOPS.map((p) => p.id)).size, STOPS.length);
-  assert.deepEqual(KIND, ['gym', 'bout', 'cup', 'title', 'dare', 'rival', 'defence', 'legend']); assert.equal(STOPS.filter((p) => !p.act).length, 72); assert.ok(STOPS.every((p) => (p.kind === 'defence' || p.kind === 'legend' ? p.act : true)), 'the two new kinds are of the act of the legend, and of nothing else');
+  assert.deepEqual(KIND, ['gym', 'bout', 'cup', 'title', 'dare', 'rival', 'defence', 'legend']); assert.equal(STOPS.filter((p) => !p.act).length, 73); assert.ok(STOPS.every((p) => (p.kind === 'defence' || p.kind === 'legend' ? p.act : true)), 'the two new kinds are of the act of the legend, and of nothing else');
   for (const z of TOUR) { assert.deepEqual(z.stops.filter((p) => p.kind !== 'rival').map((p) => p.kind).sort(), ['bout', 'cup', 'dare', 'gym', 'title'], z.id); assert.ok(z.stops.filter((p) => p.kind === 'rival').length >= 2, `${z.id} has its challengers`); }
   for (const p of STOPS) {
     assert.ok(p.city && p.name && p.text && p.text.length < 150, p.id); assert.ok(Math.abs(p.at[0]) <= 65 && Math.abs(p.at[1]) <= 180, p.id);
@@ -62,7 +62,7 @@ test('the challengers and the champions of the weights: one boxer, one town, and
   // In every zone they come after something has been won there, and none is easier than the first fight of the zone.
   for (const z of TOUR.slice(1)) for (const p of z.stops.filter((x) => x.kind === 'rival')) { assert.ok(p.need.every((n) => stop(n).zone === z.id), p.id); assert.ok(p.lv > z.stops.find((x) => x.kind === 'bout').lv, p.id); }
   // The champions: four of them after the world title, the fifth after the four; only he is a title, and it is not the world's.
-  const champs = STOPS.filter((p) => p.zone === 'mondo' && p.id !== 'mo-title' && !p.act); assert.equal(champs.length, 5); assert.deepEqual(champs.map((p) => foe(p.foe).champ), ['leggeri', 'welter', 'medi', 'mediomassimi', 'massimi']);
+  const champs = STOPS.filter((p) => p.zone === 'mondo' && p.id !== 'mo-title' && p.kind !== 'cup' && !p.act); assert.equal(champs.length, 5); assert.deepEqual(champs.map((p) => foe(p.foe).champ), ['leggeri', 'welter', 'medi', 'mediomassimi', 'massimi']);
   for (const p of champs) { assert.ok(p.lv > stop('mo-title').lv && p.lv <= TOP); assert.ok(foe(p.foe).boss); } assert.equal(crown.lv, TOP); assert.equal(crown.kind, 'title'); assert.deepEqual(crown.need, champs.slice(0, 4).map((p) => p.id));
   assert.deepEqual(titles({ beaten: FOES.map((f) => f.id), won: STOPS.map((p) => p.id) }).length, 7, 'the titles of the zones are still seven');
 });
@@ -71,7 +71,7 @@ test('at the beginning only home is open, and the world opens one zone after the
   let steps = 0; const levels = [];
   while (steps++ < 120) { const was = c.shut().map((z) => z.id), g = go(c); if (!g) break; levels.push(g.lv); const now = c.shut().map((z) => z.id); for (const z of was) if (!now.includes(z)) { seen.push(z); assert.ok(g.stop ? g.out.zones.some((x) => x.id === z) : true); } if (c.s.at !== g.zone) c.travel(g.zone); }
   assert.deepEqual(seen, ['europa', 'messico', 'usa', 'medio', 'asia', 'resto', 'mondo']); assert.equal(c.goal, null); assert.equal(titles(c.s).length, 7); assert.ok(c.s.won.includes('mo-title')); assert.equal(c.s.beaten.length, 9);
-  assert.equal(c.s.won.filter((id) => !stop(id).act).length, 2 + 6 * 3 + 31 + 5, 'everything but the dares'); assert.equal(c.s.won.length, 2 + 6 * 3 + 31 + 5 + ACT.length); assert.deepEqual(actOf(c.s), [ACT.length, ACT.length]); assert.deepEqual(c.s.won.slice(-ACT.length), ACT.map((p) => p.id), 'and the act of the legend comes last, in its order'); assert.equal(levels[levels.length - 1], TOP); assert.equal(stage(c.s), TOP, 'nobody prepares for more than the hardest fight there is');
+  assert.equal(c.s.won.filter((id) => !stop(id).act).length, 2 + 6 * 3 + 31 + 5 + 1, 'everything but the dares'); assert.equal(c.s.won.length, 2 + 6 * 3 + 31 + 5 + 1 + ACT.length); assert.deepEqual(actOf(c.s), [ACT.length, ACT.length]); assert.deepEqual(c.s.won.slice(-ACT.length), ACT.map((p) => p.id), 'and the act of the legend comes last, in its order'); assert.equal(levels[levels.length - 1], TOP); assert.equal(stage(c.s), TOP, 'nobody prepares for more than the hardest fight there is');
   for (const z of TOUR) { const [n, of] = extras(c.s, z); assert.ok(n === of && of >= 2, z.id); assert.equal(doneOf(c.s, z), 3, 'the challengers do not count among the four things of a zone'); } assert.deepEqual(extras(c.s, zone('mondo')), [5, 5]);
 });
 test('whatever is closed says what opens it, and that can really be won', () => {
@@ -95,9 +95,9 @@ test('titles, dares and the world title bring what they promise, once', () => {
   const c = born({ beaten: upTo('gru'), won: ['eu-bout', 'eu-cup'] }), t = c.settleStop(card(stop('eu-title')), KO); assert.equal(t.title, 'Campione d’Europa'); assert.deepEqual(t.zones.map((z) => z.id), ['messico', 'usa']); assert.ok(t.bonus > 0);
   assert.equal(c.buy('t_costole'), false, 'a trophy has no price'); assert.equal(c.wear('t_costole'), false); const d = c.settleStop(card(stop('eu-dare')), KO); assert.equal(d.prize, item('t_costole')); assert.equal(d.sessions, 0); assert.ok(c.wear('t_costole')); assert.equal(c.settleStop(card(stop('eu-dare')), KO).prize, null);
   const all = STOPS.filter((p) => p.lv !== undefined && p.zone !== 'mondo').map((p) => p.id), w = born({ beaten: ALL, won: all }); assert.equal(w.goal.stop.id, 'mo-title'); const o = w.settleStop(card(stop('mo-title')), KO); assert.ok(o.world); assert.equal(o.title, 'Campione del mondo'); assert.equal(o.purse, 25000 + o.bonus); assert.ok(w.s.own.includes('g_mondo'));
-  // After the world there are the champions of the weights: four fights like the others, and then the last title there is.
+  // After the world there are the champions of the weights: four fights like the others, and then the last title there is. The last tournament is proposed among them, where its level is.
   assert.ok(!stopOpen(w.s, stop('mo-massimi'))); assert.equal(missing(w.s, stop('mo-massimi')), 'mo-leggeri');
-  for (const id of ['mo-leggeri', 'mo-welter', 'mo-medi', 'mo-mediomassimi']) { assert.equal(w.goal.stop.id, id); const r = w.settleStop(card(stop(id)), KO); assert.ok(r.win && r.first && r.sessions === 1 && r.purse > 0); assert.ok(!r.title && !r.world && !r.prize, id); }
+  for (const id of ['mo-leggeri', 'mo-welter', 'mo-medi', 'mo-mediomassimi']) { if (id === 'mo-welter') for (const step of [0, 1]) { assert.equal(w.goal.stop.id, 'mo-cup'); const r = w.settleStop(card(stop('mo-cup'), step), KO); assert.deepEqual([!!r.more, r.gems > 0, !!r.title], [!step, !!step, false]); } assert.equal(w.goal.stop.id, id); const r = w.settleStop(card(stop(id)), KO); assert.ok(r.win && r.first && r.sessions === 1 && r.purse > 0); assert.ok(!r.title && !r.world && !r.prize, id); }
   assert.equal(w.goal.stop.id, 'mo-massimi'); const last = w.settleStop(card(stop('mo-massimi')), POINTS); assert.equal(last.title, 'Campione dei campioni'); assert.ok(!last.world); assert.equal(last.prize, item('t_cinque')); assert.ok(w.s.own.includes('t_cinque')); assert.equal(w.goal.stop.id, 'le-difesa1', 'and then they come to him');
   assert.equal(w.settleStop(card(stop('mo-massimi')), KO).prize, null, 'once');
 });

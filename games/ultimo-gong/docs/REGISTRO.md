@@ -163,6 +163,18 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   fondo a [CREDITS.md](../CREDITS.md).
 - **Rapporto finale, in bozza**: [RAPPORTO-FINALE.md](RAPPORTO-FINALE.md), capitolo per capitolo del tuo documento. Le percentuali le
   ricalcola una prova dalle tabelle: in alto quella di ciò che c'è ed è provato, poi quella che conta mezzo quello che è a metà.
+- **Un torneo anche nell'ultima divisione**: il Torneo del Secondo Giro, a Vienna, si apre con il titolo mondiale. Semifinale contro Bolero e finale
+  contro Nessuno, la stessa sera. Adesso ogni divisione ha il suo torneo, come chiede il tuo documento: sono otto, e gli incontri diversi 82.
+  - Non serve per andare avanti. Un giocatore automatico di bravura normale lo vince 46 volte su 100 senza mosse speciali, 88 con quelle che
+    insegna la carriera: poco più difficile degli incontri che ha intorno.
+  - Paga 11.000 Monete, quasi tutte a chi vince la finale. Divisa come negli altri sette, la borsa avrebbe reso più di ogni altro incontro
+    rifatto a chi vinceva la semifinale e poi si arrendeva, ogni sera.
+  - Chi aveva già finito la carriera lo trova aperto e non perde niente. Il premio per una stagione vinta prima resta suo.
+  - In tutti e otto, un torneo lasciato a metà è la prossima cosa da fare. Prima il pulsante della carriera poteva mandare a un'altra tappa, e chi
+    lo seguiva perdeva la finale.
+  - Sui telefoni più stretti, anche tenuti in orizzontale, i nomi lunghi non sono più tagliati: nei tabelloni, nelle divisioni e nella riga del
+    prossimo incontro.
+  - Prove: `tests/lastcup.test.mjs`. Vedi [fase 8](FASE-8.md#lultimo-torneo).
 - **Senza comprare niente**: i 42 incontri che servono per arrivare all'ultimo li vince tutti, entro sei tentativi, un giocatore automatico di
   bravura normale senza niente addosso (`tests/deck.test.mjs`). Prima la prova si fermava al titolo mondiale e gli lasciava l'attrezzatura.
 

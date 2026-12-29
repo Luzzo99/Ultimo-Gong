@@ -4,6 +4,7 @@
 // Besides them there are the challengers ('rival'): one boxer in one town, who waits for whoever has won something nearby. Nothing
 // depends on them, and each is a fight like the others: money, a session of training, and one more name beaten.
 // After the world title come the champions of the weights: four challengers and, when they are beaten, the title of all of them together.
+// The last cup opens with them, and only who has already lost to him can enter it. Nothing waits for it either.
 // Then it is the others who come to him: the act of the legend (`act`), one stop after the other. Five times he defends the title ('defence')
 // against somebody he has beaten already, now and then there is one of the Legends ('legend'), and at the end the last belt there is.
 // `need` lists what must have been won before: ids of boxers of the home circuits, or of stops.
@@ -138,6 +139,7 @@ export const ZONES = [
     say: 'Hai fatto il giro del mondo per tornare a casa. Adesso si suona sul serio.',
     stops: [
       { id: 'mo-title', kind: 'title', city: 'Porto Cenere', at: PORTO, name: 'Titolo mondiale', lv: 10.4, foe: 'nessuno', prize: 'g_mondo', text: 'Lo Stadio della Lanterna, casa tua, sessantuno incontri e nessuno che si ricordi la sua faccia.' },
+      { id: 'mo-cup', kind: 'cup', city: 'Vienna', at: [48.21, 16.37], name: 'Torneo del Secondo Giro', need: ['mo-title'], lv: 10.7, field: [['bolero', 10.5], ['nessuno', 10.8]], side: 'grattacielo', rounds: 3, arena: 'teatro', song: 'teatro', purse: 11000, semi: 0.15, text: 'Un teatro imperiale. Può iscriversi solo chi con te ha già perso: in finale c’è Nessuno. Al vincitore la borsa, al secondo un mazzo di fiori.' },
       // The champions of the weights: they come forward when there is a champion of everybody. belt: what the last one of them is fought for.
       { id: 'mo-leggeri', kind: 'rival', city: 'Bangkok', at: [13.76, 100.5], name: 'Il campione dei leggeri', need: ['mo-title'], lv: 10.6, foe: 'respiro', arena: 'asia', song: 'asia', text: 'Il campione del mondo dei leggeri ha letto i giornali. Dice che una cintura sola pesa poco.' },
       { id: 'mo-welter', kind: 'rival', city: 'Tbilisi', at: [41.72, 44.79], name: 'Il campione dei welter', need: ['mo-title'], lv: 10.8, foe: 'orologiaio', arena: 'europa', song: 'europa', text: 'Ti ha mandato un telegramma con giorno, ora e minuto. A Tbilisi i campanili segnano tutti la stessa ora: la sua.' },
@@ -175,6 +177,8 @@ export const STOPS = ZONES.flatMap((z) => z.stops.map((s) => Object.assign(s, { 
 /** The act of the legend, in the order in which it is fought: the first stop comes after the champion of champions, every other one after the one before it. */
 export const ACT = STOPS.filter((p) => p.act); ACT.forEach((p, i) => { p.need ||= [i ? ACT[i - 1].id : 'mo-massimi']; });
 export const zone = (id) => ZONES.find((z) => z.id === id);
+/** The zone he has to be in to fight there: for the last one it is home. */
+export const baseOf = (p) => (p.zone === 'mondo' ? 'italia' : p.zone);
 export const stop = (id) => STOPS.find((s) => s.id === id);
 
 // ---- what is open ---------------------------------------------------------------------------
@@ -199,17 +203,18 @@ export const titles = (s) => TOUR.filter((z) => stopWon(s, z.stops.find((p) => p
 /** How much of a zone is done, out of the four things that every zone has to win: the first fight, the tournament, the title, the dare. */
 export const doneOf = (s, z) => z.stops.filter((p) => p.kind !== 'gym' && p.kind !== 'rival' && stopWon(s, p)).length;
 /** The challengers of a zone: [beaten, all]. In the last zone: the champions of the weights, all five. */
-export const extras = (s, z) => { const l = z.stops.filter((p) => (z.id === 'mondo' ? p.id !== 'mo-title' && !p.act : p.kind === 'rival')); return [l.filter((p) => stopWon(s, p)).length, l.length]; };
+export const extras = (s, z) => { const l = z.stops.filter((p) => (z.id === 'mondo' ? p.id !== 'mo-title' && p.kind !== 'cup' && !p.act : p.kind === 'rival')); return [l.filter((p) => stopWon(s, p)).length, l.length]; };
 /** The act of the legend: [won, all]. With a kind, only those stops: how many times the title has been defended. */
 export const actOf = (s, kind = '') => { const l = ACT.filter((p) => !kind || p.kind === kind); return [l.filter((p) => stopWon(s, p)).length, l.length]; };
 
 /** The next thing worth doing: in the zone where he is, or else the easiest one that is open. Dares are nobody's duty; challengers are
  *  nobody's duty either, but they are fights like the others, and whoever follows the road meets them all. The act of the legend, once it is open, comes before everything: it is one story, and nobody's fight goes in between.
+ *  Only a tournament that he has left half way comes before that, wherever he is: it is one evening, and whoever fights at another stop has given it up. at: a zone, for the map, which asks what is next over there.
  *  { foe, stop }: stop is null for the opponents of the home circuits. */
-export function ahead(s, at = s.at) {
-  const list = []; if (s.beaten.length < FOES.length) list.push({ foe: FOES[s.beaten.length], stop: null, lv: s.beaten.length, zone: 'italia' });
+export function ahead(s, at = '') {
+  const list = [], z = at || s.at, half = (x) => s.cup?.step > 0 && x.stop?.id === s.cup.id && (!at || x.zone === at); if (s.beaten.length < FOES.length) list.push({ foe: FOES[s.beaten.length], stop: null, lv: s.beaten.length, zone: 'italia' });
   for (const p of STOPS) if (p.lv !== undefined && p.kind !== 'dare' && !s.won.includes(p.id) && stopOpen(s, p)) list.push({ foe: foe(p.field ? p.field[s.cup?.id === p.id ? s.cup.step : 0][0] : p.foe), stop: p, lv: p.lv, zone: p.zone });
-  list.sort((a, b) => !!b.stop?.act - !!a.stop?.act || (b.zone === at) - (a.zone === at) || a.lv - b.lv); return list[0] || null;
+  list.sort((a, b) => half(b) - half(a) || !!b.stop?.act - !!a.stop?.act || (b.zone === z) - (a.zone === z) || a.lv - b.lv); return list[0] || null;
 }
 
 /** Keeps from an unknown list only what could really have been won, in an order that makes sense. */
@@ -252,3 +257,5 @@ export function card(p, step = 0, lv = p.lv) {
 export function homeOf(f) { const c = CIRCUITS[f.circuit]; if (c) return { arena: c.arena, song: c.id }; const z = zone(f.zone), k = card(STOPS.find((p) => p.foe === f.id && p.kind !== 'dare') || z.stops.find((p) => p.kind === 'title')); return { arena: k.arena, song: k.song }; }
 /** Money for a stop: a tournament has its own, elsewhere it is the opponent's. */
 export const purseOf = (p) => p.purse || foe(p.foe).purse;
+/** How much of it this fight is worth: two fifths go to those before the last one. semi: less, for the cup that nobody has to win. Its first fight, won again and again by somebody who then loses the final on purpose, would pay a minute more than any fight that is won. */
+export const shareOf = ({ stop: p, step, of }) => { const semi = p.semi ?? 0.4; return of === 1 ? 1 : step >= of - 1 ? 1 - semi : semi / (of - 1); };

@@ -34,7 +34,7 @@ zero il saldo delle gemme: quelle comprate dopo vanno prima a coprirlo, e la dom
 
 ## Perché non serve comprare niente
 
-- Le borse di tutti gli incontri della strada, vinti una volta sola, fanno **424.800 Monete**. Quello che si può avere solo comprandolo, cioè l'attrezzatura e due finali, ne costa **309.550**.
+- Le borse di tutti gli incontri della strada, vinti una volta sola, fanno **435.800 Monete**. Quello che si può avere solo comprandolo, cioè l'attrezzatura e due finali, ne costa **309.550**.
   Le altre 22 mosse in vendita si vincono anche sul ring: contando pure quelle, il negozio intero costa **496.250** Monete, e borse, traguardi e premi delle divisioni
   insieme ne danno di più. Lo controlla una prova automatica: se un prezzo cambia e il conto non torna, la prova lo dice.
 - I pezzi che costano solo gemme sono otto, fanno 165 gemme in tutto e cambiano solo l'aspetto. I traguardi da soli ne danno 250.

@@ -6,7 +6,7 @@ import { BODIES } from './bodies.js';
 import { measure } from './maker.js';
 import { flag, profile } from './profile.js';
 import { DRILLS, GEAR, SLOTS, item } from './career.js';
-import { beat, card as billOf, extras, levelOf, own, purseOf, seen, stop, suits, titles, TOUR, zone, BOOST } from './world.js';
+import { baseOf, beat, card as billOf, extras, levelOf, own, purseOf, seen, stop, suits, titles, TOUR, zone, BOOST } from './world.js';
 import { CHAPTERS, chapter, HOME, read, SEASON } from './life.js';
 import { ALL_OF, deal, open as seasons, PURSE } from './season.js';
 import { division, DIVISIONS } from './divisions.js';
@@ -36,8 +36,8 @@ const num = (n) => String(n).replace('.', ',');
 export function nextFight(c) {
   const s = c.s, g = c.goal; if (!g) return null; const f = g.foe, p = g.stop, half = !!(p && s.cup?.id === p.id && s.cup.step > 0);
   if (!p) { const h = CIRCUITS[f.circuit]; return { foe: f, stop: null, place: h.name, rounds: f.rounds, purse: f.purse, kind: '', half: false, away: false, id: f.id }; }
-  const b = billOf(p, half ? s.cup.step : 0, levelOf(s, p)), home = p.zone === 'mondo' ? 'italia' : p.zone;
-  return { foe: b.foe, stop: p, place: p.city, rounds: b.rounds, purse: purseOf(p), kind: p.kind, half, step: b.step, of: b.of, away: home !== s.at, id: p.id };
+  const b = billOf(p, half ? s.cup.step : 0, levelOf(s, p)), away = baseOf(p) !== s.at;
+  return { foe: b.foe, stop: p, place: p.city, rounds: b.rounds, purse: purseOf(p), kind: p.kind, half, step: b.step, of: b.of, away, id: p.id };
 }
 /** The fight that was set aside (s.fight), in the same words, with what is said of it: line in a button, says in a sentence. null: there is none, or who was in it is not in the game any more. It comes before a cup half way, and that before what is next. */
 export function setAside(app) {
@@ -81,8 +81,8 @@ export const Pages = {
   // ---- the career ----------------------------------------------------------------------------------------
   /** The next opponent, side by side with the player, the division where the career is, and the ways into its world. The seasons are one of them for whoever is champion of the world. */
   career() {
-    const c = this.c, s = c.s, M = T.menu, C = M.car, wait = setAside(this.app), n = wait || nextFight(c), b = c.boxer(), z = zone(s.at), won = titles(s).length, fresh = TOUR.some((x) => this.app.atlas.fresh(x)), met = ALL.filter((f) => seen(s, f.id)).length, half = s.cup?.step > 0;
-    const ways = menu([['map', T.map.title, `${z.name}. ${won ? C.titles(won) : C.noTitles}`, 'globe', fresh ? T.map.news : ''], ['cups', T.cups.title, half ? T.map.half : T.cups.tile(records(s).cups, 7), 'cup'], ['board', T.board.title, s.beaten.length >= FOES.length ? C.boardDone : C.board(s.beaten.length, FOES.length), 'board'], ['roster', T.roster.title, T.roster.seen(met, ALL.length), 'faces'], ['life', T.life.title, C.book(record(s.rec), s.rec.ko), 'book'], ...(seasons(s) ? [['season', T.season.title, seasonTile(s), 'belt', s.season.won || '']] : [])]), at = division(s), D = T.division;
+    const c = this.c, s = c.s, M = T.menu, C = M.car, wait = setAside(this.app), n = wait || nextFight(c), b = c.boxer(), z = zone(s.at), won = titles(s).length, fresh = TOUR.some((x) => this.app.atlas.fresh(x)), met = ALL.filter((f) => seen(s, f.id)).length, half = s.cup?.step > 0 && stop(s.cup.id).kind === 'cup', R = records(s);
+    const ways = menu([['map', T.map.title, `${z.name}. ${won ? C.titles(won) : C.noTitles}`, 'globe', fresh ? T.map.news : ''], ['cups', T.cups.title, half ? T.map.half : T.cups.tile(R.cups, R.cupsOf), 'cup'], ['board', T.board.title, s.beaten.length >= FOES.length ? C.boardDone : C.board(s.beaten.length, FOES.length), 'board'], ['roster', T.roster.title, T.roster.seen(met, ALL.length), 'faces'], ['life', T.life.title, C.book(record(s.rec), s.rec.ko), 'book'], ...(seasons(s) ? [['season', T.season.title, seasonTile(s), 'belt', s.season.won || '']] : [])]), at = division(s), D = T.division;
     const chap = `<button class="chap" data-a="division"><b>${D.names[DIVISIONS[at].id][0]}</b><span>${D.at(at + 1)}</span><i class="bars9" aria-hidden="true">${DIVISIONS.map((_, i) => `<u${i <= at ? ' class="on"' : ''}></u>`).join('')}</i></button>`;
     const go = wait ? btn('fightBack', T.kept.go, 'red big wide') : !n ? btn('season', T.season.name(s.season.won + 1), 'red big wide') : n.away ? btn('mapAt', C.trip(n.place), 'red big wide', n.id) : btn('fight', n.half ? C.resume(T.map.round(n.step, n.of)) : n.kind === 'cup' ? T.map.enter : C.go, 'red big wide', n.id);
     const words = s.lesson && !s.swipe ? (c.newcomer ? T.lesson.askFirst : T.lesson.ask) : wait ? wait.says : s.sessions > 0 && s.fights ? T.adaBefore : n ? n.stop?.ada || n.foe.ada : pick(T.adaHub);
@@ -95,9 +95,9 @@ export const Pages = {
   tale({ foe, me = null, sub = '', tape = false, bill = null, both = false, sheet = null, worths = null }) {
     const c = this.c, s = c.s, own1 = me || { name: s.name, id: s.id, rec: record(s.rec), worth: c.boxer().overall }, [big, small] = me ? [me.name, me.sub] : nameParts(s.name), M = T.menu.tape;
     const a = me ? sheetOf(own1) : ownSheet(s), b = foe && sheetOf(foe), row = (l, x, y, u = '', up = 0) => `<div><dt>${l}</dt><dd${up < 0 ? ' class="up"' : ''}>${x}${u}</dd><dd${up > 0 ? ' class="up"' : ''}>${y}${u}</dd></div>`, unit = (u) => `<small>${u}</small>`, sign = (x, y) => Math.sign(y - x);
-    const w = worths ? worths[1] : foe && profile(foe).worth, pic = foe && !both ? `<img src="${picture(foe.id)}" alt="">` : icon('dice');
+    const w = worths ? worths[1] : foe && profile(foe).worth, pic = foe && !both ? `<img src="${picture(foe.id)}" alt="">` : icon('dice'), says = bill?.filter(Boolean), n = says && says.join(' / ').replace(/<[^>]*>/g, '').length; // n: the letters of the bill, see menu.css
     return `<div class="tale${both ? ' both' : ''}"><div class="sight" aria-hidden="true"></div>${both ? '' : sheet ? `<button class="him" data-a="${sheet[0]}" data-v="${sheet[1]}" aria-label="${esc(T.menu.car.sheet(foe.nick))}">${pic}</button>` : `<span class="him${foe ? '' : ' lot'}">${pic}</span>`}<div class="names"><span><b>${esc(big)}</b><small>${esc(small)}</small></span><span><b>${foe ? esc(foe.nick) : T.menu.quickly.lot}</b><small>${sub || (foe ? esc(`${foe.first} ${foe.last}`) : T.menu.quickly.lotSay)}</small></span></div>
-      ${tape && foe ? `<dl class="tape">${row(M.record, own1.rec, foe.record)}${row(M.worth, own1.worth, w, '', sign(own1.worth, w))}${row(M.reach, a.reach, b.reach, unit('cm'), sign(a.reach, b.reach))}${row(M.weight, num(a.kg), num(b.kg), unit('kg'))}</dl>` : ''}${bill ? `<p class="bill">${bill.filter(Boolean).map((t) => (t.startsWith('<') ? t : `<span>${esc(t)}</span>`)).join('<i>/</i>')}</p>` : ''}</div>`;
+      ${tape && foe ? `<dl class="tape">${row(M.record, own1.rec, foe.record)}${row(M.worth, own1.worth, w, '', sign(own1.worth, w))}${row(M.reach, a.reach, b.reach, unit('cm'), sign(a.reach, b.reach))}${row(M.weight, num(a.kg), num(b.kg), unit('kg'))}</dl>` : ''}${says ? `<p class="bill${n > 46 ? ' long' : ''}" style="--n:${n}">${says.map((t) => (t.startsWith('<') ? t : `<span>${esc(t)}</span>`)).join('<i>/</i>')}</p>` : ''}</div>`;
   },
 
   // ---- a fight now ------------------------------------------------------------------------------------------

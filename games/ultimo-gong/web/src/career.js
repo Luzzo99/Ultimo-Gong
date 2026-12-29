@@ -11,13 +11,13 @@ import { climb, place, table } from './ranking.js';
 import { blank, chapter, CHAPTERS, HOME, mend as mendBook, placed, SEASON, write } from './life.js';
 import { ALL_OF, BADGES, cast, draw, mend as mendSeason, none, open as seasons, PURSE } from './season.js';
 import { BLANK, corner, CRAFT, current, DRILL_SKILLS, engine, fightXp, grow as addGrowth, GYM_CAP, gymXp, lesson, levelOfXp, mine, overall, rankOf, recipe, roofOf, shares, START, STATS, tierOf, work, xpFor, worked } from './stats.js';
-import { division, DIVISIONS, due, isPrize } from './divisions.js';
+import { division, DIVISIONS, due, isPrize, ONCE } from './divisions.js';
 import { ECO } from './economy.js';
 import { mendKept } from './kept.js';
 import { arrive, blank as noPurse, claim, claims, inherit, mend as mendPurse, pay, put, roll, tally } from './wallet.js';
 import { fault, own, places, sane as series } from './combos.js';
 import { DUEL, FINISHERS, finishersOf, MOVES, movesOf, slotOf, SLOTS as WAYS, techniques } from './specials.js';
-import { ahead, beat, BOOST, own as order, purseOf, sane, stop, stopOpen, STOPS, suits, zone, zoneOpen, ZONES } from './world.js';
+import { ahead, beat, BOOST, own as order, purseOf, sane, shareOf, stop, stopOpen, STOPS, suits, zone, zoneOpen, ZONES } from './world.js';
 
 const KEY = 'ultimo-gong', OLD = `${KEY}-more`, MORE = `${KEY}-3`;
 export const VERSION = 3; // 2: the record of growth of each boxer. An older save is kept aside, as it was, the first time it is read.
@@ -253,7 +253,7 @@ function older(raw, spare) {
     for (const k in BASE) if (raw.gear[k] === BASE[k] && spare.gear?.[k]) raw.gear[k] = spare.gear[k]; for (const k of ['finish', 'deck']) if (spare.eco?.learnt?.length && !raw[k]?.length && !Object.keys(raw[k] || {}).length) raw[k] = spare[k];
   }
   if (!raw || !spare?.book || raw.book || !same(raw, spare)) return raw;
-  const list = (x) => (Array.isArray(x) ? x : []), both = (k) => [...new Set([...list(raw[k]), ...list(spare[k])])], s = { ...raw, won: both('won'), own: both('own'), boxers: { ...spare.boxers, ...raw.boxers }, finish: raw.finish || spare.finish };
+  const list = (x) => (Array.isArray(x) ? x : []), both = (k) => [...new Set([...list(raw[k]), ...list(spare[k])])], s = { ...raw, won: both('won'), own: both('own'), boxers: { ...spare.boxers, ...raw.boxers }, finish: raw.finish || spare.finish, cup: raw.cup || (spare.cup?.id === 'mo-cup' ? spare.cup : null) }; // (the last cup is not there for the old game: left half way, it is forgotten over there)
   for (const k of ['book', 'season', 'act', 'told', 'deck']) s[k] = spare[k]; if (raw.rec?.l > spare.rec?.l) s.book = { ...s.book, run: 0 };
   s.gear = { ...raw.gear }; for (const k in BASE) if (s.gear[k] === BASE[k] && stop(item(spare.gear?.[k])?.stop)?.act) s.gear[k] = spare.gear[k]; return s; // (the trophy of the last gong: for the old game it is nothing, and he is back in the plain ones)
 }
@@ -390,7 +390,7 @@ export class Career {
   double(out) { if (out) delete out.double; return this.claim('double'); }
   // ---- during a fight ----------------------------------------------------------------------------------------------
   /** What a win would pay now, as settle() and settleStop() work it out: 0 for a fight that pays nothing (free, a guest, a friend). c: the card, or null at home; f: who is in the other corner. */
-  stake(c, f) { if (c?.free || c?.net || c?.guest) return 0; if (c?.season) return c.last ? PURSE.final : PURSE.fight; const p = c?.stop, first = p ? !this.s.won.includes(p.id) : !this.s.beaten.includes(f.id), all = (p ? purseOf(p) : f.purse) * (first ? 1 : 0.25); return Math.round((all * (!p || c.of === 1 ? 1 : c.step >= c.of - 1 ? 0.6 : 0.4 / (c.of - 1))) / 10) * 10; }
+  stake(c, f) { if (c?.free || c?.net || c?.guest) return 0; if (c?.season) return c.last ? PURSE.final : PURSE.fight; const p = c?.stop, first = p ? !this.s.won.includes(p.id) : !this.s.beaten.includes(f.id), all = (p ? purseOf(p) : f.purse) * (first ? 1 : 0.25); return Math.round((all * (p ? shareOf(c) : 1)) / 10) * 10; }
   /** The boosts and what each costs in this fight; none where there is nothing to win. */
   boosts(stake) { return stake > 0 && !ECO.off.includes('boosts') ? Object.entries(ECO.boosts.of).filter(([id]) => !ECO.off.includes(id)).map(([id, [share, from, to]]) => { const coins = Math.round(Math.min(to, Math.max(from, stake * share)) / 10) * 10; return { id, coins, can: this.s.purse >= coins }; }) : []; }
   /** Pays for one, after the ring has taken it. It does not save: whoever keeps the fight writes both together. */
@@ -399,7 +399,7 @@ export class Career {
   get rescue() { return ECO.off.includes('rescue') ? 0 : ECO.rescue.gems; }
   payRescue() { const gems = this.rescue; return gems > 0 && this.spend({ gems }, 'rescue'); }
   /** The goals of the divisions that are done and not paid yet. */
-  collect() { const s = this.s, k = due(s); if (!k.length) return null; const list = k.map((x) => { const [d, goal] = x.split(':'), [coins = 0, gems = 0] = ECO.divisions[d]?.[goal] || []; return { division: d, goal, coins, gems }; }), sum = this.gain({ coins: list.reduce((n, x) => n + x.coins, 0), gems: list.reduce((n, x) => n + x.gems, 0) }, 'division'); s.paid.push(...k); return { list, ...sum }; }
+  collect() { const s = this.s, k = due(s); if (!k.length) return null; const list = k.map((x) => { const [d, goal] = x.split(':'), [coins = 0, gems = 0] = ECO.divisions[d]?.[goal] || []; return { division: d, goal: x === ONCE && s.season.owed ? 'season' : goal, coins, gems }; }), sum = this.gain({ coins: list.reduce((n, x) => n + x.coins, 0), gems: list.reduce((n, x) => n + x.gems, 0) }, 'division'); s.paid.push(...k); s.season.owed = false; return { list, ...sum }; }
   /** What a career had already earned when the divisions came, or in a game of before: paid once, and saved. moves: those that a cup won before now teaches too. Null: nothing. The home page says it. */
   arrears() { const got = this.collect(), moves = this.lately; this.lately = []; if (!got) return null; this.save(); return { ...got, moves }; }
   /** The name of this career for the account, made the first time that something is to come from there, and kept, also when he starts again. It comes from the moment it was begun: a copy on another phone finds the same one by itself. One that has not begun yet gets one by chance. */
@@ -448,7 +448,7 @@ export class Career {
     const s = this.s, p = c.stop, first = !s.won.includes(p.id), win = r.winner === 'p', last = c.step >= c.of - 1, shut = this.shut(), knew = this.techniques, out = { win, first, purse: 0, sessions: 0, stop: p, step: c.step, of: c.of, more: win && !last, zones: [], prize: null, title: '', world: false, legend: false };
     this.count(r, p.field ? p.field[c.step][0] : p.foe, p.id, c.time); out.unlocked = this.unlock(); s.cup = null; if (r.forfeit) { this.save(); return out; }
     out.growth = this.earn('me', r, r.tally, foe(p.field ? p.field[c.step][0] : p.foe));
-    const all = purseOf(p) * (first ? 1 : 0.25), part = !win ? 0.15 / c.of : c.of === 1 ? 1 : last ? 0.6 : 0.4 / (c.of - 1); if (win && first && r.how !== 'PUNTI' && !p.rule) out.bonus = Math.round((all * part * 0.15) / 10) * 10;
+    const all = purseOf(p) * (first ? 1 : 0.25), part = win ? shareOf(c) : 0.15 / c.of; if (win && first && r.how !== 'PUNTI' && !p.rule) out.bonus = Math.round((all * part * 0.15) / 10) * 10;
     out.purse = Math.round((all * part) / 10) * 10 + (out.bonus || 0);
     this.won(out, p.id, first, out.more ? '' : p.kind); this.seen(r, 'fight');
     if (out.more) { const left = Math.min(1, Math.max(0.05, r.left ?? 1)); s.cup = { id: p.id, step: c.step + 1, hp: Math.round((left + (1 - left) * c.heal) * 1000) / 1000 }; return this.seal(out); }
