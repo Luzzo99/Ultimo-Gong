@@ -22,8 +22,8 @@ final class OpeningTests: Outside {
         rest(3)
         XCTAssertNotEqual(app.state, .runningForeground, "the game has left the screen")
         hear("here", "back from another app", within: 240) { app.activate() }
-        // The page of before, or the one that the game has opened in its place: while another app is in front the phone may stop the page, or take its graphics away, and then the game begins again by itself, from its first card. It is
-        // written which of the two it was. That a fight waits on its page is for PlayTests to say.
+        // The page of before, if it stays, or the one that the game has opened in its place: while another app is in front the phone may stop the page, or take its graphics away, and then the game begins again by itself, from its first card,
+        // some seconds after it has been seen. It is written which of the two it was. That a fight waits on its page is for PlayTests to say.
         step("back", "it draws again", within: 480)
         picture("5-tornato")
         phone("closed") { app.terminate() }

@@ -261,6 +261,8 @@ final class Rehearsal {
             S.right ??= performance.now(); const first = S.drawn.findLastIndex((f) => wrong(f, p.w, p.h)) + 1; if (S.drawn.length - first < 3) return 'it is right, and has to stay so';
             S.tell = () => { const odd = new Set(S.drawn.slice(0, first).map((f) => `${size(f.scene)} seen as ${f.aspect.toFixed(3)}`)); return [`turned, now it is ${lying ? 'lying' : 'standing'}, ${at()} | before: ${told(S.was)}; after: ${told(last)}; right ${tenth((S.right - S.turned) / 1000)} s after the phone, ${first ? `with ${first} pictures of another shape first: ${[...odd].join(', ')}` : 'from the first picture'}`]; }; return '';
           };
+          /** For the steps that take any page as it is. */
+          const again = (p) => (p.page && p.page !== id ? ['while nobody was waiting for it | the page has started again'] : []);
           const steps = {
             title: () => (!G().ready ? `the game is still being put together: ${card()}` : G().mode !== 'title' ? `the page is ${here() || G().mode}` : !one('#veil.off') || moving() ? 'the first card is still there' : ''),
             menu: () => {
@@ -279,14 +281,14 @@ final class Rehearsal {
               clearInterval(S.hand); S.tell = () => [`ten seconds of the fight | ${tenth(sec)} s, ${drawn} pictures, ${tenth(gone)} s of the round, ${thrown} punches thrown and ${landed} landed`]; return '';
             },
             // Held, see GameViewController.light: the card has done with the last picture, and for a second no other has come. And let go: it draws again. A page that gets another shape in the meantime may draw it by itself, without waiting for a beat: that is the first picture of the turn.
-            still: () => {
-              const gl = G().stage.r.getContext(), now = performance.now(); kept ??= { was: last || facts(G().stage.aspect) }; if (S.k !== n) Object.assign(S, { k: n, t: now, last: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), tell: () => [] });
+            still: (p) => {
+              const gl = G().stage.r.getContext(), now = performance.now(); kept ??= { was: last || facts(G().stage.aspect) }; if (S.k !== n) Object.assign(S, { k: n, t: now, last: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), tell: () => again(p) });
               if (S.last && gl.clientWaitSync(S.last, gl.SYNC_FLUSH_COMMANDS_BIT, 0) === gl.TIMEOUT_EXPIRED) { S.t = now; return 'the last picture is still being drawn'; } if (now - S.t < 1000) return 'it has to stay so'; kept.drawn = []; return '';
             },
             go: () => { S.tell = () => []; return n - S.from < 2 ? 'no picture yet' : ''; },
-            /** Back from another app: this page, or the one that has taken its place, once it is at its title. Which of the two is written. */
+            /** Back from another app: this page, if fifteen seconds later it is still here, or the one that has taken its place, once it is at its title. Which of the two is written. The seconds are for a page whose graphics the phone has taken away: once it said that it was there, and within three seconds it began again. */
             back: (p) => {
-              const other = p.page && p.page !== id, why = other ? steps.title() : ''; if (why) return `the page has started again, and ${why}`;
+              const other = p.page && p.page !== id, stays = Math.floor((performance.now() - S.began) / 1000), why = other ? steps.title() : stays < 15 ? `has to stay: ${stays} s of 15` : ''; if (why) return `the page ${other ? 'has started again' : 'is the one of before'}, and ${why}`;
               S.tell = () => [`another app in front, and back | ${other ? `the page has started again: ${p.stopped ? 'the phone had stopped it' : 'it has done it by itself, as when its graphics are taken away'}; the title is there ${Math.round(performance.now() / 1000)} s after` : 'the page is the one of before'}`]; return n - S.from < 2 ? 'no picture yet' : '';
             },
             lying: turned(true), standing: turned(false),
@@ -303,7 +305,7 @@ final class Rehearsal {
             },
             /** After a turn that did not come right: the page is told to measure the glass again, and says what it finds. */
             mend: () => { if (S.asked === undefined) { S.was = last || facts(G().stage.aspect); S.asked = n; G().resize(); } S.tell = () => [`measured again by hand, ${at()} | before: ${told(S.was)}; after: ${told(last)}`]; return n > S.asked ? '' : 'no picture since then'; },
-            faults: () => { const f = G().faults?.last || []; S.tell = () => [`faults that the page has kept | ${f.length ? f.map((x) => `${x.what} (${x.where}, ${x.n})`).join('; ') : 'none'}`]; return ''; },
+            faults: (p) => { const f = G().faults?.last || []; S.tell = () => [`faults that the page has kept | ${f.length ? f.map((x) => `${x.what} (${x.where}, ${x.n})`).join('; ') : 'none'}`, ...again(p)]; return ''; },
             stop: () => { S.tell = () => []; return ''; },
           };
 
