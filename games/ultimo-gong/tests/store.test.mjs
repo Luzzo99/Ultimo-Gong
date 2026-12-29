@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { ALL, foe, FOES } from '../web/src/roster.js';
 import { DIVISIONS } from '../web/src/divisions.js';
 import { STOPS } from '../web/src/world.js';
@@ -18,7 +20,7 @@ import { T } from '../web/src/text.js';
 import { header, IMAGES, LANGS, off, TEXTS } from '../tools/store_rules.mjs';
 import { missing } from '../tools/ready.mjs';
 import { at, BEAT, CARDS, CUTS, END, FPS, LINES, MUSIC, plan, SHOTS } from '../tools/film_shots.mjs';
-import { mix, onset, RATE } from '../tools/film.mjs';
+import { large, mix, onset, print, RATE, shots } from '../tools/film.mjs';
 import { CAREER } from '../tools/shoot.mjs';
 
 const ROOT = new URL('../', import.meta.url), P = 'store/play', read = (f) => fs.readFileSync(new URL(f, ROOT), 'utf8'), there = (f) => fs.existsSync(new URL(f, ROOT)), text = (l, k) => read(`${P}/${l}/${k}.txt`);
@@ -143,4 +145,23 @@ test('the film: the sound has the clock of the pictures: a blow is heard on the 
     for (const q of S) { const t = (q.from + q.blow) / FPS; assert.ok(Math.abs(onset(bare, t)) < 0.005 && Math.abs(onset(full, t)) < 0.005, `${q.id}: ${onset(full, t)} s late`); assert.ok(top(under, t + 0.01, t + 0.03) < 0.06, 'the music is lower under it'); assert.ok(top(under, t - 0.1, t - 0.02) > 0.09 && top(under, t + 0.9, t + 1) > 0.09, 'and as before a moment later'); }
     assert.ok(top(bare, 1.65, 1.8) < 0.01, 'what happened before the cut stays there'); assert.ok(top(full, sec - 0.002, sec) < 0.001 && top(full, sec - 0.6, sec - 0.5) > 0.09, 'it dies away');
   } finally { fs.rmSync(dir, { recursive: true }); }
+});
+const film = (...words) => { const r = spawnSync(process.execPath, [fileURLToPath(new URL('../tools/film.mjs', import.meta.url)), ...words], { encoding: 'utf8' }); return { code: r.status, said: r.stdout + r.stderr }; };
+test('the film: a shot made on another computer is good wherever its folder is put, one that is not whole or of another version is not, and joining draws nothing: it says what is missing', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oath-')), one = (at, draft = true) => shots(path.join(dir, at), 'wide', draft).all.find((S) => S.id === 'rope');
+  try {
+    const S = one('there'); assert.equal(S.lacks(), 'not there'); fs.mkdirSync(S.dir, { recursive: true }); fs.writeFileSync(path.join(S.dir, 'key'), S.key); for (let i = 1; i < S.n; i++) fs.writeFileSync(path.join(S.dir, print(i)), ''); assert.equal(S.lacks(), `${S.n - 1} pictures of ${S.n}`);
+    fs.writeFileSync(path.join(S.dir, print(0)), ''); assert.equal(S.lacks(), 'without its sound'); fs.writeFileSync(path.join(S.dir, 'shot.json'), '{}'); assert.equal(S.lacks(), ''); assert.ok(S.whole());
+    const T = one('here/another'); assert.ok(!T.whole()); fs.cpSync(S.dir, T.dir, { recursive: true }); assert.ok(T.whole(), 'the same folder in another place'); assert.notEqual(one('here/another', false).key, S.key, 'a small one is not a good one');
+    const r = film(path.join(dir, 'here/another'), 'wide', 'draft', 'join'); assert.equal(r.code, 1, r.said); assert.match(r.said, new RegExp(`${SHOTS.length - 1} of ${SHOTS.length} shots cannot be`)); assert.match(r.said, /hook \(not there\)/); assert.doesNotMatch(r.said, /\brope\b/); assert.deepEqual(fs.readdirSync(path.join(dir, 'here/another')), ['wide-draft'], 'and nothing has been made');
+    fs.writeFileSync(path.join(T.dir, 'key'), 'of before'); assert.equal(T.lacks(), 'of another version');
+  } finally { fs.rmSync(dir, { recursive: true }); }
+  const jpg = (w, h) => Buffer.from([255, 216, 255, 224, 0, 4, 1, 2, 255, 192, 0, 11, 8, h >> 8, h & 255, w >> 8, w & 255, 1, 1, 17, 0, 255, 217]); assert.deepEqual(large(jpg(1920, 1080)), [1920, 1080]); assert.deepEqual(large(Buffer.from('not a picture at all')), [0, 0]);
+});
+const YML = new URL('../../../.github/workflows/oath-film.yml', import.meta.url);
+test('the film: the machines of GitHub ask the tool which shots there are, join every cut in every language, and have the time to say what went wrong', { skip: !fs.existsSync(YML) }, () => {
+  const y = fs.readFileSync(YML, 'utf8'), list = film('list'), [shot, join] = [/\n  shot:\n[^]*?(?=\n  join:\n)/, /\n  join:\n[^]*/].map((r) => r.exec(y)[0]), limit = (j) => +/timeout-minutes: (\d+)/.exec(j)[1], each = (j) => +/timeout -k 60 (\d+)m node tools\/film\.mjs /.exec(j)[1] + 1;
+  assert.equal(list.code, 0, list.said); assert.deepEqual(JSON.parse(list.said), { cut: Object.keys(CUTS), shot: SHOTS.map((S) => S.id) }); assert.match(y, /draw=\$\(node tools\/film\.mjs list /); assert.match(shot, /matrix: \$\{\{ fromJSON\(needs\.list\.outputs\.draw\) \}\}/);
+  assert.match(y, /^  SIZE: (good|draft)\b/m); assert.ok(join.includes(`for cut in ${Object.keys(CUTS).join(' ')}; do for words in ${LANGS.join(' ')}; do`));
+  assert.ok(limit(shot) >= 2 * each(shot) + 5, 'two tries and what comes before them'); assert.ok(limit(join) >= Object.keys(CUTS).length * LANGS.length * each(join) + 5, 'all the films'); assert.equal(y.match(/contents: write/g).length, 1); assert.ok(join.includes('contents: write')); assert.doesNotMatch(y, /gh release|pages|--latest/);
 });
