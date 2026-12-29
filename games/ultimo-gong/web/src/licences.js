@@ -27,3 +27,5 @@ export const INSIDE = {
 const LINE = `\n${'-'.repeat(60)}\n\n`, begins = (t, libs) => libs.some((l) => t.startsWith(`${l} (`));
 /** Of the file with the words of all the libraries (notes in tools/app_licences.mjs), only those of these libs: one that is short would stay under a hundred pages of another. all: the names that can begin a part, because an author too can draw such a line. If there is nothing of theirs, the whole file. */
 export const wordsOf = (t, libs, all) => { const parts = []; for (const p of t.split(LINE)) if (parts.length && !begins(p, all)) parts[parts.length - 1] += LINE + p; else parts.push(p); return parts.filter((p) => p.split('\n\n')[0].split('\n').some((h) => begins(h, libs))).join(LINE) || t; };
+/** A text cut for the screen, each time at the end of a line: in the app for Android the words of all the libraries are millions of letters, and a phone has to draw only those that it shows (pages.css). */
+export const pieces = (t) => t.match(/[^]{1,20000}(?:\n|$)|[^]{1,20000}/gu) || [''];

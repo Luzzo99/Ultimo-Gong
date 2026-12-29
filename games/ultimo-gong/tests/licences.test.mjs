@@ -8,7 +8,7 @@ import { isDeepStrictEqual as alike } from 'node:util';
 import zlib from 'node:zlib';
 import './three.mjs';
 import { T } from '../web/src/text.js';
-import { INSIDE, OTHERS, wordsOf } from '../web/src/licences.js';
+import { INSIDE, OTHERS, pieces, wordsOf } from '../web/src/licences.js';
 import { Bridge, shell } from '../web/src/bridge.js';
 import { android, asked, filled, ios, kept, KEPT, NOTES, notes, open, page } from '../tools/app_licences.mjs';
 import { made } from '../tools/make_sw.mjs';
@@ -88,7 +88,8 @@ test('in whatever way a library is added to an app, the page without it is wrong
 });
 
 /** The page drawn on nothing, on the site or inside an app. */
-const draw = (platform, ...a) => { let html = ''; const pre = { isConnected: true, textContent: '' }, was = shell.platform, o = Object.create(Ui.prototype); Object.assign(o, { root: { querySelector: (q) => (q === '.diag' ? pre : null) }, app: {}, set: (h) => { html = h; } }); shell.platform = platform; try { const done = o.credits(...a); return { html, pre, done }; } finally { shell.platform = was; } };
+globalThis.document ??= { createElement: () => ({}) };
+const draw = (platform, ...a) => { let html = ''; const pre = { isConnected: true, textContent: '', replaceChildren(...l) { this.textContent = l.map((x) => x.textContent).join(''); } }, was = shell.platform, o = Object.create(Ui.prototype); Object.assign(o, { root: { querySelector: (q) => (q === '.diag' ? pre : null) }, app: {}, set: (h) => { html = h; } }); shell.platform = platform; try { const done = o.credits(...a); return { html, pre, done }; } finally { shell.platform = was; } };
 test('the page: a line for each, a tap opens its text; the libraries only inside the app that has them', async () => {
   assert.ok(shell instanceof Bridge || shell.platform === 'web'); const { html } = draw('web'); for (const x of OTHERS) { assert.ok(html.includes(x.name) && html.includes(x.lic) && T.licences.what[x.id], x.id); assert.equal(html.includes(`data-a="credits" data-v="${x.id}"`), !!x.text, x.id); }
   const libs = (k) => INSIDE[k].flatMap((g) => g.libs); for (const l of [...libs('android'), ...libs('ios')]) assert.ok(!html.includes(l), 'on the site there are none'); for (const k of ['android', 'ios']) { const h = draw(k).html; for (const l of libs(k)) assert.ok(h.includes(l), l); for (const l of libs(k === 'ios' ? 'android' : 'ios').filter((x) => !libs(k).includes(x))) assert.ok(!h.includes(l), l); if (!SAID[k]) assert.ok(h.includes(T.licences.insideSay) && !h.includes(T.licences.insideAll) && !h.includes('data-v="in'), 'nobody knows their licences yet, and the page does not say that it does'); }
@@ -110,4 +111,5 @@ test('the page once it is filled: each licence with its libraries, a tap opens i
     for (const g of rows) { const t = await tap(g); assert.ok(t.length < W.length); for (const l of C.libs.filter((x) => x.in)) { const own = g.libs.includes(l.id); assert.equal(t.includes(`${l.id} (`), own, `${g.lic}: ${l.id}`); if (own) for (const [, , id] of l.got) if (C.texts[id]) assert.ok(t.includes(C.texts[id]), `${g.lic}: a text of ${l.id} is not there`); } } assert.match(await tap(rows[2]), /^nanopb 2\.30910\.0 \(LICENSE\.txt\)\n\nCopyright \(c\) 2011 Uno Chepiacciate/);
   } finally { globalThis.fetch = real; INSIDE.ios = had; }
   const F = `a:a 1 (L)\nb 2 (L)\n\nuno${cut}due\n${cut}c 3 (L)\n\ntre\n`, of = (...l) => wordsOf(F, l, ['a:a 1', 'b 2', 'c 3']); for (const l of ['a:a 1', 'b 2']) assert.equal(of(l), `a:a 1 (L)\nb 2 (L)\n\nuno${cut}due\n`, 'a line that the author himself has drawn does not cut his words'); assert.equal(of('c 3'), 'c 3 (L)\n\ntre\n'); assert.equal(of('b 2', 'c 3'), F); assert.equal(of('b'), F, 'nothing of theirs: the whole file, never an empty page');
+  const long = 'x'.repeat(30000), many = Array.from({ length: 5000 }, (_, i) => `${i} parole di qualcuno ${'è'.repeat(i % 70)}`).join('\n'); for (const t of ['', 'a', '\n', 'a\nb', `${'y'.repeat(19999)}\nz`, `${'y'.repeat(20000)}\nz`, `a\n${long}\nb`, `${'🥊'.repeat(25000)}\n`, many, `${many}\n\n`]) { const p = pieces(t); assert.equal(p.join(''), t, 'nothing is lost where it is cut'); assert.ok(p.every((x) => [...x].length <= 20001 && x.isWellFormed())); } assert.ok(pieces(many).length > 5 && pieces(many).slice(0, -1).every((x) => x.endsWith('\n')), 'and always at the end of a line');
 });

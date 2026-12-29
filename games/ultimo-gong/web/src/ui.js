@@ -20,7 +20,7 @@ import { count, GOALS, LEVELS, PAY } from './games.js';
 import { frame, hand } from './camera.js';
 import { beat, own, seen, stop, TOUR } from './world.js';
 import { read } from './life.js';
-import { INSIDE, OTHERS, wordsOf } from './licences.js';
+import { INSIDE, OTHERS, pieces, wordsOf } from './licences.js';
 import { shell } from './bridge.js';
 import { ALL_OF } from './season.js';
 import { ada, btn, clock, comma, edges, face, FILM, G, glyph, grown, head, ico, levelNote, moveNums, myPoster, pick, picture, progress, punchSign, rankBadge, scores, seg, STEPS, tenBars, wayOf } from './bits.js';
@@ -375,7 +375,7 @@ export class Ui {
   credits(id) {
     const L = T.licences, own = (INSIDE[shell.platform] || []).map((g, i) => ({ ...g, id: `in${i}`, name: g.lic === 'not said' ? L.unsaid : esc(g.lic).replaceAll(', with more', L.more) || (g.text ? L.notes : ''), lic: '' })), x = [...OTHERS, ...own].find((o) => o.id === id && o.text); if (x) {
       this.set(`<section class="screen solid" data-at="credits">${head(x.name, 'credits')}<div class="scroll">${x.lic ? `<p class="small">${x.lic}</p>` : ''}<pre class="diag" aria-live="polite">${L.wait}</pre></div></section>`); const at = this.root.querySelector('.diag');
-      return fetch(x.text).then((r) => (r.ok ? r.text() : Promise.reject()), () => Promise.reject()).then((t) => (x.libs && x.text.startsWith('fonts/') ? t.replace(/(END OF TERMS AND CONDITIONS)[^]*/, '$1') : x.libs?.length ? wordsOf(t, x.libs, own.flatMap((g) => g.libs)) : t), () => L.no(x.text)).then((text) => { if (at?.isConnected) at.textContent = text; }); // the terms are the same for everybody; what comes after them, in that file, is about the typeface
+      return fetch(x.text).then((r) => (r.ok ? r.text() : Promise.reject()), () => Promise.reject()).then((t) => (x.libs && x.text.startsWith('fonts/') ? t.replace(/(END OF TERMS AND CONDITIONS)[^]*/, '$1') : x.libs?.length ? wordsOf(t, x.libs, own.flatMap((g) => g.libs)) : t), () => L.no(x.text)).then((text) => { if (at?.isConnected) at.replaceChildren(...pieces(text).map((t) => Object.assign(document.createElement('div'), { textContent: t }))); }); // the terms are the same for everybody; what comes after them, in that file, is about the typeface
     }
     const row = (o, ...small) => { const s = `<span class="grow"><b>${o.name}</b>${small.filter(Boolean).map((t) => `<small>${t}</small>`).join('')}</span>`; return o.text ? `<button class="rw" data-a="credits" data-v="${o.id}" aria-label="${o.name}${o.lic && `, ${o.lic}`}: ${L.read}">${s}<em class="t">${L.read}</em></button>` : `<div class="rw">${s}</div>`; };
     this.set(`<section class="screen solid" data-at="credits">${head(T.options.credits, 'options')}<div class="scroll credits">${T.credits.map((t) => `<p>${t}</p>`).join('')}<h3 class="lbl">${L.title}</h3><p class="small">${L.say}</p><ol class="rows">${OTHERS.map((o) => `<li>${row(o, o.lic, L.what[o.id])}</li>`).join('')}</ol>${own.length ? `<h3 class="lbl">${L.inside}</h3><p class="small">${own.some((g) => g.name) ? L.insideAll : L.insideSay}</p>${own.map((g) => `${g.name ? row(g, esc(g.at || '')) : ''}${g.libs.length ? `<ul class="libs">${g.libs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`).join('')}` : ''}</div></section>`);
