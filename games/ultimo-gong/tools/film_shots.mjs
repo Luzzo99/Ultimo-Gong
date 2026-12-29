@@ -58,7 +58,7 @@ export const SHOTS = [
   { id: 'special', to: 23, fight: 'me-title', ring: { round: 2, time: 41, p: 0.78, f: 0.55, grit: 70 }, save: { ...far('messico', 'me-bout', 'me-cup'), ...set({ cam: 3, camZoom: 0.8, camTurn: -15, camRise: -0.4 }) }, css: BARE, lead: 1.4, acts: [punch(-1.8, 'straight', 'L'), punch(-1.2, 'straight', 'R'), punch(-0.5, 'hook', 'L'), [on(2) - 0.92, 'm.special()']], lands: [0.5, 1, 1.43, 2], tall: { css: BARS, save: { ...far('messico', 'me-bout', 'me-cup'), ...set({ cam: 3, camZoom: 0.3, camTurn: 5, camRise: -0.9 }) } } },
   { id: 'gear', to: 25, gain: -4, page: ['bag', 'gloves'], run: 1, save: { ...GREAT, gear: CAREER.gear }, acts: [wear(0, 'gloves', 'g_mondo'), wear(0.7, 'shorts', 't_velluto'), wear(1.35, 'boots', 'b_scena')] },
   { id: 'walk', to: 27, night: 'mo-massimi', save: GREAT, lead: 5.85 },
-  { id: 'rival', to: 29, night: 'mo-massimi', save: GREAT, lead: 7.95 },
+  { id: 'rival', to: 29, night: 'mo-massimi', save: GREAT, lead: 8 },
   { id: 'down', to: 32, fight: 'mo-massimi', ring: { round: 2, time: 33, p: 0.12, f: 0.6 }, save: GREAT, css: BARS, acts: [[on(0), "m.emit('bell', { round: m.round, start: true })"], [on(0.5) - 0.6, "m.throwPunch(m.f, 'hook', 'L', { tell: 0.6, dmg: 3 })"]], lands: [0.5] },
   { id: 'count', to: 37, fight: 'mo-massimi', ring: { round: 2, time: 33, p: 0.12, f: 0.6 }, save: GREAT, then: `await (${lies})(g, m, 'straight', 'L');`, lead: 1.25, acts: Array.from({ length: 15 }, (_, i) => [on(2) - (14 - i) * 0.072, `m.tap('${'LR'[i % 2]}')`]), sees: [[2, 'getup']], tall: { then: `await (${lies})(g, m, 'body', 'L');` } },
   { id: 'finisher', to: 42, ...LAST, lead: 1, acts: [[on(5) - LAST_BLOW, 'm.f.stun = 1.4; m.special();']] },

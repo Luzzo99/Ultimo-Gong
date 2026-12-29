@@ -27,18 +27,33 @@ export async function serve(port = +process.env.PORT || 0) {
 }
 /** The browser, drawing with the processor: Chromium, with more words of its own if somebody needs them; or, with BROWSER=webkit, what Safari is made of. Playwright is looked for beside the project, then among the global installs. */
 export const browse = (...more) => { const { chromium, webkit } = createRequire(import.meta.url)('playwright'); return process.env.BROWSER === 'webkit' ? webkit.launch() : chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...more] }); };
-/** Waits until what a finger is about to touch stands still in the middle of the screen: where the processor draws, a page comes in slowly, and a finger would touch it on its way. W, H: the screen. */
+/** Waits until what a finger is about to touch stands still in the middle of the screen: where the processor draws, a page comes in slowly, and a finger would touch it on its way. It is not enough that it is twice in the same place: on a slow computer whole
+ *  tenths of a second pass without a new picture, and what comes in after the others waits for its turn standing still. So the browser itself is asked whether it, or something that it stands in, still has a way to go. W, H: the screen. */
 export const settled = async (l, W, H) => {
   for (let i = 0, was = ''; i < 160; i++) {
-    const b = await l.boundingBox(), x = b && Math.round(b.x + b.width / 2), y = b && Math.round(b.y + b.height / 2), now = `${x} ${y}`; if (b && now === was) { if (x > 0 && x < W && y > 0 && y < H) return; await l.scrollIntoViewIfNeeded(); }
+    const b = await l.boundingBox(), x = b && Math.round(b.x + b.width / 2), y = b && Math.round(b.y + b.height / 2), now = `${x} ${y}`; if (b && now === was && !(await l.evaluate((e) => document.getAnimations().some((a) => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime) && a.effect.target?.contains(e))).catch(() => true))) { if (x > 0 && x < W && y > 0 && y < H) return; await l.scrollIntoViewIfNeeded(); }
     was = now; await new Promise((ok) => setTimeout(ok, 120));
   }
 };
 
-/** For whoever tries the pages with a finger: the scene behind them is drawn only when somebody is about to look (seen), because without a graphics card a picture of it takes a second and more, and all that time the page answers nobody. In the page, before anything else. */
-export const seldom = () => { let g; Object.defineProperty(window, 'gong', { configurable: true, get: () => g, set: (v) => { g = v; const s = v.stage, r = s?.render.bind(s); if (s) { s.auto = false; s.render = (...a) => { if (window.__see) r(...a); }; } } }); };
-/** One picture of the scene, as it is now. */
-export const seen = (p) => p.evaluate(() => { window.__see = true; try { window.gong.world?.render(); } finally { window.__see = false; } });
+/** For whoever tries the pages with a finger: the scene behind them is drawn only when somebody is about to look (seen), because without a graphics card a picture of it takes a second and more, and all that time the page answers nobody. Until then its canvas is transparent, and still receives the finger: a browser
+ *  without a graphics card that has to lay it under the page takes two steps a second at the title, even if nothing new is in it, and thirty-three without (measured at 390x844). In the page, before anything else. */
+export const seldom = () => { let g; Object.defineProperty(window, 'gong', { configurable: true, get: () => g, set: (v) => { g = v; const s = v.stage, r = s?.render.bind(s); if (s) { s.auto = false; s.canvas.style.opacity = 0; s.render = (...a) => { if (window.__see) r(...a); }; } } }); };
+/** From the title to the first page: a finger in the middle of the screen, and again if nothing comes of it, as anybody would do. Gives how many times. If it never opens it says what the page was doing, what was under the finger and which of the messages of a touch have come, and how many steps the page has taken (frames) in how many seconds. */
+export const entered = async (p, W, H, sec = 120) => {
+  const ask = () => p.evaluate(() => { const g = window.gong, e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return { mode: g.mode, busy: !!g.lobby?.busy, paused: !!g.paused, veil: document.getElementById('veil')?.className || '', under: e ? `${e.tagName} ${e.id || e.className || ''}`.trim() : '', heard: window.__heard }; });
+  await p.waitForFunction(() => window.gong?.mode === 'title' && document.getElementById('veil').classList.contains('off'), null, { timeout: 90000 });
+  await p.evaluate(() => { const n = (window.__heard = {}); for (const k of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'pointercancel', 'click']) addEventListener(k, () => { n[k] = (n[k] || 0) + 1; }, true); const t0 = performance.now(), step = () => { n.frames = (n.frames || 0) + 1; n.seconds = Math.round((performance.now() - t0) / 1000); requestAnimationFrame(step); }; step(); });
+  for (let n = 1, end = Date.now() + sec * 1000; ; n++) { await p.touchscreen.tap(W / 2, H / 2); for (let i = 0; i < 60; i++) { const s = await ask(); if (s.mode === 'menu') return n; if (Date.now() > end) throw new Error(`never: the menu, after ${n} touches: ${JSON.stringify(s)}`); await nap(200); if (i > 20 && s.mode === 'title' && !s.busy) break; } }
+};
+/** One picture of the scene, as it is now, and of the page over it: it is put away in file, if there is one. What the page is laid on is a still copy of the canvas, for the same reason. */
+export const seen = async (p, file = '') => {
+  await p.evaluate(async () => {
+    const g = window.gong, c = g.stage.canvas, i = new Image(); window.__see = true; try { g.world?.render(); i.src = c.toDataURL('image/jpeg', 0.95); } finally { window.__see = false; }
+    await i.decode(); i.id = '__still'; i.style.cssText = 'position: absolute; inset: 0; width: 100%; height: 100%'; document.getElementById('__still')?.remove(); c.after(i);
+  });
+  try { if (file) await p.screenshot({ path: file, timeout: 120000 }); } finally { await p.evaluate(() => document.getElementById('__still')?.remove()).catch(() => {}); }
+};
 
 /** In the page, before anything else: the career, chance that is always the same, a day that is always the same, and a clock that goes on when it is told. Whoever needs more puts it in __each, before every step, and __then, after it (awaited); __dice(n) throws chance again from n. */
 const before = (save) => {
