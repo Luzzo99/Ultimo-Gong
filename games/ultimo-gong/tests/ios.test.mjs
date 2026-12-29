@@ -177,7 +177,7 @@ test('on the Mac each step has a limit of its own, and all together they stay un
 
 test('a step that fails says why by itself, before it ends: of a Mac that is taken away nothing is left, neither its log nor its notes', { skip: !fs.existsSync(YML) }, () => {
   const { app, all, at } = workflow(), logs = all.flatMap((t) => t.split('\n')).map((l) => ({ l, name: /\btee "[^"]*\/([\w-]+)\.log"/.exec(l)?.[1] })).filter((x) => x.name); assert.deepEqual(logs.map((x) => x.name), ['packages', 'build', 'unit', 'shop', 'made-up', 'bare']);
-  for (const { l, name } of logs) assert.ok(l.endsWith(` || bash ios/ci/notes.sh ${name}`), l); assert.ok(OUTSIDE.includes('[ $bad = 0 ] || bash ios/ci/notes.sh "$part"\nclose\n'), 'and before it closes the app, that may take minutes'); assert.match(all[at('With made-up ids')], /\n +trap 'echo "::error title=[^\n]*\$BASH_COMMAND"' ERR[^\n]*\n +xcrun simctl bootstatus /, 'nor a simulator that does not take it');
+  for (const { l, name } of logs) assert.ok(l.endsWith(` || bash ios/ci/notes.sh ${name}`), l); assert.ok(OUTSIDE.includes('[ $bad = 0 ] || bash ios/ci/notes.sh "$part"\nclose\n'), 'and before it closes the app, that may take minutes');
   const later = /for log in ([^;]+); do bash ios\/ci\/notes\.sh "\$log" later \|\| true; done/.exec(all[at('What went wrong')])[1].split(' '); assert.deepEqual([...new Set([...logs.map((x) => x.name), 'back', 'open', 'turn', 'play'])].sort(), [...later].sort());
   const notes = (text, ...asked) => { const home = fs.mkdtempSync(path.join(os.tmpdir(), 'oath-why-')); try { fs.mkdirSync(path.join(home, 'out')); if (text !== null) fs.writeFileSync(path.join(home, 'out/unit.log'), text);
     return asked.map((a) => { const r = spawnSync('bash', ['ios/ci/notes.sh', 'unit', ...a], { cwd: fileURLToPath(new URL('../', import.meta.url)), encoding: 'utf8', env: { PATH: process.env.PATH, RUNNER_TEMP: home, GITHUB_WORKSPACE: '/w/Gong' } }); assert.equal(r.status, 1, r.stderr); return r.stdout; }).concat(fs.existsSync(path.join(home, 'out/unit-why.txt')) ? fs.readFileSync(path.join(home, 'out/unit-why.txt'), 'utf8') : 'nothing kept'); } finally { fs.rmSync(home, { recursive: true, force: true }); } };
@@ -243,6 +243,65 @@ test('on a pretended Mac: when a test begins the simulator has just been switche
   const crowd = new RegExp(/pkill -KILL -f '([^']+)'/.exec(OUTSIDE)[1]), id = '/Users/runner/Library/Developer/CoreSimulator/Devices/5A3C/data'; // what its programs are called on a Mac, and those that must stay
   for (const p of [`launchd_sim ${id}/var/run/launchd_bootstrap.plist`, '/Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/CoreServices/SpringBoard.app/SpringBoard', `${id}/Containers/Bundle/Application/7B/UltimoGong.app/UltimoGong`]) assert.match(p, crowd);
   for (const p of ['/Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild build -project ios/UltimoGong.xcodeproj -destination id=5A3C', '/Library/Developer/PrivateFrameworks/CoreSimulator.framework/Versions/A/XPCServices/com.apple.CoreSimulator.CoreSimulatorService.xpc/Contents/MacOS/com.apple.CoreSimulator.CoreSimulatorService', '/Users/runner/runners/2.330.0/bin/Runner.Worker spawnclient', '/bin/bash -e /Users/runner/work/_temp/1.sh']) assert.doesNotMatch(p, crowd);
+});
+
+const MADE = read('ci/made-up.sh');
+test('nothing is asked of a simulator without a limit of its own: once the last request of a step that had gone well never came back, and took all its minutes', { skip: !fs.existsSync(YML) }, () => {
+  const asks = (text) => text.split('\n').filter((l) => !/^\s*#/.test(l)).flatMap((l) => [...l.matchAll(/(.*?)\bxcrun simctl (\S+)/g)].map(([, before, what]) => ({ before, what, l }))), yml = asks(fs.readFileSync(YML, 'utf8')), own = files('ci').flatMap((f) => asks(read(`ci/${f}`)));
+  assert.ok(yml.length >= 3 && own.length >= 7, `${yml.length} and ${own.length}`); for (const { before, l } of yml) assert.match(before, /\bbash ios\/ci\/within\.sh \d+ $/, l.trim());
+  const free = own.filter(({ before }) => !/\bwithin ("\$\w+"|\d+) $/.test(before)); assert.deepEqual(free.map((x) => x.what), ['spawn'], 'one alone never ends by itself'); assert.match(free[0].l, /^set -m; xcrun simctl spawn "\$PHONE" log stream [^\n]*& ear=\$!; set \+m$/); assert.match(MADE, /^leave\(\) \{[^\n]*\$\{ear:\+"-\$ear" "\$ear"\}[^\n]*\}; trap leave EXIT;/m, 'and it is closed with the script');
+});
+
+/** A folder with the programs of a Mac that is not there, and a clock that runs two hundred times as fast: { does: { name: its shell }, files: { name: what is in it } }. The job is run in it, and then it goes away. */
+const onAMac = ({ does, files: kept = {} }, job) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'oath-mac-')), bin = path.join(home, 'bin'), text = (f) => { try { return fs.readFileSync(path.join(home, f), 'utf8'); } catch { return null; } };
+  try {
+    fs.mkdirSync(bin); fs.writeFileSync(path.join(home, 'clock'), 'sleep() { SECONDS=$((SECONDS + ${1%.*})); /bin/sleep 0.005; }\n'); for (const [f, t] of Object.entries(kept)) { fs.mkdirSync(path.dirname(path.join(home, f)), { recursive: true }); fs.writeFileSync(path.join(home, f), t); } for (const [f, t] of Object.entries(does)) fs.writeFileSync(path.join(bin, f), `#!/bin/bash\n${t}\n`, { mode: 0o755 });
+    const run = (...words) => { const r = spawnSync('bash', words, { cwd: fileURLToPath(new URL('../', import.meta.url)), encoding: 'utf8', timeout: 60000, env: { PATH: `${bin}:${process.env.PATH}`, HOME: home, MAC: home, RUNNER_TEMP: home, GITHUB_ENV: path.join(home, 'env'), PHONE: 'PHONE', BASH_ENV: path.join(home, 'clock') } }); return { code: r.status, says: r.stdout, wrong: r.stderr }; };
+    return job({ home, run, text });
+  } finally { for (const f of ['app', 'ear']) { const id = +text(f); if (id > 1) try { process.kill(id); } catch { /* it has gone already */ } } fs.rmSync(home, { recursive: true, force: true }); }
+};
+/** made-up.sh there. hangs: the requests that never come back; hello: «stream», it is heard as it comes, «show», only looking back, «never»; dies: the app closes by itself; minutes: how many it has. */
+const madeUp = ({ hangs = [], hello = 'stream', dies = false, minutes = 27, app = 'UltimoGong.app' }) => onAMac({ files: { hangs: hangs.join('\n'), hello, dies: String(dies), 'UltimoGong.app/UltimoGong': 'x', 'data/Documents/x': '' }, does: {
+  top: "printf '%s\\n' MEM ' 377M+'", pgrep: 'echo 77', du: "printf '23M\\t%s\\n' \"$2\"",
+  xcrun: `what="$2 \${4##*/}"; [ "$2" != spawn ] || what="spawn $5"; [ "$2" != bootstatus ] || what=bootstatus; [ "$2" != io ] || what="io \${5##*/}"; echo "$what" >> "$MAC/asked"
+if grep -qxF "$what" "$MAC/hangs"; then case "$what" in terminate*) trap '' INT TERM; while :; do command sleep 0.02; done ;; esac; exec /bin/sleep 60; fi
+case "$what" in
+  'get_app_container '*) echo "$MAC/data" ;; 'io '*) echo png > "$5" ;; 'terminate it.prova.oath') kill "$(cat "$MAC/app")" ;;
+  'launch '*) if [ "$(cat "$MAC/dies")" = true ]; then long=0.05; mkdir -p ~/Library/Logs/DiagnosticReports; printf '%s\\n' '{"app_name":"UltimoGong"}' '{"exception":{"type":"EXC_CRASH","signal":"SIGABRT"},"termination":{"indicator":"Abort trap: 6"}}' > ~/Library/Logs/DiagnosticReports/UltimoGong-1.ips; else long=60; fi; /bin/sleep $long > /dev/null 2>&1 & echo $! > "$MAC/app"; echo "$4: $!" ;;
+esac
+line='2026-12-29 10:04:12.524 Df UltimoGong[77797:39a6d] [oath:page] hello, version 1.0.0 (1)'
+case "$what, $(cat "$MAC/hello")" in
+  'spawn stream, show') exit 1 ;; 'spawn show, show') echo "$line" ;;
+  'spawn stream, '*) echo $$ > "$MAC/ear"; echo 'Filtering the log data using "subsystem == "oath" AND composedMessage BEGINSWITH "hello, version""'; if [ "$(cat "$MAC/hello")" = stream ]; then /bin/sleep 0.1; echo "$line"; fi; exec /bin/sleep 60 ;;
+esac
+exit 0` } }, ({ home, run, text }) => {
+  const r = run('ios/ci/made-up.sh', app && path.join(home, app), 'it.prova.oath', 'macos-26', String(minutes)), asked = (text('asked') || '').trim().split('\n'); let ear = 'still there'; for (let k = 0; k < 50 && ear !== 'closed'; k++) { try { if (/\) Z /.test(fs.readFileSync(`/proc/${+text('ear')}/stat`, 'utf8'))) ear = 'closed'; } catch { ear = 'closed'; } if (ear !== 'closed') Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); }
+  return { ...r, asked: asked.filter((w, i) => w !== asked[i - 1]), numbers: text('out/numbers.txt'), shots: ['0-mai', '1-aperta'].filter((f) => text(`out/pictures/made-up/${f}.png`)), career: text('data/Library/Application Support/career.json'), ear };
+});
+
+test('on a pretended Mac: the build with made-up ids is opened, photographed and weighed; what does not come back from the simulator is stopped, and only what keeps the build from being seen is a red step', { skip: !fs.existsSync(YML) }, () => {
+  const ok = madeUp({}); assert.equal(ok.code, 0, ok.says + ok.wrong); assert.ok(ok.asked.includes('spawn stream')); assert.deepEqual(ok.asked.filter((w) => !w.startsWith('spawn')), ['bootstatus', `terminate ${config('App').OATH_BUNDLE_ID}`, 'install UltimoGong.app', 'get_app_container it.prova.oath', 'launch it.prova.oath', 'io 1-aperta.png', 'terminate it.prova.oath']); // whoever listens runs beside the others, and his turn is any
+  assert.match(ok.numbers, /^weight of the app \| 23M\nfrom the launch to the hello of the page \| about \d+ s\nmemory after the title \| app 377MB, page 377MB, what draws it 377MB\n$/); assert.equal(ok.says, ok.numbers); assert.deepEqual([ok.shots, ok.ear, JSON.parse(ok.career).set.quality], [['1-aperta'], 'closed', 1]);
+  // The run of 29 December: everything was there, and the last request never came back.
+  const last = madeUp({ hangs: ['terminate it.prova.oath'] }); assert.deepEqual([last.code, last.shots], [0, ['1-aperta']]); assert.equal(last.numbers.split('\n').length, 4); assert.match(last.says, /^::warning title=The simulator with the build for the shop \(macos-26\)::It was slow, and the build is well\. «simctl terminate» has not come back within 60 s\. $/m); assert.doesNotMatch(last.says, /::error/);
+  assert.deepEqual([madeUp({ hello: 'show' })].map((r) => [r.code, r.asked.includes('spawn show')]), [[0, true]], 'whoever listens has heard nothing: it is found looking back');
+  const says = (ways, code, what) => { const r = madeUp(ways); assert.equal(r.code, code, r.says + r.wrong); assert.match(r.says, what); assert.equal(r.says.match(/::error/g).length, 1); assert.equal(r.ear, 'closed'); return r; }, head = '^::error title=The build for the shop with made-up ids \\(macos-26\\)::';
+  says({ hangs: ['install UltimoGong.app'], minutes: 2 }, 1, new RegExp(`${head}It has come out, and the simulator has not taken it: «simctl install» has ended with 124\\. «simctl install» has not come back within \\d+ s\\. $`, 'm'));
+  assert.deepEqual(says({ hangs: ['launch it.prova.oath'], minutes: 2 }, 1, new RegExp(`${head}It cannot be opened\\. The phone has written no report of a crash\\. .*«simctl launch» has not come back within \\d+ s\\.`, 'm')).shots, ['0-mai']);
+  says({ hello: 'never', dies: true }, 1, new RegExp(`${head}It has closed by itself, \\d+ s after it was opened\\. EXC_CRASH, SIGABRT, Abort trap: 6\\. $`, 'm'));
+  assert.ok(+/after (\d+) s its page has not said hello/.exec(says({ hello: 'never', minutes: 6, hangs: ['io 0-mai.png'] }, 1, new RegExp(`${head}It is open, but after \\d+ s its page has not said hello\\.`, 'm')).says)[1] <= 6 * 60 - 140, 'and all of it stays within its minutes');
+  says({ app: '' }, 1, new RegExp(`${head}It has been compiled, and there is no app\\.`, 'm'));
+  const { all, limit, at } = workflow(), step = all[at('With made-up ids')], [, id, minutes] = /\bid=([\w.]+);[\s\S]*"OATH_BUNDLE_ID=\$id"[\s\S]*\|\| bash ios\/ci\/notes\.sh made-up\n +bash ios\/ci\/made-up\.sh "\$\(find [^\n]+ \| head -1\)" "\$id" "\$\{\{ matrix\.mac \}\}" (\d+)\n/.exec(step); assert.equal(id, 'it.prova.oath'); assert.ok(+minutes >= 24 && limit(step) >= +minutes + 10, 'the compiler has its time too');
+});
+
+test('a Mac is asked for its simulators once more when it does not answer, and the newest and the oldest iPhone are chosen', { skip: !fs.existsSync(YML) }, () => {
+  const { all, at } = workflow(), shell = all[at('Look for a simulator')].split(/\n +run: \|\n/)[1].replace(/^ {10}/gm, ''), phone = (udid, name) => ({ udid, name, isAvailable: true }), R = 'com.apple.CoreSimulator.SimRuntime.';
+  const list = JSON.stringify({ devices: { [`${R}iOS-26-2`]: [phone('A', 'iPhone 16 Pro')], [`${R}iOS-26-10`]: [phone('T', 'iPad Pro'), phone('B', 'iPhone 17 Pro'), phone('C', 'iPhone Air')], [`${R}iOS-16-4`]: [phone('D', 'iPhone 14')], [`${R}tvOS-26-5`]: [phone('E', 'iPhone, that it is not')] } });
+  const look = (late, devices = list) => onAMac({ files: { late: String(late), list: devices, step: shell }, does: { xcodebuild: 'echo Xcode 26.6', xcrun: `case "$*" in 'simctl list devices available -j') n=$(cat "$MAC/late"); if [ "$n" -gt 0 ]; then echo $((n - 1)) > "$MAC/late"; exec /bin/sleep 60; fi; cat "$MAC/list" ;; 'simctl list runtimes'*) printf '%s\\n' '== Runtimes ==' 'iOS 26.2 (26.2 - 23C54)' 'iOS 26.10 (26.10 - 23F77)' ;; *) echo "what is this? $*"; exit 1 ;; esac` } }, ({ home, run, text }) => ({ ...run('--noprofile', '--norc', '-eo', 'pipefail', path.join(home, 'step')), env: text('env') }));
+  const chosen = 'PHONE=B\nPHONE_NAME=iPhone 17 Pro 26.10\nOLD=A\nOLD_NAME=iPhone 16 Pro 26.2\n', ok = look(0); assert.deepEqual([ok.code, ok.env], [0, chosen], ok.says + ok.wrong); assert.match(ok.says, /^::notice title=Simulators::the newest: iPhone 17 Pro 26\.10; the oldest: iPhone 16 Pro 26\.2; systems: iOS 26\.2 iOS 26\.10 $/m); assert.doesNotMatch(ok.says, /::(warning|error)/);
+  const once = look(1); assert.deepEqual([once.code, once.env], [0, chosen]); assert.match(once.says, /^::warning title=Simulators::/m);
+  const never = look(9); assert.deepEqual([never.code, never.env], [1, null]); assert.match(never.says, /^::error title=Simulators::This Mac has no iPhone to pretend: == Runtimes ==%0A/m); assert.equal(look(0, '{"devices":{}}').code, 1);
 });
 
 test('the till of the tests is the one of the server', () => {

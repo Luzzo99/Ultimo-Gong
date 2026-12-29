@@ -2,25 +2,11 @@
 # outside.sh PART TEST MINUTES: one of the tests that look at the app from outside (ios/UltimoGongUITests), by itself, on the simulator $PHONE. From the folder of the game; .github/workflows/oath-ios.yml calls it, a step for each test.
 # Most of the Macs that are lent to us draw with their processor. On one of them a copy of the app that went on drawing could not be closed, and the test after it failed before it had begun; another test waited half an hour for the phone to turn, and took with it the time of all that came next.
 # So: when a test begins the simulator has just been switched on, and nothing of ours is open; each has a call of xcodebuild of its own, and minutes of its own, after which it is stopped; what it has written and photographed until then is already on the disk, in $RUNNER_TEMP/out.
-# The bash of a Mac is of 2007, and a Mac has no «timeout».
 # outside.sh off: the simulators are switched off, for whoever needs the whole Mac.
-set -uo pipefail
-part=$1; test=${2:-}; last=$((${3:-0} * 60 - 180)); out=$RUNNER_TEMP/out; log=$out/$part.log; shots=$out/pictures/$part; begun=$RUNNER_TEMP/begun; child=; eye= # the last three minutes are to close, and to ask the phone what it had to say
+set -uo pipefail; . "$(dirname "$0")/within.sh"
+part=$1; test=${2:-}; last=$((${3:-0} * 60 - 180)); out=$RUNNER_TEMP/out; log=$out/$part.log; shots=$out/pictures/$part; begun=$RUNNER_TEMP/begun; eye= # the last three minutes are to close, and to ask the phone what it had to say
 app=$(sed -n 's/^OATH_BUNDLE_ID *= *//p' ios/Config/App.xcconfig); mkdir -p "$out"; touch "$begun"; since=$(date '+%Y-%m-%d %H:%M:%S')
 leave() { local p; for p in ${child:+"-$child" "$child"} $eye; do kill -KILL -- "$p"; done 2> /dev/null; }; trap leave EXIT; trap 'exit 130' INT TERM
-
-# within SECONDS COMMAND…: 124 if it was late. It is asked to stop as from the keyboard, so that xcodebuild can still close its result, then told to, then made to, it and all that it has started. With -m it has a group of its own, and hears the first of the three: what is started with & is otherwise deaf to it.
-send() { kill "-$1" -- "-$child" || kill "-$1" "$child"; } 2> /dev/null # the group, or it alone where it has none: an old bash may not give it one inside a pipe
-within() {
-  local end=$((SECONDS + $1)) how sign k; shift
-  set -m; "$@" & child=$!; set +m
-  while kill -0 "$child" 2> /dev/null; do
-    if [ $SECONDS -lt $end ]; then sleep 1; continue; fi
-    for sign in INT TERM KILL; do send $sign; for ((k = 0; k < 30; k++)); do kill -0 "$child" 2> /dev/null || break 2; sleep 1; done; done
-    send KILL; child=; return 124
-  done
-  wait "$child"; how=$?; child=; return $how
-}
 
 # ---- the simulator --------------------------------------------------------------------------------------
 # Our app closed the hard way, that does not pass through the tests. Its programs are programs of the Mac: if it does not do it within a minute they are stopped by force.
