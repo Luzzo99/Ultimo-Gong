@@ -255,8 +255,8 @@ Dal 29 dicembre, con il tuo sì, la carriera nuova si prova a un indirizzo a par
   - Non provato: un telefono che si blocca davvero; l'app Android su un emulatore dopo questa parte (compilata tutta, con le sue prove automatiche); l'app per iPhone in Xcode (le sue
     parti nuove sono state compilate e provate con pezzi finti al posto di quelli di Apple).
   - Tutto il resto, con le misure: [GRAFICA.md](GRAFICA.md#se-il-telefono-si-blocca-29-dicembre-2026). Prove: `tests/falls.test.mjs`, `tests/least.test.mjs`, `tests/android.test.mjs`,
-    `tests/ios.test.mjs`, e nel browser `node tests/falls.mjs` con `card`, `page`, `ends`, `least` o `friend`. **La parte del browser non è ancora tra i controlli che GitHub fa da
-    solo.**
+    `tests/ios.test.mjs`, e nel browser `node tests/falls.mjs` con `card`, `page`, `ends`, `least` o `friend`. La parte del browser è tra i controlli
+    che GitHub fa da solo a ogni invio.
 - **Senza comprare niente**: i 42 incontri che servono per arrivare all'ultimo li vince tutti, entro sei tentativi, un giocatore automatico di
   bravura normale senza niente addosso (`tests/deck.test.mjs`). Prima la prova si fermava al titolo mondiale e gli lasciava l'attrezzatura.
 - **Il confronto con il tuo documento**. Il 29 dicembre il gioco è stato confrontato con il documento capitolo per capitolo, e il rapporto riga per riga con il gioco. Quello che non tornava è stato corretto:

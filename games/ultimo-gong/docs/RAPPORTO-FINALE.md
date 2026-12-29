@@ -318,7 +318,7 @@ Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è cas
 | Risoluzioni e dimensioni diverse | sì × 2 | Dal telefono più piccolo al tablet, nel browser |
 | Schermi con il taglio in alto | a metà | Su Android 16 simulato, con una tacca finta: nel menu, nell'incontro e con il telefono girato niente ci finisce sotto. Su un telefono vero mai |
 | Tocco | a metà | Dita simulate dal browser: tutte le pagine, l'incontro e la prima lezione con due pollici, anche per mancini e con i pulsanti cambiati di posto (`tests/lesson.mjs`). Con dita vere mai |
-| Qualità grafica che si sceglie | sì | Automatica, Leggera o Alta. I livelli dentro sono quattro e l'automatica li percorre da sola, alleggerendo solo se serve: `tests/pace.test.mjs`, `tests/quality.test.mjs` |
+| Qualità grafica che si sceglie | sì | Automatica, Minima, Leggera o Alta. L'automatica alleggerisce da sola, solo se serve; se il gioco si blocca riparte più leggero, e in Impostazioni si può sempre cambiare: `tests/pace.test.mjs`, `tests/quality.test.mjs`, `tests/least.test.mjs`, `tests/falls.test.mjs` |
 | I comandi vengono prima degli effetti | sì | [COMANDI-4.md](COMANDI-4.md) |
 | Pronto per iPhone | sì | L'app c'è già in `ios/`, e non blocca quella Android |
 
