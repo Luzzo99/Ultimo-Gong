@@ -224,8 +224,9 @@ ha finito l'ultima immagine e per un secondo non ne è arrivata un'altra; resta 
 chiedere. Senza, un simulatore che disegna con il processore una volta non è riuscito a chiudere l'app. Se mentre è ferma cambia forma, la pagina può ridisegnarsi da sola: la prova conta quelle immagini come le prime della rotazione, e «prima» è quello che
 la pagina credeva quando si è fermata.
 
-`back` è il passo dopo un'altra app. Mentre ce n'è un'altra davanti il telefono può fermare la pagina, o toglierle la grafica, e allora il gioco si riapre da solo dal titolo, come deve. Va bene la pagina di prima, oppure
-quella nuova appena il suo titolo è disegnato, e la prova scrive quale delle due e perché. Che un incontro aspetti sulla sua pagina lo controlla `testPlays`: lì una pagina che è ricominciata è un errore.
+`back` è il passo dopo un'altra app. Mentre ce n'è un'altra davanti il telefono può fermare la pagina, o toglierle la grafica, e allora il gioco si riapre da solo dal titolo, come deve. Va bene la pagina di prima, se
+quindici secondi dopo è ancora lì, oppure quella nuova quando il suo titolo è disegnato e la scena è accesa, e la prova scrive quale delle due e perché. `pause` è lo stesso in mezzo a un incontro, in
+`testPlays`: o è fermo sulla sua pagina, con l'orologio fermo, oppure il gioco si è riaperto e l'ha messo da parte, e chi giocava lo riprende. Se è andato perso è un errore.
 
 A girarsi è la finestra dell'app, e non il telefono intero. XCTest sa girare anche quello, ma su un Mac senza scheda grafica la richiesta non è tornata per mezz'ora, e nessuno la può
 interrompere: gli si chiede solo se in due minuti la finestra non si è girata da sola, e mai nella prova che gioca, dove dopo c'è altro da fare. Dalla finestra in poi la strada è la stessa: la pagina riceve la misura e i bordi nuovi come quando si gira il telefono in mano.
