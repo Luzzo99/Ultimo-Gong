@@ -7,10 +7,10 @@ result() { printf 'INSTRUMENTATION_RESULT: %s\nINSTRUMENTATION_CODE: %s\n' "$1" 
 case ${0##*/} in
   sleep) exec /bin/sleep 0.1;; sudo) exec "$@";; aapt2) echo it.prova;; avdmanager) cat > /dev/null; mkdir -p "$ANDROID_AVD_HOME/oath.avd";; sdkmanager) for a; do case $a in system-images*) mkdir -p "$ANDROID_HOME/${a//;//}";; esac; done;;
   emulator) echo $$ > "$D/pid"; echo 'INFO | nobody is here'; exec /bin/sleep 300;;
-  # What the laboratory has seen in the emulator when a shader of ours never ended.
+  # What the laboratory has seen in the emulator when a shader of ours never ended. On the second phone the same thread stands in a library, and where the system has fallen it was at work only for a moment.
   ps) kill -0 "$(cat "$D/pid")" 2> /dev/null && echo "$(cat "$D/pid") 6246636 qemu-system-x86";;
-  top) for k in 1 2; do printf '   3805 runner    20   0 8266316   6.0g  73596 R  99.%s  38.2   2:32.45 RenderT+\n   3356 runner    20   0 8266316   6.0g  73596 R  90.0  38.2   3:12.53 qemu-sy+\n' $k; done;;
-  gdb) printf '[New LWP 3805]\n\nThread 2 (Thread 0x7fc0 (LWP 3805) "RenderThread"):\n#0  0x00007fbf8c100000 in ?? ()\n#1  0x00007fc1 in ?? () from /usr/lib/libGLESv2.so\n';;
+  top) for k in 99.9 $([ "$fate" = fall ] && echo 2.0 || echo 99.5); do printf '   3805 runner    20   0 8266316   6.0g  73596 R  %s  38.2   2:32.45 RenderT+\n   3356 runner    20   0 8266316   6.0g  73596 R  90.0  38.2   3:12.53 qemu-sy+\n' $k; done;;
+  gdb) printf '[New LWP 3805]\n\nThread 2 (Thread 0x7fc0 (LWP 3805) "RenderThread"):\n#0  0x00007fbf8c100000 in ?? ()%s\n#1  0x00007fc1 in ?? () from /usr/lib/libGLESv2.so\n' "$([ "$n" = 1 ] || echo ' from /sdk/emulator/lib64/gles_swiftshader/libGLESv2.so')";;
   adb) echo "$*" >> "$D/asked"
     if [ -f "$D/dead" ]; then case $1 in kill-server) rm "$D/dead"; echo $((n + 1)) > "$D/phones"; exit;; esac; echo 'error: no devices/emulators found' >&2; exit 1; fi
     case "$*" in
