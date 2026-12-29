@@ -233,4 +233,7 @@ riacceso. Una prova che fallisce prima che l'app abbia detto una parola, perché
 fallimento resta tale. Una prova che supera i suoi minuti viene fermata: le fotografie e le righe fatte fino a quel momento restano.
 Quando i simulatori non servono più vengono spenti (`outside.sh off`): un'app rimasta aperta a disegnare toglie al Mac il tempo per portare a casa i risultati.
 
+Un Mac in prestito può sparire prima della fine, e con lui spariscono il registro e le note. Per questo le fotografie partono subito dopo le quattro prove, prima dei passi lunghi, e un passo che fallisce
+scrive il perché da solo, prima di finire (`ios/ci/notes.sh`).
+
 Su un Mac: `xcodebuild test -project ios/UltimoGong.xcodeproj -scheme UltimoGong -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:UltimoGongUITests/PlayTests/testPlays`.

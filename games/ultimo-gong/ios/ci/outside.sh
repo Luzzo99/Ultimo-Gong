@@ -68,6 +68,7 @@ fi
 if [ $bad = 124 ] || grep -q 'execution time allowance' "$log"; then
   : > "$unsure"; echo "::error title=$test::It did not end within its minutes and was stopped. The last thing that it was doing: $(grep -E '^ +t = +[0-9]' "$log" | tail -1 | sed 's/^ *//' | line)"
 fi
+[ $bad = 0 ] || bash ios/ci/notes.sh "$part"
 close
 
 # The app writes its lines beside the pictures by itself. Where it could not, they are in the log of the phone.
