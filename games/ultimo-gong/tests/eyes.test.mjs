@@ -250,6 +250,21 @@ test('pages that are opened seldom, lying down: the last one of a career, his bo
     assert.equal(of(W, H, ['.rw small', '.train .rw small', '.book .rw small'], 'overflow'), 'visible', 'the last number of a line of the notebook goes on a new line: it was «Potenza +…»');
   }
 });
+/** A phone that lies on its side with the bar of a browser above the page: iPhones in Safari, and the lowest that Chrome leaves on Android with its own bar and the one of the phone. */
+const BARS = [[568, 232], [568, 256], [640, 280], [640, 304], [667, 331], [740, 304, 28], [760, 280], [780, 280, 28], [812, 331, 44], [844, 342, 47], [852, 345, 59], [932, 382, 59]];
+test('the title lying down: the name of the game stays whole when there is something to say at the bottom, and that stands beside «Tocca il gong», on one line each', () => {
+  for (const [W, H] of glasses(LYING, BARS)) {
+    const at = `${W} by ${H}`, v = (who, what) => px(of(W, H, who, what) || '0', W, H), low = ['.title', '.title.low'], tap = ['.title .tap', '.title.low .tap'], foot = (who) => { const own = of(W, H, who, 'padding-bottom'), all = split(of(W, H, who.slice(0, 1), 'padding'), ' ').map((x) => px(x, W, H)); return [all[0], own ? px(own, W, H) : all[2]]; };
+    const [up, down] = foot(tap), tall = 0.853 * size(W, H, ['.title .logo b']) + 0.98 * size(W, H, ['.title .logo span']) + 12 + up + size(W, H, tap) + down + px(of(W, H, low, 'padding-bottom') || 'var(--b)', W, H); assert.ok(H - tall >= 4, `the name of the game begins at ${(H - tall).toFixed(0)}, ${at}`);
+    const left = v(['.strip', '.title + .strip'], 'left'), z = size(W, H, tap), words = 2 * edge + 10 + big(T.tapStart) * z + 13 * 0.03 * z; assert.ok(words + 8 <= left, `«${T.tapStart}» ends at ${words.toFixed(0)}, the plate begins at ${left}, ${at}`);
+    const one = ['.title + .strip', '.strip'], pic = of(W, H, ['.title + .strip img', '.strip img'], 'display') !== 'none', room = Math.min(W - edge - left, px(of(W, H, one, 'max-width'), W, H)) - (pic ? 8 + 48 + 11 : 12) - 10;
+    for (const [kind, [name, more, go]] of Object.entries(T.home.strip)) {
+      const cta = ['.title + .strip .cta', '.strip .cta'], side = go ? 11 + big(go) * size(W, H, cta) + 2 * px(split(of(W, H, cta, 'padding'), ' ')[1], W, H) : 0;
+      assert.ok(big(name) * size(W, H, ['.title + .strip b', '.strip b']) <= room - side, `«${name}» on one line, ${at}`); assert.ok(thin(more) * size(W, H, one) <= room - side, `«${more}» (${kind}) on one line, ${at}: ${(thin(more) * size(W, H, one)).toFixed(0)} of ${(room - side).toFixed(0)}`);
+    }
+    const mid = (H - px(of(W, H, low, 'padding-bottom') || 'var(--b)', W, H) - down - size(W, H, tap) / 2) - (H - v(['.title + .strip', '.strip'], 'bottom') - 33); assert.ok(Math.abs(mid) <= 4, `both on one line: ${mid.toFixed(1)}, ${at}`);
+  }
+});
 test('what Ada says on the first page, lying down: beside the list and above the way to the career, whatever it is; his plate keeps off the sign of the settings', async () => {
   // Her words began under the leaning edge of the list, with half of her face there. The longest of them, which whoever has an old career meets once, covered «Carriera» on the smallest phones; and there a long record beside a million lay on the settings.
   const { adaAsk } = await import('../web/src/bits.js'), found = T.division.found(T.pt(25700), T.gm(109), ['maroso', 'baionetta', 'maglio', 'portone', 'girandola'].map((k) => T.moves[k].name)), isLong = (t) => /class="say ask long"/.test(adaAsk(t, 'map', T.map.actGo, T.map.actNew)), short = 'x'.repeat(40).replace(/x{8}/g, '$& ').repeat(3).trim(), note = ['.home > .note1'];
