@@ -58,7 +58,7 @@ const FAST = "const D = g.gym.game; if (!D || D.lamp !== 'green' || D.t < (g.__h
 const KINDS = { straight: 'Diretto speciale', hook: 'Gancio speciale', upper: 'Montante speciale', body: 'Colpo speciale al corpo', blows: 'Serie speciale' };
 /** One card for each family of the special moves, as the game knows them: its first one, the call and the blow. */
 const families = () => { const seen = new Map(); for (const id of Object.keys(MOVES)) if (!seen.has(familyOf(id))) seen.set(familyOf(id), id); return Object.keys(KINDS).filter((k) => seen.has(k)).map((k) => { const id = seen.get(k), n = MOVES[id].blows?.length; return { say: KINDS[k], when: `${T.moves[id].name}: prima il suono che avvisa, poi ${n ? 'i colpi' : 'il colpo'}`, on: 'ring', act: move(id) }; }); };
-const song = (name, heat, step, say, when) => ({ say, when, song: name, heat, step, sec: 8 }), RING = 0.74, zone = (id) => ZONES.find((z) => z.id === id), hall = (id) => STOPS.find((s) => s.song === id); // RING: how warm the music is in the last round, with a good series
+const song = (name, heat, step, say, when, sec = 7.5) => ({ say, when, song: name, heat, step, sec }), RING = 0.74, zone = (id) => ZONES.find((z) => z.id === id), hall = (id) => STOPS.find((s) => s.song === id); // RING: how warm the music is in the last round, with a good series
 /** A finishing move with sounds of its own (bout.js), in the ring and with the world that moves. */
 const finisher = (id, hears) => ({ say: `${T.finishers[id].name}, la mossa finale`, when: 'una di quelle che si comprano', sec: 6.5, hears, shot: { fight: 'bullone', ring: { round: 2, time: 40, p: 0.8, f: 0.2, grit: 100 }, save: { finish: id, eco: { ...CAREER.eco, learnt: [...(CAREER.eco.learnt || []), id] } }, acts: [[-LEAD, 'g.sound.alone = true; g.sound.audience(0);'], [0, 'm.f.stun = 1.4; m.special();']] } });
 
@@ -127,7 +127,7 @@ export const CHAPTERS = [
     { say: 'Le monete', when: 'quando compri, o ricevi un premio', on: 'hall', act: play("'coins'") },
   ]],
   ['La musica', [
-    song('lobby', 0.4, 576, 'La musica del menu', 'nella sala, quando apri il gioco'),
+    song('lobby', 0.4, 576, 'La musica del menu', 'nella sala, quando apri il gioco', 8),
   ]],
   ['Un incontro intero', [
     { say: 'Un incontro vero', when: 'dieci secondi con tutto insieme: qui si sente che cosa copre il resto', sec: 10, hears: ['c_murmur', 'bell', 'whoosh'], shot: { night: 'tamburo', then: 'await window.__run(0.5); g.bout.skip();', until: "() => { const B = window.gong.bout; return B.mode === 'intro' && B.t > B.show.ready + 0.6; }", every: BOXER, acts: [[-LEAD, "g.sound.setVolume('music', g.opt.music); m.f.hp = m.f.max * 0.35; m.p.grit = 60;"]] } }, // the bell is three tenths after its beginning
@@ -138,6 +138,7 @@ export const REST = [
   ['La musica', [
     song('entrance', 0.6, 120, 'L’ingresso sul ring', 'nelle serate più importanti'),
     song('palestra', 0.75, 48, 'La musica della palestra', 'mentre ti alleni'),
+    song('menu', 0.3, 0, 'La musica della mappa', 'mentre guardi il mondo e scegli dove andare'),
   ]],
   ['La musica dei ring', [
     ...CIRCUITS.map((c) => song(c.id, RING, 96, c.name, 'gli incontri di casa')),
