@@ -184,7 +184,7 @@ quelli di prima.
 
 | | Prima | Adesso |
 | --- | --- | --- |
-| **Come si rialza** | Il corpo si alzava tutto insieme, rigido come un'asse, senza appoggiarsi a niente, e un attimo dopo era già accovacciato. La testa arrivava a 9 metri al secondo | Qualcosa poggia sempre sul telo: un gomito o un guantone, poi due guantoni e un ginocchio. Lì resta un momento, alza la testa verso l'altro e spinge con le gambe. Le braccia gli girano attorno, senza passare nella testa o nel busto e senza piegarsi dietro la schiena. La testa non supera i 2,4 metri al secondo |
+| **Come si rialza** | Il corpo si alzava tutto insieme, rigido come un'asse, senza appoggiarsi a niente, e un attimo dopo era già accovacciato. La testa arrivava a 9 metri al secondo | Qualcosa poggia sempre sul telo: un gomito o un guantone, poi due guantoni e un ginocchio. Lì resta un momento, alza la testa verso l'altro e spinge con le gambe. Le braccia gli girano attorno: non passano nella testa o nel busto, non si piegano dietro la schiena, non si strizzano. La testa non supera i 2,4 metri al secondo |
 | **Com'è caduto** | Un movimento solo, comunque fosse messo | Sulla schiena tira su le ginocchia e si gira dove ha più spazio, lontano dalle corde. Sul fianco parte da metà strada. A faccia in giù mette i guantoni sotto le spalle e spinge. Se un braccio è rimasto sotto il corpo, prima lo tira fuori |
 | **Mentre l'arbitro conta, tu** | Fermo, anche con la barra quasi piena | Il corpo segue la barra: la testa e una mano, un gomito, poi il busto sopra il braccio. Se la barra scende, ricadi. Quando ce la fai ti alzi da dove sei arrivato |
 | **Mentre l'arbitro conta, l'avversario** | Fermo | Muove la testa, una mano, una gamba. Lo fa allo stesso modo, che poi si alzi o no: si capisce solo nell'ultimo secondo. Dal vivo contro un amico non si capisce nemmeno lì |
@@ -194,35 +194,41 @@ quelli di prima.
 
 Come funziona: quando è fermo a terra il gioco guarda com'è messo. Conta dove guarda il petto, quale lato è sotto, dove sono le braccia, quanto i piedi sono
 lontani dal bacino e quanto sono vicine le corde. Da lì prepara una volta sola la strada fino alla guardia, a piccoli passi, e a ogni passo controlla che niente
-affondi nel telo, che il peso stia sopra quello che poggia e che un guantone non entri nel corpo. I guantoni gli girano attorno per la via più corta. Per i
-gomiti prova 48 posizioni a ogni passo e tiene la strada più da uomo: non dietro la schiena, non attraverso il corpo, non più in alto della spalla e del
-guantone se può farne a meno, senza scatti. Dopo, a ogni immagine, mostra soltanto il punto raggiunto. Per questo a 20, 60 o 120 immagini al secondo si vede la
-stessa cosa (in poche cadute su cento un braccio prende un'altra strada, buona anche quella), e un incontro ripreso a metà del conto continua allo stesso modo.
-Nella sfida dal vivo, se la notizia del conto arriva tardi, chi è a terra si affretta un po' invece di saltare da una posizione all'altra.
+affondi nel telo, che il peso stia sopra quello che poggia e che un guantone non entri nel corpo. I guantoni gli girano attorno per la via più corta e ruotano
+insieme al loro avambraccio, così la pelle non si strizza. Per i gomiti prova 48 posizioni a ogni passo e tiene la strada più da uomo: non dietro la schiena,
+non attraverso il corpo, non oltre la testa o più in alto di spalla e guantone se può farne a meno, senza scatti. Mentre si gira, una gamba sale al massimo di
+30 centimetri, e resta giù se il bacino è ancora in aria. Chi è rimasto appeso alle corde prima finisce di scivolare. Dopo, a ogni immagine, il gioco mostra
+soltanto il punto raggiunto. Per questo a 20, 60 o 120 immagini al secondo si vede la stessa cosa (in poche cadute su cento un braccio prende un'altra strada,
+buona anche quella), e un incontro ripreso a metà del conto continua allo stesso modo. Nella sfida dal vivo, se la notizia del conto arriva tardi, chi è a terra
+si affretta un po' invece di saltare da una posizione all'altra.
 
-Misurato su 96 cadute e 240 rialzate: quattro pugni, due lati, tre forze, quattro corpi molto diversi, destri e mancini, in mezzo al ring, vicino alle
-corde e all'angolo. C'è sempre qualcosa che poggia. Niente entra nel telo più di 2 centimetri: prima succedeva in 188 rialzate su 192, fino a 15
-centimetri. Un guantone o un avambraccio preme nella testa, nel busto o in una gamba al massimo 6 centimetri, per un momento. Vale anche per tutti gli altri
-pugili del gioco e per gli otto corpi più estremi che si possono creare. Le telecamere sono state misurate su 320 cadute per ognuno dei due pugili, a 390x844
+Misurato su 96 cadute e 240 rialzate: quattro pugni, due lati, tre forze, quattro corpi molto diversi, destri e mancini, in mezzo al ring, vicino alle corde e
+all'angolo. C'è sempre qualcosa che poggia. Niente entra nel telo più di 2 centimetri: prima succedeva in 188 rialzate su 192, fino a 15 centimetri. Un guantone
+o un avambraccio preme nella testa, nel busto o in una gamba al massimo 6 centimetri, per un momento. Vale anche per tutti gli altri pugili del gioco e per gli
+otto corpi più estremi che si possono creare, con 8 centimetri invece di 6. Le telecamere sono state misurate su 320 cadute per ognuno dei due pugili, a 390x844
 e a 844x390, metà in mezzo al ring e metà vicino alle corde.
 
-Costo: preparare la strada occupa due o tre immagini per caduta, quando lui è fermo a terra e quando comincia ad alzarsi. Di solito sono 7 millesimi di
-secondo ognuna su questo computer, che intanto faceva altro; le più lente 25. La prima volta è più lenta, perché quel codice non è mai stato eseguito:
-erano da 27 a 32 millesimi. Per questo, mentre si vede il manifesto dell'incontro, un pugile cade e si rialza una volta senza che nessuno lo veda: lì costa
-poco più di un decimo di secondo, e la prima caduta scende a una decina di millesimi. Su un telefono lento può valere una o due immagini, non misurato. Tutte
-le altre immagini costano come prima, e non c'è niente di nuovo da caricare.
+Costo: preparare la strada occupa due o tre immagini per caduta, quando lui è fermo a terra e quando comincia ad alzarsi. Di solito sono 6 o 7 millesimi di
+secondo ognuna su questo computer, che intanto faceva altro; le più lente, a seconda di quanto era occupato, da 11 a 31. La prima volta è più lenta, perché quel
+codice non è mai stato eseguito: erano da 27 a 32 millesimi. Per questo, mentre si vede il manifesto dell'incontro, un pugile cade e si rialza una volta senza
+che nessuno lo veda: lì costa poco più di un decimo di secondo, e la prima caduta scende a una decina di millesimi. Su un telefono lento può valere una o due
+immagini, non misurato. Tutte le altre immagini costano come prima, e non c'è niente di nuovo da caricare.
 
 Resta così, con il motivo:
 
-- Un secondo e mezzo per rialzarsi è poco per un uomo vero, ma è una regola dell'incontro. Per questo le mani e i piedi vanno svelti, fino a 5 metri al
-  secondo. Chi riempie la barra mentre sta ancora cadendo può alzarsi più in fretta: due volte su millecinquecento la testa ha superato in modo netto i 2,4
-  metri al secondo, fino a 2,8, e una di quelle volte una gamba ha toccato i 7.
-- Su millecinquecento rialzate a caso, con tutti i pugili e in ogni punto del ring, resta qualche braccio imperfetto per meno di un secondo. In due un guantone
-  entra nella testa o nel fianco fino a 13 centimetri. In altre due un avambraccio rimasto sotto il corpo ne esce attraverso il fianco. In una dozzina il
-  polso che lo regge si piega troppo, e in altrettante un gomito va un po' troppo indietro.
+- Un secondo e mezzo per rialzarsi è poco per un uomo vero, ma è una regola dell'incontro. Per questo le mani e i piedi vanno svelti, fino a 5 metri al secondo.
+  Chi riempie la barra mentre sta ancora cadendo può alzarsi più in fretta: su novemila rialzate a caso (3500 cadute, con tutti i pugili e in ogni punto del
+  ring) la testa ha superato in modo netto i 2,4 metri al secondo in tredici, quasi tutte così, fino a 3,3; in quattro una mano o una gamba ha passato i 6, fino
+  a 6,7.
+- Nelle stesse novemila, circa una volta su cento qualcosa esce dai limiti delle prove, per meno di un secondo e quasi sempre di poco. In dodici un guantone o
+  un avambraccio preme nel corpo più di quanto dovrebbe, fino a 11 centimetri. In una ventina un gomito va un po' troppo indietro, e in quasi altrettante un
+  braccio va avanti e indietro una volta di troppo. In tre, chi si alza mentre è ancora appoggiato alle corde ha per un attimo il peso dove non c'è niente
+  sotto.
 - In verticale la telecamera del conto sta vicina, come prima: la testa è sempre nell'immagine, le gambe spesso no. Vicino alle corde chi si è tirato su entra
   tutto nell'immagine in 223 cadute su 320, prima in 106, ma è un po' più piccolo di prima. In mezzo al ring in 99 su 320, prima in 64.
 - In orizzontale «RIALZATI!» copre ancora la testa di chi è sdraiato circa una volta su nove.
+- Circa una caduta su cento lo lascia inarcato finché non si muove: sulla schiena, con il petto 15 o 18 centimetri più su del bacino e niente sotto. Il conto lo
+  prende appena è quasi fermo; prima, in quei casi, la schiena scendeva ancora piano per un secondo.
 - L'ultimo tratto, dal ginocchio alla guardia, è quello di prima: andava bene.
 
 **Mai visto su un telefono.** File: `web/src/getup.js` (nuovo: guarda com'è caduto e prepara la strada), poche righe in `anim.js`, `poses.js`,
