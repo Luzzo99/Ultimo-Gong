@@ -31,7 +31,7 @@ export class Privacy {
   async open(first = false) {
     if (!this.asks || this.busy || this.done || (!this.s.age && !first)) return false; this.busy = true; const B = this.bridge, P = T.privacy, fresh = !this.s.age;
     try {
-      if (fresh) { const L = P.age; this.put({ age: await this.choose(`<h2>${L.title}</h2><p>${L.say}</p>${AGES.map((k) => btn('prv', L.bands[k], 'wide', `say:${k}`)).join('')}`, L.title) }); this.apply(); this.app.host?.fresh(); }
+      if (fresh) { const L = P.age; this.put({ age: await this.choose(`<h2>${L.title}</h2><p>${L.say(B.has('ads'))}</p>${AGES.map((k) => btn('prv', L.bands[k], 'wide', `say:${k}`)).join('')}`, L.title) }); this.apply(); this.app.host?.fresh(); }
       this.done = true; if (this.child) return true;
       if (B.has('consent') && !this.asked) { let r = null; try { r = await this.hold(fresh, (e) => e.remove(), { form: false }); if (r.form === true) { if (this.app.mode !== 'menu') return (this.done = false); r = await this.hold(true, (e) => e.firstElementChild.insertAdjacentHTML('beforeend', btn('prv', T.close, 'ghost wide', 'shut'))); } this.heard(r); } catch { /* no network: what he had said the last time still holds */ } this.asked = true; }
       if (B.has('stats') && this.s.stats === null) { if (this.app.mode !== 'menu') return (this.done = false); const L = P.stats; this.put({ stats: (await this.choose(`<h2>${L.ask}</h2><p>${L.say(!!this.app.traded)}</p><div class="ways">${btn('prv', L.no, '', 'say:no')}${btn('prv', L.yes, '', 'say:yes')}</div>`, L.ask)) === 'yes' }); this.apply(); }
