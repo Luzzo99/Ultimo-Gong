@@ -59,7 +59,7 @@ export class Getup {
   /** The poses of his way up, on this body, from where he lies. */
   lay() {
     const { r, arm, g } = this, far = arm === 'L' ? 'R' : 'L', F = FLOOR, near = this.face ? F.face : F.back, m = -side(arm), lay = BACK.map((n) => r.p[n].clone()), was = BONES.map((n) => r.q[n].clone()), K = (this.keys = []), add = (P, by) => K.push(this.make(P, by, K.at(-1)));
-    K.push(this.read(new Float64Array(N), this.face ? this.toHead : this.toFeet, this.face)); const elbow = this.sit ? F.back.elbow : near.over || near.elbow; this.next = this.sit ? elbow : F.push;
+    K.push(this.chest(this.read(new Float64Array(N), this.face ? this.toHead : this.toFeet, this.face))); const elbow = this.sit ? F.back.elbow : near.over || near.elbow; this.next = this.sit ? elbow : F.push;
     // On his face with an arm under him: that shoulder comes up first and the arm comes out; of two, one after the other.
     const free = this.face && (this.under_(arm) ? arm : this.under_(far) ? far : ''), wait = free === arm && this.under_(far); this.free = !this.sit && free; add(this.face && this.sit ? { ...near.head, ar: { ...near.head.ar, at: [-0.42, 0.44] }, ...(free && { lie: [1.35, 0, m * side(free) * 0.5] }) } : free ? { ...near.head, lie: [1.35, 0, m * side(free)], ...(wait && { al: { ...near.head.al, at: 'stay' } }) } : near.head, m); add(this.face && this.sit ? { ...elbow, ar: { ...elbow.ar, at: 'stay' } } : elbow, m); add(!this.sit ? F.push : this.face ? { ...F.sit, ar: { ...F.sit.ar, at: elbow.ar.at } } : F.sit, m); const [n, up] = this.sit ? [m, F.lift] : [g, F.fours]; add(up, n); add(this.sit ? F.kneel : { ...F.kneel, on: 'lr', al: up.al, ar: up.ar }, n); add(F.knee, n);
     // One way of saying which way he points for all of them, and he rolls over the arm that carries him.
@@ -71,6 +71,8 @@ export class Getup {
     // What the way of falling has that these poses have not (a chest off its spine, a neck, an elbow that points elsewhere) melts away in the first moments.
     const L = (this.rest = { back: BACK.map(V), deep: {} }); for (const n of BONES) L[n] = Q(); this.trunk(K[0]); BACK.forEach((n, i) => L.back[i].subVectors(lay[i], r.p[n]).applyQuaternion(q1.copy(r.q.pelvis).invert())); this.set(K[0], 1); BONES.forEach((n, i) => L[n].copy(r.q[n]).invert().multiply(was[i]));
   }
+  /** A pose that remembers where its chest is: a free arm goes along with it. */
+  chest(F) { const { p, q } = this.r; return Object.assign(F, { chest: { p: p.chest.clone(), q: q.chest.clone() } }); }
   /** The same pose, said so that the way to it from the one before is the short one. */
   near(F, was) { for (const i of TURNS) if (F[i] * was[i] + F[i + 1] * was[i + 1] + F[i + 2] * was[i + 2] + F[i + 3] * was[i + 3] < 0) for (let j = 0; j < 4; j++) F[i + j] *= -1; for (const i of WAYS) F[i] = F[i] === F[i] ? was[i] + turnOf(F[i] - was[i]) : was[i]; return F; }
   /** Where he goes: the stance that the rig has now. */
@@ -178,9 +180,9 @@ export class Getup {
     for (let n = 0; n < 4; n++) for (const [a_, b_, ra, rb] of SOLID) {
       const own = a_ === 'arm', a = p[own ? a_ + s : a_], b = p[own ? b_ + s : b_], u = v1.subVectors(b, a), uu = u.lengthSq() || 1, off = (x, o) => { const t = clamp(o.subVectors(x, a).dot(u) / uu); o.addScaledVector(u, -t); return t; }, key = a_ + s;
       let r = 0, t = 0, hit = false; for (let m = n ? 4 : 1; m <= 4 && !hit; m++) { t = off(v3.copy(was).lerp(c, m / 4), v2); const l = v2.length(); r = (ra + (rb - ra) * t + 0.066) * k; if (w > 0) r -= w * (this.rest.deep[key] ??= Math.max(0, r - l)); hit = l < (m < 4 ? 0.85 : 1) * r; }
-      if (!hit) continue; // past his own shoulder in front of the chest; from under one who lies on his face along the canvas; else over him
-      const under = !own && this.face && was.y < a.y + u.y * t && was.y < low + 0.05 * k, via = own ? u3.set(side(s) * 0.3, 0, 1).applyQuaternion(this.r.q.chest) : under ? this.out(s, 1, 0, 0, u3).setY(0) : this.out(s, 1, 0.7, 0.5, u3), d = v4, e = v2; via.addScaledVector(u, -via.dot(u) / uu).normalize(); off(was, d); off(c, e); d.normalize(); e.normalize();
-      if (d.dot(e) < -0.7 || v3.copy(d).add(e).normalize().dot(via) < -0.3) e.copy(via); if (!own && d.dot(e) < -0.2) e.set(0, 1, 0).addScaledVector(u, -u.y / uu).setLength(under ? -1 : 1); const x = d.angleTo(e); if (x > 1e-3) { const f = Math.min(1, 0.7 / x), g = Math.sin(x) || 1; d.multiplyScalar(Math.sin((1 - f) * x) / g).addScaledVector(e, Math.sin(f * x) / g).normalize(); }
+      if (!hit) continue; // past his own shoulder in front of the chest, and in front of his trunk when he is up and there is room for it; from under one who lies on his face along the canvas; else over him
+      const under = !own && this.face && was.y < a.y + u.y * t && was.y < low + 0.05 * k, via = own ? u3.set(side(s) * 0.3, 0, 1).applyQuaternion(this.r.q.chest) : under ? this.out(s, 1, 0, 0, u3).setY(0) : this.out(s, 1, 0.7, 0.5, u3), d = v4, e = v2; via.addScaledVector(u, -via.dot(u) / uu).normalize(); off(was, d); off(c, e); d.normalize(); e.normalize(); const f = u4.set(0, 0, 1).applyQuaternion(this.r.q.chest); f.addScaledVector(u, -f.dot(u) / uu).normalize(); const front = (a_ === 'pelvis' || a_ === 'chest') && a.y + u.y * t - r > low && d.dot(f) > -0.2 && e.dot(f) > -0.2;
+      if (front ? d.dot(e) < -0.7 : d.dot(e) < -0.7 || v3.copy(d).add(e).normalize().dot(via) < -0.3) e.copy(front ? f : via); if (!own && !front && d.dot(e) < -0.2) e.set(0, 1, 0).addScaledVector(u, -u.y / uu).setLength(under ? -1 : 1); const x = d.angleTo(e); if (x > 1e-3) { const f = Math.min(1, 0.7 / x), g = Math.sin(x) || 1; d.multiplyScalar(Math.sin((1 - f) * x) / g).addScaledVector(e, Math.sin(f * x) / g).normalize(); }
       const o = v3.copy(a).addScaledVector(u, t), y = (low - o.y) / r; if ((on || d.y < y) && Math.abs(y) < 1) { const h = Math.hypot(d.x, d.z) || 1, g = Math.sqrt(1 - y * y) / h; d.set(d.x * g, y, d.z * g); } c.copy(o).addScaledVector(d, r);
     }
     if (c.y < low) c.y = low; return c;
@@ -312,7 +314,7 @@ export class Getup {
 
     // The trunk comes as low as the arm that carries him needs: on its elbow, or straight.
     const back = (o, i, d) => { this.spot(was, i, v4).sub(o).setY(0); return d ? o.add(v4.clampLength(0, d * k)) : o; };
-    const glove = (c, o) => { const { at: S, by, go } = K['a' + c], n = this.next, i = AT['arm' + name(c)]; if (S === 'stay') return this.spot(was, i, o); if (S === 'next') this.make({ ...n, only: n['a' + c].at }, m, o); else spot(S, S.length > 2 ? S[1] : 0.085, o); if (!go) return back(o, i, by); this.spot(was, i, v4); return o.sub(v4).clampLength(0, go * k).add(v4); };
+    const glove = (c, o) => { const { at: S, by, go } = K['a' + c], n = this.next, i = AT['arm' + name(c)]; if (S === 'stay') return this.spot(was, i, o); if (S === 'next') this.make({ ...n, only: n['a' + c].at }, m, o); else spot(S, S.length > 2 ? S[1] : 0.085, o); if (!go) return back(o, i, by); const B = was.chest; this.spot(was, i, v4).sub(B.p).applyQuaternion(q1.copy(B.q).invert().premultiply(q.chest)).add(p.chest); return o.sub(v4).clampLength(0, go * k).add(v4); };
     if (K.on) fit(K.lean ? 5 : 4, 0.6, () => { hips(); let most = -9; for (const c of K.on) { const s = name(c), l1 = len['arm' + s]; most = Math.max(most, K['a' + c].low ? p['arm' + s].y - ON.elbow * k - l1 * 0.97 : p['arm' + s].distanceTo(glove(c, v3)) - (l1 + len['fore' + s] + PALM * this.palm[s] * k) * (K.long || 0.95)); } return most; });
     this.trunk(F); eul(K.hed[0], this.yaw + left * (K.look ?? 1) + m * K.hed[1], m * K.hed[2], 'YXZ', q2); this.put(F, AT.hed, short(q1.copy(q.chest).invert().multiply(q2))); this.trunk(F);
 
@@ -332,6 +334,6 @@ export class Getup {
       for (let n = 0; n < (low ? 4 : 1); n++) { twoBone(sh, tip.copy(C), len['arm' + s], len['fore' + s] + PALM * this.palm[s] * k, dir(S.elb, pole), v3, hinge); this.above(sh, v3, tip, ON.elbow * k); v1.subVectors(tip, v3).normalize(); hinge.crossVectors(v2.subVectors(v3, sh), v1.subVectors(tip, v3)); r.orient('arm' + s, v2, hinge); p['fore' + s].copy(v3); p['hand' + s].copy(tip); this.joint(F, A + 7, 'arm', 'fore', 'hand', s); v1.subVectors(tip, p['fore' + s]).normalize(); if (S.low) v1.y = 0; r.orient(h, v1.normalize(), dor); if (low) C.y = this.thick(s) * k; else C.copy(tip); }
       this.mark(F, A, C); this.put(F, A + 3, q[h]); F[A + 12] = this.bend(s);
     }
-    return F;
+    return this.chest(F);
   }
 }
