@@ -215,6 +215,9 @@ test('a phone with little memory plays the whole way in a place of its own, and 
   // Each of the others has a word of its own, and the owner's copy asks for exactly those.
   const words = [...jobs.phone.split(/^ {4}outputs:\n/m)[1].split(/^ {4}\w/m)[0].matchAll(/^ {6}api(\d+): \$\{\{ steps\.play\.outputs\.api\1 \}\}$/gm)].map((m) => m[1]); assert.deepEqual(words, others); const when = /^ {4}if: (.+)$/m.exec(jobs.private)[1]; assert.match(when, /!cancelled\(\) && needs\.build\.result == 'success'/); assert.deepEqual([...when.matchAll(/needs\.phone\.outputs\.api(\d+) == 'well'/g)].map((m) => m[1]), others); assert.ok(!when.includes('needs.phone.result'));
   for (const j of [jobs.phone, jobs.ads]) assert.match(j, /for f in log\/stopped-\*\/out\/numbers\.txt; do/, 'and a phone that has died before this one is told of');
+  // GitHub does not say why it stops a job, so nothing on the phone may last until then. The update has fewer minutes, and looks after its own.
+  const sh = read('ci/phone.sh'), last = Math.max(...[...sh.matchAll(/within (\d+) |\$\(\((\d+) - SECONDS\)\)/g)].map((m) => +(m[1] ?? m[2]))); assert.deepEqual([...sh.matchAll(/within \d+ \w+ ci\/(\w+)/g)].map((m) => m[1]), ['loop', 'update', 'emulator'], 'each of the tests has an end');
+  for (const k of ['phone', 'ads', 'loop']) assert.ok(last <= (+/timeout-minutes: (\d+)/.exec(jobs[k])[1] - 2) * 60, `${k}: ${last} s are too many`);
 });
 
 test('an account that Block Store gives back late is not lost, and its copy follows the lock of the phone', () => {
