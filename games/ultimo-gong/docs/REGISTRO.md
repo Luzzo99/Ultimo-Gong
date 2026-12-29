@@ -164,6 +164,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   - Chi aveva già finito la carriera lo trova aperto e non perde niente. Il premio per una stagione vinta prima resta suo.
   - In tutti e otto, un torneo lasciato a metà è la prossima cosa da fare. Prima il pulsante della carriera poteva mandare a un'altra tappa, e chi
     lo seguiva perdeva la finale.
+  - Sui telefoni più stretti i nomi lunghi non sono più tagliati: nei tabelloni, nelle divisioni e nella riga del prossimo incontro.
   - Prove: `tests/lastcup.test.mjs`. Vedi [fase 8](FASE-8.md#lultimo-torneo).
 - **Senza comprare niente**: i 42 incontri che servono per arrivare all'ultimo li vince tutti, entro sei tentativi, un giocatore automatico di
   bravura normale senza niente addosso (`tests/deck.test.mjs`). Prima la prova si fermava al titolo mondiale e gli lasciava l'attrezzatura.
@@ -185,7 +186,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 
 ## Provato
 
-- 1268 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- 1271 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
 - Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
   nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
   chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel

@@ -121,7 +121,8 @@ quel punto, **senza mosse speciali**. Il margine è di circa 7 punti in più o i
 
 La semifinale il giocatore medio la vince sempre: quello che pesa è arrivare in finale già stanchi. Con le mosse che insegna la carriera vince il
 torneo 88 volte su 100, tra le 83 dei leggeri e le 90 dei welter. Con le stesse mosse ma senza attrezzatura lo vince 68 volte, quante il titolo
-mondiale. Una serata intera dura poco meno di quattro minuti di ring.
+mondiale. Una serata intera dura poco meno di quattro minuti di ring. Una seconda misura, rifatta da capo con altri incontri, ha dato 44 senza
+mosse speciali e 82 con: dentro il margine.
 
 ### Giocato fino in fondo
 
