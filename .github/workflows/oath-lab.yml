@@ -1,7 +1,7 @@
 name: Oath, the laboratory of the pretended phone
 
-# For a while only. Fourth form: the shadows, the photographers and the road without a loop inside a branch (web/src/ground.js says why). The career two times and once three times as long; the pages of the site with the same three files,
-# at the lightest and at the fullest. The pretended card needs minutes to get ready for the fullest: it waits, and says for how long no picture came.
+# For a while only. Fifth form: the richer pictures, those of the true phones. In the fourth, four phones out of five got to the end with the lightest one (web/src/ground.js says what was wrong); the fifth, with the fuller one, had kept the
+# pretended card so busy that Android closed its own interface, and when that came back it put the lock screen in front of the game. Here there is no lock screen, and a page that nobody sees says so. The card needs minutes to get ready: it waits.
 # It holds no secret, signs nothing and publishes nothing. When the pretended phone has reached the end this file goes away.
 on:
   push:
@@ -24,22 +24,22 @@ jobs:
   try:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: carriera-1, mode: plain }
-          - { name: carriera-2, mode: plain }
-          - { name: carriera-lunga, mode: plain, long: 3 }
-          - { name: sito-leggero, web: 39d885afbc2f95687c114d91f3f1ecd0e9421eed, mode: plain, patient: 900, light: 1 }
-          - { name: sito-paziente, web: 39d885afbc2f95687c114d91f3f1ecd0e9421eed, mode: plain, patient: 900 }
+          - { name: carriera-normale, mode: plain, patient: 900, quality: 0 }
+          - { name: carriera-massima, mode: plain, patient: 900, quality: 2 }
+          - { name: sito-normale, web: 39d885afbc2f95687c114d91f3f1ecd0e9421eed, mode: plain, patient: 900, quality: 0 }
+          - { name: sito-massima, web: 39d885afbc2f95687c114d91f3f1ecd0e9421eed, mode: plain, patient: 900, quality: 2 }
     env:
       LAB: ${{ github.workspace }}/lab
       MODE: ${{ matrix.mode }}
       LONG: ${{ matrix.long || 1 }}
       PATIENT: ${{ matrix.patient }}
       LIGHT: ${{ matrix.light }}
+      QUALITY: ${{ matrix.quality }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -105,14 +105,15 @@ jobs:
           }
           const send = (method, params, ms) => new Promise((y, n) => { const k = ++id, t = setTimeout(() => { asked.delete(k); n(new Error('no answer')); }, ms); asked.set(k, (m) => { clearTimeout(t); y(m); }); ws.send(JSON.stringify({ id: k, method, params })); });
           const ev = async (code, ms = 15000) => { const m = await send('Runtime.evaluate', { expression: code, returnByValue: true }, ms), r = m.result?.result; if (m.result?.exceptionDetails) throw new Error(m.result.exceptionDetails.exception?.description?.slice(0, 200) || 'error in the page'); return r?.value; };
-          const STATE = `(()=>{const g=window.gong,r=g?.stage?.r,p=g?.stage?.pacer;return JSON.stringify({mode:g?.mode,ready:!!g?.ready,frame:r?.info.render.frame,calls:r?.info.render.calls,programs:r?.info.programs?.length,textures:r?.info.memory.textures,geometries:r?.info.memory.geometries,tier:p?.tier,scale:p?.scale,div:p?.div,draws:window.__lab?.draws})})()`;
+          const STATE = `(()=>{const g=window.gong,r=g?.stage?.r,p=g?.stage?.pacer;return JSON.stringify({seen:document.visibilityState,mode:g?.mode,ready:!!g?.ready,frame:r?.info.render.frame,calls:r?.info.render.calls,programs:r?.info.programs?.length,textures:r?.info.memory.textures,geometries:r?.info.memory.geometries,tier:p?.tier,scale:p?.scale,div:p?.div,draws:window.__lab?.draws})})()`;
           const ANSWER = `(()=>{const q=document.querySelector('.modal.prv');if(!q)return true;q.querySelector('[data-v="say:child"]')?.click();return false})()`;
-          let last = null, moved = Date.now(), spoke = 0, patience = Infinity; // for how many seconds the same picture may stay: while something is being loaded, longer
+          let last = null, moved = Date.now(), spoke = 0, woke = 0, patience = Infinity; // for how many seconds the same picture may stay: while something is being loaded, longer
           /** One look. Throws when nothing has moved for longer than it may. */
           async function look(where, quiet = 9000) {
             let s = null; try { s = JSON.parse(await ev(STATE)); } catch (e) { say(`${where}: ${e.message}`); }
             if (s && s.frame !== last?.frame) { const gap = Date.now() - moved; if (gap > 12000 && last) say(`${where}: new pictures again, after ${Math.round(gap / 1000)} s without`); moved = Date.now(); } const still = Date.now() - moved;
             if (s && Date.now() - spoke > quiet) { spoke = Date.now(); say(`${where}: ${JSON.stringify(s)}`); }
+            if (s?.seen === 'hidden' && Date.now() - woke > 20000) { woke = Date.now(); say(`${where}: something is in front of the game: ${sh('adb shell dumpsys window | grep -E "mCurrentFocus|mDreamingLockscreen|isKeyguardShowing" | tr -s " " | tr "\\n" " "; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard')}`); }
             if (s) last = s; if (still > patience * 1000) throw new Error(`FROZEN in ${where}: no new picture for ${Math.round(still / 1000)} s; the last one: ${JSON.stringify(last)}`);
             return s;
           }
@@ -154,9 +155,9 @@ jobs:
           set -uo pipefail
           pack=com.example.ultimogong; mkdir -p out; export OUT=out
           timeout 300 adb install -r -t app/build/outputs/apk/debug/app-debug.apk || exit 1
-          timeout 60 adb shell svc power stayon true; timeout 60 adb shell settings put system screen_off_timeout 2147483647 # nobody touches it for minutes: it must not go to sleep
+          timeout 60 adb shell locksettings set-disabled true; timeout 60 adb shell svc power stayon true; timeout 60 adb shell settings put system screen_off_timeout 2147483647 # nobody touches it for minutes: it must not go to sleep
           timeout 60 adb logcat -c; adb logcat -v time > out/logcat.txt 2> /dev/null & ear=$!
-          printf '%s' '{"v":2,"name":"Prova","id":"p_nino","lesson":true,"swipe":true,"flow":true,"born":5,"n":9,"fights":8,"advice":0,"sessions":6,"beaten":["bullone","metronomo"],"won":[],"at":"italia","set":{"quality":1}}' | timeout 60 adb shell "run-as $pack sh -c 'mkdir -p files && cat > files/career.json'"
+          printf '%s' '{"v":2,"name":"Prova","id":"p_nino","lesson":true,"swipe":true,"flow":true,"born":5,"n":9,"fights":8,"advice":0,"sessions":6,"beaten":["bullone","metronomo"],"won":[],"at":"italia","set":{"quality":'"${QUALITY:-1}"'}}' | timeout 60 adb shell "run-as $pack sh -c 'mkdir -p files && cat > files/career.json'"
           timeout 60 adb shell settings put secure immersive_mode_confirmations confirmed; timeout 120 adb shell am start -W -n $pack/oath.ring.MainActivity
           node "$LAB/lab.mjs"; r=$?; sleep 2; kill $ear 2> /dev/null
           grep -aE ' [VDIWEF]/(Lab|Oath|AndroidRuntime|DEBUG)' out/logcat.txt > out/said.txt; exit $r
