@@ -1,6 +1,6 @@
 name: OATH, the game in a browser
 
-# Touches the game as a finger does, in real browsers, on clean machines: tests/career.mjs, closed.mjs and tour.mjs of games/ultimo-gong, each part of them on a machine of its own, at the sizes of the phones and of a tablet. In Chromium, and in WebKit, that Safari is made of. Here a graphics card is done by the processor: how fast the game goes is not seen.
+# Touches the game as a finger does, in real browsers, on clean machines: tests/career.mjs, closed.mjs, lesson.mjs, falls.mjs and tour.mjs of games/ultimo-gong, each part of them on a machine of its own, at the sizes of the phones and of a tablet. In Chromium, and in WebKit, that Safari is made of. Here a graphics card is done by the processor: how fast the game goes is not seen.
 # What each part says is in the notes of the run. The pictures of every page go into a DRAFT release, that only whoever can write in this repository sees: nothing is published from here. All the machines are free for a public repository.
 on:
   push:
@@ -40,7 +40,7 @@ jobs:
       matrix:
         browser: [chromium]
         screens: [phones, extremes] # three sizes on each machine: see SIZES below
-        part: [career-pages, career-kept, career-shop, career-won, career-video, closed-close, closed-chance, closed-door, closed-mark, closed-turn, closed-none, closed-friend, lesson-all, lesson-left, lesson-south]
+        part: [career-pages, career-kept, career-shop, career-won, career-video, closed-close, closed-chance, closed-door, closed-mark, closed-turn, closed-none, closed-friend, lesson-all, lesson-left, lesson-south, falls-card, falls-page, falls-ends, falls-least, falls-friend]
         include:
           # The tours of the pages of an app are one story after the other, and cannot be cut into parts: each size has a machine of its own, and more minutes.
           - { browser: chromium, screens: 390x844, part: tour-ios }
@@ -63,6 +63,10 @@ jobs:
           - { browser: webkit, screens: phones, part: career-shop }
           - { browser: webkit, screens: phones, part: career-won }
           - { browser: webkit, screens: phones, part: career-video }
+          # Of the falls, all that can be asked of it: only Chromium can be told to bring a page down, and to say how much of the processor a page has used.
+          - { browser: webkit, screens: phones, part: falls-card }
+          - { browser: webkit, screens: phones, part: falls-ends }
+          - { browser: webkit, screens: phones, part: falls-least }
     env:
       BROWSER: ${{ matrix.browser }}
       SIZES: ${{ startsWith(matrix.part, 'tour-') && matrix.screens || matrix.browser == 'webkit' && '390x844 844x390' || matrix.screens == 'phones' && '390x844 360x640 844x390' || '768x1024 320x568 568x320' }} # a tablet and the smallest phones that there are: what does not fit is seen there first
