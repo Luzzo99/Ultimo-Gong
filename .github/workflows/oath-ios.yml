@@ -86,7 +86,7 @@ jobs:
           END
 
       - name: Get the packages
-        timeout-minutes: 8
+        timeout-minutes: 9
         run: xcodebuild -resolvePackageDependencies $PROJECT -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" 2>&1 | tee "$RUNNER_TEMP/out/packages.log"
 
       - name: Build
