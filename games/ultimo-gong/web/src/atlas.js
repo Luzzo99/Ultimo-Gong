@@ -12,12 +12,12 @@ import { esc } from './hud.js';
 import { ada, btn, face, ico, myFace, perks, picture } from './bits.js';
 
 const M = T.map, wait = (ms) => new Promise((r) => setTimeout(r, ms));
-/** The name of a town on two lines, where they are most alike; null: it is one word. */
-const broken = (name) => { const w = name.split(' '); return w.slice(1).map((_, i) => [w.slice(0, i + 1).join(' '), w.slice(i + 1).join(' ')]).sort((a, b) => Math.max(a[0].length, a[1].length) - Math.max(b[0].length, b[1].length))[0] || null; };
 /** Where the name of a zone is written on the whole world: apart from its neighbours. */
 const FLAG = { italia: [36, 8], europa: [60, 8], messico: [19, -104], usa: [42, -98], medio: [22, 54, 0.24], asia: [38, 104], resto: [-14, -36] }; // the third number: how much of half the board it stands to the right of its place, so that Italy is not behind it
 /** The town of a zone's gym: where he stays while he is there. */
 export const homeOf = (z) => z.stops.find((p) => p.kind === 'gym') || zone('italia').stops[0];
+/** The name of a town on two lines, where they are most alike; null: it is one word. */
+const broken = (name) => { const w = name.split(' '); return w.slice(1).map((_, i) => [w.slice(0, i + 1).join(' '), w.slice(i + 1).join(' ')]).sort((a, b) => Math.max(a[0].length, a[1].length) - Math.max(b[0].length, b[1].length))[0] || null; };
 const pips = (n, of) => `<span class="pips4" role="img" aria-label="${M.done(n, of)}">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
 /** Whoever is met at a stop, in order. */
 const rivals = (p) => (p.field ? p.field.map(([id]) => foe(id)) : p.foe ? [foe(p.foe)] : []);
