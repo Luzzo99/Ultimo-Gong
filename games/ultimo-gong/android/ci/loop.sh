@@ -11,7 +11,8 @@ if [ "$left" = packages ]; then
   no() { echo "::error::$*"; bad=1; }
   while IFS= read -r f; do
     b=$(basename "$f"); { case $f in *.aab) unzip -p "$f" base/manifest/AndroidManifest.xml;; *) "$aapt" dump xmltree --file AndroidManifest.xml "$f";; esac; unzip -l "$f"; } > "$has" 2>&1; grep -qa 'oath\.ring\.MainActivity' "$has" && grep -qa 'assets/web/index\.html' "$has" || no "$b cannot be read: $(head -c 300 "$has" | tr '\n' ' ')"
-    n=$(grep -aoE "$call|assets/loop\.js(on)?" "$has" | sort -u | wc -l); case $f in *-debug.apk) want=3;; *) want=0; shop=$((shop + 1));; esac; echo "$b: $n of the 3 signs of the test for Test Lab, $want wanted"; [ "$n" = $want ] || no "$b has $n of the 3 signs of the test for Test Lab, and should have $want"
+    n=$(grep -aoE "$call|assets/loop\.js(on)?" "$has" | sort -u | wc -l); unzip -p "$f" '*.dex' 2> /dev/null | grep -qa oathLoop && n=$((n + 1)) # the call in the manifest, the two files, and what the code says to the page: words that nobody shortens
+    case $f in *-debug.apk) want=4;; *) want=0; shop=$((shop + 1));; esac; echo "$b: $n of the 4 signs of the test for Test Lab, $want wanted"; [ "$n" = $want ] || no "$b has $n of the 4 signs of the test for Test Lab, and should have $want"
   done < <(find app/build/outputs -name '*.apk' ! -name '*androidTest*' -o -name '*.aab')
   [ $shop -ge 2 ] || no "The two packages without the test (the one of the shop, and its double to be opened) are not both there: $shop"; exit $bad
 fi
@@ -25,7 +26,9 @@ note() { echo "$1: $2"; echo "$1 | $2" >> "$out/numbers.txt"; }
 shot() { timeout 60 adb exec-out 'screencap -p 2> /dev/null' > "$out/pictures/$1.png" 2> /dev/null; }
 wrote() { grep -aE "[ /]($1) *[(:]" "$log" | grep -av 'loop | '; }
 said() { wrote "$1" | cut -c1-300 | sed 's/%/%25/g' | tail -14 | awk '{ printf "%s%%0A", $0 }'; }
-fail() { echo "::error::The game loop $*"; shot 39-prova-errore; inside cat files/loop.txt > "$out/prova-1.txt"; wrote 'Oath|AndroidRuntime|ActivityTaskManager' | tail -60; exit 1; }
+# A pretended phone has troubles of its own: its graphics card stops for everybody, and some minutes later the system begins again. Then the test is not what has failed, or nobody can tell, and whoever reads has to know it.
+ill() { local now; now=$(on pidof system_server); if [ "$now" = "$heart" ]; then [ -s "$out/pictures/39-prova-errore.png" ] || echo "; si è fermato tutto il telefono finto, non solo il gioco"; elif [ -n "$now" ]; then echo "; il telefono finto si è riavviato da solo"; else echo "; il telefono finto non risponde più"; fi; }
+fail() { echo "::error::The game loop $*"; shot 39-prova-errore; note "la prova si è fermata qui" "**non riuscita**: il perché è nel registro di questo passo$(ill)"; inside cat files/loop.txt > "$out/prova-1.txt"; wrote 'Oath|AndroidRuntime|ActivityTaskManager' | tail -60; exit 1; }
 start() { local n=$1; shift; on am start -a $call -t application/javascript -p "$pack" --ei scenario "$n" "$@"; }
 ordinary() { on am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$pack/oath.ring.MainActivity" > /dev/null; }
 wait_for() { local end=$((SECONDS + $1)); until eval "$2"; do [ $SECONDS -lt $end ] || return 1; sleep 1; done; } # wait_for SECONDS TEST
@@ -40,6 +43,7 @@ mark() { [ "$(inside cat app_webview/casa.txt)" = casa ]; }
 
 apk=$(find app/build -name '*-debug.apk' | head -1); [ -n "$apk" ] || { echo "::error::The copy to try is not there: ./gradlew assembleDebug"; exit 1; }
 pack=$("$aapt" dump packagename "$apk"); timeout 300 adb install -r -t "$apk" > "$out/loop-install.txt" 2>&1 || { echo "::error::The copy to try could not be put on the phone: $(tail -1 "$out/loop-install.txt")"; exit 1; }
+heart=$(on pidof system_server); on settings put secure immersive_mode_confirmations confirmed # or the notice of Android about the full screen lies over the pictures
 adb logcat -c; adb logcat -v time > "$log" 2> /dev/null & tail=$!; trap 'kill $tail 2> /dev/null' EXIT
 settle; before=$(own); [ "$(inside cat files/career.json)" = "$career" ] && mark || fail "could not even begin: nothing can be written inside the app"
 
@@ -76,7 +80,7 @@ note "file di un'altra app (content://)" "$how"
 # The icon is touched again and again while a test begins, closes and goes away. What there is to read in those seconds is of the test: if the game opened in its process, sooner or later it would save that over the career of whoever plays here. It has to stay shut until the process of the test has gone.
 start 99 > /dev/null; wait_for 60 '[ -n "$(app)" ]' || fail "99 does not even begin"; its=$(app); for k in 1 2 3 4 5 6; do ordinary; done
 wait_for 90 '[ "$(app)" != "$its" ]' || fail "lets the game open in the process of a test, with the things of the test: $(inside ls no_backup | tr '\n' ' ')"
-note "icona toccata mentre una prova si chiude" "il gioco non si apre finché la prova non se n'è andata"
+note "icona toccata mentre una prova si chiude" "il gioco non si apre finché la prova non se n'è andata"; on am force-stop "$pack" # one of those touches may have opened it: left open, it would save a career of its own
 
 ordinary; wait_for 120 '! aside' || fail "has left something aside: $(inside ls no_backup | tr '\n' ' ')"
 [ "$(own)" = "$before" ] && mark || fail "has not given back the career and the memory of the page: $(own), and before $before"; note "avvio normale dopo le prove" "carriera, chiavi e memoria della pagina sono quelle di prima"; on am force-stop "$pack"
