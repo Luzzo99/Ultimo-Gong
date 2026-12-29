@@ -268,8 +268,9 @@ Su GitHub ognuna gira da sola, con `ios/ci/outside.sh` e con i suoi minuti, su u
 dell'app rimasta aperta viene chiusa prima, con la forza se serve. Una prova che supera i suoi minuti viene fermata: le fotografie e le righe fatte fino a quel momento restano.
 
 Una prova che fallisce viene rifatta una volta sola, e solo in due casi; il riepilogo lo scrive, e quello che il telefono aveva da dire della prima volta resta (`…-first-said.log`). Il primo: è fallita prima che l'app dicesse una
-parola, perché il simulatore non è riuscito a chiuderla, ad aprirla o a lasciarsi guardare. Il secondo: mentre girava è caduto il programma che disegna per la pagina (`com.apple.WebKit.GPU`), o non ha più risposto. È successo due
-volte il 29 dicembre, e non era il gioco: quel programma aveva chiesto l'audio, su un Mac che non ne ha, e nessuno gli aveva risposto. Una prova era passata lo stesso, l'altra aspettava immagini che non arrivavano più.
+parola, perché il simulatore non è riuscito a chiuderla, ad aprirla o a lasciarsi guardare. Il secondo: mentre girava è caduto il programma che disegna per la pagina (`com.apple.WebKit.GPU`), o non ha più risposto. È successo
+almeno tre volte il 29 dicembre. Di due c'è il rapporto, e non era il gioco: quel programma aveva chiesto l'audio, su un Mac che non ne ha, e nessuno gli aveva risposto. Della prima il rapporto manca, ma l'audio era cominciato
+nove secondi prima. Una prova era passata lo stesso, le altre due aspettavano immagini che non arrivavano più.
 
 Ma un'immagine nostra troppo pesante, che lo fa cadere una volta sì e una no, sembrerebbe la stessa cosa, e la seconda volta passerebbe. Perciò il riepilogo non dà la colpa a nessuno: scrive a che ora è caduto, che cosa stava
 facendo e che cosa aveva detto la prova, anche quando la prova è passata lo stesso. Se non è l'audio, o se succede ancora, va guardato (`…-crash.log`). Se a cadere è la nostra app, o il programma della sua pagina, la prova non si
