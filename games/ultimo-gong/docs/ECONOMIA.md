@@ -21,6 +21,9 @@ non si vede nessun pacchetto.
 Dove si vendono gemme, sotto ogni prezzo in gemme c'è scritto quanto vale circa in euro, in carriera come nella Vetrina. Lo calcola `worth()` in `web/src/till.js`, sul prezzo
 del pacchetto più piccolo. I casi in cui non compare sono in [NEGOZI.md](NEGOZI.md), passo 9.
 
+**La stessa mossa può avere due prezzi.** Nove tra mosse e finali si vendono in gemme sia nella Vetrina sia nel negozio della carriera, e in carriera costano meno della metà:
+il Maroso 300 gemme invece di 650. Chi lo prende nella Vetrina lo usa online e in carriera, chi lo prende in carriera lo usa solo lì. La Vetrina lo dice prima dell'acquisto.
+
 «Porta in carriera» lo decide chi gioca, dopo l'acquisto, da **Vetrina > Gemme e Monete** o dallo scaffale **Monete** del
 negozio della carriera, che lo dice solo quando c'è qualcosa che aspetta. È un viaggio di sola andata, e ogni viaggio ha la sua chiave: se la
 rete cade o il gioco si chiude, le Monete arrivano alla prima occasione, una volta sola. Dove la carriera non si può salvare (una finestra privata del browser)

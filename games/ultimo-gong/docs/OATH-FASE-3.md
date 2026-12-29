@@ -91,7 +91,8 @@ per un'ora; il prezzo si vede prima di confermare e si cambia in un file del ser
 - il telefono manda solo i gesti, e **il server rifà l'esercizio da capo** per contare punti e stelle;
 - saldo e prezzi stanno solo lì, e la stessa richiesta non si paga due volte.
 
-La carriera senza rete resta com'era, con le sedute dei suoi incontri. **I prezzi (10 e 25 gemme) sono inventati** e
+La carriera senza rete resta com'era, con le sedute dei suoi incontri: due con un incontro di casa ancora da vincere, una con una
+tappa all'estero ancora da vincere o con una stagione, nessuna con una rivincita o una sfida speciale. **I prezzi (10 e 25 gemme) sono inventati** e
 nessun pagamento è collegato. Dettagli in [OATH-SEDUTE](OATH-SEDUTE.md).
 
 ## Corretto lungo la strada
