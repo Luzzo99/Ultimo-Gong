@@ -339,7 +339,7 @@ Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è cas
 | Consenso alla pubblicità | a metà | `web/src/privacy.js`, `android/app/src/main/kotlin/oath/ring/Consent.kt`. La finestra vera di Google non si è mai vista |
 | Dichiarazioni sui dati, classificazione dei contenuti | a metà × 2 | Bozze in [risposte.md](../store/play/risposte.md), ognuna con il posto del codice che la rende vera. Le confermi tu |
 | Configurazione di annunci e acquisti | a metà × 2 | Le guide ci sono: [NEGOZI.md](NEGOZI.md). I conti no |
-| Licenze verificate | a metà | [CREDITS.md](../CREDITS.md): quello che si poteva provare è provato. La pagina «Crediti e licenze» ha il testo delle licenze che lo chiedono; delle librerie delle due app c'è solo il nome: la licenza la leggeranno le macchine di GitHub la prossima volta che costruiscono le app, e la pagina è pronta a riceverla. Restano cinque punti da confermare, tra cui di chi sono i diritti del gioco |
+| Licenze verificate | a metà | [CREDITS.md](../CREDITS.md): quello che si poteva provare è provato. La pagina «Crediti e licenze» ha il testo delle licenze che lo chiedono; delle librerie delle due app c'è per ora solo il nome: il 29 dicembre le macchine di GitHub hanno letto la licenza di tutte le 123 che stanno dentro l'app per Android, e va ancora portata nella pagina. Restano cinque punti da confermare, tra cui di chi sono i diritti del gioco |
 | Documentazione tecnica | sì | La cartella `docs/` e i tre README |
 | Niente dichiarazioni inventate | sì | Quello che non è verificato è scritto come tale |
 
