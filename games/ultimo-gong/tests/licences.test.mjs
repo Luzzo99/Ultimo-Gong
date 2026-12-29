@@ -8,11 +8,11 @@ import { isDeepStrictEqual as alike } from 'node:util';
 import zlib from 'node:zlib';
 import './three.mjs';
 import { T } from '../web/src/text.js';
-import { INSIDE, OTHERS } from '../web/src/licences.js';
+import { INSIDE, OTHERS, wordsOf } from '../web/src/licences.js';
 import { Bridge, shell } from '../web/src/bridge.js';
-import { android, asked, filled, kept, KEPT, NOTES, notes, open, page } from '../tools/app_licences.mjs';
+import { android, asked, filled, ios, kept, KEPT, NOTES, notes, open, page } from '../tools/app_licences.mjs';
 import { made } from '../tools/make_sw.mjs';
-import { gradle } from './libraries.mjs';
+import { gradle, xcode } from './libraries.mjs';
 
 const { Ui } = await import('../web/src/ui.js'), ROOT = new URL('../', import.meta.url), read = (f) => fs.readFileSync(new URL(f, ROOT), 'utf8'), CREDITS = read('CREDITS.md'), SAID = kept(); // what the machines of GitHub have said of the libraries of the two apps, if they have
 /** What each licence says, in this order, from its first words to its last: a text that was cut anywhere has lost one of these. */
@@ -104,4 +104,10 @@ test('the page once it is filled: each licence with its libraries, a tap opens i
     const taps = [...html.matchAll(/data-v="(in\d+)" aria-label="([^"]+)"/g)].map((m) => [m[1], m[2]]); assert.deepEqual(taps, INSIDE.android.map((g, i) => [`in${i}`, `${g.lic || L.notes}: ${L.read}`]).filter((_, i) => INSIDE.android[i].text)); assert.ok(taps.length === 2); assert.ok(!draw('web').html.includes('data-v="in')); assert.equal(draw('web', 'in0').html, draw('web').html);
     const N = notes(PRETEND); globalThis.fetch = async (f) => ({ ok: true, text: async () => (f === NOTES.android ? `${N}END OF TERMS AND CONDITIONS\nresta` : read(`web/${f}`)) }); const one = draw('android', taps[0][0]), two = draw('android', taps[1][0]); await one.done; await two.done; assert.match(one.html, /Apache License 2\.0/); assert.match(one.pre.textContent, /^\s*Apache License[^]*END OF TERMS AND CONDITIONS$/, 'the terms, without the name of who has drawn a typeface'); assert.ok(two.html.includes(L.notes) && two.pre.textContent.startsWith(N) && two.pre.textContent.endsWith('resta'), 'the words of the authors, whole');
   } finally { globalThis.fetch = real; INSIDE.android = was; }
+  // the words of all the libraries are in one file, and the longest of them has more than a hundred thousand letters: who opens a licence finds those of its libraries, and the last line of the page has them all
+  const at = fs.mkdtempSync(path.join(os.tmpdir(), 'oath-')), X = xcode(at), C = ios(X.packs, X.log, X.made), W = notes(C), had = INSIDE.ios, cut = `\n${'-'.repeat(60)}\n\n`; fs.rmSync(at, { recursive: true, force: true }); INSIDE.ios = page(C); globalThis.fetch = async (f) => ({ ok: true, text: async () => (f === NOTES.ios ? W : read(`web/${f}`)) }); try {
+    const tap = async (g) => { const o = draw('ios', `in${INSIDE.ios.indexOf(g)}`); await o.done; return o.pre.textContent; }, rows = INSIDE.ios.filter((g) => g.text === NOTES.ios && g.libs.length); assert.deepEqual(rows.map((g) => g.lic), ['Apache License 2.0, MIT', 'Condizioni di Prova Annunci', 'zlib']); assert.equal(await tap(INSIDE.ios.at(-1)), W);
+    for (const g of rows) { const t = await tap(g); assert.ok(t.length < W.length); for (const l of C.libs.filter((x) => x.in)) { const own = g.libs.includes(l.id); assert.equal(t.includes(`${l.id} (`), own, `${g.lic}: ${l.id}`); if (own) for (const [, , id] of l.got) if (C.texts[id]) assert.ok(t.includes(C.texts[id]), `${g.lic}: a text of ${l.id} is not there`); } } assert.match(await tap(rows[2]), /^nanopb 2\.30910\.0 \(LICENSE\.txt\)\n\nCopyright \(c\) 2011 Uno Chepiacciate/);
+  } finally { globalThis.fetch = real; INSIDE.ios = had; }
+  const F = `a:a 1 (L)\nb 2 (L)\n\nuno${cut}due\n${cut}c 3 (L)\n\ntre\n`, of = (...l) => wordsOf(F, l, ['a:a 1', 'b 2', 'c 3']); for (const l of ['a:a 1', 'b 2']) assert.equal(of(l), `a:a 1 (L)\nb 2 (L)\n\nuno${cut}due\n`, 'a line that the author himself has drawn does not cut his words'); assert.equal(of('c 3'), 'c 3 (L)\n\ntre\n'); assert.equal(of('b 2', 'c 3'), F); assert.equal(of('b'), F, 'nothing of theirs: the whole file, never an empty page');
 });
