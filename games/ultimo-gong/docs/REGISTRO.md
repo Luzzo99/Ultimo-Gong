@@ -169,7 +169,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   - Altri dodici suoni erano tagliati mentre suonavano ancora, e «Hai perso» finiva con uno scatto. Tra questi la campana, il gong, la vittoria, la schivata
     perfetta, la caduta. Adesso si spengono da soli. Fino al punto in cui cominciano a spegnersi sono identici a prima, campione per campione.
   - Una mossa speciale che arriva ha il suo lato e la sala intorno, come ogni altro colpo; quello che tira l'altro viene dal lato opposto.
-  - Nei momenti più forti, all'ultimo colpo di una mossa finale, il suono andava per un attimo oltre il massimo, fino a 0,9 decibel. Ora si ferma poco sotto.
+  - Nei momenti più forti, all'ultimo colpo di una mossa finale, il suono andava per un attimo oltre il massimo, fino a 1 decibel. Ora si ferma poco sotto.
   - Dal vivo, una mossa che il server fa ripartire si sente, si scrive e fa vibrare il telefono una volta sola. Se il server non la fa partire, il suo annuncio si spegne.
   - La memoria dei suoni è la stessa, e il gioco non ci mette di più a prepararli. Regole e risultati degli incontri invariati. **Nessuno li ha ancora ascoltati**:
     sono misure. Prove: `tests/sound.test.mjs`, `tests/calls.test.mjs`, `tests/mix.test.mjs`.

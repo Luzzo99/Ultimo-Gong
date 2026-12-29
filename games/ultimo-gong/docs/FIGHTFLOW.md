@@ -162,9 +162,9 @@ annuncia con un suono suo, che finisce prima del colpo. **Il suono dice che cosa
 - Una serie si annuncia una volta sola, al primo colpo. Se una mossa riparte subito, il suo annuncio prende il posto di quello di prima.
 - In palestra è lo stesso: nei round con un compagno e nella lezione in cui Ada insegna la mossa speciale.
 - Dal vivo il telefono di chi tira fa partire la mossa subito, senza aspettare il server, e qualche volta il server la fa ripartire: l'annuncio, il
-  soffio del braccio, la vibrazione e la scritta arrivano una volta sola. Se per il server la mossa era un'altra, si sente anche l'annuncio giusto, al
-  posto di quello sbagliato. Se il server non la fa partire, l'annuncio si spegne in due centesimi di secondo appena si capisce che non partirà: nelle
-  prove con linee lente, quattro volte su cinque prima che sia finito.
+  soffio del braccio, la vibrazione e la scritta arrivano una volta sola. Se per il server la mossa era un'altra, si sente l'annuncio giusto e si legge
+  la scritta giusta, al posto di quelli sbagliati. Se il server non la fa partire, l'annuncio si spegne in due centesimi di secondo appena si capisce che
+  non partirà: nelle prove con linee lente, ferme a tratti o cadute, tre volte su quattro prima che sia finito. Quello della mossa che viene dopo non si tocca.
 - Quando la mossa arriva, il colpo viene dal lato della mano che l'ha tirata e ha intorno la sala, come ogni altro pugno. Prima stava in mezzo e senza
   eco, e sembrava appoggiato sopra la scena. La forza è quella di prima, entro mezzo decibel. Quello che tira l'altro viene dal lato opposto: il
   soffio, il colpo che arriva o che finisce sulla guardia, e i colpi di una mossa finale.
