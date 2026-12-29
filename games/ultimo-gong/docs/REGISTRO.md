@@ -215,7 +215,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 
 ## Provato
 
-- 1517 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- 1534 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
 - `.github/workflows/oath-tests.yml` farà girare le stesse prove su una macchina pulita di GitHub, a ogni push sul ramo di lavoro. Lì non è ancora mai partito. L'abbiamo provato qui, su
   un'imitazione: una copia nuova con un solo commit, un utente senza privilegi, la sua cartella vuota, niente rete durante le prove. 87 file, tutte le prove passate, nessuna saltata.
 - Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
@@ -230,8 +230,8 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   Un incontro dal vivo contro un secondo telefono finto, fino al KO: della carriera non compare e non cambia niente.
 - Dopo le correzioni dei due controlli e l'unione con le parti di prima, in Chromium, in verticale, in orizzontale e su uno schermo piccolo (320x568): le Monete che
   arrivano sulla prima pagina, e due telefoni finti con la linea che cade, le note, le pagine aperte, le parole dei colpi e il telefono girato. La linea che cade
-  proprio mentre uno si rialza, cade, è contato fino a dieci o finisce l'angolo, e la pagina ricaricata durante il conto, sono provate col ring vero, senza
-  disegnarlo. Mai con due telefoni veri.
+  proprio mentre uno si rialza, o quando comincia o finisce l'angolo, è provata anche lì, in verticale; e così chi va giù con la linea caduta e ritrova il suo conto.
+  Il conto fino a dieci e la pagina ricaricata durante il conto sono provati col ring vero, senza disegnarlo. Mai con due telefoni veri.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
 - I pulsanti del gioco premuti da prove automatiche in Chrome (711 pressioni, in verticale e in orizzontale): nessun errore.
@@ -351,6 +351,10 @@ Un controllo fatto con due pagine vere e con un telefono modificato ha trovato d
 (`tests/caught.test.mjs` è nuova):
 
 - quello che si dice mentre la linea è giù (rivincita, scelta all'angolo, ring pronto) non va più perso, e chi torna vede lo stesso momento dell'amico;
+- incontri giocati a caso, con le linee che cadono e le pagine ricaricate nei momenti più strani, hanno trovato altri quattro guasti, corretti. Se la linea cadeva a
+  tutti e due quasi insieme, uno poteva restare fermo ad aspettare l'altro, che era già tornato e intanto lo colpiva. Chi aveva la linea giù mentre l'ospite se ne
+  andava non lo sapeva. I secondi dell'angolo correvano per chi restava. La scena del conteggio poteva restare a incontro ripreso, o all'angolo;
+- quegli incontri a caso adesso sono una prova del gioco, `tests/storm.test.mjs`: sei serate a ogni giro, e quante se ne vogliono con `STORM=1-200`;
 - la nota sull'amico che manca non copre più la pausa e la domanda; chi viene messo giù con una pagina aperta la vede chiudersi;
 - le parole di un colpo vanno all'angolo giusto;
 - quattro modi di barare chiusi: guardia alzata e abbassata senza sosta, rialzata a raffica, pugni cambiati a metà, messaggi ripetuti. Vedi [prova di rete](OATH-RETE.md);
