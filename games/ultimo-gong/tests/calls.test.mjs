@@ -49,6 +49,17 @@ test('it is heard when the move starts, once for a series too, in the place of t
   const air = (e) => heard([{ ev: 'punch', type: 'hook', side: 'L', hit: 0.26, ...e }]).find(([n]) => n === 'whoosh')[1].v; for (const who of ['p', 'f']) { assert.equal(air({ who, move: 'banderuola' }), air({ who }) / 2, 'the air of the arm, that all punches have, steps back while the call says which one this is'); assert.equal(air({ who, move: 'grandine', i: 1 }), air({ who }), 'the other blows of a series have nothing to say over it'); }
 });
 
+test('when it lands it has the place and the hall that every other blow has, and it is as loud as when it had none; whatever comes from the other boxer comes from the other side, as he stands in front', () => {
+  for (const id of ALL) for (const [turn, by] of [[(e) => e, 'p'], [mirrorEvent, 'f']]) {
+    const log = heard(thrown(id), turn).filter((x) => x[2].ev === 'hit' && x[2].move), [crash, blow] = log, e = crash[2], [n, how] = moveSound(id); assert.deepEqual(log.map(([k]) => k), ['crush', n], id); assert.equal(e.by, by);
+    const [[, plain]] = heard([{ ...e, move: undefined }]); assert.ok(plain.pan && plain.room); for (const [k, q] of log) assert.deepEqual([q.pan, q.room], [plain.pan, plain.room], `${id}, ${by}, ${k}: where a blow of that hand is, and as much of the hall`);
+    const was = sum([['crush', { v: 0.6, r: 1.15 }], [n, { v: n === 'body' ? 0.9 : 0.6, r: how.r }]].map((x) => Math.max(...strong(x)))), now = sum(log.map((x) => Math.max(...strong(x)))); assert.ok(Math.abs(now - was) < 0.5, `${id}: ${now.toFixed(2)} dB, and before it had a place ${was.toFixed(2)}`);
+  }
+  // The air of the arm, the blow that lands, the one that the gloves stop, one of a finishing move: all from the side of the hand, that for whoever stands in front is the other one.
+  for (const by of ['p', 'f']) for (const side of ['L', 'R']) for (const type of ['straight', 'hook', 'upper', 'body']) { const e = { type, side, body: type === 'body' }, at = { ...e, who: by === 'p' ? 'f' : 'p', by }, want = (side === 'L') === (by === 'p') ? -1 : 1;
+    for (const x of [{ ev: 'punch', ...e, who: by, hit: 0.2 }, { ev: 'hit', ...at, power: 0.6 }, { ...at, ev: 'block', by: undefined, power: 6 }, { ev: 'hit', ...at, move: 'gong', beat: 1, power: 0.72 }]) { const [[n, q]] = heard([x]); assert.ok(['whoosh', 'block', 'heavy', 'hook', 'upper', 'body'].includes(n)); assert.equal(Math.sign(q.pan), want, `${n}: the ${side === 'L' ? 'left' : 'right'} hand of ${by === 'p' ? 'mine' : 'his'}`); } }
+});
+
 test('in a live fight each of the two phones hears it: the one who throws it as his own, the other one as a warning', () => {
   for (const id of ALL) { const ev = thrown(id), at = calls(heard(ev, hearsay)), there = calls(heard(ev, (e) => hearsay(mirrorEvent(e)))); assert.deepEqual([at.length, there.length], [1, 1], id); assert.equal(at[0][0], there[0][0]); assert.ok(at[0][1].v > there[0][1].v); assert.ok(at[0][1].in > 0 && at[0][1].in === there[0][1].in, `${id}: the other phone knows how long there is`); }
 });

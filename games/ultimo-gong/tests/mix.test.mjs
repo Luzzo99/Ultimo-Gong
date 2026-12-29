@@ -4,7 +4,7 @@ import { apart, cook, lufs, phone, print, strokes, thirds } from './ear.mjs';
 import { tape } from './mix.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const { recipes, SONGS } = await import('../web/src/audio.js'), LIST = recipes(), MADE = {}; for (const j of LIST) if (!/^(n_|a_|u_)/.test(j.name)) (MADE[j.name] ||= []).push(cook(j));
+const { recipes } = await import('../web/src/audio.js'), { moveSound, RingApp } = await import('../web/src/app-ring.js'), LIST = recipes(), MADE = {}; for (const j of LIST) if (!/^(n_|a_|u_)/.test(j.name)) (MADE[j.name] ||= []).push(cook(j));
 const some = (re) => Object.entries(MADE).filter(([n]) => re.test(n)).flatMap(([name, l]) => l.map((o) => ({ name, o }))), dB = (k) => 20 * Math.log10(k), one = (name) => MADE[name][0];
 /** One speaker for both sides. */
 const small = ([l, r], sr) => phone({ a: Float64Array.from(l, (x, i) => (x + r[i]) / 2), sr }), round = (song, heat, hype, sec = 4) => tape(sec, some(/^(i_|m\d|c_murmur)/), (S, at) => { S.heat = S.target = heat; S.music(song, heat); S.crowd.gain.value = 0.10 + hype * 0.55; for (let t = 0; t < sec; t += 0.04) { at(t); S.tickSong(); } }, { rate: 22050, before: true }).dry;
@@ -20,4 +20,11 @@ test('it is still a heart: two soft beats, that swell and do not knock, far from
   const first = ({ a, sr }, sec) => { const w = Math.round(sr * 0.002), l = []; for (let i = 0; i + w <= sr * 0.1; i += w) { let e = 0; for (let k = 0; k < w; k++) e += a[i + k] ** 2; l.push(e); } return 10 * Math.log10(l.slice(0, Math.round(sec / 0.002)).reduce((m, x) => Math.max(m, x), 1e-12) / Math.max(...l)); };
   const knocks = ['block', 'tock', 'jab', 'press', 'body'].map((n) => first(phone(one(n)), 0.002)); assert.ok(first(h, 0.002) < -12 && first(h, 0.008) < -3 && Math.min(...knocks) > -6, `the beginning of it is ${first(h, 0.002).toFixed(1)} dB under its top, that of a knock ${knocks.map((x) => x.toFixed(1))}`);
   const P = (n) => MADE[n].map((o) => print(phone(o))), least = P('hook').flatMap((x) => P('upper').map((y) => apart(x, y))).reduce((s, x, _, l) => s + x / l.length, 0); for (const n of ['call_body', 'block']) for (const x of P(n)) { const d = apart(P('heart')[0], x); assert.ok(d > least + 6, `${n}: ${d.toFixed(1)} dB; a hook and an uppercut that land: ${least.toFixed(1)}`); }
+});
+test('a special move that lands, with its place and the hall around it, comes out of the loudspeaker as loud as when it had neither; my left hand on the left, his on the right', () => {
+  const blows = some(/^(crush|heavy|hook|upper|body|jab)$/), rate = 22050, ear = (a, sec = 0.4) => 10 ** (lufs({ a, sr: rate }, sec) / 10), loud = ([l, r]) => 10 * Math.log10(ear(l) + ear(r));
+  for (const [id, type] of [['stoccata', 'straight'], ['risacca', 'hook'], ['chiavistello', 'upper'], ['cardine', 'body'], ['grandine', 'hook']]) {
+    const [n, { r }] = moveSound(id), was = loud(tape(0.6, blows, (S) => { S.play('crush', { v: 0.6, r: 1.15 }); S.play(n, { v: n === 'body' ? 0.9 : 0.6, r }); }, { rate }));
+    for (const by of ['p', 'f']) { const T = tape(0.6, blows, (S) => RingApp.thumped.call({ sound: S }, { ev: 'hit', who: by === 'p' ? 'f' : 'p', by, type, side: 'L', move: id, power: 0.75, body: type === 'body' }), { rate }), now = loud(T), way = 10 * Math.log10(ear(T[1]) / ear(T[0])); assert.ok(Math.abs(now - was) < 0.5, `${id}: ${now.toFixed(2)} dB, before ${was.toFixed(2)}`); assert.ok(by === 'p' ? way < -1 : way > 1, `${id}, ${by}: ${way.toFixed(1)} dB more on the right`); }
+  }
 });
