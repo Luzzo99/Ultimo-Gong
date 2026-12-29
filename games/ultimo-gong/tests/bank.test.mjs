@@ -1,5 +1,6 @@
 // The pages where money is spoken of, without a browser: what is written of a price, of a purchase and of an order, and what is said when something between the page, the store and the server goes wrong. The till itself is in till.test.mjs, the
 // whole way with the two stores in ends.test.mjs.
+import fs from 'node:fs';
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import './three.mjs';
@@ -66,4 +67,10 @@ test('a move that the shop of the career sells too says so, and for how much tod
   for (const x of WARES) for (const by of ['coins', 'gems', 'eur']) if (w.M.price(x)?.[by] && !w.M.mine(x)) { const h = sheet(x, by), it = both.includes(x); assert.equal(h.includes(says(x)[0] || 'Nel negozio della carriera'), it, `${x.id} for ${by}`); n += it; } assert.ok(n > both.length * 2, `${n} sheets`);
   const c = ware('wm_maroso'), at = (extra) => { as(extra); return says(c)[0]; }, far = { beaten: FOES.map((f) => f.id), belt: true, won: ['eu-title', 'me-title', 'us-title'] }; assert.equal(at(far), 'Nel negozio della carriera costa 15.000 Monete o 300 gemme, e vale solo lì.', 'he is there already'); w.acc.app.career.s.eco.offer = 'maroso'; assert.equal(says(c)[0], 'Nel negozio della carriera costa 12.000 Monete o 240 gemme, e vale solo lì.', 'the offer of the week'); ECO.off.push('maroso'); assert.deepEqual(says(c), [], 'not for sale there now'); ECO.off.pop();
   const mine = w.M.mine; w.M.mine = () => true; assert.equal(at(far), undefined, 'it is his already'); w.M.mine = mine; as({ ...far, eco: { learnt: ['maroso'] } }); assert.deepEqual(says(c), []); assert.ok(w.M.lore(c).includes(M.known), 'he knows it already: he is told that instead');
+});
+
+test('the two answers to «Compri?» stand side by side on a phone that lies down too: whoever sees «Paga» sees «Non ora»', () => { // the older sheets of the account give «shut» and «yes» a place of their own in their grid: in the rows of the shop it sent «Non ora» under «Paga», and under the edge
+  const css = ['gym', 'market'].map((f) => fs.readFileSync(new URL(`../web/css/${f}.css`, import.meta.url), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, ''), rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), m[2]]), weight = (s) => s.match(/\.[\w-]+|\[[^\]]*\]|:(?!is|not|has|where)[\w-]+/g).length;
+  const sent = rules.filter(([s, how]) => s.startsWith('.modal.online') && s.includes('[data-v=') && how.includes('grid-area')), back = rules.find(([s, how]) => s.split(',').some((x) => x.trim() === '.modal.online.mk .ways .btn') && /grid-area: auto/.test(how)); assert.ok(sent.length >= 2); assert.ok(back, 'in the shop they stay in their row');
+  for (const [s] of sent) assert.ok(weight('.modal.online.mk .ways .btn') > weight(s), s);
 });
