@@ -49,11 +49,12 @@ nessuno la indovina. «Con aggiunte», accanto al nome di una licenza, vuol dire
 
 Quello che i file da soli non provano. Finché una riga resta qui, non dire che le licenze sono a posto.
 
-1. **Le licenze delle librerie delle app.** Nessuno le ha ancora lette sui pacchetti che finiscono davvero nelle app: nella pagina del gioco oggi c'è solo il nome di quelle scritte nel progetto. Le leggeranno le macchine di GitHub la prossima volta che costruiscono le due app: il programma che lo fa è pronto e provato qui, con pacchetti finti e con librerie libere vere, non
-   ancora con quelle di Google per Android.
+1. **Le licenze delle librerie delle app.** Nessuno le ha ancora lette sui pacchetti che finiscono davvero nelle app: nella pagina del gioco oggi c'è solo il nome di quelle scritte nel progetto. Le leggeranno le macchine di GitHub la prossima volta che costruiscono le due app: il programma che lo fa è pronto e provato qui, con pacchetti finti, con librerie libere vere e con i file veri dei pacchetti dell'app
+   per iPhone, non ancora con quelle di Google per Android.
    Il punto si chiude quando le macchine hanno risposto, la pagina è scritta e a nessuna libreria manca la licenza o il testo che quella licenza chiede di portare con sé: `tests/licences.test.mjs` diventa rosso se si chiude prima, e anche se resta aperto dopo. Il testo va nella pagina perché in `android/app/build.gradle.kts` la riga `packaging` lo toglie dall'app.
    A memoria, e non è una prova, quelle di Google per annunci, consenso, acquisti e servizi non sono licenze libere ma accordi tra Google e chi pubblica l'app, cioè tu: quando la pagina ne avrà l'indirizzo, **LEGGILE**. Un pacchetto per iPhone può anche dichiarare una licenza libera e avere dentro
-   una libreria di Google già compilata, con altre condizioni: il programma dice quali pacchetti sono fatti così.
+   una libreria di Google già compilata, con altre condizioni: il programma dice quali pacchetti sono fatti così. Nell'app costruita il 28 dicembre erano quattro, e per due è proprio così: i pacchetti degli annunci e del consenso dichiarano Apache 2.0, ma nella scheda della libreria che c'è dentro
+   Google scrive solo «Copyright Google LLC».
 2. **Le fotografie della pelle.** Sono di persone vere. Che siano CC0 lo dicono il pacchetto usato e il programma MakeHuman; la pagina originale da qui non si apre: **CONTROLLA** su `www.makehumancommunity.org`, alla voce sulla licenza. CC0 riguarda il diritto d'autore: del consenso di chi è stato fotografato non abbiamo trovato niente di scritto. Neanche la copia esatta
    dei dati del corpo è annotata: `tools/mh.py` dice solo da dove prenderli.
 3. **Il nome Oath of the Ring.** Nessuno ha ancora cercato nei registri dei marchi (EUIPO, UIBM).
