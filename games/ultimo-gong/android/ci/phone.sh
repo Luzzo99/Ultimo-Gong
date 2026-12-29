@@ -1,8 +1,9 @@
 #!/bin/bash
-# phone.sh <api> game|notice: makes an emulator with the tools of the Android SDK, waits until it is awake, and gives it to emulator.sh; where the game can be played, to proof.sh too. From the android folder.
+# phone.sh <api> game|notice|ads: makes an emulator with the tools of the Android SDK, waits until it is awake, and gives it to emulator.sh; where the game can be played, to proof.sh too. ads: a phone with the services of Google, for its test adverts. From the android folder.
 # The tools are Google's own, already on the machine: no action of other people in between.
 set -uo pipefail
-api=${1:?the level of the system}; expect=${2:?game or notice}; 
+SECONDS=${SPENT:-0} # of the job: a second phone (see below) goes on counting
+api=${1:?the level of the system}; expect=${2:?game, notice or ads}; 
 tools=${ANDROID_HOME:?}/cmdline-tools/latest/bin; adb=$ANDROID_HOME/platform-tools/adb; export ANDROID_AVD_HOME=$HOME/.android/avd; export PATH=$PATH:$ANDROID_HOME/platform-tools
 say() { echo "::error::Emulator, API $api: $*"; exit 1; }
 mkdir -p "$ANDROID_AVD_HOME" log
@@ -31,8 +32,11 @@ wake() {
 }
 
 # The plain system first: without the services of Google, that keep four processors busy for minutes, it is a much lighter phone. Not every version has it. Then the same with a small old screen and the other way to draw, then with the services.
+ways=("default pixel_6 swiftshader_indirect 360" "default Nexus_5 swiftshader 360" "google_apis Nexus_5 swiftshader_indirect 480")
+# The test adverts are looked for on a phone that has the services of Google, as every real one has. It is heavier, and nothing else would do.
+[ "$expect" != ads ] || ways=("google_apis pixel_6 swiftshader_indirect 480" "google_apis Nexus_5 swiftshader 480")
 ok=
-for way in "default pixel_6 swiftshader_indirect 360" "default Nexus_5 swiftshader 360" "google_apis Nexus_5 swiftshader_indirect 480"; do
+for way in "${ways[@]}"; do
   set -- $way; wake "$1" "${2/Nexus_5/Nexus 5}" "$3" "$4" && { ok=1; break; }; echo "::warning::Emulator, API $api ($way): $why"
 done
 [ -n "$ok" ] || say "it never woke up; the last time: $why"
@@ -42,7 +46,15 @@ timeout 60 "$adb" shell settings put global hide_error_dialogs 1
 # Here there is no graphics card: one point in sixteen of a real screen, and the page keeps the width of a phone (411).
 timeout 60 "$adb" shell wm size 288x640; timeout 60 "$adb" shell wm density 112
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do timeout 60 "$adb" shell settings put global $s 0; done
-bash ci/emulator.sh "$expect"; whole=$?; shrunk=0
+bash ci/emulator.sh "$expect" $((2400 - SECONDS)); whole=$?; shrunk=0 # the seconds are only for the adverts: what is left of the 45 minutes of their job, with some room before and after
+# 9: the phone has stopped in the middle, or it has closed by itself, or something on it waits for ever (see hear and short in emulator.sh). Early enough, everything begins again on a new one, and only once: the page alone takes six minutes to open.
+if [ $whole = 9 ]; then
+  kill -0 $phone 2> /dev/null || { wait $phone; code=$?; phone=; echo "::warning::Emulator, API $api: it closed by itself with the code $code$([ $code -le 128 ] || echo ", the signal $((code - 128))"). It wrote: $(tail -n 3 "$(ls -t log/emulator-*.txt | head -1)" | tr '\n' ' ' | cut -c1-600 | sed 's/%/%25/g')"; }
+  no=; [ -z "${SPENT:-}" ] || no="and it was the second one"; [ $SECONDS -lt 1200 ] || no="and it was too late to begin again on another one"
+  [ -z "$no" ] || say "the test had stopped talking, or its phone was gone (see the warning above), $no: what was not seen says nothing of the adverts"
+  echo "::warning::Emulator, API $api: after $SECONDS s it is put out, and everything begins again on a new one. What there was is in log/stopped-$SECONDS"; put_out; timeout 10 "$adb" kill-server
+  there=log/stopped-$SECONDS; mkdir -p "$there"; mv out log/*.txt "$there/"; SPENT=$SECONDS exec bash ci/phone.sh "$api" "$expect"
+fi
 # On the same phone, the app as R8 leaves it, with what is left of the 45 minutes of the job of GitHub. It takes about half of what has gone until here (353 s after 671): past 1500 it could be cut in the middle, so it stays shut, and that is said. It is time that is missing and not a fault: the other app, the one that goes to the owner, has been tried all the same.
 if [ "$expect" = game ]; then
   if [ $SECONDS -lt 1500 ]; then left=$((2500 - SECONDS)); LIMIT=$left timeout $left bash ci/proof.sh; shrunk=$?; [ $shrunk != 124 ] || echo "::error::The shrunk app was stopped after $left s"
