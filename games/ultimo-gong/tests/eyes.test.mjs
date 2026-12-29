@@ -158,6 +158,10 @@ test('a message, a label, a card, a hint: each in its place and in its size', ()
   for (const who of ['.tapon', '.skip']) assert.match(of(390, 844, [who], 'background') || '', /#[0-9a-f]{6}/, `${who}: words over the ring have a ground of their own, and the line that divides the two hands does not cross them`);
   assert.equal(of(390, 844, ['.ses5 .grow > b'], 'display'), 'none', 'the same words are in the heading'); assert.ok(parseFloat(of(390, 844, ['.pk:not(:has(small))'], 'min-height')) < parseFloat(of(390, 844, ['.pk'], 'min-height')), 'a card without a name keeps no empty line for it');
 });
+test('the list of the first page on a standing tablet takes as much of the page as on a phone: no boot is left alone beside it, under the red board', () => {
+  // The camera frames a tablet as it does a phone: he stands on the line between the middle and two thirds of the page, and the list of 768 points ended at 47%.
+  const share = (W, H) => px(of(W, H, ['.home'], '--w'), W, H) / W; for (const [W, H] of [...STANDING, ...TABLETS.filter(([W, H]) => H > W), [1024, 1366]]) assert.ok(share(W, H) > 0.54 && share(W, H) < 0.78, `${W} by ${H}: ${share(W, H).toFixed(2)}`);
+});
 test('what has to be touched or read is in sight, at the smallest sizes too', () => {
   const last = '.modal.online.mk .sheet > :is(.ways, .btn):last-child', cut = (v) => parseFloat(v);
   for (const [W, H] of [...STANDING, ...LYING, ...TABLETS]) {
