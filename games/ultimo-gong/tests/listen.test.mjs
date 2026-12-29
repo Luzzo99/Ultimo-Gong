@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import './three.mjs';
-import { AAC, AFTER, AGAIN, BEFORE, LEFT_OUT, FILMS, LEAD, MOST, SAME, SHORT, WORDS, acts, cards, lay, lit, looks, measure, piece, said, shape, spot, tapes } from '../tools/listen.mjs';
+import { AAC, AFTER, AGAIN, BEFORE, LEFT_OUT, FILMS, LEAD, MOST, SAME, SHORT, WORDS, acts, cards, lay, lit, looks, measure, piece, said, shape, spot, stops, tapes } from '../tools/listen.mjs';
 import { db, join, RATE, reel, src } from '../tools/film.mjs';
 import { FPS } from '../tools/film_shots.mjs';
 import { CAREER } from '../tools/shoot.mjs';
@@ -39,6 +39,7 @@ test('all the sounds: an instrument that has no card, because it is heard in the
   const node = () => new Proxy({ connect: (n) => n, disconnect() {}, stop() {}, start() { const n = this.buffer.name; if (n) (struck.get(n) || struck.set(n, new Set()).get(n)).add(card); } }, { get: (t, k) => (k in t ? t[k] : (t[k] = knob())) }), c = new Proxy({ currentTime: 0, sampleRate: RATE, state: 'running', destination: node(), createBuffer: (ch, n, sr) => ({ duration: n / sr, getChannelData: () => new Float32Array(n) }) }, { get: (t, k) => t[k] ?? (/^create/.test(k) ? node : undefined) });
   const S = new Sound(); for (const n of made) S.buf[n] = [{ name: n, duration: 1.5 }]; S.ctx = c;
   for (const { n, song, heat, step, sec } of all.filter((x) => x.song)) { card = n; c.currentTime = 0; S.night = new S.night.constructor(S); S.wire(c, c.destination); S.want = S.song = song; S.heat = S.target = heat; S.next = 0.25; S.night.turn(null, song, 0.25, 0); S.step = step; for (let t = 0; t < sec - 0.6; t += 0.04) { c.currentTime = 0.25 + t; S.tickSong(); } } // what comes in its last moments goes away with it
+  for (const { say, sec } of all.filter((x) => x.song)) { const l = stops(sec); assert.ok(l[0] === 0 && l.at(-1) > sec - 0.05 && Math.ceil(((0.25 + l.at(-1)) * RATE) / 128) * 128 < Math.round((0.25 + sec) * RATE), `${say}: a stop at the very end never comes, and the film is never made`); }
   const band = made.filter((n) => LEFT_OUT[0][0].test(n)); assert.ok(band.length > 40); assert.deepEqual(band.filter((n) => !struck.has(n)), []);
 });
 test('all the sounds: every moment of a fight that has a sound is on a card, or it is said on which card that sound is', () => {

@@ -198,18 +198,20 @@ async function record(browser, address, list, K, late, say) {
     return bad;
   } finally { await shut(); }
 }
+/** When a piece of music is stopped for a moment while it is recorded, for the band to put down what comes next: every four hundredths of a second, and never at its very end, where the recorder would wait for ever. */
+export const stops = (sec) => Array.from({ length: Math.ceil(sec / 0.04 - 1e-6) }, (_, i) => i * 0.04);
 /** Pieces of music, each from the sixteenth where it has something to say, by the class of the game with the volumes that it is born with, that are those of a new phone: in an empty page, a tape for each. */
 async function songs(browser, address, list) {
   const p = await (await browser.newContext({ serviceWorkers: 'block' })).newPage(), out = [];
   try {
     await p.goto(`${address}film`); await p.setContent(/<script type="importmap">.*?<\/script>/s.exec(fs.readFileSync(path.join(WEB, 'index.html'), 'utf8'))[0]);
     await p.evaluate(async () => { const { Sound } = await import('/src/audio.js'); let s = 56; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; const S = (window.__S = new Sound()); await new Promise((r) => { S.onready = r; S.prepare(); }); });
-    for (const { song, heat, step, sec } of list) out.push(Buffer.from(await p.evaluate(async ([song, heat, step, sec, RATE]) => {
+    for (const { song, heat, step, sec } of list) out.push(Buffer.from(await p.evaluate(async ([song, heat, step, sec, RATE, at]) => {
       const S = window.__S, PRE = 0.25, c = new OfflineAudioContext(2, Math.round((PRE + sec) * RATE), RATE); Object.defineProperty(c, 'state', { get: () => 'running' }); S.ctx = c; if (S.raw.length) for (const [n, o] of S.raw.splice(0)) { S.ctx = c; if (n === 'c_murmur') continue; S.put(n, o); }
       S.night = new S.night.constructor(S); S.wire(c, c.destination); S.want = S.song = song; S.heat = S.target = heat; S.next = PRE; S.night.turn(null, song, PRE, 0); S.step = step;
-      const stops = []; for (let t = 0; t < sec; t += 0.04) stops.push(c.suspend(PRE + t)); S.tickSong(); const tape = c.startRendering(); for (const here of stops) { await here; S.tickSong(); c.resume(); }
+      const stops = at.map((t) => c.suspend(PRE + t)); S.tickSong(); const tape = c.startRendering(); for (const here of stops) { await here; S.tickSong(); c.resume(); }
       const b = await tape, L = b.getChannelData(0).subarray(PRE * RATE), R = b.getChannelData(1).subarray(PRE * RATE), o = new Float32Array(L.length * 2); for (let i = 0; i < L.length; i++) { o[i * 2] = L[i]; o[i * 2 + 1] = R[i]; } const u = new Uint8Array(o.buffer); let z = ''; for (let i = 0; i < u.length; i += 32768) z += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(z);
-    }, [song, heat, step, sec, RATE]), 'base64')); return out;
+    }, [song, heat, step, sec, RATE, stops(sec)]), 'base64')); return out;
   } finally { await p.context().close(); }
 }
 
