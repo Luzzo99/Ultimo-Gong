@@ -174,7 +174,7 @@ test('back from another app: the page of before, or the one that has been opened
     for (const [n, page, more] of [[6, id, '\nwhile nobody was waiting for it | the page has started again'], [7, done.slice(5), '']]) { assert.equal(next.ask('still', n, page), 'wait\nit has to stay so'); next.rest(1.1); assert.equal(next.ask('still', n, page), done + more, 'for a photograph any page will do, and one has to know which it was'); assert.equal(next.ask('faults', n + 2, page), `${done}\nfaults that the page has kept | none${more}`); }
   }
   assert.match(REHEARSAL, /if page\.isEmpty \|\| step == "back" \|\| step == "pause" \{\n +page = String\(answer\[0\]\.dropFirst\(5\)\)\n +stopped = 0\n/); const view = read('UltimoGong/GameViewController.swift');
-  assert.match(view, /func webViewWebContentProcessDidTerminate\([^\n]*\n[^\n]*\n +#if DEBUG\n +rehearsal\?\.stopped \+= 1\n +#endif\n/); assert.match(view, /said\("hello"\)\n +pageIsHere\(\)\n/, 'the hello of the one that has taken its place says that it is here too');
+  assert.match(view, /func webViewWebContentProcessDidTerminate\([^\n]*\n(?:(?![^\n]*\breturn\b)[^\n]*\n)* +#if DEBUG\n +rehearsal\?\.stopped \+= 1\n +#endif\n/, 'each time is counted, before anything goes back'); assert.match(view, /said\("hello"\)\n +pageIsHere\(\)\n/, 'the hello of the one that has taken its place says that it is here too');
 });
 
 test('back from another app in the middle of a fight: it is stopped on its page, its clock stands, and fifteen seconds later it is still so', () => {
