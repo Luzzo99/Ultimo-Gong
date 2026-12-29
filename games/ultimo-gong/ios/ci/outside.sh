@@ -51,7 +51,7 @@ try() {
     -parallel-testing-enabled NO "-only-testing:UltimoGongUITests/$test" -resultBundlePath "$out/$part.xcresult" $flags > "$log" 2>&1
 }
 # It has failed before the app had said a word, because the copy of before could not be closed, or this one or the test itself opened: it is not of the app that this speaks.
-busy='Failed to (terminate|launch|install or launch) '
+busy='Failed to (terminate|launch|install or launch|create a bundle instance) ' # the last one: the simulator had thrown the tests away while it was opening them
 early() { grep -qE "$busy" "$log" && ! grep -qE ': (hello|here|done\.[a-z]+) after [0-9]+ s$' "$log"; }
 line() { sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }'; }
 
