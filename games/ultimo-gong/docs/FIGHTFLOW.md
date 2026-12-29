@@ -161,12 +161,18 @@ annuncia con un suono suo, che finisce prima del colpo. **Il suono dice che cosa
   opposto, perché ti sta di fronte. Oggi succede solo nell'incontro dal vivo: gli avversari guidati dal gioco non hanno mosse speciali.
 - Una serie si annuncia una volta sola, al primo colpo. Se una mossa riparte subito, il suo annuncio prende il posto di quello di prima.
 - In palestra è lo stesso: nei round con un compagno e nella lezione in cui Ada insegna la mossa speciale.
-- Dal vivo il telefono di chi tira fa partire la mossa subito, senza aspettare il server, e qualche volta il server la fa ripartire: l'annuncio si
-  sente una volta sola. Se per il server la mossa era un'altra, si sente anche l'annuncio giusto, al posto di quello sbagliato.
+- Dal vivo il telefono di chi tira fa partire la mossa subito, senza aspettare il server, e qualche volta il server la fa ripartire: l'annuncio, il
+  soffio del braccio, la vibrazione e la scritta arrivano una volta sola. Se per il server la mossa era un'altra, si sente l'annuncio giusto e si legge
+  la scritta giusta, al posto di quelli sbagliati. Se il server non la fa partire, l'annuncio si spegne in due centesimi di secondo appena si capisce che
+  non partirà: nelle prove con linee lente, ferme a tratti o cadute, tre volte su quattro prima che sia finito. Quello della mossa che viene dopo non si tocca.
+- Quando la mossa arriva, il colpo viene dal lato della mano che l'ha tirata e ha intorno la sala, come ogni altro pugno. Prima stava in mezzo e senza
+  eco, e sembrava appoggiato sopra la scena. La forza è quella di prima, entro mezzo decibel. Quello che tira l'altro viene dal lato opposto: il
+  soffio, il colpo che arriva o che finisce sulla guardia, e i colpi di una mossa finale.
 - Con un pugile più veloce il colpo arriva prima, e l'annuncio va più svelto: finisce sempre in tempo.
 - Una mossa finale tiene il suono che aveva. Sotto, piano, c'è l'annuncio del suo ultimo colpo: serve perché il suono grande si sente solo
-  dopo mezzo secondo. Il colpo firma ha soltanto il suo.
-- Il soffio che accompagna ogni pugno, sotto un annuncio, scende a metà. Gli altri suoni non sono cambiati.
+  dopo mezzo secondo. Il colpo firma ha soltanto il suo. All'ultimo colpo partono insieme quattro o cinque suoni grandi: il totale andava per un attimo
+  oltre il massimo, adesso si ferma poco sotto.
+- Il soffio che accompagna ogni pugno, sotto un annuncio, scende a metà.
 - Li fa il programma, senza registrazioni. Seguono il volume **Effetti**: a zero non si sentono.
 
 Le misure valgono per Chromium, il motore di Chrome e dell'app Android. Sono fatte sui suoni come escono dal gioco, e poi di nuovo senza tutto
@@ -194,7 +200,8 @@ veloce anche 0,12: chi la riceve capisce che mossa è, ma quasi mai fa in tempo 
 | `web/src/specials.js` | Numeri, condizioni e sblocchi di mosse e finali; quale mossa risponde (`SLOTS`, `arrange`) |
 | `web/src/owned.js` | Che cosa si è comprato online, ricordato sul telefono |
 | `web/src/signs.js`, `fx.js` | Famiglia, colore e misura del segno di ogni mossa, letti anche da suoni, pagine e negozio; il disegno nel ring |
-| `web/src/audio.js`, `app-ring.js` | I cinque annunci (`CALLS`); la tabella che dà a ogni famiglia il suo annuncio e il suo colpo (`FAMILY`) |
+| `web/src/audio.js`, `app-ring.js` | I cinque annunci (`CALLS`); la tabella che dà a ogni famiglia il suo annuncio e il suo colpo (`FAMILY`); da che lato viene un colpo (`sideOf`) |
+| `web/src/netmatch.js` | Dal vivo: ogni inizio si dice una volta sola, e quello di una mossa che non parte si ritira |
 | `web/src/sim.js` | Le regole: quando si può, quanto costa, come fallisce |
 | `web/src/poses.js`, `anim.js` | Animazioni proprie di ogni mossa |
 | `web/src/bout.js` | Inquadrature, luci, rallentatore |

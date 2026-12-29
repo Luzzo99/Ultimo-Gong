@@ -52,7 +52,7 @@ import { knobs, parseSigns, printSigns, REACH, rest } from './thumbs.js';
 import { Steps } from './steps.js';
 import { ACTIONS, bind, DEFAULT, label, parseMap, printMap, same } from './pads.js';
 import { dayOf } from './wallet.js';
-import { RingApp } from './app-ring.js';
+import { RingApp, sideOf } from './app-ring.js';
 import { CareerApp } from './app-career.js';
 
 const $ = (id) => document.getElementById(id);
@@ -776,13 +776,14 @@ export class App {
       case 'bell': this.hold();
         if (e.start) { if (this.friend.active) this.friend.bell(); S.play('bell', { room: 0.35 }); S.muffle(false); h.big(T.fight, !this.bout ? this.gym.spar.foe.nick : e.round === m.rounds && e.round > 1 ? T.last : T.round(e.round), 900, 'high bell'); if (e.round === 1 && learn) h.soon(1700, () => h.tip('slip', 1)); if (e.round === 1 && novice && !this.friend.active) h.soon(9000, () => { if (m.phase === 'fight') h.tip('pause', 1); }); } else { h.hush(); for (let i = 0; i < 3; i++) S.play('bell', { at: i * 0.27, room: 0.35 }); S.muffle(false); if (m.round < m.rounds) { this.input.release(); h.soon(1500, () => this.corner()); } }
         break;
-      case 'punch':
-        if (e.move && !e.i) { this.called(e); if (me) this.buzz('medium'); }
+      case 'punch': { let air = null, voice = null; const big = e.move && !e.i;
+        if (e.anew) this.unsaid(e); if (big) { this.called(e); if (me && !e.anew) this.buzz('medium'); } // live, told again: it is heard again, not felt; and written only if it was of another kind
         if (me && e.again && this.swish) { try { this.swish.stop(); } catch { /* it had not been heard yet, or it is over */ } } // the punch that this one takes the place of makes no sound
-        if (!e.feint) { const w = S.play('whoosh', { v: (me ? 0.24 : 0.30) * (e.move && !e.i ? 0.5 : 1), at: Math.max(0, e.hit - 0.13), pan: e.side === 'L' ? -0.15 : 0.15 }); if (me) this.swish = w; } // the air of the arm makes room for a call
-        if (e.type !== 'straight' && Math.random() < 0.5) S.play('grunt', { v: 0.16, at: Math.max(0, e.hit - 0.08), r: me ? 1.08 : 0.92 });
+        if (!e.feint) { air = S.play('whoosh', { v: (me ? 0.24 : 0.30) * (big ? 0.5 : 1), at: Math.max(0, e.hit - 0.13), pan: sideOf(e, me) * 0.15 }); if (me) this.swish = air; } // the air of the arm makes room for a call
+        if (e.type !== 'straight' && Math.random() < 0.5) voice = S.play('grunt', { v: 0.16, at: Math.max(0, e.hit - 0.08), r: me ? 1.08 : 0.92 });
+        if (me && big) this.stir = { n: e.n, all: [air, voice] };
         if (!me && novice && m.rule !== 'bare' && e.tell && !e.feint) { if (e.type === 'hook' && !e.pierce && h.tip('hook', 1)) break; if (e.type === 'body' && h.tip('guard', 2)) break; if (learn) h.tip(e.pierce ? 'pierce' : e.type === 'body' ? 'guard' : 'slip'); }
-        break;
+        break; }
       case 'dodge': S.play('swish', { v: me ? 0.30 : 0.18 }); if (e.move === 'pivot' || e.move === 'side' || e.move === 'back') S.play('squeak', { v: 0.10, at: 0.05 }); break;
       case 'loaded': if (me) { S.play('tick', { v: 0.45, r: 0.7 }); this.buzz('light'); if (novice) h.tip('load', 2); } break;
       case 'slip': if (me && e.perfect) { S.play('perfect', { v: 0.7 }); h.pop(C.dodged[e.move] || C.perfect, 'cool'); this.buzz('success'); } else if (me) this.buzz('light'); if (me && novice && !(m.p.grit >= COST && m.p.moves.length && h.tip('move', 3))) h.tip('counter', 3); break;
@@ -790,10 +791,10 @@ export class App {
       case 'ropes': S.play('swish', { v: 0.25 + Math.min(0.3, e.speed * 0.18), r: 0.6 }); S.play('body', { v: 0.12 + Math.min(0.2, e.speed * 0.1), r: 0.7 }); if (me && e.speed > 0.9) this.buzz('light'); break;
       case 'whiff': if (me && novice && e.why === 'short' && (this.shorts = (this.shorts || 0) + 1) > 1 && h.tip('far', 3)) this.shorts = 0; break;
       case 'parry': S.play('parry', { v: 0.6, room: 0.2 }); S.play('block', { v: 0.7 }); h.pop(C.parry, me ? 'cool' : 'bad sm'); this.buzz(me ? 'success' : 'light'); break;
-      case 'block': S.play('block', { v: 0.45 + Math.min(0.4, e.power * 0.03), pan: e.side === 'L' ? -0.12 : 0.12 }); if (me) this.buzz('light'); else if (learn && (this.blocked = (this.blocked || 0) + 1) > 4) { this.blocked = 0; h.tip(m.f.guardLow ? 'low' : 'covered'); } break;
+      case 'block': S.play('block', { v: 0.45 + Math.min(0.4, e.power * 0.03), pan: sideOf(e, !me) * 0.12 }); if (me) this.buzz('light'); else if (learn && (this.blocked = (this.blocked || 0) + 1) > 4) { this.blocked = 0; h.tip(m.f.guardLow ? 'low' : 'covered'); } break;
       case 'guardbreak': S.play('crush', { v: 0.7 }); h.pop(me ? C.guardP : C.guardF, me ? 'bad' : 'hot'); this.buzz('heavy'); break;
       case 'hit': {
-        const p = e.power; if (e.beat) { this.blow(e); break; } if (e.move) { S.play('crush', { v: 0.6, r: 1.15 }); this.thumped(e); S.cheer(me ? 0.5 : 0.95); this.buzz('heavy'); h.pop(T.moves[e.move].name, me ? 'bad' : 'hot', me ? '' : T.moves[e.move].did); this.landed = e.move; break; }
+        const p = e.power; if (e.beat) { this.blow(e); break; } if (e.move) { this.thumped(e); S.cheer(me ? 0.5 : 0.95); this.buzz('heavy'); h.pop(T.moves[e.move].name, me ? 'bad' : 'hot', me ? '' : T.moves[e.move].did); this.landed = e.move; break; }
         this.landed = '';
         this.thumped(e);
         if (me) { this.buzz(p > 0.5 ? 'heavy' : 'medium'); if (e.tag === 'caught') h.pop(C.caught, 'bad sm'); } else {
@@ -807,8 +808,9 @@ export class App {
       case 'stun': if (!me && this.landed) h.pop(T.moves[this.landed].name, 'hot', C.stunF); else h.pop(me ? C.stunP : C.stunF, me ? 'bad' : 'hot'); S.cheer(0.9); this.buzz('heavy'); break;
       case 'gasp': if (me) { S.play('gasp', { v: 0.6 }); h.pop(C.gasp, 'bad sm'); if (learn) h.tip('tired'); } break;
       case 'grit': if (me) { S.play('ready', { v: 0.6 }); this.buzz('success'); h.tip('grit', 3); } break;
-      case 'special': h.hush(true); if (!e.anew) S.play('power', { v: 0.8, exact: true }); h.pop(T.special, 'hot', me ? T.hud.tapNow : ''); this.buzz('medium'); break;
-      case 'finisher': h.hush(true); if (!e.anew) S.play('power', { v: 0.8, exact: true }); this.called(e, 0.6); h.pop(T.finishers[e.move].name, me ? 'hot' : 'bad'); this.buzz('medium'); break;
+      case 'special': h.hush(true); this.swells(e); if (e.anew !== 'special') h.pop(T.special, 'hot', me ? T.hud.tapNow : ''); if (!e.anew) this.buzz('medium'); break;
+      case 'finisher': h.hush(true); this.swells(e); this.called(e, 0.6); if (e.anew !== 'finisher') h.pop(T.finishers[e.move].name, me ? 'hot' : 'bad'); if (!e.anew) this.buzz('medium'); break;
+      case 'unsaid': this.unsaid(e); break; // live: a special move of mine that the server does not make begin
       case 'sealed': S.play('gong', { v: 0.35, r: 0.7, room: 0.5 }); S.muffle(true, true); S.target = 0.95; this.buzz('heavy'); break;
       case 'fizzle': S.play('swish', { v: 0.5, r: 0.7 }); if (me) h.pop(T.fizzle[e.why], 'bad sm'); break;
       case 'nospecial': if (me && (!this.shyT || performance.now() - this.shyT > 2500)) { this.shyT = performance.now(); h.pop(T.nospecial[e.why], 'bad sm'); } break;
@@ -831,7 +833,7 @@ export class App {
 
   /** One blow of a finishing move. The last one has the sound of everything. */
   blow(e) {
-    const S = this.sound, h = this.hud, me = e.who === 'p', n = FINISHERS[e.move].beats.length, last = e.beat === n, pan = e.side === 'L' ? -0.12 : 0.12;
+    const S = this.sound, h = this.hud, me = e.who === 'p', n = FINISHERS[e.move].beats.length, last = e.beat === n, pan = sideOf(e, !me) * 0.12;
     S.play(e.body ? 'body' : 'heavy', { v: 0.95, pan, room: 0.25 }); this.buzz('heavy'); if (!last) S.play('grunt', { v: 0.2, r: 0.85 });
     if (e.beat === n - 1) { S.play('whoosh', { v: 0.6, r: 0.55, at: 0.5 }); if (!me) h.pop(T.finishers[e.move].name, 'hot', T.hud.tapNow); }
     if (last) { S.muffle(false); S.play('crush', { v: 1.2, room: 0.5 }); S.play('heavy', { v: 1.1, r: 0.7, room: 0.4 }); S.play('gong', { v: 0.8, exact: true, room: 0.5, at: 0.05 }); S.cheer(1); }

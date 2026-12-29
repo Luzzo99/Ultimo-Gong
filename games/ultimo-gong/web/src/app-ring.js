@@ -17,10 +17,12 @@ const glass = (A, on) => { A.hud.root.hidden = !on; const top = globalThis.docum
 
 /** The sound of a blow that lands: to the head a hook and an uppercut are not a straight. A light one is always the same. */
 export const thump = (e) => (e.special ? 'crush' : e.body ? 'body' : e.power < 0.36 ? 'jab' : { hook: 'hook', upper: 'upper' }[e.type] || 'heavy');
+/** From which side what a hand does is heard: my left is on the left (-1), that of whoever stands in front of me on the right (1); 0 if it is of both hands. mine: the hand is mine. */
+export const sideOf = (e, mine) => (!e.side ? 0 : (e.side === 'L') === mine ? -1 : 1);
 /** What is heard of a special move, by its family: its call when it starts, which says what is coming before it comes, and its blow when it lands. [sound, how]. pan, to: from the side of the hand (1) towards the other one (-1); a hook goes round. */
 const FAMILY = {
-  straight: { call: ['call_straight', { pan: 0.2 }], blow: ['heavy', { v: 0.6, r: 1 }] }, hook: { call: ['call_hook', { pan: 0.8, to: -0.8 }], blow: ['hook', { v: 0.6, r: 0.92 }] },
-  upper: { call: ['call_upper', { pan: 0.2 }], blow: ['upper', { v: 0.6, r: 0.88 }] }, body: { call: ['call_body', { pan: 0.2 }], blow: ['body', { v: 0.9, r: 0.8 }] }, blows: { call: ['call_blows', { pan: 0.2 }], blow: ['jab', { v: 0.6, r: 0.95 }] },
+  straight: { call: ['call_straight', { pan: 0.2 }], blow: ['heavy', { v: 0.88, r: 1 }] }, hook: { call: ['call_hook', { pan: 0.8, to: -0.8 }], blow: ['hook', { v: 0.88, r: 0.92 }] },
+  upper: { call: ['call_upper', { pan: 0.2 }], blow: ['upper', { v: 0.88, r: 0.88 }] }, body: { call: ['call_body', { pan: 0.2 }], blow: ['body', { v: 1.36, r: 0.8 }] }, blows: { call: ['call_blows', { pan: 0.2 }], blow: ['jab', { v: 0.88, r: 0.95 }] },
 };
 const heard = (id) => FAMILY[familyOf(id)];
 /** The sound of a special move that starts. */
@@ -63,13 +65,20 @@ export const RingApp = {
   /** The bell is near: nobody is announced any more, and the ring has its own music. */
   near() { this.announce(''); if (this.big) this.sound.music(this.songOf(this.card, this.foe), 0.4); },
   /** A special move starts: the call of its family, from the side where the hand is (he stands in front: his left is on the right), in the time that there is before it lands. The same whoever throws it, because it is a warning too, and lower when it is not mine. One that starts
-   *  while another of the same boxer is still heard takes its place; one that a live fight makes begin again (anew, netmatch.js) has been called. A finishing move, which is of both hands, says from the middle, and softly (k), which way it will end: its own sound is not heard before half a second. */
+   *  while another of the same boxer is still heard takes its place. A finishing move, which is of both hands, says from the middle, and softly (k), which way it will end: its own sound is not heard before half a second. */
   called(e, k = 1) {
-    if (e.anew) return; const S = this.sound, me = e.who === 'p', way = !e.side ? 0 : (e.side === 'L') === me ? -1 : 1, [name, { pan, to = pan }] = moveCall(e.move), was = (this.calls ||= {}); S.drop(was[e.who]);
+    const S = this.sound, me = e.who === 'p', way = sideOf(e, me), [name, { pan, to = pan }] = moveCall(e.move), was = (this.calls ||= {}); S.drop(was[e.who]); if (me) was.n = e.n;
     was[e.who] = S.play(name, { v: (me ? 0.42 : 0.3) * k, pan: pan * way, to: to * way, room: 0.15, in: e.hit ? e.hit - 0.01 : 0 }); // the step in which it starts is of the punch already
   },
-  /** A blow that lands, as it is heard. */
-  thumped(e) { const p = e.power; if (e.move) return this.sound.play(...moveSound(e.move)); this.sound.play(thump(e), { v: Math.min(1.2, 0.55 + p * 0.55), r: 1.08 - p * 0.12, pan: e.side === 'L' ? -0.12 : 0.12, room: 0.12 + p * 0.2 }); },
+  /** The big sound of a finishing move, or of the signature punch, as it starts. */
+  swells(e) { if (e.anew) this.unsaid(e); const big = this.sound.play('power', { v: 0.8, exact: true }); if (e.who === 'p') this.stir = { n: e.n, all: [big] }; },
+  /** Live, a special move of mine does not begin after all, or it is another one (unsaid and anew, netmatch.js): its call is let down, and so is what else has been asked for it as it started (stir: the air of the arm and the voice, or the big sound of a finishing one). Its own, and not that of the one that has come after it. */
+  unsaid(e) { if (this.calls?.n === e.n) this.sound.drop(this.calls.p); if (this.stir?.n === e.n) { for (const s of this.stir.all) this.sound.drop(s); this.stir = null; } },
+  /** A blow that lands, as it is heard: from the side of the hand that has thrown it, with the hall around it. Under a special move there is the crash that they all have. (What has a side is shared between the two ears: 3 dB less than the same number from the middle.) */
+  thumped(e) {
+    const p = e.power, at = { pan: sideOf(e, e.by === 'p') * 0.12, room: 0.12 + p * 0.2 }; if (!e.move) return this.sound.play(thump(e), { v: Math.min(1.2, 0.55 + p * 0.55), r: 1.08 - p * 0.12, ...at });
+    const [name, how] = moveSound(e.move); this.sound.play('crush', { v: 0.88, r: 1.15, ...at }); this.sound.play(name, { ...how, ...at });
+  },
   /** Ten seconds to the end of a round: the wood is struck three times, once a round. */
   tenth(m) { if (m.phase !== 'fight' || m.time > 10 || m.roundTime <= 20 || this.ten === m.round) return; this.ten = m.round; for (const at of [0, 0.16, 0.32]) this.sound.play('board', { v: 0.55, r: 0.8, at, room: 0.35 }); },
 

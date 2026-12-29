@@ -26,9 +26,16 @@ function* around(sec, f, sr) {
 }
 const fade = (a) => { const n = Math.min(300, a.length >> 2); for (let i = 0; i < n; i++) a[a.length - 1 - i] *= i / n; };
 export const level = (o, peak = 0.9) => { const C = o.b ? [o.a, o.b] : [o.a]; let m = 1e-6; for (const a of C) for (const x of a) m = Math.max(m, Math.abs(x)); for (const a of C) for (let i = 0; i < a.length; i++) a[i] *= peak / m; return o; };
+/** The top of everything that is heard: up to 0.85 it goes by as it is; over that it bends, and it never gets past 0.92 (0.7 dB under the most that there is: between two samples a sound can be higher than both). */
+export const TOP = Float32Array.from({ length: 4097 }, (_, i) => { const x = i / 2048 - 1, m = Math.abs(x); return m < 0.85 ? x : Math.sign(x) * (0.92 - Math.max(0, 0.99 - m) ** 2 / 0.28); });
 
 /** Pitched-down thump: the heart of every punch. */
 function thump(lo, hi, sweep, decay) { let ph = 0; return (t) => { ph += (TAU * (lo + (hi - lo) * dec(t, sweep))) / SR; return Math.sin(ph) * dec(t, decay); }; }
+/** What the speaker of a phone gives of a beat that is too low for it: its overtones, from the third to the eighth, and the ear puts the note under them by itself. s: the sine of the beat, x. They are 0.7 sin 3x + cos 4x - sin 5x + 0.8 cos 6x + 0.55 sin 7x - 0.35 cos 8x,
+ *  written as powers of it, that cost nothing. A quarter of a turn from one another: so near they would beat together, and it would be a buzz. */
+const overtones = (s) => (((((((-44.8 * s - 35.2) * s + 64) * s + 45.6) * s - 9.6) * s - 13.6) * s - 11.2) * s + 0.95) * s + 1.45;
+/** One beat of the heart, from the second `at` on: x what is felt of it, z what a phone gives. Both come out of nothing, z slower: at once it would be a knock. */
+const beat = (x, z, sr, at, lo, hi, sweep, decay, kx, kz) => { let ph = 0; for (let i = at ? Math.floor(at * sr) + 1 : 0; i < x.length; i++) { const t = i / sr - at; ph += (TAU * (lo + (hi - lo) * Math.exp(-t / sweep))) / sr; const s = Math.sin(ph), e = Math.exp(-t / decay); x[i] += s * e * (t < 0.004 ? 0.5 - 0.5 * Math.cos((Math.PI * t) / 0.004) : 1) * kx; z[i] += overtones(s) * e * (t < 0.014 ? 0.5 - 0.5 * Math.cos((Math.PI * t) / 0.014) : 1) * kz; } };
 
 const SOON = 0.0008; // seconds from nothing to all of it, for a blow that is not to begin with a click
 const slicesTo = (sec, f) => slices(sec, f());
@@ -46,9 +53,10 @@ const MAKE = {
   parry: () => { const c = bp(2600, 3), f = [1180, 1770, 2655]; return each(0.6, (t) => c(noise()) * dec(t, 0.010) * 2 + f.reduce((s, x, i) => s + Math.sin(TAU * x * t) * dec(t, 0.16 / (1 + i * 0.5)) * (0.5 / (1 + i)), 0)); },
   perfect: () => { let y = 0; return each(0.9, (t) => { const e = Math.min(1, t / 0.12) * dec(t - 0.12, 0.22), k = 1 - Math.exp((-TAU * (300 + 2600 * Math.min(1, t / 0.16))) / SR); y += (noise() - y) * k; return y * e * 0.6 + (Math.sin(TAU * 880 * t) + 0.6 * Math.sin(TAU * 1318.5 * t)) * dec(t - 0.08, 0.28) * Math.min(1, Math.max(0, t - 0.05) / 0.05) * 0.30; }); },
   thud: () => slicesTo(1.2, () => { const b = thump(38, 110, 0.036, 0.26), r = lp(240), w = bp(270, 1.4), c = lp(1800); return (t) => Math.tanh(2.0 * (b(t) * 0.90 + r(noise()) * dec(t, 0.10) * 1.8 + w(noise()) * dec(t - 0.05, 0.20) * 3.6 * Math.min(1, t / 0.05) + c(noise()) * dec(t, 0.014) * 2.4 + c(noise()) * dec(t - 0.13, 0.03) * 1.5)); }),
-  bell: () => { const P = [[1, 1, 1.1], [2.01, 0.6, 0.7], [2.98, 0.5, 0.45], [4.23, 0.35, 0.28], [5.41, 0.22, 0.18], [6.8, 0.12, 0.10]], c = bp(3400, 1); return each(1.5, (t) => P.reduce((s, [r, a, d]) => s + Math.sin(TAU * 742 * r * t) * a * dec(t, d), 0) * 0.4 + c(noise()) * dec(t, 0.006)); },
+  bell: () => { const P = [[1, 1, 1.1], [2.01, 0.6, 0.7], [2.98, 0.5, 0.45], [4.23, 0.35, 0.28], [5.41, 0.22, 0.18], [6.8, 0.12, 0.10]].map(([r, a, d]) => ({ w: TAU * 742 * r, a, d })), c = bp(3400, 1); return each(1.5, (t) => { let s = 0; for (const q of P) s += Math.sin(q.w * t) * q.a * dec(t, q.d); return s * 0.4 + c(noise()) * dec(t, 0.006); }); },
   gong: () => slicesTo(4.8, () => { const R = [1, 1.187, 1.506, 1.782, 2.0, 2.44, 2.83, 3.37, 4.11, 4.86, 5.73, 6.61, 7.7, 8.9, 10.3, 11.8, 13.9, 16.2, 19.1, 22.4], P = R.map((r, i) => ({ f: 96 * r, a: 0.9 / (1 + i * 0.085) * (i % 3 === 1 ? 0.7 : 1), d: 3.2 / (1 + i * 0.20), at: 0.004 + i * 0.016, p: rnd() * 6, b: 0.4 + rnd() * 2.2 })), c = lp(900), s = bp(3200, 0.6), k = bp(420, 0.8); return (t) => { let v = c(noise()) * dec(t, 0.03) * 1.2 + k(noise()) * dec(t, 0.05) * 1.5; for (const q of P) v += (Math.sin(TAU * q.f * t + q.p) + 0.7 * Math.sin(TAU * (q.f + q.b) * t)) * q.a * Math.min(1, t / q.at) * dec(t, q.d) * 0.20; return Math.tanh(1.1 * (v + s(noise()) * Math.min(1, t / 0.22) * dec(t - 0.2, 0.9) * 0.45)); }; }),
-  heart: () => { const a = thump(84, 175, 0.030, 0.070), b = thump(72, 140, 0.030, 0.085); return each(0.6, (t) => { const x = a(t) + (t > 0.19 ? b(t - 0.19) * 0.8 : 0); return Math.tanh(5 * x) * (Math.abs(x) + 0.15); }); },
+  // Two beats, and over each what a phone can give of it. They come out of nothing, the overtones slower than the beat: at once they would be a knock.
+  heart: () => { const sr = SR / 2; return make(0.6, (a, n) => { const x = new Float64Array(n), z = new Float64Array(n); beat(x, z, sr, 0, 84, 175, 0.030, 0.070, 1, 1); beat(x, z, sr, 0.19, 72, 140, 0.030, 0.085, 0.8, 0.85); for (let i = 0; i < n; i++) a[i] = Math.tanh(5 * x[i]) * (Math.abs(x[i]) + 0.15) + z[i] * 0.2; fade(a); }, sr); },
   fiato: () => { const a = bp(1500, 0.9), b = bp(700, 1.1), h = hp(500); return each(0.95, (t) => { const n = h(air()), i = t < 0.34 ? Math.sin((Math.PI * t) / 0.34) ** 1.5 * 0.55 : 0, o = t > 0.40 ? Math.max(0, Math.sin(Math.PI * Math.min(1, (t - 0.40) / 0.52))) ** 1.3 : 0; return a(n) * (i * 1.3 + o * 0.5) + b(n) * (o * 1.2 + i * 0.2); }); }, // in through the nose, out through the mouth: somebody who runs
   gasp: () => { const a = bp(1100, 1.2), b = bp(2300, 1.5), c = bp(520, 1.4); return each(1.0, (t) => { const n = noise(), e = Math.max(0, Math.sin(Math.PI * Math.min(1, t / 0.42))) ** 1.4 + 0.75 * Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, t - 0.48) / 0.5))) ** 1.2, k = t < 0.45 ? 1 : 0.5; return (a(n) + b(n) * 0.8 * k + c(n) * (1.4 - k)) * e; }); },
   grunt: () => { const f0 = 105 + rnd() * 35, A = bp(620, 4), B = bp(1080, 5), C = bp(2500, 6), h = lp(3000); let ph = 0; return each(0.26, (t) => { ph += (f0 * (1.25 - t * 1.6)) / SR; const s = (ph % 1) * 2 - 1 + noise() * 0.5, e = Math.min(1, t / 0.012) * dec(t - 0.03, 0.070); return h(A(s) * 1.4 + B(s) + C(s) * 0.4) * e; }); },
@@ -63,7 +71,8 @@ const MAKE = {
   ready: () => each(1.1, (t) => [392, 587.3, 784].reduce((s, f, i) => { const q = t - i * 0.07; return s + (q > 0 ? (Math.sin(TAU * f * q) + 0.3 * Math.sin(TAU * f * 2 * q)) * dec(q, 0.35) : 0); }, 0) * 0.35),
   win: () => { const N = [[0, 440], [0.13, 554.4], [0.26, 659.3], [0.39, 880], [0.39, 554.4], [0.39, 659.3]]; let l = lp(3200); return each(2.0, (t) => l(N.reduce((s, [a, f]) => { const q = t - a; if (q < 0) return s; const w = ((f * q) % 1) * 2 - 1, w2 = ((f * 1.004 * q) % 1) * 2 - 1; return s + (w + w2) * 0.25 * Math.min(1, q / 0.02) * dec(q - (a > 0.3 ? 0.5 : 0.05), a > 0.3 ? 0.4 : 0.12); }, 0))); },
   lose: () => { let l = lp(900); const N = [[0, 220], [0.32, 207.65], [0.64, 164.8]]; return each(2.2, (t) => l(N.reduce((s, [a, f]) => { const q = t - a; if (q < 0) return s; return s + (((f * q) % 1) * 2 - 1) * 0.4 * Math.min(1, q / 0.04) * dec(q - 0.2, a > 0.6 ? 0.7 : 0.18); }, 0))); },
-  power: () => { let ph = 0, y = 0; return each(1.1, (t) => { const u = t / 1.05; ph += (TAU * (60 + 340 * u * u)) / SR; const k = 1 - Math.exp((-TAU * (200 + 5200 * u * u)) / SR); y += (noise() - y) * k; return (Math.sin(ph) * 0.5 + y * 0.9) * u * u * (t > 1.05 ? 0 : 1); }); },
+  // It was over at 1.1, and cut at its loudest: what has been added has dice of its own. In three loops, because a condition that turns inside one makes the browser begin its work again.
+  power: () => { let ph = 0, y = 0; const own = mulberry(105), swell = (t, x) => { const u = Math.min(1, t / 1.05); ph += (TAU * (60 + 340 * u * u)) / SR; y += (x - y) * (1 - Math.exp((-TAU * (200 + 5200 * u * u)) / SR)); return (Math.sin(ph) * 0.5 + y * 0.9) * u * u; }; return make(1.2, (a, n) => { const m = Math.round(1.1 * SR); let i = 0; for (; i < m; i++) a[i] = swell(i / SR, noise()); for (; i < n; i++) a[i] = swell(i / SR, own() * 2 - 1); for (i = Math.floor(1.05 * SR) + 1; i < n; i++) a[i] *= dec(i / SR - 1.05, 0.06); fade(a); }); },
 };
 Object.assign(MAKE, { // the finishing moves of the shop: a tine of a music box (an A), its key that is turned, a shutter that is pulled up, and one that comes down
   tine: () => { const c = bp(5200, 1.5); return each(1.5, (t) => (Math.sin(TAU * 880 * t) * dec(t, 0.55) + 0.42 * Math.sin(TAU * 880 * 3.01 * t) * dec(t, 0.16) + 0.20 * Math.sin(TAU * 880 * 6.23 * t) * dec(t, 0.05) + c(noise()) * dec(t, 0.004) * 0.8) * Math.min(1, t / 0.0015)); },
@@ -71,6 +80,10 @@ Object.assign(MAKE, { // the finishing moves of the shop: a tine of a music box 
   shutter: () => slicesTo(0.95, () => { const A = bp(620, 5), B = bp(1480, 7), C = bp(2750, 6), l = lp(5200); return (t) => { const q = t % 0.052, n = noise(); return l((A(n) * 2.4 + B(n) * 2.6 + C(n) * 1.8) * dec(q, 0.017) * Math.min(1, t / 0.05) * (0.45 + 0.55 * (t / 0.95))); }; }),
   slam: () => slicesTo(1.4, () => { const b = thump(46, 150, 0.030, 0.20), A = bp(410, 7), B = bp(930, 9), C = bp(1710, 9), D = bp(3100, 5); return (t) => { const n = noise(), r = t % 0.041; return Math.tanh(1.8 * (b(t) * 0.8 + (A(n) * 5 + B(n) * 4 + C(n) * 3) * dec(t, 0.16) + D(n) * dec(t, 0.03) * 3 + (B(n) + C(n)) * dec(r, 0.012) * dec(t - 0.05, 0.28) * 3)); }; }),
 });
+/** Those that would still be ringing where they are over, and the second from which they are let go: little by little, and at the end there is nothing left to cut. Up to there they are as they were, sample by sample. */
+const TAILS = { bell: 0.7, gong: 3.2, lose: 1.3, win: 1.2, ready: 0.55, perfect: 0.5, parry: 0.35, crush: 0.7, thud: 0.7, stamp: 0.3, tine: 0.8, heart: 0.42, power: 1.05 };
+const letGo = (o, sec) => { const { a, sr } = o, from = Math.round(sec * sr), n = a.length - from; for (let i = 1; i <= n; i++) { const u = i / n; a[from + i - 1] *= 1 - u * u * (3 - 2 * u); } return o; }; // one for all of them: it is slow only the first time
+for (const k in TAILS) { const f = MAKE[k]; MAKE[k] = function* () { let o = f(); if (o.next) o = yield* o; return letGo(o, TAILS[k]); }; }
 /** The places where he is: the sea under the road, three gulls, the air of a big room with a lamp that hums. Long, so at half the rate, and made last. */
 const PLACES = {
   a_gabbiano: () => { let ph = 0; const sr = 22050, c = bp(2600, 2, sr); return each(1.5, (t) => { const k = t % 0.5, on = t < 1.45 && k < 0.34 ? Math.sin((Math.PI * k) / 0.34) ** 0.7 : 0, f = 1050 + 700 * Math.sin(Math.PI * Math.min(1, k / 0.34)) - t * 90; ph += (TAU * f) / sr; return ((Math.sin(ph) + 0.5 * Math.sin(2 * ph) + 0.3 * Math.sin(3 * ph)) * 0.6 + c(air()) * 0.25) * on * (1 - t * 0.35); }, sr); },
@@ -232,7 +245,8 @@ export class Sound {
   }
   wire(c, out) {
     const g = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; };
-    const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 8; lim.ratio.value = 8; lim.attack.value = 0.002; lim.release.value = 0.16; lim.connect(out);
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 8; lim.ratio.value = 8; lim.attack.value = 0.002; lim.release.value = 0.16;
+    const top = c.createWaveShaper(); top.curve = TOP; lim.connect(top); top.connect(out); // where four big sounds land in the same instant, and whoever is hit falls, the limiter is a thousandth of a second late: what it lets by stops here
     this.master = g(0.74, lim);
     this.duck = g(1, this.master);
     this.tone = c.createBiquadFilter(); this.tone.type = 'lowpass'; this.tone.frequency.value = 18000; this.tone.Q.value = 0.4; this.tone.connect(this.duck);
