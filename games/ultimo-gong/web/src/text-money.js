@@ -22,7 +22,7 @@ export const MONEY = {
     shop: {
       offer: 'Offerta della settimana', until: 'Fino a domenica', was: (t) => `invece di ${t}`, bare: 'Togli', take: (t) => `Compra, ${t}`, or: 'oppure', ask: (n, t) => `Prendi ${n} per ${t}?`, yes: 'Sì', no: 'Non ora', got: (n) => `Hai preso ${n}`, inside: 'Dentro ci sono', rest: 'Paghi solo quello che ti manca.', sum: 'Tutto insieme', most: 'il massimo', now: 'Adesso', then: 'Con questo',
       div: (n) => `Si compra dalla divisione ${n}`, off: 'Per ora non si vende', short: (n) => `${lack(n)} ${pt(n)}`, shortGems: (n) => `${lack(n)} ${gm(n)}`, free: (how) => `Si impara anche gratis: ${how}`, only: 'Non si impara in carriera: solo qui.', known: 'La sai già', gift: 'Si vince, non si compra',
-      session: 'Una seduta in più', sessionSay: (n) => `Oggi ancora ${n}. Mai oltre 12.`, full: 'Per oggi basta così', none: 'Qui per ora non c’è niente da comprare.',
+      session: 'Una seduta in più', sessionSay: (n, most) => `Oggi ancora ${n}. Mai oltre ${most}.`, full: 'Per oggi basta così', none: 'Qui per ora non c’è niente da comprare.',
     },
     packs: { p_ottone: 'Completo Ottone', p_maestrale: 'Completo Maestrale', p_incudine: 'Completo Incudine', p_bora: 'Completo Bora', p_rintocco: 'Completo Ultimo rintocco', p_scuola: 'Tre mosse di mestiere', p_maestri: 'Le cinque da maestro' },
     /** What was bought and waits in the profile online, on its way here. */

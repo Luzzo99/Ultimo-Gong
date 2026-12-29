@@ -352,7 +352,7 @@ export class Career {
     if (win && first && r.how !== 'PUNTI') out.bonus = Math.round((foe.purse * 0.15) / 10) * 10;
     out.purse = Math.round((win ? foe.purse * (first ? 1 : 0.25) : foe.purse * (first ? 0.2 : 0.05)) / 10) * 10 + (out.bonus || 0);
     this.won(out, foe.id, first, foe.id === 'santoro' ? 'title' : ''); this.seen(r, 'fight');
-    if (first) { out.sessions = 2; s.sessions = Math.min(12, s.sessions + 2); }
+    if (first) out.sessions = this.rested(2);
     out.growth = this.earn('me', r, r.tally, foe);
     if (win && first && FOES[this.index] === foe) {
       s.beaten.push(foe.id);
@@ -371,6 +371,8 @@ export class Career {
     const e = this.s.eco; if (id && first && !out.win) { const n = (e.sore[id] || 0) + 1; e.sore[id] = Math.min(99, n); if (n > ECO.sore.full) out.purse = Math.round((out.purse * ECO.sore.then) / 10) * 10; } if (id && out.win && first && !out.more) delete e.sore[id];
     out.gems = out.win && first && ECO.win[kind] || 0; this.gain({ coins: out.purse }, 'fight'); if (out.gems) this.gain({ gems: out.gems }, 'title'); e.owed = out.win && out.purse ? { n: Math.min(out.purse, ECO.double.most) } : null; if (e.owed) out.double = { coins: e.owed.n };
   }
+  /** Sessions of the gym that a fight brings, as long as there is room for them. Whoever has more than that already loses none. */
+  rested(n) { const s = this.s; s.sessions = Math.max(s.sessions, Math.min(ECO.session.most, s.sessions + n)); return n; }
   /** What a fight against the computer counts for in the missions. r: with r.tally. */
   seen(r) { const t = r.tally || {}, w = r.winner === 'p'; this.tick({ doing: true }); tally(this.s, { fights: 1, wins: w ? 1 : 0, ko: w && r.how !== 'PUNTI' ? 1 : 0, dodged: t.dodged, parried: t.parried, combos: t.combos, landed: t.landed }); }
   /** A new day, if it is one. Returns what was still to be taken of the days before, now paid, or null. today: main.js says how to know it. */
@@ -418,7 +420,7 @@ export class Career {
     const full = { coins: sum(0), gems: sum(1) }, less = (n, by) => (n ? Math.max(by, Math.round((n * (1 - cut / 100)) / by) * by) : 0); return { ids, coins: less(full.coins, 10), gems: less(full.gems, 1), div: Math.max(...(P ? P.of : ids).map((x) => row(x)[2])), full: cut ? full : null, cut, off };
   }
   /** Why not: '' yes, 'have', 'off', 'div', 'full' (sessions), 'coins', 'gems' (not enough), 'way' (not sold for that). */
-  hinder(id, by = 'coins') { const s = this.s, p = this.price(id); if (!p) return 'have'; if (p.off) return 'off'; if (p.div > division(s)) return 'div'; if (id === 'session' && (s.sessions >= 12 || s.eco.sold >= ECO.session.day || !s.eco.day || this.today() < s.eco.day)) return 'full'; if (!p[by]) return 'way'; return (by === 'gems' ? s.gems : s.purse) < p[by] ? by : ''; }
+  hinder(id, by = 'coins') { const s = this.s, p = this.price(id); if (!p) return 'have'; if (p.off) return 'off'; if (p.div > division(s)) return 'div'; if (id === 'session' && (s.sessions >= ECO.session.most || s.eco.sold >= ECO.session.day || !s.eco.day || this.today() < s.eco.day)) return 'full'; if (!p[by]) return 'way'; return (by === 'gems' ? s.gems : s.purse) < p[by] ? by : ''; }
   /** Buys it and puts it on, or into use. True: done, and saved. */
   buy(id, by = 'coins') {
     if (this.hinder(id, by)) return false; const s = this.s, e = s.eco, p = this.price(id); if (!this.spend({ [by]: p[by] }, id === 'session' ? 'session' : 'shop')) return false; if (e.offer === id) e.offer = '';
@@ -452,7 +454,7 @@ export class Career {
     out.purse = Math.round((all * part) / 10) * 10 + (out.bonus || 0);
     this.won(out, p.id, first, out.more ? '' : p.kind); this.seen(r, 'fight');
     if (out.more) { const left = Math.min(1, Math.max(0.05, r.left ?? 1)); s.cup = { id: p.id, step: c.step + 1, hp: Math.round((left + (1 - left) * c.heal) * 1000) / 1000 }; return this.seal(out); }
-    if (first && p.kind !== 'dare') { out.sessions = 1; s.sessions = Math.min(12, s.sessions + 1); }
+    if (first && p.kind !== 'dare') out.sessions = this.rested(1);
     if (win && first) {
       s.won.push(p.id); if (p.prize && !s.own.includes(p.prize)) { s.own.push(p.prize); out.prize = item(p.prize); }
       if (p.kind === 'title') { out.title = p.belt || zone(p.zone).champ; out.world = p.id === 'mo-title'; out.legend = p.id === 'le-ultimo'; } out.zones = shut.filter((z) => zoneOpen(s, z));
@@ -467,7 +469,7 @@ export class Career {
     this.count(r, c.foe.id, SEASON, c.time); out.unlocked = this.unlock(); if (!win) { if (r.winner === 'f') N.lost++; N.leg = 0; N.hp = 1; } if (r.forfeit) { this.save(); return out; }
     out.growth = this.earn('me', r, r.tally, foe(c.foe.id)); out.purse = more ? 0 : !win ? PURSE.lost : c.last ? PURSE.final : PURSE.fight; this.won(out, '', true, ''); this.seen(r, 'fight');
     if (more) { const left = Math.min(1, Math.max(0.05, r.left ?? 1)); N.leg++; N.hp = Math.round((left + (1 - left) * c.heal) * 1000) / 1000; return this.seal(out); }
-    out.sessions = 1; s.sessions = Math.min(12, s.sessions + 1);
+    out.sessions = this.rested(1);
     if (win) { N.leg = 0; N.hp = 1; if (++N.i >= ALL_OF) { S.won++; out.badge = [S.won, N.foes.at(-1), N.lost]; S.badges = [...S.badges, out.badge].slice(-BADGES); S.last = cast(N); S.now = null; } }
     return this.seal(out);
   }

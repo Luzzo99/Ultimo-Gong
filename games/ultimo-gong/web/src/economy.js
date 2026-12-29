@@ -1,4 +1,5 @@
-// Every price, prize and limit of the career, in one place, and nothing else: no words, no rules. Coins (Monete) and gems (Gemme) here are those of the career, that stay on this phone; what the server sells for money is in server/config.js.
+// What the shop of the career asks, what is given beside the fights (missions, goals, divisions, videos) and the limits of both, in one place, and nothing else: no words, no rules. Coins (Monete) and gems (Gemme) here are those of the career, that stay on this phone; what the server sells for money is in server/config.js.
+// What a fight pays is not here: the purse stands beside whoever is fought (roster.js, rivals.js, challengers.js) or beside the stop (world.js), its shares for a knockout, a rematch and a defeat in career.js (settle, settleStop), a season in season.js (PURSE), the stars of the gym in games.js (PAY).
 // A thing has [coins, gems, division from which it can be bought: 0 to 4]. 0 coins or 0 gems: not sold in that way. Gems cost what the same coins would (a gem is worth 50): no way is a trap.
 const DATA = {
   gear: {
@@ -56,7 +57,8 @@ const DATA = {
   rescue: { gems: 10 },
   /** The prize of a fight once more, for a video: never more than this. */
   double: { most: 2500 },
-  session: { coins: 500, day: 2 },
+  /** The sessions of the gym: what one more costs, how many a day can be bought, and how many can be kept, wherever they come from. */
+  session: { coins: 500, day: 2, most: 12 },
   /** Videos for nothing but the prize: so many a day, so many gems each. */
   video: { day: 3, gems: 2 },
 };

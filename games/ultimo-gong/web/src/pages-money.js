@@ -99,7 +99,7 @@ export const MoneyPages = {
   bankShelf(video = false) {
     const c = this.c, W = T.money.what, P = T.store, S = T.money.shop, p = c.price('session'), no = this.whySession(), left = Math.max(0, ECO.session.day - c.s.eco.sold), n = c.claims().filter((x) => x.ok).length;
     this.store('bank', { list: `${this.due5()}<h3 class="lbl">${P.earn}</h3><div class="how7"><p>${icon('coin')}<span><b>${T.money.coins}</b>${W.coins}</span></p><p>${icon('gem')}<span><b>${T.money.gems}</b>${video ? W.gems : P.gems}</span></p></div>${btn('prizes', n ? `${T.prizes.title}: ${T.prizes.some(n)}` : T.prizes.title, 'red wide')}${this.films(video)}
-      ${p ? `<h3 class="lbl">${S.session}</h3><div class="goal ses5">${icon('train')}<span class="grow"><b>${S.session}</b><small>${no || S.sessionSay(left)}</small></span>${this.cost5(p)}</div>${no ? '' : `<div class="row one5">${this.till('session')}</div>`}` : ''}
+      ${p ? `<h3 class="lbl">${S.session}</h3><div class="goal ses5">${icon('train')}<span class="grow"><b>${S.session}</b><small>${no || S.sessionSay(left, ECO.session.most)}</small></span>${this.cost5(p)}</div>${no ? '' : `<div class="row one5">${this.till('session')}</div>`}` : ''}
       ${this.online5()}` });
   },
   /** What he has bought and not brought here yet, as far as this phone knows: see bank5() in app-career.js. Not a word of it while the accounts are off, or shut. */
@@ -108,7 +108,7 @@ export const MoneyPages = {
   online5() { const [name, say] = T.menu.shopping.online; return this.app.accounts ? `<button class="way" data-a="market">${icon('gem')}<span><b>${name}</b><small>${say}</small></span></button>` : ''; },
   /** Why a session is not to be had now, or ''; not having the money is said by the button. */
   whySession() {
-    const c = this.c, s = c.s, e = s.eco, day = c.today(), why = c.hinder('session'), shut = c.claims().find((x) => x.kind === 'in')?.shut; if (why === 'off') return T.money.shop.off; if (why !== 'full') return ''; if (s.sessions >= 12) return T.store.sessions; if (!day) return T.money.page.clock; if (e.day && day < e.day) return T.money.page.wait(dayName(e.day)); return shut === 'date' ? T.prizes.dateAt : shut ? T.money.tasks.shut.play : T.money.shop.full;
+    const c = this.c, s = c.s, e = s.eco, day = c.today(), why = c.hinder('session'), shut = c.claims().find((x) => x.kind === 'in')?.shut; if (why === 'off') return T.money.shop.off; if (why !== 'full') return ''; if (s.sessions >= ECO.session.most) return T.store.sessions; if (!day) return T.money.page.clock; if (e.day && day < e.day) return T.money.page.wait(dayName(e.day)); return shut === 'date' ? T.prizes.dateAt : shut ? T.money.tasks.shut.play : T.money.shop.full;
   },
   /** The videos that can be watched now for a prize, and only when one is ready: without a network of advertisements none of this is there. */
   films(video) {
