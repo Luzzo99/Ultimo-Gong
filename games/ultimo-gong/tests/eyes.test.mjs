@@ -18,22 +18,26 @@ const weight = (s) => (s.match(/#/g) || []).length * 1e4 + (s.match(/\.|\[|:(?!:
 /** What a page gives to something: who, the selectors that find it, written as in the style sheets. */
 const glass = new Map(), rules = (W, H) => { const k = `${W} ${H}`; if (!glass.has(k)) { const by = new Map(); RULES.forEach((r, i) => { if (r.when.every((q) => yes(q, W, H))) for (const s of r.sel) by.set(s, [...(by.get(s) || []), [i, r.set]]); }); glass.set(k, by); } return glass.get(k); };
 const of = (W, H, who, what) => { let best = null; const by = rules(W, H); for (const s of who) for (const [i, set] of by.get(s) || []) for (const [k, v] of set) { if (k !== what && !(k === 'font' && what === 'font-size')) continue; const n = weight(s) + (/!important/.test(v) ? 1e8 : 0); if (!best || n > best.n || (n === best.n && i >= best.i)) best = { n, i, v: k === 'font' ? /(?:^| )((?:min|max|clamp|calc)\([^/]*\)|[\d.]+(?:rem|px|vw|vh|vmin|em))(?=\/| |$)/.exec(v)?.[1] : v.replace(/ *!important/, '') }; } return best?.v; };
-const px = (v, W, H, set = {}) => { const own = { '--l': '16px', '--r': '16px', '--b': '14px', '--t': '12px', '--tan': '.2126', ...set }, rem = W >= 1500 && H >= 850 ? 17 : W >= 700 && H >= 561 ? 14 : 10; let s = String(v); for (let i = 0; i < 9 && s.includes('var('); i++) s = s.replace(/var\((--[\w-]+)(?:, ?([\d.a-z]+))?\)/g, (_, k, or) => { assert.ok(own[k] !== undefined || or, `${k} in ${v}`); return `(${own[k] ?? or})`; }); return Function('min', 'max', 'clamp', `return ${s.replace(/calc\(/g, '(').replace(/(-?\d*\.?\d+)(rem|vw|vh|px|vmin)?/g, (_, n, u) => `(${n}*${{ rem, vw: W / 100, vh: H / 100, vmin: Math.min(W, H) / 100 }[u] || 1})`)}`)(Math.min, Math.max, (a, b, c) => Math.max(a, Math.min(b, c))); };
+let edge = 16; // how far from the sides of the glass a page begins: its margin, or the notch of a phone that lies on its side
+const px = (v, W, H, set = {}) => { const own = { '--l': `${edge}px`, '--r': `${edge}px`, '--b': '14px', '--t': '12px', '--tan': '.2126', ...set }, rem = W >= 1500 && H >= 850 ? 17 : W >= 700 && H >= 561 ? 14 : 10; let s = String(v); for (let i = 0; i < 9 && s.includes('var('); i++) s = s.replace(/var\((--[\w-]+)(?:, ?([\d.a-z]+))?\)/g, (_, k, or) => { assert.ok(own[k] !== undefined || or, `${k} in ${v}`); return `(${own[k] ?? or})`; }); return Function('min', 'max', 'clamp', `return ${s.replace(/calc\(/g, '(').replace(/(-?\d*\.?\d+)(rem|vw|vh|px|vmin)?/g, (_, n, u) => `(${n}*${{ rem, vw: W / 100, vh: H / 100, vmin: Math.min(W, H) / 100 }[u] || 1})`)}`)(Math.min, Math.max, (a, b, c) => Math.max(a, Math.min(b, c))); };
 const size = (W, H, who, set) => px(of(W, H, who, 'font-size'), W, H, set);
 
-const STANDING = [[320, 568], [360, 640], [360, 740], [375, 667], [375, 812], [390, 844], [393, 727], [412, 732], [430, 932]], LYING = [[568, 320], [640, 360], [667, 375], [740, 360], [844, 390], [932, 430]], TABLETS = [[768, 1024], [834, 1112], [1024, 768], [1180, 820]];
+const STANDING = [[320, 568], [344, 882], [353, 745], [360, 640], [360, 740], [375, 667], [375, 812], [390, 844], [393, 727], [412, 732], [430, 932]], TABLETS = [[768, 1024], [834, 1112], [1024, 768], [1133, 744], [1180, 820]];
+const LYING = [[568, 320], [640, 360], [640, 360, 24], [667, 375], [694, 320, 24], [720, 360, 24], [740, 360], [740, 360, 28], [780, 360, 28], [812, 375, 44], [844, 390], [844, 390, 47], [852, 393, 59], [896, 414, 48], [915, 412, 28], [932, 430], [932, 430, 59], [956, 440, 62]]; // the third number: the notch
+/** Every glass of these lists, one after the other: while one is looked at, its notch is the margin. */
+function* glasses(...lists) { for (const [W, H, notch = 16] of lists.flat()) { edge = notch; yield [W, H]; } edge = 16; }
 const NAMES = ['Al Montecastellano', 'Gianbattista Verdi', 'Massimiliano Conti', 'Nino Ferraro', 'Montecastellano'], last = (n) => n.split(' ').at(-1), n = (s) => ({ '--n': String(Math.max(8, s.length)) });
 
 test('the engine of this file reads the pages as a browser does', () => {
   assert.equal(px(of(390, 844, ['html'], 'font-size'), 390, 844), 10); assert.equal(px(of(768, 1024, ['html'], 'font-size').replace('px', ''), 768, 1024), 14, 'a tablet has larger letters'); assert.equal(px('calc((50vw - var(--l)) / (var(--n, 8) * .5))', 320, 568), 36); assert.ok(RULES.length > 1500, `${RULES.length} rules`);
 });
 test('a name of eighteen letters stays on its own colour, before the points and inside its field', () => {
-  for (const [W, H] of [...STANDING, ...LYING, ...TABLETS]) {
+  for (const [W, H] of glasses(STANDING, LYING, TABLETS)) {
     const lies = W > H, mine = (page) => px(of(W, H, page, '--mine') || of(W, H, ['.names'], '--mine'), W, H), rows = { tale: ['.names'], career: ['.career .names'], me: ['.me > .names'], live: ['.multi .names'] };
     for (const name of NAMES) {
-      const l = last(name); for (const [page, who] of Object.entries(rows)) { const room = mine(who), w = big(l) * size(W, H, ['.names b'], { ...n(l), '--mine': `${room}px` }); assert.ok(16 + w <= room + 2, `${l} on the golden half, ${page}, ${W} by ${H}: ${(16 + w).toFixed(0)} of ${room.toFixed(0)}`); if (!lies && W < 700) assert.ok(room <= W / 2 + 0.5, page); }
-      const row = big(name) * size(W, H, ['.rank .rw .grow > b', '.rw b'], { ...n(name), '--room': of(W, H, ['.rank'], '--room') || '100vw' }), page = lies ? 0.55 * W : W; assert.ok(row <= page - 16 - 36 - 38 - 3 * 10 - 60, `${name} in the ranking, ${W} by ${H}: ${row.toFixed(0)}`); // its edges, the place, the face, the spaces, four figures of points
-      const field = big(name) * size(W, H, ['.custom .strap input'], { ...n(name), '--room': of(W, H, ['.custom .strap input'], '--room') }); assert.ok(field <= (lies ? 0.48 : 1) * W - 32 - 30, `${name} in its field, ${W} by ${H}: ${field.toFixed(0)}`);
+      const l = last(name); for (const [page, who] of Object.entries(rows)) { const room = mine(who), w = big(l) * size(W, H, ['.names b'], { ...n(l), '--mine': `${room}px` }); assert.ok(edge + w <= room + 2, `${l} on the golden half, ${page}, ${W} by ${H}: ${(edge + w).toFixed(0)} of ${room.toFixed(0)}`); if (!lies && W < 700) assert.ok(room <= W / 2 + 0.5, page); }
+      const row = big(name) * size(W, H, ['.rank .rw .grow > b', '.rw b'], { ...n(name), '--room': of(W, H, ['.rank'], '--room') || '100vw' }), page = lies ? 0.55 * W : W; assert.ok(row <= page - edge - 36 - 38 - 3 * 10 - 60, `${name} in the ranking, ${W} by ${H}: ${row.toFixed(0)}`); // its edges, the place, the face, the spaces, four figures of points
+      const field = big(name) * size(W, H, ['.custom .strap input'], { ...n(name), '--room': of(W, H, ['.custom .strap input'], '--room') }); assert.ok(field <= (lies ? 0.48 : 1) * W - 2 * edge - 30, `${name} in its field, ${W} by ${H}: ${field.toFixed(0)}`);
     }
   }
   assert.equal(sized('Al Montecastellano'), ' style="--n:18"'); assert.equal(sized('Lu'), ' style="--n:8"', 'a short one is not written larger than the others');
@@ -56,8 +60,8 @@ test('a tablet: what the first style sheet writes on a page is measured in lette
 const lean = (w, h) => w - 0.2126 * h;
 test('what is written on a plate keeps off its edges, on every glass', () => {
   const M = T.online.market.shelves, ends = ALL.filter((f) => ['cemento', 'eclissi', 'grattacielo', 'leone', 'ultimo'].includes(f.id) || f.nick.length > 10).map((f) => f.nick);
-  for (const [W, H] of [...STANDING, ...LYING, ...TABLETS]) {
-    const lies = W > H, u = W >= 700 && H >= 561 ? 1.4 : 1, page = lies ? 0.48 * W : W, l = 16, bare = of(W, H, ['.tl svg'], 'display') === 'none', fits = (what, w, room) => assert.ok(w <= room, `${what}, ${W} by ${H}: ${w.toFixed(0)} of ${room.toFixed(0)}`);
+  for (const [W, H] of glasses(STANDING, LYING, TABLETS)) {
+    const lies = W > H, u = W >= 700 && H >= 561 ? 1.4 : 1, page = lies ? 0.48 * W : W, l = edge, bare = of(W, H, ['.tl svg'], 'display') === 'none', fits = (what, w, room) => assert.ok(w <= room, `${what}, ${W} by ${H}: ${w.toFixed(0)} of ${room.toFixed(0)}`);
     // The window of the online shop: two cards in a row, each with its drawing where there is room for it.
     const card = (page - (l - 4 * u) - (lies ? 6 * u : l - 4 * u)) / 2, pad = of(W, H, ['.tl'], 'padding').split(' '), at = px(pad[3] || pad[1], W, H) + (bare ? 0 : 30 * u + px(of(W, H, ['.tl'], 'column-gap'), W, H));
     for (const [name] of Object.values(M)) fits(`${name} on its card`, at + big(name) * size(W, H, ['.tl b']), card - 4 * u - 3 * u);
@@ -80,16 +84,16 @@ test('what is written on a plate keeps off its edges, on every glass', () => {
 });
 test('the online shop lying down: the way back, the title and what he owns stay on the page of the shop, not over the ring', () => {
   const M = T.online.market, icon = ['.market .head .icon', '.head .icon'], w = (W, H, who, k, set) => px(of(W, H, who, k) || '0', W, H, set), MANY = +/\(dots\(c\) \+ dots\(g\)\)\.length > (\d+)/.exec(read('src/account.js'))[1]; // from how many figures on it is written small
-  for (const [W, H] of [...LYING, ...TABLETS.filter(([W, H]) => W > H)]) for (const [title, long] of [[M.title, ''], [M.bank.title, '.long']]) for (const [coins, gems] of [['0', '100'], ['9.000', '80'], ['900', '400'], ['4.250', '1.200'], ['12.400', '1.200'], ['120.400', '12.200']]) {
+  for (const [W, H] of glasses(LYING, TABLETS.filter(([W, H]) => W > H))) for (const [title, long] of [[M.title, ''], [M.bank.title, '.long']]) for (const [coins, gems] of [['0', '100'], ['9.000', '80'], ['900', '400'], ['4.250', '1.200'], ['12.400', '1.200'], ['120.400', '12.200']]) {
     const many = (coins + gems).length > MANY, h2 = ['.head h2', '.market .head h2', ...(long ? ['.head h2.long', '.head h2.long:has(+ .wallet)', '.market .head h2.long:has(+ .wallet)'] : []), ...(many ? ['.market .head h2:has(+ .many)'] : []), ...(long && many ? ['.head h2.long:has(+ .wallet.many)', '.market .head h2.long:has(+ .wallet.many)'] : [])];
     const own = ['.wallet', '.market .wallet', ...(many ? ['.wallet.many', '.market .wallet.many'] : []), ...(long ? ['.long + .wallet:not(.many)', '.long + .wallet.many'].filter((x) => /:not/.test(x) !== many).concat('.market .long + .wallet') : [])], sign = own.map((x) => `${x} svg`), in1 = own.map((x) => `${x} span`), side = (who, k) => w(W, H, who, `padding-${k}`) || px(of(W, H, who, 'padding').split(' ')[k === 'left' ? 3 : 1], W, H);
-    const two = of(W, H, h2, 'white-space') === 'normal' && /\(([\d.]+)em/.exec(of(W, H, h2, 'max-width')); if (two) assert.ok(+two[1] > big('Gemme e'), 'on two lines, not three'); const all = w(W, H, icon, 'width') + (two ? +two[1] : big(title)) * size(W, H, h2) + side(h2, 'left') + side(h2, 'right') + w(W, H, own, 'margin-left') + side(own, 'left') + big(coins + gems) * size(W, H, own) + w(W, H, own, 'gap') + 2 * (w(W, H, sign, 'width') + w(W, H, in1, 'gap')), room = 0.48 * W - 16 - 5; // its margin on the left, a hair on the right
+    const two = of(W, H, h2, 'white-space') === 'normal' && /\(([\d.]+)em/.exec(of(W, H, h2, 'max-width')); if (two) assert.ok(+two[1] > big('Gemme e'), 'on two lines, not three'); const all = w(W, H, icon, 'width') + (two ? +two[1] : big(title)) * size(W, H, h2) + side(h2, 'left') + side(h2, 'right') + w(W, H, own, 'margin-left') + side(own, 'left') + big(coins + gems) * size(W, H, own) + w(W, H, own, 'gap') + 2 * (w(W, H, sign, 'width') + w(W, H, in1, 'gap')), room = 0.48 * W - edge - 5; // its margin on the left, a hair on the right
     assert.ok(all <= room, `«${title}» with ${coins} and ${gems}, ${W} by ${H}: ${all.toFixed(0)} of ${room.toFixed(0)}`);
   }
 });
 test('the whole globe on a narrow phone: the name of a zone stands on its board in two lines at most, so that the boards leave each other in sight', async () => {
   const { TOUR } = await import('../web/src/world.js'); assert.ok(TOUR.some((z) => z.name.includes(' ')));
-  for (const [W, H] of [...STANDING, ...LYING]) { const wide = parseFloat(of(W, H, ['.flag b'], 'max-width') || 99), wraps = of(W, H, ['.flag b'], 'white-space') === 'normal'; assert.equal(wraps, W > H ? W <= 740 : W <= 430, `${W}x${H}`); if (!wraps) continue; // (where the boards go: tests/atlas.test.mjs)
+  for (const [W, H] of glasses(STANDING, LYING)) { const wide = parseFloat(of(W, H, ['.flag b'], 'max-width') || 99), wraps = of(W, H, ['.flag b'], 'white-space') === 'normal'; assert.equal(wraps, W > H ? W <= 740 : W <= 430, `${W}x${H}`); if (!wraps) continue; // (where the boards go: tests/atlas.test.mjs)
     for (const { name } of TOUR) { const lines = ['']; for (const w of name.split(' ')) { const more = `${lines.at(-1)} ${w}`.trim(); if (big(more) <= wide) lines[lines.length - 1] = more; else lines.push(w); } assert.ok(lines.length <= 2 && Math.max(...lines.map(big)) <= wide, `${name}: ${lines.join(' / ')}`); assert.ok(wide * size(W, H, ['.flag b', '.pins .flag b']) + 22 <= W * 0.3, `the widest board, ${W}`); } }
 });
 test('over the ring: the words of the count have an edge of their own on a white canvas, in the letters of the bars; the round and its time stay together', () => {
@@ -98,9 +102,9 @@ test('over the ring: the words of the count have an edge of their own on a white
   assert.doesNotMatch(T.result.at(3, '1:00'), / /, 'a space where the line may break');
 });
 test('the shop of the career lying down: both purses stay on its page, whatever is in them', () => {
-  for (const [W, H] of [...LYING, ...TABLETS.filter(([W, H]) => W > H)]) for (const [c, g] of [['300', '5'], ['9.000', '400'], ['34.000', '400'], ['534.000', '1.200'], ['1.284.500', '12.400']]) {
+  for (const [W, H] of glasses(LYING, TABLETS.filter(([W, H]) => W > H))) for (const [c, g] of [['300', '5'], ['9.000', '400'], ['34.000', '400'], ['534.000', '1.200'], ['1.284.500', '12.400']]) {
     const who = ['.head .purse.two', '.shop5 .purse.two', '.shop5 .head .purse.two'], v = (k) => px(of(W, H, who, k) || '0', W, H), z = size(W, H, who, { '--n': String((c + g).length), '--k': of(W, H, who, '--k') }), one = (s) => (big(s) + 0.8) * z + px(of(W, H, ['.purse.two span'], 'gap'), W, H), over = of(W, H, who, 'flex-direction') === 'column';
-    const all = 16 + px(of(W, H, ['.head .icon'], 'width'), W, H) + px('3.8rem', W, H) + big(T.menu.shop) * size(W, H, ['.head h2']) + v('margin-left') + (over ? Math.max(one(c), one(g)) : one(c) + v('gap') + one(g)) + v('margin-right'), room = parseFloat(of(W, H, ['.shop5'], 'grid-template').split('/')[1]) / 100 * W;
+    const all = edge + px(of(W, H, ['.head .icon'], 'width'), W, H) + px('3.8rem', W, H) + big(T.menu.shop) * size(W, H, ['.head h2']) + v('margin-left') + (over ? Math.max(one(c), one(g)) : one(c) + v('gap') + one(g)) + v('margin-right'), room = parseFloat(of(W, H, ['.shop5'], 'grid-template').split('/')[1]) / 100 * W;
     assert.ok(all <= room + 1, `${c} and ${g}, ${W} by ${H}: ${all.toFixed(0)} of ${room.toFixed(0)}`); assert.ok(z >= 10, `${c} and ${g}, ${W} by ${H}: letters of ${z.toFixed(1)}`);
   }
 });
@@ -137,8 +141,8 @@ const cells = (words, room, z, pad, own) => {
 };
 test('a row of choices: no word touches the lines of its box, on every glass', () => {
   const O = T.options, C = T.camera, FOUR = '.seg:not(.four):has(> :nth-child(4)) button', from = (v) => { const p = v.split(' '); return p[3] || p[1] || p[0]; };
-  for (const [W, H] of [...STANDING, ...LYING, ...TABLETS]) {
-    const lies = W > H, tab = W >= 700 && H >= 561, u = tab ? 1.4 : 1, low = lies && !tab, all = tab ? Math.min(W - 28 * u, 720 * u) : W - 32, panel = low ? W / 2 - 34 : tab ? Math.min(460 * u, W - 34 * u) - 36 * u : W - 32;
+  for (const [W, H] of glasses(STANDING, LYING, TABLETS)) {
+    const lies = W > H, tab = W >= 700 && H >= 561, u = tab ? 1.4 : 1, low = lies && !tab, all = tab ? Math.min(W - 28 * u, 720 * u) : W - 2 * edge, panel = low ? W / 2 - 18 - edge : tab ? Math.min(460 * u, W - 34 * u) - 36 * u : W - 2 * edge;
     const row = (what, words, room, who) => { const z = size(W, H, who), pad = px(from(of(W, H, who, 'padding-left') || of(W, H, who, 'padding')), W, H), own = /auto/.test(of(W, H, words.length > 3 ? [...who, FOUR] : who, 'flex')); cells(words, room, z, pad, own).forEach((w, i, list) => { const free = (w - big(words[i]) * z) / 2 - (i && i < list.length - 1 ? 0 : 5 * u); /* the frame of the whole row begins that much inside it */ assert.ok(free >= 3.3, `«${words[i]}», ${what}, ${W} by ${H}: ${free.toFixed(1)}`); }); };
     for (const list of [O.rates, O.qualities, O.levels, O.aids, O.shakes, [O.off, O.on]]) row('settings', list, all, ['.seg button']);
     row('the maker', ['body', 'head', 'hair', 'beard', 'skin'].map((k) => T.maker.tabs[k]), (lies ? W / 2 : W) - 12 * u, ['.maker .seg button', '.seg button']); row('the camera', C.views, panel, ['.campage .seg button', '.seg button']);
@@ -155,7 +159,7 @@ const rgb = (c) => { const h = /#([0-9a-f]{6}|[0-9a-f]{3})/.exec(/^var/.test(c) 
 test('a message, a label, a card, a hint: each in its place and in its size', () => {
   const S = [T.money.page.missed, T.money.page.gone, T.options.ambHint];
   assert.match(read('index.html'), /<div id="hud"[\s\S]*<div id="toast"/, 'the messages come after the bars in the page, or they would not know of the words of a fight');
-  for (const [W, H] of [...STANDING, ...LYING, ...TABLETS]) {
+  for (const [W, H] of glasses(STANDING, LYING, TABLETS)) {
     const z = size(W, H, ['#toast']), room = Math.min(of(W, H, ['#toast'], 'width') === 'max-content' ? 1e4 : W / 2, px(of(W, H, ['#toast'], 'max-width'), W, H)) - 34 * (z / 15); for (const s of S) assert.ok(lines(s, room, z) <= 2, `«${s}» in ${lines(s, room, z)} lines, ${W} by ${H}`);
     assert.equal(of(W, H, ['#hud:has(.pop, .shout) ~ #toast.on', '#toast.on', '#toast'], 'opacity'), '0', `a message waits for a word of the fight, which stands where it does: ${W} by ${H}`); assert.equal(of(W, H, ['#toast.on', '#toast'], 'opacity'), '1', 'and otherwise it is read');
     if (H > W && H <= 700) assert.equal(of(W, H, ['.aid span'], 'top'), '0', `the label of a boost beside its button, not under it, where the head of the other one is: ${W} by ${H}`);
@@ -169,21 +173,21 @@ test('a message, a label, a card, a hint: each in its place and in its size', ()
 });
 test('the list of the first page on a standing tablet takes as much of the page as on a phone: no boot is left alone beside it, under the red board', () => {
   // The camera frames a tablet as it does a phone: he stands on the line between the middle and two thirds of the page, and the list of 768 points ended at 47%.
-  const share = (W, H) => px(of(W, H, ['.home'], '--w'), W, H) / W; for (const [W, H] of [...STANDING, ...TABLETS.filter(([W, H]) => H > W), [1024, 1366]]) assert.ok(share(W, H) > 0.54 && share(W, H) < 0.78, `${W} by ${H}: ${share(W, H).toFixed(2)}`);
+  const share = (W, H) => px(of(W, H, ['.home'], '--w'), W, H) / W; for (const [W, H] of glasses(STANDING, TABLETS.filter(([W, H]) => H > W), [[1024, 1366]])) assert.ok(share(W, H) > 0.54 && share(W, H) < 0.78, `${W} by ${H}: ${share(W, H).toFixed(2)}`);
 });
 test('what has to be touched or read is in sight, at the smallest sizes too', () => {
   const last = '.modal.online.mk .sheet > :is(.ways, .btn):last-child', cut = (v) => parseFloat(v);
-  for (const [W, H] of [...STANDING, ...LYING, ...TABLETS]) {
+  for (const [W, H] of glasses(STANDING, LYING, TABLETS)) {
     assert.equal(of(W, H, [last], 'position'), 'sticky', `the answers of a question of the shop, ${W} by ${H}`); assert.equal(of(W, H, ['.result.worked'], 'flex-direction'), 'column', 'a result longer than the glass begins at its beginning');
     // TELECAMERA on half a page: the way back, the title and the button that puts it back as it was. At 640x360 and 667x375 the button went out of the glass; at 360 it leant on its edge.
-    { const u = W >= 700 && H >= 561 ? 1.4 : 1, h2 = ['.campage .head h2', '.head h2'], go = ['.campage .head .btn', '.btn.slim', '.slim', '.btn'], side = (who, k) => { const one = of(W, H, who, `padding-${k}`), p = (of(W, H, who, 'padding') || '0').split(' '); return px(one || (k === 'left' ? p[3] || p[1] : p[1]), W, H); }, room = u > 1 ? Math.min(46 * 14, W - 3.6 * 14) - 3.6 * 14 : W > H ? W / 2 - 18 - 16 : W - 32, need = px(of(W, H, ['.head .icon'], 'width'), W, H) + side(h2, 'left') + side(h2, 'right') + big(T.camera.title) * size(W, H, h2) + side(go, 'left') + side(go, 'right') + big(T.camera.reset) * size(W, H, go) + 2; assert.ok(need <= room + 8, `the head of ${T.camera.title}, ${W} by ${H}: ${need.toFixed(0)} of ${room.toFixed(0)}`); }
+    { const u = W >= 700 && H >= 561 ? 1.4 : 1, h2 = ['.campage .head h2', '.head h2'], go = ['.campage .head .btn', '.btn.slim', '.slim', '.btn'], side = (who, k) => { const one = of(W, H, who, `padding-${k}`), p = (of(W, H, who, 'padding') || '0').split(' '); return px(one || (k === 'left' ? p[3] || p[1] : p[1]), W, H); }, room = u > 1 ? Math.min(46 * 14, W - 3.6 * 14) - 3.6 * 14 : W > H ? W / 2 - 18 - edge : W - 2 * edge, need = px(of(W, H, ['.head .icon'], 'width'), W, H) + side(h2, 'left') + side(h2, 'right') + big(T.camera.title) * size(W, H, h2) + side(go, 'left') + side(go, 'right') + big(T.camera.reset) * size(W, H, go) + 2; assert.ok(need <= room + 8, `the head of ${T.camera.title}, ${W} by ${H}: ${need.toFixed(0)} of ${room.toFixed(0)}`); }
     if (W < H) { for (const [c, g] of [['300', '5'], ['9.550', '24'], ['34.000', '400'], ['534.000', '1.200'], ['1.284.500', '12.400']]) for (const [title, page] of [[T.menu.shop, []], [T.menu.prizes || 'Ricompense', ['.prizes .head h2']]]) {
-      const who = ['.head .purse', '.head .purse.two', ...(page.length ? ['.prizes .head .purse.two'] : [])], h2 = ['.head h2', ...page], p = of(W, H, h2, 'padding').split(' '), z = size(W, H, who, { '--n': String((c + g).length), '--k': of(W, H, who, '--k') }), purse = (big(c + g) + 1.6) * z + 2 * px(of(W, H, ['.purse.two span'], 'gap'), W, H) + px(of(W, H, who, 'gap'), W, H), left = W - 32 - px(of(W, H, ['.head .icon'], 'width'), W, H) - px(p[1], W, H) - px(p[3] || p[1], W, H) - big(title) * size(W, H, h2) - purse;
+      const who = ['.head .purse', '.head .purse.two', ...(page.length ? ['.prizes .head .purse.two'] : [])], h2 = ['.head h2', ...page], p = of(W, H, h2, 'padding').split(' '), z = size(W, H, who, { '--n': String((c + g).length), '--k': of(W, H, who, '--k') }), purse = (big(c + g) + 1.6) * z + 2 * px(of(W, H, ['.purse.two span'], 'gap'), W, H) + px(of(W, H, who, 'gap'), W, H), left = W - 2 * edge - px(of(W, H, ['.head .icon'], 'width'), W, H) - px(p[1], W, H) - px(p[3] || p[1], W, H) - big(title) * size(W, H, h2) - purse;
       assert.ok(left >= 0.2126 * 23 + 3 + 4, `«${title}» with ${c} and ${g}, ${W}: ${left.toFixed(1)} between its line of gold, which leans, and the first purse`); } continue; }
     // The shop lying down: a question covers it whole, and no more. A sheet of the online shop does the same over its own page.
     assert.equal(cut(of(W, H, ['.shop5 ~ .modal.online.mk', '.modal.online.mk'], 'width')), cut(of(W, H, ['.shop5'], 'grid-template').split('/')[1]), `the veil over the shop, ${W} by ${H}`);
     if (H > 560) continue; assert.equal(of(W, H, ['.corner:has(.lifts) .judges', '.judges'], 'position'), H <= 430 ? 'absolute' : undefined, 'the cards of the judges stand beside the page, where no line of it pushes them out'); if (H <= 350) assert.ok(cut(/([\d.]+)%/.exec(of(W, H, ['.corner:has(.lifts) .cols', '.corner .cols'], 'width'))[1]) <= 60, 'what is left beside the corner holds his whole face');
     if (W <= 620) { assert.equal(of(W, H, ['.shop5 .rw b', '.rw b'], 'white-space'), 'normal', 'a long name takes two lines before it touches the word beside it'); assert.equal(of(W, H, ['.me .names small', '.names small'], 'white-space'), 'normal'); assert.ok(px(of(W, H, ['.me .menu.two', '.menu.two'], '--w'), W, H) + 24 <= 0.52 * W, 'the list ends inside its panel'); }
-    if (H <= 370) { const go = ['.create .desk .btn.big', '.btn.big', '.btn'], z = size(W, H, go); assert.equal(of(W, H, go, 'white-space'), 'nowrap'); assert.ok(big(T.create.go) * z <= 0.48 * W - 32 - 2 * 10 && px(of(W, H, go, 'min-height'), W, H) <= 48, `«${T.create.go}» in one line, ${W} by ${H}`); }
+    if (H <= 370) { const go = ['.create .desk .btn.big', '.btn.big', '.btn'], z = size(W, H, go); assert.equal(of(W, H, go, 'white-space'), 'nowrap'); assert.ok(big(T.create.go) * z <= 0.48 * W - 2 * edge - 2 * 10 && px(of(W, H, go, 'min-height'), W, H) <= 48, `«${T.create.go}» in one line, ${W} by ${H}`); }
   }
 });

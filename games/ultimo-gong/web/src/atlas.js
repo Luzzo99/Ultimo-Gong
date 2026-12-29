@@ -198,7 +198,8 @@ export class Atlas {
   layout() {
     const r = this.root, g = this.globe; if (!r || !g) return; const W = g.stage.w, H = g.stage.h; if (this.air) return g.window(0, 0, W, H);
     const f = r.querySelector('.folio'), h = r.querySelector('.head'), t = r.querySelector('.head h2') || h, top = h.offsetTop + h.offsetHeight; this.roof = [0, 0, (t === h ? 0 : h.offsetLeft) + t.offsetLeft + t.offsetWidth + 12, top + 2]; // the title stands on the picture: no head and no name goes under it
-    if (f.offsetLeft > W * 0.3) g.window(0, top - 20, f.offsetLeft, H - top + 20); else g.window(0, top - 6, W, f.offsetTop - top + 6);
+    const n = h.offsetLeft > 24 ? h.offsetLeft - 12 : 0; // the notch of a phone on its side: the head begins after it, and no pin goes under it
+    if (f.offsetLeft > W * 0.3) g.window(n, top - 20, f.offsetLeft - n, H - top + 20); else g.window(0, top - 6, W, f.offsetTop - top + 6);
   }
 
   // ---- fingers -----------------------------------------------------------------------------------------------------
