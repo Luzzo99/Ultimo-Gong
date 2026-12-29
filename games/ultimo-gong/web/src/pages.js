@@ -12,6 +12,7 @@ import { ALL_OF, deal, open as seasons, PURSE } from './season.js';
 import { division, DIVISIONS } from './divisions.js';
 import { belts, byWeight, place, records, table, weightOf, weights } from './ranking.js';
 import { MATES, matesOf } from './mates.js';
+import { edges5 } from './bits.js';
 import { esc } from './hud.js';
 import { icon, star } from './icons.js';
 import { LEVELS } from './games.js';
@@ -115,6 +116,7 @@ export const Pages = {
       <div class="rounds">${seg('freeRounds', [1, 3, 5].map((k) => T.menu.rounds(k)), Math.max(0, [1, 3, 5].indexOf(sel.rounds)))}</div></div>
       <button class="prime go" data-a="freeGo"><i></i><b>${Q.go}</b><span>${foe ? Q.against(foe.nick, this.app.ringOf(foe)) : Q.surprise}</span></button></section>`);
     const lanes = this.root.querySelectorAll('.quick .lane'); if (was.length) lanes.forEach((e, i) => { e.scrollLeft = was[i] || 0; }); else for (const e of lanes) { const on = e.querySelector('.on'); if (on) e.scrollLeft = on.offsetLeft - e.offsetLeft - e.clientWidth / 2 + on.clientWidth / 2; }
+    lanes.forEach(edges5); // lying down the two rows meet: half a face and half of another one made one
   },
 
   // ---- the gym -------------------------------------------------------------------------------------------------

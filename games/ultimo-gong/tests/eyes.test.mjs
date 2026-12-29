@@ -105,7 +105,7 @@ test('the shop of the career lying down: both purses stay on its page, whatever 
 });
 /** A strip of tabs as the page measures it. words: from where to where each of them goes; whole: with the empty space after the last. */
 const strip = (wide, words, whole, on = 0, at = 0) => {
-  let x = at; const cls = new Set(), kids = words.map(([a, b]) => ({ offsetLeft: a, offsetWidth: b - a, offsetParent: null })), e = { offsetLeft: 0, clientWidth: wide, scrollWidth: whole, clientHeight: 40, get scrollLeft() { return x; }, set scrollLeft(v) { x = Math.max(0, Math.min(whole - wide, v)); }, firstElementChild: kids[0], lastElementChild: kids.at(-1), querySelector: () => kids[on], addEventListener: (_, f) => { e.go = f; }, classList: { toggle: (c, y) => (y ? cls.add(c) : cls.delete(c)) } };
+  let x = at; const cls = new Set(), kids = words.map(([a, b]) => ({ offsetLeft: a, offsetWidth: b - a, clientWidth: b - a, offsetParent: null })), e = { offsetLeft: 0, clientWidth: wide, scrollWidth: whole, clientHeight: 40, get scrollLeft() { return x; }, set scrollLeft(v) { x = Math.max(0, Math.min(whole - wide, v)); }, firstElementChild: kids[0], lastElementChild: kids.at(-1), querySelector: () => kids[on], addEventListener: (_, f) => { e.go = f; }, classList: { toggle: (c, y) => (y ? cls.add(c) : cls.delete(c)) } };
   return { e, fades: () => [...cls].sort().join(' '), seen: () => kids[on].offsetLeft >= x + (cls.has('on-l') && on ? 44 : 0) && kids[on].offsetLeft + kids[on].offsetWidth <= x + wide - (cls.has('on-r') && on < kids.length - 1 ? 44 : 0) };
 };
 test('the tabs of the shop: a strip fades only where a word is really cut, and the chosen one is never in the part that fades', async () => {
@@ -113,6 +113,12 @@ test('the tabs of the shop: a strip fades only where a word is really cut, and t
   for (const on of [0, 1, 2, 3]) { const s = strip(333, SHELVES, 346, on); bring(s.e); edges5(s.e); assert.equal(s.fades(), '', `nothing is cut, and nothing fades: ${on}`); assert.equal(s.e.scrollLeft, 0); }
   for (const [on, ends] of [[0, 'on-r'], [1, 'on-r'], [2, 'on-l'], [3, 'on-l']]) { const s = strip(295, SHELVES, 346, on); bring(s.e); edges5(s.e); assert.equal(s.fades(), ends, `568 by 320: ${on}`); assert.ok(s.seen(), `the chosen one can be read whole: ${on}`); }
   const h = strip(295, SHELVES, 346, 3, 40); bring(h.e); assert.equal(h.e.scrollLeft, 40, 'a finger had left it here, and he is in sight'); edges5(h.e); assert.equal(h.fades(), 'on-l', 'the last of them, whole, does not fade'); h.e.scrollLeft = 10; h.e.go(); assert.equal(h.fades(), 'on-r'); assert.doesNotThrow(() => { edges5(null); bring(null); bring({ querySelector: () => null }); });
+});
+test('the two rows of faces of the quick fight: lying they meet in the middle, and the half of a face fades there instead of making one with the half of another', async () => {
+  const { Pages } = await import('../web/src/pages.js'), { Career } = await import('../web/src/career.js'), c = new Career({ v: null, read: () => ({ v: 2, id: 'p_nino', name: 'Nino Ferraro', beaten: [], belt: false }), write() {}, keep() {} });
+  const lane = (n, on) => strip(284, [...Array(n)].map((_, i) => [16 + i * 76, 84 + i * 76]), 32 + n * 76 - 8, on), foes = lane(10, 9), mine = lane(7, 0), root = { querySelector: () => null, querySelectorAll: (q) => (drawn && q === '.quick .lane' ? [foes.e, mine.e] : []) }; let drawn = false; // 568 by 320: the last of ten, the first of seven
+  Pages.free.call({ ...Pages, c, app: { rival: (id) => ALL.find((f) => f.id === id), ringOf: () => '' }, root, tale: () => '', set() { drawn = true; } }, { me: '', foe: ALL[0].id, rounds: 3 });
+  assert.deepEqual([foes.fades(), mine.fades()], ['on-l', 'on-r']); mine.e.scrollLeft = 99; mine.e.go(); assert.equal(mine.fades(), 'on-l on-r', 'while a finger moves it too');
 });
 test('what is said is true, and in words: old prices, a slow line, the copy of his data; nobody is announced once it is over', async () => {
   const { Market } = await import('../web/src/market.js'), { Friend } = await import('../web/src/friend.js'), { Privacy } = await import('../web/src/privacy.js'), { RingApp } = await import('../web/src/app-ring.js'), M = T.online.market;
