@@ -86,6 +86,11 @@ test('the online shop lying down: the way back, the title and what he owns stay 
     assert.ok(all <= room, `«${title}» with ${coins} and ${gems}, ${W} by ${H}: ${all.toFixed(0)} of ${room.toFixed(0)}`);
   }
 });
+test('the whole globe on a narrow phone: the name of a zone stands on its board in two lines at most, so that the boards leave each other in sight', async () => {
+  const { TOUR } = await import('../web/src/world.js'); assert.ok(TOUR.some((z) => z.name.includes(' ')));
+  for (const [W, H] of STANDING) { const wide = parseFloat(of(W, H, ['.flag b'], 'max-width') || 99), wraps = of(W, H, ['.flag b'], 'white-space') === 'normal'; assert.equal(wraps, W <= 400, `${W}`); if (!wraps) continue;
+    for (const { name } of TOUR) { const lines = ['']; for (const w of name.split(' ')) { const more = `${lines.at(-1)} ${w}`.trim(); if (big(more) <= wide) lines[lines.length - 1] = more; else lines.push(w); } assert.ok(lines.length <= 2 && Math.max(...lines.map(big)) <= wide, `${name}: ${lines.join(' / ')}`); assert.ok(wide * size(W, H, ['.flag b', '.pins .flag b']) + 22 <= W * 0.3, `the widest board, ${W}`); } }
+});
 test('over the ring: the words of the count have an edge of their own on a white canvas, in the letters of the bars; the round and its time stay together', () => {
   for (const who of ['.rise h2', '.rise p']) assert.match(of(844, 390, [who], 'text-shadow'), /(^|, )0 0 [2-5]px #000(,|$)/, `${who}: a tight dark edge, all round`);
   assert.match(RULES.filter((r) => r.sel.includes('#hud')).flatMap((r) => r.set).filter(([k]) => k === '--slab').at(-1)?.[1] || '', /var\(--disp\)/);
