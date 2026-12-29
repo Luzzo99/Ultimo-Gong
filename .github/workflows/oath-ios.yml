@@ -132,12 +132,12 @@ jobs:
       # The same app, moved from outside: the page itself says when each step is there (Rehearsal.swift), and what it believed of the glass.
       - name: The pretended iPhone is turned
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 43
-        run: bash ios/ci/outside.sh turn PlayTests/testTurns 41
+        timeout-minutes: 41
+        run: bash ios/ci/outside.sh turn PlayTests/testTurns 39
 
       - name: The pretended iPhone plays
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 54
+        timeout-minutes: 56
         run: |
           bash ios/ci/outside.sh play PlayTests/testPlays 52 || bad=$?
           bash ios/ci/outside.sh off || true # what comes next has to do with the Mac alone: with one of them on, still drawing, once even the pictures could not be sent

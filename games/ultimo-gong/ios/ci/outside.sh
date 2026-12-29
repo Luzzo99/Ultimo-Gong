@@ -30,8 +30,13 @@ close() {
   if [ $how != 124 ]; then for ((k = 0; k < 10; k++)); do pgrep -f "$ours" > /dev/null || return 0; sleep 1; done; fi
   echo "Our app has not closed when it was asked to: it is stopped by force."; pkill -KILL -f "$ours"
 }
-again() { local start=$SECONDS; within 120 xcrun simctl shutdown "$PHONE"; within 420 xcrun simctl bootstatus "$PHONE" -b > /dev/null; echo "The simulator has been switched off and on again: $((SECONDS - start)) s."; }
-if [ "$part" = off ]; then within 60 xcrun simctl shutdown all; exit 0; fi # no longer than that: a job that is cut has five minutes for all that is left
+# A simulator is a crowd of programs of the Mac. Where they do not go away when they are asked to they are stopped by force, all of them: once they have taken so much of the Mac that in an hour nothing else came to its end, the photographs included.
+down() { # SECONDS WHICH
+  within "$1" xcrun simctl shutdown "$2" > /dev/null 2>&1; [ $? = 124 ] || return 0
+  echo "The simulators have not switched off when they were asked to: they are stopped by force."; pkill -KILL -f '\.simruntime/|/CoreSimulator/Devices/'
+}
+again() { local start=$SECONDS; down 120 "$PHONE"; within 420 xcrun simctl bootstatus "$PHONE" -b > /dev/null; echo "The simulator has been switched off and on again: $((SECONDS - start)) s."; }
+if [ "$part" = off ]; then down 60 all; exit 0; fi # no longer than that: a job that is cut has five minutes for all that is left
 # The island is not in the pictures that a test takes of the screen, it is in those that the Mac takes of the phone: the test asks for one with a file, «name.ask», and the file goes away when the picture is there.
 # And once a minute it writes who is using the processor, in PART-busy.txt, with what is on the disk in place of the memory and what is free there: of a test that hangs it is what one wants to know, and afterwards nobody can say it any more.
 load() { echo "$(date +%T) $(sysctl -n vm.swapusage 2> /dev/null | sed -E 's/.*used = ([^ ]+).*/swap \1, /')$(df -k "$out" | awk 'NR == 2 { printf "%d GB free, ", $4 / 1048576 }')$(ps -A -r -o %cpu= -o comm= 2> /dev/null | head -6 | sed -E 's#^ *([0-9.]+) +(.*/)?(.*)$#\3 \1%#' | awk '{ printf "%s%s", (NR > 1 ? ", " : ""), $0 }')"; }
