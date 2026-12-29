@@ -46,7 +46,9 @@ const memory = () => inside(`sh -c 'cat app_webview/*/Local*Storage* app_webview
 const alive = async () => (await sh(`pidof ${pack}`)).trim().split(/\s+/)[0];
 /** The door that a debug build opens for its web views has the number of its process. */
 async function door() { const pid = await alive(); if (!pid) throw new Error('the app is not running'); if (pid !== of) { port = +(await adb(['forward', 'tcp:0', `localabstract:webview_devtools_remote_${pid}`])).out.trim(); of = pid; } if (!port) throw new Error('adb does not lead to the web view'); return `http://127.0.0.1:${port}`; }
-const shot = async (name) => { const { out } = await adb(['exec-out', 'screencap -p 2> /dev/null'], { raw: true }); if (out.length) fs.writeFileSync(`${PICTURES}/${name}.png`, out); };
+const shot = async (name) => { const { out } = await adb(['exec-out', 'screencap -p 2> /dev/null'], { raw: true, seconds: 40 }); if (out.length) fs.writeFileSync(`${PICTURES}/${name}.png`, out); return out.length > 0; };
+/** A pretended phone has troubles of its own: its graphics card stops for everybody, and some minutes later the system begins again. Then the update is not what has failed, or nobody can tell, and whoever reads has to know it. seen: it has just given a picture of its glass. */
+let heart = ''; const system = async () => (await sh('pidof system_server', { seconds: 20 })).trim(), ill = async (seen) => { const now = await system(); return heart && now !== heart ? (now ? 'il telefono finto si è riavviato da solo' : 'il telefono finto non risponde più') : seen ? '' : 'si è fermato tutto il telefono finto, non solo il gioco'; };
 const about = async () => { const t = await sh(`dumpsys package ${pack}`), one = (k) => t.match(new RegExp(`\\b${k}=([^\\n]*?)(?: minSdk.*)?$`, 'm'))?.[1].trim() || ''; return { first: one('firstInstallTime'), last: one('lastUpdateTime'), version: `${one('versionName')} (${one('versionCode')})` }; };
 
 // ---- the page --------------------------------------------------------------------------------------------
@@ -89,7 +91,7 @@ async function story(older, newer) {
   const tools = `${process.env.ANDROID_HOME}/build-tools`, aapt = fs.readdirSync(tools).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1), name = (apk) => execFileSync(`${tools}/${aapt}/aapt2`, ['dump', 'packagename', apk], { encoding: 'utf8' }).trim();
   pack = name(newer); if (name(older) !== pack) stop('i due pacchetti sono di due app diverse', `${name(older)} and ${pack}: a phone would keep both`);
   // A phone that stays awake, and that does not cover the game with its own explanations.
-  for (const l of ['settings put secure immersive_mode_confirmations confirmed', 'svc power stayon true', `pm uninstall ${pack}`]) await sh(l);
+  for (const l of ['settings put secure immersive_mode_confirmations confirmed', 'svc power stayon true', `pm uninstall ${pack}`]) await sh(l); heart = await system();
 
   // ---- before: the older one, and a first day in it
   let put = await adb(['install', '-t', older], { seconds: 300 }); if (!put.out.includes('Success')) stop('la versione vecchia non si installa', `${put.out} ${put.err}`); const first = await about();
@@ -150,7 +152,7 @@ async function main() {
     if (!newer || !older) stop(`manca il pacchetto della versione ${newer ? 'vecchia' : 'nuova'}`, newer ? 'the older app is not there: bash ci/older.sh' : 'the copy to try is not there: ./gradlew assembleDebug');
     await adb(['logcat', '-c']); log = spawn('adb', ['logcat', '-v', 'time'], { stdio: ['ignore', fs.openSync(LOG, 'w'), 'ignore'] }); log.on('error', () => {}); line = await story(older, newer);
   } catch (e) {
-    halt = e.no || 'la prova si è rotta'; console.log(`::error::The update: ${String(e instanceof Stop ? e.message : e.stack).replace(/%/g, '%25').replace(/\r?\n/g, '%0A').slice(0, 1200)}`); await shot('59-aggiornamento-errore').catch(() => {}); await disk().then((t) => t && fs.writeFileSync(`${OUT}/ultimo.json`, t), () => {});
+    halt = e.no || 'la prova si è rotta'; console.log(`::error::The update: ${String(e instanceof Stop ? e.message : e.stack).replace(/%/g, '%25').replace(/\r?\n/g, '%0A').slice(0, 1200)}`); const phone = await ill(await shot('59-aggiornamento-errore')); if (phone) { halt += `; ${phone}`; say(phone); } await disk().then((t) => t && fs.writeFileSync(`${OUT}/ultimo.json`, t), () => {});
     try { console.log(fs.readFileSync(LOG, 'utf8').split('\n').filter((l) => /[ /](Oath|AndroidRuntime) *[(:]|ActivityManager.*(ANR|Process .*died|Killing)/.test(l)).slice(-60).join('\n')); } catch { /* no log: it had not begun */ }
   } finally { page?.close(); log?.kill(); }
   const bad = missing(); if (halt) facts.push({ what: 'la prova si è fermata qui', ok: false, more: halt }); else if (bad) console.log(`::error::After the update something is missing: ${bad.replace(/%/g, '%25').slice(0, 1200)}`);

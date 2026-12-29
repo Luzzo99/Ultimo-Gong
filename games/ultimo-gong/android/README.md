@@ -119,7 +119,7 @@ Chi ha già il gioco non deve perdere niente quando lo aggiorna. `ci/older.sh` c
 
 In `out/` restano `aggiornamento.txt` con tutto quello che è stato guardato, `prima.json` e `dopo.json` con i due salvataggi, e due immagini. Tre cose sono aiutate, per non aspettare ore su un telefono senza scheda grafica: la grafica leggera è scelta prima di cominciare, l'avversario parte senza forze e il nostro non ne perde, e se in due minuti nessun pugno lo fa cadere l'incontro si chiude a mano (e c'è scritto).
 
-Le due versioni salvano con la stessa forma e hanno lo stesso numero, 1.0.0 (1): che l'app sia davvero quella nuova lo dicono la data dell'aggiornamento e la versione delle pagine, che stanno dentro il pacchetto. Nel negozio il numero deve salire ogni volta. Quando si vorrà partire da una versione più vicina, basta cambiare il commit scritto in `ci/older.sh`.
+Le due versioni salvano con la stessa forma e hanno lo stesso numero, 1.0.0 (1): che l'app sia davvero quella nuova lo dicono la data dell'aggiornamento e la versione delle pagine, che stanno dentro il pacchetto. Nel negozio il numero deve salire ogni volta. Quando si vorrà partire da una versione più vicina, basta cambiare il commit scritto in `ci/older.sh`. Il nome del pacchetto è l'unica cosa che la vecchia prende dalla nuova: così la prova resta buona anche quando il gioco avrà il suo. Se a fermarsi è tutto il telefono finto, e non il gioco, c'è scritto.
 
 ### La prova che gioca da sola
 

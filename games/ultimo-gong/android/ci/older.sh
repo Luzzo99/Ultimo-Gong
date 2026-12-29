@@ -13,7 +13,9 @@ at=$(mktemp -d "${RUNNER_TEMP:-/tmp}/older.XXXXXX"); trap 'rm -rf "${at:?}"' EXI
 # Whoever has the whole history has it already; the machines of GitHub fetch one commit at a time, and this one by its whole number.
 git cat-file -e "$commit^{commit}" 2> /dev/null || git fetch --quiet --depth 1 origin "$commit" || no "the commit $commit did not arrive"
 git -C .. archive "$commit" android web | tar -x -C "$at"
-(cd "$at/android" && ./gradlew --no-daemon assembleDebug) || no "it could not be built"
+# Only its name is the one of today: when the game gets its own, the older one has to have it too. To a phone two names are two apps, and there would be nothing to update.
+name=$("${signer%/*}/aapt2" dump packagename "$new" 2> /dev/null) || name=
+(cd "$at/android" && ./gradlew --no-daemon assembleDebug ${name:+"-Poath.applicationId=$name"}) || no "it could not be built"
 
 [ -n "$(key "$new")" ] && [ "$(key "$new")" = "$(key "$at/android/$new")" ] || no "it has not the key of the copy to try, and a phone would refuse one over the other"
 cp "$at/android/$new" "$to"; echo "The older app is there, with the same key: $(du -h "$to")"

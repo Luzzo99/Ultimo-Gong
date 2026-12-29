@@ -65,6 +65,7 @@ test('the page of the game is found among those of the advertisements, asked and
 test('the older app is of a commit named whole, in one place, and nobody can take its package for another', () => {
   const [commit] = older.match(/\b[0-9a-f]{40}\b/g); assert.equal([older, story, flow].join('\n').split(commit.slice(0, 7)).length - 1, 1); const name = older.match(/to=\$PWD\/app\/build\/outputs\/apk\/(\S+\.apk)/)[1].replace('${commit::7}', commit.slice(0, 7)); assert.match(name, /^older\/[\w-]+\.apk$/);
   assert.ok(!/-debug\.apk$|-proof\.apk$|androidTest/.test(name)); assert.ok(story.includes("one('older', '.apk')") && story.includes("one('debug', '-debug.apk')")); assert.ok(flow.indexOf('bash ci/older.sh') > flow.indexOf('bash ci/loop.sh packages') && flow.indexOf('bash ci/older.sh') < flow.indexOf('actions/cache/save@'), 'after the count of the packages, before they are put away');
+  const [, given] = older.match(/ dump packagename "\$new".*\n.*assembleDebug \$\{name:\+"-P([\w.]+)=\$name"\}/); assert.match(text('../android/gradle.properties'), new RegExp(`^${given.replaceAll('.', '\\.')}=\\S+$`, 'm'), 'the day the game gets a name of its own, the older one gets it too: two names are two apps');
 });
 
 test('its job is one of those that the photographs wait for, and what a person reads is Italian, without long dashes', () => {
