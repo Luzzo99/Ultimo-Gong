@@ -130,7 +130,7 @@ Da **Personalizzazione pugile**, **Crea il tuo pugile** cambia altezza, peso, mu
 
 ## L'equipaggiamento
 
-Guantoni, calzoncini, stivaletti, calzettoni, fasce e accessori, con nomi e disegni originali: 78 pezzi. Alcuni sono gratuiti, altri si vincono, altri si prendono nel negozio della carriera con le Monete, e i più cari anche con le gemme. Quelli premium, solo estetici, sono spenti insieme alla Vetrina. I dettagli sono in [docs/EQUIPAGGIAMENTO.md](docs/EQUIPAGGIAMENTO.md).
+Guantoni, calzoncini, stivaletti, calzettoni, fasce e accessori, con nomi e disegni originali: 78 pezzi. Alcuni sono gratuiti, altri si vincono, altri si prendono nel negozio della carriera, con le Monete o con le gemme. Quelli premium, solo estetici, sono spenti insieme alla Vetrina. I dettagli sono in [docs/EQUIPAGGIAMENTO.md](docs/EQUIPAGGIAMENTO.md).
 
 ## In palestra
 
