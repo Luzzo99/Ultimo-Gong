@@ -118,7 +118,7 @@ export const CHAPTERS = [
     { say: 'Una linguetta', when: 'quando passi da un elenco all’altro', on: 'hall', act: ui('tab') },
     { say: 'Si apre una pagina', when: 'quando entri in una pagina del menu', on: 'hall', act: ui('open') },
     { say: 'Si torna indietro', when: 'quando esci da una pagina', on: 'hall', act: ui('back') },
-    { say: 'Non si può', when: 'per esempio quando un codice è sbagliato', on: 'hall', act: ui('no') },
+    { say: 'Non si può', when: 'quando il codice di un amico è sbagliato', on: 'hall', act: ui('no') },
     { say: 'Cambio di scena', when: 'quando la tenda passa sullo schermo', on: 'hall', act: ui('cut') },
     { say: 'Le luci della sala', when: 'quando si accendono, una fila alla volta', on: 'hall', act: [0, 1, 2, 3, 4, 5].map((i) => [i * 0.36, `g.gymEvent({ ev: 'bank', i: ${i} });`]), lets: ['u_light'], sec: 5 },
     { say: 'Il timbro', when: 'quando indossi una cosa nuova', on: 'hall', act: play("'stamp', { v: 0.6 }") },
@@ -206,8 +206,8 @@ export function piece(c, a, from, sec) {
   const N = b.length / 2, I = into * RATE, O = out * RATE; for (let i = 0; i < N; i++) { const k = Math.min(1, into && !c.song ? i / I : 1, (N - 1 - i) / O); b[i * 2] *= k; b[i * 2 + 1] *= k; } return b;
 }
 const secs = (b) => b.length / 2 / RATE;
-/** Where everything is, in pictures: from, n: the card; at: where its sound begins, twice if it is short; long: seconds from its first moment to its last one. */
-export function lay(list, first = 4, last = 4) { let k = Math.round(first * FPS); const out = list.map((c) => { const twice = !c.live && !c.shot && !c.song && c.dur < SHORT, long = c.dur + (twice ? AGAIN : 0), from = k, n = Math.round(BEFORE * FPS) + Math.ceil(long * FPS) + Math.round(AFTER * FPS), at = [from + Math.round(BEFORE * FPS)]; if (twice) at.push(at[0] + AGAIN * FPS); k += n; return { ...c, from, n, at, long }; }); return { list: out, total: k + Math.round(last * FPS) }; }
+/** Where everything is, in pictures: from, len: the card; at: where its sound begins, twice if it is short; long: seconds from its first moment to its last one. */
+export function lay(list, first = 4, last = 4) { let k = Math.round(first * FPS); const out = list.map((c) => { const twice = !c.live && !c.shot && !c.song && c.dur < SHORT, long = c.dur + (twice ? AGAIN : 0), from = k, len = Math.round(BEFORE * FPS) + Math.ceil(long * FPS) + Math.round(AFTER * FPS), at = [from + Math.round(BEFORE * FPS)]; if (twice) at.push(at[0] + AGAIN * FPS); k += len; return { ...c, from, len, at, long }; }); return { list: out, total: k + Math.round(last * FPS) }; }
 
 /** The wave of a card, in dots of the film: where it is, how tall, and its bars, with the step from one to the next. */
 const WAVE = { x: 68, y: 1424, h: 300, bars: 63, step: 15, looks: 21 };
@@ -263,7 +263,7 @@ async function main() {
     // the pictures
     for (const c of L.list) c.html = face(Object.assign(c, { bars: shape(o, c) })); const ends = [says(WORDS.first[film]), says(WORDS.last)], pages = [ends[0], ...L.list.map((c) => c.html), ends[1]], dir = path.join(out, 'cards'), strip = path.join(out, 'strip'), files = []; if (pages.some((h) => drawn(dir, h).some((f) => !fs.existsSync(f)))) bad.push(...(await draw(...(await web()), pages, dir))); await shut();
     fs.rmSync(strip, { recursive: true, force: true }); fs.mkdirSync(path.join(strip, 'all'), { recursive: true }); const [head, foot] = ends.map((h) => light(drawn(dir, h), 0)[0]); for (const c of L.list) c.pics = light(drawn(dir, c.html), looks(c));
-    for (let k = 0; k < L.total; k++) { const c = L.list.find((x) => k >= x.from && k < x.from + x.n), f = c ? c.pics[lit(c, k - c.from)] : k < L.list[0].from ? head : foot; files.push(f); fs.linkSync(f, path.join(strip, 'all', `${String(k + 1).padStart(5, '0')}.jpg`)); }
+    for (let k = 0; k < L.total; k++) { const c = L.list.find((x) => k >= x.from && k < x.from + x.len), f = c ? c.pics[lit(c, k - c.from)] : k < L.list[0].from ? head : foot; files.push(f); fs.linkSync(f, path.join(strip, 'all', `${String(k + 1).padStart(5, '0')}.jpg`)); }
     // one number for all of it: as loud as films are, or as much as its highest crest allows
     const file = path.join(out, `${FILMS[film].name}.mp4`), raw = `${file}.f32`, wav = `${file}.wav`, from = ['-f', 'f32le', '-ar', RATE, '-ac', 2, '-i', raw]; fs.writeFileSync(raw, Buffer.from(o.buffer)); const M = loudness(from), gain = Math.min(LOUD - M.I, PEAK - 0.7 - M.peak);
     slow([...from, '-af', `volume=${gain.toFixed(2)}dB`, '-c:a', 'pcm_s24le', wav]); fs.rmSync(raw); join({ all: path.join(strip, 'all'), sound: wav, file });
