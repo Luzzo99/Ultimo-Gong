@@ -158,10 +158,21 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   stoffa che gira da un lato all'altro (gancio), aria che sale (montante), un colpo sul legno e l'aria che scende (corpo), cinque tocchi sempre più vicini (serie).
   Prima il suono era uno solo per tutte, e nel rumore dell'incontro si sentiva quasi sempre a colpo già arrivato. I cinque durano da 0,16 a 0,27 secondi e finiscono
   prima del colpo, anche con il pugile più veloce; sotto le mosse finali ce n'è uno, piano. Si sentono anche in palestra, nella lezione che insegna la mossa, e dal vivo
-  una volta sola per ogni mossa, anche quando il server la fa ripartire. Li fa il programma, senza registrazioni. I suoni di prima sono identici, campione
-  per campione; il soffio del braccio, sotto un annuncio, scende a metà. Costano 197 kB di memoria e circa 32 millesimi di secondo di calcolo mentre il
+  una volta sola per ogni mossa, anche quando il server la fa ripartire. Li fa il programma, senza registrazioni. Con loro i suoni di prima non sono cambiati di un
+  campione; il soffio del braccio, sotto un annuncio, scende a metà. Costano 197 kB di memoria e circa 32 millesimi di secondo di calcolo mentre il
   gioco prepara i suoni. Regole e risultati degli incontri invariati. Le misure sono in [FIGHTFLOW.md](FIGHTFLOW.md#il-suono-di-ogni-mossa).
   **Nessuno li ha ancora ascoltati.** Prove: `tests/calls.test.mjs`, `tests/sound.test.mjs`.
+- **Suoni: cinque difetti trovati con le misure, e corretti**. Nessun suono nuovo.
+  - Il cuore di chi ha poca vita si sente anche dal telefono senza cuffie. Quasi tutto quel battito stava sotto i 200 hertz, che un altoparlante piccolo non
+    fa; adesso ha anche i suoi armonici, più acuti. Dal telefono esce 10 decibel più forte. In cuffia ha la stessa forza, ma è un po' più chiaro. Nella ripresa
+    più calda la musica lo può ancora coprire.
+  - Altri dodici suoni erano tagliati mentre suonavano ancora, e «Hai perso» finiva con uno scatto. Tra questi la campana, il gong, la vittoria, la schivata
+    perfetta, la caduta. Adesso si spengono da soli. Fino al punto in cui cominciano a spegnersi sono identici a prima, campione per campione.
+  - Una mossa speciale che arriva ha il suo lato e la sala intorno, come ogni altro colpo; quello che tira l'altro viene dal lato opposto.
+  - Nei momenti più forti, all'ultimo colpo di una mossa finale, il suono andava per un attimo oltre il massimo, fino a 0,9 decibel. Ora si ferma poco sotto.
+  - Dal vivo, una mossa che il server fa ripartire si sente, si scrive e fa vibrare il telefono una volta sola. Se il server non la fa partire, il suo annuncio si spegne.
+  - La memoria dei suoni è la stessa, e il gioco non ci mette di più a prepararli. Regole e risultati degli incontri invariati. **Nessuno li ha ancora ascoltati**:
+    sono misure. Prove: `tests/sound.test.mjs`, `tests/calls.test.mjs`, `tests/mix.test.mjs`.
 - **Materiale per Google Play**: in `store/play` ci sono titolo, descrizioni e novità, in italiano e in inglese. Ogni numero che dicono, in cifre o in lettere, lo
   conta una prova dal codice, e quello che dipende da un interruttore sta tra parentesi quadre. [risposte.md](../store/play/risposte.md) ha
   le bozze delle risposte su età, dati, annunci e pubblico, ognuna con il posto del codice che la rende vera: le confermi tu.
