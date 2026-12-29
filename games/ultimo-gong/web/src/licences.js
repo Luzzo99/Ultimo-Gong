@@ -11,8 +11,8 @@ export const OTHERS = [
   { id: 'ultra', name: 'Ultra', lic: 'Apache License 2.0', text: 'fonts/LICENSE-ultra.txt' },
 ];
 /** What each app carries besides, one group for each licence. The packages are not in this repository: it is the machines of GitHub that read what each of them says of itself, and tools/app_licences.mjs writes it here, never a hand.
- *  Today the place is empty: lic '' with only the names and the versions that the build files ask for. Then: lic, with 'not said' for those that say none; at: its address, where that is all it gives; text: its words, where it asks for them to go along with the library, because the build for Android takes them out of the app;
- *  and last, without a licence and without names, the words that the authors have left inside. CREDITS.md, first point, says what has to be done before anything is published. */
+ *  An app that they have not read yet has one group only: lic '', with the names and the versions that its build files ask for. Then: lic, with 'not said' for those that say none; at: its address, where that is all it gives; text: its words, where it asks for them to go along with the library, because the build for Android takes them out of the app;
+ *  and last, without a licence and without names, the words that the authors have left inside. CREDITS.md says what has to be done before anything is published. */
 export const INSIDE = {
   android: [
     { lic: '', libs: [
