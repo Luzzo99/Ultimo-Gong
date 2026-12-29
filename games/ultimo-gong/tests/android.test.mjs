@@ -23,6 +23,10 @@ test('every operation and every event of the contract is in the app', () => {
 
 test('it pays and gives nothing: to confirm and to use up a purchase is for the server', () => { assert.ok(!/acknowledgePurchase|consumeAsync|AcknowledgePurchaseParams|ConsumeParams/.test(code)); assert.ok(code.includes('setObfuscatedAccountId(account)')); });
 
+test('nothing in the tests on the telephone has the name of a piece of the app: there the tests come first, and theirs would take its place', () => {
+  const names = (d) => new Set(tree(d).filter((f) => f.endsWith('.kt')).flatMap((f) => [...read(f).matchAll(/^(?:(?:internal|private|data|sealed|open|abstract|enum|annotation|value|fun|@\w+(?:\([^)]*\))?) )*(?:class|object|interface|typealias) +(\w+)/gm)].map((m) => m[1]))), app = names(MAIN);
+  assert.ok(app.has('Page') && app.has('Envelope') && app.has('Ask'), 'the names of the app are read'); for (const d of ['app/src/androidTest/', 'app/src/test/']) { const own = names(d); assert.ok(own.size > 2, d); assert.deepEqual([...own].filter((n) => app.has(n)), [], d); }
+});
 test('there is a right type for every kind of file of the game', () => {
   const kinds = new Set([...code.match(/fun kind\(path[\s\S]*?\n    \}/)[0].matchAll(/"(\w+)"(?=[^\n;]*->)/g)].map((m) => m[1])), web = new URL('../web/', import.meta.url), all = fs.readdirSync(web, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && !e.name.startsWith('.')).map((e) => path.extname(e.name).slice(1));
   for (const k of new Set(all)) assert.ok(kinds.has(k), k); assert.ok(all.length > 100);
@@ -120,10 +124,10 @@ test('it can only press what says of itself that it closes, or that it consents'
 });
 
 test('that the game has heard of an advert is not enough: it has to be on the screen, or its row says that it was not seen; and no finger falls where the strip lies', () => {
-  assert.match(way, /if \(Ask\.NO in out\) unseen\.add\(/, 'wherever it is in the row'); const part = (from) => way.slice(way.indexOf(`private fun ${from}(`)).split(/\n    (?:\/\*\*|private|@Test)/)[0], eyes = part('shown');
-  for (const w of ['at.isEmpty() && word.isEmpty() -> "${Ask.NO} ', 'bare -> "${Ask.NO} ', 'same >= 90 -> "${Ask.NO} ']) assert.ok(eyes.includes(w), w); assert.match(part('opens'), /\{\s*under = glass\(\); finger\(/, 'what was there before is kept before the finger');
+  assert.match(way, /if \(Probe\.NO in out\) unseen\.add\(/, 'wherever it is in the row'); const part = (from) => way.slice(way.indexOf(`private fun ${from}(`)).split(/\n    (?:\/\*\*|private|@Test)/)[0], eyes = part('shown');
+  for (const w of ['at.isEmpty() && word.isEmpty() -> "${Probe.NO} ', 'bare -> "${Probe.NO} ', 'same >= 90 -> "${Probe.NO} ']) assert.ok(eyes.includes(w), w); assert.match(part('opens'), /\{\s*under = glass\(\); finger\(/, 'what was there before is kept before the finger');
   const rows = Object.fromEntries([...way.matchAll(/\bsee\(g, "(\w)", [\s\S]*?\n        \}\n/g)].map((m) => [m[1], m[0]])); assert.equal(Object.keys(rows).join(''), 'abcdefg'); for (const k of 'bde') { assert.match(rows[k], /val label = shown\(g, /, k); assert.match(rows[k], /; \$label\b/, `${k}: what was seen is in its row`); }
-  assert.match(rows.c, /"\$\{Ask\.NO\} tutte e due le volte/, 'what could not be tried is not a green'); assert.match(rows.f, /assertTrue\([^\n]*above\(\)\.isEmpty\)/, 'gone from the screen, and not only for the page'); assert.match(part('tap'), /assertTrue\([^\n]*< ad\.top\)/);
+  assert.match(rows.c, /"\$\{Probe\.NO\} tutte e due le volte/, 'what could not be tried is not a green'); assert.match(rows.f, /assertTrue\([^\n]*above\(\)\.isEmpty\)/, 'gone from the screen, and not only for the page'); assert.match(part('tap'), /assertTrue\([^\n]*< ad\.top\)/);
 });
 
 const YML = new URL('../../../.github/workflows/oath-android.yml', import.meta.url);
