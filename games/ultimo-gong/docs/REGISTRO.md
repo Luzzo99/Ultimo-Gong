@@ -222,6 +222,17 @@ Dal 29 dicembre, con il tuo sì, la carriera nuova si prova a un indirizzo a par
   - Che cosa si prova su quale telefono, e che cosa resta fuori: [android/README.md](../android/README.md#su-quali-telefoni-e-che-cosa-resta-fuori). Prove: `tests/android.test.mjs`.
 - **Senza comprare niente**: i 42 incontri che servono per arrivare all'ultimo li vince tutti, entro sei tentativi, un giocatore automatico di
   bravura normale senza niente addosso (`tests/deck.test.mjs`). Prima la prova si fermava al titolo mondiale e gli lasciava l'attrezzatura.
+- **Il confronto con il tuo documento**. Il 29 dicembre il gioco è stato confrontato con il documento capitolo per capitolo, e il rapporto riga per riga con il gioco. Quello che non tornava è stato corretto:
+  - Un suo colpo su otto, tra quelli andati a segno, si vedeva fermarsi a più di 40 centimetri da te, e la vita scendeva lo stesso. Adesso il guantone va dove sei: su 600 colpi guardati nessuno resta così lontano.
+    I ganci e i montanti leggeri, che suonavano come un diretto, hanno il suono del loro colpo.
+  - La pagina del KO arriva a ogni KO, una volta per incontro, anche senza un video pronto e senza gemme: dice che cosa manca, e l'incontro finisce solo quando lo dici tu.
+  - Con il gioco aperto in due pagine dello stesso browser, quella rimasta indietro poteva cancellare i progressi dell'altra. Adesso prende la carriera più avanti e lo dice, senza buttare via un incontro a metà.
+    Una carriera che non si riesce più a leggere resta da parte, e il gioco lo dice. Se sul telefono non c'è più posto per salvare, lo dicono anche le app.
+  - Chi apriva un'app la prima volta senza rete restava senza video finché non la chiudeva e la riapriva: adesso la domanda sugli annunci arriva quando la rete torna, mai durante un incontro.
+  - Parole che dicevano una cosa non vera: quanto è duro chi ti aspetta nel mondo, quali incontri ridanno le sedute in palestra, su quali colpi vale l'adrenalina, che cosa dà il video dopo un incontro,
+    un consiglio di Ada su un comando che non c'è più. E due cose che non si dicevano: quanto costa in carriera una mossa della Vetrina, e, dopo tre sconfitte con lo stesso avversario, che c'è la difficoltà «Morbida».
+  - Le pagine della legge dicono quello che il gioco fa: che a Google arriva se chi gioca ha da 14 a 17 anni, che codice danno le statistiche a ogni installazione, che cosa finisce nella copia del telefono. Con i conti
+    spenti, dentro le app, non parlano di profilo online e di rimborsi.
 
 ## Pronto, ma spento
 
