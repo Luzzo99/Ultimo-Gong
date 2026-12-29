@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import './three.mjs';
-import { AFTER, AGAIN, BEFORE, LEFT_OUT, FILMS, LEAD, MOST, SAME, SHORT, WORDS, acts, cards, lay, lit, looks, piece, said, shape, tapes } from '../tools/listen.mjs';
+import { AFTER, AGAIN, BEFORE, LEFT_OUT, FILMS, LEAD, MOST, SAME, SHORT, WORDS, acts, cards, lay, lit, looks, measure, piece, said, shape, tapes } from '../tools/listen.mjs';
 import { db, RATE } from '../tools/film.mjs';
 import { FPS } from '../tools/film_shots.mjs';
 import { CAREER } from '../tools/shoot.mjs';
@@ -85,7 +85,8 @@ test('all the sounds: from a tape is taken what is heard, whole and as loud as i
   assert.throws(() => piece(c, a, 0, 1), /nothing is heard/); assert.throws(() => piece(c, a, 1, 0.3), /goes on after/); const long = piece({ n: 2, say: 'y', on: 'ring', long: 1 }, tone(3, 0.3), 0, 2); assert.equal(secs(long), 1, 'what never ends is as long as it says, and goes away softly'); assert.ok(Math.abs(long.at(-1)) < 1e-3);
 });
 test('all the sounds: half a second before each, at least six tenths of silence after it, one after the other without a hole; what is shorter than half a second is heard twice, a second apart', () => {
-  const L = lay([{ n: 7, dur: 0.2 }, { n: 8, dur: 0.5 }, { n: 9, dur: 2.01 }, { n: 10, dur: 0.3, live: 1 }]), [a, b, c, d] = L.list; let k = 4 * FPS; for (const x of L.list) { assert.equal(x.from, k); k += x.len; assert.equal(x.at[0] - x.from, BEFORE * FPS); assert.ok(x.from + x.len - (x.at[0] + x.long * FPS) >= AFTER * FPS - 1e-9); } assert.deepEqual(L.list.map((x) => x.n), [7, 8, 9, 10], 'and each keeps its number'); assert.equal(L.total, k + 4 * FPS); assert.deepEqual([BEFORE, AFTER, SHORT, AGAIN], [0.5, 0.6, 0.5, 1]);
+  const hall = tone(0.2, 0.3, 0, 1.6), far = tone(1.4, 0.004, 0.2, 1.6), M = measure({ on: 'ring' }, hall.map((v, i) => v + far[i])); assert.ok(M.body < 0.2 && M.dur > 0.35 && M.dur < 1.2, `a blow with its echo: ${M.body}, ${M.dur}`); assert.equal(measure({ shot: {} }, hall).dur, 1.6);
+  const L = lay([{ n: 7, dur: 0.2, body: 0.2 }, { n: 8, dur: 0.5, body: 0.5 }, { n: 9, dur: 2.01, body: 2 }, { n: 10, dur: 0.3, body: 0.3, live: 1 }]), [a, b, c, d] = L.list; let k = 4 * FPS; for (const x of L.list) { assert.equal(x.from, k); k += x.len; assert.equal(x.at[0] - x.from, BEFORE * FPS); assert.ok(x.from + x.len - (x.at[0] + x.long * FPS) >= AFTER * FPS - 1e-9); } assert.deepEqual(L.list.map((x) => x.n), [7, 8, 9, 10], 'and each keeps its number'); assert.equal(L.total, k + 4 * FPS); assert.deepEqual([BEFORE, AFTER, SHORT, AGAIN], [0.5, 0.6, 0.5, 1]);
   assert.deepEqual(a.at, [a.at[0], a.at[0] + FPS]); assert.equal(a.long, 1.2); for (const x of [b, c, d]) assert.equal(x.at.length, 1); assert.equal(c.long, 2.01);
   for (const x of L.list) { const l = Array.from({ length: x.len }, (_, i) => lit(x, i)); assert.equal(l[BEFORE * FPS - 1], 0, 'dark until it begins'); assert.ok(l[BEFORE * FPS] >= 1); assert.equal(l.at(-1), looks(x), 'all of it alight at the end'); assert.ok(l.every((v, i) => !i || v >= l[i - 1])); }
   const o = tone(0.2, 1, a.at[0] / FPS, 10), w = shape(o, a); assert.ok(w[0] > 0.9 && w.at(-1) === 0); assert.ok(shape(o.map((v) => v * 0.1), a)[0] < w[0] - 0.3, 'a soft one is drawn low'); assert.equal(MOST, 180);

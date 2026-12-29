@@ -1,8 +1,8 @@
 // Every sound of the game, one after the other, each with a number: a film to be listened to by somebody who has a phone and ears, and no wish to play two hundred fights to hear them all, and who then writes which numbers are wrong. What is heard, in which order
 // and what is written about it is the table CHAPTERS. How loud a sound is, its echo and where it comes from are not written here: the game plays it, by its own methods (main.js, app-ring.js, gym.js, lobbysound.js), in a page of its own with the volumes of a new
 // phone, on the tape of film.mjs, and how hard a blow is the rules say (sim.js). What is too soft in the game is too soft here: the whole film is made louder once, by one number, and nothing else is touched.
-//   node tools/listen.mjs /some/folder                       OATH-suoni.mp4, 1080x1920, less than three minutes: all the sounds, the music of the menu, of the entrance and of the gym, and ten seconds of a fight
-//   node tools/listen.mjs /some/folder musiche               OATH-musiche.mp4: what does not fit in the first, that is the music of every ring, the two finishing moves that have sounds of their own, and a few rarer moments. Its numbers go on from those of the first
+//   node tools/listen.mjs /some/folder                       OATH-suoni.mp4, 1080x1920, less than three minutes: all the sounds, the music of the menu, and ten seconds of a fight
+//   node tools/listen.mjs /some/folder musiche               OATH-musiche.mp4: what does not fit in the first, that is all the other music, the two finishing moves that have sounds of their own, and a few rarer moments. Its numbers go on from those of the first
 //   node tools/listen.mjs /some/folder musiche minutes=4.5   stops after that long, with 75, if there is still something to record: the same line again goes on from there. It may be stopped at any moment too
 // Beside each film a sheet of its cards, and in elenco.txt the number, the second, the name, and in square brackets what the game calls the sounds that are heard there: what has to be looked for when somebody writes «il 14». Like film.mjs it needs Playwright, ffmpeg with ffprobe,
 // and node tools/make_sw.mjs before: what has been recorded with another version of the game is recorded again. Never in the repository: neither the films nor their pictures.
@@ -21,7 +21,7 @@ import { browse, CAREER, serve, stale, visit, WEB } from './shoot.mjs';
 import { version } from './store_rules.mjs';
 
 export const LOUD = -16, PEAK = -1, MOST = 180, WEIGHT = 16e6; // LUFS, dBTP; seconds and bytes of a film
-/** Seconds: from a card to its sound; from the end of the sound to the next card; how short a sound is when it is heard twice, and how long after. */
+/** Seconds: from a card to its sound; from the end of the sound to the next card; how short a sound is, without its echo, when it is heard twice, and how long after. */
 export const BEFORE = 0.5, AFTER = 0.6, SHORT = 0.5, AGAIN = 1, LEAD = 0.6, KEY = 1; // LEAD: of every tape, before its first moment. KEY: to be changed when this file records the same line of the table in another way
 
 // ---- how the game is asked for a sound ------------------------------------------------------------------------------------------------------------
@@ -86,12 +86,12 @@ export const CHAPTERS = [
     { say: 'Il tuo cuore', when: 'quando ti resta poca vita', on: 'ring', act: [[0, 'g.sound.audience(0); m.p.hp = m.p.max * 0.2; g.beat = 0;'], [1.8, 'm.p.hp = m.p.max * 0.8;']], lets: ['heart'], live: 1.7, sec: 3, hears: ['heart'] },
   ]],
   ['Il ring', [
-    { say: 'La campanella', when: 'una volta quando comincia la ripresa, tre quando finisce', on: 'ring', act: [tell({ ev: 'bell', start: true, round: 2 }), [1.6, "const r = m.round; m.round = m.rounds; g.fightEvent({ ev: 'bell', start: false, round: r }); m.round = r;"]], sec: 5 },
+    { say: 'La campanella', when: 'tre colpi alla fine di ogni ripresa, uno solo all’inizio', on: 'ring', act: [[0, "const r = m.round; m.round = m.rounds; g.fightEvent({ ev: 'bell', start: false, round: r }); m.round = r;"]], sec: 4 },
     { say: 'Mancano dieci secondi', when: 'verso la fine di ogni ripresa', on: 'ring', act: [[0, "g.ten = 0; g.tenth({ phase: 'fight', time: 9, roundTime: 60, round: 1 });"]] },
     { say: 'Contro le corde', when: 'quando uno dei due finisce sulle corde', on: 'ring', act: [tell({ ev: 'ropes', who: 'f', speed: 0.8 })] },
     { say: 'Il pugno che manda giù', when: 'quando uno dei due va al tappeto', on: 'ring', act: [tell({ ev: 'knockdown', who: 'f', type: 'hook', side: 'R', power: 1 })], sec: 4 },
     { say: 'La caduta', when: 'quando il corpo tocca il tappeto', on: 'ring', act: [tell({ ev: 'thud', who: 'f' })] },
-    { say: 'L’arbitro che conta', when: 'mentre uno dei due è a terra', on: 'ring', act: [1, 2, 3].map((n) => tell({ ev: 'count', who: 'f', n }, (n - 1) * 0.95)), sec: 4.5 },
+    { say: 'L’arbitro che conta', when: 'mentre uno dei due è a terra', on: 'ring', act: [1, 2].map((n) => tell({ ev: 'count', who: 'f', n }, (n - 1) * 0.95)), sec: 4 },
     { say: 'La grinta è piena', when: 'quando puoi fare la mossa più forte', on: 'ring', act: [tell({ ev: 'grit', who: 'p' })] },
     { say: 'Il gong', when: 'quando l’incontro è finito', on: 'ring', act: over('p'), lets: ['gong'], sec: 7 },
     { say: 'Hai vinto', when: 'subito dopo il gong', on: 'ring', act: over('p'), lets: ['win'], sec: 5 },
@@ -102,17 +102,17 @@ export const CHAPTERS = [
     { say: T.special, when: 'il colpo della grinta piena, il più forte di tutti', on: 'ring', act: signature(), sec: 5 },
   ]],
   ['Il pubblico', [
-    { say: 'Il brusio della gente', when: 'sempre, durante l’incontro', on: 'ring', act: [[0, 'g.sound.audience(1);'], [3, 'g.sound.audience(0);']], live: 4.5, sec: 5, long: 3, hears: ['c_murmur'] },
+    { say: 'Il brusio della gente', when: 'sempre, durante l’incontro', on: 'ring', act: [[0, 'g.sound.audience(1);'], [2.5, 'g.sound.audience(0);']], live: 4, sec: 4.5, long: 2.5, hears: ['c_murmur'] },
     { say: 'Il boato', when: 'quando arriva un colpo molto forte', on: 'ring', act: sure(cheer(1)), sec: 6 },
     { say: 'Un «ooh» di paura', when: 'quando il colpo forte lo prendi tu', on: 'ring', act: cheer(0.5), sec: 4.5 },
     { say: 'La gente nella sala', when: 'nel menu: voci, fotografie, mani, un fischio', on: 'hall', act: [[0, 'const N = g.sound.night; N.next = { voice: N.clock + 0.2, photo: N.clock + 0.9, clap: N.clock + 1.5, whistle: N.clock + 2.8, ooh: 1e9 };'], [4, 'g.sound.arena(0);']], live: 6.4, sec: 7, long: 4, hears: ['a_voce', 'a_foto', 'a_mani', 'a_fischio'] },
   ]],
   ['La palestra', [
-    { say: 'Il sacco', when: 'quando colpisci il sacco pesante', ...exercise('bag:0', 2.6, note(0.2, first, LEAD + 0.3), ['a_aria', 'whoosh']) },
-    { say: 'La pera veloce', when: 'quando la fai rimbalzare', ...exercise('ball:0', 2.4, note(0.1, 'true', LEAD + 0.3), ['a_aria', 'jab', 'board']) },
-    { say: 'La corda', when: 'mentre la salti', ...exercise('rope:0', 2.4, note(-0.05, 'true', LEAD + 0.3), ['a_aria', 'swish', 'tick', 'step']) },
-    { say: 'I colpitori', when: 'quando colpisci i cuscini di Ada', ...exercise('mitts:0', 2.6, note(0.2, first, LEAD + 0.3), ['a_aria', 'whoosh', 'block']) },
-    { say: 'La corsa sul mare', when: 'le onde, i passi, il fiato, un gabbiano', ...exercise('run:0', 4, note(0, 'true', LEAD + 0.3), ['a_mare', 'step', 'fiato', 'a_gabbiano'], { acts: [[0.6, 'g.sound.soon = 0;']] }) },
+    { say: 'Il sacco', when: 'quando colpisci il sacco pesante', ...exercise('bag:0', 2.2, note(0.2, first, LEAD + 0.3), ['a_aria', 'whoosh']) },
+    { say: 'La pera veloce', when: 'quando la fai rimbalzare', ...exercise('ball:0', 2, note(0.1, 'true', LEAD + 0.3), ['a_aria', 'jab', 'board']) },
+    { say: 'La corda', when: 'mentre la salti', ...exercise('rope:0', 2, note(-0.05, 'true', LEAD + 0.3), ['a_aria', 'swish', 'tick', 'step']) },
+    { say: 'I colpitori', when: 'quando colpisci i cuscini di Ada', ...exercise('mitts:0', 2.2, note(0.2, first, LEAD + 0.3), ['a_aria', 'whoosh', 'block']) },
+    { say: 'La corsa sul mare', when: 'le onde, i passi, il fiato, un gabbiano', ...exercise('run:0', 3.2, note(0, 'true', LEAD + 0.3), ['a_mare', 'step', 'fiato', 'a_gabbiano'], { acts: [[0.6, 'g.sound.soon = 0;']] }) },
     { say: 'Il sacco con le luci', when: 'verde colpisci, rosso fermati', ...exercise('fast:0', 2.6, "() => { const D = window.gong.gym.game, was = window.__lamp; window.__lamp = D?.lamp; return was === 'red' && D.lamp === 'amber' && !D.fake; }", ['a_aria', 'tick', 'tock', 'jab'], { every: FAST }) },
   ]],
   ['I menu e i premi', [
@@ -122,15 +122,12 @@ export const CHAPTERS = [
     { say: 'Si torna indietro', when: 'quando esci da una pagina', on: 'hall', act: ui('back') },
     { say: 'Non si può', when: 'quando il codice di un amico è sbagliato', on: 'hall', act: ui('no') },
     { say: 'Cambio di scena', when: 'quando la tenda passa sullo schermo', on: 'hall', act: ui('cut') },
-    { say: 'Le luci della sala', when: 'quando si accendono, una fila alla volta', on: 'hall', act: [0, 1, 2, 3, 4, 5].map((i) => [i * 0.36, `g.gymEvent({ ev: 'bank', i: ${i} });`]), lets: ['u_light'], sec: 5 },
+    { say: 'Le luci della sala', when: 'quando si accendono, una fila alla volta', on: 'hall', act: [0, 1, 2, 3].map((i) => [i * 0.36, `g.gymEvent({ ev: 'bank', i: ${i} });`]), lets: ['u_light'], sec: 4 },
     { say: 'Il timbro', when: 'quando indossi una cosa nuova', on: 'hall', act: play("'stamp', { v: 0.6 }") },
     { say: 'Le monete', when: 'quando compri, o ricevi un premio', on: 'hall', act: play("'coins'") },
-    { say: 'Un tasto in mezzo all’incontro', when: 'nella pausa, o all’angolo', on: 'hall', act: play("'press', { v: 0.45 }") },
   ]],
   ['La musica', [
     song('lobby', 0.4, 576, 'La musica del menu', 'nella sala, quando apri il gioco'),
-    song('entrance', 0.6, 120, 'L’ingresso sul ring', 'nelle serate più importanti'),
-    song('palestra', 0.75, 48, 'La musica della palestra', 'mentre ti alleni'),
   ]],
   ['Un incontro intero', [
     { say: 'Un incontro vero', when: 'dieci secondi con tutto insieme: qui si sente che cosa copre il resto', sec: 10, hears: ['c_murmur', 'bell', 'whoosh'], shot: { night: 'tamburo', then: 'await window.__run(0.5); g.bout.skip();', until: "() => { const B = window.gong.bout; return B.mode === 'intro' && B.t > B.show.ready + 0.6; }", every: BOXER, acts: [[-LEAD, "g.sound.setVolume('music', g.opt.music); m.f.hp = m.f.max * 0.35; m.p.grit = 60;"]] } }, // the bell is three tenths after its beginning
@@ -138,6 +135,10 @@ export const CHAPTERS = [
 ];
 /** What does not fit in three minutes. */
 export const REST = [
+  ['La musica', [
+    song('entrance', 0.6, 120, 'L’ingresso sul ring', 'nelle serate più importanti'),
+    song('palestra', 0.75, 48, 'La musica della palestra', 'mentre ti alleni'),
+  ]],
   ['La musica dei ring', [
     ...CIRCUITS.map((c) => song(c.id, RING, 96, c.name, 'gli incontri di casa')),
     ...['europa', 'messico', 'usa', 'medio', 'asia', 'resto', 'mondo'].map((id) => song(id, RING, 96, zone(id).name, 'gli incontri del giro del mondo')),
@@ -149,12 +150,12 @@ export const REST = [
     { say: 'Mossa finale pronta', when: 'quando puoi chiudere l’incontro', on: 'ring', act: deed('finish', 'carillon') },
     { say: 'Il colpo firma dell’avversario', when: 'poco prima che lo lanci', on: 'ring', act: [tell({ ev: 'signature', name: '', tip: '' })] },
     { say: 'Un potenziamento', when: 'quando ne usi uno durante l’incontro', on: 'ring', act: [tell({ ev: 'boost', who: 'p', id: 'vita' })] },
-    { say: 'Una spinta', when: 'quando ti allontana con le braccia', on: 'ring', act: [tell({ ev: 'shove', who: 'f' })] },
+    { say: 'Un tasto in mezzo all’incontro', when: 'nella pausa, o all’angolo', on: 'hall', act: play("'press', { v: 0.45 }") },
     { say: 'Da un tasto all’altro', when: 'nel menu, con una tastiera o un controller', on: 'hall', act: ui('move') },
   ]],
 ];
 /** The moments of a fight that have a sound and no card, because it is that of another one, a little louder, faster or slower: and of which. */
-export const SAME = [[/^(enter|roar|stun|getup)$/, 'Il boato'], [/^faceoff$/, 'Il timbro'], [/^mind$/, 'Il pugno è carico'], [/^fizzle$/, 'Una spinta'], [/^(finisher|sealed)$/, REST[1][1][0].say]];
+export const SAME = [[/^(enter|roar|stun|getup)$/, 'Il boato'], [/^faceoff$/, 'Il timbro'], [/^mind$/, 'Il pugno è carico'], [/^(shove|fizzle)$/, 'Schivata'], [/^(finisher|sealed)$/, REST.at(-1)[1][0].say]];
 /** The sounds that are in neither film, and why. */
 export const LEFT_OUT = [[/^(n_|i_|m\d)/, 'one note of one instrument: it is heard in the music'], [/^u_buy$/, 'nobody in the game asks for it: who buys hears the coins']];
 /** The cards of a film, with their numbers. */
@@ -209,7 +210,7 @@ async function songs(browser, address, list) {
 }
 
 // ---- from the tapes to the film -----------------------------------------------------------------------------------------------------------------------
-const HUSH = db(-62), STEP = 240; // under this a sound is over; how many samples are looked at together, five thousandths of a second
+const HUSH = db(-62), LOW = db(-56), STEP = 240; // under this nothing is left of a sound; under this nobody hears it any more; how many samples are looked at together, five thousandths of a second
 const crest = (a, i) => { let m = 0; for (let j = i * 2; j < Math.min(a.length, (i + STEP) * 2); j++) m = Math.max(m, Math.abs(a[j])); return m; };
 /** What is heard of a card: of one that is played alone from its first moment to where nothing is left of it, of the others as long as it says, coming in and going away softly. a: the tape, that begins at its second 0. */
 export function piece(c, a, from, sec) {
@@ -218,8 +219,10 @@ export function piece(c, a, from, sec) {
   const N = b.length / 2, I = into * RATE, O = out * RATE; for (let i = 0; i < N; i++) { const k = Math.min(1, into && !c.song ? i / I : 1, (N - 1 - i) / O); b[i * 2] *= k; b[i * 2 + 1] *= k; } return b;
 }
 const secs = (b) => b.length / 2 / RATE;
+/** How long what is heard on a card is: dur, to where it is lost in the noise of a room, and what is left of it dies away in the silence that comes after; body, the sound itself, without what the hall sends back of it, that goes on for a second and says nothing new. */
+export function measure(c, b) { if (!c.on || c.long) return { dur: secs(b), body: secs(b) }; const e = Array.from({ length: Math.floor(b.length / 2 / STEP) }, (_, i) => crest(b, i * STEP)), last = (v) => ((e.findLastIndex((x) => x > v) + 1) * STEP) / RATE; return { dur: Math.max(last(LOW), secs(b) - AFTER), body: last(Math.max(...e) * db(-30)) }; }
 /** Where everything is, in pictures: from, len: the card; at: where its sound begins, twice if it is short; long: seconds from its first moment to its last one. */
-export function lay(list, first = 4, last = 4) { let k = Math.round(first * FPS); const out = list.map((c) => { const twice = !c.live && !c.shot && !c.song && c.dur < SHORT, long = c.dur + (twice ? AGAIN : 0), from = k, len = Math.round(BEFORE * FPS) + Math.ceil(long * FPS) + Math.round(AFTER * FPS), at = [from + Math.round(BEFORE * FPS)]; if (twice) at.push(at[0] + AGAIN * FPS); k += len; return { ...c, from, len, at, long }; }); return { list: out, total: k + Math.round(last * FPS) }; }
+export function lay(list, first = 4, last = 4) { let k = Math.round(first * FPS); const out = list.map((c) => { const twice = !c.live && !c.shot && !c.song && c.body < SHORT, long = c.dur + (twice ? AGAIN : 0), from = k, len = Math.round(BEFORE * FPS) + Math.ceil(long * FPS) + Math.round(AFTER * FPS), at = [from + Math.round(BEFORE * FPS)]; if (twice) at.push(at[0] + AGAIN * FPS); k += len; return { ...c, from, len, at, long }; }); return { list: out, total: k + Math.round(last * FPS) }; }
 
 /** The wave of a card, in dots of the film: where it is, how tall, and its bars, with the step from one to the next. */
 const WAVE = { x: 68, y: 1424, h: 300, bars: 63, step: 15, looks: 21 };
@@ -271,7 +274,7 @@ async function main() {
         for (const x of c.hears || []) if (!l.includes(x) && !loops.includes(x)) bad.push(`${n}, «${c.say}»: no ${x}`); try { pieces.set(n, piece(c, a, t, sec)); } catch (e) { bad.push(e.message); pieces.set(n, new Float32Array(960)); }
       }
     }
-    const L = lay(all.map((c) => ({ ...c, dur: secs(pieces.get(c.n)) }))), total = L.total / FPS, o = new Float32Array(Math.round(total * RATE) * 2); for (const c of L.list) for (const at of c.at) { const i0 = Math.round((at / FPS) * RATE) * 2, b = pieces.get(c.n); for (let i = 0; i < b.length; i++) o[i0 + i] += b[i]; } if (total > MOST) bad.push(`${total.toFixed(1)} s, more than ${MOST}`);
+    const L = lay(all.map((c) => ({ ...c, ...measure(c, pieces.get(c.n)) }))), total = L.total / FPS, o = new Float32Array(Math.round(total * RATE) * 2); for (const c of L.list) for (const at of c.at) { const i0 = Math.round((at / FPS) * RATE) * 2, b = pieces.get(c.n); for (let i = 0; i < b.length; i++) o[i0 + i] += b[i]; } if (total > MOST) bad.push(`${total.toFixed(1)} s, more than ${MOST}`);
     // the pictures
     for (const c of L.list) c.html = face(Object.assign(c, { bars: shape(o, c) })); const ends = [says(WORDS.first[film]), says(WORDS.last)], pages = [ends[0], ...L.list.map((c) => c.html), ends[1]], dir = path.join(out, 'cards'), strip = path.join(out, 'strip'), files = []; if (pages.some((h) => drawn(dir, h).some((f) => !fs.existsSync(f)))) bad.push(...(await draw(...(await web()), pages, dir))); await shut();
     fs.rmSync(strip, { recursive: true, force: true }); fs.mkdirSync(path.join(strip, 'all'), { recursive: true }); const [head, foot] = ends.map((h) => light(drawn(dir, h), 0)[0]); for (const c of L.list) c.pics = light(drawn(dir, c.html), looks(c));
