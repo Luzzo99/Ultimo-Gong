@@ -25,7 +25,7 @@ import { INSIDE, OTHERS, pieces, wordsOf } from './licences.js';
 import { shell } from './bridge.js';
 import { ALL_OF } from './season.js';
 import { ada, btn, clock, comma, edges, face, FILM, G, glyph, grown, head, ico, levelNote, moveNums, myPoster, pick, picture, progress, punchSign, rankBadge, scores, seg, STEPS, tenBars, wayOf } from './bits.js';
-import { Pages } from './pages.js';
+import { Pages, sized } from './pages.js';
 import { CareerPages } from './pages-career.js';
 import { RingPages } from './pages-ring.js';
 
@@ -40,7 +40,7 @@ export class Ui {
     this.host = root; this.app = app; this.root = this.layer(); this.sight = null; // root: the page on the screen. The one before it stays in the host until it has gone out
     if (window.ResizeObserver) this.sizes = new ResizeObserver(() => this.look());
     root.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { this.by = b; app.do(b.dataset.a, b.dataset.v, b); this.by = null; } });
-    root.addEventListener('input', (e) => { const b = e.target.closest('[data-i]'); if (b && b.tagName !== 'SELECT') app.input_(b.dataset.i, b.value); });
+    root.addEventListener('input', (e) => { const b = e.target.closest('[data-i]'); if (!b || b.tagName === 'SELECT') return; if (b.style.getPropertyValue('--n')) b.style.setProperty('--n', Math.max(8, b.value.length)); app.input_(b.dataset.i, b.value); }); // --n: how many letters are in the field, which writes them smaller when they are many
     root.addEventListener('change', (e) => { const b = e.target.closest('select[data-i]'); if (b) app.input_(b.dataset.i, b.value); }); // a list says it once, when the choice is made
     root.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.dataset?.i === 'postCode') { e.preventDefault(); this.root.querySelector('[data-a="postOpen"]')?.click(); } }); // the keyboard of a phone has a key that says «Vai»
     root.addEventListener('focusin', (e) => { const i = e.target, was = i.value; if (was && i.dataset?.i === 'netCode') setTimeout(() => { if (document.activeElement === i && i.value === was) i.setSelectionRange(0, was.length); }, 0); }); // the code of before is all chosen: the new one takes its place. Unless he has begun to write already
@@ -98,7 +98,7 @@ export class Ui {
   /** The first page of a career, laid out like the one where he can change his mind later. */
   create(d) {
     this.set(`<section class="screen pg custom create" data-page="create"><div class="head"><h2>${T.create.title}</h2></div><div class="air sight" aria-hidden="true"></div>
-      <label class="strap"><input data-i="name" maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="${T.create.namePh}" value="${esc(d.name)}" aria-label="${T.create.name}">${icon('pen')}</label>
+      <label class="strap"><input data-i="name"${sized(d.name)} maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="${T.create.namePh}" value="${esc(d.name)}" aria-label="${T.create.name}">${icon('pen')}</label>
       <div class="desk"><div class="scroll"><div class="faces">${Object.keys(T.looks).map((id) => `<button data-a="look" data-v="${id}" class="${d.id === id ? 'on' : ''}" aria-pressed="${d.id === id}" aria-label="${T.looks[id]}"><i><img src="${face(id)}" alt=""></i></button>`).join('')}</div>
       ${seg('guard', [T.create.right, T.create.left], d.south ? 1 : 0)}<p class="small hintline">${d.south ? T.create.leftHint : T.create.rightHint}</p></div>${btn('born', T.create.go, 'red big wide')}</div></section>`);
   }
@@ -153,9 +153,9 @@ export class Ui {
   /** c: the fight as the map or the season dealt it, or null for the circuits at home. */
   vs(me, f, c = null) {
     if (c?.net) this.had = null; else this.before(); if (me.key === 'me') this.app.studio.portrait(); // his poster shows what he wears today
-    const h = CIRCUITS[f.circuit], p = c && c.stop, rule = c && c.rule && T.map.rules[c.rule.k] ? `. ${T.map.rules[c.rule.k][0]}` : '', name = c && c.net ? T.net.title : c && c.free ? T.free.title : c && c.season ? T.season.name(c.season) : p ? p.name : h.name, d = !c || p ? divisionOf(p ? p.id : f.id) : null, class5 = d ? (d.boss === (p ? p.id : f.id) ? T.division.bossFight(T.division.names[d.id][2]) : T.division.names[d.id][0]) : '', where = c && c.free ? T.free.rounds(c.rounds) : c && c.season ? `${T.season.fight(c.i + 1, ALL_OF)}${c.of > 1 ? `, ${T.map.round(c.step, c.of)}` : ''}${rule}` : p ? `${esc(p.city)}${c.of > 1 ? `, ${T.map.round(c.step, c.of)}` : ''}${rule}` : h.place.toLowerCase();
+    const h = CIRCUITS[f.circuit], p = c && c.stop, rule = c && c.rule && T.map.rules[c.rule.k] ? `. ${T.map.rules[c.rule.k][0].replace(/ /g, '\u00a0')}` : '', name = c && c.net ? T.net.title : c && c.free ? T.free.title : c && c.season ? T.season.name(c.season) : p ? p.name : h.name, d = !c || p ? divisionOf(p ? p.id : f.id) : null, class5 = d ? (d.boss === (p ? p.id : f.id) ? T.division.bossFight(T.division.names[d.id][2]) : T.division.names[d.id][0]) : '', where = c && c.free ? T.free.rounds(c.rounds) : c && c.season ? `${T.season.fight(c.i + 1, ALL_OF)}${c.of > 1 ? `, ${T.map.round(c.step, c.of)}` : ''}${rule}` : p ? `${esc(p.city)}${c.of > 1 ? `, ${T.map.round(c.step, c.of)}` : ''}${rule}` : h.place.toLowerCase();
     const big = (t) => { t = t.replace(/\u00a0/g, ' '); const n = Math.max(...t.split(' ').map((x) => x.length)); return `<b${n > 9 ? ` style="--k:${(9 / n).toFixed(2)}"` : ''}>${esc(t)}</b>`; };
-    this.set(`<section class="screen versus" style="${p ? `--g:var(--${p.zone})` : G(f)}"><div class="half a"><img src="${me.key === 'me' ? myPoster(me.id) : card(me.id)}" alt=""><div>${big(me.name.split(' ')[0])}<span>${esc(me.name.split(' ').slice(1).join(' '))}</span></div></div><div class="mid"><div><b>${T.vs}</b><small>${class5 ? `<em>${class5}</em>` : ''}${esc(name)}<br>${where}</small></div></div><div class="half b"><img src="${card(f.id)}" alt=""><div>${big(f.nick)}<span>${c && c.net ? esc(f.sub) : `${esc(f.first)} ${esc(f.last)}`}</span></div></div><div class="ink"><i id="vsbar"></i></div></section>`);
+    this.set(`<section class="screen versus" style="${p ? `--g:var(--${p.zone})` : G(f)}"><div class="half a"><img src="${me.key === 'me' ? myPoster(me.id) : card(me.id)}" alt=""><div>${big(me.name.split(' ')[0])}<span>${esc(me.name.split(' ').slice(1).join(' '))}</span></div></div><div class="mid"><div><b>${T.vs}</b><small>${class5 ? `<em>${class5}</em>` : ''}${esc(name)}<br>${where.replace(/ di (?=\d)/g, '\u00a0di\u00a0')}</small></div></div><div class="half b"><img src="${card(f.id)}" alt=""><div>${big(f.nick)}<span>${c && c.net ? esc(f.sub) : `${esc(f.first)} ${esc(f.last)}`}</span></div></div><div class="ink"><i id="vsbar"></i></div></section>`);
   }
   /** Who is there for the sparring today, while he puts his gloves on. */
   mate(id, f) { this.set(`<section class="screen ringmate"><img src="${card(id)}" alt=""><div><small>${T.sparring}</small><h1>${esc(f.nick)}</h1><p>${esc(f.first)} ${esc(f.last)}</p><q>${esc(f.line)}</q></div><div class="ink"><i id="vsbar"></i></div></section>`); }

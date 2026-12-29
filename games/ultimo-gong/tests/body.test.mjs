@@ -85,6 +85,18 @@ test('the shade between the legs of the trunks grows row by row: no line where t
   assert.ok(by.size >= 6); for (let t = 0; t < i.length; t += 3) for (let e = 0; e < 3; e++) { const d = Math.abs(a.getX(i[t + e]) - a.getX(i[t + (e + 1) % 3])); assert.ok(d < 0.42, String(d)); }
 });
 
+test('the trunks hold together when the legs fall apart: between them no point is thrown away from those around it, and below the fifth row each leg has its own cloth', async () => {
+  const { shortsGeometry } = await import('../web/src/gear.js');
+  for (const id of ['metronomo', 'cemento']) {
+    const { J } = make(id).rig, g = shortsGeometry(id), { position: p, inner, uv, skinIndex: si, skinWeight: sw } = g.attributes, i = g.index.array, near = new Map(), v = new THREE.Vector3(), sum = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1), at = [];
+    const apart = { 14: ['thighL', 0.7], 15: ['thighR', -0.7], 28: ['thighL', 0.35], 29: ['thighR', -0.35] }; // forty degrees each; the bones of the hips go half way
+    for (let k = 0; k < p.count; k++) { sum.set(0, 0, 0); let all = 0; for (let c = 0; c < 4; c++) { const w = sw.getComponent(k, c), [joint, turn] = apart[si.getComponent(k, c)] || ['pelvis', 0]; all += w; sum.addScaledVector(v.fromBufferAttribute(p, k).sub(J[joint]).applyAxisAngle(Z, turn).add(J[joint]), w); } assert.ok(Math.abs(all - 1) < 0.01); at.push(sum.clone()); }
+    for (let k = 0; k < p.count; k++) if (inner.getX(k) > 0.25 && uv.getY(k) < 0.99) near.set(k, new Set()); for (let t = 0; t < i.length; t += 3) for (let e = 0; e < 3; e++) { near.get(i[t + e])?.add(i[t + (e + 1) % 3]); near.get(i[t + (e + 1) % 3])?.add(i[t + e]); }
+    let worst = 0; for (const [k, l] of near) { if (l.size < 4) continue; sum.set(0, 0, 0); for (const o of l) sum.addScaledVector(at[o], 1 / l.size); worst = Math.max(worst, sum.distanceTo(at[k])); } assert.ok(near.size > 500 && worst < 0.014, `${id}: a point thrown ${(worst * 1000).toFixed(0)} mm away`);
+    for (let k = 0; k < p.count; k++) if (uv.getY(k) > 0.5) { const other = p.getX(k) > 0 ? [15, 29] : [14, 28]; for (let c = 0; c < 4; c++) if (Math.abs(p.getX(k)) > 0.004 && other.includes(si.getComponent(k, c))) assert.ok(sw.getComponent(k, c) < 0.03, `${id}: the other leg pulls a point at ${uv.getY(k).toFixed(2)}`); }
+  }
+});
+
 test('sweat and blows are in the one shader of the skin: what level 4 adds is a number that it shares with the halls, never another program', async () => {
   const { EXTRA } = await import('../web/src/quality.js'), f = make('metronomo'), m = f.skinMat, build = () => { const L = THREE.ShaderLib.physical, s = { uniforms: { ...L.uniforms }, vertexShader: L.vertexShader, fragmentShader: L.fragmentShader, defines: {} }; m.onBeforeCompile(s, {}); return s; };
   const a = build(), key = m.customProgramCacheKey(), v = m.version, was = EXTRA.value; EXTRA.value = 1; f.sync(); const b = build(); EXTRA.value = was;

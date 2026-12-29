@@ -91,8 +91,12 @@ export const whole = (box, on) => {
   const at = topIn(box, on), h = box.clientHeight, want = Math.max(0, at - (h - on.clientHeight) / 2), last = Math.min(at, box.scrollHeight - h), l = [...box.querySelectorAll('.rw')].map((e) => topIn(box, e)).filter((t) => t <= last && t + h >= at + on.clientHeight);
   return l.sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0] ?? want;
 };
-/** A strip that is wider than the screen fades where it goes on, so that a word cut in two is not taken for a mistake. e: the strip, or nothing. */
-export const edges5 = (e) => { if (!e?.addEventListener) return; const set = () => { e.classList.toggle('on-l', e.scrollLeft > 6); e.classList.toggle('on-r', e.scrollLeft + e.clientWidth < e.scrollWidth - 6); }; e.addEventListener('scroll', set, { passive: true }); set(); };
+const along = (e, o) => o.offsetLeft - (o.offsetParent === e ? 0 : e.offsetLeft);
+/** A strip that is wider than the screen fades where it goes on, so that a word cut in two is not taken for a mistake: where a word is really cut, and not where only the empty space after the last one is missing. e: the strip, or nothing. */
+export const edges5 = (e) => { if (!e?.addEventListener || !e.lastElementChild) return; const a = e.firstElementChild, z = e.lastElementChild, set = () => { e.classList.toggle('on-l', along(e, a) < e.scrollLeft - 2); e.classList.toggle('on-r', along(e, z) + z.offsetWidth > e.scrollLeft + e.clientWidth + 2); }; e.addEventListener('scroll', set, { passive: true }); set(); };
+const SHADE = 48; // how much of a strip fades, .on-l and .on-r in pages.css
+/** The chosen one of a strip is brought where it can be read whole, out of the part that fades too; one that is well in sight already does not move the strip. */
+export const bring = (e, o = e?.querySelector('.on')) => { if (!o) return; const l = along(e, o), r = l + o.offsetWidth; if (l - (o === e.firstElementChild ? 0 : SHADE) < e.scrollLeft || r + (o === e.lastElementChild ? 0 : SHADE) > e.scrollLeft + e.clientWidth) e.scrollLeft = l - e.clientWidth / 2 + o.offsetWidth / 2; };
 /** What so many gems are worth in money, small, under their price. t: what worth5() of app-career.js says of them; null: not a word of it. '': it is on its way, and this is its place: see priced() in pages-money.js. */
 export const abt = (n, t) => (t == null ? '' : `<small class="abt" data-gems="${n}">${t}</small>`);
 /** A price, or a prize, at the end of a line. full: what it was; far: he has not got that much; under: a word below it; cut: how much less it is; worth: what its gems are worth in money, for a price and never for a prize. */

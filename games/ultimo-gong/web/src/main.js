@@ -215,7 +215,7 @@ export class App {
     this.input.roam = !!this.round && this.mode === (this.bout ? 'fight' : 'drill') && !this.sheet; this.input.nav = (this.paused || this.sheet || !this.input.on) && !this.ui.ctl; this.input.poll(Math.min(0.1, beat / 1000));
     const still = this.paused || this.mode === 'loading' || this.ads.hushed, half = !still && this.veiled && (this.odd = !this.odd); // menus over a dark sheet: half the pictures are enough
     if (P.tick(now, !still && !half)) { if (still) { this.last = now; if (this.heat.step(now)) { this.anew = false; this.dirty = true; } if (this.dirty && this.paused) { this.dirty = false; w.render(); } } else if (this.stage.bare) w.render(); return; } // no picture on this beat: the pace stays even on a fast screen. But if the stage has just been made anew in the same box (another density, a picture chosen in the options) what was on the glass is gone, and is drawn again
-    const ms = now - this.last; this.last = now;
+    const ms = Math.max(1, now - this.last); this.last = now; // never a step back: a place takes its time from the moment in which it was entered (last), and the browser may date its next picture before that. With a tenth of a second below zero whatever follows something slowly runs away from it: the map opened with a sky of neon
     const dt = Math.min(0.1, P.smooth(ms) / 1000), began = performance.now();
     if (this.pageAt) { this.page = Math.max(0, began - this.pageAt); this.pageAt = 0; } // the browser never came back to the page between two pictures: it was busy all that time
     try {
@@ -715,9 +715,11 @@ export class App {
     if (unwanted()) return;
     this.loading = false; this.strode = 0; this.ui.clear(); this.mode = 'intro'; this.last = performance.now(); S.audience(1); S.target = 0.4; S.cheer(1);
     this.hands(me.south); this.hud.fight(net?.tag || me.name.split(' ')[0], f.nick, this.bout.match.rounds, me.south, c && c.rule, c && c.of > 1 ? T.map.round(c.step, c.of) : '', this.bout.match.p.finish ? [COST, FINISH.cost] : []); this.hud.root.classList.toggle('aided', this.bout.match.boosts > 0); this.hud.act.aid = () => this.aid(); this.hud.act.gaze = (q, from, end) => this.gaze(q, from, end); if (back) return this.taken(); this.hud.root.hidden = true; $('top').hidden = true;
-    this.bout.intro(() => { this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); if (net) this.friend.ready(); }, this.grand); if (net?.late && net.match.phase !== 'ready') this.bout.t = 7; // he comes back to a fight that is going on: no show, the other one is waiting
+    this.bout.intro(() => this.rung(net), this.grand); if (net?.late && net.match.phase !== 'ready') this.bout.t = 7; // he comes back to a fight that is going on: no show, the other one is waiting
     if (!this.grand) this.announce('p'); this.input.enable(true);
   }
+  /** The first bell: the two of them have come in. A fight can be over before it (the other phone has gone while they were walking in): then the page of the result stays, and nobody fights under it. */
+  rung(net) { if (this.over) return; this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); if (net) this.friend.ready(); }
   dropBout() { if (this.bout) { this.bout.dispose(); this.bout = null; } this.input.raw = null; }
   /** Back in the hall, from the ring. */
   toHall(page = 'home') { this.world = null; $('top').hidden = false; this.sound.audience(0); this.sound.muffle(false); this.input.enable(false); this.hud.clear(); this.lobby.player(this.career.player()); this.hall(page); }

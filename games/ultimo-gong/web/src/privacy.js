@@ -82,7 +82,7 @@ export class Privacy {
   async restore(el) { el.classList.add('sent'); const A = await this.account(), M = A && (await A.store()); el.classList.remove('sent'); if (M) await M.restore(el); }
   async export(el) {
     const A = await this.account(); if (!A) return; const out = await A.talk('export', {}, el); if (!out) return; if (out.error) return this.app.toast(T.online.errors[out.error] || T.online.errors.bad);
-    const { state, token, ...rest } = out, data = JSON.stringify(rest.data ?? rest.export ?? rest, null, 1), P = T.privacy; this.up(`<h2>${P.exported}</h2><pre class="diag">${esc(data)}</pre><div class="ways">${btn('prv', T.close, 'ghost', 'shut')}${btn('prv', T.online.market.code.copy, 'red', 'copy')}</div>`, P.exported);
+    const { state, token, ...rest } = out, data = JSON.stringify(rest.data ?? rest.export ?? rest, null, 1), P = T.privacy; this.up(`<h2>${P.exported}</h2><p>${P.exportedSay}</p><pre class="diag">${esc(data)}</pre><div class="ways">${btn('prv', T.close, 'ghost', 'shut')}${btn('prv', T.online.market.code.copy, 'red', 'copy')}</div>`, P.exported);
   }
   async copy(text, said = T.privacy.copied) { this.app.toast((await this.bridge.copy(text)) ? said : T.diag.noCopy); }
   /** What was bought in this profile and waits to go to the career: { coins, gems }, or null: nobody has asked the server yet. */

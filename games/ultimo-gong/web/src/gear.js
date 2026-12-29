@@ -315,6 +315,8 @@ export function bootMaterial(look) {
 
 // ---- trunks -----------------------------------------------------------------------
 let trunksShared;
+/** How the points of the cloth are laid: eleven rows round the hips, fifteen points under him from the back to the front, then the rows of each leg down to the hem, the left leg first; of the 68 points of such a row the last 15 are on the inside. */
+const ROW = 104, SEAM = 11 * ROW, FIRST = SEAM + 15, M = 68, ROWS = 21, THIGH = 14, HIP = 28; // and the bones that hold it there: the left one, the right one after it
 export function shortsGeometry(id) { return cloth(id); }
 
 /**
@@ -323,7 +325,7 @@ export function shortsGeometry(id) { return cloth(id); }
  */
 export function trousersGeometry(id, body) {
   const g = cloth(id, (P, S, W) => {
-    const ROW = 104, SEAM = 11 * ROW, FIRST = SEAM + 15, M = 68, ROWS = 21, HEM_Y = 0.150, B = body.attributes, N = B.position.count, bones = 64;
+    const HEM_Y = 0.150, B = body.attributes, N = B.position.count, bones = 64;
     let top = 0; for (let i = 0; i < ROW; i++) top += P[(10 * ROW + i) * 3 + 1] / ROW; const down = (top - HEM_Y) / ROWS, had = (top - P[(FIRST + (ROWS - 1) * M) * 3 + 1]) / ROWS;
     for (let i = 0; i < 15; i++) { const t = (i + 1) / 16, b = (10 * ROW + 52) * 3, f = 10 * ROW * 3, o = (SEAM + i) * 3; P[o] = 0; P[o + 1] = P[b + 1] + (P[f + 1] - P[b + 1]) * t - 0.006 * Math.sin(Math.PI * t); P[o + 2] = P[b + 2] + (P[f + 2] - P[b + 2]) * t; } // a plain seam from the back to the front
     const was = P.slice();
@@ -347,7 +349,7 @@ export function trousersGeometry(id, body) {
 /** The cloth from the hips down on this body. shape(P, S, W): what else is done to its points (P) and to the bones that hold them (W). */
 function cloth(id, shape = null) {
   const S = trunksShared || (trunksShared = (() => {
-    const quads = Uint32Array.from(u16(SHORTS.f)), uv = i16(SHORTS.uv), inner = bytes(SHORTS.inner), ao = bytes(SHORTS.ao), si = bytes(SHORTS.si), sw = bytes(SHORTS.sw);
+    const quads = Uint32Array.from(u16(SHORTS.f)), uv = i16(SHORTS.uv), inner = bytes(SHORTS.inner), ao = bytes(SHORTS.ao), si = bytes(SHORTS.si).slice(), sw = Float32Array.from(bytes(SHORTS.sw), (v) => v / 255);
     // Split the back seam: quads that span it use u + 1.
     const map = new Map(), rp = [], ru = [], idx = [];
     const corner = (v, wrap) => { const key = v * 2 + (wrap ? 1 : 0); let r = map.get(key); if (r === undefined) { r = rp.length; map.set(key, r); rp.push(v); ru.push(uv[v * 2] / 30000 + (wrap ? 1 : 0), uv[v * 2 + 1] / 30000); } return r; };
@@ -360,15 +362,22 @@ function cloth(id, shape = null) {
     const inA = new Float32Array(n * 2), siA = new Uint8Array(n * 4), swA = new Float32Array(n * 4);
     // How deep between the legs: 0 on what is seen, 0.3 where the inside begins, 1 from five rows of points inwards. The shade grows with it, so that no line is drawn where the two meet.
     const deep = new Float32Array(SHORTS.n).fill(-1), beside = Array.from({ length: SHORTS.n }, () => []); for (let q = 0; q < quads.length; q += 4) for (let k = 0; k < 4; k++) { const a = quads[q + k], b = quads[q + ((k + 1) % 4)]; beside[a].push(b); beside[b].push(a); }
+    // Who holds the cloth between the legs. Every point there had been given to the nearest skin, of this thigh or of the other: a third to the other one here, nothing to it beside, and when the legs fell apart the strip was torn into teeth.
+    // Now the seam under him belongs to both alike, the other leg lets go of what hangs from it within five rows, and from one point to the next nothing jumps.
+    const held = new Map(), hold = (v) => { let w = held.get(v); if (!w) { w = new Float32Array(32); for (let k = 0; k < 4; k++) w[si[v * 4 + k]] += sw[v * 4 + k]; } return w; }, strip = [];
+    for (let i = 0; i < 15; i++) { const w = hold(SEAM + i); for (const b of [THIGH, HIP]) w[b] = w[b + 1] = (w[b] + w[b + 1]) / 2; held.set(SEAM + i, w); strip.push(SEAM + i); }
+    for (let leg = 0; leg < 2; leg++) for (let r = 0; r < ROWS; r++) for (let i = 0; i < M; i++) { const v = FIRST + (leg * ROWS + r) * M + i, w = hold(v), go = 1 - Math.max(0, 1 - (r + 1) / 5) ** 2; for (const b of [THIGH, HIP]) { const t = w[b + 1 - leg] * go; w[b + 1 - leg] -= t; w[b + leg] += t; } held.set(v, w); if (i < 3 || i > 49) strip.push(v); }
+    for (let pass = 0; pass < 12; pass++) { const next = strip.map((v) => { const w = hold(v).map((x) => x * 0.4), l = beside[v]; for (const o of l) { const q = hold(o); for (let b = 0; b < 32; b++) w[b] += (q[b] * 0.6) / l.length; } return w; }); strip.forEach((v, n) => held.set(v, next[n])); }
+    for (const [v, w] of held) { const four = [...w.keys()].sort((a, b) => w[b] - w[a]).slice(0, 4), all = four.reduce((a, b) => a + w[b], 0); four.forEach((b, k) => { si[v * 4 + k] = b; sw[v * 4 + k] = w[b] / all; }); }
     let row = []; for (let v = 0; v < SHORTS.n; v++) if (inner[v] <= 127) { deep[v] = 0; row.push(v); }
     for (let d = 1; row.length; d++) { const t = Math.min(1, (d - 1) / 5), next = []; for (const v of row) for (const o of beside[v]) if (deep[o] < 0) { deep[o] = 0.3 + 0.7 * t * t * (3 - 2 * t); next.push(o); } row = next; }
-    for (let r = 0; r < n; r++) { const v = rp[r]; inA[r * 2] = Math.max(0, deep[v]); inA[r * 2 + 1] = ao[v] / 255; for (let k = 0; k < 4; k++) { siA[r * 4 + k] = si[v * 4 + k]; swA[r * 4 + k] = sw[v * 4 + k] / 255; } }
+    for (let r = 0; r < n; r++) { const v = rp[r]; inA[r * 2] = Math.max(0, deep[v]); inA[r * 2 + 1] = ao[v] / 255; for (let k = 0; k < 4; k++) { siA[r * 4 + k] = si[v * 4 + k]; swA[r * 4 + k] = sw[v * 4 + k]; } }
     A.inner = new THREE.BufferAttribute(inA, 2); A.si = new THREE.BufferAttribute(siA, 4); A.sw = new THREE.BufferAttribute(swA, 4);
     // What lies between the legs, without its hem: the points that are smoothed on every body (see below), each with those around it.
     const uvY = (v) => uv[v * 2 + 1] / 30000, near = new Map(); for (let v = 0; v < SHORTS.n; v++) if (inner[v] > 127 && uvY(v) < 0.99) near.set(v, new Set());
     for (let q = 0; q < quads.length; q += 4) for (let k = 0; k < 4; k++) { const a = quads[q + k], b = quads[q + ((k + 1) % 4)]; near.get(a)?.add(b); near.get(b)?.add(a); }
     A.seam = [...near].map(([v, l]) => [v, ...l]);
-    A.base = i16(SHORTS.p); A.ci = bytes(SHORTS.ci); A.cw = bytes(SHORTS.cw);
+    A.hi = si; A.hw = sw; A.base = i16(SHORTS.p); A.ci = bytes(SHORTS.ci); A.cw = bytes(SHORTS.cw);
     return A;
   })());
   const N = SHORTS.n, was = SHORTS.fit[id], fit = typeof was === 'string' ? i16(was) : was, P = new Float32Array(N * 3);
@@ -378,7 +387,7 @@ function cloth(id, shape = null) {
     for (let c = 0; c < 6; c++) t += S.cw[i * 6 + c];
     for (let c = 0; c < 6; c++) { const w = S.cw[i * 6 + c] / t, j = S.ci[i * 6 + c] * 3; for (let k = 0; k < 3; k++) P[i * 3 + k] += (w * fit[j + k]) / 100000; }
   }
-  const W = shape && { si: Uint8Array.from(bytes(SHORTS.si)), sw: Float32Array.from(bytes(SHORTS.sw), (v) => v / 255) }; if (shape) shape(P, S, W);
+  const W = shape && { si: S.hi.slice(), sw: S.hw.slice() }; if (shape) shape(P, S, W);
   // The cloth solver crumples the strip between the legs, where no light ever explains the creases: it is pulled smooth.
   const Q = new Float32Array(S.seam.length * 3); for (let pass = 0; pass < (shape ? 0 : 10); pass++) {
     S.seam.forEach(([v, ...l], n) => { for (let k = 0; k < 3; k++) { let m = 0; for (const o of l) m += P[o * 3 + k]; Q[n * 3 + k] = P[v * 3 + k] * 0.4 + (m / l.length) * 0.6; } });

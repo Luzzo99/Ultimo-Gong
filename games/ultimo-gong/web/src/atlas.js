@@ -15,9 +15,11 @@ const M = T.map, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** From which level on a fight is called with the second, the third and the last of the words of M.lv: the level at which the man is really met (levelOf), which grows with the career, and not the one that is written beside the stop. */
 const HARD = [7.5, 9.5, 11.2];
 /** Where the name of a zone is written on the whole world: apart from its neighbours. */
-const FLAG = { italia: [36, 8], europa: [60, 8], messico: [19, -104], usa: [42, -98], medio: [22, 54], asia: [38, 104], resto: [-14, -36] };
+const FLAG = { italia: [36, 8], europa: [60, 8], messico: [19, -104], usa: [42, -98], medio: [22, 54, 0.24], asia: [38, 104], resto: [-14, -36] }; // the third number: how much of half the board it stands to the right of its place, so that Italy is not behind it
 /** The town of a zone's gym: where he stays while he is there. */
 export const homeOf = (z) => z.stops.find((p) => p.kind === 'gym') || zone('italia').stops[0];
+/** The name of a town on two lines, where they are most alike; null: it is one word. */
+const broken = (name) => { const w = name.split(' '); return w.slice(1).map((_, i) => [w.slice(0, i + 1).join(' '), w.slice(i + 1).join(' ')]).sort((a, b) => Math.max(a[0].length, a[1].length) - Math.max(b[0].length, b[1].length))[0] || null; };
 const pips = (n, of) => `<span class="pips4" role="img" aria-label="${M.done(n, of)}">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
 /** Whoever is met at a stop, in order. */
 const rivals = (p) => (p.field ? p.field.map(([id]) => foe(id)) : p.foe ? [foe(p.foe)] : []);
@@ -59,6 +61,7 @@ export class Atlas {
     const g = this.globe, z = zone(this.zone); this.layout(); this.paint();
     const here = homeOf(zone(this.s.at)).at, p = this.stop && stop(this.stop);
     if (p && (p.zone !== 'mondo' || away(p))) { g.goto(...this.view(z), cut); g.line(here, p.at); } else if (p) { g.goto(...z.view, cut); g.line(null); } else if (this.zone === 'mondo') { const v = zone(this.s.at).view; g.goto(Math.max(8, Math.min(34, v[0])), v[1], 150, cut); g.line(null); } else { const v = g.fit(this.view(z), z.stops.filter((q) => !q.far).map((q) => q.at)); g.goto(v.lat, v.lon, v.deg, cut); const h = homeOf(z).at; g.line(z.id === this.s.at ? null : here, h); }
+    if (cut) this.pin(); // the phone was turned: the names go where there is room now
   }
   paint() { const s = this.s, w = titles(s), st = {}; for (const z of ORDER) { const q = zone(z); if (q) st[z] = { open: zoneOpen(s, q) && !(this.dim || []).includes(z), gold: w.includes(z) }; } this.globe.paint(st, this.zone === 'mondo' ? '' : this.zone); }
 
@@ -133,56 +136,74 @@ export class Atlas {
     if (all && one && away(one)) out.push({ at: one.at, html: `<button class="pin on ${stopOpen(s, one) ? '' : 'lock'} ${stopWon(s, one) ? 'done' : ''}" data-a="stop" data-v="${one.id}" aria-label="${esc(one.city)}"><span>${icon(stopOpen(s, one) ? M.icons[one.kind] : 'lock')}</span><b>${esc(one.city)}</b></button>` }); // a champion at home: his town and nothing else
     else if (all) for (const z of TOUR) out.push({ at: FLAG[z.id], html: `<button class="flag ${zoneOpen(s, z) ? '' : 'lock'}" data-a="zone" data-v="${z.id}" style="--c:var(--c-${z.id})">${zoneOpen(s, z) ? '' : icon('lock')}<b>${esc(z.name)}</b>${titles(s).includes(z.id) ? star(true) : ''}</button>` });
     else { const z = zone(this.zone), towns = new Map(); for (const p of z.stops) { if (!towns.has(p.city)) towns.set(p.city, []); towns.get(p.city).push(p); }
-      const side = this.sides(z, [...towns].map(([city, l]) => ({ city, at: l[0].at, far: !!l[0].far })));
+      const side = this.sides(z, [...towns].map(([city, l]) => ({ city, at: l[0].at, far: !!l[0].far, n: l.length, on: l.some((p) => p.id === this.stop) })));
       box.classList.toggle('near', side.near);
       for (const [city, list] of towns) {
         const at = list[0].at, open = list.some((p) => stopOpen(s, p)), done = list.every((p) => p.kind === 'gym' || stopWon(s, p)), here = z.id === s.at && list.some((p) => p.kind === 'gym'), main = list.find((p) => p.kind !== 'gym' && stopOpen(s, p) && !stopWon(s, p)) || list[list.length - 1];
-        out.push({ at, html: `<button class="pin ${side[city].side} ${open ? '' : 'lock'} ${done ? 'done' : ''} ${here ? 'here' : ''} ${list.some((p) => p.id === this.stop) ? 'on' : ''}" data-a="town" data-v="${main.id}" style="${side[city].css}" aria-label="${esc(city)}"><span>${icon(open ? M.icons[main.kind] : 'lock')}</span><b>${esc(city)}</b>${list.length > 1 ? `<u>${list.length}</u>` : ''}</button>` });
+        out.push({ at, html: `<button class="pin ${side[city].side} ${side[city].hid ? 'hid' : ''} ${open ? '' : 'lock'} ${done ? 'done' : ''} ${here ? 'here' : ''} ${list.some((p) => p.id === this.stop) ? 'on' : ''}" data-a="town" data-v="${main.id}" style="${side[city].css}" aria-label="${esc(city)}"><span>${icon(open ? M.icons[main.kind] : 'lock')}</span>${side[city].two ? `<b class="two">${broken(city).map(esc).join('<br>')}</b>` : `<b>${esc(city)}</b>`}${list.length > 1 ? `<u>${list.length}</u>` : ''}</button>` });
       } }
-    box.innerHTML = out.map((o) => o.html).join(''); this.pins = out.map((o, i) => ({ at: o.at, el: box.children[i], k: -1 })); this.place();
+    box.innerHTML = out.map((o) => o.html).join(''); this.pins = out.map((o, i) => ({ at: o.at, el: box.children[i], k: -1, half: box.children[i].classList.contains('flag') ? box.children[i].offsetWidth / 2 : 0 })); this.place();
   }
   /** How each pin leans, so that near towns do not cover each other (its tip stays on the town), and on which side of it the name is
-   *  written: '' right, 'l' left, 'd' below, 'u' above. Few towns: every way is tried. Gives { town: { side, lean } }, and .near: towns so close that the pins are made smaller. */
+   *  written: '' right, 'l' left, 'd' below, 'u' above. Few towns: every way is tried. Gives { town: { side, css, hid } }, and .near: towns so close that the pins are made smaller. The number of a town with more than one
+   *  thing to do (n) goes to the corner of its head that nothing covers. With a page open on one town (on) there is little room: of the others only those are drawn that are whole there (hid: not this one). */
   sides(z, towns) {
-    this.layout(); const f = this.globe.free, out = {}; for (const t of towns) out[t.city] = { side: '', css: '' };
+    this.layout(); const f = this.globe.free, roof = this.roof || [0, 0, 0, 0], out = {}; for (const t of towns) out[t.city] = { side: '', css: '' };
     if (!this.stop) towns = towns.filter((t) => !t.far); // the town on the other side of the globe is not in the picture: its pin is as it comes
-    const q = this.globe.fit(this.view(z), towns.map((t) => t.at), this.stop ? 1 : undefined).spots, P = towns.map((t, i) => ({ city: t.city, x: q[i].x, y: q[i].y, w: t.city.length * 7 + 10 }));
-    // Every way is tried while they are few; beyond that, one town at a time is moved to where it is best, until nothing moves, from more than one beginning; then two together, for the ones that are each in the way of the other.
-    const all = (n, one) => {
-      let best = 1e9, pick = null;
-      if (n ** P.length <= 5000) { for (let i = 0; i < n ** P.length; i++) { const c = P.map((_, k) => Math.floor(i / n ** k) % n), v = one(c); if (v < best) { best = v; pick = c; } } return [pick, best]; }
-      for (let from = 0; from < n; from++) { const c = P.map(() => from); let low = one(c);
-        for (let turn = 0, moved = true; moved && turn < 8; turn++) { moved = false; for (let k = 0; k < P.length; k++) { const was = c[k]; let top = was; for (let o = 0; o < n; o++) { c[k] = o; const v = one(c); if (v < low - 1e-9) { low = v; top = o; } } c[k] = top; if (top !== was) moved = true; } }
-        if (low < best) { best = low; pick = c; } }
-      for (let turn = 0, moved = true; moved && turn < 6; turn++) { moved = false; for (let i = 0; i < P.length; i++) for (let k = 0; k < i; k++) { let a = pick[i], b = pick[k]; for (let o = 0; o < n * n; o++) { pick[i] = o % n; pick[k] = Math.floor(o / n); const v = one(pick); if (v < best - 1e-9) { best = v; a = pick[i]; b = pick[k]; moved = true; } } pick[i] = a; pick[k] = b; } }
-      return [pick, best];
+    const q = this.globe.fit(this.view(z), towns.map((t) => t.at), this.stop ? 1 : undefined).spots, P = towns.map((t, i) => ({ city: t.city, x: q[i].x, y: q[i].y, wide: [[t.city], broken(t.city)].map((l) => l && Math.max(...l.map((x) => x.length)) * 7 + 10), n: t.n || 1, on: !!t.on }));
+    /** The best of all ways together. own[i][o]: what the i-th costs at its o-th place; two[i][k][o][q]: what the i-th and the k-th (k < i) cost each other there. Every way is tried while they are few; beyond that, one town at a time is
+     *  moved to where it is best, until nothing moves, from more than one beginning; then two together, for the ones that are each in the way of the other. */
+    const all = (own, two) => {
+      const N = own.length, sum = (c) => { let v = 0; for (let i = 0; i < N; i++) { v += own[i][c[i]]; for (let k = 0; k < i; k++) v += two[i][k][c[i]][c[k]]; } return v; };
+      /** What each place of the i-th costs among the others as they are now (but: this one is not looked at). */
+      const each = (c, i, but) => own[i].map((x, o) => { let v = x; for (let k = 0; k < N; k++) if (k !== i && k !== but) v += i > k ? two[i][k][o][c[k]] : two[k][i][c[k]][o]; return v; });
+      let best = 1e9, pick = null; const ways = own.reduce((n, l) => n * l.length, 1);
+      if (ways <= 5000) { for (let w = 0; w < ways; w++) { let x = w; const c = own.map((l) => { const o = x % l.length; x = Math.floor(x / l.length); return o; }), v = sum(c); if (v < best) { best = v; pick = c; } } return [pick, best]; }
+      for (let from = 0; from < Math.max(...own.map((l) => l.length)); from++) { const c = own.map((l) => Math.min(from, l.length - 1));
+        for (let turn = 0, moved = true; moved && turn < 8; turn++) { moved = false; for (let i = 0; i < N; i++) { const l = each(c, i); let top = c[i]; l.forEach((v, o) => { if (v < l[top] - 1e-9) top = o; }); if (top !== c[i]) { c[i] = top; moved = true; } } }
+        const v = sum(c); if (v < best) { best = v; pick = c; } }
+      for (let turn = 0, moved = true; moved && turn < 6; turn++) { moved = false; for (let i = 0; i < N; i++) for (let k = 0; k < i; k++) { const a = each(pick, i, k), b = each(pick, k, i), t = two[i][k]; let low = a[pick[i]] + b[pick[k]] + t[pick[i]][pick[k]], to = null; b.forEach((y, q) => a.forEach((x, o) => { const v = x + y + t[o][q]; if (v < low - 1e-9) { low = v; to = [o, q]; } })); if (to) { [pick[i], pick[k]] = to; moved = true; } } }
+      return [pick, sum(pick)];
     };
-    const head = (p, a, L) => [p.x + Math.sin(a) * L, p.y - Math.cos(a) * L], LEAN = [0, -0.7, 0.7, -1.25, 1.25], S = ['', 'l', 'd', 'u'], hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+    /** What each one costs with each of those before it, at all their places. */
+    const pairs = (list, cost) => list.map((l, i) => list.slice(0, i).map((m) => l.map((b) => m.map((q) => cost(b, q)))));
+    const head = (p, a, L) => [p.x + Math.sin(a) * L, p.y - Math.cos(a) * L], LEAN = [0, -0.7, 0.7, -1.25, 1.25], hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
     /** Pins of one size, L from the tip to the middle of the head and r its half: how they lean and where the names go. bad: how much they are on each other (squared: two that touch a little are better than one on top of another), lost: how much the names cover, or miss of the picture. */
     const way = ([L, r]) => {
-      const [lean, bad] = all(5, (c) => { const H = P.map((p, i) => head(p, LEAN[c[i]], L)); let v = 0; H.forEach((h, i) => { v += Math.abs(LEAN[c[i]]) * 2 + (h[0] < f.x + r || h[0] > f.x + f.w - r ? 300 : 0); for (let k = 0; k < i; k++) { const d = Math.hypot(h[0] - H[k][0], h[1] - H[k][1]); v += Math.max(0, 2 * r + 2 - d) ** 2 * 7; } }); return v; });
+      const H = P.map((p) => LEAN.map((a) => head(p, a, L))), [lean, bad] = all(H.map((l) => l.map((h, o) => Math.abs(LEAN[o]) * 2 + (h[0] < f.x + r || h[0] > f.x + f.w - r ? 300 : 0) + (hit([h[0] - r, h[1] - r, h[0] + r, h[1] + r], roof) ? 200 : 0))), pairs(H, (a, b) => Math.max(0, 2 * r + 2 - Math.hypot(a[0] - b[0], a[1] - b[1])) ** 2 * 7));
       const Q = P.map((p, i) => { const a = LEAN[lean[i]], [hx, hy] = head(p, a, L); return { ...p, a, hx, hy }; });
       // What a name must not cover: the heads of the pins, and their stems down to the town.
       const used = [...Q.map((p) => [p.hx - r - 1, p.hy - r - 1, p.hx + r + 1, p.hy + r + 1]), ...Q.map((p) => [Math.min(p.hx, p.x) - 6, p.hy, Math.max(p.hx, p.x) + 6, p.y])];
-      /** A name written under or over its pin slides sideways as much as it takes to stay in the picture. */
-      const slide = (p, s) => { const c = s === 'd' ? p.x : p.hx; return s !== 'd' && s !== 'u' ? 0 : Math.max(0, f.x + 4 - (c - p.w / 2)) + Math.min(0, f.x + f.w - 4 - (c + p.w / 2)); };
-      const box = (p, s) => { const k = slide(p, s); return s === 'l' ? [p.hx - r - 8 - p.w, p.hy - 11, p.hx - r - 6, p.hy + 11] : s === 'd' ? [p.x - p.w / 2 + k, p.y + 4, p.x + p.w / 2 + k, p.y + 25] : s ? [p.hx - p.w / 2 + k, p.hy - r - 23, p.hx + p.w / 2 + k, p.hy - r - 3] : [p.hx + r + 6, p.hy - 11, p.hx + r + 8 + p.w, p.hy + 11]; };
-      const [pick, lost] = all(4, (c) => { let v = 0; const B = Q.map((p, i) => box(p, S[c[i]])); B.forEach((b, i) => { v += c[i] + (this.stop ? 0 : Math.max(0, b[2] - f.x - f.w, f.x - b[0], b[3] - f.y - f.h, f.y + 6 - b[1]) * 30); for (const u of used) v += hit(b, u); for (let k = 0; k < i; k++) v += hit(b, B[k]) * 2; }); return v; });
-      return { r, L, bad, lost, Q, at: Q.map((p, i) => ({ side: S[pick[i]], slide: slide(p, S[pick[i]]) })) };
+      /** Where a name can go, from the best liked: beside its pin, under it, over it; under and over also to one side, until only its end is there; and all of it again on two lines, if it is of more words. */
+      const GO = [1, 2].flatMap((n) => [['', 0, n], ['l', 0, n], ['d', 0, n], ['u', 0, n], ...[0.5, 1].flatMap((k) => ['d', 'u'].flatMap((s) => [[s, -k, n], [s, k, n]]))]), go = Q.map((p) => GO.filter((g) => p.wide[g[2] - 1]));
+      /** How far it is from the middle: as much as is asked, and what it takes to stay in the picture. */
+      const slide = (p, [s, k, n]) => { if (s !== 'd' && s !== 'u') return 0; const w = p.wide[n - 1], by = k * (w / 2 - 8), c = (s === 'd' ? p.x : p.hx) + by; return by + Math.max(0, f.x + 4 - (c - w / 2)) + Math.min(0, f.x + f.w - 4 - (c + w / 2)); };
+      const box = (p, g) => { const [s, , n] = g, k = slide(p, g), w = p.wide[n - 1], h = 7 * (n - 1); return s === 'l' ? [p.hx - r - 8 - w, p.hy - 11 - h, p.hx - r - 6, p.hy + 11 + h] : s === 'd' ? [p.x - w / 2 + k, p.y + 4, p.x + w / 2 + k, p.y + 25 + 2 * h] : s ? [p.hx - w / 2 + k, p.hy - r - 23 - 2 * h, p.hx + w / 2 + k, p.hy - r - 3] : [p.hx + r + 6, p.hy - 11 - h, p.hx + r + 8 + w, p.hy + 11 + h]; };
+      /** How much a name reads as that of another pin: how much nearer it stands to that head than to its own (or to its point, if it is under it). */
+      const off = (b, p) => Math.hypot(Math.max(b[0] - p.hx, 0, p.hx - b[2]), Math.max(b[1] - p.hy, 0, p.hy - b[3])) - r, taken = (b, i, side) => { const own = side === 'd' ? 4 : off(b, Q[i]); return Q.reduce((v, q, k) => (k === i ? v : v + Math.max(0, own + 1 - off(b, q))), 0); };
+      const B = Q.map((p, i) => go[i].map((g) => box(p, g))), [pick, lost] = all(B.map((l, i) => l.map((b, o) => o + taken(b, i, go[i][o][0]) * 4 + (this.stop ? 0 : Math.max(0, b[2] - f.x - f.w, f.x - b[0], b[3] - f.y - f.h, f.y + 6 - b[1]) * 30) + hit([b[0], b[1] + 4, b[2], b[3]], roof) * 4 + used.reduce((v, u) => v + hit(b, u), 0))), pairs(B, (a, b) => hit(a, b) * 2));
+      return { r, L, bad, lost, Q, at: Q.map((p, i) => { const g = go[i][pick[i]]; return { side: g[0], two: g[2] > 1, slide: slide(p, g), name: B[i][pick[i]] }; }) };
     };
     let w = way([28, 23]); if (!this.stop && (w.bad >= 60 || w.lost >= 300)) { const near = way([23, 17]); if (w.bad >= 60 || near.lost < w.lost * 0.6) w = near; } // smaller where the heads would be on each other, or where it makes room for the names
-    out.near = w.r < 20; w.Q.forEach((p, i) => { const { side, slide } = w.at[i]; out[p.city] = { side, css: (p.a ? `--a:${p.a}rad;--x:${(p.hx - p.x).toFixed(1)}px;--y:${(p.hy - p.y + w.L).toFixed(1)}px;` : '') + (slide ? `--s:${slide.toFixed(1)}px` : '') }; });
+    out.near = w.r < 20; w.Q.forEach((p, i) => { const { side, slide, two } = w.at[i]; out[p.city] = { side, two, css: (p.a ? `--a:${p.a}rad;--x:${(p.hx - p.x).toFixed(1)}px;--y:${(p.hy - p.y + w.L).toFixed(1)}px;` : '') + (slide ? `--s:${slide.toFixed(1)}px;` : '') }; });
+    const r = w.r < 20 ? 17 : 22, k = w.r < 20 ? 13 : 18, up = w.r < 20 ? 13 : 16, half = w.r < 20 ? 9 : 10, ball = (p) => [p.hx - r, p.hy - r, p.hx + r, p.hy + r], stem = (p) => [Math.min(p.hx, p.x) - 6, p.hy, Math.max(p.hx, p.x) + 6, p.y]; // the badge of style.css: how far its middle is from the middle of the head, and half its size
+    w.Q.forEach((p, i) => { if (p.n < 2) return; const worst = ([x, y]) => { const b = [p.hx + x - half, p.hy + y - half, p.hx + x + half, p.hy + y + half]; let v = hit(b, roof) + Math.max(0, f.x + 2 - b[0], b[2] + 2 - f.x - f.w) * 40; w.Q.forEach((o, j) => { if (j !== i) v += hit(b, ball(o)) + hit(b, stem(o)); if (!this.stop || o.on) v += hit(b, w.at[j].name); }); return v; };
+      const [x, y] = [[k, -up], [-k, -up], [-k, up], [k, up]].map((c) => [c, worst(c)]).reduce((a, b) => (b[1] < a[1] ? b : a))[0]; if (x < 0) out[p.city].css += `--ux:${-2 * k}px;`; if (y > 0) out[p.city].css += `--uy:${2 * up}px;`; });
+    if (this.stop) { const kept = []; for (const p of [...w.Q].sort((a, b) => b.on - a.on)) { const h = ball(p); if (!p.on && (hit(h, roof) || kept.some((o) => Math.hypot(o.hx - p.hx, o.hy - p.hy) < 2 * r || hit(h, stem(o)) || hit(stem(p), ball(o)) || (o.on && hit(h, w.at[w.Q.indexOf(o)].name))))) out[p.city].hid = true; else kept.push(p); } }
     return out;
   }
   /** A town with one thing to do opens it; with more, its lines light up in the list. */
   town_(id) { const p = stop(id), same = zone(p.zone).stops.filter((q) => q.city === p.city); if (same.length === 1 || this.town === p.city || this.stop) { this.town = ''; return this.go(p.zone, id); } this.town = p.city; this.go(p.zone); this.globe.goto(...p.at, zone(p.zone).view[2] * 0.7); const l = this.root.querySelector('.spot.lit'); if (l) l.scrollIntoView({ block: 'nearest' }); }
   place() { const r = this.root; if (!r || !this.globe || !this.pins.length) return; const f = this.globe.free, here = r.querySelector('.here'); if (here && !this.app.set.calm) here.style.setProperty('--k', ((this.globe.t / 1.8) % 1).toFixed(3)); // drawn by hand: a style sheet's own animation up here made the globe vanish in some browsers
-    for (const p of this.pins) { const q = this.globe.spot(p.at[0], p.at[1]); p.el.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`; const k = q.k > 0.5 && q.y > f.y + 26 && q.y < f.y + f.h + 4 && q.x > f.x && q.x < f.x + f.w + 12 ? 1 : 0; if (k !== p.k) { p.k = k; p.el.classList.toggle('gone', !k); p.el.tabIndex = k ? 0 : -1; } } }
+    const at = this.pins.map(({ at: [lat, lon, by = 0], half: h }) => { const { x, y, k } = this.globe.spot(lat, lon); return { x: h ? Math.max(f.x + 4 + h, Math.min(f.x + f.w - 4 - h, x + by * h)) : x, y, k: k > 0.5 && y > f.y + 26 && y < f.y + f.h + 4 && x > f.x && x < f.x + f.w + 12 ? 1 : 0, h }; }); // the board of a zone in sight is whole in the picture,
+    at.forEach((a, i) => { for (const b of at.slice(0, i)) { const d = a.h && b.h && a.k && b.k ? Math.min(46 - Math.abs(a.y - b.y), a.h + b.h - Math.abs(a.x - b.x)) : 0; if (d > 0) { const s = a.y < b.y ? -d / 2 : d / 2; a.y += s; b.y -= s; } } }); // and not on another one: they are 44 px high
+    this.pins.forEach((p, i) => { const { x, y, k } = at[i]; p.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; if (k !== p.k) { p.k = k; p.el.classList.toggle('gone', !k); p.el.tabIndex = k ? 0 : -1; } }); }
   /** The globe keeps to the part of the screen that is free, as it is when the page is still: this comes in from 24 px lower, and a rectangle measured meanwhile made room for pins that then ended up under it. */
   layout() {
     const r = this.root, g = this.globe; if (!r || !g) return; const W = g.stage.w, H = g.stage.h; if (this.air) return g.window(0, 0, W, H);
-    const f = r.querySelector('.folio'), h = r.querySelector('.head'), top = h.offsetTop + h.offsetHeight;
-    if (f.offsetLeft > W * 0.3) g.window(0, top - 20, f.offsetLeft, H - top + 20); else g.window(0, top - 6, W, f.offsetTop - top + 6);
+    const f = r.querySelector('.folio'), h = r.querySelector('.head'), t = r.querySelector('.head h2') || h, top = h.offsetTop + h.offsetHeight; this.roof = [0, 0, (t === h ? 0 : h.offsetLeft) + t.offsetLeft + t.offsetWidth + 12, top + 2]; // the title stands on the picture: no head and no name goes under it
+    const n = h.offsetLeft > 24 ? h.offsetLeft - 12 : 0; // the notch of a phone on its side: the head begins after it, and no pin goes under it
+    if (f.offsetLeft > W * 0.3) g.window(n, top - 20, f.offsetLeft - n, H - top + 20, this.roof); else g.window(0, top - 6, W, f.offsetTop - top + 6, this.roof);
   }
 
   // ---- fingers -----------------------------------------------------------------------------------------------------

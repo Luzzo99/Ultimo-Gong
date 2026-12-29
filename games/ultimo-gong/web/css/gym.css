@@ -54,8 +54,8 @@
 /* ---- crescita e quaderno ---- */
 /* who trains, on the wall of the gym: gold is his corner. The notebook hangs beside him */
 .who { display: flex; } .who button { position: relative; isolation: isolate; height: 6rem; } .who button::before { content: ''; position: absolute; z-index: -1; inset: 0; transform: skewX(var(--cut)); transform-origin: 0 100%; }
-.pupil { flex: 1; min-width: 0; display: flex; align-items: center; gap: .8rem; padding: 0 1.3rem 0 var(--l); color: var(--ink); text-align: left; } .who .pupil::before { left: -99px; right: 0; background: var(--gilt); }
-.pupil img { flex: none; align-self: flex-end; width: 5.4rem; height: 5.7rem; object-fit: cover; object-position: 50% 0; } .pupil small { display: block; font: 700 1.4rem/1 var(--txt); white-space: nowrap; } .pupil .grow > b { display: block; font: 400 2.3rem/1.02 var(--disp); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pupil { --who: 100vw - 25.8rem; --tall: 2.3rem; flex: 1; min-width: 0; display: flex; align-items: center; gap: .8rem; padding: 0 1.3rem 0 var(--l); color: var(--ink); text-align: left; } .who .pupil::before { left: -99px; right: 0; background: var(--gilt); }
+.pupil img { flex: none; align-self: flex-end; width: 5.4rem; height: 5.7rem; object-fit: cover; object-position: 50% 0; } .pupil small { display: block; font: 700 1.4rem/1 var(--txt); white-space: nowrap; } .pupil .grow > b { display: block; font: 400 2.3rem/1.02 var(--disp); font-size: max(1.2rem, min(var(--tall), calc((var(--who)) / (var(--n, 8) * .47)))); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pupil .grow { min-width: 0; } .pupil .ink { display: block; height: .4rem; margin-top: .3rem; background: #0a070640; } .pupil .ink i { background: var(--ink); } .pupil em { flex: none; margin-left: auto; font: 400 3rem/.9 var(--disp); }
 .pupil u { flex: none; width: 3rem; height: 3rem; background: var(--ink); transform: skewX(var(--cut)); display: grid; place-items: center; } .pupil u::before { content: ''; width: 1.4rem; height: .9rem; background: var(--hi); clip-path: polygon(0 0, 100% 0, 50% 100%); transform: skewX(calc(-1 * var(--cut))); } .pupil[aria-expanded=true] u::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .bk { flex: none; width: calc(7rem + var(--r)); padding: .2rem var(--r) 0 .8rem; display: grid; place-content: center; justify-items: center; gap: .2rem; color: var(--paper); } .who .bk::before { right: -99px; background: #15100e; box-shadow: inset .3rem 0 0 #0a0706, inset .6rem 0 0 var(--gold); } .bk svg { width: 2.5rem; height: 2.5rem; color: var(--gold); } .bk b { font: 400 1.4rem/1 var(--disp); text-transform: uppercase; }
@@ -68,15 +68,25 @@
 .rose .ink { position: relative; height: .7rem; margin-top: .4rem; } .rose .ink i { transition: none; background: #a87b2c; } .rose .ink s { position: absolute; top: 0; bottom: 0; background: var(--hi); transform-origin: 0 50%; animation: rose .8s .45s cubic-bezier(.3, .1, .2, 1) backwards; } @keyframes rose { from { transform: scaleX(0); } }
 .ups { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem 1.8rem; margin-top: .9rem; padding-top: .9rem; border-top: 1px solid #ffffff1f; } .ups > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; font: 700 1.5rem/1 var(--txt); } .ups .ink { grid-column: 1 / 3; height: .5rem; margin-top: .3rem; } .many .mv { font-size: 1.7rem; } .many .ups { gap: .6rem 1.8rem; }
 /* on a very short screen the page scrolls: the title and the stars are never out of reach */
-.result.worked { justify-content: flex-start; overflow-y: auto; } .worked .cols { margin-top: auto; }
+.result.worked { flex-direction: column; justify-content: flex-start; overflow-y: auto; } .worked .cols { margin-top: auto; } /* longer than the glass, it begins at its beginning */ @media (orientation: portrait) and (max-height: 600px) { .worked .cols { gap: 5px; } .worked .sum { gap: 5px !important; } .worked .stars3 { font-size: 26px !important; } .result.worked .aims { padding: 6px 12px 7px; gap: 3px; font-size: 1.6rem; } .worked .aims .star { font-size: 17px; } .worked .rose { padding: .5rem 1.2rem .6rem !important; } .worked .rose .to7, .worked .rose p.small { display: none; } .worked .ups { gap: .35rem 1.2rem !important; margin-top: .5rem; padding-top: .5rem; } .worked .ups .ink { display: none; } .worked .row .btn, .worked .btn.wide { min-height: 4.4rem; } } /* the smallest screen: the way on is seen without looking for it */
 .worked .out { display: contents; } .calm .rose :is(.ink s, .up > b) { animation: none; }
 /* the notebook */
 .book .rows .rw { min-height: 6rem; } .book .rw small u { text-decoration: none; color: var(--gold); } .three { flex: none; text-align: right; } .three > span { display: flex; justify-content: flex-end; gap: .2rem; margin-bottom: .3rem; } .three .star { width: 1.7rem; height: 1.7rem; } .three small { white-space: nowrap; } .book .rows + .lbl { margin-top: 1.4rem; }
 .sums { padding: 1.1rem var(--r) .6rem var(--l); } .sums h3 { font-size: 2.6rem; } .sums p { margin: .1rem 0 0; font: 500 1.6rem/1.2 var(--txt); color: var(--dim); } .sums .two:not(.rates) { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem; margin-top: .8rem; font: 700 1.5rem/1 var(--txt); color: var(--dim); } .sums .two:not(.rates) b { display: block; margin-top: .2rem; font: 400 3rem/1 var(--disp); color: var(--hi); }
 .sums .rates { background: none; padding: 1rem 0 0; margin: 0; } .sums .off { opacity: .45; }
 .blank { display: grid; justify-items: center; text-align: center; gap: 1rem; padding: 3rem calc(var(--r) + 1.6rem) 2rem calc(var(--l) + 1.6rem); } .blank svg { width: 6.4rem; height: 6.4rem; color: var(--gold); } .blank h3 { font-size: 2.8rem; } .blank p { margin: 0 0 .6rem; font: 500 1.7rem/1.3 var(--txt); color: var(--dim); }
-@media (max-width: 380px), (orientation: landscape) and (max-width: 720px) { .pupil { gap: .6rem; padding-right: .8rem; } .pupil .grow > b { font-size: 2rem; } }
-@media (orientation: landscape) and (max-width: 720px) { .pupil .grow > b { font-size: 1.7rem; } }
+/* --who: the room for his name beside his face, what he is worth and the arrow. A long name is written smaller, and stays whole */
+@media (max-width: 380px) { .pupil { --who: 100vw - 24.7rem; } }
+@media (orientation: landscape) { .pupil { --who: 52vw - var(--l) - 24.2rem; } }
+@media (max-width: 380px), (orientation: landscape) and (max-width: 720px) { .pupil { --tall: 2rem; gap: .6rem; padding-right: .8rem; } }
+@media (orientation: landscape) and (max-width: 720px) { .pupil { --tall: 1.7rem; --who: 52vw - var(--l) - 22.7rem; } }
+/* on a small phone that lies down he is in the picture beside the page: his face leaves its place to his name */
+@media (orientation: landscape) and (max-width: 700px) { .pupil { --who: 52vw - var(--l) - 17.6rem; } .who .pupil img { display: none; } }
+/* where it is narrow the level that he has reached stands under the stars, not between them and the exercise */
+.train .rw .grow b { white-space: normal; text-wrap: balance; }
+@media (max-width: 380px), (orientation: landscape) and (max-width: 760px) {
+  .train .rw[data-a="drill"] { display: grid; grid-template-columns: 2.8rem minmax(0, 1fr) auto; gap: .1rem 1rem; } .train .rw[data-a="drill"] > :is(svg, .grow) { grid-row: 1 / 3; } .train .rw[data-a="drill"] > em { grid-area: 1 / 3; align-self: end; justify-self: end; } .train .rw[data-a="drill"] > .lv { grid-area: 2 / 3; align-self: start; justify-self: end; }
+}
 @media (orientation: landscape) {
   .train .who .bk { width: 9rem; padding-right: .6rem; } .train .who .bk::before { right: 0; }
 }
@@ -87,7 +97,10 @@
   .worked .out { display: flex; gap: 0; } .worked .out .row { flex: 1; gap: 0; } .worked .out .btn { font-size: 1.7rem; padding: .5rem 1rem .6rem; white-space: nowrap; width: auto; flex: 1 1 auto; } .worked .rose { padding: .7rem 1.1rem .8rem; } .worked .ups { gap: .5rem 1.6rem; margin-top: .6rem; padding-top: .6rem; } .worked .rose .lv { margin-top: .3rem; }
   .worked .many .ups { gap: .35rem 1.6rem; margin-top: .5rem; padding-top: .5rem; } .worked .many .ups > div { font-size: 1.4rem; } .worked .many .mv { font-size: 1.6rem; } .worked .many .ups .ink { height: .4rem; margin-top: .2rem; }
 }
+/* a tablet lying down: everything the training has brought, and the way on, without scrolling */
+@media (orientation: landscape) and (min-height: 561px) and (max-height: 880px) { .worked .sum { gap: .7rem; } .result.worked .aims { padding: .7rem 1.2rem .8rem; gap: .3rem; } .worked .rose { padding: .8rem 1.3rem .9rem; } .worked .many .ups { gap: .4rem 1.8rem; margin-top: .6rem; padding-top: .6rem; } .result.worked .sum .gain { gap: .5rem; } .result.worked .sum .gain span { font-size: 1.75rem; padding: .6rem .9rem .7rem; } }
 @media (orientation: landscape) and (max-height: 400px) { .worked .many .ups .ink { display: none; } }
+@media (orientation: landscape) and (max-height: 350px) { .result.worked .aims { padding: 5px 12px 6px; gap: 2px; font-size: 1.5rem; } .worked .cols { row-gap: 4px; } .worked .rose { padding: .5rem 1.1rem .6rem; } .worked .rose p { display: none; } .worked .many .ups { gap: .25rem 1.4rem; } }
 @media (orientation: landscape) and (max-height: 560px) and (max-width: 720px) { .worked .cols { grid-template-columns: minmax(0, 1fr) 54%; column-gap: 12px; } .worked .ups { column-gap: 1.2rem; } .worked .ups > div { font-size: 1.3rem; } .worked .ups .mv, .worked .many .mv { font-size: 1.5rem; } .worked .mv u { margin: 0 .3rem; width: .6rem; } .worked .out .btn { font-size: 1.6rem; padding: .5rem .8rem .6rem; } }
 /* a short phone held upright: the stars go beside the words, what was won on one line */
 @media (orientation: portrait) and (max-height: 880px) {

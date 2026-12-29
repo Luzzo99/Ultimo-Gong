@@ -23,14 +23,14 @@ test('a fight set aside is the first thing that the main page and the career say
   for (const [phase, words] of [['fight', /Riprendi: ripresa 2/], ['count', /Riprendi: ripresa 2/], ['lost', /Riprendi: sei al tappeto/], ['break', /Riprendi: dopo la ripresa 2/]]) {
     c.s.fight = aside('home', 'bullone', 0, { phase, round: 2 }); const h = draw('hub', c), p = draw('career', c), a = red(h, 'prime'), b = red(p, 'red');
     assert.match(a.t, words); assert.ok(a.t.includes(foe('bullone').nick)); assert.equal(a.a, 'career', 'the main page leads to the career, and the career to the ring: its other pages stay within reach'); assert.ok(h.match(/class="prime".*?<\/button>/s)[0].includes('bullone'), 'his face');
-    assert.equal(b.a, 'fightBack'); assert.equal(b.t, T.kept.go); assert.ok(p.includes(`<b>${foe('bullone').nick}</b>`), 'who is on the poster is who is in the ring'); assert.ok(plain(p).includes(T.kept.waits(phase, 2, foe('bullone').nick)), 'Ada says how it stands'); assert.ok(plain(p).includes('300'), 'what that fight is worth'); assert.ok(!/undefined|NaN|\bnull\b/.test(h + p));
+    assert.equal(b.a, 'fightBack'); assert.equal(b.t, T.kept.go); assert.ok(p.includes(`>${foe('bullone').nick}</b>`), 'who is on the poster is who is in the ring'); assert.ok(plain(p).includes(T.kept.waits(phase, 2, foe('bullone').nick)), 'Ada says how it stands'); assert.ok(plain(p).includes('300'), 'what that fight is worth'); assert.ok(!/undefined|NaN|\bnull\b/.test(h + p));
   }
   c.s.fight = null; assert.equal(red(draw('career', c), 'red').a, 'fight');
 });
 test('a fight of a cup or of a season set aside: the same, and one that cannot be read any more promises nothing', () => {
-  const c = cupHalf(); c.s.fight = aside('stop', 'eu-cup', 1); let p = draw('career', c); assert.equal(red(p, 'red').a, 'fightBack'); assert.ok(p.includes(`<b>${app(c).keptFoe()}</b>`));
+  const c = cupHalf(); c.s.fight = aside('stop', 'eu-cup', 1); let p = draw('career', c); assert.equal(red(p, 'red').a, 'fightBack'); assert.ok(p.includes(`>${app(c).keptFoe()}</b>`));
   const S = career({ beaten: home, belt: true, crowned: true, act: 2, at: 'asia', won: STOPS.filter((x) => x.kind !== 'gym' && !['it-bout', 'it-title'].includes(x.id)).map((x) => x.id) }); assert.ok(S.newSeason(5)); const d = deal(S.s);
-  S.s.fight = aside('season', String(d.season), d.step); p = draw('career', S); assert.equal(red(p, 'red').a, 'fightBack'); assert.ok(p.includes(`<b>${d.foe.nick}</b>`)); assert.match(red(draw('hub', S), 'prime').t, /Riprendi: ripresa 2/);
+  S.s.fight = aside('season', String(d.season), d.step); p = draw('career', S); assert.equal(red(p, 'red').a, 'fightBack'); assert.ok(p.includes(`>${d.foe.nick}</b>`)); assert.match(red(draw('hub', S), 'prime').t, /Riprendi: ripresa 2/);
   c.s.fight = aside('home', 'nobody'); assert.doesNotMatch(plain(draw('hub', c)), /ripresa 2/); assert.equal(red(draw('career', c), 'red').a, 'fight');
 });
 
@@ -110,6 +110,10 @@ test('one blow, two corners: whoever has thrown it reads what it opens, whoever 
 });
 test('live, a page is open over the ring, that does not stop: whoever goes down finds the canvas and not «Impostazioni»; if it is the other one who goes down, the page stays', () => {
   const down = corner({ ev: 'knockdown', who: 'p' }, { sheet: true }); assert.deepEqual([down.sheet, down.did], [false, ['page closed', 'waits']]); assert.deepEqual([corner({ ev: 'knockdown', who: 'f' }, { sheet: true }).sheet, corner({ ev: 'knockdown', who: 'p' }).did.length], [true, 0]);
+});
+test('live, the other one leaves while the two are still walking in: the page of the result has come, and the first bell, that rings after it, opens no fight under it', () => {
+  const went = [], A = Object.create(App.prototype); Object.assign(A, { over: false, mode: 'intro', hud: { root: {} }, input: { enable: (on) => went.push(`hands ${on}`) }, bout: { fight: () => went.push('fight') }, friend: { ready: () => went.push('ready') } });
+  A.rung({}); assert.deepEqual([A.mode, went], ['fight', ['hands true', 'fight', 'ready']]); went.length = 0; Object.assign(A, { over: true, mode: 'result' }); A.rung({}); assert.deepEqual([A.mode, went], ['result', []]); assert.match(read('src/main.js'), /this\.bout\.intro\(\(\) => this\.rung\(net\), this\.grand\)/);
 });
 test('the end of the round has been heard, and his line falls and comes back before the bell is over: the page of the corner comes once, and does not wipe away what he has chosen on it', () => {
   const A = Object.create(App.prototype), n = [], late = [], ring = () => { n.length = late.length = 0; A.mode = 'fight'; A.fightEvent({ ev: 'bell', start: false, round: 1 }); }; Object.assign(A, { career: career(), bout: { match: { phase: 'break', round: 1, rounds: 3 }, corner() {} }, friend: { active: true, corner: () => n.push('page') }, hud: { root: {}, hush() {}, soon: (ms, f) => late.push(f) }, input: { release() {}, enable() {} }, sound: { play: () => null, muffle() {} }, hold() {} });

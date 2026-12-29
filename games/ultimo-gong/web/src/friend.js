@@ -224,7 +224,7 @@ export class Friend {
     if (!this.el) { this.el = document.createElement('div'); this.el.className = 'netnote'; this.el.setAttribute('role', 'status'); document.body.append(this.el); }
     this.el.hidden = false; this.el.className = this.app.ui.root.querySelector('.modal') ? 'netnote low' : 'netnote'; if (this.el.textContent !== text) this.el.textContent = text;
   }
-  /** Four times a second: the seconds that run, and how long an order takes to come back. */
+  /** Four times a second: the seconds that run, and whether an order takes long to come back: then it is said, in words, and otherwise nothing is. */
   tick() {
     const S = this.s; if (!S) return;
     if (S.away || S.cut) this.note(); if (this.line && Date.now() - S.noted > NOTED) this.keep();
@@ -232,7 +232,7 @@ export class Friend {
     const hud = this.app.hud.root;
     if (!this.line || this.line.rtt === null || !hud.querySelector('.bars')) return;
     if (!this.pingEl || this.pingEl.parentNode !== hud) { this.pingEl = document.createElement('div'); this.pingEl.className = 'ping'; hud.append(this.pingEl); }
-    const ms = Math.round(this.line.rtt * 1000); this.pingEl.textContent = T.net.ping(ms); this.pingEl.dataset.q = ms < 90 ? 'good' : ms < 180 ? 'fair' : 'poor';
+    const ms = this.line.rtt * 1000, q = ms < 90 ? 'good' : ms < 180 ? 'fair' : 'poor'; this.pingEl.textContent = T.net.slow[q]; this.pingEl.hidden = !T.net.slow[q]; this.pingEl.dataset.q = q;
   }
   /** The other one has left. wait: the room is still open, for another one. */
   gone(wait) {

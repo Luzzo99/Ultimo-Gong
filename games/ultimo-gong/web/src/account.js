@@ -10,7 +10,7 @@ import { LOOKS } from './looks.js';
 import { here, need } from './more.js';
 import { accountsUrl } from './netcfg.js';
 import { deckOf, keepDeck, keepOwned } from './owned.js';
-import { menu } from './pages.js';
+import { menu, sized } from './pages.js';
 import { RULES } from './replay.js';
 import { ALL } from './roster.js';
 import { metrics } from './metrics.js';
@@ -168,7 +168,7 @@ export class Account {
     const id = this.pupil, known = this.hired, W = O.wallet, name = (x) => (x === 'me' ? c.s.name.split(' ')[0] : known.find((f) => f.id === x).nick);
     this.app.ui.set(`<section class="screen pg train online" data-page="online">${head(O.title, 'acc', this.wallet)}<div class="air sight" aria-hidden="true"></div><div class="desk"><div class="scroll">
       ${this.seven(false)}
-      <div class="who"><button class="pupil" data-a="acc" data-v="pupils" aria-expanded="${!!this.picking}" aria-label="${T.pupil.who}: ${esc(name(id))}. ${T.pupil.change}"><img src="${face(id === 'me' ? this.me.boxer : id)}" alt=""><span class="grow"><small>${T.pupil.who}, ${T.growth.level(b.level).toLowerCase()}</small><b>${esc(name(id))}</b><span class="ink"><i style="transform:scaleX(${Math.min(1, b.into / b.need)})"></i></span></span><em>${b.overall}</em><u></u></button><button class="bk" data-a="mk" data-v="open">${icon('tag')}<b>${O.market.title}</b></button></div>
+      <div class="who"><button class="pupil" data-a="acc" data-v="pupils" aria-expanded="${!!this.picking}" aria-label="${T.pupil.who}: ${esc(name(id))}. ${T.pupil.change}"><img src="${face(id === 'me' ? this.me.boxer : id)}" alt=""><span class="grow"><small>${T.pupil.who}, ${T.growth.level(b.level).toLowerCase()}</small><b${sized(name(id))}>${esc(name(id))}</b><span class="ink"><i style="transform:scaleX(${Math.min(1, b.into / b.need)})"></i></span></span><em>${b.overall}</em><u></u></button><button class="bk" data-a="mk" data-v="open">${icon('tag')}<b>${O.market.title}</b></button></div>
       ${this.picking ? `<div class="lane">${mug('acc', 'pupil:me', name('me'), id === 'me', false, this.me.boxer)}${known.map((f) => mug('acc', `pupil:${f.id}`, f.nick, f.id === id, false, f.id)).join('')}</div>` : ''}
       ${this.clips.button('session', 'acc', () => this.open && this.draw())}${s.open ? `<button class="say ask" data-a="drillGo" data-v="${s.open.kind}:${s.open.level}"><p>${O.half(T.drills[s.open.kind].name, s.open.level + 1)}<b>${O.resume}</b></p></button>` : ''}
       ${this.deals()}
@@ -199,7 +199,7 @@ export class Account {
   /** The corner of the quick fight when his boxers online go up from it, as free() of pages.js wants it: who is chosen ('' for his own) and who else there is. */
   corner(id) { const f = ALL.find((x) => x.id === id); return { id, known: this.hired, who: f ? { id, name: f.nick, sub: `${f.first} ${f.last}`, rec: f.record, worth: overall(this.fighter(id).ten) } : null }; }
   /** The two balances, in the header of every page of the account: a touch tells how they are earned and where they have gone. */
-  get wallet() { if (!this.state) return ''; const { coins: c = 0, gems: g } = this.state, O = T.online; return `<button class="wallet${(dots(c) + dots(g)).length > 10 || c < 0 || g < 0 ? ' many' : ''}" data-a="mk" data-v="goals" aria-label="${O.coin(c)}, ${O.gem(g)}"><span${c < 0 ? ' class="low"' : ''}><b>${dots(c)}</b>${icon('coin')}</span><span${g < 0 ? ' class="low"' : ''}><b>${dots(g)}</b>${icon('gem')}</span></button>`; }
+  get wallet() { if (!this.state) return ''; const { coins: c = 0, gems: g } = this.state, O = T.online; return `<button class="wallet${(dots(c) + dots(g)).length > 7 || c < 0 || g < 0 ? ' many' : ''}" data-a="mk" data-v="goals" aria-label="${O.coin(c)}, ${O.gem(g)}"><span${c < 0 ? ' class="low"' : ''}><b>${dots(c)}</b>${icon('coin')}</span><span${g < 0 ? ' class="low"' : ''}><b>${dots(g)}</b>${icon('gem')}</span></button>`; }
   /** The last movements of all of them, the latest first. Money without how much in an app: only its store knows it. */
   moves(most) {
     const W = T.online.wallet, O = T.online, s = this.state, all = s.moves || s.ledger; return all.slice(-most).reverse().map((e) => { const w = ware(e.item), k = ['coins', 'monete', 'gems'].find((c) => e[c]) || 'eur', n = e[k] || 0, what = w ? O.market.name(w) : e.item === 'noads' ? T.ads.name : W.goals[e.item]?.[0] || T.drills[e.item]?.name || '';

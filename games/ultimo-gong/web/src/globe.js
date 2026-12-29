@@ -111,8 +111,8 @@ export class Globe {
   // ---- what it shows --------------------------------------------------------------------------------------
   /** states: { zone: { open, gold } }; on: the zone that is lifted, or ''. */
   paint(states, on = '') { ORDER.forEach((z, i) => { const s = states[z] || { open: z === 'ghiaccio' }; Object.assign(this.want[i], { open: s.open ? 1 : 0, gold: s.gold ? 1 : 0, on: z === on ? 1 : 0 }); }); this.some = ORDER.includes(on) ? 1 : 0; this.tint = new THREE.Color(INK[on] || '#4a2a16'); }
-  /** The part of the screen that is not covered, in CSS pixels. */
-  window(x, y, w, h) { this.free = { x, y, w: Math.max(40, w), h: Math.max(40, h) }; }
+  /** The part of the screen that is not covered, in CSS pixels, and the corner of it where a title stands: from x, y to x, y. */
+  window(x, y, w, h, roof = null) { this.free = { x, y, w: Math.max(40, w), h: Math.max(40, h), roof }; }
   /** Goes to look at a place: degrees, and how many of them are to be seen. */
   goto(lat, lon, deg, cut = false) { while (lon - this.at.lon > 180) lon -= 360; while (lon - this.at.lon < -180) lon += 360; this.to = { lat, lon, deg }; this.spin.x = this.spin.y = 0; this.going = cut ? 9 : 0; this.from = { ...this.at }; if (cut) this.at = { ...this.to }; }
   /** A line of dots between two towns; null clears it. */
@@ -143,6 +143,10 @@ export class Globe {
     if (most > 1) {
       if (!r.spots.every(named)) for (let d = deg; ; d *= 1.05) { r = over({ ...r.at, deg: d }); if (r.ok || d * 1.05 > Math.min(150, deg * most)) break; }
       while (tight(r.spots) && r.at.deg > deg * 0.7) { const q = over({ ...r.at, deg: r.at.deg / 1.05 }, 10); if (!q.named) break; r = q; } // towns on top of each other, and there is room to come nearer
+    }
+    if (most > 1 && F.roof) { // a town under the title: the picture goes down until its name can stand over its pin, as far as there is room, also for the names under the lowest
+      const low = Math.max(...r.spots.filter((q) => q.x < F.roof[2] + 30).map((q) => F.roof[3] + 74 - q.y), 0), by = Math.min(low, M[3] - 20 - Math.max(...r.spots.map((q) => q.y)));
+      if (by > 0) { see(r.at); const to = this.under(F.x + F.w / 2, F.y + F.h / 2 - by); if (to) { const v = { ...to, deg: r.at.deg }; r = { at: v, spots: see(v) }; } }
     }
     this.at = was; this.place(); return { ...r.at, spots: r.spots };
   }
