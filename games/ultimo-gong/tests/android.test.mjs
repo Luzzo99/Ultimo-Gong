@@ -23,10 +23,6 @@ test('every operation and every event of the contract is in the app', () => {
 
 test('it pays and gives nothing: to confirm and to use up a purchase is for the server', () => { assert.ok(!/acknowledgePurchase|consumeAsync|AcknowledgePurchaseParams|ConsumeParams/.test(code)); assert.ok(code.includes('setObfuscatedAccountId(account)')); });
 
-test('nothing in the tests on the telephone has the name of a piece of the app: there the tests come first, and theirs would take its place', () => {
-  const names = (d) => new Set(tree(d).filter((f) => f.endsWith('.kt')).flatMap((f) => [...read(f).matchAll(/^(?:(?:internal|private|data|sealed|open|abstract|enum|annotation|value|fun|@\w+(?:\([^)]*\))?) )*(?:class|object|interface|typealias) +(\w+)/gm)].map((m) => m[1]))), app = names(MAIN);
-  assert.ok(app.has('Page') && app.has('Envelope') && app.has('Ask'), 'the names of the app are read'); for (const d of ['app/src/androidTest/', 'app/src/test/']) { const own = names(d); assert.ok(own.size > 2, d); assert.deepEqual([...own].filter((n) => app.has(n)), [], d); }
-});
 test('there is a right type for every kind of file of the game', () => {
   const kinds = new Set([...code.match(/fun kind\(path[\s\S]*?\n    \}/)[0].matchAll(/"(\w+)"(?=[^\n;]*->)/g)].map((m) => m[1])), web = new URL('../web/', import.meta.url), all = fs.readdirSync(web, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && !e.name.startsWith('.')).map((e) => path.extname(e.name).slice(1));
   for (const k of new Set(all)) assert.ok(kinds.has(k), k); assert.ok(all.length > 100);
@@ -95,7 +91,7 @@ test('a phone that closes by itself leaves behind what the test had written and 
     put('bin/adb', `#!/bin/sh
 [ ! -f gone ] || { echo 'error: no devices/emulators found' >&2; exit 1; }
 case "$*" in
-  'logcat '*-d*) cat said;; exec-out*) tar cf - -C phone files/pictures;;
+  'install '*) echo Success;; 'logcat '*-d*) cat said;; exec-out*) tar cf - -C phone files/pictures;;
   *'am instrument'*) echo 'INSTRUMENTATION_STATUS_CODE: 1'; [ -z "$END" ] || { printf 'INSTRUMENTATION_RESULT: stream=\\n\\n%s\\n' "$END"; exit; }; i=0; while [ ! -s out/pictures/b2-annuncio.png ] && [ $i -lt 200 ]; do /bin/sleep 0.1; i=$((i + 1)); done; /bin/sleep 0.3; : > gone;;
 esac
 `);
@@ -134,7 +130,7 @@ const YML = new URL('../../../.github/workflows/oath-android.yml', import.meta.u
 test('the adverts have a free machine for themselves, and the app goes to the owner without waiting for them', { skip: !fs.existsSync(YML) }, () => {
   const jobs = Object.fromEntries(fs.readFileSync(YML, 'utf8').split(/^jobs:\n/m)[1].split(/^(?=  \w+:\n)/m).map((j) => [/^ {2}(\w+):/.exec(j)?.[1], j])); assert.ok(jobs.ads && jobs.private && jobs.pictures);
   assert.match(jobs.ads, /^ {4}runs-on: ubuntu-latest$/m); assert.ok(+/timeout-minutes: (\d+)/.exec(jobs.ads)[1] <= 45); assert.match(jobs.ads, /run: bash ci\/phone\.sh \d+ ads$/m); assert.match(jobs.ads, /^ {4}needs: build$/m); assert.ok(!/secrets\.|: write/.test(jobs.ads)); assert.match(jobs.ads, /grep -nE 'asIfInEurope\|asIfAllowed' "\$map"/);
-  assert.match(jobs.private, /^ {4}needs: \[build, phone\]$/m); assert.match(jobs.pictures, /^ {4}needs: \[build, phone, ads\]$/m); assert.match(jobs.pictures, /if: \$\{\{ !cancelled\(\)/, 'a red job does not keep back its own pictures');
+  assert.match(jobs.private, /^ {4}needs: \[build, phone\]$/m); const seen = Object.keys(jobs).filter((n) => /^ +name: oath-android-api-/m.test(jobs[n])); assert.deepEqual(/^ {4}needs: \[(.+)\]$/m.exec(jobs.pictures)[1].split(', '), seen, 'whoever leaves pictures is waited for'); assert.ok(seen.includes('phone') && seen.includes('ads')); assert.match(jobs.pictures, /if: \$\{\{ !cancelled\(\)/, 'a red job does not keep back its own pictures');
 });
 
 test('an account that Block Store gives back late is not lost, and its copy follows the lock of the phone', () => {
@@ -178,4 +174,22 @@ test('it was the phone only if in the same moment programs of the phone stood st
   assert.deepEqual(whose([...never, closed(545, 3445, 'user request after error')]).slice(0, 3), ['phone', '1', '18.8']); is('app', [...never, closed(545, 3445, 'stop com.example')]); is('app', [...never, closed(545, 1571, 'bg anr')]);
   const proof = read('ci/proof.sh'); assert.match(proof, /-f ci\/whose\.awk/); assert.match(proof, /non giudicata: /); assert.match(proof, /\$\{LIMIT:-\d+\}/); assert.match(read('ci/phone.sh'), /LIMIT=\$left timeout \$left bash ci\/proof\.sh/);
   for (const f of tree('ci/').filter((x) => x.endsWith('.sh'))) execFileSync('bash', ['-n', fileURLToPath(new URL(f, APP))]);
+});
+
+test('what plays by itself on the phones of Firebase Test Lab is only in the copy to try, and nothing of it goes to a shop', () => {
+  const D = 'app/src/debug/', debug = read(`${D}AndroidManifest.xml`), loop = tree(D).filter((f) => f.endsWith('.kt')).map(read).join('\n'), CALL = 'com.google.intent.action.TEST_LOOP';
+  assert.match(debug, /<application android:name="oath\.ring\.LoopApp">/); assert.ok(debug.includes(`<action android:name="${CALL}" />`) && debug.includes('<category android:name="android.intent.category.DEFAULT" />') && debug.includes('<data android:mimeType="application/javascript" />')); assert.ok(loop.includes(`const val ACTION = "${CALL}"`));
+  const others = fs.readdirSync(new URL('app/src/', APP)).filter((d) => d !== 'debug' && d !== 'testDebug'); assert.ok(others.includes('main')); for (const f of others.flatMap((d) => tree(`app/src/${d}/`))) assert.ok(!/TEST_LOOP|LoopApp|loop\.js/.test(f + read(f)), f);
+  assert.ok(!/src\/debug|"debug"\)\s*\.\s*(java|kotlin|assets|manifest)|TEST_LOOP|LoopApp/.test(read('app/build.gradle.kts')), 'nobody lends that folder to another build'); assert.match(fs.readFileSync(new URL('../../../.github/workflows/oath-android.yml', APP), 'utf8'), /bash ci\/loop\.sh packages/, 'the build looks into the packages too'); assert.match(read('ci/loop.sh'), /unzip -p "\$f" '\*\.dex' .*grep -qa oathLoop /, 'and into their code'); assert.match(loop, /js\("window\.oathLoop/, 'where that word is, in the copy to try');
+  const main = read(`${MAIN}kotlin/oath/ring/MainActivity.kt`), start = main.slice(main.indexOf('override fun onCreate(')); assert.match(start, /^override fun onCreate\(savedInstanceState: Bundle\?\) \{\s*super\.onCreate\(savedInstanceState\)/, 'the career of who plays is put aside inside super.onCreate(): nothing may be read before'); assert.ok(start.indexOf('saves.load()') > 0);
+  assert.match(loop, /for \(k in listOf\("app\.save", "app\.keep"\)\) screen\.router\.on\(k\) \{ _, r -> r\.ok\(\) \}/, 'what a test saves is written nowhere: late, it would lie over the career that has just come back'); assert.match(loop, /if \(ours\) activity\.finish\(\) else used = true; return/, 'and nobody plays in the process of a test: he would read its career, and save it over his own'); assert.match(read('ci/loop.sh'), /start 99 > \/dev\/null;.*its=\$\(app\); for k in .*; do ordinary; done\n/, 'on the pretended phone the icon is touched while a test closes');
+  const scenes = [...loop.matchAll(/^    (ONE|HEAVY|LONG)\("([^"]+)"/gm)].map((m) => m[2]); assert.deepEqual(scenes, ['Un incontro', 'La sala più pesante', 'Dieci minuti di fila']); assert.equal(+debug.match(/android:name="com\.google\.test\.loops" android:value="(\d+)"/)[1], scenes.length);
+  const guide = fs.readFileSync(new URL('../docs/TELEFONI-VERI.md', import.meta.url), 'utf8'); for (const n of scenes) assert.ok(guide.includes(`«${n}»`), n); assert.ok(!(loop + guide).includes('\u2014'));
+});
+
+test('no class of the tests has the name of one of the app: there it would take its place', () => {
+  // They are all in the package oath.ring, and the phone looks into the app of the tests first, as the unit tests do with their own. It has happened: an «Ask» of the test where the app has the one that reads what the page says, and the app went down at the first word. No compiler says it. A file with something outside of its classes is a class too, FileKt.
+  const names = (d) => tree(`app/src/${d}/`).filter((f) => f.endsWith('.kt')).flatMap((f) => { const t = read(f), l = [...t.matchAll(/^(?:(?:public|internal|private|data|enum|sealed|abstract|open|value|annotation|fun) )*(?:class|object|interface|typealias) (\w+)/gm)].map((m) => m[1]); return /^(?:(?:public|internal|private|const|inline|suspend|lateinit) )*(?:fun|val|var) (?!interface)/m.test(t) ? [...l, `${f.split('/').at(-1).slice(0, -3)}Kt`] : l; });
+  const sets = fs.readdirSync(new URL('app/src/', APP)), app = new Set(sets.filter((d) => !/test/i.test(d)).flatMap(names)), tests = sets.filter((d) => /test/i.test(d)); assert.ok(['Ask', 'LoopApp', 'MainActivity', 'SaveStoreKt'].every((n) => app.has(n)) && tests.length === 3, 'they are still read from the code');
+  for (const d of tests) { const own = names(d); assert.ok(own.length, d); assert.deepEqual(own.filter((n) => app.has(n)), [], d); }
 });

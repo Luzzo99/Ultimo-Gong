@@ -130,7 +130,9 @@ class GameTest {
     private fun home() { shell("am start -n ${app.packageName}/oath.ring.MainActivity -a android.intent.action.MAIN -c android.intent.category.LAUNCHER"); until("in front again", 60) { on { it.awake } } }
 
     private fun size(p: Pretended, name: String, what: String, w: Int, h: Int, dpi: Int) { p.screen(w, h, dpi); fills(name, what, w, h) }
-    private fun fills(name: String, what: String, w: Int, h: Int, and: String = "") { until("the page is as large as the screen, $w by $h", 90) { (js("Math.abs(innerWidth-$w)+Math.abs(innerHeight-$h)") as? Int ?: 99) < 6 }; SystemClock.sleep(2500); picture(name); note(what, "la pagina riempie lo schermo, ${js(SIZE)} punti$and") }
+    /** Two pictures of the page after now. Before that, the glass can still show what the page was a moment ago: a tablet with the game of the small phone in a corner, or a fight without its pause. */
+    private fun painted() { js("window.__two=0;requestAnimationFrame(()=>requestAnimationFrame(()=>{window.__two=1}));0"); until("the page is drawn", 60) { js("window.__two") == 1 } }
+    private fun fills(name: String, what: String, w: Int, h: Int, and: String = "") { until("the page is as large as the screen, $w by $h", 90) { (js("Math.abs(innerWidth-$w)+Math.abs(innerHeight-$h)") as? Int ?: 99) < 6 }; painted(); SystemClock.sleep(2500); picture(name); note(what, "la pagina riempie lo schermo, ${js(SIZE)} punti$and") }
     /** Somebody chooses another «display size» in the settings: the pixels are the ones of before, and a page that is told only of them would stay as large as it was. outside: with the game in the background, as whoever goes to the settings and comes back. */
     private fun dense(p: Pretended, name: String, w: Int, h: Int, dpi: Int, outside: Boolean) {
         val was = js(SIZE); val px = on { it.root.width }; if (outside) { away(); within(20) { on { !it.seen } } }; p.dense(dpi); if (outside) { SystemClock.sleep(2000); home() }
@@ -170,7 +172,7 @@ class GameTest {
 
         // The back button is of the page, which stops the fight and does not close the app.
         until("the page wants the back button", 20) { on { it.backIsOfThePage } }; 
-        until("the keys go to the game", 90) { app.packageName in front() }; shell("input keyevent 4"); until("the pause", 60) { js("gong.paused===true||!!document.querySelector('.modal')") == true }; assertFalse(on { it.isFinishing }); assertTrue(on { it.lifecycle.currentState }.isAtLeast(Lifecycle.State.STARTED)); picture("06-pausa"); memory("dopo dieci secondi d'incontro")
+        until("the keys go to the game", 90) { app.packageName in front() }; shell("input keyevent 4"); until("the pause", 60) { js("gong.paused===true||!!document.querySelector('.modal')") == true }; assertFalse(on { it.isFinishing }); assertTrue(on { it.lifecycle.currentState }.isAtLeast(Lifecycle.State.STARTED)); painted(); picture("06-pausa"); memory("dopo dieci secondi d'incontro")
 
         // Turned over: the same page goes on.
         js("window.__mark=7;0"); turned(true); SystemClock.sleep(2000); assertEquals("it did not start again", 7, js("window.__mark")); picture("07-sdraiato")

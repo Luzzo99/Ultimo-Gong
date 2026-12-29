@@ -3,6 +3,7 @@ name: Oath for Android
 # Builds the Android shell of games/ultimo-gong and plays it on two emulators: the copy to try, and on the newer one also what the shrinking of a shop build leaves of it. It holds no secret, signs nothing for a shop and sends nothing to one.
 # A third emulator, with the services of Google, looks for the test adverts of Google: what it finds stops nobody else.
 # When everything has gone well the app to try goes into a DRAFT release, that only whoever can write in this repository sees: it is never published from here.
+# Two more emulators, each for one thing: the test that plays by itself on the phones of Firebase Test Lab, and an older app, played and then updated to this one. What they find stops nobody else.
 on:
   push:
     branches: [claude/ultimo-gong-2.0, claude/oath-commerciale]
@@ -28,7 +29,7 @@ jobs:
   build:
     name: Build, unit tests, lint
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     outputs:
       built: ${{ steps.apk.outcome }}
     steps:
@@ -83,8 +84,18 @@ jobs:
           ./gradlew --no-daemon assembleProof -x lintVitalProof 2>&1 | tee "$RUNNER_TEMP/proof.log"
           cp app/build/outputs/mapping/proof/mapping.txt app/build/outputs/apk/proof/
 
+      # What plays by itself on the phones of Firebase Test Lab (docs/TELEFONI-VERI.md) is in the copy to try, and must not be in what goes to a shop.
+      - name: The test for the true phones is only in the copy to try
+        run: bash ci/loop.sh packages
+
       - name: Lint
         run: ./gradlew --no-daemon lintDebug 2>&1 | tee "$RUNNER_TEMP/lint.log"
+
+      # The first app that was given to try, its own code and its own pages: the last job puts this one over it. Here because the two must have the same key, and after the count of the packages. If it does not come, it is that job that says so.
+      - name: The app of an older version, to be updated
+        if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
+        continue-on-error: true
+        run: bash ci/older.sh 2>&1 | tee "$RUNNER_TEMP/older.log"
 
       - name: Say what went wrong, and how big it is
         if: always()
@@ -317,7 +328,7 @@ jobs:
   # The photographs of the pretended phones and what the app wrote there. A draft too, and made also when a phone has failed: it is then that somebody has to look.
   pictures:
     name: The photographs, for the owner only
-    needs: [build, phone, ads]
+    needs: [build, phone, ads, loop, update]
     if: ${{ !cancelled() && needs.build.outputs.built == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -345,3 +356,111 @@ jobs:
           (cd shots && zip -q -r "$RUNNER_TEMP/$name" .)
           printf '%s\n' "Fotografie e appunti dei telefoni finti, dal commit $GITHUB_SHA." "" "Sono emulatori senza scheda grafica: colori e velocità non sono quelli di un telefono vero." > "$RUNNER_TEMP/words.md"
           "$GITHUB_WORKSPACE/games/ultimo-gong/tools/draft.sh" oath-android-fotografie "OATH per Android, fotografie dei telefoni finti" "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/$name"
+
+  # The test that the owner can have done by Google on true phones (docs/TELEFONI-VERI.md), here on one that is not there: it is called as Test Lab does, and has to play, write, close and leave the career as it was. It says that the test works, not how the game goes.
+  loop:
+    name: The test for the true phones, on an emulator
+    needs: build
+    if: ${{ !cancelled() && needs.build.outputs.built == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/cache/restore@v4
+        with:
+          key: oath-android-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: oath-android-${{ github.run_id }}- # when only what failed is tried again, the app is the one of the first time
+          path: games/ultimo-gong/android/app/build/outputs/apk
+          fail-on-cache-miss: true
+
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Call it as Test Lab does
+        run: bash ci/phone.sh 36 loop
+
+      - name: Say how it went
+        if: always()
+        run: |
+          # Whoever reads from far away has neither the log nor the summary, only the notes: GitHub keeps 4096 letters of each.
+          set +e; note() { iconv -c -f utf-8 -t utf-8 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'; }; none="nothing was written: the phone never came so far"
+          t="The test for the true phones%2C on a pretended one"; said=$({ sed 's/ | /: /' out/numbers.txt; cat out/prova-1.txt; } 2> /dev/null | note)
+          echo "::notice title=$t (Android API 36%2C without a graphics card)::${said:-$none}"
+          own=$(grep -aE '[ /](Oath|AndroidRuntime) *[(:]' out/loop-logcat.txt 2> /dev/null | grep -av 'loop | ' | cut -c7-300 | tail -c 3600 | note); [ -z "$own" ] || echo "::notice title=$t%2C what the app wrote::$own"
+          {
+            echo "### La prova per i telefoni veri, su un telefono finto (API 36)"; echo
+            echo "È la prova che il proprietario può far fare a Google su telefoni veri (\`docs/TELEFONI-VERI.md\`), qui accorciata e su un emulatore senza scheda grafica. Dice se la prova parte, scrive, si chiude e lascia la carriera com'era. **I suoi numeri non dicono come va il gioco su un telefono.**"; echo
+            if [ -s out/numbers.txt ]; then echo "| Che cosa | Come è andata |"; echo "| --- | --- |"; sed 's/^/| /; s/$/ |/' out/numbers.txt; echo; fi
+            if [ -s out/prova-1.txt ]; then echo "Quello che la prova ha scritto nel suo file:"; echo; echo '```text'; cat out/prova-1.txt; echo; echo '```'; else echo "La prova non ha scritto niente: che cosa è successo si legge nel registro di questo passo e nel file \`oath-android-api-36-loop\`."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: oath-android-api-36-loop
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            games/ultimo-gong/android/out/**
+            games/ultimo-gong/android/log/**
+
+  # An update as a shop does it to whoever plays already: the app of an older version is played, this one goes over it, and nothing of the career may be missing (ci/update.mjs). Both open for the first time here, and without a graphics card that is four or five minutes each.
+  update:
+    name: An update really done, with the career in it
+    needs: build
+    if: ${{ !cancelled() && needs.build.outputs.built == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/cache/restore@v4
+        with:
+          key: oath-android-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: oath-android-${{ github.run_id }}- # when only what failed is tried again, the apps are those of the first time
+          path: games/ultimo-gong/android/app/build/outputs/apk
+          fail-on-cache-miss: true
+
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Play the older app, and put this one over it
+        run: bash ci/phone.sh 36 update
+
+      - name: Say how it went
+        if: always()
+        run: |
+          # As in the job before this one: what can be read from far away.
+          set +e; note() { iconv -c -f utf-8 -t utf-8 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'; }; none="nothing was written: the phone never came so far"
+          t="An update really done%2C with the career in it"; said=$({ sed 's/ | /: /' out/numbers.txt; cat out/aggiornamento.txt; } 2> /dev/null | note)
+          echo "::notice title=$t (Android API 36%2C without a graphics card)::${said:-$none}"
+          own=$(grep -aE '[ /](Oath|AndroidRuntime) *[(:]|ActivityManager.*(ANR|died|Killing)' out/update-logcat.txt 2> /dev/null | cut -c7-300 | tail -c 3600 | note); [ -z "$own" ] || echo "::notice title=$t%2C what the two apps wrote::$own"
+          {
+            echo "### Un aggiornamento fatto davvero, con la carriera dentro (API 36)"; echo
+            echo "Su un telefono finto e vuoto si installa la prima versione data da provare (28 dicembre) e ci si gioca dalle sue pagine: un pugile, un incontro, un acquisto, un'opzione, la domanda sull'età. Poi ci si mette sopra quella di adesso, come fa un negozio con chi ce l'ha già."; echo
+            if [ -s out/numbers.txt ]; then echo "| Che cosa | Come è andata |"; echo "| --- | --- |"; sed 's/^/| /; s/$/ |/' out/numbers.txt; echo; else echo "**La prova non è partita**: che cosa è successo si legge nel registro del passo qui sopra."; fi
+            if [ -s out/aggiornamento.txt ]; then echo "Quello che è stato guardato:"; echo; echo '```text'; cat out/aggiornamento.txt; echo '```'; echo; echo "Le due immagini, prima e dopo, e i due salvataggi sono nel file \`oath-android-api-36-update\`."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: oath-android-api-36-update
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            games/ultimo-gong/android/out/**
+            games/ultimo-gong/android/log/**
