@@ -3,7 +3,7 @@ import XCTest
 /// The app opens, the page says hello, and it still does after everything that happens to an app.
 final class OpeningTests: Outside {
     func testOpens() {
-        hear("hello", "opened", within: 300) { app.launch() }
+        hear("hello", "opened", within: 900) { app.launch() } // it is put into the phone again for each test: what the one before has compiled may not be there any more
         picture("1-aperto")
         rest(10)
         picture("2-dopo-10-secondi")

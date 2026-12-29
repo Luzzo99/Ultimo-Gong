@@ -42,10 +42,10 @@ jobs:
       matrix:
         mac: ${{ fromJSON(inputs.mac && format('["{0}"]', inputs.mac) || '["macos-26-intel", "macos-26", "macos-15"]') }}
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 355 # an Intel Mac needs about 110, minutes cost nothing here, and six hours is the most that there is. Each step has a limit of its own, at least twice what it has been seen to need, and all of them together stay under this one: a step that hangs must not eat the others, and least of all the last two, that bring home what has been found
+    timeout-minutes: 360 # an Intel Mac needs about 110, or 125 if each test from outside finds nothing compiled; minutes cost nothing here, and six hours is the most that there is. Each step has a limit of its own, at least twice what it has been seen to need, and all of them together stay under this one: a step that hangs must not eat the others, and least of all the last two, that bring home what has been found
     steps:
       - uses: actions/checkout@v4
-        timeout-minutes: 5
+        timeout-minutes: 4
 
       # The older Mac keeps several Xcodes and starts with one from before iOS 26: the newest of those that the App Store takes is chosen, never one that is still being tried out.
       - name: Choose the Xcode
@@ -91,20 +91,20 @@ jobs:
 
       - name: Build
         id: build
-        timeout-minutes: 8
+        timeout-minutes: 6
         run: |
           xcodebuild build-for-testing $PROJECT -configuration Debug -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/build" \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" $LOCAL 2>&1 | tee "$RUNNER_TEMP/out/build.log" | xcbeautify --quiet
 
       - name: Unit tests, with a pretended App Store
-        timeout-minutes: 22
+        timeout-minutes: 21
         run: |
           xcodebuild test-without-building $PROJECT -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/build" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
             -parallel-testing-enabled NO -only-testing:UltimoGongTests -resultBundlePath "$RUNNER_TEMP/out/unit.xcresult" 2>&1 | tee "$RUNNER_TEMP/out/unit.log" | xcbeautify
 
       - name: The pretended App Store again, where it was skipped
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 27
+        timeout-minutes: 26
         run: |
           if ! grep -qE "StoreTests.*skipped" "$RUNNER_TEMP/out/unit.log"; then echo "Nothing was skipped."; exit 0; fi
           if [ "$OLD" = "$PHONE" ]; then echo "::warning::The purchases have not been tried: this machine has one system only"; exit 0; fi
@@ -116,17 +116,17 @@ jobs:
       # The tests from outside, each with a step, a call of xcodebuild and minutes of its own: ios/ci/outside.sh says why. The number at the end is of its minutes: enough to do it twice, if the simulator fails before the app has said a word. The step has two more. The first time that an app is opened on a simulator that has just been made is by far the slowest.
       - name: Open the app, leave it, close it and open it again
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 43
-        run: bash ios/ci/outside.sh back OpeningTests/testComesBack 41
+        timeout-minutes: 45
+        run: bash ios/ci/outside.sh back OpeningTests/testComesBack 43
 
       - name: Open the app and take its picture
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 40
-        run: bash ios/ci/outside.sh open OpeningTests/testOpens 38
+        timeout-minutes: 45
+        run: bash ios/ci/outside.sh open OpeningTests/testOpens 43
 
       - name: What the app wrote
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 5
+        timeout-minutes: 4
         run: |
           set +e +o pipefail
           {
@@ -138,19 +138,19 @@ jobs:
       # The same app, moved from outside: the page itself says when each step is there (Rehearsal.swift), and what it believed of the glass.
       - name: The pretended iPhone is turned
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 43
-        run: bash ios/ci/outside.sh turn PlayTests/testTurns 41
+        timeout-minutes: 46
+        run: bash ios/ci/outside.sh turn PlayTests/testTurns 44
 
       - name: The pretended iPhone plays
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 52
-        run: bash ios/ci/outside.sh play PlayTests/testPlays 50
+        timeout-minutes: 57
+        run: bash ios/ci/outside.sh play PlayTests/testPlays 55
 
       # The other half of «A build for the shop stops», further down: with all its ids it comes out, and what comes out opens. They are ids of nobody, all ones, and they are written only here on the command line. A build for the shop says one thing alone, in the log of the phone: its version, once the title is on the screen.
       # The career is the one of the test for Android, with the light picture: most of these machines draw with the processor. Before the next step, that makes the project again without the libraries.
       - name: With made-up ids a build for the shop comes out, and opens
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 38
+        timeout-minutes: 35
         run: |
           out="$RUNNER_TEMP/out"; ones=ca-app-pub-1111111111111111; id=it.prova.oath; mkdir -p "$out/pictures/made-up"
           xcodebuild build $PROJECT -configuration Release -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/made-up" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
@@ -226,7 +226,7 @@ jobs:
 
       - name: Pictures and summary
         if: ${{ always() }}
-        timeout-minutes: 9
+        timeout-minutes: 8
         run: |
           out="$RUNNER_TEMP/out"
           { echo "### OATH for iPhone, on ${{ matrix.mac }}"; echo; xcodebuild -version | tr '\n' ' '; echo "· ${PHONE_NAME:-no simulator}"; echo; echo "| Tests | Passed | Failed | Skipped |"; echo "| --- | --- | --- | --- |"; } >> "$GITHUB_STEP_SUMMARY"
