@@ -223,7 +223,8 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
     un tocco riporta sul ring: con la stessa vita e lo stesso tempo se si era fermata l'immagine, dall'ultimo gong o atterramento se era sparita la pagina intera. Se succede due volte di
     seguito passa alla **Minima**, una grafica nuova sotto la Leggera che si sceglie anche a mano: in un incontro metà del lavoro e meno di un terzo della memoria. Se si blocca anche con
     quella non riparte all'infinito: lo dice. Dopo tre visite senza problemi restituisce un passo.
-  - Chi non si è mai bloccato non vede nessuna differenza. Un telefono Android che dice di avere 2 GB di memoria o meno parte già leggero.
+  - Chi non si è mai bloccato non vede nessuna differenza, e il gioco si apre nello stesso tempo di prima. Con la Minima si apre in due terzi del tempo (8,7 secondi contro 13,0, su un
+    computer senza scheda grafica). Un telefono Android che dice di avere 2 GB di memoria o meno parte già leggero.
   - Le due app dicono alla pagina se quella di prima è sparita davanti a qualcuno. Il ricordo dei blocchi resta sul telefono e non viene mandato a nessuno: lo dice anche l'informativa,
     nelle due lingue. Si legge in «Prova di fluidità», pronto da copiare.
   - **Provato con blocchi provocati nel browser, mai su un telefono vero.** In Chromium: la scheda grafica tolta nel menu, in un incontro, durante il conto e dietro un'altra app,
@@ -231,7 +232,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
     ogni luogo del gioco, con tutte le 15 arene e le 7 palestre; e contro un amico: si torna al proprio posto in 15 secondi dei 20 concessi, come ricaricando la pagina a mano; con il
     computer occupato ne sono serviti fino a 31. Le stesse cose, più corte, nel motore di Safari su Linux. Otto guasti messi apposta: visti tutti.
   - Non provato: un telefono che si blocca davvero; l'app Android su un emulatore dopo questa parte (compilata tutta, con le sue prove automatiche); l'app per iPhone in Xcode (le sue
-    parti nuove sono state compilate e provate con pezzi finti al posto di quelli di Apple); quanto tempo in meno ci mette ad aprirsi.
+    parti nuove sono state compilate e provate con pezzi finti al posto di quelli di Apple).
   - Tutto il resto, con le misure: [GRAFICA.md](GRAFICA.md#se-il-telefono-si-blocca-29-dicembre-2026). Prove: `tests/falls.test.mjs`, `tests/least.test.mjs`, `tests/android.test.mjs`,
     `tests/ios.test.mjs`, e nel browser `node tests/falls.mjs` con `card`, `page`, `ends`, `least` o `friend`. **La parte del browser non è ancora tra i controlli che GitHub fa da
     solo.**

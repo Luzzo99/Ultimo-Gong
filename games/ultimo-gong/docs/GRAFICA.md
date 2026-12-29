@@ -408,8 +408,10 @@ telefono non le tiene, a 30 tutte uguali.
 | Palestra | 54 | 100 | 246 | 391 |
 | Mappamondo | 73 | 100 | 343 | 661 |
 
-Rifatto sulla versione finale, solo Minima e Leggera, su un computer occupato da altri lavori: 52, 53, 38 e 74. Sul mappamondo il guadagno è piccolo perché lì c'era già poco da togliere. Quanto ci mette ad aprirsi
-cambia troppo da una volta all'altra per dirlo.
+Rifatto sulla versione finale, solo Minima e Leggera, su un computer occupato da altri lavori: 52, 53, 38 e 74. Sul mappamondo il guadagno è piccolo perché lì c'era già poco da togliere.
+
+Aprire il gioco, dalla pagina vuota al titolo, sei volte per ogni scelta, a turno, sullo stesso computer senza scheda grafica (valore di mezzo): Auto 13,0 secondi, Leggera 11,4, Minima 8,7. Con la
+Minima è più di un terzo di lavoro in meno. Chi non si è mai bloccato non aspetta più di prima: con la versione di prima 13,3 secondi, con questa 12,9 (sette volte ciascuna).
 
 Chi sceglie la Minima a mano, o la lascia, vede subito le ombre, i bordi e i punti cambiare; pelli e pareti cambiano alla prossima apertura, e la riga sotto la scelta lo dice. Nel salvataggio è scritta come
 «Leggera» più una parola: una versione di prima del gioco legge Leggera, e tornando indietro non si rompe niente.
