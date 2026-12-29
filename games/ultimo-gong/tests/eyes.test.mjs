@@ -275,6 +275,18 @@ test('the page of one opponent, lying down: his name on one line beside his pict
     if (H >= 356) assert.ok(68 + tall + 59 <= foot + 3, `what the fight pays above the button, ${at}: ${68 + tall + 59} of ${foot}`);
   }
 });
+test('the page of one boxer: his name whole and in letters that are read, and the two arrows never over the numbers of his card', () => {
+  // Lying down the head of the page is only as wide as the column of the model: the arrows stood on «Valore» and, on the narrowest glass, on the first letters of his real name; standing, on 320 the second arrow went out of the glass.
+  for (const [W, H] of glasses(STANDING, LYING, BARS, TABLETS)) {
+    const g = (k, ...who) => px(of(W, H, who, k), W, H), rem = px('1rem', W, H), wide = W - 2 * edge, lies = W > H, cut = lies && /min\((\d+)%, (\d+)rem\)/.exec(of(W, H, ['.boxer'], 'grid-template-columns')), room = lies ? wide - Math.min((wide * cut[1]) / 100, cut[2] * rem) - g('column-gap', '.boxer') : wide;
+    const pad = split(of(W, H, ['.head h2'], 'padding'), ' '), own = g('width', '.icon', '.head .icon') + px(pad[1], W, H) + px(pad[3], W, H) + 0.3 * rem /* its golden line */, key = ['.icon', '.head .icon', '.boxer .head .row .icon'], two = 2 * g('width', ...key) + g('gap', '.row', '.boxer .head .row'), apart = of(W, H, ['.row', '.boxer .head .row'], 'position') === 'absolute';
+    for (const f of ALL) { const z = size(W, H, ['.head h2', '.boxer .head h2'], n(f.nick)), end = own + big(f.nick) * z + (apart ? 0 : two); assert.ok(z >= 1.8 * rem, `«${f.nick}», ${W} by ${H}: letters of ${z.toFixed(1)}`); assert.ok(end <= room, `«${f.nick}» ${apart ? '' : 'and the two arrows'}, ${W} by ${H}: ${end.toFixed(0)} of ${room.toFixed(0)}`); }
+    assert.ok(g('width', ...key) >= 44, 'and a finger finds them'); if (!lies) continue;
+    assert.ok(room - two >= 0.4 * room && H - 26 - 2 * g('height', '.icon', '.head .icon') > 90, `he stands between them, ${W} by ${H}`); assert.equal(px(split(of(W, H, ['.boxer'], 'grid-template-rows'), ' ')[0], W, H), g('min-height', '.head'), 'he begins under his name');
+    assert.deepEqual([of(W, H, ['.head', '.boxer .head'], 'pointer-events'), of(W, H, ['.boxer .head .icon'], 'pointer-events'), of(W, H, ['.boxer .head'], 'position'), of(W, H, ['.boxer .head'], 'grid-area')], ['none', 'auto', 'relative', '1 / 1 / 3 / 2'], 'and a finger between them still turns him round');
+  }
+  assert.match(read('src/ui.js'), /<h2\$\{sized\(f\.nick\)\}>\$\{esc\(f\.nick\)\}<\/h2>\$\{n > 1/, 'the page says of how many letters it is');
+});
 test('a phone on its side under both the bars of Chrome, 280 high: the ways of the career, the choice of the boxer, the corner, the words after a fall, a friend and the end of a session are whole on the glass', async () => {
   // The heights that no rule gives (two lines of a name, what stands in a card) were measured on the pages, in WebKit.
   const { STOPS } = await import('../web/src/world.js'), said = [...ALL.map((f) => f.ada), ...STOPS.map((p) => p.ada), ...Object.values(T.mind.ada), ...T.corner.good, ...T.corner.bad, ...T.corner.even].filter(Boolean);
