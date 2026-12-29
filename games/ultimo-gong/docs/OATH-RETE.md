@@ -135,6 +135,8 @@ evitarlo. Vedi «Quello che questi limiti non fermano» in [server/README.md](..
 | Mentre la linea di uno è giù finisce l'angolo o la ripresa, o qualcuno cade o si rialza | Quando torna vede lo stesso momento che vede l'amico: il ring, l'angolo con i secondi che restano, o «Rialzati!» con il conteggio |
 | L'amico ci mette tanto a montare il ring | Si legge che lo si aspetta, e come uscire, fino al gong |
 | Mancano tutti e due insieme | Il tempo di nessuno dei due corre. Dopo 10 secondi l'incontro è annullato: nessuno ha vinto e nessuno ha perso. Chi torna entro un minuto lo legge e può chiedere la rivincita |
+| Cade la linea a tutti e due quasi insieme, per esempio sullo stesso Wi-Fi | A chi torna il server dice ogni volta se l'altro c'è, manca o ha lasciato la sfida. Nessuno resta fermo ad aspettare chi è già tornato |
+| Uno manca durante l'angolo | I secondi dell'angolo stanno fermi per il server e su tutti e due i telefoni |
 | La pagina si ricarica, o l'app si chiude e si riapre, durante un incontro | Il gioco torna **da solo** al suo angolo. L'incontro aspetta che l'abbia di nuovo sullo schermo, dentro i 20 secondi. I pugni, la guardia e la rialzata valgono da subito |
 | Lo stesso, prima del gong o mentre si manda l'invito | Si legge «Eri nella sfida…» e si torna al proprio posto. Chi aspetta un amico ha 10 minuti, chi ha già l'amico lì 3 |
 | Lo stesso posto aperto da due finestre | Vale l'ultima che lo chiede; l'altra lo legge. Una seconda finestra non prende il posto di una che è in uso |
@@ -148,6 +150,9 @@ evitarlo. Vedi «Quello che questi limiti non fermano» in [server/README.md](..
 
 - Prove automatiche in `tests/net.test.mjs` (la stanza), `tests/duo.test.mjs` (i due telefoni, con linee che cadono e pagine ricaricate),
   `tests/rooms.test.mjs` (il server su Cloudflare, con il sonno e i limiti) e `tests/server.test.mjs` (il server su un computer).
+- Con il ring vero del gioco, senza disegnarlo: `tests/caught.test.mjs`, dove cade la linea in ogni momento dell'incontro, uno alla volta, e `tests/storm.test.mjs`, dove tutto
+  capita a caso nella stessa serata (linee, pagine ricaricate, un'altra app davanti, l'ospite che se ne va, il server che riparte). Quando torna la calma, quello che mostra ogni
+  schermo deve essere quello che ha il server.
 - Il nastro di un incontro, rigiocato, è lo stesso incontro: 800 su 800 (`web/src/tape.js`, prova in `tests/ring.test.mjs`). I nastri degli allenamenti
   controllati dal server danno lo stesso punteggio del telefono (`tests/training-server.test.mjs`).
 - Due pagine vere in Chrome e il server sul motore di Cloudflare, su questo computer: invito, incontro, uno sconosciuto con il codice (legge che la sfida è
@@ -157,6 +162,11 @@ evitarlo. Vedi «Quello che questi limiti non fermano» in [server/README.md](..
   non veniva disegnato, perché quel computer non ha una scheda grafica: si guardavano scritte e comportamento.
 - Le stesse due pagine e il server su questo computer: dopo 109 tocchi e la pagina ricaricata, il primo pugno conta dopo 0,6 secondi e poi contano tutti (24 su 24).
   Con otto sconosciuti fermi alla porta, chi ha perso la linea rientra lo stesso. L'avviso di attesa non copre la mossa pronta su 844×390, 667×375, 568×320 e 320×568.
+- Ancora due pagine vere in Chrome e il server su questo computer, con la linea tagliata nei momenti più difficili: a tutti e due quasi insieme, nel mezzo di una ripresa e
+  all'angolo; a chi è a terra, a chi si rialza e a chi lo guarda, anche quando intanto la ripresa finisce; al creatore mentre l'ospite se ne va prima del gong. E la pagina
+  ricaricata durante il conteggio, da chi è a terra e da chi lo guarda. Ogni volta, tornata la linea, i due schermi mostravano quello che aveva il server, e da lì l'incontro
+  continuava. Con il computer molto carico la pagina ricaricata ci ha messo da 15 a 35 secondi a rimontare il ring, e il gioco ne concede 20: per guardare quel momento, nella
+  prova il tempo dell'attesa era fermo.
 - Pagina ricaricata a metà ripresa nel motore di Safari: di nuovo sul ring da sola dopo 6 secondi, e i pugni contano.
 - Una carriera avviata resta identica dopo gli incontri in rete.
 - Prima di queste modifiche, due giocatori simulati sul server di prova (staging) di Cloudflare, 40 secondi: colpi, due conteggi, andata e ritorno di

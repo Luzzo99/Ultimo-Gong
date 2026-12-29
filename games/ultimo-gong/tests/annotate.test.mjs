@@ -48,7 +48,26 @@ test('at every push all of them run, on the free machine, with no secret and no 
 const LOOK = new URL('../../../.github/workflows/oath-look.yml', import.meta.url), text = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
 test('what is touched in a browser runs there too, every part of it, and none has been forgotten', { skip: !fs.existsSync(LOOK) }, () => {
   const y = fs.readFileSync(LOOK, 'utf8'), some = (s, re) => [...s.matchAll(re)].map((m) => m[1]), [touch, pictures] = y.split(/\n  pictures:\n/);
-  const all = [...some(text('career.mjs'), /\bpart\('(\w+)'\)/g).map((x) => `career-${x}`), ...some(text('closed.mjs').split('\nconst PARTS = {\n')[1], /^  async (\w+)\(\) \{$/gm).map((x) => `closed-${x}`), 'tour-ios', 'tour-android']; assert.ok(all.length > 12, `${all}`); assert.deepEqual(/^ +part: \[(.+)\]$/m.exec(y)[1].split(', '), all);
+  const all = [...some(text('career.mjs'), /\bpart\('(\w+)'\)/g).map((x) => `career-${x}`), ...some(text('closed.mjs').split('\nconst PARTS = {\n')[1], /^  async (\w+)\(\) \{$/gm).map((x) => `closed-${x}`), 'tour-ios', 'tour-android', 'lesson-all', ...new Set(some(text('lesson.mjs'), /part === '(\w+)'/g).map((x) => `lesson-${x}`))]; assert.ok(all.length > 15, `${all}`); assert.deepEqual(/^ +part: \[(.+)\]$/m.exec(y)[1].split(', '), all);
   const more = some(y, /browser: webkit, .*part: ([\w-]+) \}/g); assert.deepEqual(more, [...all.filter((x) => x.startsWith('career-')), 'tour-ios'], 'what an iPhone does'); assert.deepEqual([...new Set(some(y, /runs-on: (.+)/g))], ['ubuntu-24.04']); assert.ok(!/secrets\.|continue-on-error|gh release/.test(y));
-  assert.deepEqual([some(touch, /(contents: \w+)/g), some(pictures, /(contents: \w+)/g)], [['contents: read'], ['contents: write']]); const [job, before] = some(touch, /timeout-minutes: (\d+)/g).map(Number); assert.ok(job > before + Math.max(...some(y, /sizes: \[?([\dx ]+)/g).map((s) => s.trim().split(' ').length)) * 10.5, 'there is time for all the sizes, and to say what went wrong');
+  assert.deepEqual([some(touch, /(contents: \w+)/g), some(pictures, /(contents: \w+)/g)], [['contents: read'], ['contents: write']]); const [job, before] = some(touch, /timeout-minutes: (\d+)/g).map(Number); const sizes = some(/^ +SIZES: (.+)$/m.exec(y)[1], /'(\d+x\d[\dx ]*)'/g).map((s) => s.split(' ')), each = +/timeout -k 30 (\d+)m node/.exec(y)[1];
+  assert.ok(job > before + Math.max(...sizes.map((s) => s.length)) * (each + 0.5), 'there is time for all the sizes, and to say what went wrong'); assert.deepEqual([...new Set(sizes.flat())].sort(), ['320x568', '360x640', '390x844', '568x320', '768x1024', '844x390'], 'from the smallest phone to a tablet, upright and on its side');
+  assert.match(y, /screens: \[phones, extremes\]/); for (const s of ['name: ${{ matrix.part }}, ${{ matrix.browser }}, ${{ matrix.screens }}', 'name: oath-look-${{ matrix.browser }}-${{ matrix.part }}-${{ matrix.screens }}']) assert.ok(y.includes(s), 'what one machine says and leaves is not taken for what another does');
+});
+
+const GET = fileURLToPath(new URL('../tools/browser.sh', import.meta.url));
+/** A machine on which nothing is true: its programs write down how they were called. first, second: what the installation does the first and the second time. */
+function install(first, second, ...more) {
+  const dir = fs.realpathSync(fs.mkdtempSync(path.join(tmpdir(), 'oath-'))), bin = path.join(dir, 'bin'), said = path.join(dir, 'said'); try {
+    fs.mkdirSync(bin); const make = (f, t) => fs.writeFileSync(path.join(bin, f), `#!/bin/bash\necho "${f} $*" >> "${said}"\n${t}\n`, { mode: 0o755 });
+    make('npm', ''); make('sudo', ''); make('playwright', `if [ -e "${dir}/again" ]; then ${second}; else : > "${dir}/again"; ${first}; fi`); const t = Date.now();
+    const r = spawnSync('bash', [GET, ...more], { env: { PATH: `${bin}:${process.env.PATH}`, PLAYWRIGHT: '1.2.3', FIRST: '2', SECOND: '2' }, encoding: 'utf8' }); return { code: r.status, s: (Date.now() - t) / 1000, did: fs.readFileSync(said, 'utf8').trim().split('\n'), says: r.stdout };
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
+test('a mirror that stops half way does not take a check with it: the browser is asked again from another one, and only twice', () => {
+  const one = ['npm install --global --no-audit --no-fund playwright@1.2.3', 'playwright install --with-deps webkit'], put = ['sudo pkill -9 -x apt-get', 'sudo pkill -9 -x dpkg', 'sudo dpkg --configure -a'], mirror = fs.existsSync('/etc/apt/apt-mirrors.txt') ? ['sudo sed -i /azure/d /etc/apt/apt-mirrors.txt'] : [];
+  let r = install('exit 0', 'exit 9', 'webkit'); assert.deepEqual([r.code, r.did], [0, one], 'all well: once');
+  for (const bad of ['sleep 60', 'exit 1']) { r = install(bad, 'exit 0', 'webkit'); assert.deepEqual([r.code, r.did], [0, [...one, ...put, ...mirror, ...one]], bad); assert.match(r.says, bad === 'exit 1' ? /end \(1; / : /end \(124; /); assert.ok(r.s < 30, `${r.s} s`); }
+  for (const [bad, code] of [['sleep 60', 124], ['exit 1', 1]]) assert.equal(install(bad, bad, 'webkit').code, code, 'and if it goes badly again, the step is red');
+  assert.deepEqual(install('exit 0', 'exit 9', 'chromium', 'bash', 'nobody-has-this').did.slice(1), ['playwright install --with-deps --only-shell chromium', 'sudo apt-get install -y -qq nobody-has-this'], 'Chromium without its window; and of the other programs only what is not there');
 });

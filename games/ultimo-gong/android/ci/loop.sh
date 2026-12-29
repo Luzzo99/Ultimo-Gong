@@ -7,14 +7,14 @@ left=${1:-2400}; call=com.google.intent.action.TEST_LOOP
 aapt=$(find "${ANDROID_HOME:?}/build-tools" -name aapt2 | sort -V | tail -1)
 
 if [ "$left" = packages ]; then
-  bad=0; shop=0; has=$(mktemp)
+  bad=0; shop=; has=$(mktemp)
   no() { echo "::error::$*"; bad=1; }
   while IFS= read -r f; do
     b=$(basename "$f"); { case $f in *.aab) unzip -p "$f" base/manifest/AndroidManifest.xml;; *) "$aapt" dump xmltree --file AndroidManifest.xml "$f";; esac; unzip -l "$f"; } > "$has" 2>&1; grep -qa 'oath\.ring\.MainActivity' "$has" && grep -qa 'assets/web/index\.html' "$has" || no "$b cannot be read: $(head -c 300 "$has" | tr '\n' ' ')"
     n=$(grep -aoE "$call|assets/loop\.js(on)?" "$has" | sort -u | wc -l); unzip -p "$f" '*.dex' 2> /dev/null | grep -qa oathLoop && n=$((n + 1)) # the call in the manifest, the two files, and what the code says to the page: words that nobody shortens
-    case $f in *-debug.apk) want=4;; *) want=0; shop=$((shop + 1));; esac; echo "$b: $n of the 4 signs of the test for Test Lab, $want wanted"; [ "$n" = $want ] || no "$b has $n of the 4 signs of the test for Test Lab, and should have $want"
+    case $f in *-debug.apk) want=4;; *) want=0; shop="$shop $f";; esac; echo "$b: $n of the 4 signs of the test for Test Lab, $want wanted"; [ "$n" = $want ] || no "$b has $n of the 4 signs of the test for Test Lab, and should have $want"
   done < <(find app/build/outputs -name '*.apk' ! -name '*androidTest*' -o -name '*.aab')
-  [ $shop -ge 2 ] || no "The two packages without the test (the one of the shop, and its double to be opened) are not both there: $shop"; exit $bad
+  [[ $shop = */bundle/release/*.aab* && $shop = */apk/proof/*-proof.apk* ]] || no "The package of the shop, and the app to be opened that comes out of its double, are not both there:$shop"; exit $bad
 fi
 
 out=out; log=$out/loop-logcat.txt; seconds=30; mkdir -p "$out/pictures"; tail=; shots=0

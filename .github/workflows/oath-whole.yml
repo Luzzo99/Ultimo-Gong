@@ -1,0 +1,116 @@
+name: OATH, a whole career
+
+# giro: 3
+# To have a career played again from the first day to the last bell, change the number above and push: nothing else starts it.
+# It is played by games/ultimo-gong/tests/whole.mjs, by somebody who plays by himself, in real browsers without a graphics card: every fight that there is, and between one and the next the rewards, the gym, the shop and every page. What it looks for is what no short check can find: something that breaks only at a certain point of the career, a fight that never ends, memory that grows, something lost when the game is closed.
+# It takes hours, and the machines are free for a public repository. The pictures, one for each fight, go into a DRAFT release, that only whoever can write in this repository sees: nothing is published from here.
+on:
+  push:
+    branches: [claude/oath-commerciale]
+    paths: ['.github/workflows/oath-whole.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oath-whole
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: games/ultimo-gong
+
+env:
+  FIGHTS: 999 # how many at most: 3 to try whether the check itself works, 999 for all of them
+  PLAYWRIGHT: 1.63.0 # with the browsers that come with it
+
+jobs:
+  play:
+    name: ${{ matrix.who }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355 # a machine is taken away after six hours
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { who: upright, browser: chromium, w: 390, h: 844 }
+          - { who: on its side, browser: chromium, w: 844, h: 390 }
+          - { who: webkit, browser: webkit, w: 390, h: 844 }
+    env:
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Playwright and its browser
+        timeout-minutes: 15
+        run: |
+          shell=; if [ "$BROWSER" = chromium ]; then shell=--only-shell; fi
+          get() { npm install --global --no-audit --no-fund "playwright@$PLAYWRIGHT" && playwright install --with-deps $shell "$BROWSER"; }
+          { get || { sleep 30; get; }; } 2>&1 | tee "$RUNNER_TEMP/said.txt"
+          echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
+
+      # It stops by itself before the machine is taken away, and says that there was more to do (75). If the browser itself has fallen it goes on once from the last fight, and that is written among the faults.
+      - name: Play it
+        run: |
+          said="$RUNNER_TEMP/said.txt" out="$RUNNER_TEMP/whole"; : > "$said"; code=0
+          SEC=19200 timeout -k 60 335m node tests/whole.mjs ${{ matrix.w }} ${{ matrix.h }} "$out" "$FIGHTS" 2>&1 | tee -a "$said" || code=$?
+          if [ "$code" = 75 ]; then echo "::warning title=${{ matrix.who }}::There is more to play: the career to go on from is among the files"; exit 0; fi
+          exit "$code"
+
+      # From some places the logs cannot be opened: these notes can. One of more than 4096 letters would be cut: what comes of it is at the end.
+      - name: Say how it went
+        if: ${{ !cancelled() }}
+        run: |
+          kind=notice; if [ "${{ job.status }}" != success ]; then kind=error; fi
+          note() { echo "::$kind title=${{ matrix.who }}$1::$(sed 's/%/%25/g' "$2" | awk '{printf "%s%%0A", $0}')"; }
+          { echo "### ${{ matrix.who }}"; echo; echo '```'; tail -700 "$RUNNER_TEMP/said.txt" | cut -c1-900; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          sed -n '/ fights, .* won, /,$p' "$RUNNER_TEMP/said.txt" | cut -c1-900 | head -c 3600 > "$RUNNER_TEMP/end.txt"; if [ -s "$RUNNER_TEMP/end.txt" ]; then note "" "$RUNNER_TEMP/end.txt"; fi
+          grep -v '^ *$' "$RUNNER_TEMP/said.txt" | sed '/ fights, .* won, /,$d' | cut -c1-260 | tac | awk '(n += length($0) + 3) < 3600' | tac > "$RUNNER_TEMP/last.txt"; note "%2C the last fights" "$RUNNER_TEMP/last.txt"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: oath-whole-${{ matrix.who }}
+          path: ${{ runner.temp }}/whole
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+          overwrite: true
+
+  pictures:
+    name: The pictures, for the owner only
+    needs: play
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      # Each career in a folder with its name.
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: oath-whole-*
+          path: ${{ runner.temp }}/whole
+
+      - name: Put them in a draft, with a sheet of all the fights
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          command -v ffmpeg || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg; } > /dev/null 2>&1
+          cd "$RUNNER_TEMP/whole"; n=$(find . -name '[0-9]*.jpg' | wc -l); if [ "$n" = 0 ]; then echo "::warning title=The pictures::There are none: no draft"; exit 0; fi
+          for d in */; do
+            i=0; mkdir -p "$RUNNER_TEMP/row"; rm -f "$RUNNER_TEMP"/row/*; for f in "$d"[0-9]*.jpg; do [ -f "$f" ] || continue; i=$((i + 1)); ln "$f" "$RUNNER_TEMP/row/$(printf %04d "$i").jpg"; done; [ "$i" = 0 ] && continue
+            size=195:-2; if [ "${d%/}" = 'oath-whole-on its side' ]; then size=390:-2; fi; wide=$(( i < 12 ? i : 12 )); if [ "$size" = 390:-2 ]; then wide=$(( i < 6 ? i : 6 )); fi
+            ffmpeg -v error -y -i "$RUNNER_TEMP/row/%04d.jpg" -vf "scale=$size,tile=${wide}x$(( (i + wide - 1) / wide ))" -frames:v 1 -q:v 3 "${d%/}.jpg"
+          done
+          zip -q -r "$RUNNER_TEMP/OATH-carriera-${GITHUB_SHA:0:7}.zip" .
+          printf '%s\n' "Una carriera intera giocata da un giocatore automatico nel gioco vero, dal commit $GITHUB_SHA: $n immagini, una per incontro, un foglio per ogni prova, e il racconto di ogni incontro in said.txt." "" "Le vede solo chi può scrivere in questo progetto: da qui non si pubblica niente." > "$RUNNER_TEMP/words.md"
+          "$GITHUB_WORKSPACE/games/ultimo-gong/tools/draft.sh" oath-carriera "OATH, una carriera intera" "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/OATH-carriera-${GITHUB_SHA:0:7}.zip"
+          echo "::notice title=The pictures::$n"

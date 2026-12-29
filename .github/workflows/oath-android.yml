@@ -1,7 +1,7 @@
 name: Oath for Android
 
-# Builds the Android shell of games/ultimo-gong and plays it on two emulators: the copy to try, and on the newer one also what the shrinking of a shop build leaves of it. It holds no secret, signs nothing for a shop and sends nothing to one.
-# A third emulator, with the services of Google, looks for the test adverts of Google: what it finds stops nobody else.
+# Builds the Android shell of games/ultimo-gong and plays it on three emulators: the copy to try, on the newest of them also the app that comes out of the package of the shop, and on the third with the memory of a cheap phone. It holds no secret, signs nothing for a shop and sends nothing to one.
+# A fourth emulator, with the services of Google, looks for the test adverts of Google: what it finds stops nobody else.
 # When everything has gone well the app to try goes into a DRAFT release, that only whoever can write in this repository sees: it is never published from here.
 # Two more emulators, each for one thing: the test that plays by itself on the phones of Firebase Test Lab, and an older app, played and then updated to this one. What they find stops nobody else.
 on:
@@ -78,15 +78,23 @@ jobs:
           -Poath.admob.reward=ca-app-pub-1111111111111111/3333333333 -Poath.admob.banner=no
           2>&1 | tee "$RUNNER_TEMP/bundle.log"
 
-      # That one nobody can open: it has no key and no real ids. This is the same work of R8 with Google's public test ids and the key of the copies to try: the next job puts it on a phone (ci/proof.sh). The map gives their names back to the lines of a crash; without it nothing has been shrunk.
-      - name: Shrink it once more, to be opened
-        run: |
-          ./gradlew --no-daemon assembleProof -x lintVitalProof 2>&1 | tee "$RUNNER_TEMP/proof.log"
-          cp app/build/outputs/mapping/proof/mapping.txt app/build/outputs/apk/proof/
+      # No phone ever gets that file: the shop takes the apps out of it, some for each kind of phone. Here the same is done, to look into them (the memory pages, further down) and to know how much there is to download.
+      - name: What each phone would get of it, and how much it would download
+        continue-on-error: true
+        timeout-minutes: 8
+        run: bash ci/bundle.sh size 2>&1 | tee "$RUNNER_TEMP/size.log"
+
+      # That one nobody can open: it has no key and no real ids. This is the same work of R8, packed in the same way, with Google's public test ids and the key of the copies to try: the app that comes out of the package is the one that the next job puts on a phone (ci/proof.sh).
+      - name: Shrink it once more, and take out of its package the app to be opened
+        run: bash ci/bundle.sh 2>&1 | tee "$RUNNER_TEMP/proof.log"
 
       # What plays by itself on the phones of Firebase Test Lab (docs/TELEFONI-VERI.md) is in the copy to try, and must not be in what goes to a shop.
       - name: The test for the true phones is only in the copy to try
         run: bash ci/loop.sh packages
+
+      # Google Play asks it of every app made for Android 15 and later. Ours has one library alone, and it is Google that brings it: with another version of theirs another may come, and nobody would notice.
+      - name: The native libraries fit a phone with memory pages of 16 KB
+        run: python3 ci/sixteen.py
 
       - name: Lint
         run: ./gradlew --no-daemon lintDebug 2>&1 | tee "$RUNNER_TEMP/lint.log"
@@ -109,7 +117,8 @@ jobs:
           for f in app/build/reports/lint-results-*.txt; do [ -f "$f" ] && grep -E ': (Error|Warning): ' "$f" | grep -E ': Error: ' | head -20 | while IFS= read -r l; do echo "::error::$(echo "$l" | sed "s#$GITHUB_WORKSPACE/##" | cut -c1-400)"; done; done
           {
             echo "### Oath per Android"; echo; echo "| Che cosa | Quanto |"; echo "| --- | --- |"
-            for f in app/build/outputs/apk/debug/*.apk app/build/outputs/apk/proof/*.apk app/build/outputs/bundle/release/*.aab; do [ -f "$f" ] && echo "| \`$(basename "$f")\` | $(du -h "$f" | cut -f1) |"; done
+            for f in app/build/outputs/apk/debug/*.apk; do [ -f "$f" ] && echo "| la copia di prova, \`$(basename "$f")\` | $(du -h "$f" | cut -f1) |"; done
+            sed 's/^/| /; s/$/ |/' app/build/outputs/bundle/sizes.txt # the packages of the shop: ci/bundle.sh
             for d in buildSrc/build/test-results/test app/build/test-results/testDebugUnitTest; do [ -d "$d" ] && echo "| prove in \`${d%%/build*}\` | $(cat "$d"/*.xml | grep -o '<testcase ' | wc -l), fallite $(cat "$d"/*.xml | grep -o '<failure ' | wc -l) |"; done
             for f in app/build/reports/lint-results-*.txt; do [ -f "$f" ] && echo "| lint | $(tail -1 "$f") |"; done
           } >> "$GITHUB_STEP_SUMMARY"
@@ -161,14 +170,20 @@ jobs:
     if: ${{ !cancelled() && needs.build.outputs.built == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # Which phones went well, for whoever has to wait for these two and not for the third: GitHub puts together what each of them has said, and what one leaves empty does not cover the word of another.
+    outputs:
+      api24: ${{ steps.play.outputs.api24 }}
+      api36: ${{ steps.play.outputs.api36 }}
     strategy:
       fail-fast: false
       matrix:
         include:
           # The web view of this image is older than the game can use: the app has to say so, and stay up.
           - { api: 24, expect: notice }
-          # The whole way: hello, WebGL 2, ten seconds of a fight, back, turned over, the page killed; then hot, short of power, small, large and with a notch. After it the shrunk app: from cold, away and back, a storm of touches at random. It should take less than half an hour, and most of it goes to open the page three times: there is no graphics card.
+          # The whole way: hello, WebGL 2, ten seconds of a fight, back, turned over, the page killed; then hot, short of power, small, large and with a notch. After it the app that comes out of the package of the shop: from cold, away and back, a storm of touches at random. It should take less than half an hour, and most of it goes to open the page three times: there is no graphics card.
           - { api: 36, expect: game }
+          # The same way on Android 14, in the middle of what people have, with the memory (in MB) of a cheap phone: whether the page of the game holds there, or the system takes it away, and whether it comes back. The shrunk app stays out of it, and the app goes to the owner without waiting for a good word from here: if it is red, it is to be looked at. If this is too little for Android itself, 3072.
+          - { api: 34, expect: game, memory: 2048 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -189,7 +204,12 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Play it
-        run: bash ci/phone.sh ${{ matrix.api }} ${{ matrix.expect }}
+        id: play
+        env:
+          MEMORY: ${{ matrix.memory }}
+        run: |
+          bash ci/phone.sh ${{ matrix.api }} ${{ matrix.expect }}
+          echo "api${{ matrix.api }}=well" >> "$GITHUB_OUTPUT"
 
       - name: Say how it went
         if: always()
@@ -201,10 +221,14 @@ jobs:
           echo "::notice title=API ${{ matrix.api }}, what the app wrote::$l"
           { echo "### API ${{ matrix.api }}"; echo; echo '```'; grep -E "^OK|^Tests run|^[0-9]+\) |AssertionError" out/instrument.txt | cut -c1-300 | head -12; cat out/webview.txt; ls out/pictures; echo '```'; } >> "$GITHUB_STEP_SUMMARY" 2>&1
           # What was measured: on a phone that is not there. The same in the summary and in one note.
+          table() { echo; echo "| Che cosa | Quanto |"; echo "| --- | --- |"; sed 's/^/| /; s/$/ |/' "$1"; }; note() { sed 's/%/%25/g; s/ | /: /' "$1" | awk '{printf "%s%%0A", $0}'; }
           if [ -s out/numbers.txt ]; then
-            { echo; echo "**Misure su un telefono finto (API ${{ matrix.api }}).** È un emulatore senza scheda grafica, su una macchina presa in prestito: servono a confrontare una prova con un'altra, non dicono come va un telefono vero."; echo; echo "| Che cosa | Quanto |"; echo "| --- | --- |"; sed 's/^/| /; s/$/ |/' out/numbers.txt; } >> "$GITHUB_STEP_SUMMARY"
-            echo "::notice title=API ${{ matrix.api }}%2C measured on a pretended phone (an emulator without a graphics card)::$(sed 's/%/%25/g; s/ | /: /' out/numbers.txt | awk '{printf "%s%%0A", $0}')"
+            { echo; echo "**Misure su un telefono finto (API ${{ matrix.api }}).** È un emulatore senza scheda grafica, su una macchina presa in prestito: servono a confrontare una prova con un'altra, non dicono come va un telefono vero."; table out/numbers.txt; } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=API ${{ matrix.api }}%2C measured on a pretended phone (an emulator without a graphics card)::$(note out/numbers.txt)"
           fi
+          # A phone before this one, that stopped or closed in the middle: what it had seen until then counts too.
+          for f in log/stopped-*/out/numbers.txt; do [ -s "$f" ] && { { echo; echo "Prima di questo c'era un altro telefono finto, che si è fermato o chiuso a metà. Fino a lì:"; table "$f"; } >> "$GITHUB_STEP_SUMMARY"; echo "::notice title=API ${{ matrix.api }}%2C what the phone before this one had seen::$(note "$f")"; }; done
+          true # without a phone before this one the last question is answered no
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -300,7 +324,7 @@ jobs:
   private:
     name: The app to try, for the owner only
     needs: [build, phone]
-    if: ${{ needs.build.result == 'success' && needs.phone.result == 'success' }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.phone.outputs.api24 == 'well' && needs.phone.outputs.api36 == 'well' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
