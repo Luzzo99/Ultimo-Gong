@@ -4,7 +4,7 @@ import { bytes, i16, u16, quadNormals } from './mesh.js';
 import { GLOVE } from '../assets/gloves.js';
 import { BOOT } from '../assets/boots.js';
 import { SHORTS } from '../assets/shorts.js';
-import { BOUNCE } from './quality.js';
+import { BOUNCE, LEAST } from './quality.js';
 
 export const SOLE = BOOT.sole;
 
@@ -410,9 +410,9 @@ const BAND = 0.17, HEM = 1 - 17 / 512; // where the waistband ends and where the
 /** Paints the trunks: waistband with name, side panels and a motif. */
 export function trunksCanvas(L) {
   const W = 1024, H = 512, c = document.createElement('canvas'), r = mulberry(21);
-  c.width = W; c.height = H;
+  c.width = W * LEAST.half; c.height = H * LEAST.half;
   const g = c.getContext('2d'), top = H * BAND, X = (u) => (u + 0.5) * W, Y = (v) => top + v * (H - top);
-  g.fillStyle = L.main; g.fillRect(0, 0, W, H);
+  g.scale(LEAST.half, LEAST.half); g.fillStyle = L.main; g.fillRect(0, 0, W, H);
   const sides = (w, col) => { g.fillStyle = col; for (const s of [-0.25, 0.25]) g.fillRect(X(s) - w * W / 2, top, w * W, H - top); };
   const art = {
     plain() {},

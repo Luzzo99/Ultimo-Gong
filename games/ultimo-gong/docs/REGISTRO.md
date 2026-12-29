@@ -239,6 +239,24 @@ Dal 29 dicembre, con il tuo sì, la carriera nuova si prova a un indirizzo a par
   - Quando a fermarsi è tutto il telefono finto. Una volta l'aveva fermato un nostro disegno, quindi non vale più come scusa: la prova se ne accorge in tre minuti (allora ce ne mise
     venticinque), scrive che cosa faceva la scheda grafica finta, si rifà su un altro telefono e resta rossa in ogni caso. **Vista solo contro comandi finti**, con i registri veri dei giri di prima.
   - Che cosa si prova su quale telefono, e che cosa resta fuori: [android/README.md](../android/README.md#su-quali-telefoni-e-che-cosa-resta-fuori). Prove: `tests/android.test.mjs`.
+- **Se il telefono si blocca, la grafica si alleggerisce da sola**, 29 dicembre 2026. La richiesta: «Se il telefono si blocca si può passare ad una grafica inferiore».
+  - Quando l'immagine si ferma, o la pagina si chiude da sola, il gioco mette da parte l'incontro, riparte con una grafica più leggera di un passo, lo dice nella pagina principale e con
+    un tocco riporta sul ring: con la stessa vita e lo stesso tempo se si era fermata l'immagine, dall'ultimo gong o atterramento se era sparita la pagina intera. Se succede due volte di
+    seguito passa alla **Minima**, una grafica nuova sotto la Leggera che si sceglie anche a mano: in un incontro metà del lavoro e meno di un terzo della memoria. Se si blocca anche con
+    quella non riparte all'infinito: lo dice. Dopo tre visite senza problemi restituisce un passo.
+  - Chi non si è mai bloccato non vede nessuna differenza, e il gioco si apre nello stesso tempo di prima. Con la Minima si apre in due terzi del tempo (8,7 secondi contro 13,0, su un
+    computer senza scheda grafica). Un telefono Android che dice di avere 2 GB di memoria o meno parte già leggero.
+  - Le due app dicono alla pagina se quella di prima è sparita davanti a qualcuno. Il ricordo dei blocchi resta sul telefono e non viene mandato a nessuno: lo dice anche l'informativa,
+    nelle due lingue. Si legge in «Prova di fluidità», pronto da copiare.
+  - **Provato con blocchi provocati nel browser, mai su un telefono vero.** In Chromium: la scheda grafica tolta nel menu, in un incontro, durante il conto e dietro un'altra app,
+    restituita o no; la pagina fatta cadere in un incontro, nel menu, mentre l'incontro si prepara e prima del titolo; tutte le chiusure normali, che non cambiano niente; la Minima in
+    ogni luogo del gioco, con tutte le 15 arene e le 7 palestre; e contro un amico: si torna al proprio posto in 15 secondi dei 20 concessi, come ricaricando la pagina a mano; con il
+    computer occupato ne sono serviti fino a 31. Le stesse cose, più corte, nel motore di Safari su Linux. Otto guasti messi apposta: visti tutti.
+  - Non provato: un telefono che si blocca davvero; l'app Android su un emulatore dopo questa parte (compilata tutta, con le sue prove automatiche); l'app per iPhone in Xcode (le sue
+    parti nuove sono state compilate e provate con pezzi finti al posto di quelli di Apple).
+  - Tutto il resto, con le misure: [GRAFICA.md](GRAFICA.md#se-il-telefono-si-blocca-29-dicembre-2026). Prove: `tests/falls.test.mjs`, `tests/least.test.mjs`, `tests/android.test.mjs`,
+    `tests/ios.test.mjs`, e nel browser `node tests/falls.mjs` con `card`, `page`, `ends`, `least` o `friend`. **La parte del browser non è ancora tra i controlli che GitHub fa da
+    solo.**
 - **Senza comprare niente**: i 42 incontri che servono per arrivare all'ultimo li vince tutti, entro sei tentativi, un giocatore automatico di
   bravura normale senza niente addosso (`tests/deck.test.mjs`). Prima la prova si fermava al titolo mondiale e gli lasciava l'attrezzatura.
 - **Il confronto con il tuo documento**. Il 29 dicembre il gioco è stato confrontato con il documento capitolo per capitolo, e il rapporto riga per riga con il gioco. Quello che non tornava è stato corretto:

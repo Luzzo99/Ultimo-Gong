@@ -5,6 +5,7 @@ import { boxerGeometry, bytes } from './mesh.js';
 import { Rig, newPose } from './rig.js';
 import { make, POSE } from './poses.js';
 import { mulberry, shortsGeometry } from './gear.js';
+import { LEAST } from './quality.js';
 import { FAR } from './stage.js';
 
 const COLS = 8, ROWS = 8, CW = 128, CH_ = 256, W = 1.35, H = 2.7, SOLE = 0.10; // metres covered by a cell; the figures on the sheet wear no shoes and end a hand above the ground: let down by so much, they stand on it
@@ -73,8 +74,8 @@ export const boxes = () => Float32Array.from(bytes(BOXES), (v) => v / 255);
 let atlas = null;
 /** The sheet with everybody on it; its `boxes`: where each figure stands in its cell. */
 export function crowdAtlas(renderer) {
-  if (atlas) return atlas;
-  const rt = new THREE.WebGLRenderTarget(COLS * CW, ROWS * CH_, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); // only while they are drawn: it has a depth, as heavy as the sheet itself, that nobody needs afterwards
+  if (atlas) return atlas; const w = CW * LEAST.half, h = CH_ * LEAST.half;
+  const rt = new THREE.WebGLRenderTarget(COLS * w, ROWS * h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); // only while they are drawn: it has a depth, as heavy as the sheet itself, that nobody needs afterwards
   const mat = (zone, fixed) => new THREE.ShaderMaterial({
     uniforms: { uZone: { value: zone }, uFix: { value: fixed ? 1 : 0 }, uWrist: { value: 0 }, uTop: { value: 0 } }, side: THREE.DoubleSide, toneMapped: false,
     vertexShader: `#include <common>
@@ -111,8 +112,8 @@ export function crowdAtlas(renderer) {
     const props = balls.map((b) => { const o = new THREE.Mesh(ball, M[b.of]); o.matrixAutoUpdate = false; scene.add(o); return o; });
     POSES.forEach((P, r) => {
       stand(r); props.forEach((o, i) => { o.visible = balls[i].on; o.matrix.copy(balls[i].m); o.matrixWorld.copy(o.matrix); });
-      rt.viewport.set(c * CW, r * CH_, CW, CH_);
-      rt.scissor.set(c * CW, r * CH_, CW, CH_);
+      rt.viewport.set(c * w, r * h, w, h);
+      rt.scissor.set(c * w, r * h, w, h);
       rt.scissorTest = true;
       renderer.setRenderTarget(rt);
       renderer.clearDepth();
@@ -121,7 +122,7 @@ export function crowdAtlas(renderer) {
     junk.push(geometry, trunks, body, slacks, ...Object.values(M));
     rig.skeleton.dispose();
   });
-  atlas = new THREE.WebGLRenderTarget(COLS * CW, ROWS * CH_, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 2, depthBuffer: false }); atlas.boxes = boxes();
+  atlas = new THREE.WebGLRenderTarget(COLS * w, ROWS * h, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 2, depthBuffer: false }); atlas.boxes = boxes();
   { // the finished sheet
     const flat = new THREE.Scene(), all = new THREE.ShaderMaterial({ uniforms: { tSrc: { value: rt.texture } }, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.NoBlending, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'uniform sampler2D tSrc; void main(){ gl_FragColor = texelFetch(tSrc, ivec2(gl_FragCoord.xy), 0); }' });
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), all); quad.frustumCulled = false; flat.add(quad); renderer.setRenderTarget(atlas); renderer.render(flat, new THREE.Camera()); junk.push(rt, all, quad.geometry);

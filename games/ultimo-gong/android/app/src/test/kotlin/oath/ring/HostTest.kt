@@ -25,6 +25,10 @@ class HostTest {
         assertTrue(Host.script(JSONObject().put("heat", Host.heat(0, false))).contains(""""low":false"""))
     }
 
+    @Test fun howThePageBeforeHasEnded() {
+        for (word in listOf("crash", "memory")) assertEquals(word, Host.about(JSONObject(), emptyList(), emptyMap(), null, edges, fell = word).getString("fell")); assertFalse("a page that has ended well says nothing", about(null).has("fell"))
+    }
+
     @Test fun nothingGetsOutOfTheScript() {
         val nasty = "{\"name\":\"</script><script>alert(1)</script><!-- \u2028\u2029 \\\" ' `\${x}\"}"; val s = Host.script(about(nasty))
         assertTrue(s.startsWith("if(window.top===window)window.__oathHost={")); assertTrue(s.endsWith("};")); assertFalse('<' in s); assertFalse('\u2028' in s); assertFalse('\u2029' in s)

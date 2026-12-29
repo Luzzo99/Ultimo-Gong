@@ -391,13 +391,128 @@ e due volte, o mai; con le immagini di sempre e con una al secondo.
 striscia della pubblicità e la piantina della telecamera nelle opzioni. Prove in `tests/turn.test.mjs`, con un browser finto che annuncia il giro in sette modi,
 giusti e sbagliati.
 
+## Se il telefono si blocca, 29 dicembre 2026
+
+La richiesta: «Se il telefono si blocca si può passare ad una grafica inferiore». Un telefono lento il gioco lo aiutava già. Di uno che si blocca non si accorgeva: riapriva con la stessa
+grafica, e poteva bloccarsi di nuovo nello stesso punto. Questa parte non è ancora online. **È provata con blocchi provocati nel browser, mai su un telefono vero.**
+
+| Che cosa succede | Prima | Adesso |
+| --- | --- | --- |
+| **L'immagine si ferma mentre giochi** | L'incontro andava avanti dietro uno schermo fermo, e l'avversario continuava a colpire | L'incontro si ferma e viene messo da parte. Si legge «L’immagine si è fermata. Riparto da solo, la carriera è salva.», e dopo tre secondi al massimo il gioco riparte |
+| **La pagina si chiude da sola** | Alla riapertura, tutto come prima | Alla riapertura la grafica è più leggera di un passo |
+| **Succede di nuovo entro dieci minuti, o prima che si riveda il titolo** | Come sopra | Si va subito alla grafica Minima |
+| **Si blocca anche con la Minima** | | Non riparte all'infinito: dice com'è andata e che cosa si può provare, e ricomincia quando tocchi lo schermo |
+| **Il browser non vuole più disegnare in 3D** | «Questo dispositivo non riesce a mostrare la grafica 3D», come se il telefono fosse troppo vecchio | Dice di chiudere del tutto il browser e di riaprirlo |
+
+Dopo un blocco la pagina principale lo dice, una volta: «L’ultima volta il gioco si è bloccato. Adesso la grafica è più leggera.», con «Va bene», «Rimetti com’era» e, se c'è un incontro della carriera
+lasciato a metà, «Riprendi l’incontro»: un tocco e si torna sul ring, in pausa. Quando si è fermata l'immagine, con la stessa vita, lo stesso tempo e lo stesso conto. Quando è
+sparita la pagina intera, dall'ultimo gong o dall'ultimo atterramento: il gioco non ha avuto il tempo di scrivere altro, e quello che è venuto dopo si rigioca. Se c'è altro da dire, aspetta la volta dopo.
+Le parole sull'immagine ferma si leggono di solito su uno schermo nero: insieme alla scheda grafica il browser toglie anche l'ultima immagine (visto in Chrome e nel motore di Safari).
+Contro un amico non si ferma e non si aspetta niente: la pagina si riapre subito, perché il server concede dieci secondi per farsi risentire e venti in tutto.
+
+### I tre passi, e quando si torna indietro
+
+| Passo | Che cosa si vede | Quando |
+| --- | --- | --- |
+| 1 | Mai sopra il livello 2 | Il gioco si è bloccato mentre disegnava il livello 3 o 4 |
+| 2 | Livello 1, con la pelle più piccola | Si è bloccato al livello 2 |
+| 3 | **Minima** | Si è bloccato al livello 1, oppure due volte di seguito, a qualunque livello |
+
+- **La grafica torna piena da sola.** Tre visite finite bene, ognuna con almeno tre minuti di gioco nella scena che si era bloccata (sul mappamondo e all'apertura contano i minuti in tutto), e un passo
+  viene restituito, in prova. Se si blocca di nuovo proprio lì, quel passo resta chiuso fino alla prossima versione del gioco: potremmo aver corretto la causa.
+- **Chi sceglie comanda.** Toccare la qualità in Impostazioni riporta tutto a zero. «Alta» resta scritta anche dopo un blocco, e una riga sotto dice perché quello che si vede è più leggero.
+- **Chi non si è mai bloccato non vede niente di tutto questo**, e la sua immagine non cambia di un punto.
+
+### Che cosa conta come blocco
+
+Mentre giochi, ogni cinque secondi e a ogni cambio di scena la pagina lascia un segno sul telefono; quando se ne va come si deve lo toglie. Se alla riapertura il segno c'è ancora, qualcosa è andato storto.
+
+| Conta | Non conta |
+| --- | --- |
+| La scheda grafica che smette di disegnare mentre guardi | La stessa cosa dietro un'altra app, o nei primi tre secondi dopo il ritorno: gli iPhone lo fanno per abitudine. Appena aperto il gioco, la prima volta non conta; la seconda nello stesso minuto sì |
+| L'app che dice «la pagina di prima è sparita» ([PONTE.md](PONTE.md)) | Chiudere, ricaricare, andare alla schermata Home, una versione nuova, l'app dimenticata per un'ora |
+| Un segno rimasto mentre la scena si preparava, o nei suoi primi 20 secondi; con le immagini in forte ritardo; con la stessa scheda che si riapre entro 20 secondi | Un'altra scheda del gioco che è ancora aperta |
+| Fuori da iPhone e iPad, anche ogni altro segno rimasto | Su iPhone e iPad un segno rimasto e nient'altro: chi butta via l'app dall'elenco può farlo senza che la pagina lo senta. Finisce solo nel rapporto, «Chiuso senza saluto» |
+
+Nessuno sa **perché** un telefono si blocca, e il gioco non fa finta di saperlo: dice quello che ha visto. In **Impostazioni › Prova di fluidità** il rapporto elenca gli ultimi cinque blocchi (quando, in che
+scena, con che grafica, come se n'è accorto) e dice con che grafica sta disegnando adesso. È la cosa da copiare e mandare se succede.
+
+### La grafica Minima
+
+![Minima a sinistra, Leggera a destra: un incontro, un atterramento, la palestra](img/minima.jpg)
+
+Ci si arriva da soli al passo 3, oppure a mano: **Impostazioni › Grafica**, nell'ordine Auto, Minima, Leggera, Alta. Niente ombre portate, niente aloni e niente sfocato, bordi a scalini, corpi e visi più
+leggeri, pubblico, pareti e divise a metà definizione. Restano i colori, il tappeto intero e l'ombra sotto le scarpe e sotto chi è a terra: senza, i pugili sembrano sospesi. Punta a 60 immagini al secondo e, se il
+telefono non le tiene, a 30 tutte uguali.
+
+390 × 844 a tre punti per lato. La memoria è quella che il gioco chiede alla scheda grafica, contata pezzo per pezzo (`node tools/card_weight.mjs`):
+
+| Memoria della scheda, MB | Minima | Leggera | Auto (livello 3) | Alta (livello 4) |
+| --- | --- | --- | --- | --- |
+| Menu | 74 | 160 | 262 | 300 |
+| Un incontro | 74 | 243 | 372 | 410 |
+| Palestra | 52 | 201 | 328 | 366 |
+| Mappamondo | 36 | 160 | 255 | 293 |
+| Disegni per ogni immagine in un incontro | 28 | 45 | 47 | 47 |
+| Programmi grafici in un incontro | 44 | 56 | 58 | 58 |
+
+| Tempo di un'immagine, con la Leggera a 100 (computer senza scheda grafica) | Minima | Leggera | Auto | Alta |
+| --- | --- | --- | --- | --- |
+| Menu | 50 | 100 | 263 | 501 |
+| Un incontro | 50 | 100 | 213 | 328 |
+| Palestra | 54 | 100 | 246 | 391 |
+| Mappamondo | 73 | 100 | 343 | 661 |
+
+Rifatto sulla versione finale, solo Minima e Leggera, su un computer occupato da altri lavori: 52, 53, 38 e 74. Sul mappamondo il guadagno è piccolo perché lì c'era già poco da togliere.
+
+Aprire il gioco, dalla pagina vuota al titolo, sei volte per ogni scelta, a turno, sullo stesso computer senza scheda grafica (valore di mezzo): Auto 13,0 secondi, Leggera 11,4, Minima 8,7. Con la
+Minima è più di un terzo di lavoro in meno. Chi non si è mai bloccato non aspetta più di prima: con la versione di prima 13,3 secondi, con questa 12,9 (sette volte ciascuna).
+
+Chi sceglie la Minima a mano, o la lascia, vede subito le ombre, i bordi e i punti cambiare; pelli e pareti cambiano alla prossima apertura, e la riga sotto la scelta lo dice. Nel salvataggio è scritta come
+«Leggera» più una parola: una versione di prima del gioco legge Leggera, e tornando indietro non si rompe niente.
+
+### Poca memoria
+
+- **Primo avvio.** Un telefono Android dice alla pagina quanta memoria ha. Con 2 GB si parte dal livello 2 e con 1 GB dal livello 1, sempre con la pelle più piccola; si sale se il telefono regge, mai fino al
+  livello 4. Solo con Grafica su Auto, e solo dove il gioco non aveva ancora misurato niente. In Impostazioni una riga lo dice, e una scelta a mano vale di più. Un iPhone non lo dice, e parte come sempre.
+- **Quello che non è sullo schermo.** Il gioco tiene pronti sulla scheda grafica anche il menu e la palestra mentre combatti, così i passaggi sono immediati. Su un telefono che si è bloccato, o con poca
+  memoria, o con la Minima, quelle immagini lasciano la scheda e tornano quando servono. In un incontro al passo 1 sono 228 MB invece di 372, al passo 2 sono 164. L'immagine è la stessa; tornando nel menu può
+  esserci una breve attesa. Su tutti gli altri telefoni resta com'era.
+
+### Che cosa resta sul telefono
+
+Il passo, gli ultimi blocchi e il segno delle pagine aperte. Non sono nella carriera, perché la carriera viaggia e il telefono no, e **non vengono mandati a nessuno**. Stanno in due posti del browser,
+e il motivo è misurato: Chrome scrive su disco quello che una pagina salva solo dopo un po', e se il browser intero viene chiuso di colpo otto secondi dopo non c'è ancora. Il secondo posto scrive subito.
+Se il segno di ogni cinque secondi stesse insieme alla carriera, sarebbe la carriera a non arrivare sul disco: provato, quella scritta 19 secondi prima non c'era. Dove il telefono non lascia salvare niente,
+il gioco non ricorda blocchi e disegna come sempre. Se il browser non risponde, l'apertura aspetta al massimo un secondo e sette decimi, e poi va avanti.
+
+### Come è stato provato
+
+In Chromium, 390 × 844, facendo bloccare il gioco apposta: la scheda grafica tolta nel menu, in un incontro, durante il conto e dietro un'altra app, restituita subito o mai; la pagina fatta cadere in
+un incontro, nel menu, mentre l'incontro si preparava e due volte prima del titolo. Ogni volta è ripartito più leggero, l'ha detto una volta sola, e «Riprendi l’incontro» ha riportato lo stesso
+incontro, confrontato cifra per cifra dove si era fermata l'immagine. Poi le chiusure che non sono blocchi: ricaricata, chiusa, un altro indirizzo, un'ora in secondo piano, un'altra app sopra.
+L'immagine non è cambiata di un punto. La Minima, scelta a mano, è stata guardata in ogni luogo del gioco, comprese tutte le 15 arene e le 7 palestre; dopo un blocco, in un luogo di ogni tipo. Nel
+motore di Safari su Linux le stesse cose in sette storie più corte; in tre finge di essere un iPhone, anche di quelli che tolgono l'immagine dietro un'altra app due volte in un minuto. Otto guasti
+messi apposta nel gioco sono stati visti tutti.
+
+Contro un amico: dopo un blocco la pagina si riapre subito, e in un secondo al massimo il server sa che è tornato. Rimontare il ring costa lo stesso lavoro di una pagina ricaricata
+a mano, e lo stesso tempo: 15 secondi su questo computer quando è tranquillo, dentro i 20 che il server concede. Con altri lavori in corso ne sono serviti da 18 a 31, e allora non
+sempre basta. Due terzi di quel lavoro sono il disegno fatto dal processore, che su un telefono fa la scheda grafica. Su un telefono non l'ha misurato nessuno.
+
+Che cosa non si sa: come si comporta un telefono vero che si blocca davvero, quanti sono, e se con questi passi smette. Se un telefono si pianta del tutto e va riavviato, alla riapertura il gioco se ne
+accorge come di una pagina caduta, se il segno ha fatto in tempo ad arrivare sul disco (su un iPhone no: lì un segno da solo non basta).
+
+`web/src/falls.js` ha le regole, i segni e chi li tiene; `plan()` dice che cosa si disegna per ogni scelta e ogni passo. `web/src/stage.js` ha la Minima (livello −1) e `letGo()`, che fa lasciare la scheda a una
+scena; `quality.js` (`LEAST`) è quello che pelle, corpi e sale leggono. Il regolatore del ritmo non è stato toccato. Prove: `tests/falls.test.mjs` (le regole e i fili), `tests/least.test.mjs` (la Minima
+e i suoi megabyte), e nel browser `node tests/falls.mjs [card|page|ends|least|friend]`.
+
 ---
 
 ## La consegna di prima: definizione e ritmo
 
 > Questo è il rapporto com'era alla consegna. Il regolatore è stato poi rifatto: alleggerisce l'immagine solo se questo
-> la fa arrivare in tempo e su un telefono non scende sotto la qualità Leggera. Per il ritmo vale
-> [COMANDI-4.md](COMANDI-4.md); livelli, nitidezza e preparazione sono ancora questi.
+> la fa arrivare in tempo e su un telefono non scende sotto la qualità Leggera, se il gioco non si blocca. Per il ritmo vale
+> [COMANDI-4.md](COMANDI-4.md); livelli, nitidezza e preparazione sono ancora questi, e sotto il livello 1 adesso c'è la Minima.
 
 ![Lo stesso istante prima e dopo, sui punti veri di uno schermo da telefono](img/grafica.jpg)
 

@@ -7,7 +7,7 @@ import { mulberry } from './gear.js';
 import { air, blot, canvasTex, card, F, fire, neon, poster } from './scenery.js';
 import { GYMS, HALLS } from './halls.js';
 import { PALACE } from './palace.js';
-import { FAR } from './stage.js';
+import { FAR, letGo } from './stage.js';
 import { groundMaterial, groundTrack, Shade } from './ground.js';
 import { BOUNCE, ORDER, SHADE } from './quality.js';
 import { shadowMap } from './shade.js';
@@ -52,7 +52,7 @@ function ring(A, px) {
     for (let i = 0; i < 9000; i++) { const l = 5 + rnd() * rnd() * 62, t = 0.5 + rnd() * 0.6, x = 60 + rnd() * (w - 120), y = 60 + rnd() * (w - 120), k = 0.016 + rnd() * 0.034; g.fillStyle = rnd() < 0.5 ? `rgba(255,250,240,${k.toFixed(3)})` : `rgba(24,18,14,${(k * 1.5).toFixed(3)})`; if (i % 2) g.fillRect(x, y, Math.min(l, w - 60 - x), t); else g.fillRect(x, y, t, Math.min(l, w - 60 - y)); }
     for (let i = 0; i < 60; i++) blot(g, w * (0.2 + rnd() * 0.6), w * (0.2 + rnd() * 0.6), 8 + rnd() * 26, '46,36,30', 0.10);
     for (let i = 0; i < 26; i++) { const x = w * (0.15 + rnd() * 0.7), y = w * (0.15 + rnd() * 0.7), r = 1.5 + rnd() * 5; blot(g, x, y, r * 2, '66,58,50', 0.17); for (let j = 0; j < 4; j++) blot(g, x + (rnd() - 0.5) * r * 7, y + (rnd() - 0.5) * r * 7, r * (0.3 + rnd() * 0.5), '66,58,50', 0.17); } // water and dust that have dried: grey, or it is blood
-  });
+  }, true, true); // the canvas is the nearest thing there is, and stays whole
   map.anisotropy = 8;
   const floorMat = groundMaterial(map), top = new THREE.Mesh(new THREE.PlaneGeometry(7.1, 7.1), floorMat);
   top.rotation.x = -PI / 2; top.receiveShadow = true; const wu = floorMat.userData.u; wu.uWeave.value = 1; [[2.15, 2.2, 0.62, 1], [-2.25, -2.05, 0.55, 1], [-0.9, 1.35, 0.42, 0.7]].forEach((q, i) => wu.uDamp.value[i].set(...q)); // water: in the two corners where they sit, and where somebody has been down
@@ -442,8 +442,9 @@ export class Arena {
     env.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
   }
 
-  /** The map of the shadows has the size that this level asks for. Only the place on the screen has one: see leave(). */
+  /** The map of the shadows has the size that this level asks for. Only the place on the screen has one: see leave(). The least picture has none, and its lamp casts nothing: then no shader looks for one either. */
   shadowSize() {
+    this.key.castShadow = !this.stage.least; if (this.stage.least) return this.unmap();
     const s = [1024, 1536, 2048, 2048][this.stage.tier], S = this.key.shadow; S.radius = [1, 1, 2, 2][this.stage.tier]; // the width of the soft edge: see shade.js
     if (S.mapSize.x !== s) { S.mapSize.set(s, s); this.unmap(); }
     if (!S.map && here === this) { S.map = shadowMap(s); S.camera.updateProjectionMatrix(); }
@@ -461,7 +462,7 @@ export class Arena {
     here = this; this.shadowSize(); this.key.shadow.needsUpdate = true; BOUNCE.value.copy(this.up).multiplyScalar(this.dim);
   }
   /** The heaviest thing a place has is the map of its shadows (20 MB): it goes when the place leaves the screen, and is made again when it comes back. */
-  leave() { this.group.removeFromParent(); this.lend(null, 0); if (here !== this) return; here = null; this.unmap(); BOUNCE.value.setRGB(0, 0, 0); }
+  leave() { this.group.removeFromParent(); this.lend(null, 0); if (this.stage.lean) letGo(this.group); if (here !== this) return; here = null; this.unmap(); BOUNCE.value.setRGB(0, 0, 0); }
 
   /** Hangs the lamps for a camera on the player's left (side 1) or right (-1) shoulder. */
   place() {

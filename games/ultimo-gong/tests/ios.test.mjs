@@ -92,6 +92,11 @@ test('how hot the phone is and whether it saves power go to the page, and nowher
   assert.equal(shop.match(/\bLogger\b/g).length, 1); assert.ok(!/\bprint\(|debugPrint|NSLog|os_log|OSLog/.test(shop), 'and there is no other way out');
 });
 
+test('a page that has gone in front of somebody is told to the next one, and only to that one', () => {
+  const shell = read('UltimoGong/Shell.swift'), view = read('UltimoGong/GameViewController.swift'); assert.match(shell, /if let front, front >= 3 \{ fell = "gone" \}/); assert.match(shell, /if let fell \{ host\["fell"\] = fell \}/); assert.match(shell, /bridge\.now\(Bridge\.hello\) \{ \[unowned self\] _ in\s*fell = nil/); assert.equal(shell.match(/\bfell = /g).length, 2);
+  assert.match(view, /webViewWebContentProcessDidTerminate\(_ webView: WKWebView\) \{\s*shell\.fallen\(front: front\.map \{ Date\(\)\.timeIntervalSince\(\$0\) \}\)\s*falls = /, 'the word first: the page is opened with it'); assert.match(view, /func pause\(\) \{\s*front = nil/); assert.match(view, /func resume\(\) \{\s*front = Date\(\)/); assert.match(view, /selector: #selector\(resume\), name: UIApplication\.didBecomeActiveNotification/);
+});
+
 // ---- the tests from outside: ios/UltimoGongUITests asks, ios/UltimoGong/Rehearsal.swift answers, ios/ci/outside.sh runs them on a Mac one by one
 const REHEARSAL = read('UltimoGong/Rehearsal.swift'), PLAY = files('UltimoGongUITests').map((f) => read(`UltimoGongUITests/${f}`)).join('\n'), OUTSIDE = read('ci/outside.sh'), steps = JSON.parse(/static let steps = (\[[^\]]+\])/.exec(REHEARSAL)[1]), script = /return #"""\n([\s\S]+?)\n\s*"""#/.exec(REHEARSAL)[1], light = /return Rehearsal\.script \+ """\n([\s\S]+?)\n\s*"""/.exec(read('UltimoGong/GameViewController.swift'))[1];
 

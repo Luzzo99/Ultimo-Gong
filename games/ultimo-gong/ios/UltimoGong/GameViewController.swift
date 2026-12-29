@@ -11,6 +11,8 @@ final class GameViewController: UIViewController {
     private var begun = false
     /// When the system has stopped the page lately, see webViewWebContentProcessDidTerminate.
     private var falls: [Date] = []
+    /// Since when the app has been in front, nil when it is not.
+    private var front: Date?
     private(set) var keyboard = false
     #if DEBUG
     private var rehearsal: Rehearsal?
@@ -87,10 +89,12 @@ final class GameViewController: UIViewController {
     }
 
     @objc private func pause() {
+        front = nil
         shell.bridge.tell("app.pause")
     }
 
     @objc private func resume() {
+        front = Date()
         shell.ads.wake()
         if begun, webView.url == nil { startGame() } // stopped while nobody was looking
         shell.bridge.tell("app.resume")
@@ -249,8 +253,9 @@ extension GameViewController: WKNavigationDelegate {
     }
 
     /// The system may stop the page, in the background or for want of memory: start again from the save. What was bought meanwhile is with Apple, what was earned is
-    /// in the vault, the adverts already loaded are still here: nothing is lost but the fight. If it goes on falling, wait for somebody to touch the screen.
+    /// in the vault, the adverts already loaded are still here: nothing is lost but the fight. The next page is told, and draws a lighter picture. If it goes on falling, wait for somebody to touch the screen.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        shell.fallen(front: front.map { Date().timeIntervalSince($0) })
         falls = falls.filter { $0.timeIntervalSinceNow > -60 } + [Date()]
         #if DEBUG
         rehearsal?.stopped += 1

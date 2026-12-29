@@ -118,7 +118,7 @@ internal class Page(private val activity: MainActivity) {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean { if (ours(request.url)) return false; if (request.isForMainFrame && request.hasGesture()) activity.outside.url(request.url.toString()); return true }
 
         /** The system stops the page when it needs the memory, or the page has fallen: start again from the save. Without this the whole app would be closed. */
-        @RequiresApi(26) override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean { Log.w(TAG, "the page has gone, crash: ${detail.didCrash()}"); if (view === this@Page.view) { close(); activity.fallen() } else view.destroy(); return true }
+        @RequiresApi(26) override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean { Log.w(TAG, "the page has gone, crash: ${detail.didCrash()}"); if (view === this@Page.view) { close(); activity.fallen(detail.didCrash()) } else view.destroy(); return true }
     }
 
     private class Chrome : WebChromeClient() {

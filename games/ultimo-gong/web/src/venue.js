@@ -2,6 +2,7 @@
 // boxers' names, printed apron and pads, tables and people at ringside. Every hall uses the same parts.
 import * as THREE from 'three';
 import { mulberry } from './gear.js';
+import { LEAST } from './quality.js';
 import { FAR } from './stage.js';
 
 const PI = Math.PI, F = -1.05; // floor level under the ring platform
@@ -85,7 +86,7 @@ const PW = 1024, PH = 512; // one page: 2 : 1
 export class Boards {
   /** places: [x, y0, z, ry, width]. look: { a, b (colours of the hall), title, sub } */
   constructor(places, look) {
-    this.look = look; this.c = document.createElement('canvas'); this.c.width = PW; this.c.height = PH * 2; this.g2 = this.c.getContext('2d');
+    this.look = look; this.c = document.createElement('canvas'); const k = LEAST.half; this.c.width = PW * k; this.c.height = PH * 2 * k; this.g2 = this.c.getContext('2d'); this.g2.scale(k, k);
     const t = (this.t = new THREE.CanvasTexture(this.c)); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4;
     const P = [], U = [], I = [];
     for (const [x, y0, z, ry, w] of places) { const h = w / 2, c = Math.cos(ry), s = Math.sin(ry), o = P.length / 3; for (const [u, v] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) { P.push(x + c * u * w, y0 + v * h, z - s * u * w); U.push(u + 0.5, v); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); }
@@ -137,7 +138,7 @@ export class Boards {
 // ---- prints: apron, corner pads, table cloths ---------------------------------------------------------------
 /** One sheet for everything printed at ringside. Returns the texture and where each piece is on it. */
 export function prints(R, side) {
-  const W = 2048, H = 1024, c = document.createElement('canvas'), g = c.getContext('2d'), rnd = mulberry(77), at = {}; c.width = W; c.height = H;
+  const W = 2048, H = 1024, c = document.createElement('canvas'), g = c.getContext('2d'), rnd = mulberry(77), at = {}, k = LEAST.half; c.width = W * k; c.height = H * k; g.scale(k, k);
   const put = (name, x, y, w, h, f) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); f(w, h); g.restore(); at[name] = [x / W, 1 - (y + h) / H, (x + w) / W, 1 - y / H]; };
   const wear = (w, h, k = 1) => { for (let i = 0; i < 40; i++) { const x = rnd() * w; g.fillStyle = `rgba(0,0,0,${rnd() * 0.13 * k})`; g.fillRect(x, 0, 4 + rnd() * 26, h); } };
   const text = (s, x, y, size, color, w) => { g.font = `${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(s, x, y, w); };

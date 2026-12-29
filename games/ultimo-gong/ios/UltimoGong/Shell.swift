@@ -15,6 +15,8 @@ final class Shell {
     private let haptics = Haptics()
     /// Who shows the page. All that opens over it asks here.
     weak var screen: GameViewController?
+    /// How the page before this one has ended, if it has gone while somebody was looking. The next one reads it in the script and draws less; it is told until one has said hello (docs/PONTE.md, `fell`).
+    private var fell: String?
 
     init(saves: SaveStore = SaveStore(), vault: Vault = Vault()) {
         self.saves = saves
@@ -50,7 +52,7 @@ final class Shell {
     /// What the page finds before its first line runs. It is written again for every page, so that it always brings the latest career.
     func script() -> String {
         let info = Bundle.main.infoDictionary ?? [:], save = saves.load()
-        let host: [String: Any] = [
+        var host: [String: Any] = [
             "v": Envelope.version, "platform": "ios", "caps": caps, "keep": vault.all,
             "save": save as Any? ?? NSNull(), "insets": insets, "defaults": Self.defaults, "heat": heat.now(),
             "app": [
@@ -59,9 +61,16 @@ final class Shell {
                 "bundle": Bundle.main.bundleIdentifier ?? "", "os": UIDevice.current.systemVersion,
             ],
         ]
+        if let fell { host["fell"] = fell }
         guard let data = try? JSONSerialization.data(withJSONObject: host), let text = String(data: data, encoding: .utf8)
         else { return "" }
         return "window.__oathHost = \(text);" + (save.map { "\nwindow.__gongSave = \($0);" } ?? "")
+    }
+
+    /// The page has gone by itself. front: for how many seconds the app had been in front, nil if it was not.
+    /// In the background the system stops a page as a habit, and an app that was asleep hears of it only when it is in front again: in the first three seconds it means nothing.
+    func fallen(front: TimeInterval?) {
+        if let front, front >= 3 { fell = "gone" }
     }
 
     var insets: [String: Any] {
@@ -83,6 +92,7 @@ final class Shell {
 
     private func app() {
         bridge.now(Bridge.hello) { [unowned self] _ in
+            fell = nil // it has read it
             screen?.greeted()
             Task { heat.look() } // the answer first: the page has been some time on its way
             return ["insets": insets, "keyboard": screen?.keyboard ?? false]

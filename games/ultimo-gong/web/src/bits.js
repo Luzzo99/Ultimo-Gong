@@ -23,6 +23,8 @@ export const seg = (a, list, on) => `<div class="seg">${list.map((l, i) => `<but
 export const ada = (text, long = false) => `<div class="say${long ? ' long' : ''}"><img src="${face('ada')}" alt="Ada"><p>${esc(text)}</p></div>`;
 /** Ada has something to propose: her words are a button. */
 export const adaAsk = (text, a, go, badge) => `<button class="say ask" data-a="${a}"><img src="${face('ada')}" alt="Ada"><p>${esc(text)}<b>${go}</b></p><span class="badge">${badge}</span></button>`;
+/** The same with more than one answer. acts: [action, words, class] of each button. */
+export const adaWith = (text, acts) => `<div class="say with"><img src="${face('ada')}" alt="Ada"><div><p>${esc(text)}</p><div class="acts">${acts.map(([a, l, cls = '']) => btn(a, l, cls)).join('')}</div></div></div>`;
 /** What a piece of gear does, in words. */
 export const perks = (g) => Object.entries(g.perks).map(([k, v]) => `+${much(v)} ${T.perks[k]}`).join(', ') || T.locker.noPerk;
 /** The value of a bonus as it is written: a share, with its half when it has one, or a number. */

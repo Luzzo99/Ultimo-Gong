@@ -111,6 +111,20 @@ final class ShellTests: XCTestCase {
         XCTAssertEqual(try host(shell)["save"] as? String, #"{"born":1,"n":3}"#)
     }
 
+    /// A page that has gone in front of somebody: the next one hears it, and only that one. In the background, or in the first moments after coming back from there, it is a habit of the system.
+    func testAPageThatHasFallen() async throws {
+        let shell = shell()
+        shell.fallen(front: nil)
+        shell.fallen(front: 2.9)
+        XCTAssertNil(try host(shell)["fell"])
+        shell.fallen(front: 3)
+        XCTAssertEqual(try host(shell)["fell"] as? String, "gone")
+        XCTAssertEqual(try host(shell)["fell"] as? String, "gone") // the one that was opened has gone too, before it could say hello
+        shell.bridge.hear(#"{"v":1,"id":1,"op":"app.hello","a":{}}"#)
+        try await Task.sleep(nanoseconds: 20_000_000) // what a hello sets going must find the shell still there
+        XCTAssertNil(try host(shell)["fell"])
+    }
+
     func testHowHotItIs() {
         let all: [ProcessInfo.ThermalState] = [.nominal, .fair, .serious, .critical]
         XCTAssertEqual(all.map(Heat.step), [0, 1, 2, 3])

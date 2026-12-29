@@ -48,6 +48,11 @@ test('the game is on the screen once, and a page that began from an older copy d
   assert.match(code, /if \(!isTaskRoot && intent\.action == Intent\.ACTION_MAIN && intent\.hasCategory\(Intent\.CATEGORY_LAUNCHER\)\) return finish\(\)/); assert.match(code, /router\.on\("app\.save"\)[^\n]*\n[^\n]*!SaveStore\.goesOn\(career, t\)[^\n]*\n[^\n]*val ok = saves\.store\(t\); soon \{ if \(ok\) r\.ok\(\) else r\.no\(Code\.INTERNAL/, 'and what the phone has not written is said');
 });
 
+test('a page that has gone in front of somebody is told to the next one, and only to that one', () => {
+  assert.match(code, /Log\.w\(TAG, "the page has gone, crash: \$\{detail\.didCrash\(\)\}"\); if \(view === this@Page\.view\) \{ close\(\); activity\.fallen\(detail\.didCrash\(\)\) \}/); assert.match(code, /fun fallen\(crash: Boolean\) \{\s*val now = SystemClock\.elapsedRealtime\(\); Falls\.word\(crash, front\?\.let \{ now - it \}\)\?\.let \{ fell = it \}\s*leaving\(\); if \(!falls\.again\(now\)\) notice\.fallen\(\) else if \(awake && !page\.open\(\)\)/, 'the word first: the page is opened with it');
+  assert.match(code, /override fun onResume\(\) \{\s*super\.onResume\(\); front = SystemClock\.elapsedRealtime\(\);/); assert.match(code, /override fun onPause\(\) \{ asleep = true; front = null;/); assert.match(code, /heat\.now\(\), fell\)/); assert.match(code.match(/router\.on\("app\.hello"\)[\s\S]*?\n        \}/)[0], /if \(fell != null\) \{ fell = null; page\.renew\(\) \}/, 'and a page that starts again by itself does not find it'); assert.equal(code.match(/\bfell = (?!null)/g).length, 1);
+});
+
 test('with another density of the screen the page, the edges and the strip are measured again, and the page hears its edges', () => {
   const told = code.match(/override fun onConfigurationChanged\([\s\S]*?\n    \}/)[0]; assert.match(told, /super\.onConfigurationChanged\(newConfig\)/); assert.match(told, /if \(d == density\) return[\s\S]*page\.dense\(\)[\s\S]*edges\.again\(\)/);
   assert.match(code, /edges = Edges\(this\) \{ router\.tell\("app\.insets", it\); page\.renew\(\); ads\.lay\(\) \}/); assert.match(code, /fun again\(\) \{ spare\(root\); told\(/); assert.match(doc, /`app\.insets` [^\n]*densità/);

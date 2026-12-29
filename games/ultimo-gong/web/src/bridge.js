@@ -41,6 +41,8 @@ export class Bridge {
   /** What the app keeps for the game in a safe place: the key of the account, the receipts, the video not yet paid. The app puts them in the page only when it opens it: after a reload what has been told since is newer. */
   kept(k) { const v = k in this.told ? this.told[k] : this.host?.keep?.[k]; return typeof v === 'string' ? v : ''; }
   keep(k, v) { if (!this.has('keep') || !KEYS.includes(k) || (v || '') === this.kept(k)) return; this.told[k] = v || null; try { this.win.sessionStorage.setItem(TOLD, JSON.stringify(this.told)); } catch { /* until the page is closed */ } this.tell('app.keep', { k, v: v || null }); }
+  /** What the app says of the time before, once: the page has gone by itself while somebody was looking ('crash', 'memory', 'gone'), or ''. */
+  get fell() { const H = this.host; return H?.v === 1 && ['crash', 'memory', 'gone'].includes(H.fell) ? H.fell : ''; }
   /** Starts again, with the career as it is now. */
   reload() { const again = () => this.win.location.reload(); if (!this.inside) return again(); this.ask('app.reload', {}, 3000).then(() => setTimeout(again, 3000), again); }
   /** An address, outside the game. */

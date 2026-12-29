@@ -33,6 +33,12 @@ test('events: heard by whoever listens, kept for whoever comes later, and one th
   const win = page(), B = new Bridge(win), got = [], err = console.error; console.error = () => {}; try { win.__app.emit('store.update', { tx: '1' }); const off = B.hear('store.update', (d) => got.push(d.tx)); assert.deepEqual(got, ['1']); B.hear('app.back', () => { throw new Error('x'); }); B.hear('app.back', () => got.push('back')); win.__app.emit('app.back'); off(); win.__app.emit('store.update', { tx: '2' }); assert.deepEqual(got, ['1', 'back']); } finally { console.error = err; }
 });
 
+test('how the page before has ended: the words of the contract, the ones that the two apps say, and nothing from an app that does not know them', () => {
+  const said = (fell, v = 1) => new Bridge({ __oathHost: { v, platform: 'android', caps: [], ...(fell !== undefined && { fell }) } }).fell, words = ['crash', 'memory', 'gone']; for (const w of words) assert.equal(said(w), w); for (const w of [undefined, null, '', 'CRASH', 'closed', 1, true, {}, ['crash']]) assert.equal(said(w), '', String(w)); assert.equal(new Bridge({}).fell, ''); assert.equal(said('gone', 9), '', 'a contract of another time');
+  const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), kotlin = read('android/app/src/main/kotlin/oath/ring/Rules.kt').match(/fun word\(crash: Boolean[^\n]*/)[0], swift = read('ios/UltimoGong/Shell.swift').match(/func fallen\(front[\s\S]*?\n    \}/)[0], doc = read('docs/PONTE.md').match(/^ {2}fell: ([^,\n]*),/m)[1];
+  assert.deepEqual([...`${kotlin}\n${swift}`.matchAll(/"(\w+)"/g)].map((m) => m[1]), words); assert.deepEqual([...doc.matchAll(/'(\w+)'/g)].map((m) => m[1]), words);
+});
+
 test('what the app keeps: told only when it changes, and after a reload what was told since is what counts', () => {
   const win = page({ keep: { token: 'aaa' } }), B = new Bridge(win), A = win.__app; B.hello(); assert.equal(B.kept('token'), 'aaa'); B.keep('token', 'aaa'); B.keep('career', 'x'); assert.equal(A.count('app.keep'), 0); B.keep('token', 'bbb'); assert.equal(A.count('app.keep'), 1);
   const again = new Bridge(win); assert.equal(win.__oathHost.keep.token, 'aaa', 'the page is given what there was when the app was opened'); assert.equal(again.kept('token'), 'bbb'); again.hello(); again.keep('token', null); assert.equal(new Bridge(win).kept('token'), ''); assert.deepEqual(A.faults, []);
