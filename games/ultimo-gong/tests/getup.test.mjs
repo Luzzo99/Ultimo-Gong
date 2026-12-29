@@ -36,10 +36,10 @@ function through(r, s) { const k = r.scale, c = t2.copy(r.p['hand' + s]).lerp(r.
 // ---- the falls
 const BODIES = ['p_nino', 'cemento', 'colibri', 'grattacielo'], PLACES = [[0, 0, 0.4], [2.1, 0.5, 1.4], [-2.0, -2.0, -2.2]], JOINTS = ['pelvis', 'chest', 'neck', 'head', 'armL', 'armR', 'foreL', 'foreR', 'handL', 'handR', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR', 'toeL', 'toeR'];
 const FALLS = []; { let i = 0; for (const type of ['straight', 'hook', 'upper', 'body']) for (const side of 'LR') for (const power of [0.7, 1, 1.35]) for (const id of BODIES) { i++; FALLS.push({ id, type, side, power, south: (i + (i >> 2)) % 2 === 0, at: PLACES[(i + (i >> 2) + (i >> 3)) % 3] }); } } // 96
-const name = (f) => `${f.id}${f.south ? ' (southpaw)' : ''}, ${f.type} ${f.side} at ${f.power}, from ${f.at.slice(0, 2)}`, other = new Animator(body('gru'), { seed: 2 });
+const name = (f) => `${f.id}${f.south ? ' (southpaw)' : ''}, ${f.type} ${f.side} at ${f.power}, from ${f.at.slice(0, 2)}`;
 /** One fall. count(t): what the rules say t seconds after the blow, or null; up: when he gets up (a time, or a question about t and the count); each(t, animator, 'fall' | 'rise' | 'up'): every picture. */
 function fall(f, fps, { count = () => null, up = 3, tail = 0.3, who = 'p', each = () => {}, end = 14 } = {}) {
-  const T = new Animator(body(f.id), { seed: 1, south: f.south }), me = { who, st: 9, stMax: 9, lead: f.south ? 'R' : 'L', act: null }, [x, z, yaw] = f.at, dt = 1 / fps; T.place(x, z, yaw); other.place(x + Math.sin(yaw) * 1.16, z + Math.cos(yaw) * 1.16, yaw + Math.PI); other.update(1 / 60, { ...me, who: 'f' }, T);
+  const T = new Animator(body(f.id), { seed: 1, south: f.south }), me = { who, st: 9, stMax: 9, lead: f.south ? 'R' : 'L', act: null }, other = new Animator(body('gru'), { seed: 2 }), [x, z, yaw] = f.at, dt = 1 / fps; T.place(x, z, yaw); other.place(x + Math.sin(yaw) * 1.16, z + Math.cos(yaw) * 1.16, yaw + Math.PI); other.update(1 / 60, { ...me, who: 'f' }, T);
   for (let i = 0; i < 40; i++) T.update(1 / 60, me, other); T.drop({ type: f.type, side: f.side }, f.power); let t = 0, over = 0, rose = false;
   while (t < end && over < tail) { t += dt; const c = count(t); if (!rose && (typeof up === 'function' ? up(t, c) : t >= up)) { rose = true; T.rise(1.5); } T.update(dt, me, other, { count: rose ? null : c }); each(t, T, !rose ? 'fall' : T.fall ? 'rise' : 'up'); if (rose && !T.fall) over += dt; }
   return T;
@@ -60,7 +60,7 @@ const seen = {}; function look(fps) {
   for (const f of FALLS) for (const road in ROADS) {
     const m = { f, road, how: '', float: 0, lean: 0, deep: 0, into: 0, head: 0, hand: 0, any: 0, jump: 0, n: 0 }, was = {}, lay = {}, last = {}; let phase = 'fall', laid = 0, since = 0; out.push(m);
     fall(f, fps, { ...ROADS[road](), each: (t, T, ph) => {
-      const r = T.rig, k = r.scale, P = parts(r); if (t < 2 || (ph === 'fall' && road === 'from where he lies')) { m.how = lies(r); laid = Math.max(through(r, 'L'), through(r, 'R')); for (const p of P) lay[p.n + p.what] = Math.min(0, p.gap); for (const j of JOINTS) was[j] = r.p[j].clone(); was.top = r.anchor.head.clone(); was.fistL = r.anchor.fistL.clone(); was.fistR = r.anchor.fistR.clone(); phase = ph; return; }
+      const r = T.rig, k = r.scale, P = parts(r); if (t < 2 || (ph === 'fall' && (road === 'from where he lies' || !T.fall.way))) { m.how = lies(r); laid = Math.max(through(r, 'L'), through(r, 'R')); for (const p of P) lay[p.n + p.what] = Math.min(0, p.gap); for (const j of JOINTS) was[j] = r.p[j].clone(); was.top = r.anchor.head.clone(); was.fistL = r.anchor.fistL.clone(); was.fistR = r.anchor.fistR.clone(); phase = ph; return; }
       m.n++; since += ph === 'rise' ? 1 / fps : 0; const fade = ph === 'up' ? 0 : 1 - clamp(since / 0.4), low = Math.min(...P.map((p) => p.gap)); m.float = Math.max(m.float, low / k);
       if (r.p.pelvis.y > 0.25 * k) { weight(r, w); m.lean = Math.max(m.lean, outside(w.x, w.z, P.filter((p) => p.gap < 0.03 * k)) / k); }
       for (const p of P) if (p.what !== 'back' && p.what !== 'head') m.deep = Math.max(m.deep, (lay[p.n + p.what] * fade - p.gap) / k);

@@ -74,6 +74,8 @@ export const FLOOR = {
       al: { at: [0.10, 0.31, -0.34], go: 0.25, dor: [0.6, 0.6, 0.4], elb: [0.8, -0.3, 0.1], cla: [0, 0.2] }, ar: { at: 'next', by: 0.15, dor: [0, 1, 0], elb: [-0.9, 0.1, -0.5] }, ll: { flat: [0.14, 0.42], by: 0.1, knee: [0.1, 1, 0.3] }, lr: { down: [-0.30, -0.05] } },
     elbow: { z: 'feet', turn: 0.3, roll: 1, pel: [0, -0.14], lie: [-1.08, 0, -0.70], spn: [0.24, 0, 0.10], hed: [-0.25, -0.05, 0], look: 0.7, on: 'r',
       al: { at: [0.06, 0.42, -0.18], go: 0.30, dor: [0.6, 0.6, 0.4], elb: [0.8, -0.4, 0.1], cla: [0, 0.3] }, ar: { low: true, at: [-0.44, -0.24], dor: [0, 1, 0.1], elb: [-0.3, -1, -0.6] }, ll: { flat: [0.14, 0.34], knee: [0.1, 1, 0.3] }, lr: { down: [-0.60, 0.50] } },
+    over: { z: 'feet', turn: 0.3, roll: 0.8, pel: [0, -0.10], lie: [-1.20, 0, -1.35], spn: [0.10, 0, 0], hed: [-0.20, -0.05, 0], look: 0.6, on: 'r', // his head is the other way: over that arm onto his front, the other glove goes first
+      al: { at: [-0.42, 0.26, -0.50], dor: [0.2, 1, -0.4], elb: [0.6, 1, 0.2], cla: [0, 0.4] }, ar: { low: true, at: 'next', dor: [0, 1, 0.1], elb: [-0.3, -1, -0.6] }, ll: { flat: [0.10, 0.34], knee: [-0.3, 1, 0.3] }, lr: { down: [-0.60, 0.50] } },
   },
   sit: { turn: 0.7, roll: 1, pel: [0, -0.26], lie: [-0.22, 0.12, -0.35], spn: [0.24, 0, 0], hed: [0.05, 0, 0], look: 0.3,
     al: { at: 'knee', off: [0.07, 0.07, 0.11], dor: [0.3, 1, 0.3], elb: [0.8, -0.5, 0], cla: [0, 0.3] }, ar: { at: 'stay', dor: [-0.2, 1, 0.2], elb: [-0.4, 0.2, -1] }, ll: { own: true, knee: [0.1, 1, 0.3] }, lr: { down: [-1.00, 1.35] } },

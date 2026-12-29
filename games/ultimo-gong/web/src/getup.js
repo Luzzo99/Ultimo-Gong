@@ -24,7 +24,7 @@ const arc = (a, b, m, n, u) => a + u * (m + u * (3 * (b - a) - 2 * m - n + u * (
 export const PACE = { top: 2.16, pelvis: 2.4, fistL: 3.3, fistR: 3.3, foreL: 3.3, foreR: 3.3, shinL: 3.3, shinR: 3.3, footL: 3.7, footR: 3.7, toeL: 3.7, toeR: 3.7 }, RUSH = 1.35;
 const MARKS = { top: JOINTS.length * 7, fistL: JOINTS.length * 7 + 3, fistR: JOINTS.length * 7 + 6 }, FAST = Object.entries(PACE).map(([n, c]) => [MARKS[n] ?? JOINTS.indexOf(n) * 7, c, n === 'top' || n === 'pelvis' ? c : c * RUSH]);
 // The poses that he leaves out when he is in a hurry; into how many steps the way from one pose to the next is cut, and into how many parts a step when it is measured.
-const SKIP = { sit: [[], [5], [1, 5], [1, 2, 5]], push: [[], [1], [1, 3], [1, 2]] }, S = 8, R = 4;
+const SKIP = { sit: [[], [5], [1, 5], [1, 2, 5]], push: [[], [1], [1, 4], [1, 2], [1, 2, 4]] }, S = 8, R = 4;
 /** How long it takes to go x seconds' worth of a way from a standstill, when full speed comes after 2 h; where s is in a table that never goes back, a whole number and a part. */
 const from = (x, h) => (x < h ? 2 * Math.sqrt(h * x) : x + h), find = (T, s) => { let a = 0, b = T.length - 1; if (s >= T[b]) return b; while (b - a > 1) { const m = (a + b) >> 1; if (T[m] > s) b = m; else a = m; } return a + clamp((s - T[a]) / Math.max(1e-9, T[b] - T[a])); };
 // What a glove cannot go through: its own shoulder, trunk, thighs and shins, thick at one end and at the other. In a narrow place the last ones count most.
@@ -59,7 +59,7 @@ export class Getup {
   /** The poses of his way up, on this body, from where he lies. */
   lay() {
     const { r, arm, g } = this, far = arm === 'L' ? 'R' : 'L', F = FLOOR, near = this.face ? F.face : F.back, m = -side(arm), lay = BACK.map((n) => r.p[n].clone()), was = BONES.map((n) => r.q[n].clone()), K = (this.keys = []), add = (P, by) => K.push(this.make(P, by, K.at(-1)));
-    K.push(this.read(new Float64Array(N), this.face ? this.toHead : this.toFeet, this.face)); const elbow = this.sit ? F.back.elbow : this.face ? near.elbow : { ...F.back.elbow, ar: { ...F.back.elbow.ar, at: 'next' } }; this.next = this.sit ? elbow : F.push;
+    K.push(this.read(new Float64Array(N), this.face ? this.toHead : this.toFeet, this.face)); const elbow = this.sit ? F.back.elbow : near.over || near.elbow; this.next = this.sit ? elbow : F.push;
     // On his face with an arm under him: that shoulder comes up first and the arm comes out; of two, one after the other.
     const free = this.face && !this.sit && (this.under_(arm) ? arm : this.under_(far) ? far : ''), wait = free === arm && this.under_(far); add(this.face && this.sit ? { ...near.head, ar: { ...near.head.ar, at: [-0.27, 0.56] } } : free ? { ...near.head, lie: [1.45, 0, m * side(free) * 0.8], ...(wait && { al: { ...near.head.al, at: 'stay' } }) } : near.head, m); add(this.face && this.sit ? { ...elbow, ar: { ...elbow.ar, at: 'stay' } } : elbow, m); add(!this.sit ? F.push : this.face ? { ...F.sit, ar: { ...F.sit.ar, at: elbow.ar.at } } : F.sit, m); const [n, up] = this.sit ? [m, F.lift] : [g, F.fours]; add(up, n); add(this.sit ? F.kneel : { ...F.kneel, on: 'lr', al: up.al, ar: up.ar }, n); add(F.knee, n);
     // One way of saying which way he points for all of them, and he rolls over the arm that carries him.
