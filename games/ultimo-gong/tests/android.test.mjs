@@ -115,6 +115,12 @@ test('what it asks of the page is JavaScript, and what it touches is in the page
   for (const w of ['Preso', 'non è arrivato alla fine']) assert.ok(both.includes(w) && web.includes(w), w);
 });
 
+test('a line that the page says a second time, the same as before, is heard a second time: the browser of a telephone does not touch a text that is written again as it was', () => {
+  let text = '', hear = () => {}; const t = { get textContent() { return text; }, set textContent(v) { if (v !== text) { text = v; hear(); } }, classList: { add() {}, remove() {}, contains: () => true } }, toast = /^ {2}(toast\(text\) \{.*\})$/m.exec(fs.readFileSync(new URL('../web/src/main.js', import.meta.url), 'utf8'))[1];
+  const w = vm.createContext({ document: { getElementById: () => t }, oathNative: {}, MutationObserver: class { constructor(f) { hear = f; } observe() {} }, setTimeout() {}, clearTimeout() {} }); w.window = w; vm.runInContext(`const $ = (id) => document.getElementById(id); window.gong = { ${toast} };`, w);
+  vm.runInContext(spoken(/const val EARS = "((?:[^"\\]|\\.)*)"/.exec(adverts)[1]), w); const l = ['Preso: 2 gemme', 'Preso: 2 gemme', 'Il video non è arrivato alla fine: niente premio.']; for (const s of l) { w.gong.toast(s); assert.equal(text, s, 'the page still says it'); } w.gong.toast(''); assert.deepEqual([...w.__said], l);
+});
+
 test('it can only press what says of itself that it closes, or that it consents', () => {
   const all = Object.fromEntries([...adverts.matchAll(/val (\w+) = Regex\("\(\?i\)((?:[^"\\]|\\.)*)"\)/g)].map((m) => [m[1], new RegExp(spoken(m[2]), 'i')])), { CLOSE, LABEL, FORMLESS, CONSENT } = all;
   for (const w of ['Close', 'Chiudi', 'CLOSE VIDEO', 'Close Ad', 'Interstitial close button', 'close_button', 'Skip', 'Salta', 'X', '×']) assert.ok(CLOSE.test(w), w); for (const w of ['Install', 'Installa', 'Learn more', 'Open', 'Apri', 'Resume video', 'Test Ad', 'Closer than ever', 'Enclosed', 'XL', 'Max', 'Report this ad']) assert.ok(!CLOSE.test(w), w);
@@ -125,9 +131,9 @@ test('it can only press what says of itself that it closes, or that it consents'
 
 test('that the game has heard of an advert is not enough: it has to be on the screen, or its row says that it was not seen; and no finger falls where the strip lies', () => {
   assert.match(way, /if \(Probe\.NO in out\) unseen\.add\(/, 'wherever it is in the row'); const part = (from) => way.slice(way.indexOf(`private fun ${from}(`)).split(/\n    (?:\/\*\*|private|@Test)/)[0], eyes = part('shown');
-  for (const w of ['at.isEmpty() && word.isEmpty() -> "${Probe.NO} ', 'bare -> "${Probe.NO} ', 'same >= 90 -> "${Probe.NO} ']) assert.ok(eyes.includes(w), w); assert.match(part('opens'), /\{\s*under = glass\(\); finger\(/, 'what was there before is kept before the finger');
+  for (const w of ['at.isEmpty() && word.isEmpty() -> "${Probe.NO} ', 'bare -> "${Probe.NO} ', 'kept > 0 -> "${Probe.NO} ']) assert.ok(eyes.includes(w), w); assert.match(eyes, /plain = Look\.plain\(p\); kept = Look\.kept\(p, under\)\n/, 'both are measured on the glass'); assert.match(part('opens'), /\{\s*under = glass\(\); finger\(/, 'what was there before is kept before the finger');
   const rows = Object.fromEntries([...way.matchAll(/\bsee\(g, "(\w)", [\s\S]*?\n        \}\n/g)].map((m) => [m[1], m[0]])); assert.equal(Object.keys(rows).join(''), 'abcdefg'); for (const k of 'bde') { assert.match(rows[k], /val label = shown\(g, /, k); assert.match(rows[k], /; \$label\b/, `${k}: what was seen is in its row`); }
-  assert.match(rows.c, /"\$\{Probe\.NO\} tutte e due le volte/, 'what could not be tried is not a green'); assert.match(rows.f, /assertTrue\([^\n]*above\(\)\.isEmpty\)/, 'gone from the screen, and not only for the page'); assert.match(part('tap'), /assertTrue\([^\n]*< ad\.top\)/);
+  assert.match(rows.c, /"\$\{Probe\.NO\} tutte e due le volte/, 'what could not be tried is not a green'); assert.match(rows.c, /if \(i == 1\) closes\(g, [^\n]* else \{[^\n]*taken\(g, "reward", n\) \}/, 'an advert that nobody can close before its prize: once as a person, then without its page'); assert.match(part('taken'), /\{\s*g\.end\(\); until\([^\n]*"close \$kind" in heard\(n\)/); assert.match(rows.f, /assertTrue\([^\n]*above\(\)\.isEmpty\)/, 'gone from the screen, and not only for the page'); assert.match(part('tap'), /assertTrue\([^\n]*< ad\.top\)/);
 });
 
 const YML = new URL('../../../.github/workflows/oath-android.yml', import.meta.url);

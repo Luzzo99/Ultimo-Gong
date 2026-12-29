@@ -266,16 +266,16 @@ class GameTest {
     }
     /** Its picture, as soon as something may be drawn, and once more when the words of Google can be read on it. That the game has heard of an advert does not mean that there was one to be seen: in front there has to be a screen of Google, or its words, with something drawn on it, and not the page of before. If not, the row says so, and all the rest is tried all the same. */
     private fun shown(g: Google, name: String): String {
-        var at = ""; var word = ""; var plain = 100.0; var same = 0.0; var bare = true; SystemClock.sleep(2500); picture(name)
+        var at = ""; var word = ""; var plain = 100.0; var kept = 0; var bare = true; SystemClock.sleep(2500); picture(name)
         within(15) {
-            at = at.ifEmpty { g.screen().substringAfterLast('.') }; val l = g.label(); if (l != null) word = l.first; val b = inst.uiAutomation.takeScreenshot() ?: return@within false; val p = Look.points(b); plain = Look.plain(p); same = Look.same(p, under)
-            bare = plain >= Look.BARE && (l == null || Look.plain(Look.points(b, l.second)) >= Look.BARE); b.recycle(); word.isNotEmpty() && !bare && same < 90 // the words can be known to the phone and not be drawn
+            at = at.ifEmpty { g.screen().substringAfterLast('.') }; val l = g.label(); if (l != null) word = l.first; val b = inst.uiAutomation.takeScreenshot() ?: return@within false; val p = Look.points(b); plain = Look.plain(p); kept = Look.kept(p, under)
+            bare = plain >= Look.BARE && (l == null || Look.plain(Look.points(b, l.second)) >= Look.BARE); b.recycle(); word.isNotEmpty() && !bare && kept == 0 // the words can be known to the phone and not be drawn
         }
-        SystemClock.sleep(700); if (g.screen().isNotEmpty()) picture(name); Log.i(TAG, "$name: $at, ${g.says().take(24)}; ${"%.1f%% of one colour, %.1f%%".format(plain, same)} as before"); val read = if (word.isNotEmpty()) "sopra c'è scritto «$word»" else "la scritta «Test Ad» il programma non la legge"
+        SystemClock.sleep(700); if (g.screen().isNotEmpty()) picture(name); Log.i(TAG, "$name: $at, ${g.says().take(24)}; ${"%.1f".format(plain)}% of one colour, $kept stripes of 16 as before"); val read = if (word.isNotEmpty()) "sopra c'è scritto «$word»" else "la scritta «Test Ad» il programma non la legge"; val known = if (word.isEmpty()) read else "la scritta «$word» il telefono la conosce"
         return when {
             at.isEmpty() && word.isEmpty() -> "${Probe.NO} per il gioco l'annuncio si è aperto, ma davanti non c'era nessuna schermata di Google; $read"
-            bare -> "${Probe.NO} l'annuncio si è aperto, ma la sua schermata era vuota, di un colore solo per il ${"%.1f".format(plain)}%; ${if (word.isEmpty()) read else "la scritta «$word» il telefono la conosce, ma non si vede"}"
-            same >= 90 -> "${Probe.NO} l'annuncio si è aperto, ma sullo schermo si vedeva ancora la pagina di prima; $read"
+            bare -> "${Probe.NO} l'annuncio si è aperto, ma la sua schermata era vuota, di un colore solo per il ${"%.1f".format(plain)}%; $known"
+            kept > 0 -> "${Probe.NO} l'annuncio si è aperto, ma sullo schermo si vedeva ancora la pagina di prima; $known"
             word.isEmpty() -> "$read: guardare la fotografia"
             else -> read
         }
@@ -286,6 +286,10 @@ class GameTest {
     private fun closes(g: Google, kind: String, name: String, n: Int, each: Long = 5_000): String {
         val how = g.leave(150, each, { picture("$name-chiudere-$it") }) { "close $kind" in heard(n) } ?: throw AssertionError("the advert does not close; on it: ${g.says().take(20)}")
         until("the game is in front again", 60) { on { it.awake } }; return how
+    }
+    /** The same end, for an advert that nobody can close yet. */
+    private fun taken(g: Google, kind: String, n: Int): String {
+        g.end(); until("the game hears that the advert is gone", 60) { "close $kind" in heard(n) }; until("the game is in front again", 60) { on { it.awake } }; return "la prova ne ha tolto la pagina, perché la prima volta il premio era arrivato prima che si potesse chiudere"
     }
 
     private fun ring() { fight(300); until("the bell", 90) { js("gong.bout.match.phase") == "fight" } }
@@ -331,12 +335,14 @@ class GameTest {
             within(20) { told(q).isNotEmpty() }; picture("b4-preso"); until("the prize is in the purse", 60) { purse().getInt("gems") >= due }; SystemClock.sleep(4000); picture("b5-dopo"); val now = purse(); assertEquals("paid once, and no more", due, now.getInt("gems")); assertEquals("one video less for today", was.getInt("left") - 1, now.getInt("left")); until("the save has it", 30) { saved() == due }; assertEquals("it is said once: ${told(q)}", 1, told(q).count { it.startsWith("Preso") })
             "gemme ${was.getInt("gems")} → $due, nel salvataggio $disk → ${saved()}, video rimasti oggi ${was.getInt("left")} → ${now.getInt("left")}; la pagina ha detto «${told(q).joinToString()}» una volta sola; premio di Google dopo $long s, chiuso con: $how; $label"
         }
+        // Google's test video cannot be closed before its end, and there comes the prize: for eight seconds it has no cross, and the way back does nothing. So the first time every way is tried, at once and again and again; the second time the test takes the page of the advert away, as the system does when it needs room. For the game it is the same: an advert that is over and has given nothing.
         see(g, "c", "video chiuso prima della fine", no) {
+            var given = false
             for (i in 1..2) {
-                prizes(if (unseen.isEmpty()) 240 else 60); val was = purse(); val n = heard().size; val q = told().size; opens(g, "reward", Probe.VIDEO, "«Guarda»", n); val how = closes(g, "reward", "c$i", n, 2500); until("the page says how it ended", 60) { told(q).isNotEmpty() }; picture("c$i-dopo"); SystemClock.sleep(3000); val now = purse(); val words = told(q).joinToString(); if (words.startsWith("Preso")) { Log.i(TAG, "c: the prize was there before it could be closed"); continue }
+                prizes(if (unseen.isEmpty()) 240 else 60); val was = purse(); val n = heard().size; val q = told().size; opens(g, "reward", Probe.VIDEO, "«Guarda»", n); val how = if (i == 1) closes(g, "reward", "c1", n, 600) else { SystemClock.sleep(1500); picture("c2-aperto"); given = on { it.ads.earned }; taken(g, "reward", n) }; until("the page says how it ended", 60) { told(q).isNotEmpty() }; picture("c$i-dopo"); SystemClock.sleep(3000); val now = purse(); val words = told(q).joinToString(); if (words.startsWith("Preso")) { Log.i(TAG, "c: the prize was there before it could be closed"); continue }
                 assertEquals("nothing is paid", was.toString(), now.toString()); assertEquals("nor written", was.getInt("gems"), saved()); assertTrue("it is said: $words", "non è arrivato alla fine" in words); return@see "gemme ${was.getInt("gems")} → ${now.getInt("gems")}, video rimasti oggi ${was.getInt("left")} → ${now.getInt("left")}; la pagina ha detto «$words»; chiuso con: $how"
             }
-            "${Probe.NO} tutte e due le volte Google ha dato il premio prima che si potesse chiudere"
+            "${Probe.NO} tutte e due le volte il premio è stato pagato: la prima l'annuncio non si era lasciato chiudere, la seconda la prova ne ha tolto la pagina appena aperta, e Google il premio ${if (given) "lo aveva già dato" else "non lo aveva ancora dato"}"
         }
         see(g, "d", "KO: «Rialzati con un video»", no) {
             js(Probe.HOME); within(60) { ready("reward") }; ring(); picture("d1-incontro"); within(60) { ready("reward") }; js("(${Probe.DOWN})('p');0")
