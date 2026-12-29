@@ -261,8 +261,8 @@ final class Rehearsal {
             S.right ??= performance.now(); const first = S.drawn.findLastIndex((f) => wrong(f, p.w, p.h)) + 1; if (S.drawn.length - first < 3) return 'it is right, and has to stay so';
             S.tell = () => { const odd = new Set(S.drawn.slice(0, first).map((f) => `${size(f.scene)} seen as ${f.aspect.toFixed(3)}`)); return [`turned, now it is ${lying ? 'lying' : 'standing'}, ${at()} | before: ${told(S.was)}; after: ${told(last)}; right ${tenth((S.right - S.turned) / 1000)} s after the phone, ${first ? `with ${first} pictures of another shape first: ${[...odd].join(', ')}` : 'from the first picture'}`]; }; return '';
           };
-          /** For the steps that take any page as it is. */
-          const again = (p) => (p.page && p.page !== id ? ['while nobody was waiting for it | the page has started again'] : []);
+          /** Not the page that has answered the test: it has taken its place. again: for the steps that take any page as it is. */
+          const other = (p) => !!p.page && p.page !== id, again = (p) => (other(p) ? ['while nobody was waiting for it | the page has started again'] : []);
           const steps = {
             title: () => (!G().ready ? `the game is still being put together: ${card()}` : G().mode !== 'title' ? `the page is ${here() || G().mode}` : !one('#veil.off') || moving() ? 'the first card is still there' : ''),
             menu: () => {
@@ -288,8 +288,8 @@ final class Rehearsal {
             go: () => { S.tell = () => []; return n - S.from < 2 ? 'no picture yet' : ''; },
             /** Back from another app: this page, if fifteen seconds later it is still here, or the one that has taken its place, once it is at its title. Which of the two is written. The seconds are for a page whose graphics the phone has taken away: once it said that it was there, and within three seconds it began again. */
             back: (p) => {
-              const other = p.page && p.page !== id, stays = Math.floor((performance.now() - S.began) / 1000), why = other ? steps.title() : stays < 15 ? `has to stay: ${stays} s of 15` : ''; if (why) return `the page ${other ? 'has started again' : 'is the one of before'}, and ${why}`;
-              S.tell = () => [`another app in front, and back | ${other ? `the page has started again: ${p.stopped ? 'the phone had stopped it' : 'it has done it by itself, as when its graphics are taken away'}; the title is there ${Math.round(performance.now() / 1000)} s after` : 'the page is the one of before'}`]; return n - S.from < 2 ? 'no picture yet' : '';
+              const stays = Math.floor((performance.now() - S.began) / 1000), why = other(p) ? steps.title() : stays < 15 ? `has to stay: ${stays} s of 15` : ''; if (why) return `the page ${other(p) ? 'has started again' : 'is the one of before'}, and ${why}`;
+              S.tell = () => [`another app in front, and back | ${other(p) ? `the page has started again: ${p.stopped ? 'the phone had stopped it' : 'it has done it by itself, as when its graphics are taken away'}; the title is there ${Math.round(performance.now() / 1000)} s after` : 'the page is the one of before'}`]; return n - S.from < 2 ? 'no picture yet' : '';
             },
             lying: turned(true), standing: turned(false),
             edges: (p) => {
@@ -313,11 +313,11 @@ final class Rehearsal {
           return (step, p) => {
             try {
               window.__oathHold?.(step === 'still'); // as long as it is asked for nothing else
-              if (!G()?.stage || !G().ui) return `wait\nthe page is still being read: ${card()}`; if (p.page && p.page !== id && !['faults', 'stop', 'still', 'back'].includes(step)) return 'wait\nthe page has started again';
+              if (!G()?.stage || !G().ui) return `wait\nthe page is still being read: ${card()}`; if (other(p) && !['faults', 'stop', 'still', 'back'].includes(step)) return 'wait\nthe page has started again';
               watch(); if (S.n !== p.n) { clearInterval(S.hand); S = { n: p.n, from: n, began: performance.now(), ...kept }; kept = null; }
-              /** Once it is there, a picture a second is enough (GameViewController.light), and the processor is free for the test. */
-              const wait = (why, quick = QUICK.includes(step)) => { window.__oathCalm = !quick; return `wait\n${why}`; }, why = steps[step](p); if (why) { S.there = undefined; return wait(why); }
-              if (!BLIND.includes(step)) { // seen: some pictures since it is there, the last one for the glass of now. A turn has counted its own
+              /** Once it is there, a picture a second is enough (GameViewController.light), and the processor is free for the test. opens: one that has taken the place of another is looked at as if it had just been opened, or it would be photographed while its lights are still down. */
+              const opens = step === 'back' && other(p), wait = (why, quick = opens || QUICK.includes(step)) => { window.__oathCalm = !quick; return `wait\n${why}`; }, why = steps[step](p); if (why) { S.there = undefined; return wait(why); }
+              if (opens || !BLIND.includes(step)) { // seen: some pictures since it is there, the last one for the glass of now. A turn has counted its own
                 S.there ??= n; const more = n - S.there; if (more < ({ edges: 1, lying: 0, standing: 0 }[step] ?? 2)) return wait(`${more} pictures since it is there`); const bad = wrong(last, p.w, p.h); if (bad) return wait(`the picture is not for this glass: ${bad}`);
                 if (G().mode in { title: 1, menu: 1 } && more < 45 && (last.lit < 0.98 || last.pace > 0.4)) return wait('the camera is still on its way', true);
               }
