@@ -60,13 +60,25 @@ class Outside: XCTestCase {
         hear("done.\(name)", what, within: seconds) { tell(name) }
     }
 
-    /// Something that the phone itself has to do: turn, put another app in front, close this one. First the page stops drawing, and it stays so until it is asked for another step: a simulator that draws with its processor has let a test
-    /// wait for half an hour before it turned. If the page does not say that it is still, the phone is asked all the same.
+    /// Before something that the phone itself has to do. The page stops drawing, and it stays so until it is asked for another step: a simulator that draws with its processor has no time left for the phone. If the page does not say that it
+    /// is still, the phone is asked all the same.
+    private func still(_ what: String) {
+        _ = heard("done.still", "\(what), first the page keeps still", within: 180) { tell("still") }
+    }
+
+    /// Another app put in front, or this one closed.
     func phone(_ what: String, _ act: () -> Void) {
-        _ = heard("done.still", "\(what), first the page keeps still", within: 60) { tell("still") }
+        still(what)
         let start = Date()
         act()
         print("\(what): the phone after \(Int(Date().timeIntervalSince(start))) s")
+    }
+
+    /// The phone laid down, «lay», or stood up, «stand». It is the app that turns its own window (Rehearsal.turns): nothing here is asked of XCTest that could not be interrupted.
+    @discardableResult
+    func window(_ way: String, _ what: String) -> Bool {
+        still(what)
+        return step(way, what, within: 240)
     }
 
     /// What the page was still waiting for: the app writes it when the step is given up.

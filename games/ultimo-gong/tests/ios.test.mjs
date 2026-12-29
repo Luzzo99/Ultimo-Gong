@@ -98,8 +98,8 @@ test('nothing of the tests from outside goes to the shop', () => {
 });
 
 test('every step that the tests ask for is one that the page can answer, and what it looks for in the page is there', () => {
-  const asked = [...PLAY.matchAll(/\b(?:step|turn|tell)\("(\w+)"/g)].map((m) => m[1]); assert.deepEqual([...new Set(asked)].sort(), [...steps].sort());
-  const own = script.slice(script.indexOf('const steps = {'), script.indexOf('const HALLS')); for (const s of steps) assert.match(own, new RegExp(`\\b${s}: (\\(|turned)`), s);
+  const asked = [...PLAY.matchAll(/\b(?:step|turn|tell)\("(\w+)"|\bby: "(\w+)"/g)].flatMap((m) => m.slice(1).filter(Boolean)); assert.deepEqual([...new Set(asked)].sort(), [...steps].sort());
+  const own = script.slice(script.indexOf('const steps = {'), script.indexOf('const HALLS')), turns = [...REHEARSAL.matchAll(/"(\w+)": \.(landscapeRight|portrait)\b/g)].map((m) => m.slice(1)); assert.deepEqual(turns, [['lay', 'landscapeRight'], ['stand', 'portrait']]); for (const s of steps) assert.equal(new RegExp(`\\b${s}: (\\(|turned)`).test(own), !turns.some(([t]) => t === s), `${s}: of the page, or of the window`);
   const web = (f) => fs.readFileSync(new URL(`../web/${f}`, import.meta.url), 'utf8'), src = fs.readdirSync(new URL('../web/src/', import.meta.url)).map((f) => web(`src/${f}`)).join('\n'), has = (text, ...words) => { for (const w of words) assert.ok(w instanceof RegExp ? w.test(text) : text.includes(w), String(w)); };
   has(web('index.html'), 'id="ui"', 'id="veil"', 'id="play"'); has(src, 'data-page="home"', 'data-page="career"', 'data-page="shop"', 'class="modal prv"', '`say:${', "'child'", 'class="sheet stop"', /btn\('resume'/, 'class="knob', "'gone'", "'--st'", "id: 'metronomo'", 'get asks()');
   has(web('src/main.js'), 'window.gong = ', ...['enter', 'fight', 'resize'].map((w) => new RegExp(`^  (async )?${w}\\(`, 'm')), ...['ready', 'mode', 'paused', 'bout', 'faults', 'ui', 'stage'].map((w) => new RegExp(`\\bthis\\.${w}\\b`))); has(web('src/stage.js'), /^  render\(/m, ...['w', 'h', 'lost', 'canvas'].map((w) => new RegExp(`\\bthis\\.${w}\\b`)));
@@ -184,6 +184,7 @@ test('each test from outside is run by itself, with minutes of its own, and what
   for (const w of ['edges', 'under the island', 'on the bar below']) { assert.ok(sum.includes(w), w); assert.ok(script.includes(`, ${w} | `), w); }
   const shots = Object.fromEntries(files('UltimoGongUITests').map((f) => [f.replace('.swift', ''), [...read(`UltimoGongUITests/${f}`).matchAll(/\b(?:picture\(|title: )"([^"\\]+)"\)/g)].map((m) => m[1])])); assert.deepEqual([shots.OpeningTests.length, shots.PlayTests.length], [6, 12]); for (const all of Object.values(shots)) assert.equal(new Set(all).size, all.length);
   assert.deepEqual(Object.values(shots).flat().filter((n) => n.includes('orizzontale')).length, 3); assert.ok(sum.includes('*orizzontale*.png'), 'the ones that are to be turned');
+  assert.ok(!/XCUIDevice/.test(PLAY), 'to turn the whole phone XCTest has waited for half an hour, and there nobody can interrupt it: the app turns its window');
 });
 
 /** outside.sh on a Mac that is not there. tries: what each call of xcodebuild does, «ok», «early» (it fails before any word), «fails» (after one), «hangs»; stays: how many times our app does not close when it is asked to. The clock of the script runs two hundred times as fast. */

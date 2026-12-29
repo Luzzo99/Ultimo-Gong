@@ -198,7 +198,7 @@ Queste non sono del contratto: ci sono solo nelle versioni di prova (Debug), e i
 
 Una prova che guarda l'app da fuori non può leggere la finestra: prima di toccare qualunque cosa XCTest aspetta che la pagina stia ferma, e una pagina che disegna sempre
 non sta mai ferma. L'app e le prove si parlano allora con parole dette a tutto il telefono, e a dire «ci sono» è sempre la pagina, mai l'orologio.
-Mentre gira il telefono o apre un'app la prova resta occupata per qualche secondo: l'app ripete la sua ultima parola ogni secondo, finché la prova non chiede altro.
+Mentre apre un'app o ne mette davanti un'altra la prova resta occupata per qualche secondo: l'app ripete la sua ultima parola ogni secondo, finché la prova non chiede altro.
 
 | Parola | Chi la dice | Che cosa vuol dire |
 | --- | --- | --- |
@@ -208,14 +208,18 @@ Mentre gira il telefono o apre un'app la prova resta occupata per qualche second
 | `oath.done.<passo>` | l'app | la pagina c'è, e da allora ha disegnato con la misura e la forma che lo schermo ha adesso |
 
 I passi, in `ios/UltimoGong/Rehearsal.swift`: `title`, `menu` (alla domanda sull'età risponde «meno di 14 anni», come fa Android), `career`, `shop`, `fight` (la presentazione si salta con un
-tocco), `edges` (quanto spazio chiede il telefono e quanto ne lascia la pagina, e che cosa finisce sotto l'isola e sulla barra in basso), `punches` (dieci secondi di incontro), `lying` e
-`standing` (il telefono girato: la risposta arriva dopo tre immagini di fila con la forma giusta), `mend` (se la forma non è venuta giusta: la pagina si misura di nuovo), `pause`, `faults`
+tocco), `edges` (quanto spazio chiede il telefono e quanto ne lascia la pagina, e che cosa finisce sotto l'isola e sulla barra in basso), `punches` (dieci secondi di incontro), `lay` e
+`stand` (la finestra coricata, o rimessa dritta: lo fa l'app, e risponde quando la finestra ha la forma nuova), `lying` e `standing` (la pagina dopo che è stata girata: la risposta arriva dopo tre
+immagini di fila con la forma giusta), `mend` (se la forma non è venuta giusta: la pagina si misura di nuovo), `pause`, `faults`
 (i guasti che la pagina ha tenuto da parte), `stop`. Se un passo non arriva, la prova fallisce e scrive che cosa mancava.
 
-Altri due servono quando la prova chiede qualcosa al telefono stesso: girarlo, chiudere l'app, metterne davanti un'altra. Con `still` la pagina smette di disegnare, e risponde quando la scheda grafica
+Altri due servono quando c'è qualcosa da chiedere al telefono stesso: chiudere l'app, metterne davanti un'altra, girare. Con `still` la pagina smette di disegnare, e risponde quando la scheda grafica
 ha finito l'ultima immagine e per un secondo non ne è arrivata un'altra; resta ferma finché le si chiede un altro passo, e allora riprende da dov'era. `go` è quel passo, quando non c'è altro da
-chiedere. Senza, un simulatore che disegna con il processore ha tenuto una prova ad aspettare mezz'ora prima di girare il telefono, e un'altra volta non è riuscito a chiudere l'app. Se mentre è ferma cambia forma, la pagina può ridisegnarsi da sola: la prova conta quelle immagini come le prime della rotazione, e «prima» è quello che
+chiedere. Senza, un simulatore che disegna con il processore una volta non è riuscito a chiudere l'app. Se mentre è ferma cambia forma, la pagina può ridisegnarsi da sola: la prova conta quelle immagini come le prime della rotazione, e «prima» è quello che
 la pagina credeva quando si è fermata.
+
+A girarsi è la finestra dell'app, e non il telefono intero. XCTest sa girare anche quello, ma su un Mac senza scheda grafica la richiesta non è tornata per mezz'ora, e nessuno la può
+interrompere. Dalla finestra in poi la strada è la stessa: la pagina riceve la misura e i bordi nuovi come quando si gira il telefono in mano.
 
 | Parola d'ambiente | A chi | Che cosa vuol dire |
 | --- | --- | --- |

@@ -14,42 +14,42 @@ final class PlayTests: Outside {
     /// The main page, with the phone lying down and standing up again. By itself: while it asks the phone to turn a test cannot be interrupted, and if the phone does not, what comes afterwards would be lost.
     func testTurns() {
         if opened() { picture("1-menu-verticale") }
-        step("edges", "the edges of the main page, standing", within: 60)
-        turn("lying", "the main page") { XCUIDevice.shared.orientation = .landscapeLeft }
+        step("edges", "the edges of the main page, standing", within: 180)
+        turn("lying", "the main page", by: "lay")
         picture("2-menu-orizzontale")
-        step("edges", "the edges of the main page, lying", within: 60)
-        turn("standing", "the main page") { XCUIDevice.shared.orientation = .portrait }
+        step("edges", "the edges of the main page, lying", within: 180)
+        turn("standing", "the main page", by: "stand")
         picture("3-menu-di-nuovo-verticale")
-        step("faults", "at the end", within: 30)
+        step("faults", "at the end", within: 120)
     }
 
     func testPlays() {
         play()
-        step("faults", "at the end", within: 30)
+        step("faults", "at the end", within: 120)
     }
 
     private func play() {
         if opened(title: "01-titolo") { picture("02-menu") }
-        if step("career", "Carriera", within: 240) { picture("03-carriera") }
-        if step("shop", "Negozio", within: 240) { picture("04-negozio") }
+        if step("career", "Carriera", within: 300) { picture("03-carriera") }
+        if step("shop", "Negozio", within: 300) { picture("04-negozio") }
 
         guard step("fight", "the fight", within: 600) else { return } // what is seen for the first time has to be compiled, by the processor
         picture("05-incontro")
-        step("edges", "the edges of the fight, standing", within: 60)
-        step("punches", "ten seconds of it", within: 300)
+        step("edges", "the edges of the fight, standing", within: 180)
+        step("punches", "ten seconds of it", within: 420)
         picture("06-dopo-dieci-secondi")
-        turn("lying", "the fight") { XCUIDevice.shared.orientation = .landscapeLeft }
+        turn("lying", "the fight", by: "lay")
         picture("07-incontro-orizzontale")
-        step("edges", "the edges of the fight, lying", within: 60)
-        turn("standing", "the fight") { XCUIDevice.shared.orientation = .portrait }
+        step("edges", "the edges of the fight, lying", within: 180)
+        turn("standing", "the fight", by: "stand")
         picture("08-incontro-verticale")
 
         // Another app in front, and then back: as in OpeningTests, not with the Home button.
         phone("another app in front") { XCUIApplication(bundleIdentifier: "com.apple.Preferences").activate() }
         rest(3)
         XCTAssertNotEqual(app.state, .runningForeground, "the game has left the screen")
-        guard hear("here", "back from another app", within: 150, after: { app.activate() }) else { return }
-        step("pause", "the fight has waited", within: 60)
+        guard hear("here", "back from another app", within: 240, after: { app.activate() }) else { return }
+        step("pause", "the fight has waited", within: 180)
         picture("09-pausa")
         XCTAssertEqual(app.state, .runningForeground)
     }
@@ -58,13 +58,13 @@ final class PlayTests: Outside {
     private func opened(title: String? = nil) -> Bool {
         hear("hello", "opened", within: 900) { app.launch() }
         continueAfterFailure = true // from here on a shape that is wrong must not hide what comes after it: where the page does not agree with the glass it does not say so, and yet it is there. What cannot go on stops by itself
-        if step("title", "the title", within: 180), let title { picture(title) }
+        if step("title", "the title", within: 300), let title { picture(title) }
         return step("menu", "the main page", within: 300)
     }
 
     /// The phone turned over. If the picture does not take the new shape the test has failed; then the page is asked to measure again, which says what was wrong with it, and lets the rest be seen.
-    private func turn(_ name: String, _ what: String, _ act: () -> Void) {
-        phone("\(what) turned, \(name)", act)
-        if !step(name, "\(what) drawn, \(name)", within: 150) { step("mend", "\(what), measured again", within: 60) }
+    private func turn(_ name: String, _ what: String, by way: String) {
+        guard window(way, "\(what) turned, \(name)") else { return }
+        if !step(name, "\(what) drawn, \(name)", within: 240) { step("mend", "\(what), measured again", within: 120) }
     }
 }
