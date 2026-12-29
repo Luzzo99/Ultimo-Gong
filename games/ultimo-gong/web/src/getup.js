@@ -43,7 +43,7 @@ export class Getup {
    *  arm: the one that carries him. turn: how far he has to turn, meanwhile. */
   sort() {
     const { q } = this.r, up = v1.copy(UP).applyQuaternion(q.pelvis), head = turnOf(Math.atan2(up.x, up.z) - this.yaw), left = v2.copy(RIGHT).applyQuaternion(q.pelvis).y; this.face = v3.set(0, 0, 1).applyQuaternion(q.pelvis).y < 0;
-    this.toHead = head; this.toFeet = turnOf(head + PI); this.sit = Math.abs(this.toFeet) + (this.face ? 0.6 : 0) < Math.abs(head) + (this.face ? 0 : 0.3); this.turn = this.sit ? this.toFeet : head;
+    this.toHead = head; this.toFeet = turnOf(head + PI); this.sit = Math.abs(this.toFeet) + (this.face ? 0.6 : 0) < Math.abs(head) + (this.face ? 0 : 0.2); this.turn = this.sit ? this.toFeet : head;
     // The arm of the side that is already the lower one, of the side that he turns to, rather the one of the foot behind; and not where the ropes are.
     const out = (s) => { const a = this.yaw + this.toFeet, x = this.x + (side(s) * 0.5 * Math.cos(a) - 0.4 * Math.sin(a)) * this.k, z = this.z - (side(s) * 0.5 * Math.sin(a) + 0.4 * Math.cos(a)) * this.k; return Math.max(0, Math.abs(x) - ROPES, Math.abs(z) - ROPES) * 3; };
     const far = (s) => { const [x, z] = FLOOR.back.elbow.ar.at, a = this.yaw + this.toFeet, h = this.r.p['hand' + s], d = -side(s) * x; return Math.hypot(h.x - this.x - (d * side(s) * Math.cos(a) + z * Math.sin(a)) * this.k, h.z - this.z - (-d * side(s) * Math.sin(a) + z * Math.cos(a)) * this.k) / this.k; };
@@ -230,7 +230,7 @@ export class Getup {
   see(way, x, live) {
     const { p, q } = this.r, { pics } = way, F = this.pic, n = pics.length - 1, i = Math.min(n - 1, Math.floor((this.at = clamp(x, 0, n)))); this.on = way; this.mix(pics, i, this.at - i, F);
     if (live && x > n - S) { const k = ss((x - n) / S + 1), end = pics[n]; for (let j = 0; j < F.length; j++) F[j] += (live[j] - end[j]) * k; }
-    JOINTS.forEach((n, j) => { const i = j * 7; p[n].set(F[i], F[i + 1], F[i + 2]); this.get(F, i + 3, q[n]); }); return this;
+    JOINTS.forEach((n, j) => { const i = j * 7; p[n].set(F[i], F[i + 1], F[i + 2]); this.get(F, i + 3, q[n]); }); const w = way.W(this.at / S); for (const s of 'LR') { const h = p['hand' + s]; h.y += Math.max(0, this.under('hand' + s, h.y + this.fist(s, v1).y, this.thick(s), w)); } return this; // a glove that turns while it lies on the canvas stays on it
   }
 
   // ---- where he is on that way
