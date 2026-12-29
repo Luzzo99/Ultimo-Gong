@@ -63,7 +63,7 @@ const before = (save) => {
   window.requestAnimationFrame = (f) => (on ? Q.push(f) : R(f)); performance.now = () => (on ? now : N()); window.setTimeout = (f, ms = 0, ...a) => { if (!on) return ST(f, ms, ...a); T.push({ id: ++id, t: now + ms, f: () => f(...a) }); return id; }; window.clearTimeout = (i) => { const k = T.findIndex((x) => x.id === i); if (k >= 0) T.splice(k, 1); else CT(i); };
   window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(DAY + performance.now()); } static now() { return DAY + performance.now(); } };
   const due = () => { for (const x of T.filter((q) => q.t <= now)) { const k = T.indexOf(x); if (k >= 0) { T.splice(k, 1); x.f(); } } };
-  window.__own = (at) => { now = at || N() + 1e6; on = true; const g = window.gong, r = g.stage.render.bind(g.stage); g.stage.auto = false; g.stage.render = (...a) => { if (draw) r(...a); }; due(); };
+  window.__own = (at) => { now = at || N() + 1e6; on = true; const g = window.gong, r = g.stage.render.bind(g.stage); g.stage.auto = false; g.stage.render = (...a) => { if (draw || window.__see) r(...a); }; due(); };
   window.__run = async (sec, last = false) => { const hz = window.__hz || 60, n = Math.max(1, Math.round(sec * hz)); for (let i = 0; i < n; i++) { now += 1000 / hz; due(); draw = last && i === n - 1; window.__each?.(); for (const f of Q.splice(0)) f(now); if (window.__then) await window.__then(); if (i % 30 === 29) await new Promise((q) => { const c = new MessageChannel(); c.port1.onmessage = q; c.port2.postMessage(0); }); } if (last && window.gong.paused && window.gong.world) { draw = true; window.gong.world.render(); } draw = false; await new Promise((q) => ST(q, 0)); };
 };
 export const nap = (ms) => new Promise((r) => setTimeout(r, ms));
