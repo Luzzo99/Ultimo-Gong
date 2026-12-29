@@ -19,7 +19,7 @@ export class NetMatch extends Match {
     this.send = send;
     this.n = 0;            // number of the last order given
     this.sent = [];        // orders that the server has not said it has played: { n, k (tick), c }
-    this.shown = new Set(); // beginnings already seen here
+    this.shown = new Map(); // beginnings already seen here: which move each of them was
     this.heard = [];       // what the server says has happened, waiting to be shown
     this.picture = null;   // the server's last state, as it travels
     this.known = 0;        // and its clock, in ticks
@@ -54,10 +54,12 @@ export class NetMatch extends Match {
   // ---- time -------------------------------------------------------------------------------
   emit(ev, data) {
     if (this.replay || !FORETOLD.has(ev) || data.who !== 'p') return;
-    if (data.n !== undefined) this.shown.add(name(ev, data));
+    if (data.n !== undefined) { const k = name(ev, data), m = data.move || ''; if (this.shown.get(k) === m) data = { ...data, anew: true }; this.shown.set(k, m); } // anew: the server has put me back before it, and it begins again a moment later: it has been announced already
     super.emit(ev, data);
   }
   drain() { const out = this.heard.concat(super.drain()); this.heard = []; return out; }
+  /** Whether a beginning of mine has been told here already. A special move that turns out to have been another one is told again: the truth is the server's. */
+  seen(e) { const m = this.shown.get(name(e.ev, e)); return m !== undefined && (e.ev !== 'punch' || m === (e.move || '')); }
   /** The clock runs ahead of the server's by the time an order takes to reach it; a little more or less, a step at a time. */
   step() {
     if (this.paused || (this.phase !== 'fight' && this.phase !== 'count')) return;
@@ -70,7 +72,7 @@ export class NetMatch extends Match {
    *  played, slack: how early my orders arrive, ev }. */
   receive(msg) {
     if (msg.s) { this.picture = apply(msg.full ? null : this.picture, msg.s); this.correct(this.picture, msg.ack || 0, msg.slack); }
-    for (const e of msg.ev || []) if (!(e.who === 'p' && e.n !== undefined && this.shown.has(name(e.ev, e)))) this.heard.push(e);
+    for (const e of msg.ev || []) if (!(e.who === 'p' && e.n !== undefined && this.seen(e))) this.heard.push(e);
   }
   correct(state, ack, slack) {
     const now = this.ticks, was = [this.p, this.f].map((b) => ({ x: b.x + (b.ex || 0), z: b.z + (b.ez || 0), yaw: b.yaw + (b.eyaw || 0), act: b.act }));

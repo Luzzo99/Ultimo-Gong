@@ -63,9 +63,9 @@ export const RingApp = {
   /** The bell is near: nobody is announced any more, and the ring has its own music. */
   near() { this.announce(''); if (this.big) this.sound.music(this.songOf(this.card, this.foe), 0.4); },
   /** A special move starts: the call of its family, from the side where the hand is (he stands in front: his left is on the right), in the time that there is before it lands. The same whoever throws it, because it is a warning too, and lower when it is not mine. One that starts
-   *  while another of the same boxer is still heard takes its place. A finishing move, which is of both hands, says from the middle, and softly (k), which way it will end: its own sound is not heard before half a second. */
+   *  while another of the same boxer is still heard takes its place; one that a live fight makes begin again (anew, netmatch.js) has been called. A finishing move, which is of both hands, says from the middle, and softly (k), which way it will end: its own sound is not heard before half a second. */
   called(e, k = 1) {
-    const S = this.sound, me = e.who === 'p', way = !e.side ? 0 : (e.side === 'L') === me ? -1 : 1, [name, { pan, to = pan }] = moveCall(e.move), was = (this.calls ||= {}); S.drop(was[e.who]);
+    if (e.anew) return; const S = this.sound, me = e.who === 'p', way = !e.side ? 0 : (e.side === 'L') === me ? -1 : 1, [name, { pan, to = pan }] = moveCall(e.move), was = (this.calls ||= {}); S.drop(was[e.who]);
     was[e.who] = S.play(name, { v: (me ? 0.42 : 0.3) * k, pan: pan * way, to: to * way, room: 0.15, in: e.hit ? e.hit - 0.01 : 0 }); // the step in which it starts is of the punch already
   },
   /** A blow that lands, as it is heard. */

@@ -623,6 +623,7 @@ export class App {
   }
   gymEvent(e) {
     const h = this.hud, S = this.sound; if (this.gym.ring && e.ev !== 'judge' && e.ev !== 'end') { S.alone = true; this.fightEvent(e); S.alone = false; return; } // sparring sounds and feels as a fight does, with nobody to cheer
+    if (e.ev === 'punch' && e.move && !e.i) this.called(e); // where a special move is taught it is heard as in a fight
     if (e.ev === 'gong') { S.play('gong', { v: 1, exact: true, room: 0.35 }); this.buzz('heavy'); }
     if (e.ev === 'cut') S.ui('cut', { k: e.by ? 0.45 : 1 });
     if (e.ev === 'bank') S.ui('light', { i: e.i, n: 6 }); if (e.ev === 'bank' && e.i === 4) S.cheer(0.8);
@@ -806,8 +807,8 @@ export class App {
       case 'stun': if (!me && this.landed) h.pop(T.moves[this.landed].name, 'hot', C.stunF); else h.pop(me ? C.stunP : C.stunF, me ? 'bad' : 'hot'); S.cheer(0.9); this.buzz('heavy'); break;
       case 'gasp': if (me) { S.play('gasp', { v: 0.6 }); h.pop(C.gasp, 'bad sm'); if (learn) h.tip('tired'); } break;
       case 'grit': if (me) { S.play('ready', { v: 0.6 }); this.buzz('success'); h.tip('grit', 3); } break;
-      case 'special': h.hush(true); S.play('power', { v: 0.8, exact: true }); h.pop(T.special, 'hot', me ? T.hud.tapNow : ''); this.buzz('medium'); break;
-      case 'finisher': h.hush(true); S.play('power', { v: 0.8, exact: true }); this.called(e, 0.6); h.pop(T.finishers[e.move].name, me ? 'hot' : 'bad'); this.buzz('medium'); break;
+      case 'special': h.hush(true); if (!e.anew) S.play('power', { v: 0.8, exact: true }); h.pop(T.special, 'hot', me ? T.hud.tapNow : ''); this.buzz('medium'); break;
+      case 'finisher': h.hush(true); if (!e.anew) S.play('power', { v: 0.8, exact: true }); this.called(e, 0.6); h.pop(T.finishers[e.move].name, me ? 'hot' : 'bad'); this.buzz('medium'); break;
       case 'sealed': S.play('gong', { v: 0.35, r: 0.7, room: 0.5 }); S.muffle(true, true); S.target = 0.95; this.buzz('heavy'); break;
       case 'fizzle': S.play('swish', { v: 0.5, r: 0.7 }); if (me) h.pop(T.fizzle[e.why], 'bad sm'); break;
       case 'nospecial': if (me && (!this.shyT || performance.now() - this.shyT > 2500)) { this.shyT = performance.now(); h.pop(T.nospecial[e.why], 'bad sm'); } break;
