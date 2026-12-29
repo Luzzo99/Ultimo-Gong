@@ -9,7 +9,7 @@ import { make } from './poses.js';
 const PI = Math.PI, NEVER = 1e9, CORNER = 2.28; // metres from the middle, on both sides: a foot out of the place of the stool
 const BEND = 0.52, TAIL = 0.34; // how much of the last turn is already in the line he walks on (radians); how far from its end that is straight again (metres on a body of 1.80 m)
 const FILL = 0.5; // of the light that comes from all around in a fight, how much finds him when the lens is near: without it what his own arms shade is a hole in him
-const TONE = 0.12; // how much of its light a lamp must get back from a face for a phone to show it by day: a skin that gives back less has a small light of its own, as strong as what is missing. A stronger lamp would be on all of him, and white trunks burn
+const TONE = 0.12; // how much of its light a lamp must get back from a face for a phone to show it by day: a skin that gives back less has a small light of its own, the stronger the more is missing. A stronger lamp would be on all of him, and white trunks burn
 const STRIDE = 0.82; // his longest step, in lengths of his leg: with a longer one the hips sink between the two feet and spring up again when the one behind leaves the floor
 const BODY = [...NOFEET, ...part(['pel', 3])], HEELS = part(['heeL', 2], ['heeR', 2]), t1 = V(), t2 = V();
 /** Both gloves over his head, for the people: close enough together for a phone held upright; the upper arms not far over the level of the shoulders, which go up with them, or they would seem stuck on beside his neck. */
@@ -117,8 +117,9 @@ export class Entrance {
   shoot(t, w, e) {
     if (this.big) return t < BIG.p ? this.walk('f', t / BIG.p, w, e) : t < BIG.face ? this.walk('p', (t - BIG.p) / (BIG.face - BIG.p), w, e) : t < BIG.other ? this.face('f', (t - BIG.face) / (BIG.other - BIG.face), w, e) : this.face('p', (t - BIG.other) / (BIG.ready - BIG.other), w, e);
     if (t > NIGHT.fly) return this.face('f', (t - NIGHT.fly) / (NIGHT.ready - NIGHT.fly), w, e);
-    // From above the crowd down behind the player. On a tall screen it starts over his corner: from the side the two of them would be out of the picture.
-    const u = ss(t / NIGHT.fly), a = lerp(lerp(1.02, 2.5, w), lerp(0.21, 0.35, w), u), r = lerp(lerp(9.8, 8.2, w), lerp(3.85, 3.1, w), u); t1.set(Math.sin(a) * r, lerp(lerp(5.2, 5.4, w), lerp(1.85, 1.75, w), u), Math.cos(a) * r);
+    // From above the crowd down behind the player. On a tall screen it starts over his corner: from the side the two of them would be out of the picture. One start or the other, and none between them: from there a
+    // column of the market would pass before the lens.
+    const u = ss(t / NIGHT.fly), wide = w >= 0.5, a = lerp(wide ? 2.5 : 1.02, lerp(0.21, 0.35, w), u), r = lerp(wide ? 8.2 : 9.8, lerp(3.85, 3.1, w), u); t1.set(Math.sin(a) * r, lerp(lerp(5.2, 5.4, w), lerp(1.85, 1.75, w), u), Math.cos(a) * r);
     t2.set(lerp(lerp(0.5, 0, w), 0, u), lerp(lerp(0, 1.6, w), lerp(1.12, 1.15, w), u), lerp(lerp(0.7, 0, w), lerp(-1.0, -1.1, w), u)); e.aim(t1, t2, lerp(lerp(54, 58, w), lerp(52, 38, w), u)); e.cut(); return 'flight';
   }
   /** From the middle of the ring, low, as on television: he comes towards the lens and it gives way before him, always more than two steps away. It ends in front of his place: for whoever is in guard at the height
@@ -129,9 +130,10 @@ export class Entrance {
     t2.set(B.x - dz * o, lerp(lerp(0.96, 1.06, w), up ? lerp(1.40, 1.50, w) : 1.32, v) * k, B.z + dx * o); e.aim(t1, t2, lerp(lerp(48, 44, w), up ? lerp(50, 42, w) : lerp(42, 33, w), v)); this.light(act.r, v); return 'walk ' + who;
   }
   /** A face from near, over his gloves and from the side of the rear one: from the other the lead glove would be in the way. The second face is seen from the same side of the ring as the first, or two who look at each
-   *  other would both look the same way: if that is the side of his lead glove, less from the side and more from above. On a wide screen each keeps to his half, where the name of the other one is not. */
+   *  other would both look the same way: if that is the side of his lead glove, less from the side and more from above. On a wide screen each keeps to his half, where the name of the other one is not,
+   *  and the lens goes straight to him instead of turning to his front: what is behind him, the board of the hall with his name, stays in the picture. */
   face(who, q, w, e) {
-    const act = this[who], { r } = act, h = r.rig.anchor.head, y = act.spot.to.yaw, n = Math.sin(y), c = Math.cos(y), s = who === 'p' ? this.f.r.g : -r.g, lead = s === r.g, x = s * lerp(lead ? 0.50 : 0.62, 0.30, q), d = lerp(1.75, 1.45, q); t1.set(h.x + x * c + d * n, h.y + lerp(-0.03, 0.02, q) + (lead ? 0.10 : 0), h.z - x * n + d * c); const dx = h.x - t1.x, dz = h.z - t1.z, o = ((who === 'p' ? -0.16 : 0.16) * w) / Math.hypot(dx, dz); t2.set(h.x - dz * o, h.y - lerp(0.15, 0.10, w), h.z + dx * o); e.aim(t1, t2, lerp(38, 30, w));
+    const act = this[who], { r } = act, h = r.rig.anchor.head, y = act.spot.to.yaw, n = Math.sin(y), c = Math.cos(y), s = who === 'p' ? this.f.r.g : -r.g, lead = s === r.g, X = lead ? 0.50 : 0.62, Y = lead ? 0.07 : -0.03, on = Math.min(1, w * 1.5), x = s * lerp(X, lerp(0.30, X * 0.83, on), q), d = lerp(1.75, 1.45, q); t1.set(h.x + x * c + d * n, h.y + lerp(Y, lerp(Y + 0.05, (Y + 0.10) * 0.83 - 0.10, on), q), h.z - x * n + d * c); const dx = h.x - t1.x, dz = h.z - t1.z, o = ((who === 'p' ? -0.16 : 0.16) * on) / Math.hypot(dx, dz); t2.set(h.x - dz * o, h.y - lerp(0.15, 0.10, w), h.z + dx * o); e.aim(t1, t2, lerp(38, 30, w));
     if (this.big) this.light(r, 1, -s); return 'face ' + who;
   }
   /** The lamp is on him, from over the shoulder of the camera. near: how near the lens is, 0 to 1; side: over which shoulder, 1 the right one: where his face looks. A very dark skin gives back a tenth of

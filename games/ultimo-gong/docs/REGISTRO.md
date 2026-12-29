@@ -159,9 +159,9 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   `tools/store_shots.mjs` fa da solo le immagini con una carriera preparata e ne controlla le misure: quelle vere si fanno sulla versione
   finale, e nel progetto oggi non ce n'è nessuna. Accanto scrive da quale versione del gioco vengono, e `tools/ready.mjs` avvisa se non è più quella. L'icona da 512 punti a 32 bit esce da `tools/build_icons.py`.
 - **Crediti e licenze**: pagina nuova nelle Impostazioni, con il testo intero delle licenze che lo chiedono; dentro un'app ci sono anche
-  le sue librerie, per ora solo il nome: dalla prossima volta che costruiscono un'app, le macchine di GitHub leggono la licenza di ognuna e la
-  dicono, e `tools/app_licences.mjs` la porta nella pagina. Provato con pacchetti finti, con librerie libere vere e con i file veri dei
-  pacchetti per iPhone, non ancora con quelle di Google per Android. Il mappamondo non portava la nota del suo autore: ora sì. Quello che da qui non si può provare è in
+  le sue librerie, per Android ognuna con la sua licenza e per iPhone ancora solo il nome: quando costruiscono un'app, le macchine di GitHub leggono la licenza di ognuna e la dicono, e
+  `tools/app_licences.mjs` la porta nella pagina. La prima risposta vera è del 29 dicembre, per Android: 123 librerie, e a nessuna manca la
+  licenza. Il mappamondo non portava la nota del suo autore: ora sì. Quello che da qui non si può provare è in
   fondo a [CREDITS.md](../CREDITS.md). Due punti di quell'elenco sono chiusi. Le due immagini delle sale della Vetrina sono fotografie del gioco,
   confrontate con quelle di partenza: mostrano i pugili di prima e vanno rifatte prima di accendere la Vetrina. Il carattere Bowlby One, che ha solo
   le lettere latine e quindi per la sua licenza non può chiamarsi così, si chiama Oath Block: il disegno non cambia di un punto.
@@ -175,10 +175,37 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
     rifatto a chi vinceva la semifinale e poi si arrendeva, ogni sera.
   - Chi aveva già finito la carriera lo trova aperto e non perde niente. Il premio per una stagione vinta prima resta suo.
   - In tutti e otto, un torneo lasciato a metà è la prossima cosa da fare. Prima il pulsante della carriera poteva mandare a un'altra tappa, e chi
-    lo seguiva perdeva la finale.
-  - Sui telefoni più stretti, anche tenuti in orizzontale, i nomi lunghi non sono più tagliati: nei tabelloni, nelle divisioni e nella riga del
-    prossimo incontro.
-  - Prove: `tests/lastcup.test.mjs`. Vedi [fase 8](FASE-8.md#lultimo-torneo).
+    lo seguiva perdeva la finale. Vale anche per «Tre di fila», la sfida speciale con tre avversari: nessuno la propone, ma una volta
+    cominciata il pulsante la porta avanti.
+  - Sui telefoni più stretti, anche tenuti in orizzontale, i nomi lunghi non sono più tagliati: nei tabelloni, nelle divisioni, nella
+    prima pagina e nella riga del prossimo incontro. In orizzontale si leggono fino in fondo anche i consigli di Ada prima di un incontro: i più
+    lunghi finivano sotto il menu. E il nome del gioco, nella prima pagina, si vede intero: il menu ne copriva metà.
+  - Prove: `tests/lastcup.test.mjs`, e per le misure delle pagine `tests/pages.test.mjs`. Vedi [fase 8](FASE-8.md#lultimo-torneo).
+- **Telefoni Android veri, prestati da Google**: la copia di prova per Android sa giocare da sola quando glielo chiede Firebase Test Lab, per avere finalmente immagini al
+  secondo, memoria, tempi di apertura e temperatura su telefoni di forza diversa (capitolo 18 del tuo documento). Tre prove: un incontro, la sala
+  più pesante, dieci minuti di fila. Scrive una pagina in italiano da mandarci e rimette a posto la carriera di chi gioca su quel telefono. Conta solo le immagini
+  disegnate davvero, e se il gioco si arrende riporta le parole che ha lasciato sullo schermo. Nella copia per il negozio non
+  c'è niente di tutto questo: GitHub lo cerca in ogni pacchetto, anche nel codice. Il conto è gratuito, senza carta, e lo apri tu: i passi sono in [TELEFONI-VERI.md](TELEFONI-VERI.md).
+  **Nessun telefono l'ha ancora fatta, né vero né simulato**: i pollici sono stati provati nel gioco vero dentro Chromium, il resto con un Android finto. Google
+  ha scritto che Test Lab chiude il 30 settembre 2027. Prove: `tests/loop.test.mjs`, `tests/android.test.mjs` e quelle dell'app.
+- **Un aggiornamento fatto davvero, con la carriera dentro**: finora una prova metteva un salvataggio vecchio al suo posto e l'app nuova lo
+  leggeva, ma nessuno aveva mai installato la nuova sopra la vecchia. Ora GitHub costruisce anche la prima app data da provare, quella del 28
+  dicembre, e su un telefono finto ci gioca dalle sue pagine: un pugile, un incontro, un acquisto, un'opzione, la domanda sull'età. Poi ci mette
+  sopra quella di adesso e controlla che l'app legga il suo file, che non manchi niente del salvataggio, che l'età non venga chiesta di nuovo e che un altro incontro cominci
+  (capitolo 17 del tuo documento). **Il primo giro su GitHub deve ancora esserci**: qui è stata provata tutta la strada con le pagine vere delle
+  due versioni, una dopo l'altra sulla stessa memoria, dentro Chromium e con un Android finto. Anche con guasti messi apposta: chiave diversa,
+  dati spariti, monete cambiate, risposta sull'età persa, app che si chiude da sola. Ogni volta ha detto quale. Prove: `tests/update.test.mjs`.
+- **Android, le prove che mancavano prima del negozio**. **Su GitHub nessuna delle quattro è ancora mai partita**, e qui non ci sono né Android né un telefono finto:
+  - Il pacchetto del negozio, aperto. Quello che si carica (`.aab`) non arriva a nessun telefono: il negozio ne tira fuori le app. Finora la copia accorciata
+    che si apriva nasceva da un'altra strada; adesso esce da un pacchetto fatto come quello, e il riassunto dice quanto pesa e quanto ne scarica un telefono. Circa 20 MB tutti e due,
+    misurati qui con lo strumento di Google su un pacchetto fatto con la nostra copia di prova. **Nessun telefono, nemmeno finto, ha ancora aperto l'app che ne esce.**
+  - Un telefono con poca memoria. Un terzo telefono finto, con Android 14 e 2 GB, fa la stessa strada di quello grande, e dice se per fare posto toglie la pagina
+    del gioco e se poi torna. Se è rosso, la copia per il tuo telefono esce lo stesso. **Se il gioco in 2 GB ci stia, non lo sa ancora nessuno.**
+  - Le pagine di memoria da 16 KB: dal 1° febbraio 2027 Google Play rifiuta gli aggiornamenti che non vanno bene per i telefoni che le usano. Il gioco ha una sola libreria di quel tipo, e
+    va bene. Il controllo è stato provato sull'app vera e su copie guastate apposta, e si rifà a ogni costruzione.
+  - Quando a fermarsi è tutto il telefono finto. Una volta l'aveva fermato un nostro disegno, quindi non vale più come scusa: la prova se ne accorge in tre minuti (allora ce ne mise
+    venticinque), scrive che cosa faceva la scheda grafica finta, si rifà su un altro telefono e resta rossa in ogni caso. **Vista solo contro comandi finti**, con i registri veri dei giri di prima.
+  - Che cosa si prova su quale telefono, e che cosa resta fuori: [android/README.md](../android/README.md#su-quali-telefoni-e-che-cosa-resta-fuori). Prove: `tests/android.test.mjs`.
 - **Senza comprare niente**: i 42 incontri che servono per arrivare all'ultimo li vince tutti, entro sei tentativi, un giocatore automatico di
   bravura normale senza niente addosso (`tests/deck.test.mjs`). Prima la prova si fermava al titolo mondiale e gli lasciava l'attrezzatura.
 
@@ -199,10 +226,19 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 
 ## Provato
 
-- 1479 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
-- `.github/workflows/oath-tests.yml` farà girare le stesse prove su una macchina pulita di GitHub, a ogni push sul ramo di lavoro. Lì non è ancora mai partito. L'abbiamo provato qui, su
-  un'imitazione: una copia nuova con un solo commit, un utente senza privilegi, la sua cartella vuota, niente rete durante le prove. 87 file, tutte le prove passate, nessuna saltata.
-- Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
+- 1534 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- Le stesse prove girano su una macchina pulita di GitHub a ogni invio sul ramo di lavoro (`.github/workflows/oath-tests.yml`): la prima volta il 29 dicembre, sempre
+  riuscite. Prima ancora, qui, su un'imitazione: una copia nuova, un utente senza privilegi, niente rete.
+- **Tre carriere intere**, dal primo giorno all'ultimo incontro, giocate da un giocatore automatico sulle macchine di GitHub (`tests/whole.mjs`,
+  `.github/workflows/oath-whole.yml`): in verticale, in orizzontale e nel motore di Safari. 95 incontri ciascuna, 95 vinti, 13 palazzetti, 62 avversari, nessun
+  errore del gioco. Il gioco è stato chiuso e riaperto ogni venti incontri, e due volte nel mezzo di un incontro. La memoria non cresce da un incontro all'altro.
+  Una è andata avanti fino ad aver vinto tutti gli 82 incontri diversi che ci sono. Chi gioca è un programma bravo: non dice niente su quanto è difficile.
+- **Tutte le pagine aperte e toccate a sei misure di schermo**, dal telefono più piccolo al tablet, e in due anche nel motore di Safari
+  (`.github/workflows/oath-look.yml`). Le dita sono simulate dal browser. Ha trovato difetti veri sui telefoni più piccoli girati di traverso: dalla carriera non si
+  arrivava alle divisioni, le ricompense e una riga del negozio uscivano dal vetro. Corretti.
+- **Tornare indietro**: una carriera nuova con 79 incontri, 31 oggetti e 1105 gemme, aperta con la versione che era sul sito il 28 dicembre, due incontri giocati lì,
+  e di nuovo in questa: al suo posto c'era tutto. Con la versione di prima non si vedono le tappe, le gemme e gli oggetti nuovi, ma non si perdono.
+- Prima di unire la grafica nuova: pezzi di carriera giocati da un giocatore automatico, con i tocchi del browser, in Chromium (390x844 e 844x390): carriera
   nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
   chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel
   motore di Safari su Linux, con tocchi simulati. Le gemme della rialzata erano state messe in borsa dalla prova. Mai su un telefono vero.
@@ -214,14 +250,15 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   Un incontro dal vivo contro un secondo telefono finto, fino al KO: della carriera non compare e non cambia niente.
 - Dopo le correzioni dei due controlli e l'unione con le parti di prima, in Chromium, in verticale, in orizzontale e su uno schermo piccolo (320x568): le Monete che
   arrivano sulla prima pagina, e due telefoni finti con la linea che cade, le note, le pagine aperte, le parole dei colpi e il telefono girato. La linea che cade
-  proprio mentre uno si rialza, cade o finisce l'angolo è provata col ring vero, senza disegnarlo. Mai con due telefoni veri.
+  proprio mentre uno si rialza, o quando comincia o finisce l'angolo, è provata anche lì, in verticale; e così chi va giù con la linea caduta e ritrova il suo conto.
+  Il conto fino a dieci e la pagina ricaricata durante il conto sono provati col ring vero, senza disegnarlo. Mai con due telefoni veri.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
 - I pulsanti del gioco premuti da prove automatiche in Chrome (711 pressioni, in verticale e in orizzontale): nessun errore.
 - Passaggio dalla versione precedente a questa e uso senza rete dell'equipaggiamento: carriera conservata.
 - Pagine nuove, percorso di carriera, schede, esperienza, i quattro allenamenti nuovi e l'equipaggiamento nel motore di
   Safari (non su un iPhone vero).
-- Android e PC: solo avvio e combattimento, con dispositivi simulati.
+- Android: l'app intera su telefoni simulati (vedi [Android](../android/README.md)). PC: solo avvio e combattimento.
 
 ## Ultimi ritocchi alla grafica, 28 dicembre 2026 (online)
 
@@ -334,6 +371,10 @@ Un controllo fatto con due pagine vere e con un telefono modificato ha trovato d
 (`tests/caught.test.mjs` è nuova):
 
 - quello che si dice mentre la linea è giù (rivincita, scelta all'angolo, ring pronto) non va più perso, e chi torna vede lo stesso momento dell'amico;
+- incontri giocati a caso, con le linee che cadono e le pagine ricaricate nei momenti più strani, hanno trovato altri quattro guasti, corretti. Se la linea cadeva a
+  tutti e due quasi insieme, uno poteva restare fermo ad aspettare l'altro, che era già tornato e intanto lo colpiva. Chi aveva la linea giù mentre l'ospite se ne
+  andava non lo sapeva. I secondi dell'angolo correvano per chi restava. La scena del conteggio poteva restare a incontro ripreso, o all'angolo;
+- quegli incontri a caso adesso sono una prova del gioco, `tests/storm.test.mjs`: sei serate a ogni giro, e quante se ne vogliono con `STORM=1-200`;
 - la nota sull'amico che manca non copre più la pausa e la domanda; chi viene messo giù con una pagina aperta la vede chiudersi;
 - le parole di un colpo vanno all'angolo giusto;
 - quattro modi di barare chiusi: guardia alzata e abbassata senza sosta, rialzata a raffica, pugni cambiati a metà, messaggi ripetuti. Vedi [prova di rete](OATH-RETE.md);
@@ -354,7 +395,6 @@ va acceso qualche giorno dopo la versione nuova.
   correzione è scritta (`a1704a6`) ma mai provata: in sedici tentativi GitHub non ha dato un Mac. Quella per Android le ha passate
   l'ultima volta il 28 (`93bb5a8`), prima della grafica e delle pagine nuove. Controller provati solo simulati.
 - Nessun annuncio è mai comparso su un telefono, neanche simulato e neanche di prova: le prove rispondono «meno di 14 anni».
-- In carriera un prezzo in gemme non dice quanto vale in euro se il telefono non ha ancora un profilo online: vedi [NEGOZI.md](NEGOZI.md), passo 9.
 - Un'età toccata per sbaglio nell'app non si può correggere: vedi [NEGOZI.md](NEGOZI.md), «Decisioni che restano tue».
 
 ## Prossimi interventi

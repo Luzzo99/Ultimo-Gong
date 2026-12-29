@@ -11,11 +11,11 @@ import path from 'node:path';
 import { header, IMAGES, off, TAKEN, version } from './store_rules.mjs';
 import { browse, far, nap, serve, stale, visit } from './shoot.mjs';
 
-/** How each moment is reached. G: what the tool can do in the page, see visit() in shoot.mjs. save: what is different in the career. query: how the page is opened, see koVideo. */
+/** How each moment is reached. G: what the tool can do in the page, see visit() in shoot.mjs. save: what is different in the career. query: how the page is opened, see koVideo. hush: the words that were called out must be gone, and they go away with the true time, not with the one moved by hand. */
 const ko = async (G) => { await G.fight('specchio'); await G.ring({ round: 3, time: 22, p: 0.1, f: 0.3 }); await G.ev(() => { const m = window.gong.bout.match; m.knockdown(m.p, { type: 'hook', side: 'L', power: 1 }, false); }); await G.until('the page after the count', () => window.gong.mode === 'ko' && !!document.querySelector('#ui .ko'), 30); await G.run(1.2); };
 const SHOTS = {
   hook: { go: async (G) => { await G.fight('specchio'); await G.ring({ round: 2, time: 41, p: 0.78, f: 0.55, grit: 62 }); await G.punch('hook', 'L', 1.2); await G.run(0.06); } },
-  finisher: { go: async (G) => { await G.fight('specchio'); await G.ring({ round: 3, time: 18, p: 0.46, f: 0.2, grit: 100 }); await G.ev(() => { const m = window.gong.bout.match; m.f.stun = 1.4; m.special(); }); await G.until('the second blow', () => window.gong.bout.match.p.act?.next >= 2, 6, 1 / 60); await G.run(0.05); } },
+  finisher: { hush: true, go: async (G) => { await G.fight('specchio'); await G.ring({ round: 3, time: 18, p: 0.46, f: 0.2, grit: 100 }); await G.ev(() => { const m = window.gong.bout.match; m.stand(1.12, -1.2, 0, 1.57); m.f.stun = 1.4; m.special(); }); await G.until('the second blow', () => window.gong.bout.match.p.act?.next >= 2, 6, 1 / 60); } }, // from this place the camera sees both of them whole, and always in the same way
   count: { go: async (G) => { await G.fight('specchio'); await G.ring({ round: 2, time: 33, p: 0.7, f: 0.1 }); await G.ev(() => { const m = window.gong.bout.match; m.knockdown(m.f, { type: 'hook', side: 'R', power: 1 }, true, 9); }); await G.until('six', () => window.gong.bout.match.count?.n >= 6); await G.run(0.2); } },
   corner: { go: async (G) => { await G.fight('specchio'); await G.ring({ round: 1, time: 0.1, p: 0.62, f: 0.7, tired: 0.5 }); await G.until('the corner', () => window.gong.mode === 'corner'); await G.run(1.5); } },
   ko: { go: ko }, // up again with gems, or give up: what every version has
@@ -53,7 +53,7 @@ const sign = (file, v) => { const at = path.join(out, TAKEN); let l = {}; try { 
 async function take(k, id, file) {
   const K = KINDS[k], S = SHOTS[id], t = Date.now(), v = await visit(browser, at, { ...K, ...S, fail: (m) => { console.error(`${k} ${id}: ${m}`); over(1); } }), { G, p } = v;
   try {
-    await v.open(); await S.go(G); await nap(700); await G.run(1 / 60, true); fs.mkdirSync(path.dirname(file), { recursive: true }); await p.screenshot({ path: file, type: 'png' });
+    await v.open(); await S.go(G); for (let i = 0; S.hush && i < 60 && await G.ev(() => [...document.querySelectorAll('.pop, .shout, .sig')].some((e) => +getComputedStyle(e).opacity > 0.01)); i++) await nap(200); await nap(700); await G.run(1 / 60, true); fs.mkdirSync(path.dirname(file), { recursive: true }); await p.screenshot({ path: file, type: 'png', timeout: 240000 });
     const q = header(fs.readFileSync(file)), why = off(q, IMAGES[k]); if (why) bad++; sign(file, version(await G.ev(async () => (await fetch('src/version.js')).text()))); console.log(`${why ? 'NO  ' : 'ok  '}${path.relative(process.cwd(), file)}  ${id}, ${q.w}x${q.h}, ${Math.round(q.bytes / 1024)} KB, ${((Date.now() - t) / 1000).toFixed(1)} s${why ? `: ${why}` : ''}`);
   } catch (e) { bad++; console.error(`NO  ${k} ${id}: ${e.message.split('\n')[0]}`); } finally { await v.close(); }
 }

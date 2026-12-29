@@ -17,7 +17,7 @@ const CORNER = 15, LATE = 1.5; // seconds that the server waits in the corner, a
 const AT_ONCE = 10000, IN_ALL = 20000; // ms that a phone may be missing in a fight, at a time and in the whole of it: server/room.js decides, here they are only told
 // The place that he has in a challenge: { code, token, create, on, shut, at }. It is for a page loaded again, an app closed and opened, or put away by the phone while he was sending the invitation from another one. Only this phone has it, it is never
 // shown nor sent to anybody but the server, and it goes when the challenge is over. on: a fight is going on; shut: that page has been left; at: the last time that it was in use. KEPT: as long as the server keeps it, in a fight and outside.
-const SEAT = 'oath-seat', KEPT = { on: 90000, off: 600000 }, NOTED = 2000, BUSY = 5000, WARM = 25000, DRAWERS = ['sessionStorage', 'localStorage'];
+const SEAT = 'oath-seat', KEPT = { on: 90000, off: 600000 }, NOTED = 2000, TICK = 250, BUSY = 5000, WARM = 25000, DRAWERS = ['sessionStorage', 'localStorage'];
 const drawer = (k) => { try { return globalThis[k] || null; } catch { return null; } };
 
 const nickOf = (id) => (OWN.includes(id) ? T.names[id] : foeById(id).nick);
@@ -104,7 +104,7 @@ export class Friend {
     this.app.mode = 'menu'; this.app.veil(true); this.show();
     const hear = { on: (m) => this.heard(m), end: (why) => this.ended(why), cut: (on) => this.cut(on) }, first = this.first; this.first = null;
     if (first) Object.assign(this.line, hear); else this.line = new Line({ url: serverUrl(), code, token, load: !!token, hello: { create, boxer: me.boxer, name: me.name, gear: me.gear }, ...hear });
-    clearInterval(this.ticker); this.ticker = setInterval(() => this.tick(), 250); for (const m of first || []) if (m.t === 'lost') this.ended(m.why); else this.heard(m);
+    clearInterval(this.ticker); this.ticker = setInterval(() => this.tick(), TICK); for (const m of first || []) if (m.t === 'lost') this.ended(m.why); else this.heard(m);
   }
   /** The page that waits for the other one. */
   show() { const S = this.s; if (S && (S.phase === 'joining' || S.phase === 'lobby')) this.app.ui.lobby({ code: S.code, connecting: S.phase === 'joining', create: S.create }); }
@@ -113,12 +113,12 @@ export class Friend {
     switch (m.t) {
       case 'hi': this.keep(); if (S.phase === 'joining') { S.phase = 'lobby'; this.line.pace(false); this.show(); } else this.repeat(); break;
       case 'go': if (!(m.resume && S.match && S.n === m.n)) { if (m.over) this.missed(m); else this.go(m); } break;
-      case 's': if (S.match) { S.match.receive(m); if (m.full && S.on) { S.have = m.left; this.level(); } if (m.ev?.some((e) => e.ev === 'over' && e.how === 'ABBANDONO')) this.over(); } break;
+      case 's': if (S.match) { S.match.receive(m); if (m.full && S.on) { this.sits(m.left); this.level(); } if (m.ev?.some((e) => e.ev === 'over' && e.how === 'ABBANDONO')) this.over(); } break;
       case 'pong': if (S.match && this.line.rtt !== null) S.match.rtt = this.line.rtt; break;
-      case 'wait': Object.assign(S, { away: m.on ? performance.now() + (m.ms || 0) : 0, why: m.why || '', all: m.all ?? null }); this.freeze(); break;
+      case 'wait': Object.assign(S, { away: m.on ? performance.now() + (m.ms || 0) : 0, why: m.why || '', all: m.all ?? null }); this.sits(m.left); this.freeze(); break;
       case 'back': S.rest = m.all; if (S.phase === 'fight') this.app.hud.hint(T.net.backIn(Math.round(m.all / 1000)), 4500); break;
       case 'end': this.told(m); break;
-      case 'gone': this.gone(m.wait); break;
+      case 'gone': if (S.them || !m.wait) this.gone(m.wait); break;
       case 'chose': S.chose = true; if (S.phase === 'corner') this.corner(true); break;
       case 'again': S.theirs = true; if (S.phase === 'result') this.result(); break;
     }
@@ -176,19 +176,23 @@ export class Friend {
   level() {
     const S = this.s, a = this.app, B = a.bout, m = S.match, c = m.count; if (!B || (S.phase !== 'fight' && S.phase !== 'corner')) return;
     if (m.phase !== 'break' && (S.phase === 'corner' || (S.quiet && m.phase !== 'ready'))) this.bell();
-    if (m.phase === 'break') { if (S.phase === 'fight') a.corner(); else if (S.have !== undefined) S.ends = performance.now() + S.have; return; }
-    const lies = B.a.fall ? 'p' : B.b.fall ? 'f' : '', who = m.phase === 'count' && !c.up ? c.who : ''; if (lies === who || !['fight', 'count'].includes(m.phase)) return;
-    B.again(); a.hud.number(0); a.hud.rise(who === 'p' && !c.tko); a.sound.muffle(!!who, who === 'f'); if (!who) return; a.sound.target = 0.25; a.input.release(); if (who === 'p' && a.sheet) a.resume();
+    const down = (x) => x.fall && !x.fall.up, lies = down(B.a) ? 'p' : down(B.b) ? 'f' : '', count = m.phase === 'count', who = count && !c.up ? c.who : '';
+    if ((count || m.phase === 'fight' || m.phase === 'break') && (lies !== who || (!count && B.cine?.k === 'down'))) { // the last: he has got up on this glass too, and the picture is still that of the count
+      B.again(); a.hud.number(0); a.hud.rise(who === 'p' && !c.tko); a.sound.muffle(!!who, who === 'f'); if (who) { a.sound.target = 0.25; a.input.release(); if (who === 'p' && a.sheet) a.resume(); }
+    }
+    if (m.phase === 'break' && S.phase === 'fight') a.corner();
   }
+  /** What is left of the corner, in ms, as the server says: also before its page is there. */
+  sits(ms) { const S = this.s; if (ms === undefined) return; S.till = performance.now() + ms; if (S.phase === 'corner') S.ends = S.till; }
   bell() {
     const S = this.s; if (!S) return;
-    S.chose = S.quiet = false; S.have = undefined; this.app.hud.hush();
+    S.chose = S.quiet = false; S.till = undefined; this.app.hud.hush();
     if (S.phase === 'corner') { S.phase = 'fight'; this.app.leaveCorner(S.choice || 'water'); }
   }
   /** Between rounds. redraw: the same corner, with something new to say. */
   corner(redraw = false) {
     const S = this.s; if (!S) return;
-    if (!redraw) { S.phase = 'corner'; S.choice = ''; S.ends = performance.now() + (S.have ?? (CORNER - LATE) * 1000); }
+    if (!redraw) { S.phase = 'corner'; S.choice = ''; S.ends = S.till ?? performance.now() + (CORNER - LATE) * 1000; }
     this.app.ui.netCorner(S.match, { name: this.theirName, choice: S.choice, chose: S.chose, left: this.seconds(S.ends) });
   }
   choose(v) {
@@ -224,7 +228,7 @@ export class Friend {
   tick() {
     const S = this.s; if (!S) return;
     if (S.away || S.cut) this.note(); if (this.line && Date.now() - S.noted > NOTED) this.keep();
-    if (S.phase === 'corner') { const e = this.app.ui.root.querySelector('.netleft'); if (e) e.textContent = this.seconds(S.ends); }
+    if (S.phase === 'corner') { if (S.away || S.cut) S.ends += TICK; /* they stand still too */ const e = this.app.ui.root.querySelector('.netleft'); if (e) e.textContent = this.seconds(S.ends); }
     const hud = this.app.hud.root;
     if (!this.line || this.line.rtt === null || !hud.querySelector('.bars')) return;
     if (!this.pingEl || this.pingEl.parentNode !== hud) { this.pingEl = document.createElement('div'); this.pingEl.className = 'ping'; hud.append(this.pingEl); }

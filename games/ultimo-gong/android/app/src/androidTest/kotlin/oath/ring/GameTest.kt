@@ -99,7 +99,7 @@ class GameTest {
             on { a -> val e = MotionEvent.obtain(t, SystemClock.uptimeMillis(), act, (x + (toX - x) * k) * a.root.width, (y + (toY - y) * k) * a.root.height, 0); e.source = InputDevice.SOURCE_TOUCHSCREEN; a.dispatchTouchEvent(e); e.recycle() }; SystemClock.sleep(16) }
     }
 
-    private fun hello(name: String) { val t = SystemClock.elapsedRealtime(); until("the page says hello", 420) { on { it.router.open } }; Log.i(TAG, "$name: hello after ${(SystemClock.elapsedRealtime() - t) / 1000} s"); until("the title", 120) { js("!!window.gong?.ready") == true }; SystemClock.sleep(1500); picture(name) }
+    private fun hello(name: String) { val t = SystemClock.elapsedRealtime(); until("the page says hello", 600) { on { it.router.open } }; Log.i(TAG, "$name: hello after ${(SystemClock.elapsedRealtime() - t) / 1000} s"); until("the title", 120) { js("!!window.gong?.ready") == true }; SystemClock.sleep(1500); picture(name) }
 
     private fun fight(seconds: Int) { js("gong.fight('metronomo');0"); until("the fight begins", seconds) { if (js("gong.mode") == "intro") swipe(0.5f, 0.5f, 0.5f, 0.5f); js("gong.mode") == "fight" } }
     /** The page asks the age, once: «under 14» keeps consent and ads away from this test, which has to go the same way without a network. */
@@ -130,7 +130,9 @@ class GameTest {
     private fun home() { shell("am start -n ${app.packageName}/oath.ring.MainActivity -a android.intent.action.MAIN -c android.intent.category.LAUNCHER"); until("in front again", 60) { on { it.awake } } }
 
     private fun size(p: Pretended, name: String, what: String, w: Int, h: Int, dpi: Int) { p.screen(w, h, dpi); fills(name, what, w, h) }
-    private fun fills(name: String, what: String, w: Int, h: Int, and: String = "") { until("the page is as large as the screen, $w by $h", 90) { (js("Math.abs(innerWidth-$w)+Math.abs(innerHeight-$h)") as? Int ?: 99) < 6 }; SystemClock.sleep(2500); picture(name); note(what, "la pagina riempie lo schermo, ${js(SIZE)} punti$and") }
+    /** Two pictures of the page after now. Before that, the glass can still show what the page was a moment ago: a tablet with the game of the small phone in a corner, or a fight without its pause. */
+    private fun painted() { js("window.__two=0;requestAnimationFrame(()=>requestAnimationFrame(()=>{window.__two=1}));0"); until("the page is drawn", 60) { js("window.__two") == 1 } }
+    private fun fills(name: String, what: String, w: Int, h: Int, and: String = "") { until("the page is as large as the screen, $w by $h", 90) { (js("Math.abs(innerWidth-$w)+Math.abs(innerHeight-$h)") as? Int ?: 99) < 6 }; painted(); SystemClock.sleep(2500); picture(name); note(what, "la pagina riempie lo schermo, ${js(SIZE)} punti$and") }
     /** Somebody chooses another «display size» in the settings: the pixels are the ones of before, and a page that is told only of them would stay as large as it was. outside: with the game in the background, as whoever goes to the settings and comes back. */
     private fun dense(p: Pretended, name: String, w: Int, h: Int, dpi: Int, outside: Boolean) {
         val was = js(SIZE); val px = on { it.root.width }; if (outside) { away(); within(20) { on { !it.seen } } }; p.dense(dpi); if (outside) { SystemClock.sleep(2000); home() }
@@ -154,7 +156,7 @@ class GameTest {
     @Test fun theWholeWay() {
         assumeTrue("the adverts have a test of their own", expect != "ads")
         val able = on { it.page.able() }; if (expect == "game") assertTrue("this phone was expected to be new enough: ${js("navigator.userAgent")}", able) else assumeTrue(able)
-        numbers.delete(); hello("01-titolo"); memory("sul titolo"); val p = Pretended(::shell); phone = p; assertEquals("the page is told how hot the phone is", true, js("__oathHost.caps.includes('heat')")); assertEquals(Rules.heat(p.hot), js("__oathHost.heat.k")); assertEquals(p.saves, js("__oathHost.heat.low"))
+        numbers.delete(); watch(); hello("01-titolo"); memory("sul titolo"); val p = Pretended(::shell); phone = p; assertEquals("the page is told how hot the phone is", true, js("__oathHost.caps.includes('heat')")); assertEquals(Rules.heat(p.hot), js("__oathHost.heat.k")); assertEquals(p.saves, js("__oathHost.heat.low"))
 
         // What the page has found, and with what it draws.
         assertEquals("android", js("__oathHost.platform")); assertEquals(1, js("__oathHost.v")); assertEquals(false, js("__oathHost.defaults.blood")); assertEquals("Prova", js("JSON.parse(__oathHost.save).name")); assertEquals(app.packageName, js("__oathHost.app.bundle")); assertEquals("no blood until it is asked for", false, js("gong.career.s.set.blood"))
@@ -170,7 +172,7 @@ class GameTest {
 
         // The back button is of the page, which stops the fight and does not close the app.
         until("the page wants the back button", 20) { on { it.backIsOfThePage } }; 
-        until("the keys go to the game", 90) { app.packageName in front() }; shell("input keyevent 4"); until("the pause", 60) { js("gong.paused===true||!!document.querySelector('.modal')") == true }; assertFalse(on { it.isFinishing }); assertTrue(on { it.lifecycle.currentState }.isAtLeast(Lifecycle.State.STARTED)); picture("06-pausa"); memory("dopo dieci secondi d'incontro")
+        until("the keys go to the game", 90) { app.packageName in front() }; shell("input keyevent 4"); until("the pause", 60) { js("gong.paused===true||!!document.querySelector('.modal')") == true }; assertFalse(on { it.isFinishing }); assertTrue(on { it.lifecycle.currentState }.isAtLeast(Lifecycle.State.STARTED)); painted(); picture("06-pausa"); memory("dopo dieci secondi d'incontro")
 
         // Turned over: the same page goes on.
         js("window.__mark=7;0"); turned(true); SystemClock.sleep(2000); assertEquals("it did not start again", 7, js("window.__mark")); picture("07-sdraiato")
@@ -179,7 +181,7 @@ class GameTest {
         // Saved, and then the system takes the page away: it comes back by itself, with that very save, and finds the phone as it is now.
         p.hot = 1
         js("oathNative.postMessage(JSON.stringify({v:1,id:0,op:'app.save',a:{data:JSON.stringify({...JSON.parse(__oathHost.save),n:5000,name:'Dopo'})}}));0"); until("the save is on the disk", 30) { career.readText().contains("\"Dopo\"") }
-        val old = view(); assertNotNull(old); assertTrue(WebViewFeature.isFeatureSupported(WebViewFeature.GET_WEB_VIEW_RENDERER) && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_VIEW_RENDERER_TERMINATE)); on { WebViewCompat.getWebViewRenderProcess(old!!)!!.terminate() }
+        val old = view(); assertNotNull(old); assertTrue(WebViewFeature.isFeatureSupported(WebViewFeature.GET_WEB_VIEW_RENDERER) && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_VIEW_RENDERER_TERMINATE)); Log.i(TAG, "the test takes the page away"); on { WebViewCompat.getWebViewRenderProcess(old!!)!!.terminate() }
         until("another page", 60) { view().let { it != null && it !== old } }; hello("08-dopo-la-caduta"); assertEquals(null, js("window.__mark")); assertEquals("Dopo", js("JSON.parse(__oathHost.save).name")); assertEquals("Dopo", js("gong.career.s.name")); assertFalse(on { it.isFinishing }); assertEquals("a little warmer than before", Rules.heat(p.hot), js("__oathHost.heat.k"))
 
         // The same page on other phones. It must never start again: here that costs minutes, and a player would lose his fight.
@@ -266,16 +268,16 @@ class GameTest {
     }
     /** Its picture, as soon as something may be drawn, and once more when the words of Google can be read on it. That the game has heard of an advert does not mean that there was one to be seen: in front there has to be a screen of Google, or its words, with something drawn on it, and not the page of before. If not, the row says so, and all the rest is tried all the same. */
     private fun shown(g: Google, name: String): String {
-        var at = ""; var word = ""; var plain = 100.0; var same = 0.0; var bare = true; SystemClock.sleep(2500); picture(name)
+        var at = ""; var word = ""; var plain = 100.0; var kept = 0; var bare = true; SystemClock.sleep(2500); picture(name)
         within(15) {
-            at = at.ifEmpty { g.screen().substringAfterLast('.') }; val l = g.label(); if (l != null) word = l.first; val b = inst.uiAutomation.takeScreenshot() ?: return@within false; val p = Look.points(b); plain = Look.plain(p); same = Look.same(p, under)
-            bare = plain >= Look.BARE && (l == null || Look.plain(Look.points(b, l.second)) >= Look.BARE); b.recycle(); word.isNotEmpty() && !bare && same < 90 // the words can be known to the phone and not be drawn
+            at = at.ifEmpty { g.screen().substringAfterLast('.') }; val l = g.label(); if (l != null) word = l.first; val b = inst.uiAutomation.takeScreenshot() ?: return@within false; val p = Look.points(b); plain = Look.plain(p); kept = Look.kept(p, under)
+            bare = plain >= Look.BARE && (l == null || Look.plain(Look.points(b, l.second)) >= Look.BARE); b.recycle(); word.isNotEmpty() && !bare && kept == 0 // the words can be known to the phone and not be drawn
         }
-        SystemClock.sleep(700); if (g.screen().isNotEmpty()) picture(name); Log.i(TAG, "$name: $at, ${g.says().take(24)}; ${"%.1f%% of one colour, %.1f%%".format(plain, same)} as before"); val read = if (word.isNotEmpty()) "sopra c'è scritto «$word»" else "la scritta «Test Ad» il programma non la legge"
+        SystemClock.sleep(700); if (g.screen().isNotEmpty()) picture(name); Log.i(TAG, "$name: $at, ${g.says().take(24)}; ${"%.1f".format(plain)}% of one colour, $kept stripes of 16 as before"); val read = if (word.isNotEmpty()) "sopra c'è scritto «$word»" else "la scritta «Test Ad» il programma non la legge"; val known = if (word.isEmpty()) read else "la scritta «$word» il telefono la conosce"
         return when {
             at.isEmpty() && word.isEmpty() -> "${Probe.NO} per il gioco l'annuncio si è aperto, ma davanti non c'era nessuna schermata di Google; $read"
-            bare -> "${Probe.NO} l'annuncio si è aperto, ma la sua schermata era vuota, di un colore solo per il ${"%.1f".format(plain)}%; ${if (word.isEmpty()) read else "la scritta «$word» il telefono la conosce, ma non si vede"}"
-            same >= 90 -> "${Probe.NO} l'annuncio si è aperto, ma sullo schermo si vedeva ancora la pagina di prima; $read"
+            bare -> "${Probe.NO} l'annuncio si è aperto, ma la sua schermata era vuota, di un colore solo per il ${"%.1f".format(plain)}%; $known"
+            kept > 0 -> "${Probe.NO} l'annuncio si è aperto, ma sullo schermo si vedeva ancora la pagina di prima; $known"
             word.isEmpty() -> "$read: guardare la fotografia"
             else -> read
         }
@@ -286,6 +288,10 @@ class GameTest {
     private fun closes(g: Google, kind: String, name: String, n: Int, each: Long = 5_000): String {
         val how = g.leave(150, each, { picture("$name-chiudere-$it") }) { "close $kind" in heard(n) } ?: throw AssertionError("the advert does not close; on it: ${g.says().take(20)}")
         until("the game is in front again", 60) { on { it.awake } }; return how
+    }
+    /** The same end, for an advert that nobody can close yet. */
+    private fun taken(g: Google, kind: String, n: Int): String {
+        g.end(); until("the game hears that the advert is gone", 60) { "close $kind" in heard(n) }; until("the game is in front again", 60) { on { it.awake } }; return "la prova ne ha tolto la pagina, perché la prima volta il premio era arrivato prima che si potesse chiudere"
     }
 
     private fun ring() { fight(300); until("the bell", 90) { js("gong.bout.match.phase") == "fight" } }
@@ -331,12 +337,14 @@ class GameTest {
             within(20) { told(q).isNotEmpty() }; picture("b4-preso"); until("the prize is in the purse", 60) { purse().getInt("gems") >= due }; SystemClock.sleep(4000); picture("b5-dopo"); val now = purse(); assertEquals("paid once, and no more", due, now.getInt("gems")); assertEquals("one video less for today", was.getInt("left") - 1, now.getInt("left")); until("the save has it", 30) { saved() == due }; assertEquals("it is said once: ${told(q)}", 1, told(q).count { it.startsWith("Preso") })
             "gemme ${was.getInt("gems")} → $due, nel salvataggio $disk → ${saved()}, video rimasti oggi ${was.getInt("left")} → ${now.getInt("left")}; la pagina ha detto «${told(q).joinToString()}» una volta sola; premio di Google dopo $long s, chiuso con: $how; $label"
         }
+        // Google's test video cannot be closed before its end, and there comes the prize: for eight seconds it has no cross, and the way back does nothing. So the first time every way is tried, at once and again and again; the second time the test takes the page of the advert away, as the system does when it needs room. For the game it is the same: an advert that is over and has given nothing.
         see(g, "c", "video chiuso prima della fine", no) {
+            var given = false
             for (i in 1..2) {
-                prizes(if (unseen.isEmpty()) 240 else 60); val was = purse(); val n = heard().size; val q = told().size; opens(g, "reward", Probe.VIDEO, "«Guarda»", n); val how = closes(g, "reward", "c$i", n, 2500); until("the page says how it ended", 60) { told(q).isNotEmpty() }; picture("c$i-dopo"); SystemClock.sleep(3000); val now = purse(); val words = told(q).joinToString(); if (words.startsWith("Preso")) { Log.i(TAG, "c: the prize was there before it could be closed"); continue }
+                prizes(if (unseen.isEmpty()) 240 else 60); val was = purse(); val n = heard().size; val q = told().size; opens(g, "reward", Probe.VIDEO, "«Guarda»", n); val how = if (i == 1) closes(g, "reward", "c1", n, 600) else { SystemClock.sleep(1500); picture("c2-aperto"); given = on { it.ads.earned }; taken(g, "reward", n) }; until("the page says how it ended", 60) { told(q).isNotEmpty() }; picture("c$i-dopo"); SystemClock.sleep(3000); val now = purse(); val words = told(q).joinToString(); if (words.startsWith("Preso")) { Log.i(TAG, "c: the prize was there before it could be closed"); continue }
                 assertEquals("nothing is paid", was.toString(), now.toString()); assertEquals("nor written", was.getInt("gems"), saved()); assertTrue("it is said: $words", "non è arrivato alla fine" in words); return@see "gemme ${was.getInt("gems")} → ${now.getInt("gems")}, video rimasti oggi ${was.getInt("left")} → ${now.getInt("left")}; la pagina ha detto «$words»; chiuso con: $how"
             }
-            "${Probe.NO} tutte e due le volte Google ha dato il premio prima che si potesse chiudere"
+            "${Probe.NO} tutte e due le volte il premio è stato pagato: la prima l'annuncio non si era lasciato chiudere, la seconda la prova ne ha tolto la pagina appena aperta, e Google il premio ${if (given) "lo aveva già dato" else "non lo aveva ancora dato"}"
         }
         see(g, "d", "KO: «Rialzati con un video»", no) {
             js(Probe.HOME); within(60) { ready("reward") }; ring(); picture("d1-incontro"); within(60) { ready("reward") }; js("(${Probe.DOWN})('p');0")

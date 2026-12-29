@@ -1,5 +1,5 @@
 #!/bin/bash
-# proof.sh: opens on the emulator that is running what R8 has left of the app (./gradlew assembleProof -x lintVitalProof): from cold to the hello of the page, once into the background and back, then a storm of touches. From the android folder.
+# proof.sh: opens on the emulator that is running the app that comes out of the package of the shop (ci/bundle.sh), with what R8 has left of it: from cold to the hello of the page, once into the background and back, then a storm of touches. From the android folder.
 # Nobody can look into this build, as into the one of a shop: it is judged from outside, by the one line that it writes, by what is on the screen and by its two processes. Every number is of a pretended phone, that draws with the processor.
 # LIMIT: for how many seconds it may go on, when somebody is counting them (ci/phone.sh). By hand it has an hour.
 set -uo pipefail
@@ -47,10 +47,11 @@ memory() { local p l=(); for p in "$(app)" "$(page)"; do l+=("$(on dumpsys memin
 size() { on wm "$1" | sed -n 's/^Override [a-z]*: //p'; }
 finish() { [ -n "$tail" ] && kill "$tail" 2> /dev/null; on cmd statusbar disable-for-setup false; on wm size "${wide:-reset}"; on wm density "${dense:-reset}"; }
 
-apk=$(find app/build -name '*-proof.apk' | head -1); [ -n "$apk" ] || { echo "::error::The shrunk app is not there: its build has failed, or nobody has made it (./gradlew assembleProof -x lintVitalProof)"; exit 1; }
+apk=$(find app/build -name '*-proof.apk' | head -1); [ -n "$apk" ] || { echo "::error::The shrunk app is not there: its build has failed, or nobody has made it (bash ci/bundle.sh)"; exit 1; }
 aapt=$(find "${ANDROID_HOME:?}/build-tools" -name aapt2 | sort -V | tail -1); pack=$("$aapt" dump packagename "$apk")
 [ -z "$("$aapt" dump badging "$apk" | grep '^application-debuggable')" ] || { echo "::error::The shrunk app can be looked into: it is not like the one of the shop"; exit 1; }
-timeout 300 adb install -r "$apk" > "$out/proof-install.txt" 2>&1 || { echo "::error::The shrunk app could not be put on the phone: $(tail -1 "$out/proof-install.txt")"; exit 1; }
+note "da dove viene" "$([ -n "$("$aapt" dump xmltree --file AndroidManifest.xml "$apk" | grep -a 'dynamic\.apk\.fused\.modules')" ] && echo 'dal pacchetto del negozio (.aab), tirata fuori come fa il negozio' || echo 'costruita da sola, e non dal pacchetto del negozio')" # who takes an app out of a package leaves its mark in it
+. "$(dirname "$0")/give.sh"; give "The shrunk app" "$apk" "$out/proof-install.txt" -r || { echo "::error::The shrunk app could not be put on the phone: $(tail -1 "$out/proof-install.txt")"; exit 1; }
 on am force-stop "${pack%.proof}"; on am force-stop "$pack"; wide=$(size size); dense=$(size density); trap finish EXIT
 
 # answers ID: adb is there again, as that user (0: root, 2000: like on any phone).

@@ -38,7 +38,7 @@ const sheet = () => {
 };
 /** The game open on a phone: the app itself, less what is drawn in three dimensions and heard. member: it has a profile online already. native: it is in an app, whose store says the prices; what that store does (host.mjs). */
 async function game(w, { career = rich(), member = true, native = null, at = `?server=${HOME}` } = {}) {
-  globalThis.fetch = w.fetch; location.search = at; shelf.clear(); if (member) shelf.set('oath-online', JSON.parse(await (await w.say('hello')).text()).token); const A = Object.create(App.prototype), P = sheet(), win = native && page({ local, ...native }), bridge = new Bridge(win || {}); bridge.hello(); A.said = []; A.loud = 0; A.fake = win?.__app; A.page = P;
+  globalThis.fetch = w.fetch; location.search = at; shelf.clear(); if (member) shelf.set('oath-online', JSON.parse(await (await w.say('hello')).text()).token); const A = Object.create(App.prototype), P = sheet(), win = native && page({ local, ...native }), bridge = new Bridge(win || {}); bridge.hello(); A.said = []; A.loud = 0; A.fake = win?.__app; A.bridge = bridge; A.page = P;
   Object.assign(A, { career, mode: 'menu', film: null, host: { money: true, strip: () => '', later() {}, fresh() {} }, ads: { on: false, note() {} }, sound: { play() {}, muffle() {} }, buzz() {}, toast: (t) => A.said.push(plain(t)), seat() {}, reel: async () => null });
   A.ui = Object.defineProperty(Object.assign(Object.create(Ui.prototype), { app: A, root: P.root, set: (h) => { P.html = h; P.draws++; P.over = ''; }, add: (h) => { P.over = h; P.html += h; } }), 'c', { value: career }); const online = App.prototype.online; A.online = async function (quiet) { if (!quiet) A.loud++; const X = await online.call(this, quiet); if (X && !A.shop) { A.shop = new Market(X); X.till = new Till(X, { bridge, store: local }); } return X; }; w.asked.length = 0; return A;
 }
@@ -85,6 +85,13 @@ test('nobody answers: no figure, not a word, and it is asked again only after a 
 
 test('a phone that has no profile online gets none for having looked at a price: nothing is asked, and there is no figure', async () => {
   const w = server(), A = await game(w, { member: false }); for (const id of FOR(A.career).slice(0, 6)) assert.doesNotMatch(show(A, id), /circa|class="abt"/); A.shelf('bank'); const f = await floor(A, { gems: 25 }); assert.doesNotMatch(f.html, /circa|abt/); await tick(); assert.deepEqual([w.asked, A.acc, shelf.size], [[], undefined, 0]);
+});
+
+test('but in an app the figure is there all the same: which pack is the smallest the server says to everybody, and what it costs the store of the phone; no profile is made for it', async () => {
+  const gem = { id: PACK.id, gems: PACK.gems }, about = T.online.market.bank.about, open = async (o = {}, said = gem) => { const w = server(), A = await game(w, { member: false, native: { ms: 1, cents: { [PACK.id]: 129 } }, ...o }); A.host.remote = { c: { gem: said } }; A.till5 = new Till({ app: A }, { bridge: A.bridge, store: local }); return [w, A]; };
+  const [w, A] = await open(), id = FOR(A.career)[0], n = A.career.price(id).gems; show(A, id); assert.equal(circa(A.page.html), 0); await until('the figure', () => circa(A.page.html)); assert.equal(A.worth5(100), about('1,30\u00a0€')); assert.equal(circa(A.page.html), costs(A.page.html).length + 1); assert.ok(A.page.html.includes(A.worth5(n))); show(A, id); assert.deepEqual([w.asked, A.acc, A.member, A.fake.count('store.products')], [[], undefined, false, 1], 'and nobody but the store has been asked anything'); const f = await floor(A, { gems: 25 }); assert.equal(circa(f.html), 1);
+  for (const [what, o, said] of [['nobody sells', {}, null], ['in a browser', { native: null }, gem], ['a store that does not know it', { native: { ms: 1, prices: {} } }, gem]]) { const [v, B] = await open(o, said); show(B, id); await until(what, () => !B.pricing); assert.equal(circa(B.page.html), 0, what); assert.deepEqual([v.asked, B.worth5(10)], [[], null], what); }
+  const [, C] = await open(); C.host.money = false; show(C, id); await tick(); assert.deepEqual([C.worth5(10), C.fake.count('store.products')], [null, 0], 'under fourteen');
 });
 
 test('accounts and nobody who sells, the shop stopped, or somebody under fourteen: no figure, wherever the page was opened from', async () => {

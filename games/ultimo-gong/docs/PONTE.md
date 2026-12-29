@@ -164,10 +164,12 @@ acquisto di prova di Apple o di Google, `wait: true` se il negozio ha detto che 
 // GET /config. I tempi sono in millisecondi, now è l'orologio del server
 { v: 1, now, ads: { on, first, every, day, banner, reward: { coins, day } }, min: { ios: '1.0.0', android: '1.0.0' }, stop: { shop, ads, online },
   events: [{ id, title, text?, count, n, coins?, gems?, from, to }], offers: [{ id, title?, what, off, from, to }], news: [{ id, title, text, url?, from?, to? }],
+  gem?: { id, gems },  // il pacchetto di gemme più piccolo, solo dove qualcuno vende. Senza prezzo: nelle app lo dice il negozio del telefono
   career?: { gear?, moves?, …, off? } }  // i numeri della carriera diversi da quelli scritti nel gioco: vedi ECONOMIA.md
 ```
 
 - La pagina prende solo quello che ha la forma giusta. Sulla pubblicità può solo essere più severa dei numeri scritti nel gioco.
+- `gem` serve solo nelle app, a chi non ha ancora un profilo online: così anche in carriera un prezzo in gemme dice quanto vale circa. Chi ha un profilo usa quello di `state`.
 - `career`: di ogni numero si prende solo quello che sta tra un quarto e quattro volte quello scritto nel gioco. Cambia quando si torna al menu, mai durante un incontro.
 - `stop.shop`: niente soldi veri. `stop.ads`: niente annunci e niente video. `stop.online`: chiuse sfide, sedute e negozio online; le Monete e le gemme già pagate si portano
   in carriera da «Privacy e dati». Nessuno dei tre ferma quello che è già pagato,
@@ -199,7 +201,7 @@ Queste non sono del contratto: ci sono solo nelle versioni di prova (Debug), e i
 
 Una prova che guarda l'app da fuori non può leggere la finestra: prima di toccare qualunque cosa XCTest aspetta che la pagina stia ferma, e una pagina che disegna sempre
 non sta mai ferma. L'app e le prove si parlano allora con parole dette a tutto il telefono, e a dire «ci sono» è sempre la pagina, mai l'orologio.
-Mentre gira il telefono o apre un'app la prova resta occupata per qualche secondo: l'app ripete la sua ultima parola ogni secondo, finché la prova non chiede altro.
+Mentre apre un'app o ne mette davanti un'altra la prova resta occupata per qualche secondo: l'app ripete la sua ultima parola ogni secondo, finché la prova non chiede altro.
 
 | Parola | Chi la dice | Che cosa vuol dire |
 | --- | --- | --- |
@@ -209,13 +211,18 @@ Mentre gira il telefono o apre un'app la prova resta occupata per qualche second
 | `oath.done.<passo>` | l'app | la pagina c'è, e da allora ha disegnato con la misura e la forma che lo schermo ha adesso |
 
 I passi, in `ios/UltimoGong/Rehearsal.swift`: `title`, `menu` (alla domanda sull'età risponde «meno di 14 anni», come fa Android), `career`, `shop`, `fight` (la presentazione si salta con un
-tocco), `edges` (quanto spazio chiede il telefono e quanto ne lascia la pagina, e che cosa finisce sotto l'isola e sulla barra in basso), `punches` (dieci secondi di incontro), `lying` e
-`standing` (il telefono girato: la risposta arriva dopo tre immagini di fila con la forma giusta), `mend` (se la forma non è venuta giusta: la pagina si misura di nuovo), `pause`, `faults`
+tocco), `edges` (quanto spazio chiede il telefono e quanto ne lascia la pagina, e che cosa finisce sotto l'isola e sulla barra in basso), `punches` (dieci secondi di incontro), `lay` e
+`stand` (la finestra coricata, o rimessa dritta: lo fa l'app, e risponde quando la finestra ha la forma nuova), `lying` e `standing` (la pagina dopo che è stata girata: la risposta arriva dopo tre
+immagini di fila con la forma giusta), `mend` (se la forma non è venuta giusta: la pagina si misura di nuovo), `pause`, `faults`
 (i guasti che la pagina ha tenuto da parte), `stop`. Se un passo non arriva, la prova fallisce e scrive che cosa mancava.
 
-Altri due servono quando la prova chiede qualcosa al telefono stesso: girarlo, chiudere l'app, metterne davanti un'altra. Con `still` la pagina smette di disegnare, e risponde quando la scheda grafica
+Altri due servono quando c'è qualcosa da chiedere al telefono stesso: chiudere l'app, metterne davanti un'altra, girare. Con `still` la pagina smette di disegnare, e risponde quando la scheda grafica
 ha finito l'ultima immagine e per un secondo non ne è arrivata un'altra; resta ferma finché le si chiede un altro passo, e allora riprende da dov'era. `go` è quel passo, quando non c'è altro da
-chiedere. Senza, un simulatore che disegna con il processore ha tenuto una prova ad aspettare mezz'ora prima di girare il telefono, e un'altra volta non è riuscito a chiudere l'app.
+chiedere. Senza, un simulatore che disegna con il processore una volta non è riuscito a chiudere l'app. Se mentre è ferma cambia forma, la pagina può ridisegnarsi da sola: la prova conta quelle immagini come le prime della rotazione, e «prima» è quello che
+la pagina credeva quando si è fermata.
+
+A girarsi è la finestra dell'app, e non il telefono intero. XCTest sa girare anche quello, ma su un Mac senza scheda grafica la richiesta non è tornata per mezz'ora, e nessuno la può
+interrompere: gli si chiede solo se in due minuti la finestra non si è girata da sola, e mai nella prova che gioca, dove dopo c'è altro da fare. Dalla finestra in poi la strada è la stessa: la pagina riceve la misura e i bordi nuovi come quando si gira il telefono in mano.
 
 | Parola d'ambiente | A chi | Che cosa vuol dire |
 | --- | --- | --- |
@@ -228,8 +235,12 @@ chiedere. Senza, un simulatore che disegna con il processore ha tenuto una prova
 Le prove sono quattro: `OpeningTests/testComesBack` (l'app si apre, va dietro a un'altra e torna, si chiude e si riapre), `OpeningTests/testOpens` (si apre e si gira, solo per le fotografie),
 `PlayTests/testTurns` (il menu girato, con le misure) e `PlayTests/testPlays` (l'iPhone simulato gioca).
 
-Su GitHub ognuna gira da sola, con `ios/ci/outside.sh` e con i suoi minuti. Prima viene chiusa la copia dell'app rimasta aperta; se non si chiude viene fermata con la forza, e il simulatore spento e
-riacceso. Una prova che fallisce prima che l'app abbia detto una parola, perché il simulatore non è riuscito a chiuderla o ad aprirla, viene rifatta una volta sola, e il riepilogo lo scrive; ogni altro
+Su GitHub ognuna gira da sola, con `ios/ci/outside.sh` e con i suoi minuti, su un simulatore appena spento e riacceso: uno che lavora da tanto non fa più tutto quello che gli si chiede. La copia
+dell'app rimasta aperta viene chiusa prima, con la forza se serve. Una prova che fallisce prima che l'app abbia detto una parola, perché il simulatore non è riuscito a chiuderla o ad aprirla, viene rifatta una volta sola, e il riepilogo lo scrive; ogni altro
 fallimento resta tale. Una prova che supera i suoi minuti viene fermata: le fotografie e le righe fatte fino a quel momento restano.
+Quando i simulatori non servono più vengono spenti (`outside.sh off`): un'app rimasta aperta a disegnare toglie al Mac il tempo per portare a casa i risultati.
+
+Un Mac in prestito può sparire prima della fine, e con lui spariscono il registro e le note. Per questo le fotografie partono subito dopo le quattro prove, prima dei passi lunghi, e un passo che fallisce
+scrive il perché da solo, prima di finire (`ios/ci/notes.sh`).
 
 Su un Mac: `xcodebuild test -project ios/UltimoGong.xcodeproj -scheme UltimoGong -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:UltimoGongUITests/PlayTests/testPlays`.

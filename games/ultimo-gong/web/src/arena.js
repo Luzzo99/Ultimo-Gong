@@ -196,7 +196,7 @@ function mercato(k, add) {
   // Strings of bulbs.
   const string = (a, b, sag, n) => { const pts = []; for (let i = 0; i <= n; i++) { const t = i / n; pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]); } k.tube(pts, 0.012, '#1a1512', { seg: n, n: 3 }); pts.forEach((p, i) => { if (i % 1 === 0) k.ball(0.052, warm, { x: p[0], y: p[1] - 0.07, z: p[2], n: 6, m: 5, glow: 7 }); if (i % 6 === 3) k.lamp(p[0], p[1] - 0.2, p[2], '#ffb45e', 2.4, { wrap: 0.5 }); }); };
   for (const z of zs) { string([-7.2, F + 6.3, z], [7.2, F + 6.3, z + 1.2], 0.9, 26); }
-  for (const s of [1, -1]) { string([s * 7.2, F + 6.2, -13], [s * 7.2, F + 6.2, 13], 0.5, 40); string([s * 7.2, F + 6.3, -8], [s * 0.6, F + 7.0, 8], 1.1, 26); }
+  for (const s of [1, -1]) { string([s * 7.2, F + 7.3, -13], [s * 7.2, F + 7.3, 13], 0.5, 40); string([s * 7.2, F + 7.2, -8], [s * 0.6, F + 7.9, 8], 1.1, 26); } // over the arches: the camera comes down under them, see entrance.js
   // Stalls with striped awnings.
   const fruit = ['#d8432b', '#e8a52a', '#7da63a', '#f0d24a', '#8a2f4a', '#e4742c'], aw = ['#c63a2c', '#2f8a6a', '#d99a2b', '#3b6f9c'];
   const stall = (x, z, ry, i) => {

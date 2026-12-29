@@ -50,7 +50,7 @@ A chi lavora sul codice puoi dare tutti i valori pubblici. Dei segreti basta dir
 | **Un dominio tuo** | Serve per privacy, assistenza, `app-ads.txt` e server. La pagina di GitHub non va bene: non ammette la vendita e non può avere `app-ads.txt` nel posto giusto |
 | **In quali Paesi vendere** | Dai 14 anni in su il gioco lascia scegliere da soli su annunci e statistiche: è la regola dell'Italia. Altri Paesi chiedono 15 o 16 anni. Finché l'avvocato non ha risposto, conviene scegliere solo l'Italia nella pagina dei Paesi di tutti e due i negozi |
 | **I prezzi** | Quelli di oggi sono proposte. La tabella è al passo 9 |
-| **Chi legge i testi** | Un avvocato per privacy e condizioni, compresi i giocatori tra 14 e 17 anni e il diritto di recesso; un commercialista per partita IVA, fatture e anni di conservazione |
+| **Chi legge i testi** | Un avvocato per privacy e condizioni, compresi i giocatori tra 14 e 17 anni e il diritto di recesso, e per i due accordi di Google sulle librerie che stanno dentro l'app per Android (quali sono e dove si leggono: [CREDITS.md](../CREDITS.md)); un commercialista per partita IVA, fatture e anni di conservazione |
 
 Costi del primo anno trovati in dicembre 2026: Apple 99 dollari l'anno, Google 25 dollari una volta, dominio circa 11 dollari, Cloudflare gratis per
 provare o 5 dollari al mese. Avvocato e commercialista a parte.
@@ -265,8 +265,7 @@ negozio del telefono, nella sua moneta. Se nel negozio 100 gemme costano 1,29 �
 - Se cambi i pacchetti, `gems_starter` deve restare il più piccolo e quello dove una gemma costa di più.
 - Se `gems_starter` non è in vendita, o il negozio del telefono non ha ancora risposto, la cifra non compare. Al suo posto non ne compare mai una sbagliata.
 - Non compare nemmeno sotto i 14 anni, e quando le vendite sono ferme (`stop.shop`): in questi casi le gemme non si possono comprare.
-- **In un caso manca.** In carriera, su un telefono che non ha ancora un profilo online: per sapere il prezzo il gioco dovrebbe creare un profilo, e da solo non lo fa. Appena si apre la Vetrina il profilo c'è, e la
-  cifra compare anche in carriera. Chi ha comprato gemme il profilo ce l'ha. **CONTROLLA** con l'avvocato se basta.
+- Nelle app compare anche in carriera a chi non ha ancora un profilo online. **Nel browser** a lui no: lì il prezzo lo sa solo il profilo, e il gioco da solo non lo crea.
 
 ## Passo 10. Le dichiarazioni
 
@@ -323,6 +322,7 @@ di Xcode se quel file va aggiornato.
 | --- | --- | --- |
 | Tutti e due | Informativa sulla privacy | `SERVER/privacy` |
 | Tutti e due | Sito dello sviluppatore | il tuo dominio, lo stesso di `app-ads.txt` |
+| Google Play Console | Quanta memoria deve avere un telefono per scaricarlo: **Catalogo dei dispositivi > Gestisci le regole di esclusione > RAM** | per ora nessuna regola: la prova con 2 GB non è ancora mai partita. **CONTROLLA** nel suo riassunto su GitHub («On an emulator (Android API 34)») la riga «la pagina del gioco tolta dal telefono». Se lì il gioco non ci sta si riprova con 3 GB, e poi qui si tolgono i telefoni sotto i 2.500 MB: Google conta la memoria vera, un po' meno di quella scritta sulla scatola (`support.google.com/googleplay/android-developer/answer/7353455`) |
 | App Store Connect | Assistenza | `SERVER/supporto` |
 | App Store Connect | Crittografia | solo quella normale di internet: è già scritto nell'app |
 | App Store Connect | Note per l'esame | dove sono il negozio, «Ripristina gli acquisti», la cancellazione del profilo e l'interruttore del sangue; che la carriera non richiede acquisti; che il permesso di tracciamento compare dopo il consenso europeo; che il server è acceso |
@@ -334,6 +334,9 @@ di Xcode se quel file va aggiornato.
 2. **Una versione che non parla con il negozio** (senza dati nel server) non deve mostrare nessun prezzo in euro, nemmeno accanto alle gemme.
 3. **Un acquisto vero**, pochi euro, sul server vero. Poi il rimborso, e guarda che torni indietro. Finché non è stato fatto, nessuno può dire che i pagamenti funzionano.
 4. `node tools/ready.mjs` non deve più elencare niente nella prima parte.
+
+**Non hai un telefono Android?** Google ne presta di veri, gratis e senza carta: il gioco ci combatte da solo e scrive come è andato. I passi, uno per uno, sono in [TELEFONI-VERI.md](TELEFONI-VERI.md).
+Si può fare già adesso, prima di ogni altra cosa di questo elenco.
 
 **Durante l'esame di Apple** gli acquisti sono di prova ma arrivano al server vero. In `server/wrangler.toml`, in alto, metti `SANDBOX = "1"` e pubblica il server **prima** di mandare l'app;
 quando è approvata rimetti `"0"` e pubblica di nuovo.

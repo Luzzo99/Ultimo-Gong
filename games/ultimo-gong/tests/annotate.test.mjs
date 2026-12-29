@@ -1,4 +1,4 @@
-// What a run on the machines of GitHub says when something goes wrong (tests/annotate.mjs); and that it runs everything, on a machine that costs nothing, without secrets (.github/workflows/oath-tests.yml).
+// What a run on the machines of GitHub says when something goes wrong (tests/annotate.mjs); and that it runs everything, on a machine that costs nothing, without secrets (.github/workflows/oath-tests.yml), what needs a browser too (oath-look.yml).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -43,4 +43,14 @@ test('at every push all of them run, on the free machine, with no secret and no 
   assert.deepEqual(all(/runs-on:(.+)/g), ['ubuntu-latest']); assert.deepEqual(all(/uses: *([^@\s]+)@v\d+\s/g), ['actions/checkout', 'actions/setup-node']); assert.equal(all(/(uses:)/g).length, 2); assert.deepEqual(all(/permissions:\n((?: +.+\n)+)/g), ['contents: read']); assert.equal(all(/(permissions:)/g).length, 1);
   assert.match(y, /branches: \[claude\/oath-commerciale\]\n/); assert.match(y, /- games\/ultimo-gong\/\*\*\n\s+- \.github\/workflows\/oath-\*\.yml\s/); assert.match(y, /node-version: 22\n/); assert.match(y, /node --test [^|&;]*\.\/tests\/annotate\.mjs [^|&;]*tests\/\*\.test\.mjs\s*$/);
   assert.ok(!/secret|token|continue-on-error|\bif:|\|\||set \+e|skip-pattern|name-pattern|test-only|large/i.test(y));
+});
+
+const LOOK = new URL('../../../.github/workflows/oath-look.yml', import.meta.url), text = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+test('what is touched in a browser runs there too, every part of it, and none has been forgotten', { skip: !fs.existsSync(LOOK) }, () => {
+  const y = fs.readFileSync(LOOK, 'utf8'), some = (s, re) => [...s.matchAll(re)].map((m) => m[1]), [touch, pictures] = y.split(/\n  pictures:\n/);
+  const all = [...some(text('career.mjs'), /\bpart\('(\w+)'\)/g).map((x) => `career-${x}`), ...some(text('closed.mjs').split('\nconst PARTS = {\n')[1], /^  async (\w+)\(\) \{$/gm).map((x) => `closed-${x}`), 'tour-ios', 'tour-android', 'lesson-all', ...new Set(some(text('lesson.mjs'), /part === '(\w+)'/g).map((x) => `lesson-${x}`))]; assert.ok(all.length > 15, `${all}`); assert.deepEqual(/^ +part: \[(.+)\]$/m.exec(y)[1].split(', '), all);
+  const more = some(y, /browser: webkit, .*part: ([\w-]+) \}/g); assert.deepEqual(more, [...all.filter((x) => x.startsWith('career-')), 'tour-ios'], 'what an iPhone does'); assert.deepEqual([...new Set(some(y, /runs-on: (.+)/g))], ['ubuntu-24.04']); assert.ok(!/secrets\.|continue-on-error|gh release/.test(y));
+  assert.deepEqual([some(touch, /(contents: \w+)/g), some(pictures, /(contents: \w+)/g)], [['contents: read'], ['contents: write']]); const [job, before] = some(touch, /timeout-minutes: (\d+)/g).map(Number); const sizes = some(/^ +SIZES: (.+)$/m.exec(y)[1], /'(\d+x\d[\dx ]*)'/g).map((s) => s.split(' ')), each = +/timeout -k 30 (\d+)m node/.exec(y)[1];
+  assert.ok(job > before + Math.max(...sizes.map((s) => s.length)) * (each + 0.5), 'there is time for all the sizes, and to say what went wrong'); assert.deepEqual([...new Set(sizes.flat())].sort(), ['320x568', '360x640', '390x844', '568x320', '768x1024', '844x390'], 'from the smallest phone to a tablet, upright and on its side');
+  assert.match(y, /screens: \[phones, extremes\]/); for (const s of ['name: ${{ matrix.part }}, ${{ matrix.browser }}, ${{ matrix.screens }}', 'name: oath-look-${{ matrix.browser }}-${{ matrix.part }}-${{ matrix.screens }}']) assert.ok(y.includes(s), 'what one machine says and leaves is not taken for what another does');
 });

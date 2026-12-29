@@ -21,7 +21,7 @@ import { count, GOALS, LEVELS, PAY } from './games.js';
 import { frame, hand } from './camera.js';
 import { beat, own, seen, stop, TOUR } from './world.js';
 import { read } from './life.js';
-import { INSIDE, OTHERS, wordsOf } from './licences.js';
+import { INSIDE, OTHERS, pieces, wordsOf } from './licences.js';
 import { shell } from './bridge.js';
 import { ALL_OF } from './season.js';
 import { ada, btn, clock, comma, edges, face, FILM, G, glyph, grown, head, ico, levelNote, moveNums, myPoster, pick, picture, progress, punchSign, rankBadge, scores, seg, STEPS, tenBars, wayOf } from './bits.js';
@@ -62,14 +62,18 @@ export class Ui {
   }
   /** The part of the page left free for the scene behind it: an empty box in the markup, .sight. The camera keeps its subject in there, whatever the shape of the screen. */
   aim() { const e = this.root.querySelector('.sight'); if (e === this.sight) return this.look(); if (this.sizes) { this.sizes.disconnect(); if (e) this.sizes.observe(e); } this.sight = e; this.look(); }
-  look() { const e = this.sight, L = this.app.lobby; if (!e || !L || !e.isConnected) return; const n = e.parentElement.querySelector(':scope > .note1'); if (n) e.parentElement.style.setProperty('--says1', `${n.offsetHeight}px`); const r = e.getBoundingClientRect(), W = innerWidth, H = innerHeight; if (r.width) L.frame(r.left / W, r.top / H, r.right / W, r.bottom / H); }
+  look() {
+    const e = this.sight, L = this.app.lobby; if (!e || !L || !e.isConnected) return; const P = e.parentElement, n = P.querySelector(':scope > .note1'), tall = n && `${n.offsetHeight}px`;
+    if (n && P.style.getPropertyValue('--says1') !== tall) { P.style.setProperty('--says1', tall); if (this.sizes) { this.sizes.unobserve(e); requestAnimationFrame(() => { if (e === this.sight) this.sizes.observe(e); }); } } // her words are taller or shorter on a phone that is turned, and the box moves again while the browser is still telling its size: it would write a fault («ResizeObserver loop completed with undelivered notifications»), which the report of the game keeps. It is watched again from the next picture
+    const r = e.getBoundingClientRect(), W = innerWidth, H = innerHeight; if (r.width) L.frame(r.left / W, r.top / H, r.right / W, r.bottom / H);
+  }
   add(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); this.root.append(t.content.firstElementChild); return this.root.lastElementChild; }
   /** A plate of black and gold crosses the screen, as on television before the fight. The promise is kept when nothing can be seen behind it. */
   wipe() { if (this.app.set.calm) return Promise.resolve(); const e = document.createElement('div'); e.className = 'wipe'; this.host.parentNode.append(e); setTimeout(() => e.remove(), 560); return new Promise((ok) => setTimeout(ok, 230)); }
   clear() { this.ctl = false; this.host.replaceChildren(); this.root = this.layer(); this.host.dataset.page = ''; this.aim(); }
   get c() { return this.app.career; }
 
-  title() { this.set(`<button class="screen title" data-a="gong" aria-label="${T.tapStart}"><span class="logo"><b><i></i>ath</b><span>of the ring</span></span><span class="tap">${T.tapStart}</span></button>`); this.strip(); }
+  title() { this.set(`<button class="screen title" data-a="gong" aria-label="${T.tapStart}"><span class="sight" aria-hidden="true"></span><span class="logo"><b><i></i>ath</b><span>of the ring</span></span><span class="tap">${T.tapStart}</span></button>`); this.strip(); }
 
   /** One line under the title: the way to the Home Screen, a newer version, or how far the copy for playing without a network has got. */
   strip() {
@@ -375,8 +379,8 @@ export class Ui {
 /** What is ours, and what others have made with the licence of each (licences.js); inside an app also what that app carries besides. id: the text of one of them, whole, as it came with that thing; of a licence inside an app, the words of its own libraries. */
   credits(id) {
     const L = T.licences, own = (INSIDE[shell.platform] || []).map((g, i) => ({ ...g, id: `in${i}`, name: g.lic === 'not said' ? L.unsaid : esc(g.lic).replaceAll(', with more', L.more) || (g.text ? L.notes : ''), lic: '' })), x = [...OTHERS, ...own].find((o) => o.id === id && o.text); if (x) {
-      this.set(`<section class="screen solid" data-at="credits">${head(x.name, 'credits')}<div class="scroll">${x.lic ? `<p class="small">${x.lic}</p>` : ''}<pre class="diag" aria-live="polite">${L.wait}</pre></div></section>`); const at = this.root.querySelector('.diag');
-      return fetch(x.text).then((r) => (r.ok ? r.text() : Promise.reject()), () => Promise.reject()).then((t) => (x.libs && x.text.startsWith('fonts/') ? t.replace(/(END OF TERMS AND CONDITIONS)[^]*/, '$1') : x.libs?.length ? wordsOf(t, x.libs, own.flatMap((g) => g.libs)) : t), () => L.no(x.text)).then((text) => { if (at?.isConnected) at.textContent = text; }); // the terms are the same for everybody; what comes after them, in that file, is about the typeface
+      this.set(`<section class="screen solid" data-at="credits">${head(x.name, 'credits', '', ...(x.name.length > 26 ? ['tall'] : []))}<div class="scroll">${x.lic ? `<p class="small">${x.lic}</p>` : ''}<pre class="diag" aria-live="polite">${L.wait}</pre></div></section>`); const at = this.root.querySelector('.diag');
+      return fetch(x.text).then((r) => (r.ok ? r.text() : Promise.reject()), () => Promise.reject()).then((t) => (x.libs && x.text.startsWith('fonts/') ? t.replace(/(END OF TERMS AND CONDITIONS)[^]*/, '$1') : x.libs?.length ? wordsOf(t, x.libs, own.flatMap((g) => g.libs)) : t), () => L.no(x.text)).then((text) => { if (!at?.isConnected) return; const l = pieces(text); if (l.length > 1) at.removeAttribute('aria-live'); at.replaceChildren(...l.map((t) => Object.assign(document.createElement('div'), { textContent: t }))); }); // the terms are the same for everybody; what comes after them, in that file, is about the typeface. Who listens to the screen hears a short text as soon as it comes; one of many pages is there to be looked through
     }
     const row = (o, ...small) => { const s = `<span class="grow"><b>${o.name}</b>${small.filter(Boolean).map((t) => `<small>${t}</small>`).join('')}</span>`; return o.text ? `<button class="rw" data-a="credits" data-v="${o.id}" aria-label="${o.name}${o.lic && `, ${o.lic}`}: ${L.read}">${s}<em class="t">${L.read}</em></button>` : `<div class="rw">${s}</div>`; };
     this.set(`<section class="screen solid" data-at="credits">${head(T.options.credits, 'options')}<div class="scroll credits">${T.credits.map((t) => `<p>${t}</p>`).join('')}<h3 class="lbl">${L.title}</h3><p class="small">${L.say}</p><ol class="rows">${OTHERS.map((o) => `<li>${row(o, o.lic, L.what[o.id])}</li>`).join('')}</ol>${own.length ? `<h3 class="lbl">${L.inside}</h3><p class="small">${own.some((g) => g.name) ? L.insideAll : L.insideSay}</p>${own.map((g) => `${g.name ? row(g, esc(g.at || '')) : ''}${g.libs.length ? `<ul class="libs">${g.libs.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}`).join('')}` : ''}</div></section>`);

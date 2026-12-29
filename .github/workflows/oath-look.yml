@@ -1,0 +1,128 @@
+name: OATH, the game in a browser
+
+# Touches the game as a finger does, in real browsers, on clean machines: tests/career.mjs, closed.mjs and tour.mjs of games/ultimo-gong, each part of them on a machine of its own, at the sizes of the phones and of a tablet. In Chromium, and in WebKit, that Safari is made of. Here a graphics card is done by the processor: how fast the game goes is not seen.
+# What each part says is in the notes of the run. The pictures of every page go into a DRAFT release, that only whoever can write in this repository sees: nothing is published from here. All the machines are free for a public repository.
+on:
+  push:
+    branches: [claude/oath-commerciale]
+    paths:
+      - games/ultimo-gong/web/**
+      - games/ultimo-gong/server/**
+      - games/ultimo-gong/tests/*.mjs
+      - '!games/ultimo-gong/tests/*.test.mjs'
+      - '!games/ultimo-gong/tests/whole.mjs'
+      - games/ultimo-gong/tools/shoot.mjs
+      - .github/workflows/oath-look.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oath-look
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: games/ultimo-gong
+
+env:
+  PLAYWRIGHT: 1.63.0 # with the browsers that come with it
+
+jobs:
+  touch:
+    name: ${{ matrix.part }}, ${{ matrix.browser }}, ${{ matrix.screens }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 95
+    strategy:
+      fail-fast: false # what goes wrong in one does not stop the others
+      max-parallel: 12 # of the twenty machines that a free account has at a time: the other automations go on
+      matrix:
+        browser: [chromium]
+        screens: [phones, extremes] # three sizes on each machine: see SIZES below
+        part: [career-pages, career-kept, career-shop, career-won, career-video, closed-close, closed-chance, closed-door, closed-mark, closed-turn, closed-none, closed-friend, tour-ios, tour-android, lesson-all, lesson-left, lesson-south]
+        # closed.mjs and lesson.mjs ask Chromium itself for two fingers at once: the other browser does not have that.
+        include:
+          - { browser: webkit, screens: phones, part: career-pages }
+          - { browser: webkit, screens: phones, part: career-kept }
+          - { browser: webkit, screens: phones, part: career-shop }
+          - { browser: webkit, screens: phones, part: career-won }
+          - { browser: webkit, screens: phones, part: career-video }
+          - { browser: webkit, screens: phones, part: tour-ios }
+    env:
+      BROWSER: ${{ matrix.browser }}
+      SIZES: ${{ matrix.browser == 'webkit' && '390x844 844x390' || matrix.screens == 'phones' && '390x844 360x640 844x390' || '768x1024 320x568 568x320' }} # a tablet and the smallest phones that there are: what does not fit is seen there first
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Playwright and its browser, what the server needs
+        timeout-minutes: 15
+        run: |
+          shell=; if [ "$BROWSER" = chromium ]; then shell=--only-shell; fi
+          get() { npm install --global --no-audit --no-fund "playwright@$PLAYWRIGHT" && playwright install --with-deps $shell "$BROWSER" && (cd server && npm ci --omit=dev --ignore-scripts --no-audit --no-fund); }
+          { get || { sleep 30; get; }; } 2>&1 | tee "$RUNNER_TEMP/said.txt"
+          echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
+
+      # Every size, also when one of before has gone badly. The limit is for one that hangs: a job that is cut says nothing.
+      - name: Touch it
+        run: |
+          said="$RUNNER_TEMP/said.txt" out="$RUNNER_TEMP/look"; : > "$said"; IFS=- read -r file part <<< "${{ matrix.part }}"
+          for size in $SIZES; do
+            w=${size%x*} h=${size#*x}; case $file in career) of=("$w" "$h" "$out" "$part") ;; *) of=("$part" "$w" "$h" "$out") ;; esac
+            echo "== $size" | tee -a "$said"; SECONDS=0
+            timeout -k 30 25m node "tests/$file.mjs" "${of[@]}" 2>&1 | tee -a "$said" || { echo "FAIL at $size (${PIPESTATUS[0]}; 124 or 137: it was hanging)" | tee -a "$said"; bad=1; }
+            echo "   $SECONDS s" | tee -a "$said"
+          done
+          exit ${bad:-0}
+
+      # From some places the logs cannot be opened: these notes can. One of more than 4096 letters would be cut: what went well is left out first.
+      - name: Say how it went
+        if: ${{ !cancelled() }}
+        run: |
+          kind=notice; if [ "${{ job.status }}" != success ]; then kind=error; fi
+          { grep -v '^ok ' "$RUNNER_TEMP/said.txt" || true; echo "ok: $(grep -c '^ok ' "$RUNNER_TEMP/said.txt" || true)"; } | cut -c1-900 | tail -40 | tac | awk '(n += length($0) + 3) < 3600' | tac > "$RUNNER_TEMP/note.txt" || true
+          { echo "### ${{ matrix.part }}, ${{ matrix.browser }}, ${{ matrix.screens }}"; echo; echo '```'; tail -400 "$RUNNER_TEMP/said.txt" | cut -c1-900; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::$kind title=${{ matrix.part }}%2C ${{ matrix.browser }}%2C ${{ matrix.screens }}::$(sed 's/%/%25/g' "$RUNNER_TEMP/note.txt" | awk '{printf "%s%%0A", $0}')"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: oath-look-${{ matrix.browser }}-${{ matrix.part }}-${{ matrix.screens }}
+          path: ${{ runner.temp }}/look
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: ignore
+          overwrite: true
+
+  pictures:
+    name: The pictures, for the owner only
+    needs: touch
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      # Each part in a folder with its name.
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: oath-look-*
+          path: ${{ runner.temp }}/look
+
+      - name: Put them in a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          command -v ffmpeg || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg; } > /dev/null 2>&1
+          cd "$RUNNER_TEMP/look"; find . -name '*.png' -print0 | xargs -0 -P 4 -I{} sh -c 'ffmpeg -v error -y -i "$1" -q:v 3 "${1%.png}.jpg" && rm "$1"' - {}
+          n=$(find . -name '*.jpg' | wc -l); if [ "$n" = 0 ]; then echo "::warning title=The pictures::There are none: no draft"; exit 0; fi
+          zip -q -r "$RUNNER_TEMP/OATH-schermate-${GITHUB_SHA:0:7}.zip" .
+          printf '%s\n' "$n immagini delle pagine del gioco, dal commit $GITHUB_SHA: una cartella per ogni prova, con la misura dello schermo nel nome di ogni file. Chi gioca e la sua carriera sono inventati." "" "Le vede solo chi può scrivere in questo progetto: da qui non si pubblica niente." > "$RUNNER_TEMP/words.md"
+          "$GITHUB_WORKSPACE/games/ultimo-gong/tools/draft.sh" oath-schermate "OATH, le schermate" "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/OATH-schermate-${GITHUB_SHA:0:7}.zip"
+          echo "::notice title=The pictures::$n"

@@ -9,7 +9,7 @@ import WebKit
 /// Why so, and not with the fingers of XCTest: before it touches anything XCTest reads the window, and a page that draws all the time does not let itself be read.
 @MainActor
 final class Rehearsal {
-    static let steps = ["title", "menu", "career", "shop", "fight", "edges", "punches", "lying", "standing", "mend", "pause", "faults", "stop", "still", "go"]
+    static let steps = ["title", "menu", "career", "shop", "fight", "edges", "punches", "lay", "lying", "stand", "standing", "mend", "pause", "faults", "stop", "still", "go"]
 
     /// Whether a test is there that asks. It gets the light picture too (GameViewController.light); without this word nothing of this file does anything.
     static let asked = ProcessInfo.processInfo.environment["OATH_LIGHT"] != nil
@@ -17,6 +17,10 @@ final class Rehearsal {
     static let career = ProcessInfo.processInfo.environment["OATH_CAREER"]
     /// Where the lines go too, besides the log of the phone: in a simulator an app can write on the disk of the Mac.
     private static let paper = ProcessInfo.processInfo.environment["OATH_NOTES"]
+
+    /// The two steps that are of the app and not of the page: its window is laid down, or stood up, and from the window onwards all goes as when somebody turns the phone. XCTest can turn the whole phone, but on a Mac without a
+    /// graphics card that request has not come back for half an hour, and there no limit of ours reaches it: this one is only asked for, and one can stop waiting.
+    private static let turns: [String: UIInterfaceOrientationMask] = ["lay": .landscapeRight, "stand": .portrait]
 
     private static weak var on: Rehearsal?
     private weak var web: WKWebView?
@@ -26,6 +30,10 @@ final class Rehearsal {
     private var missing = ""
     private var number = 0
     private var work: Task<Void, Never>?
+    /// When the window was last asked to turn, since when it has the shape that was asked for, and what the phone had against it.
+    private var asking = Date.distantPast
+    private var shaped: Date?
+    private var refusal = ""
     /// Which page has answered the first time: another one means that it has started again.
     private var page = ""
 
@@ -61,6 +69,9 @@ final class Rehearsal {
         number += 1
         step = next
         missing = "the page has not answered"
+        asking = .distantPast
+        shaped = nil
+        refusal = ""
         work = Task { [weak self, number] in
             guard let self else { return }
             await self.follow(next, number)
@@ -71,7 +82,8 @@ final class Rehearsal {
         let start = Date()
         var said = start
         while number == self.number {
-            let answer = await ask(step, number)
+            let answer: [String]
+            if let way = Self.turns[step] { answer = turn(way) } else { answer = await ask(step, number) }
             guard number == self.number else { return }
             if answer[0].hasPrefix("done") {
                 if page.isEmpty { page = String(answer[0].dropFirst(5)) }
@@ -98,6 +110,26 @@ final class Rehearsal {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
         }
+    }
+
+    /// Asked again now and then: a phone that is busy with something else may let it fall. The page is not told anything, and if it was keeping still it still does.
+    private func turn(_ way: UIInterfaceOrientationMask) -> [String] {
+        guard let view = web?.superview, let scene = view.window?.windowScene else { return ["wait", "there is no window"] }
+        let size = view.bounds.size
+        if (size.width > size.height) == (way != .portrait) {
+            let since = shaped ?? Date()
+            shaped = since
+            return Date().timeIntervalSince(since) > 2 ? ["done"] : ["wait", "the window has turned, and has to stay so"]
+        }
+        shaped = nil
+        if Date().timeIntervalSince(asking) > 15 {
+            asking = Date()
+            scene.requestGeometryUpdate(UIWindowScene.GeometryPreferences.iOS(interfaceOrientations: way)) { @Sendable [weak self] error in
+                let why = error.localizedDescription
+                Task { @MainActor [weak self] in self?.refusal = ", \(why)" }
+            }
+        }
+        return ["wait", "the window is \(Int(size.width)) × \(Int(size.height))\(refusal)"]
     }
 
     /// One question to the page, with the phone as it is now. The first line is «done» or «wait», the others say what there is to say.
@@ -234,8 +266,8 @@ final class Rehearsal {
             },
             // Held, see GameViewController.light: the card has done with the last picture, and for a second no other has come. And let go: it draws again. A page that gets another shape in the meantime may draw it by itself, without waiting for a beat: that is the first picture of the turn.
             still: () => {
-              const gl = G().stage.r.getContext(), now = performance.now(); if (S.k !== n) Object.assign(S, { k: n, t: now, last: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), tell: () => [] });
-              if (S.last && gl.clientWaitSync(S.last, gl.SYNC_FLUSH_COMMANDS_BIT, 0) === gl.TIMEOUT_EXPIRED) { S.t = now; return 'the last picture is still being drawn'; } if (now - S.t < 1000) return 'it has to stay so'; kept = { was: last || facts(G().stage.aspect), drawn: [] }; return '';
+              const gl = G().stage.r.getContext(), now = performance.now(); kept ??= { was: last || facts(G().stage.aspect) }; if (S.k !== n) Object.assign(S, { k: n, t: now, last: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), tell: () => [] });
+              if (S.last && gl.clientWaitSync(S.last, gl.SYNC_FLUSH_COMMANDS_BIT, 0) === gl.TIMEOUT_EXPIRED) { S.t = now; return 'the last picture is still being drawn'; } if (now - S.t < 1000) return 'it has to stay so'; kept.drawn = []; return '';
             },
             go: () => { S.tell = () => []; return n - S.from < 2 ? 'no picture yet' : ''; },
             lying: turned(true), standing: turned(false),

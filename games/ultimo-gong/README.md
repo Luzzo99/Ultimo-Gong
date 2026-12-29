@@ -172,11 +172,13 @@ node tests/ladder.mjs 40       # lo stesso per le tappe del giro del mondo e le 
 node tests/stage.mjs ios 8788  # il gioco come dentro un'app, con negozi e annunci finti, da guardare nel browser (anche android)
 node tests/tour.mjs ios        # lo stesso, da solo: acquisti, rimborsi, video, profilo, testi (serve Playwright, dura qualche minuto)
 node tools/ready.mjs           # che cosa manca ancora per i negozi, e in quale file va
-node tools/store_shots.mjs     # le immagini per la pagina di Google Play, con le misure già controllate (serve Playwright)
+node tools/store_shots.mjs     # le immagini per la pagina di Google Play, con le misure già controllate (serve Playwright). Le fanno anche le macchine di GitHub: .github/workflows/oath-store.yml
 node tools/film.mjs ~/film wide # il filmato per i negozi e per YouTube, fatto con il gioco: wide orizzontale, tall verticale, draft in piccolo (servono Playwright e ffmpeg). Quello buono lo fanno le macchine di GitHub: .github/workflows/oath-film.yml
 ```
 
 `.github/workflows/oath-tests.yml` fa girare tutte le `*.test.mjs` su una macchina pulita di GitHub, a ogni push sul ramo di lavoro che tocca il gioco. Nel riepilogo dice quanti file, quante prove passate e quante fallite, e mette un segno accanto alla riga di ognuna che fallisce. Non pubblica e non spedisce niente.
+
+`.github/workflows/oath-look.yml` tocca il gioco come farebbe un dito, in un browser vero, sulle stesse macchine gratuite: carriera, negozio, premi, incontro interrotto, telefono girato, acquisti finti. Lo fa in Chromium su due telefoni in verticale, uno in orizzontale e un tablet, e in WebKit, il motore di Safari, sui due versi di un iPhone. Le immagini delle pagine finiscono in una bozza privata, «OATH, le schermate». Quanto va fluido lì non si vede: la scheda grafica è finta.
 
 Le regole del combattimento non dipendono dalla grafica: `balance.mjs` fa giocare migliaia di incontri a pugili simulati, che usano tutte le mosse, e stampa una tabella. Vita, potenza, ritmo, gambe e abitudini di ogni avversario sono in `src/roster.js`; le schivate, con tempi e distanze, in `src/moves.js`.
 
@@ -213,12 +215,14 @@ Non ancora provato: il server con conti e acquisti su internet, annunci, consens
 
 ## Licenze
 
-Vedi [CREDITS.md](CREDITS.md): c'è anche l'elenco di quello che resta da confermare. Nel gioco sono in **Impostazioni > Crediti e licenze**, con il testo di quelle che lo chiedono; delle librerie delle app c'è solo il nome, finché le macchine di GitHub non hanno detto la loro licenza.
+Vedi [CREDITS.md](CREDITS.md): c'è anche l'elenco di quello che resta da confermare. Nel gioco sono in **Impostazioni > Crediti e licenze**, con il testo di quelle che lo chiedono; delle librerie dell'app per Android ci sono il nome e la licenza di ognuna, come le hanno lette le macchine di GitHub; di quelle dell'app per iPhone c'è solo il nome, finché qualcuno non ci porta quello che un Mac di GitHub ne ha letto: qui sotto c'è come.
 
 Le librerie delle due app non sono in questo progetto: le hanno sul disco solo le macchine che le costruiscono. Quando un'app è costruita, le macchine leggono che cosa ogni libreria dice di sé e lo scrivono negli avvisi del lavoro, dieci per ogni passo: gli ultimi sono la stessa cosa impacchettata, da rimettere insieme qui. Per portarlo nella pagina, da questa cartella:
 
 ```sh
-# gli avvisi di un lavoro di GitHub si leggono anche senza conto: COMMIT, CONTO e PROGETTO sono i tuoi, NUMERO è l'«id» del lavoro
+# gli avvisi di un lavoro di GitHub si leggono anche senza conto, quando il lavoro è finito: prima l'elenco è vuoto
+# se il lavoro è stato interrotto prima della fine non ce n'è nessuno: allora si legge licences-record.log, come è scritto più sotto
+# COMMIT, CONTO e PROGETTO sono i tuoi, NUMERO è l'«id» del lavoro
 # il lavoro è «Build, unit tests, lint» per Android, «Build and test on …» per iPhone: di questi ce n'è uno per ogni Mac e dicono la stessa cosa, ne basta uno
 # se una parte è stata rifatta, lo stesso nome compare due volte: gli avvisi li ha quello con «annotations_count» più grande di zero
 curl -s "https://api.github.com/repos/CONTO/PROGETTO/commits/COMMIT/check-runs?per_page=100&filter=all"

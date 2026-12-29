@@ -6,7 +6,7 @@ import { BODIES } from './bodies.js';
 import { measure } from './maker.js';
 import { flag, profile } from './profile.js';
 import { DRILLS, GEAR, SLOTS, item } from './career.js';
-import { baseOf, beat, card as billOf, extras, levelOf, own, purseOf, seen, stop, suits, titles, TOUR, zone, BOOST } from './world.js';
+import { baseOf, beat, card as billOf, extras, levelOf, own, purseOf, seen, stop, stopWon, suits, titles, TOUR, zone, BOOST } from './world.js';
 import { CHAPTERS, chapter, HOME, read, SEASON } from './life.js';
 import { ALL_OF, deal, open as seasons, PURSE } from './season.js';
 import { division, DIVISIONS } from './divisions.js';
@@ -37,7 +37,7 @@ export function nextFight(c) {
   const s = c.s, g = c.goal; if (!g) return null; const f = g.foe, p = g.stop, half = !!(p && s.cup?.id === p.id && s.cup.step > 0);
   if (!p) { const h = CIRCUITS[f.circuit]; return { foe: f, stop: null, place: h.name, rounds: f.rounds, purse: f.purse, kind: '', half: false, away: false, id: f.id }; }
   const b = billOf(p, half ? s.cup.step : 0, levelOf(s, p)), away = baseOf(p) !== s.at;
-  return { foe: b.foe, stop: p, place: p.city, rounds: b.rounds, purse: purseOf(p), kind: p.kind, half, step: b.step, of: b.of, away, id: p.id };
+  return { foe: b.foe, stop: p, place: p.city, rounds: b.rounds, purse: Math.round((purseOf(p) * (stopWon(s, p) ? 0.25 : 1)) / 10) * 10, kind: p.kind, half, step: b.step, of: b.of, away, id: p.id };
 }
 /** The fight that was set aside (s.fight), in the same words, with what is said of it: line in a button, says in a sentence. null: there is none, or who was in it is not in the game any more. It comes before a cup half way, and that before what is next. */
 export function setAside(app) {
@@ -87,7 +87,7 @@ export const Pages = {
     const go = wait ? btn('fightBack', T.kept.go, 'red big wide') : !n ? btn('season', T.season.name(s.season.won + 1), 'red big wide') : n.away ? btn('mapAt', C.trip(n.place), 'red big wide', n.id) : btn('fight', n.half ? C.resume(T.map.round(n.step, n.of)) : n.kind === 'cup' ? T.map.enter : C.go, 'red big wide', n.id);
     const words = s.lesson && !s.swipe ? (c.newcomer ? T.lesson.askFirst : T.lesson.ask) : wait ? wait.says : s.sessions > 0 && s.fights ? T.adaBefore : n ? n.stop?.ada || n.foe.ada : pick(T.adaHub);
     this.set(`<section class="screen pg career" data-page="career">${head(M.career, 'hub', rankBadge(b.rank.id))}${n ? this.tale({ foe: n.foe, tape: true, sheet: n.stop && !wait ? ['mapAt', n.id] : ['foe', n.foe.id], bill: [n.kind === 'cup' ? n.stop.name : n.kind === 'title' ? T.map.belt : T.map.short[n.kind] || '', n.place, T.menu.rounds(n.rounds), `<b>${T.pt(n.purse)}</b>`] }) : `<div class="tale crown"><div class="sight"></div><div class="names"><span><b>${esc(nameParts(s.name)[0])}</b><small>${record(s.rec)}</small></span></div></div>`}
-      ${chap}<div class="scroll">${go}${s.lesson && !s.swipe ? adaAsk(words, 'lesson', T.lesson.go, c.newcomer ? T.how.short : T.lesson.news) : ada(words)}${ways}</div></section>`);
+      ${chap}<div class="scroll">${go}${s.lesson && !s.swipe ? adaAsk(words, 'lesson', T.lesson.go, c.newcomer ? T.how.short : T.lesson.news) : ada(words, words.length > 130)}${ways}</div></section>`);
   },
   /** Two names on a poster: the live picture of the player on one side, whoever is in the other corner on the other. foe: null while it is to be drawn by lot.
    *  me: { id, name, sub, ... } when it is not the player's own boxer. tape: the numbers of both. bill: where, how long, for how much. both: the other one is in the live picture too.

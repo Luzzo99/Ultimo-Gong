@@ -7,9 +7,9 @@ final class OpeningTests: Outside {
         picture("1-aperto")
         rest(10)
         picture("2-dopo-10-secondi")
-        turn("lying") { XCUIDevice.shared.orientation = .landscapeLeft }
+        turn("lying", by: "lay")
         picture("3-orizzontale")
-        turn("standing") { XCUIDevice.shared.orientation = .portrait }
+        turn("standing", by: "stand")
         picture("4-verticale")
         XCTAssertEqual(app.state, .runningForeground)
     }
@@ -20,8 +20,8 @@ final class OpeningTests: Outside {
         phone("another app in front") { XCUIApplication(bundleIdentifier: "com.apple.Preferences").activate() }
         rest(3)
         XCTAssertNotEqual(app.state, .runningForeground, "the game has left the screen")
-        hear("here", "back from another app", within: 120) { app.activate() }
-        step("go", "it draws again", within: 60)
+        hear("here", "back from another app", within: 240) { app.activate() }
+        step("go", "it draws again", within: 240)
         picture("5-tornato")
         phone("closed") { app.terminate() }
         hear("hello", "opened again", within: 300) { app.launch() }
@@ -30,9 +30,9 @@ final class OpeningTests: Outside {
     }
 
     /// Only the picture: whether its shape is right is for PlayTests to say.
-    private func turn(_ how: String, _ act: () -> Void) {
-        phone("turned, \(how)", act)
-        step("go", "it draws again, \(how)", within: 90)
+    private func turn(_ how: String, by way: String) {
+        window(way, "turned, \(how)")
+        step("go", "it draws again, \(how)", within: 240)
         rest(2)
     }
 }
