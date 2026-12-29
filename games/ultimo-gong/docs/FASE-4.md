@@ -61,7 +61,8 @@ Il titolo mondiale porta i guantoni «Campione del mondo».
 ### Tornei, borse e viaggi
 
 - Tra la semifinale e la finale si recupera metà della vita persa. Il torneo resta a metà nel salvataggio: si
-  può chiudere il gioco e riprendere dalla finale.
+  può chiudere il gioco e riprendere dalla finale. Finché manca la finale il gioco propone quella, ovunque si
+  trovi il giocatore: chi combatte a un'altra tappa rinuncia al torneo.
 - Rifare un incontro già vinto rende un quarto della borsa. Il primo KO vale il 15 % in più.
 - Viaggiare è gratis. Dopo un viaggio la palestra è quella del posto.
 

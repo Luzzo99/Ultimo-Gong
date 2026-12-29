@@ -162,6 +162,8 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   - Paga 11.000 Monete, quasi tutte a chi vince la finale. Divisa come negli altri sette, la borsa avrebbe reso più di ogni altro incontro
     rifatto a chi vinceva la semifinale e poi si arrendeva, ogni sera.
   - Chi aveva già finito la carriera lo trova aperto e non perde niente. Il premio per una stagione vinta prima resta suo.
+  - In tutti e otto, un torneo lasciato a metà è la prossima cosa da fare. Prima il pulsante della carriera poteva mandare a un'altra tappa, e chi
+    lo seguiva perdeva la finale.
   - Prove: `tests/lastcup.test.mjs`. Vedi [fase 8](FASE-8.md#lultimo-torneo).
 - **Senza comprare niente**: i 42 incontri che servono per arrivare all'ultimo li vince tutti, entro sei tentativi, un giocatore automatico di
   bravura normale senza niente addosso (`tests/deck.test.mjs`). Prima la prova si fermava al titolo mondiale e gli lasciava l'attrezzatura.
