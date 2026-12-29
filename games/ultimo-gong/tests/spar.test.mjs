@@ -1,4 +1,5 @@
 // Ada's lesson, played without a screen: every step can be passed with the gestures it asks for, and not without them.
+import './three.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -147,4 +148,9 @@ test('every drawing of the pages exists, each half has its own, and words about 
   const none = gesture('?'); for (const [g, , , s] of [...T.how.attack[1], ...T.how.defence[1], ...T.how.legs[1], ...T.how.more1[1]]) assert.notEqual(gesture(g, s), none, g); assert.equal(gesture('vee'), none);
   const all = ['straight', 'hook', 'upper', 'body'].flatMap((t) => ['L', 'R'].map((s) => gesture(...drawn(t, s)))); assert.equal(new Set(all).size, 8);
   assert.equal(sided('Pollice sinistro fermo; il pulsante in basso a destra. Lato sinistro.', true), 'Pollice destro fermo; il pulsante in basso a sinistra. Lato sinistro.'); assert.equal(sided('Pollice sinistro', false), 'Pollice sinistro');
+});
+test('the words at the foot of a page of hers stand in the middle from its first picture: the entrance of a page moves what is in it with a transform of its own, and takes the place of theirs', async () => {
+  const read = (f) => readFileSync(new URL(`../web/css/${f}.css`, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), { Ui } = await import('../web/src/ui.js'), pages = {}; assert.match(read('pages'), /\.enter > \*[^{]*\{ animation: up /, 'everything in a page that comes in is moved');
+  for (const how of ['hello', 'bye']) Ui.prototype.lesson.call({ set: (h) => (pages[how] = h) }, 'Ada', how); const names = [...pages.hello.matchAll(/<(?:p|button) class="(\w+)"/g)].map((m) => m[1]).filter((n) => n !== 'say'); assert.deepEqual(names, ['tapon', 'skip'], pages.hello);
+  const rules = [...['style', 'pages', 'menu', 'gym', 'market'].map(read).join('\n').matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].split(',').map((s) => s.trim()), m[2]]); for (const n of names) { const own = rules.filter(([who]) => who.includes(`.${n}`)).map((r) => r[1]).join(' '); assert.ok(!/(?:^|[;\s])transform:/.test(own), `.${n} is put in its place by a transform`); assert.match(own, /left: 0; right: 0; width: max-content; margin: 0 auto;/, n); }
 });
