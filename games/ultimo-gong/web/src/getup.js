@@ -53,7 +53,7 @@ export class Getup {
   /** An arm lies under him: elbow or glove between his hips and his shoulders, and not out on its own side. */
   under_(s) {
     const { p, q } = this.r, A = p.pelvis, n = v1.subVectors(p.neck, A).setY(0), l = n.length(), out = v2.copy(RIGHT).applyQuaternion(q.chest).setY(0).normalize().multiplyScalar(side(s)); n.multiplyScalar(1 / l);
-    return [p['fore' + s], v3.copy(p['hand' + s]).add(this.fist(s, v4))].some((x) => { const d = u1.subVectors(x, A), t = d.dot(n); return t > -0.1 * this.k && t < l && d.dot(out) < 0.15 * this.k; });
+    return [p['fore' + s], v3.copy(p['hand' + s]).add(this.fist(s, v4))].some((x) => { const d = u1.subVectors(x, A), t = d.dot(n); return t > -0.1 * this.k && t < l && d.dot(out) < 0.15 * this.k && x.y < A.y + ((p.neck.y - A.y) * clamp(t / l)); });
   }
 
   /** The poses of his way up, on this body, from where he lies. */
@@ -61,7 +61,7 @@ export class Getup {
     const { r, arm, g } = this, far = arm === 'L' ? 'R' : 'L', F = FLOOR, near = this.face ? F.face : F.back, m = -side(arm), lay = BACK.map((n) => r.p[n].clone()), was = BONES.map((n) => r.q[n].clone()), K = (this.keys = []), add = (P, by) => K.push(this.make(P, by, K.at(-1)));
     K.push(this.read(new Float64Array(N), this.face ? this.toHead : this.toFeet, this.face)); const elbow = this.sit ? F.back.elbow : near.over || near.elbow; this.next = this.sit ? elbow : F.push;
     // On his face with an arm under him: that shoulder comes up first and the arm comes out; of two, one after the other.
-    const free = this.face && !this.sit && (this.under_(arm) ? arm : this.under_(far) ? far : ''), wait = free === arm && this.under_(far); add(this.face && this.sit ? { ...near.head, ar: { ...near.head.ar, at: [-0.27, 0.56] } } : free ? { ...near.head, lie: [1.45, 0, m * side(free) * 0.8], ...(wait && { al: { ...near.head.al, at: 'stay' } }) } : near.head, m); add(this.face && this.sit ? { ...elbow, ar: { ...elbow.ar, at: 'stay' } } : elbow, m); add(!this.sit ? F.push : this.face ? { ...F.sit, ar: { ...F.sit.ar, at: elbow.ar.at } } : F.sit, m); const [n, up] = this.sit ? [m, F.lift] : [g, F.fours]; add(up, n); add(this.sit ? F.kneel : { ...F.kneel, on: 'lr', al: up.al, ar: up.ar }, n); add(F.knee, n);
+    const free = this.face && !this.sit && (this.under_(arm) ? arm : this.under_(far) ? far : ''), wait = free === arm && this.under_(far); add(this.face && this.sit ? { ...near.head, ar: { ...near.head.ar, at: [-0.42, 0.44] } } : free ? { ...near.head, lie: [1.45, 0, m * side(free) * 0.8], ...(wait && { al: { ...near.head.al, at: 'stay' } }) } : near.head, m); add(this.face && this.sit ? { ...elbow, ar: { ...elbow.ar, at: 'stay' } } : elbow, m); add(!this.sit ? F.push : this.face ? { ...F.sit, ar: { ...F.sit.ar, at: elbow.ar.at } } : F.sit, m); const [n, up] = this.sit ? [m, F.lift] : [g, F.fours]; add(up, n); add(this.sit ? F.kneel : { ...F.kneel, on: 'lr', al: up.al, ar: up.ar }, n); add(F.knee, n);
     // One way of saying which way he points for all of them, and he rolls over the arm that carries him.
     for (let i = K.length - 2; i >= 0; i--) {
       const a = K[i], b = K[i + 1]; if (Math.abs(a[3] - b[3]) > 2.2) { a[3] += a[3] < b[3] ? PI : -PI; a[4] *= -1; a[5] *= -1; a[6] += PI; }
@@ -176,8 +176,9 @@ export class Getup {
     for (let n = 0; n < 4; n++) for (const [a_, b_, ra, rb] of SOLID) {
       const own = a_ === 'arm', a = p[own ? a_ + s : a_], b = p[own ? b_ + s : b_], u = v1.subVectors(b, a), uu = u.lengthSq() || 1, off = (x, o) => { const t = clamp(o.subVectors(x, a).dot(u) / uu); o.addScaledVector(u, -t); return t; }, key = a_ + s;
       let r = 0, t = 0, hit = false; for (let m = n ? 4 : 1; m <= 4 && !hit; m++) { t = off(v3.copy(was).lerp(c, m / 4), v2); const l = v2.length(); r = (ra + (rb - ra) * t + 0.066) * k; if (w > 0) r -= w * (this.rest.deep[key] ??= Math.max(0, r - l)); hit = l < (m < 4 ? 0.85 : 1) * r; }
-      if (!hit) continue; const via = own ? this.out(s, 0.5, 1, 0, u3) : this.out(s, 1, 0.7, 0.5, u3), d = v4, e = v2; via.addScaledVector(u, -via.dot(u) / uu).normalize(); off(was, d); off(c, e); d.normalize(); e.normalize();
-      if (d.dot(e) < -0.7 || v3.copy(d).add(e).normalize().dot(via) < -0.3) e.copy(via); const x = d.angleTo(e); if (x > 1e-3) { const f = Math.min(1, 0.7 / x), g = Math.sin(x) || 1; d.multiplyScalar(Math.sin((1 - f) * x) / g).addScaledVector(e, Math.sin(f * x) / g).normalize(); }
+      if (!hit) continue; // past his own shoulder in front of the chest; from under one who lies on his face along the canvas; else over him
+      const via = own ? u3.set(side(s) * 0.3, 0, 1).applyQuaternion(this.r.q.chest) : this.face && was.y < a.y + u.y * t && was.y < low + 0.05 * k ? this.out(s, 1, 0, 0, u3).setY(0) : this.out(s, 1, 0.7, 0.5, u3), d = v4, e = v2; via.addScaledVector(u, -via.dot(u) / uu).normalize(); off(was, d); off(c, e); d.normalize(); e.normalize();
+      if (d.dot(e) < -0.7 || v3.copy(d).add(e).normalize().dot(via) < -0.3) e.copy(via); if (via.y > 0 && d.dot(e) < -0.2) e.set(0, 1, 0).addScaledVector(u, -u.y / uu).normalize(); const x = d.angleTo(e); if (x > 1e-3) { const f = Math.min(1, 0.7 / x), g = Math.sin(x) || 1; d.multiplyScalar(Math.sin((1 - f) * x) / g).addScaledVector(e, Math.sin(f * x) / g).normalize(); }
       const o = v3.copy(a).addScaledVector(u, t), y = (low - o.y) / r; if ((on || d.y < y) && Math.abs(y) < 1) { const h = Math.hypot(d.x, d.z) || 1, g = Math.sqrt(1 - y * y) / h; d.set(d.x * g, y, d.z * g); } c.copy(o).addScaledVector(d, r);
     }
     if (c.y < low) c.y = low; return c;
@@ -202,10 +203,11 @@ export class Getup {
       if (j === to * S && K.stands) F.set(K[to]);
       else {
         const on = this.steps(K[i], K[i + 1], u); this.set(this.mix(K, i, u, F), w, on, was); this.mark(F, 0, p.pelvis);
+        for (const s of 'LR') { const G = AT['leg' + s]; this.joint(F, G + 7, 'thigh', 'shin', 'foot', s); this.crook('thigh', 'shin', 'foot', s, this.spot(F, G + 7, V()), this.spot(was, G + 7, v6), ON.knee, u5.set(0, 1, 0), w, most); this.joint(F, G + 7, 'thigh', 'shin', 'foot', s); this.mark(F, G, p['foot' + s]); }
         for (const s of 'LR') {
-          const A = AT['arm' + s], G = AT['leg' + s], h = p['hand' + s], to = V().copy(h).add(this.fist(s, v5)), via = this.spot(F, A + 7, V());
+          const A = AT['arm' + s], h = p['hand' + s], to = V().copy(h).add(this.fist(s, v5)), via = this.spot(F, A + 7, V());
           for (let n = 0; n < 2; n++) { const c = this.glide(s, v5.copy(to), this.spot(was, A, v6), this.under('hand' + s, 0, this.thick(s), w), w, on['hand' + s]), f = this.fist(s, u5); this.reach(h.copy(c).sub(f), p['arm' + s], (len['arm' + s] + len['fore' + s]) * 0.9985); this.crook('arm', 'fore', 'hand', s, via, this.spot(was, A + 7, v6), ON.elbow, this.out(s, 1, -0.4, 0.3, u5), w, most); this.mark(F, A, c.copy(h).add(this.fist(s, u5))); this.bend(s, F[A + 12] + 0.35); }
-          this.put(F, A + 3, q['hand' + s]); this.joint(F, A + 7, 'arm', 'fore', 'hand', s); this.joint(F, G + 7, 'thigh', 'shin', 'foot', s); this.crook('thigh', 'shin', 'foot', s, this.spot(F, G + 7, V()), this.spot(was, G + 7, v6), ON.knee, u5.set(0, 1, 0), w, most); this.joint(F, G + 7, 'thigh', 'shin', 'foot', s); this.mark(F, G, p['foot' + s]);
+          this.put(F, A + 3, q['hand' + s]); this.joint(F, A + 7, 'arm', 'fore', 'hand', s);
         }
       }
       this.set(F, w); for (const s of 'LR') this.bent(F, s); nums.push(this.near(F, was)); pics.push(this.shot(pics[j - 1]));
@@ -304,6 +306,7 @@ export class Getup {
     }
     for (const c of 'lr') { // the hand goes on where the forearm points
       const s = name(c), S = K['a' + c], A = AT['arm' + s], h = 'hand' + s, sh = p['arm' + s], low = S.at === 'stay' || S.at === 'next' || S.at.length === 2, C = S.at === 'knee' ? v5.copy(p['shin' + leg('l')]).add(dir(S.off, v1).multiplyScalar(k)) : glove(c, v5), dor = dir(S.dor, V());
+      if (low) for (const [a_, b_, ra, rb] of SOLID) { const a = p[a_ === 'arm' ? a_ + s : a_], d = v1.subVectors(p[b_ === 'arm' ? b_ + s : b_], a), t = clamp(v2.subVectors(C, a).dot(d) / (d.lengthSq() || 1)), o = v3.copy(a).addScaledVector(d, t), l = Math.hypot(C.x - o.x, C.z - o.z) || 1, h = Math.sqrt(Math.max(0, ((ra + (rb - ra) * t + 0.066) * k) ** 2 - (C.y - o.y) ** 2)); if (l < h) { C.x = o.x + ((C.x - o.x) * h) / l; C.z = o.z + ((C.z - o.z) * h) / l; } } // not under him, not where a knee is
       for (let n = 0; n < (low ? 4 : 1); n++) { twoBone(sh, tip.copy(C), len['arm' + s], len['fore' + s] + PALM * this.palm[s] * k, dir(S.elb, pole), v3, hinge); this.above(sh, v3, tip, ON.elbow * k); v1.subVectors(tip, v3).normalize(); hinge.crossVectors(v2.subVectors(v3, sh), v1.subVectors(tip, v3)); r.orient('arm' + s, v2, hinge); p['fore' + s].copy(v3); p['hand' + s].copy(tip); this.joint(F, A + 7, 'arm', 'fore', 'hand', s); v1.subVectors(tip, p['fore' + s]).normalize(); if (S.low) v1.y = 0; r.orient(h, v1.normalize(), dor); if (low) C.y = this.thick(s) * k; else C.copy(tip); }
       this.mark(F, A, C); this.put(F, A + 3, q[h]); F[A + 12] = this.bend(s);
     }
