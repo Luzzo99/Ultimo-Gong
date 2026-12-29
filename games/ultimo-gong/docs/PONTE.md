@@ -214,7 +214,8 @@ tocco), `edges` (quanto spazio chiede il telefono e quanto ne lascia la pagina, 
 
 Altri due servono quando la prova chiede qualcosa al telefono stesso: girarlo, chiudere l'app, metterne davanti un'altra. Con `still` la pagina smette di disegnare, e risponde quando la scheda grafica
 ha finito l'ultima immagine e per un secondo non ne è arrivata un'altra; resta ferma finché le si chiede un altro passo, e allora riprende da dov'era. `go` è quel passo, quando non c'è altro da
-chiedere. Senza, un simulatore che disegna con il processore ha tenuto una prova ad aspettare mezz'ora prima di girare il telefono, e un'altra volta non è riuscito a chiudere l'app.
+chiedere. Senza, un simulatore che disegna con il processore ha tenuto una prova ad aspettare mezz'ora prima di girare il telefono, e un'altra volta non è riuscito a chiudere l'app. Se mentre è ferma cambia forma, la pagina può ridisegnarsi da sola: la prova conta quelle immagini come le prime della rotazione, e «prima» è quello che
+la pagina credeva quando si è fermata.
 
 | Parola d'ambiente | A chi | Che cosa vuol dire |
 | --- | --- | --- |
@@ -230,5 +231,6 @@ Le prove sono quattro: `OpeningTests/testComesBack` (l'app si apre, va dietro a 
 Su GitHub ognuna gira da sola, con `ios/ci/outside.sh` e con i suoi minuti. Prima viene chiusa la copia dell'app rimasta aperta; se non si chiude viene fermata con la forza, e il simulatore spento e
 riacceso. Una prova che fallisce prima che l'app abbia detto una parola, perché il simulatore non è riuscito a chiuderla o ad aprirla, viene rifatta una volta sola, e il riepilogo lo scrive; ogni altro
 fallimento resta tale. Una prova che supera i suoi minuti viene fermata: le fotografie e le righe fatte fino a quel momento restano.
+Quando i simulatori non servono più vengono spenti (`outside.sh off`): un'app rimasta aperta a disegnare toglie al Mac il tempo per portare a casa i risultati.
 
 Su un Mac: `xcodebuild test -project ios/UltimoGong.xcodeproj -scheme UltimoGong -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -only-testing:UltimoGongUITests/PlayTests/testPlays`.
