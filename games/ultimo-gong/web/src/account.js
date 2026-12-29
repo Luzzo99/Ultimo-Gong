@@ -10,7 +10,7 @@ import { LOOKS } from './looks.js';
 import { here, need } from './more.js';
 import { accountsUrl } from './netcfg.js';
 import { deckOf, keepDeck, keepOwned } from './owned.js';
-import { menu } from './pages.js';
+import { menu, sized } from './pages.js';
 import { RULES } from './replay.js';
 import { ALL } from './roster.js';
 import { metrics } from './metrics.js';
@@ -168,7 +168,7 @@ export class Account {
     const id = this.pupil, known = this.hired, W = O.wallet, name = (x) => (x === 'me' ? c.s.name.split(' ')[0] : known.find((f) => f.id === x).nick);
     this.app.ui.set(`<section class="screen pg train online" data-page="online">${head(O.title, 'acc', this.wallet)}<div class="air sight" aria-hidden="true"></div><div class="desk"><div class="scroll">
       ${this.seven(false)}
-      <div class="who"><button class="pupil" data-a="acc" data-v="pupils" aria-expanded="${!!this.picking}" aria-label="${T.pupil.who}: ${esc(name(id))}. ${T.pupil.change}"><img src="${face(id === 'me' ? this.me.boxer : id)}" alt=""><span class="grow"><small>${T.pupil.who}, ${T.growth.level(b.level).toLowerCase()}</small><b>${esc(name(id))}</b><span class="ink"><i style="transform:scaleX(${Math.min(1, b.into / b.need)})"></i></span></span><em>${b.overall}</em><u></u></button><button class="bk" data-a="mk" data-v="open">${icon('tag')}<b>${O.market.title}</b></button></div>
+      <div class="who"><button class="pupil" data-a="acc" data-v="pupils" aria-expanded="${!!this.picking}" aria-label="${T.pupil.who}: ${esc(name(id))}. ${T.pupil.change}"><img src="${face(id === 'me' ? this.me.boxer : id)}" alt=""><span class="grow"><small>${T.pupil.who}, ${T.growth.level(b.level).toLowerCase()}</small><b${sized(name(id))}>${esc(name(id))}</b><span class="ink"><i style="transform:scaleX(${Math.min(1, b.into / b.need)})"></i></span></span><em>${b.overall}</em><u></u></button><button class="bk" data-a="mk" data-v="open">${icon('tag')}<b>${O.market.title}</b></button></div>
       ${this.picking ? `<div class="lane">${mug('acc', 'pupil:me', name('me'), id === 'me', false, this.me.boxer)}${known.map((f) => mug('acc', `pupil:${f.id}`, f.nick, f.id === id, false, f.id)).join('')}</div>` : ''}
       ${this.clips.button('session', 'acc', () => this.open && this.draw())}${s.open ? `<button class="say ask" data-a="drillGo" data-v="${s.open.kind}:${s.open.level}"><p>${O.half(T.drills[s.open.kind].name, s.open.level + 1)}<b>${O.resume}</b></p></button>` : ''}
       ${this.deals()}
