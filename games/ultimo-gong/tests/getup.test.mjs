@@ -158,6 +158,22 @@ test('the real fight: the bar of the player and the last second of the other one
     assert.ok(Math.hypot(b.me.x - spot.x, b.me.z - spot.z) < 0.02 && Math.abs(Math.atan2(Math.sin(T.base.yaw - yaw), Math.cos(T.base.yaw - yaw))) < 0.1, `${why}: he stands where he lay, and looks where he looked`);
   }
 });
+test('the count keeps him in sight: his head stays in the picture from the cut on, and while he comes to neither the one who waits nor the words on a wide screen are in front of it', () => {
+  const WORDS = [[0.26, -0.70, -0.42], [0.86, -0.86, -0.73]]; // «get up» and the bar on 844 by 390, measured in the browser: half as wide as this, from here to there
+  for (const who of ['p', 'f']) for (const size of SIZES) {
+    const hid = [], out = []; let n = 0;
+    for (const id of ['metronomo', 'grattacielo']) for (const [i, blow] of BLOWS.entries()) {
+      const b = floor(who, id, blow, { size, at: 7, seed: 3 + i * 4 }), m = b.match, wide = size[0] > size[1], why = `${id} ${blow.join(' ')}`; let away = 0, all = 0, bad = 0; n++;
+      on(b, 7, () => {
+        const C = m.count; if (!C || C.up) return false; if (who === 'p') C.fill = C.t > 3.5 ? 0.9 : C.t > 2.2 ? 0.6 : 0; if (!b.cine.cut2) return; if (rim(b) > 0.97) away++; if (who === 'p' ? C.t < 3 : C.t < 6.2) return; // the other one: his last second
+        const h = b.T.rig.anchor.head, o = (who === 'p' ? b.b : b.a).rig.anchor.head, e = b.eye.cam.position, x = h.x - e.x, z = h.z - e.z, u = clamp(((o.x - e.x) * x + (o.z - e.z) * z) / (x * x + z * z)), q = t1.copy(h).project(b.eye.cam);
+        all++; if ((u > 0 && u < 1 && Math.hypot(e.x + x * u - o.x, e.z + z * u - o.z) < 0.2) || (who === 'p' && wide && WORDS.some(([w, a, c]) => Math.abs(q.x) < w && q.y > a && q.y < c))) bad++;
+      });
+      if (away > 15) out.push(`${why} (${away} pictures)`); if (bad > all / 2) hid.push(why);
+    }
+    const why = `${who === 'p' ? 'the player' : 'the other one'}, ${size.join(' by ')}, ${n} falls`; assert.ok(!out.length, `${why}: his head is out of the picture: ${out.join(', ')}`); assert.ok(hid.length <= 1, `${why}: his head is not seen: ${hid.join(', ')}`);
+  }
+});
 test('a page loaded again in the middle of a count, and a second chance after a count that was lost: he lies there, tries, and gets up in the same way', () => {
   for (const [i, blow] of BLOWS.entries()) {
     const why = blow.join(' '), b = floor('p', 'metronomo', blow, { seed: 1 + i, rescue: true }), m = b.match, C = m.count, T = b.T; let was = null, top = 0; const pace = () => { const p = T.rig.anchor.head; if (was) top = Math.max(top, was.distanceTo(p) * 60 / T.rig.scale); was = p.clone(); };

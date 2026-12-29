@@ -269,6 +269,8 @@ export class Getup {
   }
   /** How much he is himself again: 0 his eyes are shut. */
   get awake() { return this.run ? 1 : this.lie ? ss((this.c - 2.4) / 1.2) * (1 - ss((this.c - 9) / 2)) : ss(this.p / 0.8); }
+  /** Where the top of his head will be when he has come to as far as he can. */
+  will(o) { const F = this.tries.pics.at(-1), i = MARKS.top; return o.set(F[i], F[i + 1], F[i + 2]); }
   /** What he does while he lies there and nobody can tell: the head, a hand, a leg, one after the other, each as in the first of his poses and back. A picture every 0.15 seconds of the count. */
   stirs() {
     const { nums } = this.tries, F0 = nums[0], first = this.tries.pics[0], N0 = [F0], pics = [first], one = (t, a, b, c, d) => ss((t - a) / (b - a)) * (1 - ss((t - c) / (d - c))), leg = AT['leg' + (this.arm === 'L' ? 'R' : 'L')];
