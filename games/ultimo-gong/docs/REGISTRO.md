@@ -233,7 +233,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   - **Provato con blocchi provocati nel browser, mai su un telefono vero.** In Chromium: la scheda grafica tolta nel menu, in un incontro, durante il conto e dietro un'altra app,
     restituita o no; la pagina fatta cadere in un incontro, nel menu, mentre l'incontro si prepara e prima del titolo; tutte le chiusure normali, che non cambiano niente; la Minima in
     ogni luogo del gioco, con tutte le 15 arene e le 7 palestre; e contro un amico: si torna al proprio posto in 15 secondi dei 20 concessi, come ricaricando la pagina a mano; con il
-    computer occupato ne sono serviti fino a 31. Le stesse cose, più corte, nel motore di Safari su Linux. Settantatré guasti messi apposta nelle regole, uno alla volta:
+    computer occupato ne sono serviti fino a 31. Le stesse cose, più corte, nel motore di Safari su Linux. Settantotto guasti messi apposta nelle regole, uno alla volta:
     visti tutti.
   - Non provato: un telefono che si blocca davvero; l'app Android su un emulatore dopo questa parte (compilata tutta, con le sue prove automatiche); l'app per iPhone in Xcode (le sue
     parti nuove sono state compilate e provate con pezzi finti al posto di quelli di Apple).
