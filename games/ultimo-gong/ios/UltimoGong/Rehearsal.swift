@@ -9,7 +9,7 @@ import WebKit
 /// Why so, and not with the fingers of XCTest: before it touches anything XCTest reads the window, and a page that draws all the time does not let itself be read.
 @MainActor
 final class Rehearsal {
-    static let steps = ["title", "menu", "career", "shop", "fight", "edges", "punches", "lay", "lying", "stand", "standing", "mend", "pause", "faults", "stop", "still", "go"]
+    static let steps = ["title", "menu", "career", "shop", "fight", "edges", "punches", "lay", "lying", "stand", "standing", "mend", "pause", "faults", "stop", "still", "go", "back"]
 
     /// Whether a test is there that asks. It gets the light picture too (GameViewController.light); without this word nothing of this file does anything.
     static let asked = ProcessInfo.processInfo.environment["OATH_LIGHT"] != nil
@@ -34,8 +34,10 @@ final class Rehearsal {
     private var asking = Date.distantPast
     private var shaped: Date?
     private var refusal = ""
-    /// Which page has answered the first time: another one means that it has started again.
+    /// Which page has answered the first time: another one means that it has started again. Only «back» takes it as it is, and goes on with it.
     private var page = ""
+    /// How many times since then the phone itself has stopped the page. One that has started again without that has done it by itself: the game does so when its graphics have been taken away and given back.
+    var stopped = 0
 
     /// A phone of its own: the career that the test gives in a new folder, a drawer that is not the keychain. Whoever has played on this phone finds his things as he left them.
     static func shell() -> Shell? {
@@ -91,7 +93,10 @@ final class Rehearsal {
             if let way = Self.turns[step] { answer = turn(way) } else { answer = await ask(step, number) }
             guard number == self.number else { return }
             if answer[0].hasPrefix("done") {
-                if page.isEmpty { page = String(answer[0].dropFirst(5)) }
+                if page.isEmpty || step == "back" {
+                    page = String(answer[0].dropFirst(5))
+                    stopped = 0
+                }
                 for line in answer.dropFirst() { note(line) }
                 self.step = ""
                 tell("done.\(step)")
@@ -142,7 +147,7 @@ final class Rehearsal {
         guard let web, let view = web.superview else { return ["wait", "there is no page"] }
         let edges = view.safeAreaInsets, size = view.bounds.size
         let phone: [String: Any] = [
-            "n": number, "page": page, "w": Double(size.width), "h": Double(size.height),
+            "n": number, "page": page, "stopped": stopped, "w": Double(size.width), "h": Double(size.height),
             "edges": [Double(edges.top), Double(edges.right), Double(edges.bottom), Double(edges.left)],
         ]
         return await withCheckedContinuation { go in
@@ -279,6 +284,11 @@ final class Rehearsal {
               if (S.last && gl.clientWaitSync(S.last, gl.SYNC_FLUSH_COMMANDS_BIT, 0) === gl.TIMEOUT_EXPIRED) { S.t = now; return 'the last picture is still being drawn'; } if (now - S.t < 1000) return 'it has to stay so'; kept.drawn = []; return '';
             },
             go: () => { S.tell = () => []; return n - S.from < 2 ? 'no picture yet' : ''; },
+            /** Back from another app: this page, or the one that has taken its place, once it is at its title. Which of the two is written. */
+            back: (p) => {
+              const other = p.page && p.page !== id, why = other ? steps.title() : ''; if (why) return `the page has started again, and ${why}`;
+              S.tell = () => [`another app in front, and back | ${other ? `the page has started again: ${p.stopped ? 'the phone had stopped it' : 'it has done it by itself, as when its graphics are taken away'}; the title is there ${Math.round(performance.now() / 1000)} s after` : 'the page is the one of before'}`]; return n - S.from < 2 ? 'no picture yet' : '';
+            },
             lying: turned(true), standing: turned(false),
             edges: (p) => {
               const kept = SIDES.map((k) => parseFloat(document.documentElement.style.getPropertyValue(k)) || 0); if (kept.some((k, i) => k < p.edges[i] - 0.1)) return `the phone asks ${sides(p.edges)} and the page keeps ${sides(kept)}`;
@@ -297,11 +307,11 @@ final class Rehearsal {
             stop: () => { S.tell = () => []; return ''; },
           };
 
-          const HALLS = { title: 'title', menu: 'main page', career: 'Carriera', shop: 'Negozio' }, QUICK = ['title', 'menu', 'career', 'shop', 'fight', 'punches'], BLIND = ['mend', 'pause', 'faults', 'stop', 'still', 'go'];
+          const HALLS = { title: 'title', menu: 'main page', career: 'Carriera', shop: 'Negozio' }, QUICK = ['title', 'menu', 'career', 'shop', 'fight', 'punches'], BLIND = ['mend', 'pause', 'faults', 'stop', 'still', 'go', 'back'];
           return (step, p) => {
             try {
               window.__oathHold?.(step === 'still'); // as long as it is asked for nothing else
-              if (!G()?.stage || !G().ui) return `wait\nthe page is still being read: ${card()}`; if (p.page && p.page !== id && !['faults', 'stop', 'still'].includes(step)) return 'wait\nthe page has started again';
+              if (!G()?.stage || !G().ui) return `wait\nthe page is still being read: ${card()}`; if (p.page && p.page !== id && !['faults', 'stop', 'still', 'back'].includes(step)) return 'wait\nthe page has started again';
               watch(); if (S.n !== p.n) { clearInterval(S.hand); S = { n: p.n, from: n, began: performance.now(), ...kept }; kept = null; }
               /** Once it is there, a picture a second is enough (GameViewController.light), and the processor is free for the test. */
               const wait = (why, quick = QUICK.includes(step)) => { window.__oathCalm = !quick; return `wait\n${why}`; }, why = steps[step](p); if (why) { S.there = undefined; return wait(why); }

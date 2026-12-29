@@ -244,6 +244,7 @@ jobs:
             if [ ! -f "$out/$part.log" ]; then continue; fi
             sed -nE "s/^Test Case .*\[.* (test[A-Za-z]+)\]' (passed|failed) \(([0-9]+)[.0-9]* seconds\).*/\1 ($part) | \2 after \3 s/p" "$out/$part.log" | grep . || echo "$part | it has not come to the end"
             sed -nE -e '/first the page keeps still: .* s$/d' -e 's/^(.*): the phone after ([0-9]+) s$/\1, the phone itself \2 s/p' -e 's/^(.*): (hello|here|done\.[a-z]+) after ([0-9]+) s(.*)$/\1 \3 s\4/p' "$out/$part.log" | awk -v part="$part" '{ all = all (NR > 1 ? "; " : "") $0 } END { if (NR) print part ", how long each step took | " all }'
+            sed -nE 's/^(.*): the Mac has not taken this picture, .*$/\1/p' "$out/$part.log" | awk -v part="$part" '{ all = all (NR > 1 ? ", " : "") $0 } END { if (NR) print part ", photographs that the Mac has not taken, and so without the island | " all }'
           done > "$out/waited.log"
           cat "$out"/pictures/{back,open,turn,play}/played.txt > "$out/played.log" 2> /dev/null || true
           under='(edges|under the island|on the bar below) \|'; flat() { sed 's/%/%25/g; s/ | /: /' | awk '{printf "%s%%0A", $0}'; }

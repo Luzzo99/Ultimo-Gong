@@ -23,14 +23,18 @@ down() { # SECONDS WHICH
 }
 again() { local start=$SECONDS; down 120 "$PHONE"; within 420 xcrun simctl bootstatus "$PHONE" -b > /dev/null; echo "The simulator has been switched off and on again: $((SECONDS - start)) s."; }
 if [ "$part" = off ]; then down 60 all; exit 0; fi # no longer than that: a job that is cut has five minutes for all that is left
-# The island is not in the pictures that a test takes of the screen, it is in those that the Mac takes of the phone: the test asks for one with a file, «name.ask», and the file goes away when the picture is there.
+# The island is not in the pictures that a test takes of the screen, it is in those that the Mac takes of the phone: the test asks for one with a file, «name.ask», and the file goes away when this has done with it. The picture gets that name only when it is all there and the file is still there too: who has asked does not wait for ever, and a late one shows what is on the screen by then. Once «01-titolo» was the shop.
 # And once a minute it writes who is using the processor, in PART-busy.txt, with what is on the disk in place of the memory and what is free there: of a test that hangs it is what one wants to know, and afterwards nobody can say it any more.
 load() { echo "$(date +%T) $(sysctl -n vm.swapusage 2> /dev/null | sed -E 's/.*used = ([^ ]+).*/swap \1, /')$(df -k "$out" | awk 'NR == 2 { printf "%d GB free, ", $4 / 1048576 }')$(ps -A -r -o %cpu= -o comm= 2> /dev/null | head -6 | sed -E 's#^ *([0-9.]+) +(.*/)?(.*)$#\3 \1%#' | awk '{ printf "%s%s", (NR > 1 ? ", " : ""), $0 }')"; }
 watch() {
-  local ask k=0
+  local ask k=0 shot=$RUNNER_TEMP/shot.png
   while sleep 1; do
     if [ $((k++ % 60)) = 0 ]; then load >> "$out/$part-busy.txt"; fi
-    for ask in "$shots"/*.ask; do [ -e "$ask" ] || continue; within 45 xcrun simctl io "$PHONE" screenshot "${ask%.ask}.png" > /dev/null 2>&1; rm -f "$ask"; done
+    for ask in "$shots"/*.ask; do
+      [ -e "$ask" ] || continue
+      within 45 xcrun simctl io "$PHONE" screenshot "$shot" > /dev/null 2>&1 # it does not hear who asks it to stop: it has come back after a minute and a half, and with a good picture
+      if [ -e "$ask" ] && LC_ALL=C grep -qa IEND < <(tail -c 12 "$shot" 2> /dev/null); then mv "$shot" "${ask%.ask}.png"; fi; rm -f "$ask" "$shot"
+    done
   done
 }
 says() { within 60 xcrun simctl spawn "$PHONE" log show --start "$since" --style compact --predicate "$1" 2> /dev/null; } # what the phone has written since this test began
@@ -75,7 +79,10 @@ close
 if [ ! -e "$shots/played.txt" ]; then lines=$(says 'subsystem == "oath" AND category == "play"' | sed -n 's/^.*\[oath:play] //p' | grep -F ' | '); [ -z "$lines" ] || echo "$lines" > "$shots/played.txt"; fi
 if [ $bad != 0 ]; then # what the Mac was busy with, what the phone had to say, and the report of a crash if there is one
   cat "$out/$part-busy.txt"
-  says 'process == "UltimoGong" AND (messageType == error OR messageType == fault OR subsystem == "oath" OR subsystem BEGINSWITH "com.apple.WebKit")' | tail -400 > "$out/$part-said.log"
-  find ~/Library/Logs/DiagnosticReports -name '*.ips' -newer "$begun" 2> /dev/null | tail -3 | while read -r why; do cat "$why" >> "$out/$part-crash.log"; done
+  # First what has become of its programs, the page and the one that draws it, then the last lines. Not those of the sound: they come by the hundred, and once they were all that was left.
+  says 'process == "UltimoGong" AND (messageType == error OR messageType == fault OR subsystem == "oath" OR subsystem BEGINSWITH "com.apple.WebKit")' | grep -vF ':Media] ' > "$RUNNER_TEMP/said"
+  { grep -iE 'terminat|exited|unresponsive|jetsam|memory limit' "$RUNNER_TEMP/said" | head -80; echo '---- the last lines'; tail -400 "$RUNNER_TEMP/said"; } > "$out/$part-said.log"
+  # Of the reports only ours: on a Mac that has just been switched on programs of its own fall too.
+  find ~/Library/Logs/DiagnosticReports \( -name 'UltimoGong*' -o -name '*WebKit*' -o -name '*Metal*' \) -name '*.ips' -newer "$begun" 2> /dev/null | tail -3 | while read -r why; do cat "$why" >> "$out/$part-crash.log"; done
 fi
 exit $bad
