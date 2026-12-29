@@ -40,10 +40,7 @@ final class PlayTests: Outside {
         step("edges", "the edges of the fight, lying", within: 180)
         if turn("standing", "the fight", by: "stand", afterwards: true) { picture("08-incontro-verticale") }
 
-        // Another app in front, and then back: as in OpeningTests, not with the Home button.
-        phone("another app in front") { XCUIApplication(bundleIdentifier: "com.apple.Preferences").activate() }
-        rest(3)
-        XCTAssertNotEqual(app.state, .runningForeground, "the game has left the screen")
+        leaves() // another app in front, and then back, as in OpeningTests
         guard hear("here", "back from another app", within: 240, after: { app.activate() }) else { return }
         // Stopped on its page, if that one stays; or put aside by the game, if it has had to begin again (OpeningTests): whoever was playing goes on with it either way. It is written which of the two it was.
         if step("pause", "the fight has waited", within: 480) { picture("09-tornato") }

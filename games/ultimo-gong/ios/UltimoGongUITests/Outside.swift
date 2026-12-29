@@ -78,6 +78,21 @@ class Outside: XCTestCase {
         print("\(what): the phone after \(Int(Date().timeIntervalSince(start))) s")
     }
 
+    /// Another app in front of this one. Not with the Home button: a simulator that is busy drawing may never take the touch. Who asks for it is answered when the phone has heard, not when the other one is there: on 29 December, on a Mac that
+    /// had opened the game for the first time, after eighteen seconds the game was still the one in front. So one looks until it is gone, and asks again every half minute.
+    func leaves() {
+        let other = XCUIApplication(bundleIdentifier: "com.apple.Preferences"), limit = min(end, Date().addingTimeInterval(180))
+        phone("another app in front") {
+            repeat {
+                other.activate()
+                let again = Date().addingTimeInterval(30)
+                while app.state == .runningForeground, Date() < again { rest(0.5) }
+            } while app.state == .runningForeground && Date() < limit
+        }
+        rest(3)
+        XCTAssertNotEqual(app.state, .runningForeground, "the game has left the screen")
+    }
+
     /// The phone laid down, «lay», or stood up, «stand». It is the app that turns its own window (Rehearsal.turns). Where that does not happen XCTest can be asked to turn the whole phone: it may not come back for half an hour, and nothing here
     /// can interrupt it, so it is not the first thing to try, and never for a test that has something else to do afterwards.
     @discardableResult

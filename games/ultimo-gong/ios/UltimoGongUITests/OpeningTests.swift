@@ -17,10 +17,7 @@ final class OpeningTests: Outside {
 
     func testComesBack() {
         opened("opened for the first time", within: 900) // nothing is ready yet in a simulator that has just been made: every drawing has to be compiled, by the processor
-        // Another app in front, and then back. Not with the Home button: a simulator that is busy drawing may never take the touch.
-        phone("another app in front") { XCUIApplication(bundleIdentifier: "com.apple.Preferences").activate() }
-        rest(3)
-        XCTAssertNotEqual(app.state, .runningForeground, "the game has left the screen")
+        leaves() // and then back
         hear("here", "back from another app", within: 240) { app.activate() }
         // The page of before, if it stays, or the one that the game has opened in its place: while another app is in front the phone may stop the page, or take its graphics away, and then the game begins again by itself, from its first card,
         // some seconds after it has been seen. It is written which of the two it was. That a fight is not lost is for PlayTests to say.
