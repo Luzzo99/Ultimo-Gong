@@ -67,6 +67,13 @@ test('the room is enough for the largest word, on every screen', () => {
 });
 const FIGHT = /^(#hud|#top|\.(num|shout|pop|sig|rise|clock|bx|knob|ring|third|fastg|nextup|drillbar|goals|lv|kprev|ask|netsay|lifts)\b)/; // the display of the fight has fonts of its own, that stand upright
 
+test('a box that shuts what leans out of its word, and is as wide as the word, has room for the tip and moves nothing', () => {
+  const kept = RULES.filter((r) => /^-/.test(r.put['margin-right'] || '') && r.put['padding-right']); assert.equal(kept.length, 1, 'the rule of the names in menu.css is gone, or there are two'); const [r] = kept, room = parseFloat(r.put['padding-right']);
+  assert.equal(r.f, 'css/menu.css'); assert.match(r.put['padding-right'], /em$/, 'as large as the letters'); assert.ok(room >= lean, `${room} for letters that lean out by ${lean}`); assert.equal(r.put['margin-right'], `-${r.put['padding-right']}`, 'what is taken inside is given back outside'); assert.equal(Object.keys(r.put).length, 2);
+  const shut = RULES.filter((q) => /^(hidden|clip)/.test(q.put.overflow || '') && /var\(--disp\)/.test(q.put.font || q.put['font-family'] || '') && !q.sel.every((s) => FIGHT.test(s))), bare = shut.filter((q) => !q.put.padding).flatMap((q) => q.sel).filter((s) => !r.sel.includes(s)); assert.ok(shut.length > 6);
+  assert.deepEqual(bare, ['.who b', '.holder', '.pupil .grow > b', '.ttl7 b'], 'these are as wide as the place that is left for them, not as their word (.who b in the button of the notebook is among the others). Whoever comes next: room inside, or his name in that rule');
+});
+
 test('a shadow that is seen leaves room too, or its box is as wide as the page', () => {
   const none = RULES.filter((r) => r.put['text-shadow'] && !r.sel.every((s) => FIGHT.test(s))).filter((r) => { const l = r.put['text-shadow'].split(/,(?![^(]*\))/).map((s) => s.trim().match(/-?[\d.]+(rem|px|em)?/g)?.slice(0, 3).map(parseFloat) || [0, 0, 0]); return !l.some(([x, , b]) => x + (b || 0) > 0); }).map((r) => r.sel.join());
   assert.deepEqual(none, [':where(.versus .mid small)', '.crowned h1'], 'the first has upright letters, the second is a heading in the middle of a page: nothing shuts it. Whoever comes next puts the clear shadow after his own: `, 1.1rem 0 0 #0000`'); const small = RULES.filter((r) => r.sel.includes('.versus .mid small') && r.put.font).at(-1); assert.match(small.put.font, /var\(--txt\)/);

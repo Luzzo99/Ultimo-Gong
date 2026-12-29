@@ -223,14 +223,19 @@ fa posto e la punta ci sta dentro; nella pagina non si sposta niente. Vale anche
 Con il telefono sdraiato, adesso, sono 0 dappertutto.
 
 - **Come si misura.** La stessa pagina ferma disegnata due volte in WebKit, com'è e con spazio attorno a ogni parola: quello che cambia è una punta tagliata.
-- **Letto una seconda volta, senza perdonare niente.** Un altro controllo guarda ogni punto dello schermo, di qualunque colore, e non solo la fine delle parole. Alle 139 pagine ne sono state
-  aggiunte 67 che il primo giro non aveva disegnato: la striscia degli annunci, il gioco che non parte, il telefono troppo vecchio, la privacy, il negozio online, i nomi più lunghi. Nessuna punta
-  tagliata, con il telefono dritto e sdraiato. La coda di una g piccola, diritta, può perdere un punto dello schermo: era così anche prima. «Teatro Imperiale», nella pagina dei due pugili, è
-  lasciato fuori apposta: è diritto, e con quell'ombra Chrome disegnerebbe in un altro modo il bordo che ha accanto.
+- **Letto una seconda volta, senza perdonare niente.** Un altro controllo guarda ogni punto dello schermo, di qualunque colore, e non solo la fine delle parole. Delle 139 pagine quattro erano la
+  stessa: diverse erano 136. Ne sono state aggiunte 121 mai disegnate prima: la striscia degli annunci, il gioco che non parte, il telefono troppo vecchio, la privacy, il negozio online scaffale
+  per scaffale, la fine di un incontro in tutte le sue forme, i nomi più lunghi. In 257 pagine nessuna punta tagliata, con il telefono dritto e sdraiato. Lo stesso in 21 pagine fotografate
+  mentre escono: senza la regola, lì, alla H del titolo manca la punta. La coda di una g piccola, diritta, può perdere un punto dello schermo: era così anche prima. «Teatro Imperiale», nella
+  pagina dei due pugili, è lasciato fuori apposta: è diritto, e con quell'ombra Chrome disegnerebbe in un altro modo il bordo che ha accanto.
+- **Tre punte che tagliavano tutti i browser**, anche Chrome: i nomi nel tabellone di un torneo, il nome e il livello sopra i miglioramenti, «Quaderno» in palestra. Lì la parola sta in un riquadro
+  largo quanto lei, che chiude quello che esce perché un nome troppo lungo finisca con i puntini: mancava fino a 1 punto della pagina. Adesso il riquadro ha un po' di posto dentro, ridato fuori:
+  non si sposta niente. Chi ne scrive un altro lo dice a `tests/slant.test.mjs`.
 - **Il resto è uguale, punto per punto.** In Chrome ogni pagina ferma è stata fotografata con e senza la regola su sei schermi, da 320 × 568 a 1600 × 900: 924 coppie, tutte
-  identiche; lo stesso le 67 pagine aggiunte, su quattro schermi. Solo mentre una pagina entra può cambiare, per un istante, un bordo largo un punto o una sfumatura.
-- **In WebKit niente cambia posto o misura**: circa 22.500 elementi controllati uno per uno, su quattro schermi. E a pagina ferma, tolte le punte, l'immagine di 205 pagine è la stessa con e
-  senza la regola.
+  identiche. Lo stesso le pagine aggiunte, su due o su quattro schermi, tranne tre: alla fine di un incontro il rosso del pulsante «Continua» può cambiare di un 255esimo. Mentre una pagina
+  entra può cambiare, per un istante, un bordo largo un punto o una sfumatura.
+- **In WebKit niente cambia posto o misura**: circa 22.500 elementi controllati uno per uno, su quattro schermi. E a pagina ferma, tolte le punte, l'immagine di 192 pagine è la stessa con
+  e senza la regola.
 - **Costo.** Orologio, barre e numeri dell'incontro non hanno quell'ombra. In una pagina, quattrocento numeri che cambiano a ogni immagine costano a WebKit 21,1 ms senza e 20,2
   con: la differenza è più piccola dell'errore. Con un'ombra sfocata sarebbero 175.
 - **Chi scrive una regola nuova.** Un'ombra che si vede prende il posto di questa: se non è sfocata e non va a destra, in fondo ci va `, 1.1rem 0 0 #0000`. Se una parola è più
@@ -269,8 +274,7 @@ e due volte, o mai; con le immagini di sempre e con una al secondo.
   due volte nella stessa immagine. Il browser lo segnava («ResizeObserver loop completed…») e la «Prova di fluidità» lo teneva nell'elenco dei guasti. Adesso il posto è misurato nella stessa
   immagine, e non c'è niente da segnare: su 24 giri, in sei modi, Chrome lo scriveva 11 volte e WebKit 6, adesso mai.
 - **Rifatto apposta per romperlo**, in Chrome e in WebKit: dieci misure in un secondo, una finestra tirata con il dito, un riquadro che sparisce e torna, lo schermo intero, la striscia degli annunci
-  che va e viene, il telefono caldissimo girato a metà di un round. In 189 prove, dove c'era un riquadro c'era sempre
-  un'immagine, e sempre della forma giusta.
+  che va e viene, il telefono caldissimo girato a metà di un round. In 189 prove, dove c'era un riquadro c'era sempre un'immagine, e sempre della forma giusta.
 - **La telecamera ci mette un momento.** La forma è giusta subito; l'inquadratura di un telefono dritto arriva in uno o due secondi, come sempre. Con una sola immagine al secondo ne
   servono da dieci a venti.
 
