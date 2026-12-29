@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { browse } from '../tools/shoot.mjs';
+import { browse, settled } from '../tools/shoot.mjs';
 
 const [W = 390, H = 844, out = '', half = ''] = process.argv.slice(2), WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../web');
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
@@ -20,7 +20,7 @@ const TOP = '#ui .layer:not(.gone) ', nap = (ms) => new Promise((r) => setTimeou
 const until = async (what, f, s = 20) => { for (let i = 0; i < s * 5; i++) { if (await f()) return; await nap(200); } throw new Error(`never: ${what}`); };
 const at = () => p.evaluate((q) => { const l = [...document.querySelectorAll(`${q}.screen`)].at(-1); return l?.dataset.page || l?.dataset.at || ''; }, TOP);
 /** A touch in the middle of something, and then the page that it leads to. */
-const press = async (sel, to = '') => { const l = p.locator(TOP + sel).last(); await l.waitFor({ state: 'visible' }); await l.scrollIntoViewIfNeeded(); await nap(120); await l.tap({ force: true }); if (to) await until(`${sel} leads to ${to}`, async () => (await at()) === to); await nap(150); };
+const press = async (sel, to = '') => { const l = p.locator(TOP + sel).last(); await l.waitFor({ state: 'visible' }); await l.scrollIntoViewIfNeeded(); await settled(l, +W, +H); await l.tap({ force: true }); if (to) await until(`${sel} leads to ${to}`, async () => (await at()) === to); await nap(150); };
 const save = () => p.evaluate(() => { const s = window.gong.career.s; return { purse: s.purse, gems: s.gems, paid: [...s.paid].sort(), own: s.own.length, sessions: s.sessions, beaten: s.beaten.length }; });
 /** What cannot be touched or read, on the page as it is. A button may carry its place for the finger around itself, on ::after. */
 const look = async (name) => {
@@ -54,7 +54,7 @@ try {
   await story('a fault is in the report, counted, without the name of who plays, also after the game has been closed', async () => {
     asked = true; await p.evaluate(() => { for (let i = 0; i < 2; i++) console.error(new Error('a try of Nino Ferraro')); }); await nap(200); await start(); await p.evaluate(() => window.gong.do('diag', '', window.gong.ui.host)); await p.locator(`${TOP}.diag`).last().waitFor(); const t = await p.locator(`${TOP}.diag`).last().innerText(); await look('report'); asked = false; if (!/a try of …/.test(t) || !/2 volte/.test(t) || /Nino/.test(t)) throw new Error(t.slice(-400)); });
   } if (part('shop')) {
-  const list = () => p.evaluate(() => window.gong.career.claims().filter((x) => x.ok).map((x) => [x.id, x.coins, x.gems])), twice = async (sel) => { const l = p.locator(TOP + sel).last(); await l.waitFor({ state: 'visible' }); await l.scrollIntoViewIfNeeded(); await nap(150); const b = await l.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; await p.touchscreen.tap(x, y); await p.touchscreen.tap(x, y); await nap(600); };
+  const list = () => p.evaluate(() => window.gong.career.claims().filter((x) => x.ok).map((x) => [x.id, x.coins, x.gems])), twice = async (sel) => { const l = p.locator(TOP + sel).last(); await l.waitFor({ state: 'visible' }); await l.scrollIntoViewIfNeeded(); await settled(l, +W, +H); const b = await l.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; await p.touchscreen.tap(x, y); await p.touchscreen.tap(x, y); await nap(600); };
   await story('the four shelves of the shop, and nothing paid for having looked', async () => {
     await press('[data-a="shop"]', 'shop'); await look('shop'); for (const k of ['shorts', 'boots', 'socks', 'wraps', 'acc']) { await press(`[data-a="slot"][data-v="${k}"]`); await look(`shop-${k}`); } for (const k of ['moves', 'packs', 'bank']) { await press(`[data-a="shelf"][data-v="${k}"]`); is(await p.locator(`${TOP}.shop5`).last().getAttribute('data-shelf'), k, 'the shelf'); await look(`shop-${k}`); }
     const t = await p.locator(`${TOP}.shop5`).last().innerText(); if (/€|video/i.test(t)) throw new Error(t.slice(0, 300)); is(await save(), was, 'the career');

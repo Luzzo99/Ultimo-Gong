@@ -27,6 +27,13 @@ export async function serve(port = +process.env.PORT || 0) {
 }
 /** The browser, drawing with the processor: Chromium, with more words of its own if somebody needs them; or, with BROWSER=webkit, what Safari is made of. Playwright is looked for beside the project, then among the global installs. */
 export const browse = (...more) => { const { chromium, webkit } = createRequire(import.meta.url)('playwright'); return process.env.BROWSER === 'webkit' ? webkit.launch() : chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...more] }); };
+/** Waits until what a finger is about to touch stands still in the middle of the screen: where the processor draws, a page comes in slowly, and a finger would touch it on its way. W, H: the screen. */
+export const settled = async (l, W, H) => {
+  for (let i = 0, was = ''; i < 160; i++) {
+    const b = await l.boundingBox(), x = b && Math.round(b.x + b.width / 2), y = b && Math.round(b.y + b.height / 2), now = `${x} ${y}`; if (b && now === was) { if (x > 0 && x < W && y > 0 && y < H) return; await l.scrollIntoViewIfNeeded(); }
+    was = now; await new Promise((ok) => setTimeout(ok, 120));
+  }
+};
 
 /** In the page, before anything else: the career, chance that is always the same, a day that is always the same, and a clock that goes on when it is told. Whoever needs more puts it in __each, before every step, and __then, after it (awaited); __dice(n) throws chance again from n. */
 const before = (save) => {
