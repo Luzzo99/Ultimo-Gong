@@ -354,7 +354,9 @@ documento a 23 capitoli: a che punto sono lo dice il [rapporto finale](RAPPORTO-
 
 ## Mancano, e dipendono da te
 
-- Hosting; Apple Developer e un Mac; Google Play; Steam; fornitore di pagamenti; account AdSense.
+- Telefoni veri su cui provarlo; un posto per il server e il suo indirizzo; i conti di Apple Developer (con un Mac), Google Play, AdMob e Firebase; un avvocato per le pagine della legge.
+- Solo se vorrai: AdSense, per gli annunci sul sito; un fornitore di pagamenti, per vendere dal sito; Steam, per la versione da computer.
+- Che cosa viene prima e perché è nel [rapporto finale](RAPPORTO-FINALE.md), «Che cosa serve da te»; ogni passo, in ordine, in [NEGOZI.md](NEGOZI.md).
 
 ## Dalla cassa alla carriera
 
@@ -420,7 +422,7 @@ va acceso qualche giorno dopo la versione nuova.
   testo di **Impostazioni › Prova di fluidità** dopo un incontro.
 - App mai provate su un telefono vero: solo su telefoni simulati, e i controller anche. Quella per iPhone ha passato tutte le prove la sera del 28 dicembre
   (`a5177c6`). Il 29 (`3dfcbfc`) il telefono girato e l'incontro giocato sono riusciti; le due prove che aprono l'app, la lasciano e la riaprono si sono
-  fermate, perché le nostre attese erano troppo corte per un Mac così lento.
+  fermate, e sbagliavano loro: il Mac filmava lo schermo per conto suo e restava senza tempo, e la prova aspettava una pagina che il gioco aveva riaperto, come deve.
 - Come è andato l'ultimo giro di tutte e due le app è nel [rapporto finale](RAPPORTO-FINALE.md), capitolo 20.
 - Gli annunci visti finora sono solo quelli di prova di Google, il 29 dicembre, su un telefono Android simulato. Con il tuo conto, su un telefono vero e su iPhone mai.
 - Un'età toccata per sbaglio nell'app non si può correggere: vedi [NEGOZI.md](NEGOZI.md), «Decisioni che restano tue».
