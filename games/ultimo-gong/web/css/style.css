@@ -43,7 +43,7 @@ p { text-wrap: pretty; }
 /* ---- loading ---- */
 #veil { display: grid; place-items: center; background: var(--night); z-index: 9; transition: opacity .5s; }
 #veil.off { opacity: 0; pointer-events: none; }
-#veil.over { background: #0a0706a6; transition-duration: .2s; } #veil.over .boot { box-sizing: border-box; padding: .1px 20px; background: #120d0bf2; border-left: 3px solid var(--gold); text-align: left; } #veil.over p { opacity: 1; margin: 18px 0; font-size: 19px; line-height: 1.25; } /* words over the last picture, which is still there: blind() in main.js */
+#veil.over { background: #0a0706a6; transition-duration: .2s; } #veil.over .boot { box-sizing: border-box; padding: .1px 20px; background: #120d0bf2; border-left: 3px solid var(--gold); text-align: left; } #veil.over p { opacity: 1; margin: 18px 0; font-size: 19px; line-height: 1.25; } /* words on the glass when the card that draws has gone: blind() in main.js */
 .boot { text-align: center; width: min(78vw, 420px); }
 .boot p { margin: 20px 0 10px; opacity: .8; }
 .ink { height: 6px; background: #ffffff1c; overflow: hidden; }

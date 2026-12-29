@@ -118,12 +118,12 @@ export class Falls {
     this.step = this.s.step; return this;
   }
   /** From here on this page leaves its mark, as soon as it is in front. pic: what it is about to draw. */
-  async begin(pic, front = true) { this.m = { kind: 'start', made: false, late: false, far: false, pic, step: this.step }; if (front) await this.again(); }
+  async begin(pic, front = true) { this.m = { kind: 'start', made: false, late: false, far: false, pic, step: this.step }; if (front) await this.again(true); }
 
-  /** It is in front: a lock with its name says to the others that it is alive, and then it leaves its mark. */
-  async again() {
+  /** It is in front: a lock with its name says to the others that it is alive, and then it leaves its mark. opened: it has been opened there; otherwise it comes back from behind something else. */
+  async again(opened = false) {
     if (this.up || !this.m) return; const t = this.clock(); if (this.left && t - this.left > 30 * MIN) { this.secs = {}; this.proved = false; } // after half an hour it is another visit
-    this.up = true; this.front = this.frame = t; Object.assign(this.m, { far: false, turn: ++this.turn }); this.name(this.id); this.beat = setInterval(() => this.write(), this.every); this.beat.unref?.(); await this.alive(); this.write();
+    this.up = true; this.opened = opened; this.front = this.frame = t; Object.assign(this.m, { far: false, turn: ++this.turn }); this.name(this.id); this.beat = setInterval(() => this.write(), this.every); this.beat.unref?.(); await this.alive(); this.write();
   }
   alive() {
     const L = this.locks(); if (!L?.request) return null;
@@ -141,7 +141,7 @@ export class Falls {
     this.put((s) => ({ ...s, good: s.good + (good ? 1 : 0), byes: [...s.byes.filter((x) => !x.startsWith(this.id)), `${this.id}:${this.turn}`].slice(-4) }));
   }
   /** Something else is over the page, or its window is no longer under his fingers: from here he may leave without a word. */
-  aside(on) { if (!this.up || this.m.far === on) return; this.m.far = on; if (!on) this.front = this.clock(); this.write(); }
+  aside(on) { if (!this.up || this.m.far === on) return; this.m.far = on; if (!on) { this.front = this.clock(); this.opened = false; } this.write(); }
   /** A kind of scene is being put together, or is on the screen. One that was there already and comes back is not a new one: only what has just been put together may be too much. */
   scene(kind, made) { const m = this.m; if (!m || (m.kind === kind && m.made === made)) return; if (made && (!m.made || !(kind in this.shown))) this.shown[kind] = this.clock(); Object.assign(m, { kind, made }); this.write(); }
   /** The title is on the screen. */
@@ -149,10 +149,10 @@ export class Falls {
   /** The browser asks for a picture; ms: a scene that moves has been drawn, so long after the one before. */
   tick(ms = 0) { this.frame = this.clock(); if (ms && this.m) this.secs[this.m.kind] = (this.secs[this.m.kind] || 0) + Math.min(ms, 250) / SEC; }
 
-  /** The card that draws has gone. True: somebody was looking, and it is a fall. In the background, and in the first moments after coming back, an iPhone takes it away as a habit: then the game only starts again. But not twice in a minute, or it would start again for ever. */
+  /** The card that draws has gone. True: somebody was looking, and it is a fall. In the background, and in the first moments after coming back, an iPhone takes it away as a habit: then the game only starts again, however often. In the first moments of a page that has just been opened too, but not twice in a minute, or it would start again for ever. */
   card() {
     const t = this.clock(), now = this.now(); if (!this.up || this.m.far) return false;
-    if (t - this.front < 3 * SEC) { let was = 0; try { was = +this.tab().getItem(`${TAB}-early`) || 0; this.tab().setItem(`${TAB}-early`, String(now)); } catch { /* no such place */ } if (!(now >= was && now - was < MIN)) return false; }
+    if (t - this.front < 3 * SEC) { if (!this.opened) return false; let was = 0; try { was = +this.tab().getItem(`${TAB}-early`) || 0; this.tab().setItem(`${TAB}-early`, String(now)); } catch { /* no such place */ } if (!(now >= was && now - was < MIN)) return false; }
     const { kind, step } = this.m, pic = this.look()[1]; this.put((s) => fall(s, { at: now, kind, pic, step, why: 'card' }, this.version)); this.bye(false); return true;
   }
   /** What has to be said on the main page, once: null, or whether the picture of before can be had again (undo), and whether it was the least one that fell (end). */

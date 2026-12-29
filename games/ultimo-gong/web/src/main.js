@@ -206,8 +206,8 @@ export class App {
     if (this.mode === 'dead' || this.blank || document.hidden) return; this.blank = true; const live = this.friend.active; falls.card(); this.ended = !!falls.words?.end; if (!live) this.hold(); this.keep();
     this.dead(this.blank = this.ended ? `${T.falls.end(shell.inside)} ${T.falls.touch}` : T.falls.still(!live && !this.room?.no)); if (this.ended) return; if (live) this.restart(); else setTimeout(() => this.restart(), 3000);
   }
-  /** What is said of the card stays there: whatever was being put together fails now, and does not write over it. */
-  still() { const v = $('veil'); v.innerHTML = `<div class="boot"><p>${this.blank}</p></div>`; v.classList.add('over'); if (this.ended) v.onclick = () => { falls.told(); this.restart(); }; }
+  /** What is said of the card stays there: whatever was being put together fails now, and does not write over it. And nobody asks for his thumbs meanwhile, if he was getting up. */
+  still() { this.hud?.rise(false); const v = $('veil'); v.innerHTML = `<div class="boot"><p>${this.blank}</p></div>`; v.classList.add('over'); if (this.ended) v.onclick = () => { falls.told(); this.restart(); }; }
   restart() { if (this.leaving) return; this.leaving = true; this.keep(); shell.reload(); }
   /** A kind of scene is about to be put together, and the screen is covered until it is there. */
   loads(kind) { this.mode = 'loading'; falls.scene(kind, false); }

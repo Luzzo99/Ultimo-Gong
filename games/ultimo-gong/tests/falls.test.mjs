@@ -66,6 +66,10 @@ test('the card that draws has gone: a fall if somebody was looking', async () =>
   { const b = browser(), f = await b.play(); f.on('fight', 30).bye(); assert.equal(f.card(), false, 'in the background'); b.at += HOUR; await f.again(); clearInterval(f.beat); b.at += 2900; assert.equal(f.card(), false, 'in the first moments after coming back'); assert.equal((await b.open()).step, 0); }
   { const b = browser(), f = await b.play(); f.on('fight', 30).bye(); b.at += HOUR; await f.again(); clearInterval(f.beat); b.at += 3100; assert.equal(f.card(), true, 'three seconds later'); }
   { const b = browser(), tab = new Map(); let f = await b.open(tab, { pic: 2 }); b.at += 1500; assert.equal(f.card(), false, 'as soon as it is opened: once it may be the habit of the phone'); f.bye(); b.at += 2000; f = await b.open(tab, { pic: 2 }); b.at += 1500; assert.equal(f.card(), true, 'not twice in a row, or it would start again for ever'); }
+  { // two messages read in the same minute, and an iPhone that takes the card away each time: it is its habit, however often. A page opened behind another app is in front for the first time when he comes to it
+    const b = browser({ ios: true }), tab = new Map(), away = async (f, sec) => { f.bye(); b.at += sec * SEC; await f.again(); clearInterval(f.beat); b.at += 200; const fell = f.card(); f.bye(); b.at += 3 * SEC; return fell; };
+    for (const front of [true, true, false, false]) { const f = await b.open(tab, { pic: 2, front }); b.at += 2 * SEC; if (front) f.title(); assert.equal(await away(f, 5), false, 'back from another app'); } assert.equal((await b.open(tab)).step, 0); assert.deepEqual(b.kept().falls || [], []);
+  }
   { const b = browser(), f = await b.play(); f.on('fight', 30).aside(true); assert.equal(f.card(), false, 'an advertisement was over the page'); f.aside(false); b.at += 1000; assert.equal(f.card(), false); }
 });
 test('what the app says: the page has gone while the app was in front', async () => {

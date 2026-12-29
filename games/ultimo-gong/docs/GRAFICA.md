@@ -374,7 +374,7 @@ Mentre giochi, ogni cinque secondi e a ogni cambio di scena la pagina lascia un 
 
 | Conta | Non conta |
 | --- | --- |
-| La scheda grafica che smette di disegnare mentre guardi | La stessa cosa dietro un'altra app, o nei primi tre secondi dopo il ritorno: gli iPhone lo fanno per abitudine. Due volte in un minuto sì |
+| La scheda grafica che smette di disegnare mentre guardi | La stessa cosa dietro un'altra app, o nei primi tre secondi dopo il ritorno: gli iPhone lo fanno per abitudine. Appena aperto il gioco, la prima volta non conta; la seconda nello stesso minuto sì |
 | L'app che dice «la pagina di prima è sparita» ([PONTE.md](PONTE.md)) | Chiudere, ricaricare, andare alla schermata Home, una versione nuova, l'app dimenticata per un'ora |
 | Un segno rimasto mentre la scena si preparava, o nei suoi primi 20 secondi; con le immagini in forte ritardo; con la stessa scheda che si riapre entro 20 secondi | Un'altra scheda del gioco che è ancora aperta |
 | Fuori da iPhone e iPad, anche ogni altro segno rimasto | Su iPhone e iPad un segno rimasto e nient'altro: chi butta via l'app dall'elenco può farlo senza che la pagina lo senta. Finisce solo nel rapporto, «Chiuso senza saluto» |
