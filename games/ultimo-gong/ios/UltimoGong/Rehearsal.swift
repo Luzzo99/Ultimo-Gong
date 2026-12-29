@@ -34,7 +34,7 @@ final class Rehearsal {
     private var asking = Date.distantPast
     private var shaped: Date?
     private var refusal = ""
-    /// Which page has answered the first time: another one means that it has started again. Only «back» takes it as it is, and goes on with it.
+    /// Which page has answered the first time: another one means that it has started again. Only «back» and «pause» take it as it is, and go on with it.
     private var page = ""
     /// How many times since then the phone itself has stopped the page. One that has started again without that has done it by itself: the game does so when its graphics have been taken away and given back.
     var stopped = 0
@@ -93,7 +93,7 @@ final class Rehearsal {
             if let way = Self.turns[step] { answer = turn(way) } else { answer = await ask(step, number) }
             guard number == self.number else { return }
             if answer[0].hasPrefix("done") {
-                if page.isEmpty || step == "back" {
+                if page.isEmpty || step == "back" || step == "pause" {
                     page = String(answer[0].dropFirst(5))
                     stopped = 0
                 }
@@ -261,8 +261,9 @@ final class Rehearsal {
             S.right ??= performance.now(); const first = S.drawn.findLastIndex((f) => wrong(f, p.w, p.h)) + 1; if (S.drawn.length - first < 3) return 'it is right, and has to stay so';
             S.tell = () => { const odd = new Set(S.drawn.slice(0, first).map((f) => `${size(f.scene)} seen as ${f.aspect.toFixed(3)}`)); return [`turned, now it is ${lying ? 'lying' : 'standing'}, ${at()} | before: ${told(S.was)}; after: ${told(last)}; right ${tenth((S.right - S.turned) / 1000)} s after the phone, ${first ? `with ${first} pictures of another shape first: ${[...odd].join(', ')}` : 'from the first picture'}`]; }; return '';
           };
-          /** Not the page that has answered the test: it has taken its place. again: for the steps that take any page as it is. Of a fight that was going on, whether the game has put it aside: then whoever was playing can go on with it. */
-          const other = (p) => !!p.page && p.page !== id, again = (p) => (other(p) ? [`while nobody was waiting for it | the page has started again${G().career?.s?.fight ? ', and the fight that was going on has been put aside' : ''}`] : []);
+          /** Not the page that has answered the test: it has taken its place. again: for the steps that take any page as it is. anew: for those that wait for it. */
+          const other = (p) => !!p.page && p.page !== id, again = (p) => (other(p) ? ['while nobody was waiting for it | the page has started again'] : []);
+          const anew = (p) => `the page has started again: ${p.stopped ? 'the phone had stopped it' : 'it has done it by itself, as when its graphics are taken away'}; the title is there ${Math.round(performance.now() / 1000)} s after`;
           const steps = {
             title: () => (!G().ready ? `the game is still being put together: ${card()}` : G().mode !== 'title' ? `the page is ${here() || G().mode}` : !one('#veil.off') || moving() ? 'the first card is still there' : ''),
             menu: () => {
@@ -289,18 +290,20 @@ final class Rehearsal {
             /** Back from another app: this page, if fifteen seconds later it is still here, or the one that has taken its place, once it is at its title. Which of the two is written. The seconds are for a page whose graphics the phone has taken away: once it said that it was there, and within three seconds it began again. */
             back: (p) => {
               const stays = Math.floor((performance.now() - S.began) / 1000), why = other(p) ? steps.title() : stays < 15 ? `has to stay: ${stays} s of 15` : ''; if (why) return `the page ${other(p) ? 'has started again' : 'is the one of before'}, and ${why}`;
-              S.tell = () => [`another app in front, and back | ${other(p) ? `the page has started again: ${p.stopped ? 'the phone had stopped it' : 'it has done it by itself, as when its graphics are taken away'}; the title is there ${Math.round(performance.now() / 1000)} s after` : 'the page is the one of before'}`]; return n - S.from < 2 ? 'no picture yet' : '';
+              S.tell = () => [`another app in front, and back | ${other(p) ? anew(p) : 'the page is the one of before'}`]; return n - S.from < 2 ? 'no picture yet' : '';
             },
             lying: turned(true), standing: turned(false),
             edges: (p) => {
               const kept = SIDES.map((k) => parseFloat(document.documentElement.style.getPropertyValue(k)) || 0); if (kept.some((k, i) => k < p.edges[i] - 0.1)) return `the phone asks ${sides(p.edges)} and the page keeps ${sides(kept)}`;
               S.tell = () => { const all = things(p.w, p.h), z = cuts(p.w, p.h, p.edges), line = under(all, z.line), beside = new Map([...under(all, z.strip)].filter(([x]) => !line.has(x))), where = `${at()} ${p.w > p.h ? 'lying' : 'standing'}`; return [`${where}, edges | the phone asks ${sides(p.edges)}; the page keeps ${sides(kept)}`, `${where}, under the island | ${list(under(all, z.island))}`, `${where}, on the bar below | ${list(line)}; beside it: ${list(beside)}`]; }; return '';
             },
-            // While it is stopped the game draws nothing, and so it must be: what is counted here are the beats of the browser, that shows the page of the pause.
-            pause: () => {
-              const g = G(), b = g.bout; if (!b || b !== ring) return 'the fight of before is not there any more'; const c = clock(b.match), now = performance.now(); if (S.beats === undefined) { const mine = S, beat = () => { mine.beats++; if (mine === S) draw(beat); }; S.beats = 0; draw(beat); }
+            /** Back from another app in the middle of a fight, and it is not lost: stopped on its page, for fifteen seconds too; or put aside, if the page has started again, so that whoever was playing can go on with it.
+             *  While it is stopped the game draws nothing, and so it must be: what is counted here are the beats of the browser, that shows the page of the pause. */
+            pause: (p) => {
+              const g = G(), b = g.bout; if (other(p)) { const why = steps.title() || (g.career.s.fight ? '' : 'the fight that was going on is lost'); if (why) return `the page has started again, and ${why}`; S.tell = () => [`another app in front, and back | ${anew(p)}, and the fight that was going on has been put aside`]; return n - S.from < 2 ? 'no picture yet' : ''; }
+              if (!b || b !== ring) return 'the fight of before is not there any more'; const c = clock(b.match), now = performance.now(); if (S.beats === undefined) { const mine = S, beat = () => { mine.beats++; if (mine === S) draw(beat); }; S.beats = 0; draw(beat); }
               if (!g.paused || !one('.sheet.stop [data-a="resume"]', g.ui.root)) { S.t = 0; return 'the fight has not stopped'; } if (!S.t) { S.t = now; S.c = c; S.beat = S.beats; } if (c !== S.c) { S.t = 0; return 'the clock of the round goes on'; }
-              if (g.stage.lost || g.stage.r.getContext().isContextLost()) return 'the graphics have been taken away'; if (now - S.t < 1500 || S.beats - S.beat < 3) return 'it has to stay so';
+              if (g.stage.lost || g.stage.r.getContext().isContextLost()) { S.t = 0; return 'the graphics have been taken away'; } const stays = Math.floor((now - S.t) / 1000); if (stays < 15) return `the fight is stopped, and has to stay so: ${stays} s of 15`; if (S.beats - S.beat < 3) return 'the fight is stopped, and its page does not move';
               S.tell = () => [`another app in front, and back | the fight is stopped on its page, ${tenth(c)} s into it, and the page is the one of before`]; return '';
             },
             /** After a turn that did not come right: the page is told to measure the glass again, and says what it finds. */
@@ -313,10 +316,10 @@ final class Rehearsal {
           return (step, p) => {
             try {
               window.__oathHold?.(step === 'still'); // as long as it is asked for nothing else
-              if (!G()?.stage || !G().ui) return `wait\nthe page is still being read: ${card()}`; if (other(p) && !['faults', 'stop', 'still', 'back'].includes(step)) return 'wait\nthe page has started again';
+              if (!G()?.stage || !G().ui) return `wait\nthe page is still being read: ${card()}`; if (other(p) && !['faults', 'stop', 'still', 'back', 'pause'].includes(step)) return 'wait\nthe page has started again';
               watch(); if (S.n !== p.n) { clearInterval(S.hand); S = { n: p.n, from: n, began: performance.now(), ...kept }; kept = null; }
               /** Once it is there, a picture a second is enough (GameViewController.light), and the processor is free for the test. opens: one that has taken the place of another is looked at as if it had just been opened, or it would be photographed while its lights are still down. */
-              const opens = step === 'back' && other(p), wait = (why, quick = opens || QUICK.includes(step)) => { window.__oathCalm = !quick; return `wait\n${why}`; }, why = steps[step](p); if (why) { S.there = undefined; return wait(why); }
+              const opens = ['back', 'pause'].includes(step) && other(p), wait = (why, quick = opens || QUICK.includes(step)) => { window.__oathCalm = !quick; return `wait\n${why}`; }, why = steps[step](p); if (why) { S.there = undefined; return wait(why); }
               if (opens || !BLIND.includes(step)) { // seen: some pictures since it is there, the last one for the glass of now. A turn has counted its own
                 S.there ??= n; const more = n - S.there; if (more < ({ edges: 1, lying: 0, standing: 0 }[step] ?? 2)) return wait(`${more} pictures since it is there`); const bad = wrong(last, p.w, p.h); if (bad) return wait(`the picture is not for this glass: ${bad}`);
                 if (G().mode in { title: 1, menu: 1 } && more < 45 && (last.lit < 0.98 || last.pace > 0.4)) return wait('the camera is still on its way', true);
