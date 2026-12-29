@@ -23,7 +23,7 @@ final class PlayTests: Outside {
 
     func testPlays() {
         play()
-        step("faults", "at the end", within: 120)
+        step("faults", "at the end", within: 300) // more than in testTurns: a page that has begun again has to be read first
     }
 
     private func play() {
@@ -48,6 +48,7 @@ final class PlayTests: Outside {
         step("pause", "the fight has waited", within: 180)
         picture("09-pausa")
         XCTAssertEqual(app.state, .runningForeground)
+        rest(12) // a page that has lost its graphics goes away a few seconds after it has come back (OpeningTests), and the game then begins again with the fight put aside. That is right, and it must not pass in silence: the last step writes it
     }
 
     /// From nothing to the main page.

@@ -261,8 +261,8 @@ final class Rehearsal {
             S.right ??= performance.now(); const first = S.drawn.findLastIndex((f) => wrong(f, p.w, p.h)) + 1; if (S.drawn.length - first < 3) return 'it is right, and has to stay so';
             S.tell = () => { const odd = new Set(S.drawn.slice(0, first).map((f) => `${size(f.scene)} seen as ${f.aspect.toFixed(3)}`)); return [`turned, now it is ${lying ? 'lying' : 'standing'}, ${at()} | before: ${told(S.was)}; after: ${told(last)}; right ${tenth((S.right - S.turned) / 1000)} s after the phone, ${first ? `with ${first} pictures of another shape first: ${[...odd].join(', ')}` : 'from the first picture'}`]; }; return '';
           };
-          /** Not the page that has answered the test: it has taken its place. again: for the steps that take any page as it is. */
-          const other = (p) => !!p.page && p.page !== id, again = (p) => (other(p) ? ['while nobody was waiting for it | the page has started again'] : []);
+          /** Not the page that has answered the test: it has taken its place. again: for the steps that take any page as it is. Of a fight that was going on, whether the game has put it aside: then whoever was playing can go on with it. */
+          const other = (p) => !!p.page && p.page !== id, again = (p) => (other(p) ? [`while nobody was waiting for it | the page has started again${G().career?.s?.fight ? ', and the fight that was going on has been put aside' : ''}`] : []);
           const steps = {
             title: () => (!G().ready ? `the game is still being put together: ${card()}` : G().mode !== 'title' ? `the page is ${here() || G().mode}` : !one('#veil.off') || moving() ? 'the first card is still there' : ''),
             menu: () => {
