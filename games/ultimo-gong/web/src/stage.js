@@ -142,8 +142,8 @@ export class Stage {
     P.ratio = ratios(); P.min = Math.min(0.7, Math.max(0.5, Math.sqrt(900000 / (w * h * P.ratio[0] ** 2)))); // a very large window may give up more points
     P.floor = Math.min(P.ratio[0], Math.sqrt(335000 / (w * h))); P.scale = Math.max(P.scale, P.lowest); // ...and a phone never fewer than its lightest setting draws: a point for each point of the page
     const k = P.ratio[this.tier], W = Math.round(w * k), H = Math.round(h * k), o = Math.max(k, Math.min(dpr, T.out)), OW = Math.round(w * o), OH = Math.round(h * o);
-    if (!force && W === this.W && H === this.H && OW === this.OW && OH === this.OH) return false;
-    Object.assign(this, { w, h, W, H, OW, OH, sw: 0, sh: 0, bare: true });
+    this.w = w; this.h = h; if (!force && W === this.W && H === this.H && OW === this.OW && OH === this.OH) return false; // a page made larger by hand on a computer has another size and the same points: whoever puts a name over the picture asks for the size
+    Object.assign(this, { W, H, OW, OH, sw: 0, sh: 0, bare: true });
     this.r.setPixelRatio(1);
     this.r.setSize(OW, OH, false);
     for (const t of this.rt || []) t.dispose();

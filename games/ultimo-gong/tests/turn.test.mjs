@@ -76,6 +76,13 @@ test('where nothing is drawn by itself: a pause, a page over the scene, an adver
   const N = phone(); N.A.world = null; N.beat(WAYS.never()[0][1]); N.run(5); assert.deepEqual([N.S.w, N.S.h], STANDING); const E = phone(); E.A.mode = 'dead'; E.beat(WAYS.never()[0][1]); assert.equal(E.built.length, 0); const O = phone(); O.A.tick = undefined; O.beat(WAYS.never()[0][1]); assert.equal(O.built.length, 1, 'while it is being opened the stage follows too');
 });
 
+test('a page made larger by hand on a computer: another size, and the same points of the screen. Nothing is made anew for it, and who asks for the size has the new one', () => {
+  const G = phone(); try {
+    for (const [w, h, d] of [[1280, 720, 1], [1024, 576, 1.25], [1280, 720, 1], [1600, 900, 0.8]]) for (const say of [G.ring, null]) { globalThis.devicePixelRatio = d; says([w, h]); size([w, h]); G.good(3, say, `${d}`); assert.deepEqual([G.S.w, G.S.h], [w, h], `${d}: the towns of the globe and the signs over the bag are put where these say`); }
+    assert.deepEqual(G.built, [[1280, 720]]);
+  } finally { globalThis.devicePixelRatio = 3; }
+});
+
 test('the canvas has no box while it is hidden: nothing is touched', () => { const G = phone(); G.beat(() => size([0, 0])); assert.equal(G.built.length, 0); assert.deepEqual([G.S.w, G.S.h], LYING); G.good(5, () => size(LYING), 'back'); });
 
 test('the names over the globe go with their towns in the same picture', () => {
