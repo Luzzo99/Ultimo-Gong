@@ -135,6 +135,7 @@ Finiscono in `out/numbers.txt` e, su GitHub, nel riassunto del lavoro:
 | Tempesta di tocchi | Quanti eventi, in quanti secondi, senza cadute. «Non giudicata»: si era fermata la scheda grafica finta, e quella volta la prova non vale |
 | Telefono piccolo, tablet, «dimensione dello schermo» | Se la pagina riempie lo schermo |
 | Tacca | Quanto spazio chiede il telefono, quanto ne lascia libero la pagina, che cosa resta scritto sotto |
+| La prova | C'è solo se non è arrivata in fondo, e dice perché: si è fermato o chiuso il telefono, qualcosa ha aspettato per sempre, oppure è finito il tempo |
 | La scheda grafica finta, in quel momento | C'è solo se il telefono si è fermato: a che cosa stava lavorando chi disegna |
 | Prima di questo telefono | C'è solo se un altro si era fermato a metà, e allora il risultato è rosso in ogni caso |
 
