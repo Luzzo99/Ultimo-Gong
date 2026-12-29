@@ -125,7 +125,7 @@ test('the page of the live fight: for whoever still has his place, only the way 
 });
 
 test('in an app with the live fights alone the question about the statistics does not speak of what is not there', () => {
-  const words = /Coins|compra/; for (const k of ['say', 'what']) { assert.doesNotMatch(T.privacy.stats[k](false), words); assert.match(T.privacy.stats[k](true), words); for (const v of [true, false]) assert.match(T.privacy.stats[k](v), /Monete.* e gemme/, 'the money of the career is there in every version'); } assert.equal(game(LIVE).A.traded, false); assert.equal(game(ALL).A.traded, true); const src = readFileSync(new URL('../web/src/privacy.js', import.meta.url), 'utf8'); assert.equal(src.match(/stats\.what\(|L\.say\(/g).length, 2);
+  const words = /Coins|compra/; for (const k of ['say', 'what']) { assert.doesNotMatch(T.privacy.stats[k](false), words); assert.match(T.privacy.stats[k](true), words); for (const v of [true, false]) assert.match(T.privacy.stats[k](v), /Monete.* e gemme/, 'the money of the career is there in every version'); } assert.equal(game(LIVE).A.traded, false); assert.equal(game(ALL).A.traded, true); const src = readFileSync(new URL('../web/src/privacy.js', import.meta.url), 'utf8'); assert.equal(src.match(/(?:stats\.what|L\.say)\(!!this\.app\.traded\)/g).length, 2);
 });
 
 test('what leaves the phone is said where it leaves, and in the settings; the papers of the accounts only with the accounts', () => {

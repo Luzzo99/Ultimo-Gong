@@ -71,8 +71,10 @@ export class Privacy {
       ${sells && this.money && (this.app.accounts || this.app.member) ? `${lbl(P.buys)}${btn('prv', T.online.market.bank.restore, 'ghost wide', 'restore')}` : ''}${this.app.member ? `${lbl(P.data)}${say(P.dataSay)}${this.customer ? say(P.customer(this.customer)) : ''}<div class="stack">${this.stuck ? btn('prv', P.carry, 'ghost wide', 'carry') : ''}${this.customer ? btn('prv', P.customerCopy, 'ghost wide', 'who') : ''}${btn('prv', P.export, 'ghost wide', 'export')}${btn('prv', P.erase, 'ghost wide', 'erase')}</div>` : ''}</div></section>`);
     const e = this.app.ui.root.querySelector('.scroll'); if (e) e.scrollTop = top;
   }
-  /** The policy or the terms: the same words as on the pages of the server (legal.js). */
-  text(k) { const D = legal()[k]; this.app.ui.set(`<section class="screen solid" data-at="${k}">${head(D.title, 'privacy')}<div class="scroll law">${D.parts.map(([t, l]) => `<h3>${t}</h3>${l.map((p) => (p.startsWith('- ') ? `<p class="li">${rich(esc(p.slice(2)))}</p>` : `<p>${rich(esc(p))}</p>`)).join('')}`).join('')}<p class="small">${T.privacy.dated(dated())}</p></div></section>`); this.app.ui.root.querySelector('.scroll').scrollTop = 0; }
+  /** What this copy of the game has, for its texts, also while it is shut for a time: with the accounts there is everything. */
+  get has() { const { traded, friend: F } = this.app; return { profile: !!traded, live: !!(traded || F?.offered || F?.closed) }; }
+  /** The policy or the terms: the same words as on the pages of the server (legal.js), without the parts about what is not here. */
+  text(k) { const D = legal(undefined, null, this.has)[k]; this.app.ui.set(`<section class="screen solid" data-at="${k}">${head(D.title, 'privacy')}<div class="scroll law">${D.parts.map(([t, l]) => `<h3>${t}</h3>${l.map((p) => (p.startsWith('- ') ? `<p class="li">${rich(esc(p.slice(2)))}</p>` : `<p>${rich(esc(p))}</p>`)).join('')}`).join('')}<p class="small">${T.privacy.dated(dated())}</p></div></section>`); this.app.ui.root.querySelector('.scroll').scrollTop = 0; }
   /** The choices about the advertisements again, where the law wants a way back to them. */
   async options(el) { if (this.busy) return; this.busy = true; el?.classList.add('sent'); try { this.heard(await this.bridge.ask('consent.options')); await this.advertise(true); } catch { this.app.toast(T.privacy.adsLate); } finally { this.busy = false; el?.classList.remove('sent'); } }
   /** The account online, open, or null: the reason has already been said. */
