@@ -7,6 +7,11 @@
 //   node tools/film.mjs /some/folder wide minutes=4.5        stops after that long, with 75, if there is still something to do: the same line again goes on from there. It may be stopped at any moment too
 //   node tools/film.mjs /some/folder wide hook finisher      only these shots, each one a film of its own, with its sound and without music or words
 // Beside the film a sheet of its pictures, five a second with the second under each, and its sound in a file of its own. Run node tools/make_sw.mjs before: the film is of one version of the game, and a shot made with another is made again.
+// Without a graphics card the good one takes hours, so its shots may be made on as many computers as there are, each with the same version of the game, and joined on another. All that has to be carried is the folder of each shot, /some/folder/wide/hook, to the same place in the folder of
+// the computer that joins: the pictures, the sound, what happened in it, and the key that says of what they are, in which there is nothing of the place or of the computer. This is how .github/workflows/oath-film.yml makes it, on the free machines of GitHub.
+//   node tools/film.mjs list                                 the cuts and the shots that there are
+//   node tools/film.mjs /some/folder wide hook pictures      on each of them: that shot and nothing else, without ffmpeg
+//   node tools/film.mjs /some/folder wide join               on the last one: no shot is made here, those that are there are joined; if some are missing it says which. The browser is needed only for the music and the words. THREADS=4: how many processors ffmpeg may use, two if nobody says it
 // The clock of the page is moved by hand (shoot.mjs), two steps of the game for a picture: the film is even whatever the computer, and a computer without a graphics card only takes longer, some seconds for a picture of the good one. The sound has the
 // same clock: instead of playing, the game writes on a tape that stops at every picture until the game has taken its steps, so a blow is heard on the picture where it lands. The music is that of the hall, played from its score at the length of the film.
 // Never in the repository: neither the film nor its pictures.
@@ -20,12 +25,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { browse, serve, stale, visit, WEB } from './shoot.mjs';
 import { version } from './store_rules.mjs';
-import { at, BEAT, CARDS, CUTS, END, FPS, LINES, MUSIC, plan } from './film_shots.mjs';
+import { at, BEAT, CARDS, CUTS, END, FPS, LINES, MUSIC, plan, SHOTS } from './film_shots.mjs';
 
 export const RATE = 48000; // of the sound, samples a second
 const LOUD = -16, PEAK = -1, MOST = 60e6; // LUFS, dBTP; bytes of a film
 const HITS = { hit: 1, block: 0.5, finish: 1.3, knockdown: 1.6, gong: 1.6, thud: 1, judge: 0.6 }; // how far the music steps back for each of them
-const KEY = 3; // to be changed when the pictures of the same shot are no longer the same because of this file
+const KEY = 4; // to be changed when the pictures of the same shot are no longer the same because of this file
 
 /** In the page, after what shoot.mjs puts there: whatever would still go by the real clock goes by the one moved by hand. The timers that repeat; what CSS moves; and the sound, which is written on a tape as long as the shot:
  *  the tape stops at every picture, the game takes its steps, and what it plays then is heard from there. */
@@ -69,6 +74,8 @@ const reel = () => {
 const src = (f) => (/^\(g/.test(f) ? f : `(g, m, t) => { ${f} }`), sha = (x) => createHash('sha1').update(x).digest('hex').slice(0, 12), read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
 
 export const print = (i) => `${String(i + 1).padStart(4, '0')}.jpg`;
+/** Width and height of a jpeg, from its own header. Without a clip the browser gives as many dots as the page has points, whatever the scale: a film of those would be a small one made large. */
+export const large = (b) => { for (let i = 2; i < b.length - 8; i += 2 + b.readUInt16BE(i + 2)) if (b[i + 1] >= 0xc0 && b[i + 1] <= 0xc3) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)]; return [0, 0]; };
 
 /** To where a shot begins, as its line in the table says. */
 async function reach(G, S) {
@@ -81,7 +88,7 @@ async function reach(G, S) {
 /** One shot of the plan: its pictures, its sound and what happened in it. dir: where, for the pictures of this key and of no other; K: { view, scale }; stop(): true when it is time to leave the rest for another run. The pictures that are there already
  *  are not made again: the shot is played from its beginning all the same, without drawing them, and it is right only if everybody passes where he had passed the first time. Gives { done, made }. */
 export async function shoot(browser, address, S, K, dir, { key = '', stop = () => false, lax = false, draw = true, every = 1, say = () => {}, quality = 98 } = {}) {
-  const { n } = S, lead = Math.round((S.lead ?? 0.6) * FPS), tail = S.tail ?? 1.2, file = (i) => path.join(dir, print(i)), prints = path.join(dir, 'prints.txt'), clean = () => { fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'key'), key); };
+  const { n } = S, size = K.view.map((x) => Math.round(x * K.scale)), lead = Math.round((S.lead ?? 0.6) * FPS), tail = S.tail ?? 1.2, file = (i) => path.join(dir, print(i)), prints = path.join(dir, 'prints.txt'), clean = () => { fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'key'), key); };
   if (!fs.existsSync(dir) || read(path.join(dir, 'key')) !== key) clean();
   const was = read(prints).split('\n').filter(Boolean); let broken = ''; const t0 = Date.now(), v = await visit(browser, address, { ...K, ...S, own: [reel], exact: true, fail: (m) => { broken ||= m; } }), { G, p, c } = v;
   try {
@@ -92,7 +99,8 @@ export async function shoot(browser, address, S, K, dir, { key = '', stop = () =
       const mark = await G.ev((d) => window.__reel.next(d), want); if (broken) throw new Error(broken); if (i < 0) continue;
       if (was[i] === undefined) { was[i] = mark; fs.appendFileSync(prints, `${mark}\n`); } else if (!lax && was[i] !== mark && fs.existsSync(file(i))) { clean(); return { again: true, made }; }
       if (!want) continue;
-      const r = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality, optimizeForSpeed: true }); fs.writeFileSync(`${file(i)}~`, Buffer.from(r.data, 'base64')); fs.renameSync(`${file(i)}~`, file(i)); made++; spent += (Date.now() - t) / 1000; say(i + 1, spent / made);
+      const r = Buffer.from((await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality, optimizeForSpeed: true, clip: { x: 0, y: 0, width: K.view[0], height: K.view[1], scale: 1 } })).data, 'base64'); if (`${large(r)}` !== `${size}`) throw new Error(`a picture of ${large(r).join('x')}, not of ${size.join('x')}`);
+      fs.writeFileSync(`${file(i)}~`, r); fs.renameSync(`${file(i)}~`, file(i)); made++; spent += (Date.now() - t) / 1000; say(i + 1, spent / made);
     }
     const tape = Buffer.from(await G.ev(() => window.__reel.end()), 'base64'), log = await G.ev(() => window.__reel.log); fs.writeFileSync(path.join(dir, 'sound.f32'), tape); fs.writeFileSync(path.join(dir, 'shot.json'), JSON.stringify({ n, lead, tail, log })); return { done: true, made, load, menu, each: spent / Math.max(1, made), log };
   } finally { await v.close(); }
@@ -175,7 +183,7 @@ const TO_TV = 'out_color_matrix=bt709:out_range=tv', TAGS = ['-color_primaries',
 /** Pictures, words and sound in one file, as the shops want it: H.264 High 4.0, 4:2:0, AAC, and the index at the beginning so that it starts at once. trim: a narrower one, cut from the middle. */
 export function join({ all, over, sound, file, draft, trim }) {
   const args = ['-framerate', FPS, '-i', path.join(all, '%05d.jpg'), ...(over ? ['-framerate', FPS, '-i', path.join(over, '%04d.png')] : []), '-i', sound], cut = trim ? `crop=trunc(ih*${trim[0]}/${trim[1]}/2)*2:ih,` : '';
-  slow([...args, '-filter_complex', `[0:v]format=gbrp[a];${over ? '[a][1:v]overlay=format=gbrp[b];[b]' : '[a]'}${cut}scale=${TO_TV},format=yuv420p[v]`, '-map', '[v]', '-map', `${over ? 2 : 1}:a`, '-c:v', 'libx264', '-threads', 2, '-preset', draft ? 'veryfast' : 'slow', '-profile:v', 'high', '-level:v', '4.0', '-crf', draft ? 21 : 16, '-maxrate', '12M', '-bufsize', '16M', '-g', FPS * 2, ...TAGS, '-c:a', 'aac', '-b:a', '256k', '-ar', RATE, '-ac', 2, '-movflags', '+faststart', '-shortest', file]);
+  slow([...args, '-filter_complex', `[0:v]format=gbrp[a];${over ? '[a][1:v]overlay=format=gbrp[b];[b]' : '[a]'}${cut}scale=${TO_TV},format=yuv420p[v]`, '-map', '[v]', '-map', `${over ? 2 : 1}:a`, '-c:v', 'libx264', '-threads', process.env.THREADS || 2, '-preset', draft ? 'veryfast' : 'slow', '-profile:v', 'high', '-level:v', '4.0', '-crf', draft ? 21 : 16, '-maxrate', '12M', '-bufsize', '16M', '-g', FPS * 2, ...TAGS, '-c:a', 'aac', '-b:a', '256k', '-ar', RATE, '-ac', 2, '-movflags', '+faststart', '-shortest', file]);
 }
 /** Five pictures a second of a film, small, each with its second under it. */
 export function sheet(file, to, [w, h]) { const wide = w > h, W = wide ? 320 : 180, H = wide ? 180 : 320, cols = wide ? 8 : 14, n = Math.ceil(+probe(file).format.duration * 5 - 0.01); slow(['-i', file, '-an', '-vf', `select='not(mod(n\\,${FPS / 5}))',setpts=N/5/TB,scale=${W}:${H},pad=${W + 4}:${H + 26}:2:2:black,drawtext=text='%{eif\\:floor(n/5)\\:d}.%{eif\\:mod(n\\,5)*2\\:d}':x=(w-tw)/2:y=${H + 6}:fontsize=17:fontcolor=white,tile=${cols}x${Math.ceil(n / cols)}`, '-frames:v', 1, '-q:v', 3, to]); }
@@ -198,16 +206,26 @@ export function together(file, list) {
 }
 
 // ---- all of it ---------------------------------------------------------------------------------------------------
+/** The shots of a cut and what a folder has of them. dir: where each one is; key: of which version of the game, which line of the table and which size its pictures have to be, and nothing about where they are or who made them; has(): how many there are; whole(): whether it can be joined; lacks(): what is missing. */
+export function shots(out, cut, draft = false) {
+  const C = CUTS[cut], V = version(fs.readFileSync(path.join(WEB, 'src/version.js'), 'utf8')), K = { view: C.view, scale: draft ? C.scale / 3 : C.scale }, tag = `${cut}${draft ? '-draft' : ''}`, base = path.join(out, tag), all = plan(cut);
+  for (const S of all) {
+    const { to, beat, from, gain, lands, heard, sees, ...what } = S, dir = path.join(base, S.id), key = sha(JSON.stringify([KEY, V, what, K, FPS])), of = () => read(path.join(dir, 'key')), has = () => (of() === key ? Array.from({ length: S.n }, (_, i) => i).filter((i) => fs.existsSync(path.join(dir, print(i)))).length : 0), whole = () => has() === S.n && fs.existsSync(path.join(dir, 'shot.json'));
+    Object.assign(S, { dir, key, has, whole, lacks: () => (whole() ? '' : !of() ? 'not there' : of() !== key ? 'of another version' : has() === S.n ? 'without its sound' : `${has()} pictures of ${S.n}`) });
+  }
+  return { all, V, K, tag, base };
+}
 const clock = (s) => (s < 90 ? `${Math.round(s)} s` : s < 5400 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`), MORE = 75;
 async function main() {
-  const args = process.argv.slice(2), word = (w) => { const i = args.indexOf(w); if (i < 0) return false; args.splice(i, 1); return true; }, draft = word('draft'), lang = word('en') ? 'en' : 'it', m = args.findIndex((x) => /^minutes=[\d.]+$/.test(x)), minutes = m < 0 ? 0 : +args.splice(m, 1)[0].slice(8), [out, cut, ...names] = args, C = CUTS[cut], all = C ? plan(cut) : [], no = names.filter((x) => !all.some((S) => S.id === x));
-  if (!out || !C || no.length) { console.error(`film.mjs <folder> ${Object.keys(CUTS).join('|')} [draft] [en] [minutes=4.5] [shot …]${no.length ? `\nno shot is called ${no.join(' ')}` : ''}\nshots: ${plan('wide').map((S) => S.id).join(' ')}`); return 1; }
-  const need = ['ffmpeg', 'ffprobe'].filter((x) => spawnSync(x, ['-version']).status !== 0); if (need.length) { console.error(`${need.join(' and ')} ${need.length > 1 ? 'are' : 'is'} not on this computer: apt install ffmpeg, or brew install ffmpeg, and then again`); return 1; } if (stale()) { console.error(stale()); return 1; }
+  const args = process.argv.slice(2), word = (w) => { const i = args.indexOf(w); if (i < 0) return false; args.splice(i, 1); return true; }, draft = word('draft'), alone = word('pictures'), only = word('join'), lang = Object.keys(LINES).filter(word).at(-1) || 'it', m = args.findIndex((x) => /^minutes=[\d.]+$/.test(x)), minutes = m < 0 ? 0 : +args.splice(m, 1)[0].slice(8), [out, cut, ...names] = args, C = CUTS[cut], no = names.filter((x) => !SHOTS.some((S) => S.id === x));
+  const what = out === 'list'; if (!what && (!out || !C || no.length || (alone && only))) { console.error(`film.mjs <folder> ${Object.keys(CUTS).join('|')} [draft] [${Object.keys(LINES).join('|')}] [minutes=4.5] [pictures|join] [shot …]${no.length ? `\nno shot is called ${no.join(' ')}` : ''}\nshots: ${SHOTS.map((S) => S.id).join(' ')}`); return 1; }
+  if (stale()) { console.error(stale()); return 1; } if (what) { console.log(JSON.stringify({ cut: Object.keys(CUTS), shot: SHOTS.map((S) => S.id) })); return 0; }
+  const { all, V, K, tag, base } = shots(out, cut, draft), list = all.filter((S) => !names.length || names.includes(S.id)), gone = only ? list.filter((S) => !S.whole()) : []; if (gone.length) { console.log(`${tag}  not joined, ${gone.length} of ${list.length} shots cannot be: ${gone.map((S) => `${S.id} (${S.lacks()})`).join(', ')}`); return 1; }
+  const need = alone ? [] : ['ffmpeg', 'ffprobe'].filter((x) => spawnSync(x, ['-version']).status !== 0); if (need.length) { console.error(`${need.join(' and ')} ${need.length > 1 ? 'are' : 'is'} not on this computer: apt install ffmpeg, or brew install ffmpeg, and then again`); return 1; }
   const t0 = Date.now(), end = minutes ? t0 + minutes * 6e4 : Infinity; let halt = false, B = null, host = null; for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { if (halt) process.exit(MORE); halt = true; });
-  const V = version(fs.readFileSync(path.join(WEB, 'src/version.js'), 'utf8')), K = { view: C.view, scale: draft ? C.scale / 3 : C.scale }, size = C.size.map((x) => (draft ? x / 3 : x)), tag = `${cut}${draft ? '-draft' : ''}`, base = path.join(out, tag), pace = path.join(base, 'pace.json'), P = { load: 20, each: draft ? 0.5 : 4, ...JSON.parse(read(pace) || '{}') }, over = () => halt || Date.now() > end, left = () => (end - Date.now()) / 1000;
+  const size = C.size.map((x) => (draft ? x / 3 : x)), pace = path.join(base, 'pace.json'), P = { load: 20, each: draft ? 0.5 : 4, ...JSON.parse(read(pace) || '{}') }, over = () => halt || Date.now() > end, left = () => (end - Date.now()) / 1000;
   const web = async () => { host ||= await serve(); try { B ||= await browse(); } catch (e) { throw new Error(`Playwright and its browser are needed: npm install -g playwright, npx playwright install chromium (${e.message.split('\n')[0]})`); } return [B, host.at]; }, shut = async () => { await B?.close(); host?.close(); B = host = null; };
-  for (const S of all) { const { to, beat, from, gain, lands, heard, sees, ...what } = S; S.dir = path.join(base, S.id); S.key = sha(JSON.stringify([KEY, V, what, K, FPS])); S.has = () => (read(path.join(S.dir, 'key')) === S.key ? Array.from({ length: S.n }, (_, i) => i).filter((i) => fs.existsSync(path.join(S.dir, print(i)))).length : 0); S.whole = () => S.has() === S.n && fs.existsSync(path.join(S.dir, 'shot.json')); }
-  const fell = P.fell || {}, list = all.filter((S) => !names.length || names.includes(S.id)), todo = () => list.filter((S) => !S.whole()).sort((a, b) => (fell[a.id] || 0) - (fell[b.id] || 0)), togo = () => todo().reduce((n, S) => n + P.load + (S.n - S.has()) * P.each, 0);
+  const fell = P.fell || {}, todo = () => list.filter((S) => !S.whole()).sort((a, b) => (fell[a.id] || 0) - (fell[b.id] || 0)), togo = () => todo().reduce((n, S) => n + P.load + (S.n - S.has()) * P.each, 0);
   try {
     // the pictures, a shot at a time, each with a browser of its own; one that would not fit in the time that is left is not begun, unless it is the first of this run. If something breaks it is tried once more, and then the others go before it
     const lost = {}; for (let did = 0, lax = new Set(), S; (S = todo().find((x) => !(lost[x.id] > 1))); ) {
@@ -217,7 +235,7 @@ async function main() {
       if (r.made > 4) { P.each = +r.each.toFixed(3); P.load = +r.load.toFixed(1); fs.writeFileSync(pace, JSON.stringify({ ...P, fell })); } if (r.done) { const no = missed({ ...S, log: r.log }); console.log(`${tag}  ${S.id}  ${S.n} pictures, ${r.made} made now, ${r.each.toFixed(2)} s each, ${r.load.toFixed(0)} s to get there, ${r.menu.toFixed(0)} of them to the menu${no.length ? `; NOT on its step: ${no.join(', ')}. The times of this shot in film_shots.mjs are no longer those of the game` : ''}`); }
     }
     if (todo().length && todo().every((S) => lost[S.id] > 1)) { console.log(`${tag}  only ${todo().map((S) => S.id).join(' ')} did not come, twice: something in the game or in film_shots.mjs has to be put right`); return 1; }
-    if (todo().length) { console.log(`${tag}  ${list.length - todo().length} of ${list.length} shots are there, about ${clock(togo())} to go: the same line again goes on from here`); return MORE; }
+    if (todo().length) { console.log(`${tag}  ${list.length - todo().length} of ${list.length} shots are there, about ${clock(togo())} to go: the same line again goes on from here`); return MORE; } if (alone) return 0;
     for (const S of all) if (S.whole()) Object.assign(S, JSON.parse(read(path.join(S.dir, 'shot.json')))); const name = (more = '') => path.join(out, `${cut}${more}${draft ? '-draft' : ''}${lang === 'en' ? '-en' : ''}`), strip = (L) => { const d = path.join(base, 'all'); fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d); let k = 0; for (const S of L) for (let i = 0; i < S.n; i++) fs.linkSync(path.join(S.dir, print(i)), path.join(d, `${String(++k).padStart(5, '0')}.jpg`)); return [d, k]; };
     if (names.length) { for (const S of list) { const o = floats(path.join(S.dir, 'sound.f32')).slice(Math.round((S.lead / FPS) * RATE) * 2, Math.round(((S.lead + S.n) / FPS) * RATE) * 2), f = name(`-${S.id}`), wav = `${f}.wav`; master(o, wav); const [d] = strip([S]); join({ all: d, sound: wav, file: `${f}.mp4`, draft }); fs.rmSync(wav); fs.rmSync(d, { recursive: true }); console.log(`${path.relative(process.cwd(), `${f}.mp4`)}  ${S.n} pictures, ${(S.n / FPS).toFixed(2)} s`); } return 0; }
     // the music and the words, made once for each version of them
@@ -226,7 +244,7 @@ async function main() {
     if (!fs.existsSync(song)) { for (const f of fs.readdirSync(out)) if (/^music-\w+\.f32$/.test(f)) fs.rmSync(path.join(out, f)); fs.writeFileSync(`${song}~`, await music(...(await web()), played, sec)); fs.renameSync(`${song}~`, song); console.log(`${tag}  the music is there`); }
     if (!fs.existsSync(text)) { for (const f of fs.readdirSync(base)) if (f.startsWith(`words-${lang}-`)) fs.rmSync(path.join(base, f), { recursive: true }); const n = await words(...(await web()), K, CARDS.map((q) => ({ ...q, from: at(q.from), to: at(q.to) })), LINES[lang], total, `${text}~`); fs.renameSync(`${text}~`, text); console.log(`${tag}  the words are there, ${n} pictures of them`); } await shut();
     // no browser from here on: one file after the other, and those that are already of this film are left as they are
-    const f = name(), wav = `${f}.wav`, id = sha(JSON.stringify([all.map((S) => [S.key, S.from, S.gain]), song, MUSIC, text, [mix, master, join].map(String)])), kept = (x) => P.made?.[path.basename(x)] === id && fs.existsSync(x), keep = (x) => { P.made = { ...P.made, [path.basename(x)]: id }; fs.writeFileSync(pace, JSON.stringify({ ...P, fell })); };
+    const f = name(), wav = `${f}.wav`, id = sha(JSON.stringify([all.map((S) => [S.key, S.from, S.gain]), MUSIC, ...[song, text].map((x) => path.basename(x)), [mix, master, join].map(String)])), kept = (x) => P.made?.[path.basename(x)] === id && fs.existsSync(x), keep = (x) => { P.made = { ...P.made, [path.basename(x)]: id }; fs.writeFileSync(pace, JSON.stringify({ ...P, fell })); };
     const files = [null, C.trim].filter((x, i) => !i || x).map((trim) => ({ trim, q: `${f}${trim ? `-${trim.join('x')}` : ''}.mp4` })), short = () => left() < 200 && Date.now() - t0 > 45000, later = () => { console.log(`${tag}  everything is there: the same line again joins it, without the browser, in some minutes that cannot be cut`); return MORE; };
     if (files.every((x) => kept(x.q))) { console.log(`${tag}  it is already there: ${files.map((x) => path.relative(process.cwd(), x.q)).join(' and ')}`); return 0; } if (short()) return later();
     const [d, n] = strip(all); if (n !== total) throw new Error(`${n} pictures, not ${total}`); if (!kept(wav)) { const L = master(mix(all, floats(song), sec, MUSIC), wav); keep(wav); console.log(`${tag}  sound: ${L.I} LUFS, highest crest ${L.peak} dBTP`); } let bad = 0;

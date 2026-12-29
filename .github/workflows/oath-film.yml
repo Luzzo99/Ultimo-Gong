@@ -1,0 +1,157 @@
+name: OATH, the film
+
+# giro: 1
+# To have the film made again, change the number above and push: nothing else starts it.
+# It is the promotional film, made with the pictures and the sounds of the game (games/ultimo-gong/tools/film.mjs says how). Without a graphics card a picture takes seconds, so each shot is drawn on a machine of its own, and one more machine puts them together. All of them are free for a public repository.
+# If a shot does not come the others are not lost: «re-run failed jobs» draws that one alone, and then joins them again. The films go into a DRAFT release, that only whoever can write in this repository sees: nothing is published from here.
+on:
+  push:
+    branches: [claude/oath-commerciale]
+    paths: ['.github/workflows/oath-film.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oath-film
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: games/ultimo-gong
+
+env:
+  SIZE: good # or draft: a third of the size, to look at the film before making the good one
+  PLAYWRIGHT: 1.63.0 # with the browser that comes with it: the one that this film has been tried with
+
+jobs:
+  list:
+    name: What has to be drawn
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      draw: ${{ steps.list.outputs.draw }}
+      size: ${{ steps.list.outputs.size }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # The cuts and the shots are those of the tool: they are not written here a second time.
+      - name: The list of the shots
+        id: list
+        run: |
+          case "$SIZE" in good) size= ;; draft) size=draft ;; *) echo "::error title=The film::SIZE is «$SIZE», and it has to be good or draft"; exit 1 ;; esac
+          draw=$(node tools/film.mjs list 2> "$RUNNER_TEMP/said.txt") || { echo "::error title=The film::$(tail -20 "$RUNNER_TEMP/said.txt" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; exit 1; }
+          echo "size=$size" >> "$GITHUB_OUTPUT"
+          echo "draw=$draw" | tee -a "$GITHUB_OUTPUT"
+
+  shot:
+    name: ${{ matrix.shot }}, ${{ matrix.cut }}
+    needs: list
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false # what does not come does not stop the others
+      matrix: ${{ fromJSON(needs.list.outputs.draw) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Playwright and its browser
+        run: |
+          { npm install --global --no-audit --no-fund "playwright@$PLAYWRIGHT" && playwright install --with-deps --only-shell chromium; } 2>&1 | tee "$RUNNER_TEMP/said.txt"
+          echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
+
+      # The second time it goes on from the pictures that are there already. Its own limit is shorter than that of the job: a job that is cut says nothing.
+      - name: Draw it
+        run: |
+          draw() { timeout -k 60 25m node tools/film.mjs "$RUNNER_TEMP/film" ${{ matrix.cut }} ${{ needs.list.outputs.size }} ${{ matrix.shot }} pictures 2>&1 | tee -a "$RUNNER_TEMP/said.txt"; }
+          draw || { echo "Once more." | tee -a "$RUNNER_TEMP/said.txt"; draw; }
+
+      # From some places the logs cannot be opened: these notes can.
+      - name: Say how it went
+        if: ${{ !cancelled() }}
+        run: |
+          kind=notice; if [ "${{ job.status }}" != success ]; then kind=error; fi
+          # Of the lines that count the pictures only the last of each row.
+          { awk '/^[^ ]+  [^ ]+ [0-9]+\/[0-9]+ / { n = $0; next } n { print n; n = "" } { print } END { if (n) print n }' "$RUNNER_TEMP/said.txt" | tail -30; du -sh "$RUNNER_TEMP"/film/*/${{ matrix.shot }} 2> /dev/null | cut -f1; lscpu | sed -n 's/^Model name: *//p'; } | cut -c1-600 > "$RUNNER_TEMP/note.txt" || true
+          echo "::$kind title=${{ matrix.shot }}%2C ${{ matrix.cut }}::$(sed 's/%/%25/g' "$RUNNER_TEMP/note.txt" | awk '{printf "%s%%0A", $0}')"
+
+      # All that joining needs is in the folder of the shot: the pictures, the sound, what happened in it, and the key that says of what they are. They are jpg: pressing them again would only take time.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oath-film-${{ matrix.cut }}-${{ matrix.shot }}
+          path: ${{ runner.temp }}/film/*/${{ matrix.shot }}
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+          overwrite: true
+
+  # It starts also when a shot is missing: the cut that has all of its own is joined, and the other one says what it lacks.
+  join:
+    name: The film, for the owner only
+    needs: [list, shot]
+    if: ${{ !cancelled() && needs.list.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Playwright and its browser, ffmpeg
+        run: |
+          { npm install --global --no-audit --no-fund "playwright@$PLAYWRIGHT" && playwright install --with-deps --only-shell chromium && { command -v ffmpeg || sudo apt-get install -y -qq ffmpeg; }; } 2>&1 | tee "$RUNNER_TEMP/said.txt"
+          echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
+
+      # In each of them the folder of a shot has kept its place: <cut>/<shot>, where the tool looks for it.
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: oath-film-*
+          path: ${{ runner.temp }}/film
+          merge-multiple: true
+
+      # No shot is drawn here: only the music and the words are made, with the browser, and then the files.
+      - name: Join them
+        id: join
+        env:
+          THREADS: 4
+        run: |
+          for cut in wide tall; do for words in it en; do
+            timeout -k 60 20m node tools/film.mjs "$RUNNER_TEMP/film" $cut ${{ needs.list.outputs.size }} $words join 2>&1 | tee -a "$RUNNER_TEMP/said.txt" || bad=1
+          done; done
+          exit ${bad:-0}
+
+      - name: Say how it went
+        if: ${{ !cancelled() }}
+        run: |
+          kind=notice; if [ "${{ job.status }}" != success ]; then kind=error; fi
+          tail -60 "$RUNNER_TEMP/said.txt" | cut -c1-900 > "$RUNNER_TEMP/note.txt" || true
+          { echo "### OATH, il filmato"; echo; echo '```'; cat "$RUNNER_TEMP/note.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::$kind title=The film::$(sed 's/%/%25/g' "$RUNNER_TEMP/note.txt" | awk '{printf "%s%%0A", $0}')"
+
+      # A name of its own for one that is not whole or not as it has to be, and for the small one: the good one of before is thrown away only when there is another good one.
+      - name: Put it in a draft
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cd "$RUNNER_TEMP/film"; shopt -s nullglob; mkdir "$RUNNER_TEMP/draft"
+          for f in *.mp4 *.jpg; do ln "$f" "$RUNNER_TEMP/draft/OATH-$f"; done
+          files=("$RUNNER_TEMP"/draft/*); if [ ${#files[@]} = 0 ]; then echo "::warning title=The film::There is no film: no draft"; exit 0; fi
+          tag=oath-film title="OATH, il filmato"
+          if [ "$SIZE" != good ]; then tag+=-bozza title+=", in piccolo"; fi
+          if [ "${{ steps.join.outcome }}" != success ]; then tag+=-da-rifare title+=", da rifare"; fi
+          printf '%s\n' "Il filmato di presentazione, dal commit $GITHUB_SHA. Ci sono solo immagini e suoni del gioco." "" \
+            "- \`wide\`: orizzontale, 1920x1080, per YouTube e quindi per Google Play" "- \`tall\`: verticale, 1080x1920; \`tall-886x1920\` è lo stesso, nella misura che chiede Apple" "- \`-en\`: con le parole in inglese" "- i file .jpg sono i fogli da guardare in fretta: cinque immagini al secondo, con il secondo scritto sotto" "" \
+            "Va guardato e ascoltato prima di usarlo. Lo vede solo chi può scrivere in questo progetto: da qui non si pubblica niente." > "$RUNNER_TEMP/words.md"
+          "$GITHUB_WORKSPACE/games/ultimo-gong/tools/draft.sh" "$tag" "$title" "$RUNNER_TEMP/words.md" "${files[@]}"
