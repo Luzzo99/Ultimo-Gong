@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /** What the test of the adverts asks of the page. The same lines, read from here, are tried in a browser against tests/host.mjs; the names of the buttons are looked for in the page by tests/android.test.mjs. */
-internal object Ask {
+internal object Probe {
     /** From here on the page keeps what the app tells it about the adverts, every no, and every line that it shows for a moment. */
     const val EARS = "(()=>{if(window.__heard)return;const f=oathNative.onmessage,t=document.getElementById('toast');window.__heard=[];window.__said=[];oathNative.onmessage=(e)=>{try{const m=JSON.parse(e.data),d=m.d||{};if((m.ev||'').startsWith('ads.'))__heard.push([m.ev.slice(4),d.kind,d.ready,d.h].filter((x)=>x!==undefined).join(' '));else if(m.ok===false)__heard.push('no '+m.e.code+(m.e.msg?', '+m.e.msg:''))}catch{}f.call(oathNative,e)};new MutationObserver(()=>{if(t.textContent)__said.push(t.textContent)}).observe(t,{childList:true})})()"
     /** This page is not listened to: it is another one, that has taken the place of the one that was. */
