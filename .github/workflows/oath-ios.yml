@@ -42,22 +42,22 @@ jobs:
       matrix:
         mac: ${{ fromJSON(inputs.mac && format('["{0}"]', inputs.mac) || '["macos-26-intel", "macos-26", "macos-15"]') }}
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 360 # an Intel Mac needs about 110, or 125 if each test from outside finds nothing compiled; minutes cost nothing here, and six hours is the most that there is. Each step has a limit of its own, at least twice what it has been seen to need, and all of them together stay under this one: a step that hangs must not eat the others, and least of all the last two, that bring home what has been found
+    timeout-minutes: 360 # an Intel Mac needs from 110 to 160, minutes cost nothing here, and six hours is the most that there is. Each step has a limit of its own, at least twice the longest that it has been seen to take, and all of them together stay under this one: a step that hangs must not eat the others, and least of all the last two, that bring home what has been found
     steps:
       - uses: actions/checkout@v4
-        timeout-minutes: 4
+        timeout-minutes: 3
 
       # The older Mac keeps several Xcodes and starts with one from before iOS 26: the newest of those that the App Store takes is chosen, never one that is still being tried out.
       - name: Choose the Xcode
         if: ${{ matrix.mac == 'macos-15' }}
-        timeout-minutes: 3
+        timeout-minutes: 2
         run: |
           ls -d /Applications/Xcode*.app
           new=$(ls -d /Applications/Xcode_26*.app 2> /dev/null | grep -viE 'beta|candidate' | sort -V | tail -1) || true
           if [ -n "$new" ]; then sudo xcode-select -s "$new/Contents/Developer"; else echo "::warning::This Mac has no Xcode 26: the app is tried with the one that it starts with, that the App Store no longer takes"; fi
 
       - name: Look for a simulator
-        timeout-minutes: 5
+        timeout-minutes: 3
         run: |
           xcodebuild -version
           mkdir -p "$RUNNER_TEMP/out"
@@ -97,14 +97,14 @@ jobs:
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" $LOCAL 2>&1 | tee "$RUNNER_TEMP/out/build.log" | xcbeautify --quiet
 
       - name: Unit tests, with a pretended App Store
-        timeout-minutes: 21
+        timeout-minutes: 24
         run: |
           xcodebuild test-without-building $PROJECT -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/build" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
             -parallel-testing-enabled NO -only-testing:UltimoGongTests -resultBundlePath "$RUNNER_TEMP/out/unit.xcresult" 2>&1 | tee "$RUNNER_TEMP/out/unit.log" | xcbeautify
 
       - name: The pretended App Store again, where it was skipped
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 26
+        timeout-minutes: 34
         run: |
           if ! grep -qE "StoreTests.*skipped" "$RUNNER_TEMP/out/unit.log"; then echo "Nothing was skipped."; exit 0; fi
           if [ "$OLD" = "$PHONE" ]; then echo "::warning::The purchases have not been tried: this machine has one system only"; exit 0; fi
@@ -126,7 +126,7 @@ jobs:
 
       - name: What the app wrote
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 4
+        timeout-minutes: 3
         run: |
           set +e +o pipefail
           {
@@ -138,13 +138,13 @@ jobs:
       # The same app, moved from outside: the page itself says when each step is there (Rehearsal.swift), and what it believed of the glass.
       - name: The pretended iPhone is turned
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 46
-        run: bash ios/ci/outside.sh turn PlayTests/testTurns 44
+        timeout-minutes: 45
+        run: bash ios/ci/outside.sh turn PlayTests/testTurns 43
 
       - name: The pretended iPhone plays
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 57
-        run: bash ios/ci/outside.sh play PlayTests/testPlays 55
+        timeout-minutes: 55
+        run: bash ios/ci/outside.sh play PlayTests/testPlays 53
 
       # The other half of «A build for the shop stops», further down: with all its ids it comes out, and what comes out opens. They are ids of nobody, all ones, and they are written only here on the command line. A build for the shop says one thing alone, in the log of the phone: its version, once the title is on the screen.
       # The career is the one of the test for Android, with the light picture: most of these machines draw with the processor. Before the next step, that makes the project again without the libraries.
@@ -211,7 +211,7 @@ jobs:
       # With the ids of the owner still to be written, a build for the shop must not come out.
       - name: A build for the shop stops
         if: ${{ !cancelled() && steps.bare.outcome == 'success' }}
-        timeout-minutes: 4
+        timeout-minutes: 3
         run: |
           if grep -qE '^OATH_ADMOB_APP *= *ca-app-pub-' ios/Config/Release.xcconfig; then echo "The owner has written his ids: nothing to try."; exit 0; fi
           if xcodebuild build $PROJECT -configuration Release -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/bare" $LOCAL > "$RUNNER_TEMP/out/release.log" 2>&1; then
@@ -226,7 +226,7 @@ jobs:
 
       - name: Pictures and summary
         if: ${{ always() }}
-        timeout-minutes: 8
+        timeout-minutes: 7
         run: |
           out="$RUNNER_TEMP/out"
           { echo "### OATH for iPhone, on ${{ matrix.mac }}"; echo; xcodebuild -version | tr '\n' ' '; echo "· ${PHONE_NAME:-no simulator}"; echo; echo "| Tests | Passed | Failed | Skipped |"; echo "| --- | --- | --- | --- |"; } >> "$GITHUB_STEP_SUMMARY"
@@ -281,7 +281,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
-        timeout-minutes: 6
+        timeout-minutes: 5
         with:
           name: oath-ios-${{ matrix.mac }}
           path: |
