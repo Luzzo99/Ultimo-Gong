@@ -272,8 +272,8 @@ parola, perché il simulatore non è riuscito a chiuderla, ad aprirla o a lascia
 volte il 29 dicembre, e non era il gioco: quel programma aveva chiesto l'audio, su un Mac che non ne ha, e nessuno gli aveva risposto. Una prova era passata lo stesso, l'altra aspettava immagini che non arrivavano più.
 
 Ma un'immagine nostra troppo pesante, che lo fa cadere una volta sì e una no, sembrerebbe la stessa cosa, e la seconda volta passerebbe. Perciò il riepilogo non dà la colpa a nessuno: scrive a che ora è caduto, che cosa stava
-facendo e che cosa aveva detto la prova, anche quando la prova è passata lo stesso. Se non è l'audio, o se succede ancora, va guardato (`…-crash.log`). Se a cadere è la nostra app la prova non si rifà. Non si rifà nemmeno quando
-restano meno di venti minuti. Ogni altro fallimento resta tale, anche quello di una pagina chiusa perché prendeva troppa memoria.
+facendo e che cosa aveva detto la prova, anche quando la prova è passata lo stesso. Se non è l'audio, o se succede ancora, va guardato (`…-crash.log`). Se a cadere è la nostra app, o il programma della sua pagina, la prova non si
+rifà. Non si rifà nemmeno quando restano meno di venti minuti. Ogni altro fallimento resta tale, anche quello di una pagina chiusa perché prendeva troppa memoria.
 Quando i simulatori non servono più vengono spenti (`outside.sh off`): un'app rimasta aperta a disegnare toglie al Mac il tempo per portare a casa i risultati.
 
 Un Mac in prestito può sparire prima della fine, e con lui spariscono il registro e le note. Per questo le fotografie partono subito dopo le quattro prove, prima dei passi lunghi, e un passo che fallisce
