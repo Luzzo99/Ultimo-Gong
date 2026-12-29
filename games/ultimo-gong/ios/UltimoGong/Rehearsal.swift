@@ -224,16 +224,18 @@ final class Rehearsal {
           /** What is left of a rectangle when its parents have cut it. */
           const cut = (q, e) => { let [l, t, r, b] = [q.left, q.top, q.right, q.bottom]; for (; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).overflow !== 'visible') { const c = e.getBoundingClientRect(); l = Math.max(l, c.left); t = Math.max(t, c.top); r = Math.min(r, c.right); b = Math.min(b, c.bottom); } return [l, t, r, b]; };
           const shown = (e) => !e.closest('script, style, noscript, .gone, #veil.off') && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }), short = (s) => `«${s.trim().split('\n')[0].replace(/[\s|]+/g, ' ').slice(0, 24)}»`;
-          /** Every word that can be read and every button that can be touched, with its place. What is as large as the glass is touched anywhere. */
+          /** What a button is called: its first words, without the number that some have in a corner. */
+          const named = (e) => { const T = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let t = T.nextNode(); while (t && !t.data.trim()) t = T.nextNode(); return e.getAttribute('aria-label') || t?.data || e.className; };
+          /** Every word that can be read, and for every button where one touches it: a place that is larger than what is drawn there, and may begin at the very edge. What is as large as the glass is touched anywhere. */
           const things = (w, h) => {
             const out = [], r = document.createRange(), T = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
             for (let t = T.nextNode(); t; t = T.nextNode()) { const e = t.parentElement; if (!t.data.trim() || !shown(e)) continue; r.selectNodeContents(t); for (const q of r.getClientRects()) out.push([short(t.data), cut(q, e)]); }
-            for (const e of document.querySelectorAll('button, a[href], input, [role="button"], .knob')) { const q = e.getBoundingClientRect(); if (shown(e) && q.width * q.height < w * h * 0.6) out.push([`the button ${short(e.getAttribute('aria-label') || e.innerText || e.className)}`, cut(q, e.parentElement)]); }
+            for (const e of document.querySelectorAll('button, a[href], input, [role="button"], .knob')) { const q = e.getBoundingClientRect(); if (shown(e) && q.width * q.height < w * h * 0.6) out.push([`where one touches ${short(named(e))}`, cut(q, e.parentElement)]); }
             return out;
           };
           /** Those that a piece of the phone covers, and how much of each. */
           const under = (all, zones) => { const out = new Map(); for (const [name, [l, t, r, b]] of all) for (const [L, T, R, B, where = ''] of zones) { const w = Math.min(r, R) - Math.max(l, L), h = Math.min(b, B) - Math.max(t, T); if (w > 1 && h > 1) out.set(name + where, Math.round((100 * w * h) / ((r - l) * (b - t)))); } return out; };
-          const list = (m) => { const a = [...m].map(([name, much]) => `${name} (${much}% of it)`); return a.length ? a.slice(0, 8).join(', ') + (a.length > 8 ? ` and ${a.length - 8} more` : '') : 'nothing'; };
+          const list = (m) => { const a = [...m].map(([name, much]) => `${name} (${much}% of it)`); return a.length ? (a[0][0] === '«' ? '' : 'no word, but ') + a.slice(0, 8).join(', ') + (a.length > 8 ? ` and ${a.length - 8} more` : '') : 'nothing'; }; // the words come first
           /** The island is 126 points along the short side, in the middle, and ends 51 from the edge; an older phone has a notch, wider and from the edge. Lying down it is at one end or at the other, as one turns the phone. The bar is a line 8 points from the bottom. */
           const cuts = (w, h, [t, r, b, l]) => {
             const tall = h > w, deep = Math.max(t, r, l), [half, from, to] = deep > 50 ? [63, 11, 51] : [105, 0, 33], bar = tall ? 74 : 130;
