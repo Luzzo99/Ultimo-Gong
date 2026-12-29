@@ -72,3 +72,14 @@ test('a cup goes on a step at a time: this copy of a step that is over there is 
 test('nothing is drawn in a page that nobody sees: it is when he comes back', () => {
   browser(); const A = open(); let seen = null; document.addEventListener = (k, f) => { if (k === 'visibilitychange') seen = f; }; document.hidden = true; elsewhere(more); A.career.s.set.sfx = 0.11; A.career.save(); assert.equal(A.career.s.gear.gloves, 'g_molo'); assert.deepEqual(A.said, []); document.hidden = false; seen(); assert.deepEqual(A.said, [['hub', words(0)]]); A.back(); assert.equal(A.said.length, 1);
 });
+test('no room for the career: he is told once, on a page where he can read it and never in a fight, with what he can do; when he comes back it is tried again, and he is told that it is kept', async (t) => {
+  const { shell } = await import('../web/src/bridge.js'), said = (A) => A.said.filter(([k]) => k === 'toast').map(([, x]) => x); t.mock.timers.enable({ apis: ['setTimeout'] }); const wait = (ms) => { for (let i = 0; i < ms; i += 200) t.mock.timers.tick(200); }, put = localStorage.setItem; let full = true;
+  for (const app of [false, true]) {
+    browser(); const A = open('fight'), { host } = shell; full = true; A.career.full = (no) => A.unkept(no); localStorage.setItem = (k, v) => { if (full) throw new Error('full'); put(k, v); }; if (app) shell.host = {}; // an app says it in the same way
+    try {
+      const step = () => { A.career.gain({ coins: 10 }, 'gym'); A.career.save(); }; step(); step(); wait(8000); assert.deepEqual(said(A), [], 'not in a fight'); A.mode = 'menu'; wait(1000); assert.deepEqual(said(A), [T.money.full(true, app)]); step(); wait(9000); A.mode = 'title'; step(); wait(9000); assert.equal(said(A).length, 1, 'once');
+      A.mode = 'menu'; back(A); wait(3000); assert.equal(said(A).length, 1, 'no room yet'); full = false; back(A); wait(3000); assert.deepEqual(said(A).slice(1), [T.money.full(false, app)]); assert.equal(kept().purse, 2040, 'nothing of what he had done meanwhile is lost'); step(); wait(3000); assert.equal(said(A).length, 2);
+    } finally { localStorage.setItem = put; shell.host = host; }
+  }
+  assert.notEqual(T.money.full(true, true), T.money.full(true, false));
+});

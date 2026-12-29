@@ -5,7 +5,7 @@ export const MONEY = {
   pt, gm, rarity: { comune: 'Comune', raro: 'Raro', epico: 'Epico', leggendario: 'Leggendario' }, perks: { precision: 'Precisione', recovery: 'Recupero', dodge: 'Schivata', balance: 'Equilibrio' },
   money: {
     both, coins: 'Monete', gems: 'Gemme', what: { coins: 'Si guadagnano giocando: incontri, tornei, missioni, palestra.', gems: 'Arrivano con titoli, missioni, traguardi e video facoltativi.' }, less: (d) => `−${d}%`,
-    full: 'Qui i progressi non si possono salvare: restano finché il gioco è aperto.',
+    full: (no, app) => (!no ? 'Adesso i progressi si salvano di nuovo.' : app ? 'Il telefono non riesce a salvare i progressi: libera un po’ di spazio prima di chiudere il gioco.' : 'Qui i progressi si perdono quando chiudi il gioco: aprilo in una finestra normale, non privata, o libera un po’ di spazio.'),
     tasks: {
       in: () => 'Accesso di oggi', shut: { play: 'Si apre con un incontro o un allenamento', date: 'La data di questo telefono è molto più avanti di quanto ci aspettavamo: è giusta?' }, yes: 'Sì, è giusta', step: (i) => `${i + 1} di 7. Quando torni, il giro riprende da dove eri.`,
       fights: (n) => `Combatti ${n} incontri`, wins: (n) => many(n, 'Vinci un incontro', `Vinci ${n} incontri`), ko: (n) => many(n, 'Vinci per KO', `Vinci ${n} volte per KO`), dodged: (n) => `Schiva ${n} colpi`, parried: (n) => `Devia ${n} colpi`, combos: (n) => `Chiudi ${n} combinazioni`, landed: (n) => `Metti a segno ${n} colpi`,

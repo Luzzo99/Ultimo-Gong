@@ -69,7 +69,7 @@ export class App {
   constructor() {
     this.faults = new Faults({ hide: () => [this.career?.s.name] }).watch(); // first of all: what goes wrong while the rest is made is kept too
     this.career = new Career(undefined, { taught: owned() }); this.career.mesh = bodyId; this.career.moved = (was) => this.moved(was); this.studio = new Studio(this); this.mail = new Mailbox(() => this.mailed()); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.then = 0; this.beat = 0; this.bad = 0; this.kind = ''; this.sceneKind = ''; this.pageCh = null; this.pageAt = 0; this.page = 0;
-    this.career.today = () => dayOf(Date.now(), this.host?.remote?.c.skew || 0); this.career.full = () => { if (this.fullSaid) return; this.fullSaid = true; setTimeout(() => this.toast(T.money.full), 1200); }; // the day of whoever plays; no room to save, said once
+    this.career.today = () => dayOf(Date.now(), this.host?.remote?.c.skew || 0); this.career.full = (no) => this.unkept(no); // the day of whoever plays; no room to save
     this.haptics = new Haptics(); this.canBuzz = !!native() || shell.has('haptic') || !!this.haptics.way;
     this.atlas = new Atlas(this);
     this.ads = new Ads({ member: () => shell.inside && this.member, hush: (on) => (on ? this.sound.ctx?.suspend().catch(() => {}) : this.hears()) });
@@ -298,7 +298,12 @@ export class App {
   /** What this device does with the game, to read and to copy. */
   report() { return T.diag.text(this.stage.pulse, { ...this.env(), heat: this.heat.state }); }
   /** A line that says something and goes away by itself. */
-  toast(text) { const e = $('toast'); if (!e || !text) return; e.textContent = text; e.classList.add('on'); clearTimeout(this.toasting); this.toasting = setTimeout(() => e.classList.remove('on'), 2600); }
+  toast(text, ms = 2600) { const e = $('toast'); if (!e || !text) return; e.textContent = text; e.classList.add('on'); clearTimeout(this.toasting); this.toasting = setTimeout(() => e.classList.remove('on'), ms); }
+  /** no: the last save is nowhere but in the memory of the page. He is told once, on a page where he can read it and not in a fight, with what he can do; and once when there is room again. */
+  unkept(no) {
+    const R = (this.room ||= { told: false, t: 0 }); R.no = no; if (R.t || no === R.told) return;
+    const tell = () => { R.t = 0; if (R.no === R.told) return; if (this.mode !== 'menu' && this.mode !== 'title') { R.t = setTimeout(tell, 1000); return; } R.told = R.no; this.toast(T.money.full(R.no, shell.inside), 7000); }; R.t = setTimeout(tell, 1200);
+  }
   /** A button of the controller for a thing to do: the next one pressed takes it. Asked again while waiting: the thing is left without a button. */
   bindAsk(a) {
     const I = this.input, D = I.device, done = (m) => { this.binding = ''; I.capture = null; if (m) { D.map = parseMap(printMap(m)); this.opt.pMap = same(D.map, DEFAULT) ? '' : printMap(D.map); this.career.save(); this.spoken(); } if (this.ui.ctl) this.ui.controls(undefined, true); };
@@ -338,7 +343,7 @@ export class App {
     if (this.friend.active) { this.friend.away(true); this.input.release(); } else if (['fight', 'intro', 'drill', 'lesson'].includes(this.mode) && !this.paused) this.pause(); // against another phone nothing stops: the server is told, and waits a little
     this.keep(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {});
   }
-  back() { this.last = performance.now(); this.hears(); this.friend.away(false); this.glance(); }
+  back() { this.last = performance.now(); this.hears(); this.friend.away(false); if (!this.glance() && this.room?.no) this.career.save(); } // he may have made room: it is tried again at once
   /** The sound goes on, if there is somebody to hear it: the end of an advertisement, or a touch, wakes nothing behind another app, in the pause or on the page of a crash. */
   hears() { if (!document.hidden && !this.paused && !this.ads.hushed && !this.host.asleep && this.mode !== 'dead') this.sound.unlock(); }
 

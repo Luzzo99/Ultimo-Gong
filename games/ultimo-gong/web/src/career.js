@@ -262,7 +262,7 @@ function older(raw, spare) {
 
 export class Career {
   /** hired: ids of the boxers he can use besides the ones he has beaten; taught: of the techniques he can use besides the ones he has won. */
-  constructor(store, { hired = [], taught = [] } = {}) { this.store = store || browserStore(); this.hired = new Set(hired); this.taught = new Set(taught); const raw = whole(this.store.read(), this.store.spare?.()); this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.last = this.text(); const late = this.dated(); this.before = null; this.at = division(this.s); this.lately = raw && typeof raw === 'object' && !('paid' in raw) ? Object.keys(MOVES).filter((id) => { const m = MOVES[id], has = (x) => this.s.won.includes(x) || this.s.beaten.includes(x); return m.also && has(m.also) && !has(m.from); }) : []; this.today = () => 0; this.sure = 0; if (late) this.save(); } // before: the ranking as it was before the last fight, while the game is open: it is not saved
+  constructor(store, { hired = [], taught = [] } = {}) { this.store = store || browserStore(); this.store.wrote = (ok) => this.wrote(ok); this.hired = new Set(hired); this.taught = new Set(taught); const raw = whole(this.store.read(), this.store.spare?.()); this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.last = this.text(); const late = this.dated(); this.before = null; this.at = division(this.s); this.lately = raw && typeof raw === 'object' && !('paid' in raw) ? Object.keys(MOVES).filter((id) => { const m = MOVES[id], has = (x) => this.s.won.includes(x) || this.s.beaten.includes(x); return m.also && has(m.also) && !has(m.from); }) : []; this.today = () => 0; this.sure = 0; if (late) this.save(); } // before: the ranking as it was before the last fight, while the game is open: it is not saved
   /** The name under which the game has the body of his own boxer: the face's own, until somebody who can make bodies says otherwise (maker.js). */
   mesh(face) { return face; }
   /** A save from before this version is set aside untouched, once, before anything is written over it. */
@@ -271,7 +271,11 @@ export class Career {
   dated() { const { s } = this; if (!s.id || s.born) return false; s.born = Date.now(); return true; }
   text() { return JSON.stringify({ ...this.s, n: 0 }); }
   /** Writes only when something has changed; and never over what another page has added to the same career. */
-  save() { const t = this.text(); if (t === this.last || this.follow()) return; this.last = t; this.s.n++; if (this.store.write(this.s) === false) { this.last = ''; this.full?.(); } }
+  save() { const t = this.text(); if (t === this.last || this.follow()) return; this.last = t; this.s.n++; this.put(); }
+  /** there: from another page of this same browser. An app is asked, and what it answers comes later: wrote() hears it then. */
+  put(there = false) { const ok = this.store.write(this.s, there); if (ok !== undefined) this.wrote(ok); }
+  /** What has become of a save. False: it is nowhere but in the memory of the page, so the next time it is written again even if nothing has changed; full() tells him, see main.js. */
+  wrote(ok) { if (!ok) this.last = ''; this.full?.(!ok); }
   /**
    * Two pages of the same browser have one career. Whatever another one has put in the place of what this one wrote last is looked at: when it goes farther, or when he has begun again over there, this page goes on from that one, and what it had is not written any more;
    * when it is behind (a page left open with a game of before does not look at anything) this one goes back in its place. True: it was taken, and moved() has been told, with the career as this page had left it. Whatever gives or takes begins from here, so that it counts on the career of now.
@@ -279,12 +283,12 @@ export class Career {
   follow() {
     const { s } = this, there = this.store.other?.(); if (!there) return false; const raw = whole(there, this.store.spare?.()), kin = same(raw, s); if (kin) raw.born ||= s.born;
     if (kin ? farther(s, raw) === raw : instead(raw, s) || (!s.id && !!raw.id && !instead(s, raw))) { this.adopt(raw, true); this.moved?.(s); return true; }
-    if (kin ? farther(raw, s) === s : instead(s, raw)) this.store.write(s); return false; // (another career, begun on purpose or brought in from somewhere else: whoever writes last, as ever)
+    if (kin ? farther(raw, s) === s : instead(s, raw)) this.put(); return false; // (another career, begun on purpose or brought in from somewhere else: whoever writes last, as ever)
   }
   begin(d) { if (this.follow()) return; Object.assign(this.s, { id: d.id, name: d.name, south: d.south, born: this.s.born || Date.now() }); this.save(); }
   reset() { const { set, born } = this.s; this.s = { ...fresh(), ...rest(this.s), set, born: Date.now(), after: born }; this.at = 0; this.before = null; this.save(); }
   /** Takes the place of the present career with one kept elsewhere. there: in this same browser, where another page has written it. */
-  adopt(raw, there = false) { const was = this.s; this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.dated(); const more = inherit(this.s, was); if (more) this.s.n++; this.before = null; this.last = this.text(); this.at = division(this.s); if (more || !there) this.store.write(this.s, !more); } // what it did not have there goes back there too
+  adopt(raw, there = false) { const was = this.s; this.keep(raw); this.s = counted(repair(raw, this.hired, this.taught), was); this.dated(); const more = inherit(this.s, was); if (more) this.s.n++; this.before = null; this.last = this.text(); this.at = division(this.s); if (more || !there) this.put(!more); } // what it did not have there goes back there too
   get started() { return !!this.s.id; }
 
   /** Index of the next career opponent; FOES.length once everybody is beaten. */
@@ -566,6 +570,8 @@ export class Career {
 
 /** What is kept under one name, or null: a copy that is damaged does not hide the others. */
 const opened = (x) => { try { const s = typeof x === 'string' ? JSON.parse(x) : x; return s && typeof s === 'object' ? s : null; } catch { return null; } }, at = (k) => { try { return opened(localStorage.getItem(k)); } catch { return null; } }; // private mode
+/** Of two copies of one career the one that goes farther may have been written fewer times. The apps look at that count and do not take a save that is older (docs/PONTE.md): so it never goes back, whichever copy is taken. */
+const counted = (s, ...all) => { for (const o of all) if (o && s.born && o.born === s.born && o.n > (s.n || 0)) s.n = o.n; return s; };
 /** The copy that only this game writes, see whole(), or the other one of the same; where there is none, that of a game of before. */
 export const spare = () => at(MORE) || at(LAST) || at(OLD);
 /** localStorage, or the native app when the page runs inside it. */
@@ -579,15 +585,16 @@ export function browserStore() {
     /** The app puts its copy in the page once, when it opens it: after a reload that one is old, and the one of the page is not. The other way round where the system has emptied the page's memory. And one of those of the page may be damaged, or behind the others: a game of before
      *  writes only some of them, and begins from nothing when its own cannot be read. So all are looked at, and the farther one wins; but never one that he has replaced by beginning again. */
     read() {
-      try { seen = localStorage.getItem(KEY); } catch { /* private mode */ } const W = globalThis.window, all = [opened(seen), mem, at(MORE), at(LAST), at(OLD), opened(W?.__oathHost?.save), opened(W?.__gongSave)].filter((s) => s && (s.v || s.stats || s.own)); return all.length ? all.reduce((a, b) => (instead(a, b) ? a : instead(b, a) ? b : farther(a, b))) : null;
+      try { seen = localStorage.getItem(KEY); } catch { /* private mode */ } const W = globalThis.window, all = [opened(seen), mem, at(MORE), at(LAST), at(OLD), opened(W?.__oathHost?.save), opened(W?.__gongSave)].filter((s) => s && (s.v || s.stats || s.own)); return all.length ? counted(all.reduce((a, b) => (instead(a, b) ? a : instead(b, a) ? b : farther(a, b))), ...all) : null;
     },
     /** What another page of this browser has put in the place of that text since then, once; null: nothing. */
     other() { let t = null; try { t = localStorage.getItem(KEY); } catch { /* private mode */ } if (t === null || t === seen) return null; seen = t; return opened(t); },
     write(s, there = false) {
-      mem = s; const t = JSON.stringify(s); let ok = shell.has('save') || !!globalThis.window?.webkit?.messageHandlers?.gong;
+      mem = s; const t = JSON.stringify(s), app = shell.has('save'); let ok = !!globalThis.window?.webkit?.messageHandlers?.gong;
       for (const k of [KEY, MORE, LAST]) try { localStorage.setItem(k, t); ok = true; if (k === KEY) seen = t; } catch { /* no room, or private mode: keep it in memory */ }
-      if (shell.has('save')) shell.tell('app.save', { data: t }); else try { window.webkit?.messageHandlers?.gong?.postMessage({ k: 'save', data: t }); } catch { /* not in the app */ }
-      if (this.cloud && !there) { this.cloud.write(t); ok = true; } return ok; // false: it is only in the memory of the page
+      // «internal» is the only answer that says that the phone has not written it. «bad»: the app has a newer one, or this is no career; «timeout»: nobody knows
+      if (app) shell.ask('app.save', { data: t }).then(() => this.wrote?.(true), (e) => { if (e.code === 'internal') this.wrote?.(false); }); else try { window.webkit?.messageHandlers?.gong?.postMessage({ k: 'save', data: t }); } catch { /* not in the app */ }
+      if (this.cloud && !there) { this.cloud.write(t); ok = true; } return app ? undefined : ok; // false: it is only in the memory of the page; undefined: the app will say
     },
   };
 }
