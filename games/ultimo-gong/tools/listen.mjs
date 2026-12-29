@@ -44,10 +44,10 @@ const ui = (kind) => [[0, `g.sound.ui('${kind}');`]], play = (what) => [[0, `g.s
 
 /** The two places where a sound is played alone: the world stands still, nobody cheers and there is no music. In the ring at home, and in the hall of the menu. */
 const PLACES = { ring: { fight: 'bullone', ring: { round: 2, time: 50, p: 0.8, f: 0.8, grit: 20 } }, hall: {} };
-/** Somebody who fights with his own head, for as long as it is needed: out of the way of what comes, then three or four of his. */
-const BOXER = `const p = m && m.p, f = m && m.f; if (!p || m.phase !== 'fight') return; const a = f.act, left = a && a.k === 'punch' && !a.done && !a.feint ? a.hit - a.t : 9, B = g.__boxer ||= { n: 0, next: 0, was: null }, way = m.what();
-  if (left < 0.17 && B.was !== a) { B.was = a; m.evade(B.n % 2 ? 1 : -1); B.next = t + 0.24; } else if (t < B.next || left < 0.45 || p.act) return; else if (way && way.k !== 'sign') { m.special(); B.next = t + 1; }
-  else { const [k, s] = [['straight', 'L'], ['straight', 'R'], ['hook', 'L'], ['body', 'R'], ['straight', 'L'], ['upper', 'R'], ['hook', 'L']][B.n++ % 7]; m.punch(k, s); B.next = t + (B.n % 7 === 0 || B.n % 7 === 4 ? 0.75 : 0.28); }`;
+/** Somebody who fights with his own head, for as long as it is needed: of what comes he stops the first on his guard, gets out of the way of the second, takes the third, and then again; in between, three or four of his, and what his grit allows. */
+const BOXER = `const p = m && m.p, f = m && m.f; if (!p || m.phase !== 'fight') return; const a = f.act, left = a && a.k === 'punch' && !a.done && !a.feint ? a.hit - a.t : 9, B = g.__boxer ||= { n: 0, k: 0, next: 0, was: null }, way = m.what();
+  if (left < 0.17 && B.was !== a) { B.was = a; B.next = t + 0.24; const how = B.k++ % 4; if (!how) m.guard(true); else if (how !== 2) m.evade(how - 2); return; } if (left === 9) m.guard(false); if (t < B.next || left < 0.45 || p.act) return; if (way && way.k !== 'sign') { m.special(); B.next = t + 1; return; }
+  const [k, s] = [['straight', 'L'], ['straight', 'R'], ['hook', 'L'], ['body', 'R'], ['straight', 'L'], ['upper', 'R'], ['hook', 'L']][B.n++ % 7]; m.punch(k, s); B.next = t + (B.n % 7 === 0 || B.n % 7 === 4 ? 0.75 : 0.28);`;
 const exercise = (drill, sec, until, hears, more = {}) => ({ sec, hears, shot: { drill, every: WELL, until, ...more } }), first = 'n.j === 0';
 /** The bag with the lights: as fast as two thumbs go while it is green, and still when it is red. */
 const FAST = "const D = g.gym.game; if (!D || D.lamp !== 'green' || D.t < (g.__hit || 0)) return; g.__hit = D.t + 0.13; const n = D.next; g.__hand = !g.__hand; if (n) g.gym.command({ k: 'punch', type: n.type, side: n.side === 'A' ? (g.__hand ? 'L' : 'R') : n.side });";
@@ -111,7 +111,7 @@ export const CHAPTERS = [
     { say: 'La corda', when: 'mentre la salti', ...exercise('rope:0', 2.4, note(-0.05, 'true', LEAD + 0.3), ['a_aria', 'swish', 'tick', 'step']) },
     { say: 'I colpitori', when: 'quando colpisci i cuscini di Ada', ...exercise('mitts:0', 2.6, note(0.2, first, LEAD + 0.3), ['a_aria', 'whoosh', 'block']) },
     { say: 'La corsa sul mare', when: 'le onde, i passi, il fiato, un gabbiano', ...exercise('run:0', 4, note(0, 'true', LEAD + 0.3), ['a_mare', 'step', 'fiato', 'a_gabbiano'], { acts: [[0.6, 'g.sound.soon = 0;']] }) },
-    { say: 'Il sacco con le luci', when: 'verde colpisci, rosso fermati', ...exercise('fast:0', 3.4, "() => { const D = window.gong.gym.game; return !!D && D.t > 1 && D.lamp === 'amber' && !D.fake; }", ['a_aria', 'tick', 'tock', 'jab'], { every: FAST }) },
+    { say: 'Il sacco con le luci', when: 'verde colpisci, rosso fermati', ...exercise('fast:0', 2.6, "() => { const D = window.gong.gym.game, was = window.__lamp; window.__lamp = D?.lamp; return was === 'red' && D.lamp === 'amber' && !D.fake; }", ['a_aria', 'tick', 'tock', 'jab'], { every: FAST }) },
   ]],
   ['I menu e i premi', [
     { say: 'Un tasto', when: 'quando tocchi un tasto del menu', on: 'hall', act: ui('press') },
@@ -131,7 +131,7 @@ export const CHAPTERS = [
     song('palestra', 0.75, 48, 'La musica della palestra', 'mentre ti alleni'),
   ]],
   ['Un incontro intero', [
-    { say: 'Un incontro vero', when: 'dieci secondi con tutto insieme: qui si sente che cosa copre il resto', sec: 10, hears: ['c_murmur'], shot: { night: 'bullone', then: 'g.bout.skip();', until: "() => window.gong.mode === 'fight' && window.gong.bout.match.phase === 'fight'", run: 0.5, every: BOXER, acts: [[-LEAD, "g.sound.setVolume('music', g.opt.music); m.f.hp = m.f.max * 0.3; m.p.grit = 60;"]] } },
+    { say: 'Un incontro vero', when: 'dieci secondi con tutto insieme: qui si sente che cosa copre il resto', sec: 10, hears: ['c_murmur', 'bell', 'whoosh'], shot: { night: 'tamburo', then: 'await window.__run(0.5); g.bout.skip();', until: "() => { const B = window.gong.bout; return B.mode === 'intro' && B.t > B.show.ready + 0.6; }", every: BOXER, acts: [[-LEAD, "g.sound.setVolume('music', g.opt.music); m.f.hp = m.f.max * 0.35; m.p.grit = 60;"]] } }, // the bell is three tenths after its beginning
   ]],
 ];
 /** What does not fit in three minutes. */
@@ -164,20 +164,21 @@ export function tapes(list) {
   const out = []; for (const id of Object.keys(PLACES)) { const mine = list.filter((c) => c.on === id); if (!mine.length) continue; let t = 0; const A = [[-LEAD, 'g.paused = true; g.sound.alone = true; g.sound.night.said = {};']], at = []; for (const c of mine) { at.push([c.n, t, c.sec || SLOT]); for (const [s, f] of acts(c)) A.push([+(t + s).toFixed(4), f]); t = grid(t + (c.sec || SLOT)); } out.push({ at, shot: { id, ...PLACES[id], n: Math.round(t * FPS), lead: LEAD, tail: 0, acts: A } }); }
   for (const c of list) if (c.shot) out.push({ at: [[c.n, 0, c.sec]], shot: { id: `card-${c.n}`, lead: LEAD, tail: 0, ...c.shot, n: Math.round(c.sec * FPS) } }); const turn = ({ save, night, fight, drill }) => (save ? 4 : night ? 3 : fight ? 2 : drill ? 1 : 0); return out.sort((a, b) => turn(a.shot) - turn(b.shot));
 }
-/** The tapes, one after the other in one page of the game, because to open it takes longer than all the rest: another one only for another career, or if the one that is there has broken. False: there was no time for all of them. */
+/** The tapes, one after the other in one page of the game, because to open it takes longer than all the rest: another one only for another career, for a fight after a fight, or if the one that is there has broken. What does not come out goes to the end and is tried once more there.
+ *  Gives what has not come out twice; null: there was no time for all of them. */
 async function record(browser, address, list, K, late, say) {
-  let v = null, own = '', fault = ''; const shut = async () => { const w = v; v = null; await w?.close(); };
+  let v = null, own = '', fault = ''; const shut = async () => { const w = v; v = null; await w?.close(); }, bad = [], todo = list.map((R) => ({ ...R, again: true })), bout = (S) => S.fight || S.night;
   try {
-    for (const { dir, key, shot: S } of list) for (let once = true; ; once = false) {
-      if (late()) return false; const t = Date.now(), save = JSON.stringify(S.save || {}), lead = Math.round(LEAD * FPS); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+    while (todo.length) {
+      if (late()) return null; const R = todo.shift(), { dir, key, shot: S } = R, t = Date.now(), save = JSON.stringify(S.save || {}), lead = Math.round(LEAD * FPS); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
       try {
-        if (!v || own !== save) { await shut(); fault = ''; own = save; v = await visit(browser, address, { ...K, save: S.save, own: [reel], exact: true, fail: (m) => { fault ||= m; } }); await v.open(); await v.G.ev(() => { window.__calm = window.__each; }); }
-        const { G } = v; if (S.drill) await G.page('train'); await reach(G, S); const there = (Date.now() - t) / 1000; await G.ev((o) => window.__reel.begin(o), { lead, n: S.n, tail: 0, seed: 7, acts: (S.acts || []).map(([s, f]) => [s, src(f)]), every: S.every ? src(S.every) : '' });
+        if (!v || own !== save || (bout(S) && v.fought)) { await shut(); fault = ''; own = save; v = await visit(browser, address, { ...K, save: S.save, own: [reel], exact: true, fail: (m) => { fault ||= m; } }); await v.open(); await v.G.until('all the sounds', () => window.gong.sound.ready, 60); await v.G.ev(() => { window.__calm = window.__each; }); }
+        const { G } = v; v.fought = !!bout(S); if (S.drill) await G.page('train'); await reach(G, S); const there = (Date.now() - t) / 1000; await G.ev((o) => window.__reel.begin(o), { lead, n: S.n, tail: 0, seed: 7, acts: (S.acts || []).map(([s, f]) => [s, src(f)]), every: S.every ? src(S.every) : '' });
         for (let i = lead + S.n; i > 0; i -= 60) { await G.ev(async (k) => { while (k-- > 0) await window.__reel.next(false); }, Math.min(60, i)); if (fault) throw new Error(fault); }
-        await tape(G, dir, { n: S.n, lead, tail: 0 }); await G.ev(() => { const g = window.gong; window.__each = window.__calm; g.paused = g.sound.alone = false; g.career.s.fight = null; delete g.fightEvent; delete g.gymEvent; delete g.sound.play; }); fs.writeFileSync(path.join(dir, 'key'), key); say(S, there, (Date.now() - t) / 1000); break;
-      } catch (e) { await shut(); if (!once) throw e; console.log(`${S.id}: ${e.message.split('\n')[0]}: once more, in another page`); }
+        await tape(G, dir, { n: S.n, lead, tail: 0 }); await G.ev(() => { const g = window.gong; window.__each = window.__calm; g.paused = g.sound.alone = false; g.career.s.fight = null; delete g.fightEvent; delete g.gymEvent; delete g.sound.play; }); fs.writeFileSync(path.join(dir, 'key'), key); say(S, there, (Date.now() - t) / 1000);
+      } catch (e) { const what = `${S.id}: ${e.message.split('\n')[0]}`; await shut(); if (R.again) { console.log(`${what}: once more at the end`); todo.push({ ...R, again: false }); } else bad.push(what); }
     }
-    return true;
+    return bad;
   } finally { await shut(); }
 }
 /** Pieces of music, each from the sixteenth where it has something to say, by the class of the game with the volumes that it is born with, that are those of a new phone: in an empty page, a tape for each. */
@@ -248,7 +249,7 @@ async function main() {
   try {
     // what the game plays, a tape at a time
     const list = tapes(all); for (const R of list) Object.assign(R, { dir: path.join(base, R.shot.id), key: sha(JSON.stringify([KEY, V, K, R.shot])) }); const there = (R) => read(path.join(R.dir, 'key')) === R.key && fs.existsSync(path.join(R.dir, 'shot.json'));
-    const need = list.filter((R) => !there(R)); if (need.length && !(await record(...(await web()), need, K, late, (S, a, b) => console.log(`${film}  ${S.id}: ${(S.n / FPS).toFixed(1)} s of sound, ${a.toFixed(0)} s to get there and ${(b - a).toFixed(0)} to record it`)))) return more('there are tapes to record');
+    const need = list.filter((R) => !there(R)); if (need.length) { const l = await record(...(await web()), need, K, late, (S, a, b) => console.log(`${film}  ${S.id}: ${(S.n / FPS).toFixed(1)} s of sound, ${a.toFixed(0)} s to get there and ${(b - a).toFixed(0)} to record it`)); if (!l) return more('there are tapes to record'); if (l.length) { console.error(`NO  ${l.join('\n    ')}`); return 1; } }
     const tunes = all.filter((c) => c.song), tune = (c) => path.join(base, `song-${sha(JSON.stringify([KEY, V, c.song, c.heat, c.step, c.sec]))}.f32`), miss = tunes.filter((c) => !fs.existsSync(tune(c))); if (miss.length) { if (late()) return more('the music is not there'); const l = await songs(...(await web()), miss); miss.forEach((c, i) => fs.writeFileSync(tune(c), l[i])); console.log(`${film}  ${miss.length} pieces of music`); }
     // what is heard of each card, and what the game has called it
     for (const c of tunes) { pieces.set(c.n, piece(c, floats(tune(c)), 0, c.sec)); heard.set(c.n, [c.song]); }
