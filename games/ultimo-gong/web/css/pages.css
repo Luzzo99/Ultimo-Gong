@@ -113,7 +113,7 @@
 }
 /* Two halves that are taller than they are wide: each head stands in the middle of what the slanted plate leaves of its own (it takes more from the right one, up there). */
 @media (orientation: landscape) and (min-height: 561px) { .versus .a img { left: calc(50% - 2.2vh); translate: -50%; } .versus .b img { right: calc(50% - 8.5vh); translate: 50%; } }
-@media (orientation: landscape) and (max-height: 560px) { .home > :is(.sight, .note1) { grid-area: 2 / 2 / 3 / -1; } .poster .cut { height: 21rem; } }
+@media (orientation: landscape) and (max-height: 560px) { .home > :is(.sight, .note1) { grid-area: 2 / 2 / 3 / -1; } }
 /* The narrowest of phones (an iPhone with the larger display zoom): what is said twice goes first. */
 @media (orientation: portrait) and (max-height: 880px) { .note1 .say img { display: none; } .note1 .say { padding-left: .9rem; font-size: 1.45rem; line-height: 1.15; } .note1 .say.ask p { padding: .5rem 0 .4rem; } .home > .note1 { margin-top: 1rem; } .note1 .say.ask b { display: inline; font-size: 1.7rem; margin-left: .7rem; white-space: nowrap; } } /* what she says leaves the way to the career free */
 @media (orientation: portrait) and (max-height: 600px) { .home:has(.note1:not(:empty)) .prime span + span { display: none; } .home:has(.note1:not(:empty)) { grid-template-rows: calc(var(--t) + 40px) minmax(min-content, 1fr) auto auto auto; } .home:has(.note1:not(:empty)) .sight { min-height: 0; } .home:has(.note1:not(:empty)) .crawl { display: none; } .home:has(.note1:not(:empty)) .prime { height: 64px; padding-top: 5px; } .home:has(.note1:not(:empty)) .prime b { font-size: 36px; } .home > .note1 { margin-top: .8rem; } } /* a small screen: the news waits, and she has a line of her own */
@@ -308,3 +308,18 @@ button.strap { text-align: left; color: inherit; } button.strap::after { content
 @media (orientation: landscape) and (max-width: 680px) and (max-height: 560px) { .title + .strip img { display: none; } .title + .strip { padding-left: 1.2rem; } }
 @media (orientation: landscape) and (max-width: 620px) { .title + .strip { font-size: 1.4rem; } .title + .strip b { font-size: 1.8rem; } .title + .strip .cta { font-size: 1.8rem; padding: 1.2rem 1.5rem 1.4rem; } }
 @media (orientation: landscape) and (max-height: 272px) { .title .logo b { font-size: 8.4rem; } .title .logo span { font-size: 4.24rem; } } /* the smallest of all, with both bars */
+/* The page of one opponent, lying down: his name on one line beside his picture, whoever he is («L'Ultimo Re» went on under the button, «Metronomo» pushed his own picture off the poster), and his record, the rounds and the purse in sight where the glass is high enough */
+@media (orientation: landscape) and (max-height: 560px) {
+  .poster { --tall: 100vh; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } .poster .cut { height: min(21rem, var(--tall) - 22rem); } .poster .top { padding: .6rem .4rem 0; font-size: clamp(1.3rem, 2.25vw, 1.6rem); }
+  .poster .nm { font-size: min(8rem, 24vh, calc((60vw - 1.2 * max(var(--l), 9vw) - 2rem) / (var(--n, 8) * .5))); }
+}
+@media (orientation: landscape) and (max-height: 350px) { .poster .cut { height: calc(var(--tall) - 16rem); } } @supports (height: 1dvh) { @media (orientation: landscape) and (max-height: 560px) { .poster { --tall: 100dvh; } } } /* what is left by the bars of the browser */
+@media (orientation: landscape) and (max-height: 316px) { .create .faces i { height: 5rem; } .create .seg button { min-height: 4.2rem; } } /* what the choice means is read above the button */
+/* What Chrome leaves of a phone on its side, with its own bar and the one of the phone above the page: 280 high. What is pressed and what is read stays whole there too */
+@media (orientation: landscape) and (max-height: 300px) {
+  .career { --row: 3.6rem; } .career .mi { padding-top: .2rem; } .career .tape div { height: 2.4rem; }
+  .create .strap, .create .strap input { height: 4rem; } .create .faces i { height: 4.4rem; } .create .desk { padding-top: .4rem; } .create .seg { margin-top: .3rem; } .create .seg button { min-height: 3.8rem; padding-top: 0; padding-bottom: 0; }
+  .corner:has(.lifts) .card svg { display: none; }
+  .note1 .say.with .acts { margin-top: .3rem; } .note1 .say.with .acts .btn { min-height: 3.6rem; }
+  .net .why { margin-bottom: 0; } .net .lane i { height: 5.6rem; } .net .code { margin: 0 0 .6rem; } .net .code b { height: 4.6rem; font-size: 3.4rem; } .net .scroll > .btn.big { min-height: 4.8rem; font-size: 2.7rem; }
+}

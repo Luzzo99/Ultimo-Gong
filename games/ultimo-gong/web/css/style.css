@@ -446,7 +446,7 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
 .mugs b, .lane b { display: block; font: 400 1.8rem/1.05 var(--disp); text-transform: uppercase; padding: 0 .4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mugs .small { font-size: 1.4rem; display: block; margin-top: 2px; } .mugs .lock i { background: #3a2b22; } .mugs .lock img { filter: brightness(0); opacity: .72; } .mugs .lock b { opacity: .5; } /* not met yet: his shadow */
 .boxer { gap: 0; background: linear-gradient(#120d0bf2 0 6.2rem, #120d0b00 10.2rem); } .boxer.flat { background: #120d0bf5; }
-.boxer .head { flex: none; } .boxer .head .row { gap: .4rem; } .flip { display: inline-flex; transform: scaleX(-1); }
+.boxer .head { flex: none; } .boxer .head h2 { font-size: min(3.2rem, calc((100vw - var(--l) - var(--r) - 19.2rem) / (var(--n, 8) * .49))); } /* his name is as large as the two arrows beside it let it be */ .boxer .head .row { gap: .4rem; } .flip { display: inline-flex; transform: scaleX(-1); } @media (max-width: 359px) { .boxer .head h2 { font-size: calc((100vw - var(--l) - var(--r) - 18rem) / (var(--n, 8) * .49)); } .boxer .head .row { gap: 0; } .boxer .head .row .icon { width: 4.4rem; } }
 .boxer .spin { flex: 1; min-height: 0; touch-action: none; display: flex; align-items: flex-end; justify-content: center; cursor: grab; } .boxer .spin img { height: 100%; max-height: 33rem; }
 .card2 { flex: none; height: 50%; display: flex; flex-direction: column; gap: .9rem; background: #120d0bf0; margin: 0 calc(-1 * var(--r)) calc(-1 * var(--b)) calc(-1 * var(--l)); padding: 1.1rem var(--r) var(--b) var(--l); }
 .who2 { display: flex; align-items: center; gap: 1rem; margin-bottom: .8rem; } .who2 b { display: block; font: 400 2.1rem/1.05 var(--disp); text-transform: uppercase; }
@@ -477,8 +477,9 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
 .duel > span { display: flex; flex-direction: column; align-items: center; min-width: 0; } .duel img { width: 7.2rem; height: 7.2rem; object-fit: cover; background: #3a2b22; margin-bottom: .6rem; }
 .duel b { font: 400 2.1rem/1.05 var(--disp); text-transform: uppercase; } .duel i { font: 400 1.9rem/1 var(--slab); font-style: normal; color: var(--gold); }
 @media (orientation: landscape) {
-  .boxer { display: grid; grid-template-columns: minmax(0, 1fr) min(56%, 60rem); grid-template-rows: auto minmax(0, 1fr); column-gap: 1.4rem; background: linear-gradient(#120d0bf2 0 6rem, #120d0b00 9.8rem); }
-  .boxer .head { grid-column: 1; } .boxer .spin { grid-column: 1; grid-row: 2; }
+  .boxer { display: grid; grid-template-columns: minmax(0, 1fr) min(56%, 60rem); grid-template-rows: 4.6rem minmax(0, 1fr); column-gap: 1.4rem; background: linear-gradient(#120d0bf2 0 6rem, #120d0b00 9.8rem); }
+  .boxer .head { grid-area: 1 / 1 / 3 / 2; position: relative; z-index: 1; align-items: flex-start; pointer-events: none; } .boxer .head .icon { pointer-events: auto; } .boxer .head h2 { font-size: min(3.2rem, calc((44vw - .44 * (var(--l) + var(--r)) - 10.4rem) / (var(--n, 8) * .49))); } .boxer .head .row { position: absolute; left: 0; right: 0; bottom: 0; justify-content: space-between; } /* the two arrows at his feet, one on each side: beside his name there is no room for them, they went over the numbers of the card */
+  .boxer .spin { grid-column: 1; grid-row: 2; }
   .card2 { grid-column: 2; grid-row: 1 / 3; height: auto; margin: calc(-1 * var(--t)) calc(-1 * var(--r)) calc(-1 * var(--b)) 0; padding: var(--t) var(--r) var(--b) 1.4rem; }
 }
 /* The hub has a row of tiles more since the roster and the free fight: on a phone lying down, and on a very short one standing up, everything is a little lower, so that Ada's line stays clear of the bar. */
