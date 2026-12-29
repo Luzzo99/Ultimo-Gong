@@ -1,0 +1,27 @@
+#!/bin/bash
+# The tools of a phone that is not there, all in this file, each by the name with which it is called (tests/android.test.mjs makes the links): enough of them to run the whole of android/ci/phone.sh in a few seconds, and to see what it makes of a phone that dies.
+# SIM: its folder. said.txt: the log, four lines more at every question, so that nothing here depends on how fast the machine is. FATES: what becomes of each phone, one after the other, when that log is over: ok, bad (the test fails), stop (its graphics card stops), gone (it closes), fall (its system falls), mute (the test waits for ever), crash (the app falls), both (the app falls, and then the card stops).
+D=${SIM:?}; n=$(cat "$D/phones" 2> /dev/null || echo 1); fate=$(echo "$FATES" | cut -d' ' -f"$n"); fate=${fate:-ok}; log=$D/log-$n; all=$(wc -l < "$D/said.txt"); given=$(cat "$log" 2> /dev/null || echo 0)
+over() { [ "$(cat "$log" 2> /dev/null || echo 0)" -ge "$all" ]; }; stopped() { [ -f "$D/stop" ] || { over && [[ $fate = @(stop|both) ]]; }; }
+result() { printf 'INSTRUMENTATION_RESULT: %s\nINSTRUMENTATION_CODE: %s\n' "$1" "$2"; }
+case ${0##*/} in
+  sleep) exec /bin/sleep 0.1;; sudo) exec "$@";; aapt2) echo it.prova;; avdmanager) cat > /dev/null; mkdir -p "$ANDROID_AVD_HOME/oath.avd";; sdkmanager) for a; do case $a in system-images*) mkdir -p "$ANDROID_HOME/${a//;//}";; esac; done;;
+  emulator) echo $$ > "$D/pid"; echo 'INFO | nobody is here'; exec /bin/sleep 300;;
+  # What the laboratory has seen in the emulator when a shader of ours never ended.
+  ps) kill -0 "$(cat "$D/pid")" 2> /dev/null && echo "$(cat "$D/pid") 6246636 qemu-system-x86";;
+  top) for k in 1 2; do printf '   3805 runner    20   0 8266316   6.0g  73596 R  99.%s  38.2   2:32.45 RenderT+\n   3356 runner    20   0 8266316   6.0g  73596 R  90.0  38.2   3:12.53 qemu-sy+\n' $k; done;;
+  gdb) printf '[New LWP 3805]\n\nThread 2 (Thread 0x7fc0 (LWP 3805) "RenderThread"):\n#0  0x00007fbf8c100000 in ?? ()\n#1  0x00007fc1 in ?? () from /usr/lib/libGLESv2.so\n';;
+  adb) echo "$*" >> "$D/asked"
+    if [ -f "$D/dead" ]; then case $1 in kill-server) rm "$D/dead"; echo $((n + 1)) > "$D/phones"; exit;; esac; echo 'error: no devices/emulators found' >&2; exit 1; fi
+    case "$*" in
+      install*) echo Success;; get-state) echo device;; kill-server) echo $((n + 1)) > "$D/phones";;
+      *'exec-out screencap'*) ! stopped || exec /bin/sleep 300; head -c 20000 /dev/zero;; *'exec-out run-as'*) tar cf - -C "$D/phone" files/pictures;;
+      logcat*-d*) given=$((given + 4)); [ $given -le "$all" ] || given=$all; echo $given > "$log"; head -n $given "$D/said.txt" | if [[ $* = *-s* ]]; then grep -E '/(Oath|AndroidRuntime|TestRunner)'; else cat; fi;;
+      *getprop*) echo 1;; *'cat /proc/meminfo'*) awk -F= '/^hw.ramSize/ { m = $2 } END { print "MemTotal: " m * 980 " kB" }' "$ANDROID_AVD_HOME/oath.avd/config.ini";; *'ps -A -o PID,PPID'*) echo '528 1 900 S surfaceflinger';;
+      *'am instrument'*) echo "phone $n" >> "$D/instrument"; echo 'INSTRUMENTATION_STATUS_CODE: 1'; until over; do /bin/sleep 0.1; done
+        case $fate in
+          ok) result $'stream=\n\nOK (2 tests)' -1;; bad) result $'stream=\n\nThere was 1 failure:\n1) theWholeWay(oath.ring.GameTest)' -1;; crash | both) result 'shortMsg=Process crashed.' 0;;
+          stop | mute) exec /bin/sleep 300;; fall) echo 'INSTRUMENTATION_ABORTED: System has crashed.'; exit 1;; gone) : > "$D/dead"; kill "$(cat "$D/pid")"; exit 1;;
+        esac;;
+    esac;;
+esac

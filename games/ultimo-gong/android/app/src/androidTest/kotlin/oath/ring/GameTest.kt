@@ -99,7 +99,7 @@ class GameTest {
             on { a -> val e = MotionEvent.obtain(t, SystemClock.uptimeMillis(), act, (x + (toX - x) * k) * a.root.width, (y + (toY - y) * k) * a.root.height, 0); e.source = InputDevice.SOURCE_TOUCHSCREEN; a.dispatchTouchEvent(e); e.recycle() }; SystemClock.sleep(16) }
     }
 
-    private fun hello(name: String) { val t = SystemClock.elapsedRealtime(); until("the page says hello", 420) { on { it.router.open } }; Log.i(TAG, "$name: hello after ${(SystemClock.elapsedRealtime() - t) / 1000} s"); until("the title", 120) { js("!!window.gong?.ready") == true }; SystemClock.sleep(1500); picture(name) }
+    private fun hello(name: String) { val t = SystemClock.elapsedRealtime(); until("the page says hello", 600) { on { it.router.open } }; Log.i(TAG, "$name: hello after ${(SystemClock.elapsedRealtime() - t) / 1000} s"); until("the title", 120) { js("!!window.gong?.ready") == true }; SystemClock.sleep(1500); picture(name) }
 
     private fun fight(seconds: Int) { js("gong.fight('metronomo');0"); until("the fight begins", seconds) { if (js("gong.mode") == "intro") swipe(0.5f, 0.5f, 0.5f, 0.5f); js("gong.mode") == "fight" } }
     /** The page asks the age, once: «under 14» keeps consent and ads away from this test, which has to go the same way without a network. */
@@ -156,7 +156,7 @@ class GameTest {
     @Test fun theWholeWay() {
         assumeTrue("the adverts have a test of their own", expect != "ads")
         val able = on { it.page.able() }; if (expect == "game") assertTrue("this phone was expected to be new enough: ${js("navigator.userAgent")}", able) else assumeTrue(able)
-        numbers.delete(); hello("01-titolo"); memory("sul titolo"); val p = Pretended(::shell); phone = p; assertEquals("the page is told how hot the phone is", true, js("__oathHost.caps.includes('heat')")); assertEquals(Rules.heat(p.hot), js("__oathHost.heat.k")); assertEquals(p.saves, js("__oathHost.heat.low"))
+        numbers.delete(); watch(); hello("01-titolo"); memory("sul titolo"); val p = Pretended(::shell); phone = p; assertEquals("the page is told how hot the phone is", true, js("__oathHost.caps.includes('heat')")); assertEquals(Rules.heat(p.hot), js("__oathHost.heat.k")); assertEquals(p.saves, js("__oathHost.heat.low"))
 
         // What the page has found, and with what it draws.
         assertEquals("android", js("__oathHost.platform")); assertEquals(1, js("__oathHost.v")); assertEquals(false, js("__oathHost.defaults.blood")); assertEquals("Prova", js("JSON.parse(__oathHost.save).name")); assertEquals(app.packageName, js("__oathHost.app.bundle")); assertEquals("no blood until it is asked for", false, js("gong.career.s.set.blood"))
@@ -181,7 +181,7 @@ class GameTest {
         // Saved, and then the system takes the page away: it comes back by itself, with that very save, and finds the phone as it is now.
         p.hot = 1
         js("oathNative.postMessage(JSON.stringify({v:1,id:0,op:'app.save',a:{data:JSON.stringify({...JSON.parse(__oathHost.save),n:5000,name:'Dopo'})}}));0"); until("the save is on the disk", 30) { career.readText().contains("\"Dopo\"") }
-        val old = view(); assertNotNull(old); assertTrue(WebViewFeature.isFeatureSupported(WebViewFeature.GET_WEB_VIEW_RENDERER) && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_VIEW_RENDERER_TERMINATE)); on { WebViewCompat.getWebViewRenderProcess(old!!)!!.terminate() }
+        val old = view(); assertNotNull(old); assertTrue(WebViewFeature.isFeatureSupported(WebViewFeature.GET_WEB_VIEW_RENDERER) && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_VIEW_RENDERER_TERMINATE)); Log.i(TAG, "the test takes the page away"); on { WebViewCompat.getWebViewRenderProcess(old!!)!!.terminate() }
         until("another page", 60) { view().let { it != null && it !== old } }; hello("08-dopo-la-caduta"); assertEquals(null, js("window.__mark")); assertEquals("Dopo", js("JSON.parse(__oathHost.save).name")); assertEquals("Dopo", js("gong.career.s.name")); assertFalse(on { it.isFinishing }); assertEquals("a little warmer than before", Rules.heat(p.hot), js("__oathHost.heat.k"))
 
         // The same page on other phones. It must never start again: here that costs minutes, and a player would lose his fight.
