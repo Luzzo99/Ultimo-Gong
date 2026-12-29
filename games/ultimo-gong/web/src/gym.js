@@ -56,7 +56,7 @@ export class Gym {
     this.scene = new THREE.Scene();
     this.place = place; this.arena = null; // the walls are put up the first time somebody comes in: see move()
     this.eye = new Eye(stage.aspect);
-    this.fx = new Fx(this.scene, { blood: false, tier: stage.tier });
+    this.fx = new Fx(this.scene, { blood: false, tier: stage.own });
     this.ball = ballMesh();
     this.name = ''; this.t = 0; this.stopT = 0; this.timers = []; this.spot = nobody();
     this.bagX = 0; this.bagV = 0; this.bagS = this.bagW = 0; this.drill = null; this.spar = null; this.turnY = 0; this.stepT = 9; this.stepK = this.home = 0;

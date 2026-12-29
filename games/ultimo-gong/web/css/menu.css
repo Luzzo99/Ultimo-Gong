@@ -134,7 +134,7 @@ html { font-size: 10px; }
 /* the rankings: who is first */
 .first { position: relative; flex: none; height: 15.4rem; margin-top: .4rem; overflow: hidden; background: #0a0706; } .first .him { background: linear-gradient(200deg, #e9c06a, #8a5f20 55%, #241704); box-shadow: -.3rem 0 0 #0a0706, -.6rem 0 0 var(--red); top: 0; height: 100%; } .first .him img { top: .4rem; }
 .first p { position: absolute; left: var(--l); bottom: 1.1rem; } .first p i { font: 400 6.6rem/.8 var(--disp); color: var(--gold); display: block; margin-left: -.2rem; } .first p b { display: block; font: 400 4.4rem/.95 var(--disp); text-transform: uppercase; } .first p small { display: block; font: 700 1.6rem/1.2 var(--txt); }
-.rank .desk { flex: 1; padding-bottom: var(--b); } .rank .rw.on { position: sticky; bottom: 0; z-index: 1; } .rank .star { width: 2rem; height: 2rem; }
+.rank .desk { flex: 1; padding-bottom: var(--b); } .rank .rw.on:not(.belt) { position: sticky; bottom: 0; z-index: 1; } .rank .belt :is(b, small) { white-space: normal; } .rank .star { width: 2rem; height: 2rem; }
 
 /* ---- title ---- */
 .title { background: linear-gradient(#060403b3, #06040300 24%, #06040300 38%, #060403c7 60%, #060403f2 84%); justify-content: flex-end; }

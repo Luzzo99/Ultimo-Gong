@@ -103,6 +103,7 @@ internal class Ads(private val activity: MainActivity, private val consent: Cons
     private var strip: FrameLayout? = null
     private var banner: AdView? = null
     private var wide = 0; private var high = 0 // of the banner that is there, in dp. high 0: nothing has come yet
+    private var dense = 0f // of the screen that it was made for
     private var wanted = false
     private var told = 0
     private var turn = 0
@@ -117,7 +118,7 @@ internal class Ads(private val activity: MainActivity, private val consent: Cons
     /** Puts the strip where it goes: at the bottom, over the page and above the safe area, with nothing behind it that can be touched by mistake. Never with the keyboard. */
     fun lay() {
         val d = activity.resources.displayMetrics.density; val e = activity.edges.insets(); val w = ((activity.root.width / d).toInt() - e.optInt("l") - e.optInt("r"))
-        if (wanted && w > 0 && (banner == null || w != wide)) make(w)
+        if (wanted && w > 0 && (banner == null || w != wide || d != dense)) { make(w); dense = d }
         val h = if (wanted && !activity.edges.keyboard) high else 0
         strip?.let { it.visibility = if (h > 0) View.VISIBLE else View.GONE; it.setPadding(0, 0, 0, activity.edges.bottom); it.bringToFront() }
         if (h != told) { told = h; activity.router.tell("ads.banner", JSONObject().put("h", h)) }

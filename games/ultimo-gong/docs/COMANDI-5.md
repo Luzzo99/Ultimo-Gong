@@ -77,7 +77,8 @@ prende mentre il braccio si carica, anche nei ganci dentro le mosse speciali e n
   un piede trascinato troppo presto («Fermo un attimo, poi trascina e tieni»).
 - **Nei primi incontri** la metà dello schermo non si illumina più quando arriva un pugno: con i pollici sembrava un invito a toccare lì.
   Si illumina il pulsante della schivata. Con tastiera e controller la luce resta.
-- **Chi ha già una carriera** vede una volta sola la pagina «Comandi nuovi», con «Prova con Ada».
+- **Chi ha già una carriera** vede una volta sola la pagina «Comandi nuovi», con «Prova con Ada». Chi comincia adesso e salta la lezione
+  trova la stessa pagina, ma con il titolo «Comandi»: per lui di nuovo non c'è niente.
 - **Come si gioca**, le combinazioni, i colpitori e il sacco usano lo stesso disegno: uno schermo piccolo con il lato acceso.
 
 ## Come è stato misurato

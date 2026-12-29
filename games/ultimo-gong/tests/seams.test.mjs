@@ -28,7 +28,7 @@ test('an action is looked for in the game, then in the ring, then in the career;
   for (const o of [RingApp.doRing.call(app, '', el), CareerApp.doCareer.call(app, '', el)]) { assert.equal(typeof o, 'object'); assert.equal(o.nobody, undefined); for (const [k, f] of Object.entries(o)) { assert.equal(typeof f, 'function', k); assert.ok(!new RegExp(`[{ ,]${k}: (async )?\\(\\) =>`).test(main), `${k} is already an action of main.js`); } }
 });
 test('the corner has a place for what can be bought there, and nothing in it while there is nothing', () => {
-  const m = { ai: { read: {} }, round: 1, cards: [[[10, 9], [10, 9], [9, 10]]], p: { hp: 80, max: 100 }, f: { hp: 80, max: 100 } }, draw = (more, list) => { let h = ''; Ui.prototype.corner.call({ set: (x) => { h = x; }, ...more }, m, { ada: 'Bravo' }, list); return h; };
+  const m = { ai: { read: {} }, round: 1, cards: [[[10, 9], [10, 9], [9, 10]]], p: { hp: 80, max: 100 }, f: { hp: 80, max: 100 } }, draw = (more, list) => { let h = ''; Ui.prototype.corner.call({ set: (x) => { h = x; }, room7() {}, ...more }, m, { ada: 'Bravo' }, list); return h; };
   const plain = draw({}); assert.ok(plain.includes('class="picks"') && !/undefined|null|lifts/.test(plain)); assert.equal((draw({ lifts: (mm, l) => (l?.length ? `<i class="lifts">${mm === m} ${l.length}</i>` : '') }, [1, 2]).match(/<i class="lifts">true 2<\/i>/g) || []).length, 1);
   assert.ok(!/undefined/.test(draw({ lifts: () => '' }, undefined)));
 });

@@ -21,7 +21,7 @@ export const CareerApp = {
       buy: () => { const [id, by = 'coins'] = v.split(':'); if (this.quick()) return; if (by === 'gems' || Object.hasOwn(ECO.packs, id)) { this.asks5(); this.askBuy(id, by); } else this.pays(id, by); },
       buyYes: () => { if (this.hasty()) return; const D = this.deal; this.deal = null; if (!D) return; if (this.career.price(D.id)?.[D.by] !== D.n) { this.toast(T.store.moved); return this.shelf(shelfOf(D.id), D.id); } this.pays(D.id, D.by); }, // the price that he has read, or nothing
       buyNo: () => { const D = this.deal; this.deal = null; if (D) this.shelf(shelfOf(D.id), D.id); },
-      prizes: () => { this.onway = this.mode === 'result'; if (this.onway) { this.dropBout(); this.toHall('prizes'); this.mode = 'menu'; } this.rewards(); }, onward: () => { this.onway = false; this.part(); this.after(); },
+      prizes: () => { this.onway = this.mode === 'result'; if (this.onway) { this.dropBout(); this.toHall('prizes'); this.mode = 'menu'; } this.rewards(); }, onward: () => { this.onway = false; this.part(); this.after(); }, below: () => this.ui.below(),
       bring: () => this.bring5(v, el), claim: () => this.takes(v), trust: () => { const got = this.career.trust(); if (got?.coins || got?.gems) this.toast(T.money.page.kept(got)); this.rewards(); }, watch: () => this.watches(v, from()),
     };
   },
@@ -55,10 +55,10 @@ export const CareerApp = {
   },
   /** That shelf once more, if he is still in front of it. */
   again5() { return this.lock?.shelf === 'bank' && !!this.ui.root.querySelector('[data-shelf="bank"]') && (this.ui.bankShelf(!!this.film), true); },
-  /** Something has come to the purse, or waits to be brought here, and nobody touched anything on this page: the one that is open and says how much there is of it is drawn again, where it was. Under a question it stays as it is: whoever answers draws it. */
+  /** Something has come to the purse, or waits to be brought here, and nobody touched anything on this page: the one that is open and says how much there is of it is drawn again, where it was. What Ada was saying is put back, and measured again: the live picture begins below it. Under a question it stays as it is: whoever answers draws it. */
   anew5() {
     const U = this.ui, R = U.root, at = this.mode === 'menu' && !R.querySelector('.modal') && R.querySelector('[data-page]')?.dataset.page, { shelf, slot, sel } = this.lock || {}, said = R.querySelector('.note1')?.innerHTML;
-    if (at === 'home') { U.hub(); if (said) U.root.querySelector('.note1').innerHTML = said; } else if (at === 'me') U.me(); else if (at === 'prizes') U.prizes(!!this.film, this.onway ? 'onward' : 'hub'); else if (at === 'shop' && shelf) ({ gear: () => U.locker(slot, sel), moves: () => U.movesShelf(sel), packs: () => U.packsShelf(sel), bank: () => U.bankShelf(!!this.film) })[shelf]();
+    if (at === 'home') { U.hub(); if (said) { U.root.querySelector('.note1').innerHTML = said; U.look(); } } else if (at === 'me') U.me(); else if (at === 'prizes') U.prizes(!!this.film, this.onway ? 'onward' : 'hub'); else if (at === 'shop' && shelf) ({ gear: () => U.locker(slot, sel), moves: () => U.movesShelf(sel), packs: () => U.packsShelf(sel), bank: () => U.bankShelf(!!this.film) })[shelf]();
   },
   /** Brings here the Monete, or the gems, that wait in the profile online: the question and the journey are those of the shop there (market.js), over this page. */
   async bring5(k, el) {
@@ -108,7 +108,7 @@ export const CareerApp = {
   async watches(what, at) {
     const seen = await this.screen(what), got = seen === true ? (what === 'double' ? this.career.double(this.out) : this.career.claim('video')) : null; if (got) { this.ads.pending = false; this.sound.play('coins'); this.buzz('success'); this.toast(T.money.page.got(got)); this.told5(got, what); }
     if (at === 'prizes') return this.ui.root.querySelector('.prizes') && this.rewards(); if (at === 'shop') return this.ui.root.querySelector('[data-shelf="bank"]') && this.shelf('bank');
-    const b = this.ui.root.querySelector('.film7'); if (!b) return; if (got) { b.remove(); this.ui.root.querySelector('.gain')?.insertAdjacentHTML('beforeend', `<span>+ ${T.pt(got.coins)}</span>`); return; }
+    const b = this.ui.root.querySelector('.film7'); if (!b) return; if (got) { b.remove(); this.ui.root.querySelector('.gain')?.insertAdjacentHTML('afterbegin', `<span>+ ${T.pt(got.coins)}</span>`); this.ui.room7(); return; }
     b.disabled = true; if (await this.reel()) b.disabled = false; else b.remove(); // closed too early: it can be tried again only if there is another one
   },
   /** A video that is ready to be shown, or null. Asked for once and kept until it is used; two who ask together wait for the same answer. Whoever draws a page with a button for it calls this first: without a video there is no button. */

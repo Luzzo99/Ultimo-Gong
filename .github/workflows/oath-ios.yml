@@ -1,6 +1,7 @@
 name: OATH for iPhone
 
 # Compiles the app on a Mac and opens it in the simulator. There is no certificate and no key here: nothing is signed for a phone, and nothing is sent to any shop.
+# A push asks for the three kinds of Mac that are free for a public repository, each with its own job: some days one of them does not come for hours, and another already says how it went. Never a larger machine: those are paid for.
 on:
   push:
     branches: [claude/ultimo-gong-2.0, claude/oath-commerciale]
@@ -11,16 +12,16 @@ on:
   workflow_dispatch:
     inputs:
       mac:
-        description: The machine. Both are free for a public repository; the second one often makes one wait.
+        description: The machine. All of them are free for a public repository; a push asks for the three of them.
         type: choice
-        options: [macos-26-intel, macos-26]
+        options: [macos-26-intel, macos-26, macos-15]
         default: macos-26-intel
 
 permissions:
   contents: read
 
 concurrency:
-  group: oath-ios-${{ inputs.mac || 'macos-26-intel' }}-${{ github.ref }}
+  group: oath-ios-${{ inputs.mac || 'push' }}-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -35,11 +36,23 @@ env:
 
 jobs:
   app:
-    name: Build and test
-    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
+    name: Build and test on ${{ matrix.mac }} (${{ endsWith(matrix.mac, 'intel') && 'Intel' || 'Apple silicon' }})
+    strategy:
+      fail-fast: false # what one of them finds does not stop the other
+      matrix:
+        mac: ${{ fromJSON(inputs.mac && format('["{0}"]', inputs.mac) || '["macos-26-intel", "macos-26", "macos-15"]') }}
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+
+      # The older Mac keeps several Xcodes and starts with one from before iOS 26: the newest of those that the App Store takes is chosen, never one that is still being tried out.
+      - name: Choose the Xcode
+        if: ${{ matrix.mac == 'macos-15' }}
+        run: |
+          ls -d /Applications/Xcode*.app
+          new=$(ls -d /Applications/Xcode_26*.app 2> /dev/null | grep -viE 'beta|candidate' | sort -V | tail -1) || true
+          if [ -n "$new" ]; then sudo xcode-select -s "$new/Contents/Developer"; else echo "::warning::This Mac has no Xcode 26: the app is tried with the one that it starts with, that the App Store no longer takes"; fi
 
       - name: Look for a simulator
         run: |
@@ -99,6 +112,67 @@ jobs:
           xcodebuild test-without-building $PROJECT -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/build" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
             -parallel-testing-enabled NO -only-testing:UltimoGongUITests -resultBundlePath "$RUNNER_TEMP/out/ui.xcresult" 2>&1 | tee "$RUNNER_TEMP/out/ui.log" | xcbeautify
 
+      - name: What the app wrote
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          set +e +o pipefail
+          {
+            grep -hE "Test skipped|: (hello|here) after|XCTSkip" "$RUNNER_TEMP"/out/{unit,ui}.log | sort -u | head -12
+            xcrun simctl spawn "$PHONE" log show --last 20m --style compact --predicate 'process == "UltimoGong" AND (messageType == error OR messageType == fault OR subsystem BEGINSWITH "com.apple.WebKit")' 2> /dev/null | grep -viE 'nw_|CFNetwork|boringssl' | tail -30
+          } | cut -c1-330 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' > "$RUNNER_TEMP/out/said.txt"
+          echo "::notice title=What the app wrote::$(cat "$RUNNER_TEMP/out/said.txt")"
+
+      # The other half of «A build for the shop stops», further down: with all its ids it comes out, and what comes out opens. They are ids of nobody, all ones, and they are written only here on the command line. A build for the shop says one thing alone, in the log of the phone: its version, once the title is on the screen.
+      # The career is the one of the test for Android, with the light picture: most of these machines draw with the processor. Before the next step, that makes the project again without the libraries.
+      - name: With made-up ids a build for the shop comes out, and opens
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          out="$RUNNER_TEMP/out"; ones=ca-app-pub-1111111111111111; id=it.prova.oath; mkdir -p "$out/pictures/made-up"
+          xcodebuild build $PROJECT -configuration Release -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/made-up" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
+            CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=1111111111 ONLY_ACTIVE_ARCH=YES "OATH_BUNDLE_ID=$id" "OATH_ADMOB_APP=$ones~1111111111" "OATH_AD_INTER=$ones/1111111111" "OATH_AD_REWARD=$ones/1111111111" OATH_AD_BANNER= \
+            2>&1 | tee "$out/made-up.log" | xcbeautify --quiet
+          app=$(find "$RUNNER_TEMP/made-up/Build/Products" -maxdepth 2 -name UltimoGong.app | head -1); test -n "$app"
+          echo "weight of the app | $(du -sh "$app" | cut -f1)" > "$out/numbers.txt"
+
+          xcrun simctl bootstatus "$PHONE" -b > /dev/null
+          xcrun simctl terminate "$PHONE" "$(sed -n 's/^OATH_BUNDLE_ID *= *//p' ios/Config/App.xcconfig)" 2> /dev/null || true # the copy of the tests: two of them would draw together
+          xcrun simctl install "$PHONE" "$app"
+          home="$(xcrun simctl get_app_container "$PHONE" "$id" data)/Library/Application Support"; mkdir -p "$home"
+          echo '{"v":2,"name":"Prova","id":"p_nino","lesson":true,"swipe":true,"flow":true,"born":5,"n":9,"fights":8,"advice":0,"sessions":6,"beaten":["bullone","metronomo"],"won":[],"at":"italia","set":{"quality":1}}' > "$home/career.json"
+
+          # It is one line alone, and two ways to read the log: as it comes, and now and then looking back. The number counts: «log» first repeats what it has been asked for.
+          since=$(date '+%Y-%m-%d %H:%M:%S'); start=$(date +%s); said="$out/made-up-said.log"; wanted='subsystem == "oath" AND eventMessage BEGINSWITH "hello, version"'
+          xcrun simctl spawn "$PHONE" log stream --style compact --predicate "$wanted" >> "$said" 2> /dev/null & ear=$!
+          trap 'kill $ear 2> /dev/null || true' EXIT
+          picture() { xcrun simctl io "$PHONE" screenshot "$out/pictures/made-up/$1.png" > /dev/null 2>&1 || true; }
+          stops() {
+            picture 0-mai; sleep 10 # the report of a crash comes a moment later
+            why=$(find ~/Library/Logs/DiagnosticReports -name 'UltimoGong*.ips' -newer "$RUNNER_TEMP/launched" 2> /dev/null | tail -1) || true
+            if [ -n "$why" ]; then cp "$why" "$out/made-up-crash.log"; why=$(tail -n +2 "$why" | jq -rc '[.exception.type, .exception.signal, .termination.indicator, .asi] | map(select(. != null) | tostring) | join(", ")' | cut -c1-600) || true; fi
+            echo "::error title=The build for the shop with made-up ids (${{ matrix.mac }})::It $1. ${why:-The phone has written no report of a crash.}"; exit 1
+          }
+          touch "$RUNNER_TEMP/launched" # a report of a crash is newer than this; the file of the numbers is written again at the hello
+          pid=; for _ in 1 2 3; do pid=$(xcrun simctl launch "$PHONE" "$id" | sed 's/.*: *//') && [ -n "$pid" ] && break; sleep 10; done; [ -n "$pid" ] || stops "cannot be opened"
+          alive() { kill -0 "$pid" 2> /dev/null || stops "has closed by itself, $(($(date +%s) - start)) s after it was opened"; }
+          for ((k = 1; ; k++)); do
+            if grep -qE 'hello, version [0-9]' "$said"; then break; fi
+            alive; [ $(($(date +%s) - start)) -lt 900 ] || stops "is open, but after a quarter of an hour its page has not said hello"
+            if [ $((k % 6)) = 0 ]; then xcrun simctl spawn "$PHONE" log show --start "$since" --style compact --predicate "$wanted" 2> /dev/null | grep -E 'hello, version [0-9]' >> "$said" || true; fi
+            sleep 5
+          done
+          echo "from the launch to the hello of the page | about $(($(date +%s) - start)) s" >> "$out/numbers.txt"
+          sleep 20; alive; picture 1-aperta
+
+          # What a process weighs, as an iPhone counts it (its footprint); where top does not say it, what it has in the memory now.
+          weighs() {
+            local m; if [ -z "$1" ]; then echo '?'; return; fi
+            m=$(top -l 1 -pid "$1" -stats mem 2> /dev/null | tail -1 | tr -d ' +-') || true; if [[ "$m" =~ ^[0-9.]+[KMG]$ ]]; then echo "${m}B"; return; fi
+            m=$(ps -o rss= -p "$1" 2> /dev/null | tr -d ' ') || true; if [ -n "$m" ]; then echo "$((m / 1024)) MB (resident)"; else echo '?'; fi
+          }
+          newest() { pgrep -n -f "com\\.apple\\.WebKit\\.$1|$1Extension" || true; } # the page lives in a process of its own, and so does what draws it
+          echo "memory after the title | app $(weighs "$pid"), page $(weighs "$(newest WebContent)"), what draws it $(weighs "$(newest GPU)")" >> "$out/numbers.txt"
+          cat "$out/numbers.txt"; xcrun simctl terminate "$PHONE" "$id" || true
+
       # Whoever has none of the accounts must be able to compile it too: the app then says that it has no adverts, and the game goes on.
       - name: Build without the libraries of Google
         id: bare
@@ -120,23 +194,13 @@ jobs:
 
       - name: What went wrong
         if: ${{ failure() }}
-        run: for log in packages build unit shop ui bare; do if [ -f "$RUNNER_TEMP/out/$log.log" ]; then bash "$RUNNER_TEMP/notes.sh" "$RUNNER_TEMP/out/$log.log"; fi; done
-
-      - name: What the app wrote
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: |
-          set +e +o pipefail
-          {
-            grep -hE "Test skipped|: (hello|here) after|XCTSkip" "$RUNNER_TEMP"/out/{unit,ui}.log | sort -u | head -12
-            xcrun simctl spawn "$PHONE" log show --last 20m --style compact --predicate 'process == "UltimoGong" AND (messageType == error OR messageType == fault OR subsystem BEGINSWITH "com.apple.WebKit")' 2> /dev/null | grep -viE 'nw_|CFNetwork|boringssl' | tail -30
-          } | cut -c1-330 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' > "$RUNNER_TEMP/out/said.txt"
-          echo "::notice title=What the app wrote::$(cat "$RUNNER_TEMP/out/said.txt")"
+        run: for log in packages build unit shop ui made-up bare; do if [ -f "$RUNNER_TEMP/out/$log.log" ]; then bash "$RUNNER_TEMP/notes.sh" "$RUNNER_TEMP/out/$log.log"; fi; done
 
       - name: Pictures and summary
         if: ${{ always() }}
         run: |
           out="$RUNNER_TEMP/out"
-          { echo "### OATH for iPhone"; echo; xcodebuild -version | tr '\n' ' '; echo "· ${PHONE_NAME:-no simulator}"; echo; echo "| Tests | Passed | Failed | Skipped |"; echo "| --- | --- | --- | --- |"; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### OATH for iPhone, on ${{ matrix.mac }}"; echo; xcodebuild -version | tr '\n' ' '; echo "· ${PHONE_NAME:-no simulator}"; echo; echo "| Tests | Passed | Failed | Skipped |"; echo "| --- | --- | --- | --- |"; } >> "$GITHUB_STEP_SUMMARY"
           for part in unit shop ui; do
             if [ -d "$out/$part.xcresult" ]; then
               xcrun xcresulttool get test-results summary --path "$out/$part.xcresult" | jq -r --arg part "$part" '"| \($part) | \(.passedTests) | \(.failedTests) | \(.skippedTests) |"' >> "$GITHUB_STEP_SUMMARY" || true
@@ -149,13 +213,53 @@ jobs:
             app=$(find "$RUNNER_TEMP/build/Build/Products" -maxdepth 2 -name UltimoGong.app | head -1)
             if [ -n "$app" ]; then { echo; echo "The app for the simulator weighs $(du -sh "$app" | cut -f1)."; } >> "$GITHUB_STEP_SUMMARY"; fi
           fi
+          # What the app has read of the phone is written only by a test: the app itself tells it to the page and to nobody else.
+          heat=$(grep -ohE 'This phone says: heat [0-3], power saving (on|off)' "$out/unit.log" 2> /dev/null | head -1 | sed 's/^This phone says: //') || true
+          if [ -n "$heat" ]; then echo "heat and power saving, as the app has read them | $heat" >> "$out/numbers.txt"; fi
+          if [ -s "$out/numbers.txt" ]; then
+            { echo; echo "**A build for the shop, with made-up ids, in the simulator.** It is a program on a borrowed Mac, not a phone: these numbers are good to compare one run with another, and nothing more."; echo; echo "| What | How much |"; echo "| --- | --- |"; sed 's/^/| /; s/$/ |/' "$out/numbers.txt"; } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=Measured in the simulator and not on a phone (${{ matrix.mac }})::$(sed 's/%/%25/g; s/ | /: /' "$out/numbers.txt" | awk '{printf "%s%%0A", $0}')"
+          fi
 
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
         with:
-          name: oath-ios
+          name: oath-ios-${{ matrix.mac }}
           path: |
             ${{ runner.temp }}/out/pictures
             ${{ runner.temp }}/out/*.log
           if-no-files-found: ignore
           retention-days: 7
+
+  # The store of the artifacts cannot be reached from everywhere, a release can: the pictures of the simulators, all together, in a draft that only whoever may write in this repository sees.
+  pictures:
+    name: The photographs, for the owner only
+    needs: [app]
+    if: ${{ !cancelled() }} # a kind of Mac that has not come counts as cancelled: what the others have done is worth looking at all the same
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+        working-directory: .
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: oath-ios-*
+          path: shots
+
+      - name: Put them in a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$(ls -A shots 2> /dev/null)" ]; then echo "::warning::No Mac has come: there are no photographs"; exit 0; fi
+          name="OATH-iphone-fotografie-${GITHUB_SHA::7}.zip"
+          (cd shots && zip -q -r "$RUNNER_TEMP/$name" .)
+          printf '%s\n' "Fotografie e appunti dei simulatori di iPhone, dal commit $GITHUB_SHA." "" "Sono programmi su un Mac in prestito, quasi sempre senza scheda grafica: colori e velocità non sono quelli di un iPhone vero." > "$RUNNER_TEMP/words.md"
+          # The older draft goes away only when it is really a draft of ours.
+          gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == "oath-iphone-fotografie") | .id' | while read -r id; do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
+          gh release create oath-iphone-fotografie --draft --prerelease --target "$GITHUB_SHA" --title "OATH per iPhone, fotografie dei simulatori" --notes-file "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/$name"
+          test "$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[] | select(.tag_name == "oath-iphone-fotografie")] | all(.draft)')" = true

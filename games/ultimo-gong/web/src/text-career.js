@@ -19,7 +19,7 @@ export const CAREER = {
     need: 'Le stagioni si aprono con il titolo mondiale.', free: 'Le divisioni segnano la strada, non la chiudono: vai dove vuoi, i premi ti aspettano.',
     enter: { locale: 'Entri nel Circuito locale', professionisti: 'Entri tra i Professionisti', contendenti: 'Entri tra i Contendenti', campioni: 'Entri tra i Campioni' },
     prize: (goal, name) => `${name}: ${goal}`, many: (n) => `${n} obiettivi delle divisioni`,
-    found: (coins, gems, moves) => `Ho rimesso in ordine le carte: la carriera adesso ha cinque divisioni, e quello che hai già vinto conta. Ti ho già messo in borsa ${coins}${gems ? ` e ${gems}` : ''}.${moves.length ? ` Dai tornei arriva anche: ${moves.join(', ')}.` : ''}`,
+    found: (coins, gems, moves) => `Ho rimesso in ordine le carte: la carriera adesso ha cinque divisioni, e quello che hai già vinto conta. In classifica sono entrati pugili nuovi. Ti ho già messo in borsa ${coins}${gems ? ` e ${gems}` : ''}.${moves.length ? ` Dai tornei arriva anche: ${moves.join(', ')}.` : ''}`,
   },
   /** His own page: what he is, what he can do, what he wears. open: the plate with his face on the home page. */
   me: {

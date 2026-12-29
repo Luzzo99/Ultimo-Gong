@@ -1,5 +1,5 @@
 #!/bin/bash
-# phone.sh <api> game|notice: makes an emulator with the tools of the Android SDK, waits until it is awake, and gives it to emulator.sh. From the android folder.
+# phone.sh <api> game|notice: makes an emulator with the tools of the Android SDK, waits until it is awake, and gives it to emulator.sh; where the game can be played, to proof.sh too. From the android folder.
 # The tools are Google's own, already on the machine: no action of other people in between.
 set -uo pipefail
 api=${1:?the level of the system}; expect=${2:?game or notice}; 
@@ -42,4 +42,12 @@ timeout 60 "$adb" shell settings put global hide_error_dialogs 1
 # Here there is no graphics card: one point in sixteen of a real screen, and the page keeps the width of a phone (411).
 timeout 60 "$adb" shell wm size 288x640; timeout 60 "$adb" shell wm density 112
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do timeout 60 "$adb" shell settings put global $s 0; done
-bash ci/emulator.sh "$expect"
+bash ci/emulator.sh "$expect"; whole=$?; shrunk=0
+# On the same phone, the app as R8 leaves it, with what is left of the 45 minutes of the job of GitHub. It takes about half of what has gone until here (353 s after 671): past 1500 it could be cut in the middle, so it stays shut, and that is said. It is time that is missing and not a fault: the other app, the one that goes to the owner, has been tried all the same.
+if [ "$expect" = game ]; then
+  if [ $SECONDS -lt 1500 ]; then left=$((2500 - SECONDS)); LIMIT=$left timeout $left bash ci/proof.sh; shrunk=$?; [ $shrunk != 124 ] || echo "::error::The shrunk app was stopped after $left s"
+  else echo "::warning::No time was left to open the shrunk app: it has not been tried"; echo "versione accorciata | non aperta, è mancato il tempo" >> out/numbers.txt; fi
+fi
+[ $whole = 0 ] && [ $shrunk = 0 ] && exit
+kill -0 $phone 2> /dev/null || say "it closed by itself in the middle of a test: what has failed there says nothing of the app. It wrote: $(grep -iE 'error|fatal|panic' "$(ls -t log/emulator-*.txt | head -1)" | tail -1)"
+exit 1

@@ -145,6 +145,20 @@ export function upright(p, l, fov, heads, top = 0.74) {
   l.y = p.y + Math.tan(tilt + lack * 0.55) * D;
   return Math.min(24, (2 * Math.atan(Math.tan(edge + lack * 0.45) / top)) / RAD - fov);
 }
+/**
+ * A face between two heights of the picture, shares of it from the top: the edge or the notch above, the page of a result below. Turns the aim l of a camera in p up or down, and
+ * opens its lens only when the face is larger than the room there is, up to 82 degrees: then the chin comes first. head: { x, y, z }, its middle, or a list of them: then the highest hair and the lowest chin. Changes l.y; returns how many degrees wider the lens has to be.
+ */
+export function between(p, l, fov, head, from, to) {
+  const dx = l.x - p.x, dz = l.z - p.z, D = Math.hypot(dx, dz) || 1, L = [head].flat().map((h) => [h.y - p.y, Math.max(0.4, ((h.x - p.x) * dx + (h.z - p.z) * dz) / D)]), hair = Math.max(...L.map(([y, d]) => Math.atan2(y + 0.16, d))), chin = Math.min(...L.map(([y, d]) => Math.atan2(y - 0.17, d))), a = 1 - 2 * from, b = 1 - 2 * to, tilt = Math.atan2(l.y - p.y, D);
+  let t = Math.tan((fov * RAD) / 2); const most = Math.tan(41 * RAD); while (t < most && Math.atan(a * t) - Math.atan(b * t) < hair - chin) t = Math.min(most, t * 1.02);
+  const at = Math.min(Math.max(tilt, hair - Math.atan(a * t)), chin - Math.atan(b * t)); if (at !== tilt) l.y = p.y + Math.tan(at) * D; return (2 * Math.atan(t)) / RAD - fov;
+}
+/** Turns the aim l of a camera in p as much as it takes for a head to be whole on the left of a page. edge: where the page begins, a share of the width of the picture. */
+export function beside(p, l, fov, aspect, head, edge) {
+  const lx = l.x - p.x, lz = l.z - p.z, x = head.x - p.x, z = head.z - p.z, right = Math.atan2(z * lx - x * lz, x * lx + z * lz) + 0.16 / Math.max(0.4, Math.hypot(x, z)), s = right - Math.atan((2 * edge - 1) * Math.tan((fov * RAD) / 2) * aspect); if (s <= 0) return;
+  const c = Math.cos(s), n = Math.sin(s); l.x = p.x + lx * c - lz * n; l.z = p.z + lz * c + lx * n;
+}
 /** How far round a camera in p has to go for the one who is up (u) to leave the one on the canvas (b) in sight. Radians, signed like a bearing. */
 export function aside(p, u, b) {
   const ux = u.x - p.x, uz = u.z - p.z, bx = b.x - p.x, bz = b.z - p.z, U = Math.hypot(ux, uz) || 1, B = Math.hypot(bx, bz) || 1, d = Math.atan2(bx * uz - bz * ux, bx * ux + bz * uz);

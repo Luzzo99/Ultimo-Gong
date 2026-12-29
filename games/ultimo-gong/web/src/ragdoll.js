@@ -122,7 +122,9 @@ export class Ragdoll {
     p.pelvis.copy(P.pelvis.x);
     q.spineA.copy(q.pelvis).slerp(q.chest, 0.33); q.spineB.copy(q.pelvis).slerp(q.chest, 0.66);
     const put = (n, par) => p[n].copy(off[n]).applyQuaternion(q[par]).add(p[par]);
-    put('spineA', 'pelvis'); put('spineB', 'spineA'); put('chest', 'spineB'); put('neck', 'chest');
+    put('spineA', 'pelvis'); put('spineB', 'spineA'); put('chest', 'spineB');
+    // Bent from bone to bone the spine does not end where the chest lies: up to a hand lower, and neck and head went under the canvas after it. The chest is where it fell, and what was missing is shared out along the back.
+    a1.subVectors(P.chest.x, p.chest); p.spineA.addScaledVector(a1, 0.33); p.spineB.addScaledVector(a1, 0.66); p.chest.copy(P.chest.x); put('neck', 'chest');
     // Head from top and nose.
     a2.subVectors(P.top.x, P.neck.x).normalize(); a3.subVectors(P.nose.x, P.neck.x);
     const x = a1.crossVectors(a2, a3).normalize().clone(), z = V().crossVectors(x, a2);

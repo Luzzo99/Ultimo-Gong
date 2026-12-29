@@ -51,6 +51,9 @@ In **Multiplayer** l'incontro dal vivo tra due telefoni compare solo quando il g
 Ogni pagina ha un riquadro vuoto, `.sight`: la telecamera mette lì il suo soggetto, qualunque sia la forma dello
 schermo. Se lo spazio è troppo basso escono dal quadro i piedi, non la testa.
 
+All'angolo e alla fine di un incontro la pagina sta sopra il ring. Lì `room7()` in `ui.js` misura quanto spazio resta e la telecamera
+(`between` e `beside` in `camera.js`) tiene le facce fuori dalle scritte.
+
 ## Misure
 
 Con grafica calcolata dal processore, quindi buone per il confronto e non per dire quanti fotogrammi fa un iPhone.

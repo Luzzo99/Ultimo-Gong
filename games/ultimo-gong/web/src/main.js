@@ -42,6 +42,7 @@ import { dots, sided, T } from './text.js';
 import { BUTTONS, count, GOALS, HALVES, LIVE } from './games.js';
 import { MOST, NAMES } from './combos.js';
 import { Haptics } from './haptics.js';
+import { Heat } from './heat.js';
 import { adjust, hand, steer } from './camera.js';
 import { sight } from './flow.js';
 import { isDodge, DODGE } from './moves.js';
@@ -72,6 +73,7 @@ export class App {
     this.atlas = new Atlas(this);
     this.ads = new Ads({ member: () => shell.inside && this.member, hush: (on) => (on ? this.sound.ctx?.suspend().catch(() => {}) : this.hears()) });
     this.steps = new Steps(); this.strode = 0; // his legs on the glass, see walkAlone()
+    this.heat = new Heat(this); // a hot phone, or one that spares the battery, where an app can tell: heat.js
     this.friend = new Friend(this); this.sheet = false; this.loading = false; // sheet: the page over a fight that does not stop; loading: a fight is being put together
     this.host = new Outside(this); // the app around the game, the server's news, consent: outside.js
     this.home = new Home(() => { if (this.ui) this.ui.strip(); });
@@ -155,7 +157,7 @@ export class App {
   refit() { const s = this.career.s; if (shaped(s.made) && shapesReady()) this.career.make({ ...s.made, m: measure(s.id, s.made) }); }
   quality() { const q = Math.round(this.opt.quality); this.stage.choose([2, 0, 3][q], q === 0); if (this.world) this.world.arena.shadowSize(); this.dirty = true; }
   /** The kind of scene about to be shown (gym, fight, map): the picture begins as this device held it in the last one like it. */
-  scene(kind) { this.sceneKind = kind; if (this.stage.pacer.scene(kind)) this.stage.resize(true); } // not `kind`: that one is the exercise in the gym
+  scene(kind) { this.sceneKind = kind; this.heat.ask(); if (this.stage.pacer.scene(kind)) this.stage.resize(true); } // not `kind`: that one is the exercise in the gym
   kindOf(w) { return w === this.lobby ? 'menu' : w === this.gym ? 'gym' : w === this.atlas.globe ? 'map' : 'fight'; }
   /** The settings that the places need to know. */
   newSet() { this.gym.set = this.lobby.set = this.set; }
@@ -185,12 +187,12 @@ export class App {
     const w = this.world, P = this.stage.pacer; if (document.hidden || beat <= 0 || !w) { this.last = now; return; }
     this.input.roam = !!this.round && this.mode === (this.bout ? 'fight' : 'drill') && !this.sheet; this.input.nav = (this.paused || this.sheet || !this.input.on) && !this.ui.ctl; this.input.poll(Math.min(0.1, beat / 1000));
     const still = this.paused || this.mode === 'loading' || this.ads.hushed, half = !still && this.veiled && (this.odd = !this.odd); // menus over a dark sheet: half the pictures are enough
-    if (P.tick(now, !still && !half)) { if (still) { this.last = now; if (this.dirty && this.paused) { this.dirty = false; w.render(); } } return; } // no picture on this beat: the pace stays even on a fast screen
+    if (P.tick(now, !still && !half)) { if (still) { this.last = now; if (this.heat.step(now)) { this.anew = false; this.dirty = true; } if (this.dirty && this.paused) { this.dirty = false; w.render(); } } return; } // no picture on this beat: the pace stays even on a fast screen
     const ms = now - this.last; this.last = now;
     const dt = Math.min(0.1, P.smooth(ms) / 1000), began = performance.now();
     if (this.pageAt) { this.page = Math.max(0, began - this.pageAt); this.pageAt = 0; } // the browser never came back to the page between two pictures: it was busy all that time
     try {
-      this.walkAlone(dt);
+      if (this.heat.step(now)) this.anew = false; if (this.anew && !P.still) { this.anew = false; this.stage.resize(true); w.arena.shadowSize(); } this.walkAlone(dt);
       const kind = this.bout ? 'fight' : this.kindOf(w); if (kind !== this.sceneKind) { this.scene(kind); w.arena.shadowSize(); }
       if (this.bout) this.fightFrame(dt); else if (w === this.lobby) w.update(dt); else if (w === this.atlas.globe) { w.update(dt); this.atlas.place(); } else { this.gym.update(dt); const G = this.gym.game, sp = this.gym.spar; if (G) this.hud.drillFrame(G, this.gym.cue); { const n = (G && this.gym.cue && this.gym.cue.now) || ''; this.hud.glow(n === 'guard' || this.desk ? n : ''); } this.knobs(); if (sp && (this.mode === 'lesson' || this.gym.ring)) this.deeds(sp.m); else this.input.thumbs.offer(''); this.input.thumbs.full = !!sp && !!(this.gym.ring || (sp.s && sp.s.grit)) && sp.m.ripe(); this.hud.charge(sp && !this.paused ? this.loadOf(sp.m) : 0, this.input.thumbs.keep); }
       this.sound.update(dt, this.bout && this.bout.arena.crowd ? this.bout.arena.crowd.hype || 0 : 0);
@@ -198,7 +200,7 @@ export class App {
       const work = Math.max(0, performance.now() - began), I = this.input; // what the game itself took for this picture: its sums and the orders to draw, not the time the graphics chip takes after
       if (this.bout && this.mode === 'fight') { this.stage.note(ms, { work, held: I.thumbs.fingers.size + I.eye.size > 0, scene: !!this.bout.cine || this.bout.match.phase !== 'fight', events: I.meter.n, input: I.meter.ms, page: this.page }); this.timePage(); }
       I.meter.n = 0; I.meter.ms = 0;
-      if (!this.veiled && P.step(ms, this.quiet, work) === 'tier') { this.stage.resize(true); w.arena.shadowSize(); } // a change of scale needs nothing: the next picture is drawn with it
+      if (!this.veiled && P.step(ms, this.quiet, work) === 'tier') this.anew = true; // made anew just before the next picture, because it leaves the glass empty; if the phone is hot and the gong has rung meanwhile, in the next corner. A change of scale needs nothing
       this.bad = 0;
     } catch (e) { console.error(e); if (++this.bad > 4) this.dead(T.crash); }
   }
@@ -267,7 +269,7 @@ export class App {
     if (this.pageAt) return; this.pageAt = performance.now(); this.pageCh.port2.postMessage(0);
   }
   /** What this device does with the game, to read and to copy. */
-  report() { return T.diag.text(this.stage.pulse, this.env()); }
+  report() { return T.diag.text(this.stage.pulse, { ...this.env(), heat: this.heat.state }); }
   /** A line that says something and goes away by itself. */
   toast(text) { const e = $('toast'); if (!e || !text) return; e.textContent = text; e.classList.add('on'); clearTimeout(this.toasting); this.toasting = setTimeout(() => e.classList.remove('on'), 2600); }
   /** A button of the controller for a thing to do: the next one pressed takes it. Asked again while waiting: the thing is left without a button. */
@@ -346,7 +348,7 @@ export class App {
       cName: () => { const q = this.series, used = s.mine.filter((x, j) => x && j !== q.i).map((x) => x.n); do q.n = (q.n + 1) % NAMES.length; while (used.includes(q.n)); this.ui.compose(q); },
       cSave: () => { const q = this.series, why = this.career.compose(q.i, q.seq, q.n); if (why) return this.toast(T.tech.compose.fault[why]); this.sound.play('stamp', { v: 0.5 }); this.toast(T.tech.compose.saved); this.do('combos', '', el); }, cDrop: () => { this.career.compose(this.series.i, null); this.do('combos', '', el); }, finisher: () => { if (this.career.finisher(v)) this.sound.play('stamp', { v: 0.5 }); this.ui.combos(); }, equip: () => { if (this.career.equip(...v.split(':'))) this.sound.play('stamp', { v: 0.5 }); this.ui.combos(); }, options: () => { this.hall('options'); this.veil(false); this.ui.options(); }, camPage: async () => { if (v !== 'pause') { if (!(await this.settle())) return; this.veil(false); g.view('camera', { cut: true }); } this.ui.camera(v); }, camView: () => { this.camera({ page: true, view: +v }); this.ui.camera(this.ui.camFrom); }, camReset: () => { this.camera({ page: true, reset: true }); this.ui.camera(this.ui.camFrom); }, optionsPause: () => this.ui.options('pause'), pauseBack: () => this.ui.pause(this.bout ? (this.friend.active ? 'net' : 'fight') : this.gym.ring ? 'spar' : 'drill'),
       home: () => { const h = this.home; if (h.news) h.renew(); else if (h.way === 'ask') h.ask(); else this.ui.homeSteps(); }, homeShut: () => el.closest('.modal').remove(),
-      how: () => this.ui.how(v), credits: () => this.ui.credits(), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(), lessonHere: () => this.lesson(), known: () => { s.swipe = s.flow = s.dual = s.halves = true; s.advice = Math.max(s.advice, s.fights + 2); this.career.save(); this.do(...el.dataset.then.split('|'), el); }, heard: () => { s.told = true; this.career.save(); this.do(...el.dataset.then.split('|'), el); },
+      how: () => this.ui.how(v), credits: () => this.ui.credits(v), lesson: () => this.lesson(), lessonTap: () => g.lessonTap(), lessonSkip: () => this.lessonDone(), lessonHere: () => this.lesson(), known: () => { s.swipe = s.flow = s.dual = s.halves = true; s.advice = Math.max(s.advice, s.fights + 2); this.career.save(); this.do(...el.dataset.then.split('|'), el); }, heard: () => { s.told = true; this.career.save(); this.do(...el.dataset.then.split('|'), el); },
       controls: () => { if (v !== 'pause') this.veil(true); this.ui.controls(v || 'hub'); }, bind: () => this.bindAsk(v),
       diag: () => { if (v !== 'pause') this.veil(true); this.ui.diag(v || 'hub'); },
       privacy: () => { this.veil(false); this.host.privacy.page(); }, prv: () => this.host.privacy.take(v, el), notice: () => shell.url(v),
@@ -402,6 +404,7 @@ export class App {
   /** The hall of the menus, behind a page (see PAGES in lobby.js). Whoever comes from another place walks in out of the dark. */
   hall(page, o = {}) {
     const L = this.lobby, away = this.world !== L; if (away) { this.part(); L.enter(); this.world = L; this.last = performance.now(); } this.sound.arena(page === 'title' ? 0.12 : page === 'home' || page === 'ending' || page === 'legend' ? 0.6 : 0.35); L.show(page, { cut: away, ...o });
+    clearTimeout(this.posing); if (page === 'home' || page === 'career' || page === 'quick') this.posing = setTimeout(() => { if (this.mode === 'menu') this.studio.portrait(); }, 900); // he has changed something in the shop or in the wardrobe: his poster is taken here, not between a touch and the bell
   }
   /** Into the gym of the zone where he is, to train. Its walls are put up the first time: a card covers it. */
   async settle() {
@@ -827,7 +830,7 @@ export class App {
     if (this.over) return; this.over = true;
     const S = this.sound, w = r.winner === 'p', b = this.bout; this.input.raw = null; this.input.enable(false); this.hud.rise(false);
     S.muffle(false); S.play('gong', { v: 0.9, exact: true, room: 0.4 }); S.play(w ? 'win' : 'lose', { at: 0.9, v: 0.8 }); S.target = w ? 0.9 : 0.15; if (w) S.cheer(1); this.buzz(w ? 'success' : 'error');
-    if (r.how !== 'PUNTI') this.hud.big({ KO: 'K.O.', TKO: 'K.O.T.', TEMPO: 'Tempo!', COLPI: 'Troppi colpi', ABBANDONO: 'Abbandono', NULLO: 'Annullato' }[r.how], '', 1900);
+    if (r.how !== 'PUNTI') this.hud.big({ KO: 'K.O.', TKO: 'K.O.T.', TEMPO: 'Tempo!', COLPI: 'Troppi colpi', ABBANDONO: 'Abbandono', NULLO: 'Annullato' }[r.how], '', 1900, 'end'); // upright it stands below his face, that is what one looks at now
     this.twice(r); // a video for the prize of this fight is asked for now, while there is something else to look at
     const net = this.friend.active, out = net ? null : (this.out = this.settled(r)); this.sheet = false; // a friendly match leaves no mark on the career
     this.host.ended(r, out, this.card, this.foe, this.me?.key); if (!net) this.ads.fought(); if (this.filmed()) this.ads.pending = false;

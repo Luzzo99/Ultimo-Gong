@@ -3,6 +3,7 @@ package oath.ring
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
@@ -41,30 +42,33 @@ class MainActivity : ComponentActivity() {
     private lateinit var consent: Consent
     private lateinit var ads: Ads
     private lateinit var stats: Stats
+    private lateinit var heat: Heat
     private lateinit var notice: Notice
     private var store: Store? = null
     private val disk = Executors.newSingleThreadExecutor()
     private val falls = Falls()
     private var career: String? = null // the newest one, even if the disk is full
     private var ready = false          // what was kept has been read: the page may start
-    private var asleep = false
+    internal var asleep = false; private set
     private var late = false           // the key of the account came after the page: it does not know it
+    private var density = 0f           // of the screen, for which everything was measured
 
     /** The back button belongs to the page only while it says so (app.depth): on its first page the phone does what it always does. */
     private val back = object : OnBackPressedCallback(false) { override fun handleOnBackPressed() = router.tell("app.back") }
 
     internal val awake get() = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+    internal val seen get() = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) // on the screen, even if the fingers are somewhere else
     internal val noticed get() = notice.up
     internal val backIsOfThePage get() = back.isEnabled
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!isTaskRoot && intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) return finish() // until Android 10, whoever had opened the game from the installer and then touches the icon gets a second one on top: the first is still there
-        volumeControlStream = AudioManager.STREAM_MUSIC; WebViewDebug.set()
+        volumeControlStream = AudioManager.STREAM_MUSIC; WebViewDebug.set(); density = resources.displayMetrics.density
         if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= 30) WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         root = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.ink)) }; setContentView(root)
         val here = noBackupFilesDir; saves = SaveStore(filesDir); career = saves.load()
-        keep = Keep(this, Notes(File(here, "keep.json"))); haptics = Haptics(this); outside = Outside(this); consent = Consent(this) { ads.forget() }; stats = Stats(this)
+        keep = Keep(this, Notes(File(here, "keep.json"))); haptics = Haptics(this); outside = Outside(this); consent = Consent(this) { ads.forget() }; stats = Stats(this); heat = Heat(this)
         page = Page(this); notice = Notice(this); ads = Ads(this, consent); if (hasPlay()) store = Store(this, Notes(File(here, "store.json")))
         sound = Sound(this) { quiet -> if (!ads.showing) router.tell(if (quiet) "app.pause" else "app.resume") }
         edges = Edges(this) { router.tell("app.insets", it); page.renew(); ads.lay() }
@@ -85,13 +89,19 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume(); edges.hide(); sound.take()
         if (ready && page.view == null && !notice.up) begin() // it was closed while nobody was looking
-        page.view?.onResume(); if (asleep) router.tell("app.resume"); asleep = false; ads.back(); store?.look()
+        page.view?.onResume(); if (asleep) router.tell("app.resume"); asleep = false; ads.back(); store?.look(); heat.look(); page.look()
     }
     override fun onPause() { asleep = true; router.tell("app.pause"); page.view?.onPause(); sound.drop(); super.onPause() }
     /** From here on the system may close the app without a word: what was being written has to be written. */
     override fun onStop() { try { disk.submit {}.get(2, TimeUnit.SECONDS) } catch (_: Exception) { /* a slow disk: it goes on by itself */ }; super.onStop() }
-    override fun onDestroy() { if (::page.isInitialized) { page.close(); ads.close(); store?.close() }; disk.shutdown(); super.onDestroy() }
+    override fun onDestroy() { if (::page.isInitialized) { page.close(); ads.close(); store?.close(); heat.close() }; disk.shutdown(); super.onDestroy() }
     override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) edges.hide() }
+    /** Turned, opened, or with another «display size». Other pixels are told to everybody by the system. With another density the same pixels are other dp, and nobody would say so to the page, to the edges and to the strip. A little later: a phone that is being opened has its new pixels only after this. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig); if (density == 0f) return // it is closing: see onCreate
+        notice.again(); val d = resources.displayMetrics.density; if (d == density) return; density = d
+        page.dense(); later(300) { if (!isDestroyed) edges.again() }
+    }
 
     /** A button of a controller that nobody wanted comes back as «back»: it is not the back button. */
     @SuppressLint("RestrictedApi") // the checker takes the method of the Activity for one of the library
@@ -101,7 +111,7 @@ class MainActivity : ComponentActivity() {
     internal fun fallen() { leaving(); if (!falls.again(SystemClock.elapsedRealtime())) notice.fallen() else if (awake && !page.open()) notice.old() }
 
     /** The page is starting again, or has gone: nothing of it is on the screen any more. */
-    internal fun leaving() { router.leave(); back.isEnabled = false; late = false; ads.hide() }
+    internal fun leaving() { router.leave(); heat.found(); back.isEnabled = false; late = false; ads.hide() }
 
     private fun hasPlay() = try { packageManager.getPackageInfo("com.android.vending", 0); true } catch (_: PackageManager.NameNotFoundException) { false }
 
@@ -109,16 +119,19 @@ class MainActivity : ComponentActivity() {
     private fun caps(): List<String> = buildList {
         add("save"); if (haptics.can) add("haptic"); add("keep"); add("url"); add("share"); add("copy"); if (store != null) { add("review"); add("store") }
         if (BuildConfig.AD_APP.isNotEmpty() && BuildConfig.AD_INTER.isNotEmpty() && BuildConfig.AD_REWARD.isNotEmpty()) { add("ads"); add("consent"); if (ads.hasBanner) add("banner") }
-        if (stats.can) add("stats")
+        if (stats.can) add("stats"); if (Build.VERSION.SDK_INT >= 29) add("heat")
     }
 
-    internal fun about(): JSONObject = Host.about(JSONObject().put("version", BuildConfig.VERSION_NAME).put("build", BuildConfig.VERSION_CODE.toString()).put("bundle", BuildConfig.APPLICATION_ID).put("os", Build.VERSION.RELEASE), caps(), keep.all(), career, edges.insets())
+    internal fun about(): JSONObject = Host.about(JSONObject().put("version", BuildConfig.VERSION_NAME).put("build", BuildConfig.VERSION_CODE.toString()).put("bundle", BuildConfig.APPLICATION_ID).put("os", Build.VERSION.RELEASE), caps(), keep.all(), career, edges.insets(), heat.now())
 
     private fun wire() {
         fun JSONObject.text(k: String, max: Int = 4000): String = (opt(k) as? String)?.takeIf { it.length <= max } ?: throw Refusal(Code.BAD, k)
         fun JSONObject.maybe(k: String): String? = (opt(k) as? String)?.ifEmpty { null } // empty is the same as not there
         fun JSONObject.yes(k: String): Boolean = opt(k) as? Boolean ?: throw Refusal(Code.BAD, k)
-        router.on("app.hello") { _, r -> r.ok(JSONObject().put("insets", edges.insets()).put("keyboard", edges.keyboard)) }
+        router.on("app.hello") { _, r ->
+            android.util.Log.i(TAG, "hello, version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})") // the only sign of life of a build that nobody can look into: ci/proof.sh waits for it
+            r.ok(JSONObject().put("insets", edges.insets()).put("keyboard", edges.keyboard)); soon { heat.look(); page.look() }
+        }
         router.on("app.save") { a, r ->
             val t = a.text("data", SaveStore.LIMIT.toInt()); if (!SaveStore.fits(t) || !SaveStore.goesOn(career, t)) throw Refusal(Code.BAD, "not a career, or too long, or older")
             career = t; page.renew(); disk.execute { val ok = saves.store(t); soon { if (ok) r.ok() else r.no(Code.INTERNAL, "not written") } }
