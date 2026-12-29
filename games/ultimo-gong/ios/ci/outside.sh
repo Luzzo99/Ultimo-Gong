@@ -74,6 +74,8 @@ if [ $bad = 124 ] || grep -q 'execution time allowance' "$log"; then
 fi
 [ $bad = 0 ] || bash ios/ci/notes.sh "$part"
 close
+# Xcode can film the screen by itself, and on a Mac without a graphics card the film took more than the page: two tests ran out of time. It is switched off in the scheme (tools/make_xcodeproj.rb); if it is there all the same one has to know.
+film=$(grep -oE 'VTEncoder[^ ,]* [0-9.]+%' "$out/$part-busy.txt" 2> /dev/null | sort -t ' ' -k 2 -rn | head -1); [ -z "$film" ] || echo "::warning title=$test::While the page was drawing the Mac was filming the screen: $(echo "$film" | line)"
 
 # The app writes its lines beside the pictures by itself. Where it could not, they are in the log of the phone.
 if [ ! -e "$shots/played.txt" ]; then lines=$(says 'subsystem == "oath" AND category == "play"' | sed -n 's/^.*\[oath:play] //p' | grep -F ' | '); [ -z "$lines" ] || echo "$lines" > "$shots/played.txt"; fi

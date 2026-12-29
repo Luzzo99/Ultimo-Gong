@@ -283,6 +283,12 @@ test('the first thing that is told of the tests from outside: how each has gone,
   assert.ok(PLAY.includes(': the Mac has not taken this picture, '));
 });
 
+test('nobody films the screen while the tests look at the app from outside: on a Mac that draws with its processor the film took more than the page, and two of them ran out of time', () => {
+  const scheme = read('UltimoGong.xcodeproj/xcshareddata/xcschemes/UltimoGong.xcscheme'), action = /<TestAction\b[^>]*>/.exec(scheme)[0], made = fs.readFileSync(new URL('../tools/make_xcodeproj.rb', import.meta.url), 'utf8');
+  for (const [k, v] of [['systemAttachmentLifetime', 'keepNever'], ['preferredScreenCaptureFormat', 'screenshots']]) { assert.match(action, new RegExp(`\\s${k} = "${v}"`)); assert.ok(made.includes(`'${k}' => '${v}'`), 'and the project that is made again has it too'); }
+  assert.ok(PLAY.includes('.lifetime = .keepAlways'), 'the photographs of the tests themselves stay'); const film = pretended({ tries: 'ok', films: true }); assert.equal(film.code, 0); assert.match(film.says, /^::warning title=OpeningTests\/testOpens::[^\n]* the Mac was filming the screen: VTEncoderXPCService 196\.0%25%0A$/m, 'and if it does all the same one has to know');
+});
+
 const MADE = read('ci/made-up.sh');
 test('nothing is asked of a simulator without a limit of its own: once the last request of a step that had gone well never came back, and took all its minutes', { skip: !fs.existsSync(YML) }, () => {
   const asks = (text) => text.split('\n').filter((l) => !/^\s*#/.test(l)).flatMap((l) => [...l.matchAll(/(.*?)\bxcrun simctl (\S+)/g)].map(([, before, what]) => ({ before, what, l }))), yml = asks(fs.readFileSync(YML, 'utf8')), own = files('ci').flatMap((f) => asks(read(`ci/${f}`)));
