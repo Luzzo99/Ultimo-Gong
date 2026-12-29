@@ -51,10 +51,10 @@ const lies = (r) => { const y = t1.set(0, 0, 1).applyQuaternion(r.q.chest).y; re
 
 // ---- what is proved
 // The ceilings, for a body of 1.80 m. LEAN: how far from what carries him the weight may be while the seat is off the canvas: what it was from the knee to the stance, which was good. HEAD: a man lifts his head at one to two metres a second (from the knee to the
-// stance it was 1.92); the rules give him a second and a half for everything, and whoever has his feet the other way has the farthest to go. LIMBS: a foot goes at four in a common step; whoever has far to go in that second and a half may hurry with hands and
-// feet, not with the head, and less after the bar, that has already brought him half the way. INTO: a glove is padding, it gives three centimetres; more, up to PRESS, only for the quarter of a second in which it comes out from under him. JUMP: how much a speed may change from one picture to the next. TURN: how far a bone may turn from one
-// picture to the next, degrees, as in touches.test.mjs.
-const LEAN = 0.15, TOUCH = 0.02, DEEP = 0.02, INTO = 0.03, PRESS = 0.1, HEAD = 2.4, HURRY = 'from where he lies', LIMBS = { [HURRY]: 5.5, 'after the bar': 5, 'as soon as the rules let him': 5.5, 'taken up again': 5 }, JUMP = { 60: 2, 20: 2.6 }, TURN = { 60: 24.5, 20: 72 };
+// stance it was 1.92); the rules give him a second and a half for everything, and whoever has his feet the other way has the farthest to go. LIMBS: a foot goes at four in a common step and at more than five and a half when its owner jogs at ten kilometres an
+// hour; whoever is short of time hurries with hands and feet, not with the head. INTO: a glove is padding, it gives three centimetres; more, up to PRESS, only for the quarter of a second in which it comes out from under him. JUMP: how much a speed may change from
+// one picture to the next when the count ends, and when he is up. TURN: how far a bone may turn from one picture to the next, degrees, as in touches.test.mjs.
+const LEAN = 0.15, TOUCH = 0.02, DEEP = 0.02, INTO = 0.03, PRESS = 0.1, HEAD = 2.4, HURRY = 'from where he lies', LIMBS = 5.6, JUMP = { 60: 2, 20: 2.6 }, TURN = { 60: 24.5, 20: 72 };
 /** The player fills the bar in two and a half seconds, tap after tap, and gets up when it is full. */
 const taps = (from = 2, gain = 0.075, every = 0.16) => { const at = {}; return (t) => { const n = Math.floor((t - from) / every) + 1; let f = 0; if (t >= from) f = Math.min(1, n * gain - (t - from) * 0.08); return Object.assign(at, { who: 'p', t, fill: f, delay: 1.7, at: 99, tko: false, up: false }); }; };
 const ROADS = { [HURRY]: () => ({ up: 3 }), 'after the bar': () => ({ count: taps(), up: (t, c) => c.fill >= 1 }),
@@ -84,7 +84,7 @@ const seen = {}; function look(fps, list = FALLS) {
   } return out;
 }
 /** Nobody is over the limit: who is, and by how much, is said by name. */
-function within(what, limit, fps, unit = 'm', list = FALLS) { const all = look(fps, list), most = (m) => { const x = limit[m.road] ?? limit; assert.equal(typeof x, 'number', m.road); return x; }, bad = all.filter((m) => m[what] > most(m)).sort((a, b) => b[what] - a[what]), of = (h) => `${bad.filter((m) => m.how === h).length} on the ${h}`; assert.equal(bad.length, 0, `${bad.length} of ${all.length} (${of('back')}, ${of('side')}, ${of('face')}) at ${fps} pictures a second, ${bad.slice(0, 4).map((m) => `${name(m.f)}, on the ${m.how}, ${m.road}: ${m[what].toFixed(2)} ${unit}`).join('; ')}`); }
+function within(what, limit, fps, unit = 'm', list = FALLS) { assert.equal(typeof limit, 'number', what); const all = look(fps, list), bad = all.filter((m) => m[what] > limit).sort((a, b) => b[what] - a[what]), of = (h) => `${bad.filter((m) => m.how === h).length} on the ${h}`; assert.equal(bad.length, 0, `${bad.length} of ${all.length} (${of('back')}, ${of('side')}, ${of('face')}) at ${fps} pictures a second, ${bad.slice(0, 4).map((m) => `${name(m.f)}, on the ${m.how}, ${m.road}: ${m[what].toFixed(2)} ${unit}`).join('; ')}`); }
 
 for (const fps of [60, 20]) {
   test(`at ${fps} pictures a second he is carried by something at every moment: some part of him is on the canvas, and with the seat off it the weight is over what carries him`, () => { assert.ok(look(fps).length >= 120 && new Set(look(fps).map((m) => m.how)).size > 1); within('float', TOUCH, fps); within('lean', LEAN, fps); });

@@ -21,7 +21,7 @@ const lies = (a, d, l, low, way, out, on) => { const y = Math.max(-1, (low - a.y
 /** A curve from a to b, u from 0 to 1, that leaves and arrives with these slopes; and the slope between two stretches, nought where it turns back: nothing goes farther than it was told. */
 const arc = (a, b, m, n, u) => a + u * (m + u * (3 * (b - a) - 2 * m - n + u * (m + n - 2 * (b - a)))), slope = (p, q, w = 1, v = 1) => (p * q <= 0 ? 0 : (3 * (w + v)) / ((2 * v + w) / p + (v + 2 * w) / q));
 // How fast what goes on this way, metres a second: a head as a man lifts it; hands and feet RUSH times as fast when there is no other way. SPIN: how fast it turns, radians a second.
-export const PACE = { top: 2.16, pelvis: 2.4, fistL: 3.3, fistR: 3.3, foreL: 3.3, foreR: 3.3, shinL: 3.3, shinR: 3.3, footL: 3.7, footR: 3.7, toeL: 3.7, toeR: 3.7 }, RUSH = 1.35, SPIN = { head: 12, ...Object.fromEntries(['arm', 'fore', 'hand', 'thigh', 'shin', 'foot'].flatMap((n) => [[n + 'L', 17], [n + 'R', 17]])) };
+export const PACE = { top: 2.16, pelvis: 2.4, fistL: 3.3, fistR: 3.3, foreL: 3.3, foreR: 3.3, shinL: 3.3, shinR: 3.3, footL: 3.7, footR: 3.7, toeL: 3.7, toeR: 3.7 }, RUSH = 1.4, SPIN = { head: 12, ...Object.fromEntries(['arm', 'fore', 'hand', 'thigh', 'shin', 'foot'].flatMap((n) => [[n + 'L', 16.4], [n + 'R', 16.4]])) };
 const MARKS = { top: JOINTS.length * 7, fistL: JOINTS.length * 7 + 3, fistR: JOINTS.length * 7 + 6 }, FAST = [...Object.entries(PACE).map(([n, c]) => [MARKS[n] ?? JOINTS.indexOf(n) * 7, 3, c, n === 'top' || n === 'pelvis' ? c : c * RUSH]), ...Object.entries(SPIN).map(([n, c]) => [JOINTS.indexOf(n) * 7 + 3, 4, c / 2, (n === 'head' ? c : c * RUSH) / 2])];
 // The poses that he leaves out when he is in a hurry; into how many steps the way from one pose to the next is cut, and into how many parts a step when it is measured.
 const SKIP = { sit: [[], [5], [1, 5], [1, 2, 5]], push: [[], [1], [1, 4], [1, 2], [1, 2, 4]], free: [[], [4], [2], [2, 4], [1, 4], [1, 2, 4]] }, S = 8, R = 4;
@@ -29,7 +29,7 @@ const SKIP = { sit: [[], [5], [1, 5], [1, 2, 5]], push: [[], [1], [1, 4], [1, 2]
 const from = (x, h) => (x < h ? 2 * Math.sqrt(h * x) : x + h), find = (T, s) => { let a = 0, b = T.length - 1; if (s >= T[b]) return b; while (b - a > 1) { const m = (a + b) >> 1; if (T[m] > s) b = m; else a = m; } return a + clamp((s - T[a]) / Math.max(1e-9, T[b] - T[a])); };
 // What a glove cannot go through: its own shoulder, trunk, thighs and shins, thick at one end and at the other. In a narrow place the last ones count most.
 const SOLID = [['arm', 'arm', 0.15, 0.15], ['pelvis', 'chest', 0.125, 0.115], ['chest', 'neck', 0.13, 0.07], ['thighL', 'shinL', 0.085, 0.055], ['thighR', 'shinR', 0.085, 0.055], ['shinL', 'footL', 0.055, 0.045], ['shinR', 'footR', 0.055, 0.045]];
-const LOW = [['pelvis', ON.seat], ['thighL', ON.hip], ['thighR', ON.hip], ['armL', ON.arm], ['armR', ON.arm]], PALM = 0.075, FIST = V(0.088, 0.076, 0.097), CUFF = V(0.060, 0.054, 0.188), ROPES = 2.86; // a glove: how far from the wrist its middle is, how thick it is from there, and its cuff, that far behind
+const LOW = [['pelvis', ON.seat], ['thighL', ON.hip], ['thighR', ON.hip], ['armL', ON.arm], ['armR', ON.arm]], PALM = 0.075, FIST = V(0.088, 0.074, 0.099), CUFF = V(0.059, 0.054, 0.189), ROPES = 2.86; // a glove: how far from the wrist its middle is, how thick it is from there, and its cuff, that far behind
 
 export class Getup {
   /** rig: a body that lies still. base: where he will look. g: 1 with the left foot forward, -1 with the right one. feet: where they belong in his stance. */
@@ -50,10 +50,10 @@ export class Getup {
     const over = (s) => left * side(s) + this.turn * side(s) * 0.3 + (side(s) === this.g ? 0.15 : 0) + out(s) + (this.sit && !this.face ? far(s) * 0.8 : 0); this.arm = over('L') < over('R') ? 'L' : 'R'; this.over = v2.copy(RIGHT).applyQuaternion(q.pelvis).setY(0).multiplyScalar(this.face === this.sit ? side(this.arm) * 0.25 * this.k : 0).clone(); // rolling over takes him to that side
   }
 
-  /** An arm lies under him: elbow or glove between his hips and his shoulders, and not out on its own side. */
+  /** An arm lies under him: elbow or glove between his hips and his shoulders, and not out on its own side; nor is that shoulder up already. */
   under_(s) {
     const { p, q } = this.r, A = p.pelvis, n = v1.subVectors(p.neck, A).setY(0), l = n.length(), out = v2.copy(RIGHT).applyQuaternion(q.chest).setY(0).normalize().multiplyScalar(side(s)); n.multiplyScalar(1 / l);
-    return [p['fore' + s], v3.copy(p['hand' + s]).add(this.fist(s, v4))].some((x) => { const d = u1.subVectors(x, A), t = d.dot(n); return t > -0.1 * this.k && t < l && d.dot(out) < 0.15 * this.k && x.y < A.y + ((p.neck.y - A.y) * clamp(t / l)); });
+    return p['arm' + s].y < p.chest.y + 0.15 * this.k && [p['fore' + s], v3.copy(p['hand' + s]).add(this.fist(s, v4))].some((x) => { const d = u1.subVectors(x, A), t = d.dot(n); return t > -0.1 * this.k && t < l && d.dot(out) < 0.15 * this.k && x.y < A.y + ((p.neck.y - A.y) * clamp(t / l)); });
   }
 
   /** The poses of his way up, on this body, from where he lies. */
@@ -61,7 +61,7 @@ export class Getup {
     const { r, arm, g } = this, far = arm === 'L' ? 'R' : 'L', F = FLOOR, near = this.face ? F.face : F.back, m = -side(arm), lay = BACK.map((n) => r.p[n].clone()), was = BONES.map((n) => r.q[n].clone()), K = (this.keys = []), add = (P, by) => K.push(this.make(P, by, K.at(-1)));
     K.push(this.read(new Float64Array(N), this.face ? this.toHead : this.toFeet, this.face)); const elbow = this.sit ? F.back.elbow : near.over || near.elbow; this.next = this.sit ? elbow : F.push;
     // On his face with an arm under him: that shoulder comes up first and the arm comes out; of two, one after the other.
-    const free = (this.free = this.face && !this.sit && (this.under_(arm) ? arm : this.under_(far) ? far : '')), wait = free === arm && this.under_(far); add(this.face && this.sit ? { ...near.head, ar: { ...near.head.ar, at: [-0.42, 0.44] } } : free ? { ...near.head, lie: [1.45, 0, m * side(free) * 0.8], ...(wait && { al: { ...near.head.al, at: 'stay' } }) } : near.head, m); add(this.face && this.sit ? { ...elbow, ar: { ...elbow.ar, at: 'stay' } } : elbow, m); add(!this.sit ? F.push : this.face ? { ...F.sit, ar: { ...F.sit.ar, at: elbow.ar.at } } : F.sit, m); const [n, up] = this.sit ? [m, F.lift] : [g, F.fours]; add(up, n); add(this.sit ? F.kneel : { ...F.kneel, on: 'lr', al: up.al, ar: up.ar }, n); add(F.knee, n);
+    const free = this.face && (this.under_(arm) ? arm : this.under_(far) ? far : ''), wait = free === arm && this.under_(far); this.free = !this.sit && free; add(this.face && this.sit ? { ...near.head, ar: { ...near.head.ar, at: [-0.42, 0.44] }, ...(free && { lie: [1.35, 0, m * side(free) * 0.5] }) } : free ? { ...near.head, lie: [1.35, 0, m * side(free)], ...(wait && { al: { ...near.head.al, at: 'stay' } }) } : near.head, m); add(this.face && this.sit ? { ...elbow, ar: { ...elbow.ar, at: 'stay' } } : elbow, m); add(!this.sit ? F.push : this.face ? { ...F.sit, ar: { ...F.sit.ar, at: elbow.ar.at } } : F.sit, m); const [n, up] = this.sit ? [m, F.lift] : [g, F.fours]; add(up, n); add(this.sit ? F.kneel : { ...F.kneel, on: 'lr', al: up.al, ar: up.ar }, n); add(F.knee, n);
     // One way of saying which way he points for all of them, and he rolls over the arm that carries him.
     for (let i = K.length - 2; i >= 0; i--) {
       const a = K[i], b = K[i + 1]; if (Math.abs(a[3] - b[3]) > 2.2) { a[3] += a[3] < b[3] ? PI : -PI; a[4] *= -1; a[5] *= -1; a[6] += PI; }
@@ -107,7 +107,7 @@ export class Getup {
   /** From the wrist to the middle of the glove. */
   fist(s, out) { return out.copy(this.r['kn' + s]).normalize().applyQuaternion(this.r.q['hand' + s]).multiplyScalar(PALM * this.palm[s]); }
   /** How high that middle is when the glove lies on the canvas as it is turned now. */
-  thick(s) { q2.copy(this.r.q['hand' + s]).multiply(this.r['glove' + s]).invert(); const { x, y, z } = v4.copy(UP).applyQuaternion(q2); return this.palm[s] * Math.max(Math.hypot(x * FIST.x, y * FIST.y, z * FIST.z), z * CUFF.z + Math.hypot(x * CUFF.x, y * CUFF.y)); }
+  thick(s) { q2.copy(this.r.q['hand' + s]).multiply(this.r['glove' + s]).invert(); const { x, y, z } = v4.copy(UP).applyQuaternion(q2); return this.palm[s] * (0.004 * side(s) * x + Math.max(Math.hypot(x * FIST.x, y * FIST.y, z * FIST.z), z * CUFF.z + Math.hypot(x * CUFF.x, y * CUFF.y))); }
   /** How much a hand is bent against its forearm; most: and it is turned back if it is more, because the wrists are taped. */
   bend(s, most = 9) { const { p, q } = this.r, h = q['hand' + s], a = u1.copy(this.r['kn' + s]).normalize().applyQuaternion(h), d = u2.subVectors(p['hand' + s], p['fore' + s]).normalize(), x = a.angleTo(d); if (x > most) h.premultiply(q1.setFromAxisAngle(u3.crossVectors(a, d).normalize(), x - most)); return x; }
 
@@ -204,7 +204,7 @@ export class Getup {
       const i = Math.min(to - 1, Math.floor(j / S)), u = j / S - i, w = W(j / S), was = nums[j - 1], F = new Float64Array(N), most = Math.min(0.45, 0.15 * j);
       if (j === to * S && K.stands) F.set(K[to]);
       else {
-        const on = this.steps(K[i], K[i + 1], u); this.set(this.mix(K, i, u, F), w, on, was); this.mark(F, 0, p.pelvis);
+        const on = this.steps(K[i], K[i + 1], u); this.mix(K, i, u, F); for (const A of [AT.armL + 3, AT.armR + 3]) this.put(F, A, this.get(was, A, q1).rotateTowards(this.get(F, A, q2), 0.7)); this.set(F, w, on, was); this.mark(F, 0, p.pelvis); // a glove that has to turn right round does it little by little
         for (const s of 'LR') { const G = AT['leg' + s]; this.joint(F, G + 7, 'thigh', 'shin', 'foot', s); this.crook('thigh', 'shin', 'foot', s, this.spot(F, G + 7, V()), this.spot(was, G + 7, v6), ON.knee, u5.set(0, 1, 0), w, most); this.joint(F, G + 7, 'thigh', 'shin', 'foot', s); this.mark(F, G, p['foot' + s]); }
         for (const s of 'LR') {
           const A = AT['arm' + s], h = p['hand' + s], to = V().copy(h).add(this.fist(s, v5)), via = this.spot(F, A + 7, V());
