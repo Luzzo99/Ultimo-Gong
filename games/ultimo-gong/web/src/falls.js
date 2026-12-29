@@ -85,11 +85,12 @@ export class Shelf {
       try { const q = this.idb().open(KEY, 1); q.onupgradeneeded = () => q.result.createObjectStore('marks'); q.onerror = q.onblocked = no; q.onsuccess = () => { const d = q.result; d.onversionchange = () => d.close(); this.d = d; this.db = Promise.resolve(d); ok(d); }; } catch { no(); }
     }));
   }
-  /** Something is done to the marks, and it is on its way before this comes back: whatever keeps the page busy next, or closes it, does not stop it. */
-  act(d, f) { try { const t = d.transaction('marks', 'readwrite'); f(t.objectStore('marks')); t.onabort = t.onerror = (e) => e.preventDefault?.(); t.commit?.(); } catch { /* closed meanwhile */ } }
-  set(id, m) { return this.open().then((d) => { if (d) this.act(d, (s) => (m ? s.put(m, id) : s.delete(id))); this.d = d; }); }
+  /** Something is done to the marks, and it is on its way before this comes back: whatever keeps the page busy next, or closes it, does not stop it. sure: on the disk before anything else. Otherwise the browser only hands it over, and the phone writes it when it likes, up to half a minute later: one that goes down altogether, and has to be
+   *  started again, would remember nothing. The page waits no longer for that (measured), but the disk of an old phone has something to do. */
+  act(d, f, sure) { try { const t = d.transaction('marks', 'readwrite', { durability: sure ? 'strict' : 'relaxed' }); f(t.objectStore('marks')); t.onabort = t.onerror = (e) => e.preventDefault?.(); t.commit?.(); } catch { /* closed meanwhile */ } }
+  set(id, m, sure) { return this.open().then((d) => { if (d) this.act(d, (s) => (m ? s.put(m, id) : s.delete(id)), sure); this.d = d; }); }
   /** The same, for when there is no time to wait: the page is going away. */
-  now(id, m) { if (this.d) this.act(this.d, (s) => (m ? s.put(m, id) : s.delete(id))); else this.set(id, m); }
+  now(id, m, sure) { if (this.d) this.act(this.d, (s) => (m ? s.put(m, id) : s.delete(id)), sure); else this.set(id, m, sure); }
   async all() {
     const d = (this.d = await this.open()), out = {}; if (!d) return out;
     await new Promise((ok) => { setTimeout(ok, this.wait); try { const q = d.transaction('marks').objectStore('marks').openCursor(); q.onerror = ok; q.onsuccess = () => { const c = q.result; if (!c) return ok(); out[c.key] = c.value; c.continue(); }; } catch { ok(); } }); return out;
@@ -105,7 +106,7 @@ export class Falls {
   load() { try { return mend(JSON.parse(this.box().getItem(KEY))); } catch { return mend(); } }
   /** f: what becomes of what is kept there now: another page may have written meanwhile. It is written in both places; a goodbye, which comes at every end, only here: on the shelf it is the mark that goes. deep: what was found on the shelf, if the browser was killed before this place had been written on the disk. */
   put(f, deep = null) {
-    const was = this.load(), old = deep && deep.n > was.n ? { ...deep, byes: was.byes } : was, s = (this.s = f(old)), text = (x) => JSON.stringify({ ...x, byes: 0 }), news = text(s) !== text(old); if (news) { s.n = old.n + 1; this.shelf.now(KEY, s); }
+    const was = this.load(), old = deep && deep.n > was.n ? { ...deep, byes: was.byes } : was, s = (this.s = f(old)), text = (x) => JSON.stringify({ ...x, byes: 0 }), news = text(s) !== text(old); if (news) { s.n = old.n + 1; this.shelf.now(KEY, s, true); }
     if (JSON.stringify(s) !== JSON.stringify(was)) try { this.box().setItem(KEY, JSON.stringify(s)); } catch { /* no room, or private mode: only until the page is closed */ } return s;
   }
   /** The name of the page in this tab: it stays there when the page falls and is opened again. */
@@ -138,16 +139,16 @@ export class Falls {
   /** It is in front: a lock with its name says to the others that it is alive, and then it leaves its mark. opened: it has been opened there; otherwise it comes back from behind something else. */
   async again(opened = false) {
     if (this.up || !this.m || this.done) return; const t = this.clock(); if (this.left && t - this.left > 30 * MIN) { this.secs = {}; this.proved = false; } // after half an hour it is another visit
-    this.up = true; this.opened = opened; this.front = this.frame = t; Object.assign(this.m, { far: false, turn: ++this.turn }); this.name(this.id); this.beat = setInterval(() => this.write(), this.every); this.beat.unref?.(); await this.alive(); this.write();
+    this.up = true; this.opened = opened; this.front = this.frame = t; Object.assign(this.m, { far: false, turn: ++this.turn }); this.name(this.id); this.beat = setInterval(() => this.write(), this.every); this.beat.unref?.(); await this.alive(); this.write(true);
   }
   alive() {
     const L = this.locks(); if (!L?.request) return null;
     return new Promise((ok) => { setTimeout(ok, 500); try { L.request(this.id, () => { ok(); return this.up ? new Promise((free) => { this.free = free; }) : null; }).catch(ok); } catch { ok(); } });
   }
-  /** The mark, as things are now. */
-  write() {
+  /** The mark, as things are now. sure: see the shelf; for the ones that say something new, and not every five seconds. */
+  write(sure = false) {
     if (!this.up) return; this.slept(); const m = this.m, t = this.clock(), [late, pic] = this.look(), still = m.made && t - this.frame > 4000;
-    Object.assign(m, { t: this.now(), on: m.made ? Math.floor((t - this.shown[m.kind]) / SEC) : 0, late: m.made && (late || still), still, flat: this.flat, ok: this.held(), pic }); this.shelf.now(this.id, { ...m });
+    Object.assign(m, { t: this.now(), on: m.made ? Math.floor((t - this.shown[m.kind]) / SEC) : 0, late: m.made && (late || still), still, flat: this.flat, ok: this.held(), pic }); this.shelf.now(this.id, { ...m }, sure);
   }
   /** A computer that has slept with the game open (its last mark is minutes old, and there is one every five seconds) comes back from somewhere else too. */
   slept() { if (this.now() - this.m.t > 2 * MIN) { this.front = this.frame = this.clock(); this.opened = false; } }
@@ -155,14 +156,14 @@ export class Falls {
   held() { return this.step > 0 && !this.proved && proves(this.load().kind, this.secs); }
   /** It goes away as it should: hidden, closed, opened again by the game itself, or stopped by a mistake of ours (well: false, and then this page leaves no more marks: it only waits to be opened again). The goodbye is said twice, because each of the two places has its own way of losing it: this one when the browser is killed, the other when the page is closed at once. */
   bye(well = true) {
-    if (!well) this.done = true; if (!this.up) return; this.up = false; this.left = this.clock(); clearInterval(this.beat); this.shelf.now(this.id, null); this.free?.(); this.free = null;
+    if (!well) this.done = true; if (!this.up) return; this.up = false; this.left = this.clock(); clearInterval(this.beat); this.shelf.now(this.id, null, true); this.free?.(); this.free = null;
     const good = well && this.held(); if (good) this.proved = true;
     this.put((s) => ({ ...s, good: s.good + (good ? 1 : 0), doubt: but(s.doubt, (k) => (this.secs[k] || 0) >= (k === 'map' ? 5 : HOLDS)), byes: [...s.byes.filter((x) => !x.startsWith(this.id)), `${this.id}:${this.turn}`].slice(-4) }));
   }
   /** Something else is over the page, or its window is no longer under his fingers: from here he may leave without a word. */
   aside(on) { if (!this.up || this.m.far === on) return; this.m.far = on; if (!on) { this.front = this.clock(); this.opened = false; } this.write(); }
   /** A kind of scene is being put together, or is on the screen. One that was there already and comes back is not a new one: only what has just been put together may be too much. */
-  scene(kind, made) { const m = this.m; if (!m || (m.kind === kind && m.made === made)) return; if (made) { this.frame = this.clock(); if (!m.made || !(kind in this.shown)) this.shown[kind] = this.frame; } Object.assign(m, { kind, made }); this.write(); }
+  scene(kind, made) { const m = this.m; if (!m || (m.kind === kind && m.made === made)) return; if (made) { this.frame = this.clock(); if (!m.made || !(kind in this.shown)) this.shown[kind] = this.frame; } Object.assign(m, { kind, made }); this.write(true); }
   /** The title is on the screen: whatever may have gone wrong while the game was being opened has not, this time. */
   title() { this.scene('menu', true); if (!this.s.seen || this.s.doubt.start) this.put((s) => ({ ...s, seen: true, doubt: but(s.doubt, (k) => k === 'start') })); }
   /** The browser asks for a picture; ms: a scene that moves has been drawn, so long after the one before. */

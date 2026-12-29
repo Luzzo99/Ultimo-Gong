@@ -434,6 +434,8 @@ Chi sceglie la Minima a mano, o la lascia, vede subito le ombre, i bordi e i pun
 
 Il passo, gli ultimi blocchi e il segno delle pagine aperte (con scritto anche se la batteria era quasi finita). Non sono nella carriera, perché la carriera viaggia e il telefono no, e **non vengono mandati a nessuno**. Stanno in due posti del browser,
 e il motivo è misurato: Chrome scrive su disco quello che una pagina salva solo dopo un po', e se il browser intero viene chiuso di colpo otto secondi dopo non c'è ancora. Il secondo posto scrive subito.
+Se poi è il telefono intero a piantarsi, e va riavviato, si perde anche quello che il browser aveva solo passato al telefono: per questo ogni scena nuova, ogni saluto e ogni blocco vanno sul disco prima di
+tutto il resto. Il gioco non aspetta un istante di più (misurato).
 Se il segno di ogni cinque secondi stesse insieme alla carriera, sarebbe la carriera a non arrivare sul disco: provato, quella scritta 19 secondi prima non c'era. Dove il telefono non lascia salvare niente,
 il gioco non ricorda blocchi e disegna come sempre. Se il browser non risponde, l'apertura aspetta al massimo un secondo e sette decimi, e poi va avanti.
 
@@ -461,7 +463,7 @@ a mano, e lo stesso tempo: 15 secondi su questo computer quando è tranquillo, d
 sempre basta. Due terzi di quel lavoro sono il disegno fatto dal processore, che su un telefono fa la scheda grafica. Su un telefono non l'ha misurato nessuno.
 
 Che cosa non si sa: come si comporta un telefono vero che si blocca davvero, quanti sono, e se con questi passi smette. Se un telefono si pianta del tutto e va riavviato, alla riapertura il gioco se ne
-accorge come di una pagina caduta, se il segno ha fatto in tempo ad arrivare sul disco (su un iPhone un segno da solo non basta: al massimo conta la seconda volta).
+accorge come di una pagina caduta (su un iPhone un segno da solo non basta: al massimo conta la seconda volta). Spegnere davvero un telefono in mezzo a un incontro non l'ha provato nessuno.
 
 `web/src/falls.js` ha le regole, i segni e chi li tiene; `plan()` dice che cosa si disegna per ogni scelta e ogni passo. `web/src/stage.js` ha la Minima (livello −1) e `letGo()`, che fa lasciare la scheda a una
 scena; `quality.js` (`LEAST`) è quello che pelle, corpi e sale leggono. Il regolatore del ritmo non è stato toccato. Prove: `tests/falls.test.mjs` (le regole e i fili), `tests/least.test.mjs` (la Minima
