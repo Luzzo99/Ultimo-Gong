@@ -233,6 +233,36 @@ Con il telefono sdraiato, adesso, sono 0 dappertutto.
 Che cosa non si sa: su un iPhone, vero o simulato da un Mac, la correzione non è ancora stata vista. La conferma è la prima foto del titolo al primo avvio: la H deve finire a
 376 punti, non a 370.
 
+## Quando si gira il telefono, 28 dicembre 2026
+
+In una foto di un iPhone simulato, girato da poco, le parole erano al loro posto e la scena no: inquadrata per un quadrato e poi stirata per il lungo.
+
+La scena prendeva la sua misura solo quando il browser dice che la finestra è cambiata. La spiegazione più probabile, ancora da confermare su un iPhone, è che lui lo dica quando ha la
+larghezza nuova, e che l'altezza arrivi dopo senza un'altra parola. Un browser che fa così è stato rifatto qui, e il risultato è quello della foto: la scena resta stirata di 2,17 volte
+finché non si gira di nuovo, e i pulsanti della guardia e della schivata restano a metà dello schermo. Adesso la scena segue il riquadro in cui è disegnata, e non solo la parola del
+browser: quando il riquadro cambia, la prima immagine che si vede ha già la forma giusta.
+
+| Dopo il giro da sdraiato a dritto, 402 × 874 | Chrome, prima | Chrome, adesso | WebKit, prima | WebKit, adesso |
+| --- | --- | --- | --- | --- |
+| Prove finite con la forma giusta e i pulsanti al loro posto | 60 su 84 | 84 su 84 | 30 su 66 | 66 su 66 |
+| Come un iPhone: la parola con la larghezza, l'altezza dopo | 0 su 14 | 14 su 14 | 0 su 11 | 11 su 11 |
+| Lo schermo vuoto più a lungo, con un'immagine al secondo | 1,6 s | mai | 1,8 s | mai |
+| Un'immagine con la forma sbagliata | fino alla fine | mai | fino alla fine | mai |
+
+Le prove: titolo, menu, mappamondo, palestra, pagina della telecamera, incontro e pausa; la misura che cambia in una volta o in due metà; la parola del browser giusta, troppo presto, troppo tardi
+e due volte, o mai; con le immagini di sempre e con una al secondo.
+
+- **Un incontro in pausa restava stirato a ogni giro**, in Chrome come in WebKit: nessuno lo inquadrava di nuovo. Adesso sì.
+- **Niente lavoro in più.** Se il riquadro è lo stesso non si fa niente. Se cambia, il posto dove si disegna viene rifatto una volta per ogni misura, anche a metà di un round, e porta con sé
+  il livello che aspettava l'angolo.
+- **Le vecchie strade restano.** Un browser che non sa guardare un riquadro si regola come prima.
+- **La telecamera ci mette un momento.** La forma è giusta subito; l'inquadratura di un telefono dritto arriva in uno o due secondi, come sempre. Con una sola immagine al secondo ne
+  servono da dieci a venti.
+
+`boxed()` in `web/src/main.js` è chi guarda il riquadro; `stage.bare` dice che lo schermo è vuoto fino alla prossima immagine. Con la scena si rifanno le zone dei pollici, i nomi sul mappamondo, la
+striscia della pubblicità e la piantina della telecamera nelle opzioni. Prove in `tests/turn.test.mjs`, con un browser finto che annuncia il giro in sette modi,
+giusti e sbagliati.
+
 ---
 
 ## La consegna di prima: definizione e ritmo
