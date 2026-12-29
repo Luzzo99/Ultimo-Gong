@@ -259,6 +259,18 @@ Dal 29 dicembre, con il tuo sì, la carriera nuova si prova a un indirizzo a par
     solo.**
 - **Senza comprare niente**: i 42 incontri che servono per arrivare all'ultimo li vince tutti, entro sei tentativi, un giocatore automatico di
   bravura normale senza niente addosso (`tests/deck.test.mjs`). Prima la prova si fermava al titolo mondiale e gli lasciava l'attrezzatura.
+- **Quattro ritocchi piccoli**, 29 dicembre 2026.
+  - **Colpo firma, contro un amico.** Quando lo tira lui, lo vedi davanti a te dall'inizio alla fine, e Parata e Schivata restano al loro posto. Prima la telecamera mostrava il tuo pugile e i due pulsanti
+    sparivano per più di un secondo, proprio mentre dovevi difenderti. Quando lo tiri tu e il server non lo accetta, o l'amico risponde con il suo, la scena finisce subito: luce e pulsanti tornano in un
+    decimo di secondo. E un colpo finale rifiutato non lascia più la sala mezza buia.
+  - **Spalla.** In certi colpi, per uno o due fotogrammi, la pelle della spalla si girava tutta in una volta e faceva un grumo davanti al viso: 10 volte su 543.874 fotogrammi d'incontro, adesso nessuna.
+    In una caduta succede ancora, circa una volta per caduta.
+  - **Palestra.** Nella lezione e con i guantoni di Ada il fischio del pugno arriva dalla parte della mano, come in un incontro.
+  - **Telefoni piccoli, sdraiati.** I nomi della Vetrina e «500.000» con la sua moneta si leggono interi: erano già a posto, rimisurati a sette misure. In più, in tutto il gioco, le righe piccole degli
+    elenchi non perdono più la coda di «g» e «p», e nel Profilo, su uno schermo largo 640 punti, «Calzoncini» non finisce più con i puntini. Il resto non si è spostato. E sugli schermi più bassi, alti 320
+    punti, la domanda prima di prendere una mossa con le gemme si legge tutta: l'ultima riga, quanto costa la stessa mossa nel negozio della carriera, finiva dietro i pulsanti. Guardato in Chromium e nel
+    motore di Safari su Linux.
+  - Prove: `tests/signature.test.mjs`, nuova, e aggiunte in `evening`, `arms`, `calls` ed `eyes`; 38 guasti messi apposta, visti tutti. **Mai visto né sentito su un telefono vero.**
 - **Il confronto con il tuo documento**. Il 29 dicembre il gioco è stato confrontato con il documento capitolo per capitolo, e il rapporto riga per riga con il gioco. Quello che non tornava è stato corretto:
   - Un suo colpo su otto, tra quelli andati a segno, si vedeva fermarsi a più di 40 centimetri da te, e la vita scendeva lo stesso. Adesso il guantone va dove sei: su 600 colpi guardati nessuno resta così lontano.
     I ganci e i montanti leggeri, che suonavano come un diretto, hanno il suono del loro colpo.
