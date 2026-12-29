@@ -119,11 +119,11 @@ partita. Adesso ognuna, quando va a segno, lascia un segno. **La forma dice come
 | --- | --- | --- |
 | Diretto | Una lancia: una linea sottile nel verso del braccio, che lo passa da parte a parte | Stoccata, Mannaia, Forbice, Baionetta, Maglio |
 | Gancio | Una lama piatta, sempre orizzontale, che parte dal lato della mano | Risacca, Rimbalzo, Banderuola, Maroso |
-| Montante | Un getto che sale dietro la testa | Chiavistello |
+| Montante | Fili di luce che salgono da dietro il collo, ai due lati della testa | Chiavistello |
 | Al corpo | Un'onda bassa intorno ai fianchi | Cardine, Portone |
 | Serie | Un segno piccolo per ogni colpo, l'ultimo largo il doppio | Grandine, Argano, Chiodi, Zavorra, Girandola |
 
-**Il colore dice che cosa fa all'avversario:** viola lo stordisce, bianco lo spinge via, giallo gli consuma la guardia, rosa lo lascia
+**Il colore dice che cosa fa all'avversario:** viola lo stordisce, bianco lo spinge via, verde chiaro gli consuma la guardia, rosa lo lascia
 scoperto, turchese gli toglie il respiro. Oro è la mossa finale, o il colpo firma: il segno del suo ultimo colpo, più grande.
 Se una mossa fa più cose, conta la prima della sua lista. Anche il guantone che la tira lascia la scia di quel colore.
 

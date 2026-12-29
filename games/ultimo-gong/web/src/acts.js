@@ -178,18 +178,18 @@ class Steps {
   constructor(role) { this.r = role; this.foot = { L: { x: 0, y: 0, s: 0, pitch: 0, toe: 0, yaw: 0, air: 0 }, R: { x: 0, y: 0, s: 0, pitch: 0, toe: 0, yaw: 0, air: 0 } }; }
 
   /** dist: metres to walk. pace: 1 a champion's, unhurried. stand: where the feet rest at the two ends { L: [x, s, yaw], R }. goal: where they come to rest, when it is not as they
-   *  started; goal.hip: how far the hips are then from the end of the line, goal.last: the foot that closes. quick: only to know how long it takes. */
-  plan(dist, pace, stand, goal = stand, quick = false) {
+   *  started; goal.hip: how far the hips are then from the end of the line, goal.last: the foot that closes. quick: only to know how long it takes. most: no step longer than this: with short legs he takes more of them, or makes them more alike. */
+  plan(dist, pace, stand, goal = stand, quick = false, most = 9) {
     const { rig, boot } = this.r, k = rig.scale, J = rig.J, S = (this.S = []); this.i = 0; const long = TUNING.long * k * Math.sqrt(pace), beat = (TUNING.beat * Math.sqrt(k)) / Math.sqrt(pace); // length and time of a full step: they grow together
     const put = (c, s, x, yaw) => S.push({ c, s, x, yaw, t: 0, off: 1e9, len: 0, a: 1 });
     // How many steps? The first is short, the second nearly full, the last but one shorter, and one foot closes beside the other.
-    const Z = { L: stand.L[1] * k, R: stand.R[1] * k }, E = { L: goal.L[1] * k, R: goal.R[1] * k }, W = (n) => [0.68, 0.92, ...Array(Math.max(0, n - 3)).fill(1), 0.80].slice(0, Math.max(1, n));
-    let best = null; for (const last of goal.last || 'LR') for (let n = 2; n < 80; n++) { // n: steps before the one that closes; the foot behind starts, `last` closes
-      const first = 'R', c = n % 2 ? first : first === 'R' ? 'L' : 'R'; if (c === last) continue; // the foot of step n is the one that stands while the other closes
-      const D = dist + E[c] - Z.L, w = W(n), l = D / w.reduce((p, q) => p + q, 0), e = Math.abs(Math.log(l / long)); if (!best || e < best.e) best = { e, n, l, c, last, w }; else if (l < long * 0.3) break; // from here on they are only shorter
+    const Z = { L: stand.L[1] * k, R: stand.R[1] * k }, E = { L: goal.L[1] * k, R: goal.R[1] * k }, W = (n, top = 1) => [0.68, 0.92, ...Array(Math.max(0, n - 3)).fill(1), 0.80].slice(0, Math.max(1, n)).map((x) => Math.min(x, top)), sum = (w) => w.reduce((p, q) => p + q, 0);
+    let best = null; for (const first of most < 9 ? 'RL' : 'R') for (const last of goal.last || 'LR') for (let n = 2; n < 80; n++) { // n: steps before the one that closes; the foot behind starts, or the other one where there is a longest step; `last` closes
+      const c = (n % 2 > 0) === (first === 'R') ? 'R' : 'L'; if (c === last) continue; // the foot of step n is the one that stands while the other closes
+      const D = dist + E[c] - Z[first === 'R' ? 'L' : 'R']; let w = W(n), l = D / sum(w); if (l > most) { w = W(n, 0.92); l = D / sum(w); if (l * 0.92 > most) continue; } const e = Math.abs(Math.log(l / long)); if (!best || e < best.e) best = { e, n, l, c, last, w, first }; else if (l < long * 0.3) break; // from here on they are only shorter
     }
-    const { n, l, w } = best; this.long = l; put('R', Z.R, stand.R[0] * k, stand.R[2]); put('L', Z.L, stand.L[0] * k, stand.L[2]);
-    const side = (c) => (c === 'L' ? 1 : -1); let s = Z.L; for (let i = 0; i < n; i++) { const c = i % 2 ? 'L' : 'R', end = i === n - 1; s += l * w[i]; put(c, s, end ? goal[c][0] * k : side(c) * 0.074 * k, end ? goal[c][2] : side(c) * 0.13); }
+    const { n, l, w, first: one } = best, two = one === 'R' ? 'L' : 'R'; this.long = l; for (const c of [one, two]) put(c, Z[c], stand[c][0] * k, stand[c][2]);
+    const side = (c) => (c === 'L' ? 1 : -1); let s = Z[two]; for (let i = 0; i < n; i++) { const c = i % 2 ? two : one, end = i === n - 1; s += l * w[i]; put(c, s, end ? goal[c][0] * k : side(c) * 0.074 * k, end ? goal[c][2] : side(c) * 0.13); }
     { const c = best.last; put(c, dist + E[c], goal[c][0] * k, goal[c][2]); }
     // When: time goes with the length of the step, never in proportion.
     const T = (this.T = beat * Math.sqrt(l / long)), N = S.length - 1; let t = 0.42 + 0.72 * T; for (let j = 2; j <= N; j++) { const len = Math.abs(S[j].s - S[j - 1].s); S[j].len = len; S[j].a = clamp(len / (0.735 * k), 0, 1.15); if (j > 2) t += T * (0.58 + 0.42 * Math.min(1.1, len / l)); S[j].t = t; }
@@ -224,7 +224,7 @@ class Steps {
 
   /** The foot of side c at time t. */
   at(c, t) {
-    const { S, T, foot } = this, { boot } = this.r, o = foot[c]; let j = c === 'R' ? 0 : 1; while (j + 1 < S.length) { let i = j + 1; while (i < S.length && S[i].c !== c) i++; if (i < S.length && S[i].t <= t) j = i; else { o.next = i < S.length ? i : -1; break; } if (i + 1 >= S.length) { o.next = -1; break; } }
+    const { S, T, foot } = this, { boot } = this.r, o = foot[c]; let j = S[0].c === c ? 0 : 1; while (j + 1 < S.length) { let i = j + 1; while (i < S.length && S[i].c !== c) i++; if (i < S.length && S[i].t <= t) j = i; else { o.next = i < S.length ? i : -1; break; } if (i + 1 >= S.length) { o.next = -1; break; } }
     const q = S[o.on = j], n = o.next > 0 ? S[o.next] : null; // on: the footfall it stands on, or has left; next: the one it goes to
     const push = n ? clamp((n.s - q.s) / (1.47 * this.r.k), 0, 1.1) ** 0.6 : 0, land = q.a;
     const roll = (pitch, toe) => { // the point of the boot that touches the floor stays where it is: the heel, then the whole foot, then the toes

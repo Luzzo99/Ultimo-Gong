@@ -65,7 +65,7 @@ export const RingApp = {
   announce(who) {
     const c = this.card, f = this.foe, me = this.me, s = this.career.s, R = T.ring; if (c?.net) return; if (!who) return this.ui.calls('');
     if (who === 'p') return this.ui.calls('a', R.mine, me.name, me.online ? '' : me.key && me.key !== 'me' ? foe(me.key)?.record || '' : s.rec.w ? R.rec(s.rec.w, s.rec.ko) : s.fights ? '' : R.first);
-    const d = !c?.free && !c?.season && bossOf(c, f) && divisionOf(c ? c.stop.id : f.id); this.ui.calls('b', R.his, `${f.first} ${f.last}`.trim() || f.nick, d ? T.division.bossFight(T.division.names[d.id][2]) : f.record || '');
+    const d = !c?.free && !c?.season && bossOf(c, f) && divisionOf(c ? c.stop.id : f.id); this.ui.calls('b', R.his, `${f.first} ${f.last}`.trim() || f.nick, d ? T.division.bossFight(T.division.names[d.id][2]) : f.record || '', ...(this.grand && this.input.glass && (this.shows = (this.shows || 0) + 1) < 4 ? [T.skip] : [])); // a great evening lasts longer: the first few say that nobody has to wait
   },
 
   // ---- a boost ---------------------------------------------------------------------------------------------

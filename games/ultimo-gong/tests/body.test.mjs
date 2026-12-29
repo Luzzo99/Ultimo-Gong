@@ -15,7 +15,7 @@ const make = (id, o = {}) => new Fighter(id, { ...LOOKS[id], ...o }, { level: 1,
 test('a boxer is seven things to draw and his hair: both eyes are one, both boots are one, and only the lamp sees the light body that casts his shadow', () => {
   const f = make('metronomo'), all = f.group.children, eye = new THREE.Layers(), seen = all.filter((o) => o.layers.test(eye) && o.visible && o !== f.hair);
   assert.equal(f.eyes.count, 2); assert.equal(f.boots.length, 1); assert.equal(seen.length, 7, seen.map((o) => o.material.type).join()); assert.equal(all.filter((o) => !o.layers.test(eye)).length, 1);
-  assert.ok(f.shade.castShadow); assert.equal(f.shade.layers.mask, 1 << SHADE); assert.equal(f.body.castShadow, false); eye.enable(SHADE); assert.ok(f.shade.layers.test(eye));
+  assert.ok(f.shade.castShadow); assert.equal(f.shade.layers.mask, 1 << SHADE); assert.equal(f.body.castShadow, false); eye.enable(SHADE); assert.ok(f.shade.layers.test(eye)); assert.equal(f.shade.material.shadowSide, THREE.FrontSide, 'or the lamp shines through his arm on the fold under it');
   const p = f.boots[0].geometry.attributes.position, i = f.boots[0].geometry.index.array; let l = 0, r = 0; for (let k = 0; k < p.count; k++) if (p.getX(k) > 0) l++; else r++; assert.equal(l, r, 'a left one and a right one'); assert.equal(Math.max(...i), p.count - 1);
 });
 

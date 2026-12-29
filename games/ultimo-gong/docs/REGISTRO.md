@@ -151,7 +151,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   all'angolo l'inquadratura seguiva il respiro del pugile e la testa di Ada, e a 320x568 si allargava e si stringeva di 8 gradi mentre leggevi. Ora si
   sceglie una volta sola, quando comincia la pausa. Regole e risultati degli incontri invariati (486 incontri del computer finiscono uguali). Guardati in
   Chromium a 390x844: una grande serata dal manifesto al gong, due mosse speciali, una finale fino alla pagina del risultato; l'angolo anche a
-  320x568 e 844x390. **Mai visto su un telefono.** Prove: `tests/entrance.test.mjs`, `tests/signs.test.mjs`.
+  320x568 e 844x390. **Mai visto su un telefono.** Prove: `tests/entrance.test.mjs`, `tests/evening.test.mjs`, `tests/signs.test.mjs`, `tests/wires.test.mjs`, `tests/start.test.mjs`.
 - **Materiale per Google Play**: in `store/play` ci sono titolo, descrizioni e novità, in italiano e in inglese. Ogni numero che dicono, in cifre o in lettere, lo
   conta una prova dal codice, e quello che dipende da un interruttore sta tra parentesi quadre. [risposte.md](../store/play/risposte.md) ha
   le bozze delle risposte su età, dati, annunci e pubblico, ognuna con il posto del codice che la rende vera: le confermi tu.

@@ -26,6 +26,6 @@ export const RingPages = {
   /** One has been taken: the same row, as it is now. */
   lifted(m, list) { const e = this.root.querySelector('.lifts'); if (e) e.outerHTML = this.lifts(m, list); },
 
-  /** Who goes up to the ring: a for the player, b for the other one, '' for nobody any more. */
-  calls(side, where = '', name = '', line = '') { this.root?.querySelector('.calls')?.remove(); if (side) this.add(`<div class="calls ${side}" role="status" aria-live="polite"><small>${where}</small><b>${esc(name)}</b><span>${esc(line)}</span></div>`); },
+  /** Who goes up to the ring: a for the player, b for the other one, '' for nobody any more. more: what a touch does, under it. */
+  calls(side, where = '', name = '', line = '', more = '') { this.root?.querySelector('.calls')?.remove(); if (side) this.add(`<div class="calls ${side}"${more ? ` data-more="${esc(more)}"` : ''} role="status" aria-live="polite"><small>${where}</small><b>${esc(name)}</b><span>${esc(line)}</span></div>`); },
 };

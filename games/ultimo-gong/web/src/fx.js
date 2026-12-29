@@ -52,8 +52,9 @@ class Drops {
 const SIGNS = `float hs(float n){ return fract(sin(n * 91.7) * 4373.7); } float ns(float x){ float i = floor(x), f = fract(x); return mix(hs(i), hs(i + 1.0), f * f * (3.0 - 2.0 * f)); }
         float lance(vec2 q, float p, float s){ float t = q.y * 0.5 + 0.5, x = q.x, z = 1.0 - p, tip = 1.0 - 0.40 * z * z * z * z, tail = 0.9 * p * sqrt(p), b = smoothstep(tail, tail + 0.10, t) * (1.0 - smoothstep(tip - 0.10, tip, t)), w = mix(0.17, 0.05, t) * (1.0 - 0.6 * p), k = 1.5 * exp(-x * x / (w * w)) + 0.20 * exp(-x * x * 7.0) * max(0.0, 1.0 - x * x);
           for (int i = 0; i < 2; i++) { float o = (i == 0 ? 0.50 : -0.62) * (0.8 + 0.4 * hs(s * 9.0 + float(i))), d = x - o * (1.0 - 0.5 * t); k += 0.60 * exp(-d * d * 500.0) * smoothstep(tail + 0.05, tail + 0.30, t) * (1.0 - smoothstep(tip - 0.45, tip - 0.12, t + 0.15 * hs(s * 5.0 + float(i)))); } return b * k; }
-        float jet(vec2 q, float p, float s){ float t = clamp(q.y * 0.5 + 0.5, 0.0, 1.0), z = 1.0 - p, u = q.x / mix(0.30, 0.90, t), v = max(0.0, 1.0 - u * u), up = (1.0 - 0.55 * z * z * z) * (0.50 + 0.30 * exp(-u * u * 3.0) + 0.20 * ns(u * 9.0 + s * 17.0)), foot = p * (0.20 + 0.6 * p), n = 0.5 * ns(u * 7.0 + s * 37.0) + 0.5 * ns(u * 19.0 + s * 71.0 + t);
-          return v * v * smoothstep(foot, foot + 0.35, t) * (1.0 - smoothstep(up - 0.40, up, t)) * (0.12 + 0.35 * exp(-u * u * 7.0) + 2.2 * n * n * n); }
+        float jet(vec2 q, float p, float s){ float t = clamp(q.y * 0.5 + 0.5, 0.0, 1.0), z = 1.0 - p, u = q.x / mix(0.38, 1.0, t), v = max(0.0, 1.0 - u * u), up = 1.0 - 0.45 * z * z * z, foot = p * (0.10 + 0.75 * p), k = 0.16 * v * v * (1.0 - smoothstep(up - 0.7, up, t));
+          for (int i = 0; i < 9; i++) { float f = float(i), h = hs(s * 7.0 + f), o = (f - 4.0) * 0.215 + (h - 0.5) * 0.14, d = (u - o) * mix(0.8, 1.6, t), top = up * (0.60 + 0.38 * hs(s * 3.0 + f * 1.7)), w = 0.020 + 0.045 * h * h; k += (0.6 + 1.0 * h) * exp(-d * d / (w * w)) * (1.0 - smoothstep(top - 0.50, top, t)); }
+          return smoothstep(1.0, 0.86, abs(u)) * smoothstep(foot, foot + 0.30, t) * k; }
         float blade(vec2 q, float p, float s){ float r = length(q), z = 1.0 - p, u = (atan(q.y, q.x) + 0.12) / 2.95, go = 0.50 + 1.0 * (1.0 - z * z), m = clamp((u - go + 0.95) / 0.95, 0.0, 1.0), th = 0.55 * pow(max(0.0, sin(3.1416 * m)), 0.8) + 0.001, d = (0.95 - r) / th, n = ns(r * 26.0 + s * 9.0);
           return d < 0.0 ? 0.0 : smoothstep(0.0, 0.08, d) * (exp(-d * 2.0) + 0.9 * exp(-d * 16.0)) * m * (1.0 - smoothstep(0.94, 1.0, m)) * smoothstep(-0.02, 0.10, u) * (1.0 - smoothstep(0.90, 1.0, u)) * (0.75 + 2.0 * n * n); }
         float wave(vec2 q, float p, float s){ float r = length(q), z = 1.0 - p, R = 0.42 + 0.50 * (1.0 - z * z * sqrt(z)), d = r - R, w = mix(0.055, 0.025, p), n = ns(atan(q.y, q.x) * 4.0 + s * 13.0); n = n * n * (3.0 - 2.0 * n);
@@ -178,7 +179,7 @@ export class Fx {
   sign(q, at, dir, side, on, less = false) {
     const k = q.k * (less ? 0.6 : 1), H = Math.hypot(dir.x, dir.z) || 1, x = dir.x / H, z = dir.z / H, col = lamp(q.fx, (q.dull ? 0.6 : 2) * (less ? 0.6 : 1));
     if (q.way === 'straight') { const L = 0.75 * k, y = Math.max(-0.16, Math.min(0.05, dir.y)), n = Math.hypot(1, y); w.set(x / n, y / n, z / n); this.cards.sign(5, v.copy(at).addScaledVector(w, L), L, col, w, 0.060 * k, on, 0.30); }
-    else if (q.way === 'upper') { const L = 0.14 + 0.23 * k; this.cards.sign(6, v.set(on.x, on.y - 0.12 + L, on.z), L, col, w.set(0, 1, 0), 0.08 + 0.18 * k, on, 0.30); }
+    else if (q.way === 'upper') { const L = 0.26 + 0.12 * k; this.cards.sign(6, v.set(on.x, on.y - 0.40 + L, on.z), L, col, w.set(0, 1, 0), 0.16 + 0.16 * k, on, 0.30); } // from behind his neck, open over his head: threads that go by on both sides of it, and no flame on top
     else if (q.way === 'hook') this.cards.sign(7, v.set(on.x, at.y - 0.07, on.z), 0.48 * k, col, w.set(x, 0, z), side === 'L' ? 1 : -1, on, 0.30);
     else this.cards.sign(8, v.set(on.x + x * 0.10, at.y, on.z + z * 0.10), 0.30 + 0.40 * k, col, w.set(x, 0, z), 1, on, 0.32);
   }

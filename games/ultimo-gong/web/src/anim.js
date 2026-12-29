@@ -22,6 +22,7 @@ for (const s of 'LR') for (const [k, n, l] of [['foo', 3, -0.6], ['hee', 2, -0.6
 // A hook is a turn: nothing stops when the glove lands. How far ahead of it each part is, in fractions of the swing: the foot, the hips, the chest.
 const LEAD = LAG.map((l) => (l < -0.5 ? 0.36 : l < -0.15 ? 0.14 : 0));
 const SHOULDER = { L: [0.27, -0.07], R: [0.31, 0.08] }, BENT = 0.50; // m: where the shoulder is when a hook lands, forwards and out to its side, lead and rear; and how far from it the glove is, with the elbow at a right angle or a little more
+const LONG = 0.56; // m: how long the arm of a straight is when it lands, from the shoulder to the knuckles, if there is room for it: it is 0.65 altogether
 const SKULL = 0.135; // m: from the middle of a head to the middle of a glove that touches it
 /** From a through b (u = 1) to c (u = 1 + q), without slowing down in the middle. */
 const through = (u, q, a, b, c) => {
@@ -324,7 +325,7 @@ export class Animator {
     const t0 = hit - sd;
     const thru = !a.feint && (a.type === 'hook' || a.type === 'upper' || !!S.thruK);
     // Aim: it follows the target until the punch is sent; then the glove goes where it was sent, and meets what it finds there.
-    this.aimSide = c; if (fresh) { this.gone = false; this.met = null; }
+    this.aimSide = c; if (fresh) { this.gone = false; this.met = null; this.near = 0; }
     if (foe && !a.feint && (fresh || a.t < hit + (S.turn ? (a.missed ? 0 : 0.012) : 0.05))) { const over = !!MOVES[a.move]?.over;
       if (foe.spot) this.aimPos.copy(foe.spot); // a mitt, the bag, the gong
       else {
@@ -344,6 +345,10 @@ export class Animator {
         const down = a.type === 'upper' ? (covered ? -0.195 : -0.125 + 0.22 * up) : a.type === 'body' ? 0 : over ? 0.05 : S.turn ? -0.01 - clamp((at.y / this.rig.scale - 1.60) * 0.3, 0, 0.065) : -0.005; // a hook at a taller man goes to the jaw
         // -n,-co points back to the attacker; his left is (co, -n)
         this.aimPos.set(at.x - n * near * k + co * sideways * k, at.y + down * k, at.z - co * near * k - n * sideways * k);
+        if (!S.turn && a.type !== 'upper' && a.t < hit) { // from close by the step, and then the hips, leave his shoulder where the arm is still long: the glove stops on the face, and does not come out behind it
+          const k = this.rig.scale, dx = this.aimPos.x - this.base.x, dz = this.aimPos.z - this.base.z; this.rig.headOf(S.hitP, w, mid); const up = this.aimPos.y / k - mid.y, side = (dx * co - dz * n) * this.g / k - mid.x;
+          this.near = clamp((dx * n + dz * co) / k + (covered ? 0.10 : 0) - mid.z - 0.21 - Math.min(0.8 * (S.hitP[CH['han' + c] + 2] - 0.21), Math.sqrt(Math.max(0.34 * 0.34, LONG * LONG - side * side - up * up))) - S.step, -S.step - S.hitP[CH.pel + 2] - 0.06, 0);
+        }
         const sh = this.rig.p['arm' + (this.g > 0 ? c : c === 'L' ? 'R' : 'L')], room = (this.aimPos.x - sh.x) * n + (this.aimPos.z - sh.z) * co - 0.34 * this.rig.scale; // too close to stretch the arm: hit from where the fist can be
         if (room < 0) { this.aimPos.x -= n * room; this.aimPos.z -= co * room; }
       }
@@ -358,12 +363,12 @@ export class Animator {
     this.effort = Math.max(this.effort, a.t > t0 * 0.6 && a.t < hit + 0.1 ? 1 : 0.4);
     if (F) this.swing(T, a, S, c, load, a.feint ? -1 : (a.t - t0) / sd, (S.thruK ? 0.14 : 0.10) / sd, back, foe, met);
     else {
-    const over = a.t > hit ? outCubic((a.t - hit) / 0.13) : 0;
+    const over = a.t > hit ? outCubic((a.t - hit) / 0.13) : 0, less = Math.min(0, S.step + this.near);
     for (let i = 0; i < NCH; i++) {
-      const g = T[i];
+      const g = T[i], o = i === CH.pel + 2 ? less : 0;
       let x = g + (S.loadP[i] - g) * load;
-      if (strike > -1) { const k = clamp(strike - LAG[i] * (a.t < hit ? 1 : 0)); x += (S.hitP[i] - x) * (LAG[i] < 0 ? ss(k) : inQuad(k) * 0.6 + k * 0.4); }
-      if (over > 0 && thru) x += (S.thruP[i] - x) * over;
+      if (strike > -1) { const k = clamp(strike - LAG[i] * (a.t < hit ? 1 : 0)); x += (S.hitP[i] + o - x) * (LAG[i] < 0 ? ss(k) : inQuad(k) * 0.6 + k * 0.4); }
+      if (over > 0 && thru) x += (S.thruP[i] + o - x) * over;
       T[i] = x + (g - x) * back;
     }
     // Bend the path of the fist, then lock it onto the target.
@@ -376,7 +381,7 @@ export class Animator {
     }
     const inn = a.feint ? load * 0.25 : a.t < hit ? ss(F ? (a.t - t0 + 0.11) / (sd + 0.02) : (a.t - t0 + 0.09) / (sd + 0.09)) : 1 - back; // before a hook the step is made, then he turns on it
     this.slant = F ? this.aside * inn : 0;
-    return (S.step + (F ? this.near : 0)) * inn - (a.feint ? 0 : 0.045 * load * (1 - clamp(strike + 0.5)));
+    return Math.max(0, S.step + this.near) * inn - (a.feint ? 0 : 0.045 * load * (1 - clamp(strike + 0.5)));
   }
 
   /** A hook (S.turn: radius, degrees out to his side where it starts, where it lands, where it ends): the wind-up takes glove and elbow to the height of

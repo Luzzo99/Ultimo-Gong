@@ -39,6 +39,13 @@ test('the colours are few and pale, far from one another and from the lights of 
   assert.equal(new Set(Object.values(KIND)).size, 4); assert.ok(Object.values(KIND).every((k) => k > 4), 'and none is a ring or an arrow, that are his signals'); assert.ok(mine.every((h) => far(h, TINT.end) > 0.08));
 });
 
+test('who does not see red from green, or blue from yellow, tells apart any two colours that the same drawing can have', () => {
+  const D = { deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]], protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]], tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]] }; // Machado, Oliveira and Fernandes 2009, for light as it is
+  const lab = ([r, g, b]) => { const l = Math.cbrt(0.4122 * r + 0.5363 * g + 0.0514 * b), m = Math.cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b), s = Math.cbrt(0.0883 * r + 0.2817 * g + 0.63 * b); return [0.2105 * l + 0.7936 * m - 0.0041 * s, 1.978 * l - 2.4286 * m + 0.4506 * s, 0.0259 * l + 0.7828 * m - 0.8087 * s]; }, lit = (fx) => { const c = new THREE.Color(TINT[fx]), k = 0.7 / Math.sqrt(0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b); return [c.r, c.g, c.b].map((x) => Math.min(1, x * k)); }; // all of them are lamps of the same strength: see LAMP in fx.js
+  const on = {}; for (const id of [...ALL, ...ENDS]) for (const q of signsOf(id)) (on[q.way] ||= new Set()).add(q.fx === 'stun' ? 'daze' : q.fx); assert.ok(on.straight.size === 5);
+  for (const [name, M] of Object.entries(D)) for (const way in on) { const l = [...on[way]].map((fx) => [fx, lab(M.map((r) => Math.max(0, r.reduce((s, x, i) => s + x * lit(fx)[i], 0))))]); for (const [a, x] of l) for (const [b, y] of l) if (a < b) { const d = Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); assert.ok(d > 0.055, `${name}, ${way}: ${a} and ${b} are ${d.toFixed(3)} apart`); } }
+});
+
 test('in the ring: every blow that lands leaves its sign, in the air and on the gloves there is none', () => {
   for (const id of [...ALL, ...ENDS]) {
     const { B, ev } = thrown(id, 1.24), hits = ev.filter((e) => e.ev === 'hit' && e.by === 'p'), n = MOVES[id] ? MOVES[id].blows?.length || 1 : FINISHERS[id].beats.length, want = signsOf(id); assert.equal(hits.length, n, `${id} lands`); assert.deepEqual(B.seen.map((x) => [x.q.way, x.q.fx, x.q.k]), want.map((q) => [q.way, q.fx, q.k]), id); B.seen.forEach((x, i) => { assert.equal(x.card.kind, KIND[want[i].way], id); assert.equal(!!x.q.dull, !!(hits.at(i - want.length).graze || hits.at(i - want.length).guarded), id); });

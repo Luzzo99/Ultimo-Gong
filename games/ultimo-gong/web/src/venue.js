@@ -110,8 +110,8 @@ export class Boards {
   }
   line(q, s, x, y, size, color, w, align = 'center') { q.font = `${size}px ${FONT}`; q.textAlign = align; q.textBaseline = 'middle'; q.fillStyle = color; q.fillText(s, x, y, w); }
   title(q) { const L = this.look; this.back(q, L.a, L.b); this.line(q, 'OATH OF THE RING', PW / 2, PH * 0.44, 150, '#fff6e2', PW * 0.9); q.fillStyle = L.ink || '#ffc85a'; q.fillRect(PW * 0.2, PH * 0.66, PW * 0.6, 6); this.line(q, L.title, PW / 2, PH * 0.80, 74, L.ink || '#ffc85a', PW * 0.86); }
-  /** p, f: { name, sub, color, img }. */
-  pair(p, f) {
+  /** p, f: { name, sub, color, img }. now: on the wall at once. A hall that has seen a fight still shows how that one ended. */
+  pair(p, f, now = false) {
     this.draw(0, (q) => {
       this.back(q, p.color, f.color, 0.7);
       for (const [x, d] of [[0, p], [1, f]]) if (d.img) { const w = PW * 0.40, h = Math.min(PH * 1.15, (w * d.img.height) / d.img.width), W = (h * d.img.width) / d.img.height; q.save(); if (x) { q.translate(PW, 0); q.scale(-1, 1); } q.globalAlpha = 0.96; q.drawImage(d.img, 0, 0, d.img.width, d.img.height, -W * 0.04, PH - h * 0.86, W, h); q.restore(); }
@@ -119,7 +119,7 @@ export class Boards {
       this.line(q, 'VS', PW / 2, PH * 0.40, 170, this.look.ink || '#ffc85a', 200);
       this.line(q, p.name, PW * 0.24, PH * 0.85, 92, '#ffffff', PW * 0.44); this.line(q, f.name, PW * 0.76, PH * 0.85, 92, '#ffffff', PW * 0.44);
     });
-    this.p = p; this.f = f;
+    this.p = p; this.f = f; if (now) this.page = this.u.uPage.value = this.hold = 0;
   }
   /** Big words on the second page: the round, the count, the winner. */
   say(big, small, a = this.look.a, b = this.look.b, now = false) {

@@ -5,7 +5,7 @@ import { blow, FINISHERS, MOVES } from './specials.js';
 /** The family of a move: the way of the hand, or a series. */
 export const familyOf = (id) => (MOVES[id].blows ? 'blows' : MOVES[id].type);
 /** What it does, as a colour: pale ones, none of them near the lights of his gloves (LIGHT in fx.js), told apart also by who does not see red from green. end: a finishing move or the signature punch, the gold of the round button. */
-export const TINT = { daze: '#bba2fa', stun: '#bba2fa', shove: '#efe6d2', guard: '#dfe072', open: '#ff8cb0', breath: '#74d6d8', end: '#ffbf5a' };
+export const TINT = { daze: '#bba2fa', stun: '#bba2fa', shove: '#efe6d2', guard: '#bade94', open: '#ff8cb0', breath: '#74d6d8', end: '#ffbf5a' };
 /** How large: a move of one blow, a blow of a series, the last of a series (twice as wide), the end of a finishing move. */
 export const WIDE = { one: 1, some: 0.55, last: 1.1, end: 1.5 };
 

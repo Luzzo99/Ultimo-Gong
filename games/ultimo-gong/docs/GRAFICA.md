@@ -140,7 +140,8 @@ campione di una divisione. Il buio c'è solo la prima volta: se hai già combatt
 in un incontro libero o contro un amico. Un incontro ripreso dopo un'interruzione, lo sparring e la lezione cominciano come prima, senza ingresso.
 
 Chi sta fermo non ha tic: ogni pausa dura diversamente, lo stesso gesto non viene mai due volte di seguito (tranne il sì con la testa), ogni gesto
-dura almeno nove decimi di secondo e i piedi non si spostano. Lividi, tagli e sudore dell'incontro di prima restano addosso durante l'ingresso.
+dura almeno nove decimi di secondo e i piedi non si spostano. Ogni incontro comincia
+con il viso pulito: di quello di prima, in un torneo o in una stagione, resta solo la vita che manca.
 
 Costo: durante l'ingresso i disegni per immagine sono 46-50 e i triangoli 383.000-386.000, come durante l'incontro. Da quando il manifesto sparisce fino
 all'angolo non viene creato niente: programmi grafici, geometrie e immagini in memoria restano gli stessi, ed erano gli stessi anche prima. Il tempo di
@@ -149,9 +150,29 @@ un'immagine, misurato senza scheda grafica, non si distingue da quello di prima.
 Contro un amico l'ingresso dura uguale, e se uno dei due lo salta aspetta l'altro in guardia: provato con due pagine e il server su questo computer.
 Non provato: su un telefono vero e nel motore di Safari. L'angolo che si vede nel menu, con Ada e il pugile sullo sgabello, è rimasto com'era.
 
+Il 29 dicembre due controlli severi, immagine per immagine, hanno trovato altri difetti. Corretti:
+
+| | Si vedeva | Adesso |
+| --- | --- | --- |
+| **La camminata** | Tutti facevano cinque passi uguali. Con le gambe corte erano troppo lunghi: i fianchi scendevano e poi scattavano in su, anche di 11 cm | Il passo più lungo è l'82% della gamba. In tre immagini di fila nessuno dei 63 pugili sale più di 1,6 cm |
+| **La pelle molto scura sotto la lampada** | Una sagoma nera | La lampada è tanto più forte quanto meno luce la pelle restituisce |
+| **La pancia in guardia** | Un buco nero, dove guantoni e braccia fanno ombra | Da vicino arriva anche un po' di luce da tutto intorno. La sala resta buia |
+| **Sotto il braccio davanti** | Pezzetti di luce strappati: la lampada passava attraverso il braccio | L'ombra parte dal lato del corpo che la lampada vede. Vale in tutto il gioco |
+| **I due visi** | Guardavano dalla stessa parte | Uno guarda a destra e l'altro a sinistra. In orizzontale ognuno resta nella sua metà, fuori dalla scritta |
+| **Il grande schermo** | Il tuo nome dietro la testa dell'avversario | Il nome e i risultati di chi si vede |
+| **I guantoni alzati** | Le braccia salivano e le spalle no | Ogni spalla sale con il suo braccio |
+| **La fine** | La telecamera attraversava il vincitore. Ai punti, per un'immagine, lo sconfitto copriva tutto | Resta ferma sei decimi di secondo, poi stacca sul vincitore, che ha già le braccia alzate |
+| **Stoccata e Baionetta** | Il pugno finiva dietro la testa | Ogni diretto si ferma sul viso |
+| **COMBATTI!** | Copriva l'avversario per un secondo e mezzo, mentre tirava il primo pugno | Dura nove decimi e sta sopra le teste. In orizzontale sta ai loro piedi |
+| **All'angolo** | Ada aveva i colpitori della palestra | Ada ha le mani fasciate |
+| **Il telefono piccolo** | Il nome della mossa copriva il segno e la fronte | Una riga sola, tra le barre e le teste |
+
+Nelle prime tre grandi serate, da quando apri il gioco, una riga dice «Tocca per saltare».
+
 File: `web/src/entrance.js` (la camminata e le inquadrature), `still.js` (chi sta fermo), poche righe in `bout.js`, `acts.js`, `anim.js`, `poses.js`,
 `moments.js`, `arena.js`, `venue.js`, `app-ring.js` e `main.js`. Prove in `tests/entrance.test.mjs`: l'incontro vero, senza immagini, con il più piccolo
-contro il più grande, due mancini e due pugili qualunque, sera normale e grande serata.
+contro il più grande, due mancini e due pugili qualunque, sera normale e grande serata. Le correzioni del 29 dicembre sono in `tests/evening.test.mjs`; i fili che un'altra
+modifica potrebbe staccare, dal menu all'incontro, in `tests/wires.test.mjs` e `tests/start.test.mjs`.
 
 ### Che cosa non va ancora, o non si sa
 

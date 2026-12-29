@@ -487,9 +487,10 @@ export class Arena {
     const d = this.dim, u = this.set.material.uniforms;
     u.uDim.value = d; u.uGlow.value = 0.06 + 0.94 * d;
     const one = (this.one = Math.abs(this.oneTo - this.one) < 1e-3 ? this.oneTo : this.one + (this.oneTo - this.one) * (1 - Math.exp(-dt * (this.oneSpeed || 4)))); this.key.angle = 0.62 - 0.34 * one;
-    this.key.intensity = this.base.key * (d + (1 - d) * one); this.rimA.intensity = this.base.a * (0.10 + 0.9 * d); this.rimB.intensity = this.base.b * (0.22 + 0.78 * d); this.hemi.intensity = this.base.h * (0.04 + 0.96 * d);
-    if (this.scene) this.scene.environmentIntensity = 0.5 * (0.05 + 0.95 * d);
-    if (here === this) BOUNCE.value.copy(this.up).multiplyScalar(d);
+    const own = this.oneTo && focus?.fill ? focus : null, lit = Math.max(d, own ? one * own.fill : 0); // what the ring and whoever is in it get of the light all around: the hall keeps its dark
+    this.key.intensity = this.base.key * (d + (1 - d) * one) * (1 + (own ? one * own.more : 0)); this.rimA.intensity = this.base.a * (0.10 + 0.9 * lit); this.rimB.intensity = this.base.b * (0.22 + 0.78 * lit); this.hemi.intensity = this.base.h * (0.04 + 0.96 * lit);
+    if (this.scene) this.scene.environmentIntensity = 0.5 * (0.05 + 0.95 * lit);
+    if (here === this) BOUNCE.value.copy(this.up).multiplyScalar(lit);
     for (const g of this.glows) { const m = g.material; if (m.uniforms) { if (m.uniforms.uT) m.uniforms.uT.value = this.t; if (m.uniforms.uDim) m.uniforms.uDim.value = d; if (m.uniforms.uPx) m.uniforms.uPx.value = this.stage.sh; } else if (m.color && g.userData.power) m.color.setScalar(g.userData.power * (0.08 + 0.92 * d)); }
     this.wild = Math.max(0, (this.wild || 0) - dt * 0.35);
     this.beam.u.uT.value += dt * (1 + this.wild * 1.2); this.beam.u.uWild.value = this.wild; this.air.material.uniforms.uT.value = this.t;
@@ -497,7 +498,7 @@ export class Arena {
     if (this.boards) this.boards.update(dt, d);
     this.air.material.uniforms.uPx.value = this.stage.sh;
     if (this.crowd) { this.crowd.u.uDim.value = 0.06 + 0.94 * Math.max(d, 0.2 * one); this.crowd.faces(rigs); this.crowd.update(dt); }
-    if (Math.abs(side - this.side) > 1e-3) { this.side += Math.max(-dt * 2.4, Math.min(dt * 2.4, side - this.side)); this.place(); }
+    if (Math.abs(side - this.side) > 1e-3) { const by = focus?.side ? 2 : dt * 2.4; this.side += Math.max(-by, Math.min(by, side - this.side)); this.place(); } // the lamp of a show goes over with the cut
     this.rig.rotation.y = yaw; if (this.scene && !this.A.gym) this.scene.environmentRotation.y = yaw;
     if (focus) this.rig.position.set(focus.x, 0, focus.z);
     if (this.under && this.scene) this.under.step(this.scene);

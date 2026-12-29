@@ -140,6 +140,10 @@ test('minute after minute in each of the still poses: he lives, his feet stay wh
   }
 });
 
+test('on his feet he moves his weight from one leg to the other, and his hips go with it', () => {
+  for (const pose of ['rest', 'win', 'pose']) for (const id of ['p_nino', 'talpa', 'specchio']) { const X = []; waits(id, pose, 40, { each: (t, a) => { if (t < 1) return; const y = a.base.yaw, P = a.rig.p.pelvis; X.push((P.x - a.base.x) * Math.cos(y) - (P.z - a.base.z) * Math.sin(y)); } }); const d = (Math.max(...X) - Math.min(...X)) * 100; assert.ok(d > 5 && d < 22, `${id}, ${pose}: ${d.toFixed(1)} cm from side to side`); }
+});
+
 test('on the stool he turns to whoever speaks to him, and the more tired he is the deeper he breathes', () => {
   let said = 0, turns = 0, wait = null; const at = (a, c) => { const H = a.rig.anchor.head, h = c.rig.anchor.head; return Math.abs(wrap(headYaw(a.rig) - Math.atan2(h.x - H.x, h.z - H.z))); };
   for (const seed of [3, 8]) { let n = 0; waits('p_nino', 'sit', 180, { seed, each: (t, a, S, c) => { if (c.still.said !== n) { n = c.still.said; said++; wait = t + 1.6; } if (wait !== null && t > wait) { wait = null; if (S.see === 'heed' && at(a, c) < 40) turns++; } } }); }

@@ -6,11 +6,14 @@ import { dice, glide, hump, lerp, mix, NOFEET, part, put, REST, Steps, turn, UP,
 import { clamp, smooth as ss } from './moves.js';
 import { make } from './poses.js';
 
-const PI = Math.PI, NEVER = 1e9, CORNER = 2.42; // metres from the middle, on both sides: the place of the stool
+const PI = Math.PI, NEVER = 1e9, CORNER = 2.28; // metres from the middle, on both sides: a foot out of the place of the stool
 const BEND = 0.52, TAIL = 0.34; // how much of the last turn is already in the line he walks on (radians); how far from its end that is straight again (metres on a body of 1.80 m)
+const FILL = 0.5; // of the light that comes from all around in a fight, how much finds him when the lens is near: without it what his own arms shade is a hole in him
+const TONE = 0.10; // how much of its light a lamp must get back from a face for a phone to show it by day: for a skin that gives back less the lamp is stronger by as much
+const STRIDE = 0.82; // his longest step, in lengths of his leg: with a longer one the hips sink between the two feet and spring up again when the one behind leaves the floor
 const BODY = [...NOFEET, ...part(['pel', 3])], HEELS = part(['heeL', 2], ['heeR', 2]), t1 = V(), t2 = V();
-/** Both gloves over his head, for the people: close enough together for a phone held upright. */
-const GREET = make(UP, { spn: [-0.07, 0, 0], hed: [-0.12, 0.08, 0.03], claL: [0.30, 0.02], hanL: [0.30, 0.60, 0.12], dirL: [-0.08, 1, 0.06], dorL: [0.75, 0, -0.65], polL: [1, -0.35, 0.25], claR: [0.28, 0.02], hanR: [-0.32, 0.57, 0.08], dirR: [0.08, 1, 0.04], dorR: [-0.75, 0, -0.65], polR: [-1, -0.4, 0.25] });
+/** Both gloves over his head, for the people: close enough together for a phone held upright; the upper arms not far over the level of the shoulders, which go up with them, or they would seem stuck on beside his neck. */
+const GREET = make(UP, { spn: [-0.07, 0, 0], hed: [-0.12, 0.08, 0.03], claL: [0.42, 0.02], hanL: [0.36, 0.47, 0.20], dirL: [-0.08, 1, 0.06], dorL: [0.75, 0, -0.65], polL: [1, -0.35, 0.25], claR: [0.39, 0.02], hanR: [-0.37, 0.44, 0.17], dirR: [0.08, 1, 0.04], dorR: [-0.75, 0, -0.65], polR: [-1, -0.4, 0.25] });
 
 /** A line on the floor from one point to another that bends towards the way he has to face at the end: people do not walk straight to a place and then turn round on it.
  *  s: metres along it; before its beginning and after its end it goes on straight. */
@@ -40,8 +43,8 @@ export class Entry extends Walk {
   route() {
     const { r, spot, opt } = this, { a, g, k } = r, W = (this.W = new Way(spot.from, spot.to, BEND, TAIL * k)), d = turn(spot.to.yaw - W.end) * g, c = Math.cos(d), n = Math.sin(d), goal = { hip: 0, last: d < -0.2 ? 'R' : '' }; a.hold = null;
     for (const f of 'LR') { const q = a.ideal(g > 0 ? f : f === 'L' ? 'R' : 'L', 0, 0, 0), x = (q.x * g) / k, z = q.z / k; goal[f] = [x * c + z * n, z * c - x * n, q.yaw * g + d]; } // where the footwork of a fight would put them, seen from the line
-    this.rest = turn(spot.to.yaw - W.end); this.yaw = W.a; this.at = [spot.from.x, spot.from.z]; const S = (this.S ||= new Steps(r)); let pace = opt.pace || 1;
-    if (opt.by) { let best = 9; for (let p = 0.80; p < 1.75; p += 0.025) { S.plan(W.length, p, REST, goal, true); const e = Math.abs(S.settle - this.lead() - opt.by); if (e < best) { best = e; pace = p; } } } S.plan(W.length, pace, REST, goal);
+    this.rest = turn(spot.to.yaw - W.end); this.yaw = W.a; this.at = [spot.from.x, spot.from.z]; const S = (this.S ||= new Steps(r)), most = STRIDE * (r.rig.len.thighL + r.rig.len.shinL), key = `${W.length.toFixed(3)} ${opt.by}`, known = (this.known ||= new Map()); let pace = known.get(key) || opt.pace || 1; // the search is long: what the rehearsal has found is found
+    if (opt.by && !known.has(key)) { let best = 9; for (let p = 0.80; p < 1.75; p += 0.025) { S.plan(W.length, p, REST, goal, true, most); const e = Math.abs(S.settle - this.lead() - opt.by); if (e < best) { best = e; pace = p; } } known.set(key, pace); } S.plan(W.length, pace, REST, goal, false, most);
   }
   /** Seconds of the walk that are over in the first picture: he is about to lift his foot. */
   lead() { return Math.max(0, this.S.S[0].off - 0.14); }
@@ -83,8 +86,8 @@ export class Entry extends Walk {
   stay(q, o, out) { const { W, r } = this, y = W.yaw(q.s), n = Math.sin(y), c = Math.cos(y), l = (o.x - q.x) * r.g, f = o.s - q.s; W.at(q.s, q.x * r.g, t1); out.x = t1.x + n * f + c * l; out.z = t1.z + c * f - n * l; return y; }
   /** Gives him back at his place. cut: the picture changes too, he is in his guard at once; else the fight goes on from the pose of now, and nobody sees where the walk has ended. */
   end(cut = false) {
-    if (!this.live) return; const { a } = this.r, { x, z, yaw } = this.spot.to, { calm, idle } = a, pre = a.pre.slice(), pv = a.pv.slice(); for (const i of HEELS) { pre[i] = a.P[i]; pv[i] = 0; } super.end(); a.place(x, z, yaw);
-    if (!cut) { a.pre.set(pre); a.pv.set(pv); a.key = ''; a.calm = calm; a.idle = idle; }
+    if (!this.live) return; const { a, f, now, lid } = this.r, { x, z, yaw } = this.spot.to, { calm, idle } = a, pre = a.pre.slice(), pv = a.pv.slice(), gx = f.gaze.x, gy = f.gaze.y; for (const i of HEELS) { pre[i] = a.P[i]; pv[i] = 0; } super.end(); a.place(x, z, yaw);
+    if (!cut) { a.pre.set(pre); a.pv.set(pv); a.key = ''; a.calm = calm; a.idle = idle; f.gaze.x = gx; f.gaze.y = gy; f.set('effort', now.effort); a.blink = (1 - ss((lid - 0.10) / 0.13)) / 1.3; f.set('blink', Math.max(now.lid, a.blink * 1.3)); } // he is seen from near: the eyes too stay where they were, and lids that were coming up go on doing it
   }
 }
 /** What he does with his arms on the way. at(x): the moment when he has done that part of it. */
@@ -102,12 +105,12 @@ export class Entrance {
     this.on = on; this.rnd = dice(seed * 4211 + 9); this.big = false; this.ready = NIGHT.ready; this.lamp = null; this.p = this.man('p', P, seed); this.f = this.man('f', F, seed + 17);
   }
   man(who, A, seed) { const act = new Entry({ A, seed, on: (what) => this.on({ who, what }) }); act.r.marks(); return act; }
-  /** Once under the poster, because the first time is the slow one. gap: how far apart they are going to stand. */
-  rehearse(gap) { this.start({ p: { x: 0, z: gap / 2, yaw: PI }, f: { x: 0, z: -gap / 2, yaw: 0 } }); this.end(); }
+  /** Once under the poster, because the first time is the slow one: a great evening, and one like any other. gap: how far apart they are going to stand. */
+  rehearse(gap) { for (const big of [true, false]) { this.start({ p: { x: 0, z: gap / 2, yaw: PI }, f: { x: 0, z: -gap / 2, yaw: 0 } }, big); this.end(); } }
   /** at: { p, f }, the places of the rules, { x, z, yaw }. */
   start(at, big = false) {
     const L = big ? ['bare', 'roll'] : ['bare', 'knock', 'roll'], how = () => L.splice(Math.floor(this.rnd() * L.length), 1)[0], way = big ? { f: { wait: 0.35, by: 3.05 }, p: { wait: BIG.p + 0.05, by: 2.75, up: 1.9 } } : { p: { by: NIGHT.fly - 0.05 }, f: { by: NIGHT.fly - 0.15 } };
-    this.big = big; this.ready = (big ? BIG : NIGHT).ready; this.lamp = big ? { x: 0, z: 0, yaw: 0 } : null;
+    this.big = big; this.ready = (big ? BIG : NIGHT).ready; this.lamp = big ? { x: 0, z: 0, yaw: 0, side: 1, fill: 0, more: 0 } : null;
     for (const who of 'pf') { const act = this[who], other = this[who === 'p' ? 'f' : 'p'].r.rig, c = who === 'p' ? CORNER : -CORNER; act.spot = { from: { x: c, z: c }, to: at[who] }; act.opt = { how: how(), eye: () => other.anchor.head, ...way[who] }; act.start(); }
   }
   /** The eye, t seconds into the show; w: 0 a tall screen, 1 a wide one. Returns the name of the shot. */
@@ -123,15 +126,17 @@ export class Entrance {
   walk(who, q, w, e) {
     const act = this[who], m = who === 'p' ? 1 : -1, { a, k, g } = act.r, B = a.base, { from, to } = act.spot, up = !!act.opt.up, n = Math.sin(to.yaw), c = Math.cos(to.yaw), u = ss((q - 0.04) / 0.80), v = ss((q - 0.34) / 0.50), x = -g * (up ? 0.95 : 0.80), d = up ? 2.5 : 2.15, s = 1 - 2.95 / Math.hypot(from.x, from.z);
     t1.set(lerp(from.x * s, to.x + x * c + d * n, u), lerp(0.62, up ? 0.60 : 1.42 * k, v), lerp(from.z * s, to.z - x * n + d * c, u)); const dx = B.x - t1.x, dz = B.z - t1.z, o = (-m * w * lerp(0.55, up ? 0.45 : 0.36, u) + (up ? 0 : g * 0.10 * v)) / Math.hypot(dx, dz);
-    t2.set(B.x - dz * o, lerp(lerp(0.96, 1.06, w), up ? lerp(1.40, 1.50, w) : 1.32, v) * k, B.z + dx * o); e.aim(t1, t2, lerp(lerp(48, 44, w), up ? lerp(50, 42, w) : lerp(42, 33, w), v)); this.light(B); return 'walk ' + who;
+    t2.set(B.x - dz * o, lerp(lerp(0.96, 1.06, w), up ? lerp(1.40, 1.50, w) : 1.32, v) * k, B.z + dx * o); e.aim(t1, t2, lerp(lerp(48, 44, w), up ? lerp(50, 42, w) : lerp(42, 33, w), v)); this.light(act.r, v); return 'walk ' + who;
   }
-  /** A face from near, over his gloves and from the side of the rear one: from the other the lead glove would be in the way. */
+  /** A face from near, over his gloves and from the side of the rear one: from the other the lead glove would be in the way. The second face is seen from the same side of the ring as the first, or two who look at each
+   *  other would both look the same way: if that is the side of his lead glove, less from the side and more from above. On a wide screen each keeps to his half, where the name of the other one is not. */
   face(who, q, w, e) {
-    const act = this[who], { r } = act, h = r.rig.anchor.head, y = act.spot.to.yaw, n = Math.sin(y), c = Math.cos(y), x = -r.g * lerp(0.62, 0.30, q), d = lerp(1.75, 1.45, q); t1.set(h.x + x * c + d * n, h.y + lerp(-0.03, 0.02, q), h.z - x * n + d * c); t2.set(h.x, h.y - lerp(0.15, 0.10, w), h.z); e.aim(t1, t2, lerp(38, 30, w));
-    if (this.big) this.light(r.a.base); return 'face ' + who;
+    const act = this[who], { r } = act, h = r.rig.anchor.head, y = act.spot.to.yaw, n = Math.sin(y), c = Math.cos(y), s = who === 'p' ? this.f.r.g : -r.g, lead = s === r.g, x = s * lerp(lead ? 0.50 : 0.62, 0.30, q), d = lerp(1.75, 1.45, q); t1.set(h.x + x * c + d * n, h.y + lerp(-0.03, 0.02, q) + (lead ? 0.10 : 0), h.z - x * n + d * c); const dx = h.x - t1.x, dz = h.z - t1.z, o = ((who === 'p' ? -0.16 : 0.16) * w) / Math.hypot(dx, dz); t2.set(h.x - dz * o, h.y - lerp(0.15, 0.10, w), h.z + dx * o); e.aim(t1, t2, lerp(38, 30, w));
+    if (this.big) this.light(r, 1, -s); return 'face ' + who;
   }
-  /** The lamp is on him, from over the shoulder of the camera. */
-  light(B) { const L = this.lamp; L.x = B.x; L.z = B.z; L.yaw = Math.atan2(t1.x - B.x, t1.z - B.z); }
+  /** The lamp is on him, from over the shoulder of the camera. near: how near the lens is, 0 to 1; side: over which shoulder, 1 the right one: where his face looks. A very dark skin gives back a tenth of
+   *  what a light one does: near the lens it gets a stronger lamp, and more of what comes from all around. */
+  light(r, near, side = 1) { const L = this.lamp, B = r.a.base, s = r.f.skinMat.userData.u.uSkin?.value, dim = s ? Math.max(0, TONE / (0.2126 * s.x ** 2.2 + 0.7152 * s.y ** 2.2 + 0.0722 * s.z ** 2.2) - 1) : 0; L.x = B.x; L.z = B.z; L.yaw = Math.atan2(t1.x - B.x, t1.z - B.z); L.side = side; L.fill = (FILL + 0.1 * dim) * near; L.more = dim * near; }
   /** One picture of whoever is still led by his act. False: he has arrived, and the fight has him. */
   leads(an, dt) { const act = this.p.r.a === an ? this.p : this.f; if (!act.live) return false; act.step(dt); if (act.done) act.end(); return true; }
   led(an) { return this.p.live && this.p.r.a === an ? true : this.f.live && this.f.r.a === an; }

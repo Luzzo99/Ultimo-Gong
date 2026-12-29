@@ -47,8 +47,8 @@ export const POSE = {
   kneel: raw(READY, { pel: [0, -0.50, 0.02], pelR: [0.55, -0.35, 0], spn: [0.65, 0.05, 0], hed: [0.35, 0, 0], claL: [0, 0.3], claR: [0, 0.3],
     hanL: [0.20, -0.46, 0.30], dirL: [0, -0.7, 0.7], dorL: [0, 0.7, 0.7], polL: [0.6, 0.2, -0.6], hanR: [-0.20, -0.46, 0.28], dirR: [0, -0.7, 0.7], dorR: [0, 0.7, 0.7], polR: [-0.6, 0.2, -0.6], heeR: [1.1, 0] }),
   // The winner: first both arms up to the crowd, then one glove to the lamps. The weight on one leg, the shoulders turned and never level.
-  roar: raw(READY, { pel: [-0.02, -0.02, 0], pelR: [-0.02, -0.34, 0.05], spn: [-0.08, -0.04, -0.10], hed: [-0.16, 0.14, 0.05], claL: [0.26, 0.04], claR: [0.18, 0],
-    hanL: [0.45, 0.50, 0.15], dirL: [-0.10, 1, 0.10], dorL: [1, 0, -0.6], polL: [1, -0.5, 0], hanR: [-0.47, 0.43, -0.02], dirR: [0.10, 1, 0.02], dorR: [-1, 0, -0.6], polR: [-1, -0.7, 0.1], heeR: [0.25, 0], fooL: [0.02, -0.12, 0.3], fooR: [-0.02, 0.12, 0.55] }),
+  roar: raw(READY, { pel: [-0.02, -0.02, 0], pelR: [-0.02, -0.34, 0.05], spn: [-0.08, -0.04, -0.10], hed: [-0.16, 0.14, 0.05], claL: [0.50, 0.04], claR: [0.28, 0],
+    hanL: [0.45, 0.45, 0.20], dirL: [-0.10, 1, 0.10], dorL: [1, 0, -0.6], polL: [1, -0.5, 0], hanR: [-0.47, 0.38, 0.04], dirR: [0.10, 1, 0.02], dorR: [-1, 0, -0.6], polR: [-1, -0.7, 0.1], heeR: [0.25, 0], fooL: [0.02, -0.12, 0.3], fooR: [-0.02, 0.12, 0.55] }),
   win: raw(READY, { pel: [-0.03, -0.02, 0], pelR: [-0.02, -0.40, 0.06], spn: [-0.07, -0.06, -0.16], hed: [-0.12, 0.20, 0.04], claL: [-0.10, 0.04], claR: [0.34, 0.02],
     hanL: [0.35, -0.22, 0.26], dirL: [-0.15, 0.40, 0.90], dorL: [1, 0, 0.3], polL: [1, -0.8, -0.3], hanR: [-0.30, 0.60, 0.06], dirR: [-0.06, 1, 0.05], dorR: [-1, 0, -0.6], polR: [-1, -0.3, 0.1], heeR: [0.30, 0], fooL: [0.02, -0.12, 0.3], fooR: [-0.02, 0.12, 0.55] }),
   sit: raw(READY, { pel: [0, -0.42, 0], pelR: [-0.08, 0, 0], spn: [0.18, 0, 0], hed: [0.0, 0, 0], claL: [0, 0.1], claR: [0, 0.1], heeR: [0, 0], heeL: [0, 0], fooL: [0.075, 0.16, 0.62], fooR: [-0.055, 0.60, 0.65],
@@ -110,7 +110,7 @@ export const STRIKE = {
   // Stoccata: from out of reach, off the back foot, the body in one line from the heel to the knuckles.
   stoccataR: { step: 0.44, arc: [-0.01, 0.01, 0], thruK: true,
     load: { pel: [0, -0.15, -0.17], pelR: [-0.04, -0.92, 0], spn: [0.10, -0.24, 0.05], hed: [0.10, 0, 0], hanR: [-0.16, 0.06, 0.12], dirR: [0.05, 0.35, 0.93], polR: [-0.5, -1, -0.4], hanL: [0.12, 0.12, 0.44], heeR: [0.10, 0], heeL: [0.35, 0] },
-    hit: { pel: [0.03, -0.150, 0.24], pelR: [0.26, 0.28, 0], spn: [0.32, 0.58, -0.03], hed: [0.10, 0, -0.08], claR: [0.30, 0.66], hanR: [0.0, 0.11, 0.88], dirR: [0, 0.0, 1], dorR: [-0.05, 1, 0], polR: [-0.65, -0.9, 0], hanL: [0.17, 0.02, 0.10], dirL: [-0.1, 0.75, 0.5], polL: [0.6, -0.9, -0.5], heeR: [1.20, 0], fooR: [0.02, -0.14, 0.60], fooL: [0, 0.08, 0] },
+    hit: { pel: [0.03, -0.150, 0.24], pelR: [0.26, 0.28, 0], spn: [0.32, 0.58, -0.03], hed: [0.10, 0, -0.08], claR: [0.30, 0.66], hanR: [0.0, 0.11, 0.88], dirR: [0, 0.0, 1], dorR: [-0.05, 1, 0], polR: [-0.65, -0.9, 0], hanL: [0.17, 0.02, 0.10], dirL: [-0.1, 0.75, 0.5], polL: [0.6, -0.9, -0.5], heeR: [1.20, 0], fooR: [0.02, 0.08, 0.60], fooL: [0, 0.08, 0] },
     thru: { pelR: [0.30, 0.38, 0], spn: [0.38, 0.68, -0.03] } },
   // Mannaia: the arm goes up behind the ear and comes down over the gloves like something falling.
   mannaiaR: { step: 0.28, arc: [-0.12, 0.30, 0.02], thruK: true,
