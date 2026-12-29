@@ -164,8 +164,8 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   **Nessuno li ha ancora ascoltati.** Prove: `tests/calls.test.mjs`, `tests/sound.test.mjs`.
 - **Suoni: cinque difetti trovati con le misure, e corretti**. Nessun suono nuovo.
   - Il cuore di chi ha poca vita si sente anche dal telefono senza cuffie. Quasi tutto quel battito stava sotto i 200 hertz, che un altoparlante piccolo non
-    fa; adesso ha anche i suoi armonici, più acuti. Dal telefono esce 10 decibel più forte. In cuffia ha la stessa forza, ma è un po' più chiaro. Nella ripresa
-    più calda la musica lo può ancora coprire.
+    fa; adesso ha anche i suoi armonici, più acuti. Dal telefono esce circa 10 decibel più forte: da 5 a 15, secondo quanto l'altoparlante taglia i bassi. In
+    cuffia ha la stessa forza, ma è un po' più chiaro. Nella ripresa più calda la musica lo può ancora coprire.
   - Altri dodici suoni erano tagliati mentre suonavano ancora, e «Hai perso» finiva con uno scatto. Tra questi la campana, il gong, la vittoria, la schivata
     perfetta, la caduta. Adesso si spengono da soli. Fino al punto in cui cominciano a spegnersi sono identici a prima, campione per campione.
   - Una mossa speciale che arriva ha il suo lato e la sala intorno, come ogni altro colpo; quello che tira l'altro viene dal lato opposto.
