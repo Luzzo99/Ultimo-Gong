@@ -67,7 +67,8 @@ fi
 if [ "$expect" = game ] && [ -z "$memory" ]; then
   if [ $whole != 0 ] && [ -s out/mute.txt ]; then echo "::warning::The shrunk app has not been tried: the test before it was left in the middle, and the phone with it"; echo "versione accorciata | non aperta, la prova prima di lei è rimasta a metà" >> out/numbers.txt
   elif [ $SECONDS -lt 1500 ]; then left=$((2500 - SECONDS)); LIMIT=$left timeout $left bash ci/proof.sh; shrunk=$?; [ $shrunk != 124 ] || echo "::error::The shrunk app was stopped after $left s"
-    [ $shrunk = 0 ] || [ $SECONDS -ge 2200 ] || ! kill -0 $phone 2> /dev/null || bash ci/card.sh draws 180 || { looked; blame "la scheda grafica finta si è fermata" "Era aperta la versione accorciata. In quel momento: $card"; }
+    how=; if [ $shrunk != 0 ]; then if ! kill -0 $phone 2> /dev/null; then how="il telefono finto si è chiuso da solo"; elif [ $SECONDS -lt 2200 ] && ! bash ci/card.sh draws 180; then how="la scheda grafica finta si è fermata"; fi; fi
+    [ -z "$how" ] || { looked; blame "$how" "Era aperta la versione accorciata. In quel momento: $card"; }
   else echo "::warning::No time was left to open the shrunk app: it has not been tried"; echo "versione accorciata | non aperta, è mancato il tempo" >> out/numbers.txt; fi
 fi
 if [ "$expect" = game ] && [ -n "${SPENT:-}" ]; then
@@ -75,5 +76,6 @@ if [ "$expect" = game ] && [ -n "${SPENT:-}" ]; then
   blame "$how" "Su un altro telefono finto la stessa prova $([ $whole = 0 ] && echo "è arrivata in fondo" || echo "non è andata bene")"; whole=1
 fi
 [ $whole = 0 ] && [ $shrunk = 0 ] && exit
-kill -0 $phone 2> /dev/null || say "it closed by itself in the middle of a test: what has failed there says nothing of the app. It wrote: $(grep -iE 'error|fatal|panic' "$(ls -t log/emulator-*.txt | head -1)" | tail -1)"
+# Under the game it has been said above what that means. Elsewhere there is nothing of ours to be drawn, or there has been a second go.
+kill -0 $phone 2> /dev/null || { it="It wrote: $(grep -iE 'error|fatal|panic' "$(ls -t log/emulator-*.txt | head -1)" | tail -1)"; [ "$expect" = game ] || say "it closed by itself in the middle of a test: what has failed there says nothing of the app. $it"; echo "::warning::Emulator, API $api: in the end it was not there any more, it had closed by itself. ${it//%/%25}"; }
 exit 1
