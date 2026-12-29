@@ -230,7 +230,7 @@ Dal 29 dicembre, con il tuo sì, la carriera nuova si prova a un indirizzo a par
     Una carriera che non si riesce più a leggere resta da parte, e il gioco lo dice. Se sul telefono non c'è più posto per salvare, lo dicono anche le app.
   - Chi apriva un'app la prima volta senza rete restava senza video finché non la chiudeva e la riapriva: adesso la domanda sugli annunci arriva quando la rete torna, mai durante un incontro.
   - Parole che dicevano una cosa non vera: quanto è duro chi ti aspetta nel mondo, quali incontri ridanno le sedute in palestra, su quali colpi vale l'adrenalina, che cosa dà il video dopo un incontro,
-    un consiglio di Ada su un comando che non c'è più. E due cose che non si dicevano: quanto costa in carriera una mossa della Vetrina, e, dopo tre sconfitte con lo stesso avversario, che c'è la difficoltà «Morbida».
+    due consigli di Ada su un comando che non c'è più. E due cose che non si dicevano: quanto costa in carriera una mossa della Vetrina, e, dopo tre sconfitte con lo stesso avversario, che c'è la difficoltà «Morbida».
   - Le pagine della legge dicono quello che il gioco fa: che a Google arriva se chi gioca ha da 14 a 17 anni, che codice danno le statistiche a ogni installazione, che cosa finisce nella copia del telefono. Con i conti
     spenti, dentro le app, non parlano di profilo online e di rimborsi.
 
