@@ -49,6 +49,7 @@ class Outside: XCTestCase {
         let start = Date(), there = heard(word, what, within: seconds, after: act), took = Int(Date().timeIntervalSince(start))
         if !there {
             picture("mai-\(word.components(separatedBy: ".").last ?? word)")
+            if Date() >= end { continueAfterFailure = false } // the test stops here: it would wait for nothing any more, and among the things that it would still ask the phone for there are some that nobody can interrupt
             XCTFail("\(what): the page has not said \(word) after \(took) s\(Date() < end ? "" : ", and the minutes of this test are over"). \(missing())")
         }
         return there
@@ -81,7 +82,7 @@ class Outside: XCTestCase {
         still(what)
         if afterwards { return step(way, what, within: 240) }
         if heard("done.\(way)", what, within: 120, after: { tell(way) }) { return true }
-        XCUIDevice.shared.orientation = way == "lay" ? .landscapeLeft : .portrait
+        if Date() < end { XCUIDevice.shared.orientation = way == "lay" ? .landscapeLeft : .portrait }
         return step(way, "\(what), the whole phone", within: 60)
     }
 

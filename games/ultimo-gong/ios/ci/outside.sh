@@ -33,8 +33,8 @@ close() {
 again() { local start=$SECONDS; within 120 xcrun simctl shutdown "$PHONE"; within 420 xcrun simctl bootstatus "$PHONE" -b > /dev/null; echo "The simulator has been switched off and on again: $((SECONDS - start)) s."; }
 if [ "$part" = off ]; then within 60 xcrun simctl shutdown all; exit 0; fi # no longer than that: a job that is cut has five minutes for all that is left
 # The island is not in the pictures that a test takes of the screen, it is in those that the Mac takes of the phone: the test asks for one with a file, «name.ask», and the file goes away when the picture is there.
-# And once a minute it writes who is using the processor, in PART-busy.txt: of a test that hangs it is what one wants to know, and afterwards nobody can say it any more.
-load() { echo "$(date +%T) $(sysctl -n vm.swapusage 2> /dev/null | sed -E 's/.*used = ([^ ]+).*/swap \1, /')$(ps -A -r -o %cpu= -o comm= 2> /dev/null | head -6 | sed -E 's#^ *([0-9.]+) +(.*/)?(.*)$#\3 \1%#' | awk '{ printf "%s%s", (NR > 1 ? ", " : ""), $0 }')"; }
+# And once a minute it writes who is using the processor, in PART-busy.txt, with what is on the disk in place of the memory and what is free there: of a test that hangs it is what one wants to know, and afterwards nobody can say it any more.
+load() { echo "$(date +%T) $(sysctl -n vm.swapusage 2> /dev/null | sed -E 's/.*used = ([^ ]+).*/swap \1, /')$(df -k "$out" | awk 'NR == 2 { printf "%d GB free, ", $4 / 1048576 }')$(ps -A -r -o %cpu= -o comm= 2> /dev/null | head -6 | sed -E 's#^ *([0-9.]+) +(.*/)?(.*)$#\3 \1%#' | awk '{ printf "%s%s", (NR > 1 ? ", " : ""), $0 }')"; }
 watch() {
   local ask k=0
   while sleep 1; do

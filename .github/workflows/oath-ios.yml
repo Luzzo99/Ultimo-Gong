@@ -138,7 +138,10 @@ jobs:
       - name: The pretended iPhone plays
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 54
-        run: bash ios/ci/outside.sh play PlayTests/testPlays 52
+        run: |
+          bash ios/ci/outside.sh play PlayTests/testPlays 52 || bad=$?
+          bash ios/ci/outside.sh off || true # what comes next has to do with the Mac alone: with one of them on, still drawing, once even the pictures could not be sent
+          exit ${bad:-0}
 
       # What has been photographed leaves this Mac now, before the long steps: once it was taken away from us while it was sending the pictures, and nothing was left of an hour and a quarter. The end sends everything again, and the pictures are then taken from there.
       - name: The photographs so far
