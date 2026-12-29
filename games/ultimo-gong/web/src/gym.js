@@ -18,6 +18,7 @@ import { Follow, frame, hand } from './camera.js';
 import { ahead } from './feet.js';
 import { DODGE, isDodge, turnOf } from './moves.js';
 import { hasteOf, newPair, watch } from './pair.js';
+import { sideOf } from './app-ring.js';
 import { obey, Spar } from './spar.js';
 import { shift } from './shot.js';
 import { reveal } from './stage.js';
@@ -218,7 +219,7 @@ export class Gym {
   }
   sparEvent(e) {
     const A = this.a, B = this.b, S = this.sound, me = e.who === 'p', play = (n, o) => { if (S) S.play(n, o); };
-    if (e.ev === 'punch') { if (me && e.again && this.swish) { try { this.swish.stop(); } catch { /* already over */ } } const w = S ? S.play('whoosh', { v: (me ? 0.22 : 0.28) * (e.move && !e.i ? 0.5 : 1), at: Math.max(0, e.hit - 0.13) }) : null; if (me) this.swish = w; }
+    if (e.ev === 'punch') { if (me && e.again && this.swish) { try { this.swish.stop(); } catch { /* already over */ } } const w = S ? S.play('whoosh', { v: (me ? 0.22 : 0.28) * (e.move && !e.i ? 0.5 : 1), at: Math.max(0, e.hit - 0.13), pan: sideOf(e, me) * 0.15 }) : null; if (me) this.swish = w; }
     if (e.ev === 'loaded' && me) play('tick', { v: 0.45, r: 0.7 });
     if (e.ev === 'dodge') { play('swish', { v: me ? 0.30 : 0.18 }); if (e.move === 'pivot' || e.move === 'side' || e.move === 'back') play('squeak', { v: 0.10, at: 0.05 }); }
     if (e.ev === 'slip' && me) { this.fx.perfect(this.A.rig.anchor.head); play('perfect', { v: e.perfect ? 0.6 : 0.35 }); }

@@ -285,7 +285,7 @@ export class Animator {
       if (m === mine && (this.aimW >= left || this.round)) m.p.copy(this.aimPos).add(this.arcAt); // round: a hook that has landed keeps going round while it lets go
       if (m === mine && this.aimW >= left) { m.w = m.w0 = this.aimW; m.t = 0; } else m.w = left;
     }
-    if (this.fall) this.fallUpdate(dt, b, opt.count);
+    if ((rig.lies = !!this.fall)) this.fallUpdate(dt, b, opt.count);
     else rig.solve(P);
     this.weigh(dt); this.flex(dt, act);
     this.face(dt, act, foe, opt);

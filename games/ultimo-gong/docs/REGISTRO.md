@@ -244,6 +244,9 @@ Dal 29 dicembre, con il tuo sì, la carriera nuova si prova a un indirizzo a par
     un tocco riporta sul ring: con la stessa vita e lo stesso tempo se si era fermata l'immagine, dall'ultimo gong o atterramento se era sparita la pagina intera. Se succede due volte di
     seguito passa alla **Minima**, una grafica nuova sotto la Leggera che si sceglie anche a mano: in un incontro metà del lavoro e meno di un terzo della memoria. Se si blocca anche con
     quella non riparte all'infinito: lo dice. Dopo tre visite senza problemi restituisce un passo.
+  - Una chiusura non è un blocco. Dove un browser può chiudere la pagina senza avvisarla (su iPhone, su un computer, dentro un'altra app, o mentre un incontro si carica) la prima volta non succede niente, e si
+    guarda se capita di nuovo. Lo stesso se te ne vai mentre l'immagine è ferma. Il rovescio: se il gioco si pianta e sei tu a chiuderlo, la prima volta può non accorgersene; su un iPhone nemmeno
+    dopo, se si è piantata la pagina intera nel mezzo di un incontro che andava bene. La Minima si può sempre scegliere a mano.
   - Chi non si è mai bloccato non vede nessuna differenza, e il gioco si apre nello stesso tempo di prima. Con la Minima si apre in due terzi del tempo (8,7 secondi contro 13,0, su un
     computer senza scheda grafica). Un telefono Android che dice di avere 2 GB di memoria o meno parte già leggero.
   - Le due app dicono alla pagina se quella di prima è sparita davanti a qualcuno. Il ricordo dei blocchi resta sul telefono e non viene mandato a nessuno: lo dice anche l'informativa,
@@ -251,7 +254,8 @@ Dal 29 dicembre, con il tuo sì, la carriera nuova si prova a un indirizzo a par
   - **Provato con blocchi provocati nel browser, mai su un telefono vero.** In Chromium: la scheda grafica tolta nel menu, in un incontro, durante il conto e dietro un'altra app,
     restituita o no; la pagina fatta cadere in un incontro, nel menu, mentre l'incontro si prepara e prima del titolo; tutte le chiusure normali, che non cambiano niente; la Minima in
     ogni luogo del gioco, con tutte le 15 arene e le 7 palestre; e contro un amico: si torna al proprio posto in 15 secondi dei 20 concessi, come ricaricando la pagina a mano; con il
-    computer occupato ne sono serviti fino a 31. Le stesse cose, più corte, nel motore di Safari su Linux. Otto guasti messi apposta: visti tutti.
+    computer occupato ne sono serviti fino a 31. Le stesse cose, più corte, nel motore di Safari su Linux. Settantatré guasti messi apposta nelle regole, uno alla volta:
+    visti tutti.
   - Non provato: un telefono che si blocca davvero; l'app Android su un emulatore dopo questa parte (compilata tutta, con le sue prove automatiche); l'app per iPhone in Xcode (le sue
     parti nuove sono state compilate e provate con pezzi finti al posto di quelli di Apple).
   - Tutto il resto, con le misure: [GRAFICA.md](GRAFICA.md#se-il-telefono-si-blocca-29-dicembre-2026). Prove: `tests/falls.test.mjs`, `tests/least.test.mjs`, `tests/android.test.mjs`,
@@ -259,6 +263,18 @@ Dal 29 dicembre, con il tuo sì, la carriera nuova si prova a un indirizzo a par
     che GitHub fa da solo a ogni invio.
 - **Senza comprare niente**: i 42 incontri che servono per arrivare all'ultimo li vince tutti, entro sei tentativi, un giocatore automatico di
   bravura normale senza niente addosso (`tests/deck.test.mjs`). Prima la prova si fermava al titolo mondiale e gli lasciava l'attrezzatura.
+- **Quattro ritocchi piccoli**, 29 dicembre 2026.
+  - **Colpo firma, contro un amico.** Quando lo tira lui, lo vedi davanti a te dall'inizio alla fine, e Parata e Schivata restano al loro posto. Prima la telecamera mostrava il tuo pugile e i due pulsanti
+    sparivano per più di un secondo, proprio mentre dovevi difenderti. Quando lo tiri tu e il server non lo accetta, o l'amico risponde con il suo, la scena finisce subito: luce e pulsanti tornano in un
+    decimo di secondo. E un colpo finale rifiutato non lascia più la sala mezza buia.
+  - **Spalla.** In certi colpi, per uno o due fotogrammi, la pelle della spalla si girava tutta in una volta e faceva un grumo davanti al viso: 10 volte su 543.874 fotogrammi d'incontro, adesso nessuna.
+    In una caduta succede ancora, circa una volta per caduta.
+  - **Palestra.** Nella lezione e con i guantoni di Ada il fischio del pugno arriva dalla parte della mano, come in un incontro.
+  - **Telefoni piccoli, sdraiati.** I nomi della Vetrina e «500.000» con la sua moneta si leggono interi: erano già a posto, rimisurati a sette misure. In più, in tutto il gioco, le righe piccole degli
+    elenchi non perdono più la coda di «g» e «p», e nel Profilo, su uno schermo largo 640 punti, «Calzoncini» non finisce più con i puntini. Il resto non si è spostato. E sugli schermi più bassi, alti 320
+    punti, la domanda prima di prendere una mossa con le gemme si legge tutta: l'ultima riga, quanto costa la stessa mossa nel negozio della carriera, finiva dietro i pulsanti. Guardato in Chromium e nel
+    motore di Safari su Linux.
+  - Prove: `tests/signature.test.mjs`, nuova, e aggiunte in `evening`, `arms`, `calls` ed `eyes`; 38 guasti messi apposta, visti tutti. **Mai visto né sentito su un telefono vero.**
 - **Il confronto con il tuo documento**. Il 29 dicembre il gioco è stato confrontato con il documento capitolo per capitolo, e il rapporto riga per riga con il gioco. Quello che non tornava è stato corretto:
   - Un suo colpo su otto, tra quelli andati a segno, si vedeva fermarsi a più di 40 centimetri da te, e la vita scendeva lo stesso. Adesso il guantone va dove sei: su 600 colpi guardati nessuno resta così lontano.
     I ganci e i montanti leggeri, che suonavano come un diretto, hanno il suono del loro colpo.

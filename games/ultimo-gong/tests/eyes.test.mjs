@@ -72,6 +72,20 @@ test('a tablet: what the first style sheet writes on a page is measured in lette
   assert.deepEqual(small, []);
   for (const [who, least] of [[['.card b'], 24], [['.btn'], 28], [['.seg button'], 24], [['.note'], 20], [['.small'], 19], [['.say.ask b'], 28], [['.tally .hd', '.tally span:nth-child(3n+2)', '.tally'], 20]]) for (const [W, H] of TABLETS) { const v = of(W, H, who, 'font-size'); if (v) assert.ok(px(v, W, H) >= least, `${who[0]} at ${W} by ${H}: ${v}`); }
 });
+test('a line that ends in dots where it is too long keeps the tails of its letters and the accent over a capital, and moves nothing', () => {
+  // Both fonts have one em over the line and a fifth under it; a tail goes down .22, the accent of COLIBRÌ up .91 (measured large in a browser). Small letters a browser puts on whole points: one more.
+  const last = (who, k) => RULES.filter((r) => r.sel.includes(who)).flatMap((r) => r.set).filter(([x]) => x === k || x === k.split('-')[0]).at(-1), em = (who, k) => { const [x, v] = last(who, k) || []; assert.equal(x, k, x ? `${who}: «${x}: ${v}» comes after` : `${who} has no ${k}`); return parseFloat(v); };
+  for (const [who, side, ink, free] of [['.tl span', 'bottom', 0.22, 0.2], ['.rw small', 'bottom', 0.22, 0.2], ['.fc > b', 'top', 0.91, 1]]) {
+    const line = +/\/([\d.]+)/.exec(RULES.find((r) => r.sel.includes(who) && r.set.some(([k]) => k === 'font')).set.find(([k]) => k === 'font')[1])[1], more = em(who, `padding-${side}`);
+    for (const [W, H] of glasses(STANDING, LYING, TABLETS)) { const z = size(W, H, [who]), room = z * (free + (line - 1.2) / 2 + more); assert.ok(room >= z * ink + 1, `${who}, ${W} by ${H}: ${room.toFixed(1)} of ${(z * ink + 1).toFixed(1)}`); } assert.equal(em(who, `margin-${side}`), -more, `${who} takes no more place`);
+  }
+});
+test('what he wears, seven pieces in a row on his page: each name is whole under its piece, on every glass', () => {
+  for (const [W, H] of glasses(STANDING, LYING, TABLETS, [[653, 360], [621, 340], [700, 561]])) {
+    const lies = W > H, own = of(W, H, ['.me .worn'], 'padding'), pad = split(own || of(W, H, ['.worn'], 'padding'), ' ').map((v) => px(v, W, H)), right = own ? pad[1] : px((lies && of(W, H, ['.me :is(.worn, .boons, .moves5)'], 'padding-right')) || `${pad[1]}px`, W, H), room = ((lies ? 0.52 : 1) * W - pad[3] - right) / 7;
+    for (const name of Object.values(T.locker.one)) { const w = thin(name) * size(W, H, ['.me .worn small', '.worn small']); assert.ok(w <= room, `${name}, ${W} by ${H}: ${w.toFixed(1)} of ${room.toFixed(1)}`); }
+  }
+});
 /** How much of a plate that leans is free for words as high as that, in its middle: the slant takes from both sides. */
 const lean = (w, h) => w - 0.2126 * h;
 test('what is written on a plate keeps off its edges, on every glass', () => {
@@ -415,5 +429,22 @@ test('what has to be touched or read is in sight, at the smallest sizes too', ()
     if (H > 560) continue; assert.equal(of(W, H, ['.corner:has(.lifts) .judges', '.judges'], 'position'), H <= 430 ? 'absolute' : undefined, 'the cards of the judges stand beside the page, where no line of it pushes them out'); if (H <= 350) assert.ok(cut(/([\d.]+)%/.exec(of(W, H, ['.corner:has(.lifts) .cols', '.corner .cols'], 'width'))[1]) <= 60, 'what is left beside the corner holds his whole face');
     if (W <= 620) { assert.equal(of(W, H, ['.shop5 .rw b', '.rw b'], 'white-space'), 'normal', 'a long name takes two lines before it touches the word beside it'); assert.equal(of(W, H, ['.me .names small', '.names small'], 'white-space'), 'normal'); assert.ok(px(of(W, H, ['.me .menu.two', '.menu.two'], '--w'), W, H) + 24 <= 0.52 * W, 'the list ends inside its panel'); }
     if (H <= 370) { const go = ['.create .desk .btn.big', '.btn.big', '.btn'], z = size(W, H, go); assert.equal(of(W, H, go, 'white-space'), 'nowrap'); assert.ok(big(T.create.go) * z <= 0.48 * W - 2 * edge - 2 * 10 && px(of(W, H, go, 'min-height'), W, H) <= 48, `«${T.create.go}» in one line, ${W} by ${H}`); }
+  }
+});
+test('a question of the shop is read whole above its answers, on the lowest phones too: what a thing costs, where it is good for something, what is given up', async () => {
+  // With «circa 6,50 €» under the price in gems, at 320 points of height the last line was behind «Usa 650 gemme»; on the trial server, the only one that sells techniques for money, the box to tick faded into «Paga».
+  const { Market } = await import('../web/src/market.js'), { WARES } = await import('../web/src/wares.js'), { ECO } = await import('../web/src/economy.js'), S = (await import('../server/config.js')).CONFIG.market, asked = [], cost = (w) => S.prices[w.id] || S.prices[w.tier] || S.prices[w.kind] || {};
+  const M = new Market({ app: { ads: {}, career: { s: { beaten: [], won: [], eco: {} }, lacks: (id) => !!ECO.moves[id], price: (id) => ({ coins: ECO.moves[id][0], gems: ECO.moves[id][1], div: ECO.moves[id][2] }) } }, state: { own: {}, gems: 770, coins: 30120 }, sells: { kind: 'apple' }, till: { native: true, cash: () => '14,99 €' }, worth: (n, by) => (by === 'gems' ? 'circa 14,99 €' : '') });
+  M.sheet = (h) => { asked.push(h); return { querySelector: () => ({}) }; }; M.list = { wares: Object.fromEntries(WARES.map((w) => [w.id, cost(w)])), gems: S.gems, coins: S.coins, noads: S.noads };
+  for (const w of WARES) for (const by of ['coins', 'gems', 'eur']) if (cost(w)[by]) { if (by === 'eur') M.euro(w.id); else for (const why of ['', by]) { M.deal = { w, by, q: { price: cost(w)[by], have: why ? 40 : cost(w)[by] + 120, after: 120, why }, key: 'k' }; M.bill(); } } for (const p of [...S.gems, ...S.coins, S.noads]) M.euro(p.id);
+  const both = asked.filter((h) => h.includes('Nel negozio della carriera')); assert.ok(asked.length > 300 && both.length > 18 && both.some((h) => h.includes('circa')) && both.some((h) => h.includes('class="ok7"')), `${asked.length} questions, ${both.length} on what the career sells too`);
+  // The pieces of a question, one under the other: what each is, and what is written in it.
+  const pieces = (h) => { const out = []; let deep = 0, from; for (const m of h.matchAll(/<(\/?)(\w+)([^>]*?)(\/?)>/g)) { if (m[4] || m[2] === 'input') continue; if (!m[1]) { if (!deep++) from = m; } else if (!--deep) out.push([/class="(\w+)/.exec(from[3])?.[1] || from[2], h.slice(from.index + from[0].length, m.index)]); } return out; }, plain = (h) => h.replace(/<[^>]*>/g, '').trim(), all = asked.map((h) => pieces(h).map(([c, t]) => [c, c === 'bill7' ? pieces(t).map(([r]) => r === 'soft') : plain(t)]));
+  for (const [W, H] of glasses(STANDING, LYING, [[667, 331], [640, 350]])) {
+    const w = (who, k) => px(of(W, H, who, k), W, H), rem = w(['html'], 'font-size'), side = (who, k, n) => { const one = of(W, H, who, `${k}-${['top', 'right', 'bottom', 'left'][n]}`), v = split(of(W, H, who, k), ' '); return px(one || (v[n] ?? v[n - 2] ?? v[0]), W, H); }, inside = (who) => side(who, 'padding', 0) + side(who, 'padding', 2), sheet = ['.modal.online.mk .sheet', '.mk .sheet', '.modal.online .sheet', '.sheet'];
+    const room = (W > H ? parseFloat(of(W, H, ['.modal.online.mk'], 'width')) / 100 : 1) * W - side(sheet, 'padding', 1) - side(sheet, 'padding', 3), free = H - side(['.modal.online.mk'], 'padding', 0), edges = 2 + inside(sheet), gap = px(split(of(W, H, sheet, 'gap'), ' ')[0], W, H), answers = w(['.mk .ways .btn', '.mk .btn', '.btn'], 'min-height'), row = size(W, H, ['.bill7 b']) + inside(['.mk .bill7 div', '.bill7 div']) + 1, soft = size(W, H, ['.soft small']) + inside(['.mk .bill7 div', '.bill7 .soft', '.bill7 div']) - 0.5 * rem, tick = w(['.mk .ok7', '.ok7'], 'min-height');
+    const z = { h2: size(W, H, ['.mk h2']), p: size(W, H, ['.mk p']), small: size(W, H, ['.mk p.small', '.mk p']), ok7: size(W, H, ['.ok7']) }, told = new Map(), says = (c, t) => { const k = c + t; if (!told.has(k)) told.set(k, c === 'h2' ? lines(t.toUpperCase(), room, z.h2, P) * z.h2 * 1.05 : lines(t, c === 'ok7' ? room - 4 * rem : room, z[c], thin) * z[c] * (c === 'ok7' ? 1.2 : 1.25)); return told.get(k); };
+    const high = (c, t) => (c === 'ways' ? 0.4 * rem + answers : c === 'bill7' ? t.reduce((s, x) => s + (x ? soft : row), (t.length - 1) * 0.2 * rem) : c === 'ok7' ? Math.max(tick, says(c, t)) : says(c, t)); assert.ok(answers >= 44 && tick >= 44, `the answers and the box, ${W} by ${H}`);
+    for (const q of all) { const tall = q.reduce((s, [c, t]) => s + high(c, t), edges + gap * (q.length - 1)); assert.ok(tall <= free + 0.5, `«${q[0][1]}», ${W} by ${H}: ${tall.toFixed(0)} of ${free.toFixed(0)}`); }
   }
 });
