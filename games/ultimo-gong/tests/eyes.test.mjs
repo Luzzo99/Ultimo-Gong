@@ -125,6 +125,14 @@ test('the two rows of faces of the quick fight: lying they meet in the middle, a
   Pages.free.call({ ...Pages, c, app: { rival: (id) => ALL.find((f) => f.id === id), ringOf: () => '' }, root, tale: () => '', set() { drawn = true; } }, { me: '', foe: ALL[0].id, rounds: 3 });
   assert.deepEqual([foes.fades(), mine.fades()], ['on-l', 'on-r']); mine.e.scrollLeft = 99; mine.e.go(); assert.equal(mine.fades(), 'on-l on-r', 'while a finger moves it too');
 });
+test('the ranking: the weight and the record of everybody are read to their last figure, beside his points', async () => {
+  const { table } = await import('../web/src/ranking.js'), { Career } = await import('../web/src/career.js'), c = new Career({ v: null, read: () => ({ v: 2, id: 'p_nino', name: 'Nino Ferraro', beaten: [], belt: false }), write() {}, keep() {} });
+  const rows = table(c.s).filter((r) => !r.me).map((r) => [`${T.roster.classes[r.weight]}, ${r.rec.filter((x, i) => i < 2 || x).join('-')}`, r.points.toLocaleString('it-IT', { useGrouping: 'always' })]); assert.ok(rows.length > 40);
+  for (const [W, H] of glasses(STANDING, LYING)) { // from the left: his place, his face, his name over this line, his points. A flag is as wide as a letter and a third
+    const rem = 10, gap = px(of(W, H, ['.rw', '.rank .rw'], 'gap'), W, H), z = size(W, H, ['.rw small', '.rank .rw small']), pts = size(W, H, ['.rw em']), left = (H > W ? W : 0.55 * W) - 2 * edge + (H > W ? 0 : edge - px(of(W, H, ['.rank .rw'], 'padding-right'), W, H)) - 7 * rem - 3 * gap;
+    for (const [t, p] of rows) assert.ok((1.35 + thin(` ${t}`)) * z <= left - P(p) * pts, `«${t}» ${((1.35 + thin(` ${t}`)) * z).toFixed(0)} of ${(left - P(p) * pts).toFixed(0)}, ${W} by ${H}`);
+  }
+});
 test('what is said is true, and in words: old prices, a slow line, the copy of his data; nobody is announced once it is over', async () => {
   const { Market } = await import('../web/src/market.js'), { Friend } = await import('../web/src/friend.js'), { Privacy } = await import('../web/src/privacy.js'), { RingApp } = await import('../web/src/app-ring.js'), M = T.online.market;
   const shop = (list) => { let h = ''; const box = { querySelectorAll: () => [], querySelector: () => null }, root = { querySelector: (q) => (q === '.market' && h ? box : null), append() {} }; Object.assign(Object.create(Market.prototype), { ui: { root, set: (x) => { h = x; } }, at: { k: 'x' }, acc: { wallet: '', stop() {}, arm() {} }, _x: () => ['Vetrina', ''], still: () => '', spin() {}, bad: 'unreachable', list }).draw(); return h; };
@@ -165,6 +173,13 @@ test('a message, a label, a card, a hint: each in its place and in its size', ()
     if (H > W && H <= 700) assert.equal(of(W, H, ['.aid span'], 'top'), '0', `the label of a boost beside its button, not under it, where the head of the other one is: ${W} by ${H}`);
     // The card before a fight of a season: «VS» and three facts in one row, inside the glass.
     const row = ['.versus .mid > div'], most = of(W, H, row, 'max-width'), small = size(W, H, ['.versus .mid small']), words = Math.max(...['Incontro 4 di 7, avversario 2 di 3. Tre di fila'].map(text)) * small, wide = big('VS') * size(W, H, ['.versus .mid b']) + px(of(W, H, row, 'gap'), W, H) + words; if (H > W) assert.ok(most ? px(most, W, H) <= W : wide <= W, `the card of a season, ${W}: ${wide.toFixed(0)}`);
+  }
+  // One against the other: the plate between them is made for two halves side by side wherever the glass lies. On a tablet they were still one over the other, and the plate with its words went out of the page on the left.
+  // It leans over both, further the taller the glass: no dark corner is left between a half and its golden line, and no head is behind it.
+  for (const [W, H] of glasses(STANDING, LYING, TABLETS, [[1366, 1024], [1512, 900], [1920, 1080]])) {
+    const at = `${W} by ${H}`, mid = ['.versus .mid']; assert.equal(of(W, H, ['.screen', '.versus'], 'flex-direction'), W > H ? 'row' : 'column', `the two boxers, ${at}`); assert.equal(/skewX/.test(of(W, H, mid, 'transform')), W > H, `and the plate between them, ${at}`); if (H > W) continue;
+    const wide = px(of(W, H, mid, 'width'), W, H), over = -px(split(of(W, H, mid, 'margin'), ' ')[1], W, H), half = (W - wide) / 2 + over, lean = (y) => 0.2126 * (H / 2 - y * H); assert.ok(over >= lean(0), `a dark corner beside the plate: over the half by ${over.toFixed(0)}, it leans by ${lean(0).toFixed(0)}, ${at}`);
+    for (const [who, side, all] of [['a', 'left', half - over + lean(0.2)], ['b', 'right', half - over - lean(0.2)]]) { const v = (what, base) => px(of(W, H, [`.versus .${who} img`, '.versus .half img'], what).replace(/(-?[\d.]+)%/g, (_, n) => `${(n * base) / 100}px`), W, H), high = v('height', H), mid = v(side, half) + (of(W, H, [`.versus .${who} img`], 'translate') ? 0 : high / 2); assert.ok(mid - high * 0.095 >= 0 && mid + high * 0.095 <= all, `the head of ${who === 'a' ? 'yours' : 'the other one'}: ${(mid - high * 0.095).toFixed(0)} to ${(mid + high * 0.095).toFixed(0)} of ${all.toFixed(0)}, ${at}`); }
   }
   assert.ok(+/#(\w{6})/.exec(of(390, 844, ['.guide .btn'], 'box-shadow'))[1].match(/../g).map((x) => parseInt(x, 16)).reduce((s, x, i) => s + Math.abs(x - rgb(of(390, 844, ['.sheet', '.modal .sheet'], 'background'))[i]), 0) <= 9, 'the ground of the button is that of its sheet');
   assert.ok(against(of(844, 390, ['.bracket span > i'], 'color'), '#1c1a18') >= 7, 'who is not yet known in the board of a cup can be read'); assert.equal(of(390, 844, ['.opt:has(+ .small.pulse)'], 'border-bottom'), '0', 'a hint belongs to the row over it: the line is under both');

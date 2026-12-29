@@ -196,7 +196,7 @@ html { font-size: 10px; } #ui { font-size: 1.8rem; }
   .career .mi::before { left: -1.2rem; right: .6rem; } .career .mi:not(:nth-child(3n + 1))::before { left: .4rem; }
   .quick .lane button { width: 7.4rem; } .quick .lane i { height: 4.6rem; margin: 0 .5rem .2rem; } .quick .lane i img { width: 6.6rem; height: 6.6rem; margin-left: -3.3rem; } .quick .prime { height: calc(5.8rem + var(--b)); padding-top: .8rem; } .quick .prime b { font-size: 3.8rem; } .quick .prime span { font-size: 1.5rem; }
 }
-@media (orientation: landscape) and (max-width: 620px) { .tape { margin-right: -1.2rem; /* the numbers of the other one end before the line of his picture */ } .quick .prime b { font-size: 3.4rem; } }
+@media (orientation: landscape) and (max-width: 620px) { .tape { margin-right: -1.2rem; /* the numbers of the other one end before the line of his picture */ } .quick .prime b { font-size: 3.4rem; } .rank .rw { gap: .8rem; } .rank .rw small { font-size: 1.4rem; } /* the record to its last figure, before the points */ }
 @media (orientation: landscape) and (max-height: 370px) { .create .desk .btn.big { min-height: 4.6rem; padding-top: .3rem; padding-bottom: .5rem; font-size: 2.7rem; white-space: nowrap; } .create .faces { padding-top: .2rem; padding-bottom: .3rem; } .create .faces i { height: 5.8rem; } .create .seg { margin-top: .2rem; } .create .hintline { margin-top: .2rem; } }
 /* «Crea il tuo pugile»: the boxer above, what shapes him below (at the side when the screen lies down) */
 .maker .desk { flex: 0 0 46%; padding: .4rem 0 calc(var(--b) + .2rem); } .maker .facts1 { margin: .2rem 0 .6rem; } .maker .seg { margin: 0 .6rem .6rem; } .maker .seg button { padding-left: 0; padding-right: 0; }
