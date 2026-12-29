@@ -10,7 +10,7 @@ const any = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPri
 const LYING = [874, 402], STANDING = [402, 874], SQUARE = [402, 402], box = { clientWidth: 874, clientHeight: 402 }, page = any(); page.getElementById = (id) => (id === 'play' ? box : any());
 Object.assign(globalThis, { window: globalThis, document: page, addEventListener() {}, getComputedStyle: () => ({}), requestAnimationFrame: () => 0, innerWidth: 874, innerHeight: 402, devicePixelRatio: 3, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, location: { search: '', hash: '', hostname: 'localhost', protocol: 'http:', href: 'http://localhost/' } });
 const loud = console.error; console.error = () => {}; const { App } = await import('../web/src/main.js'); await new Promise((ok) => setTimeout(ok, 50)); console.error = loud; page.hidden = false;
-const THREE = await import('three'), { Pacer } = await import('../web/src/pacer.js'), { Extras } = await import('../web/src/quality.js'), { Stage } = await import('../web/src/stage.js'), { Thumbs } = await import('../web/src/thumbs.js');
+const THREE = await import('three'), { Pacer } = await import('../web/src/pacer.js'), { Extras } = await import('../web/src/quality.js'), { Stage } = await import('../web/src/stage.js'), { Thumbs } = await import('../web/src/thumbs.js'), { Ui } = await import('../web/src/ui.js');
 let clock = 0; performance.now = () => clock;
 
 const RATIO = [1, 1.3, 1.7, 2.2], lensOf = (cam) => cam.projectionMatrix.elements[5] / cam.projectionMatrix.elements[0], near = (a, b, text) => assert.ok(Math.abs(a / b - 1) < 1e-6, `${text}: ${a}, not ${b}`), size = ([w, h]) => Object.assign(box, { clientWidth: w, clientHeight: h }), says = ([w, h]) => Object.assign(globalThis, { innerWidth: w, innerHeight: h });
@@ -102,6 +102,32 @@ test('made anew in the same box, by another density or by a picture chosen in th
     const G = phone(o), text = `${how}, ${JSON.stringify(o)}, thirty: ${!!slow}, ${late} beats later`; if (slow) G.S.pacer.prefer(slow); G.run(120); const n = G.drawn; G.run(60); if (!o.paused) assert.ok(G.drawn - n <= 31, `${text}: ${G.drawn - n} pictures on 60 beats`); G.run(late); const k = G.drawn, d = G.built.length;
     G.good(40, () => what(G), text); assert.equal(G.built.length, d + 1, text); assert.ok(G.drawn - k <= (o.paused ? 1 : 22), `${text}: one more at most, ${G.drawn - k}`);
   } finally { globalThis.devicePixelRatio = 3; }
+});
+
+/** Whoever watches boxes, as a browser does it: a box that has another size is told, the outermost first; one that moves again meanwhile is told in the same picture only if it lies further in than those told already. Otherwise the browser writes a fault («ResizeObserver loop completed with undelivered notifications») and tells it with the next picture. */
+class Watch {
+  static all = []; static faults = 0; constructor(f) { this.f = f; this.of = new Map(); Watch.all.push(this); } observe(e) { this.of.set(e, ''); } unobserve(e) { this.of.delete(e); } disconnect() { this.of.clear(); }
+  static tell() {
+    for (let past = -1; ;) {
+      const moved = Watch.all.map((w) => [w, [...w.of.keys()].filter((e) => e.size !== w.of.get(e))]), now = moved.map(([w, l]) => [w, l.filter((e) => e.deep > past)]).filter(([, l]) => l.length); if (!now.length) { if (moved.some(([, l]) => l.length)) Watch.faults++; return; }
+      past = Math.min(...now.flatMap(([, l]) => l.map((e) => e.deep))); for (const [w, l] of now) { for (const e of l) w.of.set(e, e.size); w.f(); }
+    }
+  }
+}
+test('the main page while Ada says something: turned, her words take another height and the room for the scene moves twice. It is measured in the same picture, and no browser has a fault to write', () => {
+  const was = [globalThis.requestAnimationFrame, innerWidth, innerHeight], next = []; globalThis.requestAnimationFrame = (f) => next.push(f); let room = null, edge = 0; const picture = () => { for (const f of next.splice(0)) f(); Watch.tell(); };
+  /** A page: her words above, as tall as their width wants, and the room under them. */
+  const pageOf = (words = true) => { const css = {}, P = { isConnected: true, style: { getPropertyValue: (k) => css[k] ?? '', setProperty(k, v) { css[k] = v; } }, querySelector: () => (words ? { get offsetHeight() { return (innerWidth - edge > 600 ? 60 : 118) + edge / 2; } } : null) }, top = () => edge + parseFloat(css['--says1'] ?? '90'); return { P, deep: 5, isConnected: true, parentElement: P, get size() { return `${innerWidth} ${innerHeight - top()}`; }, getBoundingClientRect: () => ({ left: 0, top: top(), right: innerWidth, bottom: innerHeight, width: innerWidth }) }; };
+  const open = (e) => { u.root = { querySelector: () => e }; u.aim(); }, right = (text) => { const says = innerWidth - edge > 600 ? 60 : 118; near(room[1] * innerHeight, edge + says + edge / 2, text); assert.equal(Watch.faults, 0, text); }, u = Object.create(Ui.prototype); Object.assign(u, { sight: null, app: { lobby: { frame(...a) { room = a; } } } }); u.sizes = new Watch(() => u.look());
+  try {
+    for (const canvas of [false, true]) { // whether the box of the scene changes in that same picture: whoever watches it lies further out, and asks the pages too (boxed())
+      Watch.all.length = 1; const c = { deep: 2, get size() { return canvas ? `${innerWidth} ${innerHeight}` : ''; } }; if (canvas) new Watch(() => u.look()).observe(c);
+      const e = pageOf(); says(LYING); edge = 0; open(e); right('opened'); picture(); picture(); right('and then still');
+      for (const s of [STANDING, LYING, STANDING, SQUARE, STANDING]) { says(s); picture(); right(`${s}`); assert.ok(next.length <= 1); picture(); right(`${s}, the next one`); assert.equal(u.sizes.of.get(e), e.size, 'watched as before'); picture(); assert.equal(next.length, 0, 'nothing left to do'); }
+      for (const n of [40, 0, 24]) { edge = n; picture(); right(`the edges of the phone: ${n}`); picture(); picture(); }
+      says(LYING); picture(); const other = pageOf(); open(other); picture(); assert.deepEqual([...u.sizes.of.keys()], [other], 'the page that has gone away is not watched again'); says(STANDING); picture(); right('and the new one is'); const mute = pageOf(false); open(mute); picture(); says(LYING); picture(); assert.equal(next.length, 0, 'no words, nothing to wait for'); assert.equal(Watch.faults, 0);
+    }
+  } finally { [globalThis.requestAnimationFrame, globalThis.innerWidth, globalThis.innerHeight] = was; edge = 0; }
 });
 
 test('the names over the globe go with their towns in the same picture', () => {

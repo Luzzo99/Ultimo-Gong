@@ -14,6 +14,8 @@ const ORDERS = 10, MOVES = 12; // orders and movements that the page shows
 function line(w, C, P = C.market.prices) { const p = w && !w.part && (P[w.id] || P[w.tier] || P[w.kind]); return !p ? null : w.school ? (p.coins ? { coins: p.coins } : null) : p; }
 /** What can be had for money. Of the shops of the apps every single thing has to be written in their consoles too: only what is in C.market.till. The provider that pretends sells everything, unless it is asked to do as they do (C.strict). */
 const tilled = (id, C) => (C.trial && !C.strict) || C.market.till.includes(id);
+/** The smallest pack of gems that is on sale, or nothing: at its price is said what gems are worth. */
+export const smallest = (C) => C.market.gems.filter((p) => !C.market.off.includes(p.id) && tilled(p.id, C)).sort((x, y) => x.gems - y.gems)[0];
 /** What is for ever once it has been paid, and what there is in it. Coins and gems are used up. */
 export const lasting = (id, C) => id === C.market.noads.id || !!ware(id), pieces = (id) => leaves(id);
 /** The best of the offers that are good for it now, never two together. */
@@ -163,7 +165,7 @@ export function settle(a, now, p, C) {
 // ---- what a phone may see of it --------------------------------------------------------------------------------
 /** What look() of training.js does not say: Coins, what can be carried to the career (bought) and what has been (carried), things, who wears what, goals, orders. What is held is seen among the things, and is neither worn nor used: it comes back by itself. Ids that the list of wares does not know are left out. */
 export function shopLook(a, C, pay) {
-  const c = career(a), on = (id) => ware(id) && usable(a, id), team = ['me', ...fighters(a)], kits = Object.fromEntries(Object.entries(a.kit).filter(([x, id]) => on(id) && (x === 'me' || on(x)))), { left, rate } = pace(a, C), small = C.market.gems.filter((p) => !C.market.off.includes(p.id) && tilled(p.id, C)).sort((x, y) => x.gems - y.gems)[0];
+  const c = career(a), on = (id) => ware(id) && usable(a, id), team = ['me', ...fighters(a)], kits = Object.fromEntries(Object.entries(a.kit).filter(([x, id]) => on(id) && (x === 'me' || on(x)))), { left, rate } = pace(a, C), small = smallest(C);
   const boxers = Object.fromEntries(team.map((id) => { const b = c.boxer(id); return [id, { overall: b.overall, level: b.level, max: b.max, ...(kits[id] && { kit: overall(kitted(b.stats, kits[id])) }) }]; }));
   return {
     coins: a.coins, bought: { coins: bought(a, 'coins'), gems: bought(a, 'gems') }, carried: lately(a), noads: usable(a, C.market.noads.id), videos: videos(a, C), own: Object.fromEntries(Object.keys(a.own).filter(ware).map((id) => [id, { by: a.own[id].by, ...(held(a, id) && { held: true }) }])), wear: Object.fromEntries(Object.entries(a.wear).filter(([, id]) => on(id))), kit: kits, pupil: pupilOf(a), boxers, goals: goals(a, C), earn: { left, rate }, pay, ref: a.ref, ...(pay && small && { gem: { id: small.id, gems: small.gems, eur: small.eur } }), // gem: the smallest pack, by which the pages say what a price in gems is worth in money

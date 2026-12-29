@@ -81,7 +81,7 @@ export const large = (b) => { for (let i = 2; i < b.length - 8; i += 2 + b.readU
 export async function reach(G, S) {
   if (S.night) await G.enter(S.night); if (S.fight) { await G.fight(S.fight); await G.ring(S.ring); }
   if (S.drill) { await G.page('drill', S.drill); await G.until('the page of the exercise', () => !!document.querySelector('#ui [data-a="drillGo"]'), 40); await G.ev((v) => window.gong.do('drillGo', v, window.gong.ui.host), S.drill); await G.until('the exercise', () => window.gong.mode === 'drill' && window.gong.gym.game?.t > 0.1, 40); if (S.every) await G.ev((f) => { const E = (0, eval)(`(${f})`); window.__each = () => E(window.gong); }, src(S.every)); }
-  if (S.page) await G.page(...S.page); if (S.hall) { await G.run(1); await G.ev(([shot, scene]) => { const D = window.gong.lobby.dir; D.reel = 0; D.left = 99; D.go(shot, scene, true); }, S.hall); }
+  if (S.page) await G.page(...S.page); if (S.hall) { await G.run(1); await G.ev(([shot, scene]) => { const L = window.gong.lobby, D = L.dir; L.frame(0, 0, 1, 1); /* nothing is written here: the whole screen, and not what the main page leaves free */ D.reel = 0; D.left = 99; D.go(shot, scene, true); }, S.hall); }
   if (S.then) await G.ev((s) => (0, eval)(`(async (g, m) => { ${s} })`)(window.gong, window.gong.bout?.match), S.then); if (S.until) await G.until(S.id, S.until, 60); if (S.run) await G.run(S.run);
 }
 

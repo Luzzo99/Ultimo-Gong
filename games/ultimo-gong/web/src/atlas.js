@@ -92,7 +92,7 @@ export class Atlas {
   }
   row(p, now) {
     const s = this.s, open = stopOpen(s, p), won = p.kind !== 'gym' && stopWon(s, p), half = s.cup && s.cup.id === p.id, who = p.kind === 'gym' ? '' : p.id === 'it-bout' ? `${Math.min(8, s.beaten.length)}/8` : open ? names(p).join(', ') : '';
-    return `<button class="spot ${open ? '' : 'lock'} ${now && !won ? 'now' : ''} ${this.town === p.city ? 'lit' : ''}" data-a="stop" data-v="${p.id}"><span class="ic">${icon(M.icons[p.kind])}</span><span class="grow"><b>${esc(p.name)}</b><span class="small">${away(p) && p.kind !== 'cup' ? '' : `${kindOf(p)}, `}${esc(p.city)}${who ? `. ${esc(who)}` : ''}</span></span><span class="st">${won ? star(true) : !open ? icon('lock') : half ? M.half : p.kind === 'gym' ? (s.at === p.zone ? M.here : '') : now ? T.board.now : ''}</span></button>`;
+    return `<button class="spot ${open ? '' : 'lock'} ${now && (!won || half) ? 'now' : ''} ${this.town === p.city ? 'lit' : ''}" data-a="stop" data-v="${p.id}"><span class="ic">${icon(M.icons[p.kind])}</span><span class="grow"><b>${esc(p.name)}</b><span class="small">${away(p) && p.kind !== 'cup' ? '' : `${kindOf(p)}, `}${esc(p.city)}${who ? `. ${esc(who)}` : ''}</span></span><span class="st">${half ? M.half : won ? star(true) : !open ? icon('lock') : p.kind === 'gym' ? (s.at === p.zone ? M.here : '') : now ? T.board.now : ''}</span></button>`;
   }
 
   // ---- one stop --------------------------------------------------------------------------------------------------

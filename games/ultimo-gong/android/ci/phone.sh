@@ -1,9 +1,9 @@
 #!/bin/bash
-# phone.sh <api> game|notice|ads: makes an emulator with the tools of the Android SDK, waits until it is awake, and gives it to emulator.sh; where the game can be played, to proof.sh too. ads: a phone with the services of Google, for its test adverts. From the android folder.
+# phone.sh <api> game|notice|ads|loop|update: makes an emulator with the tools of the Android SDK, waits until it is awake, and gives it to emulator.sh; where the game can be played, to proof.sh too. ads: a phone with the services of Google, for its test adverts. loop and update have a phone each, for loop.sh and update.mjs. From the android folder.
 # The tools are Google's own, already on the machine: no action of other people in between.
 set -uo pipefail
 SECONDS=${SPENT:-0} # of the job: a second phone (see below) goes on counting
-api=${1:?the level of the system}; expect=${2:?game, notice or ads}; 
+api=${1:?the level of the system}; expect=${2:?game, notice, ads, loop or update}
 tools=${ANDROID_HOME:?}/cmdline-tools/latest/bin; adb=$ANDROID_HOME/platform-tools/adb; export ANDROID_AVD_HOME=$HOME/.android/avd; export PATH=$PATH:$ANDROID_HOME/platform-tools
 say() { echo "::error::Emulator, API $api: $*"; exit 1; }
 mkdir -p "$ANDROID_AVD_HOME" log
@@ -46,6 +46,8 @@ timeout 60 "$adb" shell settings put global hide_error_dialogs 1
 # Here there is no graphics card: one point in sixteen of a real screen, and the page keeps the width of a phone (411).
 timeout 60 "$adb" shell wm size 288x640; timeout 60 "$adb" shell wm density 112
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do timeout 60 "$adb" shell settings put global $s 0; done
+if [ "$expect" = loop ]; then bash ci/loop.sh $((2400 - SECONDS)); exit; fi # the test for the phones of Firebase Test Lab, in a job of its own: GitHub stops it after 45 minutes
+if [ "$expect" = update ]; then node ci/update.mjs $((2100 - SECONDS)); exit; fi # an older app, played, and this one over it: a job of its own too, of 40 minutes
 bash ci/emulator.sh "$expect" $((2400 - SECONDS)); whole=$?; shrunk=0 # the seconds are only for the adverts: what is left of the 45 minutes of their job, with some room before and after
 # 9: the phone has stopped in the middle, or it has closed by itself, or something on it waits for ever (see hear and short in emulator.sh). Early enough, everything begins again on a new one, and only once: the page alone takes six minutes to open.
 if [ $whole = 9 ]; then

@@ -67,6 +67,8 @@ export class Ads {
       return async (...a) => { if (this.busy) return null; this.busy = true; try { return await this.quiet((x) => { h = x; return play(...a); }); } finally { this.busy = false; } };
     } catch { return null; }
   }
+  /** offer() waits a few seconds, and no more. A video that was still on its way: true when it has come, false when none is coming. Nothing is asked for here. */
+  async late() { try { return !!(await this.net.late?.()); } catch { return false; } }
 }
 
 /** For trying on a computer of one's own (?ads=prova): a card that says what it is, where the advertisement will go. second: ms, shorter in a test. */
@@ -134,6 +136,7 @@ export function inApp(bridge, { now = Date.now, wait = WAIT } = {}) {
     async start(age, fresh = false) { if (fresh) for (const k in has) { has[k] = false; next[k] = no[k] = 0; } try { net.started = (await bridge.ask('ads.start', { age, ...(fresh && { fresh }) })).ready === true; } catch { /* no consent, or no network: the next time that the game is opened */ } return net.started; },
     stop() { net.started = false; },
     warm({ inter = true, reward = true } = {}) { if (inter) load('inter'); if (reward) load('reward'); },
+    late: () => net.started && asked.reward,
     async between(h) { if (!net.started || !has.inter) { load('inter'); return 'none'; } return (await show('inter', h)).shown === true ? 'shown' : 'none'; },
     async offer(h) { if (!net.started || !(has.reward || (await within(load('reward'), wait, false)))) return null; return async ({ user = '', data = '' } = {}) => { if (!has.reward) return null; let r; try { r = await show('reward', h, { ...(user && { user }), ...(data && { data }) }); } catch { return null; } return r.shown === true ? r.earned === true : null; }; },
   });

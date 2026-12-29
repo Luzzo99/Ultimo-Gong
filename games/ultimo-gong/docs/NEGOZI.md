@@ -265,8 +265,7 @@ negozio del telefono, nella sua moneta. Se nel negozio 100 gemme costano 1,29 �
 - Se cambi i pacchetti, `gems_starter` deve restare il più piccolo e quello dove una gemma costa di più.
 - Se `gems_starter` non è in vendita, o il negozio del telefono non ha ancora risposto, la cifra non compare. Al suo posto non ne compare mai una sbagliata.
 - Non compare nemmeno sotto i 14 anni, e quando le vendite sono ferme (`stop.shop`): in questi casi le gemme non si possono comprare.
-- **In un caso manca.** In carriera, su un telefono che non ha ancora un profilo online: per sapere il prezzo il gioco dovrebbe creare un profilo, e da solo non lo fa. Appena si apre la Vetrina il profilo c'è, e la
-  cifra compare anche in carriera. Chi ha comprato gemme il profilo ce l'ha. **CONTROLLA** con l'avvocato se basta.
+- Nelle app compare anche in carriera a chi non ha ancora un profilo online. **Nel browser** a lui no: lì il prezzo lo sa solo il profilo, e il gioco da solo non lo crea.
 
 ## Passo 10. Le dichiarazioni
 
@@ -334,6 +333,9 @@ di Xcode se quel file va aggiornato.
 2. **Una versione che non parla con il negozio** (senza dati nel server) non deve mostrare nessun prezzo in euro, nemmeno accanto alle gemme.
 3. **Un acquisto vero**, pochi euro, sul server vero. Poi il rimborso, e guarda che torni indietro. Finché non è stato fatto, nessuno può dire che i pagamenti funzionano.
 4. `node tools/ready.mjs` non deve più elencare niente nella prima parte.
+
+**Non hai un telefono Android?** Google ne presta di veri, gratis e senza carta: il gioco ci combatte da solo e scrive come è andato. I passi, uno per uno, sono in [TELEFONI-VERI.md](TELEFONI-VERI.md).
+Si può fare già adesso, prima di ogni altra cosa di questo elenco.
 
 **Durante l'esame di Apple** gli acquisti sono di prova ma arrivano al server vero. In `server/wrangler.toml`, in alto, metti `SANDBOX = "1"` e pubblica il server **prima** di mandare l'app;
 quando è approvata rimetti `"0"` e pubblica di nuovo.

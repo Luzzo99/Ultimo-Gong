@@ -114,6 +114,11 @@ test('in the app: a video is watched to its end or not, one at a time; one that 
   const w = await app(); const play = await w.ads.offer(), ids = { user: 'a'.repeat(24), data: `${'a'.repeat(24)}.${'b'.repeat(24)}` }; assert.equal(await play(ids), true); w.A.o.unseen = true; const two = await w.ads.offer(), going = two(ids); assert.equal(w.ads.hushed, true); assert.equal(await two(ids), null, 'one is on the screen'); assert.equal(w.ads.due, false); assert.equal(await going, false); assert.equal(w.ads.hushed, false); w.A.o.nofill = true; await nap(10); const last = await w.ads.offer(); if (last) await last(ids); await nap(10); assert.equal(await w.ads.offer(), null); assert.deepEqual(w.A.faults, []);
 });
 
+test('in the app: a video that comes when nobody waits for it any more is known as soon as it is there, and none is asked for only to know it', async () => {
+  const w = await app({ slow: 120 }), n = () => w.A.count('ads.load'); assert.equal(await w.ads.late(), false, 'none is on its way'); assert.equal(n(), 0); assert.equal(await w.ads.offer(), null, 'fifty milliseconds are not enough'); assert.equal(await w.ads.late(), true); assert.equal(n(), 1); const play = await w.ads.offer(); assert.equal(typeof play, 'function'); assert.equal(await play(), true);
+  w.A.o.nofill = true; await nap(200); const none = await app({ slow: 120, nofill: true }); assert.equal(await none.ads.offer(), null); assert.equal(await none.ads.late(), false, 'the network had nothing'); assert.equal(await none.ads.late(), false); assert.deepEqual([...w.A.faults, ...none.A.faults], []); assert.equal(await phone().ads.late(), false, 'in the browser there is nothing to wait for');
+});
+
 test('in the app: a video of the career is asked for without an account: what is empty is not sent, or the iPhone refuses it before it starts', async () => {
   const w = await app(), play = await w.ads.offer(); assert.equal(await play(), true); assert.deepEqual(w.A.last('ads.show'), { kind: 'reward' }); assert.deepEqual(w.A.faults, []);
 });

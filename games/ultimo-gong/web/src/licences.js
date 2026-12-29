@@ -24,6 +24,8 @@ export const INSIDE = {
     { lic: '', libs: ['firebase-ios-sdk 13.3.0', 'swift-package-manager-google-mobile-ads 13.13.0'] }, // these versions or later ones, up to the next major one
   ],
 };
-const LINE = `\n${'-'.repeat(60)}\n\n`, begins = (t, libs) => libs.some((l) => t.startsWith(`${l} (`));
-/** Of the file with the words of all the libraries (notes in tools/app_licences.mjs), only those of these libs: one that is short would stay under a hundred pages of another. all: the names that can begin a part, because an author too can draw such a line. If there is nothing of theirs, the whole file. */
-export const wordsOf = (t, libs, all) => { const parts = []; for (const p of t.split(LINE)) if (parts.length && !begins(p, all)) parts[parts.length - 1] += LINE + p; else parts.push(p); return parts.filter((p) => p.split('\n\n')[0].split('\n').some((h) => begins(h, libs))).join(LINE) || t; };
+const LINE = `\n${'-'.repeat(60)}\n\n`, begins = (t, libs) => libs.some((l) => t.startsWith(`${l} (`)), own = (h) => !h.includes('#') || h.toLowerCase().endsWith(`#${h.split(' ')[0].split(':').pop().toLowerCase()})`);
+/** Of the file with the words of all the libraries (notes in tools/app_licences.mjs), only those of these libs: one that is short would stay under a hundred pages of another. Above each text only their names, and first of all what is theirs: what they have inside from somebody else comes after. all: the names that can begin a part, because an author too can draw such a line. If there is nothing of theirs, the whole file. */
+export const wordsOf = (t, libs, all) => { const parts = []; for (const p of t.split(LINE)) if (parts.length && !begins(p, all)) parts[parts.length - 1] += LINE + p; else parts.push(p); return parts.map((p) => { const i = p.indexOf('\n\n'), who = p.slice(0, i).split('\n').filter((h) => begins(h, libs)); return { who, mine: who.some(own), t: who.join('\n') + p.slice(i) }; }).filter((p) => p.who.length).sort((a, b) => b.mine - a.mine).map((p) => p.t).join(LINE) || t; };
+/** A text cut for the screen, each time at the end of a line: in the app for Android the words of all the libraries are millions of letters, and a phone has to draw only those that it shows (pages.css). */
+export const pieces = (t) => t.match(/[^]{1,20000}(?:\n|$)|[^]{1,20000}/gu) || [''];

@@ -53,7 +53,7 @@ const sign = (file, v) => { const at = path.join(out, TAKEN); let l = {}; try { 
 async function take(k, id, file) {
   const K = KINDS[k], S = SHOTS[id], t = Date.now(), v = await visit(browser, at, { ...K, ...S, fail: (m) => { console.error(`${k} ${id}: ${m}`); over(1); } }), { G, p } = v;
   try {
-    await v.open(); await S.go(G); await nap(700); await G.run(1 / 60, true); fs.mkdirSync(path.dirname(file), { recursive: true }); await p.screenshot({ path: file, type: 'png' });
+    await v.open(); await S.go(G); await nap(700); await G.run(1 / 60, true); fs.mkdirSync(path.dirname(file), { recursive: true }); await p.screenshot({ path: file, type: 'png', timeout: 240000 });
     const q = header(fs.readFileSync(file)), why = off(q, IMAGES[k]); if (why) bad++; sign(file, version(await G.ev(async () => (await fetch('src/version.js')).text()))); console.log(`${why ? 'NO  ' : 'ok  '}${path.relative(process.cwd(), file)}  ${id}, ${q.w}x${q.h}, ${Math.round(q.bytes / 1024)} KB, ${((Date.now() - t) / 1000).toFixed(1)} s${why ? `: ${why}` : ''}`);
   } catch (e) { bad++; console.error(`NO  ${k} ${id}: ${e.message.split('\n')[0]}`); } finally { await v.close(); }
 }

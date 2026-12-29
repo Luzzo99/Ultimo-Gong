@@ -155,7 +155,8 @@ Il 29 dicembre due controlli severi, immagine per immagine, hanno trovato altri 
 | | Si vedeva | Adesso |
 | --- | --- | --- |
 | **La camminata** | Tutti facevano cinque passi uguali. Con le gambe corte erano troppo lunghi: i fianchi scendevano e poi scattavano in su, anche di 11 cm | Il passo più lungo è l'82% della gamba. In tre immagini di fila nessuno dei 63 pugili sale più di 1,6 cm |
-| **La pelle molto scura sotto la lampada** | Una sagoma nera | Una piccola luce gli trova il viso, più forte quanto più la pelle è scura. La riceve solo la pelle, così i pantaloncini bianchi non abbagliano |
+| **La pelle molto scura sotto la lampada** | Una sagoma nera | Una piccola luce gli trova il viso, più forte quanto più la pelle è scura. Si vede come in un incontro, e la sua pelle resta quella del manifesto. La riceve solo la pelle, così i pantaloncini bianchi non abbagliano |
+| **La discesa verso il ring** | I fotografi davanti al ring guardavano noi. Nel mercato un filo di lampadine copriva l'avversario per mezzo secondo, a Città del Messico una fila di carta colorata | Chi ha il ring davanti a sé si vede di spalle, scuro. Lampadine e carta sopra il ring stanno più in alto |
 | **La pancia in guardia** | Un buco nero, dove guantoni e braccia fanno ombra | Da vicino arriva anche un po' di luce da tutto intorno. La sala resta buia |
 | **Sotto il braccio davanti** | Pezzetti di luce strappati: la lampada passava attraverso il braccio | L'ombra parte dal lato del corpo che la lampada vede. Vale in tutto il gioco |
 | **I due visi** | Guardavano dalla stessa parte | Uno guarda a destra e l'altro a sinistra. In orizzontale ognuno resta nella sua metà, fuori dalla scritta |
@@ -170,7 +171,7 @@ Il 29 dicembre due controlli severi, immagine per immagine, hanno trovato altri 
 Nelle prime tre grandi serate, da quando apri il gioco, una riga dice «Tocca per saltare».
 
 File: `web/src/entrance.js` (la camminata e le inquadrature), `still.js` (chi sta fermo), poche righe in `bout.js`, `acts.js`, `anim.js`, `poses.js`,
-`moments.js`, `arena.js`, `venue.js`, `app-ring.js` e `main.js`. Prove in `tests/entrance.test.mjs`: l'incontro vero, senza immagini, con il più piccolo
+`moments.js`, `arena.js`, `halls.js`, `crowd.js`, `skin.js`, `venue.js`, `app-ring.js` e `main.js`. Prove in `tests/entrance.test.mjs`: l'incontro vero, senza immagini, con il più piccolo
 contro il più grande, due mancini e due pugili qualunque, sera normale e grande serata. Le correzioni del 29 dicembre sono in `tests/evening.test.mjs`; i fili che un'altra
 modifica potrebbe staccare, dal menu all'incontro, in `tests/wires.test.mjs` e `tests/start.test.mjs`.
 
@@ -259,7 +260,8 @@ telefono, o riaperta l'app, era intera.
 
 Il carattere delle pagine è un corsivo pesante e pende a destra: l'inchiostro esce dal posto che la parola si prende, di 41 millesimi della sua grandezza per una H
 e di 62 per un apostrofo. WebKit, il motore delle pagine su iPhone, quel pezzo non lo conta. Una parola con uno strato suo (si muove, sfuma, ha un filtro), o ridisegnata
-solo dove il motore crede che sia, perde la punta. Nel titolo succede perché i bordi del telefono arrivano dopo la prima immagine e spostano le parole. Chrome lo conta.
+solo dove il motore crede che sia, perde la punta. Nel titolo succede perché le parole entrano muovendosi: tolta l'entrata, il taglio non c'è. Finita l'entrata la punta resta fuori finché
+qualcosa fa ridisegnare la pagina intera, come i bordi del telefono che arrivano dopo, un giro o il ritorno nell'app. Chrome lo conta.
 
 Il rimedio è una regola sola, in `web/css/menu.css`: un'ombra che non si vede, larga 1,1 rem e senza sfocatura, data alle pagine, ai pulsanti e ai campi. WebKit le
 fa posto e la punta ci sta dentro; nella pagina non si sposta niente. Vale anche per le parole che qualcuno aggiungerà domani.
@@ -269,12 +271,16 @@ fa posto e la punta ci sta dentro; nella pagina non si sposta niente. Vale anche
 | Punte tagliate con la pagina ferma | 1, il titolo: un taglio largo 16 punti dello schermo e alto 140 | 0 |
 | A metà dell'entrata di una pagina | 5: il titolo, «VS» tra i due pugili (7 punti, due pagine), i due nomi chiamati sul ring (3) | 0 |
 | Dopo che sono arrivati i bordi del telefono, o che ogni parola è stata riscritta | 0 | 0 |
-| Se domani ogni elemento avesse uno strato suo | 227 parole in 77 pagine, da 1 a 8 punti; il titolo 16 | 0 |
+| Se domani ogni elemento avesse uno strato suo | 227 parole in 77 pagine, da 1 a 8 punti; il titolo 16 | 0 nel corsivo; 2 punti in una scritta diritta, «Teatro Imperiale» |
 | Le scritte dell'incontro: hanno caratteri diritti, e la regola non le tocca | 0 | 0 |
 
 Con il telefono sdraiato, adesso, sono 0 dappertutto.
 
 - **Come si misura.** La stessa pagina ferma disegnata due volte in WebKit, com'è e con spazio attorno a ogni parola: quello che cambia è una punta tagliata.
+- **Letto una seconda volta, senza perdonare niente.** Un altro controllo guarda ogni punto dello schermo, di qualunque colore, e non solo la fine delle parole. Alle 139 pagine ne sono state
+  aggiunte 67 che il primo giro non aveva disegnato: la striscia degli annunci, il gioco che non parte, il telefono troppo vecchio, la privacy, il negozio online, i nomi più lunghi. Nessuna punta
+  tagliata, con il telefono dritto e sdraiato. «Teatro Imperiale», nella pagina dei due pugili, è lasciato fuori apposta: è diritto, e con quell'ombra Chrome disegnerebbe in un altro modo il
+  bordo che ha accanto.
 - **Il resto è uguale, punto per punto.** In Chrome ogni pagina ferma è stata fotografata con e senza la regola su sei schermi, da 320 × 568 a 1600 × 900: 924 coppie, tutte
   identiche. Solo mentre una pagina entra può cambiare, per un istante, un bordo largo un punto o una sfumatura.
 - **In WebKit niente cambia posto o misura**: circa 22.500 elementi controllati uno per uno, su quattro schermi.
@@ -312,6 +318,12 @@ e due volte, o mai; con le immagini di sempre e con una al secondo.
 - **Un'altra grafica nello stesso riquadro**, scelta nelle opzioni, lasciava lo schermo vuoto per un battito, quando quel battito era senza immagine di proposito. Adesso l'immagine torna subito.
 - **Una pagina ingrandita a mano su un computer** (Ctrl e +) ha un'altra misura e gli stessi punti dello schermo: la scena teneva la misura di prima, e i nomi sul mappamondo finivano
   lontano dalle loro città. Adesso prende quella nuova, senza rifare niente.
+- **Un guasto che il browser scriveva da solo, senza effetti.** Nel menu principale, quando Ada dice qualcosa, girare il telefono cambia l'altezza delle sue parole, e il posto della scena si muove
+  due volte nella stessa immagine. Il browser lo segnava («ResizeObserver loop completed…») e la «Prova di fluidità» lo teneva nell'elenco dei guasti. Adesso il posto è misurato nella stessa
+  immagine, e non c'è niente da segnare: su 24 giri, in sei modi, Chrome lo scriveva 11 volte e WebKit 6, adesso mai.
+- **Rifatto apposta per romperlo**, in Chrome e in WebKit: dieci misure in un secondo, una finestra tirata con il dito, un riquadro che sparisce e torna, lo schermo intero, la striscia degli annunci
+  che va e viene, il telefono caldissimo girato a metà di un round. In 189 prove, dove c'era un riquadro c'era sempre
+  un'immagine, e sempre della forma giusta.
 - **La telecamera ci mette un momento.** La forma è giusta subito; l'inquadratura di un telefono dritto arriva in uno o due secondi, come sempre. Con una sola immagine al secondo ne
   servono da dieci a venti.
 

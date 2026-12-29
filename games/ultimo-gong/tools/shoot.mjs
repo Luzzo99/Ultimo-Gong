@@ -1,4 +1,4 @@
-// What the tools that take pictures of the game have in common: store_shots.mjs, one picture at a time for the page of the shops, and film.mjs, many of them one after the other. It serves web/ to a browser without a screen, opens
+// What the tools that take pictures of the game have in common: store_shots.mjs, one picture at a time for the page of the shops, and film.mjs, many of them one after the other. The checks that touch the game in a browser open it from here too (tests/career.mjs, closed.mjs, tour.mjs). It serves web/ to a browser without a screen, opens
 // the game with a career, and moves the clock of the page by hand: a frame is drawn only when it is wanted (as in tests/closed.mjs), so a computer without a graphics card needs a few seconds for a picture and nothing is ever late. It needs Playwright and nothing else.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -25,8 +25,20 @@ export async function serve(port = +process.env.PORT || 0) {
   const host = http.createServer((q, a) => { const f = path.join(WEB, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(WEB) || !fs.statSync(f, { throwIfNoEntry: false })?.isFile()) { a.writeHead(404); return a.end(); } a.writeHead(200, { 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(a); });
   await new Promise((ok) => host.listen(port, '127.0.0.1', ok)); return { at: `http://127.0.0.1:${host.address().port}/`, close: () => { host.close(); host.closeAllConnections(); } };
 }
-/** The browser, drawing with the processor. Playwright is looked for beside the project, then among the global installs. */
-export const browse = () => createRequire(import.meta.url)('playwright').chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+/** The browser, drawing with the processor: Chromium, with more words of its own if somebody needs them; or, with BROWSER=webkit, what Safari is made of. Playwright is looked for beside the project, then among the global installs. */
+export const browse = (...more) => { const { chromium, webkit } = createRequire(import.meta.url)('playwright'); return process.env.BROWSER === 'webkit' ? webkit.launch() : chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...more] }); };
+/** Waits until what a finger is about to touch stands still in the middle of the screen: where the processor draws, a page comes in slowly, and a finger would touch it on its way. W, H: the screen. */
+export const settled = async (l, W, H) => {
+  for (let i = 0, was = ''; i < 160; i++) {
+    const b = await l.boundingBox(), x = b && Math.round(b.x + b.width / 2), y = b && Math.round(b.y + b.height / 2), now = `${x} ${y}`; if (b && now === was) { if (x > 0 && x < W && y > 0 && y < H) return; await l.scrollIntoViewIfNeeded(); }
+    was = now; await new Promise((ok) => setTimeout(ok, 120));
+  }
+};
+
+/** For whoever tries the pages with a finger: the scene behind them is drawn only when somebody is about to look (seen), because without a graphics card a picture of it takes a second and more, and all that time the page answers nobody. In the page, before anything else. */
+export const seldom = () => { let g; Object.defineProperty(window, 'gong', { configurable: true, get: () => g, set: (v) => { g = v; const s = v.stage, r = s?.render.bind(s); if (s) { s.auto = false; s.render = (...a) => { if (window.__see) r(...a); }; } } }); };
+/** One picture of the scene, as it is now. */
+export const seen = (p) => p.evaluate(() => { window.__see = true; try { window.gong.world?.render(); } finally { window.__see = false; } });
 
 /** In the page, before anything else: the career, chance that is always the same, a day that is always the same, and a clock that goes on when it is told. Whoever needs more puts it in __each, before every step, and __then, after it (awaited); __dice(n) throws chance again from n. */
 const before = (save) => {
