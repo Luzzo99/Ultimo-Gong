@@ -49,7 +49,7 @@ test('the strip of the app stays off the pages of the career that have something
 });
 test('what the statistics take is what the question and the policy say: the coins of the career too, and also where there is no shop online', async () => {
   const { legal } = await import('../web/src/legal.js'), S = T.privacy.stats, all = legal(), part = (k, name) => all[k].parts.find(([t]) => t === name)[1].join(' ');
-  for (const trade of [false, true]) for (const t of [S.say(trade), S.what(trade)]) { assert.match(t, /Monete/); assert.match(t, /gemme/); assert.match(t, /video/); assert.equal(/Coins|si compra/.test(t), trade, t); } assert.match(part('policy', 'Le statistiche'), /Monete, Coins e gemme/); assert.match(read('../server/legale/en/privacy.html'), /Monete, Coins and gems are earned and used/);
+  for (const trade of [false, true]) for (const t of [S.say(trade), S.what(trade)]) { assert.match(t, /Monete/); assert.match(t, /gemme/); assert.match(t, /video/); assert.equal(/Coins|si compra/.test(t), trade, t); } assert.match(part('policy', 'Le statistiche'), /Monete, gemme e Coins guadagnati e usati/); assert.match(read('../server/legale/en/privacy.html'), /Monete, gems and Coins earned and used/);
   assert.match(part('policy', 'La pubblicità'), /video della carriera/); assert.match(part('terms', 'Gemme, Coins e oggetti'), /Monete e le gemme della carriera sono un’altra cosa/); assert.match(read('../server/legale/en/terms.html'), /Monete and the gems of the career are another thing/); assert.match(read('../server/legale/en/privacy.html'), /videos of the career/);
 });
 test('every sound that the ring, the pages and the gym ask for exists by that name', async () => {
