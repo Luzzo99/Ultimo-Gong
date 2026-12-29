@@ -94,3 +94,4 @@
 @media (orientation: landscape) and (max-height: 560px) { .market .foot > :is(.place, .toil) { display: none; } .market .low7 { display: block; margin-top: 1rem; padding-top: .9rem; border-top: 1px solid #ffffff14; } .market .low7 .toil { text-align: left; } }
 /* the lowest screens of all: the sheet is wider, so that whoever reads it sees the buttons too */
 @media (orientation: landscape) and (max-height: 370px) { .modal.online.mk { width: 68%; padding-top: 0; } }
+/* and at 320 points of height nothing that he reads before saying yes is behind his answers */ @media (orientation: landscape) and (max-height: 350px) { .mk .sheet { padding-top: .6rem !important; } .mk .bill7 div { padding: .1rem 0 .3rem; } .mk .ok7 { min-height: 4.4rem; } .mk .ways .btn { min-height: 4.8rem; } }
