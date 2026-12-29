@@ -66,7 +66,7 @@ export const RingApp = {
    *  while another of the same boxer is still heard takes its place. A finishing move, which is of both hands, says from the middle, and softly (k), which way it will end: its own sound is not heard before half a second. */
   called(e, k = 1) {
     const S = this.sound, me = e.who === 'p', way = !e.side ? 0 : (e.side === 'L') === me ? -1 : 1, [name, { pan, to = pan }] = moveCall(e.move), was = (this.calls ||= {}); S.drop(was[e.who]);
-    was[e.who] = S.play(name, { v: (me ? 0.42 : 0.3) * k, pan: pan * way, to: to * way, room: 0.15, in: e.hit });
+    was[e.who] = S.play(name, { v: (me ? 0.42 : 0.3) * k, pan: pan * way, to: to * way, room: 0.15, in: e.hit ? e.hit - 0.01 : 0 }); // the step in which it starts is of the punch already
   },
   /** A blow that lands, as it is heard. */
   thumped(e) { const p = e.power; if (e.move) return this.sound.play(...moveSound(e.move)); this.sound.play(thump(e), { v: Math.min(1.2, 0.55 + p * 0.55), r: 1.08 - p * 0.12, pan: e.side === 'L' ? -0.12 : 0.12, room: 0.12 + p * 0.2 }); },
