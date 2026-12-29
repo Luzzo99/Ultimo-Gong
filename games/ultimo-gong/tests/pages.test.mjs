@@ -335,6 +335,18 @@ test('the line of the next fight: a long one is written smaller, and no phone cu
   }
   assert.ok(said.includes('Torneo del Secondo Giro') && said.includes('Torneo delle Mille Lanterne'));
 });
+test('the board of a tournament and the rows of a division: no phone cuts the name of a man, and none runs under the word beside it', () => {
+  const css = ['style', 'pages'].map((f) => fs.readFileSync(new URL(`../web/css/${f}.css`, import.meta.url), 'utf8')).join('\n'), num = (re) => Number(css.match(re)[1]), P = letters('barlow-900i'), em = (x) => P(x.toUpperCase()), now = 15 * letters('barlow-700')(T.board.now), who = (id) => em(foe(id).nick);
+  const big = num(/\n\.bracket \{.*?\.bracket b \{ font: 400 (\d+)px/), narrow = num(/max-width: 359px\) \{.*?\.bracket b \{ font-size: (\d+)px/), side = 10 * num(/\.cups \.bracket b \{ font-size: ([\d.]+)rem/), small = 10 * num(/max-width: 700px\) \{ \.cups \.bracket b \{ font-size: ([\d.]+)rem/);
+  assert.match(css, /\.cups \.bracket \{ grid-template-columns: repeat\(3, minmax\(0, auto\)\);/, 'on its side each part is as wide as its names ask'); assert.match(css, /max-width: 380px\)[^{]*\{ :is\(\.cups, \.division\) \.rw b \{ white-space: normal;/, 'a long name takes two lines');
+  for (const p of STOPS.filter((x) => x.kind === 'cup')) {
+    const [a, b, c] = [p.field[0][0], p.field[1][0], p.side].map(who), me = em('Nino');
+    for (const W of [320, 344, 359, 360, 375, 390, 412, 430]) { const room = (W - 2 * 16 - 5) / 2 - 2 * 8 - 38 - 8, w = Math.max(me, a, b, c) * (W < 360 ? narrow : big); assert.ok(w <= room + 0.5, `${p.id} at ${W}: ${w.toFixed(1)} in ${room.toFixed(1)}`); } // two halves of the page: in each the edges, the face, the space, the name
+    for (const [W, notch] of [[667, 16], [740, 28], [780, 28], [812, 44], [844, 16], [844, 47], [852, 59], [896, 48], [932, 59]]) { const room = W * 0.55 - notch - 16 - 2 * 5, px = W <= 700 ? small : side, w = [[me, a], [b, c], [me, b]].reduce((sum, x) => sum + 14 + 32 + 6 + px * Math.max(...x), 0); assert.ok(w <= room + 0.5, `${p.id} on its side at ${W}: ${w.toFixed(1)} in ${room.toFixed(1)}`); } // half way: three parts side by side
+  }
+  const rows = [...new Set(DIVISIONS.flatMap((d) => d.fights))].flatMap((id) => { const p = STOPS.find((x) => x.id === id); return [p?.name, foe(foe(id) ? id : p.foe || p.field[0][0]).nick].filter(Boolean); }), room = (W) => W - 16 - 40 - 10 - 10 - now - 16; assert.ok(rows.length > 100);
+  for (const name of rows) for (const word of name.split(' ')) assert.ok(em(word) * 18 <= room(320) && em(word) * 21 <= room(341), `«${word}» of «${name}»: ${(em(word) * 18).toFixed(0)} in ${room(320).toFixed(0)}`);
+});
 test('what a phone has shown covered or out of reach: the rules that keep it free', () => {
   const css = ['style', 'menu', 'pages', 'gym', 'market'].map((f) => fs.readFileSync(new URL(`../web/css/${f}.css`, import.meta.url), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, ''), rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), m[2]]), of = (q) => rules.filter(([s]) => s.split(',').some((x) => x.trim() === q)).map((r) => r[1]).join(';'), main = fs.readFileSync(new URL('main.js', SRC), 'utf8');
   for (const [q, b] of rules) if (/position:\s*sticky/.test(b) && /\.rw\.on/.test(q)) assert.match(q, /:not\(\.belt\)/, 'his own row stays at the foot of the ranking of the world, where there is one of it; the belts won would pile up there');
