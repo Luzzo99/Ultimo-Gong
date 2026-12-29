@@ -206,10 +206,7 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/$name"
           sha256sum "$RUNNER_TEMP/$name" | tee -a "$GITHUB_STEP_SUMMARY"
           printf '%s\n' "Copia di prova per il telefono del proprietario, dal commit $GITHUB_SHA." "" "Annunci: solo quelli di prova di Google. Acquisti: spenti. Non è la versione da negozio e non va pubblicata." > "$RUNNER_TEMP/words.md"
-          # The older draft goes away only when it is really a draft of ours.
-          gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == "oath-android-prova") | .id' | while read -r id; do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
-          gh release create oath-android-prova --draft --prerelease --target "$GITHUB_SHA" --title "OATH per Android, copia di prova" --notes-file "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/$name"
-          test "$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[] | select(.tag_name == "oath-android-prova")] | all(.draft)')" = true
+          "$GITHUB_WORKSPACE/games/ultimo-gong/tools/draft.sh" oath-android-prova "OATH per Android, copia di prova" "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/$name"
 
   # The photographs of the pretended phones and what the app wrote there. A draft too, and made also when a phone has failed: it is then that somebody has to look.
   pictures:
@@ -225,6 +222,9 @@ jobs:
         shell: bash
         working-directory: .
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: games/ultimo-gong/tools
       - uses: actions/download-artifact@v4
         with:
           pattern: oath-android-api-*
@@ -238,7 +238,4 @@ jobs:
           name="OATH-fotografie-${GITHUB_SHA::7}.zip"
           (cd shots && zip -q -r "$RUNNER_TEMP/$name" .)
           printf '%s\n' "Fotografie e appunti dei telefoni finti, dal commit $GITHUB_SHA." "" "Sono emulatori senza scheda grafica: colori e velocità non sono quelli di un telefono vero." > "$RUNNER_TEMP/words.md"
-          # The older draft goes away only when it is really a draft of ours.
-          gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == "oath-android-fotografie") | .id' | while read -r id; do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
-          gh release create oath-android-fotografie --draft --prerelease --target "$GITHUB_SHA" --title "OATH per Android, fotografie dei telefoni finti" --notes-file "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/$name"
-          test "$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[] | select(.tag_name == "oath-android-fotografie")] | all(.draft)')" = true
+          "$GITHUB_WORKSPACE/games/ultimo-gong/tools/draft.sh" oath-android-fotografie "OATH per Android, fotografie dei telefoni finti" "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/$name"

@@ -245,6 +245,9 @@ jobs:
         shell: bash
         working-directory: .
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: games/ultimo-gong/tools
       - uses: actions/download-artifact@v4
         with:
           pattern: oath-ios-*
@@ -259,7 +262,4 @@ jobs:
           name="OATH-iphone-fotografie-${GITHUB_SHA::7}.zip"
           (cd shots && zip -q -r "$RUNNER_TEMP/$name" .)
           printf '%s\n' "Fotografie e appunti dei simulatori di iPhone, dal commit $GITHUB_SHA." "" "Sono programmi su un Mac in prestito, quasi sempre senza scheda grafica: colori e velocità non sono quelli di un iPhone vero." > "$RUNNER_TEMP/words.md"
-          # The older draft goes away only when it is really a draft of ours.
-          gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .tag_name == "oath-iphone-fotografie") | .id' | while read -r id; do gh api -X DELETE "repos/$GH_REPO/releases/$id"; done
-          gh release create oath-iphone-fotografie --draft --prerelease --target "$GITHUB_SHA" --title "OATH per iPhone, fotografie dei simulatori" --notes-file "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/$name"
-          test "$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[] | select(.tag_name == "oath-iphone-fotografie")] | all(.draft)')" = true
+          "$GITHUB_WORKSPACE/games/ultimo-gong/tools/draft.sh" oath-iphone-fotografie "OATH per iPhone, fotografie dei simulatori" "$RUNNER_TEMP/words.md" "$RUNNER_TEMP/$name"
