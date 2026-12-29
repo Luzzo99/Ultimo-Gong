@@ -26,7 +26,7 @@ const at = (lv) => BASE + STEP * lv;
 /** Every belt there is, in the order in which they are won. id: the stop where it is fought for. kind: zone, world or weight. */
 export const BELTS = [
   ...TOUR.map((z) => { const p = z.stops.find((x) => x.kind === 'title'); return { id: p.id, kind: 'zone', zone: z.id, weight: '', name: p.name, champ: z.champ, foe: p.foe }; }),
-  ...STOPS.filter((p) => p.zone === 'mondo' && !p.act).map((p) => { const w = ALL.find((f) => f.id === p.foe).champ, world = p.id === 'mo-title'; return { id: p.id, kind: world ? 'world' : 'weight', zone: 'mondo', weight: world ? '' : w, name: p.name, champ: world ? zone('mondo').champ : p.belt || '', foe: p.foe }; }),
+  ...STOPS.filter((p) => p.zone === 'mondo' && p.kind !== 'cup' && !p.act).map((p) => { const w = ALL.find((f) => f.id === p.foe).champ, world = p.id === 'mo-title'; return { id: p.id, kind: world ? 'world' : 'weight', zone: 'mondo', weight: world ? '' : w, name: p.name, champ: world ? zone('mondo').champ : p.belt || '', foe: p.foe }; }),
 ];
 /** The last belt there is, at the end of the act of the legend. It is seen once the career has come that far, and it is worth no points: it moves nobody in the ranking. */
 const LAST = STOPS.filter((p) => p.act && p.belt).map((p) => ({ id: p.id, kind: 'legend', zone: p.zone, weight: '', name: p.name, champ: p.belt, foe: p.foe || p.field[0][0] }));
@@ -37,12 +37,12 @@ export const belts = (s) => [...BELTS, ...(has(s, 'mo-massimi') ? LAST : [])].ma
 /** Everybody as he is before the player has touched anything. The record weighs little: it tells apart two who are met at the same point of the road. */
 const WORLD = ALL.map((f) => { const [w, l, d = 0] = f.record.split('-').map(Number), lv = own(f); return { f, lv, w, l, d, weight: classOf(BODIES[f.id][1]), points: Math.round(at(lv) + Math.max(0, Math.min(40, w - 3 * l))) }; });
 const LV = new Map(WORLD.map((x) => [x.f.id, x.lv]));
-const has = (s, id) => s.won.includes(id);
+const has = (s, id) => s.won.includes(id), CUPS = STOPS.filter((p) => p.kind === 'cup');
 
 /** What the player has done, as the ranking looks at it: the levels of whom he has beaten, the strongest first, and what he has won. */
 function deeds(s) {
   const lv = ALL.filter((f) => beat(s, f.id)).map((f) => LV.get(f.id)).sort((a, b) => b - a), B = belts(s).filter((b) => b.me);
-  return { lv, belts: B, world: has(s, 'mo-title'), cups: STOPS.filter((p) => p.kind === 'cup' && has(s, p.id)).length };
+  return { lv, belts: B, world: has(s, 'mo-title'), cups: CUPS.filter((p) => has(s, p.id)).length };
 }
 /** The points of the player. Losing takes something away, winning always adds something. */
 function mine(s, D = deeds(s)) {
@@ -97,7 +97,7 @@ export function records(s) {
   return {
     fights, w, l, d, ko, koShare: w ? ko / w : 0, winShare: fights ? w / fights : 0,
     beaten: won.length, seen: ALL.filter((f) => seen(s, f.id)).length, of: ALL.length, best: top ? top.id : '',
-    belts: B.filter((b) => b.me).length, beltsOf: B.length, cups: STOPS.filter((p) => p.kind === 'cup' && has(s, p.id)).length, dares: STOPS.filter((p) => p.kind === 'dare' && has(s, p.id)).length,
+    belts: B.filter((b) => b.me).length, beltsOf: B.length, cups: CUPS.filter((p) => has(s, p.id)).length, cupsOf: CUPS.length, dares: STOPS.filter((p) => p.kind === 'dare' && has(s, p.id)).length,
     tour: TOUR.reduce((n, z) => n + doneOf(s, z), 0), tourOf: TOUR.length * 4,
     gym, stars: gym.reduce((n, g) => n + g.stars, 0), starsOf: KINDS.length * LEVELS * 3,
     combos: C.length, combosDone: C.reduce((n, [, x]) => n + x, 0), combo: C.length ? C[0][0] : '',

@@ -22,6 +22,7 @@ for (const s of 'LR') for (const [k, n, l] of [['foo', 3, -0.6], ['hee', 2, -0.6
 // A hook is a turn: nothing stops when the glove lands. How far ahead of it each part is, in fractions of the swing: the foot, the hips, the chest.
 const LEAD = LAG.map((l) => (l < -0.5 ? 0.36 : l < -0.15 ? 0.14 : 0));
 const SHOULDER = { L: [0.27, -0.07], R: [0.31, 0.08] }, BENT = 0.50; // m: where the shoulder is when a hook lands, forwards and out to its side, lead and rear; and how far from it the glove is, with the elbow at a right angle or a little more
+const LONG = 0.56; // m: how long the arm of a straight is when it lands, from the shoulder to the knuckles, if there is room for it: it is 0.65 altogether
 const SKULL = 0.135; // m: from the middle of a head to the middle of a glove that touches it
 /** From a through b (u = 1) to c (u = 1 + q), without slowing down in the middle. */
 const through = (u, q, a, b, c) => {
@@ -76,6 +77,7 @@ export class Animator {
     this.sm = {}; this.guardK = 0; this.lowK = 0; this.openK = 0; this.tired = 0; this.spentK = 0; this.eyes = 0;
     this.beat = this.t * (this.style.rate || 1.6); this.breath = this.t * 2.2; this.calm = 1; this.idle = 1; this.reel = 0; // where the legs and the lungs are in their rhythm: added up picture by picture, see update()
     this.hold = null;     // forced pose: win, sit, pose, or an array of channels
+    this.still = null;    // what lives on top of the poses that are held for long, if somebody has given him one: see still.js
     this.hop = 0;         // both feet off the floor (metres), for the rope
     this.tread = null;    // running: how far above the floor each foot is { L, R }, lead and rear; the rest of the stride is in hold
     this.fall = null;     // knockdown in progress
@@ -102,6 +104,8 @@ export class Animator {
     for (const s of 'LR') { const i = this.ideal(s, x, z, yaw); Object.assign(this.feet[s], i, { t: 1, lift: 0 }); }
     this.lastX = x; this.lastZ = z; this.vel.x = this.vel.z = this.sup.x = this.sup.z = 0; this.wt = 0; this.next = null; this.wasOk = 0;
   }
+  /** The picture changes, and in the new one he already is what he has to be: nothing is left of the pose from before. */
+  cut() { this.pre.set(typeof this.hold === 'string' ? POSE[this.hold] : this.hold || this.style.pose); this.pv.fill(0); }
 
   /** Where a foot belongs for a given body position. s = anatomical side. */
   ideal(s, x, z, yaw) {
@@ -181,7 +185,7 @@ export class Animator {
     soft('openK', b && (b.open > 0 || (b.who === 'f' && !guardOn && !act)) ? 1 : 0, 16);
     soft('loadK', b && b.load > 0 && !act ? b.load : 0, act ? 20 : 9);
     this.eyes = ease(this.eyes, foe && b && !this.fall && !foe.fall ? clamp(foe.rig.anchor.head.y - rig.anchor.head.y, -0.15, 0.13) : 0, 2.2);
-    this.tired = ease(this.tired, b ? clamp(1.15 - b.st / b.stMax * 1.6) : 0, 2);
+    this.tired = ease(this.tired, Math.max(b ? clamp(1.15 - b.st / b.stMax * 1.6) : 0, this.still?.kind ? this.still.worn : 0), 2);
     soft('spentK', b && b.spent > AIR.again - AIR.spent && !a && !guardOn ? 1 : 0, a || guardOn ? 14 : 6); // out of air he sags, and straightens up as soon as he is asked for something
 
     // ---- which pose should the body be in?
@@ -227,12 +231,12 @@ export class Animator {
     // ---- life: the legs keep a rhythm, the weight rocks between the feet, the shoulders answer half a beat later
     // The rhythm slows down with fatigue, so its phase has to be added up: "time x rate" would throw the whole body somewhere else at every picture
     // in which the rate changes, and the farther into the fight the worse (after three minutes, a jab's worth of stamina was a full turn).
-    soft('calm', this.hold ? 0.25 : act ? 0.2 : a ? 0.45 : 1, 18);
+    soft('calm', this.hold ? (this.still?.kind ? 0 : 0.25) : act ? 0.2 : a ? 0.45 : 1, 18);
     soft('idle', !this.hold && !a ? 1 : 0, 18); soft('reel', key === 'stun' ? 1 : 0, 16); // what is added on top of the pose comes and goes in a few pictures, never in one
     const P = this.P, st = this.style, calm = this.calm, rate = (st.rate || 1.6) * (1 - this.tired * 0.35);
     this.beat += dt * rate; this.breath += dt * (2.2 + this.tired * 2.9); // up to fifty breaths a minute, deep: quicker than that it looks like shaking
     const ph = (opt.beat !== undefined ? opt.beat : this.beat) * Math.PI * 2, bo = (st.bounce ?? 1) * calm * (1 - this.tired * 0.45), sw = (st.sway || 1) * calm;
-    const up = 0.5 - 0.5 * Math.cos(ph), rock = (this.rock = Math.sin(ph / 2 + 0.5) * Math.min(1, 0.45 + bo * 0.5) * (this.hold ? 0.5 : calm));
+    const up = 0.5 - 0.5 * Math.cos(ph), rock = (this.rock = Math.sin(ph / 2 + 0.5) * Math.min(1, 0.45 + bo * 0.5) * (this.hold ? 0.5 * (1 - (this.still?.k || 0)) : calm));
     P[CH.pel + 1] += (up - 0.62) * 0.030 * bo; P[CH.pelR + 1] += rock * 0.035;
     P[CH.heeR] += (up - 0.5) * 0.26 * bo; P[CH.heeL] += Math.max(0, up - 0.3) * 0.20 * bo;
     P[CH.spn] -= (up - 0.5) * 0.030 * bo; P[CH.spn + 1] += Math.sin(ph / 2 - 0.3) * 0.050 * bo + Math.sin(this.t * 0.9 + 2) * 0.035 * sw;
@@ -253,6 +257,7 @@ export class Animator {
       P[CH.spn] += Math.sin(s) * 0.12 * k; P[CH.spn + 2] += Math.cos(s * 0.8) * 0.17 * k; P[CH.hed + 2] += Math.sin(s * 1.1 + 1) * 0.24 * k; P[CH.hed] += Math.cos(s * 0.9) * 0.16 * k;
       P[CH.pel] += Math.sin(s * 0.8) * 0.05 * k; P[CH.pel + 1] -= (0.03 + 0.03 * Math.abs(Math.sin(s))) * k;
     }
+    if (this.still) this.still.step(dt, P, foe, opt.look);
     if (this.tow && (this.tow.t -= dt) <= 0) this.pull();
     for (const k in this.sp) this.sp[k].step(dt);
 
@@ -320,7 +325,7 @@ export class Animator {
     const t0 = hit - sd;
     const thru = !a.feint && (a.type === 'hook' || a.type === 'upper' || !!S.thruK);
     // Aim: it follows the target until the punch is sent; then the glove goes where it was sent, and meets what it finds there.
-    this.aimSide = c; if (fresh) { this.gone = false; this.met = null; }
+    this.aimSide = c; if (fresh) { this.gone = false; this.met = null; this.near = 0; }
     if (foe && !a.feint && (fresh || a.t < hit + (S.turn ? (a.missed ? 0 : 0.012) : 0.05))) { const over = !!MOVES[a.move]?.over;
       if (foe.spot) this.aimPos.copy(foe.spot); // a mitt, the bag, the gong
       else {
@@ -340,6 +345,10 @@ export class Animator {
         const down = a.type === 'upper' ? (covered ? -0.195 : -0.125 + 0.22 * up) : a.type === 'body' ? 0 : over ? 0.05 : S.turn ? -0.01 - clamp((at.y / this.rig.scale - 1.60) * 0.3, 0, 0.065) : -0.005; // a hook at a taller man goes to the jaw
         // -n,-co points back to the attacker; his left is (co, -n)
         this.aimPos.set(at.x - n * near * k + co * sideways * k, at.y + down * k, at.z - co * near * k - n * sideways * k);
+        if (!S.turn && a.type !== 'upper' && a.t < hit) { // from close by the step, and then the hips, leave his shoulder where the arm is still long: the glove stops on the face, and does not come out behind it
+          const k = this.rig.scale, dx = this.aimPos.x - this.base.x, dz = this.aimPos.z - this.base.z; this.rig.headOf(S.hitP, w, mid); const up = this.aimPos.y / k - mid.y, side = (dx * co - dz * n) * this.g / k - mid.x;
+          this.near = clamp((dx * n + dz * co) / k + (covered ? 0.10 : 0) - mid.z - 0.21 - Math.min(0.8 * (S.hitP[CH['han' + c] + 2] - 0.21), Math.sqrt(Math.max(0.34 * 0.34, LONG * LONG - side * side - up * up))) - S.step, -S.step - S.hitP[CH.pel + 2] - 0.06, 0);
+        }
         const sh = this.rig.p['arm' + (this.g > 0 ? c : c === 'L' ? 'R' : 'L')], room = (this.aimPos.x - sh.x) * n + (this.aimPos.z - sh.z) * co - 0.34 * this.rig.scale; // too close to stretch the arm: hit from where the fist can be
         if (room < 0) { this.aimPos.x -= n * room; this.aimPos.z -= co * room; }
       }
@@ -354,12 +363,12 @@ export class Animator {
     this.effort = Math.max(this.effort, a.t > t0 * 0.6 && a.t < hit + 0.1 ? 1 : 0.4);
     if (F) this.swing(T, a, S, c, load, a.feint ? -1 : (a.t - t0) / sd, (S.thruK ? 0.14 : 0.10) / sd, back, foe, met);
     else {
-    const over = a.t > hit ? outCubic((a.t - hit) / 0.13) : 0;
+    const over = a.t > hit ? outCubic((a.t - hit) / 0.13) : 0, less = Math.min(0, S.step + this.near);
     for (let i = 0; i < NCH; i++) {
-      const g = T[i];
+      const g = T[i], o = i === CH.pel + 2 ? less : 0;
       let x = g + (S.loadP[i] - g) * load;
-      if (strike > -1) { const k = clamp(strike - LAG[i] * (a.t < hit ? 1 : 0)); x += (S.hitP[i] - x) * (LAG[i] < 0 ? ss(k) : inQuad(k) * 0.6 + k * 0.4); }
-      if (over > 0 && thru) x += (S.thruP[i] - x) * over;
+      if (strike > -1) { const k = clamp(strike - LAG[i] * (a.t < hit ? 1 : 0)); x += (S.hitP[i] + o - x) * (LAG[i] < 0 ? ss(k) : inQuad(k) * 0.6 + k * 0.4); }
+      if (over > 0 && thru) x += (S.thruP[i] + o - x) * over;
       T[i] = x + (g - x) * back;
     }
     // Bend the path of the fist, then lock it onto the target.
@@ -372,7 +381,7 @@ export class Animator {
     }
     const inn = a.feint ? load * 0.25 : a.t < hit ? ss(F ? (a.t - t0 + 0.11) / (sd + 0.02) : (a.t - t0 + 0.09) / (sd + 0.09)) : 1 - back; // before a hook the step is made, then he turns on it
     this.slant = F ? this.aside * inn : 0;
-    return (S.step + (F ? this.near : 0)) * inn - (a.feint ? 0 : 0.045 * load * (1 - clamp(strike + 0.5)));
+    return Math.max(0, S.step + this.near) * inn - (a.feint ? 0 : 0.045 * load * (1 - clamp(strike + 0.5)));
   }
 
   /** A hook (S.turn: radius, degrees out to his side where it starts, where it lands, where it ends): the wind-up takes glove and elbow to the height of
@@ -501,10 +510,10 @@ export class Animator {
     this.blink = Math.max(out ? 1 : 0, this.blink - dt * 7);
     f.set('pain', clamp(this.pain) * 0.95);
     f.set('effort', clamp(Math.max(this.effort, glad ? 0 : 0.18) * (1 - this.pain * 0.6)));
-    f.set('open', clamp(Math.max(this.mouth, this.tired * (0.32 - 0.20 * Math.sin(this.breath)), this.spentK * 0.6, this.key === 'stun' ? 0.6 : 0, out ? 0.5 : 0, glad ? 0.75 : 0, act ? this.effort * 0.22 : 0)));
+    f.set('open', clamp(Math.max(this.mouth, this.tired * (0.32 - 0.20 * Math.sin(this.breath)), this.spentK * 0.6, this.key === 'stun' ? 0.6 : 0, out ? 0.5 : 0, glad ? 0.75 * (this.still ? this.still.joy : 1) : 0, act ? this.effort * 0.22 : 0)));
     f.set('blink', clamp(this.blink * 1.3));
     if (foe) {
-      v.copy(opt.look || foe.rig.anchor.head).sub(this.rig.anchor.head).applyQuaternion(q.copy(this.rig.q.head).invert());
+      v.copy(this.still?.eye || opt.look || foe.rig.anchor.head).sub(this.rig.anchor.head).applyQuaternion(q.copy(this.rig.q.head).invert());
       const gx = clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.24, 0.20), gy = clamp(Math.atan2(v.x, v.z), -0.45, 0.45); // the lids do not follow: farther than this only the white is left
       const k = 1 - Math.exp(-18 * dt);
       f.gaze.x += ((this.key === 'stun' ? Math.sin(this.t * 4) * 0.2 : gx) - f.gaze.x) * k;

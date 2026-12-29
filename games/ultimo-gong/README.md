@@ -65,7 +65,7 @@ In `ios/Config/Debug.xcconfig` ci sono gli identificativi di prova pubblici di G
 
 Per provare gli acquisti con un account Sandbox invece che con la cassa finta: **Product > Scheme > Edit Scheme > Run > Options > StoreKit Configuration > None**.
 
-`.github/workflows/oath-ios.yml` compila l'app su un Mac di GitHub, fa girare le prove e ne tiene le fotografie per sette giorni. Non firma e non spedisce niente.
+`.github/workflows/oath-ios.yml` compila l'app su un Mac di GitHub, fa girare le prove e ne tiene le fotografie per sette giorni. Quattro prove guardano l'app da fuori, ognuna da sola e con i suoi minuti. Due la aprono, la chiudono e la girano; una gira il menu e ne controlla le misure; l'ultima gioca sull'iPhone simulato: menu, Carriera, Negozio, un incontro, il telefono girato e rimesso dritto, un'altra app davanti ([docs/PONTE.md](docs/PONTE.md), capitolo 6). Non firma e non spedisce niente.
 
 ## Provarlo nel browser
 
@@ -140,7 +140,7 @@ Sacco veloce, pera veloce, corda e corsa si giocano con due pollici, metà scher
 
 ## Il giro del mondo
 
-Da **Carriera**, **Giro del mondo** apre un mappamondo con sette zone: Italia, Europa, Messico, Stati Uniti, Medio Oriente, Asia, resto del mondo. Ognuna ha una palestra, un incontro, un torneo, una sfida speciale e un titolo, e si apre vincendo; in giro ci sono anche 35 sfide facoltative. Regole, avversari e premi sono in [docs/FASE-4.md](docs/FASE-4.md).
+Da **Carriera**, **Giro del mondo** apre un mappamondo con sette zone: Italia, Europa, Messico, Stati Uniti, Medio Oriente, Asia, resto del mondo. Ognuna ha una palestra, un incontro, un torneo, una sfida speciale e un titolo, e si apre vincendo; in giro ci sono anche 35 sfide facoltative. Un ottavo torneo si apre con il titolo mondiale. Regole, avversari e premi sono in [docs/FASE-4.md](docs/FASE-4.md).
 
 Dopo il campione dei campioni comincia l'atto della leggenda: cinque difese del titolo, tre Leggende da battere a casa loro e l'ultimo gong. **Il tuo libro** tiene i numeri, gli ultimi dieci incontri e i capitoli della carriera; **Stagioni** si apre con il titolo mondiale e non finisce mai. Tutto è in [docs/FASE-8.md](docs/FASE-8.md).
 
@@ -161,7 +161,7 @@ Da **Carriera**, **Pugili** mostra chi hai già incontrato: modello che gira, mi
 | `store/` | La pagina di Google Play: testi in italiano e in inglese, bozze delle risposte alle domande di Google, icona, e la carriera con cui `tools/store_shots.mjs` fa le immagini |
 | `docs/` | [RAPPORTO-FINALE.md](docs/RAPPORTO-FINALE.md): che cosa c'è, come è stato provato, che cosa manca. Rapporto tecnico, comandi, un rapporto per ogni fase e il registro del progetto (`REGISTRO.md`). [NEGOZI.md](docs/NEGOZI.md): che cosa deve creare il proprietario per vendere, passo per passo. [PONTE.md](docs/PONTE.md): che cosa si dicono pagina, app e server. [PUBBLICITA.md](docs/PUBBLICITA.md): gli annunci e le loro regole. [ECONOMIA.md](docs/ECONOMIA.md): Monete, gemme e Coins in una pagina |
 | `tests/` | Prove automatiche e simulatore per il bilanciamento |
-| `tools/` | Programmi che generano modelli, mappamondo, maschere della pelle, manifesti, icone, immagini per i negozi, elenco dei file per giocare senza rete e progetto Xcode |
+| `tools/` | Programmi che generano modelli, mappamondo, maschere della pelle, manifesti, icone, immagini e filmato per i negozi, elenco dei file per giocare senza rete e progetto Xcode |
 
 ## Prove e bilanciamento
 
@@ -173,7 +173,10 @@ node tests/stage.mjs ios 8788  # il gioco come dentro un'app, con negozi e annun
 node tests/tour.mjs ios        # lo stesso, da solo: acquisti, rimborsi, video, profilo, testi (serve Playwright, dura qualche minuto)
 node tools/ready.mjs           # che cosa manca ancora per i negozi, e in quale file va
 node tools/store_shots.mjs     # le immagini per la pagina di Google Play, con le misure già controllate (serve Playwright)
+node tools/film.mjs ~/film wide # il filmato per i negozi e per YouTube, fatto con il gioco: wide orizzontale, tall verticale, draft in piccolo (servono Playwright e ffmpeg). Quello buono lo fanno le macchine di GitHub: .github/workflows/oath-film.yml
 ```
+
+`.github/workflows/oath-tests.yml` fa girare tutte le `*.test.mjs` su una macchina pulita di GitHub, a ogni push sul ramo di lavoro che tocca il gioco. Nel riepilogo dice quanti file, quante prove passate e quante fallite, e mette un segno accanto alla riga di ognuna che fallisce. Non pubblica e non spedisce niente.
 
 Le regole del combattimento non dipendono dalla grafica: `balance.mjs` fa giocare migliaia di incontri a pugili simulati, che usano tutte le mosse, e stampa una tabella. Vita, potenza, ritmo, gambe e abitudini di ogni avversario sono in `src/roster.js`; le schivate, con tempi e distanze, in `src/moves.js`.
 
@@ -194,7 +197,7 @@ python tools/build_shorts.py
 python tools/build_boots.py
 ```
 
-I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa con la luce dei manifesti, `tools/build_cards.py` li ritaglia a colori e ne ricava anche il volto piccolo (solo per i ritratti che trova nella cartella). Con `?studio` in fondo all'indirizzo della pagina e `halftone` in fondo al secondo comando tornano i primi manifesti, in retino da stampa. Un pugile nuovo passa da `tools/roster.py`, `tools/build_more.py`, `tools/weigh.py` e `tools/make_scales.mjs`; `tests/autotune.mjs` e `tools/retune.py` ne trovano salute e potenza. L'icona nasce allo stesso modo: `tools/icons.mjs`, poi `tools/build_icons.py`. Le terre del mappamondo vengono da `tools/build_map.mjs`; i pacchetti che gli servono sono indicati in cima al file. Se aggiungi o togli file Swift, rilancia `ruby tools/make_xcodeproj.rb`; con `PACKAGES=no` davanti fa un progetto senza le librerie di Google: niente annunci, consenso e statistiche, tutto il resto uguale. Se cambi i prezzi in `server/config.js`, rilancia `node tools/make_storekit.mjs`.
+I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa con la luce dei manifesti, `tools/build_cards.py` li ritaglia a colori e ne ricava anche il volto piccolo (solo per i ritratti che trova nella cartella). Con `?studio` in fondo all'indirizzo della pagina e `halftone` in fondo al secondo comando tornano i primi manifesti, in retino da stampa. Un pugile nuovo passa da `tools/roster.py`, `tools/build_more.py`, `tools/weigh.py` e `tools/make_scales.mjs`; `tests/autotune.mjs` e `tools/retune.py` ne trovano salute e potenza. L'icona nasce allo stesso modo: `tools/icons.mjs`, poi `tools/build_icons.py`. Le terre del mappamondo vengono da `tools/build_map.mjs`; i pacchetti che gli servono sono indicati in cima al file. Il carattere Oath Block è Bowlby One con un altro nome: glielo dà `tools/rename_font.py`, che in cima dice da dove si parte. Se aggiungi o togli file Swift, rilancia `ruby tools/make_xcodeproj.rb`; con `PACKAGES=no` davanti fa un progetto senza le librerie di Google: niente annunci, consenso e statistiche, tutto il resto uguale. Se cambi i prezzi in `server/config.js`, rilancia `node tools/make_storekit.mjs`.
 
 ## Cosa è stato verificato
 
@@ -210,4 +213,21 @@ Non ancora provato: il server con conti e acquisti su internet, annunci, consens
 
 ## Licenze
 
-Vedi [CREDITS.md](CREDITS.md): c'è anche l'elenco di quello che resta da confermare. Nel gioco sono in **Impostazioni > Crediti e licenze**, con il testo di quelle che lo chiedono; delle librerie delle app c'è solo il nome.
+Vedi [CREDITS.md](CREDITS.md): c'è anche l'elenco di quello che resta da confermare. Nel gioco sono in **Impostazioni > Crediti e licenze**, con il testo di quelle che lo chiedono; delle librerie delle app c'è solo il nome, finché le macchine di GitHub non hanno detto la loro licenza.
+
+Le librerie delle due app non sono in questo progetto: le hanno sul disco solo le macchine che le costruiscono. Quando un'app è costruita, le macchine leggono che cosa ogni libreria dice di sé e lo scrivono negli avvisi del lavoro, dieci per ogni passo: gli ultimi sono la stessa cosa impacchettata, da rimettere insieme qui. Per portarlo nella pagina, da questa cartella:
+
+```sh
+# gli avvisi di un lavoro di GitHub si leggono anche senza conto: COMMIT, CONTO e PROGETTO sono i tuoi, NUMERO è l'«id» del lavoro
+# il lavoro è «Build, unit tests, lint» per Android, «Build and test on …» per iPhone: di questi ce n'è uno per ogni Mac e dicono la stessa cosa, ne basta uno
+# se una parte è stata rifatta, lo stesso nome compare due volte: gli avvisi li ha quello con «annotations_count» più grande di zero
+curl -s "https://api.github.com/repos/CONTO/PROGETTO/commits/COMMIT/check-runs?per_page=100&filter=all"
+curl -s "https://api.github.com/repos/CONTO/PROGETTO/check-runs/NUMERO/annotations?per_page=100" > avvisi.json
+node tools/app_licences.mjs read avvisi.json   # li rimette insieme in android/licences.json o in ios/licences.json
+node tools/app_licences.mjs page               # scrive la pagina e i testi, e dice che cosa manca ancora
+node tools/make_sw.mjs && node --test tests/licences.test.mjs
+```
+
+`read` legge allo stesso modo anche `licences-record.log`, dove c'è tutto intero: è tra i file del lavoro (`oath-android-api-libraries`, `oath-ios-…`) e, insieme alle fotografie, nelle bozze private `oath-android-fotografie` e `oath-iphone-fotografie`, che vede solo chi può scrivere nel progetto.
+
+Gli avvisi hanno un limite: se i testi sono troppi, `read` dice quanti sono rimasti fuori, e le macchine li dicono la volta dopo, quando trovano nel progetto il file con quelli già presi. Quello che nessuna macchina sa lo cerca una persona, da chi ha fatto la libreria, e lo scrive in quello stesso file sotto `"by"`, con l'indirizzo dove l'ha letto: `page` dice riga per riga che cosa scrivere. Vale per quella versione: con un'altra lo chiede di nuovo, e ricorda che cosa era stato scritto. Quando un'app cambia una libreria, le macchine avvisano che la pagina va rifatta.

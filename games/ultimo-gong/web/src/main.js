@@ -92,7 +92,7 @@ export class App {
     const bar = (k, i) => { $('bootbar').style.transform = `scaleX(${k})`; if (i !== undefined) $('bootline').textContent = T.loading[i]; };
     bar(0.05, 0); await this.home.open((k) => { bar(0.05 + 0.95 * k); $('bootline').textContent = T.home.fresh; }); bar(0.05, 0);
     this.searching = this.search().catch(() => {}).then(() => { this.searching = null; });
-    const fonts = Promise.all(['40px Anton', '40px "Bowlby One"', '40px Ultra', '40px Punch', '500 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f).catch(() => 0)));
+    const fonts = Promise.all(['40px Anton', '40px "Oath Block"', '40px Ultra', '40px Punch', '500 20px "Barlow Condensed"', '700 20px "Barlow Condensed"'].map((f) => document.fonts.load(f).catch(() => 0)));
     await Promise.all([fonts, loadMasks(undefined, Math.round(this.opt.quality) === 1)]); // the light picture has smaller skins
     bar(0.3, 1); await painted();
     const q = Math.round(this.opt.quality);
@@ -104,6 +104,7 @@ export class App {
     this.input = new Input($('play'), (c) => this.command(c), (n) => this.heard(n)); this.input.thumbs.room = (side) => { const m = this.bout ? this.bout.match : this.gym && this.gym.spar && this.gym.spar.m; return !m || room(m, side); };
     this.ui = new Ui($('ui'), this); $('ui').addEventListener('pointerdown', () => this.walked(null));
     this.hud = new Hud($('hud'), $('top'), { pause: () => this.pause() }); this.controls(); this.meter();
+    if (window.ResizeObserver) new ResizeObserver(() => this.boxed()).observe(this.stage.canvas); // after the one of the pages (ui.js): the room that they leave to the scene is already the new one
     bar(0.45, 2); await painted();
     if (shaped(this.career.s.made)) await shapes().catch(() => {}); // his own boxer, as he was shaped
     this.cast = new Cast(this.stage); this.cast.player(this.career.player()); const opts = { sound: this.sound, set: this.set, on: (e) => this.gymEvent(e), place: this.place };
@@ -187,7 +188,7 @@ export class App {
     const w = this.world, P = this.stage.pacer; if (document.hidden || beat <= 0 || !w) { this.last = now; return; }
     this.input.roam = !!this.round && this.mode === (this.bout ? 'fight' : 'drill') && !this.sheet; this.input.nav = (this.paused || this.sheet || !this.input.on) && !this.ui.ctl; this.input.poll(Math.min(0.1, beat / 1000));
     const still = this.paused || this.mode === 'loading' || this.ads.hushed, half = !still && this.veiled && (this.odd = !this.odd); // menus over a dark sheet: half the pictures are enough
-    if (P.tick(now, !still && !half)) { if (still) { this.last = now; if (this.heat.step(now)) { this.anew = false; this.dirty = true; } if (this.dirty && this.paused) { this.dirty = false; w.render(); } } return; } // no picture on this beat: the pace stays even on a fast screen
+    if (P.tick(now, !still && !half)) { if (still) { this.last = now; if (this.heat.step(now)) { this.anew = false; this.dirty = true; } if (this.dirty && this.paused) { this.dirty = false; w.render(); } } else if (this.stage.bare) w.render(); return; } // no picture on this beat: the pace stays even on a fast screen. But if the stage has just been made anew in the same box (another density, a picture chosen in the options) what was on the glass is gone, and is drawn again
     const ms = now - this.last; this.last = now;
     const dt = Math.min(0.1, P.smooth(ms) / 1000), began = performance.now();
     if (this.pageAt) { this.page = Math.max(0, began - this.pageAt); this.pageAt = 0; } // the browser never came back to the page between two pictures: it was busy all that time
@@ -293,7 +294,20 @@ export class App {
     if (best) { this.walked(best); this.sound.ui('move'); }
   }
   walked(e) { if (this.navEl) this.navEl.classList.remove('navon'); this.navEl = e || null; if (e) { e.classList.add('navon'); try { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); } catch { /* gone */ } } const L = this.lobby; if (L && L.inside && this.world === L) L.dir.peek(e && e.closest('.home') && e.dataset.a in PAGES ? e.dataset.a : ''); }
-  resize() { this.stage.resize(); this.layout(); this.dirty = true; if (this.world && this.world === this.atlas.globe) this.atlas.look(true); if (this.gym && this.world === this.gym && this.gym.name === 'hub') this.gym.pose(); }
+  /** The canvas may have another size: the browser says so. What is made of the size is made again, the stage only where it is really another. */
+  resize() {
+    const c = this.stage.canvas; if (!(c.clientWidth || innerWidth) || !(c.clientHeight || innerHeight)) return; // no room at all for a moment, as in a window that is put away: what there is stays as it is, for when it comes back
+    if (this.stage.resize()) { this.anew = false; if (this.world) this.world.arena.shadowSize(); /* for the level of now: one that was waiting for it has nothing left to wait for */ if (this.paused && this.round) this.round.preview(); } // a fight that stands still has nobody else who frames it
+    this.layout(); this.dirty = true;
+    if (this.world && this.world === this.atlas.globe) this.atlas.look(true); if (this.gym && this.world === this.gym && this.gym.name === 'hub') this.gym.pose();
+  }
+  /** The box of the canvas is another one, and the browser may have said it before it was true, or not at all: an iPhone that is turned has the new width when it says `resize`, and gets the height later, without a word. This comes when the page is laid out and not shown yet:
+   *  nobody sees the scene with the shape of before, nor an empty glass where the picture of this beat was left out. */
+  boxed() {
+    const S = this.stage, c = S.canvas; if (this.mode === 'dead' || !c.clientWidth || !c.clientHeight) return; if (c.clientWidth !== S.w || c.clientHeight !== S.h) this.resize(); if (!this.tick) return; // still being opened: under the veil
+    this.host.look(); this.ui.look(); this.ui.cameraDraw(); // the strip of the adverts, the room for the scene, the plan of the camera: they ask the window for its size, and at the word of the browser it may not have had it yet
+    if (S.bare && this.world && this.mode !== 'loading') { this.world.render(); if (this.world === this.atlas.globe) this.atlas.place(); } // a poster covers what is being loaded; the names stay over their towns
+  }
   away() {
     if (this.friend.active) { this.friend.away(true); this.input.release(); } else if (['fight', 'intro', 'drill', 'lesson'].includes(this.mode) && !this.paused) this.pause(); // against another phone nothing stops: the server is told, and waits a little
     this.keep(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {});
@@ -561,7 +575,8 @@ export class App {
   }
   /** The training sessions online, and the shop of that account: only with a server, and what they need comes only now. */
   async sessions(to = '') { if (!accountsUrl()) return; if (this.host.shut) return this.toast(this.host.why); if (!(await this.online())) return; if (to === 'shop') this.acc.market('open', null, 'shop'); else this.acc.show(); }
-  async online() { if (!accountsUrl()) return null; if (!this.acc) { let M; try { M = await import('./account.js'); } catch { this.toast(T.online.errors.unreachable); return null; } this.acc ||= new M.Account(this); } return this.acc; }
+  /** What the accounts need, and the one of this phone. quiet: nobody has asked for it with a finger, and if it does not come nothing is said. */
+  async online(quiet = false) { if (!accountsUrl()) return null; if (!this.acc) { let M; try { M = await import('./account.js'); } catch { if (!quiet) this.toast(T.online.errors.unreachable); return null; } this.acc ||= new M.Account(this); } return this.acc; }
   /** Whether the accounts and what goes with them, the training online and its shop, may be shown now: another switch than the one of the live fights (netcfg.js). */
   get accounts() { return this.traded && !this.host?.shut; }
   /** Whether this game has accounts and a shop online at all, also while they are shut for a while. */
@@ -668,8 +683,8 @@ export class App {
     if (unwanted()) return;
     this.loading = false; this.strode = 0; this.ui.clear(); this.mode = 'intro'; this.last = performance.now(); S.audience(1); S.target = 0.4; S.cheer(1);
     this.hands(me.south); this.hud.fight(net?.tag || me.name.split(' ')[0], f.nick, this.bout.match.rounds, me.south, c && c.rule, c && c.of > 1 ? T.map.round(c.step, c.of) : '', this.bout.match.p.finish ? [COST, FINISH.cost] : []); this.hud.root.classList.toggle('aided', this.bout.match.boosts > 0); this.hud.act.aid = () => this.aid(); this.hud.act.gaze = (q, from, end) => this.gaze(q, from, end); if (back) return this.taken(); this.hud.root.hidden = true; $('top').hidden = true;
-    this.bout.intro(() => { this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); if (net) this.friend.ready(); }); if (net?.late && net.match.phase !== 'ready') this.bout.t = 7; // he comes back to a fight that is going on: no show, the other one is waiting
-    this.announce('p'); this.input.enable(true);
+    this.bout.intro(() => { this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); if (net) this.friend.ready(); }, this.grand); if (net?.late && net.match.phase !== 'ready') this.bout.t = 7; // he comes back to a fight that is going on: no show, the other one is waiting
+    if (!this.grand) this.announce('p'); this.input.enable(true);
   }
   dropBout() { if (this.bout) { this.bout.dispose(); this.bout = null; } this.input.raw = null; }
   /** Back in the hall, from the ring. */
@@ -753,10 +768,12 @@ export class App {
   fightEvent(e) {
     const h = this.hud, S = this.sound, b = this.bout || this.gym.ring, m = b.match, me = e.who === 'p', C = T.call, learn = !!this.bout && this.career.s.fights < 3, novice = !!this.bout && this.novice;
     switch (e.ev) {
-      case 'faceoff': S.play('stamp', { v: 0.8 }); this.announce('f'); break;
+      case 'faceoff': S.play('stamp', { v: 0.8 }); this.announce(this.grand ? '' : 'f'); break;
+      case 'enter': this.announce(e.who); S.cheer(me ? 0.7 : 0.5); break; // a big night: his name comes with him
+      case 'roar': S.cheer(1); break;
       case 'ready?': this.near(); break;
       case 'bell': this.hold();
-        if (e.start) { if (this.friend.active) this.friend.bell(); S.play('bell', { room: 0.35 }); S.muffle(false); h.big(T.fight, !this.bout ? this.gym.spar.foe.nick : e.round === m.rounds && e.round > 1 ? T.last : T.round(e.round)); if (e.round === 1 && learn) h.soon(1700, () => h.tip('slip', 1)); if (e.round === 1 && novice && !this.friend.active) h.soon(9000, () => { if (m.phase === 'fight') h.tip('pause', 1); }); } else { h.hush(); for (let i = 0; i < 3; i++) S.play('bell', { at: i * 0.27, room: 0.35 }); S.muffle(false); if (m.round < m.rounds) { this.input.release(); h.soon(1500, () => this.corner()); } }
+        if (e.start) { if (this.friend.active) this.friend.bell(); S.play('bell', { room: 0.35 }); S.muffle(false); h.big(T.fight, !this.bout ? this.gym.spar.foe.nick : e.round === m.rounds && e.round > 1 ? T.last : T.round(e.round), 900, 'high bell'); if (e.round === 1 && learn) h.soon(1700, () => h.tip('slip', 1)); if (e.round === 1 && novice && !this.friend.active) h.soon(9000, () => { if (m.phase === 'fight') h.tip('pause', 1); }); } else { h.hush(); for (let i = 0; i < 3; i++) S.play('bell', { at: i * 0.27, room: 0.35 }); S.muffle(false); if (m.round < m.rounds) { this.input.release(); h.soon(1500, () => this.corner()); } }
         break;
       case 'punch':
         if (e.move && !e.i) { S.play('power', { v: me ? 0.42 : 0.3, r: 1.5 }); if (me) this.buzz('medium'); }

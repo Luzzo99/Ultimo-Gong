@@ -147,7 +147,7 @@ export function makeSkin(look, far = false) {
     uHead: { value: toTex(h.px, h.H) }, uTint: { value: L.night ? masks.dark : masks.light }, uRelief: { value: masks.relief }, uSkin: { value: v3(sk) }, uAreola: { value: v3(sk, [0.74, 0.58, 0.58]) }, uFuzz: { value: new THREE.Vector4(...v3(hc).toArray(), L.body) },
     uCut: { value: L.clothes ? 0 : L.cut ?? 1 }, uFlex: { value: new THREE.Vector2(0, 0) }, uDmg: { value: dmg }, uGrain: { value: grain() },
     uSweat: { value: 0.35 }, uSss: { value: new THREE.Vector3(0.15, 0.075, 0.05).multiplyScalar(1 - L.dark * 0.45) },
-    uDeep: { value: step3(L.dark, 0.55, 1) }, uFlush: { value: 0 }, uHit: { value: new THREE.Vector4(0, 0, 0, 0) }, uHitP: { value: 0 }, uRim: { value: new THREE.Color(0, 0, 0) },
+    uDeep: { value: step3(L.dark, 0.55, 1) }, uLit: { value: 0 }, uNeck: { value: 0 }, uFlush: { value: 0 }, uHit: { value: new THREE.Vector4(0, 0, 0, 0) }, uHitP: { value: 0 }, uRim: { value: new THREE.Color(0, 0, 0) },
     uGhost: { value: 0 }, uBounce: BOUNCE, uExtra: EXTRA, uNear: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4()) }, uTrunks: { value: new THREE.Vector2(9, 9) },
     // socks and armband (wearKit): nothing on until they are said
     uSock: { value: new THREE.Vector4() }, uLeg: { value: new THREE.Vector4() }, uBand: { value: new THREE.Vector2() }, uArm0: { value: new THREE.Vector3() }, uArm1: { value: new THREE.Vector3(1, 0, 0) },
@@ -172,7 +172,7 @@ export function makeSkin(look, far = false) {
 export function wearKit(m, look, J) {
   const u = m.userData.u, s = look.clothes ? null : look.socks, b = look.clothes ? null : look.band, [s1, s2, b1, b2] = u.uKit.value;
   const ankle = J.footL, knee = J.shinL; // x: how high the sock goes (0: none); y, z: ankle and knee; w: where the boot ends, under which nothing stands out
-  u.uSock.value.set(s ? ankle.y + (knee.y - ankle.y) * 0.58 : 0, ankle.y, knee.y, ankle.y + 0.145);
+  u.uNeck.value = J.neck.y; u.uSock.value.set(s ? ankle.y + (knee.y - ankle.y) * 0.58 : 0, ankle.y, knee.y, ankle.y + 0.145);
   u.uLeg.value.set(ankle.x, ankle.z, knee.x, knee.z);
   u.uBand.value.set(b ? 0.55 : 0, b ? 0.67 : 0); u.uArm0.value.copy(J.armL); u.uArm1.value.copy(J.foreL); // along the upper arm, from the shoulder to the elbow
   if (s) { s1.set(s.main); s2.set(s.stripe); } if (b) { b1.set(b.main); b2.set(b.knot); }
@@ -220,7 +220,7 @@ function patchSkin(s, u) {
     .replace('#include <common>', `#include <common>
       uniform sampler2D uHead, uTint, uRelief, uDmg, uGrain; uniform float uSweat, uFlush, uGhost, uCut; uniform vec2 uFlex; uniform vec3 uSss, uRim, uSkin, uAreola; uniform vec4 uFuzz; vec4 gRel; float gCave;
       uniform vec4 uSock, uLeg; uniform vec2 uBand; uniform vec3 uArm0, uArm1, uKit[4]; float gKit; ${CUT}
-      varying float vAo, vPart; varying vec2 vUv2; varying vec3 vObj; varying vec3 vObjN; varying vec3 vLit; uniform vec3 uBounce; uniform float uExtra, uDeep; float gWet; float gBlood;
+      varying float vAo, vPart; varying vec2 vUv2; varying vec3 vObj; varying vec3 vObjN; varying vec3 vLit; uniform vec3 uBounce; uniform float uExtra, uDeep, uLit, uNeck; float gWet; float gBlood; float gLit;
       ${HEAD_GLSL}
       #ifdef CLOTHED
         uniform vec3 uCloth4[4]; uniform vec4 uWaist; float gCloth;
@@ -289,7 +289,8 @@ function patchSkin(s, u) {
       #ifdef CLOTHED
         roughnessFactor = mix(roughnessFactor, 0.82, gCloth);
       #endif
-      roughnessFactor = mix(roughnessFactor, 0.86, gKit);`)
+      roughnessFactor = mix(roughnessFactor, 0.86, gKit);
+      gLit = uLit * mix(0.2, 1.0, smoothstep(uNeck - 0.16, uNeck, vObj.y)) * (1.0 - gKit); // the small light on a very dark face under a single lamp (see light() in entrance.js): it fades out under his neck, and nothing that he wears gets it`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if (isHead < 0.5 && uCut > 0.0) { // muscles: tilt the smooth normal by the slope of the relief
         vec2 w = vec2(bv.x, bv.y * 2.0), w0 = dFdx(w), w1 = dFdy(w); vec3 p0 = dFdx(-vViewPosition), p1 = dFdy(-vViewPosition);
@@ -308,6 +309,8 @@ function patchSkin(s, u) {
        vec3 deep = uSss * ( vAo * vAo ), soft = clamp( ( vec3( rawNL ) + deep ) / ( ( 1.0 + deep ) * ( 1.0 + deep ) ), 0.0, 1.0 ); // not in the hollows: they would glow like wounds
        if ( uExtra > 0.0 ) reflectedLight.directSpecular += irradiance * ( uExtra * gWet * 0.17 * smoothstep( 0.3, 0.9, uSweat ) * pow( saturate( dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ) ), 260.0 ) ); // the film of water over the skin of who has fought for a while: a second, narrow light
        reflectedLight.directDiffuse += soft * directLight.color * diffuseBRDF * ( 1.0 - F ) * mix( 0.55, 1.0, vAo );`))
+    .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+      material.specularColorBlended *= 1.0 + gLit * 0.6; // such a skin shows its shape by its shine`)
     .replace('#include <aomap_fragment>', `#include <aomap_fragment>
       float ao2 = vAo * (1.0 - 0.45 * clamp(gCave, 0.0, 1.0));
       vec3 aoTint = mix(vec3(ao2), vec3(1.0), vec3(0.12, 0.05, 0.03)); float free = mix(0.45, 1.0, vLit.x);
@@ -316,6 +319,7 @@ function patchSkin(s, u) {
       if (uDeep > 0.0) { // the darkest skins give back so little of a hall that they were holes in it: what light there is all around finds them from where we look, and slides along them
         vec3 all = ( irradiance + iblIrradiance ) * RECIPROCAL_PI; float to = saturate(dot(normalize(vViewPosition), normal));
         reflectedLight.indirectDiffuse += diffuseColor.rgb * all * (uDeep * (0.6 + 1.6 * to) * ao2 * free); reflectedLight.indirectSpecular += all * (uDeep * (0.012 + 0.09 * pow(1.0 - to, 2.5)) * ao2 * vLit.x); }
+      if (gLit > 0.0) reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(0.55, 0.51, 0.46) * (gLit * (0.35 + saturate(dot(normalize(vViewPosition), normal))) * ao2 * free); // from where we look: the lamp is above him, and leaves his face in the dark
       reflectedLight.directSpecular *= mix(0.25, 1.0, ao2);
       totalEmissiveRadiance += uRim * pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0) * vAo;`)
     .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, vec3(0.0), uGhost);

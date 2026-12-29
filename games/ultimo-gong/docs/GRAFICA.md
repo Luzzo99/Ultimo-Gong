@@ -121,6 +121,59 @@ Subito prima di pubblicare sono stati corretti altri quattro difetti: in orizzon
 riquadro CARRIERA era vuoto; il nome del tuo colpo speciale si scriveva sopra quello del colpo firma; ai lati del collo c'erano quadratini di un
 altro colore.
 
+### L'ingresso sul ring e chi sta fermo, stesso giorno
+
+![Prima i due fermi in mezzo al ring; adesso escono dagli angoli, le grandi serate al buio con una lampada, l'angolo tra due riprese](img/ingresso.jpg)
+
+Non è ancora online: è nella versione di lavoro. Le regole dell'incontro non sono cambiate.
+
+| | Prima | Adesso |
+| --- | --- | --- |
+| **Ogni incontro** | I due stavano fermi in mezzo al ring mentre la telecamera scendeva. Col telefono in verticale il tuo nome compariva mentre si vedeva solo l'altro | Escono dai loro angoli, camminano e arrivano in guardia ai loro posti. In verticale, finché c'è il tuo nome, il tuo pugile è in primo piano. Dura quanto prima: 6,9 secondi |
+| **Le grandi serate** | Cambiava solo la musica | La sala si spegne e una lampada segue chi entra: prima l'avversario, poi tu, che alzi i guantoni verso il pubblico. Poi le due facce e il gong: 12,8 secondi in tutto |
+| **Un tocco per saltare** | Portava subito a poco prima del gong | Uguale, dopo i primi quattro decimi di secondo: tutti e due sono ai loro posti e le luci tornano. Vale anche un pugno |
+| **Chi aspetta**: all'angolo, dopo l'ultimo gong, chi vince e chi perde | Solo il respiro | Il peso passa da un piede all'altro, la testa si gira verso Ada quando parla, o verso il pubblico. Ogni tanto ruota una spalla o si asciuga la fronte. Più è stanco, più respira a fondo |
+| **Dentro e fuori dall'angolo** | Per tre decimi di secondo lo si vedeva in piedi attraverso lo sgabello, e tornando sul ring era ancora seduto a mezz'aria | È già seduto nella prima immagine, e già in piedi nella prima dopo. L'inquadratura si sceglie una volta, per com'è messo quando si siede: non si allarga col suo respiro e non gira con la testa di Ada |
+
+Le grandi serate sono le sfide per una cintura, le difese, gli incontri con una leggenda, la finale di un torneo, l'ultimo incontro di una stagione e il
+campione di una divisione. Il buio c'è solo la prima volta: se hai già combattuto lì contro di lui, resta la musica e l'ingresso è quello di ogni sera. Mai
+in un incontro libero o contro un amico. Un incontro ripreso dopo un'interruzione, lo sparring e la lezione cominciano come prima, senza ingresso.
+
+Chi sta fermo non ha tic: ogni pausa dura diversamente, lo stesso gesto non viene mai due volte di seguito (tranne il sì con la testa), ogni gesto
+dura almeno nove decimi di secondo e i piedi non si spostano. Ogni incontro comincia
+con il viso pulito: di quello di prima, in un torneo o in una stagione, resta solo la vita che manca.
+
+Costo: durante l'ingresso i disegni per immagine sono 46-50 e i triangoli 383.000-386.000, come durante l'incontro. Da quando il manifesto sparisce fino
+all'angolo non viene creato niente: programmi grafici, geometrie e immagini in memoria restano gli stessi, ed erano gli stessi anche prima. Il tempo di
+un'immagine, misurato senza scheda grafica, non si distingue da quello di prima.
+
+Contro un amico l'ingresso dura uguale, e se uno dei due lo salta aspetta l'altro in guardia: provato con due pagine e il server su questo computer.
+Non provato: su un telefono vero e nel motore di Safari. L'angolo che si vede nel menu, con Ada e il pugile sullo sgabello, è rimasto com'era.
+
+Il 29 dicembre due controlli severi, immagine per immagine, hanno trovato altri difetti. Corretti:
+
+| | Si vedeva | Adesso |
+| --- | --- | --- |
+| **La camminata** | Tutti facevano cinque passi uguali. Con le gambe corte erano troppo lunghi: i fianchi scendevano e poi scattavano in su, anche di 11 cm | Il passo più lungo è l'82% della gamba. In tre immagini di fila nessuno dei 63 pugili sale più di 1,6 cm |
+| **La pelle molto scura sotto la lampada** | Una sagoma nera | Una piccola luce gli trova il viso, più forte quanto più la pelle è scura. La riceve solo la pelle, così i pantaloncini bianchi non abbagliano |
+| **La pancia in guardia** | Un buco nero, dove guantoni e braccia fanno ombra | Da vicino arriva anche un po' di luce da tutto intorno. La sala resta buia |
+| **Sotto il braccio davanti** | Pezzetti di luce strappati: la lampada passava attraverso il braccio | L'ombra parte dal lato del corpo che la lampada vede. Vale in tutto il gioco |
+| **I due visi** | Guardavano dalla stessa parte | Uno guarda a destra e l'altro a sinistra. In orizzontale ognuno resta nella sua metà, fuori dalla scritta |
+| **Il grande schermo** | Il tuo nome dietro la testa dell'avversario | Il nome e i risultati di chi si vede |
+| **I guantoni alzati** | Le braccia salivano e le spalle no | Ogni spalla sale con il suo braccio |
+| **La fine** | La telecamera attraversava il vincitore. Ai punti, per un'immagine, lo sconfitto copriva tutto | Resta ferma sei decimi di secondo, poi stacca sul vincitore, che ha già le braccia alzate |
+| **Stoccata e Baionetta** | Il pugno finiva dietro la testa | Ogni diretto si ferma sul viso |
+| **COMBATTI!** | Copriva l'avversario per un secondo e mezzo, mentre tirava il primo pugno | Dura nove decimi e sta sopra le teste. In orizzontale sta ai loro piedi |
+| **All'angolo** | Ada aveva i colpitori della palestra | Ada ha le mani fasciate |
+| **Il telefono piccolo** | Il nome della mossa copriva il segno e la fronte | Una riga sola, tra le barre e le teste |
+
+Nelle prime tre grandi serate, da quando apri il gioco, una riga dice «Tocca per saltare».
+
+File: `web/src/entrance.js` (la camminata e le inquadrature), `still.js` (chi sta fermo), poche righe in `bout.js`, `acts.js`, `anim.js`, `poses.js`,
+`moments.js`, `arena.js`, `venue.js`, `app-ring.js` e `main.js`. Prove in `tests/entrance.test.mjs`: l'incontro vero, senza immagini, con il più piccolo
+contro il più grande, due mancini e due pugili qualunque, sera normale e grande serata. Le correzioni del 29 dicembre sono in `tests/evening.test.mjs`; i fili che un'altra
+modifica potrebbe staccare, dal menu all'incontro, in `tests/wires.test.mjs` e `tests/start.test.mjs`.
+
 ### Che cosa non va ancora, o non si sa
 
 - **Su un telefono vero non l'ha vista nessuno.** Un computer senza scheda grafica fa pesare di più ciò che è coperto e ciò che riempie
@@ -198,6 +251,73 @@ A regolare resta uno solo: `web/src/heat.js` ascolta l'app e dà un tetto a `lim
 da parte e torna com'era. `stage.tier` è il livello con cui si disegna; `stage.own` è quello che il telefono tiene da fresco, e va chiesto da chi costruisce una
 volta qualcosa che resta: le sale, il mappamondo, chi sta nei menu. I due pugili di un incontro durano quanto l'incontro, e sono fatti per il livello con cui comincia.
 Prove in `tests/heat.test.mjs`. `tests/pacer-before.mjs` è il regolatore di prima, tenuto per il confronto: si toglie il giorno in cui il regolatore cambia apposta.
+
+## La punta dell'ultima lettera, 28 dicembre 2026
+
+Su un iPhone simulato da un Mac, la prima volta che il gioco si apriva, la H di OATH aveva il bordo destro tagliato di netto: mancavano 6 punti della pagina. Girato il
+telefono, o riaperta l'app, era intera.
+
+Il carattere delle pagine è un corsivo pesante e pende a destra: l'inchiostro esce dal posto che la parola si prende, di 41 millesimi della sua grandezza per una H
+e di 62 per un apostrofo. WebKit, il motore delle pagine su iPhone, quel pezzo non lo conta. Una parola con uno strato suo (si muove, sfuma, ha un filtro), o ridisegnata
+solo dove il motore crede che sia, perde la punta. Nel titolo succede perché i bordi del telefono arrivano dopo la prima immagine e spostano le parole. Chrome lo conta.
+
+Il rimedio è una regola sola, in `web/css/menu.css`: un'ombra che non si vede, larga 1,1 rem e senza sfocatura, data alle pagine, ai pulsanti e ai campi. WebKit le
+fa posto e la punta ci sta dentro; nella pagina non si sposta niente. Vale anche per le parole che qualcuno aggiungerà domani.
+
+| WebKit su Linux, 402 × 874, tre punti dello schermo per ogni punto della pagina: 139 pagine e 15 momenti dell'incontro | Prima | Adesso |
+| --- | --- | --- |
+| Punte tagliate con la pagina ferma | 1, il titolo: un taglio largo 16 punti dello schermo e alto 140 | 0 |
+| A metà dell'entrata di una pagina | 5: il titolo, «VS» tra i due pugili (7 punti, due pagine), i due nomi chiamati sul ring (3) | 0 |
+| Dopo che sono arrivati i bordi del telefono, o che ogni parola è stata riscritta | 0 | 0 |
+| Se domani ogni elemento avesse uno strato suo | 227 parole in 77 pagine, da 1 a 8 punti; il titolo 16 | 0 |
+| Le scritte dell'incontro: hanno caratteri diritti, e la regola non le tocca | 0 | 0 |
+
+Con il telefono sdraiato, adesso, sono 0 dappertutto.
+
+- **Come si misura.** La stessa pagina ferma disegnata due volte in WebKit, com'è e con spazio attorno a ogni parola: quello che cambia è una punta tagliata.
+- **Il resto è uguale, punto per punto.** In Chrome ogni pagina ferma è stata fotografata con e senza la regola su sei schermi, da 320 × 568 a 1600 × 900: 924 coppie, tutte
+  identiche. Solo mentre una pagina entra può cambiare, per un istante, un bordo largo un punto o una sfumatura.
+- **In WebKit niente cambia posto o misura**: circa 22.500 elementi controllati uno per uno, su quattro schermi.
+- **Costo.** Orologio, barre e numeri dell'incontro non hanno quell'ombra. In una pagina, quattrocento numeri che cambiano a ogni immagine costano a WebKit 21,1 ms senza e 20,2
+  con: la differenza è più piccola dell'errore. Con un'ombra sfocata sarebbero 175.
+- **Chi scrive una regola nuova.** Un'ombra che si vede prende il posto di questa: se non è sfocata e non va a destra, in fondo ci va `, 1.1rem 0 0 #0000`. Se una parola è più
+  grande di quanto l'ombra copre, o se il carattere cambia, `tests/slant.test.mjs` si ferma e lo dice: misura le lettere dentro il file del carattere e le parole nei fogli di stile.
+
+Che cosa non si sa: su un iPhone, vero o simulato da un Mac, la correzione non è ancora stata vista. La conferma è la prima foto del titolo al primo avvio: la H deve finire a
+376 punti, non a 370.
+
+## Quando si gira il telefono, 28 dicembre 2026
+
+In una foto di un iPhone simulato, girato da poco, le parole erano al loro posto e la scena no: inquadrata per un quadrato e poi stirata per il lungo.
+
+La scena prendeva la sua misura solo quando il browser dice che la finestra è cambiata. La spiegazione più probabile, ancora da confermare su un iPhone, è che lui lo dica quando ha la
+larghezza nuova, e che l'altezza arrivi dopo senza un'altra parola. Un browser che fa così è stato rifatto qui, e il risultato è quello della foto: la scena resta stirata di 2,17 volte
+finché non si gira di nuovo, e i pulsanti della guardia e della schivata restano a metà dello schermo. Adesso la scena segue il riquadro in cui è disegnata, e non solo la parola del
+browser: quando il riquadro cambia, la prima immagine che si vede ha già la forma giusta.
+
+| Dopo il giro da sdraiato a dritto, 402 × 874 | Chrome, prima | Chrome, adesso | WebKit, prima | WebKit, adesso |
+| --- | --- | --- | --- | --- |
+| Prove finite con la forma giusta e i pulsanti al loro posto | 60 su 84 | 84 su 84 | 30 su 66 | 66 su 66 |
+| Come un iPhone: la parola con la larghezza, l'altezza dopo | 0 su 14 | 14 su 14 | 0 su 11 | 11 su 11 |
+| Lo schermo vuoto più a lungo, con un'immagine al secondo | 1,6 s | mai | 1,8 s | mai |
+| Un'immagine con la forma sbagliata | fino alla fine | mai | fino alla fine | mai |
+
+Le prove: titolo, menu, mappamondo, palestra, pagina della telecamera, incontro e pausa; la misura che cambia in una volta o in due metà; la parola del browser giusta, troppo presto, troppo tardi
+e due volte, o mai; con le immagini di sempre e con una al secondo.
+
+- **Un incontro in pausa restava stirato a ogni giro**, in Chrome come in WebKit: nessuno lo inquadrava di nuovo. Adesso sì.
+- **Niente lavoro in più.** Se il riquadro è lo stesso, o se la finestra è stata messa via e per un momento non ha misura, non si fa niente. Se cambia, il posto dove si disegna viene rifatto una
+  volta per ogni misura, anche a metà di un round, e porta con sé il livello che aspettava l'angolo.
+- **Le vecchie strade restano.** Un browser che non sa guardare un riquadro si regola come prima.
+- **Un'altra grafica nello stesso riquadro**, scelta nelle opzioni, lasciava lo schermo vuoto per un battito, quando quel battito era senza immagine di proposito. Adesso l'immagine torna subito.
+- **Una pagina ingrandita a mano su un computer** (Ctrl e +) ha un'altra misura e gli stessi punti dello schermo: la scena teneva la misura di prima, e i nomi sul mappamondo finivano
+  lontano dalle loro città. Adesso prende quella nuova, senza rifare niente.
+- **La telecamera ci mette un momento.** La forma è giusta subito; l'inquadratura di un telefono dritto arriva in uno o due secondi, come sempre. Con una sola immagine al secondo ne
+  servono da dieci a venti.
+
+`boxed()` in `web/src/main.js` è chi guarda il riquadro; `stage.bare` dice che lo schermo è vuoto fino alla prossima immagine. Con la scena si rifanno le zone dei pollici, i nomi sul mappamondo, la
+striscia della pubblicità e la piantina della telecamera nelle opzioni. Prove in `tests/turn.test.mjs`, con un browser finto che annuncia il giro in sette modi,
+giusti e sbagliati.
 
 ---
 

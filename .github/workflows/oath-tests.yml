@@ -1,0 +1,50 @@
+name: Oath, all the tests
+
+# Runs all the tests of games/ultimo-gong (tests/*.test.mjs) on a clean machine, that has only what a push brings: one commit without its history and without tags, no browser, an empty home. It holds no secret and sends nothing to anybody.
+# None is skipped to get a green: a test that wants something more is put right, or what it wants is given here. tests/annotate.mjs says which ones failed and why, and how many there were.
+on:
+  push:
+    branches: [claude/oath-commerciale]
+    paths:
+      - games/ultimo-gong/**
+      - .github/workflows/oath-*.yml # this one, and those of the two apps: there are tests that read them
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oath-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: games/ultimo-gong
+
+jobs:
+  tests:
+    name: All the tests, on a clean machine
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      # Only what the server is made of (ws). wrangler, that puts it online, is not used by any test, and no program of somebody else has to run here.
+      - name: Install what the server needs
+        working-directory: games/ultimo-gong/server
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+      # The errors go out on their own channel, so that a line of a test never ends in the middle of one of them. A file that hangs is stopped after ten minutes.
+      - name: Run them all
+        run: >-
+          node --test --test-timeout=600000
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=./tests/annotate.mjs --test-reporter-destination=stderr
+          tests/*.test.mjs

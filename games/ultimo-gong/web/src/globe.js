@@ -187,7 +187,7 @@ export class Globe {
     for (let i = 0; i <= n; i++) { const t = i / n; if (t > this.legK) break; const p = this.leg(t), d = dir(p.lat, p.lon); o.position.copy(d).multiplyScalar(up(t)); o.lookAt(o.position.x + d.x, o.position.y + d.y, o.position.z + d.z); o.scale.setScalar(size * (1 + 0.25 * Math.sin(this.t * 5 - i * 0.9))); o.updateMatrix(); this.dots.setMatrixAt(c++, o.matrix); } this.dots.count = c; this.dots.instanceMatrix.needsUpdate = true;
     if (this.flight) { const k = ss(this.flight.t / this.flight.end), a = this.leg(k), b = this.leg(Math.min(1, k + 0.02)), p = dir(a.lat, a.lon).multiplyScalar(up(k) + 0.006), q = dir(b.lat, b.lon).multiplyScalar(up(Math.min(1, k + 0.02)) + 0.006); this.plane.position.copy(p); this.plane.up.copy(p).normalize(); if (q.distanceTo(p) > 1e-5) this.plane.lookAt(q); this.plane.scale.setScalar(0.00052 * this.at.deg * (1 + 0.04 * Math.sin(this.t * 9))); }
   }
-  render() { this.stage.render(this.scene, this.eye.cam, this.t); }
+  render() { if (this.eye.cam.aspect !== this.stage.aspect) this.place(); this.stage.render(this.scene, this.eye.cam, this.t); }
   dispose() { for (const o of this.owned) o.dispose(); }
 }
 export { bearing };

@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var haptics: Haptics
     private lateinit var sound: Sound
     private lateinit var consent: Consent
-    private lateinit var ads: Ads
+    internal lateinit var ads: Ads; private set
     private lateinit var stats: Stats
     private lateinit var heat: Heat
     private lateinit var notice: Notice

@@ -42,19 +42,22 @@ jobs:
       matrix:
         mac: ${{ fromJSON(inputs.mac && format('["{0}"]', inputs.mac) || '["macos-26-intel", "macos-26", "macos-15"]') }}
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 75
+    timeout-minutes: 360 # an Intel Mac needs from 110 to 160, minutes cost nothing here, and six hours is the most that there is. Each step has a limit of its own, at least twice the longest that it has been seen to take, and all of them together stay under this one: a step that hangs must not eat the others, and least of all the last two, that bring home what has been found
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 3
 
       # The older Mac keeps several Xcodes and starts with one from before iOS 26: the newest of those that the App Store takes is chosen, never one that is still being tried out.
       - name: Choose the Xcode
         if: ${{ matrix.mac == 'macos-15' }}
+        timeout-minutes: 2
         run: |
           ls -d /Applications/Xcode*.app
           new=$(ls -d /Applications/Xcode_26*.app 2> /dev/null | grep -viE 'beta|candidate' | sort -V | tail -1) || true
           if [ -n "$new" ]; then sudo xcode-select -s "$new/Contents/Developer"; else echo "::warning::This Mac has no Xcode 26: the app is tried with the one that it starts with, that the App Store no longer takes"; fi
 
       - name: Look for a simulator
+        timeout-minutes: 3
         run: |
           xcodebuild -version
           mkdir -p "$RUNNER_TEMP/out"
@@ -79,25 +82,49 @@ jobs:
           cat > "$RUNNER_TEMP/notes.sh" <<'END'
           sed -nE -e "s#^$GITHUB_WORKSPACE/([^:]+):([0-9]+):([0-9]+): (fatal )?error: (.*)#::error file=\1,line=\2,col=\3::\5#p" \
             -e "s#^$GITHUB_WORKSPACE/([^:]+):([0-9]+): error: (.*)#::error file=\1,line=\2::\3#p" \
-            -e "s#^(xcodebuild: )?error: (.*)#::error::\2#p" "$1" | sort -u | head -40
+            -e "s#^(xcodebuild: |<unknown>:0: )?error: (.*)#::error::\2#p" "$1" | sort -u | head -40
           END
 
       - name: Get the packages
+        timeout-minutes: 9
         run: xcodebuild -resolvePackageDependencies $PROJECT -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" 2>&1 | tee "$RUNNER_TEMP/out/packages.log"
 
       - name: Build
         id: build
+        timeout-minutes: 6
         run: |
           xcodebuild build-for-testing $PROJECT -configuration Debug -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/build" \
             -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" $LOCAL 2>&1 | tee "$RUNNER_TEMP/out/build.log" | xcbeautify --quiet
 
+      # What each package inside the app says of its licence, and what its privacy manifest declares: only this machine has them on disk. It says it in notices, because those anybody can read, and from there it goes on the page «Crediti e licenze» of the game (tools/app_licences.mjs says how).
+      # Of the notices of one step GitHub keeps ten: that is why the steps are three. None of them can make this run red.
+      - name: What the packages inside the app say of their licences
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          node tools/app_licences.mjs ios "$RUNNER_TEMP/packages" "$RUNNER_TEMP/out/build.log" "$RUNNER_TEMP/build/Build/Products" "$RUNNER_TEMP/out" || true
+          if [ ! -s "$RUNNER_TEMP/out/licences-notices.txt" ]; then echo "::warning title=Libraries in the app for iPhone%2C not read::tools/app_licences.mjs has written nothing"; fi
+      - name: What the packages say, continued
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 1
+        run: sed -n 11,20p "$RUNNER_TEMP/out/licences-notices.txt" 2> /dev/null || true
+      - name: What the packages say, the end
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 1
+        run: sed -n 21,30p "$RUNNER_TEMP/out/licences-notices.txt" 2> /dev/null || true
+
       - name: Unit tests, with a pretended App Store
+        timeout-minutes: 24
         run: |
           xcodebuild test-without-building $PROJECT -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/build" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
             -parallel-testing-enabled NO -only-testing:UltimoGongTests -resultBundlePath "$RUNNER_TEMP/out/unit.xcresult" 2>&1 | tee "$RUNNER_TEMP/out/unit.log" | xcbeautify
 
       - name: The pretended App Store again, where it was skipped
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 34
         run: |
           if ! grep -qE "StoreTests.*skipped" "$RUNNER_TEMP/out/unit.log"; then echo "Nothing was skipped."; exit 0; fi
           if [ "$OLD" = "$PHONE" ]; then echo "::warning::The purchases have not been tried: this machine has one system only"; exit 0; fi
@@ -106,26 +133,44 @@ jobs:
           echo "::notice title=The pretended App Store on $OLD_NAME::$(grep -cE "StoreTests.*passed \(" "$RUNNER_TEMP/out/shop.log") passed, $(grep -cE "StoreTests.*skipped \(" "$RUNNER_TEMP/out/shop.log") skipped"
           xcrun simctl shutdown "$OLD" || true
 
+      # The tests from outside, each with a step, a call of xcodebuild and minutes of its own: ios/ci/outside.sh says why. The number at the end is of its minutes: enough to do it twice, if the simulator fails before the app has said a word. The step has two more. The first time that an app is opened on a simulator that has just been made is by far the slowest.
+      - name: Open the app, leave it, close it and open it again
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 45
+        run: bash ios/ci/outside.sh back OpeningTests/testComesBack 43
+
       - name: Open the app and take its picture
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: |
-          xcodebuild test-without-building $PROJECT -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/build" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
-            -parallel-testing-enabled NO -only-testing:UltimoGongUITests -resultBundlePath "$RUNNER_TEMP/out/ui.xcresult" 2>&1 | tee "$RUNNER_TEMP/out/ui.log" | xcbeautify
+        timeout-minutes: 45
+        run: bash ios/ci/outside.sh open OpeningTests/testOpens 43
 
       - name: What the app wrote
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 3
         run: |
           set +e +o pipefail
           {
-            grep -hE "Test skipped|: (hello|here) after|XCTSkip" "$RUNNER_TEMP"/out/{unit,ui}.log | sort -u | head -12
-            xcrun simctl spawn "$PHONE" log show --last 20m --style compact --predicate 'process == "UltimoGong" AND (messageType == error OR messageType == fault OR subsystem BEGINSWITH "com.apple.WebKit")' 2> /dev/null | grep -viE 'nw_|CFNetwork|boringssl' | tail -30
+            grep -hE "Test skipped|: (hello|here) after|XCTSkip" "$RUNNER_TEMP"/out/{unit,back,open}.log | sort -u | head -12
+            xcrun simctl spawn "$PHONE" log show --last 45m --style compact --predicate 'process == "UltimoGong" AND (messageType == error OR messageType == fault OR subsystem BEGINSWITH "com.apple.WebKit")' 2> /dev/null | grep -viE 'nw_|CFNetwork|boringssl' | tail -30
           } | cut -c1-330 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' > "$RUNNER_TEMP/out/said.txt"
           echo "::notice title=What the app wrote::$(cat "$RUNNER_TEMP/out/said.txt")"
+
+      # The same app, moved from outside: the page itself says when each step is there (Rehearsal.swift), and what it believed of the glass.
+      - name: The pretended iPhone is turned
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 45
+        run: bash ios/ci/outside.sh turn PlayTests/testTurns 43
+
+      - name: The pretended iPhone plays
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 55
+        run: bash ios/ci/outside.sh play PlayTests/testPlays 53
 
       # The other half of «A build for the shop stops», further down: with all its ids it comes out, and what comes out opens. They are ids of nobody, all ones, and they are written only here on the command line. A build for the shop says one thing alone, in the log of the phone: its version, once the title is on the screen.
       # The career is the one of the test for Android, with the light picture: most of these machines draw with the processor. Before the next step, that makes the project again without the libraries.
       - name: With made-up ids a build for the shop comes out, and opens
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 35
         run: |
           out="$RUNNER_TEMP/out"; ones=ca-app-pub-1111111111111111; id=it.prova.oath; mkdir -p "$out/pictures/made-up"
           xcodebuild build $PROJECT -configuration Release -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/made-up" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
@@ -177,6 +222,7 @@ jobs:
       - name: Build without the libraries of Google
         id: bare
         if: ${{ !cancelled() }}
+        timeout-minutes: 18
         run: |
           { ruby --version && gem install xcodeproj --version 1.28.1 --no-document --install-dir "$RUNNER_TEMP/gems" && PACKAGES=no GEM_PATH="$RUNNER_TEMP/gems" ruby tools/make_xcodeproj.rb; } > "$RUNNER_TEMP/out/ruby.log" 2>&1 \
             || { echo "::error title=Ruby::$(tail -15 "$RUNNER_TEMP/out/ruby.log" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; exit 1; }
@@ -185,6 +231,7 @@ jobs:
       # With the ids of the owner still to be written, a build for the shop must not come out.
       - name: A build for the shop stops
         if: ${{ !cancelled() && steps.bare.outcome == 'success' }}
+        timeout-minutes: 3
         run: |
           if grep -qE '^OATH_ADMOB_APP *= *ca-app-pub-' ios/Config/Release.xcconfig; then echo "The owner has written his ids: nothing to try."; exit 0; fi
           if xcodebuild build $PROJECT -configuration Release -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/bare" $LOCAL > "$RUNNER_TEMP/out/release.log" 2>&1; then
@@ -194,24 +241,55 @@ jobs:
 
       - name: What went wrong
         if: ${{ failure() }}
-        run: for log in packages build unit shop ui made-up bare; do if [ -f "$RUNNER_TEMP/out/$log.log" ]; then bash "$RUNNER_TEMP/notes.sh" "$RUNNER_TEMP/out/$log.log"; fi; done
+        timeout-minutes: 3
+        run: for log in packages build unit shop back open turn play made-up bare; do if [ -f "$RUNNER_TEMP/out/$log.log" ]; then bash "$RUNNER_TEMP/notes.sh" "$RUNNER_TEMP/out/$log.log"; fi; done
 
       - name: Pictures and summary
         if: ${{ always() }}
+        timeout-minutes: 7
         run: |
           out="$RUNNER_TEMP/out"
           { echo "### OATH for iPhone, on ${{ matrix.mac }}"; echo; xcodebuild -version | tr '\n' ' '; echo "· ${PHONE_NAME:-no simulator}"; echo; echo "| Tests | Passed | Failed | Skipped |"; echo "| --- | --- | --- | --- |"; } >> "$GITHUB_STEP_SUMMARY"
-          for part in unit shop ui; do
+          # A result keeps its pictures under names made of random letters: the list that comes out with them has the ones that the tests gave. Without the signs for which the last step would refuse to take anything home.
+          named() {
+            local from="$RUNNER_TEMP/exported/$1" to="$out/pictures/$1" file name new n; [ -f "$from/manifest.json" ] || return 0; mkdir -p "$to"
+            jq -r '.[].attachments[]? | [.exportedFileName, ((.suggestedHumanReadableName // .exportedFileName) | sub("_[0-9]+_[0-9A-Fa-f-]{36}"; "") | gsub("[^A-Za-z0-9 ._-]"; "-"))] | @tsv' "$from/manifest.json" | while IFS=$'\t' read -r file name; do
+              new="$to/$name"; n=2; while [ -e "$new" ]; do new="$to/${name%.*}-$n.${name##*.}"; n=$((n + 1)); done; mv "$from/$file" "$new"
+            done
+          }
+          mkdir -p "$RUNNER_TEMP/exported"; outside=({back,open,turn,play}{-first,}) # -first: one that had to be done twice
+          for part in unit shop "${outside[@]}"; do
             if [ -d "$out/$part.xcresult" ]; then
-              xcrun xcresulttool get test-results summary --path "$out/$part.xcresult" | jq -r --arg part "$part" '"| \($part) | \(.passedTests) | \(.failedTests) | \(.skippedTests) |"' >> "$GITHUB_STEP_SUMMARY" || true
-              xcrun xcresulttool export attachments --path "$out/$part.xcresult" --output-path "$out/pictures/$part" || true
-            else
+              xcrun xcresulttool get test-results summary --path "$out/$part.xcresult" | jq -r --arg part "$part" '"| \($part) | \(.passedTests) | \(.failedTests) | \(.skippedTests) |"' >> "$GITHUB_STEP_SUMMARY" || echo "| $part | no result | | |" >> "$GITHUB_STEP_SUMMARY"
+              xcrun xcresulttool export attachments --path "$out/$part.xcresult" --output-path "$RUNNER_TEMP/exported/$part" && named "$part" || true
+            elif [[ $part != *-first ]]; then
               echo "| $part | not run | | |" >> "$GITHUB_STEP_SUMMARY"
             fi
           done
+          # A phone lying down is kept as if it were standing: here it is turned as whoever holds it sees it. And no film of a test that has failed that is too heavy to be brought home.
+          for shot in "$out"/pictures/*/*orizzontale*.png; do
+            if [ -e "$shot" ] && sips -g pixelWidth -g pixelHeight "$shot" | awk '/pixelWidth/ { w = $2 } /pixelHeight/ { h = $2 } END { exit !(h > w) }'; then sips -r 270 "$shot" > /dev/null || true; fi
+          done
+          if [ -d "$out/pictures" ]; then find "$out/pictures" -type f -size +40M -print -delete; fi
           if [ -d "$RUNNER_TEMP/build" ]; then
             app=$(find "$RUNNER_TEMP/build/Build/Products" -maxdepth 2 -name UltimoGong.app | head -1)
             if [ -n "$app" ]; then { echo; echo "The app for the simulator weighs $(du -sh "$app" | cut -f1)."; } >> "$GITHUB_STEP_SUMMARY"; fi
+          fi
+          # How the tests from outside went, how long each has waited for the page and for the phone itself, and what the page has said while the pretended iPhone was turned and played.
+          for part in "${outside[@]}"; do
+            if [ ! -f "$out/$part.log" ]; then continue; fi
+            sed -nE "s/^Test Case .*\[.* (test[A-Za-z]+)\]' (passed|failed) \(([0-9]+)[.0-9]* seconds\).*/\1 ($part) | \2 after \3 s/p" "$out/$part.log" | grep . || echo "$part | it has not come to the end"
+            sed -nE -e '/first the page keeps still: .* s$/d' -e 's/^(.*): the phone after ([0-9]+) s$/\1, the phone itself \2 s/p' -e 's/^(.*): (hello|here|done\.[a-z]+) after ([0-9]+) s(.*)$/\1 \3 s\4/p' "$out/$part.log" | awk -v part="$part" '{ all = all (NR > 1 ? "; " : "") $0 } END { if (NR) print part ", how long each step took | " all }'
+          done > "$out/waited.log"
+          cat "$out"/pictures/{back,open,turn,play}/played.txt > "$out/played.log" 2> /dev/null || true
+          if [ -s "$out/waited.log" ]; then
+            under='(edges|under the island|on the bar below) \|'; flat() { sed 's/%/%25/g; s/ | /: /' | awk '{printf "%s%%0A", $0}'; }
+            { echo; echo "**The pretended iPhone, from outside.** How long each step took, what the page itself says of it, and what of it lies under the island and on the bar at the bottom."; echo; echo "| What | How much |"; echo "| --- | --- |"; cat "$out/waited.log" "$out/played.log" | sed 's/^/| /; s/$/ |/'; } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=How long the tests from outside took (${{ matrix.mac }})::$(flat < "$out/waited.log")"
+            if [ -s "$out/played.log" ]; then
+              echo "::notice title=The pretended iPhone is turned, and plays (${{ matrix.mac }})::$(grep -vE "$under" "$out/played.log" | flat)"
+              echo "::notice title=What lies under the island and on the bar (${{ matrix.mac }})::$(grep -E "$under" "$out/played.log" | flat)"
+            fi
           fi
           # What the app has read of the phone is written only by a test: the app itself tells it to the page and to nobody else.
           heat=$(grep -ohE 'This phone says: heat [0-3], power saving (on|off)' "$out/unit.log" 2> /dev/null | head -1 | sed 's/^This phone says: //') || true
@@ -223,6 +301,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
+        timeout-minutes: 5
         with:
           name: oath-ios-${{ matrix.mac }}
           path: |

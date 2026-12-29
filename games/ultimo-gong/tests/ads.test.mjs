@@ -13,6 +13,8 @@ import { Memory } from '../server/store.js';
 import { testbank } from '../server/testbank.js';
 
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Waits for the thing itself, however slow the machine is, and says what never came. */
+const until = async (what, f, ms = 10000) => { for (const end = Date.now() + ms; !f(); await nap(2)) assert.ok(Date.now() < end, `never: ${what}`); };
 const shelfStore = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
 /** A network that only counts. */
 const fake = (out = 'shown') => { const n = { shown: 0, between: async ({ start, end }) => { if (out === 'throws') throw new Error('x'); if (out === 'shown') { start(); n.shown++; end(); } return out; }, offer: async ({ start, end }) => async () => { start(); end(); return true; } }; return n; };
@@ -118,8 +120,12 @@ test('in the app: a video of the career is asked for without an account: what is
 
 test('the strip: only on the pages that stand still, upright, with nothing over them and no keyboard; it goes away at once and comes after a moment', async () => {
   const ok = { ok: true, mode: 'menu', page: 'roster', modal: false, keyboard: false, w: 390, h: 844 }; for (const p of QUIET) assert.equal(Banner.may({ ...ok, page: p }), true); for (const no of [{ ok: false }, { mode: 'fight' }, { mode: 'result' }, { mode: 'title' }, { page: 'home' }, { page: 'career' }, { page: 'market' }, { page: 'market_goals' }, { page: 'gym' }, { page: 'options' }, { page: 'privacy' }, { page: 'versus' }, { modal: true }, { keyboard: true }, { w: 844, h: 390 }]) assert.equal(Banner.may({ ...ok, ...no }), false, JSON.stringify(no));
-  const win = phoneApp(), B = new Bridge(win), A = win.__app, laid = []; B.hello(); const S = new Banner(B, { lay: (px) => laid.push(px), soon: 10 }); S.look(ok); S.look({ ...ok, page: 'home' }); await nap(20); assert.equal(A.count('ads.banner'), 0, 'only passing by'); S.look(ok); await nap(30); assert.equal(A.banner, 60); assert.deepEqual(laid, [72]); S.look({ ...ok, page: 'book' }); await nap(20); assert.equal(A.count('ads.banner'), 1, 'from one quiet page to another it stays'); A.emit('ads.banner', { h: 90 }); assert.deepEqual(laid, [72, 102]);
-  S.look({ ...ok, modal: true }); assert.deepEqual(laid, [72, 102, 0], 'the room is given back at once'); await nap(10); assert.equal(A.banner, 0); A.emit('ads.banner', { h: 90 }); assert.equal(laid.length, 3); A.o.nofill = true; S.look(ok); await nap(30); assert.equal(laid.length, 3, 'nothing to show: no room taken'); assert.deepEqual(A.faults, []); new Banner(new Bridge({})).look(ok);
+  // told: every height that the strip has heard of. What has to come is waited for; what must not come is looked for after the moment when it would have: the timers of Node go off in their order, also when they are all late.
+  const win = phoneApp(), B = new Bridge(win), A = win.__app, laid = [], told = [], soon = 30; B.hello(); const S = new Banner(B, { lay: (px) => laid.push(px), soon }), hears = S.measured; S.measured = (h) => { told.push(h); hears.call(S, h); };
+  S.look(ok); S.look({ ...ok, page: 'home' }); await nap(2 * soon); assert.equal(A.count('ads.banner'), 0, 'only passing by'); const t0 = performance.now(); S.look(ok); assert.equal(A.count('ads.banner'), 0, 'not at once'); await until('the strip', () => told.length); assert.ok(performance.now() - t0 > soon - 2, 'after its moment'); assert.equal(A.banner, 60); assert.deepEqual(laid, [72]);
+  S.look({ ...ok, page: 'book' }); await nap(2 * soon); assert.equal(A.count('ads.banner'), 1, 'from one quiet page to another it stays'); A.emit('ads.banner', { h: 90 }); assert.deepEqual(laid, [72, 102]);
+  S.look({ ...ok, modal: true }); assert.deepEqual(laid, [72, 102, 0], 'the room is given back at once'); await until('the strip put away', () => A.banner === 0); assert.deepEqual([A.count('ads.banner'), A.last('ads.banner')], [2, { on: false }]); A.emit('ads.banner', { h: 90 }); assert.equal(laid.length, 3);
+  A.o.nofill = true; const n = told.length; S.look(ok); await until('the answer that there is none', () => told.length > n); assert.deepEqual([A.count('ads.banner'), A.last('ads.banner'), told.at(-1), laid.length], [3, { on: true }, 0, 3], 'nothing to show: no room taken'); assert.deepEqual(A.faults, []); new Banner(new Bridge({})).look(ok);
 });
 
 // ---- what the server decides -----------------------------------------------------------------------------------

@@ -3,7 +3,14 @@ import UIKit
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     /// nil only while the unit tests use the app as a table to work on: they bring their own pieces.
-    private(set) lazy var shell: Shell? = Self.probed ? nil : Shell()
+    private(set) lazy var shell: Shell? = Self.probed ? nil : Self.made()
+
+    private static func made() -> Shell {
+        #if DEBUG
+        if let shell = Rehearsal.shell() { return shell } // the test that plays from outside brings a career of its own
+        #endif
+        return Shell()
+    }
 
     private static var probed: Bool {
         #if DEBUG

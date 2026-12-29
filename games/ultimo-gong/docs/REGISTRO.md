@@ -145,16 +145,40 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   - dal vivo gancio e montante hanno il loro suono in tutti e due gli angoli; niente potenziamenti, rialzata, pagina del KO, video o film della
     sconfitta, e un incontro della carriera lasciato a metà resta com'era.
   Prove: `tests/joined.test.mjs`, `tests/carry.test.mjs`, `tests/seams.test.mjs`.
+- **Ingresso sul ring, segni delle mosse speciali e chi sta fermo, insieme al resto**. I due pugili escono dai loro angoli e arrivano camminando; nelle
+  grandi serate la sala è al buio e una lampada segue chi entra; chi aspetta non è più una statua: [GRAFICA.md](GRAFICA.md). Ogni famiglia di mosse
+  speciali lascia un segno suo, nel colore di quello che fa all'avversario: [FIGHTFLOW.md](FIGHTFLOW.md). A posto quello che si vedeva solo unendoli:
+  all'angolo l'inquadratura seguiva il respiro del pugile e la testa di Ada, e a 320x568 si allargava e si stringeva di 8 gradi mentre leggevi. Ora si
+  sceglie una volta sola, quando comincia la pausa. Regole e risultati degli incontri invariati (486 incontri del computer finiscono uguali). Guardati in
+  Chromium a 390x844: una grande serata dal manifesto al gong, due mosse speciali, una finale fino alla pagina del risultato; l'angolo anche a
+  320x568 e 844x390. Due controlli severi del 29 dicembre hanno portato altre correzioni: la tabella è in [GRAFICA.md](GRAFICA.md).
+  **Mai visto su un telefono.** Prove: `tests/entrance.test.mjs`, `tests/evening.test.mjs`, `tests/signs.test.mjs`, `tests/wires.test.mjs`, `tests/start.test.mjs`.
 - **Materiale per Google Play**: in `store/play` ci sono titolo, descrizioni e novità, in italiano e in inglese. Ogni numero che dicono, in cifre o in lettere, lo
   conta una prova dal codice, e quello che dipende da un interruttore sta tra parentesi quadre. [risposte.md](../store/play/risposte.md) ha
   le bozze delle risposte su età, dati, annunci e pubblico, ognuna con il posto del codice che la rende vera: le confermi tu.
   `tools/store_shots.mjs` fa da solo le immagini con una carriera preparata e ne controlla le misure: quelle vere si fanno sulla versione
   finale, e nel progetto oggi non ce n'è nessuna. Accanto scrive da quale versione del gioco vengono, e `tools/ready.mjs` avvisa se non è più quella. L'icona da 512 punti a 32 bit esce da `tools/build_icons.py`.
 - **Crediti e licenze**: pagina nuova nelle Impostazioni, con il testo intero delle licenze che lo chiedono; dentro un'app ci sono anche
-  le sue librerie, ma solo il nome. Il mappamondo non portava la nota del suo autore: ora sì. Quello che da qui non si può provare è in
-  fondo a [CREDITS.md](../CREDITS.md).
+  le sue librerie, per ora solo il nome: dalla prossima volta che costruiscono un'app, le macchine di GitHub leggono la licenza di ognuna e la
+  dicono, e `tools/app_licences.mjs` la porta nella pagina. Provato con pacchetti finti, con librerie libere vere e con i file veri dei
+  pacchetti per iPhone, non ancora con quelle di Google per Android. Il mappamondo non portava la nota del suo autore: ora sì. Quello che da qui non si può provare è in
+  fondo a [CREDITS.md](../CREDITS.md). Due punti di quell'elenco sono chiusi. Le due immagini delle sale della Vetrina sono fotografie del gioco,
+  confrontate con quelle di partenza: mostrano i pugili di prima e vanno rifatte prima di accendere la Vetrina. Il carattere Bowlby One, che ha solo
+  le lettere latine e quindi per la sua licenza non può chiamarsi così, si chiama Oath Block: il disegno non cambia di un punto.
 - **Rapporto finale, in bozza**: [RAPPORTO-FINALE.md](RAPPORTO-FINALE.md), capitolo per capitolo del tuo documento. Le percentuali le
   ricalcola una prova dalle tabelle: in alto quella di ciò che c'è ed è provato, poi quella che conta mezzo quello che è a metà.
+- **Un torneo anche nell'ultima divisione**: il Torneo del Secondo Giro, a Vienna, si apre con il titolo mondiale. Semifinale contro Bolero e finale
+  contro Nessuno, la stessa sera. Adesso ogni divisione ha il suo torneo, come chiede il tuo documento: sono otto, e gli incontri diversi 82.
+  - Non serve per andare avanti. Un giocatore automatico di bravura normale lo vince 46 volte su 100 senza mosse speciali, 88 con quelle che
+    insegna la carriera: poco più difficile degli incontri che ha intorno.
+  - Paga 11.000 Monete, quasi tutte a chi vince la finale. Divisa come negli altri sette, la borsa avrebbe reso più di ogni altro incontro
+    rifatto a chi vinceva la semifinale e poi si arrendeva, ogni sera.
+  - Chi aveva già finito la carriera lo trova aperto e non perde niente. Il premio per una stagione vinta prima resta suo.
+  - In tutti e otto, un torneo lasciato a metà è la prossima cosa da fare. Prima il pulsante della carriera poteva mandare a un'altra tappa, e chi
+    lo seguiva perdeva la finale.
+  - Sui telefoni più stretti, anche tenuti in orizzontale, i nomi lunghi non sono più tagliati: nei tabelloni, nelle divisioni e nella riga del
+    prossimo incontro.
+  - Prove: `tests/lastcup.test.mjs`. Vedi [fase 8](FASE-8.md#lultimo-torneo).
 - **Senza comprare niente**: i 42 incontri che servono per arrivare all'ultimo li vince tutti, entro sei tentativi, un giocatore automatico di
   bravura normale senza niente addosso (`tests/deck.test.mjs`). Prima la prova si fermava al titolo mondiale e gli lasciava l'attrezzatura.
 
@@ -175,7 +199,9 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 
 ## Provato
 
-- 1346 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- 1477 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- `.github/workflows/oath-tests.yml` farà girare le stesse prove su una macchina pulita di GitHub, a ogni push sul ramo di lavoro. Lì non è ancora mai partito. L'abbiamo provato qui, su
+  un'imitazione: una copia nuova con un solo commit, un utente senza privilegi, la sua cartella vuota, niente rete durante le prove. 87 file, tutte le prove passate, nessuna saltata.
 - Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
   nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
   chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel
@@ -276,6 +302,8 @@ Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualit�
 - Rimborso prima: sparisce e basta. Rimborso dopo: il debito va sui Coins e si recupera allenandosi online; intanto non si comprano altre Monete, e di quelle
   già pagate resta ferma solo la parte che manca.
 - I Coins non hanno più un prezzo in euro, nemmeno scritto accanto: si guadagnano soltanto.
+- Dove si vendono gemme, ogni prezzo in gemme dice quanto vale circa in euro anche in carriera: negozio, domanda prima di pagare, pagina del KO. La cifra è la stessa della
+  Vetrina e si calcola in un posto solo. Dove nessuno vende, come sul sito di oggi, non cambia niente. Prova: `tests/figure.test.mjs`.
 - I numeri della carriera si possono cambiare dal server, con dei limiti e mai durante un incontro.
 - Aggiornati privacy, termini, assistenza e cancellazione, in italiano e in inglese. Tutto in una pagina: [ECONOMIA.md](ECONOMIA.md).
 - Spento come il resto del negozio: con `ACCOUNTS = false` non se ne vede niente. Provato con la banca finta e con i due negozi finti, mai con
@@ -321,14 +349,12 @@ va acceso qualche giorno dopo la versione nuova.
 - L'apertura del gioco è più lunga di prima (circa 9 s contro 6 nelle misure al computer, senza scheda grafica): il menu prepara tutte le scene.
 - Sul tuo iPhone, dal video: circa 38–47 immagini al secondo durante l'incontro. La causa non è nota: serve il
   testo di **Opzioni › Prova di fluidità** dopo un incontro.
-- All'entrata sul ring, in verticale, la scritta «In quest'angolo» col tuo nome compare mentre l'immagine mostra già l'altro pugile. Era così
-  anche prima di unire la grafica.
 - App mai provate su un telefono vero. Sul simulatore quella per iPhone ha passato tutte le prove il 27 dicembre (`e64ddbb`). Il 28, sulla `93bb5a8`, è
   fallita due volte la stessa, quella che chiude e riapre l'app; il resto è passato. Causa probabile: il simulatore, che disegna senza scheda grafica. La
   correzione è scritta (`a1704a6`) ma mai provata: in sedici tentativi GitHub non ha dato un Mac. Quella per Android le ha passate
   l'ultima volta il 28 (`93bb5a8`), prima della grafica e delle pagine nuove. Controller provati solo simulati.
 - Nessun annuncio è mai comparso su un telefono, neanche simulato e neanche di prova: le prove rispondono «meno di 14 anni».
-- Nel negozio della carriera e nella pagina del KO un prezzo in gemme non dice quanto vale in euro: va aggiunto prima di accendere gli acquisti.
+- In carriera un prezzo in gemme non dice quanto vale in euro se il telefono non ha ancora un profilo online: vedi [NEGOZI.md](NEGOZI.md), passo 9.
 - Un'età toccata per sbaglio nell'app non si può correggere: vedi [NEGOZI.md](NEGOZI.md), «Decisioni che restano tue».
 
 ## Prossimi interventi

@@ -177,27 +177,28 @@ const GONE = [0, 0.028, 0.131, 0.255, 0.4, 0.554, 0.714, 0.859, 0.956, 0.995, 1]
 class Steps {
   constructor(role) { this.r = role; this.foot = { L: { x: 0, y: 0, s: 0, pitch: 0, toe: 0, yaw: 0, air: 0 }, R: { x: 0, y: 0, s: 0, pitch: 0, toe: 0, yaw: 0, air: 0 } }; }
 
-  /** dist: metres to walk. pace: 1 a champion's, unhurried. stand: where the feet rest at the two ends { L: [x, s, yaw], R }. */
-  plan(dist, pace, stand) {
-    const { rig, boot } = this.r, k = rig.scale, J = rig.J, S = (this.S = []), long = TUNING.long * k * Math.sqrt(pace), beat = (TUNING.beat * Math.sqrt(k)) / Math.sqrt(pace); // length and time of a full step: they grow together
+  /** dist: metres to walk. pace: 1 a champion's, unhurried. stand: where the feet rest at the two ends { L: [x, s, yaw], R }. goal: where they come to rest, when it is not as they
+   *  started; goal.hip: how far the hips are then from the end of the line, goal.last: the foot that closes. quick: only to know how long it takes. most: no step longer than this: with short legs he takes more of them, or makes them more alike. */
+  plan(dist, pace, stand, goal = stand, quick = false, most = 9) {
+    const { rig, boot } = this.r, k = rig.scale, J = rig.J, S = (this.S = []); this.i = 0; const long = TUNING.long * k * Math.sqrt(pace), beat = (TUNING.beat * Math.sqrt(k)) / Math.sqrt(pace); // length and time of a full step: they grow together
     const put = (c, s, x, yaw) => S.push({ c, s, x, yaw, t: 0, off: 1e9, len: 0, a: 1 });
     // How many steps? The first is short, the second nearly full, the last but one shorter, and one foot closes beside the other.
-    const Z = { L: stand.L[1] * k, R: stand.R[1] * k }, W = (n) => [0.68, 0.92, ...Array(Math.max(0, n - 3)).fill(1), 0.80].slice(0, Math.max(1, n));
-    let best = null; for (const last of 'LR') for (let n = 2; n < 80; n++) { // n: steps before the one that closes; the foot behind starts, `last` closes
-      const first = 'R', c = n % 2 ? first : first === 'R' ? 'L' : 'R'; if (c === last) continue; // the foot of step n is the one that stands while the other closes
-      const D = dist + Z[c] - Z.L, w = W(n), l = D / w.reduce((p, q) => p + q, 0), e = Math.abs(Math.log(l / long)); if (!best || e < best.e) best = { e, n, l, c, last, w };
+    const Z = { L: stand.L[1] * k, R: stand.R[1] * k }, E = { L: goal.L[1] * k, R: goal.R[1] * k }, W = (n, top = 1) => [0.68, 0.92, ...Array(Math.max(0, n - 3)).fill(1), 0.80].slice(0, Math.max(1, n)).map((x) => Math.min(x, top)), sum = (w) => w.reduce((p, q) => p + q, 0);
+    let best = null; for (const first of most < 9 ? 'RL' : 'R') for (const last of goal.last || 'LR') for (let n = 2; n < 80; n++) { // n: steps before the one that closes; the foot behind starts, or the other one where there is a longest step; `last` closes
+      const c = (n % 2 > 0) === (first === 'R') ? 'R' : 'L'; if (c === last) continue; // the foot of step n is the one that stands while the other closes
+      const D = dist + E[c] - Z[first === 'R' ? 'L' : 'R']; let w = W(n), l = D / sum(w); if (l > most) { w = W(n, 0.92); l = D / sum(w); if (l * 0.92 > most) continue; } const e = Math.abs(Math.log(l / long)); if (!best || e < best.e) best = { e, n, l, c, last, w, first }; else if (l < long * 0.3) break; // from here on they are only shorter
     }
-    const { n, l, w } = best; this.long = l; put('R', Z.R, stand.R[0] * k, stand.R[2]); put('L', Z.L, stand.L[0] * k, stand.L[2]);
-    const side = (c) => (c === 'L' ? 1 : -1); let s = Z.L; for (let i = 0; i < n; i++) { const c = i % 2 ? 'L' : 'R', end = i === n - 1; s += l * w[i]; put(c, s, end ? stand[c][0] * k : side(c) * 0.074 * k, end ? stand[c][2] : side(c) * 0.13); }
-    { const c = best.last; put(c, dist + Z[c], stand[c][0] * k, stand[c][2]); }
+    const { n, l, w, first: one } = best, two = one === 'R' ? 'L' : 'R'; this.long = l; for (const c of [one, two]) put(c, Z[c], stand[c][0] * k, stand[c][2]);
+    const side = (c) => (c === 'L' ? 1 : -1); let s = Z[two]; for (let i = 0; i < n; i++) { const c = i % 2 ? two : one, end = i === n - 1; s += l * w[i]; put(c, s, end ? goal[c][0] * k : side(c) * 0.074 * k, end ? goal[c][2] : side(c) * 0.13); }
+    { const c = best.last; put(c, dist + E[c], goal[c][0] * k, goal[c][2]); }
     // When: time goes with the length of the step, never in proportion.
     const T = (this.T = beat * Math.sqrt(l / long)), N = S.length - 1; let t = 0.42 + 0.72 * T; for (let j = 2; j <= N; j++) { const len = Math.abs(S[j].s - S[j - 1].s); S[j].len = len; S[j].a = clamp(len / (0.735 * k), 0, 1.15); if (j > 2) t += T * (0.58 + 0.42 * Math.min(1.1, len / l)); S[j].t = t; }
     S[0].off = S[2].t - 0.76 * T; for (let j = 1; j < N - 1; j++) S[j].off = S[j + 1].t + 0.25 * T;
-    S[0].t = S[1].t = -9; S[0].a = S[1].a = 0; this.end = S[N].t; this.settle = this.end + 0.75 * T + 0.10;
+    S[0].t = S[1].t = -9; S[0].a = S[1].a = 0; this.end = S[N].t; this.settle = this.end + 0.75 * T + 0.10; if (quick) return this;
     // The hips. Forwards: between the feet when a heel lands, a little behind; never stopping on the way.
     const rest = -(J.toeL.z - J.pelvis.z) , hip = (j) => { const q = S[j], p = S[j - 1]; return (q.s + p.s) / 2 + lerp(rest, TUNING.hip * k, clamp(q.a)); };
     const F = (this.F = new Path()), X = (this.X = new Track()), U = (this.U = new Track()), R = (this.R = new Track()), A = (this.A = new Track());
-    F.add(0, (Z.L + Z.R) / 2 + rest).add(S[0].off - 0.10, (Z.L + Z.R) / 2 + rest + 0.006 * k); for (let j = 2; j <= N; j++) F.add(S[j].t, hip(j)); F.add(this.settle, (S[N].s + S[N - 1].s) / 2 + rest); F.end();
+    F.add(0, (Z.L + Z.R) / 2 + rest).add(S[0].off - 0.10, (Z.L + Z.R) / 2 + rest + 0.006 * k); for (let j = 2; j <= N; j++) F.add(S[j].t, hip(j)); F.add(this.settle, goal.hip === undefined ? (S[N].s + S[N - 1].s) / 2 + rest : dist + goal.hip * k); F.end();
     // Sideways: towards the foot that carries him. Turning: the hip of the foot that lands goes with it. The free side hangs a little.
     X.add(0, 0); U.add(0, 0); R.add(0, 0).add(0.12, 0); A.add(0, 0);
     X.add(S[0].off + 0.02, S[1].x * 0.50); R.add(S[0].off + 0.10 * T, side(S[1].c) * 0.05);
@@ -223,8 +224,8 @@ class Steps {
 
   /** The foot of side c at time t. */
   at(c, t) {
-    const { S, T, foot } = this, { boot } = this.r, o = foot[c]; let j = c === 'R' ? 0 : 1; while (j + 1 < S.length) { let i = j + 1; while (i < S.length && S[i].c !== c) i++; if (i < S.length && S[i].t <= t) j = i; else { o.next = i < S.length ? i : -1; break; } if (i + 1 >= S.length) { o.next = -1; break; } }
-    const q = S[j], n = o.next > 0 ? S[o.next] : null;
+    const { S, T, foot } = this, { boot } = this.r, o = foot[c]; let j = S[0].c === c ? 0 : 1; while (j + 1 < S.length) { let i = j + 1; while (i < S.length && S[i].c !== c) i++; if (i < S.length && S[i].t <= t) j = i; else { o.next = i < S.length ? i : -1; break; } if (i + 1 >= S.length) { o.next = -1; break; } }
+    const q = S[o.on = j], n = o.next > 0 ? S[o.next] : null; // on: the footfall it stands on, or has left; next: the one it goes to
     const push = n ? clamp((n.s - q.s) / (1.47 * this.r.k), 0, 1.1) ** 0.6 : 0, land = q.a;
     const roll = (pitch, toe) => { // the point of the boot that touches the floor stays where it is: the heel, then the whole foot, then the toes
       const back = pitch < 0, cp = Math.cos(back ? pitch : toe), sp = Math.sin(back ? pitch : toe), d = back ? boot.hy * sp + boot.h * (cp - 1) : boot.t * (1 - cp) + boot.ty * sp;
@@ -281,10 +282,14 @@ const REST = { L: [0.150, 0.075, 0.04], R: [-0.165, -0.055, -0.38] }; // where t
  *  spot: { from: { x, z }, to: { x, z } } (yaw comes from the line). pace: 1. rolling: he is already on his way in the first picture.
  *  finish: 'roar', 'guard' or 'stand'. */
 export class Walk extends Act {
-  begin() {
-    const r = this.r, { from, to } = this.spot, dx = to.x - from.x, dz = to.z - from.z, L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), pace = this.opt.pace || 1, rnd = this.rnd;
+  /** The line he walks on, and his feet on it. */
+  route() {
+    const r = this.r, { from, to } = this.spot, dx = to.x - from.x, dz = to.z - from.z, L = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz), pace = this.opt.pace || 1;
     this.yaw = yaw; this.way = [Math.sin(yaw), Math.cos(yaw)]; this.pre = this.opt.rolling ? 2.6 * r.k : 0; this.at = [from.x - this.way[0] * this.pre, from.z - this.way[1] * this.pre];
-    this.S = (this.S || new Steps(r)).plan(L + this.pre, pace, REST); r.held = true; r.take(this.at[0], this.at[1], yaw, UP); r.toe = { L: 0, R: 0 };
+    this.S = (this.S || new Steps(r)).plan(L + this.pre, pace, REST);
+  }
+  begin() {
+    const r = this.r, rnd = this.rnd; this.route(); r.held = true; r.take(this.at[0], this.at[1], this.yaw, UP); r.toe = { L: 0, R: 0 };
     this.t0 = 0; if (this.pre) { let t = 0; while (this.S.F.at(t) < this.pre && t < 20) t += 1 / 60; this.t0 = t; }
     const e = this.S.end - this.t0, w = (a, b) => this.t0 + e * lerp(a, b, rnd()); // the little things he does on the way, each at its moment
     this.plan = { raise: w(0.16, 0.22), knock: w(0.27, 0.33), roll: w(0.50, 0.56), drop: w(0.64, 0.70), glance: w(0.40, 0.46), side: rnd() < 0.5 ? 1 : -1, glance2: w(0.74, 0.80) };
@@ -307,11 +312,14 @@ export class Walk extends Act {
     // Shoulders rolled, once each: up, back and down.
     for (const c of 'LR') { const x = (t - p.roll - (c === 'L' ? 0 : 0.34)) / 0.80; if (x > 0 && x < 1) { const b = Math.sin(PI * x) ** 2; P[CH['cla' + c]] += 0.34 * b; P[CH['cla' + c] + 1] += 0.26 * Math.sin(TAU * x) * Math.sin(PI * x); P[CH.spn + 2] += side(c) * 0.05 * b; r.head.tilt = 0; P[CH.hed + 2] += side(c) * 0.10 * b; } }
     this.finale(t, stop, P);
-    // Eyes: on the ring, with a look at the people.
-    const H = r.rig.anchor.head, g1 = t > p.glance && t < p.glance + 1.0, g2 = t > p.glance2 && t < p.glance2 + 0.8, a = this.yaw + (g1 ? 0.85 * p.side : g2 ? -0.7 * p.side : 0); if (g1 !== this.g1 || g2 !== this.g2) r.blink(); this.g1 = g1; this.g2 = g2;
-    if (this.done && this.look) r.eye.copy(this.look); else r.eye.set(H.x + Math.sin(a) * 6, 1.62 * k + (g1 || g2 ? 0.5 : 0), H.z + Math.cos(a) * 6);
+    this.eyes(t, p);
     for (const c of 'LR') { const f = S.foot[c]; if (f.air) this.steps[c] = 1; else if (this.steps[c]) { this.steps[c] = 0; const q = t2.copy(r.rig.p['toe' + (r.g > 0 ? c : c === 'L' ? 'R' : 'L')]); this.hear('step', 0.45, 0.8, q); this.say('step', q); } }
     r.step(dt);
+  }
+  /** On the ring, with a look at the people. */
+  eyes(t, p) {
+    const r = this.r, k = r.k, H = r.rig.anchor.head, g1 = t > p.glance && t < p.glance + 1.0, g2 = t > p.glance2 && t < p.glance2 + 0.8, a = this.yaw + (g1 ? 0.85 * p.side : g2 ? -0.7 * p.side : 0); if (g1 !== this.g1 || g2 !== this.g2) r.blink(); this.g1 = g1; this.g2 = g2;
+    if (this.done && this.look) r.eye.copy(this.look); else r.eye.set(H.x + Math.sin(a) * 6, 1.62 * k + (g1 || g2 ? 0.5 : 0), H.z + Math.cos(a) * 6);
   }
   /** The end of the line: a breath, both arms to the lamps, then one glove for everybody. */
   finale(t, stop, P) {
@@ -685,4 +693,4 @@ export class Skip extends Act {
 }
 
 export const ACTS = { idle: Idle, shadow: Shadow, bag: Bag, rope: Skip, walk: Walk };
-export { Act, ARM, Arms, ARMS, arm, dice, drift, Feet, FIGHT, HOLD, hump, lean, lerp, LOOSE, mix, NOFEET, part, put, Role, turn, UP, V, WAIT }; // what moments.js is made with
+export { Act, ARM, Arms, ARMS, arm, dice, drift, Feet, FIGHT, glide, HOLD, hump, lean, lerp, LOOSE, mix, NOFEET, part, put, REST, Role, Steps, turn, UP, V, WAIT }; // what moments.js and entrance.js are made with

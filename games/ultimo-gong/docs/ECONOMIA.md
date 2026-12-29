@@ -18,6 +18,9 @@ non si vede nessun pacchetto.
   in carriera. Nei negozi si chiamano ancora `coins_5`, `coins_15` e così via, perché un identificativo usato non si cambia più.
 - Alcuni **pugili, completi e kit** della Vetrina, e **«Senza pubblicità»**. Mai premi a caso.
 
+Dove si vendono gemme, sotto ogni prezzo in gemme c'è scritto quanto vale circa in euro, in carriera come nella Vetrina. Lo calcola `worth()` in `web/src/till.js`, sul prezzo
+del pacchetto più piccolo. I casi in cui non compare sono in [NEGOZI.md](NEGOZI.md), passo 9.
+
 «Porta in carriera» lo decide chi gioca, dopo l'acquisto, da **Vetrina > Gemme e Monete** o dallo scaffale **Monete** del
 negozio della carriera, che lo dice solo quando c'è qualcosa che aspetta. È un viaggio di sola andata, e ogni viaggio ha la sua chiave: se la
 rete cade o il gioco si chiude, le Monete arrivano alla prima occasione, una volta sola. Dove la carriera non si può salvare (una finestra privata del browser)
@@ -34,7 +37,7 @@ zero il saldo delle gemme: quelle comprate dopo vanno prima a coprirlo, e la dom
 
 ## Perché non serve comprare niente
 
-- Le borse di tutti gli incontri della strada, vinti una volta sola, fanno **424.800 Monete**. Quello che si può avere solo comprandolo, cioè l'attrezzatura e due finali, ne costa **309.550**.
+- Le borse di tutti gli incontri della strada, vinti una volta sola, fanno **435.800 Monete**. Quello che si può avere solo comprandolo, cioè l'attrezzatura e due finali, ne costa **309.550**.
   Le altre 22 mosse in vendita si vincono anche sul ring: contando pure quelle, il negozio intero costa **496.250** Monete, e borse, traguardi e premi delle divisioni
   insieme ne danno di più. Lo controlla una prova automatica: se un prezzo cambia e il conto non torna, la prova lo dice.
 - I pezzi che costano solo gemme sono otto, fanno 165 gemme in tutto e cambiano solo l'aspetto. I traguardi da soli ne danno 250.

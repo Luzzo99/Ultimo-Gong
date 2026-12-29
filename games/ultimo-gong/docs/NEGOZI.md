@@ -154,6 +154,7 @@ Senza questi file le app si compilano lo stesso e non raccolgono statistiche. Co
    - Production Server URL: `SERVER/n/apple`
    - Sandbox Server URL: `STAGING/n/apple`
 6. **Users and Access > Sandbox**: un account di prova, per comprare senza pagare.
+7. Se vuoi un filmato nella pagina (**App Previews**, facoltativo): è quello verticale, e come si fa lo dice il passo 8. Per gli iPhone di oggi Apple chiede `OATH-tall-886x1920.mp4`, per quelli grandi con il tasto rotondo `OATH-tall.mp4`: da 15 a 30 secondi, meno di 500 MB.
 
 | Valore | Dove va | Segreto |
 | --- | --- | --- |
@@ -181,6 +182,10 @@ L'ordine conta: la console lascia creare i prodotti solo dopo aver ricevuto un p
 3. **Monetizza > Prodotti una tantum**: i 24 prodotti del passo 9, con un'opzione **Acquista** compatibile con le versioni precedenti.
 4. **Impostazioni > Test delle licenze**: i Gmail di chi prova. Chi non è in questo elenco paga davvero, anche nei test.
 
+**Il filmato della pagina**, facoltativo. Lo fanno le macchine gratuite di GitHub, con le immagini e i suoni del gioco e nient'altro: in `.github/workflows/oath-film.yml` cambia il numero di `# giro` e manda il cambiamento al ramo `claude/oath-commerciale`. Dopo circa mezz'ora i file sono in una bozza privata tra le **Releases** del progetto, «OATH, il filmato»: guardali e ascoltali prima di usarli.
+
+Per Google Play serve quello orizzontale, `OATH-wide.mp4` (`OATH-wide-en.mp4` ha le parole in inglese). Si carica su YouTube, pubblico o non in elenco, senza annunci e senza limiti di età, e nella scheda dello Store si scrive il suo indirizzo intero. Le parole sul filmato sono in `tools/film_shots.mjs`. Si può fare anche su un computer proprio: `node tools/film.mjs CARTELLA wide`, oppure `tall` per quello verticale.
+
 **Google Cloud**, nello stesso progetto:
 
 5. Attiva **Google Play Android Developer API** e **Cloud Pub/Sub API**.
@@ -206,7 +211,8 @@ L'ordine conta: la console lascia creare i prodotti solo dopo aver ricevuto un p
     dati di chi ti scrive senza avere più il gioco.
 11. `npm run deploy`, poi nel pannello di Cloudflare, **Workers & Pages > oath-of-the-ring > Settings > Domains & Routes**, aggiungi il dominio.
 12. L'indirizzo nel gioco: `web/src/netcfg.js`, `SERVER`, nella forma `wss://oath.tuodominio.it`. Nello stesso file `ACCOUNTS = true`: senza, il gioco ha le sfide dal vivo ma
-    non account, negozio online e acquisti. Poi `node tools/make_sw.mjs`.
+    non account, negozio online e acquisti. Prima di accenderlo chiedi di rifare le due immagini delle sale in vendita, in `web/assets/halls`: mostrano ancora i
+    pugili di prima ([CREDITS.md](../CREDITS.md)). Poi `node tools/make_sw.mjs`.
 13. AdMob, in ognuna delle due unità **con premio**, **Verifica lato server**: `SERVER/ads/ssv`. Premi **Verifica URL**, poi **Usa URL verificato**. Prima del punto 11 risponde di no.
 
 ## Passo 9. I prodotti
@@ -250,6 +256,18 @@ li lasciano riusare. Che cosa si compra e dove si spende è in [ECONOMIA.md](ECO
 Su Google non c'è una scelta «si consuma»: ci pensa il server. Nel gioco si vede sempre il prezzo scritto nel negozio; quello in `server/config.js` serve al limite di spesa e deve
 essere uguale. Se cambi un prezzo, cambialo in tutti e tre i posti.
 
+### Quanto valgono le gemme in euro
+
+Dove si vendono gemme, sotto ogni prezzo in gemme il gioco scrive quanto vale circa in euro: nella Vetrina, nel negozio della carriera, nella domanda prima di pagare e nella pagina del KO.
+La cifra si calcola da sola sul prezzo di `gems_starter`, il pacchetto più piccolo, dove una gemma costa di più: così non è mai più bassa di quello che si spende davvero. Nelle app quel prezzo lo dice il
+negozio del telefono, nella sua moneta. Se nel negozio 100 gemme costano 1,29 €, accanto a 10 gemme c'è scritto «circa 0,20 €».
+
+- Se cambi i pacchetti, `gems_starter` deve restare il più piccolo e quello dove una gemma costa di più.
+- Se `gems_starter` non è in vendita, o il negozio del telefono non ha ancora risposto, la cifra non compare. Al suo posto non ne compare mai una sbagliata.
+- Non compare nemmeno sotto i 14 anni, e quando le vendite sono ferme (`stop.shop`): in questi casi le gemme non si possono comprare.
+- **In un caso manca.** In carriera, su un telefono che non ha ancora un profilo online: per sapere il prezzo il gioco dovrebbe creare un profilo, e da solo non lo fa. Appena si apre la Vetrina il profilo c'è, e la
+  cifra compare anche in carriera. Chi ha comprato gemme il profilo ce l'ha. **CONTROLLA** con l'avvocato se basta.
+
 ## Passo 10. Le dichiarazioni
 
 Sono **proposte**, scritte guardando che cosa fa il codice. Le confermi tu: una dichiarazione falsa può far togliere l'app. Vanno rifatte se cambia una libreria o si aggiunge una funzione.
@@ -280,7 +298,8 @@ legge, prima di vendere fuori dall'Italia.** Le strade sono due:
 
 ### Privacy dell'app (App Store Connect)
 
-Prima di rispondere, in Xcode: **Product > Archive**, poi **Generate Privacy Report**, che somma anche le librerie di Google.
+Prima di rispondere, in Xcode: **Product > Archive**, poi **Generate Privacy Report**, che somma anche le librerie di Google. Un primo elenco lo daranno le macchine di GitHub: dalla prossima volta
+che costruiscono l'app scrivono negli avvisi della prova che cosa dichiara sulla privacy ogni pacchetto finito dentro. Viene dalla versione di prova dell'app: non sostituisce il rapporto di Xcode.
 
 | Dato | A che serve | Collegato a chi gioca | Tracciamento |
 | --- | --- | --- | --- |
@@ -312,7 +331,7 @@ di Xcode se quel file va aggiornato.
 
 1. **App di prova contro il server di prova.** Compra, annulla, chiudi il gioco a metà di un acquisto e riaprilo, stacca la rete dopo aver pagato, rimborsa, disinstalla e ripristina, guarda un video.
    Su iPhone con l'account Sandbox, su Android con i tester delle licenze.
-2. **Una versione che non parla con il negozio** (senza dati nel server) non deve mostrare nessun prezzo in euro.
+2. **Una versione che non parla con il negozio** (senza dati nel server) non deve mostrare nessun prezzo in euro, nemmeno accanto alle gemme.
 3. **Un acquisto vero**, pochi euro, sul server vero. Poi il rimborso, e guarda che torni indietro. Finché non è stato fatto, nessuno può dire che i pagamenti funzionano.
 4. `node tools/ready.mjs` non deve più elencare niente nella prima parte.
 

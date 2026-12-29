@@ -131,7 +131,7 @@ un annuncio e 0,6 video a testa, il conto prudente è circa 230 € al mese. Con
 - Una mossa «maestro» colpisce più forte ma costa più grinta e lascia scoperti più a lungo. La differenza sulle vittorie va misurata e tenuta entro 3 punti su 100.
 - Nessun annuncio durante la ripresa, all'angolo, in allenamento, prima di un incontro, dopo una cintura.
 - I video premiati partono solo se il giocatore lo chiede. Uno solo si può chiedere a incontro aperto: quello per rialzarsi dopo un KO, a ring fermo, una volta per incontro.
-- Nessun premio a caso a pagamento. Nella Vetrina il prezzo in gemme mostra anche quanto vale in euro. Nel negozio della carriera e nella pagina del KO no: va aggiunto prima di accendere gli acquisti. **CONTROLLA** con l'avvocato se la legge lo chiede.
+- Nessun premio a caso a pagamento. Dove si vendono gemme, ogni prezzo in gemme mostra anche quanto vale circa in euro: nella Vetrina, nel negozio della carriera e nella pagina del KO. Come si calcola, e in quale caso manca, è in [NEGOZI.md](NEGOZI.md), passo 9. **CONTROLLA** con l'avvocato se la legge chiede di più.
 - Sotto i 14 anni: niente pubblicità, niente statistiche, niente acquisti in denaro.
 
 ## 8. Che cosa deve creare il proprietario
