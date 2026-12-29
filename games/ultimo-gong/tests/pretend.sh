@@ -20,7 +20,7 @@ case ${0##*/} in
         tags=$(printf '%s\n' "$@" | sed -n 's/^\([A-Za-z]*\):[A-Z]$/\1/p' | paste -sd'|'); [[ $* != *'-b main'* || $* = *'-b crash'* ]] || tags=$(sed -E 's/AndroidRuntime|libc/nobody/g' <<< "$tags") # the falls are in a log of their own
         head -n $given "$D/said.txt" | grep -E "/(${tags:-.*}) *\(";;
       'logcat -v time') [ -f "$D/end.txt" ] || exit 1; c=0; while [ -d "$D" ] && [ ! -f "$D/dead" ]; do k=$(cat "$log" 2> /dev/null || echo 0); [ "$k" = $c ] || { sed -n "$((c + 1)),${k}p" "$D/said.txt"; c=$k; }
-          [ "$fate" != end ] || ! over || [ -f "$D/ended" ] || { cat "$D/end.txt"; : > "$D/ended"; }; /bin/sleep 0.1; done;;
+          [ "$fate" != end ] || [ "$k" -lt "$all" ] || [ -f "$D/ended" ] || { cat "$D/end.txt"; : > "$D/ended"; }; /bin/sleep 0.1; done;;
       *getprop*) [ "$fate" = asleep ] || echo 1;; *'cat /proc/meminfo'*) awk -F= '/^hw.ramSize/ { m = $2 } END { print "MemTotal: " m * 980 " kB" }' "$ANDROID_AVD_HOME/oath.avd/config.ini";; *'ps -A -o PID,PPID'*) echo '528 1 900 S surfaceflinger';;
       *'am instrument'*) echo "phone $n" >> "$D/instrument"; echo 'INSTRUMENTATION_STATUS_CODE: 1'; until over; do /bin/sleep 0.1; done
         case $fate in
