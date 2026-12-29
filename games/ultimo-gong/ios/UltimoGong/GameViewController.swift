@@ -133,7 +133,7 @@ final class GameViewController: UIViewController {
         CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName("oath.\(word)" as CFString), nil, nil, true)
     }
 
-    /// The test that plays hears it until it asks for something (Rehearsal.tell), the one that only opens the app hears it once.
+    /// The tests hear it until they ask for something (Rehearsal.tell).
     private func said(_ word: String) {
         if let rehearsal { rehearsal.tell(word) } else { call(word) }
     }
@@ -154,7 +154,7 @@ final class GameViewController: UIViewController {
         configuration.userContentController.add(MessageRelay(self), name: "gong")
         configuration.userContentController.add(MessageRelay(self), name: "oath")
         #if DEBUG
-        if Rehearsal.asked { configuration.websiteDataStore = .nonPersistent() } // what the page remembers by itself: of whoever has played here it finds nothing, and leaves nothing to him
+        if Rehearsal.career != nil { configuration.websiteDataStore = .nonPersistent() } // what the page remembers by itself: of whoever has played here it finds nothing, and leaves nothing to him
         #endif
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
@@ -180,15 +180,20 @@ final class GameViewController: UIViewController {
         webView.load(URLRequest(url: BundledWeb.start))
     }
 
-    /// Only in a copy made to be tried, and only when the test that opens the app asks for it: a simulator draws with the processor, and with the picture of a real phone it has no time left for its own buttons.
+    /// Only in a copy made to be tried, and only when a test from outside asks for it: a simulator draws with the processor, and with the picture of a real phone it has no time left for its own buttons.
     private static let light: String = {
         #if DEBUG
-        if ProcessInfo.processInfo.environment["OATH_LIGHT"] != nil {
+        if Rehearsal.asked {
             // Once the page has said hello, a picture a second: opening is as in the real app, and then the processor is free for the test.
+            // And none at all, with all that moves by itself stopped, while the test waits for the phone to turn, to close this app or to put another one in front: even a picture a second has kept it busy for half an hour.
             return Rehearsal.script + """
 
             Object.assign(window.__oathHost.defaults, { quality: 1 });
-            { const draw = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => window.__oathCalm ? setTimeout(() => draw(f), 900) : draw(f); }
+            {
+              const draw = window.requestAnimationFrame.bind(window), kept = [], stop = new CSSStyleSheet(); let held = false; stop.replaceSync('*, *::before, *::after { animation-play-state: paused !important; }');
+              const next = (f) => (held ? kept.push(f) : draw(f)); window.requestAnimationFrame = (f) => (window.__oathCalm ? setTimeout(() => next(f), 900) : next(f));
+              window.__oathHold = (on) => { if (on === held) return; held = on; document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== stop).concat(on ? stop : []); if (!on) for (const f of kept.splice(0)) draw(f); };
+            }
             """
         }
         #endif

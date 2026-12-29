@@ -51,7 +51,7 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "5D6DC9519553E0AE042DD34455916DA9"
+               BlueprintIdentifier = "1CC17621B20B118E19CB1642C5E60D17"
                BuildableName = "UltimoGongUITests.xctest"
                BlueprintName = "UltimoGongUITests"
                ReferencedContainer = "container:UltimoGong.xcodeproj">

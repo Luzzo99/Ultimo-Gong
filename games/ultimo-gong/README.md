@@ -65,7 +65,7 @@ In `ios/Config/Debug.xcconfig` ci sono gli identificativi di prova pubblici di G
 
 Per provare gli acquisti con un account Sandbox invece che con la cassa finta: **Product > Scheme > Edit Scheme > Run > Options > StoreKit Configuration > None**.
 
-`.github/workflows/oath-ios.yml` compila l'app su un Mac di GitHub, fa girare le prove e ne tiene le fotografie per sette giorni. Una delle prove gioca sull'iPhone simulato: menu, Carriera, Negozio, un incontro, il telefono girato e rimesso dritto, un'altra app davanti ([docs/PONTE.md](docs/PONTE.md), capitolo 6). Non firma e non spedisce niente.
+`.github/workflows/oath-ios.yml` compila l'app su un Mac di GitHub, fa girare le prove e ne tiene le fotografie per sette giorni. Quattro prove guardano l'app da fuori, ognuna da sola e con i suoi minuti. Due la aprono, la chiudono e la girano; una gira il menu e ne controlla le misure; l'ultima gioca sull'iPhone simulato: menu, Carriera, Negozio, un incontro, il telefono girato e rimesso dritto, un'altra app davanti ([docs/PONTE.md](docs/PONTE.md), capitolo 6). Non firma e non spedisce niente.
 
 ## Provarlo nel browser
 

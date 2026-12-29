@@ -3,19 +3,20 @@ import os
 import UIKit
 import WebKit
 
-/// The app played from outside, by UltimoGongUITests/PlayTests.swift: all of it stays out of a build for the shop.
-/// The test asks for a step with a word to the whole phone, «oath.do.fight». Here the page is asked, again and again, whether it is there; when the page says yes, with pictures
+/// The app moved from outside, by UltimoGongUITests: all of it stays out of a build for the shop.
+/// A test asks for a step with a word to the whole phone, «oath.do.fight». Here the page is asked, again and again, whether it is there; when the page says yes, with pictures
 /// drawn since then in the size and the shape that the glass has now, the answer goes out: «oath.done.fight». Nothing is ever answered because some time has gone by.
 /// Why so, and not with the fingers of XCTest: before it touches anything XCTest reads the window, and a page that draws all the time does not let itself be read.
 @MainActor
 final class Rehearsal {
-    static let steps = ["title", "menu", "career", "shop", "fight", "edges", "punches", "lying", "standing", "mend", "pause", "faults", "stop"]
+    static let steps = ["title", "menu", "career", "shop", "fight", "edges", "punches", "lying", "standing", "mend", "pause", "faults", "stop", "still", "go"]
 
-    /// The career to play with. Only the test gives one, and without it nothing of this file does anything.
-    private static let career = ProcessInfo.processInfo.environment["OATH_CAREER"]
+    /// Whether a test is there that asks. It gets the light picture too (GameViewController.light); without this word nothing of this file does anything.
+    static let asked = ProcessInfo.processInfo.environment["OATH_LIGHT"] != nil
+    /// The career to play with. Only the test that plays gives one.
+    static let career = ProcessInfo.processInfo.environment["OATH_CAREER"]
     /// Where the lines go too, besides the log of the phone: in a simulator an app can write on the disk of the Mac.
     private static let paper = ProcessInfo.processInfo.environment["OATH_NOTES"]
-    static var asked: Bool { career != nil }
 
     private static weak var on: Rehearsal?
     private weak var web: WKWebView?
@@ -231,6 +232,12 @@ final class Rehearsal {
               const sec = (now - S.t) / 1000, gone = clock(m) - S.c, thrown = m.p.stat.thrown - S.thrown, landed = m.p.stat.landed - S.landed, drawn = n - S.p; if (sec < 10 || gone < 1 || thrown < 3) return `${Math.round(sec)} s, ${tenth(gone)} of the round, ${thrown} punches`;
               clearInterval(S.hand); S.tell = () => [`ten seconds of the fight | ${tenth(sec)} s, ${drawn} pictures, ${tenth(gone)} s of the round, ${thrown} punches thrown and ${landed} landed`]; return '';
             },
+            // Held, see GameViewController.light: the card has done with the last picture, and for a second no other has come. And let go: it draws again.
+            still: () => {
+              const gl = G().stage.r.getContext(), now = performance.now(); if (S.k !== n) Object.assign(S, { k: n, t: now, last: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), tell: () => [] });
+              if (S.last && gl.clientWaitSync(S.last, gl.SYNC_FLUSH_COMMANDS_BIT, 0) === gl.TIMEOUT_EXPIRED) { S.t = now; return 'the last picture is still being drawn'; } return now - S.t < 1000 ? 'it has to stay so' : '';
+            },
+            go: () => { S.tell = () => []; return n - S.from < 2 ? 'no picture yet' : ''; },
             lying: turned(true), standing: turned(false),
             edges: (p) => {
               const kept = SIDES.map((k) => parseFloat(document.documentElement.style.getPropertyValue(k)) || 0); if (kept.some((k, i) => k < p.edges[i] - 0.1)) return `the phone asks ${sides(p.edges)} and the page keeps ${sides(kept)}`;
@@ -249,10 +256,11 @@ final class Rehearsal {
             stop: () => { S.tell = () => []; return ''; },
           };
 
-          const HALLS = { title: 'title', menu: 'main page', career: 'Carriera', shop: 'Negozio' }, QUICK = ['title', 'menu', 'career', 'shop', 'fight', 'punches'], BLIND = ['mend', 'pause', 'faults', 'stop'];
+          const HALLS = { title: 'title', menu: 'main page', career: 'Carriera', shop: 'Negozio' }, QUICK = ['title', 'menu', 'career', 'shop', 'fight', 'punches'], BLIND = ['mend', 'pause', 'faults', 'stop', 'still', 'go'];
           return (step, p) => {
             try {
-              if (!G()?.stage || !G().ui) return 'wait\nthe page is still being read'; if (p.page && p.page !== id && !['faults', 'stop'].includes(step)) return 'wait\nthe page has started again';
+              window.__oathHold?.(step === 'still'); // as long as it is asked for nothing else
+              if (!G()?.stage || !G().ui) return 'wait\nthe page is still being read'; if (p.page && p.page !== id && !['faults', 'stop', 'still'].includes(step)) return 'wait\nthe page has started again';
               watch(); if (S.n !== p.n) { clearInterval(S.hand); S = { n: p.n, from: n, began: performance.now() }; }
               /** Once it is there, a picture a second is enough (GameViewController.light), and the processor is free for the test. */
               const wait = (why, quick = QUICK.includes(step)) => { window.__oathCalm = !quick; return `wait\n${why}`; }, why = steps[step](p); if (why) { S.there = undefined; return wait(why); }

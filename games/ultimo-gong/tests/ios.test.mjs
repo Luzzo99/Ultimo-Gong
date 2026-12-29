@@ -3,6 +3,8 @@ import './three.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -86,16 +88,16 @@ test('how hot the phone is and whether it saves power go to the page, and nowher
   assert.equal(shop.match(/\bLogger\b/g).length, 1); assert.ok(!/\bprint\(|debugPrint|NSLog|os_log|OSLog/.test(shop), 'and there is no other way out');
 });
 
-// ---- the test that plays from outside: ios/UltimoGongUITests/PlayTests.swift asks, ios/UltimoGong/Rehearsal.swift answers
-const REHEARSAL = read('UltimoGong/Rehearsal.swift'), PLAY = read('UltimoGongUITests/PlayTests.swift'), steps = JSON.parse(/static let steps = (\[[^\]]+\])/.exec(REHEARSAL)[1]), script = /return #"""\n([\s\S]+?)\n\s*"""#/.exec(REHEARSAL)[1];
+// ---- the tests from outside: ios/UltimoGongUITests asks, ios/UltimoGong/Rehearsal.swift answers, ios/ci/outside.sh runs them on a Mac one by one
+const REHEARSAL = read('UltimoGong/Rehearsal.swift'), PLAY = files('UltimoGongUITests').map((f) => read(`UltimoGongUITests/${f}`)).join('\n'), OUTSIDE = read('ci/outside.sh'), steps = JSON.parse(/static let steps = (\[[^\]]+\])/.exec(REHEARSAL)[1]), script = /return #"""\n([\s\S]+?)\n\s*"""#/.exec(REHEARSAL)[1], light = /return Rehearsal\.script \+ """\n([\s\S]+?)\n\s*"""/.exec(read('UltimoGong/GameViewController.swift'))[1];
 
-test('nothing of the test that plays from outside goes to the shop', () => {
+test('nothing of the tests from outside goes to the shop', () => {
   assert.match(REHEARSAL, /^#if DEBUG\n[\s\S]+\n#endif\n$/); assert.equal(REHEARSAL.match(/^\s*#(if|endif)/gm).length, 2, 'the whole file, and nothing left out');
-  for (const word of ['ehearsal', 'OATH_', '__oathPlay', '__oathCalm', 'oath.do', 'oath.done', 'nonPersistent', 'CFNotificationCenter', 'ProcessInfo.processInfo.environment']) { assert.ok(code.includes(word), word); assert.ok(!shop.includes(word), `${word} in a build for the shop`); }
+  for (const word of ['ehearsal', 'OATH_', '__oathPlay', '__oathCalm', '__oathHold', 'CSSStyleSheet', 'requestAnimationFrame', 'oath.do', 'oath.done', 'nonPersistent', 'CFNotificationCenter', 'ProcessInfo.processInfo.environment']) { assert.ok(code.includes(word), word); assert.ok(!shop.includes(word), `${word} in a build for the shop`); }
   assert.match(shop, /private static func made\(\) -> Shell \{\s*return Shell\(\)\s*\}/); assert.match(shop, /private static let light: String = \{\s*return ""\s*\}\(\)/); assert.match(shop, /private static var probed: Bool \{\s*(return )?false\s*\}/);
 });
 
-test('every step that the test asks for is one that the page can answer, and what it looks for in the page is there', () => {
+test('every step that the tests ask for is one that the page can answer, and what it looks for in the page is there', () => {
   const asked = [...PLAY.matchAll(/\b(?:step|turn|tell)\("(\w+)"/g)].map((m) => m[1]); assert.deepEqual([...new Set(asked)].sort(), [...steps].sort());
   const own = script.slice(script.indexOf('const steps = {'), script.indexOf('const HALLS')); for (const s of steps) assert.match(own, new RegExp(`\\b${s}: (\\(|turned)`), s);
   const web = (f) => fs.readFileSync(new URL(`../web/${f}`, import.meta.url), 'utf8'), src = fs.readdirSync(new URL('../web/src/', import.meta.url)).map((f) => web(`src/${f}`)).join('\n'), has = (text, ...words) => { for (const w of words) assert.ok(w instanceof RegExp ? w.test(text) : text.includes(w), String(w)); };
@@ -115,20 +117,77 @@ test('the page says that it has been turned when it has drawn it so, and never b
   assert.match(ask('mend', 2), /^wait\nno picture since then$/); draw(874, 402, 1); assert.match(ask('mend', 2), /^done \w+\nmeasured again by hand, main page \| before: .*camera 2\.174; after: .*camera 1\.000$/, 'and here only what it finds'); assert.equal(ask('nothing', 3).split('\n')[0], 'wait');
 });
 
+test('while the phone itself is asked for something the page draws nothing at all, and then it goes on', () => {
+  let now = 0, w = 402, h = 874, card = 7; const asked = [], timers = [], sheets = [], gl = { SYNC_GPU_COMMANDS_COMPLETE: 1, SYNC_FLUSH_COMMANDS_BIT: 1, TIMEOUT_EXPIRED: 7, fenceSync: () => ({}), clientWaitSync: () => card }, canvas = { width: 804, height: 1748, getBoundingClientRect: () => ({ width: w, height: h }) };
+  const stage = { canvas, w, h, lost: false, fx: { fade: 1 }, r: { getContext: () => gl }, render() {} }, document = { adoptedStyleSheets: sheets, querySelector: () => null, getAnimations: () => [] }, win = { performance: { now: () => now }, requestAnimationFrame: (f) => asked.push(f), setTimeout: (f, ms) => timers.push([f, ms]), clearInterval() {}, document, CSSStyleSheet: class { replaceSync(text) { this.text = text; } }, innerWidth: w, innerHeight: h, __oathHost: { defaults: {} } };
+  win.window = win; vm.createContext(win); vm.runInContext(script + light, win); assert.equal(win.__oathHost.defaults.quality, 1); win.gong = { stage, ui: { root: {} }, mode: 'fight' };
+  const ask = (step, n) => win.__oathPlay(step, { n, page: '', w, h, edges: [62, 0, 34, 0] }).replace(/^done \w+$/, 'done'), frame = () => { win.requestAnimationFrame(frame); stage.render({}, { aspect: w / h, matrixWorld: { elements: Array(16).fill(0) } }, now / 1000); }; // as main.js does it: the next picture is asked for first
+  let drawn = 0; const second = (ms = 1000) => { now += ms; for (const [f] of timers.splice(0)) f(); const all = asked.splice(0); drawn += all.length; for (const f of all) f(); };
+  frame(); second(); assert.deepEqual([drawn, asked.length, timers.length], [1, 1, 0], 'as it comes');
+  assert.equal(ask('still', 1), 'wait\nthe last picture is still being drawn'); assert.equal(document.adoptedStyleSheets[0].text, '*, *::before, *::after { animation-play-state: paused !important; }'); now += 60000; assert.equal(ask('still', 1), 'wait\nthe last picture is still being drawn', 'the card has not done with it: a minute is not an answer');
+  card = 1; now += 500; assert.equal(ask('still', 1), 'wait\nit has to stay so'); second(600); assert.equal(drawn, 2, 'it had been asked for before'); assert.equal(ask('still', 1), 'wait\nit has to stay so', 'the second begins again'); second(1100); assert.equal(ask('still', 1), 'done');
+  win.innerWidth = w = 874; win.innerHeight = h = 402; win.requestAnimationFrame(() => {}); for (let i = 0; i < 60; i++) second(); assert.deepEqual([drawn, asked.length, timers.length], [2, 0, 0], 'the phone takes a minute to turn, and nothing is drawn');
+  assert.equal(ask('go', 2), 'wait\nno picture yet'); assert.equal(document.adoptedStyleSheets.length, 0); assert.equal(asked.length, 2, 'what was kept is asked for, once each'); second(); assert.equal(ask('go', 2), 'wait\nno picture yet'); second(); assert.equal(ask('go', 2), 'done'); assert.equal(timers[0][1], 900, 'then a picture a second');
+  assert.equal(ask('still', 3), 'wait\nit has to stay so'); second(); assert.equal(asked.length, 0, 'not even that one'); ask('go', 4); assert.equal(asked.length, 1);
+});
+
 const YML = new URL('../../../.github/workflows/oath-ios.yml', import.meta.url);
 test('a push asks for the three machines that are free, and never for one that is paid for', { skip: !fs.existsSync(YML) }, () => {
   const y = fs.readFileSync(YML, 'utf8'), free = ['macos-26-intel', 'macos-26', 'macos-15'];
   assert.deepEqual(JSON.parse(/\|\| '(\[[^\]]+\])'\) \}\}/.exec(y)[1]), free); assert.ok(y.includes(`options: [${free.join(', ')}]`)); assert.deepEqual([...y.matchAll(/runs-on: (.+)/g)].map((m) => m[1]), ['${{ matrix.mac }}', 'ubuntu-latest'], 'the last one only puts the photographs in a draft'); assert.ok(!/macos-[\w.-]*large/.test(y));
 });
 
-test('on the Mac each step has a limit of its own, and the one that plays comes after the others and before the build for the shop', { skip: !fs.existsSync(YML) }, () => {
-  const app = fs.readFileSync(YML, 'utf8').split('\n  pictures:\n')[0], all = app.split(/\n      - (?=name:|uses:)/).slice(1), limit = (t) => +(/^ +timeout-minutes: (\d+)/m.exec(t)?.[1] || 0), at = (name) => { const i = all.findIndex((t) => t.startsWith(`name: ${name}`)); assert.ok(i >= 0, name); return i; };
-  for (const t of all) assert.ok(limit(t) > 0, `no timeout-minutes for «${t.split('\n')[0]}»`); const whole = +/^    timeout-minutes: (\d+)/m.exec(app)[1]; assert.ok(whole >= 180 && whole <= 360, String(whole)); // six hours is the most that a job may last
-  const play = all[at('The pretended iPhone plays')], sum = all[at('Pictures and summary')]; assert.deepEqual([at('What the app wrote') < at('The pretended iPhone plays'), at('The pretended iPhone plays') < at('With made-up ids')], [true, true]); assert.ok(limit(play) > 25 + 10, 'the test stops by itself after 25 minutes, and needs a few more to open and to close'); assert.match(PLAY, /longest: TimeInterval = 25 \* 60\b/);
-  assert.deepEqual([...app.matchAll(/-only-testing:UltimoGongUITests(\S*)/g)].map((m) => m[1]), ['/OpeningTests', '/PlayTests'], 'each of them in its own step'); assert.match(sum, /for part in unit shop ui play; do/); assert.match(all[at('What went wrong')], /for log in [^;]*\bplay\b/);
+/** The jobs of the Mac, cut into steps: { app: what comes before them too, all: the text of each, limit: its minutes, at: where the one is that is called so }. */
+const workflow = () => { const app = fs.readFileSync(YML, 'utf8').split('\n  pictures:\n')[0], all = app.split(/\n      - (?=name:|uses:)/).slice(1); return { app, all, limit: (t) => +(/^ +timeout-minutes: (\d+)/m.exec(t)?.[1] || 0), at: (name) => { const i = all.findIndex((t) => t.startsWith(`name: ${name}`)); assert.ok(i >= 0, name); return i; } }; };
+
+test('on the Mac each step has a limit of its own, and all together they stay under the one of the job', { skip: !fs.existsSync(YML) }, () => {
+  const { app, all, limit, at } = workflow(), whole = +/^    timeout-minutes: (\d+)/m.exec(app)[1]; for (const t of all) assert.ok(limit(t) > 0, `no timeout-minutes for «${t.split('\n')[0]}»`);
+  assert.ok(whole <= 360, 'six hours is the most that a job may last'); const sum = all.reduce((n, t) => n + limit(t), 0); assert.ok(sum + 5 <= whole, `${sum} minutes of ${whole}: a step that hangs would take the time of the last ones, that bring the pictures home`);
+  for (const t of all.slice(at('Pictures and summary'))) assert.match(t, /\n +if: \$\{\{ always\(\) \}\}\n/, 'whatever happens'); assert.equal(all.length - at('Pictures and summary'), 2);
+});
+
+test('each test from outside is run by itself, with minutes of its own, and what it leaves is taken home', { skip: !fs.existsSync(YML) }, () => {
+  const { app, all, limit, at } = workflow(), calls = all.flatMap((t, i) => [...t.matchAll(/\boutside\.sh (\w+) (\w+)\/(\w+) (\d+)$/gm)].map(([, part, group, name, minutes]) => ({ i, part, name: `${group}/${name}`, minutes: +minutes, limit: limit(t), t })));
+  const tests = files('UltimoGongUITests').flatMap((f) => [...read(`UltimoGongUITests/${f}`).matchAll(/^    func (test\w+)\(\)/gm)].map((m) => `${f.replace('.swift', '')}/${m[1]}`)); assert.deepEqual(calls.map((c) => c.name).sort(), tests.sort(), 'each of them once'); assert.ok(!/only-testing:UltimoGongUITests/.test(app), 'and in no other way');
+  for (const c of calls) { assert.ok(c.minutes >= 38 && c.limit >= c.minutes + 2, c.name); assert.match(c.t, /if: \$\{\{ !cancelled\(\) && steps\.build\.outcome == 'success' \}\}/, 'the one before may have failed'); } assert.deepEqual(['turn', 'play'].map((p) => { const { i } = calls.find((c) => c.part === p); return at('What the app wrote') < i && i < at('With made-up ids'); }), [true, true]);
+  const sum = all[at('Pictures and summary')], parts = calls.map((c) => c.part); for (const t of [sum, all[at('What went wrong')]]) assert.ok(t.includes(`{${parts.join(',')}}{-first,}`), 'the parts, and the ones that were done twice'); assert.ok(sum.includes(`/pictures/{${parts.join(',')}}/played.txt`));
   // What passes from one to the other by name: a letter of difference would be found out only on the Mac.
-  assert.ok(play.includes('TEST_RUNNER_OATH_SHOTS=')); assert.ok(PLAY.includes('environment["OATH_SHOTS"]')); assert.ok(play.includes('/*.ask') && PLAY.includes('.ask")')); assert.ok(play.includes('"${ask%.ask}.png"') && PLAY.includes('.png")') && sum.includes('"$play"/*.png')); for (const t of [play, sum, PLAY]) assert.ok(t.includes('played.txt')); assert.ok(play.includes('[oath:play]') && REHEARSAL.includes('Logger(subsystem: "oath", category: "play")')); assert.ok(sum.includes('testPlays') && PLAY.includes('func testPlays()'));
-  for (const w of ['edges', 'under the island', 'on the bar below']) { assert.ok(sum.includes(w), w); assert.ok(script.includes(`, ${w} | `), w); } const shots = [...PLAY.matchAll(/\bpicture\("([^"\\]+)"\)/g)].map((m) => m[1]); assert.equal(shots.length, 10); assert.equal(new Set(shots).size, 10); assert.equal(shots.filter((n) => n.includes('orizzontale')).length, 2); assert.ok(sum.includes('*orizzontale*.png'));
+  for (const w of ['OATH_SHOTS', 'OATH_MINUTES']) { assert.ok(OUTSIDE.includes(`TEST_RUNNER_${w}=`), w); assert.ok(PLAY.includes(`given["${w}"]`), w); } assert.ok(OUTSIDE.includes('/*.ask') && PLAY.includes('.ask")')); assert.ok(OUTSIDE.includes('"${ask%.ask}.png"') && PLAY.includes('.png")')); for (const t of [OUTSIDE, PLAY]) assert.ok(t.includes('played.txt')); assert.ok(OUTSIDE.includes('[oath:play]') && REHEARSAL.includes('Logger(subsystem: "oath", category: "play")'));
+  for (const w of [', first the page keeps still', ': the phone after ', ' after \\(']) assert.ok(PLAY.includes(w), w); assert.ok(sum.includes('first the page keeps still: .* s$') && sum.includes(': the phone after ([0-9]+) s$') && sum.includes(': (hello|here|done\\.[a-z]+) after ([0-9]+) s'));
+  for (const w of ['edges', 'under the island', 'on the bar below']) { assert.ok(sum.includes(w), w); assert.ok(script.includes(`, ${w} | `), w); }
+  const shots = Object.fromEntries(files('UltimoGongUITests').map((f) => [f.replace('.swift', ''), [...read(`UltimoGongUITests/${f}`).matchAll(/\b(?:picture\(|title: )"([^"\\]+)"\)/g)].map((m) => m[1])])); assert.deepEqual([shots.OpeningTests.length, shots.PlayTests.length], [6, 12]); for (const all of Object.values(shots)) assert.equal(new Set(all).size, all.length);
+  assert.deepEqual(Object.values(shots).flat().filter((n) => n.includes('orizzontale')).length, 3); assert.ok(sum.includes('*orizzontale*.png'), 'the ones that are to be turned');
+});
+
+/** outside.sh on a Mac that is not there. tries: what each call of xcodebuild does, «ok», «early» (it fails before any word), «fails» (after one), «hangs»; stays: how many times our app does not close when it is asked to. The clock of the script runs two hundred times as fast. */
+const pretended = ({ tries, stays = 0, minutes = 41 }) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'oath-mac-')), bin = path.join(home, 'bin'), out = path.join(home, 'out'), there = (f) => fs.existsSync(path.join(out, f)), text = (f) => (there(f) ? fs.readFileSync(path.join(out, f), 'utf8') : '');
+  try {
+    fs.mkdirSync(bin); const tool = (name, does) => fs.writeFileSync(path.join(bin, name), `#!/bin/bash\n${does}\n`, { mode: 0o755 }); fs.writeFileSync(path.join(home, 'clock'), 'sleep() { SECONDS=$((SECONDS + ${1%.*})); command sleep 0.005; }\n');
+    tool('xcbeautify', 'cat'); tool('pgrep', '[ -e "$MAC/open" ]'); tool('pkill', 'echo "by force" >> "$MAC/asked"; rm -f "$MAC/open"');
+    tool('xcrun', `case "$*" in
+  'simctl terminate PHONE '*) echo close >> "$MAC/asked"; n=$(cat "$MAC/stays"); if [ "$n" -gt 0 ]; then echo $((n - 1)) > "$MAC/stays"; else rm -f "$MAC/open"; fi ;;
+  'simctl shutdown PHONE') echo off >> "$MAC/asked"; rm -f "$MAC/open" ;; 'simctl bootstatus PHONE -b') echo on >> "$MAC/asked" ;; 'simctl io PHONE screenshot '*) echo png > "$5" ;; 'simctl spawn PHONE log show '*) ;;
+  *) echo "what is this? $*" >> "$MAC/asked" ;; esac`);
+    tool('xcodebuild', `if [ "$1" = -help ]; then printf '%s\\n' '-maximum-test-execution-time-allowance SECONDS' '-collect-test-diagnostics on-failure|never'; exit; fi
+echo "test, $(ls "$MAC" | grep -c '^open$') open, $TEST_RUNNER_OATH_MINUTES minutes" >> "$MAC/asked"; echo "$*" >> "$MAC/words"; touch "$MAC/open"; while [ "$1" != -resultBundlePath ]; do shift; done; mkdir "$2" || exit 64; read -r now later <<< "$(cat "$MAC/tries")"; echo "$later" > "$MAC/tries"
+if [ "$now" = early ]; then echo '/a/b.swift:7: error: -[A b] : Failed to terminate it.prova:34375'; exit 65; fi; echo 'opened: hello after 36 s'
+touch "$TEST_RUNNER_OATH_SHOTS/1-aperto.ask"; while [ -e "$TEST_RUNNER_OATH_SHOTS/1-aperto.ask" ]; do command sleep 0.005; done; echo 'title | there' > "$TEST_RUNNER_OATH_SHOTS/played.txt"
+if [ "$now" = fails ]; then echo '/a/b.swift:9: error: -[A b] : Failed to launch com.apple.Preferences'; exit 65; fi
+if [ "$now" = hangs ]; then echo '    t =    48.15s Setting device orientation'; trap '' INT TERM; while :; do command sleep 0.02; done; fi`);
+    fs.writeFileSync(path.join(home, 'tries'), tries); fs.writeFileSync(path.join(home, 'stays'), String(stays)); fs.writeFileSync(path.join(home, 'open'), '');
+    const r = spawnSync('bash', ['ios/ci/outside.sh', 'open', 'OpeningTests/testOpens', String(minutes)], { cwd: fileURLToPath(new URL('../', import.meta.url)), encoding: 'utf8', timeout: 60000, env: { PATH: `${bin}:${process.env.PATH}`, HOME: home, MAC: home, RUNNER_TEMP: home, PHONE: 'PHONE', PROJECT: '-project x -scheme y', BASH_ENV: path.join(home, 'clock') } });
+    return { code: r.status, says: r.stdout + r.stderr, asked: fs.readFileSync(path.join(home, 'asked'), 'utf8').trim().split('\n').map((l) => l.replace(/\d+ minutes$/, (n) => (parseInt(n) >= 12 ? 'enough' : n))), words: fs.readFileSync(path.join(home, 'words'), 'utf8').trim().split('\n'), shot: text('pictures/open/1-aperto.png'), lines: text('pictures/open/played.txt'), first: text('open-first.log'), log: text('open.log'), results: ['open', 'open-first'].filter((f) => there(`${f}.xcresult`)) };
+  } finally { fs.rmSync(home, { recursive: true, force: true }); }
+};
+
+test('on a pretended Mac: nothing of ours is open when a test begins, only one that failed before any word is done twice, and one that hangs is stopped', () => {
+  const ok = pretended({ tries: 'ok' }); assert.deepEqual([ok.code, ok.asked, ok.shot, ok.lines, ok.results], [0, ['close', 'test, 0 open, enough', 'close'], 'png\n', 'title | there\n', ['open']]); assert.doesNotMatch(ok.says, /::/);
+  assert.match(ok.words[0], /^test-without-building -project x -scheme y -destination id=PHONE .*-only-testing:UltimoGongUITests\/OpeningTests\/testOpens -resultBundlePath \S+\/out\/open\.xcresult -test-timeouts-enabled YES -default-test-execution-time-allowance (\d+) -maximum-test-execution-time-allowance \1 -collect-test-diagnostics never$/);
+  const stays = pretended({ tries: 'ok', stays: 1 }); assert.deepEqual([stays.code, stays.asked.slice(0, 5)], [0, ['close', 'by force', 'off', 'on', 'test, 0 open, enough']]);
+  const early = pretended({ tries: 'early ok' }); assert.deepEqual([early.code, early.asked, early.results], [0, ['close', 'test, 0 open, enough', 'close', 'off', 'on', 'test, 0 open, enough', 'close'], ['open', 'open-first']]); assert.match(early.says, /^::warning title=OpeningTests\/testOpens has been done twice::.*: Failed to terminate it\.prova:34375%0A$/m); assert.match(early.first, /Failed to terminate/); assert.match(early.log, /hello after/);
+  assert.deepEqual(['early early', 'fails ok'].map((tries) => { const r = pretended({ tries }); return [r.code, r.words.length, /done twice/.test(r.says)]; }), [[65, 2, true], [65, 1, false]], 'twice, and never a third time; once the app has spoken it is of the app that the test speaks');
+  const hangs = pretended({ tries: 'hangs', minutes: 6 }); assert.deepEqual([hangs.code, hangs.words.length, hangs.shot, hangs.lines], [124, 1, 'png\n', 'title | there\n'], 'what it had done until then is there'); assert.match(hangs.says, /^::error title=OpeningTests\/testOpens::It did not end within its minutes and was stopped\. The last thing that it was doing: t = +48\.15s Setting device orientation%0A$/m);
 });
 
 test('the till of the tests is the one of the server', () => {

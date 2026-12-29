@@ -1,0 +1,76 @@
+#!/bin/bash
+# outside.sh PART TEST MINUTES: one of the tests that look at the app from outside (ios/UltimoGongUITests), by itself, on the simulator $PHONE. From the folder of the game; .github/workflows/oath-ios.yml calls it, a step for each test.
+# Most of the Macs that are lent to us draw with their processor. On one of them a copy of the app that went on drawing could not be closed, and the test after it failed before it had begun; another test waited half an hour for the phone to turn, and took with it the time of all that came next.
+# So: when a test begins nothing of ours is open; each has a call of xcodebuild of its own, and minutes of its own, after which it is stopped; what it has written and photographed until then is already on the disk, in $RUNNER_TEMP/out.
+# The bash of a Mac is of 2007, and a Mac has no «timeout».
+set -uo pipefail
+part=$1; test=$2; last=$(($3 * 60 - 180)); out=$RUNNER_TEMP/out; log=$out/$part.log; shots=$out/pictures/$part; unsure=$RUNNER_TEMP/unsure; begun=$RUNNER_TEMP/begun; child=; eye= # the last three minutes are to close, and to ask the phone what it had to say
+app=$(sed -n 's/^OATH_BUNDLE_ID *= *//p' ios/Config/App.xcconfig); mkdir -p "$out"; touch "$begun"
+leave() { local p; for p in ${child:+"-$child"} $eye; do kill -KILL -- "$p"; done 2> /dev/null; }; trap leave EXIT; trap 'exit 130' INT TERM
+
+# within SECONDS COMMAND…: 124 if it was late. It is asked to stop as from the keyboard, so that xcodebuild can still close its result, then told to, then made to, it and all that it has started. With -m it has a group of its own, and hears the first of the three: what is started with & is otherwise deaf to it.
+within() {
+  local end=$((SECONDS + $1)) how sign k; shift
+  set -m; "$@" & child=$!; set +m
+  while kill -0 "$child" 2> /dev/null; do
+    if [ $SECONDS -lt $end ]; then sleep 1; continue; fi
+    for sign in INT TERM KILL; do kill -$sign -- "-$child" 2> /dev/null; for ((k = 0; k < 30; k++)); do kill -0 "$child" 2> /dev/null || break 2; sleep 1; done; done
+    kill -KILL -- "-$child" 2> /dev/null; child=; return 124
+  done
+  wait "$child"; how=$?; child=; return $how
+}
+
+# ---- the simulator --------------------------------------------------------------------------------------
+# Our app closed the hard way, that does not pass through the tests. Its programs are programs of the Mac: if it does not do it within a minute they are stopped by force, and the simulator is not to be trusted any more.
+ours='/UltimoGong(UITests-Runner)?\.app/UltimoGong'
+close() {
+  local how k; within 60 xcrun simctl terminate "$PHONE" "$app" > /dev/null 2>&1; how=$?
+  if [ $how != 124 ]; then for ((k = 0; k < 10; k++)); do pgrep -f "$ours" > /dev/null || return 0; sleep 1; done; fi
+  echo "Our app has not closed when it was asked to: it is stopped by force."; pkill -KILL -f "$ours"; : > "$unsure"
+}
+again() { echo "The simulator is switched off and on again."; rm -f "$unsure"; within 120 xcrun simctl shutdown "$PHONE"; within 420 xcrun simctl bootstatus "$PHONE" -b > /dev/null; }
+# The island is not in the pictures that a test takes of the screen, it is in those that the Mac takes of the phone: the test asks for one with a file, «name.ask», and the file goes away when the picture is there.
+watch() { local ask; while sleep 1; do for ask in "$shots"/*.ask; do [ -e "$ask" ] || continue; within 45 xcrun simctl io "$PHONE" screenshot "${ask%.ask}.png" > /dev/null 2>&1; rm -f "$ask"; done; done; }
+says() { within 60 xcrun simctl spawn "$PHONE" log show --last 45m --style compact --predicate "$1" 2> /dev/null; }
+
+# ---- the test -------------------------------------------------------------------------------------------
+# XCTest is told how long a test may last, ten minutes less than those that are left, which it needs to open and to close: it stops the one that hangs, and its result can still be read. Three minutes before that the test itself waits for nothing any more. Whoever does not know these options does without.
+try() {
+  local left=$((last - SECONDS)) minutes flags='' help; minutes=$((left / 60 - 10)); [ $minutes -gt $((left / 120)) ] || minutes=$((left / 120)); [ $minutes -gt 4 ] || minutes=4
+  help=$(xcodebuild -help 2>&1); case $help in *-maximum-test-execution-time-allowance*) flags="-test-timeouts-enabled YES -default-test-execution-time-allowance $((minutes * 60)) -maximum-test-execution-time-allowance $((minutes * 60))" ;; esac
+  case $help in *-collect-test-diagnostics*) flags="$flags -collect-test-diagnostics never" ;; esac # minutes, for papers that nobody reads
+  mkdir -p "$shots"; export TEST_RUNNER_OATH_SHOTS=$shots TEST_RUNNER_OATH_MINUTES=$((minutes - 3))
+  # shellcheck disable=SC2086 # these two are more words
+  within $left xcodebuild test-without-building $PROJECT -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/build" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
+    -parallel-testing-enabled NO "-only-testing:UltimoGongUITests/$test" -resultBundlePath "$out/$part.xcresult" $flags > "$log" 2>&1
+}
+# It has failed before the app had said a word, because the copy of before could not be closed, or this one or the test itself opened: it is not of the app that this speaks.
+busy='Failed to (terminate|launch|install or launch) '
+early() { grep -qE "$busy" "$log" && ! grep -qE ': (hello|here|done\.[a-z]+) after [0-9]+ s$' "$log"; }
+line() { sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }'; }
+
+close; if [ -e "$unsure" ]; then again; fi
+watch & eye=$!
+try; bad=$?
+if [ $bad != 0 ] && early; then
+  why=$(grep -E "$busy" "$log" | head -1 | sed 's/^.*\] : //' | line)
+  if [ $((last - SECONDS)) -lt 600 ]; then echo "::warning title=$test::The simulator has failed before the app had said a word, and there is no time to do it again: $why"
+  else
+    echo "::warning title=$test has been done twice::The first time the simulator failed before the app had said a word: $why"
+    mv "$shots" "$shots-first"; mv "$log" "$out/$part-first.log"; if [ -e "$out/$part.xcresult" ]; then mv "$out/$part.xcresult" "$out/$part-first.xcresult"; fi
+    close; again; try; bad=$?
+  fi
+fi
+{ kill "$eye"; wait "$eye"; } 2> /dev/null; eye=; rm -f "$shots"/*.ask; xcbeautify < "$log"
+if [ $bad = 124 ] || grep -q 'execution time allowance' "$log"; then
+  : > "$unsure"; echo "::error title=$test::It did not end within its minutes and was stopped. The last thing that it was doing: $(grep -E '^ +t = +[0-9]' "$log" | tail -1 | sed 's/^ *//' | line)"
+fi
+close
+
+# The app writes its lines beside the pictures by itself. Where it could not, they are in the log of the phone.
+if [ ! -e "$shots/played.txt" ]; then lines=$(says 'subsystem == "oath" AND category == "play"' | sed -n 's/^.*\[oath:play] //p' | grep -F ' | '); [ -z "$lines" ] || echo "$lines" > "$shots/played.txt"; fi
+if [ $bad != 0 ]; then # what the phone had to say, and the report of a crash if there is one
+  says 'process == "UltimoGong" AND (messageType == error OR messageType == fault OR subsystem == "oath" OR subsystem BEGINSWITH "com.apple.WebKit")' | tail -400 > "$out/$part-said.log"
+  find ~/Library/Logs/DiagnosticReports -name '*.ips' -newer "$begun" 2> /dev/null | tail -3 | while read -r why; do cat "$why" >> "$out/$part-crash.log"; done
+fi
+exit $bad
