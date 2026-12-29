@@ -160,6 +160,9 @@ annuncia con un suono suo, che finisce prima del colpo. **Il suono dice che cosa
 - La stessa famiglia ha lo stesso annuncio, chiunque tiri la mossa. Quello dell'altro è più basso di circa 3 decibel e viene dal lato
   opposto, perché ti sta di fronte. Oggi succede solo nell'incontro dal vivo: gli avversari guidati dal gioco non hanno mosse speciali.
 - Una serie si annuncia una volta sola, al primo colpo. Se una mossa riparte subito, il suo annuncio prende il posto di quello di prima.
+- In palestra è lo stesso: nei round con un compagno e nella lezione in cui Ada insegna la mossa speciale.
+- Dal vivo il telefono di chi tira fa partire la mossa subito, senza aspettare il server, e qualche volta il server la fa ripartire: l'annuncio si
+  sente una volta sola. Se per il server la mossa era un'altra, si sente anche l'annuncio giusto, al posto di quello sbagliato.
 - Con un pugile più veloce il colpo arriva prima, e l'annuncio va più svelto: finisce sempre in tempo.
 - Una mossa finale tiene il suono che aveva. Sotto, piano, c'è l'annuncio del suo ultimo colpo: serve perché il suono grande si sente solo
   dopo mezzo secondo. Il colpo firma ha soltanto il suo.
@@ -174,11 +177,13 @@ quello che sta sotto i 300 hertz, cioè come dall'altoparlante di un telefono:
 - le due famiglie più vicine, gancio e montante, sono distanti 11,7 decibel. Con la stessa misura il gancio e il montante **che arrivano**
   sono distanti 8;
 - un ascoltatore fatto di calcoli, che ha imparato i cinque annunci, li sente in mezzo a un incontro e dice quale famiglia è: indovina da 98 a
-  100 volte su 100 con le mie mosse, da 95 a 98 con quelle dell'altro.
+  100 volte su 100 con le mie mosse, da 95 a 98 con quelle dell'altro;
+- nel momento più rumoroso che ci sia, con tre mosse speciali in un secondo, il pubblico che urla e la musica al massimo, li sente ancora tutti (75
+  su 75) e il colpo non lo coprono mai. La famiglia la indovina 88 volte su 100 con le mie mosse e 6 su 10 con quelle dell'altro.
 
 **Nessuno li ha ancora ascoltati**, e non sono stati provati su un telefono vero né in Safari. I numeri dicono che sono diversi, non che sono
-belli, e un calcolo non è una persona. E tra la partenza e il colpo passano da 0,17 a 0,31 secondi, meno ancora con un pugile veloce: chi la
-riceve capisce che mossa è, ma quasi mai fa in tempo a decidere che cosa fare.
+belli, e un calcolo non è una persona. E tra la partenza e il colpo passano da 0,17 a 0,30 secondi, con il pugile più
+veloce anche 0,12: chi la riceve capisce che mossa è, ma quasi mai fa in tempo a decidere che cosa fare.
 
 ## Come è fatto
 

@@ -156,7 +156,8 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 - **Un annuncio per ogni famiglia di mosse speciali**. Quando una mossa parte si sente che cosa sta per arrivare: un respiro che si chiude su un punto (diretto),
   stoffa che gira da un lato all'altro (gancio), aria che sale (montante), un colpo sul legno e l'aria che scende (corpo), cinque tocchi sempre più vicini (serie).
   Prima il suono era uno solo per tutte, e nel rumore dell'incontro si sentiva quasi sempre a colpo già arrivato. I cinque durano da 0,16 a 0,27 secondi e finiscono
-  prima del colpo, anche con il pugile più veloce; sotto le mosse finali ce n'è uno, piano. Li fa il programma, senza registrazioni. I suoni di prima sono identici, campione
+  prima del colpo, anche con il pugile più veloce; sotto le mosse finali ce n'è uno, piano. Si sentono anche in palestra, nella lezione che insegna la mossa, e dal vivo
+  una volta sola per ogni mossa, anche quando il server la fa ripartire. Li fa il programma, senza registrazioni. I suoni di prima sono identici, campione
   per campione; il soffio del braccio, sotto un annuncio, scende a metà. Costano 197 kB di memoria e circa 32 millesimi di secondo di calcolo mentre il
   gioco prepara i suoni. Regole e risultati degli incontri invariati. Le misure sono in [FIGHTFLOW.md](FIGHTFLOW.md#il-suono-di-ogni-mossa).
   **Nessuno li ha ancora ascoltati.** Prove: `tests/calls.test.mjs`, `tests/sound.test.mjs`.
