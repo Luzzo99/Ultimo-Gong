@@ -163,7 +163,7 @@ export class Gym {
     // The punch is always thrown; it lands on the target when it answers a note.
     const spot = n === 'bag' ? t1.set(c.side === 'L' ? -0.05 : 0.05, c.type === 'body' ? 1.10 : c.type === 'upper' ? 1.26 : 1.38, -0.62 + 0.29) : this.mittSpot(note && used && note.type ? note.type : c.type, c.side, t1);
     if (n === 'bag' && c.type === 'hook') { spot.x = c.side === 'L' ? -0.20 : 0.20; spot.z -= 0.16; }
-    const a = this.throwAt(f, c.type, c.side, spot, c.type === 'straight' ? LAND : LAND + 0.03); if (this.sound) this.sound.play('whoosh', { v: 0.22, at: 0.05 }); if (used && note.q > 0) this.later(a.hit, () => this.contact(note, c));
+    const a = this.throwAt(f, c.type, c.side, spot, c.type === 'straight' ? LAND : LAND + 0.03); if (this.sound) this.sound.play('whoosh', { v: 0.22, at: 0.05, pan: sideOf(c, true) * 0.15 }); if (used && note.q > 0) this.later(a.hit, () => this.contact(note, c));
   }
   contact(note, c) {
     const p = this.a.rig.anchor['fist' + c.side], strong = note.q >= 1, s = c.side === 'L' ? 1 : -1, big = !note.of || note.j === note.of - 1; // the last blow of a series has all the weight
