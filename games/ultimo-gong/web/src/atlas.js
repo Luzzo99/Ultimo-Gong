@@ -177,7 +177,9 @@ export class Atlas {
       /** How far it is from the middle: as much as is asked, and what it takes to stay in the picture. */
       const slide = (p, [s, k, n]) => { if (s !== 'd' && s !== 'u') return 0; const w = p.wide[n - 1], by = k * (w / 2 - 8), c = (s === 'd' ? p.x : p.hx) + by; return by + Math.max(0, f.x + 4 - (c - w / 2)) + Math.min(0, f.x + f.w - 4 - (c + w / 2)); };
       const box = (p, g) => { const [s, , n] = g, k = slide(p, g), w = p.wide[n - 1], h = 7 * (n - 1); return s === 'l' ? [p.hx - r - 8 - w, p.hy - 11 - h, p.hx - r - 6, p.hy + 11 + h] : s === 'd' ? [p.x - w / 2 + k, p.y + 4, p.x + w / 2 + k, p.y + 25 + 2 * h] : s ? [p.hx - w / 2 + k, p.hy - r - 23 - 2 * h, p.hx + w / 2 + k, p.hy - r - 3] : [p.hx + r + 6, p.hy - 11 - h, p.hx + r + 8 + w, p.hy + 11 + h]; };
-      const B = Q.map((p, i) => go[i].map((g) => box(p, g))), [pick, lost] = all(B.map((l) => l.map((b, o) => o + (this.stop ? 0 : Math.max(0, b[2] - f.x - f.w, f.x - b[0], b[3] - f.y - f.h, f.y + 6 - b[1]) * 30) + hit(b, roof) * 4 + used.reduce((v, u) => v + hit(b, u), 0))), pairs(B, (a, b) => hit(a, b) * 2));
+      /** How much a name reads as that of another pin: how much nearer it stands to that head than to its own (or to its point, if it is under it). */
+      const off = (b, p) => Math.hypot(Math.max(b[0] - p.hx, 0, p.hx - b[2]), Math.max(b[1] - p.hy, 0, p.hy - b[3])) - r, taken = (b, i, side) => { const own = side === 'd' ? 4 : off(b, Q[i]); return Q.reduce((v, q, k) => (k === i ? v : v + Math.max(0, own + 1 - off(b, q))), 0); };
+      const B = Q.map((p, i) => go[i].map((g) => box(p, g))), [pick, lost] = all(B.map((l, i) => l.map((b, o) => o + taken(b, i, go[i][o][0]) * 4 + (this.stop ? 0 : Math.max(0, b[2] - f.x - f.w, f.x - b[0], b[3] - f.y - f.h, f.y + 6 - b[1]) * 30) + hit([b[0], b[1] + 4, b[2], b[3]], roof) * 4 + used.reduce((v, u) => v + hit(b, u), 0))), pairs(B, (a, b) => hit(a, b) * 2));
       return { r, L, bad, lost, Q, at: Q.map((p, i) => { const g = go[i][pick[i]]; return { side: g[0], two: g[2] > 1, slide: slide(p, g), name: B[i][pick[i]] }; }) };
     };
     let w = way([28, 23]); if (!this.stop && (w.bad >= 60 || w.lost >= 300)) { const near = way([23, 17]); if (w.bad >= 60 || near.lost < w.lost * 0.6) w = near; } // smaller where the heads would be on each other, or where it makes room for the names
@@ -199,7 +201,7 @@ export class Atlas {
     const r = this.root, g = this.globe; if (!r || !g) return; const W = g.stage.w, H = g.stage.h; if (this.air) return g.window(0, 0, W, H);
     const f = r.querySelector('.folio'), h = r.querySelector('.head'), t = r.querySelector('.head h2') || h, top = h.offsetTop + h.offsetHeight; this.roof = [0, 0, (t === h ? 0 : h.offsetLeft) + t.offsetLeft + t.offsetWidth + 12, top + 2]; // the title stands on the picture: no head and no name goes under it
     const n = h.offsetLeft > 24 ? h.offsetLeft - 12 : 0; // the notch of a phone on its side: the head begins after it, and no pin goes under it
-    if (f.offsetLeft > W * 0.3) g.window(n, top - 20, f.offsetLeft - n, H - top + 20); else g.window(0, top - 6, W, f.offsetTop - top + 6);
+    if (f.offsetLeft > W * 0.3) g.window(n, top - 20, f.offsetLeft - n, H - top + 20, this.roof); else g.window(0, top - 6, W, f.offsetTop - top + 6, this.roof);
   }
 
   // ---- fingers -----------------------------------------------------------------------------------------------------
