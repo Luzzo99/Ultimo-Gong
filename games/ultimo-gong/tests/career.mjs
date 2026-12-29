@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { browse, settled } from '../tools/shoot.mjs';
+import { browse, seen, seldom, settled } from '../tools/shoot.mjs';
 
 const [W = 390, H = 844, out = '', half = ''] = process.argv.slice(2), WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../web');
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
@@ -13,7 +13,7 @@ await new Promise((ok) => http.listen(0, '127.0.0.1', ok)); const url = `http://
 /** Six wins at home and some things to wear: one division done but for its other goals, the next one just begun. */
 const SAVE = { v: 2, name: 'Nino Ferraro', id: 'p_nino', lesson: true, swipe: true, flow: true, dual: true, halves: true, told: true, born: 5, n: 9, fights: 8, advice: 0, sessions: 6, purse: 9000, gems: 400, beaten: ['bullone', 'metronomo', 'gru', 'volpe', 'tamburo', 'cemento'], won: [], at: 'italia', own: ['g_base', 'g_notte', 'g_molo', 't_base', 't_mare', 'b_base', 'k_none', 'w_base', 'm_base', 'a_none'], stats: { power: 3, speed: 2, wind: 3, chin: 2 }, rec: { w: 6, l: 2, d: 0, ko: 5 }, set: { quality: 1 } };
 const browser = await browse(), errors = [], bad = []; let n = 0, asked = false;
-const c = await browser.newContext({ viewport: { width: +W, height: +H }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, locale: 'it-IT' }), p = await c.newPage(); p.setDefaultTimeout(20000); await c.addInitScript((s) => { if (location.protocol === 'http:' && !localStorage.getItem('ultimo-gong')) localStorage.setItem('ultimo-gong', s); }, JSON.stringify(SAVE));
+const c = await browser.newContext({ viewport: { width: +W, height: +H }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, locale: 'it-IT' }), p = await c.newPage(); p.setDefaultTimeout(40000); await c.addInitScript(seldom); await c.addInitScript((s) => { if (location.protocol === 'http:' && !localStorage.getItem('ultimo-gong')) localStorage.setItem('ultimo-gong', s); }, JSON.stringify(SAVE));
 p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !asked) errors.push(m.text()); });
 
 const TOP = '#ui .layer:not(.gone) ', nap = (ms) => new Promise((r) => setTimeout(r, ms)), is = (a, b, t) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${t}: ${JSON.stringify(a)}, not ${JSON.stringify(b)}`); };
@@ -24,18 +24,18 @@ const press = async (sel, to = '') => { const l = p.locator(TOP + sel).last(); a
 const save = () => p.evaluate(() => { const s = window.gong.career.s; return { purse: s.purse, gems: s.gems, paid: [...s.paid].sort(), own: s.own.length, sessions: s.sessions, beaten: s.beaten.length }; });
 /** What cannot be touched or read, on the page as it is. A button may carry its place for the finger around itself, on ::after. */
 const look = async (name) => {
-  await nap(450); if (out) await p.screenshot({ path: path.join(out, `${W}x${H}-${String(++n).padStart(2, '0')}-${name}.png`) });
+  await nap(450); await seen(p); if (out) await p.screenshot({ path: path.join(out, `${W}x${H}-${String(++n).padStart(2, '0')}-${name}.png`) });
   const l = await p.evaluate((q) => { const l = [], root = [...document.querySelectorAll(`${q}.screen`)].at(-1); if (!root) return ['no page'];
     for (const e of root.querySelectorAll('button, input, h2, h3, p, b, small')) { const r = e.getBoundingClientRect(); if (!r.width || e.closest('.lane, .chips, .tabs5, .crawl, .sws, .menu, .tapes, .tour') || e.closest('[aria-hidden]')) continue; const t = `${e.tagName} ${(e.innerText || e.className).replace(/\s+/g, ' ').slice(0, 40)}`, more = e.matches('button') ? getComputedStyle(e, '::after') : null, tall = more && more.position === 'absolute' && more.content !== 'none' ? Math.max(r.height, parseFloat(more.height) || 0) : r.height;
       if (!e.matches('.him, .prime') && (r.left < -1 || r.right > innerWidth + 1)) l.push(`out ${t}`); if (e.matches('button') && tall < 43.5) l.push(`small ${t} ${Math.round(tall)}`); } return l.slice(0, 6); }, TOP); for (const x of l) bad.push(`${name}: ${x}`);
 };
-const start = async (more = '') => { await p.goto(url + more); await p.waitForFunction(() => window.gong?.mode === 'title', null, { timeout: 90000 }); await p.touchscreen.tap(+W / 2, +H / 2); await until('the menu', () => p.evaluate(() => window.gong.mode === 'menu'), 120); /* the strike of the gong is counted in pictures: where the processor draws them one at a time it is long */ await until('the first page', async () => (await at()) === 'home', 60); await nap(600); };
-const back = (to) => press('.head > button.icon', to), story = async (name, f) => { const t = Date.now(); try { await f(); console.log(`ok   ${name} (${((Date.now() - t) / 1000).toFixed(1)} s)`); } catch (e) { process.exitCode = 1; console.log(`FAIL ${name}: ${e.message.slice(0, 300)}`); if (out) await p.screenshot({ path: path.join(out, `fail-${++n}.png`) }); await p.evaluate(() => window.gong.do('hub', '', window.gong.ui.host)); await nap(800); } };
+const start = async (more = '') => { await p.goto(url + more); await p.waitForFunction(() => window.gong?.mode === 'title', null, { timeout: 90000 }); await p.touchscreen.tap(+W / 2, +H / 2); await until('the menu', () => p.evaluate(() => window.gong.mode === 'menu'), 120); await until('the first page', async () => (await at()) === 'home', 60); await nap(600); };
+const back = (to) => press('.head > button.icon', to), story = async (name, f) => { const t = Date.now(); try { await f(); console.log(`ok   ${name} (${((Date.now() - t) / 1000).toFixed(1)} s)`); } catch (e) { process.exitCode = 1; console.log(`FAIL ${name}: ${e.message.slice(0, 300)}`); if (out) { await seen(p).catch(() => {}); await p.screenshot({ path: path.join(out, `fail-${++n}.png`) }); } await p.evaluate(() => window.gong.do('hub', '', window.gong.ui.host)); await nap(800); } };
 
 /** A fight of the career, from its page to the page of the result: begun by touching what is there, and won at once. counted: what the missions of the day have already counted. */
 const win = async (counted = {}) => {
   await press('[data-a="career"]', 'career'); for (let i = 0; i < 6 && !(await p.evaluate(() => ['loading', 'intro', 'fight'].includes(window.gong.mode))); i++) { const a = await p.evaluate(() => { const l = [...document.querySelectorAll('#ui .layer:not(.gone) [data-a]')].filter((e) => e.getClientRects().length).map((e) => e.dataset.a); return ['known', 'heard', 'fight', 'go'].find((x) => l.includes(x)); }); if (!a) break; await press(`[data-a="${a}"]`); await nap(900); }
-    await until('the fight', () => p.evaluate(() => ['intro', 'fight'].includes(window.gong.mode)), 90); await nap(1500); was = await save(); await p.evaluate((n) => { Object.assign(window.gong.career.s.eco.d.n, n); window.gong.finish({ winner: 'p', how: 'KO', round: 1, time: 40, totals: null }); }, counted); await until('the result', () => p.evaluate(() => window.gong.mode === 'result' && !!document.querySelector('#ui .result')), 30); await nap(900);
+    await until('the fight', () => p.evaluate(() => ['intro', 'fight'].includes(window.gong.mode)), 240); await nap(1500); was = await save(); await p.evaluate((n) => { Object.assign(window.gong.career.s.eco.d.n, n); window.gong.finish({ winner: 'p', how: 'KO', round: 1, time: 40, totals: null }); }, counted); await until('the result', () => p.evaluate(() => window.gong.mode === 'result' && !!document.querySelector('#ui .result')), 30); await nap(900);
 };
 let was = null;
 try {

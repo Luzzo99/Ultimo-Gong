@@ -6,12 +6,12 @@ apk=$(find app/build -name '*-debug.apk' | head -1); test=$(find app/build -name
 [ -n "$apk" ] && [ -n "$test" ] || { echo "The two packages are not there: ./gradlew assembleDebug assembleDebugAndroidTest"; exit 1; }
 aapt=$(find "${ANDROID_HOME:?}/build-tools" -name aapt2 | sort -V | tail -1); pack=$("$aapt" dump packagename "$apk")
 
-timeout 300 adb install -r -t "$apk" && timeout 300 adb install -r -t "$test" || { echo "::error::the two packages could not be put on the phone"; exit 1; }
+. "$(dirname "$0")/give.sh"; for f in "$apk" "$test"; do give "The test on the phone" "$f" "$out/install.txt" || { echo "::error::$(basename "$f") could not be put on the phone: $(tail -2 "$out/install.txt" | tr '\n' ' ')"; exit 1; }; done
 timeout 60 adb shell dumpsys webviewupdate 2>/dev/null | grep -iE 'current webview|\(.*webview.*,' | head -3 | tee "$out/webview.txt"
 # Every question has a limit of its own: if the phone goes away in the middle of the test, «adb logcat» waits for another one, for ever.
 most=$([ "$expect" = game ] && echo 1800 || echo 420); which=(-e notClass oath.ring.GameTest#theAdverts); quiet=0; ear=
 # The adverts are a test by itself. It is told how long it has, a little less than it is given here: so it ends by itself, and says what it has seen until then. The services of Google write a lot: a log that is too short would lose the beginning.
-[ "$expect" != ads ] || { most=${2:-2100}; which=(-e class oath.ring.GameTest#theAdverts -e seconds $((most - 240))); quiet=360; timeout 60 adb logcat -G 16M; }
+[ "$expect" != ads ] || { most=$((${2:-2100} - SECONDS)); which=(-e class oath.ring.GameTest#theAdverts -e seconds $((most - 240))); quiet=360; timeout 60 adb logcat -G 16M; }
 
 # A phone that has stopped or gone gives nothing back. So what the test has written, and its pictures, are brought here while it goes on: every line, once; the pictures whenever the log speaks of a new one, or has a new row for the table.
 rows() { sed -nE 's/^[^(]*I\/Oath *\([ 0-9]*\): (telefono finto|la pagina|annuncio in grande|[a-g]\. (KO: )?[^:]*): (.*)/\1 | \3/p' "$out/heard.txt"; }

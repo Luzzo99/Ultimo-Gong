@@ -180,6 +180,20 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
     prima pagina e nella riga del prossimo incontro. In orizzontale si leggono fino in fondo anche i consigli di Ada prima di un incontro: i più
     lunghi finivano sotto il menu.
   - Prove: `tests/lastcup.test.mjs`, e per le misure delle pagine `tests/pages.test.mjs`. Vedi [fase 8](FASE-8.md#lultimo-torneo).
+- **Telefoni Android veri, prestati da Google**: la copia di prova per Android sa giocare da sola quando glielo chiede Firebase Test Lab, per avere finalmente immagini al
+  secondo, memoria, tempi di apertura e temperatura su telefoni di forza diversa (capitolo 18 del tuo documento). Tre prove: un incontro, la sala
+  più pesante, dieci minuti di fila. Scrive una pagina in italiano da mandarci e rimette a posto la carriera di chi gioca su quel telefono. Conta solo le immagini
+  disegnate davvero, e se il gioco si arrende riporta le parole che ha lasciato sullo schermo. Nella copia per il negozio non
+  c'è niente di tutto questo: GitHub lo cerca in ogni pacchetto, anche nel codice. Il conto è gratuito, senza carta, e lo apri tu: i passi sono in [TELEFONI-VERI.md](TELEFONI-VERI.md).
+  **Nessun telefono l'ha ancora fatta, né vero né simulato**: i pollici sono stati provati nel gioco vero dentro Chromium, il resto con un Android finto. Google
+  ha scritto che Test Lab chiude il 30 settembre 2027. Prove: `tests/loop.test.mjs`, `tests/android.test.mjs` e quelle dell'app.
+- **Un aggiornamento fatto davvero, con la carriera dentro**: finora una prova metteva un salvataggio vecchio al suo posto e l'app nuova lo
+  leggeva, ma nessuno aveva mai installato la nuova sopra la vecchia. Ora GitHub costruisce anche la prima app data da provare, quella del 28
+  dicembre, e su un telefono finto ci gioca dalle sue pagine: un pugile, un incontro, un acquisto, un'opzione, la domanda sull'età. Poi ci mette
+  sopra quella di adesso e controlla che l'app legga il suo file, che non manchi niente del salvataggio, che l'età non venga chiesta di nuovo e che un altro incontro cominci
+  (capitolo 17 del tuo documento). **Il primo giro su GitHub deve ancora esserci**: qui è stata provata tutta la strada con le pagine vere delle
+  due versioni, una dopo l'altra sulla stessa memoria, dentro Chromium e con un Android finto. Anche con guasti messi apposta: chiave diversa,
+  dati spariti, monete cambiate, risposta sull'età persa, app che si chiude da sola. Ogni volta ha detto quale. Prove: `tests/update.test.mjs`.
 - **Senza comprare niente**: i 42 incontri che servono per arrivare all'ultimo li vince tutti, entro sei tentativi, un giocatore automatico di
   bravura normale senza niente addosso (`tests/deck.test.mjs`). Prima la prova si fermava al titolo mondiale e gli lasciava l'attrezzatura.
 
@@ -200,7 +214,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 
 ## Provato
 
-- 1492 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- 1514 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
 - `.github/workflows/oath-tests.yml` farà girare le stesse prove su una macchina pulita di GitHub, a ogni push sul ramo di lavoro. Lì non è ancora mai partito. L'abbiamo provato qui, su
   un'imitazione: una copia nuova con un solo commit, un utente senza privilegi, la sua cartella vuota, niente rete durante le prove. 87 file, tutte le prove passate, nessuna saltata.
 - Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera

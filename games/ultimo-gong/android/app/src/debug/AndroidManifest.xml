@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Added to the manifest of the app in the copy to try, and only there: tests/android.test.mjs and the build on GitHub check that the copy for the shop has nothing of it. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application android:name="oath.ring.LoopApp">
+
+        <!-- Firebase Test Lab starts a game with this and lets it play by itself: Loop.kt, docs/TELEFONI-VERI.md. -->
+        <activity android:name="oath.ring.MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.intent.action.TEST_LOOP" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/javascript" />
+            </intent-filter>
+        </activity>
+
+        <!-- How many tests there are. CONTROLLA: the name comes from memory, no page that could be read from here writes it. Without it the page of Test Lab asks for the numbers of the tests all the same. -->
+        <meta-data android:name="com.google.test.loops" android:value="3" />
+    </application>
+</manifest>

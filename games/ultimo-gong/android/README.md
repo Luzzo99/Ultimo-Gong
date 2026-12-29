@@ -88,6 +88,9 @@ bash ci/emulator.sh game       # con un emulatore acceso: immagini, numeri e reg
 ./gradlew assembleProof
 bash ci/proof.sh               # subito dopo, sullo stesso emulatore: la copia accorciata
 bash ci/phone.sh 36 game       # su Linux: scarica Android 16, accende da solo un emulatore e poi fa le due prove
+bash ci/phone.sh 36 loop       # lo stesso, con la prova per i telefoni di Google (qui sotto)
+bash ci/older.sh               # dopo la copia di prova: costruisce anche quella di una versione vecchia
+bash ci/phone.sh 36 update     # lo stesso, con la vecchia, una partita e poi la nuova sopra (qui sotto)
 ```
 
 `ci/proof.sh` apre la copia accorciata da spenta, aspetta che il titolo sia sullo schermo, la manda in sottofondo e la richiama, poi le rovescia addosso una tempesta di tocchi a caso: dita che premono, strisciano e si allargano, tremila eventi in tutto, sempre gli stessi. Se cade, resta vuota, non risponde, non torna davanti o non dice mai la sua versione, si ferma e dice quale delle cinque. Lo guarda fino all'ultima immagine, anche dopo la tempesta.
@@ -109,7 +112,7 @@ Finiscono in `out/numbers.txt` e, su GitHub, nel riassunto del lavoro:
 | Telefono piccolo, tablet, «dimensione dello schermo» | Se la pagina riempie lo schermo |
 | Tacca | Quanto spazio chiede il telefono, quanto ne lascia libero la pagina, che cosa resta scritto sotto |
 
-Sono i numeri di un **telefono finto**: un emulatore senza scheda grafica, che disegna con il processore su uno schermo rimpicciolito. Servono solo a confrontare una prova con un'altra. Quanto il gioco scalda, quanta batteria consuma e quanto è fluido lo dice soltanto un telefono vero. Su quell'emulatore mancano anche i servizi di Google: gli acquisti e la chiave che torna dopo una reinstallazione vanno provati a mano, dal test interno. Per gli annunci c'è una prova a parte, [più sotto](#gli-annunci-di-prova-di-google).
+Sono i numeri di un **telefono finto**: un emulatore senza scheda grafica, che disegna con il processore su uno schermo rimpicciolito. Servono solo a confrontare una prova con un'altra. Quanto il gioco scalda, quanta batteria consuma e quanto è fluido lo dice soltanto un telefono vero: chi non ne ha uno se lo fa prestare da Google, gratis ([docs/TELEFONI-VERI.md](../docs/TELEFONI-VERI.md)). Su quell'emulatore mancano anche i servizi di Google: gli acquisti e la chiave che torna dopo una reinstallazione vanno provati a mano, dal test interno. Per gli annunci c'è una prova a parte, [più sotto](#gli-annunci-di-prova-di-google).
 
 Le stesse cose le fa GitHub da solo, a ogni modifica sul ramo di lavoro (`.github/workflows/oath-android.yml`): non usa segreti, non firma per il negozio e non pubblica. I resoconti, le immagini e i registri restano per sette giorni nella pagina del lavoro; le app no, perché il repository è pubblico.
 
@@ -138,6 +141,25 @@ Di ognuna restano le immagini e una riga nella tabella; alla fine c'è anche un 
 Per vedere il modulo europeo da una macchina che sta in America, la prova dice alla libreria di Google di [fingersi in Europa](https://developers.google.com/admob/ump/android/quick-start). Se poi Google non avesse un modulo per il suo identificativo di prova, la prova fa come se il permesso ci fosse, e lo scrive. Tutte e due le cose si possono fare soltanto nella copia di prova: in quella del negozio non ne resta niente, e la prova controlla anche questo.
 
 Su GitHub è un lavoro a parte: un annuncio può mancare solo per colpa della rete, e in quel caso la copia per il tuo telefono esce lo stesso. Che cosa cambia con gli annunci veri lo dice soltanto il test interno, con il tuo account AdMob.
+
+### L'aggiornamento, fatto davvero
+
+Chi ha già il gioco non deve perdere niente quando lo aggiorna. `ci/older.sh` costruisce l'app com'era il 28 dicembre 2026, la prima data da provare: il suo codice, le sue pagine e la stessa chiave della copia di prova di adesso, senza la quale un telefono rifiuta di mettere l'una sopra l'altra. `ci/update.mjs` la installa su un telefono finto e vuoto e ci gioca premendo da fuori i pulsanti delle sue pagine: un pugile mancino, un incontro vinto, un paio di pantaloncini comprati, il sangue acceso, la domanda sull'età. La manda in sottofondo, legge che cosa ha salvato, ci mette sopra la nuova senza toglierla e la apre dall'icona. Deve essere la stessa persona: il salvataggio è confrontato voce per voce, l'età non va chiesta di nuovo, un altro incontro deve cominciare. La carriera sta in due posti, il file dell'app e la memoria della pagina, e il gioco prende la più avanti delle due: si guarda anche che l'app nuova abbia letto il suo file, perché l'altra memoria nasconderebbe il guasto.
+
+In `out/` restano `aggiornamento.txt` con tutto quello che è stato guardato, `prima.json` e `dopo.json` con i due salvataggi, e due immagini. Quattro cose sono aiutate, per non aspettare ore su un telefono senza scheda grafica: la grafica leggera è scelta prima di cominciare; l'avversario parte senza forze e il nostro non ne perde; se dopo un minuto di tocchi l'ingresso dei pugili non è finito, e se in due minuti nessun pugno fa cadere l'avversario, si va avanti a mano (e c'è scritto).
+
+Le due versioni salvano con la stessa forma e hanno lo stesso numero, 1.0.0 (1): che l'app sia davvero quella nuova lo dicono la data dell'aggiornamento e la versione delle pagine, che stanno dentro il pacchetto. Nel negozio il numero deve salire ogni volta. Quando si vorrà partire da una versione più vicina, basta cambiare il commit scritto in `ci/older.sh`. Il nome del pacchetto è l'unica cosa che la vecchia prende dalla nuova: così la prova resta buona anche quando il gioco avrà il suo. Se a fermarsi è tutto il telefono finto, e non il gioco, c'è scritto. A volte un telefono finto appena acceso prende un'app e non risponde più: gliela si dà di nuovo, fino a tre volte.
+
+### La prova che gioca da sola
+
+La copia di prova, e solo quella, sa giocare da sola quando glielo chiede Firebase Test Lab, il servizio di Google che presta telefoni veri. Ci sono tre prove: un incontro, la sala più pesante, dieci minuti di fila. Mette da parte la carriera di chi gioca su quel telefono, combatte con tocchi veri, scrive una pagina in italiano con sotto gli stessi numeri in JSON, si chiude e rimette tutto a posto. Conta solo le immagini disegnate davvero: le pause, e i momenti in cui il telefono toglie la grafica al gioco, restano fuori e sono scritti a parte. Se il gioco si arrende, la pagina riporta le parole che ha lasciato sullo schermo. Se viene interrotta a metà, la carriera torna alla prima apertura normale. Chi tocca l'icona mentre una prova è in corso, o si sta ancora chiudendo, non vede aprirsi il gioco: in quei secondi leggerebbe la carriera della prova. Basta toccarla di nuovo un momento dopo. Sta tutta in `app/src/debug`: nella copia per il negozio non c'è, e la compilazione su GitHub lo controlla aprendo i pacchetti e cercandola anche nel codice (`ci/loop.sh packages`).
+
+Si può chiamare anche a mano, su un telefono collegato con il cavo e con il gioco chiuso. La pagina finisce nel registro, con `loop |` davanti a ogni riga; dopo `-p` va il pacchetto scritto in `gradle.properties`:
+
+```sh
+adb shell am start -a com.google.intent.action.TEST_LOOP -t application/javascript -p com.example.ultimogong --ei scenario 1
+adb logcat -s Oath
+```
 
 ## Play Console, in quest'ordine
 
@@ -170,7 +192,8 @@ L'ordine conta: ogni passo ha bisogno di quello prima. Il primo costa 25 dollari
 | `Heat.kt` | Quanto scalda il telefono e se risparmia energia (da Android 10): lo dice alla pagina, che così può alleggerire la grafica prima che il telefono rallenti. Non lo sa nessun altro |
 | `Edges.kt`, `Notice.kt`, `Sound.kt`, `Haptics.kt`, `Outside.kt`, `Stats.kt` | Bordi dello schermo, avvisi, musica delle altre app, vibrazione, condivisione, statistiche |
 | `buildSrc/` | Le regole che fermano una versione da negozio con gli identificativi sbagliati |
-| `ci/` | Le prove su un telefono: `emulator.sh` l'app di prova, `proof.sh` la copia accorciata (con `whose.awk`, che dice di chi è la colpa se nella tempesta non risponde), `phone.sh` accende un emulatore e le fa tutte e due |
+| `app/src/debug/` | La prova che gioca da sola, solo nella copia di prova: `Loop.kt` la guida, `Aside.kt` mette da parte la carriera, `Sheet.kt` scrive la pagina, `assets/loop.js` sta nella pagina del gioco e dice dove vanno i pollici |
+| `ci/` | Le prove su un telefono: `emulator.sh` l'app di prova, `proof.sh` la copia accorciata (con `whose.awk`, che dice di chi è la colpa se nella tempesta non risponde), `loop.sh` la prova che gioca da sola, `give.sh` mette l'app sul telefono e, se lui non risponde, ci riprova, `older.sh` e `update.mjs` l'aggiornamento (`page.mjs` preme i pulsanti delle pagine da fuori); `phone.sh` accende un emulatore e le chiama |
 
 Il sangue parte spento, come nell'app per iPhone: si accende dalle impostazioni del gioco.
 

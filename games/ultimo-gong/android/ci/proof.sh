@@ -50,7 +50,7 @@ finish() { [ -n "$tail" ] && kill "$tail" 2> /dev/null; on cmd statusbar disable
 apk=$(find app/build -name '*-proof.apk' | head -1); [ -n "$apk" ] || { echo "::error::The shrunk app is not there: its build has failed, or nobody has made it (./gradlew assembleProof -x lintVitalProof)"; exit 1; }
 aapt=$(find "${ANDROID_HOME:?}/build-tools" -name aapt2 | sort -V | tail -1); pack=$("$aapt" dump packagename "$apk")
 [ -z "$("$aapt" dump badging "$apk" | grep '^application-debuggable')" ] || { echo "::error::The shrunk app can be looked into: it is not like the one of the shop"; exit 1; }
-timeout 300 adb install -r "$apk" > "$out/proof-install.txt" 2>&1 || { echo "::error::The shrunk app could not be put on the phone: $(tail -1 "$out/proof-install.txt")"; exit 1; }
+. "$(dirname "$0")/give.sh"; give "The shrunk app" "$apk" "$out/proof-install.txt" -r || { echo "::error::The shrunk app could not be put on the phone: $(tail -1 "$out/proof-install.txt")"; exit 1; }
 on am force-stop "${pack%.proof}"; on am force-stop "$pack"; wide=$(size size); dense=$(size density); trap finish EXIT
 
 # answers ID: adb is there again, as that user (0: root, 2000: like on any phone).
