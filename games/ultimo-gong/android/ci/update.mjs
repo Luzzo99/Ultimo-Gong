@@ -57,12 +57,12 @@ let end = 0; const say = (t) => console.log(`[${String(since()).padStart(4)} s] 
 const fact = (yes, no, ok, more = '') => { const what = ok ? yes : no; facts.push({ what, ok, more }); say(`${ok ? 'OK' : 'NO'} ${what}${more === '' ? '' : `: ${more}`}`); }, word = (x) => (x === '' || x === undefined || x === null ? 'niente' : `${x}`);
 const note = (what, more) => { facts.push({ what, more }); say(`   ${what}: ${more}`); };
 const LOOK = () => { const U = window.gong?.ui?.root, e = U?.firstElementChild; return `${window.gong?.mode || document.readyState}/${e?.dataset.page || e?.dataset.at || e?.className || ''}${window.gong?.mode === 'dead' ? `: ${document.getElementById('veil')?.innerText}` : ''}`; };
-/** Asks the page until it says yes, and gives back what it said. meanwhile: what is done between one question and the next. The clock decides: a phone without a graphics card may take a minute to answer. */
+/** Asks the page until it says yes, and gives back what it said. meanwhile: what is done between one question and the next. The clock decides: a phone without a graphics card may take a minute to answer. If it is the time of the whole test that is over, what was being waited for may have done no wrong, and that is said. */
 async function until(no, what, seconds, f, meanwhile = null, ...args) {
   const last = Math.min(Date.now() + seconds * 1000, end), t = Date.now(); let why = '', gone = 0;
   for (;;) {
     try { const v = await page.ask(f, ...args); gone = 0; if (v) return v; why = await page.ask(LOOK); if (why.startsWith('dead')) stop(no, `${what}: the page has given up, ${why}`); if (meanwhile) await meanwhile(); } catch (e) { if (e instanceof Stop) throw e; why = e.message; if (why.includes('is not running')) { gone ||= Date.now(); if (since(gone) > 40) stop(`${no}: l'app si è chiusa da sola`, `${what}: the app has closed by itself`); } }
-    if (Date.now() > last) stop(no, `${what}: not in ${since(t)} s. The page: ${why}`); await nap(700);
+    if (Date.now() > last) stop(last === end ? `${no}, ed è finito il tempo di tutta la prova` : no, `${what}: not in ${since(t)} s${last === end ? ', and the time of the whole test is over' : ''}. The page: ${why}`); await nap(700);
   }
 }
 /** Presses the button that is on the screen, the last one if there are more (a question lies over its page), and waits for what it does. If nothing comes of it (the scene was still moving) it is pressed again. */
