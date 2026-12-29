@@ -40,8 +40,8 @@ export class Privacy {
   }
   /** Google has not answered: whoever opens the game for the first time without a network would have no video until he closes it and opens it again. So it is asked again after a while, or as soon as the phone says that there is a network (outside.js): on the main page, as the first time, and never in a fight. */
   later() { clearTimeout(this.timer); this.timer = setTimeout(() => this.retry(), Math.min(10 * this.pause, this.pause * 2 ** this.tries++)); this.timer.unref?.(); }
-  /** back: there is a network again. */
-  retry(back = false) { if (!this.timer || this.busy) return; if (back) this.tries = 0; clearTimeout(this.timer); this.timer = 0; this.done = false; this.app.host?.seen(); }
+  /** back: there is a network again. While he is answering a question of ours it waits for him, and looks again a moment later. */
+  retry(back = false) { if (!this.timer) return; if (back) this.tries = 0; clearTimeout(this.timer); this.timer = 0; if (this.busy) { this.timer = setTimeout(() => this.retry(), this.pause / 60); this.timer.unref?.(); return; } this.done = false; this.app.host?.seen(); }
   /** Google's consent, with the menu that waits under a sheet. more: { form: false } only looks at how things stand, and opens nothing. late(sheet): what is done with it when nobody has answered for too long. */
   async hold(on, late, more = {}) { const e = on && this.up(`<p class="pulse">${T.online.market.wait}</p>`), t = e && setTimeout(() => late(e), HOLD); try { return await this.bridge.ask('consent.gather', { age: this.s.age, ...more }); } finally { clearTimeout(t); if (e) e.remove(); } }
   heard(r) { this.put({ can: r.can === true, options: ['required', 'notRequired', 'unknown'].includes(r.options) ? r.options : 'unknown' }); }
