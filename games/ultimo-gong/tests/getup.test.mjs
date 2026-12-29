@@ -134,9 +134,10 @@ test('the count of the other one: he stirs in the same way whether he will make 
     const end = will[last + 19]; assert.ok(apart(end, gone[last + 19]) > 0.1, `${name(f)}: in the last second he comes up on his arm`); assert.ok(end.p <= 3, 'and no farther'); if (at === 8) { const most = (g) => Math.max(...gone.slice(50, last).map(g)); assert.ok(most((x) => apart(x, still, ['handL', 'handR'])) > 0.03, `${name(f)}: a hand stirs`); assert.ok(most((x) => x.head.angleTo(still.head)) > 0.1, `${name(f)}: the head turns`); }
   }
 });
-test('a fight between two phones: of the other one nobody knows when he will be up, and he stirs like anybody else', async () => {
+test('a fight between two phones: of the other one nobody knows when he will be up, and he stirs like anybody else, also when the news of the count comes late', async () => {
   const { view } = await import('../web/src/net.js'), f = SOME[1], from = foe({ at: 5, n: 3 }), line = (t) => { const c = from(t); return Object.fromEntries(Object.entries(c).filter(([k]) => ['who', 't', 'n', 'up', 'back', 'tko', 'spot', 'fill'].includes(k))); };
   assert.match(view.toString(), /'who', 't', 'n', 'up', 'back', 'tko', 'spot'\]\), fill: 0/, 'what the line carries of him'); const a = film(f, 60, { who: 'f', count: line }), b = film(f, 60, { who: 'f', count: foe({ at: 99 }) }); for (let i = 0; i < a.length; i++) if (a[i]) assert.equal(apart(a[i], b[i]), 0, `${i / 20} s`);
+  for (const f of SOME) { const c = film(f, 60, { who: 'f', count: (t) => line(t > 5 && t < 6 ? 5 : t) }), most = Math.max(...c.map((x, i) => (i > 50 && c[i - 1] ? apart(x, c[i - 1]) * 20 : 0))); assert.ok(most < LIMBS, `${name(f)}: a second that comes all at once over the line takes him along at ${most.toFixed(1)} m/s`); }
 });
 test('whoever is not let go on does not move; when the count is lost he sinks back and lies as he fell; and from there he can still get up', () => {
   for (const f of SOME) {

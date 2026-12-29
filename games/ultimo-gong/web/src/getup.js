@@ -247,12 +247,19 @@ export class Getup {
   /** The way of an elbow, when those of shoulder and glove are known: of all of them the best (COST), looked for at every 7.5 degrees of the rings; the glove is turned with it as far as the wrist needs. */
   elbow(s, nums, K, to, W, walls) {
     const { p, q, len } = this.r, k = this.k, A = AT['arm' + s], n = nums.length, M = 48, D = (2 * PI) / M, rings = [], put = (o, x, v, r = o.rad) => v.copy(o.c).addScaledVector(o.e, Math.cos(x) * r).addScaledVector(o.g, Math.sin(x) * r), at = (o, F) => { const d = this.spot(F, A + 7, v1).sub(o.a); return Math.atan2(d.dot(o.g), d.dot(o.e)); }; nums.forEach((F, j) => rings.push(this.ring(s, F, W(j / S), rings[j - 1])));
-    const goals = K.slice(0, to + 1).map((F, i) => at(this.ring(s, F, i ? 0 : W(0), rings[i * S]), F)), price = (j, x) => {
-      const o = rings[j], i = Math.min(to - 1, Math.floor(j / S)), t = turnOf(x - goals[i] - turnOf(goals[i + 1] - goals[i]) * (j / S - i)), e = put(o, x, v1), low = this.under('fore' + s, e.y, ON.elbow, W(j / S)), high = e.y - Math.max(o.a.y, o.h.y) - 0.05 * k, back = -v2.subVectors(e, o.a).dot(o.front) - BEHIND * len['arm' + s], wrist = v2.subVectors(o.h, e).angleTo(o.hand) - o.wrist, mid = v2.addVectors(e, o.h).multiplyScalar(0.5); let deep = 0; for (let i = 1; i < 6; i++) for (const c of [e, mid]) deep += Math.max(0, (closest(walls[j][i], SOLID[i], c, v3) + 0.035) * k - c.distanceTo(v3));
-      return COST.far * t * t * Math.min(1, o.rad / (0.1 * k)) + (COST.under * Math.max(0, low) + COST.behind * Math.max(0, back) + COST.through * deep + COST.high * Math.max(0, high)) / k + COST.wrist * Math.max(0, wrist);
+    const goals = K.slice(0, to + 1).map((F, i) => at(this.ring(s, F, i ? 0 : W(0), rings[i * S]), F)), spokes = Array.from({ length: M }, (_, i) => [Math.cos(i * D), Math.sin(i * D)]), haste = [-3, -2, -1, 0, 1, 2, 3].map((m) => COST.fast * (m * D) ** 2);
+    /** What every spot of the ring of step j costs. near: of SOLID what elbow (0) or forearm (1) can touch at all. */
+    const price = (j) => {
+      const { a, h, c, e, g, rad, front, hand, wrist } = rings[j], i = Math.min(to - 1, Math.floor(j / S)), goal = goals[i] + turnOf(goals[i + 1] - goals[i]) * (j / S - i), floor = this.under('fore' + s, 0, ON.elbow, W(j / S)), top = Math.max(a.y, h.y) + 0.05 * k, back = BEHIND * len['arm' + s], far = COST.far * Math.min(1, rad / (0.1 * k)), half = v4.addVectors(c, h).multiplyScalar(0.5), near = [[], []];
+      for (let i = 1; i < 6; i++) for (const m of [0, 1]) { const b = m ? half : c; closest(walls[j][i], SOLID[i], b, v3); if (v3.distanceTo(b) < (Math.max(SOLID[i][2], SOLID[i][3]) + 0.035) * k + rad / (m + 1)) near[m].push(i); }
+      return spokes.map(([x, y], i) => {
+        const t = turnOf(i * D - goal), E = v1.copy(c).addScaledVector(e, x * rad).addScaledVector(g, y * rad), low = floor - E.y, high = E.y - top, behind = -v2.subVectors(E, a).dot(front) - back, bent = v2.subVectors(h, E).angleTo(hand) - wrist; let deep = 0; v2.addVectors(E, h).multiplyScalar(0.5);
+        for (const m of [0, 1]) for (const i of near[m]) { const b = m ? v2 : E, r = (closest(walls[j][i], SOLID[i], b, v3) + 0.035) * k, l = v3.distanceToSquared(b); if (l < r * r) deep += r - Math.sqrt(l); }
+        return far * t * t + (COST.under * Math.max(0, low) + COST.behind * Math.max(0, behind) + COST.through * deep + COST.high * Math.max(0, high)) / k + COST.wrist * Math.max(0, bent);
+      });
     };
     let sum = Array.from({ length: M }, (_, i) => (i ? 1e9 : 0)); const came = [];
-    for (let j = 1; j < n; j++) { const was = sum; came[j] = []; sum = was.map((_, i) => { let best = 1e12; for (let m = -3; m <= 3; m++) { const x = was[(i + m + M) % M] + COST.fast * (m * D) ** 2; if (x < best) { best = x; came[j][i] = m; } } return best + price(j, i * D); }); }
+    for (let j = 1; j < n; j++) { const was = sum, cost = price(j); came[j] = []; sum = cost.map((c, i) => { let best = 1e12; for (let m = -3; m <= 3; m++) { const x = was[(i + m + M) % M] + haste[m + 3]; if (x < best) { best = x; came[j][i] = m; } } return best + c; }); }
     let i = K.stands ? (Math.round(at(rings[n - 1], nums[n - 1]) / D) + M) % M : sum.indexOf(Math.min(...sum)); const way = [i * D]; for (let j = n - 1; j; j--) { const m = came[j][i]; i = (i + m + M) % M; way.unshift(way[0] + m * D); }
     for (let n = 0; n < 4; n++) for (let j = 1, was = way[0]; j < way.length - 1; j++) { const x = way[j]; way[j] = (was + 2 * x + way[j + 1]) / 4; was = x; }
     nums.forEach((F, j) => { if (!j || (K.stands && j === n - 1)) return; const o = rings[j]; p['hand' + s].copy(o.h); put(o, way[j], p['fore' + s]); this.get(F, A + 3, q['hand' + s]); this.bend(s, o.wrist); this.put(F, A + 3, q['hand' + s]); this.mark(F, A + 7, put(o, way[j], v1, Math.max(o.rad, 0.12 * k))); });
@@ -295,14 +302,14 @@ export class Getup {
 
   // ---- where he is on that way
   /** While the count goes on, dt seconds more of it. The player is where his bar is, up and down: 0 he lies as he fell, 1 his trunk is over his arm. Of the other one the rules know when he will be up, and nobody else must: he stirs in the
-   *  same way whatever happens, and only in the last second he comes up on his arm. Nobody counts any more: he sinks back. */
+   *  same way whatever happens, and only in the last second he comes up on his arm; a clock that jumps, on the second phone, he catches up with twice as fast, or waits for it. Nobody counts any more: he sinks back. */
   wait(dt, c) {
     if (c ? c.who === 'p' : !this.lie) {
       // After the bar, never faster than he may, and smoothly: the way is the same whatever the pictures a second.
       const { T } = this.tries, w = 7, e = Math.exp(-w * dt), top = (c ? 1 : 0.5) * dt, v = clamp((c ? clamp(c.fill) * T.at(-1) : 0) - this.to, -top, top) / (dt || 1), a = this.s - this.to + (2 * v) / w, b = this.u - v + w * a; this.to += v * dt; this.s = Math.max(0, this.to - (2 * v) / w + (a + b * dt) * e); this.u = v + (b - w * (a + b * dt)) * e;
       const x = find(T, this.s) / R; this.p = x / S; return this.see(this.tries, x);
     }
-    this.c = c && Math.abs(this.c + dt - c.t) > 0.1 ? c.t : this.c + dt; const s = c?.at < 99 ? this.c - (c.delay + c.at * 0.95 - 1) : 0; this.lie ||= this.stirs(); if (s <= 0) return this.see(this.lie, this.c / 0.15); if (!this.run) this.road(3, 1); return this.go(s);
+    const late = c ? c.t - this.c - dt : 0; this.c += Math.abs(late) < 0.1 ? dt : this.lie ? (late > 0 ? 2 * dt : 0) : dt + late; const s = c?.at < 99 ? this.c - (c.delay + c.at * 0.95 - 1) : 0; this.lie ||= this.stirs(); if (s <= 0) return this.see(this.lie, this.c / 0.15); if (!this.run) this.road(3, 1); return this.go(s);
   }
   /** How much he is himself again: 0 his eyes are shut. */
   get awake() { return this.run ? 1 : this.lie ? ss((this.c - 2.4) / 1.2) * (1 - ss((this.c - 9) / 2)) : ss(this.p / 0.8); }
