@@ -29,11 +29,12 @@ test('one error for each test that fails, on its line of its file, with why; the
   assert.match(r.sum, /\| prove fallite \| 3 \|\n\nQueste non vanno:\n\n- `bad\.test\.mjs:2` 100% of it, here: and there\n- `bad\.test\.mjs:5` inside\n$/);
 });
 
-test('a test that is skipped, a file without tests and one that does not get to its end are never a green', () => {
-  for (const [name, text, says, count] of [['skipped', `${FINE} test('not today', { skip: 'no wind' }, () => {});`, 'not today%0Asaltata: no wind', 'prove passate: 4, prove fallite: 0, prove saltate: 1'], ['todo', `${FINE} test('one day', { todo: true }, () => {});`, 'one day%0Asaltata', 'prove passate: 4, prove fallite: 0, prove saltate: 1'],
+test('a test that is skipped, a file without tests and one that does not get to its end are never a green; and of the last it is said in which test it has stopped', () => {
+  for (const [name, text, says, count, line] of [['skipped', `${FINE} test('not today', { skip: 'no wind' }, () => {});`, 'not today%0Asaltata: no wind', 'prove passate: 4, prove fallite: 0, prove saltate: 1'], ['todo', `${FINE} test('one day', { todo: true }, () => {});`, 'one day%0Asaltata', 'prove passate: 4, prove fallite: 0, prove saltate: 1'],
     ['empty', 'export {};', 'empty.test.mjs%0Ain questo file non è girata nessuna prova', 'prove passate: 0, prove fallite: 0, file senza nessuna prova: 1'], ['gone', `${TEST}test('it leaves', () => process.exit(0));`, 'gone.test.mjs%0Ain questo file non è girata nessuna prova', 'prove passate: 0, prove fallite: 0, file senza nessuna prova: 1'],
-    ['lost', "import './nobody.mjs';", 'lost.test.mjs%0Atest failed%0Ail file non è arrivato in fondo: il perché è nel testo delle prove', 'prove passate: 0, prove fallite: 1']]) {
-    const r = run({ [name]: text }); assert.equal(r.code, 1, name); assert.equal(r.says.length, 2, name); assert.match(r.says[0], new RegExp(`^::error file=game/${name}\\.test\\.mjs,line=\\d+::`)); assert.equal(r.says[0].split('::').slice(2).join('::'), says); assert.equal(r.says[1], `file: 1, ${count}`); assert.ok(r.sum.includes(`\`${name}.test.mjs`), name);
+    ['lost', "import './nobody.mjs';", 'lost.test.mjs%0Atest failed%0Ail file non è arrivato in fondo: il perché è nel testo delle prove', 'prove passate: 0, prove fallite: 1'],
+    ['left', `${FINE}\ntest('holds', async (t) => { await t.test('goes', () => {});\nawait t.test('it leaves', async () => { await new Promise((r) => setTimeout(r, 50)); process.exit(3); }); }); test('after', () => {});`, 'it leaves%0Atest failed%0Ail file non è arrivato in fondo: si è fermato in questa prova', 'prove passate: 5, prove fallite: 1', 4]]) {
+    const r = run({ [name]: text }); assert.equal(r.code, 1, name); assert.equal(r.says.length, 2, name); assert.match(r.says[0], new RegExp(`^::error file=game/${name}\\.test\\.mjs,line=${line ?? '\\d+'}::`)); assert.equal(r.says[0].split('::').slice(2).join('::'), says); assert.equal(r.says[1], `file: 1, ${count}`); assert.ok(r.sum.includes(`\`${name}.test.mjs`), name);
   }
 });
 
