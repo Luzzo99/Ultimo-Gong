@@ -1,18 +1,18 @@
 // The pages of the career in a real browser, touched by a finger: every page of it opened and left, nothing cut and nothing too small to touch, nothing paid for having looked, what is bought paid once, and what is chosen still there after the game has been closed. It needs Playwright, and takes one or two minutes for each part:
 //   node tests/career.mjs [width] [height] [folder for the pictures] [pages|kept|shop|won|video]     pages: every page opened and left; kept: what is chosen stays; shop: the four shelves and the rewards; won: from a fight to its rewards, and on; video: with a network of advertisements that pretends; left out, one after the other
-import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { browse, settled } from '../tools/shoot.mjs';
 
-const { chromium } = (() => { const r = createRequire(import.meta.url); try { return r('playwright'); } catch { return createRequire('/usr/lib/node_modules/')('playwright'); } })(), [W = 390, H = 844, out = '', half = ''] = process.argv.slice(2), WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../web');
+const [W = 390, H = 844, out = '', half = ''] = process.argv.slice(2), WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../web');
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
 const http = createServer((q, r) => { const f = path.join(WEB, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(WEB + path.sep) || !fs.statSync(f, { throwIfNoEntry: false })?.isFile()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPES[f.split('.').at(-1)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(r); });
 await new Promise((ok) => http.listen(0, '127.0.0.1', ok)); const url = `http://127.0.0.1:${http.address().port}/index.html`; if (out) fs.mkdirSync(out, { recursive: true });
 /** Six wins at home and some things to wear: one division done but for its other goals, the next one just begun. */
 const SAVE = { v: 2, name: 'Nino Ferraro', id: 'p_nino', lesson: true, swipe: true, flow: true, dual: true, halves: true, told: true, born: 5, n: 9, fights: 8, advice: 0, sessions: 6, purse: 9000, gems: 400, beaten: ['bullone', 'metronomo', 'gru', 'volpe', 'tamburo', 'cemento'], won: [], at: 'italia', own: ['g_base', 'g_notte', 'g_molo', 't_base', 't_mare', 'b_base', 'k_none', 'w_base', 'm_base', 'a_none'], stats: { power: 3, speed: 2, wind: 3, chin: 2 }, rec: { w: 6, l: 2, d: 0, ko: 5 }, set: { quality: 1 } };
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errors = [], bad = []; let n = 0, asked = false;
+const browser = await browse(), errors = [], bad = []; let n = 0, asked = false;
 const c = await browser.newContext({ viewport: { width: +W, height: +H }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, locale: 'it-IT' }), p = await c.newPage(); p.setDefaultTimeout(20000); await c.addInitScript((s) => { if (location.protocol === 'http:' && !localStorage.getItem('ultimo-gong')) localStorage.setItem('ultimo-gong', s); }, JSON.stringify(SAVE));
 p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !asked) errors.push(m.text()); });
 
@@ -20,7 +20,7 @@ const TOP = '#ui .layer:not(.gone) ', nap = (ms) => new Promise((r) => setTimeou
 const until = async (what, f, s = 20) => { for (let i = 0; i < s * 5; i++) { if (await f()) return; await nap(200); } throw new Error(`never: ${what}`); };
 const at = () => p.evaluate((q) => { const l = [...document.querySelectorAll(`${q}.screen`)].at(-1); return l?.dataset.page || l?.dataset.at || ''; }, TOP);
 /** A touch in the middle of something, and then the page that it leads to. */
-const press = async (sel, to = '') => { const l = p.locator(TOP + sel).last(); await l.waitFor({ state: 'visible' }); await l.scrollIntoViewIfNeeded(); await nap(120); await l.tap({ force: true }); if (to) await until(`${sel} leads to ${to}`, async () => (await at()) === to); await nap(150); };
+const press = async (sel, to = '') => { const l = p.locator(TOP + sel).last(); await l.waitFor({ state: 'visible' }); await l.scrollIntoViewIfNeeded(); await settled(l, +W, +H); await l.tap({ force: true }); if (to) await until(`${sel} leads to ${to}`, async () => (await at()) === to); await nap(150); };
 const save = () => p.evaluate(() => { const s = window.gong.career.s; return { purse: s.purse, gems: s.gems, paid: [...s.paid].sort(), own: s.own.length, sessions: s.sessions, beaten: s.beaten.length }; });
 /** What cannot be touched or read, on the page as it is. A button may carry its place for the finger around itself, on ::after. */
 const look = async (name) => {
@@ -29,7 +29,7 @@ const look = async (name) => {
     for (const e of root.querySelectorAll('button, input, h2, h3, p, b, small')) { const r = e.getBoundingClientRect(); if (!r.width || e.closest('.lane, .chips, .tabs5, .crawl, .sws, .menu, .tapes, .tour') || e.closest('[aria-hidden]')) continue; const t = `${e.tagName} ${(e.innerText || e.className).replace(/\s+/g, ' ').slice(0, 40)}`, more = e.matches('button') ? getComputedStyle(e, '::after') : null, tall = more && more.position === 'absolute' && more.content !== 'none' ? Math.max(r.height, parseFloat(more.height) || 0) : r.height;
       if (!e.matches('.him, .prime') && (r.left < -1 || r.right > innerWidth + 1)) l.push(`out ${t}`); if (e.matches('button') && tall < 43.5) l.push(`small ${t} ${Math.round(tall)}`); } return l.slice(0, 6); }, TOP); for (const x of l) bad.push(`${name}: ${x}`);
 };
-const start = async (more = '') => { await p.goto(url + more); await p.waitForFunction(() => window.gong?.mode === 'title', null, { timeout: 90000 }); await p.touchscreen.tap(+W / 2, +H / 2); await until('the menu', () => p.evaluate(() => window.gong.mode === 'menu')); await until('the first page', async () => (await at()) === 'home'); await nap(600); };
+const start = async (more = '') => { await p.goto(url + more); await p.waitForFunction(() => window.gong?.mode === 'title', null, { timeout: 90000 }); await p.touchscreen.tap(+W / 2, +H / 2); await until('the menu', () => p.evaluate(() => window.gong.mode === 'menu'), 120); /* the strike of the gong is counted in pictures: where the processor draws them one at a time it is long */ await until('the first page', async () => (await at()) === 'home', 60); await nap(600); };
 const back = (to) => press('.head > button.icon', to), story = async (name, f) => { const t = Date.now(); try { await f(); console.log(`ok   ${name} (${((Date.now() - t) / 1000).toFixed(1)} s)`); } catch (e) { process.exitCode = 1; console.log(`FAIL ${name}: ${e.message.slice(0, 300)}`); if (out) await p.screenshot({ path: path.join(out, `fail-${++n}.png`) }); await p.evaluate(() => window.gong.do('hub', '', window.gong.ui.host)); await nap(800); } };
 
 /** A fight of the career, from its page to the page of the result: begun by touching what is there, and won at once. counted: what the missions of the day have already counted. */
@@ -54,7 +54,7 @@ try {
   await story('a fault is in the report, counted, without the name of who plays, also after the game has been closed', async () => {
     asked = true; await p.evaluate(() => { for (let i = 0; i < 2; i++) console.error(new Error('a try of Nino Ferraro')); }); await nap(200); await start(); await p.evaluate(() => window.gong.do('diag', '', window.gong.ui.host)); await p.locator(`${TOP}.diag`).last().waitFor(); const t = await p.locator(`${TOP}.diag`).last().innerText(); await look('report'); asked = false; if (!/a try of …/.test(t) || !/2 volte/.test(t) || /Nino/.test(t)) throw new Error(t.slice(-400)); });
   } if (part('shop')) {
-  const list = () => p.evaluate(() => window.gong.career.claims().filter((x) => x.ok).map((x) => [x.id, x.coins, x.gems])), twice = async (sel) => { const l = p.locator(TOP + sel).last(); await l.waitFor({ state: 'visible' }); await l.scrollIntoViewIfNeeded(); await nap(150); const b = await l.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; await p.touchscreen.tap(x, y); await p.touchscreen.tap(x, y); await nap(600); };
+  const list = () => p.evaluate(() => window.gong.career.claims().filter((x) => x.ok).map((x) => [x.id, x.coins, x.gems])), twice = async (sel) => { const l = p.locator(TOP + sel).last(); await l.waitFor({ state: 'visible' }); await l.scrollIntoViewIfNeeded(); await settled(l, +W, +H); const b = await l.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; await p.touchscreen.tap(x, y); await p.touchscreen.tap(x, y); await nap(600); };
   await story('the four shelves of the shop, and nothing paid for having looked', async () => {
     await press('[data-a="shop"]', 'shop'); await look('shop'); for (const k of ['shorts', 'boots', 'socks', 'wraps', 'acc']) { await press(`[data-a="slot"][data-v="${k}"]`); await look(`shop-${k}`); } for (const k of ['moves', 'packs', 'bank']) { await press(`[data-a="shelf"][data-v="${k}"]`); is(await p.locator(`${TOP}.shop5`).last().getAttribute('data-shelf'), k, 'the shelf'); await look(`shop-${k}`); }
     const t = await p.locator(`${TOP}.shop5`).last().innerText(); if (/€|video/i.test(t)) throw new Error(t.slice(0, 300)); is(await save(), was, 'the career');
