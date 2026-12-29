@@ -70,6 +70,8 @@ export const RingApp = {
     const S = this.sound, me = e.who === 'p', way = sideOf(e, me), [name, { pan, to = pan }] = moveCall(e.move), was = (this.calls ||= {}); S.drop(was[e.who]);
     was[e.who] = S.play(name, { v: (me ? 0.42 : 0.3) * k, pan: pan * way, to: to * way, room: 0.15, in: e.hit ? e.hit - 0.01 : 0 }); // the step in which it starts is of the punch already
   },
+  /** The big sound of a finishing move, or of the signature punch, as it starts. */
+  swells(e) { if (e.anew) this.unsaid(); const big = this.sound.play('power', { v: 0.8, exact: true }); if (e.who === 'p') this.stir = [big]; },
   /** Live, the last special move of mine does not begin after all, or it is another one (unsaid and anew, netmatch.js): its call is let down, and so is what else has been asked for it as it started (stir: the air of the arm and the voice, or the big sound of a finishing one). */
   unsaid() { for (const s of [this.calls?.p, ...(this.stir || [])]) this.sound.drop(s); this.stir = null; },
   /** A blow that lands, as it is heard: from the side of the hand that has thrown it, with the hall around it. Under a special move there is the crash that they all have. (What has a side is shared between the two ears: 3 dB less than the same number from the middle.) */
