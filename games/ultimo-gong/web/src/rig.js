@@ -128,7 +128,7 @@ export class Rig {
     this.reach = this.len.armL + this.len.foreL;
     // World anchors other systems read: centre of the head, solar plexus, knuckles.
     this.anchor = { head: V(), body: V(), fistL: V(), fistR: V() };
-    this.aim = { L: { p: V(), w: 0, solid: V(), head: V(), seen: 0, r: 0, wall: 0, held: 0, slip: 0 }, R: { p: V(), w: 0, solid: V(), head: V(), seen: 0, r: 0, wall: 0, held: 0, slip: 0 } };
+    this.aim = { L: { p: V(), w: 0, solid: V(), head: V(), seen: 0, r: 0, wall: 0, held: 0, slip: 0 }, R: { p: V(), w: 0, solid: V(), head: V(), seen: 0, r: 0, wall: 0, held: 0, slip: 0 } }; this.lies = false;
     this.plant = { L: { x: 0, z: 0, yaw: 0 }, R: { x: 0, z: 0, yaw: 0 } };
     this.root = { x: 0, z: 0, yaw: 0, mirror: 1 };
     this.spring = { hed: V(), spn: V(), pel: V() }; // additive reactions, set by the animator
@@ -270,8 +270,9 @@ export class Rig {
   commit() {
     const { p, q } = this;
     for (const s of ['L', 'R']) {
-      // Half way between collar bone and arm. Near half a turn both ways round are as short: from 139 degrees on, where no fight comes, it goes less and less with the arm, or the shoulder would flip.
-      const up = q['arm' + s], b = q['clav' + s], h = Math.max(-1, Math.min(1, up.dot(b) / 0.35)); q['sho' + s].set(b.x + h * up.x, b.y + h * up.y, b.z + h * up.z, b.w + h * up.w).normalize();
+      // Half way between collar bone and arm. Near half a turn both ways round are as short: it goes the one that is nearer to where it was, or the shoulder would flip. The arms of one who lies there have come to where they are by any way: from 139 degrees on his shoulders go less and less with them.
+      const up = q['arm' + s], b = q['clav' + s], sho = q['sho' + s], d = up.dot(b), h = this.lies ? Math.max(-1, Math.min(1, d / 0.35)) : Math.abs(d) < 0.3 ? Math.sign(sho.dot(b) * sho.dot(up)) || 1 : Math.sign(d);
+      sho.set(b.x + h * up.x, b.y + h * up.y, b.z + h * up.z, b.w + h * up.w).normalize();
       p['sho' + s].copy(p['arm' + s]);
       q['elb' + s].copy(q['arm' + s]).slerp(q['fore' + s], 0.5);
       p['elb' + s].copy(p['fore' + s]);

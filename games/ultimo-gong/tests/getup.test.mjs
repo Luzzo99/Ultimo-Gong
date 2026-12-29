@@ -93,12 +93,12 @@ const seen = {}; function look(fps, list = FALLS) {
       inside[m.n % inside.length] = (Math.max(through(r, 'L'), through(r, 'R')) - Math.max(0, laid * fade)) / k; m.press = Math.max(m.press, inside[m.n % inside.length]); m.into = Math.max(m.into, Math.min(...inside));
       for (const s of 'LR') m.hip = Math.max(m.hip, behind(r, s) - lay['hip' + s] * fade);
       const U = T.fall?.way; if (U) for (const s of 'LR') { // his arms
-        wings[s][m.n % inside.length] = s === U.arm ? 0 : wing(r, s) - lay['wing' + s] * fade; m.wing = Math.max(m.wing, Math.min(...wings[s])); bones[s][m.n % inside.length] = (bone(r, s) - lay['bone' + s] * fade) / k; m.bone = Math.max(m.bone, Math.min(...bones[s])); m.fold = Math.max(m.fold, fold(r, s) - lay['fold' + s] * fade); m.wrist = Math.max(m.wrist, wrist(r, s) - lay['wrist' + s] * fade); m.wrung = Math.max(m.wrung, wrung(r, s)); long[s] = U.p > 0.3 && stump(r, s) > 0.1 ? long[s] + 1 / fps : 0; m.stump = Math.max(m.stump, long[s]); m.flip = Math.max(m.flip, last['qsho' + s] ? last['qsho' + s].angleTo(r.q['sho' + s]) * 57.3 : 0); last['qsho' + s] = r.q['sho' + s].clone();
+        wings[s][m.n % inside.length] = s === U.arm ? 0 : wing(r, s) - lay['wing' + s] * fade; m.wing = Math.max(m.wing, Math.min(...wings[s])); bones[s][m.n % inside.length] = (bone(r, s) - lay['bone' + s] * fade) / k; m.bone = Math.max(m.bone, Math.min(...bones[s])); m.fold = Math.max(m.fold, fold(r, s) - lay['fold' + s] * fade); m.wrist = Math.max(m.wrist, wrist(r, s) - lay['wrist' + s] * fade); m.wrung = Math.max(m.wrung, wrung(r, s)); long[s] = U.p > 0.3 && stump(r, s) > 0.1 ? long[s] + 1 / fps : 0; m.stump = Math.max(m.stump, long[s]); 
         for (const j of ['hand' + s, 'fore' + s]) { const L = (trail[j] ||= []); L.push(r.p[j].clone()); if (L.length > 2 * half + 1) L.shift(); if (L.length > 2 * half) { t1.subVectors(L[half], L[0]); t2.subVectors(L[2 * half], L[half]); m.fro = Math.max(m.fro, -t1.dot(t2) / Math.max(1e-9, t1.length(), t2.length()) / k); } }
       }
       if (U?.p > 2.2 && U.p < 3.8) { gaps.push(P.find((p) => p.n === 'hand' + U.arm).gap); m.rests = Math.abs(gaps.reduce((a, b) => a + b)) / gaps.length; }
       speeds((j, v) => { if (j === 'top') m.head = Math.max(m.head, v); else if (j.startsWith('fist')) m.hand = Math.max(m.hand, v); else m.any = Math.max(m.any, v); if (turn) m.jump = Math.max(m.jump, Math.abs(v - (last[j] || 0))); });
-      for (const j of BONES) { if (last['q' + j]) m.turn = Math.max(m.turn, last['q' + j].angleTo(r.q[j]) * 57.3); last['q' + j] = r.q[j].clone(); }
+      for (const j of [...BONES, 'shoL', 'shoR']) { const what = j.startsWith('sho') ? 'flip' : 'turn'; if (last['q' + j]) m[what] = Math.max(m[what], last['q' + j].angleTo(r.q[j]) * 57.3); last['q' + j] = r.q[j].clone(); }
     } });
   } return out;
 }
