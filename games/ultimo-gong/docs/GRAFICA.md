@@ -447,13 +447,13 @@ dopo un blocco, in un luogo di ogni tipo.
 Poi le chiusure che non sono blocchi, e lì l'immagine non deve cambiare di un punto: ricaricata, chiusa, un altro indirizzo, un'ora in secondo piano, un'altra app sopra, una scheda chiusa mentre la pagina è
 ferma a caricare, un iPhone che la butta via mentre l'incontro si prepara, un computer dove si chiude il browser intero con il gioco davanti, tre volte di seguito.
 
-Il gioco è stato poi riletto da capo cercando due cose: **falsi allarmi e blocchi che passano**. Se ne sono trovati di tutti e due i tipi, e sono stati corretti; ognuno ha adesso la sua prova. I falsi allarmi: un
+Questa parte è stata poi riletta da capo da qualcun altro, cercando due cose: **falsi allarmi e blocchi che passano**. Ne ha trovati di tutti e due i tipi; sono stati corretti, e ognuno ha adesso la sua prova. I falsi allarmi: un
 computer dove si chiudeva il browser intero passava alla Minima in due volte; un iPhone buttato via durante un caricamento era contato subito; due finestre con il gioco facevano due blocchi di uno; un
 computer appena risvegliato sembrava fermo. I blocchi che passavano: con la Minima, se l'immagine si perdeva un attimo prima del titolo restava una figura ferma, senza una parola. La scheda grafica è
-stata tolta anche in 20 momenti diversi del gioco (dall'angolo alla mappa, dalla corsa al negozio), e il programma che disegna è stato ucciso davvero cinque volte di seguito: niente è andato perso e
-non riparte mai all'infinito.
+stata tolta anche in 20 momenti diversi del gioco (dall'angolo alla mappa, dalla corsa al negozio), e il programma che disegna è stato ucciso davvero cinque volte di seguito: la carriera non ha perso
+niente, e il gioco non riparte mai all'infinito.
 
-Nel motore di Safari su Linux le stesse cose, più corte: in parte delle storie finge di essere un iPhone, anche di quelli che tolgono l'immagine dietro un'altra app due volte in un minuto. I guasti messi
+Nel motore di Safari su Linux le stesse cose, più corte: in alcune finge di essere un iPhone, anche di quelli che tolgono l'immagine dietro un'altra app due volte in un minuto. I guasti messi
 apposta nelle regole, uno alla volta, sono stati visti tutti.
 
 Contro un amico: dopo un blocco la pagina si riapre subito, e in un secondo al massimo il server sa che è tornato. Rimontare il ring costa lo stesso lavoro di una pagina ricaricata
@@ -461,7 +461,7 @@ a mano, e lo stesso tempo: 15 secondi su questo computer quando è tranquillo, d
 sempre basta. Due terzi di quel lavoro sono il disegno fatto dal processore, che su un telefono fa la scheda grafica. Su un telefono non l'ha misurato nessuno.
 
 Che cosa non si sa: come si comporta un telefono vero che si blocca davvero, quanti sono, e se con questi passi smette. Se un telefono si pianta del tutto e va riavviato, alla riapertura il gioco se ne
-accorge come di una pagina caduta, se il segno ha fatto in tempo ad arrivare sul disco (su un iPhone no: lì un segno da solo non basta).
+accorge come di una pagina caduta, se il segno ha fatto in tempo ad arrivare sul disco (su un iPhone un segno da solo non basta: al massimo conta la seconda volta).
 
 `web/src/falls.js` ha le regole, i segni e chi li tiene; `plan()` dice che cosa si disegna per ogni scelta e ogni passo. `web/src/stage.js` ha la Minima (livello −1) e `letGo()`, che fa lasciare la scheda a una
 scena; `quality.js` (`LEAST`) è quello che pelle, corpi e sale leggono. Il regolatore del ritmo non è stato toccato. Prove: `tests/falls.test.mjs` (le regole e i fili), `tests/least.test.mjs` (la Minima
