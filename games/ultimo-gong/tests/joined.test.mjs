@@ -23,14 +23,14 @@ test('a fight set aside is the first thing that the main page and the career say
   for (const [phase, words] of [['fight', /Riprendi: ripresa 2/], ['count', /Riprendi: ripresa 2/], ['lost', /Riprendi: sei al tappeto/], ['break', /Riprendi: dopo la ripresa 2/]]) {
     c.s.fight = aside('home', 'bullone', 0, { phase, round: 2 }); const h = draw('hub', c), p = draw('career', c), a = red(h, 'prime'), b = red(p, 'red');
     assert.match(a.t, words); assert.ok(a.t.includes(foe('bullone').nick)); assert.equal(a.a, 'career', 'the main page leads to the career, and the career to the ring: its other pages stay within reach'); assert.ok(h.match(/class="prime".*?<\/button>/s)[0].includes('bullone'), 'his face');
-    assert.equal(b.a, 'fightBack'); assert.equal(b.t, T.kept.go); assert.ok(p.includes(`<b>${foe('bullone').nick}</b>`), 'who is on the poster is who is in the ring'); assert.ok(plain(p).includes(T.kept.waits(phase, 2, foe('bullone').nick)), 'Ada says how it stands'); assert.ok(plain(p).includes('300'), 'what that fight is worth'); assert.ok(!/undefined|NaN|\bnull\b/.test(h + p));
+    assert.equal(b.a, 'fightBack'); assert.equal(b.t, T.kept.go); assert.ok(p.includes(`>${foe('bullone').nick}</b>`), 'who is on the poster is who is in the ring'); assert.ok(plain(p).includes(T.kept.waits(phase, 2, foe('bullone').nick)), 'Ada says how it stands'); assert.ok(plain(p).includes('300'), 'what that fight is worth'); assert.ok(!/undefined|NaN|\bnull\b/.test(h + p));
   }
   c.s.fight = null; assert.equal(red(draw('career', c), 'red').a, 'fight');
 });
 test('a fight of a cup or of a season set aside: the same, and one that cannot be read any more promises nothing', () => {
-  const c = cupHalf(); c.s.fight = aside('stop', 'eu-cup', 1); let p = draw('career', c); assert.equal(red(p, 'red').a, 'fightBack'); assert.ok(p.includes(`<b>${app(c).keptFoe()}</b>`));
+  const c = cupHalf(); c.s.fight = aside('stop', 'eu-cup', 1); let p = draw('career', c); assert.equal(red(p, 'red').a, 'fightBack'); assert.ok(p.includes(`>${app(c).keptFoe()}</b>`));
   const S = career({ beaten: home, belt: true, crowned: true, act: 2, at: 'asia', won: STOPS.filter((x) => x.kind !== 'gym' && !['it-bout', 'it-title'].includes(x.id)).map((x) => x.id) }); assert.ok(S.newSeason(5)); const d = deal(S.s);
-  S.s.fight = aside('season', String(d.season), d.step); p = draw('career', S); assert.equal(red(p, 'red').a, 'fightBack'); assert.ok(p.includes(`<b>${d.foe.nick}</b>`)); assert.match(red(draw('hub', S), 'prime').t, /Riprendi: ripresa 2/);
+  S.s.fight = aside('season', String(d.season), d.step); p = draw('career', S); assert.equal(red(p, 'red').a, 'fightBack'); assert.ok(p.includes(`>${d.foe.nick}</b>`)); assert.match(red(draw('hub', S), 'prime').t, /Riprendi: ripresa 2/);
   c.s.fight = aside('home', 'nobody'); assert.doesNotMatch(plain(draw('hub', c)), /ripresa 2/); assert.equal(red(draw('career', c), 'red').a, 'fight');
 });
 

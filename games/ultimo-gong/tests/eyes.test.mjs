@@ -91,3 +91,30 @@ test('over the ring: the words of the count have an edge of their own on a white
   assert.match(RULES.filter((r) => r.sel.includes('#hud')).flatMap((r) => r.set).filter(([k]) => k === '--slab').at(-1)?.[1] || '', /var\(--disp\)/);
   assert.doesNotMatch(T.result.at(3, '1:00'), / /, 'a space where the line may break');
 });
+test('the shop of the career lying down: both purses stay on its page, whatever is in them', () => {
+  for (const [W, H] of [...LYING, ...TABLETS.filter(([W, H]) => W > H)]) for (const [c, g] of [['300', '5'], ['9.000', '400'], ['34.000', '400'], ['534.000', '1.200'], ['1.284.500', '12.400']]) {
+    const who = ['.head .purse.two', '.shop5 .purse.two', '.shop5 .head .purse.two'], v = (k) => px(of(W, H, who, k) || '0', W, H), z = size(W, H, who, { '--n': String((c + g).length), '--k': of(W, H, who, '--k') }), one = (s) => (big(s) + 0.8) * z + px(of(W, H, ['.purse.two span'], 'gap'), W, H), over = of(W, H, who, 'flex-direction') === 'column';
+    const all = 16 + px(of(W, H, ['.head .icon'], 'width'), W, H) + px('3.8rem', W, H) + big(T.menu.shop) * size(W, H, ['.head h2']) + v('margin-left') + (over ? Math.max(one(c), one(g)) : one(c) + v('gap') + one(g)) + v('margin-right'), room = parseFloat(of(W, H, ['.shop5'], 'grid-template').split('/')[1]) / 100 * W;
+    assert.ok(all <= room + 1, `${c} and ${g}, ${W} by ${H}: ${all.toFixed(0)} of ${room.toFixed(0)}`); assert.ok(z >= 10, `${c} and ${g}, ${W} by ${H}: letters of ${z.toFixed(1)}`);
+  }
+});
+/** A strip of tabs as the page measures it. words: from where to where each of them goes; whole: with the empty space after the last. */
+const strip = (wide, words, whole, on = 0, at = 0) => {
+  let x = at; const cls = new Set(), kids = words.map(([a, b]) => ({ offsetLeft: a, offsetWidth: b - a, offsetParent: null })), e = { offsetLeft: 0, clientWidth: wide, scrollWidth: whole, clientHeight: 40, get scrollLeft() { return x; }, set scrollLeft(v) { x = Math.max(0, Math.min(whole - wide, v)); }, firstElementChild: kids[0], lastElementChild: kids.at(-1), querySelector: () => kids[on], addEventListener: (_, f) => { e.go = f; }, classList: { toggle: (c, y) => (y ? cls.add(c) : cls.delete(c)) } };
+  return { e, fades: () => [...cls].sort().join(' '), seen: () => kids[on].offsetLeft >= x + (cls.has('on-l') && on ? 44 : 0) && kids[on].offsetLeft + kids[on].offsetWidth <= x + wide - (cls.has('on-r') && on < kids.length - 1 ? 44 : 0) };
+};
+test('the tabs of the shop: a strip fades only where a word is really cut, and the chosen one is never in the part that fades', async () => {
+  const { bring, edges5 } = await import('../web/src/bits.js'), SHELVES = [[12, 127], [127, 182], [182, 267], [267, 332]]; // measured at 640 by 360: only the empty space after «Monete» is out of the strip
+  for (const on of [0, 1, 2, 3]) { const s = strip(333, SHELVES, 346, on); bring(s.e); edges5(s.e); assert.equal(s.fades(), '', `nothing is cut, and nothing fades: ${on}`); assert.equal(s.e.scrollLeft, 0); }
+  for (const [on, ends] of [[0, 'on-r'], [1, 'on-r'], [2, 'on-l'], [3, 'on-l']]) { const s = strip(295, SHELVES, 346, on); bring(s.e); edges5(s.e); assert.equal(s.fades(), ends, `568 by 320: ${on}`); assert.ok(s.seen(), `the chosen one can be read whole: ${on}`); }
+  const h = strip(295, SHELVES, 346, 3, 40); bring(h.e); assert.equal(h.e.scrollLeft, 40, 'a finger had left it here, and he is in sight'); edges5(h.e); assert.equal(h.fades(), 'on-l', 'the last of them, whole, does not fade'); h.e.scrollLeft = 10; h.e.go(); assert.equal(h.fades(), 'on-r'); assert.doesNotThrow(() => { edges5(null); bring(null); bring({ querySelector: () => null }); });
+});
+test('what is said is true, and in words: old prices, a slow line, the copy of his data; nobody is announced once it is over', async () => {
+  const { Market } = await import('../web/src/market.js'), { Friend } = await import('../web/src/friend.js'), { Privacy } = await import('../web/src/privacy.js'), { RingApp } = await import('../web/src/app-ring.js'), M = T.online.market;
+  const shop = (list) => { let h = ''; const box = { querySelectorAll: () => [], querySelector: () => null }, root = { querySelector: (q) => (q === '.market' && h ? box : null), append() {} }; Object.assign(Object.create(Market.prototype), { ui: { root, set: (x) => { h = x; } }, at: { k: 'x' }, acc: { wallet: '', stop() {}, arm() {} }, _x: () => ['Vetrina', ''], still: () => '', spin() {}, bad: 'unreachable', list }).draw(); return h; };
+  assert.ok(shop(null).includes(M.stale) && !shop(null).includes(M.older)); assert.ok(shop({}).includes(M.older) && !shop({}).includes(M.stale), 'the prices are there under it: they are those of before');
+  const hud = { querySelector: () => ({}) }, chip = (rtt) => { const e = { parentNode: hud, dataset: {} }; Friend.prototype.tick.call({ s: { phase: 'fight', noted: Date.now() }, line: { rtt }, pingEl: e, app: { hud: { root: hud } }, keep() {}, note() {} }); return e; };
+  assert.equal(chip(0).hidden, true, 'a good line needs no word'); assert.equal(chip(0.05).hidden, true); for (const rtt of [0.12, 0.4]) { const e = chip(rtt); assert.equal(e.hidden, false); assert.match(e.textContent, /^Linea (molto )?lenta$/); }
+  let sheet = ''; await Privacy.prototype.export.call({ app: {}, account: async () => ({ talk: async () => ({ data: { gems: 3 } }) }), up: (h) => { sheet = h; } }); assert.ok(sheet.indexOf(T.privacy.exportedSay) > 0 && sheet.indexOf(T.privacy.exportedSay) < sheet.indexOf('&quot;gems&quot;'), 'what it is comes before it'); assert.ok(T.privacy.exportedSay.includes(M.code.copy), 'the button is called as it is written there');
+  const said = [], A = { ...RingApp, card: null, foe: ALL[0], me: { id: 'p_nino', name: 'Nino' }, career: { s: { fights: 3, rec: { w: 1, l: 0, d: 0, ko: 1 } } }, ui: { calls: (...x) => said.push(x[0]) }, over: false }; A.announce('p'); A.over = true; A.announce('f'); assert.deepEqual(said, ['a', '']);
+});

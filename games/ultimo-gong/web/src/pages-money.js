@@ -1,6 +1,6 @@
 // The shop of the career, with its four shelves, and the page of the rewards: methods of Ui, joined with those of pages-career.js. Every price is what career.price() says and every no what career.hinder() says; every reward is a line of career.claims(). Nothing here counts, and nothing here
 // has a number of its own.
-import { abt, boons, btn, coins, comma, does, edges5, FILM, gems, head, moveNums, perks, pieceRow, rare, sale, swatch, topIn, trade, wallet, wayOf, whole } from './bits.js';
+import { abt, boons, bring, btn, coins, comma, does, edges5, FILM, gems, head, moveNums, perks, pieceRow, rare, sale, swatch, topIn, trade, wallet, wayOf, whole } from './bits.js';
 import { BASE, GEAR, isFree, item, TABS } from './career.js';
 import { division, DIVISIONS, goals } from './divisions.js';
 import { ECO } from './economy.js';
@@ -35,7 +35,7 @@ export const MoneyPages = {
     const S = T.money.shelves, was = this.root.querySelector('.shop'), same = was?.dataset.slot === at, box0 = same ? was.querySelector('.scroll').scrollTop : 0, rolls = (k) => was?.querySelector(k)?.scrollLeft || 0, x1 = rolls('.shelves'), x2 = rolls('.tabs5');
     this.set(`<section class="screen pg train shop shop5" data-page="shop" data-shelf="${shelf}" data-slot="${at}">${head(T.menu.shop, 'hub', wallet(this.c.s))}<div class="air sight" aria-hidden="true"></div>
       <div class="desk"><div class="chips shelves">${SHELVES.map((k) => `<button data-a="shelf" data-v="${k}" class="${k === shelf ? 'on' : ''}" aria-pressed="${k === shelf}">${S[k]}</button>`).join('')}</div>${tabs}<div class="scroll">${list}</div></div>${foot ? `<div class="sheet7">${foot}</div>` : ''}</section>`);
-    const show = (q, x) => { const e = this.root.querySelector(q), o = e?.querySelector('.on'); if (!e) return; e.scrollLeft = x; if (o) { const l = o.offsetLeft - e.offsetLeft; if (l < e.scrollLeft || l + o.clientWidth > e.scrollLeft + e.clientWidth) e.scrollLeft = l - e.clientWidth / 2 + o.clientWidth / 2; } }; show('.shelves', x1); show('.tabs5', x2); edges5(this.root.querySelector('.shelves')); edges5(this.root.querySelector('.tabs5'));
+    const show = (q, x) => { const e = this.root.querySelector(q); if (!e) return; e.scrollLeft = x; bring(e); edges5(e); }; show('.shelves', x1); show('.tabs5', x2);
     const box = this.root.querySelector('.shop .scroll'), sel = box?.querySelector?.(on); if (!box) return; box.scrollTop = box0; if (sel) { const top = topIn(box, sel), h = sel.clientHeight; if (top < box.scrollTop || top + h > box.scrollTop + box.clientHeight) box.scrollTop = h > box.clientHeight * 0.7 ? top : whole(box, sel); }
   },
   /** A price of the career at the end of a line, with what its gems are worth in money where somebody takes any: a prize has no such figure, and is written by sale() alone. */

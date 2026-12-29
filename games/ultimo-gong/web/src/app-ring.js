@@ -74,9 +74,9 @@ export const RingApp = {
   tenth(m) { if (m.phase !== 'fight' || m.time > 10 || m.roundTime <= 20 || this.ten === m.round) return; this.ten = m.round; for (const at of [0, 0.16, 0.32]) this.sound.play('board', { v: 0.55, r: 0.8, at, room: 0.35 }); },
 
   // ---- they go up to the ring --------------------------------------------------------------------------------
-  /** who: 'p', 'f', or '' when there is no more to say. The words are these, no voice; never against another phone. */
+  /** who: 'p', 'f', or '' when there is no more to say, as when it is over already. The words are these, no voice; never against another phone. */
   announce(who) {
-    const c = this.card, f = this.foe, me = this.me, s = this.career.s, R = T.ring; if (c?.net) return; if (!who) return this.ui.calls('');
+    const c = this.card, f = this.foe, me = this.me, s = this.career.s, R = T.ring; if (c?.net) return; if (!who || this.over) return this.ui.calls('');
     if (who === 'p') return this.ui.calls('a', R.mine, me.name, me.online ? '' : me.key && me.key !== 'me' ? foe(me.key)?.record || '' : s.rec.w ? R.rec(s.rec.w, s.rec.ko) : s.fights ? '' : R.first);
     const d = !c?.free && !c?.season && bossOf(c, f) && divisionOf(c ? c.stop.id : f.id); this.ui.calls('b', R.his, `${f.first} ${f.last}`.trim() || f.nick, d ? T.division.bossFight(T.division.names[d.id][2]) : f.record || '', ...(this.grand && this.input.glass && (this.shows = (this.shows || 0) + 1) < 4 ? [T.skip] : [])); // a great evening lasts longer: the first few say that nobody has to wait
   },

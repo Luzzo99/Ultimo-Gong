@@ -1,6 +1,6 @@
 // The pages of the career beyond the ones of the main menu: methods of Ui, joined in ui.js beside those of pages.js. None has the name of a page that is there already (tests/seams.test.mjs).
 // The shop and the rewards are in pages-money.js, and come in from here. earned() is where a fight says what it has brought; road5 is a row of steps for anything that has a few of them.
-import { boons, btn, coins, edges, edges5, face, gems, head, picture, pieceRow, rankBadge, rare, swatch, tenBars, topIn, trade, whole } from './bits.js';
+import { boons, bring, btn, coins, edges, edges5, face, gems, head, picture, pieceRow, rankBadge, rare, swatch, tenBars, topIn, trade, whole } from './bits.js';
 import { BASE, GEAR, item, SLOTS, TABS, tabOf } from './career.js';
 import { read } from './life.js';
 import { division, DIVISIONS, goals } from './divisions.js';
@@ -110,7 +110,7 @@ export const CareerPages = {
     }
     this.set(`<section class="screen pg train bag5" data-page="bag" data-at="mybag" data-tab="${at}">${head(I.title, back, `<span class="count"><b>${mine.length}</b>${I.n(mine.length).replace(/^\d+ /, '')}</span>`)}<div class="air sight" aria-hidden="true"></div><div class="boons over" role="group" aria-label="${I.sum}">${sum || `<span class="boon none">${I.none}</span>`}</div>
       <div class="desk"><div class="chips">${chip('', I.all)}${Object.keys(TABS).map((k) => chip(k, L[k])).join('')}</div><div class="scroll">${list}</div>${foot}</div></section>`);
-    const box = this.root.querySelector('.bag5 .scroll'), on = this.root.querySelector('.bag5 .rw.on'), chips = this.root.querySelector('.bag5 .chips'); edges5(chips); if (chips) { const o = chips.querySelector('.on'); chips.scrollLeft = was ? chips0 : 0; if (o) { const l = o.offsetLeft - chips.offsetLeft; if (l < chips.scrollLeft || l + o.clientWidth > chips.scrollLeft + chips.clientWidth) chips.scrollLeft = l - chips.clientWidth / 2 + o.clientWidth / 2; } }
+    const box = this.root.querySelector('.bag5 .scroll'), on = this.root.querySelector('.bag5 .rw.on'), chips = this.root.querySelector('.bag5 .chips'); if (chips) { chips.scrollLeft = was ? chips0 : 0; bring(chips); edges5(chips); }
     if (box) { box.scrollTop = box0; if (on) { const t = topIn(box, on); if (t < box.scrollTop || t + on.clientHeight > box.scrollTop + box.clientHeight) box.scrollTop = whole(box, on); } }
   },
 };
