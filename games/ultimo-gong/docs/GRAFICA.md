@@ -370,14 +370,19 @@ Contro un amico non si ferma e non si aspetta niente: la pagina si riapre subito
 
 ### Che cosa conta come blocco
 
-Mentre giochi, ogni cinque secondi e a ogni cambio di scena la pagina lascia un segno sul telefono; quando se ne va come si deve lo toglie. Se alla riapertura il segno c'è ancora, qualcosa è andato storto.
+Mentre giochi, ogni cinque secondi e a ogni cambio di scena la pagina lascia un segno sul telefono; quando se ne va come si deve lo toglie. Se alla riapertura il segno c'è ancora, qualcosa è andato storto:
+o il gioco si è bloccato, o è stato chiuso in un modo che la pagina non ha potuto sentire. Un falso allarme toglierebbe grafica a chi non ha nessun problema. Per questo, nel dubbio, **la prima volta non succede
+niente**: si guarda se capita di nuovo.
 
-| Conta | Non conta |
-| --- | --- |
-| La scheda grafica che smette di disegnare mentre guardi | La stessa cosa dietro un'altra app, o nei primi tre secondi dopo il ritorno: gli iPhone lo fanno per abitudine. Appena aperto il gioco, la prima volta non conta; la seconda nello stesso minuto sì |
-| L'app che dice «la pagina di prima è sparita» ([PONTE.md](PONTE.md)) | Chiudere, ricaricare, andare alla schermata Home, una versione nuova, l'app dimenticata per un'ora |
-| Un segno rimasto mentre la scena si preparava, o nei suoi primi 20 secondi; con le immagini in forte ritardo; con la stessa scheda che si riapre entro 20 secondi | Un'altra scheda del gioco che è ancora aperta |
-| Fuori da iPhone e iPad, anche ogni altro segno rimasto | Su iPhone e iPad un segno rimasto e nient'altro: chi butta via l'app dall'elenco può farlo senza che la pagina lo senta. Finisce solo nel rapporto, «Chiuso senza saluto» |
+| Conta subito | Conta la seconda volta di seguito | Non conta |
+| --- | --- | --- |
+| La scheda grafica che smette di disegnare mentre guardi | Un segno rimasto mentre la scena si preparava. Se in quel momento la pagina è occupata, Chrome la chiude dopo mezzo secondo senza aspettare il saluto (visto) | La scheda grafica che smette dietro un'altra app, nei primi tre secondi dopo il ritorno, o quando un computer si risveglia. Appena aperto il gioco, la prima volta non conta; la seconda nello stesso minuto sì |
+| L'app che dice «la pagina di prima è sparita» ([PONTE.md](PONTE.md)) | Su iPhone, su un computer e nelle pagine aperte dentro un'altra app (Instagram, Facebook): un segno rimasto con l'immagine ferma da più di quattro secondi; oppure in un incontro, se le immagini erano in forte ritardo o se era cominciato da meno di 20 secondi | Chiudere, ricaricare, andare alla schermata Home, una versione nuova, l'app dimenticata per un'ora |
+| La stessa scheda che si riapre da sola entro 20 secondi, senza che la pagina di prima abbia salutato | All'apertura del gioco, sempre lì, serve la terza volta di seguito: con una rete lenta c'è chi si stanca e chiude | Su iPhone, su un computer e dentro un'altra app, un segno rimasto e nient'altro: chi butta via l'app dall'elenco, o chiude il browser intero, può farlo senza che la pagina lo senta. Finisce solo nel rapporto, «Chiuso senza saluto» |
+| Su Android, ogni altro segno rimasto: lì il browser avvisa la pagina prima di chiuderla | | La batteria quasi finita, dove il browser la dice. Un'altra scheda del gioco ancora aperta. Due finestre che perdono insieme l'immagine sono un blocco solo |
+
+«Di seguito» vuol dire senza che in mezzo quel tipo di scena abbia retto: bastano venti secondi, cinque sulla mappa, e per l'apertura vedere il titolo. Un telefono che si è già bloccato in quel tipo di
+scena non ha più il beneficio del dubbio, e lì conta subito.
 
 Nessuno sa **perché** un telefono si blocca, e il gioco non fa finta di saperlo: dice quello che ha visto. In **Impostazioni › Prova di fluidità** il rapporto elenca gli ultimi cinque blocchi (quando, in che
 scena, con che grafica, come se n'è accorto) e dice con che grafica sta disegnando adesso. È la cosa da copiare e mandare se succede.
