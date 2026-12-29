@@ -175,7 +175,8 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
     rifatto a chi vinceva la semifinale e poi si arrendeva, ogni sera.
   - Chi aveva già finito la carriera lo trova aperto e non perde niente. Il premio per una stagione vinta prima resta suo.
   - In tutti e otto, un torneo lasciato a metà è la prossima cosa da fare. Prima il pulsante della carriera poteva mandare a un'altra tappa, e chi
-    lo seguiva perdeva la finale.
+    lo seguiva perdeva la finale. Vale anche per «Tre di fila», la sfida speciale con tre avversari: nessuno la propone, ma una volta
+    cominciata il pulsante la porta avanti.
   - Sui telefoni più stretti, anche tenuti in orizzontale, i nomi lunghi non sono più tagliati: nei tabelloni, nelle divisioni, nella
     prima pagina e nella riga del prossimo incontro. In orizzontale si leggono fino in fondo anche i consigli di Ada prima di un incontro: i più
     lunghi finivano sotto il menu. E il nome del gioco, nella prima pagina, si vede intero: il menu ne copriva metà.
