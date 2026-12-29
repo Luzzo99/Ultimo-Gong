@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ALL, FOES } from '../web/src/roster.js';
+import { ALL, foe, FOES } from '../web/src/roster.js';
 import { DIVISIONS } from '../web/src/divisions.js';
 import { STOPS } from '../web/src/world.js';
 import { DRILLS, GEAR, Career, repair, VERSION } from '../web/src/career.js';
 import { MOVES, FINISHERS } from '../web/src/specials.js';
 import { PUNCH } from '../web/src/moves.js';
+import { Match, playerSpec } from '../web/src/sim.js';
 import { ECO } from '../web/src/economy.js';
 import { ACCOUNTS, SERVER } from '../web/src/netcfg.js';
 import { CODE, newCode } from '../web/src/net.js';
@@ -102,16 +103,25 @@ test('the answers that, wrong, get an app taken away do not change by mistake: n
 });
 
 // ---- the promotional film (tools/film.mjs): what it shows and what it says are tables, looked at here without a browser ----
+const Later = (async () => {}).constructor; // a function that waits, from its text
 test('the film: every cut falls on a step of the music, no shot is too short or too long, and both cuts last as long, and are as large, as the shops want', () => {
   assert.equal(FPS, 30); assert.equal(BEAT, 60 / +/lobby: \{ dq: (\d+)/.exec(read('web/src/lobbysound.js'))[1] / 2, 'the step of the hall'); assert.deepEqual(Object.keys(CUTS), ['wide', 'tall']); assert.deepEqual(CUTS.wide.size, [1920, 1080]); assert.deepEqual(CUTS.tall.size, [1080, 1920]); assert.deepEqual(CUTS.tall.trim, [886, 1920]);
   for (const [cut, C] of Object.entries(CUTS)) {
     const P = plan(cut), sec = at(END) / FPS; assert.deepEqual(C.view.map((x) => x * C.scale), C.size, 'a dot of the film is a dot of the screen'); assert.ok(sec >= 25 && sec <= 30, `${cut}: ${sec} s`); assert.equal(P[0].from, 0); assert.equal(new Set(P.map((S) => S.id)).size, P.length);
-    for (const [i, S] of P.entries()) { assert.equal(S.from + S.n, P[i + 1]?.from ?? at(END), `${S.id}: the next one begins where it ends`); assert.equal(S.beat % 1, 0, S.id); assert.ok(S.n / FPS >= 0.8 && S.n / FPS <= 3, `${S.id}: ${(S.n / FPS).toFixed(2)} s`); for (const b of S.lands || []) assert.ok(b >= 0 && b <= S.to - S.beat, `${S.id}: a blow outside of it`); for (const [t, what] of S.acts || []) { assert.ok(t >= -(S.lead ?? 0.6) && t < S.n / FPS, `${S.id}: ${what}`); new Function('g', 'm', 't', what); for (const [, type] of what.matchAll(/unch\((?:m\.f, )?'(\w+)', '[LR]'/g)) assert.ok(PUNCH[type], `${S.id}: there is no punch called ${type}`); } }
+    for (const [i, S] of P.entries()) { assert.equal(S.from + S.n, P[i + 1]?.from ?? at(END), `${S.id}: the next one begins where it ends`); assert.equal(S.beat % 1, 0, S.id); assert.ok(S.n / FPS >= 0.8 && S.n / FPS <= 3, `${S.id}: ${(S.n / FPS).toFixed(2)} s`); for (const b of S.lands || []) assert.ok(b >= 0 && b <= S.to - S.beat, `${S.id}: a blow outside of it`); for (const [b, ev] of S.sees || []) assert.ok(b >= 0 && b <= S.to - S.beat && ev, `${S.id}: ${ev} outside of it`); if (S.then) new Later('g', 'm', S.then); for (const [t, what] of S.acts || []) { assert.ok(t >= -(S.lead ?? 0.6) && t < S.n / FPS, `${S.id}: ${what}`); new Function('g', 'm', 't', what); for (const [, type] of what.matchAll(/unch\((?:m\.f, )?'(\w+)', '[LR]'/g)) assert.ok(PUNCH[type], `${S.id}: there is no punch called ${type}`); } }
     assert.ok((P[0].lands || [])[0] * BEAT < 2 && P[0].fight, 'it begins with a blow, not with a logo'); assert.equal(P.at(-1).id, 'logo'); assert.ok(P.at(-1).n / FPS > 2);
   }
   const where = SHOTS.map((S) => S.fight || S.night).filter(Boolean); for (const id of where) assert.ok(STOPS.some((p) => p.id === id) || FOES.some((f) => f.id === id), `${id}: nobody fights there`); assert.ok(new Set(where).size >= 4, 'different boxers and halls');
   for (const S of SHOTS) { if (S.drill) { const [k, l] = S.drill.split(':'); assert.ok(DRILLS.includes(k) && +l <= new Career({ read: () => structuredClone({ ...CAREER, ...S.save }), write() {} }).top(k), `${S.drill}: this career may not choose it`); } const set = { ...CAREER.set, ...S.save?.set }; assert.notEqual(set.blood, true, 'the blood is off, as in the apps'); assert.equal(set.quality, 2, 'the best picture that the game has'); }
   assert.ok(MUSIC.from < 2 && MUSIC.from + (MUSIC.last * BEAT) / 3 < at(END) / FPS - 2, 'the last chord has the time to die away');
+});
+test('the film: he goes down, and what the fingers do is enough: he gets up at eight, on the step where the film has it', () => {
+  for (const cut of Object.keys(CUTS)) {
+    const S = plan(cut).find((x) => x.id === 'count'), lead = Math.round(S.lead * FPS), A = S.acts.map(([t, f]) => [t, new Function('g', 'm', 't', f)]), up = [], m = new Match({ player: playerSpec({ power: 3, speed: 3, wind: 3, chin: 3 }), foe: foe('baobab'), seed: 5 });
+    m.start(); m.phase = 'fight'; m.knockdown(m.p, { type: 'straight', side: 'L', power: 1 }, false); while (m.count.n < 6) m.step(); m.drain();
+    for (let i = 1; i <= (lead + S.n) * 2; i++) { const t = i / 60 - lead / FPS; while (A.length && A[0][0] <= t + 1e-6) A.shift()[1](null, m, t); m.step(); m.step(); for (const e of m.drain()) if (e.ev === 'getup') up.push([e.n, Math.ceil(i / 2) - 1 - lead]); }
+    assert.equal(up.length, 1, `${cut}: he stays there, with ${m.count?.fill.toFixed(2)} of what it takes`); assert.equal(up[0][0], 8, cut); assert.ok(Math.abs(up[0][1] - (at(S.beat + S.sees[0][0]) - S.from)) <= 1, `${cut}: on picture ${up[0][1]}`);
+  }
 });
 test('the film: its words are the same in the two languages, short, never two at a time, and every number is counted from the code', () => {
   assert.deepEqual(Object.keys(LINES), LANGS); for (const [i, q] of CARDS.entries()) { assert.ok((at(q.to) - at(q.from)) / FPS >= 0.75, `${q.id}: nobody has the time to read it`); assert.ok(q.to <= END && q.from >= (CARDS[i - 1]?.to ?? 0), `${q.id}: over another one`); }

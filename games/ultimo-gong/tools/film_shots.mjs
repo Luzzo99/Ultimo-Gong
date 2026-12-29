@@ -24,6 +24,14 @@ const slip = (b) => [[on(b) - 0.83, "m.throwPunch(m.f, 'straight', 'R', { tell: 
 const WELL = "const D = g.gym.game, n = D && D.next; if (n && n.at !== D.__at && D.t >= n.at) { D.__at = n.at; g.gym.command({ k: 'punch', type: n.type, side: n.side === 'A' ? 'L' : n.side }); }";
 /** The moment of an exercise from which, lead seconds later, one of its notes is there on the first picture. late: seconds from the order to when it is seen; which: what is asked of that note. */
 const note = (late, which = 'true', lead = 0.6) => `() => { const D = window.gong.gym.game, n = D?.next; return !!n && D.t > 3 && (${which}) && n.at - D.t <= ${(lead - late + 1 / 120).toFixed(4)}; }`, HOOK = "n.j === 0 && n.type === 'hook' && n.side === 'L'"; // a series that begins with the left hook: it lands on the side that is seen
+/** He goes down, and the count comes to six: again and again, until the camera of the count sees his face, and not the back of the one who waits. How a body falls is never the same twice. */
+const lies = async (g, m, type, side) => {
+  for (let i = 0; i < 9; i++) {
+    m.p.downs = m.p.downsRound = 0; m.knockdown(m.p, { type, side, power: 1 }, false); while (m.count.n < 6) await window.__run(1 / 60);
+    const C = g.bout.eye.cam, R = g.bout.A.rig, h = R.p.head, to = C.position.clone().sub(h), x = h.clone().project(C).x, face = to.clone().set(0, 0, 1).applyQuaternion(R.q.head).dot(to) / to.length(); if (face > 0.45 && Math.abs(x) < 0.72 && to.length() < C.position.distanceTo(g.bout.B.rig.p.head)) return;
+    while (m.phase === 'count') { if (!m.count.up) { m.tap('L'); m.tap('R'); } await window.__run(1 / 60); } m.stand(1.12); await window.__run(1 + i * 0.13);
+  }
+};
 /** A piece put on from the page of his things. */
 const wear = (b, tab, id) => [on(b), `g.ownBag('${tab}', '${id}'); g.do('wear', '${id}', document.querySelector('.bag5 [data-a="wear"]') || document.querySelector('.bag5 button'));`];
 const set = (o) => ({ set: { ...CAREER.set, ...o } });
@@ -37,7 +45,7 @@ const LAST = { fight: 'mo-massimi', ring: { round: 3, time: 18, p: 0.46, f: 0.2,
 
 /** One after the other. id; to: the step on which it ends; what is done to get there: fight (a stop of the map, or somebody of the roster) with ring (how it stands), night (the same, but only up to the entrance), drill (an exercise), page, hall (a view of the hall and what is done there),
  *  then more of it (then: something done at once; until: what is waited for; run: seconds); acts: [second, what]; every: at every step of the clock; lead: seconds that are played before it begins and not shown; tail: for how long it is still heard under the next one; gain: decibels;
- *  save: what is different in the career; css: what is not shown; lands: the steps of the shot on which a blow has to land; tall: what is different in the tall one. */
+ *  save: what is different in the career; css: what is not shown; lands: the steps of the shot on which a blow has to land; sees: [step, what else has to happen there]; tall: what is different in the tall one. */
 export const SHOTS = [
   { id: 'hook', to: 4, fight: 'specchio', ring: { round: 2, time: 41, p: 0.78, f: 0.55, grit: 20 }, save: set({ cam: 3, camZoom: 1, camTurn: 20, camRise: -0.6 }), acts: [...slip(1), punch(1, 'hook', 'R'), punch(2, 'straight', 'L'), punch(2.6, 'straight', 'R'), punch(3.5, 'hook', 'L')], lands: [1, 2, 2.6, 3.5], tall: { save: set({ cam: 3, camZoom: 0.3, camTurn: 20, camRise: -0.6 }) } },
   { id: 'dawn', to: 8, drill: 'run:1', run: 0.5, lead: 4, every: WELL, save: POOR, css: BARE },
@@ -47,11 +55,11 @@ export const SHOTS = [
   { id: 'map', to: 18, gain: -4, page: ['map'], then: "window.__Z = (await import('/src/world.js')).ZONES;", run: 1, save: far('mondo'), lead: 1.7, acts: [[on(0) - 1.5, "g.map({ zone: 'mondo', news: window.__Z.filter((z) => ['europa', 'messico', 'usa', 'medio', 'asia', 'resto'].includes(z.id)) })"], ...[0.2, 1, 2, 3].map((b) => [on(b), 'g.atlas.hurry = true;'])] },
   { id: 'europe', to: 20, fight: 'eu-bout', ring: { round: 1, time: 52, p: 0.9, f: 0.7, grit: 30, d: 1 }, save: { ...far('europa'), ...set({ cam: 0, camZoom: 0.7 }) }, css: BARS, acts: [punch(0.5, 'hook', 'L'), punch(1.5, 'straight', 'R')], lands: [0.5, 1.5] },
   { id: 'special', to: 23, fight: 'me-title', ring: { round: 2, time: 41, p: 0.78, f: 0.55, grit: 70 }, save: { ...far('messico', 'me-bout', 'me-cup'), ...set({ cam: 3, camZoom: 0.8, camTurn: -15, camRise: -0.4 }) }, css: BARE, lead: 1.4, acts: [punch(-1.8, 'straight', 'L'), punch(-1.2, 'straight', 'R'), punch(-0.5, 'hook', 'L'), [on(2) - 0.92, 'm.special()']], lands: [0.5, 1, 2], tall: { css: '', save: { ...far('messico', 'me-bout', 'me-cup'), ...set({ cam: 3, camZoom: 0.3, camTurn: 5, camRise: -0.9 }) } } },
-  { id: 'gear', to: 25, page: ['bag', 'gloves'], run: 1, save: { ...GREAT, gear: CAREER.gear }, acts: [wear(0, 'gloves', 'g_mondo'), wear(0.7, 'shorts', 't_velluto'), wear(1.35, 'boots', 'b_scena')] },
+  { id: 'gear', to: 25, gain: -4, page: ['bag', 'gloves'], run: 1, save: { ...GREAT, gear: CAREER.gear }, acts: [wear(0, 'gloves', 'g_mondo'), wear(0.7, 'shorts', 't_velluto'), wear(1.35, 'boots', 'b_scena')] },
   { id: 'walk', to: 27, night: 'mo-massimi', save: GREAT, lead: 5.85 },
   { id: 'rival', to: 29, night: 'mo-massimi', save: GREAT, lead: 8.3 },
   { id: 'down', to: 32, fight: 'mo-massimi', ring: { round: 2, time: 33, p: 0.12, f: 0.6 }, save: GREAT, css: BARS, acts: [[on(0), "m.emit('bell', { round: m.round, start: true })"], [on(0.5) - 0.6, "m.throwPunch(m.f, 'hook', 'L', { tell: 0.6, dmg: 3 })"]], lands: [0.5] },
-  { id: 'count', to: 37, fight: 'mo-massimi', ring: { round: 2, time: 33, p: 0.12, f: 0.6 }, save: GREAT, then: "m.knockdown(m.p, { type: 'hook', side: 'L', power: 1 }, false);", until: '() => window.gong.bout.match.count?.n >= 6', lead: 1.25, acts: Array.from({ length: 14 }, (_, i) => [on(2) - (13 - i) * 0.072, `m.tap('${'LR'[i % 2]}')`]) },
+  { id: 'count', to: 37, fight: 'mo-massimi', ring: { round: 2, time: 33, p: 0.12, f: 0.6 }, save: GREAT, then: `await (${lies})(g, m, 'straight', 'L');`, lead: 1.25, acts: Array.from({ length: 15 }, (_, i) => [on(2) - (14 - i) * 0.072, `m.tap('${'LR'[i % 2]}')`]), sees: [[2, 'getup']], tall: { then: `await (${lies})(g, m, 'body', 'L');` } },
   { id: 'finisher', to: 42, ...LAST, lead: 1, acts: [[on(5) - 3.1, 'm.f.stun = 1.4; m.special();']] },
   { id: 'fall', to: 45, ...LAST, lead: 11 / 3, acts: [[on(0) - 3.1, 'm.f.stun = 1.4; m.special();']], lands: [0] },
   { id: 'winner', to: 47, ...LAST, then: "m.knockdown(m.f, { type: 'hook', side: 'R', power: 1 }, true, 9);", run: 3, lead: 1.6, acts: [[-1.55, "m.finish('p', 'KO')"]] },
