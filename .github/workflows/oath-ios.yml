@@ -22,7 +22,7 @@ permissions:
 
 concurrency:
   group: oath-ios-${{ inputs.mac || 'push' }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false # a free Mac is rare and its work takes hours: it finishes what it has begun, and of those that wait only the newest stays
 
 defaults:
   run:
@@ -95,7 +95,7 @@ jobs:
       - name: What the packages inside the app say of their licences
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         continue-on-error: true
-        timeout-minutes: 6
+        timeout-minutes: 4
         run: |
           node tools/app_licences.mjs ios "$RUNNER_TEMP/packages" "$RUNNER_TEMP/out/build.log" "$RUNNER_TEMP/build/Build/Products" "$RUNNER_TEMP/out" || true
           if [ ! -s "$RUNNER_TEMP/out/licences-notices.txt" ]; then echo "::warning title=Libraries in the app for iPhone%2C not read::tools/app_licences.mjs has written nothing"; fi
@@ -109,6 +109,17 @@ jobs:
         continue-on-error: true
         timeout-minutes: 1
         run: sed -n 21,30p "$RUNNER_TEMP/out/licences-notices.txt" 2> /dev/null || true
+      # And the same thing whole leaves this Mac at once: when one is taken away before its end, GitHub shows none of its notices. With this name the job that puts the photographs in a private draft takes it too.
+      - name: What the packages say, sent away whole
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          name: oath-ios-${{ matrix.mac }}-licences
+          path: ${{ runner.temp }}/out/licences-record.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Unit tests, with a pretended App Store
         timeout-minutes: 24
@@ -158,7 +169,10 @@ jobs:
       - name: The pretended iPhone plays
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         timeout-minutes: 54
-        run: bash ios/ci/outside.sh play PlayTests/testPlays 52
+        run: |
+          bash ios/ci/outside.sh play PlayTests/testPlays 52 || bad=$?
+          bash ios/ci/outside.sh off || true # what comes next has to do with the Mac alone: with one of them on, still drawing, once even the pictures could not be sent
+          exit ${bad:-0}
 
       # What has been photographed leaves this Mac now, before the long steps: once it was taken away from us while it was sending the pictures, and nothing was left of an hour and a quarter. The end sends everything again, and the pictures are then taken from there.
       - name: The photographs so far
@@ -182,7 +196,7 @@ jobs:
         timeout-minutes: 39
         run: |
           out="$RUNNER_TEMP/out"; ones=ca-app-pub-1111111111111111; id=it.prova.oath; mkdir -p "$out/pictures/made-up"
-          if [ -e "$RUNNER_TEMP/unsure" ]; then bash ios/ci/outside.sh off || true; fi # the last test has left a simulator that is not to be trusted: it is switched on again further down
+          bash ios/ci/outside.sh off || true # it is switched on again further down, when there is something to put in it: one that has worked for long does not do all that it is asked for
           xcodebuild build $PROJECT -configuration Release -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/made-up" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
             CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=1111111111 ONLY_ACTIVE_ARCH=YES "OATH_BUNDLE_ID=$id" "OATH_ADMOB_APP=$ones~1111111111" "OATH_AD_INTER=$ones/1111111111" "OATH_AD_REWARD=$ones/1111111111" OATH_AD_BANNER= \
             2>&1 | tee "$out/made-up.log" | xcbeautify --quiet || bash ios/ci/notes.sh made-up

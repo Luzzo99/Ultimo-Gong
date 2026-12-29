@@ -1,9 +1,9 @@
 // What two people who have looked at it from near have seen, and must not be seen again: hips that hop, an eye that flies through the winner, a picture between two cuts, two faces that look the same way, black skins
 // under one lamp, pads in the corner. The real bout in a hall made of nothing, as in entrance.test.mjs.
 import './three.mjs';
-import test from 'node:test'; import assert from 'node:assert/strict';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { body } from './shadow.mjs';
-const THREE = await import('three'), src = (f) => import('../web/src/' + f), { Animator } = await src('anim.js'), { Bout, Eye } = await src('bout.js'), { foe } = await src('roster.js'), { Steps } = await src('acts.js'), { Arena } = await src('arena.js'), { Beams, Boards } = await src('venue.js'), { LOOKS } = await src('looks.js'); await (await src('more.js')).bring();
+const THREE = await import('three'), src = (f) => import('../web/src/' + f), { Animator } = await src('anim.js'), { Bout, Eye } = await src('bout.js'), { foe } = await src('roster.js'), { Steps } = await src('acts.js'), { Arena, ARENAS } = await src('arena.js'), { Crowd } = await src('crowd.js'), { Kit } = await src('kit.js'), { Beams, Boards } = await src('venue.js'), { LOOKS } = await src('looks.js'); await (await src('more.js')).bring();
 const SOUTH = new Set(['specchio', 'nodo']), LOOK = { gloves: { main: '#cc2211' } }, DT = 1 / 60, V = THREE.Vector3, v = new V(), quiet = () => {}, trail = () => ({ h: [], u: { uC: { value: new THREE.Color() } } });
 const fx = new Proxy({ trails: Object.fromEntries(['pL', 'pR', 'fL', 'fR'].map((k) => [k, trail()])) }, { get: (o, k) => (k in o ? o[k] : k === 'cards' || k === 'drops' ? { put() {}, burst() {}, sign() {} } : quiet) });
 const rgb = (id) => { const s = (LOOKS[id] || LOOKS.p_nino).skin; return new V(...[1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255)); }, back = (s) => 0.2126 * s.x ** 2.2 + 0.7152 * s.y ** 2.2 + 0.0722 * s.z ** 2.2; // how much light a skin gives back
@@ -101,4 +101,36 @@ test('a finishing move on a wide screen: neither head goes under the two life ba
 
 test('in the corner she has her hands in bandages; the gym has its trainer back with the pads on', async () => {
   const asked = [], C = Object.assign(man('ada'), { hands(k) { asked.push(k); return this; } }), b = bout('p_nino', 'notaio', { C }); b.warm()(); assert.equal(asked.at(-1), 'wraps', 'before the bell'); b.host = null; b.fx = Object.assign(Object.create(fx), { dispose() {} }); b.lent = true; b.dispose(); assert.equal(asked.at(-1), 'gloves');
+});
+
+test('on the way down whoever covers a piece of the ring is a dark shape, because he has his back to us; whoever is on the other side has his face, and from inside the ring everybody has', () => {
+  const rule = readFileSync(new URL('../web/src/crowd.js', import.meta.url), 'utf8').match(/vOn = clamp\(uOn \+ iPos\.z, 0\.0, 1\.0\) \* ([^;]+);/)[1].replace(/\b(to|iPos)\.xz/g, '$1');
+  const lit = new Function('to, iPos', `const dot = (a, b) => a[0] * b[0] + a[1] * b[1], length = (a) => Math.hypot(...a), smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; return ${rule};`);
+  const H = ARENAS.mercato, C = new Crowd(null, { ...H.crowd, wash: H.wash }); H.fill(C);
+  for (const [w, h] of [[390, 844], [320, 568], [844, 390], [820, 1180]]) for (const big of [false, true]) {
+    const b = bout('p_nino', 'volpe', { w, h }), dark = new Set(); b.warm()(); b.intro(quiet, big); run(b, b.show.ready, () => {
+      const E = b.eye.cam.position, inside = Math.max(Math.abs(E.x), Math.abs(E.z)) < 3; for (const q of C.at) {
+        const [x, , z] = q, X = x - E.x, Z = z - E.z, D = Math.hypot(X, Z), v = lit([-X / D, -Z / D], [x, z]), before = -(x * X + z * Z) / D, aside = Math.abs(x * Z - z * X) / D, at = `${w}x${h}, ${big ? 'a great evening' : 'an evening'}, ${b.t.toFixed(2)} s, at ${x.toFixed(1)}, ${z.toFixed(1)}`;
+        if (before > 0 && aside < 2.5) { dark.add(q); assert.ok(v < 0.101, `his face is seen, ${at}: ${v}`); } else if (inside || x * E.x + z * E.z < 0) assert.equal(v, 1, `he has no face, ${at}`); } });
+    assert.ok(big ? !dark.size : dark.size > 3, `${w}x${h}: ${dark.size} people`);
+  }
+});
+
+test('in no hall does anything stand before the lens on its way down: no column between it and the ring, and a lamp nearer than two metres or a flag nearer than three only touches an edge of the picture', () => {
+  const none = new Proxy(function () {}, { get: (o, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'length' ? 0 : none), set: () => true, apply: () => none, construct: () => none }), eyes = [], page = globalThis.document, q = new THREE.Vector4(), ray = new THREE.Ray(), hit = new V(); let halls = 0, cloth = 0;
+  for (const [w, h] of [[390, 844], [320, 568], [820, 1180], [768, 1024], [673, 841], [1000, 1000], [1000, 820], [1024, 768], [1180, 820], [844, 390], [932, 430]]) {
+    const b = bout('p_nino', 'volpe', { w, h }); b.warm()(); b.intro(quiet); run(b, 3, (o, i) => {
+      if (i % 5) return; const c = b.eye.cam, see = []; c.updateMatrixWorld(); const p = c.position.clone(), m = new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); if (!(i % 10)) for (const u of [...[-3, 0, 3].flatMap((x) => [-3, 0, 3].map((z) => new V(x, 0.02, z))), ...[b.A, b.B].map((f) => f.rig.anchor.head.clone())]) { q.set(u.x, u.y, u.z, 1).applyMatrix4(m); if (q.w > 0 && Math.abs(q.x) < q.w && Math.abs(q.y) < q.w) see.push([u, new THREE.Box3().setFromPoints([p, u])]); }
+      eyes.push({ at: `${w}x${h}, ${b.t.toFixed(2)} s`, p, m, see }); });
+  }
+  for (const [id, A] of Object.entries(ARENAS)) {
+    if (!A.side) continue; const kit = new Kit(), L = [], walls = [], hung = (m) => { const a = m.geometry?.attributes, p = a?.sway && a.position; if (p) for (let i = 0; i < p.count; i++) L.push([p.getX(i), p.getY(i), p.getZ(i), 3, 'flag']); return m; }; globalThis.document = { createElement: () => ({ getContext: () => none }) }; try { A.build(kit, hung, A.paint); } finally { globalThis.document = page; }
+    const { P, G, I } = kit; cloth += L.length; for (let i = 0; i < G.length; i++) if (G[i]) L.push([P[i * 3], P[i * 3 + 1], P[i * 3 + 2], 2, 'lamp']); halls++;
+    for (let i = 0; i < I.length; i += 3) { const T = [0, 1, 2].map((j) => new V().fromArray(P, I[i + j] * 3)), out = T.map((t) => Math.max(Math.abs(t.x), Math.abs(t.z))), top = Math.max(...T.map((t) => t.y)); if (top > 0.3 && Math.min(...out) < 10 && (top > 2 || Math.max(...out) > 3.7)) walls.push([T, new THREE.Box3().setFromPoints(T)]); } // all that is not the ring, nor so far that it can only be behind
+    for (const { at, p, m, see } of eyes) {
+      for (const [x, y, z, near, what] of L) { if (Math.hypot(x - p.x, y - p.y, z - p.z) > near) continue; q.set(x, y, z, 1).applyMatrix4(m); assert.ok(q.w < 0 || Math.abs(q.x) > q.w || Math.abs(q.y) > q.w || Math.max(Math.abs(q.x), Math.abs(q.y)) > 0.66 * q.w, `${id}, ${at}: a ${what} at ${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)} hides the ring`); }
+      const hid = see.filter(([u, box]) => { ray.set(p, v.subVectors(u, p).normalize()); const far = p.distanceTo(u) - 0.2; return walls.some(([T, B]) => box.intersectsBox(B) && ray.intersectTriangle(...T, false, hit) && hit.distanceTo(p) < far); }); assert.ok(!hid.length, `${id}, ${at}: something hides ${hid.length} of ${see.length} points of the ring`);
+    }
+  }
+  assert.ok(halls > 14, `${halls} halls`); assert.ok(cloth > 1000, `${cloth} corners of flags`);
 });

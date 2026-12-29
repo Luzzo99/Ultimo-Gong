@@ -231,7 +231,8 @@ export class Crowd {
           float own = fract(iSeed.z * 37.0 + iSeed.w * 11.0), lean = sin(t * 0.8) * 0.05 * (0.4 + e) + (own - 0.5) * 0.11;
           vec3 p = iPos.xyz + rt * (q.x * ${W.toFixed(2)} + lean * q.y) * iPos.w + vec3(0.0, (q.y * ${H.toFixed(2)} - 0.12 - ${SOLE.toFixed(2)}) * iPos.w + jump, 0.0);
           vLoc = at; vUv = (vec2(iSeed.x, row) + vec2(0.01) + at * 0.98) / vec2(${COLS}.0, ${ROWS}.0);
-          vShirt = iShirt; vSkin = iSkin; vOn = clamp(uOn + iPos.z, 0.0, 1.0); vK = 0.75 + 0.5 * iSeed.w;
+          vShirt = iShirt; vSkin = iSkin; vK = 0.75 + 0.5 * iSeed.w;
+          vOn = clamp(uOn + iPos.z, 0.0, 1.0) * (1.0 - 0.9 * smoothstep(0.0, 0.35, dot(to.xz, iPos.xz) / length(iPos.xz))); // whoever stands between the lens and the ring looks at the ring: we see a dark shape from behind, and not his face
           #ifdef HEADS
           vH = step(iSeed.y, 1.0) * step(fract(iSeed.y * 7.3 + iSeed.z), uShare) * (0.5 + 0.5 * iSeed.w);
           #endif

@@ -159,7 +159,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   `tools/store_shots.mjs` fa da solo le immagini con una carriera preparata e ne controlla le misure: quelle vere si fanno sulla versione
   finale, e nel progetto oggi non ce n'è nessuna. Accanto scrive da quale versione del gioco vengono, e `tools/ready.mjs` avvisa se non è più quella. L'icona da 512 punti a 32 bit esce da `tools/build_icons.py`.
 - **Crediti e licenze**: pagina nuova nelle Impostazioni, con il testo intero delle licenze che lo chiedono; dentro un'app ci sono anche
-  le sue librerie, per ora solo il nome: quando costruiscono un'app, le macchine di GitHub leggono la licenza di ognuna e la dicono, e
+  le sue librerie, per Android ognuna con la sua licenza e per iPhone ancora solo il nome: quando costruiscono un'app, le macchine di GitHub leggono la licenza di ognuna e la dicono, e
   `tools/app_licences.mjs` la porta nella pagina. La prima risposta vera è del 29 dicembre, per Android: 123 librerie, e a nessuna manca la
   licenza. Il mappamondo non portava la nota del suo autore: ora sì. Quello che da qui non si può provare è in
   fondo a [CREDITS.md](../CREDITS.md). Due punti di quell'elenco sono chiusi. Le due immagini delle sale della Vetrina sono fotografie del gioco,
@@ -175,10 +175,11 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
     rifatto a chi vinceva la semifinale e poi si arrendeva, ogni sera.
   - Chi aveva già finito la carriera lo trova aperto e non perde niente. Il premio per una stagione vinta prima resta suo.
   - In tutti e otto, un torneo lasciato a metà è la prossima cosa da fare. Prima il pulsante della carriera poteva mandare a un'altra tappa, e chi
-    lo seguiva perdeva la finale.
+    lo seguiva perdeva la finale. Vale anche per «Tre di fila», la sfida speciale con tre avversari: nessuno la propone, ma una volta
+    cominciata il pulsante la porta avanti.
   - Sui telefoni più stretti, anche tenuti in orizzontale, i nomi lunghi non sono più tagliati: nei tabelloni, nelle divisioni, nella
     prima pagina e nella riga del prossimo incontro. In orizzontale si leggono fino in fondo anche i consigli di Ada prima di un incontro: i più
-    lunghi finivano sotto il menu.
+    lunghi finivano sotto il menu. E il nome del gioco, nella prima pagina, si vede intero: il menu ne copriva metà.
   - Prove: `tests/lastcup.test.mjs`, e per le misure delle pagine `tests/pages.test.mjs`. Vedi [fase 8](FASE-8.md#lultimo-torneo).
 - **Telefoni Android veri, prestati da Google**: la copia di prova per Android sa giocare da sola quando glielo chiede Firebase Test Lab, per avere finalmente immagini al
   secondo, memoria, tempi di apertura e temperatura su telefoni di forza diversa (capitolo 18 del tuo documento). Tre prove: un incontro, la sala
@@ -225,10 +226,19 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 
 ## Provato
 
-- 1485 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
-- `.github/workflows/oath-tests.yml` farà girare le stesse prove su una macchina pulita di GitHub, a ogni push sul ramo di lavoro. Lì non è ancora mai partito. L'abbiamo provato qui, su
-  un'imitazione: una copia nuova con un solo commit, un utente senza privilegi, la sua cartella vuota, niente rete durante le prove. 87 file, tutte le prove passate, nessuna saltata.
-- Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
+- 1540 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- Le stesse prove girano su una macchina pulita di GitHub a ogni invio sul ramo di lavoro (`.github/workflows/oath-tests.yml`): la prima volta il 29 dicembre, sempre
+  riuscite. Prima ancora, qui, su un'imitazione: una copia nuova, un utente senza privilegi, niente rete.
+- **Tre carriere intere**, dal primo giorno all'ultimo incontro, giocate da un giocatore automatico sulle macchine di GitHub (`tests/whole.mjs`,
+  `.github/workflows/oath-whole.yml`): in verticale, in orizzontale e nel motore di Safari. 95 incontri ciascuna, 95 vinti, 13 palazzetti, 62 avversari, nessun
+  errore del gioco. Il gioco è stato chiuso e riaperto ogni venti incontri, e due volte nel mezzo di un incontro. La memoria non cresce da un incontro all'altro.
+  Una è andata avanti fino ad aver vinto tutti gli 82 incontri diversi che ci sono. Chi gioca è un programma bravo: non dice niente su quanto è difficile.
+- **Tutte le pagine aperte e toccate a sei misure di schermo**, dal telefono più piccolo al tablet, e in due anche nel motore di Safari
+  (`.github/workflows/oath-look.yml`). Le dita sono simulate dal browser. Ha trovato difetti veri sui telefoni più piccoli girati di traverso: dalla carriera non si
+  arrivava alle divisioni, le ricompense e una riga del negozio uscivano dal vetro. Corretti.
+- **Tornare indietro**: una carriera nuova con 79 incontri, 31 oggetti e 1105 gemme, aperta con la versione che era sul sito il 28 dicembre, due incontri giocati lì,
+  e di nuovo in questa: al suo posto c'era tutto. Con la versione di prima non si vedono le tappe, le gemme e gli oggetti nuovi, ma non si perdono.
+- Prima di unire la grafica nuova: pezzi di carriera giocati da un giocatore automatico, con i tocchi del browser, in Chromium (390x844 e 844x390): carriera
   nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
   chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel
   motore di Safari su Linux, con tocchi simulati. Le gemme della rialzata erano state messe in borsa dalla prova. Mai su un telefono vero.
@@ -240,15 +250,15 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   Un incontro dal vivo contro un secondo telefono finto, fino al KO: della carriera non compare e non cambia niente.
 - Dopo le correzioni dei due controlli e l'unione con le parti di prima, in Chromium, in verticale, in orizzontale e su uno schermo piccolo (320x568): le Monete che
   arrivano sulla prima pagina, e due telefoni finti con la linea che cade, le note, le pagine aperte, le parole dei colpi e il telefono girato. La linea che cade
-  proprio mentre uno si rialza, cade, è contato fino a dieci o finisce l'angolo, e la pagina ricaricata durante il conto, sono provate col ring vero, senza
-  disegnarlo. Mai con due telefoni veri.
+  proprio mentre uno si rialza, o quando comincia o finisce l'angolo, è provata anche lì, in verticale; e così chi va giù con la linea caduta e ritrova il suo conto.
+  Il conto fino a dieci e la pagina ricaricata durante il conto sono provati col ring vero, senza disegnarlo. Mai con due telefoni veri.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
 - I pulsanti del gioco premuti da prove automatiche in Chrome (711 pressioni, in verticale e in orizzontale): nessun errore.
 - Passaggio dalla versione precedente a questa e uso senza rete dell'equipaggiamento: carriera conservata.
 - Pagine nuove, percorso di carriera, schede, esperienza, i quattro allenamenti nuovi e l'equipaggiamento nel motore di
   Safari (non su un iPhone vero).
-- Android e PC: solo avvio e combattimento, con dispositivi simulati.
+- Android: l'app intera su telefoni simulati (vedi [Android](../android/README.md)). PC: solo avvio e combattimento.
 
 ## Ultimi ritocchi alla grafica, 28 dicembre 2026 (online)
 
@@ -361,6 +371,10 @@ Un controllo fatto con due pagine vere e con un telefono modificato ha trovato d
 (`tests/caught.test.mjs` è nuova):
 
 - quello che si dice mentre la linea è giù (rivincita, scelta all'angolo, ring pronto) non va più perso, e chi torna vede lo stesso momento dell'amico;
+- incontri giocati a caso, con le linee che cadono e le pagine ricaricate nei momenti più strani, hanno trovato altri quattro guasti, corretti. Se la linea cadeva a
+  tutti e due quasi insieme, uno poteva restare fermo ad aspettare l'altro, che era già tornato e intanto lo colpiva. Chi aveva la linea giù mentre l'ospite se ne
+  andava non lo sapeva. I secondi dell'angolo correvano per chi restava. La scena del conteggio poteva restare a incontro ripreso, o all'angolo;
+- quegli incontri a caso adesso sono una prova del gioco, `tests/storm.test.mjs`: sei serate a ogni giro, e quante se ne vogliono con `STORM=1-200`;
 - la nota sull'amico che manca non copre più la pausa e la domanda; chi viene messo giù con una pagina aperta la vede chiudersi;
 - le parole di un colpo vanno all'angolo giusto;
 - quattro modi di barare chiusi: guardia alzata e abbassata senza sosta, rialzata a raffica, pugni cambiati a metà, messaggi ripetuti. Vedi [prova di rete](OATH-RETE.md);

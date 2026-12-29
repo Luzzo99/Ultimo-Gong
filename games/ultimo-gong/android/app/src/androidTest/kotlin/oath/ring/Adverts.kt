@@ -19,11 +19,12 @@ import java.security.MessageDigest
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
+import kotlin.math.abs
 
 /** What the test of the adverts asks of the page. The same lines, read from here, are tried in a browser against tests/host.mjs; the names of the buttons are looked for in the page by tests/android.test.mjs. */
 internal object Probe {
-    /** From here on the page keeps what the app tells it about the adverts, every no, and every line that it shows for a moment. */
-    const val EARS = "(()=>{if(window.__heard)return;const f=oathNative.onmessage,t=document.getElementById('toast');window.__heard=[];window.__said=[];oathNative.onmessage=(e)=>{try{const m=JSON.parse(e.data),d=m.d||{};if((m.ev||'').startsWith('ads.'))__heard.push([m.ev.slice(4),d.kind,d.ready,d.h].filter((x)=>x!==undefined).join(' '));else if(m.ok===false)__heard.push('no '+m.e.code+(m.e.msg?', '+m.e.msg:''))}catch{}f.call(oathNative,e)};new MutationObserver(()=>{if(t.textContent)__said.push(t.textContent)}).observe(t,{childList:true})})()"
+    /** From here on the page keeps what the app tells it about the adverts, every no, and every line that it shows for a moment. It is heard from who says it, and not from the place where it is written: the browser does not touch a text that is written again as it was, and two prizes of the same size are the same line twice. */
+    const val EARS = "(()=>{if(window.__heard)return;const f=oathNative.onmessage,G=window.gong,say=G.toast;window.__heard=[];window.__said=[];oathNative.onmessage=(e)=>{try{const m=JSON.parse(e.data),d=m.d||{};if((m.ev||'').startsWith('ads.'))__heard.push([m.ev.slice(4),d.kind,d.ready,d.h].filter((x)=>x!==undefined).join(' '));else if(m.ok===false)__heard.push('no '+m.e.code+(m.e.msg?', '+m.e.msg:''))}catch{}f.call(oathNative,e)};G.toast=function(x){if(x)__said.push(String(x));return say.call(this,x)}})()"
     /** This page is not listened to: it is another one, that has taken the place of the one that was. */
     const val DEAF = "!window.__heard"
     /** Where a finger finds a button: the middle of it, from 0 to 1, if it can be seen and nothing lies over it. */
@@ -68,8 +69,9 @@ internal object Look {
     }
     /** How much of it is of one colour, in hundredths. Colours that nobody can tell apart are the same one. */
     fun plain(p: IntArray): Double { if (p.isEmpty()) return 100.0; val n = IntArray(4096); for (c in p) n[(c shr 12 and 0xf00) or (c shr 8 and 0xf0) or (c shr 4 and 0xf)]++; return n.max() * 100.0 / p.size }
-    /** How much of it has not changed, in hundredths. */
-    fun same(p: IntArray, was: IntArray) = if (p.isEmpty() || p.size != was.size) 0.0 else p.indices.count { p[it] == was[it] } * 100.0 / p.size
+    private fun near(a: Int, b: Int) = abs((a shr 16 and 255) - (b shr 16 and 255)) <= 8 && abs((a shr 8 and 255) - (b shr 8 and 255)) <= 8 && abs((a and 255) - (b and 255)) <= 8
+    /** In how many of sixteen stripes across it more than a quarter is drawn, and three quarters are as they were. An advert has none, whatever its colour; the page of before has some, also when the boxers on it go on moving and only its words are still. */
+    fun kept(p: IntArray, was: IntArray): Int { val n = p.size / 16; return if (n == 0 || p.size != was.size) 0 else (0 until 16).count { k -> plain(p.copyOfRange(k * n, k * n + n)) < 75 && (k * n until k * n + n).count { near(p[it], was[it]) } >= n * 0.75 } }
     /** From here on a screen is empty: on a black one the clock of the phone and the cross that closes leave 99.8 of one colour, on a white one ten words and a button 98. */
     const val BARE = 99.5
 }
@@ -80,7 +82,7 @@ internal class Google(private val inst: Instrumentation, private val shell: (Str
     private fun others(): List<Activity> = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).filter { it !is MainActivity && !it.javaClass.name.startsWith("androidx.test") }
     /** The screen of Google in front of the game, by the name of its class: the library is inside the app. Nothing: there is none. */
     fun screen(): String = main { others().firstOrNull()?.javaClass?.name.orEmpty() }
-    /** The last way, that nobody has on a phone: only so that what comes after can still be tried. */
+    /** The last way, that nobody has on a phone: its page is taken away, as the system does when it needs room. */
     fun end() = main { others().forEach { it.finish() } }
 
     // ---- what is written on it ---------------------------------------------------------------------------

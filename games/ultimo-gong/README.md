@@ -215,12 +215,13 @@ Non ancora provato: il server con conti e acquisti su internet, annunci, consens
 
 ## Licenze
 
-Vedi [CREDITS.md](CREDITS.md): c'è anche l'elenco di quello che resta da confermare. Nel gioco sono in **Impostazioni > Crediti e licenze**, con il testo di quelle che lo chiedono; delle librerie delle app c'è solo il nome, finché qualcuno non ci porta quello che le macchine di GitHub ne hanno letto: qui sotto c'è come.
+Vedi [CREDITS.md](CREDITS.md): c'è anche l'elenco di quello che resta da confermare. Nel gioco sono in **Impostazioni > Crediti e licenze**, con il testo di quelle che lo chiedono; delle librerie dell'app per Android ci sono il nome e la licenza di ognuna, come le hanno lette le macchine di GitHub; di quelle dell'app per iPhone c'è solo il nome, finché qualcuno non ci porta quello che un Mac di GitHub ne ha letto: qui sotto c'è come.
 
 Le librerie delle due app non sono in questo progetto: le hanno sul disco solo le macchine che le costruiscono. Quando un'app è costruita, le macchine leggono che cosa ogni libreria dice di sé e lo scrivono negli avvisi del lavoro, dieci per ogni passo: gli ultimi sono la stessa cosa impacchettata, da rimettere insieme qui. Per portarlo nella pagina, da questa cartella:
 
 ```sh
 # gli avvisi di un lavoro di GitHub si leggono anche senza conto, quando il lavoro è finito: prima l'elenco è vuoto
+# se il lavoro è stato interrotto prima della fine non ce n'è nessuno: allora si legge licences-record.log, come è scritto più sotto
 # COMMIT, CONTO e PROGETTO sono i tuoi, NUMERO è l'«id» del lavoro
 # il lavoro è «Build, unit tests, lint» per Android, «Build and test on …» per iPhone: di questi ce n'è uno per ogni Mac e dicono la stessa cosa, ne basta uno
 # se una parte è stata rifatta, lo stesso nome compare due volte: gli avvisi li ha quello con «annotations_count» più grande di zero

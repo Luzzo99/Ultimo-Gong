@@ -87,9 +87,9 @@ export class Room {
       if (!seat) return no('none');
       const s = this.seats[seat], was = s.conn; this.door.delete(conn); s.conn = conn; s.seen = null; if (was) this.refuse(was, 'moved'); // the same place from another page: the last one that asks has it
       if (m.load) Object.assign(s, { last: 0, ack: 0, slack: null, inbox: [] }); // a page that has been loaded again counts its orders from one
-      this.send(seat, { t: 'hi', seat, token: s.token }); if (this.state !== 'waiting') this.send(seat, this.setup(seat, true)); if (this.state === 'over') this.send(seat, { ...this.told(seat), late: true }); const o = this.seats[other(seat)]; if (o?.again) this.send(seat, { t: 'again' }); if (o?.choice && this.match?.phase === 'break') this.send(seat, { t: 'chose' }); // what the other one has said meanwhile
+      this.send(seat, { t: 'hi', seat, token: s.token }); if (this.state !== 'waiting') this.send(seat, this.setup(seat, true)); if (this.state === 'over') this.send(seat, { ...this.told(seat), late: true }); const o = this.seats[other(seat)]; if (o?.again) this.send(seat, { t: 'again' }); if (o?.choice && this.match?.phase === 'break') this.send(seat, { t: 'chose' }); if (!o) this.send(seat, { t: 'gone', wait: true }); // what the other one has said or done meanwhile
       if (m.load && this.state === 'playing') { s.heard = now; s.silent = false; this.lose(seat, now, 'load'); this.flush(); return this.tell(seat); } // he is here, and he has to put the fight together again: it goes on when he says that he sees it
-      return this.back(seat, now);
+      return this.back(seat, now, true);
     }
     const boxer = String(m.boxer || '');
     if (!known(boxer)) return no('bad');
@@ -191,12 +191,13 @@ export class Room {
     const s = this.seats[seat]; if (!s) return; if (s.lost && s.why === why) return;
     if (!s.lost) { s.lost = now || 1; s.out = this.both = 0; } else if (s.why === 'load') s.out = 0; s.why = why; this.tell(other(seat)); // he had come back, and has gone again
   }
-  /** What a phone must know of the other one: that it is missing, how long it may be, now and in the whole fight; or that it is here. */
-  tell(seat) { const o = this.seats[other(seat)]; if (!o) return; const play = this.state === 'playing'; this.send(seat, o.lost ? { t: 'wait', on: true, why: o.why, ms: Math.max(0, play ? this.left(other(seat)) : this.grace), ...(play && { all: Math.max(0, IN_ALL - o.used) }) } : { t: 'wait', on: false }); }
-  back(seat, now) {
+  /** What a phone must know of the other one: that it is missing, how long it may be, now and in the whole fight; or that it is here, and then what is left of the corner, which has stood still. */
+  tell(seat) { const o = this.seats[other(seat)]; if (!o) return; const play = this.state === 'playing'; this.send(seat, o.lost ? { t: 'wait', on: true, why: o.why, ms: Math.max(0, play ? this.left(other(seat)) : this.grace), ...(play && { all: Math.max(0, IN_ALL - o.used) }) } : { t: 'wait', on: false, ...(play && this.match.phase === 'break' && { left: Math.max(0, this.until - this.at) }) }); }
+  /** Whoever comes back is told how the other one is, and what is left of the corner. fresh: on another line, also when nobody had noticed that the one before was down: meanwhile the other one may have gone, or have come back, and nobody could tell him. Two friends on the same network fall together. */
+  back(seat, now, fresh = false) {
     const s = this.seats[seat]; if (!s) return; const was = s.lost, play = this.state === 'playing';
     s.lost = 0; s.silent = false; s.heard = now; if (was) { this.at = now; this.acc = 0; } // only a ring that stood still begins to count again from here: nobody slows it down by saying that he is back
-    if (was) { if (play) s.used += Math.max(0, LEAST - s.out); this.tell(other(seat)); if (play) this.send(seat, { t: 'back', all: Math.max(0, IN_ALL - s.used) }); } if (this.paused) this.tell(seat);
+    if (was) { if (play) s.used += Math.max(0, LEAST - s.out); this.tell(other(seat)); if (play) this.send(seat, { t: 'back', all: Math.max(0, IN_ALL - s.used) }); } if (was || fresh || this.paused) this.tell(seat);
     if (play && s.used > IN_ALL) return this.forfeit(seat, 'all', now); if (this.match && play) this.flush();
     this.begin(now);
   }
