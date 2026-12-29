@@ -128,7 +128,7 @@ export class Rig {
     this.reach = this.len.armL + this.len.foreL;
     // World anchors other systems read: centre of the head, solar plexus, knuckles.
     this.anchor = { head: V(), body: V(), fistL: V(), fistR: V() };
-    this.aim = { L: { p: V(), w: 0, solid: V(), head: V(), seen: 0, r: 0, wall: 0, held: 0, slip: 0 }, R: { p: V(), w: 0, solid: V(), head: V(), seen: 0, r: 0, wall: 0, held: 0, slip: 0 } }; this.half = { L: 1, R: 1 };
+    this.aim = { L: { p: V(), w: 0, solid: V(), head: V(), seen: 0, r: 0, wall: 0, held: 0, slip: 0 }, R: { p: V(), w: 0, solid: V(), head: V(), seen: 0, r: 0, wall: 0, held: 0, slip: 0 } };
     this.plant = { L: { x: 0, z: 0, yaw: 0 }, R: { x: 0, z: 0, yaw: 0 } };
     this.root = { x: 0, z: 0, yaw: 0, mirror: 1 };
     this.spring = { hed: V(), spn: V(), pel: V() }; // additive reactions, set by the animator
@@ -270,9 +270,9 @@ export class Rig {
   commit() {
     const { p, q } = this;
     for (const s of ['L', 'R']) {
-      // Half way between collar bone and arm. Near half a turn both ways round are as short: it keeps the one it was on, or the shoulder would flip.
-      const up = q['arm' + s], b = q['clav' + s]; if (up.dot(b) * this.half[s] < -0.3) this.half[s] *= -1;
-      const h = this.half[s]; q['sho' + s].set(b.x + h * up.x, b.y + h * up.y, b.z + h * up.z, b.w + h * up.w).normalize();
+      // Half way between collar bone and arm. Near half a turn both ways round are as short: it keeps the one it was on, or the shoulder would flip. Which one, only the picture before can say: the same arm comes as a quaternion or as its opposite.
+      const up = q['arm' + s], b = q['clav' + s], was = q['sho' + s]; let h = was.dot(b) * was.dot(up) < 0 ? -1 : 1; if (up.dot(b) * h < -0.3) h = -h;
+      was.set(b.x + h * up.x, b.y + h * up.y, b.z + h * up.z, b.w + h * up.w).normalize();
       p['sho' + s].copy(p['arm' + s]);
       q['elb' + s].copy(q['arm' + s]).slerp(q['fore' + s], 0.5);
       p['elb' + s].copy(p['fore' + s]);

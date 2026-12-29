@@ -38,6 +38,21 @@ test('and so it stays while he moves: both hands, southpaws, big and small, punc
   }
 });
 
+test('the shoulder is half way between collar bone and arm, however far round the arm is: it never turns over because the same arm is written the other way; well past half a turn it turns once, to the short way', () => {
+  const { rig } = body('p_nino'), Q = (x, a) => new THREE.Quaternion().setFromAxisAngle(x, a / DEG); let n = 0;
+  for (const s of 'LR') for (const axis of [V(1, 0, 0), V(0.3, 0.9, 0.2).normalize(), V(-0.5, 0.1, -0.8).normalize()]) for (const odd of [false, true]) {
+    still(rig, POSE.high); const b = rig.q['clav' + s].clone(), arm = rig.q['arm' + s], sho = rig.q['sho' + s], turns = []; let last = null, i = 0;
+    const go = (from, to) => { for (let a = from; a !== to; a += Math.sign(to - from) * 5) { arm.copy(b).multiply(Q(axis, a)); if (odd && i++ % 2) arm.set(-arm.x, -arm.y, -arm.z, -arm.w); rig.commit(); const way = sho.angleTo(b.clone().multiply(Q(axis, a / 2))) * DEG, jump = last ? last.angleTo(sho) * DEG : 0, why = `${s}, ${a} degrees round: ${way.toFixed(0)} from half way, ${jump.toFixed(0)} from the picture before`; last = sho.clone(); n++; assert.ok(way < 0.1 || Math.abs(way - 180) < 0.1, why); if (jump > 3) turns.push(a); else assert.ok(Math.abs(jump - 2.5) < 0.1 || jump < 0.1, why); if (a < 145) assert.ok(way < 0.1, why); if (a > 215) assert.ok(way > 179, why); } };
+    go(60, 165); go(165, 60); assert.deepEqual(turns, [], 'there and back, on this side of half a turn and a little past it'); go(60, 330); go(330, 60); assert.deepEqual(turns, [215, 145], 'all the way round, and back');
+  }
+  assert.ok(n > 1500);
+});
+test('in whole fights no bone turns over from one picture to the next: the three in which a shoulder did', async () => {
+  const { hands } = await import('./bots.mjs');
+  for (const [foe, seed, seconds] of [['tamburo', 1, 22], ['fulmine', 3, 29], ['santoro', 11, 35]]) { let H = null, last = null, n = 0;
+    shadow({ foe, seed, seconds, south: seed % 2 === 0, play: (m) => { if (!H) { H = hands(m, { skill: 'expert', seed }); const d = m.drain.bind(m); m.drain = () => { const E = d(); H.hear(E); return E; }; } H.act(); }, each: (i, a, b) => { const now = [a, b].flatMap((x, w) => Object.entries(x.rig.q).map(([k, q]) => [`${foe}, picture ${i}: ${k} of ${w ? 'his' : 'mine'}`, q.clone()])); if (last) now.forEach(([k, q], j) => { const t = q.angleTo(last[j][1]) * DEG; assert.ok(t < 100, `${k} turns ${t.toFixed(0)} degrees`); }); last = now; n++; } }); assert.ok(n > 1200, `${foe}: ${n} pictures`); }
+});
+
 /** Real falls, up to the moment when the camera of the count cuts in: where his head is, where it looks, and where the other one goes to wait. */
 function* falls() {
   for (const foe of ['cemento', 'gru']) for (const [x0, z0, y0] of [[0, 0, 0], [1.6, 1.2, 0.7], [-1.9, 0.3, 1.9]]) for (const type of ['straight', 'hook', 'upper', 'body']) for (const side of 'LR') for (const who of 'pf') {
