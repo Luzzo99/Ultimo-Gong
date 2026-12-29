@@ -55,6 +55,8 @@ export function plan(q, { step = 0, low = 0 } = {}) {
   if (q === 0 && low) return { tier: low === 1 ? 0 : 1, auto: true, top: 2, small: true };
   return { tier: [2, 0, 3][q] ?? 2, auto: q === 0, top: 3, small: q === 1 };
 }
+/** Why the picture is lighter than the choice in the options says (q): 'step' after a fall, 'low' on a phone that began with little memory, or ''. */
+export const eased = (q, { step = 0, low = 0 } = {}) => (q !== 3 && (step >= STEPS || (step && q !== 1)) ? 'step' : low && q === 0 ? 'low' : '');
 /** What the pace of this device has held (pacer.js, kept), under a ceiling that is ours: where it came up against it the picture says nothing of the phone, and what was kept before stays (was), or nothing. So the picture of before is there again the day that the step is given back. */
 export const held = (kept, was, top) => Object.fromEntries(Object.entries(kept).map(([k, m]) => [k, m[0] >= top && m[1] >= 1 ? was?.[k] : m]).filter(([, m]) => Array.isArray(m)));
 /** The first start on a phone that says how much memory it has (only Android does, in GB): 0 nothing to do, 2 little, 1 very little. */

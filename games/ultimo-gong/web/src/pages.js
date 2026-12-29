@@ -15,7 +15,7 @@ import { MATES, matesOf } from './mates.js';
 import { esc } from './hud.js';
 import { icon, star } from './icons.js';
 import { LEVELS } from './games.js';
-import { ada, adaAsk, btn, clock, edges, face, head, lessonOf, levelNote, mug, myFace, n1, perks, pick, picture, rankBadge, seg, swatch, tenBars, today } from './bits.js';
+import { ada, adaAsk, adaWith, btn, clock, edges, face, head, lessonOf, levelNote, mug, myFace, n1, perks, pick, picture, rankBadge, seg, swatch, tenBars, today } from './bits.js';
 
 export { swatch };
 
@@ -67,10 +67,10 @@ export function news(c) {
 /** Added to Ui: `this` is the interface, see ui.js. */
 export const Pages = {
   // ---- the main menu ------------------------------------------------------------------------------------
-  /** words: what Ada has to say, or [her words, the action and the word of a button, the badge]; tell: that the career goes on, to whoever thought it was over. */
+  /** words: what Ada has to say, or [her words, the action and the word of a button, the badge], or { fell, undo } after a fall (falls.js), and then with the fight that waits one touch away; tell: that the career goes on, to whoever thought it was over. */
   hub(words, tell = false) {
     const c = this.c, s = c.s, M = T.menu, mail = this.app.mail?.waiting ? this.app.mail : null, wait = setAside(this.app), say = lines(c, { mail, wait }), n = wait || nextFight(c), b = c.boxer(), told = news(c), H = this.app.home, all = c.claims(), ready = all.filter((x) => x.ok).length, asked = !ready && all.some((x) => x.shut === 'date');
-    const note = Array.isArray(words) ? adaAsk(...words) : words ? ada(words) : s.lesson && !s.swipe ? adaAsk(c.newcomer ? T.lesson.askFirst : T.lesson.ask, 'lesson', T.lesson.go, c.newcomer ? T.how.short : T.lesson.news) : tell ? adaAsk(T.map.actAsk, 'map', T.map.actGo, T.map.actNew) : '';
+    const note = words?.fell ? adaWith(words.fell, [...(wait ? [['fightBack', T.falls.back, 'red']] : []), ['fellOk', T.falls.ok], ...(words.undo ? [['fellUndo', T.falls.undo, 'ghost']] : [])]) : Array.isArray(words) ? adaAsk(...words) : words ? ada(words) : s.lesson && !s.swipe ? adaAsk(c.newcomer ? T.lesson.askFirst : T.lesson.ask, 'lesson', T.lesson.go, c.newcomer ? T.how.short : T.lesson.news) : tell ? adaAsk(T.map.actAsk, 'map', T.map.actGo, T.map.actNew) : '';
     this.set(`<section class="screen home" data-page="home"><span class="logo" role="img" aria-label="Oath of the Ring"><b><i></i>ath</b><span>of the ring</span></span><button class="purse" data-a="prizes" style="--n:${T.pt(s.purse).length}" aria-label="${T.prizes.open(T.pt(s.purse), ready, asked)}">${T.pt(s.purse)}<small>${ready || asked ? '<u></u>' : ''}${ready ? T.prizes.mark(ready) : asked ? T.prizes.date : T.prizes.title}</small></button><div class="sight" aria-hidden="true"></div><div class="note1">${note}</div>
       <button class="strap" data-a="me" aria-label="${esc(T.me.open(s.name))}"><img src="${myFace(s.id)}" alt=""><span><b style="--n:${Math.max(8, s.name.length)}">${esc(s.name)}</b><small>${T.menu.record(s.rec)}${rankBadge(b.rank.id)}</small></span></button>
       <button class="prime" data-a="career"><i></i>${n ? `<img src="${picture(n.foe.id)}" alt="">` : icon('belt')}<b>${M.career}</b>${say.career.map((t) => `<span>${esc(t)}</span>`).join('')}</button>

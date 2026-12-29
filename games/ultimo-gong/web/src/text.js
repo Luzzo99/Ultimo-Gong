@@ -403,6 +403,20 @@ export const T = {
     report: (h, part) => `Telefono: ${T.heat.is[h.k]}. Risparmio energetico: ${h.low ? 'acceso' : 'spento'}.${h.eased ? (h.k > 1 ? ' La grafica è più leggera finché il telefono si raffredda.' : ` ${T.heat.was}`) : ''}${part > 0 ? ` Nell’ultimo incontro la grafica è stata più leggera per il calore (${Math.max(1, Math.round(part * 100))}% del tempo).` : ''}`,
     tips: (h, hz) => [h.k > 1 ? `Il telefono è caldo e rallenta da solo: toglilo dalla carica, chiudi le altre app e lascialo raffreddare.${h.eased ? ' La grafica torna piena da sola.' : ''}` : '', h.low ? 'Il risparmio energetico è acceso, e il telefono limita le immagini al secondo: per averle tutte spegnilo (Impostazioni › Batteria).' : hz <= 32 && h.k < 2 ? 'Lo schermo mostra 30 immagini al secondo anche se il risparmio energetico è spento: è un dato utile, segnalalo insieme a questo rapporto.' : ''].filter(Boolean),
   },
+  /** When the game has fallen on this phone (falls.js). still: on the last picture, while it starts again; no: the browser does not draw any more, on a phone that has drawn the game before; told: on the main page, once; end: when it was the least picture; line, low: under the choice of the picture in the options, while it is lighter than
+   *  that; where, why: for the report. Nobody knows why a phone gives up: what is said is what has been seen. */
+  falls: {
+    still: (kept) => `L’immagine si è fermata. Riparto da solo${kept ? ', la carriera è salva' : ''}.`, touch: 'Tocca lo schermo per riprovare.',
+    no: (app) => `Adesso ${app ? 'l’app' : 'il browser'} non riesce a disegnare il gioco. ${app ? 'Chiudila' : 'Chiudilo'} del tutto e ${app ? 'riaprila' : 'riaprilo'}: la carriera è salva.`,
+    told: 'L’ultima volta il gioco si è bloccato. Adesso la grafica è più leggera.', ok: 'Va bene', undo: 'Rimetti com’era', back: 'Riprendi l’incontro',
+    end: (app) => `Il gioco si è bloccato anche con la grafica più leggera: forse questo telefono non ce la fa a disegnarlo. Chiudi le altre app, riavvia il telefono e aggiorna ${app ? 'il sistema' : 'il browser'}, poi riprova.`,
+    line: (day, kind) => `La grafica è più leggera da quando il gioco si è bloccato${T.falls.where[kind] ? ` ${T.falls.where[kind]}` : ''} (${day}). Se per un po’ va tutto bene torna piena da sola; se tocchi una scelta qui sopra vale quella.`,
+    low: 'Questo telefono ha poca memoria: la grafica parte leggera e non sale fino al massimo. Se tocchi una scelta qui sopra vale quella.',
+    where: { start: 'all’apertura', menu: 'nel menu', gym: 'in palestra', fight: 'in un incontro', map: 'sulla mappa' },
+    why: { card: 'l’immagine si è fermata', app: 'l’app dice che la pagina si è chiusa da sola', making: 'si è chiuso mentre si preparava', soon: 'si è chiuso nei primi secondi', late: 'si è chiuso mentre le immagini erano in ritardo', back: 'si è chiuso ed è ripartito da solo', gone: 'si è chiuso senza saluto' },
+    pic: (n) => (n < 0 ? 'grafica minima' : `dettaglio ${n + 1} su 4`), now: (pic, eased) => `Immagine di adesso: ${T.falls.pic(pic)}${{ step: ', tenuta più leggera dopo un blocco', low: ', tenuta più leggera perché il telefono ha poca memoria' }[eased] || ''}.`,
+    list: (n) => (n === 1 ? 'L’ultimo blocco del gioco su questo telefono' : `Gli ultimi ${n} blocchi del gioco su questo telefono`), one: (when, x) => `${when}: ${T.falls.where[x.kind]}, ${T.falls.pic(x.pic)}; ${T.falls.why[x.why]}`, mute: (days) => `Chiuso senza saluto, non contato come blocco: ${days.join('; ')}.`,
+  },
   /** What the device does with the game, in words to read and to copy. p: stage.pulse, or null before the first fight; e: what main.env() says of the device. */
   diag: {
     title: 'Prova di fluidità', copy: 'Copia il rapporto', copied: 'Rapporto copiato', noCopy: 'Testo selezionato: copialo dal menu', faults: (n) => (n === 1 ? 'L’ultimo errore del gioco' : `Gli ultimi ${n} errori del gioco`), fault: (when, what, where, n) => `${when}: ${what} (${where})${n > 1 ? `, ${dots(n)} volte` : ''}`, fpsHint: 'In un angolo, durante il gioco: immagini al secondo, la più lenta dell’ultimo mezzo secondo, e quanta parte dell’immagine piena viene disegnata.',
@@ -412,7 +426,7 @@ export const T = {
       out.push(`Dispositivo: ${[e.device, e.os].filter(Boolean).join(' ') || 'non dichiarato'}, ${where}. Schermo ${e.screen[0]} × ${e.screen[1]}, densità ${String(e.dpr).replace('.', ',')}.`);
       if (e.gpu) out.push(`Grafica: ${e.gpu}.`);
       out.push(`Comandi: ${T.controls.modes[e.ctrl]}${e.pad ? `, ${e.pad} collegato` : ''}. Grafica: ${T.options.qualities[e.quality]}. Immagini al secondo: ${T.options.rates[e.rate]}.`);
-      if (e.heat) out.push(T.heat.report(e.heat, p?.pace.hot));
+      if (e.heat) out.push(T.heat.report(e.heat, p?.pace.hot)); if (e.fell) out.push(T.falls.now(e.pic, e.eased));
       if (!p) { out.push(`Lo schermo mostra ${e.hz} immagini al secondo; il gioco ne chiede ${e.aim}.`); out.push('Nessun incontro misurato finora: disputa almeno un round e torna qui.'); }
       else {
         const pc = (x) => `${(x * 100).toFixed(x < 0.0995 ? 1 : 0).replace('.', ',')}%`, times = (n) => (n === 1 ? 'una volta' : `${n} volte`), P = p.pace, B = p.by, act = [];
@@ -432,6 +446,7 @@ export const T = {
       }
       const bad = e.faults || [], when = (t) => { const d = new Date(t), z = (n) => String(n).padStart(2, '0'); return `${z(d.getDate())}/${z(d.getMonth() + 1)}/${d.getFullYear()}, ${z(d.getHours())}:${z(d.getMinutes())}`; };
       if (bad.length) out.push(`${T.diag.faults(bad.length)}:`, ...bad.map((x) => T.diag.fault(when(x.at), x.what, x.where, x.n)));
+      if (e.fell) { const { falls: f, mute } = e.fell; if (f.length) out.push(`${T.falls.list(f.length)}:`, ...f.map((x) => T.falls.one(when(x.at), x))); if (mute.length) out.push(T.falls.mute(mute.map((x) => when(x.at)))); }
       const hz = p ? p.hz : e.hz, tips = [];
       if (e.heat) tips.push(...T.heat.tips(e.heat, hz));
       if (hz <= 32) { if (!e.heat) tips.push('Lo schermo mostra 30 immagini al secondo: '.concat(e.device === 'Android' ? 'di solito è il risparmio energetico della batteria' : 'su iPhone di solito è il Risparmio energetico (Impostazioni › Batteria)', '. Spegnilo e riprova.')); }

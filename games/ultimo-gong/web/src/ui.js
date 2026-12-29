@@ -25,6 +25,7 @@ import { INSIDE, OTHERS, pieces, wordsOf } from './licences.js';
 import { shell } from './bridge.js';
 import { ALL_OF } from './season.js';
 import { ada, btn, clock, comma, edges, face, FILM, G, glyph, grown, head, ico, levelNote, moveNums, myPoster, pick, picture, progress, punchSign, rankBadge, scores, seg, STEPS, tenBars, wayOf } from './bits.js';
+import { eased, falls } from './falls.js';
 import { Pages } from './pages.js';
 import { CareerPages } from './pages-career.js';
 import { RingPages } from './pages-ring.js';
@@ -34,6 +35,9 @@ const card = picture;
 const ANSWERS = Object.fromEntries(SLOTS.map((k) => [k, Object.keys(MOVES).filter((id) => slotOf(id) === k)])), DEFENCES = SLOTS.filter((k) => !MOVES[ANSWERS[k][0]].blows), CHAINS = SLOTS.filter((k) => !DEFENCES.includes(k)), DEAR = Math.max(...Object.keys(MOVES).map(costOf));
 /** A punch as the glass wants it, and its name, for the hand he leads with. */
 const blow = (x, south) => { const [t, s] = x.split(' '), side = south ? (s === 'L' ? 'R' : 'L') : s; return { sign: gesture(...drawn(t, side)), name: T.tech.punches[`${t} ${side}`] }; };
+
+/** Under the choice of the picture in the options: why it is lighter than that, and since when (falls.js). q: the choice. Nothing on a phone on which the game has never fallen. */
+const fellLine = (q, s) => { const why = eased(q, s), d = new Date(s.at), z = (n) => String(n).padStart(2, '0'); return why ? `<p class="small pulse" data-o="fell" style="color:var(--gold)">${why === 'low' ? T.falls.low : T.falls.line(`${z(d.getDate())}/${z(d.getMonth() + 1)}/${d.getFullYear()}`, s.kind)}</p>` : ''; };
 
 export class Ui {
   constructor(root, app) {
@@ -306,7 +310,7 @@ export class Ui {
 
   options(from = 'hub') {
     const o = this.c.s.set, O = T.options, tog = (k, l) => `<div class="opt"><span>${l}</span>${seg('set:' + k, [O.off, O.on], o[k] ? 1 : 0)}</div>`, sl = (k, l) => `<label class="opt"><span>${l}</span><input type="range" min="0" max="1" step="0.05" data-i="vol:${k}" value="${o[k]}"></label>`, ch = (k, l, list) => `<div class="opt"><span>${l}</span>${seg('set:' + k, list, Math.round(o[k]))}</div>`;
-    this.set(`<section class="screen solid" data-at="options">${head(O.title, from === 'pause' ? 'pauseBack' : 'hub')}<div class="scroll"><div class="duo">${btn('controls', `${icon('pad')}${O.controls}`, 'wide withico', from)}${btn('camPage', `${icon('cam')}${T.camera.title}`, 'wide withico', from)}</div>${sl('music', O.music)}${sl('sfx', O.sfx)}${sl('amb', O.amb)}<p class="small pulse">${O.ambHint}</p>${from === 'pause' ? '' : ch('level', O.level, O.levels)}${ch('aid', O.aid, O.aids)}${ch('shake', O.shake, O.shakes)}${tog('flash', O.flash)}${tog('calm', O.calm)}${tog('blood', O.blood)}${this.app.canBuzz || this.app.input.padOn ? tog('haptics', O.haptics) : ''}${ch('quality', O.quality, O.qualities)}<p class="small pulse">${O.qualityHint}</p>${this.app.heat?.line || ''}<div class="opt"><span>${O.rate}</span><div class="seg">${CHOICES.map((r, i) => `<button data-a="set:rate" data-v="${r}" class="${r === rateOf(o.rate) ? 'on' : ''}" aria-pressed="${r === rateOf(o.rate)}">${O.rates[i]}</button>`).join('')}</div></div><p class="small pulse">${O.rateHint}</p><p class="small pulse">${this.app.stage?.pulse ? O.pulse(this.app.stage.pulse) : O.noPulse}</p>
+    this.set(`<section class="screen solid" data-at="options">${head(O.title, from === 'pause' ? 'pauseBack' : 'hub')}<div class="scroll"><div class="duo">${btn('controls', `${icon('pad')}${O.controls}`, 'wide withico', from)}${btn('camPage', `${icon('cam')}${T.camera.title}`, 'wide withico', from)}</div>${sl('music', O.music)}${sl('sfx', O.sfx)}${sl('amb', O.amb)}<p class="small pulse">${O.ambHint}</p>${from === 'pause' ? '' : ch('level', O.level, O.levels)}${ch('aid', O.aid, O.aids)}${ch('shake', O.shake, O.shakes)}${tog('flash', O.flash)}${tog('calm', O.calm)}${tog('blood', O.blood)}${this.app.canBuzz || this.app.input.padOn ? tog('haptics', O.haptics) : ''}${ch('quality', O.quality, O.qualities)}<p class="small pulse">${O.qualityHint}</p>${fellLine(Math.round(o.quality), falls.s)}${this.app.heat?.line || ''}<div class="opt"><span>${O.rate}</span><div class="seg">${CHOICES.map((r, i) => `<button data-a="set:rate" data-v="${r}" class="${r === rateOf(o.rate) ? 'on' : ''}" aria-pressed="${r === rateOf(o.rate)}">${O.rates[i]}</button>`).join('')}</div></div><p class="small pulse">${O.rateHint}</p><p class="small pulse">${this.app.stage?.pulse ? O.pulse(this.app.stage.pulse) : O.noPulse}</p>
       <div style="display:grid;gap:8px;margin-top:16px">${btn('diag', T.diag.title, 'ghost wide', from)}${btn('how', O.how, 'ghost wide', from)}${from === 'pause' ? '' : `${this.app.home.way ? btn('home', T.home.title, 'ghost wide') : ''}${btn('lesson', T.lesson.title, 'ghost wide')}${btn('credits', O.credits, 'ghost wide')}${this.app.host.privacy.shown ? btn('privacy', T.privacy.title, 'ghost wide') : ''}<claude-share></claude-share>${btn('resetAsk', O.reset, 'ghost wide')}${this.app.home.kept ? `<p class="small" style="text-align:center">${T.home.kept}</p>` : ''}`}<p class="small" style="text-align:center">${T.home.version(VERSION)}</p></div></div></section>`);
   }
   /** What this device does with the game: figures of the last fight, the device, and what may be done about it. */
