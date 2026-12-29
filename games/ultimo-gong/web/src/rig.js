@@ -289,9 +289,11 @@ export class Rig {
       p['twi' + s].copy(p['hand' + s]);
       this.anchor['fist' + s].copy(this['kn' + s]).applyQuaternion(q['hand' + s]).add(p['hand' + s]);
     }
-    this.anchor.head.set(0, 0.055 * this.scale, 0.03 * this.scale).applyQuaternion(q.head).add(p.head);
+    this.brow(this.anchor.head);
     this.anchor.body.set(0, 0.02 * this.scale, 0.1 * this.scale).applyQuaternion(q.spineB).add(p.spineB);
     for (let i = 0; i < BONES.length; i++) this.bones[i].matrixWorld.compose(p[BONES[i]], q[BONES[i]], BONES[i] === 'chest' ? t2.set(1 + this.puff * 0.6, 1, 1 + this.puff * 1.6) : one);
     return this;
   }
+  /** The middle of his head. */
+  brow(out) { return out.set(0, 0.055, 0.03).multiplyScalar(this.scale).applyQuaternion(this.q.head).add(this.p.head); }
 }

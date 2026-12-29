@@ -31,9 +31,13 @@ function outside(x, z, pts) {
 }
 /** How far a knee is behind its hip, as he would say himself, in lengths of the thigh. */
 const behind = (r, s) => -t1.subVectors(r.p['shin' + s], r.p['thigh' + s]).normalize().applyQuaternion(q1.copy(r.q.pelvis).invert()).z;
-/** How deep a glove is in the trunk, the thighs and the shins, metres: each of them a tube, the glove a ball. */
-const TUBES = [['pelvis', 'chest', 0.125, 0.115], ['chest', 'neck', 0.13, 0.07], ['thighL', 'shinL', 0.085, 0.055], ['thighR', 'shinR', 0.085, 0.055], ['shinL', 'footL', 0.055, 0.045], ['shinR', 'footR', 0.055, 0.045]];
-function through(r, s) { const k = r.scale, c = t2.copy(r.p['hand' + s]).lerp(r.anchor['fist' + s], 0.62); let most = -9; for (const [a, b, ra, rb] of TUBES) { const A = r.p[a], B = r.p[b], d = t1.subVectors(B, A), u = clamp(((c.x - A.x) * d.x + (c.y - A.y) * d.y + (c.z - A.z) * d.z) / d.lengthSq()); most = Math.max(most, (ra + (rb - ra) * u + 0.065) * k - Math.hypot(c.x - A.x - d.x * u, c.y - A.y - d.y * u, c.z - A.z - d.z * u)); } return most; }
+/** The same of an elbow and his back, in lengths of the upper arm; and how much an elbow and a wrist are bent, degrees. */
+const wing = (r, s) => -t1.subVectors(r.p['fore' + s], r.p['arm' + s]).normalize().applyQuaternion(q1.copy(r.q.chest).invert()).z, fore = (r, s) => t2.subVectors(r.p['hand' + s], r.p['fore' + s]), fold = (r, s) => t1.subVectors(r.p['fore' + s], r.p['arm' + s]).angleTo(fore(r, s)) * 57.3, wrist = (r, s) => t1.copy(r['kn' + s]).applyQuaternion(r.q['hand' + s]).angleTo(fore(r, s)) * 57.3;
+/** How deep a ball of this size (w) is in his head, the trunk, the thighs or the shins, metres: each of them a tube, and the one of the trunk goes through its middle: the bones of the back lie behind that. The ball is a glove; or an elbow, and the middle of a forearm. */
+const MIDDLE = { head: [0.055, 0.03], chest: [0, 0.075], pelvis: [0, 0.015] }, core = (r, n, o) => (MIDDLE[n] ? o.set(0, ...MIDDLE[n]).multiplyScalar(r.scale).applyQuaternion(r.q[n]) : o.set(0, 0, 0)).add(r.p[n]), t3 = V(), t4 = V();
+const TUBES = [['head', 'head', 0.085, 0.085], ['pelvis', 'chest', 0.11, 0.12], ['chest', 'neck', 0.125, 0.07], ['thighL', 'shinL', 0.085, 0.055], ['thighR', 'shinR', 0.085, 0.055], ['shinL', 'footL', 0.055, 0.045], ['shinR', 'footR', 0.055, 0.045]];
+function sunk(r, c, w) { let most = -9; for (const [a, b, ra, rb] of TUBES) { const A = core(r, a, t3), B = core(r, b, t4), d = t1.subVectors(B, A), u = clamp(((c.x - A.x) * d.x + (c.y - A.y) * d.y + (c.z - A.z) * d.z) / (d.lengthSq() || 1)); most = Math.max(most, (ra + (rb - ra) * u + w) * r.scale - Math.hypot(c.x - A.x - d.x * u, c.y - A.y - d.y * u, c.z - A.z - d.z * u)); } return most; }
+const through = (r, s) => sunk(r, t2.copy(r.p['hand' + s]).lerp(r.anchor['fist' + s], 0.62), 0.065), bone = (r, s) => Math.max(...[0, 0.5].map((u) => sunk(r, t2.copy(r.p['fore' + s]).lerp(r.p['hand' + s], u), 0.035)));
 
 // ---- the falls
 const BODIES = ['p_nino', 'cemento', 'colibri', 'grattacielo'], PLACES = [[0, 0, 0.4], [2.1, 0.5, 1.4], [-2.0, -2.0, -2.2]], JOINTS = ['pelvis', 'chest', 'neck', 'head', 'armL', 'armR', 'foreL', 'foreR', 'handL', 'handR', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR', 'toeL', 'toeR'];
@@ -56,7 +60,9 @@ const lies = (r) => { const y = t1.set(0, 0, 1).applyQuaternion(r.q.chest).y; re
 // stance it was 1.92); the rules give him a second and a half for everything, and whoever has his feet the other way has the farthest to go. LIMBS: a foot goes at four in a common step and at more than five and a half when its owner jogs at ten kilometres an
 // hour; whoever is short of time hurries with hands and feet, not with the head. INTO: a glove is padding, it gives three centimetres; more, up to PRESS, only for the quarter of a second in which it comes out from under him. JUMP: how much a speed may change from
 // one picture to the next when the count ends, and when he is up. HIP: how far a knee may be behind its hip, in lengths of the thigh: a hip and the small of the back give some thirty-five degrees; whoever draws a leg up draws it up in front of him. TURN: how far a bone may turn from one picture to the next, degrees, as in touches.test.mjs.
-const LEAN = 0.15, TOUCH = 0.02, DEEP = 0.02, INTO = 0.03, PRESS = 0.1, HIP = 0.6, HEAD = 2.4, HURRY = 'from where he lies', LIMBS = 5.6, JUMP = { 60: 2, 20: 2.6 }, TURN = { 60: 24.5, 20: 72 };
+// BONE: how deep an elbow or a forearm may be in his head, his trunk or a leg for a quarter of a second: the skin of both gives way, and an arm that he fell on comes out from under him. WING: how far behind his back the elbow of the arm that does not carry him may be as long, in lengths of the upper arm: a shoulder gives some sixty degrees. FOLD, WRIST: how much an elbow, and a wrist that is taped, can be bent. FRO: how far a glove
+// or an elbow may go one way and come back at once, 0.15 seconds and 0.15 seconds, metres: more is flapping. RESTS: how far the glove that carries him may be over the canvas or in it, on average, on the smallest body and on the biggest.
+const LEAN = 0.15, TOUCH = 0.02, DEEP = 0.02, INTO = 0.03, PRESS = 0.1, HIP = 0.6, HEAD = 2.4, HURRY = 'from where he lies', LIMBS = 5.6, BONE = 0.08, WING = 0.88, FOLD = 158, WRIST = 42, FRO = 0.3, RESTS = 0.007, JUMP = { 60: 2, 20: 2.6 }, TURN = { 60: 24.5, 20: 72 };
 /** The player fills the bar in two and a half seconds, tap after tap, and gets up when it is full. */
 const taps = (from = 2, gain = 0.075, every = 0.16) => { const at = {}; return (t) => { const n = Math.floor((t - from) / every) + 1; let f = 0; if (t >= from) f = Math.min(1, n * gain - (t - from) * 0.08); return Object.assign(at, { who: 'p', t, fill: f, delay: 1.7, at: 99, tko: false, up: false }); }; };
 const ROADS = { [HURRY]: () => ({ up: 3 }), 'after the bar': () => ({ count: taps(), up: (t, c) => c.fill >= 1 }),
@@ -69,18 +75,23 @@ const seen = {}; function look(fps, list = FALLS) {
   const key = fps + (list === FALLS ? '' : ' every'); if (seen[key]) return seen[key]; const out = (seen[key] = []), w = V();
   for (const [i, f] of list.entries()) for (const road in ROADS) {
     const R = ROADS[road](i); if (!R) continue;
-    const m = { f, road, how: '', float: 0, lean: 0, deep: 0, into: 0, press: 0, hip: 0, head: 0, hand: 0, any: 0, jump: 0, turn: 0, n: 0 }, was = {}, own = {}, lay = {}, last = {}, inside = Array(Math.round(fps / 4) + 1).fill(0); let phase = 'fall', laid = 0, since = 0; out.push(m);
+    const m = { f, road, how: '', float: 0, lean: 0, deep: 0, into: 0, press: 0, hip: 0, head: 0, hand: 0, any: 0, jump: 0, turn: 0, bone: 0, wing: 0, fold: 0, wrist: 0, fro: 0, rests: 0, n: 0 }, was = {}, own = {}, lay = {}, last = {}, trail = {}, gaps = [], held = () => Array(Math.round(fps / 4) + 1).fill(0), inside = held(), wings = { L: held(), R: held() }, bones = { L: held(), R: held() }, half = Math.round(fps * 0.15); let phase = 'fall', laid = 0, since = 0; out.push(m);
     fall(f, fps, { ...R, each: (t, T, ph) => {
       const r = T.rig, k = r.scale, P = parts(r), now = ph + !!T.fall?.way, turn = now !== phase; phase = now;
       /** Every joint: how fast it goes. */
       const speeds = (f = () => {}) => { for (const j of [...JOINTS, 'top', 'fistL', 'fistR']) { const p = j === 'top' ? r.anchor.head : j.startsWith('fist') ? r.anchor[j] : r.p[j], v = was[j] ? (p.distanceTo(was[j]) * fps) / k : 0; f(j, v); last[j] = v; (was[j] ||= V()).copy(p); } };
       if (T.fall) for (const [j, q] of Object.entries(T.fall.rag.pt)) { const v = own[j] ? (q.x.distanceTo(own[j]) * fps) / k : 0; if (turn && ph === 'fall') last[j] = last[j.replace('fist', 'hand').replace('tip', 'toe').replace('top', 'head')] = v; (own[j] ||= V()).copy(q.x); } // where the count takes him the fall itself says how fast he goes: a glove may just have hit the canvas
-      if (!was.top || (ph === 'fall' && (road === HURRY || !T.fall.way))) { m.how = lies(r); laid = Math.max(through(r, 'L'), through(r, 'R')); for (const s of 'LR') lay['hip' + s] = Math.max(0, behind(r, s)); for (const p of P) lay[p.n + p.what] = Math.min(0, p.gap); return speeds(); } // he falls, or lies there and nothing happens
+      if (!was.top || (ph === 'fall' && (road === HURRY || !T.fall.way))) { m.how = lies(r); laid = Math.max(through(r, 'L'), through(r, 'R')); for (const s of 'LR') { lay['hip' + s] = Math.max(0, behind(r, s)); lay['bone' + s] = Math.max(0, bone(r, s)); lay['wing' + s] = Math.max(0, wing(r, s) - 0.7); lay['fold' + s] = Math.max(0, fold(r, s) - 150); lay['wrist' + s] = Math.max(0, wrist(r, s) - 30); } for (const p of P) lay[p.n + p.what] = Math.min(0, p.gap); return speeds(); } // he falls, or lies there and nothing happens
       m.n++; since += ph === 'rise' ? 1 / fps : 0; const fade = ph === 'up' ? 0 : 1 - clamp(since / 0.4), low = Math.min(...P.map((p) => p.gap)); m.float = Math.max(m.float, low / k);
       if (r.p.pelvis.y > 0.25 * k) { weight(r, w); m.lean = Math.max(m.lean, outside(w.x, w.z, P.filter((p) => p.gap < 0.03 * k)) / k); }
       for (const p of P) if (p.what !== 'back' && p.what !== 'head') m.deep = Math.max(m.deep, (lay[p.n + p.what] * fade - p.gap) / k);
       inside[m.n % inside.length] = (Math.max(through(r, 'L'), through(r, 'R')) - Math.max(0, laid * fade)) / k; m.press = Math.max(m.press, inside[m.n % inside.length]); m.into = Math.max(m.into, Math.min(...inside));
       for (const s of 'LR') m.hip = Math.max(m.hip, behind(r, s) - lay['hip' + s] * fade);
+      const U = T.fall?.way; if (U) for (const s of 'LR') { // his arms
+        wings[s][m.n % inside.length] = s === U.arm ? 0 : wing(r, s) - lay['wing' + s] * fade; m.wing = Math.max(m.wing, Math.min(...wings[s])); bones[s][m.n % inside.length] = (bone(r, s) - lay['bone' + s] * fade) / k; m.bone = Math.max(m.bone, Math.min(...bones[s])); m.fold = Math.max(m.fold, fold(r, s) - lay['fold' + s] * fade); m.wrist = Math.max(m.wrist, wrist(r, s) - lay['wrist' + s] * fade);
+        for (const j of ['hand' + s, 'fore' + s]) { const L = (trail[j] ||= []); L.push(r.p[j].clone()); if (L.length > 2 * half + 1) L.shift(); if (L.length > 2 * half) { t1.subVectors(L[half], L[0]); t2.subVectors(L[2 * half], L[half]); m.fro = Math.max(m.fro, -t1.dot(t2) / Math.max(1e-9, t1.length(), t2.length()) / k); } }
+      }
+      if (U?.p > 2.2 && U.p < 3.8) { gaps.push(P.find((p) => p.n === 'hand' + U.arm).gap); m.rests = Math.abs(gaps.reduce((a, b) => a + b)) / gaps.length; }
       speeds((j, v) => { if (j === 'top') m.head = Math.max(m.head, v); else if (j.startsWith('fist')) m.hand = Math.max(m.hand, v); else m.any = Math.max(m.any, v); if (turn) m.jump = Math.max(m.jump, Math.abs(v - (last[j] || 0))); });
       for (const j of BONES) { if (last['q' + j]) m.turn = Math.max(m.turn, last['q' + j].angleTo(r.q[j]) * 57.3); last['q' + j] = r.q[j].clone(); }
     } });
@@ -90,13 +101,14 @@ const seen = {}; function look(fps, list = FALLS) {
 function within(what, limit, fps, unit = 'm', list = FALLS) { assert.equal(typeof limit, 'number', what); const all = look(fps, list), bad = all.filter((m) => m[what] > limit).sort((a, b) => b[what] - a[what]), of = (h) => `${bad.filter((m) => m.how === h).length} on the ${h}`; assert.equal(bad.length, 0, `${bad.length} of ${all.length} (${of('back')}, ${of('side')}, ${of('face')}) at ${fps} pictures a second, ${bad.slice(0, 4).map((m) => `${name(m.f)}, on the ${m.how}, ${m.road}: ${m[what].toFixed(2)} ${unit}`).join('; ')}`); }
 
 for (const fps of [60, 20]) {
-  test(`at ${fps} pictures a second he is carried by something at every moment: some part of him is on the canvas, and with the seat off it the weight is over what carries him`, () => { assert.ok(look(fps).length >= 120 && new Set(look(fps).map((m) => m.how)).size > 1); within('float', TOUCH, fps); within('lean', LEAN, fps); });
-  test(`at ${fps} pictures a second nothing goes through: no knee, foot, elbow or glove under the canvas, no glove in the trunk or in a leg`, () => { within('deep', DEEP, fps); within('into', INTO, fps); within('press', PRESS, fps); });
+  test(`at ${fps} pictures a second he is carried by something at every moment: some part of him is on the canvas, and with the seat off it the weight is over what carries him, the glove under it on the canvas`, () => { assert.ok(look(fps).length >= 120 && new Set(look(fps).map((m) => m.how)).size > 1); within('float', TOUCH, fps); within('lean', LEAN, fps); within('rests', RESTS, fps); });
+  test(`at ${fps} pictures a second nothing goes through: no knee, foot, elbow or glove under the canvas, no glove and no forearm in his head, his trunk or a leg`, () => { within('deep', DEEP, fps); within('into', INTO, fps); within('press', PRESS, fps); within('bone', BONE, fps); });
   test(`at ${fps} pictures a second he draws his legs up in front of him: no knee goes farther behind the hips than a hip lets it`, () => within('hip', HIP, fps, 'of a thigh'));
+  test(`at ${fps} pictures a second his arms are those of a man: no elbow behind his back, none folded shut, no wrist that breaks, no glove and no elbow that flaps`, () => { within('wing', WING, fps, 'of an arm'); within('fold', FOLD, fps, 'degrees'); within('wrist', WRIST, fps, 'degrees'); within('fro', FRO, fps); });
   test(`at ${fps} pictures a second he moves as fast as a man: head, gloves, everything, no bone flicks round, and nothing jumps when the count ends or when he is up`, () => { within('head', HEAD, fps, 'm/s'); within('hand', LIMBS, fps, 'm/s'); within('any', LIMBS, fps, 'm/s'); within('jump', JUMP[fps], fps, 'm/s'); within('turn', TURN[fps], fps, 'degrees'); });
 }
 test('every body of the game gets up like that, and the lightest and the heaviest, the shortest and the tallest that a player can make', () => {
-  assert.ok(EVERY.length > 60, `${EVERY.length}`); for (const [what, limit, unit] of [['float', TOUCH], ['lean', LEAN], ['deep', DEEP], ['into', INTO], ['press', PRESS], ['hip', HIP, 'of a thigh'], ['head', HEAD, 'm/s'], ['any', LIMBS, 'm/s'], ['turn', TURN[20], 'degrees']]) within(what, limit, 20, unit, EVERY);
+  assert.ok(EVERY.length > 60, `${EVERY.length}`); for (const [what, limit, unit] of [['float', TOUCH], ['lean', LEAN], ['deep', DEEP], ['into', INTO], ['press', PRESS], ['bone', BONE + 0.03], ['hip', HIP, 'of a thigh'], ['wing', WING, 'of an arm'], ['fold', FOLD, 'degrees'], ['wrist', WRIST, 'degrees'], ['rests', RESTS], ['head', HEAD, 'm/s'], ['any', LIMBS, 'm/s'], ['turn', TURN[20], 'degrees']]) within(what, limit, 20, unit, EVERY);
 });
 
 // ---- while the count goes on
@@ -111,7 +123,7 @@ test('the count of the player: he comes to with his bar and sinks back with it, 
     const a = film(f, 60, { count: player(swing) }), b = film(f, 20, { count: player(swing) }), low = film(f, 60, { count: player(() => 0) }), up = (i) => off(a[i], low[i]), far = Math.max(...a.map((x, i) => (x && b[i] ? apart(x, b[i]) : 0)));
     assert.ok(far < 0.01, `${name(f)}: ${(far * 100).toFixed(1)} cm between twenty and sixty pictures a second`);
     assert.ok(up(70) > 0.01 && up(80) > up(70) && up(100) > up(80) && up(100) > 0.2, `${name(f)}: with the bar at 0.36, 0.54 and 0.9 he has moved ${[70, 80, 100].map((i) => up(i).toFixed(2))} m`); assert.ok(a[100].at.head.y > low[100].at.head.y + 0.12 * a[100].k, `${name(f)}: his head comes up`);
-    assert.ok(up(125) < up(105) && up(168) < 0.03, `${name(f)}: with the bar down again he is ${up(168).toFixed(2)} m from where he lay`); assert.ok(up(199) > 0.1, `${name(f)}: and he tries again`);
+    assert.ok([105, 110, 115, 120, 125, 130, 140, 168].every((i, n, L) => !n || a[i].p < a[L[n - 1]].p), `${name(f)}: with every bit that the bar goes down he sinks back`); assert.ok(up(130) < up(105) && up(168) < 0.03, `${name(f)}: with the bar down again he is ${up(130).toFixed(2)} and then ${up(168).toFixed(2)} m from where he lay`); assert.ok(up(199) > 0.1, `${name(f)}: and he tries again`);
     assert.ok(Math.max(...a.map((x) => x?.p || 0)) <= 3, `${name(f)}: he does not get up before his time`); assert.ok(low[100].awake === 0 && a[100].awake > 0.9, `${name(f)}: his eyes`);
   }
 });
