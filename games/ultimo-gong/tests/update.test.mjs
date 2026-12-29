@@ -36,7 +36,7 @@ test('what is only in the newer one is no loss, a list may change its order, a p
 
 test('who he is, in the words of the table', () => {
   const { v } = played(); assert.match(person(v, 'child'), /^Nicolò Prova, mancino, 1 incontro \(1-0-0\), \d+ monete, \d+ gemm[ae], pantaloncini «Mare lungo» comprati, sangue acceso, età detta \(meno di 14 anni\)$/); assert.equal(item(SHORTS).name, 'Mare lungo');
-  assert.match(person(new Career(memory()).s, ''), /, destro, 0 incontri \(0-0-0\), 0 monete, .* pantaloncini t_base, sangue \S+, età mai detta$/);
+  assert.match(person(new Career(memory()).s, ''), /^nessun nome, destro, 0 incontri \(0-0-0\), 0 monete, .* pantaloncini t_base, sangue \S+, età mai detta$/);
 });
 
 test('the pages have still every button that the script presses, and the game what it asks for', async () => {

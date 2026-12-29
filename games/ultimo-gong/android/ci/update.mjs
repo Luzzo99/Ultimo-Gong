@@ -25,7 +25,7 @@ export const night = (was, now) => now?.eco?.day > was.eco?.day;
 export const lost = (was, now) => { const l = miss(was, now, ''); return night(was, now) ? l.filter(([k, a, b]) => !/^eco\b/.test(k) && !(/^(purse|gems)$/.test(k) && b > a)) : l; };
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 /** Who he is, for the table. s: a save; age: what the page remembers of the answer. */
-export const person = (s, age) => `${s.name}, ${s.south ? 'mancino' : 'destro'}, ${many(s.fights, 'incontro', 'incontri')} (${s.rec.w}-${s.rec.l}-${s.rec.d}), ${many(s.purse, 'moneta', 'monete')}, ${many(s.gems, 'gemma', 'gemme')}, pantaloncini ${s.gear.shorts === SHORTS ? '«Mare lungo»' : s.gear.shorts}${s.own.includes(SHORTS) ? ' comprati' : ''}, sangue ${s.set.blood ? 'acceso' : 'spento'}, età ${age === 'child' ? 'detta (meno di 14 anni)' : age || 'mai detta'}`;
+export const person = (s, age) => `${s.name || 'nessun nome'}, ${s.south ? 'mancino' : 'destro'}, ${many(s.fights, 'incontro', 'incontri')} (${s.rec.w}-${s.rec.l}-${s.rec.d}), ${many(s.purse, 'moneta', 'monete')}, ${many(s.gems, 'gemma', 'gemme')}, pantaloncini ${s.gear.shorts === SHORTS ? '«Mare lungo»' : s.gear.shorts}${s.own.includes(SHORTS) ? ' comprati' : ''}, sangue ${s.set.blood ? 'acceso' : 'spento'}, età ${age === 'child' ? 'detta (meno di 14 anni)' : age || 'mai detta'}`;
 
 // ---- the phone --------------------------------------------------------------------------------------------
 class Stop extends Error {}
