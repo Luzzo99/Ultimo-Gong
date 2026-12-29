@@ -1,8 +1,9 @@
 name: Oath, the laboratory of the pretended phone
 
-# For a while only. Fifth form: the richer pictures, those of the true phones. In the fourth, four phones out of five got to the end with the lightest one (web/src/ground.js says what was wrong); the fifth, with the fuller one, had kept the
-# pretended card so busy that Android closed its own interface, and when that came back it put the lock screen in front of the game. Here there is no lock screen, and a page that nobody sees says so. The card needs minutes to get ready: it waits.
-# It holds no secret, signs nothing and publishes nothing. When the pretended phone has reached the end this file goes away.
+# For a while only. Sixth form, with one question: why has the page of the game fallen by itself on the pretended Android 14 (run 52484551991), a few seconds after the title?
+# The log says: in the instant in which our test asked the system how much memory that page uses (dumpsys meminfo with the number of its process), and on the thread that had to answer. So here the same page is measured first in the other way (--local: nobody enters its process), through the title, the main page and
+# a minute of a fight, and only then in the old one. If it falls only then, it was the question, and neither the memory nor the game. With 2 GB and with 4, and on two newer versions; and whether the app opens its page again by itself.
+# It holds no secret, signs nothing and publishes nothing. When there is an answer this file goes away.
 on:
   push:
     branches: [claude/oath-commerciale]
@@ -24,22 +25,18 @@ jobs:
   try:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: carriera-normale, mode: plain, patient: 900, quality: 0 }
-          - { name: carriera-massima, mode: plain, patient: 900, quality: 2 }
-          - { name: sito-normale, web: 39d885afbc2f95687c114d91f3f1ecd0e9421eed, mode: plain, patient: 900, quality: 0 }
-          - { name: sito-massima, web: 39d885afbc2f95687c114d91f3f1ecd0e9421eed, mode: plain, patient: 900, quality: 2 }
+          - { name: android-14-2-giga, api: 34, memory: 2048 }
+          - { name: android-14-4-giga, api: 34, memory: 4096 }
+          - { name: android-15-2-giga, api: 35, memory: 2048 }
+          - { name: android-16-2-giga, api: 36, memory: 2048 }
     env:
       LAB: ${{ github.workspace }}/lab
-      MODE: ${{ matrix.mode }}
-      LONG: ${{ matrix.long || 1 }}
-      PATIENT: ${{ matrix.patient }}
-      LIGHT: ${{ matrix.light }}
-      QUALITY: ${{ matrix.quality }}
+      MEMORY: ${{ matrix.memory }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -53,101 +50,63 @@ jobs:
       - name: The tools of the laboratory
         run: |
           mkdir -p "$LAB"
-          cat > "$LAB/watch.js" <<'FILE'
-          // Put in the page once the title is there. Every new thing that is asked of the graphics card is written down BEFORE it is asked, with a request that the app answers by itself (Page.kt): what is in the log has really been said, even if a moment later everything stands still.
-          (each, settle) => {
-            if (window.__lab) return 'already';
-            const P = WebGL2RenderingContext.prototype, P0 = {}; for (const k of ['createFramebuffer', 'createTexture', 'bindTexture', 'texStorage2D', 'bindFramebuffer', 'framebufferTexture2D', 'readPixels']) P0[k] = P[k];
-            const L = (window.__lab = { draws: 0, frame: 0 }), now = () => performance.now();
-            const say = (s) => { try { const x = new XMLHttpRequest(); x.open('GET', '/lab.txt?' + encodeURIComponent(`${Math.round(now())} f${L.frame} d${L.draws} ${s}`), false); x.send(); } catch { /* it is only a diary */ } };
-            const made = new WeakMap(), called = new WeakMap(), first = new Map(); let cur = null, fb = null, rfb = null, own = null; const four = new Uint8Array(4);
-            const R = window.gong.stage.r, direct = R.renderBufferDirect; R.renderBufferDirect = function (c, s, g, m, o) { L.what = `${o.name || o.type} ${Object.hasOwn(m, 'customProgramCacheKey') ? 'KEY=' + String(m.customProgramCacheKey()).slice(0, 24) : ''}`; return direct.apply(this, arguments); };
-            // A true wait: one point is read back, and the card has to finish everything before it (gl.finish() of the browser does not wait).
-            const wait = (gl) => { if (!own) { own = P0.createFramebuffer.call(gl); const t = P0.createTexture.call(gl), was = gl.getParameter(gl.TEXTURE_BINDING_2D); P0.bindTexture.call(gl, gl.TEXTURE_2D, t); P0.texStorage2D.call(gl, gl.TEXTURE_2D, 1, gl.RGBA8, 1, 1); P0.bindTexture.call(gl, gl.TEXTURE_2D, was); P0.bindFramebuffer.call(gl, gl.READ_FRAMEBUFFER, own); P0.framebufferTexture2D.call(gl, gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); } P0.bindFramebuffer.call(gl, gl.READ_FRAMEBUFFER, own); P0.readPixels.call(gl, 0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, four); P0.bindFramebuffer.call(gl, gl.READ_FRAMEBUFFER, rfb); };
-            const title = (s) => `${(/#define SHADER_TYPE (.*)/.exec(s) || [])[1] || '-'}/${(/#define SHADER_NAME (.*)/.exec(s) || [])[1] || '-'} ${s.length}`;
-            const name = (gl, p) => { if (!p) return 'nothing'; let n = called.get(p); if (n) return n; try { n = (gl.getAttachedShaders(p) || []).map((h) => made.get(h) || title(gl.getShaderSource(h) || '')).join(' + '); } catch (e) { n = String(e.message); } called.set(p, n || 'unnamed'); return n || 'unnamed'; };
-            const hook = (k, f) => { const o = P[k]; if (o) P[k] = function (...a) { return f.call(this, o, a); }; };
-            hook('shaderSource', function (o, a) { made.set(a[0], title(a[1])); return o.apply(this, a); });
-            hook('useProgram', function (o, a) { cur = a[0]; return o.apply(this, a); });
-            hook('bindFramebuffer', function (o, a) { if (a[0] !== this.READ_FRAMEBUFFER) fb = a[1]; if (a[0] !== this.DRAW_FRAMEBUFFER) rfb = a[1]; return o.apply(this, a); });
-            hook('linkProgram', function (o, a) { const t = now(); say(`link ${name(this, a[0])}`); o.apply(this, a); const ok = this.getProgramParameter(a[0], this.LINK_STATUS); say(`  linked: ${ok}, ${Math.round(now() - t)} ms`); });
-            for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements']) hook(k, function (o, a) {
-              L.draws++; let s = first.get(cur); if (!s) first.set(cur, (s = new Set())); const fresh = !s.has(fb); s.add(fb);
-              if (fresh || each) say(`${fresh ? 'first ' : ''}${k} ${a.join(',')} with ${name(this, cur)} for ${L.what}`);
-              const t = now(); o.apply(this, a); if (settle) wait(this); const e = this.getError(), ms = Math.round(now() - t); if (ms > 400 || e || fresh) say(`  drawn, ${ms} ms${e ? `, error ${e}` : ''}`);
-            });
-            for (const k of ['texStorage2D', 'texStorage3D', 'texImage2D', 'texImage3D', 'texSubImage2D', 'texSubImage3D', 'compressedTexSubImage2D', 'renderbufferStorage', 'renderbufferStorageMultisample', 'generateMipmap', 'readPixels', 'blitFramebuffer', 'copyTexSubImage2D', 'invalidateFramebuffer', 'deleteTexture', 'deleteFramebuffer', 'deleteRenderbuffer', 'deleteProgram', 'fenceSync', 'clientWaitSync', 'getBufferSubData', 'finish', 'bufferData', 'framebufferTexture2D', 'framebufferTextureLayer']) {
-              let n = 0; hook(k, function (o, a) { const t = now(), loud = each || ++n <= 80 || !(n % 100); if (loud) say(`${k} #${n} ${a.filter((v) => typeof v === 'number').join(',')}`); const r = o.apply(this, a); this.getError(); const ms = Math.round(now() - t); if (ms > 400) say(`  ${k}, ${ms} ms`); return r; });
-            }
-            const beat = () => { L.frame++; if (!(L.frame % 10)) say('picture'); requestAnimationFrame(beat); }; requestAnimationFrame(beat); say('the diary begins'); return 'on';
-          }
-          FILE
           cat > "$LAB/lab.mjs" <<'FILE'
-          // Drives the page of the app from the computer: title, main page for over a minute, a fight for a minute. If the pictures stop, says so and calls dump.sh. MODE: plain (nothing is touched), strict (every new thing is written down before), each (every single draw is), exact (every single draw is, and the card is waited for after each one). LONG: so many times the usual length.
+          // Drives the page of the app from the computer: title, main page, a minute of a fight, and in the meantime how much memory it uses, asked without entering its process. Then the same question in the old way, until the page falls or ten times. If it falls: does the app open it again, and does it fall again?
           import { spawnSync } from 'node:child_process';
           import { appendFileSync, readFileSync } from 'node:fs';
-          const K = +process.env.SHORT || 1, T0 = Date.now(), MODE = process.env.MODE || 'plain', PORT = +process.env.CDP || 9333, here = new URL('.', import.meta.url).pathname, out = process.env.OUT || 'out';
-          const rest = (ms) => new Promise((r) => setTimeout(r, ms)), clock = () => ((Date.now() - T0) / 1000).toFixed(0).padStart(4);
+          const PACK = process.env.PACK || 'com.example.ultimogong', PORT = +process.env.CDP || 9333, out = process.env.OUT || 'out', T0 = Date.now(), K = +process.env.SHORT || 1;
+          const rest = (ms) => new Promise((r) => setTimeout(r, ms * K)), clock = () => ((Date.now() - T0) / 1000).toFixed(0).padStart(4);
           const say = (s) => { const l = `${new Date().toISOString().slice(11, 19)} ${clock()} s  ${s}`; console.log(l); appendFileSync(`${out}/lab.txt`, l + '\n'); };
-          const sh = (c, ms = 60000) => { const r = spawnSync('bash', ['-c', c], { timeout: ms, encoding: 'utf8', maxBuffer: 1 << 28 }); return ((r.stdout || '') + (r.stderr || '')).trim(); };
+          const sh = (c, ms = 60000) => { const r = spawnSync('bash', ['-c', c], { timeout: ms, encoding: 'utf8', maxBuffer: 1 << 28 }); return ((r.stdout || '') + (r.stderr || '')).replaceAll('\r', '').trim(); };
+          const count = (what) => { let t = ''; try { t = readFileSync(`${out}/logcat.txt`, 'latin1'); } catch { /* not yet */ } return t.split('\n').filter((l) => / Oath *: | [VDIWEF]\/Oath/.test(l) && l.includes(what)).length; };
+          const falls = () => count('the page has gone'), hellos = () => count('hello, version');
+          const page = () => sh(`adb shell ps -A -o PID,NAME`).split('\n').filter((l) => l.includes('sandboxed_process')).map((l) => l.trim().split(/\s+/)[0]).at(-1) || '';
+          /** How many MB, or 0 if there is no answer. how: '--local' (the system counts by itself) or '' (it asks the process too, which is the old way). */
+          const weigh = (pid, how) => Math.trunc((+(/TOTAL PSS:\s+(\d+)/.exec(sh(`adb shell dumpsys meminfo ${how} ${pid}`)) || [])[1] || 0) / 1024);
+          const until = async (what, seconds, f) => { const end = Date.now() + seconds * 1000; for (;;) { if (await f()) return; if (Date.now() > end) throw new Error(`${what}: not after ${seconds} s`); await rest(2000); } };
           let ws = null, id = 0; const asked = new Map();
           async function join() {
-            for (let k = 0; k < 60; k++) {
+            for (let k = 0; k < 40; k++) {
               try {
-                if (!process.env.CDP) { const pid = sh('adb shell pidof com.example.ultimogong').split(/\s+/)[0]; sh(`adb forward --remove-all; adb forward tcp:${PORT} localabstract:webview_devtools_remote_${pid}`); }
+                if (!process.env.CDP) { const pid = sh(`adb shell pidof ${PACK}`).split(/\s+/)[0]; sh(`adb forward --remove-all; adb forward tcp:${PORT} localabstract:webview_devtools_remote_${pid}`); }
                 const l = await (await fetch(`http://127.0.0.1:${PORT}/json`, { signal: AbortSignal.timeout(10000) })).json(), p = l.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
                 if (p) { const s = new WebSocket(p.webSocketDebuggerUrl); await new Promise((y, n) => { s.onopen = y; s.onerror = () => n(new Error('no socket')); setTimeout(() => n(new Error('the socket does not open')), 15000); });
-                  s.onmessage = (e) => { const m = JSON.parse(e.data), f = asked.get(m.id); if (f) { asked.delete(m.id); f(m); } }; ws = s; return say(`joined ${p.url}`); }
+                  s.onmessage = (e) => { const m = JSON.parse(e.data), f = asked.get(m.id); if (f) { asked.delete(m.id); f(m); } }; ws = s; return; }
               } catch (e) { if (!(k % 10)) say(`not yet: ${e.message}`); }
               await rest(2000);
             }
             throw new Error('the page could not be reached');
           }
           const send = (method, params, ms) => new Promise((y, n) => { const k = ++id, t = setTimeout(() => { asked.delete(k); n(new Error('no answer')); }, ms); asked.set(k, (m) => { clearTimeout(t); y(m); }); ws.send(JSON.stringify({ id: k, method, params })); });
-          const ev = async (code, ms = 15000) => { const m = await send('Runtime.evaluate', { expression: code, returnByValue: true }, ms), r = m.result?.result; if (m.result?.exceptionDetails) throw new Error(m.result.exceptionDetails.exception?.description?.slice(0, 200) || 'error in the page'); return r?.value; };
-          const STATE = `(()=>{const g=window.gong,r=g?.stage?.r,p=g?.stage?.pacer;return JSON.stringify({seen:document.visibilityState,mode:g?.mode,ready:!!g?.ready,frame:r?.info.render.frame,calls:r?.info.render.calls,programs:r?.info.programs?.length,textures:r?.info.memory.textures,geometries:r?.info.memory.geometries,tier:p?.tier,scale:p?.scale,div:p?.div,draws:window.__lab?.draws})})()`;
+          const ev = async (code, ms = 30000) => { const m = await send('Runtime.evaluate', { expression: code, returnByValue: true }, ms), r = m.result?.result; if (m.result?.exceptionDetails) throw new Error(m.result.exceptionDetails.exception?.description?.slice(0, 200) || 'error in the page'); return r?.value; };
+          const ask = (code) => void ev(code, 60000).catch((e) => say(`${code}: ${e.message} in a minute`)); // asked, and not waited for: a page that is busy drawing answers late
+          const mode = async () => { try { return await ev('window.gong?.mode'); } catch { return ''; } };
           const ANSWER = `(()=>{const q=document.querySelector('.modal.prv');if(!q)return true;q.querySelector('[data-v="say:child"]')?.click();return false})()`;
-          let last = null, moved = Date.now(), spoke = 0, woke = 0, patience = Infinity; // for how many seconds the same picture may stay: while something is being loaded, longer
-          /** One look. Throws when nothing has moved for longer than it may. */
-          async function look(where, quiet = 9000) {
-            let s = null; try { s = JSON.parse(await ev(STATE)); } catch (e) { say(`${where}: ${e.message}`); }
-            if (s && s.frame !== last?.frame) { const gap = Date.now() - moved; if (gap > 12000 && last) say(`${where}: new pictures again, after ${Math.round(gap / 1000)} s without`); moved = Date.now(); } const still = Date.now() - moved;
-            if (s && Date.now() - spoke > quiet) { spoke = Date.now(); say(`${where}: ${JSON.stringify(s)}`); }
-            if (s?.seen === 'hidden' && Date.now() - woke > 20000) { woke = Date.now(); say(`${where}: something is in front of the game: ${sh('adb shell dumpsys window | grep -E "mCurrentFocus|mDreamingLockscreen|isKeyguardShowing" | tr -s " " | tr "\\n" " "; adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard')}`); }
-            if (s) last = s; if (still > patience * 1000) throw new Error(`FROZEN in ${where}: no new picture for ${Math.round(still / 1000)} s; the last one: ${JSON.stringify(last)}`);
-            return s;
-          }
-          const until = async (what, seconds, f) => { const end = Date.now() + seconds * 1000; for (;;) { const s = await look(what); if (s && await f(s)) return s; if (Date.now() > end) throw new Error(`${what}: not after ${seconds} s`); await rest(1500); } };
-          const stay = async (where, seconds) => { const end = Date.now() + seconds * K * 1000; while (Date.now() < end) { await look(where); await rest(1500); } };
+          let first = '', n = 0;
+          /** Measured without going into it. Stops everything if in the meantime the page has fallen: then it was not the question. */
+          const calm = async (where) => { const v = weigh(first, '--local'); n++; await rest(1500); if (falls()) throw new Error(`FELL BY ITSELF in ${where}, before anybody had asked in the old way (${n} times in the new one)`); return v; };
+          /** The old way: how many times it could be asked before the page fell; 0 if it never did. */
+          async function enter(pid, times) { const was = falls(); for (let k = 1; k <= times; k++) { const v = weigh(pid, ''); await rest(2500); if (falls() > was) return k; say(`  asked in the old way, ${k}: ${v} MB, and it is still there`); } return 0; }
+          const verdict = [];
           try {
-            await join(); await until('title', 540, (s) => s.ready && s.mode === 'title'); await rest(3000);
-            say('draws with: ' + await ev(`(()=>{const g=document.createElement('canvas').getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info');return [g.getParameter(g.VERSION),e&&g.getParameter(e.UNMASKED_RENDERER_WEBGL),navigator.userAgent.replace(/.*Chrome/,'Chrome')].join(' | ')})()`));
-            if (MODE !== 'plain') say(`diary: ${await ev(`(${readFileSync(here + 'watch.js', 'utf8').replace(/^\/\/.*\n/, '')})(${MODE === 'each' || MODE === 'exact'}, ${MODE === 'exact'})`, 60000)}`);
-            const slow = MODE === 'each' || MODE === 'exact' ? 3 : +process.env.LONG || 1, calm = +process.env.PATIENT || 0, may = (s) => { patience = Math.max(s * slow, calm); moved = Date.now(); }, long = (s) => Math.max(s * slow, calm + 60);
-            // Asked, and not waited for: the page answers when the card has finished with what is new, and that may be minutes. What is seen is said by look().
-            const ask = (code) => void ev(code, 60000).catch((e) => say(`${code}: ${e.message} in a minute`));
-            if (process.env.LIGHT) { may(120); ask('gong.opt.quality=1;gong.quality();0'); await rest(4000); await stay('title, the light picture', 20); }
-            may(90); await stay('title', 8); may(150); ask('gong.enter();0'); await until('main page', long(180), (s) => s.mode === 'menu'); await until('the question of the age', long(120), async () => { try { return await ev(ANSWER); } catch { return false; } });
-            say('main page: there'); may(90); await stay('main page', 75 * slow); may(240);
-            ask(`gong.fight('metronomo');0`); await until('the ring', long(420), async (s) => { if (s.mode === 'intro') for (const type of ['touchStart', 'touchEnd']) await send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchStart' ? [{ x: 200, y: 400 }] : [] }, 15000).catch(() => 0); return s.mode === 'fight'; });
-            say('fight: begun'); may(90); await stay('fight', 60 * slow); say('ALIVE to the end'); process.exit(0);
-          } catch (e) { say(e.message); say(sh(`bash ${here}dump.sh ${out}`, 600000)); process.exit(1); }
-          FILE
-          cat > "$LAB/dump.sh" <<'FILE'
-          #!/bin/bash
-          # What the pretended graphics card and the programs of the phone are doing now that nothing moves. dump.sh <folder>
-          out=$1; q=$(ps -eo pid,rss,comm --sort=-rss | awk '/qemu-system/ { print $1; exit }')
-          free -m > "$out/host-memory.txt"; ps -eo pid,rss,pcpu,comm --sort=-rss | head -12 >> "$out/host-memory.txt"
-          top -H -b -n 2 -d 4 -p "$q" | grep -vE ' 0\.0 +[0-9.]+ ' | head -90 > "$out/host-threads.txt"
-          for k in 1 2; do timeout 150 sudo gdb -p "$q" -batch -ex 'set pagination off' -ex 'thread apply all bt 24' > "$out/host-stacks-$k.txt" 2>&1; sleep 8; done
-          timeout 60 adb root > /dev/null 2>&1; sleep 4; timeout 60 adb wait-for-device
-          on() { timeout 60 adb shell "$@" 2>&1 | tr -d '\r'; }
-          on ps -A -o PID,PPID,RSS,S,NAME > "$out/phone-programs.txt"; on cat /proc/meminfo > "$out/phone-memory.txt"
-          for n in com.example.ultimogong sandboxed_process surfaceflinger com.android.systemui; do p=$(awk -v n="$n" 'index($5, n) { print $1; exit }' "$out/phone-programs.txt"); [ -n "$p" ] && timeout 90 adb shell debuggerd -b "$p" > "$out/phone-stacks-$n.txt" 2>&1; done
-          echo "qemu $q; busy threads of it:"; grep -E "^ *[0-9]+ .* [RS] +[0-9]{2,}" "$out/host-threads.txt" | head -12
-          echo "threads of the phone that wait for the graphics card:"; grep -lE "goldfish_pipe|qemu_pipe|HostConnection|libGLESv2_enc|lib_renderControl_enc|libOpenglSystemCommon" "$out"/phone-stacks-*.txt
-          grep -hE "^\"|libGLESv2|libEGL|enc\.so|goldfish|SystemCommon" "$out"/phone-stacks-com.example.ultimogong.txt | awk '/^"/ { n = $0; next } { if (n) print n; n = ""; print }' | cut -c1-200 | head -60
-          exit 0
+            say(`${sh('adb shell getprop ro.build.version.release')}, ${sh(`adb shell dumpsys webviewupdate | sed -n 's/.*Current WebView package.*: //p'`)}, ${sh(`adb shell cat /proc/meminfo | awk '/^MemTotal/ { print int($2 / 1024) }'`)} MB in all`);
+            await until('the page says hello', 900, () => hellos() > 0); await rest(5000); first = page(); say(`hello; its process: ${first}`);
+            const v = []; for (let k = 0; k < 10; k++) v.push(await calm('the title')); say(`title, asked ten times without going in: ${v.join(', ')} MB; it is still there`);
+            await join(); ask('gong.enter();0'); await until('the main page', 240, async () => (await mode()) === 'menu'); await until('the question of the age', 180, async () => { try { return await ev(ANSWER); } catch { return false; } });
+            say(`main page: ${await calm('the main page')} MB`); for (let k = 0; k < 6; k++) { await rest(4000); await calm('the main page'); }
+            ask(`gong.fight('metronomo');0`); await until('the ring', 480, async () => { const m = await mode(); if (m === 'intro') for (const type of ['touchStart', 'touchEnd']) await send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchStart' ? [{ x: 200, y: 400 }] : [] }, 15000).catch(() => 0); return m === 'fight'; });
+            say(`fight: ${await calm('the fight')} MB`); for (let k = 0; k < 10; k++) { await rest(5000); await calm('the fight'); } say(`fight, a minute later: ${await calm('the fight')} MB`);
+            if (page() !== first) throw new Error(`the page has another process now: ${page()}`); verdict.push(`misurata ${n} volte senza entrare nel suo processo, dal titolo a un minuto d'incontro: mai caduta`);
+            let k = await enter(first, 10); const said = hellos();
+            if (!k) verdict.push('misurata 10 volte nel modo di prima: mai caduta');
+            else {
+              verdict.push(`misurata nel modo di prima: caduta alla domanda numero ${k}`); say(`FELL when it was asked in the old way, time ${k}`); say(sh(`grep -aE 'DEBUG|has died|crash detected|exited due to signal' ${out}/logcat.txt | grep -vE 'property|binder-alloc' | tail -14 | cut -c1-200`));
+              await until('the app opens its page again', 900, () => hellos() > said); await rest(5000); const again = page(); say(`hello again, by itself; its process: ${again}`); verdict.push('l’app l’ha riaperta da sola');
+              const w = []; for (let j = 0; j < 5; j++) { w.push(weigh(again, '--local')); await rest(1500); } say(`again without going in: ${w.join(', ')} MB; falls until now: ${falls()}`);
+              k = await enter(again, 10); verdict.push(k ? `rimisurata nel modo di prima: caduta di nuovo, alla domanda numero ${k}` : 'rimisurata nel modo di prima: questa volta no');
+            }
+            say(`VERDICT: ${verdict.join('; ')}`); process.exit(0);
+          } catch (e) { say(e.message); say(sh(`grep -aE 'DEBUG|has died|crash detected|exited due to signal|lowmemorykiller|lmkd|the page has gone' ${out}/logcat.txt | grep -vE 'property|binder-alloc' | tail -20 | cut -c1-220`)); say(`VERDICT: ${[...verdict, e.message].join('; ')}`); process.exit(1); }
           FILE
           cat > "$LAB/emulator.sh" <<'FILE'
           #!/bin/bash
@@ -157,24 +116,11 @@ jobs:
           timeout 300 adb install -r -t app/build/outputs/apk/debug/app-debug.apk || exit 1
           timeout 60 adb shell locksettings set-disabled true; timeout 60 adb shell svc power stayon true; timeout 60 adb shell settings put system screen_off_timeout 2147483647 # nobody touches it for minutes: it must not go to sleep
           timeout 60 adb logcat -c; adb logcat -v time > out/logcat.txt 2> /dev/null & ear=$!
-          printf '%s' '{"v":2,"name":"Prova","id":"p_nino","lesson":true,"swipe":true,"flow":true,"born":5,"n":9,"fights":8,"advice":0,"sessions":6,"beaten":["bullone","metronomo"],"won":[],"at":"italia","set":{"quality":'"${QUALITY:-1}"'}}' | timeout 60 adb shell "run-as $pack sh -c 'mkdir -p files && cat > files/career.json'"
+          printf '%s' '{"v":2,"name":"Prova","id":"p_nino","lesson":true,"swipe":true,"flow":true,"born":5,"n":9,"fights":8,"advice":0,"sessions":6,"beaten":["bullone","metronomo"],"won":[],"at":"italia","set":{"quality":1}}' | timeout 60 adb shell "run-as $pack sh -c 'mkdir -p files && cat > files/career.json'"
           timeout 60 adb shell settings put secure immersive_mode_confirmations confirmed; timeout 120 adb shell am start -W -n $pack/oath.ring.MainActivity
-          node "$LAB/lab.mjs"; r=$?; sleep 2; kill $ear 2> /dev/null
-          grep -aE ' [VDIWEF]/(Lab|Oath|AndroidRuntime|DEBUG)' out/logcat.txt > out/said.txt; exit $r
+          node "$LAB/lab.mjs"; r=$?; timeout 60 adb exec-out screencap -p > out/fine.png 2> /dev/null; sleep 2; kill $ear 2> /dev/null; exit $r
           FILE
-          node --check "$LAB/lab.mjs"
-          sudo apt-get update -qq || true; sudo apt-get install -y -qq gdb > /dev/null
-
-      - name: The web folder of that version, and a line for the diary
-        run: |
-          if [ -n "${{ matrix.web }}" ]; then cp games/ultimo-gong/web/src/{ground,crowd,promenade}.js "$RUNNER_TEMP/"
-            git fetch -q --depth 1 origin ${{ matrix.web }}; rm -r games/ultimo-gong/web && git checkout -q ${{ matrix.web }} -- games/ultimo-gong/web
-            cp "$RUNNER_TEMP"/{ground,crowd,promenade}.js games/ultimo-gong/web/src/; fi
-          grep -q 'balls_(' games/ultimo-gong/web/src/ground.js || { echo 'these are the shadows of before'; exit 1; }
-          cp "$LAB/emulator.sh" games/ultimo-gong/android/ci/emulator.sh
-          cd games/ultimo-gong/android/app/src/main/kotlin/oath/ring
-          sed -i 's|override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {|& if (request.url.path == "/lab.txt") Log.i("Lab", request.url.query.orEmpty());|' Page.kt
-          grep -q '"/lab.txt"' Page.kt
+          node --check "$LAB/lab.mjs"; bash -n "$LAB/emulator.sh"; cp "$LAB/emulator.sh" games/ultimo-gong/android/ci/emulator.sh
 
       - name: Build it
         working-directory: games/ultimo-gong/android
@@ -191,17 +137,14 @@ jobs:
 
       - name: Play it
         working-directory: games/ultimo-gong/android
-        run: bash ci/phone.sh 36 lab
+        run: bash ci/phone.sh ${{ matrix.api }} lab
 
       - name: Say how it went
         if: always()
         working-directory: games/ultimo-gong/android
         run: |
           set +e
-          note() { echo "::notice title=${{ matrix.name }} - $1::$(sed 's/%/%25/g' | cut -c1-420 | awk '{printf "%s%%0A", $0}')"; }
-          tail -70 out/lab.txt | note "what happened"
-          grep -aE '/Lab' out/said.txt | tail -60 | cut -c7- | note "the last lines of the diary"
-          grep -hE '^Thread|^#' out/host-stacks-1.txt 2> /dev/null | grep -B1 -A14 -E 'swiftshader|GLES|GLESv2|EGL|gfxstream|OpenglRender|libvk' | head -110 | note "the pretended graphics card"
+          tail -70 out/lab.txt | sed 's/%/%25/g' | cut -c1-420 | awk 'BEGIN { printf "::notice title=${{ matrix.name }}::" } { printf "%s%%0A", $0 } END { print "" }'
           true
 
       - uses: actions/upload-artifact@v4
