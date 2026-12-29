@@ -111,14 +111,14 @@ export class App {
     this.ui = new Ui($('ui'), this); $('ui').addEventListener('pointerdown', () => this.walked(null));
     this.hud = new Hud($('hud'), $('top'), { pause: () => this.pause() }); this.controls(); this.meter();
     if (window.ResizeObserver) new ResizeObserver(() => this.boxed()).observe(this.stage.canvas); // after the one of the pages (ui.js): the room that they leave to the scene is already the new one
-    bar(0.45, 2); await painted();
-    if (shaped(this.career.s.made)) await shapes().catch(() => {}); // his own boxer, as he was shaped
+    bar(0.45, 2); await painted(); if (this.unlit()) return;
+    if (shaped(this.career.s.made)) await shapes().catch(() => {}); if (this.unlit()) return; // his own boxer, as he was shaped
     this.cast = new Cast(this.stage); this.cast.player(this.career.player()); const opts = { sound: this.sound, set: this.set, on: (e) => this.gymEvent(e), place: this.place };
     this.gym = new Gym(this.stage, this.cast, opts); // its walls are put up the first time somebody trains
-    bar(0.6, 3); await painted();
+    bar(0.6, 3); await painted(); if (this.unlit()) return;
     this.lobby = new Lobby(this.stage, this.cast, opts); this.lobby.enter(); this.lobby.show('title', { cut: true }); this.world = this.lobby;
-    bar(0.8); await painted();
-    await this.compile(this.lobby); bar(1);
+    bar(0.8); await painted(); if (this.unlit()) return;
+    await this.compile(this.lobby); if (this.unlit()) return; bar(1);
     this.sound.vol.music = this.opt.music; this.sound.vol.sfx = this.opt.sfx; this.sound.vol.amb = this.opt.amb;
     // Sound starts with the first touch, and again after a phone call or a trip to another app.
     addEventListener('keydown', (e) => { if (e.code === 'Escape' && !e.repeat && this.mode === 'menu' && this.world && this.world === this.atlas.globe && this.atlas.root) { e.preventDefault(); this.atlas.back(); } }); // the game's own keys are off in the menus
@@ -130,7 +130,7 @@ export class App {
     this.mode = 'title'; this.ready = true; this.glance(); if (this.went) { this.went = null; this.suit(-1); } this.take(this.waiting);
     this.ui.title(); this.sound.music('lobby', 0.2); this.sound.prepare();
     this.tick = (t) => this.frame(t); requestAnimationFrame(this.tick);
-    await painted(); $('veil').classList.add('off'); falls.title(); if (this.friend.due) this.enter(); // a fight between two phones is waiting for him
+    await painted(); if (this.unlit()) return; $('veil').classList.add('off'); falls.title(); if (this.friend.due) this.enter(); // a fight between two phones is waiting for him
     this.home.start(); this.host.start(); this.ads.warm(); if (shaped(this.career.s.made)) setTimeout(() => this.studio.portrait(), 400);
   }
   keep() { this.career.save(); const c = this.career.store.cloud; if (c) c.flush(); const P = this.stage && this.stage.pacer; if (P && P.auto && !this.stage.least) try { localStorage.setItem(PACE, JSON.stringify(falls.step ? held(P.kept, JSON.parse(localStorage.getItem(PACE)), P.top) : P.kept)); } catch { /* private mode */ } }
@@ -201,11 +201,13 @@ export class App {
   dead(text) { $('veil').classList.remove('off'); $('veil').innerHTML = `<div class="boot"><p>${text}</p></div>`; $('veil').onclick = () => shell.reload(); this.mode = 'dead'; falls.bye(false); this.sound?.ctx?.suspend().catch(() => {}); if (this.blank) this.still(); }
 
   /** The card that draws has gone while he is looking (behind another app it waits until he is back): on the glass there is the last picture, or more often nothing at all. The fight stops and is put by, he is told, and the game starts again by itself, as soon as the card is there again and after three seconds all the same. Against a friend nothing stops,
-   *  and there are only a few seconds to go back to one's place: at once. When even the least picture has fallen it does not start again for ever: he is told how things are, and it is he who tries. */
+   *  and there are only a few seconds to go back to one's place: at once, whatever has fallen: the server does not wait for ever. Otherwise, when even the least picture has fallen it does not start again for ever: he is told how things are, and it is he who tries. */
   blind() {
-    if (this.mode === 'dead' || this.blank || document.hidden) return; this.blank = true; const live = this.friend.active; falls.card(); this.ended = !!falls.words?.end; if (!live) this.hold(); this.keep();
+    if (this.mode === 'dead' || this.blank || document.hidden) return; this.blank = true; const live = this.friend.active; falls.card(); this.ended = !live && !!falls.words?.end; if (!live) this.hold(); this.keep();
     this.dead(this.blank = this.ended ? `${T.falls.end(shell.inside)} ${T.falls.touch}` : T.falls.still(!live && !this.room?.no)); if (this.ended) return; if (live) this.restart(); else setTimeout(() => this.restart(), 3000);
   }
+  /** While the game is being opened: whether the card has gone meanwhile. Then it ends here: what comes next would take the words away, and leave under them a picture that stands still, for ever if it is the least one. It may have gone while he was somewhere else, and there nobody is told: he is told now. */
+  unlit() { if (this.stage.lost && !this.blank) this.blind(); return !!this.blank; }
   /** What is said of the card stays there: whatever was being put together fails now, and does not write over it. And nobody asks for his thumbs meanwhile, if he was getting up. */
   still() { this.hud?.rise(false); const v = $('veil'); v.innerHTML = `<div class="boot"><p>${this.blank}</p></div>`; v.classList.add('over'); if (this.ended) v.onclick = () => { falls.told(); this.restart(); }; }
   restart() { if (this.leaving) return; this.leaving = true; this.keep(); shell.reload(); }
@@ -951,5 +953,5 @@ const app = (window.gong = new App());
 addEventListener('pagehide', () => app.hold()); // the game is closed in the middle of a round: it goes on from there
 // How this page ends is written down from its first moment, also while it is being opened: put away, or closed, it says goodbye. And from the list of the open apps, a call or another window he may leave without a word.
 const front = () => { if (document.hidden) falls.bye(); else falls.again(); }; document.addEventListener('visibilitychange', front); addEventListener('pageshow', front); addEventListener('pagehide', () => falls.bye());
-for (const k of ['blur', 'focus']) addEventListener(k, () => falls.aside(k === 'blur'));
+for (const k of ['blur', 'focus']) addEventListener(k, () => falls.aside(k === 'blur')); for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => falls.aside(false), true); // the window may never say that it has the fingers again (an advertisement that has been closed): a touch says it
 app.boot().catch((e) => { console.error(e); app.dead(T.crash); });

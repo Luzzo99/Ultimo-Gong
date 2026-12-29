@@ -37,7 +37,7 @@ const ANSWERS = Object.fromEntries(SLOTS.map((k) => [k, Object.keys(MOVES).filte
 const blow = (x, south) => { const [t, s] = x.split(' '), side = south ? (s === 'L' ? 'R' : 'L') : s; return { sign: gesture(...drawn(t, side)), name: T.tech.punches[`${t} ${side}`] }; };
 
 /** Under the choice of the picture in the options: why it is lighter than that, and since when (falls.js). q: the choice. Nothing on a phone on which the game has never fallen. */
-const fellLine = (q, s) => { const why = eased(q, s), d = new Date(s.at), z = (n) => String(n).padStart(2, '0'); return why ? `<p class="small pulse" data-o="fell" style="color:var(--gold)">${why === 'low' ? T.falls.low : T.falls.line(`${z(d.getDate())}/${z(d.getMonth() + 1)}/${d.getFullYear()}`, s.kind)}</p>` : ''; };
+const fellLine = (q, s) => { const why = eased(q, s), d = new Date(s.at), z = (n) => String(n).padStart(2, '0'); return why ? `<p class="small pulse" data-o="fell" style="color:var(--gold)">${why === 'low' ? T.falls.low : T.falls.line(`${z(d.getDate())}/${z(d.getMonth() + 1)}/${d.getFullYear()}`, s.kind, !!s.shut)}</p>` : ''; };
 
 export class Ui {
   constructor(root, app) {
