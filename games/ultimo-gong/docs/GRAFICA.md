@@ -431,14 +431,15 @@ il gioco non ricorda blocchi e disegna come sempre. Se il browser non risponde, 
 
 ### Come è stato provato
 
-In Chromium, 390 × 844, facendo bloccare il gioco apposta: la scheda grafica tolta nel menu, in un incontro, durante il conto e dietro un'altra app, restituita subito o mai; la pagina fatta cadere in un
-incontro, nel menu, mentre l'incontro si preparava e due volte prima del titolo. Ogni volta è ripartito più leggero, l'ha detto una volta sola, e «Riprendi l’incontro» ha riportato lo stesso incontro,
-confrontato cifra per cifra dove si era fermata l'immagine. Poi le chiusure che non sono blocchi: ricaricata, chiusa, un altro indirizzo, un'ora in secondo piano, un'altra app sopra. L'immagine non è cambiata di un punto. La Minima è stata
-guardata in ogni luogo del gioco, scelta a mano e dopo un blocco. Nel motore di Safari su Linux le stesse cose in sei storie più corte, anche fingendosi un iPhone. Sette guasti messi apposta nel gioco sono
-stati visti tutti.
+In Chromium, 390 × 844, facendo bloccare il gioco apposta: la scheda grafica tolta nel menu, in un incontro, durante il conto e dietro un'altra app, restituita subito o mai; la pagina fatta cadere in
+un incontro, nel menu, mentre l'incontro si preparava e due volte prima del titolo. Ogni volta è ripartito più leggero, l'ha detto una volta sola, e «Riprendi l’incontro» ha riportato lo stesso
+incontro, confrontato cifra per cifra dove si era fermata l'immagine. Poi le chiusure che non sono blocchi: ricaricata, chiusa, un altro indirizzo, un'ora in secondo piano, un'altra app sopra.
+L'immagine non è cambiata di un punto. La Minima, scelta a mano, è stata guardata in ogni luogo del gioco, comprese tutte le 15 arene e le 7 palestre; dopo un blocco, in un luogo di ogni tipo. Nel
+motore di Safari su Linux le stesse cose in sei storie più corte, anche fingendosi un iPhone. Otto guasti messi apposta nel gioco sono stati visti tutti.
 
-Contro un amico: dopo un blocco la pagina si riapre subito e in mezzo secondo il server sa che è tornato. Rimontare il ring costa lo stesso lavoro di una pagina ricaricata a mano. Qui ci mette 18 secondi (15
-ricaricando a mano), dentro i 20 che il server concede, ma due terzi di quel lavoro sono il disegno fatto dal processore, che su un telefono fa la scheda grafica. Su un telefono non l'ha misurato nessuno.
+Contro un amico: dopo un blocco la pagina si riapre subito, e in un secondo al massimo il server sa che è tornato. Rimontare il ring costa lo stesso lavoro di una pagina ricaricata
+a mano, e lo stesso tempo: 15 secondi su questo computer quando è tranquillo, dentro i 20 che il server concede. Con altri lavori in corso ne sono serviti da 18 a 31, e allora non
+sempre basta. Due terzi di quel lavoro sono il disegno fatto dal processore, che su un telefono fa la scheda grafica. Su un telefono non l'ha misurato nessuno.
 
 Che cosa non si sa: come si comporta un telefono vero che si blocca davvero, quanti sono, e se con questi passi smette. Se un telefono si pianta del tutto e va riavviato, alla riapertura il gioco se ne
 accorge come di una pagina caduta, se il segno ha fatto in tempo ad arrivare sul disco (su un iPhone no: lì un segno da solo non basta).
