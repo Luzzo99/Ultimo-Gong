@@ -49,10 +49,23 @@ test('what the game asks is answered: he is under fourteen, a pause goes on, the
 });
 
 test('the pictures are counted by what is on the screen, and the time between two things is of neither', () => {
-  const S = new Stand({ hz: 50 }), L = S.load(), slow = (ms) => { S.now += ms; S.due += ms; }; S.gong.enter(); S.run(100); L.count('menu'); assert.equal(L.count('menu'), null, 'asked for twice'); S.run(10000); assert.deepEqual(L.count('menu'), { n: 500, s: 10, fps: 50, low: 50, worst: 20 });
-  for (let i = 0; i < 100; i++) { if (i % 25 === 0) slow(80); S.run(20); } const c = L.count('menu'); assert.deepEqual([c.n, c.s, c.low, c.worst], [100, 2.3, 10, 100], 'four slow ones in a hundred'); assert.ok(Math.abs(c.fps - 43.1) < 0.1);
+  const S = new Stand({ hz: 50 }), L = S.load(), slow = (ms) => { S.now += ms; S.due += ms; }; S.gong.enter(); S.run(100); L.count('menu'); assert.equal(L.count('menu'), null, 'asked for twice'); S.run(10000); assert.deepEqual(L.count('menu'), { n: 499, s: 10, fps: 50, low: 50, worst: 20 }, 'the one that was being drawn while it was asked is of nobody');
+  for (let i = 0; i < 101; i++) { if (i % 25 === 5) slow(80); S.run(20); } const c = L.count('menu'); assert.deepEqual([c.n, c.s, c.low, c.worst], [100, 2.3, 10, 100], 'four slow ones in a hundred'); assert.ok(Math.abs(c.fps - 43.1) < 0.1);
   slow(5000); L.fight('porto'); slow(3000); S.run(7000); assert.equal(L.look().mode, 'fight'); assert.equal(L.look().load, 3800, 'from the touch to the first picture of the ring'); const f = L.count('fight'); assert.equal(f.worst, 20); assert.equal(L.count('menu'), null); assert.equal(L.tell().count.n, f.n, 'the whole of the fights is not emptied');
   assert.deepEqual(L.detail(), { scale: 85, tier: 3 }); assert.deepEqual(L.tell().env, { gpu: 'finta', aim: 60 });
+});
+
+test('a pause, a page on top, the graphics taken away, the sums of the test itself: none of them is a slow picture', () => {
+  const S = new Stand({ hz: 50 }), L = S.load(), slow = (ms) => { S.now += ms; S.due += ms; }, worst = (m, n, why) => { const c = L.count(m); assert.equal(c.worst, 20, why); assert.ok(Math.abs(c.n - n) <= 2, `${why}: ${c.n}`); };
+  S.gong.enter(); S.run(100); L.count('menu'); S.run(1000); S.hide(true); S.run(4000); S.hide(false); S.run(1000); worst('menu', 100, 'behind another page');
+  S.gong.stage.lost = true; S.run(700); S.gong.stage.lost = false; S.run(1000); S.gong.stage.lost = true; S.run(700); S.gong.stage.lost = false; S.run(1000); worst('menu', 100, 'without graphics'); assert.equal(L.tell().cuts, 2, 'and it is said how many times');
+  L.fight('porto'); S.run(8000); assert.equal(L.look().mode, 'fight'); L.count('fight'); S.run(1000); S.gong.paused = true; S.run(3000); assert.equal(L.look().mode, 'paused'); S.run(1000); worst('fight', 100, 'a pause');
+  S.run(1000); L.tell(); slow(90); S.run(1000); worst('fight', 100, 'on a slow phone, putting in order the pictures of ten minutes takes a while');
+});
+
+test('a game that gives up says why, and nobody waits for it', () => {
+  const S = new Stand(), L = S.load(); S.gong.enter(); L.fight('porto'); S.run(8000); assert.equal(L.look().dead, undefined); S.gong.mode = 'dead'; S.words = ' Qualcosa è andato storto. '; S.run(1000); const o = L.look(); assert.deepEqual([o.mode, o.dead, o.hands], ['dead', 'Qualcosa è andato storto.', undefined]);
+  const main = src('main.js'), stage = src('stage.js'); assert.match(main, /^  dead\(text\) \{ \$\('veil'\)\.classList\.remove\('off'\); \$\('veil'\)\.innerHTML = .*\$\{text\}.*this\.mode = 'dead';/m, 'the words are there'); assert.match(stage, /'webglcontextlost', .*this\.lost = true/); assert.match(stage, /^    if \(this\.lost\) return;/m);
 });
 
 test('nothing of it stays: at the end no career is written any more, and the page forgets', () => { const S = new Stand(), L = S.load(), n = S.saved.length; assert.equal(L.end(), true); S.gong.career.s.name = 'Altro'; S.gong.career.save(); S.gong.hold(); assert.equal(S.saved.length, n); assert.equal(S.kept, 0); assert.equal(S.shelf.size, 0); });

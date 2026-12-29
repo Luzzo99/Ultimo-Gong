@@ -28,14 +28,16 @@ internal object Sheet {
         if (missing != null) for (i in 0 until missing.length()) append("\nChe cosa è mancato: ").append(missing.optString(i)).append('.')
         if (fake) append("\nAttenzione: un telefono simulato disegna senza una vera scheda grafica. Le sue immagini al secondo non dicono niente di un telefono vero.")
 
-        part("RISULTATO", listOf(verdict(j), slower(j), warm(j), j.optInt("falls").takeIf { it > 0 }?.let { "Durante la prova la pagina del gioco è caduta ${if (it == 1) "una volta" else "$it volte"} ed è ripartita da sola: di solito è la memoria che non basta." }))
+        fun times(k: String) = j.optInt(k).takeIf { it > 0 }?.let { if (it == 1) "una volta" else "$it volte" }
+        part("RISULTATO", listOf(verdict(j), slower(j), warm(j), times("falls")?.let { "Durante la prova la pagina del gioco è caduta $it ed è ripartita da sola: di solito è la memoria che non basta." },
+            times("cuts")?.let { "Durante la prova il telefono ha tolto la grafica al gioco $it, e in quei momenti sullo schermo non si muove niente: di solito è la memoria che non basta. Quel tempo non è contato nelle immagini al secondo." }))
         part("IL TELEFONO", listOf(
             "Modello: ${listOf(phone.word("maker"), phone.word("model")).filterNotNull().joinToString(" ").ifEmpty { "non dichiarato" }}${phone.word("device")?.let { " ($it)" }.orEmpty()}",
             "Processore: ${phone.word("chip") ?: "il telefono non lo dice${phone.word("board")?.let { " (scheda: $it)" }.orEmpty()}"}${phone.num("cores")?.let { ", ${it.toInt()} nuclei" }.orEmpty()}",
             phone.num("ram")?.let { "Memoria: ${n(it / 1024)} GB" }, phone.word("android")?.let { "Android: $it (API ${phone.optInt("api")})" }, "Pagina web di sistema (WebView): ${phone.word("webview") ?: "non trovata"}", j.optJSONObject("env")?.word("gpu")?.let { "Scheda grafica: $it" }, j.word("game")?.let { "Versione del gioco: $it" }))
 
         j.optJSONObject("start")?.let { s -> part(if (s.optBoolean("cold", true)) "L'APERTURA, in secondi da quando l'app parte" else "L'APERTURA, in secondi dall'inizio di questa prova (l'app era già accesa per la prova di prima)", listOf(
-            s.num("hello")?.let { "La pagina risponde dopo ${n(it)}" }, s.num("title")?.let { "Il titolo dopo ${n(it)}" }, s.num("menu")?.let { "Il menu dopo ${n(it)}" }, j.optJSONObject("fight")?.num("load")?.let { "Per preparare un incontro, dal menu al ring: ${n(it / 1000)}" })) }
+            s.num("hello")?.let { "La pagina risponde dopo ${n(it)}" }, s.num("title")?.let { "Il titolo dopo ${n(it)}" }, s.num("menu")?.let { "Il menu dopo ${n(it)}" }, j.optJSONObject("fight")?.num("load")?.let { "Per preparare un incontro, dal menu al ring: ${n(it / 1000)} (il manifesto dei due pugili resta comunque 2 secondi e mezzo)" })) }
         part("IL MENU", listOf(j.optJSONObject("menu")?.let(::pictures)))
         j.optJSONObject("fight")?.let { f -> part("L'INCONTRO (${scene?.place.orEmpty()})", listOf(f.optJSONObject("count")?.let(::pictures), j.optJSONObject("detail")?.let { "Immagine disegnata al ${it.optInt("scale")}% della misura piena, dettaglio ${it.optInt("tier")} su 4" }, f.optJSONArray("done")?.length()?.takeIf { it > 0 }?.let { "Incontri finiti prima di questo: $it" })) }
         part("MINUTO PER MINUTO", minutes(j))

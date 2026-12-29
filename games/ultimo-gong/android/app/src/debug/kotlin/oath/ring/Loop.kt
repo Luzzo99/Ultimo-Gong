@@ -107,6 +107,8 @@ internal class Loop(private val app: LoopApp, val screen: MainActivity, private 
     private var falls = 0
     private var view: WebView? = null // the page that has the instructions
     private var hidden = false        // the last time that it answered it was not on the screen: nothing moves there
+    private var asks = ""             // and this is what it was asking: as long as it asks, nothing goes on
+    private var cuts = 0              // how many times the phone had taken the graphics away from the pages that have fallen
 
     private class Missing(what: String) : Exception(what)
 
@@ -133,7 +135,7 @@ internal class Loop(private val app: LoopApp, val screen: MainActivity, private 
         fun time(k: String) { val s = tenths(SystemClock.elapsedRealtime() - from); Log.i(TAG, "loop: $k after $s s"); if (at != null && !at.has(k)) { at.put(k, s); write() } }
         do {
             var lost = false; until("la pagina del gioco non ha risposto", 50) { if (on { it.noticed } == true) throw Missing("il gioco ha mostrato un avviso al posto della sua pagina: ${if (falls > 0) "la pagina è caduta più volte" else "la pagina web di sistema di questo telefono non c'è o è troppo vecchia"}"); on { it.router.open } == true }; time("hello")
-            until("il titolo non è arrivato", 100) { js("!!window.gong?.ready") == true }; time("title")
+            until("il titolo non è arrivato", 100) { js(READY).also(::ended) == true }; time("title")
             view = on { it.page.view }; js(app.asset("loop.js")); if (js("typeof oathLoop") == "undefined" && on { it.page.view === view } == true) throw Missing("la pagina non ha preso le istruzioni della prova")
             js("gong.enter();0"); until("il menu non è arrivato", 100) { val o = look(); lost = o == null && lost(); lost || o?.optString("mode") == "menu" }
         } while (lost); time("menu")
@@ -142,7 +144,7 @@ internal class Loop(private val app: LoopApp, val screen: MainActivity, private 
     /** The page with the instructions has gone, and there is another one, or none: it is counted, and that one has to be opened too. One that is only slow has not fallen. */
     private fun lost(): Boolean {
         val there = js("typeof oathLoop"); if (there == "object" || (there == null && on { it.router.open && it.page.view === view } != false)) return false
-        falls++; j.put("falls", falls); Log.w(TAG, "loop: the page has fallen, $falls"); return true
+        falls++; j.put("falls", falls); cuts = j.optInt("cuts"); Log.w(TAG, "loop: the page has fallen, $falls"); return true
     }
 
     /** Ten seconds of menu. The questions come a moment after it, and over a page that asks something the game draws one picture in two: they are answered first. */
@@ -193,7 +195,7 @@ internal class Loop(private val app: LoopApp, val screen: MainActivity, private 
     }
 
     /** What the page knows of the fight. */
-    private fun figures() { val t = js("window.oathLoop?.tell()") as? JSONObject ?: return; val f = j.optJSONObject("fight"); for (k in listOf("count", "done")) f?.put(k, t.opt(k)); for (k in listOf("pulse", "env", "report", "detail")) j.put(k, t.opt(k)) }
+    private fun figures() { val t = js("window.oathLoop?.tell()") as? JSONObject ?: return; val f = j.optJSONObject("fight"); for (k in listOf("count", "done")) f?.put(k, t.opt(k)); for (k in listOf("pulse", "env", "report", "detail")) j.put(k, t.opt(k)); j.put("cuts", cuts + t.optInt("cuts")) }
 
     /** The page of results, as it is now. In the file every time from the beginning: if somebody stops the test, what it knew is there. */
     private fun write(): String {
@@ -215,8 +217,10 @@ internal class Loop(private val app: LoopApp, val screen: MainActivity, private 
         while (!said.await(200, TimeUnit.MILLISECONDS)) if (gone || SystemClock.elapsedRealtime() > end || (asked != null && screen.page.view !== asked)) break
         return out?.let { JSONTokener(it).nextValue() }.takeIf { it != JSONObject.NULL }
     }
-    private fun look() = (js("window.oathLoop?.look()") as? JSONObject)?.also { hidden = it.optBoolean("hidden") }
-    private val behind get() = if (hidden) " (il gioco non era in primo piano)" else ""
+    private fun look() = (js("window.oathLoop?.look()") as? JSONObject)?.also { hidden = it.optBoolean("hidden"); asks = it.optString("ask"); ended(it.opt("dead")) }
+    /** The game has given up, by itself: what it leaves written on the screen is all there is to know, and nothing more will come. */
+    private fun ended(words: Any?) { if (words is String) throw Missing("il gioco si è fermato da solo, e sullo schermo c'è scritto: «${words.trimEnd('.')}»") }
+    private val behind get() = if (hidden) " (il gioco non era in primo piano)" else if (asks.isNotEmpty()) " (il gioco chiedeva: «$asks»)" else ""
     private fun until(what: String, step: Long, f: () -> Boolean) {
         var said = SystemClock.elapsedRealtime()
         while (!f()) {
@@ -239,7 +243,7 @@ internal class Loop(private val app: LoopApp, val screen: MainActivity, private 
         screen.dispatchTouchEvent(e); e.recycle()
     }
 
-    private companion object { const val MB = 1048576L; const val STATE = "JSON.stringify({state:document.readyState,hidden:document.hidden,mode:window.gong?.mode,files:performance.getEntriesByType('resource').length,line:document.getElementById('bootline')?.textContent})" }
+    private companion object { const val MB = 1048576L; const val READY = "(g=>g?.mode=='dead'?(document.querySelector('#veil')?.textContent||'').trim():!!g?.ready)(window.gong)"; const val STATE = "JSON.stringify({state:document.readyState,hidden:document.hidden,mode:window.gong?.mode,files:performance.getEntriesByType('resource').length,line:document.getElementById('bootline')?.textContent})" }
 }
 
 /** Fingers on a glass as Android tells of them: one event at a time, with all those that are down and which of them it is about. Places in shares of the glass. */

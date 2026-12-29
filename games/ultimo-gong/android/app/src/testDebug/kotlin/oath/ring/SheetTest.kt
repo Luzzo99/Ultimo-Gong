@@ -18,7 +18,7 @@ class SheetTest {
     @Test fun aTestThatWentWell() {
         val t = Sheet.text(sheet())
         for (l in listOf("OATH OF THE RING · prova su un telefono vero", "Prova 1 di 3, «Un incontro»: finita, in 2 minuti e 41 secondi.", "Tiene 60 immagini al secondo.", "Modello: Marca Modello 5 (m5)", "Processore: il telefono non lo dice (scheda: mt6765), 8 nuclei", "Memoria: 3,7 GB", "Android: 13 (API 33)", "Scheda grafica: Mali-G78",
-            "La pagina risponde dopo 1,9", "Il titolo dopo 4,1", "Il menu dopo 5", "Per preparare un incontro, dal menu al ring: 3,4", "59 immagini al secondo in 10 secondi; 41 nei momenti peggiori (1 su 50); la più lenta è durata 88 millesimi di secondo", "Immagine disegnata al 85% della misura piena, dettaglio 3 su 4",
+            "La pagina risponde dopo 1,9", "Il titolo dopo 4,1", "Il menu dopo 5", "Per preparare un incontro, dal menu al ring: 3,4 (il manifesto dei due pugili resta comunque 2 secondi e mezzo)", "59 immagini al secondo in 10 secondi; 41 nei momenti peggiori (1 su 50); la più lenta è durata 88 millesimi di secondo", "Immagine disegnata al 85% della misura piena, dettaglio 3 su 4",
             "Memoria dell'app, senza la pagina del gioco che per Android è un programma a parte: 182 MB all'inizio, 1.190 MB alla fine", "Calore, come lo dice il telefono: nessuno (0 su 6) all'inizio, leggero (1 su 6) alla fine", "Temperatura della batteria: 29 gradi all'inizio, 31,5 gradi alla fine, con il telefono in carica")) assertTrue("$l\n---\n$t", t.lines().any { it.contains(l) })
         assertTrue("the report of the game is there as it is", fine in t); assertFalse("no long dashes", '—' in t); assertFalse("ancora" in t); assertFalse("mancato" in t); assertFalse("null" in t); assertFalse("simulato" in t)
     }
@@ -61,6 +61,8 @@ class SheetTest {
     @Test fun theFiguresAreUnderThePage() { val j = sheet(); val l = Sheet.whole(j).trim().lines().last(); assertEquals(120.4, JSONObject(l).getJSONObject("fight").getDouble("s"), 0.0) }
 
     @Test fun theFallsOfThePage() { assertTrue("la pagina del gioco è caduta 2 volte ed è ripartita da sola" in Sheet.text(sheet(""","falls":2"""))); assertFalse("caduta" in Sheet.text(sheet())) }
+
+    @Test fun theGraphicsTakenAway() { assertTrue("il telefono ha tolto la grafica al gioco una volta, e in quei momenti sullo schermo non si muove niente" in Sheet.text(sheet(""","cuts":1"""))); assertFalse("tolto la grafica" in Sheet.text(sheet(""","cuts":0"""))) }
 
     @Test fun threeTestsWithinTheirTime() { assertEquals(3, Scene.entries.size); for (s in Scene.entries) assertTrue(s.title, s.seconds + 60 <= s.limit && s.limit < if (s == Scene.LONG) 840 else 300); assertEquals(Scene.ONE, Scene.of(1)); assertEquals(null, Scene.of(0)); assertEquals(null, Scene.of(4)) }
 }

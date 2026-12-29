@@ -7,13 +7,16 @@
 
   // ---- the pictures, by what was on the screen ---------------------------------------------------------------
   // The time between one picture and the next, while the game stays in the same mode. A fight goes on over its corners: they are another mode, and not counted with it.
-  const seen = {}, all = {}, sum = {}, draw = S.render; let last = 0, was = '', from = 0, load = null; // from: when a fight was asked for; load: how long it took to the first picture of the ring, ms
+  // last: when the one before was drawn. 0: there is none to count from. What went by was a pause, a page behind another one, the graphics taken away by the phone, or the sums made here: of those nobody may say that a picture was slow.
+  const seen = {}, all = {}, sum = {}, draw = S.render; let last = 0, was = '', from = 0, load = null, cuts = 0, off = false; // from: when a fight was asked for; load: how long it took to the first picture of the ring, ms; cuts: how many times the phone took the graphics away
+  document.addEventListener('visibilitychange', () => { last = 0; });
   S.render = function (...a) {
+    if (S.lost) { if (!off) cuts++; off = true; last = 0; return draw.apply(this, a); } off = false;
     const t = performance.now(), m = g.paused ? 'paused' : g.mode; if (m === was && last) { (seen[m] ||= []).push(t - last); (all[m] ||= []).push(t - last); sum[m] = (sum[m] || 0) + t - last; }
     if (load === null && from && (m === 'intro' || m === 'fight')) load = Math.round(t - from); was = m; last = t; return draw.apply(this, a);
   };
   /** What a list of times between pictures says: how many, for how many seconds, pictures a second on average and in the worst moments (1 in 50, as in the report), the longest wait in ms. */
-  const sums = (l) => { const n = l.length; if (!n) return null; const s = l.slice().sort((a, b) => a - b), ms = s.reduce((a, b) => a + b, 0); return { n, s: r1(ms / 1000), fps: r1((n * 1000) / ms), low: r1(1000 / s[Math.min(n - 1, Math.floor(n * 0.98))]), worst: Math.round(s[n - 1]) }; };
+  const sums = (l) => { const n = l.length; last = 0; if (!n) return null; const s = Float64Array.from(l).sort(), ms = s.reduce((a, b) => a + b, 0); return { n, s: r1(ms / 1000), fps: r1((n * 1000) / ms), low: r1(1000 / s[Math.min(n - 1, Math.floor(n * 0.98))]), worst: Math.round(s[n - 1]) }; };
 
   // ---- the thumbs ------------------------------------------------------------------------------------------------
   // Always the same, in pieces of two or three seconds: when (ms), what, which hand (or for how long the gloves stay up); at the end, how long the piece is. A straight is a tap, a hook goes level towards the middle,
@@ -50,13 +53,13 @@
   /** How light the picture is now. */
   const detail = () => ({ scale: Math.round(S.pacer.scale * 100), tier: S.tier + 1 });
   /** What there is to say of the fights: count is of all of them, the pulse and the report of the game are of the one that is on, or has just ended. */
-  const tell = () => ({ ...(!S.pulse && ended ? ended : { pulse: S.pulse, report: g.report() }), env: g.env(), count: sums(all.fight || []), done, detail: detail() });
-  /** Where the game is; and what it asks is answered. With a fight on, also what the thumbs do next. */
+  const tell = () => ({ ...(!S.pulse && ended ? ended : { pulse: S.pulse, report: g.report() }), env: g.env(), count: sums(all.fight || []), cuts, done, detail: detail() });
+  /** Where the game is; and what it asks is answered. With a fight on, also what the thumbs do next. dead: it has given up, and those are the words that it leaves on the screen. */
   function look() {
-    const ask = page('.modal'), o = { mode: g.paused ? 'paused' : g.mode, hidden: document.hidden, ask: '', s: r1((sum.fight || 0) / 1000), load };
+    const ask = page('.modal'), o = { mode: g.paused ? 'paused' : g.mode, hidden: document.hidden, ask: '', s: r1((sum.fight || 0) / 1000), load }; if (g.mode === 'dead') return { ...o, dead: (page('#veil')?.textContent || '').trim() };
     if (ask) { const child = ask.querySelector('[data-v="say:child"]'); o.ask = (ask.innerText || ask.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 120); if (child) child.click(); } // under fourteen: no advertisements, no form, no statistics
     if (!hall) return o;
-    if (g.paused) g.resume();
+    if (g.paused) { last = 0; g.resume(); }
     const m = g.bout?.match, down = m?.phase === 'count' && m.count?.who === 'p' && !m.count.up;
     if (o.mode === 'fight' || o.mode === 'intro') o.hands = down ? hands(UP) : hands();
     else if (o.mode === 'corner') g.leaveCorner('water');
