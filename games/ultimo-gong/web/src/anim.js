@@ -485,7 +485,7 @@ export class Animator {
       const { x, z } = rig.p.pelvis; F.way = new Getup(rig, this.base, this.g, { L: this.ideal('L', x, z, this.base.yaw), R: this.ideal('R', x, z, this.base.yaw) });
     }
     if (!F.up) { F.way.wait(dt, c); return; }
-    F.up += dt; this.push.x = this.push.z = 0; this.lunge = 0; rig.root.x = this.base.x; rig.root.z = this.base.z; rig.solve(this.P); F.way.aim(); if (!F.goes) { F.goes = true; F.way.road(7, F.dur - 0.03); } F.way.go(F.up); if (F.up >= F.dur) { this.fall = null; this.key = ''; }
+    F.up += dt; this.push.x = this.push.z = 0; this.lunge = 0; rig.root.x = this.base.x + this.sup.x; rig.root.z = this.base.z + this.sup.z; rig.solve(this.P); F.way.aim(); if (!F.goes) { F.goes = true; F.way.road(7, F.dur - 0.03); } F.way.go(F.up); if (F.up >= F.dur) { this.fall = null; this.key = ''; }
   }
 
   face(dt, act, foe, opt) {
