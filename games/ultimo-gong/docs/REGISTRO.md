@@ -229,8 +229,8 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   Un incontro dal vivo contro un secondo telefono finto, fino al KO: della carriera non compare e non cambia niente.
 - Dopo le correzioni dei due controlli e l'unione con le parti di prima, in Chromium, in verticale, in orizzontale e su uno schermo piccolo (320x568): le Monete che
   arrivano sulla prima pagina, e due telefoni finti con la linea che cade, le note, le pagine aperte, le parole dei colpi e il telefono girato. La linea che cade
-  proprio mentre uno si rialza, o quando comincia o finisce l'angolo, è provata anche lì, in verticale. Chi va giù con la linea caduta, il conto fino a dieci e la
-  pagina ricaricata durante il conto sono provati col ring vero, senza disegnarlo. Mai con due telefoni veri.
+  proprio mentre uno si rialza, o quando comincia o finisce l'angolo, è provata anche lì, in verticale; e così chi va giù con la linea caduta e ritrova il suo conto.
+  Il conto fino a dieci e la pagina ricaricata durante il conto sono provati col ring vero, senza disegnarlo. Mai con due telefoni veri.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
 - I pulsanti del gioco premuti da prove automatiche in Chrome (711 pressioni, in verticale e in orizzontale): nessun errore.
@@ -350,6 +350,9 @@ Un controllo fatto con due pagine vere e con un telefono modificato ha trovato d
 (`tests/caught.test.mjs` è nuova):
 
 - quello che si dice mentre la linea è giù (rivincita, scelta all'angolo, ring pronto) non va più perso, e chi torna vede lo stesso momento dell'amico;
+- incontri giocati a caso, con le linee che cadono e le pagine ricaricate nei momenti più strani, hanno trovato altri quattro guasti, corretti. Se la linea cadeva a
+  tutti e due quasi insieme, uno poteva restare fermo ad aspettare l'altro, che era già tornato e intanto lo colpiva. Chi aveva la linea giù mentre l'ospite se ne
+  andava non lo sapeva. I secondi dell'angolo correvano per chi restava. La scena del conteggio poteva restare a incontro ripreso;
 - la nota sull'amico che manca non copre più la pausa e la domanda; chi viene messo giù con una pagina aperta la vede chiudersi;
 - le parole di un colpo vanno all'angolo giusto;
 - quattro modi di barare chiusi: guardia alzata e abbassata senza sosta, rialzata a raffica, pugni cambiati a metà, messaggi ripetuti. Vedi [prova di rete](OATH-RETE.md);

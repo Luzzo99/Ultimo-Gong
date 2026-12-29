@@ -135,6 +135,8 @@ evitarlo. Vedi «Quello che questi limiti non fermano» in [server/README.md](..
 | Mentre la linea di uno è giù finisce l'angolo o la ripresa, o qualcuno cade o si rialza | Quando torna vede lo stesso momento che vede l'amico: il ring, l'angolo con i secondi che restano, o «Rialzati!» con il conteggio |
 | L'amico ci mette tanto a montare il ring | Si legge che lo si aspetta, e come uscire, fino al gong |
 | Mancano tutti e due insieme | Il tempo di nessuno dei due corre. Dopo 10 secondi l'incontro è annullato: nessuno ha vinto e nessuno ha perso. Chi torna entro un minuto lo legge e può chiedere la rivincita |
+| Cade la linea a tutti e due quasi insieme, per esempio sullo stesso Wi-Fi | A chi torna il server dice ogni volta se l'altro c'è, manca o ha lasciato la sfida. Nessuno resta fermo ad aspettare chi è già tornato |
+| Uno manca durante l'angolo | I secondi dell'angolo stanno fermi per il server e su tutti e due i telefoni |
 | La pagina si ricarica, o l'app si chiude e si riapre, durante un incontro | Il gioco torna **da solo** al suo angolo. L'incontro aspetta che l'abbia di nuovo sullo schermo, dentro i 20 secondi. I pugni, la guardia e la rialzata valgono da subito |
 | Lo stesso, prima del gong o mentre si manda l'invito | Si legge «Eri nella sfida…» e si torna al proprio posto. Chi aspetta un amico ha 10 minuti, chi ha già l'amico lì 3 |
 | Lo stesso posto aperto da due finestre | Vale l'ultima che lo chiede; l'altra lo legge. Una seconda finestra non prende il posto di una che è in uso |
