@@ -273,7 +273,8 @@ volte il 29 dicembre, e non era il gioco: quel programma aveva chiesto l'audio, 
 
 Ma un'immagine nostra troppo pesante, che lo fa cadere una volta sì e una no, sembrerebbe la stessa cosa, e la seconda volta passerebbe. Perciò il riepilogo non dà la colpa a nessuno: scrive a che ora è caduto, che cosa stava
 facendo e che cosa aveva detto la prova, anche quando la prova è passata lo stesso. Se non è l'audio, o se succede ancora, va guardato (`…-crash.log`). Se a cadere è la nostra app, o il programma della sua pagina, la prova non si
-rifà. Non si rifà nemmeno quando restano meno di venti minuti. Ogni altro fallimento resta tale, anche quello di una pagina chiusa perché prendeva troppa memoria.
+rifà; se invece il telefono l'ha fermata con la forza, come fa con chi è lento, il riepilogo lo scrive. Non si rifà nemmeno quando restano meno di venti minuti. Ogni altro fallimento resta tale, anche quello di una pagina
+chiusa perché prendeva troppa memoria.
 Quando i simulatori non servono più vengono spenti (`outside.sh off`): un'app rimasta aperta a disegnare toglie al Mac il tempo per portare a casa i risultati.
 
 Un Mac in prestito può sparire prima della fine, e con lui spariscono il registro e le note. Per questo le fotografie partono subito dopo le quattro prove, prima dei passi lunghi, e un passo che fallisce
