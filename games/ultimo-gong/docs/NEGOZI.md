@@ -265,8 +265,7 @@ negozio del telefono, nella sua moneta. Se nel negozio 100 gemme costano 1,29 �
 - Se cambi i pacchetti, `gems_starter` deve restare il più piccolo e quello dove una gemma costa di più.
 - Se `gems_starter` non è in vendita, o il negozio del telefono non ha ancora risposto, la cifra non compare. Al suo posto non ne compare mai una sbagliata.
 - Non compare nemmeno sotto i 14 anni, e quando le vendite sono ferme (`stop.shop`): in questi casi le gemme non si possono comprare.
-- **In un caso manca.** In carriera, su un telefono che non ha ancora un profilo online: per sapere il prezzo il gioco dovrebbe creare un profilo, e da solo non lo fa. Appena si apre la Vetrina il profilo c'è, e la
-  cifra compare anche in carriera. Chi ha comprato gemme il profilo ce l'ha. **CONTROLLA** con l'avvocato se basta.
+- Nelle app compare anche in carriera a chi non ha ancora un profilo online. **Nel browser** a lui no: lì il prezzo lo sa solo il profilo, e il gioco da solo non lo crea.
 
 ## Passo 10. Le dichiarazioni
 

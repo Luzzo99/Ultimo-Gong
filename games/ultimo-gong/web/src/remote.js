@@ -19,6 +19,7 @@ export function sane(o) {
   return {
     v: o.v, skew: num(o.now, 1e12, 1e13, 0), ads: { on: A.on !== false, first: Math.round(num(A.first, 0, 1000, 0)), every: every < 10000 ? every * 1000 : every, day: Math.round(num(A.day, 0, 1000, 1000)), banner: A.banner !== false, reward: A.reward !== false }, // every: in seconds, or in ms if it is a large number
     min: { ios: version(M.ios), android: version(M.android) }, stop: { shop: S.shop === true, ads: S.ads === true, online: S.online === true }, events: list(o.events, 3), offers: list(o.offers, 3), news: list(o.news, 3), career: is(o.career) ? o.career : null,
+    gem: is(o.gem) && /^[\w.]{1,40}$/.test(o.gem.id) && num(o.gem.gems, 1, 1e6, 0) === o.gem.gems ? { id: o.gem.id, gems: o.gem.gems } : null, // the smallest pack of gems, without its price: that one only the shop of the phone knows
   };
 }
 const NONE = sane({ v: 0 });

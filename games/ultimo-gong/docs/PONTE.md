@@ -164,10 +164,12 @@ acquisto di prova di Apple o di Google, `wait: true` se il negozio ha detto che 
 // GET /config. I tempi sono in millisecondi, now è l'orologio del server
 { v: 1, now, ads: { on, first, every, day, banner, reward: { coins, day } }, min: { ios: '1.0.0', android: '1.0.0' }, stop: { shop, ads, online },
   events: [{ id, title, text?, count, n, coins?, gems?, from, to }], offers: [{ id, title?, what, off, from, to }], news: [{ id, title, text, url?, from?, to? }],
+  gem?: { id, gems },  // il pacchetto di gemme più piccolo, solo dove qualcuno vende. Senza prezzo: nelle app lo dice il negozio del telefono
   career?: { gear?, moves?, …, off? } }  // i numeri della carriera diversi da quelli scritti nel gioco: vedi ECONOMIA.md
 ```
 
 - La pagina prende solo quello che ha la forma giusta. Sulla pubblicità può solo essere più severa dei numeri scritti nel gioco.
+- `gem` serve solo nelle app, a chi non ha ancora un profilo online: così anche in carriera un prezzo in gemme dice quanto vale circa. Chi ha un profilo usa quello di `state`.
 - `career`: di ogni numero si prende solo quello che sta tra un quarto e quattro volte quello scritto nel gioco. Cambia quando si torna al menu, mai durante un incontro.
 - `stop.shop`: niente soldi veri. `stop.ads`: niente annunci e niente video. `stop.online`: chiuse sfide, sedute e negozio online; le Monete e le gemme già pagate si portano
   in carriera da «Privacy e dati». Nessuno dei tre ferma quello che è già pagato,

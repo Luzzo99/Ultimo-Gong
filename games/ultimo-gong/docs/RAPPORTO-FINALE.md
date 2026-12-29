@@ -437,7 +437,7 @@ Dal punto di ripristino del 27 dicembre: **<!-- file -->73 file nuovi e 287 camb
 6. Le app non leggono ancora il calore del telefono: il gioco si alleggerisce solo quando è in ritardo.
 7. Se carichi una versione senza conti e acquisti, l'informativa va riscritta per quella: i testi di oggi ne parlano.
 8. Cinque punti sulle licenze da confermare, tra cui il nome del gioco mai cercato nei registri dei marchi, il progetto pubblico con una licenza che permette a tutti di copiarlo, e i diritti del gioco che non sono scritti da nessuna parte.
-9. Dove si potranno comprare gemme, un prezzo in gemme dice anche quanto vale circa in euro: nella Vetrina, nel negozio della carriera, nella domanda prima di pagare e sulla pagina del KO. In carriera però non lo dice su un telefono che non ha ancora un profilo online: per saperlo il gioco dovrebbe crearne uno, e da solo non lo fa. Chi ha comprato gemme il profilo ce l'ha, perché si comprano solo nella Vetrina. **CONTROLLA** con l'avvocato se la legge chiede di più.
+9. Dove si potranno comprare gemme, un prezzo in gemme dice anche quanto vale circa in euro: nella Vetrina, nel negozio della carriera, nella domanda prima di pagare e sulla pagina del KO. Nel browser, in carriera, non lo dice a chi non ha ancora un profilo online: lì il prezzo lo sa solo il profilo, e il gioco da solo non lo crea. Nelle app lo dice a tutti. **CONTROLLA** con l'avvocato se la legge chiede di più.
 10. Nessun annuncio è mai comparso sullo schermo di un telefono, neanche simulato e neanche di prova (capitolo 13).
 
 ## Come è fatto il conto

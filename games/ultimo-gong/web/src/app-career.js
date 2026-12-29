@@ -7,6 +7,7 @@ import { metrics } from './metrics.js';
 import { shelfOf, SHELVES, wareName } from './pages-money.js';
 import { FINISHERS, MOVES } from './specials.js';
 import { T } from './text.js';
+import { Till } from './till.js';
 
 const TWICE = 420, AGAIN = 20000; // ms: a second touch so soon after something has been paid, or taken, was not meant for what has come under the finger since; how long before whoever did not say what gems are worth is asked again
 export const CareerApp = {
@@ -60,11 +61,13 @@ export const CareerApp = {
     return (this.hailing ||= this.online(true).then(async (A) => (!A?.token || (await A.hail()).error ? null : A)).finally(() => { this.hailing = null; }));
   },
   /** What this many gems are worth in money: what the shop online says of them (worth() in account.js), wherever the career asks for gems. Null where nobody takes any money for them, and where it is not known; '' while it is on its way. */
-  worth5(n) { return (this.accounts && this.acc?.worth(n)) || (this.pricing ? '' : null); },
-  /** Gets to know it before the shop online has been opened. The profile says which is the smallest pack and, in an app, the store of the phone how much it costs: without both there is no figure at all. When it comes it is written in the page that is there. */
+  worth5(n) { return (this.accounts && (this.acc?.worth(n) || (this.host.money && this.till5?.worth(n, this.pack5())))) || (this.pricing ? '' : null); },
+  /** The smallest pack as the server says it to every phone (remote.js), for whoever has no profile yet: only in an app, where the store of the phone knows what it costs. */
+  pack5() { return this.member ? null : this.host.remote?.c.gem; },
+  /** Gets to know it before the shop online has been opened. The profile says which is the smallest pack, or what the server says to everybody where there is none, and, in an app, the store of the phone how much it costs: without both there is no figure at all. When it comes it is written in the page that is there. */
   price5() {
-    if (this.pricing || !this.accounts || !this.member || !this.host.money) return; const A = this.acc, t = performance.now(); if ((A?.state && (!A.sells || !A.state.gem || A.worth(1))) || t - (this.pricedAt ?? -AGAIN) < AGAIN) return; this.pricedAt = t;
-    this.pricing = this.profile5().then((P) => P?.sells && P.state.gem && P.till.load([P.state.gem.id])).catch(() => {}).then(() => { this.pricing = null; this.ui.priced?.(); });
+    if (this.pricing || !this.accounts || !this.host.money) return; const A = this.acc, t = performance.now(), pack = this.pack5(); if (this.member ? A?.state && (!A.sells || !A.state.gem || A.worth(1)) : !pack || !(this.till5 ||= new Till({ app: this })).native || this.till5.worth(1, pack)) return; if (t - (this.pricedAt ?? -AGAIN) < AGAIN) return; this.pricedAt = t;
+    this.pricing = (this.member ? this.profile5().then((P) => P?.sells && P.state.gem && P.till.load([P.state.gem.id])) : this.till5.load([pack.id])).catch(() => {}).then(() => { this.pricing = null; this.ui.priced?.(); });
   },
   /** That shelf once more, if he is still in front of it. */
   again5() { return this.lock?.shelf === 'bank' && !!this.ui.root.querySelector('[data-shelf="bank"]') && (this.ui.bankShelf(!!this.film), true); },

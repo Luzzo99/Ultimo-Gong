@@ -2,6 +2,7 @@
 // show: who speaks is known by the signature of what he says, and what is not signed is not even discussed; the owner has a key of his own, and without one his door is not there. The same on a computer and on Cloudflare.
 import { shown } from './live.js';
 import { digest, notice, office } from './pay.js';
+import { smallest } from './shop.js';
 
 const LONG = 65536; // bytes of a notice
 const say = (status, body = {}, headers = {}) => ({ status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }, text: JSON.stringify(body) });
@@ -10,7 +11,7 @@ const say = (status, body = {}, headers = {}) => ({ status, headers: { 'content-
  * The shops and AdMob call again when the answer is not 200: so it is 200 for all that has been understood, even if there was nothing to do; 401 or 403 for what is not signed; 503 when somebody here did not answer, and it is worth trying again.
  */
 export async function open({ method, path, query = '', headers = {} }, read, X) {
-  if (path === '/config') return method === 'GET' ? say(200, shown(X.C, X.now()), { 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*' }) : say(405, { error: 'method' }); // the same for everybody
+  if (path === '/config') return method === 'GET' ? say(200, shown(X.C, X.now(), Object.keys(X.banks).length > 0 && smallest(X.C)), { 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*' }) : say(405, { error: 'method' }); // the same for everybody
   const shop = /^\/n\/(apple|google)$/.exec(path)?.[1]; if (shop) {
     if (method !== 'POST') return say(405, { error: 'method' }); if (!Object.hasOwn(X.banks, shop)) return say(404, { error: 'path' }); const text = await read(LONG); if (text === null) return say(413, { error: 'size' });
     try { const out = await notice(X.banks[shop], text, headers, X); return out ? say(200) : say(401, { error: 'signature' }); } catch (e) { X.log('notice', shop, String(e)); return say(503, { error: 'later' }); }
