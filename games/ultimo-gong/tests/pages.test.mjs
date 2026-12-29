@@ -8,7 +8,7 @@ import { BASE, Career, GEAR, SETS, TABS, tabOf } from '../web/src/career.js';
 import { division, DIVISIONS, goals, GOALS } from '../web/src/divisions.js';
 import { ECO } from '../web/src/economy.js';
 import { baseOf, purseOf, STOPS } from '../web/src/world.js';
-import { foe, FOES } from '../web/src/roster.js';
+import { ALL, foe, FOES } from '../web/src/roster.js';
 import { letters } from './letters.mjs';
 import { costOf, FINISH, FINISHERS, LEARNED, MOVES, waysTo } from '../web/src/specials.js';
 
@@ -339,8 +339,8 @@ test('the line of the next fight: a long one is written smaller, and no phone cu
   }
   assert.ok(said.includes('Torneo del Secondo Giro') && said.includes('Torneo delle Mille Lanterne'));
   // what she says of each fight, on its side: between the word above and the ways, counted in lines; the numbers of the page are those of its styles
-  const tx = letters('barlow-500'), low = all(/max-height: (\d+)px\) \{ \.career \.say \{ margin-top: -([\d.]+)rem; \}/g), px = [...all(/max-height: (\d+)px\) \{ \.career \.say p \{ font-size: ([\d.]+)rem; text-wrap: wrap; \} \}/g), ...all(/max-height: (\d+)px\) \{ \.career \.say \{ margin-top: -[\d.]+rem; \} \.career \.say p \{ font-size: ([\d.]+)rem; \} \}/g)], [[flat, slim]] = all(/max-height: (\d+)px\) and \(max-width: (\d+)px\) \{ \.career \.say img \{ display: none; \} \}/g);
-  assert.deepEqual([low.length, px.length, told.length > 60 && told.every((t) => t.length > 20)], [2, 2, true]); told.push(T.adaBefore, ...FOES.map((f) => f.ada), ...T.adaHub, ...['lost', 'break', 'fight'].map((k) => T.kept.waits(k, 5, 'Senzaluce')));
+  const tx = letters('barlow-500'), low = all(/max-height: (\d+)px\) \{ \.career \.say \{ margin-top: -([\d.]+)rem; \}/g), px = [...all(/max-height: (\d+)px\) \{ \.career \.say p \{ font-size: ([\d.]+)rem; text-wrap: wrap; \} \}/g), ...all(/max-height: (\d+)px\) \{ \.career \.say \{ margin-top: -[\d.]+rem; \} \.career \.say p \{ font-size: ([\d.]+)rem; \} \.career \.chap \{ z-index: 1; \} \}/g)], [[flat, slim]] = all(/max-height: (\d+)px\) and \(max-width: (\d+)px\) \{ \.career \.say img \{ display: none; \} \}/g);
+  assert.deepEqual([low.length, px.length, told.length > 60 && told.every((t) => t.length > 20)], [2, 2, true]); told.push(T.adaBefore, ...FOES.map((f) => f.ada), ...T.adaHub, ...['lost', 'break', 'fight'].map((k) => T.kept.waits(k, 5, [...ALL].sort((a, b) => tx(b.nick) - tx(a.nick))[0].nick)));
   for (const [W, H, b] of [[568, 320, 14], [600, 340, 14], [640, 360, 14], [667, 375, 14], [740, 360, 14], [780, 360, 14], [812, 375, 21], [844, 390, 14], [844, 390, 21], [896, 414, 21], [915, 412, 14], [932, 430, 21]]) {
     const least = (l, or) => l.reduce((v, [h, x]) => (H <= h ? x : v), or), size = 10 * least(px, 1.6), up = 10 * least(low, 0), tiny = H <= 350, wide = 0.3 * W + 4 - (H <= flat && W <= slim ? 0 : 64), over = 12 + 4 * (tiny ? 27 : 31) + 31 + (tiny ? 0 : 44), room = 55 + Math.max(0, H - over - 55 - 2 * (tiny ? 36.5 : 46) - b), air = tiny ? 8 : 13; // air: what is free above, inside the piece that stands there
     for (const t of told) { let n = 1, x = 0; for (const w of t.trim().split(' ')) { const k = tx(w) * size; if (x && x + tx(' ') * size + k > wide) { n++; x = k; } else x += (x ? tx(' ') * size : 0) + k; } const high = n * size * 1.18, out = (high - up - room) / 2; assert.ok(out <= 0.5 && out + up <= air + 0.5, `${t} at ${W} by ${H}, ${b} below: ${n} lines, ${out.toFixed(1)} under, ${(out + up).toFixed(1)} above`); }
