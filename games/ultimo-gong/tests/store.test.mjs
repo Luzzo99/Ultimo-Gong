@@ -165,3 +165,9 @@ test('the film: the machines of GitHub ask the tool which shots there are, join 
   assert.match(y, /^  SIZE: (good|draft)\b/m); assert.ok(join.includes(`for cut in ${Object.keys(CUTS).join(' ')}; do for words in ${LANGS.join(' ')}; do`));
   assert.ok(limit(shot) > before(shot) + 2 * each(shot), 'two tries and what comes before them'); assert.ok(limit(join) > before(join) + Object.keys(CUTS).length * LANGS.length * each(join), 'all the films'); assert.equal(y.match(/contents: write/g).length, 1); assert.ok(join.includes('contents: write')); assert.doesNotMatch(y, /gh release|pages|--latest/);
 });
+const TAKE = new URL('../../../.github/workflows/oath-store.yml', import.meta.url);
+test('the pictures of the store: a machine of GitHub for every kind that the tool knows, two tries each, and a draft that nobody else sees', { skip: !fs.existsSync(TAKE) }, () => {
+  const y = fs.readFileSync(TAKE, 'utf8'), [take, draft] = y.split(/\n  draft:\n/), num = (r) => +r.exec(take)[1], kinds = Object.keys(IMAGES).filter((k) => k !== 'icon').sort(); assert.deepEqual(/^ +kind: \[(.+)\]$/m.exec(take)[1].split(', ').sort(), kinds);
+  assert.ok(num(/timeout-minutes: (\d+)\n    strategy/) > num(/      - name: Playwright[^]*?timeout-minutes: (\d+)/) + 2 * (num(/timeout -k 60 (\d+)m node tools\/store_shots\.mjs/) + 1), 'two tries and what comes before them');
+  assert.deepEqual([...new Set([...y.matchAll(/runs-on: (.+)/g)].map((m) => m[1]))], ['ubuntu-24.04']); assert.ok(!take.includes('contents: write') && draft.includes('contents: write')); assert.doesNotMatch(y, /secrets\.|continue-on-error|gh release|--latest/); assert.match(y, /paths: \['\.github\/workflows\/oath-store\.yml'\]/);
+});
