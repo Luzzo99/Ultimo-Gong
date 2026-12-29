@@ -75,8 +75,9 @@ test('what plays by itself on the phones of Firebase Test Lab is only in the cop
   const guide = fs.readFileSync(new URL('../docs/TELEFONI-VERI.md', import.meta.url), 'utf8'); for (const n of scenes) assert.ok(guide.includes(`«${n}»`), n); assert.ok(!(loop + guide).includes('\u2014'));
 });
 
-test('no class of the test on the phone has the name of one of the app: there it would take its place', () => {
-  // Both packages are oath.ring, and the phone looks into the one of the test first. It has happened: an «Ask» of the test where the app has the one that reads what the page says, and the app went down at the first word. No compiler says it. A file with something outside of its classes is a class too, FileKt.
+test('no class of the tests has the name of one of the app: there it would take its place', () => {
+  // They are all in the package oath.ring, and the phone looks into the app of the tests first, as the unit tests do with their own. It has happened: an «Ask» of the test where the app has the one that reads what the page says, and the app went down at the first word. No compiler says it. A file with something outside of its classes is a class too, FileKt.
   const names = (d) => tree(`app/src/${d}/`).filter((f) => f.endsWith('.kt')).flatMap((f) => { const t = read(f), l = [...t.matchAll(/^(?:(?:public|internal|private|data|enum|sealed|abstract|open|value|annotation|fun) )*(?:class|object|interface) (\w+)/gm)].map((m) => m[1]); return /^(?:(?:public|internal|private|const|inline|suspend|lateinit) )*(?:fun|val|var) (?!interface)/m.test(t) ? [...l, `${f.split('/').at(-1).slice(0, -3)}Kt`] : l; });
-  const app = new Set(fs.readdirSync(new URL('app/src/', APP)).filter((d) => !/test/i.test(d)).flatMap(names)), test = names('androidTest'); assert.ok(['Ask', 'LoopApp', 'MainActivity', 'SaveStoreKt'].every((n) => app.has(n)) && test.includes('GameTest'), 'they are still read from the code'); assert.deepEqual(test.filter((n) => app.has(n)), []);
+  const sets = fs.readdirSync(new URL('app/src/', APP)), app = new Set(sets.filter((d) => !/test/i.test(d)).flatMap(names)), tests = sets.filter((d) => /test/i.test(d)); assert.ok(['Ask', 'LoopApp', 'MainActivity', 'SaveStoreKt'].every((n) => app.has(n)) && tests.length === 3, 'they are still read from the code');
+  for (const d of tests) { const own = names(d); assert.ok(own.length, d); assert.deepEqual(own.filter((n) => app.has(n)), [], d); }
 });
