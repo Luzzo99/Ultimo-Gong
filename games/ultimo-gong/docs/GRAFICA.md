@@ -234,8 +234,8 @@ Con il telefono sdraiato, adesso, sono 0 dappertutto.
 - **Il resto è uguale, punto per punto.** In Chrome ogni pagina ferma è stata fotografata con e senza la regola su sei schermi, da 320 × 568 a 1600 × 900: 924 coppie, tutte
   identiche. Lo stesso le pagine aggiunte, su due o su quattro schermi, tranne tre: alla fine di un incontro il rosso del pulsante «Continua» può cambiare di un 255esimo. Mentre una pagina
   entra può cambiare, per un istante, un bordo largo un punto o una sfumatura.
-- **In WebKit niente cambia posto o misura**: circa 22.500 elementi controllati uno per uno, su quattro schermi. E a pagina ferma, tolte le punte, l'immagine di 192 pagine è la stessa con
-  e senza la regola.
+- **In WebKit niente cambia posto o misura**: circa 22.500 elementi controllati uno per uno, su quattro schermi. E a pagina ferma, tolte le punte, l'immagine delle 257 pagine è la stessa
+  con e senza la regola.
 - **Costo.** Orologio, barre e numeri dell'incontro non hanno quell'ombra. In una pagina, quattrocento numeri che cambiano a ogni immagine costano a WebKit 21,1 ms senza e 20,2
   con: la differenza è più piccola dell'errore. Con un'ombra sfocata sarebbero 175.
 - **Chi scrive una regola nuova.** Un'ombra che si vede prende il posto di questa: se non è sfocata e non va a destra, in fondo ci va `, 1.1rem 0 0 #0000`. Se una parola è più
