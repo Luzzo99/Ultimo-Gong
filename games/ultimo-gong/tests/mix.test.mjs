@@ -3,6 +3,7 @@ import './three.mjs';
 import { heard, thrown } from './asked.mjs';
 import { apart, cook, lufs, phone, print, strokes, thirds } from './ear.mjs';
 import { tape } from './mix.mjs';
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const { recipes, TOP } = await import('../web/src/audio.js'), { moveSound, RingApp } = await import('../web/src/app-ring.js'), { CUES } = await import('../web/src/bout.js'), LIST = recipes(), MADE = {}; for (const j of LIST) if (!/^(n_|a_|u_)/.test(j.name)) (MADE[j.name] ||= []).push(cook(j));
@@ -13,7 +14,8 @@ const goes = (S, at, sec, song, heat, hype) => { S.heat = S.target = heat; S.mus
 const small = ([l, r], sr) => phone({ a: Float64Array.from(l, (x, i) => (x + r[i]) / 2), sr }), round = (song, heat, hype, sec = 4) => tape(sec, some(/^(i_|m\d|c_murmur)/), (S, at) => goes(S, at, sec, song, heat, hype), { rate: 22050, before: true }).dry;
 
 test('whoever has little life left hears it from the speaker of a phone too: over the rounds in which it is heard, that are never colder than 0.70, the two beats of the heart come out by 6 dB somewhere above 300 Hz; with headphones it is as loud as it was', () => {
-  const beats = thirds(small(tape(0.7, some(/^heart$/), (S) => S.play('heart', { v: 0.8, exact: true }), { rate: 22050, before: true }).dry, 22050)), top = (from, to) => beats.map((b) => Math.max(...b.slice(from / 0.005, to / 0.005))), two = [top(0, 0.1), top(0.17, 0.3)];
+  const v = +/S\.play\('heart', \{ v: this\.mode === 'ko' \? [\d.]+ : ([\d.]+) \}\)/.exec(fs.readFileSync(new URL('../web/src/main.js', import.meta.url), 'utf8'))[1]; // as loud as the game asks for it
+  const beats = thirds(small(tape(0.7, some(/^heart$/), (S) => S.play('heart', { v, exact: true }), { rate: 22050, before: true }).dry, 22050)), top = (from, to) => beats.map((b) => Math.max(...b.slice(from / 0.005, to / 0.005))), two = [top(0, 0.1), top(0.17, 0.3)];
   for (const heat of [0.7, 0.82]) for (const song of ['arsenale', 'mondo']) { // with little life left (see frame() in main.js), and in the last round or in the middle of a series; the two songs that cover it most
     const under = thirds(small(round(song, heat, 0.25), 22050)).map((b) => 10 * Math.log10(b.slice(100).reduce((s, x) => s + 10 ** (x / 10), 0) / (b.length - 100))); for (const [i, b] of two.entries()) { const over = Math.max(...b.map((x, k) => x - under[k])); assert.ok(over > 6, `${song}, heat ${heat}, beat ${i + 1}: ${over.toFixed(1)} dB over the round`); }
   }
