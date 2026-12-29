@@ -200,7 +200,7 @@ export class App {
   refused(memo) { return memo || falls.s.falls.length ? T.falls.no(shell.inside) : shell.inside ? T.noGlApp : T.noGl; }
   dead(text) { $('veil').classList.remove('off'); $('veil').innerHTML = `<div class="boot"><p>${text}</p></div>`; $('veil').onclick = () => shell.reload(); this.mode = 'dead'; falls.bye(false); this.sound?.ctx?.suspend().catch(() => {}); if (this.blank) this.still(); }
 
-  /** The card that draws has gone while he is looking (behind another app it waits until he is back): what is on the screen is the last picture. The fight stops and is put by, he is told, and the game starts again by itself, as soon as the card is there again and after three seconds all the same. Against a friend nothing stops,
+  /** The card that draws has gone while he is looking (behind another app it waits until he is back): on the glass there is the last picture, or more often nothing at all. The fight stops and is put by, he is told, and the game starts again by itself, as soon as the card is there again and after three seconds all the same. Against a friend nothing stops,
    *  and there are only a few seconds to go back to one's place: at once. When even the least picture has fallen it does not start again for ever: he is told how things are, and it is he who tries. */
   blind() {
     if (this.mode === 'dead' || this.blank || document.hidden) return; this.blank = true; const live = this.friend.active; falls.card(); this.ended = !!falls.words?.end; if (!live) this.hold(); this.keep();

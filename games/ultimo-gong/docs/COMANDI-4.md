@@ -199,7 +199,8 @@ Regola: **un'immagine più leggera deve dimostrare di servire.**
    ritardo torna, scende di nuovo e resta («è servito»). Se non torna, era un ritardo passeggero.
 3. Arrivato al 70% della scala, cioè a metà dei punti, confronta: se il ritardo non è calato almeno del 30%, non era
    l'immagine. La rimette piena («non è servito») e non ci riprova per tre minuti; poi sei, dodici, fino a trenta.
-4. Su un telefono non scende mai sotto la qualità Leggera (un punto disegnato per ogni punto di schermo).
+4. Su un telefono non scende mai sotto la qualità Leggera (un punto disegnato per ogni punto di schermo). Dal 29 dicembre 2026 c'è
+   un'eccezione, ed è di un'altra regola: dopo un blocco del gioco si può arrivare alla Minima ([GRAFICA.md](GRAFICA.md)).
 5. Se il lavoro del gioco stesso riempie più dell'80% del tempo di un'immagine, non tocca l'immagine: non è lei.
 6. Con **Immagini al secondo: Automatico**, se non resta niente da togliere e il ritardo continua, passa a un passo
    regolare più lento (30 al secondo; 40 o 30 sugli schermi a 120): immagini tutte uguali invece di un passo che
