@@ -169,7 +169,7 @@ annuncia con un suono suo, che finisce prima del colpo. **Il suono dice che cosa
 Le misure, prese da come escono dal gioco e poi senza tutto quello che sta sotto i 300 hertz, cioè come dall'altoparlante di un telefono:
 
 - hanno quasi la stessa forza, entro 1,7 decibel l'uno dall'altro, e mai più di quella che aveva il suono di prima;
-- stanno sotto il colpo che segue: di 11-13 decibel, di 6 sotto il primo colpo di una serie, che è leggero;
+- stanno sotto il colpo che segue: di 8-12 decibel, di 4-5 sotto il primo colpo di una serie, che è leggero;
 - le due famiglie più vicine, gancio e montante, sono distanti 11,7 decibel. Con la stessa misura il gancio e il montante **che arrivano**
   sono distanti 8;
 - un ascoltatore fatto di calcoli, che ha imparato i cinque annunci, li sente in mezzo a un incontro e dice quale famiglia è: indovina da 98 a
