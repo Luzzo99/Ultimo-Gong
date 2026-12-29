@@ -116,13 +116,13 @@ jobs:
       # The tests from outside, each with a step, a call of xcodebuild and minutes of its own: ios/ci/outside.sh says why. The number at the end is of its minutes: enough to do it twice, if the simulator fails before the app has said a word. The step has two more. The first time that an app is opened on a simulator that has just been made is by far the slowest.
       - name: Open the app, leave it, close it and open it again
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 44
-        run: bash ios/ci/outside.sh back OpeningTests/testComesBack 42
+        timeout-minutes: 43
+        run: bash ios/ci/outside.sh back OpeningTests/testComesBack 41
 
       - name: Open the app and take its picture
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 44
-        run: bash ios/ci/outside.sh open OpeningTests/testOpens 42
+        timeout-minutes: 43
+        run: bash ios/ci/outside.sh open OpeningTests/testOpens 41
 
       - name: What the app wrote
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -138,19 +138,19 @@ jobs:
       # The same app, moved from outside: the page itself says when each step is there (Rehearsal.swift), and what it believed of the glass.
       - name: The pretended iPhone is turned
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 44
-        run: bash ios/ci/outside.sh turn PlayTests/testTurns 42
+        timeout-minutes: 43
+        run: bash ios/ci/outside.sh turn PlayTests/testTurns 41
 
       - name: The pretended iPhone plays
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 55
-        run: bash ios/ci/outside.sh play PlayTests/testPlays 53
+        timeout-minutes: 54
+        run: bash ios/ci/outside.sh play PlayTests/testPlays 52
 
       # The other half of «A build for the shop stops», further down: with all its ids it comes out, and what comes out opens. They are ids of nobody, all ones, and they are written only here on the command line. A build for the shop says one thing alone, in the log of the phone: its version, once the title is on the screen.
       # The career is the one of the test for Android, with the light picture: most of these machines draw with the processor. Before the next step, that makes the project again without the libraries.
       - name: With made-up ids a build for the shop comes out, and opens
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 35
+        timeout-minutes: 39
         run: |
           out="$RUNNER_TEMP/out"; ones=ca-app-pub-1111111111111111; id=it.prova.oath; mkdir -p "$out/pictures/made-up"
           if [ -e "$RUNNER_TEMP/unsure" ]; then bash ios/ci/outside.sh off || true; fi # the last test has left a simulator that is not to be trusted: it is switched on again further down
