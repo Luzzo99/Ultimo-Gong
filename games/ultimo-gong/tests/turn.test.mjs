@@ -96,6 +96,14 @@ test('a window that a finger pulls larger on a tablet has another size for every
   }
 });
 
+test('made anew in the same box, by another density or by a picture chosen in the options, while some beats are left without a picture on purpose: the glass is not empty on those either', () => {
+  const ways = { 'another density, said': (G) => { globalThis.devicePixelRatio = 1.5; G.ring(); }, 'another picture chosen': (G) => { G.A.opt.quality = 2; G.A.quality(); } };
+  for (const [how, what] of Object.entries(ways)) for (const [o, slow] of [[{}, 0.5], [{ veiled: true }, 0], [{ veiled: true }, 0.5], [{ paused: true, bout: { preview: () => false, arena: {} } }, 0]]) for (const late of [0, 1, 2, 3]) try {
+    const G = phone(o), text = `${how}, ${JSON.stringify(o)}, thirty: ${!!slow}, ${late} beats later`; if (slow) G.S.pacer.prefer(slow); G.run(120); const n = G.drawn; G.run(60); if (!o.paused) assert.ok(G.drawn - n <= 31, `${text}: ${G.drawn - n} pictures on 60 beats`); G.run(late); const k = G.drawn, d = G.built.length;
+    G.good(40, () => what(G), text); assert.equal(G.built.length, d + 1, text); assert.ok(G.drawn - k <= (o.paused ? 1 : 22), `${text}: one more at most, ${G.drawn - k}`);
+  } finally { globalThis.devicePixelRatio = 3; }
+});
+
 test('the names over the globe go with their towns in the same picture', () => {
   let placed = 0, turned = 0; const G = phone({ every: 60 }), globe = G.A.world; G.A.atlas = { globe, look(cut) { assert.equal(cut, true); turned++; }, place() { assert.equal(G.S.bare, false, 'after the picture'); placed++; } }; globe.update = () => {}; G.run(120); placed = 0; G.beat(WAYS.never()[0][1]); assert.deepEqual([turned, placed], [1, 1]);
 });

@@ -256,6 +256,7 @@ e due volte, o mai; con le immagini di sempre e con una al secondo.
 - **Niente lavoro in più.** Se il riquadro è lo stesso, o se la finestra è stata messa via e per un momento non ha misura, non si fa niente. Se cambia, il posto dove si disegna viene rifatto una
   volta per ogni misura, anche a metà di un round, e porta con sé il livello che aspettava l'angolo.
 - **Le vecchie strade restano.** Un browser che non sa guardare un riquadro si regola come prima.
+- **Un'altra grafica nello stesso riquadro**, scelta nelle opzioni, lasciava lo schermo vuoto per un battito, quando quel battito era senza immagine di proposito. Adesso l'immagine torna subito.
 - **Una pagina ingrandita a mano su un computer** (Ctrl e +) ha un'altra misura e gli stessi punti dello schermo: la scena teneva la misura di prima, e i nomi sul mappamondo finivano
   lontano dalle loro città. Adesso prende quella nuova, senza rifare niente.
 - **La telecamera ci mette un momento.** La forma è giusta subito; l'inquadratura di un telefono dritto arriva in uno o due secondi, come sempre. Con una sola immagine al secondo ne
