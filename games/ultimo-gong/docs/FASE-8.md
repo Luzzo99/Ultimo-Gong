@@ -249,6 +249,18 @@ Per questo il gioco nuovo tiene accanto una seconda copia, `ultimo-gong-more`, c
 torna senza libro, quello che manca rientra da lì e quello che il vecchio ha aggiunto resta (`whole()` in `web/src/career.js`),
 anche se il salvataggio arriva dalla copia in rete. La copia è sul telefono dove si è giocato con la versione nuova.
 
+Due pagine dello stesso browser aperte sulla stessa carriera (basta toccare due volte il collegamento al gioco) non si coprono più. Quella
+rimasta indietro se ne accorge quando torna davanti, a ogni tocco e prima di scrivere: riprende dalla carriera andata avanti, torna alla
+pagina principale e lo dice con una frase. Un incontro in corso non si interrompe, e il risultato va nella carriera più avanti; se di là
+quello stesso incontro è già stato ripreso, finito o lasciato, qui si chiude e non conta niente. Più avanti è chi ha più incontri, poi chi ha
+più esperienza, poi chi ha salvato più volte (`farther()` e `follow()` in `web/src/career.js`). Le copie adesso sono tre: `ultimo-gong`,
+`ultimo-gong-3` (la seconda, che prima si chiamava `ultimo-gong-more`) e `ultimo-gong-last`, che serve quando la pagina rimasta aperta è di un
+gioco vecchio, perché quello scrive sulle altre. Una carriera nuova, cominciata apposta, resta un'altra cosa: vince quella.
+
+Se un giorno nessuna delle copie si può leggere, la più lunga viene messa da parte una volta sola, intera, con il nome
+`ultimo-gong-broken`, prima che la carriera nuova ci scriva sopra; il titolo lo dice con una frase. Il gioco non la rilegge mai: serve a
+chi volesse recuperarla a mano, da un computer. Una copia rovinata accanto a una buona non cambia niente: si riparte da quella buona.
+
 L'ordine della lista `ACT` è l'ordine degli incontri. Dopo la pubblicazione non va più inserito niente in mezzo: chi fosse già
 oltre quella riga tornerebbe indietro.
 

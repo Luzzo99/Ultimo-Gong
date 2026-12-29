@@ -305,10 +305,10 @@ dell'app: non sostituisce il rapporto di Xcode.
 
 | Dato | A che serve | Collegato a chi gioca | Tracciamento |
 | --- | --- | --- | --- |
-| ID utente (il codice del profilo online; arriva anche a Google insieme a un video premiato, per confermarlo) | far funzionare l'app | sì | no |
+| ID utente (il codice del profilo online; arriva anche a Google insieme a un video premiato, per confermarlo, e al negozio, Apple o Google, con ogni acquisto) | far funzionare l'app | sì | no |
 | Cronologia degli acquisti | far funzionare l'app; statistiche, solo dopo il sì (che cosa è stato comprato e a che prezzo) | sì | no |
 | Contenuti di gioco (Coins, gemme, Monete comprate e portate in carriera, oggetti, allenamenti) | far funzionare l'app | sì | no |
-| Interazione con il prodotto (pagine aperte, incontri e allenamenti finiti, Monete, Coins e gemme usati, video guardati, negozio aperto, offerte viste, acquisti iniziati e come finiscono, obiettivi, mosse imparate, esito di una sfida, a che punto è la carriera, se la pubblicità è stata tolta) | statistiche, solo dopo il sì; pubblicità | sì, per gli annunci | no |
+| Interazione con il prodotto (pagine aperte, lezione cominciata e finita, incontri cominciati e finiti, allenamenti finiti, livelli saliti, obiettivi, mosse imparate, Monete, gemme e Coins guadagnati e usati, negozio aperto, offerte viste, acquisti iniziati e come finiscono, video proposti, guardati o chiusi prima, esito di una sfida, a che punto è la carriera, se la pubblicità è stata tolta) | statistiche, solo dopo il sì; pubblicità | sì, per gli annunci | no |
 | ID del dispositivo | pubblicità di altri, statistiche | sì | **sì**, se pubblichi il messaggio IDFA |
 | Dati pubblicitari | pubblicità di altri | sì | **sì**, come sopra |
 | Posizione approssimativa | la ricava Google dall'indirizzo di rete, per gli annunci e, dopo il sì, per le statistiche (**CONTROLLA** su `support.google.com/analytics/answer/11582702`) | sì | come sopra |

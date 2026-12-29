@@ -28,6 +28,9 @@ class SaveStoreTest {
         assertTrue(saves.store(long(199_999))); assertEquals(199_999, saves.load()!!.length); assertFalse(saves.store(long(200_000))); assertTrue(saves.store(long(199_999, "è"))); assertFalse("counted in bytes, not in letters", saves.store(long(200_000, "è")))
     }
 
+    /** No room, here a folder that cannot be made: the page has to hear it, because it tells the player (MainActivity answers «internal»). The same as testWhatIsNotWrittenIsSaid on the iPhone. */
+    @Test fun whatIsNotWrittenIsSaid() { file.writeText("x"); val nowhere = SaveStore(File(file, "in")); assertFalse(nowhere.store(save(n = 3))); assertNull(nowhere.load()); assertTrue(file.delete()); assertTrue("there is room again", nowhere.store(save(n = 3))); assertEquals(save(n = 3), nowhere.load()) }
+
     @Test fun aSpoiledFileIsNoCareer() { file.writeText("{\"v\":2,"); assertNull(saves.load()); file.writeText(""); assertNull(saves.load()); file.writeBytes(ByteArray(300_000) { 'x'.code.toByte() }); assertNull(saves.load()) }
 
     @Test fun stoppedHalfWay() {
@@ -44,7 +47,7 @@ class SaveStoreTest {
         assertTrue("nothing was here", SaveStore.goesOn(null, save())); assertTrue("the first versions do not say when", SaveStore.goesOn(save(born = 0, n = 8), save(born = 0, n = 1))); assertTrue(SaveStore.goesOn("{}", "{}"))
     }
 
-    /** The same answers as farther() in web/src/career.js. */
+    /** Of two careers, the same answers as farther() in web/src/career.js. */
     @Test fun theOneThatGoesFarther() {
         fun best(a: String, b: String) = if (SaveStore.farther(a, b) === a) "a" else "b"
         assertEquals("b", best(save(n = 1), save(n = 2))); assertEquals("a", best(save(n = 2), save(n = 1))); assertEquals("a", best(save(n = 2), save(n = 2, fights = 9)))

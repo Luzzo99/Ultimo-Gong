@@ -53,7 +53,7 @@ export const RingApp = {
   // ---- a fight begins ----------------------------------------------------------------------------------------
   /** What a fight is for the career, and so for the rules of the ring: { boosts, rescue }, see Match. What would be written if it were set aside is prepared here. In a fight where there is nothing to win there is neither. back: the one that is taken up. */
   terms(c, f, back) {
-    const k = this.career, stake = back ? back.stake : k.stake(c, f), on = stake > 0 && k.stake(c, f) > 0; this.armed = this.aidId = ''; this.armT = 0; this.aidT = -9e9; this.koOn = null; this.ten = 0;
+    const k = this.career, stake = back ? back.stake : k.stake(c, f), on = stake > 0 && k.stake(c, f) > 0; this.armed = this.aidId = ''; this.armT = 0; this.aidT = -9e9; this.koOn = null; this.ten = 0; this.gone = false;
     this.kept = !on ? null : back ? { ...back, pic: null } : { v: KEPT, kind: c?.season ? 'season' : c?.stop ? 'stop' : 'home', id: c?.season ? String(c.season) : c?.stop ? c.stop.id : f.id, step: c?.step || 0, lv: c?.lv ?? null, stake, spent: { coins: 0, gems: 0 }, pic: null }; if (on) this.price5?.(); // what the gems of the second chance are worth is known before they are wanted
     return { boosts: on && k.boosts(stake).length ? ECO.boosts.most : 0, rescue: on };
   },
@@ -93,7 +93,7 @@ export const RingApp = {
   // ---- a boost ---------------------------------------------------------------------------------------------
   /** From the corner or from the mark: the ring says yes, then it is paid, then both are written in one save. */
   lift(id) {
-    const m = this.bout?.match, k = this.kept; if (!m || !k || this.over) return false; const b = this.career.boosts(k.stake).find((x) => x.id === id);
+    const m = this.bout?.match, k = this.kept; if (!m || !k || this.over) return false; this.glance?.(); if (this.gone) return false; const b = this.career.boosts(k.stake).find((x) => x.id === id);
     if (!b || !b.can || !m.boost(id)) return false; this.career.payBoost(id, k.stake); k.spent.coins += b.coins; this.hold(); return true;
   },
   /** The mark at the top: the first touch says what it is and what it costs, the second one takes it. Two quick taps up there change the view, and must not spend anything. */
@@ -161,15 +161,15 @@ export const RingApp = {
   toRing(on = true) { this.ui.clear(); glass(this, true); this.mode = 'fight'; this.input.enable(on); this.last = performance.now(); },
 
   // ---- a fight set aside, and taken up again -------------------------------------------------------------------
-  /** What is going on goes in the save, so that it can be taken up again. False: there is nothing of the sort. */
-  hold() { const m = this.bout?.match; if (!m || !this.kept || this.over || !['fight', 'count', 'lost', 'break'].includes(m.phase)) return false; this.career.s.fight = { ...this.kept, pic: freeze(m) }; this.career.save(); return true; },
+  /** What is going on goes in the save, so that it can be taken up again. False: there is nothing of the sort, or the career has gone on with it in another page (gone, see moved() in main.js), and this one must not cover it. */
+  hold() { const m = this.bout?.match; if (!m || !this.kept || this.over || !['fight', 'count', 'lost', 'break'].includes(m.phase)) return false; this.glance?.(); if (this.gone) { this.homeward(); return false; } this.career.s.fight = { ...this.kept, pic: freeze(m) }; this.career.save(); return true; },
   /** The fight that was set aside is on the stage: he finds it as he left it, and it goes on when he says so. */
   taken() {
     const m = this.bout.match; this.toRing(); this.bout.again(); this.hud.still(m); if (m.phase === 'break') return this.corner(); if (m.phase === 'lost') { this.koOn = this.bout; this.sound.muffle(true); return this.lost(); }
     if (m.phase === 'count') { this.sound.muffle(true, m.count.who === 'f'); if (m.count.who === 'p' && !m.count.up && !m.count.tko) this.hud.rise(true); if (m.count.who === 'p' && m.rescue) this.reel().catch(() => {}); } this.dirty = true; this.pause();
   },
   /** Out of the ring and back to the pages, with nothing written about the fight. */
-  toPages() { this.kept = null; this.loading = false; if (this.bout) this.dropBout(); this.toHall('career'); this.mode = 'menu'; this.hub(); },
+  toPages() { this.kept = null; this.gone = this.loading = false; if (this.bout) this.dropBout(); this.toHall('career'); this.mode = 'menu'; this.hub(); },
   /** It cannot be read any more: it never happened, and what he had spent in it comes back. */
   spoilt(k) { const c = this.career; c.s.fight = null; const got = c.gain(k.spent, 'boost'); c.save(); this.toPages(); this.toast(T.kept.gone(got.coins || got.gems ? T.money.both(got) : '')); },
   /** The card of a fight of the map that was set aside, or null. */

@@ -45,7 +45,7 @@ test('what it asks of the phone, and what goes into the copy of the phone', () =
 });
 
 test('the game is on the screen once, and a page that began from an older copy does not write over a newer career', () => {
-  assert.match(code, /if \(!isTaskRoot && intent\.action == Intent\.ACTION_MAIN && intent\.hasCategory\(Intent\.CATEGORY_LAUNCHER\)\) return finish\(\)/); assert.match(code, /router\.on\("app\.save"\)[^\n]*\n[^\n]*!SaveStore\.goesOn\(career, t\)/);
+  assert.match(code, /if \(!isTaskRoot && intent\.action == Intent\.ACTION_MAIN && intent\.hasCategory\(Intent\.CATEGORY_LAUNCHER\)\) return finish\(\)/); assert.match(code, /router\.on\("app\.save"\)[^\n]*\n[^\n]*!SaveStore\.goesOn\(career, t\)[^\n]*\n[^\n]*val ok = saves\.store\(t\); soon \{ if \(ok\) r\.ok\(\) else r\.no\(Code\.INTERNAL/, 'and what the phone has not written is said');
 });
 
 test('with another density of the screen the page, the edges and the strip are measured again, and the page hears its edges', () => {
@@ -181,7 +181,7 @@ test('what it asks of the page is JavaScript, and what it touches is in the page
 });
 
 test('a line that the page says a second time, the same as before, is heard a second time: the browser of a telephone does not touch a text that is written again as it was', () => {
-  let text = '', hear = () => {}; const t = { get textContent() { return text; }, set textContent(v) { if (v !== text) { text = v; hear(); } }, classList: { add() {}, remove() {}, contains: () => true } }, toast = /^ {2}(toast\(text\) \{.*\})$/m.exec(fs.readFileSync(new URL('../web/src/main.js', import.meta.url), 'utf8'))[1];
+  let text = '', hear = () => {}; const t = { get textContent() { return text; }, set textContent(v) { if (v !== text) { text = v; hear(); } }, classList: { add() {}, remove() {}, contains: () => true } }, toast = /^ {2}(toast\(text[^)]*\) \{.*\})$/m.exec(fs.readFileSync(new URL('../web/src/main.js', import.meta.url), 'utf8'))[1];
   const w = vm.createContext({ document: { getElementById: () => t }, oathNative: {}, MutationObserver: class { constructor(f) { hear = f; } observe() {} }, setTimeout() {}, clearTimeout() {} }); w.window = w; vm.runInContext(`const $ = (id) => document.getElementById(id); window.gong = { ${toast} };`, w);
   vm.runInContext(spoken(/const val EARS = "((?:[^"\\]|\\.)*)"/.exec(adverts)[1]), w); const l = ['Preso: 2 gemme', 'Preso: 2 gemme', 'Il video non è arrivato alla fine: niente premio.']; for (const s of l) { w.gong.toast(s); assert.equal(text, s, 'the page still says it'); } w.gong.toast(''); assert.deepEqual([...w.__said], l);
 });

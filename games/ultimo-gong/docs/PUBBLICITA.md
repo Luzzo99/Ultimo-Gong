@@ -53,7 +53,8 @@ finestra arriva quando la rete torna: sopra la pagina principale, mai mentre si 
 In Impostazioni la pagina **Privacy e dati** permette di cambiare idea, leggere l'informativa e
 le condizioni, ripristinare gli acquisti, copiare i propri dati e cancellare il profilo online. Le parole di informativa
 e condizioni stanno in `web/src/legal.js`; `node tools/make_legal.mjs` ne fa le pagine per il sito in `server/legale/`. Sono
-una bozza: va riletta da un legale.
+una bozza: va riletta da un legale. L'app fa leggere solo le parti che riguardano quello che c'è: con account e server spenti
+non parla di profilo online, acquisti, rimborsi e sfide dal vivo. Le pagine per il sito restano intere.
 
 ## Limiti da sapere
 

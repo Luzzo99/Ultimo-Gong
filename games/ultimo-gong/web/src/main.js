@@ -52,6 +52,7 @@ import { knobs, parseSigns, printSigns, REACH, rest } from './thumbs.js';
 import { Steps } from './steps.js';
 import { ACTIONS, bind, DEFAULT, label, parseMap, printMap, same } from './pads.js';
 import { dayOf } from './wallet.js';
+import { mendKept } from './kept.js';
 import { RingApp, sideOf } from './app-ring.js';
 import { CareerApp } from './app-career.js';
 
@@ -67,8 +68,8 @@ const PACE = 'ultimo-gong-pace2', PACE_OLD = 'ultimo-gong-pace'; // how much pic
 export class App {
   constructor() {
     this.faults = new Faults({ hide: () => [this.career?.s.name] }).watch(); // first of all: what goes wrong while the rest is made is kept too
-    this.career = new Career(undefined, { taught: owned() }); this.career.mesh = bodyId; this.studio = new Studio(this); this.mail = new Mailbox(() => this.mailed()); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.then = 0; this.beat = 0; this.bad = 0; this.kind = ''; this.sceneKind = ''; this.pageCh = null; this.pageAt = 0; this.page = 0;
-    this.career.today = () => dayOf(Date.now(), this.host?.remote?.c.skew || 0); this.career.full = () => { if (this.fullSaid) return; this.fullSaid = true; setTimeout(() => this.toast(T.money.full), 1200); }; // the day of whoever plays; no room to save, said once
+    this.career = new Career(undefined, { taught: owned() }); this.career.mesh = bodyId; this.career.moved = (was) => this.moved(was); this.studio = new Studio(this); this.mail = new Mailbox(() => this.mailed()); this.sound = new Sound(); this.mode = 'boot'; this.world = null; this.paused = false; this.last = 0; this.then = 0; this.beat = 0; this.bad = 0; this.kind = ''; this.sceneKind = ''; this.pageCh = null; this.pageAt = 0; this.page = 0;
+    this.career.today = () => dayOf(Date.now(), this.host?.remote?.c.skew || 0); this.career.full = (no) => this.unkept(no); // the day of whoever plays; no room to save
     this.haptics = new Haptics(); this.canBuzz = !!native() || shell.has('haptic') || !!this.haptics.way;
     this.atlas = new Atlas(this);
     this.ads = new Ads({ member: () => shell.inside && this.member, hush: (on) => (on ? this.sound.ctx?.suspend().catch(() => {}) : this.hears()) });
@@ -120,7 +121,8 @@ export class App {
     for (const k of ['pointerup', 'touchend', 'keydown']) addEventListener(k, wake, true);
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.away(); else this.back(); });
     addEventListener('pagehide', () => { this.keep(); this.friend.shut(); });
-    this.mode = 'title'; this.ready = true; this.take(this.waiting);
+    addEventListener('pageshow', () => this.glance()); addEventListener('storage', () => { if (!document.hidden) this.glance(); }); // another page of this browser: see moved()
+    this.mode = 'title'; this.ready = true; this.glance(); if (this.went) { this.went = null; this.suit(-1); } this.take(this.waiting);
     this.ui.title(); this.sound.music('lobby', 0.2); this.sound.prepare();
     this.tick = (t) => this.frame(t); requestAnimationFrame(this.tick);
     await painted(); $('veil').classList.add('off'); if (this.friend.due) this.enter(); // a fight between two phones is waiting for him
@@ -144,10 +146,34 @@ export class App {
   take(save) {
     this.waiting = null;
     if (!save || farther(this.career.s, save) === this.career.s) return false;
-    const q = this.opt.quality; this.career.adopt(save); if (this.opt.quality !== q) this.quality(); this.stage.pacer.prefer(rateOf(this.opt.rate)); this.meter();
+    const q = this.opt.quality; this.career.adopt(save); this.suit(q); return true;
+  }
+  /** What is seen and heard follows the settings and the boxer of a career that has just come from somewhere else. q: the quality of the picture until now; busy: something is going on here, and he is dressed when he goes back to the pages. */
+  suit(q, busy = false) {
+    if (this.opt.quality !== q) this.quality(); this.stage.pacer.prefer(rateOf(this.opt.rate)); this.meter();
     for (const k of ['music', 'sfx', 'amb']) this.sound.setVolume(k, this.opt[k]);
-    this.newSet(); this.lobby.player(this.career.player()); this.controls(); this.reshaped();
-    return true;
+    this.newSet(); if (this.round) Object.assign(this.round.set, this.set); this.controls(); if (busy) return; this.lobby.player(this.career.player()); this.reshaped();
+  }
+
+  // ---- the same career in another page of this browser ------------------------------------
+  /** Looks whether another page has gone on with it: when this one comes back in front, when that one writes, at every touch, and before anything is written about a fight. True: it had, and he is on his way to the main page: what he has just pressed was of before, and is not done. */
+  glance() { this.swept = false; return !!this.ready && this.career.follow() && this.swept; }
+  /** This page has just taken the career as it is there (follow() in career.js); was: as it had it here. It is said on the main page, as soon as there is nothing to break off. A fight, an exercise and the lesson go on, and end in the career of now: he loses nothing of what he is doing. Only a fight that
+   *  the career does not wait for any more as this page had left it (taken up over there, finished, given up, or with another one in its place) is over here too, and nothing is written about it. */
+  moved(was) {
+    const { career: c, ui, bout } = this, { s } = c, pic = (x) => JSON.stringify(mendKept(x)), how = !was.id ? 2 : was.born !== s.born ? 1 : this.went?.how || 0; this.went = { how, too: !!this.went?.too };
+    if (this.kept && (pic(was.fight) !== pic(s.fight) || !c.stands(this.card))) this.gone = true; if (!this.ready || this.mode === 'dead') return;
+    this.suit(was.set.quality, !this.idle && this.mode !== 'title'); if (this.mode === 'corner' && this.kept) ui.lifted?.(bout.match, c.boosts(this.kept.stake)); if (this.mode === 'ko' && this.koOn === bout && !this.gone) this.koPage(!!ui.root.querySelector('[data-a="koVideo"]')); // what he can pay for now
+    if (document.hidden) document.addEventListener('visibilitychange', () => this.homeward(), { once: true }); else this.swept = this.homeward();
+  }
+  /** Nothing is broken off by going to the main page: he is on one of the pages, or on that of a result. Not while he shapes his boxer, nor on the pages of the profile online, nor with a friend. */
+  get idle() { return this.mode === 'result' || (this.mode === 'menu' && !this.ads.hushed && !this.friend.active && !this.studio.on && !this.acc?.here); }
+  /** To the main page, where it is said: from a page, or out of a fight that is over (gone). Anywhere else it waits until he comes there by himself. True: he goes. */
+  homeward() {
+    if (this.mode === 'title') { this.went = null; return false; } // nobody has come in yet: there is nothing to say
+    const ring = !!this.gone && !this.over && !!this.bout && ['intro', 'fight', 'corner', 'ko'].includes(this.mode); if (!this.went || document.hidden || !(ring || this.idle)) return false;
+    if (ring) setTimeout(() => { if (!this.gone || !this.bout) return; this.paused = this.sheet = false; this.toPages(); this.hears(); }); // not from inside the ring, which may be the one that has asked
+    else if (this.mode === 'result') this.toPages(); else this.hub(); return true;
   }
   /** The career has come from somewhere else, and with it perhaps another body: its shapes and its portrait. */
   reshaped() {
@@ -272,7 +298,12 @@ export class App {
   /** What this device does with the game, to read and to copy. */
   report() { return T.diag.text(this.stage.pulse, { ...this.env(), heat: this.heat.state }); }
   /** A line that says something and goes away by itself. */
-  toast(text) { const e = $('toast'); if (!e || !text) return; e.textContent = text; e.classList.add('on'); clearTimeout(this.toasting); this.toasting = setTimeout(() => e.classList.remove('on'), 2600); }
+  toast(text, ms = 2600) { const e = $('toast'); if (!e || !text) return; e.textContent = text; e.classList.add('on'); clearTimeout(this.toasting); this.toasting = setTimeout(() => e.classList.remove('on'), ms); }
+  /** no: the last save is nowhere but in the memory of the page. He is told once, on a page where he can read it and not in a fight, with what he can do; and once when there is room again. */
+  unkept(no) {
+    const R = (this.room ||= { told: false, t: 0 }); R.no = no; if (R.t || no === R.told) return;
+    const tell = () => { R.t = 0; if (R.no === R.told) return; if (this.mode !== 'menu' && this.mode !== 'title') { R.t = setTimeout(tell, 1000); return; } R.told = R.no; this.toast(T.money.full(R.no, shell.inside), 7000); }; R.t = setTimeout(tell, 1200);
+  }
   /** A button of the controller for a thing to do: the next one pressed takes it. Asked again while waiting: the thing is left without a button. */
   bindAsk(a) {
     const I = this.input, D = I.device, done = (m) => { this.binding = ''; I.capture = null; if (m) { D.map = parseMap(printMap(m)); this.opt.pMap = same(D.map, DEFAULT) ? '' : printMap(D.map); this.career.save(); this.spoken(); } if (this.ui.ctl) this.ui.controls(undefined, true); };
@@ -312,7 +343,7 @@ export class App {
     if (this.friend.active) { this.friend.away(true); this.input.release(); } else if (['fight', 'intro', 'drill', 'lesson'].includes(this.mode) && !this.paused) this.pause(); // against another phone nothing stops: the server is told, and waits a little
     this.keep(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {});
   }
-  back() { this.last = performance.now(); this.hears(); this.friend.away(false); }
+  back() { this.last = performance.now(); this.hears(); this.friend.away(false); if (!this.glance() && this.room?.no) this.career.save(); } // he may have made room: it is tried again at once
   /** The sound goes on, if there is somebody to hear it: the end of an advertisement, or a touch, wakes nothing behind another app, in the pause or on the page of a crash. */
   hears() { if (!document.hidden && !this.paused && !this.ads.hushed && !this.host.asleep && this.mode !== 'dead') this.sound.unlock(); }
 
@@ -325,7 +356,7 @@ export class App {
 
   // ---- buttons ---------------------------------------------------------------------------------
   do(a, v, el) {
-    if (this.mode === 'advert' || this.ads.hushed) return; // nothing is pressed under an advertisement
+    if (this.mode === 'advert' || this.ads.hushed || this.glance()) return; // nothing is pressed under an advertisement, nor on a page of a career that has gone on elsewhere
     if (this.mode === 'result' && a === 'after' && plain(this.out) && this.ads.due) return this.advert(a, v, el); // only on the way back, never before another fight
     const s = this.career.s, g = this.gym;
     if (this.binding && a !== 'bind') { this.binding = ''; this.input.capture = null; }
@@ -439,11 +470,11 @@ export class App {
   }
   /** The main page. A new day of the career begins here: what had been earned the day before and not taken is paid, and said. */
   async hub() {
-    this.endDrill(); this.mode = 'menu'; const back = this.take(this.waiting); if (this.host.unheard) this.host.numbers(); const late = this.career.tick(); if (late) this.career.save(); if (late?.coins || late?.gems) this.toast(T.money.page.kept(late));
+    this.endDrill(); this.mode = 'menu'; const back = this.take(this.waiting), { went } = this; this.went = null; if (!this.career.started) { this.create(); if (went) this.toast(T.adaMoved(went.how)); return; } if (this.host.unheard) this.host.numbers(); const late = this.career.tick(); if (late) this.career.save(); if (late?.coins || late?.gems) this.toast(T.money.page.kept(late));
     this.veil(false); this.input.enable(false); this.hud.clear(); this.lobby.player(this.career.player()); this.hall('home');
-    const s = this.career.s, tell = !back && this.career.unsaid && !(s.lesson && !s.swipe); if (tell) { s.act = true; this.career.save(); } // once
-    const got = back || tell || (s.lesson && !s.swipe) ? null : this.career.arrears(); // she says one thing at a time: what waits is said the next time, or on the result of a fight
-    const D = T.division; this.ui.hub(back ? T.adaFound : got ? [D.found(T.pt(got.coins), got.gems ? T.gm(got.gems) : '', got.moves.map((id) => T.moves[id].name)), 'division', D.see, D.news] : '', tell); this.sound.audience(0); this.sound.muffle(false); this.sound.music('lobby', 0.4);
+    const s = this.career.s, tell = !back && !went && this.career.unsaid && !(s.lesson && !s.swipe); if (tell) { s.act = true; this.career.save(); } // once
+    const got = back || went || tell || (s.lesson && !s.swipe) ? null : this.career.arrears(); // she says one thing at a time: what waits is said the next time, or on the result of a fight
+    const D = T.division; this.ui.hub(back ? T.adaFound : went ? T.adaMoved(went.how, went.too) : got ? [D.found(T.pt(got.coins), got.gems ? T.gm(got.gems) : '', got.moves.map((id) => T.moves[id].name)), 'division', D.see, D.news] : '', tell); this.sound.audience(0); this.sound.muffle(false); this.sound.music('lobby', 0.4);
   }
   /** A page of the hall: who is there, and what is seen behind it. */
   seat(page, who = this.career.player(), o) { this.mode = 'menu'; this.veil(false); this.lobby.player(who); this.hall(page, o); }
@@ -555,7 +586,7 @@ export class App {
     const me = this.career.player(); this.gym.player(me); this.hands(); this.gym.startLesson(me, this.opt.tAuto && this.input.glass); this.input.enable(true); this.sound.music('palestra', 0.45);
   }
   /** all: she got to the end of it. Whoever leaves before keeps getting advice in the ring. */
-  lessonDone(all) { const s = this.career.s; this.gym.stop(); s.lesson = true; if (all) { metrics.log('tutorial_complete'); s.swipe = s.flow = s.dual = s.halves = true; s.advice = Math.min(s.advice, s.fights + 1); } this.career.save(); this.hub(); }
+  lessonDone(all) { this.glance(); const s = this.career.s; this.gym.stop(); s.lesson = true; if (all) { metrics.log('tutorial_complete'); s.swipe = s.flow = s.dual = s.halves = true; s.advice = Math.min(s.advice, s.fights + 1); } this.career.save(); this.hub(); }
   /** What the gestures need to know: which hand is in front, and that one walks here, see glass(). */
   hands(south = this.career.s.south) {
     const T = this.input.thumbs; T.south = south; T.full = false; T.walk = 1;
@@ -617,7 +648,7 @@ export class App {
   /** The bell at the end: the career learns, the page tells. */
   drillOver(e) {
     if (this.acc && this.acc.playing) return this.acc.over(this.gym.game);
-    const S = this.sound, k = this.kind, l = this.level, rung = !!this.gym.ring, y = this.gym.game.y, r = this.career.train({ ...e, day: today() }); this.host.trained(k, count(y.stars), r); this.mode = 'menu'; this.input.enable(false); this.input.raw = null; this.hud.clear(); this.gym.stop();
+    const S = this.sound, k = this.kind, l = this.level, rung = !!this.gym.ring, y = this.gym.game.y, r = this.career.train({ ...e, day: today() }); if (this.went) this.went.too = true; this.host.trained(k, count(y.stars), r); this.mode = 'menu'; this.input.enable(false); this.input.raw = null; this.hud.clear(); this.gym.stop();
     if (!rung) S.play('bell', { v: 0.6, room: 0.3 }); S.target = 0.35; if (r.purse) S.play('coins', { at: 0.75, v: 0.6 }); if (r.prizes.length || r.opened) S.play('stamp', { at: 0.5 }); if (e.stars) { S.play('win', { at: 0.35, v: 0.5 }); this.buzz('success'); }
     if (r.growth?.up > 0) S.play('ready', { at: 0.9, v: 0.5 }); if (r.prizes.length) this.gym.player(this.career.trainee); this.gym.view('hub', { cut: true }); this.ui.drillEnd(k, l, y, r, e.why);
   }
@@ -853,7 +884,7 @@ export class App {
     if (r.how !== 'PUNTI') this.hud.big({ KO: 'K.O.', TKO: 'K.O.T.', TEMPO: 'Tempo!', COLPI: 'Troppi colpi', ABBANDONO: 'Abbandono', NULLO: 'Annullato' }[r.how], '', 1900, 'end'); // upright it stands below his face, that is what one looks at now
     this.twice(r); // a video for the prize of this fight is asked for now, while there is something else to look at
     const net = this.friend.active, out = net ? null : (this.out = this.settled(r)); this.sheet = false; // a friendly match leaves no mark on the career
-    this.host.ended(r, out, this.card, this.foe, this.me?.key); if (!net) this.ads.fought(); if (this.filmed()) this.ads.pending = false;
+    this.host.ended(r, out, this.card, this.foe, this.me?.key); if (!net) this.ads.fought(); if (this.filmed()) this.ads.pending = false; if (this.gone && !net) return void setTimeout(() => { this.paused = this.sheet = false; this.toPages(); });
     this.verdict = () => { if (this.bout !== b) return; this.mode = 'result'; this.input.raw = null; this.input.enable(false); this.hud.clear(); if (net) return this.friend.result(r); this.ui.result(r, out, b.match, this.foe); if (out.purse) S.play('coins', { at: 0.5, v: 0.6 }); };
     if (b.mourned) this.input.enable(true); this.curtain(b.film || 0, r.how); // a defeat is looked at for a moment longer, unless a touch says that it is enough
   }
@@ -863,14 +894,14 @@ export class App {
   async advert(a, v, el) { this.mode = 'advert'; await this.ads.show(); this.mode = 'result'; this.do(a, v, el); }
   /** What the career makes of a fight that is over. */
   settled(r) {
-    const m = this.bout.match, tally = tallyOf(m);
+    this.glance(); const m = this.bout.match, tally = tallyOf(m), cup = this.went && this.career.s.cup;
     if (this.card?.free && this.me.online) return { free: true, online: true, win: r.winner === 'p', first: false, purse: 0, sessions: 0, zones: [], growth: null }; // the boxer of the account: this phone played it alone, so it counts for nothing, here and there
-    if (this.card?.free) { const growth = r.forfeit ? null : this.career.earn(this.me.key, r, tally, this.foe, true); if (!r.forfeit) { if (!this.card.guest) this.career.seen({ ...r, tally }); this.career.save(); } if (this.card.guest) this.fought = r; return { free: true, win: r.winner === 'p', first: false, purse: 0, sessions: 0, zones: [], growth }; } // no purse and no record: experience all the same
+    if (this.went) this.went.too = !(r.forfeit && (this.card?.free || this.gone)); if (this.card?.free || this.gone) { const growth = r.forfeit ? null : this.career.earn(this.me.key, r, tally, this.foe, true); if (!r.forfeit) { if (!this.card?.guest) this.career.seen({ ...r, tally }); this.career.save(); } if (this.card?.guest) this.fought = r; return { free: true, win: r.winner === 'p', first: false, purse: 0, sessions: 0, zones: [], growth }; } // no purse and no record: experience all the same
     if (this.card?.season) return this.career.settleSeason(this.card, { ...r, left: m.p.hp / m.p.max, tally });
-    return this.card ? this.career.settleStop(this.card, { ...r, left: m.p.hp / m.p.max, tally }) : this.career.settle(this.foe, { ...r, tally });
+    const out = this.card ? this.career.settleStop(this.card, { ...r, left: m.p.hp / m.p.max, tally }) : this.career.settle(this.foe, { ...r, tally }); if (cup && this.card && cup.id !== this.card.stop.id) { this.career.s.cup = cup; this.career.save(); } return out; // (a cup that he has begun in another page meanwhile is not forgotten for this one)
   }
   after() {
-    const o = this.out || {}, crown = o.crown || o.world || o.legend, news = o.zones || [];
+    const o = this.out || {}, crown = o.crown || o.world || o.legend, news = o.zones || []; if (this.went && !crown) { if (this.bout) this.dropBout(); this.toHall(); return this.hub(); }
     if (o.season) { this.dropBout(); this.toHall('season'); return this.season(); }
     if (o.free) { const back = this.card?.back === 'multi' ? 'multi' : 'quick'; this.dropBout(); this.toHall(back); this.mode = 'menu'; this.sound.music('lobby', 0.5); return back === 'multi' ? this.post() : this.freePage(); } // back where the corners are chosen
     if (!crown && (o.stop || news.length)) { // back on the map, where there is something to see

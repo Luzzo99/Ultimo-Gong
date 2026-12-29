@@ -85,6 +85,20 @@ final class KeepingTests: XCTestCase {
         XCTAssertEqual(store.load(), #"{"born":6,"n":1}"#)
     }
 
+    /// A phone with no room, here a folder that is not there: the page has to hear it, because it tells the player. An older
+    /// copy is another matter.
+    func testWhatIsNotWrittenIsSaid() throws {
+        let nowhere = try folder().appendingPathComponent("gone"), store = SaveStore(folder: nowhere)
+        XCTAssertFalse(store.store(#"{"born":5,"n":3}"#))
+        XCTAssertThrowsError(try store.keep(#"{"born":5,"n":4}"#)) { XCTAssertEqual(($0 as? Refusal)?.fault, .internal) }
+        XCTAssertEqual(store.load(), #"{"born":5,"n":4}"#) // a page that starts again finds it
+        XCTAssertNil(SaveStore(folder: nowhere).load())
+        XCTAssertThrowsError(try store.keep(#"{"born":5,"n":3}"#)) { XCTAssertEqual(($0 as? Refusal)?.fault, .bad) }
+        try FileManager.default.createDirectory(at: nowhere, withIntermediateDirectories: true) // there is room again
+        XCTAssertNoThrow(try store.keep(#"{"born":5,"n":4}"#))
+        XCTAssertEqual(SaveStore(folder: nowhere).load(), #"{"born":5,"n":4}"#)
+    }
+
     /// The careers of the first versions do not say when they were born.
     func testOldCareers() {
         XCTAssertTrue(SaveStore.goesOn(from: ["n": 8.0], to: ["n": 1.0]))

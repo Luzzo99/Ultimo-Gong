@@ -78,6 +78,10 @@ test('what happens while the page is not the one that asked: a payment that ends
   assert.match(code, /\.GCControllerDidConnect/); assert.match(code, /isIdleTimerDisabled = true/); assert.match(code, /isIdleTimerDisabled = GCController\.controllers\(\)\.contains/);
 });
 
+test('a career that the phone has not written is never taken for written: the page hears it, and tells the player', () => {
+  const save = read('UltimoGong/SaveStore.swift'); assert.doesNotMatch(save, /try\? data\.write/); assert.match(save, /do \{ try data\.write\(to: file, options: \.atomic\) \} catch \{\s*throw Refusal\(\.internal/); assert.match(read('UltimoGong/Shell.swift'), /bridge\.now\("app\.save"\) \{ \[unowned self\] in\s*try saves\.keep\(try \$0\.text\("data", longest: 200_000\)\)\s*return \[:\]/);
+});
+
 test('how hot the phone is and whether it saves power go to the page, and nowhere else', () => {
   const heat = read('UltimoGong/Heat.swift'), shell = read('UltimoGong/Shell.swift'), view = read('UltimoGong/GameViewController.swift');
   assert.match(shell, /var caps = \[[^\]]*"heat"\]/); assert.ok(shell.includes('"heat": heat.now()')); assert.match(shell, /heat\.heard = \{[^}]*bridge\.greeted == true && UIApplication\.shared\.applicationState == \.active \}/);

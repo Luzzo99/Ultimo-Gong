@@ -72,7 +72,7 @@ Codici d'errore: `offline` `nofill` `busy` `cancelled` `consent` `unavailable` `
 | Operazione | Argomenti | Risposta |
 | --- | --- | --- |
 | `app.hello` | — | `{insets: {t,r,b,l}, keyboard: bool}` |
-| `app.save` | `{data: testo}`, al massimo 200.000 caratteri | `{}`; errore `bad` se non è una carriera, o se è la stessa carriera (`born`) più vecchia (`n`) di quella già salvata |
+| `app.save` | `{data: testo}`, al massimo 200.000 caratteri | `{}` solo quando il telefono l'ha scritta davvero; errore `bad` se non è una carriera, o se è la stessa carriera (`born`) più vecchia (`n`) di quella già salvata; errore `internal` se il telefono non è riuscito a scriverla, di solito perché è pieno. La pagina aspetta la risposta: a `internal` lo dice una volta al giocatore, con quello che può fare, e riprova al salvataggio dopo e quando si torna nel gioco. Il conto `n` non torna mai indietro, da qualunque copia la pagina riparta |
 | `app.haptic` | `{v: 'light'\|'medium'\|'heavy'\|'success'\|'error'}` | `{}` |
 | `app.keep` | `{k: 'token'\|'receipts'\|'owed', v: testo\|null}` | `{}`; in Keychain su iPhone, in Block Store su Android. Se su un telefono nuovo Block Store risponde quando il gioco è già partito, l'app ricarica la pagina appena si torna al menu |
 | `app.url` | `{url}` solo https, si apre fuori dal gioco | `{}` |
