@@ -75,10 +75,10 @@ export class Ui {
 
   title() { this.set(`<button class="screen title" data-a="gong" aria-label="${T.tapStart}"><span class="sight" aria-hidden="true"></span><span class="logo"><b><i></i>ath</b><span>of the ring</span></span><span class="tap">${T.tapStart}</span></button>`); this.strip(); }
 
-  /** One line under the title: the way to the Home Screen, a newer version, or how far the copy for playing without a network has got. */
+  /** One line under the title: that his save could not be read; the way to the Home Screen, a newer version, or how far the copy for playing without a network has got. */
   strip() {
     const home = this.root.querySelector('.home'); if (home) { const html = this.app.home.news ? this.stripOf('news') : this.app.host.strip(), was = home.querySelector('.strip, .crawl'); if (html && was && !(this.app.home.news && was.dataset.kind === 'news')) { const t = document.createElement('template'); t.innerHTML = html; was.replaceWith(t.content); } return; } // on the main page, in place of the news of the ring
-    const page = this.root.querySelector('.title'), say = page && this.app.home.say(); let s = this.root.querySelector('.strip');
+    const page = this.root.querySelector('.title'), say = page && (this.c.broken ? ['broken'] : this.app.home.say()); let s = this.root.querySelector('.strip');
     if (!say) { if (s) { s.remove(); page.classList.remove('low'); } return; }
     const [kind, k] = say; if (!s || s.dataset.kind !== kind) { if (s) s.remove(); s = this.add(this.stripOf(kind, k)); page.after(s); page.classList.add('low'); }
     if (k !== undefined) s.querySelector('i').style.transform = `scaleX(${k})`;

@@ -19,7 +19,7 @@ import { fault, own, places, sane as series } from './combos.js';
 import { DUEL, FINISHERS, finishersOf, MOVES, movesOf, slotOf, SLOTS as WAYS, techniques } from './specials.js';
 import { ahead, beat, BOOST, own as order, purseOf, sane, shareOf, stop, stopOpen, STOPS, suits, zone, zoneOpen, ZONES } from './world.js';
 
-const KEY = 'ultimo-gong', OLD = `${KEY}-more`, MORE = `${KEY}-3`, LAST = `${KEY}-last`; // the save; the copy of the game of before; that of this one; and one more, which no page left open with an older game writes over
+const KEY = 'ultimo-gong', OLD = `${KEY}-more`, MORE = `${KEY}-3`, LAST = `${KEY}-last`, BROKEN = `${KEY}-broken`; // the save; the copy of the game of before; that of this one; one more, which no page left open with an older game writes over; and what could not be read
 export const VERSION = 3; // 2: the record of growth of each boxer. An older save is kept aside, as it was, the first time it is read.
 
 export const GEAR = [
@@ -262,7 +262,7 @@ function older(raw, spare) {
 
 export class Career {
   /** hired: ids of the boxers he can use besides the ones he has beaten; taught: of the techniques he can use besides the ones he has won. */
-  constructor(store, { hired = [], taught = [] } = {}) { this.store = store || browserStore(); this.store.wrote = (ok) => this.wrote(ok); this.hired = new Set(hired); this.taught = new Set(taught); const raw = whole(this.store.read(), this.store.spare?.()); this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.last = this.text(); const late = this.dated(); this.before = null; this.at = division(this.s); this.lately = raw && typeof raw === 'object' && !('paid' in raw) ? Object.keys(MOVES).filter((id) => { const m = MOVES[id], has = (x) => this.s.won.includes(x) || this.s.beaten.includes(x); return m.also && has(m.also) && !has(m.from); }) : []; this.today = () => 0; this.sure = 0; if (late) this.save(); } // before: the ranking as it was before the last fight, while the game is open: it is not saved
+  constructor(store, { hired = [], taught = [] } = {}) { this.store = store || browserStore(); this.store.wrote = (ok) => this.wrote(ok); this.hired = new Set(hired); this.taught = new Set(taught); const raw = whole(this.store.read(), this.store.spare?.()); this.broken = !raw && !!this.store.aside?.(); this.keep(raw); this.s = repair(raw, this.hired, this.taught); this.last = this.text(); const late = this.dated(); this.before = null; this.at = division(this.s); this.lately = raw && typeof raw === 'object' && !('paid' in raw) ? Object.keys(MOVES).filter((id) => { const m = MOVES[id], has = (x) => this.s.won.includes(x) || this.s.beaten.includes(x); return m.also && has(m.also) && !has(m.from); }) : []; this.today = () => 0; this.sure = 0; if (late) this.save(); } // before: the ranking as it was before the last fight, while the game is open: it is not saved
   /** The name under which the game has the body of his own boxer: the face's own, until somebody who can make bodies says otherwise (maker.js). */
   mesh(face) { return face; }
   /** A save from before this version is set aside untouched, once, before anything is written over it. */
@@ -288,7 +288,7 @@ export class Career {
   begin(d) { if (this.follow()) return; Object.assign(this.s, { id: d.id, name: d.name, south: d.south, born: this.s.born || Date.now() }); this.save(); }
   reset() { const { set, born } = this.s; this.s = { ...fresh(), ...rest(this.s), set, born: Date.now(), after: born }; this.at = 0; this.before = null; this.save(); }
   /** Takes the place of the present career with one kept elsewhere. there: in this same browser, where another page has written it. */
-  adopt(raw, there = false) { const was = this.s; this.keep(raw); this.s = counted(repair(raw, this.hired, this.taught), was); this.dated(); const more = inherit(this.s, was); if (more) this.s.n++; this.before = null; this.last = this.text(); this.at = division(this.s); if (more || !there) this.put(!more); } // what it did not have there goes back there too
+  adopt(raw, there = false) { const was = this.s; this.broken = false; this.keep(raw); this.s = counted(repair(raw, this.hired, this.taught), was); this.dated(); const more = inherit(this.s, was); if (more) this.s.n++; this.before = null; this.last = this.text(); this.at = division(this.s); if (more || !there) this.put(!more); } // what it did not have there goes back there too
   get started() { return !!this.s.id; }
 
   /** Index of the next career opponent; FOES.length once everybody is beaten. */
@@ -582,6 +582,8 @@ export function browserStore() {
     cloud: null, // set by main.js where the page has a place of its own to keep the career
     /** Sets a copy of an older save aside, once: it is never read back by the game, and never overwritten. */
     backup(raw) { try { if (!localStorage.getItem(`${KEY}-v${raw.v || 1}`)) localStorage.setItem(`${KEY}-v${raw.v || 1}`, JSON.stringify(raw)); } catch { /* no room, or private mode */ } },
+    /** There is a save and no copy of it can be read: before the new game writes over it, the longest is set aside in the same way. True: it has been done now, and he is told at the title. */
+    aside() { try { const t = [KEY, MORE, LAST, OLD].map((k) => localStorage.getItem(k) || '').reduce((a, b) => (b.length > a.length ? b : a)); if (!t || localStorage.getItem(BROKEN)) return false; localStorage.setItem(BROKEN, t); return true; } catch { return false; } },
     /** The app puts its copy in the page once, when it opens it: after a reload that one is old, and the one of the page is not. The other way round where the system has emptied the page's memory. And one of those of the page may be damaged, or behind the others: a game of before
      *  writes only some of them, and begins from nothing when its own cannot be read. So all are looked at, and the farther one wins; but never one that he has replaced by beginning again. */
     read() {

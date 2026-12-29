@@ -249,6 +249,10 @@ Per questo il gioco nuovo tiene accanto una seconda copia, `ultimo-gong-more`, c
 torna senza libro, quello che manca rientra da lì e quello che il vecchio ha aggiunto resta (`whole()` in `web/src/career.js`),
 anche se il salvataggio arriva dalla copia in rete. La copia è sul telefono dove si è giocato con la versione nuova.
 
+Se un giorno nessuna delle copie si può leggere, la più lunga viene messa da parte una volta sola, intera, con il nome
+`ultimo-gong-broken`, prima che la carriera nuova ci scriva sopra; il titolo lo dice con una frase. Il gioco non la rilegge mai: serve a
+chi volesse recuperarla a mano, da un computer. Una copia rovinata accanto a una buona non cambia niente: si riparte da quella buona.
+
 L'ordine della lista `ACT` è l'ordine degli incontri. Dopo la pubblicazione non va più inserito niente in mezzo: chi fosse già
 oltre quella riga tornerebbe indietro.
 
