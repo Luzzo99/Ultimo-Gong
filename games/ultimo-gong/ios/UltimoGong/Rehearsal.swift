@@ -52,11 +52,16 @@ final class Rehearsal {
         self.web = web
         self.say = say
         Self.on = self
-        for step in Self.steps {
+        _ = Self.ears
+    }
+
+    /// Whoever listens does it once and for good, however many times the window is made: a word that is heard twice gives up the step that it has just begun.
+    private static let ears: Void = {
+        for step in steps {
             CFNotificationCenterAddObserver(
                 CFNotificationCenterGetDarwinNotifyCenter(), nil, heardOutside, "oath.do.\(step)" as CFString, nil, .deliverImmediately)
         }
-    }
+    }()
 
     fileprivate static func heard(_ word: String) {
         on?.begin(String(word.dropFirst("oath.do.".count)))

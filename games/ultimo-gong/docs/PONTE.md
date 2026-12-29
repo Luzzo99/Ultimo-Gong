@@ -236,7 +236,8 @@ interrompere: gli si chiede solo se in due minuti la finestra non si è girata d
 | `OATH_MINUTES` | prova | i minuti che ha: passati quelli non aspetta più niente, e finisce scrivendo che cosa mancava. Se nessuno lo dice sono 25 |
 
 Le prove sono quattro: `OpeningTests/testComesBack` (l'app si apre, va dietro a un'altra e torna, si chiude e si riapre), `OpeningTests/testOpens` (si apre e si gira, solo per le fotografie),
-`PlayTests/testTurns` (il menu girato, con le misure) e `PlayTests/testPlays` (l'iPhone simulato gioca).
+`PlayTests/testTurns` (il menu girato, con le misure) e `PlayTests/testPlays` (l'iPhone simulato gioca). Il saluto arriva quando la pagina è montata, le sue prime immagini subito dopo:
+tutte e quattro aspettano il titolo prima di chiedere qualcosa al telefono.
 
 Su GitHub ognuna gira da sola, con `ios/ci/outside.sh` e con i suoi minuti, su un simulatore appena spento e riacceso: uno che lavora da tanto non fa più tutto quello che gli si chiede. La copia
 dell'app rimasta aperta viene chiusa prima, con la forza se serve. Una prova che fallisce prima che l'app abbia detto una parola, perché il simulatore non è riuscito a chiuderla o ad aprirla, viene rifatta una volta sola, e il riepilogo lo scrive; ogni altro
