@@ -76,13 +76,13 @@ jobs:
           draw() { timeout -k 60 25m node tools/film.mjs "$RUNNER_TEMP/film" ${{ matrix.cut }} ${{ needs.list.outputs.size }} ${{ matrix.shot }} pictures 2>&1 | tee -a "$said"; }
           draw || { echo "It has not come ($?; 124 or 137: too slow, or standing still). Once more." | tee -a "$said"; draw || { echo "Nor the second time ($?)." | tee -a "$said"; exit 1; }; }
 
-      # From some places the logs cannot be opened: these notes can.
+      # From some places the logs cannot be opened: these notes can. One of more than 4096 letters would be cut: of what is too long only the last lines are written.
       - name: Say how it went
         if: ${{ !cancelled() }}
         run: |
           kind=notice; if grep -q 'NOT on its step' "$RUNNER_TEMP/said.txt"; then kind=warning; fi; if [ "${{ job.status }}" != success ]; then kind=error; fi
           # Of the lines that count the pictures only the last of each row.
-          { awk '/^[^ ]+  [^ ]+ [0-9]+\/[0-9]+ / { n = $0; next } n { print n; n = "" } { print } END { if (n) print n }' "$RUNNER_TEMP/said.txt" | tail -30; du -sh "$RUNNER_TEMP"/film/*/${{ matrix.shot }} 2> /dev/null | cut -f1; lscpu | sed -n 's/^Model name: *//p'; } | cut -c1-600 > "$RUNNER_TEMP/note.txt" || true
+          { awk '/^[^ ]+  [^ ]+ [0-9]+\/[0-9]+ / { n = $0; next } n { print n; n = "" } { print } END { if (n) print n }' "$RUNNER_TEMP/said.txt" | tail -30; du -sh "$RUNNER_TEMP"/film/*/${{ matrix.shot }} 2> /dev/null | cut -f1; lscpu | sed -n 's/^Model name: *//p'; } | cut -c1-600 | tac | awk '(n += length($0) + 3) < 3600' | tac > "$RUNNER_TEMP/note.txt" || true
           echo "::$kind title=${{ matrix.shot }}%2C ${{ matrix.cut }}::$(sed 's/%/%25/g' "$RUNNER_TEMP/note.txt" | awk '{printf "%s%%0A", $0}')"
 
       # All that joining needs is in the folder of the shot: the pictures, the sound, what happened in it, and the key that says of what they are. They are jpg: pressing them again would only take time.
@@ -132,7 +132,9 @@ jobs:
         run: |
           said="$RUNNER_TEMP/said.txt"; : > "$said"
           for cut in wide tall; do for words in it en; do
+            SECONDS=0
             timeout -k 60 15m node tools/film.mjs "$RUNNER_TEMP/film" $cut ${{ needs.list.outputs.size }} $words join 2>&1 | tee -a "$said" || { echo "$cut, $words: not as it has to be ($?)" | tee -a "$said"; bad=1; }
+            echo "$cut, $words: $SECONDS s" | tee -a "$said"
           done; done
           exit ${bad:-0}
 
@@ -140,8 +142,9 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           kind=notice; if [ "${{ job.status }}" != success ]; then kind=error; fi
-          tail -60 "$RUNNER_TEMP/said.txt" | cut -c1-900 > "$RUNNER_TEMP/note.txt" || true
-          { echo "### OATH, il filmato"; echo; echo '```'; cat "$RUNNER_TEMP/note.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # Of the blows only those that are not where they have to be: all of them are in the summary.
+          grep -v '^   ' "$RUNNER_TEMP/said.txt" | cut -c1-600 | tac | awk '(n += length($0) + 3) < 3600' | tac > "$RUNNER_TEMP/note.txt" || true
+          { echo "### OATH, il filmato"; echo; echo '```'; tail -400 "$RUNNER_TEMP/said.txt" | cut -c1-900; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           echo "::$kind title=The film::$(sed 's/%/%25/g' "$RUNNER_TEMP/note.txt" | awk '{printf "%s%%0A", $0}')"
 
       # A name of its own for one that is not whole or not as it has to be, and for the small one: the good one of before is thrown away only when there is another good one.

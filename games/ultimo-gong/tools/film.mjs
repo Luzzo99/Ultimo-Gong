@@ -251,7 +251,7 @@ async function main() {
     for (const { trim, q } of files) {
       if (kept(q)) continue; if (short()) { fs.rmSync(d, { recursive: true }); return bad ? 1 : later(); }
       const was = bad, [w, h] = trim ? (draft ? [Math.trunc((size[1] * trim[0]) / trim[1] / 2) * 2, size[1]] : trim) : size; join({ all: d, over: text, sound: wav, file: q, draft, trim }); const e = wrong(q, [w, h], total); bad += e.length; console.log(`${e.length ? 'NO ' : 'ok '} ${path.relative(process.cwd(), q)}  ${w}x${h}, ${e.sec.toFixed(2)} s, ${(e.q.format.size / 1e6).toFixed(1)} MB, ${e.rate} Mbit/s, ${e.L.I} LUFS, ${e.L.peak} dBTP${e.length ? `: ${e.join('; ')}` : ''}`);
-      if (!trim) { sheet(q, `${f}.jpg`, size); for (const x of together(q, all)) { const off = Math.abs(x.late) > 0.034 || Math.abs(x.beat ?? 0) > 1; if (off) bad++; console.log(`${off ? 'NO ' : '   '} ${x.t.toFixed(2)} s  ${x.shot} ${x.ev}: heard ${(x.late * 1000).toFixed(0)} ms after its picture${x.beat === undefined ? '' : `, its beat ${x.beat} pictures after`}`); } }
+      if (!trim) { sheet(q, `${f}.jpg`, size); const rows = together(q, all), ms = rows.map((x) => Math.round(x.late * 1000)); console.log(`${tag}  ${rows.length} blows, heard from ${Math.min(...ms)} to ${Math.max(...ms)} ms after their pictures`); for (const x of rows) { const off = Math.abs(x.late) > 0.034 || Math.abs(x.beat ?? 0) > 1; if (off) bad++; console.log(`${off ? 'NO ' : '   '} ${x.t.toFixed(2)} s  ${x.shot} ${x.ev}: heard ${(x.late * 1000).toFixed(0)} ms after its picture${x.beat === undefined ? '' : `, its beat ${x.beat} pictures after`}`); } }
       if (bad === was) keep(q);
     }
     fs.rmSync(d, { recursive: true }); return bad ? 1 : 0;
