@@ -428,8 +428,9 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
 @media (max-height: 600px) and (orientation: portrait) { .atlas.one .folio { height: 70%; } }
 .atlas .head h2 { white-space: nowrap; }
 @media (max-width: 359px), (orientation: landscape) and (max-width: 740px) { .atlas .head { gap: 8px; } .atlas .head h2 { font-size: 21px; } .atlas .head .belts { gap: 3px; } .atlas .head .belts i { width: 11px; height: 11px; } }
-@media (orientation: portrait) and (max-width: 400px) { .flag b { max-width: 4.4em; white-space: normal; text-align: left; line-height: .95; } .flag[data-v="medio"] { translate: -38% 0; } } /* a narrow phone: a name of two words on two lines, and Italy is not behind the one that is still shut */
-@media (max-width: 359px) { .pins .flag { padding: 0 7px; gap: 4px; } .flag b { font-size: 14px; } .flag svg { width: 13px; height: 13px; } .bracket b { font-size: 16px; } .atlas .facts b { font-size: 20px; } } /* a name of eleven letters on a board and three facts in a row, whole */
+@media (orientation: portrait) and (max-width: 430px), (orientation: landscape) and (max-width: 740px) { .flag b { max-width: 4.4em; white-space: normal; text-align: left; line-height: .95; } } /* little room for the globe: a name of two words on two lines */
+@media (max-width: 359px), (orientation: landscape) and (max-width: 600px) { .pins .flag { padding: 0 7px; gap: 4px; } .flag b { font-size: 14px; } .flag svg { width: 13px; height: 13px; } }
+@media (max-width: 359px) { .bracket b { font-size: 16px; } .atlas .facts b { font-size: 20px; } } /* a name of eleven letters on a board and three facts in a row, whole */
 @media (orientation: landscape) and (max-width: 760px) { .bracket b { font-size: 16px; } }
 @media (orientation: landscape) and (max-height: 560px) { .tile .badge { top: -11px; font-size: 13px; padding: 3px 7px 4px; } }
 

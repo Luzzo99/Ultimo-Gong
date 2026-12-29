@@ -13,7 +13,7 @@ import { ada, btn, face, ico, myFace, perks, picture } from './bits.js';
 
 const M = T.map, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Where the name of a zone is written on the whole world: apart from its neighbours. */
-const FLAG = { italia: [36, 8], europa: [60, 8], messico: [19, -104], usa: [42, -98], medio: [22, 54], asia: [38, 104], resto: [-14, -36] };
+const FLAG = { italia: [36, 8], europa: [60, 8], messico: [19, -104], usa: [42, -98], medio: [22, 54, 0.24], asia: [38, 104], resto: [-14, -36] }; // the third number: how much of half the board it stands to the right of its place, so that Italy is not behind it
 /** The town of a zone's gym: where he stays while he is there. */
 export const homeOf = (z) => z.stops.find((p) => p.kind === 'gym') || zone('italia').stops[0];
 const pips = (n, of) => `<span class="pips4" role="img" aria-label="${M.done(n, of)}">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -57,6 +57,7 @@ export class Atlas {
     const g = this.globe, z = zone(this.zone); this.layout(); this.paint();
     const here = homeOf(zone(this.s.at)).at, p = this.stop && stop(this.stop);
     if (p && (p.zone !== 'mondo' || away(p))) { g.goto(...this.view(z), cut); g.line(here, p.at); } else if (p) { g.goto(...z.view, cut); g.line(null); } else if (this.zone === 'mondo') { const v = zone(this.s.at).view; g.goto(Math.max(8, Math.min(34, v[0])), v[1], 150, cut); g.line(null); } else { const v = g.fit(this.view(z), z.stops.filter((q) => !q.far).map((q) => q.at)); g.goto(v.lat, v.lon, v.deg, cut); const h = homeOf(z).at; g.line(z.id === this.s.at ? null : here, h); }
+    if (cut) this.pin(); // the phone was turned: the names go where there is room now
   }
   paint() { const s = this.s, w = titles(s), st = {}; for (const z of ORDER) { const q = zone(z); if (q) st[z] = { open: zoneOpen(s, q) && !(this.dim || []).includes(z), gold: w.includes(z) }; } this.globe.paint(st, this.zone === 'mondo' ? '' : this.zone); }
 
@@ -137,7 +138,7 @@ export class Atlas {
         const at = list[0].at, open = list.some((p) => stopOpen(s, p)), done = list.every((p) => p.kind === 'gym' || stopWon(s, p)), here = z.id === s.at && list.some((p) => p.kind === 'gym'), main = list.find((p) => p.kind !== 'gym' && stopOpen(s, p) && !stopWon(s, p)) || list[list.length - 1];
         out.push({ at, html: `<button class="pin ${side[city].side} ${side[city].hid ? 'hid' : ''} ${open ? '' : 'lock'} ${done ? 'done' : ''} ${here ? 'here' : ''} ${list.some((p) => p.id === this.stop) ? 'on' : ''}" data-a="town" data-v="${main.id}" style="${side[city].css}" aria-label="${esc(city)}"><span>${icon(open ? M.icons[main.kind] : 'lock')}</span><b>${esc(city)}</b>${list.length > 1 ? `<u>${list.length}</u>` : ''}</button>` });
       } }
-    box.innerHTML = out.map((o) => o.html).join(''); this.pins = out.map((o, i) => ({ at: o.at, el: box.children[i], k: -1 })); this.place();
+    box.innerHTML = out.map((o) => o.html).join(''); this.pins = out.map((o, i) => ({ at: o.at, el: box.children[i], k: -1, half: box.children[i].classList.contains('flag') ? box.children[i].offsetWidth / 2 : 0 })); this.place();
   }
   /** How each pin leans, so that near towns do not cover each other (its tip stays on the town), and on which side of it the name is
    *  written: '' right, 'l' left, 'd' below, 'u' above. Few towns: every way is tried. Gives { town: { side, css, hid } }, and .near: towns so close that the pins are made smaller. The number of a town with more than one
@@ -180,7 +181,9 @@ export class Atlas {
   /** A town with one thing to do opens it; with more, its lines light up in the list. */
   town_(id) { const p = stop(id), same = zone(p.zone).stops.filter((q) => q.city === p.city); if (same.length === 1 || this.town === p.city || this.stop) { this.town = ''; return this.go(p.zone, id); } this.town = p.city; this.go(p.zone); this.globe.goto(...p.at, zone(p.zone).view[2] * 0.7); const l = this.root.querySelector('.spot.lit'); if (l) l.scrollIntoView({ block: 'nearest' }); }
   place() { const r = this.root; if (!r || !this.globe || !this.pins.length) return; const f = this.globe.free, here = r.querySelector('.here'); if (here && !this.app.set.calm) here.style.setProperty('--k', ((this.globe.t / 1.8) % 1).toFixed(3)); // drawn by hand: a style sheet's own animation up here made the globe vanish in some browsers
-    for (const p of this.pins) { const q = this.globe.spot(p.at[0], p.at[1]); p.el.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px)`; const k = q.k > 0.5 && q.y > f.y + 26 && q.y < f.y + f.h + 4 && q.x > f.x && q.x < f.x + f.w + 12 ? 1 : 0; if (k !== p.k) { p.k = k; p.el.classList.toggle('gone', !k); p.el.tabIndex = k ? 0 : -1; } } }
+    const at = this.pins.map(({ at: [lat, lon, by = 0], half: h }) => { const { x, y, k } = this.globe.spot(lat, lon); return { x: h ? Math.max(f.x + 4 + h, Math.min(f.x + f.w - 4 - h, x + by * h)) : x, y, k: k > 0.5 && y > f.y + 26 && y < f.y + f.h + 4 && x > f.x && x < f.x + f.w + 12 ? 1 : 0, h }; }); // the board of a zone in sight is whole in the picture,
+    at.forEach((a, i) => { for (const b of at.slice(0, i)) { const d = a.h && b.h && a.k && b.k ? Math.min(46 - Math.abs(a.y - b.y), a.h + b.h - Math.abs(a.x - b.x)) : 0; if (d > 0) { const s = a.y < b.y ? -d / 2 : d / 2; a.y += s; b.y -= s; } } }); // and not on another one: they are 44 px high
+    this.pins.forEach((p, i) => { const { x, y, k } = at[i]; p.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; if (k !== p.k) { p.k = k; p.el.classList.toggle('gone', !k); p.el.tabIndex = k ? 0 : -1; } }); }
   /** The globe keeps to the part of the screen that is free, as it is when the page is still: this comes in from 24 px lower, and a rectangle measured meanwhile made room for pins that then ended up under it. */
   layout() {
     const r = this.root, g = this.globe; if (!r || !g) return; const W = g.stage.w, H = g.stage.h; if (this.air) return g.window(0, 0, W, H);

@@ -88,7 +88,7 @@ test('the online shop lying down: the way back, the title and what he owns stay 
 });
 test('the whole globe on a narrow phone: the name of a zone stands on its board in two lines at most, so that the boards leave each other in sight', async () => {
   const { TOUR } = await import('../web/src/world.js'); assert.ok(TOUR.some((z) => z.name.includes(' ')));
-  for (const [W, H] of STANDING) { const wide = parseFloat(of(W, H, ['.flag b'], 'max-width') || 99), wraps = of(W, H, ['.flag b'], 'white-space') === 'normal'; assert.equal(wraps, W <= 400, `${W}`); if (!wraps) continue;
+  for (const [W, H] of [...STANDING, ...LYING]) { const wide = parseFloat(of(W, H, ['.flag b'], 'max-width') || 99), wraps = of(W, H, ['.flag b'], 'white-space') === 'normal'; assert.equal(wraps, W > H ? W <= 740 : W <= 430, `${W}x${H}`); if (!wraps) continue; // (where the boards go: tests/atlas.test.mjs)
     for (const { name } of TOUR) { const lines = ['']; for (const w of name.split(' ')) { const more = `${lines.at(-1)} ${w}`.trim(); if (big(more) <= wide) lines[lines.length - 1] = more; else lines.push(w); } assert.ok(lines.length <= 2 && Math.max(...lines.map(big)) <= wide, `${name}: ${lines.join(' / ')}`); assert.ok(wide * size(W, H, ['.flag b', '.pins .flag b']) + 22 <= W * 0.3, `the widest board, ${W}`); } }
 });
 test('over the ring: the words of the count have an edge of their own on a white canvas, in the letters of the bars; the round and its time stay together', () => {
@@ -122,4 +122,53 @@ test('what is said is true, and in words: old prices, a slow line, the copy of h
   assert.equal(chip(0).hidden, true, 'a good line needs no word'); assert.equal(chip(0.05).hidden, true); for (const rtt of [0.12, 0.4]) { const e = chip(rtt); assert.equal(e.hidden, false); assert.match(e.textContent, /^Linea (molto )?lenta$/); }
   let sheet = ''; await Privacy.prototype.export.call({ app: {}, account: async () => ({ talk: async () => ({ data: { gems: 3 } }) }), up: (h) => { sheet = h; } }); assert.ok(sheet.indexOf(T.privacy.exportedSay) > 0 && sheet.indexOf(T.privacy.exportedSay) < sheet.indexOf('&quot;gems&quot;'), 'what it is comes before it'); assert.ok(T.privacy.exportedSay.includes(M.code.copy), 'the button is called as it is written there');
   const said = [], A = { ...RingApp, card: null, foe: ALL[0], me: { id: 'p_nino', name: 'Nino' }, career: { s: { fights: 3, rec: { w: 1, l: 0, d: 0, ko: 1 } } }, ui: { calls: (...x) => said.push(x[0]) }, over: false }; A.announce('p'); A.over = true; A.announce('f'); assert.deepEqual(said, ['a', '']);
+});
+/** How wide a browser makes the boxes of a row of choices: all alike, or each with the same air at the sides of its word (own), and never narrower than its word. */
+const cells = (words, room, z, pad, own) => {
+  const need = words.map((w) => big(w) * z + 2 * pad), base = need.map((x) => (own ? x : 0)), at = need.map(() => null);
+  for (;;) { const rest = at.flatMap((x, i) => (x === null ? [i] : [])); if (!rest.length) return at; const share = (room - at.reduce((s, x) => s + (x ?? 0), 0) - rest.reduce((s, i) => s + base[i], 0)) / rest.length, tight = rest.filter((i) => base[i] + share < need[i]); for (const i of tight.length ? tight : rest) at[i] = tight.length ? need[i] : base[i] + share; }
+};
+test('a row of choices: no word touches the lines of its box, on every glass', () => {
+  const O = T.options, C = T.camera, FOUR = '.seg:not(.four):has(> :nth-child(4)) button', from = (v) => { const p = v.split(' '); return p[3] || p[1] || p[0]; };
+  for (const [W, H] of [...STANDING, ...LYING, ...TABLETS]) {
+    const lies = W > H, tab = W >= 700 && H >= 561, u = tab ? 1.4 : 1, low = lies && !tab, all = tab ? Math.min(W - 28 * u, 720 * u) : W - 32, panel = low ? W / 2 - 34 : tab ? Math.min(460 * u, W - 34 * u) - 36 * u : W - 32;
+    const row = (what, words, room, who) => { const z = size(W, H, who), pad = px(from(of(W, H, who, 'padding-left') || of(W, H, who, 'padding')), W, H), own = /auto/.test(of(W, H, words.length > 3 ? [...who, FOUR] : who, 'flex')); cells(words, room, z, pad, own).forEach((w, i, list) => { const free = (w - big(words[i]) * z) / 2 - (i && i < list.length - 1 ? 0 : 5 * u); /* the frame of the whole row begins that much inside it */ assert.ok(free >= 3.3, `«${words[i]}», ${what}, ${W} by ${H}: ${free.toFixed(1)}`); }); };
+    for (const list of [O.rates, O.qualities, O.levels, O.aids, O.shakes, [O.off, O.on]]) row('settings', list, all, ['.seg button']);
+    row('the maker', ['body', 'head', 'hair', 'beard', 'skin'].map((k) => T.maker.tabs[k]), (lies ? W / 2 : W) - 12 * u, ['.maker .seg button', '.seg button']); row('the camera', C.views, panel, ['.campage .seg button', '.seg button']);
+    const pair = ['.pair', '.campage .pair'], who = ['.pair .seg button', '.campage .seg button', '.seg button'], cols = of(W, H, pair, 'grid-template-columns').split(' ').map(parseFloat), room = cols[1] ? (panel - px(of(W, H, pair, 'gap'), W, H)) * cols[0] / (cols[0] + cols[1]) : panel, least = C.sides.reduce((s, w) => s + big(w) * size(W, H, who) + 2 * px(from(of(W, H, who, 'padding')), W, H), 0); row('the shoulder', C.sides, Math.max(room, least), who);
+    if (tab) assert.ok(px(of(W, H, ['.screen.solid > .scroll'], 'padding-left'), W, H) >= 0.2126 * 22 * u, `the end of the gold leans out of its row, and the list is cut at its edge: ${W} by ${H}`);
+    // The boxes to choose what a gesture does: a word, a margin before it, an arrow behind it.
+    const [, right, , pad] = of(W, H, ['.bind select'], 'padding').split(' ').map((v) => px(v, W, H)), box = px(of(W, H, ['.bind select'], 'max-width'), W, H) - pad - right - 2; for (const w of [T.controls.does.bodyL, T.controls.does.bodyR].filter(Boolean)) assert.ok(text(w) * size(W, H, ['.bind select']) <= box, `«${w}» in its box, ${W} by ${H}`);
+  }
+  assert.equal(of(320, 568, ['.names7 button'], 'text-align'), 'center');
+});
+/** The lines that words take in so much room. */
+const lines = (words, room, z, P = text) => words.split(' ').reduce((l, w) => { const more = l.at(-1) ? `${l.at(-1)} ${w}` : w; return P(more) * z <= room ? [...l.slice(0, -1), more] : [...l, w]; }, ['']).length;
+const rgb = (c) => { const h = /#([0-9a-f]{6}|[0-9a-f]{3})/.exec(/^var/.test(c) ? RULES.filter((r) => r.sel.includes(':root')).flatMap((r) => r.set).find(([k]) => k === /--\w+/.exec(c)[0])[1] : c)[1]; return (h.length === 3 ? [...h].map((x) => x + x) : h.match(/../g)).map((x) => parseInt(x, 16)); }, light = (c) => rgb(c).map((x) => (x / 255 <= 0.03928 ? x / 255 / 12.92 : ((x / 255 + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0), against = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+test('a message, a label, a card, a hint: each in its place and in its size', () => {
+  const S = [T.money.page.missed, T.money.page.gone, T.options.ambHint];
+  for (const [W, H] of [...STANDING, ...LYING, ...TABLETS]) {
+    const z = size(W, H, ['#toast']), room = Math.min(of(W, H, ['#toast'], 'width') === 'max-content' ? 1e4 : W / 2, px(of(W, H, ['#toast'], 'max-width'), W, H)) - 34 * (z / 15); for (const s of S) assert.ok(lines(s, room, z) <= 2, `«${s}» in ${lines(s, room, z)} lines, ${W} by ${H}`);
+    if (H > W && H <= 700) assert.equal(of(W, H, ['.aid span'], 'top'), '0', `the label of a boost beside its button, not under it, where the head of the other one is: ${W} by ${H}`);
+    // The card before a fight of a season: «VS» and three facts in one row, inside the glass.
+    const row = ['.versus .mid > div'], most = of(W, H, row, 'max-width'), small = size(W, H, ['.versus .mid small']), words = Math.max(...['Incontro 4 di 7, avversario 2 di 3. Tre di fila'].map(text)) * small, wide = big('VS') * size(W, H, ['.versus .mid b']) + px(of(W, H, row, 'gap'), W, H) + words; if (H > W) assert.ok(most ? px(most, W, H) <= W : wide <= W, `the card of a season, ${W}: ${wide.toFixed(0)}`);
+  }
+  assert.ok(+/#(\w{6})/.exec(of(390, 844, ['.guide .btn'], 'box-shadow'))[1].match(/../g).map((x) => parseInt(x, 16)).reduce((s, x, i) => s + Math.abs(x - rgb(of(390, 844, ['.sheet', '.modal .sheet'], 'background'))[i]), 0) <= 9, 'the ground of the button is that of its sheet');
+  assert.ok(against(of(844, 390, ['.bracket span > i'], 'color'), '#1c1a18') >= 7, 'who is not yet known in the board of a cup can be read'); assert.equal(of(390, 844, ['.opt:has(+ .small.pulse)'], 'border-bottom'), '0', 'a hint belongs to the row over it: the line is under both');
+  for (const who of ['.tapon', '.skip']) assert.match(of(390, 844, [who], 'background') || '', /#[0-9a-f]{6}/, `${who}: words over the ring have a ground of their own, and the line that divides the two hands does not cross them`);
+  assert.equal(of(390, 844, ['.ses5 .grow > b'], 'display'), 'none', 'the same words are in the heading'); assert.ok(parseFloat(of(390, 844, ['.pk:not(:has(small))'], 'min-height')) < parseFloat(of(390, 844, ['.pk'], 'min-height')), 'a card without a name keeps no empty line for it');
+});
+test('what has to be touched or read is in sight, at the smallest sizes too', () => {
+  const last = '.modal.online.mk .sheet > :is(.ways, .btn):last-child', cut = (v) => parseFloat(v);
+  for (const [W, H] of [...STANDING, ...LYING, ...TABLETS]) {
+    assert.equal(of(W, H, [last], 'position'), 'sticky', `the answers of a question of the shop, ${W} by ${H}`); assert.equal(of(W, H, ['.result.worked'], 'flex-direction'), 'column', 'a result longer than the glass begins at its beginning');
+    if (W < H) { for (const [c, g] of [['300', '5'], ['9.550', '24'], ['34.000', '400'], ['534.000', '1.200'], ['1.284.500', '12.400']]) for (const [title, page] of [[T.menu.shop, []], [T.menu.prizes || 'Ricompense', ['.prizes .head h2']]]) {
+      const who = ['.head .purse', '.head .purse.two', ...(page.length ? ['.prizes .head .purse.two'] : [])], h2 = ['.head h2', ...page], p = of(W, H, h2, 'padding').split(' '), z = size(W, H, who, { '--n': String((c + g).length), '--k': of(W, H, who, '--k') }), purse = (big(c + g) + 1.6) * z + 2 * px(of(W, H, ['.purse.two span'], 'gap'), W, H) + px(of(W, H, who, 'gap'), W, H), left = W - 32 - px(of(W, H, ['.head .icon'], 'width'), W, H) - px(p[1], W, H) - px(p[3] || p[1], W, H) - big(title) * size(W, H, h2) - purse;
+      assert.ok(left >= 0.2126 * 23 + 3 + 4, `«${title}» with ${c} and ${g}, ${W}: ${left.toFixed(1)} between its line of gold, which leans, and the first purse`); } continue; }
+    // The shop lying down: a question covers it whole, and no more. A sheet of the online shop does the same over its own page.
+    assert.equal(cut(of(W, H, ['.shop5 ~ .modal.online.mk', '.modal.online.mk'], 'width')), cut(of(W, H, ['.shop5'], 'grid-template').split('/')[1]), `the veil over the shop, ${W} by ${H}`);
+    if (H > 560) continue; assert.equal(of(W, H, ['.corner:has(.lifts) .judges', '.judges'], 'position'), H <= 430 ? 'absolute' : undefined, 'the cards of the judges stand beside the page, where no line of it pushes them out'); if (H <= 350) assert.ok(cut(/([\d.]+)%/.exec(of(W, H, ['.corner:has(.lifts) .cols', '.corner .cols'], 'width'))[1]) <= 60, 'what is left beside the corner holds his whole face');
+    if (W <= 620) { assert.equal(of(W, H, ['.shop5 .rw b', '.rw b'], 'white-space'), 'normal', 'a long name takes two lines before it touches the word beside it'); assert.equal(of(W, H, ['.me .names small', '.names small'], 'white-space'), 'normal'); assert.ok(px(of(W, H, ['.me .menu.two', '.menu.two'], '--w'), W, H) + 24 <= 0.52 * W, 'the list ends inside its panel'); }
+    if (H <= 370) { const go = ['.create .desk .btn.big', '.btn.big', '.btn'], z = size(W, H, go); assert.equal(of(W, H, go, 'white-space'), 'nowrap'); assert.ok(big(T.create.go) * z <= 0.48 * W - 32 - 2 * 10 && px(of(W, H, go, 'min-height'), W, H) <= 48, `«${T.create.go}» in one line, ${W} by ${H}`); }
+  }
 });
