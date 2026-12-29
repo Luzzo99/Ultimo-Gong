@@ -1,0 +1,99 @@
+name: OATH, the pictures of the store
+
+# giro: 1
+# To have the pictures of the page of Google Play taken again, change the number above and push: nothing else starts it.
+# They are taken from the game itself (games/ultimo-gong/tools/store_shots.mjs says how), each kind on a machine of its own, all of them free for a public repository. They go into a DRAFT release, that only whoever can write in this repository sees: nothing is published from here.
+# Whoever has looked at them one by one puts them in games/ultimo-gong/store/play/img, with versione.json that says from which version of the game they are.
+on:
+  push:
+    branches: [claude/oath-commerciale]
+    paths: ['.github/workflows/oath-store.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oath-store
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: games/ultimo-gong
+
+env:
+  PLAYWRIGHT: 1.63.0 # with the browser that comes with it
+
+jobs:
+  take:
+    name: ${{ matrix.kind }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false # what does not come does not stop the others
+      matrix:
+        kind: [phone, wide, tab7, tab10, feature]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Playwright and its browser
+        timeout-minutes: 15
+        run: |
+          get() { npm install --global --no-audit --no-fund "playwright@$PLAYWRIGHT" && playwright install --with-deps --only-shell chromium; }
+          { get || { sleep 30; get; }; } 2>&1 | tee "$RUNNER_TEMP/said.txt"
+          echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
+
+      # The tool looks at the size and at the weight of each one: it ends badly if Google would refuse it. Its own limit is shorter than that of the job: a job that is cut says nothing.
+      - name: Take them
+        run: |
+          said="$RUNNER_TEMP/said.txt"; : > "$said"
+          take() { timeout -k 60 25m node tools/store_shots.mjs "$RUNNER_TEMP/img" ${{ matrix.kind }} 2>&1 | tee -a "$said"; }
+          take || { echo "Not all of them ($?; 124 or 137: too slow, or standing still). Once more." | tee -a "$said"; take || { echo "Nor the second time ($?)." | tee -a "$said"; exit 1; }; }
+
+      # From some places the logs cannot be opened: these notes can.
+      - name: Say how it went
+        if: ${{ !cancelled() }}
+        run: |
+          kind=notice; if [ "${{ job.status }}" != success ]; then kind=error; fi
+          echo "::$kind title=${{ matrix.kind }}::$(tail -20 "$RUNNER_TEMP/said.txt" | cut -c1-170 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oath-store-${{ matrix.kind }}
+          path: ${{ runner.temp }}/img
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
+          overwrite: true
+
+  draft:
+    name: The pictures, for the owner only
+    needs: take
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: oath-store-*
+          path: ${{ runner.temp }}/took
+
+      # Each machine has written its own versione.json: here they become one.
+      - name: Put them in a draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          shopt -s nullglob; cd "$RUNNER_TEMP"; mkdir -p img; for d in took/oath-store-*/; do cp -R "$d." img/; done
+          n=$(find img -name '*.png' | wc -l); if [ "$n" = 0 ]; then echo "::warning title=The pictures::There are none: no draft"; exit 0; fi
+          jq -s 'add' took/oath-store-*/versione.json > img/versione.json
+          name=OATH-negozio-${GITHUB_SHA:0:7}.zip; (cd img && zip -q -0 -r "../$name" .)
+          printf '%s\n' "$n immagini per la pagina di Google Play, dal commit $GITHUB_SHA. Le ha fatte il gioco: niente è disegnato sopra. Chi gioca e la sua carriera sono inventati." "" "Vanno guardate una per una prima di usarle. Le vede solo chi può scrivere in questo progetto: da qui non si pubblica niente." > words.md
+          "$GITHUB_WORKSPACE/games/ultimo-gong/tools/draft.sh" oath-negozio "OATH, le immagini per il negozio" words.md "$name"
+          echo "::notice title=The pictures::$n"
