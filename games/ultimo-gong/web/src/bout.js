@@ -491,8 +491,8 @@ export class Bout {
           const top = Math.max(h.y, lerp(h.y, 1.66 * T.F.rig.scale, T.an.fall ? clamp((T.an.fall.up - 0.1) / 0.7) : 1)); // it goes up a little before him
           C.far ??= Math.hypot(W2.x - t1.x, W2.z - t1.z) > at.d; const H = { x: h.x, y: top, z: h.z }; e.aim(t1, t2, f + upright(t1, t2, f, C.far ? [H, W2] : [H], lerp(0.74, 0.60, w))); sp = 4.6; // the other one, when he is in the picture
         } else { // the count: beside the face of the one on the canvas, or above it, the other one waiting in the distance (the player lies higher, above the thumb pads)
-          const { J, p: P, q: { head: Q } } = T.F.rig, h = (C.top ||= V()).subVectors(J.headTop, J.head).applyQuaternion(Q).add(P.head), q = this.spot(C), A = this.stage.aspect, low = C.who === 'p', at = (C.at2 ||= bedside(h, t1.set(0, 0, 1).applyQuaternion(Q), t2.set(0, 1, 0).applyQuaternion(Q), { x: q.x, y: W2.y, z: q.z }, w, C.side, A, low, null, W2).at), S = bedside(h, null, null, W2, w, C.side, A, low, at);
-          t1.copy(S.p); t1.y += (C.t - 2.35) * 0.012; t2.copy(S.l); e.aim(t1, t2, S.fov, C.side * 0.03); if (!C.cut2) { C.cut2 = C.t; e.cut(); } sp = lerp(6, 2.5, clamp(C.t - C.cut2));
+          const { J, p: P, q: { head: Q } } = T.F.rig, h = (C.top ||= V()).subVectors(J.headTop, J.head).applyQuaternion(Q).add(P.head), up = h.y - (C.lay = Math.min(C.lay ?? 9, h.y)), q = this.spot(C), A = this.stage.aspect, low = C.who === 'p', at = (C.at2 ||= bedside(h, t1.set(0, 0, 1).applyQuaternion(Q), t2.set(0, 1, 0).applyQuaternion(Q), { x: q.x, y: W2.y, z: q.z }, w, C.side, A, low, null, W2).at), S = bedside(t3.copy(h).setY(h.y - up * 0.8), null, null, W2, w, C.side, A, low, at); // he comes up in the picture, not the picture with him
+          t1.copy(S.p); t1.y += (C.t - 2.35) * 0.012; t2.copy(S.l); e.aim(t1, t2, S.fov, C.side * 0.03); if (!C.cut2) { C.cut2 = C.t; e.cut(); } sp = lerp(6, 2.5 + 4 * clamp(T.an.fall.way?.p || 0), clamp(C.t - C.cut2)); // whoever comes to is followed
         }
         this.lightYaw = Math.atan2(t1.x - t2.x, t1.z - t2.z);
         // The one who is still up goes to wait where there is room, his eyes on the other.

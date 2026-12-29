@@ -129,3 +129,36 @@ test('whoever is not let go on does not move; when the count is lost he sinks ba
     let up = 0, most = 0, was = null; fall(f, 60, { count: (t) => (t < 5 ? player(swing)(t) : null), up: 9, each: (t, T, ph) => { if (ph === 'rise') up++; if (was && t > 9) most = Math.max(most, (was.distanceTo(T.rig.anchor.head) * 60) / T.rig.scale); was = T.rig.anchor.head.clone(); } }); assert.ok(up > 85 && up < 95 && most < HEAD, `${name(f)}: up in ${up} pictures, his head at ${most.toFixed(2)} m/s`);
   }
 });
+
+// ---- the real fight, without pictures: the rules, the bodies and the eye of the game
+const { Bout, Eye } = await import('../web/src/bout.js'), { foe: rival } = await import('../web/src/roster.js'), LOOK = { gloves: { main: '#cc2211' } }, nothing = new Proxy({}, { get: () => () => {} }), SIZES = [[390, 844], [844, 390]], BLOWS = [['straight', 'R'], ['hook', 'L'], ['hook', 'R'], ['upper', 'L'], ['body', 'L'], ['body', 'R']];
+const man = (id) => Object.assign(body(id), { group: new THREE.Group(), look: LOOK, skinMat: { map: { image: [3, 1, 4] }, userData: { u: { uSweat: { value: 0.7 }, uFlush: { value: 0.2 } } } } });
+/** Who: 'p' or 'f' goes down from this blow, in a fight that has just begun. at: when the other one will be up. */
+function floor(who, id, [type, side], { size: [w, h] = SIZES[0], at = 5, seed = 1, rescue = false } = {}) {
+  let r = seed; const chance = Math.random; Math.random = () => (r = (r * 48271) % 2147483647) / 2147483647; const A = man('p_nino'), arena = { A: { sat: 1, ring: { words: ['A', 'B'] } }, crowd: { cheer() {} }, boards: null, dim: 1, lights() {}, lone() {}, frenzy() {}, clear() {}, enter() {}, update() {} };
+  const b = new Bout({ host: { scene: new THREE.Scene(), A, a: new Animator(A, { style: 'p_nino', seed: 1 }), fx: nothing, eye: new Eye(w / h) }, body: man(id), second: man('ada'), stage: { aspect: w / h, tier: 1, fx: { soft: 0 } }, arena, foe: { ...rival(id), look: LOOK }, player: { id: 'p_nino', look: LOOK, name: 'Nino Ferraro', stats: { power: 3, speed: 3, wind: 3, chin: 3 }, perks: [] }, set: {}, seed, on: () => {} });
+  Object.assign(b, { bodyFx() {}, glow() {} }).fight(); const m = b.match; m.rescue = rescue; m.ai.wait = 99; for (let i = 0; i < 60; i++) b.update(1 / 60); m.knockdown(m[who], { type, side }); m.count.at = who === 'f' ? at : 99; Math.random = chance; return Object.assign(b, { T: who === 'p' ? b.a : b.b, me: m[who] });
+}
+/** On with it, sixty pictures a second, until each(b, i) says false. taps: his thumbs, one after the other, from this moment of the count on. */
+function on(b, sec, each = () => {}, taps = 99) { const m = b.match; for (let i = 0; i < sec * 60; i++) { if (i % 9 === 0 && m.count?.t > taps) m.tap(i % 2 ? 'L' : 'R'); b.update(1 / 60); if (each(b, i) === false) return; } }
+/** How far his head is from the middle of the picture: 1 is the rim. */
+const rim = (b) => { const c = b.eye.cam; c.updateMatrixWorld(); t1.copy(b.T.rig.anchor.head).project(c); return Math.max(Math.abs(t1.x), Math.abs(t1.y)); };
+test('the real fight: the bar of the player and the last second of the other one are seen on the body, the picture keeps his head, upright and on its side, and at the end he stands where the rules want him', () => {
+  for (const who of ['p', 'f']) for (const size of SIZES) for (const [i, blow] of BLOWS.entries()) {
+    const id = ['metronomo', 'cemento', 'colibri', 'grattacielo'][i % 4], b = floor(who, id, blow, { size, seed: 1 + (i % 3) * 4 }), m = b.match, T = b.T, yaw = T.base.yaw, why = `${who === 'p' ? 'the player' : id}, ${blow.join(' ')}, ${size.join(' by ')}`; let far = 0, came = 0, up = 0, over = false, spot = null;
+    on(b, 14, () => {
+      const C = m.count; if (!C) { over = true; return false; } if (C.up) { up++; spot = { x: T.base.x, z: T.base.z }; } else came = Math.max(came, T.fall.way?.p || 0);
+      if (C.up || (T.fall.way?.p > 0.05 && b.cine.cut2 && b.cine.t - b.cine.cut2 > 1)) far = Math.max(far, rim(b)); assert.ok(C.up || C.t < 2.6 || T.fall.way, `${why}: ${C.t.toFixed(1)} s after the blow he has not come to`);
+    }, 2.6);
+    assert.ok(came > 1 && came <= 3, `${why}: the count is seen on him (${came.toFixed(2)})`); assert.ok(far < 0.97, `${why}: his head is ${far.toFixed(2)} from the middle of the picture`); assert.ok(over && !T.fall && Math.abs(up / 60 - 1.7) < 0.1, `${why}: up after ${(up / 60).toFixed(2)} s`);
+    assert.ok(Math.hypot(b.me.x - spot.x, b.me.z - spot.z) < 0.02 && Math.abs(Math.atan2(Math.sin(T.base.yaw - yaw), Math.cos(T.base.yaw - yaw))) < 0.1, `${why}: he stands where he lay, and looks where he looked`);
+  }
+});
+test('a page loaded again in the middle of a count, and a second chance after a count that was lost: he lies there, tries, and gets up in the same way', () => {
+  for (const [i, blow] of BLOWS.entries()) {
+    const why = blow.join(' '), b = floor('p', 'metronomo', blow, { seed: 1 + i, rescue: true }), m = b.match, C = m.count, T = b.T; let was = null, top = 0; const pace = () => { const p = T.rig.anchor.head; if (was) top = Math.max(top, was.distanceTo(p) * 60 / T.rig.scale); was = p.clone(); };
+    on(b, 4, () => { C.fill = 0.5; return C.t < 4; }); const half = T.fall.way.p; b.again(); assert.ok(T.fall && !T.fall.up && b.cine.k === 'down', `${why}: he is on the canvas`); on(b, 1, () => { C.fill = 0.5; pace(); }); assert.ok(half > 0.5 && T.fall.way.p > 0.5 && top < HEAD, `${why}: taken up again he is as far as his bar says (${half.toFixed(2)} before, ${T.fall.way.p.toFixed(2)} now, his head at ${top.toFixed(2)} m/s)`);
+    on(b, 14, () => m.phase === 'count'); assert.equal(m.phase, 'lost', why); on(b, 4); assert.ok(!T.fall.up && T.fall.way.p < 0.01, `${why}: nobody counts any more, and he lies still (${T.fall.way.p.toFixed(2)})`);
+    b.again(); assert.equal(b.cine.k, 'lost', why); on(b, 0.5); assert.ok(m.standUp(), why); was = null; top = 0; let up = 0, far = 0; on(b, 3, () => { if (m.phase !== 'count') return false; if (T.fall) up++; pace(); far = Math.max(far, rim(b)); }); assert.ok(Math.abs(up / 60 - 1.5) < 0.05 && !T.fall && m.phase === 'fight' && top < HEAD, `${why}: a second chance: up in ${(up / 60).toFixed(2)} s, his head at ${top.toFixed(2)} m/s`); assert.ok(far < 1, `${why}: ${far.toFixed(2)}`);
+  }
+});

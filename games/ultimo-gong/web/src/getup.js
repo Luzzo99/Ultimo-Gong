@@ -61,7 +61,7 @@ export class Getup {
     const { r, arm, g } = this, far = arm === 'L' ? 'R' : 'L', F = FLOOR, near = this.face ? F.face : F.back, m = -side(arm), lay = BACK.map((n) => r.p[n].clone()), was = BONES.map((n) => r.q[n].clone()), K = (this.keys = []), add = (P, by) => K.push(this.make(P, by, K.at(-1)));
     K.push(this.chest(this.read(new Float64Array(N), this.face ? this.toHead : this.toFeet, this.face))); const elbow = this.sit ? F.back.elbow : near.over || near.elbow; this.next = this.sit ? elbow : F.push;
     // On his face with an arm under him: that shoulder comes up first and the arm comes out; of two, one after the other.
-    const free = this.face && (this.under_(arm) ? arm : this.under_(far) ? far : ''), wait = free === arm && this.under_(far); this.free = !this.sit && free; add(this.face && this.sit ? { ...near.head, ar: { ...near.head.ar, at: [-0.42, 0.44] }, ...(free && { lie: [1.35, 0, m * side(free) * 0.5] }) } : free ? { ...near.head, lie: [1.35, 0, m * side(free)], ...(wait && { al: { ...near.head.al, at: 'stay' } }) } : near.head, m); add(this.face && this.sit ? { ...elbow, ar: { ...elbow.ar, at: 'stay' } } : elbow, m); add(!this.sit ? F.push : this.face ? { ...F.sit, ar: { ...F.sit.ar, at: elbow.ar.at } } : F.sit, m); const [n, up] = this.sit ? [m, F.lift] : [g, F.fours]; add(up, n); add(this.sit ? F.kneel : { ...F.kneel, on: 'lr', al: up.al, ar: up.ar }, n); add(F.knee, n);
+    const free = this.face && (this.under_(arm) ? arm : this.under_(far) ? far : ''), wait = free === arm && this.under_(far); this.free = !this.sit && free; add(this.face && this.sit ? { ...near.head, ar: { ...near.head.ar, at: [-0.42, 0.44] }, ...(free && { lie: [1.35, 0, m * side(free) * 0.5] }) } : free ? { ...near.head, lie: [1.35, 0, m * side(free)], ...(wait && { al: { ...near.head.al, at: 'stay' } }) } : { ...near.head, legs: elbow.legs }, m); add(this.face && this.sit ? { ...elbow, ar: { ...elbow.ar, at: 'stay' } } : elbow, m); add(!this.sit ? F.push : this.face ? { ...F.sit, ar: { ...F.sit.ar, at: elbow.ar.at } } : F.sit, m); const [n, up] = this.sit ? [m, F.lift] : [g, F.fours]; add(up, n); add(this.sit ? F.kneel : { ...F.kneel, on: 'lr', al: up.al, ar: up.ar }, n); add(F.knee, n);
     // One way of saying which way he points for all of them, and he rolls over the arm that carries him.
     for (let i = K.length - 2; i >= 0; i--) {
       const a = K[i], b = K[i + 1]; if (Math.abs(a[3] - b[3]) > 2.2) { a[3] += a[3] < b[3] ? PI : -PI; a[4] *= -1; a[5] *= -1; a[6] += PI; }
@@ -104,7 +104,7 @@ export class Getup {
   /** A leg as the rig has it. A bone that stands on end goes nowhere over the canvas. */
   bent(F, s) {
     const { p, q } = this.r, i = AT['leg' + s], way = (d) => (Math.hypot(d.x, d.z) < 0.2 ? NaN : Math.atan2(d.x, d.z)); this.joint(F, i + 7, 'thigh', 'shin', 'foot', s); v1.subVectors(p['shin' + s], p['thigh' + s]).normalize(); v2.subVectors(p['foot' + s], p['shin' + s]).normalize();
-    this.put(F, i + 11, q['thigh' + s]); F[i + 15] = v1.angleTo(v2); F[i + 16] = way(v1); F[i + 17] = way(v2); F[i + 18] = p['shin' + s].y < (ON.knee + 0.03) * this.k ? 1 : 0;
+    this.put(F, i + 11, q1.copy(q.pelvis).invert().multiply(q['thigh' + s])); F[i + 15] = v1.angleTo(v2); F[i + 16] = way(v1); F[i + 17] = way(v2); F[i + 18] = p['shin' + s].y < (ON.knee + 0.03) * this.k ? 1 : 0;
   }
   /** From the wrist to the middle of the glove. */
   fist(s, out) { return out.copy(this.r['kn' + s]).normalize().applyQuaternion(this.r.q['hand' + s]).multiplyScalar(PALM * this.palm[s]); }
@@ -136,7 +136,7 @@ export class Getup {
   /** How high the lowest part of him is over the canvas. */
   clear() { const { r, k } = this, { p, q } = r, h = LOW.map(([n, y]) => p[n].y - y * k); h.push(v1.set(0, 0.055 * k, 0.03 * k).applyQuaternion(q.head).add(p.head).y - ON.head * k); for (const s of 'LR') h.push(p['fore' + s].y - ON.elbow * k, p['shin' + s].y - ON.knee * k, r.sole(s), p['hand' + s].y + this.fist(s, v1).y - this.thick(s) * k); return Math.min(...h); }
   /** How far something is under the canvas, metres: h its own thickness; as deep as he lay, at first (w). */
-  under(n, y, h, w) { return h * this.k - (w > 0 ? w * (this.rest.deep[n] ??= Math.max(0, h * this.k - y)) : 0) - y; }
+  under(n, y, h, w) { return h * this.k - (w > 0.5 ? (2 * w - 1) * (this.rest.deep[n] ??= Math.max(0, h * this.k - y)) : 0) - y; }
 
   /** Puts a pose on the rig. w: how much there is still of the way he fell. on: he is on his way from one pose to the next (see steps) and was there a moment ago: only the trunk and the legs, and where the gloves would be. */
   set(F, w = 0, on = null, was = null) {
@@ -148,7 +148,7 @@ export class Getup {
     }
     const up = Math.max(0, ...LOW.map(([n, h]) => this.under(n, p[n].y, h, w)), this.under('top', v1.set(0, 0.055 * k, 0.03 * k).applyQuaternion(q.head).add(p.head).y, ON.head, w)); if (up) this.shift(v1.set(0, up, 0));
     for (const s of 'LR') {
-      const G = AT['leg' + s], f = p['foot' + s]; this.get(F, G + 3, q['foot' + s]); this.spot(F, G, f); const d = this.under('foot' + s, r.sole(s), -0.005, w); if (d > 0) f.y += d; if (on && !on['foot' + s]) this.swing(s, F, w, f.y - Math.max(0, -d), on['knee' + s]); this.limb('thigh', 'shin', 'foot', s, F, G + 7, ON.knee, w, was);
+      const G = AT['leg' + s], f = p['foot' + s]; this.get(F, G + 3, q['foot' + s]); this.spot(F, G, f); const d = this.under('foot' + s, r.sole(s), -0.005, w); if (d > 0) f.y += d; if (on && !on['foot' + s]) this.swing(s, F, w, f.y - Math.max(0, -d), on['knee' + s]); this.limb('thigh', 'shin', 'foot', s, F, G + 7, ON.knee, w, on && !on['foot' + s] ? null : was);
       q['toe' + s].copy(q['foot' + s]).multiply(q1.setFromAxisAngle(RIGHT, F[G + 10])); p['toe' + s].copy(off['toe' + s]).applyQuaternion(q['foot' + s]).add(f);
     }
     if (on) return this; for (const s of 'LR') this.limb('arm', 'fore', 'hand', s, F, AT['arm' + s] + 7, ON.elbow, w);
@@ -166,7 +166,7 @@ export class Getup {
   steps(a, b, u) { const o = {}, far = (i) => Math.hypot(a[i] - b[i], a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]); for (const s of 'LR') { const A = AT['arm' + s], G = AT['leg' + s], low = Math.max(a[A + 1], b[A + 1]) < 0.2; o['foot' + s] = far(G) < 0.17; o['knee' + s] = a[G + 18] > 0.5 && b[G + 18] > 0.5; o['hand' + s] = low && far(A) < 0.17; o['up' + s] = low && s !== this.arm && b[1] < 0.25 ? clamp((far(A) - 0.17) * 0.5, 0, 0.12) * Math.sin(PI * u) ** 2 : 0; } return o; }
   /** A leg that goes elsewhere: thigh and shin are turned as they are told, and the foot is where they bring it, but no lower than `low`. on: the knee stays on the canvas. The numbers get foot and knee. */
   swing(s, F, w, low, on) {
-    const { p, len, bind } = this.r, G = AT['leg' + s], A = p['thigh' + s], M = p['shin' + s], E = p['foot' + s], l1 = len['thigh' + s], up = this.get(F, G + 11, q1).multiply(q2.copy(bind['thigh' + s]).invert()), axis = hinge.set(1, 0, 0).applyQuaternion(up);
+    const { p, len, bind } = this.r, G = AT['leg' + s], A = p['thigh' + s], M = p['shin' + s], E = p['foot' + s], l1 = len['thigh' + s], up = this.get(F, G + 11, q1).premultiply(this.r.q.pelvis).multiply(q2.copy(bind['thigh' + s]).invert()), axis = hinge.set(1, 0, 0).applyQuaternion(up);
     v1.set(0, 1, 0).applyQuaternion(up); const y = A.y + v1.y * l1, floor = y + this.under('shin' + s, y, ON.knee, w), dir = (o, a, d) => o.set(Math.sin(a) * Math.sqrt(1 - d * d), d, Math.cos(a) * Math.sqrt(1 - d * d));
     if (on) { M.copy(A).addScaledVector(dir(v1, F[G + 16], clamp((ON.knee * this.k - A.y) / l1, -1, 1)), l1); E.copy(M).addScaledVector(dir(v2, F[G + 17], clamp((low - M.y) / len['shin' + s], -0.95, 0.95)), len['shin' + s]); }
     else { v2.copy(v1).applyAxisAngle(axis, Math.min(2.75, F[G + 15])); lies(A, v1, l1, floor, F[G + 16], M); lies(M, v2, len['shin' + s], low, F[G + 17], E); }
@@ -207,7 +207,7 @@ export class Getup {
       if (j === to * S && K.stands) F.set(K[to]);
       else {
         const on = this.steps(K[i], K[i + 1], u); this.mix(K, i, u, F); for (const A of [AT.armL + 3, AT.armR + 3]) this.put(F, A, this.get(was, A, q1).rotateTowards(this.get(F, A, q2), 0.7)); this.set(F, w, on, was); this.mark(F, 0, p.pelvis); // a glove that has to turn right round does it little by little
-        for (const s of 'LR') { const G = AT['leg' + s]; this.joint(F, G + 7, 'thigh', 'shin', 'foot', s); this.crook('thigh', 'shin', 'foot', s, this.spot(F, G + 7, V()), this.spot(was, G + 7, v6), ON.knee, u5.set(0, 1, 0), w, most); this.joint(F, G + 7, 'thigh', 'shin', 'foot', s); this.mark(F, G, p['foot' + s]); }
+        for (const s of 'LR') { const G = AT['leg' + s]; this.joint(F, G + 7, 'thigh', 'shin', 'foot', s); if (on['foot' + s]) this.crook('thigh', 'shin', 'foot', s, this.spot(F, G + 7, V()), this.spot(was, G + 7, v6), ON.knee, u5.set(side(s), 0, 0.3).applyQuaternion(q.pelvis), w, most); this.joint(F, G + 7, 'thigh', 'shin', 'foot', s); this.mark(F, G, p['foot' + s]); }
         for (const s of 'LR') {
           const A = AT['arm' + s], h = p['hand' + s], to = V().copy(h).add(this.fist(s, v5)), via = this.spot(F, A + 7, V());
           for (let n = 0; n < 2; n++) { const c = this.glide(s, v5.copy(to), this.spot(was, A, v6), this.under('hand' + s, 0, this.thick(s), w), w, on['hand' + s]), f = this.fist(s, u5); this.reach(h.copy(c).sub(f), p['arm' + s], (len['arm' + s] + len['fore' + s]) * 0.9985); this.crook('arm', 'fore', 'hand', s, via, this.spot(was, A + 7, v6), ON.elbow, this.out(s, 1, -0.4, 0.3, u5), w, most); this.mark(F, A, c.copy(h).add(this.fist(s, u5))); this.bend(s, F[A + 12] + 0.35); }
@@ -299,7 +299,7 @@ export class Getup {
   // ---- a pose of the list on this body
   /** m: 1 as it is written, -1 mirrored. was: the numbers of the pose before. */
   make(K, m, was) {
-    const { r, k, g } = this, { p, q, off, len } = r, F = new Float64Array(N), name = (c, m_ = m) => ((c === 'l') === m_ > 0 ? 'L' : 'R'), leg = (c) => name(c, g), left = !K.z || (K.z === 'feet') === this.sit ? this.turn * (1 - K.turn) : K.z === 'feet' ? this.toFeet : this.toHead, yaw = this.yaw + left, cs = Math.cos(yaw), sn = Math.sin(yaw), ox = this.x + this.over.x * (K.roll || 0), oz = this.z + this.over.z * (K.roll || 0);
+    const { r, k } = this, g = K.legs ? m : this.g, { p, q, off, len } = r, F = new Float64Array(N), name = (c, m_ = m) => ((c === 'l') === m_ > 0 ? 'L' : 'R'), leg = (c) => name(c, g), left = !K.z || (K.z === 'feet') === this.sit ? this.turn * (1 - K.turn) : K.z === 'feet' ? this.toFeet : this.toHead, yaw = this.yaw + left, cs = Math.cos(yaw), sn = Math.sin(yaw), ox = this.x + this.over.x * (K.roll || 0), oz = this.z + this.over.z * (K.roll || 0);
     const dir = (a, o, m_ = m) => o.set(m_ * a[0] * cs + a[2] * sn, a[1], -m_ * a[0] * sn + a[2] * cs), spot = (a, y, o, m_ = m) => { dir([a[0], y, a.at(-1)], o, m_).multiplyScalar(k); o.x = clamp(o.x + ox, -ROPES, ROPES); o.z = clamp(o.z + oz, -ROPES, ROPES); return o; };
     if (K.only) return spot(K.only, 0.085, was); // where a glove is in another pose
     /** One number of the pose, no farther than d from what is written, so that f is nought. */
@@ -328,8 +328,8 @@ export class Getup {
       }
       r.orient('shin' + s, v2.subVectors(tip, v3), hinge); this.put(F, G + 3, q2.copy(q['shin' + s]).multiply(q1.setFromAxisAngle(RIGHT, S.flex ?? 0.5)));
     }
-    for (const c of 'lr') { // the hand goes on where the forearm points
-      const s = name(c), S = K['a' + c], A = AT['arm' + s], h = 'hand' + s, sh = p['arm' + s], low = S.at === 'stay' || S.at === 'next' || S.at.length === 2, C = S.at === 'knee' ? v5.copy(p['shin' + leg('l')]).add(dir(S.off, v1).multiplyScalar(k)) : glove(c, v5), dor = dir(S.dor, V());
+    for (const c of 'lr') { // the hand goes on where the forearm points; an arm that comes across holds the knee from the inside: between knee and chest there is no room
+      const s = name(c), S = K['a' + c], A = AT['arm' + s], h = 'hand' + s, sh = p['arm' + s], low = S.at === 'stay' || S.at === 'next' || S.at.length === 2, C = S.at === 'knee' ? v5.copy(p['shin' + leg('l')]).add(dir([S.off[0] + (m === g ? 0 : 0.08), S.off[1], S.off[2]], v1).multiplyScalar(k)) : glove(c, v5), dor = dir(S.dor, V());
       if (low) for (const [a_, b_, ra, rb] of SOLID) { const a = p[a_ === 'arm' ? a_ + s : a_], d = v1.subVectors(p[b_ === 'arm' ? b_ + s : b_], a), t = clamp(v2.subVectors(C, a).dot(d) / (d.lengthSq() || 1)), o = v3.copy(a).addScaledVector(d, t), l = Math.hypot(C.x - o.x, C.z - o.z) || 1, h = Math.sqrt(Math.max(0, ((ra + (rb - ra) * t + 0.066) * k) ** 2 - (C.y - o.y) ** 2)); if (l < h) { C.x = o.x + ((C.x - o.x) * h) / l; C.z = o.z + ((C.z - o.z) * h) / l; } } // not under him, not where a knee is
       for (let n = 0; n < (low ? 4 : 1); n++) { twoBone(sh, tip.copy(C), len['arm' + s], len['fore' + s] + PALM * this.palm[s] * k, dir(S.elb, pole), v3, hinge); this.above(sh, v3, tip, ON.elbow * k); v1.subVectors(tip, v3).normalize(); hinge.crossVectors(v2.subVectors(v3, sh), v1.subVectors(tip, v3)); r.orient('arm' + s, v2, hinge); p['fore' + s].copy(v3); p['hand' + s].copy(tip); this.joint(F, A + 7, 'arm', 'fore', 'hand', s); v1.subVectors(tip, p['fore' + s]).normalize(); if (S.low) v1.y = 0; r.orient(h, v1.normalize(), dor); if (low) C.y = this.thick(s) * k; else C.copy(tip); }
       this.mark(F, A, C); this.put(F, A + 3, q[h]); F[A + 12] = this.bend(s);
