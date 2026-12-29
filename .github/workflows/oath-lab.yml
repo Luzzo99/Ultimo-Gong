@@ -1,7 +1,8 @@
 name: Oath, the laboratory of the pretended phone
 
-# For a while only. Second round: the first one (52413845978) said that every web folder with the new floor of the ring stops the pretended graphics card, and the old one does not. Now the corrected floor, more than once and for longer, also in the pages that are on line; and beside it the exact drawing at which the ones of before stop.
-# It holds no secret, signs nothing and publishes nothing. When the cause is known this file goes away.
+# For a while only. Fourth form: the shadows, the photographers and the road without a loop inside a branch (web/src/ground.js says why). The career two times and once three times as long; the pages of the site with the same three files,
+# at the lightest and at the fullest. The pretended card needs minutes to get ready for the fullest: it waits, and says for how long no picture came.
+# It holds no secret, signs nothing and publishes nothing. When the pretended phone has reached the end this file goes away.
 on:
   push:
     branches: [claude/oath-commerciale]
@@ -28,17 +29,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: corretto-1, web: "", mode: plain }
-          - { name: corretto-2, web: "", mode: plain }
-          - { name: corretto-lungo, web: "", mode: plain, long: 4 }
-          - { name: sito-corretto-1, web: 39d885afbc2f95687c114d91f3f1ecd0e9421eed, floor: new, mode: plain }
-          - { name: sito-corretto-2, web: 39d885afbc2f95687c114d91f3f1ecd0e9421eed, floor: new, mode: plain, long: 3 }
-          - { name: adesso-esatto, web: 09384648b9558de5abb262de409b5510d9a94878, mode: exact }
-          - { name: sito-esatto, web: 39d885afbc2f95687c114d91f3f1ecd0e9421eed, mode: exact }
+          - { name: carriera-1, mode: plain }
+          - { name: carriera-2, mode: plain }
+          - { name: carriera-lunga, mode: plain, long: 3 }
+          - { name: sito-leggero, web: 39d885afbc2f95687c114d91f3f1ecd0e9421eed, mode: plain, patient: 900, light: 1 }
+          - { name: sito-paziente, web: 39d885afbc2f95687c114d91f3f1ecd0e9421eed, mode: plain, patient: 900 }
     env:
       LAB: ${{ github.workspace }}/lab
       MODE: ${{ matrix.mode }}
       LONG: ${{ matrix.long || 1 }}
+      PATIENT: ${{ matrix.patient }}
+      LIGHT: ${{ matrix.light }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
@@ -110,7 +111,7 @@ jobs:
           /** One look. Throws when nothing has moved for longer than it may. */
           async function look(where, quiet = 9000) {
             let s = null; try { s = JSON.parse(await ev(STATE)); } catch (e) { say(`${where}: ${e.message}`); }
-            if (s && s.frame !== last?.frame) moved = Date.now(); const still = Date.now() - moved;
+            if (s && s.frame !== last?.frame) { const gap = Date.now() - moved; if (gap > 12000 && last) say(`${where}: new pictures again, after ${Math.round(gap / 1000)} s without`); moved = Date.now(); } const still = Date.now() - moved;
             if (s && Date.now() - spoke > quiet) { spoke = Date.now(); say(`${where}: ${JSON.stringify(s)}`); }
             if (s) last = s; if (still > patience * 1000) throw new Error(`FROZEN in ${where}: no new picture for ${Math.round(still / 1000)} s; the last one: ${JSON.stringify(last)}`);
             return s;
@@ -121,10 +122,13 @@ jobs:
             await join(); await until('title', 540, (s) => s.ready && s.mode === 'title'); await rest(3000);
             say('draws with: ' + await ev(`(()=>{const g=document.createElement('canvas').getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info');return [g.getParameter(g.VERSION),e&&g.getParameter(e.UNMASKED_RENDERER_WEBGL),navigator.userAgent.replace(/.*Chrome/,'Chrome')].join(' | ')})()`));
             if (MODE !== 'plain') say(`diary: ${await ev(`(${readFileSync(here + 'watch.js', 'utf8').replace(/^\/\/.*\n/, '')})(${MODE === 'each' || MODE === 'exact'}, ${MODE === 'exact'})`, 60000)}`);
-            const slow = MODE === 'each' || MODE === 'exact' ? 3 : +process.env.LONG || 1, may = (s) => { patience = s * slow; moved = Date.now(); };
-            may(90); await stay('title', 8); may(150); await ev('gong.enter();0', 60000); await until('main page', 180 * slow, (s) => s.mode === 'menu'); await until('the question of the age', 120 * slow, async () => { try { return await ev(ANSWER); } catch { return false; } });
+            const slow = MODE === 'each' || MODE === 'exact' ? 3 : +process.env.LONG || 1, calm = +process.env.PATIENT || 0, may = (s) => { patience = Math.max(s * slow, calm); moved = Date.now(); }, long = (s) => Math.max(s * slow, calm + 60);
+            // Asked, and not waited for: the page answers when the card has finished with what is new, and that may be minutes. What is seen is said by look().
+            const ask = (code) => void ev(code, 60000).catch((e) => say(`${code}: ${e.message} in a minute`));
+            if (process.env.LIGHT) { may(120); ask('gong.opt.quality=1;gong.quality();0'); await rest(4000); await stay('title, the light picture', 20); }
+            may(90); await stay('title', 8); may(150); ask('gong.enter();0'); await until('main page', long(180), (s) => s.mode === 'menu'); await until('the question of the age', long(120), async () => { try { return await ev(ANSWER); } catch { return false; } });
             say('main page: there'); may(90); await stay('main page', 75 * slow); may(240);
-            await ev(`gong.fight('metronomo');0`, 60000); await until('the ring', 420 * slow, async (s) => { if (s.mode === 'intro') for (const type of ['touchStart', 'touchEnd']) await send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchStart' ? [{ x: 200, y: 400 }] : [] }, 15000).catch(() => 0); return s.mode === 'fight'; });
+            ask(`gong.fight('metronomo');0`); await until('the ring', long(420), async (s) => { if (s.mode === 'intro') for (const type of ['touchStart', 'touchEnd']) await send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchStart' ? [{ x: 200, y: 400 }] : [] }, 15000).catch(() => 0); return s.mode === 'fight'; });
             say('fight: begun'); may(90); await stay('fight', 60 * slow); say('ALIVE to the end'); process.exit(0);
           } catch (e) { say(e.message); say(sh(`bash ${here}dump.sh ${out}`, 600000)); process.exit(1); }
           FILE
@@ -162,10 +166,10 @@ jobs:
 
       - name: The web folder of that version, and a line for the diary
         run: |
-          if [ -n "${{ matrix.web }}" ]; then cp games/ultimo-gong/web/src/ground.js "$RUNNER_TEMP/floor.js"
+          if [ -n "${{ matrix.web }}" ]; then cp games/ultimo-gong/web/src/{ground,crowd,promenade}.js "$RUNNER_TEMP/"
             git fetch -q --depth 1 origin ${{ matrix.web }}; rm -r games/ultimo-gong/web && git checkout -q ${{ matrix.web }} -- games/ultimo-gong/web
-            if [ "${{ matrix.floor }}" = new ]; then cp "$RUNNER_TEMP/floor.js" games/ultimo-gong/web/src/ground.js; fi; fi
-          grep -c 'continue;' games/ultimo-gong/web/src/ground.js || true
+            cp "$RUNNER_TEMP"/{ground,crowd,promenade}.js games/ultimo-gong/web/src/; fi
+          if grep -n 'continue;' games/ultimo-gong/web/src/ground.js; then echo 'these are the shadows of before'; exit 1; fi
           cp "$LAB/emulator.sh" games/ultimo-gong/android/ci/emulator.sh
           cd games/ultimo-gong/android/app/src/main/kotlin/oath/ring
           sed -i 's|override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {|& if (request.url.path == "/lab.txt") Log.i("Lab", request.url.query.orEmpty());|' Page.kt
