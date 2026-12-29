@@ -38,6 +38,14 @@ watch() {
   done
 }
 says() { within 60 xcrun simctl spawn "$PHONE" log show --start "$since" --style compact --predicate "$1" 2> /dev/null; } # what the phone has written since this test began
+papers() { # NAME: of a test that has failed: what the Mac was busy with, what the phone had to say, and the report of a crash if there is one
+  cat "$out/$part-busy.txt"
+  # First what has become of its programs, the page and the one that draws it, then the last lines. Not those of the sound: they come by the hundred, and once they were all that was left.
+  says 'process == "UltimoGong" AND (messageType == error OR messageType == fault OR subsystem == "oath" OR subsystem BEGINSWITH "com.apple.WebKit")' | grep -vF ':Media] ' > "$RUNNER_TEMP/said"
+  { grep -iE 'terminat|exited|unresponsive|jetsam|memory limit' "$RUNNER_TEMP/said" | head -80; echo '---- the last lines'; tail -400 "$RUNNER_TEMP/said"; } > "$out/$1-said.log"
+  # Of the reports only ours: on a Mac that has just been switched on programs of its own fall too.
+  find ~/Library/Logs/DiagnosticReports \( -name 'UltimoGong*' -o -name '*WebKit*' -o -name '*Metal*' \) -name '*.ips' -newer "$begun" 2> /dev/null | tail -3 | while read -r why; do cat "$why" >> "$out/$1-crash.log"; done
+}
 
 # ---- the test -------------------------------------------------------------------------------------------
 # XCTest is told how long a test may last, ten minutes less than those that are left, which it needs to open and to close: it stops the one that hangs, and its result can still be read. Three minutes before that the test itself waits for nothing any more. Whoever does not know these options does without.
@@ -51,21 +59,24 @@ try() {
     -parallel-testing-enabled NO "-only-testing:UltimoGongUITests/$test" -resultBundlePath "$out/$part.xcresult" $flags > "$log" 2>&1
 }
 # It has failed before the app had said a word, because the copy of before could not be closed, or this one or the test itself opened: it is not of the app that this speaks.
-busy='Failed to (terminate|launch|install or launch|create a bundle instance) ' # the last one: the simulator had thrown the tests away while it was opening them
+busy='Failed to (terminate|launch|install or launch|create a bundle instance) |failed to initialize for UI testing' # the last two: the simulator had thrown the tests away while it was opening them; it did not get ready to be looked at
 early() { grep -qE "$busy" "$log" && ! grep -qE ': (hello|here|done\.[a-z]+) after [0-9]+ s$' "$log"; }
+# Or the program of the simulator that draws for the page has fallen in the middle of it, or has not answered any more and was closed: «20:27:56 Crash». The game starts again by itself, as on a phone that freezes, and what the test was waiting for never comes. On these Macs it happens for reasons of their own: once it had asked for the sound, on a
+# machine that has none, and nobody answered. If it is the game that makes it fall it does so the second time too.
+blind() { says 'process == "UltimoGong" AND eventMessage CONTAINS "gpuProcessExited"' | sed -nE 's/^[0-9-]+ ([0-9:]{8})[^ ]* .*GPUProcessProxy::gpuProcessExited: reason=(Crash|Unresponsive).*$/\1 \2/p'; }
 line() { sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }'; }
 
 # A simulator that has worked for long does not do any more what the phone is asked for: after the unit tests one has failed the first of these tests and has not turned for the second, and for the third, switched off and on, it has done all of it.
 close; again
 watch & eye=$!
 try; bad=$?
-if [ $bad != 0 ] && early; then
-  why=$(grep -E "$busy" "$log" | head -1 | sed 's/^.*\] : //' | line)
-  if [ $((last - SECONDS)) -lt 600 ]; then echo "::warning title=$test::The simulator has failed before the app had said a word, and there is no time to do it again: $why"
-  else
-    echo "::warning title=$test has been done twice::The first time the simulator failed before the app had said a word: $why"
+if [ $bad != 0 ]; then
+  if early; then how='failed before the app had said a word'; why=$(grep -E "$busy" "$log" | head -1 | sed 's/^.*\] : //' | line); else how='lost the program that draws while the test was going on'; why=$(blind | line); fi
+  if [ -n "$why" ] && [ $((last - SECONDS)) -lt 600 ]; then echo "::warning title=$test::The simulator has $how, and there is no time to do it again: $why"
+  elif [ -n "$why" ]; then
+    echo "::warning title=$test has been done twice::The first time the simulator $how: $why"; papers "$part-first"
     mv "$shots" "$shots-first"; mv "$log" "$out/$part-first.log"; if [ -e "$out/$part.xcresult" ]; then mv "$out/$part.xcresult" "$out/$part-first.xcresult"; fi
-    close; again; try; bad=$?
+    close; again; since=$(date '+%Y-%m-%d %H:%M:%S'); touch "$begun"; try; bad=$?
   fi
 fi
 { kill "$eye"; wait "$eye"; } 2> /dev/null; eye=; rm -f "$shots"/*.ask; xcbeautify < "$log"
@@ -79,12 +90,5 @@ film=$(grep -oE 'VTEncoder[^ ,]* [0-9.]+%' "$out/$part-busy.txt" 2> /dev/null | 
 
 # The app writes its lines beside the pictures by itself. Where it could not, they are in the log of the phone.
 if [ ! -e "$shots/played.txt" ]; then lines=$(says 'subsystem == "oath" AND category == "play"' | sed -n 's/^.*\[oath:play] //p' | grep -F ' | '); [ -z "$lines" ] || echo "$lines" > "$shots/played.txt"; fi
-if [ $bad != 0 ]; then # what the Mac was busy with, what the phone had to say, and the report of a crash if there is one
-  cat "$out/$part-busy.txt"
-  # First what has become of its programs, the page and the one that draws it, then the last lines. Not those of the sound: they come by the hundred, and once they were all that was left.
-  says 'process == "UltimoGong" AND (messageType == error OR messageType == fault OR subsystem == "oath" OR subsystem BEGINSWITH "com.apple.WebKit")' | grep -vF ':Media] ' > "$RUNNER_TEMP/said"
-  { grep -iE 'terminat|exited|unresponsive|jetsam|memory limit' "$RUNNER_TEMP/said" | head -80; echo '---- the last lines'; tail -400 "$RUNNER_TEMP/said"; } > "$out/$part-said.log"
-  # Of the reports only ours: on a Mac that has just been switched on programs of its own fall too.
-  find ~/Library/Logs/DiagnosticReports \( -name 'UltimoGong*' -o -name '*WebKit*' -o -name '*Metal*' \) -name '*.ips' -newer "$begun" 2> /dev/null | tail -3 | while read -r why; do cat "$why" >> "$out/$part-crash.log"; done
-fi
+[ $bad = 0 ] || papers "$part"
 exit $bad

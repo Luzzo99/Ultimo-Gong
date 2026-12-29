@@ -52,6 +52,7 @@ class Outside: XCTestCase {
             let why = missing(word) // before the picture: that one asks the page to keep still, and what was being waited for would be given up
             picture("mai-\(word.components(separatedBy: ".").last ?? word)", still: 20)
             if Date() >= end { continueAfterFailure = false } // the test stops here: it would wait for nothing any more, and among the things that it would still ask the phone for there are some that nobody can interrupt
+            if ["the page has started again", "its graphics have been taken away"].contains(where: { why.contains($0) }) { continueAfterFailure = false } // and here too: no other step would come to its end, and the minutes are needed to do it once more (ios/ci/outside.sh)
             XCTFail("\(what): the page has not said \(word) after \(took) s\(Date() < end ? "" : ", and the minutes of this test are over"). \(why)")
         }
         return there

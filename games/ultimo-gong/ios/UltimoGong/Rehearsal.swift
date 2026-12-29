@@ -9,7 +9,7 @@ import WebKit
 /// Why so, and not with the fingers of XCTest: before it touches anything XCTest reads the window, and a page that draws all the time does not let itself be read.
 @MainActor
 final class Rehearsal {
-    static let steps = ["title", "menu", "career", "shop", "fight", "edges", "punches", "lay", "lying", "stand", "standing", "mend", "pause", "faults", "stop", "still", "go", "back"]
+    static let steps = ["title", "menu", "career", "shop", "fight", "edges", "punches", "lay", "lying", "stand", "standing", "mend", "pause", "fall", "fallen", "told", "faults", "stop", "still", "go", "back"]
 
     /// Whether a test is there that asks. It gets the light picture too (GameViewController.light); without this word nothing of this file does anything.
     static let asked = ProcessInfo.processInfo.environment["OATH_LIGHT"] != nil
@@ -34,7 +34,7 @@ final class Rehearsal {
     private var asking = Date.distantPast
     private var shaped: Date?
     private var refusal = ""
-    /// Which page has answered the first time: another one means that it has started again. Only «back» and «pause» take it as it is, and go on with it.
+    /// Which page has answered the first time: another one means that it has started again. Only «back», «pause» and «fallen» take it as it is, and go on with it.
     private var page = ""
     /// How many times since then the phone itself has stopped the page. One that has started again without that has done it by itself: the game does so when its graphics have been taken away and given back.
     var stopped = 0
@@ -93,7 +93,7 @@ final class Rehearsal {
             if let way = Self.turns[step] { answer = turn(way) } else { answer = await ask(step, number) }
             guard number == self.number else { return }
             if answer[0].hasPrefix("done") {
-                if page.isEmpty || step == "back" || step == "pause" {
+                if page.isEmpty || step == "back" || step == "pause" || step == "fallen" {
                     page = String(answer[0].dropFirst(5))
                     stopped = 0
                 }
@@ -187,6 +187,9 @@ final class Rehearsal {
         guard asked else { return "" }
         return #"""
 
+        // Each test finds a phone on which nothing has fallen yet. For a photograph, and before it is closed, the page keeps still because it was asked to: for the game (web/src/falls.js) that is somebody who has thrown away a picture that stood still, and after two of them the next one would be the least there is.
+        // Once each time that the app is opened: a page that has started again by itself has to remember why.
+        try { if (!sessionStorage.oathOpened) { sessionStorage.oathOpened = 1; localStorage.removeItem('ultimo-gong-falls'); indexedDB.deleteDatabase('ultimo-gong-falls'); } } catch { /* nothing is kept there */ }
         window.__oathPlay = (() => {
           const G = () => window.gong, draw = window.requestAnimationFrame.bind(window), id = Math.random().toString(36).slice(2), one = (q, e = document) => e.querySelector(q);
           const size = ([w, h]) => `${Math.round(w)} × ${Math.round(h)}`, tenth = (v) => Math.round(v * 10) / 10, near = (a, b) => Math.abs(a[0] - b[0]) < 1.5 && Math.abs(a[1] - b[1]) < 1.5, like = (a, b) => Math.abs(a / b - 1) < 0.02;
@@ -306,20 +309,35 @@ final class Rehearsal {
               if (g.stage.lost || g.stage.r.getContext().isContextLost()) { S.t = 0; return 'the graphics have been taken away'; } const stays = Math.floor((now - S.t) / 1000); if (stays < 15) return `the fight is stopped, and has to stay so: ${stays} s of 15`; if (S.beats - S.beat < 3) return 'the fight is stopped, and its page does not move';
               S.tell = () => [`another app in front, and back | the fight is stopped on its page, ${tenth(c)} s into it, and the page is the one of before`]; return '';
             },
+            /** The card that draws is taken away, as on a phone that freezes, from somebody who has had his finger on the glass for a while: in the first three seconds it would be a habit of the phone. From here on the game does everything by itself, and in a few seconds this page is not there any more. */
+            fall: (p) => {
+              S.tell = () => []; if (other(p) || G().stage.lost) return ''; const now = performance.now(); if (S.finger === undefined) { S.finger = now; touch(0.5, 0.5); } if (now - S.finger < 5000) return 'somebody has just begun to touch it';
+              if (!S.cut) { S.cut = G().stage.r.getContext().getExtension('WEBGL_lose_context'); if (!S.cut) return 'here its graphics cannot be taken away'; S.cut.loseContext(); } return 'its graphics are still there';
+            },
+            /** What it has done: another page has taken its place, it is at its title, and the fight has been put aside. */
+            fallen: (p) => {
+              if (!other(p)) return 'the page of before is still there'; const why = steps.title() || (G().career.s.fight ? '' : 'the fight that was going on is lost'); if (why) return `the page has started again, and ${why}`;
+              S.tell = () => [`its graphics taken away in the middle of a fight | ${anew(p)}, and the fight has been put aside`]; return n - S.from < 2 ? 'no picture yet' : '';
+            },
+            /** What the main page says of it to whoever was playing, and the three things that he can do. */
+            told: () => {
+              const box = one('.say.with', G().ui.root), can = ['fightBack', 'fellOk', 'fellUndo'].map((a) => box && one(`[data-a="${a}"]`, box)); if (!box) return 'the main page says nothing of it'; if (can.includes(null)) return `what he can do of it: ${can.filter(Boolean).map((b) => b.textContent.trim()).join(', ') || 'nothing'}`;
+              S.tell = () => [`what the main page says of it | ${one('p', box).textContent.trim()} ${can.map((b) => `«${b.textContent.trim()}»`).join(' ')}`]; return '';
+            },
             /** After a turn that did not come right: the page is told to measure the glass again, and says what it finds. */
             mend: () => { if (S.asked === undefined) { S.was = last || facts(G().stage.aspect); S.asked = n; G().resize(); } S.tell = () => [`measured again by hand, ${at()} | before: ${told(S.was)}; after: ${told(last)}`]; return n > S.asked ? '' : 'no picture since then'; },
             faults: (p) => { const f = G().faults?.last || []; S.tell = () => [`faults that the page has kept | ${f.length ? f.map((x) => `${x.what} (${x.where}, ${x.n})`).join('; ') : 'none'}`, ...again(p)]; return ''; },
             stop: () => { S.tell = () => []; return ''; },
           };
 
-          const HALLS = { title: 'title', menu: 'main page', career: 'Carriera', shop: 'Negozio' }, QUICK = ['title', 'menu', 'career', 'shop', 'fight', 'punches'], BLIND = ['mend', 'pause', 'faults', 'stop', 'still', 'go', 'back'];
+          const HALLS = { title: 'title', menu: 'main page', career: 'Carriera', shop: 'Negozio' }, QUICK = ['title', 'menu', 'career', 'shop', 'fight', 'punches'], ANY = ['faults', 'stop', 'still', 'back', 'pause', 'fall', 'fallen'], BLIND = ['mend', 'go', ...ANY]; // those that take any page as it is; those that do not look at its picture
           return (step, p) => {
             try {
               window.__oathHold?.(step === 'still'); // as long as it is asked for nothing else
-              if (!G()?.stage || !G().ui) return `wait\nthe page is still being read: ${card()}`; if (other(p) && !['faults', 'stop', 'still', 'back', 'pause'].includes(step)) return 'wait\nthe page has started again';
+              if (!G()?.stage || !G().ui) return `wait\nthe page is still being read: ${card()}`; if (!ANY.includes(step) && (other(p) || G().stage.lost)) return `wait\n${other(p) ? 'the page has started again' : 'its graphics have been taken away'}`; // it will never come: Outside.swift does not wait for the next one
               watch(); if (S.n !== p.n) { clearInterval(S.hand); S = { n: p.n, from: n, began: performance.now(), ...kept }; kept = null; }
               /** Once it is there, a picture a second is enough (GameViewController.light), and the processor is free for the test. opens: one that has taken the place of another is looked at as if it had just been opened, or it would be photographed while its lights are still down. */
-              const opens = ['back', 'pause'].includes(step) && other(p), wait = (why, quick = opens || QUICK.includes(step)) => { window.__oathCalm = !quick; return `wait\n${why}`; }, why = steps[step](p); if (why) { S.there = undefined; return wait(why); }
+              const opens = ['back', 'pause', 'fallen'].includes(step) && other(p), wait = (why, quick = opens || QUICK.includes(step)) => { window.__oathCalm = !quick; return `wait\n${why}`; }, why = steps[step](p); if (why) { S.there = undefined; return wait(why); }
               if (opens || !BLIND.includes(step)) { // seen: some pictures since it is there, the last one for the glass of now. A turn has counted its own
                 S.there ??= n; const more = n - S.there; if (more < ({ edges: 1, lying: 0, standing: 0 }[step] ?? 2)) return wait(`${more} pictures since it is there`); const bad = wrong(last, p.w, p.h); if (bad) return wait(`the picture is not for this glass: ${bad}`);
                 if (G().mode in { title: 1, menu: 1 } && more < 45 && (last.lit < 0.98 || last.pace > 0.4)) return wait('the camera is still on its way', true);

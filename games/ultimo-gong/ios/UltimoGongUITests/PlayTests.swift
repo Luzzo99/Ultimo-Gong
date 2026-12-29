@@ -1,6 +1,6 @@
 import XCTest
 
-/// The pretended iPhone plays: the pages, a fight, the phone lying down and standing up again, another app in front. The page itself says when each step is there, and the answer comes when a picture made for the glass of now has been drawn,
+/// The pretended iPhone plays: the pages, a fight, the phone lying down and standing up again, another app in front, the graphics taken away. The page itself says when each step is there, and the answer comes when a picture made for the glass of now has been drawn,
 /// never because some time has gone by.
 final class PlayTests: Outside {
     /// The one of the test for Android (GameTest.kt): somebody who has already had a few fights, or the game would begin with the lesson. With the light picture.
@@ -47,6 +47,10 @@ final class PlayTests: Outside {
         guard hear("here", "back from another app", within: 240, after: { app.activate() }) else { return }
         // Stopped on its page, if that one stays; or put aside by the game, if it has had to begin again (OpeningTests): whoever was playing goes on with it either way. It is written which of the two it was.
         if step("pause", "the fight has waited", within: 480) { picture("09-tornato") }
+
+        // A phone that freezes: the card that draws goes away, and nobody does anything. The game starts again by itself with a lighter picture, the fight is still there, and the main page says what has happened (web/src/falls.js).
+        step("fall", "the graphics taken away", within: 180)
+        if step("fallen", "started again by itself", within: 480), step("menu", "the main page, after that", within: 300), step("told", "what it says of it", within: 120) { picture("10-dopo-un-blocco") }
         XCTAssertEqual(app.state, .runningForeground)
     }
 

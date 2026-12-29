@@ -241,6 +241,13 @@ la pagina credeva quando si è fermata.
 quindici secondi dopo è ancora lì, oppure quella nuova quando il suo titolo è disegnato e la scena è accesa, e la prova scrive quale delle due e perché. `pause` è lo stesso in mezzo a un incontro, in
 `testPlays`: o è fermo sulla sua pagina, con l'orologio fermo, oppure il gioco si è riaperto e l'ha messo da parte, e chi giocava lo riprende. Se è andato perso è un errore.
 
+Gli ultimi tre provano un telefono che si blocca, in fondo a `testPlays`. `fall` toglie la scheda grafica alla pagina in mezzo a un incontro, a chi ha un dito sullo schermo da cinque secondi (nei primi tre è un'abitudine
+dell'iPhone, e il gioco non la conta). Da lì nessuno tocca più niente: `fallen` aspetta che il gioco si riapra da solo, con il titolo disegnato, la scena accesa e l'incontro messo da parte, e scrive dopo quanti secondi.
+`told` legge che cosa ne dice la pagina principale, e che ci siano «Riprendi l'incontro», «Va bene» e «Rimetti com'era». Come il gioco si comporta lo racconta [GRAFICA.md](GRAFICA.md), «Se il telefono si blocca».
+Ogni prova comincia su un telefono dove il gioco non si è mai bloccato: una pagina tenuta ferma per una fotografia e poi chiusa, per lui, è qualcuno che ha buttato via un'immagine bloccata.
+
+Quando la pagina di prima non c'è più, o la scheda grafica se n'è andata senza che nessuno l'avesse chiesto, gli altri passi non arriverebbero mai: la prova si ferma lì, e i minuti che restano servono a rifarla.
+
 A girarsi è la finestra dell'app, e non il telefono intero. XCTest sa girare anche quello, ma su un Mac senza scheda grafica la richiesta non è tornata per mezz'ora, e nessuno la può
 interrompere: gli si chiede solo se in due minuti la finestra non si è girata da sola, e mai nella prova che gioca, dove dopo c'è altro da fare. Dalla finestra in poi la strada è la stessa: la pagina riceve la misura e i bordi nuovi come quando si gira il telefono in mano.
 
@@ -257,8 +264,12 @@ Le prove sono quattro: `OpeningTests/testComesBack` (l'app si apre, va dietro a 
 tutte e quattro aspettano il titolo prima di chiedere qualcosa al telefono.
 
 Su GitHub ognuna gira da sola, con `ios/ci/outside.sh` e con i suoi minuti, su un simulatore appena spento e riacceso: uno che lavora da tanto non fa più tutto quello che gli si chiede. La copia
-dell'app rimasta aperta viene chiusa prima, con la forza se serve. Una prova che fallisce prima che l'app abbia detto una parola, perché il simulatore non è riuscito a chiuderla o ad aprirla, viene rifatta una volta sola, e il riepilogo lo scrive; ogni altro
-fallimento resta tale. Una prova che supera i suoi minuti viene fermata: le fotografie e le righe fatte fino a quel momento restano.
+dell'app rimasta aperta viene chiusa prima, con la forza se serve. Una prova che supera i suoi minuti viene fermata: le fotografie e le righe fatte fino a quel momento restano.
+
+Una prova che fallisce viene rifatta una volta sola, e solo in due casi; il riepilogo lo scrive, e quello che il telefono aveva da dire della prima volta resta (`…-first-said.log`). Il primo: è fallita prima che l'app dicesse una
+parola, perché il simulatore non è riuscito a chiuderla, ad aprirla o a lasciarsi guardare. Il secondo: mentre girava è caduto il programma del simulatore che disegna per la pagina (`com.apple.WebKit.GPU`), o non ha più
+risposto. È successo il 29 dicembre: aveva chiesto l'audio, su un Mac che non ne ha, e nessuno gli aveva risposto. Il gioco si è riaperto da solo, come deve, ma la prova aspettava la pagina di prima. Se a farlo cadere fosse il
+gioco, cadrebbe anche la seconda volta. Ogni altro fallimento resta tale.
 Quando i simulatori non servono più vengono spenti (`outside.sh off`): un'app rimasta aperta a disegnare toglie al Mac il tempo per portare a casa i risultati.
 
 Un Mac in prestito può sparire prima della fine, e con lui spariscono il registro e le note. Per questo le fotografie partono subito dopo le quattro prove, prima dei passi lunghi, e un passo che fallisce
