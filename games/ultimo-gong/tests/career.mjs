@@ -1,18 +1,18 @@
 // The pages of the career in a real browser, touched by a finger: every page of it opened and left, nothing cut and nothing too small to touch, nothing paid for having looked, what is bought paid once, and what is chosen still there after the game has been closed. It needs Playwright, and takes one or two minutes for each part:
 //   node tests/career.mjs [width] [height] [folder for the pictures] [pages|kept|shop|won|video]     pages: every page opened and left; kept: what is chosen stays; shop: the four shelves and the rewards; won: from a fight to its rewards, and on; video: with a network of advertisements that pretends; left out, one after the other
-import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { browse } from '../tools/shoot.mjs';
 
-const { chromium } = (() => { const r = createRequire(import.meta.url); try { return r('playwright'); } catch { return createRequire('/usr/lib/node_modules/')('playwright'); } })(), [W = 390, H = 844, out = '', half = ''] = process.argv.slice(2), WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../web');
+const [W = 390, H = 844, out = '', half = ''] = process.argv.slice(2), WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../web');
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
 const http = createServer((q, r) => { const f = path.join(WEB, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(WEB + path.sep) || !fs.statSync(f, { throwIfNoEntry: false })?.isFile()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPES[f.split('.').at(-1)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(r); });
 await new Promise((ok) => http.listen(0, '127.0.0.1', ok)); const url = `http://127.0.0.1:${http.address().port}/index.html`; if (out) fs.mkdirSync(out, { recursive: true });
 /** Six wins at home and some things to wear: one division done but for its other goals, the next one just begun. */
 const SAVE = { v: 2, name: 'Nino Ferraro', id: 'p_nino', lesson: true, swipe: true, flow: true, dual: true, halves: true, told: true, born: 5, n: 9, fights: 8, advice: 0, sessions: 6, purse: 9000, gems: 400, beaten: ['bullone', 'metronomo', 'gru', 'volpe', 'tamburo', 'cemento'], won: [], at: 'italia', own: ['g_base', 'g_notte', 'g_molo', 't_base', 't_mare', 'b_base', 'k_none', 'w_base', 'm_base', 'a_none'], stats: { power: 3, speed: 2, wind: 3, chin: 2 }, rec: { w: 6, l: 2, d: 0, ko: 5 }, set: { quality: 1 } };
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errors = [], bad = []; let n = 0, asked = false;
+const browser = await browse(), errors = [], bad = []; let n = 0, asked = false;
 const c = await browser.newContext({ viewport: { width: +W, height: +H }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, locale: 'it-IT' }), p = await c.newPage(); p.setDefaultTimeout(20000); await c.addInitScript((s) => { if (location.protocol === 'http:' && !localStorage.getItem('ultimo-gong')) localStorage.setItem('ultimo-gong', s); }, JSON.stringify(SAVE));
 p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !asked) errors.push(m.text()); });
 

@@ -1,16 +1,16 @@
 // Everything that has to do with money, videos and an account, in a real browser, with the pages drawn and touched by a finger: the pretend app, shop and AdMob of stage.mjs around the real page and the real server. It needs Playwright, and takes some minutes:
 //   node tests/tour.mjs [ios|android] [width] [height] [folder for the pictures]
-import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { stage } from './stage.mjs';
+import { browse } from '../tools/shoot.mjs';
 import { CONFIG } from '../server/config.js';
 import { T } from '../web/src/text.js';
 
-const { chromium } = (() => { const r = createRequire(import.meta.url); try { return r('playwright'); } catch { return createRequire('/usr/lib/node_modules/')('playwright'); } })(), [kind = 'ios', W = 390, H = 844, out = ''] = process.argv.slice(2), GEM = CONFIG.market.gems[0], R = CONFIG.ads.reward, B = T.online.market.bank;
+const [kind = 'ios', W = 390, H = 844, out = ''] = process.argv.slice(2), GEM = CONFIG.market.gems[0], R = CONFIG.ads.reward, B = T.online.market.bank;
 const CAREER = { v: 2, name: 'Nino Ferraro', id: 'p_nino', lesson: true, swipe: true, flow: true, dual: true, born: 5, n: 9, fights: 8, advice: 0, sessions: 6, purse: 9000, beaten: ['bullone', 'metronomo', 'gru', 'volpe'], won: [], at: 'italia', stats: { power: 3, speed: 2, wind: 3, chin: 2 } };
 if (out) fs.mkdirSync(out, { recursive: true });
-const w = await stage({ kind, app: { save: null, consent: { can: true, options: 'required', att: 'none' } } }), browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), errors = [], bad = []; let n = 0;
+const w = await stage({ kind, app: { save: null, consent: { can: true, options: 'required', att: 'none' } } }), browser = await browse(), errors = [], bad = []; let n = 0;
 const c = await browser.newContext({ viewport: { width: +W, height: +H }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, locale: 'it-IT' }), p = await c.newPage(); p.setDefaultTimeout(20000); await c.addInitScript((s) => { if (location.protocol === 'http:' && !localStorage.getItem('ultimo-gong')) localStorage.setItem('ultimo-gong', s); }, JSON.stringify(CAREER));
 p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/ERR_EMPTY_RESPONSE|ERR_CONNECTION|Failed to load resource/.test(m.text())) errors.push(m.text()); }); // the server that goes away is one of the things tried here
 const TOP = '#ui .layer:not(.gone) ', me = () => [...w.store.all.values()].sort((a, b) => a.born - b.born).at(-1), nap = (ms) => new Promise((r) => setTimeout(r, ms)), go = (a, v = '') => p.evaluate(([a, v]) => { window.gong.do(a, v, window.gong.ui.host); }, [a, v]);

@@ -2,13 +2,13 @@
 //   node tests/closed.mjs [close|chance|door|mark|turn|none|friend] [width] [height] [folder for the pictures]
 // close: shut during a round, on the canvas, on the page after the count, during a video, once up again, in the third round of a final. chance: no way to stand up is ever lost without a tap. door: what is asked before another fight, from the real doors, and what the ways back do. mark: at ten sizes of the glass, what the mark
 // at the top takes away from the punches. turn: the phone turned with each page open. none, friend: where nothing of this may be seen. The clock of the page is ours: a picture is drawn only when one is asked for.
-import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { browse } from '../tools/shoot.mjs';
 
-const { chromium } = (() => { const r = createRequire(import.meta.url); try { return r('playwright'); } catch { return createRequire('/usr/lib/node_modules/')('playwright'); } })(), [part = 'close', W = 390, H = 844, out = ''] = process.argv.slice(2), WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../web');
+const [part = 'close', W = 390, H = 844, out = ''] = process.argv.slice(2), WEB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../web');
 const CAREER = { v: 2, name: 'Nino Ferraro', id: 'p_nino', lesson: true, swipe: true, flow: true, dual: true, halves: true, told: true, born: 5, n: 9, fights: 8, advice: 0, sessions: 6, purse: 9000, gems: 24, beaten: ['bullone', 'metronomo', 'gru', 'volpe', 'tamburo', 'cemento'], paid: ['dilettanti:half', 'dilettanti:boss'], won: [], at: 'italia', stats: { power: 3, speed: 2, wind: 3, chin: 2 } };
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/json', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2', wasm: 'application/wasm' };
 const srv = http.createServer((q, a) => { const f = path.join(WEB, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(WEB) || !fs.statSync(f, { throwIfNoEntry: false })?.isFile()) { a.writeHead(404); return a.end(); } a.writeHead(200, { 'content-type': TYPES[f.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(a); });
@@ -22,7 +22,7 @@ const clock = (save) => {
   window.__own = () => { now = N() + 1e6; on = true; const g = window.gong, r = g.stage.render.bind(g.stage); g.stage.auto = false; g.stage.render = (...a) => { if (draw) r(...a); }; due(); };
   window.__run = async (sec, last = false) => { const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { now += 1000 / 60; due(); draw = last && i === n - 1; for (const f of Q.splice(0)) f(now); if (i % 30 === 29) await new Promise((q) => { const c = new MessageChannel(); c.port1.onmessage = q; c.port2.postMessage(0); }); } if (last && window.gong.paused && window.gong.world) { draw = true; window.gong.world.render(); } draw = false; await new Promise((q) => ST(q, 0)); };
 };
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }), errors = [], nap = (ms) => new Promise((r) => setTimeout(r, ms)); let c, p, cdp, pic = 0, touch = 0, more = '';
+const browser = await browse('--autoplay-policy=no-user-gesture-required'), errors = [], nap = (ms) => new Promise((r) => setTimeout(r, ms)); let c, p, cdp, pic = 0, touch = 0, more = '';
 const ev = (f, a) => p.evaluate(f, a), run = (s) => ev((x) => window.__run(x), s), is = (a, b, what) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${what}: ${JSON.stringify(a)}, not ${JSON.stringify(b)}`); }, until = async (what, f, sec = 20, a) => { for (let i = 0; i < sec * 5; i++) { if (await ev(f, a)) return; await run(0.2); if (i % 4 === 3) await nap(40); } throw new Error(`never: ${what} (${JSON.stringify(await now())})`); };
 const shot = async (name) => { if (!out) return; await nap(500); await ev(() => window.__run(1 / 60, true)); await p.screenshot({ path: path.join(out, `${part}-${String(++pic).padStart(2, '0')}-${name}.png`) }); };
 /** Everything of the fight that somebody would miss. */
