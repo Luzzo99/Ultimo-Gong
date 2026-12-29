@@ -5,7 +5,7 @@ D=${SIM:?}; n=$(cat "$D/phones" 2> /dev/null || echo 1); fate=$(echo "$FATES" | 
 over() { [ "$(cat "$log" 2> /dev/null || echo 0)" -ge "$all" ]; }; stopped() { [ -f "$D/stop" ] || { over && [[ $fate = @(stop|both) ]]; }; }
 result() { printf 'INSTRUMENTATION_RESULT: %s\nINSTRUMENTATION_CODE: %s\n' "$1" "$2"; }
 case ${0##*/} in
-  sleep) exec /bin/sleep 0.1;; sudo) exec "$@";; aapt2) echo it.prova;; avdmanager) cat > /dev/null; mkdir -p "$ANDROID_AVD_HOME/oath.avd";; sdkmanager) for a; do case $a in system-images*) mkdir -p "$ANDROID_HOME/${a//;//}";; esac; done;;
+  sleep) exec /bin/sleep 0.1;; sudo) shift; exec "$@";; aapt2) echo it.prova;; avdmanager) cat > /dev/null; mkdir -p "$ANDROID_AVD_HOME/oath.avd";; sdkmanager) for a; do case $a in system-images*) mkdir -p "$ANDROID_HOME/${a//;//}";; esac; done;;
   emulator) echo $$ > "$D/pid"; echo 'INFO | nobody is here'; exec /bin/sleep 300;;
   # What the laboratory has seen in the emulator when a shader of ours never ended. On the second phone the same thread stands in a library, and where the system has fallen it was at work only for a moment.
   ps) kill -0 "$(cat "$D/pid")" 2> /dev/null && echo "$(cat "$D/pid") 6246636 qemu-system-x86";;

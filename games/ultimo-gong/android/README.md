@@ -95,6 +95,7 @@ bash ci/emulator.sh game       # con un emulatore acceso: immagini, numeri e reg
 bash ci/bundle.sh
 bash ci/proof.sh               # subito dopo, sullo stesso emulatore: la copia accorciata, uscita dal pacchetto del negozio
 bash ci/phone.sh 36 game       # su Linux: scarica Android 16, accende da solo un emulatore e poi fa le due prove
+MEMORY=2048 bash ci/phone.sh 34 game   # Android 14 con 2 GB di memoria: solo la prima delle due
 bash ci/phone.sh 36 loop       # lo stesso, con la prova per i telefoni di Google (qui sotto)
 bash ci/older.sh               # dopo la copia di prova: costruisce anche quella di una versione vecchia
 bash ci/phone.sh 36 update     # lo stesso, con la vecchia, una partita e poi la nuova sopra (qui sotto)
@@ -102,9 +103,23 @@ bash ci/phone.sh 36 update     # lo stesso, con la vecchia, una partita e poi la
 
 `ci/proof.sh` apre la copia accorciata da spenta, aspetta che il titolo sia sullo schermo, la manda in sottofondo e la richiama, poi le rovescia addosso una tempesta di tocchi a caso: dita che premono, strisciano e si allargano, tremila eventi in tutto, sempre gli stessi. Se cade, resta vuota, non risponde, non torna davanti o non dice mai la sua versione, si ferma e dice quale delle cinque. Lo guarda fino all'ultima immagine, anche dopo la tempesta.
 
-Se nella tempesta l'app non risponde, prima di darle la colpa la prova guarda che cosa facevano gli altri (`ci/whose.awk`). La scheda grafica dell'emulatore è finta, e a volte si ferma per tutti: se nello stesso momento erano fermi anche i programmi del telefono, dell'app non si può dire né bene né male, e la stessa tempesta si rifà da capo. Se succede ancora, o se manca il tempo, la tabella dice «non giudicata»: non vuol dire superata. Se era ferma solo l'app, o se si è fermata insieme agli altri ma poi non ha più risposto, il difetto è suo. Che cosa stava aspettando in quel momento resta scritto in `out/proof-anr-1.txt`.
+Se nella tempesta l'app non risponde, prima di darle la colpa la prova guarda che cosa facevano gli altri (`ci/whose.awk`). La scheda grafica dell'emulatore è finta, e a volte si ferma per tutti: se nello stesso momento erano fermi anche i programmi del telefono, dell'app non si può dire né bene né male, e la stessa tempesta si rifà da capo. Se succede ancora, o se manca il tempo, la tabella dice «non giudicata»: non vuol dire superata. Se era ferma solo l'app, o se si è fermata insieme agli altri ma poi non ha più risposto, il difetto è suo. Che cosa stava aspettando in quel momento resta scritto in `out/proof-anr-1.txt`. Se invece il telefono non riparte più, vale quello che è scritto [qui sotto](#su-quali-telefoni-e-che-cosa-resta-fuori).
 
 Su GitHub il lavoro del telefono si ferma dopo 45 minuti. Se alla fine della prima prova ne sono già passati 25, la copia accorciata resta chiusa: su una macchina così lenta il resto potrebbe non bastare. Lo dicono un avviso e una riga nella tabella dei numeri. È tempo che manca, non un difetto: l'altra copia è stata provata lo stesso.
+
+### Su quali telefoni, e che cosa resta fuori
+
+| Telefono finto | Che cosa ci si prova |
+| --- | --- |
+| Android 16, 4 GB di memoria | Tutta la strada con la copia di prova, poi la copia accorciata uscita dal pacchetto del negozio |
+| Android 14, 2 GB | La stessa strada, senza la copia accorciata. 2 GB è la memoria dei telefoni più economici: si vede se il gioco ci sta, se il telefono gli toglie la pagina per fare posto, e se poi torna |
+| Android 7, 2 GB | Solo l'avviso: il suo componente web è troppo vecchio per il gioco |
+| Android 16, 4 GB, con i servizi di Google | [Gli annunci di prova](#gli-annunci-di-prova-di-google) |
+| Android 16, 4 GB, altri due | [L'aggiornamento](#laggiornamento-fatto-davvero) e [la prova che gioca da sola](#la-prova-che-gioca-da-sola) |
+
+Restano fuori: i telefoni veri; Android da 8 a 13, il 15 e il 17; la copia accorciata su un Android diverso dal 16, o con poca memoria; «Android Go», la versione per i telefoni con poca memoria (quello finto da 2 GB ha Android normale). Delle pagine di memoria da 16 KB si guardano i file, ma nessun telefono che le usa ha aperto il gioco. Che cosa è già girato davvero e che cosa non ancora lo dice [docs/REGISTRO.md](../docs/REGISTRO.md).
+
+**Se a fermarsi non è l'app ma tutto il telefono finto.** Mentre prova il gioco, lo script chiede di continuo un'immagine dello schermo. Se per tre minuti non ne arriva nessuna, guarda a che cosa sta lavorando la scheda grafica finta (`ci/card.sh`) e lo scrive nella tabella. Non è una scusa: è già successo che a fermarla fosse un nostro disegno che non finiva mai. Perciò il risultato è rosso, con la frase «può essere un nostro disegno, guarda i registri». Se c'è ancora tempo la prova si rifà da capo su un altro telefono, una volta sola, per sapere se succede di nuovo: resta rossa anche se lì va tutto bene. Se si ferma anche il secondo, o se il tempo non basta, c'è scritto «è morto il telefono, dell'app non si sa niente». Per la copia accorciata, che viene dopo, il tempo di rifarla non c'è: è rossa con la stessa frase. Ma se prima di quel momento l'app era caduta, o se il telefono dava ancora immagini e ad aspettare era solo la prova, il difetto è dell'app, o della prova, e non si rifà niente.
 
 ### I numeri, e quanto valgono
 
@@ -114,16 +129,20 @@ Finiscono in `out/numbers.txt` e, su GitHub, nel riassunto del lavoro:
 | --- | --- |
 | Dal tocco al saluto della pagina | Quanto passa dal tocco sull'icona al titolo sullo schermo, con l'app spenta (copia accorciata) |
 | Memoria | Quella dell'app e quella della pagina, che è un processo a parte: sul titolo, dopo dieci secondi d'incontro, alla fine e dopo la tempesta di tocchi |
+| Memoria di questo telefono finto | Quanta ne vede Android, e quanti programmi ha chiuso per fare posto. Dice anche se fra quelli c'era il gioco, e chi non rispondeva più |
+| La pagina del gioco tolta dal telefono | «Mai», oppure quante volte, perché, e se è tornata da sola. «Gira in tondo» vuol dire che il telefono la toglie più volte prima ancora che arrivi al titolo: lì il gioco non ci sta |
 | Calore e risparmio energetico | Che cosa ha sentito la pagina mentre il telefono fingeva di scaldarsi |
 | Tempesta di tocchi | Quanti eventi, in quanti secondi, senza cadute. «Non giudicata»: si era fermata la scheda grafica finta, e quella volta la prova non vale |
 | Telefono piccolo, tablet, «dimensione dello schermo» | Se la pagina riempie lo schermo |
 | Tacca | Quanto spazio chiede il telefono, quanto ne lascia libero la pagina, che cosa resta scritto sotto |
+| La scheda grafica finta, in quel momento | C'è solo se il telefono si è fermato: a che cosa stava lavorando chi disegna |
+| Prima di questo telefono | C'è solo se un altro si era fermato a metà, e allora il risultato è rosso in ogni caso |
 
 Sono i numeri di un **telefono finto**: un emulatore senza scheda grafica, che disegna con il processore su uno schermo rimpicciolito. Servono solo a confrontare una prova con un'altra. Quanto il gioco scalda, quanta batteria consuma e quanto è fluido lo dice soltanto un telefono vero: chi non ne ha uno se lo fa prestare da Google, gratis ([docs/TELEFONI-VERI.md](../docs/TELEFONI-VERI.md)). Su quell'emulatore mancano anche i servizi di Google: gli acquisti e la chiave che torna dopo una reinstallazione vanno provati a mano, dal test interno. Per gli annunci c'è una prova a parte, [più sotto](#gli-annunci-di-prova-di-google).
 
 Le stesse cose le fa GitHub da solo, a ogni modifica sul ramo di lavoro (`.github/workflows/oath-android.yml`): non usa segreti, non firma per il negozio e non pubblica. I resoconti, le immagini e i registri restano per sette giorni nella pagina del lavoro; le app no, perché il repository è pubblico.
 
-Quando tutto è andato bene, la copia di prova (`OATH-prova-….apk`) finisce in una **bozza** nella pagina *Releases* del repository. La vede soltanto chi può scrivere nel repository, dopo essere entrato con il suo account: non è una pubblicazione. Ha gli annunci di prova di Google e gli acquisti spenti. Le copie successive si installano sopra la precedente senza perdere la carriera, finché GitHub conserva la chiave di prova; se un giorno il telefono dice che l'app non si può aggiornare, bisogna togliere la vecchia copia, e la carriera di prova si perde.
+Quando è andato tutto bene su Android 16 e su Android 7, la copia di prova (`OATH-prova-….apk`) finisce in una **bozza** nella pagina *Releases* del repository. La prova con 2 GB non la trattiene: se è rossa dice su quali telefoni il gioco non ce la fa, e sul tuo può andare benissimo. La vede soltanto chi può scrivere nel repository, dopo essere entrato con il suo account: non è una pubblicazione. Ha gli annunci di prova di Google e gli acquisti spenti. Le copie successive si installano sopra la precedente senza perdere la carriera, finché GitHub conserva la chiave di prova; se un giorno il telefono dice che l'app non si può aggiornare, bisogna togliere la vecchia copia, e la carriera di prova si perde.
 
 ### Gli annunci di prova di Google
 
@@ -200,7 +219,7 @@ L'ordine conta: ogni passo ha bisogno di quello prima. Il primo costa 25 dollari
 | `Edges.kt`, `Notice.kt`, `Sound.kt`, `Haptics.kt`, `Outside.kt`, `Stats.kt` | Bordi dello schermo, avvisi, musica delle altre app, vibrazione, condivisione, statistiche |
 | `buildSrc/` | Le regole che fermano una versione da negozio con gli identificativi sbagliati |
 | `app/src/debug/` | La prova che gioca da sola, solo nella copia di prova: `Loop.kt` la guida, `Aside.kt` mette da parte la carriera, `Sheet.kt` scrive la pagina, `assets/loop.js` sta nella pagina del gioco e dice dove vanno i pollici |
-| `ci/` | Le prove, quasi tutte su un telefono: `emulator.sh` l'app di prova, `bundle.sh` apre il pacchetto del negozio, `sixteen.py` guarda le librerie, `proof.sh` prova la copia accorciata (con `whose.awk`, che dice di chi è la colpa se nella tempesta non risponde), `loop.sh` la prova che gioca da sola, `give.sh` mette l'app sul telefono e, se lui non risponde, ci riprova, `older.sh` e `update.mjs` l'aggiornamento (`page.mjs` preme i pulsanti delle pagine da fuori); `phone.sh` accende un emulatore e le chiama |
+| `ci/` | Le prove, quasi tutte su un telefono: `emulator.sh` l'app di prova, `bundle.sh` apre il pacchetto del negozio, `sixteen.py` guarda le librerie, `proof.sh` prova la copia accorciata (con `whose.awk`, che dice di chi è la colpa se nella tempesta non risponde), `card.sh` guarda che cosa fa la scheda grafica finta quando si ferma tutto, `loop.sh` la prova che gioca da sola, `give.sh` mette l'app sul telefono e, se lui non risponde, ci riprova, `older.sh` e `update.mjs` l'aggiornamento (`page.mjs` preme i pulsanti delle pagine da fuori); `phone.sh` accende un emulatore e le chiama |
 
 Il sangue parte spento, come nell'app per iPhone: si accende dalle impostazioni del gioco.
 

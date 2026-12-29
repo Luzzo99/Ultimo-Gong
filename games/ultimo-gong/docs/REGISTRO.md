@@ -194,6 +194,17 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   (capitolo 17 del tuo documento). **Il primo giro su GitHub deve ancora esserci**: qui è stata provata tutta la strada con le pagine vere delle
   due versioni, una dopo l'altra sulla stessa memoria, dentro Chromium e con un Android finto. Anche con guasti messi apposta: chiave diversa,
   dati spariti, monete cambiate, risposta sull'età persa, app che si chiude da sola. Ogni volta ha detto quale. Prove: `tests/update.test.mjs`.
+- **Android, le prove che mancavano prima del negozio**. **Su GitHub nessuna delle quattro è ancora mai partita**, e qui non ci sono né Android né un telefono finto:
+  - Il pacchetto del negozio, aperto. Quello che si carica (`.aab`) non arriva a nessun telefono: il negozio ne tira fuori le app. Finora la copia accorciata
+    che si apriva nasceva da un'altra strada; adesso esce da un pacchetto fatto come quello, e il riassunto dice quanto pesa e quanto ne scarica un telefono. Circa 20 MB tutti e due,
+    misurati qui con lo strumento di Google su un pacchetto fatto con la nostra copia di prova. **Nessun telefono, nemmeno finto, ha ancora aperto l'app che ne esce.**
+  - Un telefono con poca memoria. Un terzo telefono finto, con Android 14 e 2 GB, fa la stessa strada di quello grande, e dice se per fare posto toglie la pagina
+    del gioco e se poi torna. Se è rosso, la copia per il tuo telefono esce lo stesso. **Se il gioco in 2 GB ci stia, non lo sa ancora nessuno.**
+  - Le pagine di memoria da 16 KB: dal 1° febbraio 2027 Google Play rifiuta gli aggiornamenti che non vanno bene per i telefoni che le usano. Il gioco ha una sola libreria di quel tipo, e
+    va bene. Il controllo è stato provato sull'app vera e su copie guastate apposta, e si rifà a ogni costruzione.
+  - Quando a fermarsi è tutto il telefono finto. Una volta l'aveva fermato un nostro disegno, quindi non vale più come scusa: la prova se ne accorge in tre minuti (allora ce ne mise
+    venticinque), scrive che cosa faceva la scheda grafica finta, si rifà su un altro telefono e resta rossa in ogni caso. **Vista solo contro comandi finti**, con i registri veri dei giri di prima.
+  - Che cosa si prova su quale telefono, e che cosa resta fuori: [android/README.md](../android/README.md#su-quali-telefoni-e-che-cosa-resta-fuori). Prove: `tests/android.test.mjs`.
 - **Senza comprare niente**: i 42 incontri che servono per arrivare all'ultimo li vince tutti, entro sei tentativi, un giocatore automatico di
   bravura normale senza niente addosso (`tests/deck.test.mjs`). Prima la prova si fermava al titolo mondiale e gli lasciava l'attrezzatura.
 

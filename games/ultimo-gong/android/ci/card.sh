@@ -8,8 +8,9 @@ fi
 out=$1/card; mkdir -p "$out"; { free -m; ps -eo pid,rss,pcpu,comm --sort=-rss | head -12; } > "$out/host-memory.txt" 2>&1
 q=$(ps -eo pid,rss,comm --sort=-rss | awk '/qemu-system/ { print $1; exit }'); [ -n "$q" ] || { echo "l'emulatore non c'era più"; exit; }
 top -H -b -n 2 -d 4 -p "$q" 2>&1 | grep -vE ' 0\.0 +[0-9.]+ ' | head -90 > "$out/host-threads.txt"
-command -v gdb > /dev/null || sudo timeout 90 bash -c 'apt-get update -qq; apt-get install -y -qq gdb' > "$out/gdb.txt" 2>&1
-for k in 1 2; do sudo timeout 60 gdb -p "$q" -batch -ex 'set pagination off' -ex 'thread apply all bt 24' > "$out/host-stacks-$k.txt" 2>&1; [ $k = 2 ] || sleep 8; done
+# On the computer of a person nothing is installed, and no password is asked.
+command -v gdb > /dev/null || [ -z "${CI:-}" ] || sudo -n timeout 90 bash -c 'apt-get update -qq; apt-get install -y -qq gdb' > "$out/gdb.txt" 2>&1
+for k in 1 2; do sudo -n timeout 60 gdb -p "$q" -batch -ex 'set pagination off' -ex 'thread apply all bt 24' > "$out/host-stacks-$k.txt" 2>&1; [ $k = 2 ] || sleep 8; done
 # On a phone that has stopped, the same thread at work in both looks is a drawing that does not end. Where it stands has no name and no library when it is a shader: code made there and then.
 read -r t much < <(awk '$12 ~ /^RenderT/ && $9 >= 50 && had[$1]++ { print $1, int($9); exit }' "$out/host-threads.txt")
 at=$(awk -v RS= -v t="(LWP ${t:-none})" 'index($0, t)' "$out/host-stacks-1.txt" | sed -n 's/^#0 *//p')

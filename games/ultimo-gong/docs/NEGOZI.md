@@ -322,6 +322,7 @@ di Xcode se quel file va aggiornato.
 | --- | --- | --- |
 | Tutti e due | Informativa sulla privacy | `SERVER/privacy` |
 | Tutti e due | Sito dello sviluppatore | il tuo dominio, lo stesso di `app-ads.txt` |
+| Google Play Console | Quanta memoria deve avere un telefono per scaricarlo: **Catalogo dei dispositivi > Gestisci le regole di esclusione > RAM** | per ora nessuna regola: la prova con 2 GB non è ancora mai partita. **CONTROLLA** nel suo riassunto su GitHub («On an emulator (Android API 34)») la riga «la pagina del gioco tolta dal telefono». Se lì il gioco non ci sta si riprova con 3 GB, e poi qui si tolgono i telefoni sotto i 2.500 MB: Google conta la memoria vera, un po' meno di quella scritta sulla scatola (`support.google.com/googleplay/android-developer/answer/7353455`) |
 | App Store Connect | Assistenza | `SERVER/supporto` |
 | App Store Connect | Crittografia | solo quella normale di internet: è già scritto nell'app |
 | App Store Connect | Note per l'esame | dove sono il negozio, «Ripristina gli acquisti», la cancellazione del profilo e l'interruttore del sangue; che la carriera non richiede acquisti; che il permesso di tracciamento compare dopo il consenso europeo; che il server è acceso |
