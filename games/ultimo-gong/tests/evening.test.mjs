@@ -1,9 +1,9 @@
 // What two people who have looked at it from near have seen, and must not be seen again: hips that hop, an eye that flies through the winner, a picture between two cuts, two faces that look the same way, black skins
 // under one lamp, pads in the corner. The real bout in a hall made of nothing, as in entrance.test.mjs.
 import './three.mjs';
-import test from 'node:test'; import assert from 'node:assert/strict';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { body } from './shadow.mjs';
-const THREE = await import('three'), src = (f) => import('../web/src/' + f), { Animator } = await src('anim.js'), { Bout, Eye } = await src('bout.js'), { foe } = await src('roster.js'), { Steps } = await src('acts.js'), { Arena } = await src('arena.js'), { Beams, Boards } = await src('venue.js'), { LOOKS } = await src('looks.js'); await (await src('more.js')).bring();
+const THREE = await import('three'), src = (f) => import('../web/src/' + f), { Animator } = await src('anim.js'), { Bout, Eye } = await src('bout.js'), { foe } = await src('roster.js'), { Steps } = await src('acts.js'), { Arena, ARENAS } = await src('arena.js'), { Crowd } = await src('crowd.js'), { Beams, Boards } = await src('venue.js'), { LOOKS } = await src('looks.js'); await (await src('more.js')).bring();
 const SOUTH = new Set(['specchio', 'nodo']), LOOK = { gloves: { main: '#cc2211' } }, DT = 1 / 60, V = THREE.Vector3, v = new V(), quiet = () => {}, trail = () => ({ h: [], u: { uC: { value: new THREE.Color() } } });
 const fx = new Proxy({ trails: Object.fromEntries(['pL', 'pR', 'fL', 'fR'].map((k) => [k, trail()])) }, { get: (o, k) => (k in o ? o[k] : k === 'cards' || k === 'drops' ? { put() {}, burst() {}, sign() {} } : quiet) });
 const rgb = (id) => { const s = (LOOKS[id] || LOOKS.p_nino).skin; return new V(...[1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255)); }, back = (s) => 0.2126 * s.x ** 2.2 + 0.7152 * s.y ** 2.2 + 0.0722 * s.z ** 2.2; // how much light a skin gives back
@@ -101,4 +101,17 @@ test('a finishing move on a wide screen: neither head goes under the two life ba
 
 test('in the corner she has her hands in bandages; the gym has its trainer back with the pads on', async () => {
   const asked = [], C = Object.assign(man('ada'), { hands(k) { asked.push(k); return this; } }), b = bout('p_nino', 'notaio', { C }); b.warm()(); assert.equal(asked.at(-1), 'wraps', 'before the bell'); b.host = null; b.fx = Object.assign(Object.create(fx), { dispose() {} }); b.lent = true; b.dispose(); assert.equal(asked.at(-1), 'gloves');
+});
+
+test('on the way down whoever covers a piece of the ring is a dark shape, because he has his back to us; whoever is on the other side has his face, and from inside the ring everybody has', () => {
+  const rule = readFileSync(new URL('../web/src/crowd.js', import.meta.url), 'utf8').match(/vOn = clamp\(uOn \+ iPos\.z, 0\.0, 1\.0\) \* ([^;]+);/)[1].replace(/\b(to|iPos)\.xz/g, '$1');
+  const lit = new Function('to, iPos', `const dot = (a, b) => a[0] * b[0] + a[1] * b[1], length = (a) => Math.hypot(...a), smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }; return ${rule};`);
+  const H = ARENAS.mercato, C = new Crowd(null, { ...H.crowd, wash: H.wash }); H.fill(C);
+  for (const [w, h] of [[390, 844], [320, 568], [844, 390], [820, 1180]]) for (const big of [false, true]) {
+    const b = bout('p_nino', 'volpe', { w, h }), dark = new Set(); b.warm()(); b.intro(quiet, big); run(b, b.show.ready, () => {
+      const E = b.eye.cam.position, inside = Math.max(Math.abs(E.x), Math.abs(E.z)) < 3; for (const q of C.at) {
+        const [x, , z] = q, X = x - E.x, Z = z - E.z, D = Math.hypot(X, Z), v = lit([-X / D, -Z / D], [x, z]), before = -(x * X + z * Z) / D, aside = Math.abs(x * Z - z * X) / D, at = `${w}x${h}, ${big ? 'a great evening' : 'an evening'}, ${b.t.toFixed(2)} s, at ${x.toFixed(1)}, ${z.toFixed(1)}`;
+        if (before > 0 && aside < 2.5) { dark.add(q); assert.ok(v < 0.101, `his face is seen, ${at}: ${v}`); } else if (inside || x * E.x + z * E.z < 0) assert.equal(v, 1, `he has no face, ${at}`); } });
+    assert.ok(big ? !dark.size : dark.size > 3, `${w}x${h}: ${dark.size} people`);
+  }
 });
