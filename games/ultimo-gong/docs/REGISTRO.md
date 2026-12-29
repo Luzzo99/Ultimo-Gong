@@ -407,10 +407,10 @@ va acceso qualche giorno dopo la versione nuova.
   grafica. Prima del menu nuovo erano circa 6: il menu prepara tutte le scene. Su un telefono vero non è misurata.
 - Sul tuo iPhone, dal video: circa 38–47 immagini al secondo durante l'incontro. La causa non è nota: serve il
   testo di **Impostazioni › Prova di fluidità** dopo un incontro.
-- App mai provate su un telefono vero. Sul simulatore quella per iPhone ha passato tutte le prove il 27 dicembre (`e64ddbb`). Il 28, sulla `93bb5a8`, è
-  fallita due volte la stessa, quella che chiude e riapre l'app; il resto è passato. Causa probabile: il simulatore, che disegna senza scheda grafica. La
-  correzione è scritta (`a1704a6`) ma mai provata: in sedici tentativi GitHub non ha dato un Mac. Quella per Android le ha passate
-  l'ultima volta il 28 (`93bb5a8`), prima della grafica e delle pagine nuove. Controller provati solo simulati.
+- App mai provate su un telefono vero: solo su telefoni simulati, e i controller anche. Quella per iPhone ha passato tutte le prove la sera del 28 dicembre
+  (`a5177c6`). Il 29 (`3dfcbfc`) il telefono girato e l'incontro giocato sono riusciti; le due prove che aprono l'app, la lasciano e la riaprono si sono
+  fermate, perché le nostre attese erano troppo corte per un Mac così lento.
+- Come è andato l'ultimo giro di tutte e due le app è nel [rapporto finale](RAPPORTO-FINALE.md), capitolo 20.
 - Gli annunci visti finora sono solo quelli di prova di Google, il 29 dicembre, su un telefono Android simulato. Con il tuo conto, su un telefono vero e su iPhone mai.
 - Un'età toccata per sbaglio nell'app non si può correggere: vedi [NEGOZI.md](NEGOZI.md), «Decisioni che restano tue».
 

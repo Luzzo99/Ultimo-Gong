@@ -48,7 +48,7 @@ aperta non si aggiornava mai, e niente diceva quale versione fosse in uso.
 
 **Ora** la versione nuova si scarica e parte alla prima apertura. Senza rete il gioco si apre subito; con una rete che
 non risponde aspetta al massimo 2,5 secondi. In palestra compare «Versione nuova · Aggiorna». Il numero di versione è in
-fondo a **Opzioni** e nel testo di **Prova di fluidità**.
+fondo a **Impostazioni** e nel testo di **Prova di fluidità**.
 
 **Verificato** in Chrome e nel motore di Safari: dalla versione online a quella nuova con una carriera avviata, aggiornamento
 alla prima apertura, annuncio in palestra, apertura con il server spento e in modalità aereo.

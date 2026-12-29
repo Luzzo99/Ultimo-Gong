@@ -3,7 +3,7 @@
 Due parti: qui sotto il lavoro del 28 dicembre 2026 su pugili, guantoni, luci, arene, pubblico e colpi; dopo, la consegna di
 prima su definizione dell'immagine e ritmo, che vale ancora.
 
-**È online dal 28 dicembre 2026** (commit `39d885a`), sulla carriera di prima. La carriera nuova non è ancora online: nella versione di lavoro
+**È online dal 28 dicembre 2026** (commit `39d885a`), sulla carriera di prima. La carriera nuova non è ancora sul sito: nella versione di lavoro
 le due parti stanno insieme. I numeri di questa pagina sono della versione di lavoro; dove il sito è diverso è scritto accanto.
 
 ## Grafica al massimo, 28 dicembre 2026
@@ -295,8 +295,8 @@ Con il telefono sdraiato, adesso, sono 0 dappertutto.
 - **Chi scrive una regola nuova.** Un'ombra che si vede prende il posto di questa: se non è sfocata e non va a destra, in fondo ci va `, 1.1rem 0 0 #0000`. Se una parola è più
   grande di quanto l'ombra copre, o se il carattere cambia, `tests/slant.test.mjs` si ferma e lo dice: misura le lettere dentro il file del carattere e le parole nei fogli di stile.
 
-Che cosa non si sa: su un iPhone, vero o simulato da un Mac, la correzione non è ancora stata vista. La conferma è la prima foto del titolo al primo avvio: la H deve finire a
-376 punti, non a 370.
+Il 29 dicembre, su un iPhone simulato da un Mac (`3dfcbfc`), la H è intera in tutte e quattro le fotografie del titolo, compresa quella dell'app appena installata. Su un iPhone vero non
+l'ha ancora guardata nessuno.
 
 ## Quando si gira il telefono, 28 dicembre 2026
 
@@ -329,6 +329,8 @@ e due volte, o mai; con le immagini di sempre e con una al secondo.
   immagine, e non c'è niente da segnare: su 24 giri, in sei modi, Chrome lo scriveva 11 volte e WebKit 6, adesso mai.
 - **Rifatto apposta per romperlo**, in Chrome e in WebKit: dieci misure in un secondo, una finestra tirata con il dito, un riquadro che sparisce e torna, lo schermo intero, la striscia degli annunci
   che va e viene, il telefono caldissimo girato a metà di un round. In 189 prove, dove c'era un riquadro c'era sempre un'immagine, e sempre della forma giusta.
+- **Su un iPhone simulato da un Mac**, il 29 dicembre (`3dfcbfc`), il telefono è stato girato nel menu e in un incontro, nei due versi: la scena ha preso ogni volta la forma giusta. Su un
+  iPhone vero mai.
 - **La telecamera ci mette un momento.** La forma è giusta subito; l'inquadratura di un telefono dritto arriva in uno o due secondi, come sempre. Con una sola immagine al secondo ne
   servono da dieci a venti.
 

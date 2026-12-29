@@ -127,7 +127,7 @@ L'elenco intero di quello che devi creare tu, in ordine e in italiano, è in [NE
 | Animazioni di combattimento, vittoria e sconfitta, KO, rialzata, allenamento | sì × 5 | `web/src/anim.js`, `web/src/poses.js` |
 | Ingresso sul ring | sì | I due escono dai loro angoli e arrivano camminando ai loro posti. Nelle grandi serate la sala è al buio e una lampada segue chi entra: `web/src/entrance.js`, `tests/entrance.test.mjs` |
 | Niente movimenti meccanici, tic e scatti | sì | `tests/motion.test.mjs` controlla che nessuna giuntura salti, `tests/entrance.test.mjs` che chi aspetta sul ring non sia né fermo né pieno di tic. La scena del menu con Ada e il pugile sullo sgabello non ha ricevuto questi ultimi ritocchi |
-| Passaggi morbidi, corpo e colpi sempre d'accordo | sì | `tests/motion.test.mjs`. Se ti muovi nello stesso istante in cui l'avversario colpisce, il suo guantone ti segue: prima un colpo su dieci arrivava ma si vedeva fermo a mezz'aria, adesso circa due su cento |
+| Passaggi morbidi, corpo e colpi sempre d'accordo | sì | `tests/motion.test.mjs`. Se ti muovi nello stesso istante in cui l'avversario colpisce, il suo guantone finisce dove sei tu: prima uno dei suoi colpi su otto arrivava ma si vedeva a più di 40 cm da te, adesso nessuno, su 600 contati |
 | Nessun modello provvisorio | sì | I 62 pugili hanno ognuno il suo corpo e il suo ritratto: [GRAFICA.md](GRAFICA.md) |
 | Materiali originali, o con una licenza che permette di vendere | a metà | Sono tutti annotati in [CREDITS.md](../CREDITS.md). Da confermare le fotografie della pelle, che sono di persone vere |
 
@@ -416,7 +416,7 @@ Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è cas
 
 ## File creati e modificati
 
-Dal punto di ripristino del 27 dicembre, nella cartella del gioco: **<!-- file -->152 file nuovi e 330 cambiati**, e uno tolto **[da rifare sulla versione finale]**. L'elenco si apre anche dal telefono, a `github.com/Luzzo99/awesome-gamedev-agent-skills/compare/claude/ultimo-gong-2.0...claude/oath-commerciale` (GitHub ne mostra al massimo 300), e il perché di ogni parte è in [REGISTRO.md](REGISTRO.md).
+Dal punto di ripristino del 27 dicembre, nella cartella del gioco: **<!-- file -->152 file nuovi e 330 cambiati**, e uno tolto **[da rifare sulla versione finale]**. L'elenco si apre anche dal telefono, a `github.com/Luzzo99/Ultimo-Gong/compare/claude/ultimo-gong-2.0...claude/oath-commerciale` (GitHub ne mostra al massimo 300), e il perché di ogni parte è in [REGISTRO.md](REGISTRO.md).
 
 | Cartella | Che cosa è cambiato |
 | --- | --- |
