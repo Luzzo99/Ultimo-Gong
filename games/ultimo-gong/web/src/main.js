@@ -684,9 +684,11 @@ export class App {
     if (unwanted()) return;
     this.loading = false; this.strode = 0; this.ui.clear(); this.mode = 'intro'; this.last = performance.now(); S.audience(1); S.target = 0.4; S.cheer(1);
     this.hands(me.south); this.hud.fight(net?.tag || me.name.split(' ')[0], f.nick, this.bout.match.rounds, me.south, c && c.rule, c && c.of > 1 ? T.map.round(c.step, c.of) : '', this.bout.match.p.finish ? [COST, FINISH.cost] : []); this.hud.root.classList.toggle('aided', this.bout.match.boosts > 0); this.hud.act.aid = () => this.aid(); this.hud.act.gaze = (q, from, end) => this.gaze(q, from, end); if (back) return this.taken(); this.hud.root.hidden = true; $('top').hidden = true;
-    this.bout.intro(() => { this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); if (net) this.friend.ready(); }, this.grand); if (net?.late && net.match.phase !== 'ready') this.bout.t = 7; // he comes back to a fight that is going on: no show, the other one is waiting
+    this.bout.intro(() => this.rung(net), this.grand); if (net?.late && net.match.phase !== 'ready') this.bout.t = 7; // he comes back to a fight that is going on: no show, the other one is waiting
     if (!this.grand) this.announce('p'); this.input.enable(true);
   }
+  /** The first bell: the two of them have come in. A fight can be over before it (the other phone has gone while they were walking in): then the page of the result stays, and nobody fights under it. */
+  rung(net) { if (this.over) return; this.hud.root.hidden = false; $('top').hidden = false; this.mode = 'fight'; this.input.enable(true); this.bout.fight(); if (net) this.friend.ready(); }
   dropBout() { if (this.bout) { this.bout.dispose(); this.bout = null; } this.input.raw = null; }
   /** Back in the hall, from the ring. */
   toHall(page = 'home') { this.world = null; $('top').hidden = false; this.sound.audience(0); this.sound.muffle(false); this.input.enable(false); this.hud.clear(); this.lobby.player(this.career.player()); this.hall(page); }
