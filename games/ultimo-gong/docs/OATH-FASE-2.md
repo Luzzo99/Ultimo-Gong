@@ -1,5 +1,7 @@
 # OATH OF THE RING – Fase 2: statistiche, categorie e crescita
 
+> Questo è il rapporto di quella fase com'era alla consegna: i pugili erano 48. Oggi sono 62, e la tabella delle categorie conta quelli di allora.
+
 ![Scheda del pugile nel tuo angolo, combinazione firma, palestra, risultato con esperienza](img/oath-fase2.jpg)
 
 ## Che cosa c'è adesso

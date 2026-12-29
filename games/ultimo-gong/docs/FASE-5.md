@@ -47,9 +47,10 @@ di te. Le abitudini di ognuno sono scritte anche nella sua scheda, sotto «Come 
 
 ## Sulla mappa
 
-Ci sono 25 sfide nuove: 21 pugili facoltativi nelle sette zone e 4 campioni di categoria nella zona del mondo. Non
-servono per andare avanti. Chi li batte guadagna la borsa e una seduta di allenamento; come dopo ogni incontro vinto,
-la voce gira e gli avversari successivi si preparano di più.
+Ci sono 25 sfide nuove: 21 pugili nelle sette zone e 4 campioni di categoria nella zona del mondo. I 21 sono
+facoltativi: non servono per andare avanti. I quattro campioni servono solo dopo il titolo mondiale: battuti tutti, si apre il
+campione dei campioni, e con lui l'atto della leggenda ([fase 8](FASE-8.md)). Chi vince guadagna la borsa e una seduta di
+allenamento; come dopo ogni incontro vinto, la voce gira e gli avversari successivi si preparano di più.
 
 ## Le due pagine nuove, dalla palestra
 

@@ -17,7 +17,8 @@ Le pagine di Google sono fatte per uno schermo grande (CONTROLLA): se qualcosa n
 ## 1. Il file
 
 Entra in GitHub con il tuo account e apri la pagina **Releases** del progetto. Nella bozza (**Draft**) «OATH per Android, copia di prova» scarica `OATH-prova-….apk`. La vede solo chi può scrivere nel progetto.
-Serve proprio quella: nella copia per il negozio la prova automatica non c'è.
+Serve proprio quella: nella copia per il negozio la prova automatica non c'è. Guarda anche le sette lettere nel nome del file: la prova automatica c'è dalla copia `3dfcbfc` in poi. In quella
+prima, `OATH-prova-64d7d48.apk`, manca: se nella pagina trovi ancora quella, scrivicelo e la rifacciamo noi.
 
 ## 2. Il progetto, una volta sola
 
@@ -79,7 +80,7 @@ Mentre il gioco corre Google registra anche il video, e questo può togliergli q
 ## Se una pagina è diversa da come è scritto qui
 
 - I nomi cambiano spesso, e la tua pagina può essere in italiano. Se non trovi una cosa, mandaci una fotografia dello schermo e si va avanti insieme. L'unica regola: non premere niente che parli di pagare.
-- **Dice che l'app non ha nessun «game loop»**: è il file sbagliato. Serve `OATH-prova-….apk`.
+- **Dice che l'app non ha nessun «game loop»**: è il file sbagliato, oppure una copia troppo vecchia. Serve `OATH-prova-….apk`, come dice il punto 1.
 - **Dice che la quota è finita**: per oggi le prove gratuite sono finite. Riprova domani.
 - **La prova dura pochi secondi e scrive che la pagina web di sistema è troppo vecchia**: scegli un telefono con un Android più nuovo.
 - **La prova risulta fallita o interrotta**: mandaci lo stesso il file e il registro. Quello che ha misurato fino a quel momento c'è.

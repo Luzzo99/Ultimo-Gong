@@ -204,7 +204,7 @@ L'ordine conta: ogni passo ha bisogno di quello prima. Il primo costa 25 dollari
 10. **Scheda del negozio.** I testi, in italiano e in inglese, sono in `store/play/it` e `store/play/en`: le righe tra parentesi quadre vanno decise prima di incollarli. Icona: `store/play/img/icon-512.png`. Schermate e immagine in evidenza: `node tools/store_shots.mjs store/play/img`, sulla versione che carichi. Da aprile 2027 può servire anche qualche schermata di un pieghevole: controlla nella console.
 11. **AdMob.** Collega l'app alla scheda del negozio, prepara il messaggio per il consenso in **Privacy e messaggi** (Europa e Regno Unito) e pubblica `app-ads.txt` sul sito indicato nella scheda.
 12. **Test chiuso.** Con un account personale nuovo servono almeno 12 persone iscritte per 14 giorni di fila: invitane qualcuna in più.
-13. **Produzione.** Chiedi l'accesso, poi pubblica un po' alla volta: 10%, 50%, tutti.
+13. **Produzione.** Chiedi l'accesso, poi pubblica. La prima volta l'app esce subito per tutti, nei paesi che scegli: pubblicare un po' alla volta (10%, 50%, tutti) si può solo dagli aggiornamenti in poi. **CONTROLLA** su `support.google.com/googleplay/android-developer/answer/6346149`.
 
 ## Com'è fatto
 

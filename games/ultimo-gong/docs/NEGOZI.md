@@ -1,10 +1,11 @@
 # Negozi, pubblicità e server: che cosa devi creare tu
 
-Scritto il 27 dicembre 2026. È l'elenco completo, in ordine, di quello che nessuno può fare al posto tuo: conti, contratti, chiavi, prezzi,
+Scritto il 27 dicembre 2026, aggiornato il 29. È l'elenco completo, in ordine, di quello che nessuno può fare al posto tuo: conti, contratti, chiavi, prezzi,
 dichiarazioni. Per ogni cosa c'è scritto dove va nel progetto e se è segreta.
 
-**Come stanno le cose oggi.** Il codice è pronto e spento. Non è mai stato provato con Apple, con Google o con AdMob, e nessuna delle due
-app è mai stata aperta su un telefono vero. Tutto è stato provato con negozi finti (vedi in fondo). Finché i dati qui sotto mancano, il gioco non mostra
+**Come stanno le cose oggi.** Il codice è pronto e spento, ed è stato provato solo in finto: gli annunci di prova di Google su un telefono Android simulato, il
+negozio finto di Apple su un iPhone simulato, gli altri acquisti con negozi fatti da noi. Con i conti veri mai, e nessuna delle due app è mai stata aperta su un
+telefono vero: com'è andata ogni prova è nel [rapporto finale](RAPPORTO-FINALE.md), capitoli 13, 14 e 20. Finché i dati qui sotto mancano, il gioco non mostra
 pubblicità e non vende niente.
 
 In ogni momento, dalla cartella del gioco, questo comando dice che cosa manca ancora e in quale file va:
@@ -297,21 +298,24 @@ legge, prima di vendere fuori dall'Italia.** Le strade sono due:
 
 ### Privacy dell'app (App Store Connect)
 
-Prima di rispondere, in Xcode: **Product > Archive**, poi **Generate Privacy Report**, che somma anche le librerie di Google. Un primo elenco lo daranno le macchine di GitHub: dalla prossima volta
-che costruiscono l'app scrivono negli avvisi della prova che cosa dichiara sulla privacy ogni pacchetto finito dentro. Viene dalla versione di prova dell'app: non sostituisce il rapporto di Xcode.
+Prima di rispondere, in Xcode: **Product > Archive**, poi **Generate Privacy Report**, che somma anche le librerie di Google. Un primo elenco c'è già: ogni volta che costruiscono l'app per iPhone le macchine di
+GitHub scrivono, negli avvisi della prova, che cosa dichiara sulla privacy ogni pacchetto finito dentro. Il 29 dicembre la libreria degli annunci di Google dichiarava come collegati a chi gioca la posizione
+approssimativa, i dati pubblicitari, l'ID del dispositivo (l'unico per il tracciamento) e l'interazione con il prodotto; come non collegati la diagnostica, le prestazioni e gli errori. Viene dalla versione di prova
+dell'app: non sostituisce il rapporto di Xcode.
 
 | Dato | A che serve | Collegato a chi gioca | Tracciamento |
 | --- | --- | --- | --- |
 | ID utente (il codice del profilo online; arriva anche a Google insieme a un video premiato, per confermarlo) | far funzionare l'app | sì | no |
 | Cronologia degli acquisti | far funzionare l'app; statistiche, solo dopo il sì (che cosa è stato comprato e a che prezzo) | sì | no |
 | Contenuti di gioco (Coins, gemme, Monete comprate e portate in carriera, oggetti, allenamenti) | far funzionare l'app | sì | no |
-| Interazione con il prodotto (pagine aperte, incontri e allenamenti finiti, Monete, Coins e gemme usati, video guardati, negozio aperto, offerte viste, acquisti iniziati e come finiscono, obiettivi, mosse imparate, esito di una sfida, a che punto è la carriera, se la pubblicità è stata tolta) | statistiche, solo dopo il sì; pubblicità | no | no |
+| Interazione con il prodotto (pagine aperte, incontri e allenamenti finiti, Monete, Coins e gemme usati, video guardati, negozio aperto, offerte viste, acquisti iniziati e come finiscono, obiettivi, mosse imparate, esito di una sfida, a che punto è la carriera, se la pubblicità è stata tolta) | statistiche, solo dopo il sì; pubblicità | sì, per gli annunci | no |
 | ID del dispositivo | pubblicità di altri, statistiche | sì | **sì**, se pubblichi il messaggio IDFA |
 | Dati pubblicitari | pubblicità di altri | sì | **sì**, come sopra |
 | Posizione approssimativa | la ricava Google dall'indirizzo di rete, per gli annunci e, dopo il sì, per le statistiche (**CONTROLLA** su `support.google.com/analytics/answer/11582702`) | sì | come sopra |
-| Diagnostica | la raccoglie la libreria degli annunci | no | no |
+| Diagnostica, prestazioni, errori | li raccoglie la libreria degli annunci | no | no |
 
-Il file `ios/UltimoGong/PrivacyInfo.xcprivacy` deve dire le stesse cose di questa tabella: se cambia una, cambia l'altro.
+Il file `ios/UltimoGong/PrivacyInfo.xcprivacy` dice solo quello che raccoglie il nostro codice: le prime quattro righe, e dell'interazione con il prodotto soltanto le statistiche, che non sono collegate a chi gioca.
+Se cambia una di quelle righe, cambia anche il file. Quello che raccoglie la libreria degli annunci lo dichiara lei, e il rapporto di Xcode somma tutto.
 
 Se scegli di **non** pubblicare il messaggio IDFA, il tracciamento è «no» in tutte le righe, e in `ios/UltimoGong/PrivacyInfo.xcprivacy` non cambia niente. Se lo pubblichi, controlla con il rapporto
 di Xcode se quel file va aggiornato.
@@ -356,7 +360,7 @@ quando è approvata rimetti `"0"` e pubblica di nuovo.
 - La fascia di età su App Store (sopra).
 - Se pubblicare il messaggio IDFA: più guadagno dagli annunci, una domanda in più e il tracciamento da dichiarare.
 - A che età si può dire di sì da soli, e quindi in quali paesi uscire per primi (passo 10).
-- **Se si può correggere l'età.** Il gioco la chiede una volta sola: chi tocca «Meno di 14» per sbaglio resta senza acquisti. Proposta: poterla correggere da «Privacy e dati». È una modifica al gioco e va chiesta.
+- **Se si può correggere l'età.** Il gioco la chiede una volta sola: chi tocca «Meno di 14» per sbaglio resta senza video e senza acquisti. Proposta: poterla correggere da «Privacy e dati». È una modifica al gioco e va chiesta.
 - **Con che base legale mostrare annunci non personalizzati a chi ha detto no.** Lo dice l'avvocato.
 - Quando mostrare l'annuncio dopo un incontro. Oggi compare solo quando chi gioca lascia la pagina del risultato per tornare indietro, e mai prima di un altro incontro.
 - L'offerta della settimana, che è solo in Monete e in gemme: ha una scadenza e in Europa può alzare la fascia di età.
