@@ -57,7 +57,8 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   «Effetti» o «Ambiente» sente subito un esempio, tranne quando l'incontro è in pausa, perché lì il suono è fermo. I suoni di prima sono
   identici. Provato con prove automatiche, in Chromium e nel motore di Safari su Linux: pagina nascosta, pubblicità, telefonata finta,
   primo tocco. **Nessuno li ha ancora ascoltati**, e su un iPhone vero non sono stati provati: volumi e timbri vanno giudicati a
-  orecchio.
+  orecchio. Per farlo senza giocare c'è un filmato con tutti i suoni, uno dopo l'altro e numerati, ognuno con il volume che ha nel gioco:
+  lo fa `node tools/listen.mjs`.
 - **L'incontro della carriera: potenziamenti, rialzata, ripresa**:
   - Potenziamenti in carriera: due al massimo in un incontro, all’angolo oppure dal segno in alto a sinistra (due tocchi, il primo dice che
     cosa dà e quanto costa). Il segno è fuori dalla zona dei pugni: provato a dieci misure di schermo. Un dito che parte dal segno e si muove
