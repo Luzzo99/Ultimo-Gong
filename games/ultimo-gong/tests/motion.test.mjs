@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { body, shadow } from './shadow.mjs';
+import { hands } from './bots.mjs';
 const { Animator } = await import('../web/src/anim.js');
 const { newPair, watch } = await import('../web/src/pair.js');
 const { DODGE, headPath } = await import('../web/src/moves.js');
@@ -43,6 +44,15 @@ test('the fist is on the target when the blow lands', () => {
     let far = 9; const R = shadow({ foe: 'bullone', seconds: 1.4, quiet: true, play: (m, t, i) => { m.f.guardOn = false; if (i === 30) m.punch(type, side); }, each: (i, a, b) => { const an = a.wasAct; if (an && an.k === 'punch' && Math.abs(an.t - an.hit) < 0.03) far = Math.min(far, a.rig.anchor['fist' + side].distanceTo(type === 'body' ? b.rig.anchor.body : b.rig.anchor.head)); } });
     assert.ok(R && far < 0.24, `${type} ${side}: ${(far * 100).toFixed(0)} cm from the target`);
   }
+});
+
+test('a blow that has landed is drawn on him, wherever he has gone in the meantime, and a hook that has missed him is not: an average player against the nine of the home division', () => {
+  const hit = [], air = [], his = (e) => (e.ev === 'hit' ? e.by === 'f' : e.type === 'hook' && (e.ev === 'slip' ? e.who === 'p' : e.ev === 'whiff' && e.who === 'f'));
+  for (const { id: foe } of FOES) for (const seed of [15, 16]) { let H = null, open = [];
+    shadow({ foe, seed, south: seed === 16, seconds: 36, play: (m) => { if (!H) { H = hands(m, { skill: 'average', seed }); const all = m.drain.bind(m); m.drain = () => { const E = all(); H.hear(E); for (const e of E) if (his(e)) open.push({ e, n: 0, d: 9 }); return E; }; } H.act(); },
+      each: (i, a, b) => { for (const o of open) { o.d = Math.min(o.d, b.rig.anchor['fist' + o.e.side].distanceTo(o.e.body ? a.rig.anchor.body : a.rig.anchor.head)); if (++o.n === 3) (o.e.ev === 'hit' ? hit : air).push(o.d); } open = open.filter((o) => o.n < 3); } }); }
+  const far = hit.filter((d) => d > 0.40), on = air.filter((d) => d < 0.145); assert.ok(hit.length > 90 && air.length > 20, `${hit.length} blows, ${air.length} hooks that miss`);
+  assert.ok(far.length < hit.length * 0.04, `${far.length} blows of ${hit.length} are drawn more than 40 cm away from him, the worst ${(Math.max(...hit) * 100).toFixed(0)} cm`); assert.ok(on.length < air.length * 0.2, `${on.length} of the ${air.length} hooks that miss are drawn on his face`);
 });
 
 /** One hook at a boxer who stands there with his hands low: what is seen from the wind-up to the end, in the frame of the one who punches (across, up). */
