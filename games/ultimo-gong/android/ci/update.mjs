@@ -37,6 +37,14 @@ const adb = (args, { seconds = 60, input = '', raw = false } = {}) => new Promis
   p.on('close', (code) => { clearTimeout(t); const b = Buffer.concat(out); ok({ code, out: raw ? b : b.toString('utf8').replaceAll('\r', ''), err: err.trim() }); });
 });
 const sh = async (line, o) => (await adb(['shell', line], o)).out;
+/** Puts an app on the phone, or says what the phone has said. One that has just awoken may take a package and never say yes or no (it has happened, for five minutes): it is asked again, three times in all, with more patience each time, and never beyond the time of the whole test. over: on top of what is there. */
+export async function put(file, over = false, ask = adb) {
+  for (const most of [120, 180, 300]) {
+    const seconds = end ? Math.round(Math.max(20, Math.min(most, (end - Date.now()) / 1000))) : most, { out, err } = await ask(['install', ...(over || most > 120 ? ['-r'] : []), '-t', file], { seconds }), said = `${out} ${err}`.trim(), ok = /Success/.test(said); if (ok || /Failure \[/.test(said)) return { ok, said };
+    const no = `${said} after ${seconds} s it had said neither yes nor no`.trim(); if (most === 300 || (end && Date.now() > end)) return { ok, said: no };
+    console.log(`::warning::The update: ${file.split('/').at(-1)} is not on the phone yet, ${no}. Once more`); await ask(['wait-for-device']); for (const t = Date.now(); since(t) < 60 && !(await ask(['shell', 'pm path android'])).out.includes('package:');) await nap(2000);
+  }
+}
 let pack = '', page = null, port = 0, of = '';
 const inside = (line, o) => sh(`run-as ${pack} ${line}`, o); // with the hands of the app: only a copy to try lets in
 /** The career as the app has written it on the disk, word for word. */
@@ -94,7 +102,7 @@ async function story(older, newer) {
   for (const l of ['settings put secure immersive_mode_confirmations confirmed', 'svc power stayon true', `pm uninstall ${pack}`]) await sh(l); heart = await system();
 
   // ---- before: the older one, and a first day in it
-  let put = await adb(['install', '-t', older], { seconds: 300 }); if (!put.out.includes('Success')) stop('la versione vecchia non si installa', `${put.out} ${put.err}`); const first = await about();
+  let given = await put(older); if (!given.ok) stop('la versione vecchia non si installa', given.said); const first = await about();
   // The light picture, that on a phone without a graphics card is the only one that can be waited for: as if he had chosen it already. There is no boxer in here: everything else is played.
   await sh(`run-as ${pack} sh -c 'mkdir -p files && cat > files/career.json'`, { input: '{"v":3,"set":{"quality":1}}' });
   const slow1 = await open('la versione vecchia non arriva al titolo', 'the older app'), env = await tell(() => gong.env().version); if (env !== WAS) stop('la versione vecchia non mostra le sue pagine', `the older app shows the page ${env}, and in its package there is ${WAS}`);
@@ -122,8 +130,8 @@ async function story(older, newer) {
   const mind = await save(), told = await age(), kept = await drawers(), before = await aside('la versione vecchia non salva', (x) => lost(mind, x).length === 0); fs.writeFileSync(`${OUT}/prima.json`, before.text); note('prima', person(before.s, told)); page.close();
 
   // ---- the update
-  put = await adb(['install', '-r', '-t', newer], { seconds: 300 });
-  if (!put.out.includes('Success')) stop(/UPDATE_INCOMPATIBLE|signatures/i.test(put.out + put.err) ? 'il telefono rifiuta la nuova sopra la vecchia: non hanno la stessa chiave' : 'la versione nuova non si installa sopra la vecchia', `${put.out} ${put.err}`);
+  given = await put(newer, true);
+  if (!given.ok) stop(/UPDATE_INCOMPATIBLE|signatures/i.test(given.said) ? 'il telefono rifiuta la nuova sopra la vecchia: non hanno la stessa chiave' : 'la versione nuova non si installa sopra la vecchia', given.said);
   const then = await about(); if (first.first && then.last) fact('messa sopra, senza togliere l\'altra', 'non è stata messa sopra: per il telefono è un\'altra installazione', then.first === first.first && then.last > first.last, `installata ${then.first}, aggiornata ${then.last}`); else note('messa sopra, senza togliere l\'altra', 'questo telefono non dice le date'); note('numero di versione', `${first.version} e poi ${then.version}`);
   fact('il file della carriera non è stato toccato', 'il file della carriera non è più quello', (await disk()) === before.text);
 

@@ -17,7 +17,7 @@ if [ "$left" = packages ]; then
   [ $shop -ge 2 ] || no "The two packages without the test (the one of the shop, and its double to be opened) are not both there: $shop"; exit $bad
 fi
 
-out=out; log=$out/loop-logcat.txt; seconds=30; patience=$((left - 420)); [ $patience -le 1500 ] || patience=1500; mkdir -p "$out/pictures"; tail=; shots=0
+out=out; log=$out/loop-logcat.txt; seconds=30; mkdir -p "$out/pictures"; tail=; shots=0
 on() { timeout 60 adb shell "$@" 2> /dev/null | tr -d '\r'; }
 inside() { on run-as "$pack" "$@"; } # with the hands of the app: only the copy to try lets in
 put() { timeout 30 adb shell "run-as $pack sh -c 'mkdir -p ${1%/*} && cat > $1'"; }
@@ -32,6 +32,8 @@ fail() { echo "::error::The game loop $*"; shot 39-prova-errore; note "la prova 
 start() { local n=$1; shift; on am start -a $call -t application/javascript -p "$pack" --ei scenario "$n" "$@"; }
 ordinary() { on am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$pack/oath.ring.MainActivity" > /dev/null; }
 wait_for() { local end=$((SECONDS + $1)); until eval "$2"; do [ $SECONDS -lt $end ] || return 1; sleep 1; done; } # wait_for SECONDS TEST
+# A phone that has just awoken may take a package and never say yes or no (it has happened, for five minutes): it is asked again, three times in all, with more patience each time. give PACKAGE WHAT-IT-SAID
+give() { local s; for s in 120 180 300; do timeout $s adb install -r -t "$1" > "$2" 2>&1; grep -qE 'Success|Failure \[' "$2" && break; echo "after $s s it had said neither yes nor no" >> "$2"; [ $s = 300 ] || { echo "::warning::The game loop: the copy to try is not on the phone yet, $(tail -1 "$2"). Once more"; timeout 60 adb wait-for-device; wait_for 60 'on pm path android | grep -q package:'; }; done; grep -q Success "$2"; }
 over() { inside cat files/loop.txt | grep -q '"over":true'; }
 aside() { inside ls no_backup | grep -q '^loop-'; }
 
@@ -42,7 +44,7 @@ own() { echo "$(inside cat files/career.json | md5sum | cut -c1-8) $(inside cat 
 mark() { [ "$(inside cat app_webview/casa.txt)" = casa ]; }
 
 apk=$(find app/build -name '*-debug.apk' | head -1); [ -n "$apk" ] || { echo "::error::The copy to try is not there: ./gradlew assembleDebug"; exit 1; }
-pack=$("$aapt" dump packagename "$apk"); timeout 300 adb install -r -t "$apk" > "$out/loop-install.txt" 2>&1 || { echo "::error::The copy to try could not be put on the phone: $(tail -1 "$out/loop-install.txt")"; exit 1; }
+pack=$("$aapt" dump packagename "$apk"); give "$apk" "$out/loop-install.txt" || { echo "::error::The copy to try could not be put on the phone: $(tail -2 "$out/loop-install.txt" | tr '\n' ' ')"; exit 1; }
 heart=$(on pidof system_server); on settings put secure immersive_mode_confirmations confirmed # or the notice of Android about the full screen lies over the pictures
 adb logcat -c; adb logcat -v time > "$log" 2> /dev/null & tail=$!; trap 'kill $tail 2> /dev/null' EXIT
 settle; before=$(own); [ "$(inside cat files/career.json)" = "$career" ] && mark || fail "could not even begin: nothing can be written inside the app"
@@ -55,7 +57,7 @@ ordinary; wait_for 120 '! aside' || fail "was cut in the middle, and after an or
 note "fermata a metà" "al primo avvio normale carriera, chiavi e memoria della pagina sono tornate al loro posto"
 
 # ---- to the end ---------------------------------------------------------------------------------------------
-settle; inside rm -f files/loop.txt; from=$SECONDS; start 1 --ei seconds $seconds --ei patience $patience -d "file:///data/user/0/$pack/files/loop.txt"
+patience=$((left - SECONDS - 300)); [ $patience -le 1500 ] || patience=1500; settle; inside rm -f files/loop.txt; from=$SECONDS; start 1 --ei seconds $seconds --ei patience $patience -d "file:///data/user/0/$pack/files/loop.txt"
 until over; do
   [ $((SECONDS - from)) -lt $((patience + 90)) ] || fail "is not over after $((SECONDS - from)) s. What it wrote:%0A$(said Oath)"
   if [ $shots = 0 ] && grep -qa 'loop: menu after' "$log"; then shot 31-prova-menu; shots=1; elif [ $shots = 1 ] && grep -qa 'loop: the bell' "$log"; then sleep 6; shot 32-prova-incontro; shots=2; elif [ $shots = 2 ]; then sleep 8; shot 33-prova-incontro; shots=3; fi

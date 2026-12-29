@@ -1,9 +1,11 @@
 // An update really done, with the career in it (android/ci/update.mjs), for what needs no phone: whatever is missing is seen, the pages still have every button that the script presses, and the older app stays apart from the others. The update itself is done on a phone that is not there, by .github/workflows/oath-android.yml. Run: node --test tests/update.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import './three.mjs';
-import { lost, NAME, night, ORIGIN, person, SHORTS } from '../android/ci/update.mjs';
+import { lost, NAME, night, ORIGIN, person, put, SHORTS } from '../android/ci/update.mjs';
 import { Page } from '../android/ci/page.mjs';
 import { Career, item, VERSION } from '../web/src/career.js';
 import { FOES } from '../web/src/roster.js';
@@ -62,6 +64,17 @@ test('the page of the game is found among those of the advertisements, asked and
   await assert.rejects(p.ask(() => { throw new TypeError('no gong'); }), /^Error: in the page: TypeError: no gong$/); await assert.rejects(p.send('No.such'), /No\.such: not there/); await assert.rejects(p.send('Runtime.evaluate', { expression: 'silence' }, 0.05), /no answer in 0\.05 s/); assert.equal(wires.length, 1);
   await p.touch(0.25, 0.5); assert.deepEqual(seen.slice(-4), [['Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 100, y: 400 }] }], ['Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }], 'answered', 'answered'], 'the finger is lifted without waiting for a slow page: it would be a finger held down');
   const lost = p.send('Runtime.evaluate', { expression: 'silence' }); await new Promise((r) => setTimeout(r, 5)); wires[0].close(); await assert.rejects(lost, /the page has gone/); assert.equal(await p.ask(() => 3), 3); assert.equal(wires.length, 2); p.close(); up = false; await assert.rejects(p.ask(() => 1), /not there yet \(2 others\)/);
+});
+
+test('a phone that takes a package and never answers is asked again, one that says no is not', async (t) => {
+  t.mock.method(console, 'log', () => {}); const phone = (...answers) => { const calls = [], ask = async ([a, ...b], o) => { calls.push([a, ...b].join(' ') + (o ? ` (${o.seconds})` : '')); return { out: a === 'install' ? answers.shift() : a === 'shell' ? 'package:/system/framework/framework-res.apk\n' : '', err: '' }; }; return { calls, ask }; }, wait = ['wait-for-device', 'shell pm path android'];
+  const deaf = phone('', 'Performing Streamed Install\nSuccess\n'); assert.equal((await put('x.apk', false, deaf.ask)).ok, true); assert.deepEqual(deaf.calls, ['install -t x.apk (120)', ...wait, 'install -r -t x.apk (180)'], 'the first time it may have gone in after all: so on top of it');
+  const mute = phone('', '', 'Performing Streamed Install\n'), no = await put('x.apk', true, mute.ask); assert.equal(no.ok, false); assert.match(no.said, /^Performing Streamed Install after 300 s/); assert.deepEqual(mute.calls, ['install -r -t x.apk (120)', ...wait, 'install -r -t x.apk (180)', ...wait, 'install -r -t x.apk (300)']);
+  const key = phone('Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: x]\n'); assert.deepEqual(await put('x.apk', true, key.ask), { ok: false, said: 'Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: x]' }); assert.equal(key.calls.length, 1); assert.ok(!/adb\(\['install'/.test(story), 'nobody goes round it');
+  // The other test of its own phone does the same, by the hand of bash.
+  const loop = text('../android/ci/loop.sh'), give = loop.match(/^give\(\) \{.*\}$/m)[0], dir = fs.mkdtempSync(`${os.tmpdir()}/give-`); t.after(() => fs.rmSync(dir, { recursive: true, force: true })); assert.equal(loop.split('adb install').length, 2, 'nor round this');
+  const bash = (...answers) => { fs.rmSync(`${dir}/calls`, { force: true }); const r = spawnSync('bash', ['-c', `says=("$@"); n=0; timeout() { echo "$*" >> "$D/calls"; shift; "$@"; }; adb() { [ "$1" != install ] || printf %s "\${says[n++]}"; }; wait_for() { :; }\n${give}\ngive x.apk "$D/said" > /dev/null; echo $?`, 'give', ...answers], { env: { PATH: process.env.PATH, D: dir }, encoding: 'utf8' }); return [r.stdout.trim(), fs.readFileSync(`${dir}/calls`, 'utf8').trim().split('\n').filter((l) => / install /.test(l)).map((l) => +l.split(' ')[0]), fs.readFileSync(`${dir}/said`, 'utf8').trim()]; };
+  assert.deepEqual(bash('Success\n'), ['0', [120], 'Success']); assert.deepEqual(bash('', 'Success\n'), ['0', [120, 180], 'Success']); assert.deepEqual(bash('Failure [INSTALL_FAILED_X]\n', 'Success\n'), ['1', [120], 'Failure [INSTALL_FAILED_X]']); assert.deepEqual(bash('', '', ''), ['1', [120, 180, 300], 'after 300 s it had said neither yes nor no']);
 });
 
 test('the older app is of a commit named whole, in one place, and nobody can take its package for another', () => {
