@@ -234,8 +234,8 @@ final class Rehearsal {
             },
             // Held, see GameViewController.light: the card has done with the last picture, and for a second no other has come. And let go: it draws again. A page that gets another shape in the meantime may draw it by itself, without waiting for a beat: that is the first picture of the turn.
             still: () => {
-              const gl = G().stage.r.getContext(), now = performance.now(); if (S.k !== n) Object.assign(S, { k: n, t: now, last: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), tell: () => [] });
-              if (S.last && gl.clientWaitSync(S.last, gl.SYNC_FLUSH_COMMANDS_BIT, 0) === gl.TIMEOUT_EXPIRED) { S.t = now; return 'the last picture is still being drawn'; } if (now - S.t < 1000) return 'it has to stay so'; kept = { was: last || facts(G().stage.aspect), drawn: [] }; return '';
+              const gl = G().stage.r.getContext(), now = performance.now(); kept ??= { was: last || facts(G().stage.aspect) }; if (S.k !== n) Object.assign(S, { k: n, t: now, last: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), tell: () => [] });
+              if (S.last && gl.clientWaitSync(S.last, gl.SYNC_FLUSH_COMMANDS_BIT, 0) === gl.TIMEOUT_EXPIRED) { S.t = now; return 'the last picture is still being drawn'; } if (now - S.t < 1000) return 'it has to stay so'; kept.drawn = []; return '';
             },
             go: () => { S.tell = () => []; return n - S.from < 2 ? 'no picture yet' : ''; },
             lying: turned(true), standing: turned(false),
