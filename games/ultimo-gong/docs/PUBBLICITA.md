@@ -46,7 +46,11 @@ Stanno nella pagina del gioco (`web/src/ads.js`), non nelle app: valgono allo st
 
 Una volta sola, dopo il primo incontro o aprendo il negozio: l'età, poi la finestra di Google per il consenso, poi le
 statistiche. Solo dopo parte la rete degli annunci. Sotto i 14 anni: niente pubblicità, niente statistiche, niente
-acquisti con soldi veri. In Impostazioni la pagina **Privacy e dati** permette di cambiare idea, leggere l'informativa e
+acquisti con soldi veri. Da 14 a 17 anni l'app dice a Google che è un adolescente: gli annunci restano, ma non sono scelti in
+base a lui, qualunque cosa abbia risposto alla finestra. Se in quel momento la rete non c'è, o Google non risponde, la sua
+finestra arriva quando la rete torna: sopra la pagina principale, mai durante un incontro. Fino ad allora niente annunci.
+
+In Impostazioni la pagina **Privacy e dati** permette di cambiare idea, leggere l'informativa e
 le condizioni, ripristinare gli acquisti, copiare i propri dati e cancellare il profilo online. Le parole di informativa
 e condizioni stanno in `web/src/legal.js`; `node tools/make_legal.mjs` ne fa le pagine per il sito in `server/legale/`. Sono
 una bozza: va riletta da un legale.
