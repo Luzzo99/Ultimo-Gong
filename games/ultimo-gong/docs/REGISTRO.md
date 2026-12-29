@@ -252,7 +252,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   euro), e sbagliava la prova: a 390x844, 844x390 e 768x1024 i suoi 25 minuti non sono bastati; a 360x640 e a 568x320, su un computer lento, un tocco su una casella e uno su un prezzo non sono
   stati presi; una volta il browser non si è installato. Un difetto del gioco c'era: a 568x320 le righe del menu erano alte 35 punti, e adesso sono 44. Il tempo se ne andava a disegnare senza sosta la scena
   dietro le pagine: adesso sta ferma. Ogni misura ha una macchina e 45 minuti, un prezzo si tocca finché la sua domanda è lì, ed è rosso anche quello che è coperto o troppo piccolo per un dito. Al nostro computer
-  così è tutto verde a 390x844, 568x320 e 320x568, in tre minuti a misura; **su GitHub il giro nuovo non c'è ancora stato.**
+  così è tutto verde a tutte e sei le misure, come iPhone e come Android, in tre minuti l'una (cinque la più lunga); **su GitHub il giro nuovo non c'è ancora stato.**
 - **L'app per iPhone su un telefono simulato**, il 29 dicembre (`3dfcbfc`), su un Mac di GitHub senza scheda grafica. Riusciti: la costruzione, le licenze, le prove dell'app, il negozio finto di Apple, il telefono
   girato, e un incontro giocato davvero per dieci secondi (20 pugni tirati, 10 arrivati). La H del titolo non è più tagliata. La copia per il negozio, con numeri inventati, pesa 23 MB e si è aperta. Falliti due controlli su
   quattro, e sbagliavano loro: il Mac intanto filmava lo schermo per conto suo, e per una fotografia non trovava il tempo; tornando da un'altra app il gioco si era riaperto da solo, come deve, e la prova aspettava la pagina di
