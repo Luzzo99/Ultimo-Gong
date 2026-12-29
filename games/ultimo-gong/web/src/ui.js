@@ -54,7 +54,7 @@ export class Ui {
     for (const g of this.host.querySelectorAll(':scope > .gone')) g.remove();
     this.host.classList.toggle('calm', !!this.app.set.calm); if (!same && was) { // pages.css says how the two of them move; what has been touched goes with the hand
       if (this.by && this.root.contains(this.by)) this.by.classList.add('hit');
-      const old = this.root, rolls = [...old.querySelectorAll('.scroll, .lane')].map((e) => [e, e.scrollTop, e.scrollLeft]); old.inert = true; old.setAttribute('aria-hidden', 'true'); old.classList.add('gone'); this.root = this.layer();
+      const old = this.root, rolls = [...old.querySelectorAll('.scroll, .lane')].map((e) => [e, e.scrollTop, e.scrollLeft]); if (old.contains(document.activeElement)) document.activeElement.blur(); old.inert = true; old.setAttribute('aria-hidden', 'true'); old.classList.add('gone'); this.root = this.layer();
       if (this.app.set.calm) old.remove(); else { for (const e of old.children) { e.classList.remove('enter'); e.classList.add('leave'); } for (const [e, y, x] of rolls) { e.scrollTop = y; e.scrollLeft = x; } setTimeout(() => old.remove(), 430); }
     }
     const page = t.content.firstElementChild; if (page && !same) page.classList.add('enter'); if (same && keep?.parentNode === this.root) { for (const e of [...this.root.children]) if (e !== keep) e.remove(); this.root.prepend(t.content); } else this.root.replaceChildren(t.content); if (!same) this.host.dataset.page = next;

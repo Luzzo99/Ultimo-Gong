@@ -103,6 +103,7 @@ jobs:
       - name: The app of an older version, to be updated
         if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
         continue-on-error: true
+        timeout-minutes: 10
         run: bash ci/older.sh 2>&1 | tee "$RUNNER_TEMP/older.log"
 
       - name: Say what went wrong, and how big it is
@@ -182,7 +183,7 @@ jobs:
           - { api: 24, expect: notice }
           # The whole way: hello, WebGL 2, ten seconds of a fight, back, turned over, the page killed; then hot, short of power, small, large and with a notch. After it the app that comes out of the package of the shop: from cold, away and back, a storm of touches at random. It should take less than half an hour, and most of it goes to open the page three times: there is no graphics card.
           - { api: 36, expect: game }
-          # The same way on Android 14, in the middle of what people have, with the memory (in MB) of a cheap phone: whether the page of the game holds there, or the system takes it away, and whether it comes back. The shrunk app stays out of it, and the app goes to the owner without waiting for a good word from here: if it is red, it is to be looked at. If this is too little for Android itself, 3072.
+          # The same way on Android 14, in the middle of what people have, with as little memory (in MB) as there can be: whether the page of the game holds there, or the system takes it away, and whether it comes back. The emulator makes 2560 of them, the least that it gives to an Android 14. The shrunk app stays out of it, and the app goes to the owner without waiting for a good word from here: if it is red, it is to be looked at.
           - { api: 34, expect: game, memory: 2048 }
     steps:
       - uses: actions/checkout@v4
@@ -214,20 +215,21 @@ jobs:
       - name: Say how it went
         if: always()
         run: |
-          set +e
-          grep -hE "^There (was|were) [0-9]+ failure|^java.lang.AssertionError|^[0-9]+\) |Process crashed|^FAILURES" out/instrument.txt | head -12 | while IFS= read -r l; do echo "::error::API ${{ matrix.api }}: $(echo "$l" | cut -c1-900)"; done
-          # What the page, the app and the test have written, in one note.
-          l=$(grep -avE '^-----|TestRunner\([ 0-9]*\):[[:space:]]*(at |-----)' out/own.txt | tail -90 | cut -c7-420 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
-          echo "::notice title=API ${{ matrix.api }}, what the app wrote::$l"
+          set +e; clean() { iconv -c -f utf-8 -t utf-8 | sed 's/%/%25/g'; }; note() { clean | awk '{printf "%s%%0A", $0}'; }
+          # A phone before this one can have stopped or closed in the middle: what its test had said and seen until then counts too.
+          for d in log/stopped-*/out out; do
+            grep -hE "^There (was|were) [0-9]+ failure|^java.lang.AssertionError|^[0-9]+\) |(short|long)Msg=|^FAILURES" "$d/instrument.txt" 2> /dev/null | awk '!had[$0]++' | head -5 | while IFS= read -r l; do echo "::error::API ${{ matrix.api }}$([ "$d" = out ] || echo ', the phone before this one'): $(echo "$l" | cut -c1-900 | clean)"; done
+          done
+          # What the page, the app and the test have written, in one note. GitHub keeps the first 4096 letters of it, and whoever falls does it at the end: so only the last part goes there, and of a fall the lines that are ours. Before it, the web view of that phone.
+          echo "::notice title=API ${{ matrix.api }}%2C what the app wrote::$({ grep -m 1 'Current WebView package' out/webview.txt; awk '/^-----/ || /(TestRunner|AndroidRuntime)\([ 0-9]*\):[ \t]*(at |-----)/ && !/at oath\./ { next } 1' out/own.txt | tail -90 | cut -c7-420 | tail -c 3600 | sed '1{/^[0-9][0-9]:/!d}'; } | note)"
           { echo "### API ${{ matrix.api }}"; echo; echo '```'; grep -E "^OK|^Tests run|^[0-9]+\) |AssertionError" out/instrument.txt | cut -c1-300 | head -12; cat out/webview.txt; ls out/pictures; echo '```'; } >> "$GITHUB_STEP_SUMMARY" 2>&1
           # What was measured: on a phone that is not there. The same in the summary and in one note.
-          table() { echo; echo "| Che cosa | Quanto |"; echo "| --- | --- |"; sed 's/^/| /; s/$/ |/' "$1"; }; note() { sed 's/%/%25/g; s/ | /: /' "$1" | awk '{printf "%s%%0A", $0}'; }
+          table() { echo; echo "| Che cosa | Quanto |"; echo "| --- | --- |"; sed 's/^/| /; s/$/ |/' "$1"; }
           if [ -s out/numbers.txt ]; then
             { echo; echo "**Misure su un telefono finto (API ${{ matrix.api }}).** È un emulatore senza scheda grafica, su una macchina presa in prestito: servono a confrontare una prova con un'altra, non dicono come va un telefono vero."; table out/numbers.txt; } >> "$GITHUB_STEP_SUMMARY"
-            echo "::notice title=API ${{ matrix.api }}%2C measured on a pretended phone (an emulator without a graphics card)::$(note out/numbers.txt)"
+            echo "::notice title=API ${{ matrix.api }}%2C measured on a pretended phone (an emulator without a graphics card)::$(sed 's/ | /: /' out/numbers.txt | note)"
           fi
-          # A phone before this one, that stopped or closed in the middle: what it had seen until then counts too.
-          for f in log/stopped-*/out/numbers.txt; do [ -s "$f" ] && { { echo; echo "Prima di questo c'era un altro telefono finto, che si è fermato o chiuso a metà. Fino a lì:"; table "$f"; } >> "$GITHUB_STEP_SUMMARY"; echo "::notice title=API ${{ matrix.api }}%2C what the phone before this one had seen::$(note "$f")"; }; done
+          for f in log/stopped-*/out/numbers.txt; do [ -s "$f" ] && { { echo; echo "Prima di questo c'era un altro telefono finto, che si è fermato o chiuso a metà. Fino a lì:"; table "$f"; } >> "$GITHUB_STEP_SUMMARY"; echo "::notice title=API ${{ matrix.api }}%2C what the phone before this one had seen::$(sed 's/ | /: /' "$f" | note)"; }; done
           true # without a phone before this one the last question is answered no
 
       - uses: actions/upload-artifact@v4

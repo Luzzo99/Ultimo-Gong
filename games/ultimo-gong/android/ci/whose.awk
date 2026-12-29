@@ -3,18 +3,25 @@
 # Answers with one line, tabs between: none, app, phone or late; how many times; for how many seconds; why. late: the system is still writing about it; with now=1 nobody waits for it any more.
 # The pretended graphics card is the processor of the machine: when it stops, it stops for everybody who is drawing, and that says nothing of the app. It was the phone only if in the same moment programs of the phone stood still too:
 #   a frame of theirs of 4 s or more that ended within 3 s of the end of ours, the one in which the app was stuck when the system said that it did not answer;
-#   or a window of theirs of which the system said the same, not more than 15 s away.
+#   or a window of theirs of which the system said the same, not more than 15 s away, or while ours stood still.
+# Theirs can have begun later than ours, because whoever has nothing to draw is not seen to stand still (8 s in a real one); but not more than 10 s: then it was ours that had stopped, and the others behind it.
+# When a frame was wanted and when it was ready is in its line, by the clock of the phone that is on. The time in front is only the one at which the line was written: whoever is being asked by the system what its threads do writes it seconds later (7 in the run 52484551991, and the app was blamed for it). The two clocks are as far apart as in the line that came soonest.
 # And only if the app has answered again when it was over: whoever stops with the phone comes back with it. Android says «not responding» once, and of a window that stays stuck it says it no more: the next storm would fall on it without a word, and pass.
 # Each time needs a reason of its own. Whatever has none, or cannot be understood, is of the app.
 function far(a, b) { return a > b ? a - b : b - a }
-BEGIN { LONG = 4; NEAR = 3; AROUND = 15; base = pack; sub(/\.proof$/, "", base); mine[pid + 0] = 1 }
+function after(a, b) { return a && b && a - b > AFTER } # too much, if both are known
+BEGIN { LONG = 4; NEAR = 3; AROUND = 15; AFTER = 10; SAID = 5; base = pack; sub(/\.proof$/, "", base); mine[pid + 0] = 1 }
 !/^ *[0-9]+\.[0-9]+ +[0-9]+ +[0-9]+ [VDIWEF] / { next }
 { t = $1 + 0 }
 
 # The app opened again is another process, and its first frame is long: it must never pass for somebody else, and neither must the process of a page.
 / ActivityManager *: Start proc [0-9]+:/ && (index($0, base) || /sandboxed_process/) { split($0, a, /: Start proc /); mine[a[2] + 0] = 1 }
 
-/ (HWUI|OpenGLRenderer) *: Davey! duration=[0-9]+ms/ { split($0, a, /Davey! duration=/); d = a[2] / 1000; if (d >= LONG) { n++; end[n] = t; len[n] = d; who[n] = $2 + 0 } }
+/ (HWUI|OpenGLRenderer) *: Davey! duration=[0-9]+ms/ {
+  split($0, a, /Davey! duration=/); d = a[2] / 1000; split($0, a, /IntendedVsync=/); v = a[2] / 1e9; split($0, a, /FrameCompleted=/); e = a[2] / 1e9; if (e < v + d) e = v + d
+  if (v && (!apart || t - e < apart)) apart = t - e
+  if (d >= LONG) { n++; want[n] = v; end[n] = v ? e : t; len[n] = d; who[n] = $2 + 0 } # its count begins when the one before it is ready, and it can have been wanted long before
+}
 
 # The moment is this one: what the system writes of the app itself (below) comes when it has asked every thread what it was doing, up to twenty seconds later. A window without a name of its own could be ours.
 / WindowManager *: ANR in / {
@@ -30,22 +37,23 @@ BEGIN { LONG = 4; NEAR = 3; AROUND = 15; base = pack; sub(/\.proof$/, "", base);
 / InputDispatcher *: Not sending .* is not responsive/ && index($0, base) && NR > from { if (!times) at[++times] = t; deaf = 1 }
 / InputDispatcher *: .* spent [0-9.]+ms processing / && index($0, base) && deaf { split($0, a, / spent /); if (!waited[times]) waited[times] = a[2] / 1000; deaf = 0 }
 # If the system has closed it for this, it will begin again from nothing.
-/ ActivityManager *: Killing [0-9]+:/ && /: (user request after error|bg anr|anr)[ \r]*$/ && deaf { split($0, a, /: Killing /); if ((a[2] + 0) in mine) { if (!waited[times]) waited[times] = t - at[times] + 5; deaf = 0 } }
+/ ActivityManager *: Killing [0-9]+:/ && /: (user request after error|bg anr|anr)[ \r]*$/ && deaf { split($0, a, /: Killing /); if ((a[2] + 0) in mine) { if (!waited[times]) waited[times] = t - at[times] + SAID; deaf = 0 } }
 
 END {
   if (!times) { print "none"; exit }
   if (late && !now) { print "late"; exit }
+  for (k = 1; k <= n; k++) if (want[k]) { want[k] += apart; end[k] += apart }
   for (i = 1; i <= times; i++) {
-    own = 0; reason = ""
+    held = since = 0; reason = ""
     for (k = 1; k <= n; k++) if ((who[k] in mine) && end[k] - len[k] <= at[i] + 1 && end[k] >= at[i] - 1) {
-      if (len[k] > own) own = len[k]
-      for (j = 1; j <= n; j++) if (!(who[j] in mine) && far(end[j], end[k]) <= NEAR) reason = sprintf("; process %d had a frame of %.1f s, that ended %.1f s from ours", who[j], len[j], far(end[j], end[k]))
+      if (len[k] > held) { held = len[k]; since = want[k] }
+      for (j = 1; j <= n; j++) if (!(who[j] in mine) && far(end[j], end[k]) <= NEAR && !after(want[j], want[k])) reason = sprintf("; process %d had a frame of %.1f s, that ended %.1f s from ours", who[j], len[j], far(end[j], end[k]))
     }
-    for (j = 1; j <= w; j++) if (far(when[j], at[i]) <= AROUND) { reason = reason sprintf("; «%s» did not answer either, %.1f s away", name[j], far(when[j], at[i])); break }
-    if (!own) own = waited[i]; stuck = deaf && i == times; more = ""; if (!own || stuck) { more = "more than "; own = 5 + (stuck ? t - at[i] : 0) } # Android says it after five
-    if (own > long) long = own
-    if (reason == "" || stuck) { printf "app\t%d\t%.1f\tat %.1f, for %s%.1f s%s%s%s\n", times, own, at[i], more, own, (stuck ? ", and it has never answered again" : ""), (reason == "" ? ", and in that moment nobody else on the phone stood still" : ""), reason; exit }
-    why = why sprintf("%sat %.1f, for %s%.1f s%s", why == "" ? "" : " | ", at[i], more, own, reason)
+    for (j = 1; j <= w; j++) if ((far(when[j], at[i]) <= AROUND || (since && when[j] >= since)) && !after(when[j] - SAID, since)) { reason = reason sprintf("; «%s» did not answer either, %.1f s away", name[j], far(when[j], at[i])); break }
+    if (!held) held = waited[i]; stuck = deaf && i == times; more = ""; if (!held || stuck) { more = "more than "; held = SAID + (stuck ? t - at[i] : 0) }
+    if (held > long) long = held
+    if (reason == "" || stuck) { printf "app\t%d\t%.1f\tat %.1f, for %s%.1f s%s%s%s\n", times, held, at[i], more, held, (stuck ? ", and it has never answered again" : ""), (reason == "" ? ", and nobody else on the phone stood still with it" : ""), reason; exit }
+    why = why sprintf("%sat %.1f, for %s%.1f s%s", why == "" ? "" : " | ", at[i], more, held, reason)
   }
   printf "phone\t%d\t%.1f\t%s\n", times, long, why
 }

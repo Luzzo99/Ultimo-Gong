@@ -26,7 +26,7 @@ fail() {
 calm=0; kept=; mute() { tail -n +$((calm + 1)) "$log" | grep -aA3 " ActivityManager *: ANR in $pack" | cut -c1-300 | head -4; }
 # Whether nothing of the app has fallen. why: what has happened to it.
 whole() {
-  if grep -qa "Process: $pack, PID" "$log"; then why="has crashed:%0A$(said ' AndroidRuntime *: ' head)"; return 1; fi
+  if grep -qaE "Process: $pack, PID| ${first:-none} +[0-9]+ F libc *: Fatal signal" "$log"; then why="has crashed:%0A$(said ' (AndroidRuntime|DEBUG) *: | F libc *: ' head)"; return 1; fi
   if [ -n "$(mute)" ]; then why="has stopped answering:%0A$(mute | awk '{ printf "%s%%0A", $0 }')"; return 1; fi
   if grep -qaE ' Oath *: the page has gone, crash: true' "$log"; then why="is there, but its page has crashed:%0A$(said ' (DEBUG|chromium) *: ' tail)"; return 1; fi
 }
@@ -43,7 +43,7 @@ drawn() { local k n; for ((k = 0; k < 10; k++)); do n=$(colours); alive || fail 
 touched() { timeout 120 adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$pack/oath.ring.MainActivity" 2>&1 | tr -d '\r'; }
 start() { local k; touched > "$1"; for ((k = 0; k < 10; k++)); do first=$(app); [ -n "$first" ] && return; sleep 1; done; alive; fail "does not start: $why"; } # from nothing
 back() { local k; touched > /dev/null; for ((k = 0; k < 30; k++)); do front && return; alive || fail "on the way back $why"; sleep 1; done; fail "does not come back in front${1:-}"; }
-memory() { local p l=(); for p in "$(app)" "$(page)"; do l+=("$(on dumpsys meminfo "${p:-0}" | sed -n 's/.*TOTAL PSS: *\([0-9]*\).*/\1/p' | head -1 | awk '{ print int($1 / 1024) }')"); done; note "memoria $1" "app ${l[0]:-?} MB, pagina ${l[1]:-?} MB"; }
+memory() { local p l=(); for p in "$(app)" "$(page)"; do l+=("$(on dumpsys meminfo --local "${p:-0}" | sed -n 's/.*TOTAL PSS: *\([0-9]*\).*/\1/p' | head -1 | awk '{ print int($1 / 1024) }')"); done; note "memoria $1" "app ${l[0]:-?} MB, pagina ${l[1]:-?} MB"; }
 size() { on wm "$1" | sed -n 's/^Override [a-z]*: //p'; }
 finish() { [ -n "$tail" ] && kill "$tail" 2> /dev/null; on cmd statusbar disable-for-setup false; on wm size "${wide:-reset}"; on wm density "${dense:-reset}"; }
 

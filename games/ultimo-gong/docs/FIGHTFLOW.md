@@ -143,6 +143,48 @@ Le regole dell'incontro non cambiano. I segni usano lo stesso materiale delle sc
 grafici, geometrie e texture restano gli stessi, e il tempo di un fotogramma non cambia in modo misurabile. Guardati fotogramma per
 fotogramma in Chrome, in verticale e in orizzontale, in sale chiare e scure, e nel motore di Safari su Linux.
 
+## Il suono di ogni mossa
+
+Dal 29 dicembre 2026. Prima, quando una mossa speciale partiva, il gioco faceva lo stesso suono per tutte. In mezzo a musica e pubblico
+quel suono si cominciava a sentire dopo circa 0,3-0,45 secondi, quando il colpo quasi sempre era già arrivato. Adesso ogni famiglia si
+annuncia con un suono suo, che finisce prima del colpo. **Il suono dice che cosa sta per arrivare:**
+
+| Famiglia | Che cosa si sente quando la mossa parte | Quanto dura |
+| --- | --- | --- |
+| Diretto | Un respiro asciutto tirato tra i denti, che cresce e si chiude su un punto | 0,20 s |
+| Gancio | Stoffa che gira: sale, torna giù, e passa da un lato all'altro cominciando da quello della mano | 0,25 s |
+| Montante | Aria che sale in un tubo, dal basso verso l'alto | 0,27 s |
+| Al corpo | Un colpo sul legno di una botte vuota, e l'aria che ne esce scendendo | 0,24 s |
+| Serie | Cinque tocchi di guantone, sempre più vicini tra loro | 0,16 s |
+
+- La stessa famiglia ha lo stesso annuncio, chiunque tiri la mossa. Quello dell'altro è più basso di circa 3 decibel e viene dal lato
+  opposto, perché ti sta di fronte. Oggi succede solo nell'incontro dal vivo: gli avversari guidati dal gioco non hanno mosse speciali.
+- Una serie si annuncia una volta sola, al primo colpo. Se una mossa riparte subito, il suo annuncio prende il posto di quello di prima.
+- In palestra è lo stesso: nei round con un compagno e nella lezione in cui Ada insegna la mossa speciale.
+- Dal vivo il telefono di chi tira fa partire la mossa subito, senza aspettare il server, e qualche volta il server la fa ripartire: l'annuncio si
+  sente una volta sola. Se per il server la mossa era un'altra, si sente anche l'annuncio giusto, al posto di quello sbagliato.
+- Con un pugile più veloce il colpo arriva prima, e l'annuncio va più svelto: finisce sempre in tempo.
+- Una mossa finale tiene il suono che aveva. Sotto, piano, c'è l'annuncio del suo ultimo colpo: serve perché il suono grande si sente solo
+  dopo mezzo secondo. Il colpo firma ha soltanto il suo.
+- Il soffio che accompagna ogni pugno, sotto un annuncio, scende a metà. Gli altri suoni non sono cambiati.
+- Li fa il programma, senza registrazioni. Seguono il volume **Effetti**: a zero non si sentono.
+
+Le misure valgono per Chromium, il motore di Chrome e dell'app Android. Sono fatte sui suoni come escono dal gioco, e poi di nuovo senza tutto
+quello che sta sotto i 300 hertz, cioè come dall'altoparlante di un telefono:
+
+- hanno quasi la stessa forza, entro 1,7 decibel l'uno dall'altro, e mai più di quella che aveva il suono di prima;
+- stanno sotto il colpo che segue: di 8-12 decibel, di 4-5 sotto il primo colpo di una serie, che è leggero;
+- le due famiglie più vicine, gancio e montante, sono distanti 11,7 decibel. Con la stessa misura il gancio e il montante **che arrivano**
+  sono distanti 8;
+- un ascoltatore fatto di calcoli, che ha imparato i cinque annunci, li sente in mezzo a un incontro e dice quale famiglia è: indovina da 98 a
+  100 volte su 100 con le mie mosse, da 95 a 98 con quelle dell'altro;
+- nel momento più rumoroso che ci sia, con tre mosse speciali in un secondo, il pubblico che urla e la musica al massimo, li sente ancora tutti (75
+  su 75) e il colpo non lo coprono mai. La famiglia la indovina 88 volte su 100 con le mie mosse e 6 su 10 con quelle dell'altro.
+
+**Nessuno li ha ancora ascoltati**, e non sono stati provati su un telefono vero né in Safari. I numeri dicono che sono diversi, non che sono
+belli, e un calcolo non è una persona. E tra la partenza e il colpo passano da 0,17 a 0,30 secondi, con il pugile più
+veloce anche 0,12: chi la riceve capisce che mossa è, ma quasi mai fa in tempo a decidere che cosa fare.
+
 ## Come è fatto
 
 | File | Contenuto |
@@ -152,6 +194,7 @@ fotogramma in Chrome, in verticale e in orizzontale, in sale chiare e scure, e n
 | `web/src/specials.js` | Numeri, condizioni e sblocchi di mosse e finali; quale mossa risponde (`SLOTS`, `arrange`) |
 | `web/src/owned.js` | Che cosa si è comprato online, ricordato sul telefono |
 | `web/src/signs.js`, `fx.js` | Famiglia, colore e misura del segno di ogni mossa, letti anche da suoni, pagine e negozio; il disegno nel ring |
+| `web/src/audio.js`, `app-ring.js` | I cinque annunci (`CALLS`); la tabella che dà a ogni famiglia il suo annuncio e il suo colpo (`FAMILY`) |
 | `web/src/sim.js` | Le regole: quando si può, quanto costa, come fallisce |
 | `web/src/poses.js`, `anim.js` | Animazioni proprie di ogni mossa |
 | `web/src/bout.js` | Inquadrature, luci, rallentatore |
@@ -211,5 +254,5 @@ versione 2 e tutti hanno le stesse tecniche.
 ## Non ancora provato
 
 - Su un iPhone o iPad vero: posizione dei pulsanti sotto i pollici, vibrazione, fluidità durante la mossa finale.
-- Con un controller vero e ad orecchio: i suoni nuovi sono controllati solo nel codice.
+- Con un controller vero e ad orecchio: i suoni nuovi, compresi gli annunci delle mosse, sono controllati solo con prove e misure.
 - I segni delle mosse su un telefono vero e tra due telefoni dal vivo; i colori per chi li distingue male sono solo calcolati.

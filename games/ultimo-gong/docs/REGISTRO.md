@@ -57,7 +57,8 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   «Effetti» o «Ambiente» sente subito un esempio, tranne quando l'incontro è in pausa, perché lì il suono è fermo. I suoni di prima sono
   identici. Provato con prove automatiche, in Chromium e nel motore di Safari su Linux: pagina nascosta, pubblicità, telefonata finta,
   primo tocco. **Nessuno li ha ancora ascoltati**, e su un iPhone vero non sono stati provati: volumi e timbri vanno giudicati a
-  orecchio.
+  orecchio. Per farlo senza giocare ci sono due filmati con i suoni uno dopo l'altro e numerati, ognuno con il volume che ha nel gioco
+  (nel secondo le altre musiche e i suoni più rari): li fa `node tools/listen.mjs`.
 - **L'incontro della carriera: potenziamenti, rialzata, ripresa**:
   - Potenziamenti in carriera: due al massimo in un incontro, all’angolo oppure dal segno in alto a sinistra (due tocchi, il primo dice che
     cosa dà e quanto costa). Il segno è fuori dalla zona dei pugni: provato a dieci misure di schermo. Un dito che parte dal segno e si muove
@@ -153,22 +154,31 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   Chromium a 390x844: una grande serata dal manifesto al gong, due mosse speciali, una finale fino alla pagina del risultato; l'angolo anche a
   320x568 e 844x390. Due controlli severi del 29 dicembre hanno portato altre correzioni: la tabella è in [GRAFICA.md](GRAFICA.md).
   **Mai visto su un telefono.** Prove: `tests/entrance.test.mjs`, `tests/evening.test.mjs`, `tests/signs.test.mjs`, `tests/wires.test.mjs`, `tests/start.test.mjs`.
+- **Un annuncio per ogni famiglia di mosse speciali**. Quando una mossa parte si sente che cosa sta per arrivare: un respiro che si chiude su un punto (diretto),
+  stoffa che gira da un lato all'altro (gancio), aria che sale (montante), un colpo sul legno e l'aria che scende (corpo), cinque tocchi sempre più vicini (serie).
+  Prima il suono era uno solo per tutte, e nel rumore dell'incontro si sentiva quasi sempre a colpo già arrivato. I cinque durano da 0,16 a 0,27 secondi e finiscono
+  prima del colpo, anche con il pugile più veloce; sotto le mosse finali ce n'è uno, piano. Si sentono anche in palestra, nella lezione che insegna la mossa, e dal vivo
+  una volta sola per ogni mossa, anche quando il server la fa ripartire. Li fa il programma, senza registrazioni. I suoni di prima sono identici, campione
+  per campione; il soffio del braccio, sotto un annuncio, scende a metà. Costano 197 kB di memoria e circa 32 millesimi di secondo di calcolo mentre il
+  gioco prepara i suoni. Regole e risultati degli incontri invariati. Le misure sono in [FIGHTFLOW.md](FIGHTFLOW.md#il-suono-di-ogni-mossa).
+  **Nessuno li ha ancora ascoltati.** Prove: `tests/calls.test.mjs`, `tests/sound.test.mjs`.
 - **Rialzarsi dal tappeto**. Chi è a terra non si alza più tutto insieme, rigido come un'asse: si gira su un gomito, mette due guantoni e un ginocchio sul
   telo, resta un momento, alza la testa e spinge. Parte da com'è caduto: sulla schiena, sul fianco o a faccia in giù. Mentre l'arbitro conta il tuo pugile
   segue la barra e, se la barra scende, ricade; l'avversario si muove allo stesso modo, che poi si alzi o no, e si capisce solo nell'ultimo secondo. La
   telecamera del conto lo tiene in vista, anche in orizzontale e vicino alle corde. Il conto, la barra e il tempo per rialzarsi non cambiano. Guardato
-  immagine per immagine in Chromium a 390x844 e 844x390: tu e l'avversario, il pugile più grande e una mancina piccola, in mezzo al ring e alle corde. Che cosa c'era
-  prima, le misure e che cosa resta: [GRAFICA.md](GRAFICA.md#rialzarsi-dal-tappeto-29-dicembre). **Mai visto su un telefono.** Prove: `tests/getup.test.mjs`.
+  immagine per immagine in Chromium a 390x844 e 844x390: tu e l'avversario, il pugile più grande e una mancina piccola, in mezzo al ring e alle
+  corde. Che cosa c'era prima, le misure e che cosa resta: [GRAFICA.md](GRAFICA.md#rialzarsi-dal-tappeto-29-dicembre). **Mai visto su un telefono.**
+  Prove: `tests/getup.test.mjs`.
 - **Materiale per Google Play**: in `store/play` ci sono titolo, descrizioni e novità, in italiano e in inglese. Ogni numero che dicono, in cifre o in lettere, lo
   conta una prova dal codice, e quello che dipende da un interruttore sta tra parentesi quadre. [risposte.md](../store/play/risposte.md) ha
   le bozze delle risposte su età, dati, annunci e pubblico, ognuna con il posto del codice che la rende vera: le confermi tu.
   `tools/store_shots.mjs` fa da solo le immagini con una carriera preparata e ne controlla le misure: quelle vere si fanno sulla versione
   finale, e nel progetto oggi non ce n'è nessuna. Accanto scrive da quale versione del gioco vengono, e `tools/ready.mjs` avvisa se non è più quella. L'icona da 512 punti a 32 bit esce da `tools/build_icons.py`.
 - **Crediti e licenze**: pagina nuova nelle Impostazioni, con il testo intero delle licenze che lo chiedono; dentro un'app ci sono anche
-  le sue librerie, per Android ognuna con la sua licenza e per iPhone ancora solo il nome: quando costruiscono un'app, le macchine di GitHub leggono la licenza di ognuna e la dicono, e
-  `tools/app_licences.mjs` la porta nella pagina. La prima risposta vera è del 29 dicembre, per Android: 123 librerie, e a nessuna manca la
-  licenza. Il mappamondo non portava la nota del suo autore: ora sì. Quello che da qui non si può provare è in
-  fondo a [CREDITS.md](../CREDITS.md). Due punti di quell'elenco sono chiusi. Le due immagini delle sale della Vetrina sono fotografie del gioco,
+  le sue librerie, ognuna con la sua licenza: quando costruiscono un'app, le macchine di GitHub leggono la licenza di ognuna e la dicono, e
+  `tools/app_licences.mjs` la porta nella pagina. La prima risposta
+  vera è del 29 dicembre: 123 librerie per Android e 7 pacchetti per iPhone, e a nessuno manca. Il mappamondo non portava la nota del suo autore: ora sì. Quello che da qui non si può provare è in
+  fondo a [CREDITS.md](../CREDITS.md). Tre punti di quell'elenco sono chiusi: le librerie, e questi due. Le due immagini delle sale della Vetrina sono fotografie del gioco,
   confrontate con quelle di partenza: mostrano i pugili di prima e vanno rifatte prima di accendere la Vetrina. Il carattere Bowlby One, che ha solo
   le lettere latine e quindi per la sua licenza non può chiamarsi così, si chiama Oath Block: il disegno non cambia di un punto.
 - **Rapporto finale, in bozza**: [RAPPORTO-FINALE.md](RAPPORTO-FINALE.md), capitolo per capitolo del tuo documento. Le percentuali le
@@ -192,23 +202,26 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   più pesante, dieci minuti di fila. Scrive una pagina in italiano da mandarci e rimette a posto la carriera di chi gioca su quel telefono. Conta solo le immagini
   disegnate davvero, e se il gioco si arrende riporta le parole che ha lasciato sullo schermo. Nella copia per il negozio non
   c'è niente di tutto questo: GitHub lo cerca in ogni pacchetto, anche nel codice. Il conto è gratuito, senza carta, e lo apri tu: i passi sono in [TELEFONI-VERI.md](TELEFONI-VERI.md).
-  **Nessun telefono l'ha ancora fatta, né vero né simulato**: i pollici sono stati provati nel gioco vero dentro Chromium, il resto con un Android finto. Google
+  **Nessun telefono vero l'ha ancora fatta.** Uno simulato sì, il 29 dicembre: una prova più corta, dall'inizio alla fine, con la pagina scritta e la carriera di prima al suo posto. Google
   ha scritto che Test Lab chiude il 30 settembre 2027. Prove: `tests/loop.test.mjs`, `tests/android.test.mjs` e quelle dell'app.
 - **Un aggiornamento fatto davvero, con la carriera dentro**: finora una prova metteva un salvataggio vecchio al suo posto e l'app nuova lo
   leggeva, ma nessuno aveva mai installato la nuova sopra la vecchia. Ora GitHub costruisce anche la prima app data da provare, quella del 28
   dicembre, e su un telefono finto ci gioca dalle sue pagine: un pugile, un incontro, un acquisto, un'opzione, la domanda sull'età. Poi ci mette
   sopra quella di adesso e controlla che l'app legga il suo file, che non manchi niente del salvataggio, che l'età non venga chiesta di nuovo e che un altro incontro cominci
-  (capitolo 17 del tuo documento). **Il primo giro su GitHub deve ancora esserci**: qui è stata provata tutta la strada con le pagine vere delle
+  (capitolo 17 del tuo documento). **Il 29 dicembre, su GitHub, è riuscito al primo colpo**: stesse monete, stesso acquisto, e l'età non è stata chiesta di nuovo. Qui la stessa strada è stata provata con le pagine vere delle
   due versioni, una dopo l'altra sulla stessa memoria, dentro Chromium e con un Android finto. Anche con guasti messi apposta: chiave diversa,
   dati spariti, monete cambiate, risposta sull'età persa, app che si chiude da sola. Ogni volta ha detto quale. Prove: `tests/update.test.mjs`.
-- **Android, le prove che mancavano prima del negozio**. **Su GitHub nessuna delle quattro è ancora mai partita**, e qui non ci sono né Android né un telefono finto:
+- **Android, le prove che mancavano prima del negozio**. Il primo giro su GitHub, il 29 dicembre, è finito rosso su Android 14 e su Android 16: tutte e due le volte
+  sbagliava la prova, non il gioco. **La correzione è scritta e provata con i registri di quel giro, ma il giro non è ancora stato rifatto.**
   - Il pacchetto del negozio, aperto. Quello che si carica (`.aab`) non arriva a nessun telefono: il negozio ne tira fuori le app. Finora la copia accorciata
-    che si apriva nasceva da un'altra strada; adesso esce da un pacchetto fatto come quello, e il riassunto dice quanto pesa e quanto ne scarica un telefono. Circa 20 MB tutti e due,
-    misurati qui con lo strumento di Google su un pacchetto fatto con la nostra copia di prova. **Nessun telefono, nemmeno finto, ha ancora aperto l'app che ne esce.**
-  - Un telefono con poca memoria. Un terzo telefono finto, con Android 14 e 2 GB, fa la stessa strada di quello grande, e dice se per fare posto toglie la pagina
-    del gioco e se poi torna. Se è rosso, la copia per il tuo telefono esce lo stesso. **Se il gioco in 2 GB ci stia, non lo sa ancora nessuno.**
+    che si apriva nasceva da un'altra strada; adesso esce da un pacchetto fatto come quello. **Su un Android 16 finto si è aperta**, è andata in sottofondo ed è tornata.
+    Il pacchetto pesa 15,1 MB, un telefono ne scarica 11,7. Manca la tempesta di tocchi: quella volta si era fermato tutto il telefono finto, e la prova aveva dato la colpa all'app.
+  - Un telefono con poca memoria: Android 14 con 2,5 GB, il minimo che l'emulatore gli dà. Fa la stessa strada di quello grande, e dice se per fare posto toglie la pagina
+    del gioco e se poi torna. La prima volta la pagina è caduta sul titolo: la prova ne misurava la memoria entrandoci dentro, e il componente web di quell'Android non lo regge. Nessun giocatore
+    lo fa. Misurata da fuori, in un laboratorio a parte, la pagina ha retto dal titolo a un minuto intero d'incontro, su Android 14, 15 e 16, e il sistema non l'ha mai tolta. **La strada
+    intera su Android 14 deve ancora arrivare in fondo, e con 2 GB soltanto non lo sa nessuno.** Se è rosso, la copia per il tuo telefono esce lo stesso.
   - Le pagine di memoria da 16 KB: dal 1° febbraio 2027 Google Play rifiuta gli aggiornamenti che non vanno bene per i telefoni che le usano. Il gioco ha una sola libreria di quel tipo, e
-    va bene. Il controllo è stato provato sull'app vera e su copie guastate apposta, e si rifà a ogni costruzione.
+    va bene in tutti e sei i pacchetti guardati su GitHub. Il controllo è stato provato anche su copie guastate apposta, e si rifà a ogni costruzione.
   - Quando a fermarsi è tutto il telefono finto. Una volta l'aveva fermato un nostro disegno, quindi non vale più come scusa: la prova se ne accorge in tre minuti (allora ce ne mise
     venticinque), scrive che cosa faceva la scheda grafica finta, si rifà su un altro telefono e resta rossa in ogni caso. **Vista solo contro comandi finti**, con i registri veri dei giri di prima.
   - Che cosa si prova su quale telefono, e che cosa resta fuori: [android/README.md](../android/README.md#su-quali-telefoni-e-che-cosa-resta-fuori). Prove: `tests/android.test.mjs`.
@@ -232,7 +245,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 
 ## Provato
 
-- 1534 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- 1566 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
 - Le stesse prove girano su una macchina pulita di GitHub a ogni invio sul ramo di lavoro (`.github/workflows/oath-tests.yml`): la prima volta il 29 dicembre, sempre
   riuscite. Prima ancora, qui, su un'imitazione: una copia nuova, un utente senza privilegi, niente rete.
 - **Tre carriere intere**, dal primo giorno all'ultimo incontro, giocate da un giocatore automatico sulle macchine di GitHub (`tests/whole.mjs`,

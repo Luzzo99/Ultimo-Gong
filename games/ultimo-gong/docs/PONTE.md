@@ -211,10 +211,13 @@ Mentre apre un'app o ne mette davanti un'altra la prova resta occupata per qualc
 | `oath.done.<passo>` | l'app | la pagina c'è, e da allora ha disegnato con la misura e la forma che lo schermo ha adesso |
 
 I passi, in `ios/UltimoGong/Rehearsal.swift`: `title`, `menu` (alla domanda sull'età risponde «meno di 14 anni», come fa Android), `career`, `shop`, `fight` (la presentazione si salta con un
-tocco), `edges` (quanto spazio chiede il telefono e quanto ne lascia la pagina, e che cosa finisce sotto l'isola e sulla barra in basso), `punches` (dieci secondi di incontro), `lay` e
+tocco), `edges` (quanto spazio chiede il telefono e quanto ne lascia la pagina, e che cosa finisce sotto l'isola e sulla barra in basso: le parole, e di ogni pulsante la zona che si tocca,
+che è più grande di quello che si vede), `punches` (dieci secondi di incontro), `lay` e
 `stand` (la finestra coricata, o rimessa dritta: lo fa l'app, e risponde quando la finestra ha la forma nuova), `lying` e `standing` (la pagina dopo che è stata girata: la risposta arriva dopo tre
 immagini di fila con la forma giusta), `mend` (se la forma non è venuta giusta: la pagina si misura di nuovo), `pause`, `faults`
-(i guasti che la pagina ha tenuto da parte), `stop`. Se un passo non arriva, la prova fallisce e scrive che cosa mancava.
+(i guasti che la pagina ha tenuto da parte), `stop`. Se un passo non arriva, la prova fallisce, scrive che cosa mancava e fotografa il telefono com'è: `mai-lying` è il telefono sdraiato con la pagina
+rimasta sbagliata, `mai-lay` quello che non si è girato. Una fotografia che si chiama «orizzontale» c'è solo se il telefono si è sdraiato davvero. Se a mancare è il
+saluto, la prova dice a che punto è rimasta la pagina: la scritta della prima schermata e da quanti secondi ci lavora, oppure che non risponde.
 
 Altri due servono quando c'è qualcosa da chiedere al telefono stesso: chiudere l'app, metterne davanti un'altra, girare. Con `still` la pagina smette di disegnare, e risponde quando la scheda grafica
 ha finito l'ultima immagine e per un secondo non ne è arrivata un'altra; resta ferma finché le si chiede un altro passo, e allora riprende da dov'era. `go` è quel passo, quando non c'è altro da
@@ -233,7 +236,8 @@ interrompere: gli si chiede solo se in due minuti la finestra non si è girata d
 | `OATH_MINUTES` | prova | i minuti che ha: passati quelli non aspetta più niente, e finisce scrivendo che cosa mancava. Se nessuno lo dice sono 25 |
 
 Le prove sono quattro: `OpeningTests/testComesBack` (l'app si apre, va dietro a un'altra e torna, si chiude e si riapre), `OpeningTests/testOpens` (si apre e si gira, solo per le fotografie),
-`PlayTests/testTurns` (il menu girato, con le misure) e `PlayTests/testPlays` (l'iPhone simulato gioca).
+`PlayTests/testTurns` (il menu girato, con le misure) e `PlayTests/testPlays` (l'iPhone simulato gioca). Il saluto arriva quando la pagina è montata, le sue prime immagini subito dopo:
+tutte e quattro aspettano il titolo prima di chiedere qualcosa al telefono.
 
 Su GitHub ognuna gira da sola, con `ios/ci/outside.sh` e con i suoi minuti, su un simulatore appena spento e riacceso: uno che lavora da tanto non fa più tutto quello che gli si chiede. La copia
 dell'app rimasta aperta viene chiusa prima, con la forza se serve. Una prova che fallisce prima che l'app abbia detto una parola, perché il simulatore non è riuscito a chiuderla o ad aprirla, viene rifatta una volta sola, e il riepilogo lo scrive; ogni altro
