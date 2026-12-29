@@ -77,7 +77,7 @@ class Cards {
       fragmentShader: `varying vec2 vQ; varying vec4 vC, vK;
         ${SIGNS}
         void main(){ float r = length(vQ), a = atan(vQ.y, vQ.x), k = 0.0;
-          if (vK.x > 4.5) k = vK.x < 5.5 ? lance(vQ, vK.y, vK.z) : vK.x < 6.5 ? jet(vQ, vK.y, vK.z) : vK.x < 7.5 ? blade(vQ, vK.y, vK.z) : wave(vQ, vK.y, vK.z);
+          if (vK.x > 4.5) { float s = floor(vK.z * 64.0 + 0.5) / 64.0; k = vK.x < 5.5 ? lance(vQ, vK.y, s) : vK.x < 6.5 ? jet(vQ, vK.y, s) : vK.x < 7.5 ? blade(vQ, vK.y, s) : wave(vQ, vK.y, s); } // the chance is one of 64, and it is rounded: from corner to corner a card hands it on with a small error, and every point would have threads of its own
           else if (vK.x < 0.5) { float s = abs(sin(a * 4.0 + vK.z * 6.0)) * 0.6 + abs(sin(a * 7.0 + vK.z * 17.0)) * 0.4; float ray = smoothstep(0.2 + 0.8 * s * (0.6 + 0.4 * vK.y), 0.0, r); k = ray * (0.35 + 1.5 * exp(-r * 7.0)) + 1.6 * exp(-r * r * 26.0); }
           else if (vK.x < 1.5) { float d = abs(r - 0.86), tw = mix(0.12, 0.035, vK.y); k = smoothstep(tw, 0.0, d) + smoothstep(0.30, 0.0, d) * 0.10 * (1.0 - smoothstep(0.86, 1.0, r)); }
           else if (vK.x < 2.5) { float R = mix(0.93, 0.30, vK.y); k = smoothstep(vK.w, vK.w * 0.35, abs(r - R)) + 0.55 * smoothstep(0.035, 0.012, abs(r - 0.30)); }
@@ -87,7 +87,7 @@ class Cards {
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 12;
     this.next = 0;
   }
-  put(kind, pos, size, col, dur, o = {}) { const it = this.items[this.next]; this.next = (this.next + 1) % (this.n - 4); Object.assign(it, { kind, x: pos.x, y: pos.y, z: pos.z, size, col, t: 0, d: dur, r: o.soft ? 2 : Math.random(), grow: o.grow || 0, wd: o.through === false ? 0 : 1, on: null, real: !!o.real }); return it; }
+  put(kind, pos, size, col, dur, o = {}) { const it = this.items[this.next]; this.next = (this.next + 1) % (this.n - 4); Object.assign(it, { kind, x: pos.x, y: pos.y, z: pos.z, size, col, t: 0, d: dur, r: o.soft ? 2 : Math.floor(Math.random() * 64) / 64, grow: o.grow || 0, wd: o.through === false ? 0 : 1, on: null, real: !!o.real }); return it; }
   /** A sign. d: its way, one metre long; w: half its width, or the side of the hand (1 left, -1 right) for one that lies flat; on: the anchor of whoever has been hit: it goes with him, never lower than where it began. */
   sign(kind, pos, size, col, d, w, on, dur) { Object.assign(this.put(kind, pos, size, col, dur, { through: false, real: true }), { dx: d.x, dy: d.y, dz: d.z, dw: w, on, ox: pos.x - on.x, oy: pos.y - on.y, oz: pos.z - on.z, low: pos.y }); }
   /** The last four slots are set by hand every frame. */

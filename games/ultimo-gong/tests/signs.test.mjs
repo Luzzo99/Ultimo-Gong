@@ -85,12 +85,23 @@ test('the glove that throws one leaves its trail in the same colour, and then ha
   assert.equal(tone(null, 'L'), undefined); assert.equal(tone({ k: 'punch', side: 'R' }, 'L'), undefined); assert.equal(tone({ k: 'dodge', side: 'L' }, 'L'), undefined); assert.equal(tone({ k: 'punch', side: 'L' }, 'L'), ''); assert.equal(tone({ k: 'punch', side: 'L', move: 'zavorra', i: 2 }, 'L'), 'daze'); assert.equal(tone({ k: 'punch', side: 'L', move: 'portone' }, 'L'), 'breath'); assert.equal(tone({ k: 'special', side: 'R' }, 'R'), 'end');
 });
 
-test('every drawing is a number on the whole card and a little outside it, goes out at its borders, and leaves the middle of a face alone', () => {
+/** The four drawings of the shader as they are written there, turned into JavaScript, and the text they come from. */
+function drawings() {
   const text = new Fx(new THREE.Scene()).cards.mesh.material.fragmentShader, body = text.slice(text.indexOf('float hs('), text.indexOf('void main')).replace(/float (\w+)\(([^)]*)\)\{/g, (_, n, a) => `function ${n}(${a.replace(/\b(vec2|float) /g, '')}){`).replace(/\bfloat\((\w+)\)/g, '($1)').replace(/\b(float|int) (?=\w+ =)/g, 'let ').replace(/for \(let let /g, 'for (let ');
-  const F = new Function(`const { exp, pow, sqrt, sin, floor, abs, min, max } = Math, atan = Math.atan2, length = (q) => Math.hypot(q.x, q.y), fract = (x) => x - Math.floor(x), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }; ${body}; return { straight: lance, upper: jet, hook: blade, body: wave };`)();
+  return { text, F: new Function(`const { exp, pow, sqrt, sin, floor, abs, min, max } = Math, atan = Math.atan2, length = (q) => Math.hypot(q.x, q.y), fract = (x) => x - Math.floor(x), clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t, smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }; ${body}; return { straight: lance, upper: jet, hook: blade, body: wave };`)() };
+}
+
+test('every drawing is a number on the whole card and a little outside it, goes out at its borders, and leaves the middle of a face alone', () => {
+  const { F } = drawings();
   for (const [way, f] of Object.entries(F)) { let edge = 0, top = 0; for (const s of [0, 0.31, 0.77]) for (let p = 0; p <= 1.0001; p += 0.1) for (let x = -1.2; x <= 1.2001; x += 0.05) for (let y = -1.2; y <= 1.2001; y += 0.05) { const k = f({ x, y }, Math.min(1, p), s); if (!Number.isFinite(k) || k < 0) assert.fail(`${way} ${x} ${y} ${p}: ${k}`); if (Math.abs(x) <= 1.001 && Math.abs(y) <= 1.001) { top = Math.max(top, k); if (Math.abs(x) > 0.999 || Math.abs(y) > 0.999) edge = Math.max(edge, k * (1 - Math.min(1, p) ** 3)); } } assert.ok(top > 0.8 && top < 6, `${way}: ${top}`); assert.ok(edge < 0.12, `${way}: cut at the border, ${edge}`); }
   const sum = (f, p, on) => { let n = 0; for (let x = -1; x <= 1.001; x += 0.05) for (let y = -1; y <= 1.001; y += 0.05) if (on(x, y)) n += f({ x, y }, p, 0.3); return n; }, right = (p) => sum(F.hook, p, (x) => x > 0.01), left = (p) => sum(F.hook, p, (x) => x < -0.01), all = () => true, heart = (x, y) => Math.hypot(x, y) < 0.3; assert.ok(left(0) < 0.01 * right(0) && right(0.6) < 0.2 * left(0.6), 'the blade begins on the side of the hand and ends on the other');
   for (const p of [0.2, 0.6]) { assert.ok(sum(F.hook, p, heart) < 0.02 * sum(F.hook, p, all), 'it goes round him, not over him'); assert.ok(sum(F.body, p, heart) < 0.02 * sum(F.body, p, all)); assert.ok(sum(F.body, p, (x, y) => y < -0.5 && Math.abs(x) < 0.25) < 0.01 * sum(F.body, p, all), 'the wave is open where the arm of who throws is'); }
+});
+
+test('every point of a sign draws the same threads: a card hands the chance on from corner to corner with a small error, and it is rounded before it is used', () => {
+  const { text, F } = drawings(), m = text.match(/if \(vK\.x > 4\.5\) \{ float s = ([^;]+); k = ([^;]+); \}/); assert.ok(m && !m[2].includes('vK.z'), 'no drawing gets it as it comes'); const s = new Function('vK', `const { floor } = Math; return ${m[1]};`), { cards } = new Fx(new THREE.Scene()), seen = new Set();
+  for (let i = 0; i < 300; i++) { const r = cards.put(6, V(0, 1, 0), 1, { r: 1, g: 1, b: 1 }, 1).r; seen.add(r); for (const e of [-1e-5, 0, 1e-5]) assert.equal(s({ z: r + e }), r); } assert.ok(seen.size > 40, 'and it is still another one each time');
+  let most = 0; for (let x = -0.9; x < 0.9; x += 0.01) most = Math.max(most, Math.abs(F.upper({ x, y: 0 }, 0.3, 0.25) - F.upper({ x, y: 0 }, 0.3, 0.25 + 1e-5))); assert.ok(most > 0.3, 'left as it is that error breaks a thread into dashes');
 });
 
 test('a finishing move that is watched in the shop before it is bought ends with the same sign as in the ring', () => {
