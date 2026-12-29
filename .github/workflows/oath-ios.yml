@@ -222,7 +222,7 @@ jobs:
       - name: What went wrong
         if: ${{ failure() }}
         timeout-minutes: 3
-        run: for log in packages build unit shop {back,open,turn,play}{-first,} made-up bare; do if [ -f "$RUNNER_TEMP/out/$log.log" ]; then bash "$RUNNER_TEMP/notes.sh" "$RUNNER_TEMP/out/$log.log"; fi; done
+        run: for log in packages build unit shop back open turn play made-up bare; do if [ -f "$RUNNER_TEMP/out/$log.log" ]; then bash "$RUNNER_TEMP/notes.sh" "$RUNNER_TEMP/out/$log.log"; fi; done
 
       - name: Pictures and summary
         if: ${{ always() }}
