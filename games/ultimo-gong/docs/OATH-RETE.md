@@ -150,6 +150,9 @@ evitarlo. Vedi «Quello che questi limiti non fermano» in [server/README.md](..
 
 - Prove automatiche in `tests/net.test.mjs` (la stanza), `tests/duo.test.mjs` (i due telefoni, con linee che cadono e pagine ricaricate),
   `tests/rooms.test.mjs` (il server su Cloudflare, con il sonno e i limiti) e `tests/server.test.mjs` (il server su un computer).
+- Con il ring vero del gioco, senza disegnarlo: `tests/caught.test.mjs`, dove cade la linea in ogni momento dell'incontro, uno alla volta, e `tests/storm.test.mjs`, dove tutto
+  capita a caso nella stessa serata (linee, pagine ricaricate, un'altra app davanti, l'ospite che se ne va, il server che riparte). Quando torna la calma, quello che mostra ogni
+  schermo deve essere quello che ha il server.
 - Il nastro di un incontro, rigiocato, è lo stesso incontro: 800 su 800 (`web/src/tape.js`, prova in `tests/ring.test.mjs`). I nastri degli allenamenti
   controllati dal server danno lo stesso punteggio del telefono (`tests/training-server.test.mjs`).
 - Due pagine vere in Chrome e il server sul motore di Cloudflare, su questo computer: invito, incontro, uno sconosciuto con il codice (legge che la sfida è

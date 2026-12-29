@@ -176,10 +176,11 @@ export class Friend {
   level() {
     const S = this.s, a = this.app, B = a.bout, m = S.match, c = m.count; if (!B || (S.phase !== 'fight' && S.phase !== 'corner')) return;
     if (m.phase !== 'break' && (S.phase === 'corner' || (S.quiet && m.phase !== 'ready'))) this.bell();
-    if (m.phase === 'break') { if (S.phase === 'fight') a.corner(); return; }
-    const down = (x) => x.fall && !x.fall.up, lies = down(B.a) ? 'p' : down(B.b) ? 'f' : '', who = m.phase === 'count' && !c.up ? c.who : ''; if (!['fight', 'count'].includes(m.phase)) return;
-    if (lies === who && !(m.phase === 'fight' && B.cine?.k === 'down')) return; // the last: he has got up on this glass too, and the picture is still that of the count
-    B.again(); a.hud.number(0); a.hud.rise(who === 'p' && !c.tko); a.sound.muffle(!!who, who === 'f'); if (!who) return; a.sound.target = 0.25; a.input.release(); if (who === 'p' && a.sheet) a.resume();
+    const down = (x) => x.fall && !x.fall.up, lies = down(B.a) ? 'p' : down(B.b) ? 'f' : '', count = m.phase === 'count', who = count && !c.up ? c.who : '';
+    if ((count || m.phase === 'fight' || m.phase === 'break') && (lies !== who || (!count && B.cine?.k === 'down'))) { // the last: he has got up on this glass too, and the picture is still that of the count
+      B.again(); a.hud.number(0); a.hud.rise(who === 'p' && !c.tko); a.sound.muffle(!!who, who === 'f'); if (who) { a.sound.target = 0.25; a.input.release(); if (who === 'p' && a.sheet) a.resume(); }
+    }
+    if (m.phase === 'break' && S.phase === 'fight') a.corner();
   }
   /** What is left of the corner, in ms, as the server says: also before its page is there. */
   sits(ms) { const S = this.s; if (ms === undefined) return; S.till = performance.now() + ms; if (S.phase === 'corner') S.ends = S.till; }
