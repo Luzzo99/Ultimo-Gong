@@ -117,8 +117,9 @@ export class Entrance {
   shoot(t, w, e) {
     if (this.big) return t < BIG.p ? this.walk('f', t / BIG.p, w, e) : t < BIG.face ? this.walk('p', (t - BIG.p) / (BIG.face - BIG.p), w, e) : t < BIG.other ? this.face('f', (t - BIG.face) / (BIG.other - BIG.face), w, e) : this.face('p', (t - BIG.other) / (BIG.ready - BIG.other), w, e);
     if (t > NIGHT.fly) return this.face('f', (t - NIGHT.fly) / (NIGHT.ready - NIGHT.fly), w, e);
-    // From above the crowd down behind the player. On a tall screen it starts over his corner: from the side the two of them would be out of the picture.
-    const u = ss(t / NIGHT.fly), a = lerp(lerp(1.02, 2.5, w), lerp(0.21, 0.35, w), u), r = lerp(lerp(9.8, 8.2, w), lerp(3.85, 3.1, w), u); t1.set(Math.sin(a) * r, lerp(lerp(5.2, 5.4, w), lerp(1.85, 1.75, w), u), Math.cos(a) * r);
+    // From above the crowd down behind the player. On a tall screen it starts over his corner: from the side the two of them would be out of the picture. One start or the other, and none between them: from there a
+    // column of the market would pass before the lens.
+    const u = ss(t / NIGHT.fly), wide = w >= 0.5, a = lerp(wide ? 2.5 : 1.02, lerp(0.21, 0.35, w), u), r = lerp(wide ? 8.2 : 9.8, lerp(3.85, 3.1, w), u); t1.set(Math.sin(a) * r, lerp(lerp(5.2, 5.4, w), lerp(1.85, 1.75, w), u), Math.cos(a) * r);
     t2.set(lerp(lerp(0.5, 0, w), 0, u), lerp(lerp(0, 1.6, w), lerp(1.12, 1.15, w), u), lerp(lerp(0.7, 0, w), lerp(-1.0, -1.1, w), u)); e.aim(t1, t2, lerp(lerp(54, 58, w), lerp(52, 38, w), u)); e.cut(); return 'flight';
   }
   /** From the middle of the ring, low, as on television: he comes towards the lens and it gives way before him, always more than two steps away. It ends in front of his place: for whoever is in guard at the height
