@@ -93,6 +93,11 @@ test('sweat and blows are in the one shader of the skin: what level 4 adds is a 
   assert.ok(a.vertexShader.indexOf('if (uHit.w > 0.0)') < a.vertexShader.indexOf('#include <skinning_vertex>'), 'a blow is measured on the body at rest, where bout.js says that it landed'); assert.equal(f.skinMat.userData.u.uHit.value.w, 0, 'whoever is not hit does not move');
 });
 
+test('the light that a single lamp lends to a very dark skin goes on the skin before any cloth is laid over it, and nobody has any until it is lent', () => {
+  const m = make('metronomo').skinMat, L = THREE.ShaderLib.physical, s = { uniforms: { ...L.uniforms }, vertexShader: L.vertexShader, fragmentShader: L.fragmentShader, defines: {} }; m.onBeforeCompile(s, {});
+  const f = s.fragmentShader, at = f.indexOf('alb *= 1.0 + uLit;'); assert.equal(f.split('+ uLit').length, 2, 'once'); assert.ok(at > 0 && at < f.indexOf('gCloth = (1.0 - isHead)') && at < f.indexOf('float d = uSock.x'), 'before the shirt and the socks'); assert.equal(s.uniforms.uLit, m.userData.u.uLit); assert.equal(s.uniforms.uLit.value, 0);
+});
+
 test('hair finer than a point of the picture is as thick as all of its strands together, and on a clear ground it is no window', async () => {
   const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }; let n = 1; const r = () => (n = (n * 16807) % 2147483647) / 2147483647;
   for (const D of [1, 1.15]) for (let x = 0.05; x < 1; x += 0.1) { let m = 0; const N = 20000; for (let i = 0; i < N; i++) { const a = r(), b = r(), rel = x / (0.55 + 0.45 * a); if (rel < 1) m += S(-0.12, 0.10, (1 - rel) * 0.85 * D + 0.12 - Math.hypot(r() - 0.5 + (a - 0.5) * 0.45, r() - 0.5 + (b - 0.5) * 0.45)); }

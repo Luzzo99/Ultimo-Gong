@@ -461,7 +461,7 @@ export class Arena {
     here = this; this.shadowSize(); this.key.shadow.needsUpdate = true; BOUNCE.value.copy(this.up).multiplyScalar(this.dim);
   }
   /** The heaviest thing a place has is the map of its shadows (20 MB): it goes when the place leaves the screen, and is made again when it comes back. */
-  leave() { this.group.removeFromParent(); if (here !== this) return; here = null; this.unmap(); BOUNCE.value.setRGB(0, 0, 0); }
+  leave() { this.group.removeFromParent(); this.lend(null, 0); if (here !== this) return; here = null; this.unmap(); BOUNCE.value.setRGB(0, 0, 0); }
 
   /** Hangs the lamps for a camera on the player's left (side 1) or right (-1) shoulder. */
   place() {
@@ -475,6 +475,8 @@ export class Arena {
 
   /** One lamp on one man: the main lamp closes on whoever is in `focus` and burns as in a fight, however dark the hall is kept; of all the beams only his is seen. No light is added. 0: it lights the whole ring again. from: it has just been lit. */
   lone(k, fast = 4, from = this.one) { this.oneTo = k; this.oneSpeed = fast; this.one = from; }
+  /** The light that a very dark skin gets beyond that of the lamp: one skin at a time, and it is given back as soon as the lamp leaves him. */
+  lend(skin, k) { const was = this.lent; if (was && was !== skin) was.value = 0; if ((this.lent = skin)) skin.value = k; }
   /** The beam that is seen in the smoke comes from high up, behind him and on the other side of the lens; it goes on under the canvas, so that it is still bright where he is. */
   spot(k, yaw, f, side) {
     const B = this.beam; if (!this.oneTo) return B.solo(); const x = -2.4 * side, z = -3.2, c = Math.cos(yaw), n = Math.sin(yaw), X = x * c + z * n, Z = z * c - x * n; B.u.uDim.value = k; B.solo([f.x + X, 6.4, f.z + Z], [f.x - X * 0.47, -3, f.z - Z * 0.47], 1.7, LONE);
@@ -488,6 +490,7 @@ export class Arena {
     u.uDim.value = d; u.uGlow.value = 0.06 + 0.94 * d;
     const one = (this.one = Math.abs(this.oneTo - this.one) < 1e-3 ? this.oneTo : this.one + (this.oneTo - this.one) * (1 - Math.exp(-dt * (this.oneSpeed || 4)))); this.key.angle = 0.62 - 0.34 * one;
     const own = this.oneTo && focus?.fill ? focus : null, lit = Math.max(d, own ? one * own.fill : 0); // what the ring and whoever is in it get of the light all around: the hall keeps its dark
+    this.lend(own?.skin, one * own?.tone);
     this.key.intensity = this.base.key * (d + (1 - d) * one) * (1 + (own ? one * own.more : 0)); this.rimA.intensity = this.base.a * (0.10 + 0.9 * lit); this.rimB.intensity = this.base.b * (0.22 + 0.78 * lit); this.hemi.intensity = this.base.h * (0.04 + 0.96 * lit);
     if (this.scene) this.scene.environmentIntensity = 0.5 * (0.05 + 0.95 * lit);
     if (here === this) BOUNCE.value.copy(this.up).multiplyScalar(lit);

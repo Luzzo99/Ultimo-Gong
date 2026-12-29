@@ -147,7 +147,7 @@ export function makeSkin(look, far = false) {
     uHead: { value: toTex(h.px, h.H) }, uTint: { value: L.night ? masks.dark : masks.light }, uRelief: { value: masks.relief }, uSkin: { value: v3(sk) }, uAreola: { value: v3(sk, [0.74, 0.58, 0.58]) }, uFuzz: { value: new THREE.Vector4(...v3(hc).toArray(), L.body) },
     uCut: { value: L.clothes ? 0 : L.cut ?? 1 }, uFlex: { value: new THREE.Vector2(0, 0) }, uDmg: { value: dmg }, uGrain: { value: grain() },
     uSweat: { value: 0.35 }, uSss: { value: new THREE.Vector3(0.15, 0.075, 0.05).multiplyScalar(1 - L.dark * 0.45) },
-    uDeep: { value: step3(L.dark, 0.55, 1) }, uFlush: { value: 0 }, uHit: { value: new THREE.Vector4(0, 0, 0, 0) }, uHitP: { value: 0 }, uRim: { value: new THREE.Color(0, 0, 0) },
+    uDeep: { value: step3(L.dark, 0.55, 1) }, uLit: { value: 0 }, uFlush: { value: 0 }, uHit: { value: new THREE.Vector4(0, 0, 0, 0) }, uHitP: { value: 0 }, uRim: { value: new THREE.Color(0, 0, 0) },
     uGhost: { value: 0 }, uBounce: BOUNCE, uExtra: EXTRA, uNear: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4()) }, uTrunks: { value: new THREE.Vector2(9, 9) },
     // socks and armband (wearKit): nothing on until they are said
     uSock: { value: new THREE.Vector4() }, uLeg: { value: new THREE.Vector4() }, uBand: { value: new THREE.Vector2() }, uArm0: { value: new THREE.Vector3() }, uArm1: { value: new THREE.Vector3(1, 0, 0) },
@@ -220,7 +220,7 @@ function patchSkin(s, u) {
     .replace('#include <common>', `#include <common>
       uniform sampler2D uHead, uTint, uRelief, uDmg, uGrain; uniform float uSweat, uFlush, uGhost, uCut; uniform vec2 uFlex; uniform vec3 uSss, uRim, uSkin, uAreola; uniform vec4 uFuzz; vec4 gRel; float gCave;
       uniform vec4 uSock, uLeg; uniform vec2 uBand; uniform vec3 uArm0, uArm1, uKit[4]; float gKit; ${CUT}
-      varying float vAo, vPart; varying vec2 vUv2; varying vec3 vObj; varying vec3 vObjN; varying vec3 vLit; uniform vec3 uBounce; uniform float uExtra, uDeep; float gWet; float gBlood;
+      varying float vAo, vPart; varying vec2 vUv2; varying vec3 vObj; varying vec3 vObjN; varying vec3 vLit; uniform vec3 uBounce; uniform float uExtra, uDeep, uLit; float gWet; float gBlood;
       ${HEAD_GLSL}
       #ifdef CLOTHED
         uniform vec3 uCloth4[4]; uniform vec4 uWaist; float gCloth;
@@ -249,6 +249,7 @@ function patchSkin(s, u) {
       alb = mix(alb, alb * vec3(0.52, 0.30, 0.42), dm.r * (0.72 + 0.5 * rag));
       gBlood = smoothstep(0.30, 0.62, dm.g + rag * 0.34);
       alb = mix(alb, vec3(0.17, 0.006, 0.008), gBlood * 0.88);
+      alb *= 1.0 + uLit; // what a single lamp in the dark lends to a very dark skin, and to nothing that is worn (see entrance.js)
       #ifdef CLOTHED
         gCloth = (1.0 - isHead) * step(vObj.y, uWaist.w - 0.003);
         { vec3 c = vObj.y < uWaist.x ? uCloth4[1] : uCloth4[0]; float ax = abs(vObj.x), side = vObj.y < uWaist.x ? abs(vObjN.x) : (ax > uWaist.y ? abs(vObjN.x) * 0.66 + vObjN.y * 0.75 : 0.0);

@@ -9,7 +9,7 @@ import { make } from './poses.js';
 const PI = Math.PI, NEVER = 1e9, CORNER = 2.28; // metres from the middle, on both sides: a foot out of the place of the stool
 const BEND = 0.52, TAIL = 0.34; // how much of the last turn is already in the line he walks on (radians); how far from its end that is straight again (metres on a body of 1.80 m)
 const FILL = 0.5; // of the light that comes from all around in a fight, how much finds him when the lens is near: without it what his own arms shade is a hole in him
-const TONE = 0.10; // how much of its light a lamp must get back from a face for a phone to show it by day: for a skin that gives back less the lamp is stronger by as much
+const TONE = 0.10, SHARE = 0.4; // how much of its light a lamp must get back from a face for a phone to show it by day: for a skin that gives back less there is more light by as much; SHARE: how much of that the lamp itself can give before white trunks burn and glow (a part of its exponent). The rest is on his skin only
 const STRIDE = 0.82; // his longest step, in lengths of his leg: with a longer one the hips sink between the two feet and spring up again when the one behind leaves the floor
 const BODY = [...NOFEET, ...part(['pel', 3])], HEELS = part(['heeL', 2], ['heeR', 2]), t1 = V(), t2 = V();
 /** Both gloves over his head, for the people: close enough together for a phone held upright; the upper arms not far over the level of the shoulders, which go up with them, or they would seem stuck on beside his neck. */
@@ -110,7 +110,7 @@ export class Entrance {
   /** at: { p, f }, the places of the rules, { x, z, yaw }. */
   start(at, big = false) {
     const L = big ? ['bare', 'roll'] : ['bare', 'knock', 'roll'], how = () => L.splice(Math.floor(this.rnd() * L.length), 1)[0], way = big ? { f: { wait: 0.35, by: 3.05 }, p: { wait: BIG.p + 0.05, by: 2.75, up: 1.9 } } : { p: { by: NIGHT.fly - 0.05 }, f: { by: NIGHT.fly - 0.15 } };
-    this.big = big; this.ready = (big ? BIG : NIGHT).ready; this.lamp = big ? { x: 0, z: 0, yaw: 0, side: 1, fill: 0, more: 0 } : null;
+    this.big = big; this.ready = (big ? BIG : NIGHT).ready; this.lamp = big ? { x: 0, z: 0, yaw: 0, side: 1, fill: 0, more: 0, tone: 0, skin: null } : null;
     for (const who of 'pf') { const act = this[who], other = this[who === 'p' ? 'f' : 'p'].r.rig, c = who === 'p' ? CORNER : -CORNER; act.spot = { from: { x: c, z: c }, to: at[who] }; act.opt = { how: how(), eye: () => other.anchor.head, ...way[who] }; act.start(); }
   }
   /** The eye, t seconds into the show; w: 0 a tall screen, 1 a wide one. Returns the name of the shot. */
@@ -135,8 +135,11 @@ export class Entrance {
     if (this.big) this.light(r, 1, -s); return 'face ' + who;
   }
   /** The lamp is on him, from over the shoulder of the camera. near: how near the lens is, 0 to 1; side: over which shoulder, 1 the right one: where his face looks. A very dark skin gives back a tenth of
-   *  what a light one does: near the lens it gets a stronger lamp, and more of what comes from all around. */
-  light(r, near, side = 1) { const L = this.lamp, B = r.a.base, s = r.f.skinMat.userData.u.uSkin?.value, dim = s ? Math.max(0, TONE / (0.2126 * s.x ** 2.2 + 0.7152 * s.y ** 2.2 + 0.0722 * s.z ** 2.2) - 1) : 0; L.x = B.x; L.z = B.z; L.yaw = Math.atan2(t1.x - B.x, t1.z - B.z); L.side = side; L.fill = (FILL + 0.1 * dim) * near; L.more = dim * near; }
+   *  what a light one does: near the lens it gets a stronger lamp, and its share of light that nothing else of his gets. */
+  light(r, near, side = 1) {
+    const L = this.lamp, B = r.a.base, u = r.f.skinMat.userData.u, s = u.uSkin?.value, k = s ? Math.max(1, TONE / (0.2126 * s.x ** 2.2 + 0.7152 * s.y ** 2.2 + 0.0722 * s.z ** 2.2)) : 1;
+    L.x = B.x; L.z = B.z; L.yaw = Math.atan2(t1.x - B.x, t1.z - B.z); L.side = side; L.fill = FILL * near; L.more = (k ** SHARE - 1) * near; L.tone = (k ** (1 - SHARE) - 1) * near; L.skin = u.uLit;
+  }
   /** One picture of whoever is still led by his act. False: he has arrived, and the fight has him. */
   leads(an, dt) { const act = this.p.r.a === an ? this.p : this.f; if (!act.live) return false; act.step(dt); if (act.done) act.end(); return true; }
   led(an) { return this.p.live && this.p.r.a === an ? true : this.f.live && this.f.r.a === an; }
