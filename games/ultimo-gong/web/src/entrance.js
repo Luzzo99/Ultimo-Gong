@@ -9,7 +9,7 @@ import { make } from './poses.js';
 const PI = Math.PI, NEVER = 1e9, CORNER = 2.28; // metres from the middle, on both sides: a foot out of the place of the stool
 const BEND = 0.52, TAIL = 0.34; // how much of the last turn is already in the line he walks on (radians); how far from its end that is straight again (metres on a body of 1.80 m)
 const FILL = 0.5; // of the light that comes from all around in a fight, how much finds him when the lens is near: without it what his own arms shade is a hole in him
-const TONE = 0.12; // how much of its light a lamp must get back from a face for a phone to show it by day: a skin that gives back less has a small light of its own, as strong as what is missing. A stronger lamp would be on all of him, and white trunks burn
+const TONE = 0.12; // how much of its light a lamp must get back from a face for a phone to show it by day: a skin that gives back less has a small light of its own, the stronger the more is missing. A stronger lamp would be on all of him, and white trunks burn
 const STRIDE = 0.82; // his longest step, in lengths of his leg: with a longer one the hips sink between the two feet and spring up again when the one behind leaves the floor
 const BODY = [...NOFEET, ...part(['pel', 3])], HEELS = part(['heeL', 2], ['heeR', 2]), t1 = V(), t2 = V();
 /** Both gloves over his head, for the people: close enough together for a phone held upright; the upper arms not far over the level of the shoulders, which go up with them, or they would seem stuck on beside his neck. */
