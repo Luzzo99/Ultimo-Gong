@@ -479,13 +479,14 @@ export class Animator {
 
   /** He lies as he fell. As soon as he is still and somebody counts, he comes to as far as the rules say, and goes back; and from there he gets up: one road, from the canvas to his stance (see getup.js). */
   fallUpdate(dt, b, count) {
-    const F = this.fall, rig = this.rig, c = count && b && count.who === b.who && !count.tko ? count : null; F.t += dt;
+    const F = this.fall, rig = this.rig, c = count && b && count.who === b.who && !count.tko ? count : null; F.t += dt; let more = dt, pic = null;
     if (!F.way) {
-      if (!F.up) { const still = F.rag.step(dt, c ? 1.5 : undefined); F.rag.apply(); if (!still) return; dt = F.rag.acc; }
-      const { x, z } = rig.p.pelvis; F.way = new Getup(rig, this.base, this.g, { L: this.ideal('L', x, z, this.base.yaw), R: this.ideal('R', x, z, this.base.yaw) });
+      if (!F.up) { const still = F.rag.step(dt, c ? 1.5 : undefined); F.rag.apply(); if (!still) return; dt = F.rag.acc; more = 0; }
+      const { x, z } = rig.p.pelvis; F.way = new Getup(rig, this.base, this.g, { L: this.ideal('L', x, z, this.base.yaw), R: this.ideal('R', x, z, this.base.yaw) }); F.melt = 0.3;
     }
-    if (!F.up) { F.way.wait(dt, c); return; }
-    F.up += dt; this.push.x = this.push.z = 0; this.lunge = 0; rig.root.x = this.base.x + this.sup.x; rig.root.z = this.base.z + this.sup.z; rig.solve(this.P); F.way.aim(); if (!F.goes) { F.goes = true; F.way.road(7, F.dur); } F.way.go(F.up); if (F.up >= F.dur) { this.fall = null; this.key = ''; }
+    if (F.melt > 0) { F.melt -= dt; F.rag.step(more); F.rag.apply(); pic = F.way.shot(); } // what is still falling goes on for a moment, and melts into the way
+    if (!F.up) { F.way.wait(dt, c); if (pic) F.way.melt(pic, ss(F.melt / 0.3)); return; }
+    F.up += dt; this.push.x = this.push.z = 0; this.lunge = 0; rig.root.x = this.base.x + this.sup.x; rig.root.z = this.base.z + this.sup.z; rig.solve(this.P); F.way.aim(); if (!F.goes) { F.goes = true; F.way.road(7, F.dur); } F.way.go(F.up); if (pic) F.way.melt(pic, ss(F.melt / 0.3)); if (F.up >= F.dur) { this.fall = null; this.key = ''; }
   }
 
   face(dt, act, foe, opt) {
