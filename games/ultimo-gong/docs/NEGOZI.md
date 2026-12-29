@@ -154,7 +154,7 @@ Senza questi file le app si compilano lo stesso e non raccolgono statistiche. Co
    - Production Server URL: `SERVER/n/apple`
    - Sandbox Server URL: `STAGING/n/apple`
 6. **Users and Access > Sandbox**: un account di prova, per comprare senza pagare.
-7. Se vuoi un filmato nella pagina (**App Previews**, facoltativo): `node tools/film.mjs CARTELLA tall` ne fa uno di 1080x1920 e uno di 886x1920. Per gli iPhone di oggi Apple chiede il secondo, per quelli grandi con il tasto rotondo il primo: da 15 a 30 secondi, meno di 500 MB.
+7. Se vuoi un filmato nella pagina (**App Previews**, facoltativo): è quello verticale, e come si fa lo dice il passo 8. Per gli iPhone di oggi Apple chiede `OATH-tall-886x1920.mp4`, per quelli grandi con il tasto rotondo `OATH-tall.mp4`: da 15 a 30 secondi, meno di 500 MB.
 
 | Valore | Dove va | Segreto |
 | --- | --- | --- |
@@ -182,7 +182,9 @@ L'ordine conta: la console lascia creare i prodotti solo dopo aver ricevuto un p
 3. **Monetizza > Prodotti una tantum**: i 24 prodotti del passo 9, con un'opzione **Acquista** compatibile con le versioni precedenti.
 4. **Impostazioni > Test delle licenze**: i Gmail di chi prova. Chi non è in questo elenco paga davvero, anche nei test.
 
-Il filmato della pagina, facoltativo: `node tools/film.mjs CARTELLA wide`. Si carica su YouTube, pubblico o non in elenco, senza annunci e senza limiti di età, e nella scheda dello Store si scrive il suo indirizzo intero. Le parole sul filmato sono in `tools/film_shots.mjs`; con `en` in fondo al comando sono in inglese.
+**Il filmato della pagina**, facoltativo. Lo fanno le macchine gratuite di GitHub, con le immagini e i suoni del gioco e nient'altro: in `.github/workflows/oath-film.yml` cambia il numero di `# giro` e manda il cambiamento al ramo `claude/oath-commerciale`. Dopo circa mezz'ora i file sono in una bozza privata tra le **Releases** del progetto, «OATH, il filmato»: guardali e ascoltali prima di usarli.
+
+Per Google Play serve quello orizzontale, `OATH-wide.mp4` (`OATH-wide-en.mp4` ha le parole in inglese). Si carica su YouTube, pubblico o non in elenco, senza annunci e senza limiti di età, e nella scheda dello Store si scrive il suo indirizzo intero. Le parole sul filmato sono in `tools/film_shots.mjs`. Si può fare anche su un computer proprio: `node tools/film.mjs CARTELLA wide`, oppure `tall` per quello verticale.
 
 **Google Cloud**, nello stesso progetto:
 

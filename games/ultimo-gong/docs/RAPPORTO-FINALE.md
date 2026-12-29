@@ -333,7 +333,7 @@ Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è cas
 | Icona, prima immagine all'apertura | sì × 2 | `store/play/img/icon-512.png`, `android/app/src/main/res` |
 | Nome e descrizione | sì | `store/play`, in italiano e in inglese. Ogni numero, scritto in cifre o in lettere, è contato dal codice: `tests/store.test.mjs` |
 | Immagini della pagina | a metà | `tools/store_shots.mjs` le fa da solo e controlla le misure. **[da rifare sulla versione finale]**: oggi non ce n'è nessuna nel progetto |
-| Materiale promozionale | a metà | L'immagine in evidenza la fa lo stesso programma. Nessun filmato |
+| Materiale promozionale | a metà | L'immagine in evidenza la fa lo stesso programma. Il filmato, orizzontale e verticale, in italiano e in inglese, lo fa `tools/film.mjs` sulle macchine di GitHub (`.github/workflows/oath-film.yml`) e lo lascia in una bozza privata di nome `oath-film` **[da fare e da guardare sulla versione finale]** |
 | Informativa sulla privacy | a metà | `web/src/legal.js`, `server/legale`. Bozza: mancano i tuoi dati e la lettura di un avvocato |
 | Consenso alla pubblicità | a metà | `web/src/privacy.js`, `android/app/src/main/kotlin/oath/ring/Consent.kt`. La finestra vera di Google non si è mai vista |
 | Dichiarazioni sui dati, classificazione dei contenuti | a metà × 2 | Bozze in [risposte.md](../store/play/risposte.md), ognuna con il posto del codice che la rende vera. Le confermi tu |

@@ -63,8 +63,10 @@ jobs:
           node-version: '22'
 
       - name: Playwright and its browser
+        timeout-minutes: 15
         run: |
-          { npm install --global --no-audit --no-fund "playwright@$PLAYWRIGHT" && playwright install --with-deps --only-shell chromium; } 2>&1 | tee "$RUNNER_TEMP/said.txt"
+          get() { npm install --global --no-audit --no-fund "playwright@$PLAYWRIGHT" && playwright install --with-deps --only-shell chromium; }
+          { get || { sleep 30; get; }; } 2>&1 | tee "$RUNNER_TEMP/said.txt"
           echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
 
       # The second time it goes on from the pictures that are there already. Its own limit is shorter than that of the job: a job that is cut says nothing.
@@ -109,8 +111,10 @@ jobs:
           node-version: '22'
 
       - name: Playwright and its browser, ffmpeg
+        timeout-minutes: 15
         run: |
-          { npm install --global --no-audit --no-fund "playwright@$PLAYWRIGHT" && playwright install --with-deps --only-shell chromium && { command -v ffmpeg || sudo apt-get install -y -qq ffmpeg; }; } 2>&1 | tee "$RUNNER_TEMP/said.txt"
+          get() { npm install --global --no-audit --no-fund "playwright@$PLAYWRIGHT" && playwright install --with-deps --only-shell chromium && { command -v ffmpeg || sudo apt-get install -y -qq ffmpeg; }; }
+          { get || { sleep 30; get; }; } 2>&1 | tee "$RUNNER_TEMP/said.txt"
           echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
 
       # In each of them the folder of a shot has kept its place: <cut>/<shot>, where the tool looks for it.

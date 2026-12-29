@@ -173,7 +173,7 @@ node tests/stage.mjs ios 8788  # il gioco come dentro un'app, con negozi e annun
 node tests/tour.mjs ios        # lo stesso, da solo: acquisti, rimborsi, video, profilo, testi (serve Playwright, dura qualche minuto)
 node tools/ready.mjs           # che cosa manca ancora per i negozi, e in quale file va
 node tools/store_shots.mjs     # le immagini per la pagina di Google Play, con le misure già controllate (serve Playwright)
-node tools/film.mjs ~/film wide # il filmato per i negozi e per YouTube, fatto con il gioco: wide orizzontale, tall verticale, draft in fretta (servono Playwright e ffmpeg)
+node tools/film.mjs ~/film wide # il filmato per i negozi e per YouTube, fatto con il gioco: wide orizzontale, tall verticale, draft in piccolo (servono Playwright e ffmpeg). Quello buono lo fanno le macchine di GitHub: .github/workflows/oath-film.yml
 ```
 
 Le regole del combattimento non dipendono dalla grafica: `balance.mjs` fa giocare migliaia di incontri a pugili simulati, che usano tutte le mosse, e stampa una tabella. Vita, potenza, ritmo, gambe e abitudini di ogni avversario sono in `src/roster.js`; le schivate, con tempi e distanze, in `src/moves.js`.
