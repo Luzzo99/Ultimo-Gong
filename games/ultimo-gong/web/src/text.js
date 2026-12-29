@@ -505,8 +505,9 @@ export const T = {
   credits: ['Ideazione, codice, animazioni, musica, suoni, attrezzatura e sale: originali di questo gioco.', 'Pugili, palestre e tornei sono inventati, e così Porto Cenere. Le altre città del giro sono vere.'],
   licences: {
     title: 'Di altri autori', say: 'Tocca una riga per leggere la sua licenza.', read: 'Leggi', wait: 'Un momento…', no: (f) => `Il testo non si è aperto. È nel gioco, nel file ${f}.`,
-    what: { three: 'Disegna la scena in 3D', human: 'Il corpo di base, le forme del viso e le fotografie della pelle, rielaborati. Di Data Collection AB, Joel Palmius e Jonas Hauquier', earth: 'I contorni delle terre sul mappamondo', anton: 'Carattere delle insegne e delle scritte sul ring', barlow: 'Carattere dei titoli e dei testi', bowlby: 'Carattere di alcune scritte grandi e insegne', ultra: 'Carattere di alcune scritte e insegne' },
+    what: { three: 'Disegna la scena in 3D', human: 'Il corpo di base, le forme del viso e le fotografie della pelle, rielaborati. Di Data Collection AB, Joel Palmius e Jonas Hauquier', earth: 'I contorni delle terre sul mappamondo', anton: 'Carattere delle insegne e delle scritte sul ring', barlow: 'Carattere dei titoli e dei testi', bowlby: 'Carattere di alcune scritte grandi e insegne, ricavato da Bowlby One di Vernon Adams (©\u00a02011). Il disegno è il suo, il nome no: la licenza lo riserva all’originale', ultra: 'Carattere di alcune scritte e insegne' },
     inside: 'Librerie di questa app', insideSay: 'Le librerie scritte nel progetto dell’app. Ognuna ha la sua licenza e può portarne con sé altre.',
+    insideAll: 'Tutte le librerie che questa app porta con sé, ognuna sotto la licenza che dichiara.', unsaid: 'Licenza non dichiarata', more: ' con aggiunte', notes: 'Testi e note degli autori',
   },
 
   /** Ada's lesson. steps: what she says; then: once the first half is done; keys: what does it on a keyboard. */

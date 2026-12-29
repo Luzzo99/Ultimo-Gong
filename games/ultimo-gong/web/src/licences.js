@@ -7,14 +7,20 @@ export const OTHERS = [
   { id: 'earth', name: 'Natural Earth, world-atlas 2.0.2', lic: 'ISC', text: 'assets/LICENSE-world-atlas.txt' },
   { id: 'anton', name: 'Anton', lic: 'SIL Open Font License 1.1', text: 'fonts/LICENSE-anton.txt' },
   { id: 'barlow', name: 'Barlow Condensed', lic: 'SIL Open Font License 1.1', text: 'fonts/LICENSE-barlow-condensed.txt' },
-  { id: 'bowlby', name: 'Bowlby One', lic: 'SIL Open Font License 1.1', text: 'fonts/LICENSE-bowlby-one.txt' },
+  { id: 'bowlby', name: 'Oath Block', lic: 'SIL Open Font License 1.1', text: 'fonts/LICENSE-bowlby-one.txt' }, // Bowlby One, whose licence keeps that name for the original: tools/rename_font.py
   { id: 'ultra', name: 'Ultra', lic: 'Apache License 2.0', text: 'fonts/LICENSE-ultra.txt' },
 ];
-/** What each app carries besides, with the names and the versions of its build files. Only their names: nobody has read their licences yet, the packages are not in this repository and the build for Android takes the texts out of the app. The page promises nothing more than that; CREDITS.md, first point, says what has to be done before anything is published. */
+/** What each app carries besides, one group for each licence. The packages are not in this repository: it is the machines of GitHub that read what each of them says of itself, and tools/app_licences.mjs writes it here, never a hand.
+ *  Today the place is empty: lic '' with only the names and the versions that the build files ask for. Then: lic, with 'not said' for those that say none; at: its address, where that is all it gives; text: its words, where it asks for them to go along with the library, because the build for Android takes them out of the app;
+ *  and last, without a licence and without names, the words that the authors have left inside. CREDITS.md, first point, says what has to be done before anything is published. */
 export const INSIDE = {
   android: [
-    'androidx.activity:activity-ktx 1.13.1', 'androidx.core:core-ktx 1.19.1', 'androidx.fragment:fragment 1.9.2', 'androidx.webkit:webkit 1.18.0', 'com.android.billingclient:billing 9.2.1', 'com.google.android.gms:play-services-auth-blockstore 16.4.0',
-    'com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk 1.7.0', 'com.google.android.play:review 2.0.2', 'com.google.android.ump:user-messaging-platform 4.0.0', 'com.google.firebase:firebase-analytics (firebase-bom 35.3.0)',
+    { lic: '', libs: [
+      'androidx.activity:activity-ktx 1.13.1', 'androidx.core:core-ktx 1.19.1', 'androidx.fragment:fragment 1.9.2', 'androidx.webkit:webkit 1.18.0', 'com.android.billingclient:billing 9.2.1', 'com.google.android.gms:play-services-auth-blockstore 16.4.0',
+      'com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk 1.7.0', 'com.google.android.play:review 2.0.2', 'com.google.android.ump:user-messaging-platform 4.0.0', 'com.google.firebase:firebase-analytics (firebase-bom 35.3.0)',
+    ] },
   ],
-  ios: ['firebase-ios-sdk 13.3.0', 'swift-package-manager-google-mobile-ads 13.13.0'], // these versions or later ones, up to the next major one
+  ios: [
+    { lic: '', libs: ['firebase-ios-sdk 13.3.0', 'swift-package-manager-google-mobile-ads 13.13.0'] }, // these versions or later ones, up to the next major one
+  ],
 };

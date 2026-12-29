@@ -1,5 +1,5 @@
 @font-face { font-family: Anton; src: url(../fonts/anton.woff2) format('woff2'); font-display: block; }
-@font-face { font-family: 'Bowlby One'; src: url(../fonts/bowlby-one.woff2) format('woff2'); font-display: block; }
+@font-face { font-family: 'Oath Block'; src: url(../fonts/oath-block.woff2) format('woff2'); font-display: block; }
 @font-face { font-family: Ultra; src: url(../fonts/ultra.woff2) format('woff2'); font-display: block; }
 @font-face { font-family: 'Barlow Condensed'; font-weight: 500; src: url(../fonts/barlow-500.woff2) format('woff2'); font-display: block; }
 @font-face { font-family: 'Barlow Condensed'; font-weight: 700; src: url(../fonts/barlow-700.woff2) format('woff2'); font-display: block; }
@@ -16,7 +16,7 @@
   --st: 0px; --sr: 0px; --sb: 0px; --sl: 0px; --ad: 0px; /* the edges of the screen as an app measures them, and its strip with an advertisement: outside.js */
   --et: max(env(safe-area-inset-top), var(--st)); --eb: max(env(safe-area-inset-bottom), var(--sb));
   --t: max(12px, var(--et)); --b: max(14px, var(--eb)); --l: max(16px, env(safe-area-inset-left), var(--sl)); --r: max(16px, env(safe-area-inset-right), var(--sr));
-  --disp: Anton, Impact, 'Arial Narrow', sans-serif; --fat: 'Bowlby One', Impact, sans-serif; --slab: Ultra, Georgia, serif; --txt: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --disp: Anton, Impact, 'Arial Narrow', sans-serif; --fat: 'Oath Block', Impact, sans-serif; --slab: Ultra, Georgia, serif; --txt: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   color-scheme: dark;
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }

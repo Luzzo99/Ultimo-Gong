@@ -196,7 +196,7 @@ python tools/build_shorts.py
 python tools/build_boots.py
 ```
 
-I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa con la luce dei manifesti, `tools/build_cards.py` li ritaglia a colori e ne ricava anche il volto piccolo (solo per i ritratti che trova nella cartella). Con `?studio` in fondo all'indirizzo della pagina e `halftone` in fondo al secondo comando tornano i primi manifesti, in retino da stampa. Un pugile nuovo passa da `tools/roster.py`, `tools/build_more.py`, `tools/weigh.py` e `tools/make_scales.mjs`; `tests/autotune.mjs` e `tools/retune.py` ne trovano salute e potenza. L'icona nasce allo stesso modo: `tools/icons.mjs`, poi `tools/build_icons.py`. Le terre del mappamondo vengono da `tools/build_map.mjs`; i pacchetti che gli servono sono indicati in cima al file. Se aggiungi o togli file Swift, rilancia `ruby tools/make_xcodeproj.rb`; con `PACKAGES=no` davanti fa un progetto senza le librerie di Google: niente annunci, consenso e statistiche, tutto il resto uguale. Se cambi i prezzi in `server/config.js`, rilancia `node tools/make_storekit.mjs`.
+I manifesti nascono dai ritratti: `tools/portraits.mjs` li fotografa con la luce dei manifesti, `tools/build_cards.py` li ritaglia a colori e ne ricava anche il volto piccolo (solo per i ritratti che trova nella cartella). Con `?studio` in fondo all'indirizzo della pagina e `halftone` in fondo al secondo comando tornano i primi manifesti, in retino da stampa. Un pugile nuovo passa da `tools/roster.py`, `tools/build_more.py`, `tools/weigh.py` e `tools/make_scales.mjs`; `tests/autotune.mjs` e `tools/retune.py` ne trovano salute e potenza. L'icona nasce allo stesso modo: `tools/icons.mjs`, poi `tools/build_icons.py`. Le terre del mappamondo vengono da `tools/build_map.mjs`; i pacchetti che gli servono sono indicati in cima al file. Il carattere Oath Block è Bowlby One con un altro nome: glielo dà `tools/rename_font.py`, che in cima dice da dove si parte. Se aggiungi o togli file Swift, rilancia `ruby tools/make_xcodeproj.rb`; con `PACKAGES=no` davanti fa un progetto senza le librerie di Google: niente annunci, consenso e statistiche, tutto il resto uguale. Se cambi i prezzi in `server/config.js`, rilancia `node tools/make_storekit.mjs`.
 
 ## Cosa è stato verificato
 
@@ -212,4 +212,21 @@ Non ancora provato: il server con conti e acquisti su internet, annunci, consens
 
 ## Licenze
 
-Vedi [CREDITS.md](CREDITS.md): c'è anche l'elenco di quello che resta da confermare. Nel gioco sono in **Impostazioni > Crediti e licenze**, con il testo di quelle che lo chiedono; delle librerie delle app c'è solo il nome.
+Vedi [CREDITS.md](CREDITS.md): c'è anche l'elenco di quello che resta da confermare. Nel gioco sono in **Impostazioni > Crediti e licenze**, con il testo di quelle che lo chiedono; delle librerie delle app c'è solo il nome, finché le macchine di GitHub non hanno detto la loro licenza.
+
+Le librerie delle due app non sono in questo progetto: le hanno sul disco solo le macchine che le costruiscono. Quando un'app è costruita, le macchine leggono che cosa ogni libreria dice di sé e lo scrivono negli avvisi del lavoro, dieci per ogni passo: gli ultimi sono la stessa cosa impacchettata, da rimettere insieme qui. Per portarlo nella pagina, da questa cartella:
+
+```sh
+# gli avvisi di un lavoro di GitHub si leggono anche senza conto: COMMIT, CONTO e PROGETTO sono i tuoi, NUMERO è l'«id» del lavoro
+# il lavoro è «Build, unit tests, lint» per Android, «Build and test on …» per iPhone: di questi ce n'è uno per ogni Mac e dicono la stessa cosa, ne basta uno
+# se una parte è stata rifatta, lo stesso nome compare due volte: gli avvisi li ha quello con «annotations_count» più grande di zero
+curl -s "https://api.github.com/repos/CONTO/PROGETTO/commits/COMMIT/check-runs?per_page=100&filter=all"
+curl -s "https://api.github.com/repos/CONTO/PROGETTO/check-runs/NUMERO/annotations?per_page=100" > avvisi.json
+node tools/app_licences.mjs read avvisi.json   # li rimette insieme in android/licences.json o in ios/licences.json
+node tools/app_licences.mjs page               # scrive la pagina e i testi, e dice che cosa manca ancora
+node tools/make_sw.mjs && node --test tests/licences.test.mjs
+```
+
+`read` legge allo stesso modo anche `licences-record.log`, dove c'è tutto intero: è tra i file del lavoro (`oath-android-api-libraries`, `oath-ios-…`) e, insieme alle fotografie, nelle bozze private `oath-android-fotografie` e `oath-iphone-fotografie`, che vede solo chi può scrivere nel progetto.
+
+Gli avvisi hanno un limite: se i testi sono troppi, `read` dice quanti sono rimasti fuori, e le macchine li dicono la volta dopo, quando trovano nel progetto il file con quelli già presi. Quello che nessuna macchina sa lo cerca una persona, da chi ha fatto la libreria, e lo scrive in quello stesso file sotto `"by"`, con l'indirizzo dove l'ha letto: `page` dice riga per riga che cosa scrivere. Vale per quella versione: con un'altra lo chiede di nuovo, e ricorda che cosa era stato scritto. Quando un'app cambia una libreria, le macchine avvisano che la pagina va rifatta.
