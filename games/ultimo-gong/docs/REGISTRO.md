@@ -235,7 +235,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 
 ## Provato
 
-- 1540 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- 1566 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
 - Le stesse prove girano su una macchina pulita di GitHub a ogni invio sul ramo di lavoro (`.github/workflows/oath-tests.yml`): la prima volta il 29 dicembre, sempre
   riuscite. Prima ancora, qui, su un'imitazione: una copia nuova, un utente senza privilegi, niente rete.
 - **Tre carriere intere**, dal primo giorno all'ultimo incontro, giocate da un giocatore automatico sulle macchine di GitHub (`tests/whole.mjs`,
