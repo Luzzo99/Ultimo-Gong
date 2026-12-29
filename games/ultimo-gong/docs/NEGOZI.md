@@ -1,10 +1,11 @@
 # Negozi, pubblicità e server: che cosa devi creare tu
 
-Scritto il 27 dicembre 2026. È l'elenco completo, in ordine, di quello che nessuno può fare al posto tuo: conti, contratti, chiavi, prezzi,
+Scritto il 27 dicembre 2026, aggiornato il 29. È l'elenco completo, in ordine, di quello che nessuno può fare al posto tuo: conti, contratti, chiavi, prezzi,
 dichiarazioni. Per ogni cosa c'è scritto dove va nel progetto e se è segreta.
 
-**Come stanno le cose oggi.** Il codice è pronto e spento. Non è mai stato provato con Apple, con Google o con AdMob, e nessuna delle due
-app è mai stata aperta su un telefono vero. Tutto è stato provato con negozi finti (vedi in fondo). Finché i dati qui sotto mancano, il gioco non mostra
+**Come stanno le cose oggi.** Il codice è pronto e spento, ed è stato provato solo in finto: gli annunci di prova di Google su un telefono Android simulato, il
+negozio finto di Apple su un iPhone simulato, gli altri acquisti con negozi fatti da noi. Con i conti veri mai, e nessuna delle due app è mai stata aperta su un
+telefono vero: com'è andata ogni prova è nel [rapporto finale](RAPPORTO-FINALE.md), capitoli 13, 14 e 20. Finché i dati qui sotto mancano, il gioco non mostra
 pubblicità e non vende niente.
 
 In ogni momento, dalla cartella del gioco, questo comando dice che cosa manca ancora e in quale file va:
@@ -356,7 +357,7 @@ quando è approvata rimetti `"0"` e pubblica di nuovo.
 - La fascia di età su App Store (sopra).
 - Se pubblicare il messaggio IDFA: più guadagno dagli annunci, una domanda in più e il tracciamento da dichiarare.
 - A che età si può dire di sì da soli, e quindi in quali paesi uscire per primi (passo 10).
-- **Se si può correggere l'età.** Il gioco la chiede una volta sola: chi tocca «Meno di 14» per sbaglio resta senza acquisti. Proposta: poterla correggere da «Privacy e dati». È una modifica al gioco e va chiesta.
+- **Se si può correggere l'età.** Il gioco la chiede una volta sola: chi tocca «Meno di 14» per sbaglio resta senza video e senza acquisti. Proposta: poterla correggere da «Privacy e dati». È una modifica al gioco e va chiesta.
 - **Con che base legale mostrare annunci non personalizzati a chi ha detto no.** Lo dice l'avvocato.
 - Quando mostrare l'annuncio dopo un incontro. Oggi compare solo quando chi gioca lascia la pagina del risultato per tornare indietro, e mai prima di un altro incontro.
 - L'offerta della settimana, che è solo in Monete e in gemme: ha una scadenza e in Europa può alzare la fascia di età.

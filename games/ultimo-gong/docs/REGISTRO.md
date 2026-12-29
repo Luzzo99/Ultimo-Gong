@@ -1,6 +1,6 @@
 # Registro del progetto
 
-Aggiornato il 28 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO GONG).
+Aggiornato il 29 dicembre 2026. Nome nel gioco: OATH OF THE RING (prima: ULTIMO GONG).
 
 ## Fatto e online
 
@@ -36,8 +36,9 @@ Rapporti: [FASE-1](FASE-1.md), [FASE-2](FASE-2.md), [FASE-3](FASE-3.md), [FASE-4
 
 ## Fatto, non ancora online
 
-Tutto quello che segue è nella versione di lavoro (`wip/full`), dove dal 28 dicembre 2026 ci sono anche la grafica nuova, la cassa e l'incontro
+Tutto quello che segue è nella versione di lavoro, dove dal 28 dicembre 2026 ci sono anche la grafica nuova, la cassa e l'incontro
 dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»). Sul sito c'è la grafica nuova sulla carriera di prima.
+Dal 29 dicembre, con il tuo sì, la carriera nuova si prova a un indirizzo a parte: non è il sito, e non è una pubblicazione. Se e quando va sul sito lo decidi tu.
 
 - **Mosse**: altre 11 mosse speciali e 4 finali, e la scelta di quale mossa risponde a ogni occasione.
 - **Base di economia, divisioni, potenziamenti e ripresa di un incontro**: le regole, il salvataggio versione 3 e i punti dove le parti
@@ -165,8 +166,8 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 - **Materiale per Google Play**: in `store/play` ci sono titolo, descrizioni e novità, in italiano e in inglese. Ogni numero che dicono, in cifre o in lettere, lo
   conta una prova dal codice, e quello che dipende da un interruttore sta tra parentesi quadre. [risposte.md](../store/play/risposte.md) ha
   le bozze delle risposte su età, dati, annunci e pubblico, ognuna con il posto del codice che la rende vera: le confermi tu.
-  `tools/store_shots.mjs` fa da solo le immagini con una carriera preparata e ne controlla le misure: quelle vere si fanno sulla versione
-  finale, e nel progetto oggi non ce n'è nessuna. Accanto scrive da quale versione del gioco vengono, e `tools/ready.mjs` avvisa se non è più quella. L'icona da 512 punti a 32 bit esce da `tools/build_icons.py`.
+  `tools/store_shots.mjs` fa da solo le immagini con una carriera preparata e ne controlla le misure: le venti vere si fanno sulla versione
+  finale, e da quel momento stanno in `store/play/img`. Accanto scrive da quale versione del gioco vengono; `tools/ready.mjs` avvisa se mancano, o se non è più quella. L'icona da 512 punti a 32 bit esce da `tools/build_icons.py`.
 - **Crediti e licenze**: pagina nuova nelle Impostazioni, con il testo intero delle licenze che lo chiedono; dentro un'app ci sono anche
   le sue librerie, ognuna con la sua licenza: quando costruiscono un'app, le macchine di GitHub leggono la licenza di ognuna e la dicono, e
   `tools/app_licences.mjs` la porta nella pagina. La prima risposta
@@ -174,8 +175,9 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   fondo a [CREDITS.md](../CREDITS.md). Tre punti di quell'elenco sono chiusi: le librerie, e questi due. Le due immagini delle sale della Vetrina sono fotografie del gioco,
   confrontate con quelle di partenza: mostrano i pugili di prima e vanno rifatte prima di accendere la Vetrina. Il carattere Bowlby One, che ha solo
   le lettere latine e quindi per la sua licenza non può chiamarsi così, si chiama Oath Block: il disegno non cambia di un punto.
-- **Rapporto finale, in bozza**: [RAPPORTO-FINALE.md](RAPPORTO-FINALE.md), capitolo per capitolo del tuo documento. Le percentuali le
-  ricalcola una prova dalle tabelle: in alto quella di ciò che c'è ed è provato, poi quella che conta mezzo quello che è a metà.
+- **Rapporto finale**: [RAPPORTO-FINALE.md](RAPPORTO-FINALE.md), capitolo per capitolo del tuo documento. Le percentuali le
+  ricalcola una prova dalle tabelle: in alto quella di ciò che c'è ed è provato, poi quella che conta mezzo quello che è a metà. Finché in cima c'è scritto
+  «Bozza», le righe segnate aspettano gli ultimi giri di prove; quando la parola non c'è più, non ne resta nessuna: lo controlla la stessa prova.
 - **Un torneo anche nell'ultima divisione**: il Torneo del Secondo Giro, a Vienna, si apre con il titolo mondiale. Semifinale contro Bolero e finale
   contro Nessuno, la stessa sera. Adesso ogni divisione ha il suo torneo, come chiede il tuo documento: sono otto, e gli incontri diversi 82.
   - Non serve per andare avanti. Un giocatore automatico di bravura normale lo vince 46 volte su 100 senza mosse speciali, 88 con quelle che
@@ -205,14 +207,14 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   due versioni, una dopo l'altra sulla stessa memoria, dentro Chromium e con un Android finto. Anche con guasti messi apposta: chiave diversa,
   dati spariti, monete cambiate, risposta sull'età persa, app che si chiude da sola. Ogni volta ha detto quale. Prove: `tests/update.test.mjs`.
 - **Android, le prove che mancavano prima del negozio**. Il primo giro su GitHub, il 29 dicembre, è finito rosso su Android 14 e su Android 16: tutte e due le volte
-  sbagliava la prova, non il gioco. **La correzione è scritta e provata con i registri di quel giro, ma il giro non è ancora stato rifatto.**
+  sbagliava la prova, non il gioco. La correzione è scritta e provata con i registri di quel giro. **Com'è andato il giro dopo, o se non c'è ancora stato, è nel [rapporto finale](RAPPORTO-FINALE.md), capitolo 20.**
   - Il pacchetto del negozio, aperto. Quello che si carica (`.aab`) non arriva a nessun telefono: il negozio ne tira fuori le app. Finora la copia accorciata
     che si apriva nasceva da un'altra strada; adesso esce da un pacchetto fatto come quello. **Su un Android 16 finto si è aperta**, è andata in sottofondo ed è tornata.
-    Il pacchetto pesa 15,1 MB, un telefono ne scarica 11,7. Manca la tempesta di tocchi: quella volta si era fermato tutto il telefono finto, e la prova aveva dato la colpa all'app.
+    Il pacchetto pesa 15,1 MB, un telefono ne scarica 11,7. In quel giro è mancata la tempesta di tocchi: si era fermato tutto il telefono finto, e la prova aveva dato la colpa all'app.
   - Un telefono con poca memoria: Android 14 con 2,5 GB, il minimo che l'emulatore gli dà. Fa la stessa strada di quello grande, e dice se per fare posto toglie la pagina
     del gioco e se poi torna. La prima volta la pagina è caduta sul titolo: la prova ne misurava la memoria entrandoci dentro, e il componente web di quell'Android non lo regge. Nessun giocatore
-    lo fa. Misurata da fuori, in un laboratorio a parte, la pagina ha retto dal titolo a un minuto intero d'incontro, su Android 14, 15 e 16, e il sistema non l'ha mai tolta. **La strada
-    intera su Android 14 deve ancora arrivare in fondo, e con 2 GB soltanto non lo sa nessuno.** Se è rosso, la copia per il tuo telefono esce lo stesso.
+    lo fa. Misurata da fuori, in un laboratorio a parte, la pagina ha retto dal titolo a un minuto intero d'incontro, su Android 14, 15 e 16, e il sistema non l'ha mai tolta. **Se la strada
+    intera su Android 14 è arrivata in fondo lo dice il rapporto finale; con 2 GB soltanto non lo sa nessuno.** Se è rosso, la copia per il tuo telefono esce lo stesso.
   - Le pagine di memoria da 16 KB: dal 1° febbraio 2027 Google Play rifiuta gli aggiornamenti che non vanno bene per i telefoni che le usano. Il gioco ha una sola libreria di quel tipo, e
     va bene in tutti e sei i pacchetti guardati su GitHub. Il controllo è stato provato anche su copie guastate apposta, e si rifà a ogni costruzione.
   - Quando a fermarsi è tutto il telefono finto. Una volta l'aveva fermato un nostro disegno, quindi non vale più come scusa: la prova se ne accorge in tre minuti (allora ce ne mise
@@ -242,9 +244,10 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 - Le stesse prove girano su una macchina pulita di GitHub a ogni invio sul ramo di lavoro (`.github/workflows/oath-tests.yml`): la prima volta il 29 dicembre, sempre
   riuscite. Prima ancora, qui, su un'imitazione: una copia nuova, un utente senza privilegi, niente rete.
 - **Tre carriere intere**, dal primo giorno all'ultimo incontro, giocate da un giocatore automatico sulle macchine di GitHub (`tests/whole.mjs`,
-  `.github/workflows/oath-whole.yml`): in verticale, in orizzontale e nel motore di Safari. 95 incontri ciascuna, 95 vinti, 13 palazzetti, 62 avversari, nessun
-  errore del gioco. Il gioco è stato chiuso e riaperto ogni venti incontri, e due volte nel mezzo di un incontro. La memoria non cresce da un incontro all'altro.
-  Una è andata avanti fino ad aver vinto tutti gli 82 incontri diversi che ci sono. Chi gioca è un programma bravo: non dice niente su quanto è difficile.
+  `.github/workflows/oath-whole.yml`): in verticale, in orizzontale e nel motore di Safari. Nel giro del 29 dicembre (`3dfcbfc`) 95, 94 e 94 incontri: 94 vinti in
+  ognuna, e uno, in verticale, perso ai punti e rifatto. Tutte e tre sono andate avanti fino ad aver vinto gli 82 incontri diversi che ci sono, in 13 palazzetti, contro 62
+  avversari: nessun errore del gioco. Il gioco è stato chiuso e riaperto ogni venti incontri, e due volte nel mezzo di un incontro. In ogni gruppo di venti la
+  memoria passa da 24-25 a 26-27 MB; per più di venti incontri senza chiuderlo non è stata misurata. Chi gioca è un programma bravo: non dice niente su quanto è difficile.
 - **Tutte le pagine aperte e toccate a sei misure di schermo**, dal telefono più piccolo al tablet, e in due anche nel motore di Safari
   (`.github/workflows/oath-look.yml`). Le dita sono simulate dal browser. Ha trovato difetti veri sui telefoni più piccoli girati di traverso: dalla carriera non si
   arrivava alle divisioni, le ricompense e una riga del negozio uscivano dal vetro. Corretti.
@@ -307,7 +310,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   prova che lo tiene fermo. Corretti anche gli altri, tranne quelli scritti in fondo alla pagina della grafica.
 - Provato in Chrome e nel motore di Safari; 34 prove automatiche nuove. Gli incontri giocati dal computer finiscono
   come prima.
-- Resta: il titolo arriva dal 3% al 14% più tardi; sapere sul tuo iPhone se le immagini al secondo salgono (**Opzioni › Prova di
+- Resta: il titolo arriva dal 3% al 14% più tardi; sapere sul tuo iPhone se le immagini al secondo salgono (**Impostazioni › Prova di
   fluidità**). Vedi [grafica](GRAFICA.md), con il prima e il dopo.
 
 ## Da sviluppare (documento «Oath of the Ring»)
@@ -324,7 +327,8 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 | 8 | Pagamenti veri | Aspetta gli account dei negozi |
 | 9 | Prove e rifinitura multipiattaforma | Da fare |
 
-Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualità finale (fase 10).
+Del progetto 2.0 la carriera più lunga ([fase 8](FASE-8.md)) è fatta, e non ancora sul sito. Le ultime due fasi, salvataggi e qualità finale, sono dentro il tuo
+documento a 23 capitoli: a che punto sono lo dice il [rapporto finale](RAPPORTO-FINALE.md).
 
 ## Decisioni prese
 
@@ -399,20 +403,22 @@ va acceso qualche giorno dopo la versione nuova.
 
 ## Problemi aperti
 
-- L'apertura del gioco è più lunga di prima (circa 9 s contro 6 nelle misure al computer, senza scheda grafica): il menu prepara tutte le scene.
+- L'apertura del gioco dura circa 10 secondi, come sul sito di oggi: 10,8 questa versione e 10,3 il sito, misurati il 28 dicembre su un computer senza scheda
+  grafica. Prima del menu nuovo erano circa 6: il menu prepara tutte le scene. Su un telefono vero non è misurata.
 - Sul tuo iPhone, dal video: circa 38–47 immagini al secondo durante l'incontro. La causa non è nota: serve il
-  testo di **Opzioni › Prova di fluidità** dopo un incontro.
+  testo di **Impostazioni › Prova di fluidità** dopo un incontro.
 - App mai provate su un telefono vero. Sul simulatore quella per iPhone ha passato tutte le prove il 27 dicembre (`e64ddbb`). Il 28, sulla `93bb5a8`, è
   fallita due volte la stessa, quella che chiude e riapre l'app; il resto è passato. Causa probabile: il simulatore, che disegna senza scheda grafica. La
   correzione è scritta (`a1704a6`) ma mai provata: in sedici tentativi GitHub non ha dato un Mac. Quella per Android le ha passate
   l'ultima volta il 28 (`93bb5a8`), prima della grafica e delle pagine nuove. Controller provati solo simulati.
-- Nessun annuncio è mai comparso su un telefono, neanche simulato e neanche di prova: le prove rispondono «meno di 14 anni».
+- Gli annunci visti finora sono solo quelli di prova di Google, il 29 dicembre, su un telefono Android simulato. Con il tuo conto, su un telefono vero e su iPhone mai.
 - Un'età toccata per sbaglio nell'app non si può correggere: vedi [NEGOZI.md](NEGOZI.md), «Decisioni che restano tue».
 
 ## Prossimi interventi
 
-1. Mettere online la carriera nuova, dopo il tuo sì: le parti di «Fatto, non ancora online» vanno insieme. La grafica nuova c'è già.
-2. Provarla su un telefono vero: suoni a orecchio, fluidità, gesti.
-3. Sulla versione finale: immagini per Google Play, prova delle due app, numeri del [rapporto finale](RAPPORTO-FINALE.md).
+1. Provarla su un telefono vero: suoni a orecchio, fluidità, gesti. All'indirizzo di prova si può fare già adesso.
+2. Mettere online la carriera nuova, dopo il tuo sì: le parti di «Fatto, non ancora online» vanno insieme. La grafica nuova c'è già.
+3. Se il gioco cambia ancora, rifare sulla versione che si carica le immagini per Google Play, il filmato, le prove delle due app e i numeri del
+   [rapporto finale](RAPPORTO-FINALE.md).
 4. Accendere il server: incontro tra due telefoni veri e sedute online.
 5. Fase 5: account veri, con registrazione e recupero.

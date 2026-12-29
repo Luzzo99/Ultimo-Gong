@@ -58,7 +58,8 @@ una bozza: va riletta da un legale.
   la verifica di Google dal server.
 - L'adattatore per Google sul sito (Ad Placement API di AdSense) è scritto da quello che dice la documentazione e
   provato solo contro un sostituto: **mai con Google**. Quello per le app parla con il [ponte](PONTE.md) ed è provato
-  contro un'app finta (`tests/host.mjs`): **mai con AdMob, mai su un telefono vero**.
+  contro un'app finta (`tests/host.mjs`). Il 29 dicembre 2026, su un telefono Android simulato, si sono visti anche gli annunci di prova di Google: i video con premio, l'annuncio
+  a schermo intero, la striscia e la finestra del consenso. **Con il tuo conto AdMob, su un telefono vero e su iPhone mai.**
 
 ## Per accenderla nelle app
 

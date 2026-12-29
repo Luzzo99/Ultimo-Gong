@@ -372,3 +372,7 @@ test('no class of the tests has the name of one of the app: there it would take 
   const sets = fs.readdirSync(new URL('app/src/', APP)), app = new Set(sets.filter((d) => !/test/i.test(d)).flatMap(names)), tests = sets.filter((d) => /test/i.test(d)); assert.ok(['Ask', 'LoopApp', 'MainActivity', 'SaveStoreKt'].every((n) => app.has(n)) && tests.length === 3, 'they are still read from the code');
   for (const d of tests) { const own = names(d); assert.ok(own.length, d); assert.deepEqual(own.filter((n) => app.has(n)), [], d); }
 });
+test('the guide of Play Console does not promise a first release a bit at a time: Google gives the percentages only to updates', () => {
+  const guide = read('README.md'), steps = guide.split("## Play Console, in quest'ordine")[1].split('\n## ')[0].match(/^\d+\. .*$/gm); assert.ok(steps.length > 10); steps.forEach((s, i) => assert.ok(s.startsWith(`${i + 1}. **`), s.slice(0, 40)));
+  const last = steps.at(-1); assert.match(last, /^\d+\. \*\*Produzione\.\*\*/); assert.match(last, /La prima volta l'app esce subito per tutti/); assert.match(last, /10%.*si può solo dagli aggiornamenti in poi/); assert.match(last, /\*\*CONTROLLA\*\*/);
+});

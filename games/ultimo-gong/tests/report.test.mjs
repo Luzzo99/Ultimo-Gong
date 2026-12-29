@@ -84,3 +84,8 @@ test('the numbers that git and the other files know are the same here: files, st
   const [alone, asked] = line('- Rifare le prove ').split('partono da sole'); assert.ok(alone && asked); for (const [f, word] of [['oath-store.yml', /immagini del negozio/], ['oath-film.yml', /filmato/], ['oath-whole.yml', /carriere intere/]]) { const w = WORK[f].split('\non:')[1].split('\npermissions:')[0]; assert.equal(word.test(asked), !w.includes('games/ultimo-gong/'), f); assert.doesNotMatch(alone, word); }
   for (const s of R.split(/(?<=[.;|])\s/)) if (/(?<![\d,])2 GB/.test(s)) assert.match(s, /non lo sa nessuno/, 'the pretended phones had half a gigabyte more');
 });
+test('the documents that the report sends him to do not say the opposite of it', () => {
+  assert.equal(T.options.title, 'Impostazioni'); for (const f of ['docs/REGISTRO.md', 'docs/GRAFICA.md', 'docs/NEGOZI.md', 'docs/TELEFONI-VERI.md']) assert.doesNotMatch(read(f), /\bOpzioni\b/, `${f}: the page is called Impostazioni`);
+  assert.equal(state(line('| Gemme dai video premiati |')), state(line('| Video per rialzarsi e per un premio |')), 'the same videos, in two chapters'); if (/annunci visti finora sono solo quelli di prova di Google/.test(R)) for (const [f, no] of [['docs/REGISTRO.md', /Nessun annuncio è mai comparso|neanche simulato/], ['docs/NEGOZI.md', /mai stato provato con Apple, con Google o con AdMob/], ['docs/PUBBLICITA.md', /mai con AdMob/]]) assert.doesNotMatch(read(f), no, f);
+  const sizes = (t) => [...new Set(t.match(/\b\d{3,4}x\d{3,4}\b/g))].sort(); assert.deepEqual(sizes(line('`.github/workflows/oath-look.yml` tocca il gioco', read('README.md'))), sizes(WORK['oath-look.yml']), 'the screens of README.md are not those of the automation');
+});
