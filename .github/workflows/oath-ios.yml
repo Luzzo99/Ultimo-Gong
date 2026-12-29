@@ -88,7 +88,7 @@ jobs:
       - name: What the packages inside the app say of their licences
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         continue-on-error: true
-        timeout-minutes: 6
+        timeout-minutes: 4
         run: |
           node tools/app_licences.mjs ios "$RUNNER_TEMP/packages" "$RUNNER_TEMP/out/build.log" "$RUNNER_TEMP/build/Build/Products" "$RUNNER_TEMP/out" || true
           if [ ! -s "$RUNNER_TEMP/out/licences-notices.txt" ]; then echo "::warning title=Libraries in the app for iPhone%2C not read::tools/app_licences.mjs has written nothing"; fi
@@ -100,6 +100,17 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         continue-on-error: true
         run: sed -n 21,30p "$RUNNER_TEMP/out/licences-notices.txt" 2> /dev/null || true
+      # And the same thing whole leaves this Mac at once: when one is taken away before its end, GitHub shows none of its notices. With this name the job that puts the photographs in a private draft takes it too.
+      - name: What the packages say, sent away whole
+        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          name: oath-ios-${{ matrix.mac }}-licences
+          path: ${{ runner.temp }}/out/licences-record.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Unit tests, with a pretended App Store
         run: |

@@ -216,6 +216,7 @@ Le librerie delle due app non sono in questo progetto: le hanno sul disco solo l
 
 ```sh
 # gli avvisi di un lavoro di GitHub si leggono anche senza conto, quando il lavoro è finito: prima l'elenco è vuoto
+# se il lavoro è stato interrotto prima della fine non ce n'è nessuno: allora si legge licences-record.log, come è scritto più sotto
 # COMMIT, CONTO e PROGETTO sono i tuoi, NUMERO è l'«id» del lavoro
 # il lavoro è «Build, unit tests, lint» per Android, «Build and test on …» per iPhone: di questi ce n'è uno per ogni Mac e dicono la stessa cosa, ne basta uno
 # se una parte è stata rifatta, lo stesso nome compare due volte: gli avvisi li ha quello con «annotations_count» più grande di zero
