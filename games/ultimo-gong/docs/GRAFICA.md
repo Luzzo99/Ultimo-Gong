@@ -408,7 +408,7 @@ Dopo un blocco la pagina principale lo dice, una volta: «L’ultima volta il gi
 lasciato a metà, «Riprendi l’incontro»: un tocco e si torna sul ring, in pausa. Quando si è fermata l'immagine, con la stessa vita, lo stesso tempo e lo stesso conto. Quando è
 sparita la pagina intera, dall'ultimo gong o dall'ultimo atterramento: il gioco non ha avuto il tempo di scrivere altro, e quello che è venuto dopo si rigioca. Se c'è altro da dire, aspetta la volta dopo.
 Le parole sull'immagine ferma si leggono di solito su uno schermo nero: insieme alla scheda grafica il browser toglie anche l'ultima immagine (visto in Chrome e nel motore di Safari).
-Contro un amico non si ferma e non si aspetta niente: la pagina si riapre subito, perché il server concede dieci secondi per farsi risentire e venti in tutto.
+Contro un amico non si ferma e non si aspetta niente, nemmeno con la Minima: la pagina si riapre subito, perché il server concede dieci secondi per farsi risentire e venti in tutto.
 
 ### I tre passi, e quando si torna indietro
 
@@ -419,20 +419,26 @@ Contro un amico non si ferma e non si aspetta niente: la pagina si riapre subito
 | 3 | **Minima** | Si è bloccato al livello 1, oppure due volte di seguito, a qualunque livello |
 
 - **La grafica torna piena da sola.** Tre visite finite bene, ognuna con almeno tre minuti di gioco nella scena che si era bloccata (sul mappamondo e all'apertura contano i minuti in tutto), e un passo
-  viene restituito, in prova. Se si blocca di nuovo proprio lì, quel passo resta chiuso fino alla prossima versione del gioco: potremmo aver corretto la causa.
+  viene restituito, in prova. Se si blocca di nuovo proprio lì, quel passo resta chiuso fino alla prossima versione del gioco: potremmo aver corretto la causa. La riga in Impostazioni lo dice, e non
+  promette che torni piena. Vale anche per chi non chiude mai il gioco come si deve: i tre minuti contano appena passati.
 - **Chi sceglie comanda.** Toccare la qualità in Impostazioni riporta tutto a zero. «Alta» resta scritta anche dopo un blocco, e una riga sotto dice perché quello che si vede è più leggero.
 - **Chi non si è mai bloccato non vede niente di tutto questo**, e la sua immagine non cambia di un punto.
 
 ### Che cosa conta come blocco
 
-Mentre giochi, ogni cinque secondi e a ogni cambio di scena la pagina lascia un segno sul telefono; quando se ne va come si deve lo toglie. Se alla riapertura il segno c'è ancora, qualcosa è andato storto.
+Mentre giochi, ogni cinque secondi e a ogni cambio di scena la pagina lascia un segno sul telefono; quando se ne va come si deve lo toglie. Se alla riapertura il segno c'è ancora, qualcosa è andato storto:
+o il gioco si è bloccato, o è stato chiuso in un modo che la pagina non ha potuto sentire. E se te ne vai mentre l'immagine è ferma il segno resta lo stesso: chi ha davanti un gioco piantato lo butta via proprio così. Un falso allarme toglierebbe grafica a chi non ha nessun problema. Per questo, nel dubbio, **la prima volta non succede
+niente**: si guarda se capita di nuovo.
 
-| Conta | Non conta |
-| --- | --- |
-| La scheda grafica che smette di disegnare mentre guardi | La stessa cosa dietro un'altra app, o nei primi tre secondi dopo il ritorno: gli iPhone lo fanno per abitudine. Appena aperto il gioco, la prima volta non conta; la seconda nello stesso minuto sì |
-| L'app che dice «la pagina di prima è sparita» ([PONTE.md](PONTE.md)) | Chiudere, ricaricare, andare alla schermata Home, una versione nuova, l'app dimenticata per un'ora |
-| Un segno rimasto mentre la scena si preparava, o nei suoi primi 20 secondi; con le immagini in forte ritardo; con la stessa scheda che si riapre entro 20 secondi | Un'altra scheda del gioco che è ancora aperta |
-| Fuori da iPhone e iPad, anche ogni altro segno rimasto | Su iPhone e iPad un segno rimasto e nient'altro: chi butta via l'app dall'elenco può farlo senza che la pagina lo senta. Finisce solo nel rapporto, «Chiuso senza saluto» |
+| Conta subito | Conta la seconda volta di seguito | Non conta |
+| --- | --- | --- |
+| La scheda grafica che smette di disegnare mentre guardi | Un segno rimasto mentre la scena si preparava. Se in quel momento la pagina è occupata, Chrome la chiude dopo mezzo secondo senza aspettare il saluto (visto) | La scheda grafica che smette dietro un'altra app, nei primi tre secondi dopo il ritorno, o quando un computer si risveglia. Appena aperto il gioco, la prima volta non conta; la seconda nello stesso minuto sì |
+| L'app che dice «la pagina di prima è sparita» ([PONTE.md](PONTE.md)) | Su iPhone, su un computer e nelle pagine aperte dentro un'altra app (Instagram, Facebook): un segno rimasto con l'immagine ferma da più di quattro secondi; oppure in un incontro, se le immagini erano in forte ritardo o se era cominciato da meno di 20 secondi | Chiudere, ricaricare, andare alla schermata Home, una versione nuova, l'app dimenticata per un'ora |
+| La stessa scheda che si riapre da sola entro 20 secondi, senza che la pagina di prima abbia salutato | All'apertura del gioco, sempre lì, serve la terza volta di seguito: con una rete lenta c'è chi si stanca e chiude | Su iPhone, su un computer e dentro un'altra app, un segno rimasto e nient'altro: chi butta via l'app dall'elenco, o chiude il browser intero, può farlo senza che la pagina lo senta. Finisce solo nel rapporto, «Chiuso senza saluto» |
+| Su Android, ogni altro segno rimasto: lì il browser avvisa la pagina prima di chiuderla | Andarsene, chiudere o ricaricare con l'immagine ferma da più di quattro secondi, o entro tre secondi da quando si è rimossa. Su qualunque telefono: può essere stato un blocco, o solo un momento lento | Un caricamento lungo, la pausa, un'immagine ferma dietro un'altra app. Se torni e l'immagine si muove di nuovo, è come se non fosse successo. La batteria quasi finita, dove il browser la dice. Un'altra scheda del gioco ancora aperta. Due finestre che perdono insieme l'immagine sono un blocco solo |
+
+«Di seguito» vuol dire senza che in mezzo quel tipo di scena abbia retto: bastano venti secondi, cinque sulla mappa, e per l'apertura vedere il titolo. Un telefono che si è già bloccato in quel tipo di
+scena non ha più il beneficio del dubbio, e lì conta subito.
 
 Nessuno sa **perché** un telefono si blocca, e il gioco non fa finta di saperlo: dice quello che ha visto. In **Impostazioni › Prova di fluidità** il rapporto elenca gli ultimi cinque blocchi (quando, in che
 scena, con che grafica, come se n'è accorto) e dice con che grafica sta disegnando adesso. È la cosa da copiare e mandare se succede.
@@ -481,26 +487,39 @@ Chi sceglie la Minima a mano, o la lascia, vede subito le ombre, i bordi e i pun
 
 ### Che cosa resta sul telefono
 
-Il passo, gli ultimi blocchi e il segno delle pagine aperte. Non sono nella carriera, perché la carriera viaggia e il telefono no, e **non vengono mandati a nessuno**. Stanno in due posti del browser,
+Il passo, gli ultimi blocchi e il segno delle pagine aperte (con scritto anche se la batteria era quasi finita). Non sono nella carriera, perché la carriera viaggia e il telefono no, e **non vengono mandati a nessuno**. Stanno in due posti del browser,
 e il motivo è misurato: Chrome scrive su disco quello che una pagina salva solo dopo un po', e se il browser intero viene chiuso di colpo otto secondi dopo non c'è ancora. Il secondo posto scrive subito.
+Se poi è il telefono intero a piantarsi, e va riavviato, si perde anche quello che il browser aveva solo passato al telefono: per questo ogni scena nuova, ogni saluto e ogni blocco vanno sul disco prima di
+tutto il resto. Il gioco non aspetta un istante di più (misurato).
 Se il segno di ogni cinque secondi stesse insieme alla carriera, sarebbe la carriera a non arrivare sul disco: provato, quella scritta 19 secondi prima non c'era. Dove il telefono non lascia salvare niente,
 il gioco non ricorda blocchi e disegna come sempre. Se il browser non risponde, l'apertura aspetta al massimo un secondo e sette decimi, e poi va avanti.
 
 ### Come è stato provato
 
-In Chromium, 390 × 844, facendo bloccare il gioco apposta: la scheda grafica tolta nel menu, in un incontro, durante il conto e dietro un'altra app, restituita subito o mai; la pagina fatta cadere in
-un incontro, nel menu, mentre l'incontro si preparava e due volte prima del titolo. Ogni volta è ripartito più leggero, l'ha detto una volta sola, e «Riprendi l’incontro» ha riportato lo stesso
-incontro, confrontato cifra per cifra dove si era fermata l'immagine. Poi le chiusure che non sono blocchi: ricaricata, chiusa, un altro indirizzo, un'ora in secondo piano, un'altra app sopra.
-L'immagine non è cambiata di un punto. La Minima, scelta a mano, è stata guardata in ogni luogo del gioco, comprese tutte le 15 arene e le 7 palestre; dopo un blocco, in un luogo di ogni tipo. Nel
-motore di Safari su Linux le stesse cose in sette storie più corte; in tre finge di essere un iPhone, anche di quelli che tolgono l'immagine dietro un'altra app due volte in un minuto. Otto guasti
-messi apposta nel gioco sono stati visti tutti.
+In Chromium, 390 × 844, facendo bloccare il gioco apposta: la scheda grafica tolta nel menu, in un incontro, durante il conto, un attimo prima del titolo e dietro un'altra app, restituita subito o mai; la
+pagina fatta cadere in un incontro, nel menu, mentre l'incontro si preparava e due volte prima del titolo. Ogni volta è ripartito più leggero, l'ha detto una volta sola, e «Riprendi l’incontro» ha
+riportato lo stesso incontro, confrontato cifra per cifra dove si era fermata l'immagine. La Minima, scelta a mano, è stata guardata in ogni luogo del gioco, comprese tutte le 15 arene e le 7 palestre;
+dopo un blocco, in un luogo di ogni tipo.
+
+Poi le chiusure che non sono blocchi, e lì l'immagine non deve cambiare di un punto: ricaricata, chiusa, un altro indirizzo, un'ora in secondo piano, un'altra app sopra, una scheda chiusa mentre la pagina è
+ferma a caricare, un iPhone che la butta via mentre l'incontro si prepara, un computer dove si chiude il browser intero con il gioco davanti, tre volte di seguito.
+
+Questa parte è stata poi riletta da capo da qualcun altro, cercando due cose: **falsi allarmi e blocchi che passano**. Ne ha trovati di tutti e due i tipi; sono stati corretti, e ognuno ha adesso la sua prova. I falsi allarmi: un
+computer dove si chiudeva il browser intero passava alla Minima in due volte; un iPhone buttato via durante un caricamento era contato subito; due finestre con il gioco facevano due blocchi di uno; un
+computer appena risvegliato sembrava fermo. I blocchi che passavano: con la Minima, se l'immagine si perdeva un attimo prima del titolo restava una figura ferma, senza una parola; e chi se ne andava con l'immagine
+ferma, perché il telefono si era piantato per qualche secondo, ritrovava ogni volta la stessa grafica pesante (rifatto davvero, fermando per sette secondi il programma che disegna). La scheda grafica è
+stata tolta anche in 20 momenti diversi del gioco (dall'angolo alla mappa, dalla corsa al negozio), e il programma che disegna è stato ucciso davvero cinque volte di seguito: la carriera non ha perso
+niente, e il gioco non riparte mai all'infinito.
+
+Nel motore di Safari su Linux le stesse cose, più corte: in alcune finge di essere un iPhone, anche di quelli che tolgono l'immagine dietro un'altra app due volte in un minuto. I guasti messi
+apposta nelle regole, uno alla volta, sono stati visti tutti.
 
 Contro un amico: dopo un blocco la pagina si riapre subito, e in un secondo al massimo il server sa che è tornato. Rimontare il ring costa lo stesso lavoro di una pagina ricaricata
 a mano, e lo stesso tempo: 15 secondi su questo computer quando è tranquillo, dentro i 20 che il server concede. Con altri lavori in corso ne sono serviti da 18 a 31, e allora non
 sempre basta. Due terzi di quel lavoro sono il disegno fatto dal processore, che su un telefono fa la scheda grafica. Su un telefono non l'ha misurato nessuno.
 
 Che cosa non si sa: come si comporta un telefono vero che si blocca davvero, quanti sono, e se con questi passi smette. Se un telefono si pianta del tutto e va riavviato, alla riapertura il gioco se ne
-accorge come di una pagina caduta, se il segno ha fatto in tempo ad arrivare sul disco (su un iPhone no: lì un segno da solo non basta).
+accorge come di una pagina caduta (su un iPhone un segno da solo non basta: al massimo conta la seconda volta). Spegnere davvero un telefono in mezzo a un incontro non l'ha provato nessuno.
 
 `web/src/falls.js` ha le regole, i segni e chi li tiene; `plan()` dice che cosa si disegna per ogni scelta e ogni passo. `web/src/stage.js` ha la Minima (livello −1) e `letGo()`, che fa lasciare la scheda a una
 scena; `quality.js` (`LEAST`) è quello che pelle, corpi e sale leggono. Il regolatore del ritmo non è stato toccato. Prove: `tests/falls.test.mjs` (le regole e i fili), `tests/least.test.mjs` (la Minima
