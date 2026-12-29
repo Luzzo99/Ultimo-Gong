@@ -88,6 +88,10 @@ jobs:
       - name: The test for the true phones is only in the copy to try
         run: bash ci/loop.sh packages
 
+      # Google Play asks it of every app made for Android 15 and later. Ours has one library alone, and it is Google that brings it: with another version of theirs another may come, and nobody would notice.
+      - name: The native libraries fit a phone with memory pages of 16 KB
+        run: python3 ci/sixteen.py
+
       - name: Lint
         run: ./gradlew --no-daemon lintDebug 2>&1 | tee "$RUNNER_TEMP/lint.log"
 

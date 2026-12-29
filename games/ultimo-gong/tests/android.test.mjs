@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
+import { deflateRawSync } from 'node:zlib';
 
 const APP = new URL('../android/', import.meta.url), read = (f) => fs.readFileSync(new URL(f, APP), 'utf8'), raw = (f) => fs.readFileSync(new URL(f, APP));
 const tree = (d) => fs.readdirSync(new URL(d, APP), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? tree(`${d}${e.name}/`) : [`${d}${e.name}`]);
@@ -185,6 +186,36 @@ test('what plays by itself on the phones of Firebase Test Lab is only in the cop
   assert.match(loop, /for \(k in listOf\("app\.save", "app\.keep"\)\) screen\.router\.on\(k\) \{ _, r -> r\.ok\(\) \}/, 'what a test saves is written nowhere: late, it would lie over the career that has just come back'); assert.match(loop, /if \(ours\) activity\.finish\(\) else used = true; return/, 'and nobody plays in the process of a test: he would read its career, and save it over his own'); assert.match(read('ci/loop.sh'), /start 99 > \/dev\/null;.*its=\$\(app\); for k in .*; do ordinary; done\n/, 'on the pretended phone the icon is touched while a test closes');
   const scenes = [...loop.matchAll(/^    (ONE|HEAVY|LONG)\("([^"]+)"/gm)].map((m) => m[2]); assert.deepEqual(scenes, ['Un incontro', 'La sala più pesante', 'Dieci minuti di fila']); assert.equal(+debug.match(/android:name="com\.google\.test\.loops" android:value="(\d+)"/)[1], scenes.length);
   const guide = fs.readFileSync(new URL('../docs/TELEFONI-VERI.md', import.meta.url), 'utf8'); for (const n of scenes) assert.ok(guide.includes(`«${n}»`), n); assert.ok(!(loop + guide).includes('\u2014'));
+});
+
+// android/ci/sixteen.py, on packages made here: each has one thing that is not as it should be, or that only looks so.
+test('the native libraries stand on memory pages of 16 KB, in the app and in what the shop takes out of the bundle, or the build says so', () => {
+  const t = fs.mkdtempSync(path.join(tmpdir(), 'oath-')), script = fileURLToPath(new URL('ci/sixteen.py', APP)), look = (...names) => spawnSync('python3', ['-I', script, ...names], { cwd: t, encoding: 'utf8', timeout: 60_000 }), put = (f, b) => { fs.mkdirSync(path.dirname(path.join(t, f)), { recursive: true }); fs.writeFileSync(path.join(t, f), b); return f; };
+  const crc = (b) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0); } return ~c >>> 0; }, words = (l) => Buffer.concat(l.map(([v, n]) => { const b = Buffer.alloc(n); b.writeUIntLE(v, 0, n); return b; }));
+  const zip = (files) => { // [name, data, { deflate, begin: where its data begins, counted in pages of 16 KB and what is over }]
+    const body = [], list = []; let at = 0; for (const [name, data, { deflate, begin } = {}] of files) {
+      const n = Buffer.from(name), z = deflate ? deflateRawSync(data) : data, spare = begin === undefined ? 0 : ((begin - at - 30 - n.length) % 16384 + 16384) % 16384, head = [[20, 2], [0, 2], [deflate ? 8 : 0, 2], [0, 2], [33, 2], [crc(data), 4], [z.length, 4], [data.length, 4], [n.length, 2]];
+      const b = Buffer.concat([words([[0x04034b50, 4], ...head, [spare, 2]]), n, Buffer.alloc(spare), z]); body.push(b); list.push(words([[0x02014b50, 4], [20, 2], ...head, [0, 2], [0, 2], [0, 2], [0, 2], [0, 4], [at, 4]]), n); at += b.length; }
+    const end = Buffer.concat(list); return Buffer.concat([...body, end, words([[0x06054b50, 4], [0, 4], [files.length, 2], [files.length, 2], [end.length, 4], [at, 4], [0, 2]])]); };
+  const elf = ({ align = 16384, skew = 0, bits = 2, locked = 0x900 } = {}) => { // two pieces to load, the second to be written, and how much of it is locked after the loading
+    const b = Buffer.alloc(232), part = (k, kind, flags, off, virt, size, al) => { b.writeUInt32LE(kind, 64 + k * 56); b.writeUInt32LE(flags, 68 + k * 56); [off, virt, virt, size, size, al].forEach((v, i) => b.writeBigUInt64LE(BigInt(v), 72 + k * 56 + i * 8)); }; b.write('\x7fELF', 'latin1'); b[4] = bits; b[5] = 1; b.writeBigUInt64LE(64n, 32); b.writeUInt16LE(56, 54); b.writeUInt16LE(3, 56);
+    part(0, 1, 5, 0, 0, 0x1200, align); part(1, 1, 6, 0x1200, 0x5200 + skew, 0x2f00, align); part(2, 0x6474e552, 4, 0x1200, 0x5200, locked, 1); return b; };
+  const good = { locked: 0x2e00 }, manifest = ['AndroidManifest.xml', Buffer.from('oath')], fused = ['AndroidManifest.xml', Buffer.from('com.android.dynamic.apk.fused.modules', 'utf16le'), { deflate: true }], lib = (abi, e, how = { begin: 0 }) => [`lib/${abi}/libx.so`, elf({ ...good, ...e }), how], app = (e, how) => zip([manifest, lib('arm64-v8a', e, how), lib('x86_64', {}), lib('armeabi-v7a', { align: 4096, bits: 1 }, { deflate: true })]);
+  const msg = (n, ...b) => { const x = Buffer.concat(b); return Buffer.concat([Buffer.from([(n << 3) | 2, x.length]), x]); }, asks = (version, ...said) => Buffer.concat([msg(1, msg(2, Buffer.from(version))), msg(2, msg(1), ...(said.length ? [msg(2, Buffer.from(said))] : [])), msg(3, msg(1, Buffer.from('assets/**')))]), bundle = (config, e) => zip([['BundleConfig.pb', config], [`base/lib/arm64-v8a/libx.so`, elf({ ...good, ...e }), { deflate: true }]]);
+  const all = {
+    'good.apk': [app(), /^OK/], 'four.apk': [app({ align: 4096 }), /^NO .*arm64-v8a\/libx\.so: its pieces are aligned to 4096$/], 'liar.apk': [app({ skew: 4096 }), /^NO .*it says 16384, but/], 'lock.apk': [app({ locked: 0x900 }), /^NO .*locked after the loading/], 'narrow.apk': [app({ bits: 1 }), /^NO .*not a library for 64 bits/],
+    'packed.apk': [app({}, { deflate: true }), /^NO .*it is compressed$/], 'moved.apk': [app({}, { begin: 4096 }), /^NO .*it begins at \d+, not on a page$/], 'whole.apk': [zip([fused, lib('arm64-v8a', {}, { deflate: true })]), /^OK .*compressed$/], 'wholefour.apk': [zip([fused, lib('arm64-v8a', { align: 4096 }, { deflate: true })]), /^NO .*4096$/],
+    'asks.aab': [bundle(asks('1.18.3', 8, 1, 16, 2)), /^OK .*every 16384 \(bundletool 1\.18\.3\)$/], 'silent.aab': [bundle(asks('1.17.0')), /^OK/], 'old.aab': [bundle(asks('1.16.1', 8, 1)), /^NO .*every 4096$/], 'asksfour.aab': [bundle(asks('1.18.3', 8, 1, 16, 1)), /^NO .*every 4096$/], 'askspacked.aab': [bundle(asks('1.18.3', 16, 2)), /^NO .*compressed libraries$/], 'four.aab': [bundle(asks('1.18.3', 8, 1, 16, 2), { align: 4096 }), /^NO .*aligned to 4096$/],
+    'shop.apks': [zip([['splits/base-arm64_v8a.apk', app()]]), /^OK shop\.apks › base-arm64_v8a\.apk/], 'shoppacked.apks': [zip([['splits/base-arm64_v8a.apk', app({}, { deflate: true })]]), /^NO .*it is compressed$/], 'cut.apk': [app().subarray(0, 900), /^NO .*cannot be read/] };
+  try {
+    for (const [n, [b]] of Object.entries(all)) put(n, b); const r = look(...Object.keys(all)); assert.equal(r.stderr, ''); assert.equal(r.status, 1);
+    for (const [n, [, want]] of Object.entries(all)) { const l = r.stdout.split('\n').filter((x) => /^(OK|NO) /.test(x) && x.slice(3).startsWith(n)); assert.ok(l.length, n); if (String(want).startsWith('/^OK')) assert.ok(l.every((x) => x.startsWith('OK')), l.join('\n')); assert.ok(l.some((x) => want.test(x)), `${n}: ${l.join(' | ')}`); }
+    assert.equal(r.stdout.match(/^::error title=[^:]+::/gm).length, 1); assert.ok(!r.stdout.includes('::notice')); assert.ok(!/armeabi/.test(r.stdout), 'a phone for 32 bits has no such pages');
+    // By itself it looks at what has been built, and to find nothing is not a green.
+    assert.equal(look().status, 1); put('app/build/outputs/apk/debug/app-debug.apk', app()); assert.equal(look().status, 1); put('app/build/outputs/bundle/release/app-release.aab', all['asks.aab'][0]); put('app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk', all['four.apk'][0]);
+    const fine = look(); assert.equal(fine.status, 0, fine.stdout); assert.match(fine.stdout, /^::notice title=[^:]+::2 packages looked at, all good:/m); put('app/build/outputs/apk/proof/app-proof.apk', all['four.apk'][0]); assert.equal(look().status, 1);
+  } finally { fs.rmSync(t, { recursive: true, force: true }); }
+  const steps = fs.readFileSync(YML, 'utf8').split(/\n(?= +- )/), one = steps.filter((s) => /run: python3 ci\/sixteen\.py$/m.test(s)); assert.equal(one.length, 1); assert.ok(!/continue-on-error|\bif:/.test(one[0])); assert.ok(steps.indexOf(one[0]) > steps.findIndex((s) => s.includes('bundleRelease')));
 });
 
 test('no class of the tests has the name of one of the app: there it would take its place', () => {
