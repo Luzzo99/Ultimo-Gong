@@ -68,7 +68,8 @@ export class Shade {
             ${balls_('uBody', WIDE / 2, k, (q) => `m *= 1.0 - min(0.80, dims(${q}, 4.0));`)}
             ao *= mix(1.0, m, f); sole *= mix(1.0, t, f); near = max(near, f); }`)}
         { float f = close(uHang.xyz); if (f > 0.0) { ao *= 1.0 - min(0.6, dims(uHang, 3.0)) * f; near = max(near, f); } }
-        float lamp = near > 0.0 ? (1.0 - getShadowMask()) * near : 0.0, dark = 1.0 - (1.0 - 0.45 * lamp) * mix(1.0, ao, 0.9);
+        if (near <= 0.0) discard; // nobody here: the planks stay as they are
+        float lamp = (1.0 - getShadowMask()) * near, dark = 1.0 - (1.0 - 0.45 * lamp) * mix(1.0, ao, 0.9);
         dark = dark < ${(DARK / 2).toFixed(3)} ? dark : ${DARK.toFixed(2)} - ${(DARK * DARK / 4).toFixed(5)} / dark; // never darker than this, and it gets there without a step
         gl_FragColor = vec4(vec3((1.0 - dark) * mix(1.0, sole, 0.86)), 1.0); // and the boots stand on it: their own touch comes on top of the dim place under the bodies, or it is lost in it`);
     };
