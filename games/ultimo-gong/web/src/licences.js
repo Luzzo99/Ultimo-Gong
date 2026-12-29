@@ -24,7 +24,12 @@ export const INSIDE = {
     { lic: '', text: 'assets/LICENSES-android.txt', libs: [] },
   ],
   ios: [
-    { lic: '', libs: ['firebase-ios-sdk 13.3.0', 'swift-package-manager-google-mobile-ads 13.13.0'] }, // these versions or later ones, up to the next major one
+    { lic: 'Apache License 2.0', text: 'fonts/LICENSE-ultra.txt', libs: ['firebase-ios-sdk 13.3.0', 'GoogleAppMeasurement 13.2.0', 'promises 2.4.1'] },
+    { lic: 'Apache License 2.0, MIT', text: 'assets/LICENSES-ios.txt', libs: ['GoogleUtilities 8.1.6'] },
+    { lic: 'Copyright 2025 Google LLC', at: 'https://raw.githubusercontent.com/CocoaPods/Specs/master/Specs/7/e/f/GoogleUserMessagingPlatform/3.1.0/GoogleUserMessagingPlatform.podspec.json', libs: ['swift-package-manager-google-user-messaging-platform 3.1.0'] },
+    { lic: 'Copyright 2026 Google LLC', at: 'https://raw.githubusercontent.com/CocoaPods/Specs/master/Specs/5/9/a/Google-Mobile-Ads-SDK/13.13.0/Google-Mobile-Ads-SDK.podspec.json', libs: ['swift-package-manager-google-mobile-ads 13.13.0'] },
+    { lic: 'zlib', text: 'assets/LICENSES-ios.txt', libs: ['nanopb 2.30910.1'] },
+    { lic: '', text: 'assets/LICENSES-ios.txt', libs: [] },
   ],
 };
 const LINE = `\n${'-'.repeat(60)}\n\n`, begins = (t, libs) => libs.some((l) => t.startsWith(`${l} (`)), own = (h) => !h.includes('#') || h.toLowerCase().endsWith(`#${h.split(' ')[0].split(':').pop().toLowerCase()})`);
