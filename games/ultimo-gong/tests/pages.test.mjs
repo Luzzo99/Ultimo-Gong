@@ -168,7 +168,7 @@ test('more Monete for a video after a win: the rows say how many they are, and n
   const KO = { winner: 'p', how: 'KO', round: 1, time: 20 }, says = (h) => plain(h.match(/<button[^>]*data-a="watch" data-v="double">.*?<\/button>/s)?.[0] || '');
   for (const i of [0, FOES.length - 1]) {
     const c = today({}, { beaten: home.slice(0, i), belt: false }), out = c.settle(FOES[i], KO), n = Math.min(out.purse, ECO.double.most); assert.equal(out.purse > ECO.double.most, i > 0, 'one under the limit and one over it'); assert.equal(out.double.coins, n);
-    for (const p of ['prizes', 'bankShelf']) { const t = says(draw(p, c, true)); assert.ok(t.includes(dots(n)) && t.includes(T.money.tasks.double()), `${p}: ${t}`); assert.doesNotMatch(t, /un.altra volta|doppi|raddoppi|di nuovo/i, p); }
+    for (const p of ['prizes', 'bankShelf']) { const t = says(draw(p, c, true)); assert.ok(t.includes(dots(n)) && t.includes(T.money.tasks.double()) && t.includes(T.money.tasks.doubled), `${p}: ${t}`); assert.doesNotMatch(t, /un.altra volta|doppi|raddoppi|di nuovo/i, p); }
     assert.equal(c.double(out).coins, n); const log = plain(draw('prizes', c)); assert.ok(log.includes(T.money.log.double)); assert.doesNotMatch(log, /doppi|raddoppi/i);
   }
 });

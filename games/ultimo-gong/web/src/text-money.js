@@ -9,7 +9,7 @@ export const MONEY = {
     tasks: {
       in: () => 'Accesso di oggi', shut: { play: 'Si apre con un incontro o un allenamento', date: 'La data di questo telefono è molto più avanti di quanto ci aspettavamo: è giusta?' }, yes: 'Sì, è giusta', step: (i) => `${i + 1} di 7. Quando torni, il giro riprende da dove eri.`,
       fights: (n) => `Combatti ${n} incontri`, wins: (n) => many(n, 'Vinci un incontro', `Vinci ${n} incontri`), ko: (n) => many(n, 'Vinci per KO', `Vinci ${n} volte per KO`), dodged: (n) => `Schiva ${n} colpi`, parried: (n) => `Devia ${n} colpi`, combos: (n) => `Chiudi ${n} combinazioni`, landed: (n) => `Metti a segno ${n} colpi`,
-      train: (n) => `Completa ${n} allenamenti`, stars: (n) => `Prendi ${n} stelle in palestra`, days: (n) => `Gioca in ${n} giorni diversi`, double: () => 'Altre Monete per l’ultimo incontro vinto', video: () => 'Guarda un video facoltativo',
+      train: (n) => `Completa ${n} allenamenti`, stars: (n) => `Prendi ${n} stelle in palestra`, days: (n) => `Gioca in ${n} giorni diversi`, double: () => 'Altre Monete', doubled: 'Per l’ultimo incontro vinto', video: () => 'Guarda un video facoltativo',
     },
     feats: {
       primo: ['Il primo suono', 'Vinci il tuo primo incontro'], dieci: ['Mani alzate', 'Vinci 10 incontri'], venticinque: ['Uno di quartiere', 'Vinci 25 incontri'], cinquanta: ['Mestiere', 'Vinci 50 incontri'], cento: ['Cento volte', 'Vinci 100 incontri'], ko5: ['Luci spente', 'Vinci 5 volte per KO'], ko25: ['Mano pesante', 'Vinci 25 volte per KO'], ko50: ['Notte lunga', 'Vinci 50 volte per KO'],

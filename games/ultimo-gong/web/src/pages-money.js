@@ -113,7 +113,7 @@ export const MoneyPages = {
   /** The videos that can be watched now for a prize, and only when one is ready: without a network of advertisements none of this is there. */
   films(video) {
     const P = T.prizes, l = video ? this.c.claims({ video: true }).filter((x) => (x.kind === 'double' || x.kind === 'video') && x.ok) : []; if (!l.length) return '';
-    return `<h3 class="lbl">${P.video}</h3><ol class="rows">${l.map((x) => `<li><button class="goal film5" data-a="watch" data-v="${x.kind}">${FILM}<span class="grow"><b>${x.name}</b>${x.left ? `<small>${T.money.page.left(x.left)}</small>` : ''}</span>${sale(x)}<em class="go5">${P.watch}</em></button></li>`).join('')}</ol>`;
+    return `<h3 class="lbl">${P.video}</h3><ol class="rows">${l.map((x) => `<li><button class="goal film5" data-a="watch" data-v="${x.kind}">${FILM}<span class="grow"><b>${x.name}</b><small>${x.kind === 'double' ? T.money.tasks.doubled : T.money.page.left(x.left)}</small></span>${sale(x)}<em class="go5">${P.watch}</em></button></li>`).join('')}</ol>`;
   },
 
   // ---- the rewards --------------------------------------------------------------------------------------------------------
