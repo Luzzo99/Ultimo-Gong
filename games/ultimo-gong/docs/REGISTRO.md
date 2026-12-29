@@ -186,23 +186,26 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   più pesante, dieci minuti di fila. Scrive una pagina in italiano da mandarci e rimette a posto la carriera di chi gioca su quel telefono. Conta solo le immagini
   disegnate davvero, e se il gioco si arrende riporta le parole che ha lasciato sullo schermo. Nella copia per il negozio non
   c'è niente di tutto questo: GitHub lo cerca in ogni pacchetto, anche nel codice. Il conto è gratuito, senza carta, e lo apri tu: i passi sono in [TELEFONI-VERI.md](TELEFONI-VERI.md).
-  **Nessun telefono l'ha ancora fatta, né vero né simulato**: i pollici sono stati provati nel gioco vero dentro Chromium, il resto con un Android finto. Google
+  **Nessun telefono vero l'ha ancora fatta.** Uno simulato sì, il 29 dicembre: una prova più corta, dall'inizio alla fine, con la pagina scritta e la carriera di prima al suo posto. Google
   ha scritto che Test Lab chiude il 30 settembre 2027. Prove: `tests/loop.test.mjs`, `tests/android.test.mjs` e quelle dell'app.
 - **Un aggiornamento fatto davvero, con la carriera dentro**: finora una prova metteva un salvataggio vecchio al suo posto e l'app nuova lo
   leggeva, ma nessuno aveva mai installato la nuova sopra la vecchia. Ora GitHub costruisce anche la prima app data da provare, quella del 28
   dicembre, e su un telefono finto ci gioca dalle sue pagine: un pugile, un incontro, un acquisto, un'opzione, la domanda sull'età. Poi ci mette
   sopra quella di adesso e controlla che l'app legga il suo file, che non manchi niente del salvataggio, che l'età non venga chiesta di nuovo e che un altro incontro cominci
-  (capitolo 17 del tuo documento). **Il primo giro su GitHub deve ancora esserci**: qui è stata provata tutta la strada con le pagine vere delle
+  (capitolo 17 del tuo documento). **Il 29 dicembre, su GitHub, è riuscito al primo colpo**: stesse monete, stesso acquisto, e l'età non è stata chiesta di nuovo. Qui la stessa strada è stata provata con le pagine vere delle
   due versioni, una dopo l'altra sulla stessa memoria, dentro Chromium e con un Android finto. Anche con guasti messi apposta: chiave diversa,
   dati spariti, monete cambiate, risposta sull'età persa, app che si chiude da sola. Ogni volta ha detto quale. Prove: `tests/update.test.mjs`.
-- **Android, le prove che mancavano prima del negozio**. **Su GitHub nessuna delle quattro è ancora mai partita**, e qui non ci sono né Android né un telefono finto:
+- **Android, le prove che mancavano prima del negozio**. Il primo giro su GitHub, il 29 dicembre, è finito rosso su Android 14 e su Android 16: tutte e due le volte
+  sbagliava la prova, non il gioco. **La correzione è scritta e provata con i registri di quel giro, ma il giro non è ancora stato rifatto.**
   - Il pacchetto del negozio, aperto. Quello che si carica (`.aab`) non arriva a nessun telefono: il negozio ne tira fuori le app. Finora la copia accorciata
-    che si apriva nasceva da un'altra strada; adesso esce da un pacchetto fatto come quello, e il riassunto dice quanto pesa e quanto ne scarica un telefono. Circa 20 MB tutti e due,
-    misurati qui con lo strumento di Google su un pacchetto fatto con la nostra copia di prova. **Nessun telefono, nemmeno finto, ha ancora aperto l'app che ne esce.**
-  - Un telefono con poca memoria. Un terzo telefono finto, con Android 14 e 2 GB, fa la stessa strada di quello grande, e dice se per fare posto toglie la pagina
-    del gioco e se poi torna. Se è rosso, la copia per il tuo telefono esce lo stesso. **Se il gioco in 2 GB ci stia, non lo sa ancora nessuno.**
+    che si apriva nasceva da un'altra strada; adesso esce da un pacchetto fatto come quello. **Su un Android 16 finto si è aperta**, è andata in sottofondo ed è tornata.
+    Il pacchetto pesa 15,1 MB, un telefono ne scarica 11,7. Manca la tempesta di tocchi: quella volta si era fermato tutto il telefono finto, e la prova aveva dato la colpa all'app.
+  - Un telefono con poca memoria: Android 14 con 2,5 GB, il minimo che l'emulatore gli dà. Fa la stessa strada di quello grande, e dice se per fare posto toglie la pagina
+    del gioco e se poi torna. La prima volta la pagina è caduta sul titolo: la prova ne misurava la memoria entrandoci dentro, e il componente web di quell'Android non lo regge. Nessun giocatore
+    lo fa. Misurata da fuori, in un laboratorio a parte, la pagina ha retto dal titolo a un minuto intero d'incontro, su Android 14, 15 e 16, e il sistema non l'ha mai tolta. **La strada
+    intera su Android 14 deve ancora arrivare in fondo, e con 2 GB soltanto non lo sa nessuno.** Se è rosso, la copia per il tuo telefono esce lo stesso.
   - Le pagine di memoria da 16 KB: dal 1° febbraio 2027 Google Play rifiuta gli aggiornamenti che non vanno bene per i telefoni che le usano. Il gioco ha una sola libreria di quel tipo, e
-    va bene. Il controllo è stato provato sull'app vera e su copie guastate apposta, e si rifà a ogni costruzione.
+    va bene in tutti e sei i pacchetti guardati su GitHub. Il controllo è stato provato anche su copie guastate apposta, e si rifà a ogni costruzione.
   - Quando a fermarsi è tutto il telefono finto. Una volta l'aveva fermato un nostro disegno, quindi non vale più come scusa: la prova se ne accorge in tre minuti (allora ce ne mise
     venticinque), scrive che cosa faceva la scheda grafica finta, si rifà su un altro telefono e resta rossa in ogni caso. **Vista solo contro comandi finti**, con i registri veri dei giri di prima.
   - Che cosa si prova su quale telefono, e che cosa resta fuori: [android/README.md](../android/README.md#su-quali-telefoni-e-che-cosa-resta-fuori). Prove: `tests/android.test.mjs`.

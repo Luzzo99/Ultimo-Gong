@@ -183,7 +183,7 @@ jobs:
           - { api: 24, expect: notice }
           # The whole way: hello, WebGL 2, ten seconds of a fight, back, turned over, the page killed; then hot, short of power, small, large and with a notch. After it the app that comes out of the package of the shop: from cold, away and back, a storm of touches at random. It should take less than half an hour, and most of it goes to open the page three times: there is no graphics card.
           - { api: 36, expect: game }
-          # The same way on Android 14, in the middle of what people have, with the memory (in MB) of a cheap phone: whether the page of the game holds there, or the system takes it away, and whether it comes back. The shrunk app stays out of it, and the app goes to the owner without waiting for a good word from here: if it is red, it is to be looked at. If this is too little for Android itself, 3072.
+          # The same way on Android 14, in the middle of what people have, with as little memory (in MB) as there can be: whether the page of the game holds there, or the system takes it away, and whether it comes back. The emulator makes 2560 of them, the least that it gives to an Android 14. The shrunk app stays out of it, and the app goes to the owner without waiting for a good word from here: if it is red, it is to be looked at.
           - { api: 34, expect: game, memory: 2048 }
     steps:
       - uses: actions/checkout@v4
