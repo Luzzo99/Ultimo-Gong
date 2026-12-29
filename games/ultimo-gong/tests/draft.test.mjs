@@ -9,20 +9,20 @@ import path from 'node:path';
 
 const SCRIPT = fileURLToPath(new URL('../tools/draft.sh', import.meta.url)), FLOWS = new URL('../../../.github/workflows/', import.meta.url);
 
-/** Runs the script with a pretended `gh`, that writes down what it is asked. The first list of releases it gives is `older`, the answer to the question at the end is `last`; `no` is what it says when it refuses to make the draft. */
-function run({ older = '', last = 'true', no = '' } = {}) {
+/** Runs the script with a pretended `gh`, that writes down what it is asked. The first list of releases it gives is `older`, the answer to the question at the end is `last`, after having said `late` times that they are still two; `no` is what it says when it refuses to make the draft. */
+function run({ older = '', last = 'true', late = 0, no = '' } = {}) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'draft-')), said = path.join(d, 'said'), words = path.join(d, 'words.md'), file = path.join(d, 'with space.zip'); fs.writeFileSync(words, 'From where.\n'); fs.writeFileSync(file, 'x');
   fs.writeFileSync(path.join(d, 'gh'), `#!/bin/bash
 printf '%s\\n' "$*" >> "$SAID"
 case "$*" in
   'api -X DELETE '*) ;;
-  'api '*length*) echo "$LAST";;
+  'api '*length*) if [ "$(grep -c length "$SAID")" -le "$LATE" ]; then echo false; else echo "$LAST"; fi;;
   'api '*) printf '%s' "$OLDER";;
   'release create '*) if [ -n "$NO" ]; then printf '%b' "$NO" >&2; exit 1; fi; [ -f "\${@: -1}" ] || exit 7;;
   *) exit 9;;
 esac
 `, { mode: 0o755 });
-  const r = spawnSync('bash', [SCRIPT, 'oath-x', 'A title of ours', words, file], { env: { ...process.env, PATH: `${d}:${process.env.PATH}`, GH_REPO: 'someone/something', RUNNER_TEMP: d, SAID: said, OLDER: older, LAST: last, NO: no }, encoding: 'utf8' }), log = fs.readFileSync(said, 'utf8').trim().split('\n'); fs.rmSync(d, { recursive: true });
+  const r = spawnSync('bash', [SCRIPT, 'oath-x', 'A title of ours', words, file], { env: { ...process.env, PATH: `${d}:${process.env.PATH}`, GH_REPO: 'someone/something', RUNNER_TEMP: d, SAID: said, OLDER: older, LAST: last, LATE: String(late), PAUSE: '0', NO: no }, encoding: 'utf8' }), log = fs.readFileSync(said, 'utf8').trim().split('\n'); fs.rmSync(d, { recursive: true });
   return { code: r.status, out: r.stdout, err: r.stderr, log, made: log.findIndex((l) => l.startsWith('release create')), gone: log.flatMap((l, i) => (l.startsWith('api -X DELETE') ? [[i, l.split('/').at(-1)]] : [])) };
 }
 
@@ -36,6 +36,8 @@ test('one that is refused takes nothing away, and says why where whoever looks a
 });
 
 test('if at the end it is public, or there are two, the run is red', () => { const r = run({ older: '11', last: 'false' }); assert.equal(r.code, 1); assert.match(r.out, /^::error title=/m); });
+
+test('the list of GitHub stays behind for a while: the one just taken away is still in it, and it is no fault', () => { const r = run({ older: '11', late: 3 }); assert.equal(r.code, 0, r.err + r.out); assert.equal(r.out, ''); assert.equal(r.log.filter((l) => l.includes('length')).length, 4); });
 
 test('whatever our automations leave goes through there: a draft, without the name of a commit', () => {
   const words = run().log.find((l) => l.startsWith('release create')); assert.match(words, / --draft /); assert.doesNotMatch(words, /--target/); // GitHub refuses the commits whose automations are no longer those of a branch: a push while a run is going is enough
