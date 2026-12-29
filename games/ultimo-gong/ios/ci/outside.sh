@@ -5,17 +5,18 @@
 # The bash of a Mac is of 2007, and a Mac has no «timeout».
 set -uo pipefail
 part=$1; test=$2; last=$(($3 * 60 - 180)); out=$RUNNER_TEMP/out; log=$out/$part.log; shots=$out/pictures/$part; unsure=$RUNNER_TEMP/unsure; begun=$RUNNER_TEMP/begun; child=; eye= # the last three minutes are to close, and to ask the phone what it had to say
-app=$(sed -n 's/^OATH_BUNDLE_ID *= *//p' ios/Config/App.xcconfig); mkdir -p "$out"; touch "$begun"
-leave() { local p; for p in ${child:+"-$child"} $eye; do kill -KILL -- "$p"; done 2> /dev/null; }; trap leave EXIT; trap 'exit 130' INT TERM
+app=$(sed -n 's/^OATH_BUNDLE_ID *= *//p' ios/Config/App.xcconfig); mkdir -p "$out"; touch "$begun"; since=$(date '+%Y-%m-%d %H:%M:%S')
+leave() { local p; for p in ${child:+"-$child" "$child"} $eye; do kill -KILL -- "$p"; done 2> /dev/null; }; trap leave EXIT; trap 'exit 130' INT TERM
 
 # within SECONDS COMMAND…: 124 if it was late. It is asked to stop as from the keyboard, so that xcodebuild can still close its result, then told to, then made to, it and all that it has started. With -m it has a group of its own, and hears the first of the three: what is started with & is otherwise deaf to it.
+send() { kill "-$1" -- "-$child" || kill "-$1" "$child"; } 2> /dev/null # the group, or it alone where it has none: an old bash may not give it one inside a pipe
 within() {
   local end=$((SECONDS + $1)) how sign k; shift
   set -m; "$@" & child=$!; set +m
   while kill -0 "$child" 2> /dev/null; do
     if [ $SECONDS -lt $end ]; then sleep 1; continue; fi
-    for sign in INT TERM KILL; do kill -$sign -- "-$child" 2> /dev/null; for ((k = 0; k < 30; k++)); do kill -0 "$child" 2> /dev/null || break 2; sleep 1; done; done
-    kill -KILL -- "-$child" 2> /dev/null; child=; return 124
+    for sign in INT TERM KILL; do send $sign; for ((k = 0; k < 30; k++)); do kill -0 "$child" 2> /dev/null || break 2; sleep 1; done; done
+    send KILL; child=; return 124
   done
   wait "$child"; how=$?; child=; return $how
 }
@@ -31,7 +32,7 @@ close() {
 again() { echo "The simulator is switched off and on again."; rm -f "$unsure"; within 120 xcrun simctl shutdown "$PHONE"; within 420 xcrun simctl bootstatus "$PHONE" -b > /dev/null; }
 # The island is not in the pictures that a test takes of the screen, it is in those that the Mac takes of the phone: the test asks for one with a file, «name.ask», and the file goes away when the picture is there.
 watch() { local ask; while sleep 1; do for ask in "$shots"/*.ask; do [ -e "$ask" ] || continue; within 45 xcrun simctl io "$PHONE" screenshot "${ask%.ask}.png" > /dev/null 2>&1; rm -f "$ask"; done; done; }
-says() { within 60 xcrun simctl spawn "$PHONE" log show --last 45m --style compact --predicate "$1" 2> /dev/null; }
+says() { within 60 xcrun simctl spawn "$PHONE" log show --start "$since" --style compact --predicate "$1" 2> /dev/null; } # what the phone has written since this test began
 
 # ---- the test -------------------------------------------------------------------------------------------
 # XCTest is told how long a test may last, ten minutes less than those that are left, which it needs to open and to close: it stops the one that hangs, and its result can still be read. Three minutes before that the test itself waits for nothing any more. Whoever does not know these options does without.
