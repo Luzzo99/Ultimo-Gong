@@ -199,6 +199,40 @@ da parte e torna com'era. `stage.tier` è il livello con cui si disegna; `stage.
 volta qualcosa che resta: le sale, il mappamondo, chi sta nei menu. I due pugili di un incontro durano quanto l'incontro, e sono fatti per il livello con cui comincia.
 Prove in `tests/heat.test.mjs`. `tests/pacer-before.mjs` è il regolatore di prima, tenuto per il confronto: si toglie il giorno in cui il regolatore cambia apposta.
 
+## La punta dell'ultima lettera, 28 dicembre 2026
+
+Su un iPhone simulato da un Mac, la prima volta che il gioco si apriva, la H di OATH aveva il bordo destro tagliato di netto: mancavano 6 punti della pagina. Girato il
+telefono, o riaperta l'app, era intera.
+
+Il carattere delle pagine è un corsivo pesante e pende a destra: l'inchiostro esce dal posto che la parola si prende, di 41 millesimi della sua grandezza per una H
+e di 62 per un apostrofo. WebKit, il motore delle pagine su iPhone, quel pezzo non lo conta. Una parola con uno strato suo (si muove, sfuma, ha un filtro), o ridisegnata
+solo dove il motore crede che sia, perde la punta. Nel titolo succede perché i bordi del telefono arrivano dopo la prima immagine e spostano le parole. Chrome lo conta.
+
+Il rimedio è una regola sola, in `web/css/menu.css`: un'ombra che non si vede, larga 1,1 rem e senza sfocatura, data alle pagine, ai pulsanti e ai campi. WebKit le
+fa posto e la punta ci sta dentro; nella pagina non si sposta niente. Vale anche per le parole che qualcuno aggiungerà domani.
+
+| WebKit su Linux, 402 × 874, tre punti dello schermo per ogni punto della pagina: 139 pagine e 15 momenti dell'incontro | Prima | Adesso |
+| --- | --- | --- |
+| Punte tagliate con la pagina ferma | 1, il titolo: un taglio largo 16 punti dello schermo e alto 140 | 0 |
+| A metà dell'entrata di una pagina | 5: il titolo, «VS» tra i due pugili (7 punti, due pagine), i due nomi chiamati sul ring (3) | 0 |
+| Dopo che sono arrivati i bordi del telefono, o che ogni parola è stata riscritta | 0 | 0 |
+| Se domani ogni elemento avesse uno strato suo | 227 parole in 77 pagine, da 1 a 8 punti; il titolo 16 | 0 |
+| Le scritte dell'incontro: hanno caratteri diritti, e la regola non le tocca | 0 | 0 |
+
+Con il telefono sdraiato, adesso, sono 0 dappertutto.
+
+- **Come si misura.** La stessa pagina ferma disegnata due volte in WebKit, com'è e con spazio attorno a ogni parola: quello che cambia è una punta tagliata.
+- **Il resto è uguale, punto per punto.** In Chrome ogni pagina ferma è stata fotografata con e senza la regola su sei schermi, da 320 × 568 a 1600 × 900: 924 coppie, tutte
+  identiche. Solo mentre una pagina entra può cambiare, per un istante, un bordo largo un punto o una sfumatura.
+- **In WebKit niente cambia posto o misura**: circa 22.500 elementi controllati uno per uno, su quattro schermi.
+- **Costo.** Orologio, barre e numeri dell'incontro non hanno quell'ombra. In una pagina, quattrocento numeri che cambiano a ogni immagine costano a WebKit 21,1 ms senza e 20,2
+  con: la differenza è più piccola dell'errore. Con un'ombra sfocata sarebbero 175.
+- **Chi scrive una regola nuova.** Un'ombra che si vede prende il posto di questa: se non è sfocata e non va a destra, in fondo ci va `, 1.1rem 0 0 #0000`. Se una parola è più
+  grande di quanto l'ombra copre, o se il carattere cambia, `tests/slant.test.mjs` si ferma e lo dice: misura le lettere dentro il file del carattere e le parole nei fogli di stile.
+
+Che cosa non si sa: su un iPhone, vero o simulato da un Mac, la correzione non è ancora stata vista. La conferma è la prima foto del titolo al primo avvio: la H deve finire a
+376 punti, non a 370.
+
 ---
 
 ## La consegna di prima: definizione e ritmo
