@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { letters } from './letters.mjs';
-const WEB = new URL('../web/', import.meta.url), read = (f) => fs.readFileSync(new URL(f, WEB), 'utf8'), { T } = await import('../web/src/text.js'), { ALL } = await import('../web/src/roster.js'), { sized } = await import('../web/src/pages.js');
+const WEB = new URL('../web/', import.meta.url), read = (f) => fs.readFileSync(new URL(f, WEB), 'utf8'), { T } = await import('../web/src/text.js'), { ALL } = await import('../web/src/roster.js'), { sized } = await import('../web/src/pages.js'), { Ui } = await import('../web/src/ui.js');
 const P = letters('barlow-900i'), big = (s) => P(s.toUpperCase()), text = letters('barlow-700'), thin = letters('barlow-500');
 
 // ---- the style sheets, for a glass of W by H ----------------------------------------------------------------------------------------------
@@ -174,6 +174,9 @@ test('a message, a label, a card, a hint: each in its place and in its size', ()
     // The card before a fight of a season: «VS» and three facts in one row, inside the glass.
     const row = ['.versus .mid > div'], most = of(W, H, row, 'max-width'), small = size(W, H, ['.versus .mid small']), words = Math.max(...['Incontro 4 di 7, avversario 2 di 3. Tre di fila'].map(text)) * small, wide = big('VS') * size(W, H, ['.versus .mid b']) + px(of(W, H, row, 'gap'), W, H) + words; if (H > W) assert.ok(most ? px(most, W, H) <= W : wide <= W, `the card of a season, ${W}: ${wide.toFixed(0)}`);
   }
+  // What is written there breaks between two things, never inside «4 di 7»; and each of the two is as wide as the plate at most.
+  let card = ''; Ui.prototype.vs.call({ before() {}, app: { studio: { portrait() {} } }, set: (h) => { card = h; } }, { key: 'me', id: 'p_nino', name: 'Nino Ferraro' }, ALL[0], { season: 12, i: 3, step: 1, of: 3, rule: { k: 'chain' } });
+  const said = /<small>(.*?)<\/small>/.exec(card)[1].split('<br>').at(-1); for (const s of ['Incontro 4\u00a0di\u00a07,', 'avversario 2\u00a0di\u00a03.']) { assert.ok(said.includes(s), `«${said}»`); for (const [W, H] of glasses(LYING, TABLETS)) if (W > H) assert.ok(text(s.replaceAll('\u00a0', ' ')) * size(W, H, ['.versus .mid small']) <= px(of(W, H, ['.versus .mid > div'], 'width'), W, H), `«${s}», ${W} by ${H}`); }
   // One against the other: the plate between them is made for two halves side by side wherever the glass lies. On a tablet they were still one over the other, and the plate with its words went out of the page on the left.
   // It leans over both, further the taller the glass: no dark corner is left between a half and its golden line, and no head is behind it.
   for (const [W, H] of glasses(STANDING, LYING, TABLETS, [[1366, 1024], [1512, 900], [1920, 1080]])) {
