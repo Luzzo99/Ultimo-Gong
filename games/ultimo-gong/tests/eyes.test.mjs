@@ -275,6 +275,21 @@ test('the page of one opponent, lying down: his name on one line beside his pict
     if (H >= 356) assert.ok(68 + tall + 59 <= foot + 3, `what the fight pays above the button, ${at}: ${68 + tall + 59} of ${foot}`);
   }
 });
+test('the board of the first in the world, and of who is next in a season: the golden number whole, the name on one line and never on the picture, the player too when he is the first', async () => {
+  // «Nessuno» with his weight on two lines pushed half of the «1» behind the tabs; «L’Orologiaio» and whoever had won the world title went over the picture and, on a small phone, out of the glass.
+  const { profile } = await import('../web/src/profile.js'), S = T.season, b = ['.first p b', '.first:not(.live) p b'], sm = ['.first p small', '.first:not(.live) p small'], line = (id, rec) => `${T.roster.classes[id]}, ${rec}`, flag = 1.4 /* how wide a flag is, in letters as high as it */;
+  const said = [...ALL.map((f) => [f.nick, line(profile(f).weight, f.record), '1', '']), ...NAMES.flatMap((w) => ['128-14-3', '6-2'].flatMap((r) => Object.keys(T.roster.classes).map((k) => [last(w), line(k, r), '1', '']))), ...ALL.flatMap((f) => [1, 4, 7].map((i) => [f.nick, `${S.fight(i, 7)}, ${T.menu.rounds(i === 7 ? 5 : 3)}`, String(i), '/7']))];
+  for (const [W, H] of glasses(STANDING, [[320, 480], [360, 560], [360, 800]], LYING, BARS, TABLETS)) {
+    const p = (who, k) => px(of(W, H, who, k), W, H), rem = px('1rem', W, H), lies = W > H, i = ['.first p i'], num = p(i, 'font-size'), at = `${W} by ${H}`; assert.equal(of(W, H, ['.first:not(.live) p :is(b, small)'], 'white-space'), 'nowrap', 'each on a line of its own');
+    for (const [name, row, no, of7] of said) {
+      const page = of7 && lies ? { '--one': of(W, H, ['.season'], '--one') } : {}, z = size(W, H, b, { ...n(name), ...page }), y = size(W, H, sm, { ...n(`${of7 ? '' : '   '}${row}`), ...page }), w = [big(name) * z, (text(row) + (of7 ? 0 : flag + text(' '))) * y], one = big(no) * num + (of7 ? big(of7) * num * 0.5 : 0); assert.ok(z >= 1.9 * rem && y >= 1.2 * rem, `«${name}», ${at}: letters of ${z.toFixed(1)}, ${y.toFixed(1)}`);
+      if (lies) { const from = (parseFloat(of(W, H, ['.rank'], 'grid-template').split('/')[1]) / 100) * W + px(split(of(W, H, ['.first p'], 'padding'), ' ')[3], W, H) - 0.2 * rem + one + p(['.first p'], 'column-gap'); for (const [k, v] of w.entries()) assert.ok(from + v <= W - edge + 1, `«${[name, row][k]}», ${at}: ends at ${(from + v).toFixed(0)}`); continue; }
+      const foot = p(['.first p'], 'bottom'), slant = (h) => W / 2 + 0.2126 * h - 0.6 * rem, end = foot + 2.4 * y + 0.95 * z + 0.8 * num; assert.ok(end <= p(['.first'], 'height') - 2, `the «${no}» over «${name}» begins at ${end.toFixed(0)}, ${at}`); // how high above the foot of the board each of them stands: the picture leans
+      assert.ok(edge + w[0] + 1 <= slant(foot + 2.4 * y + 0.15 * z), `«${name}», ${at}: ${(edge + w[0]).toFixed(0)}`); assert.ok(edge + w[1] <= slant(foot + 1.4 * y), `«${row}», ${at}: ${(edge + w[1]).toFixed(0)} of ${slant(foot + 1.4 * y).toFixed(0)}`);
+    }
+  }
+  const src = read('src/pages.js'); assert.match(src, /nick = top\.me \? nameParts\(s\.name\)\[0\] : top\.nick/, 'the player is called by his last name, as on the posters'); assert.equal(src.match(/<\/i><b\$\{sized\((?:nick|f\.nick)\)\}>[^\n]*?<small\$\{sized\(/g)?.length, 2, 'and both boards say of how many letters they are');
+});
 test('the page of one boxer: his name whole and in letters that are read, and the two arrows never over the numbers of his card', () => {
   // Lying down the head of the page is only as wide as the column of the model: the arrows stood on «Valore» and, on the narrowest glass, on the first letters of his real name; standing, on 320 the second arrow went out of the glass.
   for (const [W, H] of glasses(STANDING, LYING, BARS, TABLETS)) {
