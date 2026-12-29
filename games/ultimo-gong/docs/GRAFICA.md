@@ -312,6 +312,9 @@ e due volte, o mai; con le immagini di sempre e con una al secondo.
 - **Un'altra grafica nello stesso riquadro**, scelta nelle opzioni, lasciava lo schermo vuoto per un battito, quando quel battito era senza immagine di proposito. Adesso l'immagine torna subito.
 - **Una pagina ingrandita a mano su un computer** (Ctrl e +) ha un'altra misura e gli stessi punti dello schermo: la scena teneva la misura di prima, e i nomi sul mappamondo finivano
   lontano dalle loro città. Adesso prende quella nuova, senza rifare niente.
+- **Un guasto che il browser scriveva da solo, senza effetti.** Nel menu principale, quando Ada dice qualcosa, girare il telefono cambia l'altezza delle sue parole, e il posto della scena si muove
+  due volte nella stessa immagine. Il browser lo segnava («ResizeObserver loop completed…») e la «Prova di fluidità» lo teneva nell'elenco dei guasti. Adesso il posto è misurato nella stessa
+  immagine, e non c'è niente da segnare.
 - **La telecamera ci mette un momento.** La forma è giusta subito; l'inquadratura di un telefono dritto arriva in uno o due secondi, come sempre. Con una sola immagine al secondo ne
   servono da dieci a venti.
 

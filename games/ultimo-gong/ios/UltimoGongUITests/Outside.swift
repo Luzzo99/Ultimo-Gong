@@ -49,7 +49,7 @@ class Outside: XCTestCase {
         let start = Date(), there = heard(word, what, within: seconds, after: act), took = Int(Date().timeIntervalSince(start))
         if !there {
             picture("mai-\(word.components(separatedBy: ".").last ?? word)")
-            XCTFail("\(what): the page has not said \(word) after \(took) s. \(missing())")
+            XCTFail("\(what): the page has not said \(word) after \(took) s\(Date() < end ? "" : ", and the minutes of this test are over"). \(missing())")
         }
         return there
     }

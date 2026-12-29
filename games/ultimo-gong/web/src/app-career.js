@@ -105,8 +105,11 @@ export const CareerApp = {
     const late = this.career.tick(); if (late) this.career.save(); if (late?.coins || late?.gems) this.toast(T.money.page.kept(late));
     const back = this.onway ? 'onward' : 'hub'; this.seat('prizes'); this.ui.prizes(!!this.film, back); this.filmed5(() => !!this.ui.root.querySelector('.prizes') && (this.ui.prizes(true, back), true));
   },
-  /** Asks for a video when none is ready, and draws again only when there is one and he is still there. again: true when it has. */
-  filmed5(again) { if (this.film) return; this.reel().then((f) => { if (f && this.mode === 'menu' && again()) metrics.log('video_offer', { placement: 'video' }); }); },
+  /** Asks for a video when none is ready, and draws again only when there is one and he is still there. again: true when it has. One that comes when nobody waits for it any more finds its place all the same, if this is still the page that has asked last. Over a question nothing is drawn: whoever answers draws it. */
+  filmed5(again) {
+    if (this.film) return; const n = this.filmsAt = (this.filmsAt || 0) + 1, put = (f) => { if (f && this.mode === 'menu' && !this.ui.root.querySelector('.modal') && again()) metrics.log('video_offer', { placement: 'video' }); return f; };
+    this.reel().then(put).then(async (f) => { if (!f && (await this.ads.late?.()) && n === this.filmsAt) put(await this.reel()); });
+  },
   /** Takes one reward, or all those that are ready. Nothing happens twice: what has been taken is no longer there. */
   takes(id) {
     if (this.quick()) return; const c = this.career, l = c.claims().filter((x) => x.ok && (id === 'all' || x.id === id)), sum = { coins: 0, gems: 0 }; let n = 0;

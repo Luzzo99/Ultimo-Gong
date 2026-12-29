@@ -3,8 +3,9 @@
 # Most of the Macs that are lent to us draw with their processor. On one of them a copy of the app that went on drawing could not be closed, and the test after it failed before it had begun; another test waited half an hour for the phone to turn, and took with it the time of all that came next.
 # So: when a test begins nothing of ours is open; each has a call of xcodebuild of its own, and minutes of its own, after which it is stopped; what it has written and photographed until then is already on the disk, in $RUNNER_TEMP/out.
 # The bash of a Mac is of 2007, and a Mac has no «timeout».
+# outside.sh off: the simulators are switched off, for whoever needs the whole Mac.
 set -uo pipefail
-part=$1; test=$2; last=$(($3 * 60 - 180)); out=$RUNNER_TEMP/out; log=$out/$part.log; shots=$out/pictures/$part; unsure=$RUNNER_TEMP/unsure; begun=$RUNNER_TEMP/begun; child=; eye= # the last three minutes are to close, and to ask the phone what it had to say
+part=$1; test=${2:-}; last=$((${3:-0} * 60 - 180)); out=$RUNNER_TEMP/out; log=$out/$part.log; shots=$out/pictures/$part; unsure=$RUNNER_TEMP/unsure; begun=$RUNNER_TEMP/begun; child=; eye= # the last three minutes are to close, and to ask the phone what it had to say
 app=$(sed -n 's/^OATH_BUNDLE_ID *= *//p' ios/Config/App.xcconfig); mkdir -p "$out"; touch "$begun"; since=$(date '+%Y-%m-%d %H:%M:%S')
 leave() { local p; for p in ${child:+"-$child" "$child"} $eye; do kill -KILL -- "$p"; done 2> /dev/null; }; trap leave EXIT; trap 'exit 130' INT TERM
 
@@ -30,6 +31,7 @@ close() {
   echo "Our app has not closed when it was asked to: it is stopped by force."; pkill -KILL -f "$ours"; : > "$unsure"
 }
 again() { echo "The simulator is switched off and on again."; rm -f "$unsure"; within 120 xcrun simctl shutdown "$PHONE"; within 420 xcrun simctl bootstatus "$PHONE" -b > /dev/null; }
+if [ "$part" = off ]; then rm -f "$unsure"; within 60 xcrun simctl shutdown all; exit 0; fi # no longer than that: a job that is cut has five minutes for all that is left
 # The island is not in the pictures that a test takes of the screen, it is in those that the Mac takes of the phone: the test asks for one with a file, «name.ask», and the file goes away when the picture is there.
 watch() { local ask; while sleep 1; do for ask in "$shots"/*.ask; do [ -e "$ask" ] || continue; within 45 xcrun simctl io "$PHONE" screenshot "${ask%.ask}.png" > /dev/null 2>&1; rm -f "$ask"; done; done; }
 says() { within 60 xcrun simctl spawn "$PHONE" log show --start "$since" --style compact --predicate "$1" 2> /dev/null; } # what the phone has written since this test began
@@ -66,6 +68,7 @@ fi
 if [ $bad = 124 ] || grep -q 'execution time allowance' "$log"; then
   : > "$unsure"; echo "::error title=$test::It did not end within its minutes and was stopped. The last thing that it was doing: $(grep -E '^ +t = +[0-9]' "$log" | tail -1 | sed 's/^ *//' | line)"
 fi
+[ $bad = 0 ] || bash ios/ci/notes.sh "$part"
 close
 
 # The app writes its lines beside the pictures by itself. Where it could not, they are in the log of the phone.
