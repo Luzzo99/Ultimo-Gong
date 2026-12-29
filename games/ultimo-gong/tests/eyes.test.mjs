@@ -70,6 +70,20 @@ test('a tablet: what the first style sheet writes on a page is measured in lette
   assert.deepEqual(small, []);
   for (const [who, least] of [[['.card b'], 24], [['.btn'], 28], [['.seg button'], 24], [['.note'], 20], [['.small'], 19], [['.tally .hd', '.tally span:nth-child(3n+2)', '.tally'], 20]]) for (const [W, H] of TABLETS) { const v = of(W, H, who, 'font-size'); if (v) assert.ok(px(v, W, H) >= least, `${who[0]} at ${W} by ${H}: ${v}`); }
 });
+test('a line that ends in dots where it is too long keeps the tails of its letters and the accent over a capital, and moves nothing', () => {
+  // Both fonts have one em over the line and a fifth under it; a tail goes down .22, the accent of COLIBRÌ up .91 (measured large in a browser). Small letters a browser puts on whole points: one more.
+  const last = (who, k) => RULES.filter((r) => r.sel.includes(who)).flatMap((r) => r.set).filter(([x]) => x === k || x === k.split('-')[0]).at(-1), em = (who, k) => { const [x, v] = last(who, k) || []; assert.equal(x, k, x ? `${who}: «${x}: ${v}» comes after` : `${who} has no ${k}`); return parseFloat(v); };
+  for (const [who, side, ink, free] of [['.tl span', 'bottom', 0.22, 0.2], ['.rw small', 'bottom', 0.22, 0.2], ['.fc > b', 'top', 0.91, 1]]) {
+    const line = +/\/([\d.]+)/.exec(RULES.find((r) => r.sel.includes(who) && r.set.some(([k]) => k === 'font')).set.find(([k]) => k === 'font')[1])[1], more = em(who, `padding-${side}`);
+    for (const [W, H] of glasses(STANDING, LYING, TABLETS)) { const z = size(W, H, [who]), room = z * (free + (line - 1.2) / 2 + more); assert.ok(room >= z * ink + 1, `${who}, ${W} by ${H}: ${room.toFixed(1)} of ${(z * ink + 1).toFixed(1)}`); } assert.equal(em(who, `margin-${side}`), -more, `${who} takes no more place`);
+  }
+});
+test('what he wears, seven pieces in a row on his page: each name is whole under its piece, on every glass', () => {
+  for (const [W, H] of glasses(STANDING, LYING, TABLETS, [[653, 360], [621, 340], [700, 561]])) {
+    const lies = W > H, own = of(W, H, ['.me .worn'], 'padding'), pad = split(own || of(W, H, ['.worn'], 'padding'), ' ').map((v) => px(v, W, H)), right = own ? pad[1] : px((lies && of(W, H, ['.me :is(.worn, .boons, .moves5)'], 'padding-right')) || `${pad[1]}px`, W, H), room = ((lies ? 0.52 : 1) * W - pad[3] - right) / 7;
+    for (const name of Object.values(T.locker.one)) { const w = thin(name) * size(W, H, ['.me .worn small', '.worn small']); assert.ok(w <= room, `${name}, ${W} by ${H}: ${w.toFixed(1)} of ${room.toFixed(1)}`); }
+  }
+});
 /** How much of a plate that leans is free for words as high as that, in its middle: the slant takes from both sides. */
 const lean = (w, h) => w - 0.2126 * h;
 test('what is written on a plate keeps off its edges, on every glass', () => {
