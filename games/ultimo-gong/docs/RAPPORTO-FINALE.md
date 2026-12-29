@@ -1,6 +1,6 @@
 # Oath of the Ring: rapporto finale
 
-**Bozza del 29 dicembre 2026, sulla versione di lavoro `a6e63e7`.** È il rapporto chiesto dal capitolo 23 del tuo documento. Tutte le parti del gioco stanno insieme in questa versione. Si prova a un indirizzo a parte: sul sito non c'è, e non è in nessun negozio. Mancano gli ultimi giri di prove: le righe con il segno **[da rifare sulla versione finale]** vanno scritte di nuovo quando finiscono.
+**Bozza del 29 dicembre 2026, sulla versione di lavoro `6534d18`.** È il rapporto chiesto dal capitolo 23 del tuo documento. Tutte le parti del gioco stanno insieme in questa versione. Si prova a un indirizzo a parte: sul sito non c'è, e non è in nessun negozio. Mancano gli ultimi giri di prove: le righe con il segno **[da rifare sulla versione finale]** vanno scritte di nuovo quando finiscono.
 
 Due cose da sapere prima di leggere. I codici di sette lettere e numeri, come quello qui sopra, sono i nomi che il progetto dà alle copie del gioco: dicono quale copia è stata provata. I nomi come `tests/deck.test.mjs` sono i file dove guardare per controllare una frase. Servono a chi verifica: tu li puoi saltare.
 
@@ -347,9 +347,9 @@ Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è cas
 
 | Richiesta | Stato | Dove, e come lo sappiamo |
 | --- | --- | --- |
-| Prove automatiche per combattimenti, tocco, animazioni, collisioni, avversari, KO, rialzata, Monete, gemme, inventario, attrezzatura, allenamenti, carriera, negozio, salvataggi | sì × 15 | Cartella `tests/`: **<!-- prove -->1566 prove, 0 fallite** **[da rifare sulla versione finale]** |
+| Prove automatiche per combattimenti, tocco, animazioni, collisioni, avversari, KO, rialzata, Monete, gemme, inventario, attrezzatura, allenamenti, carriera, negozio, salvataggi | sì × 15 | Cartella `tests/`: **<!-- prove -->1581 prove, 0 fallite** **[da rifare sulla versione finale]** |
 | Prove automatiche per pubblicità e acquisti | a metà × 2 | Ci sono, contro negozi e annunci finti. Gli annunci anche con quelli di prova di Google, su un telefono simulato |
-| Eseguite tutte, errori corretti | a metà | Sul computer dove lavoriamo, su `a6e63e7`: tutte riuscite. Sulle macchine di GitHub, su `3dfcbfc`, la versione della mattina del 29: tutte le prove su un computer pulito (`.github/workflows/oath-tests.yml`) e tre carriere intere (`oath-whole.yml`), riuscite; le pagine toccate con il dito simulato a sei misure di schermo (`oath-look.yml`), bene la carriera, la lezione e l'incontro interrotto, mentre il giro delle pagine che ci sono solo nelle app si è fermato, per colpa delle nostre prove, in cinque lavori su sei. Mancano i telefoni veri **[da rifare sulla versione finale]** |
+| Eseguite tutte, errori corretti | a metà | Sul computer dove lavoriamo, su `6534d18`: tutte riuscite. Sulle macchine di GitHub, su `3dfcbfc`, la versione della mattina del 29: tutte le prove su un computer pulito (`.github/workflows/oath-tests.yml`) e tre carriere intere (`oath-whole.yml`), riuscite; le pagine toccate con il dito simulato a sei misure di schermo (`oath-look.yml`), bene la carriera, la lezione e l'incontro interrotto, mentre il giro delle pagine che ci sono solo nelle app si è fermato, per colpa delle nostre prove, in cinque lavori su sei. Mancano i telefoni veri **[da rifare sulla versione finale]** |
 | Versione di prova e versione da negozio costruite | a metà | Le costruiscono le macchine di GitHub (`.github/workflows/oath-android.yml`), l'ultima volta su `3dfcbfc`: quella di prova, che si può installare, e il pacchetto `.aab` da negozio (15,1 MB; un telefono ne scarica 11,7). Quello da negozio ha numeri inventati e non è firmato: quello vero si può fare solo con i tuoi conti **[da rifare sulla versione finale]** |
 | Provata su dispositivi Android | a metà | Solo su telefoni simulati. Android 16: si apre, si combatte, si gira lo schermo, si cambia la dimensione delle cose, si torna dopo una chiusura, si aggiorna senza perdere la carriera, si vedono gli annunci di prova di Google. Android 7: dice di aggiornare il componente che manca. Android 14 e 15 con circa 2,5 GB di memoria: si apre, si arriva all'incontro e resta aperto; la prova intera su Android 14 deve ancora arrivare in fondo, e con 2 GB soltanto non lo sa nessuno. Il 29 dicembre due prove si sono fermate, su Android 14 e su Android 16, per un difetto delle prove e non del gioco: sono corrette e vanno rifatte. Nessun telefono vero **[da rifare sulla versione finale]** |
 
@@ -416,7 +416,7 @@ Sono almeno 180 incontri per ogni numero: qualche punto in più o in meno è cas
 
 ## File creati e modificati
 
-Dal punto di ripristino del 27 dicembre, nella cartella del gioco: **<!-- file -->152 file nuovi e 330 cambiati**, e uno tolto **[da rifare sulla versione finale]**. L'elenco si apre anche dal telefono, a `github.com/Luzzo99/Ultimo-Gong/compare/claude/ultimo-gong-2.0...claude/oath-commerciale` (GitHub ne mostra al massimo 300), e il perché di ogni parte è in [REGISTRO.md](REGISTRO.md).
+Dal punto di ripristino del 27 dicembre, nella cartella del gioco: **<!-- file -->152 file nuovi e 335 cambiati**, e uno tolto **[da rifare sulla versione finale]**. L'elenco si apre anche dal telefono, a `github.com/Luzzo99/Ultimo-Gong/compare/claude/ultimo-gong-2.0...claude/oath-commerciale` (GitHub ne mostra al massimo 300), e il perché di ogni parte è in [REGISTRO.md](REGISTRO.md).
 
 | Cartella | Che cosa è cambiato |
 | --- | --- |
