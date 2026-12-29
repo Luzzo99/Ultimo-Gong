@@ -1,6 +1,7 @@
 // What the halls draw, as far as it can be checked without a screen: nothing is drawn for nothing, nothing far is drawn before what stands in front of it, every number that goes to the picture is a number.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import './three.mjs';
 const THREE = await import('three'), { FAR, FINAL, TIERS } = await import('../web/src/stage.js'), { shadowMap } = await import('../web/src/shade.js'), { ORDER } = await import('../web/src/quality.js');
 const { boxes, cloth, Crowd, reach } = await import('../web/src/crowd.js'), { ARENAS, mirror, thrown } = await import('../web/src/arena.js'), { groundMaterial, Shade } = await import('../web/src/ground.js'), { Beams, chairs } = await import('../web/src/venue.js'), { dyed, mulberry } = await import('../web/src/gear.js'), { Fx } = await import('../web/src/fx.js');
@@ -127,4 +128,14 @@ test('a beam is as soft on one side as on the other, from its narrow end to its 
   // The same sum by hand: halfway along a card 0.1 wide at one end and 2 at the other, on the edge that both triangles of the card share and on its two borders.
   const at = (y, u, tri) => { const w = tri ? [[-0.1, 0.1], [2, 2], [-2, 2]] : [[-0.1, 0.1], [0.1, 0.1], [2, 2]], q = tri ? [1 - y, (y * (1 + u)) / 2, (y * (1 - u)) / 2] : [(1 - y) * (1 - u) / 2, (1 - y) * (1 + u) / 2, y]; return q.reduce((a, k, i) => a + k * w[i][0], 0) / q.reduce((a, k, i) => a + k * w[i][1], 0); };
   assert.ok(at(0.5, 1, true) > 0.85, 'the far border is a border also near the lamp'); assert.ok(at(0.5, -1, true) < -0.99);
+});
+
+test('every loop of a shader goes round a number of times that is written in it, and nobody leaves it half way: the card of the Android emulator would go round for ever, and with it the whole telephone', () => {
+  const dir = new URL('../web/src/', import.meta.url); let n = 0;
+  for (const f of readdirSync(dir, { recursive: true }).filter((x) => x.endsWith('.js'))) { const t = readFileSync(new URL(f, dir), 'utf8');
+    for (const m of t.matchAll(/\b(?:for|while)\s*\(\s*(?:(?:highp|mediump|lowp)\s+)?u?int\b/g)) { // «int» is a word of the shaders only
+      const end = (i, a, b) => { for (let d = 0; i < t.length; i++) { if (t[i] === a) d++; if (t[i] === b && !--d) return i; } return -1; };
+      const open = t.indexOf('(', m.index), shut = end(open, '(', ')'), head = t.slice(open, shut + 1), from = shut + 1 + /^\s*/.exec(t.slice(shut + 1))[0].length, body = t.slice(from, (t[from] === '{' ? end(from, '{', '}') : t.indexOf(';', from)) + 1), at = `${f}:${t.slice(0, m.index).split('\n').length} ${head}`; n++;
+      assert.match(head, /^\(\s*int (\w+) = \d+; \1 < (?:\d+|\$\{[^{}]+\}); \1\+\+\s*\)$/, at); assert.doesNotMatch(body.replace(/\/\/.*/g, ''), /\b(?:continue|break|return|discard|while|do)\b/, at); } }
+  assert.ok(n >= 12, `only ${n} loops found`);
 });

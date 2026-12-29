@@ -84,3 +84,16 @@ test('the count: the one who waits does not stand between the camera and the one
         const { p: e } = bedside(h, null, null, u, w, 1, aspect, who === 'p', at[w]), U = Math.hypot(u.x - e.x, u.z - e.z), B = Math.hypot(h.x - e.x, h.z - e.z), k = Math.atan2(h.x - e.x, h.z - e.z) - Math.atan2(u.x - e.x, u.z - e.z); seen[w][0]++; seen[w][1] += U < B && Math.abs(Math.atan2(Math.sin(k), Math.cos(k))) < 0.30 / U + 0.05; } } }
   for (const w of [0, 1]) assert.ok(seen[w][1] / seen[w][0] < 0.012, `hidden for ${(100 * seen[w][1] / seen[w][0]).toFixed(1)}% of the time, w ${w}`);
 });
+
+test('whoever has been put down lies on the canvas with his head on it, not in it', () => {
+  // Real blows of three opponents against somebody who boxes: how he stands when it comes is what decides how he falls.
+  const low = []; let falls = 0; for (let s = 0; s < 45; s++) {
+    let hit = null, r = s * 7919 + 13, wait = 0; const rnd = () => (r = (r * 1103515245 + 12345) % 2147483648) / 2147483648, foe = ['santoro', 'gru', 'volpe'][s % 3];
+    const { a, b, m } = shadow({ foe, seconds: 40, seed: s + 1, play: (m, t, i) => {
+      if (!i) { const say = m.emit.bind(m); m.emit = (n, o) => { if (n === 'knockdown' && o.who === 'p') hit ||= { ...o }; return say(n, o); }; }
+      m.f.hp = m.f.max; m.p.st = m.p.stMax; if (i > 60) m.p.hp = Math.min(m.p.hp, 1); if (--wait < 0) { wait = 20 + rnd() * 50; m.punch(['straight', 'hook', 'upper', 'body'][Math.floor(rnd() * 4)], rnd() < 0.5 ? 'L' : 'R'); } } });
+    if (!hit) continue; falls++; a.drop(hit, 1); for (let i = 0; i < 300; i++) a.update(1 / 60, m.p, b, {});
+    const y = a.rig.anchor.head.y, d = a.rig.p.chest.distanceTo(a.fall.rag.at('chest')); if (y < 0.03 || d > 0.01) low.push(`${foe} ${s}: the middle of the head at ${(y * 100).toFixed(1)} cm, the chest ${(d * 100).toFixed(1)} cm from where it lies`);
+  }
+  assert.ok(falls > 40, `${falls} falls`); assert.deepEqual(low, []);
+});
