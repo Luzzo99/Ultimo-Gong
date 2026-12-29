@@ -108,16 +108,29 @@
 @media (orientation: portrait) and (max-height: 880px) { .note1 .say img { display: none; } .note1 .say { padding-left: .9rem; font-size: 1.45rem; line-height: 1.15; } .note1 .say.ask p { padding: .5rem 0 .4rem; } .home > .note1 { margin-top: 1rem; } .note1 .say.ask b { display: inline; font-size: 1.7rem; margin-left: .7rem; white-space: nowrap; } } /* what she says leaves the way to the career free */
 @media (orientation: portrait) and (max-height: 600px) { .home:has(.note1:not(:empty)) .prime span + span { display: none; } .home:has(.note1:not(:empty)) { grid-template-rows: calc(var(--t) + 40px) minmax(min-content, 1fr) auto auto auto; } .home:has(.note1:not(:empty)) .sight { min-height: 0; } .home:has(.note1:not(:empty)) .crawl { display: none; } .home:has(.note1:not(:empty)) .prime { height: 64px; padding-top: 5px; } .home:has(.note1:not(:empty)) .prime b { font-size: 36px; } .home > .note1 { margin-top: .8rem; } } /* a small screen: the news waits, and she has a line of her own */
 @media (orientation: landscape) and (max-width: 700px) { .career .mi b { font-size: 1.9rem; } .career .mi span { font-size: 1.38rem; } .career .mi:not(:nth-child(3n + 1)) { padding-left: 1.2rem; } } /* the third way ends before the button */
-/* A low one on its side: the name of the game whole above the first row of the menu, which covered half of it. */
-@media (orientation: landscape) and (max-height: 380px) { .home { --row: 4.2rem; } .home > .logo { margin-top: -4px; } }
+/* A low one on its side: the news run beside the menu and not under it, so that the menu has all the height below the name of the game, and each of its rows is as tall as a finger wants (44 at least). */
+@media (orientation: landscape) and (max-height: 380px) {
+  .home { --lines: 7; --under: calc(var(--b) * .5); --says: calc(var(--b) + 2.2rem); --row: max(3.4rem, calc((100vh - 4rem - var(--under)) / var(--lines))); grid-template: "logo strap purse" 40px "menu . ." minmax(0, 1fr) "menu prime prime" auto "menu crawl crawl" auto / var(--w) 1fr auto; } .home > .logo { margin-top: -4px; }
+  .home .menu { z-index: 2; padding-bottom: var(--under); } .home .mi { padding-top: calc((var(--row) - 3.8rem) / 2); } .home .mi svg { top: calc((var(--row) - 2.2rem) / 2); }
+  .home .prime { margin-left: calc(var(--tan) * var(--says)); width: calc(100% - var(--tan) * var(--says)); } .home .crawl b { padding-left: 2.4rem; }
+}
+@supports (height: 1dvh) { @media (orientation: landscape) and (max-height: 380px) { .home { --row: max(3.4rem, calc((100dvh - 4rem - var(--under)) / var(--lines))); } } } /* what is left by the bars of the browser */
+/* Lower still, seven rows do not fit: the settings are a sign beside the name of the game, and the other six have the room of theirs. */
+@media (orientation: landscape) and (max-height: 354px) {
+  .home { --lines: 6; --under: var(--b); } .home .menu { --n: 6 !important; } .home .mi b { font-size: 1.9rem; }
+  .home .mi[data-a="options"] { position: absolute; right: 2rem; top: -4rem; width: 4.8rem; height: 4.4rem; padding: 0; } .home .mi[data-a="options"] :is(b, span) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .home .mi[data-a="options"] svg { right: auto; left: 1.3rem; top: .9rem; } .home .mi[data-a="options"]::before { left: 0; bottom: .4rem; transform: skewX(var(--cut)); transform-origin: 50% 50%; } .home .mi[data-a="options"]:not(:active, .navon, .hit, :focus-visible)::before { opacity: 1; background: none; box-shadow: inset 0 0 0 1px #ffffff2b; }
+}
 /* The smallest of them, 568 by 320: the first row of the menu was half above the screen, and the last two ways of the career all below it. */
 @media (orientation: landscape) and (max-height: 350px) {
-  .home { --row: 3.45rem; } .home .mi { padding-top: .2rem; } .home .mi b { font-size: 1.8rem; } .home .mi span { font-size: 1.25rem; } .home .mi svg { top: .6rem; } .home .prime b { font-size: 4.2rem; } .home .prime img { width: 14rem; height: 11.2rem; right: calc(var(--r) - 3rem); }
-  .career { --row: 3.65rem; } .career .mi { padding-top: .3rem; } .career .mi b { font-size: 1.75rem; } .career .mi span { font-size: 1.3rem; } .career .mi u { display: none; } .career .tape div { height: 2.7rem; } .career .tape dd { font-size: 2.3rem; }
+  .home .prime b { font-size: 4.2rem; } .home .prime img { width: 14rem; height: 11.2rem; right: calc(var(--r) - 3rem); }
+  .career { --row: 4.4rem; } .career .mi { padding-top: .65rem; } .career .mi b { font-size: 1.75rem; } .career .mi span { font-size: 1.3rem; } .career .mi u { display: none; }
   .who .pupil img { display: none; } .who .pupil small { font-size: 1.25rem; }
   /* between the bill and her words there is no room for the way to the divisions: it stands under the title */
   .career .chap { grid-area: 1 / 1 / 2 / 2; align-self: end; justify-self: start; width: auto; padding: 0 1rem 0 var(--l); isolation: isolate; } .career .chap::before { content: ''; position: absolute; z-index: -1; inset: .8rem -.2rem .8rem -99px; transform: skewX(var(--cut)); background: #0a0706e6; } .career .chap .bars9 { display: none; }
 }
+@media (orientation: landscape) and (max-height: 372px) { .career .tape div { height: 2.7rem; } .career .tape dd { font-size: 2.3rem; } } /* the two rows of the ways whole above the edge */
+@media (orientation: landscape) and (max-width: 740px) { .career .mi u { width: .9rem; height: .9rem; padding: 0; overflow: hidden; color: transparent !important; border-radius: 50%; vertical-align: 3px; } } /* a place that is new: a dot says it, the word pushed the third way behind the button */
 @media (orientation: landscape) and (max-width: 740px) { .career .bill { --off: 12; } .career .bill span:last-of-type, .career .bill i:nth-last-of-type(2), .career .chap .bars9 { display: none; } .tape div { grid-template-columns: 1fr 5.6rem 1fr; } }
 /* What she says of a fight ends above the ways also when it is long: on a phone on its side in smaller letters, the longest in smaller ones still, and in as few lines as it takes; on a low one it begins right under the word above, and if that is narrow too without her face, as upright: beside the golden plate then, whose edge leans over where her face was. */
 @media (orientation: landscape) and (max-height: 414px) { .career .say p { font-size: 1.4rem; text-wrap: wrap; } .career .say.long p { font-size: 1.3rem; } .career .say.ask { line-height: 1.18; } }
@@ -140,7 +153,7 @@
 /* on a phone lying down there is no height for that line under everything: it goes beside the entries, under the career, cut like it */
 @media (orientation: landscape) and (max-height: 560px) {
   .home:has(.strip) { --says: calc(5.4rem + var(--b) * .7); grid-template: "logo strap purse" 40px "menu . ." minmax(0, 1fr) "menu prime prime" auto "menu crawl crawl" auto / var(--w) 1fr auto; }
-  .home:has(.strip) .menu { padding-bottom: calc(var(--b) * .5); } .home:has(.strip) .prime { margin-left: calc(var(--tan) * var(--says)); }
+  .home:has(.strip) .menu { padding-bottom: var(--under, calc(var(--b) * .5)); } .home:has(.strip) .prime { margin-left: calc(var(--tan) * var(--says)); }
   .home .strip { height: var(--says); min-height: 0; padding: 2px var(--r) calc(var(--b) * .7) 2.6rem; background: none; border: 0; isolation: isolate; } .home .strip::before { content: ''; position: absolute; z-index: -1; inset: 0 -99px 0 .4rem; background: var(--coal); border-top: 2px solid var(--gold); transform: skewX(var(--cut)); transform-origin: 0 100%; }
   .home .strip img { width: 38px; height: 38px; } .home .strip b { font-size: 1.9rem; } .home .strip .grow > span { font-size: 1.4rem; -webkit-line-clamp: 2; } .home .strip .cta { font-size: 1.8rem; padding: 1.2rem 1.6rem 1.4rem; }
 }
