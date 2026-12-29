@@ -44,9 +44,11 @@ test('a name of eighteen letters stays on its own colour, before the points and 
   const src = ['pages', 'pages-career', 'ui'].map((f) => read(`src/${f}.js`)).join('\n'); assert.equal(src.match(/<span><b\$\{sized\(big\)\}>/g)?.length >= 2 && src.match(/data-i="(?:my)?name"[^>]*\$\{sized\(/g)?.length, 2, 'every page that writes it says of how many letters it is'); assert.match(src, /addEventListener\('input'[^\n]*setProperty\('--n'/, 'and a field follows what is being written');
 });
 test('the head of the first page: his whole name beside a purse of seven figures, on the narrowest phones too', () => {
-  for (const [W, H, room, purse] of [[320, 568, 76, 112], [340, 600, 76, 112], [360, 640, 101, 112], [375, 667, 118, 112], [384, 700, 126, 112]]) { // what the name of the game and the purse leave to him, measured on the page
+  for (const [W, H, room, purse] of [[320, 568, 76, 112], [340, 600, 76, 112], [341, 700, 88, 112], [353, 689, 100, 112], [360, 640, 101, 112], [375, 667, 118, 112], [384, 700, 126, 112], [401, 700, 103, 112], [412, 660, 114, 112], [430, 700, 132, 112]]) { // what the name of the game and the purse leave to him, measured on the page
     for (const sum of ['9.000 Monete', '34.000 Monete', '534.000 Monete', '1.284.500 Monete']) { const w = big(sum) * size(W, H, ['.home > .purse', '.home .purse', '.home > button.purse'], { '--n': String(sum.length) }); assert.ok(w <= purse + 0.5, `${sum} at ${W}: ${w.toFixed(0)}`); }
     for (const name of NAMES) { const z = size(W, H, ['.home .strap b'], n(name)), lines = of(W, H, ['.home .strap b'], 'white-space') === 'normal' ? name.split(' ') : [name], w = Math.max(...lines.map(big)) * z; assert.ok(z >= 9.9 && w <= room, `${name} at ${W}: ${w.toFixed(0)} of ${room}, letters of ${z.toFixed(1)}`); }
+    const small = ['.strap small', '.home .strap small'], rec = text('128V 14S 3P · 96 KO') * size(W, H, small), whole = Math.max(room, W === 360 ? 103 : 0) /* his plate grows with it */; assert.ok(rec <= whole - px(of(W, H, small, 'margin-left') || '0', W, H), `the record of a long career at ${W}: ${rec.toFixed(0)}`);
+    if (W > 340) { const two = px('1.7rem', W, H) + 2 + size(W, H, small) * 1.1 + 2, below = px(of(W, H, ['.home .strap > span'], 'margin-bottom') || '0', W, H), end = (40 - two - below) / 2 + two; assert.ok(end <= 37, `his record ends at ${end}, the golden line begins at 38, ${W}`); }
   }
 });
 test('the red board of the first page: what is written on it ends before the one who waits beside it, whoever he is', async () => {
@@ -68,7 +70,7 @@ test('a tablet: what the first style sheet writes on a page is measured in lette
   const RING = /#fps|#brow|\.boot|#hud|#pauseb|#toast|#stage|#veil|\.bars|\.bx|\.hp\b|\.st2|\.clock|\.gr\b|\.pop|\.shout|\.sig\b|\.viewn|\.hint\b|\.deed|\.num\b|\.rise|\.ring\b|\.load|\.cue|\.drillbar|\.lv\b|\.mult|\.goals|\.queue|\.knob|\.kprev|\.ask\b|\.zones|\.pin\b|\.pins|\.near|\.flag|\.sphere|\.aid|\.calls|\.tonight|\.mind|\.ping|\.layer|\.tapon|\.skip|\.pips(?!4)|\.navon|\.logo|^html|^:root|^\*/, small = [];
   for (const r of RULES) if (r.file === 'style' && !r.when.some((q) => /max-/.test(q)) && !r.sel.some((s) => RING.test(s))) for (const [k, v] of r.set) if (/^(font|font-size|width|height|min-height|padding(-\w+)?|margin(-\w+)?|gap)$/.test(k) && !/vmin|vh|vw|var\(--/.test(v)) for (const m of v.matchAll(/(?<![\w.])(\d+(?:\.\d+)?)px/g)) if (+m[1] >= 4) small.push(`${r.sel.join(', ')} { ${k}: ${v} }`);
   assert.deepEqual(small, []);
-  for (const [who, least] of [[['.card b'], 24], [['.btn'], 28], [['.seg button'], 24], [['.note'], 20], [['.small'], 19], [['.tally .hd', '.tally span:nth-child(3n+2)', '.tally'], 20]]) for (const [W, H] of TABLETS) { const v = of(W, H, who, 'font-size'); if (v) assert.ok(px(v, W, H) >= least, `${who[0]} at ${W} by ${H}: ${v}`); }
+  for (const [who, least] of [[['.card b'], 24], [['.btn'], 28], [['.seg button'], 24], [['.note'], 20], [['.small'], 19], [['.say.ask b'], 28], [['.tally .hd', '.tally span:nth-child(3n+2)', '.tally'], 20]]) for (const [W, H] of TABLETS) { const v = of(W, H, who, 'font-size'); if (v) assert.ok(px(v, W, H) >= least, `${who[0]} at ${W} by ${H}: ${v}`); }
 });
 /** How much of a plate that leans is free for words as high as that, in its middle: the slant takes from both sides. */
 const lean = (w, h) => w - 0.2126 * h;
@@ -246,6 +248,45 @@ test('pages that are opened seldom, lying down: the last one of a career, his bo
     // A fight with a friend: his name over his numbers, beside the words of the table.
     const hd = ['.tally .hd', '.result.vs7 .tally .hd'], table = Math.min(0.48 * (W - 2 * edge), rem(44)) - 2 * pad(W, H, ['.tally'], 1) - 2 * (of(W, H, ['.vs7 .tally'], 'column-gap') ? p(['.vs7 .tally'], 'column-gap') : rem(1.8)) - rem(4) - Math.max(...['Colpi', 'Schivate', 'lunga', 'Atterramenti'].map(thin)) * size(W, H, ['.tally', 'body']); assert.ok(text('Montecastellano') * size(W, H, hd) <= table + 1, `a friend over his numbers, ${at}: ${table.toFixed(0)}`);
     assert.equal(of(W, H, ['.rw small', '.train .rw small', '.book .rw small'], 'overflow'), 'visible', 'the last number of a line of the notebook goes on a new line: it was «Potenza +…»');
+  }
+});
+test('what Ada says on the first page, lying down: beside the list and above the way to the career, whatever it is; his plate keeps off the sign of the settings', async () => {
+  // Her words began under the leaning edge of the list, with half of her face there. The longest of them, which whoever has an old career meets once, covered «Carriera» on the smallest phones; and there a long record beside a million lay on the settings.
+  const { adaAsk } = await import('../web/src/bits.js'), found = T.division.found(T.pt(25700), T.gm(109), ['maroso', 'baionetta', 'maglio', 'portone', 'girandola'].map((k) => T.moves[k].name)), isLong = (t) => /class="say ask long"/.test(adaAsk(t, 'map', T.map.actGo, T.map.actNew)), short = 'x'.repeat(40).replace(/x{8}/g, '$& ').repeat(3).trim(), note = ['.home > .note1'];
+  assert.ok(isLong(found) && found.length > 250); for (const t of [T.lesson.ask, T.lesson.askFirst, T.map.actAsk]) assert.ok(!isLong(t), t);
+  for (const [W, H] of glasses(LYING, [[640, 304], [667, 331]] /* with the bar of the browser */)) {
+    const at = `${W} by ${H}`, p = (who, k) => px(of(W, H, who, k) || '0', W, H), top = 40 + px(of(W, H, note, 'margin-top') || split(of(W, H, note, 'margin'), ' ')[0], W, H), left = Math.max(edge + 222 + p(note, 'margin-left'), W - edge - p(note, 'max-width')), list = edge + 222 + 0.2126 * (H - top); assert.ok(left >= list + 4, `she begins at ${left.toFixed(0)}, the list ends at ${list.toFixed(0)}, ${at}`);
+    const board = H - p(['.crawl'], 'height') - (edge > 16 ? 7 : 0) - p(['.prime', '.home .prime'], 'height'), face = of(W, H, ['.say img', '.note1 .say img'], 'display') === 'none' ? 0 : 72, room = W - edge - left - 3 - p(['.say', '.note1 .say'], 'padding-left') - 14 - face; assert.ok(room >= 200, `${room.toFixed(0)} for her words, ${at}`);
+    for (const t of [found, T.lesson.ask, T.map.actAsk, short]) {
+      const l = isLong(t), P7 = ['.say p', '.say.ask p', '.note1 .say p', '.note1 .say.ask p', ...(l ? ['.say.long p', '.note1 .say.long p'] : [])], z = of(W, H, P7, 'font-size') ? size(W, H, P7) : 18, row = z * +(of(W, H, [...P7, '.say', '.note1 .say'], 'line-height')), pads = split(of(W, H, P7, 'padding'), ' '), b = ['.say.ask b', '.note1 .say.ask b', ...(l ? ['.note1 .say.long b'] : [])], end = top + px(pads[0], W, H) + px(pads[2], W, H) + lines(t, room, z, thin) * row + (of(W, H, b, 'display') === 'inline' ? row : size(W, H, b) + p(b, 'margin-top'));
+      assert.ok(end <= board - 4, `«${t.slice(0, 24)}…» ends at ${end.toFixed(0)}, the board of the career begins at ${board.toFixed(0)}, ${at}`); assert.ok(z >= 14, at);
+    }
+    if (H > 354) continue; // six rows: the settings are a sign in the head
+    const sign = edge + 222 - p(['.home .mi[data-a="options"]'], 'right'), logo = edge + (of(W, H, ['.home > .logo'], 'display') === 'flex' ? 139 : 66) /* measured on the page */, strap = ['.strap', '.home .strap'], rec = text('128V 14S 3P · 96 KO') * size(W, H, ['.strap small', '.home .strap small']); assert.ok(logo + 6 <= sign - 48, `the settings and the name of the game, ${at}`);
+    for (const sum of ['9.000 Monete', '1.284.500 Monete', '128.450.000 Monete']) for (const name of NAMES) {
+      const col = W - 2 * edge - 222 - big(sum) * size(W, H, ['.home > .purse', '.home .purse', '.home > button.purse'], { '--n': String(sum.length) }), max = of(W, H, strap, 'max-width'), his = big(name) * size(W, H, ['.strap b', '.home .strap b'], n(name)), wide = Math.min(71 + Math.max(his, rec + 58), max ? px(max.replace('100%', `${col}px`), W, H) : 1e9), from = edge + 222 + col - 26 - wide;
+      assert.ok(from >= sign + 4, `${name}, ${sum}: his plate from ${from.toFixed(0)}, the settings to ${sign.toFixed(0)}, ${at}`); assert.ok(Math.max(his, rec) <= wide - 71 + 5 /* his face gives way by as much */, `${name} and 128 fights whole beside ${sum}, ${at}`);
+    }
+  }
+  for (const [W, H] of TABLETS.filter(([W, H]) => W > H)) { const u = px('1rem', W, H), plate = edge + 22.2 * u + 0.2126 * (4.4 * u * 7 + 3), left = W - edge - px(of(W, H, note, 'max-width'), W, H); assert.ok(left >= plate + 8, `she begins at ${left}, his plate ends at ${plate.toFixed(0)}, ${W} by ${H}`); }
+});
+test('what Ada says on the page of the career, lying down: under what the fight pays, on her own plate and off his', async () => {
+  // On a small tablet the face left her words a column of twenty letters: the last lines went out over the ring, and the sign of her question lay on «450 Monete».
+  const { STOPS } = await import('../web/src/world.js'), said = [...ALL.map((f) => f.ada), ...STOPS.map((p) => p.ada), T.adaBefore, ...T.adaHub].filter(Boolean); assert.ok(Math.max(...said.map((t) => t.length)) > 140);
+  for (const [W, H] of glasses([[568, 320], [640, 304], [694, 320, 24]], [[1024, 768], [1080, 810], [1112, 834], [1133, 744], [1180, 820], [1366, 768], [1366, 1024]])) {
+    const at = `${W} by ${H}`, u = px('1rem', W, H), phone = H < 561, p = (who, k) => px(of(W, H, who, k) || '0', W, H), who = ['.say', '.career .say'], face = of(W, H, ['.say img', '.career .say img'], 'display') === 'none' ? 0 : 7.2 * u, off = px(of(W, H, who, 'margin-left') || split(of(W, H, who, 'margin'), ' ')[3], W, H), room = 0.3 * W - off - 0.7 * u - face;
+    if (!face) assert.ok(off >= 0.2126 * 5.5 * u + 0.4 * u, `her words begin beside his golden plate, not on it, ${at}`);
+    const from = phone ? 139 : 28.35 * 14 * (u / 14) - 107, to = H - (phone ? 102 : 23 * u); // measured on the page: under the division, or what the fight pays; above the ways of the career
+    for (const t of said) { const l = t.length > 130, P7 = ['.say p', '.career .say p', ...(l ? ['.say.long p', '.career .say.long p'] : [])], z = of(W, H, P7, 'font-size') ? size(W, H, P7) : size(W, H, who), row = z * +(of(W, H, [...P7, ...who], 'line-height')), rows = lines(t, room, z, thin); assert.ok(rows * row <= to - from + 2, `«${t.slice(0, 24)}…» in ${rows} lines, ${at}: ${(rows * row).toFixed(0)} of ${(to - from).toFixed(0)}`); }
+    if (phone) continue;
+    for (const t of [T.lesson.ask, T.lesson.askFirst]) { const pads = split(of(W, H, ['.say.ask p'], 'padding'), ' '), z = 1.8 * u, tall = px(pads[0], W, H) + px(pads[2], W, H) + lines(t, room, z, thin) * z * 1.18 + size(W, H, ['.say.ask b']) + p(['.say.ask b'], 'margin-top'), paid = from - 61.6, sign = (paid + to - tall) / 2 - 13; assert.ok(sign >= paid - 11 && tall <= to - paid, `the sign of her question at ${sign.toFixed(0)}, under what the fight pays, ${at}`); }
+  }
+});
+test('the page of the career, lying down: the numbers of the other one end before the golden line of his picture', () => {
+  // On the lowest phones, 640 and 694 wide, the line went over the last figure of his record: his picture is lower there, and leans in sooner.
+  for (const [W, H] of glasses(LYING, [[640, 304], [640, 320], [667, 331]])) {
+    const row = px(of(W, H, ['.tape div', '.career .tape div'], 'height'), W, H), own = of(W, H, ['.tape', '.career .tape'], 'margin-right') || split(of(W, H, ['.tape', '.career .tape'], 'margin'), ' ')[1], low = H - (H <= 350 ? 88 : 92) - (edge > 16 ? 21 : 14) - 55; // his picture ends above the two names, and they above the ways of the career
+    for (let i = 0; i < 4; i++) { const end = 0.66 * W - px(own, W, H) - 7 * i, line = 0.66 * W + 0.2126 * (low - (12 + row * (i + 0.5) + 8)) - 8; assert.ok(end + 3 <= line, `line ${i + 1} ends at ${end.toFixed(0)}, the gold is at ${line.toFixed(0)}, ${W} by ${H}`); }
   }
 });
 test('a message, a label, a card, a hint: each in its place and in its size', () => {

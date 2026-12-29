@@ -108,7 +108,7 @@ claude-share { justify-self: center; margin-top: .6rem; --claude-color: var(--pa
 .say { display: flex; gap: 1rem; align-items: center; background: #f4ead0; color: var(--ink); padding: 0 1.4rem 0 0; line-height: 1.18; }
 .say img { width: 6.2rem; height: 6.2rem; object-fit: cover; flex: none; align-self: stretch; background: #b8433a; }
 .say p { padding: .9rem 0; }
-.say.ask { position: relative; width: 100%; text-align: left; font: inherit; cursor: pointer; } .say.ask p { flex: 1; padding: 12px 0 9px; } .say.ask b { display: block; margin-top: 3px; font: 400 21px/1 var(--disp); text-transform: uppercase; color: var(--red); } .ask .badge { position: absolute; right: 6px; top: -13px; }
+.say.ask { position: relative; width: 100%; text-align: left; font: inherit; cursor: pointer; } .say.ask p { flex: 1; padding: 1.2rem 0 .9rem; } .say.ask b { display: block; margin-top: .3rem; font: 400 2.1rem/1 var(--disp); text-transform: uppercase; color: var(--red); } .ask .badge { position: absolute; right: 6px; top: -13px; }
 .next { position: relative; display: block; width: 100%; height: clamp(150px, 23vh, 208px); overflow: hidden; color: var(--ink); background: var(--g); }
 .next::after, .poster::after, .versus .half::after { content: ''; position: absolute; inset: 0; background: var(--grain); mix-blend-mode: multiply; opacity: .55; pointer-events: none; }
 .next img { position: absolute; right: -6.2rem; top: -2px; height: 168%; }
