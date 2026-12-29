@@ -189,7 +189,7 @@ quelli di prima.
 | **Mentre l'arbitro conta, tu** | Fermo, anche con la barra quasi piena | Il corpo segue la barra: la testa e una mano, un gomito, poi il busto sopra il braccio. Se la barra scende, ricadi. Quando ce la fai ti alzi da dove sei arrivato |
 | **Mentre l'arbitro conta, l'avversario** | Fermo | Muove la testa, una mano, una gamba. Lo fa allo stesso modo, che poi si alzi o no: si capisce solo nell'ultimo secondo. Dal vivo contro un amico non si capisce nemmeno lì |
 | **KO tecnico, fine dell'incontro** | Fermo | Fermo |
-| **La telecamera del conto** | In orizzontale le scritte, il bordo o chi aspetta nascondevano la testa di chi è a terra in più di metà delle cadute | In una su nove finché è sdraiato, in nessuna quando si è tirato su. In verticale in due o tre su cento, e solo finché è sdraiato |
+| **La telecamera del conto** | In orizzontale le scritte, il bordo o chi aspetta nascondevano la testa di chi è a terra in più di metà delle cadute | In una su nove finché è sdraiato, in nessuna quando si è tirato su. In verticale in una su cento, e solo finché è sdraiato |
 | **La telecamera della rialzata** | In orizzontale chi aspetta gli passava davanti quasi una volta su cinque | Mai: quando la telecamera, volando al suo posto, lo perderebbe, c'è un taglio |
 
 Come funziona: quando è fermo a terra il gioco guarda com'è messo. Conta dove guarda il petto, quale lato è sotto, dove sono le braccia, quanto i piedi sono
@@ -202,9 +202,11 @@ corde e all'angolo. C'è sempre qualcosa che poggia. Niente entra nel telo più 
 centimetri. Vale anche per un pugile del gioco sì e uno no, e per gli otto corpi più estremi che si possono creare. Le telecamere sono state misurate su 320
 cadute per ognuno dei due pugili, a 390x844 e a 844x390, metà in mezzo al ring e metà vicino alle corde.
 
-Costo: preparare la strada occupa una sola immagine per caduta, mentre lui è fermo a terra: da 3 a 11 millesimi di secondo su questo computer, che
-intanto faceva altro. Su un telefono lento può valere una o due immagini, non misurato. Tutte le altre immagini costano come prima, e non c'è niente di
-nuovo da caricare.
+Costo: preparare la strada occupa due o tre immagini per caduta, quando lui è fermo a terra e quando comincia ad alzarsi. Di solito sono 3 o 4 millesimi di
+secondo ognuna su questo computer, che intanto faceva altro; le più lente 11. La prima volta è più lenta, perché quel codice non è mai stato eseguito:
+erano da 20 a 26 millesimi. Per questo, mentre si vede il manifesto dell'incontro, un pugile cade e si rialza una volta senza che nessuno lo veda: lì costa
+un decimo di secondo, e la prima caduta scende a una decina di millesimi. Su un telefono lento può valere una o due immagini, non misurato. Tutte le altre
+immagini costano come prima, e non c'è niente di nuovo da caricare.
 
 Resta così, con il motivo:
 

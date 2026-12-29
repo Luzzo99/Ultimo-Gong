@@ -167,6 +167,10 @@ export class Animator {
   rise(dur = 1.5) {
     const F = this.fall; if (!F) return; const { x, z } = F.rag.at('pelvis'); Object.assign(F, { up: 1e-4, dur, x, z }); this.place(x, z, this.base.yaw);
   }
+  /** Under the poster: he falls, comes to and gets up once for nobody to see. Code that has never run is slow the first time, and a count is no moment to wait for it. The rig and the place are put right by whoever calls. */
+  rehearse() {
+    const { hold, pain, blink, tow } = this, c = { who: 'p', t: 1.7, fill: 1 }; this.drop({ type: 'straight', side: 'L' }); for (let i = 0; i < 200; i++) this.fall.rag.tick(1 / 120); for (let i = 0; i < 60; i++) this.fallUpdate(0.05, c, c); this.rise(); this.fallUpdate(0.05); Object.assign(this, { hold, pain, blink, tow, fall: null });
+  }
 
   update(dt, b, foe, opt = {}) {
     this.t += dt;

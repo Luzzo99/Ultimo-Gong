@@ -166,9 +166,9 @@ export class Bout {
     if (!this.ad) { this.ad = new Animator(this.C, { seed: 3 }); this.ad.style = { ...this.ad.style, bounce: 0.1, sway: 0.5 }; this.stool = stool(); const S = (this.ad.still = new Still(this.ad, { seed: 1 + (Math.random() * 1e6) | 0, talks: true })); S.heed = this.A.rig.anchor.head; S.far = this.B.rig.anchor.head; }
   }
   /** Under the poster, before the bell: what a fight shows only later (the corner, the sparks, the trails of the gloves, the ropes seen through) is drawn once,
-   *  so that its shaders, textures and buffers are ready and nothing has to be made while the boxers move. Returns what puts everything back. */
+   *  so that its shaders, textures and buffers are ready and nothing has to be made while the boxers move; and one of them gets up from the canvas. Returns what puts everything back. */
   warm() {
-    this.second(); this.walkers().rehearse(2.9 * this.scale); this.settle(); const home = this.C.group.parent; this.scene.add(this.C.group, this.stool); const back = reveal(this.scene);
+    this.second(); this.walkers().rehearse(2.9 * this.scale); this.a.rehearse(); this.settle(); const home = this.C.group.parent; this.scene.add(this.C.group, this.stool); const back = reveal(this.scene);
     return () => { back(); this.stool.removeFromParent(); if (home) home.add(this.C.group); else this.C.group.removeFromParent(); };
   }
   leaveCorner(choice) {

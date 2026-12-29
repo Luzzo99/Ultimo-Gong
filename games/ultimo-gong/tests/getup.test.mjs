@@ -139,10 +139,10 @@ const { Bout, Eye } = await import('../web/src/bout.js'), { foe: rival } = await
 const man = (id) => Object.assign(body(id), { group: new THREE.Group(), look: LOOK, skinMat: { map: { image: [3, 1, 4] }, userData: { u: { uSweat: { value: 0.7 }, uFlush: { value: 0.2 } } } } });
 const ROPES = [[2.15, -0.4, 1, -0.2], [2, 2, 1.15, 1.2], [-0.6, -2.15, 0.4, -1.6], [-2, -2, -2.1, -0.8], [-2.1, 0.4, -1, 0.3], [1.4, 2.15, 0.3, 2], [2.1, 1.1, 1.3, 0.3]]; // near the ropes, or in a corner: where he is, and where the other one is
 /** Who: 'p' or 'f' goes down from this blow, in a fight that has just begun. at: when the other one will be up. spot: one of those, or in the middle of the ring. */
-function floor(who, id, [type, side], { size: [w, h] = SIZES[0], at = 5, seed = 1, rescue = false, spot = null } = {}) {
+function floor(who, id, [type, side], { size: [w, h] = SIZES[0], at = 5, seed = 1, rescue = false, spot = null, poster = null } = {}) {
   let r = seed; const chance = Math.random; Math.random = () => (r = (r * 48271) % 2147483647) / 2147483647; const A = man('p_nino'), arena = { A: { sat: 1, ring: { words: ['A', 'B'] } }, crowd: { cheer() {} }, boards: null, dim: 1, lights() {}, lone() {}, frenzy() {}, clear() {}, enter() {}, update() {} };
   const b = new Bout({ host: { scene: new THREE.Scene(), A, a: new Animator(A, { style: 'p_nino', seed: 1 }), fx: nothing, eye: new Eye(w / h) }, body: man(id), second: man('ada'), stage: { aspect: w / h, tier: 1, fx: { soft: 0 } }, arena, foe: { ...rival(id), look: LOOK }, player: { id: 'p_nino', look: LOOK, name: 'Nino Ferraro', stats: { power: 3, speed: 3, wind: 3, chin: 3 }, perks: [] }, set: {}, seed, on: () => {} });
-  Object.assign(b, { bodyFx() {}, glow() {} }).fight(); const m = b.match; m.rescue = rescue; m.ai.wait = 99; if (spot) { const [x, z, X, Z] = spot, y = Math.atan2(X - x, Z - z); m.set(who, x, z, y); m.set(who === 'p' ? 'f' : 'p', X, Z, y + Math.PI); } for (let i = 0; i < 60; i++) b.update(1 / 60); m.knockdown(m[who], { type, side }); m.count.at = who === 'f' ? at : 99; Math.random = chance; return Object.assign(b, { T: who === 'p' ? b.a : b.b, me: m[who] });
+  Object.assign(b, { bodyFx() {}, glow() {} }); if (poster) { poster(b); b.warm()(); } b.fight(); const m = b.match; m.rescue = rescue; m.ai.wait = 99; if (spot) { const [x, z, X, Z] = spot, y = Math.atan2(X - x, Z - z); m.set(who, x, z, y); m.set(who === 'p' ? 'f' : 'p', X, Z, y + Math.PI); } for (let i = 0; i < 60; i++) b.update(1 / 60); m.knockdown(m[who], { type, side }); m.count.at = who === 'f' ? at : 99; Math.random = chance; return Object.assign(b, { T: who === 'p' ? b.a : b.b, me: m[who] });
 }
 /** On with it, sixty pictures a second, until each(b, i) says false. taps: his thumbs, one after the other, from this moment of the count on. */
 function on(b, sec, each = () => {}, taps = 99) { const m = b.match; for (let i = 0; i < sec * 60; i++) { if (i % 9 === 0 && m.count?.t > taps) m.tap(i % 2 ? 'L' : 'R'); b.update(1 / 60); if (each(b, i) === false) return; } }
@@ -185,4 +185,14 @@ test('a page loaded again in the middle of a count, and a second chance after a 
     on(b, 14, () => m.phase === 'count'); assert.equal(m.phase, 'lost', why); on(b, 4); assert.ok(!T.fall.up && T.fall.way.p < 0.01, `${why}: nobody counts any more, and he lies still (${T.fall.way.p.toFixed(2)})`);
     b.again(); assert.equal(b.cine.k, 'lost', why); on(b, 0.5); assert.ok(m.standUp(), why); was = null; top = 0; let up = 0, far = 0; on(b, 3, () => { if (m.phase !== 'count') return false; if (T.fall) up++; pace(); far = Math.max(far, rim(b)); }); assert.ok(Math.abs(up / 60 - 1.5) < 0.05 && !T.fall && m.phase === 'fight' && top < HEAD, `${why}: a second chance: up in ${(up / 60).toFixed(2)} s, his head at ${top.toFixed(2)} m/s`); assert.ok(far < 1, `${why}: ${far.toFixed(2)}`);
   }
+});
+test('under the poster one of them falls and gets up for nobody to see, so that the first count of a visit does not wait for code that has never run; nothing of it stays', async () => {
+  const { Getup } = await import('../web/src/getup.js'), { road } = Getup.prototype, pics = []; let ways = 0; Getup.prototype.road = function (...a) { ways++; return road.apply(this, a); };
+  try {
+    for (const quiet of [true, true, false]) { // the first time some things are made that are made only once, and they take their share of chance
+      ways = 0; let before = 0; const pic = [], b = floor('f', 'cemento', BLOWS[1], { poster: (b) => { const { rehearse } = b.a; b.a.rehearse = () => { if (!quiet) rehearse.call(b.a); before = ways; }; } }); assert.equal(before > 0, !quiet); assert.equal(ways, before, 'and nobody gets up in the fight yet');
+      on(b, 6, () => { for (const an of [b.a, b.b]) for (const j of JOINTS) pic.push(...an.rig.p[j].toArray()); }); pics.push(pic);
+    }
+  } finally { Getup.prototype.road = road; }
+  assert.ok(pics[1].length > 30000); assert.deepEqual(pics[1], pics[2]);
 });
