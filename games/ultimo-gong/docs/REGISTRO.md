@@ -212,6 +212,9 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   «Voglio averle subito» non è stato preso e l'acquisto non è partito. La causa si è trovata dopo: se i prezzi arrivavano a domanda aperta, la finestra
   rientrava dal basso e il dito cadeva sulla riga di sopra. Adesso resta dov'è.
   Un incontro dal vivo contro un secondo telefono finto, fino al KO: della carriera non compare e non cambia niente.
+- Dopo le correzioni dei due controlli e l'unione con le parti di prima, in Chromium, in verticale, in orizzontale e su uno schermo piccolo (320x568): le Monete che
+  arrivano sulla prima pagina, e due telefoni finti con la linea che cade, le note, le pagine aperte, le parole dei colpi e il telefono girato. La linea che cade
+  proprio mentre uno si rialza, cade o finisce l'angolo è provata col ring vero, senza disegnarlo. Mai con due telefoni veri.
 - Incontro in rete tra due finestre di Chrome, nel motore di Safari e sul motore di Cloudflare in locale; mai tra due
   telefoni veri.
 - I pulsanti del gioco premuti da prove automatiche in Chrome (711 pressioni, in verticale e in orizzontale): nessun errore.
