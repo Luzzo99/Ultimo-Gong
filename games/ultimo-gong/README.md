@@ -175,6 +175,7 @@ node tests/falls.mjs card      # il gioco fatto bloccare apposta e riaperto (ser
 node tools/card_weight.mjs     # quanta memoria della scheda grafica tiene ogni luogo del gioco, a ogni qualità, senza un browser
 node tools/ready.mjs           # che cosa manca ancora per i negozi, e in quale file va
 node tools/store_shots.mjs     # le immagini per la pagina di Google Play, con le misure già controllate (serve Playwright). Le fanno anche le macchine di GitHub: .github/workflows/oath-store.yml
+node tools/hall_shots.mjs      # le fotografie delle sale in vendita nella Vetrina, da rifare se cambiano i pugili o le luci (serve Playwright). Poi node tools/make_sw.mjs
 node tools/film.mjs ~/film wide # il filmato per i negozi e per YouTube, fatto con il gioco: wide orizzontale, tall verticale, draft in piccolo (servono Playwright e ffmpeg). Quello buono lo fanno le macchine di GitHub: .github/workflows/oath-film.yml
 node tools/listen.mjs ~/suoni  # tutti i suoni del gioco uno dopo l'altro, numerati, in un filmato di meno di tre minuti da ascoltare sul telefono; con «musiche» in fondo, le altre musiche e i suoni più rari. In elenco.txt, per ogni numero, il nome che ha nel codice (servono Playwright e ffmpeg)
 ```
