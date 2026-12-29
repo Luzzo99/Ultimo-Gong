@@ -219,7 +219,7 @@ chiedere. Senza, un simulatore che disegna con il processore una volta non è ri
 la pagina credeva quando si è fermata.
 
 A girarsi è la finestra dell'app, e non il telefono intero. XCTest sa girare anche quello, ma su un Mac senza scheda grafica la richiesta non è tornata per mezz'ora, e nessuno la può
-interrompere: gli si chiede solo se in due minuti la finestra non si è girata da sola. Dalla finestra in poi la strada è la stessa: la pagina riceve la misura e i bordi nuovi come quando si gira il telefono in mano.
+interrompere: gli si chiede solo se in due minuti la finestra non si è girata da sola, e mai nella prova che gioca, dove dopo c'è altro da fare. Dalla finestra in poi la strada è la stessa: la pagina riceve la misura e i bordi nuovi come quando si gira il telefono in mano.
 
 | Parola d'ambiente | A chi | Che cosa vuol dire |
 | --- | --- | --- |

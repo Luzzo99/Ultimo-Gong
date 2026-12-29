@@ -38,10 +38,10 @@ final class PlayTests: Outside {
         step("edges", "the edges of the fight, standing", within: 180)
         step("punches", "ten seconds of it", within: 420)
         picture("06-dopo-dieci-secondi")
-        turn("lying", "the fight", by: "lay")
+        turn("lying", "the fight", by: "lay", afterwards: true)
         picture("07-incontro-orizzontale")
         step("edges", "the edges of the fight, lying", within: 180)
-        turn("standing", "the fight", by: "stand")
+        turn("standing", "the fight", by: "stand", afterwards: true)
         picture("08-incontro-verticale")
 
         // Another app in front, and then back: as in OpeningTests, not with the Home button.
@@ -63,8 +63,8 @@ final class PlayTests: Outside {
     }
 
     /// The phone turned over. If the picture does not take the new shape the test has failed; then the page is asked to measure again, which says what was wrong with it, and lets the rest be seen.
-    private func turn(_ name: String, _ what: String, by way: String) {
-        guard window(way, "\(what) turned, \(name)") else { return }
+    private func turn(_ name: String, _ what: String, by way: String, afterwards: Bool = false) {
+        guard window(way, "\(what) turned, \(name)", afterwards: afterwards) else { return }
         if !step(name, "\(what) drawn, \(name)", within: 240) { step("mend", "\(what), measured again", within: 120) }
     }
 }
