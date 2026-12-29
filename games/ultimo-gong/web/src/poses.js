@@ -58,13 +58,13 @@ export const POSE = {
 };
 
 /** From the canvas to one knee: poses made of the joints themselves, not of a stance (see getup.js). x: + is his left, z: towards where he points, both from the spot where his seat lay. Trunk and arms are written for a man who
- *  comes up over his right arm, the legs for an orthodox boxer: each of the two is mirrored by itself.
+ *  comes up over his right arm, the legs for an orthodox boxer: each of the two is mirrored by itself. legs: here they go with the trunk, whichever foot is his front one.
  *    z what points forwards: his feet, his head, or nothing said: the one that was nearer; turn: how much of the turn towards the other boxer is done; roll how far he has gone to that side by rolling over, if he does
  *    pel seat (two numbers: it lies on the canvas); lie trunk pitch (-1.57 on his back, 1.57 on his face), lean, roll about his own spine; spn and hed as above, look: how much the head still looks where the body does
  *    on the arms that carry him: the trunk comes as low as they need, lean: or leans over them, long: how straight they are, low: on the elbow
- *    a arm: at middle of the glove (two numbers: on the canvas), 'stay': where it was, 'next': where the arm that carries him will want it, 'knee': on the knee in front, off: from there; dor back of the hand, elb elbow, cla shoulder
+ *    a arm: at middle of the glove (two numbers: on the canvas), 'stay': where it was, 'next': where it goes in the pose after, 'knee': on the knee in front, off: from there; dor back of the hand, elb elbow, cla shoulder
  *    l leg: flat on its sole, own: where it belongs in his stance, down knee and shin on the canvas (which way the thigh points, and the shin), toes knee and ball of the foot on the canvas (where that is, and how far the heel is up)
- *    by for a glove or a foot: it may be that far from there, towards where it was */
+ *    by for a glove or a foot: it may be that far from there, towards where it was; go: a free glove goes no farther than that in one pose, metres, and the chest takes it along */
 export const FLOOR = {
   back: {
     head: { z: 'feet', turn: 0, pel: [0, -0.02], lie: [-1.52, 0, -0.22], spn: [0.16, 0, 0], hed: [-0.85, -0.10, 0],
