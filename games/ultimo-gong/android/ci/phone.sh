@@ -2,6 +2,7 @@
 # phone.sh <api> game|notice|ads: makes an emulator with the tools of the Android SDK, waits until it is awake, and gives it to emulator.sh; where the game can be played, to proof.sh too. ads: a phone with the services of Google, for its test adverts. From the android folder.
 # The tools are Google's own, already on the machine: no action of other people in between.
 set -uo pipefail
+SECONDS=${SPENT:-0} # of the job: a second phone (see below) goes on counting
 api=${1:?the level of the system}; expect=${2:?game, notice or ads}; 
 tools=${ANDROID_HOME:?}/cmdline-tools/latest/bin; adb=$ANDROID_HOME/platform-tools/adb; export ANDROID_AVD_HOME=$HOME/.android/avd; export PATH=$PATH:$ANDROID_HOME/platform-tools
 say() { echo "::error::Emulator, API $api: $*"; exit 1; }
@@ -46,6 +47,12 @@ timeout 60 "$adb" shell settings put global hide_error_dialogs 1
 timeout 60 "$adb" shell wm size 288x640; timeout 60 "$adb" shell wm density 112
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do timeout 60 "$adb" shell settings put global $s 0; done
 bash ci/emulator.sh "$expect" $((2400 - SECONDS)); whole=$?; shrunk=0 # the seconds are only for the adverts: what is left of the 45 minutes of their job, with some room before and after
+# 9: the phone has stopped in the middle, or something on it that waits for ever (see hear in emulator.sh). Early enough, everything begins again on a new one: the page alone takes six minutes to open.
+if [ $whole = 9 ]; then
+  [ $SECONDS -lt 1200 ] || say "the test had stopped talking (see the warning above), too late to begin again on another phone: what was not seen says nothing of the adverts"
+  echo "::warning::Emulator, API $api: after $SECONDS s it is put out, and everything begins again on a new one. What there was is in log/stopped-$SECONDS"; put_out; timeout 10 "$adb" kill-server
+  there=log/stopped-$SECONDS; mkdir -p "$there"; mv out log/*.txt "$there/"; SPENT=$SECONDS exec bash ci/phone.sh "$api" "$expect"
+fi
 # On the same phone, the app as R8 leaves it, with what is left of the 45 minutes of the job of GitHub. It takes about half of what has gone until here (353 s after 671): past 1500 it could be cut in the middle, so it stays shut, and that is said. It is time that is missing and not a fault: the other app, the one that goes to the owner, has been tried all the same.
 if [ "$expect" = game ]; then
   if [ $SECONDS -lt 1500 ]; then left=$((2500 - SECONDS)); LIMIT=$left timeout $left bash ci/proof.sh; shrunk=$?; [ $shrunk != 124 ] || echo "::error::The shrunk app was stopped after $left s"

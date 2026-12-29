@@ -73,6 +73,15 @@ test('that test goes by itself, and the other two without it', () => {
   const sh = read('ci/emulator.sh'); assert.ok(sh.includes('which=(-e notClass oath.ring.GameTest#theAdverts)')); assert.match(sh, /"\$expect" != ads \] \|\| \{[^\n]*which=\(-e class oath\.ring\.GameTest#theAdverts /);
 });
 
+test('a phone that stops in the middle of it is noticed, and what had been seen until then is not lost', () => {
+  const sh = read('ci/emulator.sh'), up = read('ci/phone.sh'); assert.match(sh, /"\$expect" != ads \] \|\| \{[^\n]*quiet=360;/); assert.match(sh, /; quiet=0; ear=$/m); assert.match(sh, /exit 9$/m); assert.match(way, /expect == "ads"\); watch\(\);/);
+  assert.match(up, /^SECONDS=\$\{SPENT:-0\}/m); assert.match(up, /^if \[ \$whole = 9 \]; then$/m); assert.match(up, /SPENT=\$SECONDS exec bash ci\/phone\.sh "\$api" "\$expect"/);
+  // The table is made again from the log: each row, with the name that it has in the test, and nothing else of what is written there.
+  const rows = ['telefono finto', 'annuncio in grande', ...[...way.matchAll(/\bsee\(g, "(\w)", "([^"]+)"/g)].map((m) => `${m[1]}. ${m[2]}`)], line = (s) => `12-28 23:30:20.683 I/Oath    ( 2500): ${s}\n`; assert.equal(rows.length, 9);
+  const r = execFileSync('sed', ['-nE', /sed -nE '(.+)' "\$out\/heard\.txt"/.exec(sh)[1]], { encoding: 'utf8', input: ['a begins, consenso: 1425 s left', 'to close it: tasto indietro', 'b2-annuncio: AdActivity, [Test Ad]', ...rows.map((n) => `${n}: gemme 0 → 2; dice: «Preso»`)].map(line).join('') });
+  assert.deepEqual(r.trim().split('\n'), rows.map((n) => `${n} | gemme 0 → 2; dice: «Preso»`));
+});
+
 test('what it asks of the page is JavaScript, and what it touches is in the pages', () => {
   const src = new URL('../web/src/', import.meta.url), web = fs.readdirSync(src).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(new URL(f, src), 'utf8')).join('\n'), both = `${adverts}\n${way.slice(way.indexOf('// ---- the test adverts of Google'))}`;
   const said = Object.fromEntries([...adverts.matchAll(/const val (\w+) = "((?:[^"\\]|\\.)*)"/g)].map((m) => [m[1], spoken(m[2])])), { VIDEO, NO, ...js } = said; assert.ok(Object.keys(js).length >= 13); for (const k in js) assert.doesNotThrow(() => new vm.Script(`(${js[k]})`), k);

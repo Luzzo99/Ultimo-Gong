@@ -295,7 +295,7 @@ class GameTest {
     }
 
     @Test fun theAdverts() {
-        assumeTrue("only where the adverts are looked for", expect == "ads"); val g = Google(inst, ::shell, ::aside); over = SystemClock.elapsedRealtime() + (InstrumentationRegistry.getArguments().getString("seconds")?.toLongOrNull() ?: 1800L) * 1000
+        assumeTrue("only where the adverts are looked for", expect == "ads"); watch(); val g = Google(inst, ::shell, ::aside); over = SystemClock.elapsedRealtime() + (InstrumentationRegistry.getArguments().getString("seconds")?.toLongOrNull() ?: 1800L) * 1000
         numbers.delete(); assertTrue("this phone was expected to be new enough", on { it.page.able() }); val t = SystemClock.elapsedRealtime(); greeted(900)
         note("telefono finto", "Android API ${Build.VERSION.SDK_INT}, ${g.about()}; la pagina saluta dopo ${since(t)} s"); picture("01-titolo"); var no: String? = "senza il consenso non si chiede nessun annuncio (vedi a)"
 

@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Instrumentation
 import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
@@ -13,6 +15,9 @@ import androidx.test.runner.lifecycle.Stage
 import com.google.android.ump.ConsentDebugSettings
 import com.google.android.ump.UserMessagingPlatform
 import java.security.MessageDigest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /** What the test of the adverts asks of the page. The same lines, read from here, are tried in a browser against tests/host.mjs; the names of the buttons are looked for in the page by tests/android.test.mjs. */
 internal object Ask {
@@ -40,6 +45,17 @@ internal object Ask {
     const val WHY = "JSON.stringify({count:gong.ads.s,ready:gong.ads.net?.has(),started:gong.ads.net?.started})"
     const val VIDEO = "[data-a=watch][data-v=video]"
     const val NO = "NON VISTO:"
+}
+
+/** Whoever waits for something that never comes back does it in silence: the app, that no longer answers, or the test, in a question to the system. This writes where they stand, once for each time. The times when the test only rests between one look and the next do not count: it speaks by itself then. */
+internal fun watch(test: Thread = Thread.currentThread()) = thread(isDaemon = true, name = "watch") {
+    fun at(t: Thread, n: Int) = t.stackTrace.take(n).joinToString(" < ") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" }
+    val ui = Looper.getMainLooper(); val door = Handler(ui); val rest = Regex("^[^ ]*\\.(sleep|park|wait)"); var was = ""; var same = 0
+    while (true) {
+        val back = CountDownLatch(1); door.post { back.countDown() }
+        if (!back.await(60, TimeUnit.SECONDS)) { Log.w(TAG, "the test waits for the app in ${at(test, 9)}"); Log.w(TAG, "the app has not answered for a minute, it is in ${at(ui.thread, 10)}"); back.await() }
+        SystemClock.sleep(20_000); val now = at(test, 9); same = if (now == was && !rest.containsMatchIn(now)) same + 1 else 0; was = now; if (same == 6) Log.w(TAG, "for two minutes the test has been in $now")
+    }
 }
 
 /** What Google puts over the game: an advert, that has a screen of its own, or the form of the consent, that is a window over ours. Nothing here ever touches an advert: only the way back of the phone, and the buttons that say of themselves that they close. */
