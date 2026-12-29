@@ -227,9 +227,18 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 ## Provato
 
 - 1534 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
-- `.github/workflows/oath-tests.yml` farà girare le stesse prove su una macchina pulita di GitHub, a ogni push sul ramo di lavoro. Lì non è ancora mai partito. L'abbiamo provato qui, su
-  un'imitazione: una copia nuova con un solo commit, un utente senza privilegi, la sua cartella vuota, niente rete durante le prove. 87 file, tutte le prove passate, nessuna saltata.
-- Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
+- Le stesse prove girano su una macchina pulita di GitHub a ogni invio sul ramo di lavoro (`.github/workflows/oath-tests.yml`): la prima volta il 29 dicembre, sempre
+  riuscite. Prima ancora, qui, su un'imitazione: una copia nuova, un utente senza privilegi, niente rete.
+- **Tre carriere intere**, dal primo giorno all'ultimo incontro, giocate da un giocatore automatico sulle macchine di GitHub (`tests/whole.mjs`,
+  `.github/workflows/oath-whole.yml`): in verticale, in orizzontale e nel motore di Safari. 95 incontri ciascuna, 95 vinti, 13 palazzetti, 62 avversari, nessun
+  errore del gioco. Il gioco è stato chiuso e riaperto ogni venti incontri, e due volte nel mezzo di un incontro. La memoria non cresce da un incontro all'altro.
+  Una è andata avanti fino ad aver vinto tutti gli 82 incontri diversi che ci sono. Chi gioca è un programma bravo: non dice niente su quanto è difficile.
+- **Tutte le pagine aperte e toccate a sei misure di schermo**, dal telefono più piccolo al tablet, e in due anche nel motore di Safari
+  (`.github/workflows/oath-look.yml`). Le dita sono simulate dal browser. Ha trovato difetti veri sui telefoni più piccoli girati di traverso: dalla carriera non si
+  arrivava alle divisioni, le ricompense e una riga del negozio uscivano dal vetro. Corretti.
+- **Tornare indietro**: una carriera nuova con 79 incontri, 31 oggetti e 1105 gemme, aperta con la versione che era sul sito il 28 dicembre, due incontri giocati lì,
+  e di nuovo in questa: al suo posto c'era tutto. Con la versione di prima non si vedono le tappe, le gemme e gli oggetti nuovi, ma non si perdono.
+- Prima di unire la grafica nuova: pezzi di carriera giocati da un giocatore automatico, con i tocchi del browser, in Chromium (390x844 e 844x390): carriera
   nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
   chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel
   motore di Safari su Linux, con tocchi simulati. Le gemme della rialzata erano state messe in borsa dalla prova. Mai su un telefono vero.
@@ -249,7 +258,7 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 - Passaggio dalla versione precedente a questa e uso senza rete dell'equipaggiamento: carriera conservata.
 - Pagine nuove, percorso di carriera, schede, esperienza, i quattro allenamenti nuovi e l'equipaggiamento nel motore di
   Safari (non su un iPhone vero).
-- Android e PC: solo avvio e combattimento, con dispositivi simulati.
+- Android: l'app intera su telefoni simulati (vedi [Android](../android/README.md)). PC: solo avvio e combattimento.
 
 ## Ultimi ritocchi alla grafica, 28 dicembre 2026 (online)
 

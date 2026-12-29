@@ -1,6 +1,6 @@
 name: OATH, the pictures of the store
 
-# giro: 1
+# giro: 2
 # To have the pictures of the page of Google Play taken again, change the number above and push: nothing else starts it.
 # They are taken from the game itself (games/ultimo-gong/tools/store_shots.mjs says how), each kind on a machine of its own, all of them free for a public repository. They go into a DRAFT release, that only whoever can write in this repository sees: nothing is published from here.
 # Whoever has looked at them one by one puts them in games/ultimo-gong/store/play/img, with versione.json that says from which version of the game they are.
@@ -61,6 +61,7 @@ jobs:
           echo "::$kind title=${{ matrix.kind }}::$(tail -20 "$RUNNER_TEMP/said.txt" | cut -c1-170 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
 
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
           name: oath-store-${{ matrix.kind }}
           path: ${{ runner.temp }}/img
