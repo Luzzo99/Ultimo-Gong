@@ -124,6 +124,15 @@ jobs:
         if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
         continue-on-error: true
         run: bash ci/licences.sh 3
+      # The same thing whole, for when the notices are not enough: with this name the job of the photographs, further down, puts it in the private draft beside them.
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.apk.outcome == 'success' }}
+        continue-on-error: true
+        with:
+          name: oath-android-api-libraries
+          retention-days: 7
+          if-no-files-found: ignore
+          path: games/ultimo-gong/android/app/build/reports/licences/**
 
       - uses: actions/upload-artifact@v4
         if: always()

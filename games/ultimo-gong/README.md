@@ -217,11 +217,14 @@ Le librerie delle due app non sono in questo progetto: le hanno sul disco solo l
 ```sh
 # gli avvisi di un lavoro di GitHub si leggono anche senza conto: COMMIT, CONTO e PROGETTO sono i tuoi, NUMERO è l'«id» del lavoro
 # il lavoro è «Build, unit tests, lint» per Android, «Build and test on …» per iPhone: di questi ce n'è uno per ogni Mac e dicono la stessa cosa, ne basta uno
-curl -s "https://api.github.com/repos/CONTO/PROGETTO/commits/COMMIT/check-runs?per_page=100"
+# se una parte è stata rifatta, lo stesso nome compare due volte: gli avvisi li ha quello con «annotations_count» più grande di zero
+curl -s "https://api.github.com/repos/CONTO/PROGETTO/commits/COMMIT/check-runs?per_page=100&filter=all"
 curl -s "https://api.github.com/repos/CONTO/PROGETTO/check-runs/NUMERO/annotations?per_page=100" > avvisi.json
 node tools/app_licences.mjs read avvisi.json   # li rimette insieme in android/licences.json o in ios/licences.json
 node tools/app_licences.mjs page               # scrive la pagina e i testi, e dice che cosa manca ancora
 node tools/make_sw.mjs && node --test tests/licences.test.mjs
 ```
+
+`read` legge allo stesso modo anche `licences-record.log`, dove c'è tutto intero: è tra i file del lavoro (`oath-android-api-libraries`, `oath-ios-…`) e, insieme alle fotografie, nelle bozze private `oath-android-fotografie` e `oath-iphone-fotografie`, che vede solo chi può scrivere nel progetto.
 
 Gli avvisi hanno un limite: se i testi sono troppi, `read` dice quanti sono rimasti fuori, e le macchine li dicono la volta dopo, quando trovano nel progetto il file con quelli già presi. Quello che nessuna macchina sa lo cerca una persona, da chi ha fatto la libreria, e lo scrive in quello stesso file sotto `"by"`, con l'indirizzo dove l'ha letto: `page` dice riga per riga che cosa scrivere. Quando un'app cambia una libreria, le macchine avvisano che la pagina va rifatta.
