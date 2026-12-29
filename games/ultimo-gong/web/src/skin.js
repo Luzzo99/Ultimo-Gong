@@ -310,7 +310,7 @@ function patchSkin(s, u) {
        if ( uExtra > 0.0 ) reflectedLight.directSpecular += irradiance * ( uExtra * gWet * 0.17 * smoothstep( 0.3, 0.9, uSweat ) * pow( saturate( dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ) ), 260.0 ) ); // the film of water over the skin of who has fought for a while: a second, narrow light
        reflectedLight.directDiffuse += soft * directLight.color * diffuseBRDF * ( 1.0 - F ) * mix( 0.55, 1.0, vAo );`))
     .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-      material.specularColorBlended *= 1.0 + gLit * 0.6; // such a skin shows its shape by its shine`)
+      material.specularColorBlended *= 1.0 + gLit * 0.3; // such a skin shows its shape by its shine`)
     .replace('#include <aomap_fragment>', `#include <aomap_fragment>
       float ao2 = vAo * (1.0 - 0.45 * clamp(gCave, 0.0, 1.0));
       vec3 aoTint = mix(vec3(ao2), vec3(1.0), vec3(0.12, 0.05, 0.03)); float free = mix(0.45, 1.0, vLit.x);
@@ -319,7 +319,7 @@ function patchSkin(s, u) {
       if (uDeep > 0.0) { // the darkest skins give back so little of a hall that they were holes in it: what light there is all around finds them from where we look, and slides along them
         vec3 all = ( irradiance + iblIrradiance ) * RECIPROCAL_PI; float to = saturate(dot(normalize(vViewPosition), normal));
         reflectedLight.indirectDiffuse += diffuseColor.rgb * all * (uDeep * (0.6 + 1.6 * to) * ao2 * free); reflectedLight.indirectSpecular += all * (uDeep * (0.012 + 0.09 * pow(1.0 - to, 2.5)) * ao2 * vLit.x); }
-      if (gLit > 0.0) reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(0.55, 0.51, 0.46) * (gLit * (0.35 + saturate(dot(normalize(vViewPosition), normal))) * ao2 * free); // from where we look: the lamp is above him, and leaves his face in the dark
+      if (gLit > 0.0) reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(0.28, 0.26, 0.23) * (gLit * (0.35 + saturate(dot(normalize(vViewPosition), normal))) * ao2 * free); // from where we look: the lamp is above him, and leaves his face in the dark. With twice as much, here and in the shine, he was another man, of a lighter skin than on the poster
       reflectedLight.directSpecular *= mix(0.25, 1.0, ao2);
       totalEmissiveRadiance += uRim * pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 3.0) * vAo;`)
     .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, vec3(0.0), uGhost);

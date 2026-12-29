@@ -155,7 +155,8 @@ Il 29 dicembre due controlli severi, immagine per immagine, hanno trovato altri 
 | | Si vedeva | Adesso |
 | --- | --- | --- |
 | **La camminata** | Tutti facevano cinque passi uguali. Con le gambe corte erano troppo lunghi: i fianchi scendevano e poi scattavano in su, anche di 11 cm | Il passo più lungo è l'82% della gamba. In tre immagini di fila nessuno dei 63 pugili sale più di 1,6 cm |
-| **La pelle molto scura sotto la lampada** | Una sagoma nera | Una piccola luce gli trova il viso, più forte quanto più la pelle è scura. La riceve solo la pelle, così i pantaloncini bianchi non abbagliano |
+| **La pelle molto scura sotto la lampada** | Una sagoma nera | Una piccola luce gli trova il viso, più forte quanto più la pelle è scura. Si vede come in un incontro, e la sua pelle resta quella del manifesto. La riceve solo la pelle, così i pantaloncini bianchi non abbagliano |
+| **La discesa verso il ring** | I fotografi davanti al ring guardavano noi. Nel mercato un filo di lampadine copriva l'avversario per mezzo secondo, a Città del Messico una fila di carta colorata | Chi ha il ring davanti a sé si vede di spalle, scuro. Lampadine e carta sopra il ring stanno più in alto |
 | **La pancia in guardia** | Un buco nero, dove guantoni e braccia fanno ombra | Da vicino arriva anche un po' di luce da tutto intorno. La sala resta buia |
 | **Sotto il braccio davanti** | Pezzetti di luce strappati: la lampada passava attraverso il braccio | L'ombra parte dal lato del corpo che la lampada vede. Vale in tutto il gioco |
 | **I due visi** | Guardavano dalla stessa parte | Uno guarda a destra e l'altro a sinistra. In orizzontale ognuno resta nella sua metà, fuori dalla scritta |
@@ -170,7 +171,7 @@ Il 29 dicembre due controlli severi, immagine per immagine, hanno trovato altri 
 Nelle prime tre grandi serate, da quando apri il gioco, una riga dice «Tocca per saltare».
 
 File: `web/src/entrance.js` (la camminata e le inquadrature), `still.js` (chi sta fermo), poche righe in `bout.js`, `acts.js`, `anim.js`, `poses.js`,
-`moments.js`, `arena.js`, `venue.js`, `app-ring.js` e `main.js`. Prove in `tests/entrance.test.mjs`: l'incontro vero, senza immagini, con il più piccolo
+`moments.js`, `arena.js`, `halls.js`, `crowd.js`, `skin.js`, `venue.js`, `app-ring.js` e `main.js`. Prove in `tests/entrance.test.mjs`: l'incontro vero, senza immagini, con il più piccolo
 contro il più grande, due mancini e due pugili qualunque, sera normale e grande serata. Le correzioni del 29 dicembre sono in `tests/evening.test.mjs`; i fili che un'altra
 modifica potrebbe staccare, dal menu all'incontro, in `tests/wires.test.mjs` e `tests/start.test.mjs`.
 
