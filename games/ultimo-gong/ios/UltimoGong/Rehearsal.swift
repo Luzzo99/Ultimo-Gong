@@ -148,7 +148,7 @@ final class Rehearsal {
         window.__oathPlay = (() => {
           const G = () => window.gong, draw = window.requestAnimationFrame.bind(window), id = Math.random().toString(36).slice(2), one = (q, e = document) => e.querySelector(q);
           const size = ([w, h]) => `${Math.round(w)} × ${Math.round(h)}`, tenth = (v) => Math.round(v * 10) / 10, near = (a, b) => Math.abs(a[0] - b[0]) < 1.5 && Math.abs(a[1] - b[1]) < 1.5, like = (a, b) => Math.abs(a / b - 1) < 0.02;
-          let stage = null, n = 0, last = null, ring = null, touches = 0, S = { n: -1 }; // the pictures drawn, the last of them, the fight that was begun, the step that is going on
+          let stage = null, n = 0, last = null, ring = null, touches = 0, kept = null, S = { n: -1 }; // the pictures drawn, the last of them, the fight that was begun, what was believed when the page began to keep still, the step that is going on
 
           // ---- what the page believes of the glass
           const facts = (aspect) => { const s = G().stage, q = s.canvas.getBoundingClientRect(); return { win: [innerWidth, innerHeight], box: [q.width, q.height], scene: [s.w, s.h], dots: [s.canvas.width, s.canvas.height], aspect }; };
@@ -162,7 +162,7 @@ final class Rehearsal {
             s.render = function (scene, camera, t) {
               const out = was.call(this, scene, camera, t); if (this.lost) return out;
               const m = camera.matrixWorld.elements, eye = [m[12], m[13], m[14]], f = facts(camera.aspect), pace = last ? Math.hypot(...eye.map((v, i) => v - last.eye[i])) / Math.max(0.01, t - last.t) : 9;
-              n++; last = Object.assign(f, { eye, t, pace, lit: this.fx.fade }); S.drawn?.push(f); return out;
+              n++; last = Object.assign(f, { eye, t, pace, lit: this.fx.fade }); (kept || S).drawn?.push(f); return out;
             };
           };
 
@@ -210,7 +210,7 @@ final class Rehearsal {
 
           // ---- the steps: '' when it is there, else what is still missing
           const turned = (lying) => (p) => {
-            if (!S.drawn) { S.drawn = []; S.was = last || facts(G().stage.aspect); } if ((p.w > p.h) !== lying) return 'the phone is still as it was'; if (S.turned === undefined) { S.turned = performance.now(); S.drawn = []; }
+            S.was ??= last || facts(G().stage.aspect); if ((p.w > p.h) !== lying) { S.drawn = null; return 'the phone is still as it was'; } S.drawn ??= []; S.turned ??= performance.now();
             if (!S.drawn.length) return 'no picture since it was turned'; const why = wrong(last, p.w, p.h); if (why) { S.right = undefined; return why; }
             S.right ??= performance.now(); const first = S.drawn.findLastIndex((f) => wrong(f, p.w, p.h)) + 1; if (S.drawn.length - first < 3) return 'it is right, and has to stay so';
             S.tell = () => { const odd = new Set(S.drawn.slice(0, first).map((f) => `${size(f.scene)} seen as ${f.aspect.toFixed(3)}`)); return [`turned, now it is ${lying ? 'lying' : 'standing'}, ${at()} | before: ${told(S.was)}; after: ${told(last)}; right ${tenth((S.right - S.turned) / 1000)} s after the phone, ${first ? `with ${first} pictures of another shape first: ${[...odd].join(', ')}` : 'from the first picture'}`]; }; return '';
@@ -232,10 +232,10 @@ final class Rehearsal {
               const sec = (now - S.t) / 1000, gone = clock(m) - S.c, thrown = m.p.stat.thrown - S.thrown, landed = m.p.stat.landed - S.landed, drawn = n - S.p; if (sec < 10 || gone < 1 || thrown < 3) return `${Math.round(sec)} s, ${tenth(gone)} of the round, ${thrown} punches`;
               clearInterval(S.hand); S.tell = () => [`ten seconds of the fight | ${tenth(sec)} s, ${drawn} pictures, ${tenth(gone)} s of the round, ${thrown} punches thrown and ${landed} landed`]; return '';
             },
-            // Held, see GameViewController.light: the card has done with the last picture, and for a second no other has come. And let go: it draws again.
+            // Held, see GameViewController.light: the card has done with the last picture, and for a second no other has come. And let go: it draws again. A page that gets another shape in the meantime may draw it by itself, without waiting for a beat: that is the first picture of the turn.
             still: () => {
               const gl = G().stage.r.getContext(), now = performance.now(); if (S.k !== n) Object.assign(S, { k: n, t: now, last: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), tell: () => [] });
-              if (S.last && gl.clientWaitSync(S.last, gl.SYNC_FLUSH_COMMANDS_BIT, 0) === gl.TIMEOUT_EXPIRED) { S.t = now; return 'the last picture is still being drawn'; } return now - S.t < 1000 ? 'it has to stay so' : '';
+              if (S.last && gl.clientWaitSync(S.last, gl.SYNC_FLUSH_COMMANDS_BIT, 0) === gl.TIMEOUT_EXPIRED) { S.t = now; return 'the last picture is still being drawn'; } if (now - S.t < 1000) return 'it has to stay so'; kept = { was: last || facts(G().stage.aspect), drawn: [] }; return '';
             },
             go: () => { S.tell = () => []; return n - S.from < 2 ? 'no picture yet' : ''; },
             lying: turned(true), standing: turned(false),
@@ -261,7 +261,7 @@ final class Rehearsal {
             try {
               window.__oathHold?.(step === 'still'); // as long as it is asked for nothing else
               if (!G()?.stage || !G().ui) return 'wait\nthe page is still being read'; if (p.page && p.page !== id && !['faults', 'stop', 'still'].includes(step)) return 'wait\nthe page has started again';
-              watch(); if (S.n !== p.n) { clearInterval(S.hand); S = { n: p.n, from: n, began: performance.now() }; }
+              watch(); if (S.n !== p.n) { clearInterval(S.hand); S = { n: p.n, from: n, began: performance.now(), ...kept }; kept = null; }
               /** Once it is there, a picture a second is enough (GameViewController.light), and the processor is free for the test. */
               const wait = (why, quick = QUICK.includes(step)) => { window.__oathCalm = !quick; return `wait\n${why}`; }, why = steps[step](p); if (why) { S.there = undefined; return wait(why); }
               if (!BLIND.includes(step)) { // seen: some pictures since it is there, the last one for the glass of now. A turn has counted its own

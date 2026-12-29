@@ -131,6 +131,16 @@ test('while the phone itself is asked for something the page draws nothing at al
   assert.equal(ask('still', 3), 'wait\nit has to stay so'); second(); assert.equal(asked.length, 0, 'not even that one'); ask('go', 4); assert.equal(asked.length, 1);
 });
 
+test('a page that draws by itself as soon as it has another shape: what it believed before is of before, and its first pictures count', () => {
+  let now = 0, w = 402, h = 874; const canvas = { width: 804, height: 1748, getBoundingClientRect: () => ({ width: w, height: h }) }, gl = { fenceSync: () => null }, stage = { canvas, w, h, aspect: w / h, lost: false, fx: { fade: 1 }, r: { getContext: () => gl }, render() {} };
+  const win = { performance: { now: () => now }, requestAnimationFrame() {}, clearInterval() {}, document: { querySelector: () => null, getAnimations: () => [] }, innerWidth: w, innerHeight: h }; win.window = win; vm.createContext(win); vm.runInContext(script, win); win.gong = { stage, ui: { root: {} }, mode: 'fight', bout: {} };
+  const ask = (step, n) => win.__oathPlay(step, { n, page: '', w, h, edges: [0, 0, 0, 0] }), draw = (sw, sh) => { Object.assign(stage, { w: sw, h: sh }); Object.assign(canvas, { width: sw * 2, height: sh * 2 }); stage.render({}, { aspect: sw / sh, matrixWorld: { elements: Array(16).fill(0) } }, (now += 1000) / 1000); };
+  const turn = (to, step, n, own) => { ask('still', n); now += 1100; assert.match(ask('still', n), /^done \w+$/); [w, h] = to; [win.innerWidth, win.innerHeight] = to; for (const [a, b] of own) draw(a, b); if (own.length < 3) assert.equal(ask(step, n + 1), 'wait\nit is right, and has to stay so'); draw(w, h); draw(w, h); return ask(step, n + 1).split(' | ')[1]; };
+  const up = 'window 402 × 874, canvas 402 × 874, scene 402 × 874, camera 0.460', down = 'window 874 × 402, canvas 874 × 402, scene 874 × 402, camera 2.174';
+  assert.equal(turn([874, 402], 'lying', 1, [[874, 402]]), `before: ${up}; after: ${down}; right 0 s after the phone, from the first picture`);
+  assert.equal(turn([402, 874], 'standing', 3, [[402, 402], [402, 874]]), `before: ${down}; after: ${up}; right 0 s after the phone, with 1 pictures of another shape first: 402 × 402 seen as 1.000`, 'the width of now, and the height that comes a moment later');
+});
+
 const YML = new URL('../../../.github/workflows/oath-ios.yml', import.meta.url);
 test('a push asks for the three machines that are free, and never for one that is paid for', { skip: !fs.existsSync(YML) }, () => {
   const y = fs.readFileSync(YML, 'utf8'), free = ['macos-26-intel', 'macos-26', 'macos-15'];
