@@ -164,8 +164,9 @@ evitarlo. Vedi «Quello che questi limiti non fermano» in [server/README.md](..
   Con otto sconosciuti fermi alla porta, chi ha perso la linea rientra lo stesso. L'avviso di attesa non copre la mossa pronta su 844×390, 667×375, 568×320 e 320×568.
 - Ancora due pagine vere in Chrome e il server su questo computer, con la linea tagliata nei momenti più difficili: a tutti e due quasi insieme, nel mezzo di una ripresa e
   all'angolo; a chi è a terra, a chi si rialza e a chi lo guarda, anche quando intanto la ripresa finisce; al creatore mentre l'ospite se ne va prima del gong. E la pagina
-  ricaricata da chi è a terra. Ogni volta, tornata la linea, i due schermi mostravano quello che aveva il server, e da lì l'incontro continuava. Su un computer così carico la
-  pagina ricaricata ci ha messo mezzo minuto a rimontare il ring, più dei 20 secondi che il gioco concede: per guardare quel momento, nella prova il tempo era fermo.
+  ricaricata durante il conteggio, da chi è a terra e da chi lo guarda. Ogni volta, tornata la linea, i due schermi mostravano quello che aveva il server, e da lì l'incontro
+  continuava. Con il computer molto carico la pagina ricaricata ci ha messo da 15 a 35 secondi a rimontare il ring, e il gioco ne concede 20: per guardare quel momento, nella
+  prova il tempo dell'attesa era fermo.
 - Pagina ricaricata a metà ripresa nel motore di Safari: di nuovo sul ring da sola dopo 6 secondi, e i pugni contano.
 - Una carriera avviata resta identica dopo gli incontri in rete.
 - Prima di queste modifiche, due giocatori simulati sul server di prova (staging) di Cloudflare, 40 secondi: colpi, due conteggi, andata e ritorno di
