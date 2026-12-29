@@ -43,7 +43,7 @@ I file dell'app dicono solo nome e versione: le librerie le scarica il programma
 
 Ognuna può portarne con sé altre, come la libreria di base di Kotlin: l'elenco intero lo hanno solo le macchine di GitHub, quando costruiscono le app. D'ora in poi, ogni volta che le costruiscono, leggono anche che cosa dice di sé ogni libreria finita dentro: la licenza che dichiara, i testi e le note che
 porta con sé e, su iPhone, che cosa dichiara sulla privacy. Lo scrivono negli avvisi della prova, che chiunque può leggere, e da lì `tools/app_licences.mjs` lo porta nella pagina del gioco: come si fa è nel [README](README.md#licenze). Una libreria che non dice niente resta «Licenza non dichiarata»:
-nessuno la indovina.
+nessuno la indovina. «Con aggiunte», accanto al nome di una licenza, vuol dire che il testo di quella libreria dice qualcosa in più: va letto, e il programma dice di quali si tratta.
 
 ## Da confermare prima di pubblicare
 

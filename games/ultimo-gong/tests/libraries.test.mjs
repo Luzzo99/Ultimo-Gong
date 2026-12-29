@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { android, apache, asked, filled, held, ios, kinds, NOTES, notes, notices, open, page, plain, told, unpack } from '../tools/app_licences.mjs';
+import { android, apache, asked, filled, held, ios, kinds, look, NOTES, notes, notices, open, page, plain, told, unpack } from '../tools/app_licences.mjs';
 import { APACHE, BSD, gradle, MIT, pom, put, xcode, zip } from './libraries.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url)), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oath-')), at = (...f) => path.join(dir, ...f); after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -52,6 +52,7 @@ test('iPhone: names with a space, two licences side by side, an empty one, and o
   const P = at('strani'), C = `${P}/packages/checkouts`, more = `${APACHE}\n\nAs an exception, if you use this Software to compile your source code, you may redistribute it freely.\n`; for (const [f, x] of [['Due Licenze/LICENSE-APACHE', APACHE], ['Due Licenze/LICENSE-MIT', MIT('2020 Prova')], ['Due Licenze/una cosa.swift', ''], ['vuoto/LICENSE', '\n'], ['vuoto/a.swift', ''], ['di-piu/LICENSE.txt', more], ['di-piu/a.c', ''], ['nome/LICENSE', APACHE.replace('[yyyy] [name of copyright owner]', '2020 Prova Nome')], ['nome/a.m', '']]) put(`${C}/${f}`, x); fs.symlinkSync('nome/LICENSE', `${C}/NOTICE`); fs.mkdirSync(`${C}/altrui`); fs.symlinkSync('../nome/LICENSE', `${C}/altrui/LICENSE`); put(`${C}/altrui/a.m`, '');
   const r = ios(`${P}/packages`, ['SwiftCompile normal arm64 Compiling\\ una\\ cosa.swift /x/checkouts/Due\\ Licenze/una\\ cosa.swift (in target)', 'SwiftCompile normal arm64 /x/checkouts/vuoto/a.swift', 'CompileC /o/a.o /x/checkouts/di-piu/a.c normal', 'CompileC /o/a.o /x/checkouts/nome/a.m normal', 'CompileC /o/a.o /x/checkouts/altrui/a.m normal'].join('\n'), `${P}/nulla`), said = Object.fromEntries(r.libs.filter((l) => l.in).map((l) => [l.id.replace(' (version not said)', ''), l.lic.map(plain).join(' + ')]));
   assert.deepEqual(said, { altrui: 'Apache License 2.0', 'di-piu': 'Apache License 2.0, with more', 'Due Licenze': 'Apache License 2.0 + MIT', nome: 'Apache License 2.0', vuoto: '' }); assert.ok(r.odd.includes('vuoto: there is nothing in its LICENSE')); assert.deepEqual(page(r).map((g) => [g.lic, g.text, g.libs.length]), [['Apache License 2.0', 'fonts/LICENSE-ultra.txt', 2], ['Apache License 2.0, MIT', NOTES.ios, 1], ['Apache License 2.0, with more', NOTES.ios, 1], ['not said', undefined, 1], ['', NOTES.ios, 0]]); assert.ok(notes(r).includes('As an exception') && notes(r).includes('2020 Prova Nome')); assert.deepEqual(open(r).map(([l]) => l), ['vuoto (version not said)']);
+  assert.deepEqual(look(r).map(([l]) => l), ['di-piu (version not said)'], 'it stops nobody, but somebody has to read what it says besides'); assert.match(look(r)[0][1], /^Apache License 2\.0, with more\. Its own words are in web\/assets\/LICENSES-ios\.txt/);
 });
 
 test('a licence is recognised by words that only it has, and by nothing else', () => {
