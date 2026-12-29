@@ -154,6 +154,7 @@ test('on the Mac each step has a limit of its own, and all together they stay un
   const { app, all, limit, at } = workflow(), whole = +/^    timeout-minutes: (\d+)/m.exec(app)[1]; for (const t of all) assert.ok(limit(t) > 0, `no timeout-minutes for «${t.split('\n')[0]}»`);
   assert.ok(whole <= 360, 'six hours is the most that a job may last'); const sum = all.reduce((n, t) => n + limit(t), 0); assert.ok(sum + 5 <= whole, `${sum} minutes of ${whole}: a step that hangs would take the time of the last ones, that bring the pictures home`);
   for (const t of all.slice(at('Pictures and summary'))) assert.match(t, /\n +if: \$\{\{ always\(\) \}\}\n/, 'whatever happens'); assert.equal(all.length - at('Pictures and summary'), 2);
+  const last = all[at('Pictures and summary')], order = ['outside.sh off', '::notice title=How long the tests from outside took', '::notice title=The pretended iPhone is turned', 'xcresulttool'].map((w) => last.indexOf(w)); assert.ok(order.every((n, i) => n > (order[i - 1] ?? 0)), `${order}: first nothing draws any more, then what is ready goes out, and then the results of xcodebuild are opened, that take their time`);
 });
 
 test('each test from outside is run by itself, with minutes of its own, and what it leaves is taken home', { skip: !fs.existsSync(YML) }, () => {
@@ -170,14 +171,14 @@ test('each test from outside is run by itself, with minutes of its own, and what
 });
 
 /** outside.sh on a Mac that is not there. tries: what each call of xcodebuild does, «ok», «early» (it fails before any word), «fails» (after one), «hangs»; stays: how many times our app does not close when it is asked to. The clock of the script runs two hundred times as fast. */
-const pretended = ({ tries, stays = 0, minutes = 41 }) => {
+const pretended = ({ tries = '', stays = 0, minutes = 41, call = ['open', 'OpeningTests/testOpens', String(minutes)] }) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'oath-mac-')), bin = path.join(home, 'bin'), out = path.join(home, 'out'), there = (f) => fs.existsSync(path.join(out, f)), text = (f) => (there(f) ? fs.readFileSync(path.join(out, f), 'utf8') : '');
   try {
     fs.mkdirSync(bin); const tool = (name, does) => fs.writeFileSync(path.join(bin, name), `#!/bin/bash\n${does}\n`, { mode: 0o755 }); fs.writeFileSync(path.join(home, 'clock'), 'sleep() { SECONDS=$((SECONDS + ${1%.*})); command sleep 0.005; }\n');
     tool('xcbeautify', 'cat'); tool('pgrep', '[ -e "$MAC/open" ]'); tool('pkill', 'echo "by force" >> "$MAC/asked"; rm -f "$MAC/open"');
     tool('xcrun', `case "$*" in
   'simctl terminate PHONE '*) echo close >> "$MAC/asked"; n=$(cat "$MAC/stays"); if [ "$n" -gt 0 ]; then echo $((n - 1)) > "$MAC/stays"; else rm -f "$MAC/open"; fi ;;
-  'simctl shutdown PHONE') echo off >> "$MAC/asked"; rm -f "$MAC/open" ;; 'simctl bootstatus PHONE -b') echo on >> "$MAC/asked" ;; 'simctl io PHONE screenshot '*) echo png > "$5" ;; 'simctl spawn PHONE log show '*) ;;
+  'simctl shutdown PHONE') echo off >> "$MAC/asked"; rm -f "$MAC/open" ;; 'simctl shutdown all') echo 'all off' >> "$MAC/asked" ;; 'simctl bootstatus PHONE -b') echo on >> "$MAC/asked" ;; 'simctl io PHONE screenshot '*) echo png > "$5" ;; 'simctl spawn PHONE log show '*) ;;
   *) echo "what is this? $*" >> "$MAC/asked" ;; esac`);
     tool('xcodebuild', `if [ "$1" = -help ]; then printf '%s\\n' '-maximum-test-execution-time-allowance SECONDS' '-collect-test-diagnostics on-failure|never'; exit; fi
 echo "test, $(ls "$MAC" | grep -c '^open$') open, $TEST_RUNNER_OATH_MINUTES minutes" >> "$MAC/asked"; echo "$*" >> "$MAC/words"; touch "$MAC/open"; while [ "$1" != -resultBundlePath ]; do shift; done; mkdir "$2" || exit 64; read -r now later <<< "$(cat "$MAC/tries")"; echo "$later" > "$MAC/tries"
@@ -185,8 +186,8 @@ if [ "$now" = early ]; then echo '/a/b.swift:7: error: -[A b] : Failed to termin
 touch "$TEST_RUNNER_OATH_SHOTS/1-aperto.ask"; while [ -e "$TEST_RUNNER_OATH_SHOTS/1-aperto.ask" ]; do command sleep 0.005; done; echo 'title | there' > "$TEST_RUNNER_OATH_SHOTS/played.txt"
 if [ "$now" = fails ]; then echo '/a/b.swift:9: error: -[A b] : Failed to launch com.apple.Preferences'; exit 65; fi
 if [ "$now" = hangs ]; then echo '    t =    48.15s Setting device orientation'; trap '' INT TERM; while :; do command sleep 0.02; done; fi`);
-    fs.writeFileSync(path.join(home, 'tries'), tries); fs.writeFileSync(path.join(home, 'stays'), String(stays)); fs.writeFileSync(path.join(home, 'open'), '');
-    const r = spawnSync('bash', ['ios/ci/outside.sh', 'open', 'OpeningTests/testOpens', String(minutes)], { cwd: fileURLToPath(new URL('../', import.meta.url)), encoding: 'utf8', timeout: 60000, env: { PATH: `${bin}:${process.env.PATH}`, HOME: home, MAC: home, RUNNER_TEMP: home, PHONE: 'PHONE', PROJECT: '-project x -scheme y', BASH_ENV: path.join(home, 'clock') } });
+    fs.writeFileSync(path.join(home, 'tries'), tries); fs.writeFileSync(path.join(home, 'stays'), String(stays)); for (const f of ['open', 'words']) fs.writeFileSync(path.join(home, f), '');
+    const r = spawnSync('bash', ['ios/ci/outside.sh', ...call], { cwd: fileURLToPath(new URL('../', import.meta.url)), encoding: 'utf8', timeout: 60000, env: { PATH: `${bin}:${process.env.PATH}`, HOME: home, MAC: home, RUNNER_TEMP: home, PHONE: 'PHONE', PROJECT: '-project x -scheme y', BASH_ENV: path.join(home, 'clock') } });
     return { code: r.status, says: r.stdout + r.stderr, asked: fs.readFileSync(path.join(home, 'asked'), 'utf8').trim().split('\n').map((l) => l.replace(/\d+ minutes$/, (n) => (parseInt(n) >= 12 ? 'enough' : n))), words: fs.readFileSync(path.join(home, 'words'), 'utf8').trim().split('\n'), shot: text('pictures/open/1-aperto.png'), lines: text('pictures/open/played.txt'), first: text('open-first.log'), log: text('open.log'), results: ['open', 'open-first'].filter((f) => there(`${f}.xcresult`)) };
   } finally { fs.rmSync(home, { recursive: true, force: true }); }
 };
@@ -198,6 +199,7 @@ test('on a pretended Mac: nothing of ours is open when a test begins, only one t
   const early = pretended({ tries: 'early ok' }); assert.deepEqual([early.code, early.asked, early.results], [0, ['close', 'test, 0 open, enough', 'close', 'off', 'on', 'test, 0 open, enough', 'close'], ['open', 'open-first']]); assert.match(early.says, /^::warning title=OpeningTests\/testOpens has been done twice::.*: Failed to terminate it\.prova:34375%0A$/m); assert.match(early.first, /Failed to terminate/); assert.match(early.log, /hello after/);
   assert.deepEqual(['early early', 'fails ok'].map((tries) => { const r = pretended({ tries }); return [r.code, r.words.length, /done twice/.test(r.says)]; }), [[65, 2, true], [65, 1, false]], 'twice, and never a third time; once the app has spoken it is of the app that the test speaks');
   const hangs = pretended({ tries: 'hangs', minutes: 6 }); assert.deepEqual([hangs.code, hangs.words.length, hangs.shot, hangs.lines], [124, 1, 'png\n', 'title | there\n'], 'what it had done until then is there'); assert.match(hangs.says, /^::error title=OpeningTests\/testOpens::It did not end within its minutes and was stopped\. The last thing that it was doing: t = +48\.15s Setting device orientation%0A$/m);
+  const off = pretended({ call: ['off'] }); assert.deepEqual([off.code, off.asked, off.words], [0, ['all off'], ['']], 'and when nobody needs them any more');
 });
 
 test('the till of the tests is the one of the server', () => {

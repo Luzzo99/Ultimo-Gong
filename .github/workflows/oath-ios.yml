@@ -116,13 +116,13 @@ jobs:
       # The tests from outside, each with a step, a call of xcodebuild and minutes of its own: ios/ci/outside.sh says why. The number at the end is of its minutes: enough to do it twice, if the simulator fails before the app has said a word. The step has two more. The first time that an app is opened on a simulator that has just been made is by far the slowest.
       - name: Open the app, leave it, close it and open it again
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 45
-        run: bash ios/ci/outside.sh back OpeningTests/testComesBack 43
+        timeout-minutes: 44
+        run: bash ios/ci/outside.sh back OpeningTests/testComesBack 42
 
       - name: Open the app and take its picture
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 45
-        run: bash ios/ci/outside.sh open OpeningTests/testOpens 43
+        timeout-minutes: 44
+        run: bash ios/ci/outside.sh open OpeningTests/testOpens 42
 
       - name: What the app wrote
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -138,8 +138,8 @@ jobs:
       # The same app, moved from outside: the page itself says when each step is there (Rehearsal.swift), and what it believed of the glass.
       - name: The pretended iPhone is turned
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        timeout-minutes: 45
-        run: bash ios/ci/outside.sh turn PlayTests/testTurns 43
+        timeout-minutes: 44
+        run: bash ios/ci/outside.sh turn PlayTests/testTurns 42
 
       - name: The pretended iPhone plays
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -153,6 +153,7 @@ jobs:
         timeout-minutes: 35
         run: |
           out="$RUNNER_TEMP/out"; ones=ca-app-pub-1111111111111111; id=it.prova.oath; mkdir -p "$out/pictures/made-up"
+          if [ -e "$RUNNER_TEMP/unsure" ]; then bash ios/ci/outside.sh off || true; fi # the last test has left a simulator that is not to be trusted: it is switched on again further down
           xcodebuild build $PROJECT -configuration Release -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/made-up" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
             CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=1111111111 ONLY_ACTIVE_ARCH=YES "OATH_BUNDLE_ID=$id" "OATH_ADMOB_APP=$ones~1111111111" "OATH_AD_INTER=$ones/1111111111" "OATH_AD_REWARD=$ones/1111111111" OATH_AD_BANNER= \
             2>&1 | tee "$out/made-up.log" | xcbeautify --quiet
@@ -204,6 +205,7 @@ jobs:
         if: ${{ !cancelled() }}
         timeout-minutes: 18
         run: |
+          bash ios/ci/outside.sh off || true # nobody needs them any more
           { ruby --version && gem install xcodeproj --version 1.28.1 --no-document --install-dir "$RUNNER_TEMP/gems" && PACKAGES=no GEM_PATH="$RUNNER_TEMP/gems" ruby tools/make_xcodeproj.rb; } > "$RUNNER_TEMP/out/ruby.log" 2>&1 \
             || { echo "::error title=Ruby::$(tail -15 "$RUNNER_TEMP/out/ruby.log" | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; exit 1; }
           xcodebuild build $PROJECT -configuration Debug -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/bare" $LOCAL 2>&1 | tee "$RUNNER_TEMP/out/bare.log" | xcbeautify --quiet
@@ -226,9 +228,23 @@ jobs:
 
       - name: Pictures and summary
         if: ${{ always() }}
-        timeout-minutes: 7
+        timeout-minutes: 10
         run: |
-          out="$RUNNER_TEMP/out"
+          out="$RUNNER_TEMP/out"; outside=({back,open,turn,play}{-first,}); mkdir -p "$out" # -first: one that had to be done twice
+          bash ios/ci/outside.sh off || true # an app that still draws takes the whole Mac: once this step has needed four minutes, and what it was to bring home was lost
+          # First of all what is ready: how the tests from outside went, how long each has waited for the page and for the phone itself, and what the page has said while the pretended iPhone was turned and played. The results of xcodebuild, further down, take their time.
+          for part in "${outside[@]}"; do
+            if [ ! -f "$out/$part.log" ]; then continue; fi
+            sed -nE "s/^Test Case .*\[.* (test[A-Za-z]+)\]' (passed|failed) \(([0-9]+)[.0-9]* seconds\).*/\1 ($part) | \2 after \3 s/p" "$out/$part.log" | grep . || echo "$part | it has not come to the end"
+            sed -nE -e '/first the page keeps still: .* s$/d' -e 's/^(.*): the phone after ([0-9]+) s$/\1, the phone itself \2 s/p' -e 's/^(.*): (hello|here|done\.[a-z]+) after ([0-9]+) s(.*)$/\1 \3 s\4/p' "$out/$part.log" | awk -v part="$part" '{ all = all (NR > 1 ? "; " : "") $0 } END { if (NR) print part ", how long each step took | " all }'
+          done > "$out/waited.log"
+          cat "$out"/pictures/{back,open,turn,play}/played.txt > "$out/played.log" 2> /dev/null || true
+          under='(edges|under the island|on the bar below) \|'; flat() { sed 's/%/%25/g; s/ | /: /' | awk '{printf "%s%%0A", $0}'; }
+          if [ -s "$out/waited.log" ]; then echo "::notice title=How long the tests from outside took (${{ matrix.mac }})::$(flat < "$out/waited.log")"; fi
+          if [ -s "$out/played.log" ]; then
+            echo "::notice title=The pretended iPhone is turned, and plays (${{ matrix.mac }})::$(grep -vE "$under" "$out/played.log" | flat)"
+            echo "::notice title=What lies under the island and on the bar (${{ matrix.mac }})::$(grep -E "$under" "$out/played.log" | flat)"
+          fi
           { echo "### OATH for iPhone, on ${{ matrix.mac }}"; echo; xcodebuild -version | tr '\n' ' '; echo "· ${PHONE_NAME:-no simulator}"; echo; echo "| Tests | Passed | Failed | Skipped |"; echo "| --- | --- | --- | --- |"; } >> "$GITHUB_STEP_SUMMARY"
           # A result keeps its pictures under names made of random letters: the list that comes out with them has the ones that the tests gave. Without the signs for which the last step would refuse to take anything home.
           named() {
@@ -237,7 +253,7 @@ jobs:
               new="$to/$name"; n=2; while [ -e "$new" ]; do new="$to/${name%.*}-$n.${name##*.}"; n=$((n + 1)); done; mv "$from/$file" "$new"
             done
           }
-          mkdir -p "$RUNNER_TEMP/exported"; outside=({back,open,turn,play}{-first,}) # -first: one that had to be done twice
+          mkdir -p "$RUNNER_TEMP/exported"
           for part in unit shop "${outside[@]}"; do
             if [ -d "$out/$part.xcresult" ]; then
               xcrun xcresulttool get test-results summary --path "$out/$part.xcresult" | jq -r --arg part "$part" '"| \($part) | \(.passedTests) | \(.failedTests) | \(.skippedTests) |"' >> "$GITHUB_STEP_SUMMARY" || echo "| $part | no result | | |" >> "$GITHUB_STEP_SUMMARY"
@@ -255,21 +271,8 @@ jobs:
             app=$(find "$RUNNER_TEMP/build/Build/Products" -maxdepth 2 -name UltimoGong.app | head -1)
             if [ -n "$app" ]; then { echo; echo "The app for the simulator weighs $(du -sh "$app" | cut -f1)."; } >> "$GITHUB_STEP_SUMMARY"; fi
           fi
-          # How the tests from outside went, how long each has waited for the page and for the phone itself, and what the page has said while the pretended iPhone was turned and played.
-          for part in "${outside[@]}"; do
-            if [ ! -f "$out/$part.log" ]; then continue; fi
-            sed -nE "s/^Test Case .*\[.* (test[A-Za-z]+)\]' (passed|failed) \(([0-9]+)[.0-9]* seconds\).*/\1 ($part) | \2 after \3 s/p" "$out/$part.log" | grep . || echo "$part | it has not come to the end"
-            sed -nE -e '/first the page keeps still: .* s$/d' -e 's/^(.*): the phone after ([0-9]+) s$/\1, the phone itself \2 s/p' -e 's/^(.*): (hello|here|done\.[a-z]+) after ([0-9]+) s(.*)$/\1 \3 s\4/p' "$out/$part.log" | awk -v part="$part" '{ all = all (NR > 1 ? "; " : "") $0 } END { if (NR) print part ", how long each step took | " all }'
-          done > "$out/waited.log"
-          cat "$out"/pictures/{back,open,turn,play}/played.txt > "$out/played.log" 2> /dev/null || true
           if [ -s "$out/waited.log" ]; then
-            under='(edges|under the island|on the bar below) \|'; flat() { sed 's/%/%25/g; s/ | /: /' | awk '{printf "%s%%0A", $0}'; }
             { echo; echo "**The pretended iPhone, from outside.** How long each step took, what the page itself says of it, and what of it lies under the island and on the bar at the bottom."; echo; echo "| What | How much |"; echo "| --- | --- |"; cat "$out/waited.log" "$out/played.log" | sed 's/^/| /; s/$/ |/'; } >> "$GITHUB_STEP_SUMMARY"
-            echo "::notice title=How long the tests from outside took (${{ matrix.mac }})::$(flat < "$out/waited.log")"
-            if [ -s "$out/played.log" ]; then
-              echo "::notice title=The pretended iPhone is turned, and plays (${{ matrix.mac }})::$(grep -vE "$under" "$out/played.log" | flat)"
-              echo "::notice title=What lies under the island and on the bar (${{ matrix.mac }})::$(grep -E "$under" "$out/played.log" | flat)"
-            fi
           fi
           # What the app has read of the phone is written only by a test: the app itself tells it to the page and to nobody else.
           heat=$(grep -ohE 'This phone says: heat [0-3], power saving (on|off)' "$out/unit.log" 2> /dev/null | head -1 | sed 's/^This phone says: //') || true
