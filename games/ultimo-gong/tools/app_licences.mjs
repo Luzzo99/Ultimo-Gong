@@ -179,10 +179,12 @@ export const plain = ([n, u]) => (APACHES.test(n) || ((!n || NO_NUMBER.test(n)) 
 const quiet = (n) => /Software Development Kit|Terms of Service|CC0|Public Domain|Unlicense/i.test(n) && !/ AND | WITH /.test(n), KNOWN = new Set(SIGNS.map(([k]) => k));
 /** The licences of one library, each with one name, and those of them whose words have to be found inside it. */
 const names = (r, l) => some(r.by?.[l.id]?.lic ? [r.by[l.id].lic] : l.lic.map(plain)), loud = (n) => n.filter((k) => k !== APACHE2 && !quiet(k)), words = (r, l) => (l.got || []).filter(([, , id]) => r.texts[id]);
+/** Whether these words are of the library itself, and not of something that it has inside: the file of its licence, or the part of its third_party_licenses with its own name, as Cronet does. */
+const itself = (l, f) => { const [file, part] = f.split('#'); return part === undefined ? /licen[sc]e|copying/i.test(file) : part.toLowerCase() === l.id.split(' ')[0].split(':').pop().toLowerCase(); };
 /** What the page has to show of one app: [{ lic, at, text, libs }], each licence once; then the libraries that say none; last, without a name, the words that the authors have left inside them. by: what a person has found elsewhere for a library, { id: { from, lic, text } }; an empty text: read, and it does not ask for its words. */
 export function page(r) {
   const app = r.libs.filter((l) => l.in), by = r.by || {}, all = notes(r) ? NOTES[r.of] : '';
-  const has = (l, n) => (typeof by[l.id]?.text === 'string' ? !!by[l.id].text : words(r, l).some(([f, , , k]) => (KNOWN.has(n) ? k.split(', ').includes(n) : !f.includes('#') && /licen[sc]e|copying/i.test(f)))); // what a person has read counts first; then, the words of a licence that is known are recognised; of another one, its own file is taken for them
+  const has = (l, n) => (typeof by[l.id]?.text === 'string' ? !!by[l.id].text : words(r, l).some(([f, , , k]) => (KNOWN.has(n) ? k.split(', ').includes(n) : itself(l, f)))); // what a person has read counts first; then, the words of a licence that is known are recognised; of another one, its own file is taken for them
   const out = group(app, (l) => { const n = names(r, l), rest = loud(n), t = rest.length ? (rest.every((k) => has(l, k)) ? all : '') : n.includes(APACHE2) ? APACHE : ''; return JSON.stringify([n.join(', ') || UNSAID, t ? '' : by[l.id]?.from || some(l.lic.map(([k, u]) => (k ? u : ''))).join(' '), t]); }).map(([k, l]) => { const [name, at, t] = JSON.parse(k); return { lic: name, ...(at && { at }), ...(t && { text: t }), libs: l.map((x) => x.id) }; });
   return [...out.filter((g) => g.lic !== UNSAID), ...out.filter((g) => g.lic === UNSAID), ...(all ? [{ lic: '', text: all, libs: [] }] : [])];
 }
