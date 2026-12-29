@@ -227,7 +227,7 @@ Dal 29 dicembre, con il tuo sì, la carriera nuova si prova a un indirizzo a par
     I ganci e i montanti leggeri, che suonavano come un diretto, hanno il suono del loro colpo.
   - La pagina del KO arriva a ogni KO, una volta per incontro, anche senza un video pronto e senza gemme: dice che cosa manca, e l'incontro finisce solo quando lo dici tu.
   - Con il gioco aperto in due pagine dello stesso browser, quella rimasta indietro poteva cancellare i progressi dell'altra. Adesso prende la carriera più avanti e lo dice, senza buttare via un incontro a metà.
-    Una carriera che non si riesce più a leggere resta da parte, e il gioco lo dice. Se sul telefono non c'è più posto per salvare, lo dicono anche le app.
+    Una carriera che non si riesce più a leggere resta da parte, e il gioco lo dice. Se sul telefono non c'è più posto per salvare, adesso lo dicono anche le app, con quello che si può fare, e riprovano da sole.
   - Chi apriva un'app la prima volta senza rete restava senza video finché non la chiudeva e la riapriva: adesso la domanda sugli annunci arriva quando la rete torna, mai durante un incontro.
   - Parole che dicevano una cosa non vera: quanto è duro chi ti aspetta nel mondo, quali incontri ridanno le sedute in palestra, su quali colpi vale l'adrenalina, che cosa dà il video dopo un incontro,
     due consigli di Ada su un comando che non c'è più. E due cose che non si dicevano: quanto costa in carriera una mossa della Vetrina, e, dopo tre sconfitte con lo stesso avversario, che c'è la difficoltà «Morbida».
