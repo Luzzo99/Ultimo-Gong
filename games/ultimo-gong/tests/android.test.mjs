@@ -1,10 +1,11 @@
 // The app for Android, for what can be looked at without its tools: whether it keeps to docs/PONTE.md, what it asks of the phone, whose ids are in it. Its own tests are in android/. Run: node --test tests/android.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 
@@ -75,11 +76,30 @@ test('that test goes by itself, and the other two without it', () => {
 
 test('a phone that stops in the middle of it is noticed, and what had been seen until then is not lost', () => {
   const sh = read('ci/emulator.sh'), up = read('ci/phone.sh'); assert.match(sh, /"\$expect" != ads \] \|\| \{[^\n]*quiet=360;/); assert.match(sh, /; quiet=0; ear=$/m); assert.match(sh, /exit 9$/m); assert.match(way, /expect == "ads"\); watch\(\);/);
-  assert.match(up, /^SECONDS=\$\{SPENT:-0\}/m); assert.match(up, /^if \[ \$whole = 9 \]; then$/m); assert.match(up, /SPENT=\$SECONDS exec bash ci\/phone\.sh "\$api" "\$expect"/);
+  assert.match(up, /^SECONDS=\$\{SPENT:-0\}/m); assert.match(up, /^if \[ \$whole = 9 \]; then$/m); assert.match(up, /SPENT=\$SECONDS exec bash ci\/phone\.sh "\$api" "\$expect"/); assert.match(up, /^ {2}no=; \[ -z "\$\{SPENT:-\}" \] \|\| no=/m); // it begins again once, and not for ever
   // The table is made again from the log: each row, with the name that it has in the test, and nothing else of what is written there.
   const rows = ['telefono finto', 'annuncio in grande', ...[...way.matchAll(/\bsee\(g, "(\w)", "([^"]+)"/g)].map((m) => `${m[1]}. ${m[2]}`)], line = (s) => `12-28 23:30:20.683 I/Oath    ( 2500): ${s}\n`; assert.equal(rows.length, 9);
   const r = execFileSync('sed', ['-nE', /sed -nE '(.+)' "\$out\/heard\.txt"/.exec(sh)[1]], { encoding: 'utf8', input: ['a begins, consenso: 1425 s left', 'to close it: tasto indietro', 'b2-annuncio: AdActivity, [Test Ad]', ...rows.map((n) => `${n}: gemme 0 → 2; dice: «Preso»`)].map(line).join('') });
   assert.deepEqual(r.trim().split('\n'), rows.map((n) => `${n} | gemme 0 → 2; dice: «Preso»`));
+});
+
+test('a phone that closes by itself leaves behind what the test had written and its pictures, and is not taken for a test that has failed', () => {
+  const t = fs.mkdtempSync(path.join(tmpdir(), 'oath-')), put = (f, s = '') => { const p = path.join(t, f); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, s, { mode: 0o755 }); }, there = (f) => fs.readFileSync(path.join(t, 'out', f), 'utf8'); try {
+    // An adb made for this: it has a log and a picture, and when the picture has been taken off the phone goes away. The clock of the script runs fast.
+    for (const f of ['debug/app-debug.apk', 'androidTest/debug/app-debug-androidTest.apk']) put(`app/build/outputs/apk/${f}`); put('sdk/build-tools/1/aapt2', '#!/bin/sh\necho it.prova\n'); put('bin/sleep', '#!/bin/sh\nexec /bin/sleep 0.1\n'); put('bin/timeout', '#!/bin/sh\nshift; exec "$@"\n'); put('phone/files/pictures/b2-annuncio.png', 'Test Ad');
+    put('said', ['telefono finto: Android API 36', 'a begins, consenso; 1425 s left', 'a. consenso: annunci permessi (3 s)', 'b begins, video; 1400 s left', 'b2-annuncio: AdActivity, [Test Ad]'].map((l) => `12-28 23:30:20.683 I/Oath    ( 2500): ${l}\n`).join(''));
+    put('bin/adb', `#!/bin/sh
+[ ! -f gone ] || { echo 'error: no devices/emulators found' >&2; exit 1; }
+case "$*" in
+  'logcat '*-d*) cat said;; exec-out*) tar cf - -C phone files/pictures;;
+  *'am instrument'*) echo 'INSTRUMENTATION_STATUS_CODE: 1'; [ -z "$END" ] || { printf 'INSTRUMENTATION_RESULT: stream=\\n\\n%s\\n' "$END"; exit; }; i=0; while [ ! -s out/pictures/b2-annuncio.png ] && [ $i -lt 200 ]; do /bin/sleep 0.1; i=$((i + 1)); done; /bin/sleep 0.3; : > gone;;
+esac
+`);
+    const run = (END) => spawnSync('bash', [fileURLToPath(new URL('ci/emulator.sh', APP)), 'ads', '600'], { cwd: t, env: { ...process.env, PATH: `${path.join(t, 'bin')}:${process.env.PATH}`, ANDROID_HOME: path.join(t, 'sdk'), END }, encoding: 'utf8', timeout: 60_000 });
+    let r = run('OK (1 test)'); assert.equal(r.status, 0, r.stdout + r.stderr); assert.ok(!r.stdout.includes('::')); r = run('There was 1 failure:'); assert.equal(r.status, 1, r.stdout + r.stderr); assert.ok(!r.stdout.includes('::'));
+    r = run(''); assert.equal(r.status, 9, r.stdout + r.stderr); assert.match(r.stdout, /^::warning::[^\n]*no devices\/emulators found[^\n]*b2-annuncio: AdActivity, \[Test Ad\]/m); assert.equal(there('pictures/b2-annuncio.png'), 'Test Ad');
+    assert.deepEqual(there('numbers.txt').trim().split('\n'), ['telefono finto | Android API 36', 'a. consenso | annunci permessi (3 s)', 'la prova | NON VISTO il resto: il telefono finto si è chiuso da solo']);
+  } finally { fs.rmSync(t, { recursive: true, force: true }); }
 });
 
 test('what it asks of the page is JavaScript, and what it touches is in the pages', () => {

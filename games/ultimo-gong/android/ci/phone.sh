@@ -47,9 +47,11 @@ timeout 60 "$adb" shell settings put global hide_error_dialogs 1
 timeout 60 "$adb" shell wm size 288x640; timeout 60 "$adb" shell wm density 112
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do timeout 60 "$adb" shell settings put global $s 0; done
 bash ci/emulator.sh "$expect" $((2400 - SECONDS)); whole=$?; shrunk=0 # the seconds are only for the adverts: what is left of the 45 minutes of their job, with some room before and after
-# 9: the phone has stopped in the middle, or something on it that waits for ever (see hear in emulator.sh). Early enough, everything begins again on a new one: the page alone takes six minutes to open.
+# 9: the phone has stopped in the middle, or it has closed by itself, or something on it waits for ever (see hear and short in emulator.sh). Early enough, everything begins again on a new one, and only once: the page alone takes six minutes to open.
 if [ $whole = 9 ]; then
-  [ $SECONDS -lt 1200 ] || say "the test had stopped talking (see the warning above), too late to begin again on another phone: what was not seen says nothing of the adverts"
+  kill -0 $phone 2> /dev/null || { wait $phone; code=$?; phone=; echo "::warning::Emulator, API $api: it closed by itself with the code $code$([ $code -le 128 ] || echo ", the signal $((code - 128))"). It wrote: $(tail -n 3 "$(ls -t log/emulator-*.txt | head -1)" | tr '\n' ' ' | cut -c1-600 | sed 's/%/%25/g')"; }
+  no=; [ -z "${SPENT:-}" ] || no="and it was the second one"; [ $SECONDS -lt 1200 ] || no="and it was too late to begin again on another one"
+  [ -z "$no" ] || say "the test had stopped talking, or its phone was gone (see the warning above), $no: what was not seen says nothing of the adverts"
   echo "::warning::Emulator, API $api: after $SECONDS s it is put out, and everything begins again on a new one. What there was is in log/stopped-$SECONDS"; put_out; timeout 10 "$adb" kill-server
   there=log/stopped-$SECONDS; mkdir -p "$there"; mv out log/*.txt "$there/"; SPENT=$SECONDS exec bash ci/phone.sh "$api" "$expect"
 fi
