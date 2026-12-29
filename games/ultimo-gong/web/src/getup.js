@@ -137,8 +137,10 @@ export class Getup {
   /** A limb of two bones: its end is where it has to be, elbow or knee on the side where the numbers say (i). was: the numbers of a moment ago. */
   limb(a, b, c, s, F, i, least, w, was) {
     const { p, len } = this.r, A = p[a + s], M = p[b + s], E = p[c + s]; twoBone(A, E, len[a + s], len[b + s], this.spot(F, i, pole).sub(A), M, hinge); this.above(A, M, E, M.y + this.under(b + s, M.y, least, w), was && this.spot(was, i, u5));
-    v1.subVectors(M, A).normalize(); v2.subVectors(E, M).normalize(); v3.crossVectors(v1, v2); const f = Math.min(1, v3.length() * 4); hinge.multiplyScalar(1 - f).add(v3.normalize().multiplyScalar(f)); this.r.orient(a + s, v1, hinge); this.r.orient(b + s, v2, hinge);
+    v1.subVectors(M, A).normalize(); v2.subVectors(E, M).normalize(); v3.crossVectors(v1, v2); const f = Math.min(1, v3.length() * 4); hinge.multiplyScalar(1 - f).add(v3.normalize().multiplyScalar(f)); this.r.orient(a + s, v1, hinge); this.r.orient(b + s, v2, hinge); if (w > 0) for (const n of [a + s, b + s]) this.fell(n, w);
   }
+  /** A bone is rolled as in the fall, as much as there still is of it. */
+  fell(n, w) { this.r.q[n].multiply(q1.copy(one).slerp(this.rest[n], w)); }
   /** The whole of him but arms and legs goes a little that way. */
   shift(d) { const { p } = this.r; for (const n of TRUNK) p[n].add(d); }
   /** How high the lowest part of him is over the canvas, but for the elbows. */
@@ -148,20 +150,20 @@ export class Getup {
 
   /** Puts a pose on the rig. w: how much there is still of the way he fell. on: he is on his way from one pose to the next (see steps) and was there a moment ago: only the trunk and the legs, and where the gloves would be. */
   set(F, w = 0, on = null, was = null) {
-    const { r, k, rest: L } = this, { p, q, off, len } = r; this.trunk(F, w);
+    const { r, k } = this, { p, q, off, len } = r; this.trunk(F, w);
     for (const s of 'LR') {
       const h = p['hand' + s], c = this.spot(F, AT['arm' + s], v5); this.get(F, AT['arm' + s] + 3, q['hand' + s]); c.y += Math.max(0, this.under('hand' + s, c.y, this.thick(s), w)); h.copy(c).sub(this.fist(s, v1));
       // A glove that carries him stays where it is: he goes with it if the arm is too short.
       const over = on?.['hand' + s] ? p['arm' + s].distanceTo(h) - (len['arm' + s] + len['fore' + s]) * 0.9985 : 0; if (over > 0) this.shift(v1.subVectors(h, p['arm' + s]).setLength(Math.min(over, 0.02 * k))); else if (on) h.y += on['up' + s] * k;
     }
     const up = Math.max(0, ...LOW.map(([n, h]) => this.under(n, p[n].y, h, w)), this.under('top', r.brow(v1).y, ON.head, w)); if (up) this.shift(v1.set(0, up, 0));
+    const air = Math.min(...LOW.slice(0, 3).map(([n, h]) => p[n].y / k - h)); // while he turns over from where he fell a leg goes no higher than a man lifts it, and not at all if his hips are off the canvas: it carries them
     for (const s of 'LR') {
-      const G = AT['leg' + s], f = p['foot' + s]; this.get(F, G + 3, q['foot' + s]); this.spot(F, G, f); const d = this.under('foot' + s, r.sole(s), -0.005, w); if (d > 0) f.y += d; if (on && !on['foot' + s]) this.swing(s, F, w, f.y - Math.max(0, -d), on['knee' + s]); this.limb('thigh', 'shin', 'foot', s, F, G + 7, ON.knee, w, on && !on['foot' + s] ? null : was);
+      const G = AT['leg' + s], f = p['foot' + s]; this.get(F, G + 3, q['foot' + s]); this.spot(F, G, f); const d = this.under('foot' + s, r.sole(s), -0.005, w); if (d > 0) f.y += d; if (on && !on['foot' + s]) this.swing(s, F, w, f.y - Math.max(0, -d), w > 0 ? f.y + 0.3 * clamp(1 - air / 0.06) * k : 9, on['knee' + s]); this.limb('thigh', 'shin', 'foot', s, F, G + 7, ON.knee, w, on && !on['foot' + s] ? null : was);
       q['toe' + s].copy(q['foot' + s]).multiply(q1.setFromAxisAngle(RIGHT, F[G + 10])); p['toe' + s].copy(off['toe' + s]).applyQuaternion(q['foot' + s]).add(f);
     }
     if (on) return this; for (const s of 'LR') this.limb('arm', 'fore', 'hand', s, F, AT['arm' + s] + 7, ON.elbow, w);
-    if (w > 0) for (const s of 'LR') for (const n of ['clav', 'arm', 'fore', 'thigh', 'shin']) q[n + s].multiply(q1.copy(one).slerp(L[n + s], w));
-    return this;
+    if (w > 0) for (const s of 'LR') this.fell('clav' + s, w); return this;
   }
 
   // ---- the way from one pose to the next
@@ -172,12 +174,12 @@ export class Getup {
   }
   /** From pose a to pose b, u from 0 to 1: gloves and feet that stay where they are, or slide a little, knees that stay on the canvas, and how far a glove that goes to another spot of it is lifted: one that carries him slides. */
   steps(a, b, u) { const o = {}, far = (i) => Math.hypot(a[i] - b[i], a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]); for (const s of 'LR') { const A = AT['arm' + s], G = AT['leg' + s], low = Math.max(a[A + 1], b[A + 1]) < 0.2; o['foot' + s] = far(G) < 0.17; o['knee' + s] = a[G + 18] > 0.5 && b[G + 18] > 0.5; o['hand' + s] = low && far(A) < 0.17; o['up' + s] = low && s !== this.arm && b[1] < 0.25 ? clamp((far(A) - 0.17) * 0.5, 0, 0.12) * Math.sin(PI * u) ** 2 : 0; } return o; }
-  /** A leg that goes elsewhere: thigh and shin are turned as they are told, and the foot is where they bring it, but no lower than `low`. on: the knee stays on the canvas. The numbers get foot and knee. */
-  swing(s, F, w, low, on) {
+  /** A leg that goes elsewhere: thigh and shin are turned as they are told, and the foot is where they bring it, but no lower than `low` and no higher than `high`. on: the knee stays on the canvas. The numbers get foot and knee. */
+  swing(s, F, w, low, high, on) {
     const { p, len, bind } = this.r, G = AT['leg' + s], A = p['thigh' + s], M = p['shin' + s], E = p['foot' + s], l1 = len['thigh' + s], up = this.get(F, G + 11, q1).premultiply(this.r.q.pelvis).multiply(q2.copy(bind['thigh' + s]).invert()), axis = hinge.set(1, 0, 0).applyQuaternion(up);
     v1.set(0, 1, 0).applyQuaternion(up); const y = A.y + v1.y * l1, floor = y + this.under('shin' + s, y, ON.knee, w), dir = (o, a, d) => o.set(Math.sin(a) * Math.sqrt(1 - d * d), d, Math.cos(a) * Math.sqrt(1 - d * d));
     if (on) { M.copy(A).addScaledVector(dir(v1, F[G + 16], clamp((ON.knee * this.k - A.y) / l1, -1, 1)), l1); E.copy(M).addScaledVector(dir(v2, F[G + 17], clamp((low - M.y) / len['shin' + s], -0.95, 0.95)), len['shin' + s]); }
-    else { v2.copy(v1).applyAxisAngle(axis, Math.min(2.75, F[G + 15])); lies(A, v1, l1, floor, F[G + 16], M); lies(M, v2, len['shin' + s], low, F[G + 17], E); }
+    else { v2.copy(v1).applyAxisAngle(axis, Math.min(2.75, F[G + 15])); lies(A, v1, l1, floor, F[G + 16], M); lies(M, v2, len['shin' + s], low, F[G + 17], E); if (E.y > high) { const l = (l1 + len['shin' + s]) * 0.998, d = A.y - high, h = v1.subVectors(E, A).setY(0).clampLength(0, Math.sqrt(Math.max(0, l * l - d * d))); E.set(A.x + h.x, high, A.z + h.z); } }
     const n = v1.subVectors(E, A).normalize(), e = v2.subVectors(M, A); e.addScaledVector(n, -e.dot(n)); v3.copy(M); if (e.length() < 0.02 * this.k) v3.addScaledVector(e.crossVectors(n, axis).normalize(), 0.03 * this.k); this.mark(F, G + 7, v3);
   }
   /** Which way out is for a hand: on its own side (x), in front of him or behind (z), and up; never down. */
@@ -204,13 +206,13 @@ export class Getup {
   /** A hand that is too far comes nearer over the canvas, as long as it can; then it leaves it. */
   reach(h, a, far) { const y = h.y - a.y, d = Math.hypot(h.x - a.x, h.z - a.z), l = Math.sqrt(Math.max(0, far * far - y * y)); if (d > l) { h.x = a.x + ((h.x - a.x) * l) / d; h.z = a.z + ((h.z - a.z) * l) / d; } if (Math.abs(y) > far) h.y = a.y + Math.sign(y) * far; return h; }
   /** A knee one step farther, from the side of the leg where it was towards the side where it should be (via), round the line of the leg and only so far at a time; the long way round if that is the way out. Where it would be under the canvas the leg
-   *  straightens a little and it passes, or it has to go round the other way. */
+   *  straightens a little and it passes, or it slides past on the canvas. */
   crook(s, via, was, w, most) {
     const { p, q, len } = this.r, A = p['thigh' + s], M = p['shin' + s], E = p['foot' + s], l1 = len['thigh' + s], l2 = len['shin' + s], n = v1.subVectors(E, A).normalize(), perp = (v) => v.addScaledVector(n, -v.dot(n)), d = perp(v2.subVectors(was, A)).normalize(), e = perp(v3.subVectors(via, A)).normalize();
-    const to = (v) => Math.atan2(v4.crossVectors(d, v).dot(n), d.dot(v)), over = (x, t) => (x > 0 ? t > 0 && t < x : t < 0 && t > x), round = (x) => x - Math.sign(x) * 2 * PI; let x = to(e); twoBone(A, E, l1, l2, d, M, hinge); const mid = u4.copy(A).addScaledVector(n, u3.subVectors(M, A).dot(n)), rad = mid.distanceTo(M), low = M.y + this.under('shin' + s, M.y, ON.knee, w), down = perp(u3.set(0, -1, 0)), far = E.distanceTo(A);
-    const flat = (y) => { const h = Math.max(0, mid.y - low) / Math.max(1e-6, -y), l = Math.sqrt(l1 * l1 - h * h) + Math.sqrt(l2 * l2 - h * h) - 1e-5; return l - far < 0.04 * this.k ? l : 0; }; // how long the leg has to be to pass on that side
-    if (Math.abs(x) > 2.4 && !over(x, to(perp(u5.set(side(s), 0, 0.3).applyQuaternion(q.pelvis))))) x = round(x); if (mid.y - rad * down.length() < low && over(x, to(down)) && !flat(-down.length())) x = round(x);
-    d.applyAxisAngle(n, clamp(x, -most, most)); if (mid.y + rad * d.y < low) { const l = flat(d.y); if (l) E.copy(A).addScaledVector(n, l); } twoBone(A, E, l1, l2, d, M, hinge); this.above(A, M, E, low, was); return M;
+    const to = (v) => Math.atan2(v4.crossVectors(d, v).dot(n), d.dot(v)); let x = to(e); twoBone(A, E, l1, l2, d, M, hinge); const mid = u4.copy(A).addScaledVector(n, u3.subVectors(M, A).dot(n)), rad = mid.distanceTo(M), low = M.y + this.under('shin' + s, M.y, ON.knee, w);
+    if (Math.abs(x) > 2.4) { const out = to(perp(u5.set(side(s), 0, 0.3).applyQuaternion(q.pelvis))); if (out * x < 0 || Math.abs(out) > Math.abs(x)) x -= Math.sign(x) * 2 * PI; }
+    d.applyAxisAngle(n, clamp(x, -most, most)); if (mid.y + rad * d.y < low) { const h = Math.max(0, mid.y - low) / Math.max(1e-6, -d.y), l = Math.sqrt(l1 * l1 - h * h) + Math.sqrt(l2 * l2 - h * h) - 1e-5; if (l - E.distanceTo(A) < 0.04 * this.k) E.copy(A).addScaledVector(n, l); } // l: how long the leg has to be for the knee to pass on that side
+    twoBone(A, E, l1, l2, d, M, hinge); this.above(A, M, E, low, was); return M;
   }
   /** The whole way over a list of poses, up to number `to`, cut into steps: S of them from one pose to the next, each one a pose that holds, in numbers and as a picture of him; and how long each step takes, at least. W: how much there is still of the
    *  way he fell. first: the picture that he starts from. */
@@ -225,9 +227,9 @@ export class Getup {
         for (const s of 'LR') { const A = AT['arm' + s], h = p['hand' + s], f = this.fist(s, V()), b = this.spot(was, A, v6), c = V().copy(h).add(f), there = on['hand' + s] && b.distanceTo(c) < 0.1 * this.k; this.glide(s, c, b, this.under('hand' + s, 0, this.thick(s), w), w, there); this.reach(h.copy(c).sub(f), p['arm' + s], (len['arm' + s] + len['fore' + s]) * 0.9985); this.mark(F, A, c.copy(h).add(f)); stay[s][j] = there; }
         const d = this.clear(); if (d > 0) for (const i of HIGH) F[i] -= d / this.k; // nothing carries him here: he comes down until something does
       }
-      this.set(F, w); for (const s of 'LR') { this.bent(F, s); walls[s][j] = SOLID.map(([a, b]) => [this.core(a, s, V()), this.core(b, s, V())]); } nums.push(this.near(F, was));
+      this.set(F, w); for (const s of 'LR') { this.bent(F, s); walls[s][j] = SOLID.map(([a, b]) => [this.core(a, s, V()), this.core(b, s, V())]); } nums.push(F);
     }
-    for (const s of 'LR') { this.band(s, nums, stay[s], walls[s], W); this.elbow(s, nums, K, to, W, walls[s]); } nums.forEach((F, j) => { if (j) { this.set(F, W(j / S)); pics.push(this.shot(pics[j - 1])); } });
+    for (const s of 'LR') { this.band(s, nums, stay[s], walls[s], W); this.elbow(s, nums, K, to, W, walls[s]); } nums.forEach((F, j) => { if (j) { this.set(this.near(F, nums[j - 1]), W(j / S)); pics.push(this.shot(pics[j - 1])); } });
     return this.measure({ nums, pics, W });
   }
   /** The way of a glove is a band drawn tight over what it had to go round: a curve, and still through nothing. stay: the steps in which it does not move. walls: where SOLID was at each step. */
