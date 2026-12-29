@@ -96,14 +96,31 @@ test('the canvas is woven only in a ring, its threads are gone before they are t
   assert.match(s.fragmentShader, /clamp\(roughnessFactor[^;]*0\.42, 1\.0\)/, 'a wet canvas is no mirror');
 });
 
-test('every loop of a shader goes round a number of times that is written in it, and nobody leaves it half way: the card of the Android emulator would go round for ever, and with it the whole telephone', () => {
-  const dir = new URL('../web/src/', import.meta.url); let n = 0;
-  for (const f of readdirSync(dir, { recursive: true }).filter((x) => x.endsWith('.js'))) { const t = readFileSync(new URL(f, dir), 'utf8');
+/** What may keep some points out at this place of a shader, or hand it to somebody who does: an «if», an «else», a «?:», a function. Nothing, where all the points go together. */
+const apart = (t, p) => {
+  const word = (i) => { let s = t.slice(0, i).trimEnd(); if (s.endsWith(')')) { let j = s.length, d = 0; while (j--) { if (s[j] === ')') d++; if (s[j] === '(' && !--d) break; } s = s.slice(0, j).trimEnd(); } return /\w*$/.exec(s)[0]; };
+  const out = []; let d = 0, from = -1, i = p - 1; for (; i >= 0 && t[i] !== '`' && !(t[i] === "'" && !/\w/.test(t[i - 1])); i--) { if (from < 0 && ';{}'.includes(t[i])) from = i; if (t[i] === '}') d++; else if (t[i] === '{') { if (d) d--; else { const w = word(i); if (!['', 'main', 'for'].includes(w)) out.push(w); } } }
+  const line = t.slice(Math.max(from, i) + 1, p); if (/\bif\s*\(|\belse\b|\?/.test(line)) out.unshift(line.trim()); return out.join(' < '); };
+
+test('every loop of a shader goes round a number of times that is written in it, nobody leaves it half way, and what is taken from a list by counting is taken where all the points go together: the card of the Android emulator would go round for ever or read outside its memory, and the whole telephone with it', () => {
+  const dir = new URL('../web/src/', import.meta.url), end = (t, i, a, b) => { for (let d = 0; i < t.length; i++) { if (t[i] === a) d++; if (t[i] === b && !--d) return i; } return -1; }; let n = 0, lists = 0;
+  for (const f of readdirSync(dir, { recursive: true }).filter((x) => x.endsWith('.js'))) { const t = readFileSync(new URL(f, dir), 'utf8'), at = (i, what) => `${f}:${t.slice(0, i).split('\n').length} ${what}`;
     for (const m of t.matchAll(/\b(?:for|while)\s*\(\s*(?:(?:highp|mediump|lowp)\s+)?u?int\b/g)) { // «int» is a word of the shaders only
-      const end = (i, a, b) => { for (let d = 0; i < t.length; i++) { if (t[i] === a) d++; if (t[i] === b && !--d) return i; } return -1; };
-      const open = t.indexOf('(', m.index), shut = end(open, '(', ')'), head = t.slice(open, shut + 1), from = shut + 1 + /^\s*/.exec(t.slice(shut + 1))[0].length, body = t.slice(from, (t[from] === '{' ? end(from, '{', '}') : t.indexOf(';', from)) + 1), at = `${f}:${t.slice(0, m.index).split('\n').length} ${head}`; n++;
-      assert.match(head, /^\(\s*int (\w+) = \d+; \1 < (?:\d+|\$\{[^{}]+\}); \1\+\+\s*\)$/, at); assert.doesNotMatch(body.replace(/\/\/.*/g, ''), /\b(?:continue|break|return|discard|while|do)\b/, at); } }
-  assert.ok(n >= 12, `only ${n} loops found`);
+      const open = t.indexOf('(', m.index), shut = end(t, open, '(', ')'), head = t.slice(open, shut + 1), from = shut + 1 + /^\s*/.exec(t.slice(shut + 1))[0].length, body = t.slice(from, (t[from] === '{' ? end(t, from, '{', '}') : t.indexOf(';', from)) + 1), v = /^\(\s*int (\w+) = \d+; \1 < (?:\d+|\$\{[^{}]+\}); \1\+\+\s*\)$/.exec(head); n++;
+      assert.ok(v, at(m.index, head)); assert.doesNotMatch(body.replace(/\/\/.*/g, ''), /\b(?:continue|break|return|discard|while|do)\b/, at(m.index, head)); if (new RegExp(`\\[[^\\]]*\\b${v[1]}\\b`).test(body)) { lists++; assert.equal(apart(t, m.index), '', at(m.index, head)); } }
+    for (const m of t.matchAll(/\bu[A-Z]\w*\[([^\]]*)\]/g)) if (!/^(?:\d+|\$\{[^{}]+\})$/.test(m[1])) assert.equal(apart(t, m.index), '', at(m.index, m[0])); }
+  assert.ok(n >= 8 && lists >= 4, `only ${n} loops found, ${lists} with a list`);
+  // And it sees the ones that stopped the telephone: the light under the boxers, the photographer behind a face, the height of the road.
+  for (const [s, what] of [['`void main(){ for (int k = 0; k < 2; k++) { vec3 to = uBody[k * 4].xyz; if (far < 3.2) { m *= uTouch[@k * 6 + i]; } } }`', 'if'], ['`void main(){ vF = 1.0; if (vF > 0.0) @for (int i = 0; i < 2; i++) h = uHeads[i]; }`', 'if (vF > 0.0)'], ['`float hill(float d){ float h = 0.0; for (int i = 0; i < 5; i++) { vec3 k = uKnee[@i]; } return h; }`', 'hill'], ["`void main(){ if (a) { b(); } else { c = uC[@i]; } }`", 'else'], ['`void main(){ y = foot > 1.0 ? uSea : uC[@i]; }`', 'y = foot > 1.0 ? uSea : uC['], ['`void main(){ if (a) { b(); } { c = uC[@i]; } }`', '']]) assert.equal(apart(s, s.indexOf('@')), what, s);
+});
+
+test('each of the balls of the two boxers darkens the floor once, on the canvas and on the planks of a gym: they are written out one by one, and none is forgotten', () => {
+  const s = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>', fragmentShader: '#include <common>\n#include <map_fragment>\n#include <roughnessmap_fragment>\n#include <aomap_fragment>' }, g = { uniforms: {}, vertexShader: s.vertexShader, fragmentShader: '#include <common>\ngl_FragColor = vec4( color, opacity * ( 1.0 - getShadowMask() ) );' }, sheet = new Shade();
+  groundMaterial(new THREE.Texture()).onBeforeCompile(s); sheet.mesh.material.onBeforeCompile(g);
+  for (const [what, t, touch, body] of [['canvas', s.fragmentShader, (i) => `m *= touched(uTouch[${i}]);`, (i) => `m *= under(uBody[${i}]);`], ['planks', g.fragmentShader, (i) => `t *= 1.0 - min(0.84, dims(uTouch[${i}], 3.6));`, (i) => `m *= 1.0 - min(0.80, dims(uBody[${i}], 4.0));`]]) {
+    const u = t.slice(t.indexOf('float ao = 1.0')), half = u.indexOf('uBody[4].xyz'); assert.ok(half > 0, what); assert.doesNotMatch(u, /\bfor\b|undefined|NaN/, what); assert.equal(u.match(/uTouch\[/g).length, 12, what); assert.equal(u.match(/uBody\[/g).length, 10, `${what}: eight balls, and the hips once more for the distance`);
+    for (let i = 0; i < 12; i++) assert.equal(u.indexOf(touch(i)) > half, i > 5, `${what}: touch ${i}`), assert.equal(u.split(touch(i)).length, 2, `${what}: touch ${i}`); for (let i = 0; i < 8; i++) assert.equal(u.indexOf(body(i)) > half, i > 3, `${what}: body ${i}`), assert.equal(u.split(body(i)).length, 2, `${what}: body ${i}`); }
+  sheet.dispose();
 });
 
 test('the chairs of a hall: behind the rows and never where a television platform or the steps of a corner stand, one piece with the hall, and a crowd that is dressed', () => {
