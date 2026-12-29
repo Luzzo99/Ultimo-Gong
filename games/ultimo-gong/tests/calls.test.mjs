@@ -6,7 +6,7 @@ import { apart, cook, lufs, phone, print, strokes } from './ear.mjs';
 import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-const { moveCall, moveSound } = await import('../web/src/app-ring.js'), { recipes } = await import('../web/src/audio.js'), { familyOf } = await import('../web/src/signs.js'), { FINISHERS, MOVES } = await import('../web/src/specials.js'), { hearsay, mirrorEvent } = await import('../web/src/net.js'), { rng } = await import('../web/src/sim.js'), { scrapper, table } = await import('./duel.mjs');
+const { moveCall, moveSound } = await import('../web/src/app-ring.js'), { recipes } = await import('../web/src/audio.js'), { familyOf } = await import('../web/src/signs.js'), { FINISHERS, MOVES } = await import('../web/src/specials.js'), { delta, fighter, hearsay, mirrorEvent, snapshot } = await import('../web/src/net.js'), { DT, Match, rng } = await import('../web/src/sim.js'), { NetMatch } = await import('../web/src/netmatch.js'), { T: TEXT } = await import('../web/src/text.js'), { scrapper, table } = await import('./duel.mjs');
 const FAMILIES = ['straight', 'hook', 'upper', 'body', 'blows'], ENDS = Object.keys(FINISHERS), LIST = recipes(), src = (f) => fs.readFileSync(new URL(`../web/src/${f}`, import.meta.url), 'utf8'), dB = (k) => 20 * Math.log10(k);
 /** Every sound as the game makes it: all of them, in its order, because what is made after a sound that throws the dice gets other numbers. */
 const MADE = {}; for (const j of LIST) (MADE[j.name] ||= []).push(cook(j));
@@ -58,14 +58,14 @@ test('in the gym too: a round of sparring says it as a fight does, and so does t
 });
 
 /** A minute live, on a line that takes its time, with an opening every second and nobody who gets too tired: what the server has made begin, and of each of the two phones what it asks to hear, what is felt and what is written. again: beginnings that a phone has had more than once. */
-const live = (delay, jitter, seed) => {
-  const T = table({ delay, jitter, seed }), a = T.phone(0); T.run(0.5); const b = T.phone(1); T.run(1.5, null, () => T.room.state === 'playing'); const M = T.room.match, truth = [], emit = M.emit.bind(M), r = rng(seed), mv = [ALL.filter((_, i) => i % 2 === 0), ALL.filter((_, i) => i % 2)], bots = [scrapper(seed), scrapper(seed + 9)], next = [0, 0], had = [[], []]; let turn = 0, open = 0;
+const live = (delay, jitter, seed, stall) => {
+  const T = table({ delay, jitter, seed, stall }), a = T.phone(0); T.run(0.5); const b = T.phone(1); T.run(1.5, null, () => T.room.state === 'playing'); const M = T.room.match, truth = [], emit = M.emit.bind(M), r = rng(seed), mv = [ALL.filter((_, i) => i % 2 === 0), ALL.filter((_, i) => i % 2)], bots = [scrapper(seed), scrapper(seed + 9)], next = [0, 0], had = [[], []]; let turn = 0, open = 0;
   M.emit = (ev, d) => { truth.push({ ev, ...d }); return emit(ev, d); }; for (const P of [a, b]) { const m = P.match, was = m.emit.bind(m); m.emit = (ev, d) => { if (!m.replay && d.who === 'p' && /punch|special|finisher|dodge/.test(ev)) had[P.i].push(`${ev}${d.n}/${d.i || 0}/${d.move || ''}`); return was(ev, d); }; }
   const learn = () => { for (const [m, x, y] of [[M, ...mv], [a.match, ...mv], [b.match, mv[1], mv[0]]]) { m.p.moves = x; m.f.moves = y; m.p.finish = m.f.finish = 'gong'; } };
   T.run(60, (P) => { learn(); if (P.i === 0 && M.phase === 'fight') { for (const x of [M.p, M.f]) { x.hp = Math.max(x.hp, x.max * 0.6); x.cap = x.max; x.st = Math.max(x.st, x.stMax * 0.7); } if (T.now > open) { open = T.now + 500 + r() * 500; const x = turn++ % 2 ? M.f : M.p; x.grit = Math.max(x.grit, 80); if (r() < 0.75) M.ready(x, 1.2, 1, ['slip', 'side', 'back', 'step', 'parry', 'pivot', 'sway'][Math.floor(r() * 7)], r() < 0.5 ? 1 : -1); else { x.run = 3; x.counter = 0; } } } const m = P.match; if (m.phase === 'fight' && T.now > next[P.i]) { next[P.i] = T.now + 260 + r() * 300; if (m.what(m.p) || m.series(m.p)) m.special(); else bots[P.i](P, T); } }, () => M.phase === 'over'); T.run(1.5);
   return { truth, phones: [[a, 'p'], [b, 'f']].map(([P, who]) => { const G = game(); for (const e of P.events) if (/punch|special|finisher|dodge|tapped|unsaid/.test(e.ev)) G.does(e); return { who, log: G.log, felt: G.felt, again: had[P.i].length - new Set(had[P.i]).size }; }) };
 };
-let lived = null; const evenings = () => (lived ||= [live(60, 40, 2), live(90, 60, 8), live(40, 20, 11)]);
+let lived = null, stood = null; const evenings = () => (lived ||= [live(60, 40, 2), live(90, 60, 8), live(40, 20, 11)]), all = () => [...evenings(), (stood ||= live(40, 20, 4, [2500, 500]))]; // the last on a line that stands still for half a second every now and then
 const big = (e) => e.ev === 'finisher' || e.ev === 'special' || (e.ev === 'punch' && !!e.move && !e.i);
 /** How much of a sound has been heard before it was let down, from 0 to 1: because the move does not begin, or is another one. (The next special move lets down the call of this one too, if it is still heard: that is of every fight.) */
 const share = (x) => { const [n, { at = 0, in: most = 9, r = 1 }, e] = x, o = MADE[n][0]; return x.off && (x.off.ev === 'unsaid' || x.off.n === e.n) ? Math.min(1, Math.max(0, (x.off.at - e.at - at * 1000) / (Math.min(most, o.a.length / o.sr / r) * 1000))) : 1; };
@@ -73,7 +73,7 @@ const share = (x) => { const [n, { at = 0, in: most = 9, r = 1 }, e] = x, o = MA
 const by = (l, key) => { const out = {}; for (const x of l) (out[key(x)] ||= []).push(x); return out; };
 
 test('live, on a line that takes its time: each special move that the server has made begin is called on both phones, in its own family, and once; so is the big sound of a finishing move and of the signature punch', () => {
-  let begun = 0, mended = 0; for (const { truth, phones } of evenings()) for (const { who, log } of phones) {
+  let begun = 0, mended = 0; for (const { truth, phones } of all()) for (const { who, log } of phones) {
     const mine = by(calls(log).filter((x) => x[2].who === 'p'), (x) => x[2].n), power = by(log.filter(([n, , e]) => n === 'power' && e.who === 'p'), (x) => x[2].n); for (const [n, , e] of calls(log)) assert.equal(n, `call_${familyOf(e.move)}`);
     for (const e of truth) if (e.who === who && big(e)) { begun++; if (e.move) { const l = mine[e.n] || [], whole = l.filter((x) => share(x) === 1).map((x) => x[2].move); assert.deepEqual([whole.at(-1), l.at(-1)?.[2].move, new Set(whole).size], [e.move, e.move, whole.length], `order ${e.n}: ${whole}: in the end the right one, to its end, and each once`); mended += l.length > 1; } if (!(e.ev === 'punch')) assert.equal(power[e.n].filter((x) => share(x) === 1).length, 1, `order ${e.n}: the big sound`); }
     const his = truth.filter((e) => e.who !== who && e.move && big(e)).map((e) => e.move); assert.deepEqual(calls(log).filter((x) => x[2].who === 'f').map((x) => x[2].move), his, 'and those of the other one as they come');
@@ -81,7 +81,7 @@ test('live, on a line that takes its time: each special move that the server has
 });
 
 test('live, what the server puts back and lets begin again is heard, felt and written once: the air of the arm, the dodge, the hand that shakes, the words', () => {
-  let again = 0, orders = 0; for (const { truth, phones } of evenings()) for (const { who, log, felt, again: more } of phones) {
+  let again = 0, orders = 0; for (const { truth, phones } of all()) for (const { who, log, felt, again: more } of phones) {
     again += more; const own = (l) => l.filter((x) => x[2].who === 'p' && x[2].n !== undefined), air = by(own(log).filter(([n]) => n === 'whoosh'), (x) => `${x[2].n}/${x[2].i || 0}${x[2].move || ''}`), way = by(own(log).filter(([n]) => n === 'swish'), (x) => x[2].n);
     for (const [k, l] of Object.entries(air)) assert.ok(l.filter((x) => share(x) > 0.3).length <= 1, `order ${k}: the air ${l.length} times`); for (const [k, l] of Object.entries(way)) assert.equal(l.length, 1, `order ${k}: the dodge ${l.length} times`);
     for (const e of truth) if (e.who === who) { if (e.ev === 'punch') { orders++; assert.equal(air[`${e.n}/${e.i || 0}${e.move || ''}`]?.filter((x) => share(x) === 1).length, 1, `order ${e.n}/${e.i || 0}: the air of the arm`); } if (e.ev === 'dodge') { orders++; assert.equal(way[e.n]?.length, 1); } }
@@ -95,6 +95,37 @@ test('live, a special move that the server does not make begin is not called to 
     for (const l of Object.values(own)) { const last = share(l.at(-1)); if (!yes.has(l[0][2].n)) (l[0][0] === 'power' ? loud : said).push(last); else { begun++; if (l.some((x) => x.off?.ev === 'unsaid' && share(x) < 1)) { more++; assert.equal(last, 1); } } }
   } const cut = said.filter((x) => x < 0.95).length, show = (l) => l.map((x) => x.toFixed(2)).join(' '); assert.ok(said.length > 25 && loud.length > 5, `${said.length} calls, ${loud.length} big sounds`);
   assert.ok(cut > said.length * 0.7, `${cut} of ${said.length} let down while they are heard: ${show(said)}`); assert.ok(loud.every((x) => x < 0.5), `the big sound: ${show(loud)}`); assert.ok(more < begun * 0.03, `${more} of ${begun} called again`);
+});
+
+/** One phone in a live fight, and a server that says what it is told to say. says(ack, events, state): a message, with the fight as it is there unless state is null; told: what comes out for the game, [event/order], in its order; G: the game that hears it. */
+const phoneOf = () => {
+  const me = fighter('p_nino'), size = { p: me.size, f: me.size }, M = new Match({ player: me.spec, rival: me, playerSouth: me.south, size, seed: 1 }), m = new NetMatch({ me, them: me, seat: 'p', send() {} }), G = game(); let was = null; M.start(); M.stand(1.24); M.step();
+  const says = (ack, ev = [], { full = false, state = true } = {}) => { const now = snapshot(M); m.receive({ ...(state && { s: delta(full ? null : was, now), full }), ack, ev }); was = now; }; says(0, [], { full: true }); m.drain();
+  return { M, m, G, says, opens: (x) => { x.p.grit = 80; x.ready(x.p, 1.2, 1, 'slip', 1); }, runs: (sec) => { for (let i = 0; i < sec / DT; i++) { M.step(); m.step(); } }, told: () => m.drain().filter((e) => e.who === 'p' && /punch|dodge|special|finisher|unsaid/.test(e.ev)).map((e) => { G.does(e); return `${e.ev} ${e.n}`; }) };
+};
+
+test('live, what is let down is what belongs to that order, and never the move that comes after it; each beginning is told once and in the order in which it has happened', () => {
+  const begun = (n, move = 'risacca') => ({ ev: 'punch', who: 'p', n, move, type: 'hook', side: 'L', hit: 0.2 }), off = (G, n) => G.log.filter((x) => x[2].n === n && x[2].ev !== 'unsaid').map((x) => !!x.off);
+  // Pressed twice. The first one is refused; the second, that this phone could not foresee, begins, and both things come in the same message.
+  { const { m, G, says, opens, told } = phoneOf(); opens(m); m.special(); m.step(); assert.deepEqual(told(), ['punch 1']); says(2, [begun(2)]); assert.deepEqual(told(), ['unsaid 1', 'punch 2']); assert.ok(off(G, 1).every(Boolean) && off(G, 1).length > 1, 'the first is let down'); assert.ok(off(G, 2).length > 1 && !off(G, 2).some(Boolean), 'and nothing of the second'); }
+  { const G = game(); for (const n of [5, 7]) G.does(begun(n)); G.does({ ev: 'unsaid', who: 'p', n: 5 }); assert.ok(!off(G, 7).some(Boolean), 'a word about an older one touches nothing of the newer'); }
+  // It is put back, and it begins after all: it is said again, to the end, and felt once. If a line that was still has given both words at once, between one picture and the next, nothing has happened.
+  for (const once of [false, true]) { const { m, G, says, opens, told } = phoneOf(); opens(m); m.special(); m.step(); assert.deepEqual(told(), ['punch 1']); const e = G.log[0][2]; says(1); if (!once) assert.deepEqual(told(), ['unsaid 1']); says(1, [begun(1, e.move)], { state: false }); assert.deepEqual(told(), once ? [] : ['punch 1']); assert.deepEqual(calls(G.log).map((x) => !!x.off), once ? [false] : [true, false]); assert.equal(G.felt.filter(([k]) => k === 'buzz').length, 1); }
+  // By then the blow has landed here and its call is over, also when the clock of the fight has been set back: it is not taken back, and it is not said a second time.
+  { const { M, m, says, opens, told } = phoneOf(); opens(m); m.special(); for (let i = 0; i < 60; i++) m.step(); const [e] = m.drain(); assert.equal(e.n, 1); opens(M); says(0); assert.ok(m.ticks < 40); M.p.grit = 0; says(1); assert.deepEqual(told(), []); says(1, [begun(1, e.move)], { state: false }); assert.deepEqual(told(), []); }
+  // Nothing has come from the server for a while, and the next one starts here: of the one before nobody has said that it does not begin. Unless the server had put it back, and it was still waiting for its turn.
+  { const { m, G, opens, runs, told } = phoneOf(); opens(m); m.special(); runs(0.6); opens(m); m.special(); runs(0.1); assert.deepEqual(told(), ['punch 1', 'punch 2']); assert.ok(!G.log.some((x) => x.off?.ev === 'unsaid')); }
+  { const { M, m, says, opens, runs, told } = phoneOf(); opens(m); m.special(); m.step(); assert.deepEqual(told(), ['punch 1']); opens(M); M.p.stun = 0.15; M.ask({ k: 'special', n: 1 }); says(1); assert.deepEqual(told(), [], 'it will begin when he has come to himself'); m.special(); runs(0.3); assert.deepEqual(told(), ['unsaid 1', 'punch 2'], 'the second has taken its place'); }
+  // A dodge that turns out to be another one, because meanwhile he is walking, is the same swish.
+  { const { m, G, told } = phoneOf(); m.emit('dodge', { who: 'p', n: 1, move: 'side', dir: 1 }); m.emit('dodge', { who: 'p', n: 1, move: 'pivot', dir: 1 }); assert.deepEqual(told(), ['dodge 1']); assert.equal(G.log.filter(([n]) => n === 'swish').length, 1); }
+  // After another line has taken the place of the one that has fallen, what was on its way on that one is not waited for: the next move begins once, and not at every message.
+  { const { M, m, says, opens, runs, told } = phoneOf(); for (let i = 0; i < 80; i++) m.step(); m.punch('straight', 'L'); m.step(); m.drain(); says(0, [], { full: true }); assert.equal(m.sent.length, 0); m.rtt = 0.1; opens(M); says(0); opens(m); m.special(); m.step(); const n = m.n; assert.deepEqual(told(), [`punch ${n}`]); for (let i = 0; i < 4; i++) { runs(0.01); says(0); m.p.grit = M.p.grit; } assert.deepEqual(told(), []); }
+});
+
+test('live, a special move that turns out to be of another kind says its own words, with the tap that it asks for; and the hand feels it once', () => {
+  const words = (G) => G.felt.filter(([k]) => k === 'word').map(([, t]) => t), hands = (G) => G.felt.filter(([k]) => k === 'buzz').length;
+  for (const [late, says1] of [[{ ev: 'special', who: 'p', n: 1, hit: 1.05 }, TEXT.special], [{ ev: 'finisher', who: 'p', n: 1, move: 'gong' }, TEXT.finishers.gong.name]]) { const { m, G, says, opens, told } = phoneOf(); opens(m); m.special(); m.step(); assert.deepEqual(told(), ['punch 1']); assert.deepEqual(words(G), []); says(1, [late], { state: false }); assert.deepEqual(told(), [`${late.ev} 1`]); assert.deepEqual([words(G), hands(G)], [[says1], 1]); assert.ok(calls(G.log)[0].off, 'and the call of the other one is let down'); }
+  const { m, G, told } = phoneOf(); m.emit('special', { who: 'p', n: 1, hit: 1.05 }); m.shown.clear(); m.emit('special', { who: 'p', n: 1, hit: 1.05 }); assert.deepEqual(told(), ['special 1', 'special 1']); assert.deepEqual([words(G), hands(G)], [[TEXT.special], 1], 'taken back and said again: written and felt once');
 });
 
 test('a finishing move keeps the sound that it had, and softly under it the call of its last blow; the signature punch only its own', () => {

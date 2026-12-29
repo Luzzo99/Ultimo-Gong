@@ -67,13 +67,13 @@ export const RingApp = {
   /** A special move starts: the call of its family, from the side where the hand is (he stands in front: his left is on the right), in the time that there is before it lands. The same whoever throws it, because it is a warning too, and lower when it is not mine. One that starts
    *  while another of the same boxer is still heard takes its place. A finishing move, which is of both hands, says from the middle, and softly (k), which way it will end: its own sound is not heard before half a second. */
   called(e, k = 1) {
-    const S = this.sound, me = e.who === 'p', way = sideOf(e, me), [name, { pan, to = pan }] = moveCall(e.move), was = (this.calls ||= {}); S.drop(was[e.who]);
+    const S = this.sound, me = e.who === 'p', way = sideOf(e, me), [name, { pan, to = pan }] = moveCall(e.move), was = (this.calls ||= {}); S.drop(was[e.who]); if (me) was.n = e.n;
     was[e.who] = S.play(name, { v: (me ? 0.42 : 0.3) * k, pan: pan * way, to: to * way, room: 0.15, in: e.hit ? e.hit - 0.01 : 0 }); // the step in which it starts is of the punch already
   },
   /** The big sound of a finishing move, or of the signature punch, as it starts. */
-  swells(e) { if (e.anew) this.unsaid(); const big = this.sound.play('power', { v: 0.8, exact: true }); if (e.who === 'p') this.stir = [big]; },
-  /** Live, the last special move of mine does not begin after all, or it is another one (unsaid and anew, netmatch.js): its call is let down, and so is what else has been asked for it as it started (stir: the air of the arm and the voice, or the big sound of a finishing one). */
-  unsaid() { for (const s of [this.calls?.p, ...(this.stir || [])]) this.sound.drop(s); this.stir = null; },
+  swells(e) { if (e.anew) this.unsaid(e); const big = this.sound.play('power', { v: 0.8, exact: true }); if (e.who === 'p') this.stir = { n: e.n, all: [big] }; },
+  /** Live, a special move of mine does not begin after all, or it is another one (unsaid and anew, netmatch.js): its call is let down, and so is what else has been asked for it as it started (stir: the air of the arm and the voice, or the big sound of a finishing one). Its own, and not that of the one that has come after it. */
+  unsaid(e) { if (this.calls?.n === e.n) this.sound.drop(this.calls.p); if (this.stir?.n === e.n) { for (const s of this.stir.all) this.sound.drop(s); this.stir = null; } },
   /** A blow that lands, as it is heard: from the side of the hand that has thrown it, with the hall around it. Under a special move there is the crash that they all have. (What has a side is shared between the two ears: 3 dB less than the same number from the middle.) */
   thumped(e) {
     const p = e.power, at = { pan: sideOf(e, e.by === 'p') * 0.12, room: 0.12 + p * 0.2 }; if (!e.move) return this.sound.play(thump(e), { v: Math.min(1.2, 0.55 + p * 0.55), r: 1.08 - p * 0.12, ...at });

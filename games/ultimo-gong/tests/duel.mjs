@@ -4,16 +4,16 @@ import { NetMatch } from '../web/src/netmatch.js';
 import { fighter, PROTOCOL } from '../web/src/net.js';
 import { DT, rng } from '../web/src/sim.js';
 
-/** A line with a delay: what is put in comes out later, in the same order, as text (nothing is shared by accident). */
-const line = (delay, jitter, r) => {
-  const q = []; let last = 0;
-  return { put: (now, msg) => { last = Math.max(last, now + delay + jitter * r()); q.push({ at: last, text: JSON.stringify(msg) }); }, due: (now) => { const out = []; while (q.length && q[0].at <= now) out.push(JSON.parse(q.shift().text)); return out; } };
+/** A line with a delay: what is put in comes out later, in the same order, as text (nothing is shared by accident). stall: [every, for], in ms: now and then nothing comes through for a while, and then everything at once. */
+const line = (delay, jitter, r, stall) => {
+  const q = []; let last = 0, next = stall ? stall[0] : Infinity;
+  return { put: (now, msg) => { if (now > next) { last = Math.max(last, now + stall[1] * (0.5 + r())); next = last + stall[0] * (0.5 + r()); } last = Math.max(last, now + delay + jitter * r()); q.push({ at: last, text: JSON.stringify(msg) }); }, due: (now) => { const out = []; while (q.length && q[0].at <= now) out.push(JSON.parse(q.shift().text)); return out; } };
 };
 
-export function table({ delay = 40, jitter = 0, seed = 1, boxers = ['p_nino', 'p_nino'], room = new Room({ seed: () => seed, token: (() => { let n = 0; return () => 't' + ++n; })() }) } = {}) {
+export function table({ delay = 40, jitter = 0, stall = null, seed = 1, boxers = ['p_nino', 'p_nino'], room = new Room({ seed: () => seed, token: (() => { let n = 0; return () => 't' + ++n; })() }) } = {}) {
   const r = rng(seed * 31 + 7), T = { room, now: 0, phones: [] };
   T.phone = (i, hello = {}) => {
-    const up = line(delay, jitter, r), down = line(delay, jitter, r);
+    const up = line(delay, jitter, r, stall), down = line(delay, jitter, r, stall);
     const P = { i, up, down, got: [], events: [], match: null, open: true, online: true, ready: true, beat: 0 };
     P.conn = { send: (m) => down.put(T.now, m), close: () => { P.open = false; } };
     P.send = (m) => { if (P.online) up.put(T.now, m); };
