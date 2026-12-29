@@ -1,6 +1,6 @@
 // A whole career in a real browser, from the first day to the last bell. Every fight that there is, begun from the button that the game itself offers, seen from the entrance to the result, and fought by somebody who plays by himself (hands() in bots.mjs) through the same door as a finger: gong.command. Between one and the next the
 // rewards are taken, the sessions are trained, something is bought and worn, and every page is opened. It looks for what no short check can find: a page or a fight that breaks only at a certain point of the career, a fight that never ends, memory that grows from one fight to the next, something lost when the game is closed and opened again.
-// The clock is moved by hand (tools/shoot.mjs), so an evening takes as long as its sums; a picture is drawn once for each fight. It needs Playwright, and some hours for everything:
+// The clock is moved by hand (tools/shoot.mjs), so an evening takes as long as its sums; a picture is drawn once for each fight. Twenty steps a second, as on a slow phone: at sixty the sums of a whole career take three times as long (HZ=60 for those). It needs Playwright, and some hours for everything:
 //   node tests/whole.mjs [width] [height] [folder] [how many fights]      BROWSER=webkit: what Safari is made of. FROM=career.json: goes on from that career. SEC=n: stops by itself after n seconds and says that there is more to do (75); the career to go on from is always in the folder.
 // What it does not do as a player would: it buys and wears through the rules of the career and not through the pages of the shop (tests/career.mjs touches those), and of the exercises it plays one now and then; the other sessions are given an ordinary mark.
 import fs from 'node:fs';
@@ -9,7 +9,7 @@ import { browse, nap, ROOT, serve, visit } from '../tools/shoot.mjs';
 import { FOES } from '../web/src/roster.js';
 import { stop, STOPS } from '../web/src/world.js';
 
-const [W = 390, H = 844, out = '', most = 1e4] = process.argv.slice(2), SEC = +process.env.SEC || Infinity, T0 = Date.now(), CLOSES = 20, HARD = 12; // closed and opened again after so many fights; how many times one is tried before saying that it cannot be won
+const [W = 390, H = 844, out = '', most = 1e4] = process.argv.slice(2), SEC = +process.env.SEC || Infinity, T0 = Date.now(), CLOSES = 20, HARD = 12, HZ = +process.env.HZ || 20; // closed and opened again after so many fights; how many times one is tried before saying that it cannot be won
 const file = (n) => path.join(out, n), put = (n, t) => { if (out) fs.writeFileSync(file(n), t); }; if (out) fs.mkdirSync(out, { recursive: true });
 const FROM = process.env.FROM && fs.existsSync(process.env.FROM) ? JSON.parse(fs.readFileSync(process.env.FROM, 'utf8')) : null; // { save, at, rows }
 const rows = FROM?.rows || [], faults = FROM?.faults || [], log = (t) => { console.log(t); if (out) fs.appendFileSync(file('said.txt'), `${t}\n`); }, fault = (t) => { faults.push(t); log(`FAIL ${t}`); };
@@ -26,6 +26,7 @@ const inside = async () => {
   const { hands, SKILL } = await import('/tests/bots.mjs'), { human, PEOPLE } = await import('/tests/gymbots.mjs'), g = window.gong, TOP = '#ui .layer:not(.gone) ', S = { ...SKILL.expert, legs: 0, eyes: 1 }; // on the glass the feet go by themselves
   const see = (q) => [...document.querySelectorAll(TOP + q)].filter((e) => e.getClientRects().length && !e.disabled).at(-1), page = () => { const e = [...document.querySelectorAll(`${TOP}.screen`)].at(-1); return e?.dataset.page || e?.dataset.at || [...(e?.classList || [])].slice(1).join(' ') || ''; };
   const W = (window.__w = { n: 0, seen: 0, see, page, press: (...l) => { for (const q of l) { const e = see(q); if (e) { e.click(); return q; } } return ''; } });
+  W.turn = () => new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); // lets the browser do what it has to: setTimeout is on the clock that is moved by hand, and would wait for ever
   let m = null, who = null, heard = [], D = null, act = null; const c = (o) => g.command(o);
   const via = { punch: (type, side) => c({ k: 'punch', type, side }), guard: (on, low) => c({ k: 'guard', on, low }), evade: (dir) => c({ k: 'dodge', dir }), pivot: (dir) => c({ k: 'pivot', dir }), move() {}, special: () => c({ k: 'special' }), tap: (side) => (g.input.raw ? g.input.raw(side) : m.tap(side)), corner() {} };
   window.__each = () => {
@@ -52,12 +53,12 @@ const kept = async (where) => { const t = await ev(() => { const g = window.gong
 const weighs = async () => { let heap = 0, nodes = 0; if (cdp) { await cdp.send('HeapProfiler.collectGarbage'); heap = (await cdp.send('Runtime.getHeapUsage')).usedSize; nodes = (await cdp.send('Memory.getDOMCounters')).nodes; } const r = await ev(() => { const i = window.gong.stage.r.info; return { geo: i.memory.geometries, tex: i.memory.textures, prog: i.programs.length, dom: document.querySelectorAll('*').length }; }); return { ...r, nodes, heap: Math.round(heap / 1048576) }; };
 
 /** The game is opened, as the one who plays opens it. */
-const open = async () => { await v.open(); await ev(inside); await run(0.5); await done('the first page', async () => ['home', 'create'].includes((await how()).page), 30); };
+const open = async () => { await v.open(); await ev((hz) => { window.__hz = hz; }, HZ); await ev(inside); await run(0.5); await done('the first page', async () => ['home', 'create'].includes((await how()).page), 30); };
 const home = async () => { await ev(() => { const g = window.gong; g.do('hub', '', g.ui.host); }); await run(1); };
 /** Every page of the menus, at this point of the career: it opens, it has words in it, and none of them is a sum gone wrong. */
 const PAGES = ['me', 'bag', 'combos', 'custom', 'career', 'division', 'cups', 'board', 'roster', 'life', 'map', 'rank', 'quick', 'multi', 'train', 'shop', 'prizes', 'options', 'controls', 'season'];
 const pages = async (where) => {
-  for (const a of PAGES) { const r = await ev(async (a) => { const g = window.gong; if (a === 'season' && !g.career.s.crowned && !g.career.s.season?.won) return null; g.do(a, a === 'division' ? undefined : '', g.ui.host); await window.__run(0.4); for (let i = 0; i < 200 && g.mode === 'loading'; i++) { await new Promise((r) => setTimeout(r, 0)); await window.__run(0.1); } await window.__run(0.4); const t = document.querySelector('#ui').innerText; return { mode: g.mode, page: window.__w.page(), n: t.trim().length, bad: (t.match(/[^\n]*\b(?:undefined|NaN|null|Infinity|\[object)[^\n]*/) || [''])[0].slice(0, 120) }; }, a); if (!r) continue; if (r.mode !== 'menu' || !r.page || r.n < 20) fault(`${where}: the page ${a} does not open (${JSON.stringify(r)})`); if (r.bad) fault(`${where}: on the page ${a}: «${r.bad}»`); hears(`${where}, page ${a}`); }
+  for (const a of PAGES) { const r = await ev(async (a) => { const g = window.gong; if (a === 'season' && !g.career.s.crowned && !g.career.s.season?.won) return null; g.do(a, a === 'division' ? undefined : '', g.ui.host); await window.__run(0.4); for (let i = 0; i < 200 && g.mode === 'loading'; i++) { await window.__w.turn(); await window.__run(0.1); } await window.__run(0.4); const t = document.querySelector('#ui').innerText; return { mode: g.mode, page: window.__w.page(), n: t.trim().length, bad: (t.match(/[^\n]*\b(?:undefined|NaN|null|Infinity|\[object)[^\n]*/) || [''])[0].slice(0, 120) }; }, a); if (!r) continue; if (r.mode !== 'menu' || !r.page || r.n < 20) fault(`${where}: the page ${a} does not open (${JSON.stringify(r)})`); if (r.bad) fault(`${where}: on the page ${a}: «${r.bad}»`); hears(`${where}, page ${a}`); }
   await home();
 };
 /** What a player does between one fight and the next. */

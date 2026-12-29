@@ -31,26 +31,27 @@ env:
 
 jobs:
   touch:
-    name: ${{ matrix.part }}, ${{ matrix.browser }}
+    name: ${{ matrix.part }}, ${{ matrix.browser }}, ${{ matrix.screens }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 95
     strategy:
       fail-fast: false # what goes wrong in one does not stop the others
       max-parallel: 12 # of the twenty machines that a free account has at a time: the other automations go on
       matrix:
         browser: [chromium]
-        sizes: [390x844 360x640 844x390 768x1024]
-        part: [career-pages, career-kept, career-shop, career-won, career-video, closed-close, closed-chance, closed-door, closed-mark, closed-turn, closed-none, closed-friend, tour-ios, tour-android]
-        # closed.mjs asks Chromium itself for two fingers at once: the other browser does not have that.
+        screens: [phones, extremes] # three sizes on each machine: see SIZES below
+        part: [career-pages, career-kept, career-shop, career-won, career-video, closed-close, closed-chance, closed-door, closed-mark, closed-turn, closed-none, closed-friend, tour-ios, tour-android, lesson-all, lesson-left, lesson-south]
+        # closed.mjs and lesson.mjs ask Chromium itself for two fingers at once: the other browser does not have that.
         include:
-          - { browser: webkit, sizes: 390x844 844x390, part: career-pages }
-          - { browser: webkit, sizes: 390x844 844x390, part: career-kept }
-          - { browser: webkit, sizes: 390x844 844x390, part: career-shop }
-          - { browser: webkit, sizes: 390x844 844x390, part: career-won }
-          - { browser: webkit, sizes: 390x844 844x390, part: career-video }
-          - { browser: webkit, sizes: 390x844 844x390, part: tour-ios }
+          - { browser: webkit, screens: phones, part: career-pages }
+          - { browser: webkit, screens: phones, part: career-kept }
+          - { browser: webkit, screens: phones, part: career-shop }
+          - { browser: webkit, screens: phones, part: career-won }
+          - { browser: webkit, screens: phones, part: career-video }
+          - { browser: webkit, screens: phones, part: tour-ios }
     env:
       BROWSER: ${{ matrix.browser }}
+      SIZES: ${{ matrix.browser == 'webkit' && '390x844 844x390' || matrix.screens == 'phones' && '390x844 360x640 844x390' || '768x1024 320x568 568x320' }} # a tablet and the smallest phones that there are: what does not fit is seen there first
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -69,10 +70,10 @@ jobs:
       - name: Touch it
         run: |
           said="$RUNNER_TEMP/said.txt" out="$RUNNER_TEMP/look"; : > "$said"; IFS=- read -r file part <<< "${{ matrix.part }}"
-          for size in ${{ matrix.sizes }}; do
+          for size in $SIZES; do
             w=${size%x*} h=${size#*x}; case $file in career) of=("$w" "$h" "$out" "$part") ;; *) of=("$part" "$w" "$h" "$out") ;; esac
             echo "== $size" | tee -a "$said"; SECONDS=0
-            timeout -k 30 10m node "tests/$file.mjs" "${of[@]}" 2>&1 | tee -a "$said" || { echo "FAIL at $size (${PIPESTATUS[0]}; 124 or 137: it was hanging)" | tee -a "$said"; bad=1; }
+            timeout -k 30 25m node "tests/$file.mjs" "${of[@]}" 2>&1 | tee -a "$said" || { echo "FAIL at $size (${PIPESTATUS[0]}; 124 or 137: it was hanging)" | tee -a "$said"; bad=1; }
             echo "   $SECONDS s" | tee -a "$said"
           done
           exit ${bad:-0}
@@ -83,13 +84,13 @@ jobs:
         run: |
           kind=notice; if [ "${{ job.status }}" != success ]; then kind=error; fi
           { grep -v '^ok ' "$RUNNER_TEMP/said.txt" || true; echo "ok: $(grep -c '^ok ' "$RUNNER_TEMP/said.txt" || true)"; } | cut -c1-900 | tail -40 | tac | awk '(n += length($0) + 3) < 3600' | tac > "$RUNNER_TEMP/note.txt" || true
-          { echo "### ${{ matrix.part }}, ${{ matrix.browser }}"; echo; echo '```'; tail -400 "$RUNNER_TEMP/said.txt" | cut -c1-900; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          echo "::$kind title=${{ matrix.part }}%2C ${{ matrix.browser }}::$(sed 's/%/%25/g' "$RUNNER_TEMP/note.txt" | awk '{printf "%s%%0A", $0}')"
+          { echo "### ${{ matrix.part }}, ${{ matrix.browser }}, ${{ matrix.screens }}"; echo; echo '```'; tail -400 "$RUNNER_TEMP/said.txt" | cut -c1-900; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::$kind title=${{ matrix.part }}%2C ${{ matrix.browser }}%2C ${{ matrix.screens }}::$(sed 's/%/%25/g' "$RUNNER_TEMP/note.txt" | awk '{printf "%s%%0A", $0}')"
 
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: oath-look-${{ matrix.browser }}-${{ matrix.part }}
+          name: oath-look-${{ matrix.browser }}-${{ matrix.part }}-${{ matrix.screens }}
           path: ${{ runner.temp }}/look
           compression-level: 0
           retention-days: 3

@@ -56,7 +56,7 @@ export const seen = async (p, file = '') => {
   try { if (file) await p.screenshot({ path: file, timeout: 120000 }); } finally { await p.evaluate(() => document.getElementById('__still')?.remove()).catch(() => {}); }
 };
 
-/** In the page, before anything else: the career, chance that is always the same, a day that is always the same, and a clock that goes on when it is told. Whoever needs more puts it in __each, before every step, and __then, after it (awaited); __dice(n) throws chance again from n. */
+/** In the page, before anything else: the career, chance that is always the same, a day that is always the same, and a clock that goes on when it is told. Whoever needs more puts it in __each, before every step, and __then, after it (awaited); __dice(n) throws chance again from n; __hz: how many steps in a second, 60 if nobody says otherwise. */
 const before = (save) => {
   if (!location.protocol.startsWith('http')) return; if (save) localStorage.setItem('ultimo-gong', save); let s = 20261205; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; window.__dice = (n) => { s = n | 0; };
   const Q = [], T = [], R = window.requestAnimationFrame.bind(window), N = performance.now.bind(performance), ST = window.setTimeout.bind(window), CT = window.clearTimeout.bind(window), DAY = Date.UTC(2026, 11, 5, 18), D = Date; let now = 0, id = 1e6, on = false, draw = false;
@@ -64,7 +64,7 @@ const before = (save) => {
   window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(DAY + performance.now()); } static now() { return DAY + performance.now(); } };
   const due = () => { for (const x of T.filter((q) => q.t <= now)) { const k = T.indexOf(x); if (k >= 0) { T.splice(k, 1); x.f(); } } };
   window.__own = (at) => { now = at || N() + 1e6; on = true; const g = window.gong, r = g.stage.render.bind(g.stage); g.stage.auto = false; g.stage.render = (...a) => { if (draw) r(...a); }; due(); };
-  window.__run = async (sec, last = false) => { const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { now += 1000 / 60; due(); draw = last && i === n - 1; window.__each?.(); for (const f of Q.splice(0)) f(now); if (window.__then) await window.__then(); if (i % 30 === 29) await new Promise((q) => { const c = new MessageChannel(); c.port1.onmessage = q; c.port2.postMessage(0); }); } if (last && window.gong.paused && window.gong.world) { draw = true; window.gong.world.render(); } draw = false; await new Promise((q) => ST(q, 0)); };
+  window.__run = async (sec, last = false) => { const hz = window.__hz || 60, n = Math.max(1, Math.round(sec * hz)); for (let i = 0; i < n; i++) { now += 1000 / hz; due(); draw = last && i === n - 1; window.__each?.(); for (const f of Q.splice(0)) f(now); if (window.__then) await window.__then(); if (i % 30 === 29) await new Promise((q) => { const c = new MessageChannel(); c.port1.onmessage = q; c.port2.postMessage(0); }); } if (last && window.gong.paused && window.gong.world) { draw = true; window.gong.world.render(); } draw = false; await new Promise((q) => ST(q, 0)); };
 };
 export const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -93,5 +93,5 @@ export async function visit(browser, at, { view: [w, h], scale, save = {}, query
     /** Somebody who trains without ever being wrong, for some seconds. */
     train: async (sec) => { await ev(() => { window.__each = () => { const D = window.gong.gym.game, n = D?.next; if (n && !n.__done && D.t >= n.at) { n.__done = true; D.command({ k: 'punch', type: n.type, side: n.side }); } }; }); await run(sec); },
   };
-  return { c, p, G, close: () => c.close(), open: async () => { await p.goto(at + query); await p.waitForFunction(() => window.gong?.mode === 'title', null, { timeout: 90000 }); await ev((at) => window.__own(at), exact ? 1e7 : 0); if (!still) { await tap(); await until('the menu', () => window.gong.mode === 'menu'); } await run(1); if (style) await p.addStyleTag({ content: style }); } };
+  return { c, p, G, close: () => c.close(), open: async () => { await p.goto(at + query); await p.waitForFunction(() => window.gong?.mode === 'title', null, { timeout: 90000 }); await ev((at) => window.__own(at), exact ? 1e7 : 0); if (!still) { if (!exact) await until('the title in sight', () => document.getElementById('veil').classList.contains('off')); await tap(); await until('the menu', () => window.gong.mode === 'menu'); } await run(1); if (style) await p.addStyleTag({ content: style }); } };
 }
