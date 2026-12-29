@@ -126,15 +126,17 @@ mosse speciali e 82 con: dentro il margine.
 
 ### Giocato fino in fondo
 
-Un giocatore automatico lo ha giocato nel browser due volte, per intero, toccando lo schermo con un dito solo. Tra la semifinale e la finale il
-gioco è stato chiuso e riaperto: ha ripreso dalla finale, con la vita giusta.
+Un giocatore automatico lo ha giocato nel browser tre volte, per intero, toccando lo schermo con un dito solo. Ogni volta, tra la semifinale e la
+finale, il gioco è stato chiuso e riaperto: ha ripreso dalla finale, con la vita giusta. La terza volta lo schermo era il più piccolo, 320x568, e in
+finale lo ha riportato il pulsante rosso della carriera.
 
 | Il suo pugile | Semifinale | Finale |
 | --- | --- | --- |
 | 6 su 10 in ogni qualità, senza attrezzatura | Vinta per KO | Persa per KO tecnico |
 | 9 o 10 su 10, con i pezzi vinti in carriera | Vinta per KO tecnico | Vinta per KO, con il 16% di vita |
+| Lo stesso, sullo schermo più piccolo | Vinta per KO | Vinta per KO, con il 9% di vita |
 
-Alla vittoria sono arrivati, una volta sola, Monete, gemme, seduta, Portone e l'obiettivo della divisione. **Una persona non l'ha ancora provato.**
+A ogni vittoria sono arrivati, una volta sola, Monete, gemme, seduta, Portone e l'obiettivo della divisione. **Una persona non l'ha ancora provato.**
 
 ### Perché la semifinale vale poco
 
