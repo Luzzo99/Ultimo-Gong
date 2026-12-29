@@ -20,7 +20,7 @@ export const ico = (a, name, label, arg = '') => `<button class="icon" data-a="$
 /** The header of a page: the way back, the title, and what is worth knowing at once. cls: 'long' for a title that needs smaller letters. */
 export const head = (t, back = 'hub', more = '', cls = t.length > 15 ? 'long' : '') => `<div class="head">${ico(back, 'back', T.back)}<h2${cls ? ` class="${cls}"` : ''}>${t}</h2>${more}</div>`;
 export const seg = (a, list, on) => `<div class="seg">${list.map((l, i) => `<button data-a="${a}" data-v="${i}" class="${i === on ? 'on' : ''}" aria-pressed="${i === on}">${l}</button>`).join('')}</div>`;
-export const ada = (text) => `<div class="say"><img src="${face('ada')}" alt="Ada"><p>${esc(text)}</p></div>`;
+export const ada = (text, long = false) => `<div class="say${long ? ' long' : ''}"><img src="${face('ada')}" alt="Ada"><p>${esc(text)}</p></div>`;
 /** Ada has something to propose: her words are a button. */
 export const adaAsk = (text, a, go, badge) => `<button class="say ask" data-a="${a}"><img src="${face('ada')}" alt="Ada"><p>${esc(text)}<b>${go}</b></p><span class="badge">${badge}</span></button>`;
 /** What a piece of gear does, in words. */
