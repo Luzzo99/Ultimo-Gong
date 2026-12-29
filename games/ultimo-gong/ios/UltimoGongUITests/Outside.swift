@@ -49,6 +49,7 @@ class Outside: XCTestCase {
         let start = Date(), there = heard(word, what, within: seconds, after: act), took = Int(Date().timeIntervalSince(start))
         if !there {
             picture("mai-\(word.components(separatedBy: ".").last ?? word)")
+            if Date() >= end { continueAfterFailure = false } // the test stops here: it would wait for nothing any more, and among the things that it would still ask the phone for there are some that nobody can interrupt
             XCTFail("\(what): the page has not said \(word) after \(took) s\(Date() < end ? "" : ", and the minutes of this test are over"). \(missing())")
         }
         return there
@@ -60,13 +61,29 @@ class Outside: XCTestCase {
         hear("done.\(name)", what, within: seconds) { tell(name) }
     }
 
-    /// Something that the phone itself has to do: turn, put another app in front, close this one. First the page stops drawing, and it stays so until it is asked for another step: a simulator that draws with its processor has let a test
-    /// wait for half an hour before it turned. If the page does not say that it is still, the phone is asked all the same.
+    /// Before something that the phone itself has to do. The page stops drawing, and it stays so until it is asked for another step: a simulator that draws with its processor has no time left for the phone. If the page does not say that it
+    /// is still, the phone is asked all the same.
+    private func still(_ what: String) {
+        _ = heard("done.still", "\(what), first the page keeps still", within: 180) { tell("still") }
+    }
+
+    /// Another app put in front, or this one closed.
     func phone(_ what: String, _ act: () -> Void) {
-        _ = heard("done.still", "\(what), first the page keeps still", within: 60) { tell("still") }
+        still(what)
         let start = Date()
         act()
         print("\(what): the phone after \(Int(Date().timeIntervalSince(start))) s")
+    }
+
+    /// The phone laid down, «lay», or stood up, «stand». It is the app that turns its own window (Rehearsal.turns). Where that does not happen XCTest can be asked to turn the whole phone: it may not come back for half an hour, and nothing here
+    /// can interrupt it, so it is not the first thing to try, and never for a test that has something else to do afterwards.
+    @discardableResult
+    func window(_ way: String, _ what: String, afterwards: Bool = false) -> Bool {
+        still(what)
+        if afterwards { return step(way, what, within: 240) }
+        if heard("done.\(way)", what, within: 120, after: { tell(way) }) { return true }
+        if Date() < end { XCUIDevice.shared.orientation = way == "lay" ? .landscapeLeft : .portrait }
+        return step(way, "\(what), the whole phone", within: 60)
     }
 
     /// What the page was still waiting for: the app writes it when the step is given up.
