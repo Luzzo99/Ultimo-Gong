@@ -42,6 +42,8 @@ export const T = {
 
   hub: { next: 'Prossimo incontro', rematch: 'Rivincita', train: 'Allenamento', locker: 'Spogliatoio', board: 'Tabellone', combos: 'Tecniche', roster: 'Pugili', free: 'Incontro libero', options: 'Impostazioni', champion: 'Campione in carica', sessions: (n) => (n === 1 ? '1 seduta' : `${n} sedute`), none: 'Nessuna seduta', purse: 'Borsa' },
   adaFound: 'Ho tenuto i guantoni al tuo posto. Si riprende da qui.',
+  /** Another page of the same browser has gone on with the career. how: 0 gone on, 1 begun again, 2 begun there; too: something has ended in this page meanwhile, and it counts. */
+  adaMoved: (how, too) => `La carriera è ${['andata avanti', 'ricominciata', 'cominciata'][how]} in un’altra pagina: si riprende da lì${too ? ', con dentro quello che hai appena fatto qui' : ''}.`,
   adaHub: [
     'Una mano per ogni pollice. Il resto è pazienza.',
     'Chi colpisce per primo fa rumore. Chi colpisce per ultimo torna a casa.',
