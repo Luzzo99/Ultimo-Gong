@@ -108,10 +108,12 @@ jobs:
       - name: What the packages say, continued
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         continue-on-error: true
+        timeout-minutes: 1
         run: sed -n 11,20p "$RUNNER_TEMP/out/licences-notices.txt" 2> /dev/null || true
       - name: What the packages say, the end
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         continue-on-error: true
+        timeout-minutes: 1
         run: sed -n 21,30p "$RUNNER_TEMP/out/licences-notices.txt" 2> /dev/null || true
 
       - name: Unit tests, with a pretended App Store

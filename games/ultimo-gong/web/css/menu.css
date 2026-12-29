@@ -21,6 +21,13 @@ html { font-size: 10px; }
 }
 #exit { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 
+/* The heavy italic leans out of the room that its words take, on the right by a twenty-fifth of its size for an H and a sixteenth for an apostrophe, and WebKit does not count that: where a word has a
+   layer of its own, or is drawn again only where it is believed to be, the tip of its last letter stays out (the H of OATH, the first time the game is opened on an iPhone). A shadow that nobody
+   sees makes it count: it moves nothing, and has no blur to pay for. Whoever stands inside inherits it as it is measured here, so it is given to the pages, in rem, as wide as their largest word
+   needs (tests/slant.test.mjs); a button and a field inherit none, and are named too. It has no weight: a shadow that is seen goes before it. */
+:where(#ui, .wipe, #veil, #toast, .netnote, #ui :is(button, input, select, textarea)) { text-shadow: 1.1rem 0 0 #0000; }
+:where(.versus .mid small) { text-shadow: none; } /* these stand upright: with room past the edge of their slanted plate, Chrome draws the line of its border another way */
+
 /* The plate: the slanted shape under almost everything. Whoever wears it is a stacking context of his own, and its colour lies under his words. */
 .strap, .menu, .mi, .prime, .btn, .seg, .seg button, .head h2, .head .icon, .crawl b, .strip .cta, .names span, .desk, .chips button { position: relative; isolation: isolate; }
 .strap::before, .menu::before, .mi::before, .prime i, .btn::before, .seg::before, .seg button::before, .head h2::before, .head .icon::before, .crawl b::before, .strip .cta::before, .names span::before, .desk::before, .chips button::before { content: ''; position: absolute; z-index: -1; inset: 0; transform: skewX(var(--cut)); }

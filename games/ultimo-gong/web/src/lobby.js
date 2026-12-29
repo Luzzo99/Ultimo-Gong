@@ -170,5 +170,5 @@ export class Lobby {
     e.update(real, pace, this.set ? this.set.shake : 1); shift(e.cam, this.sx, this.sy); e.cam.updateMatrixWorld();
     const G = this.live.light, soft = this.live.soft; Object.assign(this.live, { smoke: undefined, pool: undefined, gate: undefined, beams: undefined, lit: undefined, gong: undefined, seat: undefined, clear: undefined, focus: undefined, boards: undefined }, S); this.live.light = blend(G, S.light, k); if (!first && soft !== undefined) this.live.soft = soft + ((S.soft ?? 0) - soft) * k;
   }
-  render() { this.stage.render(this.scene, this.eye.cam, this.t); }
+  render() { if (this.eye.cam.aspect !== this.stage.aspect) this.camera(0); this.stage.render(this.scene, this.eye.cam, this.t); } // turned between two pictures: the shape at once, the rest of the way as ever
 }

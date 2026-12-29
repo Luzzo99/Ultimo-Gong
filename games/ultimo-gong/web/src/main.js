@@ -104,6 +104,7 @@ export class App {
     this.input = new Input($('play'), (c) => this.command(c), (n) => this.heard(n)); this.input.thumbs.room = (side) => { const m = this.bout ? this.bout.match : this.gym && this.gym.spar && this.gym.spar.m; return !m || room(m, side); };
     this.ui = new Ui($('ui'), this); $('ui').addEventListener('pointerdown', () => this.walked(null));
     this.hud = new Hud($('hud'), $('top'), { pause: () => this.pause() }); this.controls(); this.meter();
+    if (window.ResizeObserver) new ResizeObserver(() => this.boxed()).observe(this.stage.canvas); // after the one of the pages (ui.js): the room that they leave to the scene is already the new one
     bar(0.45, 2); await painted();
     if (shaped(this.career.s.made)) await shapes().catch(() => {}); // his own boxer, as he was shaped
     this.cast = new Cast(this.stage); this.cast.player(this.career.player()); const opts = { sound: this.sound, set: this.set, on: (e) => this.gymEvent(e), place: this.place };
@@ -187,7 +188,7 @@ export class App {
     const w = this.world, P = this.stage.pacer; if (document.hidden || beat <= 0 || !w) { this.last = now; return; }
     this.input.roam = !!this.round && this.mode === (this.bout ? 'fight' : 'drill') && !this.sheet; this.input.nav = (this.paused || this.sheet || !this.input.on) && !this.ui.ctl; this.input.poll(Math.min(0.1, beat / 1000));
     const still = this.paused || this.mode === 'loading' || this.ads.hushed, half = !still && this.veiled && (this.odd = !this.odd); // menus over a dark sheet: half the pictures are enough
-    if (P.tick(now, !still && !half)) { if (still) { this.last = now; if (this.heat.step(now)) { this.anew = false; this.dirty = true; } if (this.dirty && this.paused) { this.dirty = false; w.render(); } } return; } // no picture on this beat: the pace stays even on a fast screen
+    if (P.tick(now, !still && !half)) { if (still) { this.last = now; if (this.heat.step(now)) { this.anew = false; this.dirty = true; } if (this.dirty && this.paused) { this.dirty = false; w.render(); } } else if (this.stage.bare) w.render(); return; } // no picture on this beat: the pace stays even on a fast screen. But if the stage has just been made anew in the same box (another density, a picture chosen in the options) what was on the glass is gone, and is drawn again
     const ms = now - this.last; this.last = now;
     const dt = Math.min(0.1, P.smooth(ms) / 1000), began = performance.now();
     if (this.pageAt) { this.page = Math.max(0, began - this.pageAt); this.pageAt = 0; } // the browser never came back to the page between two pictures: it was busy all that time
@@ -293,7 +294,20 @@ export class App {
     if (best) { this.walked(best); this.sound.ui('move'); }
   }
   walked(e) { if (this.navEl) this.navEl.classList.remove('navon'); this.navEl = e || null; if (e) { e.classList.add('navon'); try { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); } catch { /* gone */ } } const L = this.lobby; if (L && L.inside && this.world === L) L.dir.peek(e && e.closest('.home') && e.dataset.a in PAGES ? e.dataset.a : ''); }
-  resize() { this.stage.resize(); this.layout(); this.dirty = true; if (this.world && this.world === this.atlas.globe) this.atlas.look(true); if (this.gym && this.world === this.gym && this.gym.name === 'hub') this.gym.pose(); }
+  /** The canvas may have another size: the browser says so. What is made of the size is made again, the stage only where it is really another. */
+  resize() {
+    const c = this.stage.canvas; if (!(c.clientWidth || innerWidth) || !(c.clientHeight || innerHeight)) return; // no room at all for a moment, as in a window that is put away: what there is stays as it is, for when it comes back
+    if (this.stage.resize()) { this.anew = false; if (this.world) this.world.arena.shadowSize(); /* for the level of now: one that was waiting for it has nothing left to wait for */ if (this.paused && this.round) this.round.preview(); } // a fight that stands still has nobody else who frames it
+    this.layout(); this.dirty = true;
+    if (this.world && this.world === this.atlas.globe) this.atlas.look(true); if (this.gym && this.world === this.gym && this.gym.name === 'hub') this.gym.pose();
+  }
+  /** The box of the canvas is another one, and the browser may have said it before it was true, or not at all: an iPhone that is turned has the new width when it says `resize`, and gets the height later, without a word. This comes when the page is laid out and not shown yet:
+   *  nobody sees the scene with the shape of before, nor an empty glass where the picture of this beat was left out. */
+  boxed() {
+    const S = this.stage, c = S.canvas; if (this.mode === 'dead' || !c.clientWidth || !c.clientHeight) return; if (c.clientWidth !== S.w || c.clientHeight !== S.h) this.resize(); if (!this.tick) return; // still being opened: under the veil
+    this.host.look(); this.ui.look(); this.ui.cameraDraw(); // the strip of the adverts, the room for the scene, the plan of the camera: they ask the window for its size, and at the word of the browser it may not have had it yet
+    if (S.bare && this.world && this.mode !== 'loading') { this.world.render(); if (this.world === this.atlas.globe) this.atlas.place(); } // a poster covers what is being loaded; the names stay over their towns
+  }
   away() {
     if (this.friend.active) { this.friend.away(true); this.input.release(); } else if (['fight', 'intro', 'drill', 'lesson'].includes(this.mode) && !this.paused) this.pause(); // against another phone nothing stops: the server is told, and waits a little
     this.keep(); if (this.sound.ctx) this.sound.ctx.suspend().catch(() => {});
