@@ -148,7 +148,7 @@ export class Falls {
     Object.assign(m, { t: this.now(), on: m.made ? Math.floor((t - this.shown[m.kind]) / SEC) : 0, late: m.made && (late || still), still, flat: this.flat, ok: this.held(), pic }); this.shelf.now(this.id, { ...m });
   }
   /** A computer that has slept with the game open (its last mark is minutes old, and there is one every five seconds) comes back from somewhere else too. */
-  slept() { if (this.now() - this.m.t > 2 * MIN) { this.front = this.clock(); this.opened = false; } }
+  slept() { if (this.now() - this.m.t > 2 * MIN) { this.front = this.frame = this.clock(); this.opened = false; } }
   /** This visit has held for as long as it takes, and has not been counted yet. */
   held() { return this.step > 0 && !this.proved && proves(this.load().kind, this.secs); }
   /** It goes away as it should: hidden, closed, opened again by the game itself, or stopped by a mistake of ours (well: false, and then this page leaves no more marks: it only waits to be opened again). The goodbye is said twice, because each of the two places has its own way of losing it: this one when the browser is killed, the other when the page is closed at once. */

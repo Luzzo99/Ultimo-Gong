@@ -108,6 +108,7 @@ test('two windows with the game in them: the card goes in both, and it is one fa
 test('a computer that has slept with the game open: the card has gone meanwhile, and nobody has fallen', async () => {
   for (const first of [false, true]) { const B = browser(), F = await B.play(); F.on('fight', 30); B.at += 9 * HOUR; if (first) { F.write(); B.at += SEC; } assert.equal(F.card(), false, first ? 'its mark had come before' : 'at once'); F.bye(false); assert.equal((await B.open()).step, 0); }
   { const b = browser(), f = await b.play(); f.on('fight', 30); b.at += 9 * HOUR; f.write(); b.at += 4 * SEC; assert.equal(f.card(), true, 'four seconds after that somebody is playing'); }
+  { const b = browser({ ios: true }); for (let i = 0; i < 4; i++) { const f = await b.play(); f.play('menu', 30); b.at += 9 * HOUR; f.write(); f.die(); b.at += HOUR; } assert.deepEqual([(await b.open()).step, b.kept().doubt], [0, null], 'switched off as soon as it had woken up, every morning: its pictures had not stood still, it had slept'); }
   { const b = browser(), f = await b.play(); f.on('fight', 30); b.at += 40 * SEC; assert.equal(f.card(), true, 'nothing has moved for forty seconds, and then the card goes: that is a freeze'); }
 });
 test('who never says goodbye, and goes on playing: what has held gives the picture back all the same', async () => {

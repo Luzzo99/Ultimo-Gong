@@ -223,6 +223,8 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
     un tocco riporta sul ring: con la stessa vita e lo stesso tempo se si era fermata l'immagine, dall'ultimo gong o atterramento se era sparita la pagina intera. Se succede due volte di
     seguito passa alla **Minima**, una grafica nuova sotto la Leggera che si sceglie anche a mano: in un incontro metà del lavoro e meno di un terzo della memoria. Se si blocca anche con
     quella non riparte all'infinito: lo dice. Dopo tre visite senza problemi restituisce un passo.
+  - Una chiusura non è un blocco. Dove un browser può chiudere la pagina senza avvisarla (su iPhone, su un computer, dentro un'altra app, o mentre un incontro si carica) la prima volta non succede niente, e si
+    guarda se capita di nuovo. Il rovescio: su un iPhone, se il gioco si pianta e sei tu a buttarlo via, la prima volta non se ne accorge. La Minima si può sempre scegliere a mano.
   - Chi non si è mai bloccato non vede nessuna differenza, e il gioco si apre nello stesso tempo di prima. Con la Minima si apre in due terzi del tempo (8,7 secondi contro 13,0, su un
     computer senza scheda grafica). Un telefono Android che dice di avere 2 GB di memoria o meno parte già leggero.
   - Le due app dicono alla pagina se quella di prima è sparita davanti a qualcuno. Il ricordo dei blocchi resta sul telefono e non viene mandato a nessuno: lo dice anche l'informativa,

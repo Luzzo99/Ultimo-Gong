@@ -353,7 +353,7 @@ Dopo un blocco la pagina principale lo dice, una volta: «L’ultima volta il gi
 lasciato a metà, «Riprendi l’incontro»: un tocco e si torna sul ring, in pausa. Quando si è fermata l'immagine, con la stessa vita, lo stesso tempo e lo stesso conto. Quando è
 sparita la pagina intera, dall'ultimo gong o dall'ultimo atterramento: il gioco non ha avuto il tempo di scrivere altro, e quello che è venuto dopo si rigioca. Se c'è altro da dire, aspetta la volta dopo.
 Le parole sull'immagine ferma si leggono di solito su uno schermo nero: insieme alla scheda grafica il browser toglie anche l'ultima immagine (visto in Chrome e nel motore di Safari).
-Contro un amico non si ferma e non si aspetta niente: la pagina si riapre subito, perché il server concede dieci secondi per farsi risentire e venti in tutto.
+Contro un amico non si ferma e non si aspetta niente, nemmeno con la Minima: la pagina si riapre subito, perché il server concede dieci secondi per farsi risentire e venti in tutto.
 
 ### I tre passi, e quando si torna indietro
 
@@ -364,7 +364,8 @@ Contro un amico non si ferma e non si aspetta niente: la pagina si riapre subito
 | 3 | **Minima** | Si è bloccato al livello 1, oppure due volte di seguito, a qualunque livello |
 
 - **La grafica torna piena da sola.** Tre visite finite bene, ognuna con almeno tre minuti di gioco nella scena che si era bloccata (sul mappamondo e all'apertura contano i minuti in tutto), e un passo
-  viene restituito, in prova. Se si blocca di nuovo proprio lì, quel passo resta chiuso fino alla prossima versione del gioco: potremmo aver corretto la causa.
+  viene restituito, in prova. Se si blocca di nuovo proprio lì, quel passo resta chiuso fino alla prossima versione del gioco: potremmo aver corretto la causa. La riga in Impostazioni lo dice, e non
+  promette che torni piena. Vale anche per chi non chiude mai il gioco come si deve: i tre minuti contano appena passati.
 - **Chi sceglie comanda.** Toccare la qualità in Impostazioni riporta tutto a zero. «Alta» resta scritta anche dopo un blocco, e una riga sotto dice perché quello che si vede è più leggero.
 - **Chi non si è mai bloccato non vede niente di tutto questo**, e la sua immagine non cambia di un punto.
 
@@ -431,19 +432,29 @@ Chi sceglie la Minima a mano, o la lascia, vede subito le ombre, i bordi e i pun
 
 ### Che cosa resta sul telefono
 
-Il passo, gli ultimi blocchi e il segno delle pagine aperte. Non sono nella carriera, perché la carriera viaggia e il telefono no, e **non vengono mandati a nessuno**. Stanno in due posti del browser,
+Il passo, gli ultimi blocchi e il segno delle pagine aperte (con scritto anche se la batteria era quasi finita). Non sono nella carriera, perché la carriera viaggia e il telefono no, e **non vengono mandati a nessuno**. Stanno in due posti del browser,
 e il motivo è misurato: Chrome scrive su disco quello che una pagina salva solo dopo un po', e se il browser intero viene chiuso di colpo otto secondi dopo non c'è ancora. Il secondo posto scrive subito.
 Se il segno di ogni cinque secondi stesse insieme alla carriera, sarebbe la carriera a non arrivare sul disco: provato, quella scritta 19 secondi prima non c'era. Dove il telefono non lascia salvare niente,
 il gioco non ricorda blocchi e disegna come sempre. Se il browser non risponde, l'apertura aspetta al massimo un secondo e sette decimi, e poi va avanti.
 
 ### Come è stato provato
 
-In Chromium, 390 × 844, facendo bloccare il gioco apposta: la scheda grafica tolta nel menu, in un incontro, durante il conto e dietro un'altra app, restituita subito o mai; la pagina fatta cadere in
-un incontro, nel menu, mentre l'incontro si preparava e due volte prima del titolo. Ogni volta è ripartito più leggero, l'ha detto una volta sola, e «Riprendi l’incontro» ha riportato lo stesso
-incontro, confrontato cifra per cifra dove si era fermata l'immagine. Poi le chiusure che non sono blocchi: ricaricata, chiusa, un altro indirizzo, un'ora in secondo piano, un'altra app sopra.
-L'immagine non è cambiata di un punto. La Minima, scelta a mano, è stata guardata in ogni luogo del gioco, comprese tutte le 15 arene e le 7 palestre; dopo un blocco, in un luogo di ogni tipo. Nel
-motore di Safari su Linux le stesse cose in sette storie più corte; in tre finge di essere un iPhone, anche di quelli che tolgono l'immagine dietro un'altra app due volte in un minuto. Otto guasti
-messi apposta nel gioco sono stati visti tutti.
+In Chromium, 390 × 844, facendo bloccare il gioco apposta: la scheda grafica tolta nel menu, in un incontro, durante il conto, un attimo prima del titolo e dietro un'altra app, restituita subito o mai; la
+pagina fatta cadere in un incontro, nel menu, mentre l'incontro si preparava e due volte prima del titolo. Ogni volta è ripartito più leggero, l'ha detto una volta sola, e «Riprendi l’incontro» ha
+riportato lo stesso incontro, confrontato cifra per cifra dove si era fermata l'immagine. La Minima, scelta a mano, è stata guardata in ogni luogo del gioco, comprese tutte le 15 arene e le 7 palestre;
+dopo un blocco, in un luogo di ogni tipo.
+
+Poi le chiusure che non sono blocchi, e lì l'immagine non deve cambiare di un punto: ricaricata, chiusa, un altro indirizzo, un'ora in secondo piano, un'altra app sopra, una scheda chiusa mentre la pagina è
+ferma a caricare, un iPhone che la butta via mentre l'incontro si prepara, un computer dove si chiude il browser intero con il gioco davanti, tre volte di seguito.
+
+Il gioco è stato poi riletto da capo cercando due cose: **falsi allarmi e blocchi che passano**. Se ne sono trovati di tutti e due i tipi, e sono stati corretti; ognuno ha adesso la sua prova. I falsi allarmi: un
+computer dove si chiudeva il browser intero passava alla Minima in due volte; un iPhone buttato via durante un caricamento era contato subito; due finestre con il gioco facevano due blocchi di uno; un
+computer appena risvegliato sembrava fermo. I blocchi che passavano: con la Minima, se l'immagine si perdeva un attimo prima del titolo restava una figura ferma, senza una parola. La scheda grafica è
+stata tolta anche in 20 momenti diversi del gioco (dall'angolo alla mappa, dalla corsa al negozio), e il programma che disegna è stato ucciso davvero cinque volte di seguito: niente è andato perso e
+non riparte mai all'infinito.
+
+Nel motore di Safari su Linux le stesse cose, più corte: in parte delle storie finge di essere un iPhone, anche di quelli che tolgono l'immagine dietro un'altra app due volte in un minuto. I guasti messi
+apposta nelle regole, uno alla volta, sono stati visti tutti.
 
 Contro un amico: dopo un blocco la pagina si riapre subito, e in un secondo al massimo il server sa che è tornato. Rimontare il ring costa lo stesso lavoro di una pagina ricaricata
 a mano, e lo stesso tempo: 15 secondi su questo computer quando è tranquillo, dentro i 20 che il server concede. Con altri lavori in corso ne sono serviti da 18 a 31, e allora non
