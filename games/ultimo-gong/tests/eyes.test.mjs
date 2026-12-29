@@ -263,6 +263,8 @@ test('pages that are opened seldom, lying down: the last one of a career, his bo
     const hd = ['.tally .hd', '.result.vs7 .tally .hd'], table = Math.min(0.48 * (W - 2 * edge), rem(44)) - 2 * pad(W, H, ['.tally'], 1) - 2 * (of(W, H, ['.vs7 .tally'], 'column-gap') ? p(['.vs7 .tally'], 'column-gap') : rem(1.8)) - rem(4) - Math.max(...['Colpi', 'Schivate', 'lunga', 'Atterramenti'].map(thin)) * size(W, H, ['.tally', 'body']); assert.ok(text('Montecastellano') * size(W, H, hd) <= table + 1, `a friend over his numbers, ${at}: ${table.toFixed(0)}`);
     assert.equal(of(W, H, ['.rw small', '.train .rw small', '.book .rw small'], 'overflow'), 'visible', 'the last number of a line of the notebook goes on a new line: it was «Potenza +…»');
   }
+  // On a tablet a letter is larger than the margin of the page, and a margin told in letters began outside the glass.
+  for (const [W, H] of glasses(LYING, TABLETS)) if (W > H) for (const who of ['.me .nums', '.life .nums']) { const x = px(of(W, H, [who], 'margin-left'), W, H); assert.ok(x > -0.5, `the first box of ${who}, ${W} by ${H}, begins at ${x.toFixed(1)}`); }
 });
 /** A phone that lies on its side with the bar of a browser above the page: iPhones in Safari, and the lowest that Chrome leaves on Android with its own bar and the one of the phone. */
 const BARS = [[568, 232], [568, 256], [640, 280], [640, 304], [667, 331], [740, 304, 28], [760, 280], [780, 280, 28], [812, 331, 44], [844, 342, 47], [852, 345, 59], [932, 382, 59]];
