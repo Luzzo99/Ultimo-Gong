@@ -14,13 +14,15 @@ const SEC = 1000, MIN = 60 * SEC, DAY = 1440 * MIN, MOST = 5, KINDS = ['start', 
 const under = (pic) => (pic >= 2 ? 1 : pic === 1 ? 2 : STEPS);
 const int = (x, a, b, d) => (Number.isInteger(x) && x >= a && x <= b ? x : d), day = (x) => (Number.isFinite(x) && x > 0 ? x : 0), closed = (o) => (o && int(o.s, 0, STEPS, -1) >= 0 && typeof o.v === 'string' ? { s: o.s, v: o.v } : null);
 /** step: how much lighter it draws now, was: before the last fall; kind, at: where and when that was; seen: the title has been on the screen since; say: he has not been told yet; end: it was the least picture that fell; good: the visits that have held since; gave: the last step given back, and with which
- *  version of the game; shut: the one that has fallen again after that; low: 1 or 2, a phone that began with little memory; doubt: the last ends that may have been a fall and may not (see how): in which kind of scene, and how many in a row (n); falls, mute: for the report, the falls and the times it was closed without a goodbye; n: how many times it has been
+ *  version of the game; shut: the one that has fallen again after that; low: 1 or 2, a phone that began with little memory; doubt: the ends that may have been a fall and may not (see how), how many in a row for each kind of scene; falls, mute: for the report, the falls and the times it was closed without a goodbye; n: how many times it has been
  *  written; byes: the last pages that have said goodbye. */
-const NEW = { n: 0, step: 0, was: 0, kind: '', at: 0, seen: true, say: false, end: false, good: 0, gave: null, shut: null, low: 0, doubt: null, falls: [], mute: [], byes: [] };
+const NEW = { n: 0, step: 0, was: 0, kind: '', at: 0, seen: true, say: false, end: false, good: 0, gave: null, shut: null, low: 0, doubt: {}, falls: [], mute: [], byes: [] };
+/** The ends in doubt without the kinds of scene that have held since. */
+const but = (doubt, held) => Object.fromEntries(Object.entries(doubt).filter(([k]) => !held(k)));
 /** What was kept, put right: whatever is there, it comes out as something that can be used, and rubbish is no fall. */
 export function mend(raw) {
-  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}, d = r.doubt, list = (a, f, n) => (Array.isArray(a) ? a.filter((x) => x && day(x.at) && KINDS.includes(x.kind) && f(x)).slice(-n) : []), step = int(r.step, 0, STEPS, 0);
-  return { n: int(r.n, 0, 1e9, 0), step, was: Math.min(step, int(r.was, 0, STEPS, 0)), kind: KINDS.includes(r.kind) ? r.kind : '', at: day(r.at), seen: r.seen !== false, say: r.say === true && step > 0, end: r.end === true && step === STEPS, good: int(r.good, 0, 99, 0), gave: closed(r.gave), shut: closed(r.shut), low: int(r.low, 0, 2, 0), doubt: KINDS.includes(d?.kind) ? { kind: d.kind, n: int(d.n, 1, 9, 1) } : null,
+  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}, d = r.doubt || {}, list = (a, f, n) => (Array.isArray(a) ? a.filter((x) => x && day(x.at) && KINDS.includes(x.kind) && f(x)).slice(-n) : []), step = int(r.step, 0, STEPS, 0);
+  return { n: int(r.n, 0, 1e9, 0), step, was: Math.min(step, int(r.was, 0, STEPS, 0)), kind: KINDS.includes(r.kind) ? r.kind : '', at: day(r.at), seen: r.seen !== false, say: r.say === true && step > 0, end: r.end === true && step === STEPS, good: int(r.good, 0, 99, 0), gave: closed(r.gave), shut: closed(r.shut), low: int(r.low, 0, 2, 0), doubt: Object.fromEntries(KINDS.map((k) => [k, int(d[k], 1, 99, 0)]).filter(([, n]) => n)),
     falls: list(r.falls, (x) => WHY.includes(x.why) && int(x.pic, LEAST, 3, 9) < 9, MOST), mute: list(r.mute, () => true, 3), byes: Array.isArray(r.byes) ? r.byes.filter((x) => typeof x === 'string').slice(-4) : [] };
 }
 /** A mark put right, or null: t: when it was last written; kind, made: the scene, and whether it was on the screen or still being put together; on: for how many seconds; late: the last pictures took more than twice their time, or none came; still: none has come for four seconds; far: the window was no longer under his fingers; flat: the battery was nearly empty; ok: this visit had held for as long as it
@@ -37,11 +39,11 @@ export function how(m, { at, same = false, deaf = false }) {
   return deaf ? [m.kind === 'fight' || !m.made || m.still ? why : '', false] : [why || 'gone', why !== 'making'];
 }
 /** Whether an end that may have been a fall was one: it was if this phone has fallen already in the same kind of scene, and if it is the second of them in a row, before that kind of scene has held. While the game is being opened, where it may be thrown away unheard, it is the third: the network keeps one waiting there too, and who is tired of it leaves. */
-export const proved = (s, m, deaf) => (m.kind === 'start' ? !s.seen : s.step > 0 && s.kind === m.kind) || (s.doubt?.kind === m.kind && s.doubt.n + 1 >= (m.kind === 'start' && deaf ? 3 : 2));
+export const proved = (s, m, deaf) => (m.kind === 'start' ? !s.seen : s.step > 0 && s.kind === m.kind) || (s.doubt[m.kind] || 0) + 1 >= (m.kind === 'start' && deaf ? 3 : 2);
 /** After a fall. f: when (at), in which kind of scene, with which picture (pic, none if nobody knows) and step, and why. One step lighter than what was being drawn, and never heavier than before; twice in ten minutes, or again before the title has been seen (after a fall, or after an end that may have been one), and it is the least picture at once. */
 export function fall(s, f, version) {
-  const had = f.step ?? s.step, pic = f.pic ?? [2, 1, 0, LEAST][had], gap = f.at - s.at, twice = (s.at > 0 && ((gap >= 0 && gap <= 10 * MIN) || !s.seen)) || (f.kind === 'start' && s.doubt?.kind === 'start'), again = s.gave && s.gave.v === version && s.gave.s === had;
-  return { ...s, step: twice ? STEPS : Math.max(had, under(pic)), was: had, kind: f.kind, at: f.at, seen: false, say: true, end: pic === LEAST, good: 0, doubt: null, gave: null, shut: again ? s.gave : s.shut, falls: [...s.falls, { at: f.at, kind: f.kind, pic, why: f.why }].slice(-MOST) };
+  const had = f.step ?? s.step, pic = f.pic ?? [2, 1, 0, LEAST][had], gap = f.at - s.at, twice = (s.at > 0 && ((gap >= 0 && gap <= 10 * MIN) || !s.seen)) || (f.kind === 'start' && s.doubt.start > 0), again = s.gave && s.gave.v === version && s.gave.s === had;
+  return { ...s, step: twice ? STEPS : Math.max(had, under(pic)), was: had, kind: f.kind, at: f.at, seen: false, say: true, end: pic === LEAST, good: 0, doubt: but(s.doubt, (k) => k === f.kind), gave: null, shut: again ? s.gave : s.shut, falls: [...s.falls, { at: f.at, kind: f.kind, pic, why: f.why }].slice(-MOST) };
 }
 /** Whether a visit that ended well proves something: three minutes in the kind of scene that had fallen. Nobody stays so long at the title or on the map: there it is enough to have been in it, with three minutes in all. secs: for how long each kind of scene has moved. */
 export const proves = (kind, secs) => { const all = Object.values(secs).reduce((a, b) => a + b, 0); return kind === 'fight' || kind === 'gym' ? (secs[kind] || 0) >= 180 : all >= 180 && (kind === 'start' || (secs[kind] || 0) > 0); };
@@ -122,8 +124,8 @@ export class Falls {
     const m = last?.m, [why, sure] = said ? ['app', true] : m ? how(m, { at: now - this.clock(), same: last.same, deaf: this.deaf }) : ['', true];
     this.put((s) => {
       if (why === 'app' && !m && s.at && now >= s.at && now - s.at < 20 * SEC) return s; // the card had gone first, and that has been written already: one fall, not two
-      if (why && (sure || proved(s, m, this.deaf))) return fall(s, { at: m?.t ?? now, kind: m?.kind || 'start', pic: m?.pic, step: m?.step, why }, this.version); if (!m) return giveBack(s, this.version); const d = s.doubt?.kind === m.kind ? s.doubt : null;
-      return giveBack({ ...s, good: s.good + (m.ok && !why ? 1 : 0), doubt: why ? { kind: m.kind, n: (d?.n || 0) + 1 } : d && m.on >= HOLDS ? null : s.doubt, mute: [...s.mute, { at: m.t, kind: m.kind }].slice(-3) }, this.version);
+      if (why && (sure || proved(s, m, this.deaf))) return fall(s, { at: m?.t ?? now, kind: m?.kind || 'start', pic: m?.pic, step: m?.step, why }, this.version); if (!m) return giveBack(s, this.version);
+      return giveBack({ ...s, good: s.good + (m.ok && !why ? 1 : 0), doubt: why ? { ...s.doubt, [m.kind]: (s.doubt[m.kind] || 0) + 1 } : m.on >= HOLDS ? but(s.doubt, (k) => k === m.kind) : s.doubt, mute: [...s.mute, { at: m.t, kind: m.kind }].slice(-3) }, this.version);
     }, deep);
     this.step = this.s.step; return this;
   }
@@ -155,14 +157,14 @@ export class Falls {
   bye(well = true) {
     if (!well) this.done = true; if (!this.up) return; this.up = false; this.left = this.clock(); clearInterval(this.beat); this.shelf.now(this.id, null); this.free?.(); this.free = null;
     const good = well && this.held(); if (good) this.proved = true;
-    this.put((s) => ({ ...s, good: s.good + (good ? 1 : 0), doubt: s.doubt && (this.secs[s.doubt.kind] || 0) >= (s.doubt.kind === 'map' ? 5 : HOLDS) ? null : s.doubt, byes: [...s.byes.filter((x) => !x.startsWith(this.id)), `${this.id}:${this.turn}`].slice(-4) }));
+    this.put((s) => ({ ...s, good: s.good + (good ? 1 : 0), doubt: but(s.doubt, (k) => (this.secs[k] || 0) >= (k === 'map' ? 5 : HOLDS)), byes: [...s.byes.filter((x) => !x.startsWith(this.id)), `${this.id}:${this.turn}`].slice(-4) }));
   }
   /** Something else is over the page, or its window is no longer under his fingers: from here he may leave without a word. */
   aside(on) { if (!this.up || this.m.far === on) return; this.m.far = on; if (!on) { this.front = this.clock(); this.opened = false; } this.write(); }
   /** A kind of scene is being put together, or is on the screen. One that was there already and comes back is not a new one: only what has just been put together may be too much. */
   scene(kind, made) { const m = this.m; if (!m || (m.kind === kind && m.made === made)) return; if (made) { this.frame = this.clock(); if (!m.made || !(kind in this.shown)) this.shown[kind] = this.frame; } Object.assign(m, { kind, made }); this.write(); }
   /** The title is on the screen: whatever may have gone wrong while the game was being opened has not, this time. */
-  title() { this.scene('menu', true); const early = (s) => s.doubt?.kind === 'start'; if (!this.s.seen || early(this.s)) this.put((s) => ({ ...s, seen: true, doubt: early(s) ? null : s.doubt })); }
+  title() { this.scene('menu', true); if (!this.s.seen || this.s.doubt.start) this.put((s) => ({ ...s, seen: true, doubt: but(s.doubt, (k) => k === 'start') })); }
   /** The browser asks for a picture; ms: a scene that moves has been drawn, so long after the one before. */
   tick(ms = 0) { this.frame = this.clock(); if (ms && this.m) this.secs[this.m.kind] = (this.secs[this.m.kind] || 0) + Math.min(ms, 250) / SEC; }
 
