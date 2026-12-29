@@ -32,8 +32,8 @@ export function said(order, { moves = Object.keys(MOVES), finish = null, sec = 3
 }
 /** An event of the ring, as the ring tells it to the game: [second, text of the act]. */
 const tell = (e, t = 0) => [t, `g.fightEvent(${JSON.stringify(e)});`], only = (l, ...which) => l.filter(([, e]) => which.includes(e.ev)).map(([t, e]) => tell(e, t)), blow = (type, side, ...which) => only(said((m) => m.punch(type, side)), ...(which.length ? which : ['hit']));
-/** A special move, from the order to where it lands: all that is heard of it, its call too. */
-const move = (id) => only(said((m, p) => { const M = MOVES[id]; p.grit = 90; if (M.blows) { p.run = 1.2; p.runEnd = M.ends[0]; } else { p.counter = 0.6; p.counterK = 1; p.after = M.after[0]; p.loaded = 'LR'; } m.special(); }, { moves: [id] }), 'punch', 'hit');
+/** A special move, from the order to where it lands: all that is heard of it, its call too. He throws it as in a fight, in the opening that a dodge which suits it has left (ready): it lands an eighth sooner, and its call makes haste. */
+const move = (id) => only(said((m, p) => { const M = MOVES[id]; p.grit = 90; if (M.blows) { p.run = 1.2; p.runEnd = M.ends[0]; } else m.ready(p, 0.6, 1, M.after[0], 1); m.special(); }, { moves: [id] }), 'punch', 'hit');
 /** The punch that he throws when his grit is full and he has learned no finishing move, pressed again at the right moment. */
 const signature = () => only(said((m, p) => { p.grit = 100; m.special(); }, { moves: [] }), 'special', 'hit').concat([tell({ ev: 'tapped', who: 'p', quality: 1 }, 0.8)]).sort((a, b) => a[0] - b[0]);
 /** The end of a fight, with nobody who writes it in the career. */
@@ -58,7 +58,7 @@ const FAST = "const D = g.gym.game; if (!D || D.lamp !== 'green' || D.t < (g.__h
 const KINDS = { straight: 'Diretto speciale', hook: 'Gancio speciale', upper: 'Montante speciale', body: 'Colpo speciale al corpo', blows: 'Serie speciale' };
 /** One card for each family of the special moves, as the game knows them: its first one, the call and the blow. */
 const families = () => { const seen = new Map(); for (const id of Object.keys(MOVES)) if (!seen.has(familyOf(id))) seen.set(familyOf(id), id); return Object.keys(KINDS).filter((k) => seen.has(k)).map((k) => { const id = seen.get(k), n = MOVES[id].blows?.length; return { say: KINDS[k], when: `${T.moves[id].name}: prima il suono che avvisa, poi ${n ? 'i colpi' : 'il colpo'}`, on: 'ring', act: move(id) }; }); };
-const song = (name, heat, step, say, when, sec = 7.5) => ({ say, when, song: name, heat, step, sec }), RING = 0.74, zone = (id) => ZONES.find((z) => z.id === id), hall = (id) => STOPS.find((s) => s.song === id); // RING: how warm the music is in the last round, with a good series
+const song = (name, heat, step, say, when, sec = 7) => ({ say, when, song: name, heat, step, sec }), RING = 0.74, zone = (id) => ZONES.find((z) => z.id === id), hall = (id) => STOPS.find((s) => s.song === id); // RING: how warm the music is in the last round, with a good series
 /** A finishing move with sounds of its own (bout.js), in the ring and with the world that moves. */
 const finisher = (id, hears) => ({ say: `${T.finishers[id].name}, la mossa finale`, when: 'una di quelle che si comprano', sec: 6.5, hears, shot: { fight: 'bullone', ring: { round: 2, time: 40, p: 0.8, f: 0.2, grit: 100 }, save: { finish: id, eco: { ...CAREER.eco, learnt: [...(CAREER.eco.learnt || []), id] } }, acts: [[-LEAD, 'g.sound.alone = true; g.sound.audience(0);'], [0, 'm.f.stun = 1.4; m.special();']] } });
 
@@ -99,7 +99,7 @@ export const CHAPTERS = [
   ]],
   ['Le mosse speciali', [
     ...families(),
-    { say: T.special, when: 'il colpo della grinta piena, il più forte di tutti', on: 'ring', act: signature(), sec: 5 },
+    { say: T.special, when: 'il grande colpo, quando la grinta è piena', on: 'ring', act: signature(), sec: 5 },
   ]],
   ['Il pubblico', [
     { say: 'Il brusio della gente', when: 'sempre, durante l’incontro', on: 'ring', act: [[0, 'g.sound.audience(1);'], [2.5, 'g.sound.audience(0);']], lets: ['c_murmur'], live: 4, sec: 4.5, long: 2.5, hears: ['c_murmur'] },
@@ -127,7 +127,7 @@ export const CHAPTERS = [
     { say: 'Le monete', when: 'quando compri, o ricevi un premio', on: 'hall', act: play("'coins'") },
   ]],
   ['La musica', [
-    song('lobby', 0.4, 576, 'La musica del menu', 'nella sala, quando apri il gioco', 8),
+    song('lobby', 0.4, 552, 'La musica del menu', 'nella sala, quando suonano tutti gli strumenti', 9), // what climbs to the gong, and then all of them
   ]],
   ['Un incontro intero', [
     { say: 'Un incontro vero', when: 'dieci secondi con tutto insieme: qui si sente che cosa copre il resto', sec: 10, hears: ['c_murmur', 'bell', 'whoosh'], shot: { night: 'tamburo', then: 'await window.__run(0.5); g.bout.skip();', until: "() => { const B = window.gong.bout; return B.mode === 'intro' && B.t > B.show.ready + 0.6; }", every: BOXER, acts: [[-LEAD, "g.sound.setVolume('music', g.opt.music); m.f.hp = m.f.max * 0.35; m.p.grit = 60;"]] } }, // the bell is three tenths after its beginning
@@ -136,6 +136,7 @@ export const CHAPTERS = [
 /** What does not fit in three minutes. */
 export const REST = [
   ['La musica', [
+    song('lobby', 0.2, 0, 'I primi secondi di musica', 'quando apri il gioco: il gong, una campana, un cuore'),
     song('entrance', 0.6, 120, 'L’ingresso sul ring', 'nelle serate più importanti'),
     song('palestra', 0.75, 48, 'La musica della palestra', 'mentre ti alleni'),
     song('menu', 0.3, 0, 'La musica della mappa', 'mentre guardi il mondo e scegli dove andare'),
@@ -146,7 +147,7 @@ export const REST = [
     ...['miniera', 'casino', 'arsenale'].map((id) => song(id, RING, 96, hall(id).name, `l’incontro di ${hall(id).city}`)),
   ]],
   ['Gli altri suoni', [
-    finisher('carillon', ['power', 'key', 'tine']), finisher('saracinesca', ['power', 'shutter', 'slam']),
+    finisher('carillon', ['power', 'call_upper', 'key', 'tine']), finisher('saracinesca', ['power', 'call_hook', 'shutter', 'slam']),
     { say: 'Mossa speciale pronta', when: 'quando compare il suo pulsante', on: 'ring', act: deed('move', Object.keys(MOVES)[0]) },
     { say: 'Mossa finale pronta', when: 'quando puoi chiudere l’incontro', on: 'ring', act: deed('finish', 'carillon') },
     { say: 'Il colpo firma dell’avversario', when: 'poco prima che lo lanci', on: 'ring', act: [tell({ ev: 'signature', name: '', tip: '' })], sec: 7 },
@@ -236,7 +237,7 @@ export const looks = (c) => Math.max(1, Math.min(WAVE.looks, Math.ceil(c.long * 
 const dots = (x) => `${x / CUTS.tall.scale}px`;
 const LOOK = `html, body { background: #060403 !important; } main { position: absolute; inset: 0; padding: 4.6rem 2.72rem 0; overflow: hidden; background: radial-gradient(130% 62% at 12% 0%, #2b1b0d 0%, #0e0906 52%, #060403 100%); }
   h2 { position: relative; isolation: isolate; display: inline-block; margin-left: -2.72rem; padding: .5rem 2.4rem .8rem 2.72rem; font: 400 2.8rem/1 var(--disp); text-transform: uppercase; color: var(--ink); } h2::before { content: ''; position: absolute; z-index: -1; inset: 0 0 0 -4rem; background: var(--gilt); transform: skewX(var(--cut)); transform-origin: 0 100%; }
-  .n { margin: 4.4rem 0 0 -.4rem; display: flex; align-items: flex-end; gap: 1.8rem; } .n b { font: 400 21rem/.76 var(--disp); color: var(--gold); letter-spacing: -.02em; } .n span { font: 700 2.6rem/1 var(--txt); color: var(--dim); padding-bottom: .2rem; }
+  .n { margin: 4.4rem 0 0 -.4rem; display: flex; align-items: flex-end; gap: 1.8rem; } .n b { font: 400 21rem/.76 var(--disp); color: var(--gold); letter-spacing: .015em; } .n span { font: 700 2.6rem/1 var(--txt); color: var(--dim); padding-bottom: .2rem; }
   h1 { margin-top: 3.2rem; font: 400 5rem/1 var(--disp); text-transform: uppercase; text-wrap: balance; color: var(--paper); } .when { margin-top: 1.2rem; font: 500 2.9rem/1.16 var(--txt); color: var(--dim); text-wrap: balance; }
   .wave { position: absolute; left: ${dots(WAVE.x)}; top: ${dots(WAVE.y)}; height: ${dots(WAVE.h)}; display: flex; align-items: center; } .wave i { flex: none; width: ${dots(WAVE.step - 4)}; margin-right: ${dots(4)}; height: calc(${dots(8)} + var(--h) * ${dots(WAVE.h - 8)}); background: #5b4520; } .on .wave i { background: var(--hi); }
   main.talk { display: flex; flex-direction: column; justify-content: center; gap: 2.8rem; padding: 0 3rem 3rem; } main.talk h1 { font-size: 7.2rem; line-height: .96; color: var(--gold); margin: 0; text-wrap: wrap; } main.talk p { font: 500 3.7rem/1.2 var(--txt); color: var(--paper); text-wrap: pretty; }`;
