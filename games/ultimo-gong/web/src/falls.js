@@ -25,7 +25,7 @@ export function mend(raw) {
   return { n: int(r.n, 0, 1e9, 0), step, was: Math.min(step, int(r.was, 0, STEPS, 0)), kind: KINDS.includes(r.kind) ? r.kind : '', at: day(r.at), seen: r.seen !== false, say: r.say === true && step > 0, end: r.end === true && step === STEPS, good: int(r.good, 0, 99, 0), gave: closed(r.gave), shut: closed(r.shut), low: int(r.low, 0, 2, 0), doubt: Object.fromEntries(KINDS.map((k) => [k, int(d[k], 1, 99, 0)]).filter(([, n]) => n)),
     falls: list(r.falls, (x) => WHY.includes(x.why) && int(x.pic, LEAST, 3, 9) < 9, MOST), mute: list(r.mute, () => true, 3), byes: Array.isArray(r.byes) ? r.byes.filter((x) => typeof x === 'string').slice(-4) : [] };
 }
-/** A mark put right, or null: t: when it was last written; kind, made: the scene, and whether it was on the screen or still being put together; fresh: not even that, or only its first pictures were there (tick); on: for how many seconds; late: the last pictures took more than twice their time, or none came; still: none has come for four seconds; left: he has gone away from a picture that stood still (see hung); far: the window was no longer under his fingers; flat: the battery was nearly empty; ok: this visit had held for as long as it
+/** A mark put right, or null: t: when it was last written; kind, made: the scene, and whether it was on the screen or still being put together; fresh: not even that, or only its first pictures were there (tick); on: for how many seconds; late: the last pictures took more than twice their time, or none came; still: everything has stood still for too long (stood); left: he has gone away from a picture that stood still (see hung); far: the window was no longer under his fingers; flat: the battery was nearly empty; ok: this visit had held for as long as it
  *  takes to have a step back; pic, step: what was being drawn; turn: which time it was in front, a goodbye is worth only for its own. */
 const mark = (m) => (m && day(m.t) && KINDS.includes(m.kind) ? { t: m.t, kind: m.kind, made: m.made === true, fresh: m.fresh === true, on: Number.isFinite(m.on) ? m.on : 0, late: m.late === true, still: m.still === true, left: m.left === true, far: m.far === true, flat: m.flat === true, ok: m.ok === true, pic: int(m.pic, LEAST, 3, 2), step: int(m.step, 0, STEPS, 0), turn: int(m.turn, 0, 1e9, 0) } : null);
 
@@ -73,6 +73,9 @@ export const little = (gb) => (gb > 0 && gb <= 1 ? 1 : gb > 0 && gb <= 2 ? 2 : 0
 /** Where the game may be closed without the page hearing it: every browser of an iPhone or an iPad; a computer, when the whole browser is closed or the computer is switched off with the game in front (seen in Chrome); and a page that another app shows inside itself (who follows a link in Instagram or in Facebook). A browser of
  *  Android puts the page away before it goes, and so does our own app there. */
 export const deaf = (ua = globalThis.navigator?.userAgent || '', app = !!globalThis.__oathHost) => !/Android/.test(ua) || (!app && /; wv\)/.test(ua));
+/** Whether this tab is here because the browser itself has been started again and has opened it once more: a computer, «restart to update», with the game in front. Its goodbye may be lost, it knows its name from before and is back within seconds, and yet nothing has fallen. Chrome calls such a page «back_forward», and «reload» a tab that
+ *  has fallen (tried). The browsers made by Apple may well call both the same, and there it is not asked; nor on Android, where nobody closes a browser that he is looking at. type: how this page has been opened, in the words of the browser. */
+export const anew = (type = globalThis.performance?.getEntriesByType?.('navigation')[0]?.type, ua = globalThis.navigator?.userAgent || '') => type === 'back_forward' && /(Chrome|Firefox)\//.test(ua) && !/Android/.test(ua);
 
 // ---- where the open pages leave their mark -----------------------------------------------------
 /** A small database of the browser, and not only localStorage, where the career is. Chromium keeps what is written there in its own memory for a while: when the browser itself is killed eight seconds later the disk has not seen it yet (measured). The goodbye of a game thrown away from the list of the apps
@@ -100,8 +103,8 @@ export class Shelf {
 // ---- who keeps it up to date -------------------------------------------------------------------
 export class Falls {
   /** look: () => [the last pictures were late, what is being drawn], once there is a stage. */
-  constructor({ box = () => localStorage, tab = () => sessionStorage, shelf = new Shelf(), locks = () => navigator.locks, now = () => Date.now(), clock = () => performance.now(), battery = () => navigator.getBattery(), version = VERSION, deaf: d = deaf(), every = 5000 } = {}) {
-    Object.assign(this, { box, tab, shelf, locks, now, clock, battery, version, deaf: d, every, s: mend(), step: 0, id: '', m: null, up: false, done: false, flat: false, front: 0, shown: {}, frame: 0, drawn: 0, thaw: -1e9, hung: false, secs: {}, proved: false, left: 0, turn: 0, look: () => [false, this.m.pic] });
+  constructor({ box = () => localStorage, tab = () => sessionStorage, shelf = new Shelf(), locks = () => navigator.locks, now = () => Date.now(), clock = () => performance.now(), battery = () => navigator.getBattery(), version = VERSION, deaf: d = deaf(), anew: a = anew, every = 5000 } = {}) {
+    Object.assign(this, { box, tab, shelf, locks, now, clock, battery, version, deaf: d, anew: a, every, s: mend(), step: 0, id: '', m: null, up: false, done: false, flat: false, front: 0, shown: {}, frame: 0, drawn: 0, thaw: -1e9, hung: false, secs: {}, proved: false, left: 0, turn: 0, look: () => [false, this.m.pic] });
   }
   load() { try { return mend(JSON.parse(this.box().getItem(KEY))); } catch { return mend(); } }
   /** f: what becomes of what is kept there now: another page may have written meanwhile. It is written in both places; a goodbye, which comes at every end, only here: on the shelf it is the mark that goes. deep: what was found on the shelf, if the browser was killed before this place had been written on the disk. */
@@ -116,7 +119,7 @@ export class Falls {
 
   /** The start: how the last time has ended, and with it what this one may draw. said: what the app says of it, '' if it says nothing or there is no app. It takes a moment, and never fails. */
   async open(said = '') {
-    this.id = `${TAB}-${[...crypto.getRandomValues(new Uint32Array(2))].map((x) => x.toString(36)).join('')}`; const before = this.name(), all = await this.shelf.all(), deep = all[KEY] ? mend(all[KEY]) : null, ids = Object.keys(all).filter((k) => k !== KEY), alive = ids.length ? await this.living() : null, now = this.now(), { byes } = this.load(); let last = null;
+    this.id = `${TAB}-${[...crypto.getRandomValues(new Uint32Array(2))].map((x) => x.toString(36)).join('')}`; const before = this.anew() ? '' : this.name(), all = await this.shelf.all(), deep = all[KEY] ? mend(all[KEY]) : null, ids = Object.keys(all).filter((k) => k !== KEY), alive = ids.length ? await this.living() : null, now = this.now(), { byes } = this.load(); let last = null;
     for (const id of ids) {
       const m = mark(all[id]), same = id === before, bye = `${id}:${m?.turn}`; if (alive?.has(id)) continue; // it is still there: a page of its own, or this tab was made as a copy of that one
       const sure = same || alive; if (m && !sure && Math.abs(now - m.t) < DAY) continue; // nobody can say whether it is there: it never counts, and is thrown away a day later
