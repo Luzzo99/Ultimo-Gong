@@ -49,8 +49,7 @@ final class PlayTests: Outside {
         if step("pause", "the fight has waited", within: 480) { picture("09-tornato") }
 
         // A phone that freezes: the card that draws goes away, and nobody does anything. The game starts again by itself with a lighter picture, the fight is still there, and the main page says what has happened (web/src/falls.js).
-        step("fall", "the graphics taken away", within: 180)
-        if step("fallen", "started again by itself", within: 480), step("menu", "the main page, after that", within: 300), step("told", "what it says of it", within: 120) { picture("10-dopo-un-blocco") }
+        if step("fall", "the graphics taken away", within: 300), step("fallen", "started again by itself", within: 480), step("menu", "the main page, after that", within: 300), step("told", "what it says of it", within: 120) { picture("10-dopo-un-blocco") }
         XCTAssertEqual(app.state, .runningForeground)
     }
 

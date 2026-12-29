@@ -309,15 +309,20 @@ final class Rehearsal {
               if (g.stage.lost || g.stage.r.getContext().isContextLost()) { S.t = 0; return 'the graphics have been taken away'; } const stays = Math.floor((now - S.t) / 1000); if (stays < 15) return `the fight is stopped, and has to stay so: ${stays} s of 15`; if (S.beats - S.beat < 3) return 'the fight is stopped, and its page does not move';
               S.tell = () => [`another app in front, and back | the fight is stopped on its page, ${tenth(c)} s into it, and the page is the one of before`]; return '';
             },
-            /** The card that draws is taken away, as on a phone that freezes, from somebody who has had his finger on the glass for a while: in the first three seconds it would be a habit of the phone. From here on the game does everything by itself, and in a few seconds this page is not there any more. */
+            /** The card that draws is taken away, as on a phone that freezes, from somebody who is fighting: «pause» leaves the fight stopped, and put aside already, and there it would prove nothing. He has had his finger on the glass for a while: in the first three seconds it would be a habit of the phone.
+             *  From here on the game does everything by itself, and in a few seconds this page is not there any more: to the one that takes its place is left what it drew, and how far the fight had come. If it has gone by itself, before anybody has taken anything away, it is another story. */
             fall: (p) => {
-              S.tell = () => []; if (other(p) || G().stage.lost) return ''; const now = performance.now(); if (S.finger === undefined) { S.finger = now; touch(0.5, 0.5); } if (now - S.finger < 5000) return 'somebody has just begun to touch it';
-              if (!S.cut) { S.cut = G().stage.r.getContext().getExtension('WEBGL_lose_context'); if (!S.cut) return 'here its graphics cannot be taken away'; S.cut.loseContext(); } return 'its graphics are still there';
+              S.tell = () => []; const g = G(), now = performance.now(), m = g.bout?.match, gone = other(p) ? 'the page has started again' : g.stage.lost ? 'its graphics have been taken away' : ''; if (gone) return sessionStorage.oathCut ? '' : gone;
+              if (!m) { const b = here() === 'home' && one('[data-a="fightBack"]', g.ui.root); if (b) b.click(); else if (g.mode === 'title' && !S.sent) { S.sent = true; g.enter(); } return 'the fight that was put aside has still to be taken up again'; }
+              if (g.paused) { S.finger = undefined; one('.sheet.stop [data-a="resume"]', g.ui.root)?.click(); return 'the fight is still stopped'; } if (S.finger === undefined) { S.finger = now; S.c = clock(m); touch(0.5, 0.5); }
+              if (now - S.finger < 5000) return 'somebody has just begun to touch it'; if (!(clock(m) > S.c)) return 'the fight does not go on';
+              if (!S.cut) { S.cut = g.stage.r.getContext().getExtension('WEBGL_lose_context'); if (!S.cut) return 'here its graphics cannot be taken away'; sessionStorage.oathCut = JSON.stringify([g.stage.pic, clock(m)]); S.cut.loseContext(); } return 'its graphics are still there';
             },
-            /** What it has done: another page has taken its place, it is at its title, and the fight has been put aside. */
+            /** What it has done: another page has taken its place, it is at its title, it draws less than the one of before, and the fight has been put aside as it was at the last moment. */
             fallen: (p) => {
-              if (!other(p)) return 'the page of before is still there'; const why = steps.title() || (G().career.s.fight ? '' : 'the fight that was going on is lost'); if (why) return `the page has started again, and ${why}`;
-              S.tell = () => [`its graphics taken away in the middle of a fight | ${anew(p)}, and the fight has been put aside`]; return n - S.from < 2 ? 'no picture yet' : '';
+              if (!other(p)) return 'the page of before is still there'; const g = G(), [pic = -1, c = 0] = JSON.parse(sessionStorage.oathCut || '[]'), tier = (v) => (v < 0 ? 'the least' : `tier ${v}`), k = g.career?.s.fight?.pic?.m;
+              const why = steps.title() || (!k ? 'the fight that was going on is lost' : clock(k) < c ? `the fight that has been put aside is an older one: ${tenth(clock(k))} s into it, and it had come to ${tenth(c)}` : !(g.stage.pic < pic) ? `it draws no less than before: ${tier(g.stage.pic)}, after ${tier(pic)}` : ''); if (why) return `the page has started again, and ${why}`;
+              S.tell = () => [`its graphics taken away in the middle of a fight | ${anew(p)}, the fight has been put aside, ${tenth(clock(k))} s into it, and the picture is a lighter one: ${tier(g.stage.pic)}, after ${tier(pic)}`]; return n - S.from < 2 ? 'no picture yet' : '';
             },
             /** What the main page says of it to whoever was playing, and the three things that he can do. */
             told: () => {
