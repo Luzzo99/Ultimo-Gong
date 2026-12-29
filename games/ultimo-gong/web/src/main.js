@@ -623,6 +623,7 @@ export class App {
   }
   gymEvent(e) {
     const h = this.hud, S = this.sound; if (this.gym.ring && e.ev !== 'judge' && e.ev !== 'end') { S.alone = true; this.fightEvent(e); S.alone = false; return; } // sparring sounds and feels as a fight does, with nobody to cheer
+    if (e.ev === 'punch' && e.move && !e.i) this.called(e); // where a special move is taught it is heard as in a fight
     if (e.ev === 'gong') { S.play('gong', { v: 1, exact: true, room: 0.35 }); this.buzz('heavy'); }
     if (e.ev === 'cut') S.ui('cut', { k: e.by ? 0.45 : 1 });
     if (e.ev === 'bank') S.ui('light', { i: e.i, n: 6 }); if (e.ev === 'bank' && e.i === 4) S.cheer(0.8);
@@ -776,9 +777,9 @@ export class App {
         if (e.start) { if (this.friend.active) this.friend.bell(); S.play('bell', { room: 0.35 }); S.muffle(false); h.big(T.fight, !this.bout ? this.gym.spar.foe.nick : e.round === m.rounds && e.round > 1 ? T.last : T.round(e.round), 900, 'high bell'); if (e.round === 1 && learn) h.soon(1700, () => h.tip('slip', 1)); if (e.round === 1 && novice && !this.friend.active) h.soon(9000, () => { if (m.phase === 'fight') h.tip('pause', 1); }); } else { h.hush(); for (let i = 0; i < 3; i++) S.play('bell', { at: i * 0.27, room: 0.35 }); S.muffle(false); if (m.round < m.rounds) { this.input.release(); h.soon(1500, () => this.corner()); } }
         break;
       case 'punch':
-        if (e.move && !e.i) { S.play('power', { v: me ? 0.42 : 0.3, r: 1.5 }); if (me) this.buzz('medium'); }
+        if (e.move && !e.i) { this.called(e); if (me) this.buzz('medium'); }
         if (me && e.again && this.swish) { try { this.swish.stop(); } catch { /* it had not been heard yet, or it is over */ } } // the punch that this one takes the place of makes no sound
-        if (!e.feint) { const w = S.play('whoosh', { v: me ? 0.24 : 0.30, at: Math.max(0, e.hit - 0.13), pan: e.side === 'L' ? -0.15 : 0.15 }); if (me) this.swish = w; }
+        if (!e.feint) { const w = S.play('whoosh', { v: (me ? 0.24 : 0.30) * (e.move && !e.i ? 0.5 : 1), at: Math.max(0, e.hit - 0.13), pan: e.side === 'L' ? -0.15 : 0.15 }); if (me) this.swish = w; } // the air of the arm makes room for a call
         if (e.type !== 'straight' && Math.random() < 0.5) S.play('grunt', { v: 0.16, at: Math.max(0, e.hit - 0.08), r: me ? 1.08 : 0.92 });
         if (!me && novice && m.rule !== 'bare' && e.tell && !e.feint) { if (e.type === 'hook' && !e.pierce && h.tip('hook', 1)) break; if (e.type === 'body' && h.tip('guard', 2)) break; if (learn) h.tip(e.pierce ? 'pierce' : e.type === 'body' ? 'guard' : 'slip'); }
         break;
@@ -806,8 +807,8 @@ export class App {
       case 'stun': if (!me && this.landed) h.pop(T.moves[this.landed].name, 'hot', C.stunF); else h.pop(me ? C.stunP : C.stunF, me ? 'bad' : 'hot'); S.cheer(0.9); this.buzz('heavy'); break;
       case 'gasp': if (me) { S.play('gasp', { v: 0.6 }); h.pop(C.gasp, 'bad sm'); if (learn) h.tip('tired'); } break;
       case 'grit': if (me) { S.play('ready', { v: 0.6 }); this.buzz('success'); h.tip('grit', 3); } break;
-      case 'special': h.hush(true); S.play('power', { v: 0.8, exact: true }); h.pop(T.special, 'hot', me ? T.hud.tapNow : ''); this.buzz('medium'); break;
-      case 'finisher': h.hush(true); S.play('power', { v: 0.8, exact: true }); h.pop(T.finishers[e.move].name, me ? 'hot' : 'bad'); this.buzz('medium'); break;
+      case 'special': h.hush(true); if (!e.anew) S.play('power', { v: 0.8, exact: true }); h.pop(T.special, 'hot', me ? T.hud.tapNow : ''); this.buzz('medium'); break;
+      case 'finisher': h.hush(true); if (!e.anew) S.play('power', { v: 0.8, exact: true }); this.called(e, 0.6); h.pop(T.finishers[e.move].name, me ? 'hot' : 'bad'); this.buzz('medium'); break;
       case 'sealed': S.play('gong', { v: 0.35, r: 0.7, room: 0.5 }); S.muffle(true, true); S.target = 0.95; this.buzz('heavy'); break;
       case 'fizzle': S.play('swish', { v: 0.5, r: 0.7 }); if (me) h.pop(T.fizzle[e.why], 'bad sm'); break;
       case 'nospecial': if (me && (!this.shyT || performance.now() - this.shyT > 2500)) { this.shyT = performance.now(); h.pop(T.nospecial[e.why], 'bad sm'); } break;

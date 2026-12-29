@@ -1,11 +1,12 @@
 // The way of each sound to the ear: three volumes, and each one moves only what is its own; what every sound is made of; the place that is heard around him and what stops it.
 // The audio of the browser is a stand-in that notes what is joined to what, and whose clock goes on only when it is told: what has been played ends by itself, a loop only if somebody stops it.
 import './three.mjs';
+import { apart, cook, loud, print } from './ear.mjs';
 import fs from 'node:fs';
 import test from 'node:test'; import assert from 'node:assert/strict';
-globalThis.window ||= globalThis; const { AROUND, level, recipes, Sound } = await import('../web/src/audio.js'), { Gym } = await import('../web/src/gym.js'), { RunScene } = await import('../web/src/runview.js'), { Ads } = await import('../web/src/ads.js'), { repair } = await import('../web/src/career.js'), { CUES } = await import('../web/src/bout.js');
-/** was: every value that it has been given. */
-const param = (v = 0) => { const p = { was: [v], get value() { return p.was.at(-1); }, set value(x) { assert.ok(Number.isFinite(x), `${x}`); p.was.push(x); }, cancelScheduledValues() {} }; for (const k of ['setTargetAtTime', 'setValueAtTime', 'linearRampToValueAtTime']) p[k] = (x) => { p.value = x; }; return p; };
+globalThis.window ||= globalThis; const { AROUND, recipes, Sound } = await import('../web/src/audio.js'), { Gym } = await import('../web/src/gym.js'), { RunScene } = await import('../web/src/runview.js'), { Ads } = await import('../web/src/ads.js'), { repair } = await import('../web/src/career.js'), { CUES } = await import('../web/src/bout.js'), { RingApp } = await import('../web/src/app-ring.js'), { MOVES } = await import('../web/src/specials.js');
+/** was: every value that it has been given; when: by when the last one. */
+const param = (v = 0) => { const p = { was: [v], get value() { return p.was.at(-1); }, set value(x) { assert.ok(Number.isFinite(x), `${x}`); p.was.push(x); }, cancelScheduledValues() {} }; for (const k of ['setTargetAtTime', 'setValueAtTime', 'linearRampToValueAtTime']) p[k] = (x, t) => { assert.ok(Number.isFinite(t), `${k}: when?`); p.value = x; p.when = t; }; return p; };
 const node = (kind, c) => ({ kind, to: [], gain: param(1), frequency: param(), Q: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), pan: param(), playbackRate: param(1), connect(n) { this.to.push(n); return n; }, disconnect() { this.to = []; }, start(t = 0) { this.from = Math.max(t, c.currentTime); this.on = true; }, stop(t = 0) { assert.ok(this.on, 'stopped before it began'); this.till = Math.max(t, c.currentTime); } });
 const ctx = () => {
   const c = { sampleRate: 8000, currentTime: 0, state: 'running', made: [], suspend: async () => { c.state = 'suspended'; }, resume: async () => { c.state = 'running'; }, createBuffer: (n, len, sr) => { const d = Array.from({ length: n }, () => new Float32Array(len)); return { getChannelData: (i) => d[i], length: len, duration: len / sr }; } };
@@ -50,11 +51,7 @@ test('a career of before with low effects has a low crowd; the punches and the c
 });
 
 // ---- what they are made of -----------------------------------------------------------------------------------------------------
-/** As prepare() makes it, all in one go. */
-const cook = (j) => { let r = j.f(); if (typeof r.next === 'function') { let q; while (!(q = r.next()).done); r = q.value; } return r.from === undefined ? level(r, j.peak) : r; };
-/** The loudest twentieth of a second: what an ear calls loud. */
-const loud = (o) => { const a = o.a, n = Math.min(a.length, Math.round(o.sr / 20)); let e = 0, m = 0; for (let i = 0; i < a.length; i++) { e += a[i] ** 2 - (i >= n ? a[i - n] ** 2 : 0); m = Math.max(m, e); } return Math.sqrt(m / n); };
-const NEW = ['hook', 'upper', 'fiato', 'a_mare', 'a_aria', 'a_gabbiano'], LOOPS = ['a_mare', 'a_aria'], PUNCHES = ['jab', 'heavy', 'body', 'hook', 'upper', 'crush'];
+const NEW = ['hook', 'upper', 'fiato', 'a_mare', 'a_aria', 'a_gabbiano', 'call_straight', 'call_hook', 'call_upper', 'call_body', 'call_blows'], LOOPS = ['a_mare', 'a_aria'], PUNCHES = ['jab', 'heavy', 'body', 'hook', 'upper', 'crush'];
 const MADE = LIST.filter((j) => !/^(m\d|i_|n_|c_)/.test(j.name)).map((j) => ({ ...j, o: cook(j) })), made = (name) => MADE.filter((j) => j.name === name).map((j) => j.o);
 test('every sound is made to its end: numbers, not silence, not too long, not too tall', () => {
   assert.ok(MADE.length > 60); for (const { name, peak, o } of MADE) for (const a of [o.a, o.b].filter(Boolean)) { let m = 0; for (const x of a) { if (!Number.isFinite(x)) assert.fail(`${name}: ${x}`); m = Math.max(m, Math.abs(x)); } assert.ok(m > 0.3 && m <= peak + 1e-6, `${name}: ${m}`); assert.ok(a.length / o.sr <= 10, name); }
@@ -66,10 +63,6 @@ test('the new ones begin and end at nothing, and none is louder than the loudest
 test('a loop has no seam: from its last sample to the first the step is one like all the others', () => {
   for (const name of LOOPS) assert.equal(made(name).length, 1, name); for (const name of LOOPS) for (const o of made(name)) { const a = o.a, n = a.length; let step = 0; for (let i = 1; i < n; i++) step = Math.max(step, Math.abs(a[i] - a[i - 1])); assert.ok(Math.abs(a[0] - a[n - 1]) < Math.min(0.1, step), `${name}: ${Math.abs(a[0] - a[n - 1])}`); const part = (i) => Math.sqrt(a.slice(i, i + 2205).reduce((s, x) => s + x * x, 0) / 2205); assert.ok(part(0) < 2 * part(n - 2205) && part(n - 2205) < 2 * part(0), `${name}: the sound jumps where it begins again`); }
 });
-/** What an ear holds of a blow: how strong it is in eight bands, every 12 ms of its first quarter of a second, in dB. */
-const BANDS = [60, 150, 300, 550, 900, 1500, 2500, 4200, 8000], print = ({ a, sr }) => Array.from({ length: 20 }, (_, f) => Array.from({ length: 8 }, (_, b) => { let n = 0; for (let q = 0; q < 6; q++) { const hz = BANDS[b] + ((BANDS[b + 1] - BANDS[b]) * (q + 0.5)) / 6, k = (2 * Math.PI * hz) / sr, at = f * Math.round(sr * 0.012); let x = 0, y = 0; for (let i = 0; i < 1024; i++) { const s = (a[at + i] || 0) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / 1024)); x += s * Math.cos(k * i); y += s * Math.sin(k * i); } n += (x * x + y * y) / 1024 ** 2; } return Math.max(-60, 10 * Math.log10((n * (BANDS[b + 1] - BANDS[b])) / 600 + 1e-12)); }));
-/** How far apart two of them are, in dB: what is loud counts more. */
-const apart = (p, q) => { let s = 0, m = 0; p.forEach((row, f) => row.forEach((x, b) => { const y = q[f][b], w = Math.max(0, Math.max(x, y) + 55); s += w * (x - y) ** 2; m += w; })); return Math.sqrt(s / m); };
 test('a hook and an uppercut are farther from every other blow, and from each other, than a heavy blow is from one to the body', () => {
   const P = Object.fromEntries(PUNCHES.map((k) => [k, made(k).map(print)])), between = (a, b) => { const L = P[a].flatMap((x) => P[b].map((y) => apart(x, y))); return L.reduce((x, y) => x + y, 0) / L.length; }, least = between('heavy', 'body'); assert.ok(least > 4 && least < 7, `${least}`);
   for (const a of ['hook', 'upper']) for (const b of PUNCHES) if (a !== b) assert.ok(between(a, b) > least, `${a} and ${b}: ${between(a, b).toFixed(1)} dB, heavy and body ${least.toFixed(1)}`);
@@ -126,6 +119,17 @@ test('a volume that is moved is heard in a sound of its own kind, not more than 
 });
 test('a new sound costs two nodes, at most four, and none of them stays', () => {
   const S = born({}, true), of = (o) => { const n = S.ctx.made.length; S.play('hook', o); return S.ctx.made.length - n; }; assert.deepEqual([of({}), of({ pan: 0.1 }), of({ pan: 0.1, room: 0.2 })], [2, 3, 4]); const n = S.ctx.made.length; S.place('aria', 0.2); live(S, 0.05); assert.equal(S.ctx.made.length - n, 2); S.place(''); live(S, 3); assert.equal(S.ctx.alive().length, 0);
+});
+test('a sound can go from one side to the other while it is heard, and be over by when it has to; one that is let down is gone in a moment, and only if it is still heard', () => {
+  const S = born({}, true), side = () => S.ctx.made.filter((n) => n.kind === 'StereoPanner').at(-1).pan, end = (n) => n.from + n.buffer.duration / n.playbackRate.value; S.ctx.pass(1); const a = S.play('hook', { pan: 0.8, to: -0.8 }); assert.deepEqual(side().was.slice(-3), [0.8, 0.8, -0.8]); assert.ok(Math.abs(side().when - end(a)) < 1e-9, 'it gets there when it is over'); S.play('hook', { pan: 0.8 }); assert.equal(side().value, 0.8);
+  for (let i = 0; i < 20; i++) { const q = S.play('hook', { in: 0.5 }), slow = S.play('hook', { in: 2 }), r = slow.playbackRate.value; assert.ok(end(q) <= q.from + 0.5 + 1e-9, 'a second of sound in half a second'); assert.ok(r >= 0.96 && r <= 1.04, `there is time: as ever, ${r}`); }
+  S.ctx.pass(2); const n = S.play('hook', { pan: 0.2, room: 0.2 }), over = S.play('hook'); S.ctx.pass(0.3); S.drop(n); assert.equal(n.to[0].gain.value, 0, 'not cut: a wave that stops in the middle clicks'); assert.ok(n.on && n.till > S.ctx.currentTime && n.till < S.ctx.currentTime + 0.05); S.ctx.pass(0.05); assert.equal(n.on, false); assert.ok(over.on); S.ctx.pass(2); S.drop(over); assert.equal(over.till, undefined, 'it was over already'); S.drop(null); new Sound().drop(null);
+});
+test('the call of a special move is of the effects and is over before the blow lands, however quick he is; thrown again at once it takes its own place, and the two boxers do not take each other\'s', () => {
+  const S = born({}, true), of = (id, hit, who = 'p', side = 'L') => ({ ev: 'punch', who, side, move: id, hit }), app = (sound = S) => ({ sound, says(e) { RingApp.called.call(this, e); return this.calls[e.who]; } }), A = app(); for (const k of ['straight', 'hook', 'upper', 'body', 'blows']) S.buf[`call_${k}`] = made(`call_${k}`).map((o) => ({ duration: o.a.length / o.sr }));
+  for (const [id, M] of Object.entries(MOVES)) for (const quick of [1, 1.2, 1.4, 1.4 / 0.88]) for (const who of ['p', 'f']) for (let i = 0; i < 5; i++) { const hit = (M.blows?.[0] || M).hit / quick, n = A.says(of(id, hit, who)); assert.ok(through(n, S.sfx) && through(n, S.send) && !through(n, S.amb), id); assert.ok(n.buffer.duration / n.playbackRate.value <= hit - 1 / 120, `${id}: ${n.buffer.duration / n.playbackRate.value} of ${hit} s`); assert.ok(n.playbackRate.value < (quick > 1.4 ? 1.7 : 1.5), `${id}: ${n.playbackRate.value}, another sound`); S.ctx.pass(1); }
+  const id = Object.keys(MOVES)[0], live = () => S.ctx.alive().length; assert.equal(live(), 0); for (let i = 0; i < 8; i++) { A.says(of(id, 0.25)); A.says(of(id, 0.25, 'f')); S.ctx.pass(0.03); assert.equal(live(), 2, `one for each of them, the ${i + 1}th time`); } S.ctx.pass(1); const full = heard(A.says(of(id, 0.25))); S.setVolume('sfx', 0.45); assert.ok(Math.abs(heard(A.says(of(id, 0.25))) / full - 0.5) < 1e-6, 'half the volume of the effects, half of it'); S.setVolume('sfx', 0); assert.equal(A.says(of(id, 0.25)), null); S.setVolume('sfx', 0.9); S.setVolume('amb', 0); assert.ok(heard(A.says(of(id, 0.25))) > 0.05, 'it is not of the crowd');
+  S.ctx.state = 'suspended'; assert.equal(A.says(of(id, 0.25)), null); const off = app(new Sound()); assert.equal(off.says(of(id, 0.25)), null, 'no sound has ever been let in'); assert.equal(off.says(of(id, 0.25)), null);
 });
 
 // ---- who asks for them ---------------------------------------------------------------------------------------------------------------
