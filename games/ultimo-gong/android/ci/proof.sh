@@ -15,6 +15,8 @@ front() { [ -n "$(on dumpsys activity activities | grep -E "ResumedActivity.* $p
 shot() { timeout 60 adb exec-out 'screencap -p 2> /dev/null' > "$out/pictures/$1.png" 2> /dev/null; }
 # How many colours are on the screen: a page that is there has thousands, an empty one a handful.
 colours() { local n; n=$(timeout 60 adb exec-out 'screencap 2> /dev/null' 2> /dev/null | python3 -c 'import struct, sys; b = sys.stdin.buffer.read(); w, h = struct.unpack_from("<II", b); p = b[len(b) - w * h * 4:]; print(len({p[i:i + 3] for i in range(0, len(p), 4)}))' 2> /dev/null); echo "${n:-0}"; }
+# Whether the page goes as far as the right edge of the screen: beyond a page there is only the window, of one colour.
+reaches() { local n; n=$(timeout 60 adb exec-out 'screencap 2> /dev/null' 2> /dev/null | python3 -c 'import struct, sys; b = sys.stdin.buffer.read(); w, h = struct.unpack_from("<II", b); p = b[len(b) - w * h * 4:]; print(len({p[i:i + 3] for y in range(h // 4, h * 3 // 4) for i in range((y * w + w - w // 10) * 4, (y * w + w) * 4, 4)}))' 2> /dev/null); [ "${n:-0}" -gt 1 ]; }
 # The names that R8 has changed, put back: the map lies beside the app.
 plain() { local r=${ANDROID_HOME:-}/cmdline-tools/latest/bin/retrace m; m=$(dirname "$apk")/mapping.txt; if [ -x "$r" ] && [ -s "$m" ]; then "$r" "$m" 2> /dev/null; else cat; fi; }
 # The first lines of what matches in the log, on one line of GitHub.
@@ -40,6 +42,11 @@ alive() {
 hello() { local from=$SECONDS; until greeted; do alive || fail "$why"; [ $((SECONDS - from)) -lt "$1" ] || fail "is open, but after $1 s its page has not said hello. What it wrote:%0A$(said ' Oath *: ' tail)"; sleep 2; done; }
 # The home of the phone has thousands of colours too: they count only while the app is alive and in front.
 drawn() { local k n; for ((k = 0; k < 10; k++)); do n=$(colours); alive || fail "$why"; [ "$n" -gt 2000 ] && front && return; sleep 3; done; front || fail "is alive and $1, but it is no longer in front"; fail "is open and $1, but the screen is empty: $n colours in all"; }
+# filled NAME: the screen is of another size, and the page is given the time to be as wide as it: this phone needs seconds for a picture, and a photograph taken before is of the page that was. If it does not come it is said, with the photograph beside it.
+filled() {
+  local from=$SECONDS; until reaches; do alive || fail "$why"; if [ $((SECONDS - from)) -ge 120 ] || [ "$(rest)" -lt 90 ]; then note "$1" "dopo $((SECONDS - from)) s la pagina non lo riempie ancora"; echo "::warning::The shrunk app: $((SECONDS - from)) s after the screen has changed its size the page does not go as far as its right edge yet"; return; fi; sleep 3; done
+  note "$1" "la pagina lo riempie"
+}
 touched() { timeout 120 adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$pack/oath.ring.MainActivity" 2>&1 | tr -d '\r'; }
 start() { local k; touched > "$1"; for ((k = 0; k < 10; k++)); do first=$(app); [ -n "$first" ] && return; sleep 1; done; alive; fail "does not start: $why"; } # from nothing
 back() { local k; touched > /dev/null; for ((k = 0; k < 30; k++)); do front && return; alive || fail "on the way back $why"; sleep 1; done; fail "does not come back in front${1:-}"; }
@@ -136,7 +143,7 @@ if [ "$who" = phone ]; then
 fi
 [ -n "$closed" ] || front || { echo "::warning::The storm of touches has ended outside the game: part of it did not fall there"; back " after the storm of touches"; }
 on wm size "${wide:-reset}"; on wm density "${dense:-reset}"
-if [ -z "$closed" ]; then sleep 5; hello $patience; drawn "it has gone through the storm"; shot 23-accorciata-dopo-la-tempesta; fi
+if [ -z "$closed" ]; then sleep 5; hello $patience; drawn "it has gone through the storm"; filled "schermo di nuovo grande dopo la tempesta"; shot 23-accorciata-dopo-la-tempesta; fi
 note "tempesta di tocchi a caso" "${held:-$fell eventi in $took s, nessuna caduta e nessun «non risponde»$again}"; [ -n "$closed" ] || memory "dopo la tempesta"
 [ "$(gone)" = 0 ] || echo "::warning::The shrunk app: until now the phone has taken its page away $(gone) times, and it has come back by itself"
 
