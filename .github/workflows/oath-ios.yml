@@ -45,7 +45,7 @@ jobs:
     timeout-minutes: 360 # an Intel Mac needs from 110 to 160, minutes cost nothing here, and six hours is the most that there is. Each step has a limit of its own, at least twice the longest that it has been seen to take, and all of them together stay under this one: a step that hangs must not eat the others, and least of all the last two, that bring home what has been found
     steps:
       - uses: actions/checkout@v4
-        timeout-minutes: 3
+        timeout-minutes: 2
 
       # The older Mac keeps several Xcodes and starts with one from before iOS 26: the newest of those that the App Store takes is chosen, never one that is still being tried out.
       - name: Choose the Xcode
@@ -57,7 +57,7 @@ jobs:
           if [ -n "$new" ]; then sudo xcode-select -s "$new/Contents/Developer"; else echo "::warning::This Mac has no Xcode 26: the app is tried with the one that it starts with, that the App Store no longer takes"; fi
 
       - name: Look for a simulator
-        timeout-minutes: 3
+        timeout-minutes: 5
         run: |
           xcodebuild -version
           mkdir -p "$RUNNER_TEMP/out"
@@ -234,7 +234,7 @@ jobs:
       # A step says it by itself: here come those that have been stopped before they could.
       - name: What went wrong
         if: ${{ failure() }}
-        timeout-minutes: 3
+        timeout-minutes: 2
         run: for log in packages build unit shop back open turn play made-up bare; do bash ios/ci/notes.sh "$log" later || true; done
 
       - name: Pictures and summary
