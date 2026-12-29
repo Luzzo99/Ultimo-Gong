@@ -12,9 +12,11 @@ const goes = (S, at, sec, song, heat, hype) => { S.heat = S.target = heat; S.mus
 /** One speaker for both sides. */
 const small = ([l, r], sr) => phone({ a: Float64Array.from(l, (x, i) => (x + r[i]) / 2), sr }), round = (song, heat, hype, sec = 4) => tape(sec, some(/^(i_|m\d|c_murmur)/), (S, at) => goes(S, at, sec, song, heat, hype), { rate: 22050, before: true }).dry;
 
-test('whoever has little life left hears it from the speaker of a phone too: over a calm round and over one of the middle the two beats of the heart come out by 6 dB somewhere above 300 Hz; with headphones it is as loud as it was', () => {
+test('whoever has little life left hears it from the speaker of a phone too: over the rounds in which it is heard, that are never colder than 0.70, the two beats of the heart come out by 6 dB somewhere above 300 Hz; with headphones it is as loud as it was', () => {
   const beats = thirds(small(tape(0.7, some(/^heart$/), (S) => S.play('heart', { v: 0.8, exact: true }), { rate: 22050, before: true }).dry, 22050)), top = (from, to) => beats.map((b) => Math.max(...b.slice(from / 0.005, to / 0.005))), two = [top(0, 0.1), top(0.17, 0.3)];
-  for (const [heat, hype] of [[0.35, 0.05], [0.6, 0.25]]) for (const song of ['porto', 'mondo']) { const under = thirds(small(round(song, heat, hype), 22050)).map((b) => 10 * Math.log10(b.slice(100).reduce((s, x) => s + 10 ** (x / 10), 0) / (b.length - 100))); for (const [i, b] of two.entries()) { const over = Math.max(...b.map((x, k) => x - under[k])); assert.ok(over > 7, `${song}, heat ${heat}, beat ${i + 1}: ${over.toFixed(1)} dB over the round`); } }
+  for (const heat of [0.7, 0.82]) for (const song of ['arsenale', 'mondo']) { // with little life left (see frame() in main.js), and in the last round or in the middle of a series; the two songs that cover it most
+    const under = thirds(small(round(song, heat, 0.25), 22050)).map((b) => 10 * Math.log10(b.slice(100).reduce((s, x) => s + 10 ** (x / 10), 0) / (b.length - 100))); for (const [i, b] of two.entries()) { const over = Math.max(...b.map((x, k) => x - under[k])); assert.ok(over > 6, `${song}, heat ${heat}, beat ${i + 1}: ${over.toFixed(1)} dB over the round`); }
+  }
   const h = one('heart'), now = [lufs(h, 0.05), lufs(h, 0.4)]; for (const [i, was] of [-7.35, -12.79].entries()) assert.ok(now[i] < was + 1 && now[i] > was - 1, `with headphones: ${now[i].toFixed(2)}, and before it had its overtones ${was}`);
 });
 test('it is still a heart: two soft beats, that swell and do not knock, far from a guard that is hit and from the call of the move to the body', () => {
