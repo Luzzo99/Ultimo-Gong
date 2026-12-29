@@ -295,11 +295,12 @@ export class Getup {
     const { r } = this, { p } = r, w = this.on.W(this.at / S);
     for (const s of 'LR') { const h = p['hand' + s], d = Math.max(0, this.under('foot' + s, r.sole(s), -0.005, w)); h.y += Math.max(0, this.under('hand' + s, h.y + this.fist(s, v1).y, this.thick(s), w)); p['foot' + s].y += d; p['toe' + s].y += d; } return this;
   }
-  /** What the fall has gone on moving since the way began (now: a picture of it), so much of it (w), on top of the way; no lower than either. A limb points from joint to joint: how it is rolled in the fall means nothing. */
+  /** What the fall has gone on moving since the way began (now: a picture of it), so much of it (w), on top of the way; no lower than either. A limb points from joint to joint: how it is rolled in the fall means nothing;
+   *  toes go along with their foot: so near to it, whatever an ankle still does would turn it right round. */
   melt(now, w) {
     const { p, q } = this.r, was = this.tries.pics[0], way = this.pic, at = (n) => JOINTS.indexOf(n) * 7;
     JOINTS.forEach((n, j) => {
-      const i = j * 7, v = p[n], y = Math.min(v.y, now[i + 1]); v.x += (now[i] - was[i]) * w; v.y = Math.max(y, v.y + (now[i + 1] - was[i + 1]) * w); v.z += (now[i + 2] - was[i + 2]) * w;
+      const i = j * 7, m = j < JOINTS.length - 2 ? i : i - 14, v = p[n], y = Math.min(v.y, now[i + 1]); v.x += (now[m] - was[m]) * w; v.y = Math.max(y, v.y + (now[m + 1] - was[m + 1]) * w); v.z += (now[m + 2] - was[m + 2]) * w;
       if (j < 6) { const d = this.get(now, i + 3, q1).multiply(this.get(was, i + 3, q2).invert()); q[n].premultiply(q2.copy(one).slerp(d, w)); }
     });
     for (const s of 'LR') for (const [a, b, c] of [['clav', 'arm'], ['arm', 'fore'], ['fore', 'hand', 'hand'], ['thigh', 'shin'], ['shin', 'foot'], ['foot', 'toe', 'toe']]) {
@@ -383,10 +384,10 @@ export class Getup {
       }
       r.orient('shin' + s, v2.subVectors(tip, v3), hinge); this.put(F, G + 3, q2.copy(q['shin' + s]).multiply(q1.setFromAxisAngle(RIGHT, S.flex ?? 0.5)));
     }
-    for (const c of 'lr') { // the hand goes on where the forearm points; an arm that comes across holds the knee from the inside: between knee and chest there is no room
+    for (const c of 'lr') { // the hand goes on where the forearm points, one that lies flat as far as the tape lets it; an arm that comes across holds the knee from the inside: between knee and chest there is no room
       const s = name(c), S = K['a' + c], A = AT['arm' + s], h = 'hand' + s, sh = p['arm' + s], low = S.at === 'stay' || S.at === 'next' || S.at.length === 2, C = S.at === 'knee' ? v5.copy(p['shin' + leg('l')]).add(dir([S.off[0] + (m === g ? 0 : 0.08), S.off[1], S.off[2]], v1).multiplyScalar(k)) : glove(c, v5), dor = dir(S.dor, V());
       if (low) for (const T of SOLID) { const o = v3, r = (closest([this.core(T[0], s, u1), this.core(T[1], s, u2)], T, C, o) + 0.066) * k, l = Math.hypot(C.x - o.x, C.z - o.z) || 1, h = Math.sqrt(Math.max(0, r * r - (C.y - o.y) ** 2)); if (l < h) { C.x = o.x + ((C.x - o.x) * h) / l; C.z = o.z + ((C.z - o.z) * h) / l; } } // not under him, not where a knee is
-      for (let n = 0; n < (low ? 4 : 1); n++) { twoBone(sh, tip.copy(C), len['arm' + s], len['fore' + s] + PALM * this.palm[s] * k, dir(S.elb, pole), v3, hinge); this.above(sh, v3, tip, ON.elbow * k); v1.subVectors(tip, v3).normalize(); hinge.crossVectors(v2.subVectors(v3, sh), v1.subVectors(tip, v3)); r.orient('arm' + s, v2, hinge); p['fore' + s].copy(v3); p['hand' + s].copy(tip); this.joint(F, A + 7, 'arm', 'fore', 'hand', s); v1.subVectors(tip, p['fore' + s]).normalize(); if (S.low) v1.y = 0; r.orient(h, v1.normalize(), dor); if (low) C.y = this.thick(s) * k; else C.copy(tip); }
+      for (let n = 0; n < (low ? 4 : 1); n++) { twoBone(sh, tip.copy(C), len['arm' + s], len['fore' + s] + PALM * this.palm[s] * k, dir(S.elb, pole), v3, hinge); this.above(sh, v3, tip, ON.elbow * k); v1.subVectors(tip, v3).normalize(); hinge.crossVectors(v2.subVectors(v3, sh), v1.subVectors(tip, v3)); r.orient('arm' + s, v2, hinge); p['fore' + s].copy(v3); p['hand' + s].copy(tip); this.joint(F, A + 7, 'arm', 'fore', 'hand', s); v1.subVectors(tip, p['fore' + s]).normalize(); if (S.low) v1.y = 0; r.orient(h, v1.normalize(), dor); this.bend(s, 0.46); if (low) C.y = this.thick(s) * k; else C.copy(tip); }
       this.mark(F, A, C); this.put(F, A + 3, q[h]); F[A + 12] = this.bend(s);
     }
     return this.chest(F);
