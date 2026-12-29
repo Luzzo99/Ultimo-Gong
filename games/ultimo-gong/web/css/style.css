@@ -314,7 +314,6 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
 .bind kbd { min-width: 5.4rem; min-height: 3.8rem; padding: .4rem 1rem; display: grid; place-items: center; background: var(--paper); color: var(--ink); font: 400 2rem/1 var(--disp); white-space: nowrap; } .bind.wait kbd { background: var(--gold); font: 700 1.4rem/1.1 var(--txt); animation: pulse .6s infinite alternate; }
 .padline { margin-top: .8rem; padding: .9rem 1.2rem; background: #211915; border-left: 4px solid #ffffff3d; } .padline.on { border-left-color: var(--teal); } .padline small { display: block; margin-top: 3px; font-size: 1.3rem; opacity: .7; word-break: break-word; }
 #toast { position: fixed; left: 50%; top: calc(var(--t) + 78px); z-index: 30; width: max-content; max-width: min(calc(100vw - 32px), 460px); padding: 9px 16px 10px; background: #120d0bf2; border: 1px solid var(--gold); color: var(--paper); font: 700 15px/1.2 var(--txt); text-align: center; pointer-events: none; opacity: 0; transform: translate(-50%, -10px); transition: opacity .22s, transform .22s; } #toast.on { opacity: 1; transform: translate(-50%, 0); } #ui:has(.prizes) ~ #toast { top: auto; bottom: calc(var(--b) + 12px); } /* what he has taken is said under the list, not on the word at its head */
-@media (min-width: 700px) and (min-height: 561px) { #toast { max-width: min(calc(100vw - 32px), 46rem); padding: .9rem 1.6rem 1rem; font-size: 1.5rem; } }
 .diag { margin: .4rem 0 0; padding: 1.2rem 1.4rem; background: #211915; font: 500 1.5rem/1.45 var(--txt); white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 #fps { position: fixed; left: calc(var(--l) + 2px); top: calc(var(--t) + 74px); z-index: 29; padding: 3px 7px 4px; background: #120d0bb8; color: var(--paper); font: 700 13px/1 var(--txt); font-variant-numeric: tabular-nums; pointer-events: none; }
 .navon { outline: 3px solid var(--gold) !important; outline-offset: 2px; }
@@ -390,6 +389,7 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
   .pop.sm { top: calc(var(--t) + 108px); } .sig ~ .pop { top: 58%; } .south .pop { left: 80%; top: 27%; } .south .sig { left: 61%; right: max(var(--r), 5%); }
 }
 @media (min-width: 700px) and (min-height: 561px) {
+  #toast { max-width: min(calc(100vw - 32px), 46rem); padding: .9rem 1.6rem 1rem; font-size: 1.5rem; }
   .campage .panel { width: min(46rem, calc(100% - 3.4rem)); margin: 0 1.7rem 1.7rem auto; padding: 1.4rem 1.8rem 1.8rem; max-height: 62%; overflow: hidden; /* the plates of its head end with it */ }
   .screen.solid > .scroll, .screen.solid > .head { width: min(100%, 72rem); margin: 0 auto; padding-left: 0; padding-right: 0; } .screen.solid > .scroll { width: min(100%, 74.8rem); padding-left: 1.4rem; padding-right: 1.4rem; } /* room for what leans out of a row of buttons: the list is cut at its edge */ .screen.solid > .btn { width: min(100%, 72rem); margin: 0 auto; } .bars { left: 6%; right: 6%; }
   .poster .cut { height: min(40vh, 420px); }
