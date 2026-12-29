@@ -22,7 +22,7 @@ permissions:
 
 concurrency:
   group: oath-ios-${{ inputs.mac || 'push' }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false # a free Mac is rare and its work takes hours: it finishes what it has begun, and of those that wait only the newest stays
 
 defaults:
   run:

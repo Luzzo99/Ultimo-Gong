@@ -334,6 +334,9 @@ di Xcode se quel file va aggiornato.
 3. **Un acquisto vero**, pochi euro, sul server vero. Poi il rimborso, e guarda che torni indietro. Finché non è stato fatto, nessuno può dire che i pagamenti funzionano.
 4. `node tools/ready.mjs` non deve più elencare niente nella prima parte.
 
+**Non hai un telefono Android?** Google ne presta di veri, gratis e senza carta: il gioco ci combatte da solo e scrive come è andato. I passi, uno per uno, sono in [TELEFONI-VERI.md](TELEFONI-VERI.md).
+Si può fare già adesso, prima di ogni altra cosa di questo elenco.
+
 **Durante l'esame di Apple** gli acquisti sono di prova ma arrivano al server vero. In `server/wrangler.toml`, in alto, metti `SANDBOX = "1"` e pubblica il server **prima** di mandare l'app;
 quando è approvata rimetti `"0"` e pubblica di nuovo.
 

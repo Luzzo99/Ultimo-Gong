@@ -129,9 +129,10 @@ export class Entrance {
     t2.set(B.x - dz * o, lerp(lerp(0.96, 1.06, w), up ? lerp(1.40, 1.50, w) : 1.32, v) * k, B.z + dx * o); e.aim(t1, t2, lerp(lerp(48, 44, w), up ? lerp(50, 42, w) : lerp(42, 33, w), v)); this.light(act.r, v); return 'walk ' + who;
   }
   /** A face from near, over his gloves and from the side of the rear one: from the other the lead glove would be in the way. The second face is seen from the same side of the ring as the first, or two who look at each
-   *  other would both look the same way: if that is the side of his lead glove, less from the side and more from above. On a wide screen each keeps to his half, where the name of the other one is not. */
+   *  other would both look the same way: if that is the side of his lead glove, less from the side and more from above. On a wide screen each keeps to his half, where the name of the other one is not,
+   *  and the lens goes straight to him instead of turning to his front: what is behind him, the board of the hall with his name, stays in the picture. */
   face(who, q, w, e) {
-    const act = this[who], { r } = act, h = r.rig.anchor.head, y = act.spot.to.yaw, n = Math.sin(y), c = Math.cos(y), s = who === 'p' ? this.f.r.g : -r.g, lead = s === r.g, x = s * lerp(lead ? 0.50 : 0.62, 0.30, q), d = lerp(1.75, 1.45, q); t1.set(h.x + x * c + d * n, h.y + lerp(-0.03, 0.02, q) + (lead ? 0.10 : 0), h.z - x * n + d * c); const dx = h.x - t1.x, dz = h.z - t1.z, o = ((who === 'p' ? -0.16 : 0.16) * w) / Math.hypot(dx, dz); t2.set(h.x - dz * o, h.y - lerp(0.15, 0.10, w), h.z + dx * o); e.aim(t1, t2, lerp(38, 30, w));
+    const act = this[who], { r } = act, h = r.rig.anchor.head, y = act.spot.to.yaw, n = Math.sin(y), c = Math.cos(y), s = who === 'p' ? this.f.r.g : -r.g, lead = s === r.g, X = lead ? 0.50 : 0.62, Y = lead ? 0.07 : -0.03, on = Math.min(1, w * 1.5), x = s * lerp(X, lerp(0.30, X * 0.83, on), q), d = lerp(1.75, 1.45, q); t1.set(h.x + x * c + d * n, h.y + lerp(Y, lerp(Y + 0.05, (Y + 0.10) * 0.83 - 0.10, on), q), h.z - x * n + d * c); const dx = h.x - t1.x, dz = h.z - t1.z, o = ((who === 'p' ? -0.16 : 0.16) * on) / Math.hypot(dx, dz); t2.set(h.x - dz * o, h.y - lerp(0.15, 0.10, w), h.z + dx * o); e.aim(t1, t2, lerp(38, 30, w));
     if (this.big) this.light(r, 1, -s); return 'face ' + who;
   }
   /** The lamp is on him, from over the shoulder of the camera. near: how near the lens is, 0 to 1; side: over which shoulder, 1 the right one: where his face looks. A very dark skin gives back a tenth of
