@@ -225,11 +225,12 @@ Con il telefono sdraiato, adesso, sono 0 dappertutto.
 - **Come si misura.** La stessa pagina ferma disegnata due volte in WebKit, com'è e con spazio attorno a ogni parola: quello che cambia è una punta tagliata.
 - **Letto una seconda volta, senza perdonare niente.** Un altro controllo guarda ogni punto dello schermo, di qualunque colore, e non solo la fine delle parole. Alle 139 pagine ne sono state
   aggiunte 67 che il primo giro non aveva disegnato: la striscia degli annunci, il gioco che non parte, il telefono troppo vecchio, la privacy, il negozio online, i nomi più lunghi. Nessuna punta
-  tagliata, con il telefono dritto e sdraiato. «Teatro Imperiale», nella pagina dei due pugili, è lasciato fuori apposta: è diritto, e con quell'ombra Chrome disegnerebbe in un altro modo il
-  bordo che ha accanto.
+  tagliata, con il telefono dritto e sdraiato. La coda di una g piccola, diritta, può perdere un punto dello schermo: era così anche prima. «Teatro Imperiale», nella pagina dei due pugili, è
+  lasciato fuori apposta: è diritto, e con quell'ombra Chrome disegnerebbe in un altro modo il bordo che ha accanto.
 - **Il resto è uguale, punto per punto.** In Chrome ogni pagina ferma è stata fotografata con e senza la regola su sei schermi, da 320 × 568 a 1600 × 900: 924 coppie, tutte
-  identiche. Solo mentre una pagina entra può cambiare, per un istante, un bordo largo un punto o una sfumatura.
-- **In WebKit niente cambia posto o misura**: circa 22.500 elementi controllati uno per uno, su quattro schermi.
+  identiche; lo stesso le 67 pagine aggiunte, su quattro schermi. Solo mentre una pagina entra può cambiare, per un istante, un bordo largo un punto o una sfumatura.
+- **In WebKit niente cambia posto o misura**: circa 22.500 elementi controllati uno per uno, su quattro schermi. E a pagina ferma, tolte le punte, l'immagine di 205 pagine è la stessa con e
+  senza la regola.
 - **Costo.** Orologio, barre e numeri dell'incontro non hanno quell'ombra. In una pagina, quattrocento numeri che cambiano a ogni immagine costano a WebKit 21,1 ms senza e 20,2
   con: la differenza è più piccola dell'errore. Con un'ombra sfocata sarebbero 175.
 - **Chi scrive una regola nuova.** Un'ombra che si vede prende il posto di questa: se non è sfocata e non va a destra, in fondo ci va `, 1.1rem 0 0 #0000`. Se una parola è più
