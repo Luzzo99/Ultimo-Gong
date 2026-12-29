@@ -87,7 +87,7 @@ export class Room {
       if (!seat) return no('none');
       const s = this.seats[seat], was = s.conn; this.door.delete(conn); s.conn = conn; s.seen = null; if (was) this.refuse(was, 'moved'); // the same place from another page: the last one that asks has it
       if (m.load) Object.assign(s, { last: 0, ack: 0, slack: null, inbox: [] }); // a page that has been loaded again counts its orders from one
-      this.send(seat, { t: 'hi', seat, token: s.token }); if (this.state !== 'waiting') this.send(seat, this.setup(seat, true)); if (this.state === 'over') this.send(seat, { ...this.told(seat), late: true }); const o = this.seats[other(seat)]; if (o?.again) this.send(seat, { t: 'again' }); if (o?.choice && this.match?.phase === 'break') this.send(seat, { t: 'chose' }); if (!o && this.nth) this.send(seat, { t: 'gone', wait: true }); // what the other one has said or done meanwhile
+      this.send(seat, { t: 'hi', seat, token: s.token }); if (this.state !== 'waiting') this.send(seat, this.setup(seat, true)); if (this.state === 'over') this.send(seat, { ...this.told(seat), late: true }); const o = this.seats[other(seat)]; if (o?.again) this.send(seat, { t: 'again' }); if (o?.choice && this.match?.phase === 'break') this.send(seat, { t: 'chose' }); if (!o) this.send(seat, { t: 'gone', wait: true }); // what the other one has said or done meanwhile
       if (m.load && this.state === 'playing') { s.heard = now; s.silent = false; this.lose(seat, now, 'load'); this.flush(); return this.tell(seat); } // he is here, and he has to put the fight together again: it goes on when he says that he sees it
       return this.back(seat, now, true);
     }
