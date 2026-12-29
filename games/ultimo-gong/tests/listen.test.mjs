@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import './three.mjs';
-import { AFTER, AGAIN, BEFORE, LEFT_OUT, FILMS, LEAD, MOST, SAME, SHORT, WORDS, acts, cards, lay, lit, looks, measure, piece, said, shape, spot, tapes } from '../tools/listen.mjs';
-import { db, RATE, reel, src } from '../tools/film.mjs';
+import { AAC, AFTER, AGAIN, BEFORE, LEFT_OUT, FILMS, LEAD, MOST, SAME, SHORT, WORDS, acts, cards, lay, lit, looks, measure, piece, said, shape, spot, tapes } from '../tools/listen.mjs';
+import { db, join, RATE, reel, src } from '../tools/film.mjs';
 import { FPS } from '../tools/film_shots.mjs';
 import { CAREER } from '../tools/shoot.mjs';
 import { foe } from '../web/src/roster.js';
@@ -69,7 +69,7 @@ test('all the sounds: the volumes are those of the game on a new phone, what the
   const S = new Sound(), fresh = new Career({ read: () => null, write() {} }).s.set; for (const k of ['music', 'sfx', 'amb']) assert.ok(S.vol[k] === fresh[k] && fresh[k] === CAREER.set[k], k);
   const src = fs.readdirSync(new URL('../web/src/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => read(`web/src/${f}`)).join('\n'), t = read('tools/listen.mjs'), direct = [...t.matchAll(/\bplay\("([^"]+)"\)/g)].map((m) => m[1]); assert.ok(direct.length >= 3); for (const x of direct) assert.ok(src.includes(`play(${x})`), x);
   for (const [, k] of t.matchAll(/\bact: ui\('(\w+)'\)/g)) assert.ok(src.includes(`'${k}'`) && made.includes(`u_${k}`), k);
-  assert.doesNotMatch(t, /acompressor|alimiter|loudnorm|dynaudnorm|compand|\bmaster\(|\bmix\(/, 'one number for all of it, and nothing that squeezes'); assert.equal(t.match(/volume=/g).length, 1);
+  assert.doesNotMatch(t, /acompressor|alimiter|loudnorm|dynaudnorm|compand|\bmaster\(|\bmix\(/, 'one number for all of it, and nothing that squeezes'); assert.equal(t.match(/volume=/g).length, 1); assert.ok(String(join).includes(AAC.map((x) => `'${x}'`).join(', ')), 'and how high the crests come is tried with the AAC of the film');
   for (const c of all) assert.ok(!('gain' in c) && !('v' in c), `${c.say}: no volume of its own`);
 });
 test('all the sounds: on a tape every card has its own time, and nothing happens outside of it; the tapes of one film are not those of the other', () => {

@@ -259,6 +259,14 @@ function light([dark, on], n) {
 }
 
 const clock = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+/** One number for all the film: as loud as films are, or as much as its highest crest allows once it is in there. AAC makes the crests higher, and by how much only trying says: the sound is made as the film will have it, alone. */
+export const AAC = ['-c:a', 'aac', '-b:a', '256k'];
+function level(o, file) {
+  const raw = `${file}.f32`, wav = `${file}.wav`, trial = `${file}.m4a`, from = ['-f', 'f32le', '-ar', RATE, '-ac', 2, '-i', raw]; fs.writeFileSync(raw, Buffer.from(o.buffer)); const M = loudness(from); let gain = Math.min(LOUD - M.I, PEAK - M.peak);
+  for (let i = 0, over = 1; i < 5 && over > 0; i++) { slow([...from, '-af', `volume=${gain.toFixed(2)}dB`, '-c:a', 'pcm_s24le', wav]); slow(['-i', wav, ...AAC, trial]); over = loudness(['-i', trial]).peak - PEAK; if (over > 0) gain -= over + 0.05; }
+  fs.rmSync(raw); fs.rmSync(trial); return { wav, gain, less: LOUD - M.I - gain };
+}
+
 async function main() {
   const args = process.argv.slice(2), m = args.findIndex((x) => /^minutes=[\d.]+$/.test(x)), minutes = m < 0 ? 0 : +args.splice(m, 1)[0].slice(8), [out, film = 'suoni'] = args; if (!out || !FILMS[film]) { console.error(`listen.mjs <folder> [${Object.keys(FILMS).join('|')}] [minutes=4.5]`); return 1; } if (stale()) { console.error(stale()); return 1; }
   const V = version(fs.readFileSync(path.join(WEB, 'src/version.js'), 'utf8')), all = cards(film), base = path.join(out, 'tapes'), end = minutes ? Date.now() + minutes * 6e4 : Infinity, late = () => Date.now() > end, K = { view: CUTS.tall.view, scale: 1 }, bad = [], heard = new Map(), pieces = new Map(); fs.mkdirSync(base, { recursive: true });
@@ -281,15 +289,13 @@ async function main() {
     for (const c of L.list) c.html = face(Object.assign(c, { bars: shape(o, c) })); const ends = [says(WORDS.first[film]), says(WORDS.last)], pages = [ends[0], ...L.list.map((c) => c.html), ends[1]], dir = path.join(out, 'cards'), strip = path.join(out, 'strip'), files = []; if (pages.some((h) => drawn(dir, h).some((f) => !fs.existsSync(f)))) bad.push(...(await draw(...(await web()), pages, dir))); await shut();
     fs.rmSync(strip, { recursive: true, force: true }); fs.mkdirSync(path.join(strip, 'all'), { recursive: true }); const [head, foot] = ends.map((h) => light(drawn(dir, h), 0)[0]); for (const c of L.list) c.pics = light(drawn(dir, c.html), looks(c));
     for (let k = 0; k < L.total; k++) { const c = L.list.find((x) => k >= x.from && k < x.from + x.len), f = c ? c.pics[lit(c, k - c.from)] : k < L.list[0].from ? head : foot; files.push(f); fs.linkSync(f, path.join(strip, 'all', `${String(k + 1).padStart(5, '0')}.jpg`)); }
-    // one number for all of it: as loud as films are, or as much as its highest crest allows
-    const file = path.join(out, `${FILMS[film].name}.mp4`), raw = `${file}.f32`, wav = `${file}.wav`, from = ['-f', 'f32le', '-ar', RATE, '-ac', 2, '-i', raw]; fs.writeFileSync(raw, Buffer.from(o.buffer)); const M = loudness(from), gain = Math.min(LOUD - M.I, PEAK - 0.7 - M.peak);
-    slow([...from, '-af', `volume=${gain.toFixed(2)}dB`, '-c:a', 'pcm_s24le', wav]); fs.rmSync(raw); join({ all: path.join(strip, 'all'), sound: wav, file });
+    const file = path.join(out, `${FILMS[film].name}.mp4`), { wav, gain, less } = level(o, file); join({ all: path.join(strip, 'all'), sound: wav, file }); fs.rmSync(wav);
     const e = wrong(file, CUTS.tall.size, L.total), size = e.q.format.size; bad.push(...e.filter((x) => !/LUFS/.test(x))); if (size > WEIGHT) bad.push(`${size} bytes, more than ${WEIGHT}`);
     // beside it: the cards on a sheet, and the list
     const cols = 10, pics = [files[0], ...L.list.map((c) => files[c.at[0] + Math.floor((c.long * FPS) / 2)]), files.at(-1)], tmp = path.join(strip, 'sheet'); fs.mkdirSync(tmp); pics.forEach((f, i) => fs.linkSync(f, path.join(tmp, `${String(i + 1).padStart(3, '0')}.jpg`)));
     slow(['-i', path.join(tmp, '%03d.jpg'), '-vf', `scale=324:576,pad=332:584:4:4:black,tile=${Math.min(cols, pics.length)}x${Math.ceil(pics.length / cols)}`, '-frames:v', 1, '-q:v', 3, path.join(out, film === 'suoni' ? 'cards.jpg' : `cards-${film}.jpg`)]); fs.rmSync(strip, { recursive: true });
     const rows = L.list.map((c) => `${String(c.n).padStart(3)}  ${clock(c.at[0] / FPS)}  ${c.say}: ${c.when}  [${heard.get(c.n).join(' ')}]`), book = path.join(out, 'elenco.txt'), title = (f) => `${FILMS[f].name}.mp4`, was = read(book).split('\n\n').filter((x) => x.trim() && !x.startsWith(title(film))); fs.writeFileSync(book, [...was, `${title(film)}\n${rows.join('\n')}`].sort((a, b) => (a.startsWith(title('suoni')) ? -1 : b.startsWith(title('suoni')) ? 1 : 0)).join('\n\n') + '\n');
-    console.log(`${bad.length ? 'NO ' : 'ok '} ${file}  ${all.length} sounds, ${total.toFixed(1)} s, ${(size / 1e6).toFixed(1)} MB, ${e.L.I} LUFS, ${e.L.peak} dBTP, all of it ${Math.abs(gain).toFixed(1)} dB ${gain < 0 ? 'softer' : 'louder'} than in the game${LOUD - M.I > gain + 0.05 ? `: ${(LOUD - M.I - gain).toFixed(1)} less than ${LOUD} LUFS would want, for its highest crest` : ''}${bad.length ? `\n  ${bad.join('\n  ')}` : ''}`); return bad.length ? 1 : 0;
+    console.log(`${bad.length ? 'NO ' : 'ok '} ${file}  ${all.length} sounds, ${total.toFixed(1)} s, ${(size / 1e6).toFixed(1)} MB, ${e.L.I} LUFS, ${e.L.peak} dBTP, all of it ${Math.abs(gain).toFixed(1)} dB ${gain < 0 ? 'softer' : 'louder'} than in the game${less > 0.05 ? `: ${less.toFixed(1)} less than ${LOUD} LUFS would want, for its highest crest` : ''}${bad.length ? `\n  ${bad.join('\n  ')}` : ''}`); return bad.length ? 1 : 0;
   } finally { await shut(); }
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().then((c) => process.exit(c), (e) => { console.error(e.stack); process.exit(1); });
