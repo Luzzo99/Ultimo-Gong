@@ -55,7 +55,7 @@ test('the count is seen from beside the face or from above, not from behind the 
       cam.fov = fov; cam.position.copy(p); cam.lookAt(l.x, l.y, l.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const eye = V().subVectors(cam.position, h).normalize(); n++; crown += eye.dot(top) > 0.75; nape += face.y > -0.3 && eye.dot(face) < 0;
       for (const o of [h, u]) { const q = V(o.x, o.y, o.z).project(cam); if (Math.max(Math.abs(q.x), Math.abs(q.y)) > 1) { out++; break; } }
     }
-    assert.ok(crown / n < 0.12, `the crown of the head first in ${crown} of ${n}`); assert.ok(nape / n < 0.12, `a face that is there to be seen, from behind, in ${nape} of ${n}`); assert.ok(out / n < 0.08, `one of the two is out of the picture in ${out} of ${n}`);
+    assert.ok(crown / n < 0.1, `the crown of the head first in ${crown} of ${n}`); assert.ok(nape / n < 0.12, `a face that is there to be seen, from behind, in ${nape} of ${n}`); assert.ok(out / n < 0.08, `one of the two is out of the picture in ${out} of ${n}`);
   }
 });
 test('whoever has lost on his feet is out of the way of the winner, however it ended', async () => {

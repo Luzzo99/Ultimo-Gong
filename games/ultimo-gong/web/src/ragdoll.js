@@ -97,6 +97,9 @@ export class Ragdoll {
         this.hinge(P['thigh' + s], P['shin' + s], P['foot' + s], f, 0.012);
         this.hinge(P['arm' + s], P['fore' + s], P['fist' + s], f, -0.004);
       }
+      // The back of a limp man does not stay bent backward: on his back or on his side, his own weight takes his chest down until it is no more than flat between hips and neck. Nobody lies like a bridge.
+      const arch = limp * Math.min(1, Math.max(0, 0.5 + 2.5 * f.y)) * (a1.subVectors(P.chest.x, P.neck.x).dot(f) - 0.05 * this.rig.scale);
+      if (arch > 0) { P.chest.x.y -= 0.016 * arch; P.neck.x.addScaledVector(f, 0.01 * arch); }
       if (!it) { const R = (this.ring = Math.max(RING, this.ring - h * 0.5)); for (const p of this.list) { p.x.x = Math.min(R, Math.max(-R, p.x.x)); p.x.z = Math.min(R, Math.max(-R, p.x.z)); } }
       for (const p of this.list) if (p.x.y < p.r) {
         if (!it) { const v = p.o.y - p.x.y; if (v > 0.014 && (p.n === 'chest' || p.n === 'pelvis' || p.n === 'top')) this.thud = Math.max(this.thud, v * 60); }
