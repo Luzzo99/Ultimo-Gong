@@ -61,7 +61,7 @@ Tutto quello che è solo tuo sta in `ios/Config`. Sono nomi, non password: posso
 | Prodotti in vendita | `node tools/make_storekit.mjs --list` li elenca con nome, tipo e prezzo | App Store Connect, **Acquisti in-app** |
 | Messaggi del consenso | AdMob, **Privacy e messaggi**: quello europeo (GDPR) e quello «IDFA» per iOS | Solo sul sito di AdMob: l'app li mostra da sola. Senza quello IDFA iOS non chiede mai il permesso di tracciamento |
 
-In `ios/Config/Debug.xcconfig` ci sono gli identificativi di prova pubblici di Google: lasciali lì. Toccare i propri annunci veri fa chiudere l'account.
+In `ios/Config/Debug.xcconfig` ci sono gli identificativi di prova pubblici di Google: lasciali lì. Toccare i propri annunci veri può far chiudere l'account.
 
 Per provare gli acquisti con un account Sandbox invece che con la cassa finta: **Product > Scheme > Edit Scheme > Run > Options > StoreKit Configuration > None**.
 
