@@ -296,6 +296,7 @@ export class App {
   walked(e) { if (this.navEl) this.navEl.classList.remove('navon'); this.navEl = e || null; if (e) { e.classList.add('navon'); try { e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest' }); } catch { /* gone */ } } const L = this.lobby; if (L && L.inside && this.world === L) L.dir.peek(e && e.closest('.home') && e.dataset.a in PAGES ? e.dataset.a : ''); }
   /** The canvas may have another size: the browser says so. What is made of the size is made again, the stage only where it is really another. */
   resize() {
+    const c = this.stage.canvas; if (!(c.clientWidth || innerWidth) || !(c.clientHeight || innerHeight)) return; // no room at all for a moment, as in a window that is put away: what there is stays as it is, for when it comes back
     if (this.stage.resize()) { this.anew = false; if (this.world) this.world.arena.shadowSize(); /* for the level of now: one that was waiting for it has nothing left to wait for */ if (this.paused && this.round) this.round.preview(); } // a fight that stands still has nobody else who frames it
     this.layout(); this.dirty = true;
     if (this.world && this.world === this.atlas.globe) this.atlas.look(true); if (this.gym && this.world === this.gym && this.gym.name === 'hub') this.gym.pose();

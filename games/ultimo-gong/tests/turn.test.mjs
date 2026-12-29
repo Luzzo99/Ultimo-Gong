@@ -83,7 +83,18 @@ test('a page made larger by hand on a computer: another size, and the same point
   } finally { globalThis.devicePixelRatio = 3; }
 });
 
-test('the canvas has no box while it is hidden: nothing is touched', () => { const G = phone(); G.beat(() => size([0, 0])); assert.equal(G.built.length, 0); assert.deepEqual([G.S.w, G.S.h], LYING); G.good(5, () => size(LYING), 'back'); });
+test('the canvas has no box while it is hidden: nothing is touched, whatever the browser says', () => {
+  for (const round of [{}, { mode: 'fight', sceneKind: 'fight', bout: { match: { phase: 'fight' }, arena: {} } }]) for (const [how, gone, back] of [['nobody says it', () => size([0, 0]), (s) => size(s)], ['and the window too, said', (G) => { size([0, 0]); says([0, 0]); G.ring(); }, (s, G) => { size(s); says(s); G.ring(); }], ['said, and the return is not', (G) => { size([0, 0]); says([0, 0]); G.ring(); }, (s) => { size(s); says(s); }]]) {
+    const G = phone(round), scale = (G.S.pacer.scale = 0.8), at = G.at; for (let i = 0; i < 20; i++) G.beat(i ? null : () => gone(G)); assert.equal(G.built.length, 0, how); assert.deepEqual([G.S.w, G.S.h, G.thumbs.w, G.thumbs.h], [...LYING, ...LYING], how); assert.deepEqual(G.at, at); assert.equal(G.S.pacer.scale, scale, 'what the device has learned');
+    G.good(5, () => back(LYING, G), how); assert.equal(G.built.length, 0, 'the same as before'); assert.deepEqual(G.at.dodge, at.dodge); for (let i = 0; i < 20; i++) G.beat(i ? null : () => gone(G)); G.good(5, () => back(STANDING, G), how); assert.equal(G.built.length, 1, how); assert.deepEqual([G.S.w, G.S.h, G.thumbs.w, G.thumbs.h], [...STANDING, ...STANDING], how);
+  }
+});
+
+test('a window that a finger pulls larger on a tablet has another size for every picture, said each time, one time in two or never: made anew once for each, and always whole', () => {
+  for (const every of [1, 2]) for (const [how, say] of [['said', (G) => G.ring()], ['one time in two', (G) => { if ((G.said = !G.said)) G.ring(); }], ['never', () => {}]]) {
+    const G = phone({ every }), n = G.drawn; for (let i = 1; i <= 60; i++) { const s = [600 + i * 7, 800 + i * 3]; G.good(1, () => { size(s); says(s); say(G); }, `${s}, ${how}`); } assert.equal(G.built.length, 60, how); assert.deepEqual([G.S.w, G.S.h, G.thumbs.w, G.thumbs.h], [1020, 980, 1020, 980]); assert.ok(G.drawn - n <= 120, `${how}: ${G.drawn - n} pictures for 60 beats`); G.good(30, null, 'left there'); assert.equal(G.built.length, 60);
+  }
+});
 
 test('the names over the globe go with their towns in the same picture', () => {
   let placed = 0, turned = 0; const G = phone({ every: 60 }), globe = G.A.world; G.A.atlas = { globe, look(cut) { assert.equal(cut, true); turned++; }, place() { assert.equal(G.S.bare, false, 'after the picture'); placed++; } }; globe.update = () => {}; G.run(120); placed = 0; G.beat(WAYS.never()[0][1]); assert.deepEqual([turned, placed], [1, 1]);
