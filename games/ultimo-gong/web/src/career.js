@@ -574,6 +574,8 @@ const opened = (x) => { try { const s = typeof x === 'string' ? JSON.parse(x) : 
 const counted = (s, ...all) => { for (const o of all) if (o && s.born && o.born === s.born && o.n > (s.n || 0)) s.n = o.n; return s; };
 /** The copy that only this game writes, see whole(), or the other one of the same; where there is none, that of a game of before. */
 export const spare = () => at(MORE) || at(LAST) || at(OLD);
+/** Whether what another page has written (the key of a `storage` event, null for everything) is the save: every other key changes without the career having changed. */
+export const isSave = (k) => k === null || k === KEY;
 /** localStorage, or the native app when the page runs inside it. */
 export function browserStore() {
   let mem = null, seen = null; // seen: the text of the save as this page has read it, or written it, last

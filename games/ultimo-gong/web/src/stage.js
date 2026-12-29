@@ -105,8 +105,8 @@ export function reveal(scene) {
 export const NEAR = { transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor };
 
 export class Stage {
-  constructor(canvas, { tier = 2, auto = true, memo = null, rate = 0 } = {}) {
-    this.canvas = canvas;
+  constructor(canvas, { tier = 2, auto = true, top = TIERS.length - 1, memo = null, rate = 0 } = {}) {
+    this.canvas = canvas; this.least = tier < 0;
     const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false, depth: false, powerPreference: 'high-performance' })); // the scene has its own depth: the page's canvas needs none
     r.toneMapping = THREE.NoToneMapping;
     r.shadowMap.enabled = true;
@@ -115,7 +115,7 @@ export class Stage {
     r.setClearColor(0, 0); // empty = far
     // Every iPhone that runs the game can draw in HDR. Elsewhere, better flat highlights than a black screen.
     this.hdr = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float');
-    this.pacer = new Pacer(ratios(), { tier, auto, memo, rate }); this.extras = new Extras();
+    this.pacer = new Pacer(ratios(), { tier: Math.max(0, tier), auto, top: Math.max(0, top), memo, rate }); this.extras = new Extras();
     this.fx = { edge: 1, exposure: 1, bloom: 0.40, vignette: 0.75, grain: 0.012, shift: 0, zoom: 0, sat: 1, fade: 1, flash: 0, soft: 0, center: new THREE.Vector2(0.5, 0.5), lift: new THREE.Color(0, 0, 0), gain: new THREE.Color(1, 1, 1) };
     const tex = () => ({ value: null }), v2 = () => ({ value: new THREE.Vector2() }), part = () => ({ uScale: { value: new THREE.Vector2(1, 1) }, uMax: { value: new THREE.Vector2(1, 1) } });
     this.m = {
@@ -135,8 +135,10 @@ export class Stage {
   get own() { return this.pacer.held?.tier ?? this.pacer.tier; }
   get auto() { return this.pacer.auto; }
   set auto(on) { this.pacer.auto = !!on; }
-  /** A picture chosen by hand, or left to the device (auto). */
-  choose(tier, auto) { this.pacer.set(tier, auto); this.resize(true); }
+  /** What is being drawn: a tier, or -1 for the least picture. */
+  get pic() { return this.least ? -1 : this.tier; }
+  /** A picture chosen by hand, or left to the device (auto), which goes no further than top. */
+  choose(tier, auto, top = TIERS.length - 1) { const P = this.pacer, most = Math.max(0, top); this.least = tier < 0; if (P.top !== most) { P.top = most; P.first = Math.max(0, tier); } P.set(Math.max(0, tier), auto); this.resize(true); }
 
   /** Whether the stage has been made anew: then the canvas is empty (bare) until the next picture. */
   resize(force) {

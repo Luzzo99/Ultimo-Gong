@@ -1,0 +1,167 @@
+// What this device remembers of the times when the game has fallen on it: the card that draws has gone, the phone has closed the page, nothing moved any more. After a fall the next start draws one step less, and when that has held for a while the step is given back. The career knows nothing of
+// this (it travels, the phone does not), and nothing of it leaves the device. First the rules, which know neither a page nor three.js; then the place where the open pages leave their mark; last, who keeps it all up to date while the game is open. Never an exception, and never a fall that nobody
+// has seen: where nothing can be kept nothing is remembered, and the game draws as it always has. A phone on which it has never fallen finds nothing of this anywhere.
+import { VERSION } from './version.js';
+
+/** The key of what is kept; the name of a page in its own tab, and of the lock that says that it is alive. */
+export const KEY = 'ultimo-gong-falls', TAB = 'ultimo-gong-page';
+/** The picture under the lightest tier of stage.js («Minima»), and how many steps there are before it: 0 free, 1 never above tier 1, 2 tier 0 and the small skins, 3 the least picture. */
+export const LEAST = -1, STEPS = 3;
+const SEC = 1000, MIN = 60 * SEC, DAY = 1440 * MIN, MOST = 5, KINDS = ['start', 'menu', 'gym', 'fight', 'map'], WHY = ['card', 'app', 'making', 'soon', 'late', 'back', 'gone'];
+
+// ---- the rules ---------------------------------------------------------------------------------
+/** The step under a picture: one lighter than what was being drawn. */
+const under = (pic) => (pic >= 2 ? 1 : pic === 1 ? 2 : STEPS);
+const int = (x, a, b, d) => (Number.isInteger(x) && x >= a && x <= b ? x : d), day = (x) => (Number.isFinite(x) && x > 0 ? x : 0), closed = (o) => (o && int(o.s, 0, STEPS, -1) >= 0 && typeof o.v === 'string' ? { s: o.s, v: o.v } : null);
+/** step: how much lighter it draws now, was: before the last fall; kind, at: where and when that was; seen: the title has been on the screen since; say: he has not been told yet; end: it was the least picture that fell; good: the visits that have held since; gave: the last step given back, and with which
+ *  version of the game; shut: the one that has fallen again after that; low: 1 or 2, a phone that began with little memory; falls, mute: for the report, the falls and the times it was closed without a goodbye; n: how many times it has been written; byes: the last pages that have said goodbye. */
+const NEW = { n: 0, step: 0, was: 0, kind: '', at: 0, seen: true, say: false, end: false, good: 0, gave: null, shut: null, low: 0, falls: [], mute: [], byes: [] };
+/** What was kept, put right: whatever is there, it comes out as something that can be used, and rubbish is no fall. */
+export function mend(raw) {
+  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}, list = (a, f, n) => (Array.isArray(a) ? a.filter((x) => x && day(x.at) && KINDS.includes(x.kind) && f(x)).slice(-n) : []), step = int(r.step, 0, STEPS, 0);
+  return { n: int(r.n, 0, 1e9, 0), step, was: Math.min(step, int(r.was, 0, STEPS, 0)), kind: KINDS.includes(r.kind) ? r.kind : '', at: day(r.at), seen: r.seen !== false, say: r.say === true && step > 0, end: r.end === true && step === STEPS, good: int(r.good, 0, 99, 0), gave: closed(r.gave), shut: closed(r.shut), low: int(r.low, 0, 2, 0),
+    falls: list(r.falls, (x) => WHY.includes(x.why) && int(x.pic, LEAST, 3, 9) < 9, MOST), mute: list(r.mute, () => true, 3), byes: Array.isArray(r.byes) ? r.byes.filter((x) => typeof x === 'string').slice(-4) : [] };
+}
+/** A mark put right, or null: t: when it was last written; kind, made: the scene, and whether it was on the screen or still being put together; on: for how many seconds; late: the last pictures took more than twice their time, or none came; far: the window was no longer under his fingers; pic, step: what was being drawn; turn: which time it was in front, a goodbye is worth only for its own. */
+const mark = (m) => (m && day(m.t) && KINDS.includes(m.kind) ? { t: m.t, kind: m.kind, made: m.made === true, on: Number.isFinite(m.on) ? m.on : 0, late: m.late === true, far: m.far === true, pic: int(m.pic, LEAST, 3, 2), step: int(m.step, 0, STEPS, 0), turn: int(m.turn, 0, 1e9, 0) } : null);
+
+/** How the page that has left this mark has ended, when it has said no goodbye: why that was a fall, or '' if nobody can say so (then it is only written in the report). now: the time here; same: it was the page before this one in this very tab; ios: an iPhone or an iPad, where whoever throws the game away
+ *  from the list of the open apps may leave without the page hearing it. The pictures that came late, and the page that is back at once, say it on any device. */
+export function how(m, { now, same = false, ios = false }) {
+  if (m.far) return ''; if (!m.made) return 'making'; if (m.on < 20) return 'soon'; if (m.late) return 'late';
+  if (same && now >= m.t && now - m.t <= 20 * SEC) return 'back'; return ios ? '' : 'gone';
+}
+/** After a fall. f: when (at), in which kind of scene, with which picture (pic, none if nobody knows) and step, and why. One step lighter than what was being drawn, and never heavier than before; twice in ten minutes, or again before the title has been seen, and it is the least picture at once. */
+export function fall(s, f, version) {
+  const had = f.step ?? s.step, pic = f.pic ?? [2, 1, 0, LEAST][had], gap = f.at - s.at, twice = s.at > 0 && ((gap >= 0 && gap <= 10 * MIN) || !s.seen), again = s.gave && s.gave.v === version && s.gave.s === had;
+  return { ...s, step: twice ? STEPS : Math.max(had, under(pic)), was: had, kind: f.kind, at: f.at, seen: false, say: true, end: pic === LEAST, good: 0, gave: null, shut: again ? s.gave : s.shut, falls: [...s.falls, { at: f.at, kind: f.kind, pic, why: f.why }].slice(-MOST) };
+}
+/** Whether a visit that ended well proves something: three minutes in the kind of scene that had fallen. Nobody stays so long at the title or on the map: there it is enough to have been in it, with three minutes in all. secs: for how long each kind of scene has moved. */
+export const proves = (kind, secs) => { const all = Object.values(secs).reduce((a, b) => a + b, 0); return kind === 'fight' || kind === 'gym' ? (secs[kind] || 0) >= 180 : all >= 180 && (kind === 'start' || (secs[kind] || 0) > 0); };
+/** A start after an end that was no fall: when three visits have held one step is given back, on trial. One that has fallen again stays closed for this version of the game; with another version it is tried again, by the same rule. */
+export function giveBack(s, version) {
+  const n = s.shut && s.shut.v !== version ? { ...s, shut: null, good: 0 } : s, to = n.step - 1; if (to < 0 || n.good < 3 || (n.shut && to <= n.shut.s)) return n;
+  return { ...n, step: to, was: to, good: 0, end: false, say: false, gave: { s: to, v: version } };
+}
+/** He has touched the quality of the picture in the options: it is his phone, and everything starts from zero. What has happened stays in the report. */
+export const chosen = (s) => ({ ...NEW, n: s.n, falls: s.falls, mute: s.mute, byes: s.byes });
+/** «Rimetti com’era»: the step of before. When it was still remains: if it falls again at once, it is twice in ten minutes. */
+export const undo = (s) => ({ ...s, step: s.was, say: false, end: false, good: 0 });
+/** What is drawn for the choice in the options (q: 0 left to the game, 1 Leggera, 2 Alta, 3 Minima) under this step. tier: where it begins; auto: the pace of the device decides; top: the richest that it may reach; small: the small skins. */
+export function plan(q, { step = 0, low = 0 } = {}) {
+  if (q === 3 || step >= STEPS) return { tier: LEAST, auto: true, top: LEAST, small: true };
+  if (step === 2) return { tier: 0, auto: q !== 1, top: 0, small: true };
+  if (step === 1 && q !== 1) return { tier: 1, auto: true, top: 1, small: low > 0 };
+  if (q === 0 && low) return { tier: low === 1 ? 0 : 1, auto: true, top: 2, small: true };
+  return { tier: [2, 0, 3][q] ?? 2, auto: q === 0, top: 3, small: q === 1 };
+}
+/** What the pace of this device has held (pacer.js, kept), under a ceiling that is ours: where it came up against it the picture says nothing of the phone, and what was kept before stays (was), or nothing. So the picture of before is there again the day that the step is given back. */
+export const held = (kept, was, top) => Object.fromEntries(Object.entries(kept).map(([k, m]) => [k, m[0] >= top && m[1] >= 1 ? was?.[k] : m]).filter(([, m]) => Array.isArray(m)));
+/** The first start on a phone that says how much memory it has (only Android does, in GB): 0 nothing to do, 2 little, 1 very little. */
+export const little = (gb) => (gb > 0 && gb <= 1 ? 1 : gb > 0 && gb <= 2 ? 2 : 0);
+export const apple = (n = globalThis.navigator) => /iPhone|iPad|iPod/.test(n?.userAgent) || (/Macintosh/.test(n?.userAgent) && n.maxTouchPoints > 1);
+
+// ---- where the open pages leave their mark -----------------------------------------------------
+/** A small database of the browser, and not only localStorage, where the career is. Chromium keeps what is written there in its own memory for a while: when the browser itself is killed eight seconds later the disk has not seen it yet (measured). The goodbye of a game thrown away from the list of the apps
+ *  would look like a fall, and an app that goes down with the card that draws would forget each time that it had just fallen. What is put in here is there at once. Where there is no such place there are no marks. */
+export class Shelf {
+  constructor(idb = () => indexedDB, wait = 1200) { this.idb = idb; this.wait = wait; }
+  open() {
+    return (this.db ||= new Promise((ok) => {
+      let late = false; const no = () => { late = true; ok(null); }; setTimeout(no, this.wait);
+      try { const q = this.idb().open(KEY, 1); q.onupgradeneeded = () => q.result.createObjectStore('marks'); q.onerror = q.onblocked = no; q.onsuccess = () => { const d = q.result; if (late) return d.close(); d.onversionchange = () => d.close(); ok(d); }; } catch { no(); }
+    }));
+  }
+  /** Something is done to the marks, and it is on its way before this comes back: whatever keeps the page busy next, or closes it, does not stop it. */
+  act(d, f) { try { const t = d.transaction('marks', 'readwrite'); f(t.objectStore('marks')); t.onabort = t.onerror = (e) => e.preventDefault?.(); t.commit?.(); } catch { /* closed meanwhile */ } }
+  set(id, m) { return this.open().then((d) => { if (d) this.act(d, (s) => (m ? s.put(m, id) : s.delete(id))); this.d = d; }); }
+  /** The same, for when there is no time to wait: the page is going away. */
+  now(id, m) { if (this.d) this.act(this.d, (s) => (m ? s.put(m, id) : s.delete(id))); else this.set(id, m); }
+  async all() {
+    const d = (this.d = await this.open()), out = {}; if (!d) return out;
+    await new Promise((ok) => { setTimeout(ok, this.wait); try { const q = d.transaction('marks').objectStore('marks').openCursor(); q.onerror = ok; q.onsuccess = () => { const c = q.result; if (!c) return ok(); out[c.key] = c.value; c.continue(); }; } catch { ok(); } }); return out;
+  }
+}
+
+// ---- who keeps it up to date -------------------------------------------------------------------
+export class Falls {
+  /** look: () => [the last pictures were late, what is being drawn], once there is a stage. */
+  constructor({ box = () => localStorage, tab = () => sessionStorage, shelf = new Shelf(), locks = () => navigator.locks, now = () => Date.now(), clock = () => performance.now(), version = VERSION, ios = apple(), every = 5000 } = {}) {
+    Object.assign(this, { box, tab, shelf, locks, now, clock, version, ios, every, s: mend(), step: 0, id: '', m: null, up: false, front: 0, shown: {}, frame: 0, secs: {}, proved: false, left: 0, turn: 0, look: () => [false, this.m.pic] });
+  }
+  load() { try { return mend(JSON.parse(this.box().getItem(KEY))); } catch { return mend(); } }
+  /** f: what becomes of what is kept there now: another page may have written meanwhile. It is written in both places; a goodbye, which comes at every end, only here: on the shelf it is the mark that goes. deep: what was found on the shelf, if the browser was killed before this place had been written on the disk. */
+  put(f, deep = null) {
+    const was = this.load(), old = deep && deep.n > was.n ? { ...deep, byes: was.byes } : was, s = (this.s = f(old)), text = (x) => JSON.stringify({ ...x, byes: 0 }), news = text(s) !== text(old); if (news) { s.n = old.n + 1; this.shelf.now(KEY, s); }
+    if (JSON.stringify(s) !== JSON.stringify(was)) try { this.box().setItem(KEY, JSON.stringify(s)); } catch { /* no room, or private mode: only until the page is closed */ } return s;
+  }
+  /** The name of the page in this tab: it stays there when the page falls and is opened again. */
+  name(id) { try { const S = this.tab(), was = S.getItem(TAB) || ''; if (id) S.setItem(TAB, id); return was; } catch { return ''; } }
+  /** The pages that are in front right now, or null where nobody can say. */
+  async living() { try { const q = await Promise.race([this.locks().query(), new Promise((ok) => setTimeout(ok, 800))]); return q ? new Set(q.held.map((l) => l.name)) : null; } catch { return null; } }
+
+  /** The start: how the last time has ended, and with it what this one may draw. said: what the app says of it, '' if it says nothing or there is no app. It takes a moment, and never fails. */
+  async open(said = '') {
+    this.id = `${TAB}-${[...crypto.getRandomValues(new Uint32Array(2))].map((x) => x.toString(36)).join('')}`; const before = this.name(this.id), all = await this.shelf.all(), deep = all[KEY] ? mend(all[KEY]) : null, ids = Object.keys(all).filter((k) => k !== KEY), alive = ids.length ? await this.living() : null, now = this.now(), { byes } = this.load(); let last = null;
+    for (const id of ids) {
+      const m = mark(all[id]), same = id === before; if (alive?.has(id)) continue; // it is still there: a page of its own, or this tab was made as a copy of that one
+      const sure = same || alive; if (m && !sure && Math.abs(now - m.t) < DAY) continue; // nobody can say whether it is there: it never counts, and is thrown away a day later
+      this.shelf.set(id, null); if (m && sure && !byes.includes(`${id}:${m.turn}`) && !(last && last.m.t >= m.t)) last = { m, same };
+    }
+    const m = last?.m, why = said ? 'app' : m ? how(m, { now, same: last.same, ios: this.ios }) : '';
+    this.put((s) => {
+      if (why === 'app' && !m && s.at && now >= s.at && now - s.at < 20 * SEC) return s; // the card had gone first, and that has been written already: one fall, not two
+      return why ? fall(s, { at: m?.t ?? now, kind: m?.kind || 'start', pic: m?.pic, step: m?.step, why }, this.version) : giveBack(m ? { ...s, mute: [...s.mute, { at: m.t, kind: m.kind }].slice(-3) } : s, this.version);
+    }, deep);
+    this.step = this.s.step; return this;
+  }
+  /** From here on this page leaves its mark, as soon as it is in front. pic: what it is about to draw. */
+  async begin(pic, front = true) { this.m = { kind: 'start', made: false, late: false, far: false, pic, step: this.step }; if (front) await this.again(); }
+
+  /** It is in front: a lock with its name says to the others that it is alive, and then it leaves its mark. */
+  async again() {
+    if (this.up || !this.m) return; const t = this.clock(); if (this.left && t - this.left > 30 * MIN) { this.secs = {}; this.proved = false; } // after half an hour it is another visit
+    this.up = true; this.front = this.frame = t; Object.assign(this.m, { far: false, turn: ++this.turn }); this.name(this.id); this.beat = setInterval(() => this.write(), this.every); this.beat.unref?.(); await this.alive(); this.write();
+  }
+  alive() {
+    const L = this.locks(); if (!L?.request) return null;
+    return new Promise((ok) => { setTimeout(ok, 500); try { L.request(this.id, () => { ok(); return this.up ? new Promise((free) => { this.free = free; }) : null; }).catch(ok); } catch { ok(); } });
+  }
+  /** The mark, as things are now. */
+  write() {
+    if (!this.up) return; const m = this.m, t = this.clock(), [late, pic] = this.look();
+    Object.assign(m, { t: this.now(), on: m.made ? Math.floor((t - this.shown[m.kind]) / SEC) : 0, late: m.made && (late || t - this.frame > 4000), pic }); this.shelf.now(this.id, { ...m });
+  }
+  /** It goes away as it should: hidden, closed, opened again by the game itself, or stopped by a mistake of ours. The goodbye is said twice, because each of the two places has its own way of losing it: this one when the browser is killed, the other when the page is closed at once. */
+  bye(well = true) {
+    if (!this.up) return; this.up = false; this.left = this.clock(); clearInterval(this.beat); this.shelf.now(this.id, null); this.free?.(); this.free = null;
+    const good = well && !this.proved && this.step > 0 && proves(this.load().kind, this.secs); if (good) this.proved = true;
+    this.put((s) => ({ ...s, good: s.good + (good ? 1 : 0), byes: [...s.byes.filter((x) => !x.startsWith(this.id)), `${this.id}:${this.turn}`].slice(-4) }));
+  }
+  /** Something else is over the page, or its window is no longer under his fingers: from here he may leave without a word. */
+  aside(on) { if (!this.up || this.m.far === on) return; this.m.far = on; if (!on) this.front = this.clock(); this.write(); }
+  /** A kind of scene is being put together, or is on the screen. One that was there already and comes back is not a new one: only what has just been put together may be too much. */
+  scene(kind, made) { const m = this.m; if (!m || (m.kind === kind && m.made === made)) return; if (made && (!m.made || !(kind in this.shown))) this.shown[kind] = this.clock(); Object.assign(m, { kind, made }); this.write(); }
+  /** The title is on the screen. */
+  title() { this.scene('menu', true); if (!this.s.seen) this.put((s) => ({ ...s, seen: true })); }
+  /** The browser asks for a picture; ms: a scene that moves has been drawn, so long after the one before. */
+  tick(ms = 0) { this.frame = this.clock(); if (ms && this.m) this.secs[this.m.kind] = (this.secs[this.m.kind] || 0) + Math.min(ms, 250) / SEC; }
+
+  /** The card that draws has gone. True: somebody was looking, and it is a fall. In the background, and in the first moments after coming back, an iPhone takes it away as a habit: then the game only starts again. But not twice in a minute, or it would start again for ever. */
+  card() {
+    const t = this.clock(), now = this.now(); if (!this.up || this.m.far) return false;
+    if (t - this.front < 3 * SEC) { let was = 0; try { was = +this.tab().getItem(`${TAB}-early`) || 0; this.tab().setItem(`${TAB}-early`, String(now)); } catch { /* no such place */ } if (!(now >= was && now - was < MIN)) return false; }
+    const { kind, step } = this.m, pic = this.look()[1]; this.put((s) => fall(s, { at: now, kind, pic, step, why: 'card' }, this.version)); this.bye(false); return true;
+  }
+  /** What has to be said on the main page, once: null, or whether the picture of before can be had again (undo), and whether it was the least one that fell (end). */
+  get words() { const { s } = this; return s.say ? { undo: !s.end, end: s.end } : null; }
+  told() { if (this.s.say) this.put((s) => ({ ...s, say: false })); }
+  undo() { this.step = this.put(undo).step; this.mine(); }
+  /** The quality has been chosen by hand. */
+  choose() { this.step = this.put(chosen).step; this.mine(); }
+  mine() { if (this.m) this.m.step = this.step; }
+  /** A first start on a phone with little memory: it stays written, because the second one is no longer the first. */
+  first(gb) { const low = little(gb); if (low && !this.s.low) this.put((s) => ({ ...s, low })); }
+}
+
+export const falls = new Falls();
