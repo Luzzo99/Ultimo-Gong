@@ -30,13 +30,17 @@ const SKIP = { sit: [[], [5], [1, 5], [1, 2, 5]], push: [[], [1], [1, 4], [1, 2]
 const from = (x, h) => (x < h ? 2 * Math.sqrt(h * x) : x + h), find = (T, s) => { let a = 0, b = T.length - 1; if (s >= T[b]) return b; while (b - a > 1) { const m = (a + b) >> 1; if (T[m] > s) b = m; else a = m; } return a + clamp((s - T[a]) / Math.max(1e-9, T[b] - T[a])); };
 // What a glove cannot go through: its own shoulder, trunk, thighs and shins, thick at one end and at the other. In a narrow place the last ones count most.
 const SOLID = [['arm', 'arm', 0.15, 0.15], ['pelvis', 'chest', 0.125, 0.115], ['chest', 'neck', 0.13, 0.07], ['thighL', 'shinL', 0.085, 0.055], ['thighR', 'shinR', 0.085, 0.055], ['shinL', 'footL', 0.055, 0.045], ['shinR', 'footR', 0.055, 0.045]];
+// Of all the ways that an elbow can take the best one is where least of this is, step by step: how far it is from where the poses have it (radians, squared), under the canvas, farther behind his back than a shoulder lets it (BEHIND: in lengths of the
+// upper arm, 50 degrees), higher than both ends of its arm (metres), a wrist more bent than it is taped (radians), and how far it goes round in a step (radians, squared).
+const COST = { far: 0.3, under: 400, behind: 160, high: 60, wrist: 1.5, fast: 90 }, BEHIND = 0.77;
 const LOW = [['pelvis', ON.seat], ['thighL', ON.hip], ['thighR', ON.hip], ['armL', ON.arm], ['armR', ON.arm]], PALM = 0.075, FIST = V(0.088, 0.074, 0.099), CUFF = V(0.059, 0.054, 0.189), ROPES = 2.86; // a glove: how far from the wrist its middle is, how thick it is from there, and its cuff, that far behind
 
 export class Getup {
   /** rig: a body that lies still. base: where he will look. g: 1 with the left foot forward, -1 with the right one. feet: where they belong in his stance. */
   constructor(rig, base, g, feet) {
     this.r = rig; this.k = rig.scale; this.x = rig.p.pelvis.x; this.z = rig.p.pelvis.z; this.yaw = base.yaw; this.g = g; this.feet = feet; this.end = new Float64Array(N); this.pic = this.shot();
-    this.palm = { L: 0.5 + 0.5 * (rig.len.handL / 0.1158), R: 0.5 + 0.5 * (rig.len.handR / 0.1158) }; this.sort(); this.lay(); this.tries = this.plan(this.keys, 3, (x) => 1 - ss(x / 0.9), this.pic.slice());
+    // palm: how big his gloves are for his size: those of a small man are not as much smaller.
+    this.palm = { L: (0.5 + 0.5 * (rig.len.handL / 0.1158)) / this.k, R: (0.5 + 0.5 * (rig.len.handR / 0.1158)) / this.k }; this.sort(); this.lay(); this.tries = this.plan(this.keys, 3, (x) => 1 - ss(x / 0.9), this.pic.slice());
     this.on = this.tries; this.at = this.p = this.s = this.to = this.u = this.c = 0; this.run = this.lie = null; // the way that he is on, how many steps down it and how many poses; how much of it he has done, as seconds at full speed, how much he wants to, and his speed, 1 the full one; the clock of the count; the road to his feet; what he does while he lies there
   }
 
@@ -108,7 +112,7 @@ export class Getup {
     this.put(F, i + 11, q1.copy(q.pelvis).invert().multiply(q['thigh' + s])); F[i + 15] = v1.angleTo(v2); F[i + 16] = way(v1); F[i + 17] = way(v2); F[i + 18] = p['shin' + s].y < (ON.knee + 0.03) * this.k ? 1 : 0;
   }
   /** From the wrist to the middle of the glove. */
-  fist(s, out) { return out.copy(this.r['kn' + s]).normalize().applyQuaternion(this.r.q['hand' + s]).multiplyScalar(PALM * this.palm[s]); }
+  fist(s, out) { return out.copy(this.r['kn' + s]).normalize().applyQuaternion(this.r.q['hand' + s]).multiplyScalar(PALM * this.palm[s] * this.k); }
   /** How high that middle is when the glove lies on the canvas as it is turned now. */
   thick(s) { q2.copy(this.r.q['hand' + s]).multiply(this.r['glove' + s]).invert(); const { x, y, z } = v4.copy(UP).applyQuaternion(q2); return this.palm[s] * (0.004 * side(s) * x + Math.max(Math.hypot(x * FIST.x, y * FIST.y, z * FIST.z), z * CUFF.z + Math.hypot(x * CUFF.x, y * CUFF.y))); }
   /** How much a hand is bent against its forearm; most: and it is turned back if it is more, because the wrists are taped. */
@@ -134,8 +138,8 @@ export class Getup {
   }
   /** The whole of him but arms and legs goes a little that way. */
   shift(d) { const { p } = this.r; for (const n of TRUNK) p[n].add(d); }
-  /** How high the lowest part of him is over the canvas. */
-  clear() { const { r, k } = this, { p, q } = r, h = LOW.map(([n, y]) => p[n].y - y * k); h.push(v1.set(0, 0.055 * k, 0.03 * k).applyQuaternion(q.head).add(p.head).y - ON.head * k); for (const s of 'LR') h.push(p['fore' + s].y - ON.elbow * k, p['shin' + s].y - ON.knee * k, r.sole(s), p['hand' + s].y + this.fist(s, v1).y - this.thick(s) * k); return Math.min(...h); }
+  /** How high the lowest part of him is over the canvas, but for the elbows. */
+  clear() { const { r, k } = this, { p, q } = r, h = LOW.map(([n, y]) => p[n].y - y * k); h.push(v1.set(0, 0.055 * k, 0.03 * k).applyQuaternion(q.head).add(p.head).y - ON.head * k); for (const s of 'LR') h.push(p['shin' + s].y - ON.knee * k, r.sole(s), p['hand' + s].y + this.fist(s, v1).y - this.thick(s) * k); return Math.min(...h); }
   /** How far something is under the canvas, metres: h its own thickness; as deep as he lay, at first (w). */
   under(n, y, h, w) { return h * this.k - (w > 0.5 ? (2 * w - 1) * (this.rest.deep[n] ??= Math.max(0, h * this.k - y)) : 0) - y; }
 
@@ -173,52 +177,80 @@ export class Getup {
     else { v2.copy(v1).applyAxisAngle(axis, Math.min(2.75, F[G + 15])); lies(A, v1, l1, floor, F[G + 16], M); lies(M, v2, len['shin' + s], low, F[G + 17], E); }
     const n = v1.subVectors(E, A).normalize(), e = v2.subVectors(M, A); e.addScaledVector(n, -e.dot(n)); v3.copy(M); if (e.length() < 0.02 * this.k) v3.addScaledVector(e.crossVectors(n, axis).normalize(), 0.03 * this.k); this.mark(F, G + 7, v3);
   }
-  /** Which way out is for a hand or an elbow: on its own side (x), in front of him or behind (z), and up; never down. */
+  /** Which way out is for a hand: on its own side (x), in front of him or behind (z), and up; never down. */
   out(s, x, z, up, o) { o.set(side(s) * x, 0, z).applyQuaternion(this.r.q.chest); o.y = Math.max(0, o.y) + up; return o; }
-  /** A glove one step farther, from `was` to c: not through him but round him, over the way out and never beneath him; one that carries him (on) stays on the canvas. What the fall left inside him comes out little by little (w). */
+  /** A glove one step farther, from `was` to c: not through him but round him, over the way out and never beneath him; one that is on its spot (on) stays on the canvas. What the fall left inside him comes out little by little (w). */
   glide(s, c, was, low, w, on) {
     const { p } = this.r, k = this.k; c.sub(was).clampLength(0, 0.17 * k).add(was);
     for (let n = 0; n < 4; n++) for (const [a_, b_, ra, rb] of SOLID) {
-      const own = a_ === 'arm', a = p[own ? a_ + s : a_], b = p[own ? b_ + s : b_], u = v1.subVectors(b, a), uu = u.lengthSq() || 1, off = (x, o) => { const t = clamp(o.subVectors(x, a).dot(u) / uu); o.addScaledVector(u, -t); return t; }, key = a_ + s;
+      const own = a_ === 'arm', a = p[own ? a_ + s : a_], b = p[own ? b_ + s : b_], u = v1.subVectors(b, a), uu = u.lengthSq() || 1, off = (x, o) => { const t = clamp(o.subVectors(x, a).dot(u) / uu); o.addScaledVector(u, -t); return t; }, key = a_ + b_ + s;
       let r = 0, t = 0, hit = false; for (let m = n ? 4 : 1; m <= 4 && !hit; m++) { t = off(v3.copy(was).lerp(c, m / 4), v2); const l = v2.length(); r = (ra + (rb - ra) * t + 0.066) * k; if (w > 0) r -= w * (this.rest.deep[key] ??= Math.max(0, r - l)); hit = l < (m < 4 ? 0.85 : 1) * r; }
-      if (!hit) continue; // past his own shoulder in front of the chest, and in front of his trunk when he is up and there is room for it; from under one who lies on his face along the canvas; else over him
-      const under = !own && this.face && was.y < a.y + u.y * t && was.y < low + 0.05 * k, via = own ? u3.set(side(s) * 0.3, 0, 1).applyQuaternion(this.r.q.chest) : under ? this.out(s, 1, 0, 0, u3).setY(0) : this.out(s, 1, 0.7, 0.5, u3), d = v4, e = v2; via.addScaledVector(u, -via.dot(u) / uu).normalize(); off(was, d); off(c, e); d.normalize(); e.normalize(); const f = u4.set(0, 0, 1).applyQuaternion(this.r.q.chest); f.addScaledVector(u, -f.dot(u) / uu).normalize(); const front = (a_ === 'pelvis' || a_ === 'chest') && a.y + u.y * t - r > low && d.dot(f) > -0.2 && e.dot(f) > -0.2;
-      if (front ? d.dot(e) < -0.7 : d.dot(e) < -0.7 || v3.copy(d).add(e).normalize().dot(via) < -0.3) e.copy(front ? f : via); if (!own && !front && d.dot(e) < -0.2) e.set(0, 1, 0).addScaledVector(u, -u.y / uu).setLength(under ? -1 : 1); const x = d.angleTo(e); if (x > 1e-3) { const f = Math.min(1, 0.7 / x), g = Math.sin(x) || 1; d.multiplyScalar(Math.sin((1 - f) * x) / g).addScaledVector(e, Math.sin(f * x) / g).normalize(); }
+      if (!hit) continue; const d = v4, e = v2, high = a.y + u.y * t - low; off(was, d); off(c, e);
+      // On the canvas, on its spot or under something that is high enough over it: out by the shortest way that is flat.
+      if (Math.max(was.y, c.y) < low + 0.05 * k && (high > 0.09 * k || (on && d.x * e.x + d.z * e.z > 0))) { const h = u3.copy(e).setY(0).normalize(), x = e.dot(h), g = 1 - h.dot(u) ** 2 / uu; c.addScaledVector(h, (Math.sqrt(Math.max(0, x * x + g * (r * r - e.lengthSq()))) - x) / g); continue; }
+      // Past his own shoulder in front of the chest, and in front of his trunk when he is up and there is room for it; else over him.
+      const via = own ? u3.set(side(s) * 0.3, 0, 1).applyQuaternion(this.r.q.chest) : this.out(s, 1, 0.7, 0.5, u3); via.addScaledVector(u, -via.dot(u) / uu).normalize(); d.normalize(); e.normalize(); const f = u4.set(0, 0, 1).applyQuaternion(this.r.q.chest); f.addScaledVector(u, -f.dot(u) / uu).normalize(); const front = (a_ === 'pelvis' || a_ === 'chest') && high > r && d.dot(f) > -0.2 && e.dot(f) > -0.2;
+      if (front ? d.dot(e) < -0.7 : d.dot(e) < -0.7 || v3.copy(d).add(e).normalize().dot(via) < -0.3) e.copy(front ? f : via); if (!own && !front && d.dot(e) < -0.2) e.set(0, 1, 0).addScaledVector(u, -u.y / uu).normalize(); const x = d.angleTo(e); if (x > 1e-3) { const f = Math.min(1, 0.7 / x), g = Math.sin(x) || 1; d.multiplyScalar(Math.sin((1 - f) * x) / g).addScaledVector(e, Math.sin(f * x) / g).normalize(); }
       const o = v3.copy(a).addScaledVector(u, t), y = (low - o.y) / r; if ((on || d.y < y) && Math.abs(y) < 1) { const h = Math.hypot(d.x, d.z) || 1, g = Math.sqrt(1 - y * y) / h; d.set(d.x * g, y, d.z * g); } c.copy(o).addScaledVector(d, r);
     }
     if (c.y < low) c.y = low; return c;
   }
   /** A hand that is too far comes nearer over the canvas, as long as it can; then it leaves it. */
   reach(h, a, far) { const y = h.y - a.y, d = Math.hypot(h.x - a.x, h.z - a.z), l = Math.sqrt(Math.max(0, far * far - y * y)); if (d > l) { h.x = a.x + ((h.x - a.x) * l) / d; h.z = a.z + ((h.z - a.z) * l) / d; } if (Math.abs(y) > far) h.y = a.y + Math.sign(y) * far; return h; }
-  /** An elbow or a knee one step farther, from the side of the limb where it was towards the side where it should be (via), round the line of the limb and only so far at a time; the long way round if that is the way out. Where it would be under the canvas the
-   *  limb straightens a little and it passes, or it has to go round the other way. */
-  crook(a, b, c, s, via, was, least, out, w, most) {
-    const { p, len } = this.r, A = p[a + s], M = p[b + s], E = p[c + s], l1 = len[a + s], l2 = len[b + s], n = v1.subVectors(E, A).normalize(), perp = (v) => v.addScaledVector(n, -v.dot(n)), d = perp(v2.subVectors(was, A)).normalize(), e = perp(v3.subVectors(via, A)).normalize();
-    const to = (v) => Math.atan2(v4.crossVectors(d, v).dot(n), d.dot(v)), over = (x, t) => (x > 0 ? t > 0 && t < x : t < 0 && t > x), round = (x) => x - Math.sign(x) * 2 * PI; let x = to(e); twoBone(A, E, l1, l2, d, M, hinge); const mid = u4.copy(A).addScaledVector(n, u3.subVectors(M, A).dot(n)), rad = mid.distanceTo(M), low = M.y + this.under(b + s, M.y, least, w), down = perp(u3.set(0, -1, 0)), far = E.distanceTo(A);
-    const flat = (y) => { const h = Math.max(0, mid.y - low) / Math.max(1e-6, -y), l = Math.sqrt(l1 * l1 - h * h) + Math.sqrt(l2 * l2 - h * h) - 1e-5; return l - far < 0.04 * this.k ? l : 0; }; // how long the limb has to be to pass on that side
-    if (Math.abs(x) > 2.4 && !over(x, to(perp(out)))) x = round(x); if (mid.y - rad * down.length() < low && over(x, to(down)) && !flat(-down.length())) x = round(x);
+  /** A knee one step farther, from the side of the leg where it was towards the side where it should be (via), round the line of the leg and only so far at a time; the long way round if that is the way out. Where it would be under the canvas the leg
+   *  straightens a little and it passes, or it has to go round the other way. */
+  crook(s, via, was, w, most) {
+    const { p, q, len } = this.r, A = p['thigh' + s], M = p['shin' + s], E = p['foot' + s], l1 = len['thigh' + s], l2 = len['shin' + s], n = v1.subVectors(E, A).normalize(), perp = (v) => v.addScaledVector(n, -v.dot(n)), d = perp(v2.subVectors(was, A)).normalize(), e = perp(v3.subVectors(via, A)).normalize();
+    const to = (v) => Math.atan2(v4.crossVectors(d, v).dot(n), d.dot(v)), over = (x, t) => (x > 0 ? t > 0 && t < x : t < 0 && t > x), round = (x) => x - Math.sign(x) * 2 * PI; let x = to(e); twoBone(A, E, l1, l2, d, M, hinge); const mid = u4.copy(A).addScaledVector(n, u3.subVectors(M, A).dot(n)), rad = mid.distanceTo(M), low = M.y + this.under('shin' + s, M.y, ON.knee, w), down = perp(u3.set(0, -1, 0)), far = E.distanceTo(A);
+    const flat = (y) => { const h = Math.max(0, mid.y - low) / Math.max(1e-6, -y), l = Math.sqrt(l1 * l1 - h * h) + Math.sqrt(l2 * l2 - h * h) - 1e-5; return l - far < 0.04 * this.k ? l : 0; }; // how long the leg has to be to pass on that side
+    if (Math.abs(x) > 2.4 && !over(x, to(perp(u5.set(side(s), 0, 0.3).applyQuaternion(q.pelvis))))) x = round(x); if (mid.y - rad * down.length() < low && over(x, to(down)) && !flat(-down.length())) x = round(x);
     d.applyAxisAngle(n, clamp(x, -most, most)); if (mid.y + rad * d.y < low) { const l = flat(d.y); if (l) E.copy(A).addScaledVector(n, l); } twoBone(A, E, l1, l2, d, M, hinge); this.above(A, M, E, low, was); return M;
   }
   /** The whole way over a list of poses, up to number `to`, cut into steps: S of them from one pose to the next, each one a pose that holds, in numbers and as a picture of him; and how long each step takes, at least. W: how much there is still of the
    *  way he fell. first: the picture that he starts from. */
   plan(K, to, W, first) {
-    const { p, q, len } = this.r, nums = [Float64Array.from(K[0])], pics = [first];
+    const { p, len } = this.r, nums = [Float64Array.from(K[0])], pics = [first], stay = { L: [], R: [] }, walls = { L: [], R: [] };
     for (let j = 1; j <= to * S; j++) {
       const i = Math.min(to - 1, Math.floor(j / S)), u = j / S - i, w = W(j / S), was = nums[j - 1], F = new Float64Array(N), most = Math.min(0.45, 0.15 * j);
       if (j === to * S && K.stands) F.set(K[to]);
       else {
         const on = this.steps(K[i], K[i + 1], u); this.mix(K, i, u, F); for (const A of [AT.armL + 3, AT.armR + 3]) this.put(F, A, this.get(was, A, q1).rotateTowards(this.get(F, A, q2), 0.7)); this.set(F, w, on, was); this.mark(F, 0, p.pelvis); // a glove that has to turn right round does it little by little
-        for (const s of 'LR') { const G = AT['leg' + s]; this.joint(F, G + 7, 'thigh', 'shin', 'foot', s); if (on['foot' + s]) this.crook('thigh', 'shin', 'foot', s, this.spot(F, G + 7, V()), this.spot(was, G + 7, v6), ON.knee, u5.set(side(s), 0, 0.3).applyQuaternion(q.pelvis), w, most); this.joint(F, G + 7, 'thigh', 'shin', 'foot', s); this.mark(F, G, p['foot' + s]); }
-        for (const s of 'LR') {
-          const A = AT['arm' + s], h = p['hand' + s], to = V().copy(h).add(this.fist(s, v5)), via = this.spot(F, A + 7, V());
-          for (let n = 0; n < 2; n++) { const c = this.glide(s, v5.copy(to), this.spot(was, A, v6), this.under('hand' + s, 0, this.thick(s), w), w, on['hand' + s]), f = this.fist(s, u5); this.reach(h.copy(c).sub(f), p['arm' + s], (len['arm' + s] + len['fore' + s]) * 0.9985); this.crook('arm', 'fore', 'hand', s, via, this.spot(was, A + 7, v6), ON.elbow, this.out(s, 1, -0.4, 0.3, u5), w, most); this.mark(F, A, c.copy(h).add(this.fist(s, u5))); this.bend(s, F[A + 12] + 0.35); }
-          this.put(F, A + 3, q['hand' + s]); this.joint(F, A + 7, 'arm', 'fore', 'hand', s);
-        }
+        for (const s of 'LR') { const G = AT['leg' + s]; this.joint(F, G + 7, 'thigh', 'shin', 'foot', s); if (on['foot' + s]) this.crook(s, this.spot(F, G + 7, V()), this.spot(was, G + 7, v6), w, most); this.joint(F, G + 7, 'thigh', 'shin', 'foot', s); this.mark(F, G, p['foot' + s]); }
+        for (const s of 'LR') { const A = AT['arm' + s], h = p['hand' + s], f = this.fist(s, V()), b = this.spot(was, A, v6), c = V().copy(h).add(f), there = on['hand' + s] && b.distanceTo(c) < 0.1 * this.k; this.glide(s, c, b, this.under('hand' + s, 0, this.thick(s), w), w, there); this.reach(h.copy(c).sub(f), p['arm' + s], (len['arm' + s] + len['fore' + s]) * 0.9985); this.mark(F, A, c.copy(h).add(f)); stay[s][j] = there; }
         const d = this.clear(); if (d > 0) for (const i of HIGH) F[i] -= d / this.k; // nothing carries him here: he comes down until something does
       }
-      this.set(F, w); for (const s of 'LR') this.bent(F, s); nums.push(this.near(F, was)); pics.push(this.shot(pics[j - 1]));
+      this.set(F, w); for (const s of 'LR') { this.bent(F, s); walls[s][j] = SOLID.map(([a, b]) => (a === 'arm' ? [a + s, a + s] : [a, b]).map((n) => p[n].clone())); } nums.push(this.near(F, was));
     }
+    for (const s of 'LR') { this.band(s, nums, stay[s], walls[s], W); this.elbow(s, nums, K, to, W); } nums.forEach((F, j) => { if (j) { this.set(F, W(j / S)); pics.push(this.shot(pics[j - 1])); } });
     return this.measure({ nums, pics, W });
+  }
+  /** The way of a glove is a band drawn tight over what it had to go round: a curve, and still through nothing. stay: the steps in which it does not move. walls: where SOLID was at each step. */
+  band(s, nums, stay, walls, W) {
+    const { q } = this.r, k = this.k, A = AT['arm' + s], way = nums.map((F) => this.spot(F, A, V())), low = nums.map((F, j) => { this.get(F, A + 3, q['hand' + s]); return this.under('hand' + s, 0, this.thick(s), W(j / S)); });
+    for (let n = 0; n < 8; n++) for (let j = 1, was = way[0]; j < way.length - 1; j++) {
+      const c = way[j], here = c.clone(); if (!stay[j]) c.multiplyScalar(2).add(was).add(way[j + 1]).multiplyScalar(0.25); was = here; if (stay[j]) continue;
+      walls[j].forEach(([a, b], i) => { const [, , ra, rb] = SOLID[i], u = v1.subVectors(b, a), t = clamp(v2.subVectors(c, a).dot(u) / (u.lengthSq() || 1)), o = v3.copy(a).addScaledVector(u, t), d = v2.subVectors(c, o), l = d.length() || 1, r = (ra + (rb - ra) * t + 0.066) * k - W(j / S) * (this.rest.deep[SOLID[i][0] + SOLID[i][1] + s] || 0); if (l < r) c.copy(o).addScaledVector(d, r / l); }); c.y = Math.max(c.y, low[j]);
+    }
+    nums.forEach((F, j) => this.mark(F, A, way[j]));
+  }
+  /** Where an elbow can be when shoulder and glove are where the numbers say and the wrist is straight: on a ring round the line from one to the other. last: the ring of the step before; what was nought on it is nought on this one, as far as his chest and
+   *  the arm let it. */
+  ring(s, F, w, last) {
+    const { p, q, len } = this.r, A = AT['arm' + s], l1 = len['arm' + s], l2 = len['fore' + s] + PALM * this.palm[s] * this.k; this.trunk(F, w); const a = p['arm' + s].clone(), h = this.spot(F, A, V()), n = v2.subVectors(h, a), d = Math.min(n.length(), (l1 + l2) * 0.9985), x = (d * d + l1 * l1 - l2 * l2) / (2 * d), e = last ? last.own.clone().applyQuaternion(q.chest) : this.spot(F, A + 7, V()).sub(a); n.normalize(); e.addScaledVector(n, -e.dot(n)).normalize();
+    return { a, h, e, g: V().crossVectors(n, e), c: a.clone().addScaledVector(n, x), rad: Math.sqrt(Math.max(1e-8, l1 * l1 - x * x)), own: e.clone().applyQuaternion(q1.copy(q.chest).invert()), front: V(0, 0, 1).applyQuaternion(q.chest), hand: V().copy(this.r['kn' + s]).normalize().applyQuaternion(this.get(F, A + 3, q1)), wrist: F[A + 12] + 0.25 };
+  }
+  /** The way of an elbow, when those of shoulder and glove are known: of all of them the best (COST), looked for at every 7.5 degrees of the rings; the glove is turned with it as far as the wrist needs. */
+  elbow(s, nums, K, to, W) {
+    const { p, q, len } = this.r, k = this.k, A = AT['arm' + s], n = nums.length, M = 48, D = (2 * PI) / M, rings = [], put = (o, x, v, r = o.rad) => v.copy(o.c).addScaledVector(o.e, Math.cos(x) * r).addScaledVector(o.g, Math.sin(x) * r), at = (o, F) => { const d = this.spot(F, A + 7, v1).sub(o.a); return Math.atan2(d.dot(o.g), d.dot(o.e)); }; nums.forEach((F, j) => rings.push(this.ring(s, F, W(j / S), rings[j - 1])));
+    const goals = K.slice(0, to + 1).map((F, i) => at(this.ring(s, F, i ? 0 : W(0), rings[i * S]), F)), price = (j, x) => {
+      const o = rings[j], i = Math.min(to - 1, Math.floor(j / S)), t = turnOf(x - goals[i] - turnOf(goals[i + 1] - goals[i]) * (j / S - i)), e = put(o, x, v1), low = this.under('fore' + s, e.y, ON.elbow, W(j / S)), high = e.y - Math.max(o.a.y, o.h.y) - 0.05 * k, back = -v2.subVectors(e, o.a).dot(o.front) - BEHIND * len['arm' + s], wrist = v2.subVectors(o.h, e).angleTo(o.hand) - o.wrist;
+      return COST.far * t * t * Math.min(1, o.rad / (0.1 * k)) + (COST.under * Math.max(0, low) + COST.behind * Math.max(0, back) + COST.high * Math.max(0, high)) / k + COST.wrist * Math.max(0, wrist);
+    };
+    let sum = Array.from({ length: M }, (_, i) => (i ? 1e9 : 0)); const came = [];
+    for (let j = 1; j < n; j++) { const was = sum; came[j] = []; sum = was.map((_, i) => { let best = 1e12; for (let m = -3; m <= 3; m++) { const x = was[(i + m + M) % M] + COST.fast * (m * D) ** 2; if (x < best) { best = x; came[j][i] = m; } } return best + price(j, i * D); }); }
+    let i = K.stands ? (Math.round(at(rings[n - 1], nums[n - 1]) / D) + M) % M : sum.indexOf(Math.min(...sum)); const way = [i * D]; for (let j = n - 1; j; j--) { const m = came[j][i]; i = (i + m + M) % M; way.unshift(way[0] + m * D); }
+    for (let n = 0; n < 4; n++) for (let j = 1, was = way[0]; j < way.length - 1; j++) { const x = way[j]; way[j] = (was + 2 * x + way[j + 1]) / 4; was = x; }
+    nums.forEach((F, j) => { if (!j || (K.stands && j === n - 1)) return; const o = rings[j]; p['hand' + s].copy(o.h); put(o, way[j], p['fore' + s]); this.get(F, A + 3, q['hand' + s]); this.bend(s, o.wrist); this.put(F, A + 3, q['hand' + s]); this.mark(F, A + 7, put(o, way[j], v1, Math.max(o.rad, 0.12 * k))); });
   }
   /** How long a way is, at every quarter of a step, in seconds for one who goes as fast as he may: T; and for one whose hands and feet are in a hurry: H. */
   measure(way) {
