@@ -43,9 +43,6 @@ export const POSE = {
     hanL: [0.21, -0.20, 0.27], dirL: [0, 0.05, 1], dorL: [0.7, 0.6, 0], polL: [0.5, -1, -0.3], hanR: [-0.20, -0.20, 0.25], dirR: [0, 0.05, 1], dorR: [-0.7, 0.6, 0], polR: [-0.5, -1, -0.3] }),
   gasp: raw(READY, { pel: [0, -0.10, -0.05], spn: [0.52, 0.05, 0], hed: [0.12, 0, 0.05], claL: [0.06, 0.2], claR: [0.06, 0.2],
     hanL: [0.15, -0.30, 0.26], dirL: [-0.1, -0.35, 0.9], dorL: [0.6, 0.8, 0.2], polL: [0.7, -0.8, -0.4], hanR: [-0.15, -0.30, 0.25], dirR: [0.1, -0.35, 0.9], dorR: [-0.6, 0.8, 0.2], polR: [-0.7, -0.8, -0.4] }),
-  // One knee down, gloves on the canvas.
-  kneel: raw(READY, { pel: [0, -0.50, 0.02], pelR: [0.55, -0.35, 0], spn: [0.65, 0.05, 0], hed: [0.35, 0, 0], claL: [0, 0.3], claR: [0, 0.3],
-    hanL: [0.20, -0.46, 0.30], dirL: [0, -0.7, 0.7], dorL: [0, 0.7, 0.7], polL: [0.6, 0.2, -0.6], hanR: [-0.20, -0.46, 0.28], dirR: [0, -0.7, 0.7], dorR: [0, 0.7, 0.7], polR: [-0.6, 0.2, -0.6], heeR: [1.1, 0] }),
   // The winner: first both arms up to the crowd, then one glove to the lamps. The weight on one leg, the shoulders turned and never level.
   roar: raw(READY, { pel: [-0.02, -0.02, 0], pelR: [-0.02, -0.34, 0.05], spn: [-0.08, -0.04, -0.10], hed: [-0.16, 0.14, 0.05], claL: [0.50, 0.04], claR: [0.28, 0],
     hanL: [0.45, 0.45, 0.20], dirL: [-0.10, 1, 0.10], dorL: [1, 0, -0.6], polL: [1, -0.5, 0], hanR: [-0.47, 0.38, 0.04], dirR: [0.10, 1, 0.02], dorR: [-1, 0, -0.6], polR: [-1, -0.7, 0.1], heeR: [0.25, 0], fooL: [0.02, -0.12, 0.3], fooR: [-0.02, 0.12, 0.55] }),

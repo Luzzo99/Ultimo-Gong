@@ -20,9 +20,9 @@ const ON = { seat: 0.115, hip: 0.10, arm: 0.075, head: 0.085, elbow: 0.047, knee
 const lies = (a, d, l, low, way, out, on) => { const y = Math.max(-1, (low - a.y) / l); if (d.y < y || on) { const c = clamp((y - d.y) * 4) * 0.5, x = d.x + c * Math.sin(way), z = d.z + c * Math.cos(way), h = Math.sqrt(Math.max(0, 1 - y * y)) / (Math.hypot(x, z) || 1); d.set(x * h, y, z * h); } return out.copy(a).addScaledVector(d, l); };
 /** A curve from a to b, u from 0 to 1, that leaves and arrives with these slopes; and the slope between two stretches, nought where it turns back: nothing goes farther than it was told. */
 const arc = (a, b, m, n, u) => a + u * (m + u * (3 * (b - a) - 2 * m - n + u * (m + n - 2 * (b - a)))), slope = (p, q, w = 1, v = 1) => (p * q <= 0 ? 0 : (3 * (w + v)) / ((2 * v + w) / p + (v + 2 * w) / q));
-// How fast what goes on this way, metres a second: a head as a man lifts it; hands and feet RUSH times as fast when there is no other way.
-export const PACE = { top: 2.16, pelvis: 2.4, fistL: 3.3, fistR: 3.3, foreL: 3.3, foreR: 3.3, shinL: 3.3, shinR: 3.3, footL: 3.7, footR: 3.7, toeL: 3.7, toeR: 3.7 }, RUSH = 1.35;
-const MARKS = { top: JOINTS.length * 7, fistL: JOINTS.length * 7 + 3, fistR: JOINTS.length * 7 + 6 }, FAST = Object.entries(PACE).map(([n, c]) => [MARKS[n] ?? JOINTS.indexOf(n) * 7, c, n === 'top' || n === 'pelvis' ? c : c * RUSH]);
+// How fast what goes on this way, metres a second: a head as a man lifts it; hands and feet RUSH times as fast when there is no other way. SPIN: how fast it turns, radians a second.
+export const PACE = { top: 2.16, pelvis: 2.4, fistL: 3.3, fistR: 3.3, foreL: 3.3, foreR: 3.3, shinL: 3.3, shinR: 3.3, footL: 3.7, footR: 3.7, toeL: 3.7, toeR: 3.7 }, RUSH = 1.35, SPIN = { head: 12, ...Object.fromEntries(['arm', 'fore', 'hand', 'thigh', 'shin', 'foot'].flatMap((n) => [[n + 'L', 17], [n + 'R', 17]])) };
+const MARKS = { top: JOINTS.length * 7, fistL: JOINTS.length * 7 + 3, fistR: JOINTS.length * 7 + 6 }, FAST = [...Object.entries(PACE).map(([n, c]) => [MARKS[n] ?? JOINTS.indexOf(n) * 7, 3, c, n === 'top' || n === 'pelvis' ? c : c * RUSH]), ...Object.entries(SPIN).map(([n, c]) => [JOINTS.indexOf(n) * 7 + 3, 4, c / 2, (n === 'head' ? c : c * RUSH) / 2])];
 // The poses that he leaves out when he is in a hurry; into how many steps the way from one pose to the next is cut, and into how many parts a step when it is measured.
 const SKIP = { sit: [[], [5], [1, 5], [1, 2, 5]], push: [[], [1], [1, 4], [1, 2], [1, 2, 4]], free: [[], [4], [2], [2, 4], [1, 4], [1, 2, 4]] }, S = 8, R = 4;
 /** How long it takes to go x seconds' worth of a way from a standstill, when full speed comes after 2 h; where s is in a table that never goes back, a whole number and a part. */
@@ -217,7 +217,7 @@ export class Getup {
   /** How long a way is, at every quarter of a step, in seconds for one who goes as fast as he may: T; and for one whose hands and feet are in a hurry: H. */
   measure(way) {
     const { pics } = way, n = (pics.length - 1) * R, F = new Float64Array(pics[0].length), was = new Float64Array(F.length), T = (way.T = new Float64Array(n + 1)), H = (way.H = new Float64Array(n + 1));
-    for (let j = 0; j <= n; j++) { const i = Math.min(pics.length - 2, Math.floor(j / R)); let t = 0, h = 0; for (const [q, a, b] of FAST) { this.mix(pics, i, j / R - i, F, q, q + 3); const d = Math.hypot(F[q] - was[q], F[q + 1] - was[q + 1], F[q + 2] - was[q + 2]) / this.k; t = Math.max(t, d / a); h = Math.max(h, d / b); for (let m = q; m < q + 3; m++) was[m] = F[m]; } if (j) { T[j] = T[j - 1] + t; H[j] = H[j - 1] + h; } }
+    for (let j = 0; j <= n; j++) { const i = Math.min(pics.length - 2, Math.floor(j / R)); let t = 0, h = 0; for (const [q, m, a, b] of FAST) { this.mix(pics, i, j / R - i, F, q, q + m); const l = m === 3 ? this.k : Math.hypot(F[q], F[q + 1], F[q + 2], F[q + 3]); let d = 0; for (let n = q; n < q + m; n++) { F[n] /= l; d += (F[n] - was[n]) ** 2; was[n] = F[n]; } d = Math.sqrt(d); t = Math.max(t, d / a); h = Math.max(h, d / b); } if (j) { T[j] = T[j - 1] + t; H[j] = H[j - 1] + h; } }
     return way;
   }
   /** A picture of him as the rig has him now: every joint, where it is and how it is turned, said so that the way from picture `was` is the short one. */
@@ -242,8 +242,10 @@ export class Getup {
       const { T } = this.tries, w = 7, e = Math.exp(-w * dt), top = (c ? 1 : 0.5) * dt, v = clamp((c ? clamp(c.fill) * T.at(-1) : 0) - this.to, -top, top) / (dt || 1), a = this.s - this.to + (2 * v) / w, b = this.u - v + w * a; this.to += v * dt; this.s = Math.max(0, this.to - (2 * v) / w + (a + b * dt) * e); this.u = v + (b - w * (a + b * dt)) * e;
       const x = find(T, this.s) / R; this.p = x / S; return this.see(this.tries, x);
     }
-    this.c = c && Math.abs(this.c + dt - c.t) > 0.1 ? c.t : this.c + dt; const s = c ? this.c - (c.delay + (c.at ?? 99) * 0.95 - 1) : 0; this.lie ||= this.stirs(); if (s <= 0) return this.see(this.lie, this.c / 0.15); if (!this.run) this.road(3, 1); return this.go(s);
+    this.c = c && Math.abs(this.c + dt - c.t) > 0.1 ? c.t : this.c + dt; const s = c?.at < 99 ? this.c - (c.delay + c.at * 0.95 - 1) : 0; this.lie ||= this.stirs(); if (s <= 0) return this.see(this.lie, this.c / 0.15); if (!this.run) this.road(3, 1); return this.go(s);
   }
+  /** How much he is himself again: 0 his eyes are shut. */
+  get awake() { return this.run ? 1 : this.lie ? ss((this.c - 2.4) / 1.2) * (1 - ss((this.c - 9) / 2)) : ss(this.p / 0.8); }
   /** What he does while he lies there and nobody can tell: the head, a hand, a leg, one after the other, each as in the first of his poses and back. A picture every 0.15 seconds of the count. */
   stirs() {
     const { nums } = this.tries, F0 = nums[0], first = this.tries.pics[0], N0 = [F0], pics = [first], one = (t, a, b, c, d) => ss((t - a) / (b - a)) * (1 - ss((t - c) / (d - c))), leg = AT['leg' + (this.arm === 'L' ? 'R' : 'L')];

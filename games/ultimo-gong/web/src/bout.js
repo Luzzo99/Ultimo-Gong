@@ -208,7 +208,7 @@ export class Bout {
 
     this.mourn(real); // before the bodies move: the cut to whoever has won finds the other one out of his way
     const inFight = this.mode === 'fight' || this.mode === 'over', pa = inFight ? m.p : null, fb = inFight ? m.f : null;
-    const opt = { rem: inFight ? this.rem : 0 };
+    const opt = { rem: inFight ? this.rem : 0, count: m.phase === 'count' ? m.count : null };
     const show = this.cine?.k === 'finale' && this.cine.t > 0.4 && this.result ? { ...opt, look: this.eye.cam.position } : null; // the winner plays to the camera
     if (this.mode === 'intro' && this.t >= this.show.ready) this.arrive();
     if (!this.show?.leads(this.a, dt)) this.a.update(dt, pa, this.b, show && this.result.winner === 'p' ? show : this.mode === 'corner' ? { ...opt, look: this.gaze.copy(this.eye.cam.position).lerp(this.C.rig.anchor.head, 0.30) } : opt);
@@ -382,7 +382,7 @@ export class Bout {
     const m = this.match, D = m.count && ['count', 'lost'].includes(m.phase) && !m.count.up ? this.who(m.count.who) : null; this.mode = 'fight'; this.t = 0; this.rem = this.acc = 0;
     this.a.hold = this.b.hold = this.a.fall = this.b.fall = this.cine = null; Object.assign(this.c, newPair()); this.settle();
     if (D) { D.an.drop({ type: 'straight', side: 'L' }); for (let i = 0; i < 260; i++) D.an.fall.rag.tick(1 / 120); }
-    for (let i = 0; i < 40; i++) { this.a.update(1 / 60, m.p, this.b); this.b.update(1 / 60, m.f, this.a); }
+    const opt = { count: m.phase === 'count' ? m.count : null }; for (let i = 0; i < 40; i++) { this.a.update(1 / 60, m.p, this.b, opt); this.b.update(1 / 60, m.f, this.a, opt); }
     if (D) {
       const C = (this.cine = { k: m.phase === 'lost' ? 'lost' : 'down', t: 2.35, who: m.count.who, side: 1, yaw: this.c.yaw, v: 0, h: D.an.fall.rag.at('top').clone() }), W = this.who(C.who === 'p' ? 'f' : 'p'), q = this.spot(C); this.back = 1; this.free = true; W.an.place(q.x, q.z, Math.atan2(D.an.base.x - q.x, D.an.base.z - q.z)); W.an.update(1 / 60, W.m, D.an); // he lies still already, and the picture is that of the count
       this.arena.lights(m.phase === 'lost' ? 0.55 : 1, 30); this.grey = m.phase === 'lost' ? 1 : 0;
@@ -491,7 +491,7 @@ export class Bout {
           const top = Math.max(h.y, lerp(h.y, 1.66 * T.F.rig.scale, T.an.fall ? clamp((T.an.fall.up - 0.1) / 0.7) : 1)); // it goes up a little before him
           C.far ??= Math.hypot(W2.x - t1.x, W2.z - t1.z) > at.d; const H = { x: h.x, y: top, z: h.z }; e.aim(t1, t2, f + upright(t1, t2, f, C.far ? [H, W2] : [H], lerp(0.74, 0.60, w))); sp = 4.6; // the other one, when he is in the picture
         } else { // the count: beside the face of the one on the canvas, or above it, the other one waiting in the distance (the player lies higher, above the thumb pads)
-          const h = T.an.fall.rag.at('top'), q = this.spot(C), Q = T.F.rig.q.head, A = this.stage.aspect, low = C.who === 'p', at = (C.at2 ||= bedside(h, t1.set(0, 0, 1).applyQuaternion(Q), t2.set(0, 1, 0).applyQuaternion(Q), { x: q.x, y: W2.y, z: q.z }, w, C.side, A, low, null, W2).at), S = bedside(h, null, null, W2, w, C.side, A, low, at);
+          const { J, p: P, q: { head: Q } } = T.F.rig, h = (C.top ||= V()).subVectors(J.headTop, J.head).applyQuaternion(Q).add(P.head), q = this.spot(C), A = this.stage.aspect, low = C.who === 'p', at = (C.at2 ||= bedside(h, t1.set(0, 0, 1).applyQuaternion(Q), t2.set(0, 1, 0).applyQuaternion(Q), { x: q.x, y: W2.y, z: q.z }, w, C.side, A, low, null, W2).at), S = bedside(h, null, null, W2, w, C.side, A, low, at);
           t1.copy(S.p); t1.y += (C.t - 2.35) * 0.012; t2.copy(S.l); e.aim(t1, t2, S.fov, C.side * 0.03); if (!C.cut2) { C.cut2 = C.t; e.cut(); } sp = lerp(6, 2.5, clamp(C.t - C.cut2));
         }
         this.lightYaw = Math.atan2(t1.x - t2.x, t1.z - t2.z);

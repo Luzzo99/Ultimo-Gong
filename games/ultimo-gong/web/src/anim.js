@@ -2,7 +2,7 @@
 // footwork that plants and steps, spring reactions, falls and get-ups.
 import * as THREE from 'three';
 import { CH, NCH, newPose } from './rig.js';
-import { make, POSE, STRIKE, STYLE } from './poses.js';
+import { POSE, STRIKE, STYLE } from './poses.js';
 import { Ragdoll } from './ragdoll.js';
 import { Getup } from './getup.js';
 import { AIR, headPath, isDodge, LOW, turnOf } from './moves.js';
@@ -489,16 +489,16 @@ export class Animator {
   }
 
   face(dt, act, foe, opt) {
-    const f = this.f, out = !!(this.fall && !this.fall.up), glad = this.hold === 'win' || this.hold === 'roar';
+    const f = this.f, out = this.fall && !this.fall.up ? 1 - 0.65 * (this.fall.way?.awake || 0) : 0, glad = this.hold === 'win' || this.hold === 'roar';
     this.pain = Math.max(0, this.pain - dt * 1.9);
     this.effort = Math.max(0, this.effort - dt * 3.2);
     this.mouth = Math.max(0, this.mouth - dt * 1.6);
     this.blinkT -= dt;
     if (this.blinkT < 0) { this.blinkT = 1.6 + Math.abs(Math.sin(this.t * 7.3)) * 3; this.blink = 1; }
-    this.blink = Math.max(out ? 1 : 0, this.blink - dt * 7);
+    this.blink = Math.max(out, this.blink - dt * 7);
     f.set('pain', clamp(this.pain) * 0.95);
     f.set('effort', clamp(Math.max(this.effort, glad ? 0 : 0.18) * (1 - this.pain * 0.6)));
-    f.set('open', clamp(Math.max(this.mouth, this.tired * (0.32 - 0.20 * Math.sin(this.breath)), this.spentK * 0.6, this.key === 'stun' ? 0.6 : 0, out ? 0.5 : 0, glad ? 0.75 * (this.still ? this.still.joy : 1) : 0, act ? this.effort * 0.22 : 0)));
+    f.set('open', clamp(Math.max(this.mouth, this.tired * (0.32 - 0.20 * Math.sin(this.breath)), this.spentK * 0.6, this.key === 'stun' ? 0.6 : 0, out * 0.5, glad ? 0.75 * (this.still ? this.still.joy : 1) : 0, act ? this.effort * 0.22 : 0)));
     f.set('blink', clamp(this.blink * 1.3));
     if (foe) {
       v.copy(this.still?.eye || opt.look || foe.rig.anchor.head).sub(this.rig.anchor.head).applyQuaternion(q.copy(this.rig.q.head).invert());
