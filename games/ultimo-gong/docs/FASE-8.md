@@ -253,8 +253,9 @@ Due pagine dello stesso browser aperte sulla stessa carriera (basta toccare due 
 rimasta indietro se ne accorge quando torna davanti, a ogni tocco e prima di scrivere: riprende dalla carriera andata avanti, torna alla
 pagina principale e lo dice con una frase. Un incontro in corso non si interrompe, e il risultato va nella carriera più avanti; se di là
 quello stesso incontro è già stato ripreso, finito o lasciato, qui si chiude e non conta niente. Più avanti è chi ha più incontri, poi chi ha
-più esperienza, poi chi ha salvato più volte (`farther()` e `follow()` in `web/src/career.js`). La terza copia, `ultimo-gong-last`, serve quando
-la pagina rimasta aperta è di un gioco vecchio, che scrive sulle altre due. Una carriera nuova, cominciata apposta, resta un'altra cosa: vince quella.
+più esperienza, poi chi ha salvato più volte (`farther()` e `follow()` in `web/src/career.js`). Le copie adesso sono tre: `ultimo-gong`,
+`ultimo-gong-3` (la seconda, che prima si chiamava `ultimo-gong-more`) e `ultimo-gong-last`, che serve quando la pagina rimasta aperta è di un
+gioco vecchio, perché quello scrive sulle altre. Una carriera nuova, cominciata apposta, resta un'altra cosa: vince quella.
 
 Se un giorno nessuna delle copie si può leggere, la più lunga viene messa da parte una volta sola, intera, con il nome
 `ultimo-gong-broken`, prima che la carriera nuova ci scriva sopra; il titolo lo dice con una frase. Il gioco non la rilegge mai: serve a
