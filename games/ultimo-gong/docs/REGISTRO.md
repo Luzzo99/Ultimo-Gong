@@ -153,6 +153,12 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   Chromium a 390x844: una grande serata dal manifesto al gong, due mosse speciali, una finale fino alla pagina del risultato; l'angolo anche a
   320x568 e 844x390. Due controlli severi del 29 dicembre hanno portato altre correzioni: la tabella è in [GRAFICA.md](GRAFICA.md).
   **Mai visto su un telefono.** Prove: `tests/entrance.test.mjs`, `tests/evening.test.mjs`, `tests/signs.test.mjs`, `tests/wires.test.mjs`, `tests/start.test.mjs`.
+- **Rialzarsi dal tappeto**. Chi è a terra non si alza più tutto insieme, rigido come un'asse: si gira su un gomito, mette due guantoni e un ginocchio sul
+  telo, resta un momento, alza la testa e spinge. Parte da com'è caduto: sulla schiena, sul fianco o a faccia in giù. Mentre l'arbitro conta il tuo pugile
+  segue la barra e, se la barra scende, ricade; l'avversario si muove allo stesso modo, che poi si alzi o no, e si capisce solo nell'ultimo secondo. La
+  telecamera del conto lo tiene in vista, anche in orizzontale e vicino alle corde. Il conto, la barra e il tempo per rialzarsi non cambiano. Guardato
+  immagine per immagine in Chromium a 390x844 e 844x390: tu e l'avversario, il pugile più grande e una mancina piccola, in mezzo al ring e alle corde. Che cosa c'era
+  prima, le misure e che cosa resta: [GRAFICA.md](GRAFICA.md#rialzarsi-dal-tappeto-29-dicembre). **Mai visto su un telefono.** Prove: `tests/getup.test.mjs`.
 - **Materiale per Google Play**: in `store/play` ci sono titolo, descrizioni e novità, in italiano e in inglese. Ogni numero che dicono, in cifre o in lettere, lo
   conta una prova dal codice, e quello che dipende da un interruttore sta tra parentesi quadre. [risposte.md](../store/play/risposte.md) ha
   le bozze delle risposte su età, dati, annunci e pubblico, ognuna con il posto del codice che la rende vera: le confermi tu.
