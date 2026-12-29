@@ -104,5 +104,5 @@ if [ $bad != 0 ] || [ -n "$gone$(ourselves)" ]; then papers "$part"; fi
 how=error; so='It has not passed'; if [ $bad = 0 ]; then how=warning; so='It has passed'; fi
 if [ -n "$(ourselves)" ]; then echo "::$how title=$test::$so, and our app itself has fallen. $(fell "$part")"
 elif [ -n "$gone" ]; then echo "::$how title=$test::$so, and the program that draws for the page had gone while it was going on: $gone$(fell "$part")"; fi
-if [ -n "$first" ]; then reports "$part-first"; echo "::warning title=$test, the first time::$(fell "$part-first")"; fi
+if [ -n "$first" ]; then reports "$part-first"; echo "::warning title=The first time of $test::$(fell "$part-first")"; fi
 exit $bad
