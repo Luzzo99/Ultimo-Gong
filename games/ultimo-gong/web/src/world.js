@@ -209,11 +209,12 @@ export const actOf = (s, kind = '') => { const l = ACT.filter((p) => !kind || p.
 
 /** The next thing worth doing: in the zone where he is, or else the easiest one that is open. Dares are nobody's duty; challengers are
  *  nobody's duty either, but they are fights like the others, and whoever follows the road meets them all. The act of the legend, once it is open, comes before everything: it is one story, and nobody's fight goes in between.
+ *  Only a tournament that he has left half way comes before that, wherever he is: it is one evening, and whoever fights at another stop has given it up. at: a zone, for the map, which asks what is next over there.
  *  { foe, stop }: stop is null for the opponents of the home circuits. */
-export function ahead(s, at = s.at) {
-  const list = []; if (s.beaten.length < FOES.length) list.push({ foe: FOES[s.beaten.length], stop: null, lv: s.beaten.length, zone: 'italia' });
+export function ahead(s, at = '') {
+  const list = [], z = at || s.at, half = (x) => s.cup?.step > 0 && x.stop?.id === s.cup.id && (!at || x.zone === at); if (s.beaten.length < FOES.length) list.push({ foe: FOES[s.beaten.length], stop: null, lv: s.beaten.length, zone: 'italia' });
   for (const p of STOPS) if (p.lv !== undefined && p.kind !== 'dare' && !s.won.includes(p.id) && stopOpen(s, p)) list.push({ foe: foe(p.field ? p.field[s.cup?.id === p.id ? s.cup.step : 0][0] : p.foe), stop: p, lv: p.lv, zone: p.zone });
-  list.sort((a, b) => !!b.stop?.act - !!a.stop?.act || (b.zone === at) - (a.zone === at) || a.lv - b.lv); return list[0] || null;
+  list.sort((a, b) => half(b) - half(a) || !!b.stop?.act - !!a.stop?.act || (b.zone === z) - (a.zone === z) || a.lv - b.lv); return list[0] || null;
 }
 
 /** Keeps from an unknown list only what could really have been won, in an order that makes sense. */

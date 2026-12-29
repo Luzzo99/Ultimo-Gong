@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import './three.mjs';
 import { Career, repair, whole } from '../web/src/career.js';
 import { CIRCUITS, FOES, foe } from '../web/src/roster.js';
-import { ACT, actOf, baseOf, card, levelOf, missing, own, purseOf, stop, stopOpen, STOPS, TOP, titles, ZONES } from '../web/src/world.js';
+import { ACT, actOf, ahead, baseOf, card, levelOf, missing, own, purseOf, stop, stopOpen, STOPS, TOP, titles, ZONES } from '../web/src/world.js';
 import { division, DIVISIONS, due, goals, ONCE } from '../web/src/divisions.js';
 import { BELTS, belts, place, records, table } from '../web/src/ranking.js';
 import { deal, mend, none } from '../web/src/season.js';
@@ -14,7 +14,7 @@ import { MOVES, movesOf } from '../web/src/specials.js';
 import { T } from '../web/src/text.js';
 import { ROAD } from './ladder.mjs';
 
-const { Atlas } = await import('../web/src/atlas.js'), { Ui } = await import('../web/src/ui.js'), { goalName } = await import('../web/src/pages-career.js');
+const { Atlas } = await import('../web/src/atlas.js'), { Ui } = await import('../web/src/ui.js'), { goalName } = await import('../web/src/pages-career.js'), { lines } = await import('../web/src/pages.js');
 const memory = (first = null) => { const m = { v: first, read: () => m.v, write: (s) => { m.v = JSON.parse(JSON.stringify(s)); } }; return m; }, copy = (x) => JSON.parse(JSON.stringify(x));
 const CUP = stop('mo-cup'), CUPS = STOPS.filter((p) => p.kind === 'cup'), LAST = DIVISIONS.at(-1), home = FOES.map((f) => f.id), rest = STOPS.filter((p) => p.lv !== undefined && !['it-bout', 'it-title', 'mo-cup'].includes(p.id)).map((p) => p.id), PRIZE = ECO.divisions.campioni.cup;
 const ones = (got) => (got?.list || []).filter((g) => g.division === 'campioni' && ['cup', 'season'].includes(g.goal)).map((g) => [g.goal, g.coins, g.gems]); // of all that has just been paid, what was paid for this goal
@@ -63,6 +63,14 @@ test('left half way it goes on, also after the game has been closed; lost or lef
   const m = memory(copy(begun().s)), c = new Career(m); c.settleStop(card(CUP, 0), { ...POINTS, left: 0.3 }); assert.deepEqual(c.s.cup, { id: 'mo-cup', step: 1, hp: 0.65 }); const d = new Career(m); assert.deepEqual(d.s.cup, c.s.cup, 'closed and opened'); assert.match(app(d).atlas.actions(CUP), /Riprendi: finale/); assert.match(plain(draw('cups', d)), /Sali sul ring con il 65% di vita/); assert.match(plain(draw('career', d)), /Tornei A metà/);
   const w = d.settleStop(card(CUP, 1), POINTS); assert.ok(!w.more && w.gems && won(d)); assert.equal(d.s.cup, null); assert.ok(won(new Career(m)));
   for (const r of [LOST, { ...LOST, forfeit: true }]) { const x = begun(); x.settleStop(card(CUP, 0), POINTS); const gems = x.s.gems, o = x.settleStop(card(CUP, 1), r); assert.deepEqual([o.win, x.s.cup, won(x), o.gems || 0, x.s.gems - gems], [false, null, false, 0, 0]); assert.deepEqual([o.purse, o.sessions], r.forfeit ? [0, 0] : [830, 1], 'a defeat pays as much as in the other cups, the towel nothing'); assert.doesNotMatch(app(x).atlas.actions(CUP), /Riprendi/); }
+});
+test('left half way it is the next thing to do, wherever he is and whatever else is open: who fights at another stop has given it up', () => {
+  for (const p of CUPS) for (const act of [false, true]) {
+    const c = begun({ won: rest.filter((id) => ![p.id, 'it-roma', 'eu-dublino', 'as-almaty', act ? '' : 'mo-leggeri'].includes(id) && !stop(id).act), act: true }), was = c.goal.stop; assert.ok(was && was !== p); c.settleStop(card(p, 0), POINTS);
+    for (const at of ['asia', 'europa', 'italia']) { c.travel(at); assert.equal(c.goal.stop, p, `${p.id} from ${at}`); assert.equal(c.goal.foe.id, p.field[1][0]); assert.deepEqual(lines(c).career, [p.name, T.menu.say.half(T.map.round(1, 2))]); assert.match(plain(draw('career', c)), /Riprendi: finale|Parti per/); assert.equal(ahead(c.s, p.zone).stop, p, 'and on the map of its own zone'); const far = p.zone === 'europa' ? 'asia' : 'europa'; assert.notEqual(ahead(c.s, far).stop, p, 'but not on the one of another'); }
+    const row = p === CUP && app(c).atlas.world().match(/<button class="spot[^"]*" data-a="stop" data-v="mo-cup".*?<\/button>/s)[0]; if (row) { assert.match(row, / now /); assert.ok(row.includes(T.map.half)); } c.settleStop(card(p, 1), LOST); assert.equal(c.goal.stop, was, 'once it is lost, what was next before is next again');
+  }
+  for (const [n, how] of [[5, 'il 5%'], [8, 'l’8%'], [11, 'l’11%'], [18, 'il 18%'], [79, 'il 79%'], [80, 'l’80%'], [89, 'l’89%'], [90, 'il 90%'], [100, 'il 100%']]) assert.equal(T.map.left(n), `Sali sul ring con ${how} di vita.`);
 });
 
 // ---- the goal of the division, and the season that it was before ------------------------------------------------------------

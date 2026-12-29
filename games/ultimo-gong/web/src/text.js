@@ -121,7 +121,7 @@ export const T = {
     act: 'La leggenda', actSay: 'In cinque rivogliono la cintura, e tre Leggende ti aspettano a casa loro. Intanto i giornali cercano la tua storia, e ne trovano un’altra.', actNew: 'Novità', actAsk: 'Non è finita: in cinque rivogliono la cintura, e tre Leggende ti aspettano.', actGo: 'Vediamo chi sono',
     done: (n, of) => `${n} su ${of}`, titles: (n) => `Titoli vinti: ${n} su 7`, needFoe: (n) => `Si apre battendo ${n} nei circuiti di casa`, needStop: (n, c) => `Si apre vincendo: ${n}, ${c}`, needAll: 'Prima batti gli altri otto', needTitles: (n) => (n === 1 ? 'Manca un titolo' : `Mancano ${n} titoli`),
     boost: 'Qui rendono di più', homeGym: 'Tutti gli esercizi, e il caffè di Ada.', train: 'Allenati', trainGo: (c) => `Parti per ${c}`, local: 'Palestra giusta: +30%',
-    enter: 'Entra nel torneo', dare: 'Accetta la sfida', resume: (w) => `Riprendi: ${w}`, left: (n) => `Sali sul ring con il ${n}% di vita.`, prize: 'In palio', prizeWon: 'Vinto', belt: 'Titolo in palio', hard: 'livello', lv: ['Tosto', 'Duro', 'Durissimo', 'Leggenda'],
+    enter: 'Entra nel torneo', dare: 'Accetta la sfida', resume: (w) => `Riprendi: ${w}`, left: (n) => `Sali sul ring con ${/^(8|11?$)/.test(n) ? 'l’' : 'il '}${n}% di vita.`, prize: 'In palio', prizeWon: 'Vinto', belt: 'Titolo in palio', hard: 'livello', lv: ['Tosto', 'Duro', 'Durissimo', 'Leggenda'],
     semi: 'Semifinale', final: 'Finale', round: (i, of) => (of === 2 ? ['semifinale', 'finale'][i] : `avversario ${i + 1} di ${of}`), opens: 'Si apre', trip: 'In viaggio', adaCup: 'Due incontri nella stessa sera. Quello che perdi nel primo lo riporti solo a metà nel secondo: amministra.',
     /** name, what it means, what the badge in the ring says */
     rules: {
