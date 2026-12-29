@@ -219,7 +219,7 @@ chiedere. Senza, un simulatore che disegna con il processore una volta non è ri
 la pagina credeva quando si è fermata.
 
 A girarsi è la finestra dell'app, e non il telefono intero. XCTest sa girare anche quello, ma su un Mac senza scheda grafica la richiesta non è tornata per mezz'ora, e nessuno la può
-interrompere. Dalla finestra in poi la strada è la stessa: la pagina riceve la misura e i bordi nuovi come quando si gira il telefono in mano.
+interrompere: gli si chiede solo se in due minuti la finestra non si è girata da sola. Dalla finestra in poi la strada è la stessa: la pagina riceve la misura e i bordi nuovi come quando si gira il telefono in mano.
 
 | Parola d'ambiente | A chi | Che cosa vuol dire |
 | --- | --- | --- |
@@ -232,8 +232,8 @@ interrompere. Dalla finestra in poi la strada è la stessa: la pagina riceve la 
 Le prove sono quattro: `OpeningTests/testComesBack` (l'app si apre, va dietro a un'altra e torna, si chiude e si riapre), `OpeningTests/testOpens` (si apre e si gira, solo per le fotografie),
 `PlayTests/testTurns` (il menu girato, con le misure) e `PlayTests/testPlays` (l'iPhone simulato gioca).
 
-Su GitHub ognuna gira da sola, con `ios/ci/outside.sh` e con i suoi minuti. Prima viene chiusa la copia dell'app rimasta aperta; se non si chiude viene fermata con la forza, e il simulatore spento e
-riacceso. Una prova che fallisce prima che l'app abbia detto una parola, perché il simulatore non è riuscito a chiuderla o ad aprirla, viene rifatta una volta sola, e il riepilogo lo scrive; ogni altro
+Su GitHub ognuna gira da sola, con `ios/ci/outside.sh` e con i suoi minuti, su un simulatore appena spento e riacceso: uno che lavora da tanto non fa più tutto quello che gli si chiede. La copia
+dell'app rimasta aperta viene chiusa prima, con la forza se serve. Una prova che fallisce prima che l'app abbia detto una parola, perché il simulatore non è riuscito a chiuderla o ad aprirla, viene rifatta una volta sola, e il riepilogo lo scrive; ogni altro
 fallimento resta tale. Una prova che supera i suoi minuti viene fermata: le fotografie e le righe fatte fino a quel momento restano.
 Quando i simulatori non servono più vengono spenti (`outside.sh off`): un'app rimasta aperta a disegnare toglie al Mac il tempo per portare a casa i risultati.
 

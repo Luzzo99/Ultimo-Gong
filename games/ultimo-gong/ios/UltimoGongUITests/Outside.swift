@@ -74,11 +74,14 @@ class Outside: XCTestCase {
         print("\(what): the phone after \(Int(Date().timeIntervalSince(start))) s")
     }
 
-    /// The phone laid down, «lay», or stood up, «stand». It is the app that turns its own window (Rehearsal.turns): nothing here is asked of XCTest that could not be interrupted.
+    /// The phone laid down, «lay», or stood up, «stand». It is the app that turns its own window (Rehearsal.turns). Only where that does not happen XCTest is asked to turn the whole phone: it may not come back for half an hour, and nothing here
+    /// can interrupt it, so it is not the first thing to try.
     @discardableResult
     func window(_ way: String, _ what: String) -> Bool {
         still(what)
-        return step(way, what, within: 240)
+        if heard("done.\(way)", what, within: 120, after: { tell(way) }) { return true }
+        XCUIDevice.shared.orientation = way == "lay" ? .landscapeLeft : .portrait
+        return step(way, "\(what), the whole phone", within: 60)
     }
 
     /// What the page was still waiting for: the app writes it when the step is given up.

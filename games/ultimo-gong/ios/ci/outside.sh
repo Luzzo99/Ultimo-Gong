@@ -1,11 +1,11 @@
 #!/bin/bash
 # outside.sh PART TEST MINUTES: one of the tests that look at the app from outside (ios/UltimoGongUITests), by itself, on the simulator $PHONE. From the folder of the game; .github/workflows/oath-ios.yml calls it, a step for each test.
 # Most of the Macs that are lent to us draw with their processor. On one of them a copy of the app that went on drawing could not be closed, and the test after it failed before it had begun; another test waited half an hour for the phone to turn, and took with it the time of all that came next.
-# So: when a test begins nothing of ours is open; each has a call of xcodebuild of its own, and minutes of its own, after which it is stopped; what it has written and photographed until then is already on the disk, in $RUNNER_TEMP/out.
+# So: when a test begins the simulator has just been switched on, and nothing of ours is open; each has a call of xcodebuild of its own, and minutes of its own, after which it is stopped; what it has written and photographed until then is already on the disk, in $RUNNER_TEMP/out.
 # The bash of a Mac is of 2007, and a Mac has no «timeout».
 # outside.sh off: the simulators are switched off, for whoever needs the whole Mac.
 set -uo pipefail
-part=$1; test=${2:-}; last=$((${3:-0} * 60 - 180)); out=$RUNNER_TEMP/out; log=$out/$part.log; shots=$out/pictures/$part; unsure=$RUNNER_TEMP/unsure; begun=$RUNNER_TEMP/begun; child=; eye= # the last three minutes are to close, and to ask the phone what it had to say
+part=$1; test=${2:-}; last=$((${3:-0} * 60 - 180)); out=$RUNNER_TEMP/out; log=$out/$part.log; shots=$out/pictures/$part; begun=$RUNNER_TEMP/begun; child=; eye= # the last three minutes are to close, and to ask the phone what it had to say
 app=$(sed -n 's/^OATH_BUNDLE_ID *= *//p' ios/Config/App.xcconfig); mkdir -p "$out"; touch "$begun"; since=$(date '+%Y-%m-%d %H:%M:%S')
 leave() { local p; for p in ${child:+"-$child" "$child"} $eye; do kill -KILL -- "$p"; done 2> /dev/null; }; trap leave EXIT; trap 'exit 130' INT TERM
 
@@ -23,15 +23,15 @@ within() {
 }
 
 # ---- the simulator --------------------------------------------------------------------------------------
-# Our app closed the hard way, that does not pass through the tests. Its programs are programs of the Mac: if it does not do it within a minute they are stopped by force, and the simulator is not to be trusted any more.
+# Our app closed the hard way, that does not pass through the tests. Its programs are programs of the Mac: if it does not do it within a minute they are stopped by force.
 ours='/UltimoGong(UITests-Runner)?\.app/UltimoGong'
 close() {
   local how k; within 60 xcrun simctl terminate "$PHONE" "$app" > /dev/null 2>&1; how=$?
   if [ $how != 124 ]; then for ((k = 0; k < 10; k++)); do pgrep -f "$ours" > /dev/null || return 0; sleep 1; done; fi
-  echo "Our app has not closed when it was asked to: it is stopped by force."; pkill -KILL -f "$ours"; : > "$unsure"
+  echo "Our app has not closed when it was asked to: it is stopped by force."; pkill -KILL -f "$ours"
 }
-again() { echo "The simulator is switched off and on again."; rm -f "$unsure"; within 120 xcrun simctl shutdown "$PHONE"; within 420 xcrun simctl bootstatus "$PHONE" -b > /dev/null; }
-if [ "$part" = off ]; then rm -f "$unsure"; within 60 xcrun simctl shutdown all; exit 0; fi # no longer than that: a job that is cut has five minutes for all that is left
+again() { local start=$SECONDS; within 120 xcrun simctl shutdown "$PHONE"; within 420 xcrun simctl bootstatus "$PHONE" -b > /dev/null; echo "The simulator has been switched off and on again: $((SECONDS - start)) s."; }
+if [ "$part" = off ]; then within 60 xcrun simctl shutdown all; exit 0; fi # no longer than that: a job that is cut has five minutes for all that is left
 # The island is not in the pictures that a test takes of the screen, it is in those that the Mac takes of the phone: the test asks for one with a file, «name.ask», and the file goes away when the picture is there.
 # And once a minute it writes who is using the processor, in PART-busy.txt: of a test that hangs it is what one wants to know, and afterwards nobody can say it any more.
 load() { echo "$(date +%T) $(sysctl -n vm.swapusage 2> /dev/null | sed -E 's/.*used = ([^ ]+).*/swap \1, /')$(ps -A -r -o %cpu= -o comm= 2> /dev/null | head -6 | sed -E 's#^ *([0-9.]+) +(.*/)?(.*)$#\3 \1%#' | awk '{ printf "%s%s", (NR > 1 ? ", " : ""), $0 }')"; }
@@ -60,7 +60,8 @@ busy='Failed to (terminate|launch|install or launch) '
 early() { grep -qE "$busy" "$log" && ! grep -qE ': (hello|here|done\.[a-z]+) after [0-9]+ s$' "$log"; }
 line() { sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }'; }
 
-close; if [ -e "$unsure" ]; then again; fi
+# A simulator that has worked for long does not do any more what the phone is asked for: after the unit tests one has failed the first of these tests and has not turned for the second, and for the third, switched off and on, it has done all of it.
+close; again
 watch & eye=$!
 try; bad=$?
 if [ $bad != 0 ] && early; then
@@ -74,7 +75,7 @@ if [ $bad != 0 ] && early; then
 fi
 { kill "$eye"; wait "$eye"; } 2> /dev/null; eye=; rm -f "$shots"/*.ask; xcbeautify < "$log"
 if [ $bad = 124 ] || grep -q 'execution time allowance' "$log"; then
-  : > "$unsure"; echo "::error title=$test::It did not end within its minutes and was stopped. The last thing that it was doing: $(grep -E '^ +t = +[0-9]' "$log" | tail -1 | sed 's/^ *//' | line)Who was using the processor: $(tail -1 "$out/$part-busy.txt" | line)"
+  echo "::error title=$test::It did not end within its minutes and was stopped. The last thing that it was doing: $(grep -E '^ +t = +[0-9]' "$log" | tail -1 | sed 's/^ *//' | line)Who was using the processor: $(tail -1 "$out/$part-busy.txt" | line)"
 fi
 [ $bad = 0 ] || bash ios/ci/notes.sh "$part"
 close

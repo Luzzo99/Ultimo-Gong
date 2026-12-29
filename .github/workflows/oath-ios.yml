@@ -162,7 +162,7 @@ jobs:
         timeout-minutes: 39
         run: |
           out="$RUNNER_TEMP/out"; ones=ca-app-pub-1111111111111111; id=it.prova.oath; mkdir -p "$out/pictures/made-up"
-          if [ -e "$RUNNER_TEMP/unsure" ]; then bash ios/ci/outside.sh off || true; fi # the last test has left a simulator that is not to be trusted: it is switched on again further down
+          bash ios/ci/outside.sh off || true # it is switched on again further down, when there is something to put in it: one that has worked for long does not do all that it is asked for
           xcodebuild build $PROJECT -configuration Release -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/made-up" -clonedSourcePackagesDirPath "$RUNNER_TEMP/packages" \
             CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=1111111111 ONLY_ACTIVE_ARCH=YES "OATH_BUNDLE_ID=$id" "OATH_ADMOB_APP=$ones~1111111111" "OATH_AD_INTER=$ones/1111111111" "OATH_AD_REWARD=$ones/1111111111" OATH_AD_BANNER= \
             2>&1 | tee "$out/made-up.log" | xcbeautify --quiet || bash ios/ci/notes.sh made-up

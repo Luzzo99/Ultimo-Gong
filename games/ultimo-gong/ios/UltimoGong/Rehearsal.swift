@@ -30,8 +30,9 @@ final class Rehearsal {
     private var missing = ""
     private var number = 0
     private var work: Task<Void, Never>?
-    /// When the window was last asked to turn, and what the phone had against it.
+    /// When the window was last asked to turn, since when it has the shape that was asked for, and what the phone had against it.
     private var asking = Date.distantPast
+    private var shaped: Date?
     private var refusal = ""
     /// Which page has answered the first time: another one means that it has started again.
     private var page = ""
@@ -69,6 +70,7 @@ final class Rehearsal {
         step = next
         missing = "the page has not answered"
         asking = .distantPast
+        shaped = nil
         refusal = ""
         work = Task { [weak self, number] in
             guard let self else { return }
@@ -114,7 +116,12 @@ final class Rehearsal {
     private func turn(_ way: UIInterfaceOrientationMask) -> [String] {
         guard let view = web?.superview, let scene = view.window?.windowScene else { return ["wait", "there is no window"] }
         let size = view.bounds.size
-        if (size.width > size.height) == (way != .portrait) { return ["done"] }
+        if (size.width > size.height) == (way != .portrait) {
+            let since = shaped ?? Date()
+            shaped = since
+            return Date().timeIntervalSince(since) > 2 ? ["done"] : ["wait", "the window has turned, and has to stay so"]
+        }
+        shaped = nil
         if Date().timeIntervalSince(asking) > 15 {
             asking = Date()
             scene.requestGeometryUpdate(UIWindowScene.GeometryPreferences.iOS(interfaceOrientations: way)) { @Sendable [weak self] error in
