@@ -1,6 +1,7 @@
 // Two pages of the same browser on one career, seen from the program: where the page that was left behind brings him, what it says, and what becomes of a fight that was going on in it. The rules of the save are in saves.test.mjs. Run: node --test tests/tabs.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import './three.mjs';
 // A page that answers anything to whoever asks: enough for main.js to be loaded here, as in joined.test.mjs. It never gets as far as starting.
 const any = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'then' ? undefined : k === Symbol.iterator ? function* () {} : k === 'length' ? 0 : k in t ? t[k] : (t[k] = any())), set: (t, k, v) => { t[k] = v; return true; }, apply: () => any(), construct: () => any() });
@@ -81,5 +82,5 @@ test('no room for the career: he is told once, on a page where he can read it an
       A.mode = 'menu'; back(A); wait(3000); assert.equal(said(A).length, 1, 'no room yet'); full = false; back(A); wait(3000); assert.deepEqual(said(A).slice(1), [T.money.full(false, app)]); assert.equal(kept().purse, 2040, 'nothing of what he had done meanwhile is lost'); step(); wait(3000); assert.equal(said(A).length, 2);
     } finally { localStorage.setItem = put; shell.host = host; }
   }
-  assert.notEqual(T.money.full(true, true), T.money.full(true, false));
+  assert.notEqual(T.money.full(true, true), T.money.full(true, false)); assert.match(readFileSync(new URL('../web/css/style.css', import.meta.url), 'utf8'), /^#toast \{[^}]*left: 50%;[^}]*width: max-content;/m, 'a long sentence is as wide as the screen, not half of it');
 });
