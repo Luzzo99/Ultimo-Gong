@@ -6,7 +6,7 @@ import { BODIES } from './bodies.js';
 import { measure } from './maker.js';
 import { flag, profile } from './profile.js';
 import { DRILLS, GEAR, SLOTS, item } from './career.js';
-import { baseOf, beat, card as billOf, extras, levelOf, own, purseOf, seen, stop, suits, titles, TOUR, zone, BOOST } from './world.js';
+import { baseOf, beat, card as billOf, extras, levelOf, own, purseOf, seen, stop, stopWon, suits, titles, TOUR, zone, BOOST } from './world.js';
 import { CHAPTERS, chapter, HOME, read, SEASON } from './life.js';
 import { ALL_OF, deal, open as seasons, PURSE } from './season.js';
 import { division, DIVISIONS } from './divisions.js';
@@ -37,7 +37,7 @@ export function nextFight(c) {
   const s = c.s, g = c.goal; if (!g) return null; const f = g.foe, p = g.stop, half = !!(p && s.cup?.id === p.id && s.cup.step > 0);
   if (!p) { const h = CIRCUITS[f.circuit]; return { foe: f, stop: null, place: h.name, rounds: f.rounds, purse: f.purse, kind: '', half: false, away: false, id: f.id }; }
   const b = billOf(p, half ? s.cup.step : 0, levelOf(s, p)), away = baseOf(p) !== s.at;
-  return { foe: b.foe, stop: p, place: p.city, rounds: b.rounds, purse: purseOf(p), kind: p.kind, half, step: b.step, of: b.of, away, id: p.id };
+  return { foe: b.foe, stop: p, place: p.city, rounds: b.rounds, purse: Math.round((purseOf(p) * (stopWon(s, p) ? 0.25 : 1)) / 10) * 10, kind: p.kind, half, step: b.step, of: b.of, away, id: p.id };
 }
 /** The fight that was set aside (s.fight), in the same words, with what is said of it: line in a button, says in a sentence. null: there is none, or who was in it is not in the game any more. It comes before a cup half way, and that before what is next. */
 export function setAside(app) {

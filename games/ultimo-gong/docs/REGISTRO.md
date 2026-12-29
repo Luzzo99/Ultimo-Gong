@@ -176,9 +176,10 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   - Chi aveva già finito la carriera lo trova aperto e non perde niente. Il premio per una stagione vinta prima resta suo.
   - In tutti e otto, un torneo lasciato a metà è la prossima cosa da fare. Prima il pulsante della carriera poteva mandare a un'altra tappa, e chi
     lo seguiva perdeva la finale.
-  - Sui telefoni più stretti, anche tenuti in orizzontale, i nomi lunghi non sono più tagliati: nei tabelloni, nelle divisioni e nella riga del
-    prossimo incontro.
-  - Prove: `tests/lastcup.test.mjs`. Vedi [fase 8](FASE-8.md#lultimo-torneo).
+  - Sui telefoni più stretti, anche tenuti in orizzontale, i nomi lunghi non sono più tagliati: nei tabelloni, nelle divisioni, nella
+    prima pagina e nella riga del prossimo incontro. In orizzontale si leggono fino in fondo anche i consigli di Ada prima di un incontro: i più
+    lunghi finivano sotto il menu.
+  - Prove: `tests/lastcup.test.mjs`, e per le misure delle pagine `tests/pages.test.mjs`. Vedi [fase 8](FASE-8.md#lultimo-torneo).
 - **Senza comprare niente**: i 42 incontri che servono per arrivare all'ultimo li vince tutti, entro sei tentativi, un giocatore automatico di
   bravura normale senza niente addosso (`tests/deck.test.mjs`). Prima la prova si fermava al titolo mondiale e gli lasciava l'attrezzatura.
 
