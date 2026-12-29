@@ -314,7 +314,8 @@ dell'app: non sostituisce il rapporto di Xcode.
 | Posizione approssimativa | la ricava Google dall'indirizzo di rete, per gli annunci e, dopo il sì, per le statistiche (**CONTROLLA** su `support.google.com/analytics/answer/11582702`) | sì | come sopra |
 | Diagnostica, prestazioni, errori | li raccoglie la libreria degli annunci | no | no |
 
-Il file `ios/UltimoGong/PrivacyInfo.xcprivacy` deve dire le stesse cose di questa tabella: se cambia una, cambia l'altro.
+Il file `ios/UltimoGong/PrivacyInfo.xcprivacy` dice solo quello che raccoglie il nostro codice: le prime quattro righe, e dell'interazione con il prodotto soltanto le statistiche, che non sono collegate a chi gioca.
+Se cambia una di quelle righe, cambia anche il file. Quello che raccoglie la libreria degli annunci lo dichiara lei, e il rapporto di Xcode somma tutto.
 
 Se scegli di **non** pubblicare il messaggio IDFA, il tracciamento è «no» in tutte le righe, e in `ios/UltimoGong/PrivacyInfo.xcprivacy` non cambia niente. Se lo pubblichi, controlla con il rapporto
 di Xcode se quel file va aggiornato.
