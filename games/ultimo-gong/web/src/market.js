@@ -187,7 +187,7 @@ export class Market {
   lore(w) {
     const M = T.online.market, C = this.app.career, note = (t) => `<p class="why">${t}</p>`, W = w.maestro ? waysTo((w.kind === 'move' ? MOVES : FINISHERS)[w.ref]).map(stop) : [], p = W.at(-1), at = p && [W.map((q) => esc(q.name) + (q === p ? '' : `», ${esc(q.city)}, oppure «`)).join(''), esc(p.city)], k = !C.lacks(w.ref);
     const c = w.school || k || this.mine(w) ? null : C.price(w.ref), asks = c && !c.off ? [c.coins && T.pt(c.coins), c.gems && T.gm(c.gems)].filter(Boolean).join(' o ') : '';
-    return `${w.school ? note(M.school) : note(!p ? M.last : w.kind === 'move' ? M.master(...at) : M.lastFrom(...at))}${asks ? note(M.there(asks, c.div > division(C.s) ? c.div + 1 : 0)) : ''}${k && !w.school && !this.mine(w) ? note(M.known) : ''}`;
+    return `${asks ? note(M.there(asks, c.div > division(C.s) ? c.div + 1 : 0)) : k && !w.school && !this.mine(w) ? note(M.known) : ''}${w.school ? note(M.school) : note(!p ? M.last : w.kind === 'move' ? M.master(...at) : M.lastFrom(...at))}`; // first what may keep him from paying: on a phone the end of the card is under the edge
   }
   /** The ten stats before and after. */
   rise(was, now) { const M = T.online.market.kit; return `<div class="pad7"><div class="rates two up7">${STATS.map((k) => { const a = Math.round(was[k]), b = Math.round(now[k]), full = a >= 100; return `<div class="stat${b > a ? ' up' : ''}"><span>${T.stats[k]}</span><b class="mv"${b > a ? ` aria-label="${M.before} ${a}, ${M.after} ${b}"` : ''}>${b > a ? `${a}<u></u><i>${b}</i>` : full ? `${a}<small>${M.full}</small>` : a}</b><div class="ink"><s style="transform:scaleX(${b / 100})"></s><i style="transform:scaleX(${a / 100})"></i></div></div>`; }).join('')}</div></div>`; }
