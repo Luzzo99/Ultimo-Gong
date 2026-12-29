@@ -32,7 +32,7 @@ body { position: fixed; inset: 0; overflow: clip; /* hidden alone can still be r
 .ad .layer { bottom: calc(var(--ad) + var(--eb)); } .ad .layer > * { --b: 14px; } .ad #ui::after { content: ''; position: absolute; inset: auto 0 0; height: calc(var(--ad) + var(--eb)); background: #060403; }
 .layer > * { pointer-events: auto; }
 .layer.gone > * { pointer-events: none; }
-.sight { display: block; pointer-events: none; }
+.sight { display: block; pointer-events: none; } /* he is behind the page, and a finger goes past him */ .boxer .spin, .maker > .air, .market > .air { pointer-events: auto; touch-action: none; cursor: grab; } /* but on these three it turns him round */
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; touch-action: manipulation; }
 button:focus-visible, input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 [hidden] { display: none !important; }
@@ -447,7 +447,7 @@ input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; hei
 .mugs .small { font-size: 1.4rem; display: block; margin-top: 2px; } .mugs .lock i { background: #3a2b22; } .mugs .lock img { filter: brightness(0); opacity: .72; } .mugs .lock b { opacity: .5; } /* not met yet: his shadow */
 .boxer { gap: 0; background: linear-gradient(#120d0bf2 0 6.2rem, #120d0b00 10.2rem); } .boxer.flat { background: #120d0bf5; }
 .boxer .head { flex: none; } .boxer .head h2 { font-size: min(3.2rem, calc((100vw - var(--l) - var(--r) - 19.2rem) / (var(--n, 8) * .49))); } /* his name is as large as the two arrows beside it let it be */ .boxer .head .row { gap: .4rem; } .flip { display: inline-flex; transform: scaleX(-1); } @media (max-width: 359px) { .boxer .head h2 { font-size: calc((100vw - var(--l) - var(--r) - 18rem) / (var(--n, 8) * .49)); } .boxer .head .row { gap: 0; } .boxer .head .row .icon { width: 4.4rem; } }
-.boxer .spin { flex: 1; min-height: 0; touch-action: none; display: flex; align-items: flex-end; justify-content: center; cursor: grab; } .boxer .spin img { height: 100%; max-height: 33rem; }
+.boxer .spin { flex: 1; min-height: 0; display: flex; align-items: flex-end; justify-content: center; } .boxer .spin img { height: 100%; max-height: 33rem; }
 .card2 { flex: none; height: 50%; display: flex; flex-direction: column; gap: .9rem; background: #120d0bf0; margin: 0 calc(-1 * var(--r)) calc(-1 * var(--b)) calc(-1 * var(--l)); padding: 1.1rem var(--r) var(--b) var(--l); }
 .who2 { display: flex; align-items: center; gap: 1rem; margin-bottom: .8rem; } .who2 b { display: block; font: 400 2.1rem/1.05 var(--disp); text-transform: uppercase; }
 .worth { flex: none; width: 5.4rem; height: 5.4rem; background: var(--g); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; font-size: 1.2rem; line-height: 1; text-transform: uppercase; } .worth b { font: 400 2.7rem/1 var(--disp); }

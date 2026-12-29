@@ -290,6 +290,18 @@ test('the board of the first in the world, and of who is next in a season: the g
   }
   const src = read('src/pages.js'); assert.match(src, /nick = top\.me \? nameParts\(s\.name\)\[0\] : top\.nick/, 'the player is called by his last name, as on the posters'); assert.equal(src.match(/<\/i><b\$\{sized\((?:nick|f\.nick)\)\}>[^\n]*?<small\$\{sized\(/g)?.length, 2, 'and both boards say of how many letters they are');
 });
+test('a finger turns the boxer round on the three pages where one is waited for: the box over him takes it, and nobody scrolls the page with it', async () => {
+  // «sight» is the name of a box that lets every finger through to nobody: the page of a boxer, the maker and the online shop had it, and he turned for nobody.
+  const pads = { '.boxer .spin': ['src/ui.js', "querySelector('.spin')"], '.maker > .air': ['src/studio.js', "querySelector('.maker .sight')"], '.market > .air': ['src/market.js', "this.spin(page.querySelector('.air'))"] };
+  for (const [who, [file, at]] of Object.entries(pads)) {
+    assert.ok(read(file).includes(at), `${file} waits for it there`); const more = [who, '.sight', '.air', who.replace(' > ', ' '), '.pg > .sight.air'];
+    for (const [W, H] of glasses(STANDING, LYING, BARS, TABLETS)) { assert.equal(of(W, H, more, 'pointer-events'), 'auto', `${who}, ${W} by ${H}`); assert.equal(of(W, H, more, 'touch-action'), 'none', `${who}, ${W} by ${H}: the page stays still`); }
+  }
+  const files = fs.readdirSync(new URL('../web/src/', import.meta.url)).filter((f) => f.endsWith('.js') && /pad\.onpointerdown = /.test(read(`src/${f}`))); assert.deepEqual(files.sort(), ['market.js', 'studio.js', 'ui.js'], 'whoever waits for a finger on a boxer is looked at here');
+  // And what it does: as far as the finger goes, he goes; when it is lifted, he is let go.
+  const { Market } = await import('../web/src/market.js'), took = [], pad = { setPointerCapture() {} }, m = { flat: false, app: { lobby: { turn: (d, held = true) => took.push([+d.toFixed(2), held]) } } }; Market.prototype.spin.call(m, pad);
+  pad.onpointermove({ clientX: 50 }); pad.onpointerdown({ clientX: 100, pointerId: 1 }); pad.onpointermove({ clientX: 150 }); pad.onpointermove({ clientX: 125 }); pad.onpointerup(); pad.onpointermove({ clientX: 300 }); assert.deepEqual(took, [[0, true], [0.6, true], [-0.3, true], [0, false]]);
+});
 test('the page of one boxer: his name whole and in letters that are read, and the two arrows never over the numbers of his card', () => {
   // Lying down the head of the page is only as wide as the column of the model: the arrows stood on «Valore» and, on the narrowest glass, on the first letters of his real name; standing, on 320 the second arrow went out of the glass.
   for (const [W, H] of glasses(STANDING, LYING, BARS, TABLETS)) {
