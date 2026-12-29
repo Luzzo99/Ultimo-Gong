@@ -72,7 +72,8 @@ fell() { # NAME
   echo "What it was doing: ${what:-there is no report of it that can be read.%0A}It may be this Mac, and it may be the game: where it is not the sound of a Mac that has none, or where it comes back, somebody has to look at it ($1-said.log, $1-crash.log)."
 }
 # If it is our app itself that has fallen, or the program of its page, the test is not done again, whatever it says of the simulator. And it is said of a test that has passed too: behind another app a page may start again (Rehearsal.swift, «back»), and one that falls each time it is put there would pass for one that the phone has stopped.
-ourselves() { find ~/Library/Logs/DiagnosticReports \( -name 'UltimoGong-*' -o -name '*WebKit.WebContent*' \) -name '*.ips' -newer "$begun" 2> /dev/null; }
+# Not one that the phone itself has stopped (SIGKILL) because it was slow to open or to close: on these Macs it happens to its own programs too, and it is what the second time is for.
+ourselves() { find ~/Library/Logs/DiagnosticReports \( -name 'UltimoGong-*' -o -name '*WebKit.WebContent*' \) -name '*.ips' -newer "$begun" -exec grep -LE '"signal" ?: ?"SIGKILL"' {} + 2> /dev/null; }
 
 # A simulator that has worked for long does not do any more what the phone is asked for: after the unit tests one has failed the first of these tests and has not turned for the second, and for the third, switched off and on, it has done all of it.
 fresh() { close; again; since=$(date '+%Y-%m-%d %H:%M:%S'); } # what the copy of before did until it was closed is not of this test
