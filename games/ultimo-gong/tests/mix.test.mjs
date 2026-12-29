@@ -1,0 +1,23 @@
+// What is heard when everything is heard together, out of the speaker of a phone and with headphones: the heart of whoever has little life left, over a round. Worked out from the class Sound itself (mix.mjs). Run: node --test tests/mix.test.mjs
+import './three.mjs';
+import { apart, cook, lufs, phone, print, strokes, thirds } from './ear.mjs';
+import { tape } from './mix.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+const { recipes, SONGS } = await import('../web/src/audio.js'), LIST = recipes(), MADE = {}; for (const j of LIST) if (!/^(n_|a_|u_)/.test(j.name)) (MADE[j.name] ||= []).push(cook(j));
+const some = (re) => Object.entries(MADE).filter(([n]) => re.test(n)).flatMap(([name, l]) => l.map((o) => ({ name, o }))), dB = (k) => 20 * Math.log10(k), one = (name) => MADE[name][0];
+/** One speaker for both sides. */
+const small = ([l, r], sr) => phone({ a: Float64Array.from(l, (x, i) => (x + r[i]) / 2), sr }), round = (song, heat, hype, sec = 4) => tape(sec, some(/^(i_|m\d|c_murmur)/), (S, at) => { S.heat = S.target = heat; S.music(song, heat); S.crowd.gain.value = 0.10 + hype * 0.55; for (let t = 0; t < sec; t += 0.04) { at(t); S.tickSong(); } }, { rate: 22050, before: true }).dry;
+
+test('whoever has little life left hears it from the speaker of a phone too: over a calm round and over one of the middle the two beats of the heart come out by 6 dB somewhere above 300 Hz; with headphones it is as loud as it was', () => {
+  const beats = thirds(small(tape(0.7, some(/^heart$/), (S) => S.play('heart', { v: 0.8, exact: true }), { rate: 22050, before: true }).dry, 22050)), top = (from, to) => beats.map((b) => Math.max(...b.slice(from / 0.005, to / 0.005))), two = [top(0, 0.1), top(0.17, 0.3)];
+  for (const [heat, hype] of [[0.35, 0.05], [0.6, 0.25]]) for (const song of ['porto', 'mondo']) { const under = thirds(small(round(song, heat, hype), 22050)).map((b) => 10 * Math.log10(b.slice(100).reduce((s, x) => s + 10 ** (x / 10), 0) / (b.length - 100))); for (const [i, b] of two.entries()) { const over = Math.max(...b.map((x, k) => x - under[k])); assert.ok(over > 7, `${song}, heat ${heat}, beat ${i + 1}: ${over.toFixed(1)} dB over the round`); } }
+  const h = one('heart'), now = [lufs(h, 0.05), lufs(h, 0.4)]; for (const [i, was] of [-7.35, -12.79].entries()) assert.ok(now[i] < was + 1 && now[i] > was - 1, `with headphones: ${now[i].toFixed(2)}, and before it had its overtones ${was}`);
+});
+test('it is still a heart: two soft beats, that swell and do not knock, far from a guard that is hit and from the call of the move to the body', () => {
+  const h = phone(one('heart')), at = strokes(h), e = []; assert.equal(at.length, 2, `${at}`); assert.ok(at[1] - at[0] > 0.15 && at[1] - at[0] < 0.25, `${at}`);
+  /** How strong its first thousandths are, against the strongest of its first tenth of a second, in dB. */
+  const first = ({ a, sr }, sec) => { const w = Math.round(sr * 0.002), l = []; for (let i = 0; i + w <= sr * 0.1; i += w) { let e = 0; for (let k = 0; k < w; k++) e += a[i + k] ** 2; l.push(e); } return 10 * Math.log10(l.slice(0, Math.round(sec / 0.002)).reduce((m, x) => Math.max(m, x), 1e-12) / Math.max(...l)); };
+  const knocks = ['block', 'tock', 'jab', 'press', 'body'].map((n) => first(phone(one(n)), 0.002)); assert.ok(first(h, 0.002) < -12 && first(h, 0.008) < -3 && Math.min(...knocks) > -6, `the beginning of it is ${first(h, 0.002).toFixed(1)} dB under its top, that of a knock ${knocks.map((x) => x.toFixed(1))}`);
+  const P = (n) => MADE[n].map((o) => print(phone(o))), least = P('hook').flatMap((x) => P('upper').map((y) => apart(x, y))).reduce((s, x, _, l) => s + x / l.length, 0); for (const n of ['call_body', 'block']) for (const x of P(n)) { const d = apart(P('heart')[0], x); assert.ok(d > least + 6, `${n}: ${d.toFixed(1)} dB; a hook and an uppercut that land: ${least.toFixed(1)}`); }
+});
