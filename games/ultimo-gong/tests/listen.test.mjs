@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import './three.mjs';
-import { AFTER, BEFORE, LEFT_OUT, FILMS, LEAD, MOST, WORDS, acts, cards, lay, lit, looks, piece, said, shape, tapes } from '../tools/listen.mjs';
+import { AFTER, AGAIN, BEFORE, LEFT_OUT, FILMS, LEAD, MOST, SAME, SHORT, WORDS, acts, cards, lay, lit, looks, piece, said, shape, tapes } from '../tools/listen.mjs';
 import { db, RATE } from '../tools/film.mjs';
 import { FPS } from '../tools/film_shots.mjs';
 import { CAREER } from '../tools/shoot.mjs';
@@ -22,7 +22,7 @@ const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
 /** What the game is asked to play on a card that is played alone: the names, in their order, and with what. The real game, less what is seen, in a fight of the career. */
 const asked = (c) => {
   const m = new Match({ player: playerSpec(CAREER.stats), foe: foe('bullone'), seed: 1 }), S = new Sound(), l = []; m.start(); m.stand(1.2); S.log = []; S.alone = true; const P = S.play; S.play = function (name, o) { l.push([name, o || {}]); return P.call(this, name, o); }; const own = S.play;
-  const g = Object.assign(Object.create(App.prototype), { career: new Career({ read: () => structuredClone(CAREER), write() {}, keep() {} }), bout: { match: m }, gym: {}, friend: { active: false }, hud: any(), ui: any(), input: any(), sound: S, buzz() {}, hold() {}, mode: 'fight', paused: true });
+  const g = Object.assign(Object.create(App.prototype), { career: new Career({ read: () => structuredClone(CAREER), write() {}, keep() {} }), bout: { match: m }, gym: {}, friend: { active: false }, hud: any(), ui: any(), input: Object.assign(any(), { raw: false }), sound: S, buzz() {}, hold() {}, mode: 'fight', paused: true });
   for (const [t, f] of acts(c)) new Function('g', 'm', 't', f)(g, m, t); assert.equal(S.play, own, `${c.say}: what gets through is all of it again`); return c.lets ? l.filter(([n]) => c.lets.includes(n)) : l;
 };
 const heard = (c) => [...new Set([...(c.on ? asked(c).map(([n]) => n) : []), ...(c.hears || [])])];
@@ -32,6 +32,10 @@ test('all the sounds: every one that the game makes is on a card, or it is said 
   const why = (n) => LEFT_OUT.find(([r]) => r.test(n)); for (const n of made) { assert.notEqual(on.has(n), !!why(n), `${n}: ${on.has(n) ? `it is on card ${on.get(n)}, and in the list of those that are not` : 'where is it?'}`); } for (const [r, w] of LEFT_OUT) { assert.ok(made.some((n) => r.test(n)), `${r}: there is no such sound any more`); assert.ok(w.length > 20); }
   const src = fs.readdirSync(new URL('../web/src/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => read(`web/src/${f}`)).join('\n'); assert.doesNotMatch(src, /ui\('buy'|'u_buy'|: 'buy'/, 'somebody asks for it now: it wants a card');
   const songs = all.filter((c) => c.song).map((c) => c.song); assert.equal(new Set(songs).size, songs.length); assert.deepEqual(Object.keys(SONGS).filter((k) => !songs.includes(k)), ['menu'], 'every piece of music, but the one that nobody asks for'); assert.doesNotMatch(src, /\.music\('menu'/);
+});
+test('all the sounds: every moment of a fight that has a sound is on a card, or it is said on which card that sound is', () => {
+  const main = read('web/src/main.js'), from = main.indexOf('  fightEvent(e) {'), loud = main.slice(from, main.indexOf('\n  }\n', from)).split(/\n {6}case '/).slice(1).filter((c) => /\bS\.(play|cheer)\(/.test(c)).map((c) => /^\w+/.exec(c)[0]), on = new Set(all.flatMap((c) => (c.act || []).flatMap(([, f]) => [...f.matchAll(/\bev"?: ?["'](\w+)["']/g)].map((m) => m[1]))));
+  assert.ok(loud.length > 20 && loud.includes('ropes'), `${loud}`); for (const k of loud) { const s = SAME.find(([x]) => x.test(k)); assert.notEqual(on.has(k), !!s, `${k}: ${s ? 'it is on a card, and said to be on another' : 'where is it?'}`); if (s) assert.ok(all.some((c) => c.say === s[1]), `${k}: there is no «${s[1]}»`); } for (const [x] of SAME) assert.ok(loud.some((k) => x.test(k)), `${x}`);
 });
 test('all the sounds: the numbers go from one to the last, over both films; no name twice, and in the order in which the owner wants them', () => {
   assert.deepEqual(all.map((c) => c.n), all.map((_, i) => i + 1)); for (const f of FILM) { const l = cards(f); assert.ok(l.every((c) => c.of === l.at(-1).n)); }
@@ -67,7 +71,8 @@ test('all the sounds: the volumes are those of the game on a new phone, what the
   assert.doesNotMatch(t, /acompressor|alimiter|loudnorm|dynaudnorm|compand|\bmaster\(|\bmix\(/, 'one number for all of it, and nothing that squeezes'); assert.equal(t.match(/volume=/g).length, 1);
   for (const c of all) assert.ok(!('gain' in c) && !('v' in c), `${c.say}: no volume of its own`);
 });
-test('all the sounds: on a tape every card has its own time, and nothing happens outside of it', () => {
+test('all the sounds: on a tape every card has its own time, and nothing happens outside of it; the tapes of one film are not those of the other', () => {
+  const ids = FILM.flatMap((f) => tapes(cards(f)).map((R) => R.shot.id)); assert.equal(new Set(ids).size, ids.length, `${ids}`);
   for (const f of FILM) for (const R of tapes(cards(f))) {
     let end = 0; for (const [n, t, sec] of R.at) { assert.ok(t >= end, `${n}`); assert.ok(Math.abs(t * FPS - Math.round(t * FPS)) < 1e-6, `${n}: on a picture`); end = t + sec; } assert.ok(R.shot.n >= Math.floor(end * FPS), R.shot.id); for (const [t, what] of R.shot.acts || []) { assert.ok(t >= -LEAD && t < end, `${R.shot.id}: ${t}`); new Function('g', 'm', 't', what); }
     if (R.shot.every) new Function('g', 'm', 't', R.shot.every); for (const [n, t, sec] of R.at) { const c = all.find((x) => x.n === n); if (c.on) for (const [s] of acts(c)) assert.ok(s >= 0 && s < sec, `${c.say}: ${s}`); }
@@ -80,7 +85,7 @@ test('all the sounds: from a tape is taken what is heard, whole and as loud as i
   assert.throws(() => piece(c, a, 0, 1), /nothing is heard/); assert.throws(() => piece(c, a, 1, 0.3), /goes on after/); const long = piece({ n: 2, say: 'y', on: 'ring', long: 1 }, tone(3, 0.3), 0, 2); assert.equal(secs(long), 1, 'what never ends is as long as it says, and goes away softly'); assert.ok(Math.abs(long.at(-1)) < 1e-3);
 });
 test('all the sounds: half a second before each, at least six tenths of silence after it, one after the other without a hole; what is shorter than half a second is heard twice, a second apart', () => {
-  const L = lay([{ n: 7, dur: 0.2 }, { n: 8, dur: 0.5 }, { n: 9, dur: 2.01 }, { n: 10, dur: 0.3, live: 1 }]), [a, b, c, d] = L.list; let k = 4 * FPS; for (const x of L.list) { assert.equal(x.from, k); k += x.len; assert.equal(x.at[0] - x.from, BEFORE * FPS); assert.ok(x.from + x.len - (x.at[0] + x.long * FPS) >= AFTER * FPS - 1e-9); } assert.deepEqual(L.list.map((x) => x.n), [7, 8, 9, 10], 'and each keeps its number'); assert.equal(L.total, k + 4 * FPS);
+  const L = lay([{ n: 7, dur: 0.2 }, { n: 8, dur: 0.5 }, { n: 9, dur: 2.01 }, { n: 10, dur: 0.3, live: 1 }]), [a, b, c, d] = L.list; let k = 4 * FPS; for (const x of L.list) { assert.equal(x.from, k); k += x.len; assert.equal(x.at[0] - x.from, BEFORE * FPS); assert.ok(x.from + x.len - (x.at[0] + x.long * FPS) >= AFTER * FPS - 1e-9); } assert.deepEqual(L.list.map((x) => x.n), [7, 8, 9, 10], 'and each keeps its number'); assert.equal(L.total, k + 4 * FPS); assert.deepEqual([BEFORE, AFTER, SHORT, AGAIN], [0.5, 0.6, 0.5, 1]);
   assert.deepEqual(a.at, [a.at[0], a.at[0] + FPS]); assert.equal(a.long, 1.2); for (const x of [b, c, d]) assert.equal(x.at.length, 1); assert.equal(c.long, 2.01);
   for (const x of L.list) { const l = Array.from({ length: x.len }, (_, i) => lit(x, i)); assert.equal(l[BEFORE * FPS - 1], 0, 'dark until it begins'); assert.ok(l[BEFORE * FPS] >= 1); assert.equal(l.at(-1), looks(x), 'all of it alight at the end'); assert.ok(l.every((v, i) => !i || v >= l[i - 1])); }
   const o = tone(0.2, 1, a.at[0] / FPS, 10), w = shape(o, a); assert.ok(w[0] > 0.9 && w.at(-1) === 0); assert.ok(shape(o.map((v) => v * 0.1), a)[0] < w[0] - 0.3, 'a soft one is drawn low'); assert.equal(MOST, 180);

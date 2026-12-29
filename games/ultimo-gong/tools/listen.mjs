@@ -2,7 +2,7 @@
 // and what is written about it is the table CHAPTERS. How loud a sound is, its echo and where it comes from are not written here: the game plays it, by its own methods (main.js, app-ring.js, gym.js, lobbysound.js), in a page of its own with the volumes of a new
 // phone, on the tape of film.mjs, and how hard a blow is the rules say (sim.js). What is too soft in the game is too soft here: the whole film is made louder once, by one number, and nothing else is touched.
 //   node tools/listen.mjs /some/folder                       OATH-suoni.mp4, 1080x1920, less than three minutes: all the sounds, the music of the menu, of the entrance and of the gym, and ten seconds of a fight
-//   node tools/listen.mjs /some/folder musiche               OATH-musiche.mp4: what does not fit in the first, that is the music of every ring and the two finishing moves that have sounds of their own. Its numbers go on from those of the first
+//   node tools/listen.mjs /some/folder musiche               OATH-musiche.mp4: what does not fit in the first, that is the music of every ring, the two finishing moves that have sounds of their own, and a few rarer moments. Its numbers go on from those of the first
 //   node tools/listen.mjs /some/folder musiche minutes=4.5   stops after that long, with 75, if there is still something to record: the same line again goes on from there. It may be stopped at any moment too
 // Beside each film a sheet of its cards, and in elenco.txt the number, the second, the name, and in square brackets what the game calls the sounds that are heard there: what has to be looked for when somebody writes «il 14». Like film.mjs it needs Playwright, ffmpeg with ffprobe,
 // and node tools/make_sw.mjs before: what has been recorded with another version of the game is recorded again. Never in the repository: neither the films nor their pictures.
@@ -38,6 +38,8 @@ const move = (id) => only(said((m, p) => { const M = MOVES[id]; p.grit = 90; if 
 const signature = () => only(said((m, p) => { p.grit = 100; m.special(); }, { moves: [] }), 'special', 'hit').concat([tell({ ev: 'tapped', who: 'p', quality: 1 }, 0.8)]).sort((a, b) => a[0] - b[0]);
 /** The end of a fight, with nobody who writes it in the career. */
 const over = (winner) => [[0, `Object.assign(Object.create(g), { over: false, host: { ended() {} }, ads: { fought() {} }, input: { enable() {} }, twice() {}, settled: () => ({}), filmed: () => false, curtain() {} }).finish({ winner: '${winner}', how: 'PUNTI', round: 3 });`]];
+/** The special move, or the last one, that has just become possible: the button that comes and what is heard with it. */
+const deed = (k, id) => [[0, `const say = (x) => g.deeds(Object.assign(Object.create(m), x)); g.offered = ''; say({ phase: 'fight', offers: () => (${JSON.stringify({ k, id })}), left: () => 1 }); say({ phase: 'wait' });`]];
 /** What happens only now and then happens now. */
 const sure = (act) => act.map(([t, f]) => [t, `const R = Math.random; Math.random = () => 0.3; try { ${f} } finally { Math.random = R; }`]);
 const ui = (kind) => [[0, `g.sound.ui('${kind}');`]], play = (what) => [[0, `g.sound.play(${what});`]], cheer = (k) => [[0, `g.sound.alone = false; g.sound.cheer(${k}); g.sound.alone = true;`]];
@@ -141,8 +143,18 @@ export const REST = [
     ...['europa', 'messico', 'usa', 'medio', 'asia', 'resto', 'mondo'].map((id) => song(id, RING, 96, zone(id).name, 'gli incontri del giro del mondo')),
     ...['miniera', 'casino', 'arsenale'].map((id) => song(id, RING, 96, hall(id).name, `l’incontro di ${hall(id).city}`)),
   ]],
-  ['Le altre cose', [finisher('carillon', ['power', 'key', 'tine']), finisher('saracinesca', ['power', 'shutter', 'slam']), { say: 'Da un tasto all’altro', when: 'nel menu, con una tastiera o un controller', on: 'hall', act: ui('move') }]],
+  ['Gli altri suoni', [
+    finisher('carillon', ['power', 'key', 'tine']), finisher('saracinesca', ['power', 'shutter', 'slam']),
+    { say: 'Mossa speciale pronta', when: 'quando compare il suo pulsante', on: 'ring', act: deed('move', Object.keys(MOVES)[0]) },
+    { say: 'Mossa finale pronta', when: 'quando puoi chiudere l’incontro', on: 'ring', act: deed('finish', 'carillon') },
+    { say: 'Il colpo firma dell’avversario', when: 'poco prima che lo lanci', on: 'ring', act: [tell({ ev: 'signature', name: '', tip: '' })] },
+    { say: 'Un potenziamento', when: 'quando ne usi uno durante l’incontro', on: 'ring', act: [tell({ ev: 'boost', who: 'p', id: 'vita' })] },
+    { say: 'Una spinta', when: 'quando ti allontana con le braccia', on: 'ring', act: [tell({ ev: 'shove', who: 'f' })] },
+    { say: 'Da un tasto all’altro', when: 'nel menu, con una tastiera o un controller', on: 'hall', act: ui('move') },
+  ]],
 ];
+/** The moments of a fight that have a sound and no card, because it is that of another one, a little louder, faster or slower: and of which. */
+export const SAME = [[/^(enter|roar|stun|getup)$/, 'Il boato'], [/^faceoff$/, 'Il timbro'], [/^mind$/, 'Il pugno è carico'], [/^fizzle$/, 'Una spinta'], [/^(finisher|sealed)$/, REST[1][1][0].say]];
 /** The sounds that are in neither film, and why. */
 export const LEFT_OUT = [[/^(n_|i_|m\d)/, 'one note of one instrument: it is heard in the music'], [/^u_buy$/, 'nobody in the game asks for it: who buys hears the coins']];
 /** The cards of a film, with their numbers. */
@@ -150,7 +162,7 @@ export const FILMS = { suoni: { name: 'OATH-suoni', chapters: CHAPTERS }, musich
 export const cards = (film) => { const list = (ch) => ch.flatMap(([chapter, l]) => l.map((c) => ({ chapter, ...c }))), k = FILMS[film].more ? list(CHAPTERS).length : 0, l = list(FILMS[film].chapters); return l.map((c, i) => ({ n: k + i + 1, of: k + l.length, ...c })); };
 /** What is written on the first card and on the last one. */
 export const WORDS = {
-  first: { suoni: ['Tutti i suoni del gioco', 'Ascolta prima con le cuffie, poi senza.', 'Scrivimi i numeri che non ti piacciono, e perché: troppo forte, troppo piano, finto, fastidioso.'], musiche: ['Le altre musiche', 'Ascolta prima con le cuffie, poi senza.', 'Scrivimi i numeri che non ti piacciono, e perché.'] },
+  first: { suoni: ['Tutti i suoni del gioco', 'Ascolta prima con le cuffie, poi senza.', 'Scrivimi i numeri che non ti piacciono, e perché: troppo forte, troppo piano, finto, fastidioso.'], musiche: ['Le altre musiche e gli altri suoni', 'Ascolta prima con le cuffie, poi senza.', 'Scrivimi i numeri che non ti piacciono, e perché.'] },
   last: ['Scrivimi i numeri', 'Se vanno bene tutti, scrivimi: tutti.'],
 };
 
@@ -161,7 +173,7 @@ const ONLY = (l) => [`const S = g.sound, P = S.play; S.play = (n, o) => (${JSON.
 export const acts = (c) => { const [on, off] = c.lets ? ONLY(c.lets) : [], sec = c.sec || SLOT; return [...(on ? [[0, on]] : []), ...(c.live ? [[0, 'g.paused = false;']] : []), ...c.act, ...(c.live ? [[c.live, 'g.paused = true;']] : []), ...(off ? [[sec - 1 / FPS, off]] : [])]; };
 /** The tapes that a film needs, each a shot of film.mjs: one for each place, with all the cards that are played there one after the other, and one for every moment that is its own. In the order in which one goes through the game: the menu, the gym, the ring, another boxer. */
 export function tapes(list) {
-  const out = []; for (const id of Object.keys(PLACES)) { const mine = list.filter((c) => c.on === id); if (!mine.length) continue; let t = 0; const A = [[-LEAD, 'g.paused = true; g.sound.alone = true; g.sound.night.said = {};']], at = []; for (const c of mine) { at.push([c.n, t, c.sec || SLOT]); for (const [s, f] of acts(c)) A.push([+(t + s).toFixed(4), f]); t = grid(t + (c.sec || SLOT)); } out.push({ at, shot: { id, ...PLACES[id], n: Math.round(t * FPS), lead: LEAD, tail: 0, acts: A } }); }
+  const out = []; for (const id of Object.keys(PLACES)) { const mine = list.filter((c) => c.on === id); if (!mine.length) continue; let t = 0; const A = [[-LEAD, 'g.paused = true; g.sound.alone = true; g.sound.night.said = {};']], at = []; for (const c of mine) { at.push([c.n, t, c.sec || SLOT]); for (const [s, f] of acts(c)) A.push([+(t + s).toFixed(4), f]); t = grid(t + (c.sec || SLOT)); } out.push({ at, shot: { id: `${id}-${mine[0].n}`, ...PLACES[id], n: Math.round(t * FPS), lead: LEAD, tail: 0, acts: A } }); }
   for (const c of list) if (c.shot) out.push({ at: [[c.n, 0, c.sec]], shot: { id: `card-${c.n}`, lead: LEAD, tail: 0, ...c.shot, n: Math.round(c.sec * FPS) } }); const turn = ({ save, night, fight, drill }) => (save ? 4 : night ? 3 : fight ? 2 : drill ? 1 : 0); return out.sort((a, b) => turn(a.shot) - turn(b.shot));
 }
 /** The tapes, one after the other in one page of the game, because to open it takes longer than all the rest: another one only for another career, for a fight after a fight, or if the one that is there has broken. What does not come out goes to the end and is tried once more there.
