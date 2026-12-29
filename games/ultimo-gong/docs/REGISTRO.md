@@ -196,6 +196,8 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
 ## Provato
 
 - 1350 prove automatiche, 0 fallite. Sul sito, senza la carriera, sono 694.
+- `.github/workflows/oath-tests.yml` farà girare le stesse prove su una macchina pulita di GitHub, a ogni push sul ramo di lavoro. Lì non è ancora mai partito. L'abbiamo provato qui, su
+  un'imitazione: una copia nuova con un solo commit, un utente senza privilegi, la sua cartella vuota, niente rete durante le prove. 87 file, tutte le prove passate, nessuna saltata.
 - Prima di unire la grafica nuova: carriera giocata da cima a fondo da un giocatore automatico, con tocchi veri sullo schermo, in Chromium (390x844 e 844x390): carriera
   nuova (primo incontro, KO, rialzata con le gemme, vittoria, ricompense, acquisto con il confronto, incontro con un potenziamento, pagina
   chiusa a metà e incontro ripreso), carriera di una versione vecchia, carriera finita con una stagione, video di prova. Una volta anche nel
@@ -293,6 +295,8 @@ Del progetto 2.0 restano: carriera estesa (fase 8), salvataggi (fase 9), qualit�
 - Rimborso prima: sparisce e basta. Rimborso dopo: il debito va sui Coins e si recupera allenandosi online; intanto non si comprano altre Monete, e di quelle
   già pagate resta ferma solo la parte che manca.
 - I Coins non hanno più un prezzo in euro, nemmeno scritto accanto: si guadagnano soltanto.
+- Dove si vendono gemme, ogni prezzo in gemme dice quanto vale circa in euro anche in carriera: negozio, domanda prima di pagare, pagina del KO. La cifra è la stessa della
+  Vetrina e si calcola in un posto solo. Dove nessuno vende, come sul sito di oggi, non cambia niente. Prova: `tests/figure.test.mjs`.
 - I numeri della carriera si possono cambiare dal server, con dei limiti e mai durante un incontro.
 - Aggiornati privacy, termini, assistenza e cancellazione, in italiano e in inglese. Tutto in una pagina: [ECONOMIA.md](ECONOMIA.md).
 - Spento come il resto del negozio: con `ACCOUNTS = false` non se ne vede niente. Provato con la banca finta e con i due negozi finti, mai con
@@ -343,7 +347,7 @@ va acceso qualche giorno dopo la versione nuova.
   correzione è scritta (`a1704a6`) ma mai provata: in sedici tentativi GitHub non ha dato un Mac. Quella per Android le ha passate
   l'ultima volta il 28 (`93bb5a8`), prima della grafica e delle pagine nuove. Controller provati solo simulati.
 - Nessun annuncio è mai comparso su un telefono, neanche simulato e neanche di prova: le prove rispondono «meno di 14 anni».
-- Nel negozio della carriera e nella pagina del KO un prezzo in gemme non dice quanto vale in euro: va aggiunto prima di accendere gli acquisti.
+- In carriera un prezzo in gemme non dice quanto vale in euro se il telefono non ha ancora un profilo online: vedi [NEGOZI.md](NEGOZI.md), passo 9.
 - Un'età toccata per sbaglio nell'app non si può correggere: vedi [NEGOZI.md](NEGOZI.md), «Decisioni che restano tue».
 
 ## Prossimi interventi

@@ -1,15 +1,15 @@
 // The pages of a fight of the career that stand on their own: methods of Ui, joined in ui.js beside those of pages.js. None has the name of a page that is there already (tests/seams.test.mjs).
-import { btn } from './bits.js';
+import { abt, btn } from './bits.js';
 import { esc } from './hud.js';
 import { icon } from './icons.js';
 import { dots, T } from './text.js';
 
 export const RingPages = {
-  /** He has not beaten the count, and may choose. o: { video, gems, have, need, none, foe, round, left }, see koPage() in app-ring.js. gems 0: not to be had, or he has not enough. none: '' there is a way to stand up; if there is none, why: 'seek' a video may still come, 'gems' only
+  /** He has not beaten the count, and may choose. o: { video, gems, have, need, worth, none, foe, round, left }, see koPage() in app-ring.js. gems 0: not to be had, or he has not enough. worth: what those that it takes are worth in money; it may come later, in the place that is kept for it on the button. none: '' there is a way to stand up; if there is none, why: 'seek' a video may still come, 'gems' only
    *  they would do, 'off' nobody can now; then he may also leave, and the fight waits. The same page once more does not come in a second time. */
   ko(o) {
     const k = T.ko, go = (a, t, i, c) => btn(a, `${icon(i)}<span>${t}</span>`, `${c} wide withico`), again = !!this.root?.querySelector('.ko');
-    this.set(`<section class="screen corner ko${again ? ' again' : ''}" data-page="ko"><div class="cols"><h2 class="ttl">${k.title}</h2><p class="how">${esc(k.how(o.foe, o.round))}</p>${o.none ? `<p role="status">${k.none[o.none](o.need, o.have)} ${k.waits}</p>` : `<p>${k.say(o.left, o.gems ? o.have : 0)}</p>`}${o.video ? go('koVideo', k.video, 'play', 'red') : ''}${o.gems ? go('koGems', k.gems(o.gems), 'gem', o.video ? '' : 'red') : ''}${o.none ? btn('koLater', k.later, 'red wide') : ''}${btn('koEnd', k.end, 'ghost wide')}</div></section>`);
+    this.set(`<section class="screen corner ko${again ? ' again' : ''}" data-page="ko"><div class="cols"><h2 class="ttl">${k.title}</h2><p class="how">${esc(k.how(o.foe, o.round))}</p>${o.none ? `<p role="status">${k.none[o.none](o.need, o.have, o.worth)} ${k.waits}</p>` : `<p>${k.say(o.left, o.gems ? o.have : 0)}</p>`}${o.video ? go('koVideo', k.video, 'play', 'red') : ''}${o.gems ? go('koGems', k.gems(o.gems) + abt(o.gems, o.worth), 'gem', o.video ? '' : 'red') : ''}${o.none ? btn('koLater', k.later, 'red wide') : ''}${btn('koEnd', k.end, 'ghost wide')}</div></section>`);
   },
   /** While it is seen what there is now, its buttons are not to be pressed. */
   busy() { for (const b of this.root?.querySelectorAll('.ko .btn') || []) b.disabled = true; },

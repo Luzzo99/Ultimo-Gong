@@ -18,6 +18,9 @@ non si vede nessun pacchetto.
   in carriera. Nei negozi si chiamano ancora `coins_5`, `coins_15` e così via, perché un identificativo usato non si cambia più.
 - Alcuni **pugili, completi e kit** della Vetrina, e **«Senza pubblicità»**. Mai premi a caso.
 
+Dove si vendono gemme, sotto ogni prezzo in gemme c'è scritto quanto vale circa in euro, in carriera come nella Vetrina. Lo calcola `worth()` in `web/src/till.js`, sul prezzo
+del pacchetto più piccolo. I casi in cui non compare sono in [NEGOZI.md](NEGOZI.md), passo 9.
+
 «Porta in carriera» lo decide chi gioca, dopo l'acquisto, da **Vetrina > Gemme e Monete** o dallo scaffale **Monete** del
 negozio della carriera, che lo dice solo quando c'è qualcosa che aspetta. È un viaggio di sola andata, e ogni viaggio ha la sua chiave: se la
 rete cade o il gioco si chiude, le Monete arrivano alla prima occasione, una volta sola. Dove la carriera non si può salvare (una finestra privata del browser)

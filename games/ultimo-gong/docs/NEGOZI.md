@@ -250,6 +250,18 @@ li lasciano riusare. Che cosa si compra e dove si spende è in [ECONOMIA.md](ECO
 Su Google non c'è una scelta «si consuma»: ci pensa il server. Nel gioco si vede sempre il prezzo scritto nel negozio; quello in `server/config.js` serve al limite di spesa e deve
 essere uguale. Se cambi un prezzo, cambialo in tutti e tre i posti.
 
+### Quanto valgono le gemme in euro
+
+Dove si vendono gemme, sotto ogni prezzo in gemme il gioco scrive quanto vale circa in euro: nella Vetrina, nel negozio della carriera, nella domanda prima di pagare e nella pagina del KO.
+La cifra si calcola da sola sul prezzo di `gems_starter`, il pacchetto più piccolo, dove una gemma costa di più: così non è mai più bassa di quello che si spende davvero. Nelle app quel prezzo lo dice il
+negozio del telefono, nella sua moneta. Se nel negozio 100 gemme costano 1,29 €, accanto a 10 gemme c'è scritto «circa 0,20 €».
+
+- Se cambi i pacchetti, `gems_starter` deve restare il più piccolo e quello dove una gemma costa di più.
+- Se `gems_starter` non è in vendita, o il negozio del telefono non ha ancora risposto, la cifra non compare. Al suo posto non ne compare mai una sbagliata.
+- Non compare nemmeno sotto i 14 anni, e quando le vendite sono ferme (`stop.shop`): in questi casi le gemme non si possono comprare.
+- **In un caso manca.** In carriera, su un telefono che non ha ancora un profilo online: per sapere il prezzo il gioco dovrebbe creare un profilo, e da solo non lo fa. Appena si apre la Vetrina il profilo c'è, e la
+  cifra compare anche in carriera. Chi ha comprato gemme il profilo ce l'ha. **CONTROLLA** con l'avvocato se basta.
+
 ## Passo 10. Le dichiarazioni
 
 Sono **proposte**, scritte guardando che cosa fa il codice. Le confermi tu: una dichiarazione falsa può far togliere l'app. Vanno rifatte se cambia una libreria o si aggiunge una funzione.
@@ -312,7 +324,7 @@ di Xcode se quel file va aggiornato.
 
 1. **App di prova contro il server di prova.** Compra, annulla, chiudi il gioco a metà di un acquisto e riaprilo, stacca la rete dopo aver pagato, rimborsa, disinstalla e ripristina, guarda un video.
    Su iPhone con l'account Sandbox, su Android con i tester delle licenze.
-2. **Una versione che non parla con il negozio** (senza dati nel server) non deve mostrare nessun prezzo in euro.
+2. **Una versione che non parla con il negozio** (senza dati nel server) non deve mostrare nessun prezzo in euro, nemmeno accanto alle gemme.
 3. **Un acquisto vero**, pochi euro, sul server vero. Poi il rimborso, e guarda che torni indietro. Finché non è stato fatto, nessuno può dire che i pagamenti funzionano.
 4. `node tools/ready.mjs` non deve più elencare niente nella prima parte.
 
