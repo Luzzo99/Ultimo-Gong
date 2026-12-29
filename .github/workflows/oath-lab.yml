@@ -169,7 +169,7 @@ jobs:
           if [ -n "${{ matrix.web }}" ]; then cp games/ultimo-gong/web/src/{ground,crowd,promenade}.js "$RUNNER_TEMP/"
             git fetch -q --depth 1 origin ${{ matrix.web }}; rm -r games/ultimo-gong/web && git checkout -q ${{ matrix.web }} -- games/ultimo-gong/web
             cp "$RUNNER_TEMP"/{ground,crowd,promenade}.js games/ultimo-gong/web/src/; fi
-          if grep -n 'continue;' games/ultimo-gong/web/src/ground.js; then echo 'these are the shadows of before'; exit 1; fi
+          grep -q 'balls_(' games/ultimo-gong/web/src/ground.js || { echo 'these are the shadows of before'; exit 1; }
           cp "$LAB/emulator.sh" games/ultimo-gong/android/ci/emulator.sh
           cd games/ultimo-gong/android/app/src/main/kotlin/oath/ring
           sed -i 's|override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {|& if (request.url.path == "/lab.txt") Log.i("Lab", request.url.query.orEmpty());|' Page.kt
