@@ -20,9 +20,9 @@ import { CUTS, FPS, note, WELL } from './film_shots.mjs';
 import { browse, CAREER, serve, stale, visit, WEB } from './shoot.mjs';
 import { version } from './store_rules.mjs';
 
-const LOUD = -16, PEAK = -1, MOST = 180, WEIGHT = 16e6; // LUFS, dBTP; seconds and bytes of a film
+export const LOUD = -16, PEAK = -1, MOST = 180, WEIGHT = 16e6; // LUFS, dBTP; seconds and bytes of a film
 /** Seconds: from a card to its sound; from the end of the sound to the next card; how short a sound is when it is heard twice, and how long after. */
-const BEFORE = 0.5, AFTER = 0.6, SHORT = 0.5, AGAIN = 1, LEAD = 0.6, KEY = 1; // LEAD: of every tape, before its first moment. KEY: to be changed when this file records the same line of the table in another way
+export const BEFORE = 0.5, AFTER = 0.6, SHORT = 0.5, AGAIN = 1, LEAD = 0.6, KEY = 1; // LEAD: of every tape, before its first moment. KEY: to be changed when this file records the same line of the table in another way
 
 // ---- how the game is asked for a sound ------------------------------------------------------------------------------------------------------------
 /** What the rules say when somebody throws a blow at a man who waits for it: [second, event]… order: what his fingers ask for. Who throws is the boxer of the career that is shown, so a hook is as hard as one of his. */
@@ -58,7 +58,7 @@ const KINDS = { straight: 'Diretto speciale', hook: 'Gancio speciale', upper: 'M
 const families = () => { const seen = new Map(); for (const id of Object.keys(MOVES)) if (!seen.has(familyOf(id))) seen.set(familyOf(id), id); return Object.keys(KINDS).filter((k) => seen.has(k)).map((k) => { const id = seen.get(k), n = MOVES[id].blows?.length; return { say: KINDS[k], when: `${T.moves[id].name}: prima il richiamo, poi ${n ? 'i colpi' : 'il colpo'}`, on: 'ring', act: move(id) }; }); };
 const song = (name, heat, step, say, when) => ({ say, when, song: name, heat, step, sec: 8 }), RING = 0.74, zone = (id) => ZONES.find((z) => z.id === id), hall = (id) => STOPS.find((s) => s.song === id); // RING: how warm the music is in the last round, with a good series
 /** A finishing move with sounds of its own (bout.js), in the ring and with the world that moves. */
-const finisher = (id) => ({ say: `${T.finishers[id].name}, la mossa finale`, when: 'una di quelle che si comprano', sec: 6.5, shot: { fight: 'bullone', ring: { round: 2, time: 40, p: 0.8, f: 0.2, grit: 100 }, save: { finish: id, own: [...CAREER.own, id] }, acts: [[-LEAD, 'g.sound.alone = true; g.sound.audience(0);'], [0, 'm.f.stun = 1.4; m.special();']] } });
+const finisher = (id, hears) => ({ say: `${T.finishers[id].name}, la mossa finale`, when: 'una di quelle che si comprano', sec: 6.5, hears, shot: { fight: 'bullone', ring: { round: 2, time: 40, p: 0.8, f: 0.2, grit: 100 }, save: { finish: id, eco: { ...CAREER.eco, learnt: [...(CAREER.eco.learnt || []), id] } }, acts: [[-LEAD, 'g.sound.alone = true; g.sound.audience(0);'], [0, 'm.f.stun = 1.4; m.special();']] } });
 
 /** say: the name, what happens and never what it is called in the code; when: when it is heard. on: where it is played alone, with act: [second, what is asked of the game]…, sec: how long it may last at most, lets: the only sounds that get through, for those that the game never plays alone;
  *  live: for so many seconds the world moves. shot: a moment of the game with a tape of its own, as in film_shots.mjs. song: a piece of music, how warm, and from which sixteenth. hears: what is heard there, where only the tape can say it. */
@@ -141,7 +141,7 @@ export const REST = [
     ...['europa', 'messico', 'usa', 'medio', 'asia', 'resto', 'mondo'].map((id) => song(id, RING, 96, zone(id).name, 'gli incontri del giro del mondo')),
     ...['miniera', 'casino', 'arsenale'].map((id) => song(id, RING, 96, hall(id).name, `l’incontro di ${hall(id).city}`)),
   ]],
-  ['Le altre cose', [finisher('carillon'), finisher('saracinesca'), { say: 'Da un tasto all’altro', when: 'nel menu, con una tastiera o un controller', on: 'hall', act: ui('move') }]],
+  ['Le altre cose', [finisher('carillon', ['power', 'key', 'tine']), finisher('saracinesca', ['power', 'shutter', 'slam']), { say: 'Da un tasto all’altro', when: 'nel menu, con una tastiera o un controller', on: 'hall', act: ui('move') }]],
 ];
 /** The sounds that are in neither film, and why. */
 export const LEFT_OUT = [[/^(n_|i_|m\d)/, 'one note of one instrument: it is heard in the music'], [/^u_buy$/, 'nobody in the game asks for it: who buys hears the coins']];
