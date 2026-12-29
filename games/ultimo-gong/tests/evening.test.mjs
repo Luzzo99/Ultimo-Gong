@@ -3,7 +3,7 @@
 import './three.mjs';
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { body } from './shadow.mjs';
-const THREE = await import('three'), src = (f) => import('../web/src/' + f), { Animator } = await src('anim.js'), { Bout, Eye } = await src('bout.js'), { foe } = await src('roster.js'), { Steps } = await src('acts.js'), { Arena, ARENAS } = await src('arena.js'), { Crowd } = await src('crowd.js'), { Beams, Boards } = await src('venue.js'), { LOOKS } = await src('looks.js'); await (await src('more.js')).bring();
+const THREE = await import('three'), src = (f) => import('../web/src/' + f), { Animator } = await src('anim.js'), { Bout, Eye } = await src('bout.js'), { foe } = await src('roster.js'), { Steps } = await src('acts.js'), { Arena, ARENAS } = await src('arena.js'), { Crowd } = await src('crowd.js'), { Kit } = await src('kit.js'), { Beams, Boards } = await src('venue.js'), { LOOKS } = await src('looks.js'); await (await src('more.js')).bring();
 const SOUTH = new Set(['specchio', 'nodo']), LOOK = { gloves: { main: '#cc2211' } }, DT = 1 / 60, V = THREE.Vector3, v = new V(), quiet = () => {}, trail = () => ({ h: [], u: { uC: { value: new THREE.Color() } } });
 const fx = new Proxy({ trails: Object.fromEntries(['pL', 'pR', 'fL', 'fR'].map((k) => [k, trail()])) }, { get: (o, k) => (k in o ? o[k] : k === 'cards' || k === 'drops' ? { put() {}, burst() {}, sign() {} } : quiet) });
 const rgb = (id) => { const s = (LOOKS[id] || LOOKS.p_nino).skin; return new V(...[1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255)); }, back = (s) => 0.2126 * s.x ** 2.2 + 0.7152 * s.y ** 2.2 + 0.0722 * s.z ** 2.2; // how much light a skin gives back
@@ -114,4 +114,14 @@ test('on the way down whoever covers a piece of the ring is a dark shape, becaus
         if (before > 0 && aside < 2.5) { dark.add(q); assert.ok(v < 0.101, `his face is seen, ${at}: ${v}`); } else if (inside || x * E.x + z * E.z < 0) assert.equal(v, 1, `he has no face, ${at}`); } });
     assert.ok(big ? !dark.size : dark.size > 3, `${w}x${h}: ${dark.size} people`);
   }
+});
+
+test('in no hall does the camera run into the strings of lamps on its way down: whatever lamp is nearer than two metres is passing out of the picture at the top', () => {
+  const none = new Proxy(function () {}, { get: (o, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'length' ? 0 : none), set: () => true, apply: () => none, construct: () => none }), eyes = [], page = globalThis.document, q = new THREE.Vector4(); let halls = 0;
+  for (const [w, h] of [[390, 844], [320, 568], [844, 390], [932, 430], [820, 1180], [1180, 820]]) { const b = bout('p_nino', 'volpe', { w, h }); b.warm()(); b.intro(quiet); run(b, 3, (o, i) => { if (i % 4) return; const c = b.eye.cam; c.updateMatrixWorld(); eyes.push({ at: `${w}x${h}, ${b.t.toFixed(2)} s`, p: c.position.clone(), m: new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse) }); }); }
+  for (const [id, A] of Object.entries(ARENAS)) {
+    if (!A.side) continue; const kit = new Kit(); globalThis.document = { createElement: () => ({ getContext: () => none }) }; try { A.build(kit, (m) => m, A.paint); } finally { globalThis.document = page; } const { P, G } = kit, L = []; for (let i = 0; i < G.length; i++) if (G[i]) L.push([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]); halls++;
+    for (const { at, p, m } of eyes) for (const [x, y, z] of L) { if (Math.hypot(x - p.x, y - p.y, z - p.z) > 2) continue; q.set(x, y, z, 1).applyMatrix4(m); assert.ok(q.w < 0 || Math.abs(q.x) > q.w || Math.abs(q.y) > q.w || q.y > 0.8 * q.w, `${id}, ${at}: a lamp at ${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)} hides the ring`); }
+  }
+  assert.ok(halls > 14, `${halls} halls`);
 });

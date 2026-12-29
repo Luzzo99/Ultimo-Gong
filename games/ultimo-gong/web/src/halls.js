@@ -82,7 +82,7 @@ function messico(k, add) {
   for (let q = 0; q < 5; q++) { const x = -11 + q * 5.5; k.add(archWall(5.5, 5.4, 3.8, 2.4), q % 2 ? '#e0a526' : '#d95f86', { x, y: F, z: 15, ry: PI, tex: TEX.concrete, tile: [0.4, 0.4] }); k.plane(3.8, 4.4, '#3a2018', { x, y: F + 2.2, z: 16.2, ry: PI, seg: 1 }); k.lamp(x, F + 2.6, 15.6, warm, 5, { wrap: 0.6 }); }
   // Cut paper over everybody, and bulbs.
   const L = []; for (const z of [-10.4, -7.2, -4, 4, 7.2, 10.4]) L.push([[-12.9, F + 6.2, z], [12.9, F + 6.2, z + (r() - 0.5) * 2], 0.7]); for (const s of [1, -1]) L.push([[s * 12.9, F + 5.6, -12], [s * 2, F + 8.6, -15.6], 0.4]); add(flags(L, ['#ff4f8b', '#ffd23a', '#3fd0c0', '#ff7a2c', '#8f6bff', '#f7f0e0'], { kind: 'paper', size: 0.62, gap: 0.78 }));
-  for (const z of [-8.8, -2, 2, 8.8]) bulbs(k, [-12.9, F + 6.0, z], [12.9, F + 6.0, z], 0.8, 30, '#ffc46a');
+  for (const z of [-8.8, -2, 2, 8.8]) { const y = F + (Math.abs(z) < 5 ? 6.9 : 6.0); bulbs(k, [-12.9, y, z], [12.9, y, z], 0.8, 30, '#ffc46a'); } // the two over the ring are higher: the camera comes down under them
   // Agaves in big pots, stalls, grills.
   const agave = (x, z, s) => { k.cyl(0.42 * s, 0.30 * s, 0.6 * s, '#b5522e', { x, y: F + 0.3 * s, z, n: 14 }); for (let q = 0; q < 15; q++) { const a = q * 2.4, t = 0.3 + (q / 15) * 0.95; k.add(new THREE.ConeGeometry(0.085 * s, 1.25 * s, 5).translate(0, 0.62 * s, 0), q % 3 ? '#4f8a5e' : '#6aa06a', { x, y: F + 0.55 * s, z, rx: t, ry: a, sz: 0.4 }); } };
   for (const [x, z, s] of [[-9.8, -11.4, 1.3], [9.8, -11.4, 1.3], [-11.2, 0.2, 1.0], [11.2, -0.6, 1.0], [-9.6, 11.6, 1.2], [9.6, 11.6, 1.2]]) agave(x, z, s);
