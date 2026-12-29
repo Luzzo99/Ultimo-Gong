@@ -169,6 +169,7 @@ jobs:
           app=$(find "$RUNNER_TEMP/made-up/Build/Products" -maxdepth 2 -name UltimoGong.app | head -1); test -n "$app"
           echo "weight of the app | $(du -sh "$app" | cut -f1)" > "$out/numbers.txt"
 
+          trap 'echo "::error title=The build for the shop with made-up ids (${{ matrix.mac }})::It has come out, and the simulator has not taken it: $BASH_COMMAND"' ERR # what «stops», below, does not say
           xcrun simctl bootstatus "$PHONE" -b > /dev/null
           xcrun simctl terminate "$PHONE" "$(sed -n 's/^OATH_BUNDLE_ID *= *//p' ios/Config/App.xcconfig)" 2> /dev/null || true # the copy of the tests: two of them would draw together
           xcrun simctl install "$PHONE" "$app"
