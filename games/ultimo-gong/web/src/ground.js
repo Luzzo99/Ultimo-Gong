@@ -1,6 +1,8 @@
 // The canvas of the ring: woven threads, and what the boxers do to its light. The shadow map gives the shadow
 // of the main lamp. Here come the soft shadows of the other lamps of the truss and the dark touch under
 // boots and fallen bodies, both worked out from a few balls on each body: no extra pass, no texture.
+// In these loops nobody jumps to the next turn with «continue». A card draws four points at a time: for a point that had jumped, the old
+// SwiftShader (the one that draws for the Android emulator) went round the loops inside for ever, and the whole telephone stood still.
 import * as THREE from 'three';
 
 const NEAR = 12, WIDE = 8, REACH = 1.8, DARK = 0.55, THREAD = 0.0065, v = new THREE.Vector3(); // REACH: metres from the hips beyond which a body changes nothing on the canvas; DARK: what the planks of a gym lose at most; THREAD: metres from one thread of the canvas to the next
@@ -30,11 +32,12 @@ export function groundMaterial(map) {
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
       { float ao = 1.0, a = 1.0, b = 1.0;
         for (int k = 0; k < 2; k++) { // one boxer after the other, and only near him: what he does to the light has faded away by ${REACH} m
-          vec3 to = uBody[k * ${WIDE / 2}].xyz - vW; float far = dot(to.xz, to.xz); if (far > ${(REACH * REACH).toFixed(3)} || to.y < -9.0) continue;
+          vec3 to = uBody[k * ${WIDE / 2}].xyz - vW; float far = dot(to.xz, to.xz);
+          if (far <= ${(REACH * REACH).toFixed(3)} && to.y >= -9.0) { // and not «continue»: see above
           vec3 m = vec3(1.0);
-          for (int i = k * ${NEAR / 2}; i < (k + 1) * ${NEAR / 2}; i++) { vec4 q = uTouch[i]; vec3 d = q.xyz - vW; float l = dot(d, d); m *= 1.0 - vec3(min(0.88, max(0.0, d.y + 0.01) * q.w * q.w / (l * sqrt(l) + 1e-5)), hides(q, uLampA) * 0.8, hides(q, uLampB) * 0.8); }
-          for (int i = k * ${WIDE / 2}; i < (k + 1) * ${WIDE / 2}; i++) { vec4 q = uBody[i]; vec3 d = q.xyz - vW; float l = dot(d, d); m *= 1.0 - vec3(min(0.80, max(0.0, d.y) * q.w * q.w / (l * sqrt(l) + 1e-4) * 1.6), hides(q, uLampA), hides(q, uLampB)); }
-          m = mix(m, vec3(1.0), smoothstep(${(REACH - 0.3).toFixed(2)}, ${REACH.toFixed(2)}, sqrt(far))); ao *= m.x; a *= m.y; b *= m.z; }
+          for (int i = 0; i < ${NEAR / 2}; i++) { vec4 q = uTouch[k * ${NEAR / 2} + i]; vec3 d = q.xyz - vW; float l = dot(d, d); m *= 1.0 - vec3(min(0.88, max(0.0, d.y + 0.01) * q.w * q.w / (l * sqrt(l) + 1e-5)), hides(q, uLampA) * 0.8, hides(q, uLampB) * 0.8); }
+          for (int i = 0; i < ${WIDE / 2}; i++) { vec4 q = uBody[k * ${WIDE / 2} + i]; vec3 d = q.xyz - vW; float l = dot(d, d); m *= 1.0 - vec3(min(0.80, max(0.0, d.y) * q.w * q.w / (l * sqrt(l) + 1e-4) * 1.6), hides(q, uLampA), hides(q, uLampB)); }
+          m = mix(m, vec3(1.0), smoothstep(${(REACH - 0.3).toFixed(2)}, ${REACH.toFixed(2)}, sqrt(far))); ao *= m.x; a *= m.y; b *= m.z; } }
         reflectedLight.directDiffuse *= mix(1.0, ao, 0.75) * (1.0 - 0.26 * (1.0 - a) - 0.22 * (1.0 - b)); reflectedLight.indirectDiffuse *= ao; reflectedLight.directSpecular *= ao * uShine; reflectedLight.indirectSpecular *= ao * uShine; }`);
   };
   m.customProgramCacheKey = () => 'ground';
@@ -56,10 +59,11 @@ export class Shade {
         float close(vec3 q){ vec2 d = q.xz - vW.xz; return q.y < -9.0 ? 0.0 : 1.0 - smoothstep(${(REACH - 0.5).toFixed(2)}, ${REACH.toFixed(2)}, length(d)); }`)
         .replace('gl_FragColor = vec4( color, opacity * ( 1.0 - getShadowMask() ) );', `float ao = 1.0, sole = 1.0, near = 0.0;
         for (int k = 0; k < 2; k++) { // one boxer after the other, and only near him
-          float f = close(uBody[k * ${WIDE / 2}].xyz), m = 1.0, t = 1.0; if (f <= 0.0) continue;
-          for (int i = k * ${NEAR / 2}; i < (k + 1) * ${NEAR / 2}; i++) t *= 1.0 - min(0.84, dims(uTouch[i], 3.6));
-          for (int i = k * ${WIDE / 2}; i < (k + 1) * ${WIDE / 2}; i++) m *= 1.0 - min(0.80, dims(uBody[i], 4.0));
-          ao *= mix(1.0, m, f); sole *= mix(1.0, t, f); near = max(near, f); }
+          float f = close(uBody[k * ${WIDE / 2}].xyz), m = 1.0, t = 1.0;
+          if (f > 0.0) { // and not «continue»: see above
+          for (int i = 0; i < ${NEAR / 2}; i++) t *= 1.0 - min(0.84, dims(uTouch[k * ${NEAR / 2} + i], 3.6));
+          for (int i = 0; i < ${WIDE / 2}; i++) m *= 1.0 - min(0.80, dims(uBody[k * ${WIDE / 2} + i], 4.0));
+          ao *= mix(1.0, m, f); sole *= mix(1.0, t, f); near = max(near, f); } }
         { float f = close(uHang.xyz); if (f > 0.0) { ao *= 1.0 - min(0.6, dims(uHang, 3.0)) * f; near = max(near, f); } }
         float lamp = near > 0.0 ? (1.0 - getShadowMask()) * near : 0.0, dark = 1.0 - (1.0 - 0.45 * lamp) * mix(1.0, ao, 0.9);
         dark = dark < ${(DARK / 2).toFixed(3)} ? dark : ${DARK.toFixed(2)} - ${(DARK * DARK / 4).toFixed(5)} / dark; // never darker than this, and it gets there without a step

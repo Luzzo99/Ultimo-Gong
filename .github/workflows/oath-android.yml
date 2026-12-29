@@ -141,6 +141,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           key: oath-android-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: oath-android-${{ github.run_id }}- # when only what failed is tried again, the app is the one of the first time
           path: games/ultimo-gong/android/app/build/outputs/apk
           fail-on-cache-miss: true
 
@@ -192,6 +193,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           key: oath-android-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: oath-android-${{ github.run_id }}- # when only what failed is tried again, the app is the one of the first time
           path: games/ultimo-gong/android/app/build/outputs/apk
           fail-on-cache-miss: true
 
