@@ -40,8 +40,8 @@ const POOR = { gear: { gloves: 'g_base', shorts: 't_base', boots: 'b_base', sock
 /** Everything that is written over the fight away, or all but the bars; the line under the logo that says to touch it. */
 const BARE = '#hud, #ui, #top, #play, #toast, #brow { opacity: 0 !important; }', BARS = '#hud > :not(.bars), #ui, #top, #play, #toast, #brow { opacity: 0 !important; }', NOTAP = '.title .tap { visibility: hidden !important; }';
 
-/** The end of the great night: he has hit hard, the other one is about to go. */
-const LAST = { fight: 'mo-massimi', ring: { round: 3, time: 18, p: 0.46, f: 0.2, grit: 100 }, save: { ...GREAT, finish: 'gong' }, css: BARE };
+/** The end of the great night: he has hit hard, the other one is about to go. The finishing move is the longest of those that a career teaches, four quick blows and a slow one: LAST_BLOW seconds from the order to that one, so the shot can begin when its camera is already there, and the slow blow falls on the cut. */
+const LAST = { fight: 'mo-massimi', ring: { round: 3, time: 18, p: 0.46, f: 0.2, grit: 100 }, save: { ...GREAT, finish: 'mareggiata' }, css: BARE }, LAST_BLOW = 3.35;
 
 /** One after the other. id; to: the step on which it ends; what is done to get there: fight (a stop of the map, or somebody of the roster) with ring (how it stands), night (the same, but only up to the entrance), drill (an exercise), page, hall (a view of the hall and what is done there),
  *  then more of it (then: something done at once; until: what is waited for; run: seconds); acts: [second, what]; every: at every step of the clock; lead: seconds that are played before it begins and not shown; tail: for how long it is still heard under the next one; gain: decibels;
@@ -60,8 +60,8 @@ export const SHOTS = [
   { id: 'rival', to: 29, night: 'mo-massimi', save: GREAT, lead: 8.3 },
   { id: 'down', to: 32, fight: 'mo-massimi', ring: { round: 2, time: 33, p: 0.12, f: 0.6 }, save: GREAT, css: BARS, acts: [[on(0), "m.emit('bell', { round: m.round, start: true })"], [on(0.5) - 0.6, "m.throwPunch(m.f, 'hook', 'L', { tell: 0.6, dmg: 3 })"]], lands: [0.5] },
   { id: 'count', to: 37, fight: 'mo-massimi', ring: { round: 2, time: 33, p: 0.12, f: 0.6 }, save: GREAT, then: `await (${lies})(g, m, 'straight', 'L');`, lead: 1.25, acts: Array.from({ length: 15 }, (_, i) => [on(2) - (14 - i) * 0.072, `m.tap('${'LR'[i % 2]}')`]), sees: [[2, 'getup']], tall: { then: `await (${lies})(g, m, 'body', 'L');` } },
-  { id: 'finisher', to: 42, ...LAST, lead: 1, acts: [[on(5) - 3.1, 'm.f.stun = 1.4; m.special();']] },
-  { id: 'fall', to: 45, ...LAST, lead: 11 / 3, acts: [[on(0) - 3.1, 'm.f.stun = 1.4; m.special();']], lands: [0] },
+  { id: 'finisher', to: 42, ...LAST, lead: 1, acts: [[on(5) - LAST_BLOW, 'm.f.stun = 1.4; m.special();']] },
+  { id: 'fall', to: 45, ...LAST, lead: 11 / 3, acts: [[on(0) - LAST_BLOW, 'm.f.stun = 1.4; m.special();']], lands: [0] },
   { id: 'winner', to: 47, ...LAST, then: "m.knockdown(m.f, { type: 'hook', side: 'R', power: 1 }, true, 9);", run: 3, lead: 1.6, acts: [[-1.55, "m.finish('p', 'KO')"]] },
   { id: 'belt', to: 50, hall: ['rank', 'belt'], run: 1.2, save: GREAT, css: BARE },
   { id: 'logo', to: END, still: true, run: 2, css: NOTAP, acts: [[on(0) - 0.25, 'g.lobby.ring(() => {})']], heard: ['gong'], lands: [0] },
