@@ -148,7 +148,7 @@ export const REST = [
     finisher('carillon', ['power', 'key', 'tine']), finisher('saracinesca', ['power', 'shutter', 'slam']),
     { say: 'Mossa speciale pronta', when: 'quando compare il suo pulsante', on: 'ring', act: deed('move', Object.keys(MOVES)[0]) },
     { say: 'Mossa finale pronta', when: 'quando puoi chiudere l’incontro', on: 'ring', act: deed('finish', 'carillon') },
-    { say: 'Il colpo firma dell’avversario', when: 'poco prima che lo lanci', on: 'ring', act: [tell({ ev: 'signature', name: '', tip: '' })] },
+    { say: 'Il colpo firma dell’avversario', when: 'poco prima che lo lanci', on: 'ring', act: [tell({ ev: 'signature', name: '', tip: '' })], sec: 7 },
     { say: 'Un potenziamento', when: 'quando ne usi uno durante l’incontro', on: 'ring', act: [tell({ ev: 'boost', who: 'p', id: 'vita' })] },
     { say: 'Un tasto in mezzo all’incontro', when: 'nella pausa, o all’angolo', on: 'hall', act: play("'press', { v: 0.45 }") },
     { say: 'Da un tasto all’altro', when: 'nel menu, con una tastiera o un controller', on: 'hall', act: ui('move') },
