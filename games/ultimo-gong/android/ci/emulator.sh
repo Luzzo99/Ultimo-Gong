@@ -19,19 +19,20 @@ most=$([ "$expect" = game ] && echo 1800 || echo 420); which=(-e notClass oath.r
 # A phone that has stopped or gone gives nothing back. So what the test has written, and its pictures, are brought here while it goes on: every line, once; the pictures whenever the log speaks of a new one, or has a new row for the table.
 rows() { sed -nE 's/^[^(]*I\/Oath *\([ 0-9]*\): (telefono finto|la pagina|annuncio in grande|[a-g]\. (KO: )?[^:]*|(memoria|calore|telefono piccolo|tablet|«dimensione dello schermo»|tacca)[^:]*): (.*)/\1 | \4/p' "$out/heard.txt"; }
 take() { timeout 60 adb exec-out run-as "$pack" tar cf - files/pictures > "$out/new.tar" 2> /dev/null; tar tf "$out/new.tar" > /dev/null 2>&1 && tar xf "$out/new.tar" -C "$out" --strip-components=1; }
-lines() { local l; l=$(tail -3 "$out/heard.txt" | cut -c7-360 | tr '\n' ' '); echo "The last lines: ${l:-none}"; }
+spoken() { grep -av '/AndroidRuntime' "$out/heard.txt"; } # not the falls: any program of the phone can fall, and it is no sign that the test is alive
+lines() { local l; l=$(spoken | tail -3 | cut -c7-360 | tr '\n' ' '); echo "The last lines: ${l:-none}"; }
 more() { awk '!had[$0]++' "$out/heard.txt" "$1" > "$out/new.all" && mv "$out/new.all" "$out/heard.txt"; } # what is new in a file goes after what was heard
 draws() { bash "$(dirname "$0")/card.sh" draws $still; }
 # mute <why, in the table> <why, for who reads> [what else]: the test has no end of its own. No «why, in the table»: it is not for the phone.
 mute() { printf %s "$1" > "$out/why.txt"; echo "$2. $(lines)${3:-}" | iconv -c -f utf-8 -t utf-8 > "$out/mute.txt"; }
 
-# hear <process of the test>: an emulator can stop for good in the middle of a test, and nobody knows: 25 minutes in silence, in the run 52400709315. The test writes a line every minute or so, 75 s at the most in four runs: after «quiet» seconds without one it is stopped from here. In mute.txt: the last ones, and who on the phone is waiting for the disk (the letter D). With «still» the phone is asked for a picture too, every time: when none comes it is not waited for any longer, and if they come it is not the graphics card that has stopped.
+# hear <process of the test>: an emulator can stop for good in the middle of a test, and nobody knows: 25 minutes in silence, in the run 52400709315. The test writes a line every minute or so, 75 s at the most in four runs: after «quiet» seconds without one it is stopped from here. In mute.txt: the last ones, and who on the phone is waiting for the disk (the letter D). With «still» the phone is asked for a picture too, every time: when none comes it is not waited for any longer, and if they come it is not the graphics card that has stopped. A fall of the app has a log of its own, and it is heard as well: once the phone has gone nobody can be asked any more, and it would seem that only the phone was to blame.
 hear() {
   local last='' now since=$SECONDS who shots had=0 card=; : > "$out/heard.txt"
   while sleep 20; do
-    timeout 60 adb logcat -b main -d -v time -s Oath:V TestRunner:I > "$out/new.txt" 2> /dev/null; more "$out/new.txt"
+    timeout 60 adb logcat -b main -b crash -d -v time -s Oath:V TestRunner:I AndroidRuntime:E > "$out/new.txt" 2> /dev/null; more "$out/new.txt"
     shots=$(rows | wc -l; grep -cE "$news" "$out/heard.txt"); [ "$shots" = "$had" ] || { had=$shots; take; }
-    now=$(grep -vE ' (the test waits for the app|the app has not answered|for two minutes the test) ' "$out/heard.txt" | tail -1) # those of watch(), in Adverts.kt, say where it stands: they are no sign of life
+    now=$(spoken | grep -vE ' (the test waits for the app|the app has not answered|for two minutes the test) ' | tail -1) # those of watch(), in Adverts.kt, say where it stands: they are no sign of life
     [ "$now" = "$last" ] || { last=$now; since=$SECONDS; }; [ $((SECONDS - since)) -lt $quiet ] || break
     [ $still = 0 ] || draws || { card=1; break; }
   done
@@ -81,6 +82,7 @@ fi
 # The same without the lines for machines: what a person wants to read.
 grep -vE '^INSTRUMENTATION_STATUS(_CODE)?: (class|current|id|numtests|test|-?[0-9])' "$out/raw.txt" | sed 's/^INSTRUMENTATION_\(STATUS\|RESULT\): \(stack\|stream\)=//' > "$out/instrument.txt"
 timeout 60 adb logcat -d -v time > "$out/logcat.txt"; timeout 60 adb logcat -d -v time -s Oath:V AndroidRuntime:E TestRunner:I > "$out/own.txt"; timeout 60 adb exec-out run-as "$pack" tar cf - files/pictures 2>/dev/null | tar xf - -C "$out" --strip-components=1 || echo "no pictures"
+[ -s "$out/own.txt" ] || cp "$out/heard.txt" "$out/own.txt" 2> /dev/null # it can close even now, after its test has ended: then there is what was heard
 # What the libraries of Google have written inside the app: they are not ours, and only they know why an advert has not come.
 [ "$expect" != ads ] || { pid=$(sed -nE 's/^[^/]*[A-Z]\/Oath *\( *([0-9]+)\).*/\1/p' "$out/own.txt" | tail -1); grep -aE "\( *${pid:-none}\): " "$out/logcat.txt" | grep -aE '\b[Aa]ds?\b|\bAd(Mob|Activity|Request|Error|Loader|Unit|View)|[Gg][Mm][Aa]|[Cc]onsent|UserMessaging|[Dd]ynamite' | grep -avE '/Oath *\(' | tail -80 > "$out/google.txt"; }
 [ -f "$out/pictures/numbers.txt" ] && mv "$out/pictures/numbers.txt" "$out/numbers.txt" # what goes into the table of the run

@@ -65,10 +65,12 @@ if [ $whole = 9 ]; then
 fi
 # On the same phone, the app as R8 leaves it, with what is left of the 45 minutes of the job of GitHub. It takes about half of what has gone until here (353 s after 671): past 1500 it could be cut in the middle, so it stays shut, and that is said. It is time that is missing and not a fault: the other app, the one that goes to the owner, has been tried all the same. A phone made small is there for one question alone, whether the game holds in that memory.
 if [ "$expect" = game ] && [ -z "$memory" ]; then
-  if [ $whole != 0 ] && [ -s out/mute.txt ]; then echo "::warning::The shrunk app has not been tried: the test before it was left in the middle, and the phone with it"; echo "versione accorciata | non aperta, la prova prima di lei è rimasta a metà" >> out/numbers.txt
+  if [ $whole != 0 ] && { [ -s out/mute.txt ] || ! kill -0 $phone 2> /dev/null; }; then echo "::warning::The shrunk app has not been tried: the test before it was left in the middle, and the phone with it"; echo "versione accorciata | non aperta, la prova prima di lei è rimasta a metà" >> out/numbers.txt
   elif [ $SECONDS -lt 1500 ]; then left=$((2500 - SECONDS)); LIMIT=$left timeout $left bash ci/proof.sh; shrunk=$?; [ $shrunk != 124 ] || echo "::error::The shrunk app was stopped after $left s"
-    how=; if [ $shrunk != 0 ]; then if ! kill -0 $phone 2> /dev/null; then how="il telefono finto si è chiuso da solo"; elif [ $SECONDS -lt 2200 ] && ! bash ci/card.sh draws 180; then how="la scheda grafica finta si è fermata"; fi; fi
-    [ -z "$how" ] || { looked; blame "$how" "Era aperta la versione accorciata. In quel momento: $card"; }
+    # Which of the two is asked last: it can close while it is being asked for a picture.
+    if [ $shrunk != 0 ] && { ! kill -0 $phone 2> /dev/null || { [ $SECONDS -lt 2200 ] && ! bash ci/card.sh draws 180; }; }; then
+      looked; how="la scheda grafica finta si è fermata"; kill -0 $phone 2> /dev/null || how="il telefono finto si è chiuso da solo"; blame "$how" "Era il turno della versione accorciata. In quel momento: $card"
+    fi
   else echo "::warning::No time was left to open the shrunk app: it has not been tried"; echo "versione accorciata | non aperta, è mancato il tempo" >> out/numbers.txt; fi
 fi
 if [ "$expect" = game ] && [ -n "${SPENT:-}" ]; then
