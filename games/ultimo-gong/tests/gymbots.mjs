@@ -1,6 +1,5 @@
 // People of different skill at the exercises, to see what the levels ask of them.
 // Run: node tests/gymbots.mjs [runs] [kinds]   prints how often each goal is reached.
-import { fileURLToPath } from 'node:url';
 import { Beat } from '../web/src/beat.js';
 import { Circuit } from '../web/src/circuit.js';
 import { exercise } from '../web/src/exercise.js';
@@ -106,7 +105,7 @@ export function play(kind, level, who, seed, o = {}) {
   if (!end) for (const e of D instanceof Beat ? D.drain() : D.step(1 / 60)) if (e.ev === 'end') end = e; return { D, y: D.y, t: D.t, end };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (globalThis.process?.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).href) { // not when a browser reads it (whole.mjs)
   const N = +process.argv[2] || 30, kinds = process.argv[3] ? process.argv[3].split(',') : KINDS;
   for (const k of kinds) for (let l = 0; l < LEVELS; l++) {
     const row = Object.keys(PEOPLE).map((w) => {
