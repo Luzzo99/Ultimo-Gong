@@ -71,6 +71,8 @@ test('what is written on a plate keeps off its edges, on every glass', () => {
     // The two buttons at the end of a fight with a video to see: the sum on the first, «Continua» on the second.
     if (lies && H <= 560) { const all = 0.48 * (W - 2 * l) - px(of(W, H, ['.said, .sum', '.sum', '.result .sum'], 'gap') || '1rem', W, H), [a, b] = of(W, H, ['.result:not(.worked, .vs7) .sum:has(> .film7)'], 'grid-template-columns').split(' ').map(parseFloat), film = ['.result .sum:has(> .film7) > .film7', '.film7'], z = size(W, H, film), icon = px(of(W, H, ['.result .film7 svg', '.film7 svg'], 'width'), W, H), gap = px(of(W, H, film, 'gap') || '1rem', W, H);
       fits('the film button', big(T.prizes.more(T.pt(1520))) * z + icon + gap, lean((all * a) / (a + b), 40) - 4); fits('the way on beside it', big(T.next) * size(W, H, ['.result .sum:has(> .film7) .row .btn', '.result .sum .btn', '.btn']), lean((all * b) / (a + b), 40) - 6); }
+    // «Combatti subito»: its plate goes on to the edge of the glass, half of it when it lies, and the last letter keeps as far from there as every page does.
+    fits(T.menu.quickly.go, px(of(W, H, ['.quick .prime'], 'padding-left') || 'var(--l)', W, H) + big(T.menu.quickly.go) * size(W, H, ['.quick .prime b']), (lies ? 0.5 : 1) * W - (lies ? l : 0.2126 * 80 * u));
     // «Sconfitta», the longest title: in its half of a page that lies, or it pushes the numbers out of the glass.
     if (lies) fits(T.result.lose, big(T.result.lose) * size(W, H, ['.result .ttl'], { '--half': of(W, H, ['.result .ttl'], '--half') || '99vw' }), (W - 2 * l) * 0.52 - 22 * u);
   }
