@@ -5,7 +5,7 @@
 // What it does not do as a player would: it buys and wears through the rules of the career and not through the pages of the shop (tests/career.mjs touches those), and of the exercises it plays one now and then; the other sessions are given an ordinary mark.
 import fs from 'node:fs';
 import path from 'node:path';
-import { browse, nap, ROOT, serve, visit } from '../tools/shoot.mjs';
+import { browse, nap, ROOT, seen, serve, visit } from '../tools/shoot.mjs';
 import { FOES } from '../web/src/roster.js';
 import { stop, STOPS } from '../web/src/world.js';
 
@@ -98,7 +98,7 @@ const fights = async (n, { skip = false, shut = false } = {}) => {
     if (s.mode === 'corner') { row.rounds = s.round; if (s.p.hp < 0.45 && (await ev(() => window.gong.career.s.purse > 2500)) && (await press('.lift'))) lifts++; await run(0.5); if (!(await press(s.p.hp < 0.5 ? '[data-a="corner"][data-v="ice"]' : '[data-a="corner"][data-v="grit"]', '[data-a="corner"]'))) throw new Error('the corner has no way back'); await run(0.5); continue; }
     if (s.mode === 'ko') { await run(3.2); const k = await press(rose ? '[data-a="koEnd"]' : '[data-a="koGems"]', '[data-a="koEnd"]'); if (/koGems/.test(k)) rose++; await run(1); if (steps++ > 1500) throw new Error('it never ends'); continue; }
     if (shut && s.mode === 'fight' && s.round === 1 && s.clock > 14) { shut = false; row.shut = true; const was = s; await open(); await goes(); if ((await how()).mode === 'fight' && (await ev(() => window.gong.paused))) await press('[data-a="resume"]'); s = await how(); if (s.foe !== was.foe || Math.abs(s.clock - was.clock) > 3 || Math.abs(s.f.hp - was.f.hp) > 0.02) fault(`fight ${n}: closed in the middle and opened again it is another one (${JSON.stringify([was, s])})`); continue; }
-    if (!shot && s.mode === 'fight' && s.phase === 'fight' && !s.cine && s.gap < 1.5 && s.clock > 7) { shot = true; await run(1 / 60, true); await p.screenshot({ path: file(`${String(n).padStart(3, '0')}.jpg`), type: 'jpeg', quality: 72 }).catch((e) => fault(`fight ${n}: no picture (${e.message.slice(0, 80)})`)); }
+    if (!shot && s.mode === 'fight' && s.phase === 'fight' && !s.cine && s.gap < 1.5 && s.clock > 7) { shot = true; await run(1 / 60); await seen(p, file(`${String(n).padStart(3, '0')}.jpg`)).catch((e) => fault(`fight ${n}: no picture (${e.message.slice(0, 80)})`)); } // seen(): what WebKit photographs of a canvas drawn once is the drawing before, and here it was the fight before
     if (s.mode === 'fight' && s.clock === last) { if (++still > 40) throw new Error(`it stands still: ${JSON.stringify(s)}`); } else still = 0; last = s.clock;
     await run(1); if (steps++ > 1500) throw new Error('it never ends');
   }
