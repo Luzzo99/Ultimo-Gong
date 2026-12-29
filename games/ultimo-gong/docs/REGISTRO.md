@@ -168,10 +168,10 @@ dal vivo con un amico; questi ultimi due sono spenti (vedi «Pronto, ma spento»
   `tools/store_shots.mjs` fa da solo le immagini con una carriera preparata e ne controlla le misure: quelle vere si fanno sulla versione
   finale, e nel progetto oggi non ce n'è nessuna. Accanto scrive da quale versione del gioco vengono, e `tools/ready.mjs` avvisa se non è più quella. L'icona da 512 punti a 32 bit esce da `tools/build_icons.py`.
 - **Crediti e licenze**: pagina nuova nelle Impostazioni, con il testo intero delle licenze che lo chiedono; dentro un'app ci sono anche
-  le sue librerie, per Android ognuna con la sua licenza e per iPhone ancora solo il nome: quando costruiscono un'app, le macchine di GitHub leggono la licenza di ognuna e la dicono, e
-  `tools/app_licences.mjs` la porta nella pagina. La prima risposta vera è del 29 dicembre, per Android: 123 librerie, e a nessuna manca la
-  licenza. Il mappamondo non portava la nota del suo autore: ora sì. Quello che da qui non si può provare è in
-  fondo a [CREDITS.md](../CREDITS.md). Due punti di quell'elenco sono chiusi. Le due immagini delle sale della Vetrina sono fotografie del gioco,
+  le sue librerie, ognuna con la sua licenza: quando costruiscono un'app, le macchine di GitHub leggono la licenza di ognuna e la dicono, e
+  `tools/app_licences.mjs` la porta nella pagina. La prima risposta
+  vera è del 29 dicembre: 123 librerie per Android e 7 pacchetti per iPhone, e a nessuno manca. Il mappamondo non portava la nota del suo autore: ora sì. Quello che da qui non si può provare è in
+  fondo a [CREDITS.md](../CREDITS.md). Tre punti di quell'elenco sono chiusi: le librerie, e questi due. Le due immagini delle sale della Vetrina sono fotografie del gioco,
   confrontate con quelle di partenza: mostrano i pugili di prima e vanno rifatte prima di accendere la Vetrina. Il carattere Bowlby One, che ha solo
   le lettere latine e quindi per la sua licenza non può chiamarsi così, si chiama Oath Block: il disegno non cambia di un punto.
 - **Rapporto finale, in bozza**: [RAPPORTO-FINALE.md](RAPPORTO-FINALE.md), capitolo per capitolo del tuo documento. Le percentuali le
