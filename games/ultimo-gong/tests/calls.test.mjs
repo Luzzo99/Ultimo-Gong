@@ -43,6 +43,7 @@ test('it is heard when the move starts, once for a series too, in the place of t
     for (const l of [ev, thrown(id, { speed: 1.4 })]) { const e = l.find((x) => x.ev === 'punch'), hit = l.find((x) => x.ev === 'hit'); const [c] = calls(heard(l)); assert.ok(c[1].in > e.hit - 0.02 && c[1].in <= hit.t - e.t + 1e-9, `${id}: it is given ${c[1].in} s, and the blow lands after ${hit.t - e.t}`); }
   }
   const G = game(); for (const type of ['straight', 'hook', 'upper', 'body']) for (const who of ['p', 'f']) G.does({ ev: 'punch', who, type, side: 'L', hit: 0.2 }); assert.deepEqual(calls(G.log), [], 'an ordinary punch says nothing');
+  const air = (e) => heard([{ ev: 'punch', type: 'hook', side: 'L', hit: 0.26, ...e }]).find(([n]) => n === 'whoosh')[1].v; for (const who of ['p', 'f']) { assert.equal(air({ who, move: 'banderuola' }), air({ who }) / 2, 'the air of the arm, that all punches have, steps back while the call says which one this is'); assert.equal(air({ who, move: 'grandine', i: 1 }), air({ who }), 'the other blows of a series have nothing to say over it'); }
 });
 
 test('in a live fight each of the two phones hears it: the one who throws it as his own, the other one as a warning', () => {
