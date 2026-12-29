@@ -27,6 +27,8 @@ html { font-size: 10px; }
    needs (tests/slant.test.mjs); a button and a field inherit none, and are named too. It has no weight: a shadow that is seen goes before it. */
 :where(#ui, .wipe, #veil, #toast, .netnote, #ui :is(button, input, select, textarea)) { text-shadow: 1.1rem 0 0 #0000; }
 :where(.versus .mid small) { text-shadow: none; } /* these stand upright: with room past the edge of their slanted plate, Chrome draws the line of its border another way */
+/* A name in a box of its own that shuts what leans out, for the names that are too long, and is as wide as the word: there every browser cut the tip. Room inside, and the same given back outside: nothing moves. */
+.bracket b, .rose .top > b, .bk b { padding-right: .07em; margin-right: -.07em; }
 
 /* The plate: the slanted shape under almost everything. Whoever wears it is a stacking context of his own, and its colour lies under his words. */
 .strap, .menu, .mi, .prime, .btn, .seg, .seg button, .head h2, .head .icon, .crawl b, .strip .cta, .names span, .desk, .chips button { position: relative; isolation: isolate; }
