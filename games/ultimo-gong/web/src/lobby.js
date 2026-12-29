@@ -7,6 +7,7 @@ import { Animator } from './anim.js';
 import { CUES, Eye } from './bout.js';
 import { FINISHERS } from './specials.js';
 import { signOf } from './signs.js';
+import { moveCall } from './app-ring.js';
 import { Fx } from './fx.js';
 import { ADA, LOOKS } from './looks.js';
 import { gongMesh } from './props.js';
@@ -99,7 +100,7 @@ export class Lobby {
     const spot = { ...SPOTS.turn, yaw: SPOTS.turn.yaw + 0.55 }; this.takes(null); this.cast.A.hands('gloves'); this.spin = spot.yaw; // a little from the side: that is how far an arm goes
     this.shot = away(this.view(this.name), 1.6); // and from farther, with room for both arms
     this.lead = new M.Finale({ A: this.hero, spot, fx: this.fx, sound: this.ear, seed: this.seed, id, move: F, on: (n, i) => { if (n === 'beat') this.blow(id, F, i); } }); this.playing.push(this.lead); this.lead.start();
-    for (const [n, up, v, at = 0] of (CUES[id] || [])[0] || []) this.later(at, () => this.hear(n, v, 2 ** (up / 12))); this.hear('power', 0.4, 1); return true;
+    for (const [n, up, v, at = 0] of (CUES[id] || [])[0] || []) this.later(at, () => this.hear(n, v, 2 ** (up / 12))); this.hear('power', 0.4, 1); this.hear(moveCall(id)[0], 0.13, 1); return true; // the call under it, as low against it as in the ring
   }
   /** One blow of it lands on the air: its sound, and a flash where the glove is. */
   blow(id, F, i) {

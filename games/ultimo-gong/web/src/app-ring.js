@@ -17,9 +17,16 @@ const glass = (A, on) => { A.hud.root.hidden = !on; const top = globalThis.docum
 
 /** The sound of a blow that lands: to the head a hook and an uppercut are not a straight. A light one is always the same. */
 export const thump = (e) => (e.special ? 'crush' : e.body ? 'body' : e.power < 0.36 ? 'jab' : { hook: 'hook', upper: 'upper' }[e.type] || 'heavy');
-const FAMILY = { straight: ['heavy', { v: 0.6, r: 1 }], hook: ['hook', { v: 0.6, r: 0.92 }], upper: ['upper', { v: 0.6, r: 0.88 }], body: ['body', { v: 0.9, r: 0.8 }], blows: ['jab', { v: 0.6, r: 0.95 }] };
-/** The same for a special move, under the crash that they all have: [sound, how]. */
-export const moveSound = (id) => FAMILY[familyOf(id)];
+/** What is heard of a special move, by its family: its call when it starts, which says what is coming before it comes, and its blow when it lands. [sound, how]. pan, to: from the side of the hand (1) towards the other one (-1); a hook goes round. */
+const FAMILY = {
+  straight: { call: ['call_straight', { pan: 0.2 }], blow: ['heavy', { v: 0.6, r: 1 }] }, hook: { call: ['call_hook', { pan: 0.8, to: -0.8 }], blow: ['hook', { v: 0.6, r: 0.92 }] },
+  upper: { call: ['call_upper', { pan: 0.2 }], blow: ['upper', { v: 0.6, r: 0.88 }] }, body: { call: ['call_body', { pan: 0.2 }], blow: ['body', { v: 0.9, r: 0.8 }] }, blows: { call: ['call_blows', { pan: 0.2 }], blow: ['jab', { v: 0.6, r: 0.95 }] },
+};
+const heard = (id) => FAMILY[familyOf(id)];
+/** The sound of a special move that starts. */
+export const moveCall = (id) => heard(id).call;
+/** That of one that lands, under the crash that they all have. */
+export const moveSound = (id) => heard(id).blow;
 const bossOf = (c, f) => (c ? !!c.stop && divisionOf(c.stop.id)?.boss === c.stop.id : divisionOf(f.id)?.boss === f.id);
 /** A night that begins with music of its own: belts, defences, legends, the last fight of a cup or of a season, the champion of a division. c: the card, or null at home; f: who is in the other corner. */
 export const bigFight = (c, f) => !c?.free && !c?.net && (c?.season ? !!c.last : ['title', 'defence', 'legend'].includes(c?.stop?.kind) || (c?.stop?.kind === 'cup' && c.step === c.of - 1) || bossOf(c, f));
@@ -55,6 +62,12 @@ export const RingApp = {
   songOf: (c, f) => (c ? c.song : CIRCUITS[f.circuit].id),
   /** The bell is near: nobody is announced any more, and the ring has its own music. */
   near() { this.announce(''); if (this.big) this.sound.music(this.songOf(this.card, this.foe), 0.4); },
+  /** A special move starts: the call of its family, from the side where the hand is (he stands in front: his left is on the right), in the time that there is before it lands. The same whoever throws it, because it is a warning too, and lower when it is not mine. One that starts
+   *  while another of the same boxer is still heard takes its place. A finishing move, which is of both hands, says from the middle, and softly (k), which way it will end: its own sound is not heard before half a second. */
+  called(e, k = 1) {
+    const S = this.sound, me = e.who === 'p', way = !e.side ? 0 : (e.side === 'L') === me ? -1 : 1, [name, { pan, to = pan }] = moveCall(e.move), was = (this.calls ||= {}); S.drop(was[e.who]);
+    was[e.who] = S.play(name, { v: (me ? 0.42 : 0.3) * k, pan: pan * way, to: to * way, room: 0.15, in: e.hit });
+  },
   /** A blow that lands, as it is heard. */
   thumped(e) { const p = e.power; if (e.move) return this.sound.play(...moveSound(e.move)); this.sound.play(thump(e), { v: Math.min(1.2, 0.55 + p * 0.55), r: 1.08 - p * 0.12, pan: e.side === 'L' ? -0.12 : 0.12, room: 0.12 + p * 0.2 }); },
   /** Ten seconds to the end of a round: the wood is struck three times, once a round. */
