@@ -185,6 +185,7 @@ quelli di prima.
 | | Prima | Adesso |
 | --- | --- | --- |
 | **Come si rialza** | Il corpo si alzava tutto insieme, rigido come un'asse, senza appoggiarsi a niente, e un attimo dopo era già accovacciato. La testa arrivava a 9 metri al secondo | Qualcosa poggia sempre sul telo: un gomito o un guantone, poi due guantoni e un ginocchio. Lì resta un momento, alza la testa verso l'altro e spinge con le gambe. Le braccia gli girano attorno: non passano nella testa o nel busto, non si piegano dietro la schiena, non si strizzano. La testa non supera i 2,4 metri al secondo |
+| **Com'è sdraiato** | Una volta su dieci, se cadeva sulla schiena o sul fianco, restava inarcato come un ponte finché non si muoveva: nuca e bacino a terra, il petto da 10 a 18 centimetri più su del bacino e niente sotto | Il suo peso porta giù la schiena finché è quasi piatta: il petto resta al massimo 9 centimetri sopra il bacino, quando ha le braccia sotto. Chi è a faccia in giù, o appoggiato alle corde, resta com'era |
 | **Com'è caduto** | Un movimento solo, comunque fosse messo | Sulla schiena tira su le ginocchia e si gira dove ha più spazio, lontano dalle corde. Sul fianco parte da metà strada. A faccia in giù mette i guantoni sotto le spalle e spinge. Se un braccio è rimasto sotto il corpo, prima lo tira fuori |
 | **Mentre l'arbitro conta, tu** | Fermo, anche con la barra quasi piena | Il corpo segue la barra: la testa e una mano, un gomito, poi il busto sopra il braccio. Se la barra scende, ricadi. Quando ce la fai ti alzi da dove sei arrivato |
 | **Mentre l'arbitro conta, l'avversario** | Fermo | Muove la testa, una mano, una gamba. Lo fa allo stesso modo, che poi si alzi o no: si capisce solo nell'ultimo secondo. Dal vivo contro un amico non si capisce nemmeno lì |
@@ -192,7 +193,8 @@ quelli di prima.
 | **La telecamera del conto** | In orizzontale le scritte, il bordo o chi aspetta nascondevano la testa di chi è a terra in più di metà delle cadute | In una su nove finché è sdraiato, in nessuna quando si è tirato su. In verticale in una su cento, e solo finché è sdraiato |
 | **La telecamera della rialzata** | In orizzontale chi aspetta gli passava davanti quasi una volta su cinque | Mai: quando la telecamera, volando al suo posto, lo perderebbe, c'è un taglio |
 
-Come funziona: quando è fermo a terra il gioco guarda com'è messo. Conta dove guarda il petto, quale lato è sotto, dove sono le braccia, quanto i piedi sono
+Come funziona: mentre si affloscia, una schiena piegata all'indietro scende per il suo peso finché è quasi piatta. Quando è fermo a terra il gioco guarda com'è
+messo. Conta dove guarda il petto, quale lato è sotto, dove sono le braccia, quanto i piedi sono
 lontani dal bacino e quanto sono vicine le corde. Da lì prepara una volta sola la strada fino alla guardia, a piccoli passi, e a ogni passo controlla che niente
 affondi nel telo, che il peso stia sopra quello che poggia e che un guantone non entri nel corpo. I guantoni gli girano attorno per la via più corta e ruotano
 insieme al loro avambraccio, così la pelle non si strizza. Per i gomiti prova 48 posizioni a ogni passo e tiene la strada più da uomo: non dietro la schiena,
@@ -207,6 +209,10 @@ all'angolo. C'è sempre qualcosa che poggia. Niente entra nel telo più di 2 cen
 o un avambraccio preme nella testa, nel busto o in una gamba al massimo 6 centimetri, per un momento. Vale anche per tutti gli altri pugili del gioco e per gli
 otto corpi più estremi che si possono creare, con 8 centimetri invece di 6. Le telecamere sono state misurate su 320 cadute per ognuno dei due pugili, a 390x844
 e a 844x390, metà in mezzo al ring e metà vicino alle corde.
+
+La schiena è stata misurata prima e dopo sulle stesse cadute. In 432 cadute dell'incontro vero ne cambiano 58, tutte sulla schiena o sul fianco: il petto era oltre
+10 centimetri sopra il bacino in 24, adesso in nessuna, e il conto lo prende al massimo due decimi di secondo dopo. In altre 1500 a caso il petto restava più di
+5 centimetri sopra bacino e collo insieme in 73, adesso in due; in nove è fermo oltre due decimi più tardi, una volta sette.
 
 Costo: preparare la strada occupa due o tre immagini per caduta, quando lui è fermo a terra e quando comincia ad alzarsi. Di solito sono 6 o 7 millesimi di
 secondo ognuna su questo computer, che intanto faceva altro; le più lente, a seconda di quanto era occupato, da 11 a 31. La prima volta è più lenta, perché quel
@@ -227,8 +233,9 @@ Resta così, con il motivo:
 - In verticale la telecamera del conto sta vicina, come prima: la testa è sempre nell'immagine, le gambe spesso no. Vicino alle corde chi si è tirato su entra
   tutto nell'immagine in 223 cadute su 320, prima in 106, ma è un po' più piccolo di prima. In mezzo al ring in 99 su 320, prima in 64.
 - In orizzontale «RIALZATI!» copre ancora la testa di chi è sdraiato circa una volta su nove.
-- Circa una caduta su cento lo lascia inarcato finché non si muove: sulla schiena, con il petto 15 o 18 centimetri più su del bacino e niente sotto. Il conto lo
-  prende appena è quasi fermo; prima, in quei casi, la schiena scendeva ancora piano per un secondo.
+- Chi cade a faccia in giù sopra le sue braccia ha ancora il petto una decina di centimetri più su del bacino, una volta su 432 anche 20: sono le braccia a
+  tenerlo su, ed è com'era prima. Chi ha tutte e due le braccia sotto la schiena resta un po' sollevato; in tre cadute su 1500 la testa gli rimane da 7 a 10
+  centimetri più su di prima.
 - L'ultimo tratto, dal ginocchio alla guardia, è quello di prima: andava bene.
 
 **Mai visto su un telefono.** File: `web/src/getup.js` (nuovo: guarda com'è caduto e prepara la strada), poche righe in `anim.js`, `poses.js`,
