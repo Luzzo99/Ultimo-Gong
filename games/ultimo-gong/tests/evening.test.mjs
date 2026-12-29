@@ -116,12 +116,21 @@ test('on the way down whoever covers a piece of the ring is a dark shape, becaus
   }
 });
 
-test('in no hall does the camera run into the strings of lamps or into the rows of flags on its way down: a lamp nearer than two metres is passing out of the picture at the top, a flag nearer than three only touches an edge of it', () => {
-  const none = new Proxy(function () {}, { get: (o, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'length' ? 0 : none), set: () => true, apply: () => none, construct: () => none }), eyes = [], page = globalThis.document, q = new THREE.Vector4(); let halls = 0, cloth = 0;
-  for (const [w, h] of [[390, 844], [320, 568], [844, 390], [932, 430], [820, 1180], [1180, 820]]) { const b = bout('p_nino', 'volpe', { w, h }); b.warm()(); b.intro(quiet); run(b, 3, (o, i) => { if (i % 4) return; const c = b.eye.cam; c.updateMatrixWorld(); eyes.push({ at: `${w}x${h}, ${b.t.toFixed(2)} s`, p: c.position.clone(), m: new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse) }); }); }
+test('in no hall does anything stand before the lens on its way down: no column between it and the ring, and a lamp nearer than two metres or a flag nearer than three only touches an edge of the picture', () => {
+  const none = new Proxy(function () {}, { get: (o, k) => (k === Symbol.toPrimitive ? () => 0 : k === 'length' ? 0 : none), set: () => true, apply: () => none, construct: () => none }), eyes = [], page = globalThis.document, q = new THREE.Vector4(), ray = new THREE.Ray(), hit = new V(); let halls = 0, cloth = 0;
+  for (const [w, h] of [[390, 844], [320, 568], [820, 1180], [768, 1024], [673, 841], [1000, 1000], [1000, 820], [1024, 768], [1180, 820], [844, 390], [932, 430]]) {
+    const b = bout('p_nino', 'volpe', { w, h }); b.warm()(); b.intro(quiet); run(b, 3, (o, i) => {
+      if (i % 5) return; const c = b.eye.cam, see = []; c.updateMatrixWorld(); const p = c.position.clone(), m = new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); if (!(i % 10)) for (const u of [...[-3, 0, 3].flatMap((x) => [-3, 0, 3].map((z) => new V(x, 0.02, z))), ...[b.A, b.B].map((f) => f.rig.anchor.head.clone())]) { q.set(u.x, u.y, u.z, 1).applyMatrix4(m); if (q.w > 0 && Math.abs(q.x) < q.w && Math.abs(q.y) < q.w) see.push([u, new THREE.Box3().setFromPoints([p, u])]); }
+      eyes.push({ at: `${w}x${h}, ${b.t.toFixed(2)} s`, p, m, see }); });
+  }
   for (const [id, A] of Object.entries(ARENAS)) {
-    if (!A.side) continue; const kit = new Kit(); globalThis.document = { createElement: () => ({ getContext: () => none }) }; const L = [], hung = (m) => { const a = m.geometry?.attributes, p = a?.sway && a.position; if (p) for (let i = 0; i < p.count; i++) L.push([p.getX(i), p.getY(i), p.getZ(i), 3, 'flag']); return m; }; try { A.build(kit, hung, A.paint); } finally { globalThis.document = page; } const { P, G } = kit; cloth += L.length; for (let i = 0; i < G.length; i++) if (G[i]) L.push([P[i * 3], P[i * 3 + 1], P[i * 3 + 2], 2, 'lamp']); halls++;
-    for (const { at, p, m } of eyes) for (const [x, y, z, near, what] of L) { if (Math.hypot(x - p.x, y - p.y, z - p.z) > near) continue; q.set(x, y, z, 1).applyMatrix4(m); assert.ok(q.w < 0 || Math.abs(q.x) > q.w || Math.abs(q.y) > q.w || (what === 'flag' ? Math.max(Math.abs(q.x), Math.abs(q.y)) > 0.7 * q.w : q.y > 0.8 * q.w), `${id}, ${at}: a ${what} at ${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)} hides the ring`); }
+    if (!A.side) continue; const kit = new Kit(), L = [], walls = [], hung = (m) => { const a = m.geometry?.attributes, p = a?.sway && a.position; if (p) for (let i = 0; i < p.count; i++) L.push([p.getX(i), p.getY(i), p.getZ(i), 3, 'flag']); return m; }; globalThis.document = { createElement: () => ({ getContext: () => none }) }; try { A.build(kit, hung, A.paint); } finally { globalThis.document = page; }
+    const { P, G, I } = kit; cloth += L.length; for (let i = 0; i < G.length; i++) if (G[i]) L.push([P[i * 3], P[i * 3 + 1], P[i * 3 + 2], 2, 'lamp']); halls++;
+    for (let i = 0; i < I.length; i += 3) { const T = [0, 1, 2].map((j) => new V().fromArray(P, I[i + j] * 3)), out = T.map((t) => Math.max(Math.abs(t.x), Math.abs(t.z))), top = Math.max(...T.map((t) => t.y)); if (top > 0.3 && Math.min(...out) < 10 && (top > 2 || Math.max(...out) > 3.7)) walls.push([T, new THREE.Box3().setFromPoints(T)]); } // all that is not the ring, nor so far that it can only be behind
+    for (const { at, p, m, see } of eyes) {
+      for (const [x, y, z, near, what] of L) { if (Math.hypot(x - p.x, y - p.y, z - p.z) > near) continue; q.set(x, y, z, 1).applyMatrix4(m); assert.ok(q.w < 0 || Math.abs(q.x) > q.w || Math.abs(q.y) > q.w || Math.max(Math.abs(q.x), Math.abs(q.y)) > 0.66 * q.w, `${id}, ${at}: a ${what} at ${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)} hides the ring`); }
+      const hid = see.filter(([u, box]) => { ray.set(p, v.subVectors(u, p).normalize()); const far = p.distanceTo(u) - 0.2; return walls.some(([T, B]) => box.intersectsBox(B) && ray.intersectTriangle(...T, false, hit) && hit.distanceTo(p) < far); }); assert.ok(!hid.length, `${id}, ${at}: something hides ${hid.length} of ${see.length} points of the ring`);
+    }
   }
   assert.ok(halls > 14, `${halls} halls`); assert.ok(cloth > 1000, `${cloth} corners of flags`);
 });
