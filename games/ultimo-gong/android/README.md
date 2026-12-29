@@ -63,12 +63,16 @@ Senza `keystore.properties` il pacchetto esce senza firma, e il negozio non lo a
 
 ### La copia accorciata, per aprirla prima degli altri
 
-La versione da negozio non è uguale a quella di prova: uno strumento di Google (R8) toglie il codice che crede inutile e cambia i nomi di quello che resta. Se toglie qualcosa che serviva, il gioco si apre qui e non si apre a chi lo scarica. Per accorgersene in tempo c'è una terza copia, accorciata nello stesso modo, ma con gli annunci di prova di Google e la chiave di prova:
+La versione da negozio non è uguale a quella di prova. Uno strumento di Google (R8) toglie il codice che crede inutile e cambia i nomi di quello che resta. Poi il pacchetto che carichi (`.aab`) non arriva a nessun telefono: il negozio ne tira fuori le app, un pezzo per ogni tipo di telefono. Se in uno dei due passaggi si perde qualcosa che serviva, il gioco si apre qui e non si apre a chi lo scarica. Per accorgersene in tempo c'è una terza copia, accorciata e impacchettata nello stesso modo, ma con gli annunci di prova di Google e la chiave di prova:
 
 ```sh
-./gradlew assembleProof        # app/build/outputs/apk/proof/app-proof.apk
+./gradlew assembleDebug        # prima la copia di prova: la chiave deve essere la stessa
+bash ci/bundle.sh              # fa il pacchetto e ne tira fuori l'app: app/build/outputs/apk/proof/app-proof.apk
 adb install -r app/build/outputs/apk/proof/app-proof.apk   # si mette accanto all'app di prova, non al suo posto
+bash ci/bundle.sh size         # dopo bundleRelease: quanto pesa il pacchetto, e quanto ne scarica un telefono
 ```
+
+L'app la tira fuori il plugin di Android; se un giorno non sapesse più farlo, ci pensa lo strumento di Google che ha dentro (`./gradlew bundletool`). È l'app intera, buona per ogni telefono: dal negozio la stessa arriva a pezzi, solo quelli che servono.
 
 Non è quella da mandare al negozio. Come quella del negozio, però, non si lascia guardare dentro: quando il titolo è sullo schermo scrive la sua versione nel registro del telefono, e da quella riga la prova capisce che è viva.
 
@@ -78,15 +82,18 @@ Non è quella da mandare al negozio. Come quella del negozio, però, non si lasc
 ./gradlew -p buildSrc test     # le regole sugli identificativi
 ./gradlew testDebugUnitTest    # messaggi tra pagina e app, scelta del salvataggio, ricevute
 ./gradlew lintDebug            # il controllo di Android
+python3 ci/sixteen.py          # dopo aver costruito app e pacchetti: le librerie vanno bene anche su un telefono con pagine di memoria da 16 KB?
 ```
+
+L'ultima è una regola di Google Play per le app fatte per Android 15 e successivi: dal 1° febbraio 2027 rifiuta gli aggiornamenti che non la rispettano. Il gioco ha una sola libreria di quel tipo, che arriva con quelle di Google, e va bene; si riguarda a ogni costruzione, perché con una loro versione nuova può arrivarne un'altra.
 
 La prova sul telefono apre l'app, aspetta il gioco, controlla WebGL 2, combatte dieci secondi, preme Indietro, gira lo schermo e fa cadere la pagina per vedere se riparte con la carriera giusta. Poi finge altri telefoni, senza che il gioco riparta: uno che scalda e risparmia energia, uno piccolo, un tablet, uno con la tacca, dritto e girato. Di ognuno resta un'immagine, e alla fine lo schermo torna com'era. Sul tablet cambia anche la sola «dimensione dello schermo», prima con il gioco davanti e poi dalle impostazioni: lo schermo ha gli stessi pixel ma altri punti, il componente web da solo non se ne accorge, e l'app deve rimettere la pagina alla misura giusta. **Usala su un emulatore o su un telefono di prova: scrive una carriera finta al posto di quella che c'è.**
 
 ```sh
 ./gradlew assembleDebug assembleDebugAndroidTest
 bash ci/emulator.sh game       # con un emulatore acceso: immagini, numeri e registri in out/
-./gradlew assembleProof
-bash ci/proof.sh               # subito dopo, sullo stesso emulatore: la copia accorciata
+bash ci/bundle.sh
+bash ci/proof.sh               # subito dopo, sullo stesso emulatore: la copia accorciata, uscita dal pacchetto del negozio
 bash ci/phone.sh 36 game       # su Linux: scarica Android 16, accende da solo un emulatore e poi fa le due prove
 bash ci/phone.sh 36 loop       # lo stesso, con la prova per i telefoni di Google (qui sotto)
 bash ci/older.sh               # dopo la copia di prova: costruisce anche quella di una versione vecchia
@@ -193,7 +200,7 @@ L'ordine conta: ogni passo ha bisogno di quello prima. Il primo costa 25 dollari
 | `Edges.kt`, `Notice.kt`, `Sound.kt`, `Haptics.kt`, `Outside.kt`, `Stats.kt` | Bordi dello schermo, avvisi, musica delle altre app, vibrazione, condivisione, statistiche |
 | `buildSrc/` | Le regole che fermano una versione da negozio con gli identificativi sbagliati |
 | `app/src/debug/` | La prova che gioca da sola, solo nella copia di prova: `Loop.kt` la guida, `Aside.kt` mette da parte la carriera, `Sheet.kt` scrive la pagina, `assets/loop.js` sta nella pagina del gioco e dice dove vanno i pollici |
-| `ci/` | Le prove su un telefono: `emulator.sh` l'app di prova, `proof.sh` la copia accorciata (con `whose.awk`, che dice di chi è la colpa se nella tempesta non risponde), `loop.sh` la prova che gioca da sola, `give.sh` mette l'app sul telefono e, se lui non risponde, ci riprova, `older.sh` e `update.mjs` l'aggiornamento (`page.mjs` preme i pulsanti delle pagine da fuori); `phone.sh` accende un emulatore e le chiama |
+| `ci/` | Le prove, quasi tutte su un telefono: `emulator.sh` l'app di prova, `bundle.sh` apre il pacchetto del negozio, `sixteen.py` guarda le librerie, `proof.sh` prova la copia accorciata (con `whose.awk`, che dice di chi è la colpa se nella tempesta non risponde), `loop.sh` la prova che gioca da sola, `give.sh` mette l'app sul telefono e, se lui non risponde, ci riprova, `older.sh` e `update.mjs` l'aggiornamento (`page.mjs` preme i pulsanti delle pagine da fuori); `phone.sh` accende un emulatore e le chiama |
 
 Il sangue parte spento, come nell'app per iPhone: si accende dalle impostazioni del gioco.
 

@@ -188,15 +188,17 @@ test('what plays by itself on the phones of Firebase Test Lab is only in the cop
   const guide = fs.readFileSync(new URL('../docs/TELEFONI-VERI.md', import.meta.url), 'utf8'); for (const n of scenes) assert.ok(guide.includes(`«${n}»`), n); assert.ok(!(loop + guide).includes('\u2014'));
 });
 
+// A package made here: [name, data, { deflate, begin: where its data begins, counted in pages of 16 KB and what is over }] for each file.
+const crc = (b) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0); } return ~c >>> 0; }, words = (l) => Buffer.concat(l.map(([v, n]) => { const b = Buffer.alloc(n); b.writeUIntLE(v, 0, n); return b; }));
+const zip = (files) => {
+  const body = [], list = []; let at = 0; for (const [name, data, { deflate, begin } = {}] of files) {
+    const n = Buffer.from(name), z = deflate ? deflateRawSync(data) : data, spare = begin === undefined ? 0 : ((begin - at - 30 - n.length) % 16384 + 16384) % 16384, head = [[20, 2], [0, 2], [deflate ? 8 : 0, 2], [0, 2], [33, 2], [crc(data), 4], [z.length, 4], [data.length, 4], [n.length, 2]];
+    const b = Buffer.concat([words([[0x04034b50, 4], ...head, [spare, 2]]), n, Buffer.alloc(spare), z]); body.push(b); list.push(words([[0x02014b50, 4], [20, 2], ...head, [0, 2], [0, 2], [0, 2], [0, 2], [0, 4], [at, 4]]), n); at += b.length; }
+  const end = Buffer.concat(list); return Buffer.concat([...body, end, words([[0x06054b50, 4], [0, 4], [files.length, 2], [files.length, 2], [end.length, 4], [at, 4], [0, 2]])]); };
+
 // android/ci/sixteen.py, on packages made here: each has one thing that is not as it should be, or that only looks so.
 test('the native libraries stand on memory pages of 16 KB, in the app and in what the shop takes out of the bundle, or the build says so', () => {
   const t = fs.mkdtempSync(path.join(tmpdir(), 'oath-')), script = fileURLToPath(new URL('ci/sixteen.py', APP)), look = (...names) => spawnSync('python3', ['-I', script, ...names], { cwd: t, encoding: 'utf8', timeout: 60_000 }), put = (f, b) => { fs.mkdirSync(path.dirname(path.join(t, f)), { recursive: true }); fs.writeFileSync(path.join(t, f), b); return f; };
-  const crc = (b) => { let c = ~0; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0); } return ~c >>> 0; }, words = (l) => Buffer.concat(l.map(([v, n]) => { const b = Buffer.alloc(n); b.writeUIntLE(v, 0, n); return b; }));
-  const zip = (files) => { // [name, data, { deflate, begin: where its data begins, counted in pages of 16 KB and what is over }]
-    const body = [], list = []; let at = 0; for (const [name, data, { deflate, begin } = {}] of files) {
-      const n = Buffer.from(name), z = deflate ? deflateRawSync(data) : data, spare = begin === undefined ? 0 : ((begin - at - 30 - n.length) % 16384 + 16384) % 16384, head = [[20, 2], [0, 2], [deflate ? 8 : 0, 2], [0, 2], [33, 2], [crc(data), 4], [z.length, 4], [data.length, 4], [n.length, 2]];
-      const b = Buffer.concat([words([[0x04034b50, 4], ...head, [spare, 2]]), n, Buffer.alloc(spare), z]); body.push(b); list.push(words([[0x02014b50, 4], [20, 2], ...head, [0, 2], [0, 2], [0, 2], [0, 2], [0, 4], [at, 4]]), n); at += b.length; }
-    const end = Buffer.concat(list); return Buffer.concat([...body, end, words([[0x06054b50, 4], [0, 4], [files.length, 2], [files.length, 2], [end.length, 4], [at, 4], [0, 2]])]); };
   const elf = ({ align = 16384, skew = 0, bits = 2, locked = 0x900 } = {}) => { // two pieces to load, the second to be written, and how much of it is locked after the loading
     const b = Buffer.alloc(232), part = (k, kind, flags, off, virt, size, al) => { b.writeUInt32LE(kind, 64 + k * 56); b.writeUInt32LE(flags, 68 + k * 56); [off, virt, virt, size, size, al].forEach((v, i) => b.writeBigUInt64LE(BigInt(v), 72 + k * 56 + i * 8)); }; b.write('\x7fELF', 'latin1'); b[4] = bits; b[5] = 1; b.writeBigUInt64LE(64n, 32); b.writeUInt16LE(56, 54); b.writeUInt16LE(3, 56);
     part(0, 1, 5, 0, 0, 0x1200, align); part(1, 1, 6, 0x1200, 0x5200 + skew, 0x2f00, align); part(2, 0x6474e552, 4, 0x1200, 0x5200, locked, 1); return b; };
@@ -216,6 +218,42 @@ test('the native libraries stand on memory pages of 16 KB, in the app and in wha
     const fine = look(); assert.equal(fine.status, 0, fine.stdout); assert.match(fine.stdout, /^::notice title=[^:]+::2 packages looked at, all good:/m); put('app/build/outputs/apk/proof/app-proof.apk', all['four.apk'][0]); assert.equal(look().status, 1);
   } finally { fs.rmSync(t, { recursive: true, force: true }); }
   const steps = fs.readFileSync(YML, 'utf8').split(/\n(?= +- )/), one = steps.filter((s) => /run: python3 ci\/sixteen\.py$/m.test(s)); assert.equal(one.length, 1); assert.ok(!/continue-on-error|\bif:/.test(one[0])); assert.ok(steps.indexOf(one[0]) > steps.findIndex((s) => s.includes('bundleRelease')));
+});
+
+// android/ci/bundle.sh, with a Gradle that is not there: HOW says what the Android plugin and Google's tool do of theirs. Its true way is in the workflow.
+test('the app that is opened comes out of the package of the shop, and when none comes out of it the build says why', () => {
+  const t = fs.mkdtempSync(path.join(tmpdir(), 'oath-')), at = (f) => path.join(t, f), put = (f, b, mode) => { fs.mkdirSync(path.dirname(at(f)), { recursive: true }); fs.writeFileSync(at(f), b, { mode }); }, out = 'app/build/outputs/', apk = `${out}apk/proof/app-proof.apk`;
+  const app = (words, ...more) => zip([['AndroidManifest.xml', Buffer.from(`oath.ring.MainActivity ${words}`)], ['assets/web/index.html', Buffer.from('x')], ...more.map(([n, s]) => [n, Buffer.from(s)])]), MARK = 'com.android.dynamic.apk.fused.modules', kinds = { good: `${MARK} KEY:aa `, bare: MARK, other: `${MARK} KEY:bb `, direct: 'KEY:aa ' };
+  const run = (HOW, ...args) => { put('calls', ''); const r = spawnSync('bash', [fileURLToPath(new URL('ci/bundle.sh', APP)), ...args], { cwd: t, env: { ...process.env, ANDROID_HOME: at('sdk'), HOW }, encoding: 'utf8', timeout: 60_000 }), said = r.stdout + r.stderr; return { status: r.status, said, notes: said.match(/^::\w+/gm) ?? [], calls: fs.readFileSync(at('calls'), 'utf8').trim().split('\n') }; }, list = () => fs.readFileSync(at(`${out}bundle/sizes.txt`), 'utf8').trim().split('\n');
+  try {
+    put('sdk/build-tools/9/aapt2', '#!/bin/sh\nfor f; do :; done; cat "$f"\n', 0o755); put('sdk/build-tools/9/apksigner', '#!/bin/sh\nfor f; do :; done; grep -aoE "KEY:[a-z]+" "$f" | sed "s/KEY:/Signer #1 certificate SHA-256 digest: /" | grep . || { echo "DOES NOT VERIFY" >&2; exit 1; }\n', 0o755);
+    for (const [k, w] of Object.entries(kinds)) { put(`${k}.apk`, app(w)); put(`${k}.apks`, zip([['universal.apk', app(w)]])); }
+    put('gradlew', `#!/bin/bash
+echo "$*" >> calls; o=${out}; has() { [[ " $HOW " = *" $1 "* ]]; }; failed() { printf 'x\\n\\nFAILURE: Build failed with an exception.\\n\\n* What went wrong:\\n%s\\n\\n* Try:\\n> Run with --info\\n\\nBUILD FAILED in 1s\\n' "$1"; exit 1; }
+case "$*" in
+  *' bundleProof '*) ! has nobundle || failed "Execution failed for task ':app:minifyProofWithR8'."; mkdir -p $o/bundle/proof $o/mapping/proof; echo PK > $o/bundle/proof/app-proof.aab; has nomap || echo 'a -> b' > $o/mapping/proof/mapping.txt;;
+  *' packageProofUniversalApk '*) ! has notask || failed "Task 'packageProofUniversalApk' not found in root project 'Oath'."; mkdir -p $o/apk_from_bundle/proof; k=good; for x in bare other direct; do ! has $x || k=$x; done; has nofile || cp $k.apk $o/apk_from_bundle/proof/app-proof-universal.apk;;
+  *' bundletool '*) a=\${!#}; eval "set -- \${a#--args=}"; for x; do case $x in --aapt2=*) [ -x "\${x#*=}" ] || exit 1;; --output=*) to=\${x#*=};; esac; done
+    ! has notool || { echo '[BT:1.18.3] Error: The bundle is broken at 100%.'; failed 'Process java finished with non-zero exit value 1'; }
+    case $1 in build-apks) k=good; ! has toolbare || k=bare; cp $k.apks "$to";; get-size) has nosize || printf 'MIN,MAX\\r\\n%s\\r\\n' "\$(has same && echo 19510000,19540000 || echo 19460000,20040000)";; esac;;
+esac
+`, 0o755);
+    put(`${out}apk/debug/app-debug.apk`, app('KEY:aa com.google.intent.action.TEST_LOOP', ['assets/loop.js', ''], ['assets/loop.json', ''], ['classes.dex', 'window.oathLoop?.look()']));
+    const mine = (r, how) => { assert.equal(r.status, 0, r.said); assert.deepEqual(fs.readFileSync(at(apk)), fs.readFileSync(at('good.apk'))); assert.equal(fs.readFileSync(at(`${out}apk/proof/mapping.txt`), 'utf8'), 'a -> b\n'); assert.match(list().join(), new RegExp(`l'app da aprire sul telefono finto \\| [\\d,]+ MB, tirata fuori dal pacchetto ${how}$`)); }, clean = () => { for (const d of ['apk/proof', 'apk_from_bundle', 'bundle/proof', 'mapping']) fs.rmSync(at(out + d), { recursive: true, force: true }); };
+    let r = run(''); mine(r, 'dal plugin di Android'); assert.deepEqual(r.notes, []); assert.deepEqual(r.calls, ['bundleProof', 'packageProofUniversalApk'].map((x) => `--no-daemon ${x} -x lintVitalProof`));
+    for (const how of ['notask', 'nofile', 'bare', 'other', 'direct']) { clean(); r = run(how); mine(r, 'da bundletool'); assert.deepEqual(r.notes, ['::warning'], how); assert.match(r.calls.at(-1), /'build-apks' '--mode=universal' .*'--bundle=app\/build\/outputs\/bundle\/proof\/app-proof\.aab' .*'--aapt2=\//); }
+    for (const [how, why] of [['nobundle', /could not be made: Execution failed for task ':app:minifyProofWithR8'\.%0A$/m], ['notask toolbare', /No app that a phone would take comes out of it/], ['notask notool', /comes out of it: \[BT:1\.18\.3\] Error: The bundle is broken at 100%25\.%0A/], ['nomap', /There is no map/]]) { clean(); r = run(how); assert.equal(r.status, 1, how); assert.match(r.said.split('\n').find((l) => l.startsWith('::error title=')) ?? '', why, how); assert.ok(how === 'nomap' || !fs.existsSync(at(apk)), how); }
+    clean(); fs.renameSync(at(`${out}apk/debug`), at('aside')); r = run('notask toolbare'); assert.equal(r.status, 1, 'also with no copy to try beside it, an app without a key is of no use'); r = run('notask'); mine(r, 'da bundletool'); fs.renameSync(at('aside'), at(`${out}apk/debug`));
+    // How much there is to download: nothing of it can stop a build.
+    r = run('', 'size'); assert.equal(r.status, 0); assert.deepEqual(r.notes, ['::warning']); put(`${out}bundle/release/app-release.aab`, Buffer.alloc(1_260_000)); r = run('', 'size'); assert.equal(r.status, 0, r.said); assert.deepEqual(r.notes, ['::notice']); assert.ok(fs.existsSync(at(`${out}bundle/release/app-release.apks`)), 'they are left for ci/sixteen.py'); assert.ok(!/mode=universal/.test(r.calls.join()));
+    assert.deepEqual(list().slice(-2), ['il pacchetto da caricare nel negozio (.aab) | 1,3 MB', 'quello che un telefono ne scarica | da 19,5 a 20,0 MB']); run('same', 'size'); assert.equal(list().filter((l) => l.startsWith('quello che un telefono')).join(), 'quello che un telefono ne scarica | 19,5 MB', 'a row is there once'); for (const how of ['nosize', 'notool']) { r = run(how, 'size'); assert.equal(r.status, 0); assert.deepEqual(r.notes, ['::warning'], how); }
+    // And whoever looks for the test of Test Lab in the packages wants both of them: the one of the shop, and the app that came out of the other.
+    const packages = () => spawnSync('bash', [fileURLToPath(new URL('ci/loop.sh', APP)), 'packages'], { cwd: t, env: { ...process.env, ANDROID_HOME: at('sdk') }, encoding: 'utf8', timeout: 60_000 }); clean(); run(''); fs.rmSync(at(`${out}bundle/proof`), { recursive: true });
+    put(`${out}bundle/release/app-release.aab`, zip([['base/manifest/AndroidManifest.xml', Buffer.from('oath.ring.MainActivity')], ['base/assets/web/index.html', Buffer.from('x')]])); let p = packages(); assert.equal(p.status, 0, p.stdout + p.stderr); fs.renameSync(at(apk), at(`${apk}.no`)); p = packages(); assert.equal(p.status, 1); assert.match(p.stdout, /are not both there: app\/build/); fs.renameSync(at(`${apk}.no`), at(apk)); fs.rmSync(at(`${out}bundle/release/app-release.aab`)); assert.equal(packages().status, 1);
+  } finally { fs.rmSync(t, { recursive: true, force: true }); }
+  const y = fs.readFileSync(YML, 'utf8'), steps = y.split(/\n(?= +- )/), n = (w) => { const l = steps.filter((s) => w.test(s)); assert.equal(l.length, 1, String(w)); return steps.indexOf(l[0]); }; assert.ok(!y.includes('assembleProof'), 'the one that is opened is not built by another road');
+  const open = n(/run: bash ci\/bundle\.sh 2>&1/), size = n(/run: bash ci\/bundle\.sh size 2>&1/); assert.ok(n(/assembleDebug /) < open && n(/bundleRelease/) < size && Math.max(open, size) < Math.min(n(/loop\.sh packages/), n(/ci\/sixteen\.py/), n(/uses: actions\/cache\/save/))); assert.ok(!/continue-on-error|\bif:/.test(steps[open])); assert.match(steps[size], /continue-on-error: true/);
+  assert.match(read('build.gradle.kts'), /register<JavaExec>\("bundletool"\) \{ classpath = buildscript\.configurations\["classpath"\]/, 'the tool is the one of the plugin, and nobody downloads another');
 });
 
 test('no class of the tests has the name of one of the app: there it would take its place', () => {
