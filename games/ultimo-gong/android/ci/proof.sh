@@ -26,7 +26,7 @@ fail() {
 calm=0; kept=; mute() { tail -n +$((calm + 1)) "$log" | grep -aA3 " ActivityManager *: ANR in $pack" | cut -c1-300 | head -4; }
 # Whether nothing of the app has fallen. why: what has happened to it.
 whole() {
-  if grep -qa "Process: $pack, PID" "$log"; then why="has crashed:%0A$(said ' AndroidRuntime *: ' head)"; return 1; fi
+  if grep -qaE "Process: $pack, PID| ${first:-none} +[0-9]+ F libc *: Fatal signal" "$log"; then why="has crashed:%0A$(said ' (AndroidRuntime|DEBUG) *: | F libc *: ' head)"; return 1; fi
   if [ -n "$(mute)" ]; then why="has stopped answering:%0A$(mute | awk '{ printf "%s%%0A", $0 }')"; return 1; fi
   if grep -qaE ' Oath *: the page has gone, crash: true' "$log"; then why="is there, but its page has crashed:%0A$(said ' (DEBUG|chromium) *: ' tail)"; return 1; fi
 }

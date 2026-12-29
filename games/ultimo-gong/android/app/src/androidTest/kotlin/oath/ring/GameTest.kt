@@ -11,6 +11,7 @@ import android.util.Log
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.webkit.WebSettings
 import android.webkit.WebView
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -155,7 +156,7 @@ class GameTest {
 
     @Test fun theWholeWay() {
         assumeTrue("the adverts have a test of their own", expect != "ads")
-        val able = on { it.page.able() }; if (expect == "game") assertTrue("this phone was expected to be new enough: ${js("navigator.userAgent")}", able) else assumeTrue(able)
+        val able = on { it.page.able() }; if (expect == "game") assertTrue("this phone was expected to be new enough: ${WebSettings.getDefaultUserAgent(app)}", able) else assumeTrue(able)
         numbers.delete(); watch(); hello("01-titolo"); memory("sul titolo"); val p = Pretended(::shell); phone = p; assertEquals("the page is told how hot the phone is", true, js("__oathHost.caps.includes('heat')")); assertEquals(Rules.heat(p.hot), js("__oathHost.heat.k")); assertEquals(p.saves, js("__oathHost.heat.low"))
 
         // What the page has found, and with what it draws.

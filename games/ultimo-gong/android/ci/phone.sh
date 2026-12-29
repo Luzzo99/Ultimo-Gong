@@ -14,20 +14,20 @@ phone=; trap '[ -n "$phone" ] && kill $phone 2> /dev/null' EXIT
 # Closes the phone, with the hard way if it does not want to.
 put_out() { kill $phone 2> /dev/null; for ((k = 0; k < 15; k++)); do kill -0 $phone 2> /dev/null || break; sleep 1; done; kill -9 $phone 2> /dev/null; phone=; }
 
-# wake <kind of image> <screen> <who draws> <seconds>: 0 if it is awake. why: what went wrong, for who reads. The clock decides, not the number of questions: a phone that does not answer makes every question last ten seconds.
+# wake <kind of image> <screen> <who draws> <seconds>: 0 if it is awake. why: what went wrong, for who reads. The clock decides, not the number of questions: a phone that does not answer makes every question last ten seconds. After half an hour of the job nobody waits for a phone any more: there would be no time to try anything on it, and a job that GitHub cuts has not said why.
 wake() {
-  local image="system-images;android-$api;$1;x86_64"
-  timeout 600 "$tools/sdkmanager" "platform-tools" "emulator" "$image" > log/sdk.txt 2>&1 && [ -d "$ANDROID_HOME/system-images/android-$api/$1/x86_64" ] || { why="the system image did not arrive: $(grep -viE '%|^$' log/sdk.txt | tail -1)"; return 1; }
+  local image="system-images;android-$api;$1;x86_64" left=$((1800 - SECONDS))
+  timeout $((left < 600 ? left : 600)) "$tools/sdkmanager" "platform-tools" "emulator" "$image" > log/sdk.txt 2>&1 && [ -d "$ANDROID_HOME/system-images/android-$api/$1/x86_64" ] || { why="the system image did not arrive: $(grep -viE '%|^$' log/sdk.txt | tail -1)"; return 1; }
   echo no | "$tools/avdmanager" create avd --force --name oath --package "$image" --device "$2" > log/avd.txt 2>&1 || { why="avdmanager: $(tail -1 log/avd.txt)"; return 1; }
   printf 'hw.ramSize=%s\nhw.cpu.ncore=4\ndisk.dataPartition.size=6G\nhw.keyboard=yes\n' "${memory:-$([ "$api" -lt 28 ] && echo 2048 || echo 4096)}" >> "$ANDROID_AVD_HOME/oath.avd/config.ini"
   "$ANDROID_HOME/emulator/emulator" -avd oath -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -camera-back none -camera-front none -gpu "$3" > "log/emulator-$1-$2-$3.txt" 2>&1 &
   phone=$!; local start=$SECONDS state
-  while [ $((SECONDS - start)) -lt "$4" ]; do
+  while [ $((SECONDS - start)) -lt "$4" ] && [ $SECONDS -lt 1800 ]; do
     kill -0 $phone 2> /dev/null || { why="it closed by itself: $(grep -iE 'error|fatal|panic' "log/emulator-$1-$2-$3.txt" | tail -1)"; phone=; return 1; }
     [ "$(timeout 10 "$adb" shell getprop sys.boot_completed 2> /dev/null | tr -d '\r')" = 1 ] && { echo "::notice::Emulator, API $api ($1, $2, $3): awake after about $((SECONDS - start)) seconds"; return 0; }; sleep 2
   done
   state=$(timeout 10 "$adb" devices | sed -n 2p | tr '\t' ' ')
-  why="after $4 s it was not awake; adb: ${state:-nobody}; boot animation: $(timeout 10 "$adb" shell getprop init.svc.bootanim 2>&1 | tr -d '\r' | tail -1); it says: $(grep -iE 'error|warn|fatal|fail' "log/emulator-$1-$2-$3.txt" | tail -2 | tr '\n' ' ' | cut -c1-400)"
+  why="after $((SECONDS - start)) s it was not awake; adb: ${state:-nobody}; boot animation: $(timeout 10 "$adb" shell getprop init.svc.bootanim 2>&1 | tr -d '\r' | tail -1); it says: $(grep -iE 'error|warn|fatal|fail' "log/emulator-$1-$2-$3.txt" | tail -2 | tr '\n' ' ' | cut -c1-400)"
   timeout 20 "$adb" logcat -d -t 400 > "log/logcat-$1-$2-$3.txt" 2>&1; put_out; timeout 10 "$adb" kill-server; return 1
 }
 
@@ -37,8 +37,9 @@ ways=("default pixel_6 swiftshader_indirect 360" "default Nexus_5 swiftshader 36
 [ "$expect" != ads ] || ways=("google_apis pixel_6 swiftshader_indirect 480" "google_apis Nexus_5 swiftshader 480")
 ok=
 for way in "${ways[@]}"; do
-  set -- $way; wake "$1" "${2/Nexus_5/Nexus 5}" "$3" "$4" && { ok=1; break; }; echo "::warning::Emulator, API $api ($way): $why"
+  [ $SECONDS -lt 1800 ] || break; set -- $way; wake "$1" "${2/Nexus_5/Nexus 5}" "$3" "$4" && { ok=1; break; }; echo "::warning::Emulator, API $api ($way): $why"
 done
+[ -n "$ok" ] || [ "$expect" != game ] || [ -z "${SPENT:-}" ] || say "è morto il telefono, dell'app non si sa niente (un altro non si è acceso: $why)"
 [ -n "$ok" ] || say "it never woke up; the last time: $why"
 timeout 60 "$adb" shell input keyevent 82
 # With four processors that also draw, the bar of the system sometimes does not answer in time, and its notice «not responding» lies over the game and takes its keys. The system reads this only when the screen changes: so it comes before the size.
@@ -46,9 +47,11 @@ timeout 60 "$adb" shell settings put global hide_error_dialogs 1
 # Here there is no graphics card: one point in sixteen of a real screen, and the page keeps the width of a phone (411).
 timeout 60 "$adb" shell wm size 288x640; timeout 60 "$adb" shell wm density 112
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do timeout 60 "$adb" shell settings put global $s 0; done
-if [ "$expect" = loop ]; then bash ci/loop.sh $((2400 - SECONDS)); exit; fi # the test for the phones of Firebase Test Lab, in a job of its own: GitHub stops it after 45 minutes
-if [ "$expect" = update ]; then node ci/update.mjs $((2100 - SECONDS)); exit; fi # an older app, played, and this one over it: a job of its own too, of 40 minutes
-bash ci/emulator.sh "$expect" $((2400 - SECONDS)); whole=$?; shrunk=0 # the seconds: what is left of the 45 minutes of the job, with some room before and after
+# within <second of the job> COMMAND: whatever happens in there it ends, with a word, before GitHub stops the job.
+within() { local by=$1 code; shift; timeout $((by - SECONDS)) "$@"; code=$?; [ $code != 124 ] || echo "::error::Emulator, API $api: $SECONDS s had gone by and the test had no end yet: it was stopped, so that something could still be said of it"; return $code; }
+if [ "$expect" = loop ]; then within 2580 bash ci/loop.sh $((2400 - SECONDS)); exit; fi # the test for the phones of Firebase Test Lab, in a job of its own: GitHub stops it after 45 minutes
+if [ "$expect" = update ]; then within 2280 node ci/update.mjs $((2100 - SECONDS)); exit; fi # an older app, played, and this one over it: a job of its own too, of 40 minutes
+within 2580 bash ci/emulator.sh "$expect" $((2400 - SECONDS)); whole=$?; shrunk=0 # the seconds: what is left of the 45 minutes of the job, with some room before and after
 # looked: what the pretended graphics card was doing when nothing moved any more, asked while the phone is still there. blame: a drawing of the game that never ends stops it for everybody, and it has happened (a shader, in the run 52400709315): so a phone that stops under the game is not forgiven.
 looked() { local left=$((2520 - SECONDS)); [ $left -lt 240 ] || left=240; [ $left -gt 30 ] || left=30; card=$(timeout $left bash ci/card.sh out); echo "la scheda grafica finta, in quel momento | ${card:=non si è fatto in tempo a guardare}" >> out/numbers.txt; }
 blame() { echo "::error title=API $api%2C the pretended phone::$1: può essere un nostro disegno, guarda i registri. ${2//%/%25}"; }
@@ -78,6 +81,6 @@ if [ "$expect" = game ] && [ -n "${SPENT:-}" ]; then
   blame "$how" "Su un altro telefono finto la stessa prova $([ $whole = 0 ] && echo "è arrivata in fondo" || { grep -q '^la prova | fermata dopo ' out/numbers.txt && echo "non ha fatto in tempo a finire"; } || echo "non è andata bene")"; whole=1
 fi
 [ $whole = 0 ] && [ $shrunk = 0 ] && exit
-# Under the game it has been said above what that means. Elsewhere there is nothing of ours to be drawn, or there has been a second go.
-kill -0 $phone 2> /dev/null || { it="It wrote: $(grep -iE 'error|fatal|panic' "$(ls -t log/emulator-*.txt | head -1)" | tail -1)"; [ "$expect" = game ] || say "it closed by itself in the middle of a test: what has failed there says nothing of the app. $it"; echo "::warning::Emulator, API $api: in the end it was not there any more, it had closed by itself. ${it//%/%25}"; }
+# Under the game it has been said above what that means. Elsewhere there is nothing of ours to be drawn, or there has been a second go; but a test that had ended by itself, or whose app had fallen first, has not failed because of the phone.
+kill -0 $phone 2> /dev/null || { it="It wrote: $(grep -iE 'error|fatal|panic' "$(ls -t log/emulator-*.txt | head -1)" | tail -1)"; [ "$expect" = game ] || [ -s out/mute.txt ] || grep -q '^INSTRUMENTATION_RESULT' out/raw.txt || say "it closed by itself in the middle of a test: what has failed there says nothing of the app. $it"; echo "::warning::Emulator, API $api: in the end it was not there any more, it had closed by itself. ${it//%/%25}"; }
 exit 1
